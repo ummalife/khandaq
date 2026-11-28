@@ -8,6 +8,10 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
     weak var delegate: OCTSubmanagerGroupsDelegate?
     /// The files the group asked to send, by path, in order (nothing goes anywhere).
     private(set) var sentFilePaths: [String] = []
+    /// The reply each of those files went with, in the same order; nil for a file that answers nothing.
+    private(set) var sentFileReplyHeaders: [String?] = []
+    /// The edits the group asked for, the message's id and its whole new text, in order.
+    private(set) var editedMessages: [(messageId: String, text: String)] = []
     /// The demo world's store: with it, accepting an invitation adds the group as a real profile would.
     var realm: RLMRealm?
     /// Your peer id in every demo group (the members of a group are seeded in OCTManagerMock).
@@ -78,7 +82,10 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
     }
 
     func editGroupMessage(_ message: OCTMessageAbstract!, in chat: OCTChat!, newText: String!) {
-        // nop
+        guard let message = message, !message.isInvalidated else {
+            return
+        }
+        editedMessages.append((messageId: message.uniqueIdentifier, text: newText ?? ""))
     }
 
     /// The demo members are not asked over a network: the offer to one online now is said to have gone.
@@ -228,7 +235,12 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
     }
 
     func sendFile(atPath filePath: String!, to chat: OCTChat!, moveToUploads: Bool, successBlock: ((OCTMessageAbstract?) -> Void)!, failureBlock: ((Error?) -> Void)!) {
+        sendFile(atPath: filePath, to: chat, moveToUploads: moveToUploads, replyHeader: nil, successBlock: successBlock, failureBlock: failureBlock)
+    }
+
+    func sendFile(atPath filePath: String!, to chat: OCTChat!, moveToUploads: Bool, replyHeader: String?, successBlock: ((OCTMessageAbstract?) -> Void)!, failureBlock: ((Error?) -> Void)!) {
         sentFilePaths.append(filePath ?? "")
+        sentFileReplyHeaders.append(replyHeader)
     }
 
     func removeAllMessages(in chat: OCTChat!, removeChat: Bool, leaveGroup: Bool) {

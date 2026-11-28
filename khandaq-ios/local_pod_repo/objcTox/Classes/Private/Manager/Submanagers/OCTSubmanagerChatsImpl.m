@@ -2022,17 +2022,13 @@ serialize:
 
 - (void)editMessage:(OCTMessageAbstract *)message newText:(NSString *)newText
 {
-    // own outgoing TEXT only; a reply/mention-encoded message is left alone (Android excludes them too).
+    // own outgoing TEXT only. KHANDAQ (28.11.2026): `newText` is the whole raw text, a reply's header in front of
+    // the new body as the app puts them together (MessageReplyHelper.editableParts), so a reply stays a reply.
     if (! message || message.senderUniqueIdentifier != nil || message.messageText == nil) {
         return;
     }
     NSString *trimmed = [newText stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
     if (trimmed.length == 0) {
-        return;
-    }
-    // KHANDAQ (ideas 1): a text longer than the packet can carry is refused before the row changes; it
-    // used to change here, stay pending and fail again on every reconnect.
-    if ([trimmed lengthOfBytesUsingEncoding:NSUTF8StringEncoding] > kOCTMaxEditTextBytes) {
         return;
     }
     uint32_t ts = (uint32_t)[[NSDate date] timeIntervalSince1970];
@@ -2041,6 +2037,13 @@ serialize:
     OCTChat *chat = [realmManager objectWithUniqueIdentifier:message.chatUniqueIdentifier class:[OCTChat class]];
     OCTFriend *friend = [chat.friends firstObject];
     const BOOL isSaved = (friend == nil); // Saved Messages self-chat has no friend → local edit only
+
+    // KHANDAQ (ideas 1): a text longer than the packet can carry is refused before the row changes; it
+    // used to change here, stay pending and fail again on every reconnect. KHANDAQ (28.11.2026): a note of Saved
+    // Messages goes nowhere and takes any length, as a new note does (Android isDirectEditTooLong).
+    if (! chat.isSavedMessages && [trimmed lengthOfBytesUsingEncoding:NSUTF8StringEncoding] > kOCTMaxEditTextBytes) {
+        return;
+    }
 
     // KHANDAQ (beta 8253): the edit packet names the message by its msgV3 hash, which a note of the Saved
     // chat never has (addSavedTextMessage: there is no peer to name it for). This check ran first, so an

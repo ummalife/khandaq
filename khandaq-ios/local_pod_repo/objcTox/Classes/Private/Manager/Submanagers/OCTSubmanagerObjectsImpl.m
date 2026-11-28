@@ -9,6 +9,8 @@
 #import "OCTChat.h"
 #import "OCTCall.h"
 #import "OCTMessageAbstract.h"
+#import "OCTMessageFile.h"
+#import "OCTFileReplyPacket.h"
 #import "OCTGroupPeer.h"
 #import "OCTSettingsStorageObject.h"
 
@@ -140,6 +142,22 @@
 - (void)markMessageAsCaption:(OCTMessageAbstract *)message
 {
     [[self.dataSource managerGetRealmManager] markMessageAsCaption:message];
+}
+
+- (void)setReplyHeader:(NSString *)replyHeader onSavedFileMessage:(OCTMessageAbstract *)message
+{
+    if (! message.messageFile || ! [OCTFileReplyPacket isReplyHeader:replyHeader]) {
+        return;
+    }
+
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    [realmManager updateObject:message.messageFile withBlock:^(OCTMessageFile *file) {
+        file.replyHeader = replyHeader;
+    }];
+    // As for any change of a file: the row is touched too, so the conversation draws it again.
+    [realmManager updateObject:message withBlock:^(OCTMessageAbstract *abstract) {
+        abstract.dateInterval = abstract.dateInterval;
+    }];
 }
 
 @end

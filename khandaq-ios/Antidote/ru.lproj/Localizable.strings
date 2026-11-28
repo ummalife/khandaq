@@ -402,6 +402,9 @@
 "chat_edit_action" = "Изменить";
 "message_edit_save" = "Сохранить";
 "chat_edit_too_long" = "Слишком длинно для правки: сократите текст или отправьте его новым сообщением.";
+"chat_edit_expired" = "Поздно для правки: сообщение можно изменить в течение 48 часов после отправки. Ваш текст остался в поле, его можно отправить новым сообщением.";
+"chat_edit_gone" = "Это сообщение удалено. Ваш текст остался в поле, его можно отправить новым сообщением.";
+"chat_edit_bar_title" = "Редактирование";
 "message_edited_marker" = "изменено";
 "group_msg_sender_unverified" = "Получено из истории, отправитель не подтверждён";
 /* Delete button */
@@ -587,7 +590,7 @@
 "group_my_peer_name_header" = "Ваше имя в группе";
 "group_my_peer_name_placeholder" = "Введите отображаемое имя";
 "group_my_peer_name_set_failed" = "Не удалось обновить имя в группе.";
-"group_system_peer_renamed" = "%@ сменил имя";
+"group_system_peer_renamed" = "%@ сменил(а) имя";
 "group_system_privacy_changed" = "Приватность изменена: %@";
 "group_system_privacy_public" = "Публичная";
 "group_system_privacy_private" = "Приватная";
@@ -717,13 +720,13 @@
 "group_delete_system_msgs_message" = "Удалить все системные сообщения (вход/выход) в этой группе навсегда?";
 "group_delete_system_msgs_confirm" = "Удалить";
 "group_info_member_online" = "онлайн";
-"group_member_last_seen_just_now" = "Был(-а) только что";
-"group_member_last_seen_minutes_format" = "Был(-а) %d мин назад";
+"group_member_last_seen_just_now" = "Был(а) только что";
+"group_member_last_seen_minutes_format" = "Был(а) %d мин назад";
 "group_member_last_seen_hours_format" = "Был(а) %d ч назад";
 "group_member_last_seen_long_ago" = "Давно не был(а) в сети";
-"group_system_peer_joined" = "%@ вошёл в группу";
-"group_system_peer_left" = "%@ вышел из группы";
-"group_system_peer_kicked" = "%@ исключён из группы";
+"group_system_peer_joined" = "%@ вошёл(а) в группу";
+"group_system_peer_left" = "%@ вышел(а) из группы";
+"group_system_peer_kicked" = "%@ исключён(а) из группы";
 "group_system_group_created" = "Группа создана";
 "group_system_you_joined" = "Вы вошли в группу";
 "group_role_founder" = "Основатель";

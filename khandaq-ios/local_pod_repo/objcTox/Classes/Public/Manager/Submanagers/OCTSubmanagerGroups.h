@@ -129,6 +129,19 @@ didReceiveInviteFromFriendNumber:(OCTToxFriendNumber)friendNumber
           successBlock:(void (^)(OCTMessageAbstract *message))successBlock
           failureBlock:(void (^)(NSError *error))failureBlock;
 
+/**
+ * KHANDAQ (28.11.2026): as sendFileAtPath:toChat:moveToUploads:successBlock:failureBlock:, for a file sent as a reply.
+ * `replyHeader` is the header a text reply carries, with an empty body: the file's message keeps it, and the group
+ * gets it in packet 0x45 each time the file starts (its live packet or its BEGIN). nil, or one that is not a reply
+ * header, sends the file as before.
+ */
+- (void)sendFileAtPath:(NSString *)filePath
+                toChat:(OCTChat *)chat
+          moveToUploads:(BOOL)moveToUploads
+           replyHeader:(nullable NSString *)replyHeader
+          successBlock:(void (^)(OCTMessageAbstract *message))successBlock
+          failureBlock:(void (^)(NSError *error))failureBlock;
+
 - (void)removeAllMessagesInChat:(OCTChat *)chat removeChat:(BOOL)removeChat leaveGroup:(BOOL)leaveGroup;
 
 - (NSUInteger)removeGroupSystemMessagesInChat:(OCTChat *)chat;

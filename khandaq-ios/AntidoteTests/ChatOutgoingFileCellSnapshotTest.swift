@@ -66,6 +66,21 @@ class ChatOutgoingFileCellSnapshotTest: CellSnapshotTest {
     func testDoneWithImage() {
         verifyImage(.done)
     }
+
+    /// KHANDAQ (28.11.2026, groups-2811 SPEC item 2): our photo sent as a reply has the quote of the message it answers
+    /// over it, as a text reply has.
+    func testAPhotoSentAsAReplyQuotesItsMessage() {
+        let model = fileEntry(ChatOutgoingFileCellModel(), state: .done, name: "icon.png", bytes: 3_140, uti: kUTTypePNG as String)
+        model.personName = "Yusuf"
+        model.delivered = true
+        model.takesReadReceipts = true
+        model.previewSize = image.size
+        var meta = MessageReplyHelper.ReplyMeta()
+        meta.senderName = "Amina"
+        meta.previewText = "Send me a photo of the gate"
+        model.replyMeta = meta
+        verifyFileCell(ChatOutgoingFileCell(), model: model, preview: image)
+    }
 }
 
 private extension ChatOutgoingFileCellSnapshotTest {

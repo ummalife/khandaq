@@ -12,6 +12,16 @@ protocol ChatReplySwipeDelegate: class {
     func chatCellDidRequestReply(_ cell: ChatMovableDateCell)
 }
 
+/// KHANDAQ (28.11.2026): an entry that shows the quote of the message it answers: a text reply, or a file sent as one
+/// (OCTMessageFile.replyHeader), with the same look, the same tap to the message and the same deleted form.
+protocol ChatReplyQuoting: AnyObject {
+    var replyMeta: MessageReplyHelper.ReplyMeta? { get set }
+    var onReplyQuoteTap: (() -> Void)? { get set }
+}
+
+extension ChatBaseTextCellModel: ChatReplyQuoting {}
+extension ChatGenericFileCellModel: ChatReplyQuoting {}
+
 /// Shared reply state + preview bar for chat screens.
 final class ChatReplyController {
     /// KHANDAQ (0.2.56): you in the chat a reply goes to, for the header of a reply to your own message.
@@ -25,6 +35,11 @@ final class ChatReplyController {
 
     private(set) var pendingMeta: MessageReplyHelper.ReplyMeta?
     let previewView = ChatReplyPreviewView()
+    /// KHANDAQ (28.11.2026): the bar says "Editing" while a message of yours is edited in the field
+    /// (ChatMessageEditor). A reply chosen before waits under it and comes back after the edit.
+    private(set) var isShowingEditing = false
+    /// The cross of the bar while it says "Editing": the edit is cancelled.
+    var onCloseEditing: (() -> Void)?
 
     func install(in hostView: UIView, above inputView: UIView, theme: Theme) {
         hostView.addSubview(previewView)
@@ -34,14 +49,88 @@ final class ChatReplyController {
             $0.bottom.equalTo(inputView.snp.top)
         }
         previewView.onCancel = { [weak self] in
-            self?.clear()
+            guard let self = self else {
+                return
+            }
+            if self.isShowingEditing {
+                self.onCloseEditing?()
+            }
+            else {
+                self.clear()
+            }
         }
         previewView.hidePreview()
     }
 
     func clear() {
         pendingMeta = nil
-        previewView.hidePreview()
+        if !isShowingEditing {
+            previewView.hidePreview()
+        }
+    }
+
+    /// KHANDAQ (28.11.2026): the bar over the field says "Editing" with `excerpt`, the words of the edited message.
+    func showEditing(excerpt: String, theme: Theme) {
+        isShowingEditing = true
+        previewView.showEditing(excerpt: excerpt, theme: theme)
+    }
+
+    /// The edit is over: the reply chosen before it comes back to the bar, or the bar goes.
+    func hideEditing(theme: Theme) {
+        guard isShowingEditing else {
+            return
+        }
+        isShowingEditing = false
+        if let meta = pendingMeta {
+            previewView.show(meta: meta, theme: theme)
+        }
+        else {
+            previewView.hidePreview()
+        }
+    }
+
+    /// KHANDAQ (28.11.2026): a reply that did not go comes back to the bar, its words back in the field ("Edit" of a
+    /// text the network refused).
+    func resumeReply(_ meta: MessageReplyHelper.ReplyMeta, theme: Theme) {
+        if isShowingEditing {
+            onCloseEditing?()
+            isShowingEditing = false
+        }
+        pendingMeta = meta
+        previewView.show(meta: meta, theme: theme)
+    }
+
+    /// KHANDAQ (28.11.2026): the reply a file sent now carries, a voice note, a photo, a video or a document sent with
+    /// the bar open: the header of the reply with an empty body (MessageReplyHelper.encode), as objcTox sends it
+    /// beside the file (packets 191 and 0x45). The bar closes, so a caption sent with the file goes without it. nil
+    /// while no reply is chosen, and while a message is edited.
+    func takeFileReplyHeader() -> String? {
+        guard !isShowingEditing, let meta = pendingMeta, let header = ChatReplyController.fileReplyHeader(for: meta) else {
+            return nil
+        }
+        clear()
+        return header
+    }
+
+    /// KHANDAQ (review of PR #283): the header of a file's reply, its quote shortened until objcTox takes the header
+    /// (OCTMessageFile.isReplyHeader). encode keeps 200 characters of the quote, not bytes: a voice note answering 200
+    /// flags or thumbs with a skin tone, 8 bytes each, had a header over the 1300 bytes of its packet, and went without
+    /// its quote once the bar had closed. nil when no quote makes one.
+    static func fileReplyHeader(for meta: MessageReplyHelper.ReplyMeta) -> String? {
+        var shortened = meta
+        var limit = MessageReplyHelper.previewForDisplay(meta.previewText, maxLen: 200).count
+        while true {
+            let header = MessageReplyHelper.encode(shortened, bodyText: "")
+            if OCTMessageFile.isReplyHeader(header) {
+                return header
+            }
+            guard !shortened.previewText.isEmpty else {
+                return nil
+            }
+            // previewForDisplay ends a quote it cuts with "…", and cuts none below two characters.
+            limit -= 1
+            shortened.previewText = limit > 1 ? MessageReplyHelper.previewForDisplay(meta.previewText, maxLen: limit) : ""
+        }
     }
 
     // KHANDAQ (#121): persist the pending reply per-chat so a reply selected, then abandoned by leaving
@@ -90,6 +179,11 @@ final class ChatReplyController {
             return
         }
 
+        // KHANDAQ (28.11.2026): a reply chosen while a message is edited ends the edit, as in other messengers.
+        if isShowingEditing {
+            onCloseEditing?()
+            isShowingEditing = false
+        }
         pendingMeta = meta
         previewView.show(meta: meta, theme: theme)
     }

@@ -52,6 +52,27 @@
           failureBlock:(nullable void (^)(NSError *__nonnull error))failureBlock;
 
 /**
+ * KHANDAQ (28.11.2026): as sendData:withFileName:toChat:failureBlock:, for a file sent as a reply. `replyHeader` is
+ * the header a text reply carries, with an empty body; the file's message keeps it, and the friend gets it in
+ * packet 191 each time the file is offered. nil, or one that is not a reply header, sends the file as before.
+ */
+- (void)sendData:(nonnull NSData *)data
+    withFileName:(nonnull NSString *)fileName
+     replyHeader:(nullable NSString *)replyHeader
+          toChat:(nonnull OCTChat *)chat
+    failureBlock:(nullable void (^)(NSError *__nonnull error))failureBlock;
+
+/**
+ * KHANDAQ (28.11.2026): as sendFileAtPath:moveToUploads:toChat:failureBlock:, for a file sent as a reply (see
+ * sendData:withFileName:replyHeader:toChat:failureBlock:).
+ */
+- (void)sendFileAtPath:(nonnull NSString *)filePath
+         moveToUploads:(BOOL)moveToUploads
+           replyHeader:(nullable NSString *)replyHeader
+                toChat:(nonnull OCTChat *)chat
+          failureBlock:(nullable void (^)(NSError *__nonnull error))failureBlock;
+
+/**
  * Accept file transfer.
  *
  * @param message Message with file transfer. Message should be incoming and have OCTMessageFile with

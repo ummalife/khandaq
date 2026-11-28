@@ -20,17 +20,29 @@ class OCTSubmanagerFilesMock: NSObject, OCTSubmanagerFiles {
     var reofferAutoAcceptPolicy: ((OCTMessageAbstract) -> Bool)?
     /// The files the conversation asked to send, by path, in order (nothing goes anywhere).
     private(set) var sentFilePaths: [String] = []
+    /// The reply each file the conversation asked to send went with, by its name or path, in order; nil for a file
+    /// that answers nothing.
+    private(set) var sentFileReplies: [(file: String, replyHeader: String?)] = []
 
     deinit {
         progressTimer?.invalidate()
     }
 
     func send(_ data: Data, withFileName fileName: String, to chat: OCTChat, failureBlock: ((Error) -> Void)? = nil) {
-        // nop
+        send(data, withFileName: fileName, replyHeader: nil, to: chat, failureBlock: failureBlock)
     }
     
     func sendFile(atPath filePath: String, moveToUploads: Bool, to chat: OCTChat, failureBlock: ((Error) -> Void)? = nil) {
+        sendFile(atPath: filePath, moveToUploads: moveToUploads, replyHeader: nil, to: chat, failureBlock: failureBlock)
+    }
+
+    func send(_ data: Data, withFileName fileName: String, replyHeader: String?, to chat: OCTChat, failureBlock: ((Error) -> Void)? = nil) {
+        sentFileReplies.append((file: fileName, replyHeader: replyHeader))
+    }
+
+    func sendFile(atPath filePath: String, moveToUploads: Bool, replyHeader: String?, to chat: OCTChat, failureBlock: ((Error) -> Void)? = nil) {
         sentFilePaths.append(filePath)
+        sentFileReplies.append((file: filePath, replyHeader: replyHeader))
     }
     
     func acceptFileTransfer(_ message: OCTMessageAbstract, failureBlock: ((Error) -> Void)? = nil) {

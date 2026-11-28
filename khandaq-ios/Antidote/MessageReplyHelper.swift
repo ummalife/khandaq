@@ -48,6 +48,14 @@ enum MessageReplyHelper {
         var bodyText: String = ""
     }
 
+    /// KHANDAQ (28.11.2026): a message of yours as its editor takes it (groups-2811 SPEC, item 1): the Khandaq markup
+    /// in front of its words, which an edit keeps byte for byte, and the words, as `parse` reads them. The text an edit
+    /// saves is `markup` followed by the new words.
+    struct EditableParts: Equatable {
+        var markup: String
+        var body: String
+    }
+
     static func parse(_ rawText: String?) -> ParsedMessage {
         var parsed = ParsedMessage()
         guard let rawText = rawText, !rawText.isEmpty else {
@@ -109,6 +117,70 @@ enum MessageReplyHelper {
         return parsed
     }
 
+    /// KHANDAQ (28.11.2026): `rawText` split for its editor, by the forms `parse` reads: a reply's header with its quote,
+    /// the footer and the white space after it (or, without the footer, the header and the line of its quote), the
+    /// frame of a legacy quote, or markup this build cannot read (readableBody) are markup; a text without any is all
+    /// body. A mention block after them is the group's to take (GroupMentionHelper.editableParts).
+    static func editableParts(_ rawText: String) -> EditableParts {
+        let parts = rawEditableParts(rawText)
+        return parts.markup.isEmpty ? parts : EditableParts(markup: parts.markup, body: editableWords(parts.body))
+    }
+
+    /// KHANDAQ (review of PR #283): `rawText` split as editableParts splits it, the words left as they stand in it: a
+    /// group takes the block of the members a message mentions off these, byte for byte (GroupMentionHelper).
+    static func rawEditableParts(_ rawText: String) -> EditableParts {
+        if rawText.hasPrefix(headerPrefix),
+           let headerEnd = rawText.range(of: headerSuffix),
+           parseHeader(String(rawText[rawText.index(rawText.startIndex, offsetBy: headerPrefix.count)..<headerEnd.lowerBound])) != nil {
+            if let footerRange = rawText.range(of: footer), headerEnd.upperBound <= footerRange.lowerBound {
+                return editableParts(rawText, bodyFrom: footerRange.upperBound)
+            }
+            // #146: without the footer the first line after the header is the quote.
+            let after = rawText[headerEnd.upperBound...]
+            let previewStart = after.firstIndex { $0 != "\n" && $0 != "\r" } ?? rawText.endIndex
+            if let lineEnd = rawText[previewStart...].firstIndex(where: { $0 == "\n" || $0 == "\r" }) {
+                return editableParts(rawText, bodyFrom: rawText.index(after: lineEnd))
+            }
+            // Nothing after the quote: new words go on a line of their own under it.
+            return EditableParts(markup: rawText + "\n", body: "")
+        }
+
+        if rawText.hasPrefix(legacyPrefix), let endRange = rawText.range(of: legacySuffix) {
+            return editableParts(rawText, bodyFrom: endRange.upperBound)
+        }
+
+        if rawText.hasPrefix(headerPrefix),
+           !rawText.hasPrefix(GroupMentionHelper.mentionBlockPrefix),
+           !rawText.hasPrefix("[KQ|m]") {
+            if let footerRange = rawText.range(of: footer) {
+                return editableParts(rawText, bodyFrom: footerRange.upperBound)
+            }
+            if let headerEnd = rawText.range(of: headerSuffix) {
+                return editableParts(rawText, bodyFrom: headerEnd.upperBound)
+            }
+            return EditableParts(markup: rawText, body: "")
+        }
+
+        return EditableParts(markup: "", body: rawText)
+    }
+
+    /// The markup runs to `index` and on over the white space and control characters that `parse` leaves out of the
+    /// body there (trimLeading); the body is the rest of the text, as it stands.
+    private static func editableParts(_ rawText: String, bodyFrom index: String.Index) -> EditableParts {
+        let rest = rawText[index...]
+        let wordsStart = rest.firstIndex { character in
+            !character.unicodeScalars.allSatisfy { isControl($0) || CharacterSet.whitespacesAndNewlines.contains($0) }
+        } ?? rawText.endIndex
+        return EditableParts(markup: String(rawText[..<wordsStart]), body: String(rawText[wordsStart...]))
+    }
+
+    /// KHANDAQ (review of PR #283): the words after a message's markup as its editor shows them, as `parse` reads a body:
+    /// the control characters out and the white space around them trimmed (trimLeading). The words come from the text
+    /// as it stands, so the ones the edit does not touch go back as they were sent.
+    static func editableWords(_ rawWords: String) -> String {
+        return trimLeading(rawWords)
+    }
+
     /// Khandaq markup this build cannot read (a newer reply form, a block another client added) is not
     /// shown as a service string (redesign stage 3, item 10). A message shaped like a reply keeps its
     /// body; one that is nothing but such markup says so in words. Mention blocks pass untouched: the
@@ -148,11 +220,21 @@ enum MessageReplyHelper {
     /// KHANDAQ (#161): drop control characters (most importantly U+0000). Messages received by
     /// older builds carry a trailing NUL; if it leaks into reply markup, the peer's receive path
     /// truncates the whole message at that NUL and the reply body arrives empty. `keepNewlines`
-    /// preserves line breaks for message bodies.
+    /// preserves line breaks (and tabs) for message bodies.
+    /// KHANDAQ (review of PR #283): the control characters of Unicode category Cc only, as Android's
+    /// Character.isISOControl. CharacterSet.controlCharacters also holds Cf, the joiners of an emoji (ZWJ), the ZWNJ
+    /// of a Persian word, the marks of direction and the tags of a flag: a reply showed a family emoji as its people
+    /// one by one and Persian words run together, and an edit of one letter sent them so to every client. #161 needed
+    /// only the NUL out.
     static func stripControlChars(_ text: String, keepNewlines: Bool = false) -> String {
         String(text.unicodeScalars.filter {
-            !CharacterSet.controlCharacters.contains($0) || (keepNewlines && ($0 == "\n" || $0 == "\r"))
+            !isControl($0) || (keepNewlines && ($0 == "\n" || $0 == "\r" || $0 == "\t"))
         }.map(Character.init))
+    }
+
+    /// A control character of Unicode category Cc: U+0000 to U+001F and U+007F to U+009F.
+    private static func isControl(_ scalar: Unicode.Scalar) -> Bool {
+        return scalar.properties.generalCategory == .control
     }
 
     /// One line: a line break becomes a space, as on Android. The control characters went first and took the

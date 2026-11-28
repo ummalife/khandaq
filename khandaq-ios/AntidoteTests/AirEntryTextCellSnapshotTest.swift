@@ -114,6 +114,18 @@ class AirEntryTextCellSnapshotTest: CellSnapshotTest {
         verify(model)
     }
 
+    /// KHANDAQ (28.11.2026, groups-2811 SPEC item 1): a reply of ours, edited: the quote stays over the new words, and
+    /// "edited" stands before the time.
+    func testAnEditedReplyKeepsItsQuoteOverTheNewWords() {
+        let model = entry("At the gate, by the old tree.", time: "9:53", status: .delivered)
+        var meta = MessageReplyHelper.ReplyMeta()
+        meta.senderName = "Amina"
+        meta.previewText = "Where do we meet after maghrib?"
+        model.replyMeta = meta
+        model.edited = true
+        verify(model)
+    }
+
     /// The reactions stay under the text, under its time.
     func testTheReactionsStandUnderTheTime() {
         let model = entry("The tickets are booked.", time: "9:52")

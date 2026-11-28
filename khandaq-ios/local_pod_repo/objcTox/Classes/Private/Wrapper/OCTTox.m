@@ -6,6 +6,7 @@
 #import "OCTToxOptions+Private.h"
 #import "OCTLogging.h"
 #import "OCTSeenReceipt.h"
+#import "OCTFileReplyPacket.h"
 #import "OCTPushPreview.h"
 
 void (*_tox_self_get_public_key)(const Tox *tox, uint8_t *public_key);
@@ -4430,6 +4431,25 @@ void friendLosslessPacketCallback(
                                                      anchorHex:receipt.anchorHex
                                                       seenTime:receipt.seenTime
                                                   friendNumber:friendNumber];
+            }
+        });
+
+        return;
+    }
+
+    if (pktType == kOCTFileReplyPacketId) {
+        // KHANDAQ (28.11.2026): the reply a file of the friend's was sent as ("KQ" packet 191, see OCTFileReplyPacket).
+        // It comes after the file's offer, so the file's row is there by the time it is read. Anything else under
+        // this id is dropped with a debug line only, as the Android and desktop clients drop it.
+        OCTFileReplyPacket *reply = [OCTFileReplyPacket replyWithFriendBytes:data length:length];
+        if (reply == nil) {
+            OCTLogCDebug(@"dropping a malformed file reply packet of %zu bytes from friend %u", tox, length, friendNumber);
+            return;
+        }
+
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if ([tox.delegate respondsToSelector:@selector(tox:friendFileReplyWithFileIdHex:header:friendNumber:)]) {
+                [tox.delegate tox:tox friendFileReplyWithFileIdHex:reply.fileIdHex header:reply.header friendNumber:friendNumber];
             }
         });
 

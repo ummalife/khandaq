@@ -229,7 +229,9 @@ extension ChatGroupController {
 
     /// Opens, filters or closes the list for the word at the caret.
     func updateMentionPicker() {
-        guard groupComposeRight == .write, chatInputView.isEditingText, chatInputView.selectedRange.length == 0,
+        // KHANDAQ (28.11.2026): an edit keeps the block of the members the message mentioned; it names nobody new.
+        guard groupComposeRight == .write, messageEditor?.isEditing != true, chatInputView.isEditingText,
+              chatInputView.selectedRange.length == 0,
               let typed = GroupMentionHelper.typedMention(in: chatInputView.text, caret: chatInputView.selectedRange.location) else {
             mentionPicker.hide()
             return

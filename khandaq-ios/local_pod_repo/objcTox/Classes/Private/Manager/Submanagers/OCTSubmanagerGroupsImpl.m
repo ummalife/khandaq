@@ -33,6 +33,7 @@
 #import "OCTFriendRequest.h"
 #import "OCTSubmanagerFriendsImpl.h"
 #import "OCTSettingsStorageObject.h"
+#import "OCTFileReplyPacket.h"
 #import <toxcore/tox.h>
 
 #if TARGET_OS_IPHONE
@@ -158,6 +159,9 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 /// KHANDAQ (0.2.69, group message wakes): the event keys of the files of ours whose first offer to the group has gone
 /// out and woken the away contacts: a file whose sending starts again offers itself again. Main queue.
 @property (nonatomic, strong, readonly) NSMutableSet<NSString *> *groupFileWakesSent;
+/// KHANDAQ (28.11.2026): the replies (0x45) that came before the row of their file, by the sender's key and the file's
+/// msg_id. Main queue.
+@property (nonatomic, strong, readonly) OCTFileReplyWaitingStore *groupFileRepliesWaiting;
 // KHANDAQ (review 0.2.56): the transfer ids of the queued group files a flush is sending now, so that the
 // flushes that come meanwhile (peer joins, connection changes, maintenance) do not send them again. Main queue.
 @property (nonatomic, strong, readonly) NSMutableSet<NSString *> *groupFileSendsInFlight;
@@ -224,6 +228,7 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     _groupFileSendsInFlight = [NSMutableSet set];
     _groupsAwaitingFirstSave = [NSMutableSet set];
     _groupFileWakesSent = [NSMutableSet set];
+    _groupFileRepliesWaiting = [OCTFileReplyWaitingStore new];
     _groupContactOffersSeenAt = [NSMutableDictionary dictionary];
 #if TARGET_OS_IPHONE
     _pendingGroupLeaveBackgroundTask = UIBackgroundTaskInvalid;
@@ -1234,6 +1239,21 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
           successBlock:(void (^)(OCTMessageAbstract *message))successBlock
           failureBlock:(void (^)(NSError *error))failureBlock
 {
+    [self sendFileAtPath:filePath
+                  toChat:chat
+           moveToUploads:moveToUploads
+             replyHeader:nil
+            successBlock:successBlock
+            failureBlock:failureBlock];
+}
+
+- (void)sendFileAtPath:(NSString *)filePath
+                toChat:(OCTChat *)chat
+          moveToUploads:(BOOL)moveToUploads
+           replyHeader:(nullable NSString *)replyHeader
+          successBlock:(void (^)(OCTMessageAbstract *message))successBlock
+          failureBlock:(void (^)(NSError *error))failureBlock
+{
     NSParameterAssert(filePath);
     NSParameterAssert(chat);
     NSAssert(chat.isGroup, @"Chat must be a group chat.");
@@ -1306,6 +1326,12 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
                                                                    fileUTI:fileUTI
                                                         groupMsgIdHashHex:msgIdHex
                                                      groupTransferProgress:0.0f];
+
+    // KHANDAQ (28.11.2026): a file sent as a reply keeps the reply on its row, before its first packet goes: each
+    // offer of it tells the group the reply (0x45, offerSentBlock), a file that waits for the group too.
+    if ([OCTFileReplyPacket isReplyHeader:replyHeader]) {
+        [self takeGroupFileReplyHeader:replyHeader forMessage:message];
+    }
 
     // KHANDAQ: don't push media into a group nobody in it can get it from (it would sit at 0% then
     // "Upload Failed", or show as sent and reach nobody). Gate on the group as a text is gated
@@ -4426,6 +4452,148 @@ static NSString *kqGroupReactionsActorEmoji(NSString *reactionsJSON, NSString *a
     return YES;
 }
 
+#pragma mark - KHANDAQ (28.11.2026) group files sent as replies (custom pkt 0x45)
+
+/**
+ * A member tells which message a group file of theirs answers (0x45, OCTFileReplyPacket). The file is named by the
+ * msg_id of its 0x11 or 0x12, and its row here is the one whose sender is that member: the key its BEGIN or live
+ * packet came with (freezeGroupFileSenderOnMessage:). A row that has a reply keeps it, and a reply for a file of ours
+ * is not the member's to give. One that comes before its file's row waits for it two minutes (groupFileRepliesWaiting).
+ * Returns YES when the packet was of this kind, taken or dropped.
+ */
+- (BOOL)handleIncomingGroupFileReplyPacketWithGroupNumber:(OCTToxGroupNumber)groupNumber
+                                                   peerId:(uint32_t)peerId
+                                                     data:(NSData *)data
+{
+    if (! [OCTFileReplyPacket isGroupFileReplyPacket:data]) {
+        return NO;
+    }
+
+    OCTFileReplyPacket *reply = [OCTFileReplyPacket replyWithGroupPacket:data];
+    if (! reply) {
+        OCTLogDebug(@"dropping a malformed group file reply of %lu bytes from peer %u", (unsigned long)data.length, peerId);
+        return YES;
+    }
+
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    OCTChat *chat = [realmManager chatWithGroupNumber:groupNumber];
+    if (! chat) {
+        return YES;
+    }
+
+    NSString *senderKey = [self groupStableSenderPubkeyHexForGroupNumber:groupNumber peerId:peerId chat:chat];
+    if (senderKey.length == 0) {
+        OCTLogInfo(@"group file reply from peer %u of group %u: the peer has no key here, dropped", peerId, groupNumber);
+        return YES;
+    }
+
+    NSPredicate *theirs = [NSPredicate predicateWithFormat:
+                           @"chatUniqueIdentifier == %@ AND messageFile.groupMsgIdHashHex ==[c] %@ "
+                           @"AND messageFile.groupSenderPubkey ==[c] %@",
+                           chat.uniqueIdentifier, reply.fileIdHex, senderKey];
+    RLMResults *rows = [[realmManager objectsWithClass:[OCTMessageAbstract class] predicate:theirs]
+                        sortedResultsUsingKeyPath:@"dateInterval" ascending:NO];
+    OCTMessageAbstract *row = rows.firstObject;
+    if (row) {
+        [self takeGroupFileReplyHeader:reply.header forMessage:row];
+        return YES;
+    }
+
+    NSPredicate *ours = [NSPredicate predicateWithFormat:
+                         @"chatUniqueIdentifier == %@ AND messageFile.groupMsgIdHashHex ==[c] %@ "
+                         @"AND senderUniqueIdentifier == nil AND groupSenderPeerId == 0 AND groupHistorySync == NO",
+                         chat.uniqueIdentifier, reply.fileIdHex];
+    if ([realmManager objectsWithClass:[OCTMessageAbstract class] predicate:ours].count > 0) {
+        OCTLogInfo(@"group file reply from peer %u of group %u names a file of ours: ignored", peerId, groupNumber);
+        return YES;
+    }
+
+    [self.groupFileRepliesWaiting keepHeader:reply.header forSenderKey:senderKey fileIdHex:reply.fileIdHex];
+    return YES;
+}
+
+/// A group file of a member's that has come: the reply its 0x45 brought before it, if one waits. Main queue.
+- (void)takeWaitingGroupFileReplyForMessage:(OCTMessageAbstract *)message
+{
+    OCTMessageFile *file = message.messageFile;
+    if (file.groupSenderPubkey.length == 0 || file.groupMsgIdHashHex.length == 0) {
+        return;
+    }
+
+    NSString *header = [self.groupFileRepliesWaiting takeHeaderForSenderKey:file.groupSenderPubkey
+                                                                  fileIdHex:file.groupMsgIdHashHex];
+    if (header) {
+        [self takeGroupFileReplyHeader:header forMessage:message];
+    }
+}
+
+- (void)takeGroupFileReplyHeader:(NSString *)header forMessage:(OCTMessageAbstract *)message
+{
+    if (! message.messageFile || message.messageFile.replyHeader.length > 0) {
+        return;
+    }
+
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    [realmManager updateObject:message.messageFile withBlock:^(OCTMessageFile *file) {
+        file.replyHeader = header;
+    }];
+    [realmManager updateObject:message withBlock:^(OCTMessageAbstract *abstract) {
+        abstract.dateInterval = abstract.dateInterval;
+    }];
+}
+
+/**
+ * The reply of a group file of ours sent as one (0x45), after the file's first packet went: to the group, or, with
+ * `peerId`, to the member alone that its BEGIN went to. Nothing for a file that answers nothing. Main queue.
+ */
+- (void)sendGroupFileReplyForMsgIdHex:(NSString *)msgIdHex
+                          groupNumber:(OCTToxGroupNumber)groupNumber
+                          privatelyTo:(nullable NSNumber *)peerId
+{
+    if (msgIdHex.length == 0 || [self.pendingGroupLeaves containsGroupNumber:groupNumber]) {
+        return;
+    }
+
+    OCTChat *chat = [self chatForGroupNumber:groupNumber];
+    if (! chat) {
+        return;
+    }
+
+    NSPredicate *predicate = [NSPredicate predicateWithFormat:
+                              @"chatUniqueIdentifier == %@ AND messageFile.groupMsgIdHashHex ==[c] %@ "
+                              @"AND senderUniqueIdentifier == nil AND groupSenderPeerId == 0",
+                              chat.uniqueIdentifier, msgIdHex];
+    RLMResults *rows = [[[self.dataSource managerGetRealmManager] objectsWithClass:[OCTMessageAbstract class]
+                                                                         predicate:predicate]
+                        sortedResultsUsingKeyPath:@"dateInterval" ascending:NO];
+    NSString *header = [rows.firstObject messageFile].replyHeader;
+    if (header.length == 0) {
+        return;
+    }
+
+    NSData *packet = [OCTFileReplyPacket groupPacketWithFileIdHex:msgIdHex
+                                                             time:(uint32_t)[[NSDate date] timeIntervalSince1970]
+                                                           header:header];
+    if (! packet) {
+        OCTLogWarn(@"group file reply: no packet for the file %@ of group %u", msgIdHex, groupNumber);
+        return;
+    }
+
+    __block BOOL sent = NO;
+    [self performSyncOnToxQueue:^(OCTTox *tox) {
+        if (peerId) {
+            sent = [tox groupSendCustomPrivatePacket:packet groupNumber:groupNumber peerId:peerId.unsignedIntValue lossless:YES error:nil];
+        }
+        else {
+            sent = [tox groupSendCustomPacket:packet groupNumber:groupNumber lossless:YES error:nil];
+        }
+    }];
+    if (! sent) {
+        OCTLogWarn(@"group file reply: 0x45 of the file %@ did not go to group %u%@", msgIdHex, groupNumber,
+                   peerId ? [NSString stringWithFormat:@", peer %@", peerId] : @"");
+    }
+}
+
 - (void)tox:(OCTTox *)tox groupCustomPacketWithGroupNumber:(OCTToxGroupNumber)groupNumber
      peerId:(uint32_t)peerId
        data:(NSData *)data
@@ -4470,6 +4638,10 @@ static NSString *kqGroupReactionsActorEmoji(NSString *reactionsJSON, NSString *a
     }
 
     if ([self handleIncomingGroupReactionPacketWithGroupNumber:groupNumber peerId:peerId data:data]) {
+        return;
+    }
+
+    if ([self handleIncomingGroupFileReplyPacketWithGroupNumber:groupNumber peerId:peerId data:data]) {
         return;
     }
 
@@ -4531,6 +4703,10 @@ static NSString *kqGroupReactionsActorEmoji(NSString *reactionsJSON, NSString *a
         return;
     }
     if ([self handleIncomingGroupReactionPacketWithGroupNumber:groupNumber peerId:peerId data:data]) {
+        return;
+    }
+    // KHANDAQ (28.11.2026): the reply of a file whose BEGIN came to us alone comes so too.
+    if ([self handleIncomingGroupFileReplyPacketWithGroupNumber:groupNumber peerId:peerId data:data]) {
         return;
     }
     NSString *peerPublicKeyHex = [tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:peerId error:nil];
@@ -5398,7 +5574,16 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     // offer goes out, not when it is queued.
     self.fileTransfer.offerSentBlock = ^(uint32_t groupNumber, NSString *msgIdHex, NSString *fileName) {
         dispatch_async(dispatch_get_main_queue(), ^{
+            // KHANDAQ (28.11.2026): the reply of a file sent as one follows each start of the file (0x45).
+            [weakSelf sendGroupFileReplyForMsgIdHex:msgIdHex groupNumber:groupNumber privatelyTo:nil];
             [weakSelf wakeAwayContactsForGroupFileWithMsgIdHex:msgIdHex fileName:fileName groupNumber:groupNumber];
+        });
+    };
+    // KHANDAQ (28.11.2026): the BEGIN of a file of ours went to one member alone (it asked for the whole file with
+    // 0x14): the reply of the file goes to that member too.
+    self.fileTransfer.privateOfferSentBlock = ^(uint32_t groupNumber, uint32_t peerId, NSString *msgIdHex) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [weakSelf sendGroupFileReplyForMsgIdHex:msgIdHex groupNumber:groupNumber privatelyTo:@(peerId)];
         });
     };
 }
@@ -6207,6 +6392,7 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                       peerId:peerId
                           senderPublicKeyHex:senderPublicKeyHex
                                         chat:chat];
+        [self takeWaitingGroupFileReplyForMessage:existing];
         return;
     }
 
@@ -6237,6 +6423,7 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                   peerId:peerId
                       senderPublicKeyHex:senderPublicKeyHex
                                     chat:chat];
+    [self takeWaitingGroupFileReplyForMessage:beginMessage];
 }
 
 - (void)handleIncomingGroupFileProgressWithGroupNumber:(uint32_t)groupNumber
@@ -6363,6 +6550,7 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
                                   peerId:peerId
                       senderPublicKeyHex:senderPublicKeyHex
                                     chat:chat];
+    [self takeWaitingGroupFileReplyForMessage:completeMessage];
 }
 
 - (void)handleIncomingGroupFileWithGroupNumber:(uint32_t)groupNumber

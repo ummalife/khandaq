@@ -30,6 +30,9 @@ class ChatGenericFileCellModel: ChatMovableDateCellModel {
     var fileUTI: String?
     /// KHANDAQ: Telegram-style caption rendered under the media in the same cell.
     var caption: String?
+    /// KHANDAQ (28.11.2026): the message a file sent as a reply answers, quoted over the attachment (ChatReplyQuoting).
+    var replyMeta: MessageReplyHelper.ReplyMeta?
+    var onReplyQuoteTap: (() -> Void)?
     /// KHANDAQ (#192, 0.2.61): the reactions under the file, photo or voice note, as chips; none for none.
     var reactionChips: [AirReactionChip] = []
     /// The reactions in words ("❤️ 2  👍"), nil for none: what VoiceOver says of the chips.

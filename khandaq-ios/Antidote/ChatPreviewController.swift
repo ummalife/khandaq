@@ -268,12 +268,14 @@ extension ChatPreviewController {
             return (body, reply, nil)
         }
         if let file = message.messageFile {
+            // KHANDAQ (28.11.2026): a file sent as a reply quotes the message it answers, as in the conversation.
+            let reply = markReply(MessageReplyHelper.parse(file.replyHeader).reply, message)
             if let media = media(of: file, outgoing: message.isOutgoing()) {
-                return ("", nil, media)
+                return ("", reply, media)
             }
             let fileName = file.fileName ?? ""
             let key = message.isOutgoing() ? "chat_outgoing_file" : "chat_incoming_file"
-            return (String(localized: key) + " \(fileName)", nil, nil)
+            return (String(localized: key) + " \(fileName)", reply, nil)
         }
         if let call = message.messageCall {
             // As in the list and the transcript; an answered call read "No answer" or "Missed call" here (stage 5).

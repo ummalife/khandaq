@@ -1057,11 +1057,14 @@ extension GroupScreenTesting where Self: XCTestCase {
 
 /**
  KHANDAQ (ideas 1): Edit in the long-press menu of a group, on the terms of a chat with one person: a text
- of your own that went out with the group's message ID, not one still waiting, someone else's, a reply or
- a location; it opens the editor with the text of the message the menu was opened on.
+ of your own that went out with the group's message ID, not one still waiting, someone else's or a location;
+ it opens the editor with the text of the message the menu was opened on. KHANDAQ (28.11.2026, groups-2811
+ SPEC item 1): a reply too, within 48 hours of sending, and the editor is the field of the group, with the
+ "Editing" bar over it.
  */
 final class GroupEditMenuTests: XCTestCase, GroupScreenTesting {
-    fileprivate let lastRead: TimeInterval = 1_800_000_000
+    /// Now: the window of an edit is counted from the moment a message went.
+    fileprivate let lastRead = Date().timeIntervalSince1970
     fileprivate var directories: [URL] = []
     fileprivate var window: UIWindow?
     fileprivate var screen: ChatGroupController?
@@ -1085,6 +1088,7 @@ final class GroupEditMenuTests: XCTestCase, GroupScreenTesting {
             try store("Fine by me", at: lastRead - 30, in: chat, realmManager, peer: 7, messageId: 42)
             try store(MessageReplyHelper.encode(quoted, bodyText: "At the library"), at: lastRead - 40, in: chat, realmManager, messageId: 43)
             try store(location, at: lastRead - 50, in: chat, realmManager, messageId: 44)
+            try store("Two days ago", at: lastRead - ChatMessageEditRules.window - 60, in: chat, realmManager, messageId: 45)
         }
         let screen = try open(chat, realmManager)
         settle(for: 0.6)
@@ -1094,37 +1098,69 @@ final class GroupEditMenuTests: XCTestCase, GroupScreenTesting {
         for (text, actions) in try menus(of: screen) {
             offered[text] = actions.contains { $0.title == edit }
         }
-        XCTAssertEqual(offered.count, 5, "not every message has its menu: \(offered)")
+        XCTAssertEqual(offered.count, 6, "not every message has its menu: \(offered)")
         XCTAssertEqual(offered["See you at six"], true, "no Edit on your own text")
         XCTAssertEqual(offered["On my way"], false, "Edit on a text still waiting for its ID")
         XCTAssertEqual(offered["Fine by me"], false, "Edit on someone else's text")
-        XCTAssertEqual(offered["At the library"], false, "Edit on a reply")
+        XCTAssertEqual(offered["At the library"], true, "no Edit on your own reply")
         XCTAssertEqual(offered[location], false, "Edit on a location")
+        XCTAssertEqual(offered["Two days ago"], false, "Edit on a text sent more than 48 hours ago")
     }
 
-    func testEditOpensTheEditorWithTheText() throws {
+    func testEditOpensTheFieldWithTheTextAndCancelGivesTheDraftBack() throws {
         let (chat, realmManager) = try group()
         try store("See you at six", at: lastRead - 10, in: chat, realmManager, messageId: 41)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        screen.chatInputView.text = "A draft"
+
+        let edit = try XCTUnwrap(try menus(of: screen).first?.actions.first { $0.title == String(localized: "chat_edit_action") })
+        edit.handler()
+
+        XCTAssertNil(screen.navigationController?.presentedViewController, "Edit opened a dialog, not the field")
+        XCTAssertTrue(screen.messageEditor.isEditing)
+        XCTAssertEqual(screen.chatInputView.text, "See you at six")
+        XCTAssertTrue(screen.chatInputView.editsMessage)
+        XCTAssertTrue(screen.replyController.isShowingEditing, "no Editing bar over the field")
+        XCTAssertFalse(screen.replyController.previewView.isHidden)
+
+        screen.messageEditor.cancel()
+
+        XCTAssertFalse(screen.messageEditor.isEditing)
+        XCTAssertEqual(screen.chatInputView.text, "A draft", "the draft did not come back")
+        XCTAssertFalse(screen.chatInputView.editsMessage)
+        XCTAssertTrue(screen.replyController.previewView.isHidden, "the Editing bar stayed")
+        XCTAssertEqual(try groups(of: screen).editedMessages.count, 0, "a cancelled edit was saved")
+    }
+
+    /// The send button saves the edit: the reply's header stays byte for byte, the new words follow it.
+    func testSendSavesTheNewWordsOfAReplyUnderItsHeader() throws {
+        let (chat, realmManager) = try group()
+        var quoted = MessageReplyHelper.ReplyMeta()
+        quoted.localMessageId = 3
+        quoted.senderName = "Amina"
+        quoted.previewText = "Where?"
+        let reply = try store(MessageReplyHelper.encode(quoted, bodyText: "At the library"), at: lastRead - 10, in: chat,
+                              realmManager, messageId: 43)
         let screen = try open(chat, realmManager)
         settle(for: 0.6)
 
         let edit = try XCTUnwrap(try menus(of: screen).first?.actions.first { $0.title == String(localized: "chat_edit_action") })
         edit.handler()
+        XCTAssertEqual(screen.chatInputView.text, "At the library", "the field holds the header of the reply")
+        screen.chatInputView.text = "At the gate"
+        screen.chatInputView.delegate?.chatInputViewSendButtonPressed(screen.chatInputView)
 
-        let editor = try XCTUnwrap(screen.navigationController?.presentedViewController as? UIAlertController, "Edit opened nothing")
-        XCTAssertEqual(editor.title, String(localized: "chat_edit_action"))
-        XCTAssertEqual(editor.textFields?.first?.text, "See you at six")
-        XCTAssertEqual(editor.actions.map { $0.title ?? "" }, [String(localized: "alert_cancel"), String(localized: "message_edit_save")])
+        let saved = try groups(of: screen).editedMessages
+        XCTAssertEqual(saved.count, 1)
+        XCTAssertEqual(saved.first?.messageId, reply.uniqueIdentifier)
+        XCTAssertEqual(saved.first?.text, MessageReplyHelper.encode(quoted, bodyText: "At the gate"))
+        XCTAssertFalse(screen.messageEditor.isEditing)
+        XCTAssertEqual(screen.chatInputView.text, "")
+    }
 
-        // The editor comes up and goes within the test, while the screen still has what it holds weakly: a
-        // dismissal cut into the presentation was dropped, and the screen, left behind, read its released
-        // submanagers in the next test.
-        settle(for: 0.5)
-        let gone = expectation(description: "the editor went away")
-        editor.dismiss(animated: false) {
-            gone.fulfill()
-        }
-        wait(for: [gone], timeout: 5)
+    private func groups(of screen: ChatGroupController) throws -> OCTSubmanagerGroupsMock {
+        return try XCTUnwrap(kept.compactMap { $0 as? OCTSubmanagerGroupsMock }.first)
     }
 
     /// A message gone while its menu was open opens no editor, and nothing reads the gone message.
@@ -1143,6 +1179,7 @@ final class GroupEditMenuTests: XCTestCase, GroupScreenTesting {
         edit.handler()
 
         XCTAssertNil(screen.navigationController?.presentedViewController, "an editor opened for a message that is gone")
+        XCTAssertFalse(screen.messageEditor.isEditing, "the field took a message that is gone")
     }
 
     /// The menu of each message on the screen, by its words.

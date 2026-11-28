@@ -405,6 +405,9 @@
 "nav_edit_done" = "Done";
 "message_edit_save" = "Save";
 "chat_edit_too_long" = "Too long to change: shorten the text, or send it as a new message.";
+"chat_edit_expired" = "Too late to change: a message can be changed for 48 hours after it is sent. Your words stay in the field to send as a new message.";
+"chat_edit_gone" = "This message was deleted. Your words stay in the field to send as a new message.";
+"chat_edit_bar_title" = "Editing";
 "message_edited_marker" = "edited";
 "group_msg_sender_unverified" = "Relayed from history, sender not verified";
 /* Delete button */

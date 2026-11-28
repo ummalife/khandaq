@@ -112,6 +112,12 @@
 - (void)tox:(OCTTox *)tox friendSeenWithAnchorType:(uint8_t)anchorType anchorHex:(NSString *)anchorHex seenTime:(uint32_t)seenTime friendNumber:(OCTToxFriendNumber)friendNumber;
 
 /**
+ * KHANDAQ (28.11.2026): a file the friend sent us answers a message ("KQ" lossless packet 191): fileIdHex is the
+ * file's Tox file id in uppercase hex, header the reply header a text reply carries, with an empty body.
+ */
+- (void)tox:(OCTTox *)tox friendFileReplyWithFileIdHex:(NSString *)fileIdHex header:(NSString *)header friendNumber:(OCTToxFriendNumber)friendNumber;
+
+/**
  * KHANDAQ (0.2.64): the friend's push preview key (lossless packet 190/01, docs/PUSH_PREVIEWS.md): what
  * we seal the previews of our wakes to that friend with. 32 bytes.
  */

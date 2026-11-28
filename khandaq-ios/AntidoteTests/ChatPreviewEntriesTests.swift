@@ -207,6 +207,24 @@ final class ChatPreviewEntriesTests: XCTestCase {
         XCTAssertEqual(entries.first?.media, .location(latitude: -22.90685, longitude: -43.17290))
     }
 
+    /// KHANDAQ (28.11.2026, groups-2811 SPEC item 2): a photo or a voice note sent as a reply quotes the message it
+    /// answers over it, as in the conversation; a file that answers nothing quotes nothing.
+    func testAFileSentAsAReplyQuotesTheMessageItAnswers() throws {
+        let chat = try appClass("OCTChat", as: OCTChat.Type.self).init()
+        let photo = try fileEntry("Photo_20261101_090000.jpg", path: try writePhoto(width: 40, height: 30), at: 10)
+        photo.messageFile?.replyHeader = MessageReplyHelper.encode(quote(of: "Amina", saying: "Send me the gate"), bodyText: "")
+        let voice = try fileEntry("voice-1764000000.m4a", path: try writeFile(named: "voice.m4a"), at: 20)
+        voice.messageFile?.replyHeader = MessageReplyHelper.encode(quote(of: "Amina", saying: "Where are you?"), bodyText: "")
+        let document = try fileEntry("notes.pdf", path: try writeFile(named: "notes.pdf"), at: 30)
+
+        let entries = ChatPreviewController.entries(of: [photo, voice, document], in: chat, groups: OCTSubmanagerGroupsMock())
+
+        XCTAssertEqual(entries.map { $0.reply?.previewText }, ["Send me the gate", "Where are you?", nil])
+        XCTAssertEqual(entries.first?.reply?.senderName, "Amina")
+        XCTAssertNotNil(entries.first?.media, "the photo is shown by its name")
+        XCTAssertEqual(entries.dropFirst().first?.text, String(localized: "chat_outgoing_file") + " voice-1764000000.m4a")
+    }
+
     /// The box of a photo or a video has the shape of its picture, three quarters of its box in the conversation.
     func testAPicturesBoxHasItsShape() {
         XCTAssertEqual(ChatPreviewController.mediaBox(for: CGSize(width: 4000, height: 3000)), CGSize(width: 180, height: 135))

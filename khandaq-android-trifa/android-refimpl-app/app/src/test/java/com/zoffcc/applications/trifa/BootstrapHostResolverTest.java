@@ -186,6 +186,32 @@ public class BootstrapHostResolverTest
     }
 
     @Test
+    public void a_network_that_flaps_while_a_lookup_hangs_queues_no_second_one_and_its_answer_is_dropped()
+    {
+        final Later later = new Later();
+        final BootstrapHostResolver resolver = new BootstrapHostResolver(later);
+        final AtomicInteger lookups = new AtomicInteger();
+        final BootstrapHostResolver.Lookup lookup = host -> Collections.singletonList(
+                "198.51.100." + (40 + lookups.getAndIncrement()));
+        assertTrue(resolver.addresses("slow.example.org", lookup, 0L).isEmpty());
+        // Wi-Fi comes and goes every 3 s while that lookup hangs: each time the results are forgotten and a pass runs.
+        for (int flap = 1; flap <= 3; flap++)
+        {
+            resolver.forget();
+            assertTrue(resolver.addresses("slow.example.org", lookup, flap * 3_000L).isEmpty());
+        }
+        assertEquals("one lookup out for the name, however often it forgot", 1, later.queued.size());
+        // Its answer is of a network forgotten since: dropped, and the next pass asks again.
+        later.runAll();
+        assertTrue(resolver.addresses("slow.example.org", lookup, 10_000L).isEmpty());
+        assertEquals(1, later.queued.size());
+        later.runAll();
+        assertEquals(Collections.singletonList("198.51.100.41"),
+                     resolver.addresses("slow.example.org", lookup, 11_000L));
+        assertEquals(2, lookups.get());
+    }
+
+    @Test
     public void without_a_way_to_look_names_up_none_is_looked_up_and_what_was_found_stays()
     {
         final BootstrapHostResolver resolver = new BootstrapHostResolver(Runnable::run);

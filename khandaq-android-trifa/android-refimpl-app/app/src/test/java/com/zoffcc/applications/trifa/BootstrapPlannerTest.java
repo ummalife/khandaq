@@ -457,6 +457,46 @@ public class BootstrapPlannerTest
     }
 
     @Test
+    public void beside_three_frozen_relays_fallback_passes_reach_every_resting_relay_a_pair_at_a_time()
+    {
+        // Every relay rests, all until the same moment, and three more froze after their handshake. A rule 11 pick
+        // that ends without connecting rests again from then, and that new rest hands the fallback to the next pair;
+        // keeping the old one took the same pair every pass until it ended.
+        final List<BootstrapPlanner.Node> nodes = nineRelays();
+        final String frozen = report("198.51.100.7 443", "198.51.100.8 443", "198.51.100.9 443");
+        final long settle = BootstrapPlanner.SETTLE_MS;
+        final BootstrapPlanner planner = new BootstrapPlanner();
+        restTheFirstSix(planner, nodes);
+        final List<List<String>> passes = new ArrayList<>();
+        for (int pass = 0; pass < 5; pass++)
+        {
+            final BootstrapPlanner.Pass p = planner.plan(nodes, frozen, (3 + pass) * settle, false, true, false);
+            assertEquals(3, p.connected);
+            assertEquals(6, p.resting);
+            passes.add(endpointKeys(p.relays));
+        }
+        assertEquals(Arrays.asList(Arrays.asList(key(0), key(1)), Arrays.asList(key(2), key(3)),
+                                   Arrays.asList(key(4), key(5)), Arrays.asList(key(0), key(1)),
+                                   Arrays.asList(key(2), key(3))), passes);
+        // The picks leave the spare relays' turn alone: once rests end, a pass beside the three starts at the head of
+        // the list, not after the last pick.
+        assertEquals(Arrays.asList(key(0), key(1)),
+                     endpointKeys(planner.plan(nodes, frozen, 28 * settle, false, true, false).relays));
+
+        // Whatever the connected count: with none connected the fallback goes round the same way.
+        final BootstrapPlanner alone = new BootstrapPlanner();
+        restTheFirstSix(alone, nodes);
+        final List<List<String>> none = new ArrayList<>();
+        for (int pass = 0; pass < 3; pass++)
+        {
+            none.add(endpointKeys(alone.plan(nodes.subList(0, 6), null, (3 + pass) * settle, false, true, false)
+                                          .relays));
+        }
+        assertEquals(Arrays.asList(Arrays.asList(key(0), key(1)), Arrays.asList(key(2), key(3)),
+                                   Arrays.asList(key(4), key(5))), none);
+    }
+
+    @Test
     public void a_relay_is_judged_no_sooner_than_fifteen_seconds_and_starting_over_keeps_its_handshake()
     {
         assertEquals(15_000L, BootstrapPlanner.SETTLE_MS);
@@ -924,6 +964,29 @@ public class BootstrapPlannerTest
             }
         }
         return BootstrapPlanner.nodes(info, null, NONE, tcp, NONE, NONE, V4);
+    }
+
+    /** Nine nodes of an ASN each in list order, key(i) a relay on 198.51.100.(i + 1):443. */
+    private static List<BootstrapPlanner.Node> nineRelays()
+    {
+        final String[][] info = new String[9][];
+        final List<BootstrapPlanner.Row> tcp = new ArrayList<>();
+        for (int i = 0; i < 9; i++)
+        {
+            info[i] = new String[]{key(i), BootstrapPlanner.TIER_OTHER, String.valueOf(100 + i)};
+            tcp.add(new BootstrapPlanner.Row("198.51.100." + (i + 1), 443, key(i)));
+        }
+        return BootstrapPlanner.nodes(info, null, NONE, tcp, NONE, NONE, V4);
+    }
+
+    /** The first six nodes fail two passes each and rest, every one until 2 * SETTLE_MS + REST_MS. */
+    private static void restTheFirstSix(final BootstrapPlanner planner, final List<BootstrapPlanner.Node> nodes)
+    {
+        final List<BootstrapPlanner.Node> six = nodes.subList(0, 6);
+        planner.plan(six, null, 0L, false, true, false);
+        planner.plan(six, null, BootstrapPlanner.SETTLE_MS, false, true, false);
+        // Online, so the pass that rests them takes none under rule 11.
+        assertEquals(6, planner.plan(six, null, 2 * BootstrapPlanner.SETTLE_MS, false, true, true).resting);
     }
 
     private static List<String> fastKeys()

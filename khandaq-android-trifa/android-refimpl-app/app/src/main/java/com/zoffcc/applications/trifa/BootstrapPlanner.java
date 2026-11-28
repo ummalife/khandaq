@@ -228,12 +228,18 @@ final class BootstrapPlanner
         boolean settled = true;
         long restUntilMs;
         /**
-         * Its last add came beside ENOUGH_RELAYS connected ones (offline, rule 10). toxcore gives an onion slot only
-         * while fewer than 3 are taken (TCP_connection.c, NUM_ONION_TCP_CONNECTIONS) and closes a connected relay that
-         * carries no friend 10 s after it connected (kill_nonused_tcp), so this one may be closed although it works:
-         * not connecting proves nothing, and it counts no failure.
+         * Its last add, not a rule 11 pick, came beside ENOUGH_RELAYS connected ones (offline, rule 10). toxcore gives
+         * an onion slot only while fewer than 3 are taken (TCP_connection.c, NUM_ONION_TCP_CONNECTIONS) and closes a
+         * connected relay that carries no friend 10 s after it connected (kill_nonused_tcp), so this one may be closed
+         * although it works: not connecting proves nothing, and it counts no failure.
          */
         boolean spare;
+        /**
+         * Its last add was a rule 11 pick, taken while it rested. One that ends without connecting rests again from
+         * then, whatever the connected count: a new rest is what hands the fallback to the next pair, where keeping
+         * the old one would take the same pair on every pass until that rest ended.
+         */
+        boolean fallback;
         /**
          * Its handshake began on a network that has gone since (startOver with a new network): it takes no place in
          * the budget, counts no failure, and is still not added again before SETTLE_MS (rule 12).
@@ -659,7 +665,7 @@ final class BootstrapPlanner
             {
                 continue;
             }
-            add(n, s, perAsn, added, nowMs, spare);
+            add(n, s, perAsn, added, nowMs, spare, false);
             if (spare)
             {
                 spareTurnKey = n.key;
@@ -667,7 +673,8 @@ final class BootstrapPlanner
         }
 
         // Rule 11: offline, a pass never ends with no relay to try. When every one rests, the ones whose rest ends
-        // first, under the same caps; they keep their rest, and are judged as any other add.
+        // first, under the same caps. They keep their rest while in their handshake, one that ends without connecting
+        // rests again from then (RelayState#fallback), and they leave the spare relays' turn where it was.
         if (relays && !online && settling == 0 && added.isEmpty())
         {
             final List<Node> waiting = new ArrayList<>();
@@ -690,7 +697,7 @@ final class BootstrapPlanner
                 }
                 if (count(perAsn, n.asnKey()) < MAX_NEW_RELAYS_PER_ASN)
                 {
-                    add(n, states.get(n.key), perAsn, added, nowMs, spare);
+                    add(n, states.get(n.key), perAsn, added, nowMs, false, true);
                 }
             }
         }
@@ -721,10 +728,11 @@ final class BootstrapPlanner
     /**
      * Adds a relay on its next endpoint (rule 2); it is in its handshake from now.
      *
-     * @param spare beside ENOUGH_RELAYS connected ones: it counts no failure ({@link RelayState#spare})
+     * @param spare    beside ENOUGH_RELAYS connected ones: it counts no failure ({@link RelayState#spare})
+     * @param fallback a rule 11 pick: if it ends without connecting it rests again ({@link RelayState#fallback})
      */
     private static void add(final Node n, final RelayState s, final Map<String, Integer> perAsn,
-                            final List<Endpoint> added, final long nowMs, final boolean spare)
+                            final List<Endpoint> added, final long nowMs, final boolean spare, final boolean fallback)
     {
         increment(perAsn, n.asnKey());
         added.add(n.relay.get(s.tries % n.relay.size()));
@@ -732,13 +740,14 @@ final class BootstrapPlanner
         s.addedAtMs = nowMs;
         s.settled = false;
         s.spare = spare;
+        s.fallback = fallback;
         s.stale = false;
     }
 
     /**
      * Judges the relays added before: connected, or failed once SETTLE_MS went by without it, unless it was a spare or
-     * a stale add. A relay that failed FAILED_PASSES_BEFORE_REST passes rests REST_MS. Returns how many rest now, out
-     * of their handshake.
+     * a stale add. A relay that failed FAILED_PASSES_BEFORE_REST passes rests REST_MS, and a rule 11 pick that failed
+     * rests REST_MS again at once, whatever the connected count. Returns how many rest now, out of their handshake.
      */
     private int judge(final Set<String> connected, final long nowMs)
     {
@@ -755,7 +764,12 @@ final class BootstrapPlanner
             else if (!s.settled && nowMs - s.addedAtMs >= SETTLE_MS)
             {
                 s.settled = true;
-                if (!s.spare && !s.stale)
+                if (s.fallback && !s.stale)
+                {
+                    s.failedPasses = 0;
+                    s.restUntilMs = nowMs + REST_MS;
+                }
+                else if (!s.spare && !s.stale)
                 {
                     s.failedPasses++;
                     if (s.failedPasses >= FAILED_PASSES_BEFORE_REST)

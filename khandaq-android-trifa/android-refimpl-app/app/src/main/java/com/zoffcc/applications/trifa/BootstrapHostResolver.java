@@ -33,11 +33,14 @@ final class BootstrapHostResolver
         long askedAtMs;
         /** The last lookup found nothing: the next pass asks again, and uses what one found before meanwhile. */
         boolean failed;
+        /** A lookup is out: no other is asked for the name until it finishes, across a forget() too. */
         boolean pending;
     }
 
     private final Executor executor;
     private final Map<String, Entry> entries = new HashMap<>();
+    /** Rises with every forget(): what a lookup asked before it finds is dropped. */
+    private long generation;
 
     BootstrapHostResolver(final Executor executor)
     {
@@ -78,9 +81,10 @@ final class BootstrapHostResolver
             e.askedAtMs = nowMs;
             e.pending = true;
             final Entry entry = e;
+            final long asked = generation;
             try
             {
-                executor.execute(() -> finish(entry, lookup, name));
+                executor.execute(() -> finish(entry, lookup, name, asked));
             }
             catch (RuntimeException rejected)
             {
@@ -90,7 +94,7 @@ final class BootstrapHostResolver
         return e.addresses;
     }
 
-    private void finish(final Entry entry, final Lookup lookup, final String name)
+    private void finish(final Entry entry, final Lookup lookup, final String name, final long asked)
     {
         final List<String> found = new ArrayList<>();
         try
@@ -112,21 +116,33 @@ final class BootstrapHostResolver
         }
         synchronized (this)
         {
+            entry.pending = false;
+            if (asked != generation)
+            {
+                // Asked on a network forgotten since: the next pass asks again.
+                return;
+            }
             if (!found.isEmpty())
             {
                 entry.addresses = Collections.unmodifiableList(found);
             }
             entry.failed = found.isEmpty();
-            entry.pending = false;
         }
     }
 
     /**
      * Rule 8: another network forgets every result, and the next pass looks each name up again: what the old
-     * network's resolver answered need not hold on this one. A lookup still out finishes into nothing.
+     * network's resolver answered need not hold on this one. A lookup still out stays the only one for its name, and
+     * what it finds is dropped: a network that flaps every few seconds would otherwise queue one more lookup per name
+     * per flap on the single lookup thread.
      */
     synchronized void forget()
     {
-        entries.clear();
+        generation++;
+        for (final Entry e : entries.values())
+        {
+            e.addresses = Collections.emptyList();
+            e.failed = false;
+        }
     }
 }

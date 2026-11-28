@@ -186,6 +186,8 @@ private:
     bool editLastQueued();
     /** KHANDAQ (0.2.63): our reactions that have not gone yet go now, while toxcore takes them. */
     void sendPendingReactions();
+    /** KHANDAQ (28.11.2026): and our edits (packet 186), while toxcore takes them. */
+    void sendPendingEdits();
 
 protected:
     /** KHANDAQ (0.2.58): the person by their own name and key, and us by ours. */
@@ -200,6 +202,14 @@ protected:
      * newest state for each entry, and goes once they are online (sendPendingReactions).
      */
     void reactTo(ChatLogIdx idx, const QString& emoji) override;
+    /** KHANDAQ (28.11.2026): a text of ours with its msgV3 hash, as the edit 186 points at it. */
+    bool canEdit(ChatLogIdx idx) const override;
+    /**
+     * KHANDAQ (28.11.2026): the entry shows the text at once, and packet 186 carries it; while the
+     * person is offline it waits, the newest edit of each text, and goes once they are online
+     * (sendPendingEdits).
+     */
+    void sendEdit(ChatLogIdx idx, const QString& raw) override;
     void sendPreparedFiles(const QStringList& paths) override;
     QString voiceRefusal() const override;
     std::unique_ptr<NetCamView> createNetcam();
@@ -244,6 +254,11 @@ private:
      * phones keep theirs until the person is online.
      */
     QMap<QByteArray, PendingReaction> pendingReactions;
+    /**
+     * KHANDAQ (28.11.2026): our edits that did not go, the packet of each by the msgV3 hash of
+     * its text; AirLocal keeps them across a restart.
+     */
+    QMap<QByteArray, QByteArray> pendingEdits;
     /** Many changes come in bursts; the head is read once after them. */
     QTimer headLater;
     QPixmap photo;

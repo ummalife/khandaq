@@ -280,6 +280,10 @@ void ChatHistory::onFileUpdated(const ToxPk& sender, const ToxFile& file)
                                        file.filePath, file.progress.getFileSize(), sender,
                                        QDateTime::currentDateTime(), username, file.direction,
                                        file.stamp);
+            // KHANDAQ (28.11.2026): a file of ours sent as a reply keeps it, as its row its name.
+            if (file.direction == ToxFile::SENDING) {
+                keepFileReply(file.resumeFileId, file.replyHeader);
+            }
             break;
         }
         case ToxFile::PAUSED:
@@ -328,6 +332,78 @@ void ChatHistory::onFileUpdated(const ToxPk& sender, const ToxFile& file)
     }
 
     sessionChatLog.onFileUpdated(sender, file);
+
+    // KHANDAQ (28.11.2026): a reply that came before the entry of its file goes to it now.
+    if (file.direction == ToxFile::RECEIVING && !file.resumeFileId.isEmpty()) {
+        Air::FileReply waited;
+        waited.fileId = file.resumeFileId;
+        waited.head = fileReplyWaits.take(sender.getByteArray(), file.resumeFileId,
+                                          QDateTime::currentMSecsSinceEpoch());
+        if (!waited.head.isEmpty()) {
+            applyFileReply(sender, waited);
+        }
+    }
+}
+
+bool ChatHistory::applyFileReply(const ToxPk& sender, const Air::FileReply& reply)
+{
+    if (sender.isEmpty() || reply.fileId.isEmpty() || reply.head.isEmpty()) {
+        return false;
+    }
+    switch (sessionChatLog.replyFile(sender, reply.fileId, reply.head)) {
+    case SessionChatLog::FileReplied::Shown:
+        keepFileReply(reply.fileId, reply.head);
+        return true;
+    case SessionChatLog::FileReplied::Kept:
+        return false;
+    case SessionChatLog::FileReplied::Missing:
+        break;
+    }
+    // Ours never takes one: its reply is the one we sent it as.
+    if (sender == coreIdHandler.getSelfPublicKey()) {
+        return false;
+    }
+    fileReplyWaits.keep(sender.getByteArray(), reply.fileId, reply.head,
+                        QDateTime::currentMSecsSinceEpoch());
+    return false;
+}
+
+void ChatHistory::keepFileReply(const QByteArray& fileId, const QString& head)
+{
+    if (entryStore && !fileId.isEmpty() && !head.isEmpty()) {
+        entryStore->setFileReply(Air::fileEntryKey(chatKey(), fileId), head);
+    }
+}
+
+bool ChatHistory::editOwnText(ChatLogIdx idx, const QString& raw, quint32 time)
+{
+    if (idx < getFirstIdx() || idx >= getNextIdx() || raw.trimmed().isEmpty()) {
+        return false;
+    }
+    ensureIdxInSessionChatLog(idx);
+    const ChatLogItem& item = sessionChatLog.at(idx);
+    if (item.getContentType() != ChatLogItem::ContentType::message) {
+        return false;
+    }
+    const Message before = item.getContentAsMessage().message;
+    if (!sessionChatLog.editOwnMessage(idx, before.isAction, raw, time)) {
+        return false;
+    }
+    if (!canUseHistory()) {
+        return true;
+    }
+    // As an edit by someone else is kept (applyEffect): the words in the history, the mark in the
+    // entry store, under the time and the author the entry is known by.
+    Message after = before;
+    after.content = raw;
+    history->setMessageText(chat.getPersistentId(), item.getSender(), item.getTimestamp(),
+                            storedText(before), storedText(after));
+    if (entryStore) {
+        entryStore->setEntryMarks(Air::textEntryKey(chatKey(), item.getSender().toString(),
+                                                    item.getTimestamp().toMSecsSinceEpoch()),
+                                  sessionChatLog.at(idx).getContentAsMessage().marks);
+    }
+    return true;
 }
 
 void ChatHistory::onFileTransferRemotePausedUnpaused(const ToxPk& sender, const ToxFile& file,
@@ -1029,9 +1105,13 @@ void ChatHistory::loadHistoryIntoSessionChatLog(ChatLogIdx start) const
             if (person) {
                 file.friendId = person->getId();
             }
+            const QString fileKey = Air::fileEntryKey(chatKey(), file.resumeFileId);
             const Air::EntryMarks marks =
-                entryStore ? entryStore->entryMarks(Air::fileEntryKey(chatKey(), file.resumeFileId))
-                           : Air::EntryMarks();
+                entryStore ? entryStore->entryMarks(fileKey) : Air::EntryMarks();
+            // KHANDAQ (28.11.2026): the reply it was sent as, which the history row has no place for.
+            if (entryStore) {
+                file.replyHeader = entryStore->fileReply(fileKey);
+            }
             const auto chatLogFile = ChatLogFile{date, file, marks};
             sessionChatLog.insertFileAtIdx(currentIdx, message.sender, senderName, chatLogFile);
             // Its sender deleted it: the history keeps neither its name nor its place.

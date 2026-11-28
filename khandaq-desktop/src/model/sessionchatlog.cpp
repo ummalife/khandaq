@@ -707,6 +707,37 @@ bool SessionChatLog::isCurrentFile(const ToxFile& file) const
                        });
 }
 
+SessionChatLog::FileReplied SessionChatLog::replyFile(const ToxPk& sender,
+                                                     const QByteArray& fileId,
+                                                     const QString& head)
+{
+    if (fileId.isEmpty() || head.isEmpty() || sender == coreIdHandler.getSelfPublicKey()) {
+        return FileReplied::Missing;
+    }
+    for (auto it = items.rbegin(); it != items.rend(); ++it) {
+        if (it->second.getContentType() != ChatLogItem::ContentType::fileTransfer
+            || hiddenItems.count(it->first) != 0 || it->second.getSender() != sender) {
+            continue;
+        }
+        ToxFile& shown = it->second.getContentAsFile().file;
+        if (shown.resumeFileId != fileId || shown.direction != ToxFile::RECEIVING) {
+            continue;
+        }
+        if (!shown.replyHeader.isEmpty()) {
+            return FileReplied::Kept;
+        }
+        shown.replyHeader = head;
+        for (CurrentFileTransfer& transfer : currentFileTransfers) {
+            if (transfer.idx == it->first) {
+                transfer.file.replyHeader = head;
+            }
+        }
+        emit itemUpdated(it->first);
+        return FileReplied::Shown;
+    }
+    return FileReplied::Missing;
+}
+
 bool SessionChatLog::findFileEntry(const QByteArray& fileId, ToxFile::FileDirection direction,
                                    ToxFile* found) const
 {
@@ -751,6 +782,15 @@ void SessionChatLog::onFileUpdated(const ToxPk& sender, const ToxFile& file)
                                [&](const CurrentFileTransfer& transfer) {
                                    return sameTransfer(transfer.file, file);
                                });
+    // KHANDAQ (28.11.2026): the reply a file was sent as stays on its entry through the updates
+    // of its transfer, which carry none for a file of someone else (replyFile gave it).
+    const auto takeFile = [&file](ToxFile& shown) {
+        const QString replyHeader = shown.replyHeader;
+        shown = file;
+        if (shown.replyHeader.isEmpty()) {
+            shown.replyHeader = replyHeader;
+        }
+    };
 
     ChatLogIdx messageIdx;
     // KHANDAQ (0.2.57): a file that goes on in an entry of before, which ended, makes no new one:
@@ -758,10 +798,10 @@ void SessionChatLog::onFileUpdated(const ToxPk& sender, const ToxFile& file)
     if (fileIt == currentFileTransfers.end() && file.status == ToxFile::INITIALIZING
         && file.continued && fileEntryIdx(file.resumeFileId, file.direction, &messageIdx)) {
         CurrentFileTransfer currentTransfer;
-        currentTransfer.file = file;
         currentTransfer.idx = messageIdx;
+        takeFile(items.at(messageIdx).getContentAsFile().file);
+        currentTransfer.file = items.at(messageIdx).getContentAsFile().file;
         currentFileTransfers.push_back(currentTransfer);
-        items.at(messageIdx).getContentAsFile().file = file;
     } else if (fileIt == currentFileTransfers.end() && file.status == ToxFile::INITIALIZING) {
         assert(file.status == ToxFile::INITIALIZING);
         CurrentFileTransfer currentTransfer;
@@ -774,9 +814,8 @@ void SessionChatLog::onFileUpdated(const ToxPk& sender, const ToxFile& file)
         messageIdx = currentTransfer.idx;
     } else if (fileIt != currentFileTransfers.end()) {
         messageIdx = fileIt->idx;
-        fileIt->file = file;
-
-        items.at(messageIdx).getContentAsFile().file = file;
+        takeFile(items.at(messageIdx).getContentAsFile().file);
+        fileIt->file = items.at(messageIdx).getContentAsFile().file;
     } else {
         // This may be a file unbroken message that we don't handle ATM
         return;

@@ -81,6 +81,23 @@ public:
     bool findFileEntry(const QByteArray& fileId, ToxFile::FileDirection direction,
                        ToxFile* found) const;
 
+    /** KHANDAQ (28.11.2026): what replyFile did. */
+    enum class FileReplied
+    {
+        /** The entry shows the quote now. */
+        Shown,
+        /** The entry has a reply already: the first one stays. */
+        Kept,
+        /** No entry of that file of sender is shown. */
+        Missing,
+    };
+    /**
+     * KHANDAQ (28.11.2026): the newest entry shown of the file with this Tox file id that sender
+     * sent us takes head, the reply it was sent as (ToxFile::replyHeader), and is updated
+     * (itemUpdated). Never an entry of ours.
+     */
+    FileReplied replyFile(const ToxPk& sender, const QByteArray& fileId, const QString& head);
+
     /** What an edit, a deletion or a reaction did to the log (stage 3, item 10). */
     struct EffectResult
     {

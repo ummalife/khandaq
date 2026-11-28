@@ -1,0 +1,260 @@
+/*
+    Copyright © 2026 by The Khandaq Project
+
+    This file is part of Khandaq, a Qt-based graphical interface for Tox.
+
+    Khandaq is libre software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Khandaq is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+// KHANDAQ (28.11.2026): the edit of a message in the field (SPEC 28.11, item 1), which every chat
+// shares with Saved Messages since (GenericChatForm::startEdit), driven through a form of notes
+// the way the window drives it: the field and the bar over it, Enter and Esc.
+
+#include "src/widget/form/notesform.h"
+#include "src/chatlog/documentcache.h"
+#include "src/core/core.h"
+#include "src/friendlist.h"
+#include "src/grouplist.h"
+#include "src/model/notes.h"
+#include "src/model/sessionchatlog.h"
+#include "src/persistence/paths.h"
+#include "src/persistence/settings.h"
+#include "src/persistence/smileypack.h"
+#include "src/widget/air/airstyle.h"
+#include "src/widget/style.h"
+#include "src/widget/tool/chatquotepreview.h"
+#include "src/widget/tool/chattextedit.h"
+#include "src/widget/tool/imessageboxmanager.h"
+
+#include "mock/mockbootstraplistgenerator.h"
+#include "mock/mockcoresettings.h"
+
+#include <QApplication>
+#include <QDir>
+#include <QFile>
+#include <QStandardPaths>
+#include <QTemporaryDir>
+#include <QtTest/QtTest>
+
+#include <memory>
+#include <tuple>
+
+namespace {
+/** Shows no dialog: a Settings needs someone to report to, and the test has nobody to ask. */
+class QuietMessages : public IMessageBoxManager
+{
+public:
+    void showInfo(const QString&, const QString&) override {}
+    void showWarning(const QString&, const QString&) override {}
+    void showError(const QString&, const QString&) override {}
+    bool askQuestion(const QString&, const QString&, bool defaultAns, bool, bool) override
+    {
+        return defaultAns;
+    }
+    bool askQuestion(const QString&, const QString&, const QString&, const QString&,
+                     bool defaultAns, bool) override
+    {
+        return defaultAns;
+    }
+    void confirmExecutableOpen(const QFileInfo&) override {}
+};
+} // namespace
+
+class TestNotesForm : public QObject
+{
+    Q_OBJECT
+public:
+    explicit TestNotesForm(const QString& home_)
+        : home{QDir::cleanPath(home_)}
+    {
+    }
+
+private slots:
+    void initTestCase();
+    void cleanupTestCase();
+    void enterSavesTheWordsAndGivesTheDraftBack();
+    void escCancelsAndGivesTheQuoteBack();
+    void wordsOfNoneButSpacesKeepTheEditor();
+
+private:
+    QString text(ChatLogIdx idx) const;
+
+    const QString home;
+    QuietMessages messages;
+    std::unique_ptr<Settings> settings;
+    Style style;
+    std::unique_ptr<SmileyPack> smileys;
+    std::unique_ptr<DocumentCache> documents;
+    MockSettings coreSettings;
+    MockBootstrapListGenerator noNodes;
+    ToxCorePtr core;
+    FriendList friendList;
+    GroupList groupList;
+    NotesChat chat;
+    std::unique_ptr<NotesDispatcher> dispatcher;
+    std::unique_ptr<SessionChatLog> log;
+    std::unique_ptr<NotesForm> form;
+    ChatTextEdit* field = nullptr;
+    ChatQuotePreview* bar = nullptr;
+};
+
+void TestNotesForm::initTestCase()
+{
+    // A Settings reads and writes the settings file of the Khandaq of this computer: it is made
+    // only when that file lies in the home of the test.
+    const QString folder = QDir::cleanPath(Paths().getSettingsDirPath());
+    if (home.isEmpty() || !folder.startsWith(home + QLatin1Char('/'))) {
+        QSKIP("The settings would not stay in the test's home");
+    }
+    settings.reset(new Settings(messages));
+    settings->setUseEmoticons(false);
+    smileys.reset(new SmileyPack(*settings));
+    std::ignore = smileys->getEmoticons();
+    documents.reset(new DocumentCache(*smileys, *settings));
+    // A core that is never started or told of a node: it stays off every network.
+    core = Core::makeToxCore({}, coreSettings, noNodes);
+    if (!core) {
+        QSKIP("No core for the form");
+    }
+    // Notes without a database live until the test ends.
+    dispatcher.reset(new NotesDispatcher(nullptr));
+    log = makeNotesLog(nullptr, *dispatcher, *core, friendList, groupList);
+    form.reset(new NotesForm(*core, chat, *log, *dispatcher, *documents, *smileys, *settings,
+                             style, messages, friendList, groupList));
+    form->resize(640, 480);
+    // GenericChatForm::show puts a form into the window's layout; the test shows it alone.
+    form->setVisible(true);
+    field = form->findChild<ChatTextEdit*>();
+    bar = form->findChild<ChatQuotePreview*>();
+    QVERIFY(field);
+    QVERIFY(bar);
+}
+
+void TestNotesForm::cleanupTestCase()
+{
+    form.reset();
+    log.reset();
+    dispatcher.reset();
+    core.reset();
+    documents.reset();
+    smileys.reset();
+    settings.reset();
+}
+
+QString TestNotesForm::text(ChatLogIdx idx) const
+{
+    return log->at(idx).getContentAsMessage().message.content;
+}
+
+/**
+ * The field takes the words of the note under "Editing", and Save stands for Send; Enter saves
+ * them with "edited", and the field takes back the draft it held.
+ */
+void TestNotesForm::enterSavesTheWordsAndGivesTheDraftBack()
+{
+    std::ignore = dispatcher->sendMessage(false, QStringLiteral("Buy dates"));
+    const ChatLogIdx note{log->getNextIdx().get() - 1};
+    field->setPlainText(QStringLiteral("a draft"));
+
+    form->startEdit(note);
+    QVERIFY(bar->isEdit());
+    QVERIFY(bar->isVisible());
+    QCOMPARE(bar->quoteText(), QStringLiteral("Buy dates"));
+    QCOMPARE(field->toPlainText(), QStringLiteral("Buy dates"));
+
+    field->setPlainText(QStringLiteral("Buy dates and milk"));
+    QTest::keyClick(field, Qt::Key_Return);
+    QCOMPARE(text(note), QStringLiteral("Buy dates and milk"));
+    QVERIFY(log->at(note).getContentAsMessage().marks.edited);
+    QVERIFY(!bar->isEdit());
+    QVERIFY(!bar->isVisible());
+    QCOMPARE(field->toPlainText(), QStringLiteral("a draft"));
+    // Nothing went as a new note.
+    QCOMPARE(log->getNextIdx().get(), note.get() + 1);
+
+    // The same words leave the note as it was, and end the edit.
+    form->startEdit(note);
+    QTest::keyClick(field, Qt::Key_Return);
+    QVERIFY(!bar->isEdit());
+    QCOMPARE(text(note), QStringLiteral("Buy dates and milk"));
+    QCOMPARE(field->toPlainText(), QStringLiteral("a draft"));
+    field->clear();
+}
+
+/** Esc, or the cross of the bar, end the edit with nothing saved: the quote that waited is back. */
+void TestNotesForm::escCancelsAndGivesTheQuoteBack()
+{
+    std::ignore = dispatcher->sendMessage(false, QStringLiteral("Call the school"));
+    const ChatLogIdx note{log->getNextIdx().get() - 1};
+    bar->setQuoteText(QStringLiteral("at nine"));
+    field->setPlainText(QStringLiteral("then"));
+
+    form->startEdit(note);
+    QVERIFY(bar->isEdit());
+    QVERIFY(!bar->hasQuote());
+    field->setPlainText(QStringLiteral("Call the school at ten"));
+    QTest::keyClick(field, Qt::Key_Escape);
+    QCOMPARE(text(note), QStringLiteral("Call the school"));
+    QVERIFY(!log->at(note).getContentAsMessage().marks.edited);
+    QVERIFY(!bar->isEdit());
+    QVERIFY(bar->hasQuote());
+    QCOMPARE(bar->quoteText(), QStringLiteral("at nine"));
+    QCOMPARE(field->toPlainText(), QStringLiteral("then"));
+
+    // The cross of the bar does the same.
+    form->startEdit(note);
+    bar->clearQuote();
+    QVERIFY(!bar->isEdit());
+    QCOMPARE(bar->quoteText(), QStringLiteral("at nine"));
+    QCOMPARE(field->toPlainText(), QStringLiteral("then"));
+    bar->clearQuote();
+    field->clear();
+}
+
+/** Enter on words of none but spaces keeps the editor with them, and the note as it was. */
+void TestNotesForm::wordsOfNoneButSpacesKeepTheEditor()
+{
+    std::ignore = dispatcher->sendMessage(false, QStringLiteral("Pick up the parcel"));
+    const ChatLogIdx note{log->getNextIdx().get() - 1};
+    form->startEdit(note);
+    field->setPlainText(QStringLiteral("  \n "));
+    QTest::keyClick(field, Qt::Key_Return);
+    QVERIFY(bar->isEdit());
+    QCOMPARE(field->toPlainText(), QStringLiteral("  \n "));
+    QCOMPARE(text(note), QStringLiteral("Pick up the parcel"));
+    QTest::keyClick(field, Qt::Key_Escape);
+    QVERIFY(!bar->isEdit());
+    QVERIFY(field->toPlainText().isEmpty());
+}
+
+int main(int argc, char* argv[])
+{
+    // The form needs a platform, not a screen: CI runs the tests without a display.
+    if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {
+        qputenv("QT_QPA_PLATFORM", "offscreen");
+    }
+    // The form needs a Settings, which reads and writes the settings of the home folder: the test
+    // gets a home of its own, which goes with it.
+    QTemporaryDir home;
+    if (home.isValid()) {
+        qputenv("HOME", QFile::encodeName(home.path()));
+        QStandardPaths::setTestModeEnabled(true);
+    }
+    QApplication app(argc, argv);
+    AirStyle::installFonts();
+    TestNotesForm test(home.isValid() ? home.path() : QString());
+    return QTest::qExec(&test, argc, argv);
+}
+
+#include "notesform_test.moc"

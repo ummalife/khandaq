@@ -2191,7 +2191,9 @@ void ChatWidget::renderFile(const ChatMessage::AirLook& look, ToxFile file, QDat
         auto* const line = static_cast<ChatMessage*>(chatMessage.get());
         const bool markChanged = line->setStatus(look.status);
         const bool authorChanged = line->updateAuthor(look);
-        if (line->updateMarks(marks) || authorChanged || markChanged) {
+        // KHANDAQ (28.11.2026): the reply a file of someone else was sent as came after it.
+        const bool replyChanged = line->updateFileReply(file.replyHeader);
+        if (line->updateMarks(marks) || authorChanged || markChanged || replyChanged) {
             resizedLines.push_back(chatMessage);
             resizedLater->start();
         }

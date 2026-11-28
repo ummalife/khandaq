@@ -419,6 +419,18 @@ Air::PrivateEntry AirLocal::privateEntry(const QString& key) const
     return store.privateEntry(key);
 }
 
+QString AirLocal::fileReply(const QString& key) const
+{
+    return store.fileReply(key);
+}
+
+void AirLocal::setFileReply(const QString& key, const QString& head)
+{
+    if (store.setFileReply(key, head)) {
+        saveLater.start();
+    }
+}
+
 void AirLocal::markPrivateEntry(const QString& key, const Air::PrivateEntry& entry)
 {
     if (store.markPrivateEntry(key, entry)) {
@@ -472,6 +484,25 @@ bool AirLocal::noteRead(const ToxPk& publicKey, const Air::SeenAnchor& anchor)
 void AirLocal::noteReadSent(const ToxPk& publicKey, const Air::SeenAnchor& anchor)
 {
     if (store.noteReadSent(publicKey.toString(), anchor)) {
+        saveLater.start();
+    }
+}
+
+QVector<Air::LocalStore::PendingEdit> AirLocal::pendingEdits(const ToxPk& publicKey) const
+{
+    return store.pendingEdits(publicKey.toString());
+}
+
+void AirLocal::keepPendingEdit(const ToxPk& publicKey, const QByteArray& packet)
+{
+    if (store.keepPendingEdit(publicKey.toString(), packet)) {
+        saveLater.start();
+    }
+}
+
+void AirLocal::dropPendingEdit(const ToxPk& publicKey, const QByteArray& wireId)
+{
+    if (store.dropPendingEdit(publicKey.toString(), wireId)) {
         saveLater.start();
     }
 }

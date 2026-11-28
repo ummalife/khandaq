@@ -26,6 +26,7 @@
 #include "src/core/core.h"
 #include "src/friendlist.h"
 #include "src/grouplist.h"
+#include "src/model/air/airlocation.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/air/airvoiceencoder.h"
@@ -71,6 +72,7 @@
 #include <QPointer>
 #include <QRegularExpression>
 #include <QStringBuilder>
+#include <QTextCursor>
 #include <QTextDocument>
 #include <QTimer>
 #include <QtConcurrent/QtConcurrentRun>
@@ -395,6 +397,9 @@ GenericChatForm::GenericChatForm(const Core& core_, const Chat* chat, IChatLog& 
         reaction->setData(emoji);
         connect(reaction, &QAction::triggered, this, [this, emoji] { reactTo(menuEntry, emoji); });
     }
+    // KHANDAQ (28.11.2026): then Edit, on a text of ours that may still change.
+    editEntryAction = menu.addAction(QString());
+    connect(editEntryAction, &QAction::triggered, this, [this] { startEdit(menuEntry); });
     quoteAction = menu.addAction(QIcon(), QString(), this, SLOT(quoteSelectedText()),
                                  QKeySequence(Qt::ALT + Qt::Key_Q));
     addAction(quoteAction);
@@ -440,8 +445,19 @@ GenericChatForm::GenericChatForm(const Core& core_, const Chat* chat, IChatLog& 
     connect(msgEdit, &ChatTextEdit::enterPressed, this, &GenericChatForm::onSendTriggered);
     connect(msgEdit, &ChatTextEdit::pasteFiles, this, &GenericChatForm::onPasteFiles);
     connect(msgEdit, &ChatTextEdit::escapePressed, this, [this]() {
+        // An edit ends first, and gives back the quote or the reply that waited before it.
+        if (editing) {
+            endEdit();
+            return;
+        }
         if (quotePreview->hasQuote()) {
             quotePreview->clearQuote();
+        }
+    });
+    // The cross of the bar, or a quote or a reply taking its place, ends an edit.
+    connect(quotePreview, &ChatQuotePreview::changed, this, [this] {
+        if (editing && !quotePreview->isEdit()) {
+            endEdit();
         }
     });
 
@@ -631,6 +647,7 @@ void GenericChatForm::onChatContextMenuRequested(QPoint pos)
     replyAction->setVisible(onEntry && (canReplyTo(entry) || repliesElsewhere(entry)));
     const bool reacts = onEntry && canReactTo(entry);
     reactMenu->menuAction()->setVisible(reacts);
+    editEntryAction->setVisible(onEntry && canEdit(entry));
     if (reacts) {
         // Ours is checked: choosing it again takes it back.
         const QString own = ownReactionOn(chatLog.at(entry));
@@ -873,6 +890,13 @@ void GenericChatForm::putAddressesInField(const QStringList& addresses)
 
 QString GenericChatForm::outgoingText() const
 {
+    // KHANDAQ (28.11.2026): an edit saves the markup of its text before the words of the field.
+    if (editing) {
+        const QString words = msgEdit->toPlainText();
+        QString raw = words;
+        std::ignore = checkEdit(editedIdx, words, &raw);
+        return raw;
+    }
     QString msg = msgEdit->toPlainText();
     const bool isAction = msg.startsWith(ChatForm::ACTION_PREFIX, Qt::CaseInsensitive);
     if (isAction) {
@@ -1016,9 +1040,173 @@ bool GenericChatForm::canSendNow() const
     return true;
 }
 
+bool GenericChatForm::canEdit(ChatLogIdx idx) const
+{
+    std::ignore = idx;
+    return false;
+}
+
+QString GenericChatForm::editableWords(ChatLogIdx idx) const
+{
+    if (idx < chatLog.getFirstIdx() || idx >= chatLog.getNextIdx() || !chatLog.isShown(idx)
+        || chatLog.at(idx).getContentType() != ChatLogItem::ContentType::message) {
+        return QString();
+    }
+    const QString raw = chatLog.at(idx).getContentAsMessage().message.content;
+    return raw.mid(Air::editableWordsStart(raw));
+}
+
+bool GenericChatForm::saveEdit(ChatLogIdx idx, const QString& words)
+{
+    QString raw;
+    switch (checkEdit(idx, words, &raw)) {
+    case Air::EditOutcome::Blank:
+        return false;
+    case Air::EditOutcome::Same:
+        return true;
+    case Air::EditOutcome::TooLong:
+        AirToast::post(this, AirStrings::text(AirStrings::Text::EditTooLong));
+        return false;
+    case Air::EditOutcome::Save:
+        break;
+    }
+    sendEdit(idx, raw);
+    return true;
+}
+
+void GenericChatForm::sendEdit(ChatLogIdx idx, const QString& raw)
+{
+    std::ignore = idx;
+    std::ignore = raw;
+}
+
+bool GenericChatForm::isEditableText(ChatLogIdx idx, int idBytes) const
+{
+    if (idx < chatLog.getFirstIdx() || idx >= chatLog.getNextIdx() || !chatLog.isShown(idx)) {
+        return false;
+    }
+    const ChatLogItem& item = chatLog.at(idx);
+    if (item.getContentType() != ChatLogItem::ContentType::message
+        || item.getSender() != core.getSelfPublicKey()) {
+        return false;
+    }
+    const ChatLogMessage& entry = item.getContentAsMessage();
+    const QByteArray& id = entry.message.wireId;
+    // A text that waits, or that the delivery gave up on, has not reached anyone to change it at;
+    // a group's text on its way has the id 0.
+    if (entry.state != MessageState::complete || id.size() != idBytes
+        || id.count('\0') == id.size()) {
+        return false;
+    }
+    Air::Location place;
+    const qint64 age = QDateTime::currentMSecsSinceEpoch() - item.getTimestamp().toMSecsSinceEpoch();
+    return !Air::messageLocation(entry.message.content, place) && chatLog.privateEntry(idx).isNull()
+           && age < Air::editWindowMs;
+}
+
+Air::EditOutcome GenericChatForm::checkEdit(ChatLogIdx idx, const QString& words,
+                                            QString* raw) const
+{
+    if (idx < chatLog.getFirstIdx() || idx >= chatLog.getNextIdx()
+        || chatLog.at(idx).getContentType() != ChatLogItem::ContentType::message) {
+        return Air::EditOutcome::Same;
+    }
+    return Air::editedText(chatLog.at(idx).getContentAsMessage().message.content, words,
+                           Air::editTextLimitBytes, raw);
+}
+
+void GenericChatForm::startEdit(ChatLogIdx idx)
+{
+    const QString words = editableWords(idx);
+    if (words.isEmpty()) {
+        return;
+    }
+    if (!editing) {
+        fieldBeforeEdit = msgEdit->toPlainText();
+        replyBeforeEdit = quotePreview->hasQuote() && quotePreview->isReply();
+        quoteBeforeEdit = quotePreview->hasQuote() && !replyBeforeEdit ? quotePreview->quoteText()
+                                                                       : QString();
+        if (replyBeforeEdit) {
+            replyMetaBeforeEdit = quotePreview->reply();
+            replyNameBeforeEdit = quotePreview->replyAuthorName();
+            replySelfBeforeEdit = quotePreview->repliesToSelf();
+        }
+    }
+    editing = true;
+    editedIdx = idx;
+    // The bar shows the words as they were, without the quote or the mentions before them.
+    const QString raw = chatLog.at(idx).getContentAsMessage().message.content;
+    quotePreview->setEdit(raw.mid(Air::editableWordsStart(raw)));
+    composer->setSaving(true);
+    msgEdit->setPlainText(words);
+    msgEdit->moveCursor(QTextCursor::End);
+    msgEdit->setFocus(Qt::OtherFocusReason);
+}
+
+void GenericChatForm::endEdit()
+{
+    if (!editing) {
+        return;
+    }
+    editing = false;
+    composer->setSaving(false);
+    if (quotePreview->isEdit()) {
+        quotePreview->clearQuote();
+    }
+    // The quote or the reply that waited before the edit comes back, unless a new one has taken
+    // the bar.
+    if (!quotePreview->hasQuote()) {
+        if (replyBeforeEdit) {
+            quotePreview->setReply(replyMetaBeforeEdit, replyNameBeforeEdit, replySelfBeforeEdit);
+        } else if (!quoteBeforeEdit.isEmpty()) {
+            quotePreview->setQuoteText(quoteBeforeEdit);
+        }
+    }
+    quoteBeforeEdit.clear();
+    replyBeforeEdit = false;
+    replyMetaBeforeEdit = Air::ReplyMeta{};
+    replyNameBeforeEdit.clear();
+    replySelfBeforeEdit = false;
+    msgEdit->setPlainText(fieldBeforeEdit);
+    msgEdit->moveCursor(QTextCursor::End);
+    fieldBeforeEdit.clear();
+}
+
+bool GenericChatForm::isEditing() const
+{
+    return editing;
+}
+
+ChatLogIdx GenericChatForm::editedEntry() const
+{
+    return editedIdx;
+}
+
+QString GenericChatForm::fileReplyHeader() const
+{
+    if (!quotePreview->hasQuote() || !quotePreview->isReply()) {
+        return QString();
+    }
+    return Air::replyHead(quotePreview->reply());
+}
+
+void GenericChatForm::fileReplySent()
+{
+    if (quotePreview->hasQuote() && quotePreview->isReply()) {
+        quotePreview->clearQuote();
+    }
+}
+
 void GenericChatForm::onSendTriggered()
 {
     if (!canSendNow()) {
+        return;
+    }
+    // KHANDAQ (28.11.2026): the words of the field change the entry being edited.
+    if (editing) {
+        if (saveEdit(editedIdx, msgEdit->toPlainText())) {
+            endEdit();
+        }
         return;
     }
 
@@ -1035,8 +1223,13 @@ void GenericChatForm::onSendTriggered()
     if (replying && msg.trimmed().isEmpty()) {
         return;
     }
-    const bool keepsQuote = replying && isAction;
-    msg = withQuote(*quotePreview, msg, isAction, isAction ? QString() : mentionBlockFor(msg));
+    // KHANDAQ (28.11.2026): words sent with a picture that waits over the field are its caption:
+    // the reply goes with the picture (sendImageFromPreview, fileReplyHeader), and the words go
+    // plain, so that the quote is not drawn twice.
+    const bool captioned = replying && imagePreview->isVisible();
+    const bool keepsQuote = replying && (isAction || captioned);
+    const QString mentions = isAction ? QString() : mentionBlockFor(msg);
+    msg = captioned ? mentions + msg : withQuote(*quotePreview, msg, isAction, mentions);
 
     if (msg.trimmed().isEmpty()) {
         return;
@@ -1367,6 +1560,7 @@ void GenericChatForm::retranslateUi()
     clearAction->setText(tr("Clear displayed messages"));
     replyAction->setText(AirStrings::text(AirStrings::Text::MessageReply));
     reactMenu->setTitle(AirStrings::text(AirStrings::Text::MessageReact));
+    editEntryAction->setText(AirStrings::text(AirStrings::Text::NoteEdit));
     quoteAction->setText(tr("Quote selected text"));
     copyLinkAction->setText(tr("Copy link address"));
     searchAction->setText(tr("Search in text"));

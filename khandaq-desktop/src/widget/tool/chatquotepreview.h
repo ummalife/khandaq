@@ -53,6 +53,12 @@ public:
     bool isReply() const;
     /** The reply that waits; meaningful while isReply(). */
     const Air::ReplyMeta& reply() const;
+    /**
+     * KHANDAQ (28.11.2026): who the reply that waits answers, as setReply took them, and whether
+     * the entry is ours; meaningful while isReply().
+     */
+    QString replyAuthorName() const;
+    bool repliesToSelf() const;
     /** The quoted words: the quote, or the words a reply quotes. */
     QString quoteText() const;
 

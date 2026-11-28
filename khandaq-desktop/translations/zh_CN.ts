@@ -1309,6 +1309,11 @@
         <translation>取消编辑</translation>
     </message>
     <message>
+        <source>Text too long to edit-sync (max ~1300 bytes)</source>
+        <comment>an edit of a message of ours with its quote and mentions is over the 1300 bytes one edit carries; the editor stays; as chat_edit_too_long on Android</comment>
+        <translation>文本太长，无法同步编辑（最多约 1300 字节）</translation>
+    </message>
+    <message>
         <source>Delete</source>
         <comment>dialog button that deletes</comment>
         <translation>删除</translation>

@@ -97,7 +97,8 @@ void ChatQuotePreview::setEdit(const QString& words)
     replyName.clear();
     replyToSelf = false;
     retranslateUi();
-    setAccessibleDescription(quote);
+    // KHANDAQ (28.11.2026): words that are a place are said by its name, as the bar shows them.
+    setAccessibleDescription(AirStrings::shownWords(quote));
     setVisible(true);
     updateGeometry();
     update();
@@ -166,6 +167,16 @@ const Air::ReplyMeta& ChatQuotePreview::reply() const
     return replyMeta;
 }
 
+QString ChatQuotePreview::replyAuthorName() const
+{
+    return replyName;
+}
+
+bool ChatQuotePreview::repliesToSelf() const
+{
+    return replyToSelf;
+}
+
 QString ChatQuotePreview::quoteText() const
 {
     return quote;
@@ -174,8 +185,8 @@ QString ChatQuotePreview::quoteText() const
 QStringList ChatQuotePreview::shownLines(int width) const
 {
     // KHANDAQ (28.11.2026): a reply to a place shows its name and coordinates; the reply goes out
-    // with the words the place came as (replyMeta).
-    const QString shown = replying ? AirStrings::shownWords(quote) : quote;
+    // with the words the place came as (replyMeta). So does an edit of words that are a place.
+    const QString shown = replying || editing ? AirStrings::shownWords(quote) : quote;
     return AirPaint::linesOf(shown.left(maxLaidOut), air().font(TextRole::Body),
                              textRect(width).width(), replying || editing ? replyLines : maxLines);
 }

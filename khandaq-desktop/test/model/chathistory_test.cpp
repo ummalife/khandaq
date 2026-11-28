@@ -24,6 +24,7 @@
 #include "src/friendlist.h"
 #include "src/grouplist.h"
 #include "src/model/air/airmessagemarks.h"
+#include "src/model/air/airmodel.h"
 #include "src/model/group.h"
 #include "src/model/groupmessagedispatcher.h"
 #include "src/model/message.h"
@@ -62,6 +63,40 @@ const QByteArray fileId{"0123456789abcdef0123456789abcdef"};
 
 using Anchor = Air::MessageEffect::Anchor;
 using Change = SessionChatLog::EffectResult::Change;
+
+/** The head of a reply to Amina's "See you at five" of the shared vectors (SPEC 28.11, item 2). */
+QString replyHeadTo(const QString& name)
+{
+    Air::ReplyMeta meta;
+    meta.localId = 42;
+    meta.authorKey = QStringLiteral("A1B2C3D4");
+    meta.timeMs = 1795867200000;
+    meta.authorName = name;
+    meta.words = QStringLiteral("See you at five");
+    return Air::replyHead(meta);
+}
+
+/** A reply of a file (0x45 or 191), as Air::readGroupFileReplyPacket reads it. */
+Air::FileReply fileReplyOf(const QByteArray& id, const QString& head)
+{
+    Air::FileReply reply;
+    reply.fileId = id;
+    reply.head = head;
+    return reply;
+}
+
+/**
+ * A file of the group as it is offered, before anything of it came or went; number tells it from
+ * the other transfers, as toxcore numbers them.
+ */
+ToxFile offeredFile(uint32_t number, const QByteArray& id, const QString& name,
+                    ToxFile::FileDirection direction)
+{
+    ToxFile file(number, 0, name, QStringLiteral("/files/") + name, 1234, direction);
+    file.resumeFileId = id;
+    file.status = ToxFile::INITIALIZING;
+    return file;
+}
 
 /** A deletion by its author (packet 0x42), as Air::readGroupPacket reads it. */
 Air::MessageEffect deletionOf(Anchor anchor, const QByteArray& anchorId)
@@ -117,12 +152,25 @@ public:
     {
         privates.insert(key, entry);
     }
+    QString fileReply(const QString& key) const override
+    {
+        return fileReplies.value(key);
+    }
+    void setFileReply(const QString& key, const QString& head) override
+    {
+        if (head.isEmpty()) {
+            fileReplies.remove(key);
+        } else {
+            fileReplies.insert(key, head);
+        }
+    }
 
 private:
     QHash<QString, Air::EntryMarks> marks;
     QHash<QString, QByteArray> wires;
     QSet<QString> relayed;
     QHash<QString, Air::PrivateEntry> privates;
+    QHash<QString, QString> fileReplies;
 };
 
 class SilentMessageBoxes : public IMessageBoxManager
@@ -225,6 +273,11 @@ private slots:
     void aCopyOfADeletedTextIsNotShownAgain();
     void aDeletionOfMessagesNotLoadedErasesThemInTheHistory();
     void aPrivateMessageNeverGoesToTheGroup();
+    void aFileReplyGoesToTheFileOfItsSenderAndStays();
+    void aFileReplyBeforeItsFileWaitsForIt();
+    void ourFileSentAsAReplyKeepsIt();
+    void anEditOfOursKeepsTheQuoteAndStaysEdited();
+    void aPlaceKeepsItsWordsLiveRelayedAndAfterARestart();
 
 private:
     /** The conversation of the group as a start of the app makes it, on the same database. */
@@ -505,6 +558,203 @@ void TestChatHistory::aPrivateMessageNeverGoesToTheGroup()
     dispatcher->sendMessage(false, QStringLiteral("To everyone"));
     QCOMPARE(groupSender.sent, QStringList{QStringLiteral("To everyone")});
     QVERIFY(chatHistory->privateEntry(ChatLogIdx(before + 2)).isNull());
+}
+
+/**
+ * KHANDAQ (28.11.2026): a file a member sent as a reply (0x45 after its BEGIN, SPEC 28.11, item 2):
+ * its entry takes the head of the reply, which the entry store keeps, so it is drawn with the
+ * quote after a restart too. The reply goes to the file of the member it came from only, and an
+ * entry that has a reply keeps it.
+ */
+void TestChatHistory::aFileReplyGoesToTheFileOfItsSenderAndStays()
+{
+    ToxFile voice = offeredFile(1, fileId, QStringLiteral("voice.ogg"), ToxFile::RECEIVING);
+    chatHistory->onFileUpdated(maryam, voice);
+    voice.status = ToxFile::FINISHED;
+    chatHistory->onFileUpdated(maryam, voice);
+    history->sync();
+    const ChatLogIdx entry{chatHistory->getNextIdx().get() - 1};
+    QVERIFY(chatHistory->at(entry).getContentType() == ChatLogItem::ContentType::fileTransfer);
+    QVERIFY(chatHistory->at(entry).getContentAsFile().file.replyHeader.isEmpty());
+
+    // Another member's reply names no file of theirs: her entry takes nothing.
+    const QString head = replyHeadTo(QStringLiteral("Amina"));
+    QVERIFY(!chatHistory->applyFileReply(yusuf, fileReplyOf(fileId, head)));
+    QVERIFY(chatHistory->at(entry).getContentAsFile().file.replyHeader.isEmpty());
+
+    QSignalSpy updated(chatHistory.get(), &IChatLog::itemUpdated);
+    QVERIFY(chatHistory->applyFileReply(maryam, fileReplyOf(fileId, head)));
+    QCOMPARE(chatHistory->at(entry).getContentAsFile().file.replyHeader, head);
+    QCOMPARE(updated.count(), 1);
+    QCOMPARE(updated.at(0).at(0).value<ChatLogIdx>(), entry);
+    const QString key = Air::fileEntryKey(family.toString(), fileId);
+    QCOMPARE(entryStore.fileReply(key), head);
+
+    // One reply to a file: a second one changes nothing.
+    QVERIFY(!chatHistory->applyFileReply(maryam, fileReplyOf(fileId, replyHeadTo(QStringLiteral("Yusuf")))));
+    QCOMPARE(chatHistory->at(entry).getContentAsFile().file.replyHeader, head);
+    QCOMPARE(entryStore.fileReply(key), head);
+
+    // A start of the app draws it with the quote.
+    open();
+    QCOMPARE(chatHistory->at(entry).getContentAsFile().file.replyHeader, head);
+    QCOMPARE(chatHistory->at(entry).getContentAsFile().file.fileName, QStringLiteral("voice.ogg"));
+}
+
+/**
+ * KHANDAQ (28.11.2026): a reply that comes before the entry of its file waits for it (SPEC 28.11,
+ * item 2: up to two minutes, Air::FileReplyWaits), and goes to that member's file only.
+ */
+void TestChatHistory::aFileReplyBeforeItsFileWaitsForIt()
+{
+    // Two replies wait for a file of that id: hers, and one that names it as his.
+    const QString head = replyHeadTo(QStringLiteral("Amina"));
+    QVERIFY(!chatHistory->applyFileReply(yusuf, fileReplyOf(fileId, replyHeadTo(QStringLiteral("Yusuf")))));
+    QVERIFY(!chatHistory->applyFileReply(maryam, fileReplyOf(fileId, head)));
+
+    // A file of another id takes neither.
+    const QByteArray otherId{"fedcba9876543210fedcba9876543210"};
+    chatHistory->onFileUpdated(yusuf, offeredFile(1, otherId, QStringLiteral("his.pdf"),
+                                                  ToxFile::RECEIVING));
+    const ChatLogIdx his{chatHistory->getNextIdx().get() - 1};
+    QVERIFY(chatHistory->at(his).getContentAsFile().file.replyHeader.isEmpty());
+
+    // Hers takes hers.
+    chatHistory->onFileUpdated(maryam, offeredFile(2, fileId, QStringLiteral("photo.jpg"),
+                                                   ToxFile::RECEIVING));
+    const ChatLogIdx hers{chatHistory->getNextIdx().get() - 1};
+    QVERIFY(hers != his);
+    QCOMPARE(chatHistory->at(hers).getContentAsFile().file.fileName, QStringLiteral("photo.jpg"));
+    QCOMPARE(chatHistory->at(hers).getContentAsFile().file.replyHeader, head);
+    QCOMPARE(entryStore.fileReply(Air::fileEntryKey(family.toString(), fileId)), head);
+    QVERIFY(chatHistory->at(his).getContentAsFile().file.replyHeader.isEmpty());
+
+    // Ours takes none: its reply is the one we sent it as.
+    const QByteArray ours{"0123456789ABCDEF0123456789ABCDEF"};
+    QVERIFY(!chatHistory->applyFileReply(idHandler.getSelfPublicKey(), fileReplyOf(ours, head)));
+    QVERIFY(!chatHistory->applyFileReply(maryam, fileReplyOf(ours, head)));
+    chatHistory->onFileUpdated(idHandler.getSelfPublicKey(),
+                               offeredFile(3, ours, QStringLiteral("ours.pdf"), ToxFile::SENDING));
+    QVERIFY(chatHistory->at(ChatLogIdx(chatHistory->getNextIdx().get() - 1))
+                .getContentAsFile()
+                .file.replyHeader.isEmpty());
+}
+
+/**
+ * KHANDAQ (28.11.2026): a file of ours sent with the reply bar open (SPEC 28.11, item 2) keeps the
+ * head of the reply on its entry from its first update, through the updates of its transfer, which
+ * carry none, and after a restart. A member's reply naming it is not ours to take.
+ */
+void TestChatHistory::ourFileSentAsAReplyKeepsIt()
+{
+    const QString head = replyHeadTo(QStringLiteral("Amina"));
+    ToxFile photo = offeredFile(1, fileId, QStringLiteral("photo.jpg"), ToxFile::SENDING);
+    photo.replyHeader = head;
+    chatHistory->onFileUpdated(idHandler.getSelfPublicKey(), photo);
+    const ChatLogIdx entry{chatHistory->getNextIdx().get() - 1};
+    QCOMPARE(chatHistory->at(entry).getContentAsFile().file.replyHeader, head);
+    QCOMPARE(entryStore.fileReply(Air::fileEntryKey(family.toString(), fileId)), head);
+
+    QVERIFY(!chatHistory->applyFileReply(maryam, fileReplyOf(fileId, replyHeadTo(QStringLiteral("Yusuf")))));
+    photo.replyHeader.clear();
+    photo.status = ToxFile::TRANSMITTING;
+    chatHistory->onFileUpdated(idHandler.getSelfPublicKey(), photo);
+    QCOMPARE(chatHistory->at(entry).getContentAsFile().file.replyHeader, head);
+    photo.status = ToxFile::FINISHED;
+    chatHistory->onFileUpdated(idHandler.getSelfPublicKey(), photo);
+    QCOMPARE(chatHistory->at(entry).getContentAsFile().file.replyHeader, head);
+
+    history->sync();
+    open();
+    QCOMPARE(chatHistory->at(entry).getContentAsFile().file.replyHeader, head);
+}
+
+/**
+ * KHANDAQ (28.11.2026): an edit of a reply of ours (SPEC 28.11, item 1) changes its words and
+ * keeps its quote, the history and the entry store keep both and "edited", and a restart shows
+ * them. A member's edit that keeps the head of her reply is drawn the same way. Only a text of
+ * ours, changed, is edited.
+ */
+void TestChatHistory::anEditOfOursKeepsTheQuoteAndStaysEdited()
+{
+    const QString head = replyHeadTo(QStringLiteral("Amina"));
+    dispatcher->sendMessage(false, head + QStringLiteral("Five is fine"));
+    history->sync();
+    const ChatLogIdx ours{chatHistory->getNextIdx().get() - 1};
+    QCOMPARE(chatHistory->at(ours).getContentAsMessage().state, MessageState::complete);
+    const QByteArray wireId = chatHistory->at(ours).getContentAsMessage().message.wireId;
+    QCOMPARE(wireId.size(), 4);
+
+    const QString raw = head + QStringLiteral("Six is better");
+    QVERIFY(chatHistory->editOwnText(ours, raw, 1795867300));
+    const ChatLogMessage& edited = chatHistory->at(ours).getContentAsMessage();
+    QCOMPARE(edited.message.content, raw);
+    QVERIFY(edited.marks.edited);
+    const Air::MessageText read = Air::readMessageText(edited.message.content);
+    QVERIFY(read.reply);
+    QCOMPARE(read.replyName, QStringLiteral("Amina"));
+    QCOMPARE(read.body, QStringLiteral("Six is better"));
+    // The same text again is no edit; a member's text is not ours to edit.
+    QVERIFY(!chatHistory->editOwnText(ours, raw, 1795867301));
+    dispatcher->onMessageReceived(maryam, false, head + QStringLiteral("Her words"), 52);
+    const ChatLogIdx hers{chatHistory->getNextIdx().get() - 1};
+    QVERIFY(!chatHistory->editOwnText(hers, QStringLiteral("Not hers"), 1795867302));
+
+    // Her edit keeps the head of her reply.
+    Air::MessageEffect herEdit;
+    herEdit.kind = Air::MessageEffect::Kind::Edit;
+    herEdit.anchor = Anchor::Text;
+    herEdit.anchorId = Air::groupWireId(52);
+    herEdit.time = 1795867303;
+    herEdit.text = head + QStringLiteral("Her new words");
+    QVERIFY(chatHistory->applyEffect(maryam, herEdit, groupSelf).change == Change::Edited);
+    QCOMPARE(Air::readMessageText(chatHistory->at(hers).getContentAsMessage().message.content).body,
+             QStringLiteral("Her new words"));
+
+    history->sync();
+    open();
+    const ChatLogMessage& reopened = chatHistory->at(ours).getContentAsMessage();
+    QCOMPARE(reopened.message.content, raw);
+    QVERIFY(reopened.marks.edited);
+    QCOMPARE(reopened.message.wireId, wireId);
+    const ChatLogMessage& hersReopened = chatHistory->at(hers).getContentAsMessage();
+    QCOMPARE(hersReopened.message.content, head + QStringLiteral("Her new words"));
+    QVERIFY(hersReopened.marks.edited);
+    QVERIFY(Air::readMessageText(hersReopened.message.content).reply);
+}
+
+/**
+ * KHANDAQ (owner, 28.11.2026 17:35): the places two members shared in a group reach the transcript
+ * with the words they came as, live and relayed from the history of the group, after a restart
+ * too: ChatWidget draws those words as a card (TestAirLocationCard::twoPlacesSentInAGroupAreCards).
+ */
+void TestChatHistory::aPlaceKeepsItsWordsLiveRelayedAndAfterARestart()
+{
+    const QString tester = QStringLiteral("khandaq-location:39.23726,-123.15003");
+    const QString shakh = QStringLiteral("khandaq-location:42.97042,47.52074");
+    dispatcher->onMessageReceived(maryam, false, tester, 61);
+    const ChatLogIdx live{chatHistory->getNextIdx().get() - 1};
+    dispatcher->onSyncedMessageReceived(yusuf, shakh, 62, QDateTime::currentDateTime().addSecs(-60));
+    QCOMPARE(told.size(), size_t{1});
+    const ChatLogIdx relayed{chatHistory->getNextIdx().get() - 1};
+    QCOMPARE(chatHistory->at(live).getContentAsMessage().message.content, tester);
+    QCOMPARE(chatHistory->at(relayed).getContentAsMessage().message.content, shakh);
+    QVERIFY(!chatHistory->at(live).getContentAsMessage().message.isAction);
+    QVERIFY(!chatHistory->at(relayed).getContentAsMessage().message.isAction);
+
+    // The history gives them back in an order of its own: each is looked for by its author.
+    history->sync();
+    open();
+    QStringList kept;
+    for (ChatLogIdx idx = chatHistory->getFirstIdx(); idx < chatHistory->getNextIdx(); ++idx) {
+        const ChatLogItem& item = chatHistory->at(idx);
+        if (item.getContentType() == ChatLogItem::ContentType::message) {
+            kept.append(item.getSender().toString() + QLatin1Char(' ')
+                        + item.getContentAsMessage().message.content);
+        }
+    }
+    QVERIFY(kept.contains(maryam.toString() + QLatin1Char(' ') + tester));
+    QVERIFY(kept.contains(yusuf.toString() + QLatin1Char(' ') + shakh));
 }
 
 int main(int argc, char* argv[])

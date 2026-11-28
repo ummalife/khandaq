@@ -364,7 +364,9 @@ void ChatForm::setAir(AirSource* source, AirLocal* local)
         // KHANDAQ (beta ideas 2026-11-20): what the field holds, typed and not sent, shows in the
         // row as a draft; sending empties the field and with it the draft.
         connect(msgEdit, &ChatTextEdit::textChanged, this, [this] {
-            if (airSource) {
+            // KHANDAQ (28.11.2026): the words of an edit are no draft; the draft comes back with
+            // the field once the edit ends (GenericChatForm::endEdit).
+            if (airSource && !isEditing()) {
                 airSource->setDraft(AirSource::friendEntryId(f->getPublicKey()),
                                     msgEdit->toPlainText());
             }
@@ -383,6 +385,13 @@ void ChatForm::setAir(AirSource* source, AirLocal* local)
             }
         });
         chatWidget->setSeenUpTo(airLocal->seenUpTo(f->getPublicKey()));
+        // KHANDAQ (28.11.2026): the edits that waited for them when the app last ran wait on.
+        for (const Air::LocalStore::PendingEdit& edit : airLocal->pendingEdits(f->getPublicKey())) {
+            pendingEdits.insert(edit.wireId, edit.packet);
+        }
+        if (Status::isOnline(f->getStatus())) {
+            sendPendingEdits();
+        }
     }
     refreshHead();
 }
@@ -464,7 +473,10 @@ void ChatForm::refreshCounter()
     // The room left once a tenth of a message remains; past the limit the text goes in parts. The
     // quote or the header of a reply goes in front of the words and takes room too.
     const int bytes = outgoingText().toUtf8().size();
-    const Air::ComposeRoom room = Air::composeRoom(bytes, static_cast<int>(core.getMaxMessageSize()));
+    // KHANDAQ (28.11.2026): an edit goes whole in one packet (Air::editTextLimitBytes).
+    const int limit =
+        isEditing() ? Air::editTextLimitBytes : static_cast<int>(core.getMaxMessageSize());
+    const Air::ComposeRoom room = Air::composeRoom(bytes, limit);
     composer->setCounter(room.shown ? AirStrings::composeCounterText(room.left) : QString());
 }
 
@@ -563,6 +575,8 @@ void ChatForm::editQueued(qint64 id)
         const QString words =
             replied ? message.text.mid(Air::replyHeadLength(message.text)) : message.text;
         const QString text = message.isAction ? ChatForm::ACTION_PREFIX + words : words;
+        // KHANDAQ (28.11.2026): an edit of a sent message gives the field back first.
+        endEdit();
         // The message comes back into the field; a draft already there stays in front of it.
         queueLog->cancelQueuedMessage(id);
         if (replied) {
@@ -628,6 +642,44 @@ void ChatForm::reactTo(ChatLogIdx idx, const QString& emoji)
     key.prepend(static_cast<char>(anchor == Air::MessageEffect::Anchor::Text ? 1 : 2));
     pendingReactions.insert(key, PendingReaction{anchor, id, own});
     sendPendingReactions();
+}
+
+bool ChatForm::canEdit(ChatLogIdx idx) const
+{
+    // A msgV3 hash.
+    constexpr int anchorBytes = 32;
+    return isEditableText(idx, anchorBytes);
+}
+
+void ChatForm::sendEdit(ChatLogIdx idx, const QString& raw)
+{
+    const QByteArray id = chatLog.at(idx).getContentAsMessage().message.wireId;
+    const quint32 now = static_cast<quint32>(QDateTime::currentSecsSinceEpoch());
+    const QByteArray packet = Air::friendEditPacket(id, now, raw);
+    if (packet.isEmpty() || !chatLog.editOwnText(idx, raw, now)) {
+        return;
+    }
+    // The newest edit of a text goes: an older one that waits goes no more.
+    pendingEdits.insert(id, packet);
+    sendPendingEdits();
+    // One that waits for them waits across a restart too (Android edit_pending).
+    if (pendingEdits.contains(id) && airLocal) {
+        airLocal->keepPendingEdit(f->getPublicKey(), packet);
+    }
+}
+
+void ChatForm::sendPendingEdits()
+{
+    for (auto it = pendingEdits.begin(); it != pendingEdits.end();) {
+        if (!core.sendFriendLosslessPacket(f->getId(), it.value())) {
+            // Offline: the others would not go either.
+            return;
+        }
+        if (airLocal) {
+            airLocal->dropPendingEdit(f->getPublicKey(), it.key());
+        }
+        it = pendingEdits.erase(it);
+    }
 }
 
 void ChatForm::sendPendingReactions()
@@ -763,6 +815,8 @@ void ChatForm::sendLocalFiles(const QStringList& paths)
     const QLocale locale = interfaceLocale();
     const QString person = Air::shortName(f->getDisplayedName());
     QStringList refusals;
+    // KHANDAQ (28.11.2026): the reply that waits goes with the first file that goes.
+    QString replyHeader = fileReplyHeader();
     for (const QString& path : paths) {
         QFile file(path);
         const QString fileName = QFileInfo(path).fileName();
@@ -789,7 +843,12 @@ void ChatForm::sendLocalFiles(const QStringList& paths)
             refusals.append(AirStrings::text(AirText::FileOffline).arg(person));
             break;
         }
-        core.getCoreFile()->sendFile(f->getId(), fileName, path, filesize);
+        core.getCoreFile()->sendFile(f->getId(), fileName, path, filesize, QByteArray(),
+                                     replyHeader);
+        if (!replyHeader.isEmpty()) {
+            replyHeader.clear();
+            fileReplySent();
+        }
     }
     if (!refusals.isEmpty()) {
         refusals.removeDuplicates();
@@ -1150,9 +1209,10 @@ void ChatForm::onFriendStatusChanged(const ToxPk& friendPk, Status::Status statu
     refreshQueue();
     refreshHead();
 
-    // KHANDAQ (0.2.63): our reactions that waited for them go.
+    // KHANDAQ (0.2.63): our reactions that waited for them go; KHANDAQ (28.11.2026): our edits too.
     if (online) {
         sendPendingReactions();
+        sendPendingEdits();
     }
 
     // Wait and call: the call starts by itself once they are online.

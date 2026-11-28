@@ -260,10 +260,14 @@ public slots:
                              const QByteArray& fileData, const QDateTime& timestamp, bool wasSynced,
                              const QByteArray& fileId);
     void onGroupFileSent(int groupnumber, const QString& fileName, const QString& localPath,
-                         qint64 fileSize, const QByteArray& fileId);
-    /** 0.2.56: a file we send into a group in chunks shows its progress while they go. */
+                         qint64 fileSize, const QByteArray& fileId, const QString& replyHeader);
+    /**
+     * 0.2.56: a file we send into a group in chunks shows its progress while they go.
+     * KHANDAQ (28.11.2026): and the quote of the reply it goes as (ToxFile::replyHeader).
+     */
     void onGroupFileSendStarted(int groupnumber, const QString& fileName, const QString& localPath,
-                                qint64 fileSize, const QByteArray& fileId);
+                                qint64 fileSize, const QByteArray& fileId,
+                                const QString& replyHeader);
     void onGroupFileSendProgress(const QByteArray& fileId, qint64 bytesSent);
     /**
      * KHANDAQ (0.2.60): a member asks for chunks of a group file the node does not hold: the
@@ -283,6 +287,10 @@ public slots:
     void onFriendSeenReceived(uint32_t friendnumber, const QByteArray& packet);
     /** An edit, a deletion or a reaction a member sent to a group (stage 3, item 10). */
     void onGroupMessageEffect(int groupnumber, const ToxPk& sender, const QByteArray& packet);
+    /** KHANDAQ (28.11.2026): the reply a file of a friend was sent as, packet 191. */
+    void onFriendFileReplyReceived(uint32_t friendnumber, const QByteArray& packet);
+    /** KHANDAQ (28.11.2026): the reply a file of a member was sent as, packet 0x45. */
+    void onGroupFileReplyReceived(int groupnumber, const ToxPk& sender, const QByteArray& packet);
     void onGroupPeerlistChanged(uint32_t groupnumber);
     void onGroupPeerNameChanged(uint32_t groupnumber, const ToxPk& peerPk, const QString& newName);
     void onGroupTitleChanged(uint32_t groupnumber, const QString& author, const QString& title);

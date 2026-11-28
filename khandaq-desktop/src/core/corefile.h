@@ -55,9 +55,11 @@ public:
     /**
      * fileId: KHANDAQ (0.2.57), the Tox file id the file had before (Send again), so its receiver
      * can go on with what it has of it; empty for a new file, which toxcore gives an id of its own.
+     * replyHeader: KHANDAQ (28.11.2026), the head of the reply it goes as (ToxFile::replyHeader).
      */
     void sendFile(uint32_t friendId, QString filename, QString filePath, long long filesize,
-                  const QByteArray& fileId = QByteArray());
+                  const QByteArray& fileId = QByteArray(),
+                  const QString& replyHeader = QString());
     void sendAvatarFile(uint32_t friendId, const QByteArray& data);
     void pauseResumeFile(uint32_t friendId, uint32_t fileId);
     void cancelFileSend(uint32_t friendId, uint32_t fileId);
@@ -161,6 +163,12 @@ private:
     void giveWholeName(ToxFile& file);
     /** KHANDAQ (0.2.57): the part of a file of the person that will not come any more goes. */
     void dropPart(ToxFile& file);
+    /**
+     * KHANDAQ (28.11.2026): the reply a file of ours goes as (packet 191, Air::FileReply), right
+     * after toxcore took its offer: lossless packets keep their order behind the offer, so the
+     * friend has the entry of the file when it comes. Nothing for a file sent as no reply.
+     */
+    void sendFileReply(uint32_t friendId, const ToxFile& file);
     static constexpr uint64_t getFriendKey(uint32_t friendId, uint32_t fileId)
     {
         return (static_cast<std::uint64_t>(friendId) << 32) + fileId;

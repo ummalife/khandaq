@@ -1329,6 +1329,11 @@
         <translation>Отменить редактирование</translation>
     </message>
     <message>
+        <source>Text too long to edit-sync (max ~1300 bytes)</source>
+        <comment>an edit of a message of ours with its quote and mentions is over the 1300 bytes one edit carries; the editor stays; as chat_edit_too_long on Android</comment>
+        <translation>Слишком длинный текст для изменения (макс. ~1300 байт)</translation>
+    </message>
+    <message>
         <source>Delete</source>
         <comment>dialog button that deletes</comment>
         <translation>Удалить</translation>
@@ -3309,7 +3314,7 @@
     <message>
         <source>Who joined, left or changed their name</source>
         <comment>Settings, Appearance: under Group system messages</comment>
-        <translation>Кто вошёл, вышел и сменил имя</translation>
+        <translation>Кто вошёл(а), вышел(а) и сменил(а) имя</translation>
     </message>
     <message>
         <source>Status changes in chats</source>
@@ -4916,11 +4921,11 @@ Opening it can run a program on your computer. Links in messages come from other
     </message>
     <message>
         <source>Away</source>
-        <translation>Отошел</translation>
+        <translation>Отошёл(а)</translation>
     </message>
     <message>
         <source>Busy</source>
-        <translation>Занят</translation>
+        <translation>Занят(а)</translation>
     </message>
     <message>
         <source>Offline</source>
@@ -5417,12 +5422,12 @@ Opening it can run a program on your computer. Links in messages come from other
     <message>
         <source>away</source>
         <comment>contact status</comment>
-        <translation>отошел</translation>
+        <translation>отошёл(а)</translation>
     </message>
     <message>
         <source>busy</source>
         <comment>contact status</comment>
-        <translation>занят</translation>
+        <translation>занят(а)</translation>
     </message>
     <message>
         <source>offline</source>
@@ -5432,7 +5437,7 @@ Opening it can run a program on your computer. Links in messages come from other
     <message>
         <source>blocked</source>
         <comment>contact status</comment>
-        <translation>заблокирован</translation>
+        <translation>заблокирован(а)</translation>
     </message>
     <message>
         <source>Reformatting text...</source>
@@ -5450,15 +5455,15 @@ Opening it can run a program on your computer. Links in messages come from other
     </message>
     <message>
         <source>%1 has joined the group</source>
-        <translation>%1 присоединился к группе</translation>
+        <translation>%1 вошёл(а) в группу</translation>
     </message>
     <message>
         <source>%1 has left the group</source>
-        <translation>%1 покинул группу</translation>
+        <translation>%1 вышел(а) из группы</translation>
     </message>
     <message>
         <source>%1 is now known as %2</source>
-        <translation>%1 теперь известен как %2</translation>
+        <translation>%1 сменил(а) имя на %2</translation>
     </message>
     <message>
         <source>%1 renamed the group to %2</source>

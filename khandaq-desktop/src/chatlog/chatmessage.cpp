@@ -289,13 +289,18 @@ ChatMessage::Ptr ChatMessage::createFileTransferMessage(
     if (look.hasMark) {
         msg->addColumn(new AirMark(look.status), ColumnFormat());
     }
+    // KHANDAQ (28.11.2026): every file keeps a place for the quote of a reply, as a message does:
+    // the reply a file of someone else was sent as may come after the file.
+    const int quote = msg->getColumnCount();
+    const Air::MessageText reply = Air::readMessageText(file.replyHeader);
+    msg->addColumn(new AirQuote(reply.replyName, reply.reply ? reply.replyPreview : QString()),
+                   ColumnFormat());
     // A file is not edited, but people react to it.
     Air::EntryMarks reactions = marks;
     reactions.edited = false;
-    const int notes = msg->getColumnCount();
     msg->addColumn(new AirEntryNotes(reactions, reactionPictures(smileyPack, settings)),
                    ColumnFormat());
-    msg->setEntryParts(-1, notes);
+    msg->setEntryParts(quote, quote + 1);
 
     return msg;
 }
@@ -434,6 +439,16 @@ bool ChatMessage::updateMarks(const Air::EntryMarks& marks)
     auto* const time = editable ? qobject_cast<AirLabel*>(getContent(2)) : nullptr;
     const bool timeResized = time && time->setLead(editedLead(marks));
     return notesResized || timeResized;
+}
+
+bool ChatMessage::updateFileReply(const QString& replyHeader)
+{
+    auto* const quote = qobject_cast<AirQuote*>(quotePart());
+    if (!quote) {
+        return false;
+    }
+    const Air::MessageText reply = Air::readMessageText(replyHeader);
+    return quote->setQuote(reply.replyName, reply.reply ? reply.replyPreview : QString());
 }
 
 bool ChatMessage::updateAuthor(const AirLook& look)

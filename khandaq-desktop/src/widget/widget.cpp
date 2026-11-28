@@ -1015,6 +1015,8 @@ void Widget::onCoreChanged(Core& core_)
     connect(core, &Core::friendMessageEffect, this, &Widget::onFriendMessageEffect);
     connect(core, &Core::friendSeenReceived, this, &Widget::onFriendSeenReceived);
     connect(core, &Core::groupMessageEffect, this, &Widget::onGroupMessageEffect);
+    connect(core, &Core::friendFileReplyReceived, this, &Widget::onFriendFileReplyReceived);
+    connect(core, &Core::groupFileReplyReceived, this, &Widget::onGroupFileReplyReceived);
     connect(core, &Core::groupFileReceived, this, &Widget::onGroupFileReceived);
     connect(core, &Core::groupFileSent, this, &Widget::onGroupFileSent);
     connect(core, &Core::groupFileSendStarted, this, &Widget::onGroupFileSendStarted);
@@ -3169,6 +3171,40 @@ void Widget::onGroupMessageEffect(int groupnumber, const ToxPk& sender, const QB
     }
 }
 
+void Widget::onFriendFileReplyReceived(uint32_t friendnumber, const QByteArray& packet)
+{
+    Air::FileReply reply;
+    if (!Air::readFriendFileReplyPacket(packet, &reply)) {
+        // Another version, anchor or length, or a head that is no reply alone: dropped.
+        qDebug() << "Dropped a file reply of" << packet.size() << "bytes from friend"
+                 << friendnumber;
+        return;
+    }
+    const ToxPk friendPk = friendList->id2Key(friendnumber);
+    const std::shared_ptr<ChatHistory> chatLog = friendChatLogs.value(friendPk);
+    if (!chatLog) {
+        return;
+    }
+    chatLog->applyFileReply(friendPk, reply);
+}
+
+void Widget::onGroupFileReplyReceived(int groupnumber, const ToxPk& sender,
+                                      const QByteArray& packet)
+{
+    Air::FileReply reply;
+    if (!Air::readGroupFileReplyPacket(packet, &reply)) {
+        qDebug() << "Dropped a group file reply of" << packet.size() << "bytes";
+        return;
+    }
+    const GroupId groupId = groupList->id2Key(static_cast<uint32_t>(groupnumber));
+    const auto chatLog = groupChatLogs.find(groupId);
+    // A member whose messages are hidden on this device has no file here either.
+    if (chatLog == groupChatLogs.end() || settings.getBlackList().contains(sender.toString())) {
+        return;
+    }
+    std::static_pointer_cast<ChatHistory>(chatLog.value())->applyFileReply(sender, reply);
+}
+
 void Widget::onGroupPrivateMessageReceived(int groupnumber, const ToxPk& peerPk,
                                            const QString& message, bool isAction)
 {
@@ -3768,7 +3804,8 @@ void Widget::stopHeldGroupFiles(const QVector<Air::Community::HeldFiles::File>& 
 }
 
 void Widget::onGroupFileSent(int groupnumber, const QString& fileName, const QString& localPath,
-                             qint64 fileSize, const QByteArray& fileId)
+                             qint64 fileSize, const QByteArray& fileId,
+                             const QString& replyHeader)
 {
     // A file whose chunks went: its entry is there since the first of them.
     const auto sending = groupFileSends.find(fileId);
@@ -3792,6 +3829,8 @@ void Widget::onGroupFileSent(int groupnumber, const QString& fileName, const QSt
                  ToxFile::SENDING);
     file.progress.addSample(file.progress.getFileSize(), QTime::currentTime());
     file.resumeFileId = fileId;
+    // KHANDAQ (28.11.2026): the quote of the reply it went as, which the history keeps for it.
+    file.replyHeader = replyHeader;
 
     dispatchGroupFileToChatLog(groupId, core->getSelfPublicKey(), file);
 }
@@ -3807,8 +3846,12 @@ void Widget::onSentGroupFileWanted(int groupnumber, const QByteArray& chatId,
             && Air::sentFileServable(file.isFile(), file.size(),
                                      file.lastModified().toMSecsSinceEpoch(), sent.size,
                                      sent.sentMs)) {
+            // KHANDAQ (28.11.2026): with the reply it went as, which goes after its BEGIN again.
+            const QString replyHeader =
+                airLocal ? airLocal->fileReply(Air::fileEntryKey(GroupId(chatId).toString(), fileId))
+                         : QString();
             core->restoreSentGroupFile(groupnumber, chatId, fileId, sent.fileName, sent.filePath,
-                                       sent.size);
+                                       sent.size, replyHeader);
             return;
         }
         if (!sent.filePath.isEmpty()) {
@@ -3821,7 +3864,7 @@ void Widget::onSentGroupFileWanted(int groupnumber, const QByteArray& chatId,
 
 void Widget::onGroupFileSendStarted(int groupnumber, const QString& fileName,
                                     const QString& localPath, qint64 fileSize,
-                                    const QByteArray& fileId)
+                                    const QByteArray& fileId, const QString& replyHeader)
 {
     const GroupId& groupId = groupList->id2Key(groupnumber);
     if (!groupList->findGroup(groupId)) {
@@ -3832,6 +3875,8 @@ void Widget::onGroupFileSendStarted(int groupnumber, const QString& fileName,
                  sanitizeGroupFileName(fileName), localPath, static_cast<uint64_t>(fileSize),
                  ToxFile::SENDING);
     file.resumeFileId = fileId;
+    // KHANDAQ (28.11.2026): the quote of the reply it goes as, which the history keeps for it.
+    file.replyHeader = replyHeader;
     // INITIALIZING creates the history record; TRANSMITTING shows the bar, which the chunks move.
     file.status = ToxFile::INITIALIZING;
     updateGroupFileInChatLog(groupId, core->getSelfPublicKey(), file);

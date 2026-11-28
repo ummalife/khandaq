@@ -21,6 +21,7 @@
 
 #include "src/chatlog/chatmessage.h"
 #include "src/core/toxpk.h"
+#include "src/model/air/airmodel.h"
 #include "src/model/ichatlog.h"
 #include "src/widget/searchtypes.h"
 
@@ -98,6 +99,15 @@ public:
      * (ChatWidget::markUnread).
      */
     void markUnread(int count, const QDateTime& since);
+    /**
+     * KHANDAQ (beta feedback 2026-11-22; every chat since 28.11.2026): puts the entry at idx into
+     * the field to be edited (editableWords), under "Editing" and one line of its words as they
+     * were; another one being edited gives way to it. Send reads "Save": Enter or Save hands the
+     * field to saveEdit. The cross of the bar, Esc, or a quote or a reply taking the bar cancel.
+     * Either way the field takes back what it held before, and the quote or the reply that waited
+     * over it.
+     */
+    void startEdit(ChatLogIdx idx);
 
 signals:
     void messageInserted();
@@ -213,6 +223,52 @@ protected:
     bool reactionAnchorOf(ChatLogIdx idx, Air::MessageEffect::Anchor* anchor, QByteArray* id) const;
     /** Whether Send may hand the text over now; a form that limits it says why under the field. */
     virtual bool canSendNow() const;
+    /**
+     * KHANDAQ (28.11.2026): whether Edit shows in the menu on the entry at idx; a form that sends
+     * edits says so (isEditableText). Nowhere by default.
+     */
+    virtual bool canEdit(ChatLogIdx idx) const;
+    /**
+     * KHANDAQ (28.11.2026): what the field takes to edit the entry at idx: the words of a text,
+     * without the markup before them that an edit keeps (Air::editableWordsStart); empty for an
+     * entry that is no text shown.
+     */
+    virtual QString editableWords(ChatLogIdx idx) const;
+    /**
+     * KHANDAQ (28.11.2026): Enter or Save while the entry at idx is being edited, words the field.
+     * By default the text at idx with these words (checkEdit) goes to sendEdit; the same words
+     * end the edit with nothing saved, and words of none but spaces or too many keep the editor,
+     * the latter saying why.
+     * @return Whether the edit ends
+     */
+    virtual bool saveEdit(ChatLogIdx idx, const QString& words);
+    /**
+     * KHANDAQ (28.11.2026): the text at idx becomes raw, its markup kept (checkEdit), here and
+     * for the others; nothing by default.
+     */
+    virtual void sendEdit(ChatLogIdx idx, const QString& raw);
+    /** The edit ends: the bar goes, Send says "Send", and the field takes back its draft. */
+    void endEdit();
+    bool isEditing() const;
+    ChatLogIdx editedEntry() const;
+    /**
+     * KHANDAQ (28.11.2026): whether the entry at idx is a text of ours that an edit may change
+     * (SPEC 28.11, item 1): shown, sent, no place nor a private message of a group, written less
+     * than Air::editWindowMs ago, and known to the others by its id, idBytes long and not zeros.
+     */
+    bool isEditableText(ChatLogIdx idx, int idBytes) const;
+    /**
+     * KHANDAQ (28.11.2026): the text at idx with words in place of its own (Air::editedText), into
+     * raw, against the Air::editTextLimitBytes one edit carries; Same for an entry that is no text.
+     */
+    Air::EditOutcome checkEdit(ChatLogIdx idx, const QString& words, QString* raw) const;
+    /**
+     * KHANDAQ (28.11.2026): the head of the reply that waits over the field (Air::replyHead),
+     * which the first file of a send takes along (SPEC 28.11, item 2); empty when none waits.
+     */
+    QString fileReplyHeader() const;
+    /** KHANDAQ (28.11.2026): a file took the reply along: the bar closes, as after a text reply. */
+    void fileReplySent();
     ChatMessage::Ptr createMessage(const ToxPk& author, const QString& message,
                                    const QDateTime& datetime, bool isAction, bool isSent, bool colorizeName = false);
     void adjustFileMenuPosition();
@@ -324,4 +380,16 @@ private:
     bool takesReplies = true;
     /** The entry the menu of the transcript was opened on, as Reply answers it. */
     ChatLogIdx menuEntry{0};
+    /** KHANDAQ (28.11.2026): Edit, on an entry canEdit allows. */
+    QAction* editEntryAction = nullptr;
+    bool editing = false;
+    /** The entry being edited, while editing. */
+    ChatLogIdx editedIdx{0};
+    /** What the field held when the edit began, and the quote or the reply that waited over it. */
+    QString fieldBeforeEdit;
+    QString quoteBeforeEdit;
+    bool replyBeforeEdit = false;
+    Air::ReplyMeta replyMetaBeforeEdit;
+    QString replyNameBeforeEdit;
+    bool replySelfBeforeEdit = false;
 };

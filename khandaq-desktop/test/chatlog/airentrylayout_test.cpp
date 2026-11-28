@@ -189,6 +189,7 @@ private slots:
     void theQuoteAndTheReactionsStayAboveAndBelow();
     void aBodyThatIsNotWordsKeepsClearOfTheMeta();
     void aFileEntryKeepsClearOfTheMeta();
+    void aFileSentAsAReplyHasItsQuoteAboveTheCard();
     void screenshots();
 
 private:
@@ -683,6 +684,62 @@ void TestAirEntryLayout::aFileEntryKeepsClearOfTheMeta()
     }
 }
 
+/**
+ * @brief KHANDAQ (28.11.2026): a file sent as a reply (SPEC 28.11, item 2) shows the quote above
+ * its card as a text reply shows it above its words, and is said "In reply to" as a text is. A
+ * file whose reply comes after it was drawn takes the quote then; one without takes no room for it.
+ */
+void TestAirEntryLayout::aFileSentAsAReplyHasItsQuoteAboveTheCard()
+{
+    MockSettings coreSettings;
+    MockBootstrapListGenerator noNodes;
+    const ToxCorePtr core = Core::makeToxCore({}, coreSettings, noNodes);
+    if (!core) {
+        QSKIP("No core to take the files of");
+    }
+    Air::ReplyMeta meta;
+    meta.localId = 42;
+    meta.authorKey = QStringLiteral("A1B2C3D4");
+    meta.timeMs = 1795867200000;
+    meta.authorName = QStringLiteral("Amina");
+    meta.words = QStringLiteral("See you at five");
+    ToxFile file(1, 0, QStringLiteral("voice_1A2B3C4D.file.m4a"), QString(), 2048, ToxFile::RECEIVING);
+    file.status = ToxFile::FINISHED;
+    file.replyHeader = Air::replyHead(meta);
+    const ChatMessage::AirLook bilal = member(QStringLiteral("Bilal"), 4);
+    const ChatMessage::Ptr entry = ChatMessage::createFileTransferMessage(
+        bilal, *core->getCoreFile(), file, fiveOClock, Air::EntryMarks{}, *documents, *smileys,
+        *settings, style, messages);
+    QVERIFY(qobject_cast<ChatLineContentProxy*>(entry->getContent(1)));
+    const AirQuote* const quote = partOf<AirQuote>(*entry);
+    QVERIFY(quote);
+    layOut(*entry, 600);
+    const QRectF plate = quote->sceneBoundingRect();
+    const Placed parts = placed(*entry);
+    QVERIFY(plate.height() > 0);
+    QCOMPARE(plate.left(), qreal(Space::s16));
+    QCOMPARE(parts.body.top(), plate.bottom() + Space::s4);
+    QVERIFY(parts.body.right() <= parts.time.left() - Space::s8);
+    QVERIFY2(entry->spokenText().contains(
+                 AirStrings::spokenQuote(QStringLiteral("Amina"), QStringLiteral("See you at five"))),
+             qPrintable(entry->spokenText()));
+
+    ToxFile plain = file;
+    plain.replyHeader.clear();
+    const ChatMessage::Ptr later = ChatMessage::createFileTransferMessage(
+        bilal, *core->getCoreFile(), plain, fiveOClock, Air::EntryMarks{}, *documents, *smileys,
+        *settings, style, messages);
+    layOut(*later, 600);
+    QVERIFY(partOf<AirQuote>(*later)->boundingRect().isEmpty());
+    const qreal without = later->sceneBoundingRect().height();
+    QVERIFY(!later->spokenText().contains(QStringLiteral("Amina")));
+    QVERIFY(later->updateFileReply(file.replyHeader));
+    layOut(*later, 600);
+    QCOMPARE(later->sceneBoundingRect().height(), entry->sceneBoundingRect().height());
+    QVERIFY(later->sceneBoundingRect().height() > without);
+    QVERIFY(!later->updateFileReply(file.replyHeader));
+}
+
 void TestAirEntryLayout::screenshots()
 {
     const QString folder = qEnvironmentVariable("KHANDAQ_TRANSCRIPT_SHOTS");
@@ -758,12 +815,26 @@ void TestAirEntryLayout::screenshots()
                         Air::replyHead(meta) + QStringLiteral("Then the second one"),
                         Air::EntryMarks{}, next()),
                 false);
+            // KHANDAQ (28.11.2026): a reply of ours after an edit: its quote over the new words.
+            add(message(ours(Air::EntryStatus::Seen),
+                        Air::replyHead(meta) + QStringLiteral("Then the one at seven, it is quieter"),
+                        edited, next()),
+                false);
             add(message(bilal, QStringLiteral("Who brings the water?"), reacted, next()), true);
             if (core) {
                 ToxFile file(1, 0, QStringLiteral("route-to-the-camp.pdf"), QString(), 284000,
                              ToxFile::RECEIVING);
                 file.status = ToxFile::FINISHED;
                 add(ChatMessage::createFileTransferMessage(bilal, *core->getCoreFile(), file,
+                                                           next(), Air::EntryMarks{}, *documents,
+                                                           *smileys, *settings, style, messages),
+                    false);
+                // KHANDAQ (28.11.2026): a voice note sent as a reply, its quote over the card.
+                ToxFile voice(2, 0, QStringLiteral("voice_5E6F7A8B.file.m4a"), QString(), 41000,
+                              ToxFile::RECEIVING);
+                voice.status = ToxFile::FINISHED;
+                voice.replyHeader = Air::replyHead(meta);
+                add(ChatMessage::createFileTransferMessage(bilal, *core->getCoreFile(), voice,
                                                            next(), Air::EntryMarks{}, *documents,
                                                            *smileys, *settings, style, messages),
                     false);

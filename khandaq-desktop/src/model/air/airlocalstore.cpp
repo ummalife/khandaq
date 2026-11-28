@@ -92,6 +92,22 @@ const QString contactField = QStringLiteral("contact");
 const QString contactOffersField = QStringLiteral("contactOffers");
 const QString memberContactsField = QStringLiteral("memberContacts");
 const QString privateEntriesField = QStringLiteral("privateEntries");
+const QString fileRepliesField = QStringLiteral("fileReplies");
+const QString headField = QStringLiteral("head");
+// KHANDAQ (28.11.2026): our edits waiting for an offline contact, an optional field of a contact:
+// a store without it reads as before, and an older desktop skips it.
+const QString editsField = QStringLiteral("edits");
+const QString packetField = QStringLiteral("packet");
+
+/** The msgV3 hash an edit 186 changes the text of; empty for any other packet. */
+QByteArray friendEditTarget(const QByteArray& packet)
+{
+    MessageEffect effect;
+    if (!readFriendPacket(packet, &effect) || effect.kind != MessageEffect::Kind::Edit) {
+        return QByteArray();
+    }
+    return effect.anchorId;
+}
 
 /** A whole Tox ID: 76 hexadecimal characters in upper case whose checksum holds. */
 bool isAddress(const QString& address)
@@ -151,6 +167,8 @@ constexpr int LocalStore::outgoingInviteLimit;
 constexpr int LocalStore::contactOfferLimit;
 constexpr int LocalStore::memberContactLimit;
 constexpr int LocalStore::privateEntryLimit;
+constexpr int LocalStore::fileReplyLimit;
+constexpr int LocalStore::pendingEditLimit;
 
 bool LocalStore::PrivateLine::operator==(const PrivateLine& other) const
 {
@@ -213,7 +231,7 @@ bool LocalStore::WaitingInvite::operator==(const WaitingInvite& other) const
 bool LocalStore::Contact::isEmpty() const
 {
     return hours.isEmpty() && !muted && verifiedAt < 0 && askedAt < 0 && seenUpTo < 0
-           && readAnchor.isEmpty();
+           && readAnchor.isEmpty() && pendingEdits.isEmpty();
 }
 
 QString LocalStore::hashedKey(const QString& publicKey)
@@ -242,6 +260,8 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
     memberContacts.clear();
     privateEntries.clear();
     privateEntryOrder.clear();
+    fileReplies.clear();
+    fileReplyOrder.clear();
     communityJoined = false;
     communityGone = false;
     communitySoundOn = false;
@@ -276,6 +296,16 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
             contact.readAnchor.id = readId;
             contact.readAnchor.timeMs = static_cast<qint64>(read.value(dateField).toDouble());
             contact.readPending = read.value(pendingField).toBool();
+        }
+        // Through the same door as when they were kept: a packet that is no edit stays out.
+        for (const QJsonValue value : fields.value(editsField).toArray()) {
+            PendingEdit edit;
+            edit.packet =
+                QByteArray::fromHex(value.toObject().value(packetField).toString().toLatin1());
+            edit.wireId = friendEditTarget(edit.packet);
+            if (!edit.wireId.isEmpty() && contact.pendingEdits.size() < pendingEditLimit) {
+                contact.pendingEdits.append(edit);
+            }
         }
         if (!contact.isEmpty()) {
             contacts.insert(it.key(), contact);
@@ -386,6 +416,10 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
         entry.ours = fields.value(oursField).toBool();
         markPrivateEntry(fields.value(keyField).toString(), entry);
     }
+    for (const QJsonValue value : root.value(fileRepliesField).toArray()) {
+        const QJsonObject fields = value.toObject();
+        setFileReply(fields.value(keyField).toString(), fields.value(headField).toString());
+    }
     pruneHours(now);
 }
 
@@ -418,6 +452,15 @@ QByteArray LocalStore::save() const
             read.insert(dateField, static_cast<double>(anchor.timeMs));
             read.insert(pendingField, it.value().readPending);
             fields.insert(readField, read);
+        }
+        if (!it.value().pendingEdits.isEmpty()) {
+            QJsonArray edits;
+            for (const PendingEdit& edit : it.value().pendingEdits) {
+                QJsonObject kept;
+                kept.insert(packetField, QString::fromLatin1(edit.packet.toHex()));
+                edits.append(kept);
+            }
+            fields.insert(editsField, edits);
         }
         stored.insert(it.key(), fields);
     }
@@ -566,6 +609,16 @@ QByteArray LocalStore::save() const
             entryList.append(fields);
         }
         root.insert(privateEntriesField, entryList);
+    }
+    if (!fileReplyOrder.isEmpty()) {
+        QJsonArray replyList;
+        for (const QString& key : fileReplyOrder) {
+            QJsonObject fields;
+            fields.insert(keyField, key);
+            fields.insert(headField, fileReplies.value(key));
+            replyList.append(fields);
+        }
+        root.insert(fileRepliesField, replyList);
     }
     if (communityJoined || communityGone || communitySoundOn) {
         QJsonObject community;
@@ -716,6 +769,7 @@ bool LocalStore::forget(const QString& publicKey)
     changed = dropPrefix(entries, entryOrder, conversation) || changed;
     changed = dropPrefix(wires, wireOrder, conversation) || changed;
     changed = dropPrefix(privateEntries, privateEntryOrder, conversation) || changed;
+    changed = dropPrefix(fileReplies, fileReplyOrder, conversation) || changed;
     for (const QString& entryKey : relayedOrder.take(key)) {
         changed = relayedKeys.remove(entryKey) || changed;
     }
@@ -777,6 +831,54 @@ bool LocalStore::noteReadSent(const QString& publicKey, const SeenAnchor& anchor
     contact.readPending = false;
     store(key, contact);
     return true;
+}
+
+QVector<LocalStore::PendingEdit> LocalStore::pendingEdits(const QString& publicKey) const
+{
+    return contacts.value(hashedKey(publicKey)).pendingEdits;
+}
+
+bool LocalStore::keepPendingEdit(const QString& publicKey, const QByteArray& packet)
+{
+    PendingEdit edit;
+    edit.wireId = friendEditTarget(packet);
+    edit.packet = packet;
+    if (edit.wireId.isEmpty()) {
+        return false;
+    }
+    const QString key = hashedKey(publicKey);
+    Contact contact = contacts.value(key);
+    QVector<PendingEdit>& edits = contact.pendingEdits;
+    for (int i = 0; i < edits.size(); ++i) {
+        if (edits.at(i).wireId == edit.wireId) {
+            if (edits.at(i).packet == packet) {
+                return false;
+            }
+            edits.remove(i);
+            break;
+        }
+    }
+    edits.append(edit);
+    if (edits.size() > pendingEditLimit) {
+        edits.remove(0, edits.size() - pendingEditLimit);
+    }
+    store(key, contact);
+    return true;
+}
+
+bool LocalStore::dropPendingEdit(const QString& publicKey, const QByteArray& wireId)
+{
+    const QString key = hashedKey(publicKey);
+    Contact contact = contacts.value(key);
+    QVector<PendingEdit>& edits = contact.pendingEdits;
+    for (int i = 0; i < edits.size(); ++i) {
+        if (edits.at(i).wireId == wireId) {
+            edits.remove(i);
+            store(key, contact);
+            return true;
+        }
+    }
+    return false;
 }
 
 bool LocalStore::pruneHours(const QDateTime& now)
@@ -1363,10 +1465,36 @@ bool LocalStore::markPrivateEntry(const QString& entryKey, const PrivateEntry& e
     return true;
 }
 
+QString LocalStore::fileReply(const QString& entryKey) const
+{
+    return fileReplies.value(entryKey);
+}
+
+bool LocalStore::setFileReply(const QString& entryKey, const QString& head)
+{
+    if (!isEntryKey(entryKey)) {
+        return false;
+    }
+    if (head.isEmpty()) {
+        fileReplyOrder.removeOne(entryKey);
+        return fileReplies.remove(entryKey) > 0;
+    }
+    if (!isFileReplyHead(head) || fileReplies.value(entryKey) == head) {
+        return false;
+    }
+    fileReplyOrder.removeOne(entryKey);
+    fileReplyOrder.append(entryKey);
+    fileReplies.insert(entryKey, head);
+    while (fileReplyOrder.size() > fileReplyLimit) {
+        fileReplies.remove(fileReplyOrder.takeFirst());
+    }
+    return true;
+}
+
 bool LocalStore::forgetEntries()
 {
     const bool changed = !entryOrder.isEmpty() || !wireOrder.isEmpty() || !relayedKeys.isEmpty()
-                         || !privateEntryOrder.isEmpty();
+                         || !privateEntryOrder.isEmpty() || !fileReplyOrder.isEmpty();
     entries.clear();
     entryOrder.clear();
     wires.clear();
@@ -1375,6 +1503,8 @@ bool LocalStore::forgetEntries()
     relayedOrder.clear();
     privateEntries.clear();
     privateEntryOrder.clear();
+    fileReplies.clear();
+    fileReplyOrder.clear();
     return changed;
 }
 

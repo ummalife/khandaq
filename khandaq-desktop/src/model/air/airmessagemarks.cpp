@@ -20,6 +20,7 @@
 #include "airmessagemarks.h"
 
 #include "src/model/air/airlocalstore.h"
+#include "src/model/air/airmodel.h"
 
 #include <QCryptographicHash>
 
@@ -62,7 +63,12 @@ constexpr int groupReactionBase = ngcHeader + 1 + anchorLength + anchorLength + 
 
 constexpr uint8_t anchorText = 1;
 constexpr uint8_t anchorFile = 2;
-constexpr int maxEditBytes = 1300;
+constexpr int maxEditBytes = editTextLimitBytes;
+// KHANDAQ (28.11.2026): a file sent as a reply. 191: the header, the anchor type, the file id and
+// the time, then the head of the reply; 0x45: the same after the NGC header.
+constexpr uint8_t friendFileReplyId = 191;
+constexpr uint8_t groupFileReplyId = 0x45;
+constexpr int fileReplyFields = 1 + anchorLength + timeLength;
 constexpr int maxEmojiBytes = 16;
 // KHANDAQ (0.2.63): the emoji of a reaction taken back, as Android sends it.
 constexpr char removedEmoji = '*';
@@ -154,6 +160,52 @@ QString digest(const QString& text)
 {
     const QByteArray hash = QCryptographicHash::hash(text.toUtf8(), QCryptographicHash::Sha256);
     return QString::fromLatin1(hash.left(16).toHex());
+}
+
+/** The words of an edit as both packets carry them: 1 to maxEditBytes bytes, not blank. */
+QByteArray editWords(const QString& text)
+{
+    const QByteArray words = text.toUtf8();
+    if (words.isEmpty() || words.size() > maxEditBytes || text.trimmed().isEmpty()) {
+        return QByteArray();
+    }
+    return words;
+}
+
+/** What 191 and 0x45 carry after their headers; empty for a reply either would drop. */
+QByteArray fileReplyBody(const FileReply& reply)
+{
+    if (reply.fileId.size() != anchorLength || !isFileReplyHead(reply.head)) {
+        return QByteArray();
+    }
+    QByteArray body;
+    body.reserve(fileReplyFields + maxEditBytes);
+    body.append(static_cast<char>(anchorFile));
+    body.append(reply.fileId);
+    // The same four big-endian bytes as a group's message id.
+    body.append(groupWireId(reply.time));
+    body.append(reply.head.toUtf8());
+    return body;
+}
+
+/** Reads what follows the header of 191 or 0x45, from at; the head is kept without what follows it. */
+bool readFileReplyBody(const QByteArray& packet, int at, FileReply* reply)
+{
+    const int headBytes = packet.size() - at - fileReplyFields;
+    const uint8_t* const bytes = bytesOf(packet);
+    if (headBytes < 1 || headBytes > maxEditBytes || bytes[at] != anchorFile) {
+        return false;
+    }
+    const QString head = utf8(bytes + at + fileReplyFields, headBytes);
+    if (!isFileReplyHead(head)) {
+        return false;
+    }
+    FileReply read;
+    read.fileId = packet.mid(at + 1, anchorLength);
+    read.time = bigEndian(bytes + at + 1 + anchorLength);
+    read.head = head.left(replyHeadLength(head));
+    *reply = read;
+    return true;
 }
 } // namespace
 
@@ -323,6 +375,175 @@ QByteArray groupWireId(quint32 messageId)
     bytes[2] = static_cast<char>((messageId >> 8) & 0xFF);
     bytes[3] = static_cast<char>(messageId & 0xFF);
     return bytes;
+}
+
+QByteArray friendEditPacket(const QByteArray& msgV3Id, quint32 time, const QString& text)
+{
+    const QByteArray words = editWords(text);
+    if (msgV3Id.size() != anchorLength || words.isEmpty()) {
+        return QByteArray();
+    }
+    QByteArray packet;
+    packet.reserve(friendBase + words.size());
+    packet.append(static_cast<char>(friendEditId));
+    packet.append('K');
+    packet.append('Q');
+    packet.append(static_cast<char>(kqVersion));
+    packet.append(msgV3Id);
+    // The same four big-endian bytes as a group's message id.
+    packet.append(groupWireId(time));
+    packet.append(words);
+    return packet;
+}
+
+QByteArray groupEditPacket(const QByteArray& messageId, quint32 time, const QString& text)
+{
+    const QByteArray words = editWords(text);
+    if (messageId.size() != messageIdLength || !isNamedMessage(messageId) || words.isEmpty()) {
+        return QByteArray();
+    }
+    QByteArray packet(reinterpret_cast<const char*>(ngcMagic), static_cast<int>(sizeof(ngcMagic)));
+    packet.reserve(groupBase + words.size());
+    packet.append(static_cast<char>(ngcVersion));
+    packet.append(static_cast<char>(groupEditId));
+    packet.append(messageId);
+    packet.append(groupWireId(time));
+    packet.append(words);
+    return packet;
+}
+
+bool isFileReplyHead(const QString& head)
+{
+    const int bytes = head.toUtf8().size();
+    if (bytes < 1 || bytes > maxEditBytes) {
+        return false;
+    }
+    // Spaces or line breaks after the head are no words of its own.
+    const int length = replyHeadLength(head);
+    return length > 0 && head.mid(length).trimmed().isEmpty();
+}
+
+QByteArray friendFileReplyPacket(const FileReply& reply)
+{
+    const QByteArray body = fileReplyBody(reply);
+    if (body.isEmpty()) {
+        return QByteArray();
+    }
+    QByteArray packet;
+    packet.reserve(kqHeader + body.size());
+    packet.append(static_cast<char>(friendFileReplyId));
+    packet.append('K');
+    packet.append('Q');
+    packet.append(static_cast<char>(kqVersion));
+    packet.append(body);
+    return packet;
+}
+
+QByteArray groupFileReplyPacket(const FileReply& reply)
+{
+    const QByteArray body = fileReplyBody(reply);
+    if (body.isEmpty()) {
+        return QByteArray();
+    }
+    QByteArray packet(reinterpret_cast<const char*>(ngcMagic), static_cast<int>(sizeof(ngcMagic)));
+    packet.reserve(ngcHeader + body.size());
+    packet.append(static_cast<char>(ngcVersion));
+    packet.append(static_cast<char>(groupFileReplyId));
+    packet.append(body);
+    return packet;
+}
+
+bool readFriendFileReplyPacket(const QByteArray& packet, FileReply* reply)
+{
+    if (packet.size() <= kqHeader + fileReplyFields) {
+        return false;
+    }
+    const uint8_t* const bytes = bytesOf(packet);
+    if (bytes[0] != friendFileReplyId || bytes[1] != 'K' || bytes[2] != 'Q'
+        || bytes[3] != kqVersion) {
+        return false;
+    }
+    return readFileReplyBody(packet, kqHeader, reply);
+}
+
+bool readGroupFileReplyPacket(const QByteArray& packet, FileReply* reply)
+{
+    if (packet.size() <= ngcHeader + fileReplyFields) {
+        return false;
+    }
+    const uint8_t* const bytes = bytesOf(packet);
+    if (std::memcmp(bytes, ngcMagic, sizeof(ngcMagic)) != 0 || bytes[6] != ngcVersion
+        || bytes[7] != groupFileReplyId) {
+        return false;
+    }
+    return readFileReplyBody(packet, ngcHeader, reply);
+}
+
+bool isFriendFileReplyPacket(const uint8_t* data, size_t length)
+{
+    return length > 0 && data[0] == friendFileReplyId;
+}
+
+bool isGroupFileReplyPacket(const uint8_t* data, size_t length)
+{
+    return length >= static_cast<size_t>(ngcHeader)
+           && std::memcmp(data, ngcMagic, sizeof(ngcMagic)) == 0 && data[6] == ngcVersion
+           && data[7] == groupFileReplyId;
+}
+
+constexpr qint64 FileReplyWaits::keepMs;
+constexpr int FileReplyWaits::limit;
+
+void FileReplyWaits::prune(qint64 nowMs)
+{
+    waits.erase(std::remove_if(waits.begin(), waits.end(),
+                               [nowMs](const Wait& wait) {
+                                   return nowMs - wait.since >= keepMs || nowMs < wait.since;
+                               }),
+                waits.end());
+}
+
+void FileReplyWaits::keep(const QByteArray& sender, const QByteArray& fileId, const QString& head,
+                          qint64 nowMs)
+{
+    prune(nowMs);
+    if (fileId.isEmpty() || head.isEmpty()) {
+        return;
+    }
+    // The file offered again sends its reply again: the newer one waits from now.
+    waits.erase(std::remove_if(waits.begin(), waits.end(),
+                               [&sender, &fileId](const Wait& wait) {
+                                   return wait.sender == sender && wait.fileId == fileId;
+                               }),
+                waits.end());
+    while (waits.size() >= limit) {
+        waits.removeFirst();
+    }
+    Wait wait;
+    wait.sender = sender;
+    wait.fileId = fileId;
+    wait.head = head;
+    wait.since = nowMs;
+    waits.append(wait);
+}
+
+QString FileReplyWaits::take(const QByteArray& sender, const QByteArray& fileId, qint64 nowMs)
+{
+    prune(nowMs);
+    for (int i = 0; i < waits.size(); ++i) {
+        if (waits.at(i).sender == sender && waits.at(i).fileId == fileId) {
+            const QString head = waits.at(i).head;
+            waits.remove(i);
+            return head;
+        }
+    }
+    return QString();
+}
+
+int FileReplyWaits::size(qint64 nowMs)
+{
+    prune(nowMs);
+    return waits.size();
 }
 
 QStringList quickReactions()

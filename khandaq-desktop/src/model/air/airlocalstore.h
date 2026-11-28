@@ -367,6 +367,18 @@ public:
     PrivateEntry privateEntry(const QString& entryKey) const;
     /** False for a text that is no entry key, a member key that is not a key, or nothing new. */
     bool markPrivateEntry(const QString& entryKey, const PrivateEntry& entry);
+    /**
+     * KHANDAQ (28.11.2026): the head of the reply a file was sent as (Air::FileReply), by
+     * fileEntryKey. The fileReplyLimit kept last are kept; a contact removed or a group left takes
+     * its own along (forget), an erased history all of them (forgetEntries).
+     */
+    static constexpr int fileReplyLimit = 4096;
+    QString fileReply(const QString& entryKey) const;
+    /**
+     * Keeps the head of a reply under an entry key; an empty head forgets it. False for a text that
+     * is no entry key, a head that is no head of a reply alone (isFileReplyHead), or nothing new.
+     */
+    bool setFileReply(const QString& entryKey, const QString& head);
     /** The history was erased: no entry is left for marks or ids to belong to. */
     bool forgetEntries();
 
@@ -397,6 +409,29 @@ public:
     bool noteReadSent(const QString& publicKey, const SeenAnchor& anchor);
 
     /**
+     * KHANDAQ (28.11.2026): an edit of a text of ours that has yet to reach the contact, who was
+     * offline when it was saved (Android edit_pending): its packet 186 and the msgV3 hash of the
+     * text it changes. It waits across a restart, and goes with the contact (forget).
+     */
+    struct PendingEdit
+    {
+        QByteArray wireId;
+        QByteArray packet;
+    };
+    /** At most so many edits wait for one contact; past them the oldest goes. */
+    static constexpr int pendingEditLimit = 64;
+    /** The edits that wait for the contact, oldest first. */
+    QVector<PendingEdit> pendingEdits(const QString& publicKey) const;
+    /**
+     * Keeps packet, an edit 186 (readFriendPacket), until it goes; the newest edit of a text takes
+     * the place of one that waited. False, and nothing kept, for any other packet or one that
+     * waits already.
+     */
+    bool keepPendingEdit(const QString& publicKey, const QByteArray& packet);
+    /** The edit of the text with that hash went; false when none waited. */
+    bool dropPendingEdit(const QString& publicKey, const QByteArray& wireId);
+
+    /**
      * KHANDAQ (0.2.57): Khandaq Community (Air::Community). Whether this profile joined it by
      * itself once, and whether the person left it; after either it is never joined by itself
      * again. Both only ever become true, and leaving the group (forgetGroup) keeps them. Each
@@ -423,6 +458,8 @@ private:
         qint64 seenUpTo = -1;
         SeenAnchor readAnchor;
         bool readPending = false;
+        /** KHANDAQ (28.11.2026): pendingEdits. */
+        QVector<PendingEdit> pendingEdits;
 
         bool isEmpty() const;
     };
@@ -452,6 +489,9 @@ private:
     /** The private entries of groups by entry key, and the keys from the oldest to the newest. */
     QHash<QString, PrivateEntry> privateEntries;
     QStringList privateEntryOrder;
+    /** The heads of the replies files were sent as by entry key, and the keys oldest first. */
+    QHash<QString, QString> fileReplies;
+    QStringList fileReplyOrder;
     bool communityJoined = false;
     bool communityGone = false;
     bool communitySoundOn = false;

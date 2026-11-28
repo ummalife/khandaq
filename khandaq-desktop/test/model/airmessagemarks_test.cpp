@@ -19,6 +19,7 @@
 
 #include "src/model/air/airlocalstore.h"
 #include "src/model/air/airmessagemarks.h"
+#include "src/model/air/airmodel.h"
 
 #include <QtTest/QtTest>
 
@@ -130,6 +131,14 @@ private slots:
     void aReactionTheOthersWouldDropIsNotBuilt();
     void aFileReactionFromIosNamesNoAuthor();
     void ourReactionIsKeptUnderOwn();
+    void ourEdit186IsWhatHelperMessageEditBuilds();
+    void ourEdit0x41IsWhatHelperMessageEditBuilds();
+    void fileReplies191And0x45MatchTheSharedVectors();
+    void aFileReplyOfAnotherShapeIsDropped();
+    void fileRepliesGoTheirOwnWay();
+    void fileRepliesWaitTwoMinutesSixtyFourAtMost();
+    void theReplyOfAFileStaysAfterARestart();
+    void anEditThatWaitsForTheContactStaysAfterARestart();
 };
 
 void TestAirMessageMarks::friendEdit186IsIdMagicVersionHashTimeAndTheNewText()
@@ -724,6 +733,357 @@ void TestAirMessageMarks::ourReactionIsKeptUnderOwn()
     QCOMPARE(marks.emojiOf(QStringLiteral("abc")), heart);
     QVERIFY(marks.react(own, heart, false));
     QVERIFY(marks.emojiOf(own).isEmpty());
+}
+
+/**
+ * KHANDAQ (28.11.2026): our edit between two people is the packet 186 MessagePacketFormatTest
+ * expects of HelperMessageEdit.buildFriendEditPacket, and readFriendPacket reads it back.
+ */
+void TestAirMessageMarks::ourEdit186IsWhatHelperMessageEditBuilds()
+{
+    const QString text = QStringLiteral("Hi é");
+    const QByteArray packet = friendEditPacket(anchorHash, stamp, text);
+    QCOMPARE(packet, friendHead(186) + anchorHash + stampBytes + utf8(text));
+    const MessageEffect read = readPacket(packet, false);
+    QCOMPARE(read.kind, MessageEffect::Kind::Edit);
+    QCOMPARE(read.anchor, MessageEffect::Anchor::Text);
+    QCOMPARE(read.anchorId, anchorHash);
+    QCOMPARE(read.time, stamp);
+    QCOMPARE(read.text, text);
+    QVERIFY(routedAsFriendMark(packet));
+
+    // One to 1300 bytes of words, the head of a reply among them, and a 32-byte id only.
+    const QString longest(editTextLimitBytes, QLatin1Char('a'));
+    QCOMPARE(friendEditPacket(anchorHash, stamp, longest).size(), 40 + 1300);
+    QVERIFY(friendEditPacket(anchorHash, stamp, longest + QLatin1Char('a')).isEmpty());
+    // Two bytes a letter: 651 of them are 1302 bytes.
+    QVERIFY(friendEditPacket(anchorHash, stamp, QString(651, QChar(0x0436))).isEmpty());
+    QVERIFY(friendEditPacket(anchorHash, stamp, QString()).isEmpty());
+    QVERIFY(friendEditPacket(anchorHash, stamp, QStringLiteral(" \n ")).isEmpty());
+    QVERIFY(friendEditPacket(anchorHash.left(31), stamp, QStringLiteral("x")).isEmpty());
+    QVERIFY(friendEditPacket(QByteArray(), stamp, QStringLiteral("x")).isEmpty());
+
+    // An edit of a reply carries its head as it was, then the new words.
+    const QString reply = QStringLiteral("[KQ|42|A1B2C3D4|1795867200000|Amina]\nSee you at five\n"
+                                         "[KQ/end]\nAt six then");
+    QCOMPARE(readPacket(friendEditPacket(anchorHash, stamp, reply), false).text, reply);
+}
+
+void TestAirMessageMarks::ourEdit0x41IsWhatHelperMessageEditBuilds()
+{
+    const QByteArray packet = groupEditPacket(wireMessageId, stamp, QStringLiteral("ok"));
+    QCOMPARE(packet, groupHead(0x41) + wireMessageId + stampBytes + "ok");
+    const MessageEffect read = readPacket(packet, true);
+    QCOMPARE(read.kind, MessageEffect::Kind::Edit);
+    QCOMPARE(read.anchorId, wireMessageId);
+    QCOMPARE(read.time, stamp);
+    QCOMPARE(read.text, QStringLiteral("ok"));
+    QVERIFY(routedAsGroupMark(packet));
+
+    const QString longest(editTextLimitBytes, QLatin1Char('a'));
+    QCOMPARE(groupEditPacket(wireMessageId, stamp, longest).size(), 16 + 1300);
+    QVERIFY(groupEditPacket(wireMessageId, stamp, longest + QLatin1Char('a')).isEmpty());
+    QVERIFY(groupEditPacket(QByteArray::fromHex("0A0B0C"), stamp, QStringLiteral("ok")).isEmpty());
+    QVERIFY(groupEditPacket(wireMessageId, stamp, QString()).isEmpty());
+    // Id 0 is a message still on its way: nobody would find it.
+    QVERIFY(groupEditPacket(QByteArray(4, '\0'), stamp, QStringLiteral("ok")).isEmpty());
+}
+
+/**
+ * KHANDAQ (28.11.2026): a file sent as a reply, the vectors of SPEC 28.11 (item 2) that iOS and
+ * Android build and read too: file id 00..1F, time 1795867200, and the head of the reply.
+ */
+void TestAirMessageMarks::fileReplies191And0x45MatchTheSharedVectors()
+{
+    QByteArray countingId;
+    for (int i = 0; i < 32; ++i) {
+        countingId.append(static_cast<char>(i));
+    }
+    const QString head =
+        QStringLiteral("[KQ|42|A1B2C3D4|1795867200000|Amina]\nSee you at five\n[KQ/end]\n");
+    QCOMPARE(head.toUtf8().size(), 62);
+    const QByteArray friendVector = QByteArray::fromHex(
+        "bf4b510102000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f6b0ac2405b4b517c"
+        "34327c41314232433344347c313739353836373230303030307c416d696e615d0a53656520796f7520617420"
+        "666976650a5b4b512f656e645d0a");
+    const QByteArray groupVector = QByteArray::fromHex(
+        "667788113435014502000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f6b0ac24"
+        "05b4b517c34327c41314232433344347c313739353836373230303030307c416d696e615d0a53656520796f"
+        "7520617420666976650a5b4b512f656e645d0a");
+    QCOMPARE(friendVector.size(), 103);
+    QCOMPARE(groupVector.size(), 107);
+
+    FileReply reply;
+    reply.fileId = countingId;
+    reply.time = 1795867200;
+    reply.head = head;
+    QCOMPARE(friendFileReplyPacket(reply), friendVector);
+    QCOMPARE(groupFileReplyPacket(reply), groupVector);
+
+    FileReply read;
+    QVERIFY(readFriendFileReplyPacket(friendVector, &read));
+    QCOMPARE(read.fileId, countingId);
+    QCOMPARE(read.time, quint32{1795867200});
+    QCOMPARE(read.head, head);
+    read = FileReply();
+    QVERIFY(readGroupFileReplyPacket(groupVector, &read));
+    QCOMPARE(read.fileId, countingId);
+    QCOMPARE(read.time, quint32{1795867200});
+    QCOMPARE(read.head, head);
+
+    // The Cyrillic vector: a name and a quote of two bytes a letter.
+    FileReply cyrillic;
+    cyrillic.fileId = countingId;
+    cyrillic.time = 1795867200;
+    cyrillic.head = QStringLiteral("[KQ|7|0F0E0D0C|1795867260000|Самина]\nНа месте\n[KQ/end]\n");
+    QCOMPARE(cyrillic.head.toUtf8().size(), 68);
+    const QByteArray cyrillicVector = QByteArray::fromHex(
+        "bf4b510102000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f6b0ac2405b4b517c"
+        "377c30463045304430437c313739353836373236303030307cd0a1d0b0d0bcd0b8d0bdd0b05d0ad09dd0b020"
+        "d0bcd0b5d181d182d0b50a5b4b512f656e645d0a");
+    QCOMPARE(friendFileReplyPacket(cyrillic), cyrillicVector);
+    QVERIFY(readFriendFileReplyPacket(cyrillicVector, &read));
+    QCOMPARE(read.head, cyrillic.head);
+
+    // The head is what Air::replyHead writes for the reply.
+    ReplyMeta meta;
+    meta.localId = 42;
+    meta.authorKey = QStringLiteral("A1B2C3D4");
+    meta.timeMs = 1795867200000;
+    meta.authorName = QStringLiteral("Amina");
+    meta.words = QStringLiteral("See you at five");
+    QCOMPARE(replyHead(meta), head);
+    QVERIFY(isFileReplyHead(head));
+}
+
+void TestAirMessageMarks::aFileReplyOfAnotherShapeIsDropped()
+{
+    const QByteArray fileId = anchorHash;
+    const QByteArray head =
+        utf8(QStringLiteral("[KQ|42|A1B2C3D4|1795867200000|Amina]\nSee you at five\n[KQ/end]\n"));
+    const QByteArray good = bytes({191}) + kq + bytes({2}) + fileId + stampBytes + head;
+    const QByteArray goodGroup = groupHead(0x45) + bytes({2}) + fileId + stampBytes + head;
+    FileReply read;
+    QVERIFY(readFriendFileReplyPacket(good, &read));
+    QVERIFY(readGroupFileReplyPacket(goodGroup, &read));
+
+    const auto rejected = [](const QByteArray& packet, bool group) {
+        FileReply reply;
+        reply.head = QStringLiteral("untouched");
+        const bool ok = group ? readGroupFileReplyPacket(packet, &reply)
+                              : readFriendFileReplyPacket(packet, &reply);
+        return !ok && reply.head == QStringLiteral("untouched");
+    };
+    for (const bool group : {false, true}) {
+        const QByteArray packet = group ? goodGroup : good;
+        const int typeAt = group ? 8 : 4;
+        // Another version, another anchor type, nothing after the time.
+        QByteArray other = packet;
+        other[group ? 6 : 3] = 2;
+        QVERIFY(rejected(other, group));
+        for (const int type : {0, 1, 3}) {
+            other = packet;
+            other[typeAt] = static_cast<char>(type);
+            QVERIFY(rejected(other, group));
+        }
+        QVERIFY(rejected(packet.left(typeAt + 1 + 32 + 4), group));
+        QVERIFY(rejected(packet.left(typeAt + 10), group));
+        // A head of more than 1300 bytes.
+        QVERIFY(rejected(packet + QByteArray(1300, ' '), group));
+        // Words of its own after the head, a head that is no reply, a reply of the older form.
+        QVERIFY(rejected(packet + "and words", group));
+        QVERIFY(rejected(packet.left(typeAt + 1 + 32 + 4) + "plain words", group));
+        QVERIFY(rejected(packet.left(typeAt + 1 + 32 + 4) + "[KQ|42|A1B2C3D4|1795867200000|Amina]\nquote",
+                         group));
+        QVERIFY(rejected(packet.left(typeAt + 1 + 32 + 4) + "[KQ|m|ABCDEF12:amina][KQ/m]\n", group));
+    }
+    // A line break or spaces after the head are no words: the head is kept without them.
+    QVERIFY(readFriendFileReplyPacket(good + "\n ", &read));
+    QCOMPARE(read.head.toUtf8(), head);
+    // The other packet's id.
+    QVERIFY(rejected(groupHead(0x45) + bytes({2}) + fileId + stampBytes + head, false));
+    QVERIFY(rejected(good, true));
+
+    // Nothing is built that the others would drop.
+    FileReply reply;
+    reply.fileId = fileId;
+    reply.head = QString::fromUtf8(head);
+    QVERIFY(!friendFileReplyPacket(reply).isEmpty());
+    reply.fileId = fileId.left(31);
+    QVERIFY(friendFileReplyPacket(reply).isEmpty());
+    QVERIFY(groupFileReplyPacket(reply).isEmpty());
+    reply.fileId = fileId;
+    reply.head = QString::fromUtf8(head) + QStringLiteral("words");
+    QVERIFY(friendFileReplyPacket(reply).isEmpty());
+    reply.head.clear();
+    QVERIFY(groupFileReplyPacket(reply).isEmpty());
+}
+
+void TestAirMessageMarks::fileRepliesGoTheirOwnWay()
+{
+    const QByteArray friendPacket = bytes({191}) + kq + bytes({2}) + anchorHash + stampBytes + "x";
+    const QByteArray groupPacket = groupHead(0x45) + bytes({2}) + anchorHash + stampBytes + "x";
+    const auto data = [](const QByteArray& packet) {
+        return reinterpret_cast<const uint8_t*>(packet.constData());
+    };
+    const auto size = [](const QByteArray& packet) { return static_cast<size_t>(packet.size()); };
+    QVERIFY(isFriendFileReplyPacket(data(friendPacket), size(friendPacket)));
+    QVERIFY(!routedAsFriendMark(friendPacket));
+    QVERIFY(!isSeenPacket(data(friendPacket), size(friendPacket)));
+    QVERIFY(!isFriendFileReplyPacket(data(friendPacket), 0));
+    QVERIFY(isGroupFileReplyPacket(data(groupPacket), size(groupPacket)));
+    QVERIFY(!routedAsGroupMark(groupPacket));
+    // The edits, deletions, reactions and files of a group are not file replies.
+    for (const int id : {0x11, 0x12, 0x41, 0x42, 0x43, 0x44, 0x46}) {
+        const QByteArray other = groupHead(id) + bytes({2}) + anchorHash + stampBytes + "x";
+        QVERIFY(!isGroupFileReplyPacket(data(other), size(other)));
+    }
+    QVERIFY(!isGroupFileReplyPacket(data(groupPacket), 7));
+}
+
+void TestAirMessageMarks::fileRepliesWaitTwoMinutesSixtyFourAtMost()
+{
+    FileReplyWaits waits;
+    const QByteArray amina = QByteArray(32, 'a');
+    const QByteArray bilal = QByteArray(32, 'b');
+    const QString head = QStringLiteral("[KQ|1|AB|2|Amina]\nquote\n[KQ/end]\n");
+    waits.keep(amina, anchorHash, head, 1000);
+    // Only for that sender and that file.
+    QVERIFY(waits.take(bilal, anchorHash, 2000).isEmpty());
+    QVERIFY(waits.take(amina, authorKey, 2000).isEmpty());
+    QCOMPARE(waits.take(amina, anchorHash, 2000), head);
+    // Taken once.
+    QVERIFY(waits.take(amina, anchorHash, 2000).isEmpty());
+
+    // Two minutes, and not a moment longer.
+    waits.keep(amina, anchorHash, head, 1000);
+    QCOMPARE(waits.size(1000 + FileReplyWaits::keepMs - 1), 1);
+    QVERIFY(waits.take(amina, anchorHash, 1000 + FileReplyWaits::keepMs).isEmpty());
+    // Offered again, the file waits from the newer reply on.
+    waits.keep(amina, anchorHash, head, 1000);
+    waits.keep(amina, anchorHash, head + QStringLiteral(" "), 50000);
+    QCOMPARE(waits.size(50000), 1);
+    QCOMPARE(waits.take(amina, anchorHash, 50000 + FileReplyWaits::keepMs - 1),
+             head + QStringLiteral(" "));
+
+    // At most 64: the oldest give way.
+    for (int i = 0; i < FileReplyWaits::limit + 6; ++i) {
+        QByteArray fileId(32, '\0');
+        fileId[0] = static_cast<char>(i);
+        waits.keep(bilal, fileId, head, 3000 + i);
+    }
+    QCOMPARE(waits.size(4000), FileReplyWaits::limit);
+    QByteArray first(32, '\0');
+    QVERIFY(waits.take(bilal, first, 4000).isEmpty());
+    QByteArray last(32, '\0');
+    last[0] = static_cast<char>(FileReplyWaits::limit + 5);
+    QCOMPARE(waits.take(bilal, last, 4000), head);
+    // A clock that went back keeps nothing it cannot age.
+    QCOMPARE(waits.size(10), 0);
+}
+
+/** KHANDAQ (28.11.2026): the reply a file was sent as is kept on this device, under its entry. */
+void TestAirMessageMarks::theReplyOfAFileStaysAfterARestart()
+{
+    const QString chat =
+        QStringLiteral("56A1ADE4B1C2D3E4F5061728394A5B6C7D8E9FA0B1C2D3E4F5061728394A5B6C");
+    const QString other =
+        QStringLiteral("0000ADE4B1C2D3E4F5061728394A5B6C7D8E9FA0B1C2D3E4F5061728394A5B6C");
+    const QString key = fileEntryKey(chat, anchorHash);
+    const QString elsewhere = fileEntryKey(other, anchorHash);
+    const QString head = QStringLiteral("[KQ|42|A1B2C3D4|1795867200000|Amina]\nSee you at five\n"
+                                        "[KQ/end]\n");
+    LocalStore store;
+    QVERIFY(store.setFileReply(key, head));
+    QVERIFY(!store.setFileReply(key, head));
+    QVERIFY(store.setFileReply(elsewhere, head));
+    QVERIFY(store.fileReply(fileEntryKey(chat, authorKey)).isEmpty());
+
+    LocalStore reloaded;
+    reloaded.load(store.save(), QDateTime::currentDateTimeUtc());
+    QCOMPARE(reloaded.fileReply(key), head);
+    QCOMPARE(reloaded.fileReply(elsewhere), head);
+
+    // Nothing but the head of a reply alone, under an entry key.
+    QVERIFY(!store.setFileReply(QStringLiteral("not an entry"), head));
+    QVERIFY(!store.setFileReply(key, head + QStringLiteral("words")));
+    QVERIFY(!store.setFileReply(key, QStringLiteral("plain words")));
+    QCOMPARE(store.fileReply(key), head);
+
+    // An empty head forgets it; the conversation removed takes its own, an erased history all.
+    QVERIFY(store.setFileReply(key, QString()));
+    QVERIFY(store.fileReply(key).isEmpty());
+    QVERIFY(store.setFileReply(key, head));
+    QVERIFY(store.forget(chat));
+    QVERIFY(store.fileReply(key).isEmpty());
+    QCOMPARE(store.fileReply(elsewhere), head);
+    QVERIFY(store.forgetEntries());
+    QVERIFY(store.fileReply(elsewhere).isEmpty());
+}
+
+/**
+ * KHANDAQ (28.11.2026): an edit saved while the contact is offline waits for them (Android
+ * edit_pending), across a restart too: the newest edit of each text, nothing but edits 186, at most
+ * pendingEditLimit, and none once the contact is removed.
+ */
+void TestAirMessageMarks::anEditThatWaitsForTheContactStaysAfterARestart()
+{
+    const QString contact =
+        QStringLiteral("56A1ADE4B1C2D3E4F5061728394A5B6C7D8E9FA0B1C2D3E4F5061728394A5B6C");
+    const QString other =
+        QStringLiteral("0000ADE4B1C2D3E4F5061728394A5B6C7D8E9FA0B1C2D3E4F5061728394A5B6C");
+    const QByteArray first = friendEditPacket(anchorHash, stamp, QStringLiteral("See you at six"));
+    const QByteArray newer = friendEditPacket(anchorHash, stamp + 1, QStringLiteral("At seven"));
+    const QByteArray otherText = friendEditPacket(authorKey, stamp, QStringLiteral("Bring tea"));
+    LocalStore store;
+    QVERIFY(store.pendingEdits(contact).isEmpty());
+    QVERIFY(store.keepPendingEdit(contact, first));
+    QVERIFY(!store.keepPendingEdit(contact, first));
+    QVERIFY(store.keepPendingEdit(contact, otherText));
+    // The newest edit of a text takes the place of the one that waited, and goes last.
+    QVERIFY(store.keepPendingEdit(contact, newer));
+    QVector<LocalStore::PendingEdit> edits = store.pendingEdits(contact);
+    QCOMPARE(edits.size(), 2);
+    QCOMPARE(edits.at(0).wireId, authorKey);
+    QCOMPARE(edits.at(0).packet, otherText);
+    QCOMPARE(edits.at(1).wireId, anchorHash);
+    QCOMPARE(edits.at(1).packet, newer);
+    QVERIFY(store.pendingEdits(other).isEmpty());
+    // Nothing but an edit 186 waits: a reaction, a group edit or a cut packet does not.
+    QVERIFY(!store.keepPendingEdit(contact, friendReactionPacket(MessageEffect::Anchor::Text,
+                                                                 anchorHash, stamp,
+                                                                 quickReactions().at(0), true)));
+    QVERIFY(!store.keepPendingEdit(contact, groupEditPacket(wireMessageId, stamp,
+                                                            QStringLiteral("Words"))));
+    QVERIFY(!store.keepPendingEdit(contact, newer.left(40)));
+    QVERIFY(!store.keepPendingEdit(contact, QByteArray()));
+    QCOMPARE(store.pendingEdits(contact).size(), 2);
+
+    LocalStore reloaded;
+    reloaded.load(store.save(), QDateTime::currentDateTimeUtc());
+    edits = reloaded.pendingEdits(contact);
+    QCOMPARE(edits.size(), 2);
+    QCOMPARE(edits.at(0).packet, otherText);
+    QCOMPARE(edits.at(1).wireId, anchorHash);
+    QCOMPARE(edits.at(1).packet, newer);
+
+    // One that went waits no more; the contact removed takes the rest along.
+    QVERIFY(reloaded.dropPendingEdit(contact, anchorHash));
+    QVERIFY(!reloaded.dropPendingEdit(contact, anchorHash));
+    QCOMPARE(reloaded.pendingEdits(contact).size(), 1);
+    QVERIFY(reloaded.forget(contact));
+    QVERIFY(reloaded.pendingEdits(contact).isEmpty());
+
+    // Past pendingEditLimit the oldest goes.
+    LocalStore many;
+    for (int i = 0; i <= LocalStore::pendingEditLimit; ++i) {
+        QByteArray id(32, '\0');
+        id[0] = static_cast<char>(i + 1);
+        QVERIFY(many.keepPendingEdit(contact, friendEditPacket(id, stamp, QStringLiteral("x"))));
+    }
+    edits = many.pendingEdits(contact);
+    QCOMPARE(edits.size(), LocalStore::pendingEditLimit);
+    QCOMPARE(static_cast<int>(edits.first().wireId.at(0)), 2);
 }
 
 QTEST_GUILESS_MAIN(TestAirMessageMarks)

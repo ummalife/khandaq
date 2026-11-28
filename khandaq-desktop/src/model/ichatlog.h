@@ -198,6 +198,22 @@ public:
         return Air::PrivateEntry();
     }
 
+    /**
+     * @brief KHANDAQ (28.11.2026): our own text at idx takes raw, edited at time (seconds since
+     * 1970): the words of an edit after the markup it had (Air::editableWordsStart). It shows
+     * "edited" (itemUpdated), and a log that keeps its entries keeps that too
+     * @param[in] idx index of an item of this log
+     * @return False, and nothing changes, for an item that is no text of ours shown, the same
+     * words, or a log that edits nothing
+     */
+    virtual bool editOwnText(ChatLogIdx idx, const QString& raw, quint32 time)
+    {
+        std::ignore = idx;
+        std::ignore = raw;
+        std::ignore = time;
+        return false;
+    }
+
 signals:
     void itemUpdated(ChatLogIdx idx);
 };

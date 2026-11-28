@@ -323,7 +323,9 @@ void GroupChatForm::setAir(AirLocal* local, AirSource* source)
         // KHANDAQ (beta ideas 2026-11-20): what the field holds, typed and not sent, shows in the
         // row as a draft; sending empties the field and with it the draft.
         connect(msgEdit, &ChatTextEdit::textChanged, this, [this] {
-            if (airSource) {
+            // KHANDAQ (28.11.2026): the words of an edit are no draft; the draft comes back with
+            // the field once the edit ends (GenericChatForm::endEdit).
+            if (airSource && !isEditing()) {
                 airSource->setDraft(AirSource::groupEntryId(group->getPersistentId()),
                                     msgEdit->toPlainText());
             }
@@ -512,7 +514,9 @@ void GroupChatForm::refreshCounter()
     // The room left once a tenth of a group message remains; past the limit the text goes in
     // parts, as to one person: GroupMessageDispatcher cuts it at toxcore's group limit.
     const int bytes = outgoingText().toUtf8().size();
-    const Air::ComposeRoom room = Air::composeRoom(bytes, Air::groupMessageLimitBytes);
+    // KHANDAQ (28.11.2026): an edit goes whole in one packet (Air::editTextLimitBytes).
+    const Air::ComposeRoom room = Air::composeRoom(
+        bytes, isEditing() ? Air::editTextLimitBytes : Air::groupMessageLimitBytes);
     composer->setCounter(room.shown && right == Air::ComposeRight::Write
                              ? AirStrings::composeCounterText(room.left)
                              : QString());
@@ -899,6 +903,14 @@ void GroupChatForm::sendFilesToGroup(const QStringList& paths)
     const QString code = settings.getTranslation();
     const QLocale locale = code.isEmpty() ? QLocale::system() : QLocale(code);
     QStringList refusals;
+    // KHANDAQ (28.11.2026): the reply that waits goes with the first file that goes (0x45).
+    QString replyHeader = fileReplyHeader();
+    const auto went = [this, &replyHeader] {
+        if (!replyHeader.isEmpty()) {
+            replyHeader.clear();
+            fileReplySent();
+        }
+    };
     for (const QString& path : paths) {
         const QFileInfo info(path);
         if (!info.isFile() || !info.isReadable()) {
@@ -929,8 +941,10 @@ void GroupChatForm::sendFilesToGroup(const QStringList& paths)
             }
             payload = in.readAll();
         } else {
-            if (!core.sendGroupFileFromPath(group->getId(), sendName, path)) {
+            if (!core.sendGroupFileFromPath(group->getId(), sendName, path, replyHeader)) {
                 refusals.append(AirStrings::text(AirStrings::Text::FileGroupNotConnected));
+            } else {
+                went();
             }
             continue;
         }
@@ -940,8 +954,10 @@ void GroupChatForm::sendFilesToGroup(const QStringList& paths)
             continue;
         }
 
-        if (!core.sendGroupFile(group->getId(), sendName, path, payload)) {
+        if (!core.sendGroupFile(group->getId(), sendName, path, payload, replyHeader)) {
             refusals.append(AirStrings::text(AirStrings::Text::FileGroupNotConnected));
+        } else {
+            went();
         }
     }
     if (!refusals.isEmpty()) {
@@ -1240,6 +1256,27 @@ void GroupChatForm::reactTo(ChatLogIdx idx, const QString& emoji)
                                  !own.isEmpty());
     if (packet.isEmpty() || !core.sendGroupCustomPacket(static_cast<int>(group->getId()), packet)) {
         qDebug() << "Our reaction did not go to group" << group->getId();
+    }
+}
+
+bool GroupChatForm::canEdit(ChatLogIdx idx) const
+{
+    // The 4-byte id toxcore gave the text.
+    constexpr int textIdBytes = 4;
+    return right == Air::ComposeRight::Write && selfRole != Air::GroupRole::Observer
+           && isEditableText(idx, textIdBytes);
+}
+
+void GroupChatForm::sendEdit(ChatLogIdx idx, const QString& raw)
+{
+    const QByteArray id = chatLog.at(idx).getContentAsMessage().message.wireId;
+    const quint32 now = static_cast<quint32>(QDateTime::currentSecsSinceEpoch());
+    const QByteArray packet = Air::groupEditPacket(id, now, raw);
+    if (packet.isEmpty() || !chatLog.editOwnText(idx, raw, now)) {
+        return;
+    }
+    if (!core.sendGroupCustomPacket(static_cast<int>(group->getId()), packet)) {
+        qDebug() << "Our edit did not go to group" << group->getId();
     }
 }
 

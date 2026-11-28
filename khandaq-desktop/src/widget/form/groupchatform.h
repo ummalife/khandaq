@@ -163,6 +163,16 @@ protected:
      * whose the entry is (replyAuthorOf): one that does not go is not sent again, as on Android.
      */
     void reactTo(ChatLogIdx idx, const QString& emoji) override;
+    /**
+     * KHANDAQ (28.11.2026): a text of ours with the id toxcore gave it, as the edit 0x41 points at
+     * it, while we may write.
+     */
+    bool canEdit(ChatLogIdx idx) const override;
+    /**
+     * KHANDAQ (28.11.2026): the entry shows the text at once, and 0x41 carries it to the group
+     * once, as a reaction goes.
+     */
+    void sendEdit(ChatLogIdx idx, const QString& raw) override;
     /** KHANDAQ (26.11.2026): the members the words mention by @handle, before the words. */
     QString mentionBlockFor(const QString& words) const override;
     /**

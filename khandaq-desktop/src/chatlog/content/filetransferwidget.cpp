@@ -698,8 +698,9 @@ void FileTransferWidget::sendAgain()
     const bool same =
         Air::isSameSource(fileInfo.stamp, static_cast<qint64>(fileInfo.progress.getFileSize()),
                           Air::fileStampAt(fileInfo.filePath));
+    // KHANDAQ (28.11.2026): a file sent as a reply goes again as that reply.
     coreFile.sendFile(fileInfo.friendId, fileInfo.fileName, fileInfo.filePath, info.size(),
-                      same ? fileInfo.resumeFileId : QByteArray());
+                      same ? fileInfo.resumeFileId : QByteArray(), fileInfo.replyHeader);
     refresh();
 }
 

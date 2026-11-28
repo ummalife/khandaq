@@ -35,8 +35,11 @@ public class GroupMessageWakeWiringTest
                                 + "message,wakes);if(wakes&&(message_id==GROUP_SEND_QUEUE_WHEN_UNCONNECTED)){"
                                 + "PushPreviewSender.wakeForWaitingGroupText(group_identifier,message);}"
                                 + "returnmessage_id;"));
+        // A caption that waited for its file's offer did not wake when it began to wait, and wakes as it goes
+        // (inbox #47, GroupCaptionHold.takeWake: false for every other waiting text).
         assertTrue(bare(body(group, "private static void flush_pending_group_messages_pass(")).contains(
-                "send_group_text_message_resilient(group_identifier,group_num,pending_msg.text,false);"));
+                "send_group_text_message_resilient(group_identifier,group_num,pending_msg.text,"
+                + "GroupCaptionHold.takeWake(group_identifier,pending_msg.sent_timestamp));"));
         // Every text of ours goes out there; a private message, an edit and a row of history sync go other ways and
         // wake nobody.
         assertEquals(1, count(group, "tox_group_send_message("));

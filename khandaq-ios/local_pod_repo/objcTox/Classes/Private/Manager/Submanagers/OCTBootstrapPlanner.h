@@ -105,7 +105,8 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
  *     it works (kill_nonused_tcp); since it never rests, such passes take the relays in turn, each from after the last
  *     one the pass before took that way, round the list, so that one blocked pair cannot hold them all.
  * 11. Offline, a pass never ends without a relay to try: when every relay rests, it takes the 1 or 2 whose rest ends
- *     first, within the ASN cap. They keep their rest.
+ *     first, within the ASN cap. They keep their rest, and one that ends without connecting rests again from then,
+ *     whatever the connected count: a new rest is what hands the fallback to the next ones.
  * 12. A relay is in its handshake for 15 s after it was added: neither added again nor judged failed. toxcore gives
  *     one that never connected 10 s (TCP_CONNECTION_TIMEOUT, in whole seconds, checked on a later iteration) and
  *     silently drops an add of a key it still holds. The clock must be toxcore's: one that stops while the device

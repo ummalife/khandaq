@@ -298,6 +298,38 @@ class BootstrapPlannerTests: XCTestCase {
         XCTAssertEqual(next(80), ["203.0.113.4:443", "203.0.113.5:443"], "Connect again starts it at the head")
     }
 
+    /// Rule 11 beside 3 frozen relays: a relay the fallback takes that ends without connecting rests again from then,
+    /// whatever the connected count, so consecutive fallback passes take every resting relay, a pair at a time. Such a
+    /// relay counted no failure there and kept its old rest, the one that ends first: every fallback pass took the same
+    /// pair until that rest was over, and the others waited up to 5 minutes.
+    func testBesideThreeFrozenRelaysTheFallbackTakesEveryRestingRelayAPairAtATime() {
+        let frozen = (1...3).map { node("198.51.100.\($0)", key: $0, tier: "ru", asn: "\($0)") }
+        let candidates = (4...11).map { node("203.0.113.\($0)", tcp: [443, 3389], key: $0, tier: "hosting", asn: "\($0)") }
+        let nodes = frozen + candidates
+        let planner = OCTBootstrapPlanner()
+
+        // Nothing connected yet: every relay fails twice and rests, 1 to 6 until 332 and 7 to 11 until 364.
+        for second in stride(from: 0, through: 32, by: 16) {
+            _ = pass(planner, nodes, at: TimeInterval(second), online: false)
+        }
+        XCTAssertEqual(pass(planner, nodes, at: 48, online: false).relayAddresses,
+                       (7...11).map { "203.0.113.\($0):3389" }, "the last five fail a second time")
+
+        let three = report(own: ["198.51.100.1", "198.51.100.2", "198.51.100.3"])
+        let next = { (second: TimeInterval) -> OCTBootstrapPass in
+            return self.pass(planner, nodes, at: second, report: three, online: false)
+        }
+        let first = next(64)
+        XCTAssertEqual(first.relayAddresses, ["203.0.113.4:443", "203.0.113.5:443"], "the two whose rest ends first")
+        XCTAssertEqual(first.restingRelays, 8, "every relay but the three connected rests")
+        XCTAssertEqual(next(80).relayAddresses, ["203.0.113.6:443", "203.0.113.7:443"],
+                       "the pair before did not connect and rests again: the next pair")
+        XCTAssertEqual(next(96).relayAddresses, ["203.0.113.8:443", "203.0.113.9:443"])
+        XCTAssertEqual(next(112).relayAddresses, ["203.0.113.10:443", "203.0.113.11:443"])
+        XCTAssertEqual(next(128).relayAddresses, ["203.0.113.4:3389", "203.0.113.5:3389"],
+                       "round them again, each on its next port")
+    }
+
     // MARK: - Rule 5: the rest
 
     func testARelayThatFailedTwoPassesRestsFiveMinutes() {

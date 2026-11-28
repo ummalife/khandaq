@@ -20,7 +20,8 @@ import androidx.core.view.ViewCompat;
 /**
  * KHANDAQ (0.2.60): a photo or a video pasted into the field of a chat goes out as one picked from the gallery,
  * through the send preview: pasted from the field's menu (Paste), given by a keyboard (an image or a GIF it offers),
- * or dropped on it. Text, and anything that is not a photo or a video, is pasted by the field as before.
+ * or dropped on it. Text, and anything that is not a photo or a video, is pasted by the field as before, as plain
+ * text (inbox #31, {@link #asPlainText}).
  * <p>
  * The field tells keyboards it takes images and videos ({@link #MIME_TYPES}); AppCompatEditText, and the platform
  * from Android 12, bring a paste, a keyboard's content and a drop here (ViewCompat.performReceiveContent).
@@ -72,8 +73,26 @@ final class ComposerMediaPaste
                 held = payload;
                 sink.send(uris);
             }
-            return split.second;
+            return asPlainText(split.second);
         }
+    }
+
+    /**
+     * KHANDAQ (inbox #31, 28.11): what the field pastes itself, as plain text. A message goes as plain text, so the
+     * look of a copied page (bold, sizes, fonts) would only stay in the field, and each piece of it is a span that
+     * makes the field's layout lay out its paragraph again whenever an edit moves it (ChatInputBarHelper.LongText):
+     * a long text copied from a page carries thousands of them.
+     */
+    @Nullable
+    static ContentInfoCompat asPlainText(@Nullable final ContentInfoCompat rest)
+    {
+        if (rest == null || (rest.getFlags() & ContentInfoCompat.FLAG_CONVERT_TO_PLAIN_TEXT) != 0)
+        {
+            return rest;
+        }
+        return new ContentInfoCompat.Builder(rest)
+                .setFlags(rest.getFlags() | ContentInfoCompat.FLAG_CONVERT_TO_PLAIN_TEXT)
+                .build();
     }
 
     /**

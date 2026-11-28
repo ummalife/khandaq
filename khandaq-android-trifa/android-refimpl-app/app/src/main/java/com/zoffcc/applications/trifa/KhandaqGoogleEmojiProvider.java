@@ -109,6 +109,11 @@ public final class KhandaqGoogleEmojiProvider implements EmojiProvider, EmojiRep
         {
             return;
         }
+        if (ChatInputBarHelper.isLongFieldText(text))
+        {
+            // KHANDAQ (inbox #31, 28.11): the long text of an input field holds none (ChatInputBarHelper.LongText).
+            return;
+        }
         putSetPictures(context, text, emojiSize, defaultReplacer, foundInWindows);
         try
         {
@@ -203,6 +208,12 @@ public final class KhandaqGoogleEmojiProvider implements EmojiProvider, EmojiRep
         {
             foundInWindows.put(charsToSearch.get(k), foundThere.get(k));
         }
+    }
+
+    /** Whether {@code span} is a picture of the set (SET_PICTURE_SPAN). */
+    static boolean isSetPicture(final Object span)
+    {
+        return span != null && SET_PICTURE_SPAN.equals(span.getClass().getName());
     }
 
     /** The places where a picture of the set starts. */

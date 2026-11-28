@@ -104,6 +104,7 @@
 		KQEDITBAR000000000000001 /* ChatEditingBarSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQEDITBAR000000000000002 /* ChatEditingBarSnapshotTest.swift */; };
 		KQPASTE00000000000000001 /* ChatInputPasteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPASTE00000000000000002 /* ChatInputPasteTests.swift */; };
 		KQPUSHTOKLOG000000000001 /* PushTokenLogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPUSHTOKLOG000000000002 /* PushTokenLogTests.swift */; };
+		KQPUSHWAKE00000000000001 /* PushWakeTransportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPUSHWAKE00000000000002 /* PushWakeTransportTests.swift */; };
 		KQBOOTPLAN00000000000001 /* BootstrapPlannerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQBOOTPLAN00000000000002 /* BootstrapPlannerTests.swift */; };
 		1160B68B1D5FD8DE002DF75B /* LaunchPlaceholderController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1160B6891D5FD8DE002DF75B /* LaunchPlaceholderController.swift */; };
 		11628E321CA2FBD1008C097E /* FilePreviewControllerDataSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11628E311CA2FBD1008C097E /* FilePreviewControllerDataSource.swift */; };
@@ -644,6 +645,7 @@
 		KQEDITBAR000000000000002 /* ChatEditingBarSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatEditingBarSnapshotTest.swift; sourceTree = "<group>"; };
 		KQPASTE00000000000000002 /* ChatInputPasteTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatInputPasteTests.swift; sourceTree = "<group>"; };
 		KQPUSHTOKLOG000000000002 /* PushTokenLogTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PushTokenLogTests.swift; sourceTree = "<group>"; };
+		KQPUSHWAKE00000000000002 /* PushWakeTransportTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PushWakeTransportTests.swift; sourceTree = "<group>"; };
 		KQBOOTPLAN00000000000002 /* BootstrapPlannerTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BootstrapPlannerTests.swift; sourceTree = "<group>"; };
 		1160B6891D5FD8DE002DF75B /* LaunchPlaceholderController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LaunchPlaceholderController.swift; sourceTree = "<group>"; };
 		11628E311CA2FBD1008C097E /* FilePreviewControllerDataSource.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = FilePreviewControllerDataSource.swift; sourceTree = "<group>"; };
@@ -1289,6 +1291,7 @@
 				KQEDITBAR000000000000002 /* ChatEditingBarSnapshotTest.swift */,
 				KQPASTE00000000000000002 /* ChatInputPasteTests.swift */,
 				KQPUSHTOKLOG000000000002 /* PushTokenLogTests.swift */,
+				KQPUSHWAKE00000000000002 /* PushWakeTransportTests.swift */,
 				KQBOOTPLAN00000000000002 /* BootstrapPlannerTests.swift */,
 				11F83BDA1CAFB2A20074FE11 /* SwiftSupport.swift */,
 				1173F06F1BC5D9CA00B88B7B /* ThemeTest.swift */,
@@ -2438,6 +2441,7 @@
 				KQEDITBAR000000000000001 /* ChatEditingBarSnapshotTest.swift in Sources */,
 				KQPASTE00000000000000001 /* ChatInputPasteTests.swift in Sources */,
 				KQPUSHTOKLOG000000000001 /* PushTokenLogTests.swift in Sources */,
+				KQPUSHWAKE00000000000001 /* PushWakeTransportTests.swift in Sources */,
 				KQBOOTPLAN00000000000001 /* BootstrapPlannerTests.swift in Sources */,
 				113F031B1CAFDBF70009ABE1 /* ChatListCellSnapshotTest.swift in Sources */,
 				B2SWIPET000000000000001 /* ChatListSwipeNavigationTest.swift in Sources */,

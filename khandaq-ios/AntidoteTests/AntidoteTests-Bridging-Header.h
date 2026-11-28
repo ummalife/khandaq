@@ -367,6 +367,16 @@ void friendMessageCallback(void *cTox, uint32_t friendNumber, uint32_t cType, co
 - (void)forgetFailures;
 @end
 
+// RU wave 1 (C4): a push wake on a session of its own, which lets go of its connection once answered
+// (OCTSubmanagerChatsImpl.m).
+@interface KhandaqPushWakeTransport : NSObject
++ (NSURLSession *)sendRequest:(NSURLRequest *)request
+                configuration:(NSURLSessionConfiguration *)configuration
+                     delegate:(id<NSURLSessionDelegate>)delegate
+                   completion:(void (^)(NSData *data, NSURLResponse *response, NSError *error))completion
+    NS_SWIFT_NAME(send(_:configuration:delegate:completion:));
+@end
+
 #undef LOG_INFO
 #undef LOG_DEBUG
 #import "DDLog.h"

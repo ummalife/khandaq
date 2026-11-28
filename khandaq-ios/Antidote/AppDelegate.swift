@@ -51,8 +51,16 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             // notices via slow timeouts (~2 min before the peer sees us online again). An urgent
             // re-bootstrap (debounced, same call the background-fetch path uses) reconnects in
             // seconds. Skip for quick app switches where the connection is still alive.
-            if let backgroundedAt = enteredBackgroundAt, Date().timeIntervalSince(backgroundedAt) > 30 {
-                toxManager.bootstrap.rebootstrapOnNetworkChange()
+            // KHANDAQ (RU wave 1, C5): in front again, the passes go at full speed; slow before, one goes now.
+            // docs/NETWORK.md rule 13: offline, coming to the front starts over at once, however short the time away.
+            if !ReconnectBackoffCoordinator.shared.startOverIfOffline(.foreground,
+                                                                      status: toxManager.user.connectionStatus,
+                                                                      bootstrap: toxManager.bootstrap) {
+                let wasSlow = RestrictedNetworkMode.shared.resume(.foreground)
+                let backgroundedLong = enteredBackgroundAt.map { Date().timeIntervalSince($0) > 30 } ?? false
+                if backgroundedLong || wasSlow {
+                    toxManager.bootstrap.rebootstrapOnNetworkChange()
+                }
             }
             toxManager.friends.refreshConnectionStatuses()
             toxManager.chats.sendOwnPush()
@@ -250,7 +258,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
            let session = runcoord.activeSessionCoordinator {
             NetworkDiagnosticsLog.log("background_fetch", detail: "rebootstrap")
             ConnectionQualityMonitor.shared.onBootstrapStarted()
-            session.toxManager.bootstrap.rebootstrapOnNetworkChange()
+            // KHANDAQ (RU wave 1, docs/NETWORK.md rule 13): offline, the fetch starts over at full speed.
+            if !ReconnectBackoffCoordinator.shared.startOverIfOffline(.backgroundFetch,
+                                                                      status: session.toxManager.user.connectionStatus,
+                                                                      bootstrap: session.toxManager.bootstrap) {
+                session.toxManager.bootstrap.rebootstrapOnNetworkChange()
+            }
             DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
                 completionHandler(.newData)
                 log("performFetchWithCompletionHandler:end")
@@ -320,12 +333,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     // KHANDAQ (push wake): reconnect first. After a long sleep the old connections are dead, and
     // toxcore notices only through timeouts far longer than this handler has, so waiting alone rarely
     // got the message. The wait below then gives it the rest of the budget to arrive. In the foreground
-    // the reconnect watchdogs already look after the connection.
-    if application.applicationState != .active,
+    // the reconnect watchdogs already look after the connection, unless a restricted network slowed them
+    // (RU wave 1, C5).
+    if application.applicationState != .active || RestrictedNetworkMode.shared.isSlow,
        !ToxOptionsRestartScheduler.isRestartInProgress,
        let runcoord = coordinator?.activeCoordinator as? RunningCoordinator,
        let toxManager = runcoord.activeSessionCoordinator?.toxManager {
-        AppDelegate.reconnectForWake(toxManager.bootstrap)
+        AppDelegate.reconnectForWake(toxManager.bootstrap, status: toxManager.user.connectionStatus)
     }
     // HINT: we have 30 seconds here. use 25 of those 30 seconds to be on the safe side
     DispatchQueue.main.asyncAfter(deadline: .now() + 25) { [weak self] in
@@ -335,11 +349,42 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
   }
 
   /// KHANDAQ (push wake): the urgent re-bootstrap a background fetch and the return from the background
-  /// use (debounced in objcTox), logged as a wake.
-  static func reconnectForWake(_ bootstrap: OCTSubmanagerBootstrap) {
-    NetworkDiagnosticsLog.log("push_wake", detail: "rebootstrap")
+  /// use (debounced in objcTox), logged as a wake. KHANDAQ (RU wave 1, C5): on a restricted network the
+  /// passes go at full speed again first, or the slow pace would skip this one. docs/NETWORK.md rule 13:
+  /// with our node offline (`status`), the wake starts over: the backoff counts from nothing, and no relay
+  /// rests unless the rests were cleared less than 5 minutes ago.
+  static func reconnectForWake(_ bootstrap: OCTSubmanagerBootstrap,
+                               status: OCTToxConnectionStatus,
+                               restricted: RestrictedNetworkMode = .shared,
+                               coordinator: ReconnectBackoffCoordinator = .shared) {
+    bootstrap.collectWakeDiagnostics { relays, iterate in
+      NetworkDiagnosticsLog.log("push_wake", detail: AppDelegate.wakeDetail(status: status, relays: relays, iterate: iterate))
+    }
     ConnectionQualityMonitor.shared.onBootstrapStarted()
+    if coordinator.startOverIfOffline(.pushWake, status: status, bootstrap: bootstrap, restricted: restricted) {
+      return
+    }
+    restricted.resume(.pushWake)
     bootstrap.rebootstrapOnNetworkChange()
+  }
+
+  /// KHANDAQ (RU wave 1): how a wake found our node, no address: its status, which chose the wake's path, the relays
+  /// toxcore lists for our own connections, and how tox_iterate ran. After a long sleep toxcore can still say online,
+  /// as its timeouts run on a clock that stops while the device sleeps: the wake then takes the online path, where 3
+  /// relays listed let no pass add one (docs/NETWORK.md rule 10). The loop runs again as the app thaws, before the
+  /// wake gets to look, so the pause it came out of tells the sleep, and how much of it toxcore's clock counted.
+  static func wakeDetail(status: OCTToxConnectionStatus, relays: Int, iterate: OCTToxIterateTimes) -> String {
+    let duration = NetworkDiagnosticsReport.duration
+    let sinceIterate = iterate.sinceLast < 0 ? "never" : duration(iterate.sinceLast)
+    var detail = "status=\(NetworkDiagnosticsReport.connectionName(status)) relays=\(relays) since_iterate=\(sinceIterate)"
+    if iterate.lastPause > 0 {
+      detail += " last_pause=\(duration(iterate.lastPause))"
+        + " last_pause_toxcore=\(duration(iterate.lastPauseOnToxcoreClock))"
+        + " last_pause_ago=\(duration(iterate.sinceLastPause))"
+    } else {
+      detail += " last_pause=none"
+    }
+    return detail
   }
 
   // APNs failed to register the device for push notifications

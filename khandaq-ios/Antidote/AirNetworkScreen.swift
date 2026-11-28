@@ -7,7 +7,7 @@ import UIKit
 // The state of our own node in words (redesign stage 3, E4), opened from the quiet line under the name
 // on the Air screen: what the state means for messages, whether the phone has internet and how the
 // link goes, and a way to connect again. No addresses and no probe codes; the technical log is one
-// row further, for support.
+// row further, for support, and beside it "Copy diagnostics" (RU wave 1, C10).
 
 /// What the Network screen says for one state of our node.
 struct AirNetworkReport: Equatable {
@@ -36,6 +36,11 @@ struct AirNetworkReport: Equatable {
                 title = String(localized: "air_network_title_connecting")
                 meaning = String(localized: "air_network_meaning_connecting")
                 link = String(localized: "air_network_link_none")
+            case .restricted:
+                // KHANDAQ (RU wave 1, C5): the one hint of the episode, for as long as it lasts.
+                title = String(localized: "air_network_title_restricted")
+                meaning = String(localized: "air_network_meaning_restricted")
+                link = String(localized: "air_network_link_none")
             case .offline:
                 title = String(localized: "air_network_title_offline")
                 meaning = String(localized: "air_network_meaning_offline")
@@ -43,7 +48,8 @@ struct AirNetworkReport: Equatable {
         }
         internet = String(localized: state == .offline ? "air_network_internet_no" : "air_network_internet_yes")
         isLive = state == .direct || state == .relay
-        offersReconnect = state == .connecting
+        // On a restricted network "Connect again" also brings the passes back to full speed.
+        offersReconnect = state == .connecting || state == .restricted
         isAlarm = state == .offline
     }
 }
@@ -53,6 +59,8 @@ final class AirNetworkController: AirScrollController {
     private let theme: Theme
     private let stateProvider: () -> AirNetworkState
     private let reconnect: () -> Void
+    private let collectDiagnostics: (@escaping (String) -> Void) -> Void
+    private let copyText: (String) -> Void
 
     private let dot = UIView()
     private let titleLabel = AirKit.label(.heading, color: KQColor.ink, lines: 0)
@@ -64,13 +72,18 @@ final class AirNetworkController: AirScrollController {
     private var observer: NSObjectProtocol?
     private(set) var report: AirNetworkReport?
 
-    /// `state` reads our node now; `reconnect` asks for a reconnect at once.
+    /// `state` reads our node now; `reconnect` asks for a reconnect at once; `diagnostics` reads the text of "Copy
+    /// diagnostics" and hands it on; `copy` puts a text on this phone's clipboard.
     init(theme: Theme,
          state: @escaping () -> AirNetworkState = { AirSelfNetwork.state },
-         reconnect: @escaping () -> Void = { ReconnectBackoffCoordinator.shared.scheduleReconnect(reason: .manual, urgent: true) }) {
+         reconnect: @escaping () -> Void = { ReconnectBackoffCoordinator.shared.scheduleReconnect(reason: .manual, urgent: true) },
+         diagnostics: @escaping (@escaping (String) -> Void) -> Void = NetworkDiagnosticsReport.collect,
+         copy: @escaping (String) -> Void = { UIPasteboard.general.string = $0 }) {
         self.theme = theme
         self.stateProvider = state
         self.reconnect = reconnect
+        self.collectDiagnostics = diagnostics
+        self.copyText = copy
         super.init(nibName: nil, bundle: nil)
         title = String(localized: "air_settings_network")
     }
@@ -122,7 +135,10 @@ final class AirNetworkController: AirScrollController {
         let log = AirSettingRow(title: String(localized: "air_network_log"))
         log.accessibilityIdentifier = "air.network.log"
         log.addTarget(self, action: #selector(showLog), for: .touchUpInside)
-        addSection(nil, rows: [log], note: String(localized: "air_network_log_note"))
+        let copyDiagnostics = AirSettingRow(title: String(localized: "air_network_copy_diagnostics"), opens: false)
+        copyDiagnostics.accessibilityIdentifier = "air.network.copy-diagnostics"
+        copyDiagnostics.addTarget(self, action: #selector(copyDiagnosticsTapped), for: .touchUpInside)
+        addSection(nil, rows: [log, copyDiagnostics], note: String(localized: "air_network_log_note"))
 
         observer = NotificationCenter.default.addObserver(forName: AirSelfNetwork.didChange, object: nil, queue: .main) { [weak self] _ in
             self?.refresh(animated: true)
@@ -161,5 +177,18 @@ final class AirNetworkController: AirScrollController {
 
     @objc private func showLog() {
         navigationController?.pushViewController(NetworkDiagnosticsDetailController(theme: theme), animated: true)
+    }
+
+    /// KHANDAQ (RU wave 1, C10): the diagnostics go to this phone's clipboard and nowhere else. They are copied even
+    /// when the screen was closed while toxcore was read; the toast needs the screen.
+    @objc private func copyDiagnosticsTapped() {
+        let copy = copyText
+        collectDiagnostics { [weak self] text in
+            copy(text)
+            guard let view = self?.viewIfLoaded, view.window != nil else {
+                return
+            }
+            _ = AirToast.show(String(localized: "air_network_diagnostics_copied"), in: view)
+        }
     }
 }

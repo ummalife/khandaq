@@ -228,9 +228,18 @@ class ActiveSessionCoordinator: NSObject {
             return manager.user.connectionStatus != .none
         }, isReachable: { [weak self] in
             return self?.networkReachabilityMonitor.isReachable ?? false
-        })
+        }, restricted: .shared)
         watchdog.start()
         offlineWatchdog = watchdog
+        // KHANDAQ (RU wave 1, C5): the watchdog feeds the restricted-network mode, every bootstrap pass asks it how it
+        // goes (on the tox queue), and the line under the name and the Network screen say when it comes and goes.
+        toxManager.bootstrap.passPace = { connectedRelays in
+            return RestrictedNetworkMode.bootstrapPace(RestrictedNetworkMode.shared.pace(connectedRelays: connectedRelays))
+        }
+        NotificationCenter.default.addObserver(self,
+                                               selector: #selector(ActiveSessionCoordinator.restrictedNetworkModeChanged),
+                                               name: RestrictedNetworkMode.didChange,
+                                               object: RestrictedNetworkMode.shared)
 
         // Surface connection-quality changes so the user can watch their link stability: yellow nag while
         // weak, a one-shot green "stable" when it recovers.
@@ -386,6 +395,10 @@ class ActiveSessionCoordinator: NSObject {
 
     @objc func applicationWillTerminate() {
         shutdownForToxRestart()
+    }
+
+    @objc func restrictedNetworkModeChanged() {
+        updatePhoneNetworkState()
     }
 
     /// A member we offered to add from a group accepted and is a contact now: said over whatever is open.
@@ -1523,7 +1536,8 @@ private extension ActiveSessionCoordinator {
     /// The phone's "you" block says how this device is connected.
     func updatePhoneNetworkState() {
         let state = AirNetworkState(connection: toxManager.user.connectionStatus,
-                                    networkReachable: networkReachabilityMonitor.isReachable)
+                                    networkReachable: networkReachabilityMonitor.isReachable,
+                                    restricted: RestrictedNetworkMode.shared.isRestricted)
         // Conversations and the Network screen follow it on every device (E4).
         AirSelfNetwork.update(state)
         // KHANDAQ (0.2.57): "Connecting" on the band of no network lasts until our node is online.

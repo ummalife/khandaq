@@ -820,6 +820,7 @@
 "air_net_relay" = "online, via a relay";
 "air_net_connecting" = "connecting";
 "air_net_offline" = "no network: messages wait";
+"air_net_restricted" = "no connection through this internet";
 /* KHANDAQ (0.2.57): the band of no network under the header of the chat list and of a conversation. */
 "air_net_band_offline" = "No network";
 "air_net_band_offline_line" = "Messages and files will wait and go on their own once you're back online.";
@@ -1282,10 +1283,13 @@
 "air_network_title_relay" = "Online, via a relay";
 "air_network_title_connecting" = "Connecting";
 "air_network_title_offline" = "No network";
+"air_network_title_restricted" = "No connection through this internet";
 "air_network_meaning_direct" = "Messages go at once, straight to the other phone.";
 "air_network_meaning_relay" = "Messages go at once through a relay: this network closes the direct path, and delivery does not suffer.";
 "air_network_meaning_connecting" = "The phone has internet and the app is looking for the network. New messages wait in transit and go on their own.";
 "air_network_meaning_offline" = "The phone has no internet. New messages wait in transit and go once it is back.";
+/* KHANDAQ (RU wave 1, C5): the one hint of a restricted-network episode (RestrictedNetworkMode). */
+"air_network_meaning_restricted" = "No connection to the Khandaq network through this internet. On mobile internet in Russia this usually means restrictions; Khandaq reconnects by itself on Wi-Fi or home internet.";
 "air_network_internet" = "Internet";
 "air_network_internet_yes" = "Available";
 "air_network_internet_no" = "None";
@@ -1297,6 +1301,8 @@
 "air_network_reconnect_toast" = "Connecting again";
 "air_network_log" = "Log for support";
 "air_network_log_note" = "Technical details of the connection, if support asks for them.";
+"air_network_copy_diagnostics" = "Copy diagnostics";
+"air_network_diagnostics_copied" = "Diagnostics copied. Nothing was sent anywhere.";
 "air_net_hint" = "Opens the state of the network";
 "air_compose_hint_self_connecting" = "Waits in transit: the app is connecting. It will go on its own";
 "air_compose_hint_self_offline" = "Waits in transit: this phone has no network. It will go on its own";

@@ -1423,6 +1423,11 @@ final class AirSelfView: UIControl {
                     self.netLabel.text = String(localized: "air_net_connecting")
                     self.netDot.backgroundColor = KQColor.ink3
                     self.netLabel.textColor = KQColor.ink2
+                case .restricted:
+                    // C5: as quiet as connecting; the Network screen says what it usually means.
+                    self.netLabel.text = String(localized: "air_net_restricted")
+                    self.netDot.backgroundColor = KQColor.ink3
+                    self.netLabel.textColor = KQColor.ink2
                 case .offline:
                     self.netLabel.text = String(localized: "air_net_offline")
                     self.netDot.backgroundColor = KQColor.danger

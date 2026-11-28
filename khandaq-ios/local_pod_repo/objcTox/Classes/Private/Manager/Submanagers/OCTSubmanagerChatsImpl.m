@@ -164,19 +164,40 @@ didReceiveChallenge:(NSURLAuthenticationChallenge *)challenge
 
 @end
 
-// Shared pinned session for push.khandaq.org wake pings (delegate retained by the session).
-static NSURLSession *khandaqPinnedPushSession(void)
+// KHANDAQ (RU wave 1, C4): the wake's own call to the relay; the class is declared in OCTSubmanagerChats.h.
+@interface KhandaqPushWakeTransport ()
+
+/// A wake on a new ephemeral session, pinned by KhandaqPushPinningDelegate.
++ (void)sendWakeRequest:(NSURLRequest *)request
+             completion:(void (^)(NSData *data, NSURLResponse *response, NSError *error))completion;
+
+@end
+
+@implementation KhandaqPushWakeTransport
+
++ (void)sendWakeRequest:(NSURLRequest *)request
+             completion:(void (^)(NSData *data, NSURLResponse *response, NSError *error))completion
 {
-    static NSURLSession *session = nil;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{
-        NSURLSessionConfiguration *cfg = [NSURLSessionConfiguration ephemeralSessionConfiguration];
-        session = [NSURLSession sessionWithConfiguration:cfg
-                                                delegate:[[KhandaqPushPinningDelegate alloc] init]
-                                           delegateQueue:nil];
-    });
+    [self sendRequest:request
+        configuration:[NSURLSessionConfiguration ephemeralSessionConfiguration]
+             delegate:[[KhandaqPushPinningDelegate alloc] init]
+           completion:completion];
+}
+
++ (NSURLSession *)sendRequest:(NSURLRequest *)request
+                configuration:(NSURLSessionConfiguration *)configuration
+                     delegate:(nullable id<NSURLSessionDelegate>)delegate
+                   completion:(void (^)(NSData *_Nullable data, NSURLResponse *_Nullable response,
+                                        NSError *_Nullable error))completion
+{
+    // The session keeps its delegate until it is invalidated.
+    NSURLSession *session = [NSURLSession sessionWithConfiguration:configuration delegate:delegate delegateQueue:nil];
+    [[session dataTaskWithRequest:request completionHandler:completion] resume];
+    [session finishTasksAndInvalidate];
     return session;
 }
+
+@end
 
 // KHANDAQ (review 0.2.56): how far ahead of the clock the msgV3 stamp of a text may run (see
 // +textStampAfterStamp:now:): far more than a long text needs (a part a second; a megabyte is some 800
@@ -906,8 +927,8 @@ static void triggerPushWithPreview(NSString *used_pushToken,
                     // NSLog(@"PUSH:for msgv3HashHex=%@", msgv3HashHex);
                     // NSLog(@"PUSH:for friend.pushToken=%@", strong_pushToken);
 
-                    NSURLSession *session = khandaqPinnedPushSession();
-                    NSURLSessionDataTask *dataTask = [session dataTaskWithRequest:urlRequest completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+                    NSLog(@"calling PUSH URL:CALL:start");
+                    [KhandaqPushWakeTransport sendWakeRequest:urlRequest completion:^(NSData *data, NSURLResponse *response, NSError *error) {
                         NSHTTPURLResponse *httpResponse = (NSHTTPURLResponse *)response;
                         if ((httpResponse.statusCode < 300) && (httpResponse.statusCode > 199)) {
                             NSLog(@"calling PUSH URL:CALL:SUCCESS");
@@ -916,8 +937,6 @@ static void triggerPushWithPreview(NSString *used_pushToken,
                             NSLog(@"calling PUSH URL:-ERROR:01-");
                         }
                     }];
-                    NSLog(@"calling PUSH URL:CALL:start");
-                    [dataTask resume];
                     if (i < PUSH_URL_TRIGGER_AGAIN_MAX_COUNT)
                     {
                         NSLog(@"calling PUSH URL:WAIT:start");

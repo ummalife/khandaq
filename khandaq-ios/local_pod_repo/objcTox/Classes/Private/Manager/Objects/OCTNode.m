@@ -14,6 +14,25 @@
                         tcpPorts:(NSArray<NSNumber *> *)tcpPorts
                        publicKey:(NSString *)publicKey
 {
+    return [self initWithIpv4Host:ipv4Host
+                         ipv6Host:ipv6Host
+                          udpPort:udpPort
+                         tcpPorts:tcpPorts
+                        publicKey:publicKey
+                             tier:nil
+                              asn:nil
+                             fast:NO];
+}
+
+- (instancetype)initWithIpv4Host:(nullable NSString *)ipv4Host
+                        ipv6Host:(nullable NSString *)ipv6Host
+                         udpPort:(OCTToxPort)udpPort
+                        tcpPorts:(NSArray<NSNumber *> *)tcpPorts
+                       publicKey:(NSString *)publicKey
+                            tier:(nullable NSString *)tier
+                             asn:(nullable NSString *)asn
+                            fast:(BOOL)fast
+{
     self = [super init];
 
     if (! self) {
@@ -23,8 +42,11 @@
     _ipv4Host = [ipv4Host copy];
     _ipv6Host = [ipv6Host copy];
     _udpPort = udpPort;
-    _tcpPorts = [tcpPorts copy];
+    _tcpPorts = [tcpPorts copy] ?: @[];
     _publicKey = [publicKey copy];
+    _tier = [tier copy];
+    _asn = [asn copy] ?: @"";
+    _fast = fast;
 
     return self;
 }
@@ -41,7 +63,10 @@
            [self compareString:self.ipv6Host with:another.ipv6Host] &&
            (self.udpPort == another.udpPort) &&
            [self.tcpPorts isEqual:another.tcpPorts] &&
-           [self.publicKey isEqual:another.publicKey];
+           [self.publicKey isEqual:another.publicKey] &&
+           [self compareString:self.tier with:another.tier] &&
+           [self.asn isEqual:another.asn] &&
+           (self.isFast == another.isFast);
 }
 
 - (NSUInteger)hash
@@ -54,6 +79,9 @@
     result = prime * result + self.udpPort;
     result = prime * result + [self.tcpPorts hash];
     result = prime * result + [self.publicKey hash];
+    result = prime * result + [self.tier hash];
+    result = prime * result + [self.asn hash];
+    result = prime * result + (self.isFast ? 1 : 0);
 
     return result;
 }

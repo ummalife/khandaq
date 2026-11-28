@@ -809,6 +809,7 @@
 "air_net_relay" = "متصل، عبر خادم وسيط";
 "air_net_connecting" = "جارٍ الاتصال";
 "air_net_offline" = "لا شبكة: الرسائل بالانتظار";
+"air_net_restricted" = "لا اتصال عبر هذا الإنترنت";
 /* KHANDAQ (0.2.57): the band of no network under the header of the chat list and of a conversation. */
 "air_net_band_offline" = "لا شبكة";
 "air_net_band_offline_line" = "ستنتظر الرسائل والملفات وتُرسَل تلقائيًا عند عودة الاتصال.";
@@ -1271,10 +1272,13 @@
 "air_network_title_relay" = "متصل، عبر خادم وسيط";
 "air_network_title_connecting" = "جارٍ الاتصال";
 "air_network_title_offline" = "لا شبكة";
+"air_network_title_restricted" = "لا اتصال عبر هذا الإنترنت";
 "air_network_meaning_direct" = "تُرسل الرسائل فورًا، مباشرةً إلى هاتف الطرف الآخر.";
 "air_network_meaning_relay" = "تُرسل الرسائل فورًا عبر خادم وسيط: هذه الشبكة تغلق الطريق المباشر، ولا يؤثر ذلك على التسليم.";
 "air_network_meaning_connecting" = "الإنترنت متوفر والتطبيق يبحث عن الشبكة. تنتظر الرسائل الجديدة في الطريق وستُرسل تلقائيًا.";
 "air_network_meaning_offline" = "لا يوجد إنترنت على الهاتف. تنتظر الرسائل الجديدة في الطريق وستُرسل عند عودته.";
+/* KHANDAQ (RU wave 1, C5): the one hint of a restricted-network episode (RestrictedNetworkMode). */
+"air_network_meaning_restricted" = "لا يوجد اتصال بشبكة Khandaq عبر هذا الإنترنت. على إنترنت الهاتف المحمول في روسيا يعني هذا عادةً وجود قيود؛ سيعيد Khandaq الاتصال تلقائيًا عبر Wi-Fi أو الإنترنت المنزلي.";
 "air_network_internet" = "الإنترنت";
 "air_network_internet_yes" = "متوفر";
 "air_network_internet_no" = "غير متوفر";
@@ -1286,6 +1290,8 @@
 "air_network_reconnect_toast" = "جارٍ إعادة الاتصال";
 "air_network_log" = "سجل للدعم الفني";
 "air_network_log_note" = "تفاصيل تقنية عن الاتصال، إذا طلبها الدعم الفني.";
+"air_network_copy_diagnostics" = "نسخ بيانات التشخيص";
+"air_network_diagnostics_copied" = "نُسخت بيانات التشخيص. لم يُرسل أي شيء إلى أي مكان.";
 "air_net_hint" = "يفتح حالة الشبكة";
 "air_compose_hint_self_connecting" = "ستنتظر في الطريق: التطبيق يتصل بالشبكة. ستُرسل تلقائيًا";
 "air_compose_hint_self_offline" = "ستنتظر في الطريق: لا شبكة على هذا الهاتف. ستُرسل تلقائيًا";

@@ -329,6 +329,82 @@ void friendMessageCallback(void *cTox, uint32_t friendNumber, uint32_t cType, co
 + (nonnull NSArray<NSString *> *)capturePresetsInOrder;
 @end
 
+// KHANDAQ (RU wave 1): the bootstrap planner of docs/NETWORK.md and the nodes it takes, declared here so the tests can
+// run its passes on a clock of their own. Its arrays are untyped, as those of the pending leaves above: the tests read
+// their objects by key. objcTox is unchanged by these declarations.
+@interface OCTNode : NSObject
+- (instancetype)initWithIpv4Host:(NSString *)ipv4Host
+                        ipv6Host:(NSString *)ipv6Host
+                         udpPort:(OCTToxPort)udpPort
+                        tcpPorts:(NSArray<NSNumber *> *)tcpPorts
+                       publicKey:(NSString *)publicKey
+                            tier:(NSString *)tier
+                             asn:(NSString *)asn
+                            fast:(BOOL)fast;
+@end
+
+@interface OCTBootstrapPass : NSObject
+@property (nonatomic, copy, readonly) NSArray *udpEndpoints;
+@property (nonatomic, copy, readonly) NSArray *relayEndpoints;
+@property (nonatomic, copy, readonly) NSArray<NSString *> *udpAddresses;
+@property (nonatomic, copy, readonly) NSArray<NSString *> *relayAddresses;
+@property (nonatomic, assign, readonly) BOOL fastOnly;
+@property (nonatomic, assign, readonly) NSUInteger connectedRelays;
+@property (nonatomic, assign, readonly) NSUInteger settlingRelays;
+@property (nonatomic, assign, readonly) NSUInteger restingRelays;
+@end
+
+// The values of OCTBootstrapPlanner.h.
+typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
+    OCTBootstrapFamiliesOnlyV4,
+    OCTBootstrapFamiliesBoth,
+    OCTBootstrapFamiliesOnlyV6,
+};
+
+@interface OCTBootstrapPlanner : NSObject
++ (NSArray *)nodesFromJSONData:(NSData *)data;
++ (NSString *)canonicalIPLiteral:(NSString *)host;
++ (NSTimeInterval)jitteredInterval:(NSTimeInterval)interval unit:(double)unit;
++ (NSTimeInterval)jitteredInterval:(NSTimeInterval)interval;
+- (OCTBootstrapPass *)planPassWithNodes:(NSArray *)nodes
+                           relaysReport:(NSString *)report
+                                     at:(NSTimeInterval)now
+                               fastOnly:(BOOL)fastOnly
+                               families:(OCTBootstrapFamilies)families
+                                 online:(BOOL)online;
+- (void)forgetFailures;
+- (void)startOverOnNewNetwork:(BOOL)newNetwork NS_SWIFT_NAME(startOver(onNewNetwork:));
++ (nonnull NSArray *)relayDiagnosticsInReport:(nullable NSString *)report nodes:(nonnull NSArray *)nodes;
+@end
+
+// RU wave 1: when tox_iterate runs, as OCTTox keeps it for the log of a push wake (OCTTox.m).
+@interface OCTToxIterateClock : NSObject
+- (void)iterateAt:(NSTimeInterval)clock uptime:(NSTimeInterval)uptime NS_SWIFT_NAME(iterate(at:uptime:));
+- (OCTToxIterateTimes)timesAt:(NSTimeInterval)clock NS_SWIFT_NAME(times(at:));
+@end
+
+// RU wave 1 (C10): the passes "Copy diagnostics" keeps, and how one is made. The arrays are untyped, as the
+// planner's: the test bundle has a copy of objcTox of its own, and an array typed by one of its classes fails to
+// bridge ("Expected OCTBootstrapRelayDiagnostics but found OCTBootstrapRelayDiagnostics").
+@interface OCTBootstrapPassDiagnostics (Testing)
+- (nonnull instancetype)initWithDate:(nonnull NSDate *)date
+                               clock:(NSTimeInterval)clock
+                            fastOnly:(BOOL)fastOnly
+                                took:(NSTimeInterval)took
+                         udpAccepted:(NSUInteger)udpAccepted
+                            udpTotal:(NSUInteger)udpTotal
+                         relaysAdded:(NSUInteger)relaysAdded
+                           connected:(NSUInteger)connected
+                            settling:(NSUInteger)settling
+                             resting:(NSUInteger)resting;
+@end
+
+@interface OCTBootstrapPassLog : NSObject
+@property (class, nonatomic, readonly) NSUInteger capacity;
+- (void)recordPass:(nonnull OCTBootstrapPassDiagnostics *)pass;
+- (nonnull NSArray *)passes;
+@end
+
 #undef LOG_INFO
 #undef LOG_DEBUG
 #import "DDLog.h"

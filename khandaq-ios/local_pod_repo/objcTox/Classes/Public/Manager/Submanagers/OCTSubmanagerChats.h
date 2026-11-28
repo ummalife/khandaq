@@ -25,6 +25,32 @@ FOUNDATION_EXPORT NSString *const kOCTMessageReactionReactorNameKey;
 /// The event key of docs/PUSH_PREVIEWS.md (`r:<anchor>:<emoji>`), to match a push already shown for it.
 FOUNDATION_EXPORT NSString *const kOCTMessageReactionEventKeyKey;
 
+NS_ASSUME_NONNULL_BEGIN
+
+/**
+ * KHANDAQ (RU wave 1, C4): a call to the push relay rides a connection of its own. Every wake went through one shared
+ * session, and the push host keeps HTTP/2 connections alive, so one connection carried them all and the bytes it
+ * brought from the server kept adding up: some 5 KB of TLS handshake, then every answer. A filter that freezes a
+ * connection once about 16 KB have come from the server (mobile networks in Russia, T1 of the network report) freezes
+ * that one, and the retries, 21 s apart, could land on it each time. Each call to the relay now opens a session of its
+ * own, which lets its connection go once the answer is in: one TLS handshake (about 5 KB) for every call, none carried
+ * over. The wakes go through it, and so do the app's other calls to the relay.
+ */
+@interface KhandaqPushWakeTransport : NSObject
+
+/// `request` on a new session of `configuration` and `delegate`, returned; the session is invalidated as soon as its
+/// one task is done, and with it its connection.
++ (NSURLSession *)sendRequest:(NSURLRequest *)request
+                configuration:(NSURLSessionConfiguration *)configuration
+                     delegate:(nullable id<NSURLSessionDelegate>)delegate
+                   completion:(void (^)(NSData *_Nullable data, NSURLResponse *_Nullable response,
+                                        NSError *_Nullable error))completion
+    NS_SWIFT_NAME(send(_:configuration:delegate:completion:));
+
+@end
+
+NS_ASSUME_NONNULL_END
+
 @protocol OCTSubmanagerChats <NSObject>
 
 /**

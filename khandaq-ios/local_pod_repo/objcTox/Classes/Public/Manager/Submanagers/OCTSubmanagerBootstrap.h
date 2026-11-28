@@ -8,7 +8,73 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+/**
+ * KHANDAQ (RU wave 1, C10): a relay toxcore reports connected, as "Copy diagnostics" tells it: by the tier and port of
+ * its node, never by its address.
+ */
+@interface OCTBootstrapRelayDiagnostics : NSObject
+
+/// The tier of its node in nodes.json (ru, other or hosting), "own" for a node the app added, "unlisted" for an
+/// address of neither, such as a relay toxcore kept from an earlier session.
+@property (copy, nonatomic, readonly) NSString *tier;
+@property (assign, nonatomic, readonly) OCTToxPort port;
+/// Its node is in the fast set of nodes.json.
+@property (assign, nonatomic, readonly) BOOL fast;
+/// Our node's own connections go through it.
+@property (assign, nonatomic, readonly) BOOL node;
+/// Group chats go through it.
+@property (assign, nonatomic, readonly) BOOL groups;
+
+- (instancetype)init NS_UNAVAILABLE;
+
+@end
+
+/**
+ * KHANDAQ (RU wave 1, C10): one bootstrap pass, as "Copy diagnostics" tells it.
+ */
+@interface OCTBootstrapPassDiagnostics : NSObject
+
+/// When it began.
+@property (strong, nonatomic, readonly) NSDate *date;
+/// When it began, in seconds on a clock that only goes forward, also while the device sleeps: for the gaps.
+@property (assign, nonatomic, readonly) NSTimeInterval clock;
+/// It took the fast set only.
+@property (assign, nonatomic, readonly) BOOL fastOnly;
+/// How long its calls to toxcore took, in seconds.
+@property (assign, nonatomic, readonly) NSTimeInterval took;
+/// The UDP bootstraps toxcore took, of those the pass made.
+@property (assign, nonatomic, readonly) NSUInteger udpAccepted;
+@property (assign, nonatomic, readonly) NSUInteger udpTotal;
+/// The relays it added.
+@property (assign, nonatomic, readonly) NSUInteger relaysAdded;
+/// The relays connected, still in their handshake, and resting when it began.
+@property (assign, nonatomic, readonly) NSUInteger connected;
+@property (assign, nonatomic, readonly) NSUInteger settling;
+@property (assign, nonatomic, readonly) NSUInteger resting;
+
+- (instancetype)init NS_UNAVAILABLE;
+
+@end
+
+/**
+ * KHANDAQ (RU wave 1, C5): how a bootstrap pass goes, as the app's restricted-network mode decides it.
+ */
+typedef NS_ENUM(NSInteger, OCTBootstrapPace) {
+    /// As asked.
+    OCTBootstrapPaceFull,
+    /// The fast set of nodes.json only, whatever was asked.
+    OCTBootstrapPaceFastOnly,
+    /// No pass now.
+    OCTBootstrapPaceSkip,
+};
+
 @protocol OCTSubmanagerBootstrap <NSObject>
+
+/**
+ * KHANDAQ (RU wave 1, C5): asked on the tox queue before every pass, of the loop, of the offline timer and of a
+ * burst, with the relays toxcore reports connected for our own connections: how the pass goes. Nil: as asked.
+ */
+@property (copy, atomic, nullable) OCTBootstrapPace (^passPace)(NSInteger connectedRelays);
 
 /**
  * Add node to bootstrap with.
@@ -16,8 +82,11 @@ NS_ASSUME_NONNULL_BEGIN
  * This will NOT start bootstrapping. To start actual bootstrapping set all desired nodes
  * and call `bootstrap` method.
  *
+ * KHANDAQ (RU wave 1): a host name is looked up off the tox queue, and the node joins the passes, before the nodes of
+ * nodes.json, once it has addresses.
+ *
  * @param ipv4Host IPv4 hostname or an IP address of the node.
- * @param ipv6Host IPv4 hostname or an IP address of the node.
+ * @param ipv6Host IPv6 hostname or an IP address of the node.
  * @param udpPort The port on the host on which the bootstrap Tox instance is listening.
  * @param tcpPorts NSNumbers with OCTToxPorts on which the TCP relay is listening.
  * @param publicKey Public key of the node (of kOCTToxPublicKeyLength length).
@@ -47,8 +116,10 @@ NS_ASSUME_NONNULL_BEGIN
  * - if it was connected before, it will wait 10 to connect to existing nodes
  *   before starting actually bootstrapping.
  *
- * When bootstrapping, submanager will bootstrap 4 random nodes from a list every 5 seconds
- * until is will be connected.
+ * When bootstrapping, submanager runs a pass about every 3 seconds (±30 %) until it is connected. KHANDAQ (RU wave 1):
+ * a pass follows docs/NETWORK.md, "Bootstrap list, tiers and the fast set" (OCTBootstrapPlanner): the nodes in list
+ * order, the fast set first, at most 6 new TCP relays a pass and 2 of one ASN, each relay on the next of its ports,
+ * a relay that failed 2 passes resting 5 minutes, and UDP to the ru and other nodes and to 2 hosting nodes.
  */
 - (void)bootstrap;
 
@@ -59,11 +130,43 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)rebootstrapOnNetworkChange;
 
 /**
- * KHANDAQ (#H4): immediately add the hand-picked PROVEN TCP relays and bootstrap against them. Safe to
- * call at cold launch (idempotent tox_add_tcp_relay/tox_bootstrap on the tox queue) to shorten
- * first-connect after an update, instead of waiting ~20s for the offline-fallback re-seed.
+ * KHANDAQ (#H4): a pass at once, to shorten first-connect after an update. KHANDAQ (RU wave 1, rule 9): the pass takes
+ * the fast set of nodes.json, IP literals only, in place of the hand-picked nodes and host names it took before;
+ * the caps and rests of a pass apply to it. Safe to call at cold launch; it runs on the tox queue.
  */
 - (void)performKhandaqBootstrapBurst;
+
+/**
+ * KHANDAQ (RU wave 1, docs/NETWORK.md rule 13): the app in front, a push wake or a background fetch while our node is
+ * offline, at most once per 5 minutes. The relays that failed before get their chance at once: none rests, and the
+ * failed passes count from nothing. Each relay keeps its place in its ports, one still in its handshake stays in it, as
+ * toxcore holds its key and would drop another add of it (rule 12), and the passes beside 3 connected relays keep
+ * their turn (rule 10).
+ */
+- (void)forgetRelayFailures;
+
+/**
+ * KHANDAQ (RU wave 1, docs/NETWORK.md rule 13): another network, or the user asked to connect again. As
+ * forgetRelayFailures, every time, and the passes beside 3 connected relays start their turn at the head of the list.
+ *
+ * @param newNetwork Another network: a relay still in its handshake stays in it, but no longer holds a pass back, and
+ *        its end counts no failure.
+ */
+- (void)startRelaysOverOnNewNetwork:(BOOL)newNetwork NS_SWIFT_NAME(startRelaysOver(onNewNetwork:));
+
+/**
+ * KHANDAQ (RU wave 1, for the log of a push wake): the relays toxcore lists for our own connections, and how
+ * tox_iterate has run (OCTTox iterateTimes). No address. It reads toxcore on the tox queue; `completion` runs on the
+ * main queue.
+ */
+- (void)collectWakeDiagnostics:(void (^)(NSInteger relays, OCTToxIterateTimes iterate))completion;
+
+/**
+ * KHANDAQ (RU wave 1, C10): what "Copy diagnostics" says of the bootstrap: every relay toxcore reports connected, once,
+ * and the last passes, the oldest first. It reads toxcore on the tox queue; `completion` runs on the main queue.
+ */
+- (void)collectDiagnostics:(void (^)(NSArray<OCTBootstrapRelayDiagnostics *> *relays,
+                                     NSArray<OCTBootstrapPassDiagnostics *> *passes))completion;
 
 @end
 

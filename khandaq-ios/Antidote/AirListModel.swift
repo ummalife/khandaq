@@ -51,17 +51,26 @@ enum AirNetworkState: Equatable {
     case relay
     /// The device has a network, Tox is not connected yet.
     case connecting
+    /// KHANDAQ (RU wave 1, C5): the device has a network, and for 3 minutes nothing got through it
+    /// (RestrictedNetworkMode): a whitelist or a shutdown of mobile internet, usually. Tox keeps trying, slowly.
+    case restricted
     /// No network at all: whatever is sent waits on this device.
     case offline
 
-    init(connection: OCTToxConnectionStatus, networkReachable: Bool) {
+    /// `restricted`: the restricted-network mode is on; it turns connecting into restricted.
+    init(connection: OCTToxConnectionStatus, networkReachable: Bool, restricted: Bool = false) {
         switch connection {
             case .UDP:
                 self = .direct
             case .TCP:
                 self = .relay
             case .none:
-                self = networkReachable ? .connecting : .offline
+                if !networkReachable {
+                    self = .offline
+                }
+                else {
+                    self = restricted ? .restricted : .connecting
+                }
         }
     }
 }

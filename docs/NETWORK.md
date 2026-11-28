@@ -89,12 +89,16 @@ asn}` for every seed node, so Android can apply the rules below to the database 
 5. Rest a relay that failed 2 passes for 5 minutes.
 6. Send UDP bootstrap to `ru` and `other` nodes first, and to at most 2 `hosting` nodes per pass.
 7. Use both IP families for `ru` and `other` nodes: UDP bootstrap to both addresses, and for TCP
-   relays alternate the families from pass to pass (rule 2).
+   relays alternate the families from pass to pass (rule 2). On a network with IPv6 and no IPv4
+   route (IPv6-only with NAT64, as App Review uses), use the IPv6 address of every node, `hosting`
+   included: toxcore takes address literals and synthesizes no NAT64 address. This matters most on
+   iOS; Android's 464XLAT usually carries IPv4 literals there.
 8. Do no DNS on the tox thread. The shipped lists carry no names; a user-supplied hostname is
    resolved off the tox thread before it reaches toxcore.
 9. Replace the hard-coded bootstrap bursts (iOS `OCTSubmanagerBootstrapImpl`, Android
    `KHANDAQ_BURST_UDP`/`KHANDAQ_BURST_TCP`, desktop `performKhandaqBootstrapBurst`) with the fast
-   set. The fast set gives the first candidates; rules 3 to 6 still apply to it.
+   set. The fast set gives the first candidates; rules 3 to 6 still apply to it. A list without a
+   fast set (an older or user-supplied file) falls back to its first 8 TCP nodes, 2 per ASN.
 
 **Liveness** (added after the review of the first implementation, 28.11.2026). The rules above
 must never leave a client that stops trying:

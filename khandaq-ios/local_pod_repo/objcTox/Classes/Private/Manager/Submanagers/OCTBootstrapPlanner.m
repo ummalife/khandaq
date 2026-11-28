@@ -12,6 +12,7 @@ NSString *const kOCTBootstrapTierRu = @"ru";
 NSString *const kOCTBootstrapTierOther = @"other";
 NSString *const kOCTBootstrapTierHosting = @"hosting";
 NSString *const kOCTBootstrapTierOwn = @"own";
+NSString *const kOCTBootstrapTierUnlisted = @"unlisted";
 
 static const NSUInteger kMaxNewRelays = 6;
 static const NSUInteger kMaxNewRelaysPerASN = 2;
@@ -23,6 +24,8 @@ static const NSTimeInterval kRestTime = 5.0 * 60.0;
 static const NSTimeInterval kSettleTime = 10.0;
 static const NSUInteger kEnoughRelays = 3;
 static const double kJitter = 0.30;
+/// The passes "Copy diagnostics" shows, as many as Android's NetworkDiagnosticsReport keeps.
+static const NSUInteger kPassLogCapacity = 12;
 
 /// The address in the form inet_ntop gives, and its family; nil for anything that is not an IP literal.
 static NSString *OCTCanonicalIPLiteral(id host, int *family)
@@ -668,6 +671,88 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
     return [hosts copy];
 }
 
++ (NSArray<OCTBootstrapRelayDiagnostics *> *)relayDiagnosticsInReport:(nullable NSString *)report
+                                                                 nodes:(NSArray<OCTNode *> *)nodes
+{
+    NSMutableDictionary<NSString *, OCTNode *> *nodeByHost = [NSMutableDictionary new];
+
+    for (OCTNode *node in nodes) {
+        for (NSString *host in @[node.ipv4Host ?: @"", node.ipv6Host ?: @""]) {
+            NSString *literal = OCTCanonicalIPLiteral(host, NULL);
+
+            if (literal && ! nodeByHost[literal]) {
+                nodeByHost[literal] = node;
+            }
+        }
+    }
+
+    // Each relay once, by its address and port, in the order of the report; where it is listed says who uses it.
+    NSMutableArray<NSString *> *order = [NSMutableArray new];
+    NSMutableDictionary<NSString *, NSString *> *hostByRelay = [NSMutableDictionary new];
+    NSMutableDictionary<NSString *, NSNumber *> *portByRelay = [NSMutableDictionary new];
+    NSMutableSet<NSString *> *usedByNode = [NSMutableSet new];
+    NSMutableSet<NSString *> *usedByGroups = [NSMutableSet new];
+    BOOL groupSection = NO;
+
+    for (NSString *rawLine in [report componentsSeparatedByString:@"\n"]) {
+        NSString *line = [rawLine stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+
+        if ([line hasPrefix:@"GRP:"]) {
+            groupSection = YES;
+            continue;
+        }
+        if ([line hasPrefix:@"FRS:"]) {
+            groupSection = NO;
+            continue;
+        }
+        if (! [line hasPrefix:@"port="]) {
+            continue;
+        }
+
+        // "port=%5d ip=%s" (TCP_connection.c): the port is padded with spaces, and an IPv6 address toxcore could not
+        // print reads "<error in ipv6>", still a relay.
+        NSRange ipRange = [line rangeOfString:@" ip="];
+
+        if (ipRange.location == NSNotFound) {
+            continue;
+        }
+
+        NSString *portText = [[line substringWithRange:NSMakeRange(5, ipRange.location - 5)]
+                              stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+        NSString *ipText = [line substringFromIndex:NSMaxRange(ipRange)];
+        NSString *host = OCTCanonicalIPLiteral(ipText, NULL) ?: ipText;
+        const NSInteger port = portText.integerValue;
+
+        if ((port <= 0) || (port > UINT16_MAX)) {
+            continue;
+        }
+
+        NSString *relay = [NSString stringWithFormat:@"%@ %ld", host, (long)port];
+
+        if (! hostByRelay[relay]) {
+            [order addObject:relay];
+            hostByRelay[relay] = host;
+            portByRelay[relay] = @(port);
+        }
+        [(groupSection ? usedByGroups : usedByNode) addObject:relay];
+    }
+
+    NSMutableArray<OCTBootstrapRelayDiagnostics *> *relays = [NSMutableArray new];
+
+    for (NSString *relay in order) {
+        OCTNode *node = nodeByHost[hostByRelay[relay]];
+        NSString *tier = node ? ([node.tier copy] ?: kOCTBootstrapTierOwn) : kOCTBootstrapTierUnlisted;
+
+        [relays addObject:[[OCTBootstrapRelayDiagnostics alloc] initWithTier:tier
+                                                                        port:(OCTToxPort)portByRelay[relay].unsignedIntegerValue
+                                                                        fast:(node != nil) && node.isFast
+                                                                        node:[usedByNode containsObject:relay]
+                                                                      groups:[usedByGroups containsObject:relay]]];
+    }
+
+    return [relays copy];
+}
+
 /**
  * Judges the relays added before: connected, or failed once kSettleTime went by without it. A relay that failed
  * kFailedPassesBeforeRest passes rests kRestTime. Returns how many rest now.
@@ -712,6 +797,110 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
     }
 
     return state;
+}
+
+@end
+
+#pragma mark -  Diagnostics
+
+@implementation OCTBootstrapRelayDiagnostics
+
+- (instancetype)initWithTier:(NSString *)tier port:(OCTToxPort)port fast:(BOOL)fast node:(BOOL)node groups:(BOOL)groups
+{
+    self = [super init];
+
+    if (! self) {
+        return nil;
+    }
+
+    _tier = [tier copy];
+    _port = port;
+    _fast = fast;
+    _node = node;
+    _groups = groups;
+
+    return self;
+}
+
+@end
+
+@implementation OCTBootstrapPassDiagnostics
+
+- (instancetype)initWithDate:(NSDate *)date
+                       clock:(NSTimeInterval)clock
+                    fastOnly:(BOOL)fastOnly
+                        took:(NSTimeInterval)took
+                 udpAccepted:(NSUInteger)udpAccepted
+                    udpTotal:(NSUInteger)udpTotal
+                 relaysAdded:(NSUInteger)relaysAdded
+                   connected:(NSUInteger)connected
+                    settling:(NSUInteger)settling
+                     resting:(NSUInteger)resting
+{
+    self = [super init];
+
+    if (! self) {
+        return nil;
+    }
+
+    _date = date;
+    _clock = clock;
+    _fastOnly = fastOnly;
+    _took = took;
+    _udpAccepted = udpAccepted;
+    _udpTotal = udpTotal;
+    _relaysAdded = relaysAdded;
+    _connected = connected;
+    _settling = settling;
+    _resting = resting;
+
+    return self;
+}
+
+@end
+
+@interface OCTBootstrapPassLog ()
+
+@property (strong, nonatomic) NSMutableArray<OCTBootstrapPassDiagnostics *> *kept;
+
+@end
+
+@implementation OCTBootstrapPassLog
+
++ (NSUInteger)capacity
+{
+    return kPassLogCapacity;
+}
+
+- (instancetype)init
+{
+    self = [super init];
+
+    if (! self) {
+        return nil;
+    }
+
+    _kept = [NSMutableArray new];
+
+    return self;
+}
+
+- (void)recordPass:(OCTBootstrapPassDiagnostics *)pass
+{
+    @synchronized(self) {
+        [self.kept addObject:pass];
+
+        if (self.kept.count > kPassLogCapacity) {
+            [self.kept removeObjectsInRange:NSMakeRange(0, self.kept.count - kPassLogCapacity)];
+        }
+    }
+}
+
+- (NSArray<OCTBootstrapPassDiagnostics *> *)passes
+{
+    @synchronized(self) {
+        return [self.kept copy];
+    }
 }
 
 @end

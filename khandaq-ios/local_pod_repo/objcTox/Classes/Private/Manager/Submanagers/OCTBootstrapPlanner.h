@@ -5,6 +5,7 @@
 #import <Foundation/Foundation.h>
 
 #import "OCTToxConstants.h"
+#import "OCTSubmanagerBootstrap.h"
 
 @class OCTNode;
 
@@ -15,6 +16,8 @@ extern NSString *const kOCTBootstrapTierRu;
 extern NSString *const kOCTBootstrapTierOther;
 extern NSString *const kOCTBootstrapTierHosting;
 extern NSString *const kOCTBootstrapTierOwn;
+/// The tier "Copy diagnostics" gives a relay at an address of no node it knows.
+extern NSString *const kOCTBootstrapTierUnlisted;
 
 /**
  * An address and port of a node, as toxcore takes them: the host is always an IP literal.
@@ -125,6 +128,53 @@ extern NSString *const kOCTBootstrapTierOwn;
  * handshake is waited for. Each relay keeps its place in its ports.
  */
 - (void)forgetFailures;
+
+/**
+ * KHANDAQ (RU wave 1, C10): every relay of a tox_get_all_tcp_relays() report, once, in the order toxcore gives them,
+ * by the tier and fast-set place of the node its address belongs to. toxcore lists a relay under our node's own
+ * connections ("FRS:") and again under every group chat that uses it ("GRP:").
+ *
+ * @param nodes The nodes a caller added and those of nodesFromJSONData:.
+ */
++ (NSArray<OCTBootstrapRelayDiagnostics *> *)relayDiagnosticsInReport:(nullable NSString *)report
+                                                                 nodes:(NSArray<OCTNode *> *)nodes;
+
+@end
+
+@interface OCTBootstrapRelayDiagnostics ()
+
+- (instancetype)initWithTier:(NSString *)tier port:(OCTToxPort)port fast:(BOOL)fast node:(BOOL)node groups:(BOOL)groups;
+
+@end
+
+@interface OCTBootstrapPassDiagnostics ()
+
+- (instancetype)initWithDate:(NSDate *)date
+                       clock:(NSTimeInterval)clock
+                    fastOnly:(BOOL)fastOnly
+                        took:(NSTimeInterval)took
+                 udpAccepted:(NSUInteger)udpAccepted
+                    udpTotal:(NSUInteger)udpTotal
+                 relaysAdded:(NSUInteger)relaysAdded
+                   connected:(NSUInteger)connected
+                    settling:(NSUInteger)settling
+                     resting:(NSUInteger)resting;
+
+@end
+
+/**
+ * KHANDAQ (RU wave 1, C10): the last bootstrap passes, for "Copy diagnostics": enough of them to see how they are
+ * paced. Thread safe: passes run on the tox queue, and diagnostics are read from it too.
+ */
+@interface OCTBootstrapPassLog : NSObject
+
+/// How many passes it keeps.
+@property (class, nonatomic, readonly) NSUInteger capacity;
+
+- (void)recordPass:(OCTBootstrapPassDiagnostics *)pass;
+
+/// The passes kept, the oldest first.
+- (NSArray<OCTBootstrapPassDiagnostics *> *)passes;
 
 @end
 

@@ -1299,6 +1299,8 @@
 "air_network_reconnect_toast" = "Подключаемся заново";
 "air_network_log" = "Журнал для поддержки";
 "air_network_log_note" = "Технические подробности подключения, если о них спросит поддержка.";
+"air_network_copy_diagnostics" = "Скопировать диагностику";
+"air_network_diagnostics_copied" = "Диагностика скопирована. Никуда ничего не отправлено.";
 "air_net_hint" = "Открывает состояние сети";
 "air_compose_hint_self_connecting" = "Подождёт в пути: приложение подключается. Уйдёт само";
 "air_compose_hint_self_offline" = "Подождёт в пути: у телефона нет сети. Уйдёт само";

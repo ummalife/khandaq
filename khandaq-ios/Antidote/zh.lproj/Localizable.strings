@@ -1286,6 +1286,8 @@
 "air_network_reconnect_toast" = "正在重新连接";
 "air_network_log" = "供客服查看的日志";
 "air_network_log_note" = "连接的技术细节，客服需要时可查看。";
+"air_network_copy_diagnostics" = "复制诊断信息";
+"air_network_diagnostics_copied" = "诊断信息已复制，没有发送到任何地方。";
 "air_net_hint" = "打开网络状态";
 "air_compose_hint_self_connecting" = "将在传送中等待：应用正在连接，之后会自动发出";
 "air_compose_hint_self_offline" = "将在传送中等待：这台手机没有网络，之后会自动发出";

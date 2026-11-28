@@ -365,6 +365,29 @@ void friendMessageCallback(void *cTox, uint32_t friendNumber, uint32_t cType, co
                                fastOnly:(BOOL)fastOnly
                                    ipv6:(BOOL)ipv6;
 - (void)forgetFailures;
++ (nonnull NSArray *)relayDiagnosticsInReport:(nullable NSString *)report nodes:(nonnull NSArray *)nodes;
+@end
+
+// RU wave 1 (C10): the passes "Copy diagnostics" keeps, and how one is made. The arrays are untyped, as the
+// planner's: the test bundle has a copy of objcTox of its own, and an array typed by one of its classes fails to
+// bridge ("Expected OCTBootstrapRelayDiagnostics but found OCTBootstrapRelayDiagnostics").
+@interface OCTBootstrapPassDiagnostics (Testing)
+- (nonnull instancetype)initWithDate:(nonnull NSDate *)date
+                               clock:(NSTimeInterval)clock
+                            fastOnly:(BOOL)fastOnly
+                                took:(NSTimeInterval)took
+                         udpAccepted:(NSUInteger)udpAccepted
+                            udpTotal:(NSUInteger)udpTotal
+                         relaysAdded:(NSUInteger)relaysAdded
+                           connected:(NSUInteger)connected
+                            settling:(NSUInteger)settling
+                             resting:(NSUInteger)resting;
+@end
+
+@interface OCTBootstrapPassLog : NSObject
+@property (class, nonatomic, readonly) NSUInteger capacity;
+- (void)recordPass:(nonnull OCTBootstrapPassDiagnostics *)pass;
+- (nonnull NSArray *)passes;
 @end
 
 // RU wave 1 (C4): a push wake on a session of its own, which lets go of its connection once answered

@@ -101,6 +101,8 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
 
 /// KHANDAQ (RU wave 1): what each pass hands to toxcore, by the rules of docs/NETWORK.md.
 @property (strong, nonatomic) OCTBootstrapPlanner *planner;
+/// KHANDAQ (RU wave 1, C10): the last passes, for "Copy diagnostics".
+@property (strong, nonatomic) OCTBootstrapPassLog *passLog;
 /// Where a caller's host name is looked up: never the tox queue.
 @property (strong, nonatomic) dispatch_queue_t resolverQueue;
 
@@ -146,6 +148,7 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
     _predefinedNodes = @[];
     _nodesLock = [NSObject new];
     _planner = [OCTBootstrapPlanner new];
+    _passLog = [OCTBootstrapPassLog new];
     _resolverQueue = dispatch_queue_create("me.dvor.objcTox.OCTBootstrapResolverQueue", DISPATCH_QUEUE_SERIAL);
     _bootstrappingLock = [NSObject new];
 
@@ -242,6 +245,35 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
 - (void)forgetRelayFailures
 {
     [self.planner forgetFailures];
+}
+
+- (void)collectDiagnostics:(void (^)(NSArray<OCTBootstrapRelayDiagnostics *> *relays,
+                                     NSArray<OCTBootstrapPassDiagnostics *> *passes))completion
+{
+    OCTTox *tox = [self.dataSource managerGetTox];
+    OCTBootstrapPassLog *passLog = self.passLog;
+
+    if (! tox) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            completion(@[], [passLog passes]);
+        });
+        return;
+    }
+
+    __weak OCTSubmanagerBootstrapImpl *weakSelf = self;
+    [tox performBlockOnToxQueue:^{
+        __strong OCTSubmanagerBootstrapImpl *strongSelf = weakSelf;
+        NSArray<OCTBootstrapRelayDiagnostics *> *relays = @[];
+
+        if (strongSelf) {
+            relays = [OCTBootstrapPlanner relayDiagnosticsInReport:[tox connectedTCPRelaysReport] nodes:[strongSelf passNodes]];
+        }
+
+        NSArray<OCTBootstrapPassDiagnostics *> *passes = [passLog passes];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            completion(relays, passes);
+        });
+    }];
 }
 
 - (void)rebootstrapOnNetworkChange
@@ -407,6 +439,7 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
  */
 - (void)performPassOnTox:(OCTTox *)tox fastOnly:(BOOL)fastOnly sendUDP:(BOOL)sendUDP reason:(NSString *)reason
 {
+    NSDate *startedAt = [NSDate date];
     const NSTimeInterval started = OCTBootstrapClock();
     NSArray<OCTNode *> *nodes = [self passNodes];
     OCTBootstrapPass *pass = [self.planner planPassWithNodes:nodes
@@ -437,16 +470,30 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
         }
     }
 
+    const NSTimeInterval took = OCTBootstrapClock() - started;
+    const NSUInteger udpTotal = sendUDP ? pass.udpEndpoints.count : 0;
+
+    [self.passLog recordPass:[[OCTBootstrapPassDiagnostics alloc] initWithDate:startedAt
+                                                                         clock:started
+                                                                      fastOnly:fastOnly
+                                                                          took:took
+                                                                   udpAccepted:udpSent
+                                                                      udpTotal:udpTotal
+                                                                   relaysAdded:pass.relayEndpoints.count
+                                                                     connected:pass.connectedRelays
+                                                                      settling:pass.settlingRelays
+                                                                       resting:pass.restingRelays]];
+
     OCTLogInfo(@"bootstrap pass (%@%@): udp=%lu/%lu relays=[%@] connected=%lu settling=%lu resting=%lu ms=%.0f",
                reason,
                fastOnly ? @", fast set" : @"",
                (unsigned long)udpSent,
-               (unsigned long)(sendUDP ? pass.udpEndpoints.count : 0),
+               (unsigned long)udpTotal,
                [pass.relayEndpoints componentsJoinedByString:@", "],
                (unsigned long)pass.connectedRelays,
                (unsigned long)pass.settlingRelays,
                (unsigned long)pass.restingRelays,
-               (OCTBootstrapClock() - started) * 1000.0);
+               took * 1000.0);
 }
 
 /// The nodes of a pass: a caller's, then nodes.json, read now if no pass had it yet.

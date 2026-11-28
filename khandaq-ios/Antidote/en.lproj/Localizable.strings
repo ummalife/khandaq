@@ -1297,6 +1297,8 @@
 "air_network_reconnect_toast" = "Connecting again";
 "air_network_log" = "Log for support";
 "air_network_log_note" = "Technical details of the connection, if support asks for them.";
+"air_network_copy_diagnostics" = "Copy diagnostics";
+"air_network_diagnostics_copied" = "Diagnostics copied. Nothing was sent anywhere.";
 "air_net_hint" = "Opens the state of the network";
 "air_compose_hint_self_connecting" = "Waits in transit: the app is connecting. It will go on its own";
 "air_compose_hint_self_offline" = "Waits in transit: this phone has no network. It will go on its own";

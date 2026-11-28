@@ -1286,6 +1286,8 @@
 "air_network_reconnect_toast" = "جارٍ إعادة الاتصال";
 "air_network_log" = "سجل للدعم الفني";
 "air_network_log_note" = "تفاصيل تقنية عن الاتصال، إذا طلبها الدعم الفني.";
+"air_network_copy_diagnostics" = "نسخ بيانات التشخيص";
+"air_network_diagnostics_copied" = "نُسخت بيانات التشخيص. لم يُرسل أي شيء إلى أي مكان.";
 "air_net_hint" = "يفتح حالة الشبكة";
 "air_compose_hint_self_connecting" = "ستنتظر في الطريق: التطبيق يتصل بالشبكة. ستُرسل تلقائيًا";
 "air_compose_hint_self_offline" = "ستنتظر في الطريق: لا شبكة على هذا الهاتف. ستُرسل تلقائيًا";

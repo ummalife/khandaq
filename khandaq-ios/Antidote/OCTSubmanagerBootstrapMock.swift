@@ -31,4 +31,8 @@ class OCTSubmanagerBootstrapMock: NSObject, OCTSubmanagerBootstrap {
     func forgetRelayFailures() {
         // nop
     }
+
+    func collectDiagnostics(_ completion: @escaping ([OCTBootstrapRelayDiagnostics], [OCTBootstrapPassDiagnostics]) -> Void) {
+        completion([], [])
+    }
 }

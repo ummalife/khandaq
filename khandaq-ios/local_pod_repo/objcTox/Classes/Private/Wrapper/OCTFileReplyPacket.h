@@ -30,8 +30,8 @@ extern const NSUInteger kOCTFileReplyHeaderMaxBytes;
  *
  * The header is exactly the one a text reply carries with an empty body (MessageReplyHelper encode with an empty
  * body): "[KQ|<local id>|<key tail>|<time ms>|<name>]\n<preview>\n[KQ/end]\n". A packet whose header does not read
- * as a reply, or carries a body after it, is not one, nor is one of any other version, anchor or length. The time
- * is information only.
+ * as a reply, or does not end exactly with "[KQ/end]\n", is not one, nor is one of any other version, anchor or
+ * length. The time is information only.
  */
 @interface OCTFileReplyPacket : NSObject
 
@@ -42,7 +42,7 @@ extern const NSUInteger kOCTFileReplyHeaderMaxBytes;
 
 /**
  * Whether `header` is a reply header with an empty body: "[KQ|", a local id and a time that are whole numbers, the
- * "[KQ/end]" footer, nothing but white space after it, and 1..1300 bytes of UTF-8.
+ * "[KQ/end]" footer and one "\n" at its very end, and 1..1300 bytes of UTF-8.
  */
 + (BOOL)isReplyHeader:(nullable NSString *)header;
 

@@ -92,6 +92,31 @@ final class MessageEditPartsTests: XCTestCase {
         XCTAssertEqual(parts.body, "Hello")
     }
 
+    /// KHANDAQ (review of PR #283): the joiners of an emoji (ZWJ) and of a Persian word (ZWNJ) belong to the words. They
+    /// went out with the control characters, so an edit of one letter sent the words without them, and the reply showed
+    /// them so.
+    func testAReplyKeepsTheJoinersOfItsWords() {
+        let words = "Салам \u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467} می\u{200C}خواهم"
+        let parts = MessageReplyHelper.editableParts(replyHeader + words)
+        XCTAssertEqual(Array(parts.markup.utf8), Array(replyHeader.utf8))
+        XCTAssertEqual(Array(parts.body.utf8), Array(words.utf8), "the words lost their joiners")
+
+        let shown = MessageReplyHelper.parse(replyHeader + words).bodyText
+        XCTAssertEqual(Array(shown.utf8), Array(words.utf8), "the reply shows its words without their joiners")
+
+        let rtl = "\u{200F}سلام\u{2067}Amina\u{2069}"
+        XCTAssertEqual(Array(MessageReplyHelper.editableParts(replyHeader + rtl).body.utf8), Array(rtl.utf8),
+                       "the marks of direction went")
+    }
+
+    /// #161 still holds: a NUL goes, before the words and among them; a tab stays.
+    func testAReplyLosesItsNULAndKeepsItsTab() {
+        let parts = MessageReplyHelper.editableParts(replyHeader + "\u{0}On my\tway\u{0}")
+        XCTAssertEqual(parts.markup, replyHeader + "\u{0}")
+        XCTAssertEqual(parts.body, "On my\tway")
+        XCTAssertEqual(MessageReplyHelper.parse(replyHeader + "On\u{0} my way").bodyText, "On my way")
+    }
+
     func testAPlainTextIsAllWords() {
         let parts = MessageReplyHelper.editableParts("See you at six\nat the gate")
         XCTAssertEqual(parts.markup, "")
@@ -126,6 +151,20 @@ final class MessageEditPartsTests: XCTestCase {
         XCTAssertEqual(parts.markup, replyHeader + block)
         XCTAssertEqual(parts.body, "On my way, @amina")
         XCTAssertEqual(GroupMentionHelper.parse(parts.markup + "At the gate, @amina").mentions.map { $0.handle }, ["amina"])
+    }
+
+    /// KHANDAQ (review of PR #283): the block is taken off the words as they stand, so a handle with a joiner after a
+    /// reply's header is kept byte for byte, and the words keep theirs.
+    func testAGroupReplyKeepsAHandleWithAJoinerByteForByte() {
+        let handle = "می\u{200C}خواهم"
+        let block = GroupMentionHelper.block(for: [GroupMentionHelper.MentionEntry(pubkey: String(repeating: "C4", count: 32),
+                                                                                   handle: handle)])
+        let words = "Salam @\(handle) \u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}"
+        let parts = GroupMentionHelper.editableParts(replyHeader + block + words)
+        XCTAssertEqual(Array(parts.markup.utf8), Array((replyHeader + block).utf8), "the block lost its joiner")
+        XCTAssertEqual(Array(parts.body.utf8), Array(words.utf8))
+        let saved = GroupMentionHelper.parse(parts.markup + "At the gate, @\(handle)")
+        XCTAssertEqual(saved.mentions.map { Array($0.handle.utf8) }, [Array(handle.utf8)])
     }
 
     func testALegacyBlockOfMentionsStays() {
@@ -215,6 +254,8 @@ final class ChatMessageEditorTests: XCTestCase {
     private var messages: [String: OCTMessageAbstract] = [:]
     private var saved: [(id: String, text: String)] = []
     private var refusals: [String] = []
+    /// The editor's clock: the rules are asked by it at Save.
+    private var clock = Date()
 
     override func setUpWithError() throws {
         try super.setUpWithError()
@@ -231,14 +272,8 @@ final class ChatMessageEditorTests: XCTestCase {
         ])
         replyController = ChatReplyController()
         replyController.install(in: host, above: input, theme: theme)
-        editor = ChatMessageEditor(inputView: input,
-                                   replyController: replyController,
-                                   theme: theme,
-                                   message: { [unowned self] id in self.messages[id] },
-                                   save: { [unowned self] message, text in self.saved.append((message.uniqueIdentifier, text)) })
-        editor.onRefused = { [unowned self] notice in
-            self.refusals.append(notice)
-        }
+        clock = Date()
+        editor = makeEditor(rules: .direct, theme: theme)
         input.text = "A draft"
         host.layoutIfNeeded()
     }
@@ -342,14 +377,74 @@ final class ChatMessageEditorTests: XCTestCase {
         XCTAssertEqual(saved.first?.text, long)
     }
 
-    func testAMessageGoneMeanwhileEndsTheEdit() throws {
+    /// KHANDAQ (review of PR #283): the words of an edit whose message was deleted meanwhile gave way to the old draft.
+    func testAMessageGoneMeanwhileEndsTheEditAndTheWordsStay() throws {
         let message = try begin("See you at six")
         messages[message.uniqueIdentifier] = nil
         input.text = "See you at seven"
 
         XCTAssertEqual(editor.submit(), .gone)
         XCTAssertTrue(saved.isEmpty)
+        XCTAssertEqual(refusals, [String(localized: "chat_edit_gone")])
+        XCTAssertEqual(input.text, "See you at seven", "the words of the edit are lost")
+        XCTAssertFalse(editor.isEditing)
+        XCTAssertFalse(input.editsMessage)
+        XCTAssertTrue(replyController.previewView.isHidden, "the Editing bar stayed")
+        XCTAssertEqual(button("air.chat.send")?.accessibilityLabel, String(localized: "air_compose_send"))
+
+        // With no new words nothing is lost: the field gets its draft back, as after any edit that changes nothing.
+        input.text = "A draft"
+        let untouched = try begin("See you at six")
+        messages[untouched.uniqueIdentifier] = nil
+        XCTAssertEqual(editor.submit(), .unchanged)
         XCTAssertEqual(input.text, "A draft")
+        XCTAssertEqual(refusals.count, 1)
+    }
+
+    /// KHANDAQ (review of PR #283): an edit opened a minute before the 48 hours ran out still went after them.
+    func testAnEditSavedAfterTheFortyEightHoursIsRefusedAndTheWordsStay() throws {
+        try begin("See you at six", sentAgo: ChatMessageEditRules.window - 60)
+        input.text = "See you at seven"
+        clock = clock.addingTimeInterval(61)
+
+        XCTAssertEqual(editor.submit(), .expired)
+        XCTAssertTrue(saved.isEmpty, "an edit went after the 48 hours")
+        XCTAssertEqual(refusals, [String(localized: "chat_edit_expired")])
+        XCTAssertEqual(input.text, "See you at seven")
+        XCTAssertFalse(editor.isEditing)
+        XCTAssertFalse(input.editsMessage)
+    }
+
+    func testAnEditSavedWithinTheFortyEightHoursGoes() throws {
+        try begin("See you at six", sentAgo: ChatMessageEditRules.window - 60)
+        input.text = "See you at seven"
+        clock = clock.addingTimeInterval(59)
+
+        XCTAssertEqual(editor.submit(), .saved)
+        XCTAssertEqual(saved.map { $0.text }, ["See you at seven"])
+        XCTAssertTrue(refusals.isEmpty)
+    }
+
+    func testAGroupEditIsAskedTheRulesOfAGroupAtSave() throws {
+        editor = makeEditor(rules: .group, theme: try defaultTheme())
+        try begin("Salam all", sentAgo: ChatMessageEditRules.window - 60)
+        input.text = "Salam everyone"
+        clock = clock.addingTimeInterval(61)
+        XCTAssertEqual(editor.submit(), .expired)
+        XCTAssertEqual(input.text, "Salam everyone")
+
+        let privateOne = try begin("Only to you")
+        privateOne.groupPrivateMessage = true
+        input.text = "Only to you two"
+        XCTAssertEqual(editor.submit(), .expired, "a private message inside the group was saved")
+        XCTAssertTrue(saved.isEmpty)
+    }
+
+    /// The 48 hours count for a note of Saved Messages no more at Save than when the edit opens.
+    func testANoteOfSavedMessagesIsSavedAtAnyAge() throws {
+        try begin("Buy dates", sentAgo: 400 * 60 * 60, isSaved: true)
+        input.text = "Buy dates and milk"
+        XCTAssertEqual(editor.submit(), .saved)
     }
 
     func testTheCrossOfTheBarCancelsTheEdit() throws {
@@ -378,6 +473,36 @@ final class ChatMessageEditorTests: XCTestCase {
         XCTAssertTrue(replyController.previewView.isHidden, "the bar stayed over the field after the file took the reply")
     }
 
+    /// KHANDAQ (review of PR #283): encode keeps 200 characters of a quote, not bytes. A voice note answering 200 flags
+    /// or thumbs with a skin tone (8 bytes each) had a header over the 1300 bytes of its packet: objcTox dropped it, the
+    /// file went without its quote, and the bar had closed. The quote is shortened until the header passes.
+    func testAFileTakesAReplyWhoseQuoteFitsItsPacket() throws {
+        let theme = try defaultTheme()
+        for emoji in ["\u{1F1F7}\u{1F1FA}", "\u{1F44D}\u{1F3FD}"] {
+            var meta = quote()
+            meta.senderPubkeyTail = "A1B2C3D4"
+            meta.sortTimestampMs = 1_795_867_200_000
+            meta.previewText = String(repeating: emoji, count: 200)
+            XCTAssertFalse(OCTFileReplyPacket.isReplyHeader(MessageReplyHelper.encode(meta, bodyText: "")), "no case to test")
+
+            replyController.resumeReply(meta, theme: theme)
+            let header = try XCTUnwrap(replyController.takeFileReplyHeader(), "the file took no reply")
+
+            XCTAssertTrue(OCTFileReplyPacket.isReplyHeader(header), "objcTox drops the header")
+            XCTAssertLessThanOrEqual(header.utf8.count, 1300)
+            XCTAssertGreaterThan(header.utf8.count + emoji.utf8.count, 1300, "the quote was cut shorter than the packet needs")
+            let quoted = try XCTUnwrap(MessageReplyHelper.parse(header).reply)
+            XCTAssertEqual(quoted.senderName, "Amina")
+            XCTAssertTrue(quoted.previewText.hasSuffix("\u{2026}"), quoted.previewText)
+            XCTAssertTrue(quoted.previewText.dropLast().allSatisfy { String($0) == emoji }, quoted.previewText)
+            XCTAssertNil(replyController.pendingMeta)
+        }
+
+        // A quote that fits goes whole.
+        replyController.resumeReply(quote(), theme: theme)
+        XCTAssertEqual(replyController.takeFileReplyHeader(), MessageReplyHelper.encode(quote(), bodyText: ""))
+    }
+
     func testAReplyChosenDuringTheEditEndsIt() throws {
         try begin("See you at six")
         input.text = "See you at seven"
@@ -404,11 +529,25 @@ final class ChatMessageEditorTests: XCTestCase {
     // MARK: - Helpers
 
     @discardableResult
-    private func begin(_ text: String, isSaved: Bool = false) throws -> OCTMessageAbstract {
-        let message = try storedText(text)
+    private func begin(_ text: String, sentAgo ago: TimeInterval = 60, isSaved: Bool = false) throws -> OCTMessageAbstract {
+        let message = try storedText(text, sentAgo: ago, before: clock)
         messages[message.uniqueIdentifier] = message
         editor.begin(message, parts: MessageReplyHelper.editableParts(text), isSaved: isSaved)
         return message
+    }
+
+    private func makeEditor(rules: ChatMessageEditor.Rules, theme: Theme) -> ChatMessageEditor {
+        let editor = ChatMessageEditor(inputView: input,
+                                       replyController: replyController,
+                                       theme: theme,
+                                       message: { [unowned self] id in self.messages[id] },
+                                       rules: rules,
+                                       now: { [unowned self] in self.clock },
+                                       save: { [unowned self] message, text in self.saved.append((message.uniqueIdentifier, text)) })
+        editor.onRefused = { [unowned self] notice in
+            self.refusals.append(notice)
+        }
+        return editor
     }
 
     private func quote() -> MessageReplyHelper.ReplyMeta {
@@ -529,6 +668,25 @@ final class FileReplySendTests: XCTestCase {
         XCTAssertEqual(taken, 1)
     }
 
+    /// KHANDAQ (review of PR #283): "Send again" on a cancelled group file sends it as it went, answering the message it
+    /// answered; the new row and its msg_id went without the quote.
+    func testSendAgainOnACancelledGroupFileKeepsItsReply() throws {
+        let (chat, _) = try profileWithChat()
+        let groups = OCTSubmanagerGroupsMock()
+        kept.append(groups)
+        let file = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file.internalFilePath = "Documents/uploads/plan.txt"
+        file.replyHeader = replyHeader
+        let path = try XCTUnwrap(file.filePath())
+
+        ChatGroupController.sendFileAgain(file, to: chat, groups: groups)
+        file.replyHeader = nil
+        ChatGroupController.sendFileAgain(file, to: chat, groups: groups)
+
+        XCTAssertEqual(groups.sentFilePaths, [path, path])
+        XCTAssertEqual(groups.sentFileReplyHeaders, [replyHeader, nil], "the file went again without its reply")
+    }
+
     /// The send button saves the edit and sends no new message; the chat's draft is the one the field had before.
     func testWhileAMessageIsEditedSendSavesItAndTheDraftStays() throws {
         let (screen, _, chat, _, objects) = try chatScreen()
@@ -541,6 +699,7 @@ final class FileReplySendTests: XCTestCase {
         let message = try storedText("See you at six")
         let editor = ChatMessageEditor(inputView: input, replyController: replyController, theme: try defaultTheme(),
                                        message: { $0 == message.uniqueIdentifier ? message : nil },
+                                       rules: .direct,
                                        save: { _, text in saved.append(text) })
         kept += [replyController, host, editor]
         screen.messageEditor = editor

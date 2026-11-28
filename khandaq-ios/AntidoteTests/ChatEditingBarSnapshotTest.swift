@@ -46,7 +46,7 @@ final class ChatEditingBarSnapshotTest: SnapshotBaseTest {
 
         let message = try ownText(reply)
         let editor = ChatMessageEditor(inputView: input, replyController: replyController, theme: theme,
-                                       message: { _ in message }, save: { _, _ in })
+                                       message: { _ in message }, rules: .direct, save: { _, _ in })
         if rightToLeft {
             container.forceRightToLeft()
         }

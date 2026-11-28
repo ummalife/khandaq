@@ -108,25 +108,6 @@ static BOOL OCTFileReplyIsInt64(NSString *text)
     return YES;
 }
 
-/// Whether `text` holds nothing a reader would show as words: white space, line breaks and control characters
-/// only (MessageReplyHelper reads the body so: its control characters out, then trimmed).
-static BOOL OCTFileReplyIsBlank(NSString *text)
-{
-    NSData *scalars = [text dataUsingEncoding:NSUTF32LittleEndianStringEncoding];
-    const uint32_t *values = scalars.bytes;
-    NSUInteger count = scalars.length / sizeof(uint32_t);
-    NSCharacterSet *control = [NSCharacterSet controlCharacterSet];
-    NSCharacterSet *space = [NSCharacterSet whitespaceAndNewlineCharacterSet];
-
-    for (NSUInteger i = 0; i < count; i++) {
-        const UTF32Char scalar = CFSwapInt32LittleToHost(values[i]);
-        if (! [control longCharacterIsMember:scalar] && ! [space longCharacterIsMember:scalar]) {
-            return NO;
-        }
-    }
-    return YES;
-}
-
 @interface OCTFileReplyPacket ()
 
 @property (copy, nonatomic, readwrite) NSString *fileIdHex;
@@ -145,7 +126,7 @@ static BOOL OCTFileReplyIsBlank(NSString *text)
     }
 
     // As MessageReplyHelper.parse reads a reply: its head ends at the first "]", the four fields between, the
-    // local id and the time whole numbers; the footer after the head, and no body after the footer.
+    // local id and the time whole numbers; the footer after the head.
     NSRange headEnd = [header rangeOfString:kOCTReplyHeaderSuffix];
     if (headEnd.location == NSNotFound) {
         return NO;
@@ -166,7 +147,9 @@ static BOOL OCTFileReplyIsBlank(NSString *text)
     if (footer.location == NSNotFound || footer.location < NSMaxRange(headEnd)) {
         return NO;
     }
-    return OCTFileReplyIsBlank([header substringFromIndex:NSMaxRange(footer)]);
+    // KHANDAQ (review of PR #283, SPEC section 2 as settled 28.11): the footer and one "\n" end the header, and
+    // nothing follows them: no missing "\n", no "\r\n", no white space or lines. Every client drops anything else.
+    return (NSMaxRange(footer) + 1 == header.length) && ([header characterAtIndex:NSMaxRange(footer)] == '\n');
 }
 
 + (NSData *)friendPacketWithFileIdHex:(NSString *)fileIdHex time:(uint32_t)time header:(NSString *)header

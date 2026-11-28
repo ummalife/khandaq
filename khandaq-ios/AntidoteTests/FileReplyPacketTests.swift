@@ -96,8 +96,9 @@ final class FileReplyPacketTests: XCTestCase {
     func testAHeaderIsAReplyHeaderWithNothingAfterItsFooter() {
         XCTAssertTrue(OCTFileReplyPacket.isReplyHeader(Self.header))
         XCTAssertTrue(OCTFileReplyPacket.isReplyHeader(Self.cyrillicHeader))
-        XCTAssertTrue(OCTFileReplyPacket.isReplyHeader(Self.header + " \n"), "white space after the footer")
         XCTAssertFalse(OCTFileReplyPacket.isReplyHeader(Self.header + "On my way"), "a header with a body")
+        XCTAssertFalse(OCTFileReplyPacket.isReplyHeader("[KQ|42|A1B2C3D4|1795867200000|Amina]\nSee you at five\n[KQ/end]"),
+                       "the footer without its line break")
         XCTAssertFalse(OCTFileReplyPacket.isReplyHeader("[KQ|42|A1B2C3D4|1795867200000|Amina]\nSee you at five\n"), "no footer")
         XCTAssertFalse(OCTFileReplyPacket.isReplyHeader("[KQ|x|A1B2C3D4|1795867200000|Amina]\nSee\n[KQ/end]\n"), "a local id of letters")
         XCTAssertFalse(OCTFileReplyPacket.isReplyHeader("[KQ|42|A1B2C3D4|soon|Amina]\nSee\n[KQ/end]\n"), "a time of letters")
@@ -106,6 +107,29 @@ final class FileReplyPacketTests: XCTestCase {
         XCTAssertFalse(OCTFileReplyPacket.isReplyHeader(""))
         let long = "[KQ|42|A1B2C3D4|1795867200000|Amina]\n" + String(repeating: "a", count: 1_300) + "\n[KQ/end]\n"
         XCTAssertFalse(OCTFileReplyPacket.isReplyHeader(long), "more than 1300 bytes")
+    }
+
+    /// SPEC section 2, as settled for the three clients after review (28.11): the header ends exactly with
+    /// "[KQ/end]\n". Android drops anything else, the desktop too; white space after the footer was let through here.
+    func testAHeaderEndsExactlyWithItsFooterAndOneLineBreak() {
+        let footerless = String(Self.header.dropLast("[KQ/end]\n".count))
+        XCTAssertTrue(OCTFileReplyPacket.isReplyHeader(footerless + "[KQ/end]\n"))
+        for (ending, what) in [("[KQ/end]", "no line break"),
+                               ("[KQ/end]\r\n", "a CR LF"),
+                               ("[KQ/end]\r", "a CR"),
+                               ("[KQ/end] \n", "a space before the line break"),
+                               ("[KQ/end]\n ", "a space after it"),
+                               ("[KQ/end]\n\n", "an empty line after it"),
+                               ("[KQ/end]\n\u{0}", "a NUL after it"),
+                               ("[KQ/end]\n\u{200D}", "a joiner after it")] {
+            XCTAssertFalse(OCTFileReplyPacket.isReplyHeader(footerless + ending), what)
+        }
+
+        let friend = bytes(Self.friendVector)
+        XCTAssertNil(readFriend(Array(friend.dropLast()) + Array("\r\n".utf8)), "a 191 whose header ends with CR LF")
+        XCTAssertNil(readFriend(friend + [0x20]), "a 191 with a space after its header")
+        let group = bytes(Self.groupVector)
+        XCTAssertNil(OCTFileReplyPacket.reply(groupPacket: Data(group.dropLast())), "a 0x45 whose header lost its line break")
     }
 
     func testNoPacketIsMadeOfABadIdOrHeader() {

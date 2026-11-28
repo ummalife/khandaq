@@ -101,6 +101,13 @@
 @property (nullable) NSString *replyHeader;
 
 /**
+ * KHANDAQ (review of PR #283): whether `header` goes beside a file as its reply (packets 191 and 0x45): a reply header
+ * with an empty body that ends exactly with "[KQ/end]\n", of 1..1300 bytes of UTF-8. A file sent with any other goes
+ * without a reply.
+ */
++ (BOOL)isReplyHeader:(nullable NSString *)header;
+
+/**
  * Path of file on disk. If you need fileName to show to user please use
  * `fileName` property. filePath has it's own random fileName.
  *

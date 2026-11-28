@@ -105,12 +105,32 @@ final class ChatReplyController {
     /// beside the file (packets 191 and 0x45). The bar closes, so a caption sent with the file goes without it. nil
     /// while no reply is chosen, and while a message is edited.
     func takeFileReplyHeader() -> String? {
-        guard !isShowingEditing, let meta = pendingMeta else {
+        guard !isShowingEditing, let meta = pendingMeta, let header = ChatReplyController.fileReplyHeader(for: meta) else {
             return nil
         }
-        let header = MessageReplyHelper.encode(meta, bodyText: "")
         clear()
         return header
+    }
+
+    /// KHANDAQ (review of PR #283): the header of a file's reply, its quote shortened until objcTox takes the header
+    /// (OCTMessageFile.isReplyHeader). encode keeps 200 characters of the quote, not bytes: a voice note answering 200
+    /// flags or thumbs with a skin tone, 8 bytes each, had a header over the 1300 bytes of its packet, and went without
+    /// its quote once the bar had closed. nil when no quote makes one.
+    static func fileReplyHeader(for meta: MessageReplyHelper.ReplyMeta) -> String? {
+        var shortened = meta
+        var limit = MessageReplyHelper.previewForDisplay(meta.previewText, maxLen: 200).count
+        while true {
+            let header = MessageReplyHelper.encode(shortened, bodyText: "")
+            if OCTMessageFile.isReplyHeader(header) {
+                return header
+            }
+            guard !shortened.previewText.isEmpty else {
+                return nil
+            }
+            // previewForDisplay ends a quote it cuts with "…", and cuts none below two characters.
+            limit -= 1
+            shortened.previewText = limit > 1 ? MessageReplyHelper.previewForDisplay(meta.previewText, maxLen: limit) : ""
+        }
     }
 
     // KHANDAQ (#121): persist the pending reply per-chat so a reply selected, then abandoned by leaving

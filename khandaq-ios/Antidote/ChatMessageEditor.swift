@@ -68,9 +68,18 @@ final class ChatMessageEditor {
         case unchanged
         /// Longer than an edit carries: the field keeps the words, to shorten.
         case tooLong
-        /// The message went meanwhile: the edit ends.
+        /// The message was deleted meanwhile: the edit ends, and the field keeps the words to send as a new message.
         case gone
+        /// The 48 hours ran out meanwhile: the edit ends, and the field keeps the words to send as a new message.
+        case expired
         case notEditing
+    }
+
+    /// KHANDAQ (review of PR #283): the rules an edit is asked again at Save (ChatMessageEditRules): those of a chat
+    /// between two people or of Saved Messages, or those of a group.
+    enum Rules {
+        case direct
+        case group
     }
 
     private(set) var session: Session?
@@ -88,20 +97,27 @@ final class ChatMessageEditor {
     private weak var replyController: ChatReplyController?
     private let theme: Theme
     private let message: (String) -> OCTMessageAbstract?
+    private let rules: Rules
+    private let now: () -> Date
     private let save: (OCTMessageAbstract, String) -> Void
     /// Says why an edit was not saved; the field keeps the words.
     var onRefused: ((String) -> Void)?
 
-    /// `message` finds a message by its unique identifier, nil once it is gone; `save` sends the whole new text of one.
+    /// `message` finds a message by its unique identifier, nil once it is gone; `rules` are asked again at Save, by
+    /// `now`; `save` sends the whole new text of one.
     init(inputView: ChatInputView,
          replyController: ChatReplyController,
          theme: Theme,
          message: @escaping (String) -> OCTMessageAbstract?,
+         rules: Rules,
+         now: @escaping () -> Date = Date.init,
          save: @escaping (OCTMessageAbstract, String) -> Void) {
         self.inputView = inputView
         self.replyController = replyController
         self.theme = theme
         self.message = message
+        self.rules = rules
+        self.now = now
         self.save = save
         replyController.onCloseEditing = { [weak self] in
             self?.cancel()
@@ -128,14 +144,23 @@ final class ChatMessageEditor {
         guard let session = session, let inputView = inputView else {
             return .notEditing
         }
-        guard let message = message(session.messageId), !message.isInvalidated else {
-            end()
-            return .gone
-        }
         let body = inputView.text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !body.isEmpty, body != session.parts.body.trimmingCharacters(in: .whitespacesAndNewlines) else {
             end()
             return .unchanged
+        }
+        // KHANDAQ (review of PR #283): the rules were asked only when the edit opened, so an edit opened a minute before
+        // the 48 hours ran out still went after them, and the words of an edit whose message was deleted meanwhile gave
+        // way to the old draft. They are asked again now; the new words stay in the field, to send as a new message.
+        guard let message = message(session.messageId), !message.isInvalidated else {
+            end(keepingWords: true)
+            onRefused?(String(localized: "chat_edit_gone"))
+            return .gone
+        }
+        guard isStillEditable(message, session: session) else {
+            end(keepingWords: true)
+            onRefused?(String(localized: "chat_edit_expired"))
+            return .expired
         }
         let text = session.parts.markup + body
         // The edit goes in one packet, its markup counted with it; a note of Saved Messages goes nowhere.
@@ -153,13 +178,25 @@ final class ChatMessageEditor {
         end()
     }
 
-    private func end() {
+    private func isStillEditable(_ message: OCTMessageAbstract, session: Session) -> Bool {
+        switch rules {
+            case .direct:
+                return ChatMessageEditRules.canEdit(message, inSavedMessages: session.isSaved, now: now())
+            case .group:
+                return ChatMessageEditRules.canEditGroupMessage(message, now: now())
+        }
+    }
+
+    /// The field gets back the draft it held before the edit, or keeps the words of an edit that could not be saved.
+    private func end(keepingWords: Bool = false) {
         guard let session = session else {
             return
         }
         self.session = nil
         inputView?.editsMessage = false
-        inputView?.text = session.draft
+        if !keepingWords {
+            inputView?.text = session.draft
+        }
         replyController?.hideEditing(theme: theme)
     }
 }

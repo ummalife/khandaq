@@ -1999,6 +1999,7 @@ private extension ChatPrivateController {
                                           message: { [weak self] id in
                                               self?.submanagerObjects.object(withUniqueIdentifier: id, for: .messageAbstract) as? OCTMessageAbstract
                                           },
+                                          rules: .direct,
                                           save: { [weak self] message, text in
                                               self?.submanagerChats.editMessage(message, newText: text)
                                           })

@@ -367,6 +367,7 @@ class ChatGroupController: PortraitChatController {
                                           message: { [weak self] id in
                                               self?.submanagerObjects.object(withUniqueIdentifier: id, for: .messageAbstract) as? OCTMessageAbstract
                                           },
+                                          rules: .group,
                                           save: { [weak self] message, text in
                                               guard let self = self else {
                                                   return
@@ -1609,17 +1610,10 @@ private extension ChatGroupController {
 
         if message.isOutgoing() && messageFile.fileType == .canceled {
             model.retryHandle = { [weak self] in
-                guard let self = self, let path = messageFile.filePath() else {
+                guard let self = self else {
                     return
                 }
-
-                self.submanagerGroups.sendFile(atPath: path,
-                                               to: self.chat,
-                                               moveToUploads: false,
-                                               successBlock: nil,
-                                               failureBlock: { error in
-                    handleErrorWithType(.sendFileToFriend, error: error as NSError?)
-                })
+                ChatGroupController.sendFileAgain(messageFile, to: self.chat, groups: self.submanagerGroups)
             }
         }
 
@@ -1769,6 +1763,22 @@ extension ChatGroupController {
         // since been reused by another peer. That made stored messages change sender/name on relaunch.
         // KHANDAQ (#82): FILE messages freeze their sender name separately (OCTMessageFile.groupPeerName).
         return AirGroupTranscript.peerName(of: message, in: chat, groups: submanagerGroups)
+    }
+
+    /// "Send again" on a file of yours that was cancelled: the file goes once more, as a new message. KHANDAQ (review of
+    /// PR #283): with the reply it went as (its header, packet 0x45); the new row and msg_id went without the quote.
+    static func sendFileAgain(_ messageFile: OCTMessageFile, to chat: OCTChat, groups: OCTSubmanagerGroups) {
+        guard let path = messageFile.filePath() else {
+            return
+        }
+        groups.sendFile(atPath: path,
+                        to: chat,
+                        moveToUploads: false,
+                        replyHeader: messageFile.replyHeader,
+                        successBlock: nil,
+                        failureBlock: { error in
+            handleErrorWithType(.sendFileToFriend, error: error as NSError?)
+        })
     }
 }
 

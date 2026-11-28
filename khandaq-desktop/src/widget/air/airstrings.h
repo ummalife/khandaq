@@ -904,6 +904,10 @@ enum class Text
     ReplyTargetMissing,
     ReplyGoToQuoted,
     ReplyDeleted,
+    // KHANDAQ (29.11.2026, owner): the round button that goes back from the message a quote
+    // led to, as in Telegram.
+    ReplyTrailBack,
+    ReplyTrailLatest,
     MessageReact,
     // KHANDAQ (0.2.64): a reaction to a message of yours, and a file by its kind, in the
     // notifications and the bands (docs/PUSH_PREVIEWS.md, "Recipient").

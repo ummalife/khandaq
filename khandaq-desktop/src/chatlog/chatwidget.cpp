@@ -37,6 +37,7 @@
 #include "src/chatlog/chatlinestorage.h"
 #include <iostream>
 
+#include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
 #include <QClipboard>
@@ -269,6 +270,69 @@ bool anyEntry(const ChatLogItem& item)
     return true;
 }
 
+/**
+ * KHANDAQ (29.11.2026, owner): the round button over the foot of the transcript after a click on a
+ * quote (ChatWidget::goBack): a chevron on the raised ground, as the iOS button to the latest
+ * messages (AirJumpButton). Its name is what a screen reader says, and its tooltip.
+ */
+class TrailButton : public QAbstractButton
+{
+public:
+    explicit TrailButton(QWidget* parent)
+        : QAbstractButton(parent)
+    {
+        setCursor(Qt::PointingHandCursor);
+        setFocusPolicy(Qt::TabFocus);
+        setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+        AirPaint::followTheme(this);
+    }
+
+    QSize sizeHint() const override
+    {
+        return QSize(AirTokens::Size::control, AirTokens::Size::control);
+    }
+
+protected:
+    void paintEvent(QPaintEvent* event) override
+    {
+        std::ignore = event;
+        using AirTokens::Color;
+        const AirStyle& air = AirStyle::instance();
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        const QRectF box = rect();
+        const qreal radius = box.height() / 2;
+        const Color ground = isDown() ? Color::Selected : hovered ? Color::Sunken : Color::Raised;
+        AirPaint::box(painter, box, radius, air.color(ground), air.color(Color::Line));
+        const QColor ink = air.color(hovered || isDown() ? Color::Ink : Color::Ink2);
+        const int side = AirTokens::Size::icon;
+        const QPixmap chevron =
+            air.icon(QStringLiteral("chevron-down"), ink, side, devicePixelRatioF());
+        painter.drawPixmap(QPointF(box.center().x() - side / 2.0, box.center().y() - side / 2.0),
+                           chevron);
+        if (AirPaint::keyboardFocus(this)) {
+            AirPaint::focusRing(painter, box, radius);
+        }
+    }
+
+    void enterEvent(QEvent* event) override
+    {
+        hovered = true;
+        update();
+        QAbstractButton::enterEvent(event);
+    }
+
+    void leaveEvent(QEvent* event) override
+    {
+        hovered = false;
+        update();
+        QAbstractButton::leaveEvent(event);
+    }
+
+private:
+    bool hovered = false;
+};
+
 } // namespace
 
 constexpr size_t ChatWidget::unreadLookBack;
@@ -379,6 +443,14 @@ ChatWidget::ChatWidget(IChatLog& chatLog_, const Core& core_, DocumentCache& doc
         viewport()->update();
     });
 
+    // KHANDAQ (29.11.2026, owner): the round button that goes back from the message a quote led
+    // to, over the foot of the view (goBack). It stands in the viewport, so a screen reader finds
+    // it after the lines there; the lines move under it (scrollContentsBy).
+    trailButton = new TrailButton(viewport());
+    trailButton->setObjectName(QStringLiteral("replyTrail"));
+    trailButton->hide();
+    connect(trailButton, &QAbstractButton::clicked, this, &ChatWidget::goBack);
+
     reloadTheme();
     retranslateUi();
     Translator::registerHandler(std::bind(&ChatWidget::retranslateUi, this), this);
@@ -389,9 +461,21 @@ ChatWidget::ChatWidget(IChatLog& chatLog_, const Core& core_, DocumentCache& doc
     connect(&chatLog_, &IChatLog::targetDeleted, this, &ChatWidget::onTargetDeleted);
     connect(verticalScrollBar(), &QScrollBar::valueChanged, this, &ChatWidget::onScrollValueChanged);
     // KHANDAQ (beta ideas 2026-11-20): a scroll of the person's own (the wheel, the keys, the bar)
-    // ends the rest on "Unread messages".
-    connect(verticalScrollBar(), &QScrollBar::actionTriggered, this,
-            [this]() { restsOnUnread = false; });
+    // ends the rest on "Unread messages". KHANDAQ (29.11.2026, owner): one to the end of the chat
+    // ends the way back from a quote; the bar stands where it goes, its value follows.
+    connect(verticalScrollBar(), &QScrollBar::actionTriggered, this, [this]() {
+        restsOnUnread = false;
+        if (trailOpen && atTheEnd(verticalScrollBar()->sliderPosition())) {
+            closeTrail();
+        }
+    });
+    // Back at the end by anything else, with no reply to go back to, the way back is done; lines
+    // drawn again move the view on its way to where it goes, and do not count.
+    connect(verticalScrollBar(), &QScrollBar::valueChanged, this, [this]() {
+        if (trailOpen && renderCompletionFns.empty()) {
+            updateTrailButton();
+        }
+    });
 
     auto firstChatLogIdx = clampedAdd(chatLog_.getNextIdx(), -100, chatLog_);
     renderMessages(firstChatLogIdx, chatLog_.getNextIdx());
@@ -1033,8 +1117,10 @@ void ChatWidget::refreshAuthorNames()
 void ChatWidget::clear()
 {
     clearSelection();
-    // KHANDAQ (beta ideas 2026-11-20): "Unread messages" goes with the entries.
+    // KHANDAQ (beta ideas 2026-11-20): "Unread messages" goes with the entries, KHANDAQ
+    // (29.11.2026, owner) as does the way back from a quote.
     dropUnreadMark();
+    closeTrail();
 
     QVector<ChatLine::Ptr> savedLines;
 
@@ -1276,6 +1362,9 @@ void ChatWidget::checkVisibility()
 void ChatWidget::scrollContentsBy(int dx, int dy)
 {
     QGraphicsView::scrollContentsBy(dx, dy);
+    // KHANDAQ (29.11.2026, owner): the lines carry the widgets of the viewport along; the round
+    // button stays at the foot.
+    placeTrailButton();
     // The view moves what it shows by copying it; the focus ring stays where it is, so the view
     // is painted afresh while the ring shows.
     if (AirPaint::keyboardFocus(this)) {
@@ -1305,6 +1394,7 @@ void ChatWidget::resizeEvent(QResizeEvent* ev)
     }
 
     updateBusyNotification();
+    placeTrailButton();
 }
 
 void ChatWidget::updateMultiSelectionRect()
@@ -1475,6 +1565,8 @@ void ChatWidget::onMessageUpdated(ChatLogIdx idx)
     if (ours) {
         // A layout under way ends there too, not at the line it kept in view.
         workerStb = true;
+        // KHANDAQ (29.11.2026, owner): and the way back from a quote is forgotten.
+        closeTrail();
     }
     if (shouldRenderMessage(idx)) {
         renderMessage(idx);
@@ -1697,8 +1789,10 @@ void ChatWidget::hideEvent(QHideEvent* event)
 {
     // KHANDAQ (beta ideas 2026-11-20): "Unread messages" stays while the conversation is open:
     // another one opening takes it away; a window minimized is hidden by the system and keeps it.
+    // KHANDAQ (29.11.2026, owner): so does the way back from a quote.
     if (!event->spontaneous()) {
         dropUnreadMark();
+        closeTrail();
     }
     // Purge accumulated lines from the chatlog. We do not purge messages while
     // the chatlog is open because it causes flickers. When a user leaves the
@@ -1841,6 +1935,8 @@ void ChatWidget::retranslateUi()
     if (turned || renamed) {
         forceRelayout();
     }
+    // KHANDAQ (29.11.2026, owner): the round button is named in the new language too.
+    updateTrailButton();
 }
 
 bool ChatWidget::isActiveFileTransfer(ChatLine::Ptr l)
@@ -2494,10 +2590,108 @@ void ChatWidget::followQuote(ChatLogIdx idx)
     }
     ChatLogIdx found{0};
     if (named && replyTargetIdx(chatLog, idx, head, self, groupSelfKey, &found)) {
+        // KHANDAQ (29.11.2026, owner): the round button over the foot of the view comes back here.
+        leaveReply(idx);
         showEntry(found);
         return;
     }
     AirToast::post(this, AirStrings::text(AirStrings::Text::ReplyTargetMissing));
+}
+
+void ChatWidget::goBack()
+{
+    // The latest reply first; one the log no longer shows is passed over.
+    while (!trail.empty()) {
+        const ChatLogIdx reply = trail.back();
+        trail.pop_back();
+        if (reply >= chatLog.getFirstIdx() && reply < chatLog.getNextIdx()
+            && chatLog.isShown(reply)) {
+            showEntry(reply);
+            updateTrailButton();
+            return;
+        }
+    }
+    // Then the end of the chat, and the way back is done.
+    closeTrail();
+    toTheEnd();
+}
+
+const std::vector<ChatLogIdx>& ChatWidget::replyTrail() const
+{
+    return trail;
+}
+
+void ChatWidget::leaveReply(ChatLogIdx idx)
+{
+    // Twice from the same reply is one way back to it.
+    if (trail.empty() || trail.back() != idx) {
+        trail.push_back(idx);
+    }
+    trailOpen = true;
+    updateTrailButton();
+}
+
+void ChatWidget::closeTrail()
+{
+    trail.clear();
+    trailOpen = false;
+    updateTrailButton();
+}
+
+void ChatWidget::updateTrailButton()
+{
+    if (!trailButton) {
+        return;
+    }
+    if (trail.empty() && atTheEnd(verticalScrollBar()->value())) {
+        trailOpen = false;
+    }
+    const QString name = AirStrings::text(trail.empty() ? AirStrings::Text::ReplyTrailLatest
+                                                        : AirStrings::Text::ReplyTrailBack);
+    if (trailButton->accessibleName() != name) {
+        trailButton->setAccessibleName(name);
+        trailButton->setToolTip(name);
+    }
+    // It is put at the foot as it comes; scrollContentsBy and resizeEvent keep it there.
+    if (trailOpen && trailButton->isHidden()) {
+        placeTrailButton();
+    }
+    trailButton->setVisible(trailOpen);
+}
+
+void ChatWidget::placeTrailButton()
+{
+    if (!trailButton) {
+        return;
+    }
+    // At the end corner of the view, over the message field, as on iOS.
+    const QRect area = viewport()->rect();
+    const QSize size = trailButton->sizeHint();
+    const int margin = AirTokens::Space::s16;
+    const int x = isRightToLeft() ? area.left() + margin : area.right() + 1 - margin - size.width();
+    const int y = area.bottom() + 1 - margin - size.height();
+    trailButton->setGeometry(QRect(QPoint(x, y), size));
+}
+
+bool ChatWidget::atTheEnd(int position) const
+{
+    // The foot of the lines drawn is not the end of the chat while its newest entries are not.
+    return position >= verticalScrollBar()->maximum()
+           && (!chatLineStorage->hasIndexedMessage()
+               || chatLineStorage->lastIdx() + 1 >= chatLog.getNextIdx());
+}
+
+void ChatWidget::toTheEnd()
+{
+    if (!chatLineStorage->hasIndexedMessage()
+        || chatLineStorage->lastIdx() + 1 >= chatLog.getNextIdx()) {
+        scrollToBottom();
+        return;
+    }
+    // The lines drawn are far up the conversation: they move to its end first, as for a message
+    // sent from here (onMessageUpdated).
+    renderCompletionFns.push_back([this] { scrollToBottom(); });
+    setRenderedWindowEnd(chatLog.getNextIdx());
 }
 
 void ChatWidget::onTargetDeleted()

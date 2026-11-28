@@ -557,7 +557,10 @@ private:
     std::weak_ptr<ChatLine> line;
 };
 
-/** The viewport of a transcript: its lines in order, as the log shows them. */
+/**
+ * The viewport of a transcript: its lines in order, as the log shows them, then the widgets that
+ * show in it (the round button back from a quote).
+ */
 class LogViewport : public QAccessibleWidget
 {
 public:
@@ -582,7 +585,7 @@ public:
     }
     int childCount() const override
     {
-        return log ? static_cast<int>(log->spokenLines().size()) : 0;
+        return log ? static_cast<int>(log->spokenLines().size()) + shownWidgets().size() : 0;
     }
     QAccessibleInterface* child(int index) const override
     {
@@ -590,7 +593,14 @@ public:
             return nullptr;
         }
         const std::vector<ChatLine::Ptr> lines = log->spokenLines();
-        return index < static_cast<int>(lines.size()) ? lineInterface(lines[index]) : nullptr;
+        const int lineCount = static_cast<int>(lines.size());
+        if (index < lineCount) {
+            return lineInterface(lines[index]);
+        }
+        const QWidgetList widgets = shownWidgets();
+        return index - lineCount < widgets.size()
+                   ? QAccessible::queryAccessibleInterface(widgets.at(index - lineCount))
+                   : nullptr;
     }
     int indexOfChild(const QAccessibleInterface* child) const override
     {
@@ -604,12 +614,19 @@ public:
                 return static_cast<int>(i);
             }
         }
-        return -1;
+        const int widgetIndex = shownWidgets().indexOf(qobject_cast<QWidget*>(child->object()));
+        return widgetIndex < 0 ? -1 : static_cast<int>(lines.size()) + widgetIndex;
     }
     QAccessibleInterface* childAt(int x, int y) const override
     {
         if (!log) {
             return nullptr;
+        }
+        // The widgets stand over the lines.
+        for (QWidget* const shown : shownWidgets()) {
+            if (QRect(shown->mapToGlobal(QPoint(0, 0)), shown->size()).contains(x, y)) {
+                return QAccessible::queryAccessibleInterface(shown);
+            }
         }
         for (const ChatLine::Ptr& line : log->spokenLines()) {
             if (onScreen(log->viewport(), log->viewportRectOf(*line)).contains(x, y)) {
@@ -620,6 +637,22 @@ public:
     }
 
 private:
+    /** The widgets of the viewport not hidden, in the order they were made. */
+    QWidgetList shownWidgets() const
+    {
+        QWidgetList shown;
+        const QWidget* const viewport = widget();
+        if (!viewport) {
+            return shown;
+        }
+        for (QObject* const owned : viewport->children()) {
+            QWidget* const part = qobject_cast<QWidget*>(owned);
+            if (part && !part->isWindow() && !part->isHidden()) {
+                shown.append(part);
+            }
+        }
+        return shown;
+    }
     QAccessibleInterface* lineInterface(const ChatLine::Ptr& line) const
     {
         prune();

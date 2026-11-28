@@ -942,6 +942,8 @@ const Source sources[] = {
     {Text::ReplyTargetMissing, QT_TRANSLATE_NOOP3("Air", "The quoted message is not in this chat", "toast after a click on the quote of a reply when the chat holds no message it quotes; as chat_reply_target_missing on the phones")},
     {Text::ReplyGoToQuoted, QT_TRANSLATE_NOOP3("Air", "Go to the quoted message", "what a screen reader offers to do on a reply: brings the message its quote quotes to the middle of the chat, as a click on the quote does")},
     {Text::ReplyDeleted, QT_TRANSLATE_NOOP3("Air", "Deleted message", "in the quote of a reply, in place of the quoted words, when the quoted message was deleted on this device; as chat_reply_deleted on the phones")},
+    {Text::ReplyTrailBack, QT_TRANSLATE_NOOP3("Air", "Back to the reply", "the round button over the foot of the chat after a click on the quote of a reply: goes back to the reply; what a screen reader says for it, and its tooltip")},
+    {Text::ReplyTrailLatest, QT_TRANSLATE_NOOP3("Air", "To the latest messages", "the same round button once it has gone back to every reply: goes to the end of the chat; as air_chat_jump_latest on iOS")},
     {Text::MessageReact, QT_TRANSLATE_NOOP3("Air", "React", "menu of a message or a file: the emoji to react with, ours checked; choosing it again takes it back; as chat_react_action on the phones")},
     {Text::NotifyNewReaction,
      QT_TRANSLATE_NOOP3("Air", "New reaction",

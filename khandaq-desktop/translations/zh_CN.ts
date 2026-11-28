@@ -4190,6 +4190,16 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>已删除的消息</translation>
     </message>
     <message>
+        <source>Back to the reply</source>
+        <comment>the round button over the foot of the chat after a click on the quote of a reply: goes back to the reply; what a screen reader says for it, and its tooltip</comment>
+        <translation>返回到回复</translation>
+    </message>
+    <message>
+        <source>To the latest messages</source>
+        <comment>the same round button once it has gone back to every reply: goes to the end of the chat; as air_chat_jump_latest on iOS</comment>
+        <translation>跳到最新消息</translation>
+    </message>
+    <message>
         <source>React</source>
         <comment>menu of a message or a file: the emoji to react with, ours checked; choosing it again takes it back; as chat_react_action on the phones</comment>
         <translation>回应</translation>

@@ -42,6 +42,7 @@
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
 #include "src/persistence/smileypack.h"
+#include "src/widget/air/airaccessible.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
@@ -52,6 +53,7 @@
 #include "mock/mockbootstraplistgenerator.h"
 #include "mock/mockcoresettings.h"
 
+#include <QAbstractButton>
 #include <QAccessible>
 #include <QApplication>
 #include <QDir>
@@ -63,6 +65,7 @@
 #include <QScrollBar>
 #include <QStandardPaths>
 #include <QTemporaryDir>
+#include <QTranslator>
 #include <QVBoxLayout>
 #include <QtTest/QtTest>
 
@@ -235,6 +238,15 @@ private slots:
     void thePointerIsAHandOverAQuoteThatLeads();
     void aScreenReaderGoesToTheQuotedMessage();
     void aQuoteOfAMessageDeletedInTheChatTurnsAndLeadsNowhere();
+
+    // The way back from the message a quote led to (ChatWidget::goBack).
+    void theRoundButtonGoesBackToTheReplyThenToTheEnd();
+    void jumpsOneAfterAnotherComeBackInTurn();
+    void aReplyAtTheFootComesBackAndTheWayBackIsDone();
+    void theWayBackIsForgottenAtTheEndOnASendAndInAnotherChat();
+    void aLongChatGoesBackAndDownThroughLinesNotDrawn();
+    void aScreenReaderFindsTheRoundButtonAfterTheLines();
+    void theRoundButtonIsNamedInRussian();
     void screenshots();
 
 private:
@@ -245,6 +257,10 @@ private:
     static qint64 timeOf(int i);
     /** The transcript of a chat with a person, its last 100 entries drawn, at its foot. */
     void open(Qt::LayoutDirection direction = Qt::LeftToRight);
+    /** The transcript of log, its last 100 entries drawn, at its foot: "The newest words.". */
+    void showLog(Qt::LayoutDirection direction);
+    /** The round button over the foot of the view that goes back from a quote. */
+    QAbstractButton* trailButton() const;
     /** Waits until the view lays its lines out no more: it does so on a timer. */
     void settle();
     /** The line the view draws for the entry with these words of its own, not of its quote. */
@@ -277,6 +293,8 @@ private:
     ChatWidget* view = nullptr;
     const ToxPk person = keyOf(0x22);
     uint32_t nextDispatch = 0;
+    /** When clickQuote last clicked; invalid before its first click of a test. */
+    QElapsedTimer lastClick;
 };
 
 void TestChatQuoteJump::initTestCase()
@@ -316,6 +334,7 @@ void TestChatQuoteJump::cleanupTestCase()
 void TestChatQuoteJump::init()
 {
     nextDispatch = 0;
+    lastClick.invalidate();
 }
 
 void TestChatQuoteJump::cleanup()
@@ -394,7 +413,11 @@ void TestChatQuoteJump::open(Qt::LayoutDirection direction)
              timeOf(112), QByteArray(32, 'r'));
     sent(*log, quoteOf(100) + QStringLiteral("What typo?"), timeOf(113));
     sent(*log, QStringLiteral("The newest words."), timeOf(114));
+    showLog(direction);
+}
 
+void TestChatQuoteJump::showLog(Qt::LayoutDirection direction)
+{
     host.reset(new QWidget());
     host->setLayoutDirection(direction);
     auto* const layout = new QVBoxLayout(host.get());
@@ -454,6 +477,12 @@ void TestChatQuoteJump::clickQuote(const ChatLine::Ptr& line)
 {
     QVERIFY(line);
     QVERIFY(quoteIn(*line));
+    // A click of its own, not the second or the third of a double or a triple click, which
+    // selects (ChatWidget::handleMultiClickEvent).
+    const int interval = QApplication::doubleClickInterval();
+    if (lastClick.isValid() && lastClick.elapsed() <= interval) {
+        QTest::qWait(interval - static_cast<int>(lastClick.elapsed()) + 50);
+    }
     if (!view->viewport()->rect().contains(quotePoint(*line))) {
         view->scrollToLine(line);
         settle();
@@ -461,6 +490,7 @@ void TestChatQuoteJump::clickQuote(const ChatLine::Ptr& line)
     const QPoint point = quotePoint(*line);
     QVERIFY(view->viewport()->rect().contains(point));
     QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, point);
+    lastClick.start();
 }
 
 bool TestChatQuoteJump::centred(const ChatLine::Ptr& line) const
@@ -481,6 +511,11 @@ int TestChatQuoteJump::glowing() const
 AirToast* TestChatQuoteJump::toast() const
 {
     return host ? host->findChild<AirToast*>() : nullptr;
+}
+
+QAbstractButton* TestChatQuoteJump::trailButton() const
+{
+    return view ? view->findChild<QAbstractButton*>(QStringLiteral("replyTrail")) : nullptr;
 }
 
 void TestChatQuoteJump::moveTo(const QPoint& point, Qt::MouseButtons buttons)
@@ -1161,6 +1196,363 @@ void TestChatQuoteJump::aQuoteOfAMessageDeletedInTheChatTurnsAndLeadsNowhere()
         }
     }
     QVERIFY(drawn);
+}
+
+/**
+ * KHANDAQ (29.11.2026, owner): as in Telegram, the round button over the foot of the view goes
+ * back to the reply a click on its quote left, in the middle and glowing as the message was, then
+ * to the end of the chat, and goes. A short view keeps the reply clear of the foot.
+ */
+void TestChatQuoteJump::theRoundButtonGoesBackToTheReplyThenToTheEnd()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    host->resize(560, 240);
+    settle();
+    QAbstractButton* const back = trailButton();
+    QVERIFY(back);
+    QVERIFY(!back->isVisible());
+    QVERIFY(view->replyTrail().empty());
+
+    const ChatLine::Ptr reply = lineSaying(QStringLiteral("I will."));
+    const ChatLine::Ptr target = lineSaying(QStringLiteral("Bring the blue folder."));
+    clickQuote(reply);
+    QTRY_VERIFY(glowOf(target) > 0);
+    QVERIFY(centred(target));
+    QCOMPARE(view->replyTrail().size(), static_cast<size_t>(1));
+    QCOMPARE(view->replyTrail().front().get(), static_cast<size_t>(111));
+    QVERIFY(back->isVisible());
+    QCOMPARE(back->accessibleName(), QStringLiteral("Back to the reply"));
+    QCOMPARE(back->toolTip(), back->accessibleName());
+    // At the end corner of the view, over its foot.
+    const QRect area = view->viewport()->rect();
+    QCOMPARE(back->size(), QSize(AirTokens::Size::control, AirTokens::Size::control));
+    QCOMPARE(back->geometry().bottom(), area.bottom() - AirTokens::Space::s16);
+    QCOMPARE(back->geometry().right(), area.right() - AirTokens::Space::s16);
+
+    QTest::mouseClick(back, Qt::LeftButton);
+    QTRY_VERIFY(glowOf(reply) > 0);
+    QVERIFY(centred(reply));
+    QVERIFY(view->replyTrail().empty());
+    // Short of the end, it goes there now.
+    QVERIFY(view->verticalScrollBar()->value() < view->verticalScrollBar()->maximum());
+    QVERIFY(back->isVisible());
+    QCOMPARE(back->accessibleName(), QStringLiteral("To the latest messages"));
+
+    QTest::mouseClick(back, Qt::LeftButton);
+    QTRY_COMPARE(view->verticalScrollBar()->value(), view->verticalScrollBar()->maximum());
+    QVERIFY(lineSaying(QStringLiteral("The newest words.")));
+    QVERIFY(!back->isVisible());
+    QVERIFY(!toast());
+}
+
+/**
+ * Each click on a quote leaves its reply on the way back, the same reply twice once: the button
+ * goes back to the latest first.
+ */
+void TestChatQuoteJump::jumpsOneAfterAnotherComeBackInTurn()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    host->resize(560, 240);
+    settle();
+    QAbstractButton* const back = trailButton();
+    QVERIFY(back);
+    const ChatLine::Ptr first = lineSaying(QStringLiteral("I will."));
+    const ChatLine::Ptr folder = lineSaying(QStringLiteral("Bring the blue folder."));
+    clickQuote(first);
+    QTRY_VERIFY(centred(folder));
+    clickQuote(first);
+    QTRY_VERIFY(centred(folder));
+    QCOMPARE(view->replyTrail().size(), static_cast<size_t>(1));
+    const ChatLine::Ptr second = lineSaying(QStringLiteral("What typo?"));
+    const ChatLine::Ptr typo = lineSaying(QStringLiteral("A typo here."));
+    clickQuote(second);
+    QTRY_VERIFY(centred(typo));
+    QCOMPARE(view->replyTrail().size(), static_cast<size_t>(2));
+    QCOMPARE(view->replyTrail().at(0).get(), static_cast<size_t>(111));
+    QCOMPARE(view->replyTrail().at(1).get(), static_cast<size_t>(113));
+
+    QTest::mouseClick(back, Qt::LeftButton);
+    QTRY_VERIFY(glowOf(second) > 0);
+    // In view from top to bottom; near the foot it cannot come to the middle.
+    const QRect shown = view->viewportRectOf(*second);
+    QVERIFY2(shown.top() >= 0 && shown.bottom() < view->viewport()->height(),
+             qPrintable(QStringLiteral("%1..%2 of %3")
+                            .arg(shown.top())
+                            .arg(shown.bottom())
+                            .arg(view->viewport()->height())));
+    QCOMPARE(view->replyTrail().size(), static_cast<size_t>(1));
+    QVERIFY(back->isVisible());
+    QCOMPARE(back->accessibleName(), QStringLiteral("Back to the reply"));
+
+    QTest::mouseClick(back, Qt::LeftButton);
+    QTRY_VERIFY(glowOf(first) > 0);
+    QVERIFY(centred(first));
+    QVERIFY(view->replyTrail().empty());
+    QVERIFY(back->isVisible());
+    QCOMPARE(back->accessibleName(), QStringLiteral("To the latest messages"));
+}
+
+/**
+ * A reply that comes back to the foot of the chat leaves nothing to go back to and nowhere further
+ * down: the button goes.
+ */
+void TestChatQuoteJump::aReplyAtTheFootComesBackAndTheWayBackIsDone()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    QAbstractButton* const back = trailButton();
+    QVERIFY(back);
+    const ChatLine::Ptr reply = lineSaying(QStringLiteral("What typo?"));
+    clickQuote(reply);
+    QTRY_VERIFY(centred(lineSaying(QStringLiteral("A typo here."))));
+    QVERIFY(back->isVisible());
+    QTest::mouseClick(back, Qt::LeftButton);
+    QTRY_VERIFY(glowOf(reply) > 0);
+    QTRY_COMPARE(view->verticalScrollBar()->value(), view->verticalScrollBar()->maximum());
+    QVERIFY(view->replyTrail().empty());
+    QVERIFY(!back->isVisible());
+}
+
+/**
+ * The way back is forgotten when the person scrolls to the end of the chat, not short of it; when
+ * a message is sent from here; and when another chat opens, the button gone when this one comes
+ * back.
+ */
+void TestChatQuoteJump::theWayBackIsForgottenAtTheEndOnASendAndInAnotherChat()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    QAbstractButton* const back = trailButton();
+    QVERIFY(back);
+    const ChatLine::Ptr reply = lineSaying(QStringLiteral("I will."));
+    const ChatLine::Ptr folder = lineSaying(QStringLiteral("Bring the blue folder."));
+    QScrollBar* const bar = view->verticalScrollBar();
+
+    clickQuote(reply);
+    QTRY_VERIFY(centred(folder));
+    bar->triggerAction(QAbstractSlider::SliderSingleStepAdd);
+    QVERIFY(bar->value() < bar->maximum());
+    QCOMPARE(view->replyTrail().size(), static_cast<size_t>(1));
+    QVERIFY(back->isVisible());
+    // The lines move under it; it stays at the foot.
+    QCOMPARE(back->geometry().bottom(), view->viewport()->rect().bottom() - AirTokens::Space::s16);
+    bar->triggerAction(QAbstractSlider::SliderToMaximum);
+    QVERIFY(view->replyTrail().empty());
+    QVERIFY(!back->isVisible());
+
+    clickQuote(reply);
+    QTRY_VERIFY(centred(folder));
+    QVERIFY(back->isVisible());
+    sent(*log, QStringLiteral("Sent from here."), timeOf(115));
+    QVERIFY(view->replyTrail().empty());
+    QVERIFY(!back->isVisible());
+    QTRY_VERIFY(lineSaying(QStringLiteral("Sent from here.")));
+
+    clickQuote(reply);
+    QTRY_VERIFY(centred(folder));
+    QVERIFY(back->isVisible());
+    view->hide();
+    QVERIFY(view->replyTrail().empty());
+    view->show();
+    QTRY_VERIFY(view->isVisible());
+    QVERIFY(!back->isVisible());
+}
+
+/**
+ * 400 entries, our reply in the middle to a message far up: the jump to it draws the entries round
+ * it, and not the newest. The foot of the lines drawn is not the end of the chat: a scroll to it
+ * keeps the way back, and the button, back at the reply, draws the newest entries before it goes
+ * to the end.
+ */
+void TestChatQuoteJump::aLongChatGoesBackAndDownThroughLinesNotDrawn()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    QGuiApplication::setLayoutDirection(Qt::LeftToRight);
+    log.reset(new SessionChatLog(*core, friendList, groupList));
+    const QString keys = QStringLiteral("The keys are with Musa.");
+    for (int i = 0; i < 400; ++i) {
+        if (i == 200) {
+            const ChatLogItem& quoted = log->at(ChatLogIdx(20));
+            sent(*log,
+                 headOf(ChatWidget::replyLocalId(quoted), person.toString(), timeOf(20), keys)
+                     + QStringLiteral("Thanks."),
+                 timeOf(i));
+            continue;
+        }
+        const QString words = i == 20    ? keys
+                              : i == 399 ? QStringLiteral("The newest words.")
+                                         : QStringLiteral("Words of entry %1.").arg(i);
+        if (i % 2 == 0) {
+            received(*log, person, words, timeOf(i));
+        } else {
+            sent(*log, words, timeOf(i));
+        }
+    }
+    showLog(Qt::LeftToRight);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    QAbstractButton* const back = trailButton();
+    QVERIFY(back);
+    QScrollBar* const bar = view->verticalScrollBar();
+    const QString thanks = QStringLiteral("Thanks.");
+    const QString newest = QStringLiteral("The newest words.");
+    QVERIFY(!lineSaying(thanks));
+
+    // Back at the reply, then down: the newest entries are drawn first.
+    view->showEntry(ChatLogIdx(200));
+    QTRY_VERIFY(centred(lineSaying(thanks)));
+    settle();
+    QVERIFY(!back->isVisible());
+    clickQuote(lineSaying(thanks));
+    QTRY_VERIFY(centred(lineSaying(keys)));
+    settle();
+    QVERIFY(!lineSaying(newest));
+    QCOMPARE(view->replyTrail().size(), static_cast<size_t>(1));
+    QTest::mouseClick(back, Qt::LeftButton);
+    QTRY_VERIFY(centred(lineSaying(thanks)));
+    QVERIFY(back->isVisible());
+    QCOMPARE(back->accessibleName(), QStringLiteral("To the latest messages"));
+    QVERIFY(!lineSaying(newest));
+    QTest::mouseClick(back, Qt::LeftButton);
+    QTRY_VERIFY(lineSaying(newest));
+    settle();
+    QCOMPARE(bar->value(), bar->maximum());
+    QVERIFY(!back->isVisible());
+
+    // The person's own way down: the foot of the lines drawn keeps the way back, the end of the
+    // chat forgets it.
+    view->showEntry(ChatLogIdx(200));
+    QTRY_VERIFY(centred(lineSaying(thanks)));
+    settle();
+    clickQuote(lineSaying(thanks));
+    QTRY_VERIFY(centred(lineSaying(keys)));
+    settle();
+    QVERIFY(!lineSaying(newest));
+    bar->triggerAction(QAbstractSlider::SliderToMaximum);
+    QCOMPARE(view->replyTrail().size(), static_cast<size_t>(1));
+    QVERIFY(back->isVisible());
+    for (int i = 0; i < 10 && !view->replyTrail().empty(); ++i) {
+        settle();
+        bar->triggerAction(QAbstractSlider::SliderToMaximum);
+    }
+    QVERIFY(lineSaying(newest));
+    QVERIFY(view->replyTrail().empty());
+    QVERIFY(!back->isVisible());
+}
+
+/**
+ * A screen reader finds the round button after the lines of the transcript while it shows, by its
+ * name, and presses it: back to the reply, then down to the end.
+ */
+void TestChatQuoteJump::aScreenReaderFindsTheRoundButtonAfterTheLines()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    host->resize(560, 240);
+    settle();
+    const QString backSaid = QStringLiteral("button\tBack to the reply");
+    const QString downSaid = QStringLiteral("button\tTo the latest messages");
+    QStringList said = AirAccessible::spokenTree(view);
+    QVERIFY(!said.contains(backSaid));
+    QVERIFY(!said.contains(downSaid));
+
+    QAccessibleInterface* const transcript =
+        QAccessible::queryAccessibleInterface(view->viewport());
+    QVERIFY(transcript);
+    QAccessibleInterface* reply = nullptr;
+    for (int i = 0; i < transcript->childCount(); ++i) {
+        QAccessibleInterface* const line = transcript->child(i);
+        if (line && line->text(QAccessible::Name).contains(QStringLiteral("I will."))) {
+            reply = line;
+        }
+    }
+    QVERIFY(reply);
+    QAccessibleActionInterface* const go = reply->actionInterface();
+    QVERIFY(go);
+    const ChatLine::Ptr folder = lineSaying(QStringLiteral("Bring the blue folder."));
+    QVERIFY(folder);
+    go->doAction(QAccessibleActionInterface::pressAction());
+    QTRY_VERIFY(glowOf(folder) > 0);
+
+    said = AirAccessible::spokenTree(view);
+    QVERIFY(said.contains(backSaid));
+    QVERIFY(!said.contains(downSaid));
+    // The last of the transcript's children, and the transcript is its parent; it is what stands
+    // under its middle.
+    const int count = transcript->childCount();
+    QAccessibleInterface* const button = transcript->child(count - 1);
+    QVERIFY(button);
+    QCOMPARE(button->role(), QAccessible::Button);
+    QCOMPARE(button->text(QAccessible::Name), QStringLiteral("Back to the reply"));
+    QCOMPARE(button->parent(), transcript);
+    QCOMPARE(transcript->indexOfChild(button), count - 1);
+    const QPoint middle = button->rect().center();
+    QCOMPARE(transcript->childAt(middle.x(), middle.y()), button);
+    QAccessibleActionInterface* const press = button->actionInterface();
+    QVERIFY(press);
+    QVERIFY(press->actionNames().contains(QAccessibleActionInterface::pressAction()));
+
+    const ChatLine::Ptr mine = lineSaying(QStringLiteral("I will."));
+    QVERIFY(mine);
+    press->doAction(QAccessibleActionInterface::pressAction());
+    QTRY_VERIFY(glowOf(mine) > 0);
+    said = AirAccessible::spokenTree(view);
+    QVERIFY(!said.contains(backSaid));
+    QVERIFY(said.contains(downSaid));
+
+    press->doAction(QAccessibleActionInterface::pressAction());
+    QTRY_COMPARE(view->verticalScrollBar()->value(), view->verticalScrollBar()->maximum());
+    QAbstractButton* const round = trailButton();
+    QVERIFY(round);
+    QTRY_VERIFY(!round->isVisible());
+    said = AirAccessible::spokenTree(view);
+    QVERIFY(!said.contains(backSaid));
+    QVERIFY(!said.contains(downSaid));
+    QCOMPARE(transcript->indexOfChild(button), -1);
+}
+
+/** What the round button is called in Russian, as the owner named it. */
+void TestChatQuoteJump::theRoundButtonIsNamedInRussian()
+{
+    Q_INIT_RESOURCE(translations);
+    QTranslator russian;
+    QVERIFY(russian.load(QStringLiteral("ru"), QStringLiteral(":translations/")));
+    QCoreApplication::installTranslator(&russian);
+    const QString back = AirStrings::text(AirStrings::Text::ReplyTrailBack);
+    const QString latest = AirStrings::text(AirStrings::Text::ReplyTrailLatest);
+    QCoreApplication::removeTranslator(&russian);
+    QCOMPARE(back, QStringLiteral("Назад к ответу"));
+    QCOMPARE(latest, QStringLiteral("К последним сообщениям"));
 }
 
 /**

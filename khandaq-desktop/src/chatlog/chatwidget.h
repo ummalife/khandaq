@@ -32,6 +32,7 @@
 #include "chatmessage.h"
 #include "src/model/ichatlog.h"
 
+class QAbstractButton;
 class QGraphicsScene;
 class QGraphicsRectItem;
 class QMouseEvent;
@@ -135,6 +136,18 @@ public:
     bool quoteLeads(const ChatLine& line) const;
     /** followQuote for the entry line shows, when its quote leads somewhere; false when not. */
     bool followQuoteOf(const ChatLine::Ptr& line);
+    /**
+     * KHANDAQ (29.11.2026, owner): what the round button over the foot of the view does, as in
+     * Telegram: goes back to the latest reply a click on a quote left (replyTrail), brought to the
+     * middle and glowing as followQuote shows a message; with none left, to the end of the chat.
+     */
+    void goBack();
+    /**
+     * KHANDAQ (29.11.2026, owner): the replies clicks on quotes left (followQuote), the latest
+     * last, which goBack takes in turn. The person's own scroll to the end of the chat, a message
+     * sent from here and another chat opening forget them.
+     */
+    const std::vector<ChatLogIdx>& replyTrail() const;
     /**
      * KHANDAQ (28.11.2026, owner item 2): the id the head of a reply written here names the entry
      * by (GenericChatForm::startReply): of its sender, its time and the words a quote of it
@@ -372,6 +385,21 @@ private:
     /** Makes line glow (showEntry), taking the glow of another line away. */
     void glowOver(const ChatLine::Ptr& line);
     void endGlow();
+    /** KHANDAQ (29.11.2026, owner): a click on the quote of the reply at idx leaves it. */
+    void leaveReply(ChatLogIdx idx);
+    /** Forgets the way back (replyTrail), and the round button goes. */
+    void closeTrail();
+    /**
+     * Shows the round button while the way back is open, named for where it goes: at the end of
+     * the chat with no reply to go back to, the way back is done.
+     */
+    void updateTrailButton();
+    /** Puts the round button, which stands in the viewport, at its bottom end corner. */
+    void placeTrailButton();
+    /** Whether the bar at position shows the end of the chat: its foot, the newest entry drawn. */
+    bool atTheEnd(int position) const;
+    /** Goes to the end of the chat, its newest entries drawn first when they are not. */
+    void toTheEnd();
     /** KHANDAQ (28.11.2026, inbox #10): the quotes drawn of a message deleted now say so. */
     void onTargetDeleted();
     /**
@@ -461,6 +489,11 @@ private:
     /** KHANDAQ (28.11.2026): the line that glows (showEntry), and the glow's animation. */
     std::weak_ptr<ChatLine> glowLine;
     QPointer<QVariantAnimation> glowFade;
+    /** KHANDAQ (29.11.2026, owner): the way back (replyTrail), and the round button for it. */
+    std::vector<ChatLogIdx> trail;
+    /** From a click on a quote until the way back is done or forgotten. */
+    bool trailOpen = false;
+    QAbstractButton* trailButton = nullptr;
     bool personOnline = true;
     qint64 seenUpToMs = -1;
     QString personName;

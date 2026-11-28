@@ -200,6 +200,11 @@ class AirLargeTextLayoutTests: XCTestCase {
                 let tile = header.selfView.tileView.convert(header.selfView.tileView.bounds, to: header)
                 let settings = header.settingsButton.convert(header.settingsButton.bounds, to: header)
                 XCTAssertEqual(settings.midY, tile.midY, accuracy: 0.5, "the buttons left the tile's row (\(context))")
+
+                // RU wave 1 (C5): the longest line, on a restricted network, keeps its words too.
+                header.selfView.setNetwork(.restricted, animated: false)
+                window.layoutIfNeeded()
+                assertWholeWords(in: header, context + ", restricted")
                 window.isHidden = true
             }
         }

@@ -56,7 +56,25 @@ NS_ASSUME_NONNULL_BEGIN
 
 @end
 
+/**
+ * KHANDAQ (RU wave 1, C5): how a bootstrap pass goes, as the app's restricted-network mode decides it.
+ */
+typedef NS_ENUM(NSInteger, OCTBootstrapPace) {
+    /// As asked.
+    OCTBootstrapPaceFull,
+    /// The fast set of nodes.json only, whatever was asked.
+    OCTBootstrapPaceFastOnly,
+    /// No pass now.
+    OCTBootstrapPaceSkip,
+};
+
 @protocol OCTSubmanagerBootstrap <NSObject>
+
+/**
+ * KHANDAQ (RU wave 1, C5): asked on the tox queue before every pass, of the loop, of the offline timer and of a
+ * burst, with the relays toxcore reports connected for our own connections: how the pass goes. Nil: as asked.
+ */
+@property (copy, atomic, nullable) OCTBootstrapPace (^passPace)(NSInteger connectedRelays);
 
 /**
  * Add node to bootstrap with.

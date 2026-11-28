@@ -139,6 +139,7 @@ final class NetworkDiagnosticsReportTests: XCTestCase {
         snapshot.transport = "cellular"
         snapshot.udp = false
         snapshot.proxy = "none"
+        snapshot.restricted = "yes for=4m10s episodes=1 pace=slow next_pass_in=1m05s"
         snapshot.reconnectAttempt = 3
         snapshot.relays = [
             .init(tier: "ru", port: 3389, fast: true, node: true, groups: true),
@@ -163,6 +164,7 @@ final class NetworkDiagnosticsReportTests: XCTestCase {
             transport=cellular
             udp=no
             proxy=none
+            restricted=yes for=4m10s episodes=1 pace=slow next_pass_in=1m05s
             reconnect_attempt=3
             --- relays ---
             relays=2
@@ -221,6 +223,7 @@ final class NetworkDiagnosticsReportTests: XCTestCase {
         XCTAssertTrue(text.hasPrefix("--- khandaq network diagnostics ---\n"), text)
         XCTAssertTrue(text.contains("\nios=\(UIDevice.current.systemVersion)\n"), text)
         XCTAssertTrue(text.contains("\ntoxcore=\(OCTTox.version() ?? "")\n"), text)
+        XCTAssertNotNil(text.range(of: "\nrestricted=(no episodes=|yes for=)", options: .regularExpression), text)
         XCTAssertTrue(text.contains("\n--- relays ---\n"), text)
         XCTAssertTrue(text.contains("\n--- passes, the last "), text)
     }

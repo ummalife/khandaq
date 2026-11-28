@@ -375,7 +375,7 @@ struct AirComposeHint: Equatable {
         switch state {
             case .direct, .relay:
                 return nil
-            case .connecting:
+            case .connecting, .restricted:
                 return AirComposeHint(text: String(localized: "air_compose_hint_self_connecting"), dot: .transit)
             case .offline:
                 return AirComposeHint(text: String(localized: "air_compose_hint_self_offline"), dot: .transit)

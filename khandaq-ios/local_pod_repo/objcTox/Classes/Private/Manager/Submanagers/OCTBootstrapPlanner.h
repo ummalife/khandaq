@@ -139,6 +139,12 @@ extern NSString *const kOCTBootstrapTierUnlisted;
 + (NSArray<OCTBootstrapRelayDiagnostics *> *)relayDiagnosticsInReport:(nullable NSString *)report
                                                                  nodes:(NSArray<OCTNode *> *)nodes;
 
+/**
+ * The hosts of the relays a tox_get_all_tcp_relays() report lists for our own connections, those under "FRS:": the
+ * relays whose handshake completed.
+ */
++ (NSArray<NSString *> *)connectedHostsInReport:(nullable NSString *)report;
+
 @end
 
 @interface OCTBootstrapRelayDiagnostics ()

@@ -36,6 +36,11 @@ struct AirNetworkReport: Equatable {
                 title = String(localized: "air_network_title_connecting")
                 meaning = String(localized: "air_network_meaning_connecting")
                 link = String(localized: "air_network_link_none")
+            case .restricted:
+                // KHANDAQ (RU wave 1, C5): the one hint of the episode, for as long as it lasts.
+                title = String(localized: "air_network_title_restricted")
+                meaning = String(localized: "air_network_meaning_restricted")
+                link = String(localized: "air_network_link_none")
             case .offline:
                 title = String(localized: "air_network_title_offline")
                 meaning = String(localized: "air_network_meaning_offline")
@@ -43,7 +48,8 @@ struct AirNetworkReport: Equatable {
         }
         internet = String(localized: state == .offline ? "air_network_internet_no" : "air_network_internet_yes")
         isLive = state == .direct || state == .relay
-        offersReconnect = state == .connecting
+        // On a restricted network "Connect again" also brings the passes back to full speed.
+        offersReconnect = state == .connecting || state == .restricted
         isAlarm = state == .offline
     }
 }

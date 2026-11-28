@@ -104,6 +104,7 @@
 		KQEDITBAR000000000000001 /* ChatEditingBarSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQEDITBAR000000000000002 /* ChatEditingBarSnapshotTest.swift */; };
 		KQPASTE00000000000000001 /* ChatInputPasteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPASTE00000000000000002 /* ChatInputPasteTests.swift */; };
 		KQPUSHTOKLOG000000000001 /* PushTokenLogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPUSHTOKLOG000000000002 /* PushTokenLogTests.swift */; };
+		KQRESTRICTMODE0000000001 /* RestrictedNetworkModeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQRESTRICTMODE0000000002 /* RestrictedNetworkModeTests.swift */; };
 		KQNETDIAG000000000000001 /* NetworkDiagnosticsReportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQNETDIAG000000000000002 /* NetworkDiagnosticsReportTests.swift */; };
 		KQPUSHWAKE00000000000001 /* PushWakeTransportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPUSHWAKE00000000000002 /* PushWakeTransportTests.swift */; };
 		KQBOOTPLAN00000000000001 /* BootstrapPlannerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQBOOTPLAN00000000000002 /* BootstrapPlannerTests.swift */; };
@@ -646,6 +647,7 @@
 		KQEDITBAR000000000000002 /* ChatEditingBarSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatEditingBarSnapshotTest.swift; sourceTree = "<group>"; };
 		KQPASTE00000000000000002 /* ChatInputPasteTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatInputPasteTests.swift; sourceTree = "<group>"; };
 		KQPUSHTOKLOG000000000002 /* PushTokenLogTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PushTokenLogTests.swift; sourceTree = "<group>"; };
+		KQRESTRICTMODE0000000002 /* RestrictedNetworkModeTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RestrictedNetworkModeTests.swift; sourceTree = "<group>"; };
 		KQNETDIAG000000000000002 /* NetworkDiagnosticsReportTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NetworkDiagnosticsReportTests.swift; sourceTree = "<group>"; };
 		KQPUSHWAKE00000000000002 /* PushWakeTransportTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PushWakeTransportTests.swift; sourceTree = "<group>"; };
 		KQBOOTPLAN00000000000002 /* BootstrapPlannerTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BootstrapPlannerTests.swift; sourceTree = "<group>"; };
@@ -1293,6 +1295,7 @@
 				KQEDITBAR000000000000002 /* ChatEditingBarSnapshotTest.swift */,
 				KQPASTE00000000000000002 /* ChatInputPasteTests.swift */,
 				KQPUSHTOKLOG000000000002 /* PushTokenLogTests.swift */,
+				KQRESTRICTMODE0000000002 /* RestrictedNetworkModeTests.swift */,
 				KQNETDIAG000000000000002 /* NetworkDiagnosticsReportTests.swift */,
 				KQPUSHWAKE00000000000002 /* PushWakeTransportTests.swift */,
 				KQBOOTPLAN00000000000002 /* BootstrapPlannerTests.swift */,
@@ -2444,6 +2447,7 @@
 				KQEDITBAR000000000000001 /* ChatEditingBarSnapshotTest.swift in Sources */,
 				KQPASTE00000000000000001 /* ChatInputPasteTests.swift in Sources */,
 				KQPUSHTOKLOG000000000001 /* PushTokenLogTests.swift in Sources */,
+				KQRESTRICTMODE0000000001 /* RestrictedNetworkModeTests.swift in Sources */,
 				KQNETDIAG000000000000001 /* NetworkDiagnosticsReportTests.swift in Sources */,
 				KQPUSHWAKE00000000000001 /* PushWakeTransportTests.swift in Sources */,
 				KQBOOTPLAN00000000000001 /* BootstrapPlannerTests.swift in Sources */,

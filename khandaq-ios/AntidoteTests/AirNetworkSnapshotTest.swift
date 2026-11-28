@@ -7,10 +7,11 @@ import XCTest
 
 /**
  Our own node (redesign stage 3, E4): the Network screen while the app connects, with "Connect again",
- and with no network at all in the dark on the narrowest phone. The in-app band (E22) over the top of
- a screen, light and dark, with the tile of the chat and with the dashed tile of a request. The band of
- no network (0.2.57) under the top of a screen: No network, light, dark and right to left, Connecting
- and Back online.
+ and with no network at all in the dark on the narrowest phone. On a restricted network (RU wave 1, C5),
+ the Network screen and the line under the name. The in-app band (E22) over the top of a screen, light
+ and dark, with the tile of the chat and with the dashed tile of a request. The band of no network
+ (0.2.57) under the top of a screen: No network, light, dark and right to left, Connecting and Back
+ online.
  */
 class AirNetworkSnapshotTest: SnapshotBaseTest {
     private var window: UIWindow?
@@ -33,6 +34,36 @@ class AirNetworkSnapshotTest: SnapshotBaseTest {
         host(controller, size: CGSize(width: 320, height: 600), style: .dark)
         XCTAssertEqual(controller.report?.isAlarm, true)
         FBSnapshotVerifyView(controller.view, identifier: "dark-320")
+    }
+
+    /// RU wave 1 (C5): the one hint of a restricted network, on the Network screen.
+    func testNetworkOnARestrictedNetwork() {
+        let controller = AirNetworkController(theme: theme, state: { .restricted }, reconnect: {})
+        host(controller, size: CGSize(width: 390, height: 600), style: .light)
+        XCTAssertEqual(controller.report?.offersReconnect, true)
+        verifyView(controller.view)
+    }
+
+    /// RU wave 1 (C5): the line under the name on a restricted network, at the top of the chat list.
+    func testTheLineUnderTheNameOnARestrictedNetwork() {
+        let controller = UIViewController()
+        host(controller, size: CGSize(width: 390, height: 220), style: .light)
+        let screen = controller.view!
+        screen.backgroundColor = KQColor.surface
+        let header = AirHeaderView()
+        header.selfView.configure(name: "Samir Valiev", photo: nil)
+        header.selfView.setNetwork(.restricted, animated: false)
+        screen.addSubview(header)
+        header.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            header.topAnchor.constraint(equalTo: screen.topAnchor),
+            header.leadingAnchor.constraint(equalTo: screen.leadingAnchor),
+            header.trailingAnchor.constraint(equalTo: screen.trailingAnchor),
+        ])
+        screen.setNeedsLayout()
+        screen.layoutIfNeeded()
+        screen.layoutIfNeeded()
+        verifyView(screen)
     }
 
     func testTheBandOfAMessage() {

@@ -51,7 +51,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             // notices via slow timeouts (~2 min before the peer sees us online again). An urgent
             // re-bootstrap (debounced, same call the background-fetch path uses) reconnects in
             // seconds. Skip for quick app switches where the connection is still alive.
-            if let backgroundedAt = enteredBackgroundAt, Date().timeIntervalSince(backgroundedAt) > 30 {
+            // KHANDAQ (RU wave 1, C5): in front again, the passes go at full speed; slow before, one goes now.
+            let wasSlow = RestrictedNetworkMode.shared.resume(.foreground)
+            let backgroundedLong = enteredBackgroundAt.map { Date().timeIntervalSince($0) > 30 } ?? false
+            if backgroundedLong || wasSlow {
                 toxManager.bootstrap.rebootstrapOnNetworkChange()
             }
             toxManager.friends.refreshConnectionStatuses()
@@ -320,8 +323,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     // KHANDAQ (push wake): reconnect first. After a long sleep the old connections are dead, and
     // toxcore notices only through timeouts far longer than this handler has, so waiting alone rarely
     // got the message. The wait below then gives it the rest of the budget to arrive. In the foreground
-    // the reconnect watchdogs already look after the connection.
-    if application.applicationState != .active,
+    // the reconnect watchdogs already look after the connection, unless a restricted network slowed them
+    // (RU wave 1, C5).
+    if application.applicationState != .active || RestrictedNetworkMode.shared.isSlow,
        !ToxOptionsRestartScheduler.isRestartInProgress,
        let runcoord = coordinator?.activeCoordinator as? RunningCoordinator,
        let toxManager = runcoord.activeSessionCoordinator?.toxManager {
@@ -335,9 +339,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
   }
 
   /// KHANDAQ (push wake): the urgent re-bootstrap a background fetch and the return from the background
-  /// use (debounced in objcTox), logged as a wake.
-  static func reconnectForWake(_ bootstrap: OCTSubmanagerBootstrap) {
+  /// use (debounced in objcTox), logged as a wake. KHANDAQ (RU wave 1, C5): on a restricted network the
+  /// passes go at full speed again first, or the slow pace would skip this one.
+  static func reconnectForWake(_ bootstrap: OCTSubmanagerBootstrap,
+                               restricted: RestrictedNetworkMode = .shared) {
     NetworkDiagnosticsLog.log("push_wake", detail: "rebootstrap")
+    restricted.resume(.pushWake)
     ConnectionQualityMonitor.shared.onBootstrapStarted()
     bootstrap.rebootstrapOnNetworkChange()
   }

@@ -8,6 +8,8 @@ class OCTSubmanagerBootstrapMock: NSObject, OCTSubmanagerBootstrap {
     /// How many urgent re-bootstraps were asked for (tests).
     private(set) var rebootstrapCount = 0
 
+    var passPace: ((Int) -> OCTBootstrapPace)?
+
     func addNode(withIpv4Host ipv4Host: String?, ipv6Host: String?, udpPort: OCTToxPort, tcpPorts: [NSNumber], publicKey: String) {
         // nop
     }

@@ -94,6 +94,11 @@ final class ReconnectBackoffCoordinator {
         if pendingWork != nil {
             return
         }
+        // KHANDAQ (RU wave 1, C5): on a restricted network the passes keep their slow pace, which would only skip
+        // the retry's pass.
+        if RestrictedNetworkMode.shared.isSlow {
+            return
+        }
 
         attempt += 1
         if attempt >= Self.maxAttempts {
@@ -124,7 +129,9 @@ final class ReconnectBackoffCoordinator {
 /// offline on a phone that has a network, a reconnect is asked for every 15 seconds. The backoff alone
 /// only answered a network change or a rebootstrap that had just failed, and gave up after its twelve
 /// attempts, so a node that dropped while the network stayed up waited for toxcore's own slow retry.
-/// KHANDAQ (RU wave 1): the 15 seconds have ±30 % jitter, drawn again each time the clock starts.
+/// KHANDAQ (RU wave 1): the 15 seconds have ±30 % jitter, drawn again each time the clock starts. KHANDAQ (RU wave 1,
+/// C5): each look also tells the restricted-network mode, and while its passes keep the slow pace the watchdog asks
+/// for nothing: the bootstrap runs one every 2 to 5 minutes by itself.
 final class OfflineReconnectWatchdog {
     static let interval: TimeInterval = 15
     /// How often the watchdog looks: often enough for the jitter of the interval to show.
@@ -135,6 +142,7 @@ final class OfflineReconnectWatchdog {
     private let isReconnectPending: () -> Bool
     private let requestReconnect: () -> Void
     private let nextInterval: () -> TimeInterval
+    private let restricted: RestrictedNetworkMode?
     private var timer: Timer?
     private(set) var offlineSince: Date?
     /// How long the node is to stay offline from `offlineSince` before the watchdog asks.
@@ -148,12 +156,14 @@ final class OfflineReconnectWatchdog {
          },
          nextInterval: @escaping () -> TimeInterval = {
              ReconnectBackoffCoordinator.jittered(OfflineReconnectWatchdog.interval)
-         }) {
+         },
+         restricted: RestrictedNetworkMode? = nil) {
         self.isOnline = isOnline
         self.isReachable = isReachable
         self.isReconnectPending = isReconnectPending
         self.requestReconnect = requestReconnect
         self.nextInterval = nextInterval
+        self.restricted = restricted
         self.currentInterval = nextInterval()
     }
 
@@ -181,7 +191,16 @@ final class OfflineReconnectWatchdog {
     /// first seen offline with a network, and starts again after each request.
     @discardableResult
     func check(now: Date) -> Bool {
-        guard !isOnline(), isReachable() else {
+        let online = isOnline()
+        let reachable = isReachable()
+        if let restricted = restricted {
+            restricted.update(network: reachable, reached: online)
+            if restricted.isSlow {
+                offlineSince = nil
+                return false
+            }
+        }
+        guard !online, reachable else {
             // Online, or no network at all: the network's return is a path change of its own.
             offlineSince = nil
             return false
@@ -202,6 +221,204 @@ final class OfflineReconnectWatchdog {
     private func startClock(at now: Date) {
         offlineSince = now
         currentInterval = nextInterval()
+    }
+}
+
+/// KHANDAQ (RU wave 1, C5): restricted-network mode, for mobile internet under a whitelist or shut down, by the rules
+/// of Android's RestrictedNetworkMode:
+/// - It comes when the system reports a usable network, yet for 3 minutes no relay finished its handshake and the DHT
+///   answered nothing: our node stayed offline and no pass found a relay connected. The line under the name and the
+///   Network screen then say that Khandaq gets no connection through this internet (AirNetworkState.restricted): one
+///   hint, for as long as the episode lasts. The episode lasts until the node connects, the network goes, or another
+///   network comes.
+/// - The passes slow down: one every 2 to 5 minutes, drawn afresh each time, with the fast set only. The bootstrap asks
+///   before each pass (OCTSubmanagerBootstrap passPace), and the offline watchdog and the backoff stop asking for
+///   reconnects. The passes never stop, so a network that opens again is found within a pass.
+/// - Another network, the app coming to the front, a push wake or "Connect again" bring the passes back to full
+///   speed; only another 3 minutes without a way through slows them again. Another network also ends the episode: it
+///   gets its own 3 minutes.
+/// A real outage looks the same from here, so the hint says "usually". iOS runs no Tox while the app is suspended, so
+/// the time between two updates more than 30 s apart does not count toward the 3 minutes. Thread safe: the bootstrap
+/// asks on the tox queue.
+final class RestrictedNetworkMode {
+    /// A network with no way through for this long is restricted.
+    static let triggerTime: TimeInterval = 3 * 60
+    /// Restricted, a pass runs this long after the one before at the soonest...
+    static let slowMin: TimeInterval = 2 * 60
+    /// ...and at the latest.
+    static let slowMax: TimeInterval = 5 * 60
+    /// Updates further apart than this: the app was suspended and tried nothing in between.
+    static let unwatchedTime: TimeInterval = 30
+
+    /// Posted, with the mode as its object, when the mode comes or goes; on the queue of update(network:reached:), the
+    /// main one in the app.
+    static let didChange = Notification.Name("KhandaqRestrictedNetworkModeDidChange")
+
+    /// The app's one mode: the offline watchdog feeds it, the bootstrap paces by it, the screens read it.
+    static let shared = RestrictedNetworkMode()
+
+    /// How a pass that is asked for goes.
+    enum Pace: Equatable {
+        /// As asked: not restricted, or brought back to full speed.
+        case full
+        /// Restricted, and a pass is due: the fast set only.
+        case slow
+        /// Restricted, and the next pass is not due yet: none now.
+        case wait
+    }
+
+    /// What brings the passes back to full speed.
+    enum Resume: String {
+        case networkChange = "NETWORK_CHANGE"
+        case foreground = "FOREGROUND"
+        case pushWake = "PUSH_WAKE"
+        case manual = "MANUAL"
+    }
+
+    private let clock: () -> TimeInterval
+    private let random: () -> Double
+    private let lock = NSLock()
+    /// Since when the system has had a network and our node no way through; nil while it has one, or no network.
+    private var failingSince: TimeInterval?
+    private var lastUpdate: TimeInterval?
+    /// Passes go at full speed until then, whatever the mode.
+    private var fullSpeedUntil = -TimeInterval.infinity
+    /// The soonest the next slow pass runs: 2 to 5 minutes after the last pass of any kind.
+    private var nextSlowPassAt = -TimeInterval.infinity
+    private var restrictedSince: TimeInterval?
+    private var episodes = 0
+
+    /// `clock`: seconds on a clock that only goes forward; `random`: in [0, 1), where the next slow pass falls.
+    init(clock: @escaping () -> TimeInterval = RestrictedNetworkMode.monotonicClock,
+         random: @escaping () -> Double = { Double.random(in: 0..<1) }) {
+        self.clock = clock
+        self.random = random
+    }
+
+    /// Seconds on a clock that only goes forward, also while the device sleeps, as the bootstrap's.
+    static func monotonicClock() -> TimeInterval {
+        return TimeInterval(clock_gettime_nsec_np(CLOCK_MONOTONIC)) / TimeInterval(NSEC_PER_SEC)
+    }
+
+    /// The episode is on: the screens say so.
+    var isRestricted: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return restrictedSince != nil
+    }
+
+    /// Restricted and not brought back to full speed: the passes keep the slow pace.
+    var isSlow: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return slow(at: clock())
+    }
+
+    /// The state now. `network`: the system reports a usable one; `reached`: our node is online, through a relay or
+    /// the DHT. True when the mode came or went; the mode then posts didChange.
+    @discardableResult
+    func update(network: Bool, reached: Bool) -> Bool {
+        lock.lock()
+        let now = clock()
+        if !network || reached {
+            failingSince = nil
+        }
+        else if failingSince == nil {
+            failingSince = now
+        }
+        else if restrictedSince == nil, let last = lastUpdate, now - last > RestrictedNetworkMode.unwatchedTime {
+            // The app was suspended: nothing was tried in between.
+            failingSince = now
+        }
+        lastUpdate = now
+        let next = failingSince.map { now - $0 >= RestrictedNetworkMode.triggerTime } ?? false
+        guard next != (restrictedSince != nil) else {
+            lock.unlock()
+            return false
+        }
+        if next {
+            episodes += 1
+            restrictedSince = now
+        }
+        else {
+            restrictedSince = nil
+            fullSpeedUntil = -TimeInterval.infinity
+        }
+        let detail = summary(at: now)
+        lock.unlock()
+        NetworkDiagnosticsLog.log("restricted", detail: detail)
+        NotificationCenter.default.post(name: RestrictedNetworkMode.didChange, object: self)
+        return true
+    }
+
+    /// Full speed again, for 3 minutes at least. True when the passes were slow, so that the caller asks for one now.
+    @discardableResult
+    func resume(_ why: Resume) -> Bool {
+        lock.lock()
+        let now = clock()
+        let wasSlow = slow(at: now)
+        fullSpeedUntil = now + RestrictedNetworkMode.triggerTime
+        if why == .networkChange, failingSince != nil {
+            // Another network: what the one before did says nothing of it.
+            failingSince = now
+        }
+        lock.unlock()
+        if wasSlow {
+            NetworkDiagnosticsLog.log("restricted_resume", detail: why.rawValue)
+        }
+        return wasSlow
+    }
+
+    /// For a pass about to run, with the relays toxcore reports connected for our node: how it goes. Relays connected
+    /// mean their handshake completed, so this network lets the node through. Every pass that runs, of either kind,
+    /// sets when the next slow one is due.
+    func pace(connectedRelays: Int) -> Pace {
+        lock.lock()
+        defer { lock.unlock() }
+        let now = clock()
+        if connectedRelays > 0, failingSince != nil {
+            failingSince = now
+        }
+        let slowNow = slow(at: now)
+        if slowNow && now < nextSlowPassAt {
+            return .wait
+        }
+        let unit = min(max(random(), 0), 1)
+        nextSlowPassAt = now + Self.slowMin + (Self.slowMax - Self.slowMin) * unit
+        return slowNow ? .slow : .full
+    }
+
+    /// The pace as objcTox takes it (OCTSubmanagerBootstrap passPace).
+    static func bootstrapPace(_ pace: Pace) -> OCTBootstrapPace {
+        switch pace {
+            case .full:
+                return .full
+            case .slow:
+                return .fastOnly
+            case .wait:
+                return .skip
+        }
+    }
+
+    /// For "Copy diagnostics": "no", or since when, how many episodes, the pace and the next pass. As Android's.
+    func summary() -> String {
+        lock.lock()
+        defer { lock.unlock() }
+        return summary(at: clock())
+    }
+
+    private func summary(at now: TimeInterval) -> String {
+        guard let since = restrictedSince else {
+            return "no episodes=\(episodes)"
+        }
+        let pace = slow(at: now)
+            ? "slow next_pass_in=" + NetworkDiagnosticsReport.duration(max(0, nextSlowPassAt - now))
+            : "full for=" + NetworkDiagnosticsReport.duration(fullSpeedUntil - now)
+        return "yes for=\(NetworkDiagnosticsReport.duration(now - since)) episodes=\(episodes) pace=\(pace)"
+    }
+
+    private func slow(at now: TimeInterval) -> Bool {
+        return restrictedSince != nil && now >= fullSpeedUntil
     }
 }
 
@@ -232,6 +449,8 @@ extension ActiveSessionCoordinator {
         let attempt = notification.userInfo?[ReconnectBackoffCoordinator.attemptKey] as? Int
         if attempt == 0 && (reason == .networkChange || reason == .manual) {
             toxManager.bootstrap.forgetRelayFailures()
+            // C5: and the passes go at full speed again; another network gets 3 minutes of its own.
+            RestrictedNetworkMode.shared.resume(reason == .networkChange ? .networkChange : .manual)
         }
         toxManager.bootstrap.rebootstrapOnNetworkChange()
     }

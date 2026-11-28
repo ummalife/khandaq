@@ -106,6 +106,67 @@ class AirNetworkTests: XCTestCase {
         XCTAssertTrue(dog.check(now: start.addingTimeInterval(76)))
     }
 
+    /// RU wave 1 (C5): each look of the watchdog tells the restricted-network mode, and while its passes keep the slow
+    /// pace the watchdog asks for nothing; "Connect again" brings its requests back.
+    func testTheWatchdogAsksForNothingWhileARestrictedNetworkKeepsTheSlowPace() {
+        let node = Node()
+        var clock: TimeInterval = 0
+        let restricted = RestrictedNetworkMode(clock: { clock }, random: { 0.5 })
+        let dog = OfflineReconnectWatchdog(isOnline: { node.online },
+                                           isReachable: { node.reachable },
+                                           isReconnectPending: { node.pending },
+                                           requestReconnect: { node.requests += 1 },
+                                           nextInterval: { 15 },
+                                           restricted: restricted)
+        let start = Date(timeIntervalSince1970: 1_000)
+        func look(through seconds: ClosedRange<Int>) {
+            for second in seconds {
+                clock = TimeInterval(second)
+                dog.check(now: start.addingTimeInterval(clock))
+            }
+        }
+
+        // A look every second, as its timer looks: a reconnect every 15 s for 3 minutes, then the episode.
+        look(through: 0...180)
+        XCTAssertTrue(restricted.isRestricted)
+        XCTAssertEqual(node.requests, 11)
+
+        // An hour of slow passes, asked by nobody here.
+        look(through: 181...3780)
+        XCTAssertEqual(node.requests, 11)
+        XCTAssertNil(dog.offlineSince)
+
+        XCTAssertTrue(restricted.resume(.manual))
+        look(through: 3781...3796)
+        XCTAssertEqual(node.requests, 12, "full speed: the watchdog asks again 15 s on")
+    }
+
+    /// RU wave 1 (C5): connecting on a network that let nothing through for 3 minutes is restricted, with its one hint
+    /// on the Network screen and the line under the name; the hint under the field stays that of connecting.
+    func testARestrictedNetworkSaysSoWhereConnectingWas() {
+        XCTAssertEqual(AirNetworkState(connection: .none, networkReachable: true, restricted: true), .restricted)
+        XCTAssertEqual(AirNetworkState(connection: .none, networkReachable: true), .connecting)
+        XCTAssertEqual(AirNetworkState(connection: .none, networkReachable: false, restricted: true), .offline)
+        XCTAssertEqual(AirNetworkState(connection: .TCP, networkReachable: true, restricted: true), .relay)
+        XCTAssertEqual(AirNetworkState(connection: .UDP, networkReachable: true, restricted: true), .direct)
+
+        let report = AirNetworkReport(state: .restricted)
+        XCTAssertEqual(report.title, String(localized: "air_network_title_restricted"))
+        XCTAssertEqual(report.meaning, String(localized: "air_network_meaning_restricted"))
+        XCTAssertEqual(report.internet, String(localized: "air_network_internet_yes"))
+        XCTAssertEqual(report.link, String(localized: "air_network_link_none"))
+        XCTAssertTrue(report.offersReconnect, "Connect again also brings the passes back to full speed")
+        XCTAssertFalse(report.isAlarm, "the phone has internet: not the red of no network")
+        XCTAssertFalse(report.isLive)
+
+        let block = AirSelfView()
+        block.setNetwork(.restricted, animated: false)
+        let line = (block.accessibilityElements as? [NSObject])?.last as? UIControl
+        XCTAssertEqual(line?.accessibilityLabel, String(localized: "air_net_restricted"))
+        XCTAssertEqual(AirComposeHint.ownNode(.restricted), AirComposeHint.ownNode(.connecting))
+        assertTranslated(["air_net_restricted", "air_network_title_restricted", "air_network_meaning_restricted"])
+    }
+
     func testTheNetworkScreenSaysWhatEachStateMeans() {
         let direct = AirNetworkReport(state: .direct)
         XCTAssertTrue(direct.isLive)
@@ -128,7 +189,8 @@ class AirNetworkTests: XCTestCase {
         XCTAssertFalse(offline.offersReconnect, "without internet a reconnect cannot help")
         XCTAssertEqual(offline.internet, String(localized: "air_network_internet_no"))
 
-        for report in [direct, relay, connecting, offline] {
+        let restricted = AirNetworkReport(state: .restricted)
+        for report in [direct, relay, connecting, restricted, offline] {
             for words in [report.title, report.meaning] {
                 XCTAssertFalse(words.isEmpty)
                 XCTAssertNil(words.range(of: "[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+", options: .regularExpression), "an address in \(words)")
@@ -334,9 +396,20 @@ class AirNetworkTests: XCTestCase {
     /// A wake push used to only wait 25 seconds on connections that died while the phone slept, so the
     /// message it announced rarely arrived in time. It reconnects first now.
     func testAWakePushReconnectsAtOnce() {
+        // RU wave 1 (C5): on a restricted network the passes go at full speed first, or the slow pace would skip it.
+        var clock: TimeInterval = 0
+        let restricted = RestrictedNetworkMode(clock: { clock }, random: { 0.5 })
+        // 3 minutes of looks with a network and no way through.
+        for second in stride(from: 0, through: RestrictedNetworkMode.triggerTime, by: 5) {
+            clock = second
+            restricted.update(network: true, reached: false)
+        }
+        XCTAssertTrue(restricted.isSlow)
+
         let bootstrap = OCTSubmanagerBootstrapMock()
-        AppDelegate.reconnectForWake(bootstrap)
+        AppDelegate.reconnectForWake(bootstrap, restricted: restricted)
         XCTAssertEqual(bootstrap.rebootstrapCount, 1, "the wake did not ask for an urgent reconnect")
+        XCTAssertFalse(restricted.isSlow, "the wake left the passes slow")
     }
 
     // MARK: - The band of no network (0.2.57)

@@ -111,8 +111,8 @@ final class NetworkDiagnosticsLog {
 
 /// KHANDAQ (RU wave 1, C10): the text "Copy diagnostics" on the Network screen puts on this phone's clipboard, for
 /// support: the app and the system, how the device reaches the internet and whether Tox uses UDP or TCP only, the
-/// proxy, every relay toxcore reports connected with its tier and port, and the last bootstrap passes with their gaps
-/// and how long they took. Sections of key=value lines in English, as Android's NetworkDiagnosticsReport writes them,
+/// proxy, the restricted-network mode (C5), every relay toxcore reports connected with its tier and port, and the last
+/// bootstrap passes with their gaps and how long they took. Sections of key=value lines in English, as Android's NetworkDiagnosticsReport writes them,
 /// with "ios=" for "android=" and "udp=" beside the transport. Nothing is sent anywhere: the person copies it and
 /// passes it on. As on Android and the desktop it holds states and counts, never an address, a key, a name or a message.
 enum NetworkDiagnosticsReport {
@@ -157,6 +157,8 @@ enum NetworkDiagnosticsReport {
         /// Tox may use UDP; false: TCP only.
         var udp = true
         var proxy = "none"
+        /// RestrictedNetworkMode.summary().
+        var restricted = "no"
         var reconnectAttempt = 0
         var relays: [Relay] = []
         var passes: [Pass] = []
@@ -185,6 +187,7 @@ enum NetworkDiagnosticsReport {
             case .unknown:
                 break
         }
+        snapshot.restricted = RestrictedNetworkMode.shared.summary()
         snapshot.reconnectAttempt = ReconnectBackoffCoordinator.shared.attempt
 
         guard let manager = ActiveSessionCoordinator.sharedToxManagerForReconnect() else {
@@ -226,6 +229,7 @@ enum NetworkDiagnosticsReport {
         line(&out, "transport", snapshot.transport)
         line(&out, "udp", yesNo(snapshot.udp))
         line(&out, "proxy", snapshot.proxy)
+        line(&out, "restricted", snapshot.restricted)
         line(&out, "reconnect_attempt", String(snapshot.reconnectAttempt))
 
         out += "--- relays ---\n"

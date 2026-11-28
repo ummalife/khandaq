@@ -822,6 +822,7 @@
 "air_net_relay" = "в сети, через ретранслятор";
 "air_net_connecting" = "подключаемся";
 "air_net_offline" = "нет сети: сообщения ждут";
+"air_net_restricted" = "нет связи через этот интернет";
 /* KHANDAQ (0.2.57): the band of no network under the header of the chat list and of a conversation. */
 "air_net_band_offline" = "Нет сети";
 "air_net_band_offline_line" = "Сообщения и файлы подождут и уйдут сами, когда связь вернётся.";
@@ -1284,10 +1285,13 @@
 "air_network_title_relay" = "В сети, через ретранслятор";
 "air_network_title_connecting" = "Подключаемся";
 "air_network_title_offline" = "Нет сети";
+"air_network_title_restricted" = "Нет связи через этот интернет";
 "air_network_meaning_direct" = "Сообщения уходят сразу, прямо на телефон собеседника.";
 "air_network_meaning_relay" = "Сообщения уходят сразу, через ретранслятор: эта сеть закрывает прямой путь, на доставку это не влияет.";
 "air_network_meaning_connecting" = "Интернет есть, приложение ищет сеть. Новые сообщения ждут в пути и уйдут сами.";
 "air_network_meaning_offline" = "У телефона нет интернета. Новые сообщения ждут в пути и уйдут, когда он появится.";
+/* KHANDAQ (RU wave 1, C5): the one hint of a restricted-network episode (RestrictedNetworkMode). */
+"air_network_meaning_restricted" = "Нет связи с сетью Khandaq через этот интернет. В мобильном интернете в России это обычно означает ограничения; на Wi-Fi или домашнем интернете Khandaq подключится сам.";
 "air_network_internet" = "Интернет";
 "air_network_internet_yes" = "Есть";
 "air_network_internet_no" = "Нет";

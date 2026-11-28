@@ -126,6 +126,7 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
 
 @implementation OCTSubmanagerBootstrapImpl
 @synthesize dataSource = _dataSource;
+@synthesize passPace = _passPace;
 
 - (void)dealloc
 {
@@ -441,9 +442,30 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
 {
     NSDate *startedAt = [NSDate date];
     const NSTimeInterval started = OCTBootstrapClock();
+    NSString *report = [tox connectedTCPRelaysReport];
+    BOOL slowPace = NO;
+
+    // KHANDAQ (RU wave 1, C5): on a network that let nothing through for 3 minutes, a pass every 2 to 5 minutes, the
+    // fast set only; the loop and the offline timer keep asking, so the passes never stop.
+    OCTBootstrapPace (^passPace)(NSInteger) = self.passPace;
+
+    if (passPace) {
+        switch (passPace((NSInteger)[OCTBootstrapPlanner connectedHostsInReport:report].count)) {
+            case OCTBootstrapPaceSkip:
+                OCTLogVerbose(@"bootstrap pass (%@): restricted network, waits for the slow pace", reason);
+                return;
+            case OCTBootstrapPaceFastOnly:
+                slowPace = YES;
+                fastOnly = YES;
+                break;
+            case OCTBootstrapPaceFull:
+                break;
+        }
+    }
+
     NSArray<OCTNode *> *nodes = [self passNodes];
     OCTBootstrapPass *pass = [self.planner planPassWithNodes:nodes
-                                                relaysReport:[tox connectedTCPRelaysReport]
+                                                relaysReport:report
                                                           at:started
                                                     fastOnly:fastOnly
                                                         ipv6:OCTBootstrapHasGlobalIPv6()];
@@ -484,9 +506,10 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
                                                                       settling:pass.settlingRelays
                                                                        resting:pass.restingRelays]];
 
-    OCTLogInfo(@"bootstrap pass (%@%@): udp=%lu/%lu relays=[%@] connected=%lu settling=%lu resting=%lu ms=%.0f",
+    OCTLogInfo(@"bootstrap pass (%@%@%@): udp=%lu/%lu relays=[%@] connected=%lu settling=%lu resting=%lu ms=%.0f",
                reason,
                fastOnly ? @", fast set" : @"",
+               slowPace ? @", restricted network" : @"",
                (unsigned long)udpSent,
                (unsigned long)udpTotal,
                [pass.relayEndpoints componentsJoinedByString:@", "],

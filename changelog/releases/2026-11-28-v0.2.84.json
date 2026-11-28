@@ -1,0 +1,33 @@
+{
+  "version": "0.2.84",
+  "date": "2026-11-28",
+  "title": "Long texts, the tap on a quote and the caption of several photos, on Android",
+  "summary": "On Android a very long text no longer freezes the app, the tap on a reply's quote takes you to the message it answers, and the caption of several photos sent to a group shows under the last photo at once. Android gets 0.2.84; the desktop stays at 0.2.83 and the iPhone at TestFlight build 143019 (1.4.34).",
+  "commits": [],
+  "changes": [
+    {
+      "severity": "important",
+      "title": "Android: a very long text no longer freezes the app",
+      "description": "Sending a very long text to one person, one that goes as many messages, did nothing for seconds and then Android offered to close the app: every part was written on the screen's own thread. The parts now go out one after the other in the background; the field clears at once, and a part that cannot go gives the rest of the text back to the field.",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "important",
+      "title": "Android: the tap on a reply's quote finds its message",
+      "description": "A tap on the quote in a reply did nothing, or stopped short of the message it answers. It now brings that message to the middle of the chat and highlights it; when the chat no longer holds the message, it says so under the field.",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "important",
+      "title": "Android: the caption of several photos shows at once in groups",
+      "description": "Several photos sent to a group with a caption showed no caption on the phone that sent them for minutes, while the photos went one after another, and it was lost if the app was closed meanwhile. The caption now stands under the last photo at once and goes to the members right after that photo.",
+      "platforms": [
+        "android"
+      ]
+    }
+  ]
+}

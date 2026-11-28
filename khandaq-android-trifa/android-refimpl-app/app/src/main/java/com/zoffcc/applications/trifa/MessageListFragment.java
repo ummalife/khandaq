@@ -1149,10 +1149,16 @@ public class MessageListFragment extends Fragment
             return;
         }
 
+        // KHANDAQ (inbox #46): the message comes to the middle and glows; a quote whose message the chat
+        // does not hold says so (ReplyTargetJump).
         final int position = adapter.findPositionForReply(replyMeta);
         if (position >= 0)
         {
-            listingsView.smoothScrollToPosition(position);
+            ReplyTargetJump.show(listingsView, position);
+        }
+        else
+        {
+            ReplyTargetJump.notInChat(getContext());
         }
     }
 }

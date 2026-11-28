@@ -795,6 +795,8 @@ enum class Text
     SettingsLogCopy,
     SettingsLogSaved,
     SettingsLogCopied,
+    SettingsDiagnosticsCopy,
+    SettingsDiagnosticsCopied,
     SettingsLogFailedTitle,
     SettingsLogFilter,
     SettingsLogNote,

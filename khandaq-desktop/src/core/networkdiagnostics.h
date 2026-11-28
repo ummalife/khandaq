@@ -50,4 +50,98 @@ public:
      * order: the ones tox_add_tcp_relay adds, which the groups take theirs from.
      */
     static std::vector<Relay> friendRelays(const QByteArray& report);
+
+    /** KHANDAQ (28.11.2026, C10): a relay such a report lists, and what uses it. */
+    struct RelayUse
+    {
+        Relay relay;
+        /** Our node's own connections: the friends' part of the report. */
+        bool node = false;
+        /** The groups: the part of the report under them. */
+        bool groups = false;
+    };
+    /** The relays of such a report, each once and in its order, with what uses them. */
+    static std::vector<RelayUse> relayUses(const QByteArray& report);
+
+    /**
+     * KHANDAQ (28.11.2026, C10): one bootstrap pass as Core::bootstrapDht ran it, for "Copy
+     * diagnostics": when, of which kind and why, how long it took, and its counts.
+     */
+    struct PassRecord
+    {
+        /** When it began: wall clock, milliseconds since the epoch. */
+        qint64 wallMs = 0;
+        /** It asked the fast set only; every node of the list otherwise. */
+        bool fastOnly = false;
+        /** What asked for it, as the event log names it: start, offline, manual... */
+        QString reason;
+        qint64 tookMs = 0;
+        /** The UDP bootstraps toxcore took, of those the pass asked for. */
+        int udpAccepted = 0;
+        int udpTotal = 0;
+        /** The relays toxcore took. */
+        int relaysAdded = 0;
+        /** The relays of our node that were connected when it began. */
+        int connected = 0;
+        /** The relays whose handshake might still have been on its way when it began. */
+        int settling = 0;
+        int resting = 0;
+    };
+    /** The passes "Copy diagnostics" keeps: the last ones, enough to see how they are paced. */
+    static constexpr int keptPasses = 12;
+    static void recordPass(const PassRecord& pass);
+    /** The last keptPasses passes, the oldest first. */
+    static std::vector<PassRecord> recentPasses();
+
+    /** A relay toxcore reports connected, as "Copy diagnostics" says it: never its address. */
+    struct DiagnosedRelay
+    {
+        /** As the node list tiers it ("ru", "other", "hosting"); "unlisted" for a node it lacks. */
+        QString tier;
+        quint16 port = 0;
+        /** One of the fast set of the list. */
+        bool fast = false;
+        bool node = false;
+        bool groups = false;
+    };
+
+    /** What "Copy diagnostics" says (diagnosticsReport). */
+    struct Diagnostics
+    {
+        /** Wall clock, milliseconds since the epoch, and the offset of local time from UTC then. */
+        qint64 nowWallMs = 0;
+        int utcOffsetSeconds = 0;
+        QString app;
+        QString os;
+        QString toxcore;
+        QString qt;
+        QString sodium;
+        /** How long this process has run; -1 when unknown. */
+        qint64 uptimeMs = -1;
+        /** A TOX_CONNECTION value: none, a TCP relay or direct UDP. */
+        int selfConnection = 0;
+        /** Wall clock: since when our node is online, or offline; -1 when unknown. */
+        qint64 sinceWallMs = -1;
+        bool internet = false;
+        /** toxcore runs with UDP; with TCP only otherwise. */
+        bool udp = true;
+        bool ipv6 = true;
+        /** The proxy toxcore goes through: "none", "socks5" or "http". */
+        QString proxy;
+        int reconnectAttempt = 0;
+        std::vector<DiagnosedRelay> relays;
+        std::vector<PassRecord> passes;
+    };
+    /** The clock now, and the app, the system and the libraries of this process. */
+    static Diagnostics describeApp();
+    /**
+     * KHANDAQ (28.11.2026, C10): the text "Copy diagnostics" in Settings, Network puts on the
+     * clipboard, for support, in the format the three clients share (sections of key=value lines,
+     * as NetworkDiagnosticsReport on Android): the app and its versions, the node's state, its
+     * transport and proxy, the relays connected with their tier and port, and the last passes with
+     * their timings. States and counts only, never an address, a key or a name; nothing is sent.
+     */
+    static QString diagnosticsReport(const Diagnostics& now);
+    /** A span as the report says it: "45s", "3m10s", "1h02m", "2d03h"; "unknown" when negative. */
+    static QString duration(qint64 ms);
 };

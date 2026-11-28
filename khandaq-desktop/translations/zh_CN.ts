@@ -3558,6 +3558,16 @@
         <translation>日志已复制</translation>
     </message>
     <message>
+        <source>Copy diagnostics</source>
+        <comment>Settings, Network: button beside the log; the network as the app sees it, as text for support</comment>
+        <translation>复制诊断信息</translation>
+    </message>
+    <message>
+        <source>Diagnostics copied</source>
+        <comment>Settings, Network: toast</comment>
+        <translation>诊断信息已复制</translation>
+    </message>
+    <message>
         <source>The log wasn&apos;t saved</source>
         <comment>Settings, Network: title of the error</comment>
         <translation>日志未保存</translation>

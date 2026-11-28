@@ -19,7 +19,9 @@
 
 #include "src/core/networkdiagnostics.h"
 
+#include <QDateTime>
 #include <QRegularExpression>
+#include <QSysInfo>
 #include <QtTest/QtTest>
 
 /**
@@ -39,6 +41,12 @@ private slots:
     void otherLinesAreNotRelays();
     void friendRelaysAreTheOnesOfTheFriendsPart();
     void supportReportHasStatesAndCountsButNoAddresses();
+    void relayUsesSayWhatUsesEachRelay();
+    void diagnosticsSayTheNetworkButNoAddress();
+    void diagnosticsOfANodeOnlineOrJustStarted();
+    void onlyTheLastPassesAreKept();
+    void spansAreShort();
+    void theAppIsDescribed();
 
 private:
     /** A report as toxcore leaves it: the text in a buffer of zero bytes of the size it asks for. */
@@ -211,6 +219,192 @@ void TestNetworkDiagnostics::supportReportHasStatesAndCountsButNoAddresses()
     const QString offline = NetworkDiagnostics::supportReport(now);
     QVERIFY(offline.contains(QStringLiteral("\nself_connection=none\n")));
     QVERIFY(offline.contains(QStringLiteral("\ninternet=no\n")));
+}
+
+void TestNetworkDiagnostics::relayUsesSayWhatUsesEachRelay()
+{
+    // KHANDAQ (28.11.2026, C10): each relay once, in its order, with what uses it.
+    const QByteArray text = "FRS:=================\n"
+                            "port=  443 ip=95.181.230.108\n"
+                            "port= 3389 ip=198.51.100.20\n"
+                            "port=  443 ip=95.181.230.108\n"
+                            "FRS:NUM:3\n"
+                            "GRP:=================\n"
+                            "port=  443 ip=95.181.230.108\n"
+                            "port=33445 ip=2001:db8::1\n"
+                            "GRP:NUM:2\n"
+                            "END:=================\n";
+    const std::vector<NetworkDiagnostics::RelayUse> uses =
+        NetworkDiagnostics::relayUses(report(text));
+    QCOMPARE(uses.size(), size_t{3});
+    QCOMPARE(uses[0].relay.host, QStringLiteral("95.181.230.108"));
+    QCOMPARE(uses[0].relay.port, quint16{443});
+    QVERIFY(uses[0].node && uses[0].groups);
+    QCOMPARE(uses[1].relay.host, QStringLiteral("198.51.100.20"));
+    QCOMPARE(uses[1].relay.port, quint16{3389});
+    QVERIFY(uses[1].node && !uses[1].groups);
+    QCOMPARE(uses[2].relay.host, QStringLiteral("2001:db8::1"));
+    QVERIFY(!uses[2].node && uses[2].groups);
+    QVERIFY(NetworkDiagnostics::relayUses(QByteArray()).empty());
+}
+
+void TestNetworkDiagnostics::diagnosticsSayTheNetworkButNoAddress()
+{
+    NetworkDiagnostics::Diagnostics now;
+    // 28.11.2026, 18:05:12 UTC, read in Moscow.
+    now.nowWallMs =
+        QDateTime(QDate(2026, 11, 28), QTime(18, 5, 12), Qt::UTC).toMSecsSinceEpoch();
+    now.utcOffsetSeconds = 3 * 3600;
+    now.app = QStringLiteral("v0.2.82 (1e416c1a7f3b)");
+    now.os = QStringLiteral("macOS 26.1 (darwin 25.6.0, arm64)");
+    now.toxcore = QStringLiteral("0.2.20");
+    now.qt = QStringLiteral("5.15.19");
+    now.sodium = QStringLiteral("1.0.20");
+    now.uptimeMs = (62 * 60 + 5) * 1000;
+    now.selfConnection = 0;
+    now.sinceWallMs = now.nowWallMs - 190 * 1000;
+    now.internet = true;
+    now.udp = false;
+    now.ipv6 = true;
+    now.proxy = QStringLiteral("socks5");
+    now.reconnectAttempt = 4;
+    const auto relay = [](const char* tier, quint16 port, bool fast, bool node, bool groups) {
+        NetworkDiagnostics::DiagnosedRelay made;
+        made.tier = QLatin1String(tier);
+        made.port = port;
+        made.fast = fast;
+        made.node = node;
+        made.groups = groups;
+        return made;
+    };
+    now.relays = {relay("ru", 443, true, true, true), relay("unlisted", 33445, false, false, true),
+                  relay("other", 3389, false, true, false)};
+    NetworkDiagnostics::PassRecord first;
+    first.wallMs = now.nowWallMs - 30 * 1000;
+    first.reason = QStringLiteral("start");
+    first.tookMs = 3;
+    first.udpAccepted = 14;
+    first.udpTotal = 14;
+    first.relaysAdded = 6;
+    NetworkDiagnostics::PassRecord second;
+    second.wallMs = now.nowWallMs - 15 * 1000;
+    second.reason = QStringLiteral("offline");
+    second.tookMs = 1;
+    second.udpAccepted = 13;
+    second.udpTotal = 14;
+    second.relaysAdded = 4;
+    second.connected = 1;
+    second.settling = 2;
+    second.resting = 1;
+    now.passes = {first, second};
+
+    const QString said = NetworkDiagnostics::diagnosticsReport(now);
+    QCOMPARE(said, QStringLiteral("--- khandaq network diagnostics ---\n"
+                                  "time=2026-11-28 21:05:12 +0300\n"
+                                  "app=v0.2.82 (1e416c1a7f3b)\n"
+                                  "os=macOS 26.1 (darwin 25.6.0, arm64)\n"
+                                  "toxcore=0.2.20 qt=5.15.19 sodium=1.0.20\n"
+                                  "uptime=1h02m\n"
+                                  "--- network ---\n"
+                                  "self_connection=none\n"
+                                  "offline_for=3m10s\n"
+                                  "internet=yes\n"
+                                  "transport=tcp_only\n"
+                                  "ipv6=yes\n"
+                                  "proxy=socks5\n"
+                                  "reconnect_attempt=4\n"
+                                  "--- relays ---\n"
+                                  "relays=3\n"
+                                  "relay tier=ru port=443 fast=yes use=node+groups\n"
+                                  "relay tier=unlisted port=33445 fast=no use=groups\n"
+                                  "relay tier=other port=3389 fast=no use=node\n"
+                                  "--- passes, the last 2 ---\n"
+                                  "pass=21:04:42 gap=- kind=full reason=start took_ms=3 "
+                                  "udp=14/14 relays_added=6 connected=0 settling=0 resting=0\n"
+                                  "pass=21:04:57 gap=15s kind=full reason=offline took_ms=1 "
+                                  "udp=13/14 relays_added=4 connected=1 settling=2 resting=1\n"));
+
+    // Neither an address of either family nor a key: the tiers and the ports say enough.
+    QVERIFY(!said.contains(QRegularExpression(QStringLiteral("\\b\\d{1,3}(\\.\\d{1,3}){3}\\b"))));
+    QVERIFY(!said.contains(QStringLiteral("::")));
+    QVERIFY(!said.contains(QRegularExpression(QStringLiteral("([0-9a-fA-F]{1,4}:){4,}"))));
+    QVERIFY(!said.contains(QRegularExpression(QStringLiteral("[0-9A-Fa-f]{32}"))));
+    QVERIFY(!said.contains(QStringLiteral("ip=")));
+}
+
+void TestNetworkDiagnostics::diagnosticsOfANodeOnlineOrJustStarted()
+{
+    NetworkDiagnostics::Diagnostics now;
+    now.nowWallMs = QDateTime(QDate(2026, 11, 28), QTime(9, 0), Qt::UTC).toMSecsSinceEpoch();
+    now.selfConnection = 2;
+    now.sinceWallMs = now.nowWallMs - (2 * 86400 + 3 * 3600) * 1000LL;
+    now.udp = true;
+    now.proxy = QStringLiteral("none");
+    // What a library or the system writes stays on its line; what it does not write is unknown.
+    now.os = QStringLiteral(" Linux\nMint ");
+    const QString online = NetworkDiagnostics::diagnosticsReport(now);
+    QVERIFY(online.contains(QStringLiteral("\ntime=2026-11-28 09:00:00 +0000\n")));
+    QVERIFY(online.contains(QStringLiteral("\nself_connection=udp\nonline_for=2d03h\n")));
+    QVERIFY(online.contains(QStringLiteral("\ninternet=no\ntransport=udp\n")));
+    QVERIFY(online.contains(QStringLiteral("\nos=Linux Mint\n")));
+    QVERIFY(online.contains(QStringLiteral("\napp=unknown\n")));
+    QVERIFY(online.contains(QStringLiteral("\ntoxcore=unknown qt=unknown sodium=unknown\n")));
+    QVERIFY(online.contains(QStringLiteral("\nuptime=unknown\n")));
+    QVERIFY(online.contains(QStringLiteral("\nproxy=none\n")));
+    QVERIFY(online.endsWith(QStringLiteral("\n--- relays ---\nrelays=0\n"
+                                           "--- passes, the last 0 ---\n")));
+
+    now.selfConnection = 1;
+    now.sinceWallMs = -1;
+    now.utcOffsetSeconds = -(4 * 3600 + 30 * 60);
+    const QString started = NetworkDiagnostics::diagnosticsReport(now);
+    QVERIFY(started.contains(QStringLiteral("\ntime=2026-11-28 04:30:00 -0430\n")));
+    QVERIFY(started.contains(QStringLiteral("\nself_connection=tcp\nonline_for=since start\n")));
+}
+
+void TestNetworkDiagnostics::onlyTheLastPassesAreKept()
+{
+    for (int i = 0; i < NetworkDiagnostics::keptPasses + 3; ++i) {
+        NetworkDiagnostics::PassRecord pass;
+        pass.wallMs = 1000LL * i;
+        pass.reason = QString::number(i);
+        NetworkDiagnostics::recordPass(pass);
+    }
+    const std::vector<NetworkDiagnostics::PassRecord> kept = NetworkDiagnostics::recentPasses();
+    QCOMPARE(kept.size(), static_cast<size_t>(NetworkDiagnostics::keptPasses));
+    // The oldest first.
+    QCOMPARE(kept.front().reason, QStringLiteral("3"));
+    QCOMPARE(kept.back().reason, QString::number(NetworkDiagnostics::keptPasses + 2));
+}
+
+void TestNetworkDiagnostics::spansAreShort()
+{
+    QCOMPARE(NetworkDiagnostics::duration(0), QStringLiteral("0s"));
+    QCOMPARE(NetworkDiagnostics::duration(45999), QStringLiteral("45s"));
+    QCOMPARE(NetworkDiagnostics::duration(60000), QStringLiteral("1m00s"));
+    QCOMPARE(NetworkDiagnostics::duration(190000), QStringLiteral("3m10s"));
+    QCOMPARE(NetworkDiagnostics::duration(3600000), QStringLiteral("1h00m"));
+    QCOMPARE(NetworkDiagnostics::duration(3720000), QStringLiteral("1h02m"));
+    QCOMPARE(NetworkDiagnostics::duration(86400000), QStringLiteral("1d00h"));
+    QCOMPARE(NetworkDiagnostics::duration((2 * 86400 + 3 * 3600) * 1000LL),
+             QStringLiteral("2d03h"));
+    QCOMPARE(NetworkDiagnostics::duration(-1), QStringLiteral("unknown"));
+}
+
+void TestNetworkDiagnostics::theAppIsDescribed()
+{
+    const qint64 before = QDateTime::currentMSecsSinceEpoch();
+    const NetworkDiagnostics::Diagnostics app = NetworkDiagnostics::describeApp();
+    QVERIFY(app.nowWallMs >= before);
+    QVERIFY(app.nowWallMs <= QDateTime::currentMSecsSinceEpoch());
+    QCOMPARE(app.utcOffsetSeconds, QDateTime::fromMSecsSinceEpoch(app.nowWallMs).offsetFromUtc());
+    QVERIFY(!app.app.isEmpty());
+    QVERIFY2(app.os.contains(QSysInfo::kernelType()), qPrintable(app.os));
+    const QRegularExpression version(QStringLiteral("^\\d+\\.\\d+\\.\\d+$"));
+    QVERIFY2(version.match(app.toxcore).hasMatch(), qPrintable(app.toxcore));
+    QCOMPARE(app.qt, QString::fromLatin1(qVersion()));
+    QVERIFY(!app.sodium.isEmpty());
+    QVERIFY(app.uptimeMs >= 0);
 }
 
 QTEST_GUILESS_MAIN(TestNetworkDiagnostics)

@@ -3668,6 +3668,16 @@
         <translation>تم نسخ السجل</translation>
     </message>
     <message>
+        <source>Copy diagnostics</source>
+        <comment>Settings, Network: button beside the log; the network as the app sees it, as text for support</comment>
+        <translation>نسخ معلومات التشخيص</translation>
+    </message>
+    <message>
+        <source>Diagnostics copied</source>
+        <comment>Settings, Network: toast</comment>
+        <translation>تم نسخ معلومات التشخيص</translation>
+    </message>
+    <message>
         <source>The log wasn&apos;t saved</source>
         <comment>Settings, Network: title of the error</comment>
         <translation>لم يتم حفظ السجل</translation>

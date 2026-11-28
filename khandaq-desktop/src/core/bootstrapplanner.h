@@ -85,6 +85,8 @@ public:
         std::vector<Target> relays;
         /** How many relays rest after failed passes. */
         int resting = 0;
+        /** KHANDAQ (28.11.2026, C10): how many added before might still be on their way. */
+        int settling = 0;
     };
 
     /** A relay toxcore holds a connection to, as tox_get_all_tcp_relays reports it. */
@@ -110,6 +112,8 @@ public:
      * relays with an IPv4 address, at most 2 of one network.
      */
     static std::vector<const DhtServer*> ordered(const QList<DhtServer>& nodes);
+    /** KHANDAQ (28.11.2026, C10): the fast set of the nodes, the head of ordered. */
+    static std::vector<const DhtServer*> fastSet(const QList<DhtServer>& nodes);
     /** The node of the list a connected relay is, or nullptr for one the list does not have. */
     static const DhtServer* nodeOf(const QList<DhtServer>& nodes, const Link& link);
     /** The wait until the next pass: offlinePassMs, give or take 30 %; uniform is in [0, 1). */

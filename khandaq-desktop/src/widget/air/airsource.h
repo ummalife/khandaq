@@ -100,6 +100,11 @@ public:
     Air::Nodes nodes() const;
     /** The network part of the log for support (NetworkDiagnostics::supportReport). */
     QString networkReport() const;
+    /**
+     * KHANDAQ (28.11.2026, C10): the text of "Copy diagnostics" in Settings, Network
+     * (NetworkDiagnostics::diagnosticsReport), as the node and this computer say it now.
+     */
+    QString networkDiagnostics() const;
 #ifdef KHANDAQ_SCREENSHOT_HOOK
     /**
      * The walk runs where the computer always has a network: this makes the node read it as gone,

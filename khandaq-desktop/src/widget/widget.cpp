@@ -5647,7 +5647,7 @@ void Widget::showStatusMenu(const QPoint& globalPos)
  * card accept|decline <words> | newgroup [contact] | joingroup [text] | private <member> |
  * groupask <member>|moderator|member|observer|remove | sendfile <title>|<path> |
  * access microphone|camera granted|undecided|denied | voicefile <path>|off |
- * network offline|online|report <path> |
+ * network offline|online|report <path>|diagnostics <path> |
  * waitband <words>|<ms> | band hold|leave|open | minimize | restore | link <address> | clear |
  * quote <text> | spoken list|log | grab <file.png> | grabpopup <file.png> |
  * frames <count> <ms> <path prefix> | audit <label> | idle <ms> <label> |
@@ -5773,6 +5773,7 @@ void Widget::runShotScript(const QString& path)
                 // network offline: the node reads this computer's network as gone, as without one.
                 // network online: as it is again. The band of no network follows both.
                 // network report <path>: the network part of the log for support, into a file.
+                // network diagnostics <path>: what Copy diagnostics copies, into a file.
                 if (rest == QStringLiteral("offline") || rest == QStringLiteral("online")) {
                     airSource->setNetworkForWalk(rest == QStringLiteral("online"));
                     // The next step comes at once, so a grab after a short wait catches the
@@ -5783,6 +5784,12 @@ void Widget::runShotScript(const QString& path)
                     if (!report.open(QIODevice::WriteOnly | QIODevice::Truncate)
                         || report.write(airSource->networkReport().toUtf8()) < 0) {
                         qWarning() << "Network report not saved:" << report.fileName();
+                    }
+                } else if (rest.startsWith(QStringLiteral("diagnostics "))) {
+                    QFile diagnostics(rest.mid(12));
+                    if (!diagnostics.open(QIODevice::WriteOnly | QIODevice::Truncate)
+                        || diagnostics.write(airSource->networkDiagnostics().toUtf8()) < 0) {
+                        qWarning() << "Network diagnostics not saved:" << diagnostics.fileName();
                     }
                 } else {
                     qWarning() << "No network state named" << rest;

@@ -3602,6 +3602,16 @@
         <translation>Журнал скопирован</translation>
     </message>
     <message>
+        <source>Copy diagnostics</source>
+        <comment>Settings, Network: button beside the log; the network as the app sees it, as text for support</comment>
+        <translation>Скопировать диагностику</translation>
+    </message>
+    <message>
+        <source>Diagnostics copied</source>
+        <comment>Settings, Network: toast</comment>
+        <translation>Диагностика скопирована</translation>
+    </message>
+    <message>
         <source>The log wasn&apos;t saved</source>
         <comment>Settings, Network: title of the error</comment>
         <translation>Журнал не сохранён</translation>

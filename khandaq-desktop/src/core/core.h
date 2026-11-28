@@ -374,6 +374,13 @@ public slots:
      * the node: call it through a queued connection from elsewhere.
      */
     void reconnect();
+    /**
+     * KHANDAQ (28.11.2026, C10): what the node says of the network now, for "Copy diagnostics"
+     * (NetworkDiagnostics::diagnosticsReport): its link and since when, its transport and proxy,
+     * the relays toxcore reports connected with what the node list says of them, and the last
+     * passes. Whether the computer has internet is the caller's to fill in.
+     */
+    NetworkDiagnostics::Diagnostics networkDiagnostics() const;
 
 signals:
     void connected();
@@ -838,6 +845,13 @@ private:
     BootstrapPlanner bootstrapPlanner;
     /** toxcore runs with IPv6: the profile asks for it and the port could be bound with it. */
     bool toxIpv6 = true;
+    /** KHANDAQ (28.11.2026, C10): toxcore runs with UDP, and the proxy it goes through. */
+    bool toxUdp = true;
+    QString toxProxy = QStringLiteral("none");
+    /** The node list of the last pass, with its names resolved: the tiers of the relays. */
+    QList<DhtServer> passNodes;
+    /** Wall clock: since when our node is online, or offline; -1 before the first look. */
+    qint64 selfLinkSinceMs = -1;
     struct ResolvedHost
     {
         QStringList ipv4;

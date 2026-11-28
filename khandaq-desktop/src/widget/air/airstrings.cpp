@@ -829,6 +829,9 @@ const Source sources[] = {
     {Text::SettingsLogCopy, QT_TRANSLATE_NOOP3("Air", "Copy the log", "Settings, Network: button")},
     {Text::SettingsLogSaved, QT_TRANSLATE_NOOP3("Air", "Log saved", "Settings, Network: toast")},
     {Text::SettingsLogCopied, QT_TRANSLATE_NOOP3("Air", "Log copied", "Settings, Network: toast")},
+    // KHANDAQ (28.11.2026, C10): the state of the network as text for support; nothing is sent.
+    {Text::SettingsDiagnosticsCopy, QT_TRANSLATE_NOOP3("Air", "Copy diagnostics", "Settings, Network: button beside the log; the network as the app sees it, as text for support")},
+    {Text::SettingsDiagnosticsCopied, QT_TRANSLATE_NOOP3("Air", "Diagnostics copied", "Settings, Network: toast")},
     {Text::SettingsLogFailedTitle, QT_TRANSLATE_NOOP3("Air", "The log wasn't saved", "Settings, Network: title of the error")},
     {Text::SettingsLogFilter, QT_TRANSLATE_NOOP3("Air", "Log (*.log)", "Settings, Network: file type of a saved log; keep (*.log)")},
     {Text::SettingsLogNote, QT_TRANSLATE_NOOP3("Air", "Technical details of the app and its connection, if support asks for them.", "Settings, Network: under the buttons of the log")},

@@ -207,6 +207,8 @@ private:
     QString supportLog() const;
     void saveLog();
     void copyLog();
+    /** KHANDAQ (28.11.2026, C10): the network as the node says it, as text on the clipboard. */
+    void copyDiagnostics();
     void askRestoreNetwork();
 
     Settings& settings;

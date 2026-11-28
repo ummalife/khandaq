@@ -215,17 +215,26 @@ void TestBootstrapPlanner::aRelayOnItsWayIsNotAddedAgain()
     }
     BootstrapPlanner planner;
     BootstrapPlanner::Options options;
-    QCOMPARE(relaysOf(planner.plan(nodes, {}, options, 0)),
+    const Pass first = planner.plan(nodes, {}, options, 0);
+    QCOMPARE(relaysOf(first),
              (QStringList{QStringLiteral("198.51.100.1 443"), QStringLiteral("198.51.100.2 443")}));
+    QCOMPARE(first.settling, 0);
     // A second pass a moment later, as a change of network asks: toxcore still holds the first
     // two keys, so the pass goes to the next ones.
-    QCOMPARE(relaysOf(planner.plan(nodes, {}, options, 1000)),
+    const Pass second = planner.plan(nodes, {}, options, 1000);
+    QCOMPARE(relaysOf(second),
              (QStringList{QStringLiteral("198.51.100.3 443"), QStringLiteral("198.51.100.4 443")}));
-    QVERIFY(planner.plan(nodes, {}, options, 2000).relays.empty());
+    // KHANDAQ (28.11.2026, C10): "Copy diagnostics" says how many were still on their way.
+    QCOMPARE(second.settling, 2);
+    const Pass third = planner.plan(nodes, {}, options, 2000);
+    QVERIFY(third.relays.empty());
+    QCOMPARE(third.settling, 4);
     // Once toxcore had the time for their handshake, the first two come again, on their next port
     // if they had one.
-    QCOMPARE(relaysOf(planner.plan(nodes, {}, options, afterHandshake)),
+    const Pass fourth = planner.plan(nodes, {}, options, afterHandshake);
+    QCOMPARE(relaysOf(fourth),
              (QStringList{QStringLiteral("198.51.100.1 443"), QStringLiteral("198.51.100.2 443")}));
+    QCOMPARE(fourth.settling, 0);
 }
 
 void TestBootstrapPlanner::aRelayThatFailedTwoPassesRestsFiveMinutes()
@@ -290,6 +299,12 @@ void TestBootstrapPlanner::tierOrderWithTheFastSetFirst()
     QCOMPARE(order, (QStringList{QStringLiteral("198.51.100.5"), QStringLiteral("198.51.100.4"),
                                  QStringLiteral("198.51.100.3"), QStringLiteral("198.51.100.6"),
                                  QStringLiteral("198.51.100.2"), QStringLiteral("198.51.100.1")}));
+    // KHANDAQ (28.11.2026, C10): the fast set is the head of that order.
+    QStringList fast;
+    for (const DhtServer* const each : BootstrapPlanner::fastSet(nodes)) {
+        fast << each->ipv4;
+    }
+    QCOMPARE(fast, (QStringList{QStringLiteral("198.51.100.5"), QStringLiteral("198.51.100.4")}));
     BootstrapPlanner planner;
     QCOMPARE(relaysOf(planner.plan(nodes, {}, BootstrapPlanner::Options(), 0)),
              (QStringList{QStringLiteral("198.51.100.5 443"), QStringLiteral("198.51.100.4 443"),
@@ -322,6 +337,11 @@ void TestBootstrapPlanner::aListWithoutFastNodesGetsAFastSet()
              (QStringList{QStringLiteral("2001:db8::1"), QStringLiteral("198.51.100.4"),
                           QStringLiteral("198.51.100.5"), QStringLiteral("198.51.100.12"),
                           QStringLiteral("198.51.100.13")}));
+    QStringList fast;
+    for (const DhtServer* const each : BootstrapPlanner::fastSet(nodes)) {
+        fast << each->ipv4;
+    }
+    QCOMPARE(fast, order.mid(0, 8));
 }
 
 void TestBootstrapPlanner::emptyPortsAreNeverARelay()

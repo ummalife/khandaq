@@ -119,14 +119,10 @@ bool relayTarget(const DhtServer& node, int attempt, bool ipv6, BootstrapPlanner
     *target = targetOf(node, address.host, port, address.ipv6);
     return true;
 }
-} // namespace
 
-bool BootstrapPlanner::isRelay(const DhtServer& node)
-{
-    return node.statusTcp && !node.tcpPorts.empty();
-}
-
-std::vector<const DhtServer*> BootstrapPlanner::ordered(const QList<DhtServer>& nodes)
+/** The nodes by tier, list order within one, with those of the fast set apart from the others. */
+void splitFastSet(const QList<DhtServer>& nodes, std::vector<const DhtServer*>* fast,
+                  std::vector<const DhtServer*>* others)
 {
     std::vector<const DhtServer*> byTier;
     byTier.reserve(static_cast<size_t>(nodes.size()));
@@ -137,22 +133,42 @@ std::vector<const DhtServer*> BootstrapPlanner::ordered(const QList<DhtServer>& 
                      [](const DhtServer* a, const DhtServer* b) { return a->tier < b->tier; });
     const bool marked = std::any_of(byTier.cbegin(), byTier.cend(),
                                     [](const DhtServer* node) { return node->fast; });
-    std::vector<const DhtServer*> fast;
-    std::vector<const DhtServer*> others;
     QHash<QString, int> perNetwork;
     for (const DhtServer* const node : byTier) {
         bool inFastSet = node->fast;
         if (!marked) {
             const QString network = networkOf(*node);
-            inFastSet = static_cast<int>(fast.size()) < fastSetSize && isRelay(*node)
-                        && !ipv4Of(*node).isEmpty() && perNetwork.value(network) < relaysPerNetwork;
+            inFastSet = static_cast<int>(fast->size()) < BootstrapPlanner::fastSetSize
+                        && BootstrapPlanner::isRelay(*node) && !ipv4Of(*node).isEmpty()
+                        && perNetwork.value(network) < BootstrapPlanner::relaysPerNetwork;
             if (inFastSet) {
                 ++perNetwork[network];
             }
         }
-        (inFastSet ? fast : others).push_back(node);
+        (inFastSet ? fast : others)->push_back(node);
     }
+}
+} // namespace
+
+bool BootstrapPlanner::isRelay(const DhtServer& node)
+{
+    return node.statusTcp && !node.tcpPorts.empty();
+}
+
+std::vector<const DhtServer*> BootstrapPlanner::ordered(const QList<DhtServer>& nodes)
+{
+    std::vector<const DhtServer*> fast;
+    std::vector<const DhtServer*> others;
+    splitFastSet(nodes, &fast, &others);
     fast.insert(fast.end(), others.cbegin(), others.cend());
+    return fast;
+}
+
+std::vector<const DhtServer*> BootstrapPlanner::fastSet(const QList<DhtServer>& nodes)
+{
+    std::vector<const DhtServer*> fast;
+    std::vector<const DhtServer*> others;
+    splitFastSet(nodes, &fast, &others);
     return fast;
 }
 
@@ -221,6 +237,11 @@ BootstrapPlanner::Pass BootstrapPlanner::plan(const QList<DhtServer>& nodes,
                 relay.failures = 0;
                 relay.restsUntilMs = nowMs + restMs;
             }
+        }
+    }
+    for (const Relay& relay : relays) {
+        if (relay.addedAtMs >= 0) {
+            ++pass.settling;
         }
     }
 

@@ -326,6 +326,19 @@ ToxCorePtr Core::makeToxCore(const QByteArray& savedata, const ICoreSettings& se
     assert(core->tox != nullptr);
     // Without the IPv6 the port could not be bound with, IPv6 addresses are of no use.
     core->toxIpv6 = toxOptions->getIPv6Enabled();
+    // KHANDAQ (28.11.2026, C10): as toxcore runs, for "Copy diagnostics": a proxy forces TCP only.
+    core->toxUdp = tox_options_get_udp_enabled(*toxOptions);
+    switch (tox_options_get_proxy_type(*toxOptions)) {
+    case TOX_PROXY_TYPE_HTTP:
+        core->toxProxy = QStringLiteral("http");
+        break;
+    case TOX_PROXY_TYPE_SOCKS5:
+        core->toxProxy = QStringLiteral("socks5");
+        break;
+    case TOX_PROXY_TYPE_NONE:
+        core->toxProxy = QStringLiteral("none");
+        break;
+    }
 
     // create CoreFile
     core->file = CoreFile::makeCoreFile(core.get(), core->tox.get(), core->coreLoopLock);
@@ -562,6 +575,9 @@ bool Core::checkConnection()
         emit disconnected();
     }
 
+    if (selfLinkSinceMs < 0 || toxConnected != isConnected) {
+        selfLinkSinceMs = QDateTime::currentMSecsSinceEpoch();
+    }
     isConnected = toxConnected;
     const int connection = static_cast<int>(selfConnection);
     if (connection != lastSelfConnection) {
@@ -574,6 +590,9 @@ bool Core::checkConnection()
 void Core::onNetworkChanged()
 {
     ASSERT_CORE_THREAD;
+    // KHANDAQ (28.11.2026, C10): as every other pass, with the loop held: the window reads what
+    // the passes leave (networkDiagnostics).
+    QMutexLocker ml{&coreLoopLock};
 
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
     if (now - lastNetworkRebootstrapMs < 500) {
@@ -629,6 +648,34 @@ void Core::countRelays()
         lastRelays = relays;
         emit relaysChanged(relays);
     }
+}
+
+NetworkDiagnostics::Diagnostics Core::networkDiagnostics() const
+{
+    QMutexLocker ml{&coreLoopLock};
+    NetworkDiagnostics::Diagnostics now = NetworkDiagnostics::describeApp();
+    now.selfConnection = static_cast<int>(tox_self_get_connection_status(tox.get()));
+    now.sinceWallMs = selfLinkSinceMs;
+    now.udp = toxUdp;
+    now.ipv6 = toxIpv6;
+    now.proxy = toxProxy;
+    now.reconnectAttempt = ReconnectBackoff::instance().currentAttempt();
+    // The report of this fork (tox.h): a buffer of that size, cleared to zero bytes.
+    QByteArray report(NetworkDiagnostics::relayReportSize, '\0');
+    tox_get_all_tcp_relays(tox.get(), report.data());
+    const std::vector<const DhtServer*> fast = BootstrapPlanner::fastSet(passNodes);
+    for (const NetworkDiagnostics::RelayUse& use : NetworkDiagnostics::relayUses(report)) {
+        const DhtServer* const node = BootstrapPlanner::nodeOf(passNodes, use.relay);
+        NetworkDiagnostics::DiagnosedRelay relay;
+        relay.tier = node ? DhtServer::tierName(node->tier) : QStringLiteral("unlisted");
+        relay.port = use.relay.port;
+        relay.fast = node && std::find(fast.cbegin(), fast.cend(), node) != fast.cend();
+        relay.node = use.node;
+        relay.groups = use.groups;
+        now.relays.push_back(relay);
+    }
+    now.passes = NetworkDiagnostics::recentPasses();
+    return now;
 }
 
 std::vector<BootstrapPlanner::Link> Core::connectedRelays() const
@@ -714,6 +761,13 @@ void Core::bootstrapDht(const QString& reason)
 {
     ASSERT_CORE_THREAD;
 
+    QElapsedTimer took;
+    took.start();
+    // KHANDAQ (28.11.2026, C10): what "Copy diagnostics" says of the pass.
+    NetworkDiagnostics::PassRecord record;
+    record.wallMs = QDateTime::currentMSecsSinceEpoch();
+    record.reason = reason;
+
     bootstrapClock.start();
     nextBootstrapMs = BootstrapPlanner::nextPassMs(QRandomGenerator::global()->generateDouble());
 
@@ -722,24 +776,35 @@ void Core::bootstrapDht(const QString& reason)
         qWarning() << "No bootstrap node list";
         return;
     }
+    passNodes = nodes;
+    const std::vector<BootstrapPlanner::Link> links = connectedRelays();
     BootstrapPlanner::Options options;
     options.ipv6 = toxIpv6;
-    const BootstrapPlanner::Pass pass =
-        bootstrapPlanner.plan(nodes, connectedRelays(), options, monotonicMs());
+    const BootstrapPlanner::Pass pass = bootstrapPlanner.plan(nodes, links, options, monotonicMs());
+    record.connected = static_cast<int>(links.size());
+    record.settling = pass.settling;
+    record.resting = pass.resting;
+    record.udpTotal = static_cast<int>(pass.udp.size());
 
     for (const BootstrapPlanner::Target& target : pass.udp) {
         const QByteArray host = target.host.toLatin1();
         Tox_Err_Bootstrap error;
         tox_bootstrap(tox.get(), host.constData(), target.port, target.publicKey.getData(), &error);
-        PARSE_ERR(error);
+        if (PARSE_ERR(error)) {
+            ++record.udpAccepted;
+        }
     }
     for (const BootstrapPlanner::Target& target : pass.relays) {
         const QByteArray host = target.host.toLatin1();
         Tox_Err_Bootstrap error;
         tox_add_tcp_relay(tox.get(), host.constData(), target.port, target.publicKey.getData(),
                           &error);
-        PARSE_ERR(error);
+        if (PARSE_ERR(error)) {
+            ++record.relaysAdded;
+        }
     }
+    record.tookMs = took.elapsed();
+    NetworkDiagnostics::recordPass(record);
     // Counts only: the log for support names no address.
     NetworkDiagnostics::logEvent(
         QStringLiteral("bootstrap_pass"),

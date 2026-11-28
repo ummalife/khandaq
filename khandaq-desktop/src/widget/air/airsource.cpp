@@ -645,6 +645,13 @@ QString AirSource::networkReport() const
     return NetworkDiagnostics::supportReport(snapshot);
 }
 
+QString AirSource::networkDiagnostics() const
+{
+    NetworkDiagnostics::Diagnostics now = core.networkDiagnostics();
+    now.internet = networkState() != Air::NetworkState::Offline;
+    return NetworkDiagnostics::diagnosticsReport(now);
+}
+
 #ifdef KHANDAQ_SCREENSHOT_HOOK
 void AirSource::setNetworkForWalk(bool present)
 {

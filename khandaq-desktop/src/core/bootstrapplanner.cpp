@@ -64,6 +64,19 @@ QString ipv6Of(const DhtServer& node)
     return literal(node.ipv6, QAbstractSocket::IPv6Protocol);
 }
 
+/** KHANDAQ (28.11.2026, rule 7): IPv4 is of use everywhere but on an IPv6-only network. */
+bool withIpv4(const BootstrapPlanner::Options& options)
+{
+    return !options.ipv6 || !options.ipv6Only;
+}
+
+/** Whether toxcore can reach the node on an address of a family of use. */
+bool reachable(const DhtServer& node, const BootstrapPlanner::Options& options)
+{
+    return (withIpv4(options) && !ipv4Of(node).isEmpty())
+           || (options.ipv6 && !ipv6Of(node).isEmpty());
+}
+
 /** The network a node counts for in the caps: its ASN, or the node alone when it names none. */
 QString networkOf(const DhtServer& node)
 {
@@ -91,15 +104,17 @@ BootstrapPlanner::Target targetOf(const DhtServer& node, const QString& host, qu
 
 /**
  * Where the attempt-th attempt reaches a relay. A node of the ru or other tier uses both its
- * families, one after the other; a hosting node keeps to IPv4, or to IPv6 when it has no IPv4.
+ * families, one after the other; a hosting node keeps to IPv4, or to IPv6 when it has no IPv4. On
+ * an IPv6-only network every node keeps to IPv6.
  */
-bool relayTarget(const DhtServer& node, int attempt, bool ipv6, BootstrapPlanner::Target* target)
+bool relayTarget(const DhtServer& node, int attempt, const BootstrapPlanner::Options& options,
+                 BootstrapPlanner::Target* target)
 {
     if (node.tcpPorts.empty()) {
         return false;
     }
-    const QString v4 = ipv4Of(node);
-    const QString v6 = ipv6 ? ipv6Of(node) : QString();
+    const QString v4 = withIpv4(options) ? ipv4Of(node) : QString();
+    const QString v6 = options.ipv6 ? ipv6Of(node) : QString();
     struct Address
     {
         QString host;
@@ -140,8 +155,9 @@ void splitFastSet(const QList<DhtServer>& nodes, std::vector<const DhtServer*>* 
         bool inFastSet = node->fast;
         if (!marked) {
             const QString network = networkOf(*node);
+            // KHANDAQ (28.11.2026, rule 9): of IPv4 or of IPv6 alone, as the list comes.
             inFastSet = static_cast<int>(fast->size()) < BootstrapPlanner::fastSetSize
-                        && BootstrapPlanner::isRelay(*node) && !ipv4Of(*node).isEmpty()
+                        && BootstrapPlanner::isRelay(*node)
                         && perNetwork.value(network) < BootstrapPlanner::relaysPerNetwork;
             if (inFastSet) {
                 ++perNetwork[network];
@@ -267,8 +283,10 @@ BootstrapPlanner::Pass BootstrapPlanner::plan(const QList<DhtServer>& nodes,
     std::vector<const DhtServer*> order = ordered(nodes);
     if (options.fastOnly) {
         std::vector<const DhtServer*> fast = fastSet(nodes);
-        // A user's list of UDP nodes alone has none: its passes must not stop asking.
-        if (!fast.empty()) {
+        // A user's list of UDP nodes alone has none, and on an IPv6-only network a fast set of IPv4
+        // alone reaches nothing: its passes must not stop asking.
+        const auto ofUse = [&options](const DhtServer* node) { return reachable(*node, options); };
+        if (std::any_of(fast.cbegin(), fast.cend(), ofUse)) {
             order.swap(fast);
         }
     }
@@ -278,7 +296,7 @@ BootstrapPlanner::Pass BootstrapPlanner::plan(const QList<DhtServer>& nodes,
         const QString network = networkOf(node);
         Target target;
         if (perNetwork.value(network) >= relaysPerNetwork
-            || !relayTarget(node, relay.attempts, options.ipv6, &target)) {
+            || !relayTarget(node, relay.attempts, options, &target)) {
             return;
         }
         ++perNetwork[network];
@@ -334,13 +352,14 @@ BootstrapPlanner::Pass BootstrapPlanner::plan(const QList<DhtServer>& nodes,
         }
     }
 
-    // UDP: the ru and other nodes on both families, then a few hosting nodes by turns.
+    // UDP: the ru and other nodes on both families, then a few hosting nodes by turns; on an
+    // IPv6-only network, IPv6 alone.
     std::vector<Target> hosting;
     for (const DhtServer* const node : order) {
         if (!node->statusUdp) {
             continue;
         }
-        const QString v4 = ipv4Of(*node);
+        const QString v4 = withIpv4(options) ? ipv4Of(*node) : QString();
         const QString v6 = options.ipv6 ? ipv6Of(*node) : QString();
         if (node->tier == DhtServer::Tier::Hosting) {
             if (!v4.isEmpty() || !v6.isEmpty()) {

@@ -126,6 +126,11 @@ public:
         /** toxcore runs with UDP; with TCP only otherwise. */
         bool udp = true;
         bool ipv6 = true;
+        /**
+         * KHANDAQ (28.11.2026, rule 7): the network has IPv6 and no route to IPv4, so the passes
+         * ask every node on IPv6 (Core::ipv6OnlyPasses).
+         */
+        bool ipv6Only = false;
         /** The proxy toxcore goes through: "none", "socks5" or "http". */
         QString proxy;
         /**

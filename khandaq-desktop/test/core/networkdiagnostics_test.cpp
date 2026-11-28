@@ -313,6 +313,7 @@ void TestNetworkDiagnostics::diagnosticsSayTheNetworkButNoAddress()
                                   "internet=yes\n"
                                   "transport=tcp_only\n"
                                   "ipv6=yes\n"
+                                  "ipv6_only=no\n"
                                   "proxy=socks5\n"
                                   "restricted=no episodes=0\n"
                                   "reconnect_attempt=4\n"
@@ -342,6 +343,8 @@ void TestNetworkDiagnostics::diagnosticsOfANodeOnlineOrJustStarted()
     now.selfConnection = 2;
     now.sinceWallMs = now.nowWallMs - (2 * 86400 + 3 * 3600) * 1000LL;
     now.udp = true;
+    // KHANDAQ (28.11.2026, rule 7): on an IPv6-only network every node is asked on IPv6.
+    now.ipv6Only = true;
     now.proxy = QStringLiteral("none");
     // What a library or the system writes stays on its line; what it does not write is unknown.
     now.os = QStringLiteral(" Linux\nMint ");
@@ -353,7 +356,8 @@ void TestNetworkDiagnostics::diagnosticsOfANodeOnlineOrJustStarted()
     QVERIFY(online.contains(QStringLiteral("\napp=unknown\n")));
     QVERIFY(online.contains(QStringLiteral("\ntoxcore=unknown qt=unknown sodium=unknown\n")));
     QVERIFY(online.contains(QStringLiteral("\nuptime=unknown\n")));
-    QVERIFY(online.contains(QStringLiteral("\nproxy=none\nrestricted=unknown\n")));
+    QVERIFY(online.contains(
+        QStringLiteral("\nipv6=yes\nipv6_only=yes\nproxy=none\nrestricted=unknown\n")));
     QVERIFY(online.endsWith(QStringLiteral("\n--- relays ---\nrelays=0\n"
                                            "--- passes, the last 0 ---\n")));
 

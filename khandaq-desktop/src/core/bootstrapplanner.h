@@ -41,6 +41,8 @@
  *   address changes family from one attempt to the next, and moves to its next port once both
  *   families had the port. toxcore keeps one connection per relay key, the first address added
  *   winning: a pass adds a key once, and not again while its handshake may still be on its way.
+ * - On a network with IPv6 and no route to IPv4 (Options::ipv6Only) every node, hosting too, is
+ *   asked on its IPv6 address alone, and one without is left out.
  * - At most 6 new relays a pass, at most 2 of one network (ASN); a node without an ASN, such as one
  *   of a user's list, is a network of its own.
  * - A relay that failed 2 passes in a row rests for 5 minutes.
@@ -119,6 +121,12 @@ public:
          * fast set only, by the same rules. A list without a fast set gives every node its turn.
          */
         bool fastOnly = false;
+        /**
+         * KHANDAQ (28.11.2026, rule 7): the system has IPv6 and no route to IPv4, as an IPv6-only
+         * network with NAT64. toxcore makes no NAT64 address of an IPv4 literal: every node is
+         * asked on IPv6, and one without is left out. Of no effect while ipv6 is false.
+         */
+        bool ipv6Only = false;
     };
 
     /** The next pass, at nowMs of a monotonic clock. */
@@ -134,8 +142,8 @@ public:
     static bool isRelay(const DhtServer& node);
     /**
      * The nodes in the order passes try them: by tier, the fast set first, list order otherwise. A
-     * list that marks no node as fast gets the fast set the generator would give it: the first 8
-     * relays with an IPv4 address, at most 2 of one network.
+     * list that marks no node as fast, an older or a user's file, falls back to its first 8 relays,
+     * at most 2 of one network (rule 9, of IPv6 alone too since 28.11.2026).
      */
     static std::vector<const DhtServer*> ordered(const QList<DhtServer>& nodes);
     /** KHANDAQ (28.11.2026, C10): the fast set of the nodes, the head of ordered. */

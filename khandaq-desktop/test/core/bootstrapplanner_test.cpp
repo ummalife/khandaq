@@ -103,6 +103,7 @@ private slots:
     void aSlowPassAsksTheFastSetOnly();
     void emptyPortsAreNeverARelay();
     void udpGoesToRuAndOtherFirstAndToTwoHostingNodesByTurns();
+    void anIpv6OnlyNetworkAsksEveryNodeOnIpv6();
     void namesNeverReachToxcore();
     void connectedRelaysAreKnownByTheirAddress();
     void passesComeWithinThirtyPercentOfFifteenSeconds();
@@ -411,7 +412,8 @@ void TestBootstrapPlanner::tierOrderWithTheFastSetFirst()
 
 void TestBootstrapPlanner::aListWithoutFastNodesGetsAFastSet()
 {
-    // A user's list marks nothing: the first 8 relays with IPv4, at most 2 of one network.
+    // A user's list marks nothing: its first 8 relays, at most 2 of one network, one of IPv6 alone
+    // too (rule 9, as amended 28.11.2026).
     QList<DhtServer> nodes;
     nodes << node(1, Tier::Other, 0, QString(), QStringLiteral("2001:db8::1"), {443});
     for (int i = 2; i <= 4; ++i) {
@@ -426,17 +428,17 @@ void TestBootstrapPlanner::aListWithoutFastNodesGetsAFastSet()
         order << (each->ipv4.isEmpty() ? each->ipv6 : each->ipv4);
     }
     QCOMPARE(order.mid(0, 8),
-             (QStringList{QStringLiteral("198.51.100.2"), QStringLiteral("198.51.100.3"),
-                          QStringLiteral("198.51.100.6"), QStringLiteral("198.51.100.7"),
-                          QStringLiteral("198.51.100.8"), QStringLiteral("198.51.100.9"),
-                          QStringLiteral("198.51.100.10"), QStringLiteral("198.51.100.11")}));
+             (QStringList{QStringLiteral("2001:db8::1"), QStringLiteral("198.51.100.2"),
+                          QStringLiteral("198.51.100.3"), QStringLiteral("198.51.100.6"),
+                          QStringLiteral("198.51.100.7"), QStringLiteral("198.51.100.8"),
+                          QStringLiteral("198.51.100.9"), QStringLiteral("198.51.100.10")}));
     QCOMPARE(order.mid(8),
-             (QStringList{QStringLiteral("2001:db8::1"), QStringLiteral("198.51.100.4"),
-                          QStringLiteral("198.51.100.5"), QStringLiteral("198.51.100.12"),
+             (QStringList{QStringLiteral("198.51.100.4"), QStringLiteral("198.51.100.5"),
+                          QStringLiteral("198.51.100.11"), QStringLiteral("198.51.100.12"),
                           QStringLiteral("198.51.100.13")}));
     QStringList fast;
     for (const DhtServer* const each : BootstrapPlanner::fastSet(nodes)) {
-        fast << each->ipv4;
+        fast << (each->ipv4.isEmpty() ? each->ipv6 : each->ipv4);
     }
     QCOMPARE(fast, order.mid(0, 8));
 }
@@ -534,6 +536,49 @@ void TestBootstrapPlanner::udpGoesToRuAndOtherFirstAndToTwoHostingNodesByTurns()
     for (const BootstrapPlanner::Target& target : ipv4Only.plan(nodes, {}, options, 1).udp) {
         QCOMPARE(target.port, quint16{33445});
     }
+}
+
+void TestBootstrapPlanner::anIpv6OnlyNetworkAsksEveryNodeOnIpv6()
+{
+    // KHANDAQ (28.11.2026, rule 7): IPv6 and no route to IPv4, as with NAT64. toxcore makes no
+    // NAT64 address of an IPv4 literal: every node is asked on IPv6, hosting ones too, and a node
+    // of IPv4 alone is left out.
+    const QList<DhtServer> nodes{
+        node(1, Tier::Ru, 64500, ip(1), QStringLiteral("2001:db8::1"), {443, 3389}),
+        node(2, Tier::Other, 64501, ip(2), QString(), {443}),
+        node(3, Tier::Hosting, 64502, ip(3), QStringLiteral("2001:db8::3"), {443}),
+        node(4, Tier::Hosting, 64503, ip(4), QStringLiteral("2001:db8::4"), {443}),
+        node(5, Tier::Hosting, 64504, ip(5), QString(), {443})};
+    BootstrapPlanner::Options options;
+    options.ipv6Only = true;
+    BootstrapPlanner planner;
+    const Pass first = planner.plan(nodes, {}, options, 0);
+    QCOMPARE(relaysOf(first),
+             (QStringList{QStringLiteral("2001:db8::1 443"), QStringLiteral("2001:db8::3 443"),
+                          QStringLiteral("2001:db8::4 443")}));
+    QCOMPARE(udpOf(first),
+             (QStringList{QStringLiteral("2001:db8::1"), QStringLiteral("2001:db8::3"),
+                          QStringLiteral("2001:db8::4")}));
+    // The ports go round on the one family.
+    QCOMPARE(relaysOf(planner.plan(nodes, {}, options, afterJudging)),
+             (QStringList{QStringLiteral("2001:db8::1 3389"), QStringLiteral("2001:db8::3 443"),
+                          QStringLiteral("2001:db8::4 443")}));
+
+    // A slow pass of the restricted-network mode: a fast set of IPv4 alone reaches nothing here, so
+    // the pass asks every node.
+    QList<DhtServer> marked = nodes;
+    marked[1].fast = true;
+    marked[4].fast = true;
+    BootstrapPlanner::Options slow = options;
+    slow.fastOnly = true;
+    BootstrapPlanner slowPlanner;
+    QCOMPARE(relaysOf(slowPlanner.plan(marked, {}, slow, 0)), relaysOf(first));
+
+    // toxcore without IPv6 has IPv4 alone, whatever the network.
+    BootstrapPlanner::Options withoutIpv6 = options;
+    withoutIpv6.ipv6 = false;
+    BootstrapPlanner ipv4Planner;
+    QCOMPARE(ipv4Planner.plan(nodes, {}, withoutIpv6, 0).relays.size(), size_t{5});
 }
 
 void TestBootstrapPlanner::namesNeverReachToxcore()

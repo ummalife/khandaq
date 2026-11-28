@@ -690,6 +690,12 @@ private:
      * True when another network came.
      */
     bool lookAtSystemNetwork();
+    /**
+     * KHANDAQ (28.11.2026, rule 7): the passes ask every node on IPv6. The system has IPv6 and no
+     * route to IPv4, and toxcore runs with IPv6 and without a proxy: a proxy reaches the nodes on a
+     * network of its own.
+     */
+    bool ipv6OnlyPasses() const;
     /** C5: back at the window after a sleep; the loop is held. */
     void resumeAfterSleep();
     /**
@@ -890,6 +896,11 @@ private:
     /** Which network it was, as a hash of its addresses (systemAddresses); 0 before a look. */
     uint systemNetworkPrint = 0;
     bool systemNetworkSeen = false;
+    /**
+     * KHANDAQ (28.11.2026, rule 7): the system has IPv6 and no route to IPv4, as an IPv6-only
+     * network with NAT64. Looked at once a network.
+     */
+    bool systemIpv6Only = false;
     struct ResolvedHost
     {
         QStringList ipv4;

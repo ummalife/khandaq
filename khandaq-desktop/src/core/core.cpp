@@ -56,12 +56,14 @@
 #include <QVector>
 #include <QList>
 #include <QNetworkConfigurationManager>
+#include <QNetworkProxy>
 #include <QRandomGenerator>
 #include <QRegularExpression>
 #include <QSet>
 #include <QString>
 #include <QStringBuilder>
 #include <QStandardPaths>
+#include <QUdpSocket>
 
 #include <tox/tox.h>
 
@@ -138,6 +140,20 @@ QByteArray groupChatId(const Tox* tox, uint32_t groupNumber)
 bool groupSelfNameHeld(Tox_Err_Group_Self_Name_Set err)
 {
     return err == TOX_ERR_GROUP_SELF_NAME_SET_OK || err == TOX_ERR_GROUP_SELF_NAME_SET_FAIL_SEND;
+}
+
+/**
+ * KHANDAQ (28.11.2026, rule 7): whether the system has a route to IPv4 addresses, as Qt tells no
+ * routes. A UDP socket connected to an address of a documentation block (RFC 5737) sends nothing:
+ * the system only looks for a way there. With none, the connect fails, or a BSD system takes a
+ * loopback or link-local address for it, as on an IPv6-only network with NAT64.
+ */
+bool systemRoutesIpv4()
+{
+    QUdpSocket probe;
+    probe.setProxy(QNetworkProxy::NoProxy);
+    probe.connectToHost(QHostAddress(QStringLiteral("192.0.2.1")), 9);
+    return probe.state() == QAbstractSocket::ConnectedState && probe.localAddress().isGlobal();
 }
 
 // Defined with the friend-assisted join below.
@@ -686,6 +702,18 @@ bool Core::lookAtSystemNetwork()
     systemNetwork = !addresses.isEmpty();
     const uint print = qHash(addresses.join(QLatin1Char(' ')));
     const bool another = systemNetworkSeen && print != systemNetworkPrint;
+    if (!systemNetworkSeen || another) {
+        // An IPv6 network is the one written with colons (RestrictedNetworkMode::networkOf).
+        const bool withIpv6 =
+            std::any_of(addresses.cbegin(), addresses.cend(),
+                        [](const QString& address) { return address.contains(QLatin1Char(':')); });
+        const bool ipv6Only = withIpv6 && !systemRoutesIpv4();
+        if (ipv6Only != systemIpv6Only) {
+            systemIpv6Only = ipv6Only;
+            NetworkDiagnostics::logEvent(QStringLiteral("ipv6_only"),
+                                         ipv6Only ? QStringLiteral("yes") : QStringLiteral("no"));
+        }
+    }
     systemNetworkSeen = true;
     systemNetworkPrint = print;
     if (another) {
@@ -697,6 +725,11 @@ bool Core::lookAtSystemNetwork()
                                                    : QStringLiteral("no network"));
     }
     return another && systemNetwork;
+}
+
+bool Core::ipv6OnlyPasses() const
+{
+    return systemIpv6Only && toxIpv6 && toxProxy == QLatin1String("none");
 }
 
 void Core::resumeAfterSleep()
@@ -751,6 +784,7 @@ NetworkDiagnostics::Diagnostics Core::networkDiagnostics() const
     now.sinceWallMs = selfLinkSinceMs;
     now.udp = toxUdp;
     now.ipv6 = toxIpv6;
+    now.ipv6Only = ipv6OnlyPasses();
     now.proxy = toxProxy;
     now.restricted = restrictedMode.summary(monotonicMs());
     now.reconnectAttempt = ReconnectBackoff::instance().currentAttempt();
@@ -890,6 +924,7 @@ void Core::bootstrapDht(const QString& reason)
     BootstrapPlanner::Options options;
     options.ipv6 = toxIpv6;
     options.fastOnly = fastOnly;
+    options.ipv6Only = ipv6OnlyPasses();
     const BootstrapPlanner::Pass pass = bootstrapPlanner.plan(nodes, links, options, monotonicMs());
     record.connected = static_cast<int>(links.size());
     record.settling = pass.settling;

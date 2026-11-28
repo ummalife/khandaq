@@ -96,6 +96,25 @@ asn}` for every seed node, so Android can apply the rules below to the database 
    `KHANDAQ_BURST_UDP`/`KHANDAQ_BURST_TCP`, desktop `performKhandaqBootstrapBurst`) with the fast
    set. The fast set gives the first candidates; rules 3 to 6 still apply to it.
 
+**Liveness** (added after the review of the first implementation, 28.11.2026). The rules above
+must never leave a client that stops trying:
+
+10. "Enough relays" counts only while the node itself is connected. While its own connection status is
+    none, connected relays do not stop new ones: every pass still adds 1 or 2 relays, from ASNs that
+    none of the connected relays belongs to. A relay can complete its handshake and then freeze, and
+    toxcore reconnects it to the same address, so "connected" alone proves nothing.
+11. A pass never ends with no TCP candidate while nothing is connected. When every relay is resting,
+    take the 1 or 2 whose rest ends first (the ASN cap still holds).
+12. Judge a relay failed no sooner than 15 s after it was added. toxcore gives a relay that never
+    connected 10 s (`TCP_CONNECTION_TIMEOUT`, in whole seconds, checked on a later iteration) and
+    silently drops an add for a relay key it still holds, so a relay re-added inside that window is
+    neither a new attempt nor a failure.
+13. A network change, the app coming to the foreground, a push wake and the user's "Reconnect"
+    start over at full speed whenever the node is not connected: clear the rests, reset the pass
+    count and the backoff.
+14. The restricted-network clock (3 minutes with a network but no relay and no DHT) restarts only
+    when the node itself connects, not when a relay does.
+
 Android seeds its tables only when they are empty, so an existing install keeps the list it was
 first seeded with. `DEFAULTS_VERSION` rises whenever the generator changes a seed row: an install
 that stored a different version re-seeds both default tables, and leaves the custom bootstrap

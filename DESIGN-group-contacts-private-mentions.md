@@ -46,8 +46,9 @@ than this drops them: its dispatcher knows only its own ids.
 **A taps "Add to contacts" on member B** (the member sheet, the member's screen, or the New contact
 line holding B's group key, see below):
 
-1. B must be online in the group now; otherwise the place says
-   "B is offline in this group: ask again when they are back" and nothing is sent.
+1. B must be online in the group now; otherwise the offer waits for B and goes the first time B is
+   online there, with "The request goes when «B» is back in «G»." (DESIGN-contact-ids.md §3, which
+   replaced "ask again when they are back" on 29.11.2026).
 2. A sends the offer to B, keeps it as a pending offer `{group id, B's group key, B's group name,
    nonce, time}` on disk for 30 days (a new offer to the same member replaces the old one), and says
    "Request sent: B will be in your contacts once they accept".
@@ -89,7 +90,8 @@ contact. Use Add to contacts.".
 **The New contact line** (command line, New contact screen) that holds 64 hex characters equal to
 the group key of a member in one of our groups shows, instead of "12 characters missing", the row
 "«B» in the group «G»: Send a contact request", which runs the offer above. (A group key of the same
-length keeps its "Join the group" row.)
+length keeps its "Join the group" row.) DESIGN-contact-ids.md §3 says what the line shows for every
+other key of 64 characters, and who counts as a member there.
 
 ## 2. Private messages in the group feed
 

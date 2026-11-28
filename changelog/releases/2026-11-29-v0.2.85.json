@@ -1,0 +1,44 @@
+{
+  "version": "0.2.85",
+  "date": "2026-11-29",
+  "title": "A steadier connection, in Russia above all",
+  "summary": "Android and the desktop try nodes in Russia first and never stop trying; when nothing gets through for 3 minutes, they say so and keep trying at a calmer pace. Both can copy a network diagnostic without addresses or names, and Android can connect through your own SOCKS5 proxy. Android and the desktop get 0.2.85; the iPhone stays at TestFlight build 143019 (1.4.34).",
+  "commits": [],
+  "changes": [
+    {
+      "severity": "important",
+      "title": "Connection: nodes in Russia first, and no end to trying",
+      "description": "Android and the desktop take the nodes they connect through from one shared list, in tiers: nodes in Russia first, then other networks, then large hosting providers, which Russian filtering often slows or blocks. They change ports and address families from one try to the next, take at most two relays of one provider in a pass, let a relay that failed twice rest for 5 minutes, and never stop trying while there is internet. On a network with IPv6 only they use the nodes' IPv6 addresses, and the desktop no longer looks up node names on its core thread.",
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "important",
+      "title": "No connection through this internet: the app says so",
+      "description": "When the device has internet but Khandaq has not connected for 3 minutes, the line under your name says there is no connection through this internet, and the Network screen explains once that on mobile internet in Russia this usually means restrictions. Khandaq keeps trying every 2 to 5 minutes and goes back to full speed when the network changes or you connect again. While a proxy is set, this mode is off.",
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Copy diagnostics on the Network screen",
+      "description": "Android's Network screen and the desktop's Settings, Network can copy a network diagnostic for support: states and counts only, never an address, a key or a name. It goes to the clipboard and nowhere else. The logs no longer hold the addresses of relays or proxies, and the desktop's support log no longer holds the addresses of group members.",
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Android: connect through your own SOCKS5 proxy",
+      "description": "In the settings, next to Tor, you can set your own SOCKS5 proxy by IP address and port, such as the local port of v2rayNG, NekoBox or Hiddify. The Network screen shows whether it answers, and from the next start Khandaq connects through it, by relays only. The proxy must not ask for a password; Tor, your own proxy and Direct connections only exclude one another, each saying why.",
+      "platforms": [
+        "android"
+      ]
+    }
+  ]
+}

@@ -128,6 +128,11 @@ public:
         bool ipv6 = true;
         /** The proxy toxcore goes through: "none", "socks5" or "http". */
         QString proxy;
+        /**
+         * KHANDAQ (28.11.2026, C5): the restricted-network mode, as RestrictedNetworkMode::summary
+         * says it.
+         */
+        QString restricted;
         int reconnectAttempt = 0;
         std::vector<DiagnosedRelay> relays;
         std::vector<PassRecord> passes;
@@ -138,8 +143,9 @@ public:
      * KHANDAQ (28.11.2026, C10): the text "Copy diagnostics" in Settings, Network puts on the
      * clipboard, for support, in the format the three clients share (sections of key=value lines,
      * as NetworkDiagnosticsReport on Android): the app and its versions, the node's state, its
-     * transport and proxy, the relays connected with their tier and port, and the last passes with
-     * their timings. States and counts only, never an address, a key or a name; nothing is sent.
+     * transport and proxy, the restricted-network mode, the relays connected with their tier and
+     * port, and the last passes with their timings. States and counts only, never an address, a key
+     * or a name; nothing is sent.
      */
     static QString diagnosticsReport(const Diagnostics& now);
     /** A span as the report says it: "45s", "3m10s", "1h02m", "2d03h"; "unknown" when negative. */

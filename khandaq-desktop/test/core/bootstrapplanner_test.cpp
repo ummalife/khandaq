@@ -97,6 +97,7 @@ private slots:
     void aNewNetworkEndsTheRests();
     void tierOrderWithTheFastSetFirst();
     void aListWithoutFastNodesGetsAFastSet();
+    void aSlowPassAsksTheFastSetOnly();
     void emptyPortsAreNeverARelay();
     void udpGoesToRuAndOtherFirstAndToTwoHostingNodesByTurns();
     void namesNeverReachToxcore();
@@ -342,6 +343,43 @@ void TestBootstrapPlanner::aListWithoutFastNodesGetsAFastSet()
         fast << each->ipv4;
     }
     QCOMPARE(fast, order.mid(0, 8));
+}
+
+/**
+ * KHANDAQ (28.11.2026, C5): a slow pass of the restricted-network mode asks the fast set only,
+ * relays and UDP alike; a list without a fast set asks every node, so the passes never stop.
+ */
+void TestBootstrapPlanner::aSlowPassAsksTheFastSetOnly()
+{
+    const QList<DhtServer> nodes{node(1, Tier::Hosting, 64501, ip(1), QString(), {443}),
+                                 node(2, Tier::Other, 64502, ip(2), QString(), {443}),
+                                 node(3, Tier::Ru, 64503, ip(3), QString(), {443}, true, true),
+                                 node(4, Tier::Other, 64504, ip(4), QString(), {443}, true, true)};
+    BootstrapPlanner::Options slow;
+    slow.fastOnly = true;
+    BootstrapPlanner planner;
+    const Pass pass = planner.plan(nodes, {}, slow, 0);
+    QCOMPARE(relaysOf(pass),
+             (QStringList{QStringLiteral("198.51.100.3 443"), QStringLiteral("198.51.100.4 443")}));
+    QCOMPARE(udpOf(pass), (QStringList{ip(3), ip(4)}));
+    // The next slow pass goes on with the ports of the fast set.
+    QCOMPARE(relaysOf(planner.plan(nodes, {}, slow, afterHandshake)),
+             (QStringList{QStringLiteral("198.51.100.3 443"), QStringLiteral("198.51.100.4 443")}));
+
+    // At full speed the same list asks every node.
+    BootstrapPlanner full;
+    const Pass all = full.plan(nodes, {}, BootstrapPlanner::Options(), 0);
+    QCOMPARE(relaysOf(all),
+             (QStringList{QStringLiteral("198.51.100.3 443"), QStringLiteral("198.51.100.4 443"),
+                          QStringLiteral("198.51.100.2 443"), QStringLiteral("198.51.100.1 443")}));
+    QCOMPARE(udpOf(all), (QStringList{ip(3), ip(4), ip(2), ip(1)}));
+
+    // A list of UDP nodes alone has no fast set: a slow pass asks every node all the same.
+    const QList<DhtServer> udpOnly{node(5, Tier::Other, 64505, ip(5), QString(), {}),
+                                   node(6, Tier::Ru, 64506, ip(6), QString(), {})};
+    QVERIFY(BootstrapPlanner::fastSet(udpOnly).empty());
+    BootstrapPlanner udpPlanner;
+    QCOMPARE(udpOf(udpPlanner.plan(udpOnly, {}, slow, 0)), (QStringList{ip(6), ip(5)}));
 }
 
 void TestBootstrapPlanner::emptyPortsAreNeverARelay()

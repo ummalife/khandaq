@@ -44,6 +44,7 @@ private slots:
     void relayUsesSayWhatUsesEachRelay();
     void diagnosticsSayTheNetworkButNoAddress();
     void diagnosticsOfANodeOnlineOrJustStarted();
+    void theRestrictedModeAndItsSlowPassesAreSaid();
     void onlyTheLastPassesAreKept();
     void spansAreShort();
     void theAppIsDescribed();
@@ -267,6 +268,7 @@ void TestNetworkDiagnostics::diagnosticsSayTheNetworkButNoAddress()
     now.udp = false;
     now.ipv6 = true;
     now.proxy = QStringLiteral("socks5");
+    now.restricted = QStringLiteral("no episodes=0");
     now.reconnectAttempt = 4;
     const auto relay = [](const char* tier, quint16 port, bool fast, bool node, bool groups) {
         NetworkDiagnostics::DiagnosedRelay made;
@@ -312,6 +314,7 @@ void TestNetworkDiagnostics::diagnosticsSayTheNetworkButNoAddress()
                                   "transport=tcp_only\n"
                                   "ipv6=yes\n"
                                   "proxy=socks5\n"
+                                  "restricted=no episodes=0\n"
                                   "reconnect_attempt=4\n"
                                   "--- relays ---\n"
                                   "relays=3\n"
@@ -350,7 +353,7 @@ void TestNetworkDiagnostics::diagnosticsOfANodeOnlineOrJustStarted()
     QVERIFY(online.contains(QStringLiteral("\napp=unknown\n")));
     QVERIFY(online.contains(QStringLiteral("\ntoxcore=unknown qt=unknown sodium=unknown\n")));
     QVERIFY(online.contains(QStringLiteral("\nuptime=unknown\n")));
-    QVERIFY(online.contains(QStringLiteral("\nproxy=none\n")));
+    QVERIFY(online.contains(QStringLiteral("\nproxy=none\nrestricted=unknown\n")));
     QVERIFY(online.endsWith(QStringLiteral("\n--- relays ---\nrelays=0\n"
                                            "--- passes, the last 0 ---\n")));
 
@@ -360,6 +363,41 @@ void TestNetworkDiagnostics::diagnosticsOfANodeOnlineOrJustStarted()
     const QString started = NetworkDiagnostics::diagnosticsReport(now);
     QVERIFY(started.contains(QStringLiteral("\ntime=2026-11-28 04:30:00 -0430\n")));
     QVERIFY(started.contains(QStringLiteral("\nself_connection=tcp\nonline_for=since start\n")));
+}
+
+/**
+ * KHANDAQ (28.11.2026, C5): the restricted-network mode as RestrictedNetworkMode::summary says it,
+ * and its slow passes, of the fast set only.
+ */
+void TestNetworkDiagnostics::theRestrictedModeAndItsSlowPassesAreSaid()
+{
+    NetworkDiagnostics::Diagnostics now;
+    now.nowWallMs = QDateTime(QDate(2026, 11, 28), QTime(18, 5, 12), Qt::UTC).toMSecsSinceEpoch();
+    now.sinceWallMs = now.nowWallMs - (8 * 60 + 10) * 1000;
+    now.proxy = QStringLiteral("none");
+    now.restricted = QStringLiteral("yes for=5m10s episodes=1 pace=slow next_pass_in=1m05s");
+    NetworkDiagnostics::PassRecord full;
+    full.wallMs = now.nowWallMs - 5 * 60 * 1000;
+    full.reason = QStringLiteral("offline");
+    NetworkDiagnostics::PassRecord slow;
+    slow.wallMs = now.nowWallMs - (2 * 60 + 5) * 1000;
+    slow.fastOnly = true;
+    slow.reason = QStringLiteral("restricted");
+    slow.udpAccepted = 6;
+    slow.udpTotal = 6;
+    slow.relaysAdded = 4;
+    now.passes = {full, slow};
+    const QString said = NetworkDiagnostics::diagnosticsReport(now);
+    QVERIFY2(said.contains(QStringLiteral(
+                 "\nproxy=none\nrestricted=yes for=5m10s episodes=1 pace=slow next_pass_in=1m05s\n"
+                 "reconnect_attempt=0\n")),
+             qPrintable(said));
+    QVERIFY2(said.contains(QStringLiteral("\npass=18:00:12 gap=- kind=full reason=offline ")),
+             qPrintable(said));
+    QVERIFY2(said.contains(QStringLiteral("\npass=18:03:07 gap=2m55s kind=fast reason=restricted "
+                                          "took_ms=0 udp=6/6 relays_added=4 connected=0 "
+                                          "settling=0 resting=0\n")),
+             qPrintable(said));
 }
 
 void TestNetworkDiagnostics::onlyTheLastPassesAreKept()

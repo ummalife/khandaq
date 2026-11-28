@@ -350,6 +350,11 @@
         <translation>нет сети: сообщения ждут</translation>
     </message>
     <message>
+        <source>no connection through this internet</source>
+        <comment>own node: the computer has a network, and for 3 minutes nothing got through it</comment>
+        <translation>нет связи через этот интернет</translation>
+    </message>
+    <message>
         <source>No network</source>
         <comment>band at the top of the window: the computer has had no network for 3 seconds</comment>
         <translation>Нет сети</translation>
@@ -3890,6 +3895,16 @@
         <source>This computer has no internet. New messages wait in transit and go once it is back.</source>
         <comment>Settings, Network: what having no network means</comment>
         <translation>У компьютера нет интернета. Новые сообщения ждут в пути и уйдут, когда он появится.</translation>
+    </message>
+    <message>
+        <source>No connection through this internet</source>
+        <comment>Settings, Network: the state of our node, a network that let nothing through for 3 minutes</comment>
+        <translation>Нет связи через этот интернет</translation>
+    </message>
+    <message>
+        <source>No connection to the Khandaq network through this internet. On mobile internet in Russia this usually means restrictions; Khandaq reconnects by itself on Wi-Fi or home internet.</source>
+        <comment>Settings, Network: the one hint of a restricted-network episode</comment>
+        <translation>Нет связи с сетью Khandaq через этот интернет. В мобильном интернете в России это обычно означает ограничения; на Wi-Fi или домашнем интернете Khandaq подключится сам.</translation>
     </message>
     <message>
         <source>Internet</source>

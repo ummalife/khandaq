@@ -65,11 +65,18 @@ enum class NetworkState
     Relay,
     /** The device has a network, Tox is not connected yet. */
     Connecting,
+    /**
+     * KHANDAQ (28.11.2026, C5): the device has a network, and for 3 minutes nothing got through it
+     * (RestrictedNetworkMode): a whitelist or a shutdown of mobile internet, usually. Tox keeps
+     * trying, slowly.
+     */
+    Restricted,
     /** No network at all: whatever is sent waits on this device. */
     Offline,
 };
 
-NetworkState networkState(int toxConnection, bool networkReachable);
+/** Connecting on a network that let nothing through for 3 minutes (restricted) is Restricted. */
+NetworkState networkState(int toxConnection, bool networkReachable, bool restricted = false);
 
 /** How the person or group behind a row can be reached right now. */
 struct Reach

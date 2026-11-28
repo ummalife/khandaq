@@ -48,13 +48,14 @@ NetworkReport NetworkReport::make(NetworkState state)
         report.link = Link::Relay;
         break;
     case NetworkState::Connecting:
+    case NetworkState::Restricted:
     case NetworkState::Offline:
         report.link = Link::None;
         break;
     }
     report.internet = state != NetworkState::Offline;
     report.live = state == NetworkState::Direct || state == NetworkState::Relay;
-    report.offersReconnect = state == NetworkState::Connecting;
+    report.offersReconnect = state == NetworkState::Connecting || state == NetworkState::Restricted;
     report.alarm = state == NetworkState::Offline;
     return report;
 }

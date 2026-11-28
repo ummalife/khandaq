@@ -229,8 +229,10 @@ ComposeHint ComposeHint::make(bool isSaved, bool contactExists, const Reach& rea
         hint.kind = Kind::Saved;
     } else if (!contactExists) {
         hint.kind = Kind::Empty;
-    } else if (self == NetworkState::Connecting || self == NetworkState::Offline) {
-        hint.kind = self == NetworkState::Connecting ? Kind::SelfConnecting : Kind::SelfOffline;
+    } else if (self == NetworkState::Connecting || self == NetworkState::Restricted
+               || self == NetworkState::Offline) {
+        // A restricted network: the app keeps connecting, more slowly (C5).
+        hint.kind = self == NetworkState::Offline ? Kind::SelfOffline : Kind::SelfConnecting;
         hint.dot = Dot::Transit;
     } else if (reach.isLive()) {
         hint.kind = Kind::Live;

@@ -480,8 +480,17 @@ void Core::process()
     // KHANDAQ (redesign E4): offline, the nodes are asked again every 15 seconds, give or take
     // 30 % since 28.11.2026. qTox counted loop turns instead and asked every 1.2 seconds or so,
     // resolving the names of the bootstrap nodes on this thread each time.
-    if (checkConnection()) {
+    const bool reached = checkConnection();
+    watchRestrictedNetwork(reached);
+    if (reached) {
         ReconnectBackoff::instance().reset();
+    } else if (restrictedMode.slow(monotonicMs())) {
+        // KHANDAQ (28.11.2026, C5): a network that let nothing through for 3 minutes is asked
+        // every 2 to 5 minutes, with the fast set only (bootstrapDht).
+        if (restrictedMode.slowPassDue(monotonicMs())) {
+            ReconnectBackoff::instance().noteAttempt(QStringLiteral("restricted_slow"), false);
+            bootstrapDht(QStringLiteral("restricted"));
+        }
     } else if (!bootstrapClock.isValid() || bootstrapClock.elapsed() >= nextBootstrapMs) {
         const bool first = !bootstrapClock.isValid();
         ReconnectBackoff::instance().noteAttempt(QStringLiteral("offline_periodic"), false);
@@ -593,6 +602,9 @@ void Core::onNetworkChanged()
     // KHANDAQ (28.11.2026, C10): as every other pass, with the loop held: the window reads what
     // the passes leave (networkDiagnostics).
     QMutexLocker ml{&coreLoopLock};
+    // KHANDAQ (28.11.2026, C5): whether it is another network, by its addresses: Qt also tells of
+    // a configuration that changed on the same one.
+    lookAtSystemNetwork();
 
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
     if (now - lastNetworkRebootstrapMs < 500) {
@@ -626,9 +638,73 @@ void Core::reconnect()
     ReconnectBackoff::instance().noteAttempt(QStringLiteral("manual"), true);
     NetworkDiagnostics::logEvent(QStringLiteral("reconnect_manual"),
                                  QStringLiteral("asked for in Settings"));
+    // KHANDAQ (28.11.2026, C5): asked for by the person: at full speed, on a restricted network
+    // too.
+    restrictedMode.resume(RestrictedNetworkMode::Resume::Manual, monotonicMs());
     // Asked for by the person: the relays that rest get their turn again.
     bootstrapPlanner.forgetFailures();
     bootstrapDht(QStringLiteral("manual"));
+}
+
+void Core::setInFront(bool front)
+{
+    ASSERT_CORE_THREAD;
+    QMutexLocker ml{&coreLoopLock};
+    if (wakeWatch.setFront(front)) {
+        resumeAfterSleep();
+    }
+}
+
+void Core::watchRestrictedNetwork(bool reached)
+{
+    if (wakeWatch.turn(QDateTime::currentMSecsSinceEpoch())) {
+        resumeAfterSleep();
+    }
+    // Online, the network lets the node through whatever it is: it is looked at offline only.
+    constexpr qint64 lookEveryMs = 5000;
+    if (!reached
+        && (!systemNetworkChecked.isValid() || systemNetworkChecked.elapsed() >= lookEveryMs)) {
+        lookAtSystemNetwork();
+    }
+    if (!restrictedMode.update(systemNetwork, reached, monotonicMs())) {
+        return;
+    }
+    const bool restricted = restrictedMode.restricted();
+    const QString episode = QStringLiteral("on episode=%1").arg(restrictedMode.episodes());
+    NetworkDiagnostics::logEvent(QStringLiteral("restricted_network"),
+                                 restricted ? episode : QStringLiteral("off"));
+    emit restrictedChanged(restricted);
+}
+
+void Core::lookAtSystemNetwork()
+{
+    systemNetworkChecked.start();
+    const QStringList addresses = RestrictedNetworkMode::systemAddresses();
+    systemNetwork = !addresses.isEmpty();
+    const uint print = qHash(addresses.join(QLatin1Char(' ')));
+    const bool another = systemNetworkSeen && print != systemNetworkPrint;
+    systemNetworkSeen = true;
+    systemNetworkPrint = print;
+    if (another) {
+        // What the network before let through says nothing of this one: it gets its own
+        // 3 minutes, at full speed.
+        restrictedMode.resume(RestrictedNetworkMode::Resume::NetworkChange, monotonicMs());
+        NetworkDiagnostics::logEvent(QStringLiteral("restricted_network"),
+                                     systemNetwork ? QStringLiteral("another network")
+                                                   : QStringLiteral("no network"));
+    }
+}
+
+void Core::resumeAfterSleep()
+{
+    if (!restrictedMode.resume(RestrictedNetworkMode::Resume::Foreground, monotonicMs())) {
+        return;
+    }
+    NetworkDiagnostics::logEvent(QStringLiteral("restricted_network"),
+                                 QStringLiteral("full speed: back at the window after a sleep"));
+    // The relays that failed did so before the sleep.
+    bootstrapPlanner.forgetFailures();
+    bootstrapDht(QStringLiteral("wake"));
 }
 
 void Core::countRelays()
@@ -644,6 +720,10 @@ void Core::countRelays()
     tox_get_all_tcp_relays(tox.get(), report.data());
     const int relays = NetworkDiagnostics::relayCount(report);
     lastGroupRelays = NetworkDiagnostics::groupRelayCount(report);
+    // KHANDAQ (28.11.2026, C5): a relay finished its handshake: this network lets the node through.
+    if (relays > 0) {
+        restrictedMode.relaysConnected(monotonicMs());
+    }
     if (relays != lastRelays) {
         lastRelays = relays;
         emit relaysChanged(relays);
@@ -659,6 +739,7 @@ NetworkDiagnostics::Diagnostics Core::networkDiagnostics() const
     now.udp = toxUdp;
     now.ipv6 = toxIpv6;
     now.proxy = toxProxy;
+    now.restricted = restrictedMode.summary(monotonicMs());
     now.reconnectAttempt = ReconnectBackoff::instance().currentAttempt();
     // The report of this fork (tox.h): a buffer of that size, cleared to zero bytes.
     QByteArray report(NetworkDiagnostics::relayReportSize, '\0');
@@ -761,11 +842,26 @@ void Core::bootstrapDht(const QString& reason)
 {
     ASSERT_CORE_THREAD;
 
+    // KHANDAQ (28.11.2026, C5): on a restricted network a pass comes every 2 to 5 minutes at
+    // most, with the fast set only; one asked for sooner waits for it.
+    const RestrictedNetworkMode::Pace pace =
+        restrictedMode.pace(monotonicMs(), QRandomGenerator::global()->generateDouble());
+    if (pace == RestrictedNetworkMode::Pace::Wait) {
+        NetworkDiagnostics::logEvent(
+            QStringLiteral("bootstrap_wait"),
+            QStringLiteral("reason=%1 next_in_ms=%2")
+                .arg(reason)
+                .arg(restrictedMode.nextSlowPassInMs(monotonicMs())));
+        return;
+    }
+    const bool fastOnly = pace == RestrictedNetworkMode::Pace::Slow;
+
     QElapsedTimer took;
     took.start();
     // KHANDAQ (28.11.2026, C10): what "Copy diagnostics" says of the pass.
     NetworkDiagnostics::PassRecord record;
     record.wallMs = QDateTime::currentMSecsSinceEpoch();
+    record.fastOnly = fastOnly;
     record.reason = reason;
 
     bootstrapClock.start();
@@ -780,6 +876,7 @@ void Core::bootstrapDht(const QString& reason)
     const std::vector<BootstrapPlanner::Link> links = connectedRelays();
     BootstrapPlanner::Options options;
     options.ipv6 = toxIpv6;
+    options.fastOnly = fastOnly;
     const BootstrapPlanner::Pass pass = bootstrapPlanner.plan(nodes, links, options, monotonicMs());
     record.connected = static_cast<int>(links.size());
     record.settling = pass.settling;
@@ -805,16 +902,18 @@ void Core::bootstrapDht(const QString& reason)
     }
     record.tookMs = took.elapsed();
     NetworkDiagnostics::recordPass(record);
-    // Counts only: the log for support names no address.
+    // Counts only: the log for support names no address. A slow pass is followed by the next
+    // slow one, unless something brings the passes back to full speed.
     NetworkDiagnostics::logEvent(
         QStringLiteral("bootstrap_pass"),
-        QStringLiteral("n=%1 reason=%2 udp=%3 relays=%4 resting=%5 next_in_ms=%6")
+        QStringLiteral("n=%1 reason=%2 kind=%3 udp=%4 relays=%5 resting=%6 next_in_ms=%7")
             .arg(pass.number)
             .arg(reason)
+            .arg(fastOnly ? QStringLiteral("fast") : QStringLiteral("full"))
             .arg(pass.udp.size())
             .arg(pass.relays.size())
             .arg(pass.resting)
-            .arg(nextBootstrapMs));
+            .arg(fastOnly ? restrictedMode.nextSlowPassInMs(monotonicMs()) : nextBootstrapMs));
 }
 
 void Core::onFriendRequest(Tox* tox, const uint8_t* cFriendPk, const uint8_t* cMessage,

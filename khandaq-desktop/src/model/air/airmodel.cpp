@@ -146,7 +146,7 @@ Filter filterFromName(const QString& name)
     return Filter::All;
 }
 
-NetworkState networkState(int toxConnection, bool networkReachable)
+NetworkState networkState(int toxConnection, bool networkReachable, bool restricted)
 {
     if (toxConnection == toxConnectionUdp) {
         return NetworkState::Direct;
@@ -154,7 +154,10 @@ NetworkState networkState(int toxConnection, bool networkReachable)
     if (toxConnection == toxConnectionTcp) {
         return NetworkState::Relay;
     }
-    return networkReachable ? NetworkState::Connecting : NetworkState::Offline;
+    if (!networkReachable) {
+        return NetworkState::Offline;
+    }
+    return restricted ? NetworkState::Restricted : NetworkState::Connecting;
 }
 
 // ---- reach --------------------------------------------------------------------------------------

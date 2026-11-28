@@ -57,7 +57,10 @@ struct NetworkReport
     Link link = Link::None;
     /** Messages leave at once: the dot is the live colour. */
     bool live = false;
-    /** Connect again helps only while the node looks for the network with internet at hand. */
+    /**
+     * Connect again helps only while the node looks for the network with internet at hand; on a
+     * restricted one it also brings the passes back to full speed.
+     */
     bool offersReconnect = false;
     /** Red only when there is no network at all, as the line under your name. */
     bool alarm = false;

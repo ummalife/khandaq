@@ -245,7 +245,14 @@ BootstrapPlanner::Pass BootstrapPlanner::plan(const QList<DhtServer>& nodes,
         }
     }
 
-    const std::vector<const DhtServer*> order = ordered(nodes);
+    std::vector<const DhtServer*> order = ordered(nodes);
+    if (options.fastOnly) {
+        std::vector<const DhtServer*> fast = fastSet(nodes);
+        // A user's list of UDP nodes alone has none: its passes must not stop asking.
+        if (!fast.empty()) {
+            order.swap(fast);
+        }
+    }
     QHash<QString, int> perNetwork;
     for (const DhtServer* const node : order) {
         if (static_cast<int>(pass.relays.size()) >= relaysPerPass) {

@@ -33,6 +33,7 @@
 #include "util/strongtype.h"
 #include "util/compatiblerecursivemutex.h"
 #include "src/core/bootstrapplanner.h"
+#include "src/core/restrictednetworkmode.h"
 #include "src/model/air/airgroupcontact.h"
 #include "src/model/air/airgroupfilequeue.h"
 #include "src/model/air/airgroupfilerepair.h"
@@ -375,6 +376,12 @@ public slots:
      */
     void reconnect();
     /**
+     * KHANDAQ (28.11.2026, C5): the window came to the front of the person, or left it. Back at
+     * the window after the computer slept, a restricted network is asked at full speed again
+     * (WakeWatch). It runs on the thread of the node: call it through a queued connection.
+     */
+    void setInFront(bool front);
+    /**
      * KHANDAQ (28.11.2026, C10): what the node says of the network now, for "Copy diagnostics"
      * (NetworkDiagnostics::diagnosticsReport): its link and since when, its transport and proxy,
      * the relays toxcore reports connected with what the node list says of them, and the last
@@ -389,6 +396,11 @@ signals:
     void selfLinkChanged(int toxConnection);
     /** How many relays the node holds a connection to; looked at every few seconds. */
     void relaysChanged(int relays);
+    /**
+     * KHANDAQ (28.11.2026, C5): the restricted-network mode came or went: a network at hand let
+     * nothing through for 3 minutes (RestrictedNetworkMode).
+     */
+    void restrictedChanged(bool restricted);
     /** A friend's link changed: a TOX_CONNECTION value, so a row can tell direct from relayed. */
     void friendLinkChanged(uint32_t friendId, int toxConnection);
 
@@ -668,6 +680,15 @@ private:
     bool checkConnection();
     /** Counts the relays the node holds a connection to, at most every few seconds. */
     void countRelays();
+    /**
+     * KHANDAQ (28.11.2026, C5): at every turn of the loop, the restricted-network mode: whether
+     * the computer slept, whether the system has a network, and whether it lets the node through.
+     */
+    void watchRestrictedNetwork(bool reached);
+    /** C5: whether the system has a network, and whether it is another one; the loop is held. */
+    void lookAtSystemNetwork();
+    /** C5: back at the window after a sleep; the loop is held. */
+    void resumeAfterSleep();
 
     void makeTox(QByteArray savedata, ICoreSettings* s);
     void loadFriends();
@@ -852,6 +873,15 @@ private:
     QList<DhtServer> passNodes;
     /** Wall clock: since when our node is online, or offline; -1 before the first look. */
     qint64 selfLinkSinceMs = -1;
+    /** KHANDAQ (28.11.2026, C5): a network that lets nothing through; the sleeps that end. */
+    RestrictedNetworkMode restrictedMode;
+    WakeWatch wakeWatch;
+    /** When the system's network was last looked at, every few seconds while offline. */
+    QElapsedTimer systemNetworkChecked;
+    bool systemNetwork = true;
+    /** Which network it was, as a hash of its addresses (systemAddresses); 0 before a look. */
+    uint systemNetworkPrint = 0;
+    bool systemNetworkSeen = false;
     struct ResolvedHost
     {
         QStringList ipv4;

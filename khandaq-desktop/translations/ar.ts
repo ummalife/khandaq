@@ -362,6 +362,11 @@
         <translation>لا شبكة: الرسائل بالانتظار</translation>
     </message>
     <message>
+        <source>no connection through this internet</source>
+        <comment>own node: the computer has a network, and for 3 minutes nothing got through it</comment>
+        <translation>لا اتصال عبر هذا الإنترنت</translation>
+    </message>
+    <message>
         <source>No network</source>
         <comment>band at the top of the window: the computer has had no network for 3 seconds</comment>
         <translation>لا شبكة</translation>
@@ -3956,6 +3961,16 @@
         <source>This computer has no internet. New messages wait in transit and go once it is back.</source>
         <comment>Settings, Network: what having no network means</comment>
         <translation>لا يوجد إنترنت على هذا الحاسوب. تنتظر الرسائل الجديدة في الطريق وستُرسل عند عودته.</translation>
+    </message>
+    <message>
+        <source>No connection through this internet</source>
+        <comment>Settings, Network: the state of our node, a network that let nothing through for 3 minutes</comment>
+        <translation>لا اتصال عبر هذا الإنترنت</translation>
+    </message>
+    <message>
+        <source>No connection to the Khandaq network through this internet. On mobile internet in Russia this usually means restrictions; Khandaq reconnects by itself on Wi-Fi or home internet.</source>
+        <comment>Settings, Network: the one hint of a restricted-network episode</comment>
+        <translation>لا يوجد اتصال بشبكة Khandaq عبر هذا الإنترنت. على إنترنت الهاتف المحمول في روسيا يعني هذا عادةً وجود قيود؛ سيعيد Khandaq الاتصال تلقائيًا عبر Wi-Fi أو الإنترنت المنزلي.</translation>
     </message>
     <message>
         <source>Internet</source>

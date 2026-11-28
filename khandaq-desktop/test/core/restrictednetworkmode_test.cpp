@@ -1,0 +1,317 @@
+/*
+    Copyright © 2026 by The Khandaq Project
+
+    This file is part of Khandaq, a Qt-based graphical interface for Tox.
+
+    Khandaq is libre software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Khandaq is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+#include "src/core/restrictednetworkmode.h"
+
+#include <QHostAddress>
+#include <QtTest/QtTest>
+
+using Mode = RestrictedNetworkMode;
+using Pace = RestrictedNetworkMode::Pace;
+using Resume = RestrictedNetworkMode::Resume;
+
+namespace {
+constexpr qint64 second = 1000;
+constexpr qint64 minute = 60 * second;
+
+/** A mode on a network that let nothing through from 0 until nowMs, with a pass at 0. */
+Mode restrictedAt(qint64 nowMs)
+{
+    Mode mode;
+    mode.update(true, false, 0);
+    mode.pace(0, 0.0);
+    mode.update(true, false, nowMs);
+    return mode;
+}
+} // namespace
+
+/**
+ * KHANDAQ (28.11.2026, C5): restricted-network mode as the phones have it: when it comes and
+ * goes, the slow pace of the passes, what brings them back to full speed, and the sleeps of the
+ * computer that coming back to the window ends.
+ */
+class TestRestrictedNetworkMode : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void threeMinutesWithANetworkAndNoWayThroughIsRestricted();
+    void noNetworkOrAWayThroughIsNoEpisode();
+    void aConnectedRelayStartsTheThreeMinutesAgain();
+    void theEpisodeEndsWhenTheNodeConnects();
+    void passesComeEveryTwoToFiveMinutesWithTheFastSetOnly();
+    void thePassesNeverStop();
+    void comingBackGoesAtFullSpeedForThreeMinutes();
+    void anotherNetworkEndsTheEpisode();
+    void aNewTemporaryAddressIsNoNewNetwork();
+    void theSummarySaysTheModeAndThePace();
+    void aSleepEndsWhenTheWindowIsInFront();
+    void aShortGapOrAClockSetBackIsNoSleep();
+};
+
+void TestRestrictedNetworkMode::threeMinutesWithANetworkAndNoWayThroughIsRestricted()
+{
+    Mode mode;
+    QVERIFY(!mode.update(true, false, 0));
+    QVERIFY(!mode.update(true, false, Mode::triggerMs - 1));
+    QVERIFY(!mode.restricted());
+    // The mode comes: the caller is told, once.
+    QVERIFY(mode.update(true, false, Mode::triggerMs));
+    QVERIFY(mode.restricted());
+    QCOMPARE(mode.episodes(), 1);
+    QVERIFY(!mode.update(true, false, Mode::triggerMs + minute));
+    QVERIFY(mode.restricted());
+    QVERIFY(mode.slow(Mode::triggerMs + minute));
+}
+
+void TestRestrictedNetworkMode::noNetworkOrAWayThroughIsNoEpisode()
+{
+    // Without a network the node is offline, which the window says as it is.
+    Mode offline;
+    for (qint64 now = 0; now <= 2 * Mode::triggerMs; now += 5 * second) {
+        QVERIFY(!offline.update(false, false, now));
+    }
+    QVERIFY(!offline.restricted());
+
+    // A network that comes and goes starts its three minutes when it comes.
+    Mode flaky;
+    flaky.update(true, false, 0);
+    flaky.update(false, false, 2 * minute);
+    flaky.update(true, false, 2 * minute + second);
+    QVERIFY(!flaky.update(true, false, Mode::triggerMs + 2 * minute));
+    QVERIFY(flaky.update(true, false, Mode::triggerMs + 2 * minute + second));
+
+    // Online at times: never three minutes without a way through.
+    Mode online;
+    for (qint64 now = 0; now <= 3 * Mode::triggerMs; now += minute) {
+        QVERIFY(!online.update(true, false, now));
+        QVERIFY(!online.update(true, true, now + 30 * second));
+    }
+    QCOMPARE(online.episodes(), 0);
+}
+
+void TestRestrictedNetworkMode::aConnectedRelayStartsTheThreeMinutesAgain()
+{
+    // A relay finished its handshake, though the node is not online yet: this network lets it
+    // through.
+    Mode mode;
+    mode.update(true, false, 0);
+    mode.relaysConnected(2 * minute);
+    QVERIFY(!mode.update(true, false, Mode::triggerMs));
+    QVERIFY(!mode.update(true, false, 2 * minute + Mode::triggerMs - 1));
+    QVERIFY(mode.update(true, false, 2 * minute + Mode::triggerMs));
+
+    // While restricted, it ends the episode.
+    mode.relaysConnected(2 * minute + Mode::triggerMs + minute);
+    QVERIFY(mode.update(true, false, 2 * minute + Mode::triggerMs + minute));
+    QVERIFY(!mode.restricted());
+
+    // Without a network there are no three minutes to start again.
+    Mode none;
+    none.relaysConnected(0);
+    QVERIFY(!none.update(true, false, minute));
+    QVERIFY(none.update(true, false, minute + Mode::triggerMs));
+}
+
+void TestRestrictedNetworkMode::theEpisodeEndsWhenTheNodeConnects()
+{
+    Mode mode = restrictedAt(Mode::triggerMs);
+    QVERIFY(mode.restricted());
+    QVERIFY(mode.update(true, true, Mode::triggerMs + minute));
+    QVERIFY(!mode.restricted());
+    QVERIFY(!mode.slow(Mode::triggerMs + minute));
+    // The next episode is another one, after three more minutes without a way through.
+    const qint64 lost = Mode::triggerMs + 2 * minute;
+    QVERIFY(!mode.update(true, false, lost));
+    QVERIFY(mode.update(true, false, lost + Mode::triggerMs));
+    QCOMPARE(mode.episodes(), 2);
+    // The network gone ends it too: the node is offline, as the window says.
+    QVERIFY(mode.update(false, false, lost + Mode::triggerMs + second));
+    QVERIFY(!mode.restricted());
+}
+
+void TestRestrictedNetworkMode::passesComeEveryTwoToFiveMinutesWithTheFastSetOnly()
+{
+    Mode mode;
+    mode.update(true, false, 0);
+    // Not restricted yet: every pass goes at once, as asked, and says when a slow one would come.
+    QCOMPARE(mode.pace(0, 0.0), Pace::Full);
+    QCOMPARE(mode.pace(15 * second, 1.0), Pace::Full);
+    const qint64 now = Mode::triggerMs;
+    mode.update(true, false, now);
+    QVERIFY(mode.restricted());
+    // The last pass, at 15 s with the latest draw, puts the next one 5 minutes after it.
+    const qint64 due = 15 * second + Mode::slowMaxMs;
+    QVERIFY(!mode.slowPassDue(due - 1));
+    QCOMPARE(mode.pace(due - 1, 0.5), Pace::Wait);
+    QVERIFY(mode.slowPassDue(due));
+    QCOMPARE(mode.pace(due, 0.0), Pace::Slow);
+    // The earliest draw: 2 minutes after the pass.
+    QVERIFY(!mode.slowPassDue(due + Mode::slowMinMs - 1));
+    QVERIFY(mode.slowPassDue(due + Mode::slowMinMs));
+    QCOMPARE(mode.pace(due + Mode::slowMinMs, 0.5), Pace::Slow);
+    // Halfway: 3.5 minutes after it.
+    const qint64 halfway = due + Mode::slowMinMs + (Mode::slowMinMs + Mode::slowMaxMs) / 2;
+    QVERIFY(!mode.slowPassDue(halfway - 1));
+    QVERIFY(mode.slowPassDue(halfway));
+    // A draw outside 0 to 1 stays within the pace.
+    QCOMPARE(mode.pace(halfway, 7.0), Pace::Slow);
+    QVERIFY(!mode.slowPassDue(halfway + Mode::slowMaxMs - 1));
+    QVERIFY(mode.slowPassDue(halfway + Mode::slowMaxMs));
+}
+
+void TestRestrictedNetworkMode::thePassesNeverStop()
+{
+    // A whole day restricted: a pass every 2 to 5 minutes, and never a longer gap.
+    Mode mode = restrictedAt(Mode::triggerMs);
+    qint64 last = 0;
+    int passes = 0;
+    for (qint64 now = Mode::triggerMs; now <= 24 * 60 * minute; now += second) {
+        mode.update(true, false, now);
+        if (mode.slowPassDue(now)) {
+            QCOMPARE(mode.pace(now, (passes % 7) / 6.0), Pace::Slow);
+            QVERIFY(now - last >= Mode::slowMinMs);
+            QVERIFY(now - last <= Mode::slowMaxMs);
+            last = now;
+            ++passes;
+        }
+    }
+    QVERIFY2(passes >= 24 * 60 / 5, qPrintable(QString::number(passes)));
+    QVERIFY(mode.restricted());
+}
+
+void TestRestrictedNetworkMode::comingBackGoesAtFullSpeedForThreeMinutes()
+{
+    for (const Resume why : {Resume::Foreground, Resume::Manual}) {
+        const qint64 now = Mode::triggerMs + minute;
+        Mode mode = restrictedAt(now);
+        QVERIFY(mode.slow(now));
+        // The passes were slow: the caller asks for one now, with every relay.
+        QVERIFY(mode.resume(why, now));
+        QVERIFY(!mode.slow(now));
+        QCOMPARE(mode.pace(now, 0.5), Pace::Full);
+        // At full speed, a pass goes as asked.
+        QCOMPARE(mode.pace(now + 15 * second, 0.5), Pace::Full);
+        // Coming back again meanwhile asks for nothing more: the passes are not slow.
+        QVERIFY(!mode.resume(why, now + 30 * second));
+        // The episode stays: the network still lets nothing through.
+        QVERIFY(mode.restricted());
+        QVERIFY(!mode.update(true, false, now + minute));
+        // Three minutes after the last coming back, the passes slow down again.
+        const qint64 slowAgain = now + 30 * second + Mode::triggerMs;
+        QVERIFY(!mode.slow(slowAgain - 1));
+        QVERIFY(mode.slow(slowAgain));
+    }
+
+    // Not restricted, coming back asks for nothing.
+    Mode calm;
+    calm.update(true, true, 0);
+    QVERIFY(!calm.resume(Resume::Foreground, minute));
+    QVERIFY(!calm.resume(Resume::NetworkChange, minute));
+}
+
+void TestRestrictedNetworkMode::anotherNetworkEndsTheEpisode()
+{
+    const qint64 now = Mode::triggerMs + minute;
+    Mode mode = restrictedAt(now);
+    QVERIFY(mode.resume(Resume::NetworkChange, now));
+    // The next look ends the episode, and the new network gets its own three minutes.
+    QVERIFY(mode.update(true, false, now + second));
+    QVERIFY(!mode.restricted());
+    QVERIFY(!mode.update(true, false, now + Mode::triggerMs - 1));
+    QVERIFY(mode.update(true, false, now + Mode::triggerMs));
+    QCOMPARE(mode.episodes(), 2);
+}
+
+void TestRestrictedNetworkMode::aNewTemporaryAddressIsNoNewNetwork()
+{
+    // The stable IPv6 address and a temporary one (RFC 4941) beside it on the same network.
+    const QString stable =
+        Mode::networkOf(QHostAddress(QStringLiteral("2001:db8:1:2:a1b2:c3d4:e5f6:789")));
+    QCOMPARE(stable, QStringLiteral("2001:db8:1:2::/64"));
+    QCOMPARE(Mode::networkOf(QHostAddress(QStringLiteral("2001:db8:1:2:5e1:9a7:3c2d:4b8"))),
+             stable);
+    QCOMPARE(Mode::networkOf(QHostAddress(QStringLiteral("2001:db8:1:3::5"))),
+             QStringLiteral("2001:db8:1:3::/64"));
+    // Two routers on 192.168.1.0/24 are two networks: an IPv4 address counts whole.
+    QCOMPARE(Mode::networkOf(QHostAddress(QStringLiteral("192.168.1.23"))),
+             QStringLiteral("192.168.1.23"));
+    QCOMPARE(Mode::networkOf(QHostAddress(QStringLiteral("10.12.0.7"))),
+             QStringLiteral("10.12.0.7"));
+}
+
+void TestRestrictedNetworkMode::theSummarySaysTheModeAndThePace()
+{
+    Mode mode;
+    QCOMPARE(mode.summary(0), QStringLiteral("no episodes=0"));
+    mode.update(true, false, 0);
+    mode.pace(0, 0.0);
+    mode.update(true, false, Mode::triggerMs);
+    const qint64 now = Mode::triggerMs + 10 * second;
+    // The pass at 0 with the earliest draw: the next slow one was due at 2 minutes.
+    QCOMPARE(mode.summary(now),
+             QStringLiteral("yes for=10s episodes=1 pace=slow next_pass_in=0s"));
+    mode.pace(now, 1.0);
+    QCOMPARE(mode.summary(now + 55 * second),
+             QStringLiteral("yes for=1m05s episodes=1 pace=slow next_pass_in=4m05s"));
+    mode.resume(Resume::Manual, now + minute);
+    QCOMPARE(mode.summary(now + minute + second),
+             QStringLiteral("yes for=1m11s episodes=1 pace=full for=2m59s"));
+    mode.update(true, true, now + 2 * minute);
+    QCOMPARE(mode.summary(now + 2 * minute), QStringLiteral("no episodes=1"));
+}
+
+void TestRestrictedNetworkMode::aSleepEndsWhenTheWindowIsInFront()
+{
+    // The computer slept while the window was elsewhere: back at the window, the person is back.
+    WakeWatch away;
+    QVERIFY(!away.setFront(false));
+    QVERIFY(!away.turn(0));
+    QVERIFY(!away.turn(50));
+    QVERIFY(!away.turn(50 + WakeWatch::sleepGapMs));
+    QVERIFY(!away.turn(100 + WakeWatch::sleepGapMs));
+    QVERIFY(away.setFront(true));
+    // Once.
+    QVERIFY(!away.setFront(false));
+    QVERIFY(!away.setFront(true));
+    QVERIFY(!away.turn(200 + WakeWatch::sleepGapMs));
+
+    // The window was in front all along: the first turn after the sleep is the moment.
+    WakeWatch front;
+    front.setFront(true);
+    QVERIFY(!front.turn(0));
+    QVERIFY(front.turn(8 * 60 * minute));
+    QVERIFY(!front.turn(8 * 60 * minute + 50));
+}
+
+void TestRestrictedNetworkMode::aShortGapOrAClockSetBackIsNoSleep()
+{
+    WakeWatch watch;
+    watch.setFront(true);
+    QVERIFY(!watch.turn(0));
+    QVERIFY(!watch.turn(WakeWatch::sleepGapMs - 1));
+    // The clock set back an hour.
+    QVERIFY(!watch.turn(WakeWatch::sleepGapMs - 1 - 60 * minute));
+    QVERIFY(!watch.turn(WakeWatch::sleepGapMs - 60 * minute));
+    QVERIFY(!watch.setFront(false));
+    QVERIFY(!watch.setFront(true));
+}
+
+QTEST_GUILESS_MAIN(TestRestrictedNetworkMode)
+#include "restrictednetworkmode_test.moc"

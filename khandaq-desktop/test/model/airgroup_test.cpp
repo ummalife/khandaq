@@ -333,6 +333,11 @@ void TestAirGroup::everyoneOnlineNobodyOnlineAloneAndNotConnected()
         AirStrings::groupHintText(selfConnecting, offline),
         QStringLiteral(
             "No connection to the group: the app is connecting. You can send once it connects"));
+    // KHANDAQ (28.11.2026, C5): on a restricted network the app keeps connecting, more slowly.
+    const Air::GroupHint selfRestricted =
+        Air::GroupHint::make(offline, Air::NetworkState::Restricted);
+    QCOMPARE(selfRestricted.kind, Kind::SelfConnecting);
+    QVERIFY(selfRestricted.sendWaits());
     const Air::GroupHint selfOffline = Air::GroupHint::make(offline, Air::NetworkState::Offline);
     QCOMPARE(selfOffline.kind, Kind::SelfOffline);
     QVERIFY(selfOffline.sendWaits());

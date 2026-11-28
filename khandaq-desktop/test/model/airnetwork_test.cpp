@@ -110,6 +110,15 @@ void TestAirNetwork::everyStateSaysTheLinkTheInternetAndWhatHelps()
     QVERIFY(connecting.offersReconnect);
     QVERIFY(!connecting.alarm);
 
+    // KHANDAQ (28.11.2026, C5): a restricted network has internet and no way through; Connect
+    // again also brings the passes back to full speed, and the dot is not red.
+    const NetworkReport restricted = NetworkReport::make(NetworkState::Restricted);
+    QCOMPARE(restricted.link, Link::None);
+    QVERIFY(restricted.internet);
+    QVERIFY(!restricted.live);
+    QVERIFY(restricted.offersReconnect);
+    QVERIFY(!restricted.alarm);
+
     const NetworkReport offline = NetworkReport::make(NetworkState::Offline);
     QCOMPARE(offline.link, Link::None);
     QVERIFY(!offline.internet);
@@ -118,9 +127,9 @@ void TestAirNetwork::everyStateSaysTheLinkTheInternetAndWhatHelps()
     QVERIFY(offline.alarm);
 
     // Each state is a report of its own, so a change of state is told from a count that moved.
-    const NetworkReport all[] = {direct, relay, connecting, offline};
-    for (int one = 0; one < 4; ++one) {
-        for (int other = 0; other < 4; ++other) {
+    const NetworkReport all[] = {direct, relay, connecting, restricted, offline};
+    for (int one = 0; one < 5; ++one) {
+        for (int other = 0; other < 5; ++other) {
             QCOMPARE(all[one] == all[other], one == other);
         }
     }
@@ -176,6 +185,14 @@ void TestAirNetwork::lineAndSettingsSpeakEveryLanguage()
              QStringLiteral("Messages go at once through a relay: this network closes the direct "
                             "path, and delivery does not suffer."));
     QCOMPARE(AirStrings::networkLinkText(Link::None), QStringLiteral("Not yet"));
+    QCOMPARE(AirStrings::networkText(NetworkState::Restricted),
+             QStringLiteral("no connection through this internet"));
+    QCOMPARE(AirStrings::networkTitle(NetworkState::Restricted),
+             QStringLiteral("No connection through this internet"));
+    QCOMPARE(AirStrings::networkMeaning(NetworkState::Restricted),
+             QStringLiteral("No connection to the Khandaq network through this internet. On mobile "
+                            "internet in Russia this usually means restrictions; Khandaq "
+                            "reconnects by itself on Wi-Fi or home internet."));
 
     // "Through a relay", as on the phones, with no count of nodes in the line (decided 12.11.2026).
     use(QStringLiteral("ru"));
@@ -190,18 +207,36 @@ void TestAirNetwork::lineAndSettingsSpeakEveryLanguage()
              QStringLiteral("В сети, через ретранслятор"));
     QCOMPARE(AirStrings::networkLinkText(Link::Direct), QStringLiteral("Напрямую"));
     QCOMPARE(AirStrings::text(AirStrings::Text::NetworkInternetNo), QStringLiteral("Нет"));
+    QCOMPARE(AirStrings::networkText(NetworkState::Restricted),
+             QStringLiteral("нет связи через этот интернет"));
+    QCOMPARE(AirStrings::networkTitle(NetworkState::Restricted),
+             QStringLiteral("Нет связи через этот интернет"));
+    QCOMPARE(AirStrings::networkMeaning(NetworkState::Restricted),
+             QStringLiteral("Нет связи с сетью Khandaq через этот интернет. В мобильном интернете "
+                            "в России это обычно означает ограничения; на Wi-Fi или домашнем "
+                            "интернете Khandaq подключится сам."));
 
     use(QStringLiteral("ar"));
     QCOMPARE(AirStrings::networkText(NetworkState::Direct), QStringLiteral("متصل، مباشرةً"));
     QCOMPARE(AirStrings::networkText(NetworkState::Relay), QStringLiteral("متصل، عبر خادم وسيط"));
     QCOMPARE(AirStrings::reachText(relayed), QStringLiteral("عبر خادم وسيط"));
     QCOMPARE(AirStrings::networkTitle(NetworkState::Offline), QStringLiteral("لا شبكة"));
+    QCOMPARE(AirStrings::networkText(NetworkState::Restricted),
+             QStringLiteral("لا اتصال عبر هذا الإنترنت"));
+    QCOMPARE(AirStrings::networkMeaning(NetworkState::Restricted),
+             QStringLiteral("لا يوجد اتصال بشبكة Khandaq عبر هذا الإنترنت. على إنترنت الهاتف "
+                            "المحمول في روسيا يعني هذا عادةً وجود قيود؛ سيعيد Khandaq الاتصال "
+                            "تلقائيًا عبر Wi-Fi أو الإنترنت المنزلي."));
 
     use(QStringLiteral("zh_CN"));
     QCOMPARE(AirStrings::networkText(NetworkState::Direct), QStringLiteral("在线，直连"));
     QCOMPARE(AirStrings::networkText(NetworkState::Relay), QStringLiteral("在线，经中继服务器"));
     QCOMPARE(AirStrings::reachText(relayed), QStringLiteral("经中继"));
     QCOMPARE(AirStrings::networkLinkText(Link::Relay), QStringLiteral("经中继服务器"));
+    QCOMPARE(AirStrings::networkTitle(NetworkState::Restricted), QStringLiteral("无法通过此网络连接"));
+    QCOMPARE(AirStrings::networkMeaning(NetworkState::Restricted),
+             QStringLiteral("无法通过此网络连接到 Khandaq 网络。在俄罗斯的移动网络上，这通常意味着"
+                            "网络受到限制；连接 Wi-Fi 或家庭宽带后，Khandaq 会自动重新连接。"));
 }
 
 /**

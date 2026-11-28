@@ -166,6 +166,7 @@ void AirBand::setNetwork(Air::NetworkState state)
         dot = AirNetworkLine::Dot::Live;
         break;
     case Air::NetworkState::Connecting:
+    case Air::NetworkState::Restricted:
         dot = AirNetworkLine::Dot::Waiting;
         break;
     case Air::NetworkState::Offline:

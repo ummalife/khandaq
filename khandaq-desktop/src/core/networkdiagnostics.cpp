@@ -284,6 +284,7 @@ QString NetworkDiagnostics::diagnosticsReport(const Diagnostics& now)
     addLine(&out, "transport", now.udp ? QStringLiteral("udp") : QStringLiteral("tcp_only"));
     addLine(&out, "ipv6", yesNo(now.ipv6));
     addLine(&out, "proxy", now.proxy);
+    addLine(&out, "restricted", now.restricted);
     addLine(&out, "reconnect_attempt", QString::number(now.reconnectAttempt));
 
     out += QStringLiteral("--- relays ---\n");

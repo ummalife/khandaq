@@ -96,6 +96,11 @@ public:
     {
         /** toxcore runs with IPv6, so IPv6 addresses are of use. */
         bool ipv6 = true;
+        /**
+         * KHANDAQ (28.11.2026, C5): a slow pass of the restricted-network mode, which asks the
+         * fast set only, by the same rules. A list without a fast set gives every node its turn.
+         */
+        bool fastOnly = false;
     };
 
     /** The next pass, at nowMs of a monotonic clock. */

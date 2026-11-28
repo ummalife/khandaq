@@ -526,6 +526,8 @@ public class HelperGroup
             return -1;
         }
 
+        // KHANDAQ (owner, 28.11): the reply of a member's file may have come before its row (HelperFileReply).
+        HelperFileReply.consumeWaitingGroup(m);
         long row_id = orma.insertIntoGroupMessage(m);
 
         try
@@ -6847,6 +6849,8 @@ public class HelperGroup
             return;
         }
         NgcGroupFileTransfer.spendPace(data_length, members.length, overRelay);
+        // KHANDAQ (owner, 28.11): the reply the file was sent with goes right after it, to the group as well.
+        HelperFileReply.sendToGroup(groupNum, g);
         // KHANDAQ (0.2.69, group message wakes): the file's first offer went (here the whole file): the members away
         // who are our contacts wake, once per file.
         PushPreviewSender.wakeForGroupFile(g, groupNum);

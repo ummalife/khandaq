@@ -196,6 +196,9 @@ final class AirFileEntry
         final String shown = (full.isEmpty() || !AirTranscript.startsDirectRun(context, m, position)) ? null
                              : (outgoing ? full : AirConversationModel.shortName(full));
         frame(new Views(itemRoot), AirTranscript.timeText(context, m, outgoing), full, shown, color);
+        final MessageReplyHelper.ReplyMeta reply = HelperFileReply.replyOf(m.reply_header);
+        HelperReply.markDeletedTarget(reply, m);
+        bindQuote(itemRoot, reply, HelperReply::scrollToReplyTargetInDirectChat);
         applyDirectState(context, itemRoot, m, outgoing);
     }
 
@@ -440,6 +443,9 @@ final class AirFileEntry
         final String shown = (full.isEmpty() || !AirTranscript.startsGroupRunFor(context, m, position)) ? null : full;
         frame(views, AirUi.localDigits(context, HelperGeneric.format_group_message_time(m, outgoing)), full, shown,
               color);
+        final MessageReplyHelper.ReplyMeta reply = HelperFileReply.replyOf(m.reply_header);
+        HelperReply.markDeletedTarget(reply, m);
+        bindQuote(itemRoot, reply, HelperReply::scrollToReplyTargetInGroupChat);
         // The state came with the transfer helper during this bind; drawn again over what the frame reset.
         final Object stamp = itemRoot.getTag(R.id.air_file_group_snapshot);
         if (stamp instanceof GroupStamp && ((GroupStamp) stamp).messageId == m.id)
@@ -649,6 +655,18 @@ final class AirFileEntry
     }
 
     // ---- drawing ----
+
+    /**
+     * KHANDAQ (owner, 28.11): the reply the file was sent with (HelperFileReply), over the file as over a text reply:
+     * the same quote, a tap goes to the message it answers, and TalkBack says it after the time. None: no quote.
+     */
+    private static void bindQuote(final View itemRoot, @Nullable final MessageReplyHelper.ReplyMeta reply,
+                                  final ChatBubbleUiHelper.ReplyQuoteClickListener jump)
+    {
+        ChatBubbleUiHelper.bind_reply_quote(itemRoot, reply, jump);
+        AirTranscript.styleQuote(itemRoot);
+        itemRoot.setTag(R.id.air_file_spoken_quote, AirTranscript.spokenQuote(itemRoot.getContext(), reply));
+    }
 
     /**
      * The time of the meta, the day mark, the author, and none of the old chrome. KHANDAQ (owner, 28.11.2026): the
@@ -895,7 +913,7 @@ final class AirFileEntry
         }
     }
 
-    /** One sentence for TalkBack: who, when, what, how big, the state, and the mark of our own. */
+    /** One sentence for TalkBack: who, when, what it answers, what, how big, the state, and the mark of our own. */
     private static void describe(final Context context, final Views v, final Entry e)
     {
         if (v.container == null)
@@ -906,6 +924,8 @@ final class AirFileEntry
         final Object author = v.root.getTag(R.id.air_file_spoken_author);
         append(sentence, author instanceof String ? (String) author : null);
         append(sentence, v.time == null ? null : v.time.getText());
+        final Object quote = v.root.getTag(R.id.air_file_spoken_quote);
+        append(sentence, quote instanceof String ? (String) quote : null);
         append(sentence, e.voice && visible(v.player) ? context.getString(R.string.air_voice_spoken) : e.name);
         append(sentence, e.total > 0 ? AirByteSize.text(context, e.total) : null);
         append(sentence, e.note);

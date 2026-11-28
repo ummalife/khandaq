@@ -2923,8 +2923,20 @@ public class GroupMessageListActivity extends AppCompatActivity
             {
                 return;
             }
-            if (newBody.getBytes(java.nio.charset.StandardCharsets.UTF_8).length
-                > HelperMessageEdit.MAX_EDIT_TEXT_BYTES)
+            // KHANDAQ (owner, 28.11): replies and messages with mentions are corrected too. The words change, the reply
+            // header and the mention block before them stay byte for byte, and the limit counts the whole text.
+            final com.zoffcc.applications.sorm.GroupMessage edited = ChatReplyPreviewController.peekEditGroup();
+            final String newText = HelperMessageEdit.editedGroupText(edited, newBody);
+            if ((edited != null) && (newText != null)
+                && HelperMessageEdit.isUnchangedBody(HelperMessageEdit.groupEditBody(edited.text), newBody))
+            {
+                // The same words: the edit closes as after a save, and nothing is saved or sent.
+                ChatReplyPreviewController.clear();
+                HelperGeneric.clear_chat_input_field(ml_new_group_message);
+                return;
+            }
+            if ((newText != null) && (newText.getBytes(java.nio.charset.StandardCharsets.UTF_8).length
+                                      > HelperMessageEdit.MAX_EDIT_TEXT_BYTES))
             {
                 AirComposerNotice.say(getString(R.string.chat_edit_too_long), false);
                 return; // edit mode stays active so the user can shorten the text
@@ -2935,7 +2947,7 @@ public class GroupMessageListActivity extends AppCompatActivity
                 return;
             }
             final long gnum = tox_group_by_groupid__wrapper(egm.group_identifier);
-            if (HelperMessageEdit.sendOwnGroupEdit(gnum, egm, newBody))
+            if ((newText != null) && HelperMessageEdit.sendOwnGroupEdit(gnum, egm, newText))
             {
                 HelperGeneric.clear_chat_input_field(ml_new_group_message);
             }
@@ -5731,6 +5743,8 @@ public class GroupMessageListActivity extends AppCompatActivity
         MainActivity.tox_messagev3_get_new_message_id(hash_bytes);
         m.msg_id_hash = bytebuffer_to_hexstring(hash_bytes, true);
         m.message_id_tox = "";
+        // KHANDAQ (owner, 28.11): the first file sent with the reply bar open answers what the bar quotes.
+        m.reply_header = HelperFileReply.takeForGroupFile(m.group_identifier);
         insert_into_group_message_db(m, true);
         HelperGeneric.logI(TAG, "add_outgoing_file:090");
 

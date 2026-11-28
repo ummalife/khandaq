@@ -2,6 +2,8 @@ package com.zoffcc.applications.trifa;
 
 import android.util.Log;
 
+import androidx.annotation.Nullable;
+
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.Message;
 
@@ -542,15 +544,16 @@ public class HelperMessageEdit
 
     static int directEditBlockReason(final Message m, final long nowMs)
     {
+        // KHANDAQ (owner, 28.11): a reply is edited like any text, its header stays; only markup that cannot be told
+        // apart from the words would be lost, so such a text is not edited, not even as a local note
+        if (editedDirectText(m, "") == null)
+        {
+            return R.string.chat_edit_failed;
+        }
         // Saved Messages: purely local edit, always allowed
         if (FavoritesChatHelper.isFavoritesChat(m.tox_friendpubkey))
         {
             return 0;
-        }
-        // v1: replies are not editable — the edit would destroy the [KQ|...] quote header
-        if (m.text != null && !m.text.equals(MessageReplyHelper.parse(m.text).bodyText))
-        {
-            return R.string.chat_edit_blocked_reply;
         }
         // the 48h window first: past it nothing else matters, and "after delivery" would be a promise
         // that never comes true for an old message still waiting in the queue
@@ -586,10 +589,10 @@ public class HelperMessageEdit
 
     static int groupEditBlockReason(final GroupMessage gm, final long nowMs)
     {
-        // v1: replies/mentions-encoded messages are not editable (would destroy the header)
-        if (gm.text != null && !gm.text.equals(MessageReplyHelper.parse(gm.text).bodyText))
+        // KHANDAQ (owner, 28.11): replies and mentions are edited too, their markup stays (editedGroupText)
+        if (editedGroupText(gm, "") == null)
         {
-            return R.string.chat_edit_blocked_reply;
+            return R.string.chat_edit_failed;
         }
         if ((nowMs - gm.sent_timestamp) >= EDIT_WINDOW_MS)
         {
@@ -613,7 +616,7 @@ public class HelperMessageEdit
                 final long id = MainActivity.selected_messages.iterator().next();
                 final List<Message> rows = orma.selectFromMessage().idEq(id).toList();
                 if (rows != null && !rows.isEmpty() && rows.get(0).direction == 1
-                    && !isLocalCallLogRow(rows.get(0)))
+                    && !isLocalCallLogRow(rows.get(0)) && !isLocation(directEditBody(rows.get(0).text)))
                 {
                     return rows.get(0);
                 }
@@ -635,7 +638,7 @@ public class HelperMessageEdit
                 final long id = MainActivity.selected_group_messages.iterator().next();
                 final List<GroupMessage> rows = orma.selectFromGroupMessage().idEq(id).toList();
                 if (rows != null && !rows.isEmpty() && rows.get(0).direction == 1
-                    && rows.get(0).private_message == 0)
+                    && rows.get(0).private_message == 0 && !isLocation(groupEditBody(rows.get(0).text)))
                 {
                     return rows.get(0);
                 }
@@ -708,6 +711,74 @@ public class HelperMessageEdit
         {
             return false;
         }
+    }
+
+    // =============================================================================================
+    // KHANDAQ (owner, 28.11): an edit changes the words; the markup before them stays byte for byte
+    // =============================================================================================
+
+    /** The words of an own 1:1 text, as the editor holds them: without the reply header. */
+    static String directEditBody(@Nullable final String rawText)
+    {
+        return MessageReplyHelper.parse(rawText).bodyText;
+    }
+
+    /** The words of an own group text, as the editor holds them: without the reply header and the mention block. */
+    static String groupEditBody(@Nullable final String rawText)
+    {
+        return GroupMentionHelper.parse(rawText).bodyText;
+    }
+
+    /**
+     * Everything the text holds before its words, byte for byte: the reply header, a mention block, whatever else
+     * the parser keeps out of the words; empty for a plain text. Null when the words are not the end of the text
+     * (markup this build cannot read, cleaned before it is shown), so an edit could not keep the markup.
+     */
+    @Nullable
+    static String keptMarkup(@Nullable final String rawText, @Nullable final String body)
+    {
+        final String raw = (rawText == null) ? "" : rawText;
+        if ((body == null) || !raw.endsWith(body))
+        {
+            return null;
+        }
+        return raw.substring(0, raw.length() - body.length());
+    }
+
+    /** What an edit of this 1:1 text saves and sends: its markup and the new words; null when it cannot keep it. */
+    @Nullable
+    static String editedDirectText(@Nullable final Message m, final String newBody)
+    {
+        if (m == null)
+        {
+            return null;
+        }
+        final String markup = keptMarkup(m.text, directEditBody(m.text));
+        return (markup == null) ? null : markup + newBody;
+    }
+
+    /** What an edit of this group text saves and sends: its markup and the new words; null when it cannot keep it. */
+    @Nullable
+    static String editedGroupText(@Nullable final GroupMessage gm, final String newBody)
+    {
+        if (gm == null)
+        {
+            return null;
+        }
+        final String markup = keptMarkup(gm.text, groupEditBody(gm.text));
+        return (markup == null) ? null : markup + newBody;
+    }
+
+    /** New words that equal the old ones as the field sends them: the edit saves nothing. */
+    static boolean isUnchangedBody(@Nullable final String oldBody, final String newBody)
+    {
+        return HelperGeneric.normalize_chat_input_text(oldBody).equals(newBody);
+    }
+
+    /** A place sent as a message is drawn as a map, not as words to correct. */
+    private static boolean isLocation(@Nullable final String body)
+    {
+        return HelperLocationMessage.parse(body) != null;
     }
 
     // =============================================================================================

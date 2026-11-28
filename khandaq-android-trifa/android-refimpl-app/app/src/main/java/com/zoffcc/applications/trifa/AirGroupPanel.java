@@ -683,8 +683,10 @@ final class AirGroupPanel
             final boolean edit = ChatReplyPreviewController.isEditActive();
             final String outgoing = edit ? body
                                          : MessageReplyHelper.encode(ChatReplyPreviewController.peekPending(), body);
-            final Integer remaining = edit ? AirConversationModel.composeRemaining(utf8Length(body),
-                                                                                   HelperMessageEdit.MAX_EDIT_TEXT_BYTES)
+            // KHANDAQ (owner, 28.11): a correction counts the reply header and the mention block it keeps.
+            final Integer remaining = edit ? AirConversationModel.composeRemaining(
+                                                     utf8Length(ChatReplyPreviewController.editedText(body)),
+                                                     HelperMessageEdit.MAX_EDIT_TEXT_BYTES)
                                            : AirGroupModel.composeRemaining(utf8Length(outgoing));
             if (remaining != null)
             {

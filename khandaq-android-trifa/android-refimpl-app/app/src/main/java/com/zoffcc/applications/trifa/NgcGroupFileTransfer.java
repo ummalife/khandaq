@@ -3109,6 +3109,9 @@ public final class NgcGroupFileTransfer
                         if (isBegin)
                         {
                             begun.add(peerId);
+                            // KHANDAQ (owner, 28.11): the reply the file was sent with follows its BEGIN, to the
+                            // member the BEGIN went to.
+                            HelperFileReply.sendToMember(groupNum, peerId, g);
                         }
                     }
                 }
@@ -3175,6 +3178,7 @@ public final class NgcGroupFileTransfer
                     spendPace(beginPkt.length, 1, overRelay);
                     begun.add(peerId);
                     HelperGeneric.logI(TAG, "send:begin to member that came peer=" + peerId);
+                    HelperFileReply.sendToMember(groupNum, peerId, g);
                 }
             }
             return true;

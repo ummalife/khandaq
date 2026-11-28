@@ -358,6 +358,8 @@ final class FavoritesChatHelper
         m.msg_idv3_hash = "";
         m.msg_id_hash = "";
         m.raw_msgv2_bytes = "";
+        // KHANDAQ (owner, 28.11): a file kept here with the reply bar open answers what the bar quotes, as one sent.
+        m.reply_header = HelperFileReply.takeForDirectFile(CHAT_ID);
 
         final long rowId = insert_into_message_db(m, updateMessageView);
         refreshChatList();

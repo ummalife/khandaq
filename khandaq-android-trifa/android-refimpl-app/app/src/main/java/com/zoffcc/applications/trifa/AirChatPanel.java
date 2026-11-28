@@ -140,17 +140,20 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         final String text;
         /** What the editor starts with. */
         final String body;
+        /** KHANDAQ (owner, 28.11): the reply header before the words, which a correction keeps and counts. */
+        final String markup;
         final String time;
         /** Never handed to toxcore: no other device can hold a copy yet. */
         final boolean neverLeft;
         final boolean editable;
 
-        TrayItem(final long id, final String text, final String body, final String time, final boolean neverLeft,
-                 final boolean editable)
+        TrayItem(final long id, final String text, final String body, final String markup, final String time,
+                 final boolean neverLeft, final boolean editable)
         {
             this.id = id;
             this.text = text;
             this.body = body;
+            this.markup = markup;
             this.time = time;
             this.neverLeft = neverLeft;
             this.editable = editable;
@@ -165,13 +168,14 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             }
             final TrayItem that = (TrayItem) other;
             return id == that.id && neverLeft == that.neverLeft && editable == that.editable
-                   && text.equals(that.text) && body.equals(that.body) && time.equals(that.time);
+                   && text.equals(that.text) && body.equals(that.body) && markup.equals(that.markup)
+                   && time.equals(that.time);
         }
 
         @Override
         public int hashCode()
         {
-            return Objects.hash(id, text, body, time, neverLeft, editable);
+            return Objects.hash(id, text, body, markup, time, neverLeft, editable);
         }
     }
 
@@ -807,12 +811,13 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             final String shownText = location != null
                                      ? String.format(Locale.ROOT, "%.5f, %.5f", location[0], location[1]) : body;
             final boolean neverLeft = neverLeft(m);
-            // As in the log: no reply (the quote would be lost) and no location. A text that left once is
-            // corrected on the person's device too, by the rules of a correction.
-            final boolean editable = parsed.reply == null && location == null
+            // As in the log: a reply keeps its quote (KHANDAQ, owner, 28.11), a location is not corrected. A text
+            // that left once is corrected on the person's device too, by the rules of a correction.
+            final String markup = HelperMessageEdit.keptMarkup(m.text, body);
+            final boolean editable = markup != null && location == null
                                      && (neverLeft || HelperMessageEdit.directEditBlockReason(m, now) == 0);
-            items.add(new TrayItem(m.id, shownText, body, HelperGeneric.format_chat_message_time(m, true), neverLeft,
-                                   editable));
+            items.add(new TrayItem(m.id, shownText, body, markup == null ? "" : markup,
+                                   HelperGeneric.format_chat_message_time(m, true), neverLeft, editable));
         }
         return items;
     }
@@ -1244,8 +1249,10 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                 int parts = 1;
                 if (edit)
                 {
-                    remaining = AirConversationModel.composeRemaining(utf8Length(body),
-                                                                      HelperMessageEdit.MAX_EDIT_TEXT_BYTES);
+                    // KHANDAQ (owner, 28.11): the reply header a correction keeps travels with it and counts.
+                    remaining = AirConversationModel.composeRemaining(
+                            utf8Length(ChatReplyPreviewController.editedText(body)),
+                            HelperMessageEdit.MAX_EDIT_TEXT_BYTES);
                 }
                 else if (!s.canChunk)
                 {
@@ -1785,10 +1792,18 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                 {
                     return;
                 }
-                // A text that never left goes as a new message; one that left goes as a correction.
+                if (HelperMessageEdit.isUnchangedBody(item.body, text))
+                {
+                    // The same words: the editor closes, and nothing is saved or sent.
+                    hideKeyboardFrom(input);
+                    dialog.dismiss();
+                    return;
+                }
+                // A text that never left goes as a new message; one that left goes as a correction. Both carry
+                // the reply header they hold.
                 final int limit = item.neverLeft ? AirConversationModel.COMPOSE_LIMIT_BYTES
                                                  : HelperMessageEdit.MAX_EDIT_TEXT_BYTES;
-                final int over = utf8Length(text) - limit;
+                final int over = utf8Length(item.markup + text) - limit;
                 if (over > 0)
                 {
                     input.setError(quantity(R.plurals.air_compose_bytes_over_edit, over));
@@ -1814,15 +1829,21 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                 synchronized (UNSENT_LOCK)
                 {
                     final Message m = readMessage(id);
+                    // KHANDAQ (owner, 28.11): the words change, the reply header the row holds stays.
+                    final String edited = (m == null) ? null : HelperMessageEdit.editedDirectText(m, text);
                     if (m == null || m.read || !AirRepository.isWaitingDirectText(m))
                     {
                         problem = R.string.air_tray_already_left;
+                    }
+                    else if (edited == null)
+                    {
+                        problem = R.string.chat_edit_failed;
                     }
                     else if (neverLeft(m))
                     {
                         // Still on this device only: the service loop sends whatever the row holds when it
                         // takes it, under the same lock. The person gets it as written, not as a correction.
-                        TrifaToxService.orma.updateMessage().idEq(id).text(text).execute();
+                        TrifaToxService.orma.updateMessage().idEq(id).text(edited).execute();
                     }
                     else
                     {
@@ -1832,7 +1853,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                             problem = blocked;
                         }
                         else if (!HelperMessageEdit.sendOwnFriendEdit(
-                                HelperFriend.tox_friend_by_public_key__wrapper(key), m, text))
+                                HelperFriend.tox_friend_by_public_key__wrapper(key), m, edited))
                         {
                             problem = R.string.chat_edit_failed;
                         }

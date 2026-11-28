@@ -344,7 +344,8 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
                 !java.util.Objects.equals(a.tox_group_peer_pubkey, b.tox_group_peer_pubkey) ||
                 !java.util.Objects.equals(a.file_name, b.file_name) ||
                 !java.util.Objects.equals(a.filename_fullpath, b.filename_fullpath) ||
-                !java.util.Objects.equals(a.reactions, b.reactions))
+                !java.util.Objects.equals(a.reactions, b.reactions) ||
+                !java.util.Objects.equals(a.reply_header, b.reply_header))
             {
                 return false;
             }
@@ -572,7 +573,9 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
                             // KHANDAQ: a reaction change must force a FULL rebind (chip row + selection
                             // state), otherwise a reaction on a media/voice row only shows up after
                             // re-entering the chat (progress payload skips bind_reactions_row).
-                            && java.util.Objects.equals(old_item.reactions, new_item.reactions);
+                            && java.util.Objects.equals(old_item.reactions, new_item.reactions)
+                            // KHANDAQ (owner, 28.11): the reply of a file arrived: the quote is drawn by a full bind.
+                            && java.util.Objects.equals(old_item.reply_header, new_item.reply_header);
                     if (progressOnly)
                     {
                         this.notifyItemChanged(pos, MessagelistAdapter.PAYLOAD_TRANSFER_PROGRESS);

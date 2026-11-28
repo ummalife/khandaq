@@ -4132,6 +4132,20 @@ public class GroupMessageListActivity extends AppCompatActivity
         }
     }
 
+    /**
+     * KHANDAQ (inbox #46, under a search): closes the search for a tap on a quote whose message the search left out,
+     * as the log filters close it. The query goes first, and its listener loads the whole log (onQueryTextChange);
+     * then the field gives the header and the overflow's Search back (exitGroupSearchMode), the keyboard going with it.
+     */
+    void closeGroupSearch()
+    {
+        if (messageSearchView != null)
+        {
+            messageSearchView.setQuery("", false);
+        }
+        exitGroupSearchMode();
+    }
+
     /** KHANDAQ (redesign, stage 3b): Search, then the chevron, step aside when the name gets too little room. */
     private void watchHeaderFit()
     {

@@ -3717,6 +3717,21 @@ public class MessageListActivity extends AppCompatActivity
         applyHeaderCallIcons(get_friend_pubkey());
     }
 
+    /**
+     * KHANDAQ (inbox #46, under a search): closes the search as its X does, for a tap on a quote whose message the
+     * search left out. The query goes first, and its listener loads the whole log (onQueryTextChange); then the field
+     * folds and gives the header back (the close listener, exitChatSearchMode), the keyboard going with it.
+     */
+    void closeChatSearch()
+    {
+        if (messageSearchView == null)
+        {
+            return;
+        }
+        messageSearchView.setQuery("", false);
+        messageSearchView.setIconified(true);
+    }
+
     /** KHANDAQ (redesign, stage 3b): Search, then the chevron, step aside when the name gets too little room. */
     private void watchHeaderFit()
     {

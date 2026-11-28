@@ -1996,9 +1996,11 @@ public class TrifaToxService extends Service
 
     private void check_if_need_bootstrap_again()
     {
-        // KHANDAQ (RU 2026-11, C5): whether this internet still lets the node through (RestrictedNetworkMode).
+        // KHANDAQ (RU 2026-11, C5): whether this internet still lets the node through (RestrictedNetworkMode). Not
+        // through a proxy: then the proxy is what lets it through or not, and the Network screen says how it answers.
         final long now_ms = SystemClock.elapsedRealtime();
-        final boolean network = HAVE_INTERNET_CONNECTIVITY && !NetworkConnectivityMonitor.defaultNetworkLost();
+        final boolean network = HAVE_INTERNET_CONNECTIVITY && !NetworkConnectivityMonitor.defaultNetworkLost()
+                                && !bootstrap_through_proxy();
         if (RestrictedNetworkMode.MODE.update(network, global_self_connection_status != TOX_CONNECTION_NONE.value,
                                               now_ms))
         {
@@ -2297,10 +2299,15 @@ public class TrifaToxService extends Service
 
     /**
      * How a node given by name is looked up now: by the system resolver, or through Tor when Orbot is on, so that the
-     * name does not leave by plain DNS.
+     * name does not leave by plain DNS. Through the user's own proxy not at all (C7): toxcore cannot have that proxy
+     * look a name up, and plain DNS would go past it.
      */
     private static BootstrapHostResolver.Lookup bootstrap_lookup()
     {
+        if (MainActivity.PREF__own_proxy != null)
+        {
+            return null;
+        }
         if (PREF__orbot_enabled)
         {
             return host -> {
@@ -2324,7 +2331,13 @@ public class TrifaToxService extends Service
      */
     private static boolean bootstrap_ipv6()
     {
-        return PREF__ipv6_enabled && !PREF__orbot_enabled && NetworkConnectivityMonitor.globalIpv6();
+        return PREF__ipv6_enabled && !bootstrap_through_proxy() && NetworkConnectivityMonitor.globalIpv6();
+    }
+
+    /** Tox talks through a proxy: Orbot's, or the user's own (C7). */
+    static boolean bootstrap_through_proxy()
+    {
+        return PREF__orbot_enabled || (MainActivity.PREF__own_proxy != null);
     }
 
     // KHANDAQ: bootstrap runs the native bootstrap (and once resolved node hostnames with BLOCKING

@@ -427,12 +427,23 @@ public final class KhandaqPushCapability
                                                                  (int) TRIFAGlobals.ORBOT_PROXY_PORT));
     }
 
+    /**
+     * KHANDAQ (RU 2026-11, C7): the proxy this run of Tox talks through, for the relay and the wakes too: the user's
+     * own SOCKS5 proxy (SocksProxy), else Orbot's, else null. Through a SOCKS proxy the relay's name goes to the proxy
+     * and is not looked up here.
+     */
+    static Proxy relayProxy()
+    {
+        final SocksProxy own = MainActivity.PREF__own_proxy;
+        return (own != null) ? own.javaProxy() : relayProxy(MainActivity.PREF__orbot_enabled);
+    }
+
     private static int postJson(final String url, final String body, final String[] out)
     {
         HttpURLConnection conn = null;
         try
         {
-            final Proxy proxy = relayProxy(MainActivity.PREF__orbot_enabled);
+            final Proxy proxy = relayProxy();
             conn = (HttpURLConnection) (proxy == null ? new URL(url).openConnection()
                                                       : new URL(url).openConnection(proxy));
             conn.setRequestMethod("POST");

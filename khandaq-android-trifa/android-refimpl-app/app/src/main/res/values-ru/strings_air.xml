@@ -423,6 +423,14 @@
     <string name="air_network_link_direct">Напрямую</string>
     <string name="air_network_link_relay">Через ретранслятор</string>
     <string name="air_network_link_none">Пока нет</string>
+    <!-- KHANDAQ (RU 2026-11, C7): the proxy row of the Network screen, while Tox talks through one -->
+    <string name="air_network_proxy">Прокси</string>
+    <string name="air_network_proxy_tor">Tor (Orbot)</string>
+    <string name="air_network_proxy_own">Свой SOCKS5-прокси</string>
+    <string name="air_network_proxy_checking">Проверка</string>
+    <string name="air_network_proxy_ok">Отвечает</string>
+    <string name="air_network_proxy_none">Не отвечает</string>
+    <string name="air_network_proxy_unusable">Не подходит</string>
     <string name="air_network_reconnect">Подключиться заново</string>
     <string name="air_network_reconnect_toast">Подключаемся заново</string>
     <string name="air_network_log">Журнал для поддержки</string>

@@ -104,6 +104,7 @@ final class NetworkDiagnosticsReport
         String transport = "none";
         boolean validated;
         boolean ipv6;
+        /** proxy(...): which proxy Tox talks through and how it answers (C7). */
         String proxy = "none";
         /** RestrictedNetworkMode.summary (C5). */
         String restricted = "no";
@@ -201,6 +202,20 @@ final class NetworkDiagnosticsReport
     // =============================================================================================
     // the text
     // =============================================================================================
+
+    /**
+     * C7: "none", or the proxy Tox talks through and how it answers now: "orbot answer=ok", "own local=yes port=10808
+     * answer=none". Whether it is on this phone, never its address.
+     */
+    static String proxy(final SocksProxy proxy, final SocksProxy.Answer answer)
+    {
+        if (proxy == null)
+        {
+            return "none";
+        }
+        final String kind = proxy.own ? "own local=" + yesNo(proxy.loopback()) + " port=" + proxy.port : "orbot";
+        return kind + " answer=" + (answer == null ? "unknown" : answer.name().toLowerCase(Locale.ROOT));
+    }
 
     static String format(final Snapshot s, final TimeZone zone)
     {

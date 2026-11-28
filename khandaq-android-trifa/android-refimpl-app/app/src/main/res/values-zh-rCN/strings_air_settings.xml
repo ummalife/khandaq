@@ -77,6 +77,18 @@
     <string name="air_pref_direct_only_summary">Khandaq 只直接连接，不经中继服务器，因此联系不上所在网络禁止直连的联系人。下次启动 Khandaq 时生效。</string>
     <string name="air_pref_tor_title">通过 Tor 连接</string>
     <string name="air_pref_tor_summary">你的流量经过 Tor 网络，联系人看不到你的网络地址。需要安装 Orbot 应用，速度较慢，下次启动 Khandaq 时生效。</string>
+    <!-- KHANDAQ (RU 2026-11, C7): the user's own SOCKS5 proxy (SocksProxy) -->
+    <string name="air_pref_own_proxy_title">通过你自己的代理连接</string>
+    <string name="air_pref_own_proxy_summary">Khandaq 通过你自己运行的 SOCKS5 代理连接，例如 v2rayNG、NekoBox 或 Hiddify 的本地端口，此时只经中继服务器连接。代理不能要求输入密码。下次启动 Khandaq 时生效。</string>
+    <string name="air_pref_own_proxy_host_title">代理地址</string>
+    <string name="air_pref_own_proxy_host_summary">IP 地址，例如本机上的应用填写 127.0.0.1。不接受域名：解析域名会绕过代理。</string>
+    <string name="air_pref_own_proxy_port_title">代理端口</string>
+    <string name="air_pref_own_proxy_port_summary">代理应用显示的 SOCKS5 端口，范围为 1 到 65535。</string>
+    <string name="air_pref_own_proxy_needs_address">请先填写代理地址：IP 地址，例如 127.0.0.1。</string>
+    <string name="air_pref_own_proxy_bad_host">这不是 IP 地址。请填写 127.0.0.1 或 ::1 这样的地址：不接受域名，因为解析域名会绕过代理。</string>
+    <string name="air_pref_own_proxy_bad_port">请填写 1 到 65535 之间的端口。</string>
+    <string name="air_pref_own_proxy_tor_on">Tor 已开启。Khandaq 一次只通过一个代理连接：请先关闭 Tor。</string>
+    <string name="air_pref_tor_own_proxy_on">你自己的代理已开启。Khandaq 一次只通过一个代理连接：请先将其关闭。</string>
     <string name="air_pref_start_after_restart_title">手机重启后启动</string>
     <string name="air_pref_start_after_restart_summary">在 Android 9 及更早版本上，手机重启后会打开 Khandaq。Android 10 及更高版本不允许这样做：重启后请打开一次 Khandaq。</string>
     <!-- The shown choices of the Advanced lists; their stored values stay the arrays of strings.xml -->

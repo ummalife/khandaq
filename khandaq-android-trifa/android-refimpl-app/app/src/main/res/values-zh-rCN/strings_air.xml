@@ -384,6 +384,14 @@
     <string name="air_network_link_direct">直连</string>
     <string name="air_network_link_relay">经中继服务器</string>
     <string name="air_network_link_none">暂无</string>
+    <!-- KHANDAQ (RU 2026-11, C7): the proxy row of the Network screen, while Tox talks through one -->
+    <string name="air_network_proxy">代理</string>
+    <string name="air_network_proxy_tor">Tor (Orbot)</string>
+    <string name="air_network_proxy_own">你自己的 SOCKS5 代理</string>
+    <string name="air_network_proxy_checking">正在检查</string>
+    <string name="air_network_proxy_ok">有响应</string>
+    <string name="air_network_proxy_none">无响应</string>
+    <string name="air_network_proxy_unusable">不可用</string>
     <string name="air_network_reconnect">重新连接</string>
     <string name="air_network_reconnect_toast">正在重新连接</string>
     <string name="air_network_log">供客服查看的日志</string>

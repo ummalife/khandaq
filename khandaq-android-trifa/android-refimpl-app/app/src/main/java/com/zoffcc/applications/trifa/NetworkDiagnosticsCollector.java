@@ -89,7 +89,10 @@ final class NetworkDiagnosticsCollector
         s.defaultNetworkLost = NetworkConnectivityMonitor.defaultNetworkLost();
         transport(context, s);
         s.ipv6 = NetworkConnectivityMonitor.globalIpv6();
-        s.proxy = MainActivity.PREF__orbot_enabled ? "orbot" : "none";
+        // C7: asked now, off the main thread as all of this report is.
+        final SocksProxy proxy = SocksProxy.inUse();
+        s.proxy = NetworkDiagnosticsReport.proxy(proxy,
+                                                 proxy == null ? null : proxy.probe(SocksProxy.PROBE_TIMEOUT_MS));
         s.restricted = RestrictedNetworkMode.MODE.summary(SystemClock.elapsedRealtime());
         s.reconnectAttempt = ReconnectBackoffCoordinator.get().getAttempt();
 

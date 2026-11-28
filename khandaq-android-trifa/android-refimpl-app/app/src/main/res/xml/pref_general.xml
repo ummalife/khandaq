@@ -117,6 +117,31 @@
             android:summary="@string/air_pref_tor_summary"
             android:title="@string/air_pref_tor_title" />
 
+        <!-- KHANDAQ (RU 2026-11, C7): the user's own SOCKS5 proxy (SocksProxy); its keys are SocksProxy.PREF_OWN_* -->
+        <SwitchPreference
+            android:defaultValue="false"
+            android:key="own_proxy_enabled"
+            android:summary="@string/air_pref_own_proxy_summary"
+            android:title="@string/air_pref_own_proxy_title" />
+
+        <EditTextPreference
+            android:defaultValue=""
+            android:inputType="textUri|textNoSuggestions"
+            android:key="own_proxy_host"
+            android:maxLength="64"
+            android:singleLine="true"
+            android:summary="@string/air_pref_own_proxy_host_summary"
+            android:title="@string/air_pref_own_proxy_host_title" />
+
+        <EditTextPreference
+            android:defaultValue="1080"
+            android:inputType="number"
+            android:key="own_proxy_port"
+            android:maxLength="5"
+            android:numeric="integer"
+            android:summary="@string/air_pref_own_proxy_port_summary"
+            android:title="@string/air_pref_own_proxy_port_title" />
+
         <ListPreference
             android:defaultValue="0"
             android:entries="@array/air_pref_resolution_entries"

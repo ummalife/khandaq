@@ -506,6 +506,8 @@ public class MainActivity extends AppCompatActivity
     static int PREF__udp_enabled = 0; // 0 -> Tox TCP mode, 1 -> Tox UDP mode
     static int PREF__audiosource = 2; // 1 -> VOICE_COMMUNICATION, 2 -> VOICE_RECOGNITION
     static boolean PREF__orbot_enabled = false;
+    /** KHANDAQ (RU 2026-11, C7): the user's own SOCKS5 proxy this run of Tox talks through, or null. */
+    static SocksProxy PREF__own_proxy = null;
     static boolean PREF__local_discovery_enabled = false;
     static boolean PREF__ipv6_enabled = true;
     static boolean PREF__audiorec_asynctask = true;
@@ -1106,7 +1108,12 @@ public class MainActivity extends AppCompatActivity
         // ------- access the clipboard -------
         clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         // ------- access the clipboard -------
-        PREF__orbot_enabled = settings.getBoolean("orbot_enabled", false);
+        // KHANDAQ (RU 2026-11, C7): the user's own SOCKS5 proxy. One proxy at a time: with it, Orbot is neither
+        // waited for nor used, whatever its switch says.
+        PREF__own_proxy = SocksProxy.own(settings.getBoolean(SocksProxy.PREF_OWN_ENABLED, false),
+                                         settings.getString(SocksProxy.PREF_OWN_HOST, ""),
+                                         settings.getString(SocksProxy.PREF_OWN_PORT, SocksProxy.DEFAULT_OWN_PORT));
+        PREF__orbot_enabled = settings.getBoolean("orbot_enabled", false) && (PREF__own_proxy == null);
 
         if (PREF__orbot_enabled)
         {
@@ -3185,8 +3192,18 @@ public class MainActivity extends AppCompatActivity
                         if (!is_tox_started)
                         {
                             int PREF__orbot_enabled_to_int = 0;
+                            // KHANDAQ (RU 2026-11, C7): the proxy Tox talks through, the user's own or Orbot's.
+                            String proxy_host = ORBOT_PROXY_HOST;
+                            long proxy_port = ORBOT_PROXY_PORT;
 
-                            if (PREF__orbot_enabled)
+                            if (PREF__own_proxy != null)
+                            {
+                                // Passed as Tor's is, with nothing to wait for.
+                                PREF__orbot_enabled_to_int = 1;
+                                proxy_host = PREF__own_proxy.host;
+                                proxy_port = PREF__own_proxy.port;
+                            }
+                            else if (PREF__orbot_enabled)
                             {
                                 PREF__orbot_enabled_to_int = 1;
                                 // need to wait for Orbot to be active ...
@@ -3250,7 +3267,7 @@ public class MainActivity extends AppCompatActivity
                             }
 
                             init_tox_with_heal(PREF__udp_enabled, PREF__local_discovery_enabled_to_int,
-                                 PREF__orbot_enabled_to_int, ORBOT_PROXY_HOST, ORBOT_PROXY_PORT,
+                                 PREF__orbot_enabled_to_int, proxy_host, proxy_port,
                                  PREF__ipv6_enabled_to_int, PREF__force_udp_only_to_int, PREF__ngc_video_bitrate,
                                  PREF__ngc_video_max_quantizer,
                                  PREF__ngc_audio_bitrate, PREF__ngc_audio_samplerate, PREF__ngc_audio_channels);
@@ -3689,8 +3706,17 @@ public class MainActivity extends AppCompatActivity
             if (!is_tox_started)
             {
                 int PREF__orbot_enabled_to_int = 0;
+                // KHANDAQ (RU 2026-11, C7): the proxy Tox talks through, the user's own or Orbot's.
+                String proxy_host = ORBOT_PROXY_HOST;
+                long proxy_port = ORBOT_PROXY_PORT;
 
-                if (PREF__orbot_enabled)
+                if (PREF__own_proxy != null)
+                {
+                    PREF__orbot_enabled_to_int = 1;
+                    proxy_host = PREF__own_proxy.host;
+                    proxy_port = PREF__own_proxy.port;
+                }
+                else if (PREF__orbot_enabled)
                 {
                     PREF__orbot_enabled_to_int = 1;
                 }
@@ -3715,7 +3741,7 @@ public class MainActivity extends AppCompatActivity
                 }
 
                 init_tox_with_heal(PREF__udp_enabled, PREF__local_discovery_enabled_to_int,
-                     PREF__orbot_enabled_to_int, ORBOT_PROXY_HOST, ORBOT_PROXY_PORT, PREF__ipv6_enabled_to_int,
+                     PREF__orbot_enabled_to_int, proxy_host, proxy_port, PREF__ipv6_enabled_to_int,
                      PREF__force_udp_only_to_int, PREF__ngc_video_bitrate, PREF__ngc_video_max_quantizer,
                      PREF__ngc_audio_bitrate, PREF__ngc_audio_samplerate, PREF__ngc_audio_channels);
 

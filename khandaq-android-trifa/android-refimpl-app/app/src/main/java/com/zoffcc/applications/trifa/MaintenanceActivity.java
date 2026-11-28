@@ -409,6 +409,11 @@ public class MaintenanceActivity extends AppCompatActivity implements StrongBuil
                         // so this only ever added risk (a future UI toggle would have silently enabled MITM
                         // on the bootstrap-node fetch). Standard platform TLS validation is used always.
                         OkHttpClient.Builder newBuilder = new OkHttpClient.Builder();
+                        // KHANDAQ (RU 2026-11, C7): through the user's own proxy, which looks the name up too.
+                        if (MainActivity.PREF__own_proxy != null)
+                        {
+                            newBuilder.proxy(MainActivity.PREF__own_proxy.javaProxy());
+                        }
 
                         Log.i(TAG, "StrongOkHttpClientBuilder:002");
                         onConnected(newBuilder.

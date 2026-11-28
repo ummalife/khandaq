@@ -78,6 +78,18 @@
     <string name="air_pref_direct_only_summary">Khandaq connects only directly, never through a relay, so contacts on networks that block direct paths cannot be reached. Applies the next time Khandaq starts.</string>
     <string name="air_pref_tor_title">Connect through Tor</string>
     <string name="air_pref_tor_summary">Your traffic goes through the Tor network, so contacts do not see your internet address. It needs the Orbot app, is slower, and applies the next time Khandaq starts.</string>
+    <!-- KHANDAQ (RU 2026-11, C7): the user's own SOCKS5 proxy (SocksProxy) -->
+    <string name="air_pref_own_proxy_title">Connect through your own proxy</string>
+    <string name="air_pref_own_proxy_summary">Khandaq connects through a SOCKS5 proxy you run, such as the local port of v2rayNG, NekoBox or Hiddify, and then only by relays. The proxy must not ask for a password. Applies the next time Khandaq starts.</string>
+    <string name="air_pref_own_proxy_host_title">Proxy address</string>
+    <string name="air_pref_own_proxy_host_summary">An IP address, such as 127.0.0.1 for an app on this phone. A name is not accepted: looking it up would go past the proxy.</string>
+    <string name="air_pref_own_proxy_port_title">Proxy port</string>
+    <string name="air_pref_own_proxy_port_summary">The SOCKS5 port the proxy app shows, from 1 to 65535.</string>
+    <string name="air_pref_own_proxy_needs_address">Enter the address of the proxy first: an IP address, such as 127.0.0.1.</string>
+    <string name="air_pref_own_proxy_bad_host">That is not an IP address. Enter one such as 127.0.0.1 or ::1: a name is not accepted, because looking it up would go past the proxy.</string>
+    <string name="air_pref_own_proxy_bad_port">Enter a port from 1 to 65535.</string>
+    <string name="air_pref_own_proxy_tor_on">Tor is on. Khandaq connects through one proxy at a time: turn Tor off first.</string>
+    <string name="air_pref_tor_own_proxy_on">Your own proxy is on. Khandaq connects through one proxy at a time: turn it off first.</string>
     <string name="air_pref_start_after_restart_title">Start after a restart</string>
     <string name="air_pref_start_after_restart_summary">Opens Khandaq after the phone restarts, on Android 9 and earlier. Android 10 and later do not allow it: open Khandaq once after a restart.</string>
     <!-- The shown choices of the Advanced lists; their stored values stay the arrays of strings.xml -->

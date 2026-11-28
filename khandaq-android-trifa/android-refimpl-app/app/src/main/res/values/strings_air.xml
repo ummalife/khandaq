@@ -400,6 +400,14 @@
     <string name="air_network_link_direct">Direct</string>
     <string name="air_network_link_relay">Via a relay</string>
     <string name="air_network_link_none">Not yet</string>
+    <!-- KHANDAQ (RU 2026-11, C7): the proxy row of the Network screen, while Tox talks through one -->
+    <string name="air_network_proxy">Proxy</string>
+    <string name="air_network_proxy_tor">Tor (Orbot)</string>
+    <string name="air_network_proxy_own">Your own SOCKS5 proxy</string>
+    <string name="air_network_proxy_checking">Checking</string>
+    <string name="air_network_proxy_ok">Answers</string>
+    <string name="air_network_proxy_none">Not answering</string>
+    <string name="air_network_proxy_unusable">Not usable</string>
     <string name="air_network_reconnect">Connect again</string>
     <string name="air_network_reconnect_toast">Connecting again</string>
     <string name="air_network_log">Log for support</string>

@@ -154,6 +154,26 @@ public class NetworkDiagnosticsReportTest
     }
 
     @Test
+    public void the_proxy_line_says_which_proxy_and_its_answer_but_not_its_address()
+    {
+        assertEquals("none", NetworkDiagnosticsReport.proxy(null, null));
+        assertEquals("orbot answer=ok", NetworkDiagnosticsReport.proxy(SocksProxy.orbot(), SocksProxy.Answer.OK));
+        assertEquals("own local=yes port=10808 answer=none", NetworkDiagnosticsReport.proxy(
+                SocksProxy.own(true, "127.0.0.1", "10808"), SocksProxy.Answer.NONE));
+        final String remote = NetworkDiagnosticsReport.proxy(SocksProxy.own(true, "203.0.113.9", "1080"),
+                                                             SocksProxy.Answer.UNUSABLE);
+        assertEquals("own local=no port=1080 answer=unusable", remote);
+        assertEquals("own local=yes port=1080 answer=unknown",
+                     NetworkDiagnosticsReport.proxy(SocksProxy.own(true, "[::1]", "1080"), null));
+
+        final NetworkDiagnosticsReport.Snapshot s = snapshot();
+        s.proxy = remote;
+        final String text = NetworkDiagnosticsReport.format(s, UTC);
+        assertTrue(text, text.contains("\nproxy=own local=no port=1080 answer=unusable\n"));
+        assertFalse(text, text.contains("203.0.113.9"));
+    }
+
+    @Test
     public void the_screen_reads_the_node_off_the_main_thread_and_every_pass_is_kept() throws IOException
     {
         final String screen = bare(AntispamOnRequestTest.code(source("AirNetworkActivity.java")));
@@ -175,6 +195,10 @@ public class NetworkDiagnosticsReportTest
         assertTrue(pass, pass.contains("NetworkDiagnosticsReport.recordPass("));
         assertTrue(bare(AntispamOnRequestTest.code(source("MainActivity.java")))
                            .contains("NetworkDiagnosticsReport.wentOffline(System.currentTimeMillis());"));
+        // C7: the proxy in use, asked now; the collector runs off the main thread as the whole report.
+        assertTrue(bare(AntispamOnRequestTest.code(source("NetworkDiagnosticsCollector.java"))).contains(
+                "finalSocksProxyproxy=SocksProxy.inUse();s.proxy=NetworkDiagnosticsReport.proxy(proxy,"
+                + "proxy==null?null:proxy.probe(SocksProxy.PROBE_TIMEOUT_MS));"));
     }
 
     private static NetworkDiagnosticsReport.Snapshot snapshot()

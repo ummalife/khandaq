@@ -195,8 +195,10 @@ public class RestrictedNetworkModeTest
     {
         final String service = bare(AntispamOnRequestTest.code(source("TrifaToxService.java")));
         final String check = body(service, "privatevoidcheck_if_need_bootstrap_again()");
-        assertTrue(check, check.contains(
-                "finalbooleannetwork=HAVE_INTERNET_CONNECTIVITY&&!NetworkConnectivityMonitor.defaultNetworkLost();"));
+        // Through a proxy the mode stays off (C7): the proxy is the way through, and the Network screen says how.
+        assertTrue(check, check.contains("finalbooleannetwork=HAVE_INTERNET_CONNECTIVITY"
+                                         + "&&!NetworkConnectivityMonitor.defaultNetworkLost()"
+                                         + "&&!bootstrap_through_proxy();"));
         final int update = check.indexOf("RestrictedNetworkMode.MODE.update(network,"
                                          + "global_self_connection_status!=TOX_CONNECTION_NONE.value,now_ms)");
         final int slow = check.indexOf("if(RestrictedNetworkMode.MODE.slow(now_ms))");

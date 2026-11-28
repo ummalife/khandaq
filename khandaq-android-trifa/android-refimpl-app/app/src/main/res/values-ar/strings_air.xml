@@ -449,6 +449,14 @@
     <string name="air_network_link_direct">مباشر</string>
     <string name="air_network_link_relay">عبر خادم وسيط</string>
     <string name="air_network_link_none">ليس بعد</string>
+    <!-- KHANDAQ (RU 2026-11, C7): the proxy row of the Network screen, while Tox talks through one -->
+    <string name="air_network_proxy">الوكيل</string>
+    <string name="air_network_proxy_tor">Tor (Orbot)</string>
+    <string name="air_network_proxy_own">وكيل SOCKS5 الخاص بك</string>
+    <string name="air_network_proxy_checking">جارٍ التحقق</string>
+    <string name="air_network_proxy_ok">يستجيب</string>
+    <string name="air_network_proxy_none">لا يستجيب</string>
+    <string name="air_network_proxy_unusable">غير صالح</string>
     <string name="air_network_reconnect">إعادة الاتصال</string>
     <string name="air_network_reconnect_toast">جارٍ إعادة الاتصال</string>
     <string name="air_network_log">سجل للدعم الفني</string>

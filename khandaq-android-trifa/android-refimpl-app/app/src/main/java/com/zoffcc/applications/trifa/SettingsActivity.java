@@ -302,7 +302,9 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                  "mic_gain_factor_toggle", "rnnoise_active", "higher_audio_quality", "min_audio_samplingrate_out"},
                 {"video_uv_reversed", "camera_get_preview_format", "use_H264_hw_encoding", "video_cam_resolution",
                  "h264_encoder_use_intra_refresh", "fps_half", "set_fps"},
-                {"udp_enabled", "force_udp_only", "local_discovery_enabled", "orbot_enabled", "network_diagnostics"},
+                {"udp_enabled", "force_udp_only", "local_discovery_enabled", "orbot_enabled",
+                 SocksProxy.PREF_OWN_ENABLED, SocksProxy.PREF_OWN_HOST, SocksProxy.PREF_OWN_PORT,
+                 "network_diagnostics"},
                 {"start_on_boot"}};
         /**
          * Preferences that keep their key, default, listener and dependents but get no row here: the theme,
@@ -441,6 +443,58 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                     return true;
                 }
             });
+
+            // KHANDAQ (RU 2026-11, C7): the user's own SOCKS5 proxy. Its switch turns on only with an address to reach
+            // it at and with Tor off, and Tor only with it off: Khandaq connects through one proxy at a time. A value
+            // that cannot work stays out, with a word why.
+            final TwoStatePreference prefOwnProxy = (TwoStatePreference) findPreference(SocksProxy.PREF_OWN_ENABLED);
+            final TwoStatePreference prefTor = (TwoStatePreference) findPreference("orbot_enabled");
+            final EditTextPreference prefOwnProxyHost = (EditTextPreference) findPreference(SocksProxy.PREF_OWN_HOST);
+            final EditTextPreference prefOwnProxyPort = (EditTextPreference) findPreference(SocksProxy.PREF_OWN_PORT);
+            if (prefOwnProxy != null && prefTor != null && prefOwnProxyHost != null && prefOwnProxyPort != null)
+            {
+                prefOwnProxy.setOnPreferenceChangeListener((preference, newValue) -> {
+                    if (!Boolean.TRUE.equals(newValue))
+                    {
+                        return true;
+                    }
+                    final SocksProxy.Refusal refusal = SocksProxy.refusalToTurnOn(prefTor.isChecked(),
+                                                                                  prefOwnProxyHost.getText(),
+                                                                                  prefOwnProxyPort.getText());
+                    if (refusal == null)
+                    {
+                        return true;
+                    }
+                    refuseProxySetting(preference, refusalText(refusal));
+                    return false;
+                });
+                prefOwnProxyHost.setOnPreferenceChangeListener((preference, newValue) -> {
+                    final String text = newValue == null ? "" : newValue.toString();
+                    // Empty means no proxy, which only a switched-off one may have.
+                    if (SocksProxy.host(text) != null || (text.trim().isEmpty() && !prefOwnProxy.isChecked()))
+                    {
+                        return true;
+                    }
+                    refuseProxySetting(preference, R.string.air_pref_own_proxy_bad_host);
+                    return false;
+                });
+                prefOwnProxyPort.setOnPreferenceChangeListener((preference, newValue) -> {
+                    if (SocksProxy.port(newValue == null ? null : newValue.toString()) > 0)
+                    {
+                        return true;
+                    }
+                    refuseProxySetting(preference, R.string.air_pref_own_proxy_bad_port);
+                    return false;
+                });
+                prefTor.setOnPreferenceChangeListener((preference, newValue) -> {
+                    if (Boolean.TRUE.equals(newValue) && prefOwnProxy.isChecked())
+                    {
+                        refuseProxySetting(preference, R.string.air_pref_tor_own_proxy_on);
+                        return false;
+                    }
+                    return true;
+                });
+            }
 
             final SwitchPreference pref_startonboot = (SwitchPreference) findPreference("start_on_boot");
 
@@ -1164,6 +1218,31 @@ public class SettingsActivity extends AppCompatPreferenceActivity
         {
             final Preference.OnPreferenceChangeListener listener = preference.getOnPreferenceChangeListener();
             return listener == null || listener.onPreferenceChange(preference, value);
+        }
+
+        /** C7: why a proxy setting stays as it was, under the setting's title, with one button. */
+        private void refuseProxySetting(final Preference preference, final int message)
+        {
+            show(new AlertDialog.Builder(preference.getContext())
+                         .setTitle(preference.getTitle())
+                         .setMessage(message)
+                         .setPositiveButton(R.string.air_pref_ok, null)
+                         .create());
+        }
+
+        /** C7: the words for a switch of the user's own proxy that cannot turn on. */
+        private static int refusalText(final SocksProxy.Refusal refusal)
+        {
+            switch (refusal)
+            {
+                case TOR_ON:
+                    return R.string.air_pref_own_proxy_tor_on;
+                case NO_PORT:
+                    return R.string.air_pref_own_proxy_bad_port;
+                case NO_ADDRESS:
+                default:
+                    return R.string.air_pref_own_proxy_needs_address;
+            }
         }
 
         /** The rest of Preference.performClick: the click listener, the tree, then the preference's intent. */

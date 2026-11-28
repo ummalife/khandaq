@@ -13,7 +13,9 @@ package com.zoffcc.applications.trifa;
  * speed; only another {@link #TRIGGER_MS} without a way through slows them again. A network change also ends the
  * episode: the new network gets its own {@link #TRIGGER_MS}.</li>
  * </ul>
- * A real outage looks the same from here, so the hint says "usually". Times are SystemClock.elapsedRealtime().
+ * Not through a proxy, Orbot's or the user's own (SocksProxy, C7): there the proxy is the way through, and the Network
+ * screen says whether it answers. A real outage looks the same from here, so the hint says "usually". Times are
+ * SystemClock.elapsedRealtime().
  * Note that HAVE_INTERNET_CONNECTIVITY counts any Wi-Fi, cellular or Ethernet transport as internet, validated or
  * not (HelperGeneric.sync_have_internet_connectivity): that is "the system reports a network" here.
  */

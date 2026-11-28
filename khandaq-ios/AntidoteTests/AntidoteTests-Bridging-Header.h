@@ -7,6 +7,7 @@
 #import <objcTox/OCTDefaultFileStorage.h>
 #import <objcTox/OCTFriend.h>
 #import <objcTox/OCTFriendRequest.h>
+#import <objcTox/OCTGroupMember.h>
 #import <objcTox/OCTGroupContactExchange.h>
 #import <objcTox/OCTManager.h>
 #import <objcTox/OCTManagerFactory.h>
@@ -257,6 +258,14 @@ void friendLosslessPacketCallback(void *cTox, uint32_t friendNumber, const uint8
 - (void)forgetGroupLeaveNoticesForChatKey:(NSString *)chatKey publicKeyHex:(NSString *)publicKeyHex;
 // QA live F11 (deferred leave): the glue around OCTGroupPendingLeaves.
 - (BOOL)leaveGroupWithNumber:(OCTToxGroupNumber)groupNumber partMessage:(NSString *)partMessage error:(NSError **)error;
+// Inbox #50: the members kept by key, as toxcore reports an exit and a member says it is leaving (the Tox is any object
+// that answers as OCTTox does).
+- (void)tox:(id)tox groupPeerExitWithGroupNumber:(OCTToxGroupNumber)groupNumber
+     peerId:(uint32_t)peerId
+   exitType:(OCTToxGroupExitType)exitType
+       name:(NSString *)name
+partMessage:(NSString *)partMessage;
+- (void)handleGroupLeaveNoticeWithTox:(id)tox groupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId;
 @property (nonatomic, strong, readonly) OCTGroupPendingLeaves *pendingGroupLeaves;
 - (BOOL)isGroupNumberBeingLeft:(OCTToxGroupNumber)groupNumber;
 - (NSUInteger)leaveGroupsOfPendingLeaves:(NSArray<OCTGroupPendingLeave *> *)entries event:(NSString *)event onTox:(OCTTox *)tox;

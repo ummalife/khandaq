@@ -301,11 +301,11 @@ final class AirGroupDossierController: AirScrollController {
 
         // FLIP: where each row stood, so after a change of role it moves to the place of its new role.
         let moves = animated && !UIAccessibilityIsReduceMotionEnabled() && view.window != nil
-        var before: [UInt32: CGFloat] = [:]
+        var before: [String: CGFloat] = [:]
         if moves {
             view.layoutIfNeeded()
             for row in memberRows {
-                before[row.member.peerId] = row.convert(row.bounds, to: membersHolder).minY
+                before[row.member.identity] = row.convert(row.bounds, to: membersHolder).minY
             }
         }
 
@@ -330,7 +330,7 @@ final class AirGroupDossierController: AirScrollController {
             rebuild()
             view.layoutIfNeeded()
             for row in memberRows {
-                if let old = before[row.member.peerId] {
+                if let old = before[row.member.identity] {
                     let offset = old - row.convert(row.bounds, to: membersHolder).minY
                     if abs(offset) > 0.5 {
                         row.superview?.bringSubview(toFront: row)
@@ -375,7 +375,8 @@ final class AirGroupDossierController: AirScrollController {
 
     /// A member row: yours only says who you are, any other opens the actions on a tap or a long press.
     private func makeMemberRow(_ member: AirGroupMember, now: TimeInterval) -> AirGroupMemberRow {
-        let opens = !member.isSelf
+        // A member toxcore does not list now has no peer id to act on (inbox #50): their row only says who they are.
+        let opens = !member.isSelf && member.isListed
         let row = AirGroupMemberRow(member: member, status: AirGroupRoster.statusLine(for: member, now: now), opens: opens)
         guard opens else {
             return row
@@ -959,7 +960,38 @@ enum AirGroupMembers {
                                        lastSeen: 0,
                                        isSelf: true))
         }
+        list.append(contentsOf: unlisted(chat: chat, submanagerGroups: submanagerGroups, listed: list))
         return AirGroupRoster.sorted(list)
+    }
+
+    /// KHANDAQ (inbox #50, 29.11.2026): the members this device knew in the group that toxcore does not list now,
+    /// offline. After a start toxcore lists only the members that have reconnected, and a group of 19 read 7 and grew
+    /// back slowly; now it has its 19 at once, and the ones online grow as they reconnect. A member that left is not
+    /// kept, and you are counted once: a key listed now is not added again.
+    private static func unlisted(chat: OCTChat, submanagerGroups: OCTSubmanagerGroups, listed: [AirGroupMember]) -> [AirGroupMember] {
+        guard let known = submanagerGroups.knownMembers(for: chat), known.count > 0 else {
+            return []
+        }
+        let listedKeys = Set(listed.map { $0.publicKey }.filter { !$0.isEmpty })
+        var members: [AirGroupMember] = []
+        for index in 0..<known.count {
+            guard let member = known.object(at: index) as? OCTGroupMember, !member.isInvalidated else {
+                continue
+            }
+            let key = member.publicKeyHex.uppercased()
+            guard !key.isEmpty, !listedKeys.contains(key) else {
+                continue
+            }
+            let stored = member.name ?? ""
+            members.append(AirGroupMember(peerId: AirGroupMember.unlistedPeerId,
+                                          name: stored.isEmpty ? AirKeyFormat.groups(key).prefix(2).joined(separator: " ") : stored,
+                                          publicKey: key,
+                                          role: OCTToxGroupRole(rawValue: Int(member.role)) ?? .user,
+                                          isOnline: false,
+                                          lastSeen: member.lastSeenDateInterval,
+                                          isSelf: false))
+        }
+        return members
     }
 
     /// Whether a peer of the group is you. toxcore numbers you first in every group, so your peer id is

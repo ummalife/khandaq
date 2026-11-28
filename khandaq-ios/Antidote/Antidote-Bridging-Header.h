@@ -5,6 +5,7 @@
 #import <objcTox/OCTCall.h>
 #import <objcTox/OCTChat.h>
 #import <objcTox/OCTGroupPeer.h>
+#import <objcTox/OCTGroupMember.h>
 #import <objcTox/OCTDefaultFileStorage.h>
 #import <objcTox/OCTFriend.h>
 #import <objcTox/OCTFriendRequest.h>

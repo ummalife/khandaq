@@ -346,15 +346,17 @@ private extension GroupPeerPrivateController {
         guard isViewLoaded, !chat.isInvalidated else {
             return
         }
-        let members = AirGroupMembers.load(chat: chat, submanagerGroups: submanagerGroups)
+        // A member toxcore does not list now (inbox #50), one the device keeps by the key, is not in the group now for
+        // this screen: they have no peer number, the thread keeps the one it had, and nothing goes to them.
+        let listed = AirGroupMembers.load(chat: chat, submanagerGroups: submanagerGroups).filter { !$0.isSelf && $0.isListed }
         if peerKey.isEmpty {
-            member = members.first(where: { !$0.isSelf && $0.peerId == peerId })
+            member = listed.first(where: { $0.peerId == peerId })
             if let key = member?.publicKey, !key.isEmpty {
                 peerKey = key
             }
         }
         else {
-            member = members.first(where: { !$0.isSelf && $0.publicKey == peerKey })
+            member = listed.first(where: { $0.publicKey == peerKey })
         }
         if let member = member {
             peerId = member.peerId

@@ -203,6 +203,14 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         return OCTGroupPeer.objects(in: realm, with: predicate).sortedResults(usingKeyPath: "peerName", ascending: true)
     }
 
+    func knownMembers(for chat: OCTChat!) -> RLMResults<AnyObject>! {
+        let predicate = NSPredicate(format: "chatUniqueIdentifier == %@", chat?.uniqueIdentifier ?? "")
+        guard let realm = realm else {
+            return OCTGroupMember.objects(with: predicate)
+        }
+        return OCTGroupMember.objects(in: realm, with: predicate)
+    }
+
     func refreshPeers(for chat: OCTChat!) {
         // nop
     }

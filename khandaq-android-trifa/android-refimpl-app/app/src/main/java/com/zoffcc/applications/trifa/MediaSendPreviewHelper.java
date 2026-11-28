@@ -492,11 +492,25 @@ public final class MediaSendPreviewHelper
         return (pk == null || pk.isEmpty()) ? null : pk;
     }
 
-    // package-private: OutgoingAttachmentQueue delivers group captions after the transfer finishes.
-    // KHANDAQ: sends DIRECTLY into groupId — the caption may fire up to 90s after the pick (it waits
-    // for the file broadcast), and the group activity might be gone or showing a DIFFERENT group by
-    // then, so routing through the activity could drop the text or post it into the wrong chat.
-    static void sendGroupCaption(final Context context, final String groupId, final String caption)
+    /**
+     * KHANDAQ (#44): the date of the first row of a caption on this side. With the file it goes with
+     * ({@code fileSentTimestamp > 0}), just after that file's row, so the caption stands right after its photo and
+     * the photo takes it (ChatCaptionHelper: the next row, from 0 to 5 s after it), however long the caption waited
+     * to go and whatever came in meanwhile; else when it goes.
+     */
+    static long captionFirstTimestamp(final long fileSentTimestamp, final long now)
+    {
+        return (fileSentTimestamp > 0L) ? (fileSentTimestamp + 1L) : now;
+    }
+
+    // package-private: OutgoingAttachmentQueue delivers group captions once their file is offered.
+    // KHANDAQ: sends DIRECTLY into groupId — the caption may fire long after the pick (it waits for
+    // its file's offer, after the files of the batch before it), and the group activity might be gone
+    // or showing a DIFFERENT group by then, so routing through the activity could drop the text or post
+    // it into the wrong chat. fileSentTimestamp: when the row of its file was sent, 0 for a text that goes
+    // with no file (captionFirstTimestamp).
+    static void sendGroupCaption(final Context context, final String groupId, final String caption,
+                                 final long fileSentTimestamp)
     {
         if (groupId == null || groupId.isEmpty() || "-1".equals(groupId)
                 || caption == null || caption.trim().isEmpty())
@@ -516,7 +530,7 @@ public final class MediaSendPreviewHelper
             final List<int[]> parts = AirGroupModel.textParts(trimmed, trimmed);
 
             final long group_num = HelperGroup.tox_group_by_groupid__wrapper(groupId);
-            final long first_sent_timestamp = System.currentTimeMillis();
+            final long first_sent_timestamp = captionFirstTimestamp(fileSentTimestamp, System.currentTimeMillis());
             for (int i = 0; i < parts.size(); i++)
             {
                 final String msg = trimmed.substring(parts.get(i)[0], parts.get(i)[1]);
@@ -565,6 +579,15 @@ public final class MediaSendPreviewHelper
         {
             Log.i(TAG, "sendGroupCaption:EE:" + e.getMessage());
         }
+    }
+
+    /**
+     * A text of ours to the group with no file before it (the location pin, a caption whose files were all refused):
+     * dated when it goes.
+     */
+    static void sendGroupCaption(final Context context, final String groupId, final String caption)
+    {
+        sendGroupCaption(context, groupId, caption, 0L);
     }
 
     public static List<Uri> collectUris(final Intent data)

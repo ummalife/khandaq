@@ -92,6 +92,8 @@
     <string name="air_pref_own_proxy_bad_port">Укажите порт от 1 до 65535.</string>
     <string name="air_pref_own_proxy_tor_on">Включён Tor. Khandaq подключается только через один прокси: сначала выключите Tor.</string>
     <string name="air_pref_tor_own_proxy_on">Включён свой прокси. Khandaq подключается только через один прокси: сначала выключите его.</string>
+    <string name="air_pref_direct_only_proxy_on">Включён Tor или свой прокси. Через прокси Khandaq соединяется только через ретрансляторы, не напрямую: сначала выключите прокси.</string>
+    <string name="air_pref_proxy_direct_only_on">Включён режим «Только прямые соединения». Через прокси Khandaq соединяется только через ретрансляторы, не напрямую: сначала выключите этот режим.</string>
     <string name="air_pref_start_after_restart_title">Запуск после перезагрузки</string>
     <string name="air_pref_start_after_restart_summary">Открывает Khandaq после перезагрузки телефона на Android 9 и более ранних. Android 10 и новее этого не разрешают: после перезагрузки откройте Khandaq один раз.</string>
     <!-- The shown choices of the Advanced lists; their stored values stay the arrays of strings.xml -->

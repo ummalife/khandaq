@@ -76,6 +76,38 @@ public class NetworkDiagnosticsReportTest
     }
 
     @Test
+    public void two_nodes_on_one_address_are_told_apart_by_their_ports()
+    {
+        final List<BootstrapPlanner.Node> nodes = Arrays.asList(
+                new BootstrapPlanner.Node("D4", BootstrapPlanner.TIER_RU, "AS4", true, Collections.emptyList(),
+                                          Collections.singletonList(at("192.0.2.50", 443, "D4"))),
+                new BootstrapPlanner.Node("E5", BootstrapPlanner.TIER_HOSTING, "AS5", false, Collections.emptyList(),
+                                          Collections.singletonList(at("192.0.2.50", 3389, "E5"))));
+        final String report = "FRS:=================\nport=  443 ip=192.0.2.50\nport= 3389 ip=192.0.2.50\n"
+                              + "port=33445 ip=192.0.2.50\nFRS:NUM:3\nGRP:=================\nGRP:NUM:0\n"
+                              + "END:=================\n";
+        final List<NetworkDiagnosticsReport.Relay> relays = NetworkDiagnosticsReport.relays(report, nodes);
+        assertRelay(relays.get(0), 443, BootstrapPlanner.TIER_RU, true, true, false);
+        assertRelay(relays.get(1), 3389, BootstrapPlanner.TIER_HOSTING, false, true, false);
+        // A port neither has: the address alone cannot say whose it is.
+        assertRelay(relays.get(2), 33445, NetworkDiagnosticsReport.TIER_UNLISTED, false, true, false);
+    }
+
+    @Test
+    public void ipv6_says_only_on_a_network_without_an_ipv4_route() throws IOException
+    {
+        final NetworkDiagnosticsReport.Snapshot s = snapshot();
+        s.ipv6 = true;
+        assertTrue(NetworkDiagnosticsReport.format(s, UTC).contains("\nipv6=yes\n"));
+        s.ipv6Only = true;
+        assertTrue(NetworkDiagnosticsReport.format(s, UTC).contains("\nipv6=only\n"));
+        s.ipv6 = false;
+        assertTrue(NetworkDiagnosticsReport.format(s, UTC).contains("\nipv6=no\n"));
+        assertTrue(bare(AntispamOnRequestTest.code(source("NetworkDiagnosticsCollector.java")))
+                           .contains("s.ipv6Only=NetworkConnectivityMonitor.ipv6Only();"));
+    }
+
+    @Test
     public void the_report_says_the_states_relays_and_passes_but_no_address()
     {
         final NetworkDiagnosticsReport.Snapshot s = snapshot();

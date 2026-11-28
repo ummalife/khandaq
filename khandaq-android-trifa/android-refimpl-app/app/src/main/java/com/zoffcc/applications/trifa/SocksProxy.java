@@ -49,6 +49,8 @@ final class SocksProxy
     {
         /** Tor (Orbot) is on: one proxy at a time. */
         TOR_ON,
+        /** "Direct connections only" is on, and a proxy carries relay connections only. */
+        DIRECT_ONLY,
         /** No IP address to reach the proxy at. */
         NO_ADDRESS,
         /** No port from 1 to 65535. */
@@ -98,11 +100,15 @@ final class SocksProxy
     }
 
     /** For the switch of the user's own proxy: why it cannot turn on with these settings, or null when it can. */
-    static Refusal refusalToTurnOn(final boolean torOn, final String host, final String port)
+    static Refusal refusalToTurnOn(final boolean torOn, final boolean directOnly, final String host, final String port)
     {
         if (torOn)
         {
             return Refusal.TOR_ON;
+        }
+        if (directOnly)
+        {
+            return Refusal.DIRECT_ONLY;
         }
         if (host(host) == null)
         {

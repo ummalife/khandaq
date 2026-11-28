@@ -3,10 +3,11 @@ package com.zoffcc.applications.trifa;
 /**
  * KHANDAQ (RU 2026-11, C5): restricted-network mode, for mobile internet under a whitelist or shut down.
  * <ul>
- * <li>It comes when the system reports a network, yet for {@link #TRIGGER_MS} no relay finished its handshake and
- * the DHT answered nothing: our node stayed offline and no pass found a relay connected. The Air line and the Network
- * screen then say that Khandaq gets no connection through this internet (AirModel.NetworkState.RESTRICTED), one hint
- * for the episode. The episode lasts until the node connects, the network goes, or another network comes.</li>
+ * <li>It comes when the system reports a network, yet for {@link #TRIGGER_MS} our node stayed offline: no relay and
+ * no DHT got it through. A relay that finished its handshake does not restart the clock, only the node connecting
+ * does (docs/NETWORK.md rule 14): a relay can freeze right after its handshake. The Air line and the Network screen
+ * then say that Khandaq gets no connection through this internet (AirModel.NetworkState.RESTRICTED), one hint for the
+ * episode. The episode lasts until the node connects, the network goes, or another network comes.</li>
  * <li>The passes slow down: one every 2 to 5 minutes, drawn afresh each time, with the fast set only. They never
  * stop, so a network that opens again is found within a pass.</li>
  * <li>A network change, the app coming to the front, a push wake or "Connect again" bring the passes back to full
@@ -92,15 +93,6 @@ final class RestrictedNetworkMode
             fullSpeedUntilMs = -1L;
         }
         return true;
-    }
-
-    /** A pass found relays connected: their handshake completed, so this network lets the node through. */
-    synchronized void relaysConnected(final long nowMs)
-    {
-        if (failingSinceMs >= 0L)
-        {
-            failingSinceMs = nowMs;
-        }
     }
 
     /**

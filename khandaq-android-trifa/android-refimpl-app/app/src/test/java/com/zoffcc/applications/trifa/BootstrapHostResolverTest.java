@@ -117,6 +117,44 @@ public class BootstrapHostResolverTest
     }
 
     @Test
+    public void a_lookup_that_fails_with_an_error_is_not_left_pending_for_good()
+    {
+        final Later later = new Later();
+        final BootstrapHostResolver resolver = new BootstrapHostResolver(later);
+        final AtomicInteger lookups = new AtomicInteger();
+        final BootstrapHostResolver.Lookup lookup = host -> {
+            if (lookups.getAndIncrement() == 0)
+            {
+                throw new StackOverflowError("a resolver gone wrong");
+            }
+            return Collections.singletonList("198.51.100.12");
+        };
+        assertTrue(resolver.addresses("odd.example.org", lookup, 0L).isEmpty());
+        // A pool's worker would die of what the task let through and the pool go on; nothing reaches the pass.
+        for (final Runnable task : new ArrayDeque<>(later.queued))
+        {
+            later.queued.remove(task);
+            try
+            {
+                task.run();
+            }
+            catch (Throwable leaked)
+            {
+                // what the executor's thread would have died of
+            }
+        }
+        assertTrue(resolver.addresses("odd.example.org", lookup, BootstrapHostResolver.RETRY_MS - 1).isEmpty());
+        assertTrue(later.queued.isEmpty());
+        // Asked again in its time, as after any lookup that found nothing.
+        assertTrue(resolver.addresses("odd.example.org", lookup, BootstrapHostResolver.RETRY_MS).isEmpty());
+        assertEquals(1, later.queued.size());
+        later.runAll();
+        assertEquals(Collections.singletonList("198.51.100.12"),
+                     resolver.addresses("odd.example.org", lookup, BootstrapHostResolver.RETRY_MS + 1));
+        assertEquals(2, lookups.get());
+    }
+
+    @Test
     public void without_a_way_to_look_names_up_none_is_looked_up_and_what_was_found_stays()
     {
         final BootstrapHostResolver resolver = new BootstrapHostResolver(Runnable::run);

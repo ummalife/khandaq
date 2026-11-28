@@ -89,6 +89,8 @@
     <string name="air_pref_own_proxy_bad_port">请填写 1 到 65535 之间的端口。</string>
     <string name="air_pref_own_proxy_tor_on">Tor 已开启。Khandaq 一次只通过一个代理连接：请先关闭 Tor。</string>
     <string name="air_pref_tor_own_proxy_on">你自己的代理已开启。Khandaq 一次只通过一个代理连接：请先将其关闭。</string>
+    <string name="air_pref_direct_only_proxy_on">Tor 或你自己的代理已开启。通过代理时，Khandaq 只经中继服务器连接，不能直连：请先关闭代理。</string>
+    <string name="air_pref_proxy_direct_only_on">“仅直连”已开启。通过代理时，Khandaq 只经中继服务器连接，不能直连：请先将其关闭。</string>
     <string name="air_pref_start_after_restart_title">手机重启后启动</string>
     <string name="air_pref_start_after_restart_summary">在 Android 9 及更早版本上，手机重启后会打开 Khandaq。Android 10 及更高版本不允许这样做：重启后请打开一次 Khandaq。</string>
     <!-- The shown choices of the Advanced lists; their stored values stay the arrays of strings.xml -->

@@ -105,9 +105,10 @@ final class BootstrapHostResolver
                 }
             }
         }
-        catch (Exception ignored)
+        catch (Throwable ignored)
         {
-            // nothing found: the addresses known before stay, and RETRY_MS or FRESH_MS asks again
+            // Nothing found: the addresses known before stay, and RETRY_MS or FRESH_MS asks again. Errors as well: one
+            // let through would leave the name pending for good, never asked again, and end the lookup thread.
         }
         synchronized (this)
         {

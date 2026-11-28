@@ -89,6 +89,7 @@ final class NetworkDiagnosticsCollector
         s.defaultNetworkLost = NetworkConnectivityMonitor.defaultNetworkLost();
         transport(context, s);
         s.ipv6 = NetworkConnectivityMonitor.globalIpv6();
+        s.ipv6Only = NetworkConnectivityMonitor.ipv6Only();
         // C7: asked now, off the main thread as all of this report is.
         final SocksProxy proxy = SocksProxy.inUse();
         s.proxy = NetworkDiagnosticsReport.proxy(proxy,

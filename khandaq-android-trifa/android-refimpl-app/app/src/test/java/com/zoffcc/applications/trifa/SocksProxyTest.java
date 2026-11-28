@@ -88,14 +88,41 @@ public class SocksProxyTest
     }
 
     @Test
-    public void the_switch_turns_on_with_tor_off_an_address_and_a_port()
+    public void the_switch_turns_on_with_tor_and_direct_connections_only_off_an_address_and_a_port()
     {
-        assertNull(SocksProxy.refusalToTurnOn(false, "127.0.0.1", "1080"));
-        assertEquals(SocksProxy.Refusal.TOR_ON, SocksProxy.refusalToTurnOn(true, "127.0.0.1", "1080"));
-        assertEquals(SocksProxy.Refusal.TOR_ON, SocksProxy.refusalToTurnOn(true, "", ""));
-        assertEquals(SocksProxy.Refusal.NO_ADDRESS, SocksProxy.refusalToTurnOn(false, null, "1080"));
-        assertEquals(SocksProxy.Refusal.NO_ADDRESS, SocksProxy.refusalToTurnOn(false, "my.vps.example", "1080"));
-        assertEquals(SocksProxy.Refusal.NO_PORT, SocksProxy.refusalToTurnOn(false, "127.0.0.1", "0"));
+        assertNull(SocksProxy.refusalToTurnOn(false, false, "127.0.0.1", "1080"));
+        assertEquals(SocksProxy.Refusal.TOR_ON, SocksProxy.refusalToTurnOn(true, false, "127.0.0.1", "1080"));
+        assertEquals(SocksProxy.Refusal.TOR_ON, SocksProxy.refusalToTurnOn(true, true, "", ""));
+        // A proxy carries relay connections only: with "Direct connections only" Tox would reach nothing.
+        assertEquals(SocksProxy.Refusal.DIRECT_ONLY, SocksProxy.refusalToTurnOn(false, true, "127.0.0.1", "1080"));
+        assertEquals(SocksProxy.Refusal.NO_ADDRESS, SocksProxy.refusalToTurnOn(false, false, null, "1080"));
+        assertEquals(SocksProxy.Refusal.NO_ADDRESS,
+                     SocksProxy.refusalToTurnOn(false, false, "my.vps.example", "1080"));
+        assertEquals(SocksProxy.Refusal.NO_PORT, SocksProxy.refusalToTurnOn(false, false, "127.0.0.1", "0"));
+    }
+
+    @Test
+    public void the_registration_hands_the_relays_name_to_the_proxy_and_reads_its_answer() throws Exception
+    {
+        final AtomicReference<String> target = new AtomicReference<>();
+        final AtomicReference<String> request = new AtomicReference<>();
+        final String[] answer = new String[1];
+        final int code;
+        try (ServerSocket server = local())
+        {
+            final Thread proxy = proxyAndServer(server, target, request, "{\"nonce\":\"n1\"}");
+            code = KhandaqPushCapability.postJson("http://localhost:8080/register/challenge", "{\"cid\":\"c1\"}",
+                                                  answer, at(server).javaProxy());
+            proxy.join(5000);
+        }
+        assertEquals(200, code);
+        assertEquals("{\"nonce\":\"n1\"}", answer[0]);
+        // The name, not an address looked up here: through a proxy, nothing of the relay is resolved on the phone.
+        assertEquals("localhost:8080", target.get());
+        assertTrue(request.get(), request.get().startsWith("POST /register/challenge HTTP/1.1\r\n"));
+        assertTrue(request.get(), request.get().toLowerCase(java.util.Locale.ROOT)
+                                         .contains("\r\ncontent-type: application/json; charset=utf-8\r\n"));
+        assertTrue(request.get(), request.get().endsWith("\r\n\r\n{\"cid\":\"c1\"}"));
     }
 
     @Test
@@ -228,12 +255,30 @@ public class SocksProxyTest
         assertTrue(body(push, "staticProxyrelayProxy()").contains(
                 "finalSocksProxyown=MainActivity.PREF__own_proxy;"
                 + "return(own!=null)?own.javaProxy():relayProxy(MainActivity.PREF__orbot_enabled);"));
-        assertTrue(body(push, "privatestaticintpostJson(").contains("finalProxyproxy=relayProxy();"));
+        assertTrue(body(push, "privatestaticintpostJson(").contains("returnpostJson(url,body,out,relayProxy());"));
+        assertTrue(body(push, "staticintpostJson(finalStringurl,finalStringbody,finalString[]out,finalProxyproxy)")
+                           .contains("if(proxy!=null){client.proxy(proxy);}"));
+        assertFalse(push, push.contains("HttpURLConnection"));
 
         final String service = bare(AntispamOnRequestTest.code(source("TrifaToxService.java")));
         assertTrue(body(service, "privatestaticBootstrapHostResolver.Lookupbootstrap_lookup()")
                            .startsWith("{if(MainActivity.PREF__own_proxy!=null){returnnull;}"));
-        assertTrue(body(service, "privatestaticbooleanbootstrap_ipv6()").contains("!bootstrap_through_proxy()"));
+        assertTrue(body(service, "privatestaticBootstrapPlanner.Ipbootstrap_ip()").contains(
+                "if(!PREF__ipv6_enabled||bootstrap_through_proxy()||!NetworkConnectivityMonitor.globalIpv6())"
+                + "{returnBootstrapPlanner.Ip.V4;}"));
+        // A proxy carries relay connections only, so "Direct connections only" counts only without one: a pair
+        // saved before Settings kept them apart would otherwise reach nothing.
+        assertTrue(body(service, "staticbooleandirect_connections_only()").contains(
+                "returnPREF__force_udp_only&&!bootstrap_through_proxy();"));
+        int direct = 0;
+        for (int at = main.indexOf("intPREF__force_udp_only_to_int=0;"); at >= 0;
+             at = main.indexOf("intPREF__force_udp_only_to_int=0;", at + 1))
+        {
+            assertTrue(main.startsWith("intPREF__force_udp_only_to_int=0;"
+                                       + "if(TrifaToxService.direct_connections_only()){", at));
+            direct++;
+        }
+        assertEquals("both places that start Tox", 2, direct);
         assertTrue(body(service, "staticbooleanbootstrap_through_proxy()").contains(
                 "returnPREF__orbot_enabled||(MainActivity.PREF__own_proxy!=null);"));
         assertTrue(bare(AntispamOnRequestTest.code(source("MaintenanceActivity.java"))).contains(
@@ -260,14 +305,24 @@ public class SocksProxyTest
         final String settings = bare(AntispamOnRequestTest.code(source("SettingsActivity.java")));
         assertTrue(settings.contains("\"orbot_enabled\",SocksProxy.PREF_OWN_ENABLED,SocksProxy.PREF_OWN_HOST,"
                                      + "SocksProxy.PREF_OWN_PORT,\"network_diagnostics\"}"));
-        assertTrue(settings.contains("SocksProxy.refusalToTurnOn(prefTor.isChecked(),prefOwnProxyHost.getText(),"
-                                     + "prefOwnProxyPort.getText());"));
+        assertTrue(settings.contains("SocksProxy.refusalToTurnOn(prefTor.isChecked(),prefDirectOnly.isChecked(),"
+                                     + "prefOwnProxyHost.getText(),prefOwnProxyPort.getText());"));
         assertTrue(settings.contains("if(SocksProxy.host(text)!=null||(text.trim().isEmpty()"
                                      + "&&!prefOwnProxy.isChecked())){returntrue;}"));
         assertTrue(settings.contains("if(SocksProxy.port(newValue==null?null:newValue.toString())>0){returntrue;}"));
         assertTrue(settings.contains("if(Boolean.TRUE.equals(newValue)&&prefOwnProxy.isChecked()){"
                                      + "refuseProxySetting(preference,R.string.air_pref_tor_own_proxy_on);"
                                      + "returnfalse;}"));
+        // Neither proxy turns on with "Direct connections only", nor that one with either.
+        assertTrue(settings.contains("if(Boolean.TRUE.equals(newValue)&&prefDirectOnly.isChecked()){"
+                                     + "refuseProxySetting(preference,R.string.air_pref_proxy_direct_only_on);"
+                                     + "returnfalse;}"));
+        assertTrue(settings.contains("prefDirectOnly.setOnPreferenceChangeListener((preference,newValue)->{"
+                                     + "if(Boolean.TRUE.equals(newValue)&&(prefTor.isChecked()"
+                                     + "||prefOwnProxy.isChecked())){"
+                                     + "refuseProxySetting(preference,R.string.air_pref_direct_only_proxy_on);"
+                                     + "returnfalse;}returntrue;});"));
+        assertTrue(settings.contains("caseDIRECT_ONLY:returnR.string.air_pref_proxy_direct_only_on;"));
     }
 
     @Test
@@ -301,7 +356,8 @@ public class SocksProxyTest
                                    "air_pref_own_proxy_port_title", "air_pref_own_proxy_port_summary",
                                    "air_pref_own_proxy_needs_address", "air_pref_own_proxy_bad_host",
                                    "air_pref_own_proxy_bad_port", "air_pref_own_proxy_tor_on",
-                                   "air_pref_tor_own_proxy_on"};
+                                   "air_pref_tor_own_proxy_on", "air_pref_direct_only_proxy_on",
+                                   "air_pref_proxy_direct_only_on"};
         for (final String locale : new String[]{"values", "values-ru", "values-ar", "values-zh-rCN"})
         {
             final String air = resource(locale + "/strings_air.xml");
@@ -360,6 +416,73 @@ public class SocksProxyTest
                 // The probe gave up first.
             }
         }, "fake-socks5");
+        t.setDaemon(true);
+        t.start();
+        return t;
+    }
+
+    /**
+     * A SOCKS5 proxy without a password that is the web server too, for one request: what it was asked to connect to
+     * ("name:port" or "address:port"), the request as it came, and {@code json} as a 200 answer.
+     */
+    private static Thread proxyAndServer(final ServerSocket server, final AtomicReference<String> target,
+                                         final AtomicReference<String> request, final String json)
+    {
+        final Thread t = new Thread(() -> {
+            try (Socket client = server.accept())
+            {
+                client.setSoTimeout(5000);
+                final InputStream in = client.getInputStream();
+                final OutputStream out = client.getOutputStream();
+                final byte[] greeting = readFully(in, 2);
+                readFully(in, greeting[1]);
+                out.write(new byte[]{5, 0});
+                out.flush();
+                final byte[] connect = readFully(in, 4);
+                final String host;
+                if (connect[3] == 3)
+                {
+                    host = new String(readFully(in, in.read()), StandardCharsets.US_ASCII);
+                }
+                else
+                {
+                    host = InetAddress.getByAddress(readFully(in, connect[3] == 1 ? 4 : 16)).getHostAddress();
+                }
+                final byte[] port = readFully(in, 2);
+                target.set(host + ":" + (((port[0] & 0xff) << 8) | (port[1] & 0xff)));
+                out.write(new byte[]{5, 0, 0, 1, 0, 0, 0, 0, 0, 0});
+                out.flush();
+
+                final StringBuilder head = new StringBuilder();
+                while (!head.toString().endsWith("\r\n\r\n"))
+                {
+                    final int c = in.read();
+                    if (c < 0)
+                    {
+                        return;
+                    }
+                    head.append((char) c);
+                }
+                int length = 0;
+                for (final String line : head.toString().split("\r\n"))
+                {
+                    if (line.toLowerCase(java.util.Locale.ROOT).startsWith("content-length:"))
+                    {
+                        length = Integer.parseInt(line.substring("content-length:".length()).trim());
+                    }
+                }
+                request.set(head + new String(readFully(in, length), StandardCharsets.UTF_8));
+                final byte[] body = json.getBytes(StandardCharsets.UTF_8);
+                out.write(("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: " + body.length
+                           + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+                out.write(body);
+                out.flush();
+            }
+            catch (IOException ignored)
+            {
+                // The client gave up first.
+            }
+        }, "fake-socks5-http");
         t.setDaemon(true);
         t.start();
         return t;

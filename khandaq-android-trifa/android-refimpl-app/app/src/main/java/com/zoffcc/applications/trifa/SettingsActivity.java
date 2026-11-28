@@ -445,13 +445,16 @@ public class SettingsActivity extends AppCompatPreferenceActivity
             });
 
             // KHANDAQ (RU 2026-11, C7): the user's own SOCKS5 proxy. Its switch turns on only with an address to reach
-            // it at and with Tor off, and Tor only with it off: Khandaq connects through one proxy at a time. A value
-            // that cannot work stays out, with a word why.
+            // it at and with Tor off, and Tor only with it off: Khandaq connects through one proxy at a time. Neither
+            // turns on with "Direct connections only", nor that one with either: a proxy carries relay connections
+            // only, so with both Tox could reach nothing. A value that cannot work stays out, with a word why.
             final TwoStatePreference prefOwnProxy = (TwoStatePreference) findPreference(SocksProxy.PREF_OWN_ENABLED);
             final TwoStatePreference prefTor = (TwoStatePreference) findPreference("orbot_enabled");
+            final TwoStatePreference prefDirectOnly = (TwoStatePreference) findPreference("force_udp_only");
             final EditTextPreference prefOwnProxyHost = (EditTextPreference) findPreference(SocksProxy.PREF_OWN_HOST);
             final EditTextPreference prefOwnProxyPort = (EditTextPreference) findPreference(SocksProxy.PREF_OWN_PORT);
-            if (prefOwnProxy != null && prefTor != null && prefOwnProxyHost != null && prefOwnProxyPort != null)
+            if (prefOwnProxy != null && prefTor != null && prefDirectOnly != null && prefOwnProxyHost != null
+                && prefOwnProxyPort != null)
             {
                 prefOwnProxy.setOnPreferenceChangeListener((preference, newValue) -> {
                     if (!Boolean.TRUE.equals(newValue))
@@ -459,6 +462,7 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                         return true;
                     }
                     final SocksProxy.Refusal refusal = SocksProxy.refusalToTurnOn(prefTor.isChecked(),
+                                                                                  prefDirectOnly.isChecked(),
                                                                                   prefOwnProxyHost.getText(),
                                                                                   prefOwnProxyPort.getText());
                     if (refusal == null)
@@ -490,6 +494,19 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                     if (Boolean.TRUE.equals(newValue) && prefOwnProxy.isChecked())
                     {
                         refuseProxySetting(preference, R.string.air_pref_tor_own_proxy_on);
+                        return false;
+                    }
+                    if (Boolean.TRUE.equals(newValue) && prefDirectOnly.isChecked())
+                    {
+                        refuseProxySetting(preference, R.string.air_pref_proxy_direct_only_on);
+                        return false;
+                    }
+                    return true;
+                });
+                prefDirectOnly.setOnPreferenceChangeListener((preference, newValue) -> {
+                    if (Boolean.TRUE.equals(newValue) && (prefTor.isChecked() || prefOwnProxy.isChecked()))
+                    {
+                        refuseProxySetting(preference, R.string.air_pref_direct_only_proxy_on);
                         return false;
                     }
                     return true;
@@ -1237,6 +1254,8 @@ public class SettingsActivity extends AppCompatPreferenceActivity
             {
                 case TOR_ON:
                     return R.string.air_pref_own_proxy_tor_on;
+                case DIRECT_ONLY:
+                    return R.string.air_pref_proxy_direct_only_on;
                 case NO_PORT:
                     return R.string.air_pref_own_proxy_bad_port;
                 case NO_ADDRESS:

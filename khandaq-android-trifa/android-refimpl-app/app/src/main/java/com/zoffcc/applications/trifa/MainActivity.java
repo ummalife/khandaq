@@ -3261,7 +3261,8 @@ public class MainActivity extends AppCompatActivity
                             }
 
                             int PREF__force_udp_only_to_int = 0;
-                            if (PREF__force_udp_only)
+                            // KHANDAQ (RU 2026-11): not through a proxy, which carries relay connections only.
+                            if (TrifaToxService.direct_connections_only())
                             {
                                 PREF__force_udp_only_to_int = 1;
                             }
@@ -3735,7 +3736,8 @@ public class MainActivity extends AppCompatActivity
                 }
 
                 int PREF__force_udp_only_to_int = 0;
-                if (PREF__force_udp_only)
+                // KHANDAQ (RU 2026-11): not through a proxy, which carries relay connections only.
+                if (TrifaToxService.direct_connections_only())
                 {
                     PREF__force_udp_only_to_int = 1;
                 }

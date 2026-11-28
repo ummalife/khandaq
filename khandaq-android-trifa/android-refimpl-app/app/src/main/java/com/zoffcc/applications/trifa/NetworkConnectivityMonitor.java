@@ -13,6 +13,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 
+import java.net.Inet4Address;
 import java.net.Inet6Address;
 import java.net.InetAddress;
 
@@ -47,14 +48,43 @@ final class NetworkConnectivityMonitor
 
     /**
      * KHANDAQ (RU 2026-11): true while the default network has a global IPv6 address and an IPv6 default route.
-     * Bootstrap hands toxcore IPv6 addresses only then (TrifaToxService.bootstrap_ipv6): on a network without IPv6 an
+     * Bootstrap hands toxcore IPv6 addresses only then (TrifaToxService.bootstrap_ip): on a network without IPv6 an
      * add fails before it starts, and costs its relay a pass of the two it has before resting.
      */
     private static volatile boolean globalIpv6 = false;
+    /**
+     * KHANDAQ (RU 2026-11, docs/NETWORK.md rule 7): true while the default network has IPv6 (globalIpv6) and no IPv4
+     * default route: IPv6-only, with NAT64 most likely. Bootstrap then hands toxcore every node's IPv6 address first,
+     * hosting nodes' included (BootstrapPlanner.Ip.V6_ONLY). 464XLAT's IPv4 route is on a stacked link that
+     * getRoutes() leaves out, so a network with it counts as IPv6-only here, which is what the rule means.
+     */
+    private static volatile boolean ipv6Only = false;
 
     static boolean globalIpv6()
     {
         return globalIpv6;
+    }
+
+    static boolean ipv6Only()
+    {
+        return ipv6Only;
+    }
+
+    /** IPv6 and no IPv4 default route, as ipv6Only() says. */
+    static boolean isIpv6Only(final LinkProperties properties)
+    {
+        if (!hasGlobalIpv6(properties))
+        {
+            return false;
+        }
+        for (final RouteInfo r : properties.getRoutes())
+        {
+            if (r.isDefaultRoute() && r.getDestination().getAddress() instanceof Inet4Address)
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     static boolean hasGlobalIpv6(final LinkProperties properties)
@@ -148,6 +178,7 @@ final class NetworkConnectivityMonitor
             public void onLinkPropertiesChanged(final Network network, final LinkProperties properties)
             {
                 globalIpv6 = hasGlobalIpv6(properties);
+                ipv6Only = isIpv6Only(properties);
             }
 
             @Override
@@ -158,6 +189,7 @@ final class NetworkConnectivityMonitor
                 AirNoNetworkBand.networkChanged(false);
                 AirRepository.requestRefresh();
                 globalIpv6 = false;
+                ipv6Only = false;
                 sync_have_internet_connectivity(appContext);
                 append_logger_msg(TAG + "::onLost HAVE_INTERNET=" + HAVE_INTERNET_CONNECTIVITY);
                 if (!HAVE_INTERNET_CONNECTIVITY)

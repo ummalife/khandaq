@@ -104,6 +104,8 @@ final class NetworkDiagnosticsReport
         String transport = "none";
         boolean validated;
         boolean ipv6;
+        /** IPv6 and no IPv4 route: every node's IPv6 address first (docs/NETWORK.md rule 7). */
+        boolean ipv6Only;
         /** proxy(...): which proxy Tox talks through and how it answers (C7). */
         String proxy = "none";
         /** RestrictedNetworkMode.summary (C5). */
@@ -178,7 +180,7 @@ final class NetworkDiagnosticsReport
         final List<Relay> out = new ArrayList<>();
         for (final Use use : uses.values())
         {
-            final BootstrapPlanner.Node n = byAddress.get(use.ip);
+            final BootstrapPlanner.Node n = BootstrapPlanner.nodeAt(byAddress, use.ip, use.port);
             out.add(new Relay(use.port, n == null ? TIER_UNLISTED : n.tier, n != null && n.fast, use.node,
                               use.groups));
         }
@@ -242,7 +244,7 @@ final class NetworkDiagnosticsReport
         line(out, "default_network_lost", yesNo(s.defaultNetworkLost));
         line(out, "transport", s.transport);
         line(out, "validated", yesNo(s.validated));
-        line(out, "ipv6", yesNo(s.ipv6));
+        line(out, "ipv6", s.ipv6 && s.ipv6Only ? "only" : yesNo(s.ipv6));
         line(out, "proxy", s.proxy);
         line(out, "restricted", s.restricted);
         line(out, "reconnect_attempt", String.valueOf(s.reconnectAttempt));

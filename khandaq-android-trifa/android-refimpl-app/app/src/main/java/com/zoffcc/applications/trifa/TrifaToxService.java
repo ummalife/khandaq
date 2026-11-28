@@ -2080,11 +2080,14 @@ public class TrifaToxService extends Service
 
     private static void resume_full_speed(final RestrictedNetworkMode.Resume why)
     {
-        if (RestrictedNetworkMode.MODE.resume(why, SystemClock.elapsedRealtime()))
+        final long now_ms = SystemClock.elapsedRealtime();
+        final boolean was_slow = RestrictedNetworkMode.MODE.resume(why, now_ms);
+        // docs/NETWORK.md rule 13: while the node is offline, whatever the pace was, start over at full speed: no
+        // rests, no failed passes, and a pass now with the backoff from its first step.
+        if (is_tox_started && global_self_connection_status == TOX_CONNECTION_NONE.value)
         {
-            // The passes were slow: one now, with every relay, then the backoff's pace.
-            NetworkDiagnosticsLog.log("restricted_resume", why.name());
-            bootstrap_planner.startOver();
+            NetworkDiagnosticsLog.log("resume", why.name() + " was_slow=" + was_slow);
+            bootstrap_planner.startOver(now_ms);
             ReconnectBackoffCoordinator.get().scheduleReconnect(ReconnectBackoffCoordinator.Reason.BACKGROUND_WAKE,
                                                                 true);
         }
@@ -2118,12 +2121,13 @@ public class TrifaToxService extends Service
         if (attempt == 0 && (reason == ReconnectBackoffCoordinator.Reason.NETWORK_CHANGE
                              || reason == ReconnectBackoffCoordinator.Reason.MANUAL))
         {
-            // Another network, or the user asked: relays that failed before get their chance again at once.
-            bootstrap_planner.startOver();
+            // Another network, or the user asked: relays that failed before get their chance again at once (rule 13).
+            final long now_ms = SystemClock.elapsedRealtime();
+            bootstrap_planner.startOver(now_ms);
             // C5: and restricted-network passes go at full speed; another network gets its own 3 minutes.
             RestrictedNetworkMode.MODE.resume(reason == ReconnectBackoffCoordinator.Reason.NETWORK_CHANGE
                                               ? RestrictedNetworkMode.Resume.NETWORK_CHANGE
-                                              : RestrictedNetworkMode.Resume.MANUAL, SystemClock.elapsedRealtime());
+                                              : RestrictedNetworkMode.Resume.MANUAL, now_ms);
         }
         bootstrap_me(reason == ReconnectBackoffCoordinator.Reason.NETWORK_CHANGE || attempt == 0);
         wakeup_tox_thread();
@@ -2196,12 +2200,12 @@ public class TrifaToxService extends Service
         {
             HelperGeneric.logI(TAG, "bootstrap_pass:relays:EE:" + t.getMessage());
         }
+        // Rules 10 and 11 ask whether the node itself is online; a connected relay alone proves nothing, and the
+        // restricted-network clock restarts only when the node connects (rule 14, check_if_need_bootstrap_again).
         final BootstrapPlanner.Pass pass = bootstrap_planner.plan(nodes, report, started_ms, fast_only,
-                                                                  !PREF__force_udp_only);
-        if (pass.connected > 0)
-        {
-            RestrictedNetworkMode.MODE.relaysConnected(started_ms);
-        }
+                                                                  !direct_connections_only(),
+                                                                  global_self_connection_status
+                                                                  != TOX_CONNECTION_NONE.value);
         int udp_ok = 0;
         for (final BootstrapPlanner.Endpoint e : pass.udp)
         {
@@ -2231,8 +2235,8 @@ public class TrifaToxService extends Service
         final long took_ms = SystemClock.elapsedRealtime() - started_ms;
         NetworkDiagnosticsLog.log("bootstrap_pass",
                                   (fast_only ? "fast" : "full") + " udp=" + udp_ok + "/" + pass.udp.size() + " relays=" +
-                                  pass.relays + " connected=" + pass.connected + " settling=" + pass.settling +
-                                  " resting=" + pass.resting + " ms=" + took_ms);
+                                  BootstrapPlanner.describe(pass.relays, nodes) + " connected=" + pass.connected +
+                                  " settling=" + pass.settling + " resting=" + pass.resting + " ms=" + took_ms);
         NetworkDiagnosticsReport.recordPass(
                 new NetworkDiagnosticsReport.Pass(started_wall_ms, fast_only, took_ms, udp_ok, pass.udp.size(),
                                                   pass.relays.size(), pass.connected, pass.settling, pass.resting));
@@ -2261,7 +2265,7 @@ public class TrifaToxService extends Service
             HelperGeneric.logI(TAG, "bootstrap_nodes:custom:EE:" + e.getMessage());
         }
         return BootstrapPlanner.nodes(BootstrapNodeEntryDB.DEFAULT_NODE_INFO, BootstrapNodeEntryDB.FAST_NODES, udp, tcp,
-                                      custom_udp, custom_tcp, bootstrap_ipv6());
+                                      custom_udp, custom_tcp, bootstrap_ip());
     }
 
     private static List<BootstrapPlanner.Row> bootstrap_rows(
@@ -2326,18 +2330,33 @@ public class TrifaToxService extends Service
     }
 
     /**
-     * Whether a pass hands toxcore IPv6 addresses: IPv6 is on, no proxy (the proxy reaches the nodes, and may well
-     * have no IPv6), and the network has it. An address toxcore cannot even connect to would cost its relay a pass.
+     * The address families a pass hands toxcore (rule 7). IPv6 when it is on, with no proxy (the proxy reaches the
+     * nodes, and may well have no IPv6), and the network has it: an address toxcore cannot even connect to would cost
+     * its relay a pass. IPv6 first for every node when the network has no IPv4 route.
      */
-    private static boolean bootstrap_ipv6()
+    private static BootstrapPlanner.Ip bootstrap_ip()
     {
-        return PREF__ipv6_enabled && !bootstrap_through_proxy() && NetworkConnectivityMonitor.globalIpv6();
+        if (!PREF__ipv6_enabled || bootstrap_through_proxy() || !NetworkConnectivityMonitor.globalIpv6())
+        {
+            return BootstrapPlanner.Ip.V4;
+        }
+        return NetworkConnectivityMonitor.ipv6Only() ? BootstrapPlanner.Ip.V6_ONLY : BootstrapPlanner.Ip.DUAL;
     }
 
     /** Tox talks through a proxy: Orbot's, or the user's own (C7). */
     static boolean bootstrap_through_proxy()
     {
         return PREF__orbot_enabled || (MainActivity.PREF__own_proxy != null);
+    }
+
+    /**
+     * "Direct connections only" in effect: on, and no proxy. A proxy carries relay connections only (toxcore sends no
+     * UDP through it), so with both Tox could reach nothing; Settings lets only one of them on, and a pair saved
+     * before that keeps the proxy.
+     */
+    static boolean direct_connections_only()
+    {
+        return PREF__force_udp_only && !bootstrap_through_proxy();
     }
 
     // KHANDAQ: bootstrap runs the native bootstrap (and once resolved node hostnames with BLOCKING

@@ -89,18 +89,27 @@ public class RestrictedNetworkModeTest
     }
 
     @Test
-    public void a_relay_that_finished_its_handshake_is_a_way_through()
+    public void only_the_node_connecting_restarts_the_clock_not_a_relay() throws IOException
     {
+        // docs/NETWORK.md rule 14: a relay can finish its handshake and freeze, so the passes feed the mode nothing;
+        // the tox loop's update() with the node's own status is all that restarts the clock.
+        for (final java.lang.reflect.Method method : RestrictedNetworkMode.class.getDeclaredMethods())
+        {
+            assertFalse(method.getName(), method.getName().toLowerCase(java.util.Locale.ROOT).contains("relay"));
+        }
+        final String service = bare(AntispamOnRequestTest.code(source("TrifaToxService.java")));
+        final String pass = body(service, "privatestaticvoidbootstrap_pass(finalbooleanfast_only_asked)");
+        assertFalse(pass, pass.contains("RestrictedNetworkMode.MODE.relaysConnected"));
+        assertFalse(pass, pass.contains("pass.connected>0"));
+
         final RestrictedNetworkMode m = new RestrictedNetworkMode();
         m.update(true, false, 0L);
-        m.relaysConnected(MINUTE);
-        assertFalse(m.update(true, false, TRIGGER_MS));
-        assertTrue(m.update(true, false, MINUTE + TRIGGER_MS));
-
-        // During an episode it ends it at the next check.
-        m.relaysConnected(MINUTE + TRIGGER_MS + SECOND);
-        assertTrue(m.update(true, false, MINUTE + TRIGGER_MS + 2L * SECOND));
-        assertFalse(m.restricted());
+        assertTrue(m.update(true, false, TRIGGER_MS));
+        // The node connecting ends it, and the clock starts afresh once it is offline again.
+        assertTrue(m.update(true, true, TRIGGER_MS + SECOND));
+        assertFalse(m.update(true, false, TRIGGER_MS + 2L * SECOND));
+        assertFalse(m.update(true, false, 2L * TRIGGER_MS + SECOND));
+        assertTrue(m.update(true, false, 2L * TRIGGER_MS + 2L * SECOND));
     }
 
     @Test
@@ -213,15 +222,28 @@ public class RestrictedNetworkModeTest
         assertTrue(pass, pace >= 0 && pace < skip && skip < nodes);
         assertTrue(pass, pass.contains(
                 "finalbooleanfast_only=fast_only_asked||pace==RestrictedNetworkMode.Pace.SLOW;"));
-        assertTrue(pass, pass.contains("bootstrap_planner.plan(nodes,report,started_ms,fast_only,"));
-        assertTrue(pass, pass.contains(
-                "if(pass.connected>0){RestrictedNetworkMode.MODE.relaysConnected(started_ms);}"));
+        // Rules 10 and 11 go by the node's own status; "Direct connections only" counts only without a proxy.
+        assertTrue(pass, pass.contains("bootstrap_planner.plan(nodes,report,started_ms,fast_only,"
+                                       + "!direct_connections_only(),"
+                                       + "global_self_connection_status!=TOX_CONNECTION_NONE.value);"));
+        // The log names relays by tier, ASN and port only.
+        assertTrue(pass, pass.contains("BootstrapPlanner.describe(pass.relays,nodes)"));
+        assertFalse(pass, pass.contains("+pass.relays+"));
 
         final String attempt = body(service, "staticvoidon_network_reconnect_attempt(");
-        assertTrue(attempt, attempt.contains("bootstrap_planner.startOver();RestrictedNetworkMode.MODE.resume("));
-        assertTrue(body(service, "privatestaticvoidresume_full_speed(").contains(
-                "ReconnectBackoffCoordinator.get().scheduleReconnect("
-                + "ReconnectBackoffCoordinator.Reason.BACKGROUND_WAKE,true);"));
+        assertTrue(attempt, attempt.contains("finallongnow_ms=SystemClock.elapsedRealtime();"
+                                             + "bootstrap_planner.startOver(now_ms);"
+                                             + "RestrictedNetworkMode.MODE.resume("));
+        // Rule 13: the foreground and a push wake start over at full speed whenever the node is offline, whatever
+        // the pace was; not only when the passes were slow.
+        final String resume = body(service, "privatestaticvoidresume_full_speed(");
+        assertFalse(resume, resume.contains("if(RestrictedNetworkMode.MODE.resume("));
+        assertTrue(resume, resume.contains("finalbooleanwas_slow=RestrictedNetworkMode.MODE.resume(why,now_ms);"
+                                           + "if(is_tox_started&&global_self_connection_status"
+                                           + "==TOX_CONNECTION_NONE.value){"));
+        assertTrue(resume, resume.contains("bootstrap_planner.startOver(now_ms);"
+                                           + "ReconnectBackoffCoordinator.get().scheduleReconnect("
+                                           + "ReconnectBackoffCoordinator.Reason.BACKGROUND_WAKE,true);}"));
 
         final String band = bare(AntispamOnRequestTest.code(source("AirBand.java")));
         assertTrue(band.contains("if(started==0&&!restarting){foregroundSinceMs=System.currentTimeMillis();"

@@ -50,6 +50,53 @@ class MediaScreensSnapshotTest: SnapshotBaseTest {
         XCTAssertEqual(delegate.confirmed, 1, "a second tap sent the photo again")
     }
 
+    /// KHANDAQ (inbox #49): no bar over the keyboard while the caption is written. Its Done did what the
+    /// keyboard's own check does, and iOS 26 drew it as a white capsule floating over the keyboard. None in any
+    /// way the screen opens: one photo, an album, a video. A file leaves from a sheet with no caption.
+    func testTheCaptionPutsNoBarOverTheKeyboard() {
+        let photo = MediaScreensSnapshotTest.photo()
+        let clip = FileManager.default.temporaryDirectory.appendingPathComponent("media-screens-test-\(UUID().uuidString).mov")
+        let screens = [
+            MediaSendPreviewController(items: [.image(photo, fileName: "north-exit.jpg")]),
+            MediaSendPreviewController(items: [.image(photo, fileName: "first.jpg"), .image(photo, fileName: "second.jpg")],
+                                       maxItemCount: ChatInputViewManager.mediaPerSendLimit),
+            MediaSendPreviewController(items: [.video(clip, fileName: "clip.mov")]),
+        ]
+        for screen in screens {
+            host(screen)
+            let captions = screen.view.textViews
+            XCTAssertEqual(captions.count, 1, "\(screen.items)")
+            for caption in captions {
+                XCTAssertNil(caption.inputAccessoryView, "a bar over the keyboard: \(screen.items)")
+                XCTAssertEqual(caption.returnKeyType, .done, "the keyboard has no check to put it away")
+            }
+        }
+
+        let file = AirPickedFile.confirmation(for: clip, source: UIView()) {}
+        XCTAssertEqual(file.textFields?.count ?? 0, 0, "a picked file asks for a caption")
+    }
+
+    /// KHANDAQ (inbox #49): the keyboard's check, its Done key, puts the keyboard away. It types no new line
+    /// into the caption, and Send hands over the caption as it was written.
+    func testTheKeyboardsCheckPutsItAwayAndKeepsTheCaption() throws {
+        let controller = MediaSendPreviewController(items: [.image(MediaScreensSnapshotTest.photo(), fileName: "north-exit.jpg")])
+        let delegate = CountingPreviewDelegate()
+        controller.delegate = delegate
+        host(controller)
+        window?.makeKey()
+        let caption = try XCTUnwrap(controller.view.textViews.first)
+        XCTAssertTrue(caption.becomeFirstResponder(), "the caption takes no typing")
+
+        type("And now with a caption", into: caption)
+        type("\n", into: caption)
+
+        XCTAssertFalse(caption.isFirstResponder, "the check left the keyboard up")
+        XCTAssertEqual(caption.text, "And now with a caption", "the check changed the caption")
+        let send = try XCTUnwrap(controller.view.buttons.first { $0.accessibilityIdentifier == "media.preview.send" })
+        send.sendActions(for: .touchUpInside)
+        XCTAssertEqual(delegate.caption, "And now with a caption", "Send handed over another caption")
+    }
+
     /// No snapshot: the gallery's date follows the app language and the time zone of the machine.
     func testTheGalleryClosesWithAnIconThatHasAName() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("media-screens-test.png")
@@ -265,6 +312,14 @@ class MediaScreensSnapshotTest: SnapshotBaseTest {
         }
     }
 
+    /// Types `text` into `field` as the keyboard does: the field's delegate is asked first, and what it turns
+    /// down does not go in (insertText alone does not ask it).
+    private func type(_ text: String, into field: UITextView) {
+        if field.delegate?.textView?(field, shouldChangeTextIn: field.selectedRange, replacementText: text) ?? true {
+            field.insertText(text)
+        }
+    }
+
     /// In a window of its own, as the screens are shown full screen in the app.
     private func host(_ controller: UIViewController) {
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
@@ -327,6 +382,7 @@ private final class CountingPreviewDelegate: MediaSendPreviewControllerDelegate 
     private(set) var confirmed = 0
     /// What the last Send handed over.
     private(set) var items: [MediaSendPreviewItem] = []
+    private(set) var caption: String?
 
     func mediaSendPreviewControllerDidCancel(_ controller: MediaSendPreviewController) {}
 
@@ -335,6 +391,7 @@ private final class CountingPreviewDelegate: MediaSendPreviewControllerDelegate 
                                     caption: String) {
         confirmed += 1
         self.items = items
+        self.caption = caption
     }
 }
 

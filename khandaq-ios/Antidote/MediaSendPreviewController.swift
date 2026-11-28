@@ -157,8 +157,10 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
         captionField.isScrollEnabled = true
         captionField.delegate = self
         captionField.keyboardAppearance = .dark
+        // KHANDAQ (inbox #49): the keyboard's own Done key, the check, puts the keyboard away and keeps the
+        // caption (textView(_:shouldChangeTextIn:replacementText:)). The bar over the keyboard had a second Done
+        // that did the same, and iOS 26 drew it as a white capsule floating over the keyboard; it is gone.
         captionField.returnKeyType = .done
-        captionField.inputAccessoryView = makeCaptionKeyboardToolbar()
         // KHANDAQ (accessibility): the caption field had no accessibility label. It is named by the hint
         // every shipped language already has; the field still shows no placeholder.
         captionField.accessibilityLabel = String(localized: "media_send_caption_hint")
@@ -359,22 +361,6 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
         let first = items.count
         items.append(contentsOf: taken)
         showItem(at: first)
-    }
-
-    private func makeCaptionKeyboardToolbar() -> UIToolbar {
-        let toolbar = UIToolbar()
-        toolbar.barStyle = .black
-        toolbar.isTranslucent = true
-        toolbar.sizeToFit()
-
-        let flex = UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil)
-        let done = UIBarButtonItem(title: String(localized: "change_password_done"),
-                                   style: .done,
-                                   target: self,
-                                   action: #selector(dismissKeyboard))
-        done.tintColor = .white
-        toolbar.items = [flex, done]
-        return toolbar
     }
 
     private func updateBottomBarSafeInset() {

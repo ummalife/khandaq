@@ -354,6 +354,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airseenreceipts.h
   src/model/air/airstart.cpp
   src/model/air/airstart.h
+  src/model/air/airvideoframe.cpp
+  src/model/air/airvideoframe.h
   src/model/air/airvoicedecoder.cpp
   src/model/air/airvoicedecoder.h
   src/model/air/airvoiceencoder.cpp

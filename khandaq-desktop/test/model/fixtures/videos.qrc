@@ -1,0 +1,9 @@
+<!DOCTYPE RCC><RCC version="1.0">
+<!-- KHANDAQ (parity 28.11.2026): two tiny H.264 videos of 320x180, the left half blue (#2E86AB)
+     and the right half sand (#F6C85F), made with FFmpeg's libx264. The second says it was recorded
+     with the phone upright (display matrix -90 degrees) and has a silent AAC track, as a phone's. -->
+<qresource prefix="/videos">
+    <file>video-halves.mp4</file>
+    <file>video-turned.mp4</file>
+</qresource>
+</RCC>

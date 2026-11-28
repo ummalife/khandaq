@@ -69,8 +69,10 @@ auto_test(chatlog chatlinestorage "" "")
 auto_test(chatlog chatlinecontentproxy "" "")
 auto_test(chatlog airentrynotes "res/air.qrc" "") # the Plex faces
 # KHANDAQ (owner, 28.11.2026): the compact transcript; the Plex faces, the themes, and the files of
-# a core that never goes online for a file entry.
-auto_test(chatlog airentrylayout "${${PROJECT_NAME}_RESOURCES}" "mock_library")
+# a core that never goes online for a file entry. KHANDAQ (parity 28.11.2026): and the videos whose
+# first pictures the entries show.
+auto_test(chatlog airentrylayout "${${PROJECT_NAME}_RESOURCES};test/model/fixtures/videos.qrc"
+          "mock_library")
 auto_test(chatlog airlocationcard "${${PROJECT_NAME}_RESOURCES}" "") # the Plex faces and the themes
 # KHANDAQ (beta ideas 2026-11-20): where "Unread messages" stands as a conversation opens.
 auto_test(chatlog unreadmark "" "")
@@ -109,6 +111,8 @@ auto_test(model airreply "" "")
 auto_test(model airreplytarget "" "")
 auto_test(model airseenreceipts "" "")
 auto_test(model airstart "" "")
+# KHANDAQ (parity 28.11.2026): two tiny H.264 videos, the first pictures of which an entry shows.
+auto_test(model airvideoframe "test/model/fixtures/videos.qrc" "")
 auto_test(model airvoicedecoder "" "")
 auto_test(model airvoiceencoder "" "")
 auto_test(model airyou "" "")

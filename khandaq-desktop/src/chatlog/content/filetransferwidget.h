@@ -48,7 +48,8 @@ class Preview;
 
 /**
  * A file, a photo or a voice note as an entry of the transcript (E8): a photo shows inline in a box
- * that has its size before the picture loads; a voice note is a player; any other file is its glyph,
+ * that has its size before the picture loads; a video shows its first picture in such a box, once
+ * it is read (KHANDAQ, parity 28.11.2026); a voice note is a player; any other file is its glyph,
  * name and size. Under them, while the file is not here, the bar with what is left, one line of state
  * in words and the actions as quiet buttons. The words and the actions follow Air::fileEntryState.
  *
@@ -110,6 +111,11 @@ private:
     void showInFolder();
     void loadPreview();
     void onPreviewLoaded();
+    /** KHANDAQ (parity 28.11.2026): the first picture of a video, read off the main thread. */
+    void loadFirstFrame();
+    void onFirstFrameLoaded();
+    /** Shows the picture in the box; false for none, and the entry stays the line of a file. */
+    bool showFirstFrame(const QImage& picture);
     Air::FileFacts facts() const;
     QString sizeText() const;
     void tellHeight();
@@ -145,6 +151,9 @@ private:
     /** The photo shown, once its picture is read off the main thread. */
     QString previewPath;
     QFutureWatcher<QImage> previewLoad;
+    /** KHANDAQ (parity 28.11.2026): the video whose first picture is being read, and its read. */
+    QString framePath;
+    QFutureWatcher<QImage> frameLoad;
     qint64 voiceLengthMs = -1;
     QString voicePath;
     /** Listen was pressed for the voice note before it was here: it plays when it comes. */

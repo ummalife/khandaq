@@ -50,6 +50,14 @@ enum class SampleKind
     Double,
 };
 
+/**
+ * How FFmpeg reads a file opened as the QFile opaque (avio_alloc_context): the builds carry no
+ * FFmpeg protocol, the file one included. KHANDAQ (parity 28.11.2026): AirVideoFrame reads the
+ * first picture of a video through them too.
+ */
+int readFile(void* opaque, uint8_t* buffer, int size);
+int64_t seekFile(void* opaque, int64_t offset, int whence);
+
 /** Whether this build can read voice notes at all. */
 bool canDecode();
 

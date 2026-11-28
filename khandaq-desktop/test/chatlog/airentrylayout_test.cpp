@@ -27,6 +27,7 @@
 #include "src/chatlog/chatwidget.h"
 #include "src/chatlog/content/airlabel.h"
 #include "src/chatlog/content/airlocationcard.h"
+#include "src/chatlog/content/filetransferwidget.h"
 #include "src/chatlog/content/text.h"
 #include "src/chatlog/documentcache.h"
 #include "src/core/core.h"
@@ -37,6 +38,7 @@
 #include "src/model/air/airlocation.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmodel.h"
+#include "src/model/air/airvideoframe.h"
 #include "src/model/friend.h"
 #include "src/model/sessionchatlog.h"
 #include "src/persistence/paths.h"
@@ -67,6 +69,7 @@
 #include <iterator>
 #include <memory>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 using AirTokens::Color;
@@ -200,6 +203,7 @@ private slots:
     void aFileSentAsAReplyHasItsQuoteAboveTheCard();
     void aCaptionStandsInThePhotosRun();
     void theListNamesWhoWroteLastInAGroupAndAPhotoByItsKind();
+    void aVideoShowsItsFirstPictureWithAPlayMark();
     void screenshots();
 
 private:
@@ -958,6 +962,188 @@ void TestAirEntryLayout::theListNamesWhoWroteLastInAGroupAndAPhotoByItsKind()
             QStringLiteral("list-row-%1.png")
                 .arg(dark ? QStringLiteral("dark") : QStringLiteral("light")));
         QVERIFY2(image.save(path), qPrintable(path));
+    }
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    AirStyle::instance().follow(*settings, style, nullptr);
+}
+
+/**
+ * @brief KHANDAQ (parity 28.11.2026, inbox #34): a video shows its first picture in the box of a
+ * photo, with the mark of a video over it, as on the phones: ours while it goes, theirs once it is
+ * here. The picture is read off the window's thread, the entry the line of a file until it comes,
+ * and it is kept: the next entry of that video shows it at once. A video without a picture stays
+ * the line of a file. The picture of the transcript goes to KHANDAQ_TRANSCRIPT_SHOTS when it names
+ * a folder.
+ */
+void TestAirEntryLayout::aVideoShowsItsFirstPictureWithAPlayMark()
+{
+    MockSettings coreSettings;
+    MockBootstrapListGenerator noNodes;
+    const ToxCorePtr core = Core::makeToxCore({}, coreSettings, noNodes);
+    if (!core) {
+        QSKIP("No core to take the files of");
+    }
+    if (!AirVideoFrame::canRead()) {
+        QSKIP("This build's FFmpeg reads no video");
+    }
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const auto written = [&dir](const QString& name, const QByteArray& bytes) {
+        const QString path = dir.filePath(name);
+        QFile file(path);
+        return file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() ? path
+                                                                                     : QString();
+    };
+    const auto fixture = [](const QString& name) {
+        QFile file(QStringLiteral(":/videos/") + name);
+        return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+    };
+    const QString oursPath = written(QStringLiteral("VID_20261128_1405.mp4"),
+                                     fixture(QStringLiteral("video-halves.mp4")));
+    const QString theirsPath = written(QStringLiteral("VID_20261128_1410.mp4"),
+                                       fixture(QStringLiteral("video-turned.mp4")));
+    const QString brokenPath =
+        written(QStringLiteral("clip.mp4"), QByteArrayLiteral("not a video"));
+    QVERIFY(!oursPath.isEmpty() && !theirsPath.isEmpty() && !brokenPath.isEmpty());
+    const auto fileOf = [](uint32_t number, const QString& path, ToxFile::FileDirection direction,
+                           ToxFile::FileStatus status) {
+        ToxFile file(number, 0, QFileInfo(path).fileName(), path,
+                     static_cast<uint64_t>(QFileInfo(path).size()), direction);
+        file.status = status;
+        return file;
+    };
+    const ToxFile goes = fileOf(1, oursPath, ToxFile::SENDING, ToxFile::TRANSMITTING);
+    ToxFile comes = fileOf(2, theirsPath, ToxFile::RECEIVING, ToxFile::TRANSMITTING);
+    const ToxFile broken = fileOf(3, brokenPath, ToxFile::SENDING, ToxFile::TRANSMITTING);
+    const ChatMessage::AirLook bilal = member(QStringLiteral("Bilal Rahman"), 4);
+    const auto entryOf = [&](const ChatMessage::AirLook& look, const ToxFile& file) {
+        return ChatMessage::createFileTransferMessage(look, *core->getCoreFile(), file, fiveOClock,
+                                                      Air::EntryMarks{}, *documents, *smileys,
+                                                      *settings, style, messages);
+    };
+    const auto cardOf = [](const ChatMessage::Ptr& entry) -> FileTransferWidget* {
+        const auto* const proxy = qobject_cast<ChatLineContentProxy*>(entry->getContent(1));
+        return proxy ? qobject_cast<FileTransferWidget*>(proxy->getWidget()) : nullptr;
+    };
+    // The height the entry asks for at its width: a box of 240 x 135 for the video of 320 x 180,
+    // 169 x 300 for the one held upright, the line of a file under 100 px.
+    const auto tall = [](FileTransferWidget* card) { return card->heightForWidth(card->width()); };
+    const auto blueAt = [](const QImage& image, int x, int y) {
+        const QColor colour = image.pixelColor(x, y);
+        return colour.blue() > colour.red() + 60;
+    };
+    const auto sandAt = [](const QImage& image, int x, int y) {
+        const QColor colour = image.pixelColor(x, y);
+        return colour.red() > colour.blue() + 60;
+    };
+
+    const ChatMessage::Ptr sent = entryOf(ours(Air::EntryStatus::Transit), goes);
+    FileTransferWidget* const sentCard = cardOf(sent);
+    if (!sentCard) {
+        QFAIL("The video of ours has no card");
+    }
+    layOut(*sent, 560);
+    QVERIFY(tall(sentCard) < 100);
+    QTRY_VERIFY_WITH_TIMEOUT(tall(sentCard) >= 135, 5000);
+    layOut(*sent, 560);
+    const QImage shot = sentCard->grab().toImage();
+    QCOMPARE(shot.devicePixelRatio(), 1.0);
+    QVERIFY(blueAt(shot, 30, 60));
+    QVERIFY(sandAt(shot, 210, 60));
+    // The mark: a white triangle in the middle of a dark disc.
+    const QColor tip = shot.pixelColor(121, 67);
+    QVERIFY2(tip.red() > 220 && tip.green() > 220 && tip.blue() > 220, qPrintable(tip.name()));
+    QVERIFY(shot.pixelColor(104, 67).value() < shot.pixelColor(30, 67).value() - 30);
+
+    // Kept: another entry of that video has its picture at once.
+    const ChatMessage::Ptr again = entryOf(ours(Air::EntryStatus::Transit), goes);
+    FileTransferWidget* const againCard = cardOf(again);
+    if (!againCard) {
+        QFAIL("The second entry of the video has no card");
+    }
+    layOut(*again, 560);
+    QVERIFY(tall(againCard) >= 135);
+
+    // Theirs while it comes is the line of a file; once here, its picture, upright.
+    const ChatMessage::Ptr theirs = entryOf(bilal, comes);
+    FileTransferWidget* const theirsCard = cardOf(theirs);
+    if (!theirsCard) {
+        QFAIL("Their video has no card");
+    }
+    layOut(*theirs, 560);
+    QTest::qWait(200);
+    QVERIFY(tall(theirsCard) < 100);
+    comes.status = ToxFile::FINISHED;
+    theirsCard->onFileTransferUpdate(comes);
+    QTRY_VERIFY_WITH_TIMEOUT(tall(theirsCard) >= 300, 5000);
+
+    // Not a video after all: the line of a file it stays.
+    const ChatMessage::Ptr notVideo = entryOf(ours(Air::EntryStatus::Transit), broken);
+    FileTransferWidget* const brokenCard = cardOf(notVideo);
+    if (!brokenCard) {
+        QFAIL("The broken video has no card");
+    }
+    layOut(*notVideo, 560);
+    QTest::qWait(500);
+    QVERIFY(tall(brokenCard) < 100);
+
+    const QString folder = qEnvironmentVariable("KHANDAQ_TRANSCRIPT_SHOTS");
+    if (folder.isEmpty()) {
+        return;
+    }
+    QVERIFY(QDir().mkpath(folder));
+    for (const bool dark : {false, true}) {
+        settings->setThemeMode(dark ? Settings::ThemeMode::Dark : Settings::ThemeMode::Light);
+        AirStyle::instance().follow(*settings, style, nullptr);
+        const qreal width = 560;
+        QDateTime when = fiveOClock;
+        const auto next = [&when]() {
+            when = when.addSecs(60);
+            return when;
+        };
+        std::vector<std::pair<ChatMessage::Ptr, bool>> entries;
+        entries.emplace_back(ChatMessage::createDayMark(QStringLiteral("Today"), *documents,
+                                                        *settings, style),
+                             false);
+        entries.emplace_back(message(member(QStringLiteral("Amina"), 2),
+                                     QStringLiteral("Did you film the boat?"), Air::EntryMarks{},
+                                     next()),
+                             true);
+        entries.emplace_back(ChatMessage::createFileTransferMessage(
+                                 ours(Air::EntryStatus::Transit), *core->getCoreFile(), goes,
+                                 next(), Air::EntryMarks{}, *documents, *smileys, *settings, style,
+                                 messages),
+                             true);
+        entries.emplace_back(ChatMessage::createFileTransferMessage(
+                                 bilal, *core->getCoreFile(), comes, next(), Air::EntryMarks{},
+                                 *documents, *smileys, *settings, style, messages),
+                             true);
+        QGraphicsScene scene;
+        qreal y = Space::s8;
+        for (const auto& shown : entries) {
+            shown.first->addToScene(&scene);
+            layOut(*shown.first, width, shown.second);
+            shown.first->layout(width, QPointF(0, y));
+            y += shown.first->sceneBoundingRect().height();
+        }
+        const QRectF area(0, 0, width, y + Space::s8);
+        const qreal scale = 2;
+        QImage image(qCeil(area.width() * scale), qCeil(area.height() * scale),
+                     QImage::Format_ARGB32_Premultiplied);
+        image.setDevicePixelRatio(scale);
+        image.fill(AirStyle::instance().color(Color::Bg));
+        QPainter painter(&image);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setRenderHint(QPainter::TextAntialiasing);
+        scene.render(&painter, area, area);
+        painter.end();
+        const QString path = QDir(folder).filePath(
+            QStringLiteral("video-%1.png")
+                .arg(dark ? QStringLiteral("dark") : QStringLiteral("light")));
+        QVERIFY2(image.save(path), qPrintable(path));
+        for (const auto& shown : entries) {
+            shown.first->removeFromScene();
+        }
     }
     settings->setThemeMode(Settings::ThemeMode::Light);
     AirStyle::instance().follow(*settings, style, nullptr);

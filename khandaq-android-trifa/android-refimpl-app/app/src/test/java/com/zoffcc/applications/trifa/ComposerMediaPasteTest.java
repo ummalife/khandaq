@@ -6,7 +6,13 @@ import android.content.ContentProvider;
 import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
+import android.graphics.Typeface;
 import android.net.Uri;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.MetricAffectingSpan;
+import android.text.style.RelativeSizeSpan;
+import android.text.style.StyleSpan;
 import android.widget.EditText;
 
 import org.junit.Test;
@@ -127,12 +133,33 @@ public class ComposerMediaPasteTest
     }
 
     @Test
-    public void text_is_pasted_by_the_field_as_before()
+    public void text_is_pasted_by_the_field_as_before_as_plain_text()
     {
         final ContentInfoCompat payload = payload(ContentInfoCompat.SOURCE_CLIPBOARD,
                                                   new String[]{ClipDescription.MIMETYPE_TEXT_PLAIN},
                                                   new ClipData.Item("as-salamu alaykum")).build();
-        assertSame(payload, received(payload));
+        final ContentInfoCompat rest = received(payload);
+        assertSame(payload.getClip(), rest.getClip());
+        assertEquals(ContentInfoCompat.SOURCE_CLIPBOARD, rest.getSource());
+        assertEquals(ContentInfoCompat.FLAG_CONVERT_TO_PLAIN_TEXT, rest.getFlags());
+        assertTrue(sent.isEmpty());
+    }
+
+    /** KHANDAQ (inbox #31, 28.11): bold, sizes and fonts of a copied page stay out of the field. */
+    @Test
+    public void the_look_of_a_copied_page_stays_out_of_the_field()
+    {
+        final EditText field = new EditText(context);
+        ComposerMediaPaste.attach(field, sent::add);
+        final SpannableString copied = new SpannableString("bold and big");
+        copied.setSpan(new StyleSpan(Typeface.BOLD), 0, 4, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        copied.setSpan(new RelativeSizeSpan(2f), 9, 12, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        final ContentInfoCompat paste = payload(ContentInfoCompat.SOURCE_CLIPBOARD,
+                                                new String[]{ClipDescription.MIMETYPE_TEXT_PLAIN},
+                                                new ClipData.Item(copied)).build();
+        assertNull(ViewCompat.performReceiveContent(field, paste));
+        assertEquals("bold and big", field.getText().toString());
+        assertEquals(0, field.getText().getSpans(0, field.length(), MetricAffectingSpan.class).length);
         assertTrue(sent.isEmpty());
     }
 
@@ -164,7 +191,7 @@ public class ComposerMediaPasteTest
         final ContentInfoCompat document = payload(ContentInfoCompat.SOURCE_CLIPBOARD,
                                                    new String[]{ClipDescription.MIMETYPE_TEXT_URILIST},
                                                    new ClipData.Item(DOCUMENT)).build();
-        assertSame("not a photo: the field pastes it as before", document, received(document));
+        assertSame("not a photo: the field pastes it as before", document.getClip(), received(document).getClip());
         assertEquals(1, sent.size());
     }
 

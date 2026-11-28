@@ -8,7 +8,11 @@ import android.graphics.drawable.ShapeDrawable;
 import android.graphics.drawable.shapes.OvalShape;
 import android.util.TypedValue;
 import android.text.Editable;
+import android.text.NoCopySpan;
+import android.text.Spannable;
+import android.text.Spanned;
 import android.text.TextWatcher;
+import android.text.style.DynamicDrawableSpan;
 import android.view.InputDevice;
 import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
@@ -109,16 +113,72 @@ final class ChatInputBarHelper
         });
     }
 
-    /** The longest text with which the input field keeps EmojiCompat on (keepEmojiCompatToShortTexts). */
+    /**
+     * The longest text with which the input field keeps EmojiCompat on and the pictures of the emoji set
+     * (keepEmojiCompatToShortTexts).
+     */
     static final int EMOJI_COMPAT_UP_TO = 1024;
+
+    /**
+     * KHANDAQ (inbox #31, 28.11): the mark of an input field's text that is longer than EMOJI_COMPAT_UP_TO. Such a
+     * text holds none of the set's pictures: KhandaqGoogleEmojiProvider puts none on it. A picture is a span that
+     * changes the layout (DynamicDrawableSpan), and the field's layout (DynamicLayout) lays out the paragraph of
+     * each such span again, twice, whenever an edit moves it: one char typed before 1500 pictures in one paragraph
+     * of 9000 chars kept the main thread for 155 s, and deleting all of that draft for 29 s. Without them an edit
+     * lays out its own paragraph only; the system font draws the emoji until the text is short again.
+     */
+    private static final class LongText implements NoCopySpan
+    {
+        private static final LongText MARK = new LongText();
+
+        private LongText()
+        {
+        }
+    }
+
+    /** Whether {@code text} is the long text of an input field, which is to hold none of the set's pictures. */
+    static boolean isLongFieldText(final Spanned text)
+    {
+        return text != null && text.getSpanStart(LongText.MARK) >= 0;
+    }
+
+    /** Marks the text of an input field as long (LongText) and takes the set's pictures off it, or unmarks it. */
+    private static void markLongText(final Spannable text)
+    {
+        if (text == null)
+        {
+            return;
+        }
+        final boolean isLong = text.length() > EMOJI_COMPAT_UP_TO;
+        if (isLong == isLongFieldText(text))
+        {
+            return;
+        }
+        if (!isLong)
+        {
+            // EmojiEditText puts the pictures back on the whole text, short now, right after this.
+            text.removeSpan(LongText.MARK);
+            return;
+        }
+        text.setSpan(LongText.MARK, 0, 0, Spanned.SPAN_INCLUSIVE_INCLUSIVE);
+        for (final DynamicDrawableSpan span : text.getSpans(0, text.length(), DynamicDrawableSpan.class))
+        {
+            if (KhandaqGoogleEmojiProvider.isSetPicture(span))
+            {
+                text.removeSpan(span);
+            }
+        }
+    }
 
     /**
      * KHANDAQ (inbox #20, 27.11): EmojiCompat (androidx.emoji2, which AppCompatEditText turns on) is off in the
      * input field while it holds a long text. For each typed char it looks for emoji where the text changed and
      * then tells the field's layout that all of the text changed (SpannableBuilder.endBatchEdit), so the layout
      * laid all of it out again: with a long draft, every key took that long on the main thread. It goes off before
-     * a long text comes in and on again once the text is short. The set's pictures come either way
-     * (EmojiEditText); only an emoji that neither the set nor the system font has waits for a short text.
+     * a long text comes in and on again once the text is short. Only an emoji that the system font does not have
+     * waits for a short text.
+     * <p>
+     * KHANDAQ (inbox #31, 28.11): the set's pictures are off with it (LongText).
      */
     static void keepEmojiCompatToShortTexts(final AppCompatEditText inputField)
     {
@@ -130,6 +190,7 @@ final class ChatInputBarHelper
         {
             inputField.setEmojiCompatEnabled(false);
         }
+        markLongText(inputField.getText());
         inputField.addTextChangedListener(new TextWatcher()
         {
             @Override
@@ -145,6 +206,12 @@ final class ChatInputBarHelper
             @Override
             public void onTextChanged(final CharSequence text, final int start, final int before, final int count)
             {
+                // Before EmojiEditText puts the set's pictures on the change: the field's watchers hear of a change
+                // first, and then the field itself (TextView.handleTextChanged).
+                if (text instanceof Spannable)
+                {
+                    markLongText((Spannable) text);
+                }
             }
 
             @Override

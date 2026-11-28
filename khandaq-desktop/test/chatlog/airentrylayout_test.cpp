@@ -730,7 +730,11 @@ void TestAirEntryLayout::aFileSentAsAReplyHasItsQuoteAboveTheCard()
         bilal, *core->getCoreFile(), plain, fiveOClock, Air::EntryMarks{}, *documents, *smileys,
         *settings, style, messages);
     layOut(*later, 600);
-    QVERIFY(partOf<AirQuote>(*later)->boundingRect().isEmpty());
+    // The part is checked before it is read: GCC's -Wnull-dereference (an error in the strict Windows
+    // build) takes partOf's cast for one that may give null.
+    const AirQuote* const hidden = partOf<AirQuote>(*later);
+    QVERIFY(hidden);
+    QVERIFY(hidden->boundingRect().isEmpty());
     const qreal without = later->sceneBoundingRect().height();
     QVERIFY(!later->spokenText().contains(QStringLiteral("Amina")));
     QVERIFY(later->updateFileReply(file.replyHeader));

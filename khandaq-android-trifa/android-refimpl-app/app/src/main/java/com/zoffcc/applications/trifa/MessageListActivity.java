@@ -2199,9 +2199,10 @@ public class MessageListActivity extends AppCompatActivity
                 return;
             }
             // KHANDAQ (owner, 28.11): a reply is corrected too. The words change, the reply header before them stays
-            // byte for byte, and the limit counts the whole text that travels.
+            // byte for byte, and the limit counts the whole text that travels. A note whose markup cannot be kept
+            // takes the words as its whole text, as before.
             final com.zoffcc.applications.sorm.Message edited = ChatReplyPreviewController.peekEditDirect();
-            final String newText = HelperMessageEdit.editedDirectText(edited, newBody);
+            final String newText = HelperMessageEdit.savedDirectText(friend_pubkey, edited, newBody);
             if ((edited != null) && (newText != null)
                 && HelperMessageEdit.isUnchangedBody(HelperMessageEdit.directEditBody(edited.text), newBody))
             {

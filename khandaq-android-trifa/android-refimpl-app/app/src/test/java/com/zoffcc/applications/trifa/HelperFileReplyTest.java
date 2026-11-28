@@ -14,6 +14,7 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MS
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -135,6 +136,39 @@ public class HelperFileReplyTest
                                             header.getBytes(StandardCharsets.UTF_8));
                 assertNull(header, HelperFileReply.readGroupPacket(group, group.length));
             }
+        }
+    }
+
+    @Test
+    public void a_header_without_its_footer_goes_neither_way()
+    {
+        // A text reply whose footer is missing is still a reply here (MessageReplyHelper.parse, as iOS); the header of
+        // a file ends with "[KQ/end]" and the line break after it, exactly, as the desktop reads it, so that every
+        // client takes the same packets.
+        final String noFooter = "[KQ|42|A1B2C3D4|1795867200000|Amina]\nSee you at five\n";
+        assertNotNull(MessageReplyHelper.parse(noFooter).reply);
+        // The vectors without the footer: they end with the quote's line.
+        final String footer = "5b4b512f656e645d0a";
+        assertTrue(FRIEND_VECTOR.endsWith(footer) && GROUP_VECTOR.endsWith(footer));
+        final byte[] friendVector = unhex(FRIEND_VECTOR.substring(0, FRIEND_VECTOR.length() - footer.length()));
+        assertEquals(103 - 9, friendVector.length);
+        assertNull(HelperFileReply.readFriendPacket(friendVector, friendVector.length));
+        final byte[] groupVector = unhex(GROUP_VECTOR.substring(0, GROUP_VECTOR.length() - footer.length()));
+        assertEquals(107 - 9, groupVector.length);
+        assertNull(HelperFileReply.readGroupPacket(groupVector, groupVector.length));
+        for (final String header : new String[]{noFooter, noFooter.trim(), HEADER.substring(0, HEADER.length() - 1),
+                                                HEADER.replace("[KQ/end]\n", "[KQ/end]\r\n"),
+                                                HEADER.replace("[KQ/end]\n", "[KQ/end]\n\n")})
+        {
+            assertNull(header, HelperFileReply.replyOf(header));
+            assertNull(header, HelperFileReply.buildFriendPacket(fileId(), TIME, header));
+            assertNull(header, HelperFileReply.buildGroupPacket(fileId(), TIME, header));
+            final byte[] friend = concat(Arrays.copyOf(unhex(FRIEND_VECTOR), 41),
+                                         header.getBytes(StandardCharsets.UTF_8));
+            assertNull(header, HelperFileReply.readFriendPacket(friend, friend.length));
+            final byte[] group = concat(Arrays.copyOf(unhex(GROUP_VECTOR), 45),
+                                        header.getBytes(StandardCharsets.UTF_8));
+            assertNull(header, HelperFileReply.readGroupPacket(group, group.length));
         }
     }
 
@@ -321,7 +355,82 @@ public class HelperFileReplyTest
         assertEquals(1, count(code("trifa/FavoritesChatHelper.java"),
                               "m.reply_header = HelperFileReply.takeForDirectFile(CHAT_ID);"));
         assertEquals(1, count(code("trifa/GroupMessageListActivity.java"),
-                              "m.reply_header = HelperFileReply.takeForGroupFile(m.group_identifier);"));
+                              "m.reply_header = (reply == null) ? null : reply.take();"));
+    }
+
+    @Test
+    public void a_send_takes_the_reply_once_and_its_first_row_gets_it()
+    {
+        // The first row of the send takes the header; the rows after it, and a send with none, take nothing.
+        final HelperFileReply.SendReply reply = new HelperFileReply.SendReply(HEADER);
+        assertEquals(HEADER, reply.take());
+        assertNull(reply.take());
+        assertNull(new HelperFileReply.SendReply(null).take());
+
+        // 1:1: what a send took as it started goes to the first of its rows, whenever it is written, the key
+        // compared whatever its case; the second row finds nothing.
+        final HelperFileReply.SendReply direct = HelperFileReply.startDirectSend(FRIEND, HEADER);
+        assertNotNull(direct);
+        assertEquals(HEADER, HelperFileReply.takeStartedDirectSend(FRIEND.toLowerCase(java.util.Locale.ROOT)));
+        assertNull(HelperFileReply.takeStartedDirectSend(FRIEND));
+        HelperFileReply.endDirectSend(FRIEND, direct);
+        // One none of its files took ends with its send: a later file does not take it.
+        final HelperFileReply.SendReply unused = HelperFileReply.startDirectSend(FRIEND, HEADER);
+        HelperFileReply.endDirectSend(FRIEND, unused);
+        assertNull(HelperFileReply.takeStartedDirectSend(FRIEND));
+        // The end of an older send leaves a newer one alone.
+        final HelperFileReply.SendReply older = HelperFileReply.startDirectSend(FRIEND, HEADER);
+        final HelperFileReply.SendReply newer = HelperFileReply.startDirectSend(FRIEND, HEADER_CYRILLIC);
+        HelperFileReply.endDirectSend(FRIEND, older);
+        assertEquals(HEADER_CYRILLIC, HelperFileReply.takeStartedDirectSend(FRIEND));
+        HelperFileReply.endDirectSend(FRIEND, newer);
+        assertNull(HelperFileReply.startDirectSend(FRIEND, null));
+        assertNull(HelperFileReply.startDirectSend(null, HEADER));
+        assertNull(HelperFileReply.takeStartedDirectSend(null));
+    }
+
+    @Test
+    public void the_reply_is_taken_when_the_send_is_confirmed_not_after_the_copy() throws Exception
+    {
+        // A group: where the send is confirmed, on the thread that confirms it, before the staging thread copies the
+        // files; the first file of the batch that writes its row takes it from there.
+        final String queue = bare(code("trifa/OutgoingAttachmentQueue.java"));
+        final String enqueue = body(queue, "publicstaticvoidenqueueGroupUris(finalContextcontext,finalList<Uri>uris,"
+                                           + "finalStringgroupId,finalbooleanactivityPeer,finalStringcaption)");
+        final int taken = enqueue.indexOf("HelperFileReply.takeForGroupFile(groupId)");
+        assertTrue(taken >= 0);
+        assertTrue(taken < enqueue.indexOf("GROUP_STAGE_EXEC.execute("));
+        assertTrue(enqueue.contains("stageGroupBatch(appContext,uris,groupId,activityPeer,key,caption,reply)"));
+        assertTrue(body(queue, "privatestaticvoidstageGroupBatch(")
+                .contains("add_attachment_from_uri(appContext,uri,groupId,activityPeer,false,reply)"));
+
+        final String group = bare(code("trifa/GroupMessageListActivity.java"));
+        final String row = body(group, "booleanuse_file_size_manual,finalbooleanstartTransferImmediately,"
+                                       + "@NullablefinalHelperFileReply.SendReplyreply)");
+        assertTrue(row.indexOf("m.reply_header=(reply==null)?null:reply.take();")
+                   > row.indexOf("copy_outgoing_file_to_sdcard_dir("));
+        assertFalse(row.contains("takeForGroupFile"));
+        // A document picked in the chat: on the UI thread, before the thread that copies it starts.
+        final String document = body(group, "staticvoidadd_attachment_ngc(");
+        assertTrue(document.indexOf("HelperFileReply.takeForGroupFile(groupid_local)")
+                   < document.indexOf("finalThreadt=newThread()"));
+        assertTrue(document.contains("activity_group_num,false,true,reply);"));
+        // A voice note: before its copy, with the group it goes to.
+        final String voice = body(group, "staticvoidsend_group_voice_recording_file(");
+        assertTrue(voice.indexOf("HelperFileReply.takeForGroupFile(groupid)") < voice.indexOf("add_outgoing_file("));
+        assertEquals(3, count(group, "HelperFileReply.takeForGroupFile(")
+                        + count(queue, "HelperFileReply.takeForGroupFile("));
+
+        // 1:1 with a caption: as the send starts, before its files are dispatched (a dispatch from another thread
+        // writes their rows later); the caption composed after them goes plain.
+        final String confirmed = body(bare(code("trifa/MediaSendPreviewHelper.java")),
+                                      "staticvoidsendConfirmedMedia(");
+        final int started = confirmed.indexOf("HelperFileReply.startDirectSend(pk)");
+        assertTrue(started >= 0);
+        assertTrue(started < confirmed.indexOf("dispatchAttachments("));
+        assertTrue(confirmed.indexOf("HelperFileReply.endDirectSend(pk,reply)")
+                   > confirmed.indexOf("dispatchAttachments("));
+        assertFalse(confirmed.contains("composeOutgoingText"));
     }
 
     @Test

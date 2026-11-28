@@ -14,6 +14,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE;
 import static com.zoffcc.applications.trifa.TrifaToxService.orma;
@@ -55,6 +57,8 @@ final class HelperFileReply
     static final int FRIEND_HEADER_LEN = 1 + 2 + 1 + 1 + FILE_ID_BYTES + 4; // 41
     static final int NGC_HEADER_LEN = 6 + 1 + 1 + 1 + FILE_ID_BYTES + 4; // 45
     private static final byte[] NGC_MAGIC = {0x66, 0x77, (byte) 0x88, 0x11, 0x34, 0x35};
+    /** How every header ends: MessageReplyHelper.encode(meta, "") writes its footer and a line break. */
+    private static final String HEADER_END = MessageReplyHelper.FOOTER + "\n";
 
     /** How long a reply waits for its file's row, and how many wait at most. */
     static final long WAIT_MS = 2L * 60L * 1000L;
@@ -69,12 +73,17 @@ final class HelperFileReply
     // the header and the packets
     // =============================================================================================
 
-    /** The reply a header holds: a reply header with nothing after it; null for anything else. */
+    /**
+     * The reply a header holds: a reply header with nothing after it; null for anything else. It ends with its footer
+     * and the line break after it, exactly: MessageReplyHelper.parse also reads a reply whose footer is missing, and the
+     * desktop does not, so a header without it would be a reply here and not there.
+     */
     @Nullable
     static MessageReplyHelper.ReplyMeta replyOf(@Nullable final String header)
     {
         if ((header == null) || header.isEmpty()
-            || (header.getBytes(StandardCharsets.UTF_8).length > MAX_HEADER_BYTES))
+            || (header.getBytes(StandardCharsets.UTF_8).length > MAX_HEADER_BYTES)
+            || !header.endsWith(HEADER_END))
         {
             return null;
         }
@@ -301,11 +310,97 @@ final class HelperFileReply
     // =============================================================================================
 
     /**
-     * The reply bar's reply for a file of ours to this person, when their conversation is the one on screen, whose
-     * bar it is. The bar gives it up: the first file of a send takes it, the files after it and a caption do not.
+     * The reply a send took from the bar as it started, for the first of its files that writes its row; the files
+     * after it go plain. A file's row can be written long after Send (a group file, once its copy is made) or after
+     * the caption was composed: a reply taken from the bar only then went to whatever was sent in between, or to
+     * nothing once the chat was left (review of PR #279).
+     */
+    static final class SendReply
+    {
+        private final AtomicReference<String> header;
+
+        SendReply(@Nullable final String header)
+        {
+            this.header = new AtomicReference<>(header);
+        }
+
+        /** The header for the row being written: the first time only, null after and for a send with no reply. */
+        @Nullable
+        String take()
+        {
+            return header.getAndSet(null);
+        }
+    }
+
+    /** The sends of files to a person that took the bar's reply as they started, by key (startDirectSend). */
+    private static final Map<String, SendReply> DIRECT_SENDS = new ConcurrentHashMap<>();
+
+    /**
+     * A send of files to this person starts (MediaSendPreviewHelper.sendConfirmedMedia), with its caption: the bar's
+     * reply is taken now, for the first of its files that writes its row, whenever that is (takeForDirectFile), and
+     * the caption composed after it goes plain. Null when the bar holds no reply for this person; endDirectSend once
+     * the rows of the send are written.
+     */
+    @Nullable
+    static SendReply startDirectSend(@Nullable final String friendPubkey)
+    {
+        return (friendPubkey == null) ? null : startDirectSend(friendPubkey, takeBarForDirectFile(friendPubkey));
+    }
+
+    /** As above, with the header the bar gave up. */
+    @Nullable
+    static SendReply startDirectSend(@Nullable final String friendPubkey, @Nullable final String header)
+    {
+        if ((friendPubkey == null) || (header == null))
+        {
+            return null;
+        }
+        final SendReply reply = new SendReply(header);
+        DIRECT_SENDS.put(friendPubkey.toUpperCase(Locale.ROOT), reply);
+        return reply;
+    }
+
+    /** The send is over: a reply none of its files took goes, so no later file takes it. */
+    static void endDirectSend(@Nullable final String friendPubkey, @Nullable final SendReply reply)
+    {
+        if ((friendPubkey != null) && (reply != null))
+        {
+            DIRECT_SENDS.remove(friendPubkey.toUpperCase(Locale.ROOT), reply);
+        }
+    }
+
+    /**
+     * The reply for the row of a file of ours to this person: the one a send took as it started (startDirectSend),
+     * else the reply bar's, when their conversation is the one on screen, whose bar it is. The bar gives it up: the
+     * first file of a send takes it, the files after it and a caption do not.
      */
     @Nullable
     static String takeForDirectFile(@Nullable final String friendPubkey)
+    {
+        final String started = takeStartedDirectSend(friendPubkey);
+        return (started != null) ? started : takeBarForDirectFile(friendPubkey);
+    }
+
+    /** The reply a send to this person took as it started, when none of its files took it yet: taken now. */
+    @Nullable
+    static String takeStartedDirectSend(@Nullable final String friendPubkey)
+    {
+        if (friendPubkey == null)
+        {
+            return null;
+        }
+        final String key = friendPubkey.toUpperCase(Locale.ROOT);
+        final SendReply started = DIRECT_SENDS.get(key);
+        if (started == null)
+        {
+            return null;
+        }
+        DIRECT_SENDS.remove(key, started);
+        return started.take();
+    }
+
+    @Nullable
+    private static String takeBarForDirectFile(@Nullable final String friendPubkey)
     {
         final MessageListActivity chat = MainActivity.message_list_activity;
         if ((friendPubkey == null) || (chat == null) || !friendPubkey.equalsIgnoreCase(chat.get_friend_pubkey()))
@@ -315,12 +410,16 @@ final class HelperFileReply
         return ChatReplyPreviewController.takeReplyForFile();
     }
 
-    /** The same for a file of ours to the group on screen. */
+    /**
+     * The reply bar's reply for a send of files to the group on screen, whose bar it is, taken as the send is
+     * confirmed: the send hands it to the first of its files that writes its row (SendReply).
+     */
     @Nullable
     static String takeForGroupFile(@Nullable final String groupId)
     {
         final GroupMessageListActivity chat = MainActivity.group_message_list_activity;
-        if ((groupId == null) || (chat == null) || !groupId.equalsIgnoreCase(chat.get_current_group_id()))
+        if (!GroupMessageListActivity.is_valid_group_id(groupId) || (chat == null)
+            || !groupId.equalsIgnoreCase(chat.get_current_group_id()))
         {
             return null;
         }

@@ -7,6 +7,8 @@ import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 
 import java.util.ArrayList;
@@ -308,6 +310,11 @@ public final class MediaSendPreviewHelper
             return;
         }
 
+        // KHANDAQ (owner, 28.11; review of PR #279): the reply bar's reply is taken once, as the send starts: the first
+        // of its files that writes its row carries it, the caption composed below goes plain, in whichever order the
+        // rows and the caption come (a dispatch from another thread writes the rows later, on the main thread).
+        final String pk = friendCaptionPubkey(context, friendnum, activityPeer);
+        final HelperFileReply.SendReply reply = HelperFileReply.startDirectSend(pk);
         // KHANDAQ (0.2.56): the files picked here are one batch: the caption follows them (below).
         final OutgoingFilePreparation.Batch batch = OutgoingFilePreparation.ACTIVE.openBatch();
         try
@@ -317,6 +324,11 @@ public final class MediaSendPreviewHelper
         finally
         {
             OutgoingFilePreparation.ACTIVE.closeBatch(batch);
+            if (reply != null)
+            {
+                // After the rows: a dispatch posted to the main thread runs before this.
+                new Handler(Looper.getMainLooper()).post(() -> HelperFileReply.endDirectSend(pk, reply));
+            }
         }
 
         if (captionText == null)
@@ -331,15 +343,14 @@ public final class MediaSendPreviewHelper
         // KHANDAQ (0.2.56): the caption went 1.2 s after Send, but a large video is copied for many seconds
         // before its transfer is queued, so it still went first. It now goes after the copies of its files
         // have ended and their transfers are queued (MessageListActivity.after_outgoing_file_preparations),
-        // and not when none of them was. The text is composed now, with the reply it answers; when it goes
-        // the field may hold a new text, which stays.
-        final String pk = friendCaptionPubkey(context, friendnum, activityPeer);
+        // and not when none of them was. The text is composed now, plain: the reply went with the first file
+        // (above); when it goes the field may hold a new text, which stays.
         if (pk == null)
         {
             return;
         }
         final String body = HelperGeneric.normalize_chat_input_text(captionText);
-        final String fullText = ChatReplyPreviewController.composeOutgoingText(body);
+        final String fullText = body;
         MessageListActivity.after_outgoing_file_preparations(() ->
         {
             try

@@ -544,16 +544,17 @@ public class HelperMessageEdit
 
     static int directEditBlockReason(final Message m, final long nowMs)
     {
-        // KHANDAQ (owner, 28.11): a reply is edited like any text, its header stays; only markup that cannot be told
-        // apart from the words would be lost, so such a text is not edited, not even as a local note
-        if (editedDirectText(m, "") == null)
-        {
-            return R.string.chat_edit_failed;
-        }
-        // Saved Messages: purely local edit, always allowed
+        // Saved Messages: purely local edit, always allowed. A note whose markup cannot be told apart from its words
+        // is edited as notes always were: the words become the whole note (savedDirectText).
         if (FavoritesChatHelper.isFavoritesChat(m.tox_friendpubkey))
         {
             return 0;
+        }
+        // KHANDAQ (owner, 28.11): a reply is edited like any text, its header stays; only markup that cannot be told
+        // apart from the words would be lost, so such a text to a contact is not edited
+        if (editedDirectText(m, "") == null)
+        {
+            return R.string.chat_edit_failed;
         }
         // the 48h window first: past it nothing else matters, and "after delivery" would be a promise
         // that never comes true for an old message still waiting in the queue
@@ -755,6 +756,23 @@ public class HelperMessageEdit
         }
         final String markup = keptMarkup(m.text, directEditBody(m.text));
         return (markup == null) ? null : markup + newBody;
+    }
+
+    /**
+     * What saving an edit of this 1:1 text writes: editedDirectText; for a note in Saved Messages whose markup cannot
+     * be kept, the new words as the whole note, as notes were edited before replies could be (a note stays on this
+     * device, and nothing reads its markup but this screen).
+     */
+    @Nullable
+    static String savedDirectText(@Nullable final String friendPubkey, @Nullable final Message m,
+                                  final String newBody)
+    {
+        final String edited = editedDirectText(m, newBody);
+        if ((edited == null) && (m != null) && FavoritesChatHelper.isFavoritesChat(friendPubkey))
+        {
+            return newBody;
+        }
+        return edited;
     }
 
     /** What an edit of this group text saves and sends: its markup and the new words; null when it cannot keep it. */

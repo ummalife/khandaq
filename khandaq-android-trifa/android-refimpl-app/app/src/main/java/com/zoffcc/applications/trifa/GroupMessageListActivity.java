@@ -1947,8 +1947,11 @@ public class GroupMessageListActivity extends AppCompatActivity
 
             HelperGeneric.logI(TAG, "send_group_voice_recording_file:add to FT queue");
             HelperGeneric.logI(TAG, "send_group_voice_recording_file:file_size_in_bytes=" + f2.length());
+            // KHANDAQ (owner, 28.11): the note answers what the bar quotes; taken now, before its copy is made.
+            final HelperFileReply.SendReply reply =
+                    new HelperFileReply.SendReply(HelperFileReply.takeForGroupFile(groupid));
             final GroupOutgoingFileHandle handle = add_outgoing_file(context, groupid, f2.getParent(), f2.getName(),
-                    null, f2.length(), false, true, true);
+                    null, f2.length(), false, true, true, true, reply);
             if (handle == null)
             {
                 HelperGeneric.logI(TAG, "send_group_voice_recording_file:add_outgoing_file failed");
@@ -3097,13 +3100,15 @@ public class GroupMessageListActivity extends AppCompatActivity
                                                                  final String groupid_local,
                                                                  final boolean activity_group_num)
     {
-        return add_attachment_and_get_handle(c, data, groupid_local, activity_group_num, true);
+        return add_attachment_and_get_handle(c, data, groupid_local, activity_group_num, true, null);
     }
 
+    /** {@code reply}: the reply the send took as it was confirmed, for its first file that writes a row; may be null. */
     static GroupOutgoingFileHandle add_attachment_and_get_handle(final Context c, final Intent data,
                                                                  final String groupid_local,
                                                                  final boolean activity_group_num,
-                                                                 final boolean startTransferImmediately)
+                                                                 final boolean startTransferImmediately,
+                                                                 @Nullable final HelperFileReply.SendReply reply)
     {
         try
         {
@@ -3172,7 +3177,7 @@ public class GroupMessageListActivity extends AppCompatActivity
             }
 
             return add_outgoing_file(c, groupid, data.getData().toString(), fileName_, data.getData(), 0, false,
-                                     activity_group_num, false, startTransferImmediately);
+                                     activity_group_num, false, startTransferImmediately, reply);
         }
         catch (Exception e)
         {
@@ -3184,7 +3189,8 @@ public class GroupMessageListActivity extends AppCompatActivity
 
     static GroupOutgoingFileHandle add_attachment_from_uri(final Context c, final Uri uri, final String groupid_local,
                                                            final boolean activity_group_num,
-                                                           final boolean startTransferImmediately)
+                                                           final boolean startTransferImmediately,
+                                                           @Nullable final HelperFileReply.SendReply reply)
     {
         if (uri == null)
         {
@@ -3193,7 +3199,8 @@ public class GroupMessageListActivity extends AppCompatActivity
         final Intent single = new Intent();
         single.setData(uri);
         single.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        return add_attachment_and_get_handle(c, single, groupid_local, activity_group_num, startTransferImmediately);
+        return add_attachment_and_get_handle(c, single, groupid_local, activity_group_num, startTransferImmediately,
+                                             reply);
     }
 
     static void add_attachment_ngc(Context c, Intent data, Intent orig_intent, String groupid_local, boolean activity_group_num)
@@ -3263,6 +3270,10 @@ public class GroupMessageListActivity extends AppCompatActivity
                 if (activity_group_num)
                 {
                     HelperGeneric.logI(TAG, "add_outgoing_file:activity_group_num:true");
+                    // KHANDAQ (owner, 28.11): the reply is taken as the send is confirmed, on the UI thread, not
+                    // after the copy the thread below makes.
+                    final HelperFileReply.SendReply reply =
+                            new HelperFileReply.SendReply(HelperFileReply.takeForGroupFile(groupid_local));
                     final Thread t = new Thread()
                     {
                         @Override
@@ -3339,7 +3350,7 @@ public class GroupMessageListActivity extends AppCompatActivity
                             final GroupOutgoingFileHandle handle = add_outgoing_file(c,
                                     MainActivity.group_message_list_activity.get_current_group_id(),
                                     data.getData().toString(), fileName_, data.getData(), 0, false,
-                                    activity_group_num, false);
+                                    activity_group_num, false, true, reply);
                             if (handle != null)
                             {
                                 HelperGroup.start_group_file_send_by_hash(handle.groupId, handle.msgIdHash);
@@ -5636,10 +5647,15 @@ public class GroupMessageListActivity extends AppCompatActivity
     static GroupOutgoingFileHandle add_outgoing_file(Context c, String groupid, String filepath, String filename, Uri uri, long file_size_manual, boolean real_file_path, boolean update_message_view, boolean use_file_size_manual)
     {
         return add_outgoing_file(c, groupid, filepath, filename, uri, file_size_manual, real_file_path,
-                update_message_view, use_file_size_manual, true);
+                update_message_view, use_file_size_manual, true, null);
     }
 
-    static GroupOutgoingFileHandle add_outgoing_file(Context c, String groupid, String filepath, String filename, Uri uri, long file_size_manual, boolean real_file_path, boolean update_message_view, boolean use_file_size_manual, final boolean startTransferImmediately)
+    /**
+     * {@code reply}: the reply its send took from the bar as it was confirmed (HelperFileReply.SendReply), null for a
+     * send with none; the first file of the send that writes its row takes it.
+     */
+    static GroupOutgoingFileHandle add_outgoing_file(Context c, String groupid, String filepath, String filename, Uri uri, long file_size_manual, boolean real_file_path, boolean update_message_view, boolean use_file_size_manual, final boolean startTransferImmediately,
+                                                     @Nullable final HelperFileReply.SendReply reply)
     {
         long file_size_hint = -1;
         try
@@ -5743,8 +5759,9 @@ public class GroupMessageListActivity extends AppCompatActivity
         MainActivity.tox_messagev3_get_new_message_id(hash_bytes);
         m.msg_id_hash = bytebuffer_to_hexstring(hash_bytes, true);
         m.message_id_tox = "";
-        // KHANDAQ (owner, 28.11): the first file sent with the reply bar open answers what the bar quotes.
-        m.reply_header = HelperFileReply.takeForGroupFile(m.group_identifier);
+        // KHANDAQ (owner, 28.11): the first file sent with the reply bar open answers what the bar quotes. Its send took
+        // the reply as it was confirmed: by now, after the copy, the chat may be left or the bar given to a text.
+        m.reply_header = (reply == null) ? null : reply.take();
         insert_into_group_message_db(m, true);
         HelperGeneric.logI(TAG, "add_outgoing_file:090");
 

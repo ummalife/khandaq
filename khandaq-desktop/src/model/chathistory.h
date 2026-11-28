@@ -200,8 +200,13 @@ private:
     void eraseUnloaded(const ToxPk& author, const Air::MessageEffect& effect);
     /** KHANDAQ (0.2.57): the msgV3 id the history keeps for a message: one between two people. */
     QByteArray msgV3IdOf(const Message& message) const;
-    /** KHANDAQ (28.11.2026): the entry store keeps the reply a file was sent as, by its id. */
-    void keepFileReply(const QByteArray& fileId, const QString& head);
+    /**
+     * KHANDAQ (28.11.2026): the entry store keeps the reply a file was sent as, by its id and
+     * whose file it is (Air::fileReplyKey): author is who sent it, an empty key for ours.
+     */
+    void keepFileReply(const QByteArray& fileId, const ToxPk& author, const QString& head);
+    /** The key Air::fileReplyKey makes for the file of author, an empty key for ours. */
+    static QString authorKeyOf(const ToxPk& author);
     /** The time of our message a read receipt names, among those the log holds; -1 for none. */
     qint64 loggedItemTime(const ToxPk& selfPk, const Air::SeenAnchor& anchor) const;
     /**

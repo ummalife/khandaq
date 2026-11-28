@@ -3848,7 +3848,8 @@ void Widget::onSentGroupFileWanted(int groupnumber, const QByteArray& chatId,
                                      sent.sentMs)) {
             // KHANDAQ (28.11.2026): with the reply it went as, which goes after its BEGIN again.
             const QString replyHeader =
-                airLocal ? airLocal->fileReply(Air::fileEntryKey(GroupId(chatId).toString(), fileId))
+                airLocal ? Air::keptFileReply(*airLocal, GroupId(chatId).toString(), fileId,
+                                              QString())
                          : QString();
             core->restoreSentGroupFile(groupnumber, chatId, fileId, sent.fileName, sent.filePath,
                                        sent.size, replyHeader);

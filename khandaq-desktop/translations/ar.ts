@@ -1364,6 +1364,11 @@
         <translation>النص أطول من أن تتم مزامنة تعديله (بحد أقصى 1300 بايت تقريبا)</translation>
     </message>
     <message>
+        <source>Could not edit the message</source>
+        <comment>Enter or Save on an edit of a message of ours that stopped being ours to edit while the field held it: its 48 hours passed, or it was deleted; nothing goes and the editor closes; as chat_edit_failed on Android</comment>
+        <translation>تعذر تعديل الرسالة</translation>
+    </message>
+    <message>
         <source>Delete</source>
         <comment>dialog button that deletes</comment>
         <translation>حذف</translation>

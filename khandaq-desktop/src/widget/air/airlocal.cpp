@@ -507,6 +507,25 @@ void AirLocal::dropPendingEdit(const ToxPk& publicKey, const QByteArray& wireId)
     }
 }
 
+QVector<Air::LocalStore::PendingEdit> AirLocal::pendingGroupEdits(const QString& groupKey) const
+{
+    return store.pendingGroupEdits(groupKey);
+}
+
+void AirLocal::keepPendingGroupEdit(const QString& groupKey, const QByteArray& packet)
+{
+    if (store.keepPendingGroupEdit(groupKey, packet)) {
+        saveLater.start();
+    }
+}
+
+void AirLocal::dropPendingGroupEdit(const QString& groupKey, const QByteArray& wireId)
+{
+    if (store.dropPendingGroupEdit(groupKey, wireId)) {
+        saveLater.start();
+    }
+}
+
 #ifdef KHANDAQ_SCREENSHOT_HOOK
 void AirLocal::markOnlineForShots(const ToxPk& publicKey, const QDateTime& at)
 {

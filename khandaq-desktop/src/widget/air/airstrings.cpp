@@ -288,6 +288,7 @@ const Source sources[] = {
     {Text::NoteEditing, QT_TRANSLATE_NOOP3("Air", "Editing", "over the field while a saved message is being edited; as chat_edit_header on Android")},
     {Text::NoteEditCancel, QT_TRANSLATE_NOOP3("Air", "Cancel editing", "the cross over the field while a saved message is being edited: it stays as it was")},
     {Text::EditTooLong, QT_TRANSLATE_NOOP3("Air", "Text too long to edit-sync (max ~1300 bytes)", "an edit of a message of ours with its quote and mentions is over the 1300 bytes one edit carries; the editor stays; as chat_edit_too_long on Android")},
+    {Text::EditFailed, QT_TRANSLATE_NOOP3("Air", "Could not edit the message", "Enter or Save on an edit of a message of ours that stopped being ours to edit while the field held it: its 48 hours passed, or it was deleted; nothing goes and the editor closes; as chat_edit_failed on Android")},
     {Text::Delete, QT_TRANSLATE_NOOP3("Air", "Delete", "dialog button that deletes")},
     {Text::SizeBytes, QT_TRANSLATE_NOOP3("Air", "%1 B", "file size in bytes; %1 is the number")},
     {Text::SizeKilobytes, QT_TRANSLATE_NOOP3("Air", "%1 KB", "file size in kilobytes (1 KB is 1000 bytes); %1 is the number")},

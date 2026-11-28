@@ -105,7 +105,8 @@ public:
      * were; another one being edited gives way to it. Send reads "Save": Enter or Save hands the
      * field to saveEdit. The cross of the bar, Esc, or a quote or a reply taking the bar cancel.
      * Either way the field takes back what it held before, and the quote or the reply that waited
-     * over it.
+     * over it. KHANDAQ (28.11.2026, review): a pasted picture that waited over the field waits
+     * behind the edit, out of sight, and is back with them.
      */
     void startEdit(ChatLogIdx idx);
 
@@ -238,7 +239,8 @@ protected:
      * KHANDAQ (28.11.2026): Enter or Save while the entry at idx is being edited, words the field.
      * By default the text at idx with these words (checkEdit) goes to sendEdit; the same words
      * end the edit with nothing saved, and words of none but spaces or too many keep the editor,
-     * the latter saying why.
+     * the latter saying why. KHANDAQ (28.11.2026, review): an entry no longer ours to edit
+     * (canEdit, asked again) ends the edit with nothing sent, saying so.
      * @return Whether the edit ends
      */
     virtual bool saveEdit(ChatLogIdx idx, const QString& words);
@@ -392,4 +394,6 @@ private:
     Air::ReplyMeta replyMetaBeforeEdit;
     QString replyNameBeforeEdit;
     bool replySelfBeforeEdit = false;
+    /** KHANDAQ (28.11.2026, review): a pasted picture waits behind the edit (startEdit). */
+    bool pictureBehindEdit = false;
 };

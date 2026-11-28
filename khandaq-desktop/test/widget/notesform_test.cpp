@@ -19,7 +19,8 @@
 
 // KHANDAQ (28.11.2026): the edit of a message in the field (SPEC 28.11, item 1), which every chat
 // shares with Saved Messages since (GenericChatForm::startEdit), driven through a form of notes
-// the way the window drives it: the field and the bar over it, Enter and Esc.
+// the way the window drives it: the field and the bar over it, Enter and Esc. KHANDAQ (28.11.2026,
+// review): and through a form that edits and takes pasted pictures as the chats do.
 
 #include "src/widget/form/notesform.h"
 #include "src/chatlog/documentcache.h"
@@ -31,6 +32,8 @@
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
 #include "src/persistence/smileypack.h"
+#include "src/widget/air/airoverlay.h"
+#include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/style.h"
 #include "src/widget/tool/chatquotepreview.h"
@@ -43,6 +46,9 @@
 #include <QApplication>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
+#include <QPixmap>
+#include <QPushButton>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QtTest/QtTest>
@@ -69,6 +75,49 @@ public:
     }
     void confirmExecutableOpen(const QFileInfo&) override {}
 };
+
+/**
+ * Edits as a chat with a person or a group does, by the default saveEdit, and takes pasted
+ * pictures as they do; what it would send it keeps instead.
+ */
+class EditingForm : public GenericChatForm
+{
+public:
+    EditingForm(const Core& core_, const Chat* chat_, IChatLog& log_,
+                IMessageDispatcher& dispatcher_, DocumentCache& documents, SmileyPack& smileys,
+                Settings& settings_, Style& style_, IMessageBoxManager& messages_,
+                FriendList& friends, GroupList& groups)
+        : GenericChatForm(core_, chat_, log_, dispatcher_, documents, smileys, settings_, style_,
+                          messages_, friends, groups)
+    {
+        takePastedImages();
+    }
+
+    /** What canEdit says: in a chat, its 48 hours or a deletion make it false. */
+    bool editable = true;
+    /** The texts sendEdit was handed, in turn. */
+    QStringList edits;
+    /** The files sendPreparedFiles was handed, in turn. */
+    QStringList files;
+
+protected:
+    bool canEdit(ChatLogIdx idx) const override
+    {
+        std::ignore = idx;
+        return editable;
+    }
+    void sendEdit(ChatLogIdx idx, const QString& raw) override
+    {
+        std::ignore = idx;
+        edits.append(raw);
+    }
+    void sendPreparedFiles(const QStringList& paths) override
+    {
+        files.append(paths);
+    }
+    void onScreenshotClicked() override {}
+    void onAttachClicked() override {}
+};
 } // namespace
 
 class TestNotesForm : public QObject
@@ -86,6 +135,8 @@ private slots:
     void enterSavesTheWordsAndGivesTheDraftBack();
     void escCancelsAndGivesTheQuoteBack();
     void wordsOfNoneButSpacesKeepTheEditor();
+    void aPastedPictureWaitsBehindTheEdit();
+    void anEntryNoLongerOursToEditEndsTheEditUnsent();
 
 private:
     QString text(ChatLogIdx idx) const;
@@ -107,6 +158,16 @@ private:
     std::unique_ptr<NotesForm> form;
     ChatTextEdit* field = nullptr;
     ChatQuotePreview* bar = nullptr;
+    /** The form that edits as the chats do, on a log of its own. */
+    NotesChat editChat;
+    std::unique_ptr<NotesDispatcher> editDispatcher;
+    std::unique_ptr<SessionChatLog> editLog;
+    std::unique_ptr<EditingForm> editForm;
+    ChatTextEdit* editField = nullptr;
+    ChatQuotePreview* editBar = nullptr;
+    QPushButton* editSend = nullptr;
+    /** The picture that waits over its field. */
+    QPushButton* picture = nullptr;
 };
 
 void TestNotesForm::initTestCase()
@@ -139,10 +200,34 @@ void TestNotesForm::initTestCase()
     bar = form->findChild<ChatQuotePreview*>();
     QVERIFY(field);
     QVERIFY(bar);
+
+    editDispatcher.reset(new NotesDispatcher(nullptr));
+    editLog = makeNotesLog(nullptr, *editDispatcher, *core, friendList, groupList);
+    editForm.reset(new EditingForm(*core, &editChat, *editLog, *editDispatcher, *documents,
+                                   *smileys, *settings, style, messages, friendList, groupList));
+    editForm->resize(640, 480);
+    editForm->setVisible(true);
+    editField = editForm->findChild<ChatTextEdit*>();
+    editBar = editForm->findChild<ChatQuotePreview*>();
+    editSend = editForm->findChild<QPushButton*>(QStringLiteral("sendButton"));
+    // The picture's button is the one of 100 by 100 (GenericChatForm::GenericChatForm).
+    for (QPushButton* const button : editForm->findChildren<QPushButton*>()) {
+        if (button->minimumSize() == QSize(100, 100) && button->maximumSize() == QSize(100, 100)) {
+            QVERIFY(!picture);
+            picture = button;
+        }
+    }
+    QVERIFY(editField);
+    QVERIFY(editBar);
+    QVERIFY(editSend);
+    QVERIFY(picture);
 }
 
 void TestNotesForm::cleanupTestCase()
 {
+    editForm.reset();
+    editLog.reset();
+    editDispatcher.reset();
     form.reset();
     log.reset();
     dispatcher.reset();
@@ -236,6 +321,106 @@ void TestNotesForm::wordsOfNoneButSpacesKeepTheEditor()
     QTest::keyClick(field, Qt::Key_Escape);
     QVERIFY(!bar->isEdit());
     QVERIFY(field->toPlainText().isEmpty());
+}
+
+/**
+ * KHANDAQ (28.11.2026, review): a picture pasted over the field waits behind an edit, out of sight:
+ * Enter, Save and Esc are the edit's, and none of them sends the picture or puts it away; a
+ * picture pasted while the edit is open waits the same way. Once the edit ends the picture is
+ * back, and Enter sends it.
+ */
+void TestNotesForm::aPastedPictureWaitsBehindTheEdit()
+{
+    std::ignore = editDispatcher->sendMessage(false, QStringLiteral("Meet at five"));
+    const ChatLogIdx entry{editLog->getNextIdx().get() - 1};
+    QPixmap screenshot(8, 8);
+    screenshot.fill(Qt::red);
+    emit editField->pasteImage(screenshot);
+    QVERIFY(picture->isVisible());
+
+    // Enter saves the edit alone.
+    editForm->startEdit(entry);
+    QVERIFY(editBar->isEdit());
+    QVERIFY(!picture->isVisible());
+    editField->setPlainText(QStringLiteral("Meet at six"));
+    QTest::keyClick(editField, Qt::Key_Return);
+    QCOMPARE(editForm->edits, QStringList{QStringLiteral("Meet at six")});
+    QVERIFY(editForm->files.isEmpty());
+    QVERIFY(!editBar->isEdit());
+    QVERIFY(picture->isVisible());
+
+    // So does Save, which presses before it clicks.
+    editForm->startEdit(entry);
+    editField->setPlainText(QStringLiteral("Meet at seven"));
+    editSend->click();
+    QCOMPARE(editForm->edits.size(), 2);
+    QCOMPARE(editForm->edits.last(), QStringLiteral("Meet at seven"));
+    QVERIFY(editForm->files.isEmpty());
+    QVERIFY(!editBar->isEdit());
+    QVERIFY(picture->isVisible());
+
+    // Esc ends the edit and keeps the picture; words of none but spaces keep the editor, and the
+    // picture behind it.
+    editForm->startEdit(entry);
+    editField->setPlainText(QStringLiteral("  "));
+    QTest::keyClick(editField, Qt::Key_Return);
+    QVERIFY(editBar->isEdit());
+    QVERIFY(!picture->isVisible());
+    QTest::keyClick(editField, Qt::Key_Escape);
+    QVERIFY(!editBar->isEdit());
+    QVERIFY(picture->isVisible());
+    QCOMPARE(editForm->edits.size(), 2);
+    QVERIFY(editForm->files.isEmpty());
+
+    // One pasted while the edit is open waits behind it too.
+    editForm->startEdit(entry);
+    emit editField->pasteImage(screenshot);
+    QVERIFY(!picture->isVisible());
+    QTest::keyClick(editField, Qt::Key_Escape);
+    QVERIFY(picture->isVisible());
+    QVERIFY(editForm->files.isEmpty());
+
+    // Without an edit, Enter sends it; Esc then has nothing to put away.
+    QTest::keyClick(editField, Qt::Key_Return);
+    QCOMPARE(editForm->files.size(), 1);
+    QVERIFY(QFileInfo(editForm->files.first()).isFile());
+    QVERIFY(!picture->isVisible());
+    QTest::keyClick(editField, Qt::Key_Escape);
+    QCOMPARE(editForm->files.size(), 1);
+    editForm->edits.clear();
+    editForm->files.clear();
+}
+
+/**
+ * KHANDAQ (28.11.2026, review): an entry that stopped being ours to edit while the field held it
+ * (its 48 hours passed, or it was deleted) is asked again on Enter: nothing goes, the edit ends
+ * with the draft back, and a toast says why.
+ */
+void TestNotesForm::anEntryNoLongerOursToEditEndsTheEditUnsent()
+{
+    std::ignore = editDispatcher->sendMessage(false, QStringLiteral("Call at nine"));
+    const ChatLogIdx entry{editLog->getNextIdx().get() - 1};
+    editField->setPlainText(QStringLiteral("a draft"));
+    editForm->startEdit(entry);
+    editField->setPlainText(QStringLiteral("Call at ten"));
+    editForm->editable = false;
+    QTest::keyClick(editField, Qt::Key_Return);
+    QVERIFY(editForm->edits.isEmpty());
+    QVERIFY(!editBar->isEdit());
+    QCOMPARE(editField->toPlainText(), QStringLiteral("a draft"));
+    const QList<AirToast*> toasts = editForm->findChildren<AirToast*>();
+    QVERIFY(!toasts.isEmpty());
+    QCOMPARE(toasts.last()->text(), AirStrings::text(AirStrings::Text::EditFailed));
+
+    // Still ours: the same words go.
+    editForm->editable = true;
+    editForm->startEdit(entry);
+    editField->setPlainText(QStringLiteral("Call at ten"));
+    QTest::keyClick(editField, Qt::Key_Return);
+    QCOMPARE(editForm->edits, QStringList{QStringLiteral("Call at ten")});
+    QCOMPARE(editField->toPlainText(), QStringLiteral("a draft"));
+    editForm->edits.clear();
+    editField->clear();
 }
 
 int main(int argc, char* argv[])

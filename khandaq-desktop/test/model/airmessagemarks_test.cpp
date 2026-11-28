@@ -137,8 +137,11 @@ private slots:
     void aFileReplyOfAnotherShapeIsDropped();
     void fileRepliesGoTheirOwnWay();
     void fileRepliesWaitTwoMinutesSixtyFourAtMost();
+    void aFileReplyHeadEndsExactlyWithItsFooter();
     void theReplyOfAFileStaysAfterARestart();
     void anEditThatWaitsForTheContactStaysAfterARestart();
+    void anEditThatWaitsForTheGroupStaysAfterARestart();
+    void anEditGoesAgainAboutHalfAMinuteLater();
 };
 
 void TestAirMessageMarks::friendEdit186IsIdMagicVersionHashTimeAndTheNewText()
@@ -897,9 +900,10 @@ void TestAirMessageMarks::aFileReplyOfAnotherShapeIsDropped()
                          group));
         QVERIFY(rejected(packet.left(typeAt + 1 + 32 + 4) + "[KQ|m|ABCDEF12:amina][KQ/m]\n", group));
     }
-    // A line break or spaces after the head are no words: the head is kept without them.
-    QVERIFY(readFriendFileReplyPacket(good + "\n ", &read));
-    QCOMPARE(read.head.toUtf8(), head);
+    // KHANDAQ (28.11.2026, review): nor a line break or spaces after the head
+    // (aFileReplyHeadEndsExactlyWithItsFooter).
+    QVERIFY(rejected(good + "\n ", false));
+    QVERIFY(rejected(goodGroup + " ", true));
     // The other packet's id.
     QVERIFY(rejected(groupHead(0x45) + bytes({2}) + fileId + stampBytes + head, false));
     QVERIFY(rejected(good, true));
@@ -983,21 +987,87 @@ void TestAirMessageMarks::fileRepliesWaitTwoMinutesSixtyFourAtMost()
 }
 
 /** KHANDAQ (28.11.2026): the reply a file was sent as is kept on this device, under its entry. */
+/**
+ * KHANDAQ (28.11.2026, review, SPEC 28.11 item 2 as settled for all three clients): the head of a
+ * file's reply ends exactly with "[KQ/end]" and one line feed. Anything else is dropped, read in
+ * 191 or 0x45 or kept, and nothing of the kind is built; the three vectors of the spec still read
+ * (fileReplies191And0x45MatchTheSharedVectors).
+ */
+void TestAirMessageMarks::aFileReplyHeadEndsExactlyWithItsFooter()
+{
+    const QString head =
+        QStringLiteral("[KQ|42|A1B2C3D4|1795867200000|Amina]\nSee you at five\n[KQ/end]\n");
+    QVERIFY(isFileReplyHead(head));
+    const QString withoutEnd = head.left(head.size() - 1);
+    const QStringList others{
+        // No footer at all.
+        QStringLiteral("[KQ|42|A1B2C3D4|1795867200000|Amina]\nSee you at five\n"),
+        // The footer without its line feed, and with a carriage return before it.
+        withoutEnd,
+        withoutEnd + QStringLiteral("\r\n"),
+        // A space after it, a line after it, an empty line after it.
+        head + QLatin1Char(' '),
+        head + QStringLiteral("and words\n"),
+        head + QLatin1Char('\n'),
+    };
+    const QByteArray friendStart = bytes({191}) + kq + bytes({2}) + anchorHash + stampBytes;
+    const QByteArray groupStart = groupHead(0x45) + bytes({2}) + anchorHash + stampBytes;
+    const QString chat =
+        QStringLiteral("56A1ADE4B1C2D3E4F5061728394A5B6C7D8E9FA0B1C2D3E4F5061728394A5B6C");
+    const QString key = fileReplyKey(chat, anchorHash, QString());
+    LocalStore store;
+    for (const QString& other : others) {
+        QVERIFY2(!isFileReplyHead(other), qPrintable(other));
+        FileReply read;
+        read.head = QStringLiteral("untouched");
+        QVERIFY(!readFriendFileReplyPacket(friendStart + utf8(other), &read));
+        QVERIFY(!readGroupFileReplyPacket(groupStart + utf8(other), &read));
+        QCOMPARE(read.head, QStringLiteral("untouched"));
+        FileReply reply;
+        reply.fileId = anchorHash;
+        reply.head = other;
+        QVERIFY(friendFileReplyPacket(reply).isEmpty());
+        QVERIFY(groupFileReplyPacket(reply).isEmpty());
+        QVERIFY(!store.setFileReply(key, other));
+    }
+    QVERIFY(store.fileReply(key).isEmpty());
+
+    // The head as it is reads whole, in both packets.
+    FileReply read;
+    QVERIFY(readFriendFileReplyPacket(friendStart + utf8(head), &read));
+    QCOMPARE(read.head, head);
+    QVERIFY(readGroupFileReplyPacket(groupStart + utf8(head), &read));
+    QCOMPARE(read.head, head);
+    QVERIFY(store.setFileReply(key, head));
+}
+
 void TestAirMessageMarks::theReplyOfAFileStaysAfterARestart()
 {
     const QString chat =
         QStringLiteral("56A1ADE4B1C2D3E4F5061728394A5B6C7D8E9FA0B1C2D3E4F5061728394A5B6C");
     const QString other =
         QStringLiteral("0000ADE4B1C2D3E4F5061728394A5B6C7D8E9FA0B1C2D3E4F5061728394A5B6C");
-    const QString key = fileEntryKey(chat, anchorHash);
-    const QString elsewhere = fileEntryKey(other, anchorHash);
+    const QString member = QString::fromLatin1(authorKey.toHex().toUpper());
+    const QString key = fileReplyKey(chat, anchorHash, QString());
+    const QString elsewhere = fileReplyKey(other, anchorHash, QString());
     const QString head = QStringLiteral("[KQ|42|A1B2C3D4|1795867200000|Amina]\nSee you at five\n"
                                         "[KQ/end]\n");
     LocalStore store;
     QVERIFY(store.setFileReply(key, head));
     QVERIFY(!store.setFileReply(key, head));
     QVERIFY(store.setFileReply(elsewhere, head));
-    QVERIFY(store.fileReply(fileEntryKey(chat, authorKey)).isEmpty());
+    QVERIFY(store.fileReply(fileReplyKey(chat, authorKey, QString())).isEmpty());
+    // KHANDAQ (28.11.2026, review): a file of a member with the id of ours is another file: its
+    // reply is kept apart, and ours stays.
+    const QString theirs = fileReplyKey(chat, anchorHash, member);
+    QVERIFY(theirs != key);
+    QVERIFY(store.fileReply(theirs).isEmpty());
+    const QString theirHead =
+        QStringLiteral("[KQ|7|0F0E0D0C|1795867260000|Yusuf]\nAt six\n[KQ/end]\n");
+    QVERIFY(store.setFileReply(theirs, theirHead));
+    QCOMPARE(store.fileReply(key), head);
+    QCOMPARE(store.fileReply(theirs), theirHead);
+    QCOMPARE(fileReplyKey(chat, anchorHash, member.toLower()), theirs);
 
     LocalStore reloaded;
     reloaded.load(store.save(), QDateTime::currentDateTimeUtc());
@@ -1016,6 +1086,7 @@ void TestAirMessageMarks::theReplyOfAFileStaysAfterARestart()
     QVERIFY(store.setFileReply(key, head));
     QVERIFY(store.forget(chat));
     QVERIFY(store.fileReply(key).isEmpty());
+    QVERIFY(store.fileReply(theirs).isEmpty());
     QCOMPARE(store.fileReply(elsewhere), head);
     QVERIFY(store.forgetEntries());
     QVERIFY(store.fileReply(elsewhere).isEmpty());
@@ -1084,6 +1155,102 @@ void TestAirMessageMarks::anEditThatWaitsForTheContactStaysAfterARestart()
     edits = many.pendingEdits(contact);
     QCOMPARE(edits.size(), LocalStore::pendingEditLimit);
     QCOMPARE(static_cast<int>(edits.first().wireId.at(0)), 2);
+}
+
+/**
+ * KHANDAQ (28.11.2026, review): an edit that no member of a group got, the group not connected
+ * when it was saved, waits for the group (Android GroupMessage.edit_pending), by the id toxcore
+ * gave the text, across a restart too: the newest edit of each text, nothing but edits 0x41, at
+ * most pendingEditLimit, apart from a contact's, and none once the group is left.
+ */
+void TestAirMessageMarks::anEditThatWaitsForTheGroupStaysAfterARestart()
+{
+    const QString group =
+        QStringLiteral("9F1ADE4B1C2D3E4F5061728394A5B6C7D8E9FA0B1C2D3E4F5061728394A5B6C0");
+    const QString other =
+        QStringLiteral("0000ADE4B1C2D3E4F5061728394A5B6C7D8E9FA0B1C2D3E4F5061728394A5B6C");
+    const QByteArray otherId = QByteArray::fromHex("01020304");
+    const QByteArray first =
+        groupEditPacket(wireMessageId, stamp, QStringLiteral("See you at six"));
+    const QByteArray newer = groupEditPacket(wireMessageId, stamp + 1, QStringLiteral("At seven"));
+    const QByteArray otherText = groupEditPacket(otherId, stamp, QStringLiteral("Bring tea"));
+    LocalStore store;
+    QVERIFY(store.pendingGroupEdits(group).isEmpty());
+    QVERIFY(store.keepPendingGroupEdit(group, first));
+    QVERIFY(!store.keepPendingGroupEdit(group, first));
+    QVERIFY(store.keepPendingGroupEdit(group, otherText));
+    // The newest edit of a text takes the place of the one that waited, and goes last.
+    QVERIFY(store.keepPendingGroupEdit(group, newer));
+    QVector<LocalStore::PendingEdit> edits = store.pendingGroupEdits(group);
+    QCOMPARE(edits.size(), 2);
+    QCOMPARE(edits.at(0).wireId, otherId);
+    QCOMPARE(edits.at(0).packet, otherText);
+    QCOMPARE(edits.at(1).wireId, wireMessageId);
+    QCOMPARE(edits.at(1).packet, newer);
+    QVERIFY(store.pendingGroupEdits(other).isEmpty());
+    // Nothing but an edit 0x41 waits: a reaction, a contact's edit or a cut packet does not; and
+    // a group's edits are not a contact's.
+    QVERIFY(!store.keepPendingGroupEdit(group, groupReactionPacket(MessageEffect::Anchor::Text,
+                                                                   wireMessageId, authorKey,
+                                                                   stamp, quickReactions().at(0),
+                                                                   true)));
+    QVERIFY(!store.keepPendingGroupEdit(group, friendEditPacket(anchorHash, stamp,
+                                                                QStringLiteral("Words"))));
+    QVERIFY(!store.keepPendingGroupEdit(group, newer.left(newer.size() - 8)));
+    QVERIFY(!store.keepPendingGroupEdit(group, QByteArray()));
+    QCOMPARE(store.pendingGroupEdits(group).size(), 2);
+    QVERIFY(store.pendingEdits(group).isEmpty());
+    QVERIFY(!store.keepPendingEdit(group, newer));
+
+    LocalStore reloaded;
+    reloaded.load(store.save(), QDateTime::currentDateTimeUtc());
+    edits = reloaded.pendingGroupEdits(group);
+    QCOMPARE(edits.size(), 2);
+    QCOMPARE(edits.at(0).packet, otherText);
+    QCOMPARE(edits.at(1).wireId, wireMessageId);
+    QCOMPARE(edits.at(1).packet, newer);
+    QVERIFY(reloaded.pendingEdits(group).isEmpty());
+
+    // One that went waits no more; the group left takes the rest along, and the save with it.
+    QVERIFY(reloaded.dropPendingGroupEdit(group, wireMessageId));
+    QVERIFY(!reloaded.dropPendingGroupEdit(group, wireMessageId));
+    QVERIFY(!reloaded.dropPendingGroupEdit(other, otherId));
+    QCOMPARE(reloaded.pendingGroupEdits(group).size(), 1);
+    QVERIFY(reloaded.forgetGroup(group.toLower()));
+    QVERIFY(reloaded.pendingGroupEdits(group).isEmpty());
+    LocalStore again;
+    again.load(reloaded.save(), QDateTime::currentDateTimeUtc());
+    QVERIFY(again.pendingGroupEdits(group).isEmpty());
+
+    // The last one that went leaves no group behind in the save.
+    LocalStore single;
+    QVERIFY(single.keepPendingGroupEdit(group, first));
+    QVERIFY(single.dropPendingGroupEdit(group, wireMessageId));
+    QVERIFY(!single.save().contains("groupEdits"));
+
+    // Past pendingEditLimit the oldest goes.
+    LocalStore many;
+    for (int i = 0; i <= LocalStore::pendingEditLimit; ++i) {
+        QByteArray id(4, '\0');
+        id[3] = static_cast<char>(i + 1);
+        QVERIFY(many.keepPendingGroupEdit(group, groupEditPacket(id, stamp, QStringLiteral("x"))));
+    }
+    edits = many.pendingGroupEdits(group);
+    QCOMPARE(edits.size(), LocalStore::pendingEditLimit);
+    QCOMPARE(static_cast<int>(edits.first().wireId.at(3)), 2);
+}
+
+/**
+ * KHANDAQ (28.11.2026, review): an edit toxcore refused while the person is online goes again
+ * about half a minute later, a fifth more or less, whatever the draw.
+ */
+void TestAirMessageMarks::anEditGoesAgainAboutHalfAMinuteLater()
+{
+    QCOMPARE(editRetryMs(0.0), 24000);
+    QCOMPARE(editRetryMs(0.5), 30000);
+    QCOMPARE(editRetryMs(1.0), 36000);
+    QCOMPARE(editRetryMs(-1.0), 24000);
+    QCOMPARE(editRetryMs(2.0), 36000);
 }
 
 QTEST_GUILESS_MAIN(TestAirMessageMarks)

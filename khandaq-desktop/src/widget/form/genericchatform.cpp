@@ -442,10 +442,20 @@ GenericChatForm::GenericChatForm(const Core& core_, const Chat* chat, IChatLog& 
     connect(searchForm, &SearchForm::visibleChanged, chatWidget, &ChatWidget::removeSearchPhrase);
     connect(chatWidget, &ChatWidget::messageNotFoundShow, searchForm, &SearchForm::showMessageNotFound);
 
-    connect(msgEdit, &ChatTextEdit::enterPressed, this, &GenericChatForm::onSendTriggered);
+    // Enter sends the words, then the picture that waits over the field (takePastedImages).
+    // KHANDAQ (28.11.2026, review): an Enter that an edit takes is the edit's alone: the picture
+    // waits on behind it (startEdit), here, where the edit is known to have taken it.
+    connect(msgEdit, &ChatTextEdit::enterPressed, this, [this] {
+        const bool forEdit = editing;
+        onSendTriggered();
+        if (!forEdit) {
+            sendImageFromPreview();
+        }
+    });
     connect(msgEdit, &ChatTextEdit::pasteFiles, this, &GenericChatForm::onPasteFiles);
     connect(msgEdit, &ChatTextEdit::escapePressed, this, [this]() {
-        // An edit ends first, and gives back the quote or the reply that waited before it.
+        // An edit ends first, and gives back the quote or the reply that waited before it, and the
+        // picture.
         if (editing) {
             endEdit();
             return;
@@ -453,6 +463,7 @@ GenericChatForm::GenericChatForm(const Core& core_, const Chat* chat, IChatLog& 
         if (quotePreview->hasQuote()) {
             quotePreview->clearQuote();
         }
+        cancelImagePreview();
     });
     // The cross of the bar, or a quote or a reply taking its place, ends an edit.
     connect(quotePreview, &ChatQuotePreview::changed, this, [this] {
@@ -786,27 +797,36 @@ void GenericChatForm::explainVoiceMicrophone()
 void GenericChatForm::takePastedImages()
 {
     connect(msgEdit, &ChatTextEdit::pasteImage, this, &GenericChatForm::previewImage);
+    // Send presses before it clicks: the picture goes first, then the words (onSendTriggered).
+    // Enter and Esc take the picture after the words or the quote, where the field's keys are
+    // read (GenericChatForm::GenericChatForm).
     connect(sendButton, &QPushButton::pressed, this, &GenericChatForm::sendImageFromPreview);
-    connect(msgEdit, &ChatTextEdit::enterPressed, this, &GenericChatForm::sendImageFromPreview);
-    connect(msgEdit, &ChatTextEdit::escapePressed, this, &GenericChatForm::cancelImagePreview);
 }
 
 void GenericChatForm::previewImage(const QPixmap& pixmap)
 {
     imagePreviewSource = pixmap;
     imagePreview->setIconFromPixmap(pixmap);
+    // KHANDAQ (28.11.2026, review): one pasted while an edit is open waits behind it, as one
+    // pasted before it (startEdit).
+    if (editing) {
+        pictureBehindEdit = true;
+        return;
+    }
     imagePreview->show();
 }
 
 void GenericChatForm::cancelImagePreview()
 {
     imagePreviewSource = QPixmap();
+    pictureBehindEdit = false;
     imagePreview->hide();
 }
 
 void GenericChatForm::sendImageFromPreview()
 {
-    if (!imagePreview->isVisible()) {
+    // KHANDAQ (28.11.2026, review): Save of an edit saves the edit alone; the picture waits.
+    if (editing || !imagePreview->isVisible()) {
         return;
     }
 
@@ -1070,6 +1090,12 @@ bool GenericChatForm::saveEdit(ChatLogIdx idx, const QString& words)
     case Air::EditOutcome::Save:
         break;
     }
+    // KHANDAQ (28.11.2026, review): the entry may have stopped being ours to edit while the field
+    // held it: its 48 hours passed, or it was deleted. Nothing goes, and the edit ends.
+    if (!canEdit(idx)) {
+        AirToast::post(this, AirStrings::text(AirStrings::Text::EditFailed));
+        return true;
+    }
     sendEdit(idx, raw);
     return true;
 }
@@ -1131,6 +1157,10 @@ void GenericChatForm::startEdit(ChatLogIdx idx)
             replyNameBeforeEdit = quotePreview->replyAuthorName();
             replySelfBeforeEdit = quotePreview->repliesToSelf();
         }
+        // KHANDAQ (28.11.2026, review): a pasted picture waits behind the edit, out of sight:
+        // Enter, Save and Esc are the edit's, and the picture is back once it ends.
+        pictureBehindEdit = !imagePreview->isHidden();
+        imagePreview->hide();
     }
     editing = true;
     editedIdx = idx;
@@ -1170,6 +1200,10 @@ void GenericChatForm::endEdit()
     msgEdit->setPlainText(fieldBeforeEdit);
     msgEdit->moveCursor(QTextCursor::End);
     fieldBeforeEdit.clear();
+    if (pictureBehindEdit) {
+        pictureBehindEdit = false;
+        imagePreview->show();
+    }
 }
 
 bool GenericChatForm::isEditing() const

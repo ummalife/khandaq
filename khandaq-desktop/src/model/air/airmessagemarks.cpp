@@ -25,6 +25,7 @@
 #include <QCryptographicHash>
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 
 namespace Air {
@@ -69,6 +70,9 @@ constexpr int maxEditBytes = editTextLimitBytes;
 constexpr uint8_t friendFileReplyId = 191;
 constexpr uint8_t groupFileReplyId = 0x45;
 constexpr int fileReplyFields = 1 + anchorLength + timeLength;
+// KHANDAQ (28.11.2026, review, SPEC 28.11 item 2): what the head of a file's reply ends with, and
+// nothing after it, on all three clients: the footer of Air::replyHead and its line feed.
+const QString fileReplyEnd = QStringLiteral("[KQ/end]\n");
 constexpr int maxEmojiBytes = 16;
 // KHANDAQ (0.2.63): the emoji of a reaction taken back, as Android sends it.
 constexpr char removedEmoji = '*';
@@ -188,7 +192,7 @@ QByteArray fileReplyBody(const FileReply& reply)
     return body;
 }
 
-/** Reads what follows the header of 191 or 0x45, from at; the head is kept without what follows it. */
+/** Reads what follows the header of 191 or 0x45, from at: a head that ends it (isFileReplyHead). */
 bool readFileReplyBody(const QByteArray& packet, int at, FileReply* reply)
 {
     const int headBytes = packet.size() - at - fileReplyFields;
@@ -203,7 +207,7 @@ bool readFileReplyBody(const QByteArray& packet, int at, FileReply* reply)
     FileReply read;
     read.fileId = packet.mid(at + 1, anchorLength);
     read.time = bigEndian(bytes + at + 1 + anchorLength);
-    read.head = head.left(replyHeadLength(head));
+    read.head = head;
     *reply = read;
     return true;
 }
@@ -412,15 +416,22 @@ QByteArray groupEditPacket(const QByteArray& messageId, quint32 time, const QStr
     return packet;
 }
 
+int editRetryMs(double uniform)
+{
+    const double share = std::min(1.0, std::max(0.0, uniform));
+    return static_cast<int>(std::lround(editRetryBaseMs * (0.8 + 0.4 * share)));
+}
+
 bool isFileReplyHead(const QString& head)
 {
     const int bytes = head.toUtf8().size();
     if (bytes < 1 || bytes > maxEditBytes) {
         return false;
     }
-    // Spaces or line breaks after the head are no words of its own.
-    const int length = replyHeadLength(head);
-    return length > 0 && head.mid(length).trimmed().isEmpty();
+    // KHANDAQ (28.11.2026, review): exactly the head: it ends with its footer and one line feed,
+    // with no other line break, no space and no line after them (replyHeadLength takes the first
+    // footer, and the line feed after it when there is one).
+    return head.endsWith(fileReplyEnd) && replyHeadLength(head) == head.size();
 }
 
 QByteArray friendFileReplyPacket(const FileReply& reply)
@@ -759,6 +770,21 @@ QString fileEntryKey(const QString& chatKey, const QByteArray& fileId)
     return entryKeyPrefix(chatKey)
            + digest(QStringLiteral("F|%1|%2").arg(chatKey.toUpper(),
                                                   QString::fromLatin1(fileId.toHex().toUpper())));
+}
+
+QString fileReplyKey(const QString& chatKey, const QByteArray& fileId, const QString& authorKey)
+{
+    return entryKeyPrefix(chatKey)
+           + digest(QStringLiteral("R|%1|%2|%3")
+                        .arg(chatKey.toUpper(), authorKey.toUpper(),
+                             QString::fromLatin1(fileId.toHex().toUpper())));
+}
+
+QString keptFileReply(const EntryMarksStore& store, const QString& chatKey,
+                      const QByteArray& fileId, const QString& authorKey)
+{
+    const QString head = store.fileReply(fileReplyKey(chatKey, fileId, authorKey));
+    return head.isEmpty() ? store.fileReply(fileEntryKey(chatKey, fileId)) : head;
 }
 
 bool PrivateEntry::isNull() const

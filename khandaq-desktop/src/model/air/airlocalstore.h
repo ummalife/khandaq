@@ -415,6 +415,7 @@ public:
      */
     struct PendingEdit
     {
+        /** The msgV3 hash of the text; in a group the id toxcore gave it (pendingGroupEdits). */
         QByteArray wireId;
         QByteArray packet;
     };
@@ -430,6 +431,17 @@ public:
     bool keepPendingEdit(const QString& publicKey, const QByteArray& packet);
     /** The edit of the text with that hash went; false when none waited. */
     bool dropPendingEdit(const QString& publicKey, const QByteArray& wireId);
+    /**
+     * KHANDAQ (28.11.2026, review): the same in a group (Android GroupMessage.edit_pending): an
+     * edit 0x41 of a text of ours that no member got, the group not connected when it was saved,
+     * by the 4-byte id toxcore gave the text (wireId). The same rules: the newest edit of a text,
+     * across a restart, at most pendingEditLimit; the group left takes them along (forgetGroup).
+     */
+    QVector<PendingEdit> pendingGroupEdits(const QString& groupKey) const;
+    /** Keeps packet, an edit 0x41 (readGroupPacket), until it goes, as keepPendingEdit. */
+    bool keepPendingGroupEdit(const QString& groupKey, const QByteArray& packet);
+    /** The edit of the group's text with that id went; false when none waited. */
+    bool dropPendingGroupEdit(const QString& groupKey, const QByteArray& wireId);
 
     /**
      * KHANDAQ (0.2.57): Khandaq Community (Air::Community). Whether this profile joined it by
@@ -492,6 +504,8 @@ private:
     /** The heads of the replies files were sent as by entry key, and the keys oldest first. */
     QHash<QString, QString> fileReplies;
     QStringList fileReplyOrder;
+    /** KHANDAQ (28.11.2026, review): pendingGroupEdits, by the hash of their group. */
+    QHash<QString, QVector<PendingEdit>> groupEdits;
     bool communityJoined = false;
     bool communityGone = false;
     bool communitySoundOn = false;

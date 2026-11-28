@@ -69,6 +69,7 @@
 #include <QFileInfo>
 #include <QMimeData>
 #include <QPushButton>
+#include <QRandomGenerator>
 #include <QScrollBar>
 #include <QSplitter>
 #include <QStringBuilder>
@@ -278,6 +279,10 @@ ChatForm::ChatForm(Profile& profile_, Friend* chatFriend, IChatLog& chatLog_,
     headTicker.setInterval(HEAD_TICK_MS);
     connect(&headTicker, &QTimer::timeout, this, &ChatForm::refreshHead);
     headTicker.start();
+    // KHANDAQ (28.11.2026, review): an edit toxcore did not take while they are online goes again
+    // a while later (sendPendingEdits).
+    editRetry.setSingleShot(true);
+    connect(&editRetry, &QTimer::timeout, this, &ChatForm::sendPendingEdits);
     connect(msgEdit, &ChatTextEdit::textChanged, this, &ChatForm::refreshCounter);
     connect(quotePreview, &ChatQuotePreview::changed, this, &ChatForm::refreshCounter);
 
@@ -672,7 +677,12 @@ void ChatForm::sendPendingEdits()
 {
     for (auto it = pendingEdits.begin(); it != pendingEdits.end();) {
         if (!core.sendFriendLosslessPacket(f->getId(), it.value())) {
-            // Offline: the others would not go either.
+            // Offline: the others would not go either, and all go once they are online.
+            // KHANDAQ (28.11.2026, review): online, toxcore had no room for it now: they go again
+            // a while later, until they went.
+            if (Status::isOnline(f->getStatus())) {
+                editRetry.start(Air::editRetryMs(QRandomGenerator::global()->generateDouble()));
+            }
             return;
         }
         if (airLocal) {

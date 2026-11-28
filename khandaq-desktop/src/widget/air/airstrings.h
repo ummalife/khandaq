@@ -250,6 +250,7 @@ enum class Text
     NoteEditing,
     NoteEditCancel,
     EditTooLong,
+    EditFailed,
     Delete,
     SizeBytes,
     SizeKilobytes,

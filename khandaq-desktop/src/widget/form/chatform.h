@@ -186,7 +186,11 @@ private:
     bool editLastQueued();
     /** KHANDAQ (0.2.63): our reactions that have not gone yet go now, while toxcore takes them. */
     void sendPendingReactions();
-    /** KHANDAQ (28.11.2026): and our edits (packet 186), while toxcore takes them. */
+    /**
+     * KHANDAQ (28.11.2026): and our edits (packet 186), while toxcore takes them; KHANDAQ
+     * (28.11.2026, review): one it refuses while they are online goes again a while later
+     * (Air::editRetryMs), until it went.
+     */
     void sendPendingEdits();
 
 protected:
@@ -259,6 +263,8 @@ private:
      * its text; AirLocal keeps them across a restart.
      */
     QMap<QByteArray, QByteArray> pendingEdits;
+    /** KHANDAQ (28.11.2026, review): sendPendingEdits again, while they are online. */
+    QTimer editRetry;
     /** Many changes come in bursts; the head is read once after them. */
     QTimer headLater;
     QPixmap photo;

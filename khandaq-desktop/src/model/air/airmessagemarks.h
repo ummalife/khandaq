@@ -100,6 +100,13 @@ constexpr int editTextLimitBytes = 1300;
 /** KHANDAQ (28.11.2026): how long after it was sent a message may still be edited: 48 hours. */
 constexpr qint64 editWindowMs = 48LL * 60 * 60 * 1000;
 /**
+ * KHANDAQ (28.11.2026, review): how long an edit that toxcore refused while the person is online
+ * waits to go again: editRetryBaseMs, a fifth more or less by uniform, from 0 to 1, so that the
+ * edits of many chats do not all go again at once.
+ */
+constexpr int editRetryBaseMs = 30000;
+int editRetryMs(double uniform);
+/**
  * KHANDAQ (28.11.2026): our edit of a text between two people, packet 186 byte for byte as
  * HelperMessageEdit.buildFriendEditPacket builds it and readFriendPacket reads it: 186, 'K', 'Q',
  * the version, the 32-byte msgV3 id of the text, the time of the edit (seconds since 1970,
@@ -136,8 +143,8 @@ QByteArray friendFileReplyPacket(const FileReply& reply);
 QByteArray groupFileReplyPacket(const FileReply& reply);
 /**
  * Reads a packet 191 of version 1. False, and nothing read, for another id, version, anchor type
- * or length, and for a head that does not read as a reply or carries words after it
- * (isFileReplyHead).
+ * or length, and for a head that does not read as a reply or carries anything after its footer
+ * and line feed (isFileReplyHead).
  */
 bool readFriendFileReplyPacket(const QByteArray& packet, FileReply* reply);
 /** Reads a group's packet 0x45 of version 1, by the same rules. */
@@ -148,7 +155,9 @@ bool isFriendFileReplyPacket(const uint8_t* data, size_t length);
 bool isGroupFileReplyPacket(const uint8_t* data, size_t length);
 /**
  * Whether head is the head of a reply and nothing else (Air::replyHeadLength), as a file's reply
- * carries it: no words of its own after it, and 1 to editTextLimitBytes bytes.
+ * carries it: no words of its own after it, and 1 to editTextLimitBytes bytes. KHANDAQ (28.11.2026,
+ * review, SPEC 28.11 item 2): it ends exactly with "[KQ/end]" and a line feed, as Air::replyHead
+ * writes it; one without them, with "\r\n", a space or a line after them is none.
  */
 bool isFileReplyHead(const QString& head);
 
@@ -305,6 +314,13 @@ struct EntryMarks
 QString textEntryKey(const QString& chatKey, const QString& authorKey, qint64 timeMs);
 QString fileEntryKey(const QString& chatKey, const QByteArray& fileId);
 QString entryKeyPrefix(const QString& chatKey);
+/**
+ * KHANDAQ (28.11.2026, review): where the head of the reply a file was sent as is kept, under its
+ * conversation as the marks: by the file's Tox file id and whose file it is, the key of the
+ * contact or the member who sent it, empty for a file of ours. A file of someone else that comes
+ * with the id of ours, or of another member's, keeps a reply of its own and takes none of theirs.
+ */
+QString fileReplyKey(const QString& chatKey, const QByteArray& fileId, const QString& authorKey);
 
 /**
  * A private message of a group that its feed shows among the others, to its sender and to its
@@ -353,12 +369,20 @@ public:
     /** Keeps the mark of a private message that a group's feed shows. */
     virtual void markPrivateEntry(const QString& key, const PrivateEntry& entry) = 0;
     /**
-     * KHANDAQ (28.11.2026): the head of the reply the file kept under key (fileEntryKey) was sent
+     * KHANDAQ (28.11.2026): the head of the reply the file kept under key (fileReplyKey) was sent
      * as (FileReply); empty when it was sent as no reply.
      */
     virtual QString fileReply(const QString& key) const = 0;
     /** Keeps the head of the reply a file was sent as; an empty head forgets it. */
     virtual void setFileReply(const QString& key, const QString& head) = 0;
 };
+
+/**
+ * KHANDAQ (28.11.2026, review): the head of the reply the file was sent as, kept under its
+ * fileReplyKey; when none is, the one kept under its fileEntryKey, where the first builds of
+ * 28.11.2026 kept the reply of every file of that id.
+ */
+QString keptFileReply(const EntryMarksStore& store, const QString& chatKey,
+                      const QByteArray& fileId, const QString& authorKey);
 
 } // namespace Air

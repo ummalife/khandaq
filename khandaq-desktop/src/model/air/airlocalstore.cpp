@@ -99,6 +99,10 @@ const QString headField = QStringLiteral("head");
 const QString editsField = QStringLiteral("edits");
 const QString packetField = QStringLiteral("packet");
 
+// KHANDAQ (28.11.2026, review): our edits no member of a group got, by the hash of the group.
+// Optional too: a store without it reads as before, and an older desktop skips it.
+const QString groupEditsField = QStringLiteral("groupEdits");
+
 /** The msgV3 hash an edit 186 changes the text of; empty for any other packet. */
 QByteArray friendEditTarget(const QByteArray& packet)
 {
@@ -107,6 +111,78 @@ QByteArray friendEditTarget(const QByteArray& packet)
         return QByteArray();
     }
     return effect.anchorId;
+}
+
+/** The id of the group's text an edit 0x41 changes; empty for any other packet. */
+QByteArray groupEditTarget(const QByteArray& packet)
+{
+    MessageEffect effect;
+    if (!readGroupPacket(packet, &effect) || effect.kind != MessageEffect::Kind::Edit) {
+        return QByteArray();
+    }
+    return effect.anchorId;
+}
+
+/**
+ * Keeps edit among edits: the newest edit of a text takes the place of one that waited, and goes
+ * last; past LocalStore::pendingEditLimit the oldest goes. False when that very edit waits.
+ */
+bool keepEdit(QVector<LocalStore::PendingEdit>& edits, const LocalStore::PendingEdit& edit)
+{
+    for (int i = 0; i < edits.size(); ++i) {
+        if (edits.at(i).wireId == edit.wireId) {
+            if (edits.at(i).packet == edit.packet) {
+                return false;
+            }
+            edits.remove(i);
+            break;
+        }
+    }
+    edits.append(edit);
+    if (edits.size() > LocalStore::pendingEditLimit) {
+        edits.remove(0, edits.size() - LocalStore::pendingEditLimit);
+    }
+    return true;
+}
+
+/** The edit of the text with that id leaves edits; false when none waited. */
+bool dropEdit(QVector<LocalStore::PendingEdit>& edits, const QByteArray& wireId)
+{
+    for (int i = 0; i < edits.size(); ++i) {
+        if (edits.at(i).wireId == wireId) {
+            edits.remove(i);
+            return true;
+        }
+    }
+    return false;
+}
+
+/** The edits a store kept, through the same door as when they were kept (target). */
+QVector<LocalStore::PendingEdit> readEdits(const QJsonArray& kept,
+                                           QByteArray (*target)(const QByteArray&))
+{
+    QVector<LocalStore::PendingEdit> edits;
+    for (const QJsonValue value : kept) {
+        LocalStore::PendingEdit edit;
+        edit.packet =
+            QByteArray::fromHex(value.toObject().value(packetField).toString().toLatin1());
+        edit.wireId = target(edit.packet);
+        if (!edit.wireId.isEmpty() && edits.size() < LocalStore::pendingEditLimit) {
+            edits.append(edit);
+        }
+    }
+    return edits;
+}
+
+QJsonArray writeEdits(const QVector<LocalStore::PendingEdit>& edits)
+{
+    QJsonArray kept;
+    for (const LocalStore::PendingEdit& edit : edits) {
+        QJsonObject fields;
+        fields.insert(packetField, QString::fromLatin1(edit.packet.toHex()));
+        kept.append(fields);
+    }
+    return kept;
 }
 
 /** A whole Tox ID: 76 hexadecimal characters in upper case whose checksum holds. */
@@ -262,6 +338,7 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
     privateEntryOrder.clear();
     fileReplies.clear();
     fileReplyOrder.clear();
+    groupEdits.clear();
     communityJoined = false;
     communityGone = false;
     communitySoundOn = false;
@@ -298,15 +375,7 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
             contact.readPending = read.value(pendingField).toBool();
         }
         // Through the same door as when they were kept: a packet that is no edit stays out.
-        for (const QJsonValue value : fields.value(editsField).toArray()) {
-            PendingEdit edit;
-            edit.packet =
-                QByteArray::fromHex(value.toObject().value(packetField).toString().toLatin1());
-            edit.wireId = friendEditTarget(edit.packet);
-            if (!edit.wireId.isEmpty() && contact.pendingEdits.size() < pendingEditLimit) {
-                contact.pendingEdits.append(edit);
-            }
-        }
+        contact.pendingEdits = readEdits(fields.value(editsField).toArray(), friendEditTarget);
         if (!contact.isEmpty()) {
             contacts.insert(it.key(), contact);
         }
@@ -420,6 +489,13 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
         const QJsonObject fields = value.toObject();
         setFileReply(fields.value(keyField).toString(), fields.value(headField).toString());
     }
+    const QJsonObject keptGroupEdits = root.value(groupEditsField).toObject();
+    for (auto it = keptGroupEdits.constBegin(); it != keptGroupEdits.constEnd(); ++it) {
+        const QVector<PendingEdit> edits = readEdits(it.value().toArray(), groupEditTarget);
+        if (!edits.isEmpty()) {
+            groupEdits.insert(it.key(), edits);
+        }
+    }
     pruneHours(now);
 }
 
@@ -454,13 +530,7 @@ QByteArray LocalStore::save() const
             fields.insert(readField, read);
         }
         if (!it.value().pendingEdits.isEmpty()) {
-            QJsonArray edits;
-            for (const PendingEdit& edit : it.value().pendingEdits) {
-                QJsonObject kept;
-                kept.insert(packetField, QString::fromLatin1(edit.packet.toHex()));
-                edits.append(kept);
-            }
-            fields.insert(editsField, edits);
+            fields.insert(editsField, writeEdits(it.value().pendingEdits));
         }
         stored.insert(it.key(), fields);
     }
@@ -620,6 +690,13 @@ QByteArray LocalStore::save() const
         }
         root.insert(fileRepliesField, replyList);
     }
+    if (!groupEdits.isEmpty()) {
+        QJsonObject kept;
+        for (auto it = groupEdits.constBegin(); it != groupEdits.constEnd(); ++it) {
+            kept.insert(it.key(), writeEdits(it.value()));
+        }
+        root.insert(groupEditsField, kept);
+    }
     if (communityJoined || communityGone || communitySoundOn) {
         QJsonObject community;
         community.insert(autoJoinDoneField, communityJoined);
@@ -770,6 +847,7 @@ bool LocalStore::forget(const QString& publicKey)
     changed = dropPrefix(wires, wireOrder, conversation) || changed;
     changed = dropPrefix(privateEntries, privateEntryOrder, conversation) || changed;
     changed = dropPrefix(fileReplies, fileReplyOrder, conversation) || changed;
+    changed = groupEdits.remove(key) > 0 || changed;
     for (const QString& entryKey : relayedOrder.take(key)) {
         changed = relayedKeys.remove(entryKey) || changed;
     }
@@ -848,19 +926,8 @@ bool LocalStore::keepPendingEdit(const QString& publicKey, const QByteArray& pac
     }
     const QString key = hashedKey(publicKey);
     Contact contact = contacts.value(key);
-    QVector<PendingEdit>& edits = contact.pendingEdits;
-    for (int i = 0; i < edits.size(); ++i) {
-        if (edits.at(i).wireId == edit.wireId) {
-            if (edits.at(i).packet == packet) {
-                return false;
-            }
-            edits.remove(i);
-            break;
-        }
-    }
-    edits.append(edit);
-    if (edits.size() > pendingEditLimit) {
-        edits.remove(0, edits.size() - pendingEditLimit);
+    if (!keepEdit(contact.pendingEdits, edit)) {
+        return false;
     }
     store(key, contact);
     return true;
@@ -870,15 +937,37 @@ bool LocalStore::dropPendingEdit(const QString& publicKey, const QByteArray& wir
 {
     const QString key = hashedKey(publicKey);
     Contact contact = contacts.value(key);
-    QVector<PendingEdit>& edits = contact.pendingEdits;
-    for (int i = 0; i < edits.size(); ++i) {
-        if (edits.at(i).wireId == wireId) {
-            edits.remove(i);
-            store(key, contact);
-            return true;
-        }
+    if (!dropEdit(contact.pendingEdits, wireId)) {
+        return false;
     }
-    return false;
+    store(key, contact);
+    return true;
+}
+
+QVector<LocalStore::PendingEdit> LocalStore::pendingGroupEdits(const QString& groupKey) const
+{
+    return groupEdits.value(hashedKey(groupKey));
+}
+
+bool LocalStore::keepPendingGroupEdit(const QString& groupKey, const QByteArray& packet)
+{
+    PendingEdit edit;
+    edit.wireId = groupEditTarget(packet);
+    edit.packet = packet;
+    return !edit.wireId.isEmpty() && keepEdit(groupEdits[hashedKey(groupKey)], edit);
+}
+
+bool LocalStore::dropPendingGroupEdit(const QString& groupKey, const QByteArray& wireId)
+{
+    const QString key = hashedKey(groupKey);
+    auto it = groupEdits.find(key);
+    if (it == groupEdits.end() || !dropEdit(it.value(), wireId)) {
+        return false;
+    }
+    if (it.value().isEmpty()) {
+        groupEdits.erase(it);
+    }
+    return true;
 }
 
 bool LocalStore::pruneHours(const QDateTime& now)

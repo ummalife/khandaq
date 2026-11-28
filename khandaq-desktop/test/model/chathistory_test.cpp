@@ -276,6 +276,8 @@ private slots:
     void aFileReplyGoesToTheFileOfItsSenderAndStays();
     void aFileReplyBeforeItsFileWaitsForIt();
     void ourFileSentAsAReplyKeepsIt();
+    void aFileWithTheIdOfOursKeepsItsOwnReply();
+    void aReplyKeptByTheFirstBuildsStillReads();
     void anEditOfOursKeepsTheQuoteAndStaysEdited();
     void aPlaceKeepsItsWordsLiveRelayedAndAfterARestart();
 
@@ -587,7 +589,7 @@ void TestChatHistory::aFileReplyGoesToTheFileOfItsSenderAndStays()
     QCOMPARE(chatHistory->at(entry).getContentAsFile().file.replyHeader, head);
     QCOMPARE(updated.count(), 1);
     QCOMPARE(updated.at(0).at(0).value<ChatLogIdx>(), entry);
-    const QString key = Air::fileEntryKey(family.toString(), fileId);
+    const QString key = Air::fileReplyKey(family.toString(), fileId, maryam.toString());
     QCOMPARE(entryStore.fileReply(key), head);
 
     // One reply to a file: a second one changes nothing.
@@ -626,7 +628,8 @@ void TestChatHistory::aFileReplyBeforeItsFileWaitsForIt()
     QVERIFY(hers != his);
     QCOMPARE(chatHistory->at(hers).getContentAsFile().file.fileName, QStringLiteral("photo.jpg"));
     QCOMPARE(chatHistory->at(hers).getContentAsFile().file.replyHeader, head);
-    QCOMPARE(entryStore.fileReply(Air::fileEntryKey(family.toString(), fileId)), head);
+    QCOMPARE(entryStore.fileReply(Air::fileReplyKey(family.toString(), fileId, maryam.toString())),
+             head);
     QVERIFY(chatHistory->at(his).getContentAsFile().file.replyHeader.isEmpty());
 
     // Ours takes none: its reply is the one we sent it as.
@@ -653,7 +656,7 @@ void TestChatHistory::ourFileSentAsAReplyKeepsIt()
     chatHistory->onFileUpdated(idHandler.getSelfPublicKey(), photo);
     const ChatLogIdx entry{chatHistory->getNextIdx().get() - 1};
     QCOMPARE(chatHistory->at(entry).getContentAsFile().file.replyHeader, head);
-    QCOMPARE(entryStore.fileReply(Air::fileEntryKey(family.toString(), fileId)), head);
+    QCOMPARE(entryStore.fileReply(Air::fileReplyKey(family.toString(), fileId, QString())), head);
 
     QVERIFY(!chatHistory->applyFileReply(maryam, fileReplyOf(fileId, replyHeadTo(QStringLiteral("Yusuf")))));
     photo.replyHeader.clear();
@@ -666,6 +669,60 @@ void TestChatHistory::ourFileSentAsAReplyKeepsIt()
 
     history->sync();
     open();
+    QCOMPARE(chatHistory->at(entry).getContentAsFile().file.replyHeader, head);
+}
+
+/**
+ * KHANDAQ (28.11.2026, review): a member who offers a file with the id of ours, and then a reply
+ * for it (0x45), gives that reply to her file alone: ours keeps the reply it was sent as, live and
+ * after a restart, and hers keeps hers.
+ */
+void TestChatHistory::aFileWithTheIdOfOursKeepsItsOwnReply()
+{
+    const QByteArray reusedId{"0f1e2d3c4b5a69780f1e2d3c4b5a6978"};
+    const QString ourHead = replyHeadTo(QStringLiteral("Amina"));
+    const QString herHead = replyHeadTo(QStringLiteral("Yusuf"));
+    ToxFile photo = offeredFile(1, reusedId, QStringLiteral("photo.jpg"), ToxFile::SENDING);
+    photo.replyHeader = ourHead;
+    chatHistory->onFileUpdated(idHandler.getSelfPublicKey(), photo);
+    const ChatLogIdx ours{chatHistory->getNextIdx().get() - 1};
+
+    chatHistory->onFileUpdated(maryam, offeredFile(2, reusedId, QStringLiteral("her.pdf"),
+                                                   ToxFile::RECEIVING));
+    const ChatLogIdx hers{chatHistory->getNextIdx().get() - 1};
+    QVERIFY(hers != ours);
+    QVERIFY(chatHistory->applyFileReply(maryam, fileReplyOf(reusedId, herHead)));
+    QCOMPARE(chatHistory->at(hers).getContentAsFile().file.replyHeader, herHead);
+    QCOMPARE(chatHistory->at(ours).getContentAsFile().file.replyHeader, ourHead);
+    const QString chat = family.toString();
+    QCOMPARE(entryStore.fileReply(Air::fileReplyKey(chat, reusedId, QString())), ourHead);
+    QCOMPARE(entryStore.fileReply(Air::fileReplyKey(chat, reusedId, maryam.toString())), herHead);
+
+    history->sync();
+    open();
+    QCOMPARE(chatHistory->at(ours).getContentAsFile().file.fileName, QStringLiteral("photo.jpg"));
+    QCOMPARE(chatHistory->at(ours).getContentAsFile().file.replyHeader, ourHead);
+    QCOMPARE(chatHistory->at(hers).getContentAsFile().file.fileName, QStringLiteral("her.pdf"));
+    QCOMPARE(chatHistory->at(hers).getContentAsFile().file.replyHeader, herHead);
+}
+
+/**
+ * KHANDAQ (28.11.2026, review): a reply the first builds of 28.11.2026 kept under the file's id
+ * alone (Air::fileEntryKey) is still drawn after a restart.
+ */
+void TestChatHistory::aReplyKeptByTheFirstBuildsStillReads()
+{
+    const QByteArray keptId{"a1b2c3d4e5f60718a1b2c3d4e5f60718"};
+    const QString head = replyHeadTo(QStringLiteral("Amina"));
+    chatHistory->onFileUpdated(maryam, offeredFile(1, keptId, QStringLiteral("voice.ogg"),
+                                                   ToxFile::RECEIVING));
+    const ChatLogIdx entry{chatHistory->getNextIdx().get() - 1};
+    entryStore.setFileReply(Air::fileEntryKey(family.toString(), keptId), head);
+    QVERIFY(chatHistory->at(entry).getContentAsFile().file.replyHeader.isEmpty());
+
+    history->sync();
+    open();
+    QCOMPARE(chatHistory->at(entry).getContentAsFile().file.fileName, QStringLiteral("voice.ogg"));
     QCOMPARE(chatHistory->at(entry).getContentAsFile().file.replyHeader, head);
 }
 

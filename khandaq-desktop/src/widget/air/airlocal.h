@@ -202,6 +202,10 @@ public:
     QVector<Air::LocalStore::PendingEdit> pendingEdits(const ToxPk& publicKey) const;
     void keepPendingEdit(const ToxPk& publicKey, const QByteArray& packet);
     void dropPendingEdit(const ToxPk& publicKey, const QByteArray& wireId);
+    /** KHANDAQ (28.11.2026, review): and those no member of a group got, by its key. */
+    QVector<Air::LocalStore::PendingEdit> pendingGroupEdits(const QString& groupKey) const;
+    void keepPendingGroupEdit(const QString& groupKey, const QByteArray& packet);
+    void dropPendingGroupEdit(const QString& groupKey, const QByteArray& wireId);
 
 #ifdef KHANDAQ_SCREENSHOT_HOOK
     /** Test builds only: marks the hour of at as one the person was online in. */

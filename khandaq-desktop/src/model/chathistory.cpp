@@ -282,7 +282,7 @@ void ChatHistory::onFileUpdated(const ToxPk& sender, const ToxFile& file)
                                        file.stamp);
             // KHANDAQ (28.11.2026): a file of ours sent as a reply keeps it, as its row its name.
             if (file.direction == ToxFile::SENDING) {
-                keepFileReply(file.resumeFileId, file.replyHeader);
+                keepFileReply(file.resumeFileId, ToxPk(), file.replyHeader);
             }
             break;
         }
@@ -352,7 +352,7 @@ bool ChatHistory::applyFileReply(const ToxPk& sender, const Air::FileReply& repl
     }
     switch (sessionChatLog.replyFile(sender, reply.fileId, reply.head)) {
     case SessionChatLog::FileReplied::Shown:
-        keepFileReply(reply.fileId, reply.head);
+        keepFileReply(reply.fileId, sender, reply.head);
         return true;
     case SessionChatLog::FileReplied::Kept:
         return false;
@@ -368,11 +368,16 @@ bool ChatHistory::applyFileReply(const ToxPk& sender, const Air::FileReply& repl
     return false;
 }
 
-void ChatHistory::keepFileReply(const QByteArray& fileId, const QString& head)
+void ChatHistory::keepFileReply(const QByteArray& fileId, const ToxPk& author, const QString& head)
 {
     if (entryStore && !fileId.isEmpty() && !head.isEmpty()) {
-        entryStore->setFileReply(Air::fileEntryKey(chatKey(), fileId), head);
+        entryStore->setFileReply(Air::fileReplyKey(chatKey(), fileId, authorKeyOf(author)), head);
     }
+}
+
+QString ChatHistory::authorKeyOf(const ToxPk& author)
+{
+    return author.isEmpty() ? QString() : author.toString();
 }
 
 bool ChatHistory::editOwnText(ChatLogIdx idx, const QString& raw, quint32 time)
@@ -1108,9 +1113,13 @@ void ChatHistory::loadHistoryIntoSessionChatLog(ChatLogIdx start) const
             const QString fileKey = Air::fileEntryKey(chatKey(), file.resumeFileId);
             const Air::EntryMarks marks =
                 entryStore ? entryStore->entryMarks(fileKey) : Air::EntryMarks();
-            // KHANDAQ (28.11.2026): the reply it was sent as, which the history row has no place for.
+            // KHANDAQ (28.11.2026): the reply it was sent as, which the history row has no place
+            // for: ours, or theirs (review: a file of theirs with the id of ours takes nothing of
+            // ours).
             if (entryStore) {
-                file.replyHeader = entryStore->fileReply(fileKey);
+                const ToxPk author = file.direction == ToxFile::SENDING ? ToxPk() : message.sender;
+                file.replyHeader = Air::keptFileReply(*entryStore, chatKey(), file.resumeFileId,
+                                                      authorKeyOf(author));
             }
             const auto chatLogFile = ChatLogFile{date, file, marks};
             sessionChatLog.insertFileAtIdx(currentIdx, message.sender, senderName, chatLogFile);

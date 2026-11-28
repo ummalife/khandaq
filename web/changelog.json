@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-28T13:32:25Z",
+  "generated_at": "2026-11-28T14:11:05Z",
   "repo": "ummalife/khandaq",
   "github_url": "https://github.com/ummalife/khandaq",
   "severities": [
@@ -25,6 +25,31 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.81",
+      "date": "2026-11-28",
+      "title": "A long draft no longer stops the app, on Android",
+      "summary": "On Android a long draft with many emoji no longer stops the app, and text pasted into the message field comes as plain text. Android gets 0.2.81; the desktop stays at 0.2.80 and the iPhone at TestFlight build 143018 (1.4.34).",
+      "commits": [],
+      "changes": [
+        {
+          "severity": "important",
+          "title": "Android: a long draft no longer stops the app",
+          "description": "A draft of more than about a thousand characters with many emoji could stop the app for minutes, until Android offered to close it: each key made the app lay the draft out again for every emoji picture after the cursor. In a long draft the phone's own font now draws the emoji, without the pictures of the smiley set, and the pictures come back once the draft is short again. Messages keep their pictures however long they are.",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: pasted text comes as plain text",
+          "description": "Text pasted into the message field comes without the look of the page it was copied from. A message goes as plain text anyway, so the bold, sizes and fonts of a copied page only stayed in the field, where they made a long draft slower.",
+          "platforms": [
+            "android"
+          ]
+        }
+      ]
+    },
     {
       "version": "0.2.80",
       "date": "2026-11-28",

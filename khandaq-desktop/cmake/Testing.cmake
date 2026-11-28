@@ -51,6 +51,7 @@ auto_test(core toxstring "" "")
 auto_test(core msgv3 "" "")
 auto_test(core ngchistsig "" "")
 auto_test(core networkdiagnostics "" "")
+auto_test(core bootstrapplanner "" "")
 auto_test(core fileprogress "" "")
 auto_test(chatlog textformatter "" "")
 auto_test(net bsu "${${PROJECT_NAME}_RESOURCES}" "") # needs nodes list

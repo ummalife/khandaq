@@ -3,6 +3,8 @@
 #include <QByteArray>
 #include <QString>
 
+#include <vector>
+
 class NetworkDiagnostics
 {
 public:
@@ -36,4 +38,16 @@ public:
      * through when it has no direct path to them.
      */
     static int groupRelayCount(const QByteArray& report);
+
+    /** A relay a report lists: its address as toxcore prints it, and its port. */
+    struct Relay
+    {
+        QString host;
+        quint16 port = 0;
+    };
+    /**
+     * KHANDAQ (28.11.2026): the relays of the friends' part of such a report, each once and in its
+     * order: the ones tox_add_tcp_relay adds, which the groups take theirs from.
+     */
+    static std::vector<Relay> friendRelays(const QByteArray& report);
 };

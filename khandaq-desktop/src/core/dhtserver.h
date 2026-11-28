@@ -26,6 +26,20 @@
 
 struct DhtServer
 {
+    /**
+     * KHANDAQ (28.11.2026): the tier of the node list (docs/NETWORK.md, "Bootstrap list, tiers and
+     * the fast set"), which is also the order the nodes are tried in.
+     */
+    enum class Tier
+    {
+        /** The address block is registered in Russia. */
+        Ru,
+        /** A network that is not large hosting; also every node of a list that names no tier. */
+        Other,
+        /** A large hosting network, which Russian filtering is reported to stall. */
+        Hosting,
+    };
+
     bool statusUdp;
     bool statusTcp;
     QString ipv4;
@@ -34,6 +48,16 @@ struct DhtServer
     ToxPk publicKey;
     quint16 udpPort;
     std::vector<uint16_t> tcpPorts;
+    Tier tier = Tier::Other;
+    /** The autonomous system the node is in; 0 when the list names none. */
+    quint32 asn = 0;
+    /** One of the fast set: the first candidates of every bootstrap pass. */
+    bool fast = false;
+
+    /** How the node list spells a tier: "ru", "other" or "hosting". */
+    static QString tierName(Tier tier);
+    /** The tier the node list names; Other for a name it does not know, or none. */
+    static Tier tierFromName(const QString& name);
 
     bool operator==(const DhtServer& other) const;
     bool operator!=(const DhtServer& other) const;

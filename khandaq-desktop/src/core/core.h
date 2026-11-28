@@ -32,6 +32,7 @@
 
 #include "util/strongtype.h"
 #include "util/compatiblerecursivemutex.h"
+#include "src/core/bootstrapplanner.h"
 #include "src/model/air/airgroupcontact.h"
 #include "src/model/air/airgroupfilequeue.h"
 #include "src/model/air/airgroupfilerepair.h"
@@ -65,6 +66,7 @@ class GroupInvite;
 class Profile;
 class Core;
 class IBootstrapListGenerator;
+class QHostInfo;
 struct DhtServer;
 
 using ToxCorePtr = std::unique_ptr<Core>;
@@ -663,8 +665,18 @@ private:
     void makeTox(QByteArray savedata, ICoreSettings* s);
     void loadFriends();
     void loadGroups();
-    void bootstrapDht();
-    void performKhandaqBootstrapBurst();
+    /** A bootstrap pass (BootstrapPlanner); reason names what asked for it, in the log. */
+    void bootstrapDht(const QString& reason);
+    /** The node list with every address an IP literal: a name stands as it was last resolved. */
+    QList<DhtServer> literalBootstrapNodes();
+    /**
+     * The IP literal of the family a host of the node list stands for. A name is resolved off this
+     * thread (QHostInfo), so toxcore never asks DNS here; until it is, it stands for nothing.
+     */
+    QString literalHost(const QString& host, bool ipv6);
+    void onHostResolved(const QString& name, const QHostInfo& info);
+    /** The relays toxcore holds a connection to now, from tox_get_all_tcp_relays. */
+    std::vector<BootstrapPlanner::Link> connectedRelays() const;
 
     void checkLastOnline(uint32_t friendId);
     void reconnectGroupIfDisconnected(uint32_t groupNum) const;
@@ -695,13 +707,8 @@ private:
             tox_kill(tox_);
         }
     };
-    /**
-     * While our node stays offline, the bootstrap nodes are asked again this often (DESIGN.md,
-     * "Network state on the phone": every 15 seconds, as Android's OFFLINE_PERIODIC). The start, a
-     * change of network and Connect again ask at once; a node that drops off waits this long first,
-     * while toxcore tries the nodes it knows.
-     */
-    static constexpr qint64 offlineBootstrapIntervalMs = 15000;
+    /** A name of the node list is resolved again after this long. */
+    static constexpr qint64 hostRefreshMs = 10 * 60 * 1000;
 
     using ToxPtr = std::unique_ptr<Tox, ToxDeleter>;
     ToxPtr tox;
@@ -821,6 +828,27 @@ private:
     int lastGroupRelays = 0;
     /** Since the bootstrap nodes were last asked, or since the node went offline; invalid before. */
     QElapsedTimer bootstrapClock;
+    /**
+     * KHANDAQ (28.11.2026): while our node stays offline, the next pass comes this long after
+     * bootstrapClock started: 15 s give or take 30 % (BootstrapPlanner::nextPassMs), drawn anew for
+     * every pass. The start, a change of network and Connect again ask at once; a node that drops
+     * off waits first, while toxcore tries the nodes it knows.
+     */
+    qint64 nextBootstrapMs = BootstrapPlanner::offlinePassMs;
+    BootstrapPlanner bootstrapPlanner;
+    /** toxcore runs with IPv6: the profile asks for it and the port could be bound with it. */
+    bool toxIpv6 = true;
+    struct ResolvedHost
+    {
+        QStringList ipv4;
+        QStringList ipv6;
+        qint64 atMs = 0;
+    };
+    /** The names of a user's node list as last resolved, and the ones on their way. */
+    QHash<QString, ResolvedHost> resolvedHosts;
+    QSet<QString> resolvingHosts;
+    /** A name resolved for the first time since the last of them came back. */
+    bool newHostsResolved = false;
     class QNetworkConfigurationManager* networkManager = nullptr;
     qint64 lastNetworkRebootstrapMs = 0;
     int groupMaintenanceTick = 0;

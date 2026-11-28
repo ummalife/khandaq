@@ -68,8 +68,15 @@ QString NetworkDiagnostics::supportReport(const Snapshot& now)
 }
 
 namespace {
-/** The relays of a report, each once; those of its section of groups only, if groupsOnly. */
-int countRelays(const QByteArray& report, bool groupsOnly)
+enum class Part
+{
+    All,
+    Friends,
+    Groups,
+};
+
+/** The relays of a report, each once and in its order, of the part asked for. */
+std::vector<NetworkDiagnostics::Relay> relaysOf(const QByteArray& report, Part part)
 {
     // One line per connected relay: "port=%5d ip=%s" (toxcore TCP_connection.c), under the
     // section of friends and again under every group that uses it. An IPv6 address toxcore could
@@ -78,7 +85,8 @@ int countRelays(const QByteArray& report, bool groupsOnly)
     static const QRegularExpression relayLine(QStringLiteral("^port=\\s*(\\d+)\\s+ip=(.+)$"));
     const int end = report.indexOf('\0');
     const QString text = QString::fromUtf8(end < 0 ? report : report.left(end));
-    QSet<QString> relays;
+    std::vector<NetworkDiagnostics::Relay> relays;
+    QSet<QString> seen;
     bool inGroups = false;
     for (const QString& rawLine : text.split(QLatin1Char('\n'))) {
         const QString line = rawLine.trimmed();
@@ -90,24 +98,37 @@ int countRelays(const QByteArray& report, bool groupsOnly)
             inGroups = false;
             continue;
         }
-        if (groupsOnly && !inGroups) {
+        if ((part == Part::Groups && !inGroups) || (part == Part::Friends && inGroups)) {
             continue;
         }
         const QRegularExpressionMatch match = relayLine.match(line);
-        if (match.hasMatch()) {
-            relays.insert(match.captured(2) + QLatin1Char(' ') + match.captured(1));
+        if (!match.hasMatch()) {
+            continue;
+        }
+        NetworkDiagnostics::Relay relay;
+        relay.host = match.captured(2);
+        relay.port = static_cast<quint16>(qMin<uint>(match.captured(1).toUInt(), 65535));
+        const QString key = relay.host + QLatin1Char(' ') + QString::number(relay.port);
+        if (!seen.contains(key)) {
+            seen.insert(key);
+            relays.push_back(relay);
         }
     }
-    return relays.size();
+    return relays;
 }
 } // namespace
 
 int NetworkDiagnostics::relayCount(const QByteArray& report)
 {
-    return countRelays(report, false);
+    return static_cast<int>(relaysOf(report, Part::All).size());
 }
 
 int NetworkDiagnostics::groupRelayCount(const QByteArray& report)
 {
-    return countRelays(report, true);
+    return static_cast<int>(relaysOf(report, Part::Groups).size());
+}
+
+std::vector<NetworkDiagnostics::Relay> NetworkDiagnostics::friendRelays(const QByteArray& report)
+{
+    return relaysOf(report, Part::Friends);
 }

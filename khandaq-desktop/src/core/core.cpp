@@ -51,6 +51,8 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QHash>
+#include <QHostAddress>
+#include <QHostInfo>
 #include <QVector>
 #include <QList>
 #include <QNetworkConfigurationManager>
@@ -68,7 +70,6 @@
 #include <chrono>
 #include <limits>
 #include <memory>
-#include <random>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -78,13 +79,6 @@ const QString Core::TOX_EXT = ".tox";
 #define ASSERT_CORE_THREAD assert(QThread::currentThread() == coreThread.get())
 
 namespace {
-
-QList<DhtServer> shuffleBootstrapNodes(QList<DhtServer> bootstrapNodes)
-{
-    std::mt19937 rng(std::chrono::high_resolution_clock::now().time_since_epoch().count());
-    std::shuffle(bootstrapNodes.begin(), bootstrapNodes.end(), rng);
-    return bootstrapNodes;
-}
 
 QByteArray parseGroupChatIdHex(const QString& hexInput)
 {
@@ -330,6 +324,8 @@ ToxCorePtr Core::makeToxCore(const QByteArray& savedata, const ICoreSettings& se
 
     // tox should be valid by now
     assert(core->tox != nullptr);
+    // Without the IPv6 the port could not be bound with, IPv6 addresses are of no use.
+    core->toxIpv6 = toxOptions->getIPv6Enabled();
 
     // create CoreFile
     core->file = CoreFile::makeCoreFile(core.get(), core->tox.get(), core->coreLoopLock);
@@ -468,16 +464,17 @@ void Core::process()
     fflush(stdout);
 #endif
 
-    // KHANDAQ (redesign E4): offline, the nodes are asked again every 15 seconds. qTox counted
-    // loop turns instead and asked every 1.2 seconds or so, resolving the names of the bootstrap
-    // nodes on this thread each time.
+    // KHANDAQ (redesign E4): offline, the nodes are asked again every 15 seconds, give or take
+    // 30 % since 28.11.2026. qTox counted loop turns instead and asked every 1.2 seconds or so,
+    // resolving the names of the bootstrap nodes on this thread each time.
     if (checkConnection()) {
         ReconnectBackoff::instance().reset();
-    } else if (!bootstrapClock.isValid() || bootstrapClock.elapsed() >= offlineBootstrapIntervalMs) {
+    } else if (!bootstrapClock.isValid() || bootstrapClock.elapsed() >= nextBootstrapMs) {
+        const bool first = !bootstrapClock.isValid();
         ReconnectBackoff::instance().noteAttempt(QStringLiteral("offline_periodic"), false);
         NetworkDiagnostics::logEvent(QStringLiteral("bootstrap_dht"),
                                      QStringLiteral("attempt=%1").arg(ReconnectBackoff::instance().currentAttempt()));
-        bootstrapDht();
+        bootstrapDht(first ? QStringLiteral("start") : QStringLiteral("offline"));
     }
     countRelays();
 
@@ -560,6 +557,8 @@ bool Core::checkConnection()
         qDebug() << "Disconnected from the DHT";
         // The next ask comes after the usual pause: toxcore tries the nodes it knows meanwhile.
         bootstrapClock.start();
+        nextBootstrapMs =
+            BootstrapPlanner::nextPassMs(QRandomGenerator::global()->generateDouble());
         emit disconnected();
     }
 
@@ -570,38 +569,6 @@ bool Core::checkConnection()
         emit selfLinkChanged(connection);
     }
     return toxConnected;
-}
-
-void Core::performKhandaqBootstrapBurst()
-{
-    ASSERT_CORE_THREAD;
-
-    struct KhandaqNode
-    {
-        const char* host;
-        const char* publicKeyHex;
-    };
-
-    // KHANDAQ (audit A44/A45): the self-hosted bootstrap*.khandaq.org nodes are RETIRED (no DNS — verified
-    // 2026-08-03) and iOS/Android already dropped them. Use the same PROVEN PUBLIC relays those clients use
-    // so desktop first-connect works and doesn't waste attempts on dead DNS.
-    static const KhandaqNode khandaqNodes[] = {
-        {"tox.abilinski.com",   "10C00EB250C3233E343E2AEBA07115A5C28920E9C8D29492F6D00B29049EDC7E"},
-        {"tox1.mf-net.eu",      "B3E5FA80DC8EBD1149AD2AB35ED8B85BD546DEDE261CA593234C619249419506"},
-        {"tox2.mf-net.eu",      "70EA214FDE161E7432530605213F18F7427DC773E276B3E317A07531F548545F"},
-        {"tox.initramfs.io",    "3F0A45A268367C1BEA652F258C85F4A66DA76BCAA667A49E770BCC4917AB6A25"},
-    };
-    static const uint16_t tcpPorts[] = {33445, 3389};
-
-    for (const auto& node : khandaqNodes) {
-        ToxPk pk{QString::fromLatin1(node.publicKeyHex)};
-        const uint8_t* pkPtr = pk.getData();
-
-        tox_bootstrap(tox.get(), node.host, 33445, pkPtr, nullptr);
-        for (const auto tcpPort : tcpPorts) {
-            tox_add_tcp_relay(tox.get(), node.host, tcpPort, pkPtr, nullptr);
-        }
-    }
 }
 
 void Core::onNetworkChanged()
@@ -617,9 +584,11 @@ void Core::onNetworkChanged()
     ReconnectBackoff::instance().noteAttempt(QStringLiteral("network_change"), true);
     qInfo() << "Core: network changed, urgent rebootstrap";
     NetworkDiagnostics::logEvent(QStringLiteral("network_changed"), QStringLiteral("urgent rebootstrap"));
+    // The relays that failed did so on the network before: on this one they get their turn again.
+    bootstrapPlanner.forgetFailures();
     // While the node stays offline, the next attempt comes after the usual pause (bootstrapDht
     // starts it again).
-    bootstrapDht();
+    bootstrapDht(QStringLiteral("network_change"));
 }
 
 void Core::reconnect()
@@ -627,8 +596,8 @@ void Core::reconnect()
     ASSERT_CORE_THREAD;
     QMutexLocker ml{&coreLoopLock};
 
-    // Pressed again and again, the button would stack bootstraps, each resolving the names of the
-    // bootstrap nodes on this thread: one every two seconds is enough.
+    // Pressed again and again, the button would stack bootstraps, each adding relays: one every
+    // two seconds is enough.
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
     if (now - lastNetworkRebootstrapMs < 2000) {
         return;
@@ -638,7 +607,9 @@ void Core::reconnect()
     ReconnectBackoff::instance().noteAttempt(QStringLiteral("manual"), true);
     NetworkDiagnostics::logEvent(QStringLiteral("reconnect_manual"),
                                  QStringLiteral("asked for in Settings"));
-    bootstrapDht();
+    // Asked for by the person: the relays that rest get their turn again.
+    bootstrapPlanner.forgetFailures();
+    bootstrapDht(QStringLiteral("manual"));
 }
 
 void Core::countRelays()
@@ -660,51 +631,125 @@ void Core::countRelays()
     }
 }
 
+std::vector<BootstrapPlanner::Link> Core::connectedRelays() const
+{
+    // The report of this fork (tox.h): a buffer of that size, cleared to zero bytes.
+    QByteArray report(NetworkDiagnostics::relayReportSize, '\0');
+    tox_get_all_tcp_relays(tox.get(), report.data());
+    return NetworkDiagnostics::friendRelays(report);
+}
+
+QString Core::literalHost(const QString& host, bool ipv6)
+{
+    if (host.isEmpty() || !QHostAddress(host).isNull()) {
+        return host;
+    }
+    const qint64 now = monotonicMs();
+    const auto found = resolvedHosts.constFind(host);
+    const bool fresh = found != resolvedHosts.constEnd() && now - found->atMs < hostRefreshMs;
+    if (!fresh && !resolvingHosts.contains(host)) {
+        resolvingHosts.insert(host);
+        const QString name = host;
+        QHostInfo::lookupHost(name, this,
+                              [this, name](const QHostInfo& info) { onHostResolved(name, info); });
+    }
+    if (found == resolvedHosts.constEnd()) {
+        return QString();
+    }
+    return (ipv6 ? found->ipv6 : found->ipv4).value(0);
+}
+
+void Core::onHostResolved(const QString& name, const QHostInfo& info)
+{
+    ASSERT_CORE_THREAD;
+    QMutexLocker ml{&coreLoopLock};
+    resolvingHosts.remove(name);
+    newHostsResolved = newHostsResolved || !resolvedHosts.contains(name);
+    ResolvedHost resolved;
+    resolved.atMs = monotonicMs();
+    for (const QHostAddress& address : info.addresses()) {
+        if (address.protocol() == QAbstractSocket::IPv4Protocol) {
+            resolved.ipv4.append(address.toString());
+        } else if (address.protocol() == QAbstractSocket::IPv6Protocol) {
+            resolved.ipv6.append(address.toString());
+        }
+    }
+    if (resolved.ipv4.isEmpty() && resolved.ipv6.isEmpty()) {
+        qWarning() << "A bootstrap node of the list has a name that did not resolve:"
+                   << info.errorString();
+    }
+    resolvedHosts.insert(name, resolved);
+    // The pass that asked had to go without these nodes: an offline node asks them at once rather
+    // than at the next pass.
+    if (resolvingHosts.isEmpty() && newHostsResolved) {
+        newHostsResolved = false;
+        if (!isConnected) {
+            bootstrapDht(QStringLiteral("resolved"));
+        }
+    }
+}
+
+QList<DhtServer> Core::literalBootstrapNodes()
+{
+    QList<DhtServer> nodes = bootstrapListGenerator.getBootstrapNodes();
+    for (DhtServer& node : nodes) {
+        const QString named = node.ipv4;
+        node.ipv4 = literalHost(named, false);
+        // A name in the place of the IPv4 address stands for the node's IPv6 address too.
+        const bool nameOnly =
+            node.ipv6.isEmpty() && !named.isEmpty() && QHostAddress(named).isNull();
+        node.ipv6 = literalHost(nameOnly ? named : node.ipv6, true);
+    }
+    return nodes;
+}
+
 /**
  * @brief Connects us to the Tox network
+ *
+ * KHANDAQ (28.11.2026): a pass of BootstrapPlanner over the node list, by the rules of
+ * docs/NETWORK.md ("Bootstrap list, tiers and the fast set"). It replaces the burst to four named
+ * nodes, resolved on this thread, and six random nodes with a random port each.
  */
-void Core::bootstrapDht()
+void Core::bootstrapDht(const QString& reason)
 {
     ASSERT_CORE_THREAD;
 
     bootstrapClock.start();
-    performKhandaqBootstrapBurst();
+    nextBootstrapMs = BootstrapPlanner::nextPassMs(QRandomGenerator::global()->generateDouble());
 
-    auto const shuffledBootstrapNodes = shuffleBootstrapNodes(bootstrapListGenerator.getBootstrapNodes());
-    if (shuffledBootstrapNodes.empty()) {
+    const QList<DhtServer> nodes = literalBootstrapNodes();
+    if (nodes.empty()) {
         qWarning() << "No bootstrap node list";
         return;
     }
+    BootstrapPlanner::Options options;
+    options.ipv6 = toxIpv6;
+    const BootstrapPlanner::Pass pass =
+        bootstrapPlanner.plan(nodes, connectedRelays(), options, monotonicMs());
 
-    auto numNewNodes = 6;
-    for (int i = 0; i < numNewNodes && i < shuffledBootstrapNodes.size(); ++i) {
-        const auto& dhtServer = shuffledBootstrapNodes.at(i);
-        QByteArray address;
-        if (!dhtServer.ipv4.isEmpty()) {
-            address = dhtServer.ipv4.toLatin1();
-        } else if (!dhtServer.ipv6.isEmpty() && settings.getEnableIPv6()) {
-            address = dhtServer.ipv6.toLatin1();
-        } else {
-            ++numNewNodes;
-            continue;
-        }
-
-        ToxPk pk{dhtServer.publicKey};
-        qDebug() << "Connecting to bootstrap node" << pk.toString();
-        const uint8_t* pkPtr = pk.getData();
-
+    for (const BootstrapPlanner::Target& target : pass.udp) {
+        const QByteArray host = target.host.toLatin1();
         Tox_Err_Bootstrap error;
-        if (dhtServer.statusUdp) {
-            tox_bootstrap(tox.get(), address.constData(), dhtServer.udpPort, pkPtr, &error);
-            PARSE_ERR(error);
-        }
-        if (dhtServer.statusTcp) {
-            const auto ports = dhtServer.tcpPorts.size();
-            const auto tcpPort = dhtServer.tcpPorts[rand() % ports];
-            tox_add_tcp_relay(tox.get(), address.constData(), tcpPort, pkPtr, &error);
-            PARSE_ERR(error);
-        }
+        tox_bootstrap(tox.get(), host.constData(), target.port, target.publicKey.getData(), &error);
+        PARSE_ERR(error);
     }
+    for (const BootstrapPlanner::Target& target : pass.relays) {
+        const QByteArray host = target.host.toLatin1();
+        Tox_Err_Bootstrap error;
+        tox_add_tcp_relay(tox.get(), host.constData(), target.port, target.publicKey.getData(),
+                          &error);
+        PARSE_ERR(error);
+    }
+    // Counts only: the log for support names no address.
+    NetworkDiagnostics::logEvent(
+        QStringLiteral("bootstrap_pass"),
+        QStringLiteral("n=%1 reason=%2 udp=%3 relays=%4 resting=%5 next_in_ms=%6")
+            .arg(pass.number)
+            .arg(reason)
+            .arg(pass.udp.size())
+            .arg(pass.relays.size())
+            .arg(pass.resting)
+            .arg(nextBootstrapMs));
 }
 
 void Core::onFriendRequest(Tox* tox, const uint8_t* cFriendPk, const uint8_t* cMessage,

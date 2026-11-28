@@ -1,0 +1,439 @@
+/*
+    Copyright © 2026 by The Khandaq Project
+
+    This file is part of Khandaq, a Qt-based graphical interface for Tox.
+
+    Khandaq is libre software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Khandaq is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+#include "src/core/bootstrapplanner.h"
+
+#include <QtTest/QtTest>
+
+using Tier = DhtServer::Tier;
+using Pass = BootstrapPlanner::Pass;
+using Link = BootstrapPlanner::Link;
+
+namespace {
+DhtServer node(int key, Tier tier, quint32 asn, const QString& ipv4, const QString& ipv6,
+               std::vector<uint16_t> ports, bool udp = true, bool fast = false)
+{
+    DhtServer made;
+    made.statusUdp = udp;
+    made.statusTcp = !ports.empty();
+    made.ipv4 = ipv4;
+    made.ipv6 = ipv6;
+    made.publicKey = ToxPk(QString::number(key, 16).rightJustified(64, QLatin1Char('0')));
+    made.udpPort = 33445;
+    made.tcpPorts = std::move(ports);
+    made.tier = tier;
+    made.asn = asn;
+    made.fast = fast;
+    return made;
+}
+
+/** The relays of a pass as "host port". */
+QStringList relaysOf(const Pass& pass)
+{
+    QStringList said;
+    for (const BootstrapPlanner::Target& target : pass.relays) {
+        said << target.host + QLatin1Char(' ') + QString::number(target.port);
+    }
+    return said;
+}
+
+QStringList udpOf(const Pass& pass)
+{
+    QStringList said;
+    for (const BootstrapPlanner::Target& target : pass.udp) {
+        said << target.host;
+    }
+    return said;
+}
+
+/** An address of the documentation block 198.51.100.0/24. */
+QString ip(int last)
+{
+    return QStringLiteral("198.51.100.%1").arg(last);
+}
+
+Link linkTo(const QString& host, quint16 port)
+{
+    Link link;
+    link.host = host;
+    link.port = port;
+    return link;
+}
+
+constexpr qint64 afterHandshake = BootstrapPlanner::handshakeMs + 1000;
+} // namespace
+
+/**
+ * The bootstrap of every pass by the rules of docs/NETWORK.md ("Bootstrap list, tiers and the fast
+ * set"): which relays and ports, in which order, how many, which rest, and where UDP goes.
+ */
+class TestBootstrapPlanner : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void portsGoRoundPassByPass();
+    void familiesTakeTurnsOnRuAndOtherNodes();
+    void hostingNodesKeepToOneFamily();
+    void atMostSixNewRelaysAndTwoOfOneNetwork();
+    void aRelayOnItsWayIsNotAddedAgain();
+    void aRelayThatFailedTwoPassesRestsFiveMinutes();
+    void aNewNetworkEndsTheRests();
+    void tierOrderWithTheFastSetFirst();
+    void aListWithoutFastNodesGetsAFastSet();
+    void emptyPortsAreNeverARelay();
+    void udpGoesToRuAndOtherFirstAndToTwoHostingNodesByTurns();
+    void namesNeverReachToxcore();
+    void connectedRelaysAreKnownByTheirAddress();
+    void passesComeWithinThirtyPercentOfFifteenSeconds();
+};
+
+void TestBootstrapPlanner::portsGoRoundPassByPass()
+{
+    const QList<DhtServer> nodes{
+        node(1, Tier::Hosting, 64500, ip(1), QString(), {443, 3389, 33445})};
+    BootstrapPlanner planner;
+    BootstrapPlanner::Options options;
+    qint64 now = 0;
+    QCOMPARE(relaysOf(planner.plan(nodes, {}, options, now)),
+             QStringList{QStringLiteral("198.51.100.1 443")});
+    now += afterHandshake;
+    QCOMPARE(relaysOf(planner.plan(nodes, {}, options, now)),
+             QStringList{QStringLiteral("198.51.100.1 3389")});
+    // Connected: nothing to add, and its failure is forgotten.
+    now += afterHandshake;
+    QVERIFY(planner.plan(nodes, {linkTo(QStringLiteral("198.51.100.1"), 3389)}, options, now)
+                .relays.empty());
+    // Dropped: the next port, then round to the first one.
+    now += afterHandshake;
+    QCOMPARE(relaysOf(planner.plan(nodes, {}, options, now)),
+             QStringList{QStringLiteral("198.51.100.1 33445")});
+    now += afterHandshake;
+    QCOMPARE(relaysOf(planner.plan(nodes, {}, options, now)),
+             QStringList{QStringLiteral("198.51.100.1 443")});
+
+    // The same list and the same answers give the same passes: nothing is left to chance.
+    BootstrapPlanner again;
+    QCOMPARE(relaysOf(again.plan(nodes, {}, options, 0)),
+             QStringList{QStringLiteral("198.51.100.1 443")});
+}
+
+void TestBootstrapPlanner::familiesTakeTurnsOnRuAndOtherNodes()
+{
+    const QList<DhtServer> nodes{node(1, Tier::Ru, 64500, QStringLiteral("198.51.100.1"),
+                                      QStringLiteral("2001:db8::1"), {3389, 33445})};
+    const Link connected = linkTo(QStringLiteral("198.51.100.1"), 3389);
+    BootstrapPlanner planner;
+    BootstrapPlanner::Options options;
+    QStringList seen;
+    qint64 now = 0;
+    // Every third pass finds it connected, so it never fails two passes in a row.
+    for (int pass = 0; pass < 7; ++pass, now += afterHandshake) {
+        const bool linked = pass % 3 == 2;
+        const std::vector<Link> links = linked ? std::vector<Link>{connected} : std::vector<Link>{};
+        seen << relaysOf(planner.plan(nodes, links, options, now));
+    }
+    // Each family has each port, the families one after the other.
+    QCOMPARE(seen, (QStringList{QStringLiteral("198.51.100.1 3389"),
+                                QStringLiteral("2001:db8::1 3389"),
+                                QStringLiteral("198.51.100.1 33445"),
+                                QStringLiteral("2001:db8::1 33445"),
+                                QStringLiteral("198.51.100.1 3389")}));
+
+    // Without IPv6 the ports alone go round.
+    BootstrapPlanner ipv4Only;
+    options.ipv6 = false;
+    QCOMPARE(relaysOf(ipv4Only.plan(nodes, {}, options, 0)),
+             QStringList{QStringLiteral("198.51.100.1 3389")});
+    QCOMPARE(relaysOf(ipv4Only.plan(nodes, {}, options, afterHandshake)),
+             QStringList{QStringLiteral("198.51.100.1 33445")});
+}
+
+void TestBootstrapPlanner::hostingNodesKeepToOneFamily()
+{
+    const QList<DhtServer> nodes{
+        node(1, Tier::Hosting, 64500, QStringLiteral("198.51.100.1"), QStringLiteral("2001:db8::1"),
+             {443}),
+        node(2, Tier::Hosting, 64501, QString(), QStringLiteral("2001:db8::2"), {443})};
+    BootstrapPlanner planner;
+    BootstrapPlanner::Options options;
+    QCOMPARE(relaysOf(planner.plan(nodes, {}, options, 0)),
+             (QStringList{QStringLiteral("198.51.100.1 443"), QStringLiteral("2001:db8::2 443")}));
+    QCOMPARE(relaysOf(planner.plan(nodes, {}, options, afterHandshake)),
+             (QStringList{QStringLiteral("198.51.100.1 443"), QStringLiteral("2001:db8::2 443")}));
+
+    // A node of IPv6 alone is of no use while toxcore runs without IPv6.
+    BootstrapPlanner ipv4Only;
+    options.ipv6 = false;
+    QCOMPARE(relaysOf(ipv4Only.plan(nodes, {}, options, 0)),
+             QStringList{QStringLiteral("198.51.100.1 443")});
+}
+
+void TestBootstrapPlanner::atMostSixNewRelaysAndTwoOfOneNetwork()
+{
+    QList<DhtServer> nodes;
+    for (int i = 1; i <= 4; ++i) {
+        nodes << node(i, Tier::Other, 64500, ip(i), QString(), {443});
+    }
+    for (int i = 5; i <= 7; ++i) {
+        nodes << node(i, Tier::Other, 64501, ip(i), QString(), {443});
+    }
+    // Without an ASN each node is a network of its own.
+    for (int i = 8; i <= 10; ++i) {
+        nodes << node(i, Tier::Other, 0, ip(i), QString(), {443});
+    }
+    BootstrapPlanner planner;
+    const Pass first = planner.plan(nodes, {}, BootstrapPlanner::Options(), 0);
+    QCOMPARE(static_cast<int>(first.relays.size()), BootstrapPlanner::relaysPerPass);
+    QCOMPARE(relaysOf(first),
+             (QStringList{QStringLiteral("198.51.100.1 443"), QStringLiteral("198.51.100.2 443"),
+                          QStringLiteral("198.51.100.5 443"), QStringLiteral("198.51.100.6 443"),
+                          QStringLiteral("198.51.100.8 443"), QStringLiteral("198.51.100.9 443")}));
+}
+
+void TestBootstrapPlanner::aRelayOnItsWayIsNotAddedAgain()
+{
+    QList<DhtServer> nodes;
+    for (int i = 1; i <= 4; ++i) {
+        nodes << node(i, Tier::Other, 64500, ip(i), QString(), {443});
+    }
+    BootstrapPlanner planner;
+    BootstrapPlanner::Options options;
+    QCOMPARE(relaysOf(planner.plan(nodes, {}, options, 0)),
+             (QStringList{QStringLiteral("198.51.100.1 443"), QStringLiteral("198.51.100.2 443")}));
+    // A second pass a moment later, as a change of network asks: toxcore still holds the first
+    // two keys, so the pass goes to the next ones.
+    QCOMPARE(relaysOf(planner.plan(nodes, {}, options, 1000)),
+             (QStringList{QStringLiteral("198.51.100.3 443"), QStringLiteral("198.51.100.4 443")}));
+    QVERIFY(planner.plan(nodes, {}, options, 2000).relays.empty());
+    // Once toxcore had the time for their handshake, the first two come again, on their next port
+    // if they had one.
+    QCOMPARE(relaysOf(planner.plan(nodes, {}, options, afterHandshake)),
+             (QStringList{QStringLiteral("198.51.100.1 443"), QStringLiteral("198.51.100.2 443")}));
+}
+
+void TestBootstrapPlanner::aRelayThatFailedTwoPassesRestsFiveMinutes()
+{
+    const QList<DhtServer> nodes{
+        node(1, Tier::Ru, 64500, QStringLiteral("198.51.100.1"), QString(), {3389, 33445}),
+        node(2, Tier::Hosting, 64501, QStringLiteral("198.51.100.2"), QString(), {443})};
+    BootstrapPlanner planner;
+    BootstrapPlanner::Options options;
+    qint64 now = 0;
+    QCOMPARE(planner.plan(nodes, {}, options, now).relays.size(), size_t{2});
+    now += afterHandshake;
+    const Pass second = planner.plan(nodes, {}, options, now);
+    QCOMPARE(second.relays.size(), size_t{2});
+    QCOMPARE(second.resting, 0);
+    // The second failed pass: both rest, and the pass has no relay left to add.
+    now += afterHandshake;
+    const qint64 restStart = now;
+    const Pass third = planner.plan(nodes, {}, options, now);
+    QVERIFY(third.relays.empty());
+    QCOMPARE(third.resting, 2);
+    // UDP goes on all the same.
+    QVERIFY(!third.udp.empty());
+    const qint64 restEnd = restStart + BootstrapPlanner::restMs;
+    QVERIFY(planner.plan(nodes, {}, options, restEnd - 1).relays.empty());
+    const Pass rested = planner.plan(nodes, {}, options, restEnd);
+    QCOMPARE(rested.resting, 0);
+    QCOMPARE(relaysOf(rested), (QStringList{QStringLiteral("198.51.100.1 3389"),
+                                            QStringLiteral("198.51.100.2 443")}));
+}
+
+void TestBootstrapPlanner::aNewNetworkEndsTheRests()
+{
+    const QList<DhtServer> nodes{
+        node(1, Tier::Ru, 64500, QStringLiteral("198.51.100.1"), QString(), {3389, 33445})};
+    BootstrapPlanner planner;
+    BootstrapPlanner::Options options;
+    planner.plan(nodes, {}, options, 0);
+    planner.plan(nodes, {}, options, afterHandshake);
+    QCOMPARE(planner.plan(nodes, {}, options, 2 * afterHandshake).resting, 1);
+    planner.forgetFailures();
+    const Pass next = planner.plan(nodes, {}, options, 2 * afterHandshake + 500);
+    QCOMPARE(next.resting, 0);
+    // Its ports go on where they were.
+    QCOMPARE(relaysOf(next), QStringList{QStringLiteral("198.51.100.1 3389")});
+}
+
+void TestBootstrapPlanner::tierOrderWithTheFastSetFirst()
+{
+    const QList<DhtServer> nodes{
+        node(1, Tier::Hosting, 64501, QStringLiteral("198.51.100.1"), QString(), {443}),
+        node(2, Tier::Other, 64502, QStringLiteral("198.51.100.2"), QString(), {443}),
+        node(3, Tier::Ru, 64503, QStringLiteral("198.51.100.3"), QString(), {443}),
+        node(4, Tier::Hosting, 64504, QStringLiteral("198.51.100.4"), QString(), {443}, true, true),
+        node(5, Tier::Other, 64505, QStringLiteral("198.51.100.5"), QString(), {443}, true, true),
+        node(6, Tier::Ru, 64506, QStringLiteral("198.51.100.6"), QString(), {443}, true, false)};
+    QStringList order;
+    for (const DhtServer* const each : BootstrapPlanner::ordered(nodes)) {
+        order << each->ipv4;
+    }
+    // The fast set by tier, then the rest by tier, each in list order.
+    QCOMPARE(order, (QStringList{QStringLiteral("198.51.100.5"), QStringLiteral("198.51.100.4"),
+                                 QStringLiteral("198.51.100.3"), QStringLiteral("198.51.100.6"),
+                                 QStringLiteral("198.51.100.2"), QStringLiteral("198.51.100.1")}));
+    BootstrapPlanner planner;
+    QCOMPARE(relaysOf(planner.plan(nodes, {}, BootstrapPlanner::Options(), 0)),
+             (QStringList{QStringLiteral("198.51.100.5 443"), QStringLiteral("198.51.100.4 443"),
+                          QStringLiteral("198.51.100.3 443"), QStringLiteral("198.51.100.6 443"),
+                          QStringLiteral("198.51.100.2 443"), QStringLiteral("198.51.100.1 443")}));
+}
+
+void TestBootstrapPlanner::aListWithoutFastNodesGetsAFastSet()
+{
+    // A user's list marks nothing: the first 8 relays with IPv4, at most 2 of one network.
+    QList<DhtServer> nodes;
+    nodes << node(1, Tier::Other, 0, QString(), QStringLiteral("2001:db8::1"), {443});
+    for (int i = 2; i <= 4; ++i) {
+        nodes << node(i, Tier::Other, 64500, ip(i), QString(), {443});
+    }
+    nodes << node(5, Tier::Other, 0, ip(5), QString(), {}, true);
+    for (int i = 6; i <= 13; ++i) {
+        nodes << node(i, Tier::Other, 0, ip(i), QString(), {443});
+    }
+    QStringList order;
+    for (const DhtServer* const each : BootstrapPlanner::ordered(nodes)) {
+        order << (each->ipv4.isEmpty() ? each->ipv6 : each->ipv4);
+    }
+    QCOMPARE(order.mid(0, 8),
+             (QStringList{QStringLiteral("198.51.100.2"), QStringLiteral("198.51.100.3"),
+                          QStringLiteral("198.51.100.6"), QStringLiteral("198.51.100.7"),
+                          QStringLiteral("198.51.100.8"), QStringLiteral("198.51.100.9"),
+                          QStringLiteral("198.51.100.10"), QStringLiteral("198.51.100.11")}));
+    QCOMPARE(order.mid(8),
+             (QStringList{QStringLiteral("2001:db8::1"), QStringLiteral("198.51.100.4"),
+                          QStringLiteral("198.51.100.5"), QStringLiteral("198.51.100.12"),
+                          QStringLiteral("198.51.100.13")}));
+}
+
+void TestBootstrapPlanner::emptyPortsAreNeverARelay()
+{
+    DhtServer saysTcp =
+        node(1, Tier::Ru, 64500, QStringLiteral("198.51.100.1"), QString(), {}, true);
+    // The list says TCP works but names no port: qTox took a random one of none.
+    saysTcp.statusTcp = true;
+    DhtServer saysNoTcp =
+        node(2, Tier::Other, 64501, QStringLiteral("198.51.100.2"), QString(), {443}, true);
+    saysNoTcp.statusTcp = false;
+    const QList<DhtServer> nodes{saysTcp, saysNoTcp};
+    QVERIFY(!BootstrapPlanner::isRelay(saysTcp));
+    QVERIFY(!BootstrapPlanner::isRelay(saysNoTcp));
+    BootstrapPlanner planner;
+    for (int pass = 0; pass < 4; ++pass) {
+        const Pass planned =
+            planner.plan(nodes, {}, BootstrapPlanner::Options(), pass * afterHandshake);
+        QVERIFY(planned.relays.empty());
+        // They still take UDP bootstrap.
+        QCOMPARE(udpOf(planned),
+                 (QStringList{QStringLiteral("198.51.100.1"), QStringLiteral("198.51.100.2")}));
+    }
+}
+
+void TestBootstrapPlanner::udpGoesToRuAndOtherFirstAndToTwoHostingNodesByTurns()
+{
+    const QList<DhtServer> nodes{
+        node(1, Tier::Hosting, 64501, QStringLiteral("198.51.100.1"), QStringLiteral("2001:db8::1"),
+             {443}),
+        node(2, Tier::Hosting, 64502, QStringLiteral("198.51.100.2"), QString(), {443}),
+        node(3, Tier::Ru, 64503, ip(3), QStringLiteral("2001:db8::3"), {3389}),
+        node(4, Tier::Hosting, 64504, QStringLiteral("198.51.100.4"), QString(), {443}),
+        // No UDP at the scan: no UDP bootstrap.
+        node(5, Tier::Other, 64505, QStringLiteral("198.51.100.5"), QStringLiteral("2001:db8::5"),
+             {443}, false),
+        node(6, Tier::Other, 64506, ip(6), QStringLiteral("2001:db8::6"), {}),
+        node(7, Tier::Hosting, 64507, QStringLiteral("198.51.100.7"), QString(), {443})};
+    BootstrapPlanner planner;
+    BootstrapPlanner::Options options;
+    const QStringList near{QStringLiteral("198.51.100.3"), QStringLiteral("2001:db8::3"),
+                           QStringLiteral("198.51.100.6"), QStringLiteral("2001:db8::6")};
+    QCOMPARE(udpOf(planner.plan(nodes, {}, options, 0)),
+             (near + QStringList{QStringLiteral("198.51.100.1"), QStringLiteral("198.51.100.2")}));
+    QCOMPARE(udpOf(planner.plan(nodes, {}, options, 1)),
+             (near + QStringList{QStringLiteral("198.51.100.4"), QStringLiteral("198.51.100.7")}));
+    QCOMPARE(udpOf(planner.plan(nodes, {}, options, 2)),
+             (near + QStringList{QStringLiteral("198.51.100.1"), QStringLiteral("198.51.100.2")}));
+
+    BootstrapPlanner ipv4Only;
+    options.ipv6 = false;
+    QCOMPARE(udpOf(ipv4Only.plan(nodes, {}, options, 0)),
+             (QStringList{QStringLiteral("198.51.100.3"), QStringLiteral("198.51.100.6"),
+                          QStringLiteral("198.51.100.1"), QStringLiteral("198.51.100.2")}));
+    // The UDP port of the node, whatever its TCP ports.
+    for (const BootstrapPlanner::Target& target : ipv4Only.plan(nodes, {}, options, 1).udp) {
+        QCOMPARE(target.port, quint16{33445});
+    }
+}
+
+void TestBootstrapPlanner::namesNeverReachToxcore()
+{
+    const QList<DhtServer> nodes{
+        node(1, Tier::Other, 0, QStringLiteral("tox.example.org"), QString(), {443}),
+        node(2, Tier::Other, 0, QStringLiteral("198.51.100.2"), QStringLiteral("tox6.example.org"),
+             {443})};
+    BootstrapPlanner planner;
+    const Pass pass = planner.plan(nodes, {}, BootstrapPlanner::Options(), 0);
+    QCOMPARE(relaysOf(pass), QStringList{QStringLiteral("198.51.100.2 443")});
+    QCOMPARE(udpOf(pass), QStringList{QStringLiteral("198.51.100.2")});
+    // A literal goes in its plain form, which toxcore reads without asking DNS.
+    const QList<DhtServer> spelled{
+        node(3, Tier::Ru, 0, ip(3), QStringLiteral("2001:DB8:0:0::3"), {443})};
+    QCOMPARE(udpOf(planner.plan(spelled, {}, BootstrapPlanner::Options(), 0)),
+             (QStringList{QStringLiteral("198.51.100.3"), QStringLiteral("2001:db8::3")}));
+}
+
+void TestBootstrapPlanner::connectedRelaysAreKnownByTheirAddress()
+{
+    const QList<DhtServer> nodes{
+        node(1, Tier::Ru, 64500, QStringLiteral("198.51.100.1"), QStringLiteral("2001:DB8:0:0::1"),
+             {3389}),
+        node(2, Tier::Other, 64501, QStringLiteral("198.51.100.2"), QString(), {443}),
+        // Another node on the host of the second, on another port.
+        node(3, Tier::Other, 64502, QStringLiteral("198.51.100.2"), QString(), {33445})};
+    QCOMPARE(BootstrapPlanner::nodeOf(nodes, linkTo(QStringLiteral("2001:db8::1"), 3389)),
+             &nodes[0]);
+    QCOMPARE(BootstrapPlanner::nodeOf(nodes, linkTo(ip(2), 33445)), &nodes[2]);
+    QCOMPARE(BootstrapPlanner::nodeOf(nodes, linkTo(ip(2), 443)), &nodes[1]);
+    // On a port the list does not name (a relay of an older save): still that node.
+    QCOMPARE(BootstrapPlanner::nodeOf(nodes, linkTo(ip(1), 443)), &nodes[0]);
+    QVERIFY(!BootstrapPlanner::nodeOf(nodes, linkTo(QStringLiteral("203.0.113.9"), 443)));
+    QVERIFY(!BootstrapPlanner::nodeOf(nodes, linkTo(QStringLiteral("<error in ipv6>"), 443)));
+
+    BootstrapPlanner planner;
+    const Pass pass = planner.plan(nodes, {linkTo(QStringLiteral("2001:db8::1"), 3389)},
+                                   BootstrapPlanner::Options(), 0);
+    QCOMPARE(relaysOf(pass),
+             (QStringList{QStringLiteral("198.51.100.2 443"),
+                          QStringLiteral("198.51.100.2 33445")}));
+}
+
+void TestBootstrapPlanner::passesComeWithinThirtyPercentOfFifteenSeconds()
+{
+    QCOMPARE(BootstrapPlanner::nextPassMs(0.0), qint64{10500});
+    QCOMPARE(BootstrapPlanner::nextPassMs(0.5), qint64{15000});
+    QCOMPARE(BootstrapPlanner::nextPassMs(0.75), qint64{17250});
+    QVERIFY(BootstrapPlanner::nextPassMs(0.999999) <= 19500);
+    QVERIFY(BootstrapPlanner::nextPassMs(0.999999) > 19499);
+    QCOMPARE(BootstrapPlanner::nextPassMs(-1.0), qint64{10500});
+    QCOMPARE(BootstrapPlanner::nextPassMs(2.0), qint64{19500});
+}
+
+QTEST_GUILESS_MAIN(TestBootstrapPlanner)
+#include "bootstrapplanner_test.moc"

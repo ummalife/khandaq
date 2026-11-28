@@ -37,6 +37,7 @@ private slots:
     void paddedPortsAndIpv6AddressesCount();
     void reportEndsAtItsFirstZeroByte();
     void otherLinesAreNotRelays();
+    void friendRelaysAreTheOnesOfTheFriendsPart();
     void supportReportHasStatesAndCountsButNoAddresses();
 
 private:
@@ -146,6 +147,33 @@ void TestNetworkDiagnostics::otherLinesAreNotRelays()
                             "\n"
                             "END:=================\n";
     QCOMPARE(NetworkDiagnostics::relayCount(report(text)), 0);
+}
+
+void TestNetworkDiagnostics::friendRelaysAreTheOnesOfTheFriendsPart()
+{
+    // KHANDAQ (28.11.2026): the relays tox_add_tcp_relay added, which the bootstrap passes look at.
+    const QByteArray text = "FRS:=================\n"
+                            "port= 3389 ip=95.181.230.108\n"
+                            "port=  443 ip=2001:db8::1\n"
+                            "port= 3389 ip=95.181.230.108\n"
+                            "port=33445 ip=<error in ipv6\n"
+                            "FRS:NUM:4\n"
+                            "GRP:=================\n"
+                            "port=33445 ip=198.51.100.20\n"
+                            "GRP:NUM:1\n"
+                            "END:=================\n";
+    const std::vector<NetworkDiagnostics::Relay> relays =
+        NetworkDiagnostics::friendRelays(report(text));
+    QCOMPARE(relays.size(), size_t{3});
+    QCOMPARE(relays[0].host, QStringLiteral("95.181.230.108"));
+    QCOMPARE(relays[0].port, quint16{3389});
+    QCOMPARE(relays[1].host, QStringLiteral("2001:db8::1"));
+    QCOMPARE(relays[1].port, quint16{443});
+    QCOMPARE(relays[2].host, QStringLiteral("<error in ipv6"));
+    QVERIFY(NetworkDiagnostics::friendRelays(QByteArray()).empty());
+    // The counts stay what they were.
+    QCOMPARE(NetworkDiagnostics::relayCount(report(text)), 4);
+    QCOMPARE(NetworkDiagnostics::groupRelayCount(report(text)), 1);
 }
 
 void TestNetworkDiagnostics::supportReportHasStatesAndCountsButNoAddresses()

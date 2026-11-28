@@ -260,6 +260,8 @@ set(${PROJECT_NAME}_SOURCES
   src/core/reconnectbackoff.h
   src/core/networkdiagnostics.cpp
   src/core/networkdiagnostics.h
+  src/core/bootstrapplanner.cpp
+  src/core/bootstrapplanner.h
   src/core/corefile.cpp
   src/core/corefile.h
   src/core/core.h

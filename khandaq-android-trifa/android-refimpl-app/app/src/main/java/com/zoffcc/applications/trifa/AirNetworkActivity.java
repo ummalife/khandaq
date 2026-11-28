@@ -1,12 +1,16 @@
 package com.zoffcc.applications.trifa;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -20,12 +24,17 @@ import org.khandaq.messenger.R;
  * KHANDAQ (redesign, E4): the state of our own node in words, as AirNetworkController on iOS, opened from
  * the quiet line under the name on the Air screen. What the state means for messages, whether the phone
  * has internet and how the link goes, and a way to connect again. No addresses and no probe codes; the
- * technical log is one row further, for support. The screen follows the state while it is open.
+ * technical log is one row further, for support, and "Copy diagnostics" puts the state as text on the clipboard
+ * (NetworkDiagnosticsReport, RU 2026-11 C10). While Tox talks through a proxy, a row says which and whether it
+ * answers (SocksProxy, C7). The screen follows the state while it is open.
  */
 public final class AirNetworkActivity extends AirScreenActivity
 {
+    private static final String TAG = "AirNetworkActivity";
     /** How often the open screen reads the node again: the state has no broadcast of its own. */
     static final long POLL_MS = 1500L;
+    /** How often the open screen asks the proxy again (C7): each time is one connection to it. */
+    static final long PROXY_PROBE_MS = 10000L;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable poll = new Runnable()
@@ -37,15 +46,29 @@ public final class AirNetworkActivity extends AirScreenActivity
             handler.postDelayed(this, POLL_MS);
         }
     };
+    private final Runnable probe = new Runnable()
+    {
+        @Override
+        public void run()
+        {
+            probeProxy();
+            handler.postDelayed(this, PROXY_PROBE_MS);
+        }
+    };
 
     private View dot;
     private TextView title;
     private TextView meaning;
     private AirSettingRow internetRow;
     private AirSettingRow linkRow;
+    private AirSettingRow proxyRow;
     private View reconnectSection;
     @Nullable
     private AirModel.NetworkState shown;
+    /** A copy of the diagnostics is being read: a second tap meanwhile does nothing. Main thread only. */
+    private boolean copying = false;
+    /** A probe of the proxy is out: the next one waits for it. Main thread only. */
+    private boolean probing = false;
 
     static void open(final Context context)
     {
@@ -83,9 +106,12 @@ public final class AirNetworkActivity extends AirScreenActivity
 
         internetRow = new AirSettingRow(this, getString(R.string.air_network_internet), false);
         linkRow = new AirSettingRow(this, getString(R.string.air_network_link), false);
+        proxyRow = new AirSettingRow(this, getString(R.string.air_network_proxy), false);
         internetRow.setClickable(false);
         linkRow.setClickable(false);
-        AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, internetRow, linkRow));
+        proxyRow.setClickable(false);
+        AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, internetRow, linkRow, proxyRow));
+        showProxy(SocksProxy.inUse(), null);
 
         final TextView reconnect = AirScreenKit.button(this, getString(R.string.air_network_reconnect), false);
         reconnect.setOnClickListener(v -> {
@@ -97,7 +123,10 @@ public final class AirNetworkActivity extends AirScreenActivity
 
         final AirSettingRow log = new AirSettingRow(this, getString(R.string.air_network_log), true);
         log.setOnClickListener(v -> startActivity(new Intent(this, NetworkDiagnosticsActivity.class)));
-        AirScreenKit.addSection(column, null, getString(R.string.air_network_log_note), AirScreenKit.plateOf(this, log));
+        final AirSettingRow copy = new AirSettingRow(this, getString(R.string.about_copy_diagnostics), false);
+        copy.setOnClickListener(v -> copyDiagnostics(copy));
+        AirScreenKit.addSection(column, null, getString(R.string.air_network_log_note),
+                                AirScreenKit.plateOf(this, log, copy));
         refresh(false);
     }
 
@@ -107,13 +136,135 @@ public final class AirNetworkActivity extends AirScreenActivity
         super.onResume();
         handler.removeCallbacks(poll);
         handler.postDelayed(poll, POLL_MS);
+        handler.removeCallbacks(probe);
+        handler.post(probe);
     }
 
     @Override
     protected void onPause()
     {
         handler.removeCallbacks(poll);
+        handler.removeCallbacks(probe);
         super.onPause();
+    }
+
+    /** C7: asks the proxy Tox talks through whether it takes us, off the main thread, one probe at a time. */
+    private void probeProxy()
+    {
+        final SocksProxy proxy = SocksProxy.inUse();
+        if (proxy == null)
+        {
+            showProxy(null, null);
+            return;
+        }
+        if (probing)
+        {
+            return;
+        }
+        probing = true;
+        new Thread(() -> {
+            final SocksProxy.Answer answer = proxy.probe(SocksProxy.PROBE_TIMEOUT_MS);
+            handler.post(() -> {
+                probing = false;
+                if (!isDestroyed())
+                {
+                    showProxy(proxy, answer);
+                }
+            });
+        }, "network-proxy-probe").start();
+    }
+
+    /** C7: the proxy row: none hides it; the answer is null until the first probe is back. */
+    private void showProxy(@Nullable final SocksProxy proxy, @Nullable final SocksProxy.Answer answer)
+    {
+        proxyRow.setVisibility(proxy == null ? View.GONE : View.VISIBLE);
+        if (proxy == null)
+        {
+            return;
+        }
+        proxyRow.detail(getString(proxy.own ? R.string.air_network_proxy_own : R.string.air_network_proxy_tor));
+        proxyRow.setValue(getString(answerText(answer)));
+    }
+
+    /** C7: the proxy's answer in a word or two, as the other rows put their values. */
+    static int answerText(@Nullable final SocksProxy.Answer answer)
+    {
+        if (answer == null)
+        {
+            return R.string.air_network_proxy_checking;
+        }
+        switch (answer)
+        {
+            case OK:
+                return R.string.air_network_proxy_ok;
+            case NONE:
+                return R.string.air_network_proxy_none;
+            case UNUSABLE:
+            default:
+                return R.string.air_network_proxy_unusable;
+        }
+    }
+
+    /**
+     * C10: reads the node off the main thread (its natives may wait for the tox thread), then puts the text on the
+     * clipboard. Nothing is sent anywhere: the person pastes it where support asked for it.
+     */
+    private void copyDiagnostics(final View anchor)
+    {
+        if (copying)
+        {
+            return;
+        }
+        copying = true;
+        final Context app = getApplicationContext();
+        new Thread(() -> {
+            String text = null;
+            try
+            {
+                text = NetworkDiagnosticsCollector.report(app);
+            }
+            catch (RuntimeException e)
+            {
+                Log.w(TAG, "copyDiagnostics:EE:" + e.getMessage());
+            }
+            final String report = text;
+            handler.post(() -> {
+                copying = false;
+                if (report != null)
+                {
+                    putOnClipboard(anchor, report);
+                }
+            });
+        }, "network-diagnostics").start();
+    }
+
+    private void putOnClipboard(final View anchor, final String report)
+    {
+        final ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (clipboard == null)
+        {
+            return;
+        }
+        try
+        {
+            clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.about_copy_diagnostics), report));
+        }
+        catch (RuntimeException e)
+        {
+            // The clipboard refused the text: it keeps what it had.
+            Log.w(TAG, "putOnClipboard:EE:" + e.getMessage());
+            return;
+        }
+        final String done = getString(R.string.about_copy_diagnostics_done);
+        // From Android 13 the system shows its own "copied" confirmation.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU && anchor.isAttachedToWindow())
+        {
+            AirToast.show(anchor, done);
+        }
+        else
+        {
+            anchor.announceForAccessibility(done);
+        }
     }
 
     /** The state now, as this screen and the Connection row of Settings read it. */
@@ -121,7 +272,8 @@ public final class AirNetworkActivity extends AirScreenActivity
     {
         return AirModel.NetworkState.from(TRIFAGlobals.global_self_connection_status,
                                           TRIFAGlobals.HAVE_INTERNET_CONNECTIVITY,
-                                          NetworkConnectivityMonitor.defaultNetworkLost());
+                                          NetworkConnectivityMonitor.defaultNetworkLost(),
+                                          RestrictedNetworkMode.MODE.restricted());
     }
 
     /** The state in two or three words: "Online, direct", "Connecting", "No network". */
@@ -135,6 +287,8 @@ public final class AirNetworkActivity extends AirScreenActivity
                 return R.string.air_network_title_relay;
             case OFFLINE:
                 return R.string.air_network_title_offline;
+            case RESTRICTED:
+                return R.string.air_network_title_restricted;
             case CONNECTING:
             default:
                 return R.string.air_network_title_connecting;
@@ -167,6 +321,11 @@ public final class AirNetworkActivity extends AirScreenActivity
                 meaningRes = R.string.air_network_meaning_offline;
                 linkRes = R.string.air_network_link_none;
                 break;
+            case RESTRICTED:
+                // C5: the one hint of the episode, for as long as it lasts.
+                meaningRes = R.string.air_network_meaning_restricted;
+                linkRes = R.string.air_network_link_none;
+                break;
             case CONNECTING:
             default:
                 meaningRes = R.string.air_network_meaning_connecting;
@@ -183,8 +342,10 @@ public final class AirNetworkActivity extends AirScreenActivity
             meaning.setText(meaningRes);
             internetRow.setValue(getString(alarm ? R.string.air_network_internet_no : R.string.air_network_internet_yes));
             linkRow.setValue(getString(linkRes));
-            // "Connect again" helps only while the phone has internet and the node has not found the network.
-            reconnectSection.setVisibility(next == AirModel.NetworkState.CONNECTING ? View.VISIBLE : View.GONE);
+            // "Connect again" helps only while the phone has internet and the node has not found the network; on a
+            // restricted one it also brings the passes back to full speed.
+            reconnectSection.setVisibility(next == AirModel.NetworkState.CONNECTING
+                                           || next == AirModel.NetworkState.RESTRICTED ? View.VISIBLE : View.GONE);
         };
         if (!animated || AirUi.reducedMotion())
         {

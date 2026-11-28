@@ -27,7 +27,6 @@ import android.util.Log;
 import com.zoffcc.applications.sorm.FileDB;
 import com.zoffcc.applications.sorm.FriendList;
 
-import java.net.InetSocketAddress;
 import java.net.Proxy;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -58,7 +57,6 @@ import static com.zoffcc.applications.trifa.HelperRelay.get_pushurl_for_friend;
 import static com.zoffcc.applications.trifa.HelperRelay.is_valid_pushurl_for_friend_with_whitelist;
 import static com.zoffcc.applications.trifa.HelperRelay.own_push_token_load;
 import static com.zoffcc.applications.trifa.HelperRelay.push_token_to_push_url;
-import static com.zoffcc.applications.trifa.MainActivity.PREF__orbot_enabled;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__use_push_service;
 import static com.zoffcc.applications.trifa.MainActivity.VFS_ENCRYPT;
 import static com.zoffcc.applications.trifa.HelperGeneric.del_g_opts;
@@ -75,8 +73,6 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.GENERIC_UNIFIED_WEBPUSH
 import static com.zoffcc.applications.trifa.TRIFAGlobals.LAST_ONLINE_TIMSTAMP_ONLINE_NOW;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.MESSAGE_V2_MSG_SENT_OK;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.LAST_ONLINE_TIMSTAMP_ONLINE_OFFLINE;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.ORBOT_PROXY_HOST;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.ORBOT_PROXY_PORT;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.PUSH_URL_TRIGGER_AGAIN_MAX_COUNT;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.PUSH_URL_TRIGGER_AGAIN_SECONDS;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_FT_DIRECTION.TRIFA_FT_DIRECTION_INCOMING;
@@ -2604,11 +2600,10 @@ public class HelperFriend
             return -1;
         }
 
-        if (PREF__orbot_enabled)
+        // KHANDAQ (RU 2026-11, C7): through the proxy Tox talks through, the user's own or Orbot's.
+        final Proxy proxy = KhandaqPushCapability.relayProxy();
+        if (proxy != null)
         {
-            InetSocketAddress proxyAddr = new InetSocketAddress(ORBOT_PROXY_HOST, (int) ORBOT_PROXY_PORT);
-            Proxy proxy = new Proxy(Proxy.Type.SOCKS, proxyAddr);
-
             client = new OkHttpClient.Builder().
                     proxy(proxy).
                     readTimeout(5, TimeUnit.SECONDS).

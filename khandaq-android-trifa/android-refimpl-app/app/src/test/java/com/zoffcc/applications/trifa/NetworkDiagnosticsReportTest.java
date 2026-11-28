@@ -1,0 +1,310 @@
+package com.zoffcc.applications.trifa;
+
+import org.junit.Test;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.TimeZone;
+import java.util.regex.Pattern;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * KHANDAQ (RU 2026-11, C10): "Copy diagnostics" on the Network screen. The relays connected with their tier and port,
+ * the last passes and their timings, the states; never an address, as the desktop's support report.
+ */
+public class NetworkDiagnosticsReportTest
+{
+    private static final TimeZone UTC = TimeZone.getTimeZone("UTC");
+    /** 2026-11-28 16:44:00 UTC. */
+    private static final long NOW = 1795884240000L;
+
+    /** As toxcore's print_all_tcp_relays writes it: the friends' section, then the groups'. */
+    private static final String REPORT = "FRS:=================\n"
+                                         + "port= 3389 ip=95.181.230.108\n"
+                                         + "port=  443 ip=203.0.113.9\n"
+                                         + "port=33445 ip=2a03:c980:db:5d::\n"
+                                         + "FRS:NUM:3\n"
+                                         + "GRP:=================\n"
+                                         + "port= 3389 ip=95.181.230.108\n"
+                                         + "port=  443 ip=198.51.100.77\n"
+                                         + "GRP:NUM:2\n"
+                                         + "END:=================\n";
+
+    private static BootstrapPlanner.Endpoint at(final String host, final int port, final String key)
+    {
+        return new BootstrapPlanner.Endpoint(host, port, key);
+    }
+
+    private static List<BootstrapPlanner.Node> nodes()
+    {
+        return Arrays.asList(
+                new BootstrapPlanner.Node("A1", BootstrapPlanner.TIER_RU, "AS1", true,
+                                          Collections.singletonList(at("95.181.230.108", 33445, "A1")),
+                                          Arrays.asList(at("95.181.230.108", 3389, "A1"),
+                                                        at("95.181.230.108", 443, "A1"))),
+                new BootstrapPlanner.Node("B2", BootstrapPlanner.TIER_OTHER, "AS2", false,
+                                          Collections.singletonList(at("203.0.113.9", 33445, "B2")),
+                                          Collections.singletonList(at("203.0.113.9", 443, "B2"))),
+                new BootstrapPlanner.Node("C3", BootstrapPlanner.TIER_HOSTING, "AS3", false,
+                                          Collections.singletonList(at("2a03:c980:db:5d::", 33445, "C3")),
+                                          Collections.singletonList(at("2a03:c980:db:5d::", 33445, "C3"))));
+    }
+
+    @Test
+    public void relays_are_listed_once_with_their_tier_and_port_and_a_relay_of_no_list_as_unlisted()
+    {
+        final List<NetworkDiagnosticsReport.Relay> relays = NetworkDiagnosticsReport.relays(REPORT, nodes());
+        assertEquals(4, relays.size());
+        assertRelay(relays.get(0), 3389, BootstrapPlanner.TIER_RU, true, true, true);
+        assertRelay(relays.get(1), 443, BootstrapPlanner.TIER_OTHER, false, true, false);
+        assertRelay(relays.get(2), 33445, BootstrapPlanner.TIER_HOSTING, false, true, false);
+        // Named by a contact's node or a group's peer, not by our lists.
+        assertRelay(relays.get(3), 443, NetworkDiagnosticsReport.TIER_UNLISTED, false, false, true);
+
+        // Before any pass knew the lists, or with nothing connected.
+        assertEquals(NetworkDiagnosticsReport.TIER_UNLISTED, NetworkDiagnosticsReport.relays(REPORT, null).get(0).tier);
+        assertTrue(NetworkDiagnosticsReport.relays(null, nodes()).isEmpty());
+        assertTrue(NetworkDiagnosticsReport.relays("unavailable", nodes()).isEmpty());
+    }
+
+    @Test
+    public void two_nodes_on_one_address_are_told_apart_by_their_ports()
+    {
+        final List<BootstrapPlanner.Node> nodes = Arrays.asList(
+                new BootstrapPlanner.Node("D4", BootstrapPlanner.TIER_RU, "AS4", true, Collections.emptyList(),
+                                          Collections.singletonList(at("192.0.2.50", 443, "D4"))),
+                new BootstrapPlanner.Node("E5", BootstrapPlanner.TIER_HOSTING, "AS5", false, Collections.emptyList(),
+                                          Collections.singletonList(at("192.0.2.50", 3389, "E5"))));
+        final String report = "FRS:=================\nport=  443 ip=192.0.2.50\nport= 3389 ip=192.0.2.50\n"
+                              + "port=33445 ip=192.0.2.50\nFRS:NUM:3\nGRP:=================\nGRP:NUM:0\n"
+                              + "END:=================\n";
+        final List<NetworkDiagnosticsReport.Relay> relays = NetworkDiagnosticsReport.relays(report, nodes);
+        assertRelay(relays.get(0), 443, BootstrapPlanner.TIER_RU, true, true, false);
+        assertRelay(relays.get(1), 3389, BootstrapPlanner.TIER_HOSTING, false, true, false);
+        // A port neither has: the address alone cannot say whose it is.
+        assertRelay(relays.get(2), 33445, NetworkDiagnosticsReport.TIER_UNLISTED, false, true, false);
+    }
+
+    @Test
+    public void ipv6_says_only_on_a_network_without_an_ipv4_route() throws IOException
+    {
+        final NetworkDiagnosticsReport.Snapshot s = snapshot();
+        s.ipv6 = true;
+        assertTrue(NetworkDiagnosticsReport.format(s, UTC).contains("\nipv6=yes\n"));
+        s.ipv6Only = true;
+        assertTrue(NetworkDiagnosticsReport.format(s, UTC).contains("\nipv6=only\n"));
+        s.ipv6 = false;
+        assertTrue(NetworkDiagnosticsReport.format(s, UTC).contains("\nipv6=no\n"));
+        assertTrue(bare(AntispamOnRequestTest.code(source("NetworkDiagnosticsCollector.java")))
+                           .contains("s.ipv6Only=NetworkConnectivityMonitor.ipv6Only();"));
+    }
+
+    @Test
+    public void the_report_says_the_states_relays_and_passes_but_no_address()
+    {
+        final NetworkDiagnosticsReport.Snapshot s = snapshot();
+        s.selfConnection = 1;
+        s.sinceWallMs = NOW - 185000L;
+        final String said = NetworkDiagnosticsReport.format(s, UTC);
+
+        assertTrue(said, said.startsWith("--- khandaq network diagnostics ---\ntime=2026-11-28 16:44:00 +0000\n"));
+        assertTrue(said, said.contains("\napp=0.2.82 (82)\nandroid=14 (API 34)\ndevice=Google Pixel 7\n"));
+        // A library's text stays on its line, whatever it holds.
+        assertTrue(said, said.contains("\ntoxcore=0.2.20 jni=0.99.1 build 3 sodium=unavailable\n"));
+        assertTrue(said, said.contains("\nuptime=1h02m\n"));
+        assertTrue(said, said.contains("\n--- network ---\nself_connection=tcp\nonline_for=3m05s\ninternet=yes\n"
+                                       + "default_network_lost=no\ntransport=cellular\nvalidated=no\nipv6=no\n"
+                                       + "proxy=none\nrestricted=yes for=4m10s episodes=1 pace=slow"
+                                       + " next_pass_in=1m30s\nreconnect_attempt=2\n"));
+        assertTrue(said, said.contains("\n--- relays ---\nrelays=4\n"
+                                       + "relay tier=ru port=3389 fast=yes use=node+groups\n"
+                                       + "relay tier=other port=443 fast=no use=node\n"
+                                       + "relay tier=hosting port=33445 fast=no use=node\n"
+                                       + "relay tier=unlisted port=443 fast=no use=groups\n"));
+        assertTrue(said, said.contains("\n--- passes, the last 3 ---\n"
+                                       + "pass=16:30:00 gap=- kind=full took_ms=40 udp=6/6 relays_added=6 connected=0"
+                                       + " settling=0 resting=0\n"
+                                       + "pass=16:33:10 gap=3m10s kind=fast took_ms=12 udp=2/3 relays_added=2"
+                                       + " connected=1 settling=2 resting=1\n"
+                                       + "pass=16:43:10 gap=10m00s kind=fast took_ms=9 udp=0/3 relays_added=0"
+                                       + " connected=4 settling=0 resting=2\n"));
+        assertTrue(said, said.endsWith("\n"));
+
+        for (final String address : new String[]{"95.181.230.108", "203.0.113.9", "198.51.100.77", "2a03:"})
+        {
+            assertFalse(address, said.contains(address));
+        }
+        assertFalse(said, Pattern.compile("\\b\\d{1,3}(\\.\\d{1,3}){3}\\b").matcher(said).find());
+    }
+
+    @Test
+    public void offline_it_says_since_when_or_since_the_start()
+    {
+        final NetworkDiagnosticsReport.Snapshot s = snapshot();
+        s.selfConnection = 0;
+        s.sinceWallMs = -1L;
+        assertTrue(NetworkDiagnosticsReport.format(s, UTC)
+                                           .contains("\nself_connection=none\noffline_for=since start\n"));
+        s.sinceWallMs = NOW - 60000L;
+        assertTrue(NetworkDiagnosticsReport.format(s, UTC).contains("\nself_connection=none\noffline_for=1m00s\n"));
+        s.selfConnection = 2;
+        s.sinceWallMs = NOW - 2L * 86400000L - 3L * 3600000L;
+        assertTrue(NetworkDiagnosticsReport.format(s, UTC).contains("\nself_connection=udp\nonline_for=2d03h\n"));
+    }
+
+    @Test
+    public void the_last_passes_are_kept_the_oldest_first()
+    {
+        final int recorded = NetworkDiagnosticsReport.MAX_PASSES + 3;
+        for (int i = 0; i < recorded; i++)
+        {
+            NetworkDiagnosticsReport.recordPass(new NetworkDiagnosticsReport.Pass(NOW + i, true, i, 0, 0, 0, 0, 0, 0));
+        }
+        final List<NetworkDiagnosticsReport.Pass> kept = NetworkDiagnosticsReport.recentPasses();
+        assertEquals(NetworkDiagnosticsReport.MAX_PASSES, kept.size());
+        assertEquals(NOW + 3, kept.get(0).wallMs);
+        assertEquals(NOW + recorded - 1, kept.get(kept.size() - 1).wallMs);
+    }
+
+    @Test
+    public void spans_read_as_people_say_them()
+    {
+        assertEquals("0s", NetworkDiagnosticsReport.duration(999L));
+        assertEquals("45s", NetworkDiagnosticsReport.duration(45000L));
+        assertEquals("3m10s", NetworkDiagnosticsReport.duration(190000L));
+        assertEquals("1h02m", NetworkDiagnosticsReport.duration(3720000L));
+        assertEquals("2d03h", NetworkDiagnosticsReport.duration(183600000L));
+        assertEquals("unknown", NetworkDiagnosticsReport.duration(-1L));
+    }
+
+    @Test
+    public void the_proxy_line_says_which_proxy_and_its_answer_but_not_its_address()
+    {
+        assertEquals("none", NetworkDiagnosticsReport.proxy(null, null));
+        assertEquals("orbot answer=ok", NetworkDiagnosticsReport.proxy(SocksProxy.orbot(), SocksProxy.Answer.OK));
+        assertEquals("own local=yes port=10808 answer=none", NetworkDiagnosticsReport.proxy(
+                SocksProxy.own(true, "127.0.0.1", "10808"), SocksProxy.Answer.NONE));
+        final String remote = NetworkDiagnosticsReport.proxy(SocksProxy.own(true, "203.0.113.9", "1080"),
+                                                             SocksProxy.Answer.UNUSABLE);
+        assertEquals("own local=no port=1080 answer=unusable", remote);
+        assertEquals("own local=yes port=1080 answer=unknown",
+                     NetworkDiagnosticsReport.proxy(SocksProxy.own(true, "[::1]", "1080"), null));
+
+        final NetworkDiagnosticsReport.Snapshot s = snapshot();
+        s.proxy = remote;
+        final String text = NetworkDiagnosticsReport.format(s, UTC);
+        assertTrue(text, text.contains("\nproxy=own local=no port=1080 answer=unusable\n"));
+        assertFalse(text, text.contains("203.0.113.9"));
+    }
+
+    @Test
+    public void the_screen_reads_the_node_off_the_main_thread_and_every_pass_is_kept() throws IOException
+    {
+        final String screen = bare(AntispamOnRequestTest.code(source("AirNetworkActivity.java")));
+        assertTrue(screen.contains("newAirSettingRow(this,getString(R.string.about_copy_diagnostics),false)"));
+        assertTrue(screen.contains("AirScreenKit.plateOf(this,log,copy)"));
+        final String copy = body(screen, "privatevoidcopyDiagnostics(finalViewanchor)");
+        final int thread = copy.indexOf("newThread(()->{");
+        final int read = copy.indexOf("NetworkDiagnosticsCollector.report(app)");
+        final int back = copy.indexOf("handler.post(()->{");
+        assertTrue(copy, thread >= 0 && thread < read && read < back);
+        assertTrue(copy, copy.indexOf("putOnClipboard(anchor,report)") > back);
+        assertFalse(copy, copy.contains("setPrimaryClip"));
+        assertTrue(body(screen, "privatevoidputOnClipboard(finalViewanchor,finalStringreport)")
+                           .contains("clipboard.setPrimaryClip(ClipData.newPlainText("));
+
+        final String pass = body(bare(AntispamOnRequestTest.code(source("TrifaToxService.java"))),
+                                 "privatestaticvoidbootstrap_pass(finalbooleanfast_only_asked)");
+        assertTrue(pass, pass.contains("last_bootstrap_nodes=nodes;"));
+        assertTrue(pass, pass.contains("NetworkDiagnosticsReport.recordPass("));
+        assertTrue(bare(AntispamOnRequestTest.code(source("MainActivity.java")))
+                           .contains("NetworkDiagnosticsReport.wentOffline(System.currentTimeMillis());"));
+        // C7: the proxy in use, asked now; the collector runs off the main thread as the whole report.
+        assertTrue(bare(AntispamOnRequestTest.code(source("NetworkDiagnosticsCollector.java"))).contains(
+                "finalSocksProxyproxy=SocksProxy.inUse();s.proxy=NetworkDiagnosticsReport.proxy(proxy,"
+                + "proxy==null?null:proxy.probe(SocksProxy.PROBE_TIMEOUT_MS));"));
+    }
+
+    private static NetworkDiagnosticsReport.Snapshot snapshot()
+    {
+        final NetworkDiagnosticsReport.Snapshot s = new NetworkDiagnosticsReport.Snapshot();
+        s.nowWallMs = NOW;
+        s.app = "0.2.82 (82)";
+        s.android = "14 (API 34)";
+        s.device = "Google Pixel 7";
+        s.toxcore = "0.2.20";
+        s.jni = "0.99.1\nbuild 3";
+        s.sodium = "unavailable";
+        s.uptimeMs = 3720000L;
+        s.internet = true;
+        s.transport = "cellular";
+        s.proxy = "none";
+        s.restricted = "yes for=4m10s episodes=1 pace=slow next_pass_in=1m30s";
+        s.reconnectAttempt = 2;
+        s.relays = NetworkDiagnosticsReport.relays(REPORT, nodes());
+        s.passes = Arrays.asList(
+                new NetworkDiagnosticsReport.Pass(NOW - 840000L, false, 40L, 6, 6, 6, 0, 0, 0),
+                new NetworkDiagnosticsReport.Pass(NOW - 650000L, true, 12L, 2, 3, 2, 1, 2, 1),
+                new NetworkDiagnosticsReport.Pass(NOW - 50000L, true, 9L, 0, 3, 0, 4, 0, 2));
+        return s;
+    }
+
+    static String source(final String name) throws IOException
+    {
+        // Gradle runs unit tests from the module directory; an IDE may use the project root.
+        for (final String root : new String[]{"src/main/java", "app/src/main/java"})
+        {
+            final File file = new File(root, "com/zoffcc/applications/trifa/" + name);
+            if (file.isFile())
+            {
+                return new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+            }
+        }
+        throw new AssertionError(name + " not found from " + new File("").getAbsolutePath());
+    }
+
+    static String bare(final String source)
+    {
+        return source.replaceAll("\\s+", "");
+    }
+
+    /** The braces of the method that {@code head} opens, matched. */
+    static String body(final String text, final String head)
+    {
+        final int at = text.indexOf(head);
+        assertTrue(head, at >= 0);
+        final int open = text.indexOf('{', at);
+        int depth = 0;
+        for (int i = open; i < text.length(); i++)
+        {
+            final char c = text.charAt(i);
+            if (c == '{')
+            {
+                depth++;
+            }
+            else if (c == '}' && --depth == 0)
+            {
+                return text.substring(open, i + 1);
+            }
+        }
+        throw new AssertionError(head + " has no end");
+    }
+
+    private static void assertRelay(final NetworkDiagnosticsReport.Relay r, final int port, final String tier,
+                                    final boolean fast, final boolean node, final boolean groups)
+    {
+        assertEquals(port, r.port);
+        assertEquals(tier, r.tier);
+        assertEquals(fast, r.fast);
+        assertEquals(node, r.node);
+        assertEquals(groups, r.groups);
+    }
+}

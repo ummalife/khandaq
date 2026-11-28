@@ -43,6 +43,8 @@
     <string name="air_net_relay">متصل، عبر خادم وسيط</string>
     <string name="air_net_connecting">جارٍ الاتصال</string>
     <string name="air_net_offline">لا شبكة: الرسائل بالانتظار</string>
+    <!-- KHANDAQ (RU 2026-11, C5): the Air line on a network that let nothing through for 3 minutes. -->
+    <string name="air_net_restricted">لا اتصال عبر هذا الإنترنت</string>
     <string name="air_filter_all">الكل</string>
     <string name="air_filter_requests">الطلبات</string>
     <string name="air_filter_transit">في الطريق</string>
@@ -431,12 +433,15 @@
     <string name="air_network_title_relay">متصل، عبر خادم وسيط</string>
     <string name="air_network_title_connecting">جارٍ الاتصال</string>
     <string name="air_network_title_offline">لا شبكة</string>
+    <string name="air_network_title_restricted">لا اتصال عبر هذا الإنترنت</string>
     <string name="air_no_network_note">ستنتظر الرسائل والملفات وتُرسَل تلقائيًا عند عودة الاتصال.</string>
     <string name="air_no_network_back">عاد الاتصال</string>
     <string name="air_network_meaning_direct">تُرسل الرسائل فورًا، مباشرةً إلى هاتف الطرف الآخر.</string>
     <string name="air_network_meaning_relay">تُرسل الرسائل فورًا عبر خادم وسيط: هذه الشبكة تغلق الطريق المباشر، ولا يؤثر ذلك على التسليم.</string>
     <string name="air_network_meaning_connecting">الإنترنت متوفر والتطبيق يبحث عن الشبكة. تنتظر الرسائل الجديدة في الطريق وستُرسل تلقائيًا.</string>
     <string name="air_network_meaning_offline">لا يوجد إنترنت على الهاتف. تنتظر الرسائل الجديدة في الطريق وستُرسل عند عودته.</string>
+    <!-- KHANDAQ (RU 2026-11, C5): the one hint of a restricted-network episode (RestrictedNetworkMode). -->
+    <string name="air_network_meaning_restricted">لا يوجد اتصال بشبكة Khandaq عبر هذا الإنترنت. على إنترنت الهاتف المحمول في روسيا يعني هذا عادةً وجود قيود؛ سيعيد Khandaq الاتصال تلقائيًا عبر Wi-Fi أو الإنترنت المنزلي.</string>
     <string name="air_network_internet">الإنترنت</string>
     <string name="air_network_internet_yes">متوفر</string>
     <string name="air_network_internet_no">غير متوفر</string>
@@ -444,6 +449,14 @@
     <string name="air_network_link_direct">مباشر</string>
     <string name="air_network_link_relay">عبر خادم وسيط</string>
     <string name="air_network_link_none">ليس بعد</string>
+    <!-- KHANDAQ (RU 2026-11, C7): the proxy row of the Network screen, while Tox talks through one -->
+    <string name="air_network_proxy">الوكيل</string>
+    <string name="air_network_proxy_tor">Tor (Orbot)</string>
+    <string name="air_network_proxy_own">وكيل SOCKS5 الخاص بك</string>
+    <string name="air_network_proxy_checking">جارٍ التحقق</string>
+    <string name="air_network_proxy_ok">يستجيب</string>
+    <string name="air_network_proxy_none">لا يستجيب</string>
+    <string name="air_network_proxy_unusable">غير صالح</string>
     <string name="air_network_reconnect">إعادة الاتصال</string>
     <string name="air_network_reconnect_toast">جارٍ إعادة الاتصال</string>
     <string name="air_network_log">سجل للدعم الفني</string>

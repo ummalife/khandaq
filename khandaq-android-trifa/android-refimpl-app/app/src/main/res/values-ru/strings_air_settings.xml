@@ -80,6 +80,20 @@
     <string name="air_pref_direct_only_summary">Khandaq соединяется только напрямую, без ретрансляторов, и с контактами в сетях, закрывающих прямой путь, связаться не получится. Действует со следующего запуска Khandaq.</string>
     <string name="air_pref_tor_title">Подключение через Tor</string>
     <string name="air_pref_tor_summary">Трафик идёт через сеть Tor, и контакты не видят ваш адрес в интернете. Нужно приложение Orbot, соединение медленнее, действует со следующего запуска Khandaq.</string>
+    <!-- KHANDAQ (RU 2026-11, C7): the user's own SOCKS5 proxy (SocksProxy) -->
+    <string name="air_pref_own_proxy_title">Подключение через свой прокси</string>
+    <string name="air_pref_own_proxy_summary">Khandaq подключается через ваш SOCKS5-прокси, например локальный порт v2rayNG, NekoBox или Hiddify, и тогда только через ретрансляторы. Прокси не должен спрашивать пароль. Действует со следующего запуска Khandaq.</string>
+    <string name="air_pref_own_proxy_host_title">Адрес прокси</string>
+    <string name="air_pref_own_proxy_host_summary">IP-адрес, например 127.0.0.1 для приложения на этом телефоне. Имя не подходит: его поиск прошёл бы мимо прокси.</string>
+    <string name="air_pref_own_proxy_port_title">Порт прокси</string>
+    <string name="air_pref_own_proxy_port_summary">SOCKS5-порт, который показывает приложение прокси, от 1 до 65535.</string>
+    <string name="air_pref_own_proxy_needs_address">Сначала укажите адрес прокси: IP-адрес, например 127.0.0.1.</string>
+    <string name="air_pref_own_proxy_bad_host">Это не IP-адрес. Укажите адрес вида 127.0.0.1 или ::1: имя не подходит, потому что его поиск прошёл бы мимо прокси.</string>
+    <string name="air_pref_own_proxy_bad_port">Укажите порт от 1 до 65535.</string>
+    <string name="air_pref_own_proxy_tor_on">Включён Tor. Khandaq подключается только через один прокси: сначала выключите Tor.</string>
+    <string name="air_pref_tor_own_proxy_on">Включён свой прокси. Khandaq подключается только через один прокси: сначала выключите его.</string>
+    <string name="air_pref_direct_only_proxy_on">Включён Tor или свой прокси. Через прокси Khandaq соединяется только через ретрансляторы, не напрямую: сначала выключите прокси.</string>
+    <string name="air_pref_proxy_direct_only_on">Включён режим «Только прямые соединения». Через прокси Khandaq соединяется только через ретрансляторы, не напрямую: сначала выключите этот режим.</string>
     <string name="air_pref_start_after_restart_title">Запуск после перезагрузки</string>
     <string name="air_pref_start_after_restart_summary">Открывает Khandaq после перезагрузки телефона на Android 9 и более ранних. Android 10 и новее этого не разрешают: после перезагрузки откройте Khandaq один раз.</string>
     <!-- The shown choices of the Advanced lists; their stored values stay the arrays of strings.xml -->

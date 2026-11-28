@@ -80,8 +80,6 @@ import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
 
-import static com.zoffcc.applications.trifa.BootstrapNodeEntryDB.insert_default_tcprelay_nodes_into_db;
-import static com.zoffcc.applications.trifa.BootstrapNodeEntryDB.insert_default_udp_nodes_into_db;
 import static com.zoffcc.applications.trifa.HelperGeneric.delete_vfs_file;
 import static com.zoffcc.applications.trifa.HelperGeneric.get_trifa_build_str;
 import static com.zoffcc.applications.trifa.HelperGeneric.long_date_time_format_for_filename;
@@ -411,6 +409,11 @@ public class MaintenanceActivity extends AppCompatActivity implements StrongBuil
                         // so this only ever added risk (a future UI toggle would have silently enabled MITM
                         // on the bootstrap-node fetch). Standard platform TLS validation is used always.
                         OkHttpClient.Builder newBuilder = new OkHttpClient.Builder();
+                        // KHANDAQ (RU 2026-11, C7): through the user's own proxy, which looks the name up too.
+                        if (MainActivity.PREF__own_proxy != null)
+                        {
+                            newBuilder.proxy(MainActivity.PREF__own_proxy.javaProxy());
+                        }
 
                         Log.i(TAG, "StrongOkHttpClientBuilder:002");
                         onConnected(newBuilder.
@@ -661,9 +664,8 @@ public class MaintenanceActivity extends AppCompatActivity implements StrongBuil
             {
                 try
                 {
-                    orma.deleteFromBootstrapNodeEntryDB().execute();
-                    insert_default_udp_nodes_into_db();
-                    insert_default_tcprelay_nodes_into_db();
+                    // KHANDAQ (RU 2026-11): stores the version of the rows too, so the next pass does not seed them again.
+                    BootstrapNodeEntryDB.reseed_defaults();
                 }
                 catch (Exception e)
                 {

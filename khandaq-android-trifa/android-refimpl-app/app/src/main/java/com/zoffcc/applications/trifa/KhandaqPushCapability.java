@@ -2,14 +2,19 @@ package com.zoffcc.applications.trifa;
 
 import android.util.Log;
 
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
 import java.net.InetSocketAddress;
 import java.net.Proxy;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.Locale;
+import java.util.concurrent.TimeUnit;
+
+import okhttp3.MediaType;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.RequestBody;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
 
 import static com.zoffcc.applications.trifa.HelperGeneric.del_g_opts;
 import static com.zoffcc.applications.trifa.HelperGeneric.get_g_opts;
@@ -427,51 +432,71 @@ public final class KhandaqPushCapability
                                                                  (int) TRIFAGlobals.ORBOT_PROXY_PORT));
     }
 
+    /**
+     * KHANDAQ (RU 2026-11, C7): the proxy this run of Tox talks through, for the relay and the wakes too: the user's
+     * own SOCKS5 proxy (SocksProxy), else Orbot's, else null. Both requests go through OkHttp, which hands the
+     * relay's name to a SOCKS proxy unresolved, so it is not looked up here.
+     */
+    static Proxy relayProxy()
+    {
+        final SocksProxy own = MainActivity.PREF__own_proxy;
+        return (own != null) ? own.javaProxy() : relayProxy(MainActivity.PREF__orbot_enabled);
+    }
+
     private static int postJson(final String url, final String body, final String[] out)
     {
-        HttpURLConnection conn = null;
+        return postJson(url, body, out, relayProxy());
+    }
+
+    /**
+     * KHANDAQ (RU 2026-11, C7): through OkHttp, as the wakes go (HelperFriend.send_wake_request). Through a SOCKS proxy
+     * OkHttp hands the relay's name to the proxy unresolved (RouteSelector: InetSocketAddress.createUnresolved), so it
+     * is never looked up on the phone, on whichever Android. The platform's HttpURLConnection did the same on the
+     * versions read (Android 10 and 14) but not on a plain JVM, and Android 8 and 9 were never checked.
+     *
+     * @param proxy relayProxy(), or null for the usual way
+     */
+    static int postJson(final String url, final String body, final String[] out, final Proxy proxy)
+    {
+        final OkHttpClient.Builder client = new OkHttpClient.Builder().
+                connectTimeout(8, TimeUnit.SECONDS).
+                readTimeout(8, TimeUnit.SECONDS).
+                writeTimeout(8, TimeUnit.SECONDS);
+        if (proxy != null)
+        {
+            client.proxy(proxy);
+        }
         try
         {
-            final Proxy proxy = relayProxy(MainActivity.PREF__orbot_enabled);
-            conn = (HttpURLConnection) (proxy == null ? new URL(url).openConnection()
-                                                      : new URL(url).openConnection(proxy));
-            conn.setRequestMethod("POST");
-            conn.setConnectTimeout(8000);
-            conn.setReadTimeout(8000);
-            conn.setDoOutput(true);
-            conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-            try (OutputStream os = conn.getOutputStream())
+            final Request request = new Request.Builder().
+                    url(url).
+                    post(RequestBody.create(body, MediaType.parse("application/json; charset=utf-8"))).
+                    build();
+            try (Response response = client.build().newCall(request).execute())
             {
-                os.write(body.getBytes(StandardCharsets.UTF_8));
-            }
-            final int code = conn.getResponseCode();
-            if (out != null && code == 200)
-            {
-                final java.io.InputStream is = conn.getInputStream();
-                final java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
-                final byte[] chunk = new byte[1024];
-                int n;
-                // Bounded: the relay's answers are tens of bytes, and an unbounded read of a
-                // response we do not control is how a device runs out of memory.
-                while ((n = is.read(chunk)) > 0 && buf.size() < 8192)
+                final int code = response.code();
+                final ResponseBody answer = response.body();
+                if (out != null && code == 200 && answer != null)
                 {
-                    buf.write(chunk, 0, n);
+                    final java.io.InputStream is = answer.byteStream();
+                    final java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
+                    final byte[] chunk = new byte[1024];
+                    int n;
+                    // Bounded: the relay's answers are tens of bytes, and an unbounded read of a
+                    // response we do not control is how a device runs out of memory.
+                    while ((n = is.read(chunk)) > 0 && buf.size() < 8192)
+                    {
+                        buf.write(chunk, 0, n);
+                    }
+                    out[0] = new String(buf.toByteArray(), StandardCharsets.UTF_8);
                 }
-                out[0] = new String(buf.toByteArray(), StandardCharsets.UTF_8);
+                return code;
             }
-            return code;
         }
         catch (Exception e)
         {
             Log.i(TAG, "postJson:EE:" + e.getMessage());
             return -1;
-        }
-        finally
-        {
-            if (conn != null)
-            {
-                conn.disconnect();
-            }
         }
     }
 

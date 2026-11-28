@@ -460,6 +460,19 @@ public class AirModelTest
     }
 
     @Test
+    public void connecting_on_a_network_that_lets_nothing_through_is_restricted()
+    {
+        // KHANDAQ (RU 2026-11, C5): RestrictedNetworkMode says so after 3 minutes.
+        assertEquals(NetworkState.RESTRICTED, NetworkState.from(AirModel.TOX_CONNECTION_NONE, true, false, true));
+        assertEquals(NetworkState.CONNECTING, NetworkState.from(AirModel.TOX_CONNECTION_NONE, true, false, false));
+        // Online, or no network at all, says what it said.
+        assertEquals(NetworkState.RELAY, NetworkState.from(AirModel.TOX_CONNECTION_TCP, true, false, true));
+        assertEquals(NetworkState.DIRECT, NetworkState.from(AirModel.TOX_CONNECTION_UDP, true, false, true));
+        assertEquals(NetworkState.OFFLINE, NetworkState.from(AirModel.TOX_CONNECTION_NONE, false, false, true));
+        assertEquals(NetworkState.OFFLINE, NetworkState.from(AirModel.TOX_CONNECTION_NONE, true, true, true));
+    }
+
+    @Test
     public void away_words_change_unit_at_the_same_seconds_as_on_ios()
     {
         assertAway(59, AirModel.AwayWords.Unit.JUST_NOW, 0);

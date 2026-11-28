@@ -29,7 +29,9 @@ import java.io.DataInputStream;
 import java.io.InputStreamReader;
 import java.io.PrintStream;
 import java.net.Socket;
+import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.List;
 
 import static com.zoffcc.applications.trifa.HelperGeneric.validate_ipv4;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__orbot_enabled;
@@ -301,35 +303,104 @@ public class BootstrapNodeEntryDB extends com.zoffcc.applications.sorm.Bootstrap
         }
     }
 
+    // KHANDAQ (RU 2026-11, docs/NETWORK.md): the g_opts key of the DEFAULTS_VERSION the node tables were seeded with.
+    static final String DEFAULTS_VERSION_KEY = "bootstrap_defaults_version";
+    private static volatile boolean defaults_checked = false;
+
+    /** True when tables seeded with {@code stored} (null: before versions existed) are not today's defaults. */
+    static boolean defaults_stale(final String stored)
+    {
+        return !String.valueOf(DEFAULTS_VERSION).equals(stored == null ? null : stored.trim());
+    }
+
+    /**
+     * KHANDAQ (RU 2026-11, docs/NETWORK.md): the tables used to be seeded once, so an install kept the list it was
+     * first given. Tables that hold another DEFAULTS_VERSION, or none, are seeded again, both at once, once per
+     * process. The user's own bootstrap node (PREF_KEY_CUSTOM_BOOTSTRAP_*) lives in the preferences, not in these
+     * tables, and stays as it is.
+     */
+    static void reseed_defaults_if_stale()
+    {
+        if (defaults_checked || orma == null)
+        {
+            return;
+        }
+        synchronized (BootstrapNodeEntryDB.class)
+        {
+            if (defaults_checked)
+            {
+                return;
+            }
+            final String stored = HelperGeneric.get_g_opts(DEFAULTS_VERSION_KEY);
+            if (defaults_stale(stored))
+            {
+                Log.i(TAG, "reseed_defaults_if_stale:stored=" + stored + " now=" + DEFAULTS_VERSION);
+                reseed_defaults();
+            }
+            defaults_checked = true;
+        }
+    }
+
+    /** Both tables back to the rows this build ships, and the version they are. */
+    static void reseed_defaults()
+    {
+        synchronized (BootstrapNodeEntryDB.class)
+        {
+            try
+            {
+                orma.deleteFromBootstrapNodeEntryDB().execute();
+                insert_default_udp_nodes_into_db();
+                insert_default_tcprelay_nodes_into_db();
+                HelperGeneric.set_g_opts(DEFAULTS_VERSION_KEY, String.valueOf(DEFAULTS_VERSION));
+            }
+            catch (Exception e)
+            {
+                Log.i(TAG, "reseed_defaults:EE:" + e.getMessage());
+            }
+        }
+    }
+
+    /** The rows of one table in list order, as stored (names included); seeds the table first when it is empty. */
+    static List<com.zoffcc.applications.sorm.BootstrapNodeEntryDB> rows_from_db(final boolean udp)
+    {
+        reseed_defaults_if_stale();
+        try
+        {
+            // One seeding at a time: a pass and the connection monitor's list may both find the table empty.
+            synchronized (BootstrapNodeEntryDB.class)
+            {
+                if (orma.selectFromBootstrapNodeEntryDB().udp_nodeEq(udp).count() == 0)
+                {
+                    Log.i(TAG, "rows_from_db:seed udp=" + udp);
+                    if (udp)
+                    {
+                        insert_default_udp_nodes_into_db();
+                    }
+                    else
+                    {
+                        insert_default_tcprelay_nodes_into_db();
+                    }
+                }
+            }
+            return orma.selectFromBootstrapNodeEntryDB().udp_nodeEq(udp).orderByNumAsc().toList();
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "rows_from_db:EE:" + e.getMessage());
+            return new ArrayList<>();
+        }
+    }
+
     public static void get_tcprelay_nodelist_from_db()
     {
         synchronized (tcprelay_node_list)
         {
             tcprelay_node_list.clear();
 
-            long tcprelay_nodelist_count = 0;
-            try
-            {
-                tcprelay_nodelist_count = orma.selectFromBootstrapNodeEntryDB().
-                        udp_nodeEq(false).count();
-            }
-            catch (Exception e)
-            {
-                e.printStackTrace();
-            }
-
-            Log.i(TAG, "get_tcprelay_nodelist_from_db:tcprelay_nodelist_count=" + tcprelay_nodelist_count);
-
-            if (tcprelay_nodelist_count == 0)
-            {
-                Log.i(TAG, "get_tcprelay_nodelist_from_db:insert_default_tcprelay_nodes_into_db");
-                insert_default_tcprelay_nodes_into_db();
-            }
-
             // fill tcprelay_node_list with values from DB -----------------
             try
             {
-                tcprelay_node_list.addAll(orma.selectFromBootstrapNodeEntryDB().udp_nodeEq(false).orderByNumAsc().toList());
+                tcprelay_node_list.addAll(rows_from_db(false));
                 Log.i(TAG, "get_tcprelay_nodelist_from_db:tcprelay_node_list.addAll " + tcprelay_node_list.size());
 
                 if (PREF__orbot_enabled)
@@ -357,29 +428,10 @@ public class BootstrapNodeEntryDB extends com.zoffcc.applications.sorm.Bootstrap
         {
             bootstrap_node_list.clear();
 
-            long udp_nodelist_count = 0;
-            try
-            {
-                udp_nodelist_count = orma.selectFromBootstrapNodeEntryDB().
-                        udp_nodeEq(true).count();
-            }
-            catch (Exception e)
-            {
-                e.printStackTrace();
-            }
-
-            Log.i(TAG, "get_udp_nodelist_from_db:udp_nodelist_count=" + udp_nodelist_count);
-
-            if (udp_nodelist_count == 0)
-            {
-                Log.i(TAG, "get_udp_nodelist_from_db:insert_default_udp_nodes_into_db");
-                insert_default_udp_nodes_into_db();
-            }
-
             // fill bootstrap_node_list with values from DB -----------------
             try
             {
-                bootstrap_node_list.addAll(orma.selectFromBootstrapNodeEntryDB().udp_nodeEq(true).orderByNumAsc().toList());
+                bootstrap_node_list.addAll(rows_from_db(true));
                 Log.i(TAG, "get_udp_nodelist_from_db:bootstrap_node_list.addAll");
 
                 if (PREF__orbot_enabled)

@@ -36,6 +36,7 @@ import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.preference.PreferenceManager;
 import android.util.Log;
 import android.widget.Toast;
@@ -47,25 +48,22 @@ import com.zoffcc.applications.sorm.OrmaDatabase;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.net.InetAddress;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import androidx.core.app.ServiceCompat;
 import info.guardianproject.iocipher.VirtualFileSystem;
 
 import static com.zoffcc.applications.nativeaudio.NativeAudio.set_aec_active;
-import static com.zoffcc.applications.trifa.BootstrapNodeEntryDB.get_tcprelay_nodelist_from_db;
-import static com.zoffcc.applications.trifa.BootstrapNodeEntryDB.get_udp_nodelist_from_db;
 import static com.zoffcc.applications.trifa.CombinedFriendsAndConferences.COMBINED_IS_FRIEND;
 import static com.zoffcc.applications.trifa.HelperConference.new_or_updated_conference;
 import static com.zoffcc.applications.trifa.HelperConference.set_all_conferences_inactive;
@@ -83,7 +81,6 @@ import static com.zoffcc.applications.trifa.HelperFriend.set_all_friends_offline
 import static com.zoffcc.applications.trifa.HelperFriend.tox_friend_by_public_key__wrapper;
 import static com.zoffcc.applications.trifa.HelperFriend.tox_friend_get_public_key__wrapper;
 import static com.zoffcc.applications.trifa.HelperFriend.update_friend_in_db_connection_status;
-import static com.zoffcc.applications.trifa.HelperGeneric.IPisValid;
 import static com.zoffcc.applications.trifa.HelperGeneric.append_logger_msg;
 import static com.zoffcc.applications.trifa.HelperGeneric.battery_saving_can_sleep;
 import static com.zoffcc.applications.trifa.HelperGeneric.bootstrap_single_wrapper;
@@ -127,6 +124,8 @@ import static com.zoffcc.applications.trifa.MainActivity.DEBUG_USE_LOGFRIEND;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__X_battery_saving_mode;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__X_battery_saving_timeout;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__force_udp_only;
+import static com.zoffcc.applications.trifa.MainActivity.PREF__ipv6_enabled;
+import static com.zoffcc.applications.trifa.MainActivity.PREF__orbot_enabled;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__use_push_service;
 import static com.zoffcc.applications.trifa.MainActivity.SD_CARD_FILES_DEBUG_DIR;
 import static com.zoffcc.applications.trifa.MainActivity.VFS_ENCRYPT;
@@ -189,10 +188,7 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TOX_BOOTSTRAP_MIN_INTER
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TOX_MIN_NORMAL_ITERATE_DELTA_MS;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.USE_MAX_NUMBER_OF_BOOTSTRAP_NODES;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.USE_MAX_NUMBER_OF_BOOTSTRAP_TCP_RELAYS;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.bootstrapListsLock;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.bootstrap_node_list;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.bootstrapping;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.global_last_activity_for_battery_savings_ts;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.global_last_activity_incoming_ft_ts;
@@ -205,7 +201,6 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.global_self_connection_
 import static com.zoffcc.applications.trifa.TRIFAGlobals.global_self_last_went_offline_timestamp;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.global_showing_anygroupview;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.global_showing_messageview;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.tcprelay_node_list;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_CONNECTION.TOX_CONNECTION_NONE;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_FILE_CONTROL.TOX_FILE_CONTROL_CANCEL;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_FILE_CONTROL.TOX_FILE_CONTROL_PAUSE;
@@ -1996,19 +1991,44 @@ public class TrifaToxService extends Service
         }
     }
 
+    // KHANDAQ (RU 2026-11, docs/NETWORK.md rule 4): the offline interval with ±30 % jitter, drawn again each time.
+    private static long offline_bootstrap_interval_ms = TOX_BOOTSTRAP_AGAIN_AFTER_OFFLINE_MILLIS;
+
     private void check_if_need_bootstrap_again()
     {
+        // KHANDAQ (RU 2026-11, C5): whether this internet still lets the node through (RestrictedNetworkMode). Not
+        // through a proxy: then the proxy is what lets it through or not, and the Network screen says how it answers.
+        final long now_ms = SystemClock.elapsedRealtime();
+        final boolean network = HAVE_INTERNET_CONNECTIVITY && !NetworkConnectivityMonitor.defaultNetworkLost()
+                                && !bootstrap_through_proxy();
+        if (RestrictedNetworkMode.MODE.update(network, global_self_connection_status != TOX_CONNECTION_NONE.value,
+                                              now_ms))
+        {
+            NetworkDiagnosticsLog.log("restricted", RestrictedNetworkMode.MODE.summary(now_ms));
+            AirRepository.requestRefresh();
+        }
+        if (RestrictedNetworkMode.MODE.slow(now_ms))
+        {
+            // A pass every 2 to 5 minutes, the fast set only, instead of the offline timer's 15 s below.
+            if (RestrictedNetworkMode.MODE.slowPassDue(now_ms))
+            {
+                bootstrap_me(true);
+            }
+            return;
+        }
         if (global_self_connection_status == TOX_CONNECTION_NONE.value)
         {
             if (HAVE_INTERNET_CONNECTIVITY)
             {
                 if (global_self_last_went_offline_timestamp != -1)
                 {
-                    if (global_self_last_went_offline_timestamp + TOX_BOOTSTRAP_AGAIN_AFTER_OFFLINE_MILLIS <
+                    if (global_self_last_went_offline_timestamp + offline_bootstrap_interval_ms <
                         System.currentTimeMillis())
                     {
                         HelperGeneric.logI(TAG, "offline and we have internet connectivity --> bootstrap again ...");
                         global_self_last_went_offline_timestamp = System.currentTimeMillis();
+                        offline_bootstrap_interval_ms = BootstrapPlanner.jitter(TOX_BOOTSTRAP_AGAIN_AFTER_OFFLINE_MILLIS,
+                                                                                Math.random());
 
                         bootstrapping = true;
                         HelperGeneric.logI(TAG, "bootrapping:set to true[2]");
@@ -2046,42 +2066,31 @@ public class TrifaToxService extends Service
                                       type);
     }
 
-    static void bootstap_from_custom_nodes()
+    /** KHANDAQ (RU 2026-11, C5): the app came to the front; restricted-network passes go at full speed again. */
+    static void on_app_foreground()
     {
-        try
-        {
-            final SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context_s);
-            final String bs_udp_ip = settings.getString(PREF_KEY_CUSTOM_BOOTSTRAP_UDP_IP, "");
-            final String bs_udp_port = settings.getString(PREF_KEY_CUSTOM_BOOTSTRAP_UDP_PORT, "");
-            final String bs_udp_keyhex = settings.getString(PREF_KEY_CUSTOM_BOOTSTRAP_UDP_KEYHEX, "");
-            final String bs_tcp_ip = settings.getString(PREF_KEY_CUSTOM_BOOTSTRAP_TCP_IP, "");
-            final String bs_tcp_port = settings.getString(PREF_KEY_CUSTOM_BOOTSTRAP_TCP_PORT, "");
-            final String bs_tcp_keyhex = settings.getString(PREF_KEY_CUSTOM_BOOTSTRAP_TCP_KEYHEX, "");
+        resume_full_speed(RestrictedNetworkMode.Resume.FOREGROUND);
+    }
 
-            if ((bs_udp_ip.length() > 0) && (bs_udp_port.length() > 0) && (IPisValid(bs_udp_ip)) &&
-                (isIPPortValid(bs_udp_port)) && (is_valid_tox_public_key(bs_udp_keyhex)))
-            {
-                HelperGeneric.logI(TAG, "bootstap_from_custom_nodes:bootstrap_single:ip=" + bs_udp_ip + " port=" +
-                           Integer.parseInt(bs_udp_port) + " key=" + bs_udp_keyhex.toUpperCase());
-                int bootstrap_result = bootstrap_single_wrapper(bs_udp_ip, Integer.parseInt(bs_udp_port),
-                                                                bs_udp_keyhex.toUpperCase());
-                HelperGeneric.logI(TAG, "bootstap_from_custom_nodes:bootstrap_single:res=" + bootstrap_result);
-            }
+    /** KHANDAQ (RU 2026-11, C5): a push woke the app; restricted-network passes go at full speed again. */
+    static void on_push_wake()
+    {
+        resume_full_speed(RestrictedNetworkMode.Resume.PUSH_WAKE);
+    }
 
-            if ((bs_tcp_ip.length() > 0) && (bs_tcp_port.length() > 0) && (IPisValid(bs_tcp_ip)) &&
-                (isIPPortValid(bs_tcp_port)) && (is_valid_tox_public_key(bs_tcp_keyhex)))
-            {
-                HelperGeneric.logI(TAG, "bootstap_from_custom_nodes:add_tcp_relay_single:ip=" + bs_tcp_ip + " port=" +
-                           Integer.parseInt(bs_tcp_port) + " key=" + bs_tcp_keyhex.toUpperCase());
-                int bootstrap_result = HelperGeneric.add_tcp_relay_single_wrapper(bs_tcp_ip,
-                                                                                  Integer.parseInt(bs_tcp_port),
-                                                                                  bs_tcp_keyhex.toUpperCase());
-                HelperGeneric.logI(TAG, "bootstap_from_custom_nodes:add_tcp_relay_single:res=" + bootstrap_result);
-            }
-        }
-        catch (Exception e)
+    private static void resume_full_speed(final RestrictedNetworkMode.Resume why)
+    {
+        final long now_ms = SystemClock.elapsedRealtime();
+        final boolean was_slow = RestrictedNetworkMode.MODE.resume(why, now_ms);
+        // docs/NETWORK.md rule 13: while the node is offline, whatever the pace was, a pass now with the backoff from
+        // its first step. The rests and failed passes are cleared at most once per 5 minutes (BootstrapPlanner.wake):
+        // while a message waits, wakes come every 15 to 25 s.
+        if (is_tox_started && global_self_connection_status == TOX_CONNECTION_NONE.value)
         {
-            HelperGeneric.logI(TAG, "bootstap_from_custom_nodes:EE01:" + e.getMessage());
+            final boolean started_over = bootstrap_planner.wake(now_ms);
+            NetworkDiagnosticsLog.log("resume", why.name() + " was_slow=" + was_slow + " started_over=" + started_over);
+            ReconnectBackoffCoordinator.get().scheduleReconnect(ReconnectBackoffCoordinator.Reason.BACKGROUND_WAKE,
+                                                                true);
         }
     }
 
@@ -2107,64 +2116,268 @@ public class TrifaToxService extends Service
         append_logger_msg(TAG + "::on_network_reconnect_attempt reason=" + reason + " attempt=" + attempt);
         NetworkDiagnosticsLog.log("reconnect_attempt", reason + " attempt=" + attempt);
         ConnectionQualityMonitor.get().onBootstrapStarted();
-        global_self_last_went_offline_timestamp =
-                System.currentTimeMillis() - TOX_BOOTSTRAP_AGAIN_AFTER_OFFLINE_MILLIS;
+        // KHANDAQ (RU 2026-11): the offline timer starts again from this attempt. It was set 15 s back, so
+        // check_if_need_bootstrap_again() asked for one more attempt right after every attempt.
+        global_self_last_went_offline_timestamp = System.currentTimeMillis();
+        if (attempt == 0 && (reason == ReconnectBackoffCoordinator.Reason.NETWORK_CHANGE
+                             || reason == ReconnectBackoffCoordinator.Reason.MANUAL))
+        {
+            // Another network, or the user asked: relays that failed before get their chance again at once (rule 13).
+            // On another network the handshakes begun on the old one leave the budget to it, and every name is looked
+            // up again (rule 8).
+            final long now_ms = SystemClock.elapsedRealtime();
+            bootstrap_planner.startOver(now_ms, reason == ReconnectBackoffCoordinator.Reason.NETWORK_CHANGE);
+            if (reason == ReconnectBackoffCoordinator.Reason.NETWORK_CHANGE)
+            {
+                bootstrap_hosts.forget();
+            }
+            // C5: and restricted-network passes go at full speed; another network gets its own 3 minutes.
+            RestrictedNetworkMode.MODE.resume(reason == ReconnectBackoffCoordinator.Reason.NETWORK_CHANGE
+                                              ? RestrictedNetworkMode.Resume.NETWORK_CHANGE
+                                              : RestrictedNetworkMode.Resume.MANUAL, now_ms);
+        }
         bootstrap_me(reason == ReconnectBackoffCoordinator.Reason.NETWORK_CHANGE || attempt == 0);
         wakeup_tox_thread();
     }
 
-    // KHANDAQ: known-good public Tox anchors, verified reachable. Tried on EVERY bootstrap so a
-    // cold start is never at the mercy of the random subset (see below). Keys mirror the seed list.
-    private static final String[][] KHANDAQ_BURST_UDP = {
-        {"tox.initramfs.io",   "33445", "3F0A45A268367C1BEA652F258C85F4A66DA76BCAA667A49E770BCC4917AB6A25"},
-        {"172.104.215.182",    "33445", "DA2BD927E01CD05EBCC2574EBE5BEBB10FF59AE0B2105A7D1E2B40E49BB20239"},
-        {"188.245.84.166",     "33445", "96B66D300BA2B59B98FC42DB1325E7092388F0379593E680ABDBEA03B9C9CE03"},
-    };
-    // TCP relays: port 443 first — it punches through firewalls / UDP-blocked mobile & Wi-Fi networks.
-    private static final String[][] KHANDAQ_BURST_TCP = {
-        {"172.104.215.182",    "443",   "DA2BD927E01CD05EBCC2574EBE5BEBB10FF59AE0B2105A7D1E2B40E49BB20239"},
-        {"188.245.84.166",     "443",   "96B66D300BA2B59B98FC42DB1325E7092388F0379593E680ABDBEA03B9C9CE03"},
-        {"tox.initramfs.io",   "33445", "3F0A45A268367C1BEA652F258C85F4A66DA76BCAA667A49E770BCC4917AB6A25"},
-    };
+    // KHANDAQ (RU 2026-11): bootstrap by the contract in docs/NETWORK.md, "Bootstrap list, tiers and the fast set".
+    // BootstrapPlanner decides what each pass hands to toxcore; bootstrap_pass() feeds it and makes the calls.
+    static final BootstrapPlanner bootstrap_planner = new BootstrapPlanner();
+    // C10: the nodes of the last pass, for the tiers of the relays in "Copy diagnostics" (NetworkDiagnosticsReport).
+    static volatile List<BootstrapPlanner.Node> last_bootstrap_nodes = Collections.emptyList();
+    // Rule 8: a node given by name is looked up on this thread, never on the tox thread.
+    private static final BootstrapHostResolver bootstrap_hosts = new BootstrapHostResolver(
+            Executors.newSingleThreadExecutor(r -> {
+                final Thread t = new Thread(r, "bootstrap-dns");
+                t.setDaemon(true);
+                return t;
+            }));
 
-    static void perform_khandaq_bootstrap_burst()
+    /**
+     * KHANDAQ (RU 2026-11, rule 9): the fast set alone, for a caller that wants the network now without a pass of
+     * its own (a group join). It replaces the fixed bursts KHANDAQ_BURST_UDP and KHANDAQ_BURST_TCP; the caps and
+     * rests of BootstrapPlanner apply to it as to any pass.
+     */
+    static void bootstrap_fast_set()
     {
-        // Our own bootstrap*.khandaq.org nodes are gone, so the app depends entirely on the public
-        // Tox DHT. bootstrap_me__real_locked() shuffles the seed list and only tries a random subset
-        // (USE_MAX_NUMBER_OF_BOOTSTRAP_NODES), so a cold start can miss the few reliable,
-        // firewall-friendly relays and stay stuck "connecting" — worst on UDP-throttled networks.
-        // This burst ADDITIVELY pins a small set of verified public anchors that are tried on every
-        // bootstrap, on top of the broad random seeding (so DHT presence is not narrowed).
-        for (final String[] n : KHANDAQ_BURST_UDP)
+        if (Looper.myLooper() == Looper.getMainLooper())
         {
-            try
-            {
-                bootstrap_single_wrapper(n[0], Integer.parseInt(n[1]), n[2]);
-            }
-            catch (Exception e)
-            {
-                HelperGeneric.logI(TAG, "khandaq_burst:udp:EE:" + e.getMessage());
-            }
-        }
-
-        if (!PREF__force_udp_only)
-        {
-            for (final String[] n : KHANDAQ_BURST_TCP)
-            {
+            bootstrap_executor.execute(() -> {
                 try
                 {
-                    HelperGeneric.add_tcp_relay_single_wrapper(n[0], Integer.parseInt(n[1]), n[2]);
+                    bootstrap_fast_set();
                 }
-                catch (Exception e)
+                catch (Throwable t)
                 {
-                    HelperGeneric.logI(TAG, "khandaq_burst:tcp:EE:" + e.getMessage());
+                    HelperGeneric.logI(TAG, "bootstrap_fast_set:bg:EE:" + t.getMessage());
                 }
-            }
+            });
+            return;
+        }
+        synchronized (bootstrapListsLock)
+        {
+            bootstrap_pass(true);
         }
     }
 
-    // KHANDAQ: bootstrap resolves node hostnames with BLOCKING getaddrinfo and runs the native
-    // bootstrap — it must NEVER run on the UI thread. Several callers reach here from a main-thread
+    /**
+     * One pass: UDP bootstrap, then the relays to add, as BootstrapPlanner says. The caller holds bootstrapListsLock.
+     * Every address here is an IP literal, so no call waits for DNS, on whichever thread it runs. On a restricted
+     * network (C5) a pass runs every 2 to 5 minutes only, with the fast set.
+     */
+    private static void bootstrap_pass(final boolean fast_only_asked)
+    {
+        final long started_ms = SystemClock.elapsedRealtime();
+        final RestrictedNetworkMode.Pace pace = RestrictedNetworkMode.MODE.pace(started_ms, Math.random());
+        if (pace == RestrictedNetworkMode.Pace.WAIT)
+        {
+            NetworkDiagnosticsLog.log("bootstrap_pass", "restricted: waits for the slow pace");
+            return;
+        }
+        final boolean fast_only = fast_only_asked || pace == RestrictedNetworkMode.Pace.SLOW;
+        final long started_wall_ms = System.currentTimeMillis();
+        final List<BootstrapPlanner.Node> nodes = bootstrap_nodes(started_ms);
+        last_bootstrap_nodes = nodes;
+        String report = null;
+        try
+        {
+            report = MainActivity.tox_get_all_tcp_relays();
+        }
+        catch (Throwable t)
+        {
+            HelperGeneric.logI(TAG, "bootstrap_pass:relays:EE:" + t.getMessage());
+        }
+        // Rules 10 and 11 ask whether the node itself is online; a connected relay alone proves nothing, and the
+        // restricted-network clock restarts only when the node connects (rule 14, check_if_need_bootstrap_again).
+        final BootstrapPlanner.Pass pass = bootstrap_planner.plan(nodes, report, started_ms, fast_only,
+                                                                  !direct_connections_only(),
+                                                                  global_self_connection_status
+                                                                  != TOX_CONNECTION_NONE.value);
+        int udp_ok = 0;
+        for (final BootstrapPlanner.Endpoint e : pass.udp)
+        {
+            try
+            {
+                if (bootstrap_single_wrapper(e.host, e.port, e.key) == 0)
+                {
+                    udp_ok++;
+                }
+            }
+            catch (Exception ex)
+            {
+                HelperGeneric.logI(TAG, "bootstrap_pass:udp:EE:" + ex.getMessage());
+            }
+        }
+        for (final BootstrapPlanner.Endpoint e : pass.relays)
+        {
+            try
+            {
+                HelperGeneric.add_tcp_relay_single_wrapper(e.host, e.port, e.key);
+            }
+            catch (Exception ex)
+            {
+                HelperGeneric.logI(TAG, "bootstrap_pass:tcp:EE:" + ex.getMessage());
+            }
+        }
+        final long took_ms = SystemClock.elapsedRealtime() - started_ms;
+        NetworkDiagnosticsLog.log("bootstrap_pass",
+                                  (fast_only ? "fast" : "full") + " udp=" + udp_ok + "/" + pass.udp.size() + " relays=" +
+                                  BootstrapPlanner.describe(pass.relays, nodes) + " connected=" + pass.connected +
+                                  " settling=" + pass.settling + " resting=" + pass.resting + " ms=" + took_ms);
+        NetworkDiagnosticsReport.recordPass(
+                new NetworkDiagnosticsReport.Pass(started_wall_ms, fast_only, took_ms, udp_ok, pass.udp.size(),
+                                                  pass.relays.size(), pass.connected, pass.settling, pass.resting));
+    }
+
+    /** The nodes of a pass: the user's own, then the two tables; a name stands for its addresses once looked up. */
+    private static List<BootstrapPlanner.Node> bootstrap_nodes(final long now_ms)
+    {
+        final BootstrapHostResolver.Lookup lookup = bootstrap_lookup();
+        final List<BootstrapPlanner.Row> udp = bootstrap_rows(BootstrapNodeEntryDB.rows_from_db(true), lookup, now_ms);
+        final List<BootstrapPlanner.Row> tcp = bootstrap_rows(BootstrapNodeEntryDB.rows_from_db(false), lookup, now_ms);
+        final List<BootstrapPlanner.Row> custom_udp = new ArrayList<>();
+        final List<BootstrapPlanner.Row> custom_tcp = new ArrayList<>();
+        try
+        {
+            final SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context_s);
+            custom_bootstrap_row(custom_udp, settings.getString(PREF_KEY_CUSTOM_BOOTSTRAP_UDP_IP, ""),
+                                 settings.getString(PREF_KEY_CUSTOM_BOOTSTRAP_UDP_PORT, ""),
+                                 settings.getString(PREF_KEY_CUSTOM_BOOTSTRAP_UDP_KEYHEX, ""), lookup, now_ms);
+            custom_bootstrap_row(custom_tcp, settings.getString(PREF_KEY_CUSTOM_BOOTSTRAP_TCP_IP, ""),
+                                 settings.getString(PREF_KEY_CUSTOM_BOOTSTRAP_TCP_PORT, ""),
+                                 settings.getString(PREF_KEY_CUSTOM_BOOTSTRAP_TCP_KEYHEX, ""), lookup, now_ms);
+        }
+        catch (Exception e)
+        {
+            HelperGeneric.logI(TAG, "bootstrap_nodes:custom:EE:" + e.getMessage());
+        }
+        return BootstrapPlanner.nodes(BootstrapNodeEntryDB.DEFAULT_NODE_INFO, BootstrapNodeEntryDB.FAST_NODES, udp, tcp,
+                                      custom_udp, custom_tcp, bootstrap_ip());
+    }
+
+    private static List<BootstrapPlanner.Row> bootstrap_rows(
+            final List<com.zoffcc.applications.sorm.BootstrapNodeEntryDB> db_rows,
+            final BootstrapHostResolver.Lookup lookup, final long now_ms)
+    {
+        final List<BootstrapPlanner.Row> out = new ArrayList<>();
+        for (final com.zoffcc.applications.sorm.BootstrapNodeEntryDB r : db_rows)
+        {
+            if (r != null && r.key_hex != null)
+            {
+                for (final String ip : bootstrap_hosts.addresses(r.ip, lookup, now_ms))
+                {
+                    out.add(new BootstrapPlanner.Row(ip, r.port, r.key_hex));
+                }
+            }
+        }
+        return out;
+    }
+
+    /** The user's own node (PREF_KEY_CUSTOM_BOOTSTRAP_*): an address or a name, a port and a key. */
+    private static void custom_bootstrap_row(final List<BootstrapPlanner.Row> out, final String host, final String port,
+                                             final String key_hex, final BootstrapHostResolver.Lookup lookup,
+                                             final long now_ms)
+    {
+        if (host == null || port == null || !isIPPortValid(port.trim()) || !is_valid_tox_public_key(key_hex))
+        {
+            return;
+        }
+        for (final String ip : bootstrap_hosts.addresses(host, lookup, now_ms))
+        {
+            out.add(new BootstrapPlanner.Row(ip, Long.parseLong(port.trim()), key_hex.toUpperCase(Locale.ROOT)));
+        }
+    }
+
+    /**
+     * How a node given by name is looked up now: by the system resolver, or through Tor when Orbot is on, so that the
+     * name does not leave by plain DNS. Through the user's own proxy not at all (C7): toxcore cannot have that proxy
+     * look a name up, and plain DNS would go past it.
+     */
+    private static BootstrapHostResolver.Lookup bootstrap_lookup()
+    {
+        if (MainActivity.PREF__own_proxy != null)
+        {
+            return null;
+        }
+        if (PREF__orbot_enabled)
+        {
+            return host -> {
+                final String ip = TorHelper.TorResolve(host);
+                return ip == null ? Collections.<String>emptyList() : Collections.singletonList(ip);
+            };
+        }
+        return host -> {
+            final List<String> out = new ArrayList<>();
+            for (final InetAddress a : InetAddress.getAllByName(host))
+            {
+                out.add(a.getHostAddress());
+            }
+            return out;
+        };
+    }
+
+    /**
+     * The address families a pass hands toxcore (rule 7); no IPv6 while PREF__ipv6_enabled is off. Through a proxy,
+     * whatever the network (an IPv6-only one too), IPv4 for every node that has it and IPv6 only for one without: the
+     * proxy reaches the nodes, and may well have no IPv6. Without one, IPv6 when the network has it: an address
+     * toxcore cannot even connect to would cost its relay a pass; and IPv6 first for every node when the network has
+     * no IPv4 route.
+     */
+    private static BootstrapPlanner.Ip bootstrap_ip()
+    {
+        if (!PREF__ipv6_enabled)
+        {
+            return BootstrapPlanner.Ip.V4;
+        }
+        if (bootstrap_through_proxy())
+        {
+            return BootstrapPlanner.Ip.PROXY;
+        }
+        if (!NetworkConnectivityMonitor.globalIpv6())
+        {
+            return BootstrapPlanner.Ip.V4;
+        }
+        return NetworkConnectivityMonitor.ipv6Only() ? BootstrapPlanner.Ip.V6_ONLY : BootstrapPlanner.Ip.DUAL;
+    }
+
+    /** Tox talks through a proxy: Orbot's, or the user's own (C7). */
+    static boolean bootstrap_through_proxy()
+    {
+        return PREF__orbot_enabled || (MainActivity.PREF__own_proxy != null);
+    }
+
+    /**
+     * "Direct connections only" in effect: on, and no proxy. A proxy carries relay connections only (toxcore sends no
+     * UDP through it), so with both Tox could reach nothing; Settings lets only one of them on, and a pair saved
+     * before that keeps the proxy.
+     */
+    static boolean direct_connections_only()
+    {
+        return PREF__force_udp_only && !bootstrap_through_proxy();
+    }
+
+    // KHANDAQ: bootstrap runs the native bootstrap (and once resolved node hostnames with BLOCKING
+    // getaddrinfo) — it must NEVER run on the UI thread. Several callers reach here from a main-thread
     // Handler (ReconnectBackoffCoordinator, group-foreground nudge, network-change), which froze the
     // app >5s and ANR'd it, especially on flaky networks where reconnect fires often. Centralize the
     // guard here so EVERY caller is protected: on the main thread, run the work on a dedicated
@@ -2231,170 +2444,7 @@ public class TrifaToxService extends Service
     static void bootstrap_me__real_locked()
     {
         HelperGeneric.logI(TAG, "bootstrap_me");
-
-        bootstap_from_custom_nodes();
-        perform_khandaq_bootstrap_burst();
-
-        final ArrayList<com.zoffcc.applications.sorm.BootstrapNodeEntryDB> nodesSnapshot;
-        synchronized (bootstrap_node_list)
-        {
-            get_udp_nodelist_from_db();
-            nodesSnapshot = new ArrayList<>(bootstrap_node_list);
-        }
-
-        HelperGeneric.logI(TAG, "bootstrap_node_list[sort]=" + nodesSnapshot.size());
-        try
-        {
-            Collections.shuffle(nodesSnapshot);
-            Collections.shuffle(nodesSnapshot);
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-        }
-        HelperGeneric.logI(TAG, "bootstrap_node_list[rand]=" + nodesSnapshot.size());
-
-        bootstrap_udp_nodes_parallel(nodesSnapshot);
-
-        // ----- TCP ------
-        final ArrayList<com.zoffcc.applications.sorm.BootstrapNodeEntryDB> tcpSnapshot;
-        synchronized (tcprelay_node_list)
-        {
-            get_tcprelay_nodelist_from_db();
-            tcpSnapshot = new ArrayList<>(tcprelay_node_list);
-        }
-        HelperGeneric.logI(TAG, "tcprelay_node_list[sort]=" + tcpSnapshot.size());
-        try
-        {
-            Collections.shuffle(tcpSnapshot);
-            Collections.shuffle(tcpSnapshot);
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-        }
-        HelperGeneric.logI(TAG, "tcprelay_node_list[rand]=" + tcpSnapshot.size());
-
-        try
-        {
-            if (USE_MAX_NUMBER_OF_BOOTSTRAP_TCP_RELAYS > 0)
-            {
-                if (!PREF__force_udp_only)
-                {
-                    bootstrap_tcp_relays_parallel(tcpSnapshot);
-                }
-            }
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-        }
-        // ----- TCP ------
-
-        // ----- TCP mobile ------
-        // HelperGeneric.logI(TAG, "add_tcp_relay_single:res=" + MainActivity.add_tcp_relay_single_wrapper("127.0.0.1", 33447, "252E6D7F8168682363BC473C3951357FB2E28BC9A7B7E1F4CB3B302DC331BDAA".substring(0, (TOX_PUBLIC_KEY_SIZE * 2) - 0)));
-        // ----- TCP mobile ------
-    }
-
-    private static final int BOOTSTRAP_PARALLEL_WORKERS = 4;
-
-    private static void bootstrap_udp_nodes_parallel(final List<com.zoffcc.applications.sorm.BootstrapNodeEntryDB> nodes)
-    {
-        if (nodes == null || nodes.isEmpty())
-        {
-            return;
-        }
-
-        final int limit = Math.min(nodes.size(), USE_MAX_NUMBER_OF_BOOTSTRAP_NODES);
-        final AtomicInteger successCount = new AtomicInteger(0);
-        final ExecutorService pool = Executors.newFixedThreadPool(BOOTSTRAP_PARALLEL_WORKERS);
-        final CountDownLatch latch = new CountDownLatch(limit);
-
-        for (int i = 0; i < limit; i++)
-        {
-            final com.zoffcc.applications.sorm.BootstrapNodeEntryDB ee = nodes.get(i);
-            pool.execute(() ->
-            {
-                try
-                {
-                    final int res = bootstrap_single_wrapper(ee.ip, ee.port, ee.key_hex);
-                    if (res == 0)
-                    {
-                        successCount.incrementAndGet();
-                    }
-                }
-                catch (Exception ignored)
-                {
-                }
-                finally
-                {
-                    latch.countDown();
-                }
-            });
-        }
-
-        try
-        {
-            latch.await(8, TimeUnit.SECONDS);
-        }
-        catch (InterruptedException e)
-        {
-            Thread.currentThread().interrupt();
-        }
-
-        pool.shutdownNow();
-        HelperGeneric.logI(TAG, "bootstrap_udp_parallel:ok=" + successCount.get() + " tried=" + limit);
-    }
-
-    private static void bootstrap_tcp_relays_parallel(final List<com.zoffcc.applications.sorm.BootstrapNodeEntryDB> nodes)
-    {
-        if (nodes == null || nodes.isEmpty())
-        {
-            return;
-        }
-
-        final int limit = Math.min(nodes.size(), USE_MAX_NUMBER_OF_BOOTSTRAP_TCP_RELAYS);
-        final AtomicInteger successCount = new AtomicInteger(0);
-        final ExecutorService pool = Executors.newFixedThreadPool(BOOTSTRAP_PARALLEL_WORKERS);
-        final CountDownLatch latch = new CountDownLatch(limit);
-
-        for (int i = 0; i < limit; i++)
-        {
-            final com.zoffcc.applications.sorm.BootstrapNodeEntryDB ee = nodes.get(i);
-            pool.execute(() ->
-            {
-                try
-                {
-                    if (ee.ip != null && ee.key_hex != null)
-                    {
-                        final int res = HelperGeneric.add_tcp_relay_single_wrapper(ee.ip, ee.port, ee.key_hex);
-                        if (res == 0)
-                        {
-                            successCount.incrementAndGet();
-                        }
-                    }
-                }
-                catch (Exception ignored)
-                {
-                }
-                finally
-                {
-                    latch.countDown();
-                }
-            });
-        }
-
-        try
-        {
-            latch.await(8, TimeUnit.SECONDS);
-        }
-        catch (InterruptedException e)
-        {
-            Thread.currentThread().interrupt();
-        }
-
-        pool.shutdownNow();
-        HelperGeneric.logI(TAG, "bootstrap_tcp_parallel:ok=" + successCount.get() + " tried=" + limit);
+        bootstrap_pass(false);
     }
 
     // KHANDAQ: re-push undelivered wake pings with backoff instead of ONCE. Previously a message got a

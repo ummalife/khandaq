@@ -82,6 +82,20 @@
     <string name="air_pref_direct_only_summary">يتصل Khandaq مباشرة فقط ولا يمر عبر خادم وسيط، فلا يمكن الوصول إلى جهات الاتصال في الشبكات التي تغلق الطريق المباشر. يسري عند تشغيل Khandaq في المرة القادمة.</string>
     <string name="air_pref_tor_title">الاتصال عبر Tor</string>
     <string name="air_pref_tor_summary">تمر بياناتك عبر شبكة Tor، فلا ترى جهات الاتصال عنوانك على الإنترنت. يحتاج إلى تطبيق Orbot، وهو أبطأ، ويسري عند تشغيل Khandaq في المرة القادمة.</string>
+    <!-- KHANDAQ (RU 2026-11, C7): the user's own SOCKS5 proxy (SocksProxy) -->
+    <string name="air_pref_own_proxy_title">الاتصال عبر وكيلك الخاص</string>
+    <string name="air_pref_own_proxy_summary">يتصل Khandaq عبر وكيل SOCKS5 تشغّله بنفسك، مثل المنفذ المحلي لتطبيق v2rayNG أو NekoBox أو Hiddify، وعندها عبر الخوادم الوسيطة فقط. يجب ألا يطلب الوكيل كلمة مرور. يسري عند تشغيل Khandaq في المرة القادمة.</string>
+    <string name="air_pref_own_proxy_host_title">عنوان الوكيل</string>
+    <string name="air_pref_own_proxy_host_summary">عنوان IP، مثل 127.0.0.1 لتطبيق على هذا الهاتف. لا يُقبل الاسم: فالبحث عنه يتجاوز الوكيل.</string>
+    <string name="air_pref_own_proxy_port_title">منفذ الوكيل</string>
+    <string name="air_pref_own_proxy_port_summary">منفذ SOCKS5 الذي يعرضه تطبيق الوكيل، من 1 إلى 65535.</string>
+    <string name="air_pref_own_proxy_needs_address">أدخل عنوان الوكيل أولًا: عنوان IP مثل 127.0.0.1.</string>
+    <string name="air_pref_own_proxy_bad_host">هذا ليس عنوان IP. أدخل عنوانًا مثل 127.0.0.1 أو ::1، فالاسم لا يُقبل لأن البحث عنه يتجاوز الوكيل.</string>
+    <string name="air_pref_own_proxy_bad_port">أدخل منفذًا من 1 إلى 65535.</string>
+    <string name="air_pref_own_proxy_tor_on">تم تفعيل Tor. يتصل Khandaq عبر وكيل واحد في كل مرة: أوقف Tor أولًا.</string>
+    <string name="air_pref_tor_own_proxy_on">وكيلك الخاص مفعّل. يتصل Khandaq عبر وكيل واحد في كل مرة: أوقفه أولًا.</string>
+    <string name="air_pref_direct_only_proxy_on">تم تفعيل Tor أو وكيلك الخاص. عبر الوكيل يتصل Khandaq عبر خادم وسيط فقط، لا مباشرة: أوقف الوكيل أولًا.</string>
+    <string name="air_pref_proxy_direct_only_on">تم تفعيل «اتصالات مباشرة فقط». عبر الوكيل يتصل Khandaq عبر خادم وسيط فقط، لا مباشرة: أوقف هذا الخيار أولًا.</string>
     <string name="air_pref_start_after_restart_title">البدء بعد إعادة تشغيل الهاتف</string>
     <string name="air_pref_start_after_restart_summary">يفتح Khandaq بعد إعادة تشغيل الهاتف على Android 9 والإصدارات الأقدم. لا يسمح Android 10 والإصدارات الأحدث بذلك: افتح Khandaq مرة بعد إعادة التشغيل.</string>
     <!-- The shown choices of the Advanced lists; their stored values stay the arrays of strings.xml -->

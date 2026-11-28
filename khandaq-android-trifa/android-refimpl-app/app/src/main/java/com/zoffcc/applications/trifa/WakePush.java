@@ -69,6 +69,8 @@ public final class WakePush
         switch (action)
         {
             case NUDGE:
+                // KHANDAQ (RU 2026-11, C5): a push came through, so restricted-network passes go at full speed.
+                TrifaToxService.on_push_wake();
                 final Intent wake = new Intent(WAKE_ACTION);
                 wake.setPackage(context.getPackageName());
                 context.sendBroadcast(wake);

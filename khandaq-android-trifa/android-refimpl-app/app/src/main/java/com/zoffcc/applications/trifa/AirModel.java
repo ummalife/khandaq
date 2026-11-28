@@ -75,6 +75,11 @@ final class AirModel
         RELAY,
         /** The device has a network, Tox is not connected yet. */
         CONNECTING,
+        /**
+         * KHANDAQ (RU 2026-11, C5): the device has a network, and for 3 minutes nothing got through it
+         * (RestrictedNetworkMode): a whitelist or a shutdown of mobile internet, usually. Tox keeps trying, slowly.
+         */
+        RESTRICTED,
         /** No network at all: whatever is sent waits on this device. */
         OFFLINE;
 
@@ -105,6 +110,14 @@ final class AirModel
                 return RELAY;
             }
             return networkReachable ? CONNECTING : OFFLINE;
+        }
+
+        /** As above; connecting on a network that let nothing through for 3 minutes is RESTRICTED. */
+        static NetworkState from(final int toxConnection, final boolean networkReachable,
+                                 final boolean defaultNetworkLost, final boolean restricted)
+        {
+            final NetworkState state = from(toxConnection, networkReachable, defaultNetworkLost);
+            return (state == CONNECTING && restricted) ? RESTRICTED : state;
         }
     }
 

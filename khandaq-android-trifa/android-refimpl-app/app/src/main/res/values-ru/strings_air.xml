@@ -43,6 +43,8 @@
     <string name="air_net_relay">в сети, через ретранслятор</string>
     <string name="air_net_connecting">подключаемся</string>
     <string name="air_net_offline">нет сети: сообщения ждут</string>
+    <!-- KHANDAQ (RU 2026-11, C5): the Air line on a network that let nothing through for 3 minutes. -->
+    <string name="air_net_restricted">нет связи через этот интернет</string>
     <string name="air_filter_all">Все</string>
     <string name="air_filter_requests">Запросы</string>
     <string name="air_filter_transit">В пути</string>
@@ -405,12 +407,15 @@
     <string name="air_network_title_relay">В сети, через ретранслятор</string>
     <string name="air_network_title_connecting">Подключаемся</string>
     <string name="air_network_title_offline">Нет сети</string>
+    <string name="air_network_title_restricted">Нет связи через этот интернет</string>
     <string name="air_no_network_note">Сообщения и файлы подождут и уйдут сами, когда связь вернётся.</string>
     <string name="air_no_network_back">Снова в сети</string>
     <string name="air_network_meaning_direct">Сообщения уходят сразу, прямо на телефон собеседника.</string>
     <string name="air_network_meaning_relay">Сообщения уходят сразу, через ретранслятор: эта сеть закрывает прямой путь, на доставку это не влияет.</string>
     <string name="air_network_meaning_connecting">Интернет есть, приложение ищет сеть. Новые сообщения ждут в пути и уйдут сами.</string>
     <string name="air_network_meaning_offline">У телефона нет интернета. Новые сообщения ждут в пути и уйдут, когда он появится.</string>
+    <!-- KHANDAQ (RU 2026-11, C5): the one hint of a restricted-network episode (RestrictedNetworkMode). -->
+    <string name="air_network_meaning_restricted">Нет связи с сетью Khandaq через этот интернет. В мобильном интернете в России это обычно означает ограничения; на Wi-Fi или домашнем интернете Khandaq подключится сам.</string>
     <string name="air_network_internet">Интернет</string>
     <string name="air_network_internet_yes">Есть</string>
     <string name="air_network_internet_no">Нет</string>
@@ -418,6 +423,14 @@
     <string name="air_network_link_direct">Напрямую</string>
     <string name="air_network_link_relay">Через ретранслятор</string>
     <string name="air_network_link_none">Пока нет</string>
+    <!-- KHANDAQ (RU 2026-11, C7): the proxy row of the Network screen, while Tox talks through one -->
+    <string name="air_network_proxy">Прокси</string>
+    <string name="air_network_proxy_tor">Tor (Orbot)</string>
+    <string name="air_network_proxy_own">Свой SOCKS5-прокси</string>
+    <string name="air_network_proxy_checking">Проверка</string>
+    <string name="air_network_proxy_ok">Отвечает</string>
+    <string name="air_network_proxy_none">Не отвечает</string>
+    <string name="air_network_proxy_unusable">Не подходит</string>
     <string name="air_network_reconnect">Подключиться заново</string>
     <string name="air_network_reconnect_toast">Подключаемся заново</string>
     <string name="air_network_log">Журнал для поддержки</string>

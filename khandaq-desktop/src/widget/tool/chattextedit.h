@@ -36,6 +36,17 @@ public:
      * into the field to edit, and returns whether it did. Otherwise the last text comes back.
      */
     void setEditLastHandler(std::function<bool()> handler);
+    /**
+     * KHANDAQ (parity 28.11.2026, Android #238): whether the field holds nothing but white space,
+     * read from its start up to the first char that is not; the handlers of each key asked the
+     * whole text for that.
+     */
+    bool isBlank() const;
+    /**
+     * KHANDAQ (parity 28.11.2026): the first length chars of toPlainText(), read without the rest
+     * of the text; all of it when it is shorter.
+     */
+    QString textStart(int length) const;
 
     /** What a paste brings into the field, in the order it is tried. */
     enum class PasteKind

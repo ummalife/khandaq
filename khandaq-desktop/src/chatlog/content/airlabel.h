@@ -155,6 +155,36 @@ private:
 };
 
 /**
+ * KHANDAQ (parity 28.11.2026, Android #247): Read more under the text of an entry that shows only
+ * its start (Air::longTextHead), under its meta: underlined, in the label type and ink-2, at the
+ * start edge, as the phones have it (air_entry_more). It takes no room while the words show whole;
+ * a click on its words shows them all (ChatWidget::readMoreAt).
+ */
+class AirReadMore : public ChatLineContent
+{
+    Q_OBJECT
+public:
+    explicit AirReadMore(bool shown);
+    void setShown(bool shown);
+    bool isShown() const;
+    /** Where the words stand in the part, at the start edge of the interface; null while hidden. */
+    QRectF textRect() const;
+
+    void setWidth(float width) override;
+    QRectF boundingRect() const override;
+    void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
+    QString getSpokenText() const override;
+
+protected:
+    void hoverMoveEvent(QGraphicsSceneHoverEvent* event) override;
+    void hoverLeaveEvent(QGraphicsSceneHoverEvent* event) override;
+
+private:
+    bool shown;
+    qreal width = 0;
+};
+
+/**
  * KHANDAQ (26.11.2026): the first line of a private message of a group in its feed
  * (DESIGN-group-contacts-private-mentions.md, part 2): a small lock and who gets it ("Privately to
  * Maryam: other members don't see this"), both in the private colour and the caption, the words

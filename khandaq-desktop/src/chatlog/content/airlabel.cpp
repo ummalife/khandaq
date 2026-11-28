@@ -85,6 +85,19 @@ qreal reactionCountWidth(int count)
     return AirTokens::Space::s4
            + std::ceil(QFontMetricsF(reactionCountFont()).horizontalAdvance(QString::number(count)));
 }
+
+/** Read more: the label type, underlined, as on the phones. */
+QFont readMoreFont()
+{
+    QFont font = air().font(AirTokens::TextRole::Label);
+    font.setUnderline(true);
+    return font;
+}
+
+QString readMoreWords()
+{
+    return AirStrings::text(AirStrings::Text::MessageReadMore);
+}
 } // namespace
 
 AirLabel::AirLabel(const QString& text_, AirTokens::TextRole role_, Ink ink_, int weight_,
@@ -423,6 +436,94 @@ namespace {
 /** The lock before the note of a private entry: as tall as a line of the caption it stands in. */
 constexpr int privateLockSide = AirTokens::Size::iconSmall;
 } // namespace
+
+AirReadMore::AirReadMore(bool shown_)
+    : shown{shown_}
+{
+    setAcceptHoverEvents(shown);
+}
+
+void AirReadMore::setShown(bool shown_)
+{
+    if (shown == shown_) {
+        return;
+    }
+    prepareGeometryChange();
+    shown = shown_;
+    setAcceptHoverEvents(shown);
+    if (!shown) {
+        unsetCursor();
+    }
+    update();
+}
+
+bool AirReadMore::isShown() const
+{
+    return shown;
+}
+
+QRectF AirReadMore::textRect() const
+{
+    if (!shown) {
+        return QRectF();
+    }
+    const QRectF box = boundingRect();
+    const qreal words =
+        std::min<qreal>(std::ceil(QFontMetricsF(readMoreFont()).horizontalAdvance(readMoreWords())),
+                        box.width());
+    const qreal top = AirTokens::Space::s4;
+    const bool rightToLeft = QGuiApplication::layoutDirection() == Qt::RightToLeft;
+    return QRectF(rightToLeft ? box.right() - words : box.left(), top, words, box.height() - top);
+}
+
+void AirReadMore::setWidth(float width_)
+{
+    prepareGeometryChange();
+    width = width_;
+}
+
+QRectF AirReadMore::boundingRect() const
+{
+    // 4 px under the meta, then a line of the label type.
+    return QRectF(0, 0, width,
+                  shown ? AirTokens::Space::s4 + air().lineHeight(AirTokens::TextRole::Label) : 0);
+}
+
+void AirReadMore::paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget)
+{
+    std::ignore = option;
+    std::ignore = widget;
+    if (!shown) {
+        return;
+    }
+    painter->setFont(readMoreFont());
+    painter->setPen(air().color(Color::Ink2));
+    const Qt::Alignment start =
+        QStyle::visualAlignment(QGuiApplication::layoutDirection(), Qt::AlignLeft | Qt::AlignVCenter);
+    AirPaint::ownText(*painter, textRect().toAlignedRect(),
+                      static_cast<int>(start) | Qt::TextSingleLine, readMoreWords());
+}
+
+QString AirReadMore::getSpokenText() const
+{
+    return shown ? readMoreWords() : QString();
+}
+
+void AirReadMore::hoverMoveEvent(QGraphicsSceneHoverEvent* event)
+{
+    // A hand over the words only, as over a name that opens a menu.
+    if (textRect().contains(event->pos())) {
+        setCursor(Qt::PointingHandCursor);
+    } else {
+        unsetCursor();
+    }
+}
+
+void AirReadMore::hoverLeaveEvent(QGraphicsSceneHoverEvent* event)
+{
+    std::ignore = event;
+    unsetCursor();
+}
 
 AirPrivateNote::AirPrivateNote(const QString& note_)
     : note{note_}

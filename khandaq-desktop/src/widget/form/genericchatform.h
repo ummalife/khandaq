@@ -176,6 +176,12 @@ protected:
      */
     QString outgoingText() const;
     /**
+     * KHANDAQ (parity 28.11.2026, Android #276): the text of the field as far as its draft goes:
+     * the row shows Air::draftWordsLimit characters of a draft at most, so a long text is read
+     * only that far at each key (Air::draftWords gives the same words for it).
+     */
+    QString draftText() const;
+    /**
      * KHANDAQ (26.11.2026): the block of mentions (Air::mentionBlock) that goes with words, the
      * text of the field; a form of a group makes it, none by default.
      */

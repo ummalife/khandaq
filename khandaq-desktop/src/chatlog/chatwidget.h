@@ -290,6 +290,12 @@ protected:
     void layout(int start, int end, qreal width);
     /** Lays out again from the first of resizedLines on. */
     void layoutResizedLines();
+    /**
+     * KHANDAQ (parity 28.11.2026, Android #247): the whole words of the entry line shows the start
+     * of, as its Read more asks, and the entries after it laid out again; the view stays where it
+     * is, so the words go on under the start just read. False when line shows them whole.
+     */
+    bool showWholeText(const ChatLine::Ptr& line);
     /** Gives every file entry the conversation it stands in. */
     void refreshFileEntries();
     bool isOverSelection(QPointF scenePos) const;
@@ -370,6 +376,8 @@ private:
     bool authorNameAt(QPointF scenePos, ChatLogIdx& idx, QRectF* name = nullptr) const;
     /** KHANDAQ (26.11.2026): the key of the member a mention at scenePos names; empty for none. */
     QString mentionAt(QPointF scenePos) const;
+    /** KHANDAQ (parity 28.11.2026): the entry whose Read more is at scenePos; null for none. */
+    ChatLine::Ptr readMoreAt(QPointF scenePos) const;
     /** The names that open a menu, set again: after our key in the group changed. */
     void refreshAuthorNames();
     /**
@@ -526,6 +534,8 @@ private:
         bool deleted;
     };
     mutable std::unordered_map<size_t, QuoteDeleted> quotesDeleted;
+    /** KHANDAQ (parity 28.11.2026): the entry whose Read more a left press landed on. */
+    std::weak_ptr<ChatLine> pressedMore;
     bool personOnline = true;
     qint64 seenUpToMs = -1;
     QString personName;

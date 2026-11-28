@@ -64,6 +64,7 @@
 #include <QMessageBox>
 #include <QMimeData>
 #include <QStyle>
+#include <QTextBlock>
 #include <QTextCursor>
 #include <QTimer>
 #include <QToolButton>
@@ -333,7 +334,7 @@ void GroupChatForm::setAir(AirLocal* local, AirSource* source)
             // the field once the edit ends (GenericChatForm::endEdit).
             if (airSource && !isEditing()) {
                 airSource->setDraft(AirSource::groupEntryId(group->getPersistentId()),
-                                    msgEdit->toPlainText());
+                                    draftText());
             }
         });
     }
@@ -528,7 +529,8 @@ void GroupChatForm::refreshCounter()
 {
     // The room left once a tenth of a group message remains; past the limit the text goes in
     // parts, as to one person: GroupMessageDispatcher cuts it at toxcore's group limit.
-    const int bytes = outgoingText().toUtf8().size();
+    // KHANDAQ (parity 28.11.2026): counted, not encoded, at each key.
+    const int bytes = Air::utf8Length(outgoingText());
     // KHANDAQ (28.11.2026): an edit goes whole in one packet (Air::editTextLimitBytes).
     const Air::ComposeRoom room = Air::composeRoom(
         bytes, isEditing() ? Air::editTextLimitBytes : Air::groupMessageLimitBytes);
@@ -1408,10 +1410,17 @@ void GroupChatForm::refreshMentions()
 {
     int start = -1;
     QString query;
-    const QString text = msgEdit->toPlainText();
+    // KHANDAQ (parity 28.11.2026): a mention being typed lies in the paragraph of the caret, and
+    // this runs twice a key (the text and the caret change): the paragraph is read, not the field.
+    const QTextCursor caret = msgEdit->textCursor();
+    const QTextBlock paragraph = caret.block();
     const bool typing = right == Air::ComposeRight::Write && msgEdit->hasFocus()
-                        && Air::mentionQueryAt(text, msgEdit->textCursor().position(), &start,
+                        && Air::mentionQueryAt(paragraph.text(), caret.positionInBlock(), &start,
                                                &query);
+    if (typing) {
+        // Where the field has it, as Escape keeps it (mentionDismissedAt).
+        start += paragraph.position();
+    }
     if (!typing) {
         mentionDismissedAt = -1;
         mentionList->setChoices({});

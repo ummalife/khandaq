@@ -273,6 +273,16 @@ int ChatLine::glowAlpha() const
     return glow ? glow->brush().color().alpha() : 0;
 }
 
+void ChatLine::setMorePart(int more)
+{
+    moreColumn = more;
+}
+
+ChatLineContent* ChatLine::morePart() const
+{
+    return moreColumn >= 0 ? getContent(moreColumn) : nullptr;
+}
+
 void ChatLine::replaceContent(int col, ChatLineContent* lineContent)
 {
     if (col >= 0 && col < content.size() && lineContent) {
@@ -492,6 +502,12 @@ void ChatLine::layoutAir(QPointF scenePos)
               Size::mark);
     } else if (mark) {
         mark->setVisible(false);
+    }
+
+    // KHANDAQ (parity 28.11.2026): Read more under the text and its meta, the reactions under it.
+    ChatLineContent* const more = morePart();
+    if (more) {
+        placePart(more, 0);
     }
 
     ChatLineContent* const notes = notesPart();

@@ -893,6 +893,7 @@ enum class Text
     ClearScreenAction,
     MessageUnknownFormat,
     MessageEdited,
+    MessageReadMore,
     ReplyUnknownSender,
     SpokenReply,
     ReplyToSelf,

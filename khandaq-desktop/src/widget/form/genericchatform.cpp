@@ -931,6 +931,23 @@ QString GenericChatForm::outgoingText() const
     return withQuote(*quotePreview, msg, isAction, isAction ? QString() : mentionBlockFor(msg));
 }
 
+QString GenericChatForm::draftText() const
+{
+    // Eight times the words a row shows: room for the runs of white space they shrink from.
+    constexpr int startChars = Air::draftWordsLimit * 8;
+    const QString start = msgEdit->textStart(startChars);
+    if (start.size() < startChars) {
+        return start;
+    }
+    // Words that reach as far as the row shows stay as they are whatever follows them, unless
+    // they end in the first half of a pair of code units, which the rest of the field decides on.
+    const QString words = Air::draftWords(start);
+    if (words.size() >= Air::draftWordsLimit && !words.back().isHighSurrogate()) {
+        return start;
+    }
+    return msgEdit->toPlainText();
+}
+
 QString GenericChatForm::mentionBlockFor(const QString& words) const
 {
     std::ignore = words;

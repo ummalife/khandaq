@@ -233,6 +233,13 @@ struct ComposeRoom
 
 ComposeRoom composeRoom(int byteCount, int limitBytes = composeLimitBytes);
 
+/**
+ * KHANDAQ (parity 28.11.2026): the bytes of text in UTF-8, as text.toUtf8().size() gives them
+ * (a lone surrogate as the question mark put in its place), counted without encoding: the counter
+ * asks at each key.
+ */
+int utf8Length(const QString& text);
+
 /** A key in groups of four, so two people can read it to each other: "7F3A 91C0 5D2E ...". */
 QStringList keyGroups(const QString& key, int size = 4);
 /** The groups in lines of perLine, joined by spaces and line breaks. */

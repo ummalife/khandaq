@@ -92,6 +92,11 @@ public:
      * this item. False while the text has not been laid out.
      */
     bool lastTextLine(QRectF* box, qreal* baseline) const;
+    /**
+     * KHANDAQ (parity 28.11.2026): the top of the line that holds the char at position, in the
+     * coordinates of this item; 0 while the text is not laid out.
+     */
+    qreal lineTopAt(int position) const;
     void mousePressEvent(QGraphicsSceneMouseEvent* event) final;
     void mouseReleaseEvent(QGraphicsSceneMouseEvent* event) final;
     void hoverMoveEvent(QGraphicsSceneHoverEvent* event) final;

@@ -36,6 +36,7 @@
 #include "src/grouplist.h"
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airlocation.h"
+#include "src/model/air/airlongtext.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/air/airvideoframe.h"
@@ -60,6 +61,7 @@
 #include <QGraphicsScene>
 #include <QImage>
 #include <QPainter>
+#include <QScrollBar>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QtTest/QtTest>
@@ -172,6 +174,29 @@ qreal columnEnd(qreal width)
 {
     return Space::s16 + qBound<qreal>(0, width - 2 * Space::s16, Size::textMeasure);
 }
+
+/** count paragraphs of about 100 chars, each a line of words with its number, as a long note. */
+QString longNote(int count)
+{
+    QString text;
+    for (int i = 0; i < count; ++i) {
+        if (i > 0) {
+            text += QLatin1Char('\n');
+        }
+        QString line = QStringLiteral("Paragraph %1").arg(i);
+        while (line.size() < 94) {
+            line += QStringLiteral(" words");
+        }
+        text += line;
+    }
+    return text;
+}
+
+/** The words of an entry, content 1, while they are a text. */
+Text* wordsOf(const ChatLine& entry)
+{
+    return qobject_cast<Text*>(entry.getContent(1));
+}
 } // namespace
 
 class TestAirEntryLayout : public QObject
@@ -204,6 +229,8 @@ private slots:
     void aCaptionStandsInThePhotosRun();
     void theListNamesWhoWroteLastInAGroupAndAPhotoByItsKind();
     void aVideoShowsItsFirstPictureWithAPlayMark();
+    void aLongTextShowsItsStartAndReadMoreTheRest();
+    void readMoreAndASearchShowTheRestInTheTranscript();
     void screenshots();
 
 private:
@@ -1147,6 +1174,267 @@ void TestAirEntryLayout::aVideoShowsItsFirstPictureWithAPlayMark()
     }
     settings->setThemeMode(Settings::ThemeMode::Light);
     AirStyle::instance().follow(*settings, style, nullptr);
+}
+
+/**
+ * @brief KHANDAQ (parity 28.11.2026, Android #247): words longer than 3,000 chars show their start,
+ * cut as on the phones, with an ellipsis, and Read more under the text and its time (DESIGN.md,
+ * the conversation), above the reactions; Copy takes them whole, a selection the words shown. Read
+ * more shows them all, and an edit then keeps them so. The pictures go to KHANDAQ_TRANSCRIPT_SHOTS
+ * when it names a folder.
+ */
+void TestAirEntryLayout::aLongTextShowsItsStartAndReadMoreTheRest()
+{
+    const QString note = longNote(300);
+    QVERIFY(note.size() > 29000);
+    const qreal width = 560;
+    Air::EntryMarks reacted;
+    reacted.react(QStringLiteral("person-1"), QStringLiteral("\U0001F44D"), true);
+    const ChatMessage::Ptr entry = message(member(QStringLiteral("Amina"), 2), note, reacted);
+    QVERIFY(entry->showsTextStart());
+    QCOMPARE(entry->textStartEnd(), Air::longTextHead(note).end);
+    QCOMPARE(note.at(entry->textStartEnd()), QLatin1Char('\n'));
+    QGraphicsScene scene;
+    entry->addToScene(&scene);
+    layOut(*entry, width);
+    Text* start = wordsOf(*entry);
+    if (!start) {
+        QFAIL("The words of the entry are no text");
+    }
+    QCOMPARE(start->getText(), note);
+    const qreal startHeight = entry->sceneBoundingRect().height();
+    // Read more under the words and their time, the reactions under it.
+    const AirReadMore* const more = partOf<AirReadMore>(*entry);
+    const ChatLineContent* const notes = partOf<AirEntryNotes>(*entry);
+    if (!more || !notes) {
+        QFAIL("A message has no place for Read more or its reactions");
+    }
+    QVERIFY(more->isShown());
+    QVERIFY(more->isVisible());
+    const Placed parts = placed(*entry);
+    const QRectF moreBox = more->sceneBoundingRect();
+    QVERIFY(moreBox.top() >= parts.body.bottom() - 0.01);
+    QVERIFY(moreBox.top() >= parts.time.bottom() - 0.01);
+    QVERIFY(notes->sceneBoundingRect().top() >= moreBox.bottom() - 0.01);
+    // Its words at the start edge, the 16 px margin, where the text starts.
+    const QRectF moreWords = more->textRect().translated(moreBox.topLeft());
+    QVERIFY(!moreWords.isEmpty());
+    QCOMPARE(moreWords.left(), parts.body.left());
+    QVERIFY(moreWords.width() < 200);
+    // A selection over all the words takes those shown and the ellipsis.
+    const QRectF box = start->sceneBoundingRect();
+    start->selectionStarted(box.topLeft() + QPointF(1, 1));
+    start->selectionMouseMove(box.bottomRight() - QPointF(1, 1));
+    const QString selected = start->getSelectedText();
+    QVERIFY2(selected.endsWith(QChar(0x2026)), qPrintable(selected.right(40)));
+    QCOMPARE(selected.left(selected.size() - 1), note.left(entry->textStartEnd()));
+    start->selectionCleared();
+
+    QVERIFY(entry->showWholeText(*smileys));
+    layOut(*entry, width);
+    QVERIFY(!entry->showsTextStart());
+    QCOMPARE(entry->textStartEnd(), -1);
+    Text* const whole = wordsOf(*entry);
+    if (!whole) {
+        QFAIL("The whole words are no text");
+    }
+    QCOMPARE(whole->getText(), note);
+    QVERIFY(!more->isShown());
+    QVERIFY(!more->isVisible());
+    QVERIFY(more->textRect().isNull());
+    const qreal wholeHeight = entry->sceneBoundingRect().height();
+    QVERIFY2(wholeHeight > 8 * startHeight,
+             qPrintable(QStringLiteral("start %1 px, whole %2 px").arg(startHeight).arg(wholeHeight)));
+    QVERIFY(!entry->showWholeText(*smileys));
+    // An edit keeps the words whole once Read more showed them so; a new entry shows the start.
+    QVERIFY(entry->updateMessage(note + QStringLiteral(" and more"), ChatMessage::NORMAL,
+                                 Air::EntryMarks{}, *smileys));
+    QVERIFY(!entry->showsTextStart());
+    QVERIFY(message(member(QStringLiteral("Amina"), 2), note)->showsTextStart());
+    // Words of 3,000 chars fit whole.
+    QVERIFY(!message(member(QStringLiteral("Amina"), 2), note.left(Air::longTextMaxChars))
+                 ->showsTextStart());
+    entry->removeFromScene();
+
+    const QString folder = qEnvironmentVariable("KHANDAQ_TRANSCRIPT_SHOTS");
+    if (folder.isEmpty()) {
+        return;
+    }
+    QVERIFY(QDir().mkpath(folder));
+    for (const bool dark : {false, true}) {
+        settings->setThemeMode(dark ? Settings::ThemeMode::Dark : Settings::ThemeMode::Light);
+        AirStyle::instance().follow(*settings, style, nullptr);
+        QDateTime when = fiveOClock;
+        const auto next = [&when]() {
+            when = when.addSecs(60);
+            return when;
+        };
+        std::vector<std::pair<ChatMessage::Ptr, bool>> entries;
+        entries.emplace_back(message(ours(Air::EntryStatus::Seen),
+                                     QStringLiteral("Can you send me the whole plan?"),
+                                     Air::EntryMarks{}, next()),
+                             true);
+        entries.emplace_back(message(member(QStringLiteral("Amina"), 2), note, reacted, next()),
+                             true);
+        entries.emplace_back(message(ours(Air::EntryStatus::Delivered),
+                                     QStringLiteral("Thank you, reading it now"), Air::EntryMarks{},
+                                     next()),
+                             true);
+        QGraphicsScene shot;
+        qreal y = Space::s8;
+        for (const auto& shown : entries) {
+            shown.first->addToScene(&shot);
+            layOut(*shown.first, width, shown.second);
+            shown.first->layout(width, QPointF(0, y));
+            y += shown.first->sceneBoundingRect().height();
+        }
+        // The end of the start, Read more, the reactions and what comes after: the top of the
+        // note is words.
+        const QRectF noteBox = entries[1].first->sceneBoundingRect();
+        const qreal top = noteBox.bottom() - 260;
+        const QRectF area(0, top, width, y + Space::s8 - top);
+        const qreal scale = 2;
+        QImage image(qCeil(area.width() * scale), qCeil(area.height() * scale),
+                     QImage::Format_ARGB32_Premultiplied);
+        image.setDevicePixelRatio(scale);
+        image.fill(AirStyle::instance().color(Color::Bg));
+        QPainter painter(&image);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setRenderHint(QPainter::TextAntialiasing);
+        shot.render(&painter, QRectF(QPointF(0, 0), area.size()), area);
+        painter.end();
+        const QString path = QDir(folder).filePath(
+            QStringLiteral("long-%1.png").arg(dark ? QStringLiteral("dark") : QStringLiteral("light")));
+        QVERIFY2(image.save(path), qPrintable(path));
+        for (const auto& shown : entries) {
+            shown.first->removeFromScene();
+        }
+    }
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    AirStyle::instance().follow(*settings, style, nullptr);
+}
+
+/**
+ * @brief KHANDAQ (parity 28.11.2026): in the transcript a click on Read more shows the whole text
+ * where its start was, the view staying where it is; a search whose match lies past the start of a
+ * long text shows all of it and brings the match into view.
+ */
+void TestAirEntryLayout::readMoreAndASearchShowTheRestInTheTranscript()
+{
+    MockSettings coreSettings;
+    MockBootstrapListGenerator noNodes;
+    const ToxCorePtr core = Core::makeToxCore({}, coreSettings, noNodes);
+    if (!core) {
+        QSKIP("No core for the transcript");
+    }
+    uint8_t bytes[ToxPk::size];
+    std::fill(std::begin(bytes), std::end(bytes), uint8_t{0x11});
+    const ToxPk amina(bytes);
+    FriendList friends;
+    GroupList groups;
+    friends.addFriend(1, amina, *settings)->setName(QStringLiteral("Amina"));
+    SessionChatLog log(*core, friends, groups);
+    const auto said = [&log, &amina](const QString& words, int secondsAgo) {
+        Message text;
+        text.content = words;
+        text.isAction = false;
+        text.timestamp = QDateTime::currentDateTime().addSecs(-secondsAgo);
+        log.onMessageReceived(amina, text);
+    };
+    QString searched = longNote(300);
+    const int needleAt = 20000;
+    searched.insert(needleAt, QStringLiteral("the needle we look for "));
+    const QString clicked = longNote(250);
+    said(searched, 30);
+    said(QStringLiteral("Two long notes for the trip"), 20);
+    said(clicked, 10);
+
+    ChatWidget transcript(log, *core, *documents, *smileys, *settings, style, messages, nullptr,
+                          ChatWidget::Kind::Person);
+    transcript.resize(560, 800);
+    // Shown, the transcript lays its lines out again at its width, and ends at the foot.
+    QSignalSpy laidOut(&transcript, &ChatWidget::renderFinished);
+    transcript.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&transcript));
+    QGraphicsScene* const stage = transcript.QGraphicsView::scene();
+    const auto wordsShowing = [stage](const QString& words) -> Text* {
+        for (QGraphicsItem* const item : stage->items()) {
+            if (item->type() != ChatLineContent::ChatLineContentType) {
+                continue;
+            }
+            auto* const text = qobject_cast<Text*>(static_cast<ChatLineContent*>(item));
+            if (text && text->getText() == words) {
+                return text;
+            }
+        }
+        return nullptr;
+    };
+    QTRY_VERIFY_WITH_TIMEOUT(!laidOut.isEmpty() && wordsShowing(clicked) && wordsShowing(searched),
+                             5000);
+
+    // The last entry ends in view, Read more under it.
+    Text* const start = wordsShowing(clicked);
+    if (!start) {
+        QFAIL("The clicked note is not in the transcript");
+    }
+    const AirReadMore* more = nullptr;
+    for (QGraphicsItem* const item : stage->items()) {
+        if (item->type() != ChatLineContent::ChatLineContentType || !item->isVisible()) {
+            continue;
+        }
+        const auto* const part = qobject_cast<const AirReadMore*>(static_cast<ChatLineContent*>(item));
+        if (part && part->isShown()
+            && std::abs(part->sceneBoundingRect().top() - start->sceneBoundingRect().bottom()) < 60) {
+            more = part;
+        }
+    }
+    if (!more) {
+        QFAIL("The clicked note has no Read more under it");
+    }
+    const QPointF moreWords = more->mapToScene(more->textRect().center());
+    const QPoint atMore = transcript.mapFromScene(moreWords);
+    QVERIFY2(transcript.viewport()->rect().contains(atMore),
+             qPrintable(QStringLiteral("%1,%2").arg(atMore.x()).arg(atMore.y())));
+    const qreal startTop = start->sceneBoundingRect().top();
+    const int scrolled = transcript.verticalScrollBar()->value();
+    const qreal startHeight = start->sceneBoundingRect().height();
+    QTest::mouseClick(transcript.viewport(), Qt::LeftButton, Qt::NoModifier, atMore);
+    // The whole words replace the start once the click is done with it.
+    const auto tallerThan = [&wordsShowing](const QString& words, qreal height) {
+        const Text* const text = wordsShowing(words);
+        return text && text->sceneBoundingRect().height() > 5 * height;
+    };
+    QTRY_VERIFY_WITH_TIMEOUT(tallerThan(clicked, startHeight), 5000);
+    Text* const whole = wordsShowing(clicked);
+    if (!whole) {
+        QFAIL("The clicked note left the transcript");
+    }
+    // The words go on where the start was: the view did not move to the end of the text.
+    QCOMPARE(whole->sceneBoundingRect().top(), startTop);
+    QCOMPARE(transcript.verticalScrollBar()->value(), scrolled);
+    QVERIFY(!more->isShown());
+
+    // The needle lies past the start of the first note: a search shows all of it.
+    const Text* const searchedStart = wordsShowing(searched);
+    if (!searchedStart) {
+        QFAIL("The searched note is not in the transcript");
+    }
+    const qreal searchedStartHeight = searchedStart->sceneBoundingRect().height();
+    transcript.startSearch(QStringLiteral("needle"), ParameterSearch());
+    QTRY_VERIFY_WITH_TIMEOUT(tallerThan(searched, searchedStartHeight), 5000);
+    Text* const found = wordsShowing(searched);
+    if (!found) {
+        QFAIL("The searched note left the transcript");
+    }
+    // The match is in view.
+    const qreal matchY = found->mapToScene(QPointF(0, found->lineTopAt(needleAt))).y();
+    const qreal viewTop = transcript.mapToScene(QPoint(0, 0)).y();
+    const qreal viewBottom = transcript.mapToScene(QPoint(0, transcript.viewport()->height())).y();
+    QVERIFY2(matchY >= viewTop && matchY < viewBottom,
+             qPrintable(QStringLiteral("match at %1, view %2 to %3")
+                            .arg(matchY)
+                            .arg(viewTop)
+                            .arg(viewBottom)));
 }
 
 void TestAirEntryLayout::screenshots()

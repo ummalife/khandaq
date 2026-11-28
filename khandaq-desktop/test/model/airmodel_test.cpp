@@ -358,6 +358,7 @@ private slots:
     void everyAirStringExistsInEveryLanguageWithTheSameArguments();
     void aScreenReaderHearsWhatARowShows();
     void aDraftShowsOnOneLine();
+    void aDraftReadsTheFieldOnlyAsFarAsTheRowGoes();
     void aScreenReaderHearsACardAMessageAndAnEntry();
 };
 
@@ -1567,6 +1568,57 @@ void TestAirModel::aDraftShowsOnOneLine()
     QCOMPARE(shown, before);
     QCOMPARE(Air::draftWords(before.left(Air::draftWordsLimit - 2) + face),
              before.left(Air::draftWordsLimit - 2) + face);
+}
+
+/**
+ * @brief KHANDAQ (parity 28.11.2026, Android #276): the words of a draft are read in one pass that
+ * stops where the row does; they are the words the whole field simplified and cut gave before.
+ */
+void TestAirModel::aDraftReadsTheFieldOnlyAsFarAsTheRowGoes()
+{
+    // As the row took them before: all of the field simplified, then cut, never half a pair.
+    const auto simplifiedAndCut = [](const QString& draft) {
+        QString words = draft.simplified();
+        if (words.size() > Air::draftWordsLimit) {
+            int end = Air::draftWordsLimit;
+            if (words.at(end - 1).isHighSurrogate()) {
+                --end;
+            }
+            words.truncate(end);
+        }
+        return words;
+    };
+    const QString parts[] = {QStringLiteral("a"),         QStringLiteral("word"),
+                             QStringLiteral(" "),         QStringLiteral("  "),
+                             QStringLiteral("\t"),        QStringLiteral("\n"),
+                             QStringLiteral("\r\n"),      QStringLiteral("\u00A0"),
+                             QStringLiteral("\u2028"),    QStringLiteral("\u3000"),
+                             QStringLiteral("слово"),     QStringLiteral("\U0001F600"),
+                             QStringLiteral("\U0001F44D\U0001F3FD"), QString(QChar(0xD83D)),
+                             QString(QChar(0xDE00))};
+    const int count = static_cast<int>(sizeof(parts) / sizeof(parts[0]));
+    quint32 seed = 2811;
+    // A small generator of its own, the same on every machine.
+    const auto nextPart = [&seed, count]() {
+        seed = seed * 1103515245u + 12345u;
+        return static_cast<int>((seed >> 16) % static_cast<quint32>(count));
+    };
+    for (int round = 0; round < 3000; ++round) {
+        QString draft;
+        const int length = round % 7 == 0 ? 2000 : 1 + round % 400;
+        while (draft.size() < length) {
+            draft += parts[nextPart()];
+        }
+        QCOMPARE(Air::draftWords(draft), simplifiedAndCut(draft));
+    }
+    // Words that end at the limit with the first half of a pair: cut before it only when more
+    // follows, as before.
+    const QString face = QStringLiteral("\U0001F600");
+    const QString before(Air::draftWordsLimit - 1, QLatin1Char('a'));
+    QCOMPARE(Air::draftWords(before + face + QStringLiteral("   ")),
+             simplifiedAndCut(before + face + QStringLiteral("   ")));
+    QCOMPARE(Air::draftWords(before + QChar(0xD83D) + QStringLiteral("   ")),
+             before + QChar(0xD83D));
 }
 
 void TestAirModel::aScreenReaderHearsACardAMessageAndAnEntry()

@@ -57,6 +57,7 @@ private slots:
     void awayTextCountsInWordsThatAgreeWithTheNumber();
     void hintSaysWhatHappensToAMessageSentNow();
     void counterAppearsInTheLastTenthOfTheRoom();
+    void theCounterCountsTheBytesAMessageEncodesTo();
     void trayHeadCountsTheMessages();
     void trayKeepsTheOrderTheMessagesWaited();
     void keyIsReadInGroupsOfFour();
@@ -432,6 +433,36 @@ void TestAirConversation::counterAppearsInTheLastTenthOfTheRoom()
     QCOMPARE(AirStrings::composeCounterText(120), QStringLiteral("осталось 120 байт"));
     QCOMPARE(AirStrings::composeCounterText(-6),
              QStringLiteral("на 6 байт больше одного сообщения: уйдёт частями"));
+}
+
+/**
+ * @brief KHANDAQ (parity 28.11.2026): the counter under the field counts the bytes of the text in
+ * UTF-8 without encoding it at each key, to the byte that the message takes, half pairs of code
+ * units included.
+ */
+void TestAirConversation::theCounterCountsTheBytesAMessageEncodesTo()
+{
+    const QChar high(0xD83D);
+    const QChar low(0xDE00);
+    const QString texts[] = {QString(),
+                             QStringLiteral("Salam, see you at five"),
+                             QStringLiteral("Ассаляму алейкум, до встречи"),
+                             QStringLiteral("词 한 كلمة \u00A0\u2028"),
+                             QString::fromUtf8("\xF0\x9F\x98\x80 \xF0\x9F\x91\xA8\xE2\x80\x8D\xF0\x9F\x91\xA9"),
+                             QString(high),
+                             QString(low),
+                             QStringLiteral("a") + high + QStringLiteral("b"),
+                             QString(low) + high + low + high,
+                             QString(QChar(0x7F)) + QChar(0x80) + QChar(0x7FF) + QChar(0x800)
+                                 + QChar(0xFFFF)};
+    for (const QString& text : texts) {
+        QCOMPARE(Air::utf8Length(text), text.toUtf8().size());
+    }
+    QString long30k;
+    for (int i = 0; i < 1000; ++i) {
+        long30k += QStringLiteral("Line %1 по-русски \U0001F600 ").arg(i);
+    }
+    QCOMPARE(Air::utf8Length(long30k), long30k.toUtf8().size());
 }
 
 void TestAirConversation::trayHeadCountsTheMessages()

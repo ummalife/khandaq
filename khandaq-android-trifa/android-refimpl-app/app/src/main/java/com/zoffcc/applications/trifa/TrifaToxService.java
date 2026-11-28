@@ -2082,12 +2082,13 @@ public class TrifaToxService extends Service
     {
         final long now_ms = SystemClock.elapsedRealtime();
         final boolean was_slow = RestrictedNetworkMode.MODE.resume(why, now_ms);
-        // docs/NETWORK.md rule 13: while the node is offline, whatever the pace was, start over at full speed: no
-        // rests, no failed passes, and a pass now with the backoff from its first step.
+        // docs/NETWORK.md rule 13: while the node is offline, whatever the pace was, a pass now with the backoff from
+        // its first step. The rests and failed passes are cleared at most once per 5 minutes (BootstrapPlanner.wake):
+        // while a message waits, wakes come every 15 to 25 s.
         if (is_tox_started && global_self_connection_status == TOX_CONNECTION_NONE.value)
         {
-            NetworkDiagnosticsLog.log("resume", why.name() + " was_slow=" + was_slow);
-            bootstrap_planner.startOver(now_ms);
+            final boolean started_over = bootstrap_planner.wake(now_ms);
+            NetworkDiagnosticsLog.log("resume", why.name() + " was_slow=" + was_slow + " started_over=" + started_over);
             ReconnectBackoffCoordinator.get().scheduleReconnect(ReconnectBackoffCoordinator.Reason.BACKGROUND_WAKE,
                                                                 true);
         }
@@ -2122,8 +2123,9 @@ public class TrifaToxService extends Service
                              || reason == ReconnectBackoffCoordinator.Reason.MANUAL))
         {
             // Another network, or the user asked: relays that failed before get their chance again at once (rule 13).
+            // On another network the handshakes begun on the old one leave the budget to it.
             final long now_ms = SystemClock.elapsedRealtime();
-            bootstrap_planner.startOver(now_ms);
+            bootstrap_planner.startOver(now_ms, reason == ReconnectBackoffCoordinator.Reason.NETWORK_CHANGE);
             // C5: and restricted-network passes go at full speed; another network gets its own 3 minutes.
             RestrictedNetworkMode.MODE.resume(reason == ReconnectBackoffCoordinator.Reason.NETWORK_CHANGE
                                               ? RestrictedNetworkMode.Resume.NETWORK_CHANGE

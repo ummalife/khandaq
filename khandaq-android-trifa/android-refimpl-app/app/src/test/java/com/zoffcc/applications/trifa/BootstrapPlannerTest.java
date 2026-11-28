@@ -327,7 +327,7 @@ public class BootstrapPlannerTest
         planner.plan(nodes, null, settle, false, true, true);
         assertTrue(planner.plan(nodes, null, 2 * settle, false, true, true).relays.isEmpty());
 
-        planner.startOver(2 * settle + 1);
+        planner.startOver(2 * settle + 1, false);
         assertEquals(1, planner.plan(nodes, null, 2 * settle + 1, false, true, true).relays.size());
     }
 
@@ -449,14 +449,139 @@ public class BootstrapPlannerTest
         final BootstrapPlanner.Pass ten = planner.plan(nodes, null, 10_000L, false, true, false);
         assertTrue(ten.relays.isEmpty());
         assertEquals(1, ten.settling);
-        // Starting over (another network, say) lifts the rests, not a handshake still going.
-        planner.startOver(12_000L);
+        // Starting over (the app in front, say) lifts the rests, not a handshake still going.
+        planner.startOver(12_000L, false);
         final BootstrapPlanner.Pass over = planner.plan(nodes, null, 12_000L, false, true, false);
         assertTrue(over.relays.isEmpty());
         assertEquals(1, over.settling);
         // Its time up, it comes again on its next port.
         assertEquals(Collections.singletonList(RU_V4 + ":33445"),
                      strings(planner.plan(nodes, null, 15_000L, false, true, false).relays));
+    }
+
+    @Test
+    public void relays_added_beside_three_connected_count_no_failure()
+    {
+        // toxcore gives an onion slot only while fewer than 3 are taken and closes a connected relay carrying no friend
+        // 10 s after it connected (kill_nonused_tcp), so one added beside 3 connected may be closed though it works.
+        final String[][] info = new String[8][];
+        final List<BootstrapPlanner.Row> tcp = new ArrayList<>();
+        for (int i = 0; i < 8; i++)
+        {
+            info[i] = new String[]{key(i), BootstrapPlanner.TIER_OTHER, String.valueOf(100 + i / 2)};
+            tcp.add(new BootstrapPlanner.Row("198.51.100." + (i + 1), 3389, key(i)));
+        }
+        final List<BootstrapPlanner.Node> nodes = BootstrapPlanner.nodes(info, null, NONE, tcp, NONE, NONE, V4);
+        final long settle = BootstrapPlanner.SETTLE_MS;
+        final String three = report("198.51.100.1 3389", "198.51.100.3 3389", "198.51.100.5 3389");
+        final BootstrapPlanner planner = new BootstrapPlanner();
+        long now = 0L;
+        // The 2 of the one ASN left come pass after pass, and never rest however often they do not connect.
+        for (int pass = 0; pass <= 2 * BootstrapPlanner.FAILED_PASSES_BEFORE_REST; pass++)
+        {
+            final BootstrapPlanner.Pass p = planner.plan(nodes, three, now, false, true, false);
+            assertEquals(Arrays.asList(key(6), key(7)), endpointKeys(p.relays));
+            assertEquals(0, p.resting);
+            now += settle;
+        }
+        // Beside fewer, an add that does not connect is a failure again: 2 passes later they rest.
+        final String one = report("198.51.100.1 3389");
+        assertEquals(6, planner.plan(nodes, one, now, false, true, false).relays.size());
+        planner.plan(nodes, one, now + settle, false, true, false);
+        assertEquals(6, planner.plan(nodes, one, now + 2 * settle, false, true, false).resting);
+    }
+
+    @Test
+    public void after_a_network_change_the_handshakes_begun_before_it_leave_the_budget_to_the_new_network()
+    {
+        final String[][] info = new String[12][];
+        final List<BootstrapPlanner.Row> tcp = new ArrayList<>();
+        for (int i = 0; i < 12; i++)
+        {
+            info[i] = new String[]{key(i), BootstrapPlanner.TIER_OTHER, String.valueOf(100 + i)};
+            tcp.add(new BootstrapPlanner.Row("198.51.100." + (i + 1), 3389, key(i)));
+        }
+        final List<BootstrapPlanner.Node> nodes = BootstrapPlanner.nodes(info, null, NONE, tcp, NONE, NONE, V4);
+        final List<String> firstSix = Arrays.asList(key(0), key(1), key(2), key(3), key(4), key(5));
+        final List<String> nextSix = Arrays.asList(key(6), key(7), key(8), key(9), key(10), key(11));
+
+        // The app in front 2 s after a pass, on the same network: its 6 handshakes go on, and fill the budget.
+        final BootstrapPlanner same = new BootstrapPlanner();
+        assertEquals(firstSix, endpointKeys(same.plan(nodes, null, 0L, false, true, false).relays));
+        same.startOver(2_000L, false);
+        final BootstrapPlanner.Pass front = same.plan(nodes, null, 2_000L, false, true, false);
+        assertTrue(front.relays.isEmpty());
+        assertEquals(6, front.settling);
+
+        // Another network 2 s after it: those went with the old network, so the new one gets 6 at once, not 14 s
+        // later. They are not added again before their time is up (rule 12).
+        final BootstrapPlanner moved = new BootstrapPlanner();
+        assertEquals(firstSix, endpointKeys(moved.plan(nodes, null, 0L, false, true, false).relays));
+        moved.startOver(2_000L, true);
+        final BootstrapPlanner.Pass after = moved.plan(nodes, null, 2_000L, false, true, false);
+        assertEquals(nextSix, endpointKeys(after.relays));
+        assertEquals(0, after.settling);
+        // The new network's own handshakes count as ever.
+        final BootstrapPlanner.Pass next = moved.plan(nodes, null, 3_000L, false, true, false);
+        assertTrue(next.relays.isEmpty());
+        assertEquals(6, next.settling);
+    }
+
+    @Test
+    public void a_handshake_begun_before_a_network_change_counts_no_failure()
+    {
+        final BootstrapPlanner planner = new BootstrapPlanner();
+        final List<BootstrapPlanner.Node> nodes = BootstrapPlanner.nodes(
+                null, null, NONE, rows(new BootstrapPlanner.Row(RU_V4, 3389, RU_KEY)), NONE, NONE, V4);
+        final long settle = BootstrapPlanner.SETTLE_MS;
+        assertEquals(1, planner.plan(nodes, null, 0L, false, true, false).relays.size());
+        planner.startOver(2_000L, true);
+        // Its time up it comes again, its handshake on the old network no failure; so one more is no rest yet.
+        assertEquals(1, planner.plan(nodes, null, settle, false, true, false).relays.size());
+        final BootstrapPlanner.Pass next = planner.plan(nodes, null, 2 * settle, false, true, false);
+        assertEquals(0, next.resting);
+        assertEquals(1, next.relays.size());
+        assertEquals(1, planner.plan(nodes, null, 3 * settle, false, true, false).resting);
+    }
+
+    @Test
+    public void wakes_21_s_apart_still_walk_past_the_head_of_the_list()
+    {
+        final String[][] info = new String[12][];
+        final List<BootstrapPlanner.Row> tcp = new ArrayList<>();
+        for (int i = 0; i < 12; i++)
+        {
+            info[i] = new String[]{key(i), BootstrapPlanner.TIER_OTHER, String.valueOf(100 + i)};
+            tcp.add(new BootstrapPlanner.Row("198.51.100." + (i + 1), 3389, key(i)));
+        }
+        final List<BootstrapPlanner.Node> nodes = BootstrapPlanner.nodes(info, null, NONE, tcp, NONE, NONE, V4);
+        final List<String> firstSix = Arrays.asList(key(0), key(1), key(2), key(3), key(4), key(5));
+        final List<String> nextSix = Arrays.asList(key(6), key(7), key(8), key(9), key(10), key(11));
+        final BootstrapPlanner planner = new BootstrapPlanner();
+
+        // A message waits: a push wake every 21 s, each with its pass at once. Only the first one starts over, so
+        // the head of the list fails twice, rests, and the third pass goes on to the next six.
+        final List<List<String>> passes = new ArrayList<>();
+        final List<Boolean> startedOver = new ArrayList<>();
+        for (int wake = 0; wake < 4; wake++)
+        {
+            final long now = wake * 21_000L;
+            startedOver.add(planner.wake(now));
+            passes.add(endpointKeys(planner.plan(nodes, null, now, false, true, false).relays));
+        }
+        assertEquals(Arrays.asList(firstSix, firstSix, nextSix, nextSix), passes);
+        assertEquals(Arrays.asList(true, false, false, false), startedOver);
+
+        // Five minutes on, a wake starts over again, and the head of the list has its chance again.
+        final long later = BootstrapPlanner.WAKE_START_OVER_MS;
+        assertTrue(planner.wake(later));
+        assertEquals(firstSix, endpointKeys(planner.plan(nodes, null, later, false, true, false).relays));
+
+        // Another network or "Reconnect" starts over every time, and a wake within 5 minutes of it does not.
+        final long moved = later + BootstrapPlanner.WAKE_START_OVER_MS;
+        planner.startOver(moved, true);
+        assertFalse(planner.wake(moved + 21_000L));
+        assertTrue(planner.wake(moved + BootstrapPlanner.WAKE_START_OVER_MS));
     }
 
     @Test

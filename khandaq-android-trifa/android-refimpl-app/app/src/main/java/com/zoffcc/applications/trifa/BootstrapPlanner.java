@@ -42,7 +42,10 @@ import java.util.regex.Pattern;
  * node itself is online. toxcore keeps that many relays it does not use (RECOMMENDED_FRIEND_TCP_CONNECTIONS) and closes
  * the others 10 s after they connect, so more would only be handshakes that toxcore throws away again. Offline, a
  * relay toxcore counts as connected may have frozen after its handshake, so every pass still adds 1 or 2 from other
- * ASNs; and a pass while offline never ends without a relay to try, resting or not ({@link #OFFLINE_RELAYS}).
+ * ASNs; and a pass while offline never ends without a relay to try, resting or not ({@link #OFFLINE_RELAYS}). Those
+ * added beside 3 connected count no failure: toxcore may close one although it works. After a network change the
+ * handshakes begun on the old network leave the budget to the new one, and a wake starts over at most once per 5
+ * minutes ({@link #wake}).
  */
 final class BootstrapPlanner
 {
@@ -66,6 +69,8 @@ final class BootstrapPlanner
     static final int OFFLINE_RELAYS = 2;
     /** Rule 9: a list without a fast set takes this many of its first TCP nodes as one. */
     static final int FALLBACK_FAST_NODES = 8;
+    /** Rule 13: the app in front and a push wake start over at most this often ({@link #wake}). */
+    static final long WAKE_START_OVER_MS = 5L * 60L * 1000L;
     static final double JITTER = 0.30;
 
     /** The address families the network reaches now (rule 7). */
@@ -214,9 +219,24 @@ final class BootstrapPlanner
         /** False from an add until it connected, or SETTLE_MS passed without it connecting. */
         boolean settled = true;
         long restUntilMs;
+        /**
+         * Its last add came beside ENOUGH_RELAYS connected ones (offline, rule 10). toxcore gives an onion slot only
+         * while fewer than 3 are taken (TCP_connection.c, NUM_ONION_TCP_CONNECTIONS) and closes a connected relay that
+         * carries no friend 10 s after it connected (kill_nonused_tcp), so this one may be closed although it works:
+         * not connecting proves nothing, and it counts no failure.
+         */
+        boolean spare;
+        /**
+         * Its handshake began on a network that has gone since (startOver with a new network): it takes no place in
+         * the budget, counts no failure, and is still not added again before SETTLE_MS (rule 12).
+         */
+        boolean stale;
     }
 
     private final Map<String, RelayState> states = new HashMap<>();
+    /** When startOver last ran, for {@link #wake}; nothing before the first one. */
+    private boolean startedOver;
+    private long startedOverAtMs;
     private int hostingCursor;
 
     // =============================================================================================
@@ -575,12 +595,13 @@ final class BootstrapPlanner
             hostingCursor = (hostingCursor + take) % hosting.size();
         }
 
+        // In their handshake, and in the budget and the ASN cap; not one begun on a network that has gone since.
         int settling = 0;
         final Map<String, Integer> perAsn = new HashMap<>();
         for (final Node n : nodes)
         {
             final RelayState s = states.get(n.key);
-            if (s != null && !s.settled)
+            if (s != null && !s.settled && !s.stale)
             {
                 settling++;
                 increment(perAsn, n.asnKey());
@@ -602,6 +623,8 @@ final class BootstrapPlanner
         {
             budget = MAX_NEW_RELAYS - settling;
         }
+        // Beside that many connected (offline only, as online the budget is 0) an add counts no failure.
+        final boolean spare = connectedCount >= ENOUGH_RELAYS;
         final Set<String> avoidAsns = online ? Collections.<String>emptySet() : connectedAsns;
         final List<Endpoint> added = new ArrayList<>();
         for (final Node n : nodes)
@@ -619,11 +642,11 @@ final class BootstrapPlanner
             {
                 continue;
             }
-            add(n, s, perAsn, added, nowMs);
+            add(n, s, perAsn, added, nowMs, spare);
         }
 
         // Rule 11: offline, a pass never ends with no relay to try. When every one rests, the ones whose rest ends
-        // first, under the same caps; they keep their rest, and a failure counts as before.
+        // first, under the same caps; they keep their rest, and are judged as any other add.
         if (relays && !online && settling == 0 && added.isEmpty())
         {
             final List<Node> waiting = new ArrayList<>();
@@ -646,7 +669,7 @@ final class BootstrapPlanner
                 }
                 if (count(perAsn, n.asnKey()) < MAX_NEW_RELAYS_PER_ASN)
                 {
-                    add(n, states.get(n.key), perAsn, added, nowMs);
+                    add(n, states.get(n.key), perAsn, added, nowMs, spare);
                 }
             }
         }
@@ -661,20 +684,27 @@ final class BootstrapPlanner
                && !avoidAsns.contains(n.asnKey());
     }
 
-    /** Adds a relay on its next endpoint (rule 2); it is in its handshake from now. */
+    /**
+     * Adds a relay on its next endpoint (rule 2); it is in its handshake from now.
+     *
+     * @param spare beside ENOUGH_RELAYS connected ones: it counts no failure ({@link RelayState#spare})
+     */
     private static void add(final Node n, final RelayState s, final Map<String, Integer> perAsn,
-                            final List<Endpoint> added, final long nowMs)
+                            final List<Endpoint> added, final long nowMs, final boolean spare)
     {
         increment(perAsn, n.asnKey());
         added.add(n.relay.get(s.tries % n.relay.size()));
         s.tries++;
         s.addedAtMs = nowMs;
         s.settled = false;
+        s.spare = spare;
+        s.stale = false;
     }
 
     /**
-     * Judges the relays added before: connected, or failed once SETTLE_MS went by without it. A relay that failed
-     * FAILED_PASSES_BEFORE_REST passes rests REST_MS. Returns how many rest now, out of their handshake.
+     * Judges the relays added before: connected, or failed once SETTLE_MS went by without it, unless it was a spare or
+     * a stale add. A relay that failed FAILED_PASSES_BEFORE_REST passes rests REST_MS. Returns how many rest now, out
+     * of their handshake.
      */
     private int judge(final Set<String> connected, final long nowMs)
     {
@@ -691,11 +721,14 @@ final class BootstrapPlanner
             else if (!s.settled && nowMs - s.addedAtMs >= SETTLE_MS)
             {
                 s.settled = true;
-                s.failedPasses++;
-                if (s.failedPasses >= FAILED_PASSES_BEFORE_REST)
+                if (!s.spare && !s.stale)
                 {
-                    s.failedPasses = 0;
-                    s.restUntilMs = nowMs + REST_MS;
+                    s.failedPasses++;
+                    if (s.failedPasses >= FAILED_PASSES_BEFORE_REST)
+                    {
+                        s.failedPasses = 0;
+                        s.restUntilMs = nowMs + REST_MS;
+                    }
                 }
             }
             if (s.settled && s.restUntilMs > nowMs)
@@ -718,18 +751,46 @@ final class BootstrapPlanner
     }
 
     /**
-     * Rule 13: another network, the app in front, a push wake or the user asking: what failed before may work now, so
-     * nothing rests and no failed pass counts. A relay added less than SETTLE_MS ago stays in its handshake (rule
-     * 12): toxcore still holds it and would drop it if it came again. Each relay keeps its place in its endpoints.
+     * Rule 13: another network or the user asking, every time, and a wake now and then ({@link #wake}): what failed
+     * before may work now, so nothing rests and no failed pass counts. A relay added less than SETTLE_MS ago stays in
+     * its handshake (rule 12): toxcore still holds it and would drop it if it came again. Each relay keeps its place in
+     * its endpoints.
+     *
+     * @param newNetwork another network: a handshake begun before it went with the old one, so it leaves the budget
+     *                   to the new network and counts no failure ({@link RelayState#stale})
      */
-    synchronized void startOver(final long nowMs)
+    synchronized void startOver(final long nowMs, final boolean newNetwork)
     {
         for (final RelayState s : states.values())
         {
             s.settled = s.settled || nowMs - s.addedAtMs >= SETTLE_MS;
+            if (newNetwork && !s.settled)
+            {
+                s.stale = true;
+            }
             s.failedPasses = 0;
             s.restUntilMs = 0L;
         }
+        startedOver = true;
+        startedOverAtMs = nowMs;
+    }
+
+    /**
+     * Rule 13: the app came to the front or a push woke it while the node is offline. It starts over only when
+     * nothing did for WAKE_START_OVER_MS: wakes come every 15 to 25 s while a message waits, and starting over on each
+     * would clear every failure before a relay could rest, while rests are what take a pass past the head of the
+     * list. The caller asks for a pass at once either way.
+     *
+     * @return whether it started over
+     */
+    synchronized boolean wake(final long nowMs)
+    {
+        if (startedOver && nowMs - startedOverAtMs < WAKE_START_OVER_MS)
+        {
+            return false;
+        }
+        startOver(nowMs, false);
+        return true;
     }
 
     // =============================================================================================

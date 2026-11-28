@@ -231,18 +231,22 @@ public class RestrictedNetworkModeTest
         assertFalse(pass, pass.contains("+pass.relays+"));
 
         final String attempt = body(service, "staticvoidon_network_reconnect_attempt(");
+        // Rule 13: another network and "Reconnect" start over every time; another network also lets the handshakes
+        // begun on the old one out of the budget.
         assertTrue(attempt, attempt.contains("finallongnow_ms=SystemClock.elapsedRealtime();"
-                                             + "bootstrap_planner.startOver(now_ms);"
+                                             + "bootstrap_planner.startOver(now_ms,reason=="
+                                             + "ReconnectBackoffCoordinator.Reason.NETWORK_CHANGE);"
                                              + "RestrictedNetworkMode.MODE.resume("));
-        // Rule 13: the foreground and a push wake start over at full speed whenever the node is offline, whatever
-        // the pace was; not only when the passes were slow.
+        // The foreground and a push wake, whenever the node is offline and whatever the pace was, a pass at once
+        // with the backoff from its first step; they start over through wake(), at most once per 5 minutes.
         final String resume = body(service, "privatestaticvoidresume_full_speed(");
         assertFalse(resume, resume.contains("if(RestrictedNetworkMode.MODE.resume("));
+        assertFalse(resume, resume.contains("startOver("));
         assertTrue(resume, resume.contains("finalbooleanwas_slow=RestrictedNetworkMode.MODE.resume(why,now_ms);"
                                            + "if(is_tox_started&&global_self_connection_status"
-                                           + "==TOX_CONNECTION_NONE.value){"));
-        assertTrue(resume, resume.contains("bootstrap_planner.startOver(now_ms);"
-                                           + "ReconnectBackoffCoordinator.get().scheduleReconnect("
+                                           + "==TOX_CONNECTION_NONE.value){"
+                                           + "finalbooleanstarted_over=bootstrap_planner.wake(now_ms);"));
+        assertTrue(resume, resume.contains("ReconnectBackoffCoordinator.get().scheduleReconnect("
                                            + "ReconnectBackoffCoordinator.Reason.BACKGROUND_WAKE,true);}"));
 
         final String band = bare(AntispamOnRequestTest.code(source("AirBand.java")));

@@ -24,12 +24,14 @@
 #include "toxstring.h"
 #include "src/persistence/settings.h"
 #include "src/model/air/airmedia.h"
+#include "src/model/air/airmessagemarks.h"
 #include "src/model/status.h"
 #include "src/model/toxclientstandards.h"
 #include "util/compatiblerecursivemutex.h"
 #include "util/toxcoreerrorparser.h"
 
 #include <QBuffer>
+#include <QDateTime>
 #include <QDebug>
 #include <QDir>
 #include <QFile>
@@ -189,7 +191,7 @@ void CoreFile::sendAvatarFile(uint32_t friendId, const QByteArray& data)
 }
 
 void CoreFile::sendFile(uint32_t friendId, QString filename, QString filePath,
-                        long long filesize, const QByteArray& fileId)
+                        long long filesize, const QByteArray& fileId, const QString& replyHeader)
 {
     QMutexLocker locker{coreLoopLock};
 
@@ -204,6 +206,7 @@ void CoreFile::sendFile(uint32_t friendId, QString filename, QString filePath,
         return;
     }
     file.stamp = Air::fileStampAt(filePath);
+    file.replyHeader = replyHeader;
     Tox_Err_File_Send sendErr;
     const uint8_t* const sameId = toxFileId(fileId);
     uint32_t fileNum = tox_file_send(tox, friendId, TOX_FILE_KIND_DATA, filesize,
@@ -226,8 +229,32 @@ void CoreFile::sendFile(uint32_t friendId, QString filename, QString filePath,
     }
 
     addFile(friendId, fileNum, file);
+    sendFileReply(friendId, file);
 
     emit fileSendStarted(file);
+}
+
+void CoreFile::sendFileReply(uint32_t friendId, const ToxFile& file)
+{
+    if (file.replyHeader.isEmpty()) {
+        return;
+    }
+    Air::FileReply reply;
+    reply.fileId = file.resumeFileId;
+    reply.time = static_cast<quint32>(QDateTime::currentSecsSinceEpoch());
+    reply.head = file.replyHeader;
+    const QByteArray packet = Air::friendFileReplyPacket(reply);
+    if (packet.isEmpty()) {
+        qWarning() << "sendFileReply: the reply of a file is no head of a reply alone";
+        return;
+    }
+    Tox_Err_Friend_Custom_Packet error;
+    if (!tox_friend_send_lossless_packet(tox, friendId,
+                                         reinterpret_cast<const uint8_t*>(packet.constData()),
+                                         static_cast<size_t>(packet.size()), &error)) {
+        qDebug() << "sendFileReply: the reply of a file did not go to friend" << friendId
+                 << "error" << error;
+    }
 }
 
 void CoreFile::pauseResumeFile(uint32_t friendId, uint32_t fileId)
@@ -1007,6 +1034,8 @@ void CoreFile::offerAgain(uint32_t friendId, qint64 backMs)
         // It goes on from where the receiver asks (onFileDataCallback); its progress and hash stay
         // until then, and both go on if that is where it stopped.
         addFile(friendId, fileNum, file);
+        // KHANDAQ (28.11.2026): and its reply again, behind the new offer.
+        sendFileReply(friendId, file);
         qDebug() << "offerAgain: file" << friendId << ':' << fileNum
                  << "offered again with its own id";
         emit fileSendStarted(file);

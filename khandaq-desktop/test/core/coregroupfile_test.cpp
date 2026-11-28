@@ -21,6 +21,8 @@
 #include "mock/mockcoresettings.h"
 #include "src/core/core.h"
 #include "src/core/khandaqlimits.h"
+#include "src/model/air/airmessagemarks.h"
+#include "src/model/air/airmodel.h"
 
 #include <QDateTime>
 #include <QSignalSpy>
@@ -137,6 +139,7 @@ private slots:
     void aBeginThatComesAgainChangesNothing();
     void aFileWhoseSenderStaysAwayIsGivenUpUntilItComesAgain();
     void aRequestForAFileThatIsNotOursIsDropped();
+    void aFileSentAsAReplyKeepsItsReply();
 
 private:
     ToxCorePtr makeCore();
@@ -611,6 +614,60 @@ void TestCoreGroupFile::aRequestForAFileThatIsNotOursIsDropped()
     // Nothing of our file changed: it waits for the loop as it did.
     QCOMPARE(failed.count(), 0);
     QCOMPARE(started.count(), 1);
+}
+
+/**
+ * KHANDAQ (28.11.2026): a file of ours sent as a reply (SPEC 28.11, item 2) keeps the head of the
+ * reply from the window's thread to the entry the window makes of it, a file of one packet and a
+ * chunked one alike (its 0x45 goes to the group after the 0x11 or the BEGIN). A 0x45 from a member
+ * toxcore cannot name, or from ourselves, tells the window nothing.
+ */
+void TestCoreGroupFile::aFileSentAsAReplyKeepsItsReply()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const int group = core->createGroup(QStringLiteral("Files"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(group >= 0);
+    Air::ReplyMeta meta;
+    meta.localId = 42;
+    meta.authorKey = QStringLiteral("A1B2C3D4");
+    meta.timeMs = 1795867200000;
+    meta.authorName = QStringLiteral("Amina");
+    meta.words = QStringLiteral("See you at five");
+    const QString head = Air::replyHead(meta);
+    QSignalSpy started(core.get(), &Core::groupFileSendStarted);
+    QSignalSpy sent(core.get(), &Core::groupFileSent);
+
+    const QString note =
+        writeFile(QStringLiteral("note.txt"), static_cast<qint64>(NGC_SINGLE_PKT_MAX_FILESIZE));
+    QVERIFY(core->sendGroupFileFromPath(group, QStringLiteral("note.txt"), note, head));
+    QCOMPARE(sent.count(), 1);
+    QCOMPARE(sent.at(0).at(5).toString(), head);
+    const QString video = writeFile(QStringLiteral("video.mp4"), 3 * payload + 5);
+    QVERIFY(core->sendGroupFileFromPath(group, QStringLiteral("video.mp4"), video, head));
+    QCOMPARE(started.count(), 1);
+    QCOMPARE(started.at(0).at(5).toString(), head);
+    // One sent as no reply carries none.
+    QVERIFY(core->sendGroupFileFromPath(group, QStringLiteral("note.txt"), note));
+    QCOMPARE(sent.count(), 2);
+    QVERIFY(sent.at(1).at(5).toString().isEmpty());
+
+    Air::FileReply reply;
+    reply.fileId = sent.at(0).at(4).toByteArray();
+    reply.time = 1795867200;
+    reply.head = head;
+    const QByteArray packet = Air::groupFileReplyPacket(reply);
+    QVERIFY(!packet.isEmpty());
+    QSignalSpy replied(core.get(), &Core::groupFileReplyReceived);
+    Tox_Err_Group_Self_Query selfError;
+    const uint32_t self =
+        tox_group_self_get_peer_id(core->getTox(), static_cast<uint32_t>(group), &selfError);
+    for (const uint32_t peer : {self, self + 1}) {
+        core->handleGroupFileReply(static_cast<uint32_t>(group), peer,
+                                   reinterpret_cast<const uint8_t*>(packet.constData()),
+                                   static_cast<size_t>(packet.size()));
+    }
+    QCOMPARE(replied.count(), 0);
 }
 
 QTEST_GUILESS_MAIN(TestCoreGroupFile)

@@ -133,4 +133,12 @@ struct ToxFile
     bool relayed = false;
     /** KHANDAQ (0.2.57): of a file of the person, what tells the file it goes to (Stamp). */
     Stamp stamp;
+    /**
+     * KHANDAQ (28.11.2026): the head of the reply the file was sent as (Air::FileReply), which its
+     * entry draws as a quote over it; empty for a file sent as no reply. Ours carries it from the
+     * send on and goes with it each time the file is offered (packet 191); one of the person or of a
+     * member takes it when their 191 or 0x45 comes. The history row keeps no place for it: the
+     * entry store keeps it (Air::EntryMarksStore::fileReply).
+     */
+    QString replyHeader;
 };

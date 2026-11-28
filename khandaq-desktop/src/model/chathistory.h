@@ -72,6 +72,11 @@ public:
     bool isCancelled(ChatLogIdx idx) const override;
     /** KHANDAQ (0.2.63): and keeps our reaction in the entry store, as the others' are kept. */
     bool toggleOwnReaction(ChatLogIdx idx, const QString& emoji, QString* ownAfter) override;
+    /**
+     * KHANDAQ (28.11.2026): the history keeps the new words, as it keeps an edit by someone else
+     * (applyEffect), and the entry store the mark "edited", after a restart too.
+     */
+    bool editOwnText(ChatLogIdx idx, const QString& raw, quint32 time) override;
 
     /** The messages to one person that have not reached them, oldest first; none for a group. */
     QVector<QueuedMessage> queuedMessages() const;
@@ -96,6 +101,14 @@ public:
      */
     bool isDeleted(const ToxPk& author, Air::MessageEffect::Anchor anchor,
                    const QByteArray& anchorId) const;
+    /**
+     * KHANDAQ (28.11.2026): the reply a file of sender was sent as (packet 191 or 0x45, SPEC 28.11
+     * item 2): their entry of that file shows it as a quote, and the entry store keeps it. One
+     * whose entry is not shown yet waits for it a while (Air::FileReplyWaits); an entry of ours,
+     * or one that has its reply already, takes none.
+     * @return Whether an entry took it now
+     */
+    bool applyFileReply(const ToxPk& sender, const Air::FileReply& reply);
 
     /**
      * KHANDAQ (0.2.57): read receipts between two people. The time, by our clock, of our own
@@ -187,6 +200,13 @@ private:
     void eraseUnloaded(const ToxPk& author, const Air::MessageEffect& effect);
     /** KHANDAQ (0.2.57): the msgV3 id the history keeps for a message: one between two people. */
     QByteArray msgV3IdOf(const Message& message) const;
+    /**
+     * KHANDAQ (28.11.2026): the entry store keeps the reply a file was sent as, by its id and
+     * whose file it is (Air::fileReplyKey): author is who sent it, an empty key for ours.
+     */
+    void keepFileReply(const QByteArray& fileId, const ToxPk& author, const QString& head);
+    /** The key Air::fileReplyKey makes for the file of author, an empty key for ours. */
+    static QString authorKeyOf(const ToxPk& author);
     /** The time of our message a read receipt names, among those the log holds; -1 for none. */
     qint64 loggedItemTime(const ToxPk& selfPk, const Air::SeenAnchor& anchor) const;
     /**
@@ -259,4 +279,6 @@ private:
      * the path and the stamp it has.
      */
     QHash<QByteArray, QPair<QString, ToxFile::Stamp>> underwayFiles;
+    /** KHANDAQ (28.11.2026): the replies of files whose entries were not shown yet. */
+    Air::FileReplyWaits fileReplyWaits;
 };

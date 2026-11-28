@@ -1089,6 +1089,11 @@ void Core::onGroupCustomPacket(Tox* tox, uint32_t groupId, uint32_t peerId, cons
         }
         return;
     }
+    // KHANDAQ (28.11.2026): the reply a file of the member was sent as (0x45).
+    if (Air::isGroupFileReplyPacket(data, length)) {
+        core->handleGroupFileReply(groupId, peerId, data, length);
+        return;
+    }
     core->handleNgcFileTransferPacket(groupId, peerId, data, length, false);
 }
 
@@ -1111,7 +1116,29 @@ void Core::onGroupCustomPrivatePacket(Tox* tox, uint32_t groupId, uint32_t peerI
         core->handleGroupContactPacket(groupId, peerId, data, length);
         return;
     }
+    // KHANDAQ (28.11.2026): the reply of a file whose BEGIN its sender sent to us alone (0x45).
+    if (Air::isGroupFileReplyPacket(data, length)) {
+        core->handleGroupFileReply(groupId, peerId, data, length);
+        return;
+    }
     core->handleNgcFileTransferPacket(groupId, peerId, data, length, true);
+}
+
+/**
+ * @brief KHANDAQ (28.11.2026): the reply a file of a member was sent as (0x45), to the group or to
+ * us alone. The sender is resolved now, as for an edit: toxcore reuses peer ids.
+ */
+void Core::handleGroupFileReply(uint32_t groupId, uint32_t peerId, const uint8_t* data,
+                                size_t length)
+{
+    const int group = static_cast<int>(groupId);
+    const ToxPk sender = getGroupPeerPk(group, static_cast<int>(peerId));
+    if (sender.isEmpty() || sender == getGroupSelfPublicKey(group)) {
+        return;
+    }
+    emit groupFileReplyReceived(group, sender,
+                                QByteArray(reinterpret_cast<const char*>(data),
+                                           static_cast<int>(length)));
 }
 
 void Core::onGroupPeerNameChange(Tox* tox, uint32_t groupId, uint32_t peerId, const uint8_t* name,
@@ -1184,6 +1211,14 @@ void Core::onLosslessPacket(Tox* tox, uint32_t friendId,
     if (Air::isSeenPacket(data, length)) {
         emit core->friendSeenReceived(friendId, QByteArray(reinterpret_cast<const char*>(data),
                                                            static_cast<int>(length)));
+        return;
+    }
+    // KHANDAQ (28.11.2026): the reply a file of the friend was sent as (191), of any shape: the
+    // window reads it, and drops one it cannot.
+    if (Air::isFriendFileReplyPacket(data, length)) {
+        emit core->friendFileReplyReceived(friendId,
+                                           QByteArray(reinterpret_cast<const char*>(data),
+                                                      static_cast<int>(length)));
         return;
     }
     core->ext->onLosslessPacket(friendId, data, length);
@@ -4004,12 +4039,12 @@ void Core::askForMissingChunks(uint32_t groupId, uint32_t senderPeer, const QByt
  * @brief Send a file into an NGC group (single pkt 0x11 or chunked 0x12/0x13 for larger files).
  */
 bool Core::sendGroupFile(int groupId, const QString& fileName, const QString& localPath,
-                         const QByteArray& fileData)
+                         const QByteArray& fileData, const QString& replyHeader)
 {
     QMutexLocker ml{&coreLoopLock};
 
     if (fileData.isEmpty()) {
-        return sendGroupFileFromPath(groupId, fileName, localPath);
+        return sendGroupFileFromPath(groupId, fileName, localPath, replyHeader);
     }
 
     if (static_cast<uint64_t>(fileData.size()) > KHANDAQ_MAX_FILE_TRANSFER_BYTES) {
@@ -4018,7 +4053,7 @@ bool Core::sendGroupFile(int groupId, const QString& fileName, const QString& lo
     }
 
     if (static_cast<size_t>(fileData.size()) > NGC_SINGLE_PKT_MAX_FILESIZE) {
-        return sendGroupFileFromPath(groupId, fileName, localPath);
+        return sendGroupFileFromPath(groupId, fileName, localPath, replyHeader);
     }
 
     QByteArray packet;
@@ -4043,13 +4078,16 @@ bool Core::sendGroupFile(int groupId, const QString& fileName, const QString& lo
                    << static_cast<int>(error);
         return false;
     }
+    // KHANDAQ (28.11.2026): the reply it goes as, right after it (SPEC 28.11, item 2).
+    sendGroupFileReply(static_cast<uint32_t>(groupId), msgId, replyHeader);
 
     ngcFileMsgIdSeen(msgId);
-    emit groupFileSent(groupId, fileName, localPath, fileData.size(), msgId);
+    emit groupFileSent(groupId, fileName, localPath, fileData.size(), msgId, replyHeader);
     return true;
 }
 
-bool Core::sendGroupFileFromPath(int groupId, const QString& fileName, const QString& localPath)
+bool Core::sendGroupFileFromPath(int groupId, const QString& fileName, const QString& localPath,
+                                 const QString& replyHeader)
 {
     // KHANDAQ (internal audit 2026-08-22): every other entry point into toxcore takes this lock; this
     // one did not, so a group file sent from the GUI thread raced tox_iterate on the core thread.
@@ -4079,7 +4117,7 @@ bool Core::sendGroupFileFromPath(int groupId, const QString& fileName, const QSt
     if (static_cast<uint64_t>(fileSize) <= NGC_SINGLE_PKT_MAX_FILESIZE) {
         const QByteArray payload = in.readAll();
         in.close();
-        return sendGroupFile(groupId, wireName, localPath, payload);
+        return sendGroupFile(groupId, wireName, localPath, payload, replyHeader);
     }
     in.close();
 
@@ -4091,6 +4129,7 @@ bool Core::sendGroupFileFromPath(int groupId, const QString& fileName, const QSt
     send.fileName = wireName;
     send.localPath = localPath;
     send.size = fileSize;
+    send.replyHeader = replyHeader;
     if (send.chatId.isEmpty()) {
         return false;
     }
@@ -4105,7 +4144,7 @@ bool Core::sendGroupFileFromPath(int groupId, const QString& fileName, const QSt
     groupFileQueue.setMembers(groupId, groupFileMembers(groupId), monotonicMs());
     outgoingGroupFiles.insert(msgId, send);
     ngcFileMsgIdSeen(msgId);
-    emit groupFileSendStarted(groupId, wireName, localPath, fileSize, msgId);
+    emit groupFileSendStarted(groupId, wireName, localPath, fileSize, msgId, replyHeader);
     return true;
 }
 
@@ -4146,6 +4185,9 @@ bool Core::sendGroupFileBegin(OutgoingGroupFile& send, const QByteArray& fileId)
                    << static_cast<int>(error);
         return false;
     }
+    // KHANDAQ (28.11.2026): the reply it goes as, after each BEGIN: a file that starts again
+    // starts for members that may not have had the first one.
+    sendGroupFileReply(static_cast<uint32_t>(send.group), fileId, send.replyHeader);
     send.file = source;
     return true;
 }
@@ -4266,7 +4308,8 @@ bool Core::sendQueuedGroupFilePacket(const Air::GroupFileQueue::Packet& packet, 
         const OutgoingGroupFile done = send;
         outgoingGroupFiles.erase(it);
         keepSentGroupFile(packet.fileId, done, nowMs);
-        emit groupFileSent(done.group, done.fileName, done.localPath, done.size, packet.fileId);
+        emit groupFileSent(done.group, done.fileName, done.localPath, done.size, packet.fileId,
+                           done.replyHeader);
     } else if (nowMs - send.toldMs >= groupFileProgressMs) {
         send.toldMs = nowMs;
         emit groupFileSendProgress(packet.fileId, groupFileQueue.bytesSent(packet.fileId));
@@ -4383,11 +4426,13 @@ void Core::answerGroupFileRequest(uint32_t groupId, uint32_t peerId, const uint8
     resend.localPath = known.localPath;
     resend.size = known.size;
     resend.plan = plan;
+    resend.replyHeader = known.replyHeader;
     groupFileResends.append(resend);
 }
 
 void Core::restoreSentGroupFile(int groupnumber, const QByteArray& chatId, const QByteArray& fileId,
-                                const QString& fileName, const QString& localPath, qint64 size)
+                                const QString& fileName, const QString& localPath, qint64 size,
+                                const QString& replyHeader)
 {
     QMutexLocker ml{&coreLoopLock};
     const QList<Air::SentFileLookups::Request> requests = sentGroupFileLookups.found(fileId);
@@ -4397,6 +4442,7 @@ void Core::restoreSentGroupFile(int groupnumber, const QByteArray& chatId, const
     kept.fileName = fileName;
     kept.localPath = localPath;
     kept.size = size;
+    kept.replyHeader = replyHeader;
     // Only a file that went in chunks: a member gets a file of one packet whole or not at all.
     if (static_cast<uint64_t>(qMax(qint64{0}, size)) <= NGC_SINGLE_PKT_MAX_FILESIZE
         || static_cast<uint64_t>(size) > KHANDAQ_MAX_FILE_TRANSFER_BYTES || chatId.isEmpty()
@@ -4500,6 +4546,9 @@ void Core::sendGroupFileResend(int index, qint64 nowMs, bool relayed)
     }
     resend.refusedSinceMs = -1;
     if (resend.plan.begin) {
+        // KHANDAQ (28.11.2026): a member that gets the file again from its BEGIN gets its reply
+        // too, to them alone as the BEGIN went.
+        sendGroupFileReplyTo(group, peer, resend.fileId, resend.replyHeader);
         resend.plan.begin = false;
     } else {
         ++resend.plan.next;
@@ -4510,6 +4559,67 @@ void Core::sendGroupFileResend(int index, qint64 nowMs, bool relayed)
     }
     // The other resends take their turn before its next packet.
     groupFileResends.move(index, groupFileResends.size() - 1);
+}
+
+namespace {
+/** KHANDAQ (28.11.2026): the 0x45 of a file of ours sent as a reply; empty for one sent as none. */
+QByteArray groupFileReplyOf(const QByteArray& fileId, const QString& replyHeader)
+{
+    if (replyHeader.isEmpty()) {
+        return QByteArray();
+    }
+    Air::FileReply reply;
+    reply.fileId = fileId;
+    reply.time = static_cast<quint32>(QDateTime::currentSecsSinceEpoch());
+    reply.head = replyHeader;
+    const QByteArray packet = Air::groupFileReplyPacket(reply);
+    if (packet.isEmpty()) {
+        qWarning() << "The reply of a group file is no head of a reply alone; it does not go";
+    }
+    return packet;
+}
+} // namespace
+
+/**
+ * @brief KHANDAQ (28.11.2026): the reply a file of ours goes as (0x45), to the whole group right
+ * after its 0x11 or its BEGIN went; nothing for a file sent as no reply. The members read it once
+ * they have the entry of the file (SPEC 28.11, item 2). Called with coreLoopLock held.
+ */
+void Core::sendGroupFileReply(uint32_t groupId, const QByteArray& fileId, const QString& replyHeader)
+{
+    const QByteArray packet = groupFileReplyOf(fileId, replyHeader);
+    if (packet.isEmpty()) {
+        return;
+    }
+    Tox_Err_Group_Send_Custom_Packet error;
+    tox_group_send_custom_packet(tox.get(), groupId, true,
+                                 reinterpret_cast<const uint8_t*>(packet.constData()),
+                                 static_cast<size_t>(packet.size()), &error);
+    if (error != TOX_ERR_GROUP_SEND_CUSTOM_PACKET_OK) {
+        qDebug() << "sendGroupFileReply: the group refused the reply of a file, error"
+                 << static_cast<int>(error);
+    }
+}
+
+/**
+ * @brief KHANDAQ (28.11.2026): as sendGroupFileReply, to the one member a BEGIN went to alone (a
+ * resend that member asked for with 0x14). Called with coreLoopLock held.
+ */
+void Core::sendGroupFileReplyTo(uint32_t groupId, uint32_t peerId, const QByteArray& fileId,
+                                const QString& replyHeader)
+{
+    const QByteArray packet = groupFileReplyOf(fileId, replyHeader);
+    if (packet.isEmpty()) {
+        return;
+    }
+    Tox_Err_Group_Send_Custom_Private_Packet error;
+    tox_group_send_custom_private_packet(tox.get(), groupId, peerId, true,
+                                         reinterpret_cast<const uint8_t*>(packet.constData()),
+                                         static_cast<size_t>(packet.size()), &error);
+    if (error != TOX_ERR_GROUP_SEND_CUSTOM_PRIVATE_PACKET_OK) {
+        qDebug() << "sendGroupFileReplyTo: the member did not take the reply of a file, error"
+                 << static_cast<int>(error);
+    }
 }
 
 /**

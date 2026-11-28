@@ -1545,6 +1545,51 @@ int ownWordsStart(const QString& raw)
     return headerEnd >= 0 ? headerEnd + 1 : raw.size();
 }
 
+int editableWordsStart(const QString& raw)
+{
+    int start = ownWordsStart(raw);
+    if (start == 0 && !startsWithMentions(raw)) {
+        return 0;
+    }
+    const auto afterBreaks = [&raw](int at) {
+        while (at < raw.size() && isLineBreak(raw.at(at))) {
+            ++at;
+        }
+        return at;
+    };
+    start = afterBreaks(start);
+    // The block of mentions, as afterMentions reads it: to its end, or to the end of its line.
+    if (raw.midRef(start).startsWith(mentionPrefix)) {
+        const int blockEnd = raw.indexOf(mentionSuffix, start);
+        if (blockEnd >= 0) {
+            start = blockEnd + mentionSuffix.size();
+        } else {
+            const int lineEnd = raw.indexOf(QLatin1Char('\n'), start);
+            start = lineEnd >= 0 ? lineEnd + 1 : start;
+        }
+    } else if (raw.midRef(start).startsWith(legacyMentionPrefix)) {
+        const int blockEnd = raw.indexOf(legacyMentionSuffix, start);
+        if (blockEnd >= 0) {
+            start = blockEnd + legacyMentionSuffix.size();
+        }
+    }
+    return afterBreaks(start);
+}
+
+EditOutcome editedText(const QString& before, const QString& words, int limitBytes,
+                       QString* edited)
+{
+    const int start = editableWordsStart(before);
+    *edited = before.left(start) + words;
+    if (words.trimmed().isEmpty()) {
+        return EditOutcome::Blank;
+    }
+    if (words == before.mid(start)) {
+        return EditOutcome::Same;
+    }
+    return edited->toUtf8().size() > limitBytes ? EditOutcome::TooLong : EditOutcome::Save;
+}
+
 namespace {
 /** The most characters the quote of a reply carries, the ellipsis included (truncatePreview). */
 constexpr int replyQuoteLimit = 200;

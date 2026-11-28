@@ -97,6 +97,10 @@ public:
     static ChatMessage::Ptr createChatInfoMessage(const QString& rawMessage, SystemMessageType type,
                                                   const QDateTime& date, DocumentCache& documentCache, Settings& settings,
                                                   Style& style);
+    /**
+     * A file: its card, and its reactions under it. KHANDAQ (28.11.2026): a file sent as a reply
+     * (ToxFile::replyHeader) has the quote over its card that a text reply has.
+     */
     static ChatMessage::Ptr createFileTransferMessage(
         const AirLook& look, CoreFile& coreFile, ToxFile file, const QDateTime& date,
         const Air::EntryMarks& marks, DocumentCache& documentCache, SmileyPack& smileyPack,
@@ -133,6 +137,12 @@ public:
                        SmileyPack& smileyPack);
     /** Shows the marks of an entry anew; returns whether it may have changed its height. */
     bool updateMarks(const Air::EntryMarks& marks);
+    /**
+     * KHANDAQ (28.11.2026): the quote over a file entry as the reply it was sent as reads
+     * (ToxFile::replyHeader): one that came after the file shows. Returns whether the entry may
+     * have changed its height.
+     */
+    bool updateFileReply(const QString& replyHeader);
     /**
      * KHANDAQ (0.2.63): the author over the entry as look has them now: a member a group relayed an
      * entry of before it knew them takes their name once it does (ChatHistory::nameUnnamedAuthors).

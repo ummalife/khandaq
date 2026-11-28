@@ -28,6 +28,7 @@
 #include "src/model/air/airmention.h"
 #include "src/persistence/igroupsettings.h"
 
+#include <QMap>
 #include <QPointer>
 #include <QTimer>
 
@@ -163,6 +164,18 @@ protected:
      * whose the entry is (replyAuthorOf): one that does not go is not sent again, as on Android.
      */
     void reactTo(ChatLogIdx idx, const QString& emoji) override;
+    /**
+     * KHANDAQ (28.11.2026): a text of ours with the id toxcore gave it, as the edit 0x41 points at
+     * it, while we may write.
+     */
+    bool canEdit(ChatLogIdx idx) const override;
+    /**
+     * KHANDAQ (28.11.2026): the entry shows the text at once, and 0x41 carries it to the group.
+     * KHANDAQ (28.11.2026, review): while nobody in the group would get it, it waits, the newest
+     * edit of each text, across a restart too (Air::LocalStore::pendingGroupEdits), and goes once
+     * someone would (sendPendingEdits).
+     */
+    void sendEdit(ChatLogIdx idx, const QString& raw) override;
     /** KHANDAQ (26.11.2026): the members the words mention by @handle, before the words. */
     QString mentionBlockFor(const QString& words) const override;
     /**
@@ -204,6 +217,11 @@ private:
     void report();
     /** Asks toxcore again who is in the group and what you may do, and shows it everywhere. */
     void refreshMembers();
+    /**
+     * KHANDAQ (28.11.2026, review): our edits that wait go, in turn, while the group takes them:
+     * someone besides us would get them (Air::groupTakesText), and we are more than an observer.
+     */
+    void sendPendingEdits();
     void refreshCounter();
     void toggleDossier();
     AirGroupInfo dossierInfo() const;
@@ -261,6 +279,13 @@ private:
     QTimer refreshLater;
     /** Presence and the connection to the group have no signal: asked again while it shows. */
     QTimer refreshTicker;
+    /**
+     * KHANDAQ (28.11.2026, review): our edits no member got, the packet of each by the id toxcore
+     * gave its text; AirLocal keeps them across a restart.
+     */
+    QMap<QByteArray, QByteArray> pendingEdits;
+    /** They go a while after someone came to be reachable (GroupMessageDispatcher::joinGraceMs). */
+    QTimer editsLater;
     QAction* reportAction = nullptr;
     /** The entry the menu was opened on, as Report mails it. */
     Air::GroupReport menuReport;

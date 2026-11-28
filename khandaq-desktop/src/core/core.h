@@ -228,6 +228,13 @@ public:
     void handleGroupContactPacket(uint32_t groupId, uint32_t peerId, const uint8_t* data,
                                   size_t length);
     /**
+     * KHANDAQ (28.11.2026): the reply a file of a member was sent as (0x45), to the group or to us
+     * alone: told with the member's key (groupFileReplyReceived), never one of ours. Public so that
+     * the tests can hand packets over without a network.
+     */
+    void handleGroupFileReply(uint32_t groupId, uint32_t peerId, const uint8_t* data,
+                              size_t length);
+    /**
      * 0.2.57: the files of more than one packet that come, at nowMs of a steady clock: one whose
      * chunks stopped asks its sender for those it misses, and one that does not come is given up
      * (Air::FileArrival). process() calls it; public so that the tests can move the clock.
@@ -304,23 +311,31 @@ public slots:
      */
     ContactPacketResult sendGroupContactPacket(int groupId, const ToxPk& member, bool accept,
                                                const QByteArray& nonce);
+    /**
+     * replyHeader: KHANDAQ (28.11.2026), the head of the reply the file goes as (Air::replyHead),
+     * or none: 0x45 carries it to the group right after the file's 0x11, or after each BEGIN of a
+     * file of more than one packet (sendGroupFileReply).
+     */
     bool sendGroupFile(int groupId, const QString& fileName, const QString& localPath,
-                       const QByteArray& fileData);
+                       const QByteArray& fileData, const QString& replyHeader = QString());
     /**
      * A file of more than one packet goes as its BEGIN and then its chunks, which the loop of the
      * node sends at their pace (sendGroupFileChunks): groupFileSendStarted, then
      * groupFileSendProgress, then groupFileSent or groupFileSendFailed. False when the file cannot
      * be read, or the group would refuse its packets now (it is not connected, or we only observe
-     * there): nothing is sent then.
+     * there): nothing is sent then. replyHeader: as sendGroupFile takes it.
      */
-    bool sendGroupFileFromPath(int groupId, const QString& fileName, const QString& localPath);
+    bool sendGroupFileFromPath(int groupId, const QString& fileName, const QString& localPath,
+                               const QString& replyHeader = QString());
     /**
      * KHANDAQ (0.2.60): the answer of the history to sentGroupFileWanted. A file of ours that the
      * group with that number and chat id has: kept again for the members that ask for chunks of
-     * it, and the requests that waited for it are answered.
+     * it, and the requests that waited for it are answered. KHANDAQ (28.11.2026): replyHeader, the
+     * reply it went as, goes again after each BEGIN that goes to a member alone.
      */
     void restoreSentGroupFile(int groupnumber, const QByteArray& chatId, const QByteArray& fileId,
-                              const QString& fileName, const QString& localPath, qint64 size);
+                              const QString& fileName, const QString& localPath, qint64 size,
+                              const QString& replyHeader = QString());
     /** KHANDAQ (0.2.60): the history keeps no file of ours with that id that can go again. */
     void sentGroupFileUnknown(const QByteArray& fileId);
     /**
@@ -437,6 +452,17 @@ signals:
     void friendMessageEffect(uint32_t friendId, const QByteArray& packet);
     /** KHANDAQ (0.2.57): a read receipt a friend sent, lossless packet 189, as it came. */
     void friendSeenReceived(uint32_t friendId, const QByteArray& packet);
+    /**
+     * KHANDAQ (28.11.2026): the reply a file of a friend was sent as, lossless packet 191, as it
+     * came (Air::readFriendFileReplyPacket reads it).
+     */
+    void friendFileReplyReceived(uint32_t friendId, const QByteArray& packet);
+    /**
+     * KHANDAQ (28.11.2026): the reply a file of a member was sent as, 0x45 to the group or to us
+     * alone after the BEGIN of a resend, as it came (Air::readGroupFileReplyPacket reads it).
+     * sender: the member's key in the group, resolved as it came.
+     */
+    void groupFileReplyReceived(int groupnumber, const ToxPk& sender, const QByteArray& packet);
     /** An edit, a deletion or a reaction a member sent to the group: 0x41, 0x42 or 0x43, as it came. */
     void groupMessageEffect(int groupnumber, const ToxPk& sender, const QByteArray& packet);
     void groupNamelistChanged(int groupnumber, int peernumber, uint8_t change);
@@ -500,9 +526,13 @@ signals:
     void groupFileArrivalProgress(const QByteArray& fileId, qint64 bytesReceived);
     /** The file did not come: its chunks stopped, and asking for them did not bring them. */
     void groupFileArrivalFailed(const QByteArray& fileId);
-    /** A file of more than one packet that we send into the group: its chunks go from now on. */
+    /**
+     * A file of more than one packet that we send into the group: its chunks go from now on.
+     * replyHeader: KHANDAQ (28.11.2026), the reply it goes as, which its entry shows; or none.
+     */
     void groupFileSendStarted(int groupnumber, const QString& fileName, const QString& localPath,
-                              qint64 fileSize, const QByteArray& fileId);
+                              qint64 fileSize, const QByteArray& fileId,
+                              const QString& replyHeader);
     /** How many bytes of the file have gone so far, a few times a second. */
     void groupFileSendProgress(const QByteArray& fileId, qint64 bytesSent);
     /**
@@ -514,9 +544,9 @@ signals:
     void groupFileSendWaiting(const QByteArray& fileId, bool waiting);
     /** The file stopped before its last chunk: the group is gone, or refused it, or the file. */
     void groupFileSendFailed(const QByteArray& fileId);
-    /** Every packet of the file went to toxcore. */
+    /** Every packet of the file went to toxcore. replyHeader: as groupFileSendStarted gives it. */
     void groupFileSent(int groupnumber, const QString& fileName, const QString& localPath,
-                       qint64 fileSize, const QByteArray& fileId);
+                       qint64 fileSize, const QByteArray& fileId, const QString& replyHeader);
     /**
      * KHANDAQ (0.2.60): a member asks for chunks of a file of the group that we do not hold: one
      * of ours from before a restart, maybe, or one kept too long. The window answers with
@@ -611,6 +641,9 @@ private:
                                 size_t length);
     int nextGroupFileResend(qint64 nowMs) const;
     void sendGroupFileResend(int index, qint64 nowMs, bool relayed);
+    void sendGroupFileReply(uint32_t groupId, const QByteArray& fileId, const QString& replyHeader);
+    void sendGroupFileReplyTo(uint32_t groupId, uint32_t peerId, const QByteArray& fileId,
+                              const QString& replyHeader);
     void askForMissingChunks(uint32_t groupId, uint32_t senderPeer, const QByteArray& msgId,
                              const QVector<bool>& received);
 
@@ -721,6 +754,8 @@ private:
         bool waiting = false;
         // 0.2.57: when its last chunk went (monotonicMs), once it is in sentGroupFiles.
         qint64 doneMs = 0;
+        // KHANDAQ (28.11.2026): the reply it goes as, after each of its BEGINs; empty for none.
+        QString replyHeader;
     };
     // 0.2.56: the files we send into groups, by file id; their order and their pace. Under
     // coreLoopLock: sendGroupFileFromPath adds them, process() sends their packets.
@@ -752,6 +787,8 @@ private:
         // When it may go again after toxcore refused it (monotonicMs), and since when it does.
         qint64 dueMs = 0;
         qint64 refusedSinceMs = -1;
+        // KHANDAQ (28.11.2026): the reply the file went as, after its BEGIN to the member.
+        QString replyHeader;
     };
     QList<GroupFileResend> groupFileResends;
     Air::ResendBudget groupFileResendBudget;

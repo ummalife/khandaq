@@ -33,6 +33,7 @@
 #include "src/model/air/airmention.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmodel.h"
+#include "src/model/groupmessagedispatcher.h"
 #include "src/widget/air/aircomposer.h"
 #include "src/widget/air/airgroupdossier.h"
 #include "src/widget/air/airgroupviews.h"
@@ -282,6 +283,11 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
     connect(&refreshLater, &QTimer::timeout, this, &GroupChatForm::refreshMembers);
     refreshTicker.setInterval(refreshTickMs);
     connect(&refreshTicker, &QTimer::timeout, this, &GroupChatForm::refreshMembers);
+    // KHANDAQ (28.11.2026, review): our edits that waited go a grace after someone came, as the
+    // texts that wait do: toxcore drops a packet from a peer it has no peer info for yet.
+    editsLater.setSingleShot(true);
+    editsLater.setInterval(GroupMessageDispatcher::joinGraceMs);
+    connect(&editsLater, &QTimer::timeout, this, &GroupChatForm::sendPendingEdits);
     const auto later = [this] { refreshLater.start(); };
     connect(group, &Group::numPeersChanged, this, later);
     connect(group, &Chat::displayedNameChanged, this, later);
@@ -323,7 +329,9 @@ void GroupChatForm::setAir(AirLocal* local, AirSource* source)
         // KHANDAQ (beta ideas 2026-11-20): what the field holds, typed and not sent, shows in the
         // row as a draft; sending empties the field and with it the draft.
         connect(msgEdit, &ChatTextEdit::textChanged, this, [this] {
-            if (airSource) {
+            // KHANDAQ (28.11.2026): the words of an edit are no draft; the draft comes back with
+            // the field once the edit ends (GenericChatForm::endEdit).
+            if (airSource && !isEditing()) {
                 airSource->setDraft(AirSource::groupEntryId(group->getPersistentId()),
                                     msgEdit->toPlainText());
             }
@@ -340,6 +348,11 @@ void GroupChatForm::setAir(AirLocal* local, AirSource* source)
         // KHANDAQ (26.11.2026): a member who became a contact is offered as one from now on.
         connect(airLocal, &AirLocal::memberContactsChanged, &refreshLater,
                 QOverload<>::of(&QTimer::start));
+        // KHANDAQ (28.11.2026, review): the edits that waited for the group when the app last ran
+        // wait on (refreshMembers sends them).
+        for (const Air::LocalStore::PendingEdit& edit : airLocal->pendingGroupEdits(groupKey())) {
+            pendingEdits.insert(edit.wireId, edit.packet);
+        }
     }
     refreshMembers();
 }
@@ -466,6 +479,10 @@ void GroupChatForm::refreshMembers()
     for (const Air::GroupMember& member : members) {
         online += member.online && !member.isSelf;
     }
+    // KHANDAQ (28.11.2026, review): someone is reachable: our edits that waited go.
+    if (!pendingEdits.isEmpty() && online > 0 && !editsLater.isActive()) {
+        editsLater.start();
+    }
     const uint32_t peerCount = core.getGroupNumberPeers(groupNumber);
     reach = Air::GroupReach::make(peerCount == std::numeric_limits<uint32_t>::max()
                                       ? 0
@@ -512,7 +529,9 @@ void GroupChatForm::refreshCounter()
     // The room left once a tenth of a group message remains; past the limit the text goes in
     // parts, as to one person: GroupMessageDispatcher cuts it at toxcore's group limit.
     const int bytes = outgoingText().toUtf8().size();
-    const Air::ComposeRoom room = Air::composeRoom(bytes, Air::groupMessageLimitBytes);
+    // KHANDAQ (28.11.2026): an edit goes whole in one packet (Air::editTextLimitBytes).
+    const Air::ComposeRoom room = Air::composeRoom(
+        bytes, isEditing() ? Air::editTextLimitBytes : Air::groupMessageLimitBytes);
     composer->setCounter(room.shown && right == Air::ComposeRight::Write
                              ? AirStrings::composeCounterText(room.left)
                              : QString());
@@ -899,6 +918,14 @@ void GroupChatForm::sendFilesToGroup(const QStringList& paths)
     const QString code = settings.getTranslation();
     const QLocale locale = code.isEmpty() ? QLocale::system() : QLocale(code);
     QStringList refusals;
+    // KHANDAQ (28.11.2026): the reply that waits goes with the first file that goes (0x45).
+    QString replyHeader = fileReplyHeader();
+    const auto went = [this, &replyHeader] {
+        if (!replyHeader.isEmpty()) {
+            replyHeader.clear();
+            fileReplySent();
+        }
+    };
     for (const QString& path : paths) {
         const QFileInfo info(path);
         if (!info.isFile() || !info.isReadable()) {
@@ -929,8 +956,10 @@ void GroupChatForm::sendFilesToGroup(const QStringList& paths)
             }
             payload = in.readAll();
         } else {
-            if (!core.sendGroupFileFromPath(group->getId(), sendName, path)) {
+            if (!core.sendGroupFileFromPath(group->getId(), sendName, path, replyHeader)) {
                 refusals.append(AirStrings::text(AirStrings::Text::FileGroupNotConnected));
+            } else {
+                went();
             }
             continue;
         }
@@ -940,8 +969,10 @@ void GroupChatForm::sendFilesToGroup(const QStringList& paths)
             continue;
         }
 
-        if (!core.sendGroupFile(group->getId(), sendName, path, payload)) {
+        if (!core.sendGroupFile(group->getId(), sendName, path, payload, replyHeader)) {
             refusals.append(AirStrings::text(AirStrings::Text::FileGroupNotConnected));
+        } else {
+            went();
         }
     }
     if (!refusals.isEmpty()) {
@@ -1240,6 +1271,56 @@ void GroupChatForm::reactTo(ChatLogIdx idx, const QString& emoji)
                                  !own.isEmpty());
     if (packet.isEmpty() || !core.sendGroupCustomPacket(static_cast<int>(group->getId()), packet)) {
         qDebug() << "Our reaction did not go to group" << group->getId();
+    }
+}
+
+bool GroupChatForm::canEdit(ChatLogIdx idx) const
+{
+    // The 4-byte id toxcore gave the text.
+    constexpr int textIdBytes = 4;
+    return right == Air::ComposeRight::Write && selfRole != Air::GroupRole::Observer
+           && isEditableText(idx, textIdBytes);
+}
+
+void GroupChatForm::sendEdit(ChatLogIdx idx, const QString& raw)
+{
+    const QByteArray id = chatLog.at(idx).getContentAsMessage().message.wireId;
+    const quint32 now = static_cast<quint32>(QDateTime::currentSecsSinceEpoch());
+    const QByteArray packet = Air::groupEditPacket(id, now, raw);
+    if (packet.isEmpty() || !chatLog.editOwnText(idx, raw, now)) {
+        return;
+    }
+    // The newest edit of a text goes: an older one that waits goes no more.
+    pendingEdits.insert(id, packet);
+    sendPendingEdits();
+    // One that waits for the group waits across a restart too (Android GroupMessage.edit_pending).
+    if (pendingEdits.contains(id) && airLocal) {
+        airLocal->keepPendingGroupEdit(groupKey(), packet);
+    }
+}
+
+void GroupChatForm::sendPendingEdits()
+{
+    if (pendingEdits.isEmpty()) {
+        return;
+    }
+    // toxcore takes a packet while it has confirmed nobody else, and says it went; it refuses an
+    // observer's.
+    const int groupNumber = static_cast<int>(group->getId());
+    if (selfRole == Air::GroupRole::Observer
+        || !Air::groupTakesText(core.getGroupConnection(groupNumber),
+                                core.getGroupNumberPeers(groupNumber))) {
+        return;
+    }
+    for (auto it = pendingEdits.begin(); it != pendingEdits.end();) {
+        if (!core.sendGroupCustomPacket(groupNumber, it.value())) {
+            qDebug() << "Our edit did not go to group" << group->getId() << "and waits";
+            return;
+        }
+        if (airLocal) {
+            airLocal->dropPendingGroupEdit(groupKey(), it.key());
+        }
+        it = pendingEdits.erase(it);
     }
 }
 

@@ -22,6 +22,7 @@
 #include "src/chatlog/chatmessage.h"
 #include "src/chatlog/content/airlabel.h"
 #include "src/chatlog/documentcache.h"
+#include "src/model/air/airconversation.h"
 #include "src/model/air/airlocation.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmodel.h"
@@ -61,6 +62,7 @@
 #include <cstring>
 #include <memory>
 #include <tuple>
+#include <vector>
 
 using AirTokens::Color;
 using AirTokens::TextRole;
@@ -422,6 +424,7 @@ private slots:
     void theCardShowsTheGlyphThenTheMap();
     void aLocationMessageIsACardInTheTranscript();
     void aQuoteOfAPlaceSaysItsName();
+    void twoPlacesSentInAGroupAreCards();
     void screenshots();
     void cleanupTestCase();
 
@@ -856,6 +859,164 @@ void TestAirLocationCard::aQuoteOfAPlaceSaysItsName()
     QCOMPARE(quote.getSpokenText(), AirStrings::spokenQuote(QStringLiteral("Amina"),
                                                             QStringLiteral("Location: 55.75580, "
                                                                            "37.61730")));
+}
+
+namespace {
+/** A place a member shared, as the owner's screenshot of 28.11 shows it. */
+struct SharedPlace
+{
+    QString who;
+    QString key;
+    QString raw;
+    QString coordinates;
+};
+
+/** The first content of entry of the type Part. */
+template <typename Part>
+const Part* partOf(const ChatLine& entry)
+{
+    for (int column = 0; entry.getContent(column); ++column) {
+        if (const auto* const part = qobject_cast<const Part*>(entry.getContent(column))) {
+            return part;
+        }
+    }
+    return nullptr;
+}
+} // namespace
+
+/**
+ * KHANDAQ (owner, 28.11.2026 17:35): two places shared in a group showed as their words on the
+ * owner's desktop, a build from before #257. Here both are cards, from two members, in the look
+ * ChatWidget::lookOf gives an entry of a group, in a chat with a person too, the negative longitude
+ * kept; the list of chats and the notification say "Location"; the tray, the search, the export
+ * and a copy say its coordinates; the quote of a reply to one, the reply bar and the Editing bar
+ * name it. Nothing shows "khandaq-location:". With KHANDAQ_LOCATION_SHOTS set, the two entries are
+ * drawn into location-group.png there, in the light theme.
+ */
+void TestAirLocationCard::twoPlacesSentInAGroupAreCards()
+{
+    if (!settings) {
+        QSKIP("No settings of the test's own for an entry");
+    }
+    const bool emoticons = settings->getUseEmoticons();
+    settings->setUseEmoticons(false);
+    SmileyPack smileys(*settings);
+    std::ignore = smileys.getEmoticons();
+    DocumentCache documents(smileys, *settings);
+    const QString wire = QStringLiteral("khandaq-location:");
+    const std::vector<SharedPlace> places{
+        {QStringLiteral("Tester"), QString(64, QLatin1Char('7')),
+         QStringLiteral("khandaq-location:39.23726,-123.15003"), QStringLiteral("39.23726, -123.15003")},
+        {QStringLiteral("Shakh"), QString(64, QLatin1Char('5')),
+         QStringLiteral("khandaq-location:42.97042,47.52074"), QStringLiteral("42.97042, 47.52074")}};
+    const QDateTime when(QDate(2026, 11, 28), QTime(17, 35));
+    std::vector<ChatMessage::Ptr> group;
+    for (const SharedPlace& shared : places) {
+        // A member's entry in a group, as ChatWidget::lookOf makes it.
+        ChatMessage::AirLook look;
+        look.who = Air::authorName(shared.who, false);
+        look.tone = Air::toneIndex(shared.key);
+        look.spokenWho = shared.who;
+        const ChatMessage::Ptr entry =
+            ChatMessage::createChatMessage(look, shared.who, shared.raw, ChatMessage::NORMAL, when,
+                                           Air::EntryMarks{}, documents, smileys, *settings, style);
+        const auto* const card = qobject_cast<AirLocationCard*>(entry->getContent(1));
+        QVERIFY2(card, qPrintable(shared.raw));
+        QCOMPARE(Air::locationCoordinates(card->location()), shared.coordinates);
+        QVERIFY((card->location().longitude < 0) == shared.coordinates.contains(QLatin1Char('-')));
+        QCOMPARE(entry->toString(), shared.coordinates);
+        QVERIFY(!entry->spokenText().contains(wire));
+        QVERIFY(entry->spokenText().contains(AirStrings::locationWords(card->location())));
+        group.push_back(entry);
+
+        // The list of chats and the notification name it; the tray, the search, the export and a
+        // copy say where it is.
+        QCOMPARE(AirStrings::messageWords(shared.raw), QStringLiteral("Location"));
+        QCOMPARE(AirStrings::transcriptWords(shared.raw),
+                 AirStrings::locationWords(card->location()));
+        QVERIFY(!AirStrings::transcriptWords(shared.raw).contains(wire));
+
+        // A reply to it quotes the words it came as, as the phones do, and shows its name.
+        Air::ReplyMeta meta;
+        meta.localId = 7;
+        meta.authorKey = Air::keyTail(shared.key);
+        meta.timeMs = when.toMSecsSinceEpoch();
+        meta.authorName = shared.who;
+        meta.words = AirStrings::quotedWords(shared.raw);
+        QCOMPARE(meta.words, shared.raw);
+        ChatMessage::AirLook you;
+        you.who = AirStrings::text(AirStrings::Text::You);
+        you.tone = Air::youTone;
+        you.spokenWho = you.who;
+        you.hasMark = true;
+        you.status = Air::EntryStatus::Delivered;
+        const ChatMessage::Ptr answer = ChatMessage::createChatMessage(
+            you, you.who, Air::replyHead(meta) + QStringLiteral("On my way"), ChatMessage::NORMAL,
+            when.addSecs(60), Air::EntryMarks{}, documents, smileys, *settings, style);
+        answer->layout(560, QPointF(0, 0));
+        const AirQuote* const quote = partOf<AirQuote>(*answer);
+        QVERIFY(quote);
+        QCOMPARE(quote->getSpokenText(),
+                 AirStrings::spokenQuote(shared.who, AirStrings::locationWords(card->location())));
+        QVERIFY(!answer->spokenText().contains(wire));
+        ChatQuotePreview bar;
+        bar.setReply(meta, shared.who);
+        QCOMPARE(bar.shownLines(560).join(QLatin1Char('\n')),
+                 AirStrings::locationWords(card->location()));
+        bar.setEdit(shared.raw);
+        QCOMPARE(bar.shownLines(560).join(QLatin1Char('\n')),
+                 AirStrings::locationWords(card->location()));
+
+        // The same words from a person are a card as well.
+        ChatMessage::AirLook person = look;
+        person.who = Air::authorName(shared.who, true);
+        const ChatMessage::Ptr direct =
+            ChatMessage::createChatMessage(person, shared.who, shared.raw, ChatMessage::NORMAL,
+                                           when, Air::EntryMarks{}, documents, smileys, *settings,
+                                           style);
+        QVERIFY(qobject_cast<AirLocationCard*>(direct->getContent(1)));
+    }
+
+    const QString folder = qEnvironmentVariable("KHANDAQ_LOCATION_SHOTS");
+    if (!folder.isEmpty()) {
+        QVERIFY(QDir().mkpath(folder));
+        useTheme(false);
+        for (const SharedPlace& shared : places) {
+            Air::Location place;
+            QVERIFY(Air::readLocation(shared.raw, place));
+            LocationMapLoader::instance().keep(place, streetMap(place));
+        }
+        QGraphicsScene scene;
+        const qreal width = 560;
+        qreal y = Space::s8;
+        for (const ChatMessage::Ptr& entry : group) {
+            entry->addToScene(&scene);
+            entry->setAuthorShown(true);
+            for (int column = 0; column < entry->getColumnCount(); ++column) {
+                ChatLineContent* const part = entry->getContent(column);
+                if (!qobject_cast<AirLocationCard*>(part)) {
+                    part->visibilityChanged(true);
+                }
+            }
+            entry->layout(width, QPointF(0, y));
+            y += entry->sceneBoundingRect().height() + Space::s4;
+        }
+        const QRectF area(0, 0, width, y + Space::s4);
+        QImage image(qCeil(area.width() * shotScale), qCeil(area.height() * shotScale),
+                     QImage::Format_ARGB32_Premultiplied);
+        image.setDevicePixelRatio(shotScale);
+        image.fill(AirStyle::instance().color(Color::Bg));
+        QPainter painter(&image);
+        painter.setRenderHint(QPainter::Antialiasing);
+        scene.render(&painter, area, area);
+        painter.end();
+        const QString path = QDir(folder).filePath(QStringLiteral("location-group.png"));
+        QVERIFY2(image.save(path), qPrintable(path));
+        for (const ChatMessage::Ptr& entry : group) {
+            entry->removeFromScene();
+        }
+    }
+    settings->setUseEmoticons(emoticons);
 }
 
 void TestAirLocationCard::screenshots()

@@ -177,6 +177,9 @@ public:
      */
     Air::PrivateEntry privateEntry(const QString& key) const override;
     void markPrivateEntry(const QString& key, const Air::PrivateEntry& entry) override;
+    /** KHANDAQ (28.11.2026): the reply a file was sent as, under its fileEntryKey. */
+    QString fileReply(const QString& key) const override;
+    void setFileReply(const QString& key, const QString& head) override;
     /** The history was erased: the marks and the ids of its entries go too. */
     void forgetEntries();
 
@@ -192,6 +195,17 @@ public:
     /** False when anchor is not newer than readAnchor (Air::LocalStore::noteRead). */
     bool noteRead(const ToxPk& publicKey, const Air::SeenAnchor& anchor) override;
     void noteReadSent(const ToxPk& publicKey, const Air::SeenAnchor& anchor) override;
+    /**
+     * KHANDAQ (28.11.2026): our edits that wait for this person to come online, as
+     * Air::LocalStore keeps them: across a restart too.
+     */
+    QVector<Air::LocalStore::PendingEdit> pendingEdits(const ToxPk& publicKey) const;
+    void keepPendingEdit(const ToxPk& publicKey, const QByteArray& packet);
+    void dropPendingEdit(const ToxPk& publicKey, const QByteArray& wireId);
+    /** KHANDAQ (28.11.2026, review): and those no member of a group got, by its key. */
+    QVector<Air::LocalStore::PendingEdit> pendingGroupEdits(const QString& groupKey) const;
+    void keepPendingGroupEdit(const QString& groupKey, const QByteArray& packet);
+    void dropPendingGroupEdit(const QString& groupKey, const QByteArray& wireId);
 
 #ifdef KHANDAQ_SCREENSHOT_HOOK
     /** Test builds only: marks the hour of at as one the person was online in. */

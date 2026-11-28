@@ -138,6 +138,7 @@ auto_test(widget airyoupage "" "")
 auto_test(widget chatquotepreview "res/air.qrc" "") # the x icon
 auto_test(widget removechatdialog "" "mock_library")
 auto_test(widget chattextedit "" "")
+auto_test(widget notesform "${${PROJECT_NAME}_RESOURCES}" "mock_library") # the edit in the field
 
 auto_test(platform interfacescale "" "")
 # KHANDAQ (beta ideas 2026-11-20): the tox: links and profile files macOS asks the app to open.

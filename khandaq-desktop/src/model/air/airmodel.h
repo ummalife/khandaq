@@ -715,6 +715,36 @@ QString plainMessageBody(const QString& raw);
 int ownWordsStart(const QString& raw);
 
 /**
+ * KHANDAQ (28.11.2026): where the words its author may change begin in raw (SPEC 28.11, item 1):
+ * after the head and the quote of a reply, after a block of mentions, after markup this build
+ * cannot read, and after the line breaks that end them; 0 for a message without markup, which is
+ * all words, its spaces and lines too. An edit keeps raw.left() of it byte for byte and puts the
+ * new words after it, so the quote and the mentions stay over the words on every reader.
+ */
+int editableWordsStart(const QString& raw);
+
+/** KHANDAQ (28.11.2026): what an edit of a text to some words comes to (editedText). */
+enum class EditOutcome
+{
+    /** The edited text is what goes and is kept. */
+    Save,
+    /** Words of none but spaces: nothing is saved, and the editor stays. */
+    Blank,
+    /** The same words: nothing is saved, and nothing is marked edited. */
+    Same,
+    /** Over the limit with its markup: nothing is saved, the editor stays and says why. */
+    TooLong,
+};
+
+/**
+ * KHANDAQ (28.11.2026): the text before with words in place of its own (SPEC 28.11, item 1): the
+ * markup before them (editableWordsStart) byte for byte, then words, into edited. TooLong when
+ * the whole of it takes more than limitBytes of UTF-8, as one edit carries it whole.
+ */
+EditOutcome editedText(const QString& before, const QString& words, int limitBytes,
+                       QString* edited);
+
+/**
  * KHANDAQ (0.2.58): a reply to an entry of the transcript, with what its header carries, as
  * khandaq-ios and Android hold it (MessageReplyHelper.ReplyMeta).
  */

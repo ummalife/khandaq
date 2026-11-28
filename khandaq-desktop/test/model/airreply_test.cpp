@@ -67,6 +67,8 @@ private slots:
     void keyTailIsTheLastEightInUpperCase();
     void localIdIsDjb2OfTheUtf8();
     void headEndsWhereTheWordsBegin();
+    void anEditKeepsTheMarkupBeforeTheWords();
+    void anEditSavesNothingUnchangedEmptyOrTooLong();
 };
 
 void TestAirReply::writesTheHeaderAsThePhones()
@@ -232,6 +234,110 @@ void TestAirReply::headEndsWhereTheWordsBegin()
         QCOMPARE(replyHeadLength(other), 0);
         QVERIFY(!readReplyHead(other, &read));
     }
+}
+
+/**
+ * KHANDAQ (28.11.2026): an edit changes the words only (SPEC 28.11, item 1). The head of a reply,
+ * a block of mentions and markup this build cannot read stay byte for byte before the new words,
+ * and the message reads as the same reply afterwards.
+ */
+void TestAirReply::anEditKeepsTheMarkupBeforeTheWords()
+{
+    const auto edited = [](const QString& raw, const QString& words) {
+        return raw.left(editableWordsStart(raw)) + words;
+    };
+    // A message without markup is all words: its spaces and lines too.
+    for (const QString& plain : {QStringLiteral("  at five\nor six"), QStringLiteral("> quote\nanswer"),
+                                 QStringLiteral("see [KQ|1] here"), QString()}) {
+        QCOMPARE(editableWordsStart(plain), 0);
+    }
+
+    // The reply of the shared vectors: its head stays, the words change.
+    ReplyMeta reply;
+    reply.localId = 42;
+    reply.authorKey = QStringLiteral("A1B2C3D4");
+    reply.timeMs = 1795867200000;
+    reply.authorName = QStringLiteral("Amina");
+    reply.words = QStringLiteral("See you at five");
+    const QString head = replyHead(reply);
+    const QString raw = head + QStringLiteral("Five is fine");
+    QCOMPARE(editableWordsStart(raw), head.size());
+    QCOMPARE(raw.mid(editableWordsStart(raw)), QStringLiteral("Five is fine"));
+    const QString after = edited(raw, QStringLiteral("Six is better\nsee you"));
+    QVERIFY(after.startsWith(head));
+    const MessageText read = readMessageText(after);
+    QVERIFY(read.reply);
+    QCOMPARE(read.replyName, QStringLiteral("Amina"));
+    QCOMPARE(read.replyPreview, QStringLiteral("See you at five"));
+    QCOMPARE(read.body, QStringLiteral("Six is better\nsee you"));
+    QCOMPARE(replyHeadLength(after), head.size());
+
+    // A block of mentions stays too, after the head of a reply or alone.
+    const QString mentions = QStringLiteral("[KQ|m|ABCDEF12:amina][KQ/m]\n");
+    const QString mentioned = head + mentions + QStringLiteral("@amina at five?");
+    QCOMPARE(editableWordsStart(mentioned), head.size() + mentions.size());
+    QCOMPARE(edited(mentioned, QStringLiteral("@amina at six?")),
+             head + mentions + QStringLiteral("@amina at six?"));
+    QCOMPARE(readMessageText(edited(mentioned, QStringLiteral("@amina at six?"))).body,
+             QStringLiteral("@amina at six?"));
+    QCOMPARE(editableWordsStart(mentions + QStringLiteral("@amina hi")), mentions.size());
+    const QString legacyMentions = QStringLiteral("[KQ|m]ABCDEF12:amina[|KQ|m]");
+    QCOMPARE(editableWordsStart(legacyMentions + QStringLiteral("@amina hi")),
+             legacyMentions.size());
+
+    // The older forms of a reply, and markup this build cannot read.
+    const QString legacy = QStringLiteral("----\nold quote\n----\nthe reply");
+    QCOMPARE(legacy.mid(editableWordsStart(legacy)), QStringLiteral("the reply"));
+    const QString noFooter = QStringLiteral("[KQ|7|AB|1|Yusuf]\nquoted line\nmy words");
+    QCOMPARE(noFooter.mid(editableWordsStart(noFooter)), QStringLiteral("my words"));
+    const QString unknown = QStringLiteral("[KQ|x|future]words after it");
+    QCOMPARE(unknown.mid(editableWordsStart(unknown)), QStringLiteral("words after it"));
+}
+
+/**
+ * KHANDAQ (28.11.2026): what the editor of a sent text makes of the field (SPEC 28.11, item 1): the
+ * markup before the words byte for byte and the new words; nothing for the same words or none,
+ * and the limit of one edit counts the whole of it, the head of a reply and the mentions too.
+ */
+void TestAirReply::anEditSavesNothingUnchangedEmptyOrTooLong()
+{
+    constexpr int limit = 1300;
+    ReplyMeta reply;
+    reply.localId = 42;
+    reply.authorKey = QStringLiteral("A1B2C3D4");
+    reply.timeMs = 1795867200000;
+    reply.authorName = QStringLiteral("Amina");
+    reply.words = QStringLiteral("See you at five");
+    const QString markup =
+        replyHead(reply) + QStringLiteral("[KQ|m|ABCDEF12:amina][KQ/m]\n");
+    const QString before = markup + QStringLiteral("@amina at five?");
+
+    QString edited;
+    QVERIFY(editedText(before, QStringLiteral("@amina at six?"), limit, &edited)
+            == EditOutcome::Save);
+    QCOMPARE(edited, markup + QStringLiteral("@amina at six?"));
+    QVERIFY(editedText(QStringLiteral("at five"), QStringLiteral("at six"), limit, &edited)
+            == EditOutcome::Save);
+    QCOMPARE(edited, QStringLiteral("at six"));
+
+    QVERIFY(editedText(before, QStringLiteral("@amina at five?"), limit, &edited)
+            == EditOutcome::Same);
+    for (const QString& blank : {QString(), QStringLiteral("  "), QStringLiteral(" \n\t")}) {
+        QVERIFY(editedText(before, blank, limit, &edited) == EditOutcome::Blank);
+    }
+
+    // 1300 bytes with the markup go; one more does not, however few of them are words.
+    const int room = limit - markup.toUtf8().size();
+    QVERIFY(editedText(before, QString(room, QLatin1Char('w')), limit, &edited)
+            == EditOutcome::Save);
+    QCOMPARE(edited.toUtf8().size(), limit);
+    QVERIFY(editedText(before, QString(room + 1, QLatin1Char('w')), limit, &edited)
+            == EditOutcome::TooLong);
+    // Bytes, not characters: two bytes each in Cyrillic.
+    QVERIFY(editedText(QStringLiteral("a"), QString(limit / 2, QChar(0x0436)), limit, &edited)
+            == EditOutcome::Save);
+    QVERIFY(editedText(QStringLiteral("a"), QString(limit / 2 + 1, QChar(0x0436)), limit, &edited)
+            == EditOutcome::TooLong);
 }
 
 QTEST_GUILESS_MAIN(TestAirReply)

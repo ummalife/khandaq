@@ -27,12 +27,9 @@
 #include "src/widget/air/airstrings.h"
 #include "src/widget/chatformheader.h"
 #include "src/widget/form/chatform.h"
-#include "src/widget/tool/chatquotepreview.h"
-#include "src/widget/tool/chattextedit.h"
 #include "src/widget/translator.h"
 
 #include <QAction>
-#include <QTextCursor>
 
 NotesForm::NotesForm(const Core& core_, NotesChat& chat_, IChatLog& chatLog_,
                      NotesDispatcher& dispatcher_, DocumentCache& documentCache_,
@@ -45,19 +42,10 @@ NotesForm::NotesForm(const Core& core_, NotesChat& chat_, IChatLog& chatLog_,
     , dispatcher{dispatcher_}
 {
     menu.addSeparator();
+    // The edit itself is the form's (GenericChatForm::startEdit): the cross of the bar, a quote
+    // taking its place, or Esc end it.
     editAction = menu.addAction(QString(), this, [this] { startEdit(menuNote); });
     deleteAction = menu.addAction(QString(), this, [this] { askToDelete(menuNote); });
-    // The cross of the bar, or a quote taking its place, ends the edit; Esc too.
-    connect(quotePreview, &ChatQuotePreview::changed, this, [this] {
-        if (editing && !quotePreview->isEdit()) {
-            endEdit();
-        }
-    });
-    connect(msgEdit, &ChatTextEdit::escapePressed, this, [this] {
-        if (editing) {
-            endEdit();
-        }
-    });
 
     // Nobody to call and no dossier: a bookmark tile, the title and search.
     headWidget->setMode(ChatFormHeader::Mode::None);
@@ -104,7 +92,7 @@ void NotesForm::askToDelete(ChatLogIdx idx)
                        AirStrings::text(AirStrings::Text::Delete), AirDialog::Verb::Danger,
                        [this, idx] {
                            // The note being edited goes, and the edit with it.
-                           if (editing && editedNote == idx) {
+                           if (isEditing() && editedEntry() == idx) {
                                endEdit();
                            }
                            chatWidget->clearSelection();
@@ -112,66 +100,23 @@ void NotesForm::askToDelete(ChatLogIdx idx)
                        });
 }
 
-void NotesForm::startEdit(ChatLogIdx idx)
+QString NotesForm::editableWords(ChatLogIdx idx) const
 {
-    const QString text = dispatcher.editableText(idx);
-    if (text.isEmpty()) {
-        return;
-    }
-    if (!editing) {
-        fieldBeforeEdit = msgEdit->toPlainText();
-        quoteBeforeEdit = quotePreview->hasQuote() ? quotePreview->quoteText() : QString();
-    }
-    editing = true;
-    editedNote = idx;
-    quotePreview->setEdit(chatLog.at(idx).getContentAsMessage().message.content);
-    composer->setSaving(true);
-    msgEdit->setPlainText(text);
-    msgEdit->moveCursor(QTextCursor::End);
-    msgEdit->setFocus(Qt::OtherFocusReason);
+    return dispatcher.editableText(idx);
 }
 
-void NotesForm::onSendTriggered()
+bool NotesForm::saveEdit(ChatLogIdx idx, const QString& field)
 {
-    if (!editing) {
-        GenericChatForm::onSendTriggered();
-        return;
-    }
-    if (!canSendNow()) {
-        return;
-    }
-    // As Send reads the field: the action prefix makes an action; without words nothing changes.
-    QString words = msgEdit->toPlainText();
+    QString words = field;
     const bool isAction = words.startsWith(ChatForm::ACTION_PREFIX, Qt::CaseInsensitive);
     if (isAction) {
         words.remove(0, ChatForm::ACTION_PREFIX.length());
     }
     if (words.trimmed().isEmpty()) {
-        return;
+        return false;
     }
-    // The same words leave the note as it was, without "edited".
-    dispatcher.editNote(editedNote, isAction, words);
-    endEdit();
-}
-
-void NotesForm::endEdit()
-{
-    if (!editing) {
-        return;
-    }
-    editing = false;
-    composer->setSaving(false);
-    if (quotePreview->isEdit()) {
-        quotePreview->clearQuote();
-    }
-    // The quote that waited before the edit comes back, unless a new one has taken the bar.
-    if (!quoteBeforeEdit.isEmpty() && !quotePreview->hasQuote()) {
-        quotePreview->setQuoteText(quoteBeforeEdit);
-    }
-    quoteBeforeEdit.clear();
-    msgEdit->setPlainText(fieldBeforeEdit);
-    msgEdit->moveCursor(QTextCursor::End);
-    fieldBeforeEdit.clear();
+    dispatcher.editNote(idx, isAction, words);
+    return true;
 }
 
 void NotesForm::retranslateUi()

@@ -18,12 +18,15 @@
 */
 
 #include "src/widget/tool/chatquotepreview.h"
+#include "src/widget/air/aircomposer.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airtokens.h"
 #include "src/widget/air/airwidgets.h"
+#include "src/widget/tool/chattextedit.h"
 
 #include <QApplication>
+#include <QDir>
 #include <QImage>
 #include <QSignalSpy>
 #include <QVBoxLayout>
@@ -86,6 +89,8 @@ private slots:
     void aReplyToYourOwnSaysYourselfAndSendsYourName();
     void aReplyAndAQuoteTakeEachOthersPlace();
     void anEditSaysEditingAndIsNoQuote();
+    void anEditOfAPlaceShowsItByItsName();
+    void screenshots();
 };
 
 void TestChatQuotePreview::staysHiddenWithoutAQuote()
@@ -349,6 +354,63 @@ void TestChatQuotePreview::anEditSaysEditingAndIsNoQuote()
     QVERIFY(column.preview->isEdit());
     QVERIFY(column.preview->isVisible());
     QCOMPARE(column.preview->accessibleName(), AirStrings::text(Text::NoteEditing));
+}
+
+/**
+ * KHANDAQ (28.11.2026): words that are a place show in the bar as the transcript shows them, by
+ * the name and the coordinates of the place, never as the words they came as; a screen reader
+ * says the same.
+ */
+void TestChatQuotePreview::anEditOfAPlaceShowsItByItsName()
+{
+    Column column(480);
+    const QString place = QStringLiteral("khandaq-location:39.23726,-123.15003");
+    column.preview->setEdit(place);
+    const QStringList lines = column.preview->shownLines(480);
+    QCOMPARE(lines.size(), 1);
+    QVERIFY2(!lines.first().contains(QStringLiteral("khandaq-location")), qPrintable(lines.first()));
+    QVERIFY(lines.first().contains(QStringLiteral("-123.15003")));
+    QCOMPARE(lines.first(), AirStrings::shownWords(place));
+    QCOMPARE(column.preview->accessibleDescription(), AirStrings::shownWords(place));
+}
+
+/**
+ * KHANDAQ (28.11.2026): the bar over the field while a reply of ours is being edited, with its words
+ * in the field under it and Save for Send (SPEC 28.11, item 1), as the composer holds them; drawn
+ * into the folder KHANDAQ_TRANSCRIPT_SHOTS names, left to right and right to left.
+ */
+void TestChatQuotePreview::screenshots()
+{
+    const QString folder = qEnvironmentVariable("KHANDAQ_TRANSCRIPT_SHOTS");
+    if (folder.isEmpty()) {
+        QSKIP("KHANDAQ_TRANSCRIPT_SHOTS names no folder for the pictures");
+    }
+    QVERIFY(QDir().mkpath(folder));
+    for (const bool rightToLeft : {false, true}) {
+        QWidget host;
+        host.setLayoutDirection(rightToLeft ? Qt::RightToLeft : Qt::LeftToRight);
+        auto* const layout = new QVBoxLayout(&host);
+        layout->setContentsMargins(0, 0, 0, 0);
+        auto* const field = new ChatTextEdit();
+        field->setFrameStyle(QFrame::NoFrame);
+        auto* const composer = new AirComposer(field, &host);
+        auto* const preview = new ChatQuotePreview(&host);
+        composer->addAbove(preview);
+        layout->addWidget(composer);
+        const QString words = rightToLeft ? QStringLiteral("نلتقي عند البوابة بعد صلاة العصر")
+                                          : QStringLiteral("Six is better, see you at the gate");
+        preview->setEdit(words);
+        field->setPlainText(words);
+        composer->setSaving(true);
+        host.resize(560, host.sizeHint().height());
+        host.show();
+        QTRY_VERIFY(preview->height() > 0);
+        QVERIFY(preview->isEdit());
+        const QString name = QStringLiteral("editing-bar-%1-light.png")
+                                 .arg(rightToLeft ? QStringLiteral("rtl") : QStringLiteral("ltr"));
+        const QString path = QDir(folder).filePath(name);
+        QVERIFY2(host.grab().toImage().save(path), qPrintable(path));
+    }
 }
 
 int main(int argc, char* argv[])

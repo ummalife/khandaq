@@ -34,7 +34,8 @@ namespace Air {
  * lossless packets 186, 187 and 188 between two people and the NGC custom packets 0x41, 0x42 and
  * 0x43 in a group, byte for byte as khandaq-android-trifa HelperMessageEdit, HelperMessageDelete
  * and HelperMessageReaction build them (MessagePacketFormatTest). KHANDAQ (0.2.63): reactions are
- * sent from here too (friendReactionPacket, groupReactionPacket); edits and deletions only come.
+ * sent from here too (friendReactionPacket, groupReactionPacket). KHANDAQ (28.11.2026): and edits
+ * (friendEditPacket, groupEditPacket); deletions only come.
  */
 struct MessageEffect
 {
@@ -89,6 +90,107 @@ bool isFriendMarkPacket(const uint8_t* data, size_t length);
 bool isGroupMarkPacket(const uint8_t* data, size_t length);
 /** The id toxcore gave a group message as the packets of the group carry it: 4 bytes, big-endian. */
 QByteArray groupWireId(quint32 messageId);
+
+/**
+ * KHANDAQ (28.11.2026): the most bytes of UTF-8 the words of an edit carry (MAX_EDIT_TEXT_BYTES on
+ * Android, kOCTMaxEditTextBytes on iOS), the markup of a reply or of mentions before them included.
+ * The head of a reply a file was sent as is held to it too.
+ */
+constexpr int editTextLimitBytes = 1300;
+/** KHANDAQ (28.11.2026): how long after it was sent a message may still be edited: 48 hours. */
+constexpr qint64 editWindowMs = 48LL * 60 * 60 * 1000;
+/**
+ * KHANDAQ (28.11.2026, review): how long an edit that toxcore refused while the person is online
+ * waits to go again: editRetryBaseMs, a fifth more or less by uniform, from 0 to 1, so that the
+ * edits of many chats do not all go again at once.
+ */
+constexpr int editRetryBaseMs = 30000;
+int editRetryMs(double uniform);
+/**
+ * KHANDAQ (28.11.2026): our edit of a text between two people, packet 186 byte for byte as
+ * HelperMessageEdit.buildFriendEditPacket builds it and readFriendPacket reads it: 186, 'K', 'Q',
+ * the version, the 32-byte msgV3 id of the text, the time of the edit (seconds since 1970,
+ * big-endian), then the whole new text. Empty when the id is not 32 bytes, or the text is blank or
+ * longer than editTextLimitBytes.
+ */
+QByteArray friendEditPacket(const QByteArray& msgV3Id, quint32 time, const QString& text);
+/**
+ * KHANDAQ (28.11.2026): the same in a group, packet 0x41 to every member
+ * (HelperMessageEdit.buildGroupEditPacket): the NGC header, the 4-byte id toxcore gave the text
+ * (groupWireId), the time, then the text. Empty for an id of another length or of zeros (a message
+ * still on its way), and for a text readGroupPacket would drop.
+ */
+QByteArray groupEditPacket(const QByteArray& messageId, quint32 time, const QString& text);
+
+/**
+ * KHANDAQ (28.11.2026): a file sent as a reply (SPEC 28.11, item 2, protocol v1). Between two
+ * people the lossless packet 191: 191, 'K', 'Q', the version, the anchor type 2 (a file), the Tox
+ * file id (32 bytes), the time (4 bytes, big-endian, seconds since 1970, which only informs), then
+ * the head of the reply as a text reply carries it (Air::replyHead, no words of its own), 1 to
+ * editTextLimitBytes bytes of UTF-8. In a group the NGC custom packet 0x45 with the same fields
+ * after the NGC header; the file id is the msg id of the file's 0x11 or 0x12.
+ */
+struct FileReply
+{
+    QByteArray fileId;
+    quint32 time = 0;
+    /** The head of the reply: "[KQ|id|TAIL|time|name]", the quote and "[KQ/end]" on lines of their own. */
+    QString head;
+};
+/** The packet 191 of a file reply; empty for an id that is not 32 bytes or no head of a reply alone. */
+QByteArray friendFileReplyPacket(const FileReply& reply);
+/** The packet 0x45 of a file reply in a group, by the same rules. */
+QByteArray groupFileReplyPacket(const FileReply& reply);
+/**
+ * Reads a packet 191 of version 1. False, and nothing read, for another id, version, anchor type
+ * or length, and for a head that does not read as a reply or carries anything after its footer
+ * and line feed (isFileReplyHead).
+ */
+bool readFriendFileReplyPacket(const QByteArray& packet, FileReply* reply);
+/** Reads a group's packet 0x45 of version 1, by the same rules. */
+bool readGroupFileReplyPacket(const QByteArray& packet, FileReply* reply);
+/** Whether a friend's lossless packet has the id of a file reply, whatever its shape. */
+bool isFriendFileReplyPacket(const uint8_t* data, size_t length);
+/** Whether a group's custom packet has the NGC header of a file reply, whatever follows it. */
+bool isGroupFileReplyPacket(const uint8_t* data, size_t length);
+/**
+ * Whether head is the head of a reply and nothing else (Air::replyHeadLength), as a file's reply
+ * carries it: no words of its own after it, and 1 to editTextLimitBytes bytes. KHANDAQ (28.11.2026,
+ * review, SPEC 28.11 item 2): it ends exactly with "[KQ/end]" and a line feed, as Air::replyHead
+ * writes it; one without them, with "\r\n", a space or a line after them is none.
+ */
+bool isFileReplyHead(const QString& head);
+
+/**
+ * KHANDAQ (28.11.2026): the replies of files that came before the files' entries (SPEC 28.11,
+ * item 2): each waits up to keepMs, by who sent the file and its id, and at most limit of them
+ * wait; a newer one takes the place of the oldest.
+ */
+class FileReplyWaits
+{
+public:
+    static constexpr qint64 keepMs = 2 * 60 * 1000;
+    static constexpr int limit = 64;
+
+    /** Keeps the head of a reply for the file of sender with fileId, from nowMs (monotonic). */
+    void keep(const QByteArray& sender, const QByteArray& fileId, const QString& head, qint64 nowMs);
+    /** The head that waits for that file, taken out of the waits; empty when none waits any more. */
+    QString take(const QByteArray& sender, const QByteArray& fileId, qint64 nowMs);
+    /** How many wait at nowMs. */
+    int size(qint64 nowMs);
+
+private:
+    struct Wait
+    {
+        QByteArray sender;
+        QByteArray fileId;
+        QString head;
+        qint64 since = 0;
+    };
+    void prune(qint64 nowMs);
+
+    QVector<Wait> waits;
+};
 
 /**
  * KHANDAQ (0.2.63): the emoji a message or a file is reacted with from the menu, in the order and
@@ -212,6 +314,13 @@ struct EntryMarks
 QString textEntryKey(const QString& chatKey, const QString& authorKey, qint64 timeMs);
 QString fileEntryKey(const QString& chatKey, const QByteArray& fileId);
 QString entryKeyPrefix(const QString& chatKey);
+/**
+ * KHANDAQ (28.11.2026, review): where the head of the reply a file was sent as is kept, under its
+ * conversation as the marks: by the file's Tox file id and whose file it is, the key of the
+ * contact or the member who sent it, empty for a file of ours. A file of someone else that comes
+ * with the id of ours, or of another member's, keeps a reply of its own and takes none of theirs.
+ */
+QString fileReplyKey(const QString& chatKey, const QByteArray& fileId, const QString& authorKey);
 
 /**
  * A private message of a group that its feed shows among the others, to its sender and to its
@@ -259,6 +368,21 @@ public:
     virtual PrivateEntry privateEntry(const QString& key) const = 0;
     /** Keeps the mark of a private message that a group's feed shows. */
     virtual void markPrivateEntry(const QString& key, const PrivateEntry& entry) = 0;
+    /**
+     * KHANDAQ (28.11.2026): the head of the reply the file kept under key (fileReplyKey) was sent
+     * as (FileReply); empty when it was sent as no reply.
+     */
+    virtual QString fileReply(const QString& key) const = 0;
+    /** Keeps the head of the reply a file was sent as; an empty head forgets it. */
+    virtual void setFileReply(const QString& key, const QString& head) = 0;
 };
+
+/**
+ * KHANDAQ (28.11.2026, review): the head of the reply the file was sent as, kept under its
+ * fileReplyKey; when none is, the one kept under its fileEntryKey, where the first builds of
+ * 28.11.2026 kept the reply of every file of that id.
+ */
+QString keptFileReply(const EntryMarksStore& store, const QString& chatKey,
+                      const QByteArray& fileId, const QString& authorKey);
 
 } // namespace Air

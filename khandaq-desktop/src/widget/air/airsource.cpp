@@ -61,6 +61,18 @@ QString flat(QString text)
     return text.simplified();
 }
 
+/**
+ * KHANDAQ (parity 28.11.2026): the words of the last entry as its row reads them; in a group,
+ * someone else's after the name they wrote it under (AirStrings::groupRowWords). Ours stand alone:
+ * the mark before them tells whose they are.
+ */
+QString rowWords(const ChatLogItem& item, bool named, const QString& words)
+{
+    return named ? AirStrings::groupRowWords(words, item.getDisplayName(),
+                                             item.getSender().toString())
+                 : words;
+}
+
 Air::Delivery messageDelivery(MessageState state, bool group)
 {
     switch (state) {
@@ -488,7 +500,8 @@ AirSource::Conversation AirSource::read(const IChatLog& log, bool group) const
             if (!result.hasItem) {
                 result.hasItem = true;
                 result.lastTime = message.message.timestamp;
-                result.preview = flat(AirStrings::messageWords(message.message.content));
+                result.preview = rowWords(item, group && !outgoing,
+                                          flat(AirStrings::messageWords(message.message.content)));
                 result.delivery =
                     outgoing ? messageDelivery(message.state, group) : Air::Delivery::None;
                 result.lastPending = pending;
@@ -501,7 +514,8 @@ AirSource::Conversation AirSource::read(const IChatLog& log, bool group) const
                 const bool outgoing = file.file.direction == ToxFile::SENDING;
                 result.hasItem = true;
                 result.lastTime = file.timestamp;
-                result.preview = AirStrings::fileWords(flat(file.file.fileName));
+                result.preview = rowWords(item, group && !outgoing,
+                                          AirStrings::fileWords(flat(file.file.fileName)));
                 result.delivery = outgoing ? fileDelivery(file.file.status) : Air::Delivery::None;
                 result.lastFileMoving = result.delivery == Air::Delivery::Sent;
             }

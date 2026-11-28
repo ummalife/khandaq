@@ -2249,7 +2249,8 @@ public class MessageListActivity extends AppCompatActivity
 
         final String body = rawStandalone ? message : HelperGeneric.normalize_chat_input_text(message);
         final String fullText = rawStandalone ? message : ChatReplyPreviewController.composeOutgoingText(body);
-        send_composed_text_message(this, this, friend_pubkey, body, fullText);
+        // KHANDAQ (inbox #45): a location pin is not the field's text: the field keeps what is written in it.
+        send_composed_text_message(this, rawStandalone ? null : this, friend_pubkey, body, fullText);
     }
 
     /**
@@ -2267,6 +2268,10 @@ public class MessageListActivity extends AppCompatActivity
      * KHANDAQ (0.2.56): composer is the chat whose field held the text; the field empties once it went, with
      * the draft, the emoji panel and the typing mark. Null for a caption (send_caption_text): no field is
      * touched, and its rows join the list only when the chat on screen is theirs.
+     * KHANDAQ (inbox #45): the field gives the text up at once, and its parts are written on
+     * DirectTextParts.SENDER. Written here, a text of 191 parts to someone offline kept the main thread about
+     * 16 seconds, and Android offered to close the app. What is decided here, on the caller's thread, is
+     * cheap: how the text is cut and the times of its parts.
      */
     private static void send_composed_text_message(final Context c, final MessageListActivity composer,
                                                    final String friend_pubkey, final String body,
@@ -2281,6 +2286,10 @@ public class MessageListActivity extends AppCompatActivity
         final int replyHeadChars = (body != null) && (fullText.length() > body.length()) && fullText.endsWith(body)
                                    ? fullText.length() - body.length() : 0;
         final boolean showInList = (composer != null) || is_chat_on_screen(friend_pubkey);
+        // The jobs on DirectTextParts.SENDER keep neither the chat nor its field: the field's text came back
+        // through give_back_unsent_text, which finds the chat on screen again.
+        final Context app = (c != null) ? c.getApplicationContext() : context_s;
+        final boolean fromField = composer != null;
 
         if (FavoritesChatHelper.isFavoritesChat(friend_pubkey))
         {
@@ -2321,21 +2330,6 @@ public class MessageListActivity extends AppCompatActivity
             // the whole seconds of these times, which the iPhone sorts by (DirectTextStamps).
             final long first_sent_timestamp = DirectTextStamps.OUTGOING.firstSentTimestamp(friend_pubkey, parts.size(),
                                                                                          System.currentTimeMillis());
-            for (int i = 0; i < parts.size(); i++)
-            {
-                final String queued = fullText.substring(parts.get(i)[0], parts.get(i)[1]);
-                if (AirChatPanel.queueUnsentText(friend_pubkey, queued,
-                                                 MessageSplitter.partSentTimestamp(first_sent_timestamp, i),
-                                                 showInList) <= 0)
-                {
-                    AirComposerNotice.say(c.getString(R.string.dm_send_failed_not_ready), true);
-                    if (composer != null)
-                    {
-                        composer.keep_unsent_parts_in_field(fullText, parts, i);
-                    }
-                    return;
-                }
-            }
             if (composer != null)
             {
                 HelperGeneric.clear_chat_input_field(ml_new_message);
@@ -2345,6 +2339,21 @@ public class MessageListActivity extends AppCompatActivity
                     composer.emojiPopup.dismiss();
                 }
             }
+            DirectTextParts.SENDER.execute(() -> {
+                final int failed = DirectTextParts.writeAll(fullText, parts, first_sent_timestamp,
+                                                            (text, sent_timestamp, wakes) ->
+                                                                    AirChatPanel.queueUnsentText(friend_pubkey, text,
+                                                                                                 sent_timestamp,
+                                                                                                 showInList) > 0);
+                if (failed >= 0)
+                {
+                    AirComposerNotice.say(app.getString(R.string.dm_send_failed_not_ready), true);
+                    if (fromField)
+                    {
+                        give_back_unsent_text(friend_pubkey, DirectTextParts.unsentRest(fullText, body, parts, failed));
+                    }
+                }
+            });
             return;
         }
 
@@ -2382,104 +2391,6 @@ public class MessageListActivity extends AppCompatActivity
         // (DirectTextStamps).
         final long first_sent_timestamp = DirectTextStamps.OUTGOING.firstSentTimestamp(friend_pubkey, parts.size(),
                                                                                      System.currentTimeMillis());
-        boolean refusal_said = false;
-        for (int i = 0; i < parts.size(); i++)
-        {
-            final String msg = fullText.substring(parts.get(i)[0], parts.get(i)[1]);
-            // KHANDAQ (0.2.56): a friend who is offline is woken once for the text, by its last part; the
-            // other parts start with their wakes spent (MessageSplitter.partWakes).
-            final boolean wakes = MessageSplitter.partWakes(i, parts.size());
-
-            Message m = new Message();
-            m.tox_friendpubkey = friend_pubkey;
-            m.direction = 1; // msg sent
-            m.TOX_MESSAGE_TYPE = 0;
-            m.TRIFA_MESSAGE_TYPE = TRIFA_MSG_TYPE_TEXT.value;
-            m.rcvd_timestamp = 0L;
-            m.is_new = false; // own messages are always "not new"
-            m.sent_timestamp = MessageSplitter.partSentTimestamp(first_sent_timestamp, i);
-            m.read = false;
-            m.text = msg;
-            m.msg_version = 0;
-            m.resend_count = 0; // we have tried to resend this message "0" times
-            m.sent_push = wakes ? 0 : TrifaToxService.PUSH_WAKE_MAX_ATTEMPTS;
-            m.msg_idv3_hash = "";
-            m.msg_id_hash = "";
-            m.raw_msgv2_bytes = "";
-
-            MainActivity.send_message_result result = tox_friend_send_message_wrapper(friend_pubkey, 0, msg,
-                                                                                      (m.sent_timestamp / 1000), wakes);
-
-            if (result == null)
-            {
-                AirComposerNotice.say(c.getString(R.string.dm_send_failed_friend), true);
-                if (composer != null)
-                {
-                    composer.keep_unsent_parts_in_field(fullText, parts, i);
-                }
-                return;
-            }
-
-            long res = result.msg_num;
-
-            if (HelperFriend.is_dm_message_send_success(res))
-            {
-                m.resend_count = 1; // we sent the message successfully
-                m.message_id = res;
-            }
-            else
-            {
-                m.resend_count = 0; // sending was NOT successfull
-                m.message_id = -1;
-                // KHANDAQ (redesign, stage 2): a message that waits for the person (or for our own link) is
-                // not an error: the tray and the hint under the field say it. Other refusals still speak up,
-                // once for all the parts of a text.
-                if ((res != -3L) && !refusal_said && HelperFriend.is_self_tox_connected_to_dht())
-                {
-                    AirComposerNotice.say(HelperFriend.dm_send_failure_reason(res, friend_pubkey), true);
-                    refusal_said = true;
-                }
-            }
-
-            if (result.msg_v2)
-            {
-                m.msg_version = 1;
-            }
-            else
-            {
-                m.msg_version = 0;
-            }
-
-            if ((result.msg_hash_hex != null) && (!result.msg_hash_hex.equalsIgnoreCase("")))
-            {
-                // msgV2 message -----------
-                m.msg_id_hash = result.msg_hash_hex;
-                // msgV2 message -----------
-            }
-
-            if ((result.msg_hash_v3_hex != null) && (!result.msg_hash_v3_hex.equalsIgnoreCase("")))
-            {
-                // msgV3 message -----------
-                m.msg_idv3_hash = result.msg_hash_v3_hex;
-                // msgV3 message -----------
-            }
-
-            if ((result.raw_message_buf_hex != null) && (!result.raw_message_buf_hex.equalsIgnoreCase("")))
-            {
-                // save raw message bytes of this v2 msg into the database
-                // we need it if we want to resend it later
-                m.raw_msgv2_bytes = result.raw_message_buf_hex;
-            }
-
-            long row_id = insert_into_message_db(m, showInList);
-            m.id = row_id;
-
-            if (wakes && !HelperFriend.is_dm_message_send_success(res))
-            {
-                friend_call_push_url(friend_pubkey, m.sent_timestamp);
-            }
-        }
-
         if (composer != null)
         {
             HelperGeneric.clear_chat_input_field(ml_new_message);
@@ -2490,6 +2401,115 @@ public class MessageListActivity extends AppCompatActivity
             }
             stop_self_typing_indicator_s();
         }
+        DirectTextParts.SENDER.execute(() -> {
+            // Other refusals than waiting speak up once for all the parts of a text.
+            final boolean[] refusal_said = {false};
+            final int failed = DirectTextParts.writeAll(fullText, parts, first_sent_timestamp,
+                                                        (text, sent_timestamp, wakes) ->
+                                                                send_text_part(app, friend_pubkey, text, sent_timestamp,
+                                                                               wakes, showInList, refusal_said));
+            if ((failed >= 0) && fromField)
+            {
+                give_back_unsent_text(friend_pubkey, DirectTextParts.unsentRest(fullText, body, parts, failed));
+            }
+        });
+    }
+
+    /**
+     * One part of a text, sent to toxcore and written as its row, on DirectTextParts.SENDER. False when the
+     * person is not known: the text stops there, and the notice says so.
+     * KHANDAQ (0.2.56): a friend who is offline is woken once for the text, by its last part; the other parts
+     * start with their wakes spent (MessageSplitter.partWakes).
+     */
+    private static boolean send_text_part(final Context app, final String friend_pubkey, final String msg,
+                                          final long sent_timestamp, final boolean wakes, final boolean showInList,
+                                          final boolean[] refusal_said)
+    {
+        Message m = new Message();
+        m.tox_friendpubkey = friend_pubkey;
+        m.direction = 1; // msg sent
+        m.TOX_MESSAGE_TYPE = 0;
+        m.TRIFA_MESSAGE_TYPE = TRIFA_MSG_TYPE_TEXT.value;
+        m.rcvd_timestamp = 0L;
+        m.is_new = false; // own messages are always "not new"
+        m.sent_timestamp = sent_timestamp;
+        m.read = false;
+        m.text = msg;
+        m.msg_version = 0;
+        m.resend_count = 0; // we have tried to resend this message "0" times
+        m.sent_push = wakes ? 0 : TrifaToxService.PUSH_WAKE_MAX_ATTEMPTS;
+        m.msg_idv3_hash = "";
+        m.msg_id_hash = "";
+        m.raw_msgv2_bytes = "";
+
+        MainActivity.send_message_result result = tox_friend_send_message_wrapper(friend_pubkey, 0, msg,
+                                                                                  (m.sent_timestamp / 1000), wakes);
+
+        if (result == null)
+        {
+            AirComposerNotice.say(app.getString(R.string.dm_send_failed_friend), true);
+            return false;
+        }
+
+        long res = result.msg_num;
+
+        if (HelperFriend.is_dm_message_send_success(res))
+        {
+            m.resend_count = 1; // we sent the message successfully
+            m.message_id = res;
+        }
+        else
+        {
+            m.resend_count = 0; // sending was NOT successfull
+            m.message_id = -1;
+            // KHANDAQ (redesign, stage 2): a message that waits for the person (or for our own link) is
+            // not an error: the tray and the hint under the field say it. Other refusals still speak up,
+            // once for all the parts of a text.
+            if ((res != -3L) && !refusal_said[0] && HelperFriend.is_self_tox_connected_to_dht())
+            {
+                AirComposerNotice.say(HelperFriend.dm_send_failure_reason(res, friend_pubkey), true);
+                refusal_said[0] = true;
+            }
+        }
+
+        if (result.msg_v2)
+        {
+            m.msg_version = 1;
+        }
+        else
+        {
+            m.msg_version = 0;
+        }
+
+        if ((result.msg_hash_hex != null) && (!result.msg_hash_hex.equalsIgnoreCase("")))
+        {
+            // msgV2 message -----------
+            m.msg_id_hash = result.msg_hash_hex;
+            // msgV2 message -----------
+        }
+
+        if ((result.msg_hash_v3_hex != null) && (!result.msg_hash_v3_hex.equalsIgnoreCase("")))
+        {
+            // msgV3 message -----------
+            m.msg_idv3_hash = result.msg_hash_v3_hex;
+            // msgV3 message -----------
+        }
+
+        if ((result.raw_message_buf_hex != null) && (!result.raw_message_buf_hex.equalsIgnoreCase("")))
+        {
+            // save raw message bytes of this v2 msg into the database
+            // we need it if we want to resend it later
+            m.raw_msgv2_bytes = result.raw_message_buf_hex;
+        }
+
+        long row_id = insert_into_message_db(m, showInList);
+        m.id = row_id;
+
+        if (wakes && !HelperFriend.is_dm_message_send_success(res))
+        {
+            friend_call_push_url(friend_pubkey, m.sent_timestamp);
+        }
+        return true;
     }
 
     /** KHANDAQ (0.2.56): whether this person's chat is the one on screen, its list showing. */
@@ -2502,18 +2522,31 @@ public class MessageListActivity extends AppCompatActivity
 
     /**
      * KHANDAQ (QA live, F13): part failed of a text that goes as several messages. The parts before it are
-     * in the chat, so the field keeps the rest instead of the whole text, which would send them twice.
-     * Before the first part, the field keeps the text as it is.
+     * in the chat, so the rest comes back instead of the whole text, which would send them twice.
+     * KHANDAQ (inbox #45): the field gave the text up at Send, so a refused first part comes back too (its
+     * words, without a reply's header). It goes in front of anything written since: into the field when the
+     * person's chat is on screen, else into their draft. From the sender thread; the field is touched on the
+     * main thread.
      */
-    private void keep_unsent_parts_in_field(final String fullText, final List<int[]> parts, final int failed)
+    private static void give_back_unsent_text(final String friend_pubkey, final String rest)
     {
-        if ((failed <= 0) || (failed >= parts.size()) || (ml_new_message == null))
+        if ((rest == null) || rest.isEmpty())
         {
             return;
         }
-        final String rest = fullText.substring(parts.get(failed)[0]);
-        ml_new_message.setText(rest);
-        ml_new_message.setSelection(rest.length());
+        new Handler(Looper.getMainLooper()).post(() -> {
+            if (is_chat_on_screen(friend_pubkey) && (ml_new_message != null))
+            {
+                final String text = DirectTextParts.inFrontOf(rest, String.valueOf(ml_new_message.getText()));
+                ml_new_message.setText(text);
+                ml_new_message.setSelection(rest.length());
+            }
+            else
+            {
+                ChatDraftHelper.save_friend_draft(friend_pubkey, DirectTextParts.inFrontOf(
+                        rest, ChatDraftHelper.load_friend_draft(friend_pubkey)));
+            }
+        });
     }
 
     /* HINT: send a message to a friend */

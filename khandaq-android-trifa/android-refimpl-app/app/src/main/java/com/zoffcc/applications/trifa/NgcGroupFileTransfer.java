@@ -824,6 +824,12 @@ public final class NgcGroupFileTransfer
             endUnsent(g, ownSend, beginRes, "BEGIN");
             return;
         }
+        if (ownSend)
+        {
+            // KHANDAQ (#44): the members draw the file's row from this BEGIN: a caption that waits for the file goes
+            // now, before its chunks, and comes to each of them right after the row.
+            OutgoingAttachmentQueue.groupFileOffered(g.group_identifier, g.msg_id_hash);
+        }
         if (ownSend && (startChunk == 0))
         {
             // KHANDAQ (0.2.69, group message wakes): the file's first offer went: the members away who are our
@@ -3222,6 +3228,9 @@ public final class NgcGroupFileTransfer
         // KHANDAQ (0.2.56, QA live): its "sent" came within the per-chunk throttle of its last chunk, which ate it:
         // the row said "54 KB left, sending" for minutes after the file went, until the chat was opened again.
         HelperGroup.refresh_group_file_row(g.group_identifier, g.msg_id_hash);
+        // KHANDAQ (#44): a small file went in its one packet, its offer and all of it at once (send_group_image): a
+        // caption that waits for it goes now. After the BEGIN of a larger file it went already.
+        OutgoingAttachmentQueue.groupFileOffered(g.group_identifier, g.msg_id_hash);
     }
 
     /** KHANDAQ (0.2.56): the user cancelled our file: it waits for nothing, and a restart does not bring it back. */

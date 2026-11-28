@@ -197,7 +197,7 @@ public class ChatCaptionHelper
 
     // ---------------------------------- NGC groups ----------------------------------
 
-    private static boolean is_group_caption_pair(final GroupMessage file_msg, final GroupMessage text_msg)
+    static boolean is_group_caption_pair(final GroupMessage file_msg, final GroupMessage text_msg)
     {
         if ((file_msg == null) || (text_msg == null))
         {

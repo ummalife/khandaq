@@ -100,6 +100,11 @@ public:
     Air::Nodes nodes() const;
     /** The network part of the log for support (NetworkDiagnostics::supportReport). */
     QString networkReport() const;
+    /**
+     * KHANDAQ (28.11.2026, C10): the text of "Copy diagnostics" in Settings, Network
+     * (NetworkDiagnostics::diagnosticsReport), as the node and this computer say it now.
+     */
+    QString networkDiagnostics() const;
 #ifdef KHANDAQ_SCREENSHOT_HOOK
     /**
      * The walk runs where the computer always has a network: this makes the node read it as gone,
@@ -186,6 +191,8 @@ private:
     void onFriendLastSeen(uint32_t friendNumber, const QDateTime& when);
     void onSelfLink(int toxConnection);
     void onRelays(int count);
+    /** KHANDAQ (28.11.2026, C5): the restricted-network mode came or went (Core). */
+    void onRestricted(bool restricted);
     /** While the node is not linked, looks again whether the computer has a network. */
     void watchReachability();
 
@@ -213,6 +220,8 @@ private:
 
     int selfLink = 0;
     int relays = 0;
+    /** KHANDAQ (28.11.2026, C5): the network at hand let nothing through for 3 minutes. */
+    bool restrictedNetwork = false;
     QElapsedTimer linkedFor;
 
     mutable QElapsedTimer reachabilityAge;

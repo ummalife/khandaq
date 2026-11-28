@@ -34,6 +34,7 @@
 #include <QJsonArray>
 
 #include <cstdint>
+#include <limits>
 
 namespace NodeFields {
 const QLatin1String status_udp{"status_udp"};
@@ -45,6 +46,11 @@ const QLatin1String udp_port{"port"};
 const QLatin1String maintainer{"maintainer"};
 const QLatin1String tcp_ports{"tcp_ports"};
 const QStringList neededFields{status_udp, status_tcp, ipv4, ipv6, public_key, udp_port, tcp_ports, maintainer};
+// KHANDAQ (28.11.2026): what the generated lists add (docs/NETWORK.md). A list without them, such
+// as a user's own, still loads: its nodes are of the tier other, each a network of its own.
+const QLatin1String tier{"tier"};
+const QLatin1String asn{"asn"};
+const QLatin1String fast{"fast"};
 } // namespace NodeFields
 
 namespace {
@@ -103,6 +109,7 @@ void jsonNodeToDhtServer(const QJsonObject& node, QList<DhtServer>& outList)
     }
 
     if (status_tcp && tcp_ports.empty()) {
+        // It stays a UDP node: the bootstrap never takes a node without TCP ports as a relay.
         qWarning() << "TCP enabled but no TCP ports for:" << public_key;
     }
 
@@ -117,8 +124,16 @@ void jsonNodeToDhtServer(const QJsonObject& node, QList<DhtServer>& outList)
         return;
     }
 
+    // A number past 32 bits, or none, is no ASN.
+    const double asnNumber = node[NodeFields::asn].toDouble(0);
+    const quint32 asn = asnNumber >= 1 && asnNumber <= std::numeric_limits<quint32>::max()
+                            ? static_cast<quint32>(asnNumber)
+                            : 0;
+
     DhtServer server;
-    server.statusUdp = true;
+    // KHANDAQ (28.11.2026): what the scan saw, as the list says it; qTox took UDP as working on
+    // every node.
+    server.statusUdp = status_udp;
     server.statusTcp = status_tcp;
     server.tcpPorts = tcp_ports;
     server.publicKey = ToxPk{public_key};
@@ -126,6 +141,9 @@ void jsonNodeToDhtServer(const QJsonObject& node, QList<DhtServer>& outList)
     server.maintainer = maintainer;
     server.ipv4 = ipv4_address;
     server.ipv6 = ipv6_address;
+    server.tier = DhtServer::tierFromName(node[NodeFields::tier].toString());
+    server.asn = asn;
+    server.fast = node[NodeFields::fast].toBool(false);
     outList.append(server);
     return;
 }
@@ -192,6 +210,11 @@ QByteArray serialize(QList<DhtServer> nodes)
             tcp_ports.push_back(node.tcpPorts.at(i));
         }
         nodeJson.insert(NodeFields::tcp_ports, tcp_ports);
+        nodeJson.insert(NodeFields::tier, DhtServer::tierName(node.tier));
+        if (node.asn != 0) {
+            nodeJson.insert(NodeFields::asn, static_cast<double>(node.asn));
+        }
+        nodeJson.insert(NodeFields::fast, node.fast);
         jsonNodes.append(nodeJson);
     }
     QJsonObject rootObj;
@@ -244,4 +267,9 @@ QList<DhtServer> BootstrapNodeUpdater::getBootstrapNodes() const
 QList<DhtServer> BootstrapNodeUpdater::loadDefaultBootstrapNodes()
 {
     return loadNodesFile(builtinNodesFile);
+}
+
+QList<DhtServer> BootstrapNodeUpdater::loadBootstrapNodes(const QString& file)
+{
+    return loadNodesFile(file);
 }

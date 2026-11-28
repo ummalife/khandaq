@@ -205,9 +205,11 @@ GroupHint GroupHint::make(const GroupReach& reach, NetworkState self)
     GroupHint hint;
     if (!reach.connected) {
         // Without a connection to the group, the line says why when the reason is our own node.
-        hint.kind = self == NetworkState::Connecting ? Kind::SelfConnecting
-                    : self == NetworkState::Offline  ? Kind::SelfOffline
-                                                     : Kind::Offline;
+        // On a restricted network the app keeps connecting, more slowly (C5).
+        hint.kind = self == NetworkState::Connecting   ? Kind::SelfConnecting
+                    : self == NetworkState::Restricted ? Kind::SelfConnecting
+                    : self == NetworkState::Offline    ? Kind::SelfOffline
+                                                       : Kind::Offline;
         hint.dot = ComposeHint::Dot::None;
     } else if (reach.recipients() == 0) {
         hint.kind = Kind::Alone;

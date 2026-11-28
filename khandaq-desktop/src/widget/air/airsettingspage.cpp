@@ -1838,16 +1838,23 @@ void AirSettingsPage::buildNetwork()
     saveLogButton->setObjectName(QStringLiteral("settingsSaveLog"));
     auto* const copyLogButton = new AirButton(AirButton::Kind::Plain, page.content);
     copyLogButton->setObjectName(QStringLiteral("settingsCopyLog"));
+    // KHANDAQ (28.11.2026, C10): beside the log, as on the phones: the network as the node sees
+    // it, for support to tell which relays and ports get through. Nothing is sent anywhere.
+    auto* const copyDiagnosticsButton = new AirButton(AirButton::Kind::Plain, page.content);
+    copyDiagnosticsButton->setObjectName(QStringLiteral("settingsCopyDiagnostics"));
     logActions->addWidget(saveLogButton);
     logActions->addWidget(copyLogButton);
+    logActions->addWidget(copyDiagnosticsButton);
     logGroup->addLayout(logActions);
     note(logGroup, words(Text::SettingsLogNote));
-    wordings.push_back([saveLogButton, copyLogButton] {
+    wordings.push_back([saveLogButton, copyLogButton, copyDiagnosticsButton] {
         saveLogButton->setText(AirStrings::text(Text::SettingsLogSave));
         copyLogButton->setText(AirStrings::text(Text::SettingsLogCopy));
+        copyDiagnosticsButton->setText(AirStrings::text(Text::SettingsDiagnosticsCopy));
     });
     connect(saveLogButton, &AirButton::clicked, this, &AirSettingsPage::saveLog);
     connect(copyLogButton, &AirButton::clicked, this, &AirSettingsPage::copyLog);
+    connect(copyDiagnosticsButton, &AirButton::clicked, this, &AirSettingsPage::copyDiagnostics);
 
     QVBoxLayout* const restore = group(page, nullptr, QStringLiteral("restore"));
     auto* const restoreButton = new AirButton(AirButton::Kind::Danger, page.content);
@@ -2082,6 +2089,15 @@ void AirSettingsPage::copyLog()
 {
     QApplication::clipboard()->setText(supportLog(), QClipboard::Clipboard);
     say(AirStrings::text(Text::SettingsLogCopied));
+}
+
+void AirSettingsPage::copyDiagnostics()
+{
+    if (!nodeSource) {
+        return;
+    }
+    QApplication::clipboard()->setText(nodeSource->networkDiagnostics(), QClipboard::Clipboard);
+    say(AirStrings::text(Text::SettingsDiagnosticsCopied));
 }
 
 void AirSettingsPage::askRestoreNetwork()

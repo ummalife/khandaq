@@ -32,6 +32,9 @@
 
 #include "util/strongtype.h"
 #include "util/compatiblerecursivemutex.h"
+#include "src/core/bootstraphosts.h"
+#include "src/core/bootstrapplanner.h"
+#include "src/core/restrictednetworkmode.h"
 #include "src/model/air/airgroupcontact.h"
 #include "src/model/air/airgroupfilequeue.h"
 #include "src/model/air/airgroupfilerepair.h"
@@ -65,6 +68,7 @@ class GroupInvite;
 class Profile;
 class Core;
 class IBootstrapListGenerator;
+class QHostInfo;
 struct DhtServer;
 
 using ToxCorePtr = std::unique_ptr<Core>;
@@ -372,6 +376,19 @@ public slots:
      * the node: call it through a queued connection from elsewhere.
      */
     void reconnect();
+    /**
+     * KHANDAQ (28.11.2026, C5): the window came to the front of the person, or left it. Back at
+     * the window after the computer slept, a restricted network is asked at full speed again
+     * (WakeWatch). It runs on the thread of the node: call it through a queued connection.
+     */
+    void setInFront(bool front);
+    /**
+     * KHANDAQ (28.11.2026, C10): what the node says of the network now, for "Copy diagnostics"
+     * (NetworkDiagnostics::diagnosticsReport): its link and since when, its transport and proxy,
+     * the relays toxcore reports connected with what the node list says of them, and the last
+     * passes. Whether the computer has internet is the caller's to fill in.
+     */
+    NetworkDiagnostics::Diagnostics networkDiagnostics() const;
 
 signals:
     void connected();
@@ -380,6 +397,11 @@ signals:
     void selfLinkChanged(int toxConnection);
     /** How many relays the node holds a connection to; looked at every few seconds. */
     void relaysChanged(int relays);
+    /**
+     * KHANDAQ (28.11.2026, C5): the restricted-network mode came or went: a network at hand let
+     * nothing through for 3 minutes (RestrictedNetworkMode).
+     */
+    void restrictedChanged(bool restricted);
     /** A friend's link changed: a TOX_CONNECTION value, so a row can tell direct from relayed. */
     void friendLinkChanged(uint32_t friendId, int toxConnection);
 
@@ -659,12 +681,49 @@ private:
     bool checkConnection();
     /** Counts the relays the node holds a connection to, at most every few seconds. */
     void countRelays();
+    /**
+     * KHANDAQ (28.11.2026, C5): at every turn of the loop, the restricted-network mode: whether
+     * the computer slept, whether the system has a network, and whether it lets the node through.
+     */
+    void watchRestrictedNetwork(bool reached);
+    /**
+     * C5: whether the system has a network, and whether it is another one, by the routes toward
+     * the node list (NetworkLook); the loop is held. True when another network came.
+     */
+    bool lookAtSystemNetwork();
+    /**
+     * KHANDAQ (28.11.2026, liveness rule 13): another network, or the system came online (detail
+     * says which, in the log): full speed, the lookups of names forgotten, and the passes and the
+     * backoff start over, with a pass now. The loop is held.
+     */
+    void changeNetwork(const QString& detail);
+    /**
+     * KHANDAQ (28.11.2026, rule 7): the passes ask every node on IPv6. The system has IPv6 and no
+     * route to IPv4, and toxcore runs with IPv6 and without a proxy: a proxy reaches the nodes on a
+     * network of its own.
+     */
+    bool ipv6OnlyPasses() const;
+    /**
+     * C5: back at the window after a sleep; the loop is held. While the node is offline, a pass
+     * now, with the backoff from 0 (BootstrapPlanner::wake, liveness rule 13).
+     */
+    void resumeAfterSleep();
 
     void makeTox(QByteArray savedata, ICoreSettings* s);
     void loadFriends();
     void loadGroups();
-    void bootstrapDht();
-    void performKhandaqBootstrapBurst();
+    /** A bootstrap pass (BootstrapPlanner); reason names what asked for it, in the log. */
+    void bootstrapDht(const QString& reason);
+    /**
+     * The node list with every address an IP literal: a name stands as it was last resolved, off
+     * this thread (BootstrapHosts), and for nothing until it is.
+     */
+    QList<DhtServer> literalBootstrapNodes();
+    /** Looks a name of the node list up, with QHostInfo, for BootstrapHosts. */
+    void lookUpHost(const QString& name, int round);
+    void onHostResolved(const QString& name, int round, const QHostInfo& info);
+    /** The relays toxcore holds a connection to now, from tox_get_all_tcp_relays. */
+    std::vector<BootstrapPlanner::Link> connectedRelays() const;
 
     void checkLastOnline(uint32_t friendId);
     void reconnectGroupIfDisconnected(uint32_t groupNum) const;
@@ -685,7 +744,13 @@ private:
 private slots:
     void process();
     void onStarted();
-    void onNetworkChanged();
+    /**
+     * KHANDAQ (28.11.2026, liveness rule 13): Qt tells of a configuration that changed: another
+     * network starts the passes over, any other change asks a pass as they are.
+     */
+    void onNetworkConfigurationChanged();
+    /** Qt tells that the system went online or offline: online, as another network. */
+    void onOnlineStateChanged(bool online);
 
 private:
     struct ToxDeleter
@@ -695,14 +760,6 @@ private:
             tox_kill(tox_);
         }
     };
-    /**
-     * While our node stays offline, the bootstrap nodes are asked again this often (DESIGN.md,
-     * "Network state on the phone": every 15 seconds, as Android's OFFLINE_PERIODIC). The start, a
-     * change of network and Connect again ask at once; a node that drops off waits this long first,
-     * while toxcore tries the nodes it knows.
-     */
-    static constexpr qint64 offlineBootstrapIntervalMs = 15000;
-
     using ToxPtr = std::unique_ptr<Tox, ToxDeleter>;
     ToxPtr tox;
 
@@ -821,7 +878,47 @@ private:
     int lastGroupRelays = 0;
     /** Since the bootstrap nodes were last asked, or since the node went offline; invalid before. */
     QElapsedTimer bootstrapClock;
+    /**
+     * KHANDAQ (28.11.2026): while our node stays offline, the next pass comes this long after
+     * bootstrapClock started: 15 s give or take 30 % (BootstrapPlanner::nextPassMs), drawn anew for
+     * every pass. The start, a change of network and Connect again ask at once; a node that drops
+     * off waits first, while toxcore tries the nodes it knows.
+     */
+    qint64 nextBootstrapMs = BootstrapPlanner::offlinePassMs;
+    BootstrapPlanner bootstrapPlanner;
+    /** toxcore runs with IPv6: the profile asks for it and the port could be bound with it. */
+    bool toxIpv6 = true;
+    /** KHANDAQ (28.11.2026, C10): toxcore runs with UDP, and the proxy it goes through. */
+    bool toxUdp = true;
+    QString toxProxy = QStringLiteral("none");
+    /** The node list of the last pass, with its names resolved: the tiers of the relays. */
+    QList<DhtServer> passNodes;
+    /** Wall clock: since when our node is online, or offline; -1 before the first look. */
+    qint64 selfLinkSinceMs = -1;
+    /** KHANDAQ (28.11.2026, C5): a network that lets nothing through; the sleeps that end. */
+    RestrictedNetworkMode restrictedMode;
+    WakeWatch wakeWatch;
+    /** When the system's network was last looked at, every few seconds while offline. */
+    QElapsedTimer systemNetworkChecked;
+    /** Which network the system is on, by the routes toward the node list. */
+    NetworkLook networkLook;
+    bool systemNetwork = true;
+    /**
+     * KHANDAQ (28.11.2026, rule 7): the system has IPv6 and no route to IPv4, as an IPv6-only
+     * network with NAT64.
+     */
+    bool systemIpv6Only = false;
+    /** The names of a user's node list, looked up off this thread. */
+    BootstrapHosts bootstrapHosts{
+        [this](const QString& name, int round) { lookUpHost(name, round); }};
     class QNetworkConfigurationManager* networkManager = nullptr;
-    qint64 lastNetworkRebootstrapMs = 0;
+    /**
+     * Monotonic: when a change of the configuration asked a pass, when another network did, and
+     * when Connect again did; -1 before. Each kind runs one pass at a time of its own, and a wake
+     * gives way to another network that has just asked one.
+     */
+    qint64 lastPlainPassMs = -1;
+    qint64 lastChangePassMs = -1;
+    qint64 lastManualPassMs = -1;
     int groupMaintenanceTick = 0;
 };

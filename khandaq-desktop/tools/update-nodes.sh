@@ -20,19 +20,26 @@
 # script to update the list of bootstrap nodes
 #
 # it should be run before releasing a new version
+#
+# KHANDAQ (network, RU 2026-11): res/nodes.json is generated, as are the other clients' lists, from the
+# registry config/khandaq_bootstrap_nodes.json (docs/NETWORK.md, "Bootstrap list, tiers and the fast
+# set"). A raw copy of the nodes.tox.chat scan would drop the tiers and the fast set and fail the gate.
 ##
 # requires:
-#  * curl
+#  * python3 (3.9 or newer)
 
 # usage:
 #
 #   ./$script
+#
+# then review the node set the refresh printed and the diff of the four lists before committing.
 
 
 set -eu -o pipefail
 
 readonly SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
-readonly NODES_FILE="$SCRIPT_DIR/../res/nodes.json"
-readonly NODES_URL="https://nodes.tox.chat/json"
+readonly ROOT_DIR="$SCRIPT_DIR/../.."
 
-curl "$NODES_URL" --output "$NODES_FILE"
+python3 "$ROOT_DIR/scripts/refresh-bootstrap-registry.py"
+python3 "$ROOT_DIR/scripts/sync-all-bootstrap-nodes.py"
+python3 "$ROOT_DIR/scripts/check-bootstrap-nodes.py"

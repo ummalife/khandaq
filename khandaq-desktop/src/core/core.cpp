@@ -51,6 +51,8 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QHash>
+#include <QHostAddress>
+#include <QHostInfo>
 #include <QVector>
 #include <QList>
 #include <QNetworkConfigurationManager>
@@ -68,7 +70,6 @@
 #include <chrono>
 #include <limits>
 #include <memory>
-#include <random>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -78,13 +79,6 @@ const QString Core::TOX_EXT = ".tox";
 #define ASSERT_CORE_THREAD assert(QThread::currentThread() == coreThread.get())
 
 namespace {
-
-QList<DhtServer> shuffleBootstrapNodes(QList<DhtServer> bootstrapNodes)
-{
-    std::mt19937 rng(std::chrono::high_resolution_clock::now().time_since_epoch().count());
-    std::shuffle(bootstrapNodes.begin(), bootstrapNodes.end(), rng);
-    return bootstrapNodes;
-}
 
 QByteArray parseGroupChatIdHex(const QString& hexInput)
 {
@@ -330,6 +324,21 @@ ToxCorePtr Core::makeToxCore(const QByteArray& savedata, const ICoreSettings& se
 
     // tox should be valid by now
     assert(core->tox != nullptr);
+    // Without the IPv6 the port could not be bound with, IPv6 addresses are of no use.
+    core->toxIpv6 = toxOptions->getIPv6Enabled();
+    // KHANDAQ (28.11.2026, C10): as toxcore runs, for "Copy diagnostics": a proxy forces TCP only.
+    core->toxUdp = tox_options_get_udp_enabled(*toxOptions);
+    switch (tox_options_get_proxy_type(*toxOptions)) {
+    case TOX_PROXY_TYPE_HTTP:
+        core->toxProxy = QStringLiteral("http");
+        break;
+    case TOX_PROXY_TYPE_SOCKS5:
+        core->toxProxy = QStringLiteral("socks5");
+        break;
+    case TOX_PROXY_TYPE_NONE:
+        core->toxProxy = QStringLiteral("none");
+        break;
+    }
 
     // create CoreFile
     core->file = CoreFile::makeCoreFile(core.get(), core->tox.get(), core->coreLoopLock);
@@ -379,9 +388,11 @@ void Core::onStarted()
     loadGroups();
 
     networkManager = new QNetworkConfigurationManager();
-    connect(networkManager, &QNetworkConfigurationManager::onlineStateChanged, this, &Core::onNetworkChanged);
+    connect(networkManager, &QNetworkConfigurationManager::onlineStateChanged, this,
+            &Core::onOnlineStateChanged);
 #if QT_VERSION >= QT_VERSION_CHECK(5, 2, 0)
-    connect(networkManager, &QNetworkConfigurationManager::configurationChanged, this, &Core::onNetworkChanged);
+    connect(networkManager, &QNetworkConfigurationManager::configurationChanged, this,
+            &Core::onNetworkConfigurationChanged);
 #endif
 
     // The first turn of the loop asks the bootstrap nodes, the burst among them.
@@ -468,16 +479,26 @@ void Core::process()
     fflush(stdout);
 #endif
 
-    // KHANDAQ (redesign E4): offline, the nodes are asked again every 15 seconds. qTox counted
-    // loop turns instead and asked every 1.2 seconds or so, resolving the names of the bootstrap
-    // nodes on this thread each time.
-    if (checkConnection()) {
+    // KHANDAQ (redesign E4): offline, the nodes are asked again every 15 seconds, give or take
+    // 30 % since 28.11.2026. qTox counted loop turns instead and asked every 1.2 seconds or so,
+    // resolving the names of the bootstrap nodes on this thread each time.
+    const bool reached = checkConnection();
+    watchRestrictedNetwork(reached);
+    if (reached) {
         ReconnectBackoff::instance().reset();
-    } else if (!bootstrapClock.isValid() || bootstrapClock.elapsed() >= offlineBootstrapIntervalMs) {
+    } else if (restrictedMode.slow(monotonicMs())) {
+        // KHANDAQ (28.11.2026, C5): a network that let nothing through for 3 minutes is asked
+        // every 2 to 5 minutes, with the fast set only (bootstrapDht).
+        if (restrictedMode.slowPassDue(monotonicMs())) {
+            ReconnectBackoff::instance().noteAttempt(QStringLiteral("restricted_slow"), false);
+            bootstrapDht(QStringLiteral("restricted"));
+        }
+    } else if (!bootstrapClock.isValid() || bootstrapClock.elapsed() >= nextBootstrapMs) {
+        const bool first = !bootstrapClock.isValid();
         ReconnectBackoff::instance().noteAttempt(QStringLiteral("offline_periodic"), false);
         NetworkDiagnostics::logEvent(QStringLiteral("bootstrap_dht"),
                                      QStringLiteral("attempt=%1").arg(ReconnectBackoff::instance().currentAttempt()));
-        bootstrapDht();
+        bootstrapDht(first ? QStringLiteral("start") : QStringLiteral("offline"));
     }
     countRelays();
 
@@ -560,9 +581,14 @@ bool Core::checkConnection()
         qDebug() << "Disconnected from the DHT";
         // The next ask comes after the usual pause: toxcore tries the nodes it knows meanwhile.
         bootstrapClock.start();
+        nextBootstrapMs =
+            BootstrapPlanner::nextPassMs(QRandomGenerator::global()->generateDouble());
         emit disconnected();
     }
 
+    if (selfLinkSinceMs < 0 || toxConnected != isConnected) {
+        selfLinkSinceMs = QDateTime::currentMSecsSinceEpoch();
+    }
     isConnected = toxConnected;
     const int connection = static_cast<int>(selfConnection);
     if (connection != lastSelfConnection) {
@@ -572,54 +598,59 @@ bool Core::checkConnection()
     return toxConnected;
 }
 
-void Core::performKhandaqBootstrapBurst()
+void Core::onNetworkConfigurationChanged()
 {
     ASSERT_CORE_THREAD;
+    // KHANDAQ (28.11.2026, C10): as every other pass, with the loop held: the window reads what
+    // the passes leave (networkDiagnostics).
+    QMutexLocker ml{&coreLoopLock};
+    // KHANDAQ (28.11.2026, liveness rule 13): Qt tells of every configuration that changes, of a
+    // virtual machine or a VPN too: only another network starts the passes over (NetworkLook).
+    if (lookAtSystemNetwork()) {
+        changeNetwork(QStringLiteral("another network"));
+        return;
+    }
+    const qint64 now = monotonicMs();
+    if (lastPlainPassMs >= 0 && now - lastPlainPassMs < 500) {
+        return;
+    }
+    lastPlainPassMs = now;
+    bootstrapDht(QStringLiteral("network_config"));
+}
 
-    struct KhandaqNode
-    {
-        const char* host;
-        const char* publicKeyHex;
-    };
-
-    // KHANDAQ (audit A44/A45): the self-hosted bootstrap*.khandaq.org nodes are RETIRED (no DNS — verified
-    // 2026-08-03) and iOS/Android already dropped them. Use the same PROVEN PUBLIC relays those clients use
-    // so desktop first-connect works and doesn't waste attempts on dead DNS.
-    static const KhandaqNode khandaqNodes[] = {
-        {"tox.abilinski.com",   "10C00EB250C3233E343E2AEBA07115A5C28920E9C8D29492F6D00B29049EDC7E"},
-        {"tox1.mf-net.eu",      "B3E5FA80DC8EBD1149AD2AB35ED8B85BD546DEDE261CA593234C619249419506"},
-        {"tox2.mf-net.eu",      "70EA214FDE161E7432530605213F18F7427DC773E276B3E317A07531F548545F"},
-        {"tox.initramfs.io",    "3F0A45A268367C1BEA652F258C85F4A66DA76BCAA667A49E770BCC4917AB6A25"},
-    };
-    static const uint16_t tcpPorts[] = {33445, 3389};
-
-    for (const auto& node : khandaqNodes) {
-        ToxPk pk{QString::fromLatin1(node.publicKeyHex)};
-        const uint8_t* pkPtr = pk.getData();
-
-        tox_bootstrap(tox.get(), node.host, 33445, pkPtr, nullptr);
-        for (const auto tcpPort : tcpPorts) {
-            tox_add_tcp_relay(tox.get(), node.host, tcpPort, pkPtr, nullptr);
-        }
+void Core::onOnlineStateChanged(bool online)
+{
+    ASSERT_CORE_THREAD;
+    QMutexLocker ml{&coreLoopLock};
+    // KHANDAQ (28.11.2026, liveness rule 13): coming online is coming to a network, another one
+    // whatever its addresses: two hotspots can hand out the same.
+    const bool another = lookAtSystemNetwork();
+    if (online || another) {
+        changeNetwork(online ? QStringLiteral("online") : QStringLiteral("another network"));
     }
 }
 
-void Core::onNetworkChanged()
+void Core::changeNetwork(const QString& detail)
 {
-    ASSERT_CORE_THREAD;
-
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    if (now - lastNetworkRebootstrapMs < 500) {
+    const qint64 now = monotonicMs();
+    // What the network before let through says nothing of this one: it gets its own 3 minutes,
+    // at full speed, and the names of the node list are looked up on it again (rule 8).
+    restrictedMode.resume(RestrictedNetworkMode::Resume::NetworkChange, now);
+    bootstrapHosts.forget();
+    NetworkDiagnostics::logEvent(QStringLiteral("network_changed"), detail);
+    // Qt often tells of one change by more than one signal, and a wake often comes with one: one
+    // start over at a time.
+    if (lastChangePassMs >= 0 && now - lastChangePassMs < 2000) {
         return;
     }
-    lastNetworkRebootstrapMs = now;
-
+    lastChangePassMs = now;
     ReconnectBackoff::instance().noteAttempt(QStringLiteral("network_change"), true);
-    qInfo() << "Core: network changed, urgent rebootstrap";
-    NetworkDiagnostics::logEvent(QStringLiteral("network_changed"), QStringLiteral("urgent rebootstrap"));
+    // The relays that failed did so on the network before, and the handshakes on their way went
+    // with it (liveness rule 13).
+    bootstrapPlanner.startOver(now, true);
     // While the node stays offline, the next attempt comes after the usual pause (bootstrapDht
     // starts it again).
-    bootstrapDht();
+    bootstrapDht(QStringLiteral("network_change"));
 }
 
 void Core::reconnect()
@@ -627,18 +658,104 @@ void Core::reconnect()
     ASSERT_CORE_THREAD;
     QMutexLocker ml{&coreLoopLock};
 
-    // Pressed again and again, the button would stack bootstraps, each resolving the names of the
-    // bootstrap nodes on this thread: one every two seconds is enough.
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    if (now - lastNetworkRebootstrapMs < 2000) {
-        return;
-    }
-    lastNetworkRebootstrapMs = now;
-
+    const qint64 now = monotonicMs();
+    // KHANDAQ (28.11.2026, C5 and liveness rule 13): asked for by the person, every time: at full
+    // speed, on a restricted network too, and the passes and the backoff start over.
+    restrictedMode.resume(RestrictedNetworkMode::Resume::Manual, now);
+    bootstrapPlanner.startOver(now, false);
     ReconnectBackoff::instance().noteAttempt(QStringLiteral("manual"), true);
     NetworkDiagnostics::logEvent(QStringLiteral("reconnect_manual"),
                                  QStringLiteral("asked for in Settings"));
-    bootstrapDht();
+    // Pressed again and again, the button would stack passes: one every two seconds is enough. A
+    // change of network or a wake holds nothing back here.
+    if (lastManualPassMs >= 0 && now - lastManualPassMs < 2000) {
+        return;
+    }
+    lastManualPassMs = now;
+    bootstrapDht(QStringLiteral("manual"));
+}
+
+void Core::setInFront(bool front)
+{
+    ASSERT_CORE_THREAD;
+    QMutexLocker ml{&coreLoopLock};
+    if (wakeWatch.setFront(front)) {
+        resumeAfterSleep();
+    }
+}
+
+void Core::watchRestrictedNetwork(bool reached)
+{
+    if (wakeWatch.turn(QDateTime::currentMSecsSinceEpoch())) {
+        resumeAfterSleep();
+    }
+    // Online, the network lets the node through whatever it is: it is looked at offline only.
+    constexpr qint64 lookEveryMs = 5000;
+    if (!reached
+        && (!systemNetworkChecked.isValid() || systemNetworkChecked.elapsed() >= lookEveryMs)
+        && lookAtSystemNetwork()) {
+        // KHANDAQ (28.11.2026, liveness rule 13): Qt does not tell of every change of network.
+        changeNetwork(QStringLiteral("another network"));
+    }
+    // KHANDAQ (28.11.2026, liveness rule 14): through a proxy the mode stays off.
+    if (!restrictedMode.update(systemNetwork, reached, monotonicMs(),
+                               toxProxy != QLatin1String("none"))) {
+        return;
+    }
+    const bool restricted = restrictedMode.restricted();
+    const QString episode = QStringLiteral("on episode=%1").arg(restrictedMode.episodes());
+    NetworkDiagnostics::logEvent(QStringLiteral("restricted_network"),
+                                 restricted ? episode : QStringLiteral("off"));
+    emit restrictedChanged(restricted);
+}
+
+bool Core::lookAtSystemNetwork()
+{
+    systemNetworkChecked.start();
+    // Before the first pass, the list as it comes: a node of a name is not asked toward.
+    const QList<DhtServer> nodes =
+        passNodes.isEmpty() ? bootstrapListGenerator.getBootstrapNodes() : passNodes;
+    const bool another = networkLook.look(nodes);
+    systemNetwork = networkLook.network();
+    const bool ipv6Only = networkLook.ipv6Only();
+    if (ipv6Only != systemIpv6Only) {
+        systemIpv6Only = ipv6Only;
+        NetworkDiagnostics::logEvent(QStringLiteral("ipv6_only"),
+                                     ipv6Only ? QStringLiteral("yes") : QStringLiteral("no"));
+    }
+    if (another && !systemNetwork) {
+        // The network went: the one that comes starts the passes over.
+        restrictedMode.resume(RestrictedNetworkMode::Resume::NetworkChange, monotonicMs());
+        NetworkDiagnostics::logEvent(QStringLiteral("network_changed"),
+                                     QStringLiteral("no network"));
+    }
+    return another && systemNetwork;
+}
+
+bool Core::ipv6OnlyPasses() const
+{
+    return systemIpv6Only && toxIpv6 && toxProxy == QLatin1String("none");
+}
+
+void Core::resumeAfterSleep()
+{
+    // KHANDAQ (28.11.2026, liveness rule 13): whenever the node is offline, slow passes or not.
+    const qint64 now = monotonicMs();
+    if (!restrictedMode.resume(RestrictedNetworkMode::Resume::Foreground, now)) {
+        return;
+    }
+    NetworkDiagnostics::logEvent(QStringLiteral("restricted_network"),
+                                 QStringLiteral("full speed: back at the window after a sleep"));
+    // A wake often comes with another network, which has just asked a pass then. One that comes
+    // after the wake is not held back: it starts over in full (changeNetwork).
+    if (lastChangePassMs >= 0 && now - lastChangePassMs < 2000) {
+        return;
+    }
+    // The backoff from the start and a pass at once; the rests and the failures of before the
+    // sleep go at most once per 5 minutes.
+    bootstrapPlanner.wake(now);
+    ReconnectBackoff::instance().noteAttempt(QStringLiteral("wake"), true);
+    bootstrapDht(QStringLiteral("wake"));
 }
 
 void Core::countRelays()
@@ -660,51 +777,166 @@ void Core::countRelays()
     }
 }
 
+NetworkDiagnostics::Diagnostics Core::networkDiagnostics() const
+{
+    QMutexLocker ml{&coreLoopLock};
+    NetworkDiagnostics::Diagnostics now = NetworkDiagnostics::describeApp();
+    now.selfConnection = static_cast<int>(tox_self_get_connection_status(tox.get()));
+    now.sinceWallMs = selfLinkSinceMs;
+    now.udp = toxUdp;
+    now.ipv6 = toxIpv6;
+    now.ipv6Only = ipv6OnlyPasses();
+    now.proxy = toxProxy;
+    now.restricted = restrictedMode.summary(monotonicMs());
+    now.reconnectAttempt = ReconnectBackoff::instance().currentAttempt();
+    // The report of this fork (tox.h): a buffer of that size, cleared to zero bytes.
+    QByteArray report(NetworkDiagnostics::relayReportSize, '\0');
+    tox_get_all_tcp_relays(tox.get(), report.data());
+    const std::vector<const DhtServer*> fast = BootstrapPlanner::fastSet(passNodes);
+    for (const NetworkDiagnostics::RelayUse& use : NetworkDiagnostics::relayUses(report)) {
+        const DhtServer* const node = BootstrapPlanner::nodeOf(passNodes, use.relay);
+        NetworkDiagnostics::DiagnosedRelay relay;
+        relay.tier = node ? DhtServer::tierName(node->tier) : QStringLiteral("unlisted");
+        relay.port = use.relay.port;
+        relay.fast = node && std::find(fast.cbegin(), fast.cend(), node) != fast.cend();
+        relay.node = use.node;
+        relay.groups = use.groups;
+        now.relays.push_back(relay);
+    }
+    now.passes = NetworkDiagnostics::recentPasses();
+    return now;
+}
+
+std::vector<BootstrapPlanner::Link> Core::connectedRelays() const
+{
+    // The report of this fork (tox.h): a buffer of that size, cleared to zero bytes.
+    QByteArray report(NetworkDiagnostics::relayReportSize, '\0');
+    tox_get_all_tcp_relays(tox.get(), report.data());
+    return NetworkDiagnostics::friendRelays(report);
+}
+
+void Core::lookUpHost(const QString& name, int round)
+{
+    QHostInfo::lookupHost(name, this, [this, name, round](const QHostInfo& info) {
+        onHostResolved(name, round, info);
+    });
+}
+
+void Core::onHostResolved(const QString& name, int round, const QHostInfo& info)
+{
+    ASSERT_CORE_THREAD;
+    QMutexLocker ml{&coreLoopLock};
+    if (info.addresses().isEmpty()) {
+        qWarning() << "A bootstrap node of the list has a name that did not resolve:"
+                   << info.errorString();
+    }
+    // The pass that asked had to go without these nodes: an offline node asks them at once rather
+    // than at the next pass.
+    if (bootstrapHosts.resolved(name, round, info.addresses(), monotonicMs()) && !isConnected) {
+        bootstrapDht(QStringLiteral("resolved"));
+    }
+}
+
+QList<DhtServer> Core::literalBootstrapNodes()
+{
+    QList<DhtServer> nodes = bootstrapListGenerator.getBootstrapNodes();
+    for (DhtServer& node : nodes) {
+        const QString named = node.ipv4;
+        node.ipv4 = bootstrapHosts.literalOf(named, false, monotonicMs());
+        // A name in the place of the IPv4 address stands for the node's IPv6 address too.
+        const bool nameOnly =
+            node.ipv6.isEmpty() && !named.isEmpty() && QHostAddress(named).isNull();
+        node.ipv6 = bootstrapHosts.literalOf(nameOnly ? named : node.ipv6, true, monotonicMs());
+    }
+    return nodes;
+}
+
 /**
  * @brief Connects us to the Tox network
+ *
+ * KHANDAQ (28.11.2026): a pass of BootstrapPlanner over the node list, by the rules of
+ * docs/NETWORK.md ("Bootstrap list, tiers and the fast set"). It replaces the burst to four named
+ * nodes, resolved on this thread, and six random nodes with a random port each.
  */
-void Core::bootstrapDht()
+void Core::bootstrapDht(const QString& reason)
 {
     ASSERT_CORE_THREAD;
 
-    bootstrapClock.start();
-    performKhandaqBootstrapBurst();
+    // KHANDAQ (28.11.2026, C5): on a restricted network a pass comes every 2 to 5 minutes at
+    // most, with the fast set only; one asked for sooner waits for it.
+    const RestrictedNetworkMode::Pace pace =
+        restrictedMode.pace(monotonicMs(), QRandomGenerator::global()->generateDouble());
+    if (pace == RestrictedNetworkMode::Pace::Wait) {
+        NetworkDiagnostics::logEvent(
+            QStringLiteral("bootstrap_wait"),
+            QStringLiteral("reason=%1 next_in_ms=%2")
+                .arg(reason)
+                .arg(restrictedMode.nextSlowPassInMs(monotonicMs())));
+        return;
+    }
+    const bool fastOnly = pace == RestrictedNetworkMode::Pace::Slow;
 
-    auto const shuffledBootstrapNodes = shuffleBootstrapNodes(bootstrapListGenerator.getBootstrapNodes());
-    if (shuffledBootstrapNodes.empty()) {
+    QElapsedTimer took;
+    took.start();
+    // KHANDAQ (28.11.2026, C10): what "Copy diagnostics" says of the pass.
+    NetworkDiagnostics::PassRecord record;
+    record.wallMs = QDateTime::currentMSecsSinceEpoch();
+    record.fastOnly = fastOnly;
+    record.reason = reason;
+
+    bootstrapClock.start();
+    nextBootstrapMs = BootstrapPlanner::nextPassMs(QRandomGenerator::global()->generateDouble());
+
+    const QList<DhtServer> nodes = literalBootstrapNodes();
+    if (nodes.empty()) {
         qWarning() << "No bootstrap node list";
         return;
     }
+    passNodes = nodes;
+    const std::vector<BootstrapPlanner::Link> links = connectedRelays();
+    BootstrapPlanner::Options options;
+    options.ipv6 = toxIpv6;
+    options.fastOnly = fastOnly;
+    options.ipv6Only = ipv6OnlyPasses();
+    options.online = tox_self_get_connection_status(tox.get()) != TOX_CONNECTION_NONE;
+    options.proxied = toxProxy != QLatin1String("none");
+    const BootstrapPlanner::Pass pass = bootstrapPlanner.plan(nodes, links, options, monotonicMs());
+    record.connected = static_cast<int>(links.size());
+    record.settling = pass.settling;
+    record.resting = pass.resting;
+    record.udpTotal = static_cast<int>(pass.udp.size());
 
-    auto numNewNodes = 6;
-    for (int i = 0; i < numNewNodes && i < shuffledBootstrapNodes.size(); ++i) {
-        const auto& dhtServer = shuffledBootstrapNodes.at(i);
-        QByteArray address;
-        if (!dhtServer.ipv4.isEmpty()) {
-            address = dhtServer.ipv4.toLatin1();
-        } else if (!dhtServer.ipv6.isEmpty() && settings.getEnableIPv6()) {
-            address = dhtServer.ipv6.toLatin1();
-        } else {
-            ++numNewNodes;
-            continue;
-        }
-
-        ToxPk pk{dhtServer.publicKey};
-        qDebug() << "Connecting to bootstrap node" << pk.toString();
-        const uint8_t* pkPtr = pk.getData();
-
+    for (const BootstrapPlanner::Target& target : pass.udp) {
+        const QByteArray host = target.host.toLatin1();
         Tox_Err_Bootstrap error;
-        if (dhtServer.statusUdp) {
-            tox_bootstrap(tox.get(), address.constData(), dhtServer.udpPort, pkPtr, &error);
-            PARSE_ERR(error);
-        }
-        if (dhtServer.statusTcp) {
-            const auto ports = dhtServer.tcpPorts.size();
-            const auto tcpPort = dhtServer.tcpPorts[rand() % ports];
-            tox_add_tcp_relay(tox.get(), address.constData(), tcpPort, pkPtr, &error);
-            PARSE_ERR(error);
+        tox_bootstrap(tox.get(), host.constData(), target.port, target.publicKey.getData(), &error);
+        if (PARSE_ERR(error)) {
+            ++record.udpAccepted;
         }
     }
+    for (const BootstrapPlanner::Target& target : pass.relays) {
+        const QByteArray host = target.host.toLatin1();
+        Tox_Err_Bootstrap error;
+        tox_add_tcp_relay(tox.get(), host.constData(), target.port, target.publicKey.getData(),
+                          &error);
+        if (PARSE_ERR(error)) {
+            ++record.relaysAdded;
+        }
+    }
+    record.tookMs = took.elapsed();
+    NetworkDiagnostics::recordPass(record);
+    // Counts only: the log for support names no address. A slow pass is followed by the next
+    // slow one, unless something brings the passes back to full speed.
+    NetworkDiagnostics::logEvent(
+        QStringLiteral("bootstrap_pass"),
+        QStringLiteral("n=%1 reason=%2 kind=%3 udp=%4 relays=%5 resting=%6 next_in_ms=%7")
+            .arg(pass.number)
+            .arg(reason)
+            .arg(fastOnly ? QStringLiteral("fast") : QStringLiteral("full"))
+            .arg(pass.udp.size())
+            .arg(pass.relays.size())
+            .arg(pass.resting)
+            .arg(fastOnly ? restrictedMode.nextSlowPassInMs(monotonicMs()) : nextBootstrapMs));
 }
 
 void Core::onFriendRequest(Tox* tox, const uint8_t* cFriendPk, const uint8_t* cMessage,

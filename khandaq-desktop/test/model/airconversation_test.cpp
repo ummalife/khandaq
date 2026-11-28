@@ -366,6 +366,11 @@ void TestAirConversation::hintSaysWhatHappensToAMessageSentNow()
     QCOMPARE(connecting.dot, Hint::Dot::Transit);
     QCOMPARE(AirStrings::composeHintText(connecting, QStringLiteral("Amina")),
              QStringLiteral("Waits in transit: the app is connecting. It will go on its own"));
+    // KHANDAQ (28.11.2026, C5): on a restricted network the app keeps connecting, more slowly.
+    const Hint restricted =
+        Hint::make(false, true, Air::Reach::direct(), Air::NetworkState::Restricted);
+    QCOMPARE(restricted.kind, Hint::Kind::SelfConnecting);
+    QCOMPARE(restricted.dot, Hint::Dot::Transit);
     const Hint noNetwork = Hint::make(false, true, Air::Reach::away(1500), Air::NetworkState::Offline);
     QCOMPARE(noNetwork.kind, Hint::Kind::SelfOffline);
     QCOMPARE(noNetwork.dot, Hint::Dot::Transit);

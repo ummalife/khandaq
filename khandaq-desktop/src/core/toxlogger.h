@@ -21,9 +21,17 @@
 
 #include <tox/tox.h>
 
+#include <QString>
+
 #include <cstdint>
 
 namespace ToxLogger {
     void onLogMessage(Tox *tox, Tox_Log_Level level, const char *file, uint32_t line,
                       const char *func, const char *message, void *user_data);
+    /**
+     * KHANDAQ (28.11.2026): a toxcore message with every IP address left out, as the log the
+     * person can save or copy takes it. toxcore names the relays and peers it connects to ("failed
+     * to connect to %s:%d"); the log for support names none, the port after an IPv4 one stays.
+     */
+    QString withoutAddresses(const QString& message);
 }

@@ -205,8 +205,10 @@ If a new translation language has been added, update the following files:
   1.11.0`
 - Update toxcore version number to the latest tag in [`./buildscripts/download/download_toxcore.sh]
 - Pull in latest translations from Weblate.
-- Update the bootstrap nodelist at `./res/nodes.json` from the public Tox bootstrap registry (see `config/khandaq_bootstrap_nodes.json`).
-  This can be done by running [`./tools/update-nodes.sh`]
+- Update the bootstrap nodelist: [`./tools/update-nodes.sh`] refreshes the registry
+  `config/khandaq_bootstrap_nodes.json` from the public scan and regenerates `./res/nodes.json` with the
+  other clients' lists (see `docs/NETWORK.md`, "Bootstrap list, tiers and the fast set"). Never copy the
+  raw scan into a list: the gate `scripts/check-bootstrap-nodes.py` fails on it.
 - Generate changelog with `clog`.
   - In a `MAJOR`/`MINOR` release tag should include information that changelog
     is located in the `CHANGELOG.md` file, e.g. `For details see CHANGELOG.md`

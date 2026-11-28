@@ -1349,6 +1349,13 @@ void TestAirModel::networkStateFromTheToxLinkAndTheDevice()
     QCOMPARE(networkState(toxConnectionTcp, true), NetworkState::Relay);
     QCOMPARE(networkState(toxConnectionNone, true), NetworkState::Connecting);
     QCOMPARE(networkState(toxConnectionNone, false), NetworkState::Offline);
+    // KHANDAQ (28.11.2026, C5): a network that let nothing through for 3 minutes. Online, or
+    // without a network, the node says so whatever the mode.
+    QCOMPARE(networkState(toxConnectionNone, true, true), NetworkState::Restricted);
+    QCOMPARE(networkState(toxConnectionNone, true, false), NetworkState::Connecting);
+    QCOMPARE(networkState(toxConnectionNone, false, true), NetworkState::Offline);
+    QCOMPARE(networkState(toxConnectionTcp, true, true), NetworkState::Relay);
+    QCOMPARE(networkState(toxConnectionUdp, true, true), NetworkState::Direct);
 }
 
 void TestAirModel::awayWordsChangeUnitAtTheSameSecondsAsOnIos()

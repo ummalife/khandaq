@@ -19,6 +19,30 @@
 
 #include "dhtserver.h"
 
+QString DhtServer::tierName(Tier tier)
+{
+    switch (tier) {
+    case Tier::Ru:
+        return QStringLiteral("ru");
+    case Tier::Hosting:
+        return QStringLiteral("hosting");
+    case Tier::Other:
+        break;
+    }
+    return QStringLiteral("other");
+}
+
+DhtServer::Tier DhtServer::tierFromName(const QString& name)
+{
+    if (name == QLatin1String("ru")) {
+        return Tier::Ru;
+    }
+    if (name == QLatin1String("hosting")) {
+        return Tier::Hosting;
+    }
+    return Tier::Other;
+}
+
 /**
  * @brief   Compare equal operator
  * @param   other   the compared instance
@@ -34,7 +58,10 @@ bool DhtServer::operator==(const DhtServer& other) const
         && maintainer == other.maintainer
         && publicKey == other.publicKey
         && udpPort == other.udpPort
-        && tcpPorts == other.tcpPorts);
+        && tcpPorts == other.tcpPorts
+        && tier == other.tier
+        && asn == other.asn
+        && fast == other.fast);
 }
 
 /**

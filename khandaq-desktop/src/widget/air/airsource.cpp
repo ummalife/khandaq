@@ -22,6 +22,7 @@
 #include "src/core/core.h"
 #include "src/core/groupid.h"
 #include "src/core/networkdiagnostics.h"
+#include "src/core/restrictednetworkmode.h"
 #include "src/core/toxpk.h"
 #include "src/friendlist.h"
 #include "src/grouplist.h"
@@ -37,7 +38,6 @@
 #include "src/widget/air/airstrings.h"
 
 #include <QLocale>
-#include <QNetworkInterface>
 #include <QTimer>
 
 #include <algorithm>
@@ -106,6 +106,7 @@ AirSource::AirSource(Core& core_, Profile& profile_, Settings& settings_, Friend
     connect(&core, &Core::friendLastSeenChanged, this, &AirSource::onFriendLastSeen);
     connect(&core, &Core::selfLinkChanged, this, &AirSource::onSelfLink);
     connect(&core, &Core::relaysChanged, this, &AirSource::onRelays);
+    connect(&core, &Core::restrictedChanged, this, &AirSource::onRestricted);
     // Toxcore says nothing when the computer loses or gets back its network while the node is not
     // linked; the line would keep the old words until the node linked.
     auto* const reachabilityTimer = new QTimer(this);
@@ -607,7 +608,8 @@ QVector<Air::MessageHit> AirSource::search(const QString& query) const
 
 Air::NetworkState AirSource::networkState() const
 {
-    return Air::networkState(selfLink, selfLink != Air::toxConnectionNone || networkReachable());
+    return Air::networkState(selfLink, selfLink != Air::toxConnectionNone || networkReachable(),
+                             restrictedNetwork);
 }
 
 bool AirSource::computerHasNetwork()
@@ -643,6 +645,13 @@ QString AirSource::networkReport() const
     snapshot.relays = now.relays;
     snapshot.directContacts = now.directContacts;
     return NetworkDiagnostics::supportReport(snapshot);
+}
+
+QString AirSource::networkDiagnostics() const
+{
+    NetworkDiagnostics::Diagnostics now = core.networkDiagnostics();
+    now.internet = networkState() != Air::NetworkState::Offline;
+    return NetworkDiagnostics::diagnosticsReport(now);
 }
 
 #ifdef KHANDAQ_SCREENSHOT_HOOK
@@ -752,20 +761,7 @@ bool AirSource::networkReachable() const
         return reachable;
     }
 #endif
-    // Link-local addresses come with every interface that is merely up, so they do not count.
-    for (const QNetworkInterface& interface : QNetworkInterface::allInterfaces()) {
-        const auto flags = interface.flags();
-        if (!flags.testFlag(QNetworkInterface::IsUp) || !flags.testFlag(QNetworkInterface::IsRunning)
-            || flags.testFlag(QNetworkInterface::IsLoopBack)) {
-            continue;
-        }
-        for (const QNetworkAddressEntry& address : interface.addressEntries()) {
-            if (address.ip().isGlobal()) {
-                reachable = true;
-                return reachable;
-            }
-        }
-    }
+    reachable = RestrictedNetworkMode::systemReportsNetwork();
     return reachable;
 }
 
@@ -847,6 +843,16 @@ void AirSource::onRelays(int count)
         return;
     }
     relays = count;
+    emit networkChanged();
+    emit changed();
+}
+
+void AirSource::onRestricted(bool restricted)
+{
+    if (restrictedNetwork == restricted) {
+        return;
+    }
+    restrictedNetwork = restricted;
     emit networkChanged();
     emit changed();
 }

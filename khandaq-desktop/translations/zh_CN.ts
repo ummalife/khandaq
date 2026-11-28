@@ -342,6 +342,11 @@
         <translation>无网络：消息将等待发送</translation>
     </message>
     <message>
+        <source>no connection through this internet</source>
+        <comment>own node: the computer has a network, and for 3 minutes nothing got through it</comment>
+        <translation>无法通过此网络连接</translation>
+    </message>
+    <message>
         <source>No network</source>
         <comment>band at the top of the window: the computer has had no network for 3 seconds</comment>
         <translation>无网络</translation>
@@ -3558,6 +3563,16 @@
         <translation>日志已复制</translation>
     </message>
     <message>
+        <source>Copy diagnostics</source>
+        <comment>Settings, Network: button beside the log; the network as the app sees it, as text for support</comment>
+        <translation>复制诊断信息</translation>
+    </message>
+    <message>
+        <source>Diagnostics copied</source>
+        <comment>Settings, Network: toast</comment>
+        <translation>诊断信息已复制</translation>
+    </message>
+    <message>
         <source>The log wasn&apos;t saved</source>
         <comment>Settings, Network: title of the error</comment>
         <translation>日志未保存</translation>
@@ -3836,6 +3851,16 @@
         <source>This computer has no internet. New messages wait in transit and go once it is back.</source>
         <comment>Settings, Network: what having no network means</comment>
         <translation>这台电脑没有网络。新消息在传送中等待，网络恢复后会发出。</translation>
+    </message>
+    <message>
+        <source>No connection through this internet</source>
+        <comment>Settings, Network: the state of our node, a network that let nothing through for 3 minutes</comment>
+        <translation>无法通过此网络连接</translation>
+    </message>
+    <message>
+        <source>No connection to the Khandaq network through this internet. On mobile internet in Russia this usually means restrictions; Khandaq reconnects by itself on Wi-Fi or home internet.</source>
+        <comment>Settings, Network: the one hint of a restricted-network episode</comment>
+        <translation>无法通过此网络连接到 Khandaq 网络。在俄罗斯的移动网络上，这通常意味着网络受到限制；连接 Wi-Fi 或家庭宽带后，Khandaq 会自动重新连接。</translation>
     </message>
     <message>
         <source>Internet</source>

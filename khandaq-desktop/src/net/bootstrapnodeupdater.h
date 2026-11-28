@@ -37,6 +37,8 @@ public:
     explicit BootstrapNodeUpdater(const QNetworkProxy& proxy_, Paths& paths_, QObject* parent = nullptr);
     QList<DhtServer> getBootstrapNodes() const override;
     static QList<DhtServer> loadDefaultBootstrapNodes();
+    /** The nodes of a nodes file, as a user's own is read; empty when it cannot be read. */
+    static QList<DhtServer> loadBootstrapNodes(const QString& file);
 
     // KHANDAQ (audit A44): the runtime bootstrap-list fetch over the unpinned/unsigned
     // https://nodes.tox.chat/json endpoint was dead code (never called — the app loads the

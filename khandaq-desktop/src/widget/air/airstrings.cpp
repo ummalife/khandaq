@@ -829,6 +829,9 @@ const Source sources[] = {
     {Text::SettingsLogCopy, QT_TRANSLATE_NOOP3("Air", "Copy the log", "Settings, Network: button")},
     {Text::SettingsLogSaved, QT_TRANSLATE_NOOP3("Air", "Log saved", "Settings, Network: toast")},
     {Text::SettingsLogCopied, QT_TRANSLATE_NOOP3("Air", "Log copied", "Settings, Network: toast")},
+    // KHANDAQ (28.11.2026, C10): the state of the network as text for support; nothing is sent.
+    {Text::SettingsDiagnosticsCopy, QT_TRANSLATE_NOOP3("Air", "Copy diagnostics", "Settings, Network: button beside the log; the network as the app sees it, as text for support")},
+    {Text::SettingsDiagnosticsCopied, QT_TRANSLATE_NOOP3("Air", "Diagnostics copied", "Settings, Network: toast")},
     {Text::SettingsLogFailedTitle, QT_TRANSLATE_NOOP3("Air", "The log wasn't saved", "Settings, Network: title of the error")},
     {Text::SettingsLogFilter, QT_TRANSLATE_NOOP3("Air", "Log (*.log)", "Settings, Network: file type of a saved log; keep (*.log)")},
     {Text::SettingsLogNote, QT_TRANSLATE_NOOP3("Air", "Technical details of the app and its connection, if support asks for them.", "Settings, Network: under the buttons of the log")},
@@ -840,6 +843,11 @@ const Source sources[] = {
     {Text::NetworkMeaningRelay, QT_TRANSLATE_NOOP3("Air", "Messages go at once through a relay: this network closes the direct path, and delivery does not suffer.", "Settings, Network: what the relay state means")},
     {Text::NetworkMeaningConnecting, QT_TRANSLATE_NOOP3("Air", "This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.", "Settings, Network: what the connecting state means")},
     {Text::NetworkMeaningOffline, QT_TRANSLATE_NOOP3("Air", "This computer has no internet. New messages wait in transit and go once it is back.", "Settings, Network: what having no network means")},
+    // KHANDAQ (28.11.2026, C5): a network that let nothing through for 3 minutes
+    // (RestrictedNetworkMode).
+    {Text::NetRestricted, QT_TRANSLATE_NOOP3("Air", "no connection through this internet", "own node: the computer has a network, and for 3 minutes nothing got through it")},
+    {Text::NetworkTitleRestricted, QT_TRANSLATE_NOOP3("Air", "No connection through this internet", "Settings, Network: the state of our node, a network that let nothing through for 3 minutes")},
+    {Text::NetworkMeaningRestricted, QT_TRANSLATE_NOOP3("Air", "No connection to the Khandaq network through this internet. On mobile internet in Russia this usually means restrictions; Khandaq reconnects by itself on Wi-Fi or home internet.", "Settings, Network: the one hint of a restricted-network episode")},
     {Text::NetworkInternet, QT_TRANSLATE_NOOP3("Air", "Internet", "Settings, Network: row, whether the computer has internet")},
     {Text::NetworkInternetYes, QT_TRANSLATE_NOOP3("Air", "Available", "Settings, Network: value of the Internet row")},
     {Text::NetworkInternetNo, QT_TRANSLATE_NOOP3("Air", "None", "Settings, Network: value of the Internet row")},
@@ -1165,6 +1173,8 @@ QString networkText(Air::NetworkState state)
         return text(Text::NetRelay);
     case Air::NetworkState::Connecting:
         return text(Text::NetConnecting);
+    case Air::NetworkState::Restricted:
+        return text(Text::NetRestricted);
     case Air::NetworkState::Offline:
         break;
     }
@@ -1180,6 +1190,8 @@ QString networkTitle(Air::NetworkState state)
         return text(Text::NetworkTitleRelay);
     case Air::NetworkState::Connecting:
         return text(Text::NetworkTitleConnecting);
+    case Air::NetworkState::Restricted:
+        return text(Text::NetworkTitleRestricted);
     case Air::NetworkState::Offline:
         break;
     }
@@ -1195,6 +1207,9 @@ QString networkMeaning(Air::NetworkState state)
         return text(Text::NetworkMeaningRelay);
     case Air::NetworkState::Connecting:
         return text(Text::NetworkMeaningConnecting);
+    case Air::NetworkState::Restricted:
+        // C5: the one hint of the episode, for as long as it lasts.
+        return text(Text::NetworkMeaningRestricted);
     case Air::NetworkState::Offline:
         break;
     }

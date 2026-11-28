@@ -163,7 +163,6 @@ import static com.zoffcc.applications.trifa.ToxVars.TOX_MAX_NGC_FILESIZE;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_MAX_NGC_FILE_AND_HEADER_SIZE;
 import static com.zoffcc.applications.trifa.TrifaToxService.is_tox_started;
 import static com.zoffcc.applications.trifa.TrifaToxService.orma;
-import static com.zoffcc.applications.trifa.TrifaToxService.perform_khandaq_bootstrap_burst;
 
 public class HelperGroup
 {
@@ -9627,7 +9626,7 @@ public class HelperGroup
             return;
         }
 
-        perform_khandaq_bootstrap_burst();
+        // KHANDAQ (RU 2026-11): the pass takes the fast set first; the burst that came before it is gone.
         TrifaToxService.bootstrap_me(true);
         TrifaToxService.wakeup_tox_thread();
         try
@@ -10685,6 +10684,8 @@ public class HelperGroup
     }
 
     private static volatile long last_nudge_bootstrap_ms = 0L;
+    // KHANDAQ (RU 2026-11, docs/NETWORK.md rule 4): 20 s with ±30 % jitter, drawn again after each nudge.
+    private static volatile long nudge_bootstrap_interval_ms = 20_000L;
 
     static void nudge_public_group_dht(final long group_num, @NonNull final String group_identifier)
     {
@@ -10706,15 +10707,15 @@ public class HelperGroup
         // (which needs 30-90s undisturbed), so the group never settles and peers never appear.
         // Cap the expensive re-bootstrap to once per 20s; the cheap wakeup still runs every call.
         final long now = System.currentTimeMillis();
-        if (now - last_nudge_bootstrap_ms >= 20_000L)
+        if (now - last_nudge_bootstrap_ms >= nudge_bootstrap_interval_ms)
         {
             last_nudge_bootstrap_ms = now;
-            // KHANDAQ: the burst resolves bootstrap-node hostnames with BLOCKING getaddrinfo calls —
-            // never run it on the caller's thread (several call sites are the UI thread → ANR).
+            nudge_bootstrap_interval_ms = BootstrapPlanner.jitter(20_000L, Math.random());
+            // KHANDAQ: native bootstrap calls never run on the caller's thread (several call sites are the UI
+            // thread → ANR). The pass takes the fast set first (RU 2026-11), so no burst comes before it.
             new Thread(() -> {
                 try
                 {
-                    perform_khandaq_bootstrap_burst();
                     TrifaToxService.bootstrap_me(false);
                 }
                 catch (Exception e)
@@ -11299,7 +11300,7 @@ public class HelperGroup
                 return finish_join_if_wanted(existing_group_num, normalized_group_id, show_toast, still_wanted, false);
             }
 
-            perform_khandaq_bootstrap_burst();
+            TrifaToxService.bootstrap_fast_set();
             TrifaToxService.wakeup_tox_thread();
 
             ByteBuffer join_chat_id_buffer = ByteBuffer.allocateDirect(TOX_GROUP_CHAT_ID_SIZE);

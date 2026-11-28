@@ -5,6 +5,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 
 import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static com.zoffcc.applications.trifa.NetworkDiagnosticsLog.log;
@@ -62,7 +63,17 @@ final class ReconnectBackoffCoordinator
 
     void scheduleReconnect(final Reason reason, final boolean urgent)
     {
-        handler.post(() -> scheduleReconnectOnHandler(reason, urgent));
+        handler.post(() -> {
+            // KHANDAQ (RU 2026-11): the offline timer asks again every 15 s or so, and an attempt already waiting keeps
+            // its time. Putting it off each time starved every attempt due later than 15 s, so retries stopped about
+            // a minute after the network was lost.
+            if (!urgent && pending != null)
+            {
+                log("reconnect_kept", "reason=" + reason + " attempt=" + attempt.get());
+                return;
+            }
+            scheduleReconnectOnHandler(reason, urgent);
+        });
     }
 
     private void scheduleReconnectOnHandler(final Reason reason, final boolean urgent)
@@ -147,8 +158,8 @@ final class ReconnectBackoffCoordinator
     {
         final long exp = BASE_DELAY_MS * (1L << Math.min(attemptIndex, 5));
         final long capped = Math.min(exp, MAX_DELAY_MS);
-        final long jitterMs = (long) (capped * 0.1 * (new Random().nextDouble()));
-        return capped + jitterMs;
+        // KHANDAQ (RU 2026-11, docs/NETWORK.md rule 4): ±30 % jitter on the timing of every pass.
+        return BootstrapPlanner.jitter(capped, ThreadLocalRandom.current().nextDouble());
     }
 
     int getAttempt()

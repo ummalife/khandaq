@@ -2,13 +2,19 @@ package com.zoffcc.applications.trifa;
 
 import android.content.Context;
 import android.net.ConnectivityManager;
+import android.net.LinkAddress;
+import android.net.LinkProperties;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.NetworkRequest;
+import android.net.RouteInfo;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+
+import java.net.Inet6Address;
+import java.net.InetAddress;
 
 import static com.zoffcc.applications.trifa.HelperGeneric.append_logger_msg;
 import static com.zoffcc.applications.trifa.HelperGeneric.sync_have_internet_connectivity;
@@ -37,6 +43,58 @@ final class NetworkConnectivityMonitor
     static boolean defaultNetworkLost()
     {
         return defaultNetworkLost;
+    }
+
+    /**
+     * KHANDAQ (RU 2026-11): true while the default network has a global IPv6 address and an IPv6 default route.
+     * Bootstrap hands toxcore IPv6 addresses only then (TrifaToxService.bootstrap_ipv6): on a network without IPv6 an
+     * add fails before it starts, and costs its relay a pass of the two it has before resting.
+     */
+    private static volatile boolean globalIpv6 = false;
+
+    static boolean globalIpv6()
+    {
+        return globalIpv6;
+    }
+
+    static boolean hasGlobalIpv6(final LinkProperties properties)
+    {
+        if (properties == null)
+        {
+            return false;
+        }
+        boolean address = false;
+        for (final LinkAddress a : properties.getLinkAddresses())
+        {
+            if (isGlobalIpv6(a.getAddress()))
+            {
+                address = true;
+                break;
+            }
+        }
+        if (!address)
+        {
+            return false;
+        }
+        for (final RouteInfo r : properties.getRoutes())
+        {
+            if (r.isDefaultRoute() && r.getDestination().getAddress() instanceof Inet6Address)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** A global unicast IPv6 address: not loopback, link-local, site-local, multicast or unique local (fc00::/7). */
+    static boolean isGlobalIpv6(final InetAddress address)
+    {
+        if (!(address instanceof Inet6Address) || address.isLoopbackAddress() || address.isLinkLocalAddress()
+            || address.isSiteLocalAddress() || address.isAnyLocalAddress() || address.isMulticastAddress())
+        {
+            return false;
+        }
+        return (address.getAddress()[0] & 0xfe) != 0xfc;
     }
 
     private final Handler debounceHandler = new Handler(Looper.getMainLooper());
@@ -87,12 +145,19 @@ final class NetworkConnectivityMonitor
             }
 
             @Override
+            public void onLinkPropertiesChanged(final Network network, final LinkProperties properties)
+            {
+                globalIpv6 = hasGlobalIpv6(properties);
+            }
+
+            @Override
             public void onLost(final Network network)
             {
                 // A default network callback hears onLost only when no other network took its place.
                 defaultNetworkLost = true;
                 AirNoNetworkBand.networkChanged(false);
                 AirRepository.requestRefresh();
+                globalIpv6 = false;
                 sync_have_internet_connectivity(appContext);
                 append_logger_msg(TAG + "::onLost HAVE_INTERNET=" + HAVE_INTERNET_CONNECTIVITY);
                 if (!HAVE_INTERNET_CONNECTIVITY)

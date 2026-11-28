@@ -272,9 +272,6 @@ public class TRIFAGlobals
     static final int LEN_TRIFA_AUTOGEN_PASSWORD = 32;
     static final int LEN_TRIFA_MANUAL_PASSWORD_MIN_LEN = 8;
 
-    static final int USE_MAX_NUMBER_OF_BOOTSTRAP_NODES = 20;
-    static final int USE_MAX_NUMBER_OF_BOOTSTRAP_TCP_RELAYS = 20;
-
     static final int INTERVAL_ADD_ALL_FRIENDS_CLEAR_MS = 2500;
     static final int INTERVAL_UPDATE_NGC_GROUP_ALL_USERS_MS = 5000;
 

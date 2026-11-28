@@ -1,0 +1,761 @@
+package com.zoffcc.applications.trifa;
+
+import com.google.common.net.InetAddresses;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * KHANDAQ (RU 2026-11): what a bootstrap pass hands to toxcore, by the contract in docs/NETWORK.md, "Bootstrap list,
+ * tiers and the fast set". Pure Java, without Android and without native calls, so every rule is tested on the JVM;
+ * TrifaToxService feeds it the node rows and toxcore's relay report, and makes the calls it returns.
+ * <ol>
+ * <li>Relays in list order: the user's own node first, then the fast set (rule 9), then the rest of the list.</li>
+ * <li>A relay that is not connected takes tcp_ports[n % len] on the n-th pass that adds it, n counted per relay:
+ * toxcore keeps the first address added for a key, so a pass adds each key once, and a relay the cap of rule 3
+ * leaves out of a pass does not lose its turn.</li>
+ * <li>At most 6 new relays and 2 of one ASN; a node without an ASN, such as the user's own, is an ASN of its own.
+ * Relays still in their handshake ({@link #SETTLE_MS}) count against both, so passes close together (a group join
+ * right after a reconnect) never have more than 6 handshakes going.</li>
+ * <li>±30 % jitter on pass timing: {@link #jitter}, used by every timer that starts a pass.</li>
+ * <li>A relay that failed 2 passes rests 5 minutes.</li>
+ * <li>UDP bootstrap to ru and other nodes first, and to at most 2 hosting nodes a pass, in turn.</li>
+ * <li>Both address families for ru and other nodes (and the user's own): UDP to both, and a relay's families
+ * alternate from one add to the next, so that its addresses and ports all come in turn.</li>
+ * <li>Only IP literals reach toxcore: a name is looked up beforehand, off the tox thread (BootstrapHostResolver).</li>
+ * </ol>
+ * Beyond the contract: no new relay while toxcore has 3 connected ({@link #ENOUGH_RELAYS}). toxcore keeps that many
+ * relays it does not use (RECOMMENDED_FRIEND_TCP_CONNECTIONS) and closes the others 10 s after they connect, so more
+ * would only be handshakes that toxcore throws away again.
+ */
+final class BootstrapPlanner
+{
+    static final int MAX_NEW_RELAYS = 6;
+    static final int MAX_NEW_RELAYS_PER_ASN = 2;
+    static final int MAX_HOSTING_UDP = 2;
+    static final int FAILED_PASSES_BEFORE_REST = 2;
+    static final long REST_MS = 5L * 60L * 1000L;
+    /**
+     * A relay added this recently is still in its handshake: toxcore gives up on it after 10 s (TCP_CONNECTION_TIMEOUT).
+     * Until then it is not added again, and not counted as failed.
+     */
+    static final long SETTLE_MS = 10_000L;
+    static final int ENOUGH_RELAYS = 3;
+    static final double JITTER = 0.30;
+
+    static final String TIER_CUSTOM = "custom";
+    static final String TIER_RU = "ru";
+    static final String TIER_OTHER = "other";
+    static final String TIER_HOSTING = "hosting";
+
+    private static final Pattern RELAY_LINE = Pattern.compile("port=\\s*(\\d+)\\s+ip=(\\S+)");
+
+    /** An address and port of a node, as toxcore takes them. */
+    static final class Endpoint
+    {
+        final String host;
+        final int port;
+        final String key;
+
+        Endpoint(final String host, final int port, final String key)
+        {
+            this.host = host;
+            this.port = port;
+            this.key = key;
+        }
+
+        @Override
+        public boolean equals(final Object o)
+        {
+            if (!(o instanceof Endpoint))
+            {
+                return false;
+            }
+            final Endpoint e = (Endpoint) o;
+            return port == e.port && host.equals(e.host) && key.equals(e.key);
+        }
+
+        @Override
+        public int hashCode()
+        {
+            return (host.hashCode() * 31 + port) * 31 + key.hashCode();
+        }
+
+        /** "95.181.230.108:3389", "[2a03:c980:db:5d::]:3389". */
+        @Override
+        public String toString()
+        {
+            return address(host, port);
+        }
+    }
+
+    /** A row of a node table, or the user's own node: an IP literal, a port and a key. */
+    static final class Row
+    {
+        final String host;
+        final long port;
+        final String key;
+
+        Row(final String host, final long port, final String key)
+        {
+            this.host = host;
+            this.port = port;
+            this.key = key;
+        }
+    }
+
+    /** A public key of the list: its tier and ASN, its UDP addresses, and its relay endpoints in turn. */
+    static final class Node
+    {
+        final String key;
+        final String tier;
+        final String asn;
+        final boolean fast;
+        final List<Endpoint> udp;
+        /** The endpoints a relay goes through, one for each pass that adds it (rules 2 and 7). */
+        final List<Endpoint> relay;
+
+        Node(final String key, final String tier, final String asn, final boolean fast, final List<Endpoint> udp,
+             final List<Endpoint> relay)
+        {
+            this.key = key;
+            this.tier = tier;
+            this.asn = asn;
+            this.fast = fast;
+            this.udp = Collections.unmodifiableList(udp);
+            this.relay = Collections.unmodifiableList(relay);
+        }
+
+        /** The user's own node and the fast set: all a pass in restricted mode takes. */
+        boolean first()
+        {
+            return fast || TIER_CUSTOM.equals(tier);
+        }
+
+        /** The ASN rule 3 counts: a node without one is an ASN of its own. */
+        String asnKey()
+        {
+            return asn.isEmpty() ? "key:" + key : asn;
+        }
+    }
+
+    /** The calls of one pass: UDP bootstrap first, then the relays to add. */
+    static final class Pass
+    {
+        final List<Endpoint> udp;
+        final List<Endpoint> relays;
+        final boolean fastOnly;
+        /** Relays toxcore reported connected when the pass began, the list's or not. */
+        final int connected;
+        /** Relays still in their handshake when the pass began. */
+        final int settling;
+        /** Relays resting when the pass began (rule 5). */
+        final int resting;
+
+        Pass(final List<Endpoint> udp, final List<Endpoint> relays, final boolean fastOnly, final int connected,
+             final int settling, final int resting)
+        {
+            this.udp = Collections.unmodifiableList(udp);
+            this.relays = Collections.unmodifiableList(relays);
+            this.fastOnly = fastOnly;
+            this.connected = connected;
+            this.settling = settling;
+            this.resting = resting;
+        }
+    }
+
+    /** What the planner keeps of a relay between passes. */
+    private static final class RelayState
+    {
+        /** How many passes added it; the next one takes the endpoint at this index. */
+        int tries;
+        int failedPasses;
+        long addedAtMs;
+        /** False from an add until it connected, or SETTLE_MS passed without it connecting. */
+        boolean settled = true;
+        long restUntilMs;
+    }
+
+    private final Map<String, RelayState> states = new HashMap<>();
+    private int hostingCursor;
+
+    // =============================================================================================
+    // the nodes
+    // =============================================================================================
+
+    /**
+     * The nodes of a pass in the order they are tried: the user's own, the fast set, then the rest of the list in
+     * DEFAULT_NODE_INFO order; rows of a key not in DEFAULT_NODE_INFO (a node list fetched by hand) last, as hosting.
+     *
+     * @param info      DEFAULT_NODE_INFO: {public_key, tier, asn} in list order
+     * @param fast      FAST_NODES: {ip, udp_port, public_key, tcp_ports, tier, asn}, one row per address
+     * @param udpRows   the UDP table, IP literals
+     * @param tcpRows   the TCP relay table, IP literals
+     * @param customUdp the user's own UDP node, IP literals
+     * @param customTcp the user's own relay, IP literals
+     * @param ipv6      whether IPv6 can be reached now; without it a node keeps its IPv4 addresses
+     */
+    static List<Node> nodes(final String[][] info, final String[][] fast, final List<Row> udpRows,
+                            final List<Row> tcpRows, final List<Row> customUdp, final List<Row> customTcp,
+                            final boolean ipv6)
+    {
+        final Map<String, String[]> infoByKey = new HashMap<>();
+        final Map<String, Integer> rankByKey = new HashMap<>();
+        for (int i = 0; info != null && i < info.length; i++)
+        {
+            if (info[i] != null && info[i].length >= 3 && info[i][0] != null)
+            {
+                final String key = upper(info[i][0]);
+                infoByKey.put(key, info[i]);
+                rankByKey.put(key, i);
+            }
+        }
+
+        final Map<String, Builder> builders = new LinkedHashMap<>();
+        for (final Row r : nonNull(customTcp))
+        {
+            builder(builders, r.key, TIER_CUSTOM, "").relay(r.host, r.port);
+        }
+        for (final Row r : nonNull(customUdp))
+        {
+            builder(builders, r.key, TIER_CUSTOM, "").udp(r.host, r.port);
+        }
+        for (final String[] f : fast == null ? new String[0][] : fast)
+        {
+            if (f == null || f.length < 6 || f[2] == null)
+            {
+                continue;
+            }
+            final Builder b = builder(builders, f[2], f[4], f[5]);
+            b.fast = true;
+            b.udp(f[0], parsePort(f[1]));
+            for (final String p : f[3] == null ? new String[0] : f[3].split(","))
+            {
+                b.relay(f[0], parsePort(p));
+            }
+        }
+        for (final Row r : nonNull(udpRows))
+        {
+            final String[] i = infoByKey.get(upper(r.key));
+            builder(builders, r.key, i == null ? TIER_HOSTING : i[1], i == null ? "" : i[2]).udp(r.host, r.port);
+        }
+        for (final Row r : nonNull(tcpRows))
+        {
+            final String[] i = infoByKey.get(upper(r.key));
+            builder(builders, r.key, i == null ? TIER_HOSTING : i[1], i == null ? "" : i[2]).relay(r.host, r.port);
+        }
+
+        final List<Builder> ordered = new ArrayList<>(builders.values());
+        final Map<String, Integer> appearance = new HashMap<>();
+        for (int i = 0; i < ordered.size(); i++)
+        {
+            appearance.put(ordered.get(i).key, i);
+        }
+        Collections.sort(ordered, (a, b) -> {
+            final int ga = group(a);
+            final int gb = group(b);
+            if (ga != gb)
+            {
+                return ga - gb;
+            }
+            final int ra = rankByKey.containsKey(a.key) ? rankByKey.get(a.key) : Integer.MAX_VALUE;
+            final int rb = rankByKey.containsKey(b.key) ? rankByKey.get(b.key) : Integer.MAX_VALUE;
+            if (ra != rb)
+            {
+                return ra < rb ? -1 : 1;
+            }
+            return appearance.get(a.key) - appearance.get(b.key);
+        });
+
+        final List<Node> out = new ArrayList<>();
+        for (final Builder b : ordered)
+        {
+            out.add(b.build(ipv6));
+        }
+        return out;
+    }
+
+    /** The user's own nodes, then the fast set, then the rest. */
+    private static int group(final Builder b)
+    {
+        if (TIER_CUSTOM.equals(b.tier))
+        {
+            return 0;
+        }
+        return b.fast ? 1 : 2;
+    }
+
+    private static Builder builder(final Map<String, Builder> builders, final String key, final String tier,
+                                   final String asn)
+    {
+        final String k = upper(key);
+        Builder b = builders.get(k);
+        if (b == null)
+        {
+            b = new Builder(k, tier == null ? TIER_HOSTING : tier, asn == null ? "" : asn);
+            builders.put(k, b);
+        }
+        return b;
+    }
+
+    private static final class Builder
+    {
+        final String key;
+        final String tier;
+        final String asn;
+        boolean fast;
+        /** Addresses in the order met, each with its UDP port. */
+        final Map<String, Long> udpPortByHost = new LinkedHashMap<>();
+        /** Addresses in the order met, each with its TCP ports in the order met. */
+        final Map<String, LinkedHashSet<Long>> tcpPortsByHost = new LinkedHashMap<>();
+
+        Builder(final String key, final String tier, final String asn)
+        {
+            this.key = key;
+            this.tier = tier;
+            this.asn = asn;
+        }
+
+        void udp(final String host, final long port)
+        {
+            final String h = canonicalIp(host);
+            if (isIpLiteral(h) && validPort(port) && !udpPortByHost.containsKey(h))
+            {
+                udpPortByHost.put(h, port);
+            }
+        }
+
+        void relay(final String host, final long port)
+        {
+            final String h = canonicalIp(host);
+            if (!isIpLiteral(h) || !validPort(port))
+            {
+                return;
+            }
+            LinkedHashSet<Long> ports = tcpPortsByHost.get(h);
+            if (ports == null)
+            {
+                ports = new LinkedHashSet<>();
+                tcpPortsByHost.put(h, ports);
+            }
+            ports.add(port);
+        }
+
+        Node build(final boolean ipv6)
+        {
+            final boolean both = TIER_CUSTOM.equals(tier) || TIER_RU.equals(tier) || TIER_OTHER.equals(tier);
+
+            final List<Endpoint> udp = new ArrayList<>();
+            for (final String h : families(udpPortByHost.keySet(), both, ipv6))
+            {
+                udp.add(new Endpoint(h, (int) (long) udpPortByHost.get(h), key));
+            }
+
+            final List<String> hosts = families(tcpPortsByHost.keySet(), both, ipv6);
+            final List<Long> ports = new ArrayList<>();
+            for (final String h : hosts)
+            {
+                for (final long p : tcpPortsByHost.get(h))
+                {
+                    if (!ports.contains(p))
+                    {
+                        ports.add(p);
+                    }
+                }
+            }
+            // Add n takes ports[n % P] (rule 2). With two families it also alternates them (rule 7); when P is even,
+            // plain alternation would pair each port with one family only, so the second round of ports swaps the
+            // families: P = 2 gives v4:p0, v6:p1, v6:p0, v4:p1. Every address and port comes once in 2P adds.
+            final List<Endpoint> relay = new ArrayList<>();
+            final int p = ports.size();
+            final int a = hosts.size();
+            for (int n = 0; n < a * p; n++)
+            {
+                final long port = ports.get(n % p);
+                final int family = a == 1 ? 0 : (p % 2 == 0 ? (n + n / p) % 2 : n % 2);
+                final String host = hosts.get(family);
+                if (tcpPortsByHost.get(host).contains(port))
+                {
+                    relay.add(new Endpoint(host, (int) port, key));
+                }
+            }
+            return new Node(key, tier, asn, fast, udp, relay);
+        }
+    }
+
+    /**
+     * The addresses a node uses: its first IPv4 and, for the tiers that take both families, its first IPv6 too;
+     * IPv6 only when it can be reached, and alone only for a node without IPv4.
+     */
+    private static List<String> families(final Set<String> hosts, final boolean both, final boolean ipv6)
+    {
+        String v4 = null;
+        String v6 = null;
+        for (final String h : hosts)
+        {
+            if (h.indexOf(':') >= 0)
+            {
+                if (ipv6 && v6 == null)
+                {
+                    v6 = h;
+                }
+            }
+            else if (v4 == null)
+            {
+                v4 = h;
+            }
+        }
+        final List<String> out = new ArrayList<>();
+        if (v4 != null)
+        {
+            out.add(v4);
+        }
+        if (v6 != null && (both || v4 == null))
+        {
+            out.add(v6);
+        }
+        return out;
+    }
+
+    // =============================================================================================
+    // a pass
+    // =============================================================================================
+
+    /**
+     * The calls of one pass; remembers the relays it adds, to judge them on a later pass.
+     *
+     * @param nodes    from {@link #nodes}
+     * @param report   tox_get_all_tcp_relays(): the relays toxcore has connected; null when it could not say
+     * @param nowMs    a clock that only goes forward
+     * @param fastOnly restricted mode: the user's own nodes and the fast set only
+     * @param relays   false when relays are off ("Direct connections only"): UDP bootstrap only
+     */
+    synchronized Pass plan(final List<Node> nodes, final String report, final long nowMs, final boolean fastOnly,
+                           final boolean relays)
+    {
+        final Map<String, String> keyByAddress = keysByAddress(nodes);
+        final Set<String> connected = new HashSet<>();
+        int connectedCount = 0;
+        for (final Connected c : parseConnected(report))
+        {
+            if (!c.group)
+            {
+                connectedCount++;
+                final String key = keyByAddress.get(c.ip);
+                if (key != null)
+                {
+                    connected.add(key);
+                }
+            }
+        }
+        final int resting = judge(connected, nowMs);
+
+        final List<Endpoint> udp = new ArrayList<>();
+        final List<Node> hosting = new ArrayList<>();
+        for (final Node n : nodes)
+        {
+            if (fastOnly && !n.first())
+            {
+                continue;
+            }
+            if (TIER_CUSTOM.equals(n.tier) || TIER_RU.equals(n.tier) || TIER_OTHER.equals(n.tier))
+            {
+                udp.addAll(n.udp);
+            }
+            else if (!n.udp.isEmpty())
+            {
+                hosting.add(n);
+            }
+        }
+        if (!hosting.isEmpty())
+        {
+            final int take = Math.min(MAX_HOSTING_UDP, hosting.size());
+            for (int i = 0; i < take; i++)
+            {
+                udp.addAll(hosting.get((hostingCursor + i) % hosting.size()).udp);
+            }
+            hostingCursor = (hostingCursor + take) % hosting.size();
+        }
+
+        int settling = 0;
+        final Map<String, Integer> perAsn = new HashMap<>();
+        for (final Node n : nodes)
+        {
+            final RelayState s = states.get(n.key);
+            if (s != null && !s.settled)
+            {
+                settling++;
+                increment(perAsn, n.asnKey());
+            }
+        }
+        final List<Endpoint> added = new ArrayList<>();
+        final int budget = (!relays || connectedCount >= ENOUGH_RELAYS) ? 0 : MAX_NEW_RELAYS - settling;
+        for (final Node n : nodes)
+        {
+            if (added.size() >= budget)
+            {
+                break;
+            }
+            if (n.relay.isEmpty() || (fastOnly && !n.first()) || connected.contains(n.key))
+            {
+                continue;
+            }
+            final RelayState s = state(n.key);
+            if (!s.settled || s.restUntilMs > nowMs)
+            {
+                continue;
+            }
+            final String asn = n.asnKey();
+            if (count(perAsn, asn) >= MAX_NEW_RELAYS_PER_ASN)
+            {
+                continue;
+            }
+            increment(perAsn, asn);
+            added.add(n.relay.get(s.tries % n.relay.size()));
+            s.tries++;
+            s.addedAtMs = nowMs;
+            s.settled = false;
+        }
+        return new Pass(udp, added, fastOnly, connectedCount, settling, resting);
+    }
+
+    /**
+     * Judges the relays added before: connected, or failed once SETTLE_MS went by without it. A relay that failed
+     * FAILED_PASSES_BEFORE_REST passes rests REST_MS. Returns how many rest now.
+     */
+    private int judge(final Set<String> connected, final long nowMs)
+    {
+        int resting = 0;
+        for (final Map.Entry<String, RelayState> e : states.entrySet())
+        {
+            final RelayState s = e.getValue();
+            if (connected.contains(e.getKey()))
+            {
+                s.settled = true;
+                s.failedPasses = 0;
+                s.restUntilMs = 0L;
+            }
+            else if (!s.settled && nowMs - s.addedAtMs >= SETTLE_MS)
+            {
+                s.settled = true;
+                s.failedPasses++;
+                if (s.failedPasses >= FAILED_PASSES_BEFORE_REST)
+                {
+                    s.failedPasses = 0;
+                    s.restUntilMs = nowMs + REST_MS;
+                }
+            }
+            if (s.restUntilMs > nowMs)
+            {
+                resting++;
+            }
+        }
+        return resting;
+    }
+
+    private RelayState state(final String key)
+    {
+        RelayState s = states.get(key);
+        if (s == null)
+        {
+            s = new RelayState();
+            states.put(key, s);
+        }
+        return s;
+    }
+
+    /**
+     * Another network, or the user asked to connect again: what failed before may work now, so nothing rests and no
+     * handshake is waited for. Each relay keeps its place in its endpoints.
+     */
+    synchronized void startOver()
+    {
+        for (final RelayState s : states.values())
+        {
+            s.settled = true;
+            s.failedPasses = 0;
+            s.restUntilMs = 0L;
+        }
+    }
+
+    // =============================================================================================
+    // what toxcore reports
+    // =============================================================================================
+
+    /** A relay toxcore reports connected. */
+    static final class Connected
+    {
+        final String ip;
+        final int port;
+        /** A relay of a group chat's own connections rather than of the node's. */
+        final boolean group;
+
+        Connected(final String ip, final int port, final boolean group)
+        {
+            this.ip = ip;
+            this.port = port;
+            this.group = group;
+        }
+    }
+
+    /**
+     * The relays of a tox_get_all_tcp_relays() report: "port=%5d ip=%s" lines, under "FRS:" for the node's own
+     * connections and under "GRP:" for group chats. toxcore lists connected relays only.
+     */
+    static List<Connected> parseConnected(final String report)
+    {
+        final List<Connected> out = new ArrayList<>();
+        if (report == null)
+        {
+            return out;
+        }
+        boolean group = false;
+        for (final String line : report.split("\n"))
+        {
+            if (line.startsWith("GRP:"))
+            {
+                group = true;
+                continue;
+            }
+            if (line.startsWith("FRS:"))
+            {
+                group = false;
+                continue;
+            }
+            final Matcher m = RELAY_LINE.matcher(line);
+            if (m.find())
+            {
+                try
+                {
+                    out.add(new Connected(canonicalIp(m.group(2)), Integer.parseInt(m.group(1)), group));
+                }
+                catch (NumberFormatException ignored)
+                {
+                    // not a port: not a relay line
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Every address of the nodes, to the node it belongs to. */
+    static Map<String, Node> nodesByAddress(final List<Node> nodes)
+    {
+        final Map<String, Node> out = new HashMap<>();
+        for (final Node n : nodes)
+        {
+            for (final Endpoint e : n.relay)
+            {
+                out.put(e.host, n);
+            }
+            for (final Endpoint e : n.udp)
+            {
+                if (!out.containsKey(e.host))
+                {
+                    out.put(e.host, n);
+                }
+            }
+        }
+        return out;
+    }
+
+    private static Map<String, String> keysByAddress(final List<Node> nodes)
+    {
+        final Map<String, String> out = new HashMap<>();
+        for (final Map.Entry<String, Node> e : nodesByAddress(nodes).entrySet())
+        {
+            out.put(e.getKey(), e.getValue().key);
+        }
+        return out;
+    }
+
+    // =============================================================================================
+    // timing and addresses
+    // =============================================================================================
+
+    /** Rule 4: an interval with ±30 % jitter; {@code unit} is uniform in [0, 1), 0.5 keeps the interval as it is. */
+    static long jitter(final long baseMs, final double unit)
+    {
+        final double u = Math.max(0d, Math.min(1d, unit));
+        return Math.round(baseMs * (1d - JITTER + 2d * JITTER * u));
+    }
+
+    /** True for an IPv4 or IPv6 literal, with or without brackets; false for a name, which would need DNS. */
+    static boolean isIpLiteral(final String host)
+    {
+        return host != null && InetAddresses.isInetAddress(unbracket(host.trim()));
+    }
+
+    /**
+     * One spelling per address, so that a relay toxcore reports is found in the list: IPv6 in the form inet_ntop gives
+     * (RFC 5952). Anything that is no literal comes back trimmed.
+     */
+    static String canonicalIp(final String host)
+    {
+        if (host == null)
+        {
+            return "";
+        }
+        final String h = unbracket(host.trim());
+        return InetAddresses.isInetAddress(h) ? InetAddresses.toAddrString(InetAddresses.forString(h)) : h;
+    }
+
+    /** "1.2.3.4:443", "[2a03::1]:3389". */
+    static String address(final String host, final long port)
+    {
+        return (host.indexOf(':') >= 0 ? "[" + host + "]" : host) + ":" + port;
+    }
+
+    private static String unbracket(final String h)
+    {
+        return (h.length() > 2 && h.startsWith("[") && h.endsWith("]")) ? h.substring(1, h.length() - 1) : h;
+    }
+
+    private static boolean validPort(final long port)
+    {
+        return port > 0 && port <= 65535;
+    }
+
+    private static long parsePort(final String text)
+    {
+        try
+        {
+            return Long.parseLong(text == null ? "" : text.trim());
+        }
+        catch (NumberFormatException e)
+        {
+            return -1L;
+        }
+    }
+
+    private static String upper(final String key)
+    {
+        return key == null ? "" : key.trim().toUpperCase(Locale.ROOT);
+    }
+
+    private static int count(final Map<String, Integer> counts, final String key)
+    {
+        final Integer n = counts.get(key);
+        return n == null ? 0 : n;
+    }
+
+    private static void increment(final Map<String, Integer> counts, final String key)
+    {
+        counts.put(key, count(counts, key) + 1);
+    }
+
+    private static <T> List<T> nonNull(final List<T> list)
+    {
+        return list == null ? Collections.<T>emptyList() : list;
+    }
+}

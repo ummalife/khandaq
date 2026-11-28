@@ -4246,6 +4246,8 @@ extension ChatPrivateController {
                                       preferredStyle: .actionSheet)
         sheet.popoverPresentationController?.sourceView = view
         sheet.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY, width: 0, height: 0)
+        // Inbox #51: iOS 27 sets a question from below in the middle of the screen, where an arrow points at nothing.
+        sheet.popoverPresentationController?.permittedArrowDirections = []
         sheet.addAction(UIAlertAction(title: String(localized: "air_dossier_block"), style: .destructive) { [weak self] _ in
             guard let self = self, let friend = self.friend, !friend.isInvalidated else {
                 return

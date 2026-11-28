@@ -25,6 +25,8 @@
 #include "alsource.h"
 #include "util/compatiblerecursivemutex.h"
 
+#include <deque>
+#include <map>
 #include <memory>
 #include <unordered_set>
 
@@ -45,6 +47,7 @@
 #include <AL/alext.h>
 #endif
 
+class EchoCanceller;
 class IAudioSettings;
 
 class OpenAL : public IAudioControl
@@ -86,6 +89,7 @@ public:
     QStringList inDeviceNames();
 
     std::unique_ptr<IAudioSink> makeSink();
+    std::unique_ptr<IAudioSink> makeCallSink();
     void destroySink(AlSink& sink);
 
     std::unique_ptr<IAudioSource> makeSource();
@@ -127,6 +131,12 @@ private:
     void cleanupBuffers(uint sourceId);
     void cleanupSound();
 
+    std::unique_ptr<IAudioSink> newSink(bool call);
+    void addCallSource(uint sourceId);
+    void removeCallSource(uint sourceId);
+    void setEchoCancellation(bool enabled);
+    void restartEchoCanceller();
+
     qreal getVolume();
 
 protected:
@@ -162,4 +172,10 @@ protected:
     const qreal minInThreshold = 0.0;
     const qreal maxInThreshold = 0.4;
     int16_t* inputBuffer = nullptr;
+
+    // KHANDAQ (parity 28.11.2026, calls #240): the echo canceller of calls.
+    /** The sources that play the other side of a call: the frames of each buffer they queued. */
+    std::map<uint, std::deque<int>> callSources;
+    std::unique_ptr<EchoCanceller> echoCanceller;
+    bool echoCancellation = true;
 };

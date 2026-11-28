@@ -277,6 +277,20 @@
       ]
     },
     {
+      "name": "speexdsp",
+      "version": "1.2.1",
+      "purpose": "echo cancelling of calls",
+      "pin_file": "khandaq-desktop/buildscripts/download/download_speexdsp.sh",
+      "pin_var": "SPEEXDSP_VERSION",
+      "platforms": [
+        "windows",
+        "macos"
+      ],
+      "pin_governs": [
+        "windows"
+      ]
+    },
+    {
       "name": "sqlcipher",
       "version": "4.5.0",
       "purpose": "encrypted local profile database",

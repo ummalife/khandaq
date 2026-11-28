@@ -108,6 +108,14 @@
         <translation>استمع إلى الميكروفون أثناء ضبط التضخيم. استخدم سماعات الرأس لتجنّب الصدى.</translation>
     </message>
     <message>
+        <source>Echo cancellation</source>
+        <translation>إلغاء الصدى</translation>
+    </message>
+    <message>
+        <source>In a call, takes the sound of your speakers out of your microphone, so the other side does not hear themselves.</source>
+        <translation>أثناء المكالمة يزيل صوت مكبّرات الصوت من الميكروفون، كي لا يسمع الطرف الآخر صدى صوته.</translation>
+    </message>
+    <message>
         <source>Test microphone</source>
         <translation>اختبار الميكروفون</translation>
     </message>

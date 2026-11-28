@@ -139,6 +139,10 @@ public:
     {
         return std::unique_ptr<IAudioSink>(new SilentSink);
     }
+    std::unique_ptr<IAudioSink> makeCallSink() override
+    {
+        return std::unique_ptr<IAudioSink>(new SilentSink);
+    }
     std::unique_ptr<IAudioSource> makeSource() override
     {
         return std::unique_ptr<IAudioSource>();

@@ -60,6 +60,8 @@ AVForm::AVForm(IAudioControl& audio_, CoreAV* coreAV_, CameraSource& camera_,
     const RecursiveSignalBlocker signalBlocker(this);
 
     cbEnableTestSound->setChecked(audioSettings_->getEnableTestSound());
+    // KHANDAQ (parity 28.11.2026, calls #240): the echo canceller of calls, on unless turned off.
+    cbEchoCancellation->setChecked(audioSettings_->getEchoCancellation());
     cbEnableTestSound->setToolTip(tr("Play a test sound while changing the output volume."));
     cbEnableMicTest->setToolTip(
         tr("Listen to your microphone while adjusting gain. Use headphones to avoid echo."));
@@ -622,6 +624,11 @@ void AVForm::on_cbEnableTestSound_stateChanged()
 void AVForm::on_cbEnableMicTest_stateChanged()
 {
     setMicTestEnabled(cbEnableMicTest->isChecked());
+}
+
+void AVForm::on_cbEchoCancellation_stateChanged()
+{
+    audioSettings->setEchoCancellation(cbEchoCancellation->isChecked());
 }
 
 void AVForm::setMicTestEnabled(bool enabled)

@@ -159,6 +159,10 @@ if (NOT TOXCORE_FOUND)
 endif()
 
 search_dependency(OPENAL              PACKAGE openal)
+# KHANDAQ (parity 28.11.2026, calls #240): the echo canceller of calls
+# (audio/src/backend/echocanceller.cpp). The release builds take it from
+# buildscripts/build_speexdsp.sh (Windows), scripts/build-macos-deps.sh and Ubuntu's libspeexdsp-dev.
+search_dependency(SPEEXDSP            PACKAGE speexdsp)
 
 if (PLATFORM_EXTENSIONS AND UNIX AND NOT APPLE)
   # Automatic auto-away support. (X11 also using for capslock detection)

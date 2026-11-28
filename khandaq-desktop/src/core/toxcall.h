@@ -70,6 +70,9 @@ public:
     bool getNullVideoBitrate() const;
     void setNullVideoBitrate(bool value);
 
+    bool getVideoBitrateCapped() const;
+    void setVideoBitrateCapped(bool value);
+
     CoreVideoSource* getVideoSource() const;
 
 protected:
@@ -84,6 +87,8 @@ protected:
     QMetaObject::Connection videoInConn;
     bool videoEnabled{false};
     bool nullVideoBitrate{false};
+    // KHANDAQ (parity 28.11.2026, calls #240): whether toxav took CoreAV::VIDEO_MAX_BITRATE.
+    bool videoBitrateCapped{false};
     std::unique_ptr<IAudioSource> audioSource;
 };
 

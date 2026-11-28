@@ -112,6 +112,16 @@ void ToxCall::setNullVideoBitrate(bool value)
     nullVideoBitrate = value;
 }
 
+bool ToxCall::getVideoBitrateCapped() const
+{
+    return videoBitrateCapped;
+}
+
+void ToxCall::setVideoBitrateCapped(bool value)
+{
+    videoBitrateCapped = value;
+}
+
 CoreVideoSource* ToxCall::getVideoSource() const
 {
     return videoSource;
@@ -120,7 +130,7 @@ CoreVideoSource* ToxCall::getVideoSource() const
 ToxFriendCall::ToxFriendCall(uint32_t friendNum, bool VideoEnabled, CoreAV& av_,
     IAudioControl& audio_, CameraSource& cameraSource_)
     : ToxCall(VideoEnabled, av_, audio_)
-    , sink(audio_.makeSink())
+    , sink(audio_.makeCallSink())
     , friendId{friendNum}
     , cameraSource{cameraSource_}
 {
@@ -175,7 +185,7 @@ void ToxFriendCall::onAudioSourceInvalidated()
 
 void ToxFriendCall::onAudioSinkInvalidated()
 {
-    auto newSink = audio.makeSink();
+    auto newSink = audio.makeCallSink();
 
     if (newSink) {
         audioSinkInvalid = newSink->connectTo_invalidated(this, [this]() { onAudioSinkInvalidated(); });
@@ -264,7 +274,7 @@ void ToxGroupCall::removePeer(ToxPk peerId)
 
 void ToxGroupCall::addPeer(ToxPk peerId)
 {
-    std::unique_ptr<IAudioSink> newSink = audio.makeSink();
+    std::unique_ptr<IAudioSink> newSink = audio.makeCallSink();
 
     QMetaObject::Connection con;
 

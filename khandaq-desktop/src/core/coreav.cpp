@@ -55,7 +55,12 @@
  * @param friendId Id of friend in call list.
  *
  * @var CoreAV::VIDEO_DEFAULT_BITRATE
- * @brief Picked at random by fair dice roll.
+ * @brief Where the video of a call starts, in kbit/s. KHANDAQ (parity 28.11.2026, calls #240):
+ * 600, as on iOS (OCTVideoBitRateAdapter); it was 2500, more than a mobile link carries.
+ *
+ * @var CoreAV::VIDEO_MAX_BITRATE
+ * @brief The most toxav takes the video of a call to as it adapts to the link, in kbit/s: iOS's
+ * 1200. Without it toxav climbs to 2700 on a link that loses nothing for a while.
  */
 
 /**
@@ -446,6 +451,19 @@ void CoreAV::sendCallVideo(uint32_t callId, std::shared_ptr<VideoFrame> vframe)
             return;
         }
         call.setNullVideoBitrate(false);
+    }
+
+    // KHANDAQ (parity 28.11.2026, calls #240): toxav takes an encoder option only while the call
+    // runs, and only when the call is not busy at that instant; a frame that finds it busy leaves it
+    // to the next one.
+    if (!call.getVideoBitrateCapped()) {
+        QMutexLocker coreLocker{&coreLock};
+        TOXAV_ERR_OPTION_SET err;
+        if (toxav_option_set(toxav.get(), callId, TOXAV_ENCODER_VIDEO_MAX_BITRATE, VIDEO_MAX_BITRATE,
+                             &err)) {
+            call.setVideoBitrateCapped(true);
+            qDebug() << "Video to friend" << callId << "goes up to" << VIDEO_MAX_BITRATE << "kbit/s";
+        }
     }
 
     ToxYUVFrame frame = vframe->toToxYUVFrame();

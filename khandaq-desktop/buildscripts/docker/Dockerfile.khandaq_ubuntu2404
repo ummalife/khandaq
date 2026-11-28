@@ -67,6 +67,12 @@ RUN mkdir -p /src/tox && cd /src/tox && \
     /build/build_toxcore_linux.sh && \
     rm -rf /src/tox
 
+# KHANDAQ (parity 28.11.2026, calls #240): the echo canceller of calls. A layer of its own, so that
+# adding it kept the FFmpeg and toxcore builds above.
+RUN apt-get update && apt-get -y --no-install-recommends install \
+    libspeexdsp-dev \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
+
 RUN echo '/usr/local/lib/' >> /etc/ld.so.conf.d/locallib.conf && ldconfig
 
 WORKDIR /khandaq

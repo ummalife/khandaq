@@ -127,6 +127,9 @@ public:
     virtual QStringList inDeviceNames() = 0;
 
     virtual std::unique_ptr<IAudioSink> makeSink() = 0;
+    // KHANDAQ (parity 28.11.2026, calls #240): a sink for the other side of a call; the echo
+    // canceller takes what it plays out of the microphone.
+    virtual std::unique_ptr<IAudioSink> makeCallSink() = 0;
     virtual std::unique_ptr<IAudioSource> makeSource() = 0;
 
 protected:

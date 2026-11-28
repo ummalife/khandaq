@@ -315,6 +315,7 @@ void Settings::loadGlobal()
         outVolume = s.value("outVolume", 100).toInt();
         enableTestSound = s.value("enableTestSound", true).toBool();
         audioBitrate = s.value("audioBitrate", 64).toInt();
+        echoCancellation = s.value("echoCancellation", true).toBool();
     }
     s.endGroup();
 
@@ -834,6 +835,7 @@ void Settings::saveGlobal()
         s.setValue("outVolume", outVolume);
         s.setValue("enableTestSound", enableTestSound);
         s.setValue("audioBitrate", audioBitrate);
+        s.setValue("echoCancellation", echoCancellation);
     }
     s.endGroup();
 
@@ -996,6 +998,19 @@ void Settings::setEnableTestSound(bool newValue)
 {
     if (setVal(enableTestSound, newValue)) {
         emit enableTestSoundChanged(newValue);
+    }
+}
+
+bool Settings::getEchoCancellation() const
+{
+    QMutexLocker locker{&bigLock};
+    return echoCancellation;
+}
+
+void Settings::setEchoCancellation(bool enabled)
+{
+    if (setVal(echoCancellation, enabled)) {
+        emit echoCancellationChanged(enabled);
     }
 }
 

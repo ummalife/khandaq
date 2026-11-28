@@ -122,11 +122,18 @@ extension ChatGroupController {
 
     /// KHANDAQ (0.2.56): the group knows you by the name you have in it, else by your profile name. The
     /// members list is not asked: it names you "You" or "Peer N" while toxcore has no name for you.
+    /// KHANDAQ (28.11.2026, the tap on a quote): and by your key in the group, as Android and the desktop name you.
     var ownReplyAuthor: ChatReplyController.OwnAuthor {
         let groupName = ((try? submanagerGroups.groupSelfPeerName(for: chat)) ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         return ChatReplyController.OwnAuthor(name: groupName.isEmpty ? submanagerUser?.userName() : groupName,
-                                             publicKey: nil)
+                                             publicKey: submanagerGroups?.groupSelfPublicKey(for: chat))
+    }
+
+    /// KHANDAQ (28.11.2026, the tap on a quote): who wrote the messages of the group, as a reply's header names them:
+    /// a member by the key the entry kept of them, we by our key in the group.
+    var replyTargetAuthors: ReplyTargetMatcher.Authors {
+        return .group(ownTail: MessageReplyHelper.pubkeyTail(submanagerGroups?.groupSelfPublicKey(for: chat)))
     }
 
     func attachReplyQuoteHandler(to model: ChatReplyQuoting, messages: Results<OCTMessageAbstract>) {
@@ -136,19 +143,45 @@ extension ChatGroupController {
             return
         }
         model.onReplyQuoteTap = { [weak self] in
-            guard let self = self else {
+            guard let self = self, !self.chat.isInvalidated, let tableView = self.tableView else {
                 return
             }
             self.replyController.scrollToReplyTarget(meta,
                                                      messages: messages,
-                                                     tableView: self.tableView,
-                                                     submanagerObjects: self.submanagerObjects,
+                                                     authors: self.replyTargetAuthors,
+                                                     tableView: tableView,
+                                                     theme: self.theme,
+                                                     displayRow: { [weak self] storageIndex in
+                                                         self?.displayIndex(forStorageIndex: storageIndex)
+                                                     },
                                                      ensureLoaded: { [weak self] targetIndex in
                                                          guard let self = self else { return }
                                                          self.visibleMessages = min(messages.count, targetIndex + 30)
                                                          self.tableView?.reloadData()
+                                                     },
+                                                     notInChat: { [weak self] in
+                                                         guard let self = self else { return }
+                                                         AirToast.show(String(localized: "chat_reply_target_missing"),
+                                                                       in: self.view,
+                                                                       above: self.groupToastAnchor)
                                                      })
         }
+    }
+
+    /// KHANDAQ (28.11.2026, the tap on a quote): the row of the log that shows the message at `storageIndex`; nil when
+    /// it is not loaded, or a search leaves it out (messageEntry(atDisplayIndex:)).
+    func displayIndex(forStorageIndex storageIndex: Int) -> Int? {
+        let loadedCount = min(visibleMessages, messages.count)
+        guard storageIndex >= 0, storageIndex < loadedCount else {
+            return nil
+        }
+        guard !messageSearchQuery.isEmpty else {
+            return storageIndex
+        }
+        guard MessageSearchHighlighter.messageMatches(messages[storageIndex], query: messageSearchQuery) else {
+            return nil
+        }
+        return (0..<storageIndex).filter { MessageSearchHighlighter.messageMatches(messages[$0], query: messageSearchQuery) }.count
     }
 
     func appendQuote(from message: OCTMessageAbstract) {

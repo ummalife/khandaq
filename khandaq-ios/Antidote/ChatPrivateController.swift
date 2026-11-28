@@ -443,8 +443,9 @@ class ChatPrivateController: PortraitChatController {
             }
             self.replyController.scrollToReplyTarget(meta,
                                                      messages: self.messages,
+                                                     authors: self.replyTargetAuthors,
                                                      tableView: tableView,
-                                                     submanagerObjects: self.submanagerObjects,
+                                                     theme: self.theme,
                                                      displayRow: { [weak self] storageIndex in
                                                          self?.displayIndex(forStorageIndex: storageIndex)
                                                      },
@@ -452,8 +453,22 @@ class ChatPrivateController: PortraitChatController {
                                                          guard let self = self else { return }
                                                          self.visibleMessages = min(self.messages.count, targetIndex + 30)
                                                          self.tableView?.reloadData()
+                                                     },
+                                                     notInChat: { [weak self] in
+                                                         guard let self = self else { return }
+                                                         AirToast.show(String(localized: "chat_reply_target_missing"),
+                                                                       in: self.view,
+                                                                       above: self.replyController.previewView)
                                                      })
         }
+    }
+
+    /// KHANDAQ (28.11.2026, the tap on a quote): who wrote the messages of this chat, as a reply's header names them:
+    /// the person what came in, we what we sent.
+    fileprivate var replyTargetAuthors: ReplyTargetMatcher.Authors {
+        let person = friend.flatMap { $0.isInvalidated ? nil : $0.publicKey }
+        return .direct(ownTail: MessageReplyHelper.pubkeyTail(submanagerUser?.publicKey),
+                       personTail: MessageReplyHelper.pubkeyTail(person))
     }
 
     override func viewWillAppear(_ animated: Bool) {

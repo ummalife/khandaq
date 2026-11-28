@@ -28,8 +28,8 @@ final class ChatReplyController {
     struct OwnAuthor {
         /// Your name as the others in the chat see it.
         var name: String?
-        /// Your public key in a 1:1 chat. nil in a group: iOS names a group member in a reply by name
-        /// only, whoever wrote the message.
+        /// Your public key in a 1:1 chat; in a group your key there (NGC keys are per group), as Android and the
+        /// desktop name you in a reply (28.11.2026, the tap on a quote). nil while it is not known.
         var publicKey: String?
     }
 
@@ -214,62 +214,43 @@ final class ChatReplyController {
             meta.senderPubkeyTail = MessageReplyHelper.pubkeyTail(author.publicKey)
             meta.senderName = friendDisplayName(author)
         }
-        else if let peerName = message.messageText?.groupPeerName ?? message.messageFile?.groupPeerName,
-                !peerName.isEmpty {
-            // KHANDAQ (#83): group FILE messages freeze the sender on messageFile, not messageText —
-            // without this branch replying to a received file showed the author as "Неизвестно".
-            meta.senderName = peerName
-        }
         else {
-            meta.senderName = String(localized: "chat_reply_unknown_sender")
+            // KHANDAQ (28.11.2026, the tap on a quote): a member of a group by the tail of the key the entry kept of
+            // them in that group, as Android and the desktop name them; "" when it kept none. The tail was left out,
+            // and their quotes of the reply found the message by its time only.
+            meta.senderPubkeyTail = MessageReplyHelper.pubkeyTail(AirGroupTranscript.authorKey(of: message))
+            if let peerName = message.messageText?.groupPeerName ?? message.messageFile?.groupPeerName,
+               !peerName.isEmpty {
+                // KHANDAQ (#83): group FILE messages freeze the sender on messageFile, not messageText —
+                // without this branch replying to a received file showed the author as unknown
+                // (chat_reply_unknown_sender).
+                meta.senderName = peerName
+            }
+            else {
+                meta.senderName = String(localized: "chat_reply_unknown_sender")
+            }
         }
 
         return meta
     }
 
+    /// The tap on the quote over a reply: the message it quotes comes to the middle of the log and glows
+    /// (ReplyTargetGlow). KHANDAQ (28.11.2026, the tap on a quote): found by ReplyTargetMatcher, the rules of every
+    /// client, by `authors` (who wrote the chat's messages). A quote of our own message, or of a member of a group,
+    /// found nothing before, and a message dated by two devices more than 5 s apart neither. `notInChat` runs when
+    /// the chat holds no such message; a message the log leaves out (`displayRow` gives nil) is left alone.
     func scrollToReplyTarget(_ meta: MessageReplyHelper.ReplyMeta,
                              messages: Results<OCTMessageAbstract>,
+                             authors: ReplyTargetMatcher.Authors,
                              tableView: UITableView,
-                             submanagerObjects: OCTSubmanagerObjects,
+                             theme: Theme,
                              displayRow: ((Int) -> Int?)? = nil,
-                             ensureLoaded: (Int) -> Void) {
+                             ensureLoaded: (Int) -> Void,
+                             notInChat: () -> Void) {
         // KHANDAQ (#100): search the FULL history, not just the currently loaded window — replying to
         // an older (paginated-out) message must still jump to it.
-        var bestIndex: Int?
-        var bestDelta = Int64.max
-
-        for index in 0..<messages.count {
-            let message = messages[index]
-            if meta.localMessageId != 0,
-               MessageReplyHelper.stableLocalId(message.uniqueIdentifier) == meta.localMessageId {
-                bestIndex = index
-                break
-            }
-
-            let ts = Int64(message.dateInterval * 1000)
-            let delta = abs(ts - meta.sortTimestampMs)
-            if delta > 5000 {
-                continue
-            }
-
-            if !meta.senderPubkeyTail.isEmpty {
-                if message.isOutgoing() {
-                    continue
-                }
-                guard let senderId = message.senderUniqueIdentifier,
-                      let friend = submanagerObjects.object(withUniqueIdentifier: senderId, for: .friend) as? OCTFriend,
-                      MessageReplyHelper.pubkeyTail(friend.publicKey) == meta.senderPubkeyTail else {
-                    continue
-                }
-            }
-
-            if delta < bestDelta {
-                bestDelta = delta
-                bestIndex = index
-            }
-        }
-
-        guard let index = bestIndex else {
+        guard let index = ReplyTargetMatcher.find(meta, in: messages, authors: authors) else {
+            notInChat()
             return
         }
 
@@ -287,17 +268,19 @@ final class ChatReplyController {
         }
 
         let indexPath = IndexPath(row: row, section: 0)
-        tableView.scrollToRow(at: indexPath, at: .middle, animated: true)
+        let animated = !UIAccessibilityIsReduceMotionEnabled() && UIView.areAnimationsEnabled
+        tableView.scrollToRow(at: indexPath, at: .middle, animated: animated)
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-            if let cell = tableView.cellForRow(at: indexPath) {
-                UIView.animate(withDuration: 0.25, animations: {
-                    cell.backgroundColor = UIColor.systemYellow.withAlphaComponent(0.25)
-                }, completion: { _ in
-                    UIView.animate(withDuration: 0.4) {
-                        cell.backgroundColor = .clear
-                    }
-                })
+        // The row is laid out once the scroll is over; a scroll without animation lays it out on the next pass.
+        let accent = ChatReplyQuoteView.accent(in: theme)
+        DispatchQueue.main.asyncAfter(deadline: .now() + (animated ? 0.35 : 0)) { [weak tableView] in
+            tableView?.layoutIfNeeded()
+            guard let cell = tableView?.cellForRow(at: indexPath) else {
+                return
+            }
+            ReplyTargetGlow.show(on: cell, color: accent)
+            if UIAccessibilityIsVoiceOverRunning() {
+                UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, cell)
             }
         }
     }
@@ -310,6 +293,60 @@ final class ChatReplyController {
             return friend.nickname
         }
         return friend.publicKey
+    }
+}
+
+/// KHANDAQ (28.11.2026, the tap on a quote): the glow over the message a tap on a quote brought to the middle of the
+/// log, as Android's ReplyTargetJump: the accent of the quote's bar, faint enough to read through, for 1.2 s. It
+/// replaces a yellow flash. When motion is reduced or animations are off it stands still for the same while, as a
+/// flash then showed nothing. A row reused for another message loses it (ChatMovableDateCell.prepareForReuse).
+final class ReplyTargetGlow: UIView {
+    static let duration: TimeInterval = 1.2
+    /// The glow at its brightest: 72 of 255, as on Android.
+    static let peakAlpha: CGFloat = 72.0 / 255.0
+
+    /// Lays the glow over the whole of `row`, in `color`, and takes it away after `duration`.
+    @discardableResult
+    static func show(on row: UIView, color: UIColor) -> ReplyTargetGlow {
+        remove(from: row)
+        let glow = ReplyTargetGlow(frame: row.bounds)
+        glow.backgroundColor = color
+        glow.isUserInteractionEnabled = false
+        glow.isAccessibilityElement = false
+        glow.accessibilityIdentifier = "chat.reply.target.glow"
+        glow.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        row.addSubview(glow)
+
+        if UIAccessibilityIsReduceMotionEnabled() || !UIView.areAnimationsEnabled {
+            glow.alpha = peakAlpha
+            DispatchQueue.main.asyncAfter(deadline: .now() + duration) { [weak glow] in
+                glow?.removeFromSuperview()
+            }
+            return glow
+        }
+        glow.alpha = 0
+        UIView.animateKeyframes(withDuration: duration, delay: 0, options: [.calculationModeLinear, .allowUserInteraction], animations: {
+            UIView.addKeyframe(withRelativeStartTime: 0, relativeDuration: 1.0 / 3.0) {
+                glow.alpha = peakAlpha
+            }
+            UIView.addKeyframe(withRelativeStartTime: 1.0 / 3.0, relativeDuration: 1.0 / 3.0) {
+                glow.alpha = peakAlpha
+            }
+            UIView.addKeyframe(withRelativeStartTime: 2.0 / 3.0, relativeDuration: 1.0 / 3.0) {
+                glow.alpha = 0
+            }
+        }, completion: { [weak glow] _ in
+            glow?.removeFromSuperview()
+        })
+        return glow
+    }
+
+    /// Takes the glow off `row` at once.
+    static func remove(from row: UIView) {
+        for case let glow as ReplyTargetGlow in row.subviews {
+            glow.layer.removeAllAnimations()
+            glow.removeFromSuperview()
+        }
     }
 }
 

@@ -387,6 +387,8 @@ class ChatMovableDateCell: BaseCell {
         super.prepareForReuse()
         // A swipe under way belongs to the message the row showed, not to the one it shows next.
         replySwipe.reset()
+        // So does the glow of a quote's tap (28.11.2026).
+        ReplyTargetGlow.remove(from: self)
     }
 
     /// The day and unread marks above the message, which stay where they are while the swipe to reply

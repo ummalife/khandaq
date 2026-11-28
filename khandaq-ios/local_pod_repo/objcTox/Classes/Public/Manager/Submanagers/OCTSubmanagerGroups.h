@@ -204,6 +204,12 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
 
 - (uint32_t)groupSelfPeerIdForChat:(OCTChat *)chat;
 
+/**
+ * KHANDAQ (28.11.2026, the tap on a quote): your own public key in the group (NGC keys are per group), in hex; nil while
+ * toxcore does not have the group. A reply to your own message names you by its tail, as Android and the desktop do.
+ */
+- (nullable NSString *)groupSelfPublicKeyForChat:(OCTChat *)chat;
+
 - (BOOL)setGroupSelfPeerName:(NSString *)name forChat:(OCTChat *)chat error:(NSError **)error;
 
 - (BOOL)cancelGroupFileTransferForMessage:(OCTMessageAbstract *)message error:(NSError **)error;

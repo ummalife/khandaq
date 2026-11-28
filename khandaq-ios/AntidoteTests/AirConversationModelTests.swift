@@ -522,16 +522,51 @@ class AirConversationModelTests: XCTestCase {
         XCTAssertEqual(russian.localSenderName, String(localized: "chat_reply_self_name"))
     }
 
-    /// In a group the header names you by the name you have there, with no key: iOS names nobody in a group
-    /// reply by key, so a receiver matches the quote by its time, as for every member.
+    /// In a group the header names you by the name you have there and by your key there (a key of its own in each
+    /// group), as Android and the desktop name you, so a member's tap on its quote finds your message by its author
+    /// as well (28.11.2026, the tap on a quote). It carried no key, and iOS skipped your messages for one.
     func testAReplyToYourOwnMessageInAGroupCarriesTheNameYouHaveThere() throws {
+        let groupKey = OCTManagerMock.demoSelfGroupKey
         let meta = try XCTUnwrap(ChatReplyController.replyMeta(for: try ownMessage("Who brings the projector?"),
-                                                               own: ChatReplyController.OwnAuthor(name: "Lucy at fix-ios-1", publicKey: nil),
+                                                               own: ChatReplyController.OwnAuthor(name: "Lucy at fix-ios-1", publicKey: groupKey),
                                                                friend: { _ in nil }))
 
         let read = try XCTUnwrap(MessageReplyHelper.parse(MessageReplyHelper.encode(meta, bodyText: "I do")).reply)
         XCTAssertEqual(read.senderName, "Lucy at fix-ios-1")
-        XCTAssertEqual(read.senderPubkeyTail, "")
+        XCTAssertEqual(read.senderPubkeyTail, MessageReplyHelper.pubkeyTail(groupKey))
+    }
+
+    /// A reply to a member of a group names them by the tail of the key the entry kept of them there, as Android and
+    /// the desktop do: a live text keeps it on the entry, a text from the group's history on its text, a file on its
+    /// file. The tail was left out, so a quote of theirs was found by its time alone (28.11.2026, the tap on a quote).
+    func testAReplyToAMembersMessageInAGroupCarriesTheirKeyThere() throws {
+        let key = "c4b0e1a9d2f37c6e5a81b9d0f4e2c7a3b6d915e8f0a2c4b7d3e6f1a9c8b5e2d7"
+        let own = ChatReplyController.OwnAuthor(name: "Lucy at fix-ios-1", publicKey: OCTManagerMock.demoSelfGroupKey)
+        let live = try ownMessage("Not me")
+        live.groupSenderPeerId = 7
+        live.groupPrivatePeerPubkey = key
+        let synced = try ownMessage("From the history")
+        synced.groupHistorySync = true
+        synced.messageText?.groupSenderPubkey = key.uppercased()
+        let messageFile = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        messageFile.fileName = "projector.jpg"
+        messageFile.groupSenderPubkey = key
+        let photo = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        photo.dateInterval = 1_800_000_000.25
+        photo.groupSenderPeerId = 7
+        photo.messageFile = messageFile
+
+        for message in [live, synced, photo] {
+            XCTAssertFalse(message.isOutgoing())
+            let meta = try XCTUnwrap(ChatReplyController.replyMeta(for: message, own: own, friend: { _ in nil }))
+            XCTAssertEqual(meta.senderPubkeyTail, MessageReplyHelper.pubkeyTail(key), MessageReplyHelper.plainBody(for: message) ?? "")
+        }
+
+        let unknown = try ownMessage("Nobody kept my key")
+        unknown.groupSenderPeerId = 7
+        let meta = try XCTUnwrap(ChatReplyController.replyMeta(for: unknown, own: own, friend: { _ in nil }))
+        XCTAssertEqual(meta.senderPubkeyTail, "")
+        XCTAssertEqual(meta.senderName, String(localized: "chat_reply_unknown_sender"))
     }
 
     /// A reply chosen and left unsent is kept per chat. One kept by the build before, without the bar's
@@ -1304,6 +1339,131 @@ final class GroupPrivateReplyTests: XCTestCase, GroupScreenTesting {
         }
         XCTFail("the feed has no entry \(text)")
         return nil
+    }
+}
+
+/**
+ KHANDAQ (28.11.2026, the tap on a quote): the tap on the quote over a member's reply to your own message found nothing
+ in a group. The member names you by your key in the group, iOS skipped every message of yours and looked a member up
+ as a friend. The tap now brings the message to the middle of the feed, loading it when it is further back, and makes
+ it glow; a quote of a message the group does not hold says so, above the field. Your replies name you by that key.
+ */
+final class GroupReplyTargetTests: XCTestCase, GroupScreenTesting {
+    fileprivate let lastRead: TimeInterval = 1_800_000_000
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+    private let question = "Who brings the projector?"
+
+    override func tearDown() {
+        UIView.setAnimationsEnabled(true)
+        closeGroupScreen()
+        super.tearDown()
+    }
+
+    func testTheQuoteOfAMembersReplyToYourMessageBringsItUpAndItGlows() throws {
+        let (chat, realmManager) = try group()
+        let asked = lastRead - 7_200
+        var ours: OCTMessageAbstract?
+        try inOneWrite(realmManager) {
+            ours = try store(question, at: asked, in: chat, realmManager, messageId: 41)
+            for line in 1...60 {
+                try store("Line \(line)", at: asked + TimeInterval(line * 60), in: chat, realmManager, peer: 7)
+            }
+            // The member's phone dated your message 0.4 s later and named you by your key in the group.
+            try store(MessageReplyHelper.encode(quote(of: question, at: asked + 0.4), bodyText: "I do"),
+                      at: lastRead - 10, in: chat, realmManager, peer: 7)
+        }
+        let target = try XCTUnwrap(ours)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        let table = try XCTUnwrap(screen.tableView)
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 50, "the first portion of the feed reaches your message")
+
+        // The glow stands still without animations, so it is there whenever the main loop comes to it.
+        UIView.setAnimationsEnabled(false)
+        try tapQuote(over: "I do", in: screen)
+        settle(for: 0.3)
+
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 62, "the feed is not loaded back to your message")
+        let row = IndexPath(row: 61, section: 0)
+        XCTAssertEqual(screen.messageEntry(atDisplayIndex: row.row).message.uniqueIdentifier, target.uniqueIdentifier)
+        XCTAssertTrue(table.indexPathsForVisibleRows?.contains(row) ?? false, "your message is not brought up")
+        let cell = try XCTUnwrap(table.cellForRow(at: row))
+        let glow = try XCTUnwrap(cell.subviews.first { $0 is ReplyTargetGlow }, "your message does not glow")
+        XCTAssertEqual(glow.backgroundColor, ChatReplyQuoteView.accent(in: screen.theme))
+        XCTAssertNil(descendant(of: screen.view, identifier: "air.toast"), "the hint came though the message is there")
+    }
+
+    func testTheQuoteOfAMessageTheGroupDoesNotHoldSaysSoAboveTheField() throws {
+        let (chat, realmManager) = try group()
+        try store(question, at: lastRead - 7_200, in: chat, realmManager, messageId: 41)
+        // A quote of a message from a month before, which this phone never got.
+        try store(MessageReplyHelper.encode(quote(of: "The hall is booked", at: lastRead - 30 * 86_400), bodyText: "Thanks"),
+                  at: lastRead - 10, in: chat, realmManager, peer: 7)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+
+        try tapQuote(over: "Thanks", in: screen)
+
+        let toast = try XCTUnwrap(descendant(of: screen.view, identifier: "air.toast"), "no hint")
+        let words = descendants(of: toast).compactMap { ($0 as? UILabel)?.text }
+        XCTAssertEqual(words, [String(localized: "chat_reply_target_missing")])
+        screen.view.layoutIfNeeded()
+        let field = try XCTUnwrap(screen.groupToastAnchor)
+        XCTAssertLessThanOrEqual(toast.convert(toast.bounds, to: screen.view).maxY, field.convert(field.bounds, to: screen.view).minY,
+                                 "the hint covers the field")
+        let table = try XCTUnwrap(screen.tableView)
+        XCTAssertTrue(table.visibleCells.allSatisfy { cell in !cell.subviews.contains { $0 is ReplyTargetGlow } }, "a message glows")
+    }
+
+    func testYourReplyInTheGroupNamesYouByYourKeyThere() throws {
+        let (chat, realmManager) = try group()
+        let ours = try store(question, at: lastRead - 7_200, in: chat, realmManager, messageId: 41)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+
+        XCTAssertEqual(screen.ownReplyAuthor.publicKey, OCTManagerMock.demoSelfGroupKey)
+        let meta = try XCTUnwrap(ChatReplyController.replyMeta(for: ours, own: screen.ownReplyAuthor, friend: { _ in nil }))
+        XCTAssertEqual(meta.senderPubkeyTail, MessageReplyHelper.pubkeyTail(OCTManagerMock.demoSelfGroupKey))
+        guard case let .group(ownTail) = screen.replyTargetAuthors else {
+            return XCTFail("the group's messages are not read as a group's")
+        }
+        XCTAssertEqual(ownTail, meta.senderPubkeyTail, "a quote of your reply's message does not name you as you are known")
+    }
+
+    /// The header of a member's reply to the message with `words` at `date`, as their phone writes it: its own row id,
+    /// your key in the group as the author.
+    private func quote(of words: String, at date: TimeInterval) -> MessageReplyHelper.ReplyMeta {
+        var meta = MessageReplyHelper.ReplyMeta()
+        meta.localMessageId = 907
+        meta.senderPubkeyTail = MessageReplyHelper.pubkeyTail(OCTManagerMock.demoSelfGroupKey)
+        meta.sortTimestampMs = Int64(date * 1000)
+        meta.senderName = "Lucy"
+        meta.previewText = words
+        return meta
+    }
+
+    /// Taps the quote over the reply whose own words are `body`.
+    private func tapQuote(over body: String, in screen: ChatGroupController) throws {
+        let table = try XCTUnwrap(screen.tableView)
+        for row in 0..<table.numberOfRows(inSection: 0) where MessageReplyHelper.plainBody(for: screen.messageEntry(atDisplayIndex: row).message) == body {
+            let cell = screen.tableView(table, cellForRowAt: IndexPath(row: row, section: 0))
+            let quote = try XCTUnwrap(descendants(of: cell).compactMap { $0 as? ChatReplyQuoteView }.first, "the reply shows no quote")
+            let tap = try XCTUnwrap(quote.onTap, "the quote takes no tap")
+            tap()
+            return
+        }
+        XCTFail("the feed has no reply \(body)")
+    }
+
+    private func descendants(of view: UIView) -> [UIView] {
+        return view.subviews.flatMap { [$0] + descendants(of: $0) }
+    }
+
+    private func descendant(of view: UIView, identifier: String) -> UIView? {
+        return descendants(of: view).first { $0.accessibilityIdentifier == identifier }
     }
 }
 

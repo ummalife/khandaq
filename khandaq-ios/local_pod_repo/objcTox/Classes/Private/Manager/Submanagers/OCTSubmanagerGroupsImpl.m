@@ -1709,6 +1709,18 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     return [[self.dataSource managerGetTox] groupSelfPeerIdForGroupNumber:(OCTToxGroupNumber)chat.groupNumber error:nil];
 }
 
+- (NSString *)groupSelfPublicKeyForChat:(OCTChat *)chat
+{
+    NSParameterAssert(chat);
+    NSAssert(chat.isGroup, @"Chat must be a group chat.");
+
+    if (chat.groupNumber < 0) {
+        return nil;
+    }
+
+    return [[self.dataSource managerGetTox] groupSelfPublicKeyHexForGroupNumber:(OCTToxGroupNumber)chat.groupNumber error:nil];
+}
+
 - (BOOL)setGroupSelfPeerName:(NSString *)name forChat:(OCTChat *)chat error:(NSError **)error
 {
     NSParameterAssert(chat);

@@ -156,6 +156,18 @@ int findReplyTarget(const QVector<ReplyRow>& rows, const ReplyMeta& head)
     return best;
 }
 
+bool replyTargetSettled(const ReplyRow& row, const ReplyMeta& head)
+{
+    const bool hasTime = head.timeMs > 0;
+    if (head.localId > 0 && row.localId == head.localId
+        && (!hasTime || row.distanceTo(head.timeMs) <= replySameTimeMs)) {
+        return true;
+    }
+    const QString tail = headTail(head);
+    return Quote(head.words).saidBy(row.words)
+           && (tail.isEmpty() || tail == row.authorTail.toUpper());
+}
+
 bool replyTargetDeleted(const ReplyMeta& head, const QVector<DeletedTarget>& deleted,
                         const QVector<ReplyRow>& near)
 {

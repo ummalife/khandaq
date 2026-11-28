@@ -155,9 +155,13 @@ public:
     /**
      * KHANDAQ (28.11.2026, owner item 2 and inbox #46): the entry of log that head, the head of the
      * reply at reply, names (Air::findReplyTarget), as the phones find it: among the entries the
-     * log shows, from Air::replySameWordsMs before the time the head names to the end, entries not
-     * loaded yet included, the reply aside. Our own entries carry self or, in a group, groupSelf,
-     * and stand for the key a reply here names us by: groupSelf in a group, self with a person.
+     * log shows dated within Air::replySameWordsMs of the time the head names, entries not loaded
+     * yet included, the reply aside. Our own entries carry self or, in a group, groupSelf, and
+     * stand for the key a reply here names us by: groupSelf in a group, self with a person.
+     * KHANDAQ (29.11.2026, review): read by their time (IChatLog::entriesDated), which loads none
+     * of them: those within Air::replySameTimeMs first, then, unless one of them settles it
+     * (Air::replyTargetSettled), those of the days round it that say the quoted words. A head
+     * without a time names nothing.
      * @return Whether the log holds it, then at found
      */
     static bool replyTargetIdx(const IChatLog& log, ChatLogIdx reply, const Air::ReplyMeta& head,
@@ -166,7 +170,8 @@ public:
      * KHANDAQ (28.11.2026, inbox #10): whether the message head names was deleted here
      * (Air::replyTargetDeleted, IChatLog::deletedTargets): a deletion of its author lies within
      * Air::replySameTimeMs of the time it names, nearer than every entry still shown then, the
-     * reply at reply aside. No entry is read while no deletion lies near it.
+     * reply at reply aside. No entry is read while no deletion lies near it; KHANDAQ (29.11.2026,
+     * review) those dated then are read by their time (IChatLog::entriesDated), which loads none.
      */
     static bool replyTargetDeleted(const IChatLog& log, ChatLogIdx reply,
                                    const Air::ReplyMeta& head, const ToxPk& self,

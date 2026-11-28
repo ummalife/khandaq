@@ -84,6 +84,25 @@ QString storedText(const Message& message)
 {
     return message.isAction ? ChatForm::ACTION_PREFIX + message.content : message.content;
 }
+
+/**
+ * KHANDAQ (29.11.2026, owner item 2): an entry of the history as the conversation would load it
+ * (loadHistoryIntoSessionChatLog), for ChatHistory::entriesDated: its author, its time and its
+ * words or file.
+ */
+ChatLogItem datedItem(const History::DatedEntry& dated)
+{
+    if (dated.file) {
+        const ToxFile file(0, 0, dated.fileName, dated.filePath, 0, dated.direction);
+        return ChatLogItem(dated.sender, dated.dispName,
+                           ChatLogFile{dated.timestamp, file, Air::EntryMarks()});
+    }
+    QString content = dated.text;
+    const bool isAction = handleActionPrefix(content);
+    const Message message{isAction, content, dated.timestamp, {}, {}, {}};
+    return ChatLogItem(dated.sender, dated.dispName,
+                       ChatLogMessage{MessageState::complete, message, Air::EntryMarks()});
+}
 } // namespace
 
 ChatHistory::ChatHistory(Chat& chat_, History* history_, const ICoreIdHandler& coreIdHandler_,
@@ -755,6 +774,58 @@ QVector<Air::DeletedTarget> ChatHistory::deletedTargets() const
         targets += ofThisRun;
     }
     return targets;
+}
+
+void ChatHistory::entriesDated(qint64 fromMs, qint64 toMs, const EntryFilter& keep,
+                               const EntryTaker& take) const
+{
+    if (!canUseHistory()) {
+        IChatLog::entriesDated(fromMs, toMs, keep, take);
+        return;
+    }
+    const ChatLogIdx held = sessionChatLog.getFirstIdx();
+    const ChatId& chatId = chat.getPersistentId();
+    if (held > ChatLogIdx(0) && unheldNewestMs < 0) {
+        unheldNewestMs = history->getNewestTimeAmongFirst(chatId, held.get());
+    }
+    if (held > ChatLogIdx(0) && fromMs <= unheldNewestMs) {
+        const QList<History::DatedEntry> unheld =
+            history->getEntriesForChatDated(chatId, QDateTime::fromMSecsSinceEpoch(fromMs),
+                                            QDateTime::fromMSecsSinceEpoch(toMs), held.get());
+        for (const History::DatedEntry& dated : unheld) {
+            // Deleted by its author (loadHistoryIntoSessionChatLog), taken back here, or failed:
+            // the conversation would not show it.
+            const bool erased = dated.file ? dated.fileName.isEmpty() && dated.filePath.isEmpty()
+                                           : dated.text.isEmpty();
+            if (erased || !rowShown(dated.id)) {
+                continue;
+            }
+            const ChatLogItem item = datedItem(dated);
+            if (keep(item)) {
+                take(ChatLogIdx(history->getIndexInChat(chatId, dated.id)), item);
+            }
+        }
+    }
+    // Those held, as the conversation shows them.
+    entriesDatedIn(held, getNextIdx(), fromMs, toMs, keep, take);
+}
+
+ChatLogIdx ChatHistory::firstHeldIdx() const
+{
+    return sessionChatLog.getFirstIdx();
+}
+
+bool ChatHistory::rowShown(RowId historyId) const
+{
+    if (cancelledHistoryRows.contains(historyId.get())) {
+        return false;
+    }
+    for (const auto& entry : queue) {
+        if (entry.historyId == historyId) {
+            return !entry.message.failed;
+        }
+    }
+    return true;
 }
 
 bool ChatHistory::isDeleted(const ToxPk& author, Air::MessageEffect::Anchor anchor,

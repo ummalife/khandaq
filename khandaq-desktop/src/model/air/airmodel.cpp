@@ -1680,8 +1680,9 @@ qint64 stableLocalId(const QString& uniqueIdentifier)
 
 namespace {
 /**
- * The head of a reply in the form replyHead writes, read: its fields into meta (the key tail stands
- * for the key) and where it ends into length. False for any other text.
+ * The head of a reply, read: its fields into meta (the key tail stands for the key), and into
+ * length where it ends in the form replyHead writes, 0 for a head without the footer. False for any
+ * other text.
  */
 bool parseReplyHead(const QString& raw, ReplyMeta* meta, int* length)
 {
@@ -1689,15 +1690,16 @@ bool parseReplyHead(const QString& raw, ReplyMeta* meta, int* length)
     if (!readReply(raw, &text)) {
         return false;
     }
-    // readReply took the quote up to the footer when there is one after the header.
+    // readReply took the quote up to the footer when there is one after the header. KHANDAQ
+    // (29.11.2026, #146): without it, the first line after the header, as Android and iOS read it.
     const int headerEnd = raw.indexOf(QLatin1Char(']'));
     const int footer = raw.indexOf(replyFooter, headerEnd + 1);
-    if (footer < 0) {
-        return false;
-    }
-    int end = footer + replyFooter.size();
-    if (end < raw.size() && raw.at(end) == QLatin1Char('\n')) {
-        ++end;
+    int end = 0;
+    if (footer >= 0) {
+        end = footer + replyFooter.size();
+        if (end < raw.size() && raw.at(end) == QLatin1Char('\n')) {
+            ++end;
+        }
     }
     // readReply checked the three fields before the name.
     const QStringList fields =

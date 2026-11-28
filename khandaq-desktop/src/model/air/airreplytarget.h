@@ -80,6 +80,13 @@ QString replyOneLine(const QString& text);
 bool quoteSays(const QString& quoted, const QString& words);
 /** The index in rows of the message the head names; -1 when none of them is it. */
 int findReplyTarget(const QVector<ReplyRow>& rows, const ReplyMeta& head);
+/**
+ * KHANDAQ (29.11.2026, review): whether row, what findReplyTarget found among the messages dated
+ * within replySameTimeMs of the head, is what it finds among all of them: it bears the head's id,
+ * or says the quoted words and is the author's (anyone's, for a head that names nobody). Nothing
+ * further away outranks it, and its equals there are further away.
+ */
+bool replyTargetSettled(const ReplyRow& row, const ReplyMeta& head);
 
 /**
  * As many messages deleted here as a chat keeps for the replies to them: the newest, as on the

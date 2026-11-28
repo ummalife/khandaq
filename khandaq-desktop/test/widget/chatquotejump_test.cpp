@@ -220,6 +220,10 @@ private slots:
     void aQuoteOverTheirReplyFindsOurMessageWithAPerson();
     void aQuoteOverAMembersReplyFindsOurMessageInAGroup();
     void aQuoteOfAMessageDeletedHereSaysSo();
+    void aReplyWithoutItsFooterFindsItsMessage();
+    void aHeadWithoutATimeNamesNothingHere();
+    void anOldMessageRelayedAfterNewOnesIsFound();
+    void aLiveMessageRelayedAfterItsDayIsNotDeleted();
     void theGlowComesStaysAndGoesOrStandsStill();
 
     // The transcript.
@@ -720,6 +724,122 @@ void TestChatQuoteJump::aQuoteOfAMessageDeletedHereSaysSo()
     head.authorKey = tail(peerX);
     head.timeMs = t0 - hour;
     QVERIFY(!ChatWidget::replyTargetDeleted(chat, toPeerY, head, self, groupSelf));
+}
+
+/**
+ * KHANDAQ (29.11.2026, #146): a reply that came without the footer, from a build that leaves it
+ * out, shows its quote with a hand (the first line after the header): a click finds the message.
+ */
+void TestChatQuoteJump::aReplyWithoutItsFooterFindsItsMessage()
+{
+    SessionChatLog chat(selfIds, friendList, groupList);
+    const ToxPk self = selfIds.getSelfPublicKey();
+    const ChatLogIdx five = received(chat, person, QStringLiteral("see you at five"), t0);
+    received(chat, person, QStringLiteral("or six"), t0 + 2000);
+    const QString header = QStringLiteral("[KQ|0|%1|%2|Maryam]\n")
+                               .arg(tail(person))
+                               .arg(t0 + 300);
+    const ChatLogIdx reply =
+        sent(chat, header + QStringLiteral("see you at five\nfive is fine"), t0 + 60000);
+    QVERIFY(Air::readMessageText(chat.at(reply).getContentAsMessage().message.content).reply);
+
+    Air::ReplyMeta head;
+    QVERIFY(ChatWidget::replyHeadOf(chat.at(reply), &head));
+    QCOMPARE(head.words, QStringLiteral("see you at five"));
+    ChatLogIdx found{0};
+    QVERIFY(ChatWidget::replyTargetIdx(chat, reply, head, self, ToxPk(), &found));
+    QCOMPARE(found, five);
+}
+
+/**
+ * KHANDAQ (29.11.2026, review): a head without a time names no entry here, not by an id either: a
+ * reply written here names the entry by its id and its time, and the id of another device names
+ * none. Nothing is read for it.
+ */
+void TestChatQuoteJump::aHeadWithoutATimeNamesNothingHere()
+{
+    SessionChatLog chat(selfIds, friendList, groupList);
+    const ToxPk self = selfIds.getSelfPublicKey();
+    const ChatLogIdx five = received(chat, person, QStringLiteral("see you at five"), t0);
+    const ChatLogIdx reply = sent(chat, QStringLiteral("ok"), t0 + 60000);
+    Air::ReplyMeta head;
+    head.localId = ChatWidget::replyLocalId(chat.at(five));
+    head.authorKey = tail(person);
+    head.timeMs = 0;
+    head.words = QStringLiteral("see you at five");
+    ChatLogIdx found{reply};
+    QVERIFY(!ChatWidget::replyTargetIdx(chat, reply, head, self, ToxPk(), &found));
+    QCOMPARE(found, reply);
+}
+
+/**
+ * KHANDAQ (29.11.2026, review): a member relays an old message after the new ones, and the dates of
+ * a log out of their order read no start of a while (IChatLog::getDateIdxs): the entries are read
+ * by their own time, and the message is found.
+ */
+void TestChatQuoteJump::anOldMessageRelayedAfterNewOnesIsFound()
+{
+    SessionChatLog chat(selfIds, friendList, groupList);
+    const ToxPk self = selfIds.getSelfPublicKey();
+    const ToxPk peerX = keyOf(0x44);
+    const qint64 day = 24 * hour;
+    const ChatLogIdx quoted =
+        received(chat, peerX, QStringLiteral("the keys are with Musa"), t0 + 20 * day);
+    received(chat, peerX, QStringLiteral("from the old chat"), t0 + 2 * day);
+    received(chat, peerX, QStringLiteral("and this one"), t0 + 3 * day);
+    const ChatLogIdx reply = received(
+        chat, person,
+        headOf(5, peerX.toString(), t0 + 20 * day + 900, QStringLiteral("the keys are with Musa"))
+            + QStringLiteral("thanks"),
+        t0 + 21 * day);
+    Air::ReplyMeta head;
+    QVERIFY(ChatWidget::replyHeadOf(chat.at(reply), &head));
+    ChatLogIdx found{0};
+    QVERIFY(ChatWidget::replyTargetIdx(chat, reply, head, self, ToxPk(), &found));
+    QCOMPARE(found, quoted);
+}
+
+/**
+ * KHANDAQ (29.11.2026, review): she deleted one of two messages of a moment, and a member relays
+ * the other after the next day's entries: a quote of the one still here does not say it was
+ * deleted.
+ */
+void TestChatQuoteJump::aLiveMessageRelayedAfterItsDayIsNotDeleted()
+{
+    SessionChatLog chat(selfIds, friendList, groupList);
+    const ToxPk self = selfIds.getSelfPublicKey();
+    const ToxPk groupSelf = keyOf(0x33);
+    const ToxPk peerX = keyOf(0x44);
+    const ToxPk peerY = keyOf(0x55);
+    const qint64 day = 24 * hour;
+    const QByteArray typoId = QByteArray::fromHex("00000007");
+    received(chat, peerX, QStringLiteral("typo"), t0, typoId);
+    received(chat, peerY, QStringLiteral("good morning"), t0 + day);
+    received(chat, peerY, QStringLiteral("anyone?"), t0 + day + 1000);
+    const ChatLogIdx kept = received(chat, peerX, QStringLiteral("see you at five"), t0 + 2000,
+                                     QByteArray::fromHex("00000008"));
+    const ChatLogIdx reply = received(
+        chat, peerY,
+        headOf(5, peerX.toString(), t0 + 1500, QStringLiteral("see you at five"))
+            + QStringLiteral("ok"),
+        t0 + day + 5000);
+    Air::MessageEffect deletion;
+    deletion.kind = Air::MessageEffect::Kind::Delete;
+    deletion.anchor = Air::MessageEffect::Anchor::Text;
+    deletion.anchorId = typoId;
+    QCOMPARE(chat.applyEffect(peerX, deletion, groupSelf).change,
+             SessionChatLog::EffectResult::Change::Deleted);
+
+    Air::ReplyMeta head;
+    QVERIFY(ChatWidget::replyHeadOf(chat.at(reply), &head));
+    QVERIFY(!ChatWidget::replyTargetDeleted(chat, reply, head, self, groupSelf));
+    ChatLogIdx found{0};
+    QVERIFY(ChatWidget::replyTargetIdx(chat, reply, head, self, groupSelf, &found));
+    QCOMPARE(found, kept);
+    // A quote of the deleted one still says so.
+    head.words = QStringLiteral("typo");
+    head.timeMs = t0 + 200;
+    QVERIFY(ChatWidget::replyTargetDeleted(chat, reply, head, self, groupSelf));
 }
 
 /**

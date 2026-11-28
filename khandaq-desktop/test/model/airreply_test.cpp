@@ -226,9 +226,21 @@ void TestAirReply::headEndsWhereTheWordsBegin()
     QCOMPARE(read.words, QStringLiteral("what time?"));
     QCOMPARE(replyHead(read), head);
 
-    // Other texts have no head of this form.
+    // KHANDAQ (29.11.2026, #146): a head without the footer names the message all the same, its
+    // quote the first line after it, as the phones read it, but has no length of this form.
+    const QString unended = QStringLiteral("[KQ|7|AB|1|Yusuf]\n\nquoted line\nmy words");
+    QCOMPARE(replyHeadLength(unended), 0);
+    QVERIFY(readReplyHead(unended, &read));
+    QCOMPARE(read.localId, qint64{7});
+    QCOMPARE(read.authorKey, QStringLiteral("AB"));
+    QCOMPARE(read.timeMs, qint64{1});
+    QCOMPARE(read.authorName, QStringLiteral("Yusuf"));
+    QCOMPARE(read.words, QStringLiteral("quoted line"));
+    QCOMPARE(read.words, readMessageText(unended).replyPreview);
+
+    // Other texts have no head.
     for (const QString& other :
-         {QStringLiteral("plain text"), QStringLiteral("[KQ|7|AB|1|Yusuf]\nquoted line\nmy words"),
+         {QStringLiteral("plain text"), QStringLiteral("[KQ|x|AB|1|Yusuf]\nquoted line\nmy words"),
           QStringLiteral("----\nold quote\n----\nthe reply"), QStringLiteral("> quote\nanswer"),
           QStringLiteral("[KQ|m|ABCDEF12:amina][KQ/m]@amina"), QString()}) {
         QCOMPARE(replyHeadLength(other), 0);

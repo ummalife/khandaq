@@ -96,6 +96,8 @@ private slots:
     void theWordsAreComparedOnOneLine();
     void aQuoteOfAMessageDeletedHereSaysSo();
     void aMessageStillHereOutranksADeletion();
+    void whatIsFoundNearTheTimeSettlesItOrNot();
+    void theMessagesNearTheTimeFirstFindWhatAllOfThemFind();
 };
 
 void TestAirReplyTarget::theQuoteOverThePersonsReplyFindsOurMessage()
@@ -287,6 +289,82 @@ void TestAirReplyTarget::aMessageStillHereOutranksADeletion()
                                near));
     QVERIFY(!replyTargetDeleted(head(907, tail(peerX), t0 + 1000, QStringLiteral("typo")), deleted,
                                 near));
+}
+
+/**
+ * KHANDAQ (29.11.2026, review): a click reads the messages dated near the quoted time first. What
+ * it finds there settles it when it bears the head's id, or says the words and is the author's:
+ * nothing further away outranks it.
+ */
+void TestAirReplyTarget::whatIsFoundNearTheTimeSettlesItOrNot()
+{
+    const QString words = QStringLiteral("see you at five");
+    const ReplyMeta quote = head(907, tail(peerX), t0, words);
+    QVERIFY(replyTargetSettled(row(1, peerX, t0 + 4000, 0, words), quote));
+    QVERIFY(replyTargetSettled(row(907, peerY, t0 - 5000, 0, QStringLiteral("Photo")), quote));
+    // Its words and someone else's, or the author's and other words, may be outranked.
+    QVERIFY(!replyTargetSettled(row(1, peerY, t0, 0, words), quote));
+    QVERIFY(!replyTargetSettled(row(1, peerX, t0, 0, QStringLiteral("typo")), quote));
+    QVERIFY(!replyTargetSettled(row(907, peerX, t0 + 6000, 0, QStringLiteral("typo")), quote));
+    // A head that names nobody takes anyone's message of the words.
+    QVERIFY(replyTargetSettled(row(1, peerY, t0, 0, words), head(907, QString(), t0, words)));
+}
+
+/**
+ * KHANDAQ (29.11.2026, review): the messages dated within replySameTimeMs of the head first, and
+ * the rest only when what they give does not settle it (ChatWidget::replyTargetIdx), find what
+ * findReplyTarget finds among all of them, for chats and heads of every kind.
+ */
+void TestAirReplyTarget::theMessagesNearTheTimeFirstFindWhatAllOfThemFind()
+{
+    const QStringList authors{me, person, peerX, QString()};
+    const QStringList said{QStringLiteral("see you at five"), QStringLiteral("ok"),
+                           QStringLiteral("Photo"), QString()};
+    const QVector<qint64> offsets{0,          1000,       -2500,      5000,       -5001,
+                                  60000,      -3 * hour,  48 * hour,  -13 * 24 * hour,
+                                  15 * 24 * hour};
+    quint32 seed = 29112026;
+    const auto next = [&seed](int below) {
+        seed = seed * 1664525U + 1013904223U;
+        return static_cast<int>((seed >> 8) % static_cast<quint32>(below));
+    };
+    for (int round = 0; round < 3000; ++round) {
+        QVector<ReplyRow> rows;
+        const int size = 1 + next(12);
+        for (int i = 0; i < size; ++i) {
+            rows.append(row(100 + i, authors.at(next(authors.size())),
+                            t0 + offsets.at(next(offsets.size())), 0,
+                            said.at(next(said.size()))));
+        }
+        const ReplyMeta quote =
+            head(next(3) == 0 ? 100 + next(size + 2) : 907, tail(authors.at(next(authors.size()))),
+                 t0, said.at(next(said.size())));
+        // As the click reads them: in the order of the chat, near the time, then with the words.
+        QVector<ReplyRow> near;
+        QVector<int> nearAt;
+        QVector<ReplyRow> wider;
+        QVector<int> widerAt;
+        for (int i = 0; i < rows.size(); ++i) {
+            const qint64 distance = rows.at(i).distanceTo(quote.timeMs);
+            if (distance <= replySameTimeMs) {
+                near.append(rows.at(i));
+                nearAt.append(i);
+            }
+            if (distance <= replySameTimeMs
+                || (distance <= replySameWordsMs && quoteSays(quote.words, rows.at(i).words))) {
+                wider.append(rows.at(i));
+                widerAt.append(i);
+            }
+        }
+        int found = findReplyTarget(near, quote);
+        if (found >= 0 && replyTargetSettled(near.at(found), quote)) {
+            found = nearAt.at(found);
+        } else {
+            found = findReplyTarget(wider, quote);
+            found = found < 0 ? -1 : widerAt.at(found);
+        }
+        QCOMPARE(found, findReplyTarget(rows, quote));
+    }
 }
 
 QTEST_GUILESS_MAIN(TestAirReplyTarget)

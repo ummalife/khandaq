@@ -262,20 +262,11 @@ bool countsAsUnread(const ChatLogItem& item, const ToxPk& self, const ToxPk& gro
 /** How many entries the history reads at once while firstUnreadIdx goes back. */
 constexpr size_t unreadReadAhead = 100;
 
-/**
- * KHANDAQ (28.11.2026, owner item 2): the first entry of log dated on day or later, by the days the
- * log tells (IChatLog::getDateIdxs); the end of the log when there is none.
- */
-ChatLogIdx firstIdxOfDay(const IChatLog& log, const QDate& day)
+/** KHANDAQ (29.11.2026, owner item 2): every entry IChatLog::entriesDated finds. */
+bool anyEntry(const ChatLogItem& item)
 {
-    const std::vector<IChatLog::DateChatLogIdxPair> days = log.getDateIdxs(day, 1);
-    return days.empty() ? log.getNextIdx() : days.front().idx;
-}
-
-/** The day of a time in milliseconds since 1970, as the log tells its days. */
-QDate dayOf(qint64 timeMs)
-{
-    return QDateTime::fromMSecsSinceEpoch(timeMs).date();
+    std::ignore = item;
+    return true;
 }
 
 } // namespace
@@ -2594,25 +2585,41 @@ Air::ReplyRow ChatWidget::replyRowOf(const ChatLogItem& item, const ToxPk& self,
 bool ChatWidget::replyTargetIdx(const IChatLog& log, ChatLogIdx reply, const Air::ReplyMeta& head,
                                 const ToxPk& self, const ToxPk& groupSelf, ChatLogIdx* found)
 {
-    // Further back than the words may name it nothing is the message; a head without a time names
-    // it by its id alone, wherever it stands.
-    const ChatLogIdx start = head.timeMs > 0
-                                 ? firstIdxOfDay(log, dayOf(head.timeMs - Air::replySameWordsMs))
-                                 : log.getFirstIdx();
+    // KHANDAQ (29.11.2026, review): a head without a time names no entry here: a reply written
+    // here names the entry by its id and its time, and the id of another device names none.
+    const qint64 timeMs = head.timeMs;
+    if (timeMs <= 0) {
+        return false;
+    }
     QVector<Air::ReplyRow> rows;
     std::vector<ChatLogIdx> rowIdxs;
-    for (ChatLogIdx i = std::max(start, log.getFirstIdx()); i < log.getNextIdx(); ++i) {
-        if (i == reply) {
-            continue;
-        }
-        const ChatLogItem& item = log.at(i);
-        if (item.getContentType() == ChatLogItem::ContentType::systemMessage || !log.isShown(i)) {
-            continue;
-        }
-        rows.append(replyRowOf(item, self, groupSelf));
-        rowIdxs.push_back(i);
+    const auto bestOf = [&](qint64 apartMs, const IChatLog::EntryFilter& keep) -> int {
+        rows.clear();
+        rowIdxs.clear();
+        log.entriesDated(timeMs - apartMs, timeMs + apartMs, keep,
+                         [&](ChatLogIdx idx, const ChatLogItem& item) {
+                             if (idx != reply) {
+                                 rows.append(replyRowOf(item, self, groupSelf));
+                                 rowIdxs.push_back(idx);
+                             }
+                         });
+        return Air::findReplyTarget(rows, head);
+    };
+    // The entries dated near the time first, read by it wherever they stand: nothing loads. The
+    // one there that bears the id, or says the words and is the author's, is the message.
+    int best = bestOf(Air::replySameTimeMs, anyEntry);
+    if (best < 0 || !Air::replyTargetSettled(rows.at(best), head)) {
+        // Else they and those of the days round it that say the words.
+        const QString quoted = head.words;
+        best = bestOf(Air::replySameWordsMs, [timeMs, &quoted](const ChatLogItem& item) -> bool {
+            if (qAbs(item.getTimestamp().toMSecsSinceEpoch() - timeMs) <= Air::replySameTimeMs) {
+                return true;
+            }
+            return item.getContentType() == ChatLogItem::ContentType::message
+                   && Air::quoteSays(quoted, AirStrings::quotedWords(
+                                                 item.getContentAsMessage().message.content));
+        });
     }
-    const int best = Air::findReplyTarget(rows, head);
     if (best < 0) {
         return false;
     }
@@ -2636,24 +2643,16 @@ bool ChatWidget::replyTargetDeleted(const IChatLog& log, ChatLogIdx reply,
     if (std::none_of(deleted.begin(), deleted.end(), near)) {
         return false;
     }
-    // The entries of the days round the time it names, those dated near it among them.
-    const ChatLogIdx start = firstIdxOfDay(log, dayOf(head.timeMs - Air::replySameTimeMs));
-    const ChatLogIdx end =
-        firstIdxOfDay(log, dayOf(head.timeMs + Air::replySameTimeMs).addDays(1));
+    // KHANDAQ (29.11.2026, review): the entries dated near the time it names, read by it wherever
+    // they stand, as a group relays an old message after the new ones: nothing loads for a reply
+    // the transcript draws.
     QVector<Air::ReplyRow> rows;
-    for (ChatLogIdx i = std::max(start, log.getFirstIdx()); i < end && i < log.getNextIdx(); ++i) {
-        if (i == reply) {
-            continue;
-        }
-        const ChatLogItem& item = log.at(i);
-        if (item.getContentType() == ChatLogItem::ContentType::systemMessage || !log.isShown(i)) {
-            continue;
-        }
-        const Air::ReplyRow row = replyRowOf(item, self, groupSelf);
-        if (row.distanceTo(head.timeMs) <= Air::replySameTimeMs) {
-            rows.append(row);
-        }
-    }
+    log.entriesDated(head.timeMs - Air::replySameTimeMs, head.timeMs + Air::replySameTimeMs,
+                     anyEntry, [&](ChatLogIdx idx, const ChatLogItem& item) {
+                         if (idx != reply) {
+                             rows.append(replyRowOf(item, self, groupSelf));
+                         }
+                     });
     return Air::replyTargetDeleted(head, deleted, rows);
 }
 

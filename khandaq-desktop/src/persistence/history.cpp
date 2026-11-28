@@ -1031,6 +1031,90 @@ QList<History::DateIdx> History::getNumMessagesForChatBeforeDateBoundaries(const
     return dateIdxs;
 }
 
+QList<History::DatedEntry> History::getEntriesForChatDated(const ChatId& chatId,
+                                                           const QDateTime& from,
+                                                           const QDateTime& to, size_t count)
+{
+    if (historyAccessBlocked() || count == 0) {
+        return {};
+    }
+
+    QList<DatedEntry> entries;
+    auto rowCallback = [&entries](const QVector<QVariant>& row) {
+        DatedEntry entry;
+        entry.id = RowId{row[0].toLongLong()};
+        entry.file = row[1].toString() == QStringLiteral("F");
+        entry.timestamp = QDateTime::fromMSecsSinceEpoch(row[2].toLongLong());
+        entry.text = row[3].toString();
+        entry.fileName = row[4].toString();
+        entry.filePath = row[5].toString();
+        entry.direction = static_cast<ToxFile::FileDirection>(row[6].toLongLong());
+        entry.sender = ToxPk{row[7].toByteArray()};
+        entry.dispName = QString::fromUtf8(row[8].toByteArray().replace('\0', ""));
+        entries += entry;
+    };
+
+    // The rows up to the one at count - 1, by their order in the chat (getMessagesForChat).
+    QVector<QByteArray> boundParams;
+    QString queryString = QStringLiteral(
+        "SELECT history.id, history.message_type, history.timestamp, text_messages.message, "
+        "    file_name, file_path, file_transfers.direction, authors.public_key, "
+        "    aliases.display_name "
+        "FROM history "
+        "LEFT JOIN text_messages ON history.id = text_messages.id "
+        "LEFT JOIN file_transfers ON history.id = file_transfers.id "
+        "LEFT JOIN aliases ON text_messages.sender_alias = aliases.id OR "
+        "file_transfers.sender_alias = aliases.id "
+        "LEFT JOIN authors ON aliases.owner = authors.id "
+        "WHERE history.chat_id = ");
+    addChatIdSubQuery(queryString, boundParams, chatId);
+    queryString += QStringLiteral(" AND history.message_type IN ('T', 'F') "
+                                  "AND history.timestamp BETWEEN %1 AND %2 "
+                                  "AND history.id <= (SELECT id FROM history WHERE chat_id = ")
+                       .arg(from.toMSecsSinceEpoch())
+                       .arg(to.toMSecsSinceEpoch());
+    addChatIdSubQuery(queryString, boundParams, chatId);
+    queryString +=
+        QStringLiteral(" ORDER BY id LIMIT 1 OFFSET %1) ORDER BY history.id;").arg(count - 1);
+    db->execNow({queryString, boundParams, rowCallback});
+
+    return entries;
+}
+
+size_t History::getIndexInChat(const ChatId& chatId, RowId id)
+{
+    if (historyAccessBlocked()) {
+        return 0;
+    }
+
+    size_t index = 0;
+    QVector<QByteArray> boundParams;
+    QString queryString = QStringLiteral("SELECT COUNT(id) FROM history WHERE chat_id = ");
+    addChatIdSubQuery(queryString, boundParams, chatId);
+    queryString += QStringLiteral(" AND id < %1;").arg(id.get());
+    db->execNow({queryString, boundParams, [&index](const QVector<QVariant>& row) {
+                     index = static_cast<size_t>(row[0].toLongLong());
+                 }});
+    return index;
+}
+
+qint64 History::getNewestTimeAmongFirst(const ChatId& chatId, size_t count)
+{
+    if (historyAccessBlocked() || count == 0) {
+        return 0;
+    }
+
+    qint64 newest = 0;
+    QVector<QByteArray> boundParams;
+    QString queryString = QStringLiteral("SELECT MAX(timestamp) FROM "
+                                         "(SELECT timestamp FROM history WHERE chat_id = ");
+    addChatIdSubQuery(queryString, boundParams, chatId);
+    queryString += QStringLiteral(" ORDER BY id LIMIT %1);").arg(count);
+    db->execNow({queryString, boundParams,
+                 [&newest](const QVector<QVariant>& row) { newest = row[0].toLongLong(); }});
+    return newest;
+}
+
 /**
  * @brief Marks a message as delivered.
  * Removing message from the faux-offline pending messages list.

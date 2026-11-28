@@ -560,24 +560,11 @@ public final class MediaSendPreviewHelper
                     // queued. Only the queued case used to be written down, so a caption sent straight away
                     // reached the group but never appeared in the sender's own chat, not even after
                     // reopening it (the group activity's own send path has always recorded both).
-                    final com.zoffcc.applications.sorm.GroupMessage m = new com.zoffcc.applications.sorm.GroupMessage();
-                    m.is_new = false;
-                    m.tox_group_peer_pubkey = MainActivity.tox_group_self_get_public_key(group_num).toUpperCase();
-                    m.direction = 1;
-                    m.TOX_MESSAGE_TYPE = 0;
-                    m.read = true;
-                    m.tox_group_peername = null;
-                    m.private_message = 0;
-                    m.group_identifier = groupId.toLowerCase();
-                    m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
-                    m.sent_timestamp = first_sent_timestamp + j;
-                    m.rcvd_timestamp = m.sent_timestamp;
-                    m.text = trimmed.substring(parts.get(j)[0], parts.get(j)[1]);
-                    m.was_synced = false;
-                    m.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NONE.value;
-                    m.message_id_tox = queued ? HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX
-                                              : HelperGeneric.fourbytes_of_long_to_hex(message_id);
-                    HelperGroup.insert_into_group_message_db(m, true);
+                    HelperGroup.insert_into_group_message_db(
+                            ownGroupTextRow(groupId, group_num, trimmed.substring(parts.get(j)[0], parts.get(j)[1]),
+                                            first_sent_timestamp + j,
+                                            queued ? HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX
+                                                   : HelperGeneric.fourbytes_of_long_to_hex(message_id)), true);
                 }
                 if (queued)
                 {
@@ -599,6 +586,88 @@ public final class MediaSendPreviewHelper
     static void sendGroupCaption(final Context context, final String groupId, final String caption)
     {
         sendGroupCaption(context, groupId, caption, 0L);
+    }
+
+    /**
+     * KHANDAQ (inbox #47): writes the caption of a group batch now, waiting to go with the batch's last file, dated as
+     * {@link #sendGroupCaption} dates it after that file ({@code fileSentTimestamp}), and gives back the dates of the
+     * rows written; none when they could not be. The rows are held (GroupCaptionHold) until the file's offer releases
+     * them (OutgoingAttachmentQueue). Written only once the file was offered, the caption stood nowhere on this side
+     * while the files of the batch before it went, often for minutes, and was lost with the app closed meanwhile.
+     */
+    static List<Long> writeWaitingGroupCaption(final String groupId, final String caption,
+                                               final long fileSentTimestamp)
+    {
+        final List<Long> written = new ArrayList<>();
+        if (groupId == null || groupId.isEmpty() || "-1".equals(groupId)
+                || caption == null || caption.trim().isEmpty())
+        {
+            return written;
+        }
+        try
+        {
+            final String trimmed = caption.trim();
+            final List<int[]> parts = AirGroupModel.textParts(trimmed, trimmed);
+            final long group_num = HelperGroup.tox_group_by_groupid__wrapper(groupId);
+            final long first_sent_timestamp = captionFirstTimestamp(fileSentTimestamp, System.currentTimeMillis());
+            for (int j = 0; j < parts.size(); j++)
+            {
+                final long at = first_sent_timestamp + j;
+                final com.zoffcc.applications.sorm.GroupMessage m = ownGroupTextRow(
+                        groupId, group_num, trimmed.substring(parts.get(j)[0], parts.get(j)[1]), at,
+                        HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX);
+                // Held before it is written: no flush of the group finds it written and free to go.
+                GroupCaptionHold.hold(groupId, at);
+                long row_id = -1;
+                try
+                {
+                    row_id = HelperGroup.insert_into_group_message_db(m, true);
+                }
+                finally
+                {
+                    if (row_id < 0)
+                    {
+                        GroupCaptionHold.drop(groupId, at);
+                    }
+                }
+                if (row_id < 0)
+                {
+                    Log.i(TAG, "writeWaitingGroupCaption:not written part=" + j + "/" + parts.size());
+                    break;
+                }
+                written.add(at);
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "writeWaitingGroupCaption:EE:" + e.getMessage());
+        }
+        return written;
+    }
+
+    /** Our row of a text to the group, dated {@code sentTimestamp} here, with toxcore's id or the PENDING one. */
+    private static com.zoffcc.applications.sorm.GroupMessage ownGroupTextRow(final String groupId,
+                                                                            final long groupNum, final String text,
+                                                                            final long sentTimestamp,
+                                                                            final String messageIdTox)
+    {
+        final com.zoffcc.applications.sorm.GroupMessage m = new com.zoffcc.applications.sorm.GroupMessage();
+        m.is_new = false;
+        m.tox_group_peer_pubkey = MainActivity.tox_group_self_get_public_key(groupNum).toUpperCase();
+        m.direction = 1;
+        m.TOX_MESSAGE_TYPE = 0;
+        m.read = true;
+        m.tox_group_peername = null;
+        m.private_message = 0;
+        m.group_identifier = groupId.toLowerCase();
+        m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
+        m.sent_timestamp = sentTimestamp;
+        m.rcvd_timestamp = m.sent_timestamp;
+        m.text = text;
+        m.was_synced = false;
+        m.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NONE.value;
+        m.message_id_tox = messageIdTox;
+        return m;
     }
 
     public static List<Uri> collectUris(final Intent data)

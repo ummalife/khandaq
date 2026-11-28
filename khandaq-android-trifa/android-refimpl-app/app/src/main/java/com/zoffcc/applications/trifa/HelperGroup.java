@@ -9408,8 +9408,18 @@ public class HelperGroup
                 {
                     continue;
                 }
+                // KHANDAQ (inbox #47): the caption of a batch of files, written with the batch, goes right after its
+                // file's offer (OutgoingAttachmentQueue), not before: a member would get it with no photo to go into.
+                if (GroupCaptionHold.holds(group_identifier, pending_msg.sent_timestamp))
+                {
+                    continue;
+                }
+                // A text that waited woke the members away when it began to wait; a caption released by its file's
+                // offer did not, and wakes them as it goes.
                 final long message_id = send_group_text_message_resilient(group_identifier, group_num, pending_msg.text,
-                                                                          false);
+                                                                          GroupCaptionHold.takeWake(
+                                                                                  group_identifier,
+                                                                                  pending_msg.sent_timestamp));
                 if (HelperFriend.is_group_text_send_success(message_id))
                 {
                     orma.updateGroupMessage().idEq(pending_msg.id).

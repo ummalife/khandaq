@@ -219,8 +219,14 @@ public final class OutgoingAttachmentQueue
             // after a file is its caption (ChatCaptionHelper), and stood as a message of its own, here too, often
             // with someone's "joined the group" between it and the photo. Registered before any file of the batch
             // starts, so no offer can come before it.
+            // KHANDAQ (inbox #47): its rows are written now, waiting to go, so the caption stands under the photo here
+            // at once; the offer lets them go (GroupCaptionHold). Written only at the offer, a caption of several
+            // photos stood nowhere while the files before its own went, those of the batch and of any batch still
+            // going to the group, often for minutes, and was lost with the app closed meanwhile.
             final GroupMessageListActivity.GroupOutgoingFileHandle last = handles.get(handles.size() - 1);
-            final GroupCaption pending = new GroupCaption(appContext, last.groupId, last.msgIdHash, caption);
+            final List<Long> rows = MediaSendPreviewHelper.writeWaitingGroupCaption(
+                    last.groupId, caption, fileSentTimestamp(last.groupId, last.msgIdHash));
+            final GroupCaption pending = new GroupCaption(appContext, last.groupId, last.msgIdHash, caption, rows);
             groupCaptions.put(captionKey(last.groupId, last.msgIdHash), pending);
             startGroupCaptionWatcher(pending, key);
         }
@@ -257,14 +263,18 @@ public final class OutgoingAttachmentQueue
         final String groupId;
         final String msgIdHash;
         final String text;
+        /** KHANDAQ (inbox #47): the dates of its rows written with the batch, held; empty when none could be. */
+        final List<Long> rows;
         private final AtomicBoolean sent = new AtomicBoolean(false);
 
-        GroupCaption(final Context appContext, final String groupId, final String msgIdHash, final String text)
+        GroupCaption(final Context appContext, final String groupId, final String msgIdHash, final String text,
+                     final List<Long> rows)
         {
             this.appContext = appContext;
             this.groupId = groupId;
             this.msgIdHash = msgIdHash;
             this.text = text;
+            this.rows = rows;
         }
 
         boolean isSent()
@@ -280,7 +290,21 @@ public final class OutgoingAttachmentQueue
                 return;
             }
             groupCaptions.remove(captionKey(groupId, msgIdHash), this);
-            MediaSendPreviewHelper.sendGroupCaption(appContext, groupId, text, fileSentTimestamp(groupId, msgIdHash));
+            if (rows.isEmpty())
+            {
+                // Its rows were not written with the batch: written now, as it goes.
+                MediaSendPreviewHelper.sendGroupCaption(appContext, groupId, text,
+                                                        fileSentTimestamp(groupId, msgIdHash));
+                return;
+            }
+            for (final long at : rows)
+            {
+                GroupCaptionHold.release(groupId, at);
+            }
+            // The group's waiting messages go in their order, with the caption's rows; a flush running for the group
+            // takes them in one more pass.
+            TrifaToxService.wakeup_tox_thread();
+            HelperGroup.flush_pending_group_messages(groupId);
         }
     }
 

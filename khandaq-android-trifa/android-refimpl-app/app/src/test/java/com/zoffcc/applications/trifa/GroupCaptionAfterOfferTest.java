@@ -113,6 +113,26 @@ public class GroupCaptionAfterOfferTest
     }
 
     @Test
+    public void the_caption_of_several_photos_stands_under_the_last_one_while_it_waits()
+    {
+        // Inbox #47: four photos with a caption. Its row is written with the batch, waiting to go (no tox id yet),
+        // dated just after the last photo: it stands under that photo here at once, a "joined" between the photos
+        // and a text sent while it waits notwithstanding.
+        final GroupMessage p1 = ourPhoto(T0);
+        final GroupMessage p2 = ourPhoto(T0 + 400);
+        final GroupMessage p3 = ourPhoto(T0 + 800);
+        final GroupMessage p4 = ourPhoto(T0 + 1_200);
+        final GroupMessage caption = ourText(captionFirstTimestamp(p4.sent_timestamp, T0 + 1_300), "the caption");
+        caption.message_id_tox = HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX;
+        final GroupMessage join = joined(T0 + 900);
+        final GroupMessage later = ourText(T0 + 60_000, "a later text");
+        final List<GroupMessage> list = shown(later, caption, p3, join, p1, p4, p2);
+        assertEquals(Arrays.asList(p1, p2, p3, join, p4, caption, later), list);
+        assertTrue(is_group_caption_pair(p4, caption));
+        assertFalse(is_group_caption_pair(p4, later));
+    }
+
+    @Test
     public void a_text_with_no_file_is_dated_when_it_goes()
     {
         // The location pin and a caption whose files were all refused take sendGroupCaption without a file.
@@ -163,6 +183,10 @@ public class GroupCaptionAfterOfferTest
         assertTrue(registered < stage.indexOf("HelperGroup.start_group_file_send_by_hash("));
         assertTrue(registered < stage.indexOf("kickGroupSendWorker("));
         assertTrue(stage.contains("handles.get(handles.size() - 1)"));
+        // Inbox #47: its rows are written with the batch, before it is registered and any file of the batch starts.
+        final int written = stage.indexOf("MediaSendPreviewHelper.writeWaitingGroupCaption(");
+        assertTrue(written > 0);
+        assertTrue(written < registered);
 
         final String watcher = body(queue, "private static void startGroupCaptionWatcher(");
         // It sends only when no offer took the caption, from its own thread, not after a fixed grace on the main one.
@@ -183,8 +207,43 @@ public class GroupCaptionAfterOfferTest
         final String send = body(preview, "static void sendGroupCaption(final Context context, final String groupId, "
                                           + "final String caption,\n");
         assertTrue(send.contains("captionFirstTimestamp(fileSentTimestamp, System.currentTimeMillis())"));
-        assertTrue(send.contains("m.sent_timestamp = first_sent_timestamp + j;"));
-        assertTrue(send.contains("m.rcvd_timestamp = m.sent_timestamp;"));
+        assertTrue(send.contains("first_sent_timestamp + j,"));
+        // The rows written with the batch (inbox #47) take the same dates.
+        final String waiting = body(preview, "static List<Long> writeWaitingGroupCaption(");
+        assertTrue(waiting.contains("captionFirstTimestamp(fileSentTimestamp, System.currentTimeMillis())"));
+        assertTrue(waiting.contains("final long at = first_sent_timestamp + j;"));
+        final String row = body(preview, "com.zoffcc.applications.sorm.GroupMessage ownGroupTextRow(");
+        assertTrue(row.contains("m.sent_timestamp = sentTimestamp;"));
+        assertTrue(row.contains("m.rcvd_timestamp = m.sent_timestamp;"));
+    }
+
+    @Test
+    public void a_caption_written_with_its_batch_goes_only_once_its_file_is_offered()
+    {
+        // Inbox #47: the rows are held before they are written, waiting (no tox id), and nothing sends them there.
+        final String preview = code("MediaSendPreviewHelper.java");
+        final String waiting = body(preview, "static List<Long> writeWaitingGroupCaption(");
+        final int hold = waiting.indexOf("GroupCaptionHold.hold(groupId, at)");
+        assertTrue(hold > 0);
+        assertTrue(hold < waiting.indexOf("HelperGroup.insert_into_group_message_db("));
+        assertTrue(waiting.contains("HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX"));
+        assertTrue(waiting.contains("GroupCaptionHold.drop(groupId, at)"));
+        assertFalse(waiting.contains("send_group_text_message_resilient("));
+
+        // The group's flush of waiting messages leaves a held row, and wakes the members away for a released one.
+        final String pass = body(code("HelperGroup.java"), "private static void flush_pending_group_messages_pass(");
+        final int skip = pass.indexOf("GroupCaptionHold.holds(group_identifier, pending_msg.sent_timestamp)");
+        assertTrue(skip > 0);
+        final int sent = pass.indexOf("send_group_text_message_resilient(");
+        assertTrue(skip < sent);
+        assertTrue(pass.indexOf("GroupCaptionHold.takeWake(", sent) > sent);
+
+        // The offer releases the rows and flushes them; they are written as they go only when the batch could not.
+        final String once = body(code("OutgoingAttachmentQueue.java"), "void send()");
+        final int release = once.indexOf("GroupCaptionHold.release(groupId, at)");
+        assertTrue(release > 0);
+        assertTrue(release < once.indexOf("HelperGroup.flush_pending_group_messages(groupId)"));
+        assertTrue(once.indexOf("rows.isEmpty()") < once.indexOf("MediaSendPreviewHelper.sendGroupCaption("));
     }
 
     private static String code(final String name)

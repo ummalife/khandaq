@@ -80,7 +80,10 @@ public class LongTextSourceTest
         // and the phone held back its wakes to that friend, a call's too (MessageSplitter.partWakes).
         // The whole activity, not one method: the send loop may move (the media caption sends through it too).
         final String send = flat(read("MessageListActivity.java"));
-        assertTrue(send.contains("final boolean wakes = MessageSplitter.partWakes(i, parts.size());"));
+        // KHANDAQ (inbox #45): the parts are written on DirectTextParts.SENDER, which says which part wakes.
+        assertTrue(flat(read("DirectTextParts.java")).contains("MessageSplitter.partWakes(i, parts.size())"));
+        assertTrue(send.contains("send_text_part(app, friend_pubkey, text, sent_timestamp, wakes, showInList,"
+                                 + " refusal_said)"));
         assertTrue(send.contains("m.sent_push = wakes ? 0 : TrifaToxService.PUSH_WAKE_MAX_ATTEMPTS;"));
         assertTrue(send.contains("(m.sent_timestamp / 1000), wakes);"));
         assertTrue(send.contains("if (wakes && !HelperFriend.is_dm_message_send_success(res))"));
@@ -110,10 +113,15 @@ public class LongTextSourceTest
         assertEquals(2, count(activity, bare("final long first_sent_timestamp = DirectTextStamps.OUTGOING"
                                              + ".firstSentTimestamp(friend_pubkey, parts.size(), System.currentTimeMillis());")));
         assertEquals(0, count(activity, bare("first_sent_timestamp = System.currentTimeMillis()")));
-        assertEquals(1, count(activity, bare("m.sent_timestamp = MessageSplitter.partSentTimestamp(first_sent_timestamp, i);")));
+        // KHANDAQ (inbox #45): DirectTextParts.writeAll gives each part its time, a second after the one before, and
+        // both ways of sending hand it the first time; a part's row takes the time it is given.
+        assertTrue(bare(read("DirectTextParts.java")).contains(
+                bare("MessageSplitter.partSentTimestamp(firstSentTimestamp, i)")));
+        assertEquals(2, count(activity, bare("DirectTextParts.writeAll(fullText, parts, first_sent_timestamp,")));
+        assertEquals(1, count(activity, bare("m.sent_timestamp = sent_timestamp;")));
         // The parts that wait before Tox runs (a caption's say whether its chat is on screen).
-        assertEquals(1, count(activity, bare("MessageSplitter.partSentTimestamp(first_sent_timestamp, i)) <= 0)"))
-                        + count(activity, bare("MessageSplitter.partSentTimestamp(first_sent_timestamp, i), showInList) <= 0)")));
+        assertEquals(1, count(activity, bare("AirChatPanel.queueUnsentText(friend_pubkey, text, sent_timestamp,"
+                                             + " showInList) > 0")));
         // Every part goes stamped with its own row's time.
         assertEquals(1, count(activity, "tox_friend_send_message_wrapper("));
         assertEquals(1, count(activity, bare("(m.sent_timestamp / 1000), wakes);")));

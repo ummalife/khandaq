@@ -1,12 +1,16 @@
 package com.zoffcc.applications.trifa;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -20,10 +24,12 @@ import org.khandaq.messenger.R;
  * KHANDAQ (redesign, E4): the state of our own node in words, as AirNetworkController on iOS, opened from
  * the quiet line under the name on the Air screen. What the state means for messages, whether the phone
  * has internet and how the link goes, and a way to connect again. No addresses and no probe codes; the
- * technical log is one row further, for support. The screen follows the state while it is open.
+ * technical log is one row further, for support, and "Copy diagnostics" puts the state as text on the clipboard
+ * (NetworkDiagnosticsReport, RU 2026-11 C10). The screen follows the state while it is open.
  */
 public final class AirNetworkActivity extends AirScreenActivity
 {
+    private static final String TAG = "AirNetworkActivity";
     /** How often the open screen reads the node again: the state has no broadcast of its own. */
     static final long POLL_MS = 1500L;
 
@@ -46,6 +52,8 @@ public final class AirNetworkActivity extends AirScreenActivity
     private View reconnectSection;
     @Nullable
     private AirModel.NetworkState shown;
+    /** A copy of the diagnostics is being read: a second tap meanwhile does nothing. Main thread only. */
+    private boolean copying = false;
 
     static void open(final Context context)
     {
@@ -97,7 +105,10 @@ public final class AirNetworkActivity extends AirScreenActivity
 
         final AirSettingRow log = new AirSettingRow(this, getString(R.string.air_network_log), true);
         log.setOnClickListener(v -> startActivity(new Intent(this, NetworkDiagnosticsActivity.class)));
-        AirScreenKit.addSection(column, null, getString(R.string.air_network_log_note), AirScreenKit.plateOf(this, log));
+        final AirSettingRow copy = new AirSettingRow(this, getString(R.string.about_copy_diagnostics), false);
+        copy.setOnClickListener(v -> copyDiagnostics(copy));
+        AirScreenKit.addSection(column, null, getString(R.string.air_network_log_note),
+                                AirScreenKit.plateOf(this, log, copy));
         refresh(false);
     }
 
@@ -114,6 +125,68 @@ public final class AirNetworkActivity extends AirScreenActivity
     {
         handler.removeCallbacks(poll);
         super.onPause();
+    }
+
+    /**
+     * C10: reads the node off the main thread (its natives may wait for the tox thread), then puts the text on the
+     * clipboard. Nothing is sent anywhere: the person pastes it where support asked for it.
+     */
+    private void copyDiagnostics(final View anchor)
+    {
+        if (copying)
+        {
+            return;
+        }
+        copying = true;
+        final Context app = getApplicationContext();
+        new Thread(() -> {
+            String text = null;
+            try
+            {
+                text = NetworkDiagnosticsCollector.report(app);
+            }
+            catch (RuntimeException e)
+            {
+                Log.w(TAG, "copyDiagnostics:EE:" + e.getMessage());
+            }
+            final String report = text;
+            handler.post(() -> {
+                copying = false;
+                if (report != null)
+                {
+                    putOnClipboard(anchor, report);
+                }
+            });
+        }, "network-diagnostics").start();
+    }
+
+    private void putOnClipboard(final View anchor, final String report)
+    {
+        final ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (clipboard == null)
+        {
+            return;
+        }
+        try
+        {
+            clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.about_copy_diagnostics), report));
+        }
+        catch (RuntimeException e)
+        {
+            // The clipboard refused the text: it keeps what it had.
+            Log.w(TAG, "putOnClipboard:EE:" + e.getMessage());
+            return;
+        }
+        final String done = getString(R.string.about_copy_diagnostics_done);
+        // From Android 13 the system shows its own "copied" confirmation.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU && anchor.isAttachedToWindow())
+        {
+            AirToast.show(anchor, done);
+        }
+        else
+        {
+            anchor.announceForAccessibility(done);
+        }
     }
 
     /** The state now, as this screen and the Connection row of Settings read it. */

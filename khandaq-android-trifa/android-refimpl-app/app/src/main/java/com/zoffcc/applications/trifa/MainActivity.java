@@ -6476,6 +6476,8 @@ public class MainActivity extends AppCompatActivity
         {
             // we just went OFFLINE
             append_logger_msg(TAG + "::" + "went OFFLINE:self connection status=" + a_TOX_CONNECTION);
+            // KHANDAQ (RU 2026-11, C10): since when, for "Copy diagnostics" (reconnect attempts move the offline timer).
+            NetworkDiagnosticsReport.wentOffline(System.currentTimeMillis());
         }
 
         if (a_TOX_CONNECTION != 0)

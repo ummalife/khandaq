@@ -2084,6 +2084,8 @@ public class TrifaToxService extends Service
     // KHANDAQ (RU 2026-11): bootstrap by the contract in docs/NETWORK.md, "Bootstrap list, tiers and the fast set".
     // BootstrapPlanner decides what each pass hands to toxcore; bootstrap_pass() feeds it and makes the calls.
     static final BootstrapPlanner bootstrap_planner = new BootstrapPlanner();
+    // C10: the nodes of the last pass, for the tiers of the relays in "Copy diagnostics" (NetworkDiagnosticsReport).
+    static volatile List<BootstrapPlanner.Node> last_bootstrap_nodes = Collections.emptyList();
     // Rule 8: a node given by name is looked up on this thread, never on the tox thread.
     private static final BootstrapHostResolver bootstrap_hosts = new BootstrapHostResolver(
             Executors.newSingleThreadExecutor(r -> {
@@ -2126,7 +2128,9 @@ public class TrifaToxService extends Service
     private static void bootstrap_pass(final boolean fast_only)
     {
         final long started_ms = SystemClock.elapsedRealtime();
+        final long started_wall_ms = System.currentTimeMillis();
         final List<BootstrapPlanner.Node> nodes = bootstrap_nodes(started_ms);
+        last_bootstrap_nodes = nodes;
         String report = null;
         try
         {
@@ -2164,10 +2168,14 @@ public class TrifaToxService extends Service
                 HelperGeneric.logI(TAG, "bootstrap_pass:tcp:EE:" + ex.getMessage());
             }
         }
+        final long took_ms = SystemClock.elapsedRealtime() - started_ms;
         NetworkDiagnosticsLog.log("bootstrap_pass",
                                   (fast_only ? "fast" : "full") + " udp=" + udp_ok + "/" + pass.udp.size() + " relays=" +
                                   pass.relays + " connected=" + pass.connected + " settling=" + pass.settling +
-                                  " resting=" + pass.resting + " ms=" + (SystemClock.elapsedRealtime() - started_ms));
+                                  " resting=" + pass.resting + " ms=" + took_ms);
+        NetworkDiagnosticsReport.recordPass(
+                new NetworkDiagnosticsReport.Pass(started_wall_ms, fast_only, took_ms, udp_ok, pass.udp.size(),
+                                                  pass.relays.size(), pass.connected, pass.settling, pass.resting));
     }
 
     /** The nodes of a pass: the user's own, then the two tables; a name stands for its addresses once looked up. */

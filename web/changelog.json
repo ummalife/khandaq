@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-28T21:13:42Z",
+  "generated_at": "2026-11-28T23:31:37Z",
   "repo": "ummalife/khandaq",
   "github_url": "https://github.com/ummalife/khandaq",
   "severities": [
@@ -25,6 +25,31 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.86",
+      "date": "2026-11-29",
+      "title": "The tap on a quote under the chat's search, and what the search marks, on Android",
+      "summary": "On Android a tap on a reply's quote while the chat's search is open closes the search and takes you to the message it answers, and the search marks exactly what you typed. Android gets 0.2.86; the desktop stays at 0.2.85 and the iPhone at TestFlight build 143019 (1.4.34).",
+      "commits": [],
+      "changes": [
+        {
+          "severity": "medium",
+          "title": "Android: a quote tapped under the chat's search finds its message",
+          "description": "With the chat's search open, the list holds only the messages the search found, so a tap on a reply's quote whose message the search had left out said that the message was not in the chat. The tap now closes the search, waits for the whole chat and takes you to the message, which glows; the hint comes only when the chat does not hold the message.",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: the chat's search marks what you typed",
+          "description": "When a longer query found the same messages as the shorter one before it, the chat kept marking the shorter one: typing beta marked bet. A search closed after it had found every message also left its marks on. The chat now marks the query you typed last, and nothing once the search is closed.",
+          "platforms": [
+            "android"
+          ]
+        }
+      ]
+    },
     {
       "version": "0.2.85",
       "date": "2026-11-29",

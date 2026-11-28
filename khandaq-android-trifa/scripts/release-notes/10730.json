@@ -1,0 +1,4 @@
+{
+  "en-US": "A tap on a reply's quote while the chat's search is open closes the search and takes you to the message it answers. The search marks exactly what you typed, even when a longer query finds the same messages.",
+  "ru-RU": "Нажатие на цитату в ответе при открытом поиске по чату закрывает поиск и переводит к исходному сообщению. Поиск подсвечивает ровно то, что вы набрали, даже если более длинный запрос находит те же сообщения."
+}

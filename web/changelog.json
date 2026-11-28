@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-28T16:07:57Z",
+  "generated_at": "2026-11-28T17:17:31Z",
   "repo": "ummalife/khandaq",
   "github_url": "https://github.com/ummalife/khandaq",
   "severities": [
@@ -25,6 +25,53 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.83",
+      "date": "2026-11-28",
+      "title": "Edit replies and mentions, and a file keeps its reply",
+      "summary": "On every platform you can edit a message of yours that is a reply or holds mentions, and the desktop can now edit the messages you sent. A voice note, photo, video or file sent as a reply keeps its quote. In Russian, lines about another person name both genders. Android and the desktop get 0.2.83; the iPhone gets TestFlight build 143019 (1.4.34).",
+      "commits": [],
+      "changes": [
+        {
+          "severity": "important",
+          "title": "Edit replies and messages with mentions",
+          "description": "A message of yours that answers another one or mentions people can now be edited, in a chat with one person and in groups: the quote and the mentions stay as they were, only the words change, and everyone sees the mark edited. The usual limits of an edit hold: messages up to 48 hours old, the length of one message, and the same or empty words save nothing. On the iPhone the edit now happens in the message field, under an Editing bar.",
+          "platforms": [
+            "android",
+            "desktop",
+            "ios"
+          ]
+        },
+        {
+          "severity": "important",
+          "title": "Desktop: edit the messages you sent",
+          "description": "The desktop could only show edits made on other devices. Edit in the menu of a message of yours opens an Editing bar over the message field: Enter saves, Esc or the close button cancels and gives your draft back. It works in a chat with one person, in groups and in Saved Messages; an edit to a contact who is offline waits for them, also across a restart.",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "important",
+          "title": "A file sent as a reply keeps the reply",
+          "description": "A voice note, photo, video or document sent as a reply now carries its quote: it stands above the file, a tap goes to the message it answers, and screen readers say In reply to. The first file of a send takes the reply, and a caption sent with it goes as plain text. Versions before this one show such a file without the quote.",
+          "platforms": [
+            "android",
+            "desktop",
+            "ios"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Russian: lines about another person name both genders",
+          "description": "In Russian, the lines where another person is the subject, such as joined the group, left the group or changed their name, now name both genders (вошёл(а), вышел(а), сменил(а)) instead of the masculine only.",
+          "platforms": [
+            "android",
+            "desktop",
+            "ios"
+          ]
+        }
+      ]
+    },
     {
       "version": "0.2.82",
       "date": "2026-11-28",

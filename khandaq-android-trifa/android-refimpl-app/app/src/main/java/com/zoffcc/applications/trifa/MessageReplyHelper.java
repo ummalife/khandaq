@@ -232,6 +232,17 @@ final class MessageReplyHelper
         return HelperLocationMessage.quoteText(context, previewForDisplay(context, text, maxLen));
     }
 
+    /**
+     * KHANDAQ (inbox #46): our own Tox public key (the first 64 hex digits of our Tox ID), "" before it is known. A
+     * reply to our own message names us by it as its author, as iOS and the desktop do.
+     */
+    static String ownPublicKey()
+    {
+        final String toxId = TRIFAGlobals.global_my_toxid;
+        final int length = ToxVars.TOX_PUBLIC_KEY_SIZE * 2;
+        return (toxId != null) && (toxId.length() >= length) ? toxId.substring(0, length) : "";
+    }
+
     static String pubkeyTail(@Nullable final String pubkey)
     {
         if (pubkey == null || pubkey.length() < 8)

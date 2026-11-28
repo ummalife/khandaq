@@ -131,9 +131,12 @@ public class ChatReplyOwnAuthorTest
         assertTrue(group.contains(bare("nameOwnAuthor(meta, context.getString(R.string.chat_reply_self_name),"
                                        + " context.getString(R.string.chat_reply_unknown_sender),"
                                        + " groupSelfName(message.group_identifier), TRIFAGlobals.global_my_name);")));
-        // The sender pubkey tail is the row's, as before.
+        // The sender pubkey tail names the author: in a group the row's key, ours on what we sent.
         assertTrue(group.contains(bare("meta.senderPubkeyTail = MessageReplyHelper.pubkeyTail(message.tox_group_peer_pubkey);")));
-        assertTrue(direct.contains(bare("meta.senderPubkeyTail = MessageReplyHelper.pubkeyTail(message.tox_friendpubkey);")));
+        // KHANDAQ (inbox #46): with one person every row carries the person's key, so our own message is named by ours,
+        // as iOS and the desktop write it (ReplyTargetMatcherTest).
+        assertTrue(direct.contains(bare("meta.senderPubkeyTail = MessageReplyHelper.pubkeyTail("
+                                        + " message.direction == 1 ? MessageReplyHelper.ownPublicKey() : message.tox_friendpubkey);")));
 
         final String show = bare(body(controller, "private static void show("));
         assertTrue(show.contains(bare("context.getString(R.string.chat_reply_header, barName(meta))")));

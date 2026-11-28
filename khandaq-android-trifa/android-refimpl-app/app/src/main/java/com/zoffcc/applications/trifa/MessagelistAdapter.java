@@ -1001,42 +1001,17 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
             return -1;
         }
 
-        // KHANDAQ #197: same fix as the group adapter — the embedded localMessageId is a device-local
-        // autoincrement PK; accept the exact id ONLY when its timestamp is consistent, otherwise pick
-        // the CLOSEST-timestamp (+pubkey) candidate instead of blindly jumping to a collided row.
-        final boolean hasTs = replyMeta.sortTimestampMs > 0L;
-        int bestIndex = -1;
-        long bestDelta = Long.MAX_VALUE;
-        for (int i = 0; i < messagelistitems.size(); i++)
+        // KHANDAQ (inbox #46): ReplyTargetMatcher finds the message by what the header says of it (KHANDAQ #197: the
+        // row id only on the replier's phone). Every row here carries the person's key, so a row's author is the
+        // person for what came in and us for what we sent: the tail was compared with the person's key on every row,
+        // and the quote over a reply from the other side named no message.
+        final String ownTail = MessageReplyHelper.pubkeyTail(MessageReplyHelper.ownPublicKey());
+        final List<ReplyTargetMatcher.Row> rows = new java.util.ArrayList<>(messagelistitems.size());
+        for (final Message message : messagelistitems)
         {
-            final Message message = messagelistitems.get(i);
-            if (message == null)
-            {
-                continue;
-            }
-            final long ts = message.direction == 0 ? message.rcvd_timestamp : message.sent_timestamp;
-            final long delta = Math.abs(ts - replyMeta.sortTimestampMs);
-            if (replyMeta.localMessageId > 0L && message.id == replyMeta.localMessageId
-                    && (!hasTs || delta <= 5000L))
-            {
-                return i;
-            }
-            if (!hasTs || delta > 5000L)
-            {
-                continue;
-            }
-            if (replyMeta.senderPubkeyTail != null && !replyMeta.senderPubkeyTail.isEmpty()
-                    && !MessageReplyHelper.pubkeyTail(message.tox_friendpubkey).equals(replyMeta.senderPubkeyTail))
-            {
-                continue;
-            }
-            if (delta < bestDelta)
-            {
-                bestDelta = delta;
-                bestIndex = i;
-            }
+            rows.add(message == null ? null : ReplyTargetMatcher.directRow(message, ownTail));
         }
-        return bestIndex;
+        return ReplyTargetMatcher.find(rows, replyMeta);
     }
 
     public static class DateTime_in_out

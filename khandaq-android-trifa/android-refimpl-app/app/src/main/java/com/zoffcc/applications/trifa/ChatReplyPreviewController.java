@@ -266,7 +266,11 @@ final class ChatReplyPreviewController
         final MessageReplyHelper.ReplyMeta meta = new MessageReplyHelper.ReplyMeta();
         meta.localMessageId = message.id;
         meta.sortTimestampMs = message.direction == 0 ? message.rcvd_timestamp : message.sent_timestamp;
-        meta.senderPubkeyTail = MessageReplyHelper.pubkeyTail(message.tox_friendpubkey);
+        // KHANDAQ (inbox #46): the tail names the message's author, as iOS and the desktop write it: us for our own
+        // message. Every row of the chat carries the person's key, so a reply to our own message named the person,
+        // and its quote named no message on the person's side.
+        meta.senderPubkeyTail = MessageReplyHelper.pubkeyTail(
+                message.direction == 1 ? MessageReplyHelper.ownPublicKey() : message.tox_friendpubkey);
         if (message.direction == 1)
         {
             // KHANDAQ (0.2.58): the person knows you by your profile name.

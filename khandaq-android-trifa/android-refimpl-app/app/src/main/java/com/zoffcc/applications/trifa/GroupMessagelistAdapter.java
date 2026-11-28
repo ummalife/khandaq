@@ -755,43 +755,17 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
         }
 
         // KHANDAQ #197: the embedded localMessageId is a device-local autoincrement PK that is NOT
-        // stable across DB regen/migration or across devices. Trusting it unconditionally made a
-        // stale/foreign id collide with an unrelated local row -> "уносит куда-то". Accept the exact
-        // id ONLY when its timestamp is consistent; otherwise fall back to the CLOSEST-timestamp
-        // (+pubkey) candidate. Mirrors iOS ChatReplyController bestDelta behaviour.
-        final boolean hasTs = replyMeta.sortTimestampMs > 0L;
-        int bestIndex = -1;
-        long bestDelta = Long.MAX_VALUE;
-        for (int i = 0; i < messagelistitems.size(); i++)
+        // stable across DB regen/migration or across devices: it counts only on the replier's phone, with
+        // a consistent time. KHANDAQ (inbox #46): ReplyTargetMatcher finds the message by the rest of the
+        // header. A message that came late (offline, history sync) is dated here by its arrival and on the
+        // replier's phone maybe by its sending, further apart than the 5 s slack: its sending time and its
+        // words still name it.
+        final List<ReplyTargetMatcher.Row> rows = new java.util.ArrayList<>(messagelistitems.size());
+        for (final GroupMessage message : messagelistitems)
         {
-            final GroupMessage message = (GroupMessage) messagelistitems.get(i);
-            if (message == null)
-            {
-                continue;
-            }
-            final long ts = GroupMessageLayoutHelper.effectiveSortTimestampMs(message);
-            final long delta = Math.abs(ts - replyMeta.sortTimestampMs);
-            if (replyMeta.localMessageId > 0L && message.id == replyMeta.localMessageId
-                    && (!hasTs || delta <= 5000L))
-            {
-                return i;
-            }
-            if (!hasTs || delta > 5000L)
-            {
-                continue;
-            }
-            if (replyMeta.senderPubkeyTail != null && !replyMeta.senderPubkeyTail.isEmpty()
-                    && !MessageReplyHelper.pubkeyTail(message.tox_group_peer_pubkey).equals(replyMeta.senderPubkeyTail))
-            {
-                continue;
-            }
-            if (delta < bestDelta)
-            {
-                bestDelta = delta;
-                bestIndex = i;
-            }
+            rows.add(message == null ? null : ReplyTargetMatcher.groupRow(message));
         }
-        return bestIndex;
+        return ReplyTargetMatcher.find(rows, replyMeta);
     }
 
     public GroupMessage get_item(int position)

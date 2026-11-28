@@ -92,9 +92,13 @@ asn}` for every seed node, so Android can apply the rules below to the database 
    relays alternate the families from pass to pass (rule 2). On a network with IPv6 and no IPv4
    route (IPv6-only with NAT64, as App Review uses), use the IPv6 address of every node, `hosting`
    included: toxcore takes address literals and synthesizes no NAT64 address. This matters most on
-   iOS; Android's 464XLAT usually carries IPv4 literals there.
+   iOS; Android's 464XLAT usually carries IPv4 literals there. Through a proxy (SOCKS5 or HTTP),
+   use IPv4 for every node that has it and IPv6 only for a node without IPv4, whatever the network:
+   toxcore writes an IPv6 target into an HTTP CONNECT without brackets, and a SOCKS5 proxy reaches
+   IPv6 only when it has IPv6 itself.
 8. Do no DNS on the tox thread. The shipped lists carry no names; a user-supplied hostname is
-   resolved off the tox thread before it reaches toxcore.
+   resolved off the tox thread before it reaches toxcore. A lookup that failed is not kept (it is
+   tried again at the next pass), and a network change forgets every result.
 9. Replace the hard-coded bootstrap bursts (iOS `OCTSubmanagerBootstrapImpl`, Android
    `KHANDAQ_BURST_UDP`/`KHANDAQ_BURST_TCP`, desktop `performKhandaqBootstrapBurst`) with the fast
    set. The fast set gives the first candidates; rules 3 to 6 still apply to it. A list without a
@@ -120,7 +124,9 @@ must never leave a client that stops trying:
     5 minutes: wakes come every 15 to 25 s while a message waits, and clearing on each one would keep
     every pass on the head of the list, since rests are what moves a pass past it.
 14. The restricted-network clock (3 minutes with a network but no relay and no DHT) restarts only
-    when the node itself connects, not when a relay does.
+    when the node itself connects, not when a relay does. The restricted-network mode (its hint and
+    its slower passes) stays off while a proxy is set: a dead proxy is not a restricted network, and
+    the hint would send the person looking for the wrong cause.
 
 Relays added under rule 10 while 3 or more relays are connected count no failures: toxcore keeps at
 most 3 onion relays and closes a connected relay that carries no friend (`kill_nonused_tcp`), so such

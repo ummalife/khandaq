@@ -570,7 +570,8 @@ final class AirRepository
         return new Data(entries, requests,
                         AirModel.NetworkState.from(TRIFAGlobals.global_self_connection_status,
                                                    TRIFAGlobals.HAVE_INTERNET_CONNECTIVITY,
-                                                   NetworkConnectivityMonitor.defaultNetworkLost()),
+                                                   NetworkConnectivityMonitor.defaultNetworkLost(),
+                                                   RestrictedNetworkMode.MODE.restricted()),
                         name, ProfileTabAvatarHelper.ownPhoto(), photos, sources, true);
     }
 

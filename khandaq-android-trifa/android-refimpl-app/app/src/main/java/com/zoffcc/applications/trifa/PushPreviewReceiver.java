@@ -122,6 +122,8 @@ public final class PushPreviewReceiver
         {
             if (TrifaToxService.is_tox_started)
             {
+                // KHANDAQ (RU 2026-11, C5): a push came through, so restricted-network passes go at full speed.
+                TrifaToxService.on_push_wake();
                 final Intent wake = new Intent(WakePush.WAKE_ACTION);
                 wake.setPackage(context.getPackageName());
                 context.sendBroadcast(wake);

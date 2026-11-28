@@ -408,6 +408,8 @@ final class AirUi
                 return context.getString(R.string.air_net_relay);
             case OFFLINE:
                 return context.getString(R.string.air_net_offline);
+            case RESTRICTED:
+                return context.getString(R.string.air_net_restricted);
             case CONNECTING:
             default:
                 return context.getString(R.string.air_net_connecting);

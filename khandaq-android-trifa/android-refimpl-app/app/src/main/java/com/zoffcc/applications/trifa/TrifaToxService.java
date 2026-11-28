@@ -1996,6 +1996,24 @@ public class TrifaToxService extends Service
 
     private void check_if_need_bootstrap_again()
     {
+        // KHANDAQ (RU 2026-11, C5): whether this internet still lets the node through (RestrictedNetworkMode).
+        final long now_ms = SystemClock.elapsedRealtime();
+        final boolean network = HAVE_INTERNET_CONNECTIVITY && !NetworkConnectivityMonitor.defaultNetworkLost();
+        if (RestrictedNetworkMode.MODE.update(network, global_self_connection_status != TOX_CONNECTION_NONE.value,
+                                              now_ms))
+        {
+            NetworkDiagnosticsLog.log("restricted", RestrictedNetworkMode.MODE.summary(now_ms));
+            AirRepository.requestRefresh();
+        }
+        if (RestrictedNetworkMode.MODE.slow(now_ms))
+        {
+            // A pass every 2 to 5 minutes, the fast set only, instead of the offline timer's 15 s below.
+            if (RestrictedNetworkMode.MODE.slowPassDue(now_ms))
+            {
+                bootstrap_me(true);
+            }
+            return;
+        }
         if (global_self_connection_status == TOX_CONNECTION_NONE.value)
         {
             if (HAVE_INTERNET_CONNECTIVITY)
@@ -2046,6 +2064,30 @@ public class TrifaToxService extends Service
                                       type);
     }
 
+    /** KHANDAQ (RU 2026-11, C5): the app came to the front; restricted-network passes go at full speed again. */
+    static void on_app_foreground()
+    {
+        resume_full_speed(RestrictedNetworkMode.Resume.FOREGROUND);
+    }
+
+    /** KHANDAQ (RU 2026-11, C5): a push woke the app; restricted-network passes go at full speed again. */
+    static void on_push_wake()
+    {
+        resume_full_speed(RestrictedNetworkMode.Resume.PUSH_WAKE);
+    }
+
+    private static void resume_full_speed(final RestrictedNetworkMode.Resume why)
+    {
+        if (RestrictedNetworkMode.MODE.resume(why, SystemClock.elapsedRealtime()))
+        {
+            // The passes were slow: one now, with every relay, then the backoff's pace.
+            NetworkDiagnosticsLog.log("restricted_resume", why.name());
+            bootstrap_planner.startOver();
+            ReconnectBackoffCoordinator.get().scheduleReconnect(ReconnectBackoffCoordinator.Reason.BACKGROUND_WAKE,
+                                                                true);
+        }
+    }
+
     static void on_network_changed()
     {
         ReconnectBackoffCoordinator.get().scheduleReconnect(ReconnectBackoffCoordinator.Reason.NETWORK_CHANGE, true);
@@ -2076,6 +2118,10 @@ public class TrifaToxService extends Service
         {
             // Another network, or the user asked: relays that failed before get their chance again at once.
             bootstrap_planner.startOver();
+            // C5: and restricted-network passes go at full speed; another network gets its own 3 minutes.
+            RestrictedNetworkMode.MODE.resume(reason == ReconnectBackoffCoordinator.Reason.NETWORK_CHANGE
+                                              ? RestrictedNetworkMode.Resume.NETWORK_CHANGE
+                                              : RestrictedNetworkMode.Resume.MANUAL, SystemClock.elapsedRealtime());
         }
         bootstrap_me(reason == ReconnectBackoffCoordinator.Reason.NETWORK_CHANGE || attempt == 0);
         wakeup_tox_thread();
@@ -2123,11 +2169,19 @@ public class TrifaToxService extends Service
 
     /**
      * One pass: UDP bootstrap, then the relays to add, as BootstrapPlanner says. The caller holds bootstrapListsLock.
-     * Every address here is an IP literal, so no call waits for DNS, on whichever thread it runs.
+     * Every address here is an IP literal, so no call waits for DNS, on whichever thread it runs. On a restricted
+     * network (C5) a pass runs every 2 to 5 minutes only, with the fast set.
      */
-    private static void bootstrap_pass(final boolean fast_only)
+    private static void bootstrap_pass(final boolean fast_only_asked)
     {
         final long started_ms = SystemClock.elapsedRealtime();
+        final RestrictedNetworkMode.Pace pace = RestrictedNetworkMode.MODE.pace(started_ms, Math.random());
+        if (pace == RestrictedNetworkMode.Pace.WAIT)
+        {
+            NetworkDiagnosticsLog.log("bootstrap_pass", "restricted: waits for the slow pace");
+            return;
+        }
+        final boolean fast_only = fast_only_asked || pace == RestrictedNetworkMode.Pace.SLOW;
         final long started_wall_ms = System.currentTimeMillis();
         final List<BootstrapPlanner.Node> nodes = bootstrap_nodes(started_ms);
         last_bootstrap_nodes = nodes;
@@ -2142,6 +2196,10 @@ public class TrifaToxService extends Service
         }
         final BootstrapPlanner.Pass pass = bootstrap_planner.plan(nodes, report, started_ms, fast_only,
                                                                   !PREF__force_udp_only);
+        if (pass.connected > 0)
+        {
+            RestrictedNetworkMode.MODE.relaysConnected(started_ms);
+        }
         int udp_ok = 0;
         for (final BootstrapPlanner.Endpoint e : pass.udp)
         {

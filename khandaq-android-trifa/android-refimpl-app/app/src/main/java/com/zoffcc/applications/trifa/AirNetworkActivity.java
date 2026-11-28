@@ -194,7 +194,8 @@ public final class AirNetworkActivity extends AirScreenActivity
     {
         return AirModel.NetworkState.from(TRIFAGlobals.global_self_connection_status,
                                           TRIFAGlobals.HAVE_INTERNET_CONNECTIVITY,
-                                          NetworkConnectivityMonitor.defaultNetworkLost());
+                                          NetworkConnectivityMonitor.defaultNetworkLost(),
+                                          RestrictedNetworkMode.MODE.restricted());
     }
 
     /** The state in two or three words: "Online, direct", "Connecting", "No network". */
@@ -208,6 +209,8 @@ public final class AirNetworkActivity extends AirScreenActivity
                 return R.string.air_network_title_relay;
             case OFFLINE:
                 return R.string.air_network_title_offline;
+            case RESTRICTED:
+                return R.string.air_network_title_restricted;
             case CONNECTING:
             default:
                 return R.string.air_network_title_connecting;
@@ -240,6 +243,11 @@ public final class AirNetworkActivity extends AirScreenActivity
                 meaningRes = R.string.air_network_meaning_offline;
                 linkRes = R.string.air_network_link_none;
                 break;
+            case RESTRICTED:
+                // C5: the one hint of the episode, for as long as it lasts.
+                meaningRes = R.string.air_network_meaning_restricted;
+                linkRes = R.string.air_network_link_none;
+                break;
             case CONNECTING:
             default:
                 meaningRes = R.string.air_network_meaning_connecting;
@@ -256,8 +264,10 @@ public final class AirNetworkActivity extends AirScreenActivity
             meaning.setText(meaningRes);
             internetRow.setValue(getString(alarm ? R.string.air_network_internet_no : R.string.air_network_internet_yes));
             linkRow.setValue(getString(linkRes));
-            // "Connect again" helps only while the phone has internet and the node has not found the network.
-            reconnectSection.setVisibility(next == AirModel.NetworkState.CONNECTING ? View.VISIBLE : View.GONE);
+            // "Connect again" helps only while the phone has internet and the node has not found the network; on a
+            // restricted one it also brings the passes back to full speed.
+            reconnectSection.setVisibility(next == AirModel.NetworkState.CONNECTING
+                                           || next == AirModel.NetworkState.RESTRICTED ? View.VISIBLE : View.GONE);
         };
         if (!animated || AirUi.reducedMotion())
         {

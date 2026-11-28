@@ -43,6 +43,8 @@
     <string name="air_net_relay">online, via a relay</string>
     <string name="air_net_connecting">connecting</string>
     <string name="air_net_offline">no network: messages wait</string>
+    <!-- KHANDAQ (RU 2026-11, C5): the Air line on a network that let nothing through for 3 minutes. -->
+    <string name="air_net_restricted">no connection through this internet</string>
     <string name="air_filter_all">All</string>
     <string name="air_filter_requests">Requests</string>
     <string name="air_filter_transit">In transit</string>
@@ -380,6 +382,7 @@
     <string name="air_network_title_relay">Online, via a relay</string>
     <string name="air_network_title_connecting">Connecting</string>
     <string name="air_network_title_offline">No network</string>
+    <string name="air_network_title_restricted">No connection through this internet</string>
     <!-- KHANDAQ (0.2.57, SPEC-network part 2): the band under the header of the chat list and of a chat while the phone
          has no network (AirNoNetworkBand); its other titles are air_network_title_offline and _connecting. -->
     <string name="air_no_network_note" tools:ignore="TypographyQuotes">Messages and files will wait and go on their own once you\'re back online.</string>
@@ -388,6 +391,8 @@
     <string name="air_network_meaning_relay">Messages go at once through a relay: this network closes the direct path, and delivery does not suffer.</string>
     <string name="air_network_meaning_connecting">The phone has internet and the app is looking for the network. New messages wait in transit and go on their own.</string>
     <string name="air_network_meaning_offline">The phone has no internet. New messages wait in transit and go once it is back.</string>
+    <!-- KHANDAQ (RU 2026-11, C5): the one hint of a restricted-network episode (RestrictedNetworkMode). -->
+    <string name="air_network_meaning_restricted">No connection to the Khandaq network through this internet. On mobile internet in Russia this usually means restrictions; Khandaq reconnects by itself on Wi-Fi or home internet.</string>
     <string name="air_network_internet">Internet</string>
     <string name="air_network_internet_yes">Available</string>
     <string name="air_network_internet_no">None</string>

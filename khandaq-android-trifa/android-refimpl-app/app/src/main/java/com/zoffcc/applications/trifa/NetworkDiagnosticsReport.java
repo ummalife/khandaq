@@ -14,9 +14,10 @@ import java.util.TimeZone;
 /**
  * KHANDAQ (RU 2026-11, C10): the text "Copy diagnostics" on the Network screen puts on this phone's clipboard, for
  * support. How the network looks from here: the transport, the relays connected with their tier and port, the last
- * bootstrap passes and how long they took, the proxy, the app and its libraries. Sections of key=value lines, as the
- * desktop's NetworkDiagnostics::supportReport. Nothing is sent anywhere: the person copies it and passes it on. As on
- * the desktop it holds states and counts, never an address, a key, a name or a message.
+ * bootstrap passes and how long they took, the restricted-network mode (C5), the proxy, the app and its libraries.
+ * Sections of key=value lines, as the desktop's NetworkDiagnostics::supportReport. Nothing is sent anywhere: the
+ * person copies it and passes it on. As on the desktop it holds states and counts, never an address, a key, a name or
+ * a message.
  */
 final class NetworkDiagnosticsReport
 {
@@ -104,6 +105,8 @@ final class NetworkDiagnosticsReport
         boolean validated;
         boolean ipv6;
         String proxy = "none";
+        /** RestrictedNetworkMode.summary (C5). */
+        String restricted = "no";
         int reconnectAttempt;
         List<Relay> relays = new ArrayList<>();
         List<Pass> passes = new ArrayList<>();
@@ -226,6 +229,7 @@ final class NetworkDiagnosticsReport
         line(out, "validated", yesNo(s.validated));
         line(out, "ipv6", yesNo(s.ipv6));
         line(out, "proxy", s.proxy);
+        line(out, "restricted", s.restricted);
         line(out, "reconnect_attempt", String.valueOf(s.reconnectAttempt));
 
         out.append("--- relays ---\n");

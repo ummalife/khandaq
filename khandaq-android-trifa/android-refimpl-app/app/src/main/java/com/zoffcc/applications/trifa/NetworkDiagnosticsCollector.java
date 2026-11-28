@@ -90,6 +90,7 @@ final class NetworkDiagnosticsCollector
         transport(context, s);
         s.ipv6 = NetworkConnectivityMonitor.globalIpv6();
         s.proxy = MainActivity.PREF__orbot_enabled ? "orbot" : "none";
+        s.restricted = RestrictedNetworkMode.MODE.summary(SystemClock.elapsedRealtime());
         s.reconnectAttempt = ReconnectBackoffCoordinator.get().getAttempt();
 
         s.relays = NetworkDiagnosticsReport.relays(nativeText(MainActivity::tox_get_all_tcp_relays),

@@ -90,7 +90,8 @@ public class NetworkDiagnosticsReportTest
         assertTrue(said, said.contains("\nuptime=1h02m\n"));
         assertTrue(said, said.contains("\n--- network ---\nself_connection=tcp\nonline_for=3m05s\ninternet=yes\n"
                                        + "default_network_lost=no\ntransport=cellular\nvalidated=no\nipv6=no\n"
-                                       + "proxy=none\nreconnect_attempt=2\n"));
+                                       + "proxy=none\nrestricted=yes for=4m10s episodes=1 pace=slow"
+                                       + " next_pass_in=1m30s\nreconnect_attempt=2\n"));
         assertTrue(said, said.contains("\n--- relays ---\nrelays=4\n"
                                        + "relay tier=ru port=3389 fast=yes use=node+groups\n"
                                        + "relay tier=other port=443 fast=no use=node\n"
@@ -118,7 +119,8 @@ public class NetworkDiagnosticsReportTest
         final NetworkDiagnosticsReport.Snapshot s = snapshot();
         s.selfConnection = 0;
         s.sinceWallMs = -1L;
-        assertTrue(NetworkDiagnosticsReport.format(s, UTC).contains("\nself_connection=none\noffline_for=since start\n"));
+        assertTrue(NetworkDiagnosticsReport.format(s, UTC)
+                                           .contains("\nself_connection=none\noffline_for=since start\n"));
         s.sinceWallMs = NOW - 60000L;
         assertTrue(NetworkDiagnosticsReport.format(s, UTC).contains("\nself_connection=none\noffline_for=1m00s\n"));
         s.selfConnection = 2;
@@ -168,7 +170,7 @@ public class NetworkDiagnosticsReportTest
                            .contains("clipboard.setPrimaryClip(ClipData.newPlainText("));
 
         final String pass = body(bare(AntispamOnRequestTest.code(source("TrifaToxService.java"))),
-                                 "privatestaticvoidbootstrap_pass(finalbooleanfast_only)");
+                                 "privatestaticvoidbootstrap_pass(finalbooleanfast_only_asked)");
         assertTrue(pass, pass.contains("last_bootstrap_nodes=nodes;"));
         assertTrue(pass, pass.contains("NetworkDiagnosticsReport.recordPass("));
         assertTrue(bare(AntispamOnRequestTest.code(source("MainActivity.java")))
@@ -189,6 +191,7 @@ public class NetworkDiagnosticsReportTest
         s.internet = true;
         s.transport = "cellular";
         s.proxy = "none";
+        s.restricted = "yes for=4m10s episodes=1 pace=slow next_pass_in=1m30s";
         s.reconnectAttempt = 2;
         s.relays = NetworkDiagnosticsReport.relays(REPORT, nodes());
         s.passes = Arrays.asList(
@@ -198,7 +201,7 @@ public class NetworkDiagnosticsReportTest
         return s;
     }
 
-    private static String source(final String name) throws IOException
+    static String source(final String name) throws IOException
     {
         // Gradle runs unit tests from the module directory; an IDE may use the project root.
         for (final String root : new String[]{"src/main/java", "app/src/main/java"})
@@ -212,13 +215,13 @@ public class NetworkDiagnosticsReportTest
         throw new AssertionError(name + " not found from " + new File("").getAbsolutePath());
     }
 
-    private static String bare(final String source)
+    static String bare(final String source)
     {
         return source.replaceAll("\\s+", "");
     }
 
     /** The braces of the method that {@code head} opens, matched. */
-    private static String body(final String text, final String head)
+    static String body(final String text, final String head)
     {
         final int at = text.indexOf(head);
         assertTrue(head, at >= 0);

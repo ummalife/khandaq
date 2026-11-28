@@ -145,6 +145,8 @@ final class AirBand
                 if (started == 0 && !restarting)
                 {
                     foregroundSinceMs = System.currentTimeMillis();
+                    // KHANDAQ (RU 2026-11, C5): and brings restricted-network passes back to full speed.
+                    TrifaToxService.on_app_foreground();
                 }
                 restarting = false;
                 started++;

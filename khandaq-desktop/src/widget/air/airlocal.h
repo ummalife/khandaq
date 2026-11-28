@@ -63,6 +63,15 @@ public:
     bool isMuted(const ToxPk& publicKey) const;
     void setMuted(const ToxPk& publicKey, bool muted);
 
+    /**
+     * KHANDAQ (parity 28.11.2026): what came unread in a conversation and when the first of it
+     * came (Air::LocalStore::unreadCount), under the key of the contact or of the group, kept with
+     * the mute so that the rows count it again after a restart (AirSource).
+     */
+    int unreadCount(const QString& key) const;
+    QDateTime unreadSince(const QString& key) const;
+    void setUnread(const QString& key, int count, const QDateTime& firstAt);
+
     /** Invalid when the key is not verified. */
     QDateTime verifiedAt(const ToxPk& publicKey) const;
     void setVerified(const ToxPk& publicKey, bool verified);

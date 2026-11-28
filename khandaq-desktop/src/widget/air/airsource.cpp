@@ -174,6 +174,7 @@ void AirSource::watchFriend(Friend& frnd, std::shared_ptr<IChatLog> chatLog)
         connect(entry.log.get(), &IChatLog::itemUpdated, this, &AirSource::changed);
     }
     watched.insert(id, entry);
+    restoreUnread(id);
     reloadAvatar(frnd.getPublicKey());
     emit changed();
 }
@@ -193,6 +194,7 @@ void AirSource::watchGroup(Group& group, std::shared_ptr<IChatLog> chatLog)
         connect(entry.log.get(), &IChatLog::itemUpdated, this, &AirSource::changed);
     }
     watched.insert(id, entry);
+    restoreUnread(id);
     emit changed();
 }
 
@@ -398,8 +400,10 @@ int AirSource::unreadFor(const QString& entryId, bool hasEvent)
     // The event flag is what every way of opening a conversation clears, so it decides; the count
     // only says how many arrived since it went up.
     if (!hasEvent) {
-        unread.remove(entryId);
         unreadSince.remove(entryId);
+        if (unread.remove(entryId) > 0) {
+            keepUnread(entryId);
+        }
         return 0;
     }
     return std::max(1, unread.value(entryId, 0));
@@ -413,7 +417,47 @@ int AirSource::takeUnread(const QString& entryId, bool hasEvent, QDateTime* sinc
     }
     unread.remove(entryId);
     unreadSince.remove(entryId);
+    keepUnread(entryId);
     return count;
+}
+
+void AirSource::settleUnread()
+{
+    for (auto it = watched.cbegin(); it != watched.cend(); ++it) {
+        // Read once into a plain pointer: GCC's -Wnull-dereference, an error in the Windows
+        // build, cannot tell that a QPointer checked is still set when read again.
+        const Chat* const chat = it->chat.data();
+        if (chat != nullptr && !chat->getEventFlag()) {
+            unreadFor(it.key(), false);
+        }
+    }
+}
+
+void AirSource::restoreUnread(const QString& entryId)
+{
+    const auto it = watched.constFind(entryId);
+    Chat* const chat = it == watched.cend() ? nullptr : it->chat.data();
+    AirLocal* const store = local.data();
+    if (store == nullptr || chat == nullptr || unread.contains(entryId)) {
+        return;
+    }
+    // The key of the contact or of the group, as the mute is kept under it.
+    const QString key = entryId.mid(2);
+    const int count = store->unreadCount(key);
+    if (count <= 0) {
+        return;
+    }
+    unread.insert(entryId, count);
+    unreadSince.insert(entryId, store->unreadSince(key));
+    // The row and the opening of the conversation go by the flag (unreadFor, takeUnread).
+    chat->setEventFlag(true);
+}
+
+void AirSource::keepUnread(const QString& entryId)
+{
+    if (AirLocal* const store = local.data()) {
+        store->setUnread(entryId.mid(2), unread.value(entryId, 0), unreadSince.value(entryId));
+    }
 }
 
 AirSource::Conversation AirSource::read(const IChatLog& log, bool group) const
@@ -479,6 +523,10 @@ void AirSource::setLocal(AirLocal* local_)
     if (local) {
         connect(local, &AirLocal::requestsChanged, this, &AirSource::changed);
         connect(local, &AirLocal::seenChanged, this, &AirSource::changed);
+        // KHANDAQ (parity 28.11.2026): conversations watched before the store came.
+        for (auto it = watched.cbegin(); it != watched.cend(); ++it) {
+            restoreUnread(it.key());
+        }
     }
     emit changed();
 }
@@ -696,6 +744,7 @@ void AirSource::noteUnread(const QString& entryId)
         unreadSince.insert(entryId, QDateTime::currentDateTime());
     }
     unread[entryId] = unread.value(entryId, 0) + 1;
+    keepUnread(entryId);
     emit changed();
 }
 

@@ -98,6 +98,10 @@ const QString headField = QStringLiteral("head");
 // a store without it reads as before, and an older desktop skips it.
 const QString editsField = QStringLiteral("edits");
 const QString packetField = QStringLiteral("packet");
+// KHANDAQ (parity 28.11.2026): what came unread in a conversation, optional fields of a contact or
+// a group: a store without them reads as before, and an older desktop skips them.
+const QString unreadField = QStringLiteral("unread");
+const QString unreadSinceField = QStringLiteral("unreadSince");
 
 // KHANDAQ (28.11.2026, review): our edits no member of a group got, by the hash of the group.
 // Optional too: a store without it reads as before, and an older desktop skips it.
@@ -306,7 +310,7 @@ bool LocalStore::WaitingInvite::operator==(const WaitingInvite& other) const
 bool LocalStore::Contact::isEmpty() const
 {
     return hours.isEmpty() && !muted && verifiedAt < 0 && askedAt < 0 && seenUpTo < 0
-           && readAnchor.isEmpty() && pendingEdits.isEmpty();
+           && readAnchor.isEmpty() && pendingEdits.isEmpty() && unread <= 0;
 }
 
 QString LocalStore::hashedKey(const QString& publicKey)
@@ -375,6 +379,10 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
         }
         // Through the same door as when they were kept: a packet that is no edit stays out.
         contact.pendingEdits = readEdits(fields.value(editsField).toArray(), friendEditTarget);
+        contact.unread = std::max(0, fields.value(unreadField).toInt());
+        if (contact.unread > 0) {
+            contact.unreadSince = static_cast<qint64>(fields.value(unreadSinceField).toDouble(-1));
+        }
         if (!contact.isEmpty()) {
             contacts.insert(it.key(), contact);
         }
@@ -530,6 +538,12 @@ QByteArray LocalStore::save() const
         }
         if (!it.value().pendingEdits.isEmpty()) {
             fields.insert(editsField, writeEdits(it.value().pendingEdits));
+        }
+        if (it.value().unread > 0) {
+            fields.insert(unreadField, it.value().unread);
+            if (it.value().unreadSince >= 0) {
+                fields.insert(unreadSinceField, static_cast<double>(it.value().unreadSince));
+            }
         }
         stored.insert(it.key(), fields);
     }
@@ -787,6 +801,34 @@ QDateTime LocalStore::verifiedAt(const QString& publicKey) const
 {
     const qint64 at = contacts.value(hashedKey(publicKey)).verifiedAt;
     return at < 0 ? QDateTime() : QDateTime::fromMSecsSinceEpoch(at);
+}
+
+int LocalStore::unreadCount(const QString& publicKey) const
+{
+    return contacts.value(hashedKey(publicKey)).unread;
+}
+
+QDateTime LocalStore::unreadSince(const QString& publicKey) const
+{
+    const Contact contact = contacts.value(hashedKey(publicKey));
+    return contact.unread > 0 && contact.unreadSince >= 0
+               ? QDateTime::fromMSecsSinceEpoch(contact.unreadSince)
+               : QDateTime();
+}
+
+bool LocalStore::setUnread(const QString& publicKey, int count, const QDateTime& firstAt)
+{
+    const QString key = hashedKey(publicKey);
+    Contact contact = contacts.value(key);
+    const int unread = std::max(0, count);
+    const qint64 at = unread > 0 && firstAt.isValid() ? firstAt.toMSecsSinceEpoch() : -1;
+    if (contact.unread == unread && contact.unreadSince == at) {
+        return false;
+    }
+    contact.unread = unread;
+    contact.unreadSince = at;
+    store(key, contact);
+    return true;
 }
 
 bool LocalStore::setVerified(const QDateTime& at, const QString& publicKey)

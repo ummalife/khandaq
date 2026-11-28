@@ -72,6 +72,8 @@ public class GroupMessageListFragment extends Fragment
     FloatingActionButton unread_messages_notice_button = null;
     // KHANDAQ (testers' ideas, 0.2.67): "Unread messages" over the first message that came while the group was closed.
     AirUnreadMark unread_mark = null;
+    // KHANDAQ (inbox #46, under a search): a quote whose message the search left out waits here for the whole log.
+    final ReplyTargetSearch reply_target_search = new ReplyTargetSearch();
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState)
@@ -460,6 +462,8 @@ public class GroupMessageListFragment extends Fragment
 
         global_showing_anygroupview = false;
         MainActivity.group_message_list_fragment = null;
+        // KHANDAQ (inbox #46, under a search): a group that is left looks for no quote, not even when its log comes.
+        reply_target_search.cancel();
     }
 
     void stopVisibleVoicePlayback()
@@ -619,7 +623,8 @@ public class GroupMessageListFragment extends Fragment
             e.printStackTrace();
             HelperGeneric.logI(TAG, "data_values:005:EE1:" + e.getMessage());
         }
-
+        // KHANDAQ (inbox #46, under a search): closing the search loads the log here (the query's listener).
+        on_log_loaded();
     }
 
     // KHANDAQ (#22): opening a group read+sorted ALL its messages on the UI thread (onResume), which
@@ -807,6 +812,7 @@ public class GroupMessageListFragment extends Fragment
                         {
                             e.printStackTrace();
                         }
+                        on_log_loaded();
                     }
                 });
             }
@@ -819,6 +825,12 @@ public class GroupMessageListFragment extends Fragment
         {
             return;
         }
+        // KHANDAQ (inbox #46, under a search): while the whole log comes for an earlier tap, this tap's message is
+        // the one looked for in it.
+        if (reply_target_search.waitInstead(replyMeta))
+        {
+            return;
+        }
 
         // KHANDAQ (inbox #46): the message comes to the middle and glows; a quote whose message the chat
         // does not hold says so (ReplyTargetJump).
@@ -827,10 +839,55 @@ public class GroupMessageListFragment extends Fragment
         {
             ReplyTargetJump.show(listingsView, position);
         }
+        else if (search_filters_log())
+        {
+            // KHANDAQ (inbox #46, under a search): the search left the message out. It closes, and the tap is made
+            // again on the whole log once it is in (on_log_loaded).
+            reply_target_search.waitForLog(replyMeta);
+            close_search_for_reply();
+        }
         else
         {
             ReplyTargetJump.notInChat(getContext());
         }
     }
 
+    /**
+     * KHANDAQ (inbox #46, under a search): the list holds a search's messages only (load_group_messages_for_display).
+     */
+    private static boolean search_filters_log()
+    {
+        return !group_show_only_files && (group_search_messages_text != null) && !group_search_messages_text.isEmpty();
+    }
+
+    /**
+     * KHANDAQ (inbox #46, under a search): the search closes as the user closes it. The screen clears the query and
+     * hides the field (GroupMessageListActivity.closeGroupSearch), and the query's listener loads the whole log at
+     * once.
+     */
+    private void close_search_for_reply()
+    {
+        final Activity host = getActivity();
+        if (host instanceof GroupMessageListActivity)
+        {
+            ((GroupMessageListActivity) host).closeGroupSearch();
+        }
+        group_search_messages_text = null;
+        // A load still on its way was read with the search: it does not come after the whole log.
+        group_message_load_generation++;
+        if (reply_target_search.needsLoad())
+        {
+            // The closing loaded nothing: the whole log is loaded here.
+            update_all_messages_async();
+        }
+    }
+
+    /**
+     * KHANDAQ (inbox #46, under a search): a load is in the list. A quote that waits for the whole log is looked for
+     * again once this load is the whole log and the list stands.
+     */
+    void on_log_loaded()
+    {
+        reply_target_search.loaded(search_filters_log(), this::scrollToReplyTarget);
+    }
 }

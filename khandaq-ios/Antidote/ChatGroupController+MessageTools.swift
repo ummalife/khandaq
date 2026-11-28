@@ -129,7 +129,7 @@ extension ChatGroupController {
                                              publicKey: nil)
     }
 
-    func attachReplyQuoteHandler(to model: ChatBaseTextCellModel, messages: Results<OCTMessageAbstract>) {
+    func attachReplyQuoteHandler(to model: ChatReplyQuoting, messages: Results<OCTMessageAbstract>) {
         // KHANDAQ (inbox #10, 27.11): a quote of a deleted message leads nowhere; the nearest one of its time is another.
         guard let meta = model.replyMeta, !meta.targetDeleted else {
             model.onReplyQuoteTap = nil
@@ -357,43 +357,17 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
         presentGroupMessageEditor(for: messageEntry(atDisplayIndex: indexPath.row).message)
     }
 
-    /// The inline editor of an own group text. KHANDAQ (ideas 1): the long-press menu opens it with the
-    /// message it was opened on, as its other actions take theirs; a message gone in the meantime is left
-    /// alone, as in a chat with one person (audit #11: an invalidated Realm object throws on use). `draft`
-    /// and `notice` bring it back with the words typed and why they were not saved.
-    func presentGroupMessageEditor(for message: OCTMessageAbstract, draft: String? = nil, notice: String? = nil) {
-        guard !message.isInvalidated, message.messageText != nil, message.groupSenderPeerId == 0 else {
+    /// The editor of an own group text. KHANDAQ (ideas 1): the long-press menu opens it with the message it was
+    /// opened on, as its other actions take theirs. KHANDAQ (28.11.2026): in the field, with the "Editing" bar over it
+    /// (ChatMessageEditor); it was a one-line alert. The rules are asked again here: the 48 hours may have run out
+    /// since the menu was drawn, and a message gone meanwhile is left alone (audit #11).
+    func presentGroupMessageEditor(for message: OCTMessageAbstract) {
+        guard ChatMessageEditRules.canEditGroupMessage(message), let text = message.messageText?.text else {
+            AirToast.show(String(localized: "air_tray_edit_unavailable"), in: view, above: replyController.previewView)
             return
         }
-        let current = message.messageText?.text ?? ""
-
-        let alert = UIAlertController(title: String(localized: "chat_edit_action"), message: notice, preferredStyle: .alert)
-        alert.addTextField { textField in
-            textField.text = draft ?? current
-            textField.autocapitalizationType = .sentences
-            textField.clearButtonMode = .whileEditing
-        }
-        alert.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
-        alert.addAction(UIAlertAction(title: String(localized: "message_edit_save"), style: .default) { [weak self, weak alert] _ in
-            guard let self = self, let newText = alert?.textFields?.first?.text else {
-                return
-            }
-            let trimmed = newText.trimmingCharacters(in: .whitespacesAndNewlines)
-            if trimmed.isEmpty || trimmed == current {
-                return
-            }
-            guard !message.isInvalidated else {
-                return
-            }
-            // KHANDAQ (ideas 1): longer than an edit can carry, it would change here only: the editor comes
-            // back with the words, to shorten.
-            if trimmed.utf8.count > Int(kOCTMaxEditTextBytes) {
-                self.presentGroupMessageEditor(for: message, draft: newText, notice: String(localized: "chat_edit_too_long"))
-                return
-            }
-            self.submanagerGroups.editGroupMessage(message, in: self.chat, newText: trimmed)
-        })
-        present(alert, animated: true, completion: nil)
+        mentionPicker.hide()
+        messageEditor.begin(message, parts: GroupMentionHelper.editableParts(text), isSaved: false)
     }
 
     // KHANDAQ (#192): Telegram-style horizontal reaction bar above the group message (chip-tap path).

@@ -35,6 +35,8 @@ final class ChatReplyPreviewView: UIView {
             cancelButton.setTitle("×", for: .normal)
         }
         cancelButton.addTarget(self, action: #selector(cancelTapped), for: .touchUpInside)
+        // KHANDAQ (28.11.2026): the cross was read by the name of its symbol; it cancels the reply, or the edit.
+        cancelButton.accessibilityLabel = String(localized: "alert_cancel")
 
         addSubview(accentBar)
         addSubview(headerLabel)
@@ -97,6 +99,16 @@ final class ChatReplyPreviewView: UIView {
             ? String(localized: "chat_reply_header_self")
             : String(localized: "chat_reply_header", meta.senderName)
         previewLabel.text = MessageReplyHelper.quoteForDisplay(meta.previewText, maxLen: 120)
+        collapsedConstraint?.deactivate()
+        isHidden = false
+    }
+
+    /// KHANDAQ (28.11.2026): the bar over the field while a message of yours is edited in it (ChatMessageEditor):
+    /// "Editing" and the words of the message as they were, as the reply bar has the quote.
+    func showEditing(excerpt: String, theme: Theme) {
+        apply(theme: theme)
+        headerLabel.text = String(localized: "chat_edit_bar_title")
+        previewLabel.text = MessageReplyHelper.quoteForDisplay(excerpt, maxLen: 120)
         collapsedConstraint?.deactivate()
         isHidden = false
     }

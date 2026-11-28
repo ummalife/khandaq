@@ -186,6 +186,12 @@ extension ChatGroupController {
             chatInputView.sendBlocked = false
             return
         }
+        // KHANDAQ (28.11.2026): an edit goes whole, in one packet with the markup it keeps.
+        if let edit = messageEditor?.session {
+            hintView.setCounter(text: AirComposeLimit.editCounterText(for: text, head: edit.parts.markup))
+            chatInputView.sendBlocked = false
+            return
+        }
         // KHANDAQ (26.11.2026): the block of the members it mentions travels in the first part with the reply's header.
         let head = MessageReplyHelper.encode(replyController.pendingMeta, bodyText: "") + mentionBlock(for: text)
         hintView.setCounter(text: AirComposeLimit.counterText(for: text, head: head, maxBytes: AirGroupComposeLimit.bytes))

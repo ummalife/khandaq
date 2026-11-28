@@ -58,6 +58,33 @@ enum GroupMentionHelper {
         return parsed
     }
 
+    /// KHANDAQ (28.11.2026): an own group message as its editor takes it (MessageReplyHelper.editableParts): the block of
+    /// the members it mentions, after a reply's header, is markup too, with the line breaks after it, as `parse` reads
+    /// it; the members an edit names are not added to it.
+    static func editableParts(_ rawText: String) -> MessageReplyHelper.EditableParts {
+        var parts = MessageReplyHelper.editableParts(rawText)
+        let body = parts.body
+        var blockEnd: String.Index?
+        if body.hasPrefix(mentionBlockPrefix) {
+            if let end = body.range(of: mentionBlockSuffix) {
+                blockEnd = end.upperBound
+            }
+            else if let lineEnd = body.firstIndex(of: "\n") {
+                blockEnd = body.index(after: lineEnd)
+            }
+        }
+        else if body.hasPrefix(legacyMentionBlockPrefix), let end = body.range(of: legacyMentionBlockSuffix) {
+            blockEnd = end.upperBound
+        }
+        guard let end = blockEnd else {
+            return parts
+        }
+        let wordsStart = body[end...].firstIndex { $0 != "\n" && $0 != "\r" } ?? body.endIndex
+        parts.markup += String(body[..<wordsStart])
+        parts.body = String(body[wordsStart...])
+        return parts
+    }
+
     static func notificationPreviewText(_ rawText: String?) -> String {
         let body = parse(rawText).bodyText.trimmingCharacters(in: .whitespacesAndNewlines)
         return body.replacingOccurrences(of: "\n", with: " ")

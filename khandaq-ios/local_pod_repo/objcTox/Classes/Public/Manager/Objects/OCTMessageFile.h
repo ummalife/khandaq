@@ -93,6 +93,14 @@
 @property OCTToxFileSize transferredBytes;
 
 /**
+ * KHANDAQ (28.11.2026): the reply this file was sent as, a voice note or a photo that answers a message: the
+ * header a text reply carries, with an empty body ("[KQ|...]\n<preview>\n[KQ/end]\n"). Our own file keeps the
+ * one it went with; a file that came takes the one its sender's packet 191 (one to one) or 0x45 (group) named it
+ * with. nil for a file that answers nothing.
+ */
+@property (nullable) NSString *replyHeader;
+
+/**
  * Path of file on disk. If you need fileName to show to user please use
  * `fileName` property. filePath has it's own random fileName.
  *

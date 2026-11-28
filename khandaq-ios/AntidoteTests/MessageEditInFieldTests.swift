@@ -1,0 +1,701 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import XCTest
+@testable import Antidote
+
+/// The header of a reply as Android, the desktop and iOS send it.
+private let replyHeader = "[KQ|42|A1B2C3D4|1795867200000|Amina]\nSee you at five\n[KQ/end]\n"
+
+/// objcTox and Realm are linked into this test bundle as well as into the app, and the two copies do not mix
+/// (OwnCaptionOrderTests): every objcTox object of these tests is made from the class of its name.
+private func appClass<T>(_ name: String, as type: T.Type) throws -> T {
+    let cls: AnyClass = try XCTUnwrap(NSClassFromString(name), "no class \(name)")
+    return unsafeBitCast(cls, to: type)
+}
+
+private func defaultTheme() throws -> Theme {
+    let path = try XCTUnwrap(Bundle.main.path(forResource: "default-theme", ofType: "yaml"))
+    return try Theme(yamlString: String(contentsOfFile: path, encoding: .utf8))
+}
+
+/// A text of yours (no sender), or of the friend's, as objcTox keeps one, sent `ago` seconds before `now`.
+private func storedText(_ text: String,
+                        sentAgo ago: TimeInterval = 60,
+                        before now: Date = Date(),
+                        hash: String? = String(repeating: "AB", count: 32),
+                        messageId: OCTToxMessageId = 7,
+                        sender: String? = nil) throws -> OCTMessageAbstract {
+    let messageText = try appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+    messageText.text = text
+    messageText.msgv3HashHex = hash
+    messageText.messageId = messageId
+    let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+    message.dateInterval = now.timeIntervalSince1970 - ago
+    message.sortTimestamp = message.dateInterval
+    message.senderUniqueIdentifier = sender
+    message.messageText = messageText
+    return message
+}
+
+/**
+ KHANDAQ (28.11.2026, groups-2811 SPEC item 1): what of a message the editor shows and what it keeps. The markup before
+ the words (a reply's header with its quote, the block of the members a group message mentions, markup this build
+ cannot read) stays byte for byte; the words are what the field holds.
+ */
+final class MessageEditPartsTests: XCTestCase {
+    func testAReplyKeepsItsHeaderAndGivesItsWords() {
+        let parts = MessageReplyHelper.editableParts(replyHeader + "On my way")
+        XCTAssertEqual(parts.markup, replyHeader)
+        XCTAssertEqual(parts.body, "On my way")
+    }
+
+    func testACyrillicReplyKeepsItsHeaderByteForByte() {
+        let header = "[KQ|7|0F0E0D0C|1795867260000|Самина]\nНа месте\n[KQ/end]\n"
+        let parts = MessageReplyHelper.editableParts(header + "Иду\nуже рядом")
+        XCTAssertEqual(Array(parts.markup.utf8), Array(header.utf8))
+        XCTAssertEqual(parts.body, "Иду\nуже рядом", "the lines of the words were lost")
+    }
+
+    func testTheWhiteSpaceBeforeTheWordsStaysWithTheMarkup() {
+        let parts = MessageReplyHelper.editableParts(replyHeader + "\n  On my way")
+        XCTAssertEqual(parts.markup, replyHeader + "\n  ")
+        XCTAssertEqual(parts.body, "On my way")
+    }
+
+    /// #146: a peer that leaves the footer out sends the quote on the line after the header.
+    func testAReplyWithoutItsFooterKeepsItsHeaderAndTheLineOfItsQuote() {
+        let raw = "[KQ|42|A1B2C3D4|1795867200000|Amina]\nSee you at five\nOn my way"
+        let parts = MessageReplyHelper.editableParts(raw)
+        XCTAssertEqual(parts.markup, "[KQ|42|A1B2C3D4|1795867200000|Amina]\nSee you at five\n")
+        XCTAssertEqual(parts.body, "On my way")
+        XCTAssertEqual(parts.body, MessageReplyHelper.parse(raw).bodyText)
+    }
+
+    func testAReplyOfNothingButItsHeaderTakesTheWordsOnALineUnderIt() {
+        let raw = "[KQ|42|A1B2C3D4|1795867200000|Amina]\nSee you at five"
+        let parts = MessageReplyHelper.editableParts(raw)
+        XCTAssertEqual(parts.markup, raw + "\n")
+        XCTAssertEqual(parts.body, "")
+    }
+
+    func testALegacyQuoteStays() {
+        let parts = MessageReplyHelper.editableParts("----\nWhere?\n----\nAt the library")
+        XCTAssertEqual(parts.markup, "----\nWhere?\n----\n")
+        XCTAssertEqual(parts.body, "At the library")
+    }
+
+    func testMarkupThisBuildCannotReadStays() {
+        let parts = MessageReplyHelper.editableParts("[KQ|v2|x]\n[KQ/end]\nHello")
+        XCTAssertEqual(parts.markup, "[KQ|v2|x]\n[KQ/end]\n")
+        XCTAssertEqual(parts.body, "Hello")
+    }
+
+    func testAPlainTextIsAllWords() {
+        let parts = MessageReplyHelper.editableParts("See you at six\nat the gate")
+        XCTAssertEqual(parts.markup, "")
+        XCTAssertEqual(parts.body, "See you at six\nat the gate")
+    }
+
+    /// What is saved reads back as the same reply with the new words, on every client.
+    func testTheNewWordsGoUnderTheSameReply() {
+        let parts = MessageReplyHelper.editableParts(replyHeader + "On my way")
+        let parsed = MessageReplyHelper.parse(parts.markup + "At the gate")
+        XCTAssertEqual(parsed.reply?.localMessageId, 42)
+        XCTAssertEqual(parsed.reply?.senderName, "Amina")
+        XCTAssertEqual(parsed.reply?.previewText, "See you at five")
+        XCTAssertEqual(parsed.bodyText, "At the gate")
+    }
+
+    // MARK: Groups
+
+    private let mention = GroupMentionHelper.MentionEntry(pubkey: String(repeating: "C4", count: 32), handle: "amina")
+
+    func testAGroupMessageKeepsTheBlockOfTheMembersItMentions() {
+        let block = GroupMentionHelper.block(for: [mention])
+        let parts = GroupMentionHelper.editableParts(block + "Salam @amina")
+        XCTAssertEqual(parts.markup, block)
+        XCTAssertEqual(parts.body, "Salam @amina")
+    }
+
+    func testAGroupReplyKeepsItsHeaderAndItsBlock() {
+        let block = GroupMentionHelper.block(for: [mention])
+        let raw = replyHeader + block + "On my way, @amina"
+        let parts = GroupMentionHelper.editableParts(raw)
+        XCTAssertEqual(parts.markup, replyHeader + block)
+        XCTAssertEqual(parts.body, "On my way, @amina")
+        XCTAssertEqual(GroupMentionHelper.parse(parts.markup + "At the gate, @amina").mentions.map { $0.handle }, ["amina"])
+    }
+
+    func testALegacyBlockOfMentionsStays() {
+        let parts = GroupMentionHelper.editableParts("[KQ|m]amina[|KQ|m]Salam @amina")
+        XCTAssertEqual(parts.markup, "[KQ|m]amina[|KQ|m]")
+        XCTAssertEqual(parts.body, "Salam @amina")
+    }
+
+    func testAGroupTextWithoutMarkupIsAllWords() {
+        let parts = GroupMentionHelper.editableParts("Salam all")
+        XCTAssertEqual(parts.markup, "")
+        XCTAssertEqual(parts.body, "Salam all")
+    }
+}
+
+/**
+ Which messages may be edited, on the terms of Android's HelperMessageEdit: your own text, not a place, within 48 hours
+ of sending, once the others can find it (a msgV3 hash between two people, the group's message id in a group, never a
+ private message inside a group); a note of Saved Messages at any age.
+ */
+final class ChatMessageEditRulesTests: XCTestCase {
+    private let now = Date(timeIntervalSince1970: 1_795_867_200)
+    private let hour: TimeInterval = 60 * 60
+
+    func testYourTextIsEditedForFortyEightHours() throws {
+        XCTAssertTrue(ChatMessageEditRules.canEdit(try storedText("Salam", sentAgo: 60, before: now), inSavedMessages: false, now: now))
+        XCTAssertTrue(ChatMessageEditRules.canEdit(try storedText("Salam", sentAgo: 48 * hour - 60, before: now), inSavedMessages: false, now: now))
+        XCTAssertFalse(ChatMessageEditRules.canEdit(try storedText("Salam", sentAgo: 48 * hour, before: now), inSavedMessages: false, now: now))
+        XCTAssertFalse(ChatMessageEditRules.canEdit(try storedText("Salam", sentAgo: 49 * hour, before: now), inSavedMessages: false, now: now))
+    }
+
+    func testAReplyOfYoursIsEditedToo() throws {
+        let reply = try storedText(replyHeader + "On my way", before: now)
+        XCTAssertTrue(ChatMessageEditRules.canEdit(reply, inSavedMessages: false, now: now))
+    }
+
+    func testATextTheFriendCannotFindIsNotEdited() throws {
+        XCTAssertFalse(ChatMessageEditRules.canEdit(try storedText("Salam", before: now, hash: nil), inSavedMessages: false, now: now))
+        XCTAssertFalse(ChatMessageEditRules.canEdit(try storedText("Salam", before: now, hash: "AB"), inSavedMessages: false, now: now))
+    }
+
+    func testANoteOfSavedMessagesIsEditedAtAnyAge() throws {
+        let note = try storedText("Buy dates", sentAgo: 400 * hour, before: now, hash: nil)
+        XCTAssertTrue(ChatMessageEditRules.canEdit(note, inSavedMessages: true, now: now))
+    }
+
+    func testAPlaceTheFriendsTextAndAFileAreNotEdited() throws {
+        let place = try storedText(LocationMessage.payload(latitude: 41.0082, longitude: 28.9784), before: now)
+        XCTAssertFalse(ChatMessageEditRules.canEdit(place, inSavedMessages: false, now: now))
+        XCTAssertFalse(ChatMessageEditRules.canEdit(try storedText("Salam", before: now, sender: "friend"), inSavedMessages: false, now: now))
+
+        let file = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        file.dateInterval = now.timeIntervalSince1970
+        file.messageFile = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        XCTAssertFalse(ChatMessageEditRules.canEdit(file, inSavedMessages: true, now: now))
+    }
+
+    func testAGroupTextOfYoursIsEditedOnceItHasTheGroupsId() throws {
+        XCTAssertTrue(ChatMessageEditRules.canEditGroupMessage(try storedText("Salam", before: now), now: now))
+        XCTAssertFalse(ChatMessageEditRules.canEditGroupMessage(try storedText("Salam", before: now, messageId: 0), now: now),
+                       "a text still waiting for its id")
+        XCTAssertFalse(ChatMessageEditRules.canEditGroupMessage(try storedText("Salam", sentAgo: 49 * hour, before: now), now: now))
+
+        let theirs = try storedText("Salam", before: now)
+        theirs.groupSenderPeerId = 3
+        XCTAssertFalse(ChatMessageEditRules.canEditGroupMessage(theirs, now: now))
+
+        let privateOne = try storedText("Only to you", before: now)
+        privateOne.groupPrivateMessage = true
+        XCTAssertFalse(ChatMessageEditRules.canEditGroupMessage(privateOne, now: now), "a private message inside the group")
+
+        let notice = try storedText("Amina joined", before: now)
+        notice.groupSystemMessage = true
+        XCTAssertFalse(ChatMessageEditRules.canEditGroupMessage(notice, now: now))
+    }
+}
+
+/**
+ The editor of a message in the field (it was a one-line alert): the field takes the words under an "Editing" bar, Save
+ sends the markup and the new words, and the field gets its draft back however the edit ends.
+ */
+final class ChatMessageEditorTests: XCTestCase {
+    private var host: UIView!
+    private var input: ChatInputView!
+    private var replyController: ChatReplyController!
+    private var editor: ChatMessageEditor!
+    private var messages: [String: OCTMessageAbstract] = [:]
+    private var saved: [(id: String, text: String)] = []
+    private var refusals: [String] = []
+
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        let theme = try defaultTheme()
+        host = UIView(frame: CGRect(x: 0, y: 0, width: 390, height: 600))
+        input = ChatInputView(theme: theme)
+        input.useAirStyle()
+        host.addSubview(input)
+        input.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            input.leadingAnchor.constraint(equalTo: host.leadingAnchor),
+            input.trailingAnchor.constraint(equalTo: host.trailingAnchor),
+            input.bottomAnchor.constraint(equalTo: host.bottomAnchor),
+        ])
+        replyController = ChatReplyController()
+        replyController.install(in: host, above: input, theme: theme)
+        editor = ChatMessageEditor(inputView: input,
+                                   replyController: replyController,
+                                   theme: theme,
+                                   message: { [unowned self] id in self.messages[id] },
+                                   save: { [unowned self] message, text in self.saved.append((message.uniqueIdentifier, text)) })
+        editor.onRefused = { [unowned self] notice in
+            self.refusals.append(notice)
+        }
+        input.text = "A draft"
+        host.layoutIfNeeded()
+    }
+
+    override func tearDown() {
+        editor = nil
+        replyController = nil
+        input = nil
+        host = nil
+        messages = [:]
+        saved = []
+        refusals = []
+        super.tearDown()
+    }
+
+    func testTheFieldTakesTheWordsUnderTheEditingBar() throws {
+        try begin(replyHeader + "On my way")
+
+        XCTAssertEqual(input.text, "On my way", "the field holds the header of the reply")
+        XCTAssertTrue(input.editsMessage)
+        XCTAssertEqual(editor.draftWhileEditing, "A draft")
+        XCTAssertTrue(replyController.isShowingEditing)
+        XCTAssertFalse(replyController.previewView.isHidden, "no bar over the field")
+        let bar = labels(in: replyController.previewView)
+        XCTAssertTrue(bar.contains(String(localized: "chat_edit_bar_title")), "the bar does not say Editing: \(bar)")
+        XCTAssertTrue(bar.contains("On my way"), "the bar does not show the words: \(bar)")
+        XCTAssertFalse(bar.contains { $0.contains("See you at five") }, "the bar shows the quote of the reply")
+        XCTAssertEqual(button("air.chat.send")?.accessibilityLabel, String(localized: "message_edit_save"))
+        XCTAssertEqual(button("air.chat.attach")?.isHidden, true, "a file can be attached to an edit")
+    }
+
+    /// An emptied field shows the microphone outside an edit; during one nothing records over it.
+    func testTheMicrophoneStaysAwayFromAnEdit() throws {
+        input.voiceButtonEnabled = true
+        input.text = ""
+        XCTAssertEqual(button("air.chat.voice")?.isHidden, false)
+
+        try begin("See you at six")
+        input.text = ""
+        XCTAssertEqual(button("air.chat.voice")?.isHidden, true, "a voice note can be recorded over an edit")
+
+        editor.cancel()
+        XCTAssertEqual(input.text, "")
+        XCTAssertEqual(button("air.chat.voice")?.isHidden, false, "the microphone did not come back")
+    }
+
+    func testSaveSendsTheMarkupAndTheNewWordsAndGivesTheDraftBack() throws {
+        let message = try begin(replyHeader + "On my way")
+        input.text = "At the gate\nby the tree "
+
+        XCTAssertEqual(editor.submit(), .saved)
+
+        XCTAssertEqual(saved.map { $0.id }, [message.uniqueIdentifier])
+        XCTAssertEqual(saved.first?.text, replyHeader + "At the gate\nby the tree")
+        XCTAssertFalse(editor.isEditing)
+        XCTAssertEqual(input.text, "A draft", "the draft did not come back")
+        XCTAssertFalse(input.editsMessage)
+        XCTAssertTrue(replyController.previewView.isHidden, "the Editing bar stayed")
+        XCTAssertEqual(button("air.chat.send")?.accessibilityLabel, String(localized: "air_compose_send"))
+        XCTAssertEqual(button("air.chat.attach")?.isHidden, false)
+    }
+
+    func testTheSameOrNoWordsSaveNothing() throws {
+        try begin("See you at six")
+        input.text = " See you at six\n"
+        XCTAssertEqual(editor.submit(), .unchanged)
+
+        try begin("See you at six")
+        input.text = "  "
+        XCTAssertEqual(editor.submit(), .unchanged)
+
+        XCTAssertTrue(saved.isEmpty, "an edit that changes nothing was sent")
+        XCTAssertEqual(input.text, "A draft")
+    }
+
+    /// The edit goes whole, in one packet: 1300 bytes with its markup. Longer, the field keeps the words to shorten.
+    func testAnEditLongerThanThePacketStaysInTheField() throws {
+        try begin(replyHeader + "On my way")
+        let room = Int(kOCTMaxEditTextBytes) - replyHeader.utf8.count
+        let long = String(repeating: "a", count: room + 1)
+        input.text = long
+
+        XCTAssertEqual(editor.submit(), .tooLong)
+
+        XCTAssertTrue(saved.isEmpty)
+        XCTAssertEqual(refusals, [String(localized: "chat_edit_too_long")])
+        XCTAssertTrue(editor.isEditing, "the edit ended with the words lost")
+        XCTAssertEqual(input.text, long)
+
+        input.text = String(repeating: "a", count: room)
+        XCTAssertEqual(editor.submit(), .saved, "an edit of exactly 1300 bytes was refused")
+        XCTAssertEqual(saved.first?.text.utf8.count, Int(kOCTMaxEditTextBytes))
+    }
+
+    func testANoteOfSavedMessagesTakesAnyLength() throws {
+        try begin("Buy dates", isSaved: true)
+        let long = String(repeating: "Buy dates and milk. ", count: 200).trimmingCharacters(in: .whitespaces)
+        input.text = long
+
+        XCTAssertEqual(editor.submit(), .saved)
+        XCTAssertEqual(saved.first?.text, long)
+    }
+
+    func testAMessageGoneMeanwhileEndsTheEdit() throws {
+        let message = try begin("See you at six")
+        messages[message.uniqueIdentifier] = nil
+        input.text = "See you at seven"
+
+        XCTAssertEqual(editor.submit(), .gone)
+        XCTAssertTrue(saved.isEmpty)
+        XCTAssertEqual(input.text, "A draft")
+    }
+
+    func testTheCrossOfTheBarCancelsTheEdit() throws {
+        try begin("See you at six")
+        input.text = "See you at seven"
+
+        replyController.previewView.onCancel?()
+
+        XCTAssertFalse(editor.isEditing)
+        XCTAssertTrue(saved.isEmpty)
+        XCTAssertEqual(input.text, "A draft")
+        XCTAssertTrue(replyController.previewView.isHidden)
+    }
+
+    func testAReplyChosenBeforeTheEditWaitsUnderItAndComesBack() throws {
+        let theme = try defaultTheme()
+        replyController.resumeReply(quote(), theme: theme)
+        try begin("See you at six")
+
+        XCTAssertNil(replyController.takeFileReplyHeader(), "a file sent from an edit took the reply")
+        editor.cancel()
+
+        XCTAssertFalse(replyController.previewView.isHidden, "the reply chosen before the edit is gone")
+        XCTAssertEqual(replyController.pendingMeta?.previewText, "Where?")
+        XCTAssertEqual(replyController.takeFileReplyHeader(), MessageReplyHelper.encode(quote(), bodyText: ""))
+        XCTAssertTrue(replyController.previewView.isHidden, "the bar stayed over the field after the file took the reply")
+    }
+
+    func testAReplyChosenDuringTheEditEndsIt() throws {
+        try begin("See you at six")
+        input.text = "See you at seven"
+
+        replyController.resumeReply(quote(), theme: try defaultTheme())
+
+        XCTAssertFalse(editor.isEditing)
+        XCTAssertTrue(saved.isEmpty)
+        XCTAssertEqual(input.text, "A draft")
+        XCTAssertEqual(replyController.pendingMeta?.previewText, "Where?")
+        XCTAssertFalse(replyController.isShowingEditing)
+    }
+
+    func testASecondEditKeepsTheDraftOfTheFirst() throws {
+        try begin("See you at six")
+        try begin("On my way")
+
+        XCTAssertEqual(input.text, "On my way")
+        XCTAssertEqual(editor.draftWhileEditing, "A draft")
+        editor.cancel()
+        XCTAssertEqual(input.text, "A draft")
+    }
+
+    // MARK: - Helpers
+
+    @discardableResult
+    private func begin(_ text: String, isSaved: Bool = false) throws -> OCTMessageAbstract {
+        let message = try storedText(text)
+        messages[message.uniqueIdentifier] = message
+        editor.begin(message, parts: MessageReplyHelper.editableParts(text), isSaved: isSaved)
+        return message
+    }
+
+    private func quote() -> MessageReplyHelper.ReplyMeta {
+        var meta = MessageReplyHelper.ReplyMeta()
+        meta.localMessageId = 3
+        meta.senderName = "Amina"
+        meta.previewText = "Where?"
+        return meta
+    }
+
+    private func button(_ identifier: String) -> UIView? {
+        return descendants(of: input).first { $0.accessibilityIdentifier == identifier }
+    }
+
+    private func labels(in view: UIView) -> [String] {
+        return descendants(of: view).compactMap { ($0 as? UILabel)?.text }
+    }
+
+    private func descendants(of view: UIView) -> [UIView] {
+        return view.subviews + view.subviews.flatMap { descendants(of: $0) }
+    }
+}
+
+/**
+ KHANDAQ (28.11.2026, groups-2811 SPEC item 2): with the reply bar open, the first file of a send answers that message,
+ by whatever way it goes; the caption of media goes as a plain text. While a message is edited, the send button saves
+ the edit and the chat keeps the draft it had before.
+ */
+final class FileReplySendTests: XCTestCase {
+    private var directories: [URL] = []
+    /// The input managers go first: one that goes away ends the typing in its chat, through the mocks kept below.
+    private var screens: [AnyObject] = []
+    private var kept: [AnyObject] = []
+    private var window: UIWindow?
+    private var taken = 0
+
+    override func tearDown() {
+        window?.rootViewController?.dismiss(animated: false, completion: nil)
+        window?.isHidden = true
+        window = nil
+        directories.forEach { try? FileManager.default.removeItem(at: $0) }
+        directories = []
+        screens = []
+        kept = []
+        taken = 0
+        super.tearDown()
+    }
+
+    func testAFilePickedWithTheReplyBarOpenAnswersTheMessage() throws {
+        let (screen, files, _, presenter, _) = try chatScreen()
+        let file = try pickedFile(named: "minutes.pdf")
+
+        screen.documentPicker(documentPicker(), didPickDocumentsAt: [file])
+        XCTAssertEqual(taken, 0, "the reply was taken before Send")
+        try tap(String(localized: "air_compose_send"), on: try XCTUnwrap(presenter.presentedViewController as? UIAlertController))
+
+        XCTAssertEqual(files.sentFileReplies.map { $0.file }, [file.path])
+        XCTAssertEqual(files.sentFileReplies.map { $0.replyHeader }, [replyHeader])
+        XCTAssertEqual(taken, 1)
+    }
+
+    func testOnlyTheFirstPhotoAnswersTheMessageAndTheCaptionGoesPlain() throws {
+        let (screen, files, chat, presenter, _) = try chatScreen()
+        let photo = try photoImage()
+        let items: [MediaSendPreviewItem] = [.image(photo, fileName: "gate.jpg"), .image(photo, fileName: "tree.jpg")]
+        // As the preview hands them over on Send: they go once it is away.
+        let preview = MediaSendPreviewController(items: items, maxItemCount: 10)
+        presenter.present(preview, animated: false, completion: nil)
+
+        screen.mediaSendPreviewController(preview, didConfirm: items, caption: " The gate ")
+        wait(until: "both photos and the caption went") {
+            files.sentFileReplies.count == 2 && chat.lastMessage != nil
+        }
+
+        XCTAssertEqual(files.sentFileReplies.map { $0.file }, ["gate.jpg", "tree.jpg"])
+        XCTAssertEqual(files.sentFileReplies.map { $0.replyHeader }, [replyHeader, nil])
+        XCTAssertEqual(chat.lastMessage?.messageText?.text, "The gate", "the caption carries the reply's header")
+        XCTAssertEqual(taken, 1, "the reply was taken more than once")
+    }
+
+    func testAFileOfSavedMessagesKeepsTheReplyOnItsRow() throws {
+        let (chat, realm) = try profileWithChat()
+        let objects = SavedFilesObjects(realm: realm)
+        let path = try pickedFile(named: "voice.m4a").path
+
+        ChatInputViewManager.recordSavedFile(atPath: path, fileName: "voice.m4a", to: chat, objects: objects, replyHeader: replyHeader)
+        ChatInputViewManager.recordSavedFile(atPath: path, fileName: "voice.m4a", to: chat, objects: objects)
+
+        XCTAssertEqual(objects.stored.count, 2)
+        let first = try XCTUnwrap(objects.stored.first)
+        XCTAssertEqual(objects.replyHeaders.count, 1, "a file stored without a reply took one")
+        XCTAssertEqual(objects.replyHeaders.first?.id, first.uniqueIdentifier)
+        XCTAssertEqual(objects.replyHeaders.first?.header, replyHeader)
+    }
+
+    func testAFilePickedInAGroupWithTheReplyBarOpenAnswersTheMessage() throws {
+        let (screen, groups, presenter) = try groupScreen()
+        let file = try pickedFile(named: "plan.txt")
+
+        screen.documentPicker(documentPicker(), didPickDocumentsAt: [file])
+        try tap(String(localized: "air_compose_send"), on: try XCTUnwrap(presenter.presentedViewController as? UIAlertController))
+
+        XCTAssertEqual(groups.sentFilePaths, [file.path])
+        XCTAssertEqual(groups.sentFileReplyHeaders, [replyHeader])
+        XCTAssertEqual(taken, 1)
+    }
+
+    func testOnlyTheFirstItemOfAGroupSendAnswersTheMessage() throws {
+        let (screen, groups, _) = try groupScreen()
+        let photo = try photoImage()
+
+        screen.sendConfirmedPreviewItems([.image(photo, fileName: nil), .image(photo, fileName: nil)], caption: "")
+        wait(until: "both photos went") {
+            groups.sentFileReplyHeaders.count == 2
+        }
+
+        XCTAssertEqual(groups.sentFileReplyHeaders, [replyHeader, nil])
+        XCTAssertEqual(taken, 1)
+    }
+
+    /// The send button saves the edit and sends no new message; the chat's draft is the one the field had before.
+    func testWhileAMessageIsEditedSendSavesItAndTheDraftStays() throws {
+        let (screen, _, chat, _, objects) = try chatScreen()
+        let input = try XCTUnwrap(kept.compactMap { $0 as? ChatInputView }.first)
+        let replyController = ChatReplyController()
+        let host = UIView(frame: CGRect(x: 0, y: 0, width: 390, height: 600))
+        host.addSubview(input)
+        replyController.install(in: host, above: input, theme: try defaultTheme())
+        var saved: [String] = []
+        let message = try storedText("See you at six")
+        let editor = ChatMessageEditor(inputView: input, replyController: replyController, theme: try defaultTheme(),
+                                       message: { $0 == message.uniqueIdentifier ? message : nil },
+                                       save: { _, text in saved.append(text) })
+        kept += [replyController, host, editor]
+        screen.messageEditor = editor
+        input.text = "A draft"
+
+        editor.begin(message, parts: MessageReplyHelper.editableParts("See you at six"), isSaved: false)
+        screen.endUserInteraction()
+        XCTAssertEqual(objects.enteredTexts.last ?? nil, "A draft", "the words of the edit became the draft")
+
+        input.text = "See you at seven"
+        screen.chatInputViewSendButtonPressed(input)
+
+        XCTAssertEqual(saved, ["See you at seven"])
+        XCTAssertNil(chat.lastMessage, "the edit went as a new message")
+        XCTAssertEqual(input.text, "A draft")
+    }
+
+    // MARK: - Helpers
+
+    private func chatScreen() throws -> (ChatInputViewManager, OCTSubmanagerFilesMock, OCTChat, UIViewController, SavedFilesObjects) {
+        let (chat, realm) = try profileWithChat()
+        let theme = try defaultTheme()
+        let input = ChatInputView(theme: theme)
+        input.useAirStyle()
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let files = OCTSubmanagerFilesMock()
+        let objects = SavedFilesObjects(realm: realm)
+        let presenter = self.presenter()
+        let screen = ChatInputViewManager(inputView: input,
+                                          theme: theme,
+                                          chat: chat,
+                                          submanagerChats: chats,
+                                          submanagerFiles: files,
+                                          submanagerObjects: objects,
+                                          presentingViewController: presenter)
+        screen.fileReplyHeaderTaker = { [unowned self] in
+            self.taken += 1
+            return replyHeader
+        }
+        kept += [input, chats, files, objects, presenter]
+        screens.append(screen)
+        return (screen, files, chat, presenter, objects)
+    }
+
+    private func groupScreen() throws -> (ChatGroupInputViewManager, OCTSubmanagerGroupsMock, UIViewController) {
+        let (chat, realm) = try profileWithChat()
+        let input = ChatInputView(theme: try defaultTheme())
+        input.useAirStyle()
+        let groups = OCTSubmanagerGroupsMock()
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let presenter = self.presenter()
+        let screen = ChatGroupInputViewManager(inputView: input,
+                                               chat: chat,
+                                               submanagerGroups: groups,
+                                               submanagerObjects: objects,
+                                               presentingViewController: presenter)
+        screen.fileReplyHeaderTaker = { [unowned self] in
+            self.taken += 1
+            return replyHeader
+        }
+        kept += [input, groups, objects, presenter]
+        screens.append(screen)
+        return (screen, groups, presenter)
+    }
+
+    private func profileWithChat() throws -> (OCTChat, RLMRealm) {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("file-reply-send-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManagerClass = try appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                                encryptionKey: nil))
+        let chat = try appClass("OCTChat", as: OCTChat.Type.self).init()
+        realmManager.add(chat)
+        kept.append(realmManager)
+        return (chat, realmManager.realm)
+    }
+
+    /// A screen in a window of its own, so that what it presents is shown.
+    private func presenter() -> UIViewController {
+        let presenter = UIViewController()
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = presenter
+        window.isHidden = false
+        self.window = window
+        return presenter
+    }
+
+    private func pickedFile(named name: String) throws -> URL {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("picked-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let url = directory.appendingPathComponent(name)
+        try Data(repeating: 0x5A, count: 1_200).write(to: url)
+        return url
+    }
+
+    private func photoImage() throws -> UIImage {
+        let format = UIGraphicsImageRendererFormat.default()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: CGSize(width: 40, height: 30), format: format).image { context in
+            UIColor.systemTeal.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 40, height: 30))
+        }
+    }
+
+    private func documentPicker() -> UIDocumentPickerViewController {
+        return UIDocumentPickerViewController(documentTypes: ["public.item"], in: .import)
+    }
+
+    /// Taps the action titled `title` as a person would: UIAlertAction keeps its handler to itself.
+    private func tap(_ title: String, on sheet: UIAlertController, file: StaticString = #file, line: UInt = #line) throws {
+        let action = try XCTUnwrap(sheet.actions.first { $0.title == title }, "no \(title)", file: file, line: line)
+        let block = try XCTUnwrap(action.value(forKey: "handler") as AnyObject?, "\(title) does nothing", file: file, line: line)
+        typealias Handler = @convention(block) (UIAlertAction) -> Void
+        unsafeBitCast(block, to: Handler.self)(action)
+    }
+
+    /// Lets the main loop run until `condition` holds; the photos are encoded off the main queue.
+    private func wait(until what: String, timeout: TimeInterval = 15, _ condition: @escaping () -> Bool) {
+        let done = expectation(description: what)
+        func check() {
+            if condition() {
+                done.fulfill()
+            }
+            else {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05, execute: check)
+            }
+        }
+        check()
+        wait(for: [done], timeout: timeout)
+    }
+}
+
+/// The objects of the UI tests' mocks, with the files of Saved Messages a profile keeps and the drafts a chat is given.
+private final class SavedFilesObjects: OCTSubmanagerObjectsMock {
+    private(set) var stored: [OCTMessageAbstract] = []
+    private(set) var replyHeaders: [(id: String, header: String)] = []
+    private(set) var enteredTexts: [String?] = []
+
+    override func addSavedFileMessage(withPath filePath: String!, fileName: String!, fileSize: OCTToxFileSize, fileUTI: String?,
+                                      to chat: OCTChat!) -> OCTMessageAbstract! {
+        guard let message = try? appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init() else {
+            return nil
+        }
+        stored.append(message)
+        return message
+    }
+
+    override func setReplyHeader(_ replyHeader: String!, onSavedFileMessage message: OCTMessageAbstract!) {
+        replyHeaders.append((id: message.uniqueIdentifier ?? "", header: replyHeader ?? ""))
+    }
+
+    override func change(_ chat: OCTChat!, enteredText: String!) {
+        enteredTexts.append(enteredText)
+    }
+}

@@ -253,6 +253,44 @@ void friendLosslessPacketCallback(void *cTox, uint32_t friendNumber, const uint8
 // Tester 21.11 (8256/8261): the history sync as the submanager sets it up, with its dedup and its store.
 @property (nonatomic, strong) OCTNgcGroupHistSync *histSync;
 - (void)setupHistSyncIfNeeded;
+// 28.11.2026: the reply a group file was sent as (0x45).
+- (BOOL)handleIncomingGroupFileReplyPacketWithGroupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId data:(NSData *)data;
+@end
+
+// 28.11.2026 (groups-2811 SPEC, item 2): the reply a file was sent as, in packet 191 between two people and 0x45 in a
+// group, declared here so the tests can check the bytes against the SPEC's vectors and hand the receive paths what
+// Android sends. objcTox's private header has the whole of it (OCTFileReplyPacket.h).
+@interface OCTFileReplyPacket : NSObject
+@property (copy, nonatomic, readonly) NSString *fileIdHex;
+@property (assign, nonatomic, readonly) uint32_t time;
+@property (copy, nonatomic, readonly) NSString *header;
++ (BOOL)isReplyHeader:(NSString *)header NS_SWIFT_NAME(isReplyHeader(_:));
++ (NSData *)friendPacketWithFileIdHex:(NSString *)fileIdHex time:(uint32_t)time header:(NSString *)header
+    NS_SWIFT_NAME(friendPacket(fileIdHex:time:header:));
++ (NSData *)groupPacketWithFileIdHex:(NSString *)fileIdHex time:(uint32_t)time header:(NSString *)header
+    NS_SWIFT_NAME(groupPacket(fileIdHex:time:header:));
++ (instancetype)replyWithFriendBytes:(const uint8_t *)bytes length:(size_t)length NS_SWIFT_NAME(reply(friendBytes:length:));
++ (instancetype)replyWithGroupPacket:(NSData *)packet NS_SWIFT_NAME(reply(groupPacket:));
++ (BOOL)isGroupFileReplyPacket:(NSData *)packet NS_SWIFT_NAME(isGroupFileReplyPacket(_:));
+@end
+
+@interface OCTFileReplyWaitingStore : NSObject
+- (instancetype)initWithLifetime:(NSTimeInterval)lifetime capacity:(NSUInteger)capacity clock:(NSTimeInterval (^)(void))clock;
+- (void)keepHeader:(NSString *)header forSenderKey:(NSString *)senderKey fileIdHex:(NSString *)fileIdHex
+    NS_SWIFT_NAME(keep(header:senderKey:fileIdHex:));
+- (NSString *)takeHeaderForSenderKey:(NSString *)senderKey fileIdHex:(NSString *)fileIdHex
+    NS_SWIFT_NAME(takeHeader(senderKey:fileIdHex:));
+@property (assign, nonatomic, readonly) NSUInteger count;
+@end
+
+// 28.11.2026: the 1:1 side, where a reply of the friend's lands on the row of their file and ours goes out in 191.
+@interface OCTSubmanagerFilesImpl : NSObject
+- (void)tox:(OCTTox *)tox friendFileReplyWithFileIdHex:(NSString *)fileIdHex header:(NSString *)header friendNumber:(OCTToxFriendNumber)friendNumber
+    NS_SWIFT_NAME(receiveFileReply(tox:fileIdHex:header:friendNumber:));
+- (void)sendFileReplyOfMessage:(OCTMessageAbstract *)message friendNumber:(OCTToxFriendNumber)friendNumber
+    NS_SWIFT_NAME(sendFileReply(of:friendNumber:));
+- (void)takeWaitingFileReplyForMessage:(OCTMessageAbstract *)message friend:(OCTFriend *)friend
+    NS_SWIFT_NAME(takeWaitingFileReply(for:friend:));
 @end
 
 // KHANDAQ (msgV3 receipt shown as "_"): the 1:1 message receive path and the msgV3 receipt sender,

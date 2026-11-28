@@ -48,6 +48,14 @@ enum MessageReplyHelper {
         var bodyText: String = ""
     }
 
+    /// KHANDAQ (28.11.2026): a message of yours as its editor takes it (groups-2811 SPEC, item 1): the Khandaq markup
+    /// in front of its words, which an edit keeps byte for byte, and the words, as `parse` reads them. The text an edit
+    /// saves is `markup` followed by the new words.
+    struct EditableParts: Equatable {
+        var markup: String
+        var body: String
+    }
+
     static func parse(_ rawText: String?) -> ParsedMessage {
         var parsed = ParsedMessage()
         guard let rawText = rawText, !rawText.isEmpty else {
@@ -107,6 +115,57 @@ enum MessageReplyHelper {
 
         parsed.bodyText = readableBody(rawText)
         return parsed
+    }
+
+    /// KHANDAQ (28.11.2026): `rawText` split for its editor, by the forms `parse` reads: a reply's header with its quote,
+    /// the footer and the white space after it (or, without the footer, the header and the line of its quote), the
+    /// frame of a legacy quote, or markup this build cannot read (readableBody) are markup; a text without any is all
+    /// body. A mention block after them is the group's to take (GroupMentionHelper.editableParts).
+    static func editableParts(_ rawText: String) -> EditableParts {
+        if rawText.hasPrefix(headerPrefix),
+           let headerEnd = rawText.range(of: headerSuffix),
+           parseHeader(String(rawText[rawText.index(rawText.startIndex, offsetBy: headerPrefix.count)..<headerEnd.lowerBound])) != nil {
+            if let footerRange = rawText.range(of: footer), headerEnd.upperBound <= footerRange.lowerBound {
+                return editableParts(rawText, bodyFrom: footerRange.upperBound)
+            }
+            // #146: without the footer the first line after the header is the quote.
+            let after = rawText[headerEnd.upperBound...]
+            let previewStart = after.firstIndex { $0 != "\n" && $0 != "\r" } ?? rawText.endIndex
+            if let lineEnd = rawText[previewStart...].firstIndex(where: { $0 == "\n" || $0 == "\r" }) {
+                return editableParts(rawText, bodyFrom: rawText.index(after: lineEnd))
+            }
+            // Nothing after the quote: new words go on a line of their own under it.
+            return EditableParts(markup: rawText + "\n", body: "")
+        }
+
+        if rawText.hasPrefix(legacyPrefix), let endRange = rawText.range(of: legacySuffix) {
+            return editableParts(rawText, bodyFrom: endRange.upperBound)
+        }
+
+        if rawText.hasPrefix(headerPrefix),
+           !rawText.hasPrefix(GroupMentionHelper.mentionBlockPrefix),
+           !rawText.hasPrefix("[KQ|m]") {
+            if let footerRange = rawText.range(of: footer) {
+                return editableParts(rawText, bodyFrom: footerRange.upperBound)
+            }
+            if let headerEnd = rawText.range(of: headerSuffix) {
+                return editableParts(rawText, bodyFrom: headerEnd.upperBound)
+            }
+            return EditableParts(markup: rawText, body: "")
+        }
+
+        return EditableParts(markup: "", body: rawText)
+    }
+
+    /// The markup runs to `index` and on over the white space and control characters that `parse` leaves out of the
+    /// body there (trimLeading); the body is the rest as parse reads it.
+    private static func editableParts(_ rawText: String, bodyFrom index: String.Index) -> EditableParts {
+        let rest = rawText[index...]
+        let ignored = CharacterSet.whitespacesAndNewlines.union(.controlCharacters)
+        let wordsStart = rest.firstIndex { character in
+            !character.unicodeScalars.allSatisfy { ignored.contains($0) }
+        } ?? rawText.endIndex
+        return EditableParts(markup: String(rawText[..<wordsStart]), body: trimLeading(String(rest)))
     }
 
     /// Khandaq markup this build cannot read (a newer reply form, a block another client added) is not

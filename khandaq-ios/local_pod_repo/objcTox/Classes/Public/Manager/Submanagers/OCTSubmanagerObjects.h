@@ -99,4 +99,11 @@
  */
 - (void)markMessageAsCaption:(OCTMessageAbstract *)message;
 
+/**
+ * KHANDAQ (28.11.2026): the reply a file of Saved Messages was kept as, a voice note or a photo kept with the reply
+ * bar open: the header a text reply carries, with an empty body, as a file sent as a reply keeps it. A text that is
+ * not a reply header is not kept.
+ */
+- (void)setReplyHeader:(NSString *)replyHeader onSavedFileMessage:(OCTMessageAbstract *)message;
+
 @end

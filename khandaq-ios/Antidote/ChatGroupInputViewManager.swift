@@ -29,6 +29,16 @@ class ChatGroupInputViewManager: NSObject {
     fileprivate var voiceHold = VoiceHoldGate()
 
     var outgoingTextComposer: ((String) -> String)?
+    /// KHANDAQ (28.11.2026): the caption of media: the block of the members it mentions, never a reply's header, which
+    /// went with the file (fileReplyHeaderTaker). nil sends the caption as it is.
+    var captionTextComposer: ((String) -> String)?
+    /// KHANDAQ (28.11.2026): the reply a file sent now carries, once per send, at the person's action (a voice note
+    /// recorded, Send under a picked file or on the preview): it closes the reply bar and gives the header the first
+    /// file of the send goes with (ChatReplyController.takeFileReplyHeader); nil while no reply is chosen.
+    var fileReplyHeaderTaker: (() -> String?)?
+    /// KHANDAQ (28.11.2026): while a message of yours is edited in the field, the send button saves it and the draft
+    /// of the group stays the one the field held before (ChatMessageEditor).
+    weak var messageEditor: ChatMessageEditor?
 
     init(inputView: ChatInputView,
          chat: OCTChat,
@@ -87,7 +97,8 @@ extension ChatGroupInputViewManager: ChatInputViewDelegate {
             guard let self = self, let url = url else {
                 return
             }
-            self.sendFileAtPath(url.path)
+            // KHANDAQ (28.11.2026): a voice note recorded with the reply bar open answers that message.
+            self.sendFileAtPath(url.path, replyHeader: self.fileReplyHeaderTaker?())
         }
     }
 
@@ -150,6 +161,10 @@ extension ChatGroupInputViewManager: ChatInputViewDelegate {
     }
 
     func chatInputViewSendButtonPressed(_ view: ChatInputView) {
+        if let editor = messageEditor, editor.isEditing {
+            editor.submit()
+            return
+        }
         let text = view.text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else {
             return
@@ -252,12 +267,14 @@ extension ChatGroupInputViewManager: UIDocumentPickerDelegate {
             }
         }
 
+        // KHANDAQ (28.11.2026): with the reply bar open the file answers that message.
+        let replyHeader = fileReplyHeaderTaker?()
         if isVideoFileURL(url) {
-            enqueueVideoSend(from: url)
+            enqueueVideoSend(from: url, replyHeader: replyHeader)
             return
         }
 
-        sendFileAtPath(url.path)
+        sendFileAtPath(url.path, replyHeader: replyHeader)
     }
 }
 
@@ -312,24 +329,28 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
 
     func sendConfirmedPreviewItems(_ items: [MediaSendPreviewItem], caption: String) {
         let trimmedCaption = caption.trimmingCharacters(in: .whitespacesAndNewlines)
+        // KHANDAQ (28.11.2026): with the reply bar open the first file of the send answers that message.
+        let replyHeader = items.isEmpty ? nil : fileReplyHeaderTaker?()
 
         // The caption rides along with the LAST media item and is sent from that file's send-success
         // callback (so it always lands right after the file message — reliable even for async video).
         for (index, item) in items.enumerated() {
             let itemCaption = (index == items.count - 1) ? trimmedCaption : ""
+            let itemReply = index == 0 ? replyHeader : nil
             switch item {
             case .image(let image, _):
-                sendImageData(image, caption: itemCaption)
+                sendImageData(image, caption: itemCaption, replyHeader: itemReply)
             case .video(let url, _):
-                enqueueVideoSend(from: url, caption: itemCaption)
+                enqueueVideoSend(from: url, caption: itemCaption, replyHeader: itemReply)
             }
         }
     }
 
     // Sends the caption text right after the media and flags it so it renders merged into the bubble.
     // A caption longer than one message goes as several: the first is the caption, the rest follow it.
+    // KHANDAQ (28.11.2026): with the block of the members it mentions, without a reply's header (captionTextComposer).
     func sendCaptionMessage(_ text: String) {
-        let outgoing = outgoingTextComposer?(text) ?? text
+        let outgoing = captionTextComposer?(text) ?? text
         sendCaptionParts(AirComposeLimit.parts(ofComposed: outgoing, body: text, maxBytes: AirGroupComposeLimit.bytes), from: 0)
     }
 
@@ -386,19 +407,19 @@ private extension ChatGroupInputViewManager {
         presentingViewController.present(controller, animated: true, completion: nil)
     }
 
-    func sendFileData(_ data: Data, fileName: String, caption: String = "") {
+    func sendFileData(_ data: Data, fileName: String, caption: String = "", replyHeader: String? = nil) {
         let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent(fileName)
 
         do {
             try data.write(to: tempURL)
-            sendFileAtPath(tempURL.path, caption: caption)
+            sendFileAtPath(tempURL.path, caption: caption, replyHeader: replyHeader)
         }
         catch {
             handleErrorWithType(.sendFileToFriend, error: error as NSError)
         }
     }
 
-    func sendImageData(_ image: UIImage, caption: String = "") {
+    func sendImageData(_ image: UIImage, caption: String = "", replyHeader: String? = nil) {
         // KHANDAQ (large media): scaling and encoding a full-size photo takes a noticeable moment; it
         // runs off the main queue, and the file goes out from the main queue as before.
         groupImageEncodeQueue.async {
@@ -417,7 +438,7 @@ private extension ChatGroupInputViewManager {
                 // KHANDAQ (#47): unique per-send name. A fixed "photo.jpg" collided across sends (the temp
                 // write path, and any name-keyed bookkeeping), which let a later photo appear in an earlier
                 // photo's message. Videos already use a unique name and never swapped — mirror that.
-                self.sendFileData(data, fileName: "photo_\(UUID().uuidString.prefix(8)).jpg", caption: caption)
+                self.sendFileData(data, fileName: "photo_\(UUID().uuidString.prefix(8)).jpg", caption: caption, replyHeader: replyHeader)
             }
         }
     }
@@ -476,10 +497,12 @@ private extension ChatGroupInputViewManager {
         }
     }
 
-    /// `completion` runs on the main queue once the video went, failed or was cancelled (true).
-    func enqueueVideoSend(from sourceURL: URL, caption: String = "", completion: ((_ cancelled: Bool) -> Void)? = nil) {
+    /// `completion` runs on the main queue once the video went, failed or was cancelled (true). `replyHeader`: the
+    /// reply the video answers (KHANDAQ 28.11.2026, fileReplyHeaderTaker).
+    func enqueueVideoSend(from sourceURL: URL, caption: String = "", replyHeader: String? = nil,
+                          completion: ((_ cancelled: Bool) -> Void)? = nil) {
         guard !isVideoSendInProgress else {
-            showVideoSendError(VideoSendError.busy, retryURL: sourceURL)
+            showVideoSendError(VideoSendError.busy, retryURL: sourceURL, replyHeader: replyHeader)
             completion?(false)
             return
         }
@@ -517,9 +540,9 @@ private extension ChatGroupInputViewManager {
 
                 switch result {
                 case .success(let preparedURL):
-                    self.sendPreparedVideo(at: preparedURL, caption: caption)
+                    self.sendPreparedVideo(at: preparedURL, caption: caption, replyHeader: replyHeader)
                 case .failure(let error):
-                    self.showVideoSendError(error, retryURL: sourceURL)
+                    self.showVideoSendError(error, retryURL: sourceURL, replyHeader: replyHeader)
                 }
 
                 completion?(false)
@@ -539,23 +562,24 @@ private extension ChatGroupInputViewManager {
         VideoSendProgressOverlay.shared.hide(banner: videoSend.banner)
     }
 
-    func sendPreparedVideo(at url: URL, caption: String = "") {
-        sendFileAtPath(url.path, caption: caption)
+    func sendPreparedVideo(at url: URL, caption: String = "", replyHeader: String? = nil) {
+        sendFileAtPath(url.path, caption: caption, replyHeader: replyHeader)
     }
 
-    func showVideoSendError(_ error: Error, retryURL: URL?) {
+    /// `replyHeader`: the reply of the video, which goes with it again on Retry.
+    func showVideoSendError(_ error: Error, retryURL: URL?, replyHeader: String? = nil) {
         let message = (error as? LocalizedError)?.errorDescription ?? String(localized: "video_send_preparation_failed")
         let retryBlock: (() -> Void)? = retryURL.map { url in
             { [weak self] in
-                self?.enqueueVideoSend(from: url)
+                self?.enqueueVideoSend(from: url, replyHeader: replyHeader)
             }
         }
 
         UIAlertController.showErrorWithMessage(message, retryBlock: retryBlock)
     }
 
-    func sendFileAtPath(_ filePath: String, caption: String = "") {
-        submanagerGroups.sendFile(atPath: filePath, to: chat, moveToUploads: true, successBlock: { [weak self] _ in
+    func sendFileAtPath(_ filePath: String, caption: String = "", replyHeader: String? = nil) {
+        submanagerGroups.sendFile(atPath: filePath, to: chat, moveToUploads: true, replyHeader: replyHeader, successBlock: { [weak self] _ in
             // The file message now exists, so the caption sent here lands right after it and merges
             // into its bubble (reliable for async video, not just synchronous photos).
             let trimmed = caption.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -626,7 +650,8 @@ private extension ChatGroupInputViewManager {
     }
 
     func saveEnteredText() {
-        let text = inputView?.text ?? ""
+        // KHANDAQ (28.11.2026): while the field holds an edit, the draft is what it held before.
+        let text = messageEditor?.draftWhileEditing ?? inputView?.text ?? ""
         submanagerObjects.change(chat, enteredText: text.isEmpty ? nil : text)
     }
 }

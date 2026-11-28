@@ -121,13 +121,30 @@ class ChatInputView: UIView {
     var attachmentButtonHidden: Bool = false {
         didSet {
             // The Air composer lays its text out again itself (layoutAirText), without that constraint.
-            guard attachmentButtonHidden != oldValue, isAirStyle || textViewLeadingConstraint != nil else {
+            guard attachmentButtonHidden != oldValue, !editsMessage, isAirStyle || textViewLeadingConstraint != nil else {
                 return
             }
             applyAttachmentButtonHidden()
         }
     }
     fileprivate var textViewLeadingConstraint: Constraint?
+
+    /// KHANDAQ (28.11.2026): a message of yours is edited in the field (ChatMessageEditor): nothing is attached,
+    /// recorded or pasted as a photo meanwhile, and the send button saves the edit.
+    var editsMessage = false {
+        didSet {
+            guard editsMessage != oldValue else {
+                return
+            }
+            applyEditsMessage()
+        }
+    }
+    /// The photos a paste takes outside an edit (onPasteImages), kept while the field holds one.
+    private var pasteImagesOutsideEdit: (([UIImage]) -> Void)?
+    /// The paperclip is hidden: the chat attaches nothing, or a message is edited.
+    fileprivate var hidesAttachment: Bool {
+        return attachmentButtonHidden || editsMessage
+    }
 
     fileprivate var topBorder: UIView!
     fileprivate var emojiButton: UIButton!
@@ -790,14 +807,14 @@ private extension ChatInputView {
 
     func applyAttachmentButtonHidden() {
         if isAirStyle {
-            airAttachButton?.isHidden = attachmentButtonHidden
+            airAttachButton?.isHidden = hidesAttachment
             layoutAirText()
             return
         }
-        emojiButton.isHidden = attachmentButtonHidden
+        emojiButton.isHidden = hidesAttachment
         textViewLeadingConstraint?.deactivate()
         textView.snp.makeConstraints {
-            if attachmentButtonHidden {
+            if hidesAttachment {
                 textViewLeadingConstraint = $0.leading.equalTo(self).offset(Constants.CameraHorizontalOffset).constraint
             } else {
                 textViewLeadingConstraint = $0.leading.equalTo(emojiButton.snp.trailing).offset(Constants.Offset).constraint
@@ -819,11 +836,11 @@ private extension ChatInputView {
         textView.isHidden = false
         if isAirStyle {
             emojiButton.isHidden = true
-            airAttachButton?.isHidden = attachmentButtonHidden || !fieldEnabled
+            airAttachButton?.isHidden = hidesAttachment || !fieldEnabled
             airPlaceholder?.isHidden = !textView.text.isEmpty
         }
         else {
-            emojiButton.isHidden = attachmentButtonHidden
+            emojiButton.isHidden = hidesAttachment
         }
 
         let hasText = !textView.text.isEmpty
@@ -840,8 +857,30 @@ private extension ChatInputView {
                 sendButton.accessibilityHint = sendBlocked ? String(localized: "air_compose_send_blocked") : nil
             }
         }
-        voiceButton.isHidden = hasText || !voiceButtonEnabled || !fieldEnabled
-        voiceButton.isEnabled = voiceButtonEnabled && !hasText && fieldEnabled
+        voiceButton.isHidden = hasText || !voiceButtonEnabled || !fieldEnabled || editsMessage
+        voiceButton.isEnabled = voiceButtonEnabled && !hasText && fieldEnabled && !editsMessage
+    }
+
+    /// KHANDAQ (28.11.2026): into an edit and out of it (editsMessage).
+    private func applyEditsMessage() {
+        if editsMessage {
+            pasteImagesOutsideEdit = onPasteImages
+            onPasteImages = nil
+        }
+        else {
+            onPasteImages = pasteImagesOutsideEdit
+            pasteImagesOutsideEdit = nil
+        }
+        // The arrow saves while the field holds an edit.
+        let sendKey = editsMessage ? "message_edit_save" : (isAirStyle ? "air_compose_send" : "chat_send_button")
+        sendButton.accessibilityLabel = String(localized: sendKey)
+        if sendButton.showsLargeContentViewer {
+            sendButton.largeContentTitle = sendButton.accessibilityLabel
+        }
+        if isAirStyle || textViewLeadingConstraint != nil {
+            applyAttachmentButtonHidden()
+        }
+        updateViews()
     }
 
     func showRecordingBar(showControls: Bool = false) {
@@ -1088,7 +1127,8 @@ extension ChatInputView {
         }
         let height = airTextHeight?.layoutConstraints.first?.constant ?? KQSize.targetIos
         textView.snp.remakeConstraints {
-            if attachmentButtonHidden || airAttachButton == nil {
+            // KHANDAQ (28.11.2026): the words of an edit start where the hidden paperclip was (hidesAttachment).
+            if hidesAttachment || airAttachButton == nil {
                 $0.leading.equalTo(box).offset(KQSpace.x8)
             }
             else if let attach = airAttachButton {

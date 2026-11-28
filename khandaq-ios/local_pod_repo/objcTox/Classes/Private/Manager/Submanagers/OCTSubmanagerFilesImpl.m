@@ -7,6 +7,7 @@
 #import "OCTSubmanagerChatsImpl.h"
 #import "OCTSubmanagerFilesProgressSubscriber.h"
 #import "OCTTox.h"
+#import "OCTTox+Private.h"
 #import "OCTToxConstants.h"
 #import "OCTFileBaseOperation+Private.h"
 #import "OCTFileDownloadOperation.h"
@@ -25,6 +26,7 @@
 #import "OCTFileTools.h"
 #import "OCTNgcGroupFileTransfer.h"
 #import "OCTSettingsStorageObject.h"
+#import "OCTFileReplyPacket.h"
 #import "NSError+OCTFile.h"
 #import <Security/Security.h>
 
@@ -54,6 +56,9 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
 /// KHANDAQ (0.2.57): public key of a friend -> when an offer of theirs last came or a transfer of theirs to us last
 /// ended (system uptime). The grace counts from then (endReofferGraceForFriendWithPublicKey:generation:).
 @property (strong, nonatomic, readonly) NSMutableDictionary<NSString *, NSNumber *> *friendIncomingActivity;
+/// KHANDAQ (28.11.2026): the replies (packet 191) that came before the row of their file, by the friend's key and the
+/// file id. On the main thread, as the Realm.
+@property (strong, nonatomic, readonly) OCTFileReplyWaitingStore *fileRepliesWaiting;
 
 @end
 
@@ -76,6 +81,7 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
     _friendLinkGenerations = [NSMutableDictionary new];
     _friendLinkConnected = [NSMutableDictionary new];
     _friendIncomingActivity = [NSMutableDictionary new];
+    _fileRepliesWaiting = [OCTFileReplyWaitingStore new];
     _reofferGraceInterval = kReofferGraceInterval;
 
     return self;
@@ -183,6 +189,15 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
           toChat:(nonnull OCTChat *)chat
     failureBlock:(nullable void (^)(NSError *__nonnull error))failureBlock
 {
+    [self sendData:data withFileName:fileName replyHeader:nil toChat:chat failureBlock:failureBlock];
+}
+
+- (void)sendData:(nonnull NSData *)data
+    withFileName:(nonnull NSString *)fileName
+     replyHeader:(nullable NSString *)replyHeader
+          toChat:(nonnull OCTChat *)chat
+    failureBlock:(nullable void (^)(NSError *__nonnull error))failureBlock
+{
     NSParameterAssert(data);
     NSParameterAssert(fileName);
     NSParameterAssert(chat);
@@ -197,11 +212,20 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
         return;
     }
 
-    [self sendFileAtPath:filePath moveToUploads:NO toChat:chat failureBlock:failureBlock];
+    [self sendFileAtPath:filePath moveToUploads:NO replyHeader:replyHeader toChat:chat failureBlock:failureBlock];
 }
 
 - (void)sendFileAtPath:(nonnull NSString *)filePath
          moveToUploads:(BOOL)moveToUploads
+                toChat:(nonnull OCTChat *)chat
+          failureBlock:(nullable void (^)(NSError *__nonnull error))failureBlock
+{
+    [self sendFileAtPath:filePath moveToUploads:moveToUploads replyHeader:nil toChat:chat failureBlock:failureBlock];
+}
+
+- (void)sendFileAtPath:(nonnull NSString *)filePath
+         moveToUploads:(BOOL)moveToUploads
+           replyHeader:(nullable NSString *)replyHeader
                 toChat:(nonnull OCTChat *)chat
           failureBlock:(nullable void (^)(NSError *__nonnull error))failureBlock
 {
@@ -263,6 +287,8 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
             // (which passes this id, retrySendingFile), so the wake names the event the friend's device later
             // matches the arriving file to (docs/PUSH_PREVIEWS.md).
             [self stampNewFileIdHexOnMessage:queued];
+            // KHANDAQ (28.11.2026): its reply goes with each offer (retrySendingFile), the first one too.
+            [self keepReplyHeader:replyHeader onMessage:queued];
             [self wakeFriendForQueuedFile:queued inChat:chat];
             return;
         }
@@ -284,6 +310,9 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
                                                                     chat:chat
                                                                   sender:nil];
     [self stampFileIdHexOnMessage:message fileNumber:fileNumber friendNumber:friend.friendNumber];
+    // KHANDAQ (28.11.2026): the reply it answers, kept on our row and told to the friend right after the offer.
+    [self keepReplyHeader:replyHeader onMessage:message];
+    [self sendFileReplyOfMessage:message friendNumber:friend.friendNumber];
 
     NSDictionary *userInfo = [self fileOperationUserInfoWithMessage:message];
     OCTFilePathInput *input = [[OCTFilePathInput alloc] initWithFilePath:filePath];
@@ -613,6 +642,9 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
     // it, and their side of a transfer that goes on after an interruption. A file queued from 0.2.64 on brought
     // its id from the queue and keeps it; one queued before leaves here without an id until this offer makes one.
     [self stampFileIdHexOnMessage:message fileNumber:fileNumber friendNumber:friend.friendNumber];
+    // KHANDAQ (28.11.2026): every offer of a file sent as a reply tells the reply again (packet 191): the friend's
+    // device may have the file's row only from now on.
+    [self sendFileReplyOfMessage:message friendNumber:friend.friendNumber];
 
     NSDictionary *userInfo = [self fileOperationUserInfoWithMessage:message];
     OCTFilePathInput *input = [[OCTFilePathInput alloc] initWithFilePath:filePath];
@@ -1450,6 +1482,7 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
                                       chat:chat
                                     sender:friend];
     [self stampFileIdHexOnMessage:incoming fileNumber:fileNumber friendNumber:friendNumber];
+    [self takeWaitingFileReplyForMessage:incoming friend:friend];
     // KHANDAQ: do NOT auto-accept here. The "Загрузка вложений" setting (Never / Wi-Fi / Always) is an
     // app-layer policy enforced by AutomationCoordinator, which observes new incoming file messages and
     // accepts them only when the setting allows. Unconditionally accepting at the submanager level
@@ -1521,6 +1554,98 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
     } failureBlock:nil];
 
     [self.queue addOperation:operation];
+}
+
+#pragma mark -  Files sent as replies (KHANDAQ 28.11.2026)
+
+/**
+ * The friend tells which message a file of theirs answers (packet 191, OCTFileReplyPacket). It names the file by its
+ * Tox file id: their row of it takes the reply, unless it has one already; a reply for our own file is not theirs to
+ * give. A reply that comes before its file waits for the file's row two minutes (fileRepliesWaiting).
+ */
+- (void)tox:(OCTTox *)tox friendFileReplyWithFileIdHex:(NSString *)fileIdHex
+                                               header:(NSString *)header
+                                         friendNumber:(OCTToxFriendNumber)friendNumber
+{
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    NSString *publicKey = [[self.dataSource managerGetTox] publicKeyFromFriendNumber:friendNumber error:nil];
+    OCTFriend *friend = [realmManager friendWithPublicKey:publicKey];
+    if (! friend || fileIdHex.length != kOCTToxFileIdLength * 2 || ! [OCTFileReplyPacket isReplyHeader:header]) {
+        return;
+    }
+    OCTChat *chat = [realmManager getOrCreateChatWithFriend:friend];
+
+    NSPredicate *theirs = [NSPredicate predicateWithFormat:
+                           @"chatUniqueIdentifier == %@ AND senderUniqueIdentifier == %@ AND messageFile.fileIdHex ==[c] %@",
+                           chat.uniqueIdentifier, friend.uniqueIdentifier, fileIdHex];
+    RLMResults *rows = [realmManager objectsWithClass:[OCTMessageAbstract class] predicate:theirs];
+    OCTMessageAbstract *row = [[rows sortedResultsUsingKeyPath:@"dateInterval" ascending:NO] firstObject];
+    if (row) {
+        [self takeFileReplyHeader:header forIncomingMessage:row];
+        return;
+    }
+
+    NSPredicate *ours = [NSPredicate predicateWithFormat:
+                         @"chatUniqueIdentifier == %@ AND senderUniqueIdentifier == nil AND messageFile.fileIdHex ==[c] %@",
+                         chat.uniqueIdentifier, fileIdHex];
+    if ([realmManager objectsWithClass:[OCTMessageAbstract class] predicate:ours].count > 0) {
+        OCTLogInfo(@"file reply: friend %u names a file of ours, %@: ignored", friendNumber, fileIdHex);
+        return;
+    }
+
+    [self.fileRepliesWaiting keepHeader:header forSenderKey:friend.publicKey fileIdHex:fileIdHex];
+}
+
+/// The reply header of a file of ours, kept on its row; nil, or a text that is not a reply header, keeps nothing.
+- (void)keepReplyHeader:(nullable NSString *)replyHeader onMessage:(OCTMessageAbstract *)message
+{
+    if (! message.messageFile || ! [OCTFileReplyPacket isReplyHeader:replyHeader]) {
+        return;
+    }
+    [self updateMessageFile:message withBlock:^(OCTMessageFile *file) {
+        file.replyHeader = replyHeader;
+    }];
+}
+
+/// Packet 191 for a file of ours sent as a reply, right after an offer of it went to the friend (`tox_file_send`
+/// succeeded): lossless packets keep their order after the offer, so the friend's device has the file's row by then.
+- (void)sendFileReplyOfMessage:(OCTMessageAbstract *)message friendNumber:(OCTToxFriendNumber)friendNumber
+{
+    NSString *header = message.messageFile.replyHeader;
+    if (header.length == 0) {
+        return;
+    }
+
+    NSData *packet = [OCTFileReplyPacket friendPacketWithFileIdHex:message.messageFile.fileIdHex ?: @""
+                                                              time:(uint32_t)[[NSDate date] timeIntervalSince1970]
+                                                            header:header];
+    if (! packet) {
+        OCTLogWarn(@"file reply: no packet for %@ with file id %@", message.uniqueIdentifier, message.messageFile.fileIdHex);
+        return;
+    }
+    if (! [[self.dataSource managerGetTox] sendLosslessPacketWithFriendNumber:friendNumber bytes:packet error:nil]) {
+        OCTLogWarn(@"file reply: packet 191 of %@ did not go to friend %u", message.uniqueIdentifier, friendNumber);
+    }
+}
+
+/// A file of the friend's that has come: the reply its packet 191 brought before it, if one waits.
+- (void)takeWaitingFileReplyForMessage:(OCTMessageAbstract *)message friend:(OCTFriend *)friend
+{
+    NSString *header = [self.fileRepliesWaiting takeHeaderForSenderKey:friend.publicKey
+                                                             fileIdHex:message.messageFile.fileIdHex];
+    if (header) {
+        [self takeFileReplyHeader:header forIncomingMessage:message];
+    }
+}
+
+- (void)takeFileReplyHeader:(NSString *)header forIncomingMessage:(OCTMessageAbstract *)message
+{
+    if (! message.messageFile || message.messageFile.replyHeader.length > 0) {
+        return;
+    }
+    [self updateMessageFile:message withBlock:^(OCTMessageFile *file) {
+        file.replyHeader = header;
+    }];
 }
 
 #pragma mark -  Transfers that go on after an interruption (KHANDAQ 0.2.57)

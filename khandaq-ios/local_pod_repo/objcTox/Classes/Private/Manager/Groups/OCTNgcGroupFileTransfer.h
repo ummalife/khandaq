@@ -96,6 +96,9 @@ typedef void (^OCTNgcGroupFileTransferIncomingDroppedBlock)(uint32_t groupNumber
 /// or the BEGIN of a chunked one, under the name the members get. Each time a sending of it starts, so a file sent
 /// again offers itself again. Called on the queues that send, never on the main one.
 @property (atomic, copy, nullable) void (^offerSentBlock)(uint32_t groupNumber, NSString *msgIdHex, NSString *fileName);
+/// KHANDAQ (28.11.2026): the BEGIN of a file this device sent the group went to the member `peerId` alone, which
+/// asked for the whole file (sendPrivatePacketBlock). Called on the queues that send, never on the main one.
+@property (atomic, copy, nullable) void (^privateOfferSentBlock)(uint32_t groupNumber, uint32_t peerId, NSString *msgIdHex);
 
 - (instancetype)initWithSendPacketBlock:(OCTNgcGroupFileTransferSendPacketBlock)sendPacketBlock
                 incomingFilesDirectory:(NSString *(^)(uint32_t groupNumber))incomingFilesDirectoryBlock

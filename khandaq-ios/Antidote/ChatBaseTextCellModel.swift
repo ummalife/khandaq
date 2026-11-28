@@ -136,7 +136,7 @@ class ChatBaseTextCellModel: ChatMovableDateCellModel {
     var reactionsDisplay: String? {
         return ChatReactionsFormat.display(of: reactionChips)
     }
-    /// KHANDAQ (#208): own outgoing text message that can be edited (msgV3 hash present, not a reply).
+    /// KHANDAQ (#208): own outgoing text message that can be edited (ChatMessageEditRules); a reply keeps its quote.
     var canEdit: Bool = false
     /// KHANDAQ (#208): message was edited — render an «изменено» marker after the text.
     var edited: Bool = false

@@ -2083,6 +2083,11 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     BOOL stopped = (context.beginPacket.length == 0) ||
                    ! [self sendPacedPacket:context.beginPacket groupNumber:context.groupNumber toPeerId:peerId msgIdHex:msgIdHex];
 
+    void (^privateOfferSent)(uint32_t, uint32_t, NSString *) = self.privateOfferSentBlock;
+    if (! stopped && privateOfferSent) {
+        privateOfferSent(context.groupNumber, peerId, msgIdHex);
+    }
+
     while (! stopped) {
         NSUInteger chunkIndex = NSNotFound;
         @synchronized (context) {

@@ -25,8 +25,11 @@ class ChatGenericFileCell: ChatMovableDateCell {
     var onReactionsTap: (() -> Void)?
 
     let entry = AirEntryFrame()
-    /// The attachment, top to bottom: the preview or the voice note, the file row (under them, only the
-    /// transfer), the caption and the reactions. A hidden part takes no room.
+    /// KHANDAQ (28.11.2026): the quote of the message a file sent as a reply answers, over the attachment, as over a
+    /// text reply. It stands in the body only while the file answers a message (placeReplyQuote).
+    let replyQuoteView = ChatReplyQuoteView()
+    /// The attachment, top to bottom: the quote of a reply, the preview or the voice note, the file row (under them,
+    /// only the transfer), the caption and the reactions. A hidden part takes no room.
     private let body = UIStackView()
     private let previewHolder = UIView()
     private let videoBadge = UIView()
@@ -172,6 +175,10 @@ class ChatGenericFileCell: ChatMovableDateCell {
         voiceMessageView.isHidden = !playsInline
         configureVoiceMessagePresentation(fileModel: fileModel, theme: theme)
 
+        replyQuoteView.bind(meta: fileModel.replyMeta, theme: theme)
+        replyQuoteView.onTap = fileModel.onReplyQuoteTap
+        placeReplyQuote()
+
         // KHANDAQ: the caption sent with a photo; none for a voice note.
         let caption = isVoice ? nil : fileModel.caption
         captionLabel.text = caption
@@ -198,6 +205,21 @@ class ChatGenericFileCell: ChatMovableDateCell {
         alignEntryMeta()
 
         refreshSpokenText()
+    }
+
+    /// Puts the quote on top of the body while it shows, and takes it out of the body otherwise. Kept hidden in the
+    /// stack, its zero height left the Pause and Cancel of a file on the way laid out at a stale width.
+    private func placeReplyQuote() {
+        let shows = !replyQuoteView.isHidden
+        if shows, replyQuoteView.superview !== body {
+            body.insertArrangedSubview(replyQuoteView, at: 0)
+            // The gap a text reply has under its quote (BubbleView).
+            body.setCustomSpacing(KQSpace.x4, after: replyQuoteView)
+        }
+        else if !shows, replyQuoteView.superview === body {
+            body.removeArrangedSubview(replyQuoteView)
+            replyQuoteView.removeFromSuperview()
+        }
     }
 
     /// KHANDAQ (owner, 28.11.2026): the time stands level with the bottom of the attachment, over the reactions.
@@ -263,6 +285,8 @@ class ChatGenericFileCell: ChatMovableDateCell {
             self?.onReactionsTap?()
         }
 
+        replyQuoteView.useTranscriptStyle()
+
         body.axis = .vertical
         body.alignment = .fill
         body.spacing = KQSpace.x6
@@ -309,6 +333,7 @@ class ChatGenericFileCell: ChatMovableDateCell {
         loadingView.isUserInteractionEnabled = !editing
         fileRow.isUserInteractionEnabled = !editing
         voiceMessageView.isUserInteractionEnabled = !editing
+        replyQuoteView.isUserInteractionEnabled = !editing
     }
 
     func updateProgress(_ progress: CGFloat) {
@@ -496,6 +521,10 @@ private extension ChatGenericFileCell {
         var value: [String] = []
         if let marks = transcriptMarksSpoken {
             value.append(marks)
+        }
+        // KHANDAQ (28.11.2026): a file sent as a reply says whom and what it answers first, as a text reply does.
+        if let quote = MessageReplyHelper.spokenQuote(model.replyMeta) {
+            value.append(quote)
         }
         if model.isVoiceMessage {
             value.append(String(localized: "air_voice_spoken"))

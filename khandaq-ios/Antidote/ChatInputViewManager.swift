@@ -50,6 +50,14 @@ class ChatInputViewManager: NSObject {
 
     var outgoingTextComposer: ((String) -> String)?
 
+    /// KHANDAQ (28.11.2026): the reply a file sent now carries, once per send, at the person's action (a voice note
+    /// recorded, Send under a picked file or on the preview): it closes the reply bar and gives the header the first
+    /// file of the send goes with (ChatReplyController.takeFileReplyHeader); nil while no reply is chosen.
+    var fileReplyHeaderTaker: (() -> String?)?
+    /// KHANDAQ (28.11.2026): while a message of yours is edited in the field, the send button saves it and the draft
+    /// of the chat stays the one the field held before (ChatMessageEditor).
+    weak var messageEditor: ChatMessageEditor?
+
     // KHANDAQ design (Figma): set by the chat controller to share the current location once from the
     // "+" attachment menu. When nil (e.g. groups), the Геолокация item is hidden.
     var onShareLocation: (() -> Void)?
@@ -155,6 +163,10 @@ extension ChatInputViewManager: ChatInputViewDelegate {
     }
 
     func chatInputViewSendButtonPressed(_ view: ChatInputView) {
+        if let editor = messageEditor, editor.isEditing {
+            editor.submit()
+            return
+        }
         let text = view.text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else {
             return
@@ -250,7 +262,9 @@ extension ChatInputViewManager: ChatInputViewDelegate {
     func chatInputViewTextDidChange(_ view: ChatInputView) {
         // KHANDAQ (ideas 1): Settings > Privacy > Show that I'm typing; never from the Saved chat. The
         // "not typing" of endUserInteraction still goes: toxcore sends it only after a "typing" left.
-        if AirTypingGate.mayAnnounce(typingOn: UserDefaultsManager().sendTypingIndicator, isSaved: chat.isSavedMessages) {
+        // KHANDAQ (28.11.2026): an edit is not a new message on its way.
+        if messageEditor?.isEditing != true,
+           AirTypingGate.mayAnnounce(typingOn: UserDefaultsManager().sendTypingIndicator, isSaved: chat.isSavedMessages) {
             try? submanagerChats.setIsTyping(true, in: chat)
         }
         inactivityTimer?.invalidate()
@@ -301,14 +315,16 @@ extension ChatInputViewManager: ChatInputViewDelegate {
                 VoiceDebugHUD.shared.log("✖︎ no file from recorder → nothing sent")
                 return
             }
+            // KHANDAQ (28.11.2026): a voice note recorded with the reply bar open answers that message.
+            let replyHeader = self.fileReplyHeaderTaker?()
             if self.chat.isSavedMessages {
                 VoiceDebugHUD.shared.log("→ Saved: storing copy")
-                self.storeSavedFileByCopying(atPath: url.path, fileName: url.lastPathComponent)
+                self.storeSavedFileByCopying(atPath: url.path, fileName: url.lastPathComponent, replyHeader: replyHeader)
                 try? FileManager.default.removeItem(at: url)
                 return
             }
             VoiceDebugHUD.shared.log("→ sendFile to friend…")
-            self.submanagerFiles.sendFile(atPath: url.path, moveToUploads: true, to: self.chat) { error in
+            self.submanagerFiles.sendFile(atPath: url.path, moveToUploads: true, replyHeader: replyHeader, to: self.chat) { error in
                 VoiceDebugHUD.shared.log("✖︎ sendFile error: \(error.localizedDescription)")
                 handleErrorWithType(.sendFileToFriend, error: error as NSError)
             }
@@ -413,7 +429,8 @@ extension ChatInputViewManager {
         inactivityTimer?.invalidate()
 
         if let inputView = inputView {
-            submanagerObjects.change(chat, enteredText: inputView.text)
+            // KHANDAQ (28.11.2026): while the field holds an edit, the draft is what it held before.
+            submanagerObjects.change(chat, enteredText: messageEditor?.draftWhileEditing ?? inputView.text)
         }
     }
 }
@@ -433,7 +450,7 @@ extension ChatInputViewManager: UIDocumentPickerDelegate {
 
         // KHANDAQ (#135): send the picked audio file. Saved Messages stores it locally.
         if chat.isSavedMessages {
-            storeSavedFileByCopying(atPath: url.path, fileName: url.lastPathComponent)
+            storeSavedFileByCopying(atPath: url.path, fileName: url.lastPathComponent, replyHeader: fileReplyHeaderTaker?())
             return
         }
 
@@ -460,7 +477,7 @@ extension ChatInputViewManager: UIDocumentPickerDelegate {
                 url.stopAccessingSecurityScopedResource()
             }
         }
-        submanagerFiles.sendFile(atPath: url.path, moveToUploads: true, to: chat) { error in
+        submanagerFiles.sendFile(atPath: url.path, moveToUploads: true, replyHeader: fileReplyHeaderTaker?(), to: chat) { error in
             handleErrorWithType(.sendFileToFriend, error: error as NSError)
         }
     }
@@ -479,13 +496,18 @@ extension ChatInputViewManager {
         return dir
     }
 
-    /// A file already in the folder of Saved files, recorded as a message of the Saved Messages `chat`.
-    static func recordSavedFile(atPath path: String, fileName: String, to chat: OCTChat, objects: OCTSubmanagerObjects) {
+    /// A file already in the folder of Saved files, recorded as a message of the Saved Messages `chat`; with
+    /// `replyHeader` (KHANDAQ 28.11.2026), kept with the reply bar open, it answers that message.
+    static func recordSavedFile(atPath path: String, fileName: String, to chat: OCTChat, objects: OCTSubmanagerObjects,
+                                replyHeader: String? = nil) {
         let size = (try? FileManager.default.attributesOfItem(atPath: path)[.size] as? NSNumber)??.int64Value ?? 0
         let uti = (fileName as NSString).pathExtension.isEmpty ? nil :
             UTTypeCreatePreferredIdentifierForTag(kUTTagClassFilenameExtension,
                                                   (fileName as NSString).pathExtension as CFString, nil)?.takeRetainedValue() as String?
-        objects.addSavedFileMessage(withPath: path, fileName: fileName, fileSize: size, fileUTI: uti, to: chat)
+        let message: OCTMessageAbstract? = objects.addSavedFileMessage(withPath: path, fileName: fileName, fileSize: size, fileUTI: uti, to: chat)
+        if let replyHeader = replyHeader, let message = message {
+            objects.setReplyHeader(replyHeader, onSavedFileMessage: message)
+        }
     }
 }
 
@@ -564,10 +586,12 @@ fileprivate extension ChatInputViewManager {
         showMediaPickFailed()
     }
 
-    /// `completion` runs on the main queue once the video went, failed or was cancelled (true).
-    func enqueueVideoSend(from sourceURL: URL, caption: String = "", completion: ((_ cancelled: Bool) -> Void)? = nil) {
+    /// `completion` runs on the main queue once the video went, failed or was cancelled (true). `replyHeader`: the
+    /// reply the video answers (KHANDAQ 28.11.2026, fileReplyHeaderTaker).
+    func enqueueVideoSend(from sourceURL: URL, caption: String = "", replyHeader: String? = nil,
+                          completion: ((_ cancelled: Bool) -> Void)? = nil) {
         guard !isVideoSendInProgress else {
-            showVideoSendError(VideoSendError.busy, retryURL: sourceURL)
+            showVideoSendError(VideoSendError.busy, retryURL: sourceURL, replyHeader: replyHeader)
             completion?(false)
             return
         }
@@ -605,9 +629,9 @@ fileprivate extension ChatInputViewManager {
 
                 switch result {
                 case .success(let preparedURL):
-                    self.sendPreparedVideo(at: preparedURL, caption: caption)
+                    self.sendPreparedVideo(at: preparedURL, caption: caption, replyHeader: replyHeader)
                 case .failure(let error):
-                    self.showVideoSendError(error, retryURL: sourceURL)
+                    self.showVideoSendError(error, retryURL: sourceURL, replyHeader: replyHeader)
                 }
 
                 completion?(false)
@@ -627,7 +651,8 @@ fileprivate extension ChatInputViewManager {
         VideoSendProgressOverlay.shared.hide(banner: videoSend.banner)
     }
 
-    func enqueueVideoSendSequence(_ videos: [(url: URL, fileName: String?)], caption: String = "") {
+    /// `replyHeader` goes with the first video only (KHANDAQ 28.11.2026: the first file of a send carries the reply).
+    func enqueueVideoSendSequence(_ videos: [(url: URL, fileName: String?)], caption: String = "", replyHeader: String? = nil) {
         guard !videos.isEmpty else {
             if !caption.isEmpty {
                 sendCaptionMessage(caption)
@@ -643,7 +668,7 @@ fileprivate extension ChatInputViewManager {
             for (index, video) in videos.enumerated() {
                 // #204-B: prefer the original picked name over the UUID staging name.
                 let name = video.fileName ?? video.url.lastPathComponent
-                if !storeSavedFileByCopying(atPath: video.url.path, fileName: name) {
+                if !storeSavedFileByCopying(atPath: video.url.path, fileName: name, replyHeader: index == 0 ? replyHeader : nil) {
                     showMediaPickFailed()
                 }
                 if index == videos.count - 1 {
@@ -657,6 +682,7 @@ fileprivate extension ChatInputViewManager {
         }
 
         var remaining = videos
+        var reply = replyHeader
         // KHANDAQ (review 0.2.56): the sequence does not keep the screen. It did, so a screen that went
         // away stopped none of its videos, and the next one was put up on a screen no longer there.
         func sendNext(with manager: ChatInputViewManager) {
@@ -666,7 +692,9 @@ fileprivate extension ChatInputViewManager {
             let video = remaining.removeFirst()
             // The last video carries the caption so it lands right after that video's file message.
             let itemCaption = remaining.isEmpty ? caption : ""
-            manager.enqueueVideoSend(from: video.url, caption: itemCaption) { [weak manager] cancelled in
+            let itemReply = reply
+            reply = nil
+            manager.enqueueVideoSend(from: video.url, caption: itemCaption, replyHeader: itemReply) { [weak manager] cancelled in
                 guard !cancelled, let manager = manager else {
                     return
                 }
@@ -676,7 +704,7 @@ fileprivate extension ChatInputViewManager {
         sendNext(with: self)
     }
 
-    func sendPreparedVideo(at url: URL, caption: String = "") {
+    func sendPreparedVideo(at url: URL, caption: String = "", replyHeader: String? = nil) {
         let path = url.path
         videoSendQueue.async { [weak self] in
             guard let self = self else {
@@ -686,14 +714,14 @@ fileprivate extension ChatInputViewManager {
             DispatchQueue.main.async {
                 let trimmed = caption.trimmingCharacters(in: .whitespacesAndNewlines)
                 if self.chat.isSavedMessages {
-                    self.storeSavedFileByCopying(atPath: path, fileName: url.lastPathComponent)
+                    self.storeSavedFileByCopying(atPath: path, fileName: url.lastPathComponent, replyHeader: replyHeader)
                     if !trimmed.isEmpty, let message = self.submanagerObjects.addSavedTextMessage(trimmed, to: self.chat) {
                         self.submanagerObjects.markMessage(asCaption: message)
                     }
                     return
                 }
                 // sendFile creates the file message synchronously, so the caption sent right after pairs.
-                self.submanagerFiles.sendFile(atPath: path, moveToUploads: true, to: self.chat) { error in
+                self.submanagerFiles.sendFile(atPath: path, moveToUploads: true, replyHeader: replyHeader, to: self.chat) { error in
                     handleErrorWithType(.sendFileToFriend, error: error as NSError)
                 }
                 if !trimmed.isEmpty {
@@ -703,11 +731,12 @@ fileprivate extension ChatInputViewManager {
         }
     }
 
-    func showVideoSendError(_ error: Error, retryURL: URL?) {
+    /// `replyHeader`: the reply of the video, which goes with it again on Retry.
+    func showVideoSendError(_ error: Error, retryURL: URL?, replyHeader: String? = nil) {
         let message = (error as? LocalizedError)?.errorDescription ?? String(localized: "video_send_preparation_failed")
         let retryBlock: (() -> Void)? = retryURL.map { url in
             { [weak self] in
-                self?.enqueueVideoSend(from: url)
+                self?.enqueueVideoSend(from: url, replyHeader: replyHeader)
             }
         }
 
@@ -721,7 +750,7 @@ fileprivate extension ChatInputViewManager {
     /// KHANDAQ (large media): the JPEG is encoded off the main queue (a full-size photo takes a
     /// noticeable moment, and the preview hands over up to ten); the file message is created on the main
     /// queue after the ones before it. `completion` runs there after it, unless the chat is gone by then.
-    func sendImageData(_ image: UIImage, fileName: String?, completion: (() -> Void)? = nil) {
+    func sendImageData(_ image: UIImage, fileName: String?, replyHeader: String? = nil, completion: (() -> Void)? = nil) {
         imageEncodeQueue.async {
             let data = autoreleasepool {
                 UIImageJPEGRepresentation(image, 0.9)
@@ -731,7 +760,7 @@ fileprivate extension ChatInputViewManager {
                     return
                 }
                 if let data = data {
-                    self.sendFileData(data, fileName: Self.normalizedImageFileName(fileName))
+                    self.sendFileData(data, fileName: Self.normalizedImageFileName(fileName), replyHeader: replyHeader)
                 }
                 else {
                     self.showMediaPickFailed()
@@ -741,32 +770,32 @@ fileprivate extension ChatInputViewManager {
         }
     }
 
-    func sendFileData(_ data: Data, fileName: String) {
+    func sendFileData(_ data: Data, fileName: String, replyHeader: String? = nil) {
         if chat.isSavedMessages {
             guard let dir = Self.savedFilesDirectory() else { return }
             let dest = dir.appendingPathComponent("\(UUID().uuidString)_\(fileName)")
             guard (try? data.write(to: dest)) != nil else { return }
-            storeSavedFile(atPath: dest.path, fileName: fileName)
+            storeSavedFile(atPath: dest.path, fileName: fileName, replyHeader: replyHeader)
             return
         }
 
-        submanagerFiles.send(data, withFileName: fileName, to: chat) { (error: Error) in
+        submanagerFiles.send(data, withFileName: fileName, replyHeader: replyHeader, to: chat) { (error: Error) in
             handleErrorWithType(.sendFileToFriend, error: error as NSError)
         }
     }
 
     /// Copy `path` into the persistent saved dir and record a local file message. Returns true if stored.
     @discardableResult
-    func storeSavedFileByCopying(atPath path: String, fileName: String) -> Bool {
+    func storeSavedFileByCopying(atPath path: String, fileName: String, replyHeader: String? = nil) -> Bool {
         guard let dir = Self.savedFilesDirectory() else { return false }
         let dest = dir.appendingPathComponent("\(UUID().uuidString)_\(fileName)")
         guard (try? FileManager.default.copyItem(atPath: path, toPath: dest.path)) != nil else { return false }
-        storeSavedFile(atPath: dest.path, fileName: fileName)
+        storeSavedFile(atPath: dest.path, fileName: fileName, replyHeader: replyHeader)
         return true
     }
 
-    private func storeSavedFile(atPath path: String, fileName: String) {
-        Self.recordSavedFile(atPath: path, fileName: fileName, to: chat, objects: submanagerObjects)
+    private func storeSavedFile(atPath path: String, fileName: String, replyHeader: String? = nil) {
+        Self.recordSavedFile(atPath: path, fileName: fileName, to: chat, objects: submanagerObjects, replyHeader: replyHeader)
     }
 
     func sendImageFromPHAsset(_ asset: PHAsset, fallbackFileName: String?) {
@@ -1002,6 +1031,9 @@ fileprivate extension ChatInputViewManager {
 
     func sendConfirmedPreviewItems(_ items: [MediaSendPreviewItem], caption: String) {
         let trimmedCaption = caption.trimmingCharacters(in: .whitespacesAndNewlines)
+        // KHANDAQ (28.11.2026): with the reply bar open the first file of the send answers that message: the first
+        // photo, the first video when there is none; the caption goes as a plain text (sendCaptionMessage).
+        let replyHeader = items.isEmpty ? nil : fileReplyHeaderTaker?()
 
         var images: [(image: UIImage, fileName: String?)] = []
         var videos: [(url: URL, fileName: String?)] = []
@@ -1027,7 +1059,7 @@ fileprivate extension ChatInputViewManager {
             }
 
             // Video prep is async — let the LAST video carry the caption so it follows the video's file message.
-            self.enqueueVideoSendSequence(videos, caption: trimmedCaption)
+            self.enqueueVideoSendSequence(videos, caption: trimmedCaption, replyHeader: images.isEmpty ? replyHeader : nil)
         }
 
         guard let last = images.indices.last else {
@@ -1035,12 +1067,15 @@ fileprivate extension ChatInputViewManager {
             return
         }
         for (index, photo) in images.enumerated() {
-            sendImageData(photo.image, fileName: photo.fileName, completion: index == last ? afterPhotos : nil)
+            sendImageData(photo.image, fileName: photo.fileName, replyHeader: index == 0 ? replyHeader : nil,
+                          completion: index == last ? afterPhotos : nil)
         }
     }
 
+    /// KHANDAQ (28.11.2026): the caption of media goes as a plain text: a reply chosen for the send went with its
+    /// first file (fileReplyHeaderTaker), and the composer of the field, which puts a reply's header in, is not asked.
     func sendCaptionMessage(_ text: String) {
-        let outgoing = outgoingTextComposer?(text) ?? text
+        let outgoing = text
 
         // Saved Messages: friend-less local chat — store + flag locally, no Tox send.
         if chat.isSavedMessages {

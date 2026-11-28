@@ -43,6 +43,75 @@ class ChatIncomingFileCellSnapshotTest: CellSnapshotTest {
         verifyFileCell(ChatIncomingFileCell(), model: model)
     }
 
+    /// KHANDAQ (28.11.2026, groups-2811 SPEC item 2): a voice note sent as a reply has the quote of the message it
+    /// answers over it, as a text reply has.
+    func testVoiceNoteSentAsAReplyQuotesItsMessage() {
+        let model = fileEntry(ChatIncomingFileCellModel(), state: .done, name: "voice.m4a", bytes: 48_000, uti: "com.apple.m4a-audio")
+        model.isVoiceMessage = true
+        model.voiceDuration = 14
+        model.replyMeta = replyQuote()
+        verifyFileCell(ChatIncomingFileCell(), model: model)
+    }
+
+    /// VoiceOver says whom and what the voice note answers before it says the note.
+    func testAVoiceNoteSentAsAReplySaysWhatItAnswersFirst() throws {
+        let model = fileEntry(ChatIncomingFileCellModel(), state: .done, name: "voice.m4a", bytes: 48_000, uti: "com.apple.m4a-audio")
+        model.isVoiceMessage = true
+        model.voiceDuration = 14
+        model.replyMeta = replyQuote()
+        let cell = ChatIncomingFileCell()
+        cell.setupWithTheme(theme, model: model)
+        layoutAsTheLogDoes(cell)
+
+        let quote = try XCTUnwrap(MessageReplyHelper.spokenQuote(replyQuote()))
+        XCTAssertTrue(quote.contains("Yusuf") && quote.contains("Are we still on for tonight?"), quote)
+        let value = (cell.accessibilityElements?.first as? UIAccessibilityElement)?.accessibilityValue ?? ""
+        XCTAssertTrue(value.hasPrefix(quote + ", " + String(localized: "air_voice_spoken")), "VoiceOver says: \(value)")
+    }
+
+    /// A file on the way keeps Pause and Cancel side by side, alone, with a reply and in a cell that showed a reply
+    /// before: a quote kept hidden in the body left them laid out at a stale width, Cancel at the far end.
+    func testPauseAndCancelStaySideBySideWithAndWithoutAReply() throws {
+        let reused = ChatIncomingFileCell()
+        for (cell, replies) in [(ChatIncomingFileCell(), [false]), (ChatIncomingFileCell(), [true]), (reused, [true, false])] {
+            for reply in replies {
+                let model = fileEntry(ChatIncomingFileCellModel(), state: .loading)
+                model.replyMeta = reply ? replyQuote() : nil
+                cell.setupWithTheme(theme, model: model)
+                let progressObject = MockedChatProgressProtocol()
+                cell.progressObject = progressObject
+                progressObject.updateProgress?(0.43)
+                layoutAsTheLogDoes(cell)
+            }
+            let what = replies.map { $0 ? "a reply" : "a file" }.joined(separator: " after ")
+            let pause = try XCTUnwrap(firstView(in: cell, identifier: "air.file.pause"), what)
+            let cancel = try XCTUnwrap(firstView(in: cell, identifier: "air.file.cancel"), what)
+            let pauseFits = pause.systemLayoutSizeFitting(UILayoutFittingCompressedSize).width
+            XCTAssertEqual(pause.bounds.width, pauseFits, accuracy: 0.5, "Pause hugs its word: \(what)")
+            let gap = cancel.convert(cancel.bounds, to: cell).minX - pause.convert(pause.bounds, to: cell).maxX
+            XCTAssertEqual(gap, KQSpace.x16, accuracy: 0.5, "Cancel follows Pause: \(what)")
+        }
+    }
+
+    private func firstView(in root: UIView, identifier: String) -> UIView? {
+        if root.accessibilityIdentifier == identifier {
+            return root
+        }
+        for view in root.subviews {
+            if let found = firstView(in: view, identifier: identifier) {
+                return found
+            }
+        }
+        return nil
+    }
+
+    private func replyQuote() -> MessageReplyHelper.ReplyMeta {
+        var meta = MessageReplyHelper.ReplyMeta()
+        meta.senderName = "Yusuf"
+        meta.previewText = "Are we still on for tonight?"
+        return meta
+    }
+
     func testVoiceNoteWaitsForAccept() {
         let model = fileEntry(ChatIncomingFileCellModel(), state: .waitingConfirmation, name: "voice.m4a", bytes: 48_000, uti: "com.apple.m4a-audio")
         model.isVoiceMessage = true

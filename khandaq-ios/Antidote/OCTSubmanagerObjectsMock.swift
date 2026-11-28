@@ -109,4 +109,8 @@ class OCTSubmanagerObjectsMock: NSObject, OCTSubmanagerObjects {
     func markMessage(asCaption message: OCTMessageAbstract!) {
         // nop
     }
+
+    func setReplyHeader(_ replyHeader: String!, onSavedFileMessage message: OCTMessageAbstract!) {
+        // nop: the demo world keeps no files of Saved Messages (addSavedFileMessage).
+    }
 }

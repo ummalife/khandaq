@@ -418,6 +418,14 @@ enum AirComposeLimit {
         return String(localized: "air_compose_parts_format", parts(of: text, head: head, maxBytes: maxBytes).count)
     }
 
+    /// KHANDAQ (28.11.2026): what the counter says while a message of yours is edited in the field: an edit goes whole,
+    /// in one packet of at most `maxBytes` with `head` (the markup it keeps in front of the body), never in parts. nil
+    /// while there is plenty of room, the room left once only a tenth remains, then by how much it is over.
+    static func editCounterText(for body: String, head: String, maxBytes: Int = Int(kOCTMaxEditTextBytes)) -> String? {
+        let left = maxBytes - head.utf8.count - body.utf8.count
+        return Double(left) < Double(maxBytes) * 0.1 ? counterText(remaining: left) : nil
+    }
+
     /// A text that does not fit one message, in parts that do, in order. A part ends at a line break or
     /// a space when one lies in its second half, otherwise after the last whole character that fits;
     /// only a single character longer than a message (a letter under hundreds of marks) is cut, between

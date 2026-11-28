@@ -89,6 +89,8 @@ class ChatGroupController: PortraitChatController {
     fileprivate var incomingVideoPollTimer: Timer?
     fileprivate var incomingVideoActivityObserver: NSObjectProtocol?
     let replyController = ChatReplyController()
+    /// KHANDAQ (28.11.2026): a message of yours edited in the field (viewDidLoad).
+    var messageEditor: ChatMessageEditor!
     /// KHANDAQ (0.2.65): the flick toward the end edge that leaves the conversation from anywhere on it.
     fileprivate var flickBack: ChatFlickBack?
 
@@ -344,6 +346,40 @@ class ChatGroupController: PortraitChatController {
             self.replyController.savePending(forChatId: self.chat.uniqueIdentifier)
             return composed
         }
+        // KHANDAQ (28.11.2026): the caption of media names the members it mentions and goes without a reply's header:
+        // a reply chosen for the send went with its first file (packet 0x45).
+        inputViewManager?.captionTextComposer = { [weak self] text in
+            return self?.textWithMentionBlock(text) ?? text
+        }
+        inputViewManager?.fileReplyHeaderTaker = { [weak self] in
+            guard let self = self else {
+                return nil
+            }
+            let header = self.replyController.takeFileReplyHeader()
+            self.replyController.savePending(forChatId: self.chat.uniqueIdentifier)
+            self.updateGroupComposeLimit()
+            return header
+        }
+        // KHANDAQ (28.11.2026): an own message is edited in the field; the send button saves it there.
+        messageEditor = ChatMessageEditor(inputView: chatInputView,
+                                          replyController: replyController,
+                                          theme: theme,
+                                          message: { [weak self] id in
+                                              self?.submanagerObjects.object(withUniqueIdentifier: id, for: .messageAbstract) as? OCTMessageAbstract
+                                          },
+                                          save: { [weak self] message, text in
+                                              guard let self = self else {
+                                                  return
+                                              }
+                                              self.submanagerGroups.editGroupMessage(message, in: self.chat, newText: text)
+                                          })
+        messageEditor.onRefused = { [weak self] notice in
+            guard let self = self else {
+                return
+            }
+            AirToast.show(notice, in: self.view, above: self.replyController.previewView)
+        }
+        inputViewManager?.messageEditor = messageEditor
 
         ngcVideoOverlay.onQualityToggle = { [weak self] in
             guard let self = self, self.submanagerGroups.isGroupLiveVideoActive() else {
@@ -906,6 +942,8 @@ class ChatGroupController: PortraitChatController {
         }
         if readOnly {
             _ = chatInputView.resignFirstResponder()
+            // KHANDAQ (28.11.2026): an edit cannot be saved from here now; the field gets its draft back.
+            messageEditor?.cancel()
             replyController.clear()
             tableViewToChatInputConstraint.deactivate()
             tableToReadOnlyConstraint.activate()
@@ -1094,9 +1132,10 @@ extension ChatGroupController: UITableViewDataSource {
 
         if message.isOutgoing() {
             model.isOutgoing = true
-            // KHANDAQ (#208): own group text with a shared message_id is editable (not replies/location).
-            let editIdOK = (message.messageText?.messageId ?? 0) != 0
-            model.canEdit = editIdOK && model.replyMeta == nil && !model.hasLocation
+            // KHANDAQ (#208): own group text with a shared message_id is editable, not a location. KHANDAQ (28.11.2026): a
+            // reply or a message that mentions members too, its markup kept (ChatMessageEditor), within 48 hours of
+            // sending, and not a private message to one member (ChatMessageEditRules).
+            model.canEdit = ChatMessageEditRules.canEditGroupMessage(message)
             model.status = AirGroupTranscript.status(pending: message.groupPendingSend,
                                                      delivered: message.messageText?.isDelivered ?? false,
                                                      confirmations: message.messageText?.groupSyncConfirmations ?? 0)
@@ -1517,6 +1556,12 @@ private extension ChatGroupController {
             model.caption = nil
         }
 
+        // KHANDAQ (28.11.2026): a file sent as a reply quotes the message it answers, as a text reply does.
+        model.replyMeta = deletedReplyTargets.marked(MessageReplyHelper.parse(messageFile.replyHeader).reply,
+                                                     of: message,
+                                                     in: messages)
+        attachReplyQuoteHandler(to: model, messages: messages)
+
         let isVoice = VoiceMessageHelper.isVoiceMessage(fileName: messageFile.fileName,
                                                         filePath: messageFile.filePath())
         model.isVoiceMessage = isVoice
@@ -1754,7 +1799,8 @@ private extension ChatGroupController {
     }
 
     func saveEnteredText() {
-        let text = chatInputView.text
+        // KHANDAQ (28.11.2026): while the field holds an edit, the draft is what it held before.
+        let text = messageEditor?.draftWhileEditing ?? chatInputView.text
         submanagerObjects.change(chat, enteredText: text.isEmpty ? nil : text)
     }
 

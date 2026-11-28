@@ -175,6 +175,8 @@ class ChatPrivateController: PortraitChatController {
 
     fileprivate var chatInputViewManager: ChatInputViewManager!
     fileprivate let replyController = ChatReplyController()
+    /// KHANDAQ (28.11.2026): a message of yours edited in the field (createInputView).
+    fileprivate var messageEditor: ChatMessageEditor!
 
     fileprivate var tableViewTapGestureRecognizer: UITapGestureRecognizer!
     /// KHANDAQ (0.2.65): the flick toward the end edge that leaves the conversation from anywhere on it.
@@ -429,7 +431,7 @@ class ChatPrivateController: PortraitChatController {
         }
     }
 
-    fileprivate func attachReplyQuoteHandler(to model: ChatBaseTextCellModel) {
+    fileprivate func attachReplyQuoteHandler(to model: ChatReplyQuoting) {
         // KHANDAQ (inbox #10, 27.11): a quote of a deleted message leads nowhere; the nearest one of its time is another.
         guard let meta = model.replyMeta, !meta.targetDeleted else {
             model.onReplyQuoteTap = nil
@@ -954,12 +956,11 @@ extension ChatPrivateController: UITableViewDataSource {
                 outgoingModel.reactionChips = ChatReactionsFormat.chips(from: message.reactionsJSON)
                 attachReplyQuoteHandler(to: outgoingModel)
 
-                // KHANDAQ (#208): own text with a msgV3 hash is editable — but not replies (would
-                // corrupt the reply wire header, matching Android) nor location messages.
+                // KHANDAQ (#208): own text with a msgV3 hash is editable, not a location. KHANDAQ (28.11.2026): a reply
+                // too, its header kept as it is (ChatMessageEditor), within 48 hours of sending (ChatMessageEditRules).
                 // KHANDAQ: Saved Messages rows never get a msgV3 hash (no peer to ACK), so gating Edit on a
                 // 64-char hash hid the Edit action there. Saved edits are local-only, so allow them regardless.
-                let editHashOK = chat.isSavedMessages || (messageText.msgv3HashHex ?? "").count == 64
-                outgoingModel.canEdit = editHashOK && outgoingModel.replyMeta == nil && !outgoingModel.hasLocation
+                outgoingModel.canEdit = ChatMessageEditRules.canEdit(message, inSavedMessages: chat.isSavedMessages)
                 // KHANDAQ (#H2): the «изменено» marker is rendered as a small dim suffix by the cell
                 // (see ChatBaseTextCell), NOT appended to the text — so it reads as a system note, not
                 // as if the sender typed it.
@@ -1616,40 +1617,16 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
         presentMessageEditor(for: messageEntry(atDisplayIndex: indexPath.row).message)
     }
 
-    /// The inline editor of an own text, for the log and for a message waiting in the tray. `draft` and
-    /// `notice` bring it back with the words typed and why they were not saved.
-    fileprivate func presentMessageEditor(for message: OCTMessageAbstract, draft: String? = nil, notice: String? = nil) {
-        guard !message.isInvalidated, message.messageText != nil else {
+    /// The editor of an own text, for the log and for a message waiting in the tray. KHANDAQ (28.11.2026): in the field,
+    /// with the "Editing" bar over it (ChatMessageEditor); it was a one-line alert. The rules are asked again here: the
+    /// 48 hours may have run out since the menu was drawn.
+    fileprivate func presentMessageEditor(for message: OCTMessageAbstract) {
+        guard ChatMessageEditRules.canEdit(message, inSavedMessages: chat.isSavedMessages),
+              let text = message.messageText?.text else {
+            AirToast.show(String(localized: "air_tray_edit_unavailable"), in: view, above: replyController.previewView)
             return
         }
-        let current = message.messageText?.text ?? ""
-
-        let alert = UIAlertController(title: String(localized: "chat_edit_action"), message: notice, preferredStyle: .alert)
-        alert.addTextField { textField in
-            textField.text = draft ?? current
-            textField.autocapitalizationType = .sentences
-            textField.clearButtonMode = .whileEditing
-        }
-        alert.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
-        alert.addAction(UIAlertAction(title: String(localized: "message_edit_save"), style: .default) { [weak self, weak alert] _ in
-            guard let self = self, let newText = alert?.textFields?.first?.text else {
-                return
-            }
-            let trimmed = newText.trimmingCharacters(in: .whitespacesAndNewlines)
-            if trimmed.isEmpty || trimmed == current {
-                return
-            }
-            // KHANDAQ (audit #11): message may have been retracted by the peer while the edit alert was
-            // open — an invalidated Realm object throws an uncatchable RLMException on use.
-            guard !message.isInvalidated else { return }
-            // KHANDAQ (ideas 1): longer than an edit can carry: the editor comes back with the words, to shorten.
-            if trimmed.utf8.count > Int(kOCTMaxEditTextBytes) {
-                self.presentMessageEditor(for: message, draft: newText, notice: String(localized: "chat_edit_too_long"))
-                return
-            }
-            self.submanagerChats.editMessage(message, newText: trimmed)
-        })
-        present(alert, animated: true, completion: nil)
+        messageEditor.begin(message, parts: MessageReplyHelper.editableParts(text), isSaved: chat.isSavedMessages)
     }
 
     // KHANDAQ (#192): quick reaction bar — one tap toggles the own reaction on the message
@@ -2015,6 +1992,34 @@ private extension ChatPrivateController {
             LocationSharingCoordinator.shared.shareCurrentLocationOnce(to: self)
         }
         replyController.install(in: view, above: chatInputView, theme: theme)
+        // KHANDAQ (28.11.2026): an own message is edited in the field; the send button saves it there.
+        messageEditor = ChatMessageEditor(inputView: chatInputView,
+                                          replyController: replyController,
+                                          theme: theme,
+                                          message: { [weak self] id in
+                                              self?.submanagerObjects.object(withUniqueIdentifier: id, for: .messageAbstract) as? OCTMessageAbstract
+                                          },
+                                          save: { [weak self] message, text in
+                                              self?.submanagerChats.editMessage(message, newText: text)
+                                          })
+        messageEditor.onRefused = { [weak self] notice in
+            guard let self = self else {
+                return
+            }
+            AirToast.show(notice, in: self.view, above: self.replyController.previewView)
+        }
+        chatInputViewManager.messageEditor = messageEditor
+        // KHANDAQ (28.11.2026): a file sent with the reply bar open carries the reply (objcTox packet 191).
+        chatInputViewManager.fileReplyHeaderTaker = { [weak self] in
+            guard let self = self else {
+                return nil
+            }
+            let header = self.replyController.takeFileReplyHeader()
+            // As for a text: the kept reply goes too, or it would come back with the next visit.
+            self.replyController.savePending(forChatId: self.chat.uniqueIdentifier)
+            self.updateComposeLimit()
+            return header
+        }
 
         // KHANDAQ (redesign stage 2): the composer of the design system (one framed field, the send
         // button of the same height, the line about what happens to the message), and refused texts
@@ -2683,6 +2688,12 @@ private extension ChatPrivateController {
         else {
             model.caption = nil
         }
+
+        // KHANDAQ (28.11.2026): a file sent as a reply quotes the message it answers, as a text reply does.
+        model.replyMeta = deletedReplyTargets.marked(MessageReplyHelper.parse(message.messageFile?.replyHeader).reply,
+                                                     of: message,
+                                                     in: messages)
+        attachReplyQuoteHandler(to: model)
 
         // KHANDAQ (#15): render 1:1 voice notes as a player (parity with groups).
         let isVoice = VoiceMessageHelper.isVoiceMessage(fileName: message.messageFile?.fileName,
@@ -3736,13 +3747,9 @@ extension ChatPrivateController {
         return message
     }
 
-    /// Same rule as in the log: a text with a msgV3 hash, not a reply and not a location.
+    /// Same rule as in the log (ChatMessageEditRules): a text with a msgV3 hash, not a location; a reply too.
     fileprivate func canEditTrayMessage(_ message: OCTMessageAbstract) -> Bool {
-        guard let text = message.messageText?.text, (message.messageText?.msgv3HashHex ?? "").count == 64 else {
-            return false
-        }
-        let parsed = MessageReplyHelper.parse(text)
-        return parsed.reply == nil && LocationMessage.parse(parsed.bodyText) == nil
+        return ChatMessageEditRules.canEdit(message, inSavedMessages: chat.isSavedMessages)
     }
 
     fileprivate func presentTrayActions(id: String, source: UIView) {
@@ -3838,18 +3845,24 @@ extension ChatPrivateController {
         sheet.addAction(UIAlertAction(title: String(localized: "air_retry"), style: .default) { [weak self] _ in
             self?.retryFailedSend(id: id)
         })
-        // A reply goes back to the field only with its quote, which the field cannot take back; it can
-        // be sent again or dropped.
-        if parsed.reply == nil {
-            sheet.addAction(UIAlertAction(title: String(localized: "chat_edit_action"), style: .default) { [weak self] _ in
-                guard let self = self else {
-                    return
+        // KHANDAQ (28.11.2026): a reply goes back to the field with its quote back in the bar.
+        sheet.addAction(UIAlertAction(title: String(localized: "chat_edit_action"), style: .default) { [weak self] _ in
+            guard let self = self else {
+                return
+            }
+            AirFailedSends.shared.remove(id: id, fromChat: chatId)
+            self.messageEditor.cancel()
+            if var reply = parsed.reply {
+                // The header names you as the others know you; the bar says "yourself" (ChatReplyController).
+                let ownTail = MessageReplyHelper.pubkeyTail(self.submanagerUser?.publicKey)
+                if !ownTail.isEmpty, reply.senderPubkeyTail.caseInsensitiveCompare(ownTail) == .orderedSame {
+                    reply.localSenderName = String(localized: "chat_reply_self_name")
                 }
-                AirFailedSends.shared.remove(id: id, fromChat: chatId)
-                self.chatInputView.text = parsed.bodyText
-                _ = self.chatInputView.becomeFirstResponder()
-            })
-        }
+                self.replyController.resumeReply(reply, theme: self.theme)
+            }
+            self.chatInputView.text = parsed.bodyText
+            _ = self.chatInputView.becomeFirstResponder()
+        })
         sheet.addAction(UIAlertAction(title: String(localized: "air_tray_cancel"), style: .destructive) { _ in
             AirFailedSends.shared.remove(id: id, fromChat: chatId)
         })
@@ -3886,6 +3899,13 @@ extension ChatPrivateController {
             return
         }
         let text = chatInputView.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        // KHANDAQ (28.11.2026): an edit goes whole, in one packet with the markup it keeps; a note of Saved Messages
+        // takes any length.
+        if let edit = messageEditor?.session {
+            hintView.setCounter(text: edit.isSaved || text.isEmpty ? nil : AirComposeLimit.editCounterText(for: text, head: edit.parts.markup))
+            chatInputView.sendBlocked = false
+            return
+        }
         guard friend != nil, !chat.isSavedMessages, !text.isEmpty else {
             hintView.setCounter(remaining: nil)
             chatInputView.sendBlocked = false

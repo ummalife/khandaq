@@ -79,31 +79,38 @@ public class BootstrapHostResolverTest
     }
 
     @Test
-    public void a_name_that_found_nothing_is_asked_again_after_a_minute_and_a_found_one_after_half_an_hour()
+    public void a_name_that_found_nothing_is_asked_again_at_the_next_pass_and_a_found_one_after_half_an_hour()
     {
         final BootstrapHostResolver resolver = new BootstrapHostResolver(Runnable::run);
         final AtomicInteger lookups = new AtomicInteger();
         final List<List<String>> answers = Arrays.asList(Collections.<String>emptyList(),
                                                          Collections.singletonList("198.51.100.8"),
-                                                         Collections.<String>emptyList());
+                                                         Collections.<String>emptyList(),
+                                                         Collections.singletonList("198.51.100.18"));
         final BootstrapHostResolver.Lookup lookup = host -> answers.get(lookups.getAndIncrement());
 
+        // Rule 8: a lookup that found nothing is not kept; the next pass, a second later, asks again.
         assertTrue(resolver.addresses("relay.example.org", lookup, 0L).isEmpty());
-        assertTrue(resolver.addresses("relay.example.org", lookup, BootstrapHostResolver.RETRY_MS - 1).isEmpty());
-        assertEquals(1, lookups.get());
-        final long found = BootstrapHostResolver.RETRY_MS;
+        final long found = 1_000L;
         assertEquals(Collections.singletonList("198.51.100.8"), resolver.addresses("relay.example.org", lookup, found));
         assertEquals(2, lookups.get());
         resolver.addresses("relay.example.org", lookup, found + BootstrapHostResolver.FRESH_MS - 1);
         assertEquals(2, lookups.get());
-        // The refresh finds nothing (no network, say): the addresses found before stay.
+        // The refresh finds nothing (no network, say): the addresses found before stay, and the next pass asks again.
+        final long refresh = found + BootstrapHostResolver.FRESH_MS;
         assertEquals(Collections.singletonList("198.51.100.8"),
-                     resolver.addresses("relay.example.org", lookup, found + BootstrapHostResolver.FRESH_MS));
+                     resolver.addresses("relay.example.org", lookup, refresh));
         assertEquals(3, lookups.get());
+        assertEquals(Collections.singletonList("198.51.100.18"),
+                     resolver.addresses("relay.example.org", lookup, refresh + 1));
+        assertEquals(4, lookups.get());
+        // Found again, they are fresh for half an hour from then.
+        resolver.addresses("relay.example.org", lookup, refresh + BootstrapHostResolver.FRESH_MS);
+        assertEquals(4, lookups.get());
     }
 
     @Test
-    public void a_lookup_that_throws_finds_nothing_and_is_asked_again_later()
+    public void a_lookup_that_throws_finds_nothing_and_is_asked_again_at_the_next_pass()
     {
         final BootstrapHostResolver resolver = new BootstrapHostResolver(Runnable::run);
         final AtomicInteger lookups = new AtomicInteger();
@@ -112,7 +119,7 @@ public class BootstrapHostResolverTest
             throw new java.net.UnknownHostException(host);
         };
         assertTrue(resolver.addresses("gone.example.org", lookup, 0L).isEmpty());
-        assertTrue(resolver.addresses("gone.example.org", lookup, BootstrapHostResolver.RETRY_MS).isEmpty());
+        assertTrue(resolver.addresses("gone.example.org", lookup, 1L).isEmpty());
         assertEquals(2, lookups.get());
     }
 
@@ -143,15 +150,39 @@ public class BootstrapHostResolverTest
                 // what the executor's thread would have died of
             }
         }
-        assertTrue(resolver.addresses("odd.example.org", lookup, BootstrapHostResolver.RETRY_MS - 1).isEmpty());
         assertTrue(later.queued.isEmpty());
-        // Asked again in its time, as after any lookup that found nothing.
-        assertTrue(resolver.addresses("odd.example.org", lookup, BootstrapHostResolver.RETRY_MS).isEmpty());
+        // Asked again at the next pass, as after any lookup that found nothing.
+        assertTrue(resolver.addresses("odd.example.org", lookup, 1L).isEmpty());
         assertEquals(1, later.queued.size());
         later.runAll();
-        assertEquals(Collections.singletonList("198.51.100.12"),
-                     resolver.addresses("odd.example.org", lookup, BootstrapHostResolver.RETRY_MS + 1));
+        assertEquals(Collections.singletonList("198.51.100.12"), resolver.addresses("odd.example.org", lookup, 2L));
         assertEquals(2, lookups.get());
+    }
+
+    @Test
+    public void another_network_forgets_every_result_and_a_lookup_still_out_finishes_into_nothing()
+    {
+        final Later later = new Later();
+        final BootstrapHostResolver resolver = new BootstrapHostResolver(later);
+        final AtomicInteger lookups = new AtomicInteger();
+        final BootstrapHostResolver.Lookup lookup = host -> Collections.singletonList(
+                "198.51.100." + (20 + lookups.getAndIncrement()));
+        assertTrue(resolver.addresses("a.example.org", lookup, 0L).isEmpty());
+        later.runAll();
+        assertEquals(Collections.singletonList("198.51.100.20"), resolver.addresses("a.example.org", lookup, 1L));
+        // Another name is still being looked up when the network changes.
+        assertTrue(resolver.addresses("b.example.org", lookup, 1L).isEmpty());
+        assertEquals(1, later.queued.size());
+
+        resolver.forget();
+        // Rule 8: what the old network's resolver answered is gone, and the next pass asks again.
+        assertTrue(resolver.addresses("a.example.org", lookup, 2L).isEmpty());
+        later.runAll();
+        assertEquals(Collections.singletonList("198.51.100.22"), resolver.addresses("a.example.org", lookup, 3L));
+        // The lookup that was out found 198.51.100.21 for nothing: the name is asked again.
+        assertTrue(resolver.addresses("b.example.org", lookup, 3L).isEmpty());
+        later.runAll();
+        assertEquals(Collections.singletonList("198.51.100.23"), resolver.addresses("b.example.org", lookup, 4L));
     }
 
     @Test

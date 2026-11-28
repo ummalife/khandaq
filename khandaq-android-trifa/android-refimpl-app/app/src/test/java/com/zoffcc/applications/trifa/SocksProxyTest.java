@@ -263,9 +263,11 @@ public class SocksProxyTest
         final String service = bare(AntispamOnRequestTest.code(source("TrifaToxService.java")));
         assertTrue(body(service, "privatestaticBootstrapHostResolver.Lookupbootstrap_lookup()")
                            .startsWith("{if(MainActivity.PREF__own_proxy!=null){returnnull;}"));
-        assertTrue(body(service, "privatestaticBootstrapPlanner.Ipbootstrap_ip()").contains(
-                "if(!PREF__ipv6_enabled||bootstrap_through_proxy()||!NetworkConnectivityMonitor.globalIpv6())"
-                + "{returnBootstrapPlanner.Ip.V4;}"));
+        // Rule 7: through a proxy IPv4 for every node that has it, whatever the network, an IPv6-only one too.
+        assertTrue(body(service, "privatestaticBootstrapPlanner.Ipbootstrap_ip()").startsWith(
+                "{if(!PREF__ipv6_enabled){returnBootstrapPlanner.Ip.V4;}"
+                + "if(bootstrap_through_proxy()){returnBootstrapPlanner.Ip.PROXY;}"
+                + "if(!NetworkConnectivityMonitor.globalIpv6()){returnBootstrapPlanner.Ip.V4;}"));
         // A proxy carries relay connections only, so "Direct connections only" counts only without one: a pair
         // saved before Settings kept them apart would otherwise reach nothing.
         assertTrue(body(service, "staticbooleandirect_connections_only()").contains(

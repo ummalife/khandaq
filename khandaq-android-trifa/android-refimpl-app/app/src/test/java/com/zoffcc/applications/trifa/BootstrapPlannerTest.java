@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 import static com.zoffcc.applications.trifa.BootstrapPlanner.Ip.DUAL;
+import static com.zoffcc.applications.trifa.BootstrapPlanner.Ip.PROXY;
 import static com.zoffcc.applications.trifa.BootstrapPlanner.Ip.V4;
 import static com.zoffcc.applications.trifa.BootstrapPlanner.Ip.V6_ONLY;
 import static org.junit.Assert.assertEquals;
@@ -160,6 +161,26 @@ public class BootstrapPlannerTest
         assertEquals(Collections.singletonList("[2001:db8::20]:443"), strings(node(only, key(0)).relay));
         assertEquals(Collections.singletonList("[2001:db8::20]:443"), strings(node(only, key(0)).udp));
         assertEquals(Collections.singletonList("198.51.100.21:443"), strings(node(only, key(1)).relay));
+    }
+
+    @Test
+    public void through_a_proxy_every_node_takes_its_ipv4_address_and_ipv6_only_without_one()
+    {
+        // A node of both families goes through its ports on IPv4 alone: a SOCKS5 proxy reaches IPv6 only when it has
+        // IPv6 itself, and an IPv6 add it cannot carry would cost the relay a pass before its next port came.
+        final BootstrapPlanner.Node ru = node(BootstrapPlanner.nodes(INFO, FAST, NONE, NONE, NONE, NONE, PROXY),
+                                              RU_KEY);
+        assertEquals(Arrays.asList(RU_V4 + ":3389", RU_V4 + ":33445"), strings(ru.relay));
+        assertEquals(Collections.singletonList(RU_V4 + ":33445"), strings(ru.udp));
+
+        // A node without IPv4, the user's own given by an IPv6 address say, keeps its IPv6 one: it has no other.
+        final List<BootstrapPlanner.Row> own = rows(new BootstrapPlanner.Row("2001:db8::7", 443, CUSTOM_KEY));
+        final BootstrapPlanner.Node proxied = node(BootstrapPlanner.nodes(INFO, FAST, NONE, NONE, own, own, PROXY),
+                                                   CUSTOM_KEY);
+        assertEquals(Collections.singletonList("[2001:db8::7]:443"), strings(proxied.relay));
+        assertEquals(Collections.singletonList("[2001:db8::7]:443"), strings(proxied.udp));
+        // Without a proxy and without IPv6 it has none.
+        assertTrue(node(BootstrapPlanner.nodes(INFO, FAST, NONE, NONE, own, own, V4), CUSTOM_KEY).relay.isEmpty());
     }
 
     @Test
@@ -489,6 +510,61 @@ public class BootstrapPlannerTest
         assertEquals(6, planner.plan(nodes, one, now, false, true, false).relays.size());
         planner.plan(nodes, one, now + settle, false, true, false);
         assertEquals(6, planner.plan(nodes, one, now + 2 * settle, false, true, false).resting);
+    }
+
+    @Test
+    public void beside_three_frozen_relays_the_passes_take_every_candidate_in_turn()
+    {
+        // Three relays froze after their handshake and hold toxcore's onion slots, and the first two candidates are
+        // blocked. What comes beside the three counts no failure and never rests, so the passes take the list in turn:
+        // 2 a pass, each from the relay after the last one taken, around the list, and each relay on its next port the
+        // next time round (rule 2).
+        final List<BootstrapPlanner.Node> nodes = tenRelaysOnTwoPorts();
+        final String frozen = report("198.51.100.3 443", "198.51.100.6 443", "198.51.100.9 443");
+        final BootstrapPlanner planner = new BootstrapPlanner();
+        final List<List<String>> passes = new ArrayList<>();
+        final Set<String> firstFour = new HashSet<>();
+        for (int pass = 0; pass < 7; pass++)
+        {
+            final BootstrapPlanner.Pass p = planner.plan(nodes, frozen, pass * BootstrapPlanner.SETTLE_MS, false, true,
+                                                         false);
+            assertEquals(3, p.connected);
+            assertEquals(0, p.resting);
+            passes.add(strings(p.relays));
+            if (pass < 4)
+            {
+                firstFour.addAll(endpointKeys(p.relays));
+            }
+        }
+        assertEquals(new HashSet<>(Arrays.asList(key(0), key(1), key(3), key(4), key(6), key(7), key(9))), firstFour);
+        assertEquals(Arrays.asList(Arrays.asList("198.51.100.1:443", "198.51.100.2:443"),
+                                   Arrays.asList("198.51.100.4:443", "198.51.100.5:443"),
+                                   Arrays.asList("198.51.100.7:443", "198.51.100.8:443"),
+                                   Arrays.asList("198.51.100.10:443", "198.51.100.1:3389"),
+                                   Arrays.asList("198.51.100.2:3389", "198.51.100.4:3389"),
+                                   Arrays.asList("198.51.100.5:3389", "198.51.100.7:3389"),
+                                   Arrays.asList("198.51.100.8:3389", "198.51.100.10:3389")), passes);
+    }
+
+    @Test
+    public void another_network_or_reconnect_takes_the_spare_relays_from_the_head_again_and_a_wake_does_not()
+    {
+        final List<BootstrapPlanner.Node> nodes = tenRelaysOnTwoPorts();
+        final String frozen = report("198.51.100.3 443", "198.51.100.6 443", "198.51.100.9 443");
+        final long settle = BootstrapPlanner.SETTLE_MS;
+        final List<String> head = Arrays.asList(key(0), key(1));
+        final List<String> next = Arrays.asList(key(3), key(4));
+        final BootstrapPlanner planner = new BootstrapPlanner();
+        assertEquals(head, endpointKeys(planner.plan(nodes, frozen, 0L, false, true, false).relays));
+        // The app in front: a wake that starts over leaves the turn where it was.
+        assertTrue(planner.wake(settle));
+        assertEquals(next, endpointKeys(planner.plan(nodes, frozen, settle, false, true, false).relays));
+        // "Reconnect" takes the list from its head again, and so does another network.
+        planner.startOver(2 * settle, false);
+        assertEquals(head, endpointKeys(planner.plan(nodes, frozen, 2 * settle, false, true, false).relays));
+        assertEquals(next, endpointKeys(planner.plan(nodes, frozen, 3 * settle, false, true, false).relays));
+        planner.startOver(4 * settle, true);
+        assertEquals(head, endpointKeys(planner.plan(nodes, frozen, 4 * settle, false, true, false).relays));
     }
 
     @Test
@@ -832,6 +908,22 @@ public class BootstrapPlannerTest
     private static String key(final int i)
     {
         return String.format("%064X", i + 1);
+    }
+
+    /** Ten nodes of an ASN each in list order, key(i) on 198.51.100.(i + 1), each a relay on 443 and 3389. */
+    private static List<BootstrapPlanner.Node> tenRelaysOnTwoPorts()
+    {
+        final String[][] info = new String[10][];
+        final List<BootstrapPlanner.Row> tcp = new ArrayList<>();
+        for (int i = 0; i < 10; i++)
+        {
+            info[i] = new String[]{key(i), BootstrapPlanner.TIER_OTHER, String.valueOf(100 + i)};
+            for (final int port : new int[]{443, 3389})
+            {
+                tcp.add(new BootstrapPlanner.Row("198.51.100." + (i + 1), port, key(i)));
+            }
+        }
+        return BootstrapPlanner.nodes(info, null, NONE, tcp, NONE, NONE, V4);
     }
 
     private static List<String> fastKeys()

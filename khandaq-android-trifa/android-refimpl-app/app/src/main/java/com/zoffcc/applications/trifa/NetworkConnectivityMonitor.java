@@ -48,15 +48,16 @@ final class NetworkConnectivityMonitor
 
     /**
      * KHANDAQ (RU 2026-11): true while the default network has a global IPv6 address and an IPv6 default route.
-     * Bootstrap hands toxcore IPv6 addresses only then (TrifaToxService.bootstrap_ip): on a network without IPv6 an
-     * add fails before it starts, and costs its relay a pass of the two it has before resting.
+     * Without a proxy, bootstrap hands toxcore IPv6 addresses only then (TrifaToxService.bootstrap_ip): on a network
+     * without IPv6 an add fails before it starts, and costs its relay a pass of the two it has before resting.
      */
     private static volatile boolean globalIpv6 = false;
     /**
      * KHANDAQ (RU 2026-11, docs/NETWORK.md rule 7): true while the default network has IPv6 (globalIpv6) and no IPv4
      * default route: IPv6-only, with NAT64 most likely. Bootstrap then hands toxcore every node's IPv6 address first,
-     * hosting nodes' included (BootstrapPlanner.Ip.V6_ONLY). 464XLAT's IPv4 route is on a stacked link that
-     * getRoutes() leaves out, so a network with it counts as IPv6-only here, which is what the rule means.
+     * hosting nodes' included (BootstrapPlanner.Ip.V6_ONLY), unless a proxy is set (Ip.PROXY, rule 7). 464XLAT's
+     * IPv4 route is on a stacked link that getRoutes() leaves out, so a network with it counts as IPv6-only here,
+     * which is what the rule means.
      */
     private static volatile boolean ipv6Only = false;
 

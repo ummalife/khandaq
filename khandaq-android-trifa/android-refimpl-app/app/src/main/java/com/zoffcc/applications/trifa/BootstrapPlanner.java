@@ -33,7 +33,8 @@ import java.util.regex.Pattern;
  * <li>UDP bootstrap to ru and other nodes first, and to at most 2 hosting nodes a pass, in turn.</li>
  * <li>Both address families for ru and other nodes (and the user's own): UDP to both, and a relay's families
  * alternate from one add to the next, so that its addresses and ports all come in turn. On an IPv6-only network
- * ({@link Ip#V6_ONLY}) every node's IPv6 address comes first, hosting nodes' too.</li>
+ * ({@link Ip#V6_ONLY}) every node's IPv6 address comes first, hosting nodes' too. Through a proxy ({@link Ip#PROXY})
+ * every node takes its IPv4 address alone, and its IPv6 one only when it has no IPv4.</li>
  * <li>Only IP literals reach toxcore: a name is looked up beforehand, off the tox thread (BootstrapHostResolver).</li>
  * <li>The fast set gives the first candidates; a list without one takes its first {@link #FALLBACK_FAST_NODES} TCP
  * nodes, 2 of an ASN at most.</li>
@@ -43,9 +44,9 @@ import java.util.regex.Pattern;
  * the others 10 s after they connect, so more would only be handshakes that toxcore throws away again. Offline, a
  * relay toxcore counts as connected may have frozen after its handshake, so every pass still adds 1 or 2 from other
  * ASNs; and a pass while offline never ends without a relay to try, resting or not ({@link #OFFLINE_RELAYS}). Those
- * added beside 3 connected count no failure: toxcore may close one although it works. After a network change the
- * handshakes begun on the old network leave the budget to the new one, and a wake starts over at most once per 5
- * minutes ({@link #wake}).
+ * added beside 3 connected count no failure, as toxcore may close one although it works; never resting, they are
+ * taken in turn around the list ({@link #spareTurnKey}). After a network change the handshakes begun on the old
+ * network leave the budget to the new one, and a wake starts over at most once per 5 minutes ({@link #wake}).
  */
 final class BootstrapPlanner
 {
@@ -76,7 +77,7 @@ final class BootstrapPlanner
     /** The address families the network reaches now (rule 7). */
     enum Ip
     {
-        /** IPv4 only: no IPv6, or a proxy in between. */
+        /** IPv4 only: no IPv6, or IPv6 off. */
         V4,
         /** Both: each node's IPv4 address first, its IPv6 one too for the tiers that take both families. */
         DUAL,
@@ -85,7 +86,14 @@ final class BootstrapPlanner
          * included, as toxcore takes literals and synthesizes no NAT64 address. An IPv4 address comes after it, and
          * alone for a node without IPv6: 464XLAT usually carries it.
          */
-        V6_ONLY
+        V6_ONLY,
+        /**
+         * Through a proxy, whatever the network: each node's IPv4 address alone, and its IPv6 one only for a node
+         * without IPv4. The proxy reaches the nodes: a SOCKS5 proxy reaches IPv6 only when it has IPv6 itself, and
+         * toxcore writes an IPv6 target into an HTTP CONNECT without brackets, so an IPv6 attempt could cost a relay a
+         * pass before its next port is ever tried.
+         */
+        PROXY
     }
 
     static final String TIER_CUSTOM = "custom";
@@ -238,6 +246,12 @@ final class BootstrapPlanner
     private boolean startedOver;
     private long startedOverAtMs;
     private int hostingCursor;
+    /**
+     * Rule 10: the last relay a pass beside ENOUGH_RELAYS connected took; the next such pass starts after it, around
+     * the list. Those relays never rest, so without it every such pass would take the same first two, blocked or not,
+     * for as long as the slots stay frozen. Null until one is taken and after {@link #startOver}; a wake keeps it.
+     */
+    private String spareTurnKey;
 
     // =============================================================================================
     // the nodes
@@ -498,7 +512,7 @@ final class BootstrapPlanner
      * The addresses a node uses, the first one first: its first IPv4 and, for the tiers that take both families, its
      * first IPv6 too; IPv6 only when it can be reached, and alone only for a node without IPv4. On an IPv6-only
      * network the other way round: IPv6 first for every node, IPv4 after it for the tiers of both families, and
-     * alone for a node without IPv6.
+     * alone for a node without IPv6. Through a proxy one address whatever the tier: IPv4, or IPv6 without it.
      */
     private static List<String> families(final Set<String> hosts, final boolean both, final Ip ip)
     {
@@ -525,7 +539,7 @@ final class BootstrapPlanner
         {
             out.add(first);
         }
-        if (second != null && (both || first == null))
+        if (second != null && ((both && ip != Ip.PROXY) || first == null))
         {
             out.add(second);
         }
@@ -623,16 +637,19 @@ final class BootstrapPlanner
         {
             budget = MAX_NEW_RELAYS - settling;
         }
-        // Beside that many connected (offline only, as online the budget is 0) an add counts no failure.
+        // Beside that many connected (offline only, as online the budget is 0) an add counts no failure and so never
+        // rests: such passes take the list in turn, each starting after the last relay the one before it took.
         final boolean spare = connectedCount >= ENOUGH_RELAYS;
+        final int first = spare ? after(nodes, spareTurnKey) : 0;
         final Set<String> avoidAsns = online ? Collections.<String>emptySet() : connectedAsns;
         final List<Endpoint> added = new ArrayList<>();
-        for (final Node n : nodes)
+        for (int i = 0; i < nodes.size(); i++)
         {
             if (added.size() >= budget)
             {
                 break;
             }
+            final Node n = nodes.get((first + i) % nodes.size());
             if (!candidate(n, fastOnly, connected, avoidAsns))
             {
                 continue;
@@ -643,6 +660,10 @@ final class BootstrapPlanner
                 continue;
             }
             add(n, s, perAsn, added, nowMs, spare);
+            if (spare)
+            {
+                spareTurnKey = n.key;
+            }
         }
 
         // Rule 11: offline, a pass never ends with no relay to try. When every one rests, the ones whose rest ends
@@ -674,6 +695,19 @@ final class BootstrapPlanner
             }
         }
         return new Pass(udp, added, fastOnly, connectedCount, settling, resting);
+    }
+
+    /** Where a pass that takes the list in turn starts: after the node of this key, at the head for none. */
+    private static int after(final List<Node> nodes, final String key)
+    {
+        for (int i = 0; key != null && i < nodes.size(); i++)
+        {
+            if (nodes.get(i).key.equals(key))
+            {
+                return i + 1;
+            }
+        }
+        return 0;
     }
 
     /** A relay this pass may add, rests and caps aside. */
@@ -751,15 +785,43 @@ final class BootstrapPlanner
     }
 
     /**
-     * Rule 13: another network or the user asking, every time, and a wake now and then ({@link #wake}): what failed
-     * before may work now, so nothing rests and no failed pass counts. A relay added less than SETTLE_MS ago stays in
-     * its handshake (rule 12): toxcore still holds it and would drop it if it came again. Each relay keeps its place in
-     * its endpoints.
+     * Rule 13: another network or the user asking start over, every time ({@link #clear}), and the passes beside
+     * ENOUGH_RELAYS connected take the list from its head again ({@link #spareTurnKey}).
      *
      * @param newNetwork another network: a handshake begun before it went with the old one, so it leaves the budget
      *                   to the new network and counts no failure ({@link RelayState#stale})
      */
     synchronized void startOver(final long nowMs, final boolean newNetwork)
+    {
+        clear(nowMs, newNetwork);
+        spareTurnKey = null;
+    }
+
+    /**
+     * Rule 13: the app came to the front or a push woke it while the node is offline. It starts over only when
+     * nothing did for WAKE_START_OVER_MS: wakes come every 15 to 25 s while a message waits, and starting over on each
+     * would clear every failure before a relay could rest, while rests are what take a pass past the head of the
+     * list. For the same reason it leaves the spare relays their turn ({@link #spareTurnKey}). The caller asks for a
+     * pass at once either way.
+     *
+     * @return whether it started over
+     */
+    synchronized boolean wake(final long nowMs)
+    {
+        if (startedOver && nowMs - startedOverAtMs < WAKE_START_OVER_MS)
+        {
+            return false;
+        }
+        clear(nowMs, false);
+        return true;
+    }
+
+    /**
+     * A start over: what failed before may work now, so nothing rests and no failed pass counts. A relay added less
+     * than SETTLE_MS ago stays in its handshake (rule 12): toxcore still holds it and would drop it if it came again.
+     * Each relay keeps its place in its endpoints.
+     */
+    private void clear(final long nowMs, final boolean newNetwork)
     {
         for (final RelayState s : states.values())
         {
@@ -773,24 +835,6 @@ final class BootstrapPlanner
         }
         startedOver = true;
         startedOverAtMs = nowMs;
-    }
-
-    /**
-     * Rule 13: the app came to the front or a push woke it while the node is offline. It starts over only when
-     * nothing did for WAKE_START_OVER_MS: wakes come every 15 to 25 s while a message waits, and starting over on each
-     * would clear every failure before a relay could rest, while rests are what take a pass past the head of the
-     * list. The caller asks for a pass at once either way.
-     *
-     * @return whether it started over
-     */
-    synchronized boolean wake(final long nowMs)
-    {
-        if (startedOver && nowMs - startedOverAtMs < WAKE_START_OVER_MS)
-        {
-            return false;
-        }
-        startOver(nowMs, false);
-        return true;
     }
 
     // =============================================================================================

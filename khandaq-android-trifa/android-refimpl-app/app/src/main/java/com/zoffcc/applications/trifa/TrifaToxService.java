@@ -2123,9 +2123,14 @@ public class TrifaToxService extends Service
                              || reason == ReconnectBackoffCoordinator.Reason.MANUAL))
         {
             // Another network, or the user asked: relays that failed before get their chance again at once (rule 13).
-            // On another network the handshakes begun on the old one leave the budget to it.
+            // On another network the handshakes begun on the old one leave the budget to it, and every name is looked
+            // up again (rule 8).
             final long now_ms = SystemClock.elapsedRealtime();
             bootstrap_planner.startOver(now_ms, reason == ReconnectBackoffCoordinator.Reason.NETWORK_CHANGE);
+            if (reason == ReconnectBackoffCoordinator.Reason.NETWORK_CHANGE)
+            {
+                bootstrap_hosts.forget();
+            }
             // C5: and restricted-network passes go at full speed; another network gets its own 3 minutes.
             RestrictedNetworkMode.MODE.resume(reason == ReconnectBackoffCoordinator.Reason.NETWORK_CHANGE
                                               ? RestrictedNetworkMode.Resume.NETWORK_CHANGE
@@ -2332,13 +2337,23 @@ public class TrifaToxService extends Service
     }
 
     /**
-     * The address families a pass hands toxcore (rule 7). IPv6 when it is on, with no proxy (the proxy reaches the
-     * nodes, and may well have no IPv6), and the network has it: an address toxcore cannot even connect to would cost
-     * its relay a pass. IPv6 first for every node when the network has no IPv4 route.
+     * The address families a pass hands toxcore (rule 7); no IPv6 while PREF__ipv6_enabled is off. Through a proxy,
+     * whatever the network (an IPv6-only one too), IPv4 for every node that has it and IPv6 only for one without: the
+     * proxy reaches the nodes, and may well have no IPv6. Without one, IPv6 when the network has it: an address
+     * toxcore cannot even connect to would cost its relay a pass; and IPv6 first for every node when the network has
+     * no IPv4 route.
      */
     private static BootstrapPlanner.Ip bootstrap_ip()
     {
-        if (!PREF__ipv6_enabled || bootstrap_through_proxy() || !NetworkConnectivityMonitor.globalIpv6())
+        if (!PREF__ipv6_enabled)
+        {
+            return BootstrapPlanner.Ip.V4;
+        }
+        if (bootstrap_through_proxy())
+        {
+            return BootstrapPlanner.Ip.PROXY;
+        }
+        if (!NetworkConnectivityMonitor.globalIpv6())
         {
             return BootstrapPlanner.Ip.V4;
         }

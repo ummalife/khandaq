@@ -12,14 +12,13 @@ import java.util.concurrent.Executor;
  * KHANDAQ (RU 2026-11, docs/NETWORK.md rule 8): a bootstrap node given by name (the user's own node, or a row of a
  * node list fetched by hand) is looked up here, on a thread of its own. toxcore would resolve a name with a blocking
  * getaddrinfo in whichever thread hands it over, the tox thread included. A pass takes the addresses known so far and
- * asks for the rest, which a later pass uses; it never waits.
+ * asks for the rest, which a later pass uses; it never waits. A lookup that found nothing is not kept: the next pass
+ * asks again. Another network forgets every result ({@link #forget}).
  */
 final class BootstrapHostResolver
 {
     /** How long found addresses are used before the name is looked up again. */
     static final long FRESH_MS = 30L * 60L * 1000L;
-    /** How long after a lookup that found nothing the name is looked up again. */
-    static final long RETRY_MS = 60L * 1000L;
 
     interface Lookup
     {
@@ -29,9 +28,11 @@ final class BootstrapHostResolver
 
     private static final class Entry
     {
+        /** What the last lookup that found any found; empty until one did. */
         List<String> addresses = Collections.emptyList();
         long askedAtMs;
-        boolean asked;
+        /** The last lookup found nothing: the next pass asks again, and uses what one found before meanwhile. */
+        boolean failed;
         boolean pending;
     }
 
@@ -44,8 +45,9 @@ final class BootstrapHostResolver
     }
 
     /**
-     * The IP literals of {@code host}: itself when it is one, otherwise what the last lookup found, empty until one
-     * did. A name not yet looked up, or due again, goes to the executor. Never blocks.
+     * The IP literals of {@code host}: itself when it is one, otherwise what the last lookup that found any found,
+     * empty until one did. A name with nothing found, one whose last lookup found nothing, and one due again go to the
+     * executor. Never blocks.
      *
      * @param lookup how to look names up now; null when names must not be looked up at all (the user's own proxy
      *               would see them leave by DNS), and only addresses found earlier are used
@@ -71,10 +73,8 @@ final class BootstrapHostResolver
             e = new Entry();
             entries.put(name, e);
         }
-        final long wait = e.addresses.isEmpty() ? RETRY_MS : FRESH_MS;
-        if (lookup != null && !e.pending && (!e.asked || nowMs - e.askedAtMs >= wait))
+        if (lookup != null && !e.pending && (e.addresses.isEmpty() || e.failed || nowMs - e.askedAtMs >= FRESH_MS))
         {
-            e.asked = true;
             e.askedAtMs = nowMs;
             e.pending = true;
             final Entry entry = e;
@@ -107,8 +107,8 @@ final class BootstrapHostResolver
         }
         catch (Throwable ignored)
         {
-            // Nothing found: the addresses known before stay, and RETRY_MS or FRESH_MS asks again. Errors as well: one
-            // let through would leave the name pending for good, never asked again, and end the lookup thread.
+            // Nothing found: the addresses known before stay, and the next pass asks again. Errors as well: one let
+            // through would leave the name pending for good, never asked again, and end the lookup thread.
         }
         synchronized (this)
         {
@@ -116,7 +116,17 @@ final class BootstrapHostResolver
             {
                 entry.addresses = Collections.unmodifiableList(found);
             }
+            entry.failed = found.isEmpty();
             entry.pending = false;
         }
+    }
+
+    /**
+     * Rule 8: another network forgets every result, and the next pass looks each name up again: what the old
+     * network's resolver answered need not hold on this one. A lookup still out finishes into nothing.
+     */
+    synchronized void forget()
+    {
+        entries.clear();
     }
 }

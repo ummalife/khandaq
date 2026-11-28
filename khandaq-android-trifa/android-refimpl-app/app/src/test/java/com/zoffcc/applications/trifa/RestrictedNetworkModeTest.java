@@ -232,10 +232,12 @@ public class RestrictedNetworkModeTest
 
         final String attempt = body(service, "staticvoidon_network_reconnect_attempt(");
         // Rule 13: another network and "Reconnect" start over every time; another network also lets the handshakes
-        // begun on the old one out of the budget.
+        // begun on the old one out of the budget, and forgets every name looked up on the old one (rule 8).
         assertTrue(attempt, attempt.contains("finallongnow_ms=SystemClock.elapsedRealtime();"
                                              + "bootstrap_planner.startOver(now_ms,reason=="
                                              + "ReconnectBackoffCoordinator.Reason.NETWORK_CHANGE);"
+                                             + "if(reason==ReconnectBackoffCoordinator.Reason.NETWORK_CHANGE)"
+                                             + "{bootstrap_hosts.forget();}"
                                              + "RestrictedNetworkMode.MODE.resume("));
         // The foreground and a push wake, whenever the node is offline and whatever the pace was, a pass at once
         // with the backoff from its first step; they start over through wake(), at most once per 5 minutes.

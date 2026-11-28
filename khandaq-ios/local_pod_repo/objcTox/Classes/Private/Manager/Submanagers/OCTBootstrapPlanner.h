@@ -19,6 +19,19 @@ extern NSString *const kOCTBootstrapTierOwn;
 /// The tier "Copy diagnostics" gives a relay at an address of no node it knows.
 extern NSString *const kOCTBootstrapTierUnlisted;
 
+/// The address families a pass uses (rule 7), by what the network routes now.
+typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
+    /// No IPv6: each node's IPv4 address, and a node without one waits.
+    OCTBootstrapFamiliesOnlyV4,
+    /// Both: each node's IPv4 address, and its IPv6 one too for the ru and other nodes and a caller's, or alone for a
+    /// node without IPv4.
+    OCTBootstrapFamiliesBoth,
+    /// IPv6 and no IPv4 route (IPv6-only, NAT64 most likely, as App Review uses): every node's IPv6 address, hosting
+    /// ones too, as toxcore takes literals and synthesizes no NAT64 address; an IPv4 address has no route, so a node
+    /// without IPv6 waits.
+    OCTBootstrapFamiliesOnlyV6,
+};
+
 /**
  * An address and port of a node, as toxcore takes them: the host is always an IP literal.
  */
@@ -69,18 +82,30 @@ extern NSString *const kOCTBootstrapTierUnlisted;
  *    toxcore keeps the first address added for a key, so a pass adds each key once, and a relay the caps leave out
  *    of a pass keeps its turn. A node without TCP ports is never a relay.
  * 3. At most 6 new relays a pass and 2 of one ASN; a node without an ASN is an ASN of its own. Relays still in their
- *    handshake (10 s, toxcore's TCP_CONNECTION_TIMEOUT) count against both, so passes close together never have
- *    more than 6 handshakes going.
+ *    handshake (rule 12) count against both, so passes close together never have more than 6 handshakes going.
  * 4. ±30 % jitter on the timing of a pass: +jitteredInterval:.
  * 5. A relay that failed 2 passes rests 5 minutes.
  * 6. UDP bootstrap to the ru and other nodes (and a caller's) first, and to at most 2 hosting nodes a pass, in turn.
  * 7. Both address families for the ru and other nodes (and a caller's): UDP to both, and a relay's families
  *    alternate from one add to the next, so that its addresses and ports all come in turn. IPv6 only while the
- *    device has a global IPv6 address.
+ *    device has a global IPv6 address; on a network without an IPv4 route, every node's IPv6 address only
+ *    (OCTBootstrapFamiliesOnlyV6).
  * 8. Only IP literals: nodesFromJSONData: drops a host name, and a caller's name is looked up off the tox queue.
+ * 9. The fast set comes first; a list without one takes its first 8 relays, 2 of an ASN at most, as one.
  *
- * Beyond the contract: no new relay while toxcore has 3 connected. toxcore keeps that many relays it does not use
- * (RECOMMENDED_FRIEND_TCP_CONNECTIONS) and closes the others 10 s after they connect.
+ * Liveness, so that a client never stops trying:
+ *
+ * 10. No new relay while toxcore has 3 connected, but only while our node itself is online: toxcore keeps that many
+ *     relays it does not use (RECOMMENDED_FRIEND_TCP_CONNECTIONS) and closes the others 10 s after they connect.
+ *     Offline, "connected" proves nothing: a relay can finish its handshake and freeze, and toxcore reconnects it to
+ *     the same address. So offline, 3 connected relays still let a pass add up to 2, and no pass adds a relay of an
+ *     ASN a connected relay belongs to.
+ * 11. Offline, a pass never ends without a relay to try: when every relay rests, it takes the 1 or 2 whose rest ends
+ *     first, within the ASN cap. They keep their rest.
+ * 12. A relay is in its handshake for 15 s after it was added: neither added again nor judged failed. toxcore gives
+ *     one that never connected 10 s (TCP_CONNECTION_TIMEOUT, in whole seconds, checked on a later iteration) and
+ *     silently drops an add of a key it still holds. The clock must be toxcore's: one that stops while the device
+ *     sleeps.
  *
  * Thread safe: a pass may be planned on the tox queue while the main thread forgets failures.
  */
@@ -113,19 +138,22 @@ extern NSString *const kOCTBootstrapTierUnlisted;
  *
  * @param nodes The nodes a caller added and those of nodesFromJSONData:, in list order.
  * @param report OCTTox connectedTCPRelaysReport; nil when toxcore could not say.
- * @param now Seconds on a clock that only goes forward.
+ * @param now Seconds on a clock that only goes forward and stops while the device sleeps, as toxcore's (rule 12).
  * @param fastOnly The fast set and the nodes a caller added only.
- * @param ipv6 Whether IPv6 can be reached now; without it a node keeps its IPv4 address.
+ * @param families The address families the network routes now.
+ * @param online Our node's own connection status is not none (rules 10 and 11).
  */
 - (OCTBootstrapPass *)planPassWithNodes:(NSArray<OCTNode *> *)nodes
                            relaysReport:(nullable NSString *)report
                                      at:(NSTimeInterval)now
                                fastOnly:(BOOL)fastOnly
-                                   ipv6:(BOOL)ipv6;
+                               families:(OCTBootstrapFamilies)families
+                                 online:(BOOL)online;
 
 /**
- * Another network, or the user asked to connect again: what failed before may work now, so nothing rests and no
- * handshake is waited for. Each relay keeps its place in its ports.
+ * Another network, the app in front, a push wake or the user asked to connect again: what failed before may work
+ * now, so nothing rests and the failed passes count from nothing. Each relay keeps its place in its ports, and a
+ * relay in its handshake stays in it: toxcore still holds its key and would drop an add of it (rule 12).
  */
 - (void)forgetFailures;
 

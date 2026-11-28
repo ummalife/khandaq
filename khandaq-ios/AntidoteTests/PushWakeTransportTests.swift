@@ -8,8 +8,8 @@ import XCTest
 /**
  KHANDAQ (RU wave 1, C4): a wake rides a connection of its own. All wakes went through one shared session that kept one
  HTTP/2 connection to the push host, and a filter that freezes a connection past about 16 KB froze it for every retry.
- Each wake now goes on a session of its own, which lets go of its connection once the answer is in. No request leaves
- the device here: a stub answers them.
+ Each wake, and each other call to the relay, now goes on a session of its own, which lets go of its connection once
+ the answer is in. No request leaves the device here: a stub answers them.
  */
 final class PushWakeTransportTests: XCTestCase {
     /// Answers every request with 200.
@@ -86,6 +86,39 @@ final class PushWakeTransportTests: XCTestCase {
         XCTAssertEqual(statuses, [200, 200, 200])
         let ids = sessions.map { ObjectIdentifier($0) }
         XCTAssertEqual(Set(ids).count, 3, "two wakes shared a session, and so its connection")
+        XCTAssertEqual(Set(recorder.invalidated), Set(ids), "a session kept its connection after its answer")
+    }
+
+    /// The app's other calls to the relay, registering and revoking a contact's capability, go the same way. They went
+    /// through URLSession.shared, whose connection to the push host stayed open for all of them.
+    func testEveryOtherCallToTheRelayGoesOnASessionOfItsOwnThatLetsGoOnceAnswered() throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [WakeStub.self]
+        let recorder = Recorder()
+        let letGo = expectation(description: "every session let go of its connection")
+        letGo.expectedFulfillmentCount = 3
+        recorder.letGo = letGo
+        let answered = expectation(description: "every call was answered")
+        answered.expectedFulfillmentCount = 3
+        let lock = NSLock()
+        var answers = 0
+
+        var sessions: [URLSession] = []
+        for path in ["/register/challenge", "/register/confirm", "/register/revoke"] {
+            let session = KhandaqPush.postJSON(KhandaqPush.relayBase + path, ["token": "0123456789"],
+                                               configuration: configuration, delegate: recorder) { response in
+                lock.lock()
+                answers += (response != nil) ? 1 : 0
+                lock.unlock()
+                answered.fulfill()
+            }
+            sessions.append(try XCTUnwrap(session))
+        }
+
+        wait(for: [answered, letGo], timeout: 15)
+        XCTAssertEqual(answers, 3, "an answer of 200 reads as one")
+        let ids = sessions.map { ObjectIdentifier($0) }
+        XCTAssertEqual(Set(ids).count, 3, "two calls shared a session, and so its connection")
         XCTAssertEqual(Set(recorder.invalidated), Set(ids), "a session kept its connection after its answer")
     }
 }

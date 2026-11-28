@@ -8,7 +8,8 @@ import XCTest
 /**
  KHANDAQ (RU wave 1, C5): restricted-network mode. Three minutes with a network and no way through begin an episode;
  the passes then come every 2 to 5 minutes with the fast set only, and never stop; another network, the app in front,
- a push wake or "Connect again" bring full speed back; another network also ends the episode. The clock and the draw
+ a push wake, a background fetch or "Connect again" bring full speed back; another network also ends the episode.
+ Only our node connecting ends it: relays connected do not (docs/NETWORK.md rule 14). The clock and the draw
  of each gap are the test's own, and so is the mode: RestrictedNetworkMode.shared is not touched.
  */
 final class RestrictedNetworkModeTests: XCTestCase {
@@ -81,13 +82,19 @@ final class RestrictedNetworkModeTests: XCTestCase {
         XCTAssertFalse(mode.isRestricted)
     }
 
-    func testAPassThatFindsRelaysConnectedPutsTheEpisodeOff() {
+    /// docs/NETWORK.md rule 14: a relay can finish its handshake and then freeze, and toxcore reconnects it to the same
+    /// address about every 40 s. Relays connected while our node stays offline do not put the episode off, or the hint
+    /// came and went with every reconnect and the passes never slowed; only our node connecting does.
+    func testRelaysConnectedWhileOurNodeStaysOfflineDoNotPutTheEpisodeOff() {
         watch(150)
-        XCTAssertEqual(mode.pace(connectedRelays: 2), .full, "a relay finished its handshake")
-        watch(175)
-        XCTAssertFalse(mode.isRestricted, "this network let a relay through 175 s ago")
+        XCTAssertEqual(mode.pace(connectedRelays: 2), .full, "two relays finished their handshake")
+        watch(30)
+        XCTAssertTrue(mode.isRestricted, "3 minutes with our node offline")
+        XCTAssertEqual(mode.pace(connectedRelays: 3), .wait, "the slow pace holds")
         watch(5)
-        XCTAssertTrue(mode.isRestricted)
+        XCTAssertTrue(mode.isRestricted, "relays connected say nothing of our node")
+        XCTAssertTrue(mode.update(network: true, reached: true))
+        XCTAssertFalse(mode.isRestricted, "our node connected")
     }
 
     func testRestrictedThePassesComeEveryTwoToFiveMinutesWithTheFastSetOnlyAndNeverStop() {
@@ -130,7 +137,7 @@ final class RestrictedNetworkModeTests: XCTestCase {
         watch(180)
         XCTAssertEqual(mode.pace(connectedRelays: 0), .slow)
 
-        for why in [RestrictedNetworkMode.Resume.foreground, .pushWake, .manual] {
+        for why in [RestrictedNetworkMode.Resume.foreground, .pushWake, .backgroundFetch, .manual] {
             XCTAssertTrue(mode.resume(why), "the passes were slow: a pass now (\(why))")
             XCTAssertFalse(mode.isSlow)
             XCTAssertEqual(mode.pace(connectedRelays: 0), .full)

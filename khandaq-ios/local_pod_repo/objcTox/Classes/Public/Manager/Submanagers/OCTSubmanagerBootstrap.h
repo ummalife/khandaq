@@ -137,8 +137,10 @@ typedef NS_ENUM(NSInteger, OCTBootstrapPace) {
 - (void)performKhandaqBootstrapBurst;
 
 /**
- * KHANDAQ (RU wave 1): another network, or the user asked to connect again. The relays that failed before get their
- * chance at once: none rests, and no handshake is waited for. Each relay keeps its place in its ports.
+ * KHANDAQ (RU wave 1, docs/NETWORK.md rule 13): another network, the app in front, a push wake, or the user asked to
+ * connect again. The relays that failed before get their chance at once: none rests, and the failed passes count from
+ * nothing. Each relay keeps its place in its ports, and one still in its handshake stays in it: toxcore holds its key
+ * and would drop another add of it (rule 12).
  */
 - (void)forgetRelayFailures;
 

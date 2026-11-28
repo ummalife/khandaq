@@ -7,6 +7,8 @@ import Foundation
 class OCTSubmanagerBootstrapMock: NSObject, OCTSubmanagerBootstrap {
     /// How many urgent re-bootstraps were asked for (tests).
     private(set) var rebootstrapCount = 0
+    /// How many times the relays' failures were forgotten (tests).
+    private(set) var forgetCount = 0
 
     var passPace: ((Int) -> OCTBootstrapPace)?
 
@@ -31,7 +33,7 @@ class OCTSubmanagerBootstrapMock: NSObject, OCTSubmanagerBootstrap {
     }
 
     func forgetRelayFailures() {
-        // nop
+        forgetCount += 1
     }
 
     func collectDiagnostics(_ completion: @escaping ([OCTBootstrapRelayDiagnostics], [OCTBootstrapPassDiagnostics]) -> Void) {

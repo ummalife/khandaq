@@ -10,6 +10,7 @@
 #import "OCTRealmManager.h"
 #import "OCTSettingsStorageObject.h"
 
+#import <Network/Network.h>
 #import <arpa/inet.h>
 #import <ifaddrs.h>
 #import <net/if.h>
@@ -20,10 +21,19 @@
 static const NSTimeInterval kDidConnectDelay = 1.0; // in seconds (KHANDAQ #iOS slow-connect: was 2.0)
 static const NSTimeInterval kIterationTime = 3.0; // in seconds (KHANDAQ #iOS slow-connect: was 5.0)
 
-/// Seconds on a clock that only goes forward, also while the device sleeps: the planner's rests and handshakes.
+/// Seconds on a clock that only goes forward, also while the device sleeps: the gaps between passes that "Copy
+/// diagnostics" shows.
 static NSTimeInterval OCTBootstrapClock(void)
 {
     return (NSTimeInterval)clock_gettime_nsec_np(CLOCK_MONOTONIC) / (NSTimeInterval)NSEC_PER_SEC;
+}
+
+/// KHANDAQ (RU wave 1, docs/NETWORK.md rule 12): seconds on toxcore's clock, which stops while the device sleeps
+/// (mono_time.m reads the Mach SYSTEM_CLOCK, the same as CLOCK_UPTIME_RAW): the planner's handshakes and rests. On a
+/// clock that counts the sleep, a handshake toxcore still waits for looked failed, and the add after it was dropped.
+static NSTimeInterval OCTBootstrapUptime(void)
+{
+    return (NSTimeInterval)clock_gettime_nsec_np(CLOCK_UPTIME_RAW) / (NSTimeInterval)NSEC_PER_SEC;
 }
 
 /// Whether an interface that is up has a global IPv6 address (2000::/3), so that IPv6 nodes can be reached.
@@ -97,6 +107,8 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
 @property (strong, nonatomic) NSMutableArray<OCTNode *> *addedNodes;
 /// The nodes of nodes.json, in list order. Guarded by nodesLock.
 @property (copy, nonatomic) NSArray<OCTNode *> *predefinedNodes;
+/// nodes.json was read, whatever it held: a pass does not read it again. Guarded by nodesLock.
+@property (assign, nonatomic) BOOL predefinedNodesRead;
 @property (strong, nonatomic) NSObject *nodesLock;
 
 /// KHANDAQ (RU wave 1): what each pass hands to toxcore, by the rules of docs/NETWORK.md.
@@ -105,6 +117,11 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
 @property (strong, nonatomic) OCTBootstrapPassLog *passLog;
 /// Where a caller's host name is looked up: never the tox queue.
 @property (strong, nonatomic) dispatch_queue_t resolverQueue;
+/// KHANDAQ (RU wave 1, rule 7): the system's path, for whether it routes IPv4 at all.
+@property (strong, nonatomic) nw_path_monitor_t pathMonitor;
+/// The path has IPv6 and no IPv4 route: IPv6-only, NAT64 most likely. Written on the resolver queue, read on the tox
+/// queue.
+@property (assign, atomic) BOOL ipv6OnlyPath;
 
 @property (assign, nonatomic) BOOL isBootstrapping;
 @property (assign, nonatomic) BOOL bootstrappingCancelled;
@@ -133,6 +150,9 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
     @synchronized(self.bootstrappingLock) {
         self.bootstrappingCancelled = YES;
     }
+    if (_pathMonitor) {
+        nw_path_monitor_cancel(_pathMonitor);
+    }
 }
 
 #pragma mark -  Lifecycle
@@ -152,6 +172,23 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
     _passLog = [OCTBootstrapPassLog new];
     _resolverQueue = dispatch_queue_create("me.dvor.objcTox.OCTBootstrapResolverQueue", DISPATCH_QUEUE_SERIAL);
     _bootstrappingLock = [NSObject new];
+
+    // KHANDAQ (RU wave 1, rule 7): on a path without an IPv4 route every node's IPv6 address is the way in. Until the
+    // monitor reports, a pass takes the families of the device's addresses, as before.
+    __weak OCTSubmanagerBootstrapImpl *weakSelf = self;
+    _pathMonitor = nw_path_monitor_create();
+    nw_path_monitor_set_queue(_pathMonitor, _resolverQueue);
+    nw_path_monitor_set_update_handler(_pathMonitor, ^(nw_path_t path) {
+        const BOOL ipv6Only = (nw_path_get_status(path) == nw_path_status_satisfied) && nw_path_has_ipv6(path) &&
+                              ! nw_path_has_ipv4(path);
+        OCTSubmanagerBootstrapImpl *strongSelf = weakSelf;
+
+        if (strongSelf && (strongSelf.ipv6OnlyPath != ipv6Only)) {
+            strongSelf.ipv6OnlyPath = ipv6Only;
+            OCTLogInfo(@"Bootstrap: the path %@", ipv6Only ? @"has IPv6 and no IPv4 route" : @"routes IPv4");
+        }
+    });
+    nw_path_monitor_start(_pathMonitor);
 
     _didConnectDelay = kDidConnectDelay;
     _iterationTime = kIterationTime;
@@ -214,20 +251,22 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
     NSString *file = [[self objcToxBundle] pathForResource:@"nodes" ofType:@"json"];
     NSData *data = [NSData dataWithContentsOfFile:file];
 
-    if (data.length == 0) {
-        OCTLogWarn(@"Bootstrap: nodes.json missing or empty at %@", file ?: @"(nil)");
-        return;
-    }
-
-    NSArray<OCTNode *> *nodes = [OCTBootstrapPlanner nodesFromJSONData:data];
-
-    if (! nodes) {
-        OCTLogWarn(@"Bootstrap: nodes.json is not a list of nodes");
-        return;
-    }
+    NSArray<OCTNode *> *nodes = (data.length > 0) ? [OCTBootstrapPlanner nodesFromJSONData:data] : nil;
 
     @synchronized(self.nodesLock) {
-        self.predefinedNodes = nodes;
+        // KHANDAQ (RU wave 1): read once, whatever it held; a pass used to read and parse it again while it had none.
+        self.predefinedNodesRead = YES;
+
+        if (nodes) {
+            self.predefinedNodes = nodes;
+        }
+    }
+
+    if (data.length == 0) {
+        OCTLogWarn(@"Bootstrap: nodes.json missing or empty at %@", file ?: @"(nil)");
+    }
+    else if (! nodes) {
+        OCTLogWarn(@"Bootstrap: nodes.json is not a list of nodes");
     }
 }
 
@@ -466,9 +505,10 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
     NSArray<OCTNode *> *nodes = [self passNodes];
     OCTBootstrapPass *pass = [self.planner planPassWithNodes:nodes
                                                 relaysReport:report
-                                                          at:started
+                                                          at:OCTBootstrapUptime()
                                                     fastOnly:fastOnly
-                                                        ipv6:OCTBootstrapHasGlobalIPv6()];
+                                                    families:[self passFamilies]
+                                                      online:(tox.connectionStatus != OCTToxConnectionStatusNone)];
     NSUInteger udpSent = 0;
 
     if (sendUDP) {
@@ -519,16 +559,27 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
                took * 1000.0);
 }
 
-/// The nodes of a pass: a caller's, then nodes.json, read now if no pass had it yet.
-- (NSArray<OCTNode *> *)passNodes
+/// The address families a pass uses (rule 7): IPv6 only on a path without an IPv4 route, both while the device has
+/// a global IPv6 address, IPv4 otherwise.
+- (OCTBootstrapFamilies)passFamilies
 {
-    BOOL hasList;
-
-    @synchronized(self.nodesLock) {
-        hasList = (self.predefinedNodes.count > 0);
+    if (self.ipv6OnlyPath) {
+        return OCTBootstrapFamiliesOnlyV6;
     }
 
-    if (! hasList) {
+    return OCTBootstrapHasGlobalIPv6() ? OCTBootstrapFamiliesBoth : OCTBootstrapFamiliesOnlyV4;
+}
+
+/// The nodes of a pass: a caller's, then nodes.json, read now if nothing read it yet.
+- (NSArray<OCTNode *> *)passNodes
+{
+    BOOL read;
+
+    @synchronized(self.nodesLock) {
+        read = self.predefinedNodesRead;
+    }
+
+    if (! read) {
         [self addPredefinedNodes];
     }
 

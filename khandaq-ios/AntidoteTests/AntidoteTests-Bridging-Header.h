@@ -354,6 +354,13 @@ void friendMessageCallback(void *cTox, uint32_t friendNumber, uint32_t cType, co
 @property (nonatomic, assign, readonly) NSUInteger restingRelays;
 @end
 
+// The values of OCTBootstrapPlanner.h.
+typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
+    OCTBootstrapFamiliesOnlyV4,
+    OCTBootstrapFamiliesBoth,
+    OCTBootstrapFamiliesOnlyV6,
+};
+
 @interface OCTBootstrapPlanner : NSObject
 + (NSArray *)nodesFromJSONData:(NSData *)data;
 + (NSString *)canonicalIPLiteral:(NSString *)host;
@@ -363,7 +370,8 @@ void friendMessageCallback(void *cTox, uint32_t friendNumber, uint32_t cType, co
                            relaysReport:(NSString *)report
                                      at:(NSTimeInterval)now
                                fastOnly:(BOOL)fastOnly
-                                   ipv6:(BOOL)ipv6;
+                               families:(OCTBootstrapFamilies)families
+                                 online:(BOOL)online;
 - (void)forgetFailures;
 + (nonnull NSArray *)relayDiagnosticsInReport:(nullable NSString *)report nodes:(nonnull NSArray *)nodes;
 @end
@@ -388,16 +396,6 @@ void friendMessageCallback(void *cTox, uint32_t friendNumber, uint32_t cType, co
 @property (class, nonatomic, readonly) NSUInteger capacity;
 - (void)recordPass:(nonnull OCTBootstrapPassDiagnostics *)pass;
 - (nonnull NSArray *)passes;
-@end
-
-// RU wave 1 (C4): a push wake on a session of its own, which lets go of its connection once answered
-// (OCTSubmanagerChatsImpl.m).
-@interface KhandaqPushWakeTransport : NSObject
-+ (NSURLSession *)sendRequest:(NSURLRequest *)request
-                configuration:(NSURLSessionConfiguration *)configuration
-                     delegate:(id<NSURLSessionDelegate>)delegate
-                   completion:(void (^)(NSData *data, NSURLResponse *response, NSError *error))completion
-    NS_SWIFT_NAME(send(_:configuration:delegate:completion:));
 @end
 
 #undef LOG_INFO

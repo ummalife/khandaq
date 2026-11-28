@@ -344,26 +344,34 @@ enum KhandaqPush {
         }
     }
 
-    private static func postJSON(_ url: String, _ body: [String: String],
-                                 completion: @escaping ([String: Any]?) -> Void) {
+    /// KHANDAQ (RU wave 1, C4): each call to the relay rides a session of its own, as a wake does
+    /// (KhandaqPushWakeTransport), and lets its connection go once answered. URLSession.shared kept one connection to
+    /// the push host for every call, and a filter that freezes a connection once about 16 KB have come from the server
+    /// froze registering and revoking with it. `configuration` and `delegate` are the tests'. The session, nil when no
+    /// request went out.
+    @discardableResult
+    static func postJSON(_ url: String, _ body: [String: String],
+                         configuration: URLSessionConfiguration = .ephemeral,
+                         delegate: URLSessionDelegate? = nil,
+                         completion: @escaping ([String: Any]?) -> Void) -> URLSession? {
         guard let u = URL(string: url),
               let data = try? JSONSerialization.data(withJSONObject: body) else {
             completion(nil)
-            return
+            return nil
         }
         var request = URLRequest(url: u)
         request.httpMethod = "POST"
         request.setValue("application/json; charset=utf-8", forHTTPHeaderField: "Content-Type")
         request.httpBody = data
         request.timeoutInterval = 10
-        URLSession.shared.dataTask(with: request) { data, response, _ in
+        return KhandaqPushWakeTransport.send(request, configuration: configuration, delegate: delegate) { data, response, _ in
             guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
                 completion(nil)
                 return
             }
             let parsed = data.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
             completion(parsed ?? [:])
-        }.resume()
+        }
     }
 
     private static func hmacSha256Hex(_ secret: String, _ message: String) -> String {

@@ -33,6 +33,34 @@ final class ReconnectBackoffCoordinator {
 
     private init() {}
 
+    /// KHANDAQ (RU wave 1, docs/NETWORK.md rule 13): starting over, the attempts count from the first again, and a
+    /// retry still waiting for its delay goes: the pass that starts over takes its place.
+    func restart() {
+        pendingWork?.cancel()
+        pendingWork = nil
+        attempt = 0
+    }
+
+    /// KHANDAQ (RU wave 1, docs/NETWORK.md rule 13): the app came to the front, a push woke it, or the system gave it a
+    /// background fetch. While our node is offline that starts over at full speed, however short the time away: no
+    /// relay rests, the failed passes and the backoff count from nothing, the restricted-network mode's passes go at
+    /// full speed, and a pass runs now. True when it started over; online, nothing changes.
+    @discardableResult
+    func startOverIfOffline(_ why: RestrictedNetworkMode.Resume,
+                            status: OCTToxConnectionStatus,
+                            bootstrap: OCTSubmanagerBootstrap,
+                            restricted: RestrictedNetworkMode = .shared) -> Bool {
+        guard status == .none else {
+            return false
+        }
+        NetworkDiagnosticsLog.log("start_over", detail: "\(why.rawValue) attempts_reset=\(attempt)")
+        bootstrap.forgetRelayFailures()
+        restart()
+        restricted.resume(why)
+        bootstrap.rebootstrapOnNetworkChange()
+        return true
+    }
+
     func onConnectionRestored() {
         pendingWork?.cancel()
         pendingWork = nil
@@ -226,17 +254,18 @@ final class OfflineReconnectWatchdog {
 
 /// KHANDAQ (RU wave 1, C5): restricted-network mode, for mobile internet under a whitelist or shut down, by the rules
 /// of Android's RestrictedNetworkMode:
-/// - It comes when the system reports a usable network, yet for 3 minutes no relay finished its handshake and the DHT
-///   answered nothing: our node stayed offline and no pass found a relay connected. The line under the name and the
-///   Network screen then say that Khandaq gets no connection through this internet (AirNetworkState.restricted): one
-///   hint, for as long as the episode lasts. The episode lasts until the node connects, the network goes, or another
-///   network comes.
+/// - It comes when the system reports a usable network, yet for 3 minutes our node stayed offline: neither a relay nor
+///   the DHT got it through. Relays toxcore reports connected do not count (docs/NETWORK.md rule 14): a relay can
+///   finish its handshake and then freeze, and toxcore reconnects it to the same address. The line under the name and
+///   the Network screen then say that Khandaq gets no connection through this internet (AirNetworkState.restricted):
+///   one hint, for as long as the episode lasts. The episode lasts until the node connects, the network goes, or
+///   another network comes.
 /// - The passes slow down: one every 2 to 5 minutes, drawn afresh each time, with the fast set only. The bootstrap asks
 ///   before each pass (OCTSubmanagerBootstrap passPace), and the offline watchdog and the backoff stop asking for
 ///   reconnects. The passes never stop, so a network that opens again is found within a pass.
-/// - Another network, the app coming to the front, a push wake or "Connect again" bring the passes back to full
-///   speed; only another 3 minutes without a way through slows them again. Another network also ends the episode: it
-///   gets its own 3 minutes.
+/// - Another network, the app coming to the front, a push wake, a background fetch while our node is offline, or
+///   "Connect again" bring the passes back to full speed; only another 3 minutes without a way through slows them
+///   again. Another network also ends the episode: it gets its own 3 minutes.
 /// A real outage looks the same from here, so the hint says "usually". iOS runs no Tox while the app is suspended, so
 /// the time between two updates more than 30 s apart does not count toward the 3 minutes. Thread safe: the bootstrap
 /// asks on the tox queue.
@@ -272,6 +301,7 @@ final class RestrictedNetworkMode {
         case networkChange = "NETWORK_CHANGE"
         case foreground = "FOREGROUND"
         case pushWake = "PUSH_WAKE"
+        case backgroundFetch = "BACKGROUND_FETCH"
         case manual = "MANUAL"
     }
 
@@ -295,7 +325,8 @@ final class RestrictedNetworkMode {
         self.random = random
     }
 
-    /// Seconds on a clock that only goes forward, also while the device sleeps, as the bootstrap's.
+    /// Seconds on a clock that only goes forward, also while the device sleeps: the 3 minutes are the network's, and
+    /// the time the app was not watching is left out by the updates' gaps.
     static func monotonicClock() -> TimeInterval {
         return TimeInterval(clock_gettime_nsec_np(CLOCK_MONOTONIC)) / TimeInterval(NSEC_PER_SEC)
     }
@@ -369,16 +400,16 @@ final class RestrictedNetworkMode {
         return wasSlow
     }
 
-    /// For a pass about to run, with the relays toxcore reports connected for our node: how it goes. Relays connected
-    /// mean their handshake completed, so this network lets the node through. Every pass that runs, of either kind,
-    /// sets when the next slow one is due.
+    /// For a pass about to run, with the relays toxcore reports connected for our node: how it goes. Every pass that
+    /// runs, of either kind, sets when the next slow one is due. The relays connected say nothing of this network
+    /// (docs/NETWORK.md rule 14): they finished their handshake, and a relay can freeze after it while toxcore
+    /// reconnects it to the same address, about every 40 s. Only our node connecting, update(network:reached:), ends
+    /// the 3 minutes; when a relay's handshake ended them, the hint came and went with every reconnect and the passes
+    /// never slowed.
     func pace(connectedRelays: Int) -> Pace {
         lock.lock()
         defer { lock.unlock() }
         let now = clock()
-        if connectedRelays > 0, failingSince != nil {
-            failingSince = now
-        }
         let slowNow = slow(at: now)
         if slowNow && now < nextSlowPassAt {
             return .wait

@@ -407,9 +407,16 @@ class AirNetworkTests: XCTestCase {
         XCTAssertTrue(restricted.isSlow)
 
         let bootstrap = OCTSubmanagerBootstrapMock()
-        AppDelegate.reconnectForWake(bootstrap, restricted: restricted)
+        AppDelegate.reconnectForWake(bootstrap, status: .none, restricted: restricted)
         XCTAssertEqual(bootstrap.rebootstrapCount, 1, "the wake did not ask for an urgent reconnect")
         XCTAssertFalse(restricted.isSlow, "the wake left the passes slow")
+        // docs/NETWORK.md rule 13: offline, the wake starts over, and no relay rests.
+        XCTAssertEqual(bootstrap.forgetCount, 1, "the wake left the relays resting")
+
+        let online = OCTSubmanagerBootstrapMock()
+        AppDelegate.reconnectForWake(online, status: .TCP, restricted: restricted)
+        XCTAssertEqual(online.rebootstrapCount, 1)
+        XCTAssertEqual(online.forgetCount, 0, "online, the rests stand")
     }
 
     // MARK: - The band of no network (0.2.57)

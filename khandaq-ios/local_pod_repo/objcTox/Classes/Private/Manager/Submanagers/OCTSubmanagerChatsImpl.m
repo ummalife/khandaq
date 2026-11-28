@@ -164,26 +164,12 @@ didReceiveChallenge:(NSURLAuthenticationChallenge *)challenge
 
 @end
 
-/**
- * KHANDAQ (RU wave 1, C4): a wake rides a connection of its own. Every wake went through one shared session, and the
- * push host keeps HTTP/2 connections alive, so one connection carried them all and the bytes it brought from the server
- * kept adding up: some 5 KB of TLS handshake, then every answer. A filter that freezes a connection once about 16 KB
- * have come from the server (mobile networks in Russia, T1 of the network report) freezes that one, and the retries,
- * 21 s apart, could land on it each time. Each call to the relay now opens a session of its own, which lets its
- * connection go once the answer is in: one TLS handshake (about 5 KB) for every call, none carried over.
- */
-@interface KhandaqPushWakeTransport : NSObject
+// KHANDAQ (RU wave 1, C4): the wake's own call to the relay; the class is declared in OCTSubmanagerChats.h.
+@interface KhandaqPushWakeTransport ()
 
 /// A wake on a new ephemeral session, pinned by KhandaqPushPinningDelegate.
 + (void)sendWakeRequest:(NSURLRequest *)request
              completion:(void (^)(NSData *data, NSURLResponse *response, NSError *error))completion;
-
-/// `request` on a new session of `configuration` and `delegate`, returned; the session is invalidated as soon as its
-/// one task is done, and with it its connection.
-+ (NSURLSession *)sendRequest:(NSURLRequest *)request
-                configuration:(NSURLSessionConfiguration *)configuration
-                     delegate:(id<NSURLSessionDelegate>)delegate
-                   completion:(void (^)(NSData *data, NSURLResponse *response, NSError *error))completion;
 
 @end
 
@@ -200,8 +186,9 @@ didReceiveChallenge:(NSURLAuthenticationChallenge *)challenge
 
 + (NSURLSession *)sendRequest:(NSURLRequest *)request
                 configuration:(NSURLSessionConfiguration *)configuration
-                     delegate:(id<NSURLSessionDelegate>)delegate
-                   completion:(void (^)(NSData *data, NSURLResponse *response, NSError *error))completion
+                     delegate:(nullable id<NSURLSessionDelegate>)delegate
+                   completion:(void (^)(NSData *_Nullable data, NSURLResponse *_Nullable response,
+                                        NSError *_Nullable error))completion
 {
     // The session keeps its delegate until it is invalidated.
     NSURLSession *session = [NSURLSession sessionWithConfiguration:configuration delegate:delegate delegateQueue:nil];

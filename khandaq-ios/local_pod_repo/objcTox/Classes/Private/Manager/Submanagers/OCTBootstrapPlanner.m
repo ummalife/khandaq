@@ -19,10 +19,16 @@ static const NSUInteger kMaxNewRelaysPerASN = 2;
 static const NSUInteger kMaxHostingUDP = 2;
 static const NSUInteger kFailedPassesBeforeRest = 2;
 static const NSTimeInterval kRestTime = 5.0 * 60.0;
-// toxcore gives up on a relay's handshake after 10 s (TCP_CONNECTION_TIMEOUT). Until then the relay is not added
-// again, and not counted as failed.
-static const NSTimeInterval kSettleTime = 10.0;
+// Rule 12: toxcore gives up on a relay's handshake after 10 s (TCP_CONNECTION_TIMEOUT), counted in whole seconds and
+// noticed on a later iteration, and drops an add of a key it still holds without a word. Until then the relay is not
+// added again, and not counted as failed.
+static const NSTimeInterval kSettleTime = 15.0;
 static const NSUInteger kEnoughRelays = 3;
+/// Rules 10 and 11: offline, the new relays a pass still adds though toxcore has kEnoughRelays connected, and the
+/// resting ones it takes when every relay rests.
+static const NSUInteger kOfflineNewRelays = 2;
+/// Rule 9: a list without a fast set takes this many of its first relays as one.
+static const NSUInteger kFallbackFastNodes = 8;
 static const double kJitter = 0.30;
 /// The passes "Copy diagnostics" shows, as many as Android's NetworkDiagnosticsReport keeps.
 static const NSUInteger kPassLogCapacity = 12;
@@ -163,7 +169,7 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
 /// The ASN rule 3 counts: a node without one is an ASN of its own.
 @property (copy, nonatomic, readonly) NSString *asnKey;
 /// A node a caller added, or one of the fast set: all a fast pass takes.
-@property (assign, nonatomic, readonly) BOOL first;
+@property (assign, nonatomic) BOOL first;
 /// A caller's node, or an ru or other one: both address families, and UDP before the hosting nodes.
 @property (assign, nonatomic, readonly) BOOL bothFamilies;
 @property (copy, nonatomic, readonly) NSArray<OCTBootstrapEndpoint *> *udp;
@@ -176,7 +182,7 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
 
 @implementation OCTBootstrapPassNode
 
-- (instancetype)initWithNode:(OCTNode *)node key:(NSString *)key ipv6:(BOOL)ipv6
+- (instancetype)initWithNode:(OCTNode *)node key:(NSString *)key families:(OCTBootstrapFamilies)families
 {
     self = [super init];
 
@@ -213,17 +219,34 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
 
     if (v4) {
         [allHosts addObject:v4];
-        [hosts addObject:v4];
     }
     if (v6) {
         [allHosts addObject:v6];
-
-        // IPv6 only when it can be reached, and alone only for a node without IPv4.
-        if (ipv6 && (_bothFamilies || ! v4)) {
-            [hosts addObject:v6];
-        }
     }
     _allHosts = [allHosts copy];
+
+    switch (families) {
+        case OCTBootstrapFamiliesOnlyV4:
+            if (v4) {
+                [hosts addObject:v4];
+            }
+            break;
+        case OCTBootstrapFamiliesBoth:
+            if (v4) {
+                [hosts addObject:v4];
+            }
+            // IPv6 alone only for a node without IPv4.
+            if (v6 && (_bothFamilies || ! v4)) {
+                [hosts addObject:v6];
+            }
+            break;
+        case OCTBootstrapFamiliesOnlyV6:
+            // Rule 7: no IPv4 route, and toxcore makes no NAT64 address of an IPv4 literal.
+            if (v6) {
+                [hosts addObject:v6];
+            }
+            break;
+    }
 
     NSMutableArray<OCTBootstrapEndpoint *> *udp = [NSMutableArray new];
 
@@ -476,29 +499,32 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
                            relaysReport:(nullable NSString *)report
                                      at:(NSTimeInterval)now
                                fastOnly:(BOOL)fastOnly
-                                   ipv6:(BOOL)ipv6
+                               families:(OCTBootstrapFamilies)families
+                                 online:(BOOL)online
 {
-    NSArray<OCTBootstrapPassNode *> *passNodes = [OCTBootstrapPlanner passNodesFromNodes:nodes ipv6:ipv6];
+    NSArray<OCTBootstrapPassNode *> *passNodes = [OCTBootstrapPlanner passNodesFromNodes:nodes families:families];
 
-    // The relays toxcore has connected, by the addresses its report names.
-    NSMutableDictionary<NSString *, NSString *> *keyByHost = [NSMutableDictionary new];
+    // The relays toxcore has connected, by the addresses its report names, and their ASNs.
+    NSMutableDictionary<NSString *, OCTBootstrapPassNode *> *nodeByHost = [NSMutableDictionary new];
 
     for (OCTBootstrapPassNode *node in passNodes) {
         for (NSString *host in node.allHosts) {
-            if (! keyByHost[host]) {
-                keyByHost[host] = node.key;
+            if (! nodeByHost[host]) {
+                nodeByHost[host] = node;
             }
         }
     }
 
     NSArray<NSString *> *connectedHosts = [OCTBootstrapPlanner connectedHostsInReport:report];
     NSMutableSet<NSString *> *connected = [NSMutableSet new];
+    NSMutableSet<NSString *> *connectedASNs = [NSMutableSet new];
 
     for (NSString *host in connectedHosts) {
-        NSString *key = keyByHost[host];
+        OCTBootstrapPassNode *node = nodeByHost[host];
 
-        if (key) {
-            [connected addObject:key];
+        if (node) {
+            [connected addObject:node.key];
+            [connectedASNs addObject:node.asnKey];
         }
     }
 
@@ -544,8 +570,19 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
             }
         }
 
-        const BOOL enough = (connectedHosts.count >= kEnoughRelays) || (settling >= kMaxNewRelays);
-        const NSUInteger budget = enough ? 0 : kMaxNewRelays - settling;
+        // Rule 10: offline, a connected relay may have frozen after its handshake; the new ones come from other ASNs.
+        if (! online) {
+            for (NSString *asnKey in connectedASNs) {
+                perASN[asnKey] = @(kMaxNewRelaysPerASN);
+            }
+        }
+
+        NSUInteger budget = (settling >= kMaxNewRelays) ? 0 : kMaxNewRelays - settling;
+
+        if (connectedHosts.count >= kEnoughRelays) {
+            budget = online ? 0 : MIN(budget, kOfflineNewRelays);
+        }
+
         NSMutableArray<OCTBootstrapEndpoint *> *relays = [NSMutableArray new];
 
         for (OCTBootstrapPassNode *node in passNodes) {
@@ -553,7 +590,7 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
                 break;
             }
 
-            if ((node.relay.count == 0) || (fastOnly && ! node.first) || [connected containsObject:node.key]) {
+            if (! [self mayAddRelayOfNode:node fastOnly:fastOnly connected:connected perASN:perASN]) {
                 continue;
             }
 
@@ -563,15 +600,40 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
                 continue;
             }
 
-            if (perASN[node.asnKey].unsignedIntegerValue >= kMaxNewRelaysPerASN) {
-                continue;
+            [relays addObject:[self addRelayOfNode:node state:state perASN:perASN at:now]];
+        }
+
+        // Rule 11: offline, a pass never ends without a relay to try. When every one rests, the ones whose rest ends
+        // first (in list order when they end together), within the caps; they keep their rest.
+        if (! online && (settling == 0) && (relays.count == 0)) {
+            NSMutableArray<OCTBootstrapPassNode *> *waiting = [NSMutableArray new];
+
+            for (OCTBootstrapPassNode *node in passNodes) {
+                OCTBootstrapRelayState *state = self.relayStates[node.key];
+
+                if (state && (state.restUntil > now) &&
+                    [self mayAddRelayOfNode:node fastOnly:fastOnly connected:connected perASN:perASN]) {
+                    [waiting addObject:node];
+                }
             }
 
-            perASN[node.asnKey] = @(perASN[node.asnKey].unsignedIntegerValue + 1);
-            [relays addObject:node.relay[state.tries % node.relay.count]];
-            state.tries++;
-            state.addedAt = now;
-            state.settled = NO;
+            // A stable sort, so that list order holds among equal ends.
+            NSArray<OCTBootstrapPassNode *> *byRestEnd = [waiting sortedArrayWithOptions:NSSortStable
+                                                                          usingComparator:^NSComparisonResult (OCTBootstrapPassNode *a, OCTBootstrapPassNode *b) {
+                const NSTimeInterval endA = self.relayStates[a.key].restUntil;
+                const NSTimeInterval endB = self.relayStates[b.key].restUntil;
+                return (endA < endB) ? NSOrderedAscending : ((endA > endB) ? NSOrderedDescending : NSOrderedSame);
+            }];
+
+            for (OCTBootstrapPassNode *node in byRestEnd) {
+                if (relays.count >= kOfflineNewRelays) {
+                    break;
+                }
+
+                if ([self mayAddRelayOfNode:node fastOnly:fastOnly connected:connected perASN:perASN]) {
+                    [relays addObject:[self addRelayOfNode:node state:self.relayStates[node.key] perASN:perASN at:now]];
+                }
+            }
         }
 
         return [[OCTBootstrapPass alloc] initWithUDPEndpoints:udp
@@ -587,7 +649,7 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
 {
     @synchronized(self) {
         for (OCTBootstrapRelayState *state in self.relayStates.allValues) {
-            state.settled = YES;
+            // A relay in its handshake stays in it (rule 12): toxcore holds its key until it connects or times out.
             state.failedPasses = 0;
             state.restUntil = 0;
         }
@@ -596,8 +658,34 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
 
 #pragma mark -  Private
 
+/// Whether a pass may add the relay of `node` now, rests and handshakes aside: it has an endpoint, the pass takes its
+/// node, toxcore has not connected it, and its ASN is within the cap.
+- (BOOL)mayAddRelayOfNode:(OCTBootstrapPassNode *)node
+                 fastOnly:(BOOL)fastOnly
+                connected:(NSSet<NSString *> *)connected
+                   perASN:(NSDictionary<NSString *, NSNumber *> *)perASN
+{
+    return (node.relay.count > 0) && (! fastOnly || node.first) && ! [connected containsObject:node.key] &&
+           (perASN[node.asnKey].unsignedIntegerValue < kMaxNewRelaysPerASN);
+}
+
+/// The relay of `node` on its next endpoint (rule 2), counted against its ASN; it is in its handshake from now.
+- (OCTBootstrapEndpoint *)addRelayOfNode:(OCTBootstrapPassNode *)node
+                                   state:(OCTBootstrapRelayState *)state
+                                  perASN:(NSMutableDictionary<NSString *, NSNumber *> *)perASN
+                                      at:(NSTimeInterval)now
+{
+    perASN[node.asnKey] = @(perASN[node.asnKey].unsignedIntegerValue + 1);
+    OCTBootstrapEndpoint *endpoint = node.relay[state.tries % node.relay.count];
+    state.tries++;
+    state.addedAt = now;
+    state.settled = NO;
+
+    return endpoint;
+}
+
 /// The nodes of a pass in the order they are tried: a caller's, the fast set, the rest; each key once.
-+ (NSArray<OCTBootstrapPassNode *> *)passNodesFromNodes:(NSArray<OCTNode *> *)nodes ipv6:(BOOL)ipv6
++ (NSArray<OCTBootstrapPassNode *> *)passNodesFromNodes:(NSArray<OCTNode *> *)nodes families:(OCTBootstrapFamilies)families
 {
     NSMutableArray<OCTNode *> *own = [NSMutableArray new];
     NSMutableArray<OCTNode *> *fast = [NSMutableArray new];
@@ -615,10 +703,12 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
         }
     }
 
-    NSMutableArray<OCTBootstrapPassNode *> *passNodes = [NSMutableArray new];
+    NSMutableArray<NSMutableArray<OCTBootstrapPassNode *> *> *groups = [NSMutableArray new];
     NSMutableSet<NSString *> *keys = [NSMutableSet new];
 
     for (NSArray<OCTNode *> *group in @[own, fast, rest]) {
+        NSMutableArray<OCTBootstrapPassNode *> *passGroup = [NSMutableArray new];
+
         for (OCTNode *node in group) {
             NSString *key = node.publicKey.uppercaseString;
 
@@ -626,8 +716,38 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
                 continue;
             }
             [keys addObject:key];
-            [passNodes addObject:[[OCTBootstrapPassNode alloc] initWithNode:node key:key ipv6:ipv6]];
+            [passGroup addObject:[[OCTBootstrapPassNode alloc] initWithNode:node key:key families:families]];
         }
+        [groups addObject:passGroup];
+    }
+
+    NSMutableArray<OCTBootstrapPassNode *> *fastNodes = groups[1];
+    NSMutableArray<OCTBootstrapPassNode *> *restNodes = groups[2];
+
+    if (fast.count == 0) {
+        // Rule 9: a list without a fast set (an older or a user-supplied file) takes its first relays as one, in list
+        // order, 2 of an ASN at most; a relay is a node with an endpoint the network routes now.
+        NSMutableDictionary<NSString *, NSNumber *> *perASN = [NSMutableDictionary new];
+        NSMutableArray<OCTBootstrapPassNode *> *others = [NSMutableArray new];
+
+        for (OCTBootstrapPassNode *node in restNodes) {
+            if ((fastNodes.count < kFallbackFastNodes) && (node.relay.count > 0) &&
+                (perASN[node.asnKey].unsignedIntegerValue < kMaxNewRelaysPerASN)) {
+                perASN[node.asnKey] = @(perASN[node.asnKey].unsignedIntegerValue + 1);
+                node.first = YES;
+                [fastNodes addObject:node];
+            }
+            else {
+                [others addObject:node];
+            }
+        }
+        [restNodes setArray:others];
+    }
+
+    NSMutableArray<OCTBootstrapPassNode *> *passNodes = [NSMutableArray new];
+
+    for (NSArray<OCTBootstrapPassNode *> *group in groups) {
+        [passNodes addObjectsFromArray:group];
     }
 
     return [passNodes copy];
@@ -754,8 +874,8 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
 }
 
 /**
- * Judges the relays added before: connected, or failed once kSettleTime went by without it. A relay that failed
- * kFailedPassesBeforeRest passes rests kRestTime. Returns how many rest now.
+ * Judges the relays added before: connected, or failed once kSettleTime went by without it (rule 12). A relay that
+ * failed kFailedPassesBeforeRest passes rests kRestTime. Returns how many rest now.
  */
 - (NSUInteger)judgeRelaysWithConnected:(NSSet<NSString *> *)connected at:(NSTimeInterval)now
 {

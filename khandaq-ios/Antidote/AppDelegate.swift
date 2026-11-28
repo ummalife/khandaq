@@ -52,10 +52,15 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             // re-bootstrap (debounced, same call the background-fetch path uses) reconnects in
             // seconds. Skip for quick app switches where the connection is still alive.
             // KHANDAQ (RU wave 1, C5): in front again, the passes go at full speed; slow before, one goes now.
-            let wasSlow = RestrictedNetworkMode.shared.resume(.foreground)
-            let backgroundedLong = enteredBackgroundAt.map { Date().timeIntervalSince($0) > 30 } ?? false
-            if backgroundedLong || wasSlow {
-                toxManager.bootstrap.rebootstrapOnNetworkChange()
+            // docs/NETWORK.md rule 13: offline, coming to the front starts over at once, however short the time away.
+            if !ReconnectBackoffCoordinator.shared.startOverIfOffline(.foreground,
+                                                                      status: toxManager.user.connectionStatus,
+                                                                      bootstrap: toxManager.bootstrap) {
+                let wasSlow = RestrictedNetworkMode.shared.resume(.foreground)
+                let backgroundedLong = enteredBackgroundAt.map { Date().timeIntervalSince($0) > 30 } ?? false
+                if backgroundedLong || wasSlow {
+                    toxManager.bootstrap.rebootstrapOnNetworkChange()
+                }
             }
             toxManager.friends.refreshConnectionStatuses()
             toxManager.chats.sendOwnPush()
@@ -253,7 +258,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
            let session = runcoord.activeSessionCoordinator {
             NetworkDiagnosticsLog.log("background_fetch", detail: "rebootstrap")
             ConnectionQualityMonitor.shared.onBootstrapStarted()
-            session.toxManager.bootstrap.rebootstrapOnNetworkChange()
+            // KHANDAQ (RU wave 1, docs/NETWORK.md rule 13): offline, the fetch starts over at full speed.
+            if !ReconnectBackoffCoordinator.shared.startOverIfOffline(.backgroundFetch,
+                                                                      status: session.toxManager.user.connectionStatus,
+                                                                      bootstrap: session.toxManager.bootstrap) {
+                session.toxManager.bootstrap.rebootstrapOnNetworkChange()
+            }
             DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
                 completionHandler(.newData)
                 log("performFetchWithCompletionHandler:end")
@@ -329,7 +339,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
        !ToxOptionsRestartScheduler.isRestartInProgress,
        let runcoord = coordinator?.activeCoordinator as? RunningCoordinator,
        let toxManager = runcoord.activeSessionCoordinator?.toxManager {
-        AppDelegate.reconnectForWake(toxManager.bootstrap)
+        AppDelegate.reconnectForWake(toxManager.bootstrap, status: toxManager.user.connectionStatus)
     }
     // HINT: we have 30 seconds here. use 25 of those 30 seconds to be on the safe side
     DispatchQueue.main.asyncAfter(deadline: .now() + 25) { [weak self] in
@@ -340,12 +350,18 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
   /// KHANDAQ (push wake): the urgent re-bootstrap a background fetch and the return from the background
   /// use (debounced in objcTox), logged as a wake. KHANDAQ (RU wave 1, C5): on a restricted network the
-  /// passes go at full speed again first, or the slow pace would skip this one.
+  /// passes go at full speed again first, or the slow pace would skip this one. docs/NETWORK.md rule 13:
+  /// with our node offline (`status`), the wake starts over: no relay rests and the backoff counts from nothing.
   static func reconnectForWake(_ bootstrap: OCTSubmanagerBootstrap,
+                               status: OCTToxConnectionStatus,
                                restricted: RestrictedNetworkMode = .shared) {
     NetworkDiagnosticsLog.log("push_wake", detail: "rebootstrap")
-    restricted.resume(.pushWake)
     ConnectionQualityMonitor.shared.onBootstrapStarted()
+    if ReconnectBackoffCoordinator.shared.startOverIfOffline(.pushWake, status: status, bootstrap: bootstrap,
+                                                              restricted: restricted) {
+      return
+    }
+    restricted.resume(.pushWake)
     bootstrap.rebootstrapOnNetworkChange()
   }
 

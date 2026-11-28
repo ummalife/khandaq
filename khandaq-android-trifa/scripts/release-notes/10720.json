@@ -1,0 +1,4 @@
+{
+  "en-US": "A steadier connection, in Russia above all: Khandaq tries nodes in Russia first and never stops trying. When nothing gets through for 3 minutes, it says so and keeps trying. The Network screen can copy diagnostics without addresses or names. In the settings you can connect through your own SOCKS5 proxy, such as v2rayNG, NekoBox or Hiddify.",
+  "ru-RU": "Связь стала устойчивее, особенно в России: Khandaq сначала пробует узлы в России и не перестаёт пытаться. Если 3 минуты ничего не проходит, приложение говорит об этом и пробует дальше. На экране «Сеть» можно скопировать диагностику, без адресов и имён. В настройках можно подключиться через свой SOCKS5-прокси, например v2rayNG, NekoBox или Hiddify."
+}

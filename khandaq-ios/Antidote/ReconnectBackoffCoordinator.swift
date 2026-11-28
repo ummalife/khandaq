@@ -22,16 +22,28 @@ final class ReconnectBackoffCoordinator {
     static let jitter = 0.30
     /// The attempt a reconnect request is for, in the userInfo of khandaqManualReconnectRequested.
     static let attemptKey = "attempt"
+    /// KHANDAQ (RU wave 1, docs/NETWORK.md rule 13): the app in front, a push wake or a background fetch clear the
+    /// relays' rests and failure counts this long after the last clear at the soonest. Rests are what moves a pass past
+    /// the head of the list, and wakes come every 15 to 25 s while a message waits: clearing on each one kept every
+    /// pass on the same first relays.
+    static let relayClearInterval: TimeInterval = 5 * 60
 
     private(set) var attempt = 0
     private var pendingWork: DispatchWorkItem?
+    private let clock: () -> TimeInterval
+    /// When the relays' rests and failure counts were last cleared, on `clock`; nil before the first time.
+    private var relaysClearedAt: TimeInterval?
 
     /// A reconnect waits for its delay; another request would only push it back.
     var isReconnectPending: Bool {
         return pendingWork != nil
     }
 
-    private init() {}
+    /// `clock`: seconds on a clock that only goes forward, also while the device sleeps. The app has the one shared
+    /// coordinator; a test makes its own, on a clock of its own.
+    init(clock: @escaping () -> TimeInterval = RestrictedNetworkMode.monotonicClock) {
+        self.clock = clock
+    }
 
     /// KHANDAQ (RU wave 1, docs/NETWORK.md rule 13): starting over, the attempts count from the first again, and a
     /// retry still waiting for its delay goes: the pass that starts over takes its place.
@@ -42,9 +54,10 @@ final class ReconnectBackoffCoordinator {
     }
 
     /// KHANDAQ (RU wave 1, docs/NETWORK.md rule 13): the app came to the front, a push woke it, or the system gave it a
-    /// background fetch. While our node is offline that starts over at full speed, however short the time away: no
-    /// relay rests, the failed passes and the backoff count from nothing, the restricted-network mode's passes go at
-    /// full speed, and a pass runs now. True when it started over; online, nothing changes.
+    /// background fetch. While our node is offline that starts over at full speed, however short the time away: the
+    /// backoff counts from nothing, the restricted-network mode's passes go at full speed, and a pass runs now. The
+    /// relays' rests and failure counts go too, unless they went less than 5 minutes ago (relayClearInterval). True
+    /// when it started over; online, nothing changes.
     @discardableResult
     func startOverIfOffline(_ why: RestrictedNetworkMode.Resume,
                             status: OCTToxConnectionStatus,
@@ -53,12 +66,27 @@ final class ReconnectBackoffCoordinator {
         guard status == .none else {
             return false
         }
-        NetworkDiagnosticsLog.log("start_over", detail: "\(why.rawValue) attempts_reset=\(attempt)")
-        bootstrap.forgetRelayFailures()
+        let now = clock()
+        let clear = relaysClearedAt.map { now - $0 >= Self.relayClearInterval } ?? true
+        NetworkDiagnosticsLog.log("start_over",
+                                  detail: "\(why.rawValue) attempts_reset=\(attempt) rests=\(clear ? "cleared" : "kept")")
+        if clear {
+            bootstrap.forgetRelayFailures()
+            relaysClearedAt = now
+        }
         restart()
         restricted.resume(why)
         bootstrap.rebootstrapOnNetworkChange()
         return true
+    }
+
+    /// KHANDAQ (RU wave 1, docs/NETWORK.md rule 13): another network, or the user asked to connect again. The relays
+    /// start over every time: none rests, no failure counts, the passes beside 3 connected relays start their turn at
+    /// the head of the list, and on another network the handshakes begun on the one before hold no pass back. The
+    /// 5 minutes before a wake clears again count from now.
+    func startRelaysOver(_ bootstrap: OCTSubmanagerBootstrap, newNetwork: Bool) {
+        bootstrap.startRelaysOver(onNewNetwork: newNetwork)
+        relaysClearedAt = clock()
     }
 
     func onConnectionRestored() {
@@ -479,7 +507,7 @@ extension ActiveSessionCoordinator {
         let reason = notification.object as? ReconnectBackoffCoordinator.Reason
         let attempt = notification.userInfo?[ReconnectBackoffCoordinator.attemptKey] as? Int
         if attempt == 0 && (reason == .networkChange || reason == .manual) {
-            toxManager.bootstrap.forgetRelayFailures()
+            ReconnectBackoffCoordinator.shared.startRelaysOver(toxManager.bootstrap, newNetwork: reason == .networkChange)
             // C5: and the passes go at full speed again; another network gets 3 minutes of its own.
             RestrictedNetworkMode.shared.resume(reason == .networkChange ? .networkChange : .manual)
         }

@@ -137,12 +137,29 @@ typedef NS_ENUM(NSInteger, OCTBootstrapPace) {
 - (void)performKhandaqBootstrapBurst;
 
 /**
- * KHANDAQ (RU wave 1, docs/NETWORK.md rule 13): another network, the app in front, a push wake, or the user asked to
- * connect again. The relays that failed before get their chance at once: none rests, and the failed passes count from
- * nothing. Each relay keeps its place in its ports, and one still in its handshake stays in it: toxcore holds its key
- * and would drop another add of it (rule 12).
+ * KHANDAQ (RU wave 1, docs/NETWORK.md rule 13): the app in front, a push wake or a background fetch while our node is
+ * offline, at most once per 5 minutes. The relays that failed before get their chance at once: none rests, and the
+ * failed passes count from nothing. Each relay keeps its place in its ports, one still in its handshake stays in it, as
+ * toxcore holds its key and would drop another add of it (rule 12), and the passes beside 3 connected relays keep
+ * their turn (rule 10).
  */
 - (void)forgetRelayFailures;
+
+/**
+ * KHANDAQ (RU wave 1, docs/NETWORK.md rule 13): another network, or the user asked to connect again. As
+ * forgetRelayFailures, every time, and the passes beside 3 connected relays start their turn at the head of the list.
+ *
+ * @param newNetwork Another network: a relay still in its handshake stays in it, but no longer holds a pass back, and
+ *        its end counts no failure.
+ */
+- (void)startRelaysOverOnNewNetwork:(BOOL)newNetwork NS_SWIFT_NAME(startRelaysOver(onNewNetwork:));
+
+/**
+ * KHANDAQ (RU wave 1, for the log of a push wake): the relays toxcore lists for our own connections, and how
+ * tox_iterate has run (OCTTox iterateTimes). No address. It reads toxcore on the tox queue; `completion` runs on the
+ * main queue.
+ */
+- (void)collectWakeDiagnostics:(void (^)(NSInteger relays, OCTToxIterateTimes iterate))completion;
 
 /**
  * KHANDAQ (RU wave 1, C10): what "Copy diagnostics" says of the bootstrap: every relay toxcore reports connected, once,

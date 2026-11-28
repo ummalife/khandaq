@@ -373,7 +373,14 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
                                families:(OCTBootstrapFamilies)families
                                  online:(BOOL)online;
 - (void)forgetFailures;
+- (void)startOverOnNewNetwork:(BOOL)newNetwork NS_SWIFT_NAME(startOver(onNewNetwork:));
 + (nonnull NSArray *)relayDiagnosticsInReport:(nullable NSString *)report nodes:(nonnull NSArray *)nodes;
+@end
+
+// RU wave 1: when tox_iterate runs, as OCTTox keeps it for the log of a push wake (OCTTox.m).
+@interface OCTToxIterateClock : NSObject
+- (void)iterateAt:(NSTimeInterval)clock uptime:(NSTimeInterval)uptime NS_SWIFT_NAME(iterate(at:uptime:));
+- (OCTToxIterateTimes)timesAt:(NSTimeInterval)clock NS_SWIFT_NAME(times(at:));
 @end
 
 // RU wave 1 (C10): the passes "Copy diagnostics" keeps, and how one is made. The arrays are untyped, as the

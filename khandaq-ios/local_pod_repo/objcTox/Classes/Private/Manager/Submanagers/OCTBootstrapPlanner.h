@@ -62,7 +62,8 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
 @property (assign, nonatomic, readonly) BOOL fastOnly;
 /// The relays toxcore reported connected when the pass began, of the list or not.
 @property (assign, nonatomic, readonly) NSUInteger connectedRelays;
-/// The relays still in their handshake when the pass began.
+/// The relays still in their handshake when the pass began, those begun on the network before a change left out: the
+/// ones that count against its caps.
 @property (assign, nonatomic, readonly) NSUInteger settlingRelays;
 /// The relays resting when the pass began (rule 5).
 @property (assign, nonatomic, readonly) NSUInteger restingRelays;
@@ -82,7 +83,8 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
  *    toxcore keeps the first address added for a key, so a pass adds each key once, and a relay the caps leave out
  *    of a pass keeps its turn. A node without TCP ports is never a relay.
  * 3. At most 6 new relays a pass and 2 of one ASN; a node without an ASN is an ASN of its own. Relays still in their
- *    handshake (rule 12) count against both, so passes close together never have more than 6 handshakes going.
+ *    handshake (rule 12) count against both, so passes close together never have more than 6 handshakes going; those
+ *    begun on the network before a change do not (startOverOnNewNetwork:).
  * 4. ±30 % jitter on the timing of a pass: +jitteredInterval:.
  * 5. A relay that failed 2 passes rests 5 minutes.
  * 6. UDP bootstrap to the ru and other nodes (and a caller's) first, and to at most 2 hosting nodes a pass, in turn.
@@ -99,7 +101,9 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
  *     relays it does not use (RECOMMENDED_FRIEND_TCP_CONNECTIONS) and closes the others 10 s after they connect.
  *     Offline, "connected" proves nothing: a relay can finish its handshake and freeze, and toxcore reconnects it to
  *     the same address. So offline, 3 connected relays still let a pass add up to 2, and no pass adds a relay of an
- *     ASN a connected relay belongs to.
+ *     ASN a connected relay belongs to. A relay such a pass adds counts no failure, as toxcore may close it so although
+ *     it works (kill_nonused_tcp); since it never rests, such passes take the relays in turn, each from after the last
+ *     one the pass before took that way, round the list, so that one blocked pair cannot hold them all.
  * 11. Offline, a pass never ends without a relay to try: when every relay rests, it takes the 1 or 2 whose rest ends
  *     first, within the ASN cap. They keep their rest.
  * 12. A relay is in its handshake for 15 s after it was added: neither added again nor judged failed. toxcore gives
@@ -151,11 +155,21 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
                                  online:(BOOL)online;
 
 /**
- * Another network, the app in front, a push wake or the user asked to connect again: what failed before may work
- * now, so nothing rests and the failed passes count from nothing. Each relay keeps its place in its ports, and a
- * relay in its handshake stays in it: toxcore still holds its key and would drop an add of it (rule 12).
+ * The app in front, a push wake or a background fetch (docs/NETWORK.md rule 13, at most once per 5 minutes): what
+ * failed before may work now, so nothing rests and the failed passes count from nothing. Each relay keeps its place in
+ * its ports, a relay in its handshake stays in it, as toxcore still holds its key and would drop an add of it
+ * (rule 12), and the passes of rule 10 keep their turn.
  */
 - (void)forgetFailures;
+
+/**
+ * Another network, or the user asked to connect again (docs/NETWORK.md rule 13): as forgetFailures, and the passes of
+ * rule 10 start their turn at the head of the list again.
+ *
+ * @param newNetwork Another network: a relay in its handshake stays in it (rule 12), but no longer counts against the
+ *        caps of a pass (rule 3), nor as a failure once its 15 s are over; it says nothing of this network.
+ */
+- (void)startOverOnNewNetwork:(BOOL)newNetwork;
 
 /**
  * KHANDAQ (RU wave 1, C10): every relay of a tox_get_all_tcp_relays() report, once, in the order toxcore gives them,

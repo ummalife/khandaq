@@ -150,6 +150,12 @@
  */
 - (nonnull NSString *)connectedTCPRelaysReport;
 
+/**
+ * KHANDAQ (RU wave 1): how tox_iterate has run, now, for the log of a push wake. Call it on the tox_iterate queue
+ * (performBlockOnToxQueue:).
+ */
+- (OCTToxIterateTimes)iterateTimes;
+
 #pragma mark -  Methods
 
 /**

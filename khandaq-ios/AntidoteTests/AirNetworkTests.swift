@@ -407,16 +407,63 @@ class AirNetworkTests: XCTestCase {
         XCTAssertTrue(restricted.isSlow)
 
         let bootstrap = OCTSubmanagerBootstrapMock()
-        AppDelegate.reconnectForWake(bootstrap, status: .none, restricted: restricted)
+        // A coordinator of its own: the shared one may have cleared the rests within the last 5 minutes.
+        let coordinator = ReconnectBackoffCoordinator(clock: { clock })
+        AppDelegate.reconnectForWake(bootstrap, status: .none, restricted: restricted, coordinator: coordinator)
         XCTAssertEqual(bootstrap.rebootstrapCount, 1, "the wake did not ask for an urgent reconnect")
         XCTAssertFalse(restricted.isSlow, "the wake left the passes slow")
         // docs/NETWORK.md rule 13: offline, the wake starts over, and no relay rests.
         XCTAssertEqual(bootstrap.forgetCount, 1, "the wake left the relays resting")
 
         let online = OCTSubmanagerBootstrapMock()
-        AppDelegate.reconnectForWake(online, status: .TCP, restricted: restricted)
+        AppDelegate.reconnectForWake(online, status: .TCP, restricted: restricted, coordinator: coordinator)
         XCTAssertEqual(online.rebootstrapCount, 1)
         XCTAssertEqual(online.forgetCount, 0, "online, the rests stand")
+    }
+
+    /// RU wave 1: the log of a wake push tells how the wake found our node, with no address. After a long sleep
+    /// toxcore can still say online, as its timeouts run on a clock that stops while the device sleeps; the wake then
+    /// takes the online path, where 3 relays listed let no pass add one.
+    func testAWakePushLogsHowItFoundOurNode() {
+        let bootstrap = OCTSubmanagerBootstrapMock()
+        bootstrap.wakeRelays = 3
+        bootstrap.wakeIterate = OCTToxIterateTimes(sinceLast: 0.04, lastPause: 3_725, lastPauseOnToxcoreClock: 4.5,
+                                                   sinceLastPause: 0.3)
+        AppDelegate.reconnectForWake(bootstrap, status: .TCP, restricted: RestrictedNetworkMode(clock: { 0 }),
+                                     coordinator: ReconnectBackoffCoordinator(clock: { 0 }))
+
+        let line = NetworkDiagnosticsLog.snapshot().components(separatedBy: "\n").last { $0.contains("[push_wake]") }
+        XCTAssertEqual(line?.components(separatedBy: "[push_wake] ").last,
+                       "status=tcp relays=3 since_iterate=0s last_pause=1h02m last_pause_toxcore=4s last_pause_ago=0s")
+
+        let never = OCTToxIterateTimes(sinceLast: -1, lastPause: 0, lastPauseOnToxcoreClock: 0, sinceLastPause: 0)
+        XCTAssertEqual(AppDelegate.wakeDetail(status: .none, relays: 0, iterate: never),
+                       "status=none relays=0 since_iterate=never last_pause=none")
+    }
+
+    /// RU wave 1: OCTTox keeps when tox_iterate ran and its last pause, a second or more without a run (the app
+    /// suspended, the device asleep), with how much of that toxcore's own clock counted.
+    func testTheIterateClockKeepsTheLastPauseAndHowMuchOfItToxcoresClockCounted() {
+        let iterate = OCTToxIterateClock()
+        XCTAssertEqual(iterate.times(at: 5).sinceLast, -1, "it never ran")
+        XCTAssertEqual(iterate.times(at: 5).lastPause, 0)
+
+        // The loop runs every 50 ms: no pause.
+        for step in 0...20 {
+            iterate.iterate(at: 100 + 0.05 * Double(step), uptime: 50 + 0.05 * Double(step))
+        }
+        let running = iterate.times(at: 101.03)
+        XCTAssertEqual(running.sinceLast, 0.03, accuracy: 0.0001)
+        XCTAssertEqual(running.lastPause, 0)
+
+        // An hour asleep, of which toxcore's clock counted 4 s; the loop runs again at once as the app thaws.
+        iterate.iterate(at: 3_701, uptime: 55)
+        iterate.iterate(at: 3_701.05, uptime: 55.05)
+        let woken = iterate.times(at: 3_701.25)
+        XCTAssertEqual(woken.sinceLast, 0.2, accuracy: 0.0001)
+        XCTAssertEqual(woken.lastPause, 3_600, accuracy: 0.0001)
+        XCTAssertEqual(woken.lastPauseOnToxcoreClock, 4, accuracy: 0.0001)
+        XCTAssertEqual(woken.sinceLastPause, 0.25, accuracy: 0.0001)
     }
 
     // MARK: - The band of no network (0.2.57)

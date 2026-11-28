@@ -222,6 +222,82 @@ class BootstrapPlannerTests: XCTestCase {
         XCTAssertEqual(pass(planner, nodes, at: 15).relayAddresses, ["203.0.113.1:3389"], "its next port, not the one after")
     }
 
+    /// After another network the handshakes begun on the one before hold no pass back: the next pass adds 6 relays at
+    /// once, where it added none for up to 15 s. They are not added again before their 15 s are over (rule 12), and
+    /// they end without a failure. "Connect again", on the same network, keeps them counting.
+    func testAfterAnotherNetworkTheHandshakesBegunOnTheOldOneHoldNoPassBack() {
+        let nodes = (1...12).map { node("203.0.113.\($0)", tcp: [443, 3389], key: $0, tier: "hosting", asn: "\($0)") }
+        let head = (1...6).map { "203.0.113.\($0):443" }
+
+        let sameNetwork = OCTBootstrapPlanner()
+        XCTAssertEqual(pass(sameNetwork, nodes, at: 0, online: false).relayAddresses, head)
+        sameNetwork.startOver(onNewNetwork: false)
+        XCTAssertEqual(pass(sameNetwork, nodes, at: 5, online: false).relayAddresses, [], "six handshakes are going")
+
+        let planner = OCTBootstrapPlanner()
+        XCTAssertEqual(pass(planner, nodes, at: 0, online: false).relayAddresses, head)
+        planner.startOver(onNewNetwork: true)
+        let next = pass(planner, nodes, at: 5, online: false)
+        XCTAssertEqual(next.relayAddresses, (7...12).map { "203.0.113.\($0):443" }, "and the old six are not added again")
+        XCTAssertEqual(next.settlingRelays, 0)
+
+        XCTAssertEqual(pass(planner, nodes, at: 15, online: false).relayAddresses, [], "the new six are in their handshake")
+        XCTAssertEqual(pass(planner, nodes, at: 20, online: false).relayAddresses, (1...6).map { "203.0.113.\($0):3389" })
+        // Their handshakes of the old network counted, the old six would have failed twice by now, and rest.
+        XCTAssertEqual(pass(planner, nodes, at: 35, online: false).restingRelays, 0)
+    }
+
+    /// Offline beside 3 connected relays, a relay a pass adds counts no failure: toxcore closes a connected relay no
+    /// friend uses 10 s after it connects (kill_nonused_tcp), working or not, so such a relay rested after two passes.
+    /// Its failures count again once fewer relays are connected.
+    func testOfflineBesideThreeConnectedRelaysARelayAPassAddsCountsNoFailure() {
+        let nodes = [
+            node("198.51.100.1", key: 1, tier: "other", asn: "1"),
+            node("198.51.100.2", key: 2, tier: "other", asn: "2"),
+            node("203.0.113.4", tcp: [443], key: 4, tier: "hosting", asn: "4"),
+        ]
+        let three = report(own: ["198.51.100.1", "198.51.100.2", "192.0.2.10"])
+        let planner = OCTBootstrapPlanner()
+
+        for second in stride(from: 0, through: 64, by: 16) {
+            let next = pass(planner, nodes, at: TimeInterval(second), report: three, online: false)
+            XCTAssertEqual(next.relayAddresses, ["203.0.113.4:443"], "at \(second) s")
+            XCTAssertEqual(next.restingRelays, 0, "at \(second) s")
+        }
+
+        let two = report(own: ["198.51.100.1", "198.51.100.2"])
+        XCTAssertEqual(pass(planner, nodes, at: 80, report: two, online: false).relayAddresses, ["203.0.113.4:443"])
+        XCTAssertEqual(pass(planner, nodes, at: 96, report: two, online: false).restingRelays, 0, "one failure")
+        XCTAssertEqual(pass(planner, nodes, at: 112, report: two, online: false).restingRelays, 1, "two failures rest it")
+    }
+
+    /// Offline beside 3 connected relays, frozen after their handshake say, the relays a pass adds never rest, so such
+    /// passes take them in turn, each from after the last one the pass before took that way. Every such pass took the
+    /// same first 2 before, and when those were blocked no other relay was ever tried. A wake's clear keeps the turn;
+    /// another network or "Connect again" starts it at the head again.
+    func testOfflineBesideThreeFrozenRelaysThePassesTakeTheOthersInTurn() {
+        let frozen = (1...3).map { node("198.51.100.\($0)", key: $0, tier: "ru", asn: "\($0)") }
+        let candidates = (4...9).map { node("203.0.113.\($0)", tcp: [443, 3389], key: $0, tier: "hosting", asn: "\($0)") }
+        let nodes = frozen + candidates
+        let three = report(own: ["198.51.100.1", "198.51.100.2", "198.51.100.3"])
+        let planner = OCTBootstrapPlanner()
+        let next = { (second: TimeInterval) -> [String] in
+            return self.pass(planner, nodes, at: second, report: three, online: false).relayAddresses
+        }
+
+        // A pass every 16 s, as on a restricted network: each finds the relays of the one before out of their handshake.
+        XCTAssertEqual(next(0), ["203.0.113.4:443", "203.0.113.5:443"])
+        XCTAssertEqual(next(16), ["203.0.113.6:443", "203.0.113.7:443"], "the first two did not connect: the next two")
+        XCTAssertEqual(next(32), ["203.0.113.8:443", "203.0.113.9:443"])
+        XCTAssertEqual(next(48), ["203.0.113.4:3389", "203.0.113.5:3389"], "round the list, each on its next port")
+
+        planner.forgetFailures()
+        XCTAssertEqual(next(64), ["203.0.113.6:3389", "203.0.113.7:3389"], "a wake keeps the turn")
+
+        planner.startOver(onNewNetwork: false)
+        XCTAssertEqual(next(80), ["203.0.113.4:443", "203.0.113.5:443"], "Connect again starts it at the head")
+    }
+
     // MARK: - Rule 5: the rest
 
     func testARelayThatFailedTwoPassesRestsFiveMinutes() {

@@ -287,6 +287,32 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
     [self.planner forgetFailures];
 }
 
+- (void)startRelaysOverOnNewNetwork:(BOOL)newNetwork
+{
+    [self.planner startOverOnNewNetwork:newNetwork];
+}
+
+- (void)collectWakeDiagnostics:(void (^)(NSInteger relays, OCTToxIterateTimes iterate))completion
+{
+    OCTTox *tox = [self.dataSource managerGetTox];
+
+    if (! tox) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            completion(0, (OCTToxIterateTimes) { .sinceLast = -1.0 });
+        });
+        return;
+    }
+
+    [tox performBlockOnToxQueue:^{
+        const NSInteger relays = (NSInteger)[OCTBootstrapPlanner connectedHostsInReport:[tox connectedTCPRelaysReport]].count;
+        const OCTToxIterateTimes iterate = [tox iterateTimes];
+
+        dispatch_async(dispatch_get_main_queue(), ^{
+            completion(relays, iterate);
+        });
+    }];
+}
+
 - (void)collectDiagnostics:(void (^)(NSArray<OCTBootstrapRelayDiagnostics *> *relays,
                                      NSArray<OCTBootstrapPassDiagnostics *> *passes))completion
 {

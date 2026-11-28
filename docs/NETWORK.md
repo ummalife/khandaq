@@ -113,9 +113,12 @@ must never leave a client that stops trying:
     connected 10 s (`TCP_CONNECTION_TIMEOUT`, in whole seconds, checked on a later iteration) and
     silently drops an add for a relay key it still holds, so a relay re-added inside that window is
     neither a new attempt nor a failure.
-13. A network change, the app coming to the foreground, a push wake and the user's "Reconnect"
-    start over at full speed whenever the node is not connected: clear the rests, reset the pass
-    count and the backoff.
+13. A network change and the user's "Reconnect" start over at full speed whenever the node is not
+    connected: clear the rests and the failure counts, reset the pass count and the backoff. The app
+    coming to the foreground and a push wake, while the node is not connected, reset the backoff and
+    run a pass at once, but clear the rests, the failure counts and the pass count at most once per
+    5 minutes: wakes come every 15 to 25 s while a message waits, and clearing on each one would keep
+    every pass on the head of the list, since rests are what moves a pass past it.
 14. The restricted-network clock (3 minutes with a network but no relay and no DHT) restarts only
     when the node itself connects, not when a relay does.
 

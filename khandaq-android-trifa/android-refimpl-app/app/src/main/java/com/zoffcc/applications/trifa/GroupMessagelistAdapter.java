@@ -34,6 +34,7 @@ import java.util.Iterator;
 import java.util.List;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
 import static com.zoffcc.applications.trifa.HelperGeneric.format_chat_date_header;
@@ -48,6 +49,12 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
 
     private final List<com.zoffcc.applications.sorm.GroupMessage> messagelistitems;
     private Context context;
+    /**
+     * KHANDAQ (search highlight, 29.11): the group's search query the rows on show were drawn with. Each row marks its
+     * match of the query as it binds (GroupMessageListFragment.group_search_messages_text); null while no query is on.
+     */
+    @Nullable
+    private String drawn_query = MessagelistAdapter.marked_query(GroupMessageListFragment.group_search_messages_text);
 
     private GroupMessage getSectionText_message_object = null;
     long getSectionText_message_object_ts = -1L;
@@ -299,7 +306,10 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
             // KHANDAQ: skip the full rebuild when nothing visible changed — a blind
             // notifyDataSetChanged() blanks every media thumbnail (Glide reload) and makes the
             // whole chat blink on each onResume / delayed refresh.
-            if (same_rendered_state(this.messagelistitems, new_items))
+            // KHANDAQ (search highlight, 29.11): a new query is a visible change too
+            // (MessagelistAdapter.add_list_clear).
+            final String query = MessagelistAdapter.marked_query(GroupMessageListFragment.group_search_messages_text);
+            if (same_rendered_state(this.messagelistitems, new_items) && java.util.Objects.equals(query, drawn_query))
             {
                 return;
             }
@@ -307,6 +317,7 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
             this.messagelistitems.clear();
             this.messagelistitems.addAll(new_items);
             this.notifyDataSetChanged();
+            drawn_query = query;
             // HelperGeneric.logI(TAG, "add_list_clear:002");
         }
         catch (Exception e)

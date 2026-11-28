@@ -58,6 +58,12 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
 
     private final List<com.zoffcc.applications.sorm.Message> messagelistitems;
     private Context context;
+    /**
+     * KHANDAQ (search highlight, 29.11): the chat's search query the rows on show were drawn with. Each row marks its
+     * match of the query as it binds (MessageListFragment.search_messages_text); null while no query is on.
+     */
+    @Nullable
+    private String drawn_query = marked_query(MessageListFragment.search_messages_text);
     long getSectionText_message_object_ts = -1L;
     long getSectionText_message_object_ts2 = -1L;
     String getSectionText_message_object_ts_string = " ";
@@ -492,7 +498,11 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
             // KHANDAQ: skip the full rebuild when nothing visible changed — a blind
             // notifyDataSetChanged() blanks every media thumbnail (Glide reload) and makes the
             // whole chat blink on each onResume / delayed refresh.
-            if (same_rendered_state(this.messagelistitems, new_items))
+            // KHANDAQ (search highlight, 29.11): a new query is a visible change too, even when it finds the same
+            // messages ("bet", then "beta"): the rows mark their match as they bind, so a skipped rebuild left the
+            // earlier query marked, and a search closed after it had found every message left its marks on.
+            final String query = marked_query(MessageListFragment.search_messages_text);
+            if (same_rendered_state(this.messagelistitems, new_items) && java.util.Objects.equals(query, drawn_query))
             {
                 return;
             }
@@ -500,6 +510,7 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
             this.messagelistitems.clear();
             this.messagelistitems.addAll(new_items);
             this.notifyDataSetChanged();
+            drawn_query = query;
             // Log.i(TAG, "add_list_clear:002");
         }
         catch (Exception e)
@@ -507,6 +518,16 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
             e.printStackTrace();
             Log.i(TAG, "add_list_clear:EE:" + e.getMessage());
         }
+    }
+
+    /**
+     * KHANDAQ (search highlight, 29.11): the query the rows mark, null for none. The rows mark nothing for an empty
+     * query, so "" and null draw the same rows.
+     */
+    @Nullable
+    static String marked_query(@Nullable final String query)
+    {
+        return ((query == null) || query.isEmpty()) ? null : query;
     }
 
     // is_new is deliberately ignored: it is reset in the DB on every resume and never rendered

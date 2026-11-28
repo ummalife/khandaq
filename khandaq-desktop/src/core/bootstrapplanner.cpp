@@ -31,8 +31,10 @@ constexpr int BootstrapPlanner::hostingUdpPerPass;
 constexpr int BootstrapPlanner::failedPassesBeforeRest;
 constexpr qint64 BootstrapPlanner::restMs;
 constexpr qint64 BootstrapPlanner::judgedAfterMs;
+constexpr int BootstrapPlanner::relaysEnough;
 constexpr int BootstrapPlanner::relaysBesideConnected;
 constexpr int BootstrapPlanner::restingRelaysTaken;
+constexpr qint64 BootstrapPlanner::wakeStartOverMs;
 constexpr int BootstrapPlanner::fastSetSize;
 constexpr qint64 BootstrapPlanner::offlinePassMs;
 constexpr int BootstrapPlanner::jitterPercent;
@@ -64,10 +66,22 @@ QString ipv6Of(const DhtServer& node)
     return literal(node.ipv6, QAbstractSocket::IPv6Protocol);
 }
 
-/** KHANDAQ (28.11.2026, rule 7): IPv4 is of use everywhere but on an IPv6-only network. */
+/**
+ * KHANDAQ (28.11.2026, rule 7): IPv4 is of use everywhere but on an IPv6-only network, and through
+ * a proxy whatever the network.
+ */
 bool withIpv4(const BootstrapPlanner::Options& options)
 {
-    return !options.ipv6 || !options.ipv6Only;
+    return options.proxied || !options.ipv6 || !options.ipv6Only;
+}
+
+/**
+ * KHANDAQ (28.11.2026, rule 7): a node of the ru or other tier is asked on both its families, but
+ * through a proxy, which takes IPv6 only where a node has no IPv4.
+ */
+bool bothFamilies(const DhtServer& node, const BootstrapPlanner::Options& options)
+{
+    return node.tier != DhtServer::Tier::Hosting && !options.proxied;
 }
 
 /** Whether toxcore can reach the node on an address of a family of use. */
@@ -104,8 +118,8 @@ BootstrapPlanner::Target targetOf(const DhtServer& node, const QString& host, qu
 
 /**
  * Where the attempt-th attempt reaches a relay. A node of the ru or other tier uses both its
- * families, one after the other; a hosting node keeps to IPv4, or to IPv6 when it has no IPv4. On
- * an IPv6-only network every node keeps to IPv6.
+ * families, one after the other; a hosting node keeps to IPv4, or to IPv6 when it has no IPv4, and
+ * so does every node through a proxy. On an IPv6-only network every node keeps to IPv6.
  */
 bool relayTarget(const DhtServer& node, int attempt, const BootstrapPlanner::Options& options,
                  BootstrapPlanner::Target* target)
@@ -124,7 +138,7 @@ bool relayTarget(const DhtServer& node, int attempt, const BootstrapPlanner::Opt
     if (!v4.isEmpty()) {
         addresses.push_back({v4, false});
     }
-    if (!v6.isEmpty() && (addresses.empty() || node.tier != DhtServer::Tier::Hosting)) {
+    if (!v6.isEmpty() && (addresses.empty() || bothFamilies(node, options))) {
         addresses.push_back({v6, true});
     }
     if (addresses.empty()) {
@@ -220,15 +234,32 @@ qint64 BootstrapPlanner::nextPassMs(double uniform)
     return static_cast<qint64>(std::llround(static_cast<double>(offlinePassMs) * factor));
 }
 
-void BootstrapPlanner::startOver()
+void BootstrapPlanner::startOver(qint64 nowMs, bool newNetwork)
 {
-    // A handshake on its way stays so: toxcore still holds its key.
     for (Relay& relay : relays) {
-        relay.attempts = 0;
+        // One that had its time is judged no more: its failure would go with the others.
+        if (relay.addedAtMs >= 0 && nowMs - relay.addedAtMs >= judgedAfterMs) {
+            relay.addedAtMs = -1;
+        }
+        // A handshake on its way stays so, as toxcore still holds its key; one of the network
+        // before leaves the budget to this one.
+        if (newNetwork && relay.addedAtMs >= 0) {
+            relay.stale = true;
+        }
         relay.failures = 0;
         relay.restsUntilMs = -1;
     }
     passes = 0;
+    startedOverAtMs = nowMs;
+}
+
+bool BootstrapPlanner::wake(qint64 nowMs)
+{
+    if (startedOverAtMs >= 0 && nowMs - startedOverAtMs < wakeStartOverMs) {
+        return false;
+    }
+    startOver(nowMs, false);
+    return true;
 }
 
 BootstrapPlanner::Pass BootstrapPlanner::plan(const QList<DhtServer>& nodes,
@@ -254,6 +285,8 @@ BootstrapPlanner::Pass BootstrapPlanner::plan(const QList<DhtServer>& nodes,
         relay.failures = 0;
         relay.addedAtMs = -1;
         relay.restsUntilMs = -1;
+        relay.stale = false;
+        relay.fallback = false;
     }
     for (auto it = relays.begin(); it != relays.end(); ++it) {
         Relay& relay = it.value();
@@ -268,16 +301,35 @@ BootstrapPlanner::Pass BootstrapPlanner::plan(const QList<DhtServer>& nodes,
             relay.addedAtMs = nowMs;
         } else if (relay.addedAtMs >= 0 && nowMs - relay.addedAtMs >= judgedAfterMs) {
             relay.addedAtMs = -1;
-            if (++relay.failures >= failedPassesBeforeRest) {
+            if (relay.stale) {
+                // KHANDAQ (28.11.2026, liveness rule 13): begun on the network before, it says
+                // nothing of this one.
+            } else if (relay.fallback) {
+                // KHANDAQ (28.11.2026, liveness rule 11): taken while it rested, it rests again,
+                // whatever the connected count: the next pass takes the next ones.
+                relay.failures = 0;
+                relay.restsUntilMs = nowMs + restMs;
+            } else if (!relay.spare && ++relay.failures >= failedPassesBeforeRest) {
                 relay.failures = 0;
                 relay.restsUntilMs = nowMs + restMs;
             }
         }
     }
-    for (const Relay& relay : relays) {
-        if (relay.addedAtMs >= 0) {
-            ++pass.settling;
+    // KHANDAQ (28.11.2026, rule 3): the handshakes on their way count against the budget of the
+    // pass and the cap of their network, so passes close together never have more than
+    // relaysPerPass going; not those of a network that has gone since.
+    QHash<QString, int> perNetwork;
+    QSet<QString> counted;
+    for (const DhtServer& node : nodes) {
+        const QString key = node.publicKey.toString();
+        const auto found = relays.constFind(key);
+        if (found == relays.constEnd() || found->addedAtMs < 0 || found->stale
+            || counted.contains(key)) {
+            continue;
         }
+        counted.insert(key);
+        ++pass.settling;
+        ++perNetwork[networkOf(node)];
     }
 
     std::vector<const DhtServer*> order = ordered(nodes);
@@ -290,50 +342,72 @@ BootstrapPlanner::Pass BootstrapPlanner::plan(const QList<DhtServer>& nodes,
             order.swap(fast);
         }
     }
-    QHash<QString, int> perNetwork;
+    // KHANDAQ (28.11.2026, liveness rule 10): offline, connected relays do not stop new ones,
+    // which come from networks none of them is in; beside relaysEnough of them, at most
+    // relaysBesideConnected, which count no failure. Online, relaysEnough are all toxcore keeps.
+    const bool enough = static_cast<int>(links.size()) >= relaysEnough;
+    int budget = relaysPerPass - pass.settling;
+    if (enough) {
+        budget = options.online ? 0 : std::min(budget, relaysBesideConnected);
+    }
+    // A relay the pass may add, rests and handshakes aside.
+    const auto candidate = [&](const DhtServer& node) {
+        return isRelay(node) && !linked.contains(node.publicKey.toString())
+               && (options.online || !linkedNetworks.contains(networkOf(node)));
+    };
     // Adds the relay with its next address and port, within the cap of its network.
-    const auto take = [&](const DhtServer& node, Relay& relay) {
+    const auto take = [&](const DhtServer& node, Relay& relay, bool fallback) {
         const QString network = networkOf(node);
         Target target;
         if (perNetwork.value(network) >= relaysPerNetwork
             || !relayTarget(node, relay.attempts, options, &target)) {
-            return;
+            return false;
         }
         ++perNetwork[network];
         ++relay.attempts;
         relay.addedAtMs = nowMs;
         relay.restsUntilMs = -1;
+        relay.spare = enough;
+        relay.stale = false;
+        relay.fallback = fallback;
         pass.relays.push_back(target);
+        return true;
     };
-    // KHANDAQ (28.11.2026, liveness rule 10): connected relays do not stop new ones, which come
-    // from networks none of them is in.
-    const int budget = links.empty() ? relaysPerPass : relaysBesideConnected;
-    for (const DhtServer* const node : order) {
+    // Those beside relaysEnough never rest: each such pass starts after the last one the pass
+    // before took so, round the list, and one blocked pair cannot hold every pass.
+    std::vector<const DhtServer*> turn = order;
+    if (enough) {
+        const auto last = std::find_if(turn.begin(), turn.end(), [this](const DhtServer* node) {
+            return node->publicKey.toString() == spareTurn;
+        });
+        if (last != turn.end()) {
+            std::rotate(turn.begin(), last + 1, turn.end());
+        }
+    }
+    for (const DhtServer* const node : turn) {
         if (static_cast<int>(pass.relays.size()) >= budget) {
             break;
         }
-        if (!isRelay(*node)) {
+        if (!candidate(*node)) {
             continue;
         }
-        const QString key = node->publicKey.toString();
-        if (linked.contains(key) || linkedNetworks.contains(networkOf(*node))) {
-            continue;
-        }
-        Relay& relay = relays[key];
+        Relay& relay = relays[node->publicKey.toString()];
         if (relay.restsUntilMs > nowMs || relay.addedAtMs >= 0) {
             continue;
         }
-        take(*node, relay);
+        if (take(*node, relay, false) && enough) {
+            spareTurn = node->publicKey.toString();
+        }
     }
-    // KHANDAQ (28.11.2026, liveness rule 11): with nothing connected and nothing on its way, a
-    // pass that found no relay to add takes the resting ones whose rest ends first. A TCP-only
-    // path, with UDP blocked or through a proxy, has nothing else.
-    if (links.empty() && pass.settling == 0 && pass.relays.empty()) {
+    // KHANDAQ (28.11.2026, liveness rule 11): offline, with nothing on its way, a pass that found
+    // no relay to add takes the resting ones whose rest ends first. A TCP-only path, with UDP
+    // blocked or through a proxy, has nothing else.
+    if (!options.online && pass.settling == 0 && pass.relays.empty()) {
         using Resting = std::pair<qint64, const DhtServer*>;
         std::vector<Resting> resting;
         for (const DhtServer* const node : order) {
             const qint64 untilMs = relays.value(node->publicKey.toString()).restsUntilMs;
-            if (isRelay(*node) && untilMs > nowMs) {
+            if (candidate(*node) && untilMs > nowMs) {
                 resting.emplace_back(untilMs, node);
             }
         }
@@ -343,7 +417,7 @@ BootstrapPlanner::Pass BootstrapPlanner::plan(const QList<DhtServer>& nodes,
             if (static_cast<int>(pass.relays.size()) >= restingRelaysTaken) {
                 break;
             }
-            take(*each.second, relays[each.second->publicKey.toString()]);
+            take(*each.second, relays[each.second->publicKey.toString()], true);
         }
     }
     for (const Relay& relay : relays) {
@@ -353,7 +427,7 @@ BootstrapPlanner::Pass BootstrapPlanner::plan(const QList<DhtServer>& nodes,
     }
 
     // UDP: the ru and other nodes on both families, then a few hosting nodes by turns; on an
-    // IPv6-only network, IPv6 alone.
+    // IPv6-only network, IPv6 alone; through a proxy, one family a node.
     std::vector<Target> hosting;
     for (const DhtServer* const node : order) {
         if (!node->statusUdp) {
@@ -371,7 +445,7 @@ BootstrapPlanner::Pass BootstrapPlanner::plan(const QList<DhtServer>& nodes,
         if (!v4.isEmpty()) {
             pass.udp.push_back(targetOf(*node, v4, node->udpPort, false));
         }
-        if (!v6.isEmpty()) {
+        if (!v6.isEmpty() && (v4.isEmpty() || bothFamilies(*node, options))) {
             pass.udp.push_back(targetOf(*node, v6, node->udpPort, true));
         }
     }

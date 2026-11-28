@@ -56,14 +56,12 @@
 #include <QVector>
 #include <QList>
 #include <QNetworkConfigurationManager>
-#include <QNetworkProxy>
 #include <QRandomGenerator>
 #include <QRegularExpression>
 #include <QSet>
 #include <QString>
 #include <QStringBuilder>
 #include <QStandardPaths>
-#include <QUdpSocket>
 
 #include <tox/tox.h>
 
@@ -140,20 +138,6 @@ QByteArray groupChatId(const Tox* tox, uint32_t groupNumber)
 bool groupSelfNameHeld(Tox_Err_Group_Self_Name_Set err)
 {
     return err == TOX_ERR_GROUP_SELF_NAME_SET_OK || err == TOX_ERR_GROUP_SELF_NAME_SET_FAIL_SEND;
-}
-
-/**
- * KHANDAQ (28.11.2026, rule 7): whether the system has a route to IPv4 addresses, as Qt tells no
- * routes. A UDP socket connected to an address of a documentation block (RFC 5737) sends nothing:
- * the system only looks for a way there. With none, the connect fails, or a BSD system takes a
- * loopback or link-local address for it, as on an IPv6-only network with NAT64.
- */
-bool systemRoutesIpv4()
-{
-    QUdpSocket probe;
-    probe.setProxy(QNetworkProxy::NoProxy);
-    probe.connectToHost(QHostAddress(QStringLiteral("192.0.2.1")), 9);
-    return probe.state() == QAbstractSocket::ConnectedState && probe.localAddress().isGlobal();
 }
 
 // Defined with the friend-assisted join below.
@@ -404,9 +388,11 @@ void Core::onStarted()
     loadGroups();
 
     networkManager = new QNetworkConfigurationManager();
-    connect(networkManager, &QNetworkConfigurationManager::onlineStateChanged, this, &Core::onNetworkChanged);
+    connect(networkManager, &QNetworkConfigurationManager::onlineStateChanged, this,
+            &Core::onOnlineStateChanged);
 #if QT_VERSION >= QT_VERSION_CHECK(5, 2, 0)
-    connect(networkManager, &QNetworkConfigurationManager::configurationChanged, this, &Core::onNetworkChanged);
+    connect(networkManager, &QNetworkConfigurationManager::configurationChanged, this,
+            &Core::onNetworkConfigurationChanged);
 #endif
 
     // The first turn of the loop asks the bootstrap nodes, the burst among them.
@@ -612,28 +598,56 @@ bool Core::checkConnection()
     return toxConnected;
 }
 
-void Core::onNetworkChanged()
+void Core::onNetworkConfigurationChanged()
 {
     ASSERT_CORE_THREAD;
     // KHANDAQ (28.11.2026, C10): as every other pass, with the loop held: the window reads what
     // the passes leave (networkDiagnostics).
     QMutexLocker ml{&coreLoopLock};
-    // KHANDAQ (28.11.2026, C5): whether it is another network, by its addresses: Qt also tells of
-    // a configuration that changed on the same one.
-    lookAtSystemNetwork();
-
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    if (now - lastNetworkRebootstrapMs < 500) {
+    // KHANDAQ (28.11.2026, liveness rule 13): Qt tells of every configuration that changes, of a
+    // virtual machine or a VPN too: only another network starts the passes over (NetworkLook).
+    if (lookAtSystemNetwork()) {
+        changeNetwork(QStringLiteral("another network"));
         return;
     }
-    lastNetworkRebootstrapMs = now;
+    const qint64 now = monotonicMs();
+    if (lastPlainPassMs >= 0 && now - lastPlainPassMs < 500) {
+        return;
+    }
+    lastPlainPassMs = now;
+    bootstrapDht(QStringLiteral("network_config"));
+}
 
+void Core::onOnlineStateChanged(bool online)
+{
+    ASSERT_CORE_THREAD;
+    QMutexLocker ml{&coreLoopLock};
+    // KHANDAQ (28.11.2026, liveness rule 13): coming online is coming to a network, another one
+    // whatever its addresses: two hotspots can hand out the same.
+    const bool another = lookAtSystemNetwork();
+    if (online || another) {
+        changeNetwork(online ? QStringLiteral("online") : QStringLiteral("another network"));
+    }
+}
+
+void Core::changeNetwork(const QString& detail)
+{
+    const qint64 now = monotonicMs();
+    // What the network before let through says nothing of this one: it gets its own 3 minutes,
+    // at full speed, and the names of the node list are looked up on it again (rule 8).
+    restrictedMode.resume(RestrictedNetworkMode::Resume::NetworkChange, now);
+    bootstrapHosts.forget();
+    NetworkDiagnostics::logEvent(QStringLiteral("network_changed"), detail);
+    // Qt often tells of one change by more than one signal, and a wake often comes with one: one
+    // start over at a time.
+    if (lastChangePassMs >= 0 && now - lastChangePassMs < 2000) {
+        return;
+    }
+    lastChangePassMs = now;
     ReconnectBackoff::instance().noteAttempt(QStringLiteral("network_change"), true);
-    qInfo() << "Core: network changed, urgent rebootstrap";
-    NetworkDiagnostics::logEvent(QStringLiteral("network_changed"), QStringLiteral("urgent rebootstrap"));
-    // The relays that failed did so on the network before: on this one they start over (liveness
-    // rule 13).
-    bootstrapPlanner.startOver();
+    // The relays that failed did so on the network before, and the handshakes on their way went
+    // with it (liveness rule 13).
+    bootstrapPlanner.startOver(now, true);
     // While the node stays offline, the next attempt comes after the usual pause (bootstrapDht
     // starts it again).
     bootstrapDht(QStringLiteral("network_change"));
@@ -644,22 +658,20 @@ void Core::reconnect()
     ASSERT_CORE_THREAD;
     QMutexLocker ml{&coreLoopLock};
 
-    // Pressed again and again, the button would stack bootstraps, each adding relays: one every
-    // two seconds is enough.
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    if (now - lastNetworkRebootstrapMs < 2000) {
-        return;
-    }
-    lastNetworkRebootstrapMs = now;
-
+    const qint64 now = monotonicMs();
+    // KHANDAQ (28.11.2026, C5 and liveness rule 13): asked for by the person, every time: at full
+    // speed, on a restricted network too, and the passes and the backoff start over.
+    restrictedMode.resume(RestrictedNetworkMode::Resume::Manual, now);
+    bootstrapPlanner.startOver(now, false);
     ReconnectBackoff::instance().noteAttempt(QStringLiteral("manual"), true);
     NetworkDiagnostics::logEvent(QStringLiteral("reconnect_manual"),
                                  QStringLiteral("asked for in Settings"));
-    // KHANDAQ (28.11.2026, C5): asked for by the person: at full speed, on a restricted network
-    // too.
-    restrictedMode.resume(RestrictedNetworkMode::Resume::Manual, monotonicMs());
-    // Asked for by the person: the passes start over (liveness rule 13).
-    bootstrapPlanner.startOver();
+    // Pressed again and again, the button would stack passes: one every two seconds is enough. A
+    // change of network or a wake holds nothing back here.
+    if (lastManualPassMs >= 0 && now - lastManualPassMs < 2000) {
+        return;
+    }
+    lastManualPassMs = now;
     bootstrapDht(QStringLiteral("manual"));
 }
 
@@ -683,9 +695,11 @@ void Core::watchRestrictedNetwork(bool reached)
         && (!systemNetworkChecked.isValid() || systemNetworkChecked.elapsed() >= lookEveryMs)
         && lookAtSystemNetwork()) {
         // KHANDAQ (28.11.2026, liveness rule 13): Qt does not tell of every change of network.
-        startOver(QStringLiteral("another_network"));
+        changeNetwork(QStringLiteral("another network"));
     }
-    if (!restrictedMode.update(systemNetwork, reached, monotonicMs())) {
+    // KHANDAQ (28.11.2026, liveness rule 14): through a proxy the mode stays off.
+    if (!restrictedMode.update(systemNetwork, reached, monotonicMs(),
+                               toxProxy != QLatin1String("none"))) {
         return;
     }
     const bool restricted = restrictedMode.restricted();
@@ -698,31 +712,22 @@ void Core::watchRestrictedNetwork(bool reached)
 bool Core::lookAtSystemNetwork()
 {
     systemNetworkChecked.start();
-    const QStringList addresses = RestrictedNetworkMode::systemAddresses();
-    systemNetwork = !addresses.isEmpty();
-    const uint print = qHash(addresses.join(QLatin1Char(' ')));
-    const bool another = systemNetworkSeen && print != systemNetworkPrint;
-    if (!systemNetworkSeen || another) {
-        // An IPv6 network is the one written with colons (RestrictedNetworkMode::networkOf).
-        const bool withIpv6 =
-            std::any_of(addresses.cbegin(), addresses.cend(),
-                        [](const QString& address) { return address.contains(QLatin1Char(':')); });
-        const bool ipv6Only = withIpv6 && !systemRoutesIpv4();
-        if (ipv6Only != systemIpv6Only) {
-            systemIpv6Only = ipv6Only;
-            NetworkDiagnostics::logEvent(QStringLiteral("ipv6_only"),
-                                         ipv6Only ? QStringLiteral("yes") : QStringLiteral("no"));
-        }
+    // Before the first pass, the list as it comes: a node of a name is not asked toward.
+    const QList<DhtServer> nodes =
+        passNodes.isEmpty() ? bootstrapListGenerator.getBootstrapNodes() : passNodes;
+    const bool another = networkLook.look(nodes);
+    systemNetwork = networkLook.network();
+    const bool ipv6Only = networkLook.ipv6Only();
+    if (ipv6Only != systemIpv6Only) {
+        systemIpv6Only = ipv6Only;
+        NetworkDiagnostics::logEvent(QStringLiteral("ipv6_only"),
+                                     ipv6Only ? QStringLiteral("yes") : QStringLiteral("no"));
     }
-    systemNetworkSeen = true;
-    systemNetworkPrint = print;
-    if (another) {
-        // What the network before let through says nothing of this one: it gets its own
-        // 3 minutes, at full speed.
+    if (another && !systemNetwork) {
+        // The network went: the one that comes starts the passes over.
         restrictedMode.resume(RestrictedNetworkMode::Resume::NetworkChange, monotonicMs());
-        NetworkDiagnostics::logEvent(QStringLiteral("restricted_network"),
-                                     systemNetwork ? QStringLiteral("another network")
-                                                   : QStringLiteral("no network"));
+        NetworkDiagnostics::logEvent(QStringLiteral("network_changed"),
+                                     QStringLiteral("no network"));
     }
     return another && systemNetwork;
 }
@@ -735,26 +740,22 @@ bool Core::ipv6OnlyPasses() const
 void Core::resumeAfterSleep()
 {
     // KHANDAQ (28.11.2026, liveness rule 13): whenever the node is offline, slow passes or not.
-    if (!restrictedMode.resume(RestrictedNetworkMode::Resume::Foreground, monotonicMs())) {
+    const qint64 now = monotonicMs();
+    if (!restrictedMode.resume(RestrictedNetworkMode::Resume::Foreground, now)) {
         return;
     }
     NetworkDiagnostics::logEvent(QStringLiteral("restricted_network"),
                                  QStringLiteral("full speed: back at the window after a sleep"));
-    // The relays that failed did so before the sleep.
-    startOver(QStringLiteral("wake"));
-}
-
-void Core::startOver(const QString& reason)
-{
-    // A wake often comes with another network, and Qt may tell of it too: one start a time.
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    if (now - lastNetworkRebootstrapMs < 2000) {
+    // A wake often comes with another network, which has just asked a pass then. One that comes
+    // after the wake is not held back: it starts over in full (changeNetwork).
+    if (lastChangePassMs >= 0 && now - lastChangePassMs < 2000) {
         return;
     }
-    lastNetworkRebootstrapMs = now;
-    ReconnectBackoff::instance().noteAttempt(reason, true);
-    bootstrapPlanner.startOver();
-    bootstrapDht(reason);
+    // The backoff from the start and a pass at once; the rests and the failures of before the
+    // sleep go at most once per 5 minutes.
+    bootstrapPlanner.wake(now);
+    ReconnectBackoff::instance().noteAttempt(QStringLiteral("wake"), true);
+    bootstrapDht(QStringLiteral("wake"));
 }
 
 void Core::countRelays()
@@ -814,53 +815,25 @@ std::vector<BootstrapPlanner::Link> Core::connectedRelays() const
     return NetworkDiagnostics::friendRelays(report);
 }
 
-QString Core::literalHost(const QString& host, bool ipv6)
+void Core::lookUpHost(const QString& name, int round)
 {
-    if (host.isEmpty() || !QHostAddress(host).isNull()) {
-        return host;
-    }
-    const qint64 now = monotonicMs();
-    const auto found = resolvedHosts.constFind(host);
-    const bool fresh = found != resolvedHosts.constEnd() && now - found->atMs < hostRefreshMs;
-    if (!fresh && !resolvingHosts.contains(host)) {
-        resolvingHosts.insert(host);
-        const QString name = host;
-        QHostInfo::lookupHost(name, this,
-                              [this, name](const QHostInfo& info) { onHostResolved(name, info); });
-    }
-    if (found == resolvedHosts.constEnd()) {
-        return QString();
-    }
-    return (ipv6 ? found->ipv6 : found->ipv4).value(0);
+    QHostInfo::lookupHost(name, this, [this, name, round](const QHostInfo& info) {
+        onHostResolved(name, round, info);
+    });
 }
 
-void Core::onHostResolved(const QString& name, const QHostInfo& info)
+void Core::onHostResolved(const QString& name, int round, const QHostInfo& info)
 {
     ASSERT_CORE_THREAD;
     QMutexLocker ml{&coreLoopLock};
-    resolvingHosts.remove(name);
-    newHostsResolved = newHostsResolved || !resolvedHosts.contains(name);
-    ResolvedHost resolved;
-    resolved.atMs = monotonicMs();
-    for (const QHostAddress& address : info.addresses()) {
-        if (address.protocol() == QAbstractSocket::IPv4Protocol) {
-            resolved.ipv4.append(address.toString());
-        } else if (address.protocol() == QAbstractSocket::IPv6Protocol) {
-            resolved.ipv6.append(address.toString());
-        }
-    }
-    if (resolved.ipv4.isEmpty() && resolved.ipv6.isEmpty()) {
+    if (info.addresses().isEmpty()) {
         qWarning() << "A bootstrap node of the list has a name that did not resolve:"
                    << info.errorString();
     }
-    resolvedHosts.insert(name, resolved);
     // The pass that asked had to go without these nodes: an offline node asks them at once rather
     // than at the next pass.
-    if (resolvingHosts.isEmpty() && newHostsResolved) {
-        newHostsResolved = false;
-        if (!isConnected) {
-            bootstrapDht(QStringLiteral("resolved"));
-        }
+    if (bootstrapHosts.resolved(name, round, info.addresses(), monotonicMs()) && !isConnected) {
+        bootstrapDht(QStringLiteral("resolved"));
     }
 }
 
@@ -869,11 +842,11 @@ QList<DhtServer> Core::literalBootstrapNodes()
     QList<DhtServer> nodes = bootstrapListGenerator.getBootstrapNodes();
     for (DhtServer& node : nodes) {
         const QString named = node.ipv4;
-        node.ipv4 = literalHost(named, false);
+        node.ipv4 = bootstrapHosts.literalOf(named, false, monotonicMs());
         // A name in the place of the IPv4 address stands for the node's IPv6 address too.
         const bool nameOnly =
             node.ipv6.isEmpty() && !named.isEmpty() && QHostAddress(named).isNull();
-        node.ipv6 = literalHost(nameOnly ? named : node.ipv6, true);
+        node.ipv6 = bootstrapHosts.literalOf(nameOnly ? named : node.ipv6, true, monotonicMs());
     }
     return nodes;
 }
@@ -925,6 +898,8 @@ void Core::bootstrapDht(const QString& reason)
     options.ipv6 = toxIpv6;
     options.fastOnly = fastOnly;
     options.ipv6Only = ipv6OnlyPasses();
+    options.online = tox_self_get_connection_status(tox.get()) != TOX_CONNECTION_NONE;
+    options.proxied = toxProxy != QLatin1String("none");
     const BootstrapPlanner::Pass pass = bootstrapPlanner.plan(nodes, links, options, monotonicMs());
     record.connected = static_cast<int>(links.size());
     record.settling = pass.settling;

@@ -32,6 +32,7 @@
 
 #include "util/strongtype.h"
 #include "util/compatiblerecursivemutex.h"
+#include "src/core/bootstraphosts.h"
 #include "src/core/bootstrapplanner.h"
 #include "src/core/restrictednetworkmode.h"
 #include "src/model/air/airgroupcontact.h"
@@ -686,37 +687,41 @@ private:
      */
     void watchRestrictedNetwork(bool reached);
     /**
-     * C5: whether the system has a network, and whether it is another one; the loop is held.
-     * True when another network came.
+     * C5: whether the system has a network, and whether it is another one, by the routes toward
+     * the node list (NetworkLook); the loop is held. True when another network came.
      */
     bool lookAtSystemNetwork();
+    /**
+     * KHANDAQ (28.11.2026, liveness rule 13): another network, or the system came online (detail
+     * says which, in the log): full speed, the lookups of names forgotten, and the passes and the
+     * backoff start over, with a pass now. The loop is held.
+     */
+    void changeNetwork(const QString& detail);
     /**
      * KHANDAQ (28.11.2026, rule 7): the passes ask every node on IPv6. The system has IPv6 and no
      * route to IPv4, and toxcore runs with IPv6 and without a proxy: a proxy reaches the nodes on a
      * network of its own.
      */
     bool ipv6OnlyPasses() const;
-    /** C5: back at the window after a sleep; the loop is held. */
-    void resumeAfterSleep();
     /**
-     * KHANDAQ (28.11.2026, liveness rule 13): the passes start over at full speed: the backoff
-     * from 0, every relay from its first address and port, and a pass now. The loop is held.
+     * C5: back at the window after a sleep; the loop is held. While the node is offline, a pass
+     * now, with the backoff from 0 (BootstrapPlanner::wake, liveness rule 13).
      */
-    void startOver(const QString& reason);
+    void resumeAfterSleep();
 
     void makeTox(QByteArray savedata, ICoreSettings* s);
     void loadFriends();
     void loadGroups();
     /** A bootstrap pass (BootstrapPlanner); reason names what asked for it, in the log. */
     void bootstrapDht(const QString& reason);
-    /** The node list with every address an IP literal: a name stands as it was last resolved. */
-    QList<DhtServer> literalBootstrapNodes();
     /**
-     * The IP literal of the family a host of the node list stands for. A name is resolved off this
-     * thread (QHostInfo), so toxcore never asks DNS here; until it is, it stands for nothing.
+     * The node list with every address an IP literal: a name stands as it was last resolved, off
+     * this thread (BootstrapHosts), and for nothing until it is.
      */
-    QString literalHost(const QString& host, bool ipv6);
-    void onHostResolved(const QString& name, const QHostInfo& info);
+    QList<DhtServer> literalBootstrapNodes();
+    /** Looks a name of the node list up, with QHostInfo, for BootstrapHosts. */
+    void lookUpHost(const QString& name, int round);
+    void onHostResolved(const QString& name, int round, const QHostInfo& info);
     /** The relays toxcore holds a connection to now, from tox_get_all_tcp_relays. */
     std::vector<BootstrapPlanner::Link> connectedRelays() const;
 
@@ -739,7 +744,13 @@ private:
 private slots:
     void process();
     void onStarted();
-    void onNetworkChanged();
+    /**
+     * KHANDAQ (28.11.2026, liveness rule 13): Qt tells of a configuration that changed: another
+     * network starts the passes over, any other change asks a pass as they are.
+     */
+    void onNetworkConfigurationChanged();
+    /** Qt tells that the system went online or offline: online, as another network. */
+    void onOnlineStateChanged(bool online);
 
 private:
     struct ToxDeleter
@@ -749,9 +760,6 @@ private:
             tox_kill(tox_);
         }
     };
-    /** A name of the node list is resolved again after this long. */
-    static constexpr qint64 hostRefreshMs = 10 * 60 * 1000;
-
     using ToxPtr = std::unique_ptr<Tox, ToxDeleter>;
     ToxPtr tox;
 
@@ -892,27 +900,25 @@ private:
     WakeWatch wakeWatch;
     /** When the system's network was last looked at, every few seconds while offline. */
     QElapsedTimer systemNetworkChecked;
+    /** Which network the system is on, by the routes toward the node list. */
+    NetworkLook networkLook;
     bool systemNetwork = true;
-    /** Which network it was, as a hash of its addresses (systemAddresses); 0 before a look. */
-    uint systemNetworkPrint = 0;
-    bool systemNetworkSeen = false;
     /**
      * KHANDAQ (28.11.2026, rule 7): the system has IPv6 and no route to IPv4, as an IPv6-only
-     * network with NAT64. Looked at once a network.
+     * network with NAT64.
      */
     bool systemIpv6Only = false;
-    struct ResolvedHost
-    {
-        QStringList ipv4;
-        QStringList ipv6;
-        qint64 atMs = 0;
-    };
-    /** The names of a user's node list as last resolved, and the ones on their way. */
-    QHash<QString, ResolvedHost> resolvedHosts;
-    QSet<QString> resolvingHosts;
-    /** A name resolved for the first time since the last of them came back. */
-    bool newHostsResolved = false;
+    /** The names of a user's node list, looked up off this thread. */
+    BootstrapHosts bootstrapHosts{
+        [this](const QString& name, int round) { lookUpHost(name, round); }};
     class QNetworkConfigurationManager* networkManager = nullptr;
-    qint64 lastNetworkRebootstrapMs = 0;
+    /**
+     * Monotonic: when a change of the configuration asked a pass, when another network did, and
+     * when Connect again did; -1 before. Each kind runs one pass at a time of its own, and a wake
+     * gives way to another network that has just asked one.
+     */
+    qint64 lastPlainPassMs = -1;
+    qint64 lastChangePassMs = -1;
+    qint64 lastManualPassMs = -1;
     int groupMaintenanceTick = 0;
 };

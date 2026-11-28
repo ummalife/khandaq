@@ -115,10 +115,14 @@ std::unique_ptr<ToxOptions> ToxOptions::makeToxOptions(const QByteArray& savedat
     tox_options_set_proxy_port(*toxOptions, 0);
 
     if (proxyType != ICoreSettings::ProxyType::ptNone) {
+        // KHANDAQ (28.11.2026, review of desktop wave 1): the log names the kind of the proxy
+        // alone, never its address, which may be the person's own server.
+        const char* const proxyKind =
+            proxyType == ICoreSettings::ProxyType::ptSOCKS5 ? "SOCKS5" : "HTTP";
         if (static_cast<uint32_t>(proxyAddr.length()) > tox_max_hostname_length()) {
-            qWarning() << "Proxy address" << proxyAddr << "is too long";
+            qWarning() << "The address of the" << proxyKind << "proxy is too long";
         } else if (!proxyAddr.isEmpty() && proxyPort > 0) {
-            qDebug() << "Using proxy" << proxyAddr << ":" << proxyPort;
+            qDebug() << "Using a" << proxyKind << "proxy";
             // protection against changings in Tox_Proxy_Type enum
             if (proxyType == ICoreSettings::ProxyType::ptSOCKS5) {
                 tox_options_set_proxy_type(*toxOptions, TOX_PROXY_TYPE_SOCKS5);

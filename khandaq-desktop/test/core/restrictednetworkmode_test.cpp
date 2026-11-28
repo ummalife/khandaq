@@ -19,6 +19,7 @@
 
 #include "src/core/restrictednetworkmode.h"
 
+#include <QHash>
 #include <QHostAddress>
 #include <QtTest/QtTest>
 
@@ -39,6 +40,36 @@ Mode restrictedAt(qint64 nowMs)
     mode.update(true, false, nowMs);
     return mode;
 }
+
+DhtServer listed(int key, DhtServer::Tier tier, const QString& ipv4, const QString& ipv6)
+{
+    DhtServer made;
+    made.statusUdp = true;
+    made.statusTcp = true;
+    made.ipv4 = ipv4;
+    made.ipv6 = ipv6;
+    made.publicKey = ToxPk(QString::number(key, 16).rightJustified(64, QLatin1Char('0')));
+    made.udpPort = 33445;
+    made.tcpPorts = {443};
+    made.tier = tier;
+    made.asn = 64500 + static_cast<quint32>(key);
+    return made;
+}
+
+/** The routes of a system as a test sets them: the source of each host, and what was asked. */
+struct Routes
+{
+    QHash<QString, QString> sources;
+    QStringList asked;
+
+    NetworkLook look()
+    {
+        return NetworkLook([this](const QHostAddress& host) {
+            asked << host.toString();
+            return QHostAddress(sources.value(host.toString()));
+        });
+    }
+};
 } // namespace
 
 /**
@@ -61,6 +92,10 @@ private slots:
     void comingBackStartsOverWheneverTheNodeIsOffline();
     void anotherNetworkEndsTheEpisode();
     void aNewTemporaryAddressIsNoNewNetwork();
+    void aProxyKeepsTheModeOff();
+    void theNetworkIsKnownByTheRoutesTowardTheList();
+    void aListWithoutAFamilyAsksNothingOfIt();
+    void theSystemSourceOfALoopbackRouteIsNone();
     void theSummarySaysTheModeAndThePace();
     void aSleepEndsWhenTheWindowIsInFront();
     void aShortGapOrAClockSetBackIsNoSleep();
@@ -267,6 +302,93 @@ void TestRestrictedNetworkMode::aNewTemporaryAddressIsNoNewNetwork()
              QStringLiteral("192.168.1.23"));
     QCOMPARE(Mode::networkOf(QHostAddress(QStringLiteral("10.12.0.7"))),
              QStringLiteral("10.12.0.7"));
+}
+
+void TestRestrictedNetworkMode::aProxyKeepsTheModeOff()
+{
+    // KHANDAQ (28.11.2026, liveness rule 14): a dead proxy is not a restricted network, and the
+    // hint would send the person looking for the wrong cause.
+    Mode proxied;
+    QVERIFY(!proxied.update(true, false, 0, true));
+    proxied.pace(0, 0.0);
+    QVERIFY(!proxied.update(true, false, Mode::triggerMs, true));
+    QVERIFY(!proxied.update(true, false, 10 * Mode::triggerMs, true));
+    QVERIFY(!proxied.restricted());
+    QVERIFY(!proxied.slow(10 * Mode::triggerMs));
+    QCOMPARE(proxied.pace(10 * Mode::triggerMs, 0.0), Pace::Full);
+    QCOMPARE(proxied.episodes(), 0);
+}
+
+void TestRestrictedNetworkMode::theNetworkIsKnownByTheRoutesTowardTheList()
+{
+    // KHANDAQ (28.11.2026, review of desktop wave 1): the source address a route picks toward a
+    // node of the list, for each family, names the network. A name is not asked toward, and no
+    // reserved block, which a system may route nowhere: only the nodes' own addresses.
+    const QList<DhtServer> nodes{
+        listed(1, DhtServer::Tier::Ru, QStringLiteral("tox.example.org"), QString()),
+        listed(2, DhtServer::Tier::Ru, QStringLiteral("198.51.100.2"), QString()),
+        listed(3, DhtServer::Tier::Other, QStringLiteral("198.51.100.3"),
+               QStringLiteral("2001:db8::3"))};
+    Routes routes;
+    routes.sources.insert(QStringLiteral("198.51.100.2"), QStringLiteral("192.168.1.20"));
+    routes.sources.insert(QStringLiteral("2001:db8::3"),
+                          QStringLiteral("2001:db8:aaaa:1:1111:2222:3333:4444"));
+    NetworkLook look = routes.look();
+    QVERIFY(!look.look(nodes));
+    QVERIFY(look.network());
+    QVERIFY(!look.ipv6Only());
+    QCOMPARE(routes.asked,
+             (QStringList{QStringLiteral("198.51.100.2"), QStringLiteral("2001:db8::3")}));
+
+    // The routes alone count: an interface that carries none of them, of a virtual machine or a
+    // container, changes nothing, and nor does another temporary address of the same /64.
+    routes.sources.insert(QStringLiteral("2001:db8::3"),
+                          QStringLiteral("2001:db8:aaaa:1:9999:8888:7777:6666"));
+    QVERIFY(!look.look(nodes));
+    // Another hotspot that hands out the same IPv4 address: its IPv6 prefix tells it apart.
+    routes.sources.insert(QStringLiteral("2001:db8::3"), QStringLiteral("2001:db8:bbbb:2::5"));
+    QVERIFY(look.look(nodes));
+    QVERIFY(!look.look(nodes));
+    // Another IPv4 network.
+    routes.sources.insert(QStringLiteral("198.51.100.2"), QStringLiteral("10.0.0.7"));
+    QVERIFY(look.look(nodes));
+    // KHANDAQ (rule 7): IPv6 and no route to IPv4, as with NAT64.
+    routes.sources.remove(QStringLiteral("198.51.100.2"));
+    QVERIFY(look.look(nodes));
+    QVERIFY(look.network());
+    QVERIFY(look.ipv6Only());
+    // No route at all: no network, another one than before.
+    routes.sources.clear();
+    QVERIFY(look.look(nodes));
+    QVERIFY(!look.network());
+    QVERIFY(!look.ipv6Only());
+    QVERIFY(!look.look(nodes));
+}
+
+void TestRestrictedNetworkMode::aListWithoutAFamilyAsksNothingOfIt()
+{
+    // Nothing listed on IPv4: the route there is not known, so the network is not IPv6-only.
+    Routes routes;
+    routes.sources.insert(QStringLiteral("2001:db8::4"), QStringLiteral("2001:db8:cccc:3::1"));
+    NetworkLook look = routes.look();
+    QVERIFY(!look.look(
+        {listed(4, DhtServer::Tier::Ru, QString(), QStringLiteral("2001:db8::4"))}));
+    QVERIFY(look.network());
+    QVERIFY(!look.ipv6Only());
+    QCOMPARE(routes.asked, QStringList{QStringLiteral("2001:db8::4")});
+    // A list of names alone, before a lookup: nothing to ask toward, and no network known.
+    NetworkLook names = routes.look();
+    QVERIFY(!names.look(
+        {listed(5, DhtServer::Tier::Ru, QStringLiteral("tox.example.org"), QString())}));
+    QVERIFY(!names.network());
+    QCOMPARE(routes.asked.size(), 1);
+}
+
+void TestRestrictedNetworkMode::theSystemSourceOfALoopbackRouteIsNone()
+{
+    // A loopback source is what a BSD system gives where no route goes.
+    QVERIFY(NetworkLook::systemSourceToward(QHostAddress(QHostAddress::LocalHost)).isNull());
+    QVERIFY(NetworkLook::systemSourceToward(QHostAddress()).isNull());
 }
 
 void TestRestrictedNetworkMode::theSummarySaysTheModeAndThePace()

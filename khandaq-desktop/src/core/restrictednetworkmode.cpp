@@ -19,22 +19,26 @@
 
 #include "restrictednetworkmode.h"
 
+#include "src/core/bootstrapplanner.h"
 #include "src/core/networkdiagnostics.h"
 
 #include <QHostAddress>
 #include <QNetworkInterface>
+#include <QNetworkProxy>
+#include <QUdpSocket>
 
 #include <algorithm>
+#include <utility>
 
 constexpr qint64 RestrictedNetworkMode::triggerMs;
 constexpr qint64 RestrictedNetworkMode::slowMinMs;
 constexpr qint64 RestrictedNetworkMode::slowMaxMs;
 constexpr qint64 WakeWatch::sleepGapMs;
 
-bool RestrictedNetworkMode::update(bool network, bool reached, qint64 nowMs)
+bool RestrictedNetworkMode::update(bool network, bool reached, qint64 nowMs, bool proxied)
 {
     nodeOnline = reached;
-    if (!network || reached) {
+    if (!network || reached || proxied) {
         failingSinceMs = -1;
     } else if (failingSinceMs < 0) {
         failingSinceMs = nowMs;
@@ -160,6 +164,65 @@ bool RestrictedNetworkMode::systemReportsNetwork()
 bool RestrictedNetworkMode::slowAt(qint64 nowMs) const
 {
     return isRestricted && nowMs >= fullSpeedUntilMs;
+}
+
+NetworkLook::NetworkLook()
+    : NetworkLook(&NetworkLook::systemSourceToward)
+{
+}
+
+NetworkLook::NetworkLook(SourceToward sourceToward_)
+    : sourceToward(std::move(sourceToward_))
+{
+}
+
+bool NetworkLook::look(const QList<DhtServer>& nodes)
+{
+    QHostAddress towardIpv4;
+    QHostAddress towardIpv6;
+    for (const DhtServer* const node : BootstrapPlanner::ordered(nodes)) {
+        const QHostAddress ipv4(node->ipv4);
+        if (towardIpv4.isNull() && ipv4.protocol() == QAbstractSocket::IPv4Protocol) {
+            towardIpv4 = ipv4;
+        }
+        const QHostAddress ipv6(node->ipv6);
+        if (towardIpv6.isNull() && ipv6.protocol() == QAbstractSocket::IPv6Protocol) {
+            towardIpv6 = ipv6;
+        }
+    }
+    const QHostAddress fromIpv4 = towardIpv4.isNull() ? QHostAddress() : sourceToward(towardIpv4);
+    const QHostAddress fromIpv6 = towardIpv6.isNull() ? QHostAddress() : sourceToward(towardIpv6);
+    reaches = !fromIpv4.isNull() || !fromIpv6.isNull();
+    onlyIpv6 = !towardIpv4.isNull() && fromIpv4.isNull() && !fromIpv6.isNull();
+    const QString network = RestrictedNetworkMode::networkOf(fromIpv4) + QLatin1Char(' ')
+                            + RestrictedNetworkMode::networkOf(fromIpv6);
+    const bool another = looked && network != seen;
+    looked = true;
+    seen = network;
+    return another;
+}
+
+bool NetworkLook::network() const
+{
+    return reaches;
+}
+
+bool NetworkLook::ipv6Only() const
+{
+    return onlyIpv6;
+}
+
+QHostAddress NetworkLook::systemSourceToward(const QHostAddress& host)
+{
+    QUdpSocket probe;
+    probe.setProxy(QNetworkProxy::NoProxy);
+    // Any port: nothing is sent.
+    probe.connectToHost(host, 9);
+    if (probe.state() != QAbstractSocket::ConnectedState) {
+        return QHostAddress();
+    }
+    const QHostAddress source = probe.localAddress();
+    return source.isGlobal() ? source : QHostAddress();
 }
 
 bool WakeWatch::turn(qint64 wallMs)

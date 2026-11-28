@@ -19,10 +19,14 @@
 
 #pragma once
 
+#include "src/core/dhtserver.h"
+
+#include <QHostAddress>
+#include <QList>
 #include <QString>
 #include <QStringList>
 
-class QHostAddress;
+#include <functional>
 
 /**
  * KHANDAQ (28.11.2026, C5): restricted-network mode, for mobile internet under a whitelist or shut
@@ -41,6 +45,8 @@ class QHostAddress;
  *   without a way through slows them again. While the node is offline they also start the passes
  *   over, slow or not (liveness rule 13). A change of network also ends the episode: the new
  *   network gets its own triggerMs.
+ * - Through a proxy the mode stays off (liveness rule 14): a dead proxy is not a restricted
+ *   network, and the hint would send the person looking for the wrong cause.
  *
  * A real outage looks the same from here, so the hint says "usually". Times are of a monotonic
  * clock, in milliseconds. It knows nothing of toxcore: the core feeds it and asks it.
@@ -78,9 +84,10 @@ public:
 
     /**
      * The state now, from the tox loop. network: the system reports one; reached: our node is
-     * online, through a relay or the DHT. True when the mode came or went, for the window to show.
+     * online, through a relay or the DHT; proxied: toxcore goes through a proxy, and the mode
+     * stays off. True when the mode came or went, for the window to show.
      */
-    bool update(bool network, bool reached, qint64 nowMs);
+    bool update(bool network, bool reached, qint64 nowMs, bool proxied = false);
     /**
      * Full speed again, for triggerMs at least. True while our node is offline (the last update),
      * slow passes or not: the caller then starts the passes over (BootstrapPlanner::startOver,
@@ -139,6 +146,59 @@ private:
     int episodeCount = 0;
     /** Our node was online at the last update. */
     bool nodeOnline = false;
+};
+
+/**
+ * KHANDAQ (28.11.2026, C5 and rules 7 and 13, review of desktop wave 1): which network the system
+ * is on, as its routes toward the node list tell it. For each family the system is asked which of
+ * its addresses it would send from toward a node of the list: the IPv4 one whole and the IPv6 one
+ * by its first 64 bits (RestrictedNetworkMode::networkOf) name the network.
+ *
+ * - An interface that carries none of that, of a virtual machine, a container, or a VPN of other
+ *   routes, changes nothing.
+ * - Two hotspots that hand out the same IPv4 address differ by their IPv6 prefix, or by the system
+ *   going offline between them, which the core takes as another network too.
+ * - A node's own address is asked, never a reserved block that a system may route nowhere.
+ *
+ * The addresses are for comparing, never for a log.
+ */
+class NetworkLook
+{
+public:
+    /** The address the system would send from toward a host; null where no route goes. */
+    using SourceToward = std::function<QHostAddress(const QHostAddress& host)>;
+
+    NetworkLook();
+    explicit NetworkLook(SourceToward sourceToward);
+
+    /**
+     * Looks again, toward the first node of the list in the order of the passes with an IP
+     * literal of each family. True when the network is another one than at the look before, none
+     * included; never at the first look.
+     */
+    bool look(const QList<DhtServer>& nodes);
+    /** A route goes toward the list: the system has a network. */
+    bool network() const;
+    /**
+     * KHANDAQ (rule 7): a route goes toward the list on IPv6, and none on IPv4, as on an IPv6-only
+     * network with NAT64.
+     */
+    bool ipv6Only() const;
+
+    /**
+     * The address a route of the system picks toward the host, from a UDP socket that connects,
+     * which sends nothing. Null without a route, and for a loopback or link-local address, which a
+     * BSD system takes where no route goes.
+     */
+    static QHostAddress systemSourceToward(const QHostAddress& host);
+
+private:
+    SourceToward sourceToward;
+    bool looked = false;
+    /** The network at the last look, as networkOf names its sources. */
+    QString seen;
+    bool reaches = false;
+    bool onlyIpv6 = false;
 };
 
 /**

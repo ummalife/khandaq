@@ -85,13 +85,17 @@ void TestBootstrapNodesUpdater::theShippedListCarriesTiersAndTheFastSet()
 
     // What the scan saw: this Russian relay did not answer UDP, and that one answered UDP alone.
     const DhtServer* const tcpOnly = byIpv4(nodes, QStringLiteral("5.19.249.240"));
-    QVERIFY(tcpOnly);
+    if (!tcpOnly) {
+        QFAIL("The list has no node at 5.19.249.240");
+    }
     QVERIFY(!tcpOnly->statusUdp);
     QCOMPARE(tcpOnly->tier, DhtServer::Tier::Ru);
     QCOMPARE(tcpOnly->asn, quint32{41733});
     QVERIFY(tcpOnly->fast);
     const DhtServer* const udpOnly = byIpv4(nodes, QStringLiteral("91.146.66.26"));
-    QVERIFY(udpOnly);
+    if (!udpOnly) {
+        QFAIL("The list has no node at 91.146.66.26");
+    }
     QVERIFY(udpOnly->statusUdp);
     QVERIFY(udpOnly->tcpPorts.empty());
     QVERIFY(!BootstrapPlanner::isRelay(*udpOnly));

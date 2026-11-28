@@ -76,6 +76,13 @@ Link linkTo(const QString& host, quint16 port)
     return link;
 }
 
+/** Three relays toxcore holds that the list does not have: frozen ones, as far as a pass knows. */
+std::vector<Link> threeUnlisted()
+{
+    return {linkTo(QStringLiteral("203.0.113.7"), 443), linkTo(QStringLiteral("203.0.113.8"), 443),
+            linkTo(QStringLiteral("203.0.113.9"), 443)};
+}
+
 constexpr qint64 afterJudging = BootstrapPlanner::judgedAfterMs + 1000;
 } // namespace
 
@@ -94,9 +101,15 @@ private slots:
     void atMostSixNewRelaysAndTwoOfOneNetwork();
     void aRelayOnItsWayIsNotAddedAgain();
     void aRelayThatFailedTwoPassesRestsFiveMinutes();
-    void startingOverEndsTheRestsAndTheTurnsOfPorts();
+    void startingOverEndsTheRestsButKeepsTheTurnsOfPorts();
     void connectedRelaysDoNotStopNewOnes();
+    void anOnlineNodeAddsNoRelayBesideThreeConnected();
+    void relaysBesideThreeConnectedCountNoFailureAndTakeTurns();
     void aPassNeverEndsWithoutATcpCandidate();
+    void restingRelaysComeWhileARelayIsConnected();
+    void consecutiveFallbackPassesReachEveryRestingRelay();
+    void handshakesOfTheNetworkBeforeLeaveTheBudget();
+    void aWakeStartsOverAtMostOncePerFiveMinutes();
     void aRelayIsJudgedFifteenSecondsAfterItsAdd();
     void tierOrderWithTheFastSetFirst();
     void aListWithoutFastNodesGetsAFastSet();
@@ -104,6 +117,7 @@ private slots:
     void emptyPortsAreNeverARelay();
     void udpGoesToRuAndOtherFirstAndToTwoHostingNodesByTurns();
     void anIpv6OnlyNetworkAsksEveryNodeOnIpv6();
+    void aProxyTakesIpv4WhereANodeHasIt();
     void namesNeverReachToxcore();
     void connectedRelaysAreKnownByTheirAddress();
     void passesComeWithinThirtyPercentOfFifteenSeconds();
@@ -231,19 +245,23 @@ void TestBootstrapPlanner::aRelayOnItsWayIsNotAddedAgain()
     QCOMPARE(relaysOf(first),
              (QStringList{QStringLiteral("198.51.100.1 443"), QStringLiteral("198.51.100.2 443")}));
     QCOMPARE(first.settling, 0);
-    // A second pass a moment later, as a change of network asks: toxcore still holds the first
-    // two keys, so the pass goes to the next ones.
+    // KHANDAQ (28.11.2026, rule 3): a second pass a moment later. toxcore still holds the first two
+    // keys, and their handshakes hold the 2 of their network: the pass adds none.
     const Pass second = planner.plan(nodes, {}, options, 1000);
-    QCOMPARE(relaysOf(second),
-             (QStringList{QStringLiteral("198.51.100.3 443"), QStringLiteral("198.51.100.4 443")}));
+    QVERIFY(second.relays.empty());
     // KHANDAQ (28.11.2026, C10): "Copy diagnostics" says how many were still on their way.
     QCOMPARE(second.settling, 2);
+    // Another network: those handshakes went with the old one and hold nothing, but they are not
+    // added again while toxcore holds them (rule 12). The pass goes to the next ones.
+    planner.startOver(1500, true);
     const Pass third = planner.plan(nodes, {}, options, 2000);
-    QVERIFY(third.relays.empty());
-    QCOMPARE(third.settling, 4);
-    // Once toxcore had the time for their handshake, the first two come again, on their next port
+    QCOMPARE(relaysOf(third),
+             (QStringList{QStringLiteral("198.51.100.3 443"), QStringLiteral("198.51.100.4 443")}));
+    QCOMPARE(third.settling, 0);
+    QVERIFY(planner.plan(nodes, {}, options, 3000).relays.empty());
+    // Once toxcore had the time for their handshakes, the first two come again, on their next port
     // if they had one.
-    const Pass fourth = planner.plan(nodes, {}, options, afterJudging);
+    const Pass fourth = planner.plan(nodes, {}, options, 2000 + afterJudging);
     QCOMPARE(relaysOf(fourth),
              (QStringList{QStringLiteral("198.51.100.1 443"), QStringLiteral("198.51.100.2 443")}));
     QCOMPARE(fourth.settling, 0);
@@ -255,10 +273,12 @@ void TestBootstrapPlanner::aRelayThatFailedTwoPassesRestsFiveMinutes()
         node(1, Tier::Ru, 64500, QStringLiteral("198.51.100.1"), QString(), {3389, 33445}),
         node(2, Tier::Hosting, 64501, QStringLiteral("198.51.100.2"), QString(), {443}),
         node(3, Tier::Other, 64502, ip(3), QString(), {443})};
-    // The third is connected all along: with a relay connected, no pass takes a resting one.
+    // The third is connected all along, and the node online through it: no pass takes a resting
+    // one (rule 11 is for a node offline).
     const std::vector<Link> links{linkTo(ip(3), 443)};
     BootstrapPlanner planner;
     BootstrapPlanner::Options options;
+    options.online = true;
     qint64 now = 0;
     QCOMPARE(planner.plan(nodes, links, options, now).relays.size(), size_t{2});
     now += afterJudging;
@@ -281,14 +301,16 @@ void TestBootstrapPlanner::aRelayThatFailedTwoPassesRestsFiveMinutes()
                                             QStringLiteral("198.51.100.2 443")}));
 }
 
-void TestBootstrapPlanner::startingOverEndsTheRestsAndTheTurnsOfPorts()
+void TestBootstrapPlanner::startingOverEndsTheRestsButKeepsTheTurnsOfPorts()
 {
     const QList<DhtServer> nodes{node(1, Tier::Ru, 64500, ip(1), QString(), {443, 3389, 33445}),
                                  node(2, Tier::Other, 64501, ip(2), QString(), {443})};
-    // The second is connected all along, so the first rests once it failed twice.
+    // The second is connected all along and the node online, so the first rests once it failed
+    // twice, and no pass takes it while it rests.
     const std::vector<Link> links{linkTo(ip(2), 443)};
     BootstrapPlanner planner;
     BootstrapPlanner::Options options;
+    options.online = true;
     QCOMPARE(relaysOf(planner.plan(nodes, links, options, 0)),
              QStringList{QStringLiteral("198.51.100.1 443")});
     QCOMPARE(relaysOf(planner.plan(nodes, links, options, afterJudging)),
@@ -297,12 +319,13 @@ void TestBootstrapPlanner::startingOverEndsTheRestsAndTheTurnsOfPorts()
     QCOMPARE(resting.resting, 1);
     QCOMPARE(resting.number, 2);
     // KHANDAQ (28.11.2026, liveness rule 13): another network, the window after a sleep or
-    // Connect again: no rest, the first port again, and the passes count from 0.
-    planner.startOver();
+    // Connect again: no rest, and the passes count from 0. The relay goes on to its next port, as
+    // on Android and iOS: starting over often, as wakes do, never holds it on a blocked one.
+    planner.startOver(2 * afterJudging + 500, true);
     const Pass next = planner.plan(nodes, links, options, 2 * afterJudging + 500);
     QCOMPARE(next.resting, 0);
     QCOMPARE(next.number, 0);
-    QCOMPARE(relaysOf(next), QStringList{QStringLiteral("198.51.100.1 443")});
+    QCOMPARE(relaysOf(next), QStringList{QStringLiteral("198.51.100.1 33445")});
 }
 
 void TestBootstrapPlanner::connectedRelaysDoNotStopNewOnes()
@@ -328,17 +351,68 @@ void TestBootstrapPlanner::connectedRelaysDoNotStopNewOnes()
     QCOMPARE(relaysOf(planner.plan(nodes, links, options, 1000)),
              QStringList{QStringLiteral("198.51.100.6 443")});
 
-    // A relay toxcore found elsewhere names no network: it keeps none out, and still counts.
+    // Relays toxcore found elsewhere name no network: they keep none out, and still count.
     BootstrapPlanner other;
-    QCOMPARE(relaysOf(other.plan(nodes, {linkTo(QStringLiteral("203.0.113.9"), 443)}, options, 0)),
+    QCOMPARE(relaysOf(other.plan(nodes, threeUnlisted(), options, 0)),
              (QStringList{QStringLiteral("198.51.100.7 443"), QStringLiteral("198.51.100.8 443")}));
+    // Fewer than 3 connected leave a pass its 6 (rule 3).
+    BootstrapPlanner fewer;
+    QCOMPARE(fewer.plan(nodes, {threeUnlisted().front()}, options, 0).relays.size(), size_t{6});
+}
+
+void TestBootstrapPlanner::anOnlineNodeAddsNoRelayBesideThreeConnected()
+{
+    // KHANDAQ (28.11.2026, liveness rule 10): toxcore keeps 3 relays it does not use and closes the
+    // others once they connect: online, more would be handshakes it throws away.
+    QList<DhtServer> nodes;
+    for (int i = 1; i <= 5; ++i) {
+        nodes << node(i, Tier::Other, 64500 + static_cast<quint32>(i), ip(i), QString(), {443});
+    }
+    const std::vector<Link> links{linkTo(ip(1), 443), linkTo(ip(2), 443), linkTo(ip(3), 443)};
+    BootstrapPlanner::Options online;
+    online.online = true;
+    BootstrapPlanner planner;
+    const Pass pass = planner.plan(nodes, links, online, 0);
+    QVERIFY(pass.relays.empty());
+    // UDP goes on all the same.
+    QCOMPARE(pass.udp.size(), size_t{5});
+    // Online beside 2, a pass still adds.
+    BootstrapPlanner fewer;
+    QCOMPARE(relaysOf(fewer.plan(nodes, {links[0], links[1]}, online, 0)),
+             (QStringList{QStringLiteral("198.51.100.3 443"), QStringLiteral("198.51.100.4 443"),
+                          QStringLiteral("198.51.100.5 443")}));
+}
+
+void TestBootstrapPlanner::relaysBesideThreeConnectedCountNoFailureAndTakeTurns()
+{
+    // KHANDAQ (28.11.2026, the paragraph after rule 14): offline beside 3 connected relays, toxcore
+    // may close a relay that works (kill_nonused_tcp), so not connecting proves nothing: those
+    // added then count no failure. They never rest, so each such pass starts after the last one
+    // the pass before took, round the list.
+    QList<DhtServer> nodes;
+    for (int i = 4; i <= 7; ++i) {
+        nodes << node(i, Tier::Other, 64500 + static_cast<quint32>(i), ip(i), QString(), {443});
+    }
+    BootstrapPlanner planner;
+    BootstrapPlanner::Options options;
+    const QStringList firstPair{QStringLiteral("198.51.100.4 443"),
+                                QStringLiteral("198.51.100.5 443")};
+    const QStringList secondPair{QStringLiteral("198.51.100.6 443"),
+                                 QStringLiteral("198.51.100.7 443")};
+    const QList<QStringList> expected{firstPair, secondPair, firstPair, secondPair, firstPair};
+    for (int i = 0; i < expected.size(); ++i) {
+        const Pass pass = planner.plan(nodes, threeUnlisted(), options, i * afterJudging);
+        QCOMPARE(relaysOf(pass), expected[i]);
+        QCOMPARE(pass.resting, 0);
+    }
 }
 
 void TestBootstrapPlanner::aPassNeverEndsWithoutATcpCandidate()
 {
     // KHANDAQ (28.11.2026, liveness rule 11): a TCP-only path, through a proxy or with UDP
     // blocked, where every relay fails. Nothing is connected, and once all rest nothing is on its
-    // way: a pass takes the 2 whose rest ends first.
+    // way: a pass takes the 2 whose rest ends first. One taken so that does not connect rests
+    // again at once, and hands the next pass to the next ones.
     const QList<DhtServer> nodes{node(1, Tier::Hosting, 64500, ip(1), QString(), {443}),
                                  node(2, Tier::Hosting, 64501, ip(2), QString(), {443}),
                                  node(3, Tier::Hosting, 64502, ip(3), QString(), {443})};
@@ -350,13 +424,143 @@ void TestBootstrapPlanner::aPassNeverEndsWithoutATcpCandidate()
     QCOMPARE(relaysOf(allResting),
              (QStringList{QStringLiteral("198.51.100.1 443"), QStringLiteral("198.51.100.2 443")}));
     QCOMPARE(allResting.resting, 1);
-    // Those two fail twice more and rest again: now the rest of the third ends first.
+    // Those two rest again: now the rest of the third ends first, then the one of the first two
+    // that comes first in the list.
     QCOMPARE(relaysOf(planner.plan(nodes, {}, options, 3 * afterJudging)),
-             (QStringList{QStringLiteral("198.51.100.1 443"), QStringLiteral("198.51.100.2 443")}));
-    QCOMPARE(relaysOf(planner.plan(nodes, {}, options, 4 * afterJudging)),
              (QStringList{QStringLiteral("198.51.100.3 443"), QStringLiteral("198.51.100.1 443")}));
+    QCOMPARE(relaysOf(planner.plan(nodes, {}, options, 4 * afterJudging)),
+             (QStringList{QStringLiteral("198.51.100.2 443"), QStringLiteral("198.51.100.1 443")}));
     // Those two are on their way: the next pass waits for them.
     QVERIFY(planner.plan(nodes, {}, options, 4 * afterJudging + 1000).relays.empty());
+
+    // Online, through UDP alone, no pass takes a resting one.
+    BootstrapPlanner online;
+    BootstrapPlanner::Options onlineOptions;
+    onlineOptions.online = true;
+    online.plan(nodes, {}, onlineOptions, 0);
+    online.plan(nodes, {}, onlineOptions, afterJudging);
+    const Pass resting = online.plan(nodes, {}, onlineOptions, 2 * afterJudging);
+    QVERIFY(resting.relays.empty());
+    QCOMPARE(resting.resting, 3);
+}
+
+void TestBootstrapPlanner::restingRelaysComeWhileARelayIsConnected()
+{
+    // KHANDAQ (28.11.2026, liveness rule 11, review of desktop wave 1): the node is offline with a
+    // relay connected, which may have frozen. Once the others rest, a pass still takes them, but
+    // neither the connected one nor one of its network.
+    const QList<DhtServer> nodes{node(1, Tier::Hosting, 64500, ip(1), QString(), {443}),
+                                 node(2, Tier::Hosting, 64501, ip(2), QString(), {443}),
+                                 node(3, Tier::Hosting, 64502, ip(3), QString(), {443}),
+                                 node(4, Tier::Hosting, 64500, ip(4), QString(), {443})};
+    const std::vector<Link> links{linkTo(ip(1), 443)};
+    BootstrapPlanner planner;
+    BootstrapPlanner::Options options;
+    const QStringList others{QStringLiteral("198.51.100.2 443"),
+                             QStringLiteral("198.51.100.3 443")};
+    QCOMPARE(relaysOf(planner.plan(nodes, links, options, 0)), others);
+    QCOMPARE(relaysOf(planner.plan(nodes, links, options, afterJudging)), others);
+    const Pass allResting = planner.plan(nodes, links, options, 2 * afterJudging);
+    QCOMPARE(relaysOf(allResting), others);
+    QCOMPARE(allResting.resting, 0);
+}
+
+void TestBootstrapPlanner::consecutiveFallbackPassesReachEveryRestingRelay()
+{
+    // KHANDAQ (28.11.2026, the paragraph after rule 14): three frozen relays connected, the node
+    // offline, and every relay of the list resting. A relay taken while it rested counts no
+    // failure beside 3 connected, and yet it rests again once it does not connect: else the same
+    // pair would come back every pass for 5 minutes.
+    QList<DhtServer> nodes;
+    for (int i = 1; i <= 5; ++i) {
+        nodes << node(i, Tier::Other, 64500 + static_cast<quint32>(i), ip(i), QString(), {443});
+    }
+    BootstrapPlanner planner;
+    BootstrapPlanner::Options options;
+    // Two failed passes with nothing connected: all rest.
+    QCOMPARE(planner.plan(nodes, {}, options, 0).relays.size(), size_t{5});
+    QCOMPARE(planner.plan(nodes, {}, options, afterJudging).relays.size(), size_t{5});
+    const QList<QStringList> expected{
+        {QStringLiteral("198.51.100.1 443"), QStringLiteral("198.51.100.2 443")},
+        {QStringLiteral("198.51.100.3 443"), QStringLiteral("198.51.100.4 443")},
+        {QStringLiteral("198.51.100.5 443"), QStringLiteral("198.51.100.1 443")},
+        {QStringLiteral("198.51.100.2 443"), QStringLiteral("198.51.100.3 443")}};
+    for (int i = 0; i < expected.size(); ++i) {
+        const Pass pass = planner.plan(nodes, threeUnlisted(), options, (i + 2) * afterJudging);
+        QCOMPARE(relaysOf(pass), expected[i]);
+    }
+}
+
+void TestBootstrapPlanner::handshakesOfTheNetworkBeforeLeaveTheBudget()
+{
+    // KHANDAQ (28.11.2026, the paragraph after rule 14): the handshakes on their way count against
+    // the 6 of a pass (rule 3); after a change of network those begun on the old one do not, and
+    // count no failure, but toxcore still holds them, so they are not added again (rule 12).
+    QList<DhtServer> nodes;
+    for (int i = 1; i <= 8; ++i) {
+        nodes << node(i, Tier::Other, 0, ip(i), QString(), {443});
+    }
+    BootstrapPlanner planner;
+    BootstrapPlanner::Options options;
+    QCOMPARE(planner.plan(nodes, {}, options, 0).relays.size(), size_t{6});
+    const Pass full = planner.plan(nodes, {}, options, 1000);
+    QVERIFY(full.relays.empty());
+    QCOMPARE(full.settling, 6);
+    planner.startOver(1500, true);
+    QCOMPARE(relaysOf(planner.plan(nodes, {}, options, 2000)),
+             (QStringList{QStringLiteral("198.51.100.7 443"), QStringLiteral("198.51.100.8 443")}));
+    // The last two are still on their way: the first ones come again, 4 of them.
+    QCOMPARE(relaysOf(planner.plan(nodes, {}, options, afterJudging)),
+             (QStringList{QStringLiteral("198.51.100.1 443"), QStringLiteral("198.51.100.2 443"),
+                          QStringLiteral("198.51.100.3 443"), QStringLiteral("198.51.100.4 443")}));
+    // Their handshakes of the network before counted no failure: one more failed pass, and none
+    // rests.
+    const Pass next = planner.plan(nodes, {}, options, 2 * afterJudging);
+    QCOMPARE(next.resting, 0);
+    QCOMPARE(next.relays.size(), size_t{6});
+}
+
+void TestBootstrapPlanner::aWakeStartsOverAtMostOncePerFiveMinutes()
+{
+    // KHANDAQ (28.11.2026, liveness rule 13): wakes can come every few seconds, and rests are what
+    // take a pass past the head of the list. A change of network and Connect again start over
+    // every time, and count for the 5 minutes.
+    const QList<DhtServer> nodes{node(1, Tier::Hosting, 64500, ip(1), QString(), {443}),
+                                 node(2, Tier::Hosting, 64501, ip(2), QString(), {443})};
+    // The second is connected all along and the node online: the first rests after two failures.
+    const std::vector<Link> links{linkTo(ip(2), 443)};
+    BootstrapPlanner::Options options;
+    options.online = true;
+    BootstrapPlanner planner;
+    qint64 now = 0;
+    const auto restAfterTwoFailures = [&]() {
+        planner.plan(nodes, links, options, now);
+        now += afterJudging;
+        planner.plan(nodes, links, options, now);
+        now += afterJudging;
+        return planner.plan(nodes, links, options, now).resting;
+    };
+    QCOMPARE(restAfterTwoFailures(), 1);
+    now += 1000;
+    const qint64 firstWake = now;
+    QVERIFY(planner.wake(now));
+    const Pass woken = planner.plan(nodes, links, options, now);
+    QCOMPARE(woken.number, 0);
+    QCOMPARE(woken.resting, 0);
+    // Rested again: a wake within 5 minutes leaves the rest as it is.
+    now += afterJudging;
+    QCOMPARE(restAfterTwoFailures(), 1);
+    now += 1000;
+    QVERIFY(!planner.wake(now));
+    QCOMPARE(planner.plan(nodes, links, options, now).resting, 1);
+    QVERIFY(planner.wake(firstWake + BootstrapPlanner::wakeStartOverMs));
+    QCOMPARE(planner.plan(nodes, links, options, firstWake + BootstrapPlanner::wakeStartOverMs)
+                 .resting,
+             0);
+    // A change of network starts over and counts for the 5 minutes.
+    now = firstWake + 2 * BootstrapPlanner::wakeStartOverMs;
+    planner.startOver(now, true);
+    QVERIFY(!planner.wake(now + 1000));
 }
 
 void TestBootstrapPlanner::aRelayIsJudgedFifteenSecondsAfterItsAdd()
@@ -579,6 +783,31 @@ void TestBootstrapPlanner::anIpv6OnlyNetworkAsksEveryNodeOnIpv6()
     withoutIpv6.ipv6 = false;
     BootstrapPlanner ipv4Planner;
     QCOMPARE(ipv4Planner.plan(nodes, {}, withoutIpv6, 0).relays.size(), size_t{5});
+}
+
+void TestBootstrapPlanner::aProxyTakesIpv4WhereANodeHasIt()
+{
+    // KHANDAQ (28.11.2026, rule 7, review of desktop wave 1): through a proxy, IPv4 for every node
+    // that has it, IPv6 for one without, whatever the network: toxcore writes an IPv6 target into
+    // an HTTP CONNECT without brackets, and a SOCKS5 proxy reaches IPv6 only with IPv6 of its own.
+    const QList<DhtServer> nodes{
+        node(1, Tier::Ru, 64500, ip(1), QStringLiteral("2001:db8::1"), {443, 3389}),
+        node(2, Tier::Other, 64501, QString(), QStringLiteral("2001:db8::2"), {443}),
+        node(3, Tier::Hosting, 64502, ip(3), QStringLiteral("2001:db8::3"), {443})};
+    BootstrapPlanner::Options proxied;
+    proxied.proxied = true;
+    // An IPv6-only network changes nothing: the proxy reaches the nodes on a network of its own.
+    proxied.ipv6Only = true;
+    BootstrapPlanner planner;
+    const Pass first = planner.plan(nodes, {}, proxied, 0);
+    QCOMPARE(relaysOf(first),
+             (QStringList{QStringLiteral("198.51.100.1 443"), QStringLiteral("2001:db8::2 443"),
+                          QStringLiteral("198.51.100.3 443")}));
+    QCOMPARE(udpOf(first), (QStringList{ip(1), QStringLiteral("2001:db8::2"), ip(3)}));
+    // The ports go round on IPv4 alone.
+    QCOMPARE(relaysOf(planner.plan(nodes, {}, proxied, afterJudging)),
+             (QStringList{QStringLiteral("198.51.100.1 3389"), QStringLiteral("2001:db8::2 443"),
+                          QStringLiteral("198.51.100.3 443")}));
 }
 
 void TestBootstrapPlanner::namesNeverReachToxcore()

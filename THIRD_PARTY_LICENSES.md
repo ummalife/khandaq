@@ -95,6 +95,14 @@ accepts font files only.
 
 ---
 
+## Sounds (all clients)
+
+| Component | License | Copies |
+|-----------|---------|--------|
+| Interface Sounds 1.0 by Kenney (www.kenney.nl): `drop_003`, `drop_004` | CC0-1.0 | `brand/sounds/source/kenney/`, made into `message_in`, `message_out` and `notification` in `brand/sounds/` and each app's copies (`docs/SOUNDS.md`) |
+
+---
+
 ## Source offers (GPL)
 
 Binary distributions of GPL components must include or offer corresponding source:

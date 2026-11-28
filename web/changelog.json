@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-28T14:11:05Z",
+  "generated_at": "2026-11-28T16:07:57Z",
   "repo": "ummalife/khandaq",
   "github_url": "https://github.com/ummalife/khandaq",
   "severities": [
@@ -25,6 +25,23 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.82",
+      "date": "2026-11-28",
+      "title": "A photo's caption stays with the photo in groups, on Android",
+      "summary": "On Android a photo sent to a group with a caption comes as one message again, for the members and on the phone that sent it. Android gets 0.2.82; the desktop stays at 0.2.80 and the iPhone at TestFlight build 143018 (1.4.34).",
+      "commits": [],
+      "changes": [
+        {
+          "severity": "important",
+          "title": "Android: a caption stays with its photo in groups",
+          "description": "A photo sent to a group with a caption came as two messages, the photo and then the caption, often with someone's \"joined the group\" between them, for the members and on the phone that sent it. The caption waited until the whole file had reached every member, long after the members had the photo's row. It now goes right after the photo is offered, so each member gets it right after the photo, and on the phone that sent it the caption stays under its photo however long the file takes to go.",
+          "platforms": [
+            "android"
+          ]
+        }
+      ]
+    },
     {
       "version": "0.2.81",
       "date": "2026-11-28",

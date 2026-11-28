@@ -1,0 +1,4 @@
+{
+  "en-US": "A long draft with many emoji no longer makes the app stop responding: in a long draft the phone's own font draws the emoji, and their pictures come back once the draft is short again. Text pasted into the message field comes as plain text.",
+  "ru-RU": "Длинный черновик с множеством эмодзи больше не подвешивает приложение: в длинном черновике эмодзи рисует шрифт телефона, а картинки возвращаются, когда черновик снова станет коротким. Текст вставляется в поле сообщения без оформления."
+}

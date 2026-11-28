@@ -119,6 +119,16 @@ must never leave a client that stops trying:
 14. The restricted-network clock (3 minutes with a network but no relay and no DHT) restarts only
     when the node itself connects, not when a relay does.
 
+Relays added under rule 10 while 3 or more relays are connected count no failures: toxcore keeps at
+most 3 onion relays and closes a connected relay that carries no friend (`kill_nonused_tcp`), so such
+a relay can be closed although it works. After a network change, handshakes begun on the old network
+no longer count against the per-pass budget (they still are not re-added, rule 12).
+
+**Known limit of wave 1.** When the 3 onion slots are held by relays that completed their handshake
+and then froze, toxcore closes every new relay as soon as it connects; the node gets out only when a
+frozen relay is between reconnects, the network changes or the app restarts. Wave 2 needs a native
+call that drops relays carrying no traffic (or frees their onion slots), on every platform.
+
 Android seeds its tables only when they are empty, so an existing install keeps the list it was
 first seeded with. `DEFAULTS_VERSION` rises whenever the generator changes a seed row: an install
 that stored a different version re-seeds both default tables, and leaves the custom bootstrap

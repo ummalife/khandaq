@@ -124,13 +124,16 @@ enum ReplyTargetMatcher {
     }
 
     /// The position, of `count` rows given by `row` in their order, of the message the quote names; nil when none is.
-    static func find(count: Int, meta: MessageReplyHelper.ReplyMeta?, row rowAt: (Int) -> Row?) -> Int? {
+    /// `prunes` false reads the words of every row near the quoted time; the tests compare the answers both ways.
+    static func find(count: Int, meta: MessageReplyHelper.ReplyMeta?, prunes: Bool = true, row rowAt: (Int) -> Row?) -> Int? {
         guard let meta = meta else {
             return nil
         }
         let hasTime = meta.sortTimestampMs > 0
         let tail = trimmedAsJava(meta.senderPubkeyTail).uppercased()
         let quote = Quote(meta.previewText)
+        // The quoted words (4) and the quoted author, or no author quoted (1).
+        let topRank = 4 + (tail.isEmpty ? 1 : 2)
         var best: Int?
         var bestRank = -1
         var bestDistance = Int64.max
@@ -145,6 +148,12 @@ enum ReplyTargetMatcher {
                 return position
             }
             if !hasTime || distance > sameWordsMs {
+                continue
+            }
+            // KHANDAQ (29.11.2026, review of the tap on a quote): nothing outranks the best rank there is, and among
+            // equals only a nearer row wins, so the words of a row no nearer are not read. A tap parsed the words of
+            // every message within 14 days of the quoted time.
+            if prunes, bestRank == topRank, distance >= bestDistance {
                 continue
             }
             let sameWords = quote.isSaid(by: row.words)

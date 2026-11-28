@@ -152,12 +152,13 @@ extension ChatGroupController {
                                                      tableView: tableView,
                                                      theme: self.theme,
                                                      displayRow: { [weak self] storageIndex in
-                                                         self?.displayIndex(forStorageIndex: storageIndex)
+                                                         self?.replyTargetRow(forStorageIndex: storageIndex)
                                                      },
                                                      ensureLoaded: { [weak self] targetIndex in
-                                                         guard let self = self else { return }
-                                                         self.visibleMessages = min(messages.count, targetIndex + 30)
-                                                         self.tableView?.reloadData()
+                                                         self?.loadHistory(through: targetIndex)
+                                                     },
+                                                     closeSearch: { [weak self] in
+                                                         self?.closeMessageSearch() ?? false
                                                      },
                                                      notInChat: { [weak self] in
                                                          guard let self = self else { return }
@@ -166,6 +167,39 @@ extension ChatGroupController {
                                                                        above: self.groupToastAnchor)
                                                      })
         }
+    }
+
+    /// KHANDAQ (29.11.2026, review of the tap on a quote): the row that shows the message at `storageIndex`. A caption
+    /// merged into the bubble of its file has no row of its own (isMergedCaptionRow): the row of the file, the next
+    /// older message, shows it. nil when the log leaves the message out.
+    func replyTargetRow(forStorageIndex storageIndex: Int) -> Int? {
+        let merged = messageSearchQuery.isEmpty && isMergedCaptionRow(storageIndex: storageIndex)
+        return displayIndex(forStorageIndex: merged ? storageIndex + 1 : storageIndex)
+    }
+
+    /// KHANDAQ (29.11.2026, review of the tap on a quote): loads the history down to the message at `storageIndex` and
+    /// the file before it, which a caption there is merged into, with a portion more. What is loaded stays loaded.
+    func loadHistory(through storageIndex: Int) {
+        guard storageIndex + 2 > visibleMessages, visibleMessages < messages.count else {
+            return
+        }
+        visibleMessages = min(messages.count, max(visibleMessages, storageIndex + 30))
+        tableView?.reloadData()
+    }
+
+    /// KHANDAQ (29.11.2026, review of the tap on a quote): closes the search, so that the log shows every message it
+    /// loaded again; false when no search filters the log.
+    func closeMessageSearch() -> Bool {
+        guard !messageSearchQuery.isEmpty else {
+            return false
+        }
+        messageSearchQuery = ""
+        if let search = messageSearchController {
+            search.searchBar.text = ""
+            search.isActive = false
+        }
+        tableView?.reloadData()
+        return true
     }
 
     /// KHANDAQ (28.11.2026, the tap on a quote): the row of the log that shows the message at `storageIndex`; nil when
@@ -312,7 +346,13 @@ extension ChatGroupController: UISearchControllerDelegate {
 
 extension ChatGroupController: UISearchResultsUpdating {
     func updateSearchResults(for searchController: UISearchController) {
-        messageSearchQuery = searchController.searchBar.text ?? ""
+        // KHANDAQ (29.11.2026): an unchanged query reloads nothing, as in the chat with one person. A search the tap on
+        // a quote closed reports its emptied bar once the log stands at the quoted message.
+        let query = searchController.searchBar.text ?? ""
+        guard query != messageSearchQuery else {
+            return
+        }
+        messageSearchQuery = query
         tableView.reloadData()
     }
 }

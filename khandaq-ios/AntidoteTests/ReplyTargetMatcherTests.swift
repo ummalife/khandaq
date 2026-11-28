@@ -312,6 +312,74 @@ class ReplyTargetMatcherTests: XCTestCase {
                      "a quote dated past the window of its words named a message")
     }
 
+    /// KHANDAQ (29.11.2026, review of the tap on a quote): a quote without a time (a header from before the times)
+    /// names a message by the replier's row id alone, anywhere in the history: here the stable id of the message's own
+    /// identifier. Its words name nothing then, and a header with no row id, or with one of no message here, names none.
+    func testAQuoteWithoutATimeNamesAMessageByItsRowIdAlone() throws {
+        let realmManager = try profile()
+        let (chat, friend) = try chatWithThePerson(realmManager)
+        let start = TimeInterval(t / 1000)
+        var old: OCTMessageAbstract?
+        try inOneWrite(realmManager) {
+            old = try store("are you coming today?", at: start - 400 * 86_400, in: chat, realmManager)
+            try store("are you coming today?", at: start, in: chat, realmManager, sender: friend, tssent: start)
+            try store("good", at: start + 2, in: chat, realmManager)
+        }
+        let messages = log(of: chat, realmManager)
+        let authors = ReplyTargetMatcher.Authors.direct(ownTail: tail(me), personTail: tail(person))
+        let oldId = MessageReplyHelper.stableLocalId(try XCTUnwrap(old).uniqueIdentifier)
+
+        let found = ReplyTargetMatcher.find(meta(oldId, tail(me), 0, "are you coming today?"), in: messages, authors: authors)
+        XCTAssertEqual(found.map { messages[$0].uniqueIdentifier }, old?.uniqueIdentifier,
+                       "the row id of a message more than a year old named nothing")
+        XCTAssertNil(ReplyTargetMatcher.find(meta(0, tail(me), 0, "are you coming today?"), in: messages, authors: authors),
+                     "the words of a quote without a time or a row id named a message")
+        XCTAssertNil(ReplyTargetMatcher.find(meta(oldId ^ 1, tail(me), 0, "are you coming today?"), in: messages, authors: authors),
+                     "a row id of no message here named one")
+    }
+
+    // MARK: - The rows that cannot win
+
+    /// KHANDAQ (29.11.2026, review of the tap on a quote): once a row of the quoted words by the quoted author is found,
+    /// a row no nearer is passed over before its words are read. The answers are those of reading every row, ties
+    /// included (of rows as near and as good, the first wins), over 3,000 quotes of random chats.
+    func testPassingOverTheRowsThatCannotWinChangesNoAnswer() {
+        var numbers = SeededNumbers(seed: 0x4B48_414E_4441_5121)
+        let words: [String?] = [nil, "Who brings the projector?", "who brings the projector?", "Who brings  the projector?", "Line"]
+        let tails = ["", tail(me), tail(peerX), tail(peerX).lowercased()]
+        let offsets: [Int64] = [0, 1_000, -1_000, 2_000, -2_000, 5_000, -5_000, 6_000, -6_000, hour, -hour,
+                                13 * 86_400_000, -15 * 86_400_000]
+        let time = { (numbers: inout SeededNumbers) -> Int64 in
+            numbers.below(5) == 0 ? 0 : self.t + offsets[numbers.below(offsets.count)]
+        }
+        var named = 0
+        for round in 0..<3_000 {
+            var rows: [ReplyTargetMatcher.Row?] = []
+            for _ in 0..<numbers.below(30) {
+                guard numbers.below(10) > 0 else {
+                    rows.append(nil)
+                    continue
+                }
+                rows.append(ReplyTargetMatcher.Row(rowId: Int64(numbers.below(6)),
+                                                   sentMs: time(&numbers),
+                                                   receivedMs: time(&numbers),
+                                                   authorTail: tails[numbers.below(tails.count)],
+                                                   words: words[numbers.below(words.count)]))
+            }
+            let quote = meta(Int64(numbers.below(8)),
+                             tails[numbers.below(tails.count)],
+                             [0, t, t + 2_000, t - 7 * 86_400_000][numbers.below(4)],
+                             words[numbers.below(words.count)] ?? "")
+            let passingOver = ReplyTargetMatcher.find(count: rows.count, meta: quote) { rows[$0] }
+            let readingAll = ReplyTargetMatcher.find(count: rows.count, meta: quote, prunes: false) { rows[$0] }
+            XCTAssertEqual(passingOver, readingAll, "round \(round)")
+            if passingOver != nil {
+                named += 1
+            }
+        }
+        XCTAssertGreaterThan(named, 1_000, "too few quotes named a message to tell")
+    }
+
     // MARK: - The tap
 
     /// The tap on the quote of the person's reply to our own message: our message comes to the middle of the log and
@@ -338,13 +406,14 @@ class ReplyTargetMatcherTests: XCTestCase {
         let theme = ThemeAppearance.resolvedTheme()
         let replies = ChatReplyController()
         var missing = 0
+        var loads: [Int] = []
         let tap = { (quote: MessageReplyHelper.ReplyMeta) in
             replies.scrollToReplyTarget(quote,
                                         messages: messages,
                                         authors: .direct(ownTail: self.tail(self.me), personTail: self.tail(self.person)),
                                         tableView: table,
                                         theme: theme,
-                                        ensureLoaded: { _ in XCTFail("the whole log is loaded") },
+                                        ensureLoaded: { loads.append($0) },
                                         notInChat: { missing += 1 })
         }
 
@@ -354,6 +423,7 @@ class ReplyTargetMatcherTests: XCTestCase {
         settle(for: 0.3)
 
         XCTAssertEqual(missing, 0, "the chat holds the message")
+        XCTAssertEqual(loads, [target.row], "the screen is not asked to have the history down to the message")
         XCTAssertTrue(table.indexPathsForVisibleRows?.contains(target) ?? false, "the message is not brought up")
         let rect = table.rectForRow(at: target)
         XCTAssertEqual(rect.midY - table.contentOffset.y, table.bounds.height / 2, accuracy: rect.height, "not in the middle")
@@ -365,6 +435,62 @@ class ReplyTargetMatcherTests: XCTestCase {
         // A quote of a message from a month before, which this phone never got.
         tap(meta(908, tail(me), t - 30 * 86_400_000, "the hall is booked"))
         XCTAssertEqual(missing, 1, "the hint is not given")
+    }
+
+    /// KHANDAQ (29.11.2026, review of the tap on a quote): a message that a search leaves out of the log closes the
+    /// search, and the tap goes on in the whole log. One the log leaves out with no search on (the tray of a chat with
+    /// one person) is left alone, and with no hint: the chat holds it.
+    func testAMessageASearchLeavesOutClosesTheSearchAndOneLeftOutOtherwiseIsLeftAlone() throws {
+        let realmManager = try profile()
+        let (chat, _) = try chatWithThePerson(realmManager)
+        let start = TimeInterval(t / 1000)
+        var ours: OCTMessageAbstract?
+        try inOneWrite(realmManager) {
+            ours = try store("are you coming today?", at: start, in: chat, realmManager)
+            for minute in 1...30 {
+                try store("after \(minute)", at: start + TimeInterval(minute * 60), in: chat, realmManager)
+            }
+        }
+        let messages = log(of: chat, realmManager)
+        let target = messages.indexOfObject(try XCTUnwrap(ours))
+        let replies = ChatReplyController()
+        var closed = 0
+        var missing = 0
+        let tap = { (table: UITableView, displayRow: @escaping (Int) -> Int?, closeSearch: @escaping () -> Bool) in
+            replies.scrollToReplyTarget(self.meta(907, self.tail(self.me), self.t + 700, "are you coming today?"),
+                                        messages: messages,
+                                        authors: .direct(ownTail: self.tail(self.me), personTail: self.tail(self.person)),
+                                        tableView: table,
+                                        theme: ThemeAppearance.resolvedTheme(),
+                                        displayRow: displayRow,
+                                        ensureLoaded: { _ in },
+                                        closeSearch: {
+                                            closed += 1
+                                            return closeSearch()
+                                        },
+                                        notInChat: { missing += 1 })
+        }
+        UIView.setAnimationsEnabled(false)
+
+        var searching = true
+        let searched = try logOnScreen(rows: messages.count)
+        tap(searched, { searching ? nil : $0 }, {
+            defer { searching = false }
+            return searching
+        })
+        settle(for: 0.3)
+        XCTAssertEqual(closed, 1, "the search was not closed")
+        XCTAssertEqual(searched.visibleCells.filter { !glows(on: $0).isEmpty }.compactMap { searched.indexPath(for: $0)?.row }, [target],
+                       "the message is not brought up once the search closed")
+
+        let tray = try logOnScreen(rows: messages.count)
+        let offset = tray.contentOffset
+        tap(tray, { _ in nil }, { false })
+        settle(for: 0.3)
+        XCTAssertEqual(closed, 2)
+        XCTAssertEqual(tray.contentOffset, offset, "the log moved for a message it leaves out")
+        XCTAssertTrue(tray.visibleCells.allSatisfy { glows(on: $0).isEmpty }, "a message glows")
+        XCTAssertEqual(missing, 0, "the hint says the chat does not hold a message it holds")
     }
 
     /// The glow is the accent of the quote's bar over the whole row, faint enough to read through, and takes no touch.
@@ -615,5 +741,27 @@ private final class PlainRows: NSObject, UITableViewDataSource {
         let cell = tableView.dequeueReusableCell(withIdentifier: "row") ?? UITableViewCell(style: .default, reuseIdentifier: "row")
         cell.textLabel?.text = "row \(indexPath.row)"
         return cell
+    }
+}
+
+/// The same numbers on every run, for random chats that a failure can be read back from (SplitMix64).
+private struct SeededNumbers {
+    private var state: UInt64
+
+    init(seed: UInt64) {
+        state = seed
+    }
+
+    mutating func next() -> UInt64 {
+        state = state &+ 0x9E37_79B9_7F4A_7C15
+        var mixed = state
+        mixed = (mixed ^ (mixed >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        mixed = (mixed ^ (mixed >> 27)) &* 0x94D0_49BB_1331_11EB
+        return mixed ^ (mixed >> 31)
+    }
+
+    /// A number from 0 up to `bound`, not counting it.
+    mutating func below(_ bound: Int) -> Int {
+        return Int(next() % UInt64(bound))
     }
 }

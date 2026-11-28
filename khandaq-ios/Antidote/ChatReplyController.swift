@@ -238,7 +238,9 @@ final class ChatReplyController {
     /// (ReplyTargetGlow). KHANDAQ (28.11.2026, the tap on a quote): found by ReplyTargetMatcher, the rules of every
     /// client, by `authors` (who wrote the chat's messages). A quote of our own message, or of a member of a group,
     /// found nothing before, and a message dated by two devices more than 5 s apart neither. `notInChat` runs when
-    /// the chat holds no such message; a message the log leaves out (`displayRow` gives nil) is left alone.
+    /// the chat holds no such message. The screen gives the row that shows a message (`displayRow`, nil when the log
+    /// leaves it out), loads its history down to one (`ensureLoaded`) and closes its search (`closeSearch`, true when
+    /// a search was open). A message the log leaves out otherwise (the tray of a chat with one person) is left alone.
     func scrollToReplyTarget(_ meta: MessageReplyHelper.ReplyMeta,
                              messages: Results<OCTMessageAbstract>,
                              authors: ReplyTargetMatcher.Authors,
@@ -246,36 +248,52 @@ final class ChatReplyController {
                              theme: Theme,
                              displayRow: ((Int) -> Int?)? = nil,
                              ensureLoaded: (Int) -> Void,
+                             closeSearch: (() -> Bool)? = nil,
                              notInChat: () -> Void) {
         // KHANDAQ (#100): search the FULL history, not just the currently loaded window — replying to
         // an older (paginated-out) message must still jump to it.
-        guard let index = ReplyTargetMatcher.find(meta, in: messages, authors: authors) else {
+        guard let index = ReplyTargetMatcher.find(meta, in: messages, authors: authors),
+              let target = messages.object(at: index) else {
             notInChat()
             return
         }
 
-        // KHANDAQ (#100): expand the loaded window if the target is paginated out, then scroll.
-        // The guard keeps us crash-safe if storage index still maps past the display rows.
-        if index >= tableView.numberOfRows(inSection: 0) {
-            ensureLoaded(index)
-            tableView.layoutIfNeeded()
+        // KHANDAQ (#100): the screen loads its history down to the message when it has not loaded it yet. It goes by
+        // what it loaded, not by the rows on screen: a search shows fewer, and the message was loaded again.
+        ensureLoaded(index)
+        tableView.layoutIfNeeded()
+        // KHANDAQ (redesign stage 2): the log can leave rows out, so the screen maps the storage index to its row.
+        let rowOf = { (storageIndex: Int) -> Int? in
+            return displayRow.map { $0(storageIndex) } ?? storageIndex
         }
-        // KHANDAQ (redesign stage 2): the 1:1 log can leave rows out (messages in the tray), so its
-        // caller maps the storage index to the row on screen; nil there means it is not in the log.
-        guard let row = displayRow.map({ $0(index) }) ?? index,
-              row < tableView.numberOfRows(inSection: 0) else {
+        var row = rowOf(index)
+        // KHANDAQ (29.11.2026, review of the tap on a quote): the replies on screen match the search and the message
+        // they quote mostly does not, so the tap did nothing, as in #48. The search closes and the whole log shows.
+        if row == nil, closeSearch?() == true {
+            tableView.layoutIfNeeded()
+            row = rowOf(index)
+        }
+        guard let shown = row, shown < tableView.numberOfRows(inSection: 0) else {
             return
         }
 
-        let indexPath = IndexPath(row: row, section: 0)
         let animated = !UIAccessibilityIsReduceMotionEnabled() && UIView.areAnimationsEnabled
-        tableView.scrollToRow(at: indexPath, at: .middle, animated: animated)
+        tableView.scrollToRow(at: IndexPath(row: shown, section: 0), at: .middle, animated: animated)
 
-        // The row is laid out once the scroll is over; a scroll without animation lays it out on the next pass.
+        // The row is laid out once the scroll is over; a scroll without animation lays it out on the next pass. A
+        // message that comes in meanwhile moves the rows, so the row is found again by the message, and nothing glows
+        // once the message is gone (29.11.2026, review of the tap on a quote).
         let accent = ChatReplyQuoteView.accent(in: theme)
         DispatchQueue.main.asyncAfter(deadline: .now() + (animated ? 0.35 : 0)) { [weak tableView] in
-            tableView?.layoutIfNeeded()
-            guard let cell = tableView?.cellForRow(at: indexPath) else {
+            guard let tableView = tableView, !target.isInvalidated else {
+                return
+            }
+            let storageIndex = messages.indexOfObject(target)
+            guard storageIndex >= 0, let row = rowOf(storageIndex), row < tableView.numberOfRows(inSection: 0) else {
+                return
+            }
+            tableView.layoutIfNeeded()
+            guard let cell = tableView.cellForRow(at: IndexPath(row: row, section: 0)) else {
                 return
             }
             ReplyTargetGlow.show(on: cell, color: accent)

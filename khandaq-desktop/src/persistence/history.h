@@ -34,6 +34,7 @@
 #include "src/core/toxfile.h"
 #include "src/core/toxpk.h"
 #include "src/model/air/airmessagemarks.h"
+#include "src/model/air/airreplytarget.h"
 #include "src/model/brokenmessagereason.h"
 #include "src/model/systemmessage.h"
 #include "src/persistence/db/rawdatabase.h"
@@ -345,6 +346,16 @@ public:
      * room for clocks that are wrong.
      */
     static constexpr qint64 deletionKeepMs = 30LL * 24 * 60 * 60 * 1000;
+    /**
+     * KHANDAQ (28.11.2026, inbox #10): a message of author at time was deleted in the chat. A
+     * reply carries the words it quotes, so a reply to it would still show them: what the head of
+     * a reply names a message by (the author and the time, Air::ReplyMeta) is kept between
+     * launches with the deletions, the newest Air::replyDeletedLimit of the chat, however old,
+     * and a reply that names it says the message was deleted (Air::replyTargetDeleted).
+     */
+    void addDeletedTarget(const ChatId& chatId, const ToxPk& author, const QDateTime& time);
+    /** The messages of the chat addDeletedTarget kept, the oldest first. */
+    QVector<Air::DeletedTarget> deletedTargets(const ChatId& chatId);
     /** KHANDAQ (beta feedback 2026-11-22): a text of the history as it is kept. */
     struct KeptText
     {
@@ -410,6 +421,8 @@ private:
     /**
      * KHANDAQ (beta feedback 2026-11-22): reads the deletions of every chat once, on first use,
      * dropping those older than deletionKeepMs: a lookup then asks the database nothing.
+     * KHANDAQ (28.11.2026, inbox #10): and the deleted messages kept for their replies
+     * (addDeletedTarget), which no age drops.
      */
     void loadDeletions();
 
@@ -431,6 +444,8 @@ private:
     QSet<QByteArray> erasedFiles;
     /** The deletions kept (addDeletion), by the uuid of their chat; read on first use. */
     QHash<QByteArray, QSet<QByteArray>> deletions;
+    /** The deleted messages kept for their replies (addDeletedTarget), by the uuid of a chat. */
+    QHash<QByteArray, QVector<Air::DeletedTarget>> deletedTargetMarks;
     bool deletionsLoaded = false;
     Settings& settings;
     std::unique_ptr<Outbox> outbox;

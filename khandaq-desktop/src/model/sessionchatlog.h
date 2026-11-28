@@ -54,6 +54,8 @@ public:
     bool isShown(ChatLogIdx idx) const override;
     bool isCancelled(ChatLogIdx idx) const override;
     bool toggleOwnReaction(ChatLogIdx idx, const QString& emoji, QString* ownAfter) override;
+    /** KHANDAQ (28.11.2026, inbox #10): the messages applyEffect deleted since the log was made. */
+    QVector<Air::DeletedTarget> deletedTargets() const override;
     /**
      * KHANDAQ (beta feedback 2026-11-22): our own text at idx, by the profile's key, takes new
      * words, an action or not, edited at time (seconds since 1970), and shows "edited" as an edit
@@ -192,6 +194,8 @@ private:
     std::map<ChatLogIdx, ChatLogItem> items;
     /** Items taken out by hideItem: gone, like a cancelled message. */
     std::set<ChatLogIdx> hiddenItems;
+    /** The messages applyEffect deleted, the newest Air::replyDeletedLimit of them. */
+    QVector<Air::DeletedTarget> deletedMarks;
 
     struct CurrentFileTransfer
     {

@@ -70,6 +70,11 @@ public:
     void addSystemMessage(const SystemMessage& message) override;
     bool isShown(ChatLogIdx idx) const override;
     bool isCancelled(ChatLogIdx idx) const override;
+    /**
+     * KHANDAQ (28.11.2026, inbox #10): those the history keeps (History::addDeletedTarget) and
+     * those of this run, a deletion of a text not loaded among them.
+     */
+    QVector<Air::DeletedTarget> deletedTargets() const override;
     /** KHANDAQ (0.2.63): and keeps our reaction in the entry store, as the others' are kept. */
     bool toggleOwnReaction(ChatLogIdx idx, const QString& emoji, QString* ownAfter) override;
     /**

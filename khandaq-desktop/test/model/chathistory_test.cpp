@@ -18,6 +18,7 @@
 */
 
 #include "src/model/chathistory.h"
+#include "src/chatlog/chatwidget.h"
 #include "src/core/groupid.h"
 #include "src/core/icoregroupmessagesender.h"
 #include "src/core/toxpk.h"
@@ -49,6 +50,7 @@
 #include <QHash>
 #include <QSet>
 
+#include <algorithm>
 #include <memory>
 #include <utility>
 #include <vector>
@@ -272,6 +274,8 @@ private slots:
     void aRelayedTextTheHistoryKeepsIsNotToldAgain();
     void aCopyOfADeletedTextIsNotShownAgain();
     void aDeletionOfMessagesNotLoadedErasesThemInTheHistory();
+    void aDeletedMessageIsKeptForTheRepliesToItAfterARestart();
+    void aQuoteFindsAMessageTheConversationHasNotLoaded();
     void aPrivateMessageNeverGoesToTheGroup();
     void aFileReplyGoesToTheFileOfItsSenderAndStays();
     void aFileReplyBeforeItsFileWaitsForIt();
@@ -502,6 +506,89 @@ void TestChatHistory::aDeletionOfMessagesNotLoadedErasesThemInTheHistory()
     QVERIFY(!chatHistory->isShown(oldText));
     QVERIFY(!chatHistory->isShown(oldFile));
     QVERIFY(chatHistory->isShown(ChatLogIdx{2}));
+}
+
+/**
+ * KHANDAQ (28.11.2026, inbox #10): a deletion by its author keeps what the head of a reply names
+ * the message by, its author and its time, for the replies to it, after a restart too, and says
+ * so; so does one of a text the conversation has not loaded, which the history erases.
+ */
+void TestChatHistory::aDeletedMessageIsKeptForTheRepliesToItAfterARestart()
+{
+    dispatcher->onMessageReceived(maryam, false, QStringLiteral("Old words"), 41);
+    for (uint32_t id = 100; id < 220; ++id) {
+        dispatcher->onMessageReceived(yusuf, false, QStringLiteral("Later %1").arg(id), id);
+    }
+    dispatcher->onMessageReceived(maryam, false, QStringLiteral("Deleted words"), 42);
+    history->sync();
+    const ChatLogIdx oldText{0};
+    const ChatLogIdx newText{chatHistory->getNextIdx() - 1};
+    const qint64 oldTime = chatHistory->at(oldText).getTimestamp().toMSecsSinceEpoch();
+    const qint64 newTime = chatHistory->at(newText).getTimestamp().toMSecsSinceEpoch();
+    const QString tail = Air::keyTail(maryam.toString());
+    const auto keeps = [this, &tail](qint64 timeMs) {
+        const QVector<Air::DeletedTarget> kept = chatHistory->deletedTargets();
+        return std::any_of(kept.begin(), kept.end(), [&](const Air::DeletedTarget& target) {
+            return target.authorTail == tail && target.timeMs == timeMs;
+        });
+    };
+
+    open();
+    QSignalSpy toldLoaded(chatHistory.get(), &IChatLog::targetDeleted);
+    QVERIFY(chatHistory->applyEffect(maryam, deletionOf(Anchor::Text, Air::groupWireId(42)),
+                                     groupSelf)
+                .change
+            == Change::Deleted);
+    QCOMPARE(toldLoaded.count(), 1);
+    QVERIFY(keeps(newTime));
+    QVERIFY(!keeps(oldTime));
+
+    // The first of hers is not loaded: erased in the history, and kept all the same.
+    QVERIFY(chatHistory->applyEffect(maryam, deletionOf(Anchor::Text, Air::groupWireId(41)),
+                                     groupSelf)
+                .change
+            == Change::None);
+    QCOMPARE(toldLoaded.count(), 2);
+    QVERIFY(keeps(oldTime));
+
+    open();
+    QVERIFY(keeps(newTime));
+    QVERIFY(keeps(oldTime));
+    QCOMPARE(history->deletedTargets(family).size(), 2);
+}
+
+/**
+ * KHANDAQ (28.11.2026, owner item 2): the quote of a reply leads to the message it names among
+ * those the conversation has not loaded (ChatWidget::replyTargetIdx): the history is read as far
+ * back as a quote may name a message.
+ */
+void TestChatHistory::aQuoteFindsAMessageTheConversationHasNotLoaded()
+{
+    dispatcher->onMessageReceived(maryam, false, QStringLiteral("Old words"), 51);
+    for (uint32_t id = 100; id < 220; ++id) {
+        dispatcher->onMessageReceived(yusuf, false, QStringLiteral("Later %1").arg(id), id);
+    }
+    history->sync();
+    const ChatLogIdx oldText{0};
+    const qint64 oldTime = chatHistory->at(oldText).getTimestamp().toMSecsSinceEpoch();
+
+    open();
+    // As another member's phone quotes it: its own id, her key tail and its time there.
+    Air::ReplyMeta meta;
+    meta.localId = 77;
+    meta.authorKey = maryam.toString();
+    meta.timeMs = oldTime + 1500;
+    meta.authorName = QStringLiteral("Maryam");
+    meta.words = QStringLiteral("Old words");
+    dispatcher->onMessageReceived(yusuf, false, Air::replyHead(meta) + QStringLiteral("Indeed"),
+                                  300);
+    const ChatLogIdx reply{chatHistory->getNextIdx() - 1};
+    Air::ReplyMeta head;
+    QVERIFY(ChatWidget::replyHeadOf(chatHistory->at(reply), &head));
+    ChatLogIdx found{reply};
+    QVERIFY(ChatWidget::replyTargetIdx(*chatHistory, reply, head, idHandler.getSelfPublicKey(),
+                                       groupSelf, &found));
+    QCOMPARE(found, oldText);
 }
 
 /**

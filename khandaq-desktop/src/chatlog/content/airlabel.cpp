@@ -501,6 +501,7 @@ AirQuote::AirQuote(const QString& name_, const QString& preview_)
     : name{name_}
     , preview{preview_}
 {
+    updateHover();
 }
 
 bool AirQuote::setQuote(const QString& name_, const QString& preview_)
@@ -514,7 +515,63 @@ bool AirQuote::setQuote(const QString& name_, const QString& preview_)
     preview = preview_;
     fit();
     update();
+    updateHover();
     return boundingRect() != before;
+}
+
+bool AirQuote::setDeleted(bool deleted_)
+{
+    if (deleted == deleted_) {
+        return false;
+    }
+    const QRectF before = boundingRect();
+    prepareGeometryChange();
+    deleted = deleted_;
+    fit();
+    update();
+    updateHover();
+    return boundingRect() != before;
+}
+
+bool AirQuote::isDeleted() const
+{
+    return deleted;
+}
+
+bool AirQuote::leads() const
+{
+    return !preview.isEmpty() && !deleted;
+}
+
+QString AirQuote::shownWords() const
+{
+    // KHANDAQ (28.11.2026): the quote of a place, as every client sends it, shows its name and
+    // coordinates.
+    return deleted ? AirStrings::text(AirStrings::Text::ReplyDeleted)
+                   : AirStrings::shownWords(preview);
+}
+
+void AirQuote::updateHover()
+{
+    setAcceptHoverEvents(leads());
+    if (!leads()) {
+        unsetCursor();
+    }
+}
+
+void AirQuote::hoverMoveEvent(QGraphicsSceneHoverEvent* event)
+{
+    if (leads() && boundingRect().contains(event->pos())) {
+        setCursor(Qt::PointingHandCursor);
+    } else {
+        unsetCursor();
+    }
+}
+
+void AirQuote::hoverLeaveEvent(QGraphicsSceneHoverEvent* event)
+{
+    std::ignore = event;
+    unsetCursor();
 }
 
 void AirQuote::fit()
@@ -527,9 +584,7 @@ void AirQuote::fit()
     }
     const int room = static_cast<int>(width) - 2 * Space::s8;
     const QFont words = air().font(TextRole::Caption);
-    // KHANDAQ (28.11.2026): the quote of a place, as every client sends it, shows its name and
-    // coordinates.
-    lines = AirPaint::linesOf(AirStrings::shownWords(preview), words, room, 2);
+    lines = AirPaint::linesOf(shownWords(), words, room, 2);
     const QFontMetricsF wordsMetrics(words);
     qreal widest = QFontMetricsF(quoteNameFont()).horizontalAdvance(AirStrings::replyName(name));
     for (const QString& line : lines) {
@@ -595,8 +650,7 @@ void AirQuote::paint(QPainter* painter, const QStyleOptionGraphicsItem* option, 
 
 QString AirQuote::getSpokenText() const
 {
-    return preview.isEmpty() ? QString()
-                             : AirStrings::spokenQuote(name, AirStrings::shownWords(preview));
+    return preview.isEmpty() ? QString() : AirStrings::spokenQuote(name, shownWords());
 }
 
 qreal AirQuote::getAscent() const

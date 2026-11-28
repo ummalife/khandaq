@@ -82,6 +82,11 @@ public:
         QString privateNote;
         /** KHANDAQ (26.11.2026): its mention block names the key the group knows us by. */
         bool mentionsYou = false;
+        /**
+         * KHANDAQ (28.11.2026, inbox #10): it is a reply to a message deleted here: its quote says
+         * so and leads nowhere (AirQuote::setDeleted).
+         */
+        bool quoteDeleted = false;
     };
 
     /**
@@ -143,6 +148,11 @@ public:
      * have changed its height.
      */
     bool updateFileReply(const QString& replyHeader);
+    /**
+     * KHANDAQ (28.11.2026, inbox #10): the quote over the entry says that the message it quotes
+     * was deleted here, or quotes it again. Returns whether the entry may have changed its height.
+     */
+    bool setQuoteDeleted(bool deleted);
     /**
      * KHANDAQ (0.2.63): the author over the entry as look has them now: a member a group relayed an
      * entry of before it knew them takes their name once it does (ChatHistory::nameUnnamedAuthors).

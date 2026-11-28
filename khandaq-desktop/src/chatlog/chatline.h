@@ -151,6 +151,13 @@ protected:
      */
     void setPrivatePart(int note);
     ChatLineContent* privatePart() const;
+    /**
+     * KHANDAQ (28.11.2026, owner item 2): the glow over an entry that the tap on a quote brought to
+     * the middle (ChatWidget::showEntry): ink at alpha, of 255, over the whole entry, behind its
+     * contents and the selection and over the ground of a private entry; 0 takes it away.
+     */
+    void setGlow(int alpha);
+    int glowAlpha() const;
     void updateBBox();
     void layoutAir(QPointF scenePos);
     void visibilityChanged(bool visible);
@@ -171,4 +178,6 @@ private:
     int privateColumn = -1;
     /** The ground of a private entry; null for any other line. */
     QGraphicsRectItem* ground = nullptr;
+    /** The glow of setGlow; null while it has none. */
+    QGraphicsRectItem* glow = nullptr;
 };

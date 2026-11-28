@@ -34,6 +34,7 @@
 #include <QStringList>
 #include <QWidget>
 
+#include <algorithm>
 #include <cmath>
 
 ChatLine::ChatLine()
@@ -48,11 +49,14 @@ ChatLine::~ChatLine()
 
         delete c;
     }
-    if (ground) {
-        if (ground->scene()) {
-            ground->scene()->removeItem(ground);
+    for (QGraphicsRectItem* const under : {ground, glow}) {
+        if (!under) {
+            continue;
         }
-        delete ground;
+        if (under->scene()) {
+            under->scene()->removeItem(under);
+        }
+        delete under;
     }
 }
 
@@ -90,8 +94,10 @@ void ChatLine::removeFromScene()
         if (c->scene())
             c->scene()->removeItem(c);
     }
-    if (ground && ground->scene()) {
-        ground->scene()->removeItem(ground);
+    for (QGraphicsRectItem* const under : {ground, glow}) {
+        if (under && under->scene()) {
+            under->scene()->removeItem(under);
+        }
     }
 }
 
@@ -102,8 +108,10 @@ void ChatLine::addToScene(QGraphicsScene* scene)
 
     for (ChatLineContent* c : content)
         scene->addItem(c);
-    if (ground) {
-        scene->addItem(ground);
+    for (QGraphicsRectItem* const under : {ground, glow}) {
+        if (under) {
+            scene->addItem(under);
+        }
     }
 }
 
@@ -111,8 +119,10 @@ void ChatLine::setVisible(bool visible)
 {
     for (ChatLineContent* c : content)
         c->setVisible(visible);
-    if (ground) {
-        ground->setVisible(visible && !collapsed);
+    for (QGraphicsRectItem* const under : {ground, glow}) {
+        if (under) {
+            under->setVisible(visible && !collapsed);
+        }
     }
 }
 
@@ -141,6 +151,9 @@ void ChatLine::reloadTheme()
     }
     if (ground) {
         ground->setBrush(AirStyle::instance().color(AirTokens::Color::PrivateSoft));
+    }
+    if (glow) {
+        setGlow(glowAlpha());
     }
 }
 
@@ -223,6 +236,41 @@ void ChatLine::setPrivatePart(int note)
 ChatLineContent* ChatLine::privatePart() const
 {
     return privateColumn >= 0 ? getContent(privateColumn) : nullptr;
+}
+
+void ChatLine::setGlow(int alpha)
+{
+    if (alpha <= 0) {
+        if (glow) {
+            if (glow->scene()) {
+                glow->scene()->removeItem(glow);
+            }
+            delete glow;
+            glow = nullptr;
+        }
+        return;
+    }
+    if (!glow) {
+        // Over the ground of a private entry (-2), under the selection (-1) and the contents.
+        glow = new QGraphicsRectItem();
+        glow->setPen(Qt::NoPen);
+        glow->setZValue(-1.5);
+        glow->setAcceptedMouseButtons(Qt::NoButton);
+        glow->setAcceptHoverEvents(false);
+        glow->setRect(bbox);
+        glow->setVisible(!collapsed);
+        if (!content.isEmpty() && content.first()->scene()) {
+            content.first()->scene()->addItem(glow);
+        }
+    }
+    QColor ink = AirStyle::instance().color(AirTokens::Color::Ink);
+    ink.setAlpha(std::min(alpha, 255));
+    glow->setBrush(ink);
+}
+
+int ChatLine::glowAlpha() const
+{
+    return glow ? glow->brush().color().alpha() : 0;
 }
 
 void ChatLine::replaceContent(int col, ChatLineContent* lineContent)
@@ -308,8 +356,10 @@ void ChatLine::layoutAir(QPointF scenePos)
             c->setVisible(false);
             c->setPos(scenePos);
         }
-        if (ground) {
-            ground->setVisible(false);
+        for (QGraphicsRectItem* const under : {ground, glow}) {
+            if (under) {
+                under->setVisible(false);
+            }
         }
         bbox.setHeight(0);
         return;
@@ -450,11 +500,13 @@ void ChatLine::layoutAir(QPointF scenePos)
     }
 
     bbox.setHeight(y + Space::s4);
-    if (ground) {
-        // The scene's own coordinates: the item stays at the origin and takes the entry's box.
-        ground->setPos(0, 0);
-        ground->setRect(bbox);
-        ground->setVisible(true);
+    for (QGraphicsRectItem* const under : {ground, glow}) {
+        if (under) {
+            // The scene's own coordinates: the item stays at the origin and takes the entry's box.
+            under->setPos(0, 0);
+            under->setRect(bbox);
+            under->setVisible(true);
+        }
     }
 }
 
@@ -539,8 +591,10 @@ void ChatLine::moveBy(qreal deltaY)
     // reposition only
     for (ChatLineContent* c : content)
         c->moveBy(0, deltaY);
-    if (ground) {
-        ground->moveBy(0, deltaY);
+    for (QGraphicsRectItem* const under : {ground, glow}) {
+        if (under) {
+            under->moveBy(0, deltaY);
+        }
     }
 
     bbox.moveTop(bbox.top() + deltaY);

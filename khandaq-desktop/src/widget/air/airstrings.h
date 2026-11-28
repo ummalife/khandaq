@@ -899,6 +899,11 @@ enum class Text
     MessageReport,
     MessageReply,
     ReplyCancel,
+    // KHANDAQ (28.11.2026, owner item 2 and inbox #10): the tap on a quote, and the quote of a
+    // message deleted here.
+    ReplyTargetMissing,
+    ReplyGoToQuoted,
+    ReplyDeleted,
     MessageReact,
     // KHANDAQ (0.2.64): a reaction to a message of yours, and a file by its kind, in the
     // notifications and the bands (docs/PUSH_PREVIEWS.md, "Recipient").

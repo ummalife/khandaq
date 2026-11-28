@@ -144,6 +144,7 @@ ChatHistory::ChatHistory(Chat& chat_, History* history_, const ICoreIdHandler& c
     // We don't manage any of the item updates ourselves, we just forward along
     // the underlying sessionChatLog's updates
     connect(&sessionChatLog, &IChatLog::itemUpdated, this, &IChatLog::itemUpdated);
+    connect(&sessionChatLog, &IChatLog::targetDeleted, this, &IChatLog::targetDeleted);
 }
 
 const ChatLogItem& ChatHistory::at(ChatLogIdx idx) const
@@ -724,6 +725,8 @@ SessionChatLog::EffectResult ChatHistory::applyEffect(const ToxPk& sender,
             history->setMessageText(chatId, result.author, result.timestamp,
                                     storedText(result.before), QString());
         }
+        // KHANDAQ (28.11.2026, inbox #10): a reply to it says it was deleted, after a restart too.
+        history->addDeletedTarget(chatId, result.author, result.timestamp);
         break;
     case Change::Reacted:
     case Change::None:
@@ -737,6 +740,21 @@ SessionChatLog::EffectResult ChatHistory::applyEffect(const ToxPk& sender,
         }
     }
     return result;
+}
+
+QVector<Air::DeletedTarget> ChatHistory::deletedTargets() const
+{
+    QVector<Air::DeletedTarget> targets;
+    if (canUseHistory()) {
+        targets = history->deletedTargets(chat.getPersistentId());
+    }
+    // The session log tells of a deletion before the history keeps it (applyEffect), so a mark of
+    // this run may be in both: the nearest decides, and twice is the same as once.
+    const QVector<Air::DeletedTarget> ofThisRun = sessionChatLog.deletedTargets();
+    if (!ofThisRun.isEmpty()) {
+        targets += ofThisRun;
+    }
+    return targets;
 }
 
 bool ChatHistory::isDeleted(const ToxPk& author, Air::MessageEffect::Anchor anchor,
@@ -770,7 +788,9 @@ void ChatHistory::eraseUnloaded(const ToxPk& author, const Air::MessageEffect& e
         history->setMessageText(chatId, author, kept.time, kept.text, QString());
         entryStore->setEntryMarks(key, Air::EntryMarks());
         entryStore->setWireId(key, QByteArray());
+        history->addDeletedTarget(chatId, author, kept.time);
         qDebug() << "A deletion in a group erased a text the conversation has not loaded";
+        emit targetDeleted();
         return;
     }
 }

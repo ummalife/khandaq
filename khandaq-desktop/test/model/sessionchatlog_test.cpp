@@ -96,6 +96,7 @@ private slots:
     void testSanity();
     void onlyItsAuthorEditsAMessageAndTheLatestEditWins();
     void aDeletedMessageIsNeitherShownNorFound();
+    void aDeletionKeepsWhatAReplyNamesTheMessageBy();
     void everyoneReactsOnceToAMessageOfEitherSide();
     void ourOwnEchoChangesNothing();
     void aGroupReactionNamesWhoseMessageItIs();
@@ -260,6 +261,63 @@ void TestSessionChatLog::aDeletedMessageIsNeitherShownNorFound()
     QVERIFY(!chatLog->searchForward(SearchPos{ChatLogIdx(0), 0}, "Удалю", ParameterSearch()).found);
     QVERIFY(chatLog->searchForward(SearchPos{ChatLogIdx(0), 0}, "останется", ParameterSearch()).found);
     QCOMPARE(chatLog->applyEffect(maryam, deletion, self).change, Change::None);
+}
+
+/**
+ * @brief KHANDAQ (28.11.2026, inbox #10): a deletion keeps the tail of its author's key and the
+ * time of the message, which the head of a reply names it by, and says so (targetDeleted); an edit
+ * or a reaction keeps nothing. The log keeps the newest Air::replyDeletedLimit of them.
+ */
+void TestSessionChatLog::aDeletionKeepsWhatAReplyNamesTheMessageBy()
+{
+    const ToxPk self = idHandler.getSelfPublicKey();
+    const ToxPk maryam = keyOf(0x11);
+    QSignalSpy told(chatLog.get(), &IChatLog::targetDeleted);
+    Message first = wiredMessage("Опечатка", "00000007");
+    first.timestamp = QDateTime::fromMSecsSinceEpoch(1795870000000LL);
+    /* ChatLogIdx(0) */ chatLog->onMessageReceived(maryam, first);
+    /* ChatLogIdx(1) */ chatLog->onMessageReceived(maryam,
+                                                   wiredMessage("Это останется", "00000008"));
+
+    Air::MessageEffect edit = effectOn(Air::MessageEffect::Kind::Edit, "00000008");
+    edit.text = QStringLiteral("Это останется, исправлено");
+    edit.time = 100;
+    QCOMPARE(chatLog->applyEffect(maryam, edit, self).change,
+             SessionChatLog::EffectResult::Change::Edited);
+    Air::MessageEffect reaction = effectOn(Air::MessageEffect::Kind::Reaction, "00000007");
+    reaction.emoji = QStringLiteral("👍");
+    reaction.add = true;
+    QCOMPARE(chatLog->applyEffect(keyOf(0x22), reaction, self).change,
+             SessionChatLog::EffectResult::Change::Reacted);
+    QVERIFY(chatLog->deletedTargets().isEmpty());
+    QCOMPARE(told.count(), 0);
+
+    // Someone else's deletion is none.
+    const Air::MessageEffect deletion = effectOn(Air::MessageEffect::Kind::Delete, "00000007");
+    chatLog->applyEffect(keyOf(0x22), deletion, self);
+    QVERIFY(chatLog->deletedTargets().isEmpty());
+    QCOMPARE(told.count(), 0);
+
+    chatLog->applyEffect(maryam, deletion, self);
+    QCOMPARE(told.count(), 1);
+    const QVector<Air::DeletedTarget> kept = chatLog->deletedTargets();
+    QCOMPARE(kept.size(), 1);
+    QCOMPARE(kept.at(0).authorTail, Air::keyTail(maryam.toString()));
+    QCOMPARE(kept.at(0).timeMs, first.timestamp.toMSecsSinceEpoch());
+
+    // The newest are kept.
+    for (int i = 0; i < Air::replyDeletedLimit; ++i) {
+        const QByteArray id = QByteArray::number(0x100 + i, 16).rightJustified(8, '0');
+        Message message = wiredMessage("Ещё", id.constData());
+        message.timestamp = first.timestamp.addMSecs(1 + i);
+        chatLog->onMessageReceived(maryam, message);
+        chatLog->applyEffect(maryam, effectOn(Air::MessageEffect::Kind::Delete, id.constData()),
+                             self);
+    }
+    const QVector<Air::DeletedTarget> newest = chatLog->deletedTargets();
+    QCOMPARE(newest.size(), Air::replyDeletedLimit);
+    QCOMPARE(newest.at(0).timeMs, first.timestamp.toMSecsSinceEpoch() + 1);
+    QCOMPARE(told.count(), 1 + Air::replyDeletedLimit);
 }
 
 /**

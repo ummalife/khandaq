@@ -26,6 +26,7 @@
 #include "src/friendlist.h"
 #include "src/grouplist.h"
 #include "src/model/air/airmessagemarks.h"
+#include "src/model/air/airreplytarget.h"
 #include "src/model/chatlogitem.h"
 #include "src/model/friend.h"
 #include "src/model/group.h"
@@ -214,6 +215,20 @@ public:
         return false;
     }
 
+    /**
+     * @brief KHANDAQ (28.11.2026, inbox #10): the messages of others deleted in this conversation,
+     * by their author and time, which the head of a reply names a message by: a reply to one of
+     * them says the message was deleted (Air::replyTargetDeleted). A log that keeps its entries
+     * keeps them after a restart too
+     * @return The oldest first; none in a log that deletes nothing
+     */
+    virtual QVector<Air::DeletedTarget> deletedTargets() const
+    {
+        return {};
+    }
+
 signals:
     void itemUpdated(ChatLogIdx idx);
+    /** KHANDAQ (28.11.2026, inbox #10): deletedTargets took a message deleted now. */
+    void targetDeleted();
 };

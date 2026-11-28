@@ -22,7 +22,10 @@
 #include <QDateTime>
 #include <QGraphicsView>
 #include <QMargins>
+#include <QPointer>
 
+#include <functional>
+#include <memory>
 #include <vector>
 
 #include "chatline.h"
@@ -33,6 +36,7 @@ class QGraphicsScene;
 class QGraphicsRectItem;
 class QMouseEvent;
 class QTimer;
+class QVariantAnimation;
 class ChatLineContent;
 struct ToxFile;
 class SmileyPack;
@@ -106,6 +110,67 @@ public:
     void setColorizedNames(bool enable) { colorizeNames = enable; };
     void jumpToDate(QDate date);
     void jumpToIdx(ChatLogIdx idx);
+    /**
+     * KHANDAQ (28.11.2026, owner item 2): brings the entry at idx to the middle of the view, drawn
+     * first when it is not (as jumpToIdx draws it), and makes it glow for glowMs, as the phones
+     * do; with less motion the glow stands still for the same while.
+     */
+    void showEntry(ChatLogIdx idx);
+    /** How long the entry a quote led to glows (Android ReplyTargetJump.FLASH_MS). */
+    static constexpr int glowMs = 1200;
+    /** The glow at its brightest, of 255: faint enough to read through (FLASH_ALPHA). */
+    static constexpr int glowPeak = 72;
+    /**
+     * How bright the glow is elapsedMs after it started, of 255: it comes up over the first third
+     * of glowMs, stays at glowPeak and goes over the last third, each way eased as the motion of
+     * the interface is; still, it stays at glowPeak the whole while. 0 outside it.
+     */
+    static int glowAlphaAt(int elapsedMs, bool still);
+    /**
+     * KHANDAQ (28.11.2026, owner item 2): goes to the message the quote of the reply at idx names
+     * (replyTargetIdx), or says that the chat does not hold it: what a click on the quote does.
+     */
+    void followQuote(ChatLogIdx idx);
+    /** Whether the quote over the entry line shows leads to the message it quotes. */
+    bool quoteLeads(const ChatLine& line) const;
+    /** followQuote for the entry line shows, when its quote leads somewhere; false when not. */
+    bool followQuoteOf(const ChatLine::Ptr& line);
+    /**
+     * KHANDAQ (28.11.2026, owner item 2): the id the head of a reply written here names the entry
+     * by (GenericChatForm::startReply): of its sender, its time and the words a quote of it
+     * shows, the name of a file. 0 for a line nobody wrote.
+     */
+    static qint64 replyLocalId(const ChatLogItem& item);
+    /** The head of the reply the entry is, a text's or a file's (ToxFile::replyHeader). */
+    static bool replyHeadOf(const ChatLogItem& item, Air::ReplyMeta* head);
+    /**
+     * KHANDAQ (28.11.2026, owner item 2 and inbox #46): the entry as the head of a reply names it
+     * (Air::ReplyRow): its id (replyLocalId), its time, the words a quote of it carries (none for
+     * a file, which the phones quote by a label) and its author as a reply here names them: whoever
+     * sent it, and for an entry of ours, which carries self or groupSelf, the key a reply names us
+     * by, groupSelf when there is one. A line nobody wrote gives an empty row.
+     */
+    static Air::ReplyRow replyRowOf(const ChatLogItem& item, const ToxPk& self,
+                                    const ToxPk& groupSelf);
+    /**
+     * KHANDAQ (28.11.2026, owner item 2 and inbox #46): the entry of log that head, the head of the
+     * reply at reply, names (Air::findReplyTarget), as the phones find it: among the entries the
+     * log shows, from Air::replySameWordsMs before the time the head names to the end, entries not
+     * loaded yet included, the reply aside. Our own entries carry self or, in a group, groupSelf,
+     * and stand for the key a reply here names us by: groupSelf in a group, self with a person.
+     * @return Whether the log holds it, then at found
+     */
+    static bool replyTargetIdx(const IChatLog& log, ChatLogIdx reply, const Air::ReplyMeta& head,
+                               const ToxPk& self, const ToxPk& groupSelf, ChatLogIdx* found);
+    /**
+     * KHANDAQ (28.11.2026, inbox #10): whether the message head names was deleted here
+     * (Air::replyTargetDeleted, IChatLog::deletedTargets): a deletion of its author lies within
+     * Air::replySameTimeMs of the time it names, nearer than every entry still shown then, the
+     * reply at reply aside. No entry is read while no deletion lies near it.
+     */
+    static bool replyTargetDeleted(const IChatLog& log, ChatLogIdx reply,
+                                   const Air::ReplyMeta& head, const ToxPk& self,
+                                   const ToxPk& groupSelf);
     /**
      * KHANDAQ (beta ideas 2026-11-20): the conversation comes to the front with count entries that
      * came while it was not there, the first of them at since (AirSource::takeUnread): "Unread
@@ -281,6 +346,30 @@ private:
     /** The names that open a menu, set again: after our key in the group changed. */
     void refreshAuthorNames();
     /**
+     * KHANDAQ (28.11.2026, owner item 2): the entry whose quote, one that leads to the message it
+     * quotes, stands at scenePos.
+     */
+    bool quoteAt(QPointF scenePos, ChatLogIdx& idx) const;
+    /**
+     * Runs then on the line of the entry at idx: at once when it is drawn, else once the window of
+     * lines drawn has moved round it (jumpToIdx).
+     */
+    void reachIdx(ChatLogIdx idx, const std::function<void(const ChatLine::Ptr&)>& then);
+    /** Runs then on the line of the entry at idx once the lines are drawn again, if it is drawn. */
+    void afterRender(ChatLogIdx idx, const std::function<void(const ChatLine::Ptr&)>& then);
+    /**
+     * The value of the bar that puts line in the middle of the view; for a line taller than the
+     * view, its top at the top of it.
+     */
+    qreal middleOf(const ChatLine& line) const;
+    /** Scrolls line to the middle of the view (middleOf). */
+    void centreOn(const ChatLine::Ptr& line);
+    /** Makes line glow (showEntry), taking the glow of another line away. */
+    void glowOver(const ChatLine::Ptr& line);
+    void endGlow();
+    /** KHANDAQ (28.11.2026, inbox #10): the quotes drawn of a message deleted now say so. */
+    void onTargetDeleted();
+    /**
      * KHANDAQ (beta ideas 2026-11-20): the line of the entry under "Unread messages", while it is
      * drawn.
      */
@@ -361,6 +450,12 @@ private:
     ChatLogIdx pressedAuthor{0};
     /** KHANDAQ (26.11.2026): the member whose mention a left press landed on; empty for none. */
     QString pressedMention;
+    /** KHANDAQ (28.11.2026): a left press landed on the quote of the entry at pressedQuote. */
+    bool quotePressed = false;
+    ChatLogIdx pressedQuote{0};
+    /** KHANDAQ (28.11.2026): the line that glows (showEntry), and the glow's animation. */
+    std::weak_ptr<ChatLine> glowLine;
+    QPointer<QVariantAnimation> glowFade;
     bool personOnline = true;
     qint64 seenUpToMs = -1;
     QString personName;

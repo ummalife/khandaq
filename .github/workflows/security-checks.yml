@@ -107,6 +107,9 @@ jobs:
       # are edited by scripts no workflow calls. Three retired anchors were still shipping.
       - name: No client may ship a retired DHT anchor
         run: python3 scripts/check-bootstrap-nodes.py
+      # KHANDAQ (network, RU 2026-11): the generator and the gate above have their own tests.
+      - name: The bootstrap list generator and its gate are tested
+        run: python3 -W error scripts/test_bootstrap_nodes.py
 
   compose-parses:
     # KHANDAQ (production deploy 2026-08-21): a compose file that docker cannot load is an outage with

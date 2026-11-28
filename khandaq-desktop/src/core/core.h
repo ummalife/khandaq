@@ -685,10 +685,18 @@ private:
      * the computer slept, whether the system has a network, and whether it lets the node through.
      */
     void watchRestrictedNetwork(bool reached);
-    /** C5: whether the system has a network, and whether it is another one; the loop is held. */
-    void lookAtSystemNetwork();
+    /**
+     * C5: whether the system has a network, and whether it is another one; the loop is held.
+     * True when another network came.
+     */
+    bool lookAtSystemNetwork();
     /** C5: back at the window after a sleep; the loop is held. */
     void resumeAfterSleep();
+    /**
+     * KHANDAQ (28.11.2026, liveness rule 13): the passes start over at full speed: the backoff
+     * from 0, every relay from its first address and port, and a pass now. The loop is held.
+     */
+    void startOver(const QString& reason);
 
     void makeTox(QByteArray savedata, ICoreSettings* s);
     void loadFriends();

@@ -33,6 +33,7 @@ constexpr qint64 WakeWatch::sleepGapMs;
 
 bool RestrictedNetworkMode::update(bool network, bool reached, qint64 nowMs)
 {
+    nodeOnline = reached;
     if (!network || reached) {
         failingSinceMs = -1;
     } else if (failingSinceMs < 0) {
@@ -53,22 +54,14 @@ bool RestrictedNetworkMode::update(bool network, bool reached, qint64 nowMs)
     return true;
 }
 
-void RestrictedNetworkMode::relaysConnected(qint64 nowMs)
-{
-    if (failingSinceMs >= 0) {
-        failingSinceMs = nowMs;
-    }
-}
-
 bool RestrictedNetworkMode::resume(Resume why, qint64 nowMs)
 {
-    const bool wasSlow = slowAt(nowMs);
     fullSpeedUntilMs = nowMs + triggerMs;
     if (why == Resume::NetworkChange && failingSinceMs >= 0) {
         // Another network: what the one before did says nothing of it.
         failingSinceMs = nowMs;
     }
-    return wasSlow;
+    return !nodeOnline;
 }
 
 bool RestrictedNetworkMode::restricted() const

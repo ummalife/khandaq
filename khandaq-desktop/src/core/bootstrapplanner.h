@@ -44,6 +44,9 @@
  * - At most 6 new relays a pass, at most 2 of one network (ASN); a node without an ASN, such as one
  *   of a user's list, is a network of its own.
  * - A relay that failed 2 passes in a row rests for 5 minutes.
+ * - Liveness (28.11.2026): while relays are connected a pass still adds up to 2, from networks none
+ *   of them is in; a pass never ends without a TCP candidate while none is connected; a relay is
+ *   judged 15 s after its add; and the passes can start over.
  * - UDP bootstrap goes to every ru and other node, to both its addresses, and then to at most 2
  *   hosting nodes, which take turns from pass to pass.
  * - Only IP literals reach toxcore, so it never asks DNS on its thread: an address that is a name
@@ -57,8 +60,23 @@ public:
     static constexpr int hostingUdpPerPass = 2;
     static constexpr int failedPassesBeforeRest = 2;
     static constexpr qint64 restMs = 5 * 60 * 1000;
-    /** toxcore gives up the handshake with a relay after this long (TCP_CONNECTION_TIMEOUT). */
-    static constexpr qint64 handshakeMs = 10 * 1000;
+    /**
+     * KHANDAQ (28.11.2026, liveness rule 12): a relay added is judged this long after, not sooner.
+     * toxcore gives one that never connected 10 s (TCP_CONNECTION_TIMEOUT, in whole seconds and
+     * checked on a later turn), and drops an add for a key it still holds.
+     */
+    static constexpr qint64 judgedAfterMs = 15 * 1000;
+    /**
+     * KHANDAQ (28.11.2026, liveness rule 10): while relays are connected a pass adds at most this
+     * many more, from networks none of them is in. A relay can finish its handshake and then
+     * freeze, and toxcore connects it again to the same address: connected proves nothing.
+     */
+    static constexpr int relaysBesideConnected = 2;
+    /**
+     * KHANDAQ (28.11.2026, liveness rule 11): with no relay connected, none on its way and none to
+     * add, a pass takes this many of the resting ones, those whose rest ends first.
+     */
+    static constexpr int restingRelaysTaken = 2;
     static constexpr int fastSetSize = 8;
     /** While the node is offline, a pass comes this often, give or take jitterPercent. */
     static constexpr qint64 offlinePassMs = 15 * 1000;
@@ -106,8 +124,11 @@ public:
     /** The next pass, at nowMs of a monotonic clock. */
     Pass plan(const QList<DhtServer>& nodes, const std::vector<Link>& links, const Options& options,
               qint64 nowMs);
-    /** Ends every rest and forgets the failed passes: they were on another network. */
-    void forgetFailures();
+    /**
+     * KHANDAQ (28.11.2026, liveness rule 13): starts over, as on a new network: no relay rests or
+     * has failed, each takes its first address and port again, and the passes count from 0.
+     */
+    void startOver();
 
     /** Whether a node can be a TCP relay: the list says TCP works and names a port. */
     static bool isRelay(const DhtServer& node);
@@ -135,6 +156,8 @@ private:
         qint64 addedAtMs = -1;
         /** Until when it rests; -1 when it does not. */
         qint64 restsUntilMs = -1;
+        /** KHANDAQ (28.11.2026, liveness rule 12): connected at the last pass. */
+        bool linked = false;
     };
 
     /** By the relay's key. */

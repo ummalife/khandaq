@@ -30,7 +30,9 @@ constexpr int BootstrapPlanner::relaysPerNetwork;
 constexpr int BootstrapPlanner::hostingUdpPerPass;
 constexpr int BootstrapPlanner::failedPassesBeforeRest;
 constexpr qint64 BootstrapPlanner::restMs;
-constexpr qint64 BootstrapPlanner::handshakeMs;
+constexpr qint64 BootstrapPlanner::judgedAfterMs;
+constexpr int BootstrapPlanner::relaysBesideConnected;
+constexpr int BootstrapPlanner::restingRelaysTaken;
 constexpr int BootstrapPlanner::fastSetSize;
 constexpr qint64 BootstrapPlanner::offlinePassMs;
 constexpr int BootstrapPlanner::jitterPercent;
@@ -202,13 +204,15 @@ qint64 BootstrapPlanner::nextPassMs(double uniform)
     return static_cast<qint64>(std::llround(static_cast<double>(offlinePassMs) * factor));
 }
 
-void BootstrapPlanner::forgetFailures()
+void BootstrapPlanner::startOver()
 {
-    // A handshake on its way stays so: toxcore still holds its key. The ports go on in turn.
+    // A handshake on its way stays so: toxcore still holds its key.
     for (Relay& relay : relays) {
+        relay.attempts = 0;
         relay.failures = 0;
         relay.restsUntilMs = -1;
     }
+    passes = 0;
 }
 
 BootstrapPlanner::Pass BootstrapPlanner::plan(const QList<DhtServer>& nodes,
@@ -219,19 +223,34 @@ BootstrapPlanner::Pass BootstrapPlanner::plan(const QList<DhtServer>& nodes,
     pass.number = passes++;
 
     QSet<QString> linked;
+    QSet<QString> linkedNetworks;
     for (const Link& link : links) {
         if (const DhtServer* const node = nodeOf(nodes, link)) {
             linked.insert(node->publicKey.toString());
+            linkedNetworks.insert(networkOf(*node));
         }
     }
     // What the relays added before came to: a handshake toxcore has had its time for and that did
     // not end connected failed its pass.
+    for (const QString& key : linked) {
+        Relay& relay = relays[key];
+        relay.linked = true;
+        relay.failures = 0;
+        relay.addedAtMs = -1;
+        relay.restsUntilMs = -1;
+    }
     for (auto it = relays.begin(); it != relays.end(); ++it) {
         Relay& relay = it.value();
         if (linked.contains(it.key())) {
-            relay.failures = 0;
-            relay.addedAtMs = -1;
-        } else if (relay.addedAtMs >= 0 && nowMs - relay.addedAtMs >= handshakeMs) {
+            continue;
+        }
+        if (relay.linked) {
+            // KHANDAQ (28.11.2026, liveness rule 12): it dropped. toxcore connects it again to the
+            // same address by itself, holding its key meanwhile and dropping an add of ours: it is
+            // judged as one added now.
+            relay.linked = false;
+            relay.addedAtMs = nowMs;
+        } else if (relay.addedAtMs >= 0 && nowMs - relay.addedAtMs >= judgedAfterMs) {
             relay.addedAtMs = -1;
             if (++relay.failures >= failedPassesBeforeRest) {
                 relay.failures = 0;
@@ -254,33 +273,60 @@ BootstrapPlanner::Pass BootstrapPlanner::plan(const QList<DhtServer>& nodes,
         }
     }
     QHash<QString, int> perNetwork;
+    // Adds the relay with its next address and port, within the cap of its network.
+    const auto take = [&](const DhtServer& node, Relay& relay) {
+        const QString network = networkOf(node);
+        Target target;
+        if (perNetwork.value(network) >= relaysPerNetwork
+            || !relayTarget(node, relay.attempts, options.ipv6, &target)) {
+            return;
+        }
+        ++perNetwork[network];
+        ++relay.attempts;
+        relay.addedAtMs = nowMs;
+        relay.restsUntilMs = -1;
+        pass.relays.push_back(target);
+    };
+    // KHANDAQ (28.11.2026, liveness rule 10): connected relays do not stop new ones, which come
+    // from networks none of them is in.
+    const int budget = links.empty() ? relaysPerPass : relaysBesideConnected;
     for (const DhtServer* const node : order) {
-        if (static_cast<int>(pass.relays.size()) >= relaysPerPass) {
+        if (static_cast<int>(pass.relays.size()) >= budget) {
             break;
         }
         if (!isRelay(*node)) {
             continue;
         }
         const QString key = node->publicKey.toString();
-        if (linked.contains(key)) {
+        if (linked.contains(key) || linkedNetworks.contains(networkOf(*node))) {
             continue;
         }
         Relay& relay = relays[key];
         if (relay.restsUntilMs > nowMs || relay.addedAtMs >= 0) {
             continue;
         }
-        const QString network = networkOf(*node);
-        if (perNetwork.value(network) >= relaysPerNetwork) {
-            continue;
+        take(*node, relay);
+    }
+    // KHANDAQ (28.11.2026, liveness rule 11): with nothing connected and nothing on its way, a
+    // pass that found no relay to add takes the resting ones whose rest ends first. A TCP-only
+    // path, with UDP blocked or through a proxy, has nothing else.
+    if (links.empty() && pass.settling == 0 && pass.relays.empty()) {
+        using Resting = std::pair<qint64, const DhtServer*>;
+        std::vector<Resting> resting;
+        for (const DhtServer* const node : order) {
+            const qint64 untilMs = relays.value(node->publicKey.toString()).restsUntilMs;
+            if (isRelay(*node) && untilMs > nowMs) {
+                resting.emplace_back(untilMs, node);
+            }
         }
-        Target target;
-        if (!relayTarget(*node, relay.attempts, options.ipv6, &target)) {
-            continue;
+        std::stable_sort(resting.begin(), resting.end(),
+                         [](const Resting& a, const Resting& b) { return a.first < b.first; });
+        for (const Resting& each : resting) {
+            if (static_cast<int>(pass.relays.size()) >= restingRelaysTaken) {
+                break;
+            }
+            take(*each.second, relays[each.second->publicKey.toString()]);
         }
-        ++perNetwork[network];
-        ++relay.attempts;
-        relay.addedAtMs = nowMs;
-        pass.relays.push_back(target);
     }
     for (const Relay& relay : relays) {
         if (relay.restsUntilMs > nowMs) {

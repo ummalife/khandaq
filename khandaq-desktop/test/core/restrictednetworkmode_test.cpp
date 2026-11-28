@@ -53,11 +53,12 @@ class TestRestrictedNetworkMode : public QObject
 private slots:
     void threeMinutesWithANetworkAndNoWayThroughIsRestricted();
     void noNetworkOrAWayThroughIsNoEpisode();
-    void aConnectedRelayStartsTheThreeMinutesAgain();
+    void onlyTheNodeConnectingStartsTheThreeMinutesAgain();
     void theEpisodeEndsWhenTheNodeConnects();
     void passesComeEveryTwoToFiveMinutesWithTheFastSetOnly();
     void thePassesNeverStop();
     void comingBackGoesAtFullSpeedForThreeMinutes();
+    void comingBackStartsOverWheneverTheNodeIsOffline();
     void anotherNetworkEndsTheEpisode();
     void aNewTemporaryAddressIsNoNewNetwork();
     void theSummarySaysTheModeAndThePace();
@@ -106,27 +107,18 @@ void TestRestrictedNetworkMode::noNetworkOrAWayThroughIsNoEpisode()
     QCOMPARE(online.episodes(), 0);
 }
 
-void TestRestrictedNetworkMode::aConnectedRelayStartsTheThreeMinutesAgain()
+void TestRestrictedNetworkMode::onlyTheNodeConnectingStartsTheThreeMinutesAgain()
 {
-    // A relay finished its handshake, though the node is not online yet: this network lets it
-    // through.
+    // KHANDAQ (28.11.2026, liveness rule 14): a relay can finish its handshake and then freeze, so
+    // the mode is told of the node alone. The node online a moment starts the three minutes again.
     Mode mode;
     mode.update(true, false, 0);
-    mode.relaysConnected(2 * minute);
+    QVERIFY(!mode.update(true, true, 2 * minute));
+    QVERIFY(!mode.update(true, false, 2 * minute + second));
     QVERIFY(!mode.update(true, false, Mode::triggerMs));
-    QVERIFY(!mode.update(true, false, 2 * minute + Mode::triggerMs - 1));
-    QVERIFY(mode.update(true, false, 2 * minute + Mode::triggerMs));
-
-    // While restricted, it ends the episode.
-    mode.relaysConnected(2 * minute + Mode::triggerMs + minute);
-    QVERIFY(mode.update(true, false, 2 * minute + Mode::triggerMs + minute));
-    QVERIFY(!mode.restricted());
-
-    // Without a network there are no three minutes to start again.
-    Mode none;
-    none.relaysConnected(0);
-    QVERIFY(!none.update(true, false, minute));
-    QVERIFY(none.update(true, false, minute + Mode::triggerMs));
+    QVERIFY(!mode.update(true, false, 2 * minute + second + Mode::triggerMs - 1));
+    QVERIFY(mode.update(true, false, 2 * minute + second + Mode::triggerMs));
+    QVERIFY(mode.restricted());
 }
 
 void TestRestrictedNetworkMode::theEpisodeEndsWhenTheNodeConnects()
@@ -208,8 +200,9 @@ void TestRestrictedNetworkMode::comingBackGoesAtFullSpeedForThreeMinutes()
         QCOMPARE(mode.pace(now, 0.5), Pace::Full);
         // At full speed, a pass goes as asked.
         QCOMPARE(mode.pace(now + 15 * second, 0.5), Pace::Full);
-        // Coming back again meanwhile asks for nothing more: the passes are not slow.
-        QVERIFY(!mode.resume(why, now + 30 * second));
+        // Coming back again meanwhile, still offline, starts the passes over again (liveness rule
+        // 13), slow or not.
+        QVERIFY(mode.resume(why, now + 30 * second));
         // The episode stays: the network still lets nothing through.
         QVERIFY(mode.restricted());
         QVERIFY(!mode.update(true, false, now + minute));
@@ -219,11 +212,31 @@ void TestRestrictedNetworkMode::comingBackGoesAtFullSpeedForThreeMinutes()
         QVERIFY(mode.slow(slowAgain));
     }
 
-    // Not restricted, coming back asks for nothing.
+    // Online, coming back asks for nothing.
     Mode calm;
     calm.update(true, true, 0);
     QVERIFY(!calm.resume(Resume::Foreground, minute));
     QVERIFY(!calm.resume(Resume::NetworkChange, minute));
+}
+
+void TestRestrictedNetworkMode::comingBackStartsOverWheneverTheNodeIsOffline()
+{
+    // KHANDAQ (28.11.2026, liveness rule 13): a minute offline, far from restricted and at full
+    // speed: another network, the window after a sleep and Connect again start the passes over.
+    for (const Resume why : {Resume::NetworkChange, Resume::Foreground, Resume::Manual}) {
+        Mode mode;
+        mode.update(true, false, 0);
+        QVERIFY(!mode.update(true, false, minute));
+        QVERIFY(!mode.slow(minute));
+        QVERIFY(mode.resume(why, minute));
+        // Without a network too: it may be back by the time the pass goes.
+        Mode none;
+        none.update(false, false, 0);
+        QVERIFY(none.resume(why, minute));
+        // Online, nothing starts over.
+        mode.update(true, true, 2 * minute);
+        QVERIFY(!mode.resume(why, 2 * minute));
+    }
 }
 
 void TestRestrictedNetworkMode::anotherNetworkEndsTheEpisode()

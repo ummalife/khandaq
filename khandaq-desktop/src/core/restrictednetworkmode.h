@@ -28,17 +28,18 @@ class QHostAddress;
  * KHANDAQ (28.11.2026, C5): restricted-network mode, for mobile internet under a whitelist or shut
  * down, by the rules the phones follow too (RestrictedNetworkMode on Android).
  *
- * - It comes when the system reports a network, yet for triggerMs no relay finished its handshake
- *   and the DHT answered nothing: our node stayed offline and no relay was connected. Where the
- *   desktop shows the state of the node, the line under the name and Settings, Network, it then
- *   says that Khandaq gets no connection through this internet (Air::NetworkState::Restricted):
- *   one hint for the episode. The episode lasts until the node connects or a relay does, the
- *   network goes, or another network comes.
+ * - It comes when the system reports a network, yet for triggerMs our node stayed offline. Where
+ *   the desktop shows the state of the node, the line under the name and Settings, Network, it
+ *   then says that Khandaq gets no connection through this internet
+ *   (Air::NetworkState::Restricted): one hint for the episode. The episode lasts until the node
+ *   connects, the network goes, or another network comes. A relay that connects ends nothing
+ *   (liveness rule 14): one can finish its handshake and then freeze.
  * - The passes slow down: one every 2 to 5 minutes, drawn afresh each time, with the fast set
  *   only. They never stop, so a network that opens again is found within a pass.
  * - A change of network, Connect again, and the window coming to the front after the computer
  *   slept bring the passes back to full speed, for triggerMs at least; only another triggerMs
- *   without a way through slows them again. A change of network also ends the episode: the new
+ *   without a way through slows them again. While the node is offline they also start the passes
+ *   over, slow or not (liveness rule 13). A change of network also ends the episode: the new
  *   network gets its own triggerMs.
  *
  * A real outage looks the same from here, so the hint says "usually". Times are of a monotonic
@@ -80,11 +81,10 @@ public:
      * online, through a relay or the DHT. True when the mode came or went, for the window to show.
      */
     bool update(bool network, bool reached, qint64 nowMs);
-    /** Relays are connected: a handshake completed, so this network lets the node through. */
-    void relaysConnected(qint64 nowMs);
     /**
-     * Full speed again, for triggerMs at least. True when the passes were slow, so that the caller
-     * asks for one now.
+     * Full speed again, for triggerMs at least. True while our node is offline (the last update),
+     * slow passes or not: the caller then starts the passes over (BootstrapPlanner::startOver,
+     * liveness rule 13).
      */
     bool resume(Resume why, qint64 nowMs);
     /** The episode is on: the window says so. */
@@ -137,6 +137,8 @@ private:
     bool isRestricted = false;
     qint64 restrictedSinceMs = -1;
     int episodeCount = 0;
+    /** Our node was online at the last update. */
+    bool nodeOnline = false;
 };
 
 /**

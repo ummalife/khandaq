@@ -615,8 +615,9 @@ void Core::onNetworkChanged()
     ReconnectBackoff::instance().noteAttempt(QStringLiteral("network_change"), true);
     qInfo() << "Core: network changed, urgent rebootstrap";
     NetworkDiagnostics::logEvent(QStringLiteral("network_changed"), QStringLiteral("urgent rebootstrap"));
-    // The relays that failed did so on the network before: on this one they get their turn again.
-    bootstrapPlanner.forgetFailures();
+    // The relays that failed did so on the network before: on this one they start over (liveness
+    // rule 13).
+    bootstrapPlanner.startOver();
     // While the node stays offline, the next attempt comes after the usual pause (bootstrapDht
     // starts it again).
     bootstrapDht(QStringLiteral("network_change"));
@@ -641,8 +642,8 @@ void Core::reconnect()
     // KHANDAQ (28.11.2026, C5): asked for by the person: at full speed, on a restricted network
     // too.
     restrictedMode.resume(RestrictedNetworkMode::Resume::Manual, monotonicMs());
-    // Asked for by the person: the relays that rest get their turn again.
-    bootstrapPlanner.forgetFailures();
+    // Asked for by the person: the passes start over (liveness rule 13).
+    bootstrapPlanner.startOver();
     bootstrapDht(QStringLiteral("manual"));
 }
 
@@ -663,8 +664,10 @@ void Core::watchRestrictedNetwork(bool reached)
     // Online, the network lets the node through whatever it is: it is looked at offline only.
     constexpr qint64 lookEveryMs = 5000;
     if (!reached
-        && (!systemNetworkChecked.isValid() || systemNetworkChecked.elapsed() >= lookEveryMs)) {
-        lookAtSystemNetwork();
+        && (!systemNetworkChecked.isValid() || systemNetworkChecked.elapsed() >= lookEveryMs)
+        && lookAtSystemNetwork()) {
+        // KHANDAQ (28.11.2026, liveness rule 13): Qt does not tell of every change of network.
+        startOver(QStringLiteral("another_network"));
     }
     if (!restrictedMode.update(systemNetwork, reached, monotonicMs())) {
         return;
@@ -676,7 +679,7 @@ void Core::watchRestrictedNetwork(bool reached)
     emit restrictedChanged(restricted);
 }
 
-void Core::lookAtSystemNetwork()
+bool Core::lookAtSystemNetwork()
 {
     systemNetworkChecked.start();
     const QStringList addresses = RestrictedNetworkMode::systemAddresses();
@@ -693,18 +696,32 @@ void Core::lookAtSystemNetwork()
                                      systemNetwork ? QStringLiteral("another network")
                                                    : QStringLiteral("no network"));
     }
+    return another && systemNetwork;
 }
 
 void Core::resumeAfterSleep()
 {
+    // KHANDAQ (28.11.2026, liveness rule 13): whenever the node is offline, slow passes or not.
     if (!restrictedMode.resume(RestrictedNetworkMode::Resume::Foreground, monotonicMs())) {
         return;
     }
     NetworkDiagnostics::logEvent(QStringLiteral("restricted_network"),
                                  QStringLiteral("full speed: back at the window after a sleep"));
     // The relays that failed did so before the sleep.
-    bootstrapPlanner.forgetFailures();
-    bootstrapDht(QStringLiteral("wake"));
+    startOver(QStringLiteral("wake"));
+}
+
+void Core::startOver(const QString& reason)
+{
+    // A wake often comes with another network, and Qt may tell of it too: one start a time.
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    if (now - lastNetworkRebootstrapMs < 2000) {
+        return;
+    }
+    lastNetworkRebootstrapMs = now;
+    ReconnectBackoff::instance().noteAttempt(reason, true);
+    bootstrapPlanner.startOver();
+    bootstrapDht(reason);
 }
 
 void Core::countRelays()
@@ -720,10 +737,6 @@ void Core::countRelays()
     tox_get_all_tcp_relays(tox.get(), report.data());
     const int relays = NetworkDiagnostics::relayCount(report);
     lastGroupRelays = NetworkDiagnostics::groupRelayCount(report);
-    // KHANDAQ (28.11.2026, C5): a relay finished its handshake: this network lets the node through.
-    if (relays > 0) {
-        restrictedMode.relaysConnected(monotonicMs());
-    }
     if (relays != lastRelays) {
         lastRelays = relays;
         emit relaysChanged(relays);

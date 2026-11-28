@@ -22,11 +22,12 @@ class AirNetworkTests: XCTestCase {
         var requests = 0
     }
 
-    private func watchdog(_ node: Node) -> OfflineReconnectWatchdog {
+    private func watchdog(_ node: Node, nextInterval: @escaping () -> TimeInterval = { 15 }) -> OfflineReconnectWatchdog {
         return OfflineReconnectWatchdog(isOnline: { node.online },
                                         isReachable: { node.reachable },
                                         isReconnectPending: { node.pending },
-                                        requestReconnect: { node.requests += 1 })
+                                        requestReconnect: { node.requests += 1 },
+                                        nextInterval: nextInterval)
     }
 
     func testTheWatchdogAsksForAReconnectEveryFifteenSecondsWhileOfflineWithANetwork() {
@@ -60,6 +61,34 @@ class AirNetworkTests: XCTestCase {
         XCTAssertFalse(dog.check(now: start.addingTimeInterval(60)))
         XCTAssertNil(dog.offlineSince, "an online node keeps no offline clock")
         XCTAssertEqual(node.requests, 1)
+    }
+
+    func testTheWatchdogDrawsItsIntervalAgainEachTimeItsClockStarts() {
+        let node = Node()
+        // The first interval goes to the watchdog's creation, the next to each start of its clock.
+        var intervals: [TimeInterval] = [99, 12, 18]
+        let dog = watchdog(node, nextInterval: { intervals.isEmpty ? 15 : intervals.removeFirst() })
+        let start = Date(timeIntervalSince1970: 1_000)
+
+        dog.check(now: start)
+        XCTAssertEqual(dog.currentInterval, 12)
+        XCTAssertFalse(dog.check(now: start.addingTimeInterval(11)))
+        XCTAssertTrue(dog.check(now: start.addingTimeInterval(12)))
+        XCTAssertEqual(dog.currentInterval, 18)
+        XCTAssertFalse(dog.check(now: start.addingTimeInterval(29)))
+        XCTAssertTrue(dog.check(now: start.addingTimeInterval(30)))
+        XCTAssertEqual(node.requests, 2)
+    }
+
+    func testTheWatchdogsIntervalKeepsWithinThirtyPercentOfFifteenSeconds() {
+        XCTAssertEqual(ReconnectBackoffCoordinator.jittered(15, unit: 0), 10.5, accuracy: 0.0001)
+        XCTAssertEqual(ReconnectBackoffCoordinator.jittered(15, unit: 0.5), 15, accuracy: 0.0001)
+        XCTAssertEqual(ReconnectBackoffCoordinator.jittered(15, unit: 1), 19.5, accuracy: 0.0001)
+        for _ in 0..<200 {
+            let drawn = ReconnectBackoffCoordinator.jittered(OfflineReconnectWatchdog.interval)
+            XCTAssertGreaterThanOrEqual(drawn, 10.5)
+            XCTAssertLessThanOrEqual(drawn, 19.5)
+        }
     }
 
     func testWithoutANetworkTheWatchdogWaitsForItsReturn() {

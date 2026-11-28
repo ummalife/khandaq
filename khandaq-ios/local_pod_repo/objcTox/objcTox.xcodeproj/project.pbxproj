@@ -151,6 +151,7 @@
 		9CB44BEC1B84D9E1007FA7B6 /* OCTNode.m in Sources */ = {isa = PBXBuildFile; fileRef = 11D497B51B72BE5700634B56 /* OCTNode.m */; };
 		9CB44BED1B84D9E1007FA7B6 /* OCTObject.m in Sources */ = {isa = PBXBuildFile; fileRef = 11CD5AE81B386A4D00585194 /* OCTObject.m */; };
 		9CB44BEF1B84D9E1007FA7B6 /* OCTSubmanagerBootstrapImpl.m in Sources */ = {isa = PBXBuildFile; fileRef = 117D37D21B72B476006E885C /* OCTSubmanagerBootstrapImpl.m */; };
+		B2BOOTPLAN00000000000003 /* OCTBootstrapPlanner.m in Sources */ = {isa = PBXBuildFile; fileRef = B2BOOTPLAN00000000000001 /* OCTBootstrapPlanner.m */; };
 		9CB44BF01B84D9E1007FA7B6 /* OCTSubmanagerChatsImpl.m in Sources */ = {isa = PBXBuildFile; fileRef = 5F8DB9E80557EDCED72F1E0D5E868D9F /* OCTSubmanagerChatsImpl.m */; };
 		9CB44BF11B84D9E1007FA7B6 /* OCTSubmanagerFilesImpl.m in Sources */ = {isa = PBXBuildFile; fileRef = 11B4BAF01B11E2800001A96A /* OCTSubmanagerFilesImpl.m */; };
 		9CB44BF21B84D9E1007FA7B6 /* OCTSubmanagerFriendsImpl.m in Sources */ = {isa = PBXBuildFile; fileRef = A61DE127803013E8229FED6D1DADFCBD /* OCTSubmanagerFriendsImpl.m */; };
@@ -175,6 +176,7 @@
 		9CB44C141B84DBA3007FA7B6 /* OCTSubmanagerChatsImpl.m in Sources */ = {isa = PBXBuildFile; fileRef = 5F8DB9E80557EDCED72F1E0D5E868D9F /* OCTSubmanagerChatsImpl.m */; };
 		9CB44C151B84DBA3007FA7B6 /* OCTSubmanagerObjectsImpl.m in Sources */ = {isa = PBXBuildFile; fileRef = 11D6C9911B3B251000E21A35 /* OCTSubmanagerObjectsImpl.m */; };
 		9CB44C171B84DBA3007FA7B6 /* OCTSubmanagerBootstrapImpl.m in Sources */ = {isa = PBXBuildFile; fileRef = 117D37D21B72B476006E885C /* OCTSubmanagerBootstrapImpl.m */; };
+		B2BOOTPLAN00000000000004 /* OCTBootstrapPlanner.m in Sources */ = {isa = PBXBuildFile; fileRef = B2BOOTPLAN00000000000001 /* OCTBootstrapPlanner.m */; };
 		9CB44C181B84DBA3007FA7B6 /* OCTSubmanagerUserImpl.m in Sources */ = {isa = PBXBuildFile; fileRef = C2F358725E9EF3F392D73A1ABBDD3DAB /* OCTSubmanagerUserImpl.m */; };
 		9CB44C191B84DBA3007FA7B6 /* OCTSubmanagerFriendsImpl.m in Sources */ = {isa = PBXBuildFile; fileRef = A61DE127803013E8229FED6D1DADFCBD /* OCTSubmanagerFriendsImpl.m */; };
 		9CB44C1A1B84DBA3007FA7B6 /* OCTSubmanagerFilesImpl.m in Sources */ = {isa = PBXBuildFile; fileRef = 11B4BAF01B11E2800001A96A /* OCTSubmanagerFilesImpl.m */; };
@@ -199,6 +201,7 @@
 		9CB44C5A1B84DCFB007FA7B6 /* OCTNode.m in Sources */ = {isa = PBXBuildFile; fileRef = 11D497B51B72BE5700634B56 /* OCTNode.m */; };
 		9CB44C5B1B84DCFB007FA7B6 /* OCTObject.m in Sources */ = {isa = PBXBuildFile; fileRef = 11CD5AE81B386A4D00585194 /* OCTObject.m */; };
 		9CB44C5D1B84DCFB007FA7B6 /* OCTSubmanagerBootstrapImpl.m in Sources */ = {isa = PBXBuildFile; fileRef = 117D37D21B72B476006E885C /* OCTSubmanagerBootstrapImpl.m */; };
+		B2BOOTPLAN00000000000005 /* OCTBootstrapPlanner.m in Sources */ = {isa = PBXBuildFile; fileRef = B2BOOTPLAN00000000000001 /* OCTBootstrapPlanner.m */; };
 		9CB44C5E1B84DCFB007FA7B6 /* OCTSubmanagerChatsImpl.m in Sources */ = {isa = PBXBuildFile; fileRef = 5F8DB9E80557EDCED72F1E0D5E868D9F /* OCTSubmanagerChatsImpl.m */; };
 		9CB44C5F1B84DCFB007FA7B6 /* OCTSubmanagerFilesImpl.m in Sources */ = {isa = PBXBuildFile; fileRef = 11B4BAF01B11E2800001A96A /* OCTSubmanagerFilesImpl.m */; };
 		9CB44C601B84DCFB007FA7B6 /* OCTSubmanagerFriendsImpl.m in Sources */ = {isa = PBXBuildFile; fileRef = A61DE127803013E8229FED6D1DADFCBD /* OCTSubmanagerFriendsImpl.m */; };
@@ -221,6 +224,7 @@
 		9CB44C801B84DCFB007FA7B6 /* OCTNode.m in Sources */ = {isa = PBXBuildFile; fileRef = 11D497B51B72BE5700634B56 /* OCTNode.m */; };
 		9CB44C811B84DCFB007FA7B6 /* OCTObject.m in Sources */ = {isa = PBXBuildFile; fileRef = 11CD5AE81B386A4D00585194 /* OCTObject.m */; };
 		9CB44C831B84DCFB007FA7B6 /* OCTSubmanagerBootstrapImpl.m in Sources */ = {isa = PBXBuildFile; fileRef = 117D37D21B72B476006E885C /* OCTSubmanagerBootstrapImpl.m */; };
+		B2BOOTPLAN00000000000006 /* OCTBootstrapPlanner.m in Sources */ = {isa = PBXBuildFile; fileRef = B2BOOTPLAN00000000000001 /* OCTBootstrapPlanner.m */; };
 		9CB44C841B84DCFB007FA7B6 /* OCTSubmanagerChatsImpl.m in Sources */ = {isa = PBXBuildFile; fileRef = 5F8DB9E80557EDCED72F1E0D5E868D9F /* OCTSubmanagerChatsImpl.m */; };
 		9CB44C851B84DCFB007FA7B6 /* OCTSubmanagerFilesImpl.m in Sources */ = {isa = PBXBuildFile; fileRef = 11B4BAF01B11E2800001A96A /* OCTSubmanagerFilesImpl.m */; };
 		9CB44C861B84DCFB007FA7B6 /* OCTSubmanagerFriendsImpl.m in Sources */ = {isa = PBXBuildFile; fileRef = A61DE127803013E8229FED6D1DADFCBD /* OCTSubmanagerFriendsImpl.m */; };
@@ -401,6 +405,8 @@
 		117D37CC1B72B45B006E885C /* OCTSubmanagerBootstrap.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OCTSubmanagerBootstrap.h; sourceTree = "<group>"; };
 		117D37CF1B72B46D006E885C /* OCTSubmanagerBootstrapImpl.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OCTSubmanagerBootstrapImpl.h; sourceTree = "<group>"; };
 		117D37D21B72B476006E885C /* OCTSubmanagerBootstrapImpl.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = OCTSubmanagerBootstrapImpl.m; sourceTree = "<group>"; };
+		B2BOOTPLAN00000000000002 /* OCTBootstrapPlanner.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OCTBootstrapPlanner.h; sourceTree = "<group>"; };
+		B2BOOTPLAN00000000000001 /* OCTBootstrapPlanner.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = OCTBootstrapPlanner.m; sourceTree = "<group>"; };
 		1183BC671C9EBBE5000CD310 /* OCTFileUploadOperation.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OCTFileUploadOperation.h; sourceTree = "<group>"; };
 		1183BC681C9EBBE5000CD310 /* OCTFileUploadOperation.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = OCTFileUploadOperation.m; sourceTree = "<group>"; };
 		1183BC791CA026F0000CD310 /* OCTFileInputProtocol.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OCTFileInputProtocol.h; sourceTree = "<group>"; };
@@ -764,6 +770,8 @@
 			children = (
 				117D37D21B72B476006E885C /* OCTSubmanagerBootstrapImpl.m */,
 				117D37CF1B72B46D006E885C /* OCTSubmanagerBootstrapImpl.h */,
+				B2BOOTPLAN00000000000001 /* OCTBootstrapPlanner.m */,
+				B2BOOTPLAN00000000000002 /* OCTBootstrapPlanner.h */,
 				11D650EA1B89228C00C3DD23 /* OCTSubmanagerCallsImpl.m */,
 				11D650EB1B89228C00C3DD23 /* OCTSubmanagerCallsImpl.h */,
 				5F8DB9E80557EDCED72F1E0D5E868D9F /* OCTSubmanagerChatsImpl.m */,
@@ -1467,6 +1475,7 @@
 				11D650FB1B89229B00C3DD23 /* OCTVideoEngine.m in Sources */,
 				9CB44BED1B84D9E1007FA7B6 /* OCTObject.m in Sources */,
 				9CB44BEF1B84D9E1007FA7B6 /* OCTSubmanagerBootstrapImpl.m in Sources */,
+				B2BOOTPLAN00000000000003 /* OCTBootstrapPlanner.m in Sources */,
 				9CB44BF11B84D9E1007FA7B6 /* OCTSubmanagerFilesImpl.m in Sources */,
 				11D650F71B89229B00C3DD23 /* OCTPixelBufferPool.m in Sources */,
 				11BB6EAE1CC3930A00A531A8 /* OCTFileTools.m in Sources */,
@@ -1524,6 +1533,7 @@
 				11BB6EAF1CC3930A00A531A8 /* OCTFileTools.m in Sources */,
 				9CB44C131B84DBA3007FA7B6 /* OCTRealmManager.m in Sources */,
 				9CB44C171B84DBA3007FA7B6 /* OCTSubmanagerBootstrapImpl.m in Sources */,
+				B2BOOTPLAN00000000000004 /* OCTBootstrapPlanner.m in Sources */,
 				1183BC7D1CA02755000CD310 /* OCTFilePathInput.m in Sources */,
 				11D650E21B89226800C3DD23 /* OCTCallTimer.m in Sources */,
 				9CB44C151B84DBA3007FA7B6 /* OCTSubmanagerObjectsImpl.m in Sources */,
@@ -1638,6 +1648,7 @@
 				11D650EE1B89228C00C3DD23 /* OCTSubmanagerCallsImpl.m in Sources */,
 				9CB44C581B84DCFB007FA7B6 /* OCTMessageFile.m in Sources */,
 				9CB44C5D1B84DCFB007FA7B6 /* OCTSubmanagerBootstrapImpl.m in Sources */,
+				B2BOOTPLAN00000000000005 /* OCTBootstrapPlanner.m in Sources */,
 				9CB44C511B84DCFB007FA7B6 /* OCTManagerConfiguration.m in Sources */,
 				11D651011B89229B00C3DD23 /* OCTVideoView.m in Sources */,
 				11D6510C1B8922AF00C3DD23 /* OCTToxAVConstants.m in Sources */,
@@ -1703,6 +1714,7 @@
 				11AF89041C98C25A00AD1D9F /* OCTFileBaseOperation.m in Sources */,
 				11BB6EB41CC3932B00A531A8 /* OCTFileToolsTests.m in Sources */,
 				9CB44C831B84DCFB007FA7B6 /* OCTSubmanagerBootstrapImpl.m in Sources */,
+				B2BOOTPLAN00000000000006 /* OCTBootstrapPlanner.m in Sources */,
 				11D650FE1B89229B00C3DD23 /* OCTVideoEngine.m in Sources */,
 				9CB44CCD1B84DF46007FA7B6 /* OCTSubmanagerFriendsImplTests.m in Sources */,
 				9CB44CB31B84DF46007FA7B6 /* OCTChatTests.m in Sources */,

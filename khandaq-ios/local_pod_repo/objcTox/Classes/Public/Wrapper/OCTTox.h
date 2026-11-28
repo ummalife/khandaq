@@ -136,6 +136,20 @@
  */
 - (void)resetOfflineRebootstrapTimer;
 
+/**
+ * KHANDAQ (RU wave 1): runs on the tox_iterate queue while we are offline, every 8 s with ±30 % jitter, after a
+ * 3 s grace at start or the last resetOfflineRebootstrapTimer. The bootstrap submanager sets it to a pass over the
+ * fast set of nodes.json; while it is nil, nothing is bootstrapped there.
+ */
+@property (copy, atomic, nullable) void (^offlineRebootstrapHandler)(void);
+
+/**
+ * KHANDAQ (RU wave 1): toxcore's report of the TCP relays it has connected (tox_get_all_tcp_relays): "port=... ip=..."
+ * lines, those of our own connections under "FRS:", those of group chats under "GRP:". Call it on the tox_iterate
+ * queue (performBlockOnToxQueue:).
+ */
+- (nonnull NSString *)connectedTCPRelaysReport;
+
 #pragma mark -  Methods
 
 /**

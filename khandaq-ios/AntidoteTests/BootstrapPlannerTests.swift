@@ -1,0 +1,360 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import XCTest
+
+/**
+ KHANDAQ (RU wave 1): the bootstrap passes follow docs/NETWORK.md, "Bootstrap list, tiers and the fast
+ set". A relay takes the next of its ports on each pass that adds it, at most 6 new relays a pass and 2 of
+ one ASN, a relay that failed 2 passes rests 5 minutes, the fast set comes first and then the list in its
+ order, UDP goes to the ru and other nodes and to 2 hosting nodes a pass, the ru and other nodes use both
+ families, and a node without TCP ports is never a relay. The clock is the test's own: toxcore gives up on
+ a handshake after 10 s, so a pass 11 s after the one that added a relay finds it failed.
+ */
+class BootstrapPlannerTests: XCTestCase {
+    private func key(_ number: Int) -> String {
+        return String(format: "%064X", number)
+    }
+
+    private func node(_ ipv4: String?,
+                      _ ipv6: String? = nil,
+                      udp: OCTToxPort = 33445,
+                      tcp: [Int] = [3389, 33445],
+                      key number: Int,
+                      tier: String?,
+                      asn: String = "",
+                      fast: Bool = false) -> OCTNode {
+        return OCTNode(ipv4Host: ipv4,
+                       ipv6Host: ipv6,
+                       udpPort: udp,
+                       tcpPorts: tcp.map { NSNumber(value: $0) },
+                       publicKey: key(number),
+                       tier: tier,
+                       asn: asn,
+                       fast: fast)
+    }
+
+    private func pass(_ planner: OCTBootstrapPlanner,
+                      _ nodes: [Any],
+                      at now: TimeInterval,
+                      report: String? = nil,
+                      fastOnly: Bool = false,
+                      ipv6: Bool = true) -> OCTBootstrapPass {
+        return planner.planPass(withNodes: nodes, relaysReport: report, at: now, fastOnly: fastOnly, ipv6: ipv6)
+    }
+
+    private func values(_ objects: [Any], _ key: String) -> [String] {
+        return objects.map { (($0 as AnyObject).value(forKey: key) as? NSObject)?.description ?? "?" }
+    }
+
+    /// A report as tox_get_all_tcp_relays() writes it.
+    private func report(own: [String], groups: [String] = []) -> String {
+        let lines = own.map { "port= 3389 ip=\($0)" }
+        let groupLines = groups.map { "port=33445 ip=\($0)" }
+        return (["FRS:================="] + lines + ["FRS:NUM:\(own.count)", "GRP:================="] + groupLines +
+                ["GRP:NUM:\(groups.count)", "END:================="]).joined(separator: "\n") + "\n"
+    }
+
+    // MARK: - Rule 2: the ports in turn
+
+    func testARelayTakesTheNextOfItsPortsOnEachPassThatAddsIt() {
+        let planner = OCTBootstrapPlanner()
+        let nodes = [node("203.0.113.1", tcp: [443, 3389, 33445], key: 1, tier: "hosting", asn: "1")]
+
+        XCTAssertEqual(pass(planner, nodes, at: 0).relayAddresses, ["203.0.113.1:443"])
+        XCTAssertEqual(pass(planner, nodes, at: 11).relayAddresses, ["203.0.113.1:3389"], "it failed once: the next port")
+        XCTAssertEqual(pass(planner, nodes, at: 22).relayAddresses, [], "it failed twice: it rests")
+
+        planner.forgetFailures()
+        XCTAssertEqual(pass(planner, nodes, at: 23).relayAddresses, ["203.0.113.1:33445"], "forgetting keeps its place")
+        XCTAssertEqual(pass(planner, nodes, at: 34).relayAddresses, ["203.0.113.1:443"], "and the ports go round")
+    }
+
+    func testAConnectedRelayIsNotAddedAgainAndTakesItsNextPortOnceItDrops() {
+        let planner = OCTBootstrapPlanner()
+        let nodes = [node("203.0.113.1", tcp: [443, 3389], key: 1, tier: "hosting", asn: "1")]
+
+        XCTAssertEqual(pass(planner, nodes, at: 0).relayAddresses, ["203.0.113.1:443"])
+
+        let connected = pass(planner, nodes, at: 11, report: report(own: ["203.0.113.1"]))
+        XCTAssertEqual(connected.relayAddresses, [])
+        XCTAssertEqual(connected.connectedRelays, 1)
+        XCTAssertEqual(connected.restingRelays, 0)
+
+        // toxcore would reconnect a dropped relay to the same address; the next pass gives it the next port.
+        XCTAssertEqual(pass(planner, nodes, at: 40).relayAddresses, ["203.0.113.1:3389"])
+        XCTAssertEqual(pass(planner, nodes, at: 51).restingRelays, 0, "a relay that connected starts its failures afresh")
+    }
+
+    // MARK: - Rule 3: the caps
+
+    func testAtMostSixNewRelaysAPassAndRelaysInTheirHandshakeCountAgainstThem() {
+        let planner = OCTBootstrapPlanner()
+        let nodes = (1...8).map { node("203.0.113.\($0)", tcp: [443, 3389], key: $0, tier: "hosting", asn: "\($0)") }
+        let first = (1...6).map { "203.0.113.\($0):443" }
+
+        XCTAssertEqual(pass(planner, nodes, at: 0).relayAddresses, first)
+
+        let handshaking = pass(planner, nodes, at: 3)
+        XCTAssertEqual(handshaking.relayAddresses, [], "six handshakes are going")
+        XCTAssertEqual(handshaking.settlingRelays, 6)
+        XCTAssertEqual(handshaking.udpAddresses.count, 2, "UDP goes on meanwhile")
+
+        // The six failed once: in list order they come again, each on its next port.
+        XCTAssertEqual(pass(planner, nodes, at: 10).relayAddresses, (1...6).map { "203.0.113.\($0):3389" })
+
+        // Failed twice, they rest: the two after them get their turn.
+        let resting = pass(planner, nodes, at: 20)
+        XCTAssertEqual(resting.relayAddresses, ["203.0.113.7:443", "203.0.113.8:443"])
+        XCTAssertEqual(resting.restingRelays, 6)
+    }
+
+    func testAtMostTwoNewRelaysOfOneASNAndANodeWithoutOneIsAnASNOfItsOwn() {
+        let planner = OCTBootstrapPlanner()
+        let nodes = [
+            node("198.51.100.1", key: 1, tier: "other", asn: "100"),
+            node("198.51.100.2", key: 2, tier: "other", asn: "100"),
+            node("198.51.100.3", key: 3, tier: "other", asn: "100"),
+            node("198.51.100.4", key: 4, tier: "other", asn: "200"),
+            node("192.0.2.1", key: 5, tier: nil),
+            node("192.0.2.2", key: 6, tier: nil),
+        ]
+
+        XCTAssertEqual(pass(planner, nodes, at: 0).relayAddresses,
+                       ["192.0.2.1:3389", "192.0.2.2:3389", "198.51.100.1:3389", "198.51.100.2:3389", "198.51.100.4:3389"],
+                       "a caller's nodes first, and the third of ASN 100 left out")
+        XCTAssertEqual(pass(planner, nodes, at: 3).relayAddresses, [], "ASN 100 still has two handshakes going")
+    }
+
+    func testNoNewRelayWhileToxcoreHasThreeConnectedOfItsOwn() {
+        let nodes = [node("203.0.113.1", key: 1, tier: "hosting", asn: "1")]
+        let elsewhere = ["192.0.2.10", "192.0.2.11", "2001:db8::12"]
+
+        let full = pass(OCTBootstrapPlanner(), nodes, at: 0, report: report(own: elsewhere))
+        XCTAssertEqual(full.relayAddresses, [])
+        XCTAssertEqual(full.connectedRelays, 3)
+
+        XCTAssertEqual(pass(OCTBootstrapPlanner(), nodes, at: 0, report: report(own: Array(elsewhere.prefix(2)))).relayAddresses,
+                       ["203.0.113.1:3389"])
+        XCTAssertEqual(pass(OCTBootstrapPlanner(), nodes, at: 0, report: report(own: [], groups: elsewhere)).relayAddresses,
+                       ["203.0.113.1:3389"], "the group chats' own relays do not count")
+    }
+
+    // MARK: - Rule 5: the rest
+
+    func testARelayThatFailedTwoPassesRestsFiveMinutes() {
+        let planner = OCTBootstrapPlanner()
+        let nodes = [node("203.0.113.1", tcp: [443], key: 1, tier: "hosting", asn: "1")]
+
+        XCTAssertEqual(pass(planner, nodes, at: 0).relayAddresses.count, 1)
+        XCTAssertEqual(pass(planner, nodes, at: 5).relayAddresses.count, 0, "still in its handshake")
+        XCTAssertEqual(pass(planner, nodes, at: 10).relayAddresses.count, 1)
+
+        let resting = pass(planner, nodes, at: 20)
+        XCTAssertEqual(resting.relayAddresses.count, 0)
+        XCTAssertEqual(resting.restingRelays, 1)
+        XCTAssertEqual(pass(planner, nodes, at: 319).relayAddresses.count, 0)
+        XCTAssertEqual(pass(planner, nodes, at: 320).relayAddresses, ["203.0.113.1:443"], "five minutes after the second failure")
+    }
+
+    // MARK: - Rules 1, 6 and 9: the order
+
+    func testTheFastSetComesFirstThenTheListInItsOrder() {
+        let planner = OCTBootstrapPlanner()
+        let nodes = [
+            node("198.51.100.1", key: 1, tier: "ru", asn: "1", fast: true),
+            node("198.51.100.2", key: 2, tier: "other", asn: "2"),
+            node("203.0.113.3", key: 3, tier: "hosting", asn: "3", fast: true),
+            node("203.0.113.4", key: 4, tier: "hosting", asn: "4"),
+            node("192.0.2.5", key: 5, tier: nil),
+        ]
+
+        XCTAssertEqual(pass(planner, nodes, at: 0).relayAddresses,
+                       ["192.0.2.5:3389", "198.51.100.1:3389", "203.0.113.3:3389", "198.51.100.2:3389", "203.0.113.4:3389"])
+
+        let fast = pass(OCTBootstrapPlanner(), nodes, at: 0, fastOnly: true)
+        XCTAssertTrue(fast.fastOnly)
+        XCTAssertEqual(fast.relayAddresses, ["192.0.2.5:3389", "198.51.100.1:3389", "203.0.113.3:3389"])
+        XCTAssertEqual(fast.udpAddresses, ["192.0.2.5:33445", "198.51.100.1:33445", "203.0.113.3:33445"])
+    }
+
+    func testUDPGoesToRuAndOtherFirstAndToAtMostTwoHostingNodesInTurn() {
+        let planner = OCTBootstrapPlanner()
+        let nodes = [
+            node("203.0.113.1", key: 1, tier: "hosting", asn: "1"),
+            node("198.51.100.2", key: 2, tier: "ru", asn: "2"),
+            node("203.0.113.3", key: 3, tier: "hosting", asn: "3"),
+            node("198.51.100.4", key: 4, tier: "other", asn: "4"),
+            node("203.0.113.5", key: 5, tier: "hosting", asn: "5"),
+        ]
+
+        XCTAssertEqual(pass(planner, nodes, at: 0).udpAddresses,
+                       ["198.51.100.2:33445", "198.51.100.4:33445", "203.0.113.1:33445", "203.0.113.3:33445"])
+        XCTAssertEqual(pass(planner, nodes, at: 3).udpAddresses,
+                       ["198.51.100.2:33445", "198.51.100.4:33445", "203.0.113.5:33445", "203.0.113.1:33445"])
+        XCTAssertEqual(pass(planner, nodes, at: 6).udpAddresses,
+                       ["198.51.100.2:33445", "198.51.100.4:33445", "203.0.113.3:33445", "203.0.113.5:33445"])
+    }
+
+    func testANodeWithoutTCPPortsIsNeverARelay() {
+        let planner = OCTBootstrapPlanner()
+        let nodes = [node("198.51.100.1", tcp: [], key: 1, tier: "other", asn: "1")]
+
+        for second in stride(from: 0, to: 400, by: 11) {
+            let next = pass(planner, nodes, at: TimeInterval(second))
+            XCTAssertEqual(next.relayAddresses, [])
+            XCTAssertEqual(next.udpAddresses, ["198.51.100.1:33445"])
+        }
+    }
+
+    // MARK: - Rule 7: both families
+
+    func testRuAndOtherNodesUseBothFamiliesAndHostingNodesIPv4() {
+        let ru = node("198.51.100.1", "2001:db8::1", tcp: [3389, 33445], key: 1, tier: "ru", asn: "1")
+        let hosting = node("203.0.113.2", "2001:db8::2", tcp: [443], key: 2, tier: "hosting", asn: "2")
+        let planner = OCTBootstrapPlanner()
+        let first = pass(planner, [ru, hosting], at: 0)
+
+        XCTAssertEqual(first.udpAddresses, ["198.51.100.1:33445", "[2001:db8::1]:33445", "203.0.113.2:33445"])
+
+        // Each family takes each port in four adds; forgetting the failures keeps both relays coming.
+        var relays: [String] = first.relayAddresses
+        for add in 1..<4 {
+            planner.forgetFailures()
+            relays += pass(planner, [ru, hosting], at: TimeInterval(11 * add)).relayAddresses
+        }
+        XCTAssertEqual(relays, ["198.51.100.1:3389", "203.0.113.2:443",
+                                "[2001:db8::1]:33445", "203.0.113.2:443",
+                                "[2001:db8::1]:3389", "203.0.113.2:443",
+                                "198.51.100.1:33445", "203.0.113.2:443"])
+    }
+
+    func testWithoutIPv6ANodeKeepsItsIPv4AndAnIPv6OnlyNodeWaits() {
+        let ru = node("198.51.100.1", "2001:db8::1", key: 1, tier: "ru", asn: "1")
+        let onlyIPv6 = node(nil, "2001:db8::3", key: 3, tier: "other", asn: "3")
+
+        let without = pass(OCTBootstrapPlanner(), [ru, onlyIPv6], at: 0, ipv6: false)
+        XCTAssertEqual(without.udpAddresses, ["198.51.100.1:33445"])
+        XCTAssertEqual(without.relayAddresses, ["198.51.100.1:3389"])
+
+        let with = pass(OCTBootstrapPlanner(), [ru, onlyIPv6], at: 0, ipv6: true)
+        XCTAssertEqual(with.udpAddresses, ["198.51.100.1:33445", "[2001:db8::1]:33445", "[2001:db8::3]:33445"])
+        XCTAssertEqual(with.relayAddresses, ["198.51.100.1:3389", "[2001:db8::3]:3389"])
+    }
+
+    func testAnIPv6RelayIsKnownInToxcoresSpellingOfItsAddress() {
+        let planner = OCTBootstrapPlanner()
+        let nodes = [node(nil, "2a03:c980:db:5d::", key: 1, tier: "ru", asn: "1")]
+
+        XCTAssertEqual(pass(planner, nodes, at: 0).relayAddresses, ["[2a03:c980:db:5d::]:3389"])
+        XCTAssertEqual(pass(planner, nodes, at: 11, report: report(own: ["2a03:c980:db:5d:0:0:0:0"])).relayAddresses, [])
+
+        XCTAssertEqual(OCTBootstrapPlanner.canonicalIPLiteral("[2A03:C980:00DB:005D:0:0:0:0]"), "2a03:c980:db:5d::")
+        XCTAssertEqual(OCTBootstrapPlanner.canonicalIPLiteral(" 95.181.230.108 "), "95.181.230.108")
+        XCTAssertNil(OCTBootstrapPlanner.canonicalIPLiteral("tox.abilinski.com"), "a name would need DNS")
+        XCTAssertNil(OCTBootstrapPlanner.canonicalIPLiteral("1.2.3"))
+        XCTAssertNil(OCTBootstrapPlanner.canonicalIPLiteral("-"))
+    }
+
+    // MARK: - Rule 4: the jitter
+
+    func testAPassComesWithinThirtyPercentOfItsInterval() {
+        XCTAssertEqual(OCTBootstrapPlanner.jitteredInterval(3, unit: 0), 2.1, accuracy: 0.0001)
+        XCTAssertEqual(OCTBootstrapPlanner.jitteredInterval(3, unit: 0.5), 3, accuracy: 0.0001)
+        XCTAssertEqual(OCTBootstrapPlanner.jitteredInterval(3, unit: 1), 3.9, accuracy: 0.0001)
+        XCTAssertEqual(OCTBootstrapPlanner.jitteredInterval(3, unit: 7), 3.9, accuracy: 0.0001)
+
+        var drawn = Set<Int>()
+        for _ in 0..<500 {
+            let interval = OCTBootstrapPlanner.jitteredInterval(3)
+            XCTAssertGreaterThanOrEqual(interval, 2.1)
+            XCTAssertLessThanOrEqual(interval, 3.9)
+            drawn.insert(Int(interval * 10))
+        }
+        XCTAssertGreaterThan(drawn.count, 10, "the intervals vary")
+    }
+
+    // MARK: - Rule 8 and the list
+
+    func testTheListKeepsIPLiteralsAndTheUDPAndTCPItAnswered() throws {
+        let k = (1...6).map { key($0) }
+        let json = """
+        {"nodes": [
+         {"ipv4": "95.181.230.108", "ipv6": "2a03:c980:db:5d::", "port": 33445, "tcp_ports": [3389, 33445],
+          "public_key": "\(k[0])", "status_udp": true, "status_tcp": true, "last_ping": 1, "tier": "ru", "asn": "210079", "fast": true},
+         {"ipv4": "5.19.249.240", "ipv6": "-", "port": 38296, "tcp_ports": [3389, 38296],
+          "public_key": "\(k[1])", "status_udp": false, "status_tcp": true, "last_ping": 1, "tier": "ru", "asn": "41733", "fast": true},
+         {"ipv4": "91.146.66.26", "ipv6": "-", "port": 33445, "tcp_ports": [],
+          "public_key": "\(k[2])", "status_udp": true, "status_tcp": false, "last_ping": 1, "tier": "other", "asn": "198966", "fast": false},
+         {"ipv4": "tox.example.org", "ipv6": "-", "port": 33445, "tcp_ports": [443],
+          "public_key": "\(k[3])", "status_udp": true, "status_tcp": true, "last_ping": 1, "tier": "other", "asn": "1", "fast": false},
+         {"ipv4": "192.0.2.9", "ipv6": "-", "port": 33445, "tcp_ports": [443],
+          "public_key": "\(k[4])", "status_udp": true, "status_tcp": true, "last_ping": 0, "tier": "other", "asn": "2", "fast": false},
+         {"ipv4": "192.0.2.10", "ipv6": "-", "port": 33445, "tcp_ports": [443],
+          "public_key": "not a key", "status_udp": true, "status_tcp": true, "last_ping": 1, "tier": "other", "asn": "3", "fast": false}
+        ]}
+        """
+        let nodes = try XCTUnwrap(OCTBootstrapPlanner.nodes(fromJSONData: Data(json.utf8)))
+
+        XCTAssertEqual(values(nodes, "ipv4Host"), ["95.181.230.108", "5.19.249.240", "91.146.66.26"],
+                       "a name, a node never seen online and a broken key are left out")
+        XCTAssertEqual(values(nodes, "udpPort"), ["33445", "0", "33445"], "no UDP where it did not answer")
+        XCTAssertEqual(values(nodes, "tier"), ["ru", "ru", "other"])
+        XCTAssertEqual(values(nodes, "asn"), ["210079", "41733", "198966"])
+
+        let first = pass(OCTBootstrapPlanner(), nodes, at: 0)
+        XCTAssertEqual(first.udpAddresses, ["95.181.230.108:33445", "[2a03:c980:db:5d::]:33445", "91.146.66.26:33445"])
+        XCTAssertEqual(first.relayAddresses, ["95.181.230.108:3389", "5.19.249.240:3389"])
+
+        XCTAssertNil(OCTBootstrapPlanner.nodes(fromJSONData: Data("[1, 2]".utf8)))
+        XCTAssertNil(OCTBootstrapPlanner.nodes(fromJSONData: Data("not json".utf8)))
+    }
+
+    func testTheShippedListGivesTheFastSetFirstAndNoNames() throws {
+        let nodes = try XCTUnwrap(OCTBootstrapPlanner.nodes(fromJSONData: try shippedList()))
+        XCTAssertGreaterThan(nodes.count, 8)
+
+        let keys = values(nodes, "publicKey")
+        let fastKeys = Set(zip(keys, nodes).filter { (($0.1 as AnyObject).value(forKey: "fast") as? Bool) == true }.map { $0.0 })
+        let relayKeys = Set(zip(keys, nodes).filter { (($0.1 as AnyObject).value(forKey: "tcpPorts") as? [Any])?.isEmpty == false }.map { $0.0 })
+        XCTAssertEqual(fastKeys.count, 8, "the fast set of docs/NETWORK.md")
+
+        let planner = OCTBootstrapPlanner()
+        let burst = pass(planner, nodes, at: 0, fastOnly: true, ipv6: true)
+
+        let relayEndpoints: [Any] = burst.relayEndpoints ?? []
+        XCTAssertEqual(relayEndpoints.count, 6)
+        XCTAssertTrue(values(relayEndpoints, "publicKey").allSatisfy { fastKeys.contains($0) })
+        let asnOfKey = Dictionary(uniqueKeysWithValues: zip(keys, values(nodes, "asn")))
+        let perASN = Dictionary(grouping: values(relayEndpoints, "publicKey"), by: { asnOfKey[$0] ?? "?" })
+        XCTAssertTrue(perASN.values.allSatisfy { $0.count <= 2 }, "\(perASN)")
+
+        let udpTiers = values(burst.udpEndpoints ?? [], "tier")
+        XCTAssertLessThanOrEqual(udpTiers.filter { $0 == "hosting" }.count, 2)
+        XCTAssertEqual(udpTiers.drop(while: { $0 != "hosting" }).filter { $0 != "hosting" }, [], "ru and other first")
+
+        // Pass after pass, every address is a literal and only nodes with TCP ports are relays.
+        for second in stride(from: 11, to: 2_000, by: 11) {
+            planner.forgetFailures()
+            let next = pass(planner, nodes, at: TimeInterval(second))
+            for endpoint in (next.udpEndpoints ?? []) + (next.relayEndpoints ?? []) {
+                let host = (endpoint as AnyObject).value(forKey: "host") as? String ?? ""
+                XCTAssertEqual(OCTBootstrapPlanner.canonicalIPLiteral(host), host)
+            }
+            XCTAssertTrue(values(next.relayEndpoints ?? [], "publicKey").allSatisfy { relayKeys.contains($0) })
+        }
+    }
+
+    /// nodes.json as objcTox ships it, from its resource bundle.
+    private func shippedList() throws -> Data {
+        for bundle in [Bundle(for: BootstrapPlannerTests.self), Bundle.main] {
+            if let resources = bundle.url(forResource: "objcTox", withExtension: "bundle").flatMap(Bundle.init(url:)),
+               let url = resources.url(forResource: "nodes", withExtension: "json") {
+                return try Data(contentsOf: url)
+            }
+        }
+        XCTFail("no nodes.json in the objcTox bundle")
+        return Data()
+    }
+}

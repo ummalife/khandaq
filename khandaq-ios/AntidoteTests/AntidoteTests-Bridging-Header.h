@@ -329,6 +329,44 @@ void friendMessageCallback(void *cTox, uint32_t friendNumber, uint32_t cType, co
 + (nonnull NSArray<NSString *> *)capturePresetsInOrder;
 @end
 
+// KHANDAQ (RU wave 1): the bootstrap planner of docs/NETWORK.md and the nodes it takes, declared here so the tests can
+// run its passes on a clock of their own. Its arrays are untyped, as those of the pending leaves above: the tests read
+// their objects by key. objcTox is unchanged by these declarations.
+@interface OCTNode : NSObject
+- (instancetype)initWithIpv4Host:(NSString *)ipv4Host
+                        ipv6Host:(NSString *)ipv6Host
+                         udpPort:(OCTToxPort)udpPort
+                        tcpPorts:(NSArray<NSNumber *> *)tcpPorts
+                       publicKey:(NSString *)publicKey
+                            tier:(NSString *)tier
+                             asn:(NSString *)asn
+                            fast:(BOOL)fast;
+@end
+
+@interface OCTBootstrapPass : NSObject
+@property (nonatomic, copy, readonly) NSArray *udpEndpoints;
+@property (nonatomic, copy, readonly) NSArray *relayEndpoints;
+@property (nonatomic, copy, readonly) NSArray<NSString *> *udpAddresses;
+@property (nonatomic, copy, readonly) NSArray<NSString *> *relayAddresses;
+@property (nonatomic, assign, readonly) BOOL fastOnly;
+@property (nonatomic, assign, readonly) NSUInteger connectedRelays;
+@property (nonatomic, assign, readonly) NSUInteger settlingRelays;
+@property (nonatomic, assign, readonly) NSUInteger restingRelays;
+@end
+
+@interface OCTBootstrapPlanner : NSObject
++ (NSArray *)nodesFromJSONData:(NSData *)data;
++ (NSString *)canonicalIPLiteral:(NSString *)host;
++ (NSTimeInterval)jitteredInterval:(NSTimeInterval)interval unit:(double)unit;
++ (NSTimeInterval)jitteredInterval:(NSTimeInterval)interval;
+- (OCTBootstrapPass *)planPassWithNodes:(NSArray *)nodes
+                           relaysReport:(NSString *)report
+                                     at:(NSTimeInterval)now
+                               fastOnly:(BOOL)fastOnly
+                                   ipv6:(BOOL)ipv6;
+- (void)forgetFailures;
+@end
+
 #undef LOG_INFO
 #undef LOG_DEBUG
 #import "DDLog.h"

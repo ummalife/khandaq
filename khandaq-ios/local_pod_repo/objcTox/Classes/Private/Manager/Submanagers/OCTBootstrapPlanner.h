@@ -1,0 +1,131 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+#import <Foundation/Foundation.h>
+
+#import "OCTToxConstants.h"
+
+@class OCTNode;
+
+NS_ASSUME_NONNULL_BEGIN
+
+/// The tiers of nodes.json, which are also its order; "own" is a node a caller added (OCTNode.tier nil).
+extern NSString *const kOCTBootstrapTierRu;
+extern NSString *const kOCTBootstrapTierOther;
+extern NSString *const kOCTBootstrapTierHosting;
+extern NSString *const kOCTBootstrapTierOwn;
+
+/**
+ * An address and port of a node, as toxcore takes them: the host is always an IP literal.
+ */
+@interface OCTBootstrapEndpoint : NSObject
+
+@property (copy, nonatomic, readonly) NSString *host;
+@property (assign, nonatomic, readonly) OCTToxPort port;
+@property (copy, nonatomic, readonly) NSString *publicKey;
+@property (copy, nonatomic, readonly) NSString *tier;
+/// "95.181.230.108:3389", "[2a03:c980:db:5d::]:3389".
+@property (copy, nonatomic, readonly) NSString *address;
+
+- (instancetype)init NS_UNAVAILABLE;
+
+@end
+
+/**
+ * The calls of one pass: UDP bootstrap first, then the TCP relays to add.
+ */
+@interface OCTBootstrapPass : NSObject
+
+@property (copy, nonatomic, readonly) NSArray<OCTBootstrapEndpoint *> *udpEndpoints;
+@property (copy, nonatomic, readonly) NSArray<OCTBootstrapEndpoint *> *relayEndpoints;
+/// The addresses of udpEndpoints and of relayEndpoints, in the same order.
+@property (copy, nonatomic, readonly) NSArray<NSString *> *udpAddresses;
+@property (copy, nonatomic, readonly) NSArray<NSString *> *relayAddresses;
+/// The pass took the fast set and the nodes a caller added only.
+@property (assign, nonatomic, readonly) BOOL fastOnly;
+/// The relays toxcore reported connected when the pass began, of the list or not.
+@property (assign, nonatomic, readonly) NSUInteger connectedRelays;
+/// The relays still in their handshake when the pass began.
+@property (assign, nonatomic, readonly) NSUInteger settlingRelays;
+/// The relays resting when the pass began (rule 5).
+@property (assign, nonatomic, readonly) NSUInteger restingRelays;
+
+- (instancetype)init NS_UNAVAILABLE;
+
+@end
+
+/**
+ * KHANDAQ (RU wave 1): what a bootstrap pass hands to toxcore, by the contract in docs/NETWORK.md, "Bootstrap list,
+ * tiers and the fast set". It makes no toxcore calls, so every rule is tested on its own; OCTSubmanagerBootstrapImpl
+ * feeds it the nodes and toxcore's relay report, and makes the calls it returns. The same rules as Android's
+ * BootstrapPlanner:
+ *
+ * 1. Relays in list order: the nodes a caller added, then the fast set, then the rest of nodes.json.
+ * 2. A relay that is not connected takes tcp_ports[n % len] on the n-th pass that adds it, n counted per relay:
+ *    toxcore keeps the first address added for a key, so a pass adds each key once, and a relay the caps leave out
+ *    of a pass keeps its turn. A node without TCP ports is never a relay.
+ * 3. At most 6 new relays a pass and 2 of one ASN; a node without an ASN is an ASN of its own. Relays still in their
+ *    handshake (10 s, toxcore's TCP_CONNECTION_TIMEOUT) count against both, so passes close together never have
+ *    more than 6 handshakes going.
+ * 4. ±30 % jitter on the timing of a pass: +jitteredInterval:.
+ * 5. A relay that failed 2 passes rests 5 minutes.
+ * 6. UDP bootstrap to the ru and other nodes (and a caller's) first, and to at most 2 hosting nodes a pass, in turn.
+ * 7. Both address families for the ru and other nodes (and a caller's): UDP to both, and a relay's families
+ *    alternate from one add to the next, so that its addresses and ports all come in turn. IPv6 only while the
+ *    device has a global IPv6 address.
+ * 8. Only IP literals: nodesFromJSONData: drops a host name, and a caller's name is looked up off the tox queue.
+ *
+ * Beyond the contract: no new relay while toxcore has 3 connected. toxcore keeps that many relays it does not use
+ * (RECOMMENDED_FRIEND_TCP_CONNECTIONS) and closes the others 10 s after they connect.
+ *
+ * Thread safe: a pass may be planned on the tox queue while the main thread forgets failures.
+ */
+@interface OCTBootstrapPlanner : NSObject
+
+/**
+ * The nodes of nodes.json in list order, nil when the data is not such a list. A node keeps only IP literals; it
+ * takes no UDP when it did not answer UDP at the scan, and no relay without TCP ports; a node with neither is left
+ * out, as is one never seen online (last_ping 0).
+ */
++ (nullable NSArray<OCTNode *> *)nodesFromJSONData:(NSData *)data;
+
+/**
+ * The address in the form inet_ntop gives (RFC 5952 for IPv6), brackets taken off; nil for anything that is not an
+ * IPv4 or IPv6 literal, such as a host name.
+ */
++ (nullable NSString *)canonicalIPLiteral:(NSString *)host;
+
+/**
+ * Rule 4: the interval with ±30 % jitter. `unit` is in [0, 1]: 0 gives 70 % of the interval, 0.5 the interval itself,
+ * 1 gives 130 %.
+ */
++ (NSTimeInterval)jitteredInterval:(NSTimeInterval)interval unit:(double)unit;
+
+/// The interval with ±30 % jitter, drawn at random.
++ (NSTimeInterval)jitteredInterval:(NSTimeInterval)interval;
+
+/**
+ * The calls of one pass; remembers the relays it adds, to judge them on a later pass.
+ *
+ * @param nodes The nodes a caller added and those of nodesFromJSONData:, in list order.
+ * @param report OCTTox connectedTCPRelaysReport; nil when toxcore could not say.
+ * @param now Seconds on a clock that only goes forward.
+ * @param fastOnly The fast set and the nodes a caller added only.
+ * @param ipv6 Whether IPv6 can be reached now; without it a node keeps its IPv4 address.
+ */
+- (OCTBootstrapPass *)planPassWithNodes:(NSArray<OCTNode *> *)nodes
+                           relaysReport:(nullable NSString *)report
+                                     at:(NSTimeInterval)now
+                               fastOnly:(BOOL)fastOnly
+                                   ipv6:(BOOL)ipv6;
+
+/**
+ * Another network, or the user asked to connect again: what failed before may work now, so nothing rests and no
+ * handshake is waited for. Each relay keeps its place in its ports.
+ */
+- (void)forgetFailures;
+
+@end
+
+NS_ASSUME_NONNULL_END

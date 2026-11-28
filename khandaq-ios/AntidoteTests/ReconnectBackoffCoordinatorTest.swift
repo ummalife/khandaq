@@ -33,9 +33,9 @@ class ReconnectBackoffCoordinatorTest: XCTestCase {
     func testTheNextFailureCountsOnceTheRetryHasRun() {
         coordinator.scheduleRetryIfStillOffline(reason: .offlinePeriodic)
 
-        // The first retry waits about 2 s: the 1 s base doubled, plus up to 10% jitter.
+        // The first retry waits about 2 s: the 1 s base doubled, with ±30 % jitter (1.4 to 2.6 s).
         let ran = expectation(description: "the retry ran")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) {
             ran.fulfill()
         }
         wait(for: [ran], timeout: 5.0)

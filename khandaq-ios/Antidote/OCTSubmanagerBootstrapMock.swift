@@ -27,4 +27,8 @@ class OCTSubmanagerBootstrapMock: NSObject, OCTSubmanagerBootstrap {
     func performKhandaqBootstrapBurst() {
         // nop
     }
+
+    func forgetRelayFailures() {
+        // nop
+    }
 }

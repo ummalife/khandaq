@@ -17,6 +17,11 @@ final class ReconnectBackoffCoordinator {
     private static let baseDelay: TimeInterval = 1
     private static let maxDelay: TimeInterval = 30
     private static let maxAttempts = 12
+    /// KHANDAQ (RU wave 1, docs/NETWORK.md rule 4): every timer that starts a bootstrap pass is off by up to 30 %
+    /// either way, so that passes do not keep a beat a network filter could follow.
+    static let jitter = 0.30
+    /// The attempt a reconnect request is for, in the userInfo of khandaqManualReconnectRequested.
+    static let attemptKey = "attempt"
 
     private(set) var attempt = 0
     private var pendingWork: DispatchWorkItem?
@@ -66,7 +71,9 @@ final class ReconnectBackoffCoordinator {
         pendingWork = nil
         NetworkDiagnosticsLog.log("reconnect_attempt", detail: "\(reason.rawValue) attempt=\(currentAttempt)")
 
-        NotificationCenter.default.post(name: .khandaqManualReconnectRequested, object: reason)
+        NotificationCenter.default.post(name: .khandaqManualReconnectRequested,
+                                        object: reason,
+                                        userInfo: [Self.attemptKey: currentAttempt])
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
             guard let self = self else { return }
@@ -103,7 +110,13 @@ final class ReconnectBackoffCoordinator {
     private static func computeDelay(attemptIndex: Int) -> TimeInterval {
         let exp = baseDelay * pow(2, Double(min(attemptIndex, 5)))
         let capped = min(exp, maxDelay)
-        return capped + Double.random(in: 0...(capped * 0.1))
+        return jittered(capped)
+    }
+
+    /// `interval` with ±30 % jitter: `unit` 0 gives 70 % of it, 0.5 the interval itself, 1 gives 130 %.
+    static func jittered(_ interval: TimeInterval, unit: Double = Double.random(in: 0...1)) -> TimeInterval {
+        let clamped = min(max(unit, 0), 1)
+        return interval * (1 - jitter + 2 * jitter * clamped)
     }
 }
 
@@ -111,26 +124,37 @@ final class ReconnectBackoffCoordinator {
 /// offline on a phone that has a network, a reconnect is asked for every 15 seconds. The backoff alone
 /// only answered a network change or a rebootstrap that had just failed, and gave up after its twelve
 /// attempts, so a node that dropped while the network stayed up waited for toxcore's own slow retry.
+/// KHANDAQ (RU wave 1): the 15 seconds have ±30 % jitter, drawn again each time the clock starts.
 final class OfflineReconnectWatchdog {
     static let interval: TimeInterval = 15
+    /// How often the watchdog looks: often enough for the jitter of the interval to show.
+    static let tick: TimeInterval = 1
 
     private let isOnline: () -> Bool
     private let isReachable: () -> Bool
     private let isReconnectPending: () -> Bool
     private let requestReconnect: () -> Void
+    private let nextInterval: () -> TimeInterval
     private var timer: Timer?
     private(set) var offlineSince: Date?
+    /// How long the node is to stay offline from `offlineSince` before the watchdog asks.
+    private(set) var currentInterval: TimeInterval
 
     init(isOnline: @escaping () -> Bool,
          isReachable: @escaping () -> Bool,
          isReconnectPending: @escaping () -> Bool = { ReconnectBackoffCoordinator.shared.isReconnectPending },
          requestReconnect: @escaping () -> Void = {
              ReconnectBackoffCoordinator.shared.scheduleReconnect(reason: .offlinePeriodic, urgent: false)
+         },
+         nextInterval: @escaping () -> TimeInterval = {
+             ReconnectBackoffCoordinator.jittered(OfflineReconnectWatchdog.interval)
          }) {
         self.isOnline = isOnline
         self.isReachable = isReachable
         self.isReconnectPending = isReconnectPending
         self.requestReconnect = requestReconnect
+        self.nextInterval = nextInterval
+        self.currentInterval = nextInterval()
     }
 
     deinit {
@@ -139,9 +163,10 @@ final class OfflineReconnectWatchdog {
 
     func start() {
         stop()
-        let timer = Timer(timeInterval: OfflineReconnectWatchdog.interval / 3, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: OfflineReconnectWatchdog.tick, repeats: true) { [weak self] _ in
             self?.check(now: Date())
         }
+        timer.tolerance = OfflineReconnectWatchdog.tick / 4
         RunLoop.main.add(timer, forMode: .commonModes)
         self.timer = timer
     }
@@ -162,16 +187,21 @@ final class OfflineReconnectWatchdog {
             return false
         }
         guard let since = offlineSince else {
-            offlineSince = now
+            startClock(at: now)
             return false
         }
-        guard now.timeIntervalSince(since) >= OfflineReconnectWatchdog.interval, !isReconnectPending() else {
+        guard now.timeIntervalSince(since) >= currentInterval, !isReconnectPending() else {
             return false
         }
-        offlineSince = now
+        startClock(at: now)
         NetworkDiagnosticsLog.log("offline_watchdog", detail: "reconnect")
         requestReconnect()
         return true
+    }
+
+    private func startClock(at now: Date) {
+        offlineSince = now
+        currentInterval = nextInterval()
     }
 }
 
@@ -196,6 +226,13 @@ extension ActiveSessionCoordinator {
     }
 
     @objc private func handleManualReconnect(_ notification: Notification) {
+        // KHANDAQ (RU wave 1): another network, or the user asked: the relays that failed before are tried
+        // again at once. A retry of either, and the watchdog's periodic attempts, leave the rests as they are.
+        let reason = notification.object as? ReconnectBackoffCoordinator.Reason
+        let attempt = notification.userInfo?[ReconnectBackoffCoordinator.attemptKey] as? Int
+        if attempt == 0 && (reason == .networkChange || reason == .manual) {
+            toxManager.bootstrap.forgetRelayFailures()
+        }
         toxManager.bootstrap.rebootstrapOnNetworkChange()
     }
 }

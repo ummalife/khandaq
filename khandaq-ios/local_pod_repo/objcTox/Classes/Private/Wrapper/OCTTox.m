@@ -85,35 +85,14 @@ static dispatch_once_t sOCTFileTransferQueueOnceToken;
 // ~8-11s after launch instead of ~20s — cuts the dead window before first-connect after an update.
 static long long OFFLINE_REBOOTSTRAP_GRACE_MS = (3 * 1000);
 static long long OFFLINE_REBOOTSTRAP_INTERVAL_MS = (8 * 1000);
+// KHANDAQ (RU wave 1, docs/NETWORK.md rule 4): the interval with ±30 % jitter, drawn again after each look.
+static long long offline_rebootstrap_interval_ms = (8 * 1000);
 
-static void perform_khandaq_offline_rebootstrap(Tox *tox)
+static long long jittered_offline_rebootstrap_interval_ms(void)
 {
-    // KHANDAQ: offline re-bootstrap against PROVEN PUBLIC Tox DHT nodes (parity with Android; the
-    // self-hosted bootstrap*.khandaq.org nodes were dropped — we don't depend on our own bootstrap
-    // infra to rejoin the network). push.khandaq.org (FCM wake relay) is a separate, untouched service.
-    static const struct {
-        const char *host;
-        const char *key_hex;
-    } nodes[] = {
-        {"tox.abilinski.com", "10C00EB250C3233E343E2AEBA07115A5C28920E9C8D29492F6D00B29049EDC7E"},
-        {"tox1.mf-net.eu",    "B3E5FA80DC8EBD1149AD2AB35ED8B85BD546DEDE261CA593234C619249419506"},
-        {"tox2.mf-net.eu",    "70EA214FDE161E7432530605213F18F7427DC773E276B3E317A07531F548545F"},
-        {"tox.initramfs.io",  "3F0A45A268367C1BEA652F258C85F4A66DA76BCAA667A49E770BCC4917AB6A25"},
-    };
-    static const uint16_t tcp_ports[] = {33445, 3389};
+    const double unit = (double)arc4random_uniform(1001) / 1000.0;
 
-    for (size_t i = 0; i < (sizeof(nodes) / sizeof(nodes[0])); i++) {
-        uint8_t *key_bin = hex_to_bin(nodes[i].key_hex, (TOX_PUBLIC_KEY_SIZE * 2));
-        if (key_bin == NULL) {
-            continue;
-        }
-
-        tox_bootstrap(tox, nodes[i].host, 33445, key_bin, NULL);
-        for (size_t p = 0; p < (sizeof(tcp_ports) / sizeof(tcp_ports[0])); p++) {
-            tox_add_tcp_relay(tox, nodes[i].host, tcp_ports[p], key_bin, NULL);
-        }
-        free(key_bin);
-    }
+    return (long long)((double)OFFLINE_REBOOTSTRAP_INTERVAL_MS * (0.7 + 0.6 * unit));
 }
 
 #pragma mark -  Class methods
@@ -238,15 +217,21 @@ static void perform_khandaq_offline_rebootstrap(Tox *tox)
 
             long long current_time = (long long)([[NSDate date] timeIntervalSince1970] * 1000.0);
 
-            if (current_time > (last_check_time + OFFLINE_REBOOTSTRAP_INTERVAL_MS)) {
+            if (current_time > (last_check_time + offline_rebootstrap_interval_ms)) {
                 last_check_time = (long long)([[NSDate date] timeIntervalSince1970] * 1000.0);
+                offline_rebootstrap_interval_ms = jittered_offline_rebootstrap_interval_ms();
                 int cstatus = tox_self_get_connection_status(strongSelf.tox);
 
                 OCTLogInfo(@"Tox checking online status: %d", cstatus);
 
-                if (cstatus == 0) {
+                // KHANDAQ (RU wave 1): the handler bootstraps from the fast set of nodes.json, IP literals only. The
+                // four host names bootstrapped here before cost a DNS lookup each on this queue, and one of them
+                // had no TCP relay at all.
+                void (^handler)(void) = strongSelf.offlineRebootstrapHandler;
+
+                if ((cstatus == 0) && handler) {
                     OCTLogInfo(@"Tox offline for a long time, bootstrapping again ...");
-                    perform_khandaq_offline_rebootstrap(strongSelf.tox);
+                    handler();
                     OCTLogInfo(@"Tox offline for a long time, bootstrapping DONE");
                 }
             }
@@ -325,6 +310,23 @@ static void perform_khandaq_offline_rebootstrap(Tox *tox)
 - (void)resetOfflineRebootstrapTimer
 {
     last_check_time = (long long)([[NSDate date] timeIntervalSince1970] * 1000.0);
+}
+
+- (NSString *)connectedTCPRelaysReport
+{
+    // tox.h: the report needs at least 60301 bytes, all zero.
+    const size_t length = 60301;
+    char *report = calloc(length + 1, 1);
+
+    if (! report) {
+        return @"";
+    }
+
+    tox_get_all_tcp_relays(self.tox, report);
+    NSString *result = [NSString stringWithUTF8String:report] ?: @"";
+    free(report);
+
+    return result;
 }
 
 #pragma mark -  Properties

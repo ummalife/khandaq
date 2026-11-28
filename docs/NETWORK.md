@@ -124,8 +124,11 @@ must never leave a client that stops trying:
 
 Relays added under rule 10 while 3 or more relays are connected count no failures: toxcore keeps at
 most 3 onion relays and closes a connected relay that carries no friend (`kill_nonused_tcp`), so such
-a relay can be closed although it works. After a network change, handshakes begun on the old network
-no longer count against the per-pass budget (they still are not re-added, rule 12).
+a relay can be closed although it works. Since such relays never rest, these passes take them in
+turn: each starts after the last relay the previous such pass took this way, wrapping around the
+list, so one blocked pair cannot hold every pass while the slots stay frozen. After a network
+change, handshakes begun on the old network no longer count against the per-pass budget (they
+still are not re-added, rule 12).
 
 **Known limit of wave 1.** When the 3 onion slots are held by relays that completed their handshake
 and then froze, toxcore closes every new relay as soon as it connects; the node gets out only when a

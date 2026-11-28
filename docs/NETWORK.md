@@ -132,7 +132,9 @@ Relays added under rule 10 while 3 or more relays are connected count no failure
 most 3 onion relays and closes a connected relay that carries no friend (`kill_nonused_tcp`), so such
 a relay can be closed although it works. Since such relays never rest, these passes take them in
 turn: each starts after the last relay the previous such pass took this way, wrapping around the
-list, so one blocked pair cannot hold every pass while the slots stay frozen. After a network
+list, so one blocked pair cannot hold every pass while the slots stay frozen. A relay taken under
+rule 11 that ends without connecting rests again from that moment, whatever the connected count:
+a new rest is what hands the fallback to the next pair. After a network
 change, handshakes begun on the old network no longer count against the per-pass budget (they
 still are not re-added, rule 12).
 

@@ -28,12 +28,22 @@
 #include <QUdpSocket>
 
 #include <algorithm>
+#include <map>
 #include <utility>
 
 constexpr qint64 RestrictedNetworkMode::triggerMs;
 constexpr qint64 RestrictedNetworkMode::slowMinMs;
 constexpr qint64 RestrictedNetworkMode::slowMaxMs;
 constexpr qint64 WakeWatch::sleepGapMs;
+
+namespace {
+/** KHANDAQ (29.11.2026): the nodes of a tier a look asks the routes toward, one of each family. */
+struct Toward
+{
+    QHostAddress ipv4;
+    QHostAddress ipv6;
+};
+} // namespace
 
 bool RestrictedNetworkMode::update(bool network, bool reached, qint64 nowMs, bool proxied)
 {
@@ -178,24 +188,39 @@ NetworkLook::NetworkLook(SourceToward sourceToward_)
 
 bool NetworkLook::look(const QList<DhtServer>& nodes)
 {
-    QHostAddress towardIpv4;
-    QHostAddress towardIpv6;
+    // The tiers in their order, each with its first node of each family in the order of the
+    // passes.
+    std::map<DhtServer::Tier, Toward> tiers;
     for (const DhtServer* const node : BootstrapPlanner::ordered(nodes)) {
+        Toward& toward = tiers[node->tier];
         const QHostAddress ipv4(node->ipv4);
-        if (towardIpv4.isNull() && ipv4.protocol() == QAbstractSocket::IPv4Protocol) {
-            towardIpv4 = ipv4;
+        if (toward.ipv4.isNull() && ipv4.protocol() == QAbstractSocket::IPv4Protocol) {
+            toward.ipv4 = ipv4;
         }
         const QHostAddress ipv6(node->ipv6);
-        if (towardIpv6.isNull() && ipv6.protocol() == QAbstractSocket::IPv6Protocol) {
-            towardIpv6 = ipv6;
+        if (toward.ipv6.isNull() && ipv6.protocol() == QAbstractSocket::IPv6Protocol) {
+            toward.ipv6 = ipv6;
         }
     }
-    const QHostAddress fromIpv4 = towardIpv4.isNull() ? QHostAddress() : sourceToward(towardIpv4);
-    const QHostAddress fromIpv6 = towardIpv6.isNull() ? QHostAddress() : sourceToward(towardIpv6);
-    reaches = !fromIpv4.isNull() || !fromIpv6.isNull();
-    onlyIpv6 = !towardIpv4.isNull() && fromIpv4.isNull() && !fromIpv6.isNull();
-    const QString network = RestrictedNetworkMode::networkOf(fromIpv4) + QLatin1Char(' ')
-                            + RestrictedNetworkMode::networkOf(fromIpv6);
+    bool askedIpv4 = false;
+    bool routedIpv4 = false;
+    bool routedIpv6 = false;
+    QStringList sources;
+    for (const auto& tier : tiers) {
+        const Toward& toward = tier.second;
+        const QHostAddress fromIpv4 =
+            toward.ipv4.isNull() ? QHostAddress() : sourceToward(toward.ipv4);
+        const QHostAddress fromIpv6 =
+            toward.ipv6.isNull() ? QHostAddress() : sourceToward(toward.ipv6);
+        askedIpv4 = askedIpv4 || !toward.ipv4.isNull();
+        routedIpv4 = routedIpv4 || !fromIpv4.isNull();
+        routedIpv6 = routedIpv6 || !fromIpv6.isNull();
+        sources << RestrictedNetworkMode::networkOf(fromIpv4)
+                << RestrictedNetworkMode::networkOf(fromIpv6);
+    }
+    reaches = routedIpv4 || routedIpv6;
+    onlyIpv6 = askedIpv4 && !routedIpv4 && routedIpv6;
+    const QString network = sources.join(QLatin1Char(' '));
     const bool another = looked && network != seen;
     looked = true;
     seen = network;

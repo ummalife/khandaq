@@ -50,6 +50,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QFutureWatcher>
 #include <QHash>
 #include <QHostAddress>
 #include <QHostInfo>
@@ -62,6 +63,8 @@
 #include <QString>
 #include <QStringBuilder>
 #include <QStandardPaths>
+#include <QThreadPool>
+#include <QtConcurrent/QtConcurrentRun>
 
 #include <tox/tox.h>
 
@@ -138,6 +141,27 @@ QByteArray groupChatId(const Tox* tox, uint32_t groupNumber)
 bool groupSelfNameHeld(Tox_Err_Group_Self_Name_Set err)
 {
     return err == TOX_ERR_GROUP_SELF_NAME_SET_OK || err == TOX_ERR_GROUP_SELF_NAME_SET_FAIL_SEND;
+}
+
+/**
+ * KHANDAQ (29.11.2026, rule 8): the threads the names of a node list are looked up on, as many at
+ * once as QHostInfo::lookupHost runs. A lookup the network does not answer holds its thread until
+ * the system gives up, so they keep off the global pool, which the camera and the media of the
+ * chats run on. As Qt does for its own lookups, the application waits for those under way as it
+ * goes: they write to the cache of QHostInfo, which goes after it. The pool lives as long as the
+ * process.
+ */
+QThreadPool* hostLookups()
+{
+    static QThreadPool* const pool = [] {
+        auto* const lookups = new QThreadPool;
+        lookups->setMaxThreadCount(20);
+        if (QCoreApplication* const app = QCoreApplication::instance()) {
+            QObject::connect(app, &QObject::destroyed, [lookups]() { lookups->waitForDone(); });
+        }
+        return lookups;
+    }();
+    return pool;
 }
 
 // Defined with the friend-assisted join below.
@@ -405,6 +429,12 @@ void Core::onStarted()
 void Core::start()
 {
     coreThread->start();
+}
+
+void Core::setRoutes(NetworkLook::SourceToward sourceToward)
+{
+    assert(!coreThread->isRunning());
+    networkLook = NetworkLook(std::move(sourceToward));
 }
 
 const CoreAV* Core::getAv() const
@@ -712,10 +742,10 @@ void Core::watchRestrictedNetwork(bool reached)
 bool Core::lookAtSystemNetwork()
 {
     systemNetworkChecked.start();
-    // Before the first pass, the list as it comes: a node of a name is not asked toward.
-    const QList<DhtServer> nodes =
-        passNodes.isEmpty() ? bootstrapListGenerator.getBootstrapNodes() : passNodes;
-    const bool another = networkLook.look(nodes);
+    // KHANDAQ (29.11.2026): the list as it comes, toward its IP literals alone, never toward what a
+    // name stands for (passNodes): a change of network forgets that (rule 8), and the look would
+    // ask other nodes until a lookup found it again, another network each time.
+    const bool another = networkLook.look(bootstrapListGenerator.getBootstrapNodes());
     systemNetwork = networkLook.network();
     const bool ipv6Only = networkLook.ipv6Only();
     if (ipv6Only != systemIpv6Only) {
@@ -817,9 +847,16 @@ std::vector<BootstrapPlanner::Link> Core::connectedRelays() const
 
 void Core::lookUpHost(const QString& name, int round)
 {
-    QHostInfo::lookupHost(name, this, [this, name, round](const QHostInfo& info) {
-        onHostResolved(name, round, info);
+    // KHANDAQ (29.11.2026): QHostInfo::lookupHost answers from a cache of Qt's for a minute, what
+    // the network before a change found among it; QHostInfo::fromName asks the system every time.
+    // A lookup that ends after this core goes ends with its watcher.
+    auto* const lookup = new QFutureWatcher<QHostInfo>(this);
+    connect(lookup, &QFutureWatcher<QHostInfo>::finished, this, [this, lookup, name, round]() {
+        lookup->deleteLater();
+        onHostResolved(name, round, lookup->result());
     });
+    lookup->setFuture(
+        QtConcurrent::run(hostLookups(), [name]() { return QHostInfo::fromName(name); }));
 }
 
 void Core::onHostResolved(const QString& name, int round, const QHostInfo& info)

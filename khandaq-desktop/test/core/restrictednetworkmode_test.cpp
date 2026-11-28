@@ -94,6 +94,8 @@ private slots:
     void aNewTemporaryAddressIsNoNewNetwork();
     void aProxyKeepsTheModeOff();
     void theNetworkIsKnownByTheRoutesTowardTheList();
+    void aSplitTunnelIsAnotherNetwork();
+    void anIpv4RouteTowardAnyTierIsNoIpv6OnlyNetwork();
     void aListWithoutAFamilyAsksNothingOfIt();
     void theSystemSourceOfALoopbackRouteIsNone();
     void theSummarySaysTheModeAndThePace();
@@ -337,8 +339,10 @@ void TestRestrictedNetworkMode::theNetworkIsKnownByTheRoutesTowardTheList()
     QVERIFY(!look.look(nodes));
     QVERIFY(look.network());
     QVERIFY(!look.ipv6Only());
+    // KHANDAQ (29.11.2026): of every tier, in their order.
     QCOMPARE(routes.asked,
-             (QStringList{QStringLiteral("198.51.100.2"), QStringLiteral("2001:db8::3")}));
+             (QStringList{QStringLiteral("198.51.100.2"), QStringLiteral("198.51.100.3"),
+                          QStringLiteral("2001:db8::3")}));
 
     // The routes alone count: an interface that carries none of them, of a virtual machine or a
     // container, changes nothing, and nor does another temporary address of the same /64.
@@ -363,6 +367,81 @@ void TestRestrictedNetworkMode::theNetworkIsKnownByTheRoutesTowardTheList()
     QVERIFY(!look.network());
     QVERIFY(!look.ipv6Only());
     QVERIFY(!look.look(nodes));
+}
+
+void TestRestrictedNetworkMode::aSplitTunnelIsAnotherNetwork()
+{
+    // KHANDAQ (29.11.2026): a VPN that leaves the addresses of Russia out of its tunnel, as split
+    // tunnels there do, routes the ru tier as before and the others through the tunnel. The first
+    // node of each family of every tier is asked toward, in the order of the passes: a node of the
+    // fast set before one listed earlier, and no other node of its tier.
+    DhtServer fast = listed(2, DhtServer::Tier::Ru, QStringLiteral("192.0.2.2"),
+                            QStringLiteral("2001:db8:1::2"));
+    fast.fast = true;
+    const QList<DhtServer> nodes{
+        listed(1, DhtServer::Tier::Ru, QStringLiteral("192.0.2.1"),
+               QStringLiteral("2001:db8:1::1")),
+        fast,
+        listed(3, DhtServer::Tier::Other, QStringLiteral("198.51.100.3"),
+               QStringLiteral("2001:db8:3::3")),
+        listed(4, DhtServer::Tier::Hosting, QStringLiteral("203.0.113.4"), QString())};
+    Routes routes;
+    const QString lan = QStringLiteral("192.168.1.20");
+    const QString lanIpv6 = QStringLiteral("2001:db8:aaaa:1::20");
+    routes.sources.insert(QStringLiteral("192.0.2.2"), lan);
+    routes.sources.insert(QStringLiteral("2001:db8:1::2"), lanIpv6);
+    routes.sources.insert(QStringLiteral("198.51.100.3"), lan);
+    routes.sources.insert(QStringLiteral("2001:db8:3::3"), lanIpv6);
+    routes.sources.insert(QStringLiteral("203.0.113.4"), lan);
+    NetworkLook look = routes.look();
+    QVERIFY(!look.look(nodes));
+    QVERIFY(look.network());
+    QVERIFY(!look.ipv6Only());
+    QCOMPARE(routes.asked,
+             (QStringList{QStringLiteral("192.0.2.2"), QStringLiteral("2001:db8:1::2"),
+                          QStringLiteral("198.51.100.3"), QStringLiteral("2001:db8:3::3"),
+                          QStringLiteral("203.0.113.4")}));
+
+    // The tunnel comes up: the ru tier goes the way it went.
+    const QString tunnel = QStringLiteral("10.8.0.2");
+    routes.sources.insert(QStringLiteral("198.51.100.3"), tunnel);
+    routes.sources.insert(QStringLiteral("2001:db8:3::3"), QStringLiteral("2001:db8:ffff:8::2"));
+    routes.sources.insert(QStringLiteral("203.0.113.4"), tunnel);
+    QVERIFY(look.look(nodes));
+    QVERIFY(!look.look(nodes));
+    // A tier alone through the tunnel is another network too.
+    routes.sources.insert(QStringLiteral("198.51.100.3"), lan);
+    routes.sources.insert(QStringLiteral("2001:db8:3::3"), lanIpv6);
+    QVERIFY(look.look(nodes));
+    // It goes down.
+    routes.sources.insert(QStringLiteral("203.0.113.4"), lan);
+    QVERIFY(look.look(nodes));
+    QVERIFY(!look.look(nodes));
+    QVERIFY(look.network());
+}
+
+void TestRestrictedNetworkMode::anIpv4RouteTowardAnyTierIsNoIpv6OnlyNetwork()
+{
+    // KHANDAQ (29.11.2026, rule 7): IPv6-only is no route toward any of the IPv4 nodes asked, of
+    // whatever tier: a VPN may carry the IPv4 of some tiers alone.
+    const QList<DhtServer> nodes{
+        listed(1, DhtServer::Tier::Ru, QStringLiteral("192.0.2.1"),
+               QStringLiteral("2001:db8:1::1")),
+        listed(3, DhtServer::Tier::Other, QStringLiteral("198.51.100.3"),
+               QStringLiteral("2001:db8:3::3"))};
+    Routes routes;
+    routes.sources.insert(QStringLiteral("2001:db8:1::1"), QStringLiteral("2001:db8:aaaa:1::20"));
+    routes.sources.insert(QStringLiteral("2001:db8:3::3"), QStringLiteral("2001:db8:aaaa:1::20"));
+    routes.sources.insert(QStringLiteral("198.51.100.3"), QStringLiteral("10.8.0.2"));
+    NetworkLook look = routes.look();
+    QVERIFY(!look.look(nodes));
+    QVERIFY(look.network());
+    QVERIFY(!look.ipv6Only());
+    // No IPv4 route of any tier left.
+    routes.sources.remove(QStringLiteral("198.51.100.3"));
+    QVERIFY(look.look(nodes));
+    QVERIFY(look.network());
+    QVERIFY(look.ipv6Only());
 }
 
 void TestRestrictedNetworkMode::aListWithoutAFamilyAsksNothingOfIt()

@@ -4,6 +4,8 @@ import org.khandaq.messenger.R;
 
 import android.app.Activity;
 import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
 import android.widget.ImageButton;
 import android.widget.TextView;
@@ -21,8 +23,9 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MS
 /** Reply preview bar above the chat input (Telegram-style). */
 final class ChatReplyPreviewController
 {
+    // KHANDAQ (owner, 28.11): volatile, a voice note takes it on the recorder's thread (takeReplyForFile).
     @Nullable
-    private static MessageReplyHelper.ReplyMeta pendingReply;
+    private static volatile MessageReplyHelper.ReplyMeta pendingReply;
 
     // KHANDAQ (#9 message edit): the same bar doubles as the edit banner (mutually exclusive with
     // reply). While set, the send button SAVES the edit instead of sending a new message.
@@ -120,6 +123,33 @@ final class ChatReplyPreviewController
         return m;
     }
 
+    /** The 1:1 text the open edit changes, left open. */
+    @Nullable
+    static Message peekEditDirect()
+    {
+        return pendingEditDirect;
+    }
+
+    /** The group text the open edit changes, left open. */
+    @Nullable
+    static GroupMessage peekEditGroup()
+    {
+        return pendingEditGroup;
+    }
+
+    /**
+     * KHANDAQ (owner, 28.11): the whole text the open edit would save with these words, its reply header and mention
+     * block kept; the words alone when no edit is open or its markup cannot be kept. The limit of a correction
+     * counts this text.
+     */
+    static String editedText(final String newBody)
+    {
+        final String edited = (pendingEditDirect != null)
+                              ? HelperMessageEdit.editedDirectText(pendingEditDirect, newBody)
+                              : HelperMessageEdit.editedGroupText(pendingEditGroup, newBody);
+        return (edited == null) ? newBody : edited;
+    }
+
     static void startEditDirectMessage(final Context context, final Message message)
     {
         if (message == null)
@@ -176,6 +206,39 @@ final class ChatReplyPreviewController
     static MessageReplyHelper.ReplyMeta peekPending()
     {
         return pendingReply;
+    }
+
+    /**
+     * KHANDAQ (owner, 28.11): a file sent with the reply bar open answers what the bar quotes. The first file of the
+     * send takes the reply: the header a text reply carries, with an empty body (HelperFileReply), and the bar closes
+     * as after a text reply, so the files after it and a caption go without it. Null when the bar holds no reply or
+     * an edit is open. Any thread: the bar is closed on the main thread.
+     */
+    @Nullable
+    static synchronized String takeReplyForFile()
+    {
+        final MessageReplyHelper.ReplyMeta meta = pendingReply;
+        if ((meta == null) || isEditActive())
+        {
+            return null;
+        }
+        pendingReply = null;
+        final Runnable close = () -> {
+            // Not a reply begun since, nor an edit.
+            if ((pendingReply == null) && !isEditActive())
+            {
+                hideBar();
+            }
+        };
+        if (Looper.myLooper() == Looper.getMainLooper())
+        {
+            close.run();
+        }
+        else
+        {
+            new Handler(Looper.getMainLooper()).post(close);
+        }
+        return MessageReplyHelper.encode(meta, "");
     }
 
     static String composeOutgoingText(final String userText)

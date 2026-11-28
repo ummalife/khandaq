@@ -120,6 +120,10 @@
                     android:layout_weight="1"
                     android:orientation="vertical">
 
+                    <!-- KHANDAQ (owner, 28.11): the reply the file was sent with, over it as over a text reply
+                         (AirFileEntry). -->
+                    <include layout="@layout/chat_message_reply_quote" />
+
                     <com.luseen.autolinklibrary.EmojiTextViewLinks
                         android:id="@+id/m_text"
                         android:layout_width="match_parent"

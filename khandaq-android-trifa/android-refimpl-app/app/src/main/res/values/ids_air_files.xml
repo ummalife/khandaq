@@ -5,5 +5,7 @@
     <item name="air_file_copy_actions" type="id" />
     <item name="air_file_aspect_key" type="id" />
     <item name="air_file_spoken_author" type="id" />
+    <!-- KHANDAQ (owner, 28.11): what TalkBack says of the reply a file was sent with (HelperFileReply). -->
+    <item name="air_file_spoken_quote" type="id" />
     <item name="air_file_group_snapshot" type="id" />
 </resources>

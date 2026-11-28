@@ -68,7 +68,7 @@ public class SenderCancelledFileTest
     }
 
     @Test
-    public void the_mark_has_its_own_column_from_the_last_schema_step() throws Exception
+    public void the_mark_has_its_own_column_from_schema_step_10247() throws Exception
     {
         final String main = code("trifa/MainActivity.java");
         final Matcher version = Pattern.compile("ORMA_CURRENT_DB_SCHEMA_VERSION\\s*=\\s*(\\d+)\\s*;").matcher(main);
@@ -82,7 +82,7 @@ public class SenderCancelledFileTest
             last = Math.max(last, Integer.parseInt(step.group(1)));
         }
         assertEquals("every schema step needs the version raised to it", last, current);
-        final String column = bare(body(upgrade, "if (new_version == " + current + ")"));
+        final String column = bare(body(upgrade, "if (new_version == 10247)"));
         assertTrue(column, column.contains("run_multi_sql(\"ALTERTABLEMessageADDCOLUMNft_cancelled_thereBOOLEANNOTNULLDEFAULTfalse\");"));
     }
 

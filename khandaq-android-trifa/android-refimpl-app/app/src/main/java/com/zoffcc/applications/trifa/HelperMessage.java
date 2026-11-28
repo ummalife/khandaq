@@ -741,6 +741,9 @@ public class HelperMessage
         {
         }
 
+        // KHANDAQ (owner, 28.11): the reply of a file of theirs may have come before its row (HelperFileReply).
+        HelperFileReply.consumeWaitingDirect(m);
+
         long row_id = -1;
         try
         {

@@ -1344,7 +1344,7 @@ final class AirTranscript
     // ---- the quote and the reactions ----
 
     /** The quoted message over a reply: a sunken plate in the second ink, no stripe at the side. */
-    private static void styleQuote(final View group)
+    static void styleQuote(final View group)
     {
         final View block = group.findViewById(R.id.chat_reply_quote_block);
         if (block == null || block.getVisibility() != View.VISIBLE)

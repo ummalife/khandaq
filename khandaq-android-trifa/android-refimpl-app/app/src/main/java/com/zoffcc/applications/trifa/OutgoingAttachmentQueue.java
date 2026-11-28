@@ -97,8 +97,13 @@ public final class OutgoingAttachmentQueue
 
         final Context appContext = context.getApplicationContext();
         final String key = groupQueueKey(groupId, activityPeer);
+        // KHANDAQ (owner, 28.11; review of PR #279): the reply bar's reply is taken here, as the send is confirmed,
+        // and the bar closes; the first file of the batch that writes its row carries it. Taken after a file's copy, on
+        // the staging thread, it went to a text sent during the copy, or to nothing once the chat was left.
+        final HelperFileReply.SendReply reply =
+                new HelperFileReply.SendReply(activityPeer ? HelperFileReply.takeForGroupFile(groupId) : null);
         // KHANDAQ (ANR): stage off the UI thread (the heavy file copy lives inside stageGroupBatch).
-        GROUP_STAGE_EXEC.execute(() -> stageGroupBatch(appContext, uris, groupId, activityPeer, key, caption));
+        GROUP_STAGE_EXEC.execute(() -> stageGroupBatch(appContext, uris, groupId, activityPeer, key, caption, reply));
     }
 
     public static void enqueueFriendUri(final Context context, final Uri uri,
@@ -171,7 +176,7 @@ public final class OutgoingAttachmentQueue
 
     private static void stageGroupBatch(final Context appContext, final List<Uri> uris,
                                         final String groupId, final boolean activityPeer, final String key,
-                                        final String caption)
+                                        final String caption, final HelperFileReply.SendReply reply)
     {
         final List<GroupMessageListActivity.GroupOutgoingFileHandle> handles = new ArrayList<>();
 
@@ -184,7 +189,7 @@ public final class OutgoingAttachmentQueue
 
             final GroupMessageListActivity.GroupOutgoingFileHandle handle =
                     GroupMessageListActivity.add_attachment_from_uri(
-                            appContext, uri, groupId, activityPeer, false);
+                            appContext, uri, groupId, activityPeer, false, reply);
             if (handle == null)
             {
                 queueReleaseUri(key, uri);

@@ -355,7 +355,7 @@ public class MainActivity extends AppCompatActivity
     final static boolean NDK_STDOUT_LOGGING = false; // set "false" for release builds
     final static boolean DEBUG_BATTERY_OPTIMIZATION_LOGGING = false;  // set "false" for release builds
     final static boolean INSANE_TRACE_LOGGING = false; // set "false" for release builds
-    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10247; // increase for database schema changes
+    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10248; // increase for database schema changes
     final static boolean DB_ENCRYPT = true; // set "true" always!
     final static boolean VFS_ENCRYPT = true; // set "true" always!
     final static boolean AEC_DEBUG_DUMP = false; // set "false" for release builds
@@ -2872,6 +2872,12 @@ public class MainActivity extends AppCompatActivity
         if (new_version == 10247) {
             run_multi_sql("ALTER TABLE Message ADD COLUMN ft_cancelled_there BOOLEAN NOT NULL DEFAULT false");
         }
+        // KHANDAQ (owner, 28.11): the reply a file was sent with (HelperFileReply), on both tables. Files from before
+        // were sent without one, hence null.
+        if (new_version == 10248) {
+            run_multi_sql("ALTER TABLE Message ADD COLUMN reply_header TEXT");
+            run_multi_sql("ALTER TABLE GroupMessage ADD COLUMN reply_header TEXT");
+        }
     }
 
     private OrmaDatabase OrmaDatabase_wrapper(String dbs_path, String pref__db_secrect_key, boolean pref__db_wal_mode)
@@ -3575,8 +3581,10 @@ public class MainActivity extends AppCompatActivity
             }
             // KHANDAQ (0.2.64): and the push preview keys and group presence (190, PushPreviewPeers).
             last_res = tox_callback_friend_lossless_packet_per_pktid(PushPreviewCrypto.PKT_PUSH_PREVIEW);
+            // KHANDAQ (owner, 28.11): and the reply of a file (191, HelperFileReply).
+            last_res = tox_callback_friend_lossless_packet_per_pktid(HelperFileReply.PKT_FILE_REPLY);
             // plain android Log on purpose: this runs very early, before the app logger is up
-            android.util.Log.i("trifa.KQREG", "registered lossless pktids 184-190, last_res=" + last_res);
+            android.util.Log.i("trifa.KQREG", "registered lossless pktids 184-191, last_res=" + last_res);
         }
         catch (Throwable e)
         {
@@ -7199,6 +7207,11 @@ public class MainActivity extends AppCompatActivity
                 // KHANDAQ (0.2.64): the friend's push preview key (190/01) or group presence (190/02)
                 PushPreviewPeers.onPacket(friend_number, data, (int) length);
             }
+            else if (data[0] == (byte) HelperFileReply.PKT_FILE_REPLY)
+            {
+                // KHANDAQ (owner, 28.11): the reply a file of the friend's was sent with
+                HelperFileReply.handleIncomingFriendPacket(friend_number, data, (int) length);
+            }
             else if (data[0] == (byte) CONTROL_PROXY_MESSAGE_TYPE_PUSH_URL_FOR_FRIEND.value)
             {
                 //HelperGeneric.logI(TAG,
@@ -9998,6 +10011,14 @@ public class MainActivity extends AppCompatActivity
                 HelperMessageReaction.handleIncomingGroupReaction(group_number, peer_id, data, (int) length);
                 return;
             }
+            // KHANDAQ (owner, 28.11): the reply a member's file was sent with (same NGC header family)
+            if ((data[0] == (byte) 0x66) && (data[1] == (byte) 0x77) && (data[2] == (byte) 0x88) &&
+                (data[3] == (byte) 0x11) && (data[4] == (byte) 0x34) && (data[5] == (byte) 0x35) &&
+                (data[6] == (byte) 0x1) && (data[7] == HelperFileReply.NGC_PKT_FILE_REPLY))
+            {
+                HelperFileReply.handleIncomingGroupPacket(group_number, peer_id, data, (int) length);
+                return;
+            }
         }
 
         // check for correct signature of packets
@@ -10201,6 +10222,13 @@ public class MainActivity extends AppCompatActivity
             if (GroupContactPackets.isContactPacket(data, length))
             {
                 GroupContactExchange.onPacket(group_number, peer_id, data, length);
+                return;
+            }
+
+            // KHANDAQ (owner, 28.11): the reply a member's file was sent with, to us alone after its BEGIN.
+            if ((data[6] == (byte) 0x1) && (data[7] == HelperFileReply.NGC_PKT_FILE_REPLY))
+            {
+                HelperFileReply.handleIncomingGroupPacket(group_number, peer_id, data, (int) length);
                 return;
             }
 

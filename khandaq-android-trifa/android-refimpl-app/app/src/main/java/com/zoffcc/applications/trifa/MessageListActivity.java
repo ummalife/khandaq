@@ -2198,8 +2198,21 @@ public class MessageListActivity extends AppCompatActivity
             {
                 return;
             }
+            // KHANDAQ (owner, 28.11): a reply is corrected too. The words change, the reply header before them stays
+            // byte for byte, and the limit counts the whole text that travels. A note whose markup cannot be kept
+            // takes the words as its whole text, as before.
+            final com.zoffcc.applications.sorm.Message edited = ChatReplyPreviewController.peekEditDirect();
+            final String newText = HelperMessageEdit.savedDirectText(friend_pubkey, edited, newBody);
+            if ((edited != null) && (newText != null)
+                && HelperMessageEdit.isUnchangedBody(HelperMessageEdit.directEditBody(edited.text), newBody))
+            {
+                // The same words: the edit closes as after a save, and nothing is saved or sent.
+                ChatReplyPreviewController.clear();
+                HelperGeneric.clear_chat_input_field(ml_new_message);
+                return;
+            }
             // KHANDAQ (Khandaq Testers 8253): a note in Saved Messages has no limit; a correction to a contact does.
-            if (HelperMessageEdit.isDirectEditTooLong(friend_pubkey, newBody))
+            if ((newText != null) && HelperMessageEdit.isDirectEditTooLong(friend_pubkey, newText))
             {
                 AirComposerNotice.say(getString(R.string.chat_edit_too_long), false);
                 return; // edit mode stays active so the user can shorten the text
@@ -2210,14 +2223,18 @@ public class MessageListActivity extends AppCompatActivity
                 return;
             }
             final boolean ok;
-            if (FavoritesChatHelper.isFavoritesChat(friend_pubkey))
+            if (newText == null)
             {
-                ok = HelperMessageEdit.editLocalDirectMessage(em, newBody);
+                ok = false;
+            }
+            else if (FavoritesChatHelper.isFavoritesChat(friend_pubkey))
+            {
+                ok = HelperMessageEdit.editLocalDirectMessage(em, newText);
             }
             else
             {
                 ok = HelperMessageEdit.sendOwnFriendEdit(tox_friend_by_public_key__wrapper(friend_pubkey),
-                                                         em, newBody);
+                                                         em, newText);
             }
             if (ok)
             {
@@ -2993,6 +3010,8 @@ public class MessageListActivity extends AppCompatActivity
         m.sent_push = 0;
         m.is_new = false; // no notification for outgoing filetransfers
         m.filetransfer_kind = TOX_FILE_KIND_DATA.value;
+        // KHANDAQ (owner, 28.11): the first file sent with the reply bar open answers what the bar quotes.
+        m.reply_header = HelperFileReply.takeForDirectFile(m.tox_friendpubkey);
 
         long new_msg_id = insert_into_message_db(m, update_message_view);
         m.id = new_msg_id;
@@ -3395,6 +3414,8 @@ public class MessageListActivity extends AppCompatActivity
             m.storage_frame_work = true;
             m.is_new = false; // no notification for outgoing filetransfers
             m.filetransfer_kind = TOX_FILE_KIND_DATA.value;
+            // KHANDAQ (owner, 28.11): the first file sent with the reply bar open answers what the bar quotes.
+            m.reply_header = HelperFileReply.takeForDirectFile(m.tox_friendpubkey);
 
             long new_msg_id = insert_into_message_db(m, update_message_view);
             m.id = new_msg_id;

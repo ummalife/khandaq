@@ -1365,6 +1365,8 @@ public class HelperFiletransfer
                 // a row offered again can be older than one a cut left with it.
                 unbind_other_filetransfers(ft.tox_public_key_string, file_number, ft.id);
                 outgoing_offered_at.put(m.id, System.currentTimeMillis());
+                // KHANDAQ (owner, 28.11): the reply the file was sent with goes right after its offer, each time.
+                HelperFileReply.sendForOfferedFile(friendNum, m, file_id_buffer_hex);
             }
         }
         catch (Exception e)

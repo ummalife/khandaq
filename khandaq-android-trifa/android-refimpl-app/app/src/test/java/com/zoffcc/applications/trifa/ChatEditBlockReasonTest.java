@@ -11,6 +11,7 @@ import static com.zoffcc.applications.trifa.HelperMessageEdit.directEditBlockRea
 import static com.zoffcc.applications.trifa.HelperMessageEdit.groupEditBlockReason;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -109,10 +110,89 @@ public class ChatEditBlockReasonTest
     }
 
     @Test
-    public void a_reply_is_not_editable_whatever_else_holds()
+    public void a_reply_is_edited_like_any_text_and_keeps_its_header()
     {
-        final String reply = "[KQ|17|C397E117|1790954870517|Khandaq Demo]quoted text[KQ/end]my answer";
-        assertEquals(R.string.chat_edit_blocked_reply, directEditBlockReason(own(reply, HASH, true, 60_000), NOW));
+        // KHANDAQ (owner, 28.11): the words change, the reply header before them stays byte for byte.
+        final String header = "[KQ|17|C397E117|1790954870517|Khandaq Demo]\nquoted text\n[KQ/end]\n";
+        final Message reply = own(header + "my answer", HASH, true, 60_000);
+        assertEquals(0, directEditBlockReason(reply, NOW));
+        assertEquals("my answer", HelperMessageEdit.directEditBody(reply.text));
+        assertEquals(header + "new words", HelperMessageEdit.editedDirectText(reply, "new words"));
+        // The form without line breaks keeps its header the same way.
+        final String oldForm = "[KQ|17|C397E117|1790954870517|Khandaq Demo]quoted text[KQ/end]";
+        final Message oldReply = own(oldForm + "my answer", HASH, true, 60_000);
+        assertEquals(0, directEditBlockReason(oldReply, NOW));
+        assertEquals(oldForm + "new words", HelperMessageEdit.editedDirectText(oldReply, "new words"));
+        // A text without markup: the new words are all of it.
+        assertEquals("new words", HelperMessageEdit.editedDirectText(own("hello", HASH, true, 60_000), "new words"));
+    }
+
+    @Test
+    public void a_group_text_keeps_its_reply_header_and_its_mention_block()
+    {
+        final String header = "[KQ|5|ABCDEF12|1790954870517|Amina]\nquoted\n[KQ/end]\n";
+        final String mentions = "[KQ|m|ABCD1234:bilal][KQ/m]\n";
+        final GroupMessage gm = ownGroup("1a2b3c4d", 60_000);
+        gm.text = header + mentions + "@bilal see you";
+        assertEquals(0, groupEditBlockReason(gm, NOW));
+        assertEquals("@bilal see you", HelperMessageEdit.groupEditBody(gm.text));
+        assertEquals(header + mentions + "@bilal at five", HelperMessageEdit.editedGroupText(gm, "@bilal at five"));
+        gm.text = mentions + "@bilal hi";
+        assertEquals(0, groupEditBlockReason(gm, NOW));
+        assertEquals(mentions + "@bilal hello", HelperMessageEdit.editedGroupText(gm, "@bilal hello"));
+    }
+
+    @Test
+    public void markup_that_is_not_kept_whole_before_the_words_is_not_edited()
+    {
+        // The control characters are taken out of the words shown, so these are no longer the end of the text and
+        // what stands before them cannot be kept: a text to a contact is not edited.
+        final Message m = own("[KQ|x]\u0000a\nb\u0007", HASH, true, 60_000);
+        assertEquals(R.string.chat_edit_failed, directEditBlockReason(m, NOW));
+        assertNull(HelperMessageEdit.editedDirectText(m, "new words"));
+        assertNull(HelperMessageEdit.savedDirectText("A1B2", m, "new words"));
+        assertNull(HelperMessageEdit.editedDirectText(null, "new words"));
+        assertNull(HelperMessageEdit.savedDirectText(FavoritesChatHelper.CHAT_ID, null, "new words"));
+    }
+
+    @Test
+    public void a_note_is_edited_as_before_whatever_its_markup()
+    {
+        // Review of PR #279: a note in Saved Messages stays on this device and was always editable. One whose markup
+        // cannot be told apart from its words takes the new words as its whole text, as notes did before replies
+        // could be edited; one with a reply header keeps it, as a text to a contact does.
+        final Message m = own("[KQ|x]\u0000a\nb\u0007", "", false, EDIT_WINDOW_MS * 10);
+        m.tox_friendpubkey = FavoritesChatHelper.CHAT_ID;
+        assertEquals(0, directEditBlockReason(m, NOW));
+        assertEquals("new words", HelperMessageEdit.savedDirectText(FavoritesChatHelper.CHAT_ID, m, "new words"));
+        final String header = "[KQ|17|C397E117|1790954870517|Khandaq Demo]\nquoted text\n[KQ/end]\n";
+        final Message reply = own(header + "my note", "", false, 60_000);
+        reply.tox_friendpubkey = FavoritesChatHelper.CHAT_ID;
+        assertEquals(0, directEditBlockReason(reply, NOW));
+        assertEquals(header + "new words",
+                     HelperMessageEdit.savedDirectText(FavoritesChatHelper.CHAT_ID, reply, "new words"));
+    }
+
+    @Test
+    public void the_same_words_save_nothing()
+    {
+        assertTrue(HelperMessageEdit.isUnchangedBody("my answer", "my answer"));
+        // As the field gives them: the words without the spaces around them.
+        assertTrue(HelperMessageEdit.isUnchangedBody("my answer \n", "my answer"));
+        assertFalse(HelperMessageEdit.isUnchangedBody("my answer", "my answer!"));
+    }
+
+    @Test
+    public void the_limit_of_a_correction_counts_the_header_with_the_words()
+    {
+        final String header = "[KQ|17|C397E117|1790954870517|Khandaq Demo]\nquoted text\n[KQ/end]\n";
+        final int room = HelperMessageEdit.MAX_EDIT_TEXT_BYTES
+                         - header.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+        final Message reply = own(header + "my answer", HASH, true, 60_000);
+        assertFalse(HelperMessageEdit.isDirectEditTooLong("A1B2",
+                                                          HelperMessageEdit.editedDirectText(reply, repeat("a", room))));
+        assertTrue(HelperMessageEdit.isDirectEditTooLong("A1B2",
+                                                         HelperMessageEdit.editedDirectText(reply, repeat("a", room + 1))));
     }
 
     @Test
@@ -155,7 +235,9 @@ public class ChatEditBlockReasonTest
         final int to = activity.indexOf("ChatReplyPreviewController.consumeEditDirect();", from);
         assertTrue((from > 0) && (to > from));
         final String editPath = activity.substring(from, to);
-        assertTrue(editPath.contains("HelperMessageEdit.isDirectEditTooLong(friend_pubkey, newBody)"));
+        // The whole text that travels, its reply header with the words (KHANDAQ, owner, 28.11).
+        assertTrue(editPath.contains("HelperMessageEdit.savedDirectText(friend_pubkey, edited, newBody)"));
+        assertTrue(editPath.contains("HelperMessageEdit.isDirectEditTooLong(friend_pubkey, newText)"));
         assertFalse(editPath.contains("MAX_EDIT_TEXT_BYTES"));
     }
 

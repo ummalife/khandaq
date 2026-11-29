@@ -122,6 +122,8 @@ auto_test(model airstart "" "")
 auto_test(model airvideoframe "test/model/fixtures/videos.qrc" "")
 auto_test(model airvoicedecoder "" "")
 auto_test(model airvoiceencoder "" "")
+# KHANDAQ (voice knob, 29.11.2026): where the knob of a voice note stands and moves.
+auto_test(model airvoiceseek "" "")
 auto_test(model airyou "" "")
 # KHANDAQ (beta ideas 2026-11-20): a photo made as You makes it, also the one chosen at first launch.
 auto_test(model profileinfo "" "")
@@ -160,6 +162,8 @@ auto_test(widget chattextedit "" "")
 auto_test(widget notesform "${${PROJECT_NAME}_RESOURCES}" "mock_library") # the edit in the field
 # KHANDAQ (28.11.2026): a click on the quote over a reply goes to the message it quotes.
 auto_test(widget chatquotejump "${${PROJECT_NAME}_RESOURCES}" "mock_library")
+# KHANDAQ (voice knob, 29.11.2026): the knob of a voice note in the transcript drags, not selects.
+auto_test(widget chatvoiceknob "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 
 auto_test(platform interfacescale "" "")
 # KHANDAQ (beta ideas 2026-11-20): the tox: links and profile files macOS asks the app to open.

@@ -587,6 +587,18 @@ void ChatWidget::mousePressEvent(QMouseEvent* ev)
         pressedMention = mentionAt(mapToScene(ev->pos()));
         quotePressed = quoteAt(mapToScene(ev->pos()), pressedQuote);
         pressedMore = readMoreAt(mapToScene(ev->pos()));
+        // KHANDAQ (voice knob, 29.11.2026): the knob of a voice note took the press. That is no
+        // click of the transcript, nor one of a double or a triple click, and its drag selects
+        // nothing (mouseMoveEvent).
+        const auto* const proxy =
+            qobject_cast<ChatLineContentProxy*>(getContentFromPos(mapToScene(ev->pos())));
+        const auto* const file =
+            proxy ? qobject_cast<FileTransferWidget*>(proxy->getWidget()) : nullptr;
+        knobPressed = file != nullptr && file->holdsPointer();
+        if (knobPressed) {
+            clickCount = 0;
+            return;
+        }
     } else {
         // KHANDAQ (0.2.58): only left clicks add up to a double or a triple click. A right click
         // opens the chat menu, which takes the release, so the multi-click timer never restarted
@@ -682,7 +694,7 @@ void ChatWidget::mouseMoveEvent(QMouseEvent* ev)
 
     QPointF scenePos = mapToScene(ev->pos());
 
-    if (ev->buttons() & Qt::LeftButton) {
+    if ((ev->buttons() & Qt::LeftButton) && !knobPressed) {
         // autoscroll
         if (ev->pos().y() < 0)
             selectionScrollDir = AutoScrollDirection::Up;

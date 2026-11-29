@@ -65,6 +65,11 @@ public:
                        Style& style, IMessageBoxManager& messageBoxManager);
     ~FileTransferWidget() override;
     bool isActive() const;
+    /**
+     * KHANDAQ (voice knob, 29.11.2026): the pointer drags the knob of the voice note of the entry,
+     * from the press on its wave to the release; the transcript selects nothing meanwhile.
+     */
+    bool holdsPointer() const;
     void onFileTransferUpdate(ToxFile file);
 
     /**

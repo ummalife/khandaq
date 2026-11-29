@@ -2668,6 +2668,11 @@
         <translation>إيقاف مؤقت</translation>
     </message>
     <message>
+        <source>%1 of %2</source>
+        <comment>voice note: what a screen reader says of the knob on the wave; %1 is where it stands, %2 the length of the note, both as 0:12</comment>
+        <translation>%1 من %2</translation>
+    </message>
+    <message>
         <source>Couldn&apos;t play the voice message</source>
         <comment>title of the dialog when a voice note can be played neither here nor by the system</comment>
         <translation>تعذّر تشغيل الرسالة الصوتية</translation>

@@ -516,6 +516,12 @@ private:
     /** KHANDAQ (28.11.2026): a left press landed on the quote of the entry at pressedQuote. */
     bool quotePressed = false;
     ChatLogIdx pressedQuote{0};
+    /**
+     * KHANDAQ (voice knob, 29.11.2026): the last left press landed on the knob of a voice note,
+     * which the pointer drags from there: the drag selects nothing and scrolls nothing
+     * (FileTransferWidget::holdsPointer).
+     */
+    bool knobPressed = false;
     /** KHANDAQ (28.11.2026): the line that glows (showEntry), and the glow's animation. */
     std::weak_ptr<ChatLine> glowLine;
     QPointer<QVariantAnimation> glowFade;

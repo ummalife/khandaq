@@ -216,8 +216,8 @@ per group:
 * A friend who is not in a group cannot learn anything from its hash, because it needs that group's
   peer key. A friend who is in the group learns which member you are — which they could ask you.
 * The reacting side computes the hash for (group chat id, author peer key) and wakes the friend
-  whose set holds it, when that friend is offline. iOS does not, for an author whose key a group
-  message leaves out as one that has left or was removed (below).
+  whose set holds it, when that friend is offline. iOS and Android do not, for an author whose key a
+  group message leaves out as one that has left or was removed (below).
 
 | Platform | Where a friend's set is kept |
 |---|---|

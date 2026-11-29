@@ -36,6 +36,7 @@ import androidx.core.widget.TextViewCompat;
 
 import static com.zoffcc.applications.trifa.FriendListHolder.show_messagelist_acticvity_for_friend;
 import static com.zoffcc.applications.trifa.HelperGeneric.display_toast;
+import static com.zoffcc.applications.trifa.HelperGroup.forget_group_member_we_removed;
 import static com.zoffcc.applications.trifa.HelperGroup.get_group_peernum_from_peer_pubkey;
 import static com.zoffcc.applications.trifa.HelperGroup.group_notification_silent_peer_get;
 import static com.zoffcc.applications.trifa.HelperGroup.group_notification_silent_peer_set;
@@ -690,9 +691,8 @@ final class GroupMemberActions
             HelperGeneric.update_savedata_file_wrapper_async();
             if (result >= 0)
             {
-                update_group_peer_in_db(group_num, group_id, peer_num, peer_pubkey,
-                                        ToxVars.Tox_Group_Role.TOX_GROUP_ROLE_OBSERVER.value);
-                update_group_in_groupmessagelist(group_id);
+                // KHANDAQ (inbox #50): toxcore calls back nothing for a member we remove; it goes as at a kick's exit.
+                forget_group_member_we_removed(group_id, peer_pubkey);
                 if (after != null)
                 {
                     after.run();

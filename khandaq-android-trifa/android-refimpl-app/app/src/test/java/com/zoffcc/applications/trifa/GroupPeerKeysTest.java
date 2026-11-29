@@ -13,12 +13,15 @@ import static com.zoffcc.applications.trifa.GroupPeerKeys.LEAVE_NOTICE_WINDOW_MS
 import static com.zoffcc.applications.trifa.GroupPeerKeys.dropLapsedLeaveNotice;
 import static com.zoffcc.applications.trifa.GroupPeerKeys.exitTellsTheLeave;
 import static com.zoffcc.applications.trifa.GroupPeerKeys.forgetLeaveNotice;
+import static com.zoffcc.applications.trifa.GroupPeerKeys.forgetRemoved;
+import static com.zoffcc.applications.trifa.GroupPeerKeys.goneKeys;
 import static com.zoffcc.applications.trifa.GroupPeerKeys.isLeaveNotice;
 import static com.zoffcc.applications.trifa.GroupPeerKeys.isLeaving;
 import static com.zoffcc.applications.trifa.GroupPeerKeys.leaveNoticePacket;
 import static com.zoffcc.applications.trifa.GroupPeerKeys.leavingKeys;
 import static com.zoffcc.applications.trifa.GroupPeerKeys.leftForGood;
 import static com.zoffcc.applications.trifa.GroupPeerKeys.noteLeaveNotice;
+import static com.zoffcc.applications.trifa.GroupPeerKeys.noteRemoved;
 import static com.zoffcc.applications.trifa.GroupPeerKeys.onlineWithoutLeaving;
 import static com.zoffcc.applications.trifa.GroupPeerKeys.takeLeaveNotice;
 import static com.zoffcc.applications.trifa.GroupPeerKeys.offlineWithoutDeparted;
@@ -368,5 +371,68 @@ public class GroupPeerKeysTest
         // Never below zero, also when toxcore reports an error.
         assertEquals(0L, offlineWithoutDeparted(0L, departed, null));
         assertEquals(0L, offlineWithoutDeparted(-1L, null, null));
+    }
+
+    // KHANDAQ (inbox #50): a member we remove. toxcore calls back nothing for it and lists it until its next iteration.
+
+    @Test
+    public void a_member_we_removed_is_gone_until_its_key_joins_again()
+    {
+        final String group = "3e8b0c1d2f4a5b6c7d8e9f00112233445566778899aabbccddeeff0011223344";
+        final String other = "4f9c1d2e3a5b6c7d8e9f0a11223344556677889900aabbccddeeff1122334455";
+        final long now = 1_000_000L;
+
+        noteRemoved(group, MAC, now);
+        assertEquals(new HashSet<>(Collections.singletonList(lower(MAC))), goneKeys(group, now));
+        // A group id in either case is the same group; another group has nobody gone.
+        assertEquals(new HashSet<>(Collections.singletonList(lower(MAC))),
+                     goneKeys(group.toUpperCase(java.util.Locale.ROOT), now));
+        assertTrue(goneKeys(other, now).isEmpty());
+        // A removal is no leave notice: toxcore counts the removed key away, so the offline count takes it out.
+        assertTrue(leavingKeys(group, now).isEmpty());
+        assertFalse(isLeaving(group, MAC, now));
+
+        // With a member that is leaving, both are gone.
+        assertTrue(noteLeaveNotice(group, IPHONE, now));
+        assertEquals(new HashSet<>(Arrays.asList(lower(MAC), lower(IPHONE))), goneKeys(group, now));
+
+        // The key we removed joins again: a member again. The one leaving is still gone.
+        forgetRemoved(group, MAC);
+        assertEquals(new HashSet<>(Collections.singletonList(lower(IPHONE))), goneKeys(group, now));
+    }
+
+    @Test
+    public void a_removal_holds_well_past_the_iteration_that_drops_the_peer_and_no_longer()
+    {
+        final String group = "5a0d2e3f4b6c7d8e9fa0b1c2d3e4f5061728394a5b6c7d8e9fa0b1c2d3e4f506";
+        final long now = 2_000_000L;
+
+        noteRemoved(group, MAC, now);
+        assertEquals(new HashSet<>(Collections.singletonList(lower(MAC))),
+                     goneKeys(group, now + LEAVE_NOTICE_WINDOW_MS));
+        // After that its departure mark keeps it out, and a count reads the peer list for it no longer.
+        assertTrue(goneKeys(group, now + LEAVE_NOTICE_WINDOW_MS + 1L).isEmpty());
+        // A clock set back does not hold it either.
+        assertTrue(goneKeys(group, now - 1L).isEmpty());
+    }
+
+    @Test
+    public void nothing_is_noted_removed_without_a_group_or_a_key()
+    {
+        final String group = "6b1e3f4a5c7d8e9fa0b1c2d3e4f5061728394a5b6c7d8e9fa0b1c2d3e4f50617";
+        final long now = 3_000_000L;
+
+        noteRemoved(null, MAC, now);
+        noteRemoved("", MAC, now);
+        noteRemoved(group, null, now);
+        noteRemoved(group, "-1", now);
+        noteRemoved(group, MAC.substring(2), now);
+        assertTrue(goneKeys(group, now).isEmpty());
+        assertTrue(goneKeys(null, now).isEmpty());
+        assertTrue(goneKeys("", now).isEmpty());
+        // Nothing to forget either.
+        forgetRemoved(null, MAC);
+        forgetRemoved(group, null);
+        assertTrue(goneKeys(group, now).isEmpty());
     }
 }

@@ -708,6 +708,9 @@ SessionChatLog::EffectResult ChatHistory::applyEffect(const ToxPk& sender,
 {
     using Change = SessionChatLog::EffectResult::Change;
     const SessionChatLog::EffectResult result = sessionChatLog.applyEffect(sender, effect, selfKey);
+    if (result.change == Change::Deleted) {
+        emit entryGone(result.timestamp);
+    }
     // KHANDAQ (beta feedback 2026-11-22): a member who missed a deletion relays the message again
     // from the history of the group, after a restart too: the deletion is kept for that copy, and
     // one of a message not loaded here erases it in the history. Ours never comes back as theirs,
@@ -1035,6 +1038,7 @@ void ChatHistory::cancelQueuedMessage(qint64 outboxId)
         cancelledIdx.insert(entry.idx);
         emit itemUpdated(ChatLogIdx(entry.idx));
     }
+    emit entryGone(entry.message.timestamp);
     emit queueChanged();
 }
 

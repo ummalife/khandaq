@@ -304,6 +304,7 @@ class TestAirModel : public QObject
 private slots:
     void sectionsStandInTheirOrderAndRowsSortByActivity();
     void contactsWithoutAConversationComeLastByName();
+    void theNewestEntryGoneTakesItsActivityAlong();
     void missingSectionsAreNull();
     void requestsFilterKeepsCardsAndUnansweredContacts();
     void invitationsAreCardsAmongTheRequests();
@@ -398,6 +399,33 @@ void TestAirModel::contactsWithoutAConversationComeLastByName()
     const Snapshot snapshot = buildAll(entries);
 
     QCOMPARE(ids(snapshot, SectionKind::Away), (QStringList{"chat", "k1", "k3", "k2"}));
+}
+
+/**
+ * KHANDAQ (inbox #61): the person deleted their newest message, or we took ours back before it
+ * went: the conversation's activity goes back to the newest entry left, or to none, and the row
+ * sorts by that one again. An older entry that goes changes nothing, and neither does an entry
+ * when the activity is that of what is left already.
+ */
+void TestAirModel::theNewestEntryGoneTakesItsActivityAlong()
+{
+    const qint64 left = 1795867200000;
+    const qint64 gone = left + 60 * 1000;
+    // Theirs raised the activity as it came; ours as it went, a second behind its time at most
+    // (MsgV3::sentMsAfter).
+    QCOMPARE(Air::activityAfterRemoval(gone + 3, gone, left), left);
+    QCOMPARE(Air::activityAfterRemoval(gone - 900, gone, left), left);
+    // A call after the newest entry is among the entries left (GenericChatForm::getLatestTime).
+    QCOMPARE(Air::activityAfterRemoval(gone + 3, gone, gone + 3), gone + 3);
+    QCOMPARE(Air::activityAfterRemoval(gone + 3, gone, 0), qint64{0});
+    QCOMPARE(Air::activityAfterRemoval(gone + 3, gone, -1), qint64{0});
+
+    const qint64 older = left - 60 * 1000;
+    QCOMPARE(Air::activityAfterRemoval(left + 3, older, left), left + 3);
+    QCOMPARE(Air::activityAfterRemoval(left, gone, left), left);
+    QCOMPARE(Air::activityAfterRemoval(older, gone, left), older);
+    // An entry without a time is no entry the activity could have come from.
+    QCOMPARE(Air::activityAfterRemoval(gone + 3, 0, left), gone + 3);
 }
 
 void TestAirModel::missingSectionsAreNull()

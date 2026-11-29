@@ -99,6 +99,7 @@
 #include "src/model/air/airhistorysync.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airmessagemarks.h"
+#include "src/model/air/airmodel.h"
 #include "src/model/air/airpreferences.h"
 #include "src/model/air/airseenreceipts.h"
 #include "src/model/groupinvite.h"
@@ -1690,6 +1691,8 @@ void Widget::addFriend(uint32_t friendId, const ToxPk& friendPk)
         settings, style, *messageBoxManager, *contentDialogManager, *friendList,
         *groupList);
     connect(friendForm, &ChatForm::updateFriendActivity, this, &Widget::updateFriendActivity);
+    connect(chatHistory.get(), &ChatHistory::entryGone, this,
+            [this, friendPk](const QDateTime& time) { settleFriendActivity(friendPk, time); });
     // KHANDAQ (0.2.57): the form coming into view may start the reading (eventFilter).
     friendForm->installEventFilter(this);
 
@@ -2628,14 +2631,36 @@ void Widget::onFileReceiveRequested(const ToxFile& file)
 
 void Widget::updateFriendActivity(const Friend& frnd)
 {
+    moveFriendActivity(frnd, QDateTime::currentDateTime());
+}
+
+void Widget::moveFriendActivity(const Friend& frnd, const QDateTime& time)
+{
     const ToxPk& pk = frnd.getPublicKey();
     const auto oldTime = settings.getFriendActivity(pk);
-    const auto newTime = QDateTime::currentDateTime();
-    settings.setFriendActivity(pk, newTime);
+    settings.setFriendActivity(pk, time);
     FriendWidget* widget = friendWidgets[frnd.getPublicKey()];
     chatListWidget->moveWidget(widget, frnd.getStatus());
     chatListWidget->updateActivityTime(oldTime); // update old category widget
     airController->refresh();
+}
+
+void Widget::settleFriendActivity(const ToxPk& friendPk, const QDateTime& goneTime)
+{
+    const Friend* const frnd = friendList->findFriend(friendPk);
+    const ChatForm* const form = chatForms.value(friendPk);
+    const QDateTime activity = settings.getFriendActivity(friendPk);
+    if (!frnd || !form || !activity.isValid() || !goneTime.isValid()) {
+        return;
+    }
+    const QDateTime latest = form->getLatestTime();
+    const qint64 activityMs = activity.toMSecsSinceEpoch();
+    const qint64 settledMs =
+        Air::activityAfterRemoval(activityMs, goneTime.toMSecsSinceEpoch(),
+                                  latest.isValid() ? latest.toMSecsSinceEpoch() : 0);
+    if (settledMs != activityMs) {
+        moveFriendActivity(*frnd, settledMs > 0 ? latest : QDateTime());
+    }
 }
 
 void Widget::removeFriend(Friend* f, bool fake)

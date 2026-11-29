@@ -565,6 +565,15 @@ bool rowOrder(const Entry& first, const Entry& second)
     return first.id < second.id;
 }
 
+qint64 activityAfterRemoval(qint64 activityMs, qint64 goneMs, qint64 latestMs)
+{
+    const qint64 latest = std::max<qint64>(0, latestMs);
+    if (goneMs <= 0 || goneMs < latest || activityMs <= latest) {
+        return activityMs;
+    }
+    return latest;
+}
+
 namespace {
 EmptyState emptyStateFor(const QVector<Section>& sections, const QVector<Entry>& entries,
                          const QVector<Entry>& visible, const QVector<Request>& requests,

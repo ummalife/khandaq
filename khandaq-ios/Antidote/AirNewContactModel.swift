@@ -236,6 +236,94 @@ enum AirIdVerdict: Equatable {
     }
 }
 
+/// KHANDAQ (29.11.2026, DESIGN-contact-ids.md §3): what New contact says of exactly 64 hex characters, a key and not an
+/// ID, in place of "12 characters left": the first of these that holds. The ruler stays as it is, and 64 characters
+/// never go as a request.
+enum AirKeyLine: Equatable {
+    /// The key of your ID, or your own key in one of your groups.
+    case own
+    /// A contact: their key, or the key in a group of a member who is a contact. `name` as the list shows them.
+    case contact(publicKey: String, name: String)
+    /// A member of one of your groups who is not a contact; `waiting` while an offer to them waits for them to be back.
+    case member(AirGroupMemberMatch, waiting: Bool)
+    /// Nobody you know.
+    case unknown
+
+    /// The line for `key`, nil unless it is exactly 64 hex characters.
+    static func of(key: String,
+                   isOwn: (String) -> Bool,
+                   contact: (String) -> (publicKey: String, name: String)?,
+                   member: (String) -> AirGroupMemberMatch?,
+                   isWaiting: (AirGroupMemberMatch) -> Bool) -> AirKeyLine? {
+        guard key.count == AirToxId.keyLength, key.allSatisfy({ $0.isHexDigit }) else {
+            return nil
+        }
+        let key = key.uppercased()
+        if isOwn(key) {
+            return .own
+        }
+        if let found = contact(key) {
+            return .contact(publicKey: found.publicKey, name: found.name)
+        }
+        if let match = member(key) {
+            return .member(match, waiting: isWaiting(match))
+        }
+        return .unknown
+    }
+
+    var text: String {
+        switch self {
+            case .own:
+                return String(localized: "air_nc_key_own")
+            case .contact(_, let name):
+                return String(localized: "air_nc_key_contact_format", name)
+            case .member(let match, let waiting):
+                return waiting ? AirGroupContactOffer.waitingText(name: match.name, groupName: match.groupName) : match.title
+            case .unknown:
+                return String(localized: "air_nc_key_unknown")
+        }
+    }
+
+    /// What the link under the line does, when there is one.
+    var link: String? {
+        switch self {
+            case .contact:
+                return String(localized: "air_group_open_chat")
+            case .member(_, false):
+                return String(localized: "air_cmd_member_note")
+            case .own, .member, .unknown:
+                return nil
+        }
+    }
+}
+
+/// KHANDAQ (29.11.2026, DESIGN-contact-ids.md §2): what Copy on a contact puts. Their whole ID once it is known (their
+/// packet 161, the ID they were added by, the exchange of a group); until then their key, with the line that says the ID
+/// is to come. The QR code and the key check stay on the key.
+struct AirContactCopy: Equatable {
+    /// The 76 characters of the ID, or the 64 of the key.
+    let text: String
+    let button: String
+    let done: String
+    /// Beside "Copy key" only.
+    let note: String?
+
+    static func of(address: String?, publicKey: String) -> AirContactCopy {
+        let id = AirToxId.clean(address ?? "")
+        if id.count == AirToxId.length, AirToxId.checkMatches(id),
+           id.prefix(AirToxId.keyLength) == AirToxId.clean(publicKey).prefix(AirToxId.keyLength) {
+            return AirContactCopy(text: id,
+                                  button: String(localized: "group_member_action_copy_id"),
+                                  done: String(localized: "group_member_action_copy_done"),
+                                  note: nil)
+        }
+        return AirContactCopy(text: publicKey.uppercased(),
+                              button: String(localized: "air_dossier_copy_key"),
+                              done: String(localized: "air_dossier_key_copied"),
+                              note: String(localized: "air_dossier_full_id_note"))
+    }
+}
+
 enum AirRulerState: Equatable {
     case filling
     case good

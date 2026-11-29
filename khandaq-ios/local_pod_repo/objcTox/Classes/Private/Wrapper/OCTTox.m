@@ -7,6 +7,7 @@
 #import "OCTLogging.h"
 #import "OCTSeenReceipt.h"
 #import "OCTFileReplyPacket.h"
+#import "OCTContactIdPacket.h"
 #import "OCTPushPreview.h"
 
 #import <time.h>
@@ -4569,6 +4570,25 @@ void friendLosslessPacketCallback(
             }
             else if ([tox.delegate respondsToSelector:@selector(tox:friendGroupWake:friendNumber:)]) {
                 [tox.delegate tox:tox friendGroupWake:wake friendNumber:friendNumber];
+            }
+        });
+
+        return;
+    }
+
+    if (pktType == kOCTContactIdPacketId) {
+        // KHANDAQ (29.11.2026, DESIGN-contact-ids.md §1): the contact's whole ID ("KQ" packet 161, exactly 42 bytes).
+        // Checked in the contract's order, the key of the address last, against the key of the friend it came from;
+        // anything that fails is dropped silently, as the Android and desktop clients drop it.
+        NSString *senderKey = [tox publicKeyFromFriendNumber:friendNumber error:nil] ?: @"";
+        NSString *addressHex = [OCTContactIdPacket addressHexFromBytes:data length:length senderPublicKeyHex:senderKey];
+        if (addressHex == nil) {
+            return;
+        }
+
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if ([tox.delegate respondsToSelector:@selector(tox:friendContactAddress:friendNumber:)]) {
+                [tox.delegate tox:tox friendContactAddress:addressHex friendNumber:friendNumber];
             }
         });
 

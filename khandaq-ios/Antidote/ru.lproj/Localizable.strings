@@ -909,6 +909,7 @@
 "air_dossier_day_title" = "Последние сутки";
 "air_dossier_files_title" = "Файлы";
 "air_dossier_key_copied" = "Ключ скопирован";
+"air_dossier_full_id_note" = "Полный ID придёт, когда собеседник будет в сети с обновлённым Khandaq.";
 "air_dossier_key_title" = "Ключ";
 "air_dossier_link_direct" = "Напрямую, без ретранслятора.";
 "air_dossier_link_none" = "Связи сейчас нет. Сообщения подождут в пути и уйдут сами.";
@@ -994,6 +995,9 @@
 "air_nc_verdict_left" = "Осталось %d знаков.";
 "air_nc_verdict_bad" = "Проверка не сошлась: в ID опечатка или он скопирован не целиком. Скопируйте его ещё раз.";
 "air_nc_verdict_own" = "Это ваш собственный ID: его отправляют собеседнику, а не добавляют.";
+"air_nc_key_own" = "Это ваш собственный ключ.";
+"air_nc_key_contact_format" = "«%@» есть в ваших контактах.";
+"air_nc_key_unknown" = "Это ключ, а не ID: в ID Khandaq 76 символов. Попросите у собеседника его ID или нажмите на нём в группе «Добавить в контакты».";
 "air_nc_verdict_contact_format" = "%@ уже в контактах.";
 "air_nc_verdict_they_asked" = "Этот человек уже прислал вам запрос. Он ждёт в «Запросах».";
 "air_nc_verdict_blocked" = "Этот ключ заблокирован на этом устройстве. Запрос снимет блокировку.";
@@ -1108,7 +1112,7 @@
 "air_group_write_privately" = "Написать лично";
 "air_group_add_contact" = "Добавить в контакты";
 "air_group_member_key_copied" = "Ключ скопирован";
-"air_group_contact_offline_format" = "%@ не в сети в этой группе: попросите ещё раз, когда вернётся";
+"air_group_contact_waiting_format" = "Запрос уйдёт, когда «%1$@» снова появится в группе «%2$@».";
 "air_group_contact_request_sent_format" = "Запрос отправлен: %@ появится в контактах, когда примет его";
 "air_group_contact_now_format" = "%@ теперь в ваших контактах";
 "air_group_contact_failed" = "Запрос не ушёл: попробуйте ещё раз";

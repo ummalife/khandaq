@@ -4062,7 +4062,7 @@ extension ChatPrivateController {
         let strip = content.strip.online.map { $0 ? "1" : "0" }.joined()
         return [content.name, content.statusMessage, content.linkText, strip, String(content.strip.nowHour),
                 String(content.nowOnline), content.bestHours, content.notifications, content.verification,
-                String(content.photo != nil)].joined(separator: "|")
+                String(content.photo != nil), content.copy.text].joined(separator: "|")
     }
 
     fileprivate func dossierContent(for friend: OCTFriend) -> AirDossierContent {
@@ -4124,7 +4124,8 @@ extension ChatPrivateController {
                 muted: AirLocalStore.shared.isMuted(publicKey: friend.publicKey),
                 verification: verification,
                 isVerified: verifiedAt != nil,
-                key: friend.publicKey)
+                key: friend.publicKey,
+                address: friend.address)
     }
 
     fileprivate func wireDossier(_ dossier: AirDossierView) {
@@ -4150,9 +4151,11 @@ extension ChatPrivateController {
             guard let friend = self?.friend, !friend.isInvalidated else {
                 return
             }
-            UIPasteboard.general.string = friend.publicKey
+            // KHANDAQ (29.11.2026, DESIGN-contact-ids.md §2): their whole ID once it is known, else their key.
+            let copy = AirContactCopy.of(address: friend.address, publicKey: friend.publicKey)
+            UIPasteboard.general.string = copy.text
             UINotificationFeedbackGenerator().notificationOccurred(.success)
-            UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, String(localized: "air_dossier_key_copied"))
+            UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, copy.done)
         }
         dossier.onShowQR = { [weak self] in
             self?.showKeyQR()

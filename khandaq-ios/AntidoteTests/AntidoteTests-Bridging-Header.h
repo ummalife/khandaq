@@ -110,6 +110,16 @@
 - (NSArray<OCTMessageAbstract *> *)groupMessagesForHistorySyncInChat:(OCTChat *)chat;
 - (NSArray<NSData *> *)groupHistorySyncPacketsForGroupNumber:(uint32_t)groupNumber
                                          packetFromMessage:(NSData *(^)(OCTMessageAbstract *message))packetBlock;
+// 29.11.2026 (DESIGN-contact-ids.md §3): a private message of a group as objcTox stores one, ours or theirs.
+- (OCTMessageAbstract *)addGroupPrivateMessageWithText:(NSString *)text
+                                                  type:(OCTToxMessageType)type
+                                                  chat:(OCTChat *)chat
+                                                peerId:(uint32_t)peerId
+                                              peerName:(NSString *)peerName
+                                         counterpartyId:(uint32_t)counterpartyId
+                                    counterpartyPubkey:(NSString *)counterpartyPubkey
+                                             messageId:(OCTToxMessageId)messageId
+                                              isOutgoing:(BOOL)isOutgoing;
 @end
 
 // 26.11.2026 (DESIGN-group-contacts-private-mentions.md): the builder of the group history sync's packets, which
@@ -162,11 +172,25 @@
 @interface OCTGroupContactPendingOffer : NSObject
 @property (nonatomic, copy, readonly) NSString *memberPublicKeyHex;
 @property (nonatomic, copy, readonly) NSString *nonceHex;
+// 29.11.2026 (DESIGN-contact-ids.md §3): an offer to a member who is not online in the group waits for them.
+@property (nonatomic, copy, readonly) NSString *memberName;
+@property (nonatomic, assign, readonly) NSTimeInterval sentAt;
+@property (nonatomic, assign, readonly) BOOL waiting;
 - (instancetype)initWithGroupChatIdHex:(NSString *)groupChatIdHex
                     memberPublicKeyHex:(NSString *)memberPublicKeyHex
                             memberName:(NSString *)memberName
                               nonceHex:(NSString *)nonceHex
                                 sentAt:(NSTimeInterval)sentAt;
+- (instancetype)initWithGroupChatIdHex:(NSString *)groupChatIdHex
+                    memberPublicKeyHex:(NSString *)memberPublicKeyHex
+                            memberName:(NSString *)memberName
+                              nonceHex:(NSString *)nonceHex
+                                sentAt:(NSTimeInterval)sentAt
+                               waiting:(BOOL)waiting;
+@end
+
+@interface OCTGroupContactLink : NSObject
+- (instancetype)initWithContactPublicKeyHex:(NSString *)contactPublicKeyHex contactAddressHex:(NSString *)contactAddressHex;
 @end
 
 @interface OCTGroupContactStore : NSObject
@@ -177,6 +201,41 @@
                                                  nonceHex:(NSString *)nonceHex
                                                        at:(NSTimeInterval)now;
 - (OCTGroupContactPendingOffer *)takePendingOfferWithNonceHex:(NSString *)nonceHex at:(NSTimeInterval)now;
+// 29.11.2026 (DESIGN-contact-ids.md §3): the offers that wait. The array is untyped: its offers are of the app's copy
+// of the class (OCTGroupPendingLeaves says why), so the tests read them by key.
+- (OCTGroupContactPendingOffer *)pendingOfferToMember:(NSString *)memberPublicKeyHex
+                                              inGroup:(NSString *)groupChatIdHex
+                                                   at:(NSTimeInterval)now
+    NS_SWIFT_NAME(pendingOffer(toMember:inGroup:at:));
+- (NSArray *)pendingOffersInGroup:(NSString *)groupChatIdHex at:(NSTimeInterval)now NS_SWIFT_NAME(pendingOffers(inGroup:at:));
+- (BOOL)markWaitingOfferSentToMember:(NSString *)memberPublicKeyHex
+                             inGroup:(NSString *)groupChatIdHex
+                            nonceHex:(NSString *)nonceHex
+                              sentAt:(NSTimeInterval)sentAt
+    NS_SWIFT_NAME(markWaitingOfferSent(toMember:inGroup:nonceHex:sentAt:));
+- (void)removeWaitingOffersInGroup:(NSString *)groupChatIdHex NS_SWIFT_NAME(removeWaitingOffers(inGroup:));
+// A member who is a contact: their contact's key and the ID the exchange brought.
+- (void)saveLink:(OCTGroupContactLink *)link forMember:(NSString *)memberPublicKeyHex inGroup:(NSString *)groupChatIdHex
+    NS_SWIFT_NAME(saveLink(_:forMember:inGroup:));
+@end
+
+// 29.11.2026 (DESIGN-contact-ids.md §1): our whole ID to a contact in the friend packet 161, and the ID of a contact
+// that Copy puts, kept when theirs comes. objcTox is unchanged by these declarations.
+extern const uint8_t kOCTContactIdPacketId;
+extern const NSUInteger kOCTContactIdPacketLength;
+
+@interface OCTContactIdPacket : NSObject
++ (NSData *)packetWithAddressHex:(NSString *)addressHex NS_SWIFT_NAME(packet(addressHex:));
++ (NSString *)addressHexFromBytes:(const uint8_t *)bytes length:(size_t)length senderPublicKeyHex:(NSString *)senderPublicKeyHex
+    NS_SWIFT_NAME(addressHex(bytes:length:senderPublicKeyHex:));
+@end
+
+@interface OCTSubmanagerFriendsImpl : NSObject
+- (BOOL)keepContactAddressHex:(NSString *)addressHex NS_SWIFT_NAME(keepContactAddress(_:));
+- (void)tox:(id)tox friendContactAddress:(NSString *)addressHex friendNumber:(OCTToxFriendNumber)friendNumber
+    NS_SWIFT_NAME(receiveContactAddress(tox:addressHex:friendNumber:));
+- (void)tox:(id)tox friendConnectionStatusChanged:(OCTToxConnectionStatus)status friendNumber:(OCTToxFriendNumber)friendNumber
+    NS_SWIFT_NAME(friendConnectionChanged(tox:status:friendNumber:));
 @end
 
 // Tester 21.11 (8256/8261): the group messages deleted on this device, which the history sync and a resend do not

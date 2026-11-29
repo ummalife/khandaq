@@ -25,7 +25,8 @@ typedef NS_ENUM(uint8_t, OCTGroupContactPacketKind) {
 typedef NS_ENUM(NSInteger, OCTGroupContactOfferResult) {
     /// The offer went: the member is a contact once they accept it.
     OCTGroupContactOfferResultSent = 0,
-    /// The member is not online in the group now, or the group is not connected: nothing went.
+    /// The member is not online in the group now, or the group is not connected: nothing went, and the offer waits for
+    /// them to be back there (DESIGN-contact-ids.md §3, 29.11.2026).
     OCTGroupContactOfferResultMemberOffline = 1,
     /// The member is one of your contacts already.
     OCTGroupContactOfferResultAlreadyContact = 2,

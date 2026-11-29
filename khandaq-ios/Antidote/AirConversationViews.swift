@@ -1455,6 +1455,13 @@ struct AirDossierContent {
     let verification: String
     let isVerified: Bool
     let key: String
+    /// KHANDAQ (29.11.2026, DESIGN-contact-ids.md §2): the contact's whole ID once it is known (OCTFriend.address).
+    var address: String? = nil
+
+    /// What Copy puts: the ID once it is known, else the key with the line that says the ID is to come.
+    var copy: AirContactCopy {
+        return AirContactCopy.of(address: address, publicKey: key)
+    }
 }
 
 /// The contact dossier, unfolded from the header over the conversation: the link, the last day, the
@@ -1652,16 +1659,22 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
         keyLabel.accessibilityLabel = String(localized: "air_dossier_key_title")
         keyLabel.accessibilityValue = AirKeyFormat.groups(model.key).joined(separator: " ")
         keyLabel.accessibilityIdentifier = "air.chat.dossier.key"
-        let copy = AirButton(style: .normal, title: String(localized: "air_dossier_copy_key"), icon: "copy")
+        // "Copy ID" once the contact's whole ID is known, else "Copy key" with the line below; the QR code stays on
+        // the key (DESIGN-contact-ids.md §2).
+        let copyModel = model.copy
+        let copy = AirButton(style: .normal, title: copyModel.button, icon: "copy")
         copy.accessibilityIdentifier = "air.chat.dossier.copy"
         copy.addTarget(self, action: #selector(copyTapped), for: .touchUpInside)
         let qr = AirButton(style: .normal, title: String(localized: "air_dossier_qr"), icon: "scan")
         qr.accessibilityIdentifier = "air.chat.dossier.qr"
         qr.addTarget(self, action: #selector(qrTapped), for: .touchUpInside)
-        content.addArrangedSubview(section(title: String(localized: "air_dossier_key_title"), views: [
-            keyLabel,
-            buttonRow([copy, qr]),
-        ]))
+        var keyViews: [UIView] = [keyLabel, buttonRow([copy, qr])]
+        if let note = copyModel.note {
+            let line = noteLabel(note)
+            line.accessibilityIdentifier = "air.chat.dossier.copy.note"
+            keyViews.append(line)
+        }
+        content.addArrangedSubview(section(title: String(localized: "air_dossier_key_title"), views: keyViews))
 
         let attachments = AirButton(style: .normal, title: String(localized: "attachments_title"), icon: "paperclip")
         attachments.accessibilityIdentifier = "air.chat.dossier.attachments"

@@ -896,6 +896,7 @@
 "air_dossier_day_title" = "آخر 24 ساعة";
 "air_dossier_files_title" = "الملفات";
 "air_dossier_key_copied" = "تم نسخ المفتاح";
+"air_dossier_full_id_note" = "سيصل المعرّف الكامل عندما يكون متصلًا بإصدار حديث من Khandaq.";
 "air_dossier_key_title" = "المفتاح";
 "air_dossier_link_direct" = "مباشرةً، بلا خادم وسيط.";
 "air_dossier_link_none" = "لا اتصال الآن. ستنتظر الرسائل في الطريق وتُرسل تلقائيًا.";
@@ -981,6 +982,9 @@
 "air_nc_verdict_left" = "بقي %d رمز.";
 "air_nc_verdict_bad" = "لم يتطابق التحقق: في المعرّف خطأ أو لم يُنسخ كاملًا. انسخه مرة أخرى.";
 "air_nc_verdict_own" = "هذا معرّفك أنت: تُرسله إلى الآخرين ولا تضيفه.";
+"air_nc_key_own" = "هذا مفتاحك أنت.";
+"air_nc_key_contact_format" = "«%@» ضمن جهات اتصالك.";
+"air_nc_key_unknown" = "هذا مفتاح وليس معرّفًا: معرّف Khandaq من 76 حرفًا. اطلب منه معرّفه، أو استخدم «إضافة إلى جهات الاتصال» عليه في مجموعة.";
 "air_nc_verdict_contact_format" = "%@ موجود في جهات الاتصال.";
 "air_nc_verdict_they_asked" = "أرسل إليك هذا الشخص طلبًا بالفعل، وهو ينتظر في «الطلبات».";
 "air_nc_verdict_blocked" = "هذا المفتاح محظور على هذا الجهاز. إرسال الطلب يرفع الحظر.";
@@ -1095,7 +1099,7 @@
 "air_group_write_privately" = "راسله على انفراد";
 "air_group_add_contact" = "إضافة إلى جهات الاتصال";
 "air_group_member_key_copied" = "نُسخ المفتاح";
-"air_group_contact_offline_format" = "%@ غير متصل في هذه المجموعة: اطلب مرة أخرى عند عودته";
+"air_group_contact_waiting_format" = "سيُرسل الطلب عندما يعود «%1$@» إلى المجموعة «%2$@».";
 "air_group_contact_request_sent_format" = "أُرسل الطلب: سيصبح %@ في جهات اتصالك عندما يقبله";
 "air_group_contact_now_format" = "أصبح %@ في جهات اتصالك";
 "air_group_contact_failed" = "لم يُرسل الطلب: حاول مرة أخرى";

@@ -907,6 +907,7 @@
 "air_dossier_day_title" = "Last 24 hours";
 "air_dossier_files_title" = "Files";
 "air_dossier_key_copied" = "Key copied";
+"air_dossier_full_id_note" = "Their full ID comes when they are online with an up-to-date Khandaq.";
 "air_dossier_key_title" = "Key";
 "air_dossier_link_direct" = "Direct, with no relay.";
 "air_dossier_link_none" = "No link right now. Messages wait in transit and go on their own.";
@@ -992,6 +993,9 @@
 "air_nc_verdict_left" = "%d characters left.";
 "air_nc_verdict_bad" = "The check does not match: the ID has a typo or was not copied whole. Copy it again.";
 "air_nc_verdict_own" = "This is your own ID: you send it to others, you do not add it.";
+"air_nc_key_own" = "This is your own key.";
+"air_nc_key_contact_format" = "«%@» is in your contacts.";
+"air_nc_key_unknown" = "This is a key, not an ID: a Khandaq ID has 76 characters. Ask them for their ID, or use Add to contacts on them in a group.";
 "air_nc_verdict_contact_format" = "%@ is already in your contacts.";
 "air_nc_verdict_they_asked" = "This person has already sent you a request. It is waiting in Requests.";
 "air_nc_verdict_blocked" = "This key is blocked on this device. Sending the request lifts the block.";
@@ -1106,7 +1110,7 @@
 "air_group_write_privately" = "Write privately";
 "air_group_add_contact" = "Add to contacts";
 "air_group_member_key_copied" = "Key copied";
-"air_group_contact_offline_format" = "%@ is offline in this group: ask again when they are back";
+"air_group_contact_waiting_format" = "The request goes when «%1$@» is back in «%2$@».";
 "air_group_contact_request_sent_format" = "Request sent: %@ will be in your contacts once they accept";
 "air_group_contact_now_format" = "%@ is now in your contacts";
 "air_group_contact_failed" = "The request did not go out: try again";

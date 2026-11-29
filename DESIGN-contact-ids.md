@@ -127,8 +127,10 @@ packets (`net_crypto.h`), 1 to 1373 bytes.
 | 190     | BE      | push previews                                                  | A, i           | A, i            |
 | 191     | BF      | reply carried by a file                                        | A, i, D        | A, i, D         |
 | **161** | **A1**  | **our ID to a contact (this contract)**                        | A, i, D        | A, i, D         |
+| 162     | A2      | a member of a group, to the contact who invited them (DESIGN-group-invite-members.md) | A, i, D | A, i, D |
 
-Free everywhere before this contract: 160 to 169, 171, 173 and 174. 160 is the filler of toxcore's
+Free everywhere before this contract: 160 to 169, 171, 173 and 174 (162 is taken since, by
+DESIGN-group-invite-members.md). 160 is the filler of toxcore's
 own `lossless_packet_test`; 171, 173 and 174 sit inside the 170 to 183 block of TRIfA and ToxProxy,
 which upstream may extend. 161 is the first id clear of both.
 

@@ -78,6 +78,24 @@ enum class FileKind
 FileKind fileKindOf(const QString& fileName);
 
 /**
+ * KHANDAQ (inbox #44): how long after a photo or a video a text of its author may come and still be
+ * its caption, on both phones (ChatCaptionHelper on Android, ChatGroupController.isCaption on iOS).
+ */
+constexpr qint64 captionWindowMs = 5000;
+
+/**
+ * KHANDAQ (inbox #44): whether the text right after a file in the transcript is that file's
+ * caption, by the rule of both phones: the file is a photo or a video (fileKindOf), the text has
+ * the same author (RunKey::author) and came 0 to captionWindowMs after it, and it has words of
+ * its own (plainMessageBody) that are no shared place (messageLocation). A phone draws a caption
+ * inside the photo's bubble; the transcript keeps it an entry of its own, for a reply, an edit and
+ * a copy, in the run of its photo: the author is not named again over it.
+ * @param raw The text as it came, with any reply header and block of mentions
+ */
+bool isCaption(const RunKey& file, const QString& fileName, const RunKey& text,
+               const QString& raw);
+
+/**
  * The folder voice notes go to, in the data folder of the app (appDataDir): they are listened to,
  * not kept as files, so they come there without the question where to save them.
  */

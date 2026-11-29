@@ -683,6 +683,7 @@ void TestCore::group_file_goes_to_a_member_in_the_core_loop()
     QSignalSpy progress(alice.get(), &Core::groupFileSendProgress);
     QSignalSpy sent(alice.get(), &Core::groupFileSent);
     QSignalSpy failed(alice.get(), &Core::groupFileSendFailed);
+    QSignalSpy offered(alice.get(), &Core::groupFileOffered);
     QVERIFY(alice->sendGroupFileFromPath(group, QStringLiteral("photos.zip"), path));
     QCOMPARE(started.count(), 1);
     const QByteArray fileId = started.at(0).at(4).toByteArray();
@@ -698,6 +699,10 @@ void TestCore::group_file_goes_to_a_member_in_the_core_loop()
     QVERIFY(progress.last().at(1).toLongLong() < size);
     QCOMPARE(waiting.count(), 0);
     QCOMPARE(failed.count(), 0);
+    // KHANDAQ (inbox #44): its BEGIN went once, which its caption waits for.
+    QCOMPARE(offered.count(), 1);
+    QCOMPARE(offered.at(0).at(0).toInt(), group);
+    QCOMPARE(offered.at(0).at(1).toByteArray(), fileId);
 }
 
 void TestCore::a_file_of_one_packet_waits_for_a_member_and_goes_once_one_comes()
@@ -720,10 +725,15 @@ void TestCore::a_file_of_one_packet_waits_for_a_member_and_goes_once_one_comes()
     QSignalSpy waiting(alice.get(), &Core::groupFileSendWaiting);
     QSignalSpy sent(alice.get(), &Core::groupFileSent);
     QSignalSpy failed(alice.get(), &Core::groupFileSendFailed);
-    QVERIFY(alice->sendGroupFile(group, QStringLiteral("note.txt"), path, note));
+    QSignalSpy offered(alice.get(), &Core::groupFileOffered);
+    // KHANDAQ (inbox #44): the words of its Send wait for it by the id it waits as.
+    QByteArray queued;
+    QVERIFY(alice->sendGroupFile(group, QStringLiteral("note.txt"), path, note, QString(),
+                                 &queued));
     QCOMPARE(sent.count(), 0);
     QCOMPARE(started.count(), 1);
     const QByteArray fileId = started.at(0).at(4).toByteArray();
+    QCOMPARE(queued, fileId);
 
     // Turns of the loop go by while she is alone, and the file waits.
     QTRY_VERIFY_WITH_TIMEOUT(waiting.count() >= 1, connected_message_wait);
@@ -746,11 +756,15 @@ void TestCore::a_file_of_one_packet_waits_for_a_member_and_goes_once_one_comes()
     QCOMPARE(waiting.last().at(1).toBool(), false);
     QCOMPARE(failed.count(), 0);
 
-    QVERIFY(alice->sendGroupFile(group, QStringLiteral("note.txt"), path, note));
+    QVERIFY(alice->sendGroupFile(group, QStringLiteral("note.txt"), path, note, QString(),
+                                 &queued));
     QCOMPARE(sent.count(), 2);
     QVERIFY(sent.at(1).at(4).toByteArray() != fileId);
     QCOMPARE(started.count(), 1);
     QCOMPARE(failed.count(), 0);
+    // Each went whole: no BEGIN, and the words after the one that went at once wait for none.
+    QVERIFY(queued.isEmpty());
+    QCOMPARE(offered.count(), 0);
 }
 
 void TestCore::a_group_being_left_takes_no_text()

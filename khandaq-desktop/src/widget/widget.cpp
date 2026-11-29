@@ -1023,6 +1023,7 @@ void Widget::onCoreChanged(Core& core_)
     connect(core, &Core::groupFileSendStarted, this, &Widget::onGroupFileSendStarted);
     connect(core, &Core::sentGroupFileWanted, this, &Widget::onSentGroupFileWanted);
     connect(core, &Core::groupFileSendProgress, this, &Widget::onGroupFileSendProgress);
+    connect(core, &Core::groupFileOffered, this, &Widget::onGroupFileOffered);
     connect(core, &Core::groupFileSendWaiting, this, &Widget::onGroupFileSendWaiting);
     connect(core, &Core::groupFileSendFailed, this, &Widget::onGroupFileSendFailed);
     connect(core, &Core::groupFileArrivalStarted, this, &Widget::onGroupFileArrivalStarted);
@@ -3841,6 +3842,10 @@ void Widget::onGroupFileSent(int groupnumber, const QString& fileName, const QSt
         file.progress.addSample(file.progress.getFileSize(), QTime::currentTime());
         file.status = ToxFile::FINISHED;
         updateGroupFileInChatLog(sentTo, core->getSelfPublicKey(), file);
+        // KHANDAQ (inbox #44): a caption that still waits for it goes.
+        if (const auto dispatcher = groupMessageDispatchers.value(sentTo)) {
+            dispatcher->fileEnded(fileId);
+        }
         return;
     }
 
@@ -3920,6 +3925,18 @@ void Widget::onGroupFileSendProgress(const QByteArray& fileId, qint64 bytesSent)
     }
     sending->file.progress.addSample(static_cast<uint64_t>(bytesSent), QTime::currentTime());
     updateGroupFileInChatLog(sending->groupId, core->getSelfPublicKey(), sending->file);
+    // KHANDAQ (inbox #44): the files of the group go: a caption waits on for its own file.
+    if (const auto dispatcher = groupMessageDispatchers.value(sending->groupId)) {
+        dispatcher->filesMoved();
+    }
+}
+
+void Widget::onGroupFileOffered(int groupnumber, const QByteArray& fileId)
+{
+    const GroupId& groupId = groupList->id2Key(groupnumber);
+    if (const auto dispatcher = groupMessageDispatchers.value(groupId)) {
+        dispatcher->fileOffered(fileId);
+    }
 }
 
 void Widget::onGroupFileSendWaiting(const QByteArray& fileId, bool waiting)
@@ -3953,6 +3970,10 @@ void Widget::onGroupFileSendFailed(const QByteArray& fileId)
     // The history keeps it as not sent; the entry says so.
     file.status = ToxFile::BROKEN;
     updateGroupFileInChatLog(sentTo, core->getSelfPublicKey(), file);
+    // KHANDAQ (inbox #44): its caption goes all the same, as words of their own.
+    if (const auto dispatcher = groupMessageDispatchers.value(sentTo)) {
+        dispatcher->fileEnded(fileId);
+    }
 }
 
 void Widget::onGroupFileArrivalStarted(int groupnumber, const ToxPk& sender,

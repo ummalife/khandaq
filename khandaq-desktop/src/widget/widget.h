@@ -269,6 +269,8 @@ public slots:
                                 qint64 fileSize, const QByteArray& fileId,
                                 const QString& replyHeader);
     void onGroupFileSendProgress(const QByteArray& fileId, qint64 bytesSent);
+    /** KHANDAQ (inbox #44): the BEGIN of our file went: the caption that waits for it goes. */
+    void onGroupFileOffered(int groupnumber, const QByteArray& fileId);
     /**
      * KHANDAQ (0.2.60): a member asks for chunks of a group file the node does not hold: the
      * history says whether it is ours and may still go (Core::restoreSentGroupFile).

@@ -18,6 +18,7 @@
 */
 
 #include "airmedia.h"
+#include "src/model/air/airlocation.h"
 
 #include <QDateTime>
 #include <QDir>
@@ -186,6 +187,24 @@ FileKind fileKindOf(const QString& fileName)
         return FileKind::Video;
     }
     return photos.contains(extension) ? FileKind::Photo : FileKind::File;
+}
+
+bool isCaption(const RunKey& file, const QString& fileName, const RunKey& text, const QString& raw)
+{
+    if (file.isText || !text.isText || file.author != text.author || !file.date.isValid()
+        || !text.date.isValid()) {
+        return false;
+    }
+    const FileKind kind = fileKindOf(fileName);
+    if (kind != FileKind::Photo && kind != FileKind::Video) {
+        return false;
+    }
+    const qint64 apart = file.date.msecsTo(text.date);
+    if (apart < 0 || apart > captionWindowMs) {
+        return false;
+    }
+    Location place;
+    return !messageLocation(raw, place) && !plainMessageBody(raw).trimmed().isEmpty();
 }
 
 QString voiceNoteFolder(const QString& appDataDir)

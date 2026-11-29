@@ -32,6 +32,8 @@
 
 #include <cstdint>
 #include <deque>
+#include <functional>
+#include <vector>
 
 class IGroupSettings;
 
@@ -58,16 +60,45 @@ public:
      * graces in all: a stream of joins does not hold the texts that wait back for good.
      */
     static constexpr int joinGraceLimit = 5;
+    /**
+     * KHANDAQ (inbox #44): how long a caption waits for the offer of its file while none of our
+     * files of the group moves (it waits for a member, or stopped), and how long at the most while
+     * the files before it go, as Android's OutgoingAttachmentQueue waits.
+     */
+    static constexpr int captionStillMs = 90 * 1000;
+    static constexpr int captionLongestMs = 30 * 60 * 1000;
 
     GroupMessageDispatcher(Group& g_, MessageProcessor processor, ICoreIdHandler& idHandler,
                            ICoreGroupMessageSender& messageSender,
-                           const IGroupSettings& groupSettings, int graceMs = joinGraceMs);
+                           const IGroupSettings& groupSettings, int graceMs = joinGraceMs,
+                           int stillMs = captionStillMs, int longestMs = captionLongestMs);
 
     std::pair<DispatchedMessageId, DispatchedMessageId> sendMessage(bool isAction,
                                                                     QString const& content) override;
 
     std::pair<DispatchedMessageId, DispatchedMessageId> sendExtendedMessage(const QString& content,
                             ExtensionSet extensions) override;
+    /**
+     * KHANDAQ (inbox #44, #47): the caption of a file of ours whose BEGIN goes later, from the
+     * loop of the node. A member draws the file's entry from its BEGIN and takes a text of its
+     * author that comes 0 to 5 s after it for its caption (Air::isCaption); words sent at once came
+     * before the photo, long before it for a file that waits its turn. Shown at once, and waiting
+     * (messageSent, as the phones write the caption's row with the photo), each part goes once
+     * fileOffered names that file; or once the file ended without one (fileEnded); or once none of
+     * our files of the group moved for the still time (filesMoved), or the longest time passed.
+     * Other texts do not wait for it, as on the phones; behind texts that wait it waits as one
+     * written then. No fileId sends it as sendMessage does.
+     */
+    std::pair<DispatchedMessageId, DispatchedMessageId>
+    sendCaption(bool isAction, const QString& content, const QByteArray& fileId) override;
+    /** KHANDAQ (inbox #44): the BEGIN of our file went (Core::groupFileOffered). */
+    void fileOffered(const QByteArray& fileId);
+    /** KHANDAQ (inbox #44): our file went whole, or failed (Core::groupFileSent, groupFileSendFailed). */
+    void fileEnded(const QByteArray& fileId);
+    /** KHANDAQ (inbox #44): a file of ours moved in the group (Core::groupFileSendProgress). */
+    void filesMoved();
+    /** KHANDAQ (inbox #44): how many captions wait for the offer of their file. */
+    size_t heldCaptions() const;
     void onMessageReceived(ToxPk const& sender, bool isAction, QString const& content,
                            uint32_t wireId = 0);
     /**
@@ -93,10 +124,23 @@ private:
         Message message;
     };
 
+    /** KHANDAQ (inbox #44): the parts of a caption, shown, that wait for the offer of fileId. */
+    struct HeldCaption
+    {
+        QByteArray fileId;
+        std::vector<WaitingText> parts;
+        QElapsedTimer since;
+    };
+
     /** Hands the text to toxcore; one that went gets the id toxcore gave it. */
     ICoreGroupMessageSender::SendResult send(Message& message);
     /** Sends the texts that wait, in order, until the group takes no more. */
     void sendWaiting();
+    /**
+     * KHANDAQ (inbox #44): the held captions for which released says so go, in the order they
+     * were written, as texts written now: behind the texts that wait, if any.
+     */
+    void releaseCaptions(const std::function<bool(const HeldCaption&)>& released);
     /** Marks a message whose mention block names the key the group knows us by as a mention. */
     void markMentionOfUs(Message& message) const;
 
@@ -112,4 +156,9 @@ private:
     QElapsedTimer graceBegan;
     /** Whether the peer list last had someone else in it: the first one to come has the grace. */
     bool someoneElse = false;
+    /** KHANDAQ (inbox #44): the captions that wait for their file's offer, in the order written. */
+    std::deque<HeldCaption> captions;
+    /** Runs out once none of our files of the group moved for the still time (filesMoved). */
+    QTimer captionStillTimer;
+    int captionLongest;
 };

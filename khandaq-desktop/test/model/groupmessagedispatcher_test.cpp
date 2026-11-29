@@ -169,6 +169,13 @@ private slots:
     void whatWaitsFailsWhenTheGroupIsLeft();
     void aMemberWhoJoinsInTheGraceHasItInFull();
     void aStreamOfJoinsDoesNotHoldWhatWaitsForGood();
+    void aCaptionWaitsForTheOfferOfItsFile();
+    void otherTextsDoNotWaitForACaption();
+    void aCaptionGoesWhenItsFileEndsWithoutAnOffer();
+    void aCaptionGoesAloneOnceNothingMoves();
+    void aCaptionWaitsNoLongerThanTheLongestTime();
+    void aCaptionTheGroupDoesNotTakeWaitsInTurn();
+    void aHeldCaptionFailsWhenTheGroupIsLeft();
 
     void onMessageSent(DispatchedMessageId id, Message message)
     {
@@ -770,6 +777,156 @@ void TestGroupMessageDispatcher::aStreamOfJoinsDoesNotHoldWhatWaitsForGood()
     }
     QCOMPARE(messageSender->sentTexts, texts({"Hello"}));
     QVERIFY(outgoingMessages.empty());
+}
+
+/**
+ * @brief KHANDAQ (inbox #44, #47): the words sent with a file whose BEGIN goes later, from the loop
+ * of the node, are shown at once and go once that BEGIN went: a member takes a text that comes
+ * right after a photo for its caption.
+ */
+void TestGroupMessageDispatcher::aCaptionWaitsForTheOfferOfItsFile()
+{
+    const QByteArray file = QByteArrayLiteral("file-1");
+    const auto caption = groupMessageDispatcher->sendCaption(false, "Our trip", file);
+    // Shown, and waiting: nothing went.
+    QCOMPARE(sentMessages.size(), size_t{1});
+    QCOMPARE(sentMessages.front().content, QStringLiteral("Our trip"));
+    QCOMPARE(outgoingMessages.size(), size_t{1});
+    QVERIFY(messageSender->sentTexts.empty());
+    QCOMPARE(groupMessageDispatcher->heldCaptions(), size_t{1});
+
+    // The BEGIN of another file does not let it go.
+    groupMessageDispatcher->fileOffered(QByteArrayLiteral("file-0"));
+    QVERIFY(messageSender->sentTexts.empty());
+
+    groupMessageDispatcher->fileOffered(file);
+    QCOMPARE(messageSender->sentTexts, texts({"Our trip"}));
+    QVERIFY(outgoingMessages.empty());
+    QCOMPARE(groupMessageDispatcher->heldCaptions(), size_t{0});
+    // It was shown without the id toxcore gave it as it went.
+    QCOMPARE(assignedWireIds.size(), size_t{1});
+    QCOMPARE(assignedWireIds.front().first, caption.first);
+    QVERIFY(brokenMessages.empty());
+
+    // It goes once.
+    groupMessageDispatcher->fileOffered(file);
+    groupMessageDispatcher->fileEnded(file);
+    QCOMPARE(messageSender->sentTexts.size(), size_t{1});
+}
+
+/**
+ * @brief KHANDAQ (inbox #44, #47): a text written while a caption waits goes at once, as on the
+ * phones; words sent with no file to wait for go as any text does.
+ */
+void TestGroupMessageDispatcher::otherTextsDoNotWaitForACaption()
+{
+    groupMessageDispatcher->sendCaption(false, "Our trip", QByteArrayLiteral("file-1"));
+    groupMessageDispatcher->sendMessage(false, "Later words");
+    QCOMPARE(messageSender->sentTexts, texts({"Later words"}));
+    groupMessageDispatcher->fileOffered(QByteArrayLiteral("file-1"));
+    QCOMPARE(messageSender->sentTexts, texts({"Later words", "Our trip"}));
+
+    groupMessageDispatcher->sendCaption(false, "No file", QByteArray());
+    QCOMPARE(messageSender->sentTexts, texts({"Later words", "Our trip", "No file"}));
+    QCOMPARE(groupMessageDispatcher->heldCaptions(), size_t{0});
+    QVERIFY(outgoingMessages.empty());
+}
+
+/**
+ * @brief KHANDAQ (inbox #44): a file that went whole, or failed, before its BEGIN was told lets its
+ * caption go.
+ */
+void TestGroupMessageDispatcher::aCaptionGoesWhenItsFileEndsWithoutAnOffer()
+{
+    groupMessageDispatcher->sendCaption(false, "Our trip", QByteArrayLiteral("file-1"));
+    groupMessageDispatcher->fileEnded(QByteArrayLiteral("file-1"));
+    QCOMPARE(messageSender->sentTexts, texts({"Our trip"}));
+    QVERIFY(outgoingMessages.empty());
+    QVERIFY(brokenMessages.empty());
+}
+
+/**
+ * @brief KHANDAQ (inbox #44): while none of our files of the group moves (they wait for a member,
+ * or stopped), a caption waits for the still time and then goes alone; a file that moves makes it
+ * wait the still time again.
+ */
+void TestGroupMessageDispatcher::aCaptionGoesAloneOnceNothingMoves()
+{
+    // Long enough for a busy machine to tell of a move within it.
+    constexpr int stillMs = 400;
+    GroupMessageDispatcher dispatcher(*g, *messageProcessor, *coreIdHandler, *messageSender,
+                                      *groupSettings, testGraceMs, stillMs, 60 * 1000);
+    QElapsedTimer sinceMoved;
+    qint64 wentAfterMovedMs = -1;
+    connect(&dispatcher, &GroupMessageDispatcher::messageComplete, this,
+            [&sinceMoved, &wentAfterMovedMs] { wentAfterMovedMs = sinceMoved.elapsed(); });
+    dispatcher.sendCaption(false, "Our trip", QByteArrayLiteral("file-1"));
+    QTest::qWait(stillMs / 3);
+    QVERIFY(messageSender->sentTexts.empty());
+
+    dispatcher.filesMoved();
+    sinceMoved.start();
+    QVERIFY(messageSender->sentTexts.empty());
+    QTRY_COMPARE_WITH_TIMEOUT(messageSender->sentTexts, texts({"Our trip"}), waitMs);
+    // A coarse timer may run out up to 5 % early.
+    QVERIFY(wentAfterMovedMs >= stillMs * 9 / 10);
+    QCOMPARE(dispatcher.heldCaptions(), size_t{0});
+}
+
+/**
+ * @brief KHANDAQ (inbox #44): files that keep moving keep a caption waiting for its own file, up to
+ * the longest time.
+ */
+void TestGroupMessageDispatcher::aCaptionWaitsNoLongerThanTheLongestTime()
+{
+    constexpr int longestMs = 1000;
+    GroupMessageDispatcher dispatcher(*g, *messageProcessor, *coreIdHandler, *messageSender,
+                                      *groupSettings, testGraceMs, 60 * 1000, longestMs);
+    dispatcher.sendCaption(false, "Our trip", QByteArrayLiteral("file-1"));
+    dispatcher.filesMoved();
+    QVERIFY(messageSender->sentTexts.empty());
+
+    QTest::qWait(longestMs + longestMs / 10);
+    QVERIFY(messageSender->sentTexts.empty());
+    dispatcher.filesMoved();
+    QCOMPARE(messageSender->sentTexts, texts({"Our trip"}));
+    QCOMPARE(dispatcher.heldCaptions(), size_t{0});
+}
+
+/**
+ * @brief KHANDAQ (inbox #44): a caption let go while the group takes no text waits as one written
+ * then: behind the texts that wait, in turn.
+ */
+void TestGroupMessageDispatcher::aCaptionTheGroupDoesNotTakeWaitsInTurn()
+{
+    messageSender->ready = false;
+    groupMessageDispatcher->sendMessage(false, "First");
+    groupMessageDispatcher->sendCaption(false, "Our trip", QByteArrayLiteral("file-1"));
+    groupMessageDispatcher->fileOffered(QByteArrayLiteral("file-1"));
+    QVERIFY(messageSender->sentTexts.empty());
+    QCOMPARE(groupMessageDispatcher->heldCaptions(), size_t{0});
+    QCOMPARE(outgoingMessages.size(), size_t{2});
+
+    memberJoins(*groupQuery, *g, *messageSender);
+    QTRY_COMPARE_WITH_TIMEOUT(messageSender->sentTexts.size(), size_t{2}, waitMs);
+    QCOMPARE(messageSender->sentTexts, texts({"First", "Our trip"}));
+    QVERIFY(outgoingMessages.empty());
+    QVERIFY(brokenMessages.empty());
+}
+
+/**
+ * @brief KHANDAQ (inbox #44): a caption that waits for its file fails with the texts that wait when
+ * the group is left.
+ */
+void TestGroupMessageDispatcher::aHeldCaptionFailsWhenTheGroupIsLeft()
+{
+    const auto caption =
+        groupMessageDispatcher->sendCaption(false, "Our trip", QByteArrayLiteral("file-1"));
+    groupMessageDispatcher->dropWaiting(true);
+    QCOMPARE(brokenMessages, (std::vector<DispatchedMessageId>{caption.first}));
+    QCOMPARE(groupMessageDispatcher->heldCaptions(), size_t{0});
+    groupMessageDispatcher->fileOffered(QByteArrayLiteral("file-1"));
+    QVERIFY(messageSender->sentTexts.empty());
 }
 
 // Cannot be guiless due to a settings instance in GroupMessageDispatcher

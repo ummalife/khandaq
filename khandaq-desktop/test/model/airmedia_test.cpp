@@ -101,6 +101,7 @@ class TestAirMedia : public QObject
 private slots:
     void aVoiceNoteIsKnownByItsWholeSuffixInAnyCase();
     void aFileIsKnownByItsKindFromItsName();
+    void aTextRightAfterAPhotoOfItsAuthorIsItsCaption();
     void aFileTakenInWithoutAskingGetsAFreeName();
     void aNameFromTheSenderStaysInItsFolder();
     void aFileThatComesIsWrittenToItsPartUntilWhole();
@@ -168,6 +169,47 @@ void TestAirMedia::aFileIsKnownByItsKindFromItsName()
     }
     QCOMPARE(Air::fileKindOf(QStringLiteral("Видео.mp4")), FileKind::Video);
     QCOMPARE(Air::fileKindOf(QStringLiteral("Фото.jpeg")), FileKind::Photo);
+}
+
+/**
+ * KHANDAQ (inbox #44): a text of the author of a photo or a video, 0 to 5 s after it, with words
+ * of its own and no place, is its caption, as both phones read one (ChatCaptionHelper,
+ * ChatGroupController.isCaption).
+ */
+void TestAirMedia::aTextRightAfterAPhotoOfItsAuthorIsItsCaption()
+{
+    const QDateTime at(QDate(2026, 11, 28), QTime(12, 0));
+    const QString bob = QStringLiteral("bob");
+    const QString photoName = QStringLiteral("IMG_0001.JPG");
+    const QString words = QStringLiteral("Our trip");
+    const Air::RunKey photo(bob, at, false);
+    const Air::RunKey soon(bob, at.addMSecs(1200));
+    QVERIFY(Air::isCaption(photo, photoName, soon, words));
+    QVERIFY(Air::isCaption(photo, QStringLiteral("clip.mp4"), soon, words));
+    QVERIFY(Air::isCaption(photo, photoName, Air::RunKey(bob, at), words));
+    QVERIFY(Air::isCaption(photo, photoName, Air::RunKey(bob, at.addMSecs(Air::captionWindowMs)),
+                           words));
+    const Air::RunKey ourPhoto(QString(), at, false);
+    QVERIFY(Air::isCaption(ourPhoto, photoName, Air::RunKey(QString(), at.addMSecs(30)), words));
+
+    // Too late, or before it.
+    QVERIFY(!Air::isCaption(photo, photoName,
+                            Air::RunKey(bob, at.addMSecs(Air::captionWindowMs + 1)), words));
+    QVERIFY(!Air::isCaption(photo, photoName, Air::RunKey(bob, at.addMSecs(-1)), words));
+    // Another author: another member, or we after them.
+    QVERIFY(!Air::isCaption(photo, photoName, Air::RunKey(QStringLiteral("alice"), at), words));
+    QVERIFY(!Air::isCaption(photo, photoName, Air::RunKey(QString(), at), words));
+    // A file of another kind, a voice note, a text before it, a file after it.
+    QVERIFY(!Air::isCaption(photo, QStringLiteral("plan.pdf"), soon, words));
+    QVERIFY(!Air::isCaption(photo, QStringLiteral("voice_3F9A2C71.file.m4a"), soon, words));
+    QVERIFY(!Air::isCaption(Air::RunKey(bob, at), photoName, soon, words));
+    QVERIFY(!Air::isCaption(photo, photoName, Air::RunKey(bob, at.addMSecs(1200), false), words));
+    // No words of its own, or a place, which shows its map.
+    QVERIFY(!Air::isCaption(photo, photoName, soon, QStringLiteral("  ")));
+    QVERIFY(!Air::isCaption(photo, photoName, soon,
+                            QStringLiteral("khandaq-location:55.75580,37.61730")));
+    // A time not known.
+    QVERIFY(!Air::isCaption(Air::RunKey(bob, QDateTime(), false), photoName, soon, words));
 }
 
 /**

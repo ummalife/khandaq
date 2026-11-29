@@ -28,21 +28,31 @@
 
 constexpr int GroupMessageDispatcher::joinGraceMs;
 constexpr int GroupMessageDispatcher::joinGraceLimit;
+constexpr int GroupMessageDispatcher::captionStillMs;
+constexpr int GroupMessageDispatcher::captionLongestMs;
 
 GroupMessageDispatcher::GroupMessageDispatcher(Group& g_, MessageProcessor processor_,
                                                ICoreIdHandler& idHandler_,
                                                ICoreGroupMessageSender& messageSender_,
-                                               const IGroupSettings& groupSettings_, int graceMs)
+                                               const IGroupSettings& groupSettings_, int graceMs,
+                                               int stillMs, int longestMs)
     : group(g_)
     , processor(processor_)
     , idHandler(idHandler_)
     , messageSender(messageSender_)
     , groupSettings(groupSettings_)
+    , captionLongest(longestMs)
 {
     processor.enableMentions();
     graceTimer.setSingleShot(true);
     graceTimer.setInterval(graceMs);
     connect(&graceTimer, &QTimer::timeout, this, &GroupMessageDispatcher::sendWaiting);
+    // KHANDAQ (inbox #44): nothing of ours moved for the still time: the captions go without
+    // their file's offer.
+    captionStillTimer.setSingleShot(true);
+    captionStillTimer.setInterval(stillMs);
+    connect(&captionStillTimer, &QTimer::timeout, this,
+            [this] { releaseCaptions([](const HeldCaption&) { return true; }); });
     // A member who joins, the group that connects: what waits may go now. The texts give the
     // member the grace first, and each member who joins in it has it in full too, up to
     // joinGraceLimit graces in all. The first member who comes into a group we were alone in has
@@ -150,14 +160,120 @@ void GroupMessageDispatcher::sendWaiting()
 void GroupMessageDispatcher::dropWaiting(bool broken)
 {
     graceTimer.stop();
+    captionStillTimer.stop();
     // Out of the queue before anyone hears of it.
     std::deque<WaitingText> dropped;
     dropped.swap(waiting);
+    std::deque<HeldCaption> droppedCaptions;
+    droppedCaptions.swap(captions);
     if (!broken) {
         return;
     }
+    for (const HeldCaption& caption : droppedCaptions) {
+        for (const WaitingText& part : caption.parts) {
+            emit messageBroken(part.id, BrokenMessageReason::unknown);
+        }
+    }
     for (const WaitingText& text : dropped) {
         emit messageBroken(text.id, BrokenMessageReason::unknown);
+    }
+}
+
+std::pair<DispatchedMessageId, DispatchedMessageId>
+GroupMessageDispatcher::sendCaption(bool isAction, const QString& content, const QByteArray& fileId)
+{
+    if (fileId.isEmpty()) {
+        return sendMessage(isAction, content);
+    }
+    const auto firstMessageId = nextMessageId;
+    auto lastMessageId = firstMessageId;
+    HeldCaption caption;
+    caption.fileId = fileId;
+    caption.since.start();
+    for (auto message : processor.processOutgoingMessage(isAction, content, ExtensionSet())) {
+        const auto messageId = nextMessageId++;
+        lastMessageId = messageId;
+        // It stands under its photo at once, and waits as a text the group does not take now.
+        emit messageSent(messageId, message);
+        caption.parts.push_back({messageId, message});
+    }
+    if (!caption.parts.empty()) {
+        captions.push_back(std::move(caption));
+        captionStillTimer.start();
+    }
+    return std::make_pair(firstMessageId, lastMessageId);
+}
+
+void GroupMessageDispatcher::fileOffered(const QByteArray& fileId)
+{
+    releaseCaptions([&fileId](const HeldCaption& caption) { return caption.fileId == fileId; });
+}
+
+void GroupMessageDispatcher::fileEnded(const QByteArray& fileId)
+{
+    // A file that went with no BEGIN told, or failed: its caption goes on its own.
+    fileOffered(fileId);
+}
+
+void GroupMessageDispatcher::filesMoved()
+{
+    if (captions.empty()) {
+        return;
+    }
+    // The files before its own go: it waits on, up to the longest time.
+    captionStillTimer.start();
+    const qint64 longest = captionLongest;
+    releaseCaptions(
+        [longest](const HeldCaption& caption) { return caption.since.elapsed() >= longest; });
+}
+
+size_t GroupMessageDispatcher::heldCaptions() const
+{
+    return captions.size();
+}
+
+void GroupMessageDispatcher::releaseCaptions(
+    const std::function<bool(const HeldCaption&)>& released)
+{
+    std::vector<WaitingText> parts;
+    for (auto it = captions.begin(); it != captions.end();) {
+        if (released(*it)) {
+            parts.insert(parts.end(), it->parts.begin(), it->parts.end());
+            it = captions.erase(it);
+        } else {
+            ++it;
+        }
+    }
+    if (captions.empty()) {
+        captionStillTimer.stop();
+    }
+    if (parts.empty()) {
+        return;
+    }
+    // As a text written now: the texts that wait go first, unless a member who just joined has
+    // the grace, and the caption waits behind them.
+    if (!waiting.empty() && !graceTimer.isActive()) {
+        sendWaiting();
+    }
+    using SendResult = ICoreGroupMessageSender::SendResult;
+    for (WaitingText& part : parts) {
+        const SendResult result =
+            waiting.empty() && !graceTimer.isActive() ? send(part.message) : SendResult::NotReady;
+        switch (result) {
+        case SendResult::Sent:
+            // Shown since it was written, without the id toxcore gave it now.
+            if (!part.message.wireId.isEmpty()) {
+                emit messageWireIdAssigned(part.id, part.message.wireId);
+            }
+            emit messageComplete(part.id);
+            break;
+        case SendResult::NotReady:
+            waiting.push_back(part);
+            break;
+        case SendResult::Failed:
+            emit messageBroken(part.id, BrokenMessageReason::unknown);
+            break;
+        }
     }
 }
 

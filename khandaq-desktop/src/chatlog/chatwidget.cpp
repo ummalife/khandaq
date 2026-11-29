@@ -2178,6 +2178,7 @@ size_t ChatWidget::applyEntryFlags()
 
     bool hasPrevious = false;
     Air::RunKey previous;
+    ChatLogIdx previousIdx{0};
     for (size_t position = 0; position < count; ++position) {
         ChatLine* line = (*chatLineStorage)[position].get();
         if (line->getLayout() == ChatLine::Layout::AirDay) {
@@ -2205,15 +2206,15 @@ size_t ChatWidget::applyEntryFlags()
         const ChatLogItem& item = chatLog.at(idx);
         const bool isSelf = item.getSender() == core.getSelfPublicKey();
         const ChatLogItem::ContentType type = item.getContentType();
-        const Air::RunKey key(isSelf ? QString() : item.getSender().toString(), item.getTimestamp(),
-                              type == ChatLogItem::ContentType::message);
+        const Air::RunKey key = runKeyOf(item);
         if (type != ChatLogItem::ContentType::systemMessage) {
             // KHANDAQ (beta ideas 2026-11-20): the entry under "Unread messages" names its author,
-            // as on iOS.
+            // as on iOS. KHANDAQ (inbox #44): a photo's caption stands in the photo's run.
             const bool underUnread = unreadMark && idx == unreadIdx;
             const bool shown = !notesChat
                                && (underUnread
-                                   || Air::startsRun(key, hasPrevious ? &previous : nullptr));
+                                   || (Air::startsRun(key, hasPrevious ? &previous : nullptr)
+                                       && !(hasPrevious && isCaptionOf(previousIdx, idx))));
             if (line->setAuthorShown(shown)) {
                 moved(position);
             }
@@ -2225,6 +2226,7 @@ size_t ChatWidget::applyEntryFlags()
             moved(position);
         }
         previous = key;
+        previousIdx = idx;
         hasPrevious = true;
     }
     closeDay();
@@ -2386,13 +2388,32 @@ bool ChatWidget::needsToHideName(ChatLogIdx idx, bool prevIdxRendered) const
     const auto& currentItem = chatLog.at(idx);
 
     // The run rule of the redesign: the same author on the same day, at most five minutes apart.
-    const auto keyOf = [this](const ChatLogItem& item) -> Air::RunKey {
-        const bool isSelf = item.getSender() == core.getSelfPublicKey();
-        return Air::RunKey(isSelf ? QString() : item.getSender().toString(), item.getTimestamp(),
-                           item.getContentType() == ChatLogItem::ContentType::message);
-    };
-    const Air::RunKey previous = keyOf(prevItem);
-    return !Air::startsRun(keyOf(currentItem), &previous);
+    // KHANDAQ (inbox #44): and the caption of a photo, in the photo's run.
+    const Air::RunKey previous = runKeyOf(prevItem);
+    return !Air::startsRun(runKeyOf(currentItem), &previous) || isCaptionOf(idx - 1, idx);
+}
+
+Air::RunKey ChatWidget::runKeyOf(const ChatLogItem& item) const
+{
+    const bool isSelf = item.getSender() == core.getSelfPublicKey();
+    return Air::RunKey(isSelf ? QString() : item.getSender().toString(), item.getTimestamp(),
+                       item.getContentType() == ChatLogItem::ContentType::message);
+}
+
+bool ChatWidget::isCaptionOf(ChatLogIdx fileIdx, ChatLogIdx idx) const
+{
+    const ChatLogItem& fileItem = chatLog.at(fileIdx);
+    const ChatLogItem& item = chatLog.at(idx);
+    if (fileItem.getContentType() != ChatLogItem::ContentType::fileTransfer
+        || item.getContentType() != ChatLogItem::ContentType::message) {
+        return false;
+    }
+    const Message& message = item.getContentAsMessage().message;
+    if (message.isAction || (groupChat && !chatLog.privateEntry(idx).isNull())) {
+        return false;
+    }
+    return Air::isCaption(runKeyOf(fileItem), fileItem.getContentAsFile().file.fileName,
+                          runKeyOf(item), message.content);
 }
 
 bool ChatWidget::shouldRenderMessage(ChatLogIdx idx) const

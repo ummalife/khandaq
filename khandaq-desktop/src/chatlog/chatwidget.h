@@ -341,6 +341,14 @@ private:
     void renderFile(const ChatMessage::AirLook& look, ToxFile file, QDateTime timestamp,
                     const Air::EntryMarks& marks, ChatLine::Ptr& chatMessage);
     bool needsToHideName(ChatLogIdx idx, bool prevIdxRendered) const;
+    /** The run rule of the redesign looks at the author, the time and the kind of an entry. */
+    Air::RunKey runKeyOf(const ChatLogItem& item) const;
+    /**
+     * KHANDAQ (inbox #44): whether the entry at idx is the caption of the file at fileIdx, the entry
+     * shown right before it (Air::isCaption): it stands in the run of the photo, its author not
+     * named again. An action, and a private message in the feed of a group, are no caption.
+     */
+    bool isCaptionOf(ChatLogIdx fileIdx, ChatLogIdx idx) const;
     ChatMessage::AirLook lookOf(ChatLogIdx idx, const ChatLogItem& item) const;
     Air::EntryStatus statusOf(const ChatLogItem& item) const;
     bool isCollapsedAt(ChatLogIdx idx) const;

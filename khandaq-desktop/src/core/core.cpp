@@ -4363,12 +4363,16 @@ void Core::askForMissingChunks(uint32_t groupId, uint32_t senderPeer, const QByt
  * @brief Send a file into an NGC group (single pkt 0x11 or chunked 0x12/0x13 for larger files).
  */
 bool Core::sendGroupFile(int groupId, const QString& fileName, const QString& localPath,
-                         const QByteArray& fileData, const QString& replyHeader)
+                         const QByteArray& fileData, const QString& replyHeader,
+                         QByteArray* queuedId)
 {
     QMutexLocker ml{&coreLoopLock};
 
+    if (queuedId != nullptr) {
+        queuedId->clear();
+    }
     if (fileData.isEmpty()) {
-        return sendGroupFileFromPath(groupId, fileName, localPath, replyHeader);
+        return sendGroupFileFromPath(groupId, fileName, localPath, replyHeader, queuedId);
     }
 
     if (static_cast<uint64_t>(fileData.size()) > KHANDAQ_MAX_FILE_TRANSFER_BYTES) {
@@ -4377,7 +4381,7 @@ bool Core::sendGroupFile(int groupId, const QString& fileName, const QString& lo
     }
 
     if (static_cast<size_t>(fileData.size()) > NGC_SINGLE_PKT_MAX_FILESIZE) {
-        return sendGroupFileFromPath(groupId, fileName, localPath, replyHeader);
+        return sendGroupFileFromPath(groupId, fileName, localPath, replyHeader, queuedId);
     }
 
     // KHANDAQ (29.11.2026, owner: the files sent from the desktop did not reach the phones of a
@@ -4390,7 +4394,7 @@ bool Core::sendGroupFile(int groupId, const QString& fileName, const QString& lo
     // after them. A group that is not connected, or where we only observe, refuses it at once.
     if (groupFileMembers(groupId) <= 0 || groupFileQueue.waits(groupId)) {
         return queueGroupFile(groupId, fileName, localPath, fileData.size(), replyHeader,
-                              fileData);
+                              fileData, queuedId);
     }
 
     QByteArray msgId(32, 0);
@@ -4450,13 +4454,16 @@ QList<QByteArray> Core::groupFilePackets(const QByteArray& fileId, const QString
 }
 
 bool Core::sendGroupFileFromPath(int groupId, const QString& fileName, const QString& localPath,
-                                 const QString& replyHeader)
+                                 const QString& replyHeader, QByteArray* queuedId)
 {
     // KHANDAQ (internal audit 2026-08-22): every other entry point into toxcore takes this lock; this
     // one did not, so a group file sent from the GUI thread raced tox_iterate on the core thread.
     // coreLoopLock is a CompatibleRecursiveMutex (core.h), so the nested sendGroupFile call below
     // re-enters it rather than deadlocking.
     QMutexLocker ml{&coreLoopLock};
+    if (queuedId != nullptr) {
+        queuedId->clear();
+    }
     QFile in(localPath);
     if (!in.open(QIODevice::ReadOnly)) {
         qWarning() << "sendGroupFileFromPath: cannot open" << localPath;
@@ -4477,13 +4484,14 @@ bool Core::sendGroupFileFromPath(int groupId, const QString& fileName, const QSt
     if (static_cast<uint64_t>(fileSize) <= NGC_SINGLE_PKT_MAX_FILESIZE) {
         const QByteArray payload = in.readAll();
         in.close();
-        return sendGroupFile(groupId, wireName, localPath, payload, replyHeader);
+        return sendGroupFile(groupId, wireName, localPath, payload, replyHeader, queuedId);
     }
     in.close();
 
     // 0.2.56: the chunks go from the loop of the node, at their pace (sendGroupFileChunks); the
     // window's thread only queues the file. Air::GroupFileQueue says why.
-    return queueGroupFile(groupId, wireName, localPath, fileSize, replyHeader, QByteArray());
+    return queueGroupFile(groupId, wireName, localPath, fileSize, replyHeader, QByteArray(),
+                          queuedId);
 }
 
 /**
@@ -4492,10 +4500,12 @@ bool Core::sendGroupFileFromPath(int groupId, const QString& fileName, const QSt
  * data: KHANDAQ (29.11.2026), the whole of a file of one packet, which waits there for a member
  * of its group (sendGroupFile); empty for a file of more packets, read from localPath as its
  * chunks go. False when the group would refuse the packets of the file now: nothing is sent
- * then. Called with coreLoopLock held.
+ * then. queuedId: KHANDAQ (inbox #44), set to the id the file waits as, or null. Called with
+ * coreLoopLock held.
  */
 bool Core::queueGroupFile(int groupId, const QString& fileName, const QString& localPath,
-                          qint64 size, const QString& replyHeader, const QByteArray& data)
+                          qint64 size, const QString& replyHeader, const QByteArray& data,
+                          QByteArray* queuedId)
 {
     OutgoingGroupFile send;
     send.group = groupId;
@@ -4521,6 +4531,9 @@ bool Core::queueGroupFile(int groupId, const QString& fileName, const QString& l
     groupFileQueue.setMembers(groupId, groupFileMembers(groupId), monotonicMs());
     outgoingGroupFiles.insert(msgId, send);
     ngcFileMsgIdSeen(msgId);
+    if (queuedId != nullptr) {
+        *queuedId = msgId;
+    }
     emit groupFileSendStarted(groupId, fileName, localPath, size, msgId, replyHeader);
     return true;
 }
@@ -4566,6 +4579,8 @@ bool Core::sendGroupFileBegin(OutgoingGroupFile& send, const QByteArray& fileId)
     // starts for members that may not have had the first one.
     sendGroupFileReply(static_cast<uint32_t>(send.group), fileId, send.replyHeader);
     send.file = source;
+    // KHANDAQ (inbox #44): the members draw its entry now; its caption goes right after it.
+    emit groupFileOffered(send.group, fileId);
     return true;
 }
 

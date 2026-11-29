@@ -16,3 +16,50 @@ class PortraitChatController: KeyboardNotificationController {
         return .portrait
     }
 }
+
+extension UITableView {
+    /// KHANDAQ (#57): the newest message of a chat, row 0 at the top of the flipped log, brought to the bottom of the
+    /// screen without stopping on the way. It was one animated scroll the whole way, over rows that a reload of the log
+    /// (a group reloads it at each change of its messages) leaves at their estimated height: each one laid out on the
+    /// way, taller than its estimate, moved the end of the scroll up, and it stopped short, a screen and more from the
+    /// newest message. From farther than a screen the log is put a screen from the newest message at once and scrolls
+    /// the rest, over rows laid out before the scroll; a log that a change of its messages reloads during the scroll is
+    /// put on the newest message once the scroll is over. With motion reduced or animations off it goes there at once.
+    func scrollToNewestRow(animated: Bool) {
+        guard numberOfSections > 0, numberOfRows(inSection: 0) > 0 else {
+            return
+        }
+        // A fling, or a scroll under way, would move the log again on its next frame.
+        setContentOffset(contentOffset, animated: false)
+        let end = CGPoint(x: contentOffset.x, y: -adjustedContentInset.top)
+        guard animated, UIView.areAnimationsEnabled, !UIAccessibilityIsReduceMotionEnabled(),
+              contentOffset.y > end.y + 1 else {
+            contentOffset = end
+            return
+        }
+        // The rows from the newest message to the screen are laid out before the scroll goes over them: a row laid out
+        // during the scroll, of another height than its estimate, moves the log under it.
+        let shown = indexPathsForVisibleRows?.min()
+        let shownTop = shown.map { rectForRow(at: $0).minY - contentOffset.y } ?? 0
+        contentOffset = end
+        layoutIfNeeded()
+        // The screen as it was, with the heights laid out now; a screen from the newest message when it was farther.
+        // Its own rows are laid out with the first frame of the scroll: they move nothing above them.
+        let was = shown.map { rectForRow(at: $0).minY - shownTop } ?? end.y
+        contentOffset = CGPoint(x: end.x, y: min(max(was, end.y), end.y + bounds.height))
+        setContentOffset(end, animated: true)
+        // A change of the messages during the scroll reloads the log: the rows still on the way are at their estimated
+        // height again, and the scroll ends short by as much as they grow, a screen or more with long messages. Once
+        // the scroll is over the log is put on the newest message, unless a finger holds or flings it.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in
+            guard let self = self, !self.isTracking, !self.isDecelerating, self.numberOfSections > 0,
+                  self.numberOfRows(inSection: 0) > 0 else {
+                return
+            }
+            let end = -self.adjustedContentInset.top
+            if self.contentOffset.y > end + 0.5 {
+                self.setContentOffset(CGPoint(x: self.contentOffset.x, y: end), animated: false)
+            }
+        }
+    }
+}

@@ -37,11 +37,14 @@
 #include <QLabel>
 #include <QMenu>
 #include <QRegularExpression>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QSignalSpy>
 #include <QTextEdit>
 #include <QtTest/QtTest>
 
 #include <functional>
+#include <limits>
 #include <memory>
 
 using AirStrings::Text;
@@ -94,6 +97,36 @@ QVector<Air::GroupMember> crowd(int count)
         members.append(one);
     }
     return Air::sortedRoster(members);
+}
+
+/** The scroll area of a fold panel that holds this part of its page. */
+QScrollArea* scrollerOf(const QWidget* panel, const QWidget* part)
+{
+    for (QScrollArea* const area : panel->findChildren<QScrollArea*>()) {
+        if (area->widget() && area->widget()->isAncestorOf(part)) {
+            return area;
+        }
+    }
+    return nullptr;
+}
+
+/** The first member row wholly on the screen of the scroller, and where its top is on it. */
+const AirMemberRow* firstRowOnScreen(const QScrollArea* scroller, int* top)
+{
+    const AirMemberRow* first = nullptr;
+    int firstTop = 0;
+    for (const AirMemberRow* const row : scroller->widget()->findChildren<AirMemberRow*>()) {
+        if (!row->isVisibleTo(scroller->widget())) {
+            continue;
+        }
+        const int y = row->mapTo(scroller->viewport(), QPoint(0, 0)).y();
+        if (y >= 0 && (!first || y < firstTop)) {
+            first = row;
+            firstTop = y;
+        }
+    }
+    *top = firstTop;
+    return first;
 }
 
 /** An open dossier of count members over a window it has to scroll in from 20 or so. */
@@ -234,6 +267,9 @@ private slots:
     void privateThreadTellsAnObserverWhyItCannotAnswer();
     void getNowBandShowsWhoFitsAndCountsTheRest();
     void mentionListTakesTheKeysOfTheFieldWhileItShows();
+    void aChangeOfPresenceLeavesTheDossierWhereItWasScrolled();
+    void aMemberWhoComesAboveTheScreenMovesNoRowOnIt();
+    void theMemberOnTopWhoGoesOfflineTakesTheScreenNowhere();
     void theSearchOfTheMembersStaysWhileTheDossierIsOpen();
 };
 
@@ -1440,6 +1476,140 @@ void TestAirGroupViews::mentionListTakesTheKeysOfTheFieldWhileItShows()
     QVERIFY(list->isVisible());
     list->setChoices({});
     QVERIFY(!list->isVisible());
+}
+
+/**
+ * KHANDAQ (inbox #52, parity with iOS 29.11): a big group brings its members again every few
+ * seconds (GroupChatForm::refreshMembers). A change of presence leaves the dossier scrolled as it
+ * was, the keyboard in the search field with nothing typed, and the rows on the screen where they
+ * stood.
+ */
+void TestAirGroupViews::aChangeOfPresenceLeavesTheDossierWhereItWasScrolled()
+{
+    CrowdedDossier crowded(30);
+    QVERIFY(QTest::qWaitForWindowExposed(&crowded.host));
+    AirTextField* const search = crowded.search();
+    QVERIFY(search->isVisibleTo(crowded.dossier));
+    QScrollArea* const scroller = scrollerOf(crowded.dossier, search);
+    QVERIFY(scroller);
+    QScrollBar* const bar = scroller->verticalScrollBar();
+    QTRY_VERIFY(bar->maximum() > 0);
+    search->edit()->setFocus(Qt::MouseFocusReason);
+    QTRY_VERIFY(search->edit()->hasFocus());
+    // Scrolled down past the field, as the wheel does it.
+    bar->setValue(bar->maximum() / 2);
+    QTest::qWait(100);
+    const int scrolled = bar->value();
+    QVERIFY(scrolled > 0);
+    int top = 0;
+    const AirMemberRow* const onTop = firstRowOnScreen(scroller, &top);
+    QVERIFY(onTop);
+    const QString onTopKey = onTop->member().publicKey;
+
+    // The last member goes offline, and comes back.
+    for (const bool online : {false, true}) {
+        crowded.info.members.last().online = online;
+        crowded.refresh();
+        QCOMPARE(bar->value(), scrolled);
+        int topNow = 0;
+        const AirMemberRow* const onTopNow = firstRowOnScreen(scroller, &topNow);
+        QVERIFY(onTopNow);
+        QCOMPARE(onTopNow->member().publicKey, onTopKey);
+        QCOMPARE(topNow, top);
+        QVERIFY(search->edit()->hasFocus());
+    }
+}
+
+/**
+ * KHANDAQ (inbox #52, parity with iOS 29.11): a member who comes above the rows on the screen, and
+ * goes again, moves none of them: the first row on the screen stays where it stood.
+ */
+void TestAirGroupViews::aMemberWhoComesAboveTheScreenMovesNoRowOnIt()
+{
+    CrowdedDossier crowded(30);
+    QVERIFY(QTest::qWaitForWindowExposed(&crowded.host));
+    QScrollArea* const scroller = scrollerOf(crowded.dossier, crowded.search());
+    QVERIFY(scroller);
+    QScrollBar* const bar = scroller->verticalScrollBar();
+    QTRY_VERIFY(bar->maximum() > 0);
+    bar->setValue(bar->maximum() / 2);
+    QTest::qWait(100);
+    int top = 0;
+    const AirMemberRow* const onTop = firstRowOnScreen(scroller, &top);
+    QVERIFY(onTop);
+    const QString onTopKey = onTop->member().publicKey;
+    QVERIFY(onTop->member().name > QStringLiteral("Aaron"));
+
+    // Aaron comes, the first of the members by name, and goes again.
+    Air::GroupMember aaron = member(31, QStringLiteral("Aaron"), Air::GroupRole::Member, true);
+    aaron.publicKey = keyOf(31);
+    for (const bool comes : {true, false}) {
+        if (comes) {
+            crowded.info.members.append(aaron);
+        } else {
+            crowded.info.members.removeAll(aaron);
+        }
+        crowded.refresh();
+        int topNow = 0;
+        const AirMemberRow* const onTopNow = firstRowOnScreen(scroller, &topNow);
+        QVERIFY(onTopNow);
+        QCOMPARE(onTopNow->member().publicKey, onTopKey);
+        QCOMPARE(topNow, top);
+    }
+}
+
+/**
+ * KHANDAQ (inbox #52, parity with iOS 29.11): the member of the first row on the screen goes
+ * offline, and down the order: the screen stays with the rows that keep their place, not with them.
+ */
+void TestAirGroupViews::theMemberOnTopWhoGoesOfflineTakesTheScreenNowhere()
+{
+    CrowdedDossier crowded(30);
+    QVERIFY(QTest::qWaitForWindowExposed(&crowded.host));
+    QScrollArea* const scroller = scrollerOf(crowded.dossier, crowded.search());
+    QVERIFY(scroller);
+    QScrollBar* const bar = scroller->verticalScrollBar();
+    QTRY_VERIFY(bar->maximum() > 0);
+    bar->setValue(bar->maximum() / 2);
+    QTest::qWait(100);
+    int top = 0;
+    const AirMemberRow* onTop = firstRowOnScreen(scroller, &top);
+    QVERIFY(onTop);
+    // Its top on the top of the screen, with no row cut above it.
+    bar->setValue(bar->value() + top);
+    QTest::qWait(100);
+    onTop = firstRowOnScreen(scroller, &top);
+    QVERIFY(onTop);
+    QCOMPARE(top, 0);
+    const QString goes = onTop->member().publicKey;
+    const auto topOf = [scroller](const QString& key) {
+        for (const AirMemberRow* const row : scroller->widget()->findChildren<AirMemberRow*>()) {
+            if (row->isVisibleTo(scroller->widget()) && row->member().publicKey == key) {
+                return row->mapTo(scroller->viewport(), QPoint(0, 0)).y();
+            }
+        }
+        return -1;
+    };
+    // The row under theirs, and where it stands.
+    QString under;
+    int underTop = std::numeric_limits<int>::max();
+    for (const AirMemberRow* const row : scroller->widget()->findChildren<AirMemberRow*>()) {
+        const int y = row->mapTo(scroller->viewport(), QPoint(0, 0)).y();
+        if (row->isVisibleTo(scroller->widget()) && y > 0 && y < underTop) {
+            under = row->member().publicKey;
+            underTop = y;
+        }
+    }
+    QVERIFY(!under.isEmpty());
+
+    for (Air::GroupMember& one : crowded.info.members) {
+        if (one.publicKey == goes) {
+            one.online = false;
+        }
+    }
+    crowded.refresh();
+    QCOMPARE(topOf(under), underTop);
+    QVERIFY(topOf(goes) != 0);
 }
 
 /**

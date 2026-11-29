@@ -53,6 +53,8 @@ protected:
     /** The page the subclass lays its sections out on, with the margins and spacing of a dossier. */
     QWidget* page() const;
     QVBoxLayout* pageLayout() const;
+    /** KHANDAQ (inbox #52, parity with iOS 29.11): the scroll area the page scrolls in. */
+    QScrollArea* pageScroller() const;
     /** Called before the page is measured for width, to arrange it (columns side by side). */
     virtual void arrange(int width);
     /** Called when the panel starts to fold away. */

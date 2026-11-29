@@ -74,6 +74,69 @@ Air::GroupMember member(quint32 peerId, const QString& name, Air::GroupRole role
     return result;
 }
 
+/** A key of 64 hexadecimal characters of its own for each number (member() repeats from 11 on). */
+QString keyOf(int number)
+{
+    return QStringLiteral("%1").arg(number, 64, 16, QLatin1Char('0')).toUpper();
+}
+
+/** You (Amina) and count - 1 others, "Member 02" on, all online and members, in roster order. */
+QVector<Air::GroupMember> crowd(int count)
+{
+    QVector<Air::GroupMember> members;
+    for (int i = 1; i <= count; ++i) {
+        Air::GroupMember one =
+            member(static_cast<quint32>(i),
+                   i == 1 ? QStringLiteral("Amina")
+                          : QStringLiteral("Member %1").arg(i, 2, 10, QLatin1Char('0')),
+                   Air::GroupRole::Member, true, i == 1);
+        one.publicKey = keyOf(i);
+        members.append(one);
+    }
+    return Air::sortedRoster(members);
+}
+
+/** An open dossier of count members over a window it has to scroll in from 20 or so. */
+struct CrowdedDossier
+{
+    QWidget host;
+    AirGroupDossier* dossier = nullptr;
+    AirGroupInfo info;
+
+    explicit CrowdedDossier(int count)
+    {
+        host.resize(1100, 640);
+        dossier = new AirGroupDossier(&host);
+        host.show();
+        info.name = QStringLiteral("Study circle");
+        info.groupKey = groupKey;
+        info.privacy = Air::GroupPrivacy::Open;
+        info.members = crowd(count);
+        info.reach = Air::GroupReach::make(count, count, count - 1, true);
+        dossier->setInfo(info);
+        dossier->open();
+    }
+
+    AirTextField* search() const
+    {
+        return dossier->findChild<AirTextField*>(QStringLiteral("groupMemberSearch"));
+    }
+
+    /** What GroupChatForm hands the dossier at its next refresh. */
+    void refresh()
+    {
+        info.members = Air::sortedRoster(info.members);
+        int online = 0;
+        for (const Air::GroupMember& one : info.members) {
+            online += one.online && !one.isSelf;
+        }
+        info.reach = Air::GroupReach::make(info.members.size(), info.members.size(), online, true);
+        dossier->setInfo(info);
+        // The layouts, the rows shown and the panel placed again, as the event loop has them.
+        QTest::qWait(100);
+    }
+};
+
 template <typename T>
 T* part(const QObject* parent, const char* name)
 {
@@ -171,6 +234,7 @@ private slots:
     void privateThreadTellsAnObserverWhyItCannotAnswer();
     void getNowBandShowsWhoFitsAndCountsTheRest();
     void mentionListTakesTheKeysOfTheFieldWhileItShows();
+    void theSearchOfTheMembersStaysWhileTheDossierIsOpen();
 };
 
 /**
@@ -1376,6 +1440,57 @@ void TestAirGroupViews::mentionListTakesTheKeysOfTheFieldWhileItShows()
     QVERIFY(list->isVisible());
     list->setChoices({});
     QVERIFY(!list->isVisible());
+}
+
+/**
+ * KHANDAQ (inbox #55, parity with iOS 29.11): the dossier offers the search from 20 members on and
+ * keeps it while it is open: a member who goes takes it away neither before a search nor from under
+ * one. A dossier opened with fewer than 20 members has none, as before, and what was typed before
+ * it folded filters nothing.
+ */
+void TestAirGroupViews::theSearchOfTheMembersStaysWhileTheDossierIsOpen()
+{
+    CrowdedDossier crowded(20);
+    QVERIFY(QTest::qWaitForWindowExposed(&crowded.host));
+    AirTextField* const search = crowded.search();
+    const auto rows = [&crowded] {
+        int shown = 0;
+        for (const AirMemberRow* const row : crowded.dossier->findChildren<AirMemberRow*>()) {
+            shown += row->isVisibleTo(crowded.dossier) ? 1 : 0;
+        }
+        return shown;
+    };
+    QVERIFY(search->isVisibleTo(crowded.dossier));
+    QCOMPARE(rows(), 20);
+
+    // Before a search: Member 20 goes, and toxcore lists 19.
+    crowded.info.members.removeLast();
+    crowded.refresh();
+    QVERIFY(search->isVisibleTo(crowded.dossier));
+    QCOMPARE(rows(), 19);
+
+    // Under a search: "Member 1" finds Member 10 to Member 19, and Member 19 goes.
+    QTest::keyClicks(search->edit(), QStringLiteral("Member 1"));
+    QTRY_COMPARE(rows(), 10);
+    crowded.info.members.removeLast();
+    crowded.refresh();
+    QVERIFY(search->isVisibleTo(crowded.dossier));
+    QCOMPARE(search->text(), QStringLiteral("Member 1"));
+    QCOMPARE(rows(), 9);
+    search->edit()->selectAll();
+    QTest::keyClick(search->edit(), Qt::Key_Backspace);
+    QTRY_COMPARE(rows(), 18);
+
+    // Folded under a search and opened again with 18: no search, and none that filters.
+    QTest::keyClicks(search->edit(), QStringLiteral("Member 1"));
+    QTRY_COMPARE(rows(), 9);
+    crowded.dossier->close();
+    QTRY_VERIFY(!crowded.dossier->isVisible());
+    crowded.dossier->open();
+    crowded.refresh();
+    QVERIFY(!search->isVisibleTo(crowded.dossier));
+    QVERIFY(search->text().isEmpty());
+    QCOMPARE(rows(), 18);
 }
 
 int main(int argc, char* argv[])

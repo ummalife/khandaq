@@ -155,6 +155,11 @@ private:
 
     AirGroupInfo info;
     QString query;
+    /**
+     * KHANDAQ (inbox #55, parity with iOS 29.11): the search was offered while the dossier is open,
+     * and stays until it folds.
+     */
+    bool searchKept = false;
     QBoxLayout* columns = nullptr;
 
     AirTile* tile = nullptr;

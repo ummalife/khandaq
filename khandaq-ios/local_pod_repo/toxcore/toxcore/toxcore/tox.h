@@ -5702,6 +5702,29 @@ void tox_callback_friend_lossless_packet_per_pktid(Tox *tox, tox_friend_lossless
 void tox_get_all_tcp_relays(const Tox *tox, char *report);
 
 /**
+ * KHANDAQ (wave 2, C2; docs/NETWORK.md rules 15 to 20). Drops each TCP relay of the messenger that
+ * stalled KHANDAQ_TCP_STALLS_TO_DROP (2) times within KHANDAQ_TCP_STALL_WINDOW (600) seconds and
+ * through which no friend is online, gives each free onion slot to a connected relay that never
+ * stalled, and has every connected relay pinged at the next tox_iterate. The TCP instances of
+ * groups are not touched.
+ *
+ * @param dropped_keys Room for max_keys relay public keys of TOX_PUBLIC_KEY_SIZE bytes each; NULL
+ *   only with max_keys 0.
+ * @return How many relays were dropped, also when that is more than max_keys; the keys of the first
+ *   max_keys of them are written.
+ *
+ * Call it on the thread that calls tox_iterate.
+ */
+uint32_t tox_khandaq_drop_stalled_tcp_relays(Tox *tox, uint8_t *dropped_keys, uint32_t max_keys);
+
+/**
+ * KHANDAQ (wave 2, C2). Forgets the stalls of every relay of the messenger, counts none for the
+ * next KHANDAQ_TCP_STALL_QUIET (60) seconds, and has every connected relay pinged at the next
+ * tox_iterate. Call it on the thread that calls tox_iterate.
+ */
+void tox_khandaq_forget_tcp_relay_stalls(Tox *tox);
+
+/**
  * Get a report as utf-8 encoded string of all udp connections (friend connections and NGC group chats).
  * `report` has to be allocated to at least 60301 bytes and cleared to all NULL bytes, before calling this API function.
  *

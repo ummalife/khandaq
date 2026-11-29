@@ -475,6 +475,17 @@ jobs:
           set -euo pipefail
           python3 scripts/check-gc-tcp-relays.py
           python3 scripts/check-gc-tcp-relays.py --self-test
+      # KHANDAQ (wave 2, C2): relays behind a filter that freezes a connection held the 3 onion slots for good.
+      # toxcore found a frozen relay 40 s after its last pong, reconnected it to the same address and handed its slot
+      # back, closed every new relay that came up beside 3 connected ones, and dropped another add of a key it held.
+      # Every copy of toxcore (and the Android build) must count the stalls of each relay over its reconnects and let
+      # the app drop one that stalled twice in 600 s and carries no friend; each check must catch the mutant made for
+      # it.
+      - name: Every toxcore copy must count the stalls of its TCP relays
+        run: |
+          set -euo pipefail
+          python3 scripts/check-tcp-stalls.py
+          python3 scripts/check-tcp-stalls.py --self-test
       # KHANDAQ (0.2.59): a desktop that joined a group by its key stayed out of it while a friend inside sent it
       # an invite every 30 s: the desktop copy of toxcore dropped the invite as "already added". Android and iOS
       # carried the fix; every copy of toxcore (and the Android build) must let a friend's invite finish a join

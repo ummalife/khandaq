@@ -96,6 +96,18 @@ void tcp_con_set_custom_uint(TCP_Client_Connection *con, uint32_t value)
     con->custom_uint = value;
 }
 
+void tcp_con_ping_soon(TCP_Client_Connection *con, const Mono_Time *mono_time)
+{
+    /* KHANDAQ (wave 2, C2): while a ping is out, moving last_pinged back would have a new ping replace it, and its
+     * TCP_PING_TIMEOUT start over, at every call: a relay that froze would never be found. */
+    if (con->ping_id != 0) {
+        return;
+    }
+
+    const uint64_t now = mono_time_get(mono_time);
+    con->last_pinged = now > TCP_PING_FREQUENCY ? now - TCP_PING_FREQUENCY : 0;
+}
+
 /**
  * @retval true on success
  * @retval false on failure

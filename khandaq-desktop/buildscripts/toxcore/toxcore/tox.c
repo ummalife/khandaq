@@ -5383,6 +5383,25 @@ void tox_get_all_tcp_relays(const Tox *tox, char *report)
     tox_unlock(tox);
 }
 
+uint32_t tox_khandaq_drop_stalled_tcp_relays(Tox *tox, uint8_t *dropped_keys, uint32_t max_keys)
+{
+    assert(tox != nullptr);
+    // KHANDAQ (wave 2, C2): the messenger's relays only; a group's TCP instance is chat->tcp_conn.
+    tox_lock(tox);
+    const uint32_t num_dropped = khandaq_drop_stalled_tcp_relays(nc_get_tcp_c(tox->m->net_crypto), dropped_keys,
+                                 max_keys);
+    tox_unlock(tox);
+    return num_dropped;
+}
+
+void tox_khandaq_forget_tcp_relay_stalls(Tox *tox)
+{
+    assert(tox != nullptr);
+    tox_lock(tox);
+    khandaq_forget_tcp_relay_stalls(nc_get_tcp_c(tox->m->net_crypto));
+    tox_unlock(tox);
+}
+
 void tox_get_all_udp_connections(const Tox *tox, char *report)
 {
     tox_lock(tox);

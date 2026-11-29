@@ -2368,6 +2368,12 @@ void tcp_con_set_custom_object(TCP_Client_Connection *con, void *object);
 non_null()
 void tcp_con_set_custom_uint(TCP_Client_Connection *con, uint32_t value);
 
+/** @brief KHANDAQ (wave 2, C2; docs/NETWORK.md rule 18): has the next do_TCP_connection() of a confirmed connection
+ * ping the relay, unless a ping is out already: its timeout then stands.
+ */
+non_null()
+void tcp_con_ping_soon(TCP_Client_Connection *con, const Mono_Time *mono_time);
+
 /** Create new TCP connection to ip_port/public_key */
 non_null(1, 2, 3, 4, 5, 6, 7, 8) nullable(9)
 TCP_Client_Connection *new_TCP_connection(
@@ -2504,6 +2510,14 @@ void oob_data_handler(TCP_Client_Connection *con, tcp_oob_data_cb *oob_data_call
 /** Number of TCP connections used for onion purposes. */
 #define NUM_ONION_TCP_CONNECTIONS RECOMMENDED_FRIEND_TCP_CONNECTIONS
 
+/* KHANDAQ (wave 2, C2; docs/NETWORK.md rules 15 to 20): a relay stalls when it was connected and its connection went
+ * TCP_CLIENT_DISCONNECTED (a pong missed, or the socket failed). khandaq_drop_stalled_tcp_relays() drops a relay that
+ * stalled KHANDAQ_TCP_STALLS_TO_DROP times within KHANDAQ_TCP_STALL_WINDOW seconds and through which no friend is
+ * online; khandaq_forget_tcp_relay_stalls() counts no stall for the next KHANDAQ_TCP_STALL_QUIET seconds. */
+#define KHANDAQ_TCP_STALLS_TO_DROP 2
+#define KHANDAQ_TCP_STALL_WINDOW 600
+#define KHANDAQ_TCP_STALL_QUIET 60
+
 typedef struct TCP_Conn_to {
     uint32_t tcp_connection;
     uint8_t status;
@@ -2531,6 +2545,12 @@ typedef struct TCP_con {
     IP_Port ip_port;
     uint8_t relay_pk[CRYPTO_PUBLIC_KEY_SIZE];
     bool unsleep; /* set to 1 to unsleep connection. */
+
+    /* KHANDAQ (wave 2, C2): the stalls of this relay counted since khandaq_first_stall (monotonic seconds). They
+     * outlast the reconnects of toxcore; a stall more than KHANDAQ_TCP_STALL_WINDOW seconds after the first one
+     * counted starts the count again. */
+    uint16_t khandaq_stalls;
+    uint64_t khandaq_first_stall;
 } TCP_con;
 
 typedef struct TCP_Connections TCP_Connections;
@@ -2767,6 +2787,26 @@ TCP_Connections *new_tcp_connections(
 
 non_null()
 int kill_tcp_relay_connection(TCP_Connections *tcp_c, int tcp_connections_number);
+
+/** @brief KHANDAQ (wave 2, C2; docs/NETWORK.md rules 16 to 18): drops each relay that stalled
+ * KHANDAQ_TCP_STALLS_TO_DROP times within KHANDAQ_TCP_STALL_WINDOW seconds and through which no friend is online,
+ * gives each free onion slot to a connected relay that never stalled, and has every connected relay pinged at the
+ * next do_tcp_connections() (unless a ping is out already).
+ *
+ * @param dropped_keys Room for max_keys relay public keys of CRYPTO_PUBLIC_KEY_SIZE bytes each; NULL only with
+ *   max_keys 0.
+ * @return How many relays were dropped, also when that is more than max_keys; the keys of the first max_keys of them
+ *   are written.
+ */
+non_null(1) nullable(2)
+uint32_t khandaq_drop_stalled_tcp_relays(TCP_Connections *tcp_c, uint8_t *dropped_keys, uint32_t max_keys);
+
+/** @brief KHANDAQ (wave 2, C2; docs/NETWORK.md rule 19): forgets the stalls of every relay, counts none for the next
+ * KHANDAQ_TCP_STALL_QUIET seconds, and has every connected relay pinged at the next do_tcp_connections() (unless a
+ * ping is out already).
+ */
+non_null()
+void khandaq_forget_tcp_relay_stalls(TCP_Connections *tcp_c);
 
 non_null(1, 2) nullable(3)
 void do_tcp_connections(const Logger *logger, TCP_Connections *tcp_c, void *userdata);
@@ -11621,6 +11661,29 @@ void tox_callback_friend_lossless_packet_per_pktid(Tox *tox, tox_friend_lossless
  *
  */
 void tox_get_all_tcp_relays(const Tox *tox, char *report);
+
+/**
+ * KHANDAQ (wave 2, C2; docs/NETWORK.md rules 15 to 20). Drops each TCP relay of the messenger that
+ * stalled KHANDAQ_TCP_STALLS_TO_DROP (2) times within KHANDAQ_TCP_STALL_WINDOW (600) seconds and
+ * through which no friend is online, gives each free onion slot to a connected relay that never
+ * stalled, and has every connected relay pinged at the next tox_iterate. The TCP instances of
+ * groups are not touched.
+ *
+ * @param dropped_keys Room for max_keys relay public keys of TOX_PUBLIC_KEY_SIZE bytes each; NULL
+ *   only with max_keys 0.
+ * @return How many relays were dropped, also when that is more than max_keys; the keys of the first
+ *   max_keys of them are written.
+ *
+ * Call it on the thread that calls tox_iterate.
+ */
+uint32_t tox_khandaq_drop_stalled_tcp_relays(Tox *tox, uint8_t *dropped_keys, uint32_t max_keys);
+
+/**
+ * KHANDAQ (wave 2, C2). Forgets the stalls of every relay of the messenger, counts none for the
+ * next KHANDAQ_TCP_STALL_QUIET (60) seconds, and has every connected relay pinged at the next
+ * tox_iterate. Call it on the thread that calls tox_iterate.
+ */
+void tox_khandaq_forget_tcp_relay_stalls(Tox *tox);
 
 /**
  * Get a report as utf-8 encoded string of all udp connections (friend connections and NGC group chats).
@@ -53097,6 +53160,18 @@ void tcp_con_set_custom_uint(TCP_Client_Connection *con, uint32_t value)
     con->custom_uint = value;
 }
 
+void tcp_con_ping_soon(TCP_Client_Connection *con, const Mono_Time *mono_time)
+{
+    /* KHANDAQ (wave 2, C2): while a ping is out, moving last_pinged back would have a new ping replace it, and its
+     * TCP_PING_TIMEOUT start over, at every call: a relay that froze would never be found. */
+    if (con->ping_id != 0) {
+        return;
+    }
+
+    const uint64_t now = mono_time_get(mono_time);
+    con->last_pinged = now > TCP_PING_FREQUENCY ? now - TCP_PING_FREQUENCY : 0;
+}
+
 /**
  * @retval true on success
  * @retval false on failure
@@ -54354,6 +54429,10 @@ struct TCP_Connections {
 
     bool onion_status;
     uint16_t onion_num_conns;
+
+    /* KHANDAQ (wave 2, C2): no stall counts before this time (monotonic seconds), see
+     * khandaq_forget_tcp_relay_stalls(). */
+    uint64_t khandaq_quiet_until;
 };
 
 
@@ -55964,6 +56043,127 @@ TCP_Connections *new_tcp_connections(
     return temp;
 }
 
+/** @brief KHANDAQ (wave 2, C2; docs/NETWORK.md rule 15): counts a stall of a relay that was connected.
+ *
+ * A stall more than KHANDAQ_TCP_STALL_WINDOW seconds after the first one counted starts the count again, and none
+ * counts before khandaq_quiet_until. The count is kept in the TCP_con, which toxcore's reconnect keeps.
+ */
+non_null()
+static void khandaq_count_tcp_stall(const TCP_Connections *tcp_c, TCP_con *tcp_con)
+{
+    const uint64_t now = mono_time_get(tcp_c->mono_time);
+
+    if (now < tcp_c->khandaq_quiet_until) {
+        return;
+    }
+
+    if (tcp_con->khandaq_stalls == 0 || now - tcp_con->khandaq_first_stall > KHANDAQ_TCP_STALL_WINDOW) {
+        tcp_con->khandaq_stalls = 0;
+        tcp_con->khandaq_first_stall = now;
+    }
+
+    if (tcp_con->khandaq_stalls < UINT16_MAX) {
+        ++tcp_con->khandaq_stalls;
+    }
+
+    LOGGER_DEBUG(tcp_c->logger, "KHANDAQ C2: relay stalled, %u time(s) in %u s",
+                 (unsigned int)tcp_con->khandaq_stalls, (unsigned int)(now - tcp_con->khandaq_first_stall));
+}
+
+/** KHANDAQ (wave 2, C2): whether a friend is online through relay `tcp_connections_number`. */
+non_null()
+static bool khandaq_tcp_relay_has_online_friend(const TCP_Connections *tcp_c, uint32_t tcp_connections_number)
+{
+    for (uint32_t i = 0; i < tcp_c->connections_length; ++i) {
+        const TCP_Connection_to *con_to = get_connection(tcp_c, i);
+
+        if (con_to == nullptr) {
+            continue;
+        }
+
+        for (uint32_t j = 0; j < MAX_FRIEND_TCP_CONNECTIONS; ++j) {
+            if (con_to->connections[j].tcp_connection == tcp_connections_number + 1
+                    && con_to->connections[j].status == TCP_CONNECTIONS_STATUS_ONLINE) {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+/** KHANDAQ (wave 2, C2; docs/NETWORK.md rule 18): has every connected relay pinged at the next do_tcp_conns(), so
+ * that one that froze since its last pong is found within TCP_PING_TIMEOUT. */
+non_null()
+static void khandaq_ping_connected_tcp_relays(const TCP_Connections *tcp_c)
+{
+    for (uint32_t i = 0; i < tcp_c->tcp_connections_length; ++i) {
+        const TCP_con *tcp_con = get_tcp_connection(tcp_c, i);
+
+        if (tcp_con != nullptr && tcp_con->status == TCP_CONN_CONNECTED) {
+            tcp_con_ping_soon(tcp_con->connection, tcp_c->mono_time);
+        }
+    }
+}
+
+uint32_t khandaq_drop_stalled_tcp_relays(TCP_Connections *tcp_c, uint8_t *dropped_keys, uint32_t max_keys)
+{
+    uint32_t num_dropped = 0;
+
+    for (uint32_t i = 0; i < tcp_c->tcp_connections_length; ++i) {
+        const TCP_con *tcp_con = get_tcp_connection(tcp_c, i);
+
+        if (tcp_con == nullptr || tcp_con->khandaq_stalls < KHANDAQ_TCP_STALLS_TO_DROP
+                || khandaq_tcp_relay_has_online_friend(tcp_c, i)) {
+            continue;
+        }
+
+        if (dropped_keys != nullptr && num_dropped < max_keys) {
+            const uint8_t *relay_pk = tcp_con->status == TCP_CONN_SLEEPING
+                                      ? tcp_con->relay_pk : tcp_con_public_key(tcp_con->connection);
+            memcpy(dropped_keys + (size_t)num_dropped * CRYPTO_PUBLIC_KEY_SIZE, relay_pk, CRYPTO_PUBLIC_KEY_SIZE);
+        }
+
+        LOGGER_INFO(tcp_c->logger, "KHANDAQ C2: dropping relay %u: it stalled %u time(s) in %u s, no friend online "
+                    "through it", i, (unsigned int)tcp_con->khandaq_stalls,
+                    (unsigned int)(mono_time_get(tcp_c->mono_time) - tcp_con->khandaq_first_stall));
+
+        // Frees its onion slot and its friend links; the array keeps the index of every other relay.
+        kill_tcp_relay_connection(tcp_c, i);
+        ++num_dropped;
+    }
+
+    for (uint32_t i = 0; i < tcp_c->tcp_connections_length && tcp_c->onion_status
+            && tcp_c->onion_num_conns < NUM_ONION_TCP_CONNECTIONS; ++i) {
+        TCP_con *tcp_con = get_tcp_connection(tcp_c, i);
+
+        if (tcp_con != nullptr && tcp_con->status == TCP_CONN_CONNECTED && !tcp_con->onion
+                && tcp_con->khandaq_stalls == 0) {
+            tcp_con->onion = 1;
+            ++tcp_c->onion_num_conns;
+        }
+    }
+
+    khandaq_ping_connected_tcp_relays(tcp_c);
+
+    return num_dropped;
+}
+
+void khandaq_forget_tcp_relay_stalls(TCP_Connections *tcp_c)
+{
+    for (uint32_t i = 0; i < tcp_c->tcp_connections_length; ++i) {
+        TCP_con *tcp_con = get_tcp_connection(tcp_c, i);
+
+        if (tcp_con != nullptr) {
+            tcp_con->khandaq_stalls = 0;
+            tcp_con->khandaq_first_stall = 0;
+        }
+    }
+
+    tcp_c->khandaq_quiet_until = mono_time_get(tcp_c->mono_time) + KHANDAQ_TCP_STALL_QUIET;
+    khandaq_ping_connected_tcp_relays(tcp_c);
+}
+
 non_null(1, 2) nullable(3)
 static void do_tcp_conns(const Logger *logger, TCP_Connections *tcp_c, void *userdata)
 {
@@ -55985,6 +56185,8 @@ static void do_tcp_conns(const Logger *logger, TCP_Connections *tcp_c, void *use
 
             if (tcp_con_status(tcp_con->connection) == TCP_CLIENT_DISCONNECTED) {
                 if (tcp_con->status == TCP_CONN_CONNECTED) {
+                    // KHANDAQ (wave 2, C2; docs/NETWORK.md rule 15): a relay that was connected stalled.
+                    khandaq_count_tcp_stall(tcp_c, tcp_con);
                     reconnect_tcp_relay_connection(tcp_c, i);
                 } else {
                     kill_tcp_relay_connection(tcp_c, i);
@@ -63058,6 +63260,25 @@ void tox_get_all_tcp_relays(const Tox *tox, char *report)
 {
     tox_lock(tox);
     print_all_tcp_relays(tox->m, report);
+    tox_unlock(tox);
+}
+
+uint32_t tox_khandaq_drop_stalled_tcp_relays(Tox *tox, uint8_t *dropped_keys, uint32_t max_keys)
+{
+    assert(tox != nullptr);
+    // KHANDAQ (wave 2, C2): the messenger's relays only; a group's TCP instance is chat->tcp_conn.
+    tox_lock(tox);
+    const uint32_t num_dropped = khandaq_drop_stalled_tcp_relays(nc_get_tcp_c(tox->m->net_crypto), dropped_keys,
+                                 max_keys);
+    tox_unlock(tox);
+    return num_dropped;
+}
+
+void tox_khandaq_forget_tcp_relay_stalls(Tox *tox)
+{
+    assert(tox != nullptr);
+    tox_lock(tox);
+    khandaq_forget_tcp_relay_stalls(nc_get_tcp_c(tox->m->net_crypto));
     tox_unlock(tox);
 }
 

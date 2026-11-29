@@ -309,6 +309,10 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         sentFileReplyHeaders.append(replyHeader)
     }
 
+    func sendFile(atPath filePath: String!, to chat: OCTChat!, moveToUploads: Bool, replyHeader: String?, offeredBlock: ((OCTMessageAbstract?) -> Void)?, successBlock: ((OCTMessageAbstract?) -> Void)!, failureBlock: ((Error?) -> Void)!) {
+        sendFile(atPath: filePath, to: chat, moveToUploads: moveToUploads, replyHeader: replyHeader, successBlock: successBlock, failureBlock: failureBlock)
+    }
+
     func removeAllMessages(in chat: OCTChat!, removeChat: Bool, leaveGroup: Bool) {
         // nop
     }

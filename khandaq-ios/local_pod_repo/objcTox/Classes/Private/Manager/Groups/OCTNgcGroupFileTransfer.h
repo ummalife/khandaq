@@ -131,6 +131,15 @@ typedef void (^OCTNgcGroupFileTransferIncomingDroppedBlock)(uint32_t groupNumber
               msgIdHex:(NSString *)msgIdHex
               progress:(nullable void (^)(float progress))progressBlock
             completion:(void (^)(BOOL success, NSError *_Nullable error))completion;
+/// KHANDAQ (inbox #77): as above, and `offeredBlock` runs on the main queue once this sending's offer went to toxcore
+/// (the single packet of a small file, or the BEGIN of a chunked one), before `completion`. It does not run when the
+/// file stops before its offer went.
+- (void)sendFileAtPath:(NSString *)filePath
+           groupNumber:(uint32_t)groupNumber
+              msgIdHex:(NSString *)msgIdHex
+               offered:(nullable void (^)(void))offeredBlock
+              progress:(nullable void (^)(float progress))progressBlock
+            completion:(void (^)(BOOL success, NSError *_Nullable error))completion;
 
 + (BOOL)shouldUseChunkedTransferForFileSize:(uint64_t)fileSize;
 /// KHANDAQ (0.2.60): whether a file this device sent a group, kept at `filePath`, may answer the members that ask for

@@ -344,8 +344,9 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
         // KHANDAQ (28.11.2026): with the reply bar open the first file of the send answers that message.
         let replyHeader = items.isEmpty ? nil : fileReplyHeaderTaker?()
 
-        // The caption rides along with the LAST media item and is sent from that file's send-success
-        // callback (so it always lands right after the file message — reliable even for async video).
+        // The caption rides along with the LAST media item and goes right after that file's offer, or
+        // behind it when it waits for the group (sendFileAtPath), so it always lands right after the file
+        // message — reliable even for async video. Android and the desktop take the last file too.
         for (index, item) in items.enumerated() {
             let itemCaption = (index == items.count - 1) ? trimmedCaption : ""
             let itemReply = index == 0 ? replyHeader : nil
@@ -595,15 +596,25 @@ private extension ChatGroupInputViewManager {
     @discardableResult
     func sendFileAtPath(_ filePath: String, caption: String = "", replyHeader: String? = nil) -> Bool {
         var refused = false
-        submanagerGroups.sendFile(atPath: filePath, to: chat, moveToUploads: true, replyHeader: replyHeader, successBlock: { [weak self] _ in
-            // The file message now exists, so the caption sent here lands right after it and merges
-            // into its bubble (reliable for async video, not just synchronous photos).
-            let trimmed = caption.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !trimmed.isEmpty {
-                DispatchQueue.main.async {
-                    self?.sendCaptionMessage(trimmed)
-                }
+        // KHANDAQ (inbox #77): the caption goes right after the file's offer, as from Android and the desktop: a member
+        // takes a text of the file's author 0 to 5 s after the offer for its caption, and once the whole file had gone,
+        // over a slow relay, it came as a message of its own. A file that waits for the group has no offer yet: its
+        // caption goes from the success block, at once, and waits behind it, as before. Once, either way; on the main
+        // queue, where both blocks run.
+        let trimmed = caption.trimmingCharacters(in: .whitespacesAndNewlines)
+        var captionSent = trimmed.isEmpty
+        let sendCaption = { [weak self] in
+            guard !captionSent else {
+                return
             }
+            captionSent = true
+            self?.sendCaptionMessage(trimmed)
+        }
+        submanagerGroups.sendFile(atPath: filePath, to: chat, moveToUploads: true, replyHeader: replyHeader, offeredBlock: { _ in
+            sendCaption()
+        }, successBlock: { _ in
+            // The file message now exists, so the caption sent here lands right after it and merges into its bubble.
+            DispatchQueue.main.async { sendCaption() }
         }, failureBlock: { error in
             refused = true
             DispatchQueue.main.async {

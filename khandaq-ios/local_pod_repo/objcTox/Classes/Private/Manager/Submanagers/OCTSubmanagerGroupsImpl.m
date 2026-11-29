@@ -1332,6 +1332,23 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
           successBlock:(void (^)(OCTMessageAbstract *message))successBlock
           failureBlock:(void (^)(NSError *error))failureBlock
 {
+    [self sendFileAtPath:filePath
+                  toChat:chat
+           moveToUploads:moveToUploads
+             replyHeader:replyHeader
+            offeredBlock:nil
+            successBlock:successBlock
+            failureBlock:failureBlock];
+}
+
+- (void)sendFileAtPath:(NSString *)filePath
+                toChat:(OCTChat *)chat
+          moveToUploads:(BOOL)moveToUploads
+           replyHeader:(nullable NSString *)replyHeader
+          offeredBlock:(nullable void (^)(OCTMessageAbstract *message))offeredBlock
+          successBlock:(void (^)(OCTMessageAbstract *message))successBlock
+          failureBlock:(void (^)(NSError *error))failureBlock
+{
     NSParameterAssert(filePath);
     NSParameterAssert(chat);
     NSAssert(chat.isGroup, @"Chat must be a group chat.");
@@ -1442,10 +1459,17 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 
     __weak typeof(self) weakSelf = self;
     __weak OCTMessageAbstract *weakMessage = message;
+    // On the main queue, as the completion below.
+    void (^offered)(void) = offeredBlock == nil ? nil : ^{
+        if (! chat.isInvalidated && ! message.isInvalidated) {
+            offeredBlock(message);
+        }
+    };
 
     [self.fileTransfer sendFileAtPath:filePath
                           groupNumber:groupNumber
                              msgIdHex:msgIdHex
+                              offered:offered
                              progress:^(float progress) {
                                  __strong typeof(weakSelf) self = weakSelf;
                                  __strong OCTMessageAbstract *strongMessage = weakMessage;

@@ -149,6 +149,23 @@ didReceiveInviteFromFriendNumber:(OCTToxFriendNumber)friendNumber
           successBlock:(void (^)(OCTMessageAbstract *message))successBlock
           failureBlock:(void (^)(NSError *error))failureBlock;
 
+/**
+ * KHANDAQ (inbox #77): as sendFileAtPath:toChat:moveToUploads:replyHeader:successBlock:failureBlock:, and
+ * `offeredBlock` runs on the main queue, with the file's message, once this send handed the file's offer to toxcore:
+ * its single packet, or the BEGIN of a file in chunks, before the chunks and before successBlock. A member takes a text
+ * of the file's author that comes 0 to 5 s after the offer for its caption, so a caption sent from here stays with the
+ * file however long its chunks take. It does not run for a file that waits for the group (successBlock runs at once
+ * then), for a file refused on the spot, for one that stops before its offer went, or once the chat or the message
+ * has been removed.
+ */
+- (void)sendFileAtPath:(NSString *)filePath
+                toChat:(OCTChat *)chat
+          moveToUploads:(BOOL)moveToUploads
+           replyHeader:(nullable NSString *)replyHeader
+          offeredBlock:(nullable void (^)(OCTMessageAbstract *message))offeredBlock
+          successBlock:(void (^)(OCTMessageAbstract *message))successBlock
+          failureBlock:(void (^)(NSError *error))failureBlock;
+
 - (void)removeAllMessagesInChat:(OCTChat *)chat removeChat:(BOOL)removeChat leaveGroup:(BOOL)leaveGroup;
 
 - (NSUInteger)removeGroupSystemMessagesInChat:(OCTChat *)chat;

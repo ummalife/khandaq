@@ -292,6 +292,16 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
                               peerId:(uint32_t)peerId
                                 text:(NSString *)text;
 
+/**
+ * KHANDAQ (29.11.2026): YES when the chat keeps a private message the member with `authorPubkeyHex` sent us with this
+ * very text. A history-sync record carries no private marker, so a client that serves its private rows (iOS before
+ * 0.2.40 did, f464d622) hands such a message out as group history; stored as a public row, its Reply and Quote would
+ * send the private words to every member.
+ */
+- (BOOL)groupPrivateTextMessageExistsInChat:(OCTChat *)chat
+                               authorPubkey:(NSString *)authorPubkeyHex
+                                       text:(NSString *)text;
+
 // KHANDAQ (#114): peer-agnostic dedup by (chat + messageId + text). NGC relays/re-delivers the same
 // logical message with the SAME messageId but a DIFFERENT (volatile) peerId, so the peerId-scoped
 // variant above misses it on the live path. Window-free — a legitimate repeat carries a different

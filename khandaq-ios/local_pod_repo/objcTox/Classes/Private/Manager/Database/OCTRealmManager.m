@@ -1663,6 +1663,26 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     return results.count > 0;
 }
 
+- (BOOL)groupPrivateTextMessageExistsInChat:(OCTChat *)chat
+                               authorPubkey:(NSString *)authorPubkeyHex
+                                       text:(NSString *)text
+{
+    NSParameterAssert(chat);
+
+    if (chat.uniqueIdentifier.length == 0 || authorPubkeyHex.length == 0 || text.length == 0) {
+        return NO;
+    }
+
+    // A private message we got keeps its author, the counterparty, in groupPrivatePeerPubkey (lower case) and their
+    // peer number in groupSenderPeerId; one we sent has 0 there and our own key is never an author the sync stores.
+    NSPredicate *predicate = [NSPredicate predicateWithFormat:
+                              @"chatUniqueIdentifier == %@ AND groupPrivateMessage == YES AND groupSenderPeerId != 0 AND groupPrivatePeerPubkey == %@ AND messageText != nil AND messageText.text == %@",
+                              chat.uniqueIdentifier, authorPubkeyHex.lowercaseString, text];
+    RLMResults *results = [self objectsWithClass:[OCTMessageAbstract class] predicate:predicate];
+
+    return results.count > 0;
+}
+
 - (BOOL)groupTextMessageExistsInChat:(OCTChat *)chat
                            messageId:(uint32_t)messageId
                                 text:(NSString *)text

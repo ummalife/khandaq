@@ -16,16 +16,21 @@ import SnapKit
 /// under it says to ask a moderator outside the group.
 class GroupPeerPrivateController: PortraitChatController {
     let chat: OCTChat
+    /// The row the screen was opened from. objcTox keeps it by the peer number, which toxcore gives to the next member
+    /// who joins once this one leaves, so its contents can be another member's later: the screen follows `peerKey`.
     let peer: OCTGroupPeer
 
     fileprivate let theme: Theme
     fileprivate weak var submanagerGroups: OCTSubmanagerGroups!
     fileprivate weak var submanagerObjects: OCTSubmanagerObjects!
 
-    /// The member's key in this group: their peer number can change when they reconnect, the key does
-    /// not, so the thread and the recipient follow the key.
-    fileprivate let peerKey: String
+    /// The member's key in this group, uppercase hex: their peer number can change when they reconnect, the key does
+    /// not, so the thread and the recipient follow the key. KHANDAQ (29.11.2026, P0): the screen stays on this key
+    /// whatever happens to the number; an older row without a key takes the key of the member found by its number,
+    /// once, and keeps it from then on.
+    private(set) var peerKey: String
     fileprivate var peerId: UInt32
+    /// The member as the group lists them now; nil while nobody in the group has the key.
     fileprivate var member: AirGroupMember?
     /// Your right to write in the group now, read again with the members: an observer cannot write here.
     fileprivate var groupRight: AirGroupComposeRight = .write
@@ -273,7 +278,7 @@ class GroupPeerPrivateController: PortraitChatController {
         scrollToBottom(animated: false)
         if focusesFieldOnAppear {
             focusesFieldOnAppear = false
-            if groupRight.canWritePrivately {
+            if groupRight.canWritePrivately, member != nil {
                 _ = chatInputView.becomeFirstResponder()
             }
         }
@@ -285,7 +290,9 @@ class GroupPeerPrivateController: PortraitChatController {
     }
 
     func markPrivateThreadRead() {
-        guard !chat.isInvalidated else {
+        // KHANDAQ (29.11.2026): the read mark is kept on the row of the member's number; while they are not in the group
+        // that number is nobody's or another member's, and objcTox makes a row for it when it has none.
+        guard !chat.isInvalidated, member != nil else {
             return
         }
         submanagerGroups.setPrivateLastReadDateInterval(Date().timeIntervalSince1970,
@@ -330,16 +337,27 @@ private extension GroupPeerPrivateController {
     }
 
     /// The member as the group lists them now: by key, since the peer number may have changed.
+    /// KHANDAQ (29.11.2026, P0): by the key alone. toxcore gives a freed peer number to the next member who joins, and
+    /// the number this screen last saw found that member instead: the screen took their name and its next private
+    /// message went to them (seen by the owner on 29.11). While nobody in the group has the key the screen stays on
+    /// the member it was opened for, says they are not in the group now and takes nothing to send; once they are back,
+    /// under whatever number, it finds them again by the key.
     func refreshMember(animated: Bool) {
         guard isViewLoaded, !chat.isInvalidated else {
             return
         }
         let members = AirGroupMembers.load(chat: chat, submanagerGroups: submanagerGroups)
-        let found = members.first(where: { !$0.isSelf && !peerKey.isEmpty && $0.publicKey == peerKey })
-            ?? members.first(where: { !$0.isSelf && $0.peerId == peerId })
-        if let found = found {
-            member = found
-            peerId = found.peerId
+        if peerKey.isEmpty {
+            member = members.first(where: { !$0.isSelf && $0.peerId == peerId })
+            if let key = member?.publicKey, !key.isEmpty {
+                peerKey = key
+            }
+        }
+        else {
+            member = members.first(where: { !$0.isSelf && $0.publicKey == peerKey })
+        }
+        if let member = member {
+            peerId = member.peerId
         }
 
         let name = member?.name ?? (title ?? "")
@@ -351,7 +369,7 @@ private extension GroupPeerPrivateController {
 
         let groupName = ChatListContent.groupTitle(for: chat)
         let presence = member.map { AirGroupRoster.statusLine(for: $0, now: Date().timeIntervalSince1970) }
-            ?? String(localized: "air_group_member_offline")
+            ?? String(localized: "air_group_author_not_here_format", AirTranscript.shortName(name))
         band.configure(online: isMemberOnline, presence: presence)
         // KHANDAQ (26.11.2026, DESIGN-group-contacts-private-mentions.md): a member who is not a contact shows their key
         // in this group here, with what it is not, and Add to contacts.
@@ -384,7 +402,7 @@ private extension GroupPeerPrivateController {
         var voiceError: NSError?
         let voice = submanagerGroups.groupVoiceState(for: chat, error: &voiceError)
         groupRight = AirGroupComposeRight.make(selfRole: submanagerGroups.selfRole(in: chat), voiceState: voice)
-        chatInputView.fieldEnabled = groupRight.canWritePrivately
+        chatInputView.fieldEnabled = groupRight.canWritePrivately && member != nil
         refreshComposeState(animated: animated)
     }
 
@@ -408,6 +426,9 @@ private extension GroupPeerPrivateController {
         }
         else if let ownNode = AirComposeHint.ownNode(AirSelfNetwork.state) {
             hint = ownNode
+        }
+        else if member == nil {
+            hint = AirComposeHint(text: String(localized: "air_group_author_not_here_format", name), dot: .none)
         }
         else if isMemberOnline {
             hint = AirComposeHint(text: String(localized: "air_compose_hint_live_format", name), dot: .live)
@@ -525,8 +546,9 @@ private extension GroupPeerPrivateController {
 extension GroupPeerPrivateController: ChatInputViewDelegate {
     func chatInputViewSendButtonPressed(_ view: ChatInputView) {
         let text = view.text.trimmingCharacters(in: .whitespacesAndNewlines)
-        // An observer's private message is never tried: toxcore would refuse it.
-        guard !text.isEmpty, groupRight.canWritePrivately, isMemberOnline else {
+        // An observer's private message is never tried: toxcore would refuse it. Nor one while nobody in the group has
+        // the member's key.
+        guard !text.isEmpty, groupRight.canWritePrivately, member != nil, isMemberOnline else {
             refreshComposeState(animated: true)
             return
         }
@@ -538,12 +560,14 @@ extension GroupPeerPrivateController: ChatInputViewDelegate {
 
     /// Sends `parts` from `index` on, one after another. The field is cleared once the first is taken;
     /// a part refused after that puts what was not sent back into it.
+    /// KHANDAQ (29.11.2026, P0): each part goes to the member's key, which objcTox looks up and checks right before the
+    /// send: a part never goes to whoever has the number this screen last saw.
     private func sendPrivateParts(_ parts: [String], from index: Int) {
         guard parts.indices.contains(index) else {
             return
         }
         submanagerGroups.sendPrivateMessage(parts[index],
-                                            toPeerId: peerId,
+                                            toPeerPublicKey: peerKey,
                                             in: chat,
                                             successBlock: { [weak self] _ in
                                                 // Realm notification reloads the table.

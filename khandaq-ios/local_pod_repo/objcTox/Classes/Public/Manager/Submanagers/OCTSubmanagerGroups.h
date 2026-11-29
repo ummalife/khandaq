@@ -300,8 +300,15 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
 
 - (nullable NSString *)primaryRecentIncomingGroupLiveVideoPeerNameForChat:(OCTChat *)chat;
 
+/**
+ * KHANDAQ (29.11.2026): a private message of the group to the member whose key in the group is `peerPublicKeyHex`
+ * (64 hex digits). toxcore gives a freed peer number to the next member who joins, so a number a screen kept can
+ * name someone else by the time it is used. The member's number now is found by the key and checked against it on
+ * the tox queue, in the same block as the send, and nothing leaves when the key is not in the group: the failure
+ * carries OCTToxErrorGroupSendPrivateMessagePeerNotFound. The row kept of the message names the key asked for.
+ */
 - (void)sendPrivateMessage:(NSString *)text
-                  toPeerId:(uint32_t)peerId
+           toPeerPublicKey:(NSString *)peerPublicKeyHex
                     inChat:(OCTChat *)chat
               successBlock:(void (^)(OCTMessageAbstract *message))successBlock
               failureBlock:(void (^)(NSError *error))failureBlock;

@@ -751,6 +751,13 @@ enum MessageForwarder {
         return "?"
     }
 
+    /// KHANDAQ (29.11.2026, P0): whether `chat` is offered for forwarding `messages`. A private message of a group is
+    /// never offered its own group, where every member would read it: the chats are listed by their last activity, so
+    /// that group came first, one tap away.
+    static func offersTarget(_ chat: OCTChat, forwarding messages: [OCTMessageAbstract]) -> Bool {
+        return !messages.contains { $0.groupPrivateMessage && $0.chatUniqueIdentifier == chat.uniqueIdentifier }
+    }
+
     static func presentForwardPicker(for message: OCTMessageAbstract, from controller: UIViewController, sourceView: UIView) {
         guard let manager = toxManager else {
             return
@@ -770,7 +777,7 @@ enum MessageForwarder {
         let limit = min(chats.count, 25)
         for index in 0..<limit {
             let chat = chats[index]
-            if chat.isSavedMessages {
+            if chat.isSavedMessages || !offersTarget(chat, forwarding: [message]) {
                 continue
             }
             alert.addAction(UIAlertAction(title: displayName(for: chat), style: .default) { _ in
@@ -802,7 +809,7 @@ enum MessageForwarder {
         let limit = min(chats.count, 25)
         for index in 0..<limit {
             let chat = chats[index]
-            if chat.isSavedMessages {
+            if chat.isSavedMessages || !offersTarget(chat, forwarding: messages) {
                 continue
             }
             alert.addAction(UIAlertAction(title: displayName(for: chat), style: .default) { _ in send(chat) })

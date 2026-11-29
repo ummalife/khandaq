@@ -12,6 +12,9 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
     private(set) var sentFileReplyHeaders: [String?] = []
     /// The edits the group asked for, the message's id and its whole new text, in order.
     private(set) var editedMessages: [(messageId: String, text: String)] = []
+    /// The private messages the group asked to send, in order: the key each one was for, and the number of the member
+    /// it went to, nil for one that was refused.
+    private(set) var privateSends: [(text: String, publicKey: String, peerId: UInt32?)] = []
     /// The demo world's store: with it, accepting an invitation adds the group as a real profile would.
     var realm: RLMRealm?
     /// Your peer id in every demo group (the members of a group are seeded in OCTManagerMock).
@@ -537,14 +540,19 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         return nil
     }
 
-    /// Kept as objcTox keeps a private message toxcore took: outgoing, threaded by the member's key.
-    /// Refused as toxcore refuses it: to someone offline, and from an observer.
-    func sendPrivateMessage(_ text: String!, toPeerId peerId: UInt32, in chat: OCTChat!, successBlock: ((OCTMessageAbstract?) -> Void)!, failureBlock: ((Error?) -> Void)!) {
+    /// Kept as objcTox keeps a private message toxcore took: outgoing, threaded by the key asked for. The member is
+    /// found by that key, as objcTox finds them right before the send. Refused as objcTox and toxcore refuse it: a key
+    /// nobody in the group has now, someone offline, and from an observer.
+    func sendPrivateMessage(_ text: String!, toPeerPublicKey peerPublicKeyHex: String!, in chat: OCTChat!, successBlock: ((OCTMessageAbstract?) -> Void)!, failureBlock: ((Error?) -> Void)!) {
+        let key = peerPublicKeyHex ?? ""
         guard let realm = realm, let chat = chat, selfRole(in: chat) != .observer,
-              let member = peer(peerId, in: chat), isGroupPeerOnline(withId: peerId, in: chat) else {
+              let member = peer(withKey: key, in: chat),
+              isGroupPeerOnline(withId: UInt32(bitPattern: member.peerId), in: chat) else {
+            privateSends.append((text: text ?? "", publicKey: key, peerId: nil))
             failureBlock?(NSError(domain: "OCTSubmanagerGroups", code: 0, userInfo: nil))
             return
         }
+        privateSends.append((text: text ?? "", publicKey: key, peerId: UInt32(bitPattern: member.peerId)))
         let messageText = OCTMessageText()
         messageText.text = text
         messageText.isDelivered = true
@@ -553,8 +561,8 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         message.dateInterval = Date().timeIntervalSince1970
         message.groupSenderPeerId = 0
         message.groupPrivateMessage = true
-        message.groupPrivatePeerId = Int32(bitPattern: peerId)
-        message.groupPrivatePeerPubkey = member.peerPublicKeyHex?.lowercased()
+        message.groupPrivatePeerId = member.peerId
+        message.groupPrivatePeerPubkey = key.lowercased()
         message.messageText = messageText
         realm.beginWriteTransaction()
         realm.add(message)
@@ -578,6 +586,16 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
             return nil
         }
         let predicate = NSPredicate(format: "chatUniqueIdentifier == %@ AND peerId == %d", chat.uniqueIdentifier, Int32(bitPattern: peerId))
+        let found = OCTGroupPeer.objects(in: realm, with: predicate)
+        return found.count > 0 ? found.firstObject() as? OCTGroupPeer : nil
+    }
+
+    /// The member of a demo group with this key in it, whatever their number is now.
+    private func peer(withKey key: String, in chat: OCTChat) -> OCTGroupPeer? {
+        guard let realm = realm, !key.isEmpty else {
+            return nil
+        }
+        let predicate = NSPredicate(format: "chatUniqueIdentifier == %@ AND peerPublicKeyHex ==[c] %@", chat.uniqueIdentifier, key)
         let found = OCTGroupPeer.objects(in: realm, with: predicate)
         return found.count > 0 ? found.firstObject() as? OCTGroupPeer : nil
     }

@@ -2529,7 +2529,7 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 }
 
 - (void)sendPrivateMessage:(NSString *)text
-                  toPeerId:(uint32_t)peerId
+           toPeerPublicKey:(NSString *)peerPublicKeyHex
                     inChat:(OCTChat *)chat
               successBlock:(void (^)(OCTMessageAbstract *message))successBlock
               failureBlock:(void (^)(NSError *error))failureBlock
@@ -2538,9 +2538,14 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     NSParameterAssert(chat);
     NSAssert(chat.isGroup, @"Chat must be a group chat.");
 
-    if ([self isBlockedIncomingPeerId:peerId groupNumber:(OCTToxGroupNumber)chat.groupNumber]) {
+    NSString *recipientKey = peerPublicKeyHex.uppercaseString;
+    NSError *notInGroup = [OCTTox createErrorWithCode:OCTToxErrorGroupSendPrivateMessagePeerNotFound
+                                          description:@"Cannot send group private message"
+                                        failureReason:@"The member is not in the group now"];
+
+    if (recipientKey.length != 64) {
         if (failureBlock) {
-            failureBlock([NSError errorWithDomain:@"OCTSubmanagerGroups" code:0 userInfo:@{NSLocalizedDescriptionKey: @"Peer is not available"}]);
+            failureBlock(notInGroup);
         }
         return;
     }
@@ -2552,31 +2557,75 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
         return;
     }
 
-    NSError *error = nil;
-    BOOL sent = [[self.dataSource managerGetTox] groupSendPrivateMessage:text
-                                                                    type:OCTToxMessageTypeNormal
-                                                             groupNumber:(OCTToxGroupNumber)chat.groupNumber
-                                                                  peerId:peerId
-                                                                   error:&error];
+    const OCTToxGroupNumber groupNumber = (OCTToxGroupNumber)chat.groupNumber;
+    __block uint32_t peerId = 0;
+    __block BOOL recipientFound = NO;
+    __block BOOL recipientBlocked = NO;
+    __block BOOL sent = NO;
+    __block NSError *sendError = nil;
+
+    // KHANDAQ (29.11.2026, P0): the member is looked up, checked and sent to in one block of the tox queue, the queue
+    // tox_iterate runs on, so no member leaves or joins between the check and the send. A number found by the key
+    // is sent to only once toxcore reads the same key back for it.
+    [self performSyncOnToxQueue:^(OCTTox *tox) {
+        NSError *lookupError = nil;
+        const uint32_t candidate = [tox groupPeerIdForPublicKeyHex:recipientKey groupNumber:groupNumber error:&lookupError];
+        NSString *candidateKey = lookupError == nil
+            ? [tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:candidate error:nil]
+            : nil;
+
+        if (candidateKey.length == 0 || [candidateKey caseInsensitiveCompare:recipientKey] != NSOrderedSame) {
+            return;
+        }
+
+        recipientFound = YES;
+        peerId = candidate;
+
+        if ([self isBlockedIncomingPeerId:peerId groupNumber:groupNumber]) {
+            recipientBlocked = YES;
+            return;
+        }
+
+        sent = [tox groupSendPrivateMessage:text
+                                       type:OCTToxMessageTypeNormal
+                                groupNumber:groupNumber
+                                     peerId:peerId
+                                      error:&sendError];
+    }];
+
+    if (! recipientFound) {
+        OCTLogInfo(@"NGC private message not sent: the member is not in group %u now", groupNumber);
+
+        if (failureBlock) {
+            failureBlock(notInGroup);
+        }
+        return;
+    }
+
+    if (recipientBlocked) {
+        if (failureBlock) {
+            failureBlock([NSError errorWithDomain:@"OCTSubmanagerGroups" code:0 userInfo:@{NSLocalizedDescriptionKey: @"Peer is not available"}]);
+        }
+        return;
+    }
 
     if (! sent) {
         if (failureBlock) {
-            failureBlock(error ?: [NSError errorWithDomain:@"OCTSubmanagerGroups" code:0 userInfo:nil]);
+            failureBlock(sendError ?: [NSError errorWithDomain:@"OCTSubmanagerGroups" code:0 userInfo:nil]);
         }
         return;
     }
 
     // KHANDAQ (#55): counterparty of an OUTGOING private message is the RECIPIENT — freeze its stable
-    // pubkey so the local copy threads under the right person across peer-id churn.
-    NSString *recipientPubkey = [[self.dataSource managerGetTox] groupPeerPublicKeyHexForGroupNumber:(OCTToxGroupNumber)chat.groupNumber peerId:peerId error:nil];
-
+    // pubkey so the local copy threads under the right person across peer-id churn. KHANDAQ (29.11.2026): the key asked
+    // for, which toxcore matched before the send; the number may be someone else's by the time it is read again.
     OCTMessageAbstract *message = [[self.dataSource managerGetRealmManager] addGroupPrivateMessageWithText:text
                                                                                                       type:OCTToxMessageTypeNormal
                                                                                                       chat:chat
                                                                                                     peerId:peerId
                                                                                                   peerName:nil
                                                                                             counterpartyId:peerId
-                                                                                        counterpartyPubkey:recipientPubkey
+                                                                                        counterpartyPubkey:recipientKey
                                                                                                  messageId:0
                                                                                                 isOutgoing:YES];
 
@@ -6001,6 +6050,15 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                   dateInterval:dateInterval
                                  windowSeconds:120.0]) {
                 OCTLogInfo(@"NGC history copy of a message deleted here skipped msgid=%u", messageId);
+                return YES;
+            }
+
+            // KHANDAQ (29.11.2026, P0): a private message its author sent us, served to us as group history by a client
+            // that serves private rows (iOS before 0.2.40 did, f464d622), is that private message, never a new one of
+            // the group: stored public, its Reply and Quote would send its words to everyone. Known by its author's key
+            // and its text. Answered here, the copy only goes unstored: no receipt leaves for it.
+            if ([realmManager groupPrivateTextMessageExistsInChat:chat authorPubkey:senderPubkeyHex text:text]) {
+                OCTLogInfo(@"NGC history copy of a private message skipped msgid=%u", messageId);
                 return YES;
             }
 

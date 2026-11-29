@@ -226,47 +226,32 @@ extension ChatGroupController {
         present(sheet, animated: true, completion: nil)
     }
 
+    /// KHANDAQ (29.11.2026, P0): by the member's key: the peer number the list was drawn with can be another member's
+    /// by now, as toxcore gives a freed number to the next one who joins.
     private func openPrivateThread(with member: AirGroupMember) {
-        guard let peers = submanagerGroups.peers(for: chat) else {
+        guard let peer = AirGroupMembers.peer(key: member.publicKey, peerId: member.peerId, in: chat, submanagerGroups: submanagerGroups) else {
+            AirToast.show(String(localized: "air_group_author_not_here_format", member.name), in: view, above: groupToastAnchor)
             return
         }
-        for index in 0..<peers.count {
-            guard let peer = peers.object(at: index) as? OCTGroupPeer, !peer.isInvalidated,
-                  UInt32(bitPattern: peer.peerId) == member.peerId else {
-                continue
-            }
-            let controller = GroupPeerPrivateController(theme: theme,
-                                                        chat: chat,
-                                                        peer: peer,
-                                                        submanagerGroups: submanagerGroups,
-                                                        submanagerObjects: submanagerObjects)
-            navigationController?.pushViewController(controller, animated: true)
-            return
-        }
+        let controller = GroupPeerPrivateController(theme: theme,
+                                                    chat: chat,
+                                                    peer: peer,
+                                                    submanagerGroups: submanagerGroups,
+                                                    submanagerObjects: submanagerObjects)
+        navigationController?.pushViewController(controller, animated: true)
     }
 
     /// KHANDAQ (26.11.2026, DESIGN-group-contacts-private-mentions.md): the other one of the two of a private message
     /// (the author of one we got, the recipient of ours), by the key the row kept, since their peer number changes
     /// when they reconnect; by the peer number on an older row without one. Nil when they are not in the group now.
     func privateAnswerPeer(for message: OCTMessageAbstract) -> OCTGroupPeer? {
-        guard message.groupPrivateMessage, !chat.isInvalidated, let peers = submanagerGroups.peers(for: chat) else {
+        guard message.groupPrivateMessage, !chat.isInvalidated else {
             return nil
         }
-        let key = (message.groupPrivatePeerPubkey ?? "").lowercased()
-        let selfPeerId = submanagerGroups.groupSelfPeerId(for: chat)
-        for index in 0..<peers.count {
-            guard let peer = peers.object(at: index) as? OCTGroupPeer, !peer.isInvalidated,
-                  !AirGroupMembers.isSelfPeer(UInt32(bitPattern: peer.peerId), selfPeerId: selfPeerId, groupNumber: chat.groupNumber) else {
-                continue
-            }
-            let same = key.isEmpty
-                ? peer.peerId == message.groupPrivatePeerId
-                : (peer.peerPublicKeyHex ?? "").lowercased() == key
-            if same {
-                return peer
-            }
-        }
-        return nil
+        return AirGroupMembers.peer(key: message.groupPrivatePeerPubkey ?? "",
+                                    peerId: UInt32(bitPattern: message.groupPrivatePeerId),
+                                    in: chat,
+                                    submanagerGroups: submanagerGroups)
     }
 
     /// Reply on a private entry: the conversation with the other one of the two, its field ready, where the answer

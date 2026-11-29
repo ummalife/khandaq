@@ -612,14 +612,14 @@ final class AirGroupMemberSheet {
     /// The sheet on `member`; where it shows as a popover it points at `rect` of `source`, its bounds unless
     /// given. Nothing for you, or for a member toxcore no longer lists.
     func present(for member: AirGroupMember, from source: UIView, rect: CGRect? = nil) {
-        guard let host = host, !chat.isInvalidated, !member.isSelf, let peer = groupPeer(member.peerId) else {
+        guard let host = host, !chat.isInvalidated, !member.isSelf, let peer = currentPeer(of: member) else {
             return
         }
         let sheet = UIAlertController(title: member.name,
                                       message: AirGroupRoster.statusLine(for: member, now: Date().timeIntervalSince1970),
                                       preferredStyle: .actionSheet)
         sheet.addAction(UIAlertAction(title: String(localized: "air_group_write_privately"), style: .default) { [weak self] _ in
-            self?.openPrivate(with: peer)
+            self?.openPrivate(with: member)
         })
         // KHANDAQ (26.11.2026, DESIGN-group-contacts-private-mentions.md): the contact behind a member is the one the
         // two of them exchanged IDs for; their key in the group is theirs there only and makes no contact.
@@ -645,10 +645,10 @@ final class AirGroupMemberSheet {
         }
         let silent = peer.peerNotificationsSilent
         sheet.addAction(UIAlertAction(title: String(localized: silent ? "air_group_member_unmute" : "air_group_member_mute"), style: .default) { [weak self] _ in
-            guard let self = self, !self.chat.isInvalidated else {
+            guard let self = self, !self.chat.isInvalidated, let now = self.currentPeerId(of: member) else {
                 return
             }
-            self.submanagerGroups.setPeerNotificationsSilent(!silent, peerId: member.peerId, for: self.chat)
+            self.submanagerGroups.setPeerNotificationsSilent(!silent, peerId: now, for: self.chat)
             self.toast(String(localized: silent ? "air_group_member_unmuted_format" : "air_group_member_muted_format", member.name))
         })
         let selfRole = submanagerGroups.selfRole(in: chat)
@@ -672,16 +672,20 @@ final class AirGroupMemberSheet {
         AirToast.show(text, actionTitle: actionTitle, seconds: seconds, in: place, above: anchor, action: action)
     }
 
-    private func groupPeer(_ peerId: UInt32) -> OCTGroupPeer? {
-        guard let peers = submanagerGroups.peers(for: chat) else {
+    /// KHANDAQ (29.11.2026, P0): the member as the group lists them now, by their key: the number the sheet was opened
+    /// with can be another member's by the time an action runs, as toxcore gives a freed number to the next one who
+    /// joins.
+    private func currentPeer(of member: AirGroupMember) -> OCTGroupPeer? {
+        return AirGroupMembers.peer(key: member.publicKey, peerId: member.peerId, in: chat, submanagerGroups: submanagerGroups)
+    }
+
+    /// The member's peer number now; nil, with a toast that says so, when they are not in the group now.
+    private func currentPeerId(of member: AirGroupMember) -> UInt32? {
+        guard let peer = currentPeer(of: member) else {
+            toast(String(localized: "air_group_author_not_here_format", member.name))
             return nil
         }
-        for index in 0..<peers.count {
-            if let peer = peers.object(at: index) as? OCTGroupPeer, !peer.isInvalidated, UInt32(bitPattern: peer.peerId) == peerId {
-                return peer
-            }
-        }
-        return nil
+        return UInt32(bitPattern: peer.peerId)
     }
 
     /// Where a sheet that shows as a popover points: at the source while it is on the screen; else, as the
@@ -724,20 +728,20 @@ final class AirGroupMemberSheet {
     }
 
     private func perform(_ action: AirGroupMemberAction, on member: AirGroupMember) {
-        guard !chat.isInvalidated else {
+        guard !chat.isInvalidated, let peerId = currentPeerId(of: member) else {
             return
         }
         do {
             if let role = action.role {
                 let previous = member.role
-                try submanagerGroups.setPeerRole(role, peerId: member.peerId, in: chat)
+                try submanagerGroups.setPeerRole(role, peerId: peerId, in: chat)
                 onMembersChanged?()
                 toast(action.doneText(name: member.name), actionTitle: String(localized: "air_undo"), seconds: 5) { [weak self] in
                     self?.undoRole(previous, of: member)
                 }
             }
             else {
-                try submanagerGroups.kickPeer(withId: member.peerId, in: chat)
+                try submanagerGroups.kickPeer(withId: peerId, in: chat)
                 onMembersChanged?()
                 toast(action.doneText(name: member.name))
             }
@@ -748,11 +752,11 @@ final class AirGroupMemberSheet {
     }
 
     private func undoRole(_ role: OCTToxGroupRole, of member: AirGroupMember) {
-        guard !chat.isInvalidated else {
+        guard !chat.isInvalidated, let peerId = currentPeerId(of: member) else {
             return
         }
         do {
-            try submanagerGroups.setPeerRole(role, peerId: member.peerId, in: chat)
+            try submanagerGroups.setPeerRole(role, peerId: peerId, in: chat)
             onMembersChanged?()
         }
         catch let error as NSError {
@@ -760,8 +764,12 @@ final class AirGroupMemberSheet {
         }
     }
 
-    private func openPrivate(with peer: OCTGroupPeer) {
-        guard !chat.isInvalidated, !peer.isInvalidated else {
+    private func openPrivate(with member: AirGroupMember) {
+        guard !chat.isInvalidated else {
+            return
+        }
+        guard let peer = currentPeer(of: member) else {
+            toast(String(localized: "air_group_author_not_here_format", member.name))
             return
         }
         let controller = GroupPeerPrivateController(theme: theme,
@@ -949,6 +957,32 @@ enum AirGroupMembers {
     /// without a group number, and then nobody is taken for you.
     static func isSelfPeer(_ peerId: UInt32, selfPeerId: UInt32, groupNumber: Int32) -> Bool {
         return groupNumber >= 0 && peerId == selfPeerId
+    }
+
+    /// KHANDAQ (29.11.2026, P0): the row of another member as the group lists them now. toxcore gives a freed peer
+    /// number to the next member who joins and objcTox rewrites the row of that number with them, so a member is found
+    /// by their key in the group; by the number only when their key is not known, as on an older row. Nil when they
+    /// are not in the group now, and for you.
+    static func peer(key: String, peerId: UInt32, in chat: OCTChat, submanagerGroups: OCTSubmanagerGroups) -> OCTGroupPeer? {
+        guard !chat.isInvalidated, let peers = submanagerGroups.peers(for: chat) else {
+            return nil
+        }
+        let wanted = key.lowercased()
+        let selfPeerId = submanagerGroups.groupSelfPeerId(for: chat)
+        for index in 0..<peers.count {
+            guard let peer = peers.object(at: index) as? OCTGroupPeer, !peer.isInvalidated else {
+                continue
+            }
+            let id = UInt32(bitPattern: peer.peerId)
+            guard !isSelfPeer(id, selfPeerId: selfPeerId, groupNumber: chat.groupNumber) else {
+                continue
+            }
+            let same = wanted.isEmpty ? id == peerId : (peer.peerPublicKeyHex ?? "").lowercased() == wanted
+            if same {
+                return peer
+            }
+        }
+        return nil
     }
 
     /// Your own key in this group, for telling the messages that name you; nil while toxcore has not

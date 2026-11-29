@@ -70,23 +70,39 @@ enum GroupPeerActionsPresenter {
             return
         }
 
+        // KHANDAQ (29.11.2026, P0): the sheet is on the member the row names now. objcTox keeps the row by the peer
+        // number and toxcore gives a freed number to the next member who joins, so the row can turn into theirs while
+        // the sheet is up: the member's key is taken now, and each action finds their number again when it runs.
+        let memberKey = peer.peerPublicKeyHex ?? ""
+        let memberPeerId = UInt32(bitPattern: peer.peerId)
         let peerName = peer.peerName ?? String(localized: "group_peer_fallback_format", peer.peerId)
+        let currentPeer: () -> OCTGroupPeer? = {
+            guard let current = AirGroupMembers.peer(key: memberKey, peerId: memberPeerId, in: chat, submanagerGroups: submanagerGroups) else {
+                AirToast.show(String(localized: "air_group_author_not_here_format", peerName), in: viewController.view)
+                return nil
+            }
+            return current
+        }
         let alert = UIAlertController(title: peerName, message: nil, preferredStyle: .actionSheet)
 
-        let unread = submanagerGroups.unreadPrivateMessageCount(forPeerId: UInt32(peer.peerId), in: chat)
+        let unread = submanagerGroups.unreadPrivateMessageCount(forPeerId: memberPeerId, in: chat)
         let privateTitle = unread > 0
             ? String(localized: "group_private_message_unread_action_format", unread)
             : String(localized: "group_private_message_action")
         alert.addAction(UIAlertAction(title: privateTitle, style: .default) { _ in
+            guard let member = currentPeer() else {
+                return
+            }
             let controller = GroupPeerPrivateController(theme: theme,
                                                         chat: chat,
-                                                        peer: peer,
+                                                        peer: member,
                                                         submanagerGroups: submanagerGroups,
                                                         submanagerObjects: submanagerObjects)
             viewController.navigationController?.pushViewController(controller, animated: true)
         })
 
-        if let pubkey = peer.peerPublicKeyHex, !pubkey.isEmpty {
+        if !memberKey.isEmpty {
+            let pubkey = memberKey
             // KHANDAQ (26.11.2026, DESIGN-group-contacts-private-mentions.md): a member's key is theirs in this group
             // only, so adding it as a contact without a request (#15) made a contact that never came online. The
             // contact behind a member is the one the two of them exchanged IDs for over the group; the ID copied is
@@ -116,23 +132,20 @@ enum GroupPeerActionsPresenter {
             }
         }
 
-        if peer.peerNotificationsSilent {
-            alert.addAction(UIAlertAction(title: String(localized: "group_peer_notifications_unmute"), style: .default) { _ in
-                submanagerGroups.setPeerNotificationsSilent(false, peerId: UInt32(peer.peerId), for: chat)
-                onPeersChanged?()
-            })
-        }
-        else {
-            alert.addAction(UIAlertAction(title: String(localized: "group_peer_notifications_mute"), style: .default) { _ in
-                submanagerGroups.setPeerNotificationsSilent(true, peerId: UInt32(peer.peerId), for: chat)
-                onPeersChanged?()
-            })
-        }
+        let silent = peer.peerNotificationsSilent
+        alert.addAction(UIAlertAction(title: String(localized: silent ? "group_peer_notifications_unmute" : "group_peer_notifications_mute"),
+                                      style: .default) { _ in
+            guard let member = currentPeer() else {
+                return
+            }
+            submanagerGroups.setPeerNotificationsSilent(!silent, peerId: UInt32(bitPattern: member.peerId), for: chat)
+            onPeersChanged?()
+        })
 
-        if submanagerGroups.canKickPeer(withId: UInt32(peer.peerId), in: chat) {
+        if submanagerGroups.canKickPeer(withId: memberPeerId, in: chat) {
             alert.addAction(UIAlertAction(title: String(localized: "group_peer_kick"), style: .destructive) { _ in
                 confirmKick(from: viewController,
-                            peer: peer,
+                            currentPeer: currentPeer,
                             displayName: peerName,
                             chat: chat,
                             submanagerGroups: submanagerGroups,
@@ -141,10 +154,10 @@ enum GroupPeerActionsPresenter {
         }
 
         addRoleChangeActions(to: alert,
-                             peer: peer,
+                             peerId: memberPeerId,
+                             currentPeer: currentPeer,
                              chat: chat,
                              submanagerGroups: submanagerGroups,
-                             viewController: viewController,
                              onPeersChanged: onPeersChanged)
 
         alert.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
@@ -157,13 +170,14 @@ enum GroupPeerActionsPresenter {
         viewController.present(alert, animated: true, completion: nil)
     }
 
+    /// The roles that may be given to the member with `peerId` when the sheet opens; each sets the role of the member
+    /// `currentPeer` finds when it runs.
     private static func addRoleChangeActions(to alert: UIAlertController,
-                                             peer: OCTGroupPeer,
+                                             peerId: UInt32,
+                                             currentPeer: @escaping () -> OCTGroupPeer?,
                                              chat: OCTChat,
                                              submanagerGroups: OCTSubmanagerGroups,
-                                             viewController: UIViewController,
                                              onPeersChanged: (() -> Void)?) {
-        let peerId = UInt32(peer.peerId)
         let currentRole = submanagerGroups.peerRole(withId: peerId, in: chat)
         let options: [(OCTToxGroupRole, String)] = [
             (.moderator, String(localized: "group_role_make_moderator")),
@@ -177,8 +191,11 @@ enum GroupPeerActionsPresenter {
             }
 
             alert.addAction(UIAlertAction(title: title, style: .default) { _ in
+                guard let member = currentPeer() else {
+                    return
+                }
                 do {
-                    try submanagerGroups.setPeerRole(role, peerId: peerId, in: chat)
+                    try submanagerGroups.setPeerRole(role, peerId: UInt32(bitPattern: member.peerId), in: chat)
                     onPeersChanged?()
                 }
                 catch let error as NSError {
@@ -189,7 +206,7 @@ enum GroupPeerActionsPresenter {
     }
 
     private static func confirmKick(from viewController: UIViewController,
-                                    peer: OCTGroupPeer,
+                                    currentPeer: @escaping () -> OCTGroupPeer?,
                                     displayName: String,
                                     chat: OCTChat,
                                     submanagerGroups: OCTSubmanagerGroups,
@@ -201,8 +218,11 @@ enum GroupPeerActionsPresenter {
                                      message: words.message,
                                      verb: AirGroupMemberAction.kick.title,
                                      source: viewController.view) {
+            guard let member = currentPeer() else {
+                return
+            }
             do {
-                try submanagerGroups.kickPeer(withId: UInt32(peer.peerId), in: chat)
+                try submanagerGroups.kickPeer(withId: UInt32(bitPattern: member.peerId), in: chat)
                 onPeersChanged?()
             }
             catch let error as NSError {

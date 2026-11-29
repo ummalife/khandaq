@@ -1511,8 +1511,17 @@ QString shownWords(const QString& words)
 
 QString fileWords(const QString& fileName)
 {
-    return Air::isVoiceNote(fileName) ? text(Text::VoiceNote)
-                                      : text(Text::FileMessage).arg(fileName);
+    const QString kind = fileKindWords(fileName);
+    return kind.isEmpty() ? text(Text::FileMessage).arg(fileName) : kind;
+}
+
+QString groupRowWords(const QString& words, const QString& authorName, const QString& authorKey)
+{
+    const QString name = Air::authorUnnamed(authorName, authorKey)
+                             ? Air::unnamedAuthorName(authorKey)
+                             : authorName.trimmed();
+    // Joined as the notification and the band of a group join them (Widget::showGroupBand).
+    return name.isEmpty() ? words : name + QStringLiteral(": ") + words;
 }
 
 QString fileKindWords(const QString& fileName)

@@ -1027,9 +1027,22 @@ QString shownWords(const QString& words);
 /**
  * KHANDAQ (0.2.60): a file where a person reads of it, in the list, the bands and the
  * notifications: "File: plan.pdf"; a voice note is "Voice message", not the name of its file
- * (voice_F5CD3544.file.m4a), as the phones show it.
+ * (voice_F5CD3544.file.m4a), as the phones show it. KHANDAQ (parity 28.11.2026): a video or a
+ * photo by its kind too (fileKindWords), "Video" or "Photo" rather than "File: IMG_0412.jpg", as
+ * the lists of the phones read them.
  */
 QString fileWords(const QString& fileName);
+/**
+ * KHANDAQ (parity 28.11.2026): the last entry of a group where its row in the list reads it,
+ * someone else's: the name the transcript shows over the entry, then its words ("Bilal: Photo"),
+ * as the lists of the phones show it (Android ChatListUiHelper.air_group_preview). The name an
+ * entry keeps for an author the group did not know is the start of their key, as over the entry
+ * (Air::authorUnnamed); the words stand alone when there is not even a key.
+ * @param words What the row reads of the entry: messageWords or fileWords
+ * @param authorName The name the entry keeps for its author
+ * @param authorKey The key of the author, as ToxPk::toString writes it
+ */
+QString groupRowWords(const QString& words, const QString& authorName, const QString& authorKey);
 /**
  * KHANDAQ (0.2.64): a file where a notification or a band tells of it by its kind
  * (Air::fileKindOf): "Voice message", "Video" or "Photo"; empty for any other file, which they

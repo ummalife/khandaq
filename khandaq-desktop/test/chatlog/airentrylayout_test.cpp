@@ -42,6 +42,7 @@
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
 #include "src/persistence/smileypack.h"
+#include "src/widget/air/airlistview.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airtokens.h"
@@ -198,6 +199,7 @@ private slots:
     void aFileEntryKeepsClearOfTheMeta();
     void aFileSentAsAReplyHasItsQuoteAboveTheCard();
     void aCaptionStandsInThePhotosRun();
+    void theListNamesWhoWroteLastInAGroupAndAPhotoByItsKind();
     void screenshots();
 
 private:
@@ -871,6 +873,90 @@ void TestAirEntryLayout::aCaptionStandsInThePhotosRun()
         painter.end();
         const QString path = QDir(folder).filePath(
             QStringLiteral("caption-%1.png").arg(dark ? QStringLiteral("dark") : QStringLiteral("light")));
+        QVERIFY2(image.save(path), qPrintable(path));
+    }
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    AirStyle::instance().follow(*settings, style, nullptr);
+}
+
+/**
+ * @brief KHANDAQ (parity 28.11.2026): in the list of chats the row of a group says who wrote its
+ * last entry ("Bilal Rahman: Photo"), and a photo or a video reads as one, not as "File:
+ * IMG_0412.jpg", as on the phones. Our own entry in a group stands alone, after its mark. The rows
+ * read their entries as AirSource does; the picture goes to KHANDAQ_TRANSCRIPT_SHOTS when it names
+ * a folder.
+ */
+void TestAirEntryLayout::theListNamesWhoWroteLastInAGroupAndAPhotoByItsKind()
+{
+    const auto row = [](const QString& id, Air::EntryKind kind, const QString& title,
+                        const QString& preview, qint64 activity, int tone) {
+        Air::Entry entry;
+        entry.id = id;
+        entry.kind = kind;
+        entry.title = title;
+        entry.reach = kind == Air::EntryKind::Group ? Air::Reach::group(3) : Air::Reach::direct();
+        entry.preview = preview;
+        entry.activity = activity;
+        entry.tone = tone;
+        entry.timeText = QStringLiteral("14:%1").arg(activity / 100, 2, 10, QLatin1Char('0'));
+        return entry;
+    };
+    Air::Entry photo = row(QStringLiteral("c:") + QString(64, QLatin1Char('1')),
+                           Air::EntryKind::Group, QStringLiteral("Weekend camp"),
+                           AirStrings::groupRowWords(
+                               AirStrings::fileWords(QStringLiteral("IMG_0412.jpg")),
+                               QStringLiteral("Bilal Rahman"), QString(64, QLatin1Char('B'))),
+                           5000, 3);
+    photo.unreadCount = 2;
+    Air::Entry video = row(QStringLiteral("f:") + QString(64, QLatin1Char('A')),
+                           Air::EntryKind::Direct, QStringLiteral("Amina"),
+                           AirStrings::fileWords(QStringLiteral("VID_20261128_1405.mp4")), 4000, 2);
+    video.unreadCount = 1;
+    // Ours: the words alone, after the mark.
+    Air::Entry ours = row(QStringLiteral("c:") + QString(64, QLatin1Char('2')),
+                          Air::EntryKind::Group, QStringLiteral("Thursday circle"),
+                          AirStrings::messageWords(QStringLiteral("The tent is in the car")), 3000,
+                          5);
+    ours.lastDelivery = Air::Delivery::Delivered;
+    // An author the group did not know yet: the start of the key, as over the entry.
+    const QString unknownKey =
+        QStringLiteral("9C41D7E2A0B35F68C1D24E7A9B03F5C6D8E1A2B4C6D8E0F1A3B5C7D9E1F3A5B7");
+    const Air::Entry unnamed = row(
+        QStringLiteral("c:") + QString(64, QLatin1Char('3')), Air::EntryKind::Group,
+        QStringLiteral("Book club"),
+        AirStrings::groupRowWords(AirStrings::messageWords(QStringLiteral("Chapter four next")),
+                                  unknownKey, unknownKey),
+        2000, 1);
+    QCOMPARE(photo.preview, QStringLiteral("Bilal Rahman: Photo"));
+    QCOMPARE(video.preview, QStringLiteral("Video"));
+    QCOMPARE(ours.preview, QStringLiteral("The tent is in the car"));
+    QCOMPARE(unnamed.preview, QStringLiteral("9C41D7E2: Chapter four next"));
+
+    const QString folder = qEnvironmentVariable("KHANDAQ_TRANSCRIPT_SHOTS");
+    if (folder.isEmpty()) {
+        return;
+    }
+    QVERIFY(QDir().mkpath(folder));
+    const QVector<Air::Entry> rows{photo, video, ours, unnamed};
+    for (const bool dark : {false, true}) {
+        settings->setThemeMode(dark ? Settings::ThemeMode::Dark : Settings::ThemeMode::Light);
+        AirStyle::instance().follow(*settings, style, nullptr);
+        AirListView list;
+        list.resize(352, 300);
+        list.show();
+        list.setSnapshot(Air::build(rows, {}, {}, Air::Filter::All, QString()), QString());
+        // The rows come in as they fade in.
+        QTest::qWait(600);
+        const qreal scale = 2;
+        QImage image(list.size() * scale, QImage::Format_ARGB32_Premultiplied);
+        image.setDevicePixelRatio(scale);
+        image.fill(AirStyle::instance().color(Color::Bg));
+        QPainter painter(&image);
+        list.render(&painter, QPoint(), QRegion(), QWidget::DrawChildren);
+        painter.end();
+        const QString path = QDir(folder).filePath(
+            QStringLiteral("list-row-%1.png")
+                .arg(dark ? QStringLiteral("dark") : QStringLiteral("light")));
         QVERIFY2(image.save(path), qPrintable(path));
     }
     settings->setThemeMode(Settings::ThemeMode::Light);

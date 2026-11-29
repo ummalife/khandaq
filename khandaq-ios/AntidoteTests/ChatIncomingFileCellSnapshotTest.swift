@@ -118,6 +118,27 @@ class ChatIncomingFileCellSnapshotTest: CellSnapshotTest {
         verifyFileCell(ChatIncomingFileCell(), model: model)
     }
 
+    /// KHANDAQ (owner, 29.11.2026, "like WhatsApp, with a ruler and a round knob"): the knob of a note paused
+    /// halfway stands in the middle of the wave, on the edge of the part played; testVoiceNote has it at the start
+    /// of a note not played yet.
+    func testVoiceNotePausedHalfway() {
+        verifyVoiceNote(ChatIncomingFileCell(), model: voiceEntry(ChatIncomingFileCellModel()), at: 0.5)
+    }
+
+    /// In the dark the knob is in the light ink of the part played, at the start and halfway.
+    func testVoiceNoteInTheDark() {
+        verifyVoiceNoteInTheDark(ChatIncomingFileCell(), model: voiceEntry(ChatIncomingFileCellModel()), at: 0)
+    }
+
+    func testVoiceNotePausedHalfwayInTheDark() {
+        verifyVoiceNoteInTheDark(ChatIncomingFileCell(), model: voiceEntry(ChatIncomingFileCellModel()), at: 0.5)
+    }
+
+    /// Under a finger the knob grows to 18 points and the length says the time under it: 0:04 of the 14 seconds.
+    func testVoiceNoteUnderAFinger() {
+        verifyVoiceNote(ChatIncomingFileCell(), model: voiceEntry(ChatIncomingFileCellModel()), at: 0.3, dragged: true)
+    }
+
     /// KHANDAQ (tester 21.11, 8255): a file of another member of a group, alone in its run: their name over it and
     /// their tile beside it, level with its bottom, as beside a text.
     func testGroupFileOfAnotherMemberHasTheirTile() {

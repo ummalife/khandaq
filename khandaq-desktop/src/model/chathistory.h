@@ -70,6 +70,24 @@ public:
     void addSystemMessage(const SystemMessage& message) override;
     bool isShown(ChatLogIdx idx) const override;
     bool isCancelled(ChatLogIdx idx) const override;
+    /**
+     * KHANDAQ (28.11.2026, inbox #10): those the history keeps (History::addDeletedTarget) and
+     * those of this run, a deletion of a text not loaded among them.
+     */
+    QVector<Air::DeletedTarget> deletedTargets() const override;
+    /**
+     * KHANDAQ (29.11.2026, owner item 2): those the conversation does not hold yet from the
+     * history, by their time (History::getEntriesForChatDated), as it would load them: their
+     * author, their time and their words or file. The history is not read for a while after the
+     * newest of them.
+     */
+    void entriesDated(qint64 fromMs, qint64 toMs, const EntryFilter& keep,
+                      const EntryTaker& take) const override;
+    /**
+     * KHANDAQ (29.11.2026, owner item 2): the first entry the conversation holds; at() loads those
+     * before it from the history, entriesDated reads them without.
+     */
+    ChatLogIdx firstHeldIdx() const;
     /** KHANDAQ (0.2.63): and keeps our reaction in the entry store, as the others' are kept. */
     bool toggleOwnReaction(ChatLogIdx idx, const QString& emoji, QString* ownAfter) override;
     /**
@@ -238,6 +256,12 @@ private:
     void queueSentMessage(DispatchedMessageId id, const Message& message);
     int queueIndexOf(DispatchedMessageId id) const;
     void noteLoadedQueueRow(RowId historyId, ChatLogIdx idx) const;
+    /**
+     * KHANDAQ (29.11.2026, owner item 2): whether the conversation would show the message of this
+     * history row it does not hold yet, as isShown does once it does: not one taken back here, nor
+     * one the delivery gave up on.
+     */
+    bool rowShown(RowId historyId) const;
 
     Chat& chat;
     History* history;
@@ -266,6 +290,11 @@ private:
     QMap<RowId, DispatchedMessageId> queuedHistoryRows;
     QSet<int64_t> cancelledHistoryRows;
     mutable QSet<size_t> cancelledIdx;
+    /**
+     * KHANDAQ (29.11.2026, owner item 2): the newest time among the entries the conversation does
+     * not hold (entriesDated), read once, as they only grow fewer; -1 until it is.
+     */
+    mutable qint64 unheldNewestMs = -1;
     Air::EntryMarksStore* entryStore = nullptr;
     /** A conversation between two people, not a group. */
     bool friendChat = false;

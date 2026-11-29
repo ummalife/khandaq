@@ -348,6 +348,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airnetwork.h
   src/model/air/airpreferences.cpp
   src/model/air/airpreferences.h
+  src/model/air/airreplytarget.cpp
+  src/model/air/airreplytarget.h
   src/model/air/airseenreceipts.cpp
   src/model/air/airseenreceipts.h
   src/model/air/airstart.cpp

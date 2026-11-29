@@ -811,7 +811,9 @@ int replyHeadLength(const QString& raw);
 
 /**
  * The head of a reply in the form replyHead writes, read back into meta: the tail of the key
- * stands in authorKey, the name and the quote as they travel. False for any other text.
+ * stands in authorKey, the name and the quote as they travel. KHANDAQ (29.11.2026, #146): one
+ * without the footer too, its quote the first line after the header, as readMessageText and the
+ * phones read it; replyHeadLength gives it no length. False for any other text.
  */
 bool readReplyHead(const QString& raw, ReplyMeta* meta);
 

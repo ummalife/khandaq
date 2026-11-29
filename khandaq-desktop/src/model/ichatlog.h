@@ -26,6 +26,7 @@
 #include "src/friendlist.h"
 #include "src/grouplist.h"
 #include "src/model/air/airmessagemarks.h"
+#include "src/model/air/airreplytarget.h"
 #include "src/model/chatlogitem.h"
 #include "src/model/friend.h"
 #include "src/model/group.h"
@@ -34,7 +35,9 @@
 #include "util/strongtype.h"
 
 #include <cassert>
+#include <functional>
 #include <tuple>
+#include <vector>
 
 using ChatLogIdx =
     NamedType<size_t, struct ChatLogIdxTag, Orderable, UnderlyingAddable, UnitlessDifferencable, Incrementable>;
@@ -214,6 +217,56 @@ public:
         return false;
     }
 
+    /**
+     * @brief KHANDAQ (28.11.2026, inbox #10): the messages of others deleted in this conversation,
+     * by their author and time, which the head of a reply names a message by: a reply to one of
+     * them says the message was deleted (Air::replyTargetDeleted). A log that keeps its entries
+     * keeps them after a restart too
+     * @return The oldest first; none in a log that deletes nothing
+     */
+    virtual QVector<Air::DeletedTarget> deletedTargets() const
+    {
+        return {};
+    }
+
+    /** Which of the entries dated in its while entriesDated gives. */
+    using EntryFilter = std::function<bool(const ChatLogItem& item)>;
+    /** What entriesDated gives an entry to, with where it stands. */
+    using EntryTaker = std::function<void(ChatLogIdx idx, const ChatLogItem& item)>;
+
+    /**
+     * @brief KHANDAQ (29.11.2026, owner item 2): gives take the messages and files shown that are
+     * dated from fromMs to toMs (ms since 1970, both included) and that keep takes, in the order
+     * of the log, wherever they stand in it: a group relays old messages after new ones. What the
+     * quote of a reply names is looked for so, and nothing loads for it: a log backed by a history
+     * reads the entries it does not hold from it by their time, and does not take them in
+     * (ChatHistory)
+     */
+    virtual void entriesDated(qint64 fromMs, qint64 toMs, const EntryFilter& keep,
+                              const EntryTaker& take) const
+    {
+        entriesDatedIn(getFirstIdx(), getNextIdx(), fromMs, toMs, keep, take);
+    }
+
+protected:
+    /** entriesDated among the entries from first up to end, as at() gives them. */
+    void entriesDatedIn(ChatLogIdx first, ChatLogIdx end, qint64 fromMs, qint64 toMs,
+                        const EntryFilter& keep, const EntryTaker& take) const
+    {
+        for (ChatLogIdx i = first; i < end; ++i) {
+            const ChatLogItem& item = at(i);
+            const QDateTime time = item.getTimestamp();
+            if (item.getContentType() == ChatLogItem::ContentType::systemMessage
+                || !time.isValid() || time.toMSecsSinceEpoch() < fromMs
+                || time.toMSecsSinceEpoch() > toMs || !isShown(i) || !keep(item)) {
+                continue;
+            }
+            take(i, item);
+        }
+    }
+
 signals:
     void itemUpdated(ChatLogIdx idx);
+    /** KHANDAQ (28.11.2026, inbox #10): deletedTargets took a message deleted now. */
+    void targetDeleted();
 };

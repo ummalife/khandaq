@@ -452,9 +452,25 @@ SessionChatLog::EffectResult SessionChatLog::applyEffect(const ToxPk& sender,
         }
         result.marks = *marks;
         emit itemUpdated(it->first);
+        if (result.change == Change::Deleted) {
+            // KHANDAQ (28.11.2026, inbox #10): a reply to it says it was deleted.
+            Air::DeletedTarget target;
+            target.authorTail = Air::keyTail(author.toString());
+            target.timeMs = result.timestamp.toMSecsSinceEpoch();
+            deletedMarks.append(target);
+            if (deletedMarks.size() > Air::replyDeletedLimit) {
+                deletedMarks.removeFirst();
+            }
+            emit targetDeleted();
+        }
         return result;
     }
     return result;
+}
+
+QVector<Air::DeletedTarget> SessionChatLog::deletedTargets() const
+{
+    return deletedMarks;
 }
 
 bool SessionChatLog::isShown(ChatLogIdx idx) const

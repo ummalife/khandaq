@@ -63,6 +63,13 @@ int anchorValue(Air::MessageEffect::Anchor anchor)
     return anchor == Air::MessageEffect::Anchor::File ? 1 : 0;
 }
 
+/**
+ * KHANDAQ (28.11.2026, inbox #10): the anchor of a row of deleted_messages that keeps a deleted
+ * message for the replies to it (History::addDeletedTarget), its time in ms as the decimal digits
+ * of anchor_id. No deletion points at it (anchorValue), so isDeleted never meets one.
+ */
+constexpr int deletedTargetAnchor = 2;
+
 /** A deletion of a chat as History holds it: the author's key, what it points at and its id. */
 QByteArray deletionKey(const QByteArray& author, int anchor, const QByteArray& anchorId)
 {
@@ -312,6 +319,7 @@ void History::eraseHistory()
     }
 
     deletions.clear();
+    deletedTargetMarks.clear();
     deletionsLoaded = true;
     db->execNow("DELETE FROM deleted_messages;"
                 "DELETE FROM faux_offline_pending;"
@@ -400,6 +408,7 @@ void History::removeChatHistory(const ChatId& chatId)
         RawDatabase::Query(QStringLiteral("DELETE FROM deleted_messages WHERE chat_uuid = ?;"),
                            {chatId.getByteArray()});
     deletions.remove(chatId.getByteArray());
+    deletedTargetMarks.remove(chatId.getByteArray());
 
     queryString = QStringLiteral(
         "DELETE FROM chats WHERE id=");
@@ -1022,6 +1031,90 @@ QList<History::DateIdx> History::getNumMessagesForChatBeforeDateBoundaries(const
     return dateIdxs;
 }
 
+QList<History::DatedEntry> History::getEntriesForChatDated(const ChatId& chatId,
+                                                           const QDateTime& from,
+                                                           const QDateTime& to, size_t count)
+{
+    if (historyAccessBlocked() || count == 0) {
+        return {};
+    }
+
+    QList<DatedEntry> entries;
+    auto rowCallback = [&entries](const QVector<QVariant>& row) {
+        DatedEntry entry;
+        entry.id = RowId{row[0].toLongLong()};
+        entry.file = row[1].toString() == QStringLiteral("F");
+        entry.timestamp = QDateTime::fromMSecsSinceEpoch(row[2].toLongLong());
+        entry.text = row[3].toString();
+        entry.fileName = row[4].toString();
+        entry.filePath = row[5].toString();
+        entry.direction = static_cast<ToxFile::FileDirection>(row[6].toLongLong());
+        entry.sender = ToxPk{row[7].toByteArray()};
+        entry.dispName = QString::fromUtf8(row[8].toByteArray().replace('\0', ""));
+        entries += entry;
+    };
+
+    // The rows up to the one at count - 1, by their order in the chat (getMessagesForChat).
+    QVector<QByteArray> boundParams;
+    QString queryString = QStringLiteral(
+        "SELECT history.id, history.message_type, history.timestamp, text_messages.message, "
+        "    file_name, file_path, file_transfers.direction, authors.public_key, "
+        "    aliases.display_name "
+        "FROM history "
+        "LEFT JOIN text_messages ON history.id = text_messages.id "
+        "LEFT JOIN file_transfers ON history.id = file_transfers.id "
+        "LEFT JOIN aliases ON text_messages.sender_alias = aliases.id OR "
+        "file_transfers.sender_alias = aliases.id "
+        "LEFT JOIN authors ON aliases.owner = authors.id "
+        "WHERE history.chat_id = ");
+    addChatIdSubQuery(queryString, boundParams, chatId);
+    queryString += QStringLiteral(" AND history.message_type IN ('T', 'F') "
+                                  "AND history.timestamp BETWEEN %1 AND %2 "
+                                  "AND history.id <= (SELECT id FROM history WHERE chat_id = ")
+                       .arg(from.toMSecsSinceEpoch())
+                       .arg(to.toMSecsSinceEpoch());
+    addChatIdSubQuery(queryString, boundParams, chatId);
+    queryString +=
+        QStringLiteral(" ORDER BY id LIMIT 1 OFFSET %1) ORDER BY history.id;").arg(count - 1);
+    db->execNow({queryString, boundParams, rowCallback});
+
+    return entries;
+}
+
+size_t History::getIndexInChat(const ChatId& chatId, RowId id)
+{
+    if (historyAccessBlocked()) {
+        return 0;
+    }
+
+    size_t index = 0;
+    QVector<QByteArray> boundParams;
+    QString queryString = QStringLiteral("SELECT COUNT(id) FROM history WHERE chat_id = ");
+    addChatIdSubQuery(queryString, boundParams, chatId);
+    queryString += QStringLiteral(" AND id < %1;").arg(id.get());
+    db->execNow({queryString, boundParams, [&index](const QVector<QVariant>& row) {
+                     index = static_cast<size_t>(row[0].toLongLong());
+                 }});
+    return index;
+}
+
+qint64 History::getNewestTimeAmongFirst(const ChatId& chatId, size_t count)
+{
+    if (historyAccessBlocked() || count == 0) {
+        return 0;
+    }
+
+    qint64 newest = 0;
+    QVector<QByteArray> boundParams;
+    QString queryString = QStringLiteral("SELECT MAX(timestamp) FROM "
+                                         "(SELECT timestamp FROM history WHERE chat_id = ");
+    addChatIdSubQuery(queryString, boundParams, chatId);
+    queryString += QStringLiteral(" ORDER BY id LIMIT %1);").arg(count);
+    db->execNow({queryString, boundParams,
+                 [&newest](const QVector<QVariant>& row) { newest = row[0].toLongLong(); }});
+    return newest;
+}
+
 /**
  * @brief Marks a message as delivered.
  * Removing message from the faux-offline pending messages list.
@@ -1224,6 +1317,54 @@ void History::addDeletion(const ChatId& chatId, const ToxPk& author,
         {chatId.getByteArray(), author.getByteArray(), anchorId}));
 }
 
+void History::addDeletedTarget(const ChatId& chatId, const ToxPk& author, const QDateTime& time)
+{
+    const qint64 timeMs = time.isValid() ? time.toMSecsSinceEpoch() : 0;
+    if (historyAccessBlocked() || author.isEmpty() || timeMs <= 0) {
+        return;
+    }
+    loadDeletions();
+    QVector<Air::DeletedTarget>& kept = deletedTargetMarks[chatId.getByteArray()];
+    Air::DeletedTarget target;
+    target.authorTail = Air::keyTail(author.toString());
+    target.timeMs = timeMs;
+    for (const Air::DeletedTarget& known : kept) {
+        if (known.timeMs == target.timeMs && known.authorTail == target.authorTail) {
+            return;
+        }
+    }
+    kept.append(target);
+    QVector<RawDatabase::Query> queries;
+    queries += RawDatabase::Query(
+        QStringLiteral(
+            "INSERT OR IGNORE INTO deleted_messages "
+            "(chat_uuid, author, anchor, anchor_id, deleted_at) VALUES (?, ?, %1, ?, %2);")
+            .arg(deletedTargetAnchor)
+            .arg(QDateTime::currentMSecsSinceEpoch()),
+        {chatId.getByteArray(), author.getByteArray(), QByteArray::number(timeMs)});
+    if (kept.size() > Air::replyDeletedLimit) {
+        // The oldest go first, as on the phones: a reply to one of them shows its quote again.
+        kept.erase(kept.begin(), kept.end() - Air::replyDeletedLimit);
+        queries += RawDatabase::Query(
+            QStringLiteral("DELETE FROM deleted_messages WHERE chat_uuid = ? AND anchor = %1 "
+                           "AND id NOT IN (SELECT id FROM deleted_messages WHERE chat_uuid = ? "
+                           "AND anchor = %1 ORDER BY id DESC LIMIT %2);")
+                .arg(deletedTargetAnchor)
+                .arg(Air::replyDeletedLimit),
+            {chatId.getByteArray(), chatId.getByteArray()});
+    }
+    db->execLater(queries);
+}
+
+QVector<Air::DeletedTarget> History::deletedTargets(const ChatId& chatId)
+{
+    if (historyAccessBlocked()) {
+        return {};
+    }
+    loadDeletions();
+    return deletedTargetMarks.value(chatId.getByteArray());
+}
+
 bool History::isDeleted(const ChatId& chatId, const ToxPk& author,
                         Air::MessageEffect::Anchor anchor, const QByteArray& anchorId)
 {
@@ -1243,14 +1384,27 @@ void History::loadDeletions()
     }
     deletionsLoaded = true;
     QVector<RawDatabase::Query> queries;
-    queries +=
-        RawDatabase::Query(QStringLiteral("DELETE FROM deleted_messages WHERE deleted_at < %1;")
-                               .arg(QDateTime::currentMSecsSinceEpoch() - deletionKeepMs));
+    // A deleted message kept for its replies stays however old it is (addDeletedTarget).
     queries += RawDatabase::Query(
-        QStringLiteral("SELECT chat_uuid, author, anchor, anchor_id FROM deleted_messages;"),
+        QStringLiteral("DELETE FROM deleted_messages WHERE anchor != %1 AND deleted_at < %2;")
+            .arg(deletedTargetAnchor)
+            .arg(QDateTime::currentMSecsSinceEpoch() - deletionKeepMs));
+    queries += RawDatabase::Query(
+        QStringLiteral(
+            "SELECT chat_uuid, author, anchor, anchor_id FROM deleted_messages ORDER BY id;"),
         [this](const QVector<QVariant>& row) {
-            deletions[row[0].toByteArray()].insert(
-                deletionKey(row[1].toByteArray(), row[2].toInt(), row[3].toByteArray()));
+            const int anchor = row[2].toInt();
+            if (anchor != deletedTargetAnchor) {
+                deletions[row[0].toByteArray()].insert(
+                    deletionKey(row[1].toByteArray(), anchor, row[3].toByteArray()));
+                return;
+            }
+            Air::DeletedTarget target;
+            target.authorTail = Air::keyTail(ToxPk(row[1].toByteArray()).toString());
+            target.timeMs = row[3].toByteArray().toLongLong();
+            if (target.timeMs > 0) {
+                deletedTargetMarks[row[0].toByteArray()].append(target);
+            }
         });
     if (!db->execNow(queries)) {
         qWarning() << "Failed to read the deletions kept in the history";

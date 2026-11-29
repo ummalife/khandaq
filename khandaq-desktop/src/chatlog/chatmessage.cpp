@@ -232,8 +232,9 @@ ChatMessage::Ptr ChatMessage::createChatMessage(const AirLook& look, const QStri
     }
     // Every message keeps a place for a quote and notes: an edit or a reaction may come later.
     const int quote = msg->getColumnCount();
-    msg->addColumn(new AirQuote(read.replyName, read.reply ? read.replyPreview : QString()),
-                   ColumnFormat());
+    auto* const quoted = new AirQuote(read.replyName, read.reply ? read.replyPreview : QString());
+    quoted->setDeleted(look.quoteDeleted);
+    msg->addColumn(quoted, ColumnFormat());
     msg->addColumn(new AirEntryNotes(marks, reactionPictures(smileyPack, settings)), ColumnFormat());
     msg->setEntryParts(quote, quote + 1);
     // KHANDAQ (26.11.2026): a private message of a group says so on its first line, on its ground.
@@ -293,8 +294,10 @@ ChatMessage::Ptr ChatMessage::createFileTransferMessage(
     // the reply a file of someone else was sent as may come after the file.
     const int quote = msg->getColumnCount();
     const Air::MessageText reply = Air::readMessageText(file.replyHeader);
-    msg->addColumn(new AirQuote(reply.replyName, reply.reply ? reply.replyPreview : QString()),
-                   ColumnFormat());
+    auto* const quoted =
+        new AirQuote(reply.replyName, reply.reply ? reply.replyPreview : QString());
+    quoted->setDeleted(look.quoteDeleted);
+    msg->addColumn(quoted, ColumnFormat());
     // A file is not edited, but people react to it.
     Air::EntryMarks reactions = marks;
     reactions.edited = false;
@@ -449,6 +452,12 @@ bool ChatMessage::updateFileReply(const QString& replyHeader)
     }
     const Air::MessageText reply = Air::readMessageText(replyHeader);
     return quote->setQuote(reply.replyName, reply.reply ? reply.replyPreview : QString());
+}
+
+bool ChatMessage::setQuoteDeleted(bool deleted)
+{
+    auto* const quote = qobject_cast<AirQuote*>(quotePart());
+    return quote && quote->setDeleted(deleted);
 }
 
 bool ChatMessage::updateAuthor(const AirLook& look)

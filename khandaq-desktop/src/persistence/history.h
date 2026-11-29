@@ -34,6 +34,7 @@
 #include "src/core/toxfile.h"
 #include "src/core/toxpk.h"
 #include "src/model/air/airmessagemarks.h"
+#include "src/model/air/airreplytarget.h"
 #include "src/model/brokenmessagereason.h"
 #include "src/model/systemmessage.h"
 #include "src/persistence/db/rawdatabase.h"
@@ -221,6 +222,24 @@ public:
         size_t numMessagesIn;
     };
 
+    /**
+     * KHANDAQ (29.11.2026, owner item 2): a text or a file of a chat as the quote of a reply names
+     * it (getEntriesForChatDated): its author, its time and its words or file.
+     */
+    struct DatedEntry
+    {
+        RowId id{0};
+        QDateTime timestamp;
+        ToxPk sender;
+        QString dispName;
+        /** A file, by fileName, filePath and direction; else a text, by text. */
+        bool file = false;
+        QString text;
+        QString fileName;
+        QString filePath;
+        ToxFile::FileDirection direction = ToxFile::RECEIVING;
+    };
+
 public:
     History(std::shared_ptr<RawDatabase> db, Settings& settings, IMessageBoxManager& messageBoxManager);
     ~History();
@@ -304,6 +323,20 @@ public:
                                      const ParameterSearch& parameter);
     QList<DateIdx> getNumMessagesForChatBeforeDateBoundaries(const ChatId& chatId,
                                                                const QDate& from, size_t maxNum);
+    /**
+     * KHANDAQ (29.11.2026, owner item 2): the texts and files among the first count messages of
+     * the chat (getMessagesForChat) dated from from to to, both included, in their order: one
+     * query by the time, which gives no row of another time.
+     */
+    QList<DatedEntry> getEntriesForChatDated(const ChatId& chatId, const QDateTime& from,
+                                             const QDateTime& to, size_t count);
+    /** KHANDAQ (29.11.2026, owner item 2): where the row stands among the messages of the chat. */
+    size_t getIndexInChat(const ChatId& chatId, RowId id);
+    /**
+     * KHANDAQ (29.11.2026, owner item 2): the newest time among the first count messages of the
+     * chat, in ms since 1970; 0 for none.
+     */
+    qint64 getNewestTimeAmongFirst(const ChatId& chatId, size_t count);
 
     void markAsDelivered(RowId messageId);
     void markAsBroken(RowId messageId, BrokenMessageReason reason);
@@ -345,6 +378,16 @@ public:
      * room for clocks that are wrong.
      */
     static constexpr qint64 deletionKeepMs = 30LL * 24 * 60 * 60 * 1000;
+    /**
+     * KHANDAQ (28.11.2026, inbox #10): a message of author at time was deleted in the chat. A
+     * reply carries the words it quotes, so a reply to it would still show them: what the head of
+     * a reply names a message by (the author and the time, Air::ReplyMeta) is kept between
+     * launches with the deletions, the newest Air::replyDeletedLimit of the chat, however old,
+     * and a reply that names it says the message was deleted (Air::replyTargetDeleted).
+     */
+    void addDeletedTarget(const ChatId& chatId, const ToxPk& author, const QDateTime& time);
+    /** The messages of the chat addDeletedTarget kept, the oldest first. */
+    QVector<Air::DeletedTarget> deletedTargets(const ChatId& chatId);
     /** KHANDAQ (beta feedback 2026-11-22): a text of the history as it is kept. */
     struct KeptText
     {
@@ -410,6 +453,8 @@ private:
     /**
      * KHANDAQ (beta feedback 2026-11-22): reads the deletions of every chat once, on first use,
      * dropping those older than deletionKeepMs: a lookup then asks the database nothing.
+     * KHANDAQ (28.11.2026, inbox #10): and the deleted messages kept for their replies
+     * (addDeletedTarget), which no age drops.
      */
     void loadDeletions();
 
@@ -431,6 +476,8 @@ private:
     QSet<QByteArray> erasedFiles;
     /** The deletions kept (addDeletion), by the uuid of their chat; read on first use. */
     QHash<QByteArray, QSet<QByteArray>> deletions;
+    /** The deleted messages kept for their replies (addDeletedTarget), by the uuid of a chat. */
+    QHash<QByteArray, QVector<Air::DeletedTarget>> deletedTargetMarks;
     bool deletionsLoaded = false;
     Settings& settings;
     std::unique_ptr<Outbox> outbox;

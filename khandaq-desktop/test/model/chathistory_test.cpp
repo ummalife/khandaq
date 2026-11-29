@@ -18,6 +18,7 @@
 */
 
 #include "src/model/chathistory.h"
+#include "src/chatlog/chatwidget.h"
 #include "src/core/groupid.h"
 #include "src/core/icoregroupmessagesender.h"
 #include "src/core/toxpk.h"
@@ -38,6 +39,7 @@
 
 #include <QApplication>
 #include <QDateTime>
+#include <QElapsedTimer>
 #include <QHash>
 #include <QSet>
 #include <QTemporaryDir>
@@ -49,6 +51,7 @@
 #include <QHash>
 #include <QSet>
 
+#include <algorithm>
 #include <memory>
 #include <utility>
 #include <vector>
@@ -272,6 +275,9 @@ private slots:
     void aRelayedTextTheHistoryKeepsIsNotToldAgain();
     void aCopyOfADeletedTextIsNotShownAgain();
     void aDeletionOfMessagesNotLoadedErasesThemInTheHistory();
+    void aDeletedMessageIsKeptForTheRepliesToItAfterARestart();
+    void aQuoteFindsAMessageTheConversationHasNotLoaded();
+    void aQuoteAmongThousandsLoadsNothing();
     void aPrivateMessageNeverGoesToTheGroup();
     void aFileReplyGoesToTheFileOfItsSenderAndStays();
     void aFileReplyBeforeItsFileWaitsForIt();
@@ -502,6 +508,173 @@ void TestChatHistory::aDeletionOfMessagesNotLoadedErasesThemInTheHistory()
     QVERIFY(!chatHistory->isShown(oldText));
     QVERIFY(!chatHistory->isShown(oldFile));
     QVERIFY(chatHistory->isShown(ChatLogIdx{2}));
+}
+
+/**
+ * KHANDAQ (28.11.2026, inbox #10): a deletion by its author keeps what the head of a reply names
+ * the message by, its author and its time, for the replies to it, after a restart too, and says
+ * so; so does one of a text the conversation has not loaded, which the history erases.
+ */
+void TestChatHistory::aDeletedMessageIsKeptForTheRepliesToItAfterARestart()
+{
+    dispatcher->onMessageReceived(maryam, false, QStringLiteral("Old words"), 41);
+    for (uint32_t id = 100; id < 220; ++id) {
+        dispatcher->onMessageReceived(yusuf, false, QStringLiteral("Later %1").arg(id), id);
+    }
+    dispatcher->onMessageReceived(maryam, false, QStringLiteral("Deleted words"), 42);
+    history->sync();
+    const ChatLogIdx oldText{0};
+    const ChatLogIdx newText{chatHistory->getNextIdx() - 1};
+    const qint64 oldTime = chatHistory->at(oldText).getTimestamp().toMSecsSinceEpoch();
+    const qint64 newTime = chatHistory->at(newText).getTimestamp().toMSecsSinceEpoch();
+    const QString tail = Air::keyTail(maryam.toString());
+    const auto keeps = [this, &tail](qint64 timeMs) {
+        const QVector<Air::DeletedTarget> kept = chatHistory->deletedTargets();
+        return std::any_of(kept.begin(), kept.end(), [&](const Air::DeletedTarget& target) {
+            return target.authorTail == tail && target.timeMs == timeMs;
+        });
+    };
+
+    open();
+    QSignalSpy toldLoaded(chatHistory.get(), &IChatLog::targetDeleted);
+    QVERIFY(chatHistory->applyEffect(maryam, deletionOf(Anchor::Text, Air::groupWireId(42)),
+                                     groupSelf)
+                .change
+            == Change::Deleted);
+    QCOMPARE(toldLoaded.count(), 1);
+    QVERIFY(keeps(newTime));
+    QVERIFY(!keeps(oldTime));
+
+    // The first of hers is not loaded: erased in the history, and kept all the same.
+    QVERIFY(chatHistory->applyEffect(maryam, deletionOf(Anchor::Text, Air::groupWireId(41)),
+                                     groupSelf)
+                .change
+            == Change::None);
+    QCOMPARE(toldLoaded.count(), 2);
+    QVERIFY(keeps(oldTime));
+
+    open();
+    QVERIFY(keeps(newTime));
+    QVERIFY(keeps(oldTime));
+    QCOMPARE(history->deletedTargets(family).size(), 2);
+}
+
+/**
+ * KHANDAQ (28.11.2026, owner item 2): the quote of a reply leads to the message it names among
+ * those the conversation has not loaded (ChatWidget::replyTargetIdx): the history is read as far
+ * back as a quote may name a message.
+ */
+void TestChatHistory::aQuoteFindsAMessageTheConversationHasNotLoaded()
+{
+    dispatcher->onMessageReceived(maryam, false, QStringLiteral("Old words"), 51);
+    for (uint32_t id = 100; id < 220; ++id) {
+        dispatcher->onMessageReceived(yusuf, false, QStringLiteral("Later %1").arg(id), id);
+    }
+    history->sync();
+    const ChatLogIdx oldText{0};
+    const qint64 oldTime = chatHistory->at(oldText).getTimestamp().toMSecsSinceEpoch();
+
+    open();
+    // As another member's phone quotes it: its own id, her key tail and its time there.
+    Air::ReplyMeta meta;
+    meta.localId = 77;
+    meta.authorKey = maryam.toString();
+    meta.timeMs = oldTime + 1500;
+    meta.authorName = QStringLiteral("Maryam");
+    meta.words = QStringLiteral("Old words");
+    dispatcher->onMessageReceived(yusuf, false, Air::replyHead(meta) + QStringLiteral("Indeed"),
+                                  300);
+    const ChatLogIdx reply{chatHistory->getNextIdx() - 1};
+    Air::ReplyMeta head;
+    QVERIFY(ChatWidget::replyHeadOf(chatHistory->at(reply), &head));
+    ChatLogIdx found{reply};
+    QVERIFY(ChatWidget::replyTargetIdx(*chatHistory, reply, head, idHandler.getSelfPublicKey(),
+                                       groupSelf, &found));
+    QCOMPARE(found, oldText);
+}
+
+/**
+ * KHANDAQ (29.11.2026, review): a click on a quote of a message of weeks before, among thousands
+ * the conversation does not hold, finds it by its time and loads none of them; one that names no
+ * message loads nothing either, nor does a look whether it was deleted. A message its author
+ * deleted is none. The times are told beside what loading them all takes.
+ */
+void TestChatHistory::aQuoteAmongThousandsLoadsNothing()
+{
+    const ChatId& chatId = group->getPersistentId();
+    constexpr int count = 5000;
+    constexpr int target = 1500;
+    constexpr qint64 step = 30LL * 24 * 60 * 60 * 1000 / count;
+    const qint64 start = QDateTime::currentMSecsSinceEpoch() - count * step;
+    const qint64 quotedMs = start + target * step;
+    // A message of hers a second after it she deleted: the history keeps its row without words,
+    // and its mark.
+    const QDateTime deletedAt = QDateTime::fromMSecsSinceEpoch(quotedMs + 1000);
+    for (int i = 0; i < count; ++i) {
+        const bool hers = i % 2 == 0;
+        history->addNewMessage(
+            chatId, i == target ? QStringLiteral("Old words") : QStringLiteral("Line %1").arg(i),
+            hers ? maryam : yusuf, QDateTime::fromMSecsSinceEpoch(start + i * step), true,
+            ExtensionSet(), hers ? QStringLiteral("Maryam") : QStringLiteral("Yusuf"));
+        if (i == target) {
+            history->addNewMessage(chatId, QString(), maryam, deletedAt, true, ExtensionSet(),
+                                   QStringLiteral("Maryam"));
+        }
+    }
+    history->addDeletedTarget(chatId, maryam, deletedAt);
+    open();
+    // The conversation holds its last hundred entries (ChatHistory::ChatHistory), not the
+    // thousands before them.
+    const ChatLogIdx held = chatHistory->firstHeldIdx();
+    QCOMPARE(held.get(), static_cast<size_t>(count + 1 - 100));
+
+    Air::ReplyMeta meta;
+    meta.localId = 77;
+    meta.authorKey = maryam.toString();
+    meta.timeMs = quotedMs + 1500;
+    meta.authorName = QStringLiteral("Maryam");
+    meta.words = QStringLiteral("Old words");
+    dispatcher->onMessageReceived(yusuf, false, Air::replyHead(meta) + QStringLiteral("Indeed"),
+                                  300);
+    const ChatLogIdx reply{chatHistory->getNextIdx() - 1};
+    Air::ReplyMeta head;
+    QVERIFY(ChatWidget::replyHeadOf(chatHistory->at(reply), &head));
+    const ToxPk self = idHandler.getSelfPublicKey();
+
+    QElapsedTimer clock;
+    clock.start();
+    QVERIFY(!ChatWidget::replyTargetDeleted(*chatHistory, reply, head, self, groupSelf));
+    ChatLogIdx found{reply};
+    QVERIFY(ChatWidget::replyTargetIdx(*chatHistory, reply, head, self, groupSelf, &found));
+    const qint64 foundMs = clock.elapsed();
+    QCOMPARE(found.get(), static_cast<size_t>(target));
+    QCOMPARE(chatHistory->firstHeldIdx().get(), held.get());
+
+    // A quote of the deleted one says so, and finds no message of no words: her nearest message.
+    head.words = QStringLiteral("Other words");
+    head.timeMs = deletedAt.toMSecsSinceEpoch();
+    QVERIFY(ChatWidget::replyTargetDeleted(*chatHistory, reply, head, self, groupSelf));
+    QVERIFY(ChatWidget::replyTargetIdx(*chatHistory, reply, head, self, groupSelf, &found));
+    QCOMPARE(found.get(), static_cast<size_t>(target));
+    // A quote that names no message of the chat, at a time nobody wrote.
+    head.localId = 5;
+    head.timeMs = start + 4000 * step + step / 2;
+    clock.restart();
+    QVERIFY(!ChatWidget::replyTargetIdx(*chatHistory, reply, head, self, groupSelf, &found));
+    const qint64 missedMs = clock.elapsed();
+    QCOMPARE(chatHistory->firstHeldIdx().get(), held.get());
+
+    // What the click read before: every entry from 14 days before the quoted time on.
+    clock.restart();
+    QCOMPARE(chatHistory->at(ChatLogIdx(0)).getContentAsMessage().message.content,
+             QStringLiteral("Line 0"));
+    const qint64 loadedMs = clock.elapsed();
+    qInfo("Among %d entries not held: found in %lld ms, none in %lld ms; loading them took %lld ms",
+          count, static_cast<long long>(foundMs), static_cast<long long>(missedMs),
+          static_cast<long long>(loadedMs));
+    QCOMPARE(chatHistory->firstHeldIdx().get(), static_cast<size_t>(0));
+    QCOMPARE(chatHistory->at(ChatLogIdx(target)).getContentAsMessage().message.content,
+             QStringLiteral("Old words"));
 }
 
 /**

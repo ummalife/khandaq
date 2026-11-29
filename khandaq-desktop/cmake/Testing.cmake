@@ -105,6 +105,8 @@ auto_test(model airmention "" "")
 auto_test(model airmessagemarks "" "")
 auto_test(model airpreferences "" "")
 auto_test(model airreply "" "")
+# KHANDAQ (28.11.2026): the message the quote of a reply names, as on the phones.
+auto_test(model airreplytarget "" "")
 auto_test(model airseenreceipts "" "")
 auto_test(model airstart "" "")
 auto_test(model airvoicedecoder "" "")
@@ -145,6 +147,8 @@ auto_test(widget chatquotepreview "res/air.qrc" "") # the x icon
 auto_test(widget removechatdialog "" "mock_library")
 auto_test(widget chattextedit "" "")
 auto_test(widget notesform "${${PROJECT_NAME}_RESOURCES}" "mock_library") # the edit in the field
+# KHANDAQ (28.11.2026): a click on the quote over a reply goes to the message it quotes.
+auto_test(widget chatquotejump "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 
 auto_test(platform interfacescale "" "")
 # KHANDAQ (beta ideas 2026-11-20): the tox: links and profile files macOS asks the app to open.

@@ -994,8 +994,8 @@ bool GenericChatForm::startReply(ChatLogIdx idx, const QString& words)
     meta.authorName = author.name;
     meta.words = words.trimmed().isEmpty() ? shown : words;
     // The same entry gives the same id every time; the phones compare it with ids of their own only.
-    meta.localId = Air::stableLocalId(item.getSender().toString() + QLatin1Char('|')
-                                      + QString::number(meta.timeMs) + QLatin1Char('|') + shown);
+    // KHANDAQ (28.11.2026): the tap on the quote finds the entry by it here (ChatWidget).
+    meta.localId = ChatWidget::replyLocalId(item);
     if (Air::replyQuote(meta.words).isEmpty()) {
         return false;
     }

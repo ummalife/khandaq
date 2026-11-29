@@ -4223,6 +4223,31 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>Отменить ответ</translation>
     </message>
     <message>
+        <source>The quoted message is not in this chat</source>
+        <comment>toast after a click on the quote of a reply when the chat holds no message it quotes; as chat_reply_target_missing on the phones</comment>
+        <translation>Исходного сообщения нет в этом чате</translation>
+    </message>
+    <message>
+        <source>Go to the quoted message</source>
+        <comment>what a screen reader offers to do on a reply: brings the message its quote quotes to the middle of the chat, as a click on the quote does</comment>
+        <translation>Перейти к исходному сообщению</translation>
+    </message>
+    <message>
+        <source>Deleted message</source>
+        <comment>in the quote of a reply, in place of the quoted words, when the quoted message was deleted on this device; as chat_reply_deleted on the phones</comment>
+        <translation>Удалённое сообщение</translation>
+    </message>
+    <message>
+        <source>Back to the reply</source>
+        <comment>the round button over the foot of the chat after a click on the quote of a reply: goes back to the reply; what a screen reader says for it, and its tooltip</comment>
+        <translation>Назад к ответу</translation>
+    </message>
+    <message>
+        <source>To the latest messages</source>
+        <comment>the same round button once it has gone back to every reply: goes to the end of the chat; as air_chat_jump_latest on iOS</comment>
+        <translation>К последним сообщениям</translation>
+    </message>
+    <message>
         <source>React</source>
         <comment>menu of a message or a file: the emoji to react with, ours checked; choosing it again takes it back; as chat_react_action on the phones</comment>
         <translation>Реакция</translation>

@@ -186,6 +186,10 @@ private:
  * it: on the sunken ground with the small radius, who wrote the quoted message in the caption at
  * weight 600, then the quoted words on at most two lines, both in ink-2. The plate is as wide as its
  * words, at most the text column. A reply that quotes no words shows no quote: it takes no room.
+ * KHANDAQ (28.11.2026, owner item 2): a click on it goes to the message it quotes (ChatWidget), and
+ * the pointer turns to a hand over it. KHANDAQ (28.11.2026, inbox #10): the quote of a message
+ * deleted here says "Deleted message" in place of its words, under the author's name, and leads
+ * nowhere, as on the phones.
  */
 class AirQuote : public ChatLineContent
 {
@@ -195,6 +199,11 @@ public:
 
     /** Returns whether the room it takes changed. */
     bool setQuote(const QString& name, const QString& preview);
+    /** The message it quotes was deleted here. Returns whether the room it takes changed. */
+    bool setDeleted(bool deleted);
+    bool isDeleted() const;
+    /** It shows and leads to the message it quotes: it has words, of a message not deleted. */
+    bool leads() const;
 
     void setWidth(float width) override;
     QRectF boundingRect() const override;
@@ -202,11 +211,20 @@ public:
     QString getSpokenText() const override;
     qreal getAscent() const override;
 
+protected:
+    void hoverMoveEvent(QGraphicsSceneHoverEvent* event) override;
+    void hoverLeaveEvent(QGraphicsSceneHoverEvent* event) override;
+
 private:
     void fit();
+    /** The words it shows: those it quotes, or that the message was deleted. */
+    QString shownWords() const;
+    /** A hand over the plate while it leads somewhere. */
+    void updateHover();
 
     QString name;
     QString preview;
+    bool deleted = false;
     qreal width = 0;
     /** The quoted words as they are drawn, and the width of the plate around them. */
     QStringList lines;

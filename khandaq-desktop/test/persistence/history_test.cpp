@@ -113,6 +113,8 @@ private slots:
     void entriesKeptWithoutANameTakeTheNameTheGroupGivesTheirAuthor();
     void aDeletionInAGroupIsKeptAfterARestart();
     void anOldDeletionIsDroppedAtTheNextStart();
+    void aDeletedMessageIsKeptForItsRepliesAfterARestart();
+    void aChatKeepsItsNewestDeletedMessagesHoweverOld();
     void aFileNotLoadedIsErasedForItsSenderOnly();
     void theTextsOfAnAuthorThatHaveWordsComeNewestFirst();
 
@@ -718,6 +720,91 @@ void TestHistory::anOldDeletionIsDroppedAtTheNextStart()
 
     QVERIFY(history->isDeleted(family, maryam, Anchor::Text, textId));
     QVERIFY(!history->isDeleted(family, maryam, Anchor::File, fileId));
+}
+
+/**
+ * @brief KHANDAQ (28.11.2026, inbox #10): a deleted message is kept for the replies to it by its
+ * chat, the tail of its author's key and its time, after a restart too, and goes with the history
+ * of its chat. It is no deletion a relayed copy is known by (isDeleted).
+ */
+void TestHistory::aDeletedMessageIsKeptForItsRepliesAfterARestart()
+{
+    using Anchor = Air::MessageEffect::Anchor;
+    const QDateTime sent = QDateTime::fromMSecsSinceEpoch(1795870000000LL);
+    QVERIFY(history->deletedTargets(family).isEmpty());
+    history->addDeletedTarget(family, maryam, sent);
+    // Kept once; without an author or a time there is nothing a reply names.
+    history->addDeletedTarget(family, maryam, sent);
+    history->addDeletedTarget(family, ToxPk(), sent);
+    history->addDeletedTarget(family, maryam, QDateTime());
+    QVector<Air::DeletedTarget> kept = history->deletedTargets(family);
+    QCOMPARE(kept.size(), 1);
+    QCOMPARE(kept.at(0).authorTail, QStringLiteral("6D6D6D6D"));
+    QCOMPARE(kept.at(0).timeMs, sent.toMSecsSinceEpoch());
+    const GroupId elsewhere{QByteArray(GroupId::size, 'h')};
+    QVERIFY(history->deletedTargets(elsewhere).isEmpty());
+    const QByteArray digits = QByteArray::number(sent.toMSecsSinceEpoch());
+    QVERIFY(!history->isDeleted(family, maryam, Anchor::Text, digits));
+
+    restart();
+    kept = history->deletedTargets(family);
+    QCOMPARE(kept.size(), 1);
+    QCOMPARE(kept.at(0).authorTail, QStringLiteral("6D6D6D6D"));
+    QCOMPARE(kept.at(0).timeMs, sent.toMSecsSinceEpoch());
+    QVERIFY(!history->isDeleted(family, maryam, Anchor::Text, digits));
+
+    // Leaving the group takes them with its history; erasing the history takes them all.
+    history->addDeletedTarget(elsewhere, self, sent.addSecs(60));
+    history->removeChatHistory(family);
+    QVERIFY(history->deletedTargets(family).isEmpty());
+    QCOMPARE(history->deletedTargets(elsewhere).size(), 1);
+    restart();
+    QVERIFY(history->deletedTargets(family).isEmpty());
+    QCOMPARE(history->deletedTargets(elsewhere).size(), 1);
+    history->eraseHistory();
+    QVERIFY(history->deletedTargets(elsewhere).isEmpty());
+    restart();
+    QVERIFY(history->deletedTargets(elsewhere).isEmpty());
+}
+
+/**
+ * @brief KHANDAQ (28.11.2026, inbox #10): no age drops a deleted message kept for its replies, as
+ * History::deletionKeepMs drops a deletion; a chat keeps the newest Air::replyDeletedLimit of
+ * them, the oldest first.
+ */
+void TestHistory::aChatKeepsItsNewestDeletedMessagesHoweverOld()
+{
+    const qint64 first = 1795870000000LL;
+    history->sync();
+    history.reset();
+    {
+        RawDatabase db(file->fileName(), QString(), QByteArray());
+        const qint64 old = QDateTime::currentMSecsSinceEpoch() - History::deletionKeepMs - 60000;
+        QVERIFY(db.execNow(RawDatabase::Query(
+            QStringLiteral("INSERT INTO deleted_messages (chat_uuid, author, anchor, anchor_id, "
+                           "deleted_at) VALUES (?, ?, 2, ?, %1);")
+                .arg(old),
+            {family.getByteArray(), maryam.getByteArray(), QByteArray::number(first)})));
+    }
+    auto db = std::make_shared<RawDatabase>(file->fileName(), QString(), QByteArray());
+    history = std::make_shared<History>(db, *settings, messageBoxes);
+    QVERIFY(history->isValid());
+    QVector<Air::DeletedTarget> kept = history->deletedTargets(family);
+    QCOMPARE(kept.size(), 1);
+    QCOMPARE(kept.at(0).timeMs, first);
+
+    for (int i = 1; i <= Air::replyDeletedLimit; ++i) {
+        history->addDeletedTarget(family, maryam, QDateTime::fromMSecsSinceEpoch(first + i));
+    }
+    kept = history->deletedTargets(family);
+    QCOMPARE(kept.size(), Air::replyDeletedLimit);
+    QCOMPARE(kept.at(0).timeMs, first + 1);
+    QCOMPARE(kept.last().timeMs, first + Air::replyDeletedLimit);
+    restart();
+    kept = history->deletedTargets(family);
+    QCOMPARE(kept.size(), Air::replyDeletedLimit);
+    QCOMPARE(kept.at(0).timeMs, first + 1);
+    QCOMPARE(kept.last().timeMs, first + Air::replyDeletedLimit);
 }
 
 /**

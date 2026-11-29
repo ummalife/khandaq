@@ -576,9 +576,10 @@ void ChatForm::editQueued(qint64 id)
         // KHANDAQ (0.2.58): a reply comes back as it was written: its quote over the field, its
         // words in it.
         Air::ReplyMeta reply;
-        const bool replied = !message.isAction && Air::readReplyHead(message.text, &reply);
-        const QString words =
-            replied ? message.text.mid(Air::replyHeadLength(message.text)) : message.text;
+        // The head in the form replyHead writes, its words after it (replyHeadLength).
+        const int headLength = message.isAction ? 0 : Air::replyHeadLength(message.text);
+        const bool replied = headLength > 0 && Air::readReplyHead(message.text, &reply);
+        const QString words = replied ? message.text.mid(headLength) : message.text;
         const QString text = message.isAction ? ChatForm::ACTION_PREFIX + words : words;
         // KHANDAQ (28.11.2026): an edit of a sent message gives the field back first.
         endEdit();

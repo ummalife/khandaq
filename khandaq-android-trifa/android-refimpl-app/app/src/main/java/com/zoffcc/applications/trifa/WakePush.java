@@ -143,6 +143,12 @@ public final class WakePush
             b.setAutoCancel(true);
             // A sender wakes again for each message and on every retry: one sound while this one is shown.
             b.setOnlyAlertOnce(true);
+            // KHANDAQ (sounds, 29.11): in a call and within the burst limit it shows without its sound, as a message's
+            // notification does (docs/SOUNDS.md, rules 4 and 6).
+            if (KhandaqSounds.messageArrived(0L, false, false, true) != SoundPolicy.Sound.NOTIFICATION)
+            {
+                b.setSilent(true);
+            }
             b.setContentIntent(tap);
             nm.notify(WAITING_NOTIFICATION_TAG, WAITING_NOTIFICATION_ID, b.build());
         }

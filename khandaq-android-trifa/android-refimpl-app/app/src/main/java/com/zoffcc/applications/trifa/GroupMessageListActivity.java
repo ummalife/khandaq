@@ -1956,6 +1956,11 @@ public class GroupMessageListActivity extends AppCompatActivity
             {
                 HelperGeneric.logI(TAG, "send_group_voice_recording_file:add_outgoing_file failed");
             }
+            else
+            {
+                // KHANDAQ (sounds, 29.11): a voice message queued: message_out.
+                KhandaqSounds.messageSent();
+            }
         }
         catch (Exception e)
         {
@@ -2498,6 +2503,8 @@ public class GroupMessageListActivity extends AppCompatActivity
                         // Off the main thread: a send to a group still connecting waits for it a little.
                         final String pin = HelperLocationMessage.encode(latitude, longitude);
                         final android.content.Context app = getApplicationContext();
+                        // KHANDAQ (sounds, 29.11): a location sent: message_out.
+                        KhandaqSounds.messageSent();
                         final Thread send = new Thread(() -> MediaSendPreviewHelper.sendGroupCaption(app, gid, pin),
                                                        "grp-location-send");
                         send.setDaemon(true);
@@ -3046,6 +3053,8 @@ public class GroupMessageListActivity extends AppCompatActivity
 
                     final String wire = msg;
                     final String send_group_id = group_id;
+                    // KHANDAQ (sounds, 29.11): the text goes: message_out, once for all its parts.
+                    KhandaqSounds.messageSent();
                     HelperGeneric.clear_chat_input_field(ml_new_group_message);
                     ChatDraftHelper.clear_group_draft(group_id);
                     if (emojiPopup != null)
@@ -5613,6 +5622,8 @@ public class GroupMessageListActivity extends AppCompatActivity
                 if (pickedUris.isEmpty())
                 {
                     add_attachment_ngc(this, data, data, group_id, true);
+                    // KHANDAQ (sounds, 29.11): one file sent: message_out (dispatchAttachments plays it for a batch).
+                    KhandaqSounds.messageSent();
                 }
                 else
                 {
@@ -5642,6 +5653,7 @@ public class GroupMessageListActivity extends AppCompatActivity
                 AirFileSendQuestion.ask(this, data.getData(), () -> {
                     prepareGroupMediaSendContext();
                     add_attachment_ngc(this, data, data, group_id, true);
+                    KhandaqSounds.messageSent();
                 });
             }
         }

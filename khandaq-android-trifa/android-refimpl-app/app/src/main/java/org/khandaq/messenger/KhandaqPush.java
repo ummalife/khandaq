@@ -12,8 +12,14 @@ public final class KhandaqPush {
     public static final String RELAY_BASE = "https://push.khandaq.org";
     public static final String FCM_PUSH_URL_PREFIX = RELAY_BASE + "/toxfcm/fcm.php?id=";
     public static final String TOKEN_CHANGED_ACTION = "org.khandaq.messenger.TOKEN_CHANGED";
-    /** Heads-up channel for FCM wake notifications (created in MainApplication). */
-    public static final String FCM_WAKE_CHANNEL_ID = "khandaq_fcm_wake";
+    /**
+     * Heads-up channel for FCM wake notifications (created in MainApplication). KHANDAQ (sounds, 29.11): a new id for
+     * the Khandaq notification sound; it is the manifest's default channel, which FCM takes for the old id the relay
+     * names.
+     */
+    public static final String FCM_WAKE_CHANNEL_ID = "khandaq_fcm_wake_v2";
+    /** The channel it replaced; its settings move to the new one, and it is deleted. */
+    public static final String LEGACY_FCM_WAKE_CHANNEL_ID = "khandaq_fcm_wake";
     /** Full-screen incoming audio/video call alerts. */
     public static final String INCOMING_CALL_CHANNEL_ID = "khandaq_incoming_call";
 

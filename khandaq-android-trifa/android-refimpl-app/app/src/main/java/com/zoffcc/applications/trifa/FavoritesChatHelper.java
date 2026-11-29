@@ -511,6 +511,11 @@ final class FavoritesChatHelper
             }
         }
 
+        // KHANDAQ (sounds, 29.11): a forward of many messages at once is one send: message_out, once.
+        if ((sb.length() > 0) || (forwardedFiles > 0))
+        {
+            KhandaqSounds.messageSent();
+        }
         if (sb.length() > 0)
         {
             forwardTextToFavorites(context, sb.toString());

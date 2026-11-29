@@ -553,6 +553,11 @@ public class ShareActivity extends AppCompatActivity
             HelperGeneric.logI(TAG, "handleSaveFilesToFavorites:saved=" + saved + " of " + safeUris.size());
             final int saved_final = saved;
             runOnUiThread(() -> {
+                // KHANDAQ (sounds, 29.11): the files shared to Saved Messages are one send: message_out, once.
+                if (saved_final > 0)
+                {
+                    KhandaqSounds.messageSent();
+                }
                 if (saved_final < safeUris.size())
                 {
                     // a provider that hides the size, a copy that failed: say so instead of opening
@@ -601,11 +606,14 @@ public class ShareActivity extends AppCompatActivity
             {
                 // Intent { dat=content://com.android.providers.media.documents/document/image:12345 flg=0x43 }
                 add_attachment(this, intent_fixup, intent, tox_friend_by_public_key__wrapper(id), false);
+                // KHANDAQ (sounds, 29.11): the shared file goes: message_out.
+                KhandaqSounds.messageSent();
                 MessageListActivity.show_messagelist_for_friend(this, id, null);
             }
             else if (type == 2)
             {
                 add_attachment_ngc(this, intent_fixup, intent, id, false);
+                KhandaqSounds.messageSent();
                 GroupMessageListActivity.show_messagelist_for_id(this, id, null);
             }
             // close this share activity

@@ -282,6 +282,12 @@ public final class PushPreviewReceiver
         {
             b.setVibrate(new long[]{100, 300});
         }
+        // KHANDAQ (sounds, 29.11): as on the Tox path, a call, the burst limit and a reaction keep it without its sound
+        // (docs/SOUNDS.md, rules 1, 4 and 6).
+        if (sound && (KhandaqSounds.messageArrived(0L, event.reaction, false, true) != SoundPolicy.Sound.NOTIFICATION))
+        {
+            b.setSilent(true);
+        }
         b.setContentTitle(shown.title);
         final String body = shown.messageText ? HelperMsgNotification.trim_message_preview(shown.body) : shown.body;
         b.setContentText(body);

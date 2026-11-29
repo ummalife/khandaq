@@ -199,6 +199,16 @@ public final class HelperCall
             callEntryPubkey = friend_pubkey;
             callEntryIncoming = incoming;
         }
+        // KHANDAQ (sounds, 29.11): ours rings out with call_outgoing while the call still goes on (it may have been
+        // hung up while toxcore placed it); theirs rings with the phone's ringtone (CallingActivity).
+        if (incoming)
+        {
+            KhandaqSounds.CALL.ringingIn();
+        }
+        else if (Callstate.state != 0)
+        {
+            KhandaqSounds.CALL.ringingOut();
+        }
     }
 
     /**
@@ -208,6 +218,8 @@ public final class HelperCall
      */
     static void callEnds()
     {
+        // KHANDAQ (sounds, 29.11): every end of a call stops its tones here, and call_ended plays once (CallTones).
+        KhandaqSounds.CALL.ended();
         final String pubkey;
         final boolean incoming;
         synchronized (CALL_ENTRY_LOCK)

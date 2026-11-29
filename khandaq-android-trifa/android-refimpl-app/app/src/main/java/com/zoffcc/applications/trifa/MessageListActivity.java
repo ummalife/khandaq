@@ -980,10 +980,14 @@ public class MessageListActivity extends AppCompatActivity
                             {
                                 HelperGeneric.logI(TAG, "onCreate:record_audio:add to FT queue ...");
                                 File f2 = new File(audio_rec_filename_final);
-                                add_outgoing_file(v.getContext(),
+                                // KHANDAQ (sounds, 29.11): a voice message queued: message_out.
+                                if (add_outgoing_file(v.getContext(),
                                         activity != null ? activity.get_current_friendnum() : -1L,
                                         f2.getParent(), f2.getName(), null, f2.length(),
-                                        false, true, true);
+                                        false, true, true) != -1L)
+                                {
+                                    KhandaqSounds.messageSent();
+                                }
                             }
                         }
 
@@ -2249,6 +2253,11 @@ public class MessageListActivity extends AppCompatActivity
 
         final String body = rawStandalone ? message : HelperGeneric.normalize_chat_input_text(message);
         final String fullText = rawStandalone ? message : ChatReplyPreviewController.composeOutgoingText(body);
+        // KHANDAQ (sounds, 29.11): a text or a location sent from the chat: message_out, once for all its parts.
+        if ((fullText != null) && !fullText.isEmpty())
+        {
+            KhandaqSounds.messageSent();
+        }
         // KHANDAQ (inbox #45): a location pin is not the field's text: the field keeps what is written in it.
         send_composed_text_message(this, rawStandalone ? null : this, friend_pubkey, body, fullText);
     }
@@ -2920,6 +2929,8 @@ public class MessageListActivity extends AppCompatActivity
             if (pickedUris.isEmpty())
             {
                 add_attachment(this, data, data, -1, true);
+                // KHANDAQ (sounds, 29.11): one file sent: message_out (dispatchAttachments plays it for a batch).
+                KhandaqSounds.messageSent();
             }
             else
             {
@@ -2948,6 +2959,7 @@ public class MessageListActivity extends AppCompatActivity
                 AirFileSendQuestion.ask(this, data.getData(), () -> {
                     prepareFriendMediaSendContext();
                     add_attachment(this, data, data, -1, true);
+                    KhandaqSounds.messageSent();
                 });
             }
         }
@@ -4084,6 +4096,8 @@ public class MessageListActivity extends AppCompatActivity
                                     else
                                     {
                                         HelperCall.logCallEvent(friend_pk, R.string.call_log_failed);
+                                        // KHANDAQ (sounds, 29.11): our call failed, so it ends with call_ended.
+                                        KhandaqSounds.CALL.failed();
                                         try
                                         {
                                             AirComposerNotice.say(context_s.getString(R.string.call_start_failed), true);

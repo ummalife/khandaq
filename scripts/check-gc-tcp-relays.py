@@ -297,7 +297,7 @@ def self_test() -> int:
         ("the desktop build drops the TCP relays test",
          mutant(TEST_LIST, TEST[1], ""), "toxcore test:"),
         ("macOS keeps a toxcore built before the change",
-         mutant(MACOS_DEPS, "+gc-roaming+gc-tcp-relays\"", "+gc-roaming\""), "macOS:"),
+         mutant(MACOS_DEPS, "+gc-tcp-relays", ""), "macOS:"),
     )
     failed = []
     for name, mutant_read, expected in mutants:

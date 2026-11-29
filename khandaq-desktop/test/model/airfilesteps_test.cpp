@@ -234,6 +234,8 @@ private slots:
     void aFileOfAGroupIsWrittenOnTheThreadsOfTheFilesUnderAFreeName();
     void aHeldFileIsWrittenWholeAndOnlyWhereNothingIs();
     void anOfferIsPlannedOnTheThreadsOfTheFiles();
+    void aReadThatRunsAsTheApplicationEndsIsWaitedForAndAQueuedOneDropped();
+    void aReadTheSystemHoldsHoldsTheEndNoLongerThanItsWait();
 };
 
 /** A read the system holds holds neither the window nor its turn: what comes after waits. */
@@ -514,6 +516,64 @@ void TestAirFileSteps::anOfferIsPlannedOnTheThreadsOfTheFiles()
     // The declined one waits for the person's tap.
     QCOMPARE(plans.at(4).resume.step, Air::FileResume::Step::AskAgain);
     QVERIFY(plans.at(4).acceptPath.isEmpty());
+#endif
+}
+
+/**
+ * KHANDAQ (30.11.2026): as the application ends (Air::endFileReads), a read that runs is waited for,
+ * as a preview inside the image plugins of Qt has to be before the process destroys their statics,
+ * and one still queued is dropped.
+ */
+void TestAirFileSteps::aReadThatRunsAsTheApplicationEndsIsWaitedForAndAQueuedOneDropped()
+{
+    QThreadPool& reads = Air::fileReads();
+    QVERIFY(reads.waitForDone(5000));
+    const int threads = reads.maxThreadCount();
+    std::atomic<int> started{0};
+    std::atomic<int> ended{0};
+    std::atomic<bool> queuedRan{false};
+    for (int i = 0; i < threads; ++i) {
+        std::ignore = QtConcurrent::run(&reads, [&started, &ended]() {
+            ++started;
+            QThread::msleep(300);
+            ++ended;
+        });
+    }
+    // Every thread is taken: this one waits in the queue. A cleared one never ends, so nothing
+    // here waits for its future.
+    std::ignore = QtConcurrent::run(&reads, [&queuedRan]() { queuedRan = true; });
+    QElapsedTimer waited;
+    waited.start();
+    while (started < threads && waited.elapsed() < 5000) {
+        QThread::msleep(5);
+    }
+    QCOMPARE(started.load(), threads);
+
+    QVERIFY(Air::endFileReads(Air::fileReadsEndWaitMs));
+    QCOMPARE(ended.load(), threads);
+    // Dropped: nothing runs it later either.
+    QVERIFY(reads.waitForDone(1000));
+    QThread::msleep(50);
+    QVERIFY(!queuedRan);
+}
+
+/** A read the system holds back holds the end of the application no longer than its wait. */
+void TestAirFileSteps::aReadTheSystemHoldsHoldsTheEndNoLongerThanItsWait()
+{
+#ifndef Q_OS_UNIX
+    QSKIP("A FIFO holds open() here as the system holds it");
+#else
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    HeldReads held(dir.path());
+    QVERIFY(held.holding());
+
+    QElapsedTimer ending;
+    ending.start();
+    QVERIFY(!Air::endFileReads(200));
+    const qint64 took = ending.elapsed();
+    QVERIFY2(took >= 150 && took < 2000, qPrintable(QString::number(took)));
+    QVERIFY(held.letGo());
 #endif
 }
 

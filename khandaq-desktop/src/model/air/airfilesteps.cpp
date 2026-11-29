@@ -37,11 +37,22 @@ QThreadPool& fileReads()
         auto* const reads = new QThreadPool;
         reads->setMaxThreadCount(2);
         if (QCoreApplication* const app = QCoreApplication::instance()) {
-            QObject::connect(app, &QObject::destroyed, [reads]() { reads->clear(); });
+            QObject::connect(app, &QObject::destroyed, [reads]() {
+                // What endFileReads does, on this pool.
+                reads->clear();
+                reads->waitForDone(fileReadsEndWaitMs);
+            });
         }
         return reads;
     }();
     return *pool;
+}
+
+bool endFileReads(int waitMs)
+{
+    QThreadPool& reads = fileReads();
+    reads.clear();
+    return reads.waitForDone(waitMs);
 }
 
 FileSteps::FileSteps(QObject* parent)

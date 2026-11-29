@@ -120,6 +120,10 @@
                                     counterpartyPubkey:(NSString *)counterpartyPubkey
                                              messageId:(OCTToxMessageId)messageId
                                               isOutgoing:(BOOL)isOutgoing;
+// 29.11.2026: a member's receipt (0x04) for a text of ours to the group, counted on its row.
+- (void)recordGroupSyncConfirmationForOutgoingTextMessageId:(uint32_t)messageId
+                                           ackerPubkeyHex:(NSString *)ackerPubkeyHex
+                                                   inChat:(OCTChat *)chat;
 @end
 
 // 26.11.2026 (DESIGN-group-contacts-private-mentions.md): the builder of the group history sync's packets, which

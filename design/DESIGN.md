@@ -454,7 +454,8 @@ shows.
   only annoyed people). A message that mentions you, by your key in this group or
   by your name from an older client, has the `selected` ground and tells VoiceOver "Mentions you".
 - **Our message** has the transit mark while the group is not connected, one check once it left, two
-  once a member's device confirmed it.
+  once a member's device confirmed it. A private message to one member keeps one check: toxcore gives
+  it no ID, and no client confirms one.
 - **The dossier** is a screen pushed from the title, not the folding panel of a person: the members
   with their search and the screens they open need the height. In order: name and counts; Your role
   in one or two sentences; the members by role, online first, then the most recently seen, each with

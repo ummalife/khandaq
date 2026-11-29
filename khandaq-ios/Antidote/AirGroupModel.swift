@@ -592,11 +592,23 @@ enum AirGroupTranscript {
 
     /// The mark of our own group message: waiting on this device while the group is not connected,
     /// one check once it left, two once a member's device confirmed it.
-    static func status(pending: Bool, delivered: Bool, confirmations: Int32) -> AirEntryStatus {
+    ///
+    /// KHANDAQ (29.11.2026): only a confirmation turns it two: a member's receipt for a text to the group (0x04 of the
+    /// history sync, by the group's message ID), counted on the row. The mark went by isDelivered too, which objcTox
+    /// sets on every text of ours the moment it leaves this device: every text and every private message showed two
+    /// checks at once, those kept before as well. Android draws its marks by the same receipts. A private message to
+    /// one member is never confirmed (toxcore gives it no ID and no client answers one), so it keeps one check, as in
+    /// the conversation with the member (GroupPeerPrivateController).
+    static func status(pending: Bool, confirmations: Int32) -> AirEntryStatus {
         if pending {
             return .transit
         }
-        return delivered || confirmations > 0 ? .delivered : .sent
+        return confirmations > 0 ? .delivered : .sent
+    }
+
+    /// The mark of our own text `message`, in the group's feed and in front of the group's row in the chat list.
+    static func status(ofOwnText message: OCTMessageAbstract) -> AirEntryStatus {
+        return status(pending: message.groupPendingSend, confirmations: message.messageText?.groupSyncConfirmations ?? 0)
     }
 
     /// The key the entry kept of its author when it came: a text from the group's history on its text, a file

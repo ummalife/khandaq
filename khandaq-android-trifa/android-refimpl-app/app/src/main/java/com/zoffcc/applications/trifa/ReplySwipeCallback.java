@@ -27,6 +27,7 @@ import android.os.Build;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewParent;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -72,6 +73,8 @@ public class ReplySwipeCallback extends ItemTouchHelper.SimpleCallback
             if (event.getActionMasked() == MotionEvent.ACTION_DOWN)
             {
                 sessions.touchDown();
+                // KHANDAQ (29.11): a hold left on the row by a touch that never ended goes with the next touch on it
+                releaseRow(view.findChildViewUnder(event.getX(), event.getY()));
             }
             return false;
         }
@@ -112,10 +115,56 @@ public class ReplySwipeCallback extends ItemTouchHelper.SimpleCallback
         return false;
     }
 
+    /**
+     * KHANDAQ (29.11): a part of a message row that takes a sideways touch itself (the knob of a voice note) holds its
+     * row while the touch lasts: the row does not swipe to reply. ItemTouchHelper takes the row at the touch slop, and
+     * a quick finger passes it with its first move, before the part can keep the list off. The next touch on the row
+     * lets go of a hold its touch left behind.
+     */
+    public static void holdRow(@NonNull final View part, final boolean held)
+    {
+        final View row = rowOf(part);
+        if (row != null)
+        {
+            row.setTag(R.id.reply_swipe_row_held, held ? Boolean.TRUE : null);
+        }
+    }
+
+    static boolean rowHeld(@Nullable final View row)
+    {
+        return (row != null) && Boolean.TRUE.equals(row.getTag(R.id.reply_swipe_row_held));
+    }
+
+    private static void releaseRow(@Nullable final View row)
+    {
+        if (row != null)
+        {
+            row.setTag(R.id.reply_swipe_row_held, null);
+        }
+    }
+
+    /** The row of a list that part is in: the list's own child on the way up from part, else null. */
+    @Nullable
+    static View rowOf(@NonNull final View part)
+    {
+        View child = part;
+        ViewParent parent = part.getParent();
+        while (parent instanceof View)
+        {
+            if (parent instanceof RecyclerView)
+            {
+                return child;
+            }
+            child = (View) parent;
+            parent = parent.getParent();
+        }
+        return null;
+    }
+
     @Override
     public int getSwipeDirs(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder)
     {
-        if (!sessions.allows(messageKeyOf(viewHolder)))
+        if (rowHeld(viewHolder.itemView) || !sessions.allows(messageKeyOf(viewHolder)))
         {
             return 0;
         }

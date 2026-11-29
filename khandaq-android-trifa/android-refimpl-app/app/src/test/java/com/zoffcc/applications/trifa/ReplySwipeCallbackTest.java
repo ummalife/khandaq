@@ -226,8 +226,12 @@ public class ReplySwipeCallbackTest
         assertTrue(callback.contains("list.addOnItemTouchListener(callback.touchWatcher); "
                                      + "new ItemTouchHelper(callback).attachToRecyclerView(list);"));
         assertTrue(callback.contains("private ReplySwipeCallback(Context context, Trigger trigger)"));
-        assertTrue(callback.contains("if (event.getActionMasked() == MotionEvent.ACTION_DOWN) { sessions.touchDown(); }"));
-        assertTrue(callback.contains("if (!sessions.allows(messageKeyOf(viewHolder))) { return 0; }"));
+        // KHANDAQ (29.11): each touch also lets go of a hold on its row that an earlier touch left (holdRow)
+        assertTrue(callback.contains("if (event.getActionMasked() == MotionEvent.ACTION_DOWN) { sessions.touchDown(); "
+                                     + "releaseRow(view.findChildViewUnder(event.getX(), event.getY())); }"));
+        // KHANDAQ (29.11): nor does a row whose voice note's knob has the touch
+        assertTrue(callback.contains("if (rowHeld(viewHolder.itemView) || !sessions.allows(messageKeyOf(viewHolder))) "
+                                     + "{ return 0; }"));
         assertTrue(callback.contains("sessions.select(viewHolder, messageKeyOf(viewHolder));"));
         assertTrue(callback.contains("if (isCurrentlyActive && sessions.drag(viewHolder, Math.abs(clamped) >= triggerDx))"));
         assertTrue(callback.contains("final Object key = sessions.rest(viewHolder);"));

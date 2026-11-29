@@ -298,6 +298,12 @@ public final class ChatVoicePlaybackManager
         return context.getString(R.string.air_voice_speed_a11y, speedNumber(context));
     }
 
+    /** KHANDAQ (29.11): the speed notes play at, for the knob that moves on by itself between ticks. */
+    public static float speed()
+    {
+        return VoicePlaybackSpeed.current;
+    }
+
     private static String speedNumber(final Context context)
     {
         return VoicePlaybackSpeed.number(AirUi.locale(context), VoicePlaybackSpeed.current);

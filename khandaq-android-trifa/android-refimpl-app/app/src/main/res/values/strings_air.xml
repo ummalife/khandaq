@@ -366,6 +366,7 @@
     <string name="air_new_group_name_first">Name the group to create it</string>
     <string name="air_new_group_name_too_long">The name is too long for a group: shorten it</string>
     <string name="air_invite_already_member">already in the group</string>
+    <string name="air_invite_already_in_group_format">«%1$s» is already in the group</string>
     <string name="air_invite_when_online">gets the invitation once online</string>
     <string name="air_invite_no_contacts">No contacts yet: add someone first.</string>
     <string name="air_invite_search">Find a contact</string>

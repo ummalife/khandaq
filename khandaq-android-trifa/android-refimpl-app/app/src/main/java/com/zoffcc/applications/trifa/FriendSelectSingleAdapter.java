@@ -64,6 +64,27 @@ public class FriendSelectSingleAdapter extends ArrayAdapter<FriendSelectSingle>
         this.datalist = input_datalist;
     }
 
+    // KHANDAQ (29.11.2026, inbox #70): inviting to a group, a contact already in it is read, not chosen
+    // (DESIGN-group-invite-members.md §3).
+    @Override
+    public boolean areAllItemsEnabled()
+    {
+        for (final FriendSelectSingle entry : datalist)
+        {
+            if (entry.already_member)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    @Override
+    public boolean isEnabled(final int position)
+    {
+        return (position >= 0) && (position < datalist.size()) && !datalist.get(position).already_member;
+    }
+
     @NonNull
     @Override
     public View getView(final int position, @Nullable View convertView, @NonNull ViewGroup parent)
@@ -94,6 +115,13 @@ public class FriendSelectSingleAdapter extends ArrayAdapter<FriendSelectSingle>
                 textViewStatus.setTextColor(context.getResources().getColor(
                         online ? R.color.khandaq_teal : R.color.tg_chat_preview));
                 textViewStatus.setVisibility(View.VISIBLE);
+                if (friend_entry.already_member)
+                {
+                    // KHANDAQ (29.11.2026, inbox #70): in the group already: the note says why it is not offered.
+                    textViewStatus.setText(R.string.air_invite_already_member);
+                    textViewStatus.setTextColor(context.getResources().getColor(R.color.tg_chat_preview));
+                    textViewName.setTextColor(context.getResources().getColor(R.color.tg_chat_preview));
+                }
             }
 
             f_status_icon.setVisibility(View.VISIBLE);

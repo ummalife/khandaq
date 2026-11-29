@@ -74,6 +74,8 @@ final class GroupContactExchange
     private static final String WAITING_KEY = "kq_group_contact_waiting:";
     /** keyLike pattern of the rows of MEMBER_KEY: its "_" escaped, as LIKE reads it as any character. */
     private static final String MEMBER_LIKE = "kq\\_group\\_contact\\_member:%";
+    /** The start of the keyLike pattern of one group's rows of MEMBER_KEY: the group's id and ":%" follow it. */
+    private static final String MEMBER_LIKE_OF_GROUP = "kq\\_group\\_contact\\_member:";
 
     private static final String FIELD_GROUP = "group";
     private static final String FIELD_MEMBER = "member";
@@ -608,6 +610,51 @@ final class GroupContactExchange
             Log.i(TAG, "contactOfMemberKey:EE:" + e.getMessage());
         }
         return null;
+    }
+
+    /**
+     * KHANDAQ (29.11.2026, inbox #70): the contacts behind the members of one group ({group id, group key} -> contact
+     * key), for its invite list (DESIGN-group-invite-members.md §3): member key -> contact key, upper case. Reads the
+     * database.
+     */
+    static Map<String, String> contactsOfMembers(@Nullable final String groupId)
+    {
+        final Map<String, String> contacts = new LinkedHashMap<>();
+        // Only hex goes into the pattern, so nothing in it reads as a wildcard.
+        final String gid = GroupInviteMembers.cleanGroupId(groupId);
+        if (gid == null || orma == null)
+        {
+            return contacts;
+        }
+        try
+        {
+            final List<TRIFADatabaseGlobalsNew> rows =
+                    orma.selectFromTRIFADatabaseGlobalsNew().keyLike(MEMBER_LIKE_OF_GROUP + gid + ":%").toList();
+            if (rows == null)
+            {
+                return contacts;
+            }
+            final String head = MEMBER_KEY + gid + ":";
+            for (final TRIFADatabaseGlobalsNew row : rows)
+            {
+                if (row == null || row.key == null || !row.key.startsWith(head))
+                {
+                    continue;
+                }
+                final JsonObject known = parse(row.value);
+                final String member = ContactIds.cleanKey(row.key.substring(head.length()));
+                final String contact = ContactIds.cleanKey(known == null ? null : string(known, FIELD_KEY));
+                if (member != null && contact != null)
+                {
+                    contacts.put(member, contact);
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "contactsOfMembers:EE:" + e.getMessage());
+        }
+        return contacts;
     }
 
     /**

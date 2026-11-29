@@ -12,7 +12,9 @@ toxcore makes a new key pair for every group it creates or joins (`create_new_ch
 
 - iOS compares them (`AirInviteCandidates.load`, `isMember`): never equal, nobody is ever "already in
   the group";
-- Android passes `false` (`AirNewGroupActivity.loadCandidates`);
+- Android compares them too: its invite list (`FriendSelectSingleActivity`, opened with the group from its
+  dossier or its chat) leaves out a contact whose key is a member's key, never one (`AirNewGroupActivity`
+  is the list of a group not made yet, where nobody is a member);
 - the desktop's "Invite to group" menu of a contact lists every group.
 
 toxcore has no call that says which contact a member is, and an invitation tells its sender nothing
@@ -35,7 +37,7 @@ A friend **custom lossless** packet (`tox_friend_send_lossless_packet`), in the 
 | key      | 32    | the sender's own key in that group (`tox_group_self_get_public_key`)              |
 
 **69 bytes exactly.** The test vector every client builds and reads: why `02`, the group id 32 bytes
-`11`, the key 32 bytes `22`:
+`0x11`, the key 32 bytes `0x22` (hex bytes, as in the dump):
 
 ```
 A2 4B 51 01 02
@@ -127,7 +129,8 @@ An older member sends nothing, so their row stays as now; an older inviter drops
 
 - **Android**: 162 in `register_khandaq_lossless_pktids` and a branch in the friend lossless
   dispatcher; the sends in `group_invite_cb` (already a member) and after `tox_group_invite_accept`;
-  the store; `AirNewGroupActivity.loadCandidates` marks the members.
+  the store; the invite list of a group (`FriendSelectSingleActivity` with the group's id) marks the
+  members.
 - **iOS**: a branch in the lossless callback of `OCTTox.m` before `if (pktType != 181) return;`; the
   sends where an invitation comes for a group we are in (it is dropped there) and after the accept;
   the store; `AirInviteCandidates.load` uses it in place of comparing a contact's key with members'

@@ -389,6 +389,7 @@
     <string name="air_new_group_name_first">Назовите группу, чтобы создать её</string>
     <string name="air_new_group_name_too_long">Название слишком длинное для группы: сократите его</string>
     <string name="air_invite_already_member">уже в группе</string>
+    <string name="air_invite_already_in_group_format">«%1$s» уже в группе</string>
     <string name="air_invite_when_online">получит приглашение, когда будет в сети</string>
     <string name="air_invite_no_contacts">Контактов пока нет: сначала добавьте человека.</string>
     <string name="air_invite_search">Найти контакт</string>

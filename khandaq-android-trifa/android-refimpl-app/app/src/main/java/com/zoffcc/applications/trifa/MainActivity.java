@@ -3603,8 +3603,11 @@ public class MainActivity extends AppCompatActivity
             last_res = tox_callback_friend_lossless_packet_per_pktid(HelperFileReply.PKT_FILE_REPLY);
             // KHANDAQ (29.11.2026): and a contact's whole ID (161, ContactIds, DESIGN-contact-ids.md).
             last_res = tox_callback_friend_lossless_packet_per_pktid(ContactIds.PKT_CONTACT_ID);
+            // KHANDAQ (29.11.2026, inbox #70): and which member of a group a contact we invited is (162,
+            // GroupInviteMembers, DESIGN-group-invite-members.md).
+            last_res = tox_callback_friend_lossless_packet_per_pktid(GroupInviteMembers.PKT_INVITE_MEMBER);
             // plain android Log on purpose: this runs very early, before the app logger is up
-            android.util.Log.i("trifa.KQREG", "registered lossless pktids 161, 184-191, last_res=" + last_res);
+            android.util.Log.i("trifa.KQREG", "registered lossless pktids 161, 162, 184-191, last_res=" + last_res);
         }
         catch (Throwable e)
         {
@@ -7254,6 +7257,12 @@ public class MainActivity extends AppCompatActivity
                 // KHANDAQ (29.11.2026): the friend's whole ID, what Copy on them puts (DESIGN-contact-ids.md)
                 ContactIds.onPacket(friend_number, data, length);
             }
+            else if (data[0] == (byte) GroupInviteMembers.PKT_INVITE_MEMBER)
+            {
+                // KHANDAQ (29.11.2026, inbox #70): the friend we invited says which member of the group they are
+                // (DESIGN-group-invite-members.md)
+                GroupInviteMembers.onPacket(friend_number, data, length);
+            }
             else if (data[0] == (byte) CONTROL_PROXY_MESSAGE_TYPE_PUSH_URL_FOR_FRIEND.value)
             {
                 //HelperGeneric.logI(TAG,
@@ -9485,6 +9494,9 @@ public class MainActivity extends AppCompatActivity
             if (incoming_id != null && HelperGroup.is_member(incoming_id))
             {
                 HelperGeneric.logI(TAG, "group_invite_cb:already a member of this group, ignoring invite");
+                // KHANDAQ (29.11.2026, inbox #70): the invitation stays dropped, and the inviter learns which member
+                // we are there, so their invite list stops offering us (GroupInviteMembers, why 02).
+                GroupInviteMembers.alreadyIn(friend_number, incoming_id);
                 return;
             }
             final String inviter_key = HelperFriend.tox_friend_get_public_key__wrapper(friend_number);
@@ -9597,6 +9609,10 @@ public class MainActivity extends AppCompatActivity
             HelperGroup.clear_pending_friend_assisted_join(group_identifier);
             GroupInviteAcceptPolicy.noteAccepted(group_identifier, System.currentTimeMillis());
             HelperGroup.add_group_wrapper(friend_number, new_group_num, group_identifier, 0);
+            // KHANDAQ (29.11.2026, inbox #70): the contact whose invitation we took learns which member we are in the
+            // group, so their invite list stops offering us (GroupInviteMembers, why 01). toxcore made our key in the
+            // group before tox_group_invite_accept returned.
+            GroupInviteMembers.joined(friend_number, group_identifier);
             final int new_privacy_state = tox_group_get_privacy_state(new_group_num);
             HelperGeneric.logI(TAG, "group_invite_cb:fn=" + friend_number + " got invited to group num=" + new_group_num +
                        " new_privacy_state=" + new_privacy_state);

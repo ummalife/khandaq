@@ -1,0 +1,271 @@
+/*
+    Copyright © 2026 by The Khandaq Project
+
+    This file is part of Khandaq, a Qt-based graphical interface for Tox.
+
+    Khandaq is libre software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Khandaq is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+#include "echocanceller.h"
+
+#include <speex/speex_echo.h>
+#include <speex/speex_preprocess.h>
+#include <speex/speex_resampler.h>
+
+#include <algorithm>
+#include <limits>
+
+namespace {
+/** The sound a source holds ahead of the microphone: more than the 16 buffers it queues at most. */
+constexpr int roomMs = 2000;
+/**
+ * How far a source's sound may be from where its queue says it plays before it moves there. The
+ * queue and the capture are read at the grain of the devices, some 10 to 20 ms each, and every
+ * move costs the filter what it learnt of the way of the echo.
+ */
+constexpr int driftMs = 60;
+/** The residual echo the preprocessor takes out: SpeexDSP's own levels, in dB. */
+constexpr spx_int32_t echoSuppressDb = -40;
+constexpr spx_int32_t echoSuppressActiveDb = -15;
+
+int16_t sample(int32_t value)
+{
+    return static_cast<int16_t>(
+        std::max<int32_t>(std::numeric_limits<int16_t>::min(),
+                          std::min<int32_t>(std::numeric_limits<int16_t>::max(), value)));
+}
+
+/** The frames of data, channels interleaved, mixed down to one channel into mono. */
+void mixDown(const int16_t* data, int frames, unsigned channels, std::vector<int16_t>& mono)
+{
+    mono.resize(static_cast<size_t>(frames));
+    const int32_t count = static_cast<int32_t>(channels);
+    for (int i = 0; i < frames; ++i) {
+        int32_t sum = 0;
+        for (unsigned c = 0; c < channels; ++c) {
+            sum += data[static_cast<size_t>(i) * channels + c];
+        }
+        mono[static_cast<size_t>(i)] = static_cast<int16_t>(sum / count);
+    }
+}
+} // namespace
+
+void EchoCanceller::EchoDeleter::operator()(SpeexEchoState_* state) const
+{
+    speex_echo_state_destroy(state);
+}
+
+void EchoCanceller::PreprocessDeleter::operator()(SpeexPreprocessState_* state) const
+{
+    speex_preprocess_state_destroy(state);
+}
+
+void EchoCanceller::ResamplerDeleter::operator()(SpeexResamplerState_* state) const
+{
+    speex_resampler_destroy(state);
+}
+
+EchoCanceller::EchoCanceller(int rate_, int frame_, int tailMs)
+    : rate{rate_}
+    , frame{frame_}
+    , tail{tailMs * rate_ / 1000}
+    , room{static_cast<int64_t>(roomMs) * rate_ / 1000}
+    , drift{static_cast<int64_t>(driftMs) * rate_ / 1000}
+    , mono(static_cast<size_t>(frame_))
+    , mixed(static_cast<size_t>(frame_))
+    , far(static_cast<size_t>(frame_))
+    , cleaned(static_cast<size_t>(frame_))
+{
+    makeStates();
+}
+
+EchoCanceller::~EchoCanceller() = default;
+
+void EchoCanceller::makeStates()
+{
+    preprocess.reset();
+    echo.reset(speex_echo_state_init(frame, tail));
+    if (!echo) {
+        return;
+    }
+    spx_int32_t sampling = rate;
+    speex_echo_ctl(echo.get(), SPEEX_ECHO_SET_SAMPLING_RATE, &sampling);
+    preprocess.reset(speex_preprocess_state_init(frame, rate));
+    if (!preprocess) {
+        echo.reset();
+        return;
+    }
+    // The preprocessor applies its gains only with its noise suppression on; at 0 dB that takes out
+    // no noise, and the gains take out the echo the filter left.
+    spx_int32_t on = 1;
+    spx_int32_t off = 0;
+    spx_int32_t noiseDb = 0;
+    spx_int32_t echoDb = echoSuppressDb;
+    spx_int32_t echoActiveDb = echoSuppressActiveDb;
+    speex_preprocess_ctl(preprocess.get(), SPEEX_PREPROCESS_SET_DENOISE, &on);
+    speex_preprocess_ctl(preprocess.get(), SPEEX_PREPROCESS_SET_NOISE_SUPPRESS, &noiseDb);
+    speex_preprocess_ctl(preprocess.get(), SPEEX_PREPROCESS_SET_AGC, &off);
+    speex_preprocess_ctl(preprocess.get(), SPEEX_PREPROCESS_SET_DEREVERB, &off);
+    speex_preprocess_ctl(preprocess.get(), SPEEX_PREPROCESS_SET_ECHO_SUPPRESS, &echoDb);
+    speex_preprocess_ctl(preprocess.get(), SPEEX_PREPROCESS_SET_ECHO_SUPPRESS_ACTIVE,
+                         &echoActiveDb);
+    speex_preprocess_ctl(preprocess.get(), SPEEX_PREPROCESS_SET_ECHO_STATE, echo.get());
+}
+
+bool EchoCanceller::isValid() const
+{
+    return echo && preprocess;
+}
+
+size_t EchoCanceller::slot(int64_t at) const
+{
+    return static_cast<size_t>(at % room);
+}
+
+void EchoCanceller::move(Source& source, int64_t by) const
+{
+    std::vector<int16_t>& sound = source.sound;
+    const int64_t end = std::min(source.writeAt, readAt + room);
+    if (by < 0) {
+        for (int64_t at = readAt; at < end; ++at) {
+            const int16_t value = sound[slot(at)];
+            sound[slot(at)] = 0;
+            if (at + by >= readAt) {
+                sound[slot(at + by)] = value;
+            }
+        }
+    } else if (by > 0) {
+        for (int64_t at = end - 1; at >= readAt; --at) {
+            const int16_t value = sound[slot(at)];
+            sound[slot(at)] = 0;
+            if (at + by < readAt + room) {
+                sound[slot(at + by)] = value;
+            }
+        }
+    }
+}
+
+void EchoCanceller::playback(unsigned source, const int16_t* data, int frames, unsigned channels,
+                             int sourceRate, int64_t delay)
+{
+    if (!isValid() || !data || frames <= 0 || channels == 0 || sourceRate <= 0) {
+        return;
+    }
+    Source& state = sources[source];
+    if (state.sound.empty()) {
+        state.sound.assign(static_cast<size_t>(room), 0);
+    }
+    mixDown(data, frames, channels, played);
+    const int16_t* sound = played.data();
+    int64_t count = frames;
+    if (sourceRate != rate) {
+        if (!state.resampler || state.rate != sourceRate) {
+            int error = 0;
+            state.resampler.reset(speex_resampler_init(1, static_cast<spx_uint32_t>(sourceRate),
+                                                       static_cast<spx_uint32_t>(rate),
+                                                       SPEEX_RESAMPLER_QUALITY_VOIP, &error));
+            state.rate = sourceRate;
+            if (!state.resampler) {
+                return;
+            }
+        }
+        spx_uint32_t taken = static_cast<spx_uint32_t>(frames);
+        spx_uint32_t given =
+            static_cast<spx_uint32_t>(static_cast<int64_t>(frames) * rate / sourceRate + 64);
+        resampled.resize(given);
+        speex_resampler_process_int(state.resampler.get(), 0, played.data(), &taken,
+                                    resampled.data(), &given);
+        sound = resampled.data();
+        count = given;
+    }
+
+    const int64_t due = readAt + std::max<int64_t>(0, delay);
+    if (state.writeAt < 0) {
+        state.writeAt = due;
+    } else if (state.writeAt > due + drift || state.writeAt + drift < due) {
+        // KHANDAQ (review of #240, 29.11.2026): the source plays earlier or later than its sound
+        // stood: its clock runs ahead of the capture's or falls behind, its device skipped or
+        // stalled, or its queue ran dry and it plays again after a gap. What it has still to play of
+        // what it queued ends where this buffer starts, and its sound moves there; after a gap that
+        // sound played before the next captured frame, and nothing is left to move. Before, the
+        // sound went, and its echo came through until it had played: some 40 to 340 ms.
+        move(state, due - state.writeAt);
+        state.writeAt = due;
+    }
+    const int64_t end = std::min(state.writeAt + count, readAt + room);
+    for (int64_t at = std::max(state.writeAt, readAt); at < end; ++at) {
+        state.sound[slot(at)] = sound[at - state.writeAt];
+    }
+    state.writeAt += count;
+}
+
+int64_t EchoCanceller::queueDelay(std::deque<int>& queued, int held, int processed, int offset,
+                                  int heard, int sourceRate, int captureRate)
+{
+    const size_t waiting = static_cast<size_t>(std::max(0, held - std::max(0, processed)));
+    while (queued.size() > waiting) {
+        queued.pop_front();
+    }
+    int64_t ahead = 0;
+    for (const int frames : queued) {
+        ahead += std::max(0, frames);
+    }
+    ahead = std::max<int64_t>(0, ahead - std::max(0, offset));
+    return std::max(0, heard) + ahead * std::max(0, captureRate) / std::max(1, sourceRate);
+}
+
+void EchoCanceller::forget(unsigned source)
+{
+    sources.erase(source);
+}
+
+void EchoCanceller::capture(int16_t* data, unsigned channels)
+{
+    if (!isValid() || !data || channels == 0) {
+        return;
+    }
+    // The far end that goes with this frame, taken out of the sound of the sources.
+    std::fill(mixed.begin(), mixed.end(), 0);
+    for (auto& entry : sources) {
+        Source& source = entry.second;
+        if (source.sound.empty()) {
+            continue;
+        }
+        for (int i = 0; i < frame; ++i) {
+            int16_t& held = source.sound[slot(readAt + i)];
+            mixed[static_cast<size_t>(i)] += held;
+            held = 0;
+        }
+    }
+    for (int i = 0; i < frame; ++i) {
+        far[static_cast<size_t>(i)] = sample(mixed[static_cast<size_t>(i)]);
+    }
+    readAt += frame;
+
+    mixDown(data, frame, channels, mono);
+    speex_echo_cancellation(echo.get(), mono.data(), far.data(), cleaned.data());
+    speex_preprocess_run(preprocess.get(), cleaned.data());
+    for (int i = 0; i < frame; ++i) {
+        for (unsigned c = 0; c < channels; ++c) {
+            data[static_cast<size_t>(i) * channels + c] = cleaned[static_cast<size_t>(i)];
+        }
+    }
+}
+
+void EchoCanceller::reset()
+{
+    makeStates();
+    sources.clear();
+    readAt = 0;
+}

@@ -61,6 +61,10 @@ public:
     virtual bool getEnableTestSound() const = 0;
     virtual void setEnableTestSound(bool newValue) = 0;
 
+    // KHANDAQ (parity 28.11.2026, calls #240): the echo canceller of calls; on by default.
+    virtual bool getEchoCancellation() const = 0;
+    virtual void setEchoCancellation(bool enabled) = 0;
+
     DECLARE_SIGNAL(inDevChanged, const QString& device);
     DECLARE_SIGNAL(audioInDevEnabledChanged, bool enabled);
 
@@ -72,4 +76,5 @@ public:
     DECLARE_SIGNAL(outVolumeChanged, int volume);
     DECLARE_SIGNAL(audioBitrateChanged, int bitrate);
     DECLARE_SIGNAL(enableTestSoundChanged, bool newValue);
+    DECLARE_SIGNAL(echoCancellationChanged, bool enabled);
 };

@@ -18,6 +18,7 @@
 */
 
 #include "openal.h"
+#include "echocanceller.h"
 
 #include "audio/iaudiosettings.h"
 
@@ -29,6 +30,7 @@
 #include <QWaitCondition>
 #include <QtMath>
 
+#include <algorithm>
 #include <cassert>
 
 namespace {
@@ -55,6 +57,12 @@ void applyGain(int16_t* buffer, uint32_t bufferSize, qreal gainFactor)
 
 const unsigned int BUFFER_COUNT = 16;
 const uint32_t AUDIO_CHANNELS = 2;
+/**
+ * KHANDAQ (parity 28.11.2026, calls #240): how long after the speakers play a sound its echo still
+ * comes to the microphone: the output and capture delays of the devices (some 30 to 150 ms with
+ * OpenAL Soft) and the reflections of a room that count.
+ */
+const int ECHO_TAIL_MS = 400;
 } // namespace
 
 constexpr qreal OpenAL::minInGain;
@@ -67,6 +75,10 @@ OpenAL::OpenAL(IAudioSettings& _settings)
     // initialize OpenAL error stack
     alGetError();
     alcGetError(nullptr);
+
+    echoCancellation = settings.getEchoCancellation();
+    settings.connectTo_echoCancellationChanged(this,
+                                              [this](bool enabled) { setEchoCancellation(enabled); });
 
     audioThread->setObjectName("qTox Audio");
     QObject::connect(audioThread, &QThread::finished, &voiceTimer, &QTimer::stop);
@@ -189,6 +201,10 @@ void OpenAL::reinitInput(const QString& inDevDesc)
 
     cleanupInput();
     initInput(inDevDesc);
+    // KHANDAQ (parity 28.11.2026, calls #240): another microphone hears the speakers its own way.
+    if (!callSources.empty()) {
+        restartEchoCanceller();
+    }
 
     locker.unlock();
     // this must happen outside `audioLock`, to avoid a deadlock when
@@ -205,6 +221,12 @@ bool OpenAL::reinitOutput(const QString& outDevDesc)
     const auto bakSinks = sinks;
 
     sinks.clear();
+    // KHANDAQ (parity 28.11.2026, calls #240): the sources go with the device, and a call makes its
+    // sinks again on the new one.
+    while (!callSources.empty()) {
+        removeCallSource(callSources.begin()->first);
+    }
+    callSinks.clear();
 
     cleanupOutput();
     const bool result = initOutput(outDevDesc);
@@ -225,6 +247,21 @@ bool OpenAL::reinitOutput(const QString& outDevDesc)
  */
 std::unique_ptr<IAudioSink> OpenAL::makeSink()
 {
+    return newSink(false);
+}
+
+/**
+ * @brief Allocates ressources for the audio output of the other side of a call: the echo canceller
+ *        takes what it plays out of the microphone.
+ * @return AudioSink on success, nullptr on failure
+ */
+std::unique_ptr<IAudioSink> OpenAL::makeCallSink()
+{
+    return newSink(true);
+}
+
+std::unique_ptr<IAudioSink> OpenAL::newSink(bool call)
+{
     QMutexLocker locker(&audioLock);
 
     if (!autoInitOutput()) {
@@ -241,6 +278,9 @@ std::unique_ptr<IAudioSink> OpenAL::makeSink()
     }
 
     sinks.insert(sink);
+    if (call) {
+        callSinks.insert(sid);
+    }
     qDebug() << "Audio source" << sid << "created. Sources active:" << sinks.size();
 
     return std::unique_ptr<IAudioSink>{sink};
@@ -264,6 +304,8 @@ void OpenAL::destroySink(AlSink& sink)
     }
 
     const uint sid = sink.getSourceId();
+    removeCallSource(sid);
+    callSinks.erase(sid);
 
     if (alIsSource(sid)) {
         // stop playing, marks all buffers as processed
@@ -527,9 +569,39 @@ void OpenAL::playAudioBuffer(uint sourceId, const int16_t* data, int samples, un
         alDeleteBuffers(processed - 1, bufids + 1);
     }
 
+    // KHANDAQ (review of #240, 29.11.2026): the sink of a call plays the call from its first buffer.
+    if (callSinks.count(sourceId) != 0 && callSources.count(sourceId) == 0) {
+        addCallSource(sourceId);
+    }
+
+    // KHANDAQ (parity 28.11.2026, calls #240): the buffer of a call plays after what its source still
+    // has queued, and the microphone hears it then: the echo canceller learns from it there.
+    const auto call = callSources.find(sourceId);
+    int64_t delay = 0;
+    if (call != callSources.end()) {
+        ALint offset = 0;
+        alGetSourcei(sourceId, AL_SAMPLE_OFFSET, &offset);
+        // The microphone has heard the samples it holds since the frame it gives next.
+        ALint heard = 0;
+        if (alInDev) {
+            alcGetIntegerv(alInDev, ALC_CAPTURE_SAMPLES, 1, &heard);
+        }
+        alGetError();
+        // KHANDAQ (review of #240, 29.11.2026): counted out of OpenAL, where a test reaches it.
+        delay = EchoCanceller::queueDelay(call->second, queued, processed, offset, heard, sampleRate,
+                                          static_cast<int>(AUDIO_SAMPLE_RATE));
+    }
+
     alBufferData(bufids[0], (channels == 1) ? AL_FORMAT_MONO16 : AL_FORMAT_STEREO16, data,
                  samples * 2 * channels, sampleRate);
     alSourceQueueBuffers(sourceId, 1, bufids);
+
+    if (call != callSources.end() && alGetError() == AL_NO_ERROR) {
+        call->second.push_back(samples);
+        if (echoCancellation && echoCanceller) {
+            echoCanceller->playback(sourceId, data, samples, channels, sampleRate, delay);
+        }
+    }
 
     ALint state;
     alGetSourcei(sourceId, AL_SOURCE_STATE, &state);
@@ -624,6 +696,13 @@ void OpenAL::doInput()
     }
 
     captureSamples(alInDev, inputBuffer, AUDIO_FRAME_SAMPLE_COUNT_PER_CHANNEL);
+
+    // KHANDAQ (parity 28.11.2026, calls #240): while a call plays, the microphone goes without what
+    // the speakers play of it; outside a call, and while one only rings, the test of the microphone
+    // and a voice note get it as it is.
+    if (echoCancellation && echoCanceller && !callSources.empty()) {
+        echoCanceller->capture(inputBuffer, static_cast<unsigned>(inputChannels));
+    }
 
     applyGain(inputBuffer, AUDIO_FRAME_SAMPLE_COUNT_TOTAL, gainFactor);
 
@@ -735,6 +814,54 @@ void OpenAL::cleanupBuffers(uint sourceId)
     alSourceUnqueueBuffers(sourceId, processed, bufids.data());
     // delete all buffers
     alDeleteBuffers(processed, bufids.data());
+}
+
+/**
+ * @brief The sound of a source is the other side of a call from now on. A call that starts starts
+ *        the echo canceller afresh: the echo of the last one is no guide to this one.
+ */
+void OpenAL::addCallSource(uint sourceId)
+{
+    if (callSources.empty()) {
+        restartEchoCanceller();
+    }
+    callSources[sourceId].clear();
+}
+
+void OpenAL::removeCallSource(uint sourceId)
+{
+    if (callSources.erase(sourceId) != 0 && echoCanceller) {
+        echoCanceller->forget(sourceId);
+    }
+}
+
+void OpenAL::setEchoCancellation(bool enabled)
+{
+    QMutexLocker locker(&audioLock);
+    if (enabled == echoCancellation) {
+        return;
+    }
+    echoCancellation = enabled;
+    if (enabled && !callSources.empty()) {
+        restartEchoCanceller();
+    }
+}
+
+void OpenAL::restartEchoCanceller()
+{
+    if (!echoCancellation) {
+        return;
+    }
+    if (echoCanceller) {
+        echoCanceller->reset();
+    } else {
+        echoCanceller.reset(new EchoCanceller(static_cast<int>(AUDIO_SAMPLE_RATE),
+                                              static_cast<int>(AUDIO_FRAME_SAMPLE_COUNT_PER_CHANNEL),
+                                              ECHO_TAIL_MS));
+    }
+    if (!echoCanceller->isValid()) {
+        qWarning() << "The echo canceller could not start; calls go without it";
+    }
 }
 
 void OpenAL::startLoop(uint sourceId)

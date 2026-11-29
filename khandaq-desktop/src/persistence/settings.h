@@ -405,6 +405,9 @@ public:
     bool getEnableTestSound() const override;
     void setEnableTestSound(bool newValue) override;
 
+    bool getEchoCancellation() const override;
+    void setEchoCancellation(bool enabled) override;
+
     SIGNAL_IMPL(Settings, inDevChanged, const QString& device)
     SIGNAL_IMPL(Settings, audioInDevEnabledChanged, bool enabled)
 
@@ -416,6 +419,7 @@ public:
     SIGNAL_IMPL(Settings, outVolumeChanged, int volume)
     SIGNAL_IMPL(Settings, audioBitrateChanged, int bitrate)
     SIGNAL_IMPL(Settings, enableTestSoundChanged, bool newValue)
+    SIGNAL_IMPL(Settings, echoCancellationChanged, bool enabled)
 
     QString getVideoDev() const override;
     void setVideoDev(const QString& deviceSpecifier) override;
@@ -766,6 +770,8 @@ private:
     int outVolume;
     int audioBitrate;
     bool enableTestSound;
+    // KHANDAQ (parity 28.11.2026, calls #240): the echo canceller of calls.
+    bool echoCancellation = true;
 
     // Video
     QString videoDev;

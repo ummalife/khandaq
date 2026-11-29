@@ -1,0 +1,172 @@
+/*
+    Copyright © 2026 by The Khandaq Project
+
+    This file is part of Khandaq, a Qt-based graphical interface for Tox.
+
+    Khandaq is libre software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Khandaq is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+#pragma once
+
+#include <QReadLocker>
+#include <QReadWriteLock>
+#include <QWriteLocker>
+#include <QtGlobal>
+
+#include <tox/toxav.h>
+
+#include <cstdint>
+#include <utility>
+#include <vector>
+
+/**
+ * KHANDAQ (review of #240, 29.11.2026): how CoreAV has toxav change the video of a friend call, from
+ * the thread of the camera (CoreAV::sendCallVideo) and from the settings (CoreAV::sendNoVideo): with
+ * CoreAV::callsLock free while toxav works.
+ *
+ * toxav calls CoreAV back under its own mutexes, and the callbacks take callsLock: on the Core
+ * thread, in tox_iterate under Core's lock, under toxav's av->mutex (a call, the state of a call,
+ * the audio of a group); on the CoreAV thread, in toxav_iterate, under the call's toxav_call_mutex
+ * (its audio and video frames). toxav's functions wait for those mutexes: toxav_option_set and
+ * toxav_video_set_bit_rate for av->mutex, and CoreAV calls them under Core's lock, which
+ * tox_iterate holds; toxav_video_send_frame for the call's toxav_call_mutex. Called under
+ * callsLock, each could wait for a thread that waits for callsLock, and the camera, the network,
+ * the sound of the call and the window stood still.
+ *
+ * So callsLock is held to read what a call needs and to mark what toxav took, and let go between.
+ * A call is marked only while it is still the one that was read (getSerial): one that ended and
+ * began again with the same friend in between is another, whose own frames have toxav take it.
+ * And a restart is marked only while the video was not stopped since the read (getVideoStops): the
+ * stop may have come after the restart in toxav.
+ *
+ * Calls is CoreAV's map of friend numbers to their calls (std::unique_ptr<ToxFriendCall>).
+ */
+namespace CallVideoSetup {
+
+/** What toxav took for a call. */
+enum class Taken
+{
+    /** The video it had stopped goes again: ToxCall::setNullVideoBitrate(false). */
+    Restart,
+    /** It holds the video to CoreAV::VIDEO_MAX_BITRATE: ToxCall::setVideoBitrateCapped(true). */
+    Cap,
+    /** It stopped the video: ToxCall::setNullVideoBitrate(true) and ToxCall::countVideoStop(). */
+    Stop,
+};
+
+/** A call as a step read it under lock: which call it was, and how often its video had stopped. */
+struct Seen
+{
+    /** ToxCall::getSerial. */
+    quint64 serial;
+    /** ToxCall::getVideoStops. */
+    quint64 stops;
+};
+
+/**
+ * Under lock: marks the call of friendNum with what toxav took, if it is still the call seen. A
+ * restart is marked only while toxav stopped the video no more since: the stop of the settings
+ * between the read and the mark may have come after the restart in toxav, and then the video is
+ * stopped, and the next frame restarts it (prepare). Returns whether the call was marked.
+ */
+template <typename Calls>
+bool mark(QReadWriteLock& lock, Calls& calls, uint32_t friendNum, const Seen& seen, Taken taken)
+{
+    QWriteLocker locker{&lock};
+    const auto it = calls.find(friendNum);
+    if (it == calls.end() || it->second->getSerial() != seen.serial) {
+        return false;
+    }
+    auto& call = *it->second;
+    switch (taken) {
+    case Taken::Restart:
+        if (call.getVideoStops() != seen.stops) {
+            return false;
+        }
+        call.setNullVideoBitrate(false);
+        break;
+    case Taken::Cap:
+        call.setVideoBitrateCapped(true);
+        break;
+    case Taken::Stop:
+        call.setNullVideoBitrate(true);
+        call.countVideoStop();
+        break;
+    }
+    return true;
+}
+
+/**
+ * Before a frame of video to friendNum goes: whether it goes, which needs a call sending video now
+ * (video on, active, the other side accepting video). What toxav has still to take for that call, it
+ * takes first, with lock free: restart() the video toxav stopped (stop), and while that fails the
+ * frame does not go; cap() the most toxav takes the video to. Each says whether toxav took it; what
+ * toxav did not take, the next frame tries again.
+ */
+template <typename Calls, typename Restart, typename Cap>
+bool prepare(QReadWriteLock& lock, Calls& calls, uint32_t friendNum, Restart restart, Cap cap)
+{
+    Seen seen{0, 0};
+    bool restarting = false;
+    bool capping = false;
+    {
+        QReadLocker locker{&lock};
+        const auto it = calls.find(friendNum);
+        if (it == calls.end()) {
+            return false;
+        }
+        const auto& call = *it->second;
+        if (!call.getVideoEnabled() || !call.isActive()
+            || !(call.getState() & TOXAV_FRIEND_CALL_STATE_ACCEPTING_V)) {
+            return false;
+        }
+        seen = Seen{call.getSerial(), call.getVideoStops()};
+        restarting = call.getNullVideoBitrate();
+        capping = !call.getVideoBitrateCapped();
+    }
+    if (restarting) {
+        if (!restart()) {
+            return false;
+        }
+        mark(lock, calls, friendNum, seen, Taken::Restart);
+    }
+    if (capping && cap()) {
+        mark(lock, calls, friendNum, seen, Taken::Cap);
+    }
+    return true;
+}
+
+/**
+ * Has toxav stop the video of every call, stopVideo(friendNum) for each with lock free, and marks
+ * the calls whose video it stopped, so that their next frame has it start again (prepare).
+ */
+template <typename Calls, typename Stop>
+void stop(QReadWriteLock& lock, Calls& calls, Stop stopVideo)
+{
+    std::vector<std::pair<uint32_t, Seen>> sending;
+    {
+        QReadLocker locker{&lock};
+        for (const auto& entry : calls) {
+            sending.push_back(std::make_pair(
+                entry.first, Seen{entry.second->getSerial(), entry.second->getVideoStops()}));
+        }
+    }
+    for (const auto& one : sending) {
+        if (stopVideo(one.first)) {
+            mark(lock, calls, one.first, one.second, Taken::Stop);
+        }
+    }
+}
+
+} // namespace CallVideoSetup

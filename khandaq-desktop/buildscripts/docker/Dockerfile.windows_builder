@@ -222,6 +222,15 @@ RUN mkdir -p /src/tox && \
   /build/build_toxcore.sh && \
   rm -fr /src/tox
 
+# KHANDAQ (parity 28.11.2026, calls #240): the echo canceller of calls. Built last, so that adding it
+# kept the layers of Qt, FFmpeg and toxcore above.
+COPY download/download_speexdsp.sh /build/download/download_speexdsp.sh
+COPY build_speexdsp.sh /build/build_speexdsp.sh
+RUN mkdir -p /src/speexdsp && \
+  cd /src/speexdsp && \
+  /build/build_speexdsp.sh --arch ${SCRIPT_ARCH} && \
+  rm -fr /src/speexdsp
+
 RUN mkdir /export && \
   cp /usr/${ARCH}-w64-mingw32/lib/libwinpthread-1.dll /export/ && \
   cp /usr/lib/gcc/${ARCH}-w64-mingw32/10-posix/libgcc_s_*-1.dll /export && \
@@ -246,6 +255,7 @@ RUN mkdir /export && \
   cp /windows/bin/libtoxcore.dll /export && \
   cp /windows/bin/libx264-*.dll /export 2>/dev/null || true && \
   cp /windows/bin/libopus-*.dll /export && \
+  cp /windows/bin/libspeexdsp-*.dll /export && \
   cp /windows/lib/libvpx.dll /export && \
   cp /windows/bin/OpenAL32.dll /export && \
   cp /windows/bin/libssl-*.dll /export && \

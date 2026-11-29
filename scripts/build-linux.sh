@@ -64,7 +64,7 @@ apt_packages=(
   qtbase5-dev qttools5-dev-tools libqt5svg5-dev libqt5opengl5-dev
   libavcodec-dev libavdevice-dev libavfilter-dev libavutil-dev
   libswscale-dev libswresample-dev libopenal-dev libqrencode-dev
-  libsqlcipher-dev libsodium-dev libopus-dev libvpx-dev
+  libsqlcipher-dev libsodium-dev libopus-dev libvpx-dev libspeexdsp-dev
   libxss-dev librsvg2-bin file
 )
 

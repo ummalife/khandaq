@@ -37,6 +37,7 @@ RUN dnf --nodocs -y install dnf-plugins-core && \
         libexif-devel \
         qrencode-devel \
         openal-soft-devel \
+        speexdsp-devel \
         kf5-sonnet-devel \
         libXScrnSaver-devel \
         patch \

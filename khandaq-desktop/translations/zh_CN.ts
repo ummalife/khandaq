@@ -108,6 +108,14 @@
         <translation>调整增益时监听你的麦克风。请使用耳机以避免回声。</translation>
     </message>
     <message>
+        <source>Echo cancellation</source>
+        <translation>回声消除</translation>
+    </message>
+    <message>
+        <source>In a call, takes the sound of your speakers out of your microphone, so the other side does not hear themselves.</source>
+        <translation>通话时从麦克风中去除扬声器的声音，对方就不会听到自己的回声。</translation>
+    </message>
+    <message>
         <source>Test microphone</source>
         <translation>测试麦克风</translation>
     </message>

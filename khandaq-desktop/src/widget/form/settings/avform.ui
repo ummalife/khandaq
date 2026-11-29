@@ -169,6 +169,16 @@
             </property>
            </widget>
           </item>
+          <item row="7" column="1" colspan="2">
+           <widget class="QCheckBox" name="cbEchoCancellation">
+            <property name="toolTip">
+             <string>In a call, takes the sound of your speakers out of your microphone, so the other side does not hear themselves.</string>
+            </property>
+            <property name="text">
+             <string>Echo cancellation</string>
+            </property>
+           </widget>
+          </item>
          </layout>
         </widget>
        </item>

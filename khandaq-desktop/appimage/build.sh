@@ -97,4 +97,12 @@ for lib in "${libs[@]}"; do
     patchelf --set-rpath '$ORIGIN' "$LOCAL_LIB_DIR/$lib_file_name"
 done
 
+# KHANDAQ (review of #240, 29.11.2026): calls take their echo out with SpeexDSP, which comes from
+# the image's libspeexdsp-dev (buildscripts/docker/Dockerfile.ubuntu_lts) and which linuxdeployqt
+# bundles; an AppImage without it would take the host's, or not start.
+if [ -z "$(find "$QTOX_APP_DIR" -name 'libspeexdsp.so*' -print -quit)" ]; then
+    echo "libspeexdsp is not in the AppImage" >&2
+    exit 1
+fi
+
 appimagetool -u "$UPDATE_INFO" $QTOX_APP_DIR qTox-${GIT_VERSION}.x86_64.AppImage

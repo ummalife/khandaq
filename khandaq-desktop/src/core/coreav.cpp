@@ -21,6 +21,7 @@
 #include "coreav.h"
 #include "audio/iaudiosettings.h"
 #include "core.h"
+#include "src/core/callvideosetup.h"
 #include "src/model/friend.h"
 #include "src/model/group.h"
 #include "src/persistence/igroupsettings.h"
@@ -55,7 +56,12 @@
  * @param friendId Id of friend in call list.
  *
  * @var CoreAV::VIDEO_DEFAULT_BITRATE
- * @brief Picked at random by fair dice roll.
+ * @brief Where the video of a call starts, in kbit/s. KHANDAQ (parity 28.11.2026, calls #240):
+ * 600, as on iOS (OCTVideoBitRateAdapter); it was 2500, more than a mobile link carries.
+ *
+ * @var CoreAV::VIDEO_MAX_BITRATE
+ * @brief The most toxav takes the video of a call to as it adapts to the link, in kbit/s: iOS's
+ * 1200. Without it toxav climbs to 2700 on a link that loses nothing for a while.
  */
 
 /**
@@ -261,12 +267,19 @@ bool CoreAV::answerCall(uint32_t friendNum, bool video)
 
 bool CoreAV::answerCall(uint32_t friendNum, bool video, CallError* error)
 {
-    QWriteLocker locker{&callsLock};
+    // KHANDAQ (review of #240, 29.11.2026): Core's lock first, as the Core thread holds it when toxav
+    // calls CoreAV back; toxav with callsLock free, for those callbacks take callsLock under the
+    // mutexes toxav waits for here (CallVideoSetup); and callsLock only to find the call and to mark
+    // or drop it. startCall and cancelCall go the same way.
     QMutexLocker coreLocker{&coreLock};
 
     qDebug() << QString("Answering call %1").arg(friendNum);
-    auto it = calls.find(friendNum);
-    if (it == calls.end()) {
+    bool ringing = false;
+    {
+        QReadLocker locker{&callsLock};
+        ringing = calls.find(friendNum) != calls.end();
+    }
+    if (!ringing) {
         // The person hung up between the ring and the answer: the toxav thread ended the call.
         qWarning() << QString("Can't answer call %1, it is over").arg(friendNum);
         if (error) {
@@ -280,7 +293,13 @@ bool CoreAV::answerCall(uint32_t friendNum, bool video, CallError* error)
     const uint32_t videoBitrate = video ? VIDEO_DEFAULT_BITRATE : 0;
     if (toxav_answer(toxav.get(), friendNum, audioSettings.getAudioBitrate(),
                      videoBitrate, &err)) {
-        it->second->setActive(true);
+        QWriteLocker locker{&callsLock};
+        const auto it = calls.find(friendNum);
+        // A call the CoreAV thread ended right after the answer (the person went offline) is gone
+        // from calls: its end comes after the answer (stateCallback), as it did before.
+        if (it != calls.end()) {
+            it->second->setActive(true);
+        }
         return true;
     } else {
         qWarning() << "Failed to answer call with error" << err;
@@ -292,7 +311,8 @@ bool CoreAV::answerCall(uint32_t friendNum, bool video, CallError* error)
         Toxav_Err_Call_Control controlErr;
         toxav_call_control(toxav.get(), friendNum, TOXAV_CALL_CONTROL_CANCEL, &controlErr);
         PARSE_ERR(controlErr);
-        calls.erase(it);
+        QWriteLocker locker{&callsLock};
+        calls.erase(friendNum);
         return false;
     }
 }
@@ -304,12 +324,16 @@ bool CoreAV::startCall(uint32_t friendNum, bool video)
 
 bool CoreAV::startCall(uint32_t friendNum, bool video, CallError* error)
 {
-    QWriteLocker locker{&callsLock};
+    // KHANDAQ (review of #240, 29.11.2026): in the order of answerCall.
     QMutexLocker coreLocker{&coreLock};
 
     qDebug() << QString("Starting call with %1").arg(friendNum);
-    auto it = calls.find(friendNum);
-    if (it != calls.end()) {
+    bool inCall = false;
+    {
+        QReadLocker locker{&callsLock};
+        inCall = calls.find(friendNum) != calls.end();
+    }
+    if (inCall) {
         qWarning() << QString("Can't start call with %1, we're already in this call!").arg(friendNum);
         if (error) {
             error->kind = CallError::Kind::AlreadyInCall;
@@ -339,13 +363,17 @@ bool CoreAV::startCall(uint32_t friendNum, bool video, CallError* error)
     // Call object must be owned by this thread or there will be locking problems with Audio
     call->moveToThread(thread());
     assert(call != nullptr);
+    // No call of this friend came in meanwhile: callCallback runs under Core's lock.
+    QWriteLocker locker{&callsLock};
     calls.emplace(friendNum, std::move(call));
     return true;
 }
 
 bool CoreAV::cancelCall(uint32_t friendNum)
 {
-    QWriteLocker locker{&callsLock};
+    // KHANDAQ (review of #240, 29.11.2026): in the order of answerCall. toxav_call_control waits for
+    // the call's toxav_call_mutex, which the CoreAV thread holds while a frame of the call waits for
+    // callsLock (toxav.c:356, 675): the call leaves calls once toxav has ended it.
     QMutexLocker coreLocker{&coreLock};
 
     qDebug() << QString("Cancelling call with %1").arg(friendNum);
@@ -355,8 +383,10 @@ bool CoreAV::cancelCall(uint32_t friendNum)
         return false;
     }
 
-    calls.erase(friendNum);
-    locker.unlock();
+    {
+        QWriteLocker locker{&callsLock};
+        calls.erase(friendNum);
+    }
 
     emit avEnd(friendNum);
     return true;
@@ -364,8 +394,8 @@ bool CoreAV::cancelCall(uint32_t friendNum)
 
 void CoreAV::timeoutCall(uint32_t friendNum)
 {
-    QWriteLocker locker{&callsLock};
-
+    // KHANDAQ (review of #240, 29.11.2026): without callsLock, which cancelCall takes after Core's
+    // lock.
     if (!cancelCall(friendNum)) {
         qWarning() << QString("Failed to timeout call with %1").arg(friendNum);
         return;
@@ -421,31 +451,34 @@ bool CoreAV::sendCallAudio(uint32_t callId, const int16_t* pcm, size_t samples, 
 
 void CoreAV::sendCallVideo(uint32_t callId, std::shared_ptr<VideoFrame> vframe)
 {
-    QWriteLocker locker{&callsLock};
-
     // We might be running in the FFmpeg thread and holding the CameraSource lock
     // So be careful not to deadlock with anything while toxav locks in toxav_video_send_frame
-    auto it = calls.find(callId);
-    if (it == calls.end()) {
+    // KHANDAQ (review of #240, 29.11.2026): nor does any toxav function here run under callsLock,
+    // for toxav calls back into CoreAV under the mutexes it waits for (CallVideoSetup).
+    const bool sending = CallVideoSetup::prepare(
+        callsLock, calls, callId,
+        [this, callId]() -> bool {
+            qDebug() << "Restarting video stream to friend" << callId;
+            QMutexLocker coreLocker{&coreLock};
+            Toxav_Err_Bit_Rate_Set err;
+            toxav_video_set_bit_rate(toxav.get(), callId, VIDEO_DEFAULT_BITRATE, &err);
+            return PARSE_ERR(err);
+        },
+        // KHANDAQ (parity 28.11.2026, calls #240): toxav takes an encoder option only while the
+        // call runs, and only when the call is not busy at that instant; a frame that finds it busy
+        // leaves it to the next one.
+        [this, callId]() -> bool {
+            QMutexLocker coreLocker{&coreLock};
+            TOXAV_ERR_OPTION_SET err;
+            if (!toxav_option_set(toxav.get(), callId, TOXAV_ENCODER_VIDEO_MAX_BITRATE,
+                                  VIDEO_MAX_BITRATE, &err)) {
+                return false;
+            }
+            qDebug() << "Video to friend" << callId << "goes up to" << VIDEO_MAX_BITRATE << "kbit/s";
+            return true;
+        });
+    if (!sending) {
         return;
-    }
-
-    ToxFriendCall& call = *it->second;
-
-    if (!call.getVideoEnabled() || !call.isActive()
-        || !(call.getState() & TOXAV_FRIEND_CALL_STATE_ACCEPTING_V)) {
-        return;
-    }
-
-    if (call.getNullVideoBitrate()) {
-        qDebug() << "Restarting video stream to friend" << callId;
-        QMutexLocker coreLocker{&coreLock};
-        Toxav_Err_Bit_Rate_Set err;
-        toxav_video_set_bit_rate(toxav.get(), callId, VIDEO_DEFAULT_BITRATE, &err);
-        if (!PARSE_ERR(err)) {
-            return;
-        }
-        call.setNullVideoBitrate(false);
     }
 
     ToxYUVFrame frame = vframe->toToxYUVFrame();
@@ -755,19 +788,18 @@ bool CoreAV::isCallOutputMuted(const Friend* f) const
  */
 void CoreAV::sendNoVideo()
 {
-    QWriteLocker locker{&callsLock};
-
     // We don't change the audio bitrate, but we signal that we're not sending video anymore
     qDebug() << "CoreAV: Signaling end of video sending";
-    for (auto& kv : calls) {
-        ToxFriendCall& call = *kv.second;
+    // KHANDAQ (review of #240, 29.11.2026): with callsLock free while toxav works, as for a frame
+    // (CallVideoSetup).
+    CallVideoSetup::stop(callsLock, calls, [this](uint32_t friendNum) -> bool {
+        // KHANDAQ (review of #240, 29.11.2026): under Core's lock, as the restart of a frame: toxav
+        // tells the other side through tox, which tox_iterate works on meanwhile.
+        QMutexLocker coreLocker{&coreLock};
         Toxav_Err_Bit_Rate_Set err;
-        toxav_video_set_bit_rate(toxav.get(), kv.first, 0, &err);
-        if (!PARSE_ERR(err)) {
-            continue;
-        }
-        call.setNullVideoBitrate(true);
-    }
+        toxav_video_set_bit_rate(toxav.get(), friendNum, 0, &err);
+        return PARSE_ERR(err);
+    });
 }
 
 void CoreAV::callCallback(ToxAV* toxav, uint32_t friendNum, bool audio, bool video, void* vSelf)
@@ -786,6 +818,8 @@ void CoreAV::callCallback(ToxAV* toxav, uint32_t friendNum, bool audio, bool vid
 
     auto it = self->calls.emplace(friendNum, std::move(call));
     if (it.second == false) {
+        // KHANDAQ (review of #240, 29.11.2026): toxav with callsLock free, as in answerCall.
+        locker.unlock();
         qWarning() << QString("Rejecting call invite from %1, we're already in that call!").arg(friendNum);
         Toxav_Err_Call_Control err;
         toxav_call_control(toxav, friendNum, TOXAV_CALL_CONTROL_CANCEL, &err);

@@ -27,6 +27,8 @@ set(SOURCE_FILES
     "src/backend/alsink.h"
     "src/backend/alsource.cpp"
     "src/backend/alsource.h"
+    "src/backend/echocanceller.cpp"
+    "src/backend/echocanceller.h"
     "src/backend/openal.cpp"
     "src/backend/openal.h")
 
@@ -38,4 +40,5 @@ target_include_directories(audio_library PUBLIC include/)
 target_link_libraries(audio_library util_library)
 target_link_libraries(audio_library Qt5::Core)
 target_link_libraries(audio_library ${OPENAL_LIBRARIES})
+target_link_libraries(audio_library ${SPEEXDSP_LIBRARIES})
 target_link_libraries(audio_library qtox::warnings)

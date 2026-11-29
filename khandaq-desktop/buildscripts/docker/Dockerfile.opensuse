@@ -27,6 +27,7 @@ RUN zypper install --no-recommends -y \
     libvpx-devel \
     openal-soft-devel \
     qrencode-devel \
+    speexdsp-devel \
     sqlcipher-devel \
     sonnet-devel \
     libQt5Test-devel \

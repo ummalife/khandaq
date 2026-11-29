@@ -69,6 +69,7 @@ private slots:
     void openingTheWindowOnAMessageIsKeptOnceChosen();
     void soundsInChatStartOn();
     void soundsInChatOffIsKept();
+    void echoCancellationIsOnUntilTurnedOff();
 
 private:
     QString iniPath() const;
@@ -174,6 +175,27 @@ void TestSettings::soundsInChatOffIsKept()
     }
     Settings again(messages);
     QVERIFY(!again.getInChatSounds());
+}
+
+void TestSettings::echoCancellationIsOnUntilTurnedOff()
+{
+    // KHANDAQ (parity 28.11.2026, calls #240): the echo canceller of calls.
+    {
+        Settings settings(messages);
+        QVERIFY(settings.getEchoCancellation());
+        QSignalSpy changed(&settings, &Settings::echoCancellationChanged);
+        settings.setEchoCancellation(false);
+        settings.setEchoCancellation(false);
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(changed.at(0).at(0).toBool(), false);
+        settings.saveGlobal();
+    }
+    {
+        const QSettings ini(iniPath(), QSettings::IniFormat);
+        QCOMPARE(ini.value(QStringLiteral("Audio/echoCancellation")).toBool(), false);
+    }
+    Settings again(messages);
+    QVERIFY(!again.getEchoCancellation());
 }
 
 int main(int argc, char* argv[])

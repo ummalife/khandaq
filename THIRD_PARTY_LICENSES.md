@@ -24,6 +24,7 @@
 | SQLCipher | BSD-style (Zetetic) | Encrypted chat DB |
 | libvpx | BSD-3-Clause | VP8/VP9 |
 | libopus | BSD-3-Clause | Audio codec |
+| SpeexDSP | BSD-3-Clause | Echo cancelling of calls |
 | libsodium | ISC | Via toxcore |
 | OpenSSL | Apache-2.0 | Built directly by `buildscripts/build_openssl.sh` for Windows and macOS — not "via toxcore" |
 | libqrencode | LGPL-2.1+ | QR codes |

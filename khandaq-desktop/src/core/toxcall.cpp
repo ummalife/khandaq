@@ -27,6 +27,13 @@
 #include <QTimer>
 #include <QtConcurrent/QtConcurrent>
 
+#include <atomic>
+
+namespace {
+// KHANDAQ (review of #240, 29.11.2026): the serial of the last call made (ToxCall::getSerial).
+std::atomic<quint64> lastCallSerial{0};
+} // namespace
+
 /**
  * @var uint32_t ToxCall::callId
  * @brief Could be a friendNum or groupNum, must uniquely identify the call. Do not modify!
@@ -53,6 +60,7 @@ ToxCall::ToxCall(bool VideoEnabled_, CoreAV& av_, IAudioControl& audio_)
     , audio(audio_)
     , videoEnabled{VideoEnabled_}
     , audioSource(audio_.makeSource())
+    , serial{++lastCallSerial}
 {}
 
 ToxCall::~ToxCall()
@@ -112,6 +120,31 @@ void ToxCall::setNullVideoBitrate(bool value)
     nullVideoBitrate = value;
 }
 
+bool ToxCall::getVideoBitrateCapped() const
+{
+    return videoBitrateCapped;
+}
+
+void ToxCall::setVideoBitrateCapped(bool value)
+{
+    videoBitrateCapped = value;
+}
+
+quint64 ToxCall::getVideoStops() const
+{
+    return videoStops;
+}
+
+void ToxCall::countVideoStop()
+{
+    ++videoStops;
+}
+
+quint64 ToxCall::getSerial() const
+{
+    return serial;
+}
+
 CoreVideoSource* ToxCall::getVideoSource() const
 {
     return videoSource;
@@ -120,7 +153,7 @@ CoreVideoSource* ToxCall::getVideoSource() const
 ToxFriendCall::ToxFriendCall(uint32_t friendNum, bool VideoEnabled, CoreAV& av_,
     IAudioControl& audio_, CameraSource& cameraSource_)
     : ToxCall(VideoEnabled, av_, audio_)
-    , sink(audio_.makeSink())
+    , sink(audio_.makeCallSink())
     , friendId{friendNum}
     , cameraSource{cameraSource_}
 {
@@ -175,7 +208,7 @@ void ToxFriendCall::onAudioSourceInvalidated()
 
 void ToxFriendCall::onAudioSinkInvalidated()
 {
-    auto newSink = audio.makeSink();
+    auto newSink = audio.makeCallSink();
 
     if (newSink) {
         audioSinkInvalid = newSink->connectTo_invalidated(this, [this]() { onAudioSinkInvalidated(); });
@@ -264,7 +297,7 @@ void ToxGroupCall::removePeer(ToxPk peerId)
 
 void ToxGroupCall::addPeer(ToxPk peerId)
 {
-    std::unique_ptr<IAudioSink> newSink = audio.makeSink();
+    std::unique_ptr<IAudioSink> newSink = audio.makeCallSink();
 
     QMetaObject::Connection con;
 

@@ -72,6 +72,14 @@
         <translation>Слушайте микрофон при настройке усиления. Используйте наушники, чтобы избежать эха.</translation>
     </message>
     <message>
+        <source>Echo cancellation</source>
+        <translation>Подавление эха</translation>
+    </message>
+    <message>
+        <source>In a call, takes the sound of your speakers out of your microphone, so the other side does not hear themselves.</source>
+        <translation>В звонке убирает из микрофона звук ваших динамиков, чтобы собеседник не слышал эхо своего голоса.</translation>
+    </message>
+    <message>
         <source>Audio quality</source>
         <translation>Качество звука</translation>
     </message>

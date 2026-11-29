@@ -1,0 +1,4 @@
+{
+  "en-US": "In \"Invite to group\" the contacts who are in the group already are marked and cannot be invited again. A member you remove is out of the group's list and its notifications at once. A message another member relays for an author who signs is kept, and takes the author's name once the author's own copy comes. The search of a group's members stays while you use it. The note on who gets a message now says it does not count you.",
+  "ru-RU": "В «Пригласить в группу» участники, которые уже в группе, отмечены «уже в группе», и пригласить их повторно нельзя. Исключённый вами участник сразу пропадает из списка и больше не получает от вас уведомлений о сообщениях группы. Сообщение, которое другой участник пересылает за подписывающего автора, сохраняется и получает имя автора, когда придёт его подписанная копия. Поиск участников не пропадает, пока вы им пользуетесь. В подсказке о том, кто получит сообщение, сказано «не считая вас»."
+}

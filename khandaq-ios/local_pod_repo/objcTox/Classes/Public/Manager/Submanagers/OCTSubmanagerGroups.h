@@ -359,10 +359,27 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
 /**
  * KHANDAQ (26.11.2026, DESIGN-group-contacts-private-mentions.md): "Add to contacts" on a member. A member's key is
  * theirs in this group only, so it never makes a contact: the offer asks the member over the group to exchange IDs,
- * and they accept it as a contact request. Nothing goes while the member is not online in the group.
+ * and they accept it as a contact request. To a member who is not online in the group (29.11.2026,
+ * DESIGN-contact-ids.md §3) the offer waits, for up to 30 days, and goes by itself the first time they are online
+ * there: OCTGroupContactOfferResultMemberOffline.
  */
 - (OCTGroupContactOfferResult)sendContactOfferToMemberWithPublicKeyHex:(nonnull NSString *)memberPublicKeyHex
                                                                 inChat:(nonnull OCTChat *)chat;
+
+/**
+ * KHANDAQ (29.11.2026, DESIGN-contact-ids.md §3): whether an offer to that member of this group waits for them to be
+ * back in it (nothing has gone yet).
+ */
+- (BOOL)hasWaitingContactOfferToMemberWithPublicKeyHex:(nonnull NSString *)memberPublicKeyHex inChat:(nonnull OCTChat *)chat;
+
+/**
+ * KHANDAQ (29.11.2026, DESIGN-contact-ids.md §3): the name of the member of this group whose key in it is
+ * `memberPublicKeyHex`, found among every member this device knows of, whether in the group now or not: the members
+ * toxcore lists now, the members it keeps by key (knownMembersForChat:), the authors of its messages and files and the
+ * other side of its private messages (the name kept with their newest message), and our offers to them. An empty string for a member known
+ * without a name; nil for you, and for a key no member of the group had.
+ */
+- (nullable NSString *)knownMemberNameForPublicKeyHex:(nonnull NSString *)memberPublicKeyHex inChat:(nonnull OCTChat *)chat;
 
 /**
  * KHANDAQ (26.11.2026): the key (64 hex, upper case) of the contact behind a member of this group, once the two of you
@@ -371,8 +388,8 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
 - (nullable NSString *)contactPublicKeyForMemberPublicKeyHex:(nonnull NSString *)memberPublicKeyHex inChat:(nonnull OCTChat *)chat;
 
 /**
- * KHANDAQ (26.11.2026): the whole ID (76 hex, upper case) of the contact behind a member of this group, when the
- * exchange brought it; nil otherwise.
+ * KHANDAQ (26.11.2026): the whole ID (76 hex, upper case) of the contact behind a member of this group: the one the
+ * contact's own screen copies (29.11.2026, DESIGN-contact-ids.md §2), else the one the exchange brought; nil otherwise.
  */
 - (nullable NSString *)contactAddressForMemberPublicKeyHex:(nonnull NSString *)memberPublicKeyHex inChat:(nonnull OCTChat *)chat;
 

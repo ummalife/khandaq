@@ -29,6 +29,8 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
     var selfPublicKey: String? = OCTManagerMock.demoSelfGroupKey
     /// Groups joined by key on this phone that no member has answered yet: they stay "connecting".
     var connectingGroups: Set<Int32> = []
+    /// The offers that wait for their member, "<chat>|<member key in upper case>" (DESIGN-contact-ids.md §3).
+    private(set) var waitingContactOffers: Set<String> = []
     private var reconnectObserver: NSObjectProtocol?
 
     /// With DEMO_CONNECTING, Bilal invites you to a group 16 seconds after "Connect again" (ten after
@@ -93,21 +95,72 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         editedMessages.append((messageId: message.uniqueIdentifier, text: newText ?? ""))
     }
 
-    /// The demo members are not asked over a network: the offer to one online now is said to have gone.
+    /// The demo members are not asked over a network: the offer to one online now is said to have gone, and one to a
+    /// member who is not waits for them, as objcTox keeps it.
     func sendContactOfferToMember(withPublicKeyHex memberPublicKeyHex: String, in chat: OCTChat) -> OCTGroupContactOfferResult {
         if contactPublicKey(forMemberPublicKeyHex: memberPublicKeyHex, in: chat) != nil {
             return .alreadyContact
         }
-        guard let peers = peers(for: chat) else {
-            return .memberOffline
-        }
-        for index in 0..<peers.count {
-            if let peer = peers.object(at: index) as? OCTGroupPeer, !peer.isInvalidated,
-               peer.peerPublicKeyHex?.caseInsensitiveCompare(memberPublicKeyHex) == .orderedSame {
-                return isGroupPeerOnline(withId: UInt32(bitPattern: peer.peerId), in: chat) ? .sent : .memberOffline
+        let waitingKey = "\(chat.uniqueIdentifier ?? "")|\(memberPublicKeyHex.uppercased())"
+        if let peers = peers(for: chat) {
+            for index in 0..<peers.count {
+                if let peer = peers.object(at: index) as? OCTGroupPeer, !peer.isInvalidated,
+                   peer.peerPublicKeyHex?.caseInsensitiveCompare(memberPublicKeyHex) == .orderedSame,
+                   isGroupPeerOnline(withId: UInt32(bitPattern: peer.peerId), in: chat) {
+                    waitingContactOffers.remove(waitingKey)
+                    return .sent
+                }
             }
         }
+        waitingContactOffers.insert(waitingKey)
         return .memberOffline
+    }
+
+    func hasWaitingContactOfferToMember(withPublicKeyHex memberPublicKeyHex: String, in chat: OCTChat) -> Bool {
+        return waitingContactOffers.contains("\(chat.uniqueIdentifier ?? "")|\(memberPublicKeyHex.uppercased())")
+    }
+
+    /// The demo knows the members of its group rows, the members it keeps by key and the authors of the group's
+    /// messages.
+    func knownMemberName(forPublicKeyHex memberPublicKeyHex: String, in chat: OCTChat) -> String? {
+        if let own = selfPublicKey, own.caseInsensitiveCompare(memberPublicKeyHex) == .orderedSame {
+            return nil
+        }
+        if let peers = peers(for: chat) {
+            for index in 0..<peers.count {
+                if let peer = peers.object(at: index) as? OCTGroupPeer, !peer.isInvalidated,
+                   peer.peerPublicKeyHex?.caseInsensitiveCompare(memberPublicKeyHex) == .orderedSame {
+                    return peer.peerName ?? ""
+                }
+            }
+        }
+        if let kept = knownMembers(for: chat) {
+            for index in 0..<kept.count {
+                if let member = kept.object(at: index) as? OCTGroupMember, !member.isInvalidated,
+                   member.publicKeyHex.caseInsensitiveCompare(memberPublicKeyHex) == .orderedSame {
+                    return member.name ?? ""
+                }
+            }
+        }
+        guard let realm = realm, let chatKey = chat.uniqueIdentifier else {
+            return nil
+        }
+        let theirs = NSPredicate(format: "chatUniqueIdentifier == %@ AND (messageText.groupSenderPubkey ==[c] %@ OR messageFile.groupSenderPubkey ==[c] %@ OR groupPrivatePeerPubkey ==[c] %@)",
+                                 chatKey, memberPublicKeyHex, memberPublicKeyHex, memberPublicKeyHex)
+        let messages = OCTMessageAbstract.objects(in: realm, with: theirs).sortedResults(usingKeyPath: "dateInterval", ascending: false)
+        guard messages.count > 0 else {
+            return nil
+        }
+        for index in 0..<messages.count {
+            // Ours to them carries our own name: only what they wrote names them.
+            if let message = messages.object(at: index) as? OCTMessageAbstract, !message.isOutgoing() {
+                let name = message.messageText?.groupPeerName ?? message.messageFile?.groupPeerName ?? ""
+                if !name.isEmpty {
+                    return name
+                }
+            }
+        }
+        return ""
     }
 
     /// In the demo world a member who is a contact has the same key in the group as their ID (Bilal).

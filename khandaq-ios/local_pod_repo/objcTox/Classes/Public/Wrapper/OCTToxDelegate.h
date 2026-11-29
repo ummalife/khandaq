@@ -118,6 +118,12 @@
 - (void)tox:(OCTTox *)tox friendFileReplyWithFileIdHex:(NSString *)fileIdHex header:(NSString *)header friendNumber:(OCTToxFriendNumber)friendNumber;
 
 /**
+ * KHANDAQ (29.11.2026, DESIGN-contact-ids.md §1): the friend's whole ID ("KQ" lossless packet 161): addressHex is their
+ * own address, 76 uppercase hex characters, whose check holds and whose key is the friend's.
+ */
+- (void)tox:(OCTTox *)tox friendContactAddress:(NSString *)addressHex friendNumber:(OCTToxFriendNumber)friendNumber;
+
+/**
  * KHANDAQ (0.2.64): the friend's push preview key (lossless packet 190/01, docs/PUSH_PREVIEWS.md): what
  * we seal the previews of our wakes to that friend with. 32 bytes.
  */

@@ -9,6 +9,7 @@
 #import "OCTRealmManager.h"
 #import "OCTChat.h"
 #import "OCTGroupPeer.h"
+#import "OCTGroupMember.h"
 #import "OCTFriend.h"
 #import "OCTMessageAbstract.h"
 #import "OCTMessageText.h"
@@ -550,6 +551,7 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 {
     OCTChat *chat = [[self.dataSource managerGetRealmManager] chatWithGroupNumber:groupNumber];
     NSString *chatIdHex = chat.groupChatIdHex;
+    NSString *contactChatIdHex = chat ? [self groupContactChatIdHexForChat:chat] : nil;
 
     if (chat) {
         [self cancelGroupJoinRetryForChat:chat];
@@ -613,6 +615,10 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     if (result) {
         // KHANDAQ (0.2.69, group message wakes): a group left wakes us no more; its chat goes right after this.
         [self scheduleGroupWakeBroadcast];
+        // KHANDAQ (29.11.2026, DESIGN-contact-ids.md §3): leaving the group drops the offers that wait in it.
+        if (contactChatIdHex != nil) {
+            [[self groupContactStore] removeWaitingOffersInGroup:contactChatIdHex];
+        }
     }
 
     if (error) {
@@ -855,6 +861,10 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
         kOCTGroupPeersUpdatedChatUniqueIdentifierKey: chat.uniqueIdentifier,
         @"peerCount": @(peerCount),
     }];
+
+    // KHANDAQ (29.11.2026, DESIGN-contact-ids.md §3): the member list changed, or we joined: an offer that waits for a
+    // member now online here goes.
+    [self sendWaitingContactOffersInChat:chat];
 }
 
 - (void)prepareGroupLiveMediaMonitoringForChat:(OCTChat *)chat
@@ -2718,7 +2728,14 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 - (nullable NSString *)contactAddressForMemberPublicKeyHex:(NSString *)memberPublicKeyHex inChat:(OCTChat *)chat
 {
     NSParameterAssert(chat);
-    return [self groupContactLinkForMemberPublicKeyHex:memberPublicKeyHex inChat:chat].contactAddressHex;
+    OCTGroupContactLink *link = [self groupContactLinkForMemberPublicKeyHex:memberPublicKeyHex inChat:chat];
+    if (link == nil) {
+        return nil;
+    }
+    // KHANDAQ (29.11.2026, DESIGN-contact-ids.md §2): the contact's ID as their own screen copies it, which their
+    // packet 161 keeps up to date, else the address of the exchange.
+    NSString *known = [[self.dataSource managerGetRealmManager] friendWithPublicKey:link.contactPublicKeyHex].address;
+    return known.length > 0 ? known : link.contactAddressHex;
 }
 
 - (OCTGroupContactOfferResult)sendContactOfferToMemberWithPublicKeyHex:(NSString *)memberPublicKeyHex inChat:(OCTChat *)chat
@@ -2733,30 +2750,171 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     if ([self groupContactLinkForMemberPublicKeyHex:memberKey inChat:chat] != nil) {
         return OCTGroupContactOfferResultAlreadyContact;
     }
-    // The offer goes only to a member online in the group now: nothing waits to be sent later.
-    if (chat.groupNumber < 0 || ! [self isGroupConnectedForChat:chat]) {
-        return OCTGroupContactOfferResultMemberOffline;
-    }
-    OCTTox *tox = [self.dataSource managerGetTox];
-    OCTToxGroupNumber groupNumber = (OCTToxGroupNumber)chat.groupNumber;
-    NSError *peerError = nil;
-    uint32_t peerId = [tox groupPeerIdForPublicKeyHex:memberKey groupNumber:groupNumber error:&peerError];
-    if (peerError != nil || ! [self isGroupPeerOnlineWithId:peerId inChat:chat]) {
-        return OCTGroupContactOfferResultMemberOffline;
+    NSString *nonceHex = [OCTGroupContactExchange randomNonceHex];
+    NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
+
+    if (chat.groupNumber >= 0 && [self isGroupConnectedForChat:chat]) {
+        OCTTox *tox = [self.dataSource managerGetTox];
+        OCTToxGroupNumber groupNumber = (OCTToxGroupNumber)chat.groupNumber;
+        NSError *peerError = nil;
+        uint32_t peerId = [tox groupPeerIdForPublicKeyHex:memberKey groupNumber:groupNumber error:&peerError];
+        if (peerError == nil && [self isGroupPeerOnlineWithId:peerId inChat:chat]) {
+            if (! OCTGroupContactSendPacket(tox, groupNumber, peerId, OCTGroupContactPacketKindOffer, nonceHex)) {
+                return OCTGroupContactOfferResultFailed;
+            }
+            NSString *memberName = [self groupPeerNameByPubkeyForGroupNumber:groupNumber peerId:peerId chat:chat] ?: @"";
+            // One offer per member: a new one replaces the one before.
+            [[self groupContactStore] savePendingOffer:[[OCTGroupContactPendingOffer alloc] initWithGroupChatIdHex:chatIdHex
+                                                                                                memberPublicKeyHex:memberKey
+                                                                                                        memberName:memberName
+                                                                                                          nonceHex:nonceHex
+                                                                                                            sentAt:now]];
+            return OCTGroupContactOfferResultSent;
+        }
     }
 
-    NSString *nonceHex = [OCTGroupContactExchange randomNonceHex];
-    if (! OCTGroupContactSendPacket(tox, groupNumber, peerId, OCTGroupContactPacketKindOffer, nonceHex)) {
-        return OCTGroupContactOfferResultFailed;
-    }
-    NSString *memberName = [self groupPeerNameByPubkeyForGroupNumber:groupNumber peerId:peerId chat:chat] ?: @"";
-    // One offer per member: a new one replaces the one before.
+    // KHANDAQ (29.11.2026, DESIGN-contact-ids.md §3): a member who is not online in the group, or whom toxcore does not
+    // list, is not asked now: the offer waits on disk, replacing one before, and goes by itself the first time they are
+    // online there (sendWaitingContactOffersInChat:). Nothing is sent until then.
+    NSString *memberName = [self knownMemberNameForPublicKeyHex:memberKey inChat:chat] ?: @"";
     [[self groupContactStore] savePendingOffer:[[OCTGroupContactPendingOffer alloc] initWithGroupChatIdHex:chatIdHex
                                                                                         memberPublicKeyHex:memberKey
                                                                                                 memberName:memberName
                                                                                                   nonceHex:nonceHex
-                                                                                                    sentAt:[[NSDate date] timeIntervalSince1970]]];
-    return OCTGroupContactOfferResultSent;
+                                                                                                    sentAt:now
+                                                                                                   waiting:YES]];
+    return OCTGroupContactOfferResultMemberOffline;
+}
+
+- (BOOL)hasWaitingContactOfferToMemberWithPublicKeyHex:(NSString *)memberPublicKeyHex inChat:(OCTChat *)chat
+{
+    NSParameterAssert(chat);
+    NSString *chatIdHex = chat.isGroup ? [self groupContactChatIdHexForChat:chat] : nil;
+    if (chatIdHex == nil || memberPublicKeyHex.length != 64) {
+        return NO;
+    }
+    OCTGroupContactPendingOffer *offer = [[self groupContactStore] pendingOfferToMember:memberPublicKeyHex
+                                                                                inGroup:chatIdHex
+                                                                                     at:[[NSDate date] timeIntervalSince1970]];
+    return offer.waiting;
+}
+
+/// KHANDAQ (29.11.2026, DESIGN-contact-ids.md §3): the offers that wait in this group go to their members who are online
+/// in it now, each with its own nonce; one that went is an ordinary pending offer from then on. The rest wait on.
+- (void)sendWaitingContactOffersInChat:(OCTChat *)chat
+{
+    if (chat == nil || chat.isInvalidated || ! chat.isGroup || chat.groupNumber < 0) {
+        return;
+    }
+    NSString *chatIdHex = [self groupContactChatIdHexForChat:chat];
+    if (chatIdHex == nil) {
+        return;
+    }
+    OCTGroupContactStore *store = [self groupContactStore];
+    NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
+    NSMutableArray<OCTGroupContactPendingOffer *> *waiting = [NSMutableArray array];
+    for (OCTGroupContactPendingOffer *offer in [store pendingOffersInGroup:chatIdHex at:now]) {
+        if (offer.waiting) {
+            [waiting addObject:offer];
+        }
+    }
+    if (waiting.count == 0 || ! [self isGroupConnectedForChat:chat]) {
+        return;
+    }
+
+    OCTTox *tox = [self.dataSource managerGetTox];
+    OCTToxGroupNumber groupNumber = (OCTToxGroupNumber)chat.groupNumber;
+    for (OCTGroupContactPendingOffer *offer in waiting) {
+        // A member who became a contact meanwhile (their own offer, a request by ID) is asked nothing more.
+        if ([self groupContactLinkForMemberPublicKeyHex:offer.memberPublicKeyHex inChat:chat] != nil) {
+            [store removePendingOfferToMember:offer.memberPublicKeyHex inGroup:chatIdHex];
+            continue;
+        }
+        NSError *peerError = nil;
+        uint32_t peerId = [tox groupPeerIdForPublicKeyHex:offer.memberPublicKeyHex groupNumber:groupNumber error:&peerError];
+        if (peerError != nil || ! [self isGroupPeerOnlineWithId:peerId inChat:chat]) {
+            continue;
+        }
+        if (! OCTGroupContactSendPacket(tox, groupNumber, peerId, OCTGroupContactPacketKindOffer, offer.nonceHex)) {
+            continue;
+        }
+        [store markWaitingOfferSentToMember:offer.memberPublicKeyHex inGroup:chatIdHex nonceHex:offer.nonceHex sentAt:now];
+        OCTLogInfo(@"group contact offer that waited went: group=%u peer=%u", groupNumber, peerId);
+    }
+}
+
+- (nullable NSString *)knownMemberNameForPublicKeyHex:(NSString *)memberPublicKeyHex inChat:(OCTChat *)chat
+{
+    NSParameterAssert(chat);
+    NSString *memberKey = memberPublicKeyHex.lowercaseString;
+    if (! chat.isGroup || chat.isInvalidated || memberKey.length != 64) {
+        return nil;
+    }
+    NSString *selfKey = [self groupSelfPublicKeyForChat:chat];
+    if (selfKey.length == 64 && [selfKey caseInsensitiveCompare:memberKey] == NSOrderedSame) {
+        return nil;
+    }
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+
+    // The members toxcore lists now, then the group's members this device keeps by key (inbox #50: the ones it does not
+    // list now among them).
+    NSString *listedName = nil;
+    for (OCTGroupPeer *peer in [realmManager groupPeersForChatUniqueIdentifier:chat.uniqueIdentifier]) {
+        if (peer.peerPublicKeyHex.length == 64 && [peer.peerPublicKeyHex caseInsensitiveCompare:memberKey] == NSOrderedSame) {
+            listedName = peer.peerName ?: @"";
+            break;
+        }
+    }
+    if (listedName.length > 0) {
+        return listedName;
+    }
+    NSString *memberRowId = [NSString stringWithFormat:@"%@:%@", chat.uniqueIdentifier, memberKey];
+    OCTGroupMember *kept = (OCTGroupMember *)[realmManager objectWithUniqueIdentifier:memberRowId class:[OCTGroupMember class]];
+    if (kept != nil) {
+        if (kept.name.length > 0) {
+            return kept.name;
+        }
+        listedName = listedName ?: @"";
+    }
+
+    // The authors of the group's messages and files, and the other side of its private messages: the name kept with
+    // their newest message. On an incoming row groupPrivatePeerPubkey is its author's key; on one of ours it is the
+    // member we wrote to, and the name on it is our own, so it tells only that they are a member.
+    NSPredicate *theirs = [NSPredicate predicateWithFormat:
+                           @"chatUniqueIdentifier == %@ AND (messageText.groupSenderPubkey ==[c] %@ OR messageFile.groupSenderPubkey ==[c] %@ OR groupPrivatePeerPubkey ==[c] %@)",
+                           chat.uniqueIdentifier, memberKey, memberKey, memberKey];
+    RLMResults<OCTMessageAbstract *> *messages = [[realmManager objectsWithClass:[OCTMessageAbstract class] predicate:theirs]
+                                                  sortedResultsUsingKeyPath:@"dateInterval" ascending:NO];
+    BOOL inHistory = messages.count > 0;
+    for (OCTMessageAbstract *message in messages) {
+        if ([message isOutgoing]) {
+            continue;
+        }
+        NSString *name = message.messageText.groupPeerName.length > 0 ? message.messageText.groupPeerName : message.messageFile.groupPeerName;
+        if (name.length > 0) {
+            return name;
+        }
+    }
+
+    // Our offers to them, sent or waiting.
+    NSString *chatIdHex = [self groupContactChatIdHexForChat:chat];
+    OCTGroupContactPendingOffer *offer = chatIdHex != nil
+        ? [[self groupContactStore] pendingOfferToMember:memberKey inGroup:chatIdHex at:[[NSDate date] timeIntervalSince1970]]
+        : nil;
+    if (offer.memberName.length > 0) {
+        return offer.memberName;
+    }
+    return (listedName != nil || inHistory || offer != nil) ? @"" : nil;
+}
+
+/// The whole ID the exchange of a group brought, kept as the contact's own (DESIGN-contact-ids.md §1: the one learned
+/// last replaces the one before).
+- (void)keepContactAddressOfGroupExchange:(NSString *)addressHex
+{
+    id<OCTSubmanagerFriends> friends = [self.dataSource managerGetFriends];
+    if ([friends isKindOfClass:[OCTSubmanagerFriendsImpl class]]) {
+        [(OCTSubmanagerFriendsImpl *)friends keepContactAddressHex:addressHex];
+    }
 }
 
 - (void)handleGroupContactPacket:(NSData *)data groupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId
@@ -2829,6 +2987,7 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
         [store saveLink:[[OCTGroupContactLink alloc] initWithContactPublicKeyHex:contactKey contactAddressHex:packet.addressHex]
               forMember:memberKey
                 inGroup:chatIdHex];
+        [self keepContactAddressOfGroupExchange:packet.addressHex];
         return;
     }
 
@@ -2873,6 +3032,7 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
             [store saveLink:[[OCTGroupContactLink alloc] initWithContactPublicKeyHex:link.contactPublicKeyHex contactAddressHex:packet.addressHex]
                   forMember:memberKey
                     inGroup:chatIdHex];
+            [self keepContactAddressOfGroupExchange:packet.addressHex];
         }
         return;
     }

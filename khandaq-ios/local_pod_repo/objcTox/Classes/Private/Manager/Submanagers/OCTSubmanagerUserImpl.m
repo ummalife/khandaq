@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 #import "OCTSubmanagerUserImpl.h"
+#import "OCTContactIdPacket.h"
 #import "OCTTox.h"
 #import "OCTManagerConstants.h"
 #import "OCTRealmManager.h"
@@ -59,8 +60,22 @@
 
 - (void)setNospam:(OCTToxNoSpam)nospam
 {
-    [self.dataSource managerGetTox].nospam = nospam;
+    OCTTox *tox = [self.dataSource managerGetTox];
+    const BOOL changed = tox.nospam != nospam;
+    tox.nospam = nospam;
     [self.dataSource managerSaveTox];
+
+    // KHANDAQ (29.11.2026, DESIGN-contact-ids.md §1): a new antispam is a new ID: it goes to every contact online now;
+    // the others get it at their next connection.
+    if (! changed) {
+        return;
+    }
+    for (NSNumber *number in [tox friendsArray]) {
+        OCTToxFriendNumber friendNumber = number.unsignedIntValue;
+        if ([tox friendConnectionStatusWithFriendNumber:friendNumber error:nil] != OCTToxConnectionStatusNone) {
+            [OCTContactIdPacket sendOwnAddressWithTox:tox toFriendNumber:friendNumber];
+        }
+    }
 }
 
 - (OCTToxUserStatus)userStatus

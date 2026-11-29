@@ -11,7 +11,8 @@ import UIKit
 // (OCTSubmanagerGroups.sendContactOfferToMember), and they accept it as a contact request.
 
 enum AirGroupContactOffer {
-    /// Asks the member with `memberKey` (their key in the group) to exchange IDs; `toast` says what came of it.
+    /// Asks the member with `memberKey` (their key in the group) to exchange IDs; `toast` says what came of it. To a
+    /// member who is not online in the group the offer waits, and goes once they are back (DESIGN-contact-ids.md §3).
     static func send(toMemberKey memberKey: String,
                      name: String,
                      in chat: OCTChat,
@@ -20,22 +21,34 @@ enum AirGroupContactOffer {
         guard !chat.isInvalidated, !memberKey.isEmpty else {
             return
         }
+        let groupName = groupTitle(of: chat)
         let result = submanagerGroups.sendContactOfferToMember(withPublicKeyHex: memberKey, in: chat)
-        toast(text(for: result, name: name))
+        toast(text(for: result, name: name, groupName: groupName))
     }
 
     /// What the place the offer was made from says about it.
-    static func text(for result: OCTGroupContactOfferResult, name: String) -> String {
+    static func text(for result: OCTGroupContactOfferResult, name: String, groupName: String) -> String {
         switch result {
             case .sent:
                 return String(localized: "air_group_contact_request_sent_format", name)
             case .memberOffline:
-                return String(localized: "air_group_contact_offline_format", name)
+                return waitingText(name: name, groupName: groupName)
             case .alreadyContact:
                 return String(localized: "air_group_contact_now_format", name)
             case .failed:
                 return String(localized: "air_group_contact_failed")
         }
+    }
+
+    /// While an offer waits for its member: "The request goes when «B» is back in «G»."
+    static func waitingText(name: String, groupName: String) -> String {
+        return String(localized: "air_group_contact_waiting_format", name, groupName)
+    }
+
+    /// The group's name as the list shows it.
+    static func groupTitle(of chat: OCTChat) -> String {
+        let title = ChatListContent.groupTitle(for: chat)
+        return title.isEmpty ? String(localized: "group_chat_default_title") : title
     }
 
     /// The contact behind a member, once the two of them exchanged their IDs.
@@ -60,7 +73,8 @@ struct AirGroupMemberMatch: Equatable {
     let chat: OCTChat
 
     /// The member of a group of ours with the key `hex` there (64 hex characters), you left out; nil for any other
-    /// text.
+    /// text. Toxcore's list first, then every member the device knows of in each group, whether in it now or only a name
+    /// in its history (DESIGN-contact-ids.md §3, OCTSubmanagerGroups.knownMemberName).
     static func find(hex: String, submanagerObjects: OCTSubmanagerObjects, submanagerGroups: OCTSubmanagerGroups) -> AirGroupMemberMatch? {
         guard hex.count == AirGroupKey.length, hex.allSatisfy({ $0.isHexDigit }) else {
             return nil
@@ -79,11 +93,22 @@ struct AirGroupMemberMatch: Equatable {
             }
             let stored = peer.peerName ?? ""
             let name = stored.isEmpty ? String(localized: "group_peer_fallback_format", peer.peerId) : stored
-            let title = ChatListContent.groupTitle(for: chat)
             return AirGroupMemberMatch(memberKey: hex.uppercased(),
                                        name: name,
-                                       groupName: title.isEmpty ? String(localized: "group_chat_default_title") : title,
+                                       groupName: AirGroupContactOffer.groupTitle(of: chat),
                                        chat: chat)
+        }
+        guard let chats = submanagerObjects.objects(for: .chat, predicate: NSPredicate(format: "isGroup == YES")) else {
+            return nil
+        }
+        for index in 0..<chats.count {
+            guard let chat = chats.object(at: index) as? OCTChat, !chat.isInvalidated,
+                  let known = submanagerGroups.knownMemberName(forPublicKeyHex: hex, in: chat) else {
+                continue
+            }
+            // A member known by their key alone (a private message of ours to them) is named by its start.
+            let name = known.isEmpty ? String(hex.prefix(8)).uppercased() : known
+            return AirGroupMemberMatch(memberKey: hex.uppercased(), name: name, groupName: AirGroupContactOffer.groupTitle(of: chat), chat: chat)
         }
         return nil
     }

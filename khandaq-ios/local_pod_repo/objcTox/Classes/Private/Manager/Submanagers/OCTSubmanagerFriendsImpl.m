@@ -15,6 +15,7 @@
 #import "OCTChat.h"
 #import "OCTGroupContactExchange.h"
 #import "OCTGroupContactStore.h"
+#import "OCTContactIdPacket.h"
 #if __has_include(<Firebase/Firebase.h>)
 #import <Firebase/Firebase.h>
 #define OCTHasFirebase 1
@@ -228,7 +229,7 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
 
     [self.dataSource managerSaveTox];
 
-    return [self createFriendWithFriendNumber:friendNumber error:error];
+    return [self createFriendWithFriendNumber:friendNumber addressHex:normalizedAddress error:error];
 }
 
 - (BOOL)resendFriendRequestToAddress:(NSString *)address message:(NSString *)message error:(NSError **)error
@@ -282,7 +283,7 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
 
     [self.dataSource managerSaveTox];
 
-    return [self createFriendWithFriendNumber:friendNumber error:error];
+    return [self createFriendWithFriendNumber:friendNumber addressHex:normalizedAddress error:error];
 }
 
 - (BOOL)addFriendByPublicKey:(NSString *)publicKey error:(NSError **)error
@@ -408,6 +409,7 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
     [store saveLink:[[OCTGroupContactLink alloc] initWithContactPublicKeyHex:contactKey contactAddressHex:contactAddressHex]
           forMember:offer.memberPublicKeyHex
             inGroup:offer.groupChatIdHex];
+    [self keepContactAddressHex:contactAddressHex];
 
     if (added) {
         [[self.dataSource managerGetNotificationCenter] postNotificationName:kOCTGroupContactAddedNotification
@@ -504,6 +506,7 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
 
         if (friendIsConnected) {
             OCTSendPushURLToFriend(tox, number, [self.dataSource managerGetChats]);
+            [OCTContactIdPacket sendOwnAddressWithTox:tox toFriendNumber:number];
             [[self.dataSource managerGetNotificationCenter] postNotificationName:kOCTFriendConnectionStatusChangeNotification
                                                                         object:friend];
         }
@@ -578,6 +581,7 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
         }
 
         NSString *groupMemberName = [self groupMemberNameForContact:friend.publicKey];
+        const BOOL comingOnline = connected && ! friend.isConnected;
         [realmManager updateObject:friend withBlock:^(OCTFriend *theFriend) {
             theFriend.connectionStatus = status;
             theFriend.isConnected = connected;
@@ -589,6 +593,9 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
 
         if (connected) {
             OCTSendPushURLToFriend(tox, friend.friendNumber, [self.dataSource managerGetChats]);
+        }
+        if (comingOnline) {
+            [OCTContactIdPacket sendOwnAddressWithTox:tox toFriendNumber:friend.friendNumber];
         }
 
         [[self.dataSource managerGetNotificationCenter] postNotificationName:kOCTFriendConnectionStatusChangeNotification
@@ -792,11 +799,13 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
     }
 
     NSString *groupMemberName = [self groupMemberNameForContact:publicKey];
+    __block BOOL comingOnline = NO;
     [realmManager updateObject:friend withBlock:^(OCTFriend *theFriend) {
 
         if ((status != OCTToxConnectionStatusNone)
             && (theFriend.connectionStatus == OCTToxConnectionStatusNone))
         {
+            comingOnline = YES;
             // Friend is coming online now
             OCTRefreshFriendNameFromTox(tox, theFriend, friendNumber, groupMemberName);
 
@@ -827,10 +836,48 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
         }
     }];
 
+    // KHANDAQ (29.11.2026, DESIGN-contact-ids.md §1): our whole ID, once per connection; a change between TCP and UDP is
+    // not a new connection. A packet toxcore refuses goes at the next one.
+    if (comingOnline) {
+        [OCTContactIdPacket sendOwnAddressWithTox:tox toFriendNumber:friendNumber];
+    }
+
     [[self.dataSource managerGetNotificationCenter] postNotificationName:kOCTFriendConnectionStatusChangeNotification object:friend];
 }
 
+- (void)tox:(OCTTox *)tox friendContactAddress:(NSString *)addressHex friendNumber:(OCTToxFriendNumber)friendNumber
+{
+    // KHANDAQ (29.11.2026, DESIGN-contact-ids.md §1): the ID of the contact it came from, checked by OCTTox; it is kept
+    // for Copy and changes nothing else: no request, no contact, nothing in the conversation.
+    NSString *senderKey = [[self.dataSource managerGetTox] publicKeyFromFriendNumber:friendNumber error:nil];
+    if (senderKey.length != kOCTToxPublicKeyLength
+        || [[addressHex substringToIndex:MIN(addressHex.length, (NSUInteger)kOCTToxPublicKeyLength)] caseInsensitiveCompare:senderKey] != NSOrderedSame) {
+        return;
+    }
+    [self keepContactAddressHex:addressHex];
+}
+
 #pragma mark -  Private
+
+- (BOOL)keepContactAddressHex:(nullable NSString *)addressHex
+{
+    NSString *address = [addressHex stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]].uppercaseString;
+    if (address.length != kOCTToxAddressLength || ! [OCTGroupContactExchange isValidAddressHex:address]) {
+        return NO;
+    }
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    OCTFriend *friend = [realmManager friendWithPublicKey:[address substringToIndex:kOCTToxPublicKeyLength]];
+    if (friend == nil) {
+        return NO;
+    }
+    if ([friend.address isEqualToString:address]) {
+        return YES;
+    }
+    [realmManager updateObject:friend withBlock:^(OCTFriend *theFriend) {
+        theFriend.address = address;
+    }];
+    return YES;
+}
 
 - (OCTGroupContactStore *)groupContactStore
 {
@@ -871,7 +918,7 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
 
     [realmManager deleteObject:friendRequest];
     [store removeIncomingOfferFromContact:offer.contactPublicKeyHex];
-    if (! [self createFriendWithFriendNumber:friendNumber error:error]) {
+    if (! [self createFriendWithFriendNumber:friendNumber addressHex:offer.contactAddressHex error:error]) {
         return NO;
     }
     [store saveLink:[[OCTGroupContactLink alloc] initWithContactPublicKeyHex:offer.contactPublicKeyHex
@@ -895,6 +942,15 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
 }
 
 - (BOOL)createFriendWithFriendNumber:(OCTToxFriendNumber)friendNumber error:(NSError **)userError
+{
+    return [self createFriendWithFriendNumber:friendNumber addressHex:nil error:userError];
+}
+
+/// The friend of `friendNumber` in Realm, with `addressHex` as their whole ID when the caller added them by it
+/// (DESIGN-contact-ids.md §1: once tox_friend_add took it).
+- (BOOL)createFriendWithFriendNumber:(OCTToxFriendNumber)friendNumber
+                          addressHex:(nullable NSString *)addressHex
+                               error:(NSError **)userError
 {
     OCTTox *tox = [self.dataSource managerGetTox];
     OCTFriend *friend = [OCTFriend new];
@@ -974,6 +1030,7 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
     } else {
         [realmManager addObject:friend];
     }
+    [self keepContactAddressHex:addressHex];
 
     if (friend.isConnected) {
         OCTSendPushURLToFriend(tox, friendNumber, [self.dataSource managerGetChats]);

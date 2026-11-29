@@ -23,6 +23,14 @@ NS_ASSUME_NONNULL_BEGIN
             contactPublicKeyHex:(NSString *)contactPublicKeyHex
               contactAddressHex:(nullable NSString *)contactAddressHex;
 
+/**
+ * KHANDAQ (29.11.2026, DESIGN-contact-ids.md §1): keeps `addressHex` as the whole ID of the contact whose key it starts
+ * with (OCTFriend.address), in place of the one before; the same ID again changes nothing. It comes from their packet
+ * 161, the ID they were added by, or the exchange of a group. NO for an address whose check does not hold, or when no
+ * contact has its key.
+ */
+- (BOOL)keepContactAddressHex:(nullable NSString *)addressHex;
+
 @end
 
 NS_ASSUME_NONNULL_END

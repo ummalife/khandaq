@@ -896,6 +896,7 @@
 "air_dossier_day_title" = "过去 24 小时";
 "air_dossier_files_title" = "文件";
 "air_dossier_key_copied" = "密钥已复制";
+"air_dossier_full_id_note" = "对方使用最新版 Khandaq 上线后，会发来完整 ID。";
 "air_dossier_key_title" = "密钥";
 "air_dossier_link_direct" = "直连，不经中继服务器。";
 "air_dossier_link_none" = "当前未连接。消息会在传送中等待，之后自动发出。";
@@ -981,6 +982,9 @@
 "air_nc_verdict_left" = "还差 %d 个字符。";
 "air_nc_verdict_bad" = "校验不符：ID 有错字或没有完整复制。请重新复制。";
 "air_nc_verdict_own" = "这是您自己的 ID：应把它发给对方，而不是添加。";
+"air_nc_key_own" = "这是你自己的密钥。";
+"air_nc_key_contact_format" = "「%@」已在你的联系人中。";
+"air_nc_key_unknown" = "这是密钥，不是 ID：Khandaq ID 有 76 个字符。请向对方要 ID，或在群组中对其使用“添加到联系人”。";
 "air_nc_verdict_contact_format" = "%@ 已在联系人中。";
 "air_nc_verdict_they_asked" = "此人已向您发送了请求，它在「请求」中等待。";
 "air_nc_verdict_blocked" = "此公钥已在本设备上被屏蔽。发送请求将解除屏蔽。";
@@ -1095,7 +1099,7 @@
 "air_group_write_privately" = "私信";
 "air_group_add_contact" = "添加为联系人";
 "air_group_member_key_copied" = "密钥已复制";
-"air_group_contact_offline_format" = "%@ 在此群组中不在线：请在对方回来后再发送请求";
+"air_group_contact_waiting_format" = "「%1$@」回到群组「%2$@」时，请求会自动发出。";
 "air_group_contact_request_sent_format" = "请求已发送：%@ 接受后将出现在你的联系人中";
 "air_group_contact_now_format" = "%@ 已成为你的联系人";
 "air_group_contact_failed" = "请求未发出：请重试";

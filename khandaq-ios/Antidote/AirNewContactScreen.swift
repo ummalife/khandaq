@@ -304,7 +304,7 @@ final class AirNewContactController: AirScrollController {
 
     private weak var submanagerFriends: OCTSubmanagerFriends?
     private weak var submanagerObjects: OCTSubmanagerObjects?
-    /// KHANDAQ (26.11.2026): to tell the key of a member of one of our groups (memberMatch).
+    /// KHANDAQ (26.11.2026): to tell the key of a member of one of our groups (keyLine).
     private weak var submanagerGroups: OCTSubmanagerGroups?
     private let ownAddress: String
     private let prefilled: String?
@@ -328,9 +328,9 @@ final class AirNewContactController: AirScrollController {
     private let sendBarBackground = UIView()
 
     private var verdict: AirIdVerdict = .empty
-    /// The member of one of our groups whose key there the field holds: their key in the group is not the start
-    /// of an ID, so the screen offers to ask them instead (DESIGN-group-contacts-private-mentions.md).
-    private var memberMatch: AirGroupMemberMatch?
+    /// What the field says of the 64 characters of a key (DESIGN-contact-ids.md §3): your own, a contact's, a member's of
+    /// one of our groups, whom the screen offers to ask instead (DESIGN-group-contacts-private-mentions.md), or nobody's.
+    private var keyLine: AirKeyLine?
     private var formHeight: CGFloat = 0
     private var sentKey: String?
     private var sentPath: AirPathView?
@@ -581,6 +581,43 @@ final class AirNewContactController: AirScrollController {
         return AirToxId.clean(idField.text)
     }
 
+    /// The line for 64 characters: the first of the four cases of DESIGN-contact-ids.md §3 that holds.
+    private func decideKey(_ hex: String) -> AirKeyLine? {
+        let objects = submanagerObjects
+        let groups = submanagerGroups
+        let chats = groupChats()
+        let ownKey = String(AirToxId.clean(ownAddress).prefix(AirToxId.keyLength))
+        return AirKeyLine.of(key: hex, isOwn: { key in
+            key == ownKey || chats.contains { chat in
+                groups?.groupSelfPublicKey(for: chat)?.caseInsensitiveCompare(key) == .orderedSame
+            }
+        }, contact: { [weak self] key in
+            guard let self = self else {
+                return nil
+            }
+            let contactKey = objects.flatMap { objects -> String? in
+                let friends = objects.friends(predicate: NSPredicate(format: "publicKey ==[c] %@", key))
+                return friends.count > 0 ? friends.firstObject.publicKey : nil
+            } ?? chats.lazy.compactMap { chat in groups?.contactPublicKey(forMemberPublicKeyHex: key, in: chat) }.first
+            return contactKey.map { (publicKey: $0, name: self.contactName($0)) }
+        }, member: { key in
+            guard let objects = objects, let groups = groups else {
+                return nil
+            }
+            return AirGroupMemberMatch.find(hex: key, submanagerObjects: objects, submanagerGroups: groups)
+        }, isWaiting: { match in
+            groups?.hasWaitingContactOfferToMember(withPublicKeyHex: match.memberKey, in: match.chat) ?? false
+        })
+    }
+
+    /// The group chats of the profile.
+    private func groupChats() -> [OCTChat] {
+        guard let results = submanagerObjects?.objects(for: .chat, predicate: NSPredicate(format: "isGroup == YES")) else {
+            return []
+        }
+        return (0..<results.count).compactMap { results.object(at: $0) as? OCTChat }.filter { !$0.isInvalidated }
+    }
+
     private func decide(_ hex: String) -> AirIdVerdict {
         return AirIdVerdict.of(hex: hex, ownAddress: ownAddress, isContact: { [weak self] key in
             (self?.submanagerObjects?.friends(predicate: NSPredicate(format: "publicKey ==[c] %@", key)).count ?? 0) > 0
@@ -598,13 +635,13 @@ final class AirNewContactController: AirScrollController {
     private func refresh(animated: Bool, fromUser: Bool) {
         let hex = currentHex
         let previous = verdict
-        let previousMatch = memberMatch
+        let previousLine = keyLine
         verdict = decide(hex)
-        if case .partial = verdict, let objects = submanagerObjects, let groups = submanagerGroups {
-            memberMatch = AirGroupMemberMatch.find(hex: hex, submanagerObjects: objects, submanagerGroups: groups)
+        if case .partial = verdict {
+            keyLine = decideKey(hex)
         }
         else {
-            memberMatch = nil
+            keyLine = nil
         }
         fieldAction.isHidden = !hex.isEmpty
         clearAction.isHidden = hex.isEmpty
@@ -619,10 +656,10 @@ final class AirNewContactController: AirScrollController {
                 verdictLabel.text = String(localized: "air_nc_verdict_empty")
                 verdictLabel.textColor = KQColor.ink3
             case .partial(let left):
-                if let member = memberMatch {
-                    verdictLabel.text = member.title
-                    verdictLabel.textColor = KQColor.ink2
-                    link = String(localized: "air_cmd_member_note")
+                if let line = keyLine {
+                    verdictLabel.text = line.text
+                    verdictLabel.textColor = line == .own ? KQColor.danger : KQColor.ink2
+                    link = line.link
                 }
                 else {
                     verdictLabel.text = String(localized: "air_nc_verdict_left", left)
@@ -677,7 +714,7 @@ final class AirNewContactController: AirScrollController {
         if fromUser, kind(previous) != kind(verdict), let text = verdictLabel.text, kind(verdict) != 0 {
             UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, text)
         }
-        else if fromUser, memberMatch != nil, memberMatch != previousMatch, let text = verdictLabel.text {
+        else if fromUser, keyLine != nil, keyLine != previousLine, let text = verdictLabel.text {
             UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, text)
         }
     }
@@ -727,15 +764,24 @@ final class AirNewContactController: AirScrollController {
             case .theyAsked:
                 delegate?.newContactOpenRequests(self)
             case .partial:
-                guard let member = memberMatch, let groups = submanagerGroups else {
-                    break
-                }
-                view.endEditing(true)
-                AirGroupContactOffer.send(toMemberKey: member.memberKey, name: member.name, in: member.chat, submanagerGroups: groups) { [weak self] text in
-                    guard let self = self else {
-                        return
-                    }
-                    AirToast.show(text, in: self.view)
+                switch keyLine {
+                    case .contact(let key, _)?:
+                        delegate?.newContactOpenChat(self, publicKey: key)
+                    case .member(let member, false)?:
+                        guard let groups = submanagerGroups else {
+                            break
+                        }
+                        view.endEditing(true)
+                        AirGroupContactOffer.send(toMemberKey: member.memberKey, name: member.name, in: member.chat, submanagerGroups: groups) { [weak self] text in
+                            guard let self = self else {
+                                return
+                            }
+                            AirToast.show(text, in: self.view)
+                            // An offer that waits for the member changes the line to say so.
+                            self.refresh(animated: true, fromUser: false)
+                        }
+                    default:
+                        break
                 }
             default:
                 break

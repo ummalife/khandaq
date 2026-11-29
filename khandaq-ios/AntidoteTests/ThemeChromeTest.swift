@@ -87,6 +87,58 @@ class ThemeChromeTest: XCTestCase {
         }
     }
 
+    /// KHANDAQ (29.11.2026): UIKit draws the icon and title of an action under a row of a chat list white. Its ground
+    /// was ink, near-white in the dark theme, and the actions were light pills by the red Delete. The ground of every
+    /// filled action holds white at 4.5:1 in both themes, in the chat list and in the iPad's list of chats.
+    func testTheActionsUnderARowOfAChatListHoldTheirWhiteIconAndTitleInBothThemes() throws {
+        let (realmManager, chat) = try profileWithAGroup()
+        let realm: RLMRealm = realmManager.realm
+        let filter = AirFilter.current
+        AirFilter.current = .all
+        defer {
+            AirFilter.current = filter
+        }
+
+        let listTable = UITableView()
+        let list = AirListDataSource(theme: theme,
+                                     tableView: listTable,
+                                     submanagerChats: OCTSubmanagerChatsMock(realm: realm),
+                                     submanagerGroups: OCTSubmanagerGroupsMock(),
+                                     submanagerObjects: OCTSubmanagerObjectsMock(realm: realm),
+                                     submanagerFriends: OCTSubmanagerFriendsMock())
+        var groupRow: IndexPath?
+        for (section, content) in list.snapshot.sections.enumerated() {
+            for row in content.items.indices where list.snapshot.entry(at: IndexPath(row: row, section: section))?.id == chat.uniqueIdentifier {
+                groupRow = IndexPath(row: row, section: section)
+            }
+        }
+        let listActions = list.tableView(listTable, trailingSwipeActionsConfigurationForRowAt: try XCTUnwrap(groupRow,
+                                                                                                             "the list has no row of the group"))?.actions
+
+        let ipadTable = UITableView()
+        let ipad = ChatListTableManager(theme: theme,
+                                        tableView: ipadTable,
+                                        submanagerChats: OCTSubmanagerChatsMock(realm: realm),
+                                        submanagerGroups: OCTSubmanagerGroupsMock(),
+                                        submanagerObjects: OCTSubmanagerObjectsMock(realm: realm))
+        let ipadActions = ipad.tableView(ipadTable, trailingSwipeActionsConfigurationForRowAt: IndexPath(row: 0, section: 0))?.actions
+
+        // The row of a group: Delete, the group's info and Favorites.
+        for (name, actions) in [("the chat list", listActions ?? []), ("the iPad's list", ipadActions ?? [])] {
+            let filled = actions.filter { $0.style == .normal }
+            XCTAssertEqual(filled.count, 2, "\(name): \(actions.map { $0.title ?? "" })")
+            for action in filled {
+                for style in [UIUserInterfaceStyle.light, .dark] {
+                    let ground = try XCTUnwrap(action.backgroundColor, "\(name), \(action.title ?? "")")
+                        .resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
+                    XCTAssertGreaterThanOrEqual(contrast(ground, .white), 4.5,
+                                                "\(name), \(action.title ?? ""), interface style \(style.rawValue)")
+                }
+            }
+        }
+        withExtendedLifetime((list, ipad)) {}
+    }
+
     /// The contrast ratio of WCAG 2, the one design/system/build.py checks the tokens with.
     private func contrast(_ first: UIColor, _ second: UIColor) -> CGFloat {
         let lighter = max(luminance(first), luminance(second))
@@ -120,5 +172,31 @@ class ThemeChromeTest: XCTestCase {
 
     private func allViews(in view: UIView) -> [UIView] {
         return [view] + view.subviews.flatMap { allViews(in: $0) }
+    }
+
+    /// A profile of the test's own with a group in it, made from the app's classes: this bundle has copies of its own,
+    /// which do not mix with them.
+    private func profileWithAGroup() throws -> (OCTRealmManager, OCTChat) {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("theme-chrome-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        addTeardownBlock {
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let realmManagerClass = try appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                                encryptionKey: nil))
+        let chat = try appClass("OCTChat", as: OCTChat.Type.self).init()
+        chat.isGroup = true
+        chat.groupNumber = 12
+        chat.groupName = "Book club"
+        chat.groupPeerCount = 2
+        realmManager.add(chat)
+        return (realmManager, chat)
+    }
+
+    private func appClass<T>(_ name: String, as type: T.Type) throws -> T {
+        let cls: AnyClass = try XCTUnwrap(NSClassFromString(name), "no class \(name)")
+        return unsafeBitCast(cls, to: type)
     }
 }

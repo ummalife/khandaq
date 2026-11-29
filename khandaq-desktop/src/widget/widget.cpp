@@ -4182,6 +4182,12 @@ void Widget::discardGroup(Group* g, bool fake, bool historyRemoved)
         // Its mute and the private messages with its members leave with it.
         if (airLocal) {
             airLocal->forgetGroup(groupId.toString());
+            // KHANDAQ (29.11.2026, P0): the marks of its private entries only with its history. Kept
+            // without them, those entries were shown as messages of the group once it was joined
+            // again, and their Reply and Quote went to every member.
+            if (historyRemoved) {
+                airLocal->forgetPrivateEntries(groupId.toString());
+            }
             // KHANDAQ (0.2.57): Khandaq Community, left, is never joined by itself again.
             airLocal->noteGroupLeft(groupId.getByteArray());
         }
@@ -5026,6 +5032,15 @@ void Widget::setupAir()
     airLocal = new AirLocal(settings, this);
     // Requests and invitations wait in the local store until they are answered (E12).
     airSource->setLocal(airLocal);
+    // KHANDAQ (29.11.2026, P0): the private messages members sent us lately, which a member may
+    // relay to us again as the group's history (Core::handleSyncedGroupText), after a restart too.
+    const qint64 privateSince = QDateTime::currentMSecsSinceEpoch() - Air::syncedTextKnownMs;
+    for (const Air::LocalStore::PrivateLine& line : airLocal->privateLinesSince(privateSince)) {
+        if (!line.ours && Air::LocalStore::isPublicKey(line.peerKey)) {
+            core->notePrivateGroupText(QByteArray::fromHex(line.groupKey.toLatin1()),
+                                       ToxPk(line.peerKey), line.text);
+        }
+    }
     // KHANDAQ (0.2.60): and ours for contacts who were offline, until they are online.
     outgoingInviteTimer = new QTimer(this);
     outgoingInviteTimer->setInterval(outgoingInviteRetryMs);

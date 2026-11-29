@@ -110,6 +110,7 @@ private slots:
     void anOfferIsTakenOnceAndOnlyByItsMember();
     void membersBehindContactsAreKept();
     void privateEntriesAreMarkedOnThisDevice();
+    void privateEntriesStayWhileTheirHistoryMay();
     void everyClientBuildsAndReadsTheSameBytes();
 };
 
@@ -439,15 +440,45 @@ void TestAirGroupContact::privateEntriesAreMarkedOnThisDevice()
     mark.peerKey = QStringLiteral("short");
     QVERIFY(!store.markPrivateEntry(entry, mark));
 
-    // The group left takes its marks along; an erased history takes them all.
+    // The history of the group removed takes its marks along; an erased history takes them all.
     mark.peerKey = memberKey;
     const QString elsewhere = textEntryKey(otherGroupKey, memberKey, 1700000000123);
     QVERIFY(store.markPrivateEntry(elsewhere, mark));
-    QVERIFY(store.forgetGroup(groupKey));
+    QVERIFY(store.forgetPrivateEntries(groupKey.toLower()));
+    QVERIFY(!store.forgetPrivateEntries(groupKey));
+    QVERIFY(!store.forgetPrivateEntries(QStringLiteral("not a key")));
     QVERIFY(store.privateEntry(entry).isNull());
     QVERIFY(!store.privateEntry(elsewhere).isNull());
     QVERIFY(store.forgetEntries());
     QVERIFY(store.privateEntry(elsewhere).isNull());
+}
+
+/**
+ * KHANDAQ (29.11.2026, P0): an entry of a group's history without its private mark is shown as a
+ * message of the group, and its Reply and Quote went to every member. "Quit group" keeps the
+ * history unless asked to remove it, and dropped the marks (forgetGroup): joined again, the group
+ * showed the private messages as its own. Nor does a limit drop one: past 4096, the oldest went.
+ */
+void TestAirGroupContact::privateEntriesStayWhileTheirHistoryMay()
+{
+    LocalStore store;
+    PrivateEntry mark;
+    mark.peerKey = memberKey;
+    mark.peerName = QStringLiteral("Maryam");
+    const QString first = textEntryKey(groupKey, memberKey, 1700000000000);
+    QVERIFY(store.markPrivateEntry(first, mark));
+    for (qint64 i = 1; i <= 5000; ++i) {
+        QVERIFY(store.markPrivateEntry(textEntryKey(groupKey, memberKey, 1700000000000 + i), mark));
+    }
+    QVERIFY(!store.privateEntry(first).isNull());
+    QVERIFY(!reloaded(store).privateEntry(first).isNull());
+
+    // The group left, its history kept: the marks stay, in a later launch too.
+    store.forgetGroup(groupKey);
+    QVERIFY(!store.privateEntry(first).isNull());
+    const LocalStore later = reloaded(store);
+    QCOMPARE(later.privateEntry(first).peerKey, memberKey);
+    QVERIFY(!later.privateEntry(textEntryKey(groupKey, memberKey, 1700000005000)).isNull());
 }
 
 void TestAirGroupContact::everyClientBuildsAndReadsTheSameBytes()

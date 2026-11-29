@@ -29,6 +29,7 @@
 
 #include <cstdint>
 #include <limits>
+#include <utility>
 #include <vector>
 
 // 0.2.56: toxcore takes a group text while it has confirmed nobody else in the group, and says it
@@ -45,6 +46,8 @@ private slots:
     void aTextTooLongFailsWhetherTheGroupTakesTextsOrNot();
     void aGroupThatIsNotThereTakesNoText();
     void aTextRelayedFromTheHistoryIsToldOnce();
+    void aPrivateMessageRelayedAsTheHistoryIsDropped();
+    void aPrivateMessageGoesOnlyToAKeyInTheGroup();
     void aContactPacketOfNoMemberIsDropped();
     void aContactPacketGoesOnlyToAMemberOnline();
 
@@ -252,6 +255,63 @@ void TestCoreGroupText::aTextRelayedFromTheHistoryIsToldOnce()
     handText(*core, group, syncText(profileSelf, now, QStringLiteral("Ours too")));
     handText(*core, group + 1, syncText(maryam, now, QStringLiteral("Nowhere")));
     QCOMPARE(told.size(), size_t{2});
+}
+
+/**
+ * KHANDAQ (29.11.2026, P0): a private message a member sent us, relayed to us as the history of the
+ * group by a client that lost its private mark, is not told: shown, its Reply and Quote sent the
+ * private words to every member. The same words from another member, and the member's other
+ * words, are.
+ */
+void TestCoreGroupText::aPrivateMessageRelayedAsTheHistoryIsDropped()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const int group = core->createGroup(QStringLiteral("Private"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(group >= 0);
+    std::vector<std::pair<ToxPk, QString>> told;
+    connect(core.get(), &Core::groupSyncedMessageReceived,
+            [&told](int, const ToxPk& author, const QString& message, uint32_t, const QDateTime&) {
+                told.emplace_back(author, message);
+            });
+    const QByteArray chatId = core->getGroupPersistentId(static_cast<uint32_t>(group)).getByteArray();
+    const QByteArray maryam(ToxPk::size, 'm');
+    const QByteArray amina(ToxPk::size, 'a');
+    const quint32 now = static_cast<quint32>(QDateTime::currentSecsSinceEpoch());
+
+    core->notePrivateGroupText(chatId, ToxPk(maryam), QStringLiteral("Only for you"));
+    handText(*core, group, syncText(maryam, now, QStringLiteral("Only for you")));
+    QCOMPARE(told.size(), size_t{0});
+
+    handText(*core, group, syncText(maryam, now, QStringLiteral("Salam")));
+    handText(*core, group, syncText(amina, now, QStringLiteral("Only for you")));
+    QCOMPARE(told.size(), size_t{2});
+    QCOMPARE(told[0].first, ToxPk(maryam));
+    QCOMPARE(told[0].second, QStringLiteral("Salam"));
+    QCOMPARE(told[1].first, ToxPk(amina));
+    QCOMPARE(told[1].second, QStringLiteral("Only for you"));
+
+    // A chat id that is none keeps nothing.
+    core->notePrivateGroupText(chatId.left(8), ToxPk(maryam), QStringLiteral("Later"));
+    handText(*core, group, syncText(maryam, now, QStringLiteral("Later")));
+    QCOMPARE(told.size(), size_t{3});
+}
+
+/**
+ * KHANDAQ (29.11.2026, P0): a private message goes to the key it is written to, whose number Core
+ * finds itself right before the send; to nobody when no member of the group has that key now.
+ */
+void TestCoreGroupText::aPrivateMessageGoesOnlyToAKeyInTheGroup()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const int group = core->createGroup(QStringLiteral("Private"), TOX_GROUP_PRIVACY_STATE_PRIVATE);
+    QVERIFY(group >= 0);
+    QVERIFY(!core->sendGroupPrivateMessage(group, ToxPk(QByteArray(ToxPk::size, 'm')),
+                                           QStringLiteral("Only for you")));
+    QVERIFY(!core->sendGroupPrivateMessage(group, ToxPk(), QStringLiteral("Only for you")));
+    QVERIFY(!core->sendGroupPrivateMessage(group + 1, ToxPk(QByteArray(ToxPk::size, 'm')),
+                                           QStringLiteral("Only for you")));
 }
 
 /**

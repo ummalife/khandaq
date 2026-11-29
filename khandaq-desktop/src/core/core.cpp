@@ -1284,7 +1284,6 @@ void Core::onGroupTopicLock(Tox* tox, uint32_t groupId, Tox_Group_Topic_Lock top
 void Core::onGroupPrivateMessage(Tox* tox, uint32_t groupId, uint32_t peerId, Tox_Message_Type type,
                                  const uint8_t* message, size_t length, void* vCore)
 {
-    std::ignore = tox;
     auto* const core = static_cast<Core*>(vCore);
     if (core->ignoresGroup(groupId)) {
         return;
@@ -1293,8 +1292,10 @@ void Core::onGroupPrivateMessage(Tox* tox, uint32_t groupId, uint32_t peerId, To
     if (peerPk.isEmpty()) {
         return;
     }
-    emit core->groupPrivateMessageReceived(static_cast<int>(groupId), peerPk,
-                                           ToxString(message, length).getQString(),
+    const QString text = ToxString(message, length).getQString();
+    // KHANDAQ (29.11.2026, P0): a copy of it a member relays as the group's history is dropped.
+    core->notePrivateGroupText(groupChatId(tox, groupId), peerPk, text);
+    emit core->groupPrivateMessageReceived(static_cast<int>(groupId), peerPk, text,
                                            type == TOX_MESSAGE_TYPE_ACTION);
 }
 
@@ -2865,23 +2866,50 @@ bool Core::setGroupSelfName(int groupId, const QString& name)
     return true;
 }
 
-bool Core::sendGroupPrivateMessage(int groupId, int peerId, const QString& message)
+bool Core::sendGroupPrivateMessage(int groupId, const ToxPk& peerPk, const QString& message)
 {
     QMutexLocker ml{&coreLoopLock};
 
     const ToxString cMessage(message);
-    if (cMessage.size() == 0 || cMessage.size() > getMaxGroupMessageSize()) {
+    if (peerPk.isEmpty() || cMessage.size() == 0 || cMessage.size() > getMaxGroupMessageSize()) {
+        return false;
+    }
+    // KHANDAQ (29.11.2026, P0): the number is found by the key and read back here, under the lock
+    // tox_iterate runs under, so that nobody leaves or joins between the two and the send. Before,
+    // the form found it under one lock and sent under another: a member who joined in between
+    // with the number of one who left got the message. A member who said they are leaving is
+    // not listed (getGroupPeerList), and gets none either.
+    const auto group = static_cast<uint32_t>(groupId);
+    Tox_Err_Group_Peer_Query queryError;
+    const uint32_t peerId =
+        tox_group_peer_by_public_key(tox.get(), group, peerPk.getData(), &queryError);
+    if (queryError != TOX_ERR_GROUP_PEER_QUERY_OK
+        || getGroupPeerPk(groupId, static_cast<int>(peerId)) != peerPk
+        || groupLeaveNotices.hides(groupId, peerPk.getByteArray(),
+                                   QDateTime::currentMSecsSinceEpoch())) {
+        qWarning() << "Group" << groupId
+                   << "private message not sent: the member is not in the group now";
         return false;
     }
     Tox_Err_Group_Send_Private_Message error;
-    tox_group_send_private_message(tox.get(), static_cast<uint32_t>(groupId),
-                                   static_cast<uint32_t>(peerId), TOX_MESSAGE_TYPE_NORMAL,
+    tox_group_send_private_message(tox.get(), group, peerId, TOX_MESSAGE_TYPE_NORMAL,
                                    cMessage.data(), cMessage.size(), &error);
     if (error != TOX_ERR_GROUP_SEND_PRIVATE_MESSAGE_OK) {
         qWarning() << "Group" << groupId << "private message to peer" << peerId << "failed:" << error;
         return false;
     }
     return true;
+}
+
+void Core::notePrivateGroupText(const QByteArray& groupChatId, const ToxPk& author,
+                                const QString& text)
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    if (groupChatId.size() != TOX_GROUP_CHAT_ID_SIZE || author.isEmpty()) {
+        return;
+    }
+    privateGroupTexts.note(groupChatId, author.getByteArray(), text);
 }
 
 /**
@@ -3717,8 +3745,18 @@ void Core::handleSyncedGroupText(uint32_t groupId, uint32_t peerId, const uint8_
         return;
     }
     const QByteArray chatId = groupChatId(tox.get(), groupId);
-    if (chatId.isEmpty()
-        || syncedGroupTexts.seen(chatId, synced.author, synced.messageId, synced.text)) {
+    if (chatId.isEmpty()) {
+        return;
+    }
+    // KHANDAQ (29.11.2026, P0): a private message its author sent us is never a message of the
+    // group: a client that serves private rows relays it so (iOS before 0.2.40 did), and shown
+    // so, its Reply and Quote sent the private words to every member. Known by its author and its
+    // words; before the ledger below, which would take it for seen.
+    if (privateGroupTexts.knows(chatId, synced.author, synced.text)) {
+        qDebug() << "Group" << groupId << "relayed a private message to us as its history; dropped";
+        return;
+    }
+    if (syncedGroupTexts.seen(chatId, synced.author, synced.messageId, synced.text)) {
         return;
     }
     if (!syncedGroupBudget.take(chatId, synced.text.toUtf8().size())) {

@@ -190,6 +190,7 @@ void Settings::loadGlobal()
         notifySound = s.value("notifySound", true).toBool();
         notifyHide = s.value("notifyHide", false).toBool();
         busySound = s.value("busySound", false).toBool();
+        inChatSounds = s.value("inChatSounds", true).toBool();
         autoSaveEnabled = s.value("autoSaveEnabled", Air::autoSaveDefault).toBool();
         globalAutoAcceptDir = s.value("globalAutoAcceptDir",
                                       QStandardPaths::writableLocation(QStandardPaths::DownloadLocation))
@@ -738,6 +739,7 @@ void Settings::saveGlobal()
         s.setValue("notifySound", notifySound);
         s.setValue("notifyHide", notifyHide);
         s.setValue("busySound", busySound);
+        s.setValue("inChatSounds", inChatSounds);
         s.setValue("autoSaveEnabled", autoSaveEnabled);
         s.setValue("autoAcceptMaxSize", static_cast<qlonglong>(autoAcceptMaxSize));
         s.setValue(autoDownloadAppliedKey, true);
@@ -1235,6 +1237,19 @@ void Settings::setBusySound(bool newValue)
 {
     if (setVal(busySound, newValue)) {
         emit busySoundChanged(newValue);
+    }
+}
+
+bool Settings::getInChatSounds() const
+{
+    QMutexLocker locker{&bigLock};
+    return inChatSounds;
+}
+
+void Settings::setInChatSounds(bool newValue)
+{
+    if (setVal(inChatSounds, newValue)) {
+        emit inChatSoundsChanged(newValue);
     }
 }
 

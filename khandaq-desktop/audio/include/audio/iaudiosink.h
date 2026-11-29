@@ -32,10 +32,18 @@
  * @brief Provides the different sounds for use in the getSound function.
  * @see getSound
  *
- * @value NewMessage Returns the new message notification sound.
+ * KHANDAQ (sounds, 29.11.2026): the sounds of docs/SOUNDS.md, under the names they had in qTox
+ * where they had one.
+ *
+ * @value NewMessage Returns notification: a message in another chat, or with the window inactive.
  * @value Test Returns the test sound.
- * @value IncomingCall Returns the incoming call sound.
- * @value OutgoingCall Returns the outgoing call sound.
+ * @value IncomingCall Returns call_incoming, the ringtone.
+ * @value OutgoingCall Returns call_outgoing, the ringback.
+ * @value CallEnd Returns call_ended.
+ * @value MessageIn Returns message_in: a message in the chat in front.
+ * @value MessageOut Returns message_out: a message sent.
+ * @value CallWaiting Returns call_waiting: a call rings while another one goes on.
+ * @value CallConnected Returns call_connected.
  *
  * @fn QString IAudioSink::getSound(Sound s)
  * @brief Function to get the path of the requested sound.
@@ -54,7 +62,7 @@
  * @param[in] sampleRate sample rate in Hertz
  *
  * @fn void IAudioSink::playMono16Sound(const Sound& sound)
- * @brief Play a 44100Hz mono 16bit PCM sound from the builtin sounds.
+ * @brief Play a 48kHz mono 16bit PCM sound from the builtin sounds.
  *
  * @param[in] sound The sound to play
  *
@@ -75,22 +83,34 @@ public:
         Test,
         IncomingCall,
         OutgoingCall,
-        CallEnd
+        CallEnd,
+        MessageIn,
+        MessageOut,
+        CallWaiting,
+        CallConnected
     };
 
     inline static QString getSound(Sound s)
     {
         switch (s) {
         case Sound::Test:
-            return QStringLiteral(":/audio/notification.s16le.pcm");
+            return QStringLiteral(":/audio/khandaq_notification.s16le.pcm");
         case Sound::NewMessage:
-            return QStringLiteral(":/audio/notification.s16le.pcm");
+            return QStringLiteral(":/audio/khandaq_notification.s16le.pcm");
         case Sound::IncomingCall:
-            return QStringLiteral(":/audio/ToxIncomingCall.s16le.pcm");
+            return QStringLiteral(":/audio/khandaq_call_incoming.s16le.pcm");
         case Sound::OutgoingCall:
-            return QStringLiteral(":/audio/ToxOutgoingCall.s16le.pcm");
+            return QStringLiteral(":/audio/khandaq_call_outgoing.s16le.pcm");
         case Sound::CallEnd:
-            return QStringLiteral(":/audio/ToxEndCall.s16le.pcm");
+            return QStringLiteral(":/audio/khandaq_call_ended.s16le.pcm");
+        case Sound::MessageIn:
+            return QStringLiteral(":/audio/khandaq_message_in.s16le.pcm");
+        case Sound::MessageOut:
+            return QStringLiteral(":/audio/khandaq_message_out.s16le.pcm");
+        case Sound::CallWaiting:
+            return QStringLiteral(":/audio/khandaq_call_waiting.s16le.pcm");
+        case Sound::CallConnected:
+            return QStringLiteral(":/audio/khandaq_call_connected.s16le.pcm");
         }
         assert(false);
         return {};

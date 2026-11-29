@@ -20,7 +20,8 @@
 // KHANDAQ (28.11.2026): the edit of a message in the field (SPEC 28.11, item 1), which every chat
 // shares with Saved Messages since (GenericChatForm::startEdit), driven through a form of notes
 // the way the window drives it: the field and the bar over it, Enter and Esc. KHANDAQ (28.11.2026,
-// review): and through a form that edits and takes pasted pictures as the chats do.
+// review): and through a form that edits and takes pasted pictures as the chats do. KHANDAQ
+// (sounds, 29.11.2026): a Send says once that the person sent.
 
 #include "src/widget/form/notesform.h"
 #include "src/chatlog/documentcache.h"
@@ -108,6 +109,15 @@ public:
     /** KHANDAQ (inbox #44): the id of a file whose offer goes later, as a group's; none here. */
     QByteArray queuedFile;
 
+    /**
+     * KHANDAQ (sounds, 29.11.2026): files sent apart from a Send, as the paperclip's dialog and a
+     * voice note send them.
+     */
+    void sendApart(const QStringList& paths)
+    {
+        sendPreparedFiles(paths);
+    }
+
 protected:
     bool canEdit(ChatLogIdx idx) const override
     {
@@ -124,6 +134,8 @@ protected:
         files.append(paths);
         logAtFiles.push_back(chatLog.getNextIdx());
         captionFile = queuedFile;
+        // KHANDAQ (sounds, 29.11.2026): they went, as the chats say (ChatForm::sendLocalFiles).
+        personSent();
     }
     void onScreenshotClicked() override {}
     void onAttachClicked() override {}
@@ -169,6 +181,7 @@ private slots:
     void anEntryNoLongerOursToEditEndsTheEditUnsent();
     void theLatestTimeIsThatOfAnEntryLeft();
     void thePictureGoesBeforeItsWords();
+    void aSendSaysOnceThatItWent();
 
 private:
     QString text(ChatLogIdx idx) const;
@@ -541,6 +554,67 @@ void TestNotesForm::thePictureGoesBeforeItsWords()
     editForm->files.clear();
     editForm->logAtFiles.clear();
     editDispatcher->captionFiles.clear();
+}
+
+/**
+ * KHANDAQ (sounds, 29.11.2026): a Send, by Enter or Send, says once that the person sent
+ * (message_out of docs/SOUNDS.md, rule 2): the picture over the field with its words, or with its
+ * caption that waits for the picture's offer, the words alone, the picture alone. Each Send says it
+ * again, as files sent apart from one do; a Send of nothing says nothing.
+ */
+void TestNotesForm::aSendSaysOnceThatItWent()
+{
+    QPixmap screenshot(8, 8);
+    screenshot.fill(Qt::blue);
+    editForm->files.clear();
+    editForm->logAtFiles.clear();
+    editDispatcher->captionFiles.clear();
+    QSignalSpy sent(editForm.get(), &GenericChatForm::sentByPerson);
+    QVERIFY(sent.isValid());
+    const auto pressSend = [this](bool byEnter) {
+        if (byEnter) {
+            QTest::keyClick(editField, Qt::Key_Return);
+        } else {
+            editSend->click();
+        }
+    };
+    for (const bool byEnter : {true, false}) {
+        emit editField->pasteImage(screenshot);
+        editField->setPlainText(QStringLiteral("Our trip"));
+        pressSend(byEnter);
+        QCOMPARE(editForm->files.size(), 1);
+        QCOMPARE(sent.count(), 1);
+
+        editForm->queuedFile = QByteArrayLiteral("file-2");
+        emit editField->pasteImage(screenshot);
+        editField->setPlainText(QStringLiteral("And the sea"));
+        pressSend(byEnter);
+        editForm->queuedFile.clear();
+        QCOMPARE(editForm->files.size(), 2);
+        QCOMPARE(editDispatcher->captionFiles, QList<QByteArray>{QByteArrayLiteral("file-2")});
+        QCOMPARE(sent.count(), 2);
+
+        editField->setPlainText(QStringLiteral("Home again"));
+        pressSend(byEnter);
+        QCOMPARE(sent.count(), 3);
+        emit editField->pasteImage(screenshot);
+        pressSend(byEnter);
+        QCOMPARE(editForm->files.size(), 3);
+        QCOMPARE(sent.count(), 4);
+
+        editForm->files.clear();
+        editForm->logAtFiles.clear();
+        editDispatcher->captionFiles.clear();
+        sent.clear();
+    }
+
+    editForm->sendApart(QStringList{QStringLiteral("note.m4a")});
+    QCOMPARE(sent.count(), 1);
+    pressSend(true);
+    QCOMPARE(sent.count(), 1);
+    QCOMPARE(editForm->files.size(), 1);
+    editForm->files.clear();
+    editForm->logAtFiles.clear();
 }
 
 int main(int argc, char* argv[])

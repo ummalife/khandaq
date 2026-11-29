@@ -753,6 +753,8 @@ enum class Text
     SettingsOpenWindow,
     SettingsSound,
     SettingsBusySound,
+    SettingsInChatSounds,
+    SettingsInChatSoundsDetail,
     SettingsGroupsTitle,
     SettingsMentionsOnly,
     SettingsMentionsOnlyDetail,

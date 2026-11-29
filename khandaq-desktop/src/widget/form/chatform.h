@@ -91,7 +91,13 @@ signals:
     void incomingNotification(uint32_t friendId);
     void outgoingNotification();
     void stopNotification();
-    void endCallNotification();
+    /** KHANDAQ (sounds, 29.11.2026): the call connected, ours or theirs (call_connected). */
+    void callConnectedNotification();
+    /**
+     * The call ended, or ours failed to start. KHANDAQ (sounds, 29.11.2026): connected, the call
+     * had connected; outgoing, it was ours and rang on their side or failed (call_ended).
+     */
+    void endCallNotification(bool connected, bool outgoing);
     void rejectCall(uint32_t friendId);
     void acceptCall(uint32_t friendId);
     void updateFriendActivity(Friend& frnd);

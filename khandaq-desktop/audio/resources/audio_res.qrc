@@ -1,8 +1,12 @@
 <RCC>
     <qresource prefix="/audio">
-        <file>notification.s16le.pcm</file>
-        <file>ToxIncomingCall.s16le.pcm</file>
-        <file>ToxOutgoingCall.s16le.pcm</file>
-        <file>ToxEndCall.s16le.pcm</file>
+        <file>khandaq_message_in.s16le.pcm</file>
+        <file>khandaq_message_out.s16le.pcm</file>
+        <file>khandaq_notification.s16le.pcm</file>
+        <file>khandaq_call_incoming.s16le.pcm</file>
+        <file>khandaq_call_waiting.s16le.pcm</file>
+        <file>khandaq_call_outgoing.s16le.pcm</file>
+        <file>khandaq_call_connected.s16le.pcm</file>
+        <file>khandaq_call_ended.s16le.pcm</file>
     </qresource>
 </RCC>

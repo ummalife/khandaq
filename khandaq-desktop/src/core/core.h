@@ -482,9 +482,11 @@ signals:
     /**
      * msgV3Id: KHANDAQ (0.2.57) the 32-byte id of a text that came with the msgV3 trailer, which
      * read receipts, edits, deletions and reactions point at; empty for a plain text.
+     * msgV3Time: KHANDAQ (sounds, 29.11.2026) the time the trailer says it was written, in seconds
+     * since 1970 by the sender's clock; 0 for a plain text.
      */
     void friendMessageReceived(uint32_t friendId, const QString& message, bool isAction,
-                               const QByteArray& msgV3Id);
+                               const QByteArray& msgV3Id, quint32 msgV3Time);
     void friendAdded(uint32_t friendId, const ToxPk& friendPk);
 
     void friendStatusChanged(uint32_t friendId, Status::Status status);

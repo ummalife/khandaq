@@ -307,6 +307,43 @@ Air::FileResume knownOffer(const ChatHistory* chatLog, const ToxFile& offer, Tox
                            here);
 }
 
+/** KHANDAQ (sounds, 29.11.2026): the file of a sound of docs/SOUNDS.md (IAudioSink::getSound). */
+IAudioSink::Sound sinkSound(Air::Sounds::Sound sound)
+{
+    using Air::Sounds::Sound;
+    switch (sound) {
+    case Sound::MessageIn:
+        return IAudioSink::Sound::MessageIn;
+    case Sound::MessageOut:
+        return IAudioSink::Sound::MessageOut;
+    case Sound::Notification:
+        return IAudioSink::Sound::NewMessage;
+    case Sound::CallIncoming:
+        return IAudioSink::Sound::IncomingCall;
+    case Sound::CallWaiting:
+        return IAudioSink::Sound::CallWaiting;
+    case Sound::CallOutgoing:
+        return IAudioSink::Sound::OutgoingCall;
+    case Sound::CallConnected:
+        return IAudioSink::Sound::CallConnected;
+    case Sound::CallEnded:
+        return IAudioSink::Sound::CallEnd;
+    case Sound::None:
+        break;
+    }
+    assert(false);
+    return IAudioSink::Sound::NewMessage;
+}
+
+/** Something of this kind came, for its sound (Widget::newMessageAlert). */
+Air::Sounds::Facts arrivalOf(Air::Sounds::Kind kind)
+{
+    Air::Sounds::Facts arrival;
+    arrival.event = Air::Sounds::Event::Arrived;
+    arrival.kind = kind;
+    return arrival;
+}
+
 } // namespace
 
 bool Widget::toxActivateEventHandler(const QByteArray& data, void* userData)
@@ -1492,11 +1529,13 @@ void Widget::setStatusMessage(const QString& statusMessage)
 }
 
 /**
- * @brief Plays a sound via the audioNotification AudioSink
+ * @brief Plays a sound once via the audioNotification AudioSink
  * @param sound Sound to play
- * @param loop if true, loop the sound until onStopNotification() is called
+ *
+ * KHANDAQ (sounds, 29.11.2026): the tones that loop while a call rings have a sink of their own
+ * (refreshCallTone).
  */
-void Widget::playNotificationSound(IAudioSink::Sound sound, bool loop)
+void Widget::playNotificationSound(IAudioSink::Sound sound)
 {
     if (!settings.getAudioOutDevEnabled()) {
         // don't try to play sounds if audio is disabled
@@ -1514,10 +1553,6 @@ void Widget::playNotificationSound(IAudioSink::Sound sound, bool loop)
     audioNotification->connectTo_finishedPlaying(this, [this](){ cleanupNotificationSound(); });
 
     audioNotification->playMono16Sound(sound);
-
-    if (loop) {
-        audioNotification->startLoop();
-    }
 }
 
 void Widget::cleanupNotificationSound()
@@ -1525,32 +1560,155 @@ void Widget::cleanupNotificationSound()
     audioNotification.reset();
 }
 
+void Widget::playChatSound(Air::Sounds::Facts facts)
+{
+    facts.inCall = callGoesOn();
+    facts.busy = core->getStatus() == Status::Status::Busy;
+    facts.notifyOn = settings.getNotify();
+    facts.notifySound = settings.getNotifySound();
+    facts.busySound = settings.getBusySound();
+    facts.inChatSounds = settings.getInChatSounds();
+    facts.sinceChatSoundMs = lastChatSound.isValid() ? lastChatSound.elapsed() : -1;
+    const Air::Sounds::Sound sound = Air::Sounds::soundFor(facts);
+    if (sound == Air::Sounds::Sound::None) {
+        return;
+    }
+    // The bursts are counted from what played (docs/SOUNDS.md, rule 4), and a send is none.
+    if (sound != Air::Sounds::Sound::MessageOut) {
+        lastChatSound.start();
+    }
+    playNotificationSound(sinkSound(sound));
+}
+
+void Widget::playCallChime(const Air::Sounds::Facts& facts)
+{
+    const Air::Sounds::Sound sound = Air::Sounds::soundFor(facts);
+    if (sound != Air::Sounds::Sound::None) {
+        playNotificationSound(sinkSound(sound));
+    }
+}
+
+bool Widget::callGoesOn() const
+{
+    if (!ringingCalls.isEmpty()) {
+        return true;
+    }
+    const CoreAV* const av = core->getAv();
+    for (const Friend* f : friendList->getAllFriends()) {
+        if (av->isCallStarted(f)) {
+            return true;
+        }
+    }
+    for (const Group* g : groupList->getAllGroups()) {
+        if (av->isCallStarted(g)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool Widget::callConnectedBesides(const ToxPk& friendPk) const
+{
+    const CoreAV* const av = core->getAv();
+    for (const Friend* f : friendList->getAllFriends()) {
+        if (f->getPublicKey() != friendPk && av->isCallActive(f)) {
+            return true;
+        }
+    }
+    for (const Group* g : groupList->getAllGroups()) {
+        if (av->isCallActive(g)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void Widget::refreshCallTone()
+{
+    // A call of theirs that rings here comes before ours that rings on their side.
+    ToxPk ringing;
+    bool theirs = false;
+    for (auto it = ringingCalls.cbegin(); it != ringingCalls.cend() && !theirs; ++it) {
+        if (it.value() || ringing.isEmpty()) {
+            ringing = it.key();
+            theirs = it.value();
+        }
+    }
+    if (ringing.isEmpty()) {
+        callTone.reset();
+        return;
+    }
+    Air::Sounds::Facts facts;
+    facts.event = theirs ? Air::Sounds::Event::CallRings : Air::Sounds::Event::CallDials;
+    facts.inCall = callConnectedBesides(ringing);
+    const IAudioSink::Sound tone = sinkSound(Air::Sounds::soundFor(facts));
+    if (callTone != nullptr && callToneSound == tone) {
+        return;
+    }
+    callTone.reset();
+    if (!settings.getAudioOutDevEnabled()) {
+        return;
+    }
+    callTone = audio.makeSink();
+    if (callTone == nullptr) {
+        qDebug() << "Failed to allocate AudioSink";
+        return;
+    }
+    callToneSound = tone;
+    callTone->playMono16Sound(tone);
+    callTone->startLoop();
+}
+
 void Widget::incomingNotification(uint32_t friendNum)
 {
     const auto& friendId = friendList->id2Key(friendNum);
-    newFriendMessageAlert(friendId, {}, false);
+    newFriendMessageAlert(friendId, {}, Air::Sounds::Kind::Call);
 
     // loop until call answered or rejected
-    playNotificationSound(IAudioSink::Sound::IncomingCall, true);
+    ringingCalls.insert(friendId, true);
+    refreshCallTone();
 }
 
-void Widget::outgoingNotification()
+void Widget::outgoingNotification(const ToxPk& friendPk)
 {
     // loop until call answered or rejected
-    playNotificationSound(IAudioSink::Sound::OutgoingCall, true);
+    ringingCalls.insert(friendPk, false);
+    refreshCallTone();
 }
 
-void Widget::onCallEnd()
+void Widget::onCallConnected()
 {
-    playNotificationSound(IAudioSink::Sound::CallEnd);
+    Air::Sounds::Facts facts;
+    facts.event = Air::Sounds::Event::CallConnected;
+    playCallChime(facts);
+}
+
+void Widget::onCallEnd(bool connected, bool outgoing)
+{
+    Air::Sounds::Facts facts;
+    facts.event = Air::Sounds::Event::CallEnded;
+    facts.connected = connected;
+    facts.outgoing = outgoing;
+    playCallChime(facts);
 }
 
 /**
  * @brief Widget::onStopNotification Stop the notification sound.
+ *
+ * KHANDAQ (sounds, 29.11.2026): of the call with the person; another one that rings goes on, with
+ * the tone that fits it now (refreshCallTone).
  */
-void Widget::onStopNotification()
+void Widget::onStopNotification(const ToxPk& friendPk)
 {
-    audioNotification.reset();
+    ringingCalls.remove(friendPk);
+    refreshCallTone();
+}
+
+void Widget::onSentByPerson()
+{
+    Air::Sounds::Facts facts;
+    facts.event = Air::Sounds::Event::Sent;
+    playChatSound(facts);
 }
 
 /**
@@ -1743,7 +1901,8 @@ void Widget::addFriend(uint32_t friendId, const ToxPk& friendPk)
         std::ignore = author;
         // The words the transcript shows: a reply without its markup, a form this version cannot
         // read in a sentence.
-        newFriendMessageAlert(friendPk, AirStrings::messageWords(message.content));
+        newFriendMessageAlert(friendPk, AirStrings::messageWords(message.content),
+                              Air::Sounds::Kind::Message, friendTextQueued);
     };
 
     auto notifyReceivedConnection =
@@ -1766,10 +1925,14 @@ void Widget::addFriend(uint32_t friendId, const ToxPk& friendPk)
     connect(newfriend, &Friend::statusChanged, this, &Widget::onFriendStatusChanged);
 
     connect(friendForm, &ChatForm::incomingNotification, this, &Widget::incomingNotification);
-    connect(friendForm, &ChatForm::outgoingNotification, this, &Widget::outgoingNotification);
-    connect(friendForm, &ChatForm::stopNotification, this, &Widget::onStopNotification);
+    connect(friendForm, &ChatForm::outgoingNotification, this,
+            [this, friendPk] { outgoingNotification(friendPk); });
+    connect(friendForm, &ChatForm::stopNotification, this,
+            [this, friendPk] { onStopNotification(friendPk); });
+    connect(friendForm, &ChatForm::callConnectedNotification, this, &Widget::onCallConnected);
     connect(friendForm, &ChatForm::endCallNotification, this, &Widget::onCallEnd);
     connect(friendForm, &ChatForm::rejectCall, this, &Widget::onRejectCall);
+    connect(friendForm, &GenericChatForm::sentByPerson, this, &Widget::onSentByPerson);
 
     connect(widget, &FriendWidget::newWindowOpened, this, &Widget::openNewDialog);
     connect(widget, &FriendWidget::chatroomWidgetClicked, this, &Widget::onChatroomWidgetClicked);
@@ -1846,6 +2009,8 @@ void Widget::onCoreFriendStatusChanged(int friendId, Status::Status status)
 
     auto const startedNegotiating = (newStatus == Status::Status::Negotiating && oldStatus != newStatus);
     if (startedNegotiating) {
+        // KHANDAQ (sounds, 29.11.2026): what they queued for us comes now (Air::Sounds::waitedInQueue).
+        friendConnectedAtMs.insert(friendPk, QDateTime::currentMSecsSinceEpoch());
         constexpr auto negotiationTimeoutMs = 1000;
         auto negotiateTimer = std::unique_ptr<QTimer>(new QTimer);
         negotiateTimer->setSingleShot(true);
@@ -2062,7 +2227,7 @@ void Widget::openDialog(GenericChatroomWidget* widget, bool newWindow)
 }
 
 void Widget::onFriendMessageReceived(uint32_t friendnumber, const QString& message, bool isAction,
-                                     const QByteArray& msgV3Id)
+                                     const QByteArray& msgV3Id, quint32 msgV3Time)
 {
     const auto& friendId = friendList->id2Key(friendnumber);
     Friend* f = friendList->findFriend(friendId);
@@ -2082,6 +2247,13 @@ void Widget::onFriendMessageReceived(uint32_t friendnumber, const QString& messa
         qDebug() << "Widget: a msgV3 text came again from friend" << friendnumber;
         return;
     }
+    // KHANDAQ (sounds, 29.11.2026): a text that waited in their queue while we were apart comes
+    // without a sound (docs/SOUNDS.md, rule 1), and counts and notifies as any other.
+    const QScopedValueRollback<bool> queued(
+        friendTextQueued,
+        Air::Sounds::waitedInQueue(static_cast<qint64>(msgV3Time) * 1000,
+                                   friendConnectedAtMs.value(friendId, 0),
+                                   QDateTime::currentMSecsSinceEpoch()));
     dispatcher->onMessageReceived(isAction, message, msgV3Id);
 }
 
@@ -2231,7 +2403,9 @@ void Widget::addGroupDialog(const Group* group, ContentDialog* dialog)
     emit widget->chatroomWidgetClicked(widget);
 }
 
-bool Widget::newFriendMessageAlert(const ToxPk& friendId, const QString& text, bool sound, QString filename, size_t filesize)
+bool Widget::newFriendMessageAlert(const ToxPk& friendId, const QString& text,
+                                   Air::Sounds::Kind kind, bool backlog, QString filename,
+                                   size_t filesize)
 {
     bool hasActive;
     QWidget* currentWindow;
@@ -2264,7 +2438,10 @@ bool Widget::newFriendMessageAlert(const ToxPk& friendId, const QString& text, b
 
     // "Mute" in the dossier: the message still counts as unread, without a sound or an alert.
     const bool muted = airLocal && airLocal->isMuted(friendId);
-    if (newMessageAlert(currentWindow, hasActive, sound, !muted)) {
+    Air::Sounds::Facts arrival = arrivalOf(kind);
+    arrival.backlog = backlog;
+    arrival.muted = muted;
+    if (newMessageAlert(currentWindow, hasActive, arrival, !muted)) {
         FriendWidget* widget = friendWidgets[friendId];
         f->setEventFlag(true);
         airSource->noteUnread(AirSource::friendEntryId(friendId));
@@ -2298,7 +2475,7 @@ bool Widget::newFriendMessageAlert(const ToxPk& friendId, const QString& text, b
 }
 
 bool Widget::newGroupMessageAlert(const GroupId& groupId, const ToxPk& authorPk,
-                                  const QString& message, bool notify)
+                                  const QString& message, bool notify, bool backlog)
 {
     bool hasActive;
     QWidget* currentWindow;
@@ -2318,7 +2495,14 @@ bool Widget::newGroupMessageAlert(const GroupId& groupId, const ToxPk& authorPk,
     // unread, without a sound, an alert or a notification.
     const bool muted =
         airLocal && (airLocal->isMuted(ToxPk(groupId.getByteArray())) || airLocal->isMuted(authorPk));
-    if (!newMessageAlert(currentWindow, hasActive, !muted, notify && !muted)) {
+    // KHANDAQ (sounds, 29.11.2026): ours, under the key of the profile or of the group, makes no
+    // sound, nor does what the history sync brought.
+    Air::Sounds::Facts arrival = arrivalOf(Air::Sounds::Kind::Message);
+    arrival.own = authorPk == core->getSelfPublicKey()
+                  || authorPk == core->getGroupSelfPublicKey(static_cast<int>(g->getId()));
+    arrival.backlog = backlog;
+    arrival.muted = muted;
+    if (!newMessageAlert(currentWindow, hasActive, arrival, notify && !muted)) {
         return false;
     }
 
@@ -2364,7 +2548,8 @@ bool Widget::friendReactionAlert(const ToxPk& friendPk, const QString& words)
     const bool hasActive = contentDialog != nullptr
                                ? contentDialogManager->isChatActive(friendPk)
                                : widget != nullptr && widget == activeChatroomWidget;
-    if (!newMessageAlert(currentWindow, hasActive)) {
+    // KHANDAQ (sounds, 29.11.2026): without a sound (docs/SOUNDS.md, rule 1).
+    if (!newMessageAlert(currentWindow, hasActive, arrivalOf(Air::Sounds::Kind::Reaction))) {
         return false;
     }
     if (QWidget* const front = bandWindow(this, settings.getNotify())) {
@@ -2392,7 +2577,7 @@ bool Widget::groupReactionAlert(const GroupId& groupId, const ToxPk& reactor, co
     const bool hasActive = contentDialog != nullptr
                                ? contentDialogManager->isChatActive(groupId)
                                : widget != nullptr && widget == activeChatroomWidget;
-    if (!newMessageAlert(currentWindow, hasActive)) {
+    if (!newMessageAlert(currentWindow, hasActive, arrivalOf(Air::Sounds::Kind::Reaction))) {
         return false;
     }
     if (QWidget* const front = bandWindow(this, settings.getNotify())) {
@@ -2510,11 +2695,18 @@ QString Widget::fromDialogType(DialogType type)
     return QString();
 }
 
-bool Widget::newMessageAlert(QWidget* currentWindow, bool isActive, bool sound, bool notify)
+bool Widget::newMessageAlert(QWidget* currentWindow, bool isActive, Air::Sounds::Facts arrival,
+                             bool notify)
 {
     bool inactiveWindow = isMinimized() || !currentWindow->isActiveWindow();
 
-    if (!inactiveWindow && isActive) {
+    // KHANDAQ (sounds, 29.11.2026): message_in in the chat in front, the notification sound with
+    // the notification anywhere else, or nothing (docs/SOUNDS.md, rules 1 and 3).
+    arrival.inFront = !inactiveWindow && isActive;
+    arrival.notified = notify;
+    playChatSound(arrival);
+
+    if (arrival.inFront) {
         return false;
     }
 
@@ -2523,21 +2715,12 @@ bool Widget::newMessageAlert(QWidget* currentWindow, bool isActive, bool sound, 
             currentWindow->show();
         }
 
-        if (settings.getNotify()) {
-            if (inactiveWindow) {
-                // A system notification says it already; without one the window asks for attention.
-                if (!systemNotificationShows()) {
-                    QApplication::alert(currentWindow);
-                }
-                eventFlag = true;
+        if (settings.getNotify() && inactiveWindow) {
+            // A system notification says it already; without one the window asks for attention.
+            if (!systemNotificationShows()) {
+                QApplication::alert(currentWindow);
             }
-            bool isBusy = core->getStatus() == Status::Status::Busy;
-            bool busySound = settings.getBusySound();
-            bool notifySound = settings.getNotifySound();
-
-            if (notifySound && sound && (!isBusy || busySound)) {
-                playNotificationSound(IAudioSink::Sound::NewMessage);
-            }
+            eventFlag = true;
         }
     }
 
@@ -2631,7 +2814,7 @@ void Widget::onFriendRequestReceived(const ToxPk& friendPk, const QString& messa
     if (!airLocal->addRequest(friendPk, shown)) {
         return;
     }
-    newMessageAlert(window(), isActiveWindow(), true, true);
+    newMessageAlert(window(), isActiveWindow(), arrivalOf(Air::Sounds::Kind::Request), true);
     // A notification of its own kind, as the card is a row of its own (E22).
     if (QWidget* const front = bandWindow(this, settings.getNotify())) {
         showRequestBand(front, shown);
@@ -2644,7 +2827,8 @@ void Widget::onFriendRequestReceived(const ToxPk& friendPk, const QString& messa
 void Widget::onFileReceiveRequested(const ToxFile& file)
 {
     const ToxPk& friendPk = friendList->id2Key(file.friendId);
-    newFriendMessageAlert(friendPk, {}, true, file.fileName, file.progress.getFileSize());
+    newFriendMessageAlert(friendPk, {}, Air::Sounds::Kind::Message, false, file.fileName,
+                          file.progress.getFileSize());
 }
 
 void Widget::updateFriendActivity(const Friend& frnd)
@@ -2749,6 +2933,10 @@ void Widget::removeConfirmedFriend(const ToxPk& friendPk)
 void Widget::dropFriend(Friend* f, bool fake)
 {
     const ToxPk friendPk = f->getPublicKey();
+    // KHANDAQ (sounds, 29.11.2026): a call of theirs that rings rings no more with them.
+    ringingCalls.remove(friendPk);
+    friendConnectedAtMs.remove(friendPk);
+    refreshCallTone();
     auto widget = friendWidgets[friendPk];
     widget->setAsInactiveChatroom();
     if (widget == activeChatroomWidget) {
@@ -2993,7 +3181,7 @@ void Widget::onGroupInviteReceived(const GroupInvite& inviteInfo)
         || airLocal->addInvite(friendPk, inviteInfo.getGroupName(), inviteInfo.getInvite()).isEmpty()) {
         return;
     }
-    newMessageAlert(window(), isActiveWindow(), true, true);
+    newMessageAlert(window(), isActiveWindow(), arrivalOf(Air::Sounds::Kind::Request), true);
     if (QWidget* const front = bandWindow(this, settings.getNotify())) {
         showInviteBand(front, *f, inviteInfo.getGroupName());
         return;
@@ -3269,16 +3457,24 @@ void Widget::onGroupPrivateMessageReceived(int groupnumber, const ToxPk& peerPk,
     addPrivateFeedEntry(groupId, peerPk, text, entry);
 
     const QSharedPointer<GroupChatForm> form = groupChatForms.value(groupId);
+    const bool muted = airLocal->isMuted(ToxPk(groupId.getByteArray())) || airLocal->isMuted(peerPk);
     if (form && form->isVisible() && form->isPrivateOpen(peerPk.toString())) {
-        // Read where it lands.
+        // Read where it lands. KHANDAQ (sounds, 29.11.2026): with message_in while its window is
+        // in front; nothing notifies of it.
+        const QWidget* const front = form->window();
+        Air::Sounds::Facts arrival = arrivalOf(Air::Sounds::Kind::Message);
+        arrival.muted = muted;
+        arrival.inFront = !front->isMinimized() && front->isActiveWindow();
+        arrival.notified = false;
+        playChatSound(arrival);
         return;
     }
-    if (airLocal->isMuted(ToxPk(groupId.getByteArray())) || airLocal->isMuted(peerPk)) {
+    if (muted) {
         return;
     }
     const QString name = group->resolveToxPk(peerPk);
     const QString key = peerPk.toString();
-    if (!newMessageAlert(window(), false, true, true)) {
+    if (!newMessageAlert(window(), false, arrivalOf(Air::Sounds::Kind::Message), true)) {
         return;
     }
     QWidget* const front = bandWindow(this, settings.getNotify());
@@ -3385,7 +3581,7 @@ void Widget::onGroupContactPacket(int groupnumber, const ToxPk& member, bool acc
         return;
     }
     // As a request: a card of its own kind, which says who they are in which group.
-    newMessageAlert(window(), isActiveWindow(), true, true);
+    newMessageAlert(window(), isActiveWindow(), arrivalOf(Air::Sounds::Kind::Request), true);
     const QString words =
         AirStrings::text(AirStrings::Text::GroupContactBand)
             .arg(memberName.trimmed().isEmpty() ? Air::unnamedAuthorName(memberKey) : memberName,
@@ -4466,7 +4662,8 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId)
         const bool alerted =
             newGroupMessageAlert(groupId, author, AirStrings::messageWords(message.content),
                                  Air::groupEntryNotifies(synced, isTargeted,
-                                                         settings.getGroupAlwaysNotify()));
+                                                         settings.getGroupAlwaysNotify()),
+                                 synced);
         // The row carries an @ until the group is opened (GroupChatroom::resetEventFlags).
         if (alerted && isTargeted) {
             if (Group* group = groupList->findGroup(groupId)) {
@@ -4515,6 +4712,7 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId)
                 entry.ours = true;
                 addPrivateFeedEntry(sentGroup, core->getSelfPublicKey(), text, entry);
             });
+    connect(form, &GenericChatForm::sentByPerson, this, &Widget::onSentByPerson);
     groupMessageDispatchers[groupId] = messageDispatcher;
     groupChatLogs[groupId] = chatHistory;
     groupWidgets[groupId] = widget;
@@ -5355,6 +5553,7 @@ void Widget::setupAir()
     notesForm =
         new NotesForm(*core, *notesChat, *notesLog, *notesDispatcher, *documentCache, *smileyPack,
                       settings, style, *messageBoxManager, *friendList, *groupList);
+    connect(notesForm, &GenericChatForm::sentByPerson, this, &Widget::onSentByPerson);
     airSource->watchNotes(*notesLog);
 
     connect(airController, &AirController::chatRequested, this, &Widget::openAirEntry);

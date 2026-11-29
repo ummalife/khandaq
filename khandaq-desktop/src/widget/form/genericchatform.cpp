@@ -804,8 +804,12 @@ void GenericChatForm::sendComposed()
     // clicked, and the words could not know which file they followed. An edit keeps the picture
     // waiting behind it (sendImageFromPreview) and saves the field alone.
     captionFile.clear();
+    // KHANDAQ (sounds, 29.11.2026): and one send, which says so once (personSent).
+    sending = true;
+    sendSaid = false;
     sendImageFromPreview();
     onSendTriggered();
+    sending = false;
     captionFile.clear();
 }
 
@@ -1254,6 +1258,17 @@ void GenericChatForm::fileReplySent()
     }
 }
 
+void GenericChatForm::personSent()
+{
+    // KHANDAQ (sounds, 29.11.2026): the picture of a Send and its words, its caption, are one send
+    // (docs/SOUNDS.md, rule 2).
+    if (sending && sendSaid) {
+        return;
+    }
+    sendSaid = true;
+    emit sentByPerson();
+}
+
 void GenericChatForm::onSendTriggered()
 {
     if (!canSendNow()) {
@@ -1305,6 +1320,7 @@ void GenericChatForm::onSendTriggered()
     } else {
         messageDispatcher.sendCaption(isAction, msg, captionFile);
     }
+    personSent();
 }
 
 

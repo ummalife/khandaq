@@ -1533,6 +1533,13 @@ void AirSettingsPage::buildNotifications()
         sound, words(Text::SettingsBusySound), nullptr, [this] { return settings.getBusySound(); },
         [this](bool on) { settings.setBusySound(on); },
         [this] { return settings.getNotify() && settings.getNotifySound(); });
+    // KHANDAQ (sounds, 29.11.2026): message_in and message_out (docs/SOUNDS.md), under Sound as
+    // every chat sound is.
+    switchRow(
+        sound, words(Text::SettingsInChatSounds), words(Text::SettingsInChatSoundsDetail),
+        [this] { return settings.getInChatSounds(); },
+        [this](bool on) { settings.setInChatSounds(on); },
+        [this] { return settings.getNotify() && settings.getNotifySound(); });
 
     QVBoxLayout* const groups =
         group(page, words(Text::SettingsGroupsTitle), QStringLiteral("groups"));

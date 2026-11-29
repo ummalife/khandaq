@@ -1021,12 +1021,16 @@ void Core::onFriendMessage(Tox* tox, uint32_t friendId, Tox_Message_Type type, c
     // shows it delivered only then. So every text with an id gets one, a text that came again too.
     Core* const corePtr = static_cast<Core*>(core);
     QByteArray msgV3Id;
-    const QByteArray text = MsgV3::textOf(cMessage, cMessageSize, &msgV3Id, nullptr);
+    // KHANDAQ (sounds, 29.11.2026): and the time it was written, by which a text that waited in
+    // the person's queue comes without a sound (Air::Sounds::waitedInQueue).
+    quint32 msgV3Time = 0;
+    const QByteArray text = MsgV3::textOf(cMessage, cMessageSize, &msgV3Id, &msgV3Time);
     if (!msgV3Id.isEmpty()) {
         corePtr->sendHighLevelAck(friendId, msgV3Id);
     }
     const bool isAction = (type == TOX_MESSAGE_TYPE_ACTION);
-    emit corePtr->friendMessageReceived(friendId, ToxString(text).getQString(), isAction, msgV3Id);
+    emit corePtr->friendMessageReceived(friendId, ToxString(text).getQString(), isAction, msgV3Id,
+                                        msgV3Time);
 }
 
 void Core::onFriendNameChange(Tox* tox, uint32_t friendId, const uint8_t* cName, size_t cNameSize, void* core)

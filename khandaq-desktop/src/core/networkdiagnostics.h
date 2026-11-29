@@ -2,6 +2,7 @@
 
 #include <QByteArray>
 #include <QString>
+#include <QStringList>
 
 #include <vector>
 
@@ -86,12 +87,25 @@ public:
         /** The relays whose handshake might still have been on its way when it began. */
         int settling = 0;
         int resting = 0;
+        /**
+         * KHANDAQ (30.11.2026, C2, docs/NETWORK.md rule 16): how many relays toxcore dropped for
+         * stalling when the pass began, and the first 8 digits of the key of each it named; -1 for
+         * a pass that asked for no drop, the node being online.
+         */
+        int dropped = -1;
+        QStringList droppedKeys;
     };
     /** The passes "Copy diagnostics" keeps: the last ones, enough to see how they are paced. */
     static constexpr int keptPasses = 12;
     static void recordPass(const PassRecord& pass);
     /** The last keptPasses passes, the oldest first. */
     static std::vector<PassRecord> recentPasses();
+    /**
+     * KHANDAQ (30.11.2026, C2): what a pass dropped, as its line in the log and in "Copy
+     * diagnostics" ends: " dropped=2 dropped_keys=1A2B3C4D,5E6F7A8B", " dropped=0", and nothing for
+     * a pass that asked for no drop.
+     */
+    static QString droppedOf(const PassRecord& pass);
 
     /** A relay toxcore reports connected, as "Copy diagnostics" says it: never its address. */
     struct DiagnosedRelay
@@ -149,8 +163,9 @@ public:
      * clipboard, for support, in the format the three clients share (sections of key=value lines,
      * as NetworkDiagnosticsReport on Android): the app and its versions, the node's state, its
      * transport and proxy, the restricted-network mode, the relays connected with their tier and
-     * port, and the last passes with their timings. States and counts only, never an address, a key
-     * or a name; nothing is sent.
+     * port, and the last passes with their timings. States and counts only, never an address, a
+     * whole key or a name: a relay a pass dropped goes by the first 8 digits of its key, as the
+     * logs name keys (C2). Nothing is sent.
      */
     static QString diagnosticsReport(const Diagnostics& now);
     /** A span as the report says it: "45s", "3m10s", "1h02m", "2d03h"; "unknown" when negative. */

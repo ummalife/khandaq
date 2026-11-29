@@ -45,6 +45,7 @@ private slots:
     void diagnosticsSayTheNetworkButNoAddress();
     void diagnosticsOfANodeOnlineOrJustStarted();
     void theRestrictedModeAndItsSlowPassesAreSaid();
+    void aPassSaysTheRelaysItDropped();
     void onlyTheLastPassesAreKept();
     void spansAreShort();
     void theAppIsDescribed();
@@ -402,6 +403,49 @@ void TestNetworkDiagnostics::theRestrictedModeAndItsSlowPassesAreSaid()
                                           "took_ms=0 udp=6/6 relays_added=4 connected=0 "
                                           "settling=0 resting=0\n")),
              qPrintable(said));
+}
+
+/**
+ * KHANDAQ (30.11.2026, C2, docs/NETWORK.md rule 16): an offline pass first has toxcore drop the
+ * relays that keep stalling. Its line says how many it dropped, and names them by the first 8
+ * digits of their keys, as the logs do; a pass of a node online asks for no drop, and says none.
+ */
+void TestNetworkDiagnostics::aPassSaysTheRelaysItDropped()
+{
+    NetworkDiagnostics::Diagnostics now;
+    now.nowWallMs = QDateTime(QDate(2026, 11, 30), QTime(9, 0), Qt::UTC).toMSecsSinceEpoch();
+    NetworkDiagnostics::PassRecord online;
+    online.wallMs = now.nowWallMs - 45 * 1000;
+    online.reason = QStringLiteral("manual");
+    NetworkDiagnostics::PassRecord none;
+    none.wallMs = now.nowWallMs - 30 * 1000;
+    none.reason = QStringLiteral("offline");
+    none.dropped = 0;
+    NetworkDiagnostics::PassRecord two = none;
+    two.wallMs = now.nowWallMs - 15 * 1000;
+    two.dropped = 2;
+    two.droppedKeys = QStringList{QStringLiteral("1A2B3C4D"), QStringLiteral("5E6F7A8B")};
+    now.passes = {online, none, two};
+    const QString said = NetworkDiagnostics::diagnosticsReport(now);
+    QVERIFY2(said.contains(QStringLiteral("\npass=08:59:15 gap=- kind=full reason=manual took_ms=0 "
+                                          "udp=0/0 relays_added=0 connected=0 settling=0 "
+                                          "resting=0\n")),
+             qPrintable(said));
+    QVERIFY2(said.contains(QStringLiteral("\npass=08:59:30 gap=15s kind=full reason=offline "
+                                          "took_ms=0 udp=0/0 relays_added=0 connected=0 "
+                                          "settling=0 resting=0 dropped=0\n")),
+             qPrintable(said));
+    QVERIFY2(said.contains(QStringLiteral("\npass=08:59:45 gap=15s kind=full reason=offline "
+                                          "took_ms=0 udp=0/0 relays_added=0 connected=0 "
+                                          "settling=0 resting=0 dropped=2 "
+                                          "dropped_keys=1A2B3C4D,5E6F7A8B\n")),
+             qPrintable(said));
+    QVERIFY(!said.contains(QRegularExpression(QStringLiteral("[0-9A-Fa-f]{32}"))));
+    // The line of the pass in the log ends as its line here does.
+    QCOMPARE(NetworkDiagnostics::droppedOf(two),
+             QStringLiteral(" dropped=2 dropped_keys=1A2B3C4D,5E6F7A8B"));
+    QCOMPARE(NetworkDiagnostics::droppedOf(none), QStringLiteral(" dropped=0"));
+    QVERIFY(NetworkDiagnostics::droppedOf(online).isEmpty());
 }
 
 void TestNetworkDiagnostics::onlyTheLastPassesAreKept()

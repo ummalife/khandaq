@@ -111,6 +111,11 @@ qint64 monotonicMs()
 // the time changeNetwork holds a second start over back.
 constexpr int wakeDelayMs = 2000;
 
+// KHANDAQ (30.11.2026, C2, docs/NETWORK.md rule 16): a pass learns the keys of at most this many of
+// the relays toxcore drops at once, several times the relays of a node list. toxcore counts those
+// beyond, which then do not rest: the passes take them for relays that dropped (rule 12).
+constexpr uint32_t droppedRelaysKnown = 64;
+
 // 0.2.56: while files go into groups, the loop turns this often, as for the files of a friend
 // (CoreFile::corefileIterationInterval), and their progress is told this often.
 constexpr unsigned groupFileTurnMs = 10;
@@ -451,6 +456,13 @@ void Core::setRoutes(NetworkLook::SourceToward sourceToward)
     networkLook = NetworkLook(std::move(sourceToward));
 }
 
+void Core::setRelayStalls(RelayStalls stalls)
+{
+    assert(!coreThread->isRunning());
+    assert(stalls.drop && stalls.forget);
+    relayStalls = std::move(stalls);
+}
+
 const CoreAV* Core::getAv() const
 {
     return av;
@@ -721,7 +733,13 @@ void Core::reconnect()
 
 void Core::startPassesOver(qint64 nowMs, bool newNetwork)
 {
+    ASSERT_CORE_THREAD;
     bootstrapPlanner.startOver(nowMs, newNetwork);
+    // KHANDAQ (30.11.2026, C2, docs/NETWORK.md rule 19): another network or a sleep breaks every
+    // socket at once, which says nothing of any relay, and Connect again starts over in full:
+    // toxcore forgets every stall, counts none for 60 s and pings the connected relays at its next
+    // turn.
+    relayStalls.forget(tox.get());
 }
 
 void Core::systemWoke()
@@ -969,13 +987,18 @@ void Core::bootstrapDht(const QString& reason)
         return;
     }
     passNodes = nodes;
-    const std::vector<BootstrapPlanner::Link> links = connectedRelays();
     BootstrapPlanner::Options options;
     options.ipv6 = toxIpv6;
     options.fastOnly = fastOnly;
     options.ipv6Only = ipv6OnlyPasses();
     options.online = tox_self_get_connection_status(tox.get()) != TOX_CONNECTION_NONE;
     options.proxied = toxProxy != QLatin1String("none");
+    // KHANDAQ (30.11.2026, C2, docs/NETWORK.md rule 16): offline, before the report is read: what
+    // toxcore drops is gone from it, and the pass is planned without it.
+    if (BootstrapPlanner::dropsStalledRelays(options)) {
+        dropStalledRelays(nodes, &record);
+    }
+    const std::vector<BootstrapPlanner::Link> links = connectedRelays();
     const BootstrapPlanner::Pass pass = bootstrapPlanner.plan(nodes, links, options, monotonicMs());
     record.connected = static_cast<int>(links.size());
     record.settling = pass.settling;
@@ -1001,18 +1024,39 @@ void Core::bootstrapDht(const QString& reason)
     }
     record.tookMs = took.elapsed();
     NetworkDiagnostics::recordPass(record);
-    // Counts only: the log for support names no address. A slow pass is followed by the next
-    // slow one, unless something brings the passes back to full speed.
+    // Counts only: the log for support names no address, and a dropped relay by the first digits
+    // of its key. A slow pass is followed by the next slow one, unless something brings the passes
+    // back to full speed.
     NetworkDiagnostics::logEvent(
         QStringLiteral("bootstrap_pass"),
-        QStringLiteral("n=%1 reason=%2 kind=%3 udp=%4 relays=%5 resting=%6 next_in_ms=%7")
+        QStringLiteral("n=%1 reason=%2 kind=%3 udp=%4 relays=%5 resting=%6 next_in_ms=%7%8")
             .arg(pass.number)
             .arg(reason)
             .arg(fastOnly ? QStringLiteral("fast") : QStringLiteral("full"))
             .arg(pass.udp.size())
             .arg(pass.relays.size())
             .arg(pass.resting)
-            .arg(fastOnly ? restrictedMode.nextSlowPassInMs(monotonicMs()) : nextBootstrapMs));
+            .arg(fastOnly ? restrictedMode.nextSlowPassInMs(monotonicMs()) : nextBootstrapMs)
+            .arg(NetworkDiagnostics::droppedOf(record)));
+}
+
+void Core::dropStalledRelays(const QList<DhtServer>& nodes,
+                             NetworkDiagnostics::PassRecord* record)
+{
+    std::vector<uint8_t> keys(static_cast<size_t>(droppedRelaysKnown) * TOX_PUBLIC_KEY_SIZE);
+    const uint32_t dropped = relayStalls.drop(tox.get(), keys.data(), droppedRelaysKnown);
+    std::vector<ToxPk> listed;
+    for (uint32_t i = 0; i < std::min(dropped, droppedRelaysKnown); ++i) {
+        const ToxPk key(keys.data() + static_cast<size_t>(i) * TOX_PUBLIC_KEY_SIZE);
+        record->droppedKeys << key.toString().left(8);
+        // The relays toxcore took from friends are none of the passes', which never add them.
+        const auto isKey = [&key](const DhtServer& node) { return node.publicKey == key; };
+        if (std::any_of(nodes.cbegin(), nodes.cend(), isKey)) {
+            listed.push_back(key);
+        }
+    }
+    bootstrapPlanner.dropped(listed, monotonicMs());
+    record->dropped = static_cast<int>(dropped);
 }
 
 void Core::onFriendRequest(Tox* tox, const uint8_t* cFriendPk, const uint8_t* cMessage,

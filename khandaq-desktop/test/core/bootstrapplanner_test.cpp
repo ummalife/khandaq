@@ -111,6 +111,9 @@ private slots:
     void handshakesOfTheNetworkBeforeLeaveTheBudget();
     void aWakeStartsOverAtMostOncePerFiveMinutes();
     void aDesktopWakeStartsOverAsANewNetworkEveryTime();
+    void onlineNoPassDropsTheRelaysThatStall();
+    void aDroppedRelayRestsFiveMinutesAndIsNotWaitedFor();
+    void aDroppedRelayFailsTwoPassesAgainBeforeItRests();
     void aRelayIsJudgedFifteenSecondsAfterItsAdd();
     void tierOrderWithTheFastSetFirst();
     void aListWithoutFastNodesGetsAFastSet();
@@ -614,6 +617,95 @@ void TestBootstrapPlanner::aDesktopWakeStartsOverAsANewNetworkEveryTime()
     const std::vector<Link> three{linkTo(ip(1), 443), linkTo(ip(2), 443), linkTo(ip(3), 443)};
     planner.startOver(2000, true);
     QVERIFY(planner.plan(nodes, three, online, 2000).relays.empty());
+}
+
+void TestBootstrapPlanner::onlineNoPassDropsTheRelaysThatStall()
+{
+    // KHANDAQ (30.11.2026, C2, docs/NETWORK.md rule 16): offline, every pass first has toxcore drop
+    // the relays that keep stalling, a slow pass of the restricted-network mode too. Online none
+    // does: friends ride on those relays, and toxcore's own reconnect is right then.
+    BootstrapPlanner::Options offline;
+    QVERIFY(BootstrapPlanner::dropsStalledRelays(offline));
+    BootstrapPlanner::Options slow;
+    slow.fastOnly = true;
+    QVERIFY(BootstrapPlanner::dropsStalledRelays(slow));
+    BootstrapPlanner::Options online;
+    online.online = true;
+    QVERIFY(!BootstrapPlanner::dropsStalledRelays(online));
+    online.fastOnly = true;
+    QVERIFY(!BootstrapPlanner::dropsStalledRelays(online));
+}
+
+void TestBootstrapPlanner::aDroppedRelayRestsFiveMinutesAndIsNotWaitedFor()
+{
+    // KHANDAQ (30.11.2026, C2, docs/NETWORK.md rule 17): toxcore dropped two relays that kept
+    // stalling, one the last pass found connected and one on its way as far as a pass knows. Each
+    // rests 5 minutes from then, as one that failed 2 passes, and no pass waits for either: toxcore
+    // holds them no more. Then each comes back on its next address.
+    const QList<DhtServer> nodes{node(1, Tier::Ru, 64500, ip(1), QString(), {443, 3389}),
+                                 node(2, Tier::Other, 64501, ip(2), QString(), {443}),
+                                 node(3, Tier::Hosting, 64502, ip(3), QString(), {443})};
+    BootstrapPlanner planner;
+    BootstrapPlanner::Options offline;
+    QCOMPARE(planner.plan(nodes, {}, offline, 0).relays.size(), size_t{3});
+    QCOMPARE(planner.plan(nodes, {linkTo(ip(1), 443)}, offline, 1000).settling, 2);
+    const qint64 droppedAtMs = 2000;
+    planner.dropped({nodes[0].publicKey, nodes[1].publicKey}, droppedAtMs);
+    const Pass next = planner.plan(nodes, {}, offline, droppedAtMs);
+    QCOMPARE(next.settling, 1);
+    QCOMPARE(next.resting, 2);
+    QVERIFY(next.relays.empty());
+
+    // From then on the node is online through the third: no pass takes a resting relay early
+    // (rule 11 is for a node offline).
+    BootstrapPlanner::Options online;
+    online.online = true;
+    const std::vector<Link> third{linkTo(ip(3), 443)};
+    const qint64 restEndMs = droppedAtMs + BootstrapPlanner::restMs;
+    const Pass resting = planner.plan(nodes, third, online, restEndMs - 1);
+    QVERIFY(resting.relays.empty());
+    QCOMPARE(resting.resting, 2);
+    const Pass rested = planner.plan(nodes, third, online, restEndMs);
+    QCOMPARE(rested.resting, 0);
+    QCOMPARE(relaysOf(rested), (QStringList{QStringLiteral("198.51.100.1 3389"),
+                                            QStringLiteral("198.51.100.2 443")}));
+}
+
+void TestBootstrapPlanner::aDroppedRelayFailsTwoPassesAgainBeforeItRests()
+{
+    // KHANDAQ (30.11.2026, C2, docs/NETWORK.md rule 17): the rest of a dropped relay is that of one
+    // that failed 2 passes, so a failure before it is forgotten: after the rest the relay rests
+    // again only once it failed 2 passes anew.
+    const QList<DhtServer> nodes{node(1, Tier::Ru, 64500, ip(1), QString(), {443, 3389}),
+                                 node(2, Tier::Other, 64501, ip(2), QString(), {443})};
+    // The second is connected all along and the node online through it: no pass takes a resting
+    // relay (rule 11 is for a node offline).
+    const std::vector<Link> links{linkTo(ip(2), 443)};
+    BootstrapPlanner planner;
+    BootstrapPlanner::Options online;
+    online.online = true;
+    qint64 now = 0;
+    QCOMPARE(relaysOf(planner.plan(nodes, links, online, now)),
+             QStringList{QStringLiteral("198.51.100.1 443")});
+    // It failed a pass, and is added again on its next port.
+    now += afterJudging;
+    QCOMPARE(relaysOf(planner.plan(nodes, links, online, now)),
+             QStringList{QStringLiteral("198.51.100.1 3389")});
+    // toxcore connected it meanwhile, and dropped it for stalling.
+    now += 10 * 1000;
+    planner.dropped({nodes[0].publicKey}, now);
+    now += BootstrapPlanner::restMs;
+    QCOMPARE(relaysOf(planner.plan(nodes, links, online, now)),
+             QStringList{QStringLiteral("198.51.100.1 443")});
+    // One failure after the rest is not two: it goes on to its next port.
+    now += afterJudging;
+    const Pass once = planner.plan(nodes, links, online, now);
+    QCOMPARE(once.resting, 0);
+    QCOMPARE(relaysOf(once), QStringList{QStringLiteral("198.51.100.1 3389")});
+    now += afterJudging;
+    const Pass twice = planner.plan(nodes, links, online, now);
+    QCOMPARE(twice.resting, 1);
+    QVERIFY(twice.relays.empty());
 }
 
 void TestBootstrapPlanner::aRelayIsJudgedFifteenSecondsAfterItsAdd()

@@ -262,6 +262,24 @@ bool BootstrapPlanner::wake(qint64 nowMs)
     return true;
 }
 
+bool BootstrapPlanner::dropsStalledRelays(const Options& options)
+{
+    return !options.online;
+}
+
+void BootstrapPlanner::dropped(const std::vector<ToxPk>& keys, qint64 nowMs)
+{
+    for (const ToxPk& key : keys) {
+        Relay& relay = relays[key.toString()];
+        // Neither judged later nor taken at the next pass for one that dropped, which toxcore
+        // connects again by itself (rule 12). Its turn of addresses goes on.
+        relay.addedAtMs = -1;
+        relay.linked = false;
+        relay.failures = 0;
+        relay.restsUntilMs = nowMs + restMs;
+    }
+}
+
 BootstrapPlanner::Pass BootstrapPlanner::plan(const QList<DhtServer>& nodes,
                                               const std::vector<Link>& links,
                                               const Options& options, qint64 nowMs)

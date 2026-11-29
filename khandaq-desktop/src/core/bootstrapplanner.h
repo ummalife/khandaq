@@ -47,7 +47,8 @@
  *   whatever the network.
  * - At most 6 new relays a pass, at most 2 of one network (ASN), the handshakes still on their way
  *   included; a node without an ASN, such as one of a user's list, is a network of its own.
- * - A relay that failed 2 passes in a row rests for 5 minutes.
+ * - A relay that failed 2 passes in a row rests for 5 minutes, and so does one toxcore dropped for
+ *   stalling (30.11.2026, C2), which no pass waits for.
  * - Liveness (28.11.2026): online, a pass adds no relay beside 3 connected; offline it still adds
  *   up to 2, from networks none of the connected ones is in, which count no failure and come in
  *   turn. Offline a pass never ends without a TCP candidate, and one taken so that fails rests
@@ -182,6 +183,21 @@ public:
      * wakeStartOverMs; the caller asks for a pass at once either way. True when it started over.
      */
     bool wake(qint64 nowMs);
+    /**
+     * KHANDAQ (30.11.2026, C2, docs/NETWORK.md rule 16): whether a pass first has toxcore drop the
+     * relays that keep stalling (tox_khandaq_drop_stalled_tcp_relays), before it reads the report
+     * of the relays and is planned: while the node is offline, the slow passes of the
+     * restricted-network mode too. Online, friends ride on those relays, and toxcore's own
+     * reconnect is right then.
+     */
+    static bool dropsStalledRelays(const Options& options);
+    /**
+     * KHANDAQ (30.11.2026, C2, rule 17): the relays toxcore dropped for stalling, by their keys, at
+     * nowMs. Each rests restMs from then on, as one that failed failedPassesBeforeRest passes, and
+     * is not waited for (rule 12): toxcore holds it no more, so it is neither on its way nor
+     * connected. Its next add takes its next address (rule 2).
+     */
+    void dropped(const std::vector<ToxPk>& keys, qint64 nowMs);
 
     /** Whether a node can be a TCP relay: the list says TCP works and names a port. */
     static bool isRelay(const DhtServer& node);

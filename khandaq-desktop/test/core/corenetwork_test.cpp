@@ -33,8 +33,10 @@
 #include <QStringList>
 #include <QtTest/QtTest>
 
+#include <algorithm>
 #include <memory>
 #include <utility>
+#include <vector>
 
 namespace {
 constexpr int passTimeoutMs = 10000;
@@ -79,6 +81,50 @@ int timesLoggedAfter(const QString& mark, const QString& event, const QString& w
         }
     }
     return times;
+}
+
+/**
+ * KHANDAQ (30.11.2026, C2): whether events came after the mark in the order given, each of its kind
+ * and with its words.
+ */
+bool loggedInTurn(const QString& mark, const QList<QPair<QString, QString>>& events)
+{
+    const QStringList lines = NetworkDiagnostics::eventLogSnapshot().split(QLatin1Char('\n'));
+    bool after = false;
+    int next = 0;
+    for (const QString& line : lines) {
+        if (!after) {
+            after = line.endsWith(QStringLiteral("[test] ") + mark);
+        } else if (next < events.size()
+                   && line.contains(QLatin1Char('[') + events[next].first + QStringLiteral("] "))
+                   && line.contains(events[next].second)) {
+            ++next;
+        }
+    }
+    return next == events.size();
+}
+
+/**
+ * KHANDAQ (30.11.2026, C2): toxcore's calls on the relays that stall, as a test makes them
+ * (Core::setRelayStalls). Each is logged, and every drop names these keys, of relays that keep
+ * stalling.
+ */
+Core::RelayStalls stallsDropping(const std::vector<ToxPk>& stalling)
+{
+    Core::RelayStalls stalls;
+    stalls.drop = [stalling](Tox*, uint8_t* keys, uint32_t maxKeys) -> uint32_t {
+        NetworkDiagnostics::logEvent(QStringLiteral("test_stalls"), QStringLiteral("drop"));
+        const uint32_t count = static_cast<uint32_t>(stalling.size());
+        for (uint32_t i = 0; i < std::min(count, maxKeys); ++i) {
+            std::copy_n(stalling[i].getData(), ToxPk::size,
+                        keys + static_cast<size_t>(i) * ToxPk::size);
+        }
+        return count;
+    };
+    stalls.forget = [](Tox*) {
+        NetworkDiagnostics::logEvent(QStringLiteral("test_stalls"), QStringLiteral("forget"));
+    };
+    return stalls;
 }
 
 /** KHANDAQ (29.11.2026): the last pass that ran for the reason, of those the diagnostics keep. */
@@ -162,15 +208,20 @@ private slots:
     void aWakeLooksTheNamesOfTheListUpAgain();
     void aWakeGivesWayToAChangeOfNetworkInItsTwoSeconds();
     void signsWithinAMinuteOfAWakeAreThatWake();
+    void anOfflinePassDropsTheRelaysThatStallFirst();
+    void startingOverForgetsTheStallsOfTheRelays();
+    void aWakeForgetsTheStallsOfTheRelays();
     void aProxyIsLoggedByItsKindAlone();
 
 private:
     /**
      * A core on the node list that runs, after the first pass of its loop; on the routes given,
-     * else on the system's.
+     * else on the system's; with the calls on the relays that stall given (KHANDAQ, 30.11.2026,
+     * C2), else toxcore's.
      */
     ToxCorePtr startedCore(IBootstrapListGenerator& list,
-                           NetworkLook::SourceToward routes = NetworkLook::SourceToward());
+                           NetworkLook::SourceToward routes = NetworkLook::SourceToward(),
+                           Core::RelayStalls stalls = Core::RelayStalls());
 
     MockSettings settings;
     MockBootstrapListGenerator nodes;
@@ -185,7 +236,7 @@ void TestCoreNetwork::initTestCase()
 }
 
 ToxCorePtr TestCoreNetwork::startedCore(IBootstrapListGenerator& list,
-                                        NetworkLook::SourceToward routes)
+                                        NetworkLook::SourceToward routes, Core::RelayStalls stalls)
 {
     const QString mark = markLog();
     Core::ToxCoreErrors error = Core::ToxCoreErrors::FAILED_TO_START;
@@ -195,6 +246,9 @@ ToxCorePtr TestCoreNetwork::startedCore(IBootstrapListGenerator& list,
     }
     if (routes) {
         core->setRoutes(std::move(routes));
+    }
+    if (stalls.drop) {
+        core->setRelayStalls(std::move(stalls));
     }
     core->start();
     if (!QTest::qWaitFor(
@@ -337,8 +391,8 @@ void TestCoreNetwork::aWakeStartsOverAsOnANewNetwork()
     // the same network, so a wake of the phones would not start them over again for 5 minutes,
     // and the relay of the first pass stays on its way. The system's word that the computer woke
     // starts them over all the same, 2 s later and as on a new network: from pass 0, and that
-    // relay, whose socket the sleep broke, out of the budget. The forget of the stalls of the
-    // relays (rule 19) comes with C2.
+    // relay, whose socket the sleep broke, out of the budget. It forgets the stalls of the relays
+    // too (rule 19, aWakeForgetsTheStallsOfTheRelays).
     Routes routes;
     routes.route(QStringLiteral("127.0.0.1"), QStringLiteral("192.168.1.20"));
     const ToxCorePtr core = startedCore(nodes, routes.sourceToward());
@@ -461,6 +515,126 @@ void TestCoreNetwork::signsWithinAMinuteOfAWakeAreThatWake()
     QCOMPARE(timesLoggedAfter(mark, QStringLiteral("bootstrap_pass"),
                               QStringLiteral(" reason=wake ")),
              startedOver ? 1 : 0);
+}
+
+void TestCoreNetwork::anOfflinePassDropsTheRelaysThatStallFirst()
+{
+    // KHANDAQ (30.11.2026, C2, docs/NETWORK.md rules 16 and 17): every pass of a node offline first
+    // has toxcore drop the relays that keep stalling, and is planned after that. Here toxcore drops
+    // the first relay of the list at every pass, and one it took from a friend: the first rests
+    // and is not waited for, so the first pass adds the second alone; the friend's, which no pass
+    // adds, does not count as resting. The log and "Copy diagnostics" name both by the first 8
+    // digits of their keys.
+    DhtServer stalling = listed(9, DhtServer::Tier::Ru, QStringLiteral("127.0.0.9"));
+    stalling.publicKey = ToxPk(QStringLiteral("A1B2C3D4") + QString(56, QLatin1Char('0')));
+    const ToxPk friends(QStringLiteral("E5F6A7B8") + QString(56, QLatin1Char('0')));
+    MockBootstrapListGenerator list;
+    list.setBootstrapNodes(
+        {stalling, listed(10, DhtServer::Tier::Other, QStringLiteral("127.0.0.10"))});
+    const QString started = markLog();
+    const ToxCorePtr core = startedCore(list, NetworkLook::SourceToward(),
+                                        stallsDropping({stalling.publicKey, friends}));
+    if (!core) {
+        QFAIL("The core did not start");
+    }
+    const NetworkDiagnostics::PassRecord start = lastPass(QStringLiteral("start"));
+    QCOMPARE(start.dropped, 2);
+    QCOMPARE(start.droppedKeys,
+             (QStringList{QStringLiteral("A1B2C3D4"), QStringLiteral("E5F6A7B8")}));
+    QCOMPARE(start.resting, 1);
+    QCOMPARE(start.relaysAdded, 1);
+    QVERIFY(loggedInTurn(started, {{QStringLiteral("test_stalls"), QStringLiteral("drop")},
+                                   {QStringLiteral("bootstrap_pass"),
+                                    QStringLiteral(" reason=start ")}}));
+    QVERIFY(loggedAfter(started, QStringLiteral("bootstrap_pass"),
+                        QStringLiteral(" dropped=2 dropped_keys=A1B2C3D4,E5F6A7B8")));
+
+    // Connect again starts over, which ends every rest. The drop of its pass comes after that, so
+    // the first rests again, and the pass waits for the second, still on its way.
+    const QString manual = markLog();
+    QVERIFY(QMetaObject::invokeMethod(core.get(), &Core::reconnect, Qt::QueuedConnection));
+    QTRY_VERIFY_WITH_TIMEOUT(loggedAfter(manual, QStringLiteral("bootstrap_pass"),
+                                         QStringLiteral(" reason=manual ")),
+                             passTimeoutMs);
+    if (loggedAfter(started, QStringLiteral("network_changed"), QString())) {
+        QSKIP("The system told of another network meanwhile, which started the passes over");
+    }
+    const NetworkDiagnostics::PassRecord again = lastPass(QStringLiteral("manual"));
+    QCOMPARE(again.dropped, 2);
+    QCOMPARE(again.resting, 1);
+    QCOMPARE(again.settling, 1);
+    QCOMPARE(again.relaysAdded, 0);
+}
+
+void TestCoreNetwork::startingOverForgetsTheStallsOfTheRelays()
+{
+    // KHANDAQ (30.11.2026, C2, docs/NETWORK.md rule 19): Connect again and another network start
+    // the passes over, and toxcore forgets the stalls of the relays before the pass that comes
+    // with them. A change of the configuration on the same network starts nothing over and
+    // forgets nothing.
+    Routes routes;
+    routes.route(QStringLiteral("127.0.0.1"), QStringLiteral("192.168.1.20"));
+    const ToxCorePtr core = startedCore(nodes, routes.sourceToward(), stallsDropping({}));
+    if (!core) {
+        QFAIL("The core did not start");
+    }
+    const QString manual = markLog();
+    QVERIFY(QMetaObject::invokeMethod(core.get(), &Core::reconnect, Qt::QueuedConnection));
+    QTRY_VERIFY_WITH_TIMEOUT(loggedAfter(manual, QStringLiteral("bootstrap_pass"),
+                                         QStringLiteral(" reason=manual ")),
+                             passTimeoutMs);
+    QVERIFY(loggedInTurn(manual, {{QStringLiteral("test_stalls"), QStringLiteral("forget")},
+                                  {QStringLiteral("reconnect_manual"), QString()},
+                                  {QStringLiteral("bootstrap_pass"),
+                                   QStringLiteral(" reason=manual ")}}));
+
+    const QString another = markLog();
+    QVERIFY(QMetaObject::invokeMethod(core.get(), "onOnlineStateChanged", Qt::QueuedConnection,
+                                      Q_ARG(bool, true)));
+    QTRY_VERIFY_WITH_TIMEOUT(loggedAfter(another, QStringLiteral("bootstrap_pass"),
+                                         QStringLiteral(" reason=network_change ")),
+                             passTimeoutMs);
+    QVERIFY(loggedInTurn(another, {{QStringLiteral("network_changed"), QStringLiteral("online")},
+                                   {QStringLiteral("test_stalls"), QStringLiteral("forget")},
+                                   {QStringLiteral("bootstrap_pass"),
+                                    QStringLiteral(" reason=network_change ")}}));
+
+    const QString same = markLog();
+    QVERIFY(QMetaObject::invokeMethod(core.get(), "onNetworkConfigurationChanged",
+                                      Qt::QueuedConnection));
+    QTRY_VERIFY_WITH_TIMEOUT(loggedAfter(same, QStringLiteral("bootstrap_pass"),
+                                         QStringLiteral(" reason=network_config ")),
+                             passTimeoutMs);
+    // Unless Qt told of another network meanwhile.
+    QVERIFY(!loggedAfter(same, QStringLiteral("test_stalls"), QStringLiteral("forget"))
+            || loggedAfter(same, QStringLiteral("network_changed"), QString()));
+}
+
+void TestCoreNetwork::aWakeForgetsTheStallsOfTheRelays()
+{
+    // KHANDAQ (30.11.2026, C2, docs/NETWORK.md rules 19 and 21): a sleep broke every socket at
+    // once, which says nothing of any relay. The wake starts the passes over as another network
+    // does, and toxcore forgets the stalls of the relays before the pass of the wake.
+    const ToxCorePtr core = startedCore(nodes, NetworkLook::SourceToward(), stallsDropping({}));
+    if (!core) {
+        QFAIL("The core did not start");
+    }
+    const QString mark = markLog();
+    QVERIFY(QMetaObject::invokeMethod(core.get(), &Core::systemWoke, Qt::QueuedConnection));
+    QTRY_VERIFY_WITH_TIMEOUT(
+        loggedAfter(mark, QStringLiteral("bootstrap_pass"), QStringLiteral(" reason=wake "))
+            || loggedAfter(mark, QStringLiteral("wake"), QStringLiteral("gave_way")),
+        passTimeoutMs);
+    if (loggedAfter(mark, QStringLiteral("wake"), QStringLiteral("gave_way"))) {
+        // Qt told of the system coming online meanwhile, which started over and forgot itself.
+        QVERIFY(loggedInTurn(mark, {{QStringLiteral("network_changed"), QString()},
+                                    {QStringLiteral("test_stalls"), QStringLiteral("forget")}}));
+        QSKIP("The system came online during the wake, which gave way to it");
+    }
+    QVERIFY(loggedInTurn(mark, {{QStringLiteral("wake"), QStringLiteral("start_over")},
+                                {QStringLiteral("test_stalls"), QStringLiteral("forget")},
+                                {QStringLiteral("bootstrap_pass"),
+                                 QStringLiteral(" reason=wake ")}}));
 }
 
 void TestCoreNetwork::aProxyIsLoggedByItsKindAlone()

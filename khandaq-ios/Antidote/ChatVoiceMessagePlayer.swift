@@ -49,6 +49,9 @@ enum VoicePlaybackSpeed {
 
 final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
     static let shared = ChatVoiceMessagePlayer()
+    /// How often the note that plays says where it is. KHANDAQ (owner, 29.11.2026): the knob of the wave glides
+    /// from one place to the next over this time (ChatVoiceMessageView).
+    static let tickInterval: TimeInterval = 0.05
 
     private(set) var activeMessageId: String?
     private var player: AVAudioPlayer?
@@ -289,7 +292,7 @@ final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
             return
         }
 
-        progressTimer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
+        progressTimer = Timer.scheduledTimer(withTimeInterval: Self.tickInterval, repeats: true) { [weak self] _ in
             guard let self = self, let activePlayer = self.player, self.activeMessageId == messageId else {
                 return
             }

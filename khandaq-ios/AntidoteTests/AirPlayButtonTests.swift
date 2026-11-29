@@ -438,3 +438,320 @@ private extension VoicePlaybackSpeedTests {
         return note.subviews.first { !($0 is UIControl) && !($0 is UIStackView) && !($0 is UILabel) }
     }
 }
+
+/**
+ KHANDAQ (owner, 29.11.2026, "like WhatsApp, with a ruler and a round knob"): the knob of a voice note. It stands
+ where the player has the note, on the edge of the part played and whole on the wave, 12 points across in the ink
+ of the part played, and glides on while the note plays. Under a finger it grows to 18, the length says the time
+ under the finger, and the note moves there only when the finger lets go. A drag up or down is left to the scroll
+ of the conversation, and a finger on the knob is on the wave, which the swipe to reply leaves alone. VoiceOver has
+ the wave as an adjustable element: "0:12 of 0:40", 5 seconds a swipe.
+ */
+final class ChatVoiceKnobTests: XCTestCase {
+    private typealias Geometry = ChatVoiceKnobGeometry
+    private var savedLanguage: Any?
+    private var savedAppleLanguages: Any?
+
+    override func setUp() {
+        super.setUp()
+        savedLanguage = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
+        savedAppleLanguages = UserDefaults.standard.object(forKey: "AppleLanguages")
+        AppLanguage.set("en")
+    }
+
+    override func tearDown() {
+        UserDefaults.standard.set(savedLanguage, forKey: AppLanguage.storageKey)
+        UserDefaults.standard.set(savedAppleLanguages, forKey: "AppleLanguages")
+        AppLanguage.applyAtLaunch()
+        super.tearDown()
+    }
+
+    func testTheKnobIs12PointsAcrossAndGrowsTo18UnderAFinger() {
+        XCTAssertEqual(Geometry.diameter(isDragged: false), 12)
+        XCTAssertEqual(Geometry.diameter(isDragged: true), 18)
+        XCTAssertLessThanOrEqual(Geometry.draggedDiameter, KQSize.controlSmall, "the grown knob is taller than the wave")
+    }
+
+    func testTheShareUnderTheFinger() {
+        XCTAssertEqual(Geometry.fraction(atX: 0, width: 200, isRightToLeft: false), 0)
+        XCTAssertEqual(Geometry.fraction(atX: 50, width: 200, isRightToLeft: false), 0.25)
+        XCTAssertEqual(Geometry.fraction(atX: 200, width: 200, isRightToLeft: false), 1)
+        // A finger past an end is at that end.
+        XCTAssertEqual(Geometry.fraction(atX: -30, width: 200, isRightToLeft: false), 0)
+        XCTAssertEqual(Geometry.fraction(atX: 260, width: 200, isRightToLeft: false), 1)
+        // Right to left the note starts at the right edge.
+        XCTAssertEqual(Geometry.fraction(atX: 50, width: 200, isRightToLeft: true), 0.75)
+        XCTAssertEqual(Geometry.fraction(atX: 200, width: 200, isRightToLeft: true), 0)
+        // A wave not laid out yet.
+        XCTAssertEqual(Geometry.fraction(atX: 10, width: 0, isRightToLeft: false), 0)
+        XCTAssertEqual(Geometry.clamped(.nan), 0)
+    }
+
+    func testTheKnobStandsOnTheEdgeOfThePartPlayedAndWholeOnTheWave() {
+        XCTAssertEqual(Geometry.centerX(fraction: 0.25, width: 200, diameter: 12, isRightToLeft: false), 50)
+        XCTAssertEqual(Geometry.centerX(fraction: 0.5, width: 200, diameter: 12, isRightToLeft: false), 100)
+        // At the ends it stops where its edge meets the end of the wave, grown or not.
+        XCTAssertEqual(Geometry.centerX(fraction: 0, width: 200, diameter: 12, isRightToLeft: false), 6)
+        XCTAssertEqual(Geometry.centerX(fraction: 0.01, width: 200, diameter: 12, isRightToLeft: false), 6)
+        XCTAssertEqual(Geometry.centerX(fraction: 1, width: 200, diameter: 12, isRightToLeft: false), 194)
+        XCTAssertEqual(Geometry.centerX(fraction: 0, width: 200, diameter: 18, isRightToLeft: false), 9)
+        XCTAssertEqual(Geometry.centerX(fraction: 1, width: 200, diameter: 18, isRightToLeft: false), 191)
+        // A share outside 0 to 1, or none, is held at the ends.
+        XCTAssertEqual(Geometry.centerX(fraction: -0.4, width: 200, diameter: 12, isRightToLeft: false), 6)
+        XCTAssertEqual(Geometry.centerX(fraction: 1.7, width: 200, diameter: 12, isRightToLeft: false), 194)
+        XCTAssertEqual(Geometry.centerX(fraction: .nan, width: 200, diameter: 12, isRightToLeft: false), 6)
+        // Mirrored right to left.
+        XCTAssertEqual(Geometry.centerX(fraction: 0.25, width: 200, diameter: 12, isRightToLeft: true), 150)
+        XCTAssertEqual(Geometry.centerX(fraction: 0, width: 200, diameter: 12, isRightToLeft: true), 194)
+        // A wave narrower than the knob holds it in its middle.
+        XCTAssertEqual(Geometry.centerX(fraction: 0.8, width: 10, diameter: 12, isRightToLeft: false), 5)
+    }
+
+    func testTheTimeUnderTheFinger() {
+        XCTAssertEqual(Geometry.time(atFraction: 0.3, duration: 40), 12, accuracy: 0.0001)
+        XCTAssertEqual(Geometry.time(atFraction: 1.5, duration: 40), 40)
+        XCTAssertEqual(Geometry.time(atFraction: -1, duration: 40), 0)
+        XCTAssertEqual(Geometry.time(atFraction: 0.5, duration: 0), 0)
+    }
+
+    func testVoiceOverMovesTheNoteFiveSecondsASwipe() {
+        XCTAssertEqual(Geometry.voiceOverStep, 5)
+        XCTAssertEqual(Geometry.fraction(steppingFrom: 12, steps: 1, duration: 40), 17 / 40, accuracy: 0.0001)
+        XCTAssertEqual(Geometry.fraction(steppingFrom: 12, steps: -1, duration: 40), 7 / 40, accuracy: 0.0001)
+        // Never past either end.
+        XCTAssertEqual(Geometry.fraction(steppingFrom: 38, steps: 1, duration: 40), 1)
+        XCTAssertEqual(Geometry.fraction(steppingFrom: 3, steps: -1, duration: 40), 0)
+        XCTAssertEqual(Geometry.fraction(steppingFrom: 3, steps: 1, duration: 0), 0)
+        // 7 / 40 as a Float is a hair short of 7 seconds: the step does not stop there and say 0:06.
+        for (start, steps) in [(12.0, -1), (2.0, 1), (17.0, 1), (40.0, -3)] {
+            let target = start + Double(steps) * Geometry.voiceOverStep
+            let time = Geometry.time(atFraction: Geometry.fraction(steppingFrom: start, steps: steps, duration: 40), duration: 40)
+            XCTAssertGreaterThanOrEqual(time, target, "from \(start) by \(steps)")
+            XCTAssertEqual(time, target, accuracy: 0.0001, "from \(start) by \(steps)")
+        }
+    }
+
+    func testOnlyASidewaysDragScrubs() {
+        XCTAssertTrue(Geometry.beginsScrub(movement: CGPoint(x: 12, y: 3)))
+        XCTAssertTrue(Geometry.beginsScrub(movement: CGPoint(x: -12, y: -3)))
+        XCTAssertFalse(Geometry.beginsScrub(movement: CGPoint(x: 4, y: 9)), "a scroll of the conversation scrubs")
+        XCTAssertFalse(Geometry.beginsScrub(movement: CGPoint(x: 6, y: -6)))
+        XCTAssertFalse(Geometry.beginsScrub(movement: .zero))
+    }
+
+    func testTheKnobStandsWhereThePlayerHasTheNote() throws {
+        let note = laidOutNote()
+        let wave = note.scrubArea
+        let knob = try XCTUnwrap(self.knob(of: note))
+        note.update(isPlaying: false, progress: 0, currentTime: 0, duration: 14, enabled: true)
+        XCTAssertFalse(knob.isHidden)
+        XCTAssertFalse(knob.isUserInteractionEnabled)
+        XCTAssertEqual(diameter(of: knob), 12, accuracy: 0.001)
+        XCTAssertEqual(knob.center.x, 6, accuracy: 0.001, "a note never played has its knob at the start")
+        XCTAssertEqual(knob.center.y, wave.bounds.midY, accuracy: 0.001)
+
+        note.update(isPlaying: false, progress: 0.5, currentTime: 7, duration: 14, enabled: true)
+        XCTAssertEqual(knob.center.x, wave.bounds.width / 2, accuracy: 0.001, "a note paused halfway")
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let traits = UITraitCollection(userInterfaceStyle: style)
+            XCTAssertEqual(knob.backgroundColor?.resolvedColor(with: traits), KQColor.ink.resolvedColor(with: traits),
+                           "the knob is not in the ink of the part played")
+        }
+
+        // A note that is not here is not scrubbed: it has no knob to take.
+        note.update(isPlaying: false, progress: 0, currentTime: 0, duration: 0, enabled: false)
+        XCTAssertTrue(knob.isHidden)
+    }
+
+    func testTheKnobGlidesOnWithTheSound() throws {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 100))
+        let note = laidOutNote()
+        window.addSubview(note)
+        window.isHidden = false
+        defer {
+            window.isHidden = true
+        }
+        let knob = try XCTUnwrap(self.knob(of: note))
+        note.update(isPlaying: true, progress: 0.1, currentTime: 1.4, duration: 14, enabled: true)
+        knob.layer.removeAllAnimations()
+
+        note.update(isPlaying: true, progress: 0.15, currentTime: 2.1, duration: 14, enabled: true)
+        XCTAssertFalse((knob.layer.animationKeys() ?? []).isEmpty, "the knob jumps from one tick of the player to the next")
+        XCTAssertEqual(knob.center.x, note.scrubArea.bounds.width * 0.15, accuracy: 0.001)
+
+        // Back to the start at the end of the note: a jump, not a glide.
+        knob.layer.removeAllAnimations()
+        note.update(isPlaying: false, progress: 0, currentTime: 0, duration: 14, enabled: true)
+        XCTAssertTrue((knob.layer.animationKeys() ?? []).isEmpty)
+        XCTAssertEqual(knob.center.x, 6, accuracy: 0.001)
+    }
+
+    func testAFingerGrowsTheKnobSaysTheTimeUnderItAndMovesTheNoteOnRelease() throws {
+        let note = laidOutNote()
+        var seeks: [Float] = []
+        note.onSeek = {
+            seeks.append($0)
+        }
+        note.update(isPlaying: true, progress: 0.1, currentTime: 1.4, duration: 14, enabled: true)
+        let width = note.scrubArea.bounds.width
+        let knob = try XCTUnwrap(self.knob(of: note))
+        let length = try XCTUnwrap(lengthLabel(of: note))
+        XCTAssertEqual(length.text, "0:01")
+
+        note.beginScrub(at: 0.25)
+        XCTAssertEqual(diameter(of: knob), 18, accuracy: 0.001, "the knob does not grow under the finger")
+        XCTAssertEqual(knob.center.x, width * 0.25, accuracy: 0.001)
+        XCTAssertEqual(length.text, "0:03", "the length does not say the time under the finger")
+
+        // The note plays on meanwhile: the knob and the time stay with the finger.
+        note.update(isPlaying: true, progress: 0.2, currentTime: 2.8, duration: 14, enabled: true)
+        XCTAssertEqual(knob.center.x, width * 0.25, accuracy: 0.001)
+        XCTAssertEqual(length.text, "0:03")
+
+        note.moveScrub(to: 0.5)
+        XCTAssertEqual(knob.center.x, width * 0.5, accuracy: 0.001)
+        XCTAssertEqual(length.text, "0:07")
+        XCTAssertEqual(seeks, [], "the note moved before the finger let go")
+
+        note.endScrub(seeking: true)
+        XCTAssertEqual(seeks, [0.5], "the note did not move where the finger let go")
+        XCTAssertEqual(diameter(of: knob), 12, accuracy: 0.001)
+        XCTAssertEqual(knob.center.x, width * 0.5, accuracy: 0.001)
+
+        // The player answers from there, and the length says the time played again.
+        note.update(isPlaying: true, progress: 0.5, currentTime: 7, duration: 14, enabled: true)
+        XCTAssertEqual(length.text, "0:07")
+    }
+
+    func testANoteLetGoAtRestWaitsThereWithItsLength() throws {
+        let note = laidOutNote()
+        var seeks: [Float] = []
+        note.onSeek = {
+            seeks.append($0)
+        }
+        note.update(isPlaying: false, progress: 0, currentTime: 0, duration: 14, enabled: true)
+        let length = try XCTUnwrap(lengthLabel(of: note))
+
+        note.beginScrub(at: 0.75)
+        XCTAssertEqual(length.text, "0:10")
+        note.endScrub(seeking: true)
+        XCTAssertEqual(seeks, [0.75])
+        XCTAssertEqual(length.text, "0:14", "at rest the length says the length of the note")
+        XCTAssertEqual(try XCTUnwrap(knob(of: note)).center.x, note.scrubArea.bounds.width * 0.75, accuracy: 0.001)
+    }
+
+    func testADragTheSystemTakesAwayLeavesTheNoteWhereItWas() throws {
+        let note = laidOutNote()
+        var seeks: [Float] = []
+        note.onSeek = {
+            seeks.append($0)
+        }
+        note.update(isPlaying: false, progress: 0.2, currentTime: 2.8, duration: 14, enabled: true)
+        let knob = try XCTUnwrap(self.knob(of: note))
+
+        note.beginScrub(at: 0.8)
+        note.endScrub(seeking: false)
+        XCTAssertEqual(seeks, [])
+        XCTAssertEqual(diameter(of: knob), 12, accuracy: 0.001)
+        XCTAssertEqual(knob.center.x, note.scrubArea.bounds.width * 0.2, accuracy: 0.001)
+        XCTAssertEqual(try XCTUnwrap(lengthLabel(of: note)).text, "0:14")
+    }
+
+    func testATapJumpsThere() throws {
+        let note = laidOutNote()
+        var seeks: [Float] = []
+        note.onSeek = {
+            seeks.append($0)
+        }
+        note.update(isPlaying: false, progress: 0, currentTime: 0, duration: 14, enabled: true)
+        let knob = try XCTUnwrap(self.knob(of: note))
+
+        note.jump(to: 0.6)
+        XCTAssertEqual(seeks, [0.6])
+        XCTAssertEqual(knob.center.x, note.scrubArea.bounds.width * 0.6, accuracy: 0.001)
+        XCTAssertEqual(diameter(of: knob), 12, accuracy: 0.001, "a tap grew the knob")
+    }
+
+    /// The swipe to reply leaves the wave its drags (replySwipeExcludedViews), and a finger on the knob is on the wave.
+    func testAFingerOnTheKnobIsOnTheWave() throws {
+        let note = laidOutNote()
+        note.update(isPlaying: false, progress: 0.5, currentTime: 7, duration: 14, enabled: true)
+        let knob = try XCTUnwrap(self.knob(of: note))
+        XCTAssertTrue(note.hitTest(note.scrubArea.convert(knob.center, to: note), with: nil) === note.scrubArea)
+
+        let cell = ChatIncomingFileCell(style: .default, reuseIdentifier: nil)
+        let cellKnob = try XCTUnwrap(self.knob(of: cell.voiceMessageView))
+        XCTAssertTrue(cell.replySwipeExcludedViews.contains { cellKnob.isDescendant(of: $0) },
+                      "a drag that starts on the knob answers the message")
+    }
+
+    func testVoiceOverMovesTheKnobFiveSecondsASwipeAndSaysWhereItIs() {
+        let note = laidOutNote()
+        var seeks: [Float] = []
+        note.onSeek = {
+            seeks.append($0)
+        }
+        note.update(isPlaying: false, progress: 0.3, currentTime: 12, duration: 40, enabled: true)
+        let wave = note.scrubArea
+        XCTAssertTrue(wave.isAccessibilityElement)
+        XCTAssertNotEqual(wave.accessibilityTraits & UIAccessibilityTraitAdjustable, 0)
+        XCTAssertEqual(wave.accessibilityLabel, "Playback position")
+        XCTAssertEqual(wave.accessibilityValue, "0:12 of 0:40")
+
+        wave.accessibilityIncrement()
+        XCTAssertEqual(seeks.count, 1)
+        XCTAssertEqual(seeks.last ?? -1, 17 / 40, accuracy: 0.0001)
+        XCTAssertEqual(wave.accessibilityValue, "0:17 of 0:40", "VoiceOver does not say the new place")
+        wave.accessibilityDecrement()
+        wave.accessibilityDecrement()
+        XCTAssertEqual(seeks.count, 3)
+        XCTAssertEqual(wave.accessibilityValue, "0:07 of 0:40")
+
+        // A double tap does not throw the note to the middle of the wave.
+        XCTAssertTrue(wave.accessibilityActivate())
+        XCTAssertEqual(seeks.count, 3)
+
+        // A note that is not here has nothing to move.
+        note.onSeek = nil
+        note.update(isPlaying: false, progress: 0, currentTime: 0, duration: 0, enabled: false)
+        XCTAssertFalse(wave.isAccessibilityElement)
+    }
+
+    func testTheWordsAreInEveryLanguage() {
+        assertTranslated(["air_voice_position", "air_voice_position_format"])
+        for language in AppLanguage.supportedCodes {
+            guard let path = Bundle.main.path(forResource: "Localizable", ofType: "strings", inDirectory: nil, forLocalization: language),
+                  let table = NSDictionary(contentsOfFile: path) as? [String: String],
+                  let format = table["air_voice_position_format"] else {
+                XCTFail("\(language): no air_voice_position_format")
+                continue
+            }
+            let words = String(format: format, "0:12", "0:40")
+            XCTAssertTrue(words.contains("0:12") && words.contains("0:40"), "\(language): \(words)")
+        }
+    }
+}
+
+private extension ChatVoiceKnobTests {
+    /// A voice note laid out as wide as the row of a phone.
+    func laidOutNote() -> ChatVoiceMessageView {
+        let note = ChatVoiceMessageView(frame: CGRect(x: 0, y: 0, width: 320, height: KQSize.targetIos))
+        note.layoutIfNeeded()
+        return note
+    }
+
+    /// The knob: the one view on the wave.
+    func knob(of note: ChatVoiceMessageView) -> UIView? {
+        return note.scrubArea.subviews.first
+    }
+
+    /// How large the knob is drawn: it is made at its dragged size and scaled down at rest.
+    func diameter(of knob: UIView) -> CGFloat {
+        return knob.bounds.width * knob.transform.a
+    }
+
+    /// The length beside the wave, the first of its stack.
+    func lengthLabel(of note: ChatVoiceMessageView) -> UILabel? {
+        return note.subviews.compactMap { $0 as? UIStackView }.first?.arrangedSubviews.first as? UILabel
+    }
+}

@@ -1196,6 +1196,8 @@
 "air_voice_spoken" = "Voice message";
 "air_voice_speed" = "Playback speed";
 "air_voice_speed_format" = "%@x";
+"air_voice_position" = "Playback position";
+"air_voice_position_format" = "%1$@ of %2$@";
 "air_tray_file_format" = "%1$@, %2$@";
 
 /* Redesign stage 3: calls, their screens and their entries in the transcript (E9) */

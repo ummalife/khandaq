@@ -81,6 +81,25 @@ class ChatOutgoingFileCellSnapshotTest: CellSnapshotTest {
         model.replyMeta = meta
         verifyFileCell(ChatOutgoingFileCell(), model: model, preview: image)
     }
+
+    /// KHANDAQ (owner, 29.11.2026, "like WhatsApp, with a ruler and a round knob"): our voice note has the knob of
+    /// theirs, at the start of a note not played yet and halfway through one paused there, in the light and in the
+    /// dark.
+    func testVoiceNote() {
+        verifyVoiceNote(ChatOutgoingFileCell(), model: voiceNote(), at: 0)
+    }
+
+    func testVoiceNotePausedHalfway() {
+        verifyVoiceNote(ChatOutgoingFileCell(), model: voiceNote(), at: 0.5)
+    }
+
+    func testVoiceNoteInTheDark() {
+        verifyVoiceNoteInTheDark(ChatOutgoingFileCell(), model: voiceNote(), at: 0)
+    }
+
+    func testVoiceNotePausedHalfwayInTheDark() {
+        verifyVoiceNoteInTheDark(ChatOutgoingFileCell(), model: voiceNote(), at: 0.5)
+    }
 }
 
 private extension ChatOutgoingFileCellSnapshotTest {
@@ -97,5 +116,14 @@ private extension ChatOutgoingFileCellSnapshotTest {
         model.takesReadReceipts = true
         model.previewSize = image.size
         verifyFileCell(ChatOutgoingFileCell(), model: model, progress: progress, preview: image)
+    }
+
+    /// Our voice note to one person, delivered.
+    func voiceNote() -> ChatOutgoingFileCellModel {
+        let model = voiceEntry(ChatOutgoingFileCellModel())
+        model.personName = "Yusuf"
+        model.delivered = true
+        model.takesReadReceipts = true
+        return model
     }
 }

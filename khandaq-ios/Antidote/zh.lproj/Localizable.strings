@@ -1185,6 +1185,8 @@
 "air_voice_spoken" = "语音消息";
 "air_voice_speed" = "播放速度";
 "air_voice_speed_format" = "%@x";
+"air_voice_position" = "播放位置";
+"air_voice_position_format" = "%1$@（共%2$@）";
 "air_tray_file_format" = "%1$@，%2$@";
 
 /* Redesign stage 3: calls, their screens and their entries in the transcript (E9) */

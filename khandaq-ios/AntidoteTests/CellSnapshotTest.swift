@@ -64,4 +64,54 @@ class CellSnapshotTest: SnapshotBaseTest {
         layoutAsTheLogDoes(cell)
         verifyView(cell)
     }
+
+    /// KHANDAQ (owner, 29.11.2026): a voice note of 14 seconds that is here, as a conversation fills it.
+    func voiceEntry<Model: ChatGenericFileCellModel>(_ model: Model) -> Model {
+        let entry = fileEntry(model, state: .done, name: "voice.m4a", bytes: 48_000, uti: "com.apple.m4a-audio")
+        entry.isVoiceMessage = true
+        entry.voiceDuration = 14
+        return entry
+    }
+
+    /// KHANDAQ (owner, 29.11.2026, "like WhatsApp, with a ruler and a round knob"): the voice note with its
+    /// knob where the player left it, paused at `share` of its 14 seconds (at the start for 0), or under a
+    /// finger at `share` (`dragged`).
+    func verifyVoiceNote(_ cell: ChatGenericFileCell, model: ChatGenericFileCellModel, at share: Float, dragged: Bool = false) {
+        cell.setupWithTheme(theme, model: model)
+        place(cell.voiceMessageView, at: share, dragged: dragged)
+        layoutAsTheLogDoes(cell)
+        verifyView(cell)
+    }
+
+    /// The voice note in the dark ("dark"): over the surface of the conversation, set up with the theme the
+    /// app loads in the dark, in a window of its own so the dark reaches every view as it does in the app.
+    func verifyVoiceNoteInTheDark(_ cell: ChatGenericFileCell, model: ChatGenericFileCellModel, at share: Float) {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
+        window.overrideUserInterfaceStyle = .dark
+        let ground = UIView()
+        ground.backgroundColor = KQColor.surface
+        ground.addSubview(cell)
+        window.addSubview(ground)
+        window.isHidden = false
+        defer {
+            window.isHidden = true
+        }
+        let path = Bundle.main.path(forResource: "dark-theme", ofType: "yaml")!
+        let darkTheme = try! Theme(yamlString: try! String(contentsOfFile: path, encoding: .utf8))
+        cell.setupWithTheme(darkTheme, model: model)
+        place(cell.voiceMessageView, at: share, dragged: false)
+        layoutAsTheLogDoes(cell)
+        ground.frame = cell.bounds
+        FBSnapshotVerifyView(ground, identifier: "dark")
+    }
+
+    /// The note as the player leaves it paused at `share`, or as a finger holds its knob there.
+    private func place(_ note: ChatVoiceMessageView, at share: Float, dragged: Bool) {
+        if dragged {
+            note.beginScrub(at: share)
+        }
+        else if share > 0 {
+            note.update(isPlaying: false, progress: share, currentTime: TimeInterval(share) * 14, duration: 14, enabled: true)
+        }
+    }
 }

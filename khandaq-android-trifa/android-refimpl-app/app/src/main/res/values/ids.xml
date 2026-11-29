@@ -2,4 +2,7 @@
 <resources>
     <item name="khandaq_mic_send_mode" type="id" />
     <item name="khandaq_map_cache_key" type="id" />
+    <!-- KHANDAQ (29.11): a message row whose voice note's knob holds the touch; it does not swipe to reply then
+         (ReplySwipeCallback.holdRow). -->
+    <item name="reply_swipe_row_held" type="id" />
 </resources>

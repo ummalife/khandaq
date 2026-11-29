@@ -34,4 +34,8 @@ class StaticTableDefaultCellModel: StaticTableSelectableCellModel {
     var userInteractionEnabled: Bool = true
 
     var canCopyValue: Bool = false
+    /// KHANDAQ (29.11.2026, DESIGN-contact-ids.md §2): what Copy on the value puts when it is not the value shown, and
+    /// what VoiceOver says once it has: a contact's whole ID under their key (FriendCardController).
+    var copyText: String?
+    var copyDone: String?
 }

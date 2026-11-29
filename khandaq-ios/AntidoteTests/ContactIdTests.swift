@@ -255,6 +255,16 @@ final class ContactIdTests: XCTestCase {
         XCTAssertEqual(AirContactCopy.of(address: "", publicKey: vectorKey), keyOnly)
     }
 
+    /// The card of a contact (the contacts of an iPad, FriendCardController): Copy on the key it shows puts what Copy on
+    /// the contact's screen on an iPhone puts, their whole ID once it is known and else the key. It put the key made into
+    /// 76 characters with an antispam of zeros (normalizedToxAddress), an ID that is not theirs.
+    func testCopyOnTheCardOfAContactPutsTheirIdOnceItIsKnownElseTheKey() throws {
+        XCTAssertEqual(try copiedFromTheCard(address: vectorAddress.lowercased()), vectorAddress, "the card did not put their ID")
+        XCTAssertEqual(try copiedFromTheCard(address: nil), vectorKey, "the card did not put their key")
+        XCTAssertEqual(try copiedFromTheCard(address: address(key: bilalKey, antispam: "DEADBEEF")), vectorKey,
+                       "the card put an ID of another key")
+    }
+
     func testTheDossierOffersTheIdOrTheKeyWithTheLineBesideIt() {
         let withId = dossier(address: vectorAddress)
         XCTAssertEqual(view(in: withId, "air.chat.dossier.copy")?.accessibilityLabel, String(localized: "group_member_action_copy_id"))
@@ -752,6 +762,40 @@ final class ContactIdTests: XCTestCase {
     private func rowCount(_ className: String, in realmManager: OCTRealmManager) throws -> UInt {
         let rowClass = try GroupTestBed.appClass(className, as: RLMObject.Type.self)
         return rowClass.objects(in: realmManager.realm, with: NSPredicate(value: true)).count
+    }
+
+    /// What Copy on the key of the card of the vector's contact puts, their ID being `address`: on a pasteboard of the
+    /// test's own, not the device's.
+    private func copiedFromTheCard(address: String?) throws -> String? {
+        let realmManager = try makeRealmManager("contact-ids-card")
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.publicKey = vectorKey
+        friend.address = address
+        friend.nickname = "Amina"
+        friend.name = "Amina"
+        friend.friendNumber = 3
+        realmManager.add(friend)
+        let objects = OCTSubmanagerObjectsMock(realm: realmManager.realm)
+        let card = FriendCardController(theme: ThemeAppearance.resolvedTheme(), friend: friend, submanagerObjects: objects)
+        kept += [realmManager, objects, card]
+        card.loadViewIfNeeded()
+
+        let table = try XCTUnwrap(descendants(of: card.view).compactMap { $0 as? UITableView }.first, "the card has no table")
+        // The last section: the key.
+        let cell = card.tableView(table, cellForRowAt: IndexPath(row: 0, section: table.numberOfSections - 1))
+        let label = try XCTUnwrap(descendants(of: cell).compactMap { $0 as? CopyLabel }.first, "the key has no Copy")
+        XCTAssertEqual(label.text, vectorKey, "the card does not show the key")
+        let pasteboard = UIPasteboard.withUniqueName()
+        defer {
+            UIPasteboard.remove(withName: pasteboard.name)
+        }
+        label.pasteboard = pasteboard
+        label.copy(nil)
+        return pasteboard.string
+    }
+
+    private func descendants(of view: UIView) -> [UIView] {
+        return view.subviews.flatMap { [$0] + descendants(of: $0) }
     }
 
     /// The contact dossier of the vector's key, with their whole ID or without it.

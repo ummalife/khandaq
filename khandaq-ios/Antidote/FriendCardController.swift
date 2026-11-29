@@ -141,6 +141,11 @@ private extension FriendCardController {
         publicKeyModel.value = sanitizeAddressInput(friend.publicKey)
         publicKeyModel.userInteractionEnabled = false
         publicKeyModel.canCopyValue = true
+        // KHANDAQ (29.11.2026, DESIGN-contact-ids.md §2): Copy puts what it puts on the contact's screen on an iPhone (the
+        // dossier): their whole ID once it is known, else their key. It put the key the row shows.
+        let copy = AirContactCopy.of(address: friend.address, publicKey: friend.publicKey)
+        publicKeyModel.copyText = copy.text
+        publicKeyModel.copyDone = copy.done
         // KHANDAQ (#iOS): "Tox Capabilities" row removed — internal debug info, not shown to users.
     }
 

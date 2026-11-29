@@ -993,8 +993,21 @@ static const NSUInteger kOCTDeletedReplyTargetsPerChat = 500;
         [self.realm beginWriteTransaction];
 
         NSMutableSet *changedChats = [NSMutableSet new];
+        NSMutableSet *removedIdentifiers = [NSMutableSet new];
         for (OCTMessageAbstract *message in messages) {
             [changedChats addObject:message.chatUniqueIdentifier];
+            if (message.uniqueIdentifier) {
+                [removedIdentifiers addObject:message.uniqueIdentifier];
+            }
+        }
+        // KHANDAQ (inbox #61): the chats whose last message goes, taken before it does.
+        NSMutableSet *chatsLosingLastMessage = [NSMutableSet new];
+        for (NSString *chatUniqueIdentifier in changedChats) {
+            OCTChat *chat = [OCTChat objectInRealm:self.realm forPrimaryKey:chatUniqueIdentifier];
+            NSString *lastIdentifier = chat.lastMessage.uniqueIdentifier;
+            if (lastIdentifier && [removedIdentifiers containsObject:lastIdentifier]) {
+                [chatsLosingLastMessage addObject:chatUniqueIdentifier];
+            }
         }
 
         // KHANDAQ (inbox #10, 27.11): in the same write, so that the chat redraws its replies knowing it.
@@ -1007,6 +1020,13 @@ static const NSUInteger kOCTDeletedReplyTargetsPerChat = 500;
 
             OCTChat *chat = [OCTChat objectInRealm:self.realm forPrimaryKey:chatUniqueIdentifier];
             chat.lastMessage = messages.lastObject;
+            // KHANDAQ (inbox #61): the list shows a chat at the time of its last message and orders the chats by it.
+            // A chat whose last message was removed (for everyone or for this device, here or by the friend) kept
+            // the time of the removed one. It takes the time of the message now last, as a message that comes
+            // gives the chat its own, and no time once none is left, as a contact nobody has written to yet.
+            if ([chatsLosingLastMessage containsObject:chatUniqueIdentifier]) {
+                chat.lastActivityDateInterval = chat.lastMessage ? chat.lastMessage.dateInterval : 0;
+            }
         }
 
         [self.realm commitWriteTransaction];

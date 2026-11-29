@@ -263,6 +263,19 @@ bool countsAsUnread(const ChatLogItem& item, const ToxPk& self, const ToxPk& gro
 /** How many entries the history reads at once while firstUnreadIdx goes back. */
 constexpr size_t unreadReadAhead = 100;
 
+/**
+ * KHANDAQ (29.11.2026, review): whether place (IChatLog::entriesDated) is where the entry at idx
+ * stands. One the log does not hold is counted for only when idx is not held either, which the
+ * reply of a line the transcript draws never is.
+ */
+bool placeIs(const IChatLog& log, const IChatLog::DatedPlace& place, ChatLogIdx idx)
+{
+    if (place.row < 0) {
+        return place.idx == idx;
+    }
+    return idx < place.idx && log.idxOf(place) == idx;
+}
+
 /** KHANDAQ (29.11.2026, owner item 2): every entry IChatLog::entriesDated finds. */
 bool anyEntry(const ChatLogItem& item)
 {
@@ -1118,9 +1131,10 @@ void ChatWidget::clear()
 {
     clearSelection();
     // KHANDAQ (beta ideas 2026-11-20): "Unread messages" goes with the entries, KHANDAQ
-    // (29.11.2026, owner) as does the way back from a quote.
+    // (29.11.2026, owner) as does the way back from a quote, and what the quotes were found.
     dropUnreadMark();
     closeTrail();
+    quotesDeleted.clear();
 
     QVector<ChatLine::Ptr> savedLines;
 
@@ -1487,6 +1501,13 @@ QRectF ChatWidget::calculateSceneRect() const
     if (typingNotification.get() != nullptr && typingShown)
         bottom += typingNotification->sceneBoundingRect().height() + lineSpacing;
 
+    // KHANDAQ (29.11.2026, review): while the round button back from a quote shows, the
+    // transcript ends its height lower, so the last entry, its time and marks with it, comes out
+    // above the button at the end.
+    if (trailOpen && trailButton) {
+        bottom += trailButton->sizeHint().height() + AirTokens::Space::s16;
+    }
+
     return QRectF(-margins.left(), -margins.top(), useableWidth(),
                   bottom + margins.bottom() + margins.top());
 }
@@ -1555,6 +1576,9 @@ void ChatWidget::onMultiClickTimeout()
 
 void ChatWidget::onMessageUpdated(ChatLogIdx idx)
 {
+    // KHANDAQ (29.11.2026, review): an entry that comes or changes may be the message a quote
+    // names, or no more.
+    forgetQuotesNear(idx);
     // KHANDAQ (beta feedback 2026-11-22): what we send shows at the foot, wherever the transcript
     // was; what others send moves it only while it rests there, as before.
     const bool isNew = idx >= seenEnd;
@@ -2070,9 +2094,7 @@ ChatMessage::AirLook ChatWidget::lookOf(ChatLogIdx idx, const ChatLogItem& item)
     look.status = look.hasMark ? statusOf(item) : Air::EntryStatus::None;
     // KHANDAQ (28.11.2026, inbox #10): a reply to a message deleted here says so.
     Air::ReplyMeta head;
-    look.quoteDeleted =
-        replyHeadOf(item, &head)
-        && replyTargetDeleted(chatLog, idx, head, core.getSelfPublicKey(), groupSelfKey);
+    look.quoteDeleted = replyHeadOf(item, &head) && quoteDeletedAt(idx, head);
     return look;
 }
 
@@ -2585,14 +2607,17 @@ void ChatWidget::followQuote(ChatLogIdx idx)
     Air::ReplyMeta head;
     const bool named = replyHeadOf(chatLog.at(idx), &head);
     // The quote of a message deleted here leads nowhere (lookOf).
-    if (named && replyTargetDeleted(chatLog, idx, head, self, groupSelfKey)) {
+    if (named && quoteDeletedAt(idx, head)) {
         return;
     }
     ChatLogIdx found{0};
     if (named && replyTargetIdx(chatLog, idx, head, self, groupSelfKey, &found)) {
-        // KHANDAQ (29.11.2026, owner): the round button over the foot of the view comes back here.
-        leaveReply(idx);
         showEntry(found);
+        // KHANDAQ (29.11.2026, owner): the round button over the foot of the view comes back here,
+        // KHANDAQ (29.11.2026, review) once the view leaves the end of the chat for the message.
+        if (!renderCompletionFns.empty() || !atTheEnd(verticalScrollBar()->value())) {
+            leaveReply(idx);
+        }
         return;
     }
     AirToast::post(this, AirStrings::text(AirStrings::Text::ReplyTargetMissing));
@@ -2653,10 +2678,14 @@ void ChatWidget::updateTrailButton()
         trailButton->setToolTip(name);
     }
     // It is put at the foot as it comes; scrollContentsBy and resizeEvent keep it there.
-    if (trailOpen && trailButton->isHidden()) {
-        placeTrailButton();
+    if (trailOpen == trailButton->isHidden()) {
+        if (trailOpen) {
+            placeTrailButton();
+        }
+        trailButton->setVisible(trailOpen);
+        // The transcript ends lower while it shows (calculateSceneRect).
+        updateSceneRect();
     }
-    trailButton->setVisible(trailOpen);
 }
 
 void ChatWidget::placeTrailButton()
@@ -2696,10 +2725,10 @@ void ChatWidget::toTheEnd()
 
 void ChatWidget::onTargetDeleted()
 {
+    quotesDeleted.clear();
     if (!chatLineStorage->hasIndexedMessage()) {
         return;
     }
-    const ToxPk self = core.getSelfPublicKey();
     for (auto i = chatLineStorage->firstIdx(); i <= chatLineStorage->lastIdx(); ++i) {
         if (!chatLineStorage->contains(i)) {
             continue;
@@ -2711,11 +2740,48 @@ void ChatWidget::onTargetDeleted()
         const ChatLine::Ptr line = (*chatLineStorage)[i];
         // Every line of an entry is one of renderItem's (renderMessageRaw).
         auto* const message = static_cast<ChatMessage*>(line.get());
-        if (message
-            && message->setQuoteDeleted(
-                replyTargetDeleted(chatLog, i, head, self, groupSelfKey))) {
+        if (message && message->setQuoteDeleted(quoteDeletedAt(i, head))) {
             resizedLines.push_back(line);
             resizedLater->start();
+        }
+    }
+}
+
+bool ChatWidget::quoteDeletedAt(ChatLogIdx idx, const Air::ReplyMeta& head) const
+{
+    if (head.timeMs <= 0) {
+        return false;
+    }
+    const auto known = quotesDeleted.find(idx.get());
+    if (known != quotesDeleted.end() && known->second.timeMs == head.timeMs
+        && known->second.authorKey == head.authorKey && known->second.words == head.words
+        && known->second.localId == head.localId) {
+        return known->second.deleted;
+    }
+    const bool deleted =
+        replyTargetDeleted(chatLog, idx, head, core.getSelfPublicKey(), groupSelfKey);
+    quotesDeleted[idx.get()] =
+        QuoteDeleted{head.timeMs, head.authorKey, head.words, head.localId, deleted};
+    return deleted;
+}
+
+void ChatWidget::forgetQuotesNear(ChatLogIdx idx)
+{
+    if (quotesDeleted.empty() || idx < chatLog.getFirstIdx() || idx >= chatLog.getNextIdx()) {
+        return;
+    }
+    // The entries dated within replySameTimeMs of the time a head names tell whether its message
+    // is still here (replyTargetDeleted).
+    const QDateTime time = chatLog.at(idx).getTimestamp();
+    const qint64 ms = time.isValid() ? time.toMSecsSinceEpoch() : 0;
+    if (ms <= 0) {
+        return;
+    }
+    for (auto known = quotesDeleted.begin(); known != quotesDeleted.end();) {
+        if (qAbs(known->second.timeMs - ms) <= Air::replySameTimeMs) {
+            known = quotesDeleted.erase(known);
+        } else {
+            ++known;
         }
     }
 }
@@ -2786,15 +2852,15 @@ bool ChatWidget::replyTargetIdx(const IChatLog& log, ChatLogIdx reply, const Air
         return false;
     }
     QVector<Air::ReplyRow> rows;
-    std::vector<ChatLogIdx> rowIdxs;
+    std::vector<IChatLog::DatedPlace> rowPlaces;
     const auto bestOf = [&](qint64 apartMs, const IChatLog::EntryFilter& keep) -> int {
         rows.clear();
-        rowIdxs.clear();
+        rowPlaces.clear();
         log.entriesDated(timeMs - apartMs, timeMs + apartMs, keep,
-                         [&](ChatLogIdx idx, const ChatLogItem& item) {
-                             if (idx != reply) {
+                         [&](const IChatLog::DatedPlace& place, const ChatLogItem& item) {
+                             if (!placeIs(log, place, reply)) {
                                  rows.append(replyRowOf(item, self, groupSelf));
-                                 rowIdxs.push_back(idx);
+                                 rowPlaces.push_back(place);
                              }
                          });
         return Air::findReplyTarget(rows, head);
@@ -2818,7 +2884,9 @@ bool ChatWidget::replyTargetIdx(const IChatLog& log, ChatLogIdx reply, const Air
         return false;
     }
     if (found) {
-        *found = rowIdxs[static_cast<size_t>(best)];
+        // KHANDAQ (29.11.2026, review): the index of the one found alone, which for one the log
+        // does not hold costs a count of the history.
+        *found = log.idxOf(rowPlaces[static_cast<size_t>(best)]);
     }
     return true;
 }
@@ -2842,8 +2910,8 @@ bool ChatWidget::replyTargetDeleted(const IChatLog& log, ChatLogIdx reply,
     // the transcript draws.
     QVector<Air::ReplyRow> rows;
     log.entriesDated(head.timeMs - Air::replySameTimeMs, head.timeMs + Air::replySameTimeMs,
-                     anyEntry, [&](ChatLogIdx idx, const ChatLogItem& item) {
-                         if (idx != reply) {
+                     anyEntry, [&](const IChatLog::DatedPlace& place, const ChatLogItem& item) {
+                         if (!placeIs(log, place, reply)) {
                              rows.append(replyRowOf(item, self, groupSelf));
                          }
                      });

@@ -170,15 +170,23 @@ class NetworkLook
 public:
     /** The address the system would send from toward a host; null where no route goes. */
     using SourceToward = std::function<QHostAddress(const QHostAddress& host)>;
+    /**
+     * KHANDAQ (29.11.2026, review): the system's own addresses, as
+     * RestrictedNetworkMode::systemAddresses gives them.
+     */
+    using OwnAddresses = std::function<QStringList()>;
 
     NetworkLook();
-    explicit NetworkLook(SourceToward sourceToward);
+    explicit NetworkLook(SourceToward sourceToward,
+                         OwnAddresses ownAddresses = &RestrictedNetworkMode::systemAddresses);
 
     /**
      * Looks again, toward the first node of every tier in the order of the passes with an IP
      * literal of each family, at most six nodes: the sources of all those routes name the
-     * network. Only the literals of the nodes are asked toward, never a name. True when the
-     * network is another one than at the look before, none included; never at the first look.
+     * network. Only the literals of the nodes are asked toward, never a name. KHANDAQ
+     * (29.11.2026, review): a list of names alone asks no route, so the system's own addresses
+     * name the network then, and tell whether there is one. True when the network is another one
+     * than at the look before, none included; never at the first look.
      */
     bool look(const QList<DhtServer>& nodes);
     /** A route goes toward the list: the system has a network. */
@@ -198,6 +206,7 @@ public:
 
 private:
     SourceToward sourceToward;
+    OwnAddresses ownAddresses;
     bool looked = false;
     /** The network at the last look, as networkOf names its sources. */
     QString seen;

@@ -35,6 +35,7 @@
 #include "util/strongtype.h"
 
 #include <cassert>
+#include <cstdint>
 #include <functional>
 #include <tuple>
 #include <vector>
@@ -231,8 +232,25 @@ public:
 
     /** Which of the entries dated in its while entriesDated gives. */
     using EntryFilter = std::function<bool(const ChatLogItem& item)>;
+    /**
+     * KHANDAQ (29.11.2026, review): where entriesDated found an entry. A log backed by a history
+     * gives one it does not hold by its row there: the index of a row costs a count of the
+     * history (ChatHistory), so idxOf finds it, for the entry a search settles on alone.
+     */
+    struct DatedPlace
+    {
+        explicit DatedPlace(ChatLogIdx idx_, int64_t row_ = -1)
+            : idx{idx_}
+            , row{row_}
+        {
+        }
+        /** The entry's index; for a row not held, that of the first entry held, after it. */
+        ChatLogIdx idx;
+        /** The entry's row in the history when the log does not hold it; -1 when it does. */
+        int64_t row;
+    };
     /** What entriesDated gives an entry to, with where it stands. */
-    using EntryTaker = std::function<void(ChatLogIdx idx, const ChatLogItem& item)>;
+    using EntryTaker = std::function<void(const DatedPlace& place, const ChatLogItem& item)>;
 
     /**
      * @brief KHANDAQ (29.11.2026, owner item 2): gives take the messages and files shown that are
@@ -246,6 +264,11 @@ public:
                               const EntryTaker& take) const
     {
         entriesDatedIn(getFirstIdx(), getNextIdx(), fromMs, toMs, keep, take);
+    }
+    /** KHANDAQ (29.11.2026, review): the index of the entry entriesDated gave at place. */
+    virtual ChatLogIdx idxOf(const DatedPlace& place) const
+    {
+        return place.idx;
     }
 
 protected:
@@ -261,7 +284,7 @@ protected:
                 || time.toMSecsSinceEpoch() > toMs || !isShown(i) || !keep(item)) {
                 continue;
             }
-            take(i, item);
+            take(DatedPlace(i), item);
         }
     }
 

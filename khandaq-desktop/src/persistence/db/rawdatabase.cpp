@@ -486,6 +486,12 @@ void RawDatabase::sync()
     QMetaObject::invokeMethod(this, "process", Qt::BlockingQueuedConnection);
 }
 
+quint64 RawDatabase::statementsRun() const
+{
+    // execNow waits for its statements, so after it they are counted.
+    return statementCount.load(std::memory_order_relaxed);
+}
+
 /**
  * @brief Changes the database password, encrypting or decrypting if necessary.
  * @param password If password is empty, the database will be decrypted.
@@ -815,6 +821,7 @@ void RawDatabase::process()
 
             // Execute each statement of each query of our transaction
             for (sqlite3_stmt* stmt : query.statements) {
+                statementCount.fetch_add(1, std::memory_order_relaxed);
                 int column_count = sqlite3_column_count(stmt);
                 int result;
                 do {

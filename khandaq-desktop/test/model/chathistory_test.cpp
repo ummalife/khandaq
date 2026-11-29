@@ -317,6 +317,7 @@ private slots:
     void aDeletedMessageIsKeptForTheRepliesToItAfterARestart();
     void aQuoteFindsAMessageTheConversationHasNotLoaded();
     void aQuoteAmongThousandsLoadsNothing();
+    void aQuoteOfCommonWordsAsksTheHistoryLittle();
     void aPrivateMessageNeverGoesToTheGroup();
     void aFileReplyGoesToTheFileOfItsSenderAndStays();
     void aFileReplyBeforeItsFileWaitsForIt();
@@ -334,6 +335,7 @@ private:
     SilentMessageBoxes messageBoxes;
     std::unique_ptr<Settings> settings;
     std::unique_ptr<QTemporaryFile> file;
+    std::shared_ptr<RawDatabase> database;
     std::shared_ptr<History> history;
     FriendList friendList;
     GroupList groupList;
@@ -364,8 +366,8 @@ void TestChatHistory::init()
     file.reset(new QTemporaryFile());
     QVERIFY(file->open());
     file->close();
-    auto db = std::make_shared<RawDatabase>(file->fileName(), QString(), QByteArray());
-    history = std::make_shared<History>(db, *settings, messageBoxes);
+    database = std::make_shared<RawDatabase>(file->fileName(), QString(), QByteArray());
+    history = std::make_shared<History>(database, *settings, messageBoxes);
     QVERIFY(history->isValid());
     group.reset(new Group(0, family, QStringLiteral("Family"), false, QStringLiteral("me"),
                           groupQuery, idHandler, friendList));
@@ -382,6 +384,7 @@ void TestChatHistory::cleanup()
     dispatcher.reset();
     group.reset();
     history.reset();
+    database.reset();
     file.reset();
 }
 
@@ -631,6 +634,60 @@ void TestChatHistory::aQuoteFindsAMessageTheConversationHasNotLoaded()
     QVERIFY(ChatWidget::replyTargetIdx(*chatHistory, reply, head, idHandler.getSelfPublicKey(),
                                        groupSelf, &found));
     QCOMPARE(found, oldText);
+}
+
+/**
+ * KHANDAQ (29.11.2026, review): a quote of words a thousand messages of the days round it say,
+ * none of them at its time, asks the history a few things, not a count for each of them: the
+ * index of the one found alone is counted.
+ */
+void TestChatHistory::aQuoteOfCommonWordsAsksTheHistoryLittle()
+{
+    const ChatId& chatId = group->getPersistentId();
+    constexpr int count = 2000;
+    constexpr int target = 600;
+    // Ten minutes apart: the two thousand of them span a fortnight.
+    constexpr qint64 step = 10LL * 60 * 1000;
+    const qint64 start = QDateTime::currentMSecsSinceEpoch() - count * step;
+    for (int i = 0; i < count; ++i) {
+        // Every other one says "ok"; the quoted one is hers, the others his.
+        const bool hers = i == target;
+        history->addNewMessage(chatId,
+                               i % 2 == 0 ? QStringLiteral("ok") : QStringLiteral("Line %1").arg(i),
+                               hers ? maryam : yusuf,
+                               QDateTime::fromMSecsSinceEpoch(start + i * step), true,
+                               ExtensionSet(),
+                               hers ? QStringLiteral("Maryam") : QStringLiteral("Yusuf"));
+    }
+    open();
+    QCOMPARE(chatHistory->firstHeldIdx().get(), static_cast<size_t>(count - 100));
+
+    // Her phone dates it a minute off: no message of the chat is within five seconds of it.
+    Air::ReplyMeta meta;
+    meta.localId = 77;
+    meta.authorKey = maryam.toString();
+    meta.timeMs = start + target * step + 60 * 1000;
+    meta.authorName = QStringLiteral("Maryam");
+    meta.words = QStringLiteral("ok");
+    dispatcher->onMessageReceived(yusuf, false, Air::replyHead(meta) + QStringLiteral("Good"),
+                                  300);
+    const ChatLogIdx reply{chatHistory->getNextIdx() - 1};
+    Air::ReplyMeta head;
+    QVERIFY(ChatWidget::replyHeadOf(chatHistory->at(reply), &head));
+    const ToxPk self = idHandler.getSelfPublicKey();
+
+    QVERIFY(database);
+    // What the history still has queued, the reply among it, runs first.
+    history->sync();
+    const quint64 before = database->statementsRun();
+    ChatLogIdx found{reply};
+    QVERIFY(ChatWidget::replyTargetIdx(*chatHistory, reply, head, self, groupSelf, &found));
+    QCOMPARE(found.get(), static_cast<size_t>(target));
+    // The newest time among those not held, the entries of the five seconds, those of the
+    // fortnight, and the index of hers.
+    const quint64 asked = database->statementsRun() - before;
+    QVERIFY2(asked <= 4, qPrintable(QStringLiteral("%1 statements").arg(asked)));
+    QCOMPARE(chatHistory->firstHeldIdx().get(), static_cast<size_t>(count - 100));
 }
 
 /**

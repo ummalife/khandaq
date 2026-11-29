@@ -99,6 +99,34 @@ public:
     }
 };
 
+/**
+ * KHANDAQ (29.11.2026, review): a log of the session that counts the looks whether the message a
+ * quote names was deleted here: the deleted ones and the entries dated near it.
+ */
+class CountingChatLog : public SessionChatLog
+{
+public:
+    using SessionChatLog::SessionChatLog;
+
+    QVector<Air::DeletedTarget> deletedTargets() const override
+    {
+        ++looks;
+        QVector<Air::DeletedTarget> targets = SessionChatLog::deletedTargets();
+        targets += alsoDeleted;
+        return targets;
+    }
+    void entriesDated(qint64 fromMs, qint64 toMs, const EntryFilter& keep,
+                      const EntryTaker& take) const override
+    {
+        ++looks;
+        SessionChatLog::entriesDated(fromMs, toMs, keep, take);
+    }
+
+    mutable int looks = 0;
+    /** The marks of deletions it tells of as a history does, of messages it does not hold. */
+    QVector<Air::DeletedTarget> alsoDeleted;
+};
+
 /** Shows no dialog: a Settings needs someone to report to, and the test has nobody to ask. */
 class QuietMessages : public IMessageBoxManager
 {
@@ -238,6 +266,8 @@ private slots:
     void thePointerIsAHandOverAQuoteThatLeads();
     void aScreenReaderGoesToTheQuotedMessage();
     void aQuoteOfAMessageDeletedInTheChatTurnsAndLeadsNowhere();
+    void aDeletedQuoteIsLookedUpOnceForItsLine();
+    void aDeletionOfAMessageNotHeldLooksAgain();
 
     // The way back from the message a quote led to (ChatWidget::goBack).
     void theRoundButtonGoesBackToTheReplyThenToTheEnd();
@@ -246,6 +276,8 @@ private slots:
     void theWayBackIsForgottenAtTheEndOnASendAndInAnotherChat();
     void aLongChatGoesBackAndDownThroughLinesNotDrawn();
     void aScreenReaderFindsTheRoundButtonAfterTheLines();
+    void aJumpThatStaysAtTheEndLeavesNoWayBack();
+    void theRoundButtonCoversNoEntryAtTheEnd();
     void theRoundButtonIsNamedInRussian();
     void screenshots();
 
@@ -289,6 +321,8 @@ private:
     FriendList friendList;
     GroupList groupList;
     std::unique_ptr<SessionChatLog> log;
+    /** The log open makes, as it counts. */
+    CountingChatLog* counted = nullptr;
     std::unique_ptr<QWidget> host;
     ChatWidget* view = nullptr;
     const ToxPk person = keyOf(0x22);
@@ -341,6 +375,7 @@ void TestChatQuoteJump::cleanup()
 {
     view = nullptr;
     host.reset();
+    counted = nullptr;
     log.reset();
     QGuiApplication::setLayoutDirection(Qt::LeftToRight);
 }
@@ -378,9 +413,13 @@ qint64 TestChatQuoteJump::timeOf(int i)
 void TestChatQuoteJump::open(Qt::LayoutDirection direction)
 {
     const bool rightToLeft = direction == Qt::RightToLeft;
-    // The transcript takes the direction of the interface as it is made.
+    // The transcript takes the direction of the interface as it is made. KHANDAQ (29.11.2026,
+    // review): one open before goes first, before the log it shows (cleanup).
+    view = nullptr;
+    host.reset();
     QGuiApplication::setLayoutDirection(direction);
-    log.reset(new SessionChatLog(*core, friendList, groupList));
+    counted = new CountingChatLog(*core, friendList, groupList);
+    log.reset(counted);
     for (int i = 0; i < 110; ++i) {
         QString words = QStringLiteral("Words of entry %1.").arg(i);
         if (i == 14) {
@@ -1466,6 +1505,83 @@ void TestChatQuoteJump::aLongChatGoesBackAndDownThroughLinesNotDrawn()
 }
 
 /**
+ * KHANDAQ (29.11.2026, review): whether the quote of a reply names a message deleted here is
+ * looked up once for its line, not at each drawing of it: the look reads the history. A deletion
+ * looks again, as does a message dated by the quoted one, which a group relays: then the quote is
+ * of a message here again.
+ */
+void TestChatQuoteJump::aDeletedQuoteIsLookedUpOnceForItsLine()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    const ChatLine::Ptr reply = lineSaying(QStringLiteral("What typo?"));
+    QVERIFY(reply);
+    const AirQuote* const quote = quoteIn(*reply);
+    QVERIFY(quote);
+    QVERIFY(counted);
+    Air::MessageEffect deletion;
+    deletion.kind = Air::MessageEffect::Kind::Delete;
+    deletion.anchor = Air::MessageEffect::Anchor::Text;
+    deletion.anchorId = QByteArray(32, static_cast<char>(101));
+    const int before = counted->looks;
+    QCOMPARE(log->applyEffect(person, deletion, core->getSelfPublicKey()).change,
+             SessionChatLog::EffectResult::Change::Deleted);
+    QVERIFY(quote->isDeleted());
+    QVERIFY(counted->looks > before);
+
+    // Its line drawn again, as a mark of it or its place in the window changes, asks nothing.
+    const ChatLogIdx typo{113};
+    const int looked = counted->looks;
+    for (int i = 0; i < 3; ++i) {
+        emit log->itemUpdated(typo);
+    }
+    QCOMPARE(counted->looks, looked);
+    QVERIFY(quote->isDeleted());
+
+    // The person's message with its words, dated a second after it, as a group relays one.
+    received(*log, person, QStringLiteral("A typo here."), timeOf(100) + 1000,
+             QByteArray(32, 'z'));
+    emit log->itemUpdated(typo);
+    QVERIFY(counted->looks > looked);
+    QVERIFY(!quote->isDeleted());
+}
+
+/**
+ * KHANDAQ (29.11.2026, review): a deletion the log tells of with no entry of it changed, as a
+ * history tells of one of a message the conversation does not hold, looks again at every quote
+ * drawn.
+ */
+void TestChatQuoteJump::aDeletionOfAMessageNotHeldLooksAgain()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    const ChatLine::Ptr reply = lineSaying(QStringLiteral("What typo?"));
+    QVERIFY(reply);
+    const AirQuote* const quote = quoteIn(*reply);
+    QVERIFY(quote);
+    QVERIFY(counted);
+    QVERIFY(!quote->isDeleted());
+    // Gone from what the conversation reads with no word of it, its mark told of at once.
+    log->markHidden(ChatLogIdx(100));
+    Air::DeletedTarget target;
+    target.authorTail = Air::keyTail(person.toString());
+    target.timeMs = timeOf(100);
+    counted->alsoDeleted.append(target);
+    emit log->targetDeleted();
+    QVERIFY(quote->isDeleted());
+}
+
+/**
  * A screen reader finds the round button after the lines of the transcript while it shows, by its
  * name, and presses it: back to the reply, then down to the end.
  */
@@ -1539,6 +1655,87 @@ void TestChatQuoteJump::aScreenReaderFindsTheRoundButtonAfterTheLines()
     QVERIFY(!said.contains(backSaid));
     QVERIFY(!said.contains(downSaid));
     QCOMPARE(transcript->indexOfChild(button), -1);
+}
+
+/**
+ * KHANDAQ (29.11.2026, review): a quote whose message the view shows without leaving the end of
+ * the chat glows it there and leaves no way back: there is nothing to come back to.
+ */
+void TestChatQuoteJump::aJumpThatStaysAtTheEndLeavesNoWayBack()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    const ChatLogItem& newest = log->at(ChatLogIdx(114));
+    sent(*log,
+         headOf(ChatWidget::replyLocalId(newest), core->getSelfPublicKey().toString(),
+                timeOf(114), QStringLiteral("The newest words."))
+             + QStringLiteral("Right below."),
+         timeOf(115));
+    settle();
+    QScrollBar* const bar = view->verticalScrollBar();
+    QCOMPARE(bar->value(), bar->maximum());
+    const ChatLine::Ptr reply = lineSaying(QStringLiteral("Right below."));
+    const ChatLine::Ptr target = lineSaying(QStringLiteral("The newest words."));
+    QVERIFY(target);
+    clickQuote(reply);
+    QTRY_VERIFY(glowOf(target) > 0);
+    QCOMPARE(bar->value(), bar->maximum());
+    QVERIFY(view->replyTrail().empty());
+    QAbstractButton* const back = trailButton();
+    QVERIFY(back);
+    QVERIFY(!back->isVisible());
+}
+
+/**
+ * KHANDAQ (29.11.2026, review): while the round button shows, the transcript ends its height
+ * lower, so at the end the last entry, its time and marks with it, stands above the button, in a
+ * window narrow enough for the button to cover them, either way of writing. The room goes with
+ * the button.
+ */
+void TestChatQuoteJump::theRoundButtonCoversNoEntryAtTheEnd()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    for (const bool rightToLeft : {false, true}) {
+        open(rightToLeft ? Qt::RightToLeft : Qt::LeftToRight);
+        if (QTest::currentTestFailed()) {
+            return;
+        }
+        host->resize(360, 240);
+        settle();
+        QAbstractButton* const back = trailButton();
+        QVERIFY(back);
+        const ChatLine::Ptr reply =
+            lineSaying(rightToLeft ? QStringLiteral("سأفعل.") : QStringLiteral("I will."));
+        clickQuote(reply);
+        QTRY_VERIFY(back->isVisible());
+        // To the end by the view, not the person, so the way back stays open.
+        QScrollBar* const bar = view->verticalScrollBar();
+        bar->setValue(bar->maximum());
+        settle();
+        QVERIFY(back->isVisible());
+        const ChatLine::Ptr newest = lineSaying(QStringLiteral("The newest words."));
+        QVERIFY(newest);
+        const QRect shown = view->viewportRectOf(*newest);
+        QVERIFY2(shown.top() >= 0 && shown.bottom() < back->geometry().top(),
+                 qPrintable(QStringLiteral("%1..%2 over the button at %3")
+                                .arg(shown.top())
+                                .arg(shown.bottom())
+                                .arg(back->geometry().top())));
+
+        // The person's own way to the end ends the way back, and the room goes with the button.
+        bar->triggerAction(QAbstractSlider::SliderToMaximum);
+        QVERIFY(!back->isVisible());
+        QCOMPARE(bar->value(), bar->maximum());
+        QCOMPARE(view->viewportRectOf(*newest).bottom() - shown.bottom(),
+                 back->sizeHint().height() + AirTokens::Space::s16);
+    }
 }
 
 /** What the round button is called in Russian, as the owner named it. */

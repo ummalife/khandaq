@@ -797,6 +797,16 @@ bool PrivateEntry::operator==(const PrivateEntry& other) const
     return peerKey == other.peerKey && peerName == other.peerName && ours == other.ours;
 }
 
+bool countConfirmer(QStringList* confirmers, const QString& member)
+{
+    if (member.isEmpty() || confirmers->size() >= groupConfirmersKept
+        || confirmers->contains(member)) {
+        return false;
+    }
+    confirmers->append(member);
+    return true;
+}
+
 EntryMarksStore::~EntryMarksStore() = default;
 
 } // namespace Air

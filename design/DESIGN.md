@@ -455,7 +455,11 @@ shows.
   by your name from an older client, has the `selected` ground and tells VoiceOver "Mentions you".
 - **Our message** has the transit mark while the group is not connected, one check once it left, two
   once a member's device confirmed it. A private message to one member keeps one check: toxcore gives
-  it no ID, and no client confirms one.
+  it no ID, and no client confirms one. The desktop (30.11.2026) showed no mark on a text that left
+  and one check in the list; now it counts the receipt (packet 0x04) of each member once, by the key
+  toxcore gives the peer it came from, and keeps who confirmed in `air-local.json` for the 1000 texts
+  confirmed last, so the two checks stay after a restart. A text of before, with no such record,
+  shows one check; files keep their marks.
 - **The dossier** is a screen pushed from the title, not the folding panel of a person: the members
   with their search and the screens they open need the height. In order: name and counts; Your role
   in one or two sentences; the members by role, online first, then the most recently seen, each with

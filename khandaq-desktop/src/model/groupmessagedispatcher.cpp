@@ -343,6 +343,22 @@ void GroupMessageDispatcher::onSyncedMessageReceived(const ToxPk& author, const 
     emit messageSynced(author, message, authorProved);
 }
 
+void GroupMessageDispatcher::onDeliveryReceipt(const ToxPk& member, uint32_t wireId)
+{
+    // Core drops those of nobody and ours; as their texts, a blocked member's receipts count for
+    // nothing here.
+    if (member.isEmpty() || wireId == 0 || member == idHandler.getSelfPublicKey()) {
+        return;
+    }
+    if (groupSettings.getBlackList().contains(member.toString())) {
+        return;
+    }
+    if (member == messageSender.getGroupSelfPublicKey(static_cast<int>(group.getId()))) {
+        return;
+    }
+    emit messageConfirmed(member, Air::groupWireId(wireId));
+}
+
 void GroupMessageDispatcher::markMentionOfUs(Message& message) const
 {
     const bool named = std::any_of(message.metadata.cbegin(), message.metadata.cend(),

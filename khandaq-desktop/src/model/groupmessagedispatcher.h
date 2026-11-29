@@ -112,6 +112,12 @@ public:
     void onSyncedMessageReceived(const ToxPk& author, const QString& content, uint32_t wireId,
                                  const QDateTime& sentAt, bool authorProved = false);
     /**
+     * KHANDAQ (30.11.2026): a member got the text the group gave wireId
+     * (Core::groupDeliveryReceiptReceived): told as messageConfirmed. Not one from nobody, from
+     * either of our keys, naming no text, or from a member whose messages are hidden here.
+     */
+    void onDeliveryReceipt(const ToxPk& member, uint32_t wireId);
+    /**
      * The group leaves this window (Widget::discardGroup): the texts that wait go no more, and a
      * grace that runs sends nothing. broken: they fail as well, for a group left or deleted whose
      * history stays, so that no later start or join of the group sends them. Otherwise they stay

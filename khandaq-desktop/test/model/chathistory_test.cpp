@@ -24,6 +24,7 @@
 #include "src/core/toxpk.h"
 #include "src/friendlist.h"
 #include "src/grouplist.h"
+#include "src/model/air/airlocalstore.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/friend.h"
@@ -102,6 +103,16 @@ ToxFile offeredFile(uint32_t number, const QByteArray& id, const QString& name,
     return file;
 }
 
+/** KHANDAQ (30.11.2026): the id a group gave a text, as a delivery receipt names it. */
+uint32_t wireNumber(const QByteArray& wireId)
+{
+    uint32_t number = 0;
+    for (const char byte : wireId) {
+        number = (number << 8) | static_cast<uint8_t>(byte);
+    }
+    return number;
+}
+
 /** A deletion by its author (packet 0x42), as Air::readGroupPacket reads it. */
 Air::MessageEffect deletionOf(Anchor anchor, const QByteArray& anchorId)
 {
@@ -177,6 +188,18 @@ public:
     {
         return knownNames.value(groupKey + QLatin1Char('/') + memberKey.toUpper());
     }
+    QStringList confirmers(const QString& key) const override
+    {
+        return confirmed.value(key);
+    }
+    void setConfirmers(const QString& key, const QStringList& members) override
+    {
+        if (members.isEmpty()) {
+            confirmed.remove(key);
+        } else {
+            confirmed.insert(key, members);
+        }
+    }
     /** KHANDAQ (inbox #76): the group listed the member last under name (Air::LocalStore). */
     void knowMember(const QString& groupKey, const QString& memberKey, const QString& name)
     {
@@ -195,6 +218,7 @@ private:
     QHash<QString, Air::PrivateEntry> privates;
     QHash<QString, QString> fileReplies;
     QHash<QString, QString> knownNames;
+    QHash<QString, QStringList> confirmed;
 };
 
 class SilentMessageBoxes : public IMessageBoxManager
@@ -350,6 +374,8 @@ private slots:
     void anEditOfOursKeepsTheQuoteAndStaysEdited();
     void aPlaceKeepsItsWordsLiveRelayedAndAfterARestart();
     void anEntryThatGoesTellsItsTime();
+    void aMemberConfirmsOurTextOnceAfterARestartToo();
+    void aConversationWithoutItsHistoryKeepsNoConfirmer();
 
 private:
     /** The conversation of the group as a start of the app makes it, on the same database. */
@@ -1337,6 +1363,108 @@ void TestChatHistory::anEntryThatGoesTellsItsTime()
     // As cleanup does for the group: what the history still has queued runs before the
     // conversation goes.
     history->sync();
+}
+
+/**
+ * KHANDAQ (30.11.2026): a member's delivery receipt (IMessageDispatcher::messageConfirmed) counts
+ * on our own text with that id, once for each member and at most Air::groupConfirmersKept, and
+ * the text is updated once, with the first, which gives it its two checks. Who confirmed it stays
+ * after a restart, kept in the entry store under the text's key by the hashes of their keys, and a
+ * member counts once then too. Nothing counts on a text of someone else, live or relayed from the
+ * history, or for an id no text of ours has.
+ */
+void TestChatHistory::aMemberConfirmsOurTextOnceAfterARestartToo()
+{
+    dispatcher->sendMessage(false, QStringLiteral("Salam to all"));
+    history->sync();
+    const ChatLogIdx ours{chatHistory->getNextIdx().get() - 1};
+    QCOMPARE(chatHistory->at(ours).getSender(), idHandler.getSelfPublicKey());
+    const QByteArray wireId = chatHistory->at(ours).getContentAsMessage().message.wireId;
+    QCOMPARE(wireId.size(), 4);
+    const uint32_t id = wireNumber(wireId);
+    QVERIFY(id != 0);
+    dispatcher->onMessageReceived(maryam, false, QStringLiteral("Wa alaykum salam"), id + 100);
+    const ChatLogIdx hers{chatHistory->getNextIdx().get() - 1};
+    dispatcher->onSyncedMessageReceived(yusuf, QStringLiteral("Relayed"), id + 101,
+                                        QDateTime::currentDateTime().addSecs(-60), true);
+    const ChatLogIdx relayed{chatHistory->getNextIdx().get() - 1};
+    QCOMPARE(chatHistory->at(relayed).getSender(), yusuf);
+    history->sync();
+    const auto confirmersAt = [this](ChatLogIdx idx) {
+        return chatHistory->at(idx).getContentAsMessage().confirmers;
+    };
+    QVERIFY(confirmersAt(ours).isEmpty());
+
+    QSignalSpy updated(chatHistory.get(), &IChatLog::itemUpdated);
+    // Her text, the relayed one, and an id nobody here has: nothing.
+    dispatcher->onDeliveryReceipt(yusuf, id + 100);
+    dispatcher->onDeliveryReceipt(maryam, id + 101);
+    dispatcher->onDeliveryReceipt(maryam, id + 102);
+    QVERIFY(confirmersAt(hers).isEmpty());
+    QVERIFY(confirmersAt(relayed).isEmpty());
+    QVERIFY(confirmersAt(ours).isEmpty());
+    QCOMPARE(updated.count(), 0);
+
+    // Maryam's: counted once, and the entry shows it.
+    const QString maryamHash = Air::LocalStore::hashedKey(maryam.toString());
+    const QString yusufHash = Air::LocalStore::hashedKey(yusuf.toString());
+    dispatcher->onDeliveryReceipt(maryam, id);
+    QCOMPARE(confirmersAt(ours), QStringList{maryamHash});
+    QCOMPARE(updated.count(), 1);
+    QCOMPARE(updated.at(0).at(0).value<ChatLogIdx>(), ours);
+    dispatcher->onDeliveryReceipt(maryam, id);
+    QCOMPARE(confirmersAt(ours), QStringList{maryamHash});
+    // Yusuf's counts too; the mark stays two checks, so nothing is drawn again.
+    dispatcher->onDeliveryReceipt(yusuf, id);
+    QCOMPARE(confirmersAt(ours), (QStringList{maryamHash, yusufHash}));
+    QCOMPARE(updated.count(), 1);
+    const QString key = Air::textEntryKey(family.toString(),
+                                          idHandler.getSelfPublicKey().toString(),
+                                          chatHistory->at(ours).getTimestamp().toMSecsSinceEpoch());
+    QCOMPARE(entryStore.confirmers(key), (QStringList{maryamHash, yusufHash}));
+
+    // After a restart: both, and Maryam still once; three at most.
+    history->sync();
+    open();
+    QCOMPARE(chatHistory->at(ours).getContentAsMessage().message.wireId, wireId);
+    QCOMPARE(confirmersAt(ours), (QStringList{maryamHash, yusufHash}));
+    QVERIFY(confirmersAt(hers).isEmpty());
+    dispatcher->onDeliveryReceipt(maryam, id);
+    QCOMPARE(confirmersAt(ours).size(), 2);
+    const ToxPk amina{QByteArray(ToxPk::size, 'a')};
+    const ToxPk bilal{QByteArray(ToxPk::size, 'b')};
+    dispatcher->onDeliveryReceipt(amina, id);
+    dispatcher->onDeliveryReceipt(bilal, id);
+    QCOMPARE(confirmersAt(ours),
+             (QStringList{maryamHash, yusufHash, Air::LocalStore::hashedKey(amina.toString())}));
+    QCOMPARE(entryStore.confirmers(key), confirmersAt(ours));
+}
+
+/**
+ * KHANDAQ (30.11.2026): a conversation of a group that keeps no history counts a member's receipt
+ * while it is open, and keeps nothing of it, as it keeps neither our reactions nor the ids of
+ * the texts.
+ */
+void TestChatHistory::aConversationWithoutItsHistoryKeepsNoConfirmer()
+{
+    GroupMessageDispatcher unkeptDispatcher(*group, MessageProcessor(*processorParams), idHandler,
+                                            groupSender, *settings);
+    ChatHistory unkept(*group, nullptr, idHandler, *settings, unkeptDispatcher, friendList,
+                       groupList, &entryStore);
+    unkeptDispatcher.sendMessage(false, QStringLiteral("Kept nowhere"));
+    const ChatLogIdx ours{unkept.getNextIdx().get() - 1};
+    const ChatLogItem& item = unkept.at(ours);
+    QCOMPARE(item.getSender(), idHandler.getSelfPublicKey());
+    const QByteArray wireId = item.getContentAsMessage().message.wireId;
+    QCOMPARE(wireId.size(), 4);
+
+    unkeptDispatcher.onDeliveryReceipt(maryam, wireNumber(wireId));
+    QCOMPARE(unkept.at(ours).getContentAsMessage().confirmers,
+             QStringList{Air::LocalStore::hashedKey(maryam.toString())});
+    const QString key = Air::textEntryKey(family.toString(),
+                                          idHandler.getSelfPublicKey().toString(),
+                                          item.getTimestamp().toMSecsSinceEpoch());
+    QVERIFY(entryStore.confirmers(key).isEmpty());
 }
 
 int main(int argc, char* argv[])

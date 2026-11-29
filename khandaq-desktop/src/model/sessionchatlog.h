@@ -178,6 +178,16 @@ public:
      */
     int confirmAuthor(const ToxPk& sender, const QByteArray& wireId, const QString& content);
     /**
+     * KHANDAQ (30.11.2026): member got the text of ours with that id (Message::wireId), the newest
+     * one shown: they count among its confirmers once (Air::countConfirmer), by the hash of their
+     * key (Air::LocalStore::hashedKey). The first who does gives it its two checks, and the item
+     * is updated (itemUpdated); the ones after change nothing that shows.
+     * @param idx Where the text is, when member counted
+     * @return Whether member counted: false for no such text, one counted already, or the
+     * confirmers full
+     */
+    bool confirmOwnText(const ToxPk& member, const QByteArray& wireId, ChatLogIdx* idx = nullptr);
+    /**
      * KHANDAQ (0.2.63): the items of sender kept without a name (Air::authorUnnamed) take name, once
      * the group knows them; each one that does is updated (itemUpdated).
      * @return How many items took it

@@ -359,9 +359,8 @@ void AirMark::paint(QPainter* painter, const QStyleOptionGraphicsItem* option, Q
     case Air::EntryStatus::Sent:
     case Air::EntryStatus::Delivered:
         // KHANDAQ (0.2.57): sent and delivered in the ink of the time beside them, as on the
-        // phones, so that only the teal of a message seen stands out. Only our messages to a
-        // person reach these: a text in a group shows a clock or an alert at most, as before
-        // (Air::groupTextStatus).
+        // phones, so that only the teal of a message seen stands out. KHANDAQ (30.11.2026): our
+        // texts in a group reach them too, never seen (Air::groupTextStatus).
         break;
     }
 

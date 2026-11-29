@@ -138,4 +138,12 @@ signals:
      * @param wireId The id, as Message::wireId holds it
      */
     void messageWireIdAssigned(DispatchedMessageId id, const QByteArray& wireId);
+
+    /**
+     * @brief KHANDAQ (30.11.2026): a member of a group got a text with this id: a delivery
+     * receipt (GroupMessageDispatcher::onDeliveryReceipt). It counts on one of ours only
+     * @param member The key the group knows the member by
+     * @param wireId The id, as Message::wireId holds it
+     */
+    void messageConfirmed(const ToxPk& member, const QByteArray& wireId);
 };

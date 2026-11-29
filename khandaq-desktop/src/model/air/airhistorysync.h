@@ -55,6 +55,18 @@ bool isSyncTextPacket(const uint8_t* data, size_t length);
  */
 bool readSyncText(const QByteArray& packet, SyncedText* text);
 /**
+ * KHANDAQ (30.11.2026): whether a private packet of a group is a delivery receipt (0x04 of version
+ * 1), of any length: a member tells the author of a text that it came.
+ */
+bool isDeliveryReceiptPacket(const uint8_t* data, size_t length);
+/**
+ * Reads a delivery receipt as the phones and Core::sendGroupDeliveryReceipt send it: exactly 12
+ * bytes, the magic, 01 04, then the id toxcore gave the text, big-endian. False, and nothing
+ * read, for another magic, version, packet or length, and for the id 0. Who sent it is for the
+ * caller: the key toxcore gives the peer it came from.
+ */
+bool readDeliveryReceipt(const QByteArray& packet, quint32* messageId);
+/**
  * Whether a relayed record of this time may be taken at nowSecs: from 200 minutes before to 5
  * minutes after, as the phones take it, and the files of the history (0x03) here. The members
  * relay the rows of the last 130 minutes only.

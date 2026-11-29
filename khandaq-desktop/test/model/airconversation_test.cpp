@@ -144,12 +144,20 @@ void TestAirConversation::statusFollowsTheMessageAndThePerson()
     QCOMPARE(Air::directTextStatus(false, false, false, true, false), EntryStatus::Transit);
     QCOMPARE(Air::directTextStatus(true, false, true, true, true), EntryStatus::None);
 
-    // 0.2.56: our text in a group is in transit while it waits on this device, and carries no mark
-    // once it went: nobody confirms it.
-    QCOMPARE(Air::groupTextStatus(true, false), EntryStatus::Transit);
-    QCOMPARE(Air::groupTextStatus(false, false), EntryStatus::None);
-    QCOMPARE(Air::groupTextStatus(false, true), EntryStatus::Failed);
-    QCOMPARE(Air::groupTextStatus(true, true), EntryStatus::Failed);
+    // 0.2.56: our text in a group is in transit while it waits on this device. KHANDAQ
+    // (30.11.2026): one check once it went, two once a member confirmed it, as on the phones; our
+    // private message to a member keeps one check, whoever confirms what.
+    QCOMPARE(Air::groupTextStatus(true, false, false, 0), EntryStatus::Transit);
+    QCOMPARE(Air::groupTextStatus(false, false, false, 0), EntryStatus::Sent);
+    QCOMPARE(Air::groupTextStatus(false, false, false, 1), EntryStatus::Delivered);
+    QCOMPARE(Air::groupTextStatus(false, false, false, 3), EntryStatus::Delivered);
+    QCOMPARE(Air::groupTextStatus(false, false, true, 0), EntryStatus::Sent);
+    QCOMPARE(Air::groupTextStatus(false, false, true, 2), EntryStatus::Sent);
+    QCOMPARE(Air::groupTextStatus(false, true, false, 0), EntryStatus::Failed);
+    QCOMPARE(Air::groupTextStatus(true, true, false, 0), EntryStatus::Failed);
+    // A receipt counts for nothing while the text waits or after it failed.
+    QCOMPARE(Air::groupTextStatus(true, false, false, 1), EntryStatus::Transit);
+    QCOMPARE(Air::groupTextStatus(false, true, false, 1), EntryStatus::Failed);
 
     // The list row says the same as the conversation.
     QCOMPARE(Air::rowDelivery(EntryStatus::Transit), Air::Delivery::Transit);
@@ -184,13 +192,12 @@ void TestAirConversation::seenComesOnlyToWhatLeftThisDevice()
     QCOMPARE(Air::seenStatus(EntryStatus::Delivered, true), EntryStatus::Seen);
     QCOMPARE(Air::seenStatus(EntryStatus::Sent, false), EntryStatus::Sent);
     QCOMPARE(Air::seenStatus(EntryStatus::Delivered, false), EntryStatus::Delivered);
-    // What waits here, or broke, is never seen; neither is what has no mark (theirs, notes, ours
-    // in a group).
+    // What waits here, or broke, is never seen; neither is what has no mark (theirs, notes). A
+    // group sends no read receipts: the transcript of a group asks for none (ChatWidget::statusOf).
     QCOMPARE(Air::seenStatus(EntryStatus::Transit, true), EntryStatus::Transit);
     QCOMPARE(Air::seenStatus(EntryStatus::Sending, true), EntryStatus::Sending);
     QCOMPARE(Air::seenStatus(EntryStatus::Failed, true), EntryStatus::Failed);
     QCOMPARE(Air::seenStatus(EntryStatus::None, true), EntryStatus::None);
-    QCOMPARE(Air::seenStatus(Air::groupTextStatus(false, false), true), EntryStatus::None);
 
     QCOMPARE(Air::statusIconName(EntryStatus::Seen), QStringLiteral("check-double"));
     QCOMPARE(Air::rowDelivery(EntryStatus::Seen), Delivery::Seen);

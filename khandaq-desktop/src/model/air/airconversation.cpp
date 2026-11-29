@@ -99,12 +99,15 @@ EntryStatus directTextStatus(bool isSaved, bool isDelivered, bool gaveUp, bool h
     return outgoingTextStatus(false, false, handedOver, personOnline);
 }
 
-EntryStatus groupTextStatus(bool waits, bool gaveUp)
+EntryStatus groupTextStatus(bool waits, bool gaveUp, bool isPrivate, int confirmations)
 {
     if (gaveUp) {
         return EntryStatus::Failed;
     }
-    return waits ? EntryStatus::Transit : EntryStatus::None;
+    if (waits) {
+        return EntryStatus::Transit;
+    }
+    return !isPrivate && confirmations > 0 ? EntryStatus::Delivered : EntryStatus::Sent;
 }
 
 EntryStatus seenStatus(EntryStatus status, bool seen)

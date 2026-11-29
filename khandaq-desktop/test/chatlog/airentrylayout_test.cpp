@@ -35,6 +35,7 @@
 #include "src/friendlist.h"
 #include "src/grouplist.h"
 #include "src/model/air/airconversation.h"
+#include "src/model/air/airlocalstore.h"
 #include "src/model/air/airlocation.h"
 #include "src/model/air/airlongtext.h"
 #include "src/model/air/airmessagemarks.h"
@@ -72,6 +73,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <map>
 #include <memory>
 #include <tuple>
 #include <utility>
@@ -200,6 +202,27 @@ Text* wordsOf(const ChatLine& entry)
 {
     return qobject_cast<Text*>(entry.getContent(1));
 }
+
+/**
+ * KHANDAQ (30.11.2026): a session log that knows some of its entries for private messages of a
+ * group, as ChatHistory knows them by their marks (Air::PrivateEntry).
+ */
+class PrivateEntriesLog : public SessionChatLog
+{
+public:
+    PrivateEntriesLog(const ICoreIdHandler& idHandler, FriendList& friends, GroupList& groups)
+        : SessionChatLog(idHandler, friends, groups)
+    {
+    }
+
+    Air::PrivateEntry privateEntry(ChatLogIdx idx) const override
+    {
+        const auto found = privates.find(idx);
+        return found == privates.end() ? Air::PrivateEntry() : found->second;
+    }
+
+    std::map<ChatLogIdx, Air::PrivateEntry> privates;
+};
 } // namespace
 
 class TestAirEntryLayout : public QObject
@@ -233,6 +256,7 @@ private slots:
     void theListNamesWhoWroteLastInAGroupAndAPhotoByItsKind();
     void anEntryWhoseAuthorNothingProvedNamesNobody();
     void anEntryShownTakesTheNameItsAuthorHasNow();
+    void ourTextInAGroupHasOneCheckOnceItWentAndTwoOnceConfirmed();
     void aVideoShowsItsFirstPictureWithAPlayMark();
     void aLongTextShowsItsStartAndReadMoreTheRest();
     void readMoreAndASearchShowTheRestInTheTranscript();
@@ -572,8 +596,8 @@ void TestAirEntryLayout::anEditedEntrySaysSoBeforeItsTime()
 }
 
 /**
- * @brief Our mark stands at the far end, the time 4 px before it; a text of ours in a group that
- * went has no glyph, and its time stands at the end by itself.
+ * @brief Our mark stands at the far end, the time 4 px before it; a mark with no state has no
+ * glyph, and the time stands at the end by itself.
  */
 void TestAirEntryLayout::ourMarkStandsAfterTheTimeWhileItShows()
 {
@@ -1185,6 +1209,113 @@ void TestAirEntryLayout::anEntryShownTakesTheNameItsAuthorHasNow()
     QCOMPARE(AirSource::rowWords(log.at(ChatLogIdx{2}), true,
                                  AirStrings::messageWords(relayed.content)),
              QStringLiteral("Author not confirmed: I bring the water"));
+}
+
+/**
+ * @brief KHANDAQ (30.11.2026): our text in a group has the clock of transit while it waits on this
+ * device, one check once it went and two once a member confirmed it (a delivery receipt), as on
+ * the phones; our private message to a member has one check, whoever confirms what. The row of the
+ * group in the list says the same (AirSource::ownTextDelivery).
+ */
+void TestAirEntryLayout::ourTextInAGroupHasOneCheckOnceItWentAndTwoOnceConfirmed()
+{
+    MockSettings coreSettings;
+    MockBootstrapListGenerator noNodes;
+    const ToxCorePtr core = Core::makeToxCore({}, coreSettings, noNodes);
+    if (!core) {
+        QSKIP("No core for the transcript");
+    }
+    FriendList friends;
+    GroupList groups;
+    PrivateEntriesLog log(*core, friends, groups);
+    const QDateTime noon(QDate(2026, 11, 28), QTime(12, 0));
+    Message text;
+    text.content = QStringLiteral("The tent is in the car");
+    text.isAction = false;
+    text.timestamp = noon;
+    const DispatchedMessageId sent{0};
+    log.onMessageSent(sent, text);
+    const ChatLogIdx textIdx{0};
+    // Our private message to Bilal, with an id as if a receipt could name it.
+    Message toBilal = text;
+    toBilal.content = QStringLiteral("Only for you");
+    toBilal.timestamp = noon.addSecs(60);
+    toBilal.wireId = Air::groupWireId(0x0A0B0C0E);
+    log.onRelayedMessageReceived(core->getSelfPublicKey(), QStringLiteral("me"), toBilal);
+    const ChatLogIdx privateIdx{1};
+    const ToxPk bilal(QByteArray(ToxPk::size, '\x22'));
+    Air::PrivateEntry written;
+    written.peerKey = bilal.toString();
+    written.peerName = QStringLiteral("Bilal Rahman");
+    written.ours = true;
+    log.privates[privateIdx] = written;
+
+    ChatWidget transcript(log, *core, *documents, *smileys, *settings, style, messages, nullptr,
+                          ChatWidget::Kind::Group);
+    transcript.resize(560, 600);
+    transcript.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&transcript));
+    QGraphicsScene* const stage = transcript.QGraphicsView::scene();
+    // The marks of the entries as they are drawn, from the top down.
+    const auto marks = [stage] {
+        std::vector<const AirMark*> found;
+        for (QGraphicsItem* const item : stage->items()) {
+            if (item->type() != ChatLineContent::ChatLineContentType) {
+                continue;
+            }
+            if (const auto* const mark =
+                    qobject_cast<const AirMark*>(static_cast<ChatLineContent*>(item))) {
+                found.push_back(mark);
+            }
+        }
+        std::sort(found.begin(), found.end(), [](const AirMark* one, const AirMark* other) {
+            return one->sceneBoundingRect().top() < other->sceneBoundingRect().top();
+        });
+        QStringList icons;
+        for (const AirMark* const mark : found) {
+            icons.append(Air::statusIconName(mark->getStatus()));
+        }
+        return icons;
+    };
+    const QString clock = QStringLiteral("clock");
+    const QString check = QStringLiteral("check");
+    const QString twoChecks = QStringLiteral("check-double");
+
+    // While it waits for the group: the clock of transit. The private message: one check.
+    QTRY_COMPARE_WITH_TIMEOUT(marks(), (QStringList{clock, check}), 5000);
+    QCOMPARE(AirSource::ownTextDelivery(log, textIdx.get(), true), Air::Delivery::Transit);
+    QCOMPARE(AirSource::ownTextDelivery(log, privateIdx.get(), true), Air::Delivery::Sent);
+    // An empty id names no text, and an empty key names nobody: neither counts.
+    QVERIFY(!log.confirmOwnText(bilal, QByteArray()));
+    QVERIFY(!log.confirmOwnText(ToxPk(), Air::groupWireId(0x0A0B0C0E)));
+    QVERIFY(log.at(textIdx).getContentAsMessage().confirmers.isEmpty());
+    QVERIFY(log.at(privateIdx).getContentAsMessage().confirmers.isEmpty());
+
+    // It went: one check, in the transcript and in the row; a receipt naming another id, none.
+    log.onMessageWireIdAssigned(sent, Air::groupWireId(0x0A0B0C0D));
+    log.onMessageComplete(sent);
+    QTRY_COMPARE_WITH_TIMEOUT(marks(), (QStringList{check, check}), 5000);
+    QCOMPARE(AirSource::ownTextDelivery(log, textIdx.get(), true), Air::Delivery::Sent);
+    QVERIFY(!log.confirmOwnText(bilal, Air::groupWireId(0x0A0B0C0F)));
+
+    // The private message keeps its one check, whoever confirms it.
+    QVERIFY(log.confirmOwnText(bilal, Air::groupWireId(0x0A0B0C0E)));
+    QCOMPARE(log.at(privateIdx).getContentAsMessage().confirmers,
+             QStringList{Air::LocalStore::hashedKey(bilal.toString())});
+    QCOMPARE(AirSource::ownTextDelivery(log, privateIdx.get(), true), Air::Delivery::Sent);
+
+    // A member confirmed the text: two checks, drawn at once, in the row too.
+    ChatLogIdx confirmedIdx{7};
+    QVERIFY(log.confirmOwnText(bilal, Air::groupWireId(0x0A0B0C0D), &confirmedIdx));
+    QCOMPARE(confirmedIdx, textIdx);
+    QTRY_COMPARE_WITH_TIMEOUT(marks(), (QStringList{twoChecks, check}), 5000);
+    QCOMPARE(AirSource::ownTextDelivery(log, textIdx.get(), true), Air::Delivery::Delivered);
+    // Between two people the row keeps its own rule: a message complete is delivered.
+    QCOMPARE(AirSource::ownTextDelivery(log, privateIdx.get(), false), Air::Delivery::Delivered);
+    // A text no longer shown counts nobody more.
+    log.hideItem(textIdx);
+    QVERIFY(!log.confirmOwnText(ToxPk(QByteArray(ToxPk::size, '\x33')),
+                                Air::groupWireId(0x0A0B0C0D)));
 }
 
 /**

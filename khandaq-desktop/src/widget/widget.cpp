@@ -1037,6 +1037,8 @@ void Widget::onCoreChanged(Core& core_)
     connect(core, &Core::groupMessageReceived, this, &Widget::onGroupMessageReceived);
     connect(core, &Core::groupSyncedMessageReceived, this, &Widget::onGroupSyncedMessageReceived);
     connect(core, &Core::groupSyncedTextProved, this, &Widget::onGroupSyncedTextProved);
+    connect(core, &Core::groupDeliveryReceiptReceived, this,
+            &Widget::onGroupDeliveryReceiptReceived);
     connect(core, &Core::friendMessageEffect, this, &Widget::onFriendMessageEffect);
     connect(core, &Core::friendSeenReceived, this, &Widget::onFriendSeenReceived);
     connect(core, &Core::groupMessageEffect, this, &Widget::onGroupMessageEffect);
@@ -3368,6 +3370,18 @@ void Widget::onGroupSyncedTextProved(int groupnumber, const ToxPk& author, const
     const int named = std::static_pointer_cast<ChatHistory>(chatLog.value())
                           ->confirmRelayedAuthor(author, Air::groupWireId(messageId), message);
     qDebug() << "A copy from its author named" << named << "entries of a relayed text";
+}
+
+void Widget::onGroupDeliveryReceiptReceived(int groupnumber, const ToxPk& member,
+                                            uint32_t messageId)
+{
+    const GroupId& groupId = groupList->id2Key(groupnumber);
+    // A receipt queued before the group went has nothing to confirm (discardGroup).
+    const auto dispatcher = groupMessageDispatchers.value(groupId);
+    if (!dispatcher) {
+        return;
+    }
+    dispatcher->onDeliveryReceipt(member, messageId);
 }
 
 void Widget::onFriendMessageEffect(uint32_t friendnumber, const QByteArray& packet)

@@ -240,6 +240,9 @@ public:
     void setFileReply(const QString& key, const QString& head) override;
     /** KHANDAQ (inbox #76, 29.11.2026): Air::LocalStore::knownMemberName. */
     QString knownMemberName(const QString& groupKey, const QString& memberKey) const override;
+    /** KHANDAQ (30.11.2026): who confirmed a text of ours in a group, under its textEntryKey. */
+    QStringList confirmers(const QString& key) const override;
+    void setConfirmers(const QString& key, const QStringList& members) override;
     /** The history was erased: the marks and the ids of its entries go too. */
     void forgetEntries();
 

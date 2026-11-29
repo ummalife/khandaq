@@ -356,7 +356,11 @@ private:
      */
     bool isCaptionOf(ChatLogIdx fileIdx, ChatLogIdx idx) const;
     ChatMessage::AirLook lookOf(ChatLogIdx idx, const ChatLogItem& item) const;
-    Air::EntryStatus statusOf(const ChatLogItem& item) const;
+    /**
+     * The mark of our own entry. KHANDAQ (30.11.2026): privateEntry: a private message to a member
+     * of the group (Air::PrivateEntry), which keeps one check whoever confirms what.
+     */
+    Air::EntryStatus statusOf(const ChatLogItem& item, bool privateEntry) const;
     bool isCollapsedAt(ChatLogIdx idx) const;
     /**
      * Brings every rendered line in line with the log: which lines the log leaves out, where the

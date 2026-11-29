@@ -483,6 +483,20 @@ public:
      * is no entry key, a head that is no head of a reply alone (isFileReplyHead), or nothing new.
      */
     bool setFileReply(const QString& entryKey, const QString& head);
+    /**
+     * KHANDAQ (30.11.2026): the members who confirmed a text of ours in a group (delivery
+     * receipts, Air::countConfirmer), as hashedKey of their keys, by textEntryKey: what gives it
+     * its two checks after a restart. The confirmedLimit texts confirmed last are kept; a group
+     * left takes its own along (forget), an erased history all of them (forgetEntries).
+     */
+    static constexpr int confirmedLimit = 1000;
+    QStringList confirmers(const QString& entryKey) const;
+    /**
+     * Keeps who confirmed a text under an entry key, each once and at most
+     * groupConfirmersKept, skipping what is no hash of a key; none forgets it. False for a text
+     * that is no entry key, or nothing new.
+     */
+    bool setConfirmers(const QString& entryKey, const QStringList& members);
     /** The history was erased: no entry is left for marks or ids to belong to. */
     bool forgetEntries();
 
@@ -622,6 +636,9 @@ private:
     /** The heads of the replies files were sent as by entry key, and the keys oldest first. */
     QHash<QString, QString> fileReplies;
     QStringList fileReplyOrder;
+    /** KHANDAQ (30.11.2026): who confirmed our texts by entry key, and the keys oldest first. */
+    QHash<QString, QStringList> confirmed;
+    QStringList confirmedOrder;
     /** KHANDAQ (28.11.2026, review): pendingGroupEdits, by the hash of their group. */
     QHash<QString, QVector<PendingEdit>> groupEdits;
     /** KHANDAQ (inbox #50): knownMembers, by the hash of their group. */

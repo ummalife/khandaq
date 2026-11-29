@@ -124,8 +124,8 @@ public:
     void setStatus(Air::EntryStatus status);
     Air::EntryStatus getStatus() const;
     /**
-     * KHANDAQ (owner, 28.11.2026): whether the state has a glyph (a text of ours in a group that
-     * went has none): the time of the entry then stands at the end by itself.
+     * KHANDAQ (owner, 28.11.2026): whether the state has a glyph (no state has none): the time of
+     * the entry then stands at the end by itself.
      */
     bool isShown() const;
 

@@ -270,6 +270,15 @@ public:
     void handleGroupFileReply(uint32_t groupId, uint32_t peerId, const uint8_t* data,
                               size_t length);
     /**
+     * KHANDAQ (30.11.2026): a member tells us a text of ours came (a delivery receipt, 0x04;
+     * Air::readDeliveryReceipt). member is the key toxcore gives the peer it came from, read in
+     * onGroupCustomPrivatePacket while the peer number is still theirs. Told as
+     * groupDeliveryReceiptReceived; dropped for another shape, no member, either of our keys, or a
+     * group that is not there. Public so that the tests can hand packets over without a network.
+     */
+    void handleGroupDeliveryReceipt(uint32_t groupId, const ToxPk& member, const uint8_t* data,
+                                    size_t length);
+    /**
      * 0.2.57: the files of more than one packet that come, at nowMs of a steady clock: one whose
      * chunks stopped asks its sender for those it misses, and one that does not come is given up
      * (Air::FileArrival). process() calls it; public so that the tests can move the clock.
@@ -537,6 +546,11 @@ signals:
      */
     void groupSyncedTextProved(int groupnumber, const ToxPk& author, const QString& message,
                                uint32_t messageId);
+    /**
+     * KHANDAQ (30.11.2026): the member of the group whose key is member got the text toxcore gave
+     * the id messageId (handleGroupDeliveryReceipt): one of ours, if any of ours has that id.
+     */
+    void groupDeliveryReceiptReceived(int groupnumber, const ToxPk& member, uint32_t messageId);
     /** An edit, a deletion or a reaction a friend sent: lossless packet 186, 187 or 188, as it came. */
     void friendMessageEffect(uint32_t friendId, const QByteArray& packet);
     /** KHANDAQ (0.2.57): a read receipt a friend sent, lossless packet 189, as it came. */

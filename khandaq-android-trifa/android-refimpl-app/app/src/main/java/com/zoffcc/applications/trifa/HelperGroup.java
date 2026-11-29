@@ -1996,15 +1996,17 @@ public class HelperGroup
             if (group_num >= 0)
             {
                 // KHANDAQ (QA live, F11): a member that said it is leaving is out of the count at once; toxcore counts
-                // it online until its exit, which comes about a minute later on a relay. The peer list is read only
-                // while some member is leaving.
+                // it online until its exit, which comes about a minute later on a relay. KHANDAQ (inbox #50): so is a
+                // member we removed, which toxcore counts online until its next iteration. The peer list is read only
+                // while some member is gone in one of these ways.
                 final java.util.Set<String> leaving = GroupPeerKeys.leavingKeys(group_identifier, now);
+                final java.util.Set<String> gone = GroupPeerKeys.goneKeys(group_identifier, now);
                 final long tox_online = Math.max(0L, tox_group_peer_count(group_num));
-                final long online = leaving.isEmpty()
+                final long online = gone.isEmpty()
                                     ? tox_online
                                     : GroupPeerKeys.onlineWithoutLeaving(tox_online,
                                                                          collect_unique_live_group_pubkeys(group_num),
-                                                                         leaving);
+                                                                         gone);
                 // KHANDAQ (QA live, F11): toxcore's offline count is its saved peers, and those keep a member who
                 // left until the slot is wanted for another peer. "3 members" stayed after one of three left.
                 final long offline = group_offline_count_without_departed(group_identifier, group_num,
@@ -2991,9 +2993,9 @@ public class HelperGroup
 
             final long self_peer_id = tox_group_self_get_peer_id(group_num);
             final String self_pubkey = resolve_group_self_pubkey(group_num);
-            // KHANDAQ (QA live, F11): members that said they are leaving, out of the list while toxcore still has them.
-            final java.util.Set<String> leaving = GroupPeerKeys.leavingKeys(group_identifier,
-                                                                            System.currentTimeMillis());
+            // KHANDAQ (QA live, F11): members that said they are leaving, out of the list while toxcore still has them;
+            // KHANDAQ (inbox #50): and members we removed, which toxcore lists until its next iteration.
+            final java.util.Set<String> gone = GroupPeerKeys.goneKeys(group_identifier, System.currentTimeMillis());
             final long num_peers = tox_group_peer_count(group_num);
             if (num_peers > 0)
             {
@@ -3018,7 +3020,7 @@ public class HelperGroup
                             final boolean is_self = (self_pubkey != null && self_pubkey.equalsIgnoreCase(pubkey))
                                     || (self_peer_id >= 0 && peer == self_peer_id);
                             // Seen above, so that no row of the member can bring it back either.
-                            if (!is_self && leaving.contains(key))
+                            if (!is_self && gone.contains(key))
                             {
                                 continue;
                             }
@@ -3358,6 +3360,21 @@ public class HelperGroup
             t.start();
         }
         return saved_peer_roster_cache.get(key);
+    }
+
+    /**
+     * KHANDAQ (inbox #50): toxcore's saved peers give the key of a member we removed as a member away from the kick
+     * on (they skip a peer marked for deletion), while a read made when the member was online lacks it (they leave the
+     * members online out), and toxcore's offline count has it. So the roster as read is taken with the key, until it
+     * is read again. If toxcore keeps no slot for the key (a group with more members than it saves), that read tells.
+     */
+    private static void add_to_saved_peer_roster_cache(final String group_identifier, final String pubkey)
+    {
+        saved_peer_roster_cache.computeIfPresent(group_identifier.toLowerCase(Locale.ENGLISH), (group, roster) -> {
+            final java.util.HashSet<String> with = new java.util.HashSet<>(roster);
+            with.add(pubkey.toLowerCase(Locale.ENGLISH));
+            return with;
+        });
     }
 
     private static void append_group_peers_from_db(final String group_identifier, final long group_num,
@@ -4171,9 +4188,11 @@ public class HelperGroup
             return;
         }
         // KHANDAQ (QA live, F11): the key is remembered for this peer's exit, when toxcore no longer has it; and a
-        // key that left and joins again (a peer reconnecting keeps its key) is a member again.
+        // key that left and joins again (a peer reconnecting keeps its key) is a member again. KHANDAQ (inbox #50): so
+        // is a key we removed.
         GroupPeerKeys.remember(group_identifier, peer_id, group_peer_pubkey);
         GroupPeerKeys.forgetLeaveNotice(group_identifier, group_peer_pubkey);
+        GroupPeerKeys.forgetRemoved(group_identifier, group_peer_pubkey);
         clear_group_peer_departed(group_identifier, group_peer_pubkey);
         dedupe_stale_pubkey_for_same_display_name(group_identifier, group_number, peer_id, group_peer_pubkey);
         ensure_group_peer_recorded(group_identifier, group_number, group_peer_pubkey, null);
@@ -4686,6 +4705,43 @@ public class HelperGroup
     }
 
     /**
+     * KHANDAQ (inbox #50, 29.11.2026; iOS #368, desktop #365): toxcore took our kick of the member with this key
+     * (GroupMemberActions.kickPeer). toxcore calls back nothing for it: gc_kick_peer marks the peer for deletion with
+     * no exit (GC_EXIT_TYPE_NO_CALLBACK), drops it at its next iteration and lists it until then. So the member was set
+     * an observer and stayed one of the members, offline: in the dossier, the side panel, the header's count, the
+     * wakes of our group messages and after a start, since the import of toxcore's saved peers wrote its row back.
+     *
+     * <p>Now it goes as at a kick's exit (remove_group_peer_from_db_on_exit), without that exit's check that toxcore
+     * no longer lists the key: the key is marked and its rows go, and while toxcore still lists the peer it is out of
+     * the members and the count (GroupPeerKeys.noteRemoved). Until the same key joins again (record_group_peer_on_join).
+     */
+    static void forget_group_member_we_removed(final String group_identifier, final String pubkey)
+    {
+        if (TextUtils.isEmpty(group_identifier) || !is_valid_group_peer_pubkey(pubkey))
+        {
+            return;
+        }
+        try
+        {
+            GroupPeerKeys.noteRemoved(group_identifier, pubkey, System.currentTimeMillis());
+            // A leave notice of the member is used up by its exit, which this removal does not have: the key is out of
+            // the count as a removed one, which toxcore counts among its saved peers from the kick on.
+            GroupPeerKeys.forgetLeaveNotice(group_identifier, pubkey);
+            forget_group_member_for_good(group_identifier, pubkey);
+            add_to_saved_peer_roster_cache(group_identifier, pubkey);
+            HelperGeneric.logI(TAG, "forget_group_member_we_removed:id=" + group_identifier_short(group_identifier, false)
+                    + " pubkey=" + pubkey.substring(0, 6));
+            on_group_members_changed(group_identifier);
+            update_group_in_friendlist(group_identifier);
+            update_group_in_groupmessagelist(group_identifier, true);
+        }
+        catch (Exception e)
+        {
+            Log.w(TAG, "forget_group_member_we_removed:EE:" + e.getMessage());
+        }
+    }
+
+    /**
      * KHANDAQ (QA live, F11): the member left the group (its leave notice, or its exit after one or a kick): the
      * key is marked and its rows go.
      */
@@ -4786,17 +4842,19 @@ public class HelperGroup
             return;
         }
         // KHANDAQ (QA live, F11): a member that said it is leaving is still online in toxcore, and toxcore leaves the
-        // members online out of its saved peers: its mark stays for when its exit comes.
-        final java.util.Set<String> leaving = GroupPeerKeys.leavingKeys(group_identifier, System.currentTimeMillis());
+        // members online out of its saved peers: its mark stays for when its exit comes. KHANDAQ (inbox #50): so does
+        // the mark of a member we removed, which toxcore lists until its next iteration: its saved peers have the key
+        // only while toxcore keeps a slot for it.
+        final java.util.Set<String> gone = GroupPeerKeys.goneKeys(group_identifier, System.currentTimeMillis());
         final java.util.Set<String> keep;
-        if (leaving.isEmpty())
+        if (gone.isEmpty())
         {
             keep = saved;
         }
         else
         {
             keep = new java.util.HashSet<>(saved);
-            keep.addAll(leaving);
+            keep.addAll(gone);
         }
         synchronized (group_departed_peers_lock)
         {

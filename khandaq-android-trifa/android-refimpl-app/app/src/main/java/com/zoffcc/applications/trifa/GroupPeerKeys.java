@@ -187,19 +187,68 @@ final class GroupPeerKeys
     static Set<String> leavingKeys(final String groupIdentifier, final long nowMs)
     {
         final Set<String> leaving = new HashSet<>();
-        if (groupIdentifier == null || groupIdentifier.isEmpty() || LEAVE_NOTICE_AT_MS.isEmpty())
+        addFreshKeys(LEAVE_NOTICE_AT_MS, groupIdentifier, nowMs, leaving);
+        return leaving;
+    }
+
+    /** Adds the keys of the group (lower case) whose time in {@code marks} is within the notice's window. */
+    private static void addFreshKeys(final Map<String, Long> marks, final String groupIdentifier, final long nowMs,
+                                     final Set<String> keys)
+    {
+        if (groupIdentifier == null || groupIdentifier.isEmpty() || marks.isEmpty())
         {
-            return leaving;
+            return;
         }
         final String prefix = groupIdentifier.toLowerCase(Locale.ROOT) + "|";
-        for (final Map.Entry<String, Long> notice : LEAVE_NOTICE_AT_MS.entrySet())
+        for (final Map.Entry<String, Long> mark : marks.entrySet())
         {
-            if (notice.getKey().startsWith(prefix) && fresh(notice.getValue(), nowMs))
+            if (mark.getKey().startsWith(prefix) && fresh(mark.getValue(), nowMs))
             {
-                leaving.add(notice.getKey().substring(prefix.length()));
+                keys.add(mark.getKey().substring(prefix.length()));
             }
         }
-        return leaving;
+    }
+
+    // KHANDAQ (inbox #50, 29.11.2026; iOS #368, desktop #365): the members this device removed from a group, by key,
+    // with when.
+    private static final Map<String, Long> REMOVED_AT_MS = new ConcurrentHashMap<>();
+
+    /**
+     * toxcore took our kick of the member with this key. It calls back nothing for it: gc_kick_peer marks the peer for
+     * deletion with no exit (GC_EXIT_TYPE_NO_CALLBACK), drops it at its next iteration and lists it, online, until
+     * then. From now on the key is out of the member list and the online count ({@link #goneKeys}), as the key of a
+     * member that is leaving is: for {@link #LEAVE_NOTICE_WINDOW_MS}, well past the iteration that drops the peer, and
+     * no longer, so that a count does not read the peer list for good; a join of the key ends it sooner
+     * ({@link #forgetRemoved}). The key's departure mark (HelperGroup) keeps it out after that, and after a start.
+     */
+    static void noteRemoved(final String groupIdentifier, final String publicKey, final long nowMs)
+    {
+        if (groupIdentifier == null || groupIdentifier.isEmpty() || !isKey(publicKey))
+        {
+            return;
+        }
+        REMOVED_AT_MS.put(memberSlot(groupIdentifier, publicKey), nowMs);
+    }
+
+    /** A join of the key we removed: it is in the group again. */
+    static void forgetRemoved(final String groupIdentifier, final String publicKey)
+    {
+        if (groupIdentifier == null || groupIdentifier.isEmpty() || !isKey(publicKey))
+        {
+            return;
+        }
+        REMOVED_AT_MS.remove(memberSlot(groupIdentifier, publicKey));
+    }
+
+    /**
+     * The keys toxcore may still list in the group of members that are out of it, lower case: those leaving
+     * ({@link #leavingKeys}) and those we removed ({@link #noteRemoved}). Empty when none.
+     */
+    static Set<String> goneKeys(final String groupIdentifier, final long nowMs)
+    {
+        final Set<String> gone = leavingKeys(groupIdentifier, nowMs);
+        addFreshKeys(REMOVED_AT_MS, groupIdentifier, nowMs, gone);
+        return gone;
     }
 
     /**
@@ -246,7 +295,8 @@ final class GroupPeerKeys
     }
 
     /**
-     * toxcore's online count without the members that are leaving: toxcore counts them until their exit.
+     * toxcore's online count without the members that are leaving: toxcore counts them until their exit. The same
+     * for the members we removed ({@link #goneKeys}), which it counts until its next iteration.
      * {@code live} is toxcore's peer list now, lower case.
      */
     static long onlineWithoutLeaving(final long toxOnline, final Set<String> live, final Set<String> leaving)

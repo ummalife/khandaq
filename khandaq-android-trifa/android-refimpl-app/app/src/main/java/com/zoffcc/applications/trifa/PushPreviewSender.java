@@ -254,21 +254,9 @@ final class PushPreviewSender
             {
                 return;
             }
-            final byte[] hash = PushPreviewCrypto.presenceHash(
-                    PushPreviewCrypto.unhex(now.group_identifier, PushPreviewCrypto.CHAT_ID_BYTES),
-                    PushPreviewCrypto.unhex(now.tox_group_peer_pubkey, PushPreviewCrypto.PUBLIC_KEY_BYTES));
-            if (hash == null)
-            {
-                return;
-            }
-            final List<String> claimants = PushPreviewStore.friendsWithPresence(MainActivity.context_s,
-                                                                                PushPreviewCrypto.hex(hash));
-            if (claimants.size() != 1)
-            {
-                return;
-            }
-            final String author = claimants.get(0);
-            if (!isOffline(author))
+            final String author = reactionWakeContact(MainActivity.context_s, now.group_identifier,
+                                                      now.tox_group_peer_pubkey);
+            if ((author == null) || !isOffline(author))
             {
                 return;
             }
@@ -277,6 +265,31 @@ final class PushPreviewSender
                     System.currentTimeMillis() / 1000L).inGroup(groupName(now.group_identifier), now.group_identifier);
             sendOneWake(author, payload);
         });
+    }
+
+    /**
+     * The contact a reaction of ours to a text or a file of the member with key {@code authorKey} wakes, or null: the
+     * one contact whose 190/02 presence holds the hash of the group and that key (two that claim it: one replayed the
+     * other's). Whether that contact is away is the caller's to ask. KHANDAQ (inbox #50, 29.11.2026; iOS #372): not for
+     * a member the wakes of our group messages leave out as gone ({@code left} in wakeGroupMembers): one with
+     * HelperGroup's departure mark, set when a member says it is leaving, leaves, or is removed, by us or by another
+     * moderator. Their contact keeps the presence of the group, and the wake took them their own text and the emoji.
+     */
+    static String reactionWakeContact(final Context context, final String groupIdentifier, final String authorKey)
+    {
+        if (HelperGroup.is_group_peer_departed(groupIdentifier, authorKey))
+        {
+            return null;
+        }
+        final byte[] hash = PushPreviewCrypto.presenceHash(
+                PushPreviewCrypto.unhex(groupIdentifier, PushPreviewCrypto.CHAT_ID_BYTES),
+                PushPreviewCrypto.unhex(authorKey, PushPreviewCrypto.PUBLIC_KEY_BYTES));
+        if (hash == null)
+        {
+            return null;
+        }
+        final List<String> claimants = PushPreviewStore.friendsWithPresence(context, PushPreviewCrypto.hex(hash));
+        return (claimants.size() == 1) ? claimants.get(0) : null;
     }
 
     // ---- the wake of a group message ----

@@ -8,6 +8,7 @@
 #import "OCTSeenReceipt.h"
 #import "OCTFileReplyPacket.h"
 #import "OCTContactIdPacket.h"
+#import "OCTGroupContactExchange.h"
 #import "OCTPushPreview.h"
 
 #import <time.h>
@@ -4589,6 +4590,28 @@ void friendLosslessPacketCallback(
         dispatch_async(dispatch_get_main_queue(), ^{
             if ([tox.delegate respondsToSelector:@selector(tox:friendContactAddress:friendNumber:)]) {
                 [tox.delegate tox:tox friendContactAddress:addressHex friendNumber:friendNumber];
+            }
+        });
+
+        return;
+    }
+
+    if (pktType == kOCTGroupInviteMemberPacketId) {
+        // KHANDAQ (29.11.2026, inbox #70, DESIGN-group-invite-members.md §2): a friend tells which member of a group they
+        // are ("KQ" packet 162, exactly 69 bytes). The checks of the bytes come here, in the contract's order; the groups
+        // submanager makes the other two (a group we are in, a key that is not ours there). Anything that fails is
+        // dropped silently, as the Android and desktop clients drop it.
+        OCTGroupInviteMemberPacket *packet = [OCTGroupInviteMemberPacket parseBytes:data length:length];
+        if (packet == nil) {
+            return;
+        }
+
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if ([tox.delegate respondsToSelector:@selector(tox:friendGroupInviteMemberWithReason:groupChatIdHex:memberPublicKeyHex:friendNumber:)]) {
+                [tox.delegate tox:tox friendGroupInviteMemberWithReason:packet.reason
+                                                        groupChatIdHex:packet.groupChatIdHex
+                                                    memberPublicKeyHex:packet.memberPublicKeyHex
+                                                          friendNumber:friendNumber];
             }
         });
 

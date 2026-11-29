@@ -631,7 +631,6 @@ final class AirGroupDossierController: AirScrollController {
 
     @objc private func inviteTapped() {
         let controller = AirGroupInviteController(chat: chat,
-                                                  memberKeys: Set(members.map { $0.publicKey }.filter { !$0.isEmpty }),
                                                   submanagerGroups: submanagerGroups,
                                                   submanagerObjects: submanagerObjects)
         controller.onInvited = { [weak self] tally in
@@ -718,6 +717,8 @@ final class AirGroupDossierController: AirScrollController {
             KhandaqCommunity.willLeave(chat)
             // KHANDAQ (0.2.60): our invitations to it that wait for their contacts go too.
             AirLocalStore.shared.dropOutgoingInvites(groupKey: chat.groupChatIdHex ?? "")
+            // KHANDAQ (29.11.2026, inbox #70): and which of its members each contact said they are.
+            AirLocalStore.shared.dropInviteMembers(groupKey: chat.groupChatIdHex ?? "")
             submanagerGroups.removeAllMessages(in: chat, removeChat: true, leaveGroup: false)
             navigationController?.popToRootViewController(animated: true)
         }
@@ -948,19 +949,25 @@ final class AirGroupInviteController: AirScrollController {
     var onInvited: ((AirInviteTally) -> Void)?
 
     private let chat: OCTChat
-    private let memberKeys: Set<String>
     private let submanagerGroups: OCTSubmanagerGroups
     private let submanagerObjects: OCTSubmanagerObjects
+    private let store: AirLocalStore
     private let listView = AirInviteListView()
     private let bar = UIView()
     private let inviteButton = AirButton(style: .ink, title: String(localized: "air_group_invite"))
     private let whyLabel = AirKit.note("")
+    /// What the list shows; nil until it is first loaded.
+    private var candidates: [AirInviteCandidate]?
+    private var observers: [NSObjectProtocol] = []
 
-    init(chat: OCTChat, memberKeys: Set<String>, submanagerGroups: OCTSubmanagerGroups, submanagerObjects: OCTSubmanagerObjects) {
+    init(chat: OCTChat,
+         submanagerGroups: OCTSubmanagerGroups,
+         submanagerObjects: OCTSubmanagerObjects,
+         store: AirLocalStore = AirLocalStore.shared) {
         self.chat = chat
-        self.memberKeys = memberKeys
         self.submanagerGroups = submanagerGroups
         self.submanagerObjects = submanagerObjects
+        self.store = store
         super.init(nibName: nil, bundle: nil)
         hidesBottomBarWhenPushed = true
         title = String(localized: "air_group_invite_title")
@@ -970,14 +977,35 @@ final class AirGroupInviteController: AirScrollController {
         fatalError("init(coder:) has not been implemented")
     }
 
+    deinit {
+        observers.forEach { NotificationCenter.default.removeObserver($0) }
+    }
+
     override func viewDidLoad() {
         adjustsForKeyboard = false
         super.viewDidLoad()
         view.accessibilityIdentifier = "air.group.invite"
-        listView.configure(candidates: AirInviteCandidates.load(from: submanagerObjects, memberKeys: memberKeys))
+        reloadCandidates()
         listView.onChange = { [weak self] in
             self?.updateButton()
         }
+        // KHANDAQ (29.11.2026, inbox #70, DESIGN-group-invite-members.md §3): an open list shows at once a contact who
+        // said which member they are, and a member who joined or is not listed any more.
+        let center = NotificationCenter.default
+        observers.append(center.addObserver(forName: .airGroupInviteMembersDidChange, object: nil, queue: .main) { [weak self] note in
+            guard let self = self, !self.chat.isInvalidated,
+                  (note.userInfo?["groupKey"] as? String)?.caseInsensitiveCompare(self.chat.groupChatIdHex ?? "") == .orderedSame else {
+                return
+            }
+            self.reloadCandidates()
+        })
+        observers.append(center.addObserver(forName: .octGroupPeersUpdated, object: nil, queue: .main) { [weak self] note in
+            guard let self = self, !self.chat.isInvalidated,
+                  note.userInfo?[kOCTGroupPeersUpdatedChatUniqueIdentifierKey] as? String == self.chat.uniqueIdentifier else {
+                return
+            }
+            self.reloadCandidates()
+        })
         addSection(nil, views: [listView], note: String(localized: "air_invite_online_note"))
 
         bar.backgroundColor = KQColor.surface
@@ -1013,6 +1041,18 @@ final class AirGroupInviteController: AirScrollController {
         updateButton()
     }
 
+    /// The contacts with who of them is in the group now; a contact chosen who is in it now is chosen no more.
+    private func reloadCandidates() {
+        let loaded = AirInviteCandidates.load(for: chat, submanagerGroups: submanagerGroups, submanagerObjects: submanagerObjects,
+                                              store: store)
+        guard loaded != candidates else {
+            return
+        }
+        candidates = loaded
+        listView.configure(candidates: loaded)
+        updateButton()
+    }
+
     private func updateButton() {
         let count = listView.selected.count
         inviteButton.isEnabled = count > 0
@@ -1025,7 +1065,7 @@ final class AirGroupInviteController: AirScrollController {
         guard chat.groupNumber >= 0 else {
             return
         }
-        let tally = AirOutgoingInvites.invite(listView.chosen, to: chat, submanagerGroups: submanagerGroups)
+        let tally = AirOutgoingInvites.invite(listView.chosen, to: chat, submanagerGroups: submanagerGroups, store: store)
         if let error = tally.firstRefusal {
             // One alert for the lot: the ones that went out or wait are still reported by the toast.
             handleErrorWithType(.inviteFriendToGroup, error: error)
@@ -1037,26 +1077,67 @@ final class AirGroupInviteController: AirScrollController {
 }
 
 /// The contacts as invitation candidates: whether each is online now and whether they are already a
-/// member (their key among the group's).
+/// member of the group. KHANDAQ (29.11.2026, inbox #70, DESIGN-group-invite-members.md §3): a contact's own key is
+/// never the key of a member (toxcore makes a key pair for every group), so comparing the two marked nobody. A contact
+/// is a member when the key they said is theirs in the group (packet 162) is the key of a member listed there now, or
+/// when the group exchange links a member listed there now to them. A member not listed any more can be invited again.
 enum AirInviteCandidates {
-    static func load(from submanagerObjects: OCTSubmanagerObjects, memberKeys: Set<String>) -> [AirInviteCandidate] {
+    /// The contacts for the group of `chat`, whose members are those the dossier lists: online or offline, with the
+    /// ones this device keeps by key (inbox #50).
+    static func load(for chat: OCTChat,
+                     submanagerGroups: OCTSubmanagerGroups,
+                     submanagerObjects: OCTSubmanagerObjects,
+                     store: AirLocalStore = AirLocalStore.shared) -> [AirInviteCandidate] {
+        guard !chat.isInvalidated else {
+            return load(from: submanagerObjects, memberKeys: [])
+        }
+        let members = AirGroupMembers.load(chat: chat, submanagerGroups: submanagerGroups).filter { !$0.isSelf }
+        let memberKeys = Set(members.map { $0.publicKey.uppercased() }.filter { !$0.isEmpty })
+        var linked = Set<String>()
+        for key in memberKeys {
+            if let contact = submanagerGroups.contactPublicKey(forMemberPublicKeyHex: key, in: chat) {
+                linked.insert(contact.uppercased())
+            }
+        }
+        return load(from: submanagerObjects,
+                    memberKeys: memberKeys,
+                    keptMemberKeys: store.inviteMemberKeys(groupKey: chat.groupChatIdHex ?? ""),
+                    linkedContactKeys: linked)
+    }
+
+    /// - memberKeys: the keys of the members listed in the group now; none for a group not made yet.
+    /// - keptMemberKeys: by the key of a contact, the key they said is theirs in the group.
+    /// - linkedContactKeys: the keys of the contacts the group exchange links to a member listed now.
+    static func load(from submanagerObjects: OCTSubmanagerObjects,
+                     memberKeys: Set<String>,
+                     keptMemberKeys: [String: String] = [:],
+                     linkedContactKeys: Set<String> = []) -> [AirInviteCandidate] {
         let friends = submanagerObjects.friends()
         let members = Set(memberKeys.map { $0.uppercased() })
+        let kept = Dictionary(keptMemberKeys.map { ($0.key.uppercased(), $0.value.uppercased()) }, uniquingKeysWith: { _, last in last })
+        let linked = Set(linkedContactKeys.map { $0.uppercased() })
         var list: [AirInviteCandidate] = []
         for index in 0..<friends.count {
             let friend = friends[index]
             guard !friend.isInvalidated else {
                 continue
             }
-            let nick = friend.nickname.trimmingCharacters(in: .whitespacesAndNewlines)
-            let name = nick.isEmpty ? (friend.name ?? "") : nick
+            let key = friend.publicKey.uppercased()
+            let saidMember = kept[key].map { members.contains($0) } ?? false
             list.append(AirInviteCandidate(friendNumber: friend.friendNumber,
                                            publicKey: friend.publicKey,
-                                           name: name.isEmpty ? AirKeyFormat.groups(friend.publicKey).prefix(2).joined(separator: " ") : name,
+                                           name: name(of: friend),
                                            isOnline: friend.connectionStatus != .none,
-                                           isMember: members.contains(friend.publicKey.uppercased())))
+                                           isMember: saidMember || linked.contains(key)))
         }
         return list
+    }
+
+    /// A contact as the list names them: their nickname, else their name, else the start of their key.
+    static func name(of friend: OCTFriend) -> String {
+        let nick = friend.nickname.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = nick.isEmpty ? (friend.name ?? "") : nick
+        return name.isEmpty ? AirKeyFormat.groups(friend.publicKey).prefix(2).joined(separator: " ") : name
     }
 }
 

@@ -1137,6 +1137,7 @@
 "air_invite_sent" = "أُرسلت الدعوات: %d";
 "air_invite_later" = "ستُرسل الدعوات عند اتصال المدعوين: %d";
 "air_invite_already_member" = "في المجموعة بالفعل";
+"air_invite_already_member_format" = "«%@» في المجموعة بالفعل";
 "air_invite_when_online" = "سيتلقى الدعوة عند اتصاله";
 "air_invite_no_contacts" = "لا توجد جهات اتصال بعد: أضف شخصًا أولًا.";
 "air_invite_nobody_found" = "لا توجد جهة اتصال بهذا الاسم";

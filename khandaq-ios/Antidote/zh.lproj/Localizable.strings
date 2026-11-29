@@ -1137,6 +1137,7 @@
 "air_invite_sent" = "已发送 %d 份邀请";
 "air_invite_later" = "%d 份邀请将在对方上线后发出";
 "air_invite_already_member" = "已在群组中";
+"air_invite_already_member_format" = "「%@」已在群组中";
 "air_invite_when_online" = "上线后会收到邀请";
 "air_invite_no_contacts" = "还没有联系人：请先添加联系人。";
 "air_invite_nobody_found" = "没有这个名字的联系人";

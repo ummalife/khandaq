@@ -206,6 +206,8 @@ class ActiveSessionCoordinator: NSObject {
         NotificationCenter.default.addObserver(self, selector: #selector(ActiveSessionCoordinator.applicationWillTerminate), name: NSNotification.Name.UIApplicationWillTerminate, object: nil)
         // KHANDAQ (26.11.2026, DESIGN-group-contacts-private-mentions.md): a member we asked in a group accepted.
         NotificationCenter.default.addObserver(self, selector: #selector(ActiveSessionCoordinator.groupContactAdded(_:)), name: .octGroupContactAdded, object: nil)
+        // KHANDAQ (29.11.2026, inbox #70, DESIGN-group-invite-members.md): a contact told which member of a group they are.
+        NotificationCenter.default.addObserver(self, selector: #selector(ActiveSessionCoordinator.groupInviteMember(_:)), name: .octGroupInviteMember, object: nil)
         notificationCoordinator.groupSelfIdentity = { [weak self] chat in
             guard let groups = self?.toxManager?.groups, !chat.isInvalidated else {
                 return (nil, nil)
@@ -410,6 +412,30 @@ class ActiveSessionCoordinator: NSObject {
             }
             let shown = name.isEmpty ? String(localized: "air_group_author_unknown") : name
             AirToast.show(String(localized: "air_group_contact_now_format", shown), in: window)
+        }
+    }
+
+    /// KHANDAQ (29.11.2026, inbox #70): kept for the invite list; when they were in the group already and we invited
+    /// them less than two minutes ago, the toast of the invite screen says so.
+    @objc func groupInviteMember(_ notification: Notification) {
+        guard let info = notification.userInfo,
+              let reason = (info[kOCTGroupInviteMemberReasonKey] as? NSNumber)?.uint8Value,
+              let groupKey = info[kOCTGroupInviteMemberGroupChatIdKey] as? String,
+              let memberKey = info[kOCTGroupInviteMemberPublicKeyKey] as? String,
+              let friendKey = info[kOCTGroupInviteMemberContactPublicKeyKey] as? String else {
+            return
+        }
+        DispatchQueue.main.async { [weak self] in
+            guard AirInviteMembers.receive(reason: reason, groupKey: groupKey, friendKey: friendKey, memberKey: memberKey),
+                  let self = self, let objects = self.toxManager?.objects else {
+                return
+            }
+            let found = objects.friends(predicate: NSPredicate(format: "publicKey ==[c] %@", friendKey))
+            guard found.count > 0, !found.firstObject.isInvalidated else {
+                return
+            }
+            AirToast.show(String(localized: "air_invite_already_member_format", AirInviteCandidates.name(of: found.firstObject)),
+                          in: self.window)
         }
     }
 

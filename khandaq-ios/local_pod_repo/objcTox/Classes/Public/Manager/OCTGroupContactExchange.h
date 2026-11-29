@@ -122,4 +122,68 @@ FOUNDATION_EXPORT NSString *const kOCTGroupContactAddedPublicKeyKey;
 
 @end
 
+/// KHANDAQ (29.11.2026, inbox #70, DESIGN-group-invite-members.md §2): why a member says which member they are.
+typedef NS_ENUM(uint8_t, OCTGroupInviteMemberReason) {
+    /// They joined the group by the invitation of the contact they tell.
+    OCTGroupInviteMemberReasonJoined = 0x01,
+    /// They were in the group already when that contact's invitation came, and dropped it.
+    OCTGroupInviteMemberReasonAlreadyMember = 0x02,
+};
+
+/// 162: the friend custom lossless packet id.
+FOUNDATION_EXPORT const uint8_t kOCTGroupInviteMemberPacketId;
+/// 69: every packet 162 has exactly this length.
+FOUNDATION_EXPORT const NSUInteger kOCTGroupInviteMemberPacketLength;
+
+/**
+ * KHANDAQ (29.11.2026, inbox #70): posted when a contact told us in a packet 162 that held (its length, header and reason;
+ * a group we are in; a key that is not ours there) which member of that group they are. userInfo:
+ * kOCTGroupInviteMemberReasonKey (an NSNumber of OCTGroupInviteMemberReason), kOCTGroupInviteMemberGroupChatIdKey (the
+ * group's chat id), kOCTGroupInviteMemberPublicKeyKey (their key in the group) and
+ * kOCTGroupInviteMemberContactPublicKeyKey (the contact's key), each 64 hex characters in upper case.
+ */
+FOUNDATION_EXPORT NSNotificationName const kOCTGroupInviteMemberNotification;
+FOUNDATION_EXPORT NSString *const kOCTGroupInviteMemberReasonKey;
+FOUNDATION_EXPORT NSString *const kOCTGroupInviteMemberGroupChatIdKey;
+FOUNDATION_EXPORT NSString *const kOCTGroupInviteMemberPublicKeyKey;
+FOUNDATION_EXPORT NSString *const kOCTGroupInviteMemberContactPublicKeyKey;
+
+/**
+ * KHANDAQ (29.11.2026, inbox #70, DESIGN-group-invite-members.md §2): a member of a group tells the contact whose
+ * invitation to it they took, or dropped being in the group already, their own key there. toxcore makes a new key pair
+ * for every group it creates or joins, so nothing else says which member a contact is, and an invitation tells its
+ * sender nothing back. A friend custom lossless packet in the shape of 161 and of 186 to 191, the same bytes on every
+ * client:
+ *
+ *   [0] 162   [1] 'K'   [2] 'Q'   [3] version 1   [4] why   [5..36] the group's chat id   [37..68] the sender's key in it
+ *
+ * A client older than this drops it: its lossless callback has no branch for it.
+ */
+@interface OCTGroupInviteMemberPacket : NSObject
+
+@property (nonatomic, assign, readonly) OCTGroupInviteMemberReason reason;
+/// 64 hex characters, upper case.
+@property (nonatomic, copy, readonly) NSString *groupChatIdHex;
+/// The sender's key in that group: 64 hex characters, upper case.
+@property (nonatomic, copy, readonly) NSString *memberPublicKeyHex;
+
+- (instancetype)init NS_UNAVAILABLE;
+
+/// The packet of `reason` with the group's chat id and our own key in it, 64 hex characters each in either case; nil for
+/// a reason the contract does not know and for anything that is not 32 bytes of hex.
++ (nullable NSData *)packetWithReason:(OCTGroupInviteMemberReason)reason
+                       groupChatIdHex:(NSString *)groupChatIdHex
+                   memberPublicKeyHex:(NSString *)memberPublicKeyHex
+    NS_SWIFT_NAME(packet(reason:groupChatIdHex:memberPublicKeyHex:));
+
+/**
+ * The first three checks of the receipt, in the contract's order: nil for a length other than 69; for another id, magic
+ * or version (a later version comes with its own rules, and one not known here is dropped); for a reason other than 01
+ * and 02. The other two need the groups we are in, which the groups submanager knows: the group is one of them, and the
+ * key is not our own there.
+ */
++ (nullable instancetype)parseBytes:(const uint8_t *)bytes length:(size_t)length NS_SWIFT_NAME(parse(bytes:length:));
+
+@end
+
 NS_ASSUME_NONNULL_END

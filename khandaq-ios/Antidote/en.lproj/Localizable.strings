@@ -1148,6 +1148,7 @@
 "air_invite_sent" = "%d invitations sent";
 "air_invite_later" = "%d invitations will go once the contacts are online";
 "air_invite_already_member" = "already in the group";
+"air_invite_already_member_format" = "«%@» is already in the group";
 "air_invite_when_online" = "gets the invitation once online";
 "air_invite_no_contacts" = "No contacts yet: add someone first.";
 "air_invite_nobody_found" = "No contact with that name";

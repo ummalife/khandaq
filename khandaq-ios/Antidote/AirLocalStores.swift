@@ -16,6 +16,9 @@ extension Notification.Name {
     static let airLocalStoreDidChange = Notification.Name("KhandaqAirLocalStoreDidChange")
     static let airFailedSendsDidChange = Notification.Name("KhandaqAirFailedSendsDidChange")
     static let airGroupInvitesDidChange = Notification.Name("KhandaqAirGroupInvitesDidChange")
+    /// KHANDAQ (29.11.2026, inbox #70): a contact said which member of a group they are; userInfo "groupKey", the
+    /// group's chat id in upper case.
+    static let airGroupInviteMembersDidChange = Notification.Name("KhandaqAirGroupInviteMembersDidChange")
 }
 
 /// A message the network refused outright (not one waiting for the person: those are in Realm and
@@ -150,6 +153,8 @@ final class AirLocalStore {
     static let outgoingInviteKeepSeconds: TimeInterval = 30 * 86400
     /// The most of our invitations kept; the oldest make room.
     static let outgoingInviteLimit = 256
+    /// KHANDAQ (29.11.2026, inbox #70): the most keys of contacts in groups kept; the oldest make room.
+    static let inviteMemberLimit = 1024
 
     private struct Contact: Codable {
         var hours: [Int] = []
@@ -179,6 +184,14 @@ final class AirLocalStore {
         let date: Double
     }
 
+    /// KHANDAQ (29.11.2026, inbox #70): the key a contact said is theirs in a group (packet 162), and when.
+    private struct InviteMemberRecord: Codable {
+        let friendKey: String
+        let groupKey: String
+        let memberKey: String
+        let date: Double
+    }
+
     /// The sealed part. Blocked keys are upper-case, 64 hex characters, in the order they were blocked.
     private struct Secrets: Codable {
         var failed: [String: [FailedRecord]] = [:]
@@ -186,6 +199,9 @@ final class AirLocalStore {
         var invites: [InviteRecord] = []
         /// KHANDAQ (0.2.60): ours, waiting for their contacts, oldest first.
         var outgoingInvites: [OutgoingInviteRecord] = []
+        /// KHANDAQ (29.11.2026, inbox #70): one per contact and group, oldest first. Sealed: it says which member of a
+        /// group each contact is.
+        var inviteMembers: [InviteMemberRecord] = []
 
         init() {
         }
@@ -197,10 +213,11 @@ final class AirLocalStore {
             blocked = try container.decodeIfPresent([String].self, forKey: .blocked) ?? []
             invites = try container.decodeIfPresent([InviteRecord].self, forKey: .invites) ?? []
             outgoingInvites = try container.decodeIfPresent([OutgoingInviteRecord].self, forKey: .outgoingInvites) ?? []
+            inviteMembers = try container.decodeIfPresent([InviteMemberRecord].self, forKey: .inviteMembers) ?? []
         }
 
         var isEmpty: Bool {
-            return failed.isEmpty && blocked.isEmpty && invites.isEmpty && outgoingInvites.isEmpty
+            return failed.isEmpty && blocked.isEmpty && invites.isEmpty && outgoingInvites.isEmpty && inviteMembers.isEmpty
         }
     }
 
@@ -250,6 +267,10 @@ final class AirLocalStore {
     private var unreadableSealed: String?
     /// When this device saw each contact come online; memory only, a restart starts it again.
     private var onlineSince: [String: Date] = [:]
+    /// KHANDAQ (29.11.2026, inbox #70): when toxcore last took our invitation of each contact to each group
+    /// ("<contact>|<group>", keys in upper case), at once or once it had waited; memory only: it is about the last two
+    /// minutes.
+    private var invitedAt: [String: Date] = [:]
     private var fileURL: URL?
     private var isDemo = false
     private let sealing: AirSealing
@@ -270,6 +291,7 @@ final class AirLocalStore {
         }
         fileURL = url
         onlineSince = [:]
+        invitedAt = [:]
         contacts = [:]
         community = CommunityMarks()
         secrets = Secrets()
@@ -293,6 +315,7 @@ final class AirLocalStore {
         keyId = nil
         unreadableSealed = nil
         onlineSince = [:]
+        invitedAt = [:]
     }
 
     /// Waits for the writes already queued; for tests and for a clean shutdown.
@@ -308,6 +331,7 @@ final class AirLocalStore {
         contacts = [:]
         secrets = Secrets()
         onlineSince = [:]
+        invitedAt = [:]
         let calendar = Calendar.current
         for (publicKey, dates) in hours {
             var contact = Contact()
@@ -429,15 +453,20 @@ final class AirLocalStore {
 
     /// Forgets the marks of a contact, when the contact itself is removed. A block stays: it is about
     /// the key, not the contact. KHANDAQ (0.2.60): our invitations waiting for the contact go too.
+    /// KHANDAQ (29.11.2026, inbox #70): and the keys they said are theirs in groups.
     func forget(publicKey: String) {
         let key = AirLocalStore.hashedKey(publicKey)
         onlineSince.removeValue(forKey: key)
         let friend = AirLocalStore.normalizedKey(publicKey)
+        invitedAt = invitedAt.filter { !$0.key.hasPrefix(friend + "|") }
         let invitesBefore = secrets.outgoingInvites.count
         secrets.outgoingInvites.removeAll { $0.friendKey == friend }
         let droppedInvites = secrets.outgoingInvites.count != invitesBefore
+        let membersBefore = secrets.inviteMembers.count
+        secrets.inviteMembers.removeAll { $0.friendKey == friend }
+        let droppedMembers = secrets.inviteMembers.count != membersBefore
         let hadMarks = contacts.removeValue(forKey: key) != nil
-        guard hadMarks || droppedInvites else {
+        guard hadMarks || droppedInvites || droppedMembers else {
             return
         }
         save()
@@ -584,6 +613,81 @@ final class AirLocalStore {
         let before = secrets.outgoingInvites.count
         secrets.outgoingInvites.removeAll(where: shouldDrop)
         guard secrets.outgoingInvites.count != before else {
+            return false
+        }
+        save()
+        return true
+    }
+
+    /// Notes that toxcore took our invitation of the contact to the group just now, at once or once it had waited
+    /// (AirInviteMembers).
+    func noteInvited(friendKey: String, groupKey: String, at date: Date = Date()) {
+        let friend = AirLocalStore.normalizedKey(friendKey)
+        let group = AirLocalStore.normalizedKey(groupKey)
+        guard AirLocalStore.isPublicKey(friend), AirLocalStore.isPublicKey(group) else {
+            return
+        }
+        invitedAt[friend + "|" + group] = date
+    }
+
+    /// When toxcore last took our invitation of the contact to the group in this run, and forgets it: an answer is told
+    /// once.
+    func takeInvitedAt(friendKey: String, groupKey: String) -> Date? {
+        let pair = AirLocalStore.normalizedKey(friendKey) + "|" + AirLocalStore.normalizedKey(groupKey)
+        return invitedAt.removeValue(forKey: pair)
+    }
+
+    // MARK: Which member of a group a contact is (KHANDAQ 29.11.2026, inbox #70)
+
+    /// The key the contact `friendKey` said is theirs in the group `groupKey` (packet 162), 64 hex characters in upper
+    /// case; nil when they said none.
+    func inviteMemberKey(friendKey: String, groupKey: String) -> String? {
+        let friend = AirLocalStore.normalizedKey(friendKey)
+        let group = AirLocalStore.normalizedKey(groupKey)
+        return secrets.inviteMembers.last { $0.friendKey == friend && $0.groupKey == group }?.memberKey
+    }
+
+    /// The keys contacts said are theirs in the group `groupKey`, by the contact's key (both in upper case).
+    func inviteMemberKeys(groupKey: String) -> [String: String] {
+        let group = AirLocalStore.normalizedKey(groupKey)
+        var keys: [String: String] = [:]
+        for record in secrets.inviteMembers where record.groupKey == group {
+            keys[record.friendKey] = record.memberKey
+        }
+        return keys
+    }
+
+    /// Keeps `memberKey` as the contact's key in the group, in place of an earlier one. False for keys that are not
+    /// keys and for the same key again, which changes nothing.
+    @discardableResult
+    func keepInviteMember(friendKey: String, groupKey: String, memberKey: String, at date: Date = Date()) -> Bool {
+        let friend = AirLocalStore.normalizedKey(friendKey)
+        let group = AirLocalStore.normalizedKey(groupKey)
+        let member = AirLocalStore.normalizedKey(memberKey)
+        guard AirLocalStore.isPublicKey(friend), AirLocalStore.isPublicKey(group), AirLocalStore.isPublicKey(member),
+              inviteMemberKey(friendKey: friend, groupKey: group) != member else {
+            return false
+        }
+        secrets.inviteMembers.removeAll { $0.friendKey == friend && $0.groupKey == group }
+        secrets.inviteMembers.append(InviteMemberRecord(friendKey: friend, groupKey: group, memberKey: member,
+                                                        date: date.timeIntervalSince1970))
+        let excess = secrets.inviteMembers.count - AirLocalStore.inviteMemberLimit
+        if excess > 0 {
+            secrets.inviteMembers.removeFirst(excess)
+        }
+        save()
+        NotificationCenter.default.post(name: .airGroupInviteMembersDidChange, object: nil, userInfo: ["groupKey": group])
+        return true
+    }
+
+    /// The group was left or deleted: the keys its members said are theirs go, with when we invited to it.
+    @discardableResult
+    func dropInviteMembers(groupKey: String) -> Bool {
+        let group = AirLocalStore.normalizedKey(groupKey)
+        invitedAt = invitedAt.filter { !$0.key.hasSuffix("|" + group) }
+        let before = secrets.inviteMembers.count
+        secrets.inviteMembers.removeAll { $0.groupKey == group }
+        guard secrets.inviteMembers.count != before else {
             return false
         }
         save()
@@ -1078,6 +1182,8 @@ enum AirOutgoingInvites {
                     tally.sent += 1
                     // One kept from before goes too: it has just been sent.
                     store.dropOutgoingInvite(friendKey: friend.key, groupKey: groupKey)
+                    // KHANDAQ (29.11.2026, inbox #70): a contact in the group already answers it (AirInviteMembers).
+                    store.noteInvited(friendKey: friend.key, groupKey: groupKey, at: now)
                 case .later:
                     store.keepOutgoingInvite(friendKey: friend.key, groupKey: groupKey, at: now, now: now)
                     if store.hasOutgoingInvite(friendKey: friend.key, groupKey: groupKey) {
@@ -1129,6 +1235,8 @@ enum AirOutgoingInvites {
                 case .sent:
                     sent += 1
                     store.dropOutgoingInvite(friendKey: invite.friendKey, groupKey: invite.groupKey)
+                    // KHANDAQ (29.11.2026, inbox #70): the two minutes of AirInviteMembers start when it goes.
+                    store.noteInvited(friendKey: invite.friendKey, groupKey: invite.groupKey, at: now)
                 case .later:
                     break
                 case .refused:
@@ -1154,6 +1262,35 @@ enum AirOutgoingInvites {
                       store: store) { friendNumber, groupNumber in
             try submanagerGroups.inviteFriend(withNumber: friendNumber, toGroupNumber: groupNumber)
         }
+    }
+}
+
+/// KHANDAQ (29.11.2026, inbox #70, DESIGN-group-invite-members.md §2): a contact told which member of a group they are
+/// (packet 162), once objcTox has checked it: they joined it by our invitation (why 01) or were in it already when it
+/// came (why 02). toxcore makes a new key pair for every group, so nothing else tells which member a contact is.
+enum AirInviteMembers {
+    /// How long after toxcore took our invitation of a contact to a group their "I was in it already" is told.
+    static let alreadyMemberNoteSeconds: TimeInterval = 120
+
+    /// Keeps the contact's key in the group for the invite list (in place of an earlier one) and drops our invitation
+    /// of them to that group that waits: they are in. True when the note "«name» is already in the group" is due: why
+    /// 02 within two minutes of toxcore taking our invitation (at once, or once it had waited for them to be online),
+    /// once per invitation. Why 01 says nothing: the join shows in the group as any join does.
+    @discardableResult
+    static func receive(reason: UInt8,
+                        groupKey: String,
+                        friendKey: String,
+                        memberKey: String,
+                        store: AirLocalStore = AirLocalStore.shared,
+                        now: Date = Date()) -> Bool {
+        store.keepInviteMember(friendKey: friendKey, groupKey: groupKey, memberKey: memberKey, at: now)
+        store.dropOutgoingInvite(friendKey: friendKey, groupKey: groupKey)
+        guard let invited = store.takeInvitedAt(friendKey: friendKey, groupKey: groupKey),
+              reason == OCTGroupInviteMemberReason.alreadyMember.rawValue else {
+            return false
+        }
+        let age = now.timeIntervalSince(invited)
+        return age >= 0 && age < alreadyMemberNoteSeconds
     }
 }
 

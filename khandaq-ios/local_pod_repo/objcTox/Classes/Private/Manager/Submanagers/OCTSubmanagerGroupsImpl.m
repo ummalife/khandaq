@@ -5990,7 +5990,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                              NSString *fileName,
                              NSString *filePath,
                              uint64_t fileSize,
-                             NSString *msgIdHex) {
+                             NSString *msgIdHex,
+                             NSTimeInterval offeredAt) {
             __strong typeof(weakSelf) self = weakSelf;
 
             if (! self) {
@@ -6003,7 +6004,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                                      fileName:fileName
                                                      filePath:filePath
                                                      fileSize:fileSize
-                                                     msgIdHex:msgIdHex];
+                                                     msgIdHex:msgIdHex
+                                                    offeredAt:offeredAt];
         }
         incomingCompleteBlock:^(uint32_t groupNumber,
                                 uint32_t peerId,
@@ -6011,7 +6013,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                 NSString *fileName,
                                 NSString *filePath,
                                 uint64_t fileSize,
-                                NSString *msgIdHex) {
+                                NSString *msgIdHex,
+                                NSTimeInterval offeredAt) {
             __strong typeof(weakSelf) self = weakSelf;
 
             if (! self) {
@@ -6024,7 +6027,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                                         fileName:fileName
                                                         filePath:filePath
                                                         fileSize:fileSize
-                                                        msgIdHex:msgIdHex];
+                                                        msgIdHex:msgIdHex
+                                                       offeredAt:offeredAt];
         }
         transferProgressBlock:^(uint32_t groupNumber, NSString *msgIdHex, float progress) {
             __strong typeof(weakSelf) self = weakSelf;
@@ -6861,6 +6865,26 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                                 privacyState:OCTToxGroupPrivacyStatePublic];
 }
 
+/**
+ * KHANDAQ (inbox #77): the row of a member's file is dated when the file's offer came (offeredAt, see
+ * OCTNgcGroupFileTransferIncomingFileBlock), not when it is written. It is written once the transfer's queue has taken
+ * the offer in, and a text that came right after the offer was stored in between: the caption Android and the desktop
+ * send right after a photo's offer was older than the photo, above it and on its own (Khandaq Community, iPhone 1.4.34),
+ * where every app reads a text 0 to 5 s after a photo of the same author as its caption (ChatGroupController.isCaption).
+ * A row whose call came with no offer keeps the time it was written.
+ */
+- (void)dateIncomingGroupFileMessage:(OCTMessageAbstract *)message offeredAt:(NSTimeInterval)offeredAt
+{
+    if (! message || offeredAt <= 0 || offeredAt >= message.dateInterval) {
+        return;
+    }
+
+    [[self.dataSource managerGetRealmManager] updateObject:message withBlock:^(OCTMessageAbstract *abstract) {
+        abstract.dateInterval = offeredAt;
+        abstract.sortTimestamp = offeredAt; // KHANDAQ (#H5): group live = arrival
+    }];
+}
+
 - (void)handleIncomingGroupFileBeginWithGroupNumber:(uint32_t)groupNumber
                                              peerId:(uint32_t)peerId
                                  senderPublicKeyHex:(NSString *)senderPublicKeyHex
@@ -6868,6 +6892,7 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                            filePath:(NSString *)filePath
                                            fileSize:(uint64_t)fileSize
                                            msgIdHex:(NSString *)msgIdHex
+                                          offeredAt:(NSTimeInterval)offeredAt
 {
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
     OCTChat *chat = [self chatForGroupNumber:groupNumber createIfNeeded:YES];
@@ -6980,6 +7005,7 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                      fileUTI:fileUTI
                           groupMsgIdHashHex:msgIdHex
                        groupTransferProgress:0.0f];
+    [self dateIncomingGroupFileMessage:beginMessage offeredAt:offeredAt];
     [self freezeGroupFileSenderOnMessage:beginMessage
                              groupNumber:groupNumber
                                   peerId:peerId
@@ -7030,6 +7056,7 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
                                               filePath:(NSString *)filePath
                                               fileSize:(uint64_t)fileSize
                                               msgIdHex:(NSString *)msgIdHex
+                                             offeredAt:(NSTimeInterval)offeredAt
 {
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
     OCTChat *chat = [self chatForGroupNumber:groupNumber createIfNeeded:YES];
@@ -7107,6 +7134,7 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
                                      fileUTI:fileUTI
                           groupMsgIdHashHex:msgIdHex
                        groupTransferProgress:1.0f];
+    [self dateIncomingGroupFileMessage:completeMessage offeredAt:offeredAt];
     [self freezeGroupFileSenderOnMessage:completeMessage
                              groupNumber:groupNumber
                                   peerId:peerId
@@ -7129,7 +7157,8 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
                                                 fileName:fileName
                                                 filePath:filePath
                                                 fileSize:fileSize
-                                                msgIdHex:msgIdHex];
+                                                msgIdHex:msgIdHex
+                                               offeredAt:0];
 }
 
 - (NSString *)groupFilesDirectoryForChatIdHex:(NSString *)chatIdHex

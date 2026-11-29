@@ -27,13 +27,18 @@ typedef BOOL (^OCTNgcGroupFileTransferSendPrivatePacketBlock)(uint32_t groupNumb
 // (the BEGIN opener for a chunked transfer, the delivering peer for a single-packet one). The msgId is
 // public inside the group, so the row it lands on must be matched on the key, not on the msgId alone.
 // nil when toxcore cannot resolve the peer right now — callers then keep the pre-existing behaviour.
+// KHANDAQ (inbox #77): offeredAt is when the offer of the file came (its BEGIN, or its one packet), in seconds since 1970:
+// the moment handleIncomingPacketWithGroupNumber: was handed it on the main thread, before the hop to the queue that takes
+// files in. The row of the file is dated then, as the row of a text is dated when its callback runs there. 0 when no offer
+// came with this call: the last chunk of a chunked file, whose row its BEGIN made.
 typedef void (^OCTNgcGroupFileTransferIncomingFileBlock)(uint32_t groupNumber,
                                                          uint32_t peerId,
                                                          NSString *_Nullable senderPublicKeyHex,
                                                          NSString *fileName,
                                                          NSString *filePath,
                                                          uint64_t fileSize,
-                                                         NSString *msgIdHex);
+                                                         NSString *msgIdHex,
+                                                         NSTimeInterval offeredAt);
 
 typedef void (^OCTNgcGroupFileTransferIncomingBeginBlock)(uint32_t groupNumber,
                                                           uint32_t peerId,
@@ -41,7 +46,8 @@ typedef void (^OCTNgcGroupFileTransferIncomingBeginBlock)(uint32_t groupNumber,
                                                           NSString *fileName,
                                                           NSString *filePath,
                                                           uint64_t fileSize,
-                                                          NSString *msgIdHex);
+                                                          NSString *msgIdHex,
+                                                          NSTimeInterval offeredAt);
 
 typedef void (^OCTNgcGroupFileTransferProgressBlock)(uint32_t groupNumber,
                                                      NSString *msgIdHex,

@@ -306,6 +306,65 @@ final class GroupKnownMembersTests: XCTestCase {
         XCTAssertFalse(AirGroupRoster.offersSearch(memberCount: members().count, offeredBefore: false))
     }
 
+    // MARK: - The count of a group that was read
+
+    /// Inbox #79 (iPhone 1.4.34): Khandaq Community, read, showed 3 unread in the list a while later, then 2, with nothing
+    /// new in it, and the count came and went with its members. A group's row counts its private messages when it has
+    /// unread ones (ChatListContent.unreadCount), and their read mark was kept on the row of a member's peer number alone:
+    /// the row goes when toxcore lists the number no more (refreshPeersForChat), and the one made when the number is listed
+    /// again had no mark, so every private message kept under that number counted again. Reading the group reads its
+    /// private messages, whatever happens to the numbers after; one that comes after the reading still counts.
+    func testAReadGroupStaysReadWhileItsMembersComeAndGo() throws {
+        let groups = try start(listing: [amina(1), bilal(2)])
+        groups.refreshPeers(for: chat)
+        let anHourAgo = Date().timeIntervalSince1970 - 3600
+        for text in ["Salam", "Are you there?", "Call me"] {
+            try receivePrivately(text, fromPeerId: 1, key: key("A1"), name: "Amina", at: anHourAgo)
+        }
+        XCTAssertEqual(unread(groups), 3)
+
+        try readGroup(groups)
+        XCTAssertEqual(unread(groups), 0)
+
+        // Amina's app closes, and she comes back on the same number.
+        drop(peerId: 1, exitType: .quit)
+        XCTAssertEqual(unread(groups), 0)
+        tox?.peers.append(amina(1))
+        groups.refreshPeers(for: chat)
+        XCTAssertEqual(unread(groups), 0, "the private messages read before counted again when their author came back")
+
+        // A start of the app: toxcore lists the members as they reconnect, Farid first, on the number Amina had.
+        let restarted = try start(listing: [])
+        restarted.refreshPeers(for: chat)
+        tox?.peers = [MembersTox.Peer(peerId: 1, key: key("F1"), name: "Farid", role: .user, online: true), amina(2)]
+        restarted.refreshPeers(for: chat)
+        XCTAssertEqual(unread(restarted), 0, "the private messages read before counted again under the number they came on")
+
+        // A private message that comes after the reading counts, on the number its author has now.
+        try receivePrivately("One more", fromPeerId: 2, key: key("A1"), name: "Amina", at: nil)
+        XCTAssertEqual(unread(restarted), 1)
+    }
+
+    /// The mark of one private conversation (GroupPeerPrivateController) still reads what came before it, to the second:
+    /// NSPredicate kept the moment as a float (%f), 128 s steps at today's times, so a private message read up to a minute
+    /// before counted unread, or one that came up to a minute after the reading did not.
+    func testAPrivateConversationCountsUnreadToTheSecondOfItsReading() throws {
+        let groups = try start(listing: [amina(1), bilal(2)])
+        groups.refreshPeers(for: chat)
+        // As a float, 1 764 244 790 is 1 764 244 736 and 1 764 244 860 is 1 764 244 864 (KhandaqCommunityTests).
+        let readings: [(peer: MembersTox.Peer, at: TimeInterval)] = [(amina(1), 1_764_244_790), (bilal(2), 1_764_244_860)]
+        for reading in readings {
+            for offset: TimeInterval in [-30, -1, 1, 30] {
+                try receivePrivately("At \(offset)", fromPeerId: reading.peer.peerId, key: reading.peer.key, name: reading.peer.name,
+                                     at: reading.at + offset)
+            }
+            groups.setPrivateLastReadDateInterval(reading.at, peerId: reading.peer.peerId, for: chat)
+            XCTAssertEqual(groups.unreadPrivateMessageCount(forPeerId: reading.peer.peerId, in: chat), 2,
+                           "\(reading.peer.name), read at \(reading.at)")
+        }
+        XCTAssertEqual(unread(groups), 4)
+    }
+
     // MARK: - Names and keys
 
     /// A member is the key: a new name is kept, a new peer id is the same member, and the id another member takes is
@@ -495,6 +554,38 @@ final class GroupKnownMembersTests: XCTestCase {
     /// toxcore reports the join of a peer it lists.
     private func join(_ peerId: UInt32) {
         impl?.tox(tox, groupPeerJoinWithGroupNumber: groupNumber, peerId: peerId)
+    }
+
+    /// A private message of a member, kept as the private message callback keeps it, at `date` when one is given.
+    private func receivePrivately(_ text: String, fromPeerId peerId: UInt32, key: String, name: String, at date: TimeInterval?) throws {
+        let realmManager = try XCTUnwrap(bed).realmManager
+        let message = try XCTUnwrap(realmManager.addGroupPrivateMessage(withText: text, type: .normal, chat: chat, peerId: peerId,
+                                                                        peerName: name, counterpartyId: peerId,
+                                                                        counterpartyPubkey: key, messageId: 0, isOutgoing: false))
+        guard let date = date else {
+            return
+        }
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        message.dateInterval = date
+        message.sortTimestamp = date
+        try realm.commitWriteTransaction()
+    }
+
+    /// What opening the group and leaving it does (ChatGroupController.updateLastReadDate): the group's read mark, as
+    /// OCTSubmanagerObjects changeChat:lastReadDateInterval: writes it, then the marks of its private conversations.
+    private func readGroup(_ groups: OCTSubmanagerGroups) throws {
+        let realm: RLMRealm = try XCTUnwrap(bed).realmManager.realm
+        realm.beginWriteTransaction()
+        chat.lastReadDateInterval = Date().timeIntervalSince1970
+        try realm.commitWriteTransaction()
+        groups.markAllPrivateThreadsRead(for: chat)
+    }
+
+    /// The count on the group's row in the list.
+    private func unread(_ groups: OCTSubmanagerGroups) -> Int {
+        let objects = OCTSubmanagerObjectsMock(realm: bed!.realmManager.realm)
+        return ChatListContent.unreadCount(for: chat, submanagerGroups: groups, submanagerObjects: objects)
     }
 
     /// The members a text or a file of ours to the group wakes (-wakeAwayContactsInGroupNumber:...), keys in lower case:

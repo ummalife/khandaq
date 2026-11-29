@@ -886,11 +886,18 @@ static const NSUInteger kOCTDeletedReplyTargetsPerChat = 500;
     NSParameterAssert(chat);
 
     OCTGroupPeer *peer = [self groupPeerForChat:chat peerId:peerId];
-    NSTimeInterval lastRead = peer ? peer.privateLastReadDateInterval : 0;
+    // KHANDAQ (inbox #79, 29.11.2026): a private message is read once its group is: it stands in the group's feed, and
+    // opening the group marks it read (ChatGroupController.updateLastReadDate). The mark of the peer row alone was not
+    // enough. The row is of a volatile peer number: refreshPeersForChat drops it when toxcore lists the number no more,
+    // and makes it again, with no mark, when toxcore gives the number back to the member or to the next one who joins.
+    // Every private message kept under that number then counted again, and the row of a group read a minute before
+    // showed 3, then 2, as its members came and went (Khandaq Community, iPhone 1.4.34). The moment goes as an
+    // NSNumber: NSPredicate keeps a %f as a float, whose steps are 128 s at today's times.
+    NSTimeInterval lastRead = MAX(peer ? peer.privateLastReadDateInterval : 0, chat.lastReadDateInterval);
 
     NSPredicate *predicate = [NSPredicate predicateWithFormat:
-                              @"chatUniqueIdentifier == %@ AND groupPrivateMessage == YES AND groupPrivatePeerId == %u AND groupSenderPeerId == %u AND dateInterval > %f",
-                              chat.uniqueIdentifier, peerId, peerId, lastRead];
+                              @"chatUniqueIdentifier == %@ AND groupPrivateMessage == YES AND groupPrivatePeerId == %u AND groupSenderPeerId == %u AND dateInterval > %@",
+                              chat.uniqueIdentifier, peerId, peerId, @(lastRead)];
 
     __block int32_t count = 0;
 

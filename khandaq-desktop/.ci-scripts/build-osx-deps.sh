@@ -36,6 +36,7 @@ install_deps \
     build_libexif.sh \
     build_sodium.sh \
     build_openal.sh \
+    build_speexdsp.sh \
     build_vpx.sh \
     build_opus.sh \
     build_ffmpeg.sh \

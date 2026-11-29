@@ -38,6 +38,7 @@ apt_install() {
         libqt5opengl5-dev
         libqt5svg5-dev
         libsodium-dev
+        libspeexdsp-dev
         libtool
         libvpx-dev
         libxss-dev
@@ -62,6 +63,7 @@ pacman_install() {
         opus
         qrencode
         qt5
+        speexdsp
         sqlcipher
     )
     sudo pacman -S --needed "${pacman_packages[@]}"
@@ -104,6 +106,7 @@ dnf_install() {
         qt5-qttools-devel
         qtsingleapplication-qt5
         readline-devel
+        speexdsp-devel
         sqlcipher-devel
         sqlite-devel
     )
@@ -151,6 +154,7 @@ zypper_install() {
         libXScrnSaver-devel
         openal-soft-devel
         qrencode-devel
+        speexdsp-devel
         sqlcipher-devel
     )
 

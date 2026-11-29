@@ -47,6 +47,7 @@
 | [FFmpeg]                 | >= 2.6.0    | avformat, avdevice, avcodec, avutil, swscale             |
 | [CMake]                  | >= 3.7.2    |                                                          |
 | [OpenAL Soft]            | >= 1.16.0   |                                                          |
+| [SpeexDSP]               | >= 1.2rc1   | the echo canceller of calls                              |
 | [qrencode]               | >= 3.0.3    |                                                          |
 | [sqlcipher]              | >= 3.2.0    |                                                          |
 | [pkg-config]             | >= 0.28     |                                                          |
@@ -505,6 +506,7 @@ Switches:
 [toxcore]: https://github.com/TokTok/c-toxcore/
 [sonnet]: https://github.com/KDE/sonnet
 [snorenotify]: https://techbase.kde.org/Projects/Snorenotify
+[SpeexDSP]: https://www.speex.org/
 [sqlcipher]: https://github.com/sqlcipher/sqlcipher
 [toxext]: https://github.com/toxext/toxext
 [tox_extension_messages]: https://github.com/toxext/tox_extension_messages

@@ -84,6 +84,19 @@
             ]
         },
         {
+            "name": "speexdsp",
+            "config-opts": [
+                "--disable-static",
+                "--disable-examples"
+            ],
+            "sources": [
+                {
+                    "type": "dir",
+                    "path": "/src/speexdsp"
+                }
+            ]
+        },
+        {
             "name": "c-toxcore",
             "buildsystem": "cmake-ninja",
             "config-opts": [

@@ -162,6 +162,9 @@ search_dependency(OPENAL              PACKAGE openal)
 # KHANDAQ (parity 28.11.2026, calls #240): the echo canceller of calls
 # (audio/src/backend/echocanceller.cpp). The release builds take it from
 # buildscripts/build_speexdsp.sh (Windows), scripts/build-macos-deps.sh and Ubuntu's libspeexdsp-dev.
+# KHANDAQ (review of #240, 29.11.2026): every build needs it, and the other ways to build install it
+# too: the images of buildscripts/docker (the flatpak and the AppImage among them), osx/Brewfile,
+# .ci-scripts/build-osx-deps.sh, simple_make.sh and shell.nix.
 search_dependency(SPEEXDSP            PACKAGE speexdsp)
 
 if (PLATFORM_EXTENSIONS AND UNIX AND NOT APPLE)

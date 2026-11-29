@@ -44,6 +44,11 @@ RUN mkdir -p /src/sqlcipher && \
     cd /src/sqlcipher && \
     /build/download/download_sqlcipher.sh
 
+COPY download/download_speexdsp.sh /build/download/download_speexdsp.sh
+RUN mkdir -p /src/speexdsp && \
+    cd /src/speexdsp && \
+    /build/download/download_speexdsp.sh
+
 COPY download/download_toxcore.sh /build/download/download_toxcore.sh
 RUN mkdir -p /src/toxcore && \
     cd /src/toxcore && \

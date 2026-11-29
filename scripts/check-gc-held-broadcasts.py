@@ -1,0 +1,343 @@
+#!/usr/bin/env python3
+"""Every copy of toxcore must keep what a group peer is sent around a new handshake, and join over a network that
+delivers handshake datagrams late.
+
+KHANDAQ (gc held broadcasts). Inbox #75: a member left a group and came back; a private message it sent another
+member a few minutes later showed as sent and never reached the other. toxcore refused a broadcast from a peer it had
+handshaked but not yet confirmed, dropped what a peer had not acknowledged when the peer asked for a new handshake,
+and took a late copy of a handshake request for a new session. Of what a peer did not acknowledge only the messages
+are kept now: an old status, nick, role, kick or exit sent again would set the peer back. Inbox #78: right after
+joining a group of two, a member's messages waited on its phone for minutes: a late copy of the handshake response of
+the current session set the receive id back, and neither member confirmed the other until a timeout.
+
+Every client is in groups, so every client has to carry the change:
+- desktop: buildscripts/toxcore/toxcore/group_{common.h,connection.c,chats.c} and both amalgamations;
+- iOS: local_pod_repo/toxcore (group_common.h, group_connection.m, group_chats.m);
+- Android: patches/apply_khandaq_gc_held_broadcasts.py, run by circle_scripts/deps.sh on the cloned toxcore for each
+  of the 4 ABIs, right after the receive gap patch (apply_khandaq_gc_recv_gap.py), whose text it leaves as it is;
+- macOS builds toxcore once into a prefix it keeps, and rebuilds it only for a new version in
+  scripts/build-macos-deps.sh: that version must name the change, or a Mac built on a kept prefix ships without it.
+
+This check holds the text of the change, as the Android script carries it, in every copy, and the lines that make it
+work; proves that the Android script turns the desktop files without the change into exactly the desktop files; holds
+deps.sh to running it right after each run of the receive gap patch; keeps the toxcore tests that run it on two local
+toxes (auto_tests/group_private_window_test.c, auto_tests/group_late_handshake_test.c) in the desktop build; and keeps
+the name of the change in the version the macOS build stamps its toxcore with.
+
+    scripts/check-gc-held-broadcasts.py
+    scripts/check-gc-held-broadcasts.py --self-test    # every check must catch the mutant made for it (CI)
+"""
+from __future__ import annotations
+
+import ast
+import re
+import subprocess
+import sys
+import tempfile
+from collections.abc import Callable
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+DESKTOP_DIR = "khandaq-desktop/buildscripts/toxcore/toxcore"
+IOS_DIR = "khandaq-ios/local_pod_repo/toxcore/toxcore/toxcore"
+AMALGAMATION_DIR = "khandaq-desktop/buildscripts/toxcore/amalgamation"
+
+# The files of each copy, by the name of the file the Android script patches.
+DESKTOP_FILES = {name: f"{DESKTOP_DIR}/{name}" for name in ("group_common.h", "group_connection.c", "group_chats.c")}
+COPIES = (
+    ("desktop", tuple(DESKTOP_FILES.values())),
+    ("desktop amalgamation", (f"{AMALGAMATION_DIR}/toxcore_amalgamation.c",)),
+    ("desktop amalgamation (no toxav)", (f"{AMALGAMATION_DIR}/toxcore_amalgamation_no_toxav.c",)),
+    ("iOS", (f"{IOS_DIR}/group_common.h", f"{IOS_DIR}/group_connection.m", f"{IOS_DIR}/group_chats.m")),
+)
+
+HELD_SCRIPT = "khandaq-android-trifa/patches/apply_khandaq_gc_held_broadcasts.py"
+HELD_MARKER = "KHANDAQ (gc held broadcasts)"
+ANDROID_DEPS = "khandaq-android-trifa/circle_scripts/deps.sh"
+ANDROID_ABIS = 4
+HELD_RUN = "python3 /root/work/patches/apply_khandaq_gc_held_broadcasts.py toxcore || exit 1"
+RECV_GAP_RUN = "python3 /root/work/patches/apply_khandaq_gc_recv_gap.py toxcore || exit 1"
+
+MACOS_DEPS = "scripts/build-macos-deps.sh"
+MACOS_STAMP = "gc-held-broadcasts"
+
+TEST_DIR = "khandaq-desktop/buildscripts/toxcore/auto_tests"
+TEST_LIST = f"{TEST_DIR}/CMakeLists.txt"
+TESTS = (
+    (f"{TEST_DIR}/group_private_window_test.c", "auto_test(group_private_window)"),
+    (f"{TEST_DIR}/group_late_handshake_test.c", "auto_test(group_late_handshake)"),
+)
+
+# The lines the change works by, each once in every copy: were the Android script ever cut from a desktop file
+# without one of them, the text check below would hold the copies to that.
+ESSENTIALS = (
+    ("a broadcast from a peer not confirmed yet is kept until it is",
+     "                ret = hold_gc_broadcast(chat, gconn, data, length);\n"),
+    ("what a peer did not acknowledge is kept when it starts a new session",
+     "            keep_unsent_broadcasts(chat->log, gconn);\n"),
+    ("only messages are kept: an old status, nick, role, kick or exit sent again would set the peer back",
+     "        if (entry->data_length < 1\n"
+     "                || (entry->data[0] != GM_PLAIN_MESSAGE && entry->data[0] != GM_ACTION_MESSAGE\n"
+     "                    && entry->data[0] != GM_PRIVATE_MESSAGE)) {\n"),
+    ("what was kept goes again after our peer info", "        send_unsent_broadcasts(chat, gconn);\n"),
+    ("a late copy of a handshake request of this session changes nothing",
+     "            if (handshake_request_is_current(gconn, data)) {\n"),
+    ("a late copy of the handshake response of this session changes nothing",
+     "    if (gconn->handshaked && handshake_request_is_current(gconn, sender_session_pk)) {\n"),
+    ("a packet held in the send array counts as sent", "    return ret == 0 || ret == -2;\n"),
+)
+
+Read = Callable[[str], "str | None"]
+Edit = tuple[str, str, str, str]
+
+
+def changes(read: Read) -> list[Edit]:
+    """(file, name, original, changed) of each edit the Android script makes, in the order it makes them (its
+    PATCHES), read without running it."""
+    text = read(HELD_SCRIPT)
+    if text is None:
+        raise ValueError(f"{HELD_SCRIPT} is missing")
+    constants: dict[str, str] = {}
+    patches = None
+    for node in ast.parse(text).body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            name = node.targets[0].id
+            if name == "PATCHES":
+                patches = node.value
+            elif name.startswith(("ORIG_", "REPL_")):
+                value = ast.literal_eval(node.value)
+                if isinstance(value, str):
+                    constants[name] = value
+    edits = []
+    try:
+        for entry in patches.elts:  # type: ignore[union-attr]
+            file_node, pairs = entry.elts
+            for pair in pairs.elts:
+                original, changed = (element.id for element in pair.elts)
+                edits.append((ast.literal_eval(file_node), original.removeprefix("ORIG_"), constants[original],
+                              constants[changed]))
+    except (AttributeError, KeyError, TypeError, ValueError) as error:
+        raise ValueError(f"{HELD_SCRIPT}: PATCHES is not ((file, ((ORIG_x, REPL_x), ...)), ...): {error!r}") from error
+    if not edits:
+        raise ValueError(f"{HELD_SCRIPT} has no edits")
+    return edits
+
+
+def check_copy(label: str, text: str, edits: list[Edit]) -> list[str]:
+    problems = []
+    for what, line in ESSENTIALS:
+        if text.count(line) != 1:
+            problems.append(f"{label}: {what}: expected once, found {text.count(line)} time(s)")
+    for file_name, name, original, changed in edits:
+        if text.count(changed) != 1:
+            problems.append(f"{label}: the edit {name} of {file_name} differs from the Android script (found "
+                            f"{text.count(changed)} copies of its text)")
+        # Most edits add lines around what toxcore had, so the original text is inside the changed one.
+        elif original in text.replace(changed, ""):
+            problems.append(f"{label}: the edit {name} of {file_name} is still as toxcore had it")
+    return problems
+
+
+def check_copies(read: Read, edits: list[Edit]) -> tuple[list[str], bool]:
+    """The problems of the toxcore copies, and whether the desktop one is good."""
+    problems: list[str] = []
+    desktop_ok = False
+    for label, rels in COPIES:
+        texts = [read(rel) for rel in rels]
+        missing = [rel for rel, text in zip(rels, texts) if text is None]
+        if missing:
+            problems += [f"{label}: {rel} is missing" for rel in missing]
+            continue
+        found = check_copy(label, "".join(text or "" for text in texts), edits)
+        problems += found
+        if label == "desktop":
+            desktop_ok = not found
+    return problems, desktop_ok
+
+
+def check_wiring(read: Read) -> list[str]:
+    deps = read(ANDROID_DEPS)
+    if deps is None:
+        return [f"Android: {ANDROID_DEPS} is missing"]
+    problems = []
+    sites = deps.count(HELD_RUN)
+    if sites != ANDROID_ABIS:
+        problems.append(f"Android: {ANDROID_DEPS} runs the held broadcasts patch at {sites} site(s), expected one per "
+                        f"ABI ({ANDROID_ABIS})")
+    # Right after each run of the receive gap patch: its edits are made on the text that patch leaves, and nothing
+    # in between may change that text.
+    commands = [(number, line) for number, line in enumerate(deps.splitlines(), 1)
+                if line.strip() and not line.lstrip().startswith("#")]
+    for k, (number, line) in enumerate(commands):
+        if RECV_GAP_RUN in line and (k + 1 == len(commands) or HELD_RUN not in commands[k + 1][1]):
+            problems.append(f"Android: {ANDROID_DEPS}:{number} runs the receive gap patch, and the next command does "
+                            "not run the held broadcasts patch")
+    return problems
+
+
+def check_macos_stamp(read: Read) -> list[str]:
+    """The version the macOS build stamps its toxcore with names the change, so a kept prefix is rebuilt."""
+    deps = read(MACOS_DEPS)
+    if deps is None:
+        return [f"macOS: {MACOS_DEPS} is missing"]
+    versions = re.findall(r'"toxcore ([^" ]+)"', deps)
+    if len(versions) != 1:
+        return [f"macOS: {MACOS_DEPS} names toxcore {len(versions)} time(s), expected once"]
+    if MACOS_STAMP not in versions[0].split("+"):
+        return [f"macOS: the toxcore version in {MACOS_DEPS} ({versions[0]}) does not name {MACOS_STAMP}, so a Mac "
+                "built on a kept prefix keeps its old toxcore"]
+    return []
+
+
+def check_test(read: Read) -> list[str]:
+    problems = []
+    listed = [line.strip() for line in (read(TEST_LIST) or "").splitlines()]
+    for test, entry in TESTS:
+        if read(test) is None:
+            problems.append(f"toxcore test: {test} is missing")
+        if entry not in listed:
+            problems.append(f"toxcore test: {TEST_LIST} does not build and run {entry}")
+    return problems
+
+
+def check_android_script(edits: list[Edit]) -> list[str]:
+    """The Android script, run as deps.sh runs it, turns the desktop files without the change into them."""
+    desktop = {name: (ROOT / rel).read_text(encoding="utf-8") for name, rel in DESKTOP_FILES.items()}
+    with tempfile.TemporaryDirectory() as tmp:
+        tree = Path(tmp) / "toxcore"
+        tree.mkdir()
+        for name, text in desktop.items():
+            # The last edit first: an edit may be made on the text an earlier one left.
+            for file_name, _name, original, changed in reversed(edits):
+                if file_name == name:
+                    text = text.replace(changed, original, 1)
+            if HELD_MARKER in text:
+                return [f"Android: cannot take the change out of the desktop {name} to compare"]
+            (tree / name).write_text(text, encoding="utf-8")
+        result = subprocess.run([sys.executable, "-I", str(ROOT / HELD_SCRIPT), str(tree)], capture_output=True,
+                                text=True, check=False)
+        if result.returncode != 0:
+            return [f"Android: {HELD_SCRIPT} failed on the desktop files without the change: {result.stderr.strip()}"]
+        return [f"Android: {HELD_SCRIPT} does not produce the desktop {name}, so Android would lose what a group peer "
+                "is sent around a new handshake otherwise"
+                for name, text in desktop.items() if (tree / name).read_text(encoding="utf-8") != text]
+
+
+def read_from(root: Path) -> Read:
+    def read(rel: str) -> str | None:
+        path = root / rel
+        return path.read_text(encoding="utf-8", errors="replace") if path.is_file() else None
+    return read
+
+
+def problems_of(read: Read) -> tuple[list[str], list[Edit], bool]:
+    edits = changes(read)
+    problems, desktop_ok = check_copies(read, edits)
+    return problems + check_wiring(read) + check_macos_stamp(read) + check_test(read), edits, desktop_ok
+
+
+def self_test() -> int:
+    """Each check must catch the mutant made for it, and the files as they are must pass."""
+    read = read_from(ROOT)
+    problems, _edits, _desktop_ok = problems_of(read)
+    if problems:
+        print("FAIL: check-gc-held-broadcasts.py self-test: the files as they are do not pass:", file=sys.stderr)
+        for problem in problems:
+            print(f"  - {problem}", file=sys.stderr)
+        return 1
+
+    def mutant(rel: str, old: str, new: str, occurrences: int = 1) -> Read:
+        """`rel` with the first of the `occurrences` of `old` in it replaced by `new`."""
+        original = read(rel)
+        if original is None or original.count(old) != occurrences:
+            raise AssertionError(f"self-test: `{old.strip()}` is not {occurrences} time(s) in {rel}")
+        changed = original.replace(old, new, 1)
+        return lambda path: changed if path == rel else read(path)
+
+    def moved_run(rel: str) -> Read:
+        """deps.sh with its first held broadcasts run moved after the command that follows it."""
+        lines = (read(rel) or "").splitlines(keepends=True)
+        first = next(k for k, line in enumerate(lines) if HELD_RUN in line)
+        following = next(k for k in range(first + 1, len(lines))
+                         if lines[k].strip() and not lines[k].lstrip().startswith("#"))
+        lines.insert(following, lines.pop(first))
+        changed = "".join(lines)
+        return lambda path: changed if path == rel else read(path)
+
+    mutants = (
+        ("iOS takes a late copy of the handshake response of this session again",
+         mutant(f"{IOS_DIR}/group_chats.m",
+                "    if (gconn->handshaked && handshake_request_is_current(gconn, sender_session_pk)) {\n",
+                "    if (false) {\n"),
+         "iOS:"),
+        ("the amalgamation takes a late copy of a handshake request of this session for a new session",
+         mutant(f"{AMALGAMATION_DIR}/toxcore_amalgamation.c",
+                "            if (handshake_request_is_current(gconn, data)) {\n", "            if (false) {\n"),
+         "desktop amalgamation:"),
+        ("the amalgamation keeps a status, a nick or a role over a new handshake",
+         mutant(f"{AMALGAMATION_DIR}/toxcore_amalgamation.c",
+                "        if (entry->data_length < 1\n"
+                "                || (entry->data[0] != GM_PLAIN_MESSAGE && entry->data[0] != GM_ACTION_MESSAGE\n"
+                "                    && entry->data[0] != GM_PRIVATE_MESSAGE)) {\n",
+                "        if (entry->data_length < 1) {\n"),
+         "desktop amalgamation:"),
+        ("the amalgamation without toxav reports a packet held in the send array as not sent",
+         mutant(f"{AMALGAMATION_DIR}/toxcore_amalgamation_no_toxav.c", "    return ret == 0 || ret == -2;\n",
+                "    return ret == 0;\n"),
+         "desktop amalgamation (no toxav):"),
+        ("the desktop refuses a broadcast from a peer not confirmed yet",
+         mutant(DESKTOP_FILES["group_chats.c"], "                ret = hold_gc_broadcast(chat, gconn, data, length);\n",
+                "                ret = -1;\n"),
+         "desktop:"),
+        ("Android runs the held broadcasts patch for 3 ABIs",
+         mutant(ANDROID_DEPS, HELD_RUN, "true", ANDROID_ABIS), "Android:"),
+        ("Android runs another patch between the receive gap patch and the held broadcasts patch",
+         moved_run(ANDROID_DEPS), "Android:"),
+        ("the desktop build drops the private window test",
+         mutant(TEST_LIST, TESTS[0][1], ""), "toxcore test:"),
+        ("the desktop build drops the late handshake test",
+         mutant(TEST_LIST, TESTS[1][1], ""), "toxcore test:"),
+        ("macOS keeps a toxcore built before the change",
+         mutant(MACOS_DEPS, f"+{MACOS_STAMP}", ""), "macOS:"),
+    )
+    failed = []
+    for name, mutant_read, expected in mutants:
+        found, _edits, _ok = problems_of(mutant_read)
+        if not any(problem.startswith(expected) for problem in found):
+            failed.append(f"{name}: not caught (got {found or 'no problem'})")
+
+    if failed:
+        print("FAIL: check-gc-held-broadcasts.py self-test:", file=sys.stderr)
+        for line in failed:
+            print(f"  - {line}", file=sys.stderr)
+        return 1
+    print(f"ok: check-gc-held-broadcasts.py self-test, {len(mutants)} mutants caught")
+    return 0
+
+
+def main() -> int:
+    problems, edits, desktop_ok = problems_of(read_from(ROOT))
+    if desktop_ok:
+        problems += check_android_script(edits)
+
+    if problems:
+        print("A copy of toxcore loses what a group peer is sent around a new handshake, or a member that joins over a "
+              "network that delivers handshake datagrams late:")
+        for problem in problems:
+            print(f"  - {problem}")
+        return 1
+    print(f"gc held broadcasts: {len(COPIES)} toxcore copies keep what a group peer is sent around a new handshake and "
+          f"leave a late copy of a handshake datagram of the current session alone, as does the Android build "
+          f"({ANDROID_ABIS} ABIs, each right after the receive gap patch); the toxcore tests are in, and macOS "
+          f"rebuilds a kept toxcore ({MACOS_STAMP})")
+    return 0
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--self-test"]:
+        sys.exit(self_test())
+    if sys.argv[1:]:
+        print("usage: check-gc-held-broadcasts.py [--self-test]", file=sys.stderr)
+        sys.exit(2)
+    sys.exit(main())

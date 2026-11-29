@@ -822,6 +822,18 @@ void gcc_peer_cleanup(GC_Connection *gconn)
         free(gconn->recv_array[i].data);
     }
 
+    // KHANDAQ (gc held broadcasts): what was kept of the broadcasts of the peer, and of ours to it.
+    for (uint16_t i = 0; i < gconn->held_broadcasts_count; ++i) {
+        free(gconn->held_broadcasts[i].data);
+    }
+
+    for (uint16_t i = 0; i < gconn->unsent_broadcasts_count; ++i) {
+        free(gconn->unsent_broadcasts[i].data);
+    }
+
+    free(gconn->held_broadcasts);
+    free(gconn->unsent_broadcasts);
+
     free(gconn->recv_array);
     free(gconn->send_array);
 

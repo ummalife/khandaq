@@ -95,6 +95,17 @@ typedef struct GC_Message_Array_Entry {
     uint64_t last_send_try;
 } GC_Message_Array_Entry;
 
+/** KHANDAQ (gc held broadcasts): a broadcast kept to be handled or sent later. */
+typedef struct GC_Held_Broadcast {
+    uint8_t *data;
+    uint16_t length;
+} GC_Held_Broadcast;
+
+/* KHANDAQ (gc held broadcasts): the most broadcasts kept for a peer each way, and the most bytes one may hold. The
+ * largest broadcast we send is a message: 1 + 1 + MAX_GC_MESSAGE_RAW_SIZE bytes. */
+#define GC_MAX_HELD_BROADCASTS 32
+#define GC_MAX_HELD_BROADCAST_SIZE 2048
+
 typedef struct GC_Connection {
     uint64_t send_message_id;   /* message_id of the next message we send to peer */
 
@@ -105,6 +116,16 @@ typedef struct GC_Connection {
     GC_Message_Array_Entry *recv_array;
 
     uint64_t    last_chunk_id;  /* The message ID of the last packet fragment we received */
+
+    /* KHANDAQ (gc held broadcasts): broadcasts the peer sent before we confirmed it, in the order they came; handed
+     * on once its peer info confirms it. */
+    GC_Held_Broadcast *held_broadcasts;
+    uint16_t    held_broadcasts_count;
+
+    /* KHANDAQ (gc held broadcasts): messages we sent the peer that a new handshake left unacknowledged, oldest
+     * first; sent again after our peer info on the new connection. */
+    GC_Held_Broadcast *unsent_broadcasts;
+    uint16_t    unsent_broadcasts_count;
 
     GC_PeerAddress   addr;   /* holds peer's extended real public key and ip_port */
     uint32_t    public_key_hash;   /* Jenkins one at a time hash of peer's real encryption public key */

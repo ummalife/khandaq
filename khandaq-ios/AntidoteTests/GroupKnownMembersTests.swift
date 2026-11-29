@@ -21,11 +21,19 @@ final class GroupKnownMembersTests: XCTestCase {
     private var dataSource: MembersDataSource?
     private var impl: OCTSubmanagerGroupsImpl?
     private var directory: URL?
+    /// The contacts a test stored a presence set for (UserDefaults, as the app keeps them).
+    private var contacts: [String] = []
 
     override func tearDown() {
         impl = nil
         dataSource = nil
         tox = nil
+        // The record of joins of the bed's group lives in UserDefaults, as the app keeps it (KhandaqAnnouncedJoins:). A test
+        // may have removed the chat.
+        if let chat = bed?.chat, !chat.isInvalidated {
+            UserDefaults.standard.removeObject(forKey: "KhandaqAnnouncedJoins:" + chat.uniqueIdentifier)
+        }
+        contacts.forEach { OCTPushPreview.forgetFriendPublicKey($0) }
         bed?.remove()
         bed = nil
         if let directory = directory {
@@ -160,6 +168,111 @@ final class GroupKnownMembersTests: XCTestCase {
         impl?.tox(tox, groupPeerExitWithGroupNumber: groupNumber, peerId: 4, exitType: .kick, name: "Farid", partMessage: nil)
         XCTAssertEqual(Set(members().map { $0.name }), ["AZ iOS", "Amina", "Dana"],
                        "the exit on the id of the member we removed was taken for theirs")
+    }
+
+    // MARK: - The wakes of a member who was removed
+
+    /// A text or a file of ours to the group wakes nobody for a member we removed: at once, while toxcore still lists
+    /// them, once it keeps them saved (it does, after a start too) and after a start. Saved and still on the record of
+    /// joins, they were woken as a member who is away, with what we wrote. Once their key joins again they are a member
+    /// again, and woken when they are away.
+    func testAMemberWeRemoveIsWokenForNothingAtOnceAndAfterAStartUntilTheyJoinAgain() throws {
+        let groups = try start(listing: [amina(1), dana(4, online: false)])
+        join(1)
+        join(4)
+        let danaKey = key("D1").lowercased()
+        XCTAssertEqual(woken(), [danaKey], "Dana, away, was not woken before")
+
+        try groups.kickPeer(withId: 4, in: chat)
+        XCTAssertEqual(woken(), [], "the member we removed was woken while toxcore still listed them")
+        // toxcore drops Dana, with no exit, and keeps her saved.
+        tox?.peers.removeAll { $0.peerId == 4 }
+        tox?.saved = [key("D1")]
+        XCTAssertEqual(woken(), [], "the member we removed was woken, saved")
+
+        _ = try start(listing: [], saved: [key("D1")])
+        XCTAssertEqual(woken(), [], "the member we removed was woken after a start")
+
+        // Dana joins again with her key, then goes away.
+        tox?.peers.append(dana(5))
+        join(5)
+        drop(peerId: 5, exitType: .timeout)
+        tox?.saved = [key("D1")]
+        XCTAssertEqual(woken(), [danaKey], "Dana, back with her key and away, was not woken")
+    }
+
+    /// The same for a member another moderator removes: toxcore reports their exit as a kick and keeps them saved.
+    func testAMemberAModeratorRemovesIsWokenForNothingAtOnceAndAfterAStartUntilTheyJoinAgain() throws {
+        _ = try start(listing: [amina(1), bilal(2), dana(4, online: false)])
+        join(1)
+        join(2)
+        join(4)
+        let danaKey = key("D1").lowercased()
+        XCTAssertEqual(woken(), [danaKey], "Dana, away, was not woken before")
+
+        drop(peerId: 4, exitType: .kick)
+        tox?.saved = [key("D1")]
+        XCTAssertEqual(woken(), [], "the member a moderator removed was woken, saved")
+
+        _ = try start(listing: [], saved: [key("D1")])
+        XCTAssertEqual(woken(), [], "the member a moderator removed was woken after a start")
+
+        tox?.peers.append(dana(5))
+        join(5)
+        drop(peerId: 5, exitType: .quit)
+        tox?.saved = [key("D1")]
+        XCTAssertEqual(woken(), [danaKey], "Dana, back with her key and away, was not woken")
+    }
+
+    /// A member who closed the app or timed out, saved, is woken as before, after a start too. A key toxcore keeps saved
+    /// that never joined while this device was there is not, as before.
+    func testAMemberWhoClosedTheAppOrTimedOutIsWokenAsBefore() throws {
+        _ = try start(listing: [amina(1), dana(4)])
+        join(1)
+        join(4)
+        drop(peerId: 1, exitType: .quit)
+        drop(peerId: 4, exitType: .timeout)
+        let saved = [key("A1"), key("D1"), key("F1")]
+        tox?.saved = saved
+        let away: Set<String> = [key("A1").lowercased(), key("D1").lowercased()]
+        XCTAssertEqual(woken(), away)
+
+        _ = try start(listing: [], saved: saved)
+        XCTAssertEqual(woken(), away, "a member who is away was not woken after a start")
+    }
+
+    /// A reaction of ours to a text or a file of a member wakes their contact, away, as before: a member whose app closed
+    /// too, after a start as well. Not a member we or another moderator removed, at once or after a start, until their
+    /// key joins again: their contact keeps the presence of the group, and the wake took them their own text and the
+    /// emoji.
+    func testAReactionWakesNoMemberWhoWasRemovedUntilTheyJoinAgain() throws {
+        let groups = try start(listing: [amina(1), dana(4)])
+        join(1)
+        join(4)
+        let aminasContact = try addContact(key("CA"), ofMember: key("A1"))
+        let danasContact = try addContact(key("CD"), ofMember: key("D1"))
+        drop(peerId: 1, exitType: .quit)
+        XCTAssertEqual(reactionWakes(key("A1")), aminasContact, "a member whose app closed was not woken")
+        XCTAssertEqual(reactionWakes(key("D1")), danasContact, "a member was not woken")
+
+        try groups.kickPeer(withId: 4, in: chat)
+        XCTAssertNil(reactionWakes(key("D1")), "the member we removed was woken while toxcore still listed them")
+        tox?.peers.removeAll { $0.peerId == 4 }
+        tox?.saved = [key("A1"), key("D1")]
+        XCTAssertNil(reactionWakes(key("D1")), "the member we removed was woken, saved")
+        _ = try start(listing: [], saved: [key("A1"), key("D1")])
+        XCTAssertNil(reactionWakes(key("D1")), "the member we removed was woken after a start")
+        XCTAssertEqual(reactionWakes(key("A1")), aminasContact, "a member whose app closed was not woken after a start")
+
+        // Dana joins again with her key, then another moderator removes her.
+        tox?.peers.append(dana(5))
+        join(5)
+        XCTAssertEqual(reactionWakes(key("D1")), danasContact, "Dana, back with her key, was not woken")
+        drop(peerId: 5, exitType: .kick)
+        tox?.saved = [key("A1"), key("D1")]
+        XCTAssertNil(reactionWakes(key("D1")), "the member a moderator removed was woken")
+        _ = try start(listing: [], saved: [key("A1"), key("D1")])
+        XCTAssertNil(reactionWakes(key("D1")), "the member a moderator removed was woken after a start")
     }
 
     // MARK: - The search of the dossier
@@ -340,11 +453,12 @@ final class GroupKnownMembersTests: XCTestCase {
     }
 
     /// A start of the app: a new submanager on the profile (the bed's, made on the first start), and toxcore listing
-    /// you and `peers`.
-    private func start(listing peers: [MembersTox.Peer]) throws -> OCTSubmanagerGroups {
+    /// you and `peers`, and keeping `saved` saved.
+    private func start(listing peers: [MembersTox.Peer], saved: [String] = []) throws -> OCTSubmanagerGroups {
         let bed = try self.bed ?? GroupTestBed(peerName: "AZ iOS")
         self.bed = bed
         let tox = MembersTox(real: bed.tox, selfKey: key("5E"), peers: peers)
+        tox.saved = saved
         let dataSource = MembersDataSource(tox: tox, realmManager: bed.realmManager)
         let impl = try GroupTestBed.appClass("OCTSubmanagerGroupsImpl", as: OCTSubmanagerGroupsImpl.Type.self).init()
         // The data source is weak: the test keeps it.
@@ -378,6 +492,62 @@ final class GroupKnownMembersTests: XCTestCase {
         impl?.tox(tox, groupPeerExitWithGroupNumber: groupNumber, peerId: peerId, exitType: exitType, name: name, partMessage: nil)
     }
 
+    /// toxcore reports the join of a peer it lists.
+    private func join(_ peerId: UInt32) {
+        impl?.tox(tox, groupPeerJoinWithGroupNumber: groupNumber, peerId: peerId)
+    }
+
+    /// The members a text or a file of ours to the group wakes (-wakeAwayContactsInGroupNumber:...), keys in lower case:
+    /// the members as the wake sees them (-groupWakeMembersOfChat:...), each claimed in the 190/03 set of a contact of
+    /// its own, who is away.
+    private func woken() -> Set<String> {
+        let members = NSMutableArray()
+        let connected = NSMutableArray()
+        let left = NSMutableArray()
+        guard let impl = impl, let chatIdHex = chat.groupChatIdHex,
+              let own = impl.groupWakeMembers(of: chat, groupNumber: groupNumber, chatIdHex: nil, members: members,
+                                              connected: connected, left: left) else {
+            XCTFail("toxcore has no such group")
+            return []
+        }
+        let keys = members.compactMap { $0 as? String }
+        var wakeSets: [String: [String]] = [:]
+        for (index, memberKey) in keys.enumerated() {
+            if let hash = OCTPushPreview.groupPresenceHash(forChatIdHex: chatIdHex, peerPublicKeyHex: memberKey) {
+                wakeSets[String(format: "%02X", index + 1) + String(repeating: "C0", count: 31)] = [hash]
+            }
+        }
+        let claims = OCTPushPreview.groupWakeMembers(forChatIdHex: chatIdHex,
+                                                     memberKeys: keys,
+                                                     connectedKeys: connected.compactMap { $0 as? String },
+                                                     ownKey: own,
+                                                     leftKeys: left.compactMap { $0 as? String },
+                                                     contactWakeSets: wakeSets)
+        return Set(claims.values.map { $0.lowercased() })
+    }
+
+    /// A contact of ours, offline, who is the member with this key in the group: their presence (190/02) holds the hash
+    /// of the group and that key, as their client sends it.
+    private func addContact(_ contactKey: String, ofMember memberKey: String) throws -> String {
+        let bed = try XCTUnwrap(self.bed)
+        let chatIdHex = try XCTUnwrap(chat.groupChatIdHex)
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.nickname = "QA " + String(contactKey.prefix(2))
+        friend.publicKey = contactKey
+        friend.capabilities2 = ""
+        bed.realmManager.add(friend)
+        contacts.append(contactKey)
+        let hash = try XCTUnwrap(OCTPushPreview.groupPresenceHash(forChatIdHex: chatIdHex, peerPublicKeyHex: memberKey))
+        OCTPushPreview.storeGroupPresence([hash], forFriendPublicKey: contactKey)
+        return contactKey
+    }
+
+    /// The contact a reaction of ours to a text or a file of the member with this key wakes
+    /// (-groupReactionWakeContactForAuthorHex:..., which -wakeAuthorOfGroupMessage:... sends the wake to).
+    private func reactionWakes(_ authorKey: String) -> String? {
+        return impl?.groupReactionWakeContact(forAuthorHex: authorKey, chatIdHex: chat.groupChatIdHex, in: chat)?.publicKey
+    }
+
     private func storedMembers(chatKey: String) -> [AnyObject] {
         guard let bed = bed, let memberClass = try? GroupTestBed.appClass("OCTGroupMember", as: OCTGroupMember.Type.self) else {
             return []
@@ -402,8 +572,8 @@ final class GroupKnownMembersTests: XCTestCase {
         return MembersTox.Peer(peerId: peerId, key: key("C1"), name: "Chen", role: .user, online: true)
     }
 
-    private func dana(_ peerId: UInt32) -> MembersTox.Peer {
-        return MembersTox.Peer(peerId: peerId, key: key("D1"), name: "Dana", role: .user, online: true)
+    private func dana(_ peerId: UInt32, online: Bool = true) -> MembersTox.Peer {
+        return MembersTox.Peer(peerId: peerId, key: key("D1"), name: "Dana", role: .user, online: online)
     }
 
     private func emre(_ peerId: UInt32) -> MembersTox.Peer {
@@ -523,6 +693,16 @@ final class MembersTox: NSObject {
     func groupKickPeer(withId peerId: UInt32, groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> Bool {
         kicked.append(peerId)
         return peers.contains { $0.peerId == peerId }
+    }
+
+    /// The keys toxcore keeps saved for the group: a member stays saved after it goes, whether it closed its app, left or
+    /// was removed, and after a start too. As OCTTox gives them, the ones it does not list now, in upper case.
+    var saved: [String] = []
+
+    @objc(groupSavedPeerPublicKeyHexesForGroupNumber:error:)
+    func groupSavedPeerPublicKeyHexes(groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> [String] {
+        return saved.filter { savedKey in !listed.contains { $0.key.caseInsensitiveCompare(savedKey) == .orderedSame } }
+            .map { $0.uppercased() }
     }
 }
 

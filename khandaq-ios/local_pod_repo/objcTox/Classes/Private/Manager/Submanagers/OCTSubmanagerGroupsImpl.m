@@ -2049,6 +2049,11 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 
     [self noteGroupPeerRemovedForChatKey:chat.uniqueIdentifier peerId:peerId publicKeyHex:publicKeyHex];
     [[self.dataSource managerGetRealmManager] forgetGroupMemberWithPublicKeyHex:publicKeyHex forChat:chat];
+    // KHANDAQ (inbox #50, 29.11.2026): and off the record of joins, as a member that said it was leaving. toxcore keeps
+    // the key saved, after a start too, and a saved key still on the record is a member who is away to the wakes of our
+    // texts, files and reactions (-groupWakeMembersOfChat:...): they went to the member we removed. A join of the key
+    // puts it back.
+    [self forgetAnnouncedJoinForChat:chat pubkeyLower:publicKeyHex.lowercaseString];
     [self refreshPeersForChat:chat];
 
     return YES;
@@ -3631,9 +3636,11 @@ partMessage:(NSString *)partMessage
         // KHANDAQ (inbox #50): it left, so it is not one of the members any more, not even offline.
         [[self.dataSource managerGetRealmManager] forgetGroupMemberWithPublicKeyHex:exitPubkey forChat:chat];
 
-        // It left: if it ever comes back, that join is news again.
-        if (leavingPubkey.length > 0) {
-            [self forgetAnnouncedJoinForChat:chat pubkeyLower:leavingPubkey.lowercaseString];
+        // It left: if it ever comes back, that join is news again. KHANDAQ (inbox #50, 29.11.2026): so with a kick,
+        // which names no notice. Off the record, the key toxcore keeps saved is no member who is away to the wakes of
+        // our texts, files and reactions (-groupWakeMembersOfChat:...).
+        if (exitPubkey.length > 0) {
+            [self forgetAnnouncedJoinForChat:chat pubkeyLower:exitPubkey.lowercaseString];
         }
 
         [self refreshPeersForChat:chat];
@@ -4201,20 +4208,8 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
     if (chatIdHex.length != 64) {
         chatIdHex = [[self.dataSource managerGetTox] groupChatIdHexForGroupNumber:(OCTToxGroupNumber)chat.groupNumber error:nil];
     }
-    NSString *presenceHash = [OCTPushPreview groupPresenceHashForChatIdHex:chatIdHex peerPublicKeyHex:authorHex];
-    if (presenceHash == nil) {
-        return;
-    }
-
-    OCTFriend *author = nil;
-    RLMResults *friends = [[self.dataSource managerGetRealmManager] objectsWithClass:[OCTFriend class] predicate:nil];
-    for (OCTFriend *friend in friends) {
-        if ([OCTPushPreview friendPublicKey:friend.publicKey hasGroupPresenceHash:presenceHash]) {
-            author = friend;
-            break;
-        }
-    }
-    if (author == nil || author.isConnected) {
+    OCTFriend *author = [self groupReactionWakeContactForAuthorHex:authorHex chatIdHex:chatIdHex inChat:chat];
+    if (author == nil) {
         return;
     }
 
@@ -4237,6 +4232,42 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
     fields[@"gid"] = chatIdHex.uppercaseString;
     fields[@"h"] = [NSString stringWithFormat:@"r:%@:%@", anchorHex.uppercaseString, emoji];
     [chatsImpl sendPreviewWakeToFriend:author fields:fields];
+}
+
+/// The contact a reaction of ours to a text or a file of the member with this key wakes: the one whose presence holds
+/// the hash of this group and the author's key in it, while that contact is away. KHANDAQ (inbox #50, 29.11.2026): not
+/// for a member that left or was removed, whom the wakes of our texts and files leave out (`left` of
+/// -groupWakeMembersOfChat:...). Their contact keeps the presence of the group, and the wake took them their own text
+/// and the emoji.
+- (nullable OCTFriend *)groupReactionWakeContactForAuthorHex:(NSString *)authorHex
+                                                   chatIdHex:(NSString *)chatIdHex
+                                                      inChat:(OCTChat *)chat
+{
+    NSString *presenceHash = [OCTPushPreview groupPresenceHashForChatIdHex:chatIdHex peerPublicKeyHex:authorHex];
+    if (presenceHash == nil) {
+        return nil;
+    }
+
+    OCTFriend *author = nil;
+    RLMResults *friends = [[self.dataSource managerGetRealmManager] objectsWithClass:[OCTFriend class] predicate:nil];
+    for (OCTFriend *friend in friends) {
+        if ([OCTPushPreview friendPublicKey:friend.publicKey hasGroupPresenceHash:presenceHash]) {
+            author = friend;
+            break;
+        }
+    }
+    if (author == nil || author.isConnected) {
+        return nil;
+    }
+
+    NSMutableArray<NSString *> *left = [NSMutableArray array];
+    [self groupWakeMembersOfChat:chat
+                     groupNumber:(OCTToxGroupNumber)chat.groupNumber
+                       chatIdHex:NULL
+                         members:[NSMutableArray array]
+                       connected:[NSMutableArray array]
+                            left:left];
+    return [left containsObject:authorHex.lowercaseString] ? nil : author;
 }
 
 /// KHANDAQ (0.2.64): our group presence goes to the friends online a little after groups connect: every
@@ -4445,8 +4476,9 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
  * KHANDAQ (0.2.69, group message wakes): the members of the group as a wake sees them, keys in lower case. `connected`
  * gets the members toxcore lists now and has a connection to; `left`, those that said they are leaving, which are out
  * of the group already. Unless `members` is nil, it gets every member key this device knows there: the members listed
- * now and the saved ones. toxcore keeps a member saved after it leaves, so a saved member no longer on the record of
- * joins (a leave takes it off) goes to `left` as well. Returns our own key there, nil when toxcore has no such group.
+ * now and the saved ones. toxcore keeps a member saved after it leaves or is removed, so a saved member no longer on
+ * the record of joins (a leave or a removal takes it off) goes to `left` as well. Returns our own key there, nil when
+ * toxcore has no such group.
  * Main queue.
  */
 - (nullable NSString *)groupWakeMembersOfChat:(OCTChat *)chat

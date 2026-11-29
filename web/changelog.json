@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T09:44:40Z",
+  "generated_at": "2026-11-29T11:37:56Z",
   "repo": "ummalife/khandaq",
   "github_url": "https://github.com/ummalife/khandaq",
   "severities": [
@@ -25,6 +25,114 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.88",
+      "date": "2026-11-29",
+      "title": "Private group messages stay private on the desktop, and Khandaq's own sounds",
+      "summary": "On the desktop a private message of a group stays private, also after the group was left and joined again. Khandaq has its own quiet sounds, and a voice message has a knob to drag to any moment. On Android and the desktop Copy on a contact gives their whole ID, and on Android the down button takes you back to the reply you came from. Android and the desktop get 0.2.88; the iPhone stays at TestFlight build 143020 (1.4.34).",
+      "commits": [],
+      "changes": [
+        {
+          "severity": "critical",
+          "title": "Desktop: a private message of a group stays private",
+          "description": "Leaving a group while keeping its history dropped the marks of its private messages: joined again, the group showed them as messages to everyone, and a Reply or Quote of them went to every member. The marks now go only with the group's history, and no limit drops them. A private message to you that another member's app relays as the group's history is dropped. A private message goes to the member it was written to, even when someone joins at that moment in the place of a member who left.",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "important",
+          "title": "Khandaq's own sounds",
+          "description": "Khandaq has its own quiet sounds: a message that comes into the chat in front and one you send, the notification of a message elsewhere, and the tones of a call (ringing, connected, ended). One sound at a time, at most one in 1.5 s across chats, and none for history that loads or messages fetched after being offline. \"Sounds in chat\" in Settings turns the chat sounds off. On Android the ringtone of an incoming call stays the phone's, and the notifications of messages and requests move to new channels with the Khandaq sound: their importance, vibration and a sound set in the phone's settings carry over. On the desktop the Khandaq sounds replace the old ones, and a call that comes while you talk has a waiting tone.",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Copy on a contact gives their whole ID",
+          "description": "Khandaq sends its ID to its contacts when they connect, so Copy on a contact puts their whole 76-character ID once their up-to-date Khandaq has sent it, and their 64-character key with a note until then. New contact tells whose 64-character key was pasted: your own, a contact's, a group member's, or a key that is not an ID.",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Desktop: a photo goes before its caption",
+          "description": "Enter sends a pasted picture first and the words after it, as Send does. In a group the words wait until the photo has started to go, as on the phones, and a caption shows in its photo's run.",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "A knob on voice messages",
+          "description": "A voice message has a knob on its wave: drag it to any moment, and the message plays on from there; a tap or click on the wave goes there too. On Android a drag of the knob does not swipe to reply and TalkBack moves it in 5 s steps; on the desktop Left and Right move it by 5 s, and a screen reader hears it as a slider.",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: back to the reply",
+          "description": "After a tap on a reply's quote takes you up to the quoted message, the chat's down button first takes you back to the reply, then to the latest messages, as on the desktop.",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: Add to contacts waits for a member who is offline",
+          "description": "Add to contacts on a group member who is not online in the group now waits and goes the first time they are, for up to 30 days, instead of asking you to try again later.",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Desktop: unread counts survive a restart",
+          "description": "The unread count of each chat is kept with the profile, so the chat list shows it again after the desktop restarts.",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Desktop: a group's row names who wrote last",
+          "description": "In the chat list the row of a group shows who wrote its last message, and a photo or a video reads as Photo or Video, not as a file name, as on the phones.",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Desktop: a video shows its first picture",
+          "description": "A video in a chat shows its first picture with a play mark, as on the phones. On Windows an H.265 video stays a file line.",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Desktop: Read more on a long message",
+          "description": "A message longer than 3,000 characters shows its start and Read more, cut where the phones cut it. Copy keeps the whole text.",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Desktop: a quicker jump to a quoted message",
+          "description": "A click on a quote finds its message with a few reads of the history instead of hundreds, and at the end of a chat its last message stands above the round button.",
+          "platforms": [
+            "desktop"
+          ]
+        }
+      ]
+    },
     {
       "version": "0.2.87",
       "date": "2026-11-29",

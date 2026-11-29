@@ -1479,6 +1479,14 @@ void Core::onGroupCustomPrivatePacket(Tox* tox, uint32_t groupId, uint32_t peerI
             data, length);
         return;
     }
+    // KHANDAQ (30.11.2026): a member got a text of ours (01 04), told with the member's key, read
+    // now as for a text of the history: toxcore reuses peer numbers.
+    if (Air::isDeliveryReceiptPacket(data, length)) {
+        core->handleGroupDeliveryReceipt(
+            groupId, core->getGroupPeerPk(static_cast<int>(groupId), static_cast<int>(peerId)),
+            data, length);
+        return;
+    }
     // KHANDAQ (26.11.2026): a member offers to become contacts, or accepts our offer (01 61, 01 62).
     if (Air::isGroupContactPacket(data, length)) {
         core->handleGroupContactPacket(groupId, peerId, data, length);
@@ -3353,7 +3361,8 @@ uint32_t chatIdHash32(const uint8_t* chatId)
 // and the reactions it sends (0x43, sendGroupCustomPacket) carry no record of anyone's.
 const uint8_t NGC_MAGIC[6] = {0x66, 0x77, 0x88, 0x11, 0x34, 0x35};
 constexpr uint8_t NGC_VERSION = 0x01;
-// pkt 0x04 (delivery receipt, private): msg_id(4, big-endian) of the group message that arrived
+// pkt 0x04 (delivery receipt, private): msg_id(4, big-endian) of the group message that arrived.
+// KHANDAQ (30.11.2026): read too (handleGroupDeliveryReceipt): a member's gives our text two checks.
 constexpr uint8_t NGC_PKT_DELIVERY_RECEIPT = 0x04;
 constexpr size_t NGC_DELIVERY_RECEIPT_SIZE = 6 + 1 + 1 + 4;
 constexpr size_t NGC_SYNC_FILE_HEADER_SIZE = 6 + 1 + 1 + 32 + 32 + 4 + 25 + 255; // 356
@@ -3928,6 +3937,29 @@ void Core::handleSyncedGroupText(uint32_t groupId, const ToxPk& relayer, const u
                                     synced.messageId,
                                     QDateTime::fromMSecsSinceEpoch(Air::syncedTextTimeMs(synced)),
                                     fromAuthor);
+}
+
+void Core::handleGroupDeliveryReceipt(uint32_t groupId, const ToxPk& member, const uint8_t* data,
+                                      size_t length)
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    quint32 messageId = 0;
+    if (length > static_cast<size_t>(std::numeric_limits<int>::max())
+        || !Air::readDeliveryReceipt(
+            QByteArray(reinterpret_cast<const char*>(data), static_cast<int>(length)), &messageId)) {
+        qDebug() << "Dropped a delivery receipt of group" << groupId << "of" << length << "bytes";
+        return;
+    }
+    // Nobody toxcore knows, or one of our keys: a receipt counts only from another member.
+    if (member.isEmpty() || member == getSelfPublicKey()
+        || member == getGroupSelfPublicKey(static_cast<int>(groupId))) {
+        return;
+    }
+    if (groupChatId(tox.get(), groupId).isEmpty()) {
+        return;
+    }
+    emit groupDeliveryReceiptReceived(static_cast<int>(groupId), member, messageId);
 }
 
 void Core::requestGroupHistory(uint32_t groupId, const ToxPk& peerPk)

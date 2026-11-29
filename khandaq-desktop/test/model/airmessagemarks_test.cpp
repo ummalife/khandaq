@@ -142,6 +142,7 @@ private slots:
     void anEditThatWaitsForTheContactStaysAfterARestart();
     void anEditThatWaitsForTheGroupStaysAfterARestart();
     void anEditGoesAgainAboutHalfAMinuteLater();
+    void whoConfirmedOurTextStaysAfterARestart();
 };
 
 void TestAirMessageMarks::friendEdit186IsIdMagicVersionHashTimeAndTheNewText()
@@ -1251,6 +1252,88 @@ void TestAirMessageMarks::anEditGoesAgainAboutHalfAMinuteLater()
     QCOMPARE(editRetryMs(1.0), 36000);
     QCOMPARE(editRetryMs(-1.0), 24000);
     QCOMPARE(editRetryMs(2.0), 36000);
+}
+
+/**
+ * KHANDAQ (30.11.2026): the members who confirmed a text of ours in a group (delivery receipts),
+ * by LocalStore::hashedKey of their keys, under the text's entry key: each once, at most
+ * groupConfirmersKept, as the phones keep three. They stay after a restart for the confirmedLimit
+ * texts confirmed last; a group left takes its own along, an erased history all of them.
+ */
+void TestAirMessageMarks::whoConfirmedOurTextStaysAfterARestart()
+{
+    const QString chat =
+        QStringLiteral("56A1ADE4B1C2D3E4F5061728394A5B6C7D8E9FA0B1C2D3E4F5061728394A5B6C");
+    const QString other =
+        QStringLiteral("0000ADE4B1C2D3E4F5061728394A5B6C7D8E9FA0B1C2D3E4F5061728394A5B6C");
+    const QString self = QString::fromLatin1(authorKey.toHex().toUpper());
+    const QString key = textEntryKey(chat, self, 1700000000123);
+    const QString elsewhere = textEntryKey(other, self, 1700000000123);
+    const QString maryam = LocalStore::hashedKey(QString(64, QLatin1Char('A')));
+    const QString yusuf = LocalStore::hashedKey(QString(64, QLatin1Char('B')));
+    const QString amina = LocalStore::hashedKey(QString(64, QLatin1Char('C')));
+    const QString bilal = LocalStore::hashedKey(QString(64, QLatin1Char('D')));
+
+    // Each member once, three at most.
+    QCOMPARE(groupConfirmersKept, 3);
+    QStringList confirmers;
+    QVERIFY(countConfirmer(&confirmers, maryam));
+    QVERIFY(!countConfirmer(&confirmers, maryam));
+    QVERIFY(countConfirmer(&confirmers, yusuf));
+    QVERIFY(countConfirmer(&confirmers, amina));
+    QVERIFY(!countConfirmer(&confirmers, bilal));
+    QVERIFY(!countConfirmer(&confirmers, QString()));
+    QCOMPARE(confirmers, (QStringList{maryam, yusuf, amina}));
+
+    LocalStore store;
+    QVERIFY(store.confirmers(key).isEmpty());
+    QVERIFY(store.setConfirmers(key, {maryam}));
+    QVERIFY(!store.setConfirmers(key, {maryam}));
+    QVERIFY(store.setConfirmers(key, {maryam, yusuf}));
+    QVERIFY(store.setConfirmers(elsewhere, {amina}));
+    QCOMPARE(store.confirmers(key), (QStringList{maryam, yusuf}));
+    LocalStore reloaded;
+    reloaded.load(store.save(), QDateTime::currentDateTimeUtc());
+    QCOMPARE(reloaded.confirmers(key), (QStringList{maryam, yusuf}));
+    QCOMPARE(reloaded.confirmers(elsewhere), QStringList{amina});
+
+    // Under an entry key only; hashes of keys only, each once, three at most.
+    QVERIFY(!store.setConfirmers(QStringLiteral("not an entry"), {maryam}));
+    QVERIFY(store.confirmers(QStringLiteral("not an entry")).isEmpty());
+    QVERIFY(store.setConfirmers(
+        key, {maryam, QStringLiteral("not a hash"), maryam.toUpper(), maryam, yusuf, amina, bilal}));
+    QCOMPARE(store.confirmers(key), (QStringList{maryam, yusuf, amina}));
+
+    // An empty list forgets them; the conversation removed takes its own along, an erased
+    // history all.
+    QVERIFY(store.setConfirmers(key, {}));
+    QVERIFY(store.confirmers(key).isEmpty());
+    LocalStore emptied;
+    emptied.load(store.save(), QDateTime::currentDateTimeUtc());
+    QVERIFY(emptied.confirmers(key).isEmpty());
+    QCOMPARE(emptied.confirmers(elsewhere), QStringList{amina});
+    QVERIFY(store.setConfirmers(key, {maryam}));
+    QVERIFY(store.forget(chat));
+    QVERIFY(store.confirmers(key).isEmpty());
+    QCOMPARE(store.confirmers(elsewhere), QStringList{amina});
+    QVERIFY(store.forgetEntries());
+    QVERIFY(store.confirmers(elsewhere).isEmpty());
+    QVERIFY(!store.save().contains("confirmers"));
+
+    // The texts confirmed last are kept: past confirmedLimit the oldest goes, after a restart too.
+    LocalStore many;
+    for (int i = 0; i <= LocalStore::confirmedLimit; ++i) {
+        QVERIFY(many.setConfirmers(textEntryKey(chat, self, 1700000000000 + i), {maryam}));
+    }
+    QVERIFY(many.confirmers(textEntryKey(chat, self, 1700000000000)).isEmpty());
+    QCOMPARE(many.confirmers(textEntryKey(chat, self, 1700000000001)), QStringList{maryam});
+    LocalStore manyReloaded;
+    manyReloaded.load(many.save(), QDateTime::currentDateTimeUtc());
+    QVERIFY(manyReloaded.confirmers(textEntryKey(chat, self, 1700000000000)).isEmpty());
+    QCOMPARE(manyReloaded.confirmers(textEntryKey(chat, self, 1700000000001)), QStringList{maryam});
+    QCOMPARE(manyReloaded.confirmers(
+                 textEntryKey(chat, self, 1700000000000 + LocalStore::confirmedLimit)),
+             QStringList{maryam});
 }
 
 QTEST_GUILESS_MAIN(TestAirMessageMarks)

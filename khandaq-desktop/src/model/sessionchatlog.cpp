@@ -619,6 +619,39 @@ void SessionChatLog::onRelayedMessageReceived(const ToxPk& sender, const QString
     emit itemUpdated(messageIdx);
 }
 
+bool SessionChatLog::confirmOwnText(const ToxPk& member, const QByteArray& wireId, ChatLogIdx* idx)
+{
+    if (member.isEmpty() || wireId.isEmpty()) {
+        return false;
+    }
+    const ToxPk self = coreIdHandler.getSelfPublicKey();
+    // The newest first: a member confirms a text as it comes to them.
+    for (auto it = items.rbegin(); it != items.rend(); ++it) {
+        ChatLogItem& item = it->second;
+        if (hiddenItems.count(it->first) != 0 || item.getSender() != self
+            || item.getContentType() != ChatLogItem::ContentType::message) {
+            continue;
+        }
+        ChatLogMessage& text = item.getContentAsMessage();
+        if (text.message.wireId != wireId) {
+            continue;
+        }
+        const bool first = text.confirmers.isEmpty();
+        if (!Air::countConfirmer(&text.confirmers,
+                                 Air::LocalStore::hashedKey(member.toString()))) {
+            return false;
+        }
+        if (idx) {
+            *idx = it->first;
+        }
+        if (first) {
+            emit itemUpdated(it->first);
+        }
+        return true;
+    }
+    return false;
+}
+
 int SessionChatLog::confirmAuthor(const ToxPk& sender, const QByteArray& wireId,
                                   const QString& content)
 {

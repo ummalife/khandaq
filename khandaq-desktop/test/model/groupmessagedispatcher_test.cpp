@@ -48,6 +48,12 @@ public:
 
     void sendGroupDeliveryReceipt(int groupId, const ToxPk& author, uint32_t messageId) override;
 
+    ToxPk getGroupSelfPublicKey(int groupId) const override
+    {
+        std::ignore = groupId;
+        return groupSelf;
+    }
+
     struct Receipt
     {
         int groupId;
@@ -66,6 +72,8 @@ public:
     bool ready = true;
     /** Texts that cannot go as they are, as one too long: Core refuses them ready or not. */
     QStringList refused;
+    /** KHANDAQ (30.11.2026): the key the group knows us by (Core::getGroupSelfPublicKey). */
+    ToxPk groupSelf;
 
 private:
     SendResult take(const QString& text, uint32_t& wireId);
@@ -158,6 +166,7 @@ private slots:
     void messagesCarryTheIdsToxcoreGaveThem();
     void aShownMessageIsConfirmedToItsAuthor();
     void aRelayedTextKeepsItsTimeAndAlertsNobody();
+    void aMemberConfirmsOurTextUnlessHiddenHere();
     void aLongTextGoesInPartsWithinTheGroupLimit();
     void whatWaitedGoesInOrderAGraceAfterAMemberJoins();
     void whatWaitedGoesOnceTheGroupConnects();
@@ -482,6 +491,40 @@ void TestGroupMessageDispatcher::aRelayedTextKeepsItsTimeAndAlertsNobody()
     QCOMPARE(synced.size(), size_t{1});
     QCOMPARE(messageSender->receipts.size(), size_t{1});
     QVERIFY(receivedMessages.empty());
+}
+
+/**
+ * @brief KHANDAQ (30.11.2026): a member's delivery receipt (Core::groupDeliveryReceiptReceived) is
+ * told as messageConfirmed, with the id as the texts carry it (Air::groupWireId). Not one from
+ * either of our keys, from nobody, naming no text, or from a member whose messages are hidden
+ * here: their texts show nothing, and they confirm nothing either.
+ */
+void TestGroupMessageDispatcher::aMemberConfirmsOurTextUnlessHiddenHere()
+{
+    std::vector<std::pair<ToxPk, QByteArray>> confirmed;
+    connect(groupMessageDispatcher.get(), &GroupMessageDispatcher::messageConfirmed, this,
+            [&confirmed](const ToxPk& member, const QByteArray& wireId) {
+                confirmed.emplace_back(member, wireId);
+            });
+    uint8_t id[ToxPk::size] = {1};
+    const ToxPk member(id);
+    groupMessageDispatcher->onDeliveryReceipt(member, 0x0A0B0C0D);
+    QCOMPARE(confirmed.size(), size_t{1});
+    QCOMPARE(confirmed[0].first, member);
+    QCOMPARE(confirmed[0].second, QByteArray::fromHex("0a0b0c0d"));
+
+    messageSender->groupSelf = ToxPk(QByteArray(ToxPk::size, 's'));
+    groupMessageDispatcher->onDeliveryReceipt(coreIdHandler->getSelfPublicKey(), 0x0A0B0C0E);
+    groupMessageDispatcher->onDeliveryReceipt(messageSender->groupSelf, 0x0A0B0C0E);
+    groupMessageDispatcher->onDeliveryReceipt(ToxPk(), 0x0A0B0C0E);
+    groupMessageDispatcher->onDeliveryReceipt(member, 0);
+    QCOMPARE(confirmed.size(), size_t{1});
+
+    groupSettings->setBlackList({member.toString()});
+    groupMessageDispatcher->onDeliveryReceipt(member, 0x0A0B0C0E);
+    QCOMPARE(confirmed.size(), size_t{1});
+    // Nothing went back to anyone for a receipt.
+    QVERIFY(messageSender->receipts.empty());
 }
 
 /**

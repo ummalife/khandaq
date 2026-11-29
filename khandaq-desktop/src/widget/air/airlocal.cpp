@@ -542,6 +542,18 @@ void AirLocal::setFileReply(const QString& key, const QString& head)
     }
 }
 
+QStringList AirLocal::confirmers(const QString& key) const
+{
+    return store.confirmers(key);
+}
+
+void AirLocal::setConfirmers(const QString& key, const QStringList& members)
+{
+    if (store.setConfirmers(key, members)) {
+        saveLater.start();
+    }
+}
+
 void AirLocal::markPrivateEntry(const QString& key, const Air::PrivateEntry& entry)
 {
     if (store.markPrivateEntry(key, entry)) {

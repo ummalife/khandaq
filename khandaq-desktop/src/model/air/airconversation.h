@@ -84,10 +84,11 @@ EntryStatus directTextStatus(bool isSaved, bool isDelivered, bool gaveUp, bool h
 
 /**
  * Our text in a group: in transit while it waits on this device for the group to take it
- * (groupTakesText), failed when it could not go. One that went has no mark, as before: nobody
- * confirms a group message.
+ * (groupTakesText), failed when it could not go. KHANDAQ (30.11.2026): one that went is sent, one
+ * check, and delivered, two, once a member confirmed it (confirmations, their delivery receipts),
+ * as on the phones. A private message to one member (isPrivate) stays sent whoever confirms what.
  */
-EntryStatus groupTextStatus(bool waits, bool gaveUp);
+EntryStatus groupTextStatus(bool waits, bool gaveUp, bool isPrivate, int confirmations);
 
 /**
  * KHANDAQ (0.2.57): read receipts. A message or a file of ours the person has seen: one that left

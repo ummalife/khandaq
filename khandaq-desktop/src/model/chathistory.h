@@ -214,6 +214,13 @@ private slots:
     void onMessageBroken(DispatchedMessageId id, BrokenMessageReason reason);
     void onMessageWireIdAssigned(DispatchedMessageId id, const QByteArray& wireId);
     /**
+     * KHANDAQ (30.11.2026): a member of the group got the text with that id
+     * (IMessageDispatcher::messageConfirmed): one of ours shown counts them once
+     * (SessionChatLog::confirmOwnText), and the entry store keeps who did under the text's key
+     * while the conversation keeps its history, so it shows its two checks after a restart too.
+     */
+    void onMessageConfirmed(const ToxPk& member, const QByteArray& wireId);
+    /**
      * KHANDAQ (0.2.63): the authors of entries kept without a name (Air::authorUnnamed) that the
      * group knows by now: their entries take the name, here and in the history.
      */

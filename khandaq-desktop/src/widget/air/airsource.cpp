@@ -61,20 +61,6 @@ QString flat(QString text)
     return text.simplified();
 }
 
-Air::Delivery messageDelivery(MessageState state, bool group)
-{
-    switch (state) {
-    case MessageState::pending:
-        return Air::Delivery::Transit;
-    case MessageState::broken:
-        return Air::Delivery::Failed;
-    case MessageState::complete:
-        // A friend confirms each message; a group has nobody to confirm it, so it is only sent.
-        return group ? Air::Delivery::Sent : Air::Delivery::Delivered;
-    }
-    return Air::Delivery::None;
-}
-
 Air::Delivery fileDelivery(ToxFile::FileStatus status)
 {
     switch (status) {
@@ -502,7 +488,7 @@ AirSource::Conversation AirSource::read(const IChatLog& log, bool group) const
                 result.preview = rowWords(item, group && !outgoing,
                                           flat(AirStrings::messageWords(message.message.content)));
                 result.delivery =
-                    outgoing ? messageDelivery(message.state, group) : Air::Delivery::None;
+                    outgoing ? ownTextDelivery(log, index, group) : Air::Delivery::None;
                 result.lastPending = pending;
             }
             break;
@@ -525,6 +511,28 @@ AirSource::Conversation AirSource::read(const IChatLog& log, bool group) const
         }
     }
     return result;
+}
+
+Air::Delivery AirSource::ownTextDelivery(const IChatLog& log, size_t index, bool group)
+{
+    const ChatLogIdx idx(index);
+    const ChatLogMessage& message = log.at(idx).getContentAsMessage();
+    if (group) {
+        return Air::rowDelivery(Air::groupTextStatus(message.state == MessageState::pending,
+                                                     message.state == MessageState::broken,
+                                                     !log.privateEntry(idx).isNull(),
+                                                     message.confirmers.size()));
+    }
+    switch (message.state) {
+    case MessageState::pending:
+        return Air::Delivery::Transit;
+    case MessageState::broken:
+        return Air::Delivery::Failed;
+    case MessageState::complete:
+        // A friend confirms each message.
+        return Air::Delivery::Delivered;
+    }
+    return Air::Delivery::None;
 }
 
 void AirSource::setLocal(AirLocal* local_)

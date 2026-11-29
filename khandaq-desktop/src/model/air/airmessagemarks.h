@@ -342,6 +342,18 @@ struct PrivateEntry
 };
 
 /**
+ * KHANDAQ (30.11.2026): the members who confirmed a text of ours in a group (delivery receipts),
+ * by LocalStore::hashedKey of their keys, are counted up to so many: one gives it its two checks,
+ * and the phones keep as many (Android's three syncer keys, iOS's confirmations).
+ */
+constexpr int groupConfirmersKept = 3;
+/**
+ * Counts member among confirmers: false, and nothing counted, for no member, one counted already,
+ * or confirmers full (groupConfirmersKept).
+ */
+bool countConfirmer(QStringList* confirmers, const QString& member);
+
+/**
  * Keeps, between launches, what the history of a conversation has no place for: the marks of its
  * entries and the ids a group gave its messages, both under the keys above, and the names of the
  * members a group listed (knownMemberName).
@@ -383,6 +395,13 @@ public:
      * known there, or they gave none.
      */
     virtual QString knownMemberName(const QString& groupKey, const QString& memberKey) const = 0;
+    /**
+     * KHANDAQ (30.11.2026): the members who confirmed the text of ours kept under key
+     * (countConfirmer), in the order they did; empty when none did, or it is not kept.
+     */
+    virtual QStringList confirmers(const QString& key) const = 0;
+    /** Keeps who confirmed a text of ours; none forgets it. */
+    virtual void setConfirmers(const QString& key, const QStringList& members) = 0;
 };
 
 /**

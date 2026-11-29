@@ -73,6 +73,12 @@ public:
      * for the tests.
      */
     static QString rowWords(const ChatLogItem& item, bool named, const QString& words);
+    /**
+     * The mark of the row for our text at index (a ChatLogIdx) of log. KHANDAQ (30.11.2026): in a
+     * group the one the transcript shows (ChatWidget::statusOf): one check once it went, two once
+     * a member confirmed it, one for a private message to a member. Public for the tests.
+     */
+    static Air::Delivery ownTextDelivery(const IChatLog& log, size_t index, bool group);
 
     /** A conversation joined the list; changes in it update its row until it is destroyed. */
     void watchFriend(Friend& frnd, std::shared_ptr<IChatLog> chatLog);

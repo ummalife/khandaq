@@ -31,7 +31,10 @@ const uint8_t ngcMagic[] = {0x66, 0x77, 0x88, 0x11, 0x34, 0x35};
 constexpr uint8_t historyVersion = 0x01;
 constexpr uint8_t historyRequestId = 0x01;
 constexpr uint8_t syncTextId = 0x02;
+constexpr uint8_t deliveryReceiptId = 0x04;
 constexpr int ngcHeader = 8;
+// 0x04: the header, then the id of the text that came.
+constexpr int deliveryReceiptLength = ngcHeader + 4;
 // 0x02: the header, the message id, the author, the time and the name, then the words.
 constexpr int idAt = ngcHeader;
 constexpr int authorAt = idAt + 4;
@@ -89,6 +92,28 @@ bool readSyncText(const QByteArray& packet, SyncedText* text)
         return false;
     }
     *text = read;
+    return true;
+}
+
+bool isDeliveryReceiptPacket(const uint8_t* data, size_t length)
+{
+    return length >= static_cast<size_t>(ngcHeader)
+           && std::memcmp(data, ngcMagic, sizeof(ngcMagic)) == 0 && data[6] == historyVersion
+           && data[7] == deliveryReceiptId;
+}
+
+bool readDeliveryReceipt(const QByteArray& packet, quint32* messageId)
+{
+    const uint8_t* const bytes = reinterpret_cast<const uint8_t*>(packet.constData());
+    if (packet.size() != deliveryReceiptLength
+        || !isDeliveryReceiptPacket(bytes, static_cast<size_t>(packet.size()))) {
+        return false;
+    }
+    const quint32 read = bigEndian(bytes + ngcHeader);
+    if (read == 0) {
+        return false;
+    }
+    *messageId = read;
     return true;
 }
 

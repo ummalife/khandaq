@@ -96,6 +96,10 @@ const QString contactGroupKeysField = QStringLiteral("contactGroupKeys");
 const QString privateEntriesField = QStringLiteral("privateEntries");
 const QString fileRepliesField = QStringLiteral("fileReplies");
 const QString headField = QStringLiteral("head");
+// KHANDAQ (30.11.2026): who confirmed our texts in groups. Optional: a store without it reads as
+// before, and an older desktop skips it.
+const QString confirmersField = QStringLiteral("confirmers");
+const QString membersField = QStringLiteral("members");
 // KHANDAQ (28.11.2026): our edits waiting for an offline contact, an optional field of a contact:
 // a store without it reads as before, and an older desktop skips it.
 const QString editsField = QStringLiteral("edits");
@@ -271,6 +275,15 @@ bool isEntryKey(const QString& key)
     return true;
 }
 
+/** KHANDAQ (30.11.2026): what LocalStore::hashedKey gives: 32 lower-case hexadecimal digits. */
+bool isKeyHash(const QString& text)
+{
+    return text.size() == 32 && std::all_of(text.cbegin(), text.cend(), [](QChar c) {
+               return (c >= QLatin1Char('0') && c <= QLatin1Char('9'))
+                      || (c >= QLatin1Char('a') && c <= QLatin1Char('f'));
+           });
+}
+
 /** The hash of the conversation an entry key belongs to: what comes before its "/". */
 QString conversationOf(const QString& entryKey)
 {
@@ -298,6 +311,7 @@ constexpr qint64 LocalStore::keepSeconds;
 constexpr int LocalStore::privateLimit;
 constexpr int LocalStore::entryLimit;
 constexpr int LocalStore::wireLimit;
+constexpr int LocalStore::confirmedLimit;
 constexpr int LocalStore::relayedLimit;
 constexpr qint64 LocalStore::outgoingInviteKeepMs;
 constexpr int LocalStore::outgoingInviteLimit;
@@ -410,6 +424,8 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
     privateEntryOrder.clear();
     fileReplies.clear();
     fileReplyOrder.clear();
+    confirmed.clear();
+    confirmedOrder.clear();
     groupEdits.clear();
     knownGroups.clear();
     communityJoined = false;
@@ -577,6 +593,15 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
     for (const QJsonValue value : root.value(fileRepliesField).toArray()) {
         const QJsonObject fields = value.toObject();
         setFileReply(fields.value(keyField).toString(), fields.value(headField).toString());
+    }
+    // Oldest first, through setConfirmers, as the marks above.
+    for (const QJsonValue value : root.value(confirmersField).toArray()) {
+        const QJsonObject fields = value.toObject();
+        QStringList members;
+        for (const QJsonValue member : fields.value(membersField).toArray()) {
+            members.append(member.toString());
+        }
+        setConfirmers(fields.value(keyField).toString(), members);
     }
     const QJsonObject keptGroupEdits = root.value(groupEditsField).toObject();
     for (auto it = keptGroupEdits.constBegin(); it != keptGroupEdits.constEnd(); ++it) {
@@ -824,6 +849,16 @@ QByteArray LocalStore::save() const
             replyList.append(fields);
         }
         root.insert(fileRepliesField, replyList);
+    }
+    if (!confirmedOrder.isEmpty()) {
+        QJsonArray confirmedList;
+        for (const QString& key : confirmedOrder) {
+            QJsonObject fields;
+            fields.insert(keyField, key);
+            fields.insert(membersField, QJsonArray::fromStringList(confirmed.value(key)));
+            confirmedList.append(fields);
+        }
+        root.insert(confirmersField, confirmedList);
     }
     if (!groupEdits.isEmpty()) {
         QJsonObject kept;
@@ -1076,6 +1111,7 @@ bool LocalStore::forget(const QString& publicKey)
     // group (forgetPrivateEntries): a group left keeps its history unless asked to remove it, and an
     // entry of it without its mark was shown as a message of the group after a join again.
     changed = dropPrefix(fileReplies, fileReplyOrder, conversation) || changed;
+    changed = dropPrefix(confirmed, confirmedOrder, conversation) || changed;
     changed = groupEdits.remove(key) > 0 || changed;
     for (const QString& entryKey : relayedOrder.take(key)) {
         changed = relayedKeys.remove(entryKey) || changed;
@@ -2061,10 +2097,43 @@ bool LocalStore::setFileReply(const QString& entryKey, const QString& head)
     return true;
 }
 
+QStringList LocalStore::confirmers(const QString& entryKey) const
+{
+    return confirmed.value(entryKey);
+}
+
+bool LocalStore::setConfirmers(const QString& entryKey, const QStringList& members)
+{
+    if (!isEntryKey(entryKey)) {
+        return false;
+    }
+    QStringList kept;
+    for (const QString& member : members) {
+        if (isKeyHash(member)) {
+            countConfirmer(&kept, member);
+        }
+    }
+    if (kept.isEmpty()) {
+        confirmedOrder.removeOne(entryKey);
+        return confirmed.remove(entryKey) > 0;
+    }
+    if (confirmed.value(entryKey) == kept) {
+        return false;
+    }
+    confirmedOrder.removeOne(entryKey);
+    confirmedOrder.append(entryKey);
+    confirmed.insert(entryKey, kept);
+    while (confirmedOrder.size() > confirmedLimit) {
+        confirmed.remove(confirmedOrder.takeFirst());
+    }
+    return true;
+}
+
 bool LocalStore::forgetEntries()
 {
     const bool changed = !entryOrder.isEmpty() || !wireOrder.isEmpty() || !relayedKeys.isEmpty()
-                         || !privateEntryOrder.isEmpty() || !fileReplyOrder.isEmpty();
+                         || !privateEntryOrder.isEmpty() || !fileReplyOrder.isEmpty()
+                         || !confirmedOrder.isEmpty();
     entries.clear();
     entryOrder.clear();
     wires.clear();
@@ -2075,6 +2144,8 @@ bool LocalStore::forgetEntries()
     privateEntryOrder.clear();
     fileReplies.clear();
     fileReplyOrder.clear();
+    confirmed.clear();
+    confirmedOrder.clear();
     return changed;
 }
 

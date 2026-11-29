@@ -51,6 +51,7 @@ private slots:
     void aPrivateMessageGoesOnlyToAKeyInTheGroup();
     void aContactPacketOfNoMemberIsDropped();
     void aContactPacketGoesOnlyToAMemberOnline();
+    void aDeliveryReceiptIsToldWithTheKeyOfTheMemberWhoSentIt();
 
 private:
     ToxCorePtr makeCore(const QByteArray& savedata = QByteArray());
@@ -101,6 +102,17 @@ void handContact(Core& core, int group, uint32_t peer, const QByteArray& packet)
     core.handleGroupContactPacket(static_cast<uint32_t>(group), peer,
                                   reinterpret_cast<const uint8_t*>(packet.constData()),
                                   static_cast<size_t>(packet.size()));
+}
+
+/**
+ * KHANDAQ (30.11.2026): a delivery receipt (0x04) from the member toxcore knows by member; by
+ * nobody it knows when member is empty.
+ */
+void handReceipt(Core& core, int group, const QByteArray& packet, const ToxPk& member)
+{
+    core.handleGroupDeliveryReceipt(static_cast<uint32_t>(group), member,
+                                    reinterpret_cast<const uint8_t*>(packet.constData()),
+                                    static_cast<size_t>(packet.size()));
 }
 
 /** A packet of the history relayed by the member toxcore knows by relayer; by nobody it knows. */
@@ -473,6 +485,47 @@ void TestCoreGroupText::aContactPacketGoesOnlyToAMemberOnline()
     QCOMPARE(core->sendGroupContactPacket(group, core->getGroupSelfPublicKey(group), false,
                                           nonce.left(4)),
              Result::Failed);
+}
+
+/**
+ * KHANDAQ (30.11.2026): a member tells us a text of ours came (a delivery receipt, 0x04): told
+ * with the key toxcore knows the member by, which onGroupCustomPrivatePacket reads while the peer
+ * number is still theirs, and the id. Nothing for a receipt of another shape, from a member
+ * toxcore does not know, from either of our keys, or for a group that is not there.
+ */
+void TestCoreGroupText::aDeliveryReceiptIsToldWithTheKeyOfTheMemberWhoSentIt()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const int group = core->createGroup(QStringLiteral("Receipts"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(group >= 0);
+    struct Told
+    {
+        int group;
+        ToxPk member;
+        uint32_t id;
+    };
+    std::vector<Told> told;
+    connect(core.get(), &Core::groupDeliveryReceiptReceived,
+            [&told](int groupnumber, const ToxPk& member, uint32_t messageId) {
+                told.push_back({groupnumber, member, messageId});
+            });
+    const ToxPk maryam(QByteArray(ToxPk::size, 'm'));
+    const QByteArray receipt = QByteArray::fromHex("667788113435010401020304");
+
+    handReceipt(*core, group, receipt, maryam);
+    QCOMPARE(told.size(), size_t{1});
+    QCOMPARE(told[0].group, group);
+    QCOMPARE(told[0].member, maryam);
+    QCOMPARE(told[0].id, uint32_t{0x01020304});
+
+    handReceipt(*core, group, receipt + QByteArray(1, '\0'), maryam);
+    handReceipt(*core, group, QByteArray::fromHex("667788113435010400000000"), maryam);
+    handReceipt(*core, group, receipt, ToxPk());
+    handReceipt(*core, group, receipt, core->getGroupSelfPublicKey(group));
+    handReceipt(*core, group, receipt, core->getSelfPublicKey());
+    handReceipt(*core, group + 1, receipt, maryam);
+    QCOMPARE(told.size(), size_t{1});
 }
 
 QTEST_GUILESS_MAIN(TestCoreGroupText)

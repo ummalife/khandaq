@@ -76,6 +76,7 @@ private slots:
     void a_group_being_left_takes_no_text();
     void a_group_goes_by_its_topic_else_by_its_name();
     void a_member_tells_who_invited_them_their_key_in_the_group();
+    void a_member_confirms_our_text_under_its_key_in_the_group();
     void an_invite_from_a_friend_online_replaces_a_group_joined_by_its_id();
     void a_file_goes_on_from_where_it_stopped_once_the_friend_is_back();
     void an_offer_of_a_file_partly_here_goes_on_from_what_is_here();
@@ -969,6 +970,31 @@ void TestCore::a_member_tells_who_invited_them_their_key_in_the_group()
     QCOMPARE(bob->getGroupSelfPublicKey(static_cast<int>(bobsGroup)).toString(), bobsKey);
     QTest::qWait(1500);
     QCOMPARE(aliceKeys.count(), 1);
+}
+
+void TestCore::a_member_confirms_our_text_under_its_key_in_the_group()
+{
+    // KHANDAQ (30.11.2026): Bob tells Alice that her text came, the delivery receipt the phones
+    // send (packet 0x04, Core::sendGroupDeliveryReceipt): her node tells it with the key the group
+    // knows Bob by, which toxcore gave for the peer it came from, and the id of her text.
+    int group = -1;
+    uint32_t bobsGroup = std::numeric_limits<uint32_t>::max();
+    makeGroupWithBob(QStringLiteral("Receipts"), group, bobsGroup);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    QSignalSpy confirmed(alice.get(), &Core::groupDeliveryReceiptReceived);
+    uint32_t wireId = 0;
+    QCOMPARE(alice->sendGroupMessage(group, QStringLiteral("Salam"), wireId),
+             ICoreGroupMessageSender::SendResult::Sent);
+    QVERIFY(wireId != 0);
+    bob->sendGroupDeliveryReceipt(static_cast<int>(bobsGroup), alice->getGroupSelfPublicKey(group),
+                                  wireId);
+    QTRY_COMPARE_WITH_TIMEOUT(confirmed.count(), 1, connected_message_wait);
+    const QList<QVariant> told = confirmed.first();
+    QCOMPARE(told.at(0).toInt(), group);
+    QCOMPARE(told.at(1).value<ToxPk>(), bob->getGroupSelfPublicKey(static_cast<int>(bobsGroup)));
+    QCOMPARE(told.at(2).value<uint32_t>(), wireId);
 }
 
 void TestCore::an_invite_from_a_friend_online_replaces_a_group_joined_by_its_id()

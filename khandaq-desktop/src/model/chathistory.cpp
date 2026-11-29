@@ -102,7 +102,7 @@ ChatLogItem datedItem(const History::DatedEntry& dated)
     const bool isAction = handleActionPrefix(content);
     const Message message{isAction, content, dated.timestamp, {}, {}, {}};
     return ChatLogItem(dated.sender, dated.dispName,
-                       ChatLogMessage{MessageState::complete, message, Air::EntryMarks()});
+                       ChatLogMessage{MessageState::complete, message, Air::EntryMarks(), {}});
 }
 } // namespace
 
@@ -131,6 +131,8 @@ ChatHistory::ChatHistory(Chat& chat_, History* history_, const ICoreIdHandler& c
             &ChatHistory::onMessageBroken);
     connect(&messageDispatcher, &IMessageDispatcher::messageWireIdAssigned, this,
             &ChatHistory::onMessageWireIdAssigned);
+    connect(&messageDispatcher, &IMessageDispatcher::messageConfirmed, this,
+            &ChatHistory::onMessageConfirmed);
     // KHANDAQ (0.2.63): a member relays the texts and files of others from the history of a group,
     // whose authors may join after them, or name themselves later; each change of the members
     // names the entries the group knows the author of by now.
@@ -738,6 +740,18 @@ void ChatHistory::onMessageWireIdAssigned(DispatchedMessageId id, const QByteArr
     }
 }
 
+void ChatHistory::onMessageConfirmed(const ToxPk& member, const QByteArray& wireId)
+{
+    ChatLogIdx idx{0};
+    if (!sessionChatLog.confirmOwnText(member, wireId, &idx) || !entryStore || !canUseHistory()) {
+        return;
+    }
+    const ChatLogItem& item = sessionChatLog.at(idx);
+    entryStore->setConfirmers(Air::textEntryKey(chatKey(), item.getSender().toString(),
+                                                item.getTimestamp().toMSecsSinceEpoch()),
+                              item.getContentAsMessage().confirmers);
+}
+
 bool ChatHistory::isShown(ChatLogIdx idx) const
 {
     // Cancelled here, or deleted by its author.
@@ -1343,8 +1357,12 @@ void ChatHistory::loadHistoryIntoSessionChatLog(ChatLogIdx start) const
                 entryStore ? entryStore->entryMarks(entryKey) : Air::EntryMarks();
             auto processedMessage =
                 Message{isAction, messageContent, message.timestamp, {}, {}, wireId};
+            // KHANDAQ (30.11.2026): the members who confirmed it, a text of ours in a group.
+            const QStringList confirmers =
+                entryStore ? entryStore->confirmers(entryKey) : QStringList();
 
-            auto chatLogMessage = ChatLogMessage{message.state, processedMessage, marks};
+            auto chatLogMessage =
+                ChatLogMessage{message.state, processedMessage, marks, confirmers};
             // Its author deleted it: the history keeps no words.
             if (messageContent.isEmpty()) {
                 sessionChatLog.markHidden(currentIdx);

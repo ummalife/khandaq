@@ -283,6 +283,11 @@ public slots:
      */
     void onGroupSyncedTextProved(int groupnumber, const ToxPk& author, const QString& message,
                                  uint32_t messageId);
+    /**
+     * KHANDAQ (30.11.2026): a member got the text the group gave messageId
+     * (Core::groupDeliveryReceiptReceived): one of ours shows two checks once a member did.
+     */
+    void onGroupDeliveryReceiptReceived(int groupnumber, const ToxPk& member, uint32_t messageId);
     void onGroupFileReceived(int groupnumber, const ToxPk& sender, const QString& fileName,
                              const QByteArray& fileData, const QDateTime& timestamp, bool wasSynced,
                              const QByteArray& fileId);

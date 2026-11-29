@@ -34,6 +34,11 @@ struct ChatLogMessage
     Message message;
     /** What happened to it after it came: an edit by its author, the reactions on it. */
     Air::EntryMarks marks;
+    /**
+     * KHANDAQ (30.11.2026): our text in a group: the members who confirmed it (delivery receipts,
+     * Air::countConfirmer), by the hashes of their keys. One gives it its two checks.
+     */
+    QStringList confirmers;
 };
 
 struct ChatLogFile

@@ -55,6 +55,28 @@ bool read(const QByteArray& packet, SyncedText* text = nullptr)
     SyncedText ignored;
     return readSyncText(packet, text ? text : &ignored);
 }
+
+/**
+ * KHANDAQ (30.11.2026): a delivery receipt as Android (send_ngch_delivery_receipt), iOS
+ * (OCTNgcGroupHistSync) and Core::sendGroupDeliveryReceipt send it: magic, 01 04, the message id.
+ */
+QByteArray receipt(const QByteArray& id = QByteArray::fromHex("0A0B0C0D"), char version = '\x01',
+                   char kind = '\x04')
+{
+    return magic + QByteArray(1, version) + QByteArray(1, kind) + id;
+}
+
+bool routedReceipt(const QByteArray& packet)
+{
+    return isDeliveryReceiptPacket(reinterpret_cast<const uint8_t*>(packet.constData()),
+                                   static_cast<size_t>(packet.size()));
+}
+
+bool readReceipt(const QByteArray& packet, quint32* id = nullptr)
+{
+    quint32 ignored = 0;
+    return readDeliveryReceipt(packet, id ? id : &ignored);
+}
 } // namespace
 
 /**
@@ -83,6 +105,7 @@ private slots:
     void aGroupRelaysAtMost8MiBOfWordsInOneRun();
     void aMemberIsAskedOnceInTwentySeconds();
     void aRelayedRowCountsButNeverNotifies();
+    void aDeliveryReceiptIsTwelveBytesWithTheIdOfTheText();
 };
 
 void TestAirHistorySync::aTextOfTheHistoryIsReadAsThePhonesLayItOut()
@@ -364,6 +387,51 @@ void TestAirHistorySync::aRelayedRowCountsButNeverNotifies()
             QCOMPARE(groupEntryNotifies(false, mentionsUs, alwaysNotify), mentionsUs || alwaysNotify);
         }
     }
+}
+
+/**
+ * KHANDAQ (30.11.2026): a member tells the author that a text came (0x04 of version 1), as the
+ * phones and this client send it: exactly 12 bytes, the magic, 01 04, then the id toxcore gave the
+ * text, big-endian. Any other length, magic, version or packet, and the id 0, is dropped; a packet
+ * of that header is routed to the receipts whatever its length, so that nothing else reads it.
+ */
+void TestAirHistorySync::aDeliveryReceiptIsTwelveBytesWithTheIdOfTheText()
+{
+    const QByteArray packet = receipt();
+    QCOMPARE(packet.size(), 12);
+    QVERIFY(routedReceipt(packet));
+    quint32 id = 0;
+    QVERIFY(readReceipt(packet, &id));
+    QCOMPARE(id, quint32{0x0A0B0C0D});
+    QVERIFY(readReceipt(receipt(QByteArray::fromHex("FFFFFFFE")), &id));
+    QCOMPARE(id, quint32{0xFFFFFFFE});
+
+    // Twelve bytes exactly: one short or one more is dropped, and still routed here.
+    id = 7;
+    QVERIFY(!readReceipt(packet.left(11), &id));
+    QVERIFY(!readReceipt(packet + QByteArray(1, '\0'), &id));
+    QCOMPARE(id, quint32{7});
+    QVERIFY(routedReceipt(packet.left(8)));
+    QVERIFY(routedReceipt(packet + QByteArray(1, '\0')));
+    QVERIFY(!routedReceipt(packet.left(7)));
+
+    // Another magic, version or packet is no receipt.
+    QByteArray otherMagic = packet;
+    otherMagic[5] = '\x36';
+    QVERIFY(!routedReceipt(otherMagic));
+    QVERIFY(!readReceipt(otherMagic));
+    const QByteArray secondVersion = receipt(QByteArray::fromHex("0A0B0C0D"), '\x02');
+    QVERIFY(!routedReceipt(secondVersion));
+    QVERIFY(!readReceipt(secondVersion));
+    const QByteArray otherPacket = receipt(QByteArray::fromHex("0A0B0C0D"), '\x01', '\x02');
+    QVERIFY(!routedReceipt(otherPacket));
+    QVERIFY(!readReceipt(otherPacket));
+    QVERIFY(!routedReceipt(syncText("Salam")));
+    QVERIFY(!routed(packet));
+
+    // The id 0 names no text: one still on its way has none.
+    QVERIFY(routedReceipt(receipt(QByteArray::fromHex("00000000"))));
+    QVERIFY(!readReceipt(receipt(QByteArray::fromHex("00000000"))));
 }
 
 QTEST_GUILESS_MAIN(TestAirHistorySync)

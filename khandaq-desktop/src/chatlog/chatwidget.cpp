@@ -2128,8 +2128,9 @@ ChatMessage::AirLook ChatWidget::lookOf(ChatLogIdx idx, const ChatLogItem& item)
     ChatMessage::AirLook look;
     // KHANDAQ (26.11.2026): a private message with a member stands apart in the feed of the group,
     // and a mention of our key in it marks a message as one that mentions us.
+    Air::PrivateEntry entry;
     if (groupChat && item.getContentType() == ChatLogItem::ContentType::message) {
-        const Air::PrivateEntry entry = chatLog.privateEntry(idx);
+        entry = chatLog.privateEntry(idx);
         if (!entry.isNull()) {
             look.privateNote = entry.ours ? AirStrings::text(AirStrings::Text::PrivateNoteTo)
                                                 .arg(entry.peerName.trimmed().isEmpty()
@@ -2170,7 +2171,7 @@ ChatMessage::AirLook ChatWidget::lookOf(ChatLogIdx idx, const ChatLogItem& item)
                         && (type == ChatLogItem::ContentType::message
                             || type == ChatLogItem::ContentType::fileTransfer))
                        || (groupChat && type == ChatLogItem::ContentType::message));
-    look.status = look.hasMark ? statusOf(item) : Air::EntryStatus::None;
+    look.status = look.hasMark ? statusOf(item, !entry.isNull()) : Air::EntryStatus::None;
     // KHANDAQ (28.11.2026, inbox #10): a reply to a message deleted here says so. KHANDAQ
     // (29.11.2026, review) Its quote leads only where its head names the message by its time
     // (replyTargetIdx).
@@ -2181,7 +2182,7 @@ ChatMessage::AirLook ChatWidget::lookOf(ChatLogIdx idx, const ChatLogItem& item)
     return look;
 }
 
-Air::EntryStatus ChatWidget::statusOf(const ChatLogItem& item) const
+Air::EntryStatus ChatWidget::statusOf(const ChatLogItem& item, bool privateEntry) const
 {
     // KHANDAQ (0.2.57): a read receipt of the person marks every one of our messages and files up
     // to the time of the one it names (Air::seenStatus).
@@ -2198,8 +2199,9 @@ Air::EntryStatus ChatWidget::statusOf(const ChatLogItem& item) const
     }
     const MessageState state = item.getContentAsMessage().state;
     if (groupChat) {
-        return Air::groupTextStatus(state == MessageState::pending,
-                                    state == MessageState::broken);
+        // KHANDAQ (30.11.2026): two checks once a member confirmed it, as on the phones.
+        return Air::groupTextStatus(state == MessageState::pending, state == MessageState::broken,
+                                    privateEntry, item.getContentAsMessage().confirmers.size());
     }
     // toxcore takes a message as soon as the person is online, so a pending one has left this
     // computer then: there is no "sending" state on the desktop.
@@ -2297,7 +2299,7 @@ size_t ChatWidget::applyEntryFlags()
         if (personChat && isSelf
             && (type == ChatLogItem::ContentType::message
                 || type == ChatLogItem::ContentType::fileTransfer)
-            && static_cast<ChatMessage*>(line)->setStatus(statusOf(item))) {
+            && static_cast<ChatMessage*>(line)->setStatus(statusOf(item, false))) {
             moved(position);
         }
         previous = key;

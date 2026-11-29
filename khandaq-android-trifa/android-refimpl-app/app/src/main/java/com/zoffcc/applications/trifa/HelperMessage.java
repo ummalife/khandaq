@@ -797,6 +797,15 @@ public class HelperMessage
         {
         }
 
+        // KHANDAQ (inbox #61): the person's unread count is kept for a second, so a second message within it left
+        // the row's count one short until the next build. It is counted again once the row is stored, and the list
+        // builds again after that. (The row's words and time are read from the database at every build.)
+        if (row_id != -1)
+        {
+            ChatListUiHelper.invalidate_unread_count_friend(m.tox_friendpubkey);
+            AirRepository.requestRefresh();
+        }
+
         try
         {
             if ((row_id != -1) && (update_message_view_flag))

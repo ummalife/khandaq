@@ -135,6 +135,16 @@ void ChatLogItem::setDisplayName(QString name)
     displayName = name;
 }
 
+bool ChatLogItem::isAuthorUnconfirmed() const
+{
+    return authorUnconfirmed;
+}
+
+void ChatLogItem::setAuthorUnconfirmed(bool unconfirmed)
+{
+    authorUnconfirmed = unconfirmed;
+}
+
 const QString& ChatLogItem::getDisplayName() const
 {
     return displayName;

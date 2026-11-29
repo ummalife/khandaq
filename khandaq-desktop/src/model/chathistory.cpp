@@ -465,7 +465,7 @@ void ChatHistory::onMessageReceived(const ToxPk& sender, const Message& message)
     sessionChatLog.onMessageReceived(sender, message);
 }
 
-void ChatHistory::onMessageSynced(const ToxPk& sender, const Message& message)
+void ChatHistory::onMessageSynced(const ToxPk& sender, const Message& message, bool authorProved)
 {
     // KHANDAQ (beta feedback 2026-11-22): a member who missed its deletion relays it again, after
     // a restart too, and the history keeps no words of it to know it by below.
@@ -481,14 +481,23 @@ void ChatHistory::onMessageSynced(const ToxPk& sender, const Message& message)
         const qint64 since = QDateTime::currentMSecsSinceEpoch() - Air::syncedTextKnownMs;
         if (history->hasGroupText(chatId, sender, content, since)) {
             qDebug() << "A text relayed from the history of a group is kept here already";
+            // KHANDAQ (K-01, 29.11.2026, inbox #72): after a restart Core knows no copy of it, and
+            // the author's own one proves the entry kept under "Author not confirmed".
+            if (authorProved) {
+                confirmRelayedAuthor(sender, message.wireId, content);
+            }
             return;
         }
     }
     // The member who relays it is often not its author, and the author may join after them.
     const QString authorName = relayedAuthorName(sender);
     if (canUseHistory()) {
+        // KHANDAQ (K-01, 29.11.2026, inbox #72): an author nothing proved is kept so, with the id
+        // the group gave the text, in the column a group's text leaves empty otherwise.
         history->addNewMessage(chat.getPersistentId(), content, sender, message.timestamp, true,
-                               message.extensionSet, authorName, {}, msgV3IdOf(message));
+                               message.extensionSet, authorName, {},
+                               authorProved ? msgV3IdOf(message)
+                                            : Air::unconfirmedAuthorStamp(message.wireId));
         keepWireId(sender, message);
     }
     if (Air::authorUnnamed(authorName, sender.toString())) {
@@ -500,8 +509,21 @@ void ChatHistory::onMessageSynced(const ToxPk& sender, const Message& message)
                                                   message.timestamp.toMSecsSinceEpoch()));
     }
 
-    sessionChatLog.onRelayedMessageReceived(sender, authorName, message);
+    sessionChatLog.onRelayedMessageReceived(sender, authorName, message, !authorProved);
     emit syncedMessageAdded(sender, message);
+}
+
+int ChatHistory::confirmRelayedAuthor(const ToxPk& author, const QByteArray& wireId,
+                                      const QString& text)
+{
+    if (friendChat || author.isEmpty() || wireId.isEmpty()) {
+        return 0;
+    }
+    if (canUseHistory()) {
+        history->confirmGroupTextAuthor(chat.getPersistentId(), author,
+                                        Air::unconfirmedAuthorStamp(wireId), text);
+    }
+    return sessionChatLog.confirmAuthor(author, wireId, text);
 }
 
 void ChatHistory::addPrivateEntry(const ToxPk& author, const QString& text, const QDateTime& time,
@@ -1249,9 +1271,17 @@ void ChatHistory::loadHistoryIntoSessionChatLog(ChatLogIdx start) const
             const QString entryKey = Air::textEntryKey(chatKey(), message.sender.toString(),
                                                        message.timestamp.toMSecsSinceEpoch());
             // KHANDAQ (0.2.57): between two people the history keeps the msgV3 id itself.
-            const QByteArray wireId = friendChat   ? message.msgV3Id
-                                      : entryStore ? entryStore->wireId(entryKey)
-                                                   : QByteArray();
+            QByteArray wireId = friendChat   ? message.msgV3Id
+                                : entryStore ? entryStore->wireId(entryKey)
+                                             : QByteArray();
+            // KHANDAQ (K-01, 29.11.2026, inbox #72): a relayed text whose author nothing proved
+            // keeps the id the group gave it with that mark, which the entry store may have let go.
+            QByteArray stampedWireId;
+            const bool authorUnconfirmed =
+                !friendChat && Air::readUnconfirmedAuthorStamp(message.msgV3Id, &stampedWireId);
+            if (authorUnconfirmed && wireId.isEmpty()) {
+                wireId = stampedWireId;
+            }
             const Air::EntryMarks marks =
                 entryStore ? entryStore->entryMarks(entryKey) : Air::EntryMarks();
             auto processedMessage =
@@ -1294,6 +1324,9 @@ void ChatHistory::loadHistoryIntoSessionChatLog(ChatLogIdx start) const
                 case MessageState::complete:
                     sessionChatLog.insertCompleteMessageAtIdx(currentIdx, message.sender, senderName,
                                                               chatLogMessage);
+                    if (authorUnconfirmed) {
+                        sessionChatLog.markAuthorUnconfirmed(currentIdx);
+                    }
                     break;
                 case MessageState::pending:
                     sessionChatLog.insertIncompleteMessageAtIdx(currentIdx, message.sender, senderName,

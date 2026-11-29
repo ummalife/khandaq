@@ -261,8 +261,30 @@ transport authenticated it). Android matches that proof by author, message id an
 time, since a relayed row carries the time the relaying member received it. Android knows which peer
 relayed a record, so an author relaying their own unsigned row keeps their name there; iOS does not
 store the relaying peer and withholds the name in that case as well. Unchanged: the toxproxy relay
-channel on Android (`friend_sync_message_v2_cb`) still refuses such rows, and the desktop, which has no
-signed history, keeps every relayed row as before.
+channel on Android (`friend_sync_message_v2_cb`) still refuses such rows.
+
+**Revised 29 Nov 2026 (inbox #72): the desktop follows.** It verifies no signature and keeps no key
+directory, so it cannot tell a legacy author from one who signs: every text another member relays
+(`0x02` v1, `Core::handleSyncedGroupText`) is unproved until the author's own copy comes. That copy is
+the author relaying the text themselves (toxcore names the peer a packet came from:
+`Air::relayProvesAuthor`, as Android's `syncerIsAuthor`), or the author's live message with the same
+message id and exact text (`Core::handleGroupText`), never matched by time. This is stricter than the
+phones for an author who never announced a key: the phones name those rows (`ACCEPT_LEGACY`), the
+desktop waits for the author's copy. An unproved row shows "Author not confirmed" in ink-2 in place of
+the name, with no tone and no member menu, in a run of its own (`unattributed:` + key, as iOS
+`runAuthor`); the chat list reads "Author not confirmed: …"; a reply to it carries "Unknown" in its head,
+and the author's key only to find the quoted message. The desktop has no forward. The author's copy
+names the row in place, with no second row, no unread count and no sound: in the run it comes,
+`Air::SyncedTextLedger` (group, author, id, SHA-256 of the text) turns what Core used to drop as seen
+into `Core::groupSyncedTextProved`; after a restart the history's dedup does it
+(`ChatHistory::onMessageSynced`, `authorProved`). The state survives a restart with no schema change:
+an unproved row keeps `"K01U"` and its 4-byte group message id in `text_messages.msgv3_id`, which is NULL
+for every other group text and holds only 32-byte ids of texts between two people; the proof sets it
+back to NULL (`History::confirmGroupTextAuthor`). The delivery receipt still goes for such a row, as
+before; a notification never does. Relayed files (`0x03`) are unchanged. Not done: a relayed row stands
+where it arrived, not at its time, because the transcript is indexed in arrival order (`ChatLogIdx`)
+and the history pages by row id; placing it, and giving it the time of the author's copy, is a change
+of its own.
 
 **Что не задето.** Живые сообщения не идут через этот путь. Автор, никогда не объявлявший ключ,
 не задет вообще (`ACCEPT_LEGACY`) — сегодня это подавляющее большинство. Переустановка обычно даёт

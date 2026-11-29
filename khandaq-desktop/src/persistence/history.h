@@ -424,6 +424,14 @@ public:
     bool hasGroupText(const ChatId& chatId, const ToxPk& author, const QString& text,
                       qint64 sinceMs);
     /**
+     * KHANDAQ (K-01, 29.11.2026, inbox #72): the author's own copy of a relayed text came: author's
+     * texts in the chat with these words that were kept with stamp in msgv3_id (an unproved author,
+     * Air::unconfirmedAuthorStamp, which holds the id the group gave the text) keep it no more.
+     * Matched by author, id and words, never by time.
+     */
+    void confirmGroupTextAuthor(const ChatId& chatId, const ToxPk& author, const QByteArray& stamp,
+                                const QString& text);
+    /**
      * KHANDAQ (0.2.63): the name the history last kept for author, empty when it kept none
      * (Air::authorUnnamed): what a text a member relays from the history of a group shows while
      * the group does not know its author. A member has a key of their own in each group, so the

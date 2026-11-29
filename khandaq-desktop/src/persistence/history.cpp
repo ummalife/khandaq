@@ -1557,6 +1557,25 @@ bool History::hasGroupText(const ChatId& chatId, const ToxPk& author, const QStr
     return found;
 }
 
+void History::confirmGroupTextAuthor(const ChatId& chatId, const ToxPk& author,
+                                     const QByteArray& stamp, const QString& text)
+{
+    if (historyAccessBlocked() || stamp.isEmpty() || text.isEmpty()) {
+        return;
+    }
+
+    // The stamp and the words as generateNewTextMessageQueries writes them: blobs.
+    QVector<QByteArray> boundParams{stamp, text.toUtf8()};
+    QString queryString = QStringLiteral("UPDATE text_messages SET msgv3_id = NULL "
+                                         "WHERE msgv3_id = ? AND message = ? AND sender_alias IN "
+                                         "(SELECT id FROM aliases WHERE owner = ");
+    addAuthorIdSubQuery(queryString, boundParams, author);
+    queryString += QStringLiteral(") AND id IN (SELECT id FROM history WHERE chat_id = ");
+    addChatIdSubQuery(queryString, boundParams, chatId);
+    queryString += QStringLiteral(");");
+    db->execLater(RawDatabase::Query(queryString, boundParams));
+}
+
 QString History::lastAuthorName(const ToxPk& author)
 {
     if (historyAccessBlocked()) {

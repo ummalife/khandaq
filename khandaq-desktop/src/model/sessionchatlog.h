@@ -68,6 +68,11 @@ public:
     void hideItem(ChatLogIdx idx);
     /** Leaves out an item as it is loaded, one the history keeps erased; nothing is signalled. */
     void markHidden(ChatLogIdx idx);
+    /**
+     * KHANDAQ (K-01, 29.11.2026, inbox #72): an item as it is loaded whose author nothing proved
+     * yet (ChatLogItem::isAuthorUnconfirmed); nothing is signalled.
+     */
+    void markAuthorUnconfirmed(ChatLogIdx idx);
 
     /**
      * KHANDAQ (0.2.57): whether an entry shows this transfer now, while it waits, moves or is
@@ -159,9 +164,18 @@ public:
     /**
      * KHANDAQ (0.2.63): a message a member relayed from the history of a group, under the name the
      * chat knows its author by; none when the group does not know them yet (Air::authorUnnamed).
+     * KHANDAQ (K-01, 29.11.2026, inbox #72): authorUnconfirmed when nothing proved who wrote it
+     * (ChatLogItem::isAuthorUnconfirmed).
      */
     void onRelayedMessageReceived(const ToxPk& sender, const QString& senderName,
-                                  const Message& message);
+                                  const Message& message, bool authorUnconfirmed = false);
+    /**
+     * KHANDAQ (K-01, 29.11.2026, inbox #72): the author's own copy of a relayed text came. The items
+     * of sender with that id (Message::wireId) and these words whose author nothing proved take the
+     * author's name; each one that does is updated (itemUpdated). Never matched by time.
+     * @return How many items took it
+     */
+    int confirmAuthor(const ToxPk& sender, const QByteArray& wireId, const QString& content);
     /**
      * KHANDAQ (0.2.63): the items of sender kept without a name (Air::authorUnnamed) take name, once
      * the group knows them; each one that does is updated (itemUpdated).

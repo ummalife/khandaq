@@ -908,6 +908,7 @@ enum class Text
     MessageEdited,
     MessageReadMore,
     ReplyUnknownSender,
+    AuthorUnconfirmed,
     SpokenReply,
     ReplyToSelf,
     MessageReport,

@@ -60,6 +60,13 @@ public:
 
     void setText(const QString& text);
     /**
+     * KHANDAQ (K-01, 29.11.2026, inbox #72): the ink and the tone the text is painted in; a name
+     * takes its author's tone once a copy of theirs proves it. Returns whether they changed.
+     */
+    bool setInk(Ink ink, int tone);
+    Ink getInk() const;
+    int getTone() const;
+    /**
      * KHANDAQ (owner, 28.11.2026): words before the text, a 4 px gap apart, in its type and ink:
      * "edited" before the time of an entry. They are neither copied nor spoken with the text (the
      * notes of the entry say it). Returns whether they changed.

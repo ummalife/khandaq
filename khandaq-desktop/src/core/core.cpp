@@ -1152,6 +1152,7 @@ void Core::onGroupInvite(Tox* tox, uint32_t friendId, const uint8_t* inviteData,
 void Core::onGroupMessage(Tox* tox, uint32_t groupId, uint32_t peerId, Tox_Message_Type type,
                           const uint8_t* cMessage, size_t length, uint32_t messageId, void* vCore)
 {
+    std::ignore = tox;
     Core* core = static_cast<Core*>(vCore);
     if (core->ignoresGroup(groupId)) {
         return;
@@ -1164,16 +1165,36 @@ void Core::onGroupMessage(Tox* tox, uint32_t groupId, uint32_t peerId, Tox_Messa
     // in a Report (as files keep the key their BEGIN came with, audit F-5).
     const ToxPk author =
         core->getGroupPeerPk(static_cast<int>(groupId), static_cast<int>(peerId));
+    core->handleGroupText(groupId, author, message, isAction, messageId);
+}
+
+void Core::handleGroupText(uint32_t groupId, const ToxPk& author, const QString& message,
+                           bool isAction, uint32_t messageId)
+{
+    QMutexLocker ml{&coreLoopLock};
+
     // KHANDAQ (0.2.63): a text a member relayed to us from the history before it came live is
     // shown once; and a relayed copy of this one, later, is not shown (handleSyncedGroupText).
-    const QByteArray chatId = groupChatId(tox, groupId);
-    if (messageId != 0 && !author.isEmpty() && !chatId.isEmpty()
-        && core->syncedGroupTexts.seen(chatId, author.getByteArray(), messageId, message)) {
-        qDebug() << "Group" << groupId << "text" << messageId
-                 << "came live after its copy from the history; dropped";
-        return;
+    // KHANDAQ (K-01, 29.11.2026, inbox #72): toxcore vouches for the member a live text comes
+    // from, so it proves the author of a relayed copy shown under "Author not confirmed": that
+    // entry takes their name, and no second one is shown.
+    const QByteArray chatId = groupChatId(tox.get(), groupId);
+    if (messageId != 0 && !author.isEmpty() && !chatId.isEmpty()) {
+        switch (syncedGroupTexts.take(chatId, author.getByteArray(), messageId, message, true)) {
+        case Air::SyncedTextLedger::Copy::New:
+            break;
+        case Air::SyncedTextLedger::Copy::Again:
+            qDebug() << "Group" << groupId << "text" << messageId
+                     << "came live after its copy from the history; dropped";
+            return;
+        case Air::SyncedTextLedger::Copy::Proves:
+            qDebug() << "Group" << groupId << "text" << messageId
+                     << "came live after a copy from the history that named its author unproved";
+            emit groupSyncedTextProved(static_cast<int>(groupId), author, message, messageId);
+            return;
+        }
     }
-    emit core->groupMessageReceived(groupId, author, message, isAction, messageId);
+    emit groupMessageReceived(static_cast<int>(groupId), author, message, isAction, messageId);
 }
 
 void Core::onGroupPeerJoin(Tox* tox, uint32_t groupId, uint32_t peerId, void* vCore)
@@ -1416,7 +1437,11 @@ void Core::onGroupCustomPrivatePacket(Tox* tox, uint32_t groupId, uint32_t peerI
     // KHANDAQ (0.2.63): a text of the history, version 1 only: the signed text of version 2 has
     // the same packet id (02 02) and is dropped with the files' version check below.
     if (Air::isSyncTextPacket(data, length)) {
-        core->handleSyncedGroupText(groupId, peerId, data, length);
+        // KHANDAQ (K-01, 29.11.2026): the key of the member who relays it, read while the peer
+        // number is still theirs, as onGroupMessage reads an author's.
+        core->handleSyncedGroupText(
+            groupId, core->getGroupPeerPk(static_cast<int>(groupId), static_cast<int>(peerId)),
+            data, length);
         return;
     }
     // KHANDAQ (26.11.2026): a member offers to become contacts, or accepts our offer (01 61, 01 62).
@@ -3800,7 +3825,7 @@ void Core::handleGroupContactPacket(uint32_t groupId, uint32_t peerId, const uin
     emit groupContactPacketReceived(group, member, accept, packet.address, packet.nonce);
 }
 
-void Core::handleSyncedGroupText(uint32_t groupId, uint32_t peerId, const uint8_t* data,
+void Core::handleSyncedGroupText(uint32_t groupId, const ToxPk& relayer, const uint8_t* data,
                                  size_t length)
 {
     QMutexLocker ml{&coreLoopLock};
@@ -3836,7 +3861,20 @@ void Core::handleSyncedGroupText(uint32_t groupId, uint32_t peerId, const uint8_
         qDebug() << "Group" << groupId << "relayed a private message to us as its history; dropped";
         return;
     }
-    if (syncedGroupTexts.seen(chatId, synced.author, synced.messageId, synced.text)) {
+    // KHANDAQ (K-01, 29.11.2026, inbox #72): a record proves its author only when the author
+    // relays it; another member's copy is shown under "Author not confirmed". The author's own
+    // copy of one shown so proves it, and shows nothing new.
+    const bool fromAuthor = Air::relayProvesAuthor(relayer.getByteArray(), synced.author);
+    switch (syncedGroupTexts.take(chatId, synced.author, synced.messageId, synced.text, fromAuthor)) {
+    case Air::SyncedTextLedger::Copy::New:
+        break;
+    case Air::SyncedTextLedger::Copy::Again:
+        return;
+    case Air::SyncedTextLedger::Copy::Proves:
+        qDebug() << "Group" << groupId << "text" << synced.messageId
+                 << "relayed by its author names the entry of a copy that did not";
+        emit groupSyncedTextProved(static_cast<int>(groupId), author, synced.text,
+                                   synced.messageId);
         return;
     }
     if (!syncedGroupBudget.take(chatId, synced.text.toUtf8().size())) {
@@ -3849,12 +3887,12 @@ void Core::handleSyncedGroupText(uint32_t groupId, uint32_t peerId, const uint8_
     }
     // KHANDAQ (K-01): the author is what the member who relayed it says; the member is logged
     // next to it, the only trace when the two disagree. The name in the packet is never read.
-    const ToxPk via = getGroupPeerPk(static_cast<int>(groupId), static_cast<int>(peerId));
     qDebug() << "NGC sync text received: group" << groupId << "author" << author.toString().left(8)
-             << "via peer" << via.toString().left(8) << synced.text.size() << "characters";
+             << "via peer" << relayer.toString().left(8) << synced.text.size() << "characters";
     emit groupSyncedMessageReceived(static_cast<int>(groupId), author, synced.text,
                                     synced.messageId,
-                                    QDateTime::fromMSecsSinceEpoch(Air::syncedTextTimeMs(synced)));
+                                    QDateTime::fromMSecsSinceEpoch(Air::syncedTextTimeMs(synced)),
+                                    fromAuthor);
 }
 
 void Core::requestGroupHistory(uint32_t groupId, const ToxPk& peerPk)

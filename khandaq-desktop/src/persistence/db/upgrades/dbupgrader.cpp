@@ -70,6 +70,11 @@ QVector<RawDatabase::Query> outboxAndNotesSchema()
  * in the history, ours and theirs, and of every message waiting in the queue, which may have no
  * history row. It stays NULL for a group text, and for every text from before. The index finds a
  * text by its id: the one a read receipt names, or one that came again.
+ *
+ * KHANDAQ (K-01, 29.11.2026, inbox #72): a group text a member relayed whose author nothing proved
+ * keeps there the 8 bytes of Air::unconfirmedAuthorStamp, "K01U" and the id the group gave it,
+ * until the author's own copy clears it (History::confirmGroupTextAuthor). No schema changes: every
+ * query of msgV3 ids is for a chat with a person, and no msgV3 id is 8 bytes long.
  */
 QVector<RawDatabase::Query> msgV3Schema()
 {

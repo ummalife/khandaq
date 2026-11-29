@@ -121,6 +121,27 @@ void AirLabel::setText(const QString& text_)
     update();
 }
 
+bool AirLabel::setInk(Ink ink_, int tone_)
+{
+    if (ink == ink_ && tone == tone_) {
+        return false;
+    }
+    ink = ink_;
+    tone = tone_;
+    update();
+    return true;
+}
+
+AirLabel::Ink AirLabel::getInk() const
+{
+    return ink;
+}
+
+int AirLabel::getTone() const
+{
+    return tone;
+}
+
 QFont AirLabel::font() const
 {
     QFont result = air().font(role);

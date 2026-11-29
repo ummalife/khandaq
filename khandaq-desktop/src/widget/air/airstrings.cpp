@@ -950,6 +950,7 @@ const Source sources[] = {
     {Text::MessageEdited, QT_TRANSLATE_NOOP3("Air", "edited", "under a message its author changed after sending it; as message_edited_marker on the phones")},
     {Text::MessageReadMore, QT_TRANSLATE_NOOP3("Air", "Read more", "under a long message that shows only its start; shows the whole message; as air_entry_read_more on the phones")},
     {Text::ReplyUnknownSender, QT_TRANSLATE_NOOP3("Air", "Unknown", "in the quote of a reply, in place of the name when the reply does not say who wrote the quoted message; as chat_reply_unknown_sender on the phones")},
+    {Text::AuthorUnconfirmed, QT_TRANSLATE_NOOP3("Air", "Author not confirmed", "over a message of a group that a member relayed from its history, in place of the name of the author it names, which nothing proved; as air_group_author_unconfirmed on the phones")},
     {Text::SpokenReply, QT_TRANSLATE_NOOP3("Air", "In reply to %1", "what a screen reader says before the quote of a reply: the name of who wrote the quoted message; as chat_reply_header on the phones")},
     {Text::ReplyToSelf, QT_TRANSLATE_NOOP3("Air", "In reply to yourself", "the title above the message field when the message answers one of your own; as chat_reply_header_self on the phones")},
     {Text::MessageReport, QT_TRANSLATE_NOOP3("Air", "Report", "menu action on a message someone else wrote in a group: opens a mail to support about it, with the message")},

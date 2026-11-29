@@ -366,6 +366,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airvoicedecoder.h
   src/model/air/airvoiceencoder.cpp
   src/model/air/airvoiceencoder.h
+  src/model/air/airvoiceseek.cpp
+  src/model/air/airvoiceseek.h
   src/model/air/airyou.cpp
   src/model/air/airyou.h
   src/model/chathistory.cpp

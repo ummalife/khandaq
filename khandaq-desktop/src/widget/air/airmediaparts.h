@@ -61,6 +61,11 @@ private:
  * The wave of a voice note. The notes carry no samples to draw, so the bars are a fixed
  * pseudo-wave, the same on every client (ChatVoiceMessageView.swift); the part played is in ink. A
  * click moves the note to that point.
+ *
+ * KHANDAQ (voice knob, 29.11.2026): a round knob in the colour of the part played stands where the
+ * note is, at its start before it is heard. The pointer drags it, and it grows while it does; with
+ * the focus the arrows move it by 5 s (Air::VoiceSeek). A screen reader hears a slider whose value
+ * is "0:12 of 0:40".
  */
 class AirVoiceWave : public QWidget
 {
@@ -70,24 +75,55 @@ public:
 
     void setPlayed(double share);
     double played() const;
+    /** The length of the note in ms, for the arrows and the value; -1 while it is not known. */
+    void setLength(qint64 lengthMs);
+    qint64 length() const;
+    /** The pointer drags the knob: from a press on the wave to its release. */
+    bool isHeld() const;
+    /** The knob across, in px: Air::VoiceSeek::heldKnobPx while it is held, else knobPx. */
+    int knobDiameter() const;
+    /** A screen reader hears this as its value, "0:12 of 0:40"; empty for an unknown length. */
+    QString valueText() const;
+    /**
+     * The knob goes to positionMs and the note is asked to go on from there, as by an arrow; false
+     * says it did not: the note is not here, its length is not known, or the pointer holds it.
+     */
+    bool moveTo(qint64 positionMs);
+    /**
+     * An arrow with no modifier moves the note by Air::VoiceSeek::stepMs, and true says it did. The
+     * note sends here the arrows its other parts get.
+     */
+    bool takeArrow(int key, Qt::KeyboardModifiers modifiers);
 
     QSize sizeHint() const override;
 
 signals:
-    /** The note should go on from share (0 to 1) of its length: a click, or the end of a drag. */
+    /**
+     * The note should go on from share (0 to 1) of its length: a click, the end of a drag, or an
+     * arrow.
+     */
     void seekRequested(double share);
+    /** The pointer drags the knob to share, a press or a move of a drag. */
+    void scrubbed(double share);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
     void mouseMoveEvent(QMouseEvent* event) override;
     void mouseReleaseEvent(QMouseEvent* event) override;
+    void keyPressEvent(QKeyEvent* event) override;
+    void changeEvent(QEvent* event) override;
 
 private:
     double shareAt(const QPoint& point) const;
     void showShare(double value);
+    /** Tells a screen reader that the knob moved, after a move of the person. */
+    void tellValue();
 
     double share = 0;
+    /** The share the last paint showed: the wave repaints once the knob has moved half a pixel. */
+    double paintedShare = 0;
+    qint64 lengthMs = -1;
     /** A drag is on: the wave follows the pointer, not the player, until it is let go. */
     bool held = false;
 };
@@ -112,6 +148,11 @@ public:
     void toggle(const QString& path);
     /** Plays the note at path from share (0 to 1) of its length. */
     void seek(const QString& path, double share);
+    /**
+     * KHANDAQ (voice knob, 29.11.2026): the note at path stands at ms, paused, and plays from there
+     * when it plays next: the knob was moved on a note that did not play. Nothing is read for it.
+     */
+    void place(const QString& path, qint64 ms);
     /** Stops the note that plays, if any, and puts it back to its start. */
     void stop();
 
@@ -182,10 +223,18 @@ public:
 
     /** What a screen reader says for it: "Voice message, 0:42". */
     QString spokenText() const;
+    /**
+     * KHANDAQ (voice knob, 29.11.2026): the pointer drags the knob of the note, from the press on
+     * its wave to the release.
+     */
+    bool isSeeking() const;
 
 signals:
     /** Listen was pressed for a note that is not here and can be fetched. */
     void listenRequested();
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
     void restyle();
@@ -193,10 +242,20 @@ private:
     void refresh();
     void refresh(const QString& changedPath);
     void showFailure(const QString& failedPath);
+    /** The length of the note: the player's once it has read it, else the header's; -1 for none. */
+    qint64 knownLength() const;
+    /**
+     * The knob was let go at share, or moved by an arrow: a note that plays goes on from there, one
+     * that does not stands there, paused.
+     */
+    void seekTo(double share);
+    /** While the note plays, the knob moves with the sound at every frame. */
+    void followSound();
 
     AirPlayButton* button = nullptr;
     AirVoiceWave* wave = nullptr;
     QLabel* time = nullptr;
+    QTimer* frames = nullptr;
     QString path;
     QString sizeText;
     qint64 headerLengthMs = -1;

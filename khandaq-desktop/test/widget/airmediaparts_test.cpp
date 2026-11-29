@@ -17,21 +17,197 @@
     along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include "audio/iaudiocontrol.h"
+#include "audio/iaudiosink.h"
+#include "audio/iaudiosource.h"
+#include "src/model/air/airvoicedecoder.h"
+#include "src/model/air/airvoiceencoder.h"
+#include "src/model/air/airvoiceseek.h"
 #include "src/widget/air/airmediaparts.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airwidgets.h"
 
+#include <QAccessible>
 #include <QApplication>
+#include <QGraphicsProxyWidget>
+#include <QGraphicsScene>
+#include <QGraphicsView>
 #include <QImage>
 #include <QLabel>
 #include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QtTest/QtTest>
 
+#include <cmath>
 #include <limits>
+#include <memory>
+#include <set>
+#include <vector>
 
 using AirTokens::Color;
 
+/** An output that takes the sound and plays none of it: the tests use no speaker. */
+class SilentSink : public QObject, public IAudioSink
+{
+    Q_OBJECT
+public:
+    SilentSink()
+    {
+        ++alive;
+    }
+    ~SilentSink() override
+    {
+        --alive;
+    }
+
+    void playAudioBuffer(const int16_t*, int, unsigned, int) const override {}
+    void playMono16Sound(const IAudioSink::Sound&) override {}
+    void startLoop() override {}
+    void stopLoop() override {}
+    operator bool() const override
+    {
+        return true;
+    }
+
+    SIGNAL_IMPL(SilentSink, finishedPlaying, void)
+    SIGNAL_IMPL(SilentSink, invalidated, void)
+
+    /** How many there are: the player holds one while a note plays, none once it is silenced. */
+    static int alive;
+};
+
+int SilentSink::alive = 0;
+
+class SilentAudio : public IAudioControl
+{
+public:
+    ~SilentAudio() override;
+
+    void setOutputVolume(qreal) override {}
+    qreal maxOutputVolume() const override
+    {
+        return 1;
+    }
+    qreal minOutputVolume() const override
+    {
+        return 0;
+    }
+    qreal minInputGain() const override
+    {
+        return 0;
+    }
+    qreal maxInputGain() const override
+    {
+        return 0;
+    }
+    qreal inputGain() const override
+    {
+        return 0;
+    }
+    void setInputGain(qreal) override {}
+    qreal minInputThreshold() const override
+    {
+        return 0;
+    }
+    qreal maxInputThreshold() const override
+    {
+        return 0;
+    }
+    qreal getInputThreshold() const override
+    {
+        return 0;
+    }
+    void setInputThreshold(qreal) override {}
+    void reinitInput(const QString&) override {}
+    bool reinitOutput(const QString&) override
+    {
+        return true;
+    }
+    bool isOutputReady() const override
+    {
+        return true;
+    }
+    QStringList outDeviceNames() override
+    {
+        return QStringList();
+    }
+    QStringList inDeviceNames() override
+    {
+        return QStringList();
+    }
+    std::unique_ptr<IAudioSink> makeSink() override
+    {
+        return std::unique_ptr<IAudioSink>(new SilentSink);
+    }
+    std::unique_ptr<IAudioSource> makeSource() override
+    {
+        return std::unique_ptr<IAudioSource>();
+    }
+};
+
+SilentAudio::~SilentAudio() = default;
+
 namespace {
+
+/** The half of the knob held that the track of the knob keeps off each edge of the wave. */
+constexpr qreal knobInset = Air::VoiceSeek::heldKnobPx / 2.0;
+
+/** Puts the player back as the other tests find it: nothing plays, through no output. */
+struct PlayerReset
+{
+    ~PlayerReset()
+    {
+        AirVoicePlayer::instance().stop();
+        AirVoicePlayer::instance().setAudio(nullptr);
+    }
+};
+
+AirVoiceWave* waveOf(AirVoiceNote& note)
+{
+    return note.findChild<AirVoiceWave*>();
+}
+
+/** The first point from the left of the wave with at least share of the note before it. */
+QPoint pointAt(const AirVoiceWave& wave, double share)
+{
+    const qreal track = wave.width() - 2 * knobInset;
+    return QPoint(static_cast<int>(std::ceil(knobInset + share * track)), wave.height() / 2);
+}
+
+/** A press, a move with the left button held, or its release, at the point of widget. */
+void sendMouse(QWidget* widget, QEvent::Type type, const QPoint& at)
+{
+    const Qt::MouseButton button = type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton;
+    const Qt::MouseButtons buttons =
+        type == QEvent::MouseButtonRelease ? Qt::MouseButtons() : Qt::MouseButtons(Qt::LeftButton);
+    QMouseEvent event(type, at, widget->mapToGlobal(at), button, buttons, Qt::NoModifier);
+    QApplication::sendEvent(widget, &event);
+}
+
+/** The wave drawn on its own, without a window behind it. */
+QImage drawnWave(AirVoiceWave& wave)
+{
+    QImage image(wave.size(), QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::transparent);
+    wave.render(&image, QPoint(), QRegion(), QWidget::DrawChildren);
+    return image;
+}
+
+/** The contrast of two colours as WCAG 2 counts it, from 1 to 21. */
+double contrast(QRgb first, QRgb second)
+{
+    const auto luminance = [](QRgb colour) -> double {
+        const auto linear = [](int channel) -> double {
+            const double value = channel / 255.0;
+            return value <= 0.03928 ? value / 12.92 : std::pow((value + 0.055) / 1.055, 2.4);
+        };
+        return 0.2126 * linear(qRed(colour)) + 0.7152 * linear(qGreen(colour))
+               + 0.0722 * linear(qBlue(colour));
+    };
+    const double one = luminance(first);
+    const double other = luminance(second);
+    return (qMax(one, other) + 0.05) / (qMin(one, other) + 0.05);
+}
 
 AirButton* buttonOf(QWidget* parent, const char* name)
 {
@@ -90,6 +266,14 @@ class TestAirMediaParts : public QObject
 private slots:
     void theBarStaysBetweenEmptyAndFull();
     void aClickOnTheWaveMovesTheNoteFromTheStartEdge();
+    void theKnobStandsWhereTheNoteIsInTheColourOfThePartPlayed();
+    void theKnobStandsOutOnEveryGroundOfANoteInBothThemes();
+    void draggingTheKnobShowsItsTimeAndAPausedNoteStaysThere();
+    void theArrowsMoveTheNoteByFiveSeconds();
+    void aNoteThatIsNotHereDoesNotMove();
+    void aScreenReaderHearsWhereTheKnobStandsOfTheLength();
+    void inATranscriptTheWaveTakesThePointer();
+    void theKnobGoesWithTheSoundAndANoteThatPlaysPlaysOnFromTheKnob();
     void aNoteThatIsNotHereShowsItsSizeAndWaits();
     void aNoteThatCanBeFetchedIsAskedForByListen();
     void aNoteThatIsHereShowsItsLength();
@@ -114,24 +298,25 @@ void TestAirMediaParts::theBarStaysBetweenEmptyAndFull()
 
 void TestAirMediaParts::aClickOnTheWaveMovesTheNoteFromTheStartEdge()
 {
+    // KHANDAQ (voice knob, 29.11.2026): the track of the knob, 200 px, keeps 9 px off each edge.
     AirVoiceWave wave;
-    wave.resize(200, 28);
+    wave.resize(218, 28);
     QSignalSpy seeks(&wave, &AirVoiceWave::seekRequested);
-    QTest::mouseClick(&wave, Qt::LeftButton, Qt::NoModifier, QPoint(50, 14));
+    QTest::mouseClick(&wave, Qt::LeftButton, Qt::NoModifier, QPoint(59, 14));
     QCOMPARE(seeks.count(), 1);
     QCOMPARE(seeks.takeFirst().at(0).toDouble(), 0.25);
     QCOMPARE(wave.played(), 0.25);
 
     // In Arabic the note starts at the right edge.
     wave.setLayoutDirection(Qt::RightToLeft);
-    QTest::mouseClick(&wave, Qt::LeftButton, Qt::NoModifier, QPoint(50, 14));
+    QTest::mouseClick(&wave, Qt::LeftButton, Qt::NoModifier, QPoint(59, 14));
     QCOMPARE(seeks.takeFirst().at(0).toDouble(), 0.75);
 
     // While the pointer holds the wave, the player does not move it.
-    QTest::mousePress(&wave, Qt::LeftButton, Qt::NoModifier, QPoint(100, 14));
+    QTest::mousePress(&wave, Qt::LeftButton, Qt::NoModifier, QPoint(109, 14));
     wave.setPlayed(0.9);
     QCOMPARE(wave.played(), 0.5);
-    QTest::mouseRelease(&wave, Qt::LeftButton, Qt::NoModifier, QPoint(100, 14));
+    QTest::mouseRelease(&wave, Qt::LeftButton, Qt::NoModifier, QPoint(109, 14));
     // The sound moves once, where the drag ends.
     QCOMPARE(seeks.count(), 1);
     QCOMPARE(seeks.takeFirst().at(0).toDouble(), 0.5);
@@ -142,6 +327,416 @@ void TestAirMediaParts::aClickOnTheWaveMovesTheNoteFromTheStartEdge()
     wave.setEnabled(false);
     QTest::mouseClick(&wave, Qt::LeftButton, Qt::NoModifier, QPoint(10, 14));
     QCOMPARE(seeks.count(), 0);
+}
+
+/** KHANDAQ (voice knob, 29.11.2026): the owner's "a round thing on the line, as in WhatsApp". */
+void TestAirMediaParts::theKnobStandsWhereTheNoteIsInTheColourOfThePartPlayed()
+{
+    // The track of 200 px keeps 9 px off each edge; the bars are 2.59 px wide, 2 px apart.
+    AirVoiceWave wave;
+    wave.resize(218, 28);
+    QCOMPARE(wave.knobDiameter(), 12);
+
+    // Not heard yet: the knob, in ink, stands at the start, and no bar is played.
+    QImage image = drawnWave(wave);
+    QVERIFY(isColour(image, 4, 14, Color::Ink));
+    QCOMPARE(qAlpha(image.pixel(1, 14)), 0);
+    QVERIFY(isColour(image, 55, 14, Color::LineStrong));
+
+    // Held, it is 18 px across.
+    QTest::mousePress(&wave, Qt::LeftButton, Qt::NoModifier, QPoint(9, 14));
+    QCOMPARE(wave.knobDiameter(), 18);
+    QVERIFY(isColour(drawnWave(wave), 1, 14, Color::Ink));
+    QTest::mouseRelease(&wave, Qt::LeftButton, Qt::NoModifier, QPoint(9, 14));
+    QCOMPARE(wave.knobDiameter(), 12);
+    QCOMPARE(qAlpha(drawnWave(wave).pixel(1, 14)), 0);
+
+    // Half way: the bars before it are played, those after it not; the knob fills the gap between
+    // the two bars under it, 12 px high.
+    wave.setPlayed(0.5);
+    image = drawnWave(wave);
+    QVERIFY(isColour(image, 55, 14, Color::Ink));
+    QVERIFY(isColour(image, 147, 14, Color::LineStrong));
+    QVERIFY(isColour(image, 108, 14, Color::Ink));
+    QVERIFY(isColour(image, 108, 9, Color::Ink));
+    QCOMPARE(qAlpha(image.pixel(108, 6)), 0);
+    QCOMPARE(qAlpha(image.pixel(108, 3)), 0);
+    QTest::mousePress(&wave, Qt::LeftButton, Qt::NoModifier, QPoint(109, 14));
+    QVERIFY(isColour(drawnWave(wave), 108, 6, Color::Ink));
+    QTest::mouseRelease(&wave, Qt::LeftButton, Qt::NoModifier, QPoint(109, 14));
+
+    // At the end, inside the wave still.
+    wave.setPlayed(1);
+    image = drawnWave(wave);
+    QVERIFY(isColour(image, 213, 14, Color::Ink));
+    QCOMPARE(qAlpha(image.pixel(4, 14)), 0);
+
+    // In Arabic the start is the right edge, and the bars are played from it.
+    wave.setLayoutDirection(Qt::RightToLeft);
+    wave.setPlayed(0);
+    image = drawnWave(wave);
+    QVERIFY(isColour(image, 213, 14, Color::Ink));
+    QCOMPARE(qAlpha(image.pixel(4, 14)), 0);
+    wave.setPlayed(0.5);
+    image = drawnWave(wave);
+    QVERIFY(isColour(image, 161, 14, Color::Ink));
+    QVERIFY(isColour(image, 69, 14, Color::LineStrong));
+
+    // A note that waits has a grey knob, as its bars.
+    wave.setLayoutDirection(Qt::LeftToRight);
+    wave.setPlayed(0);
+    wave.setEnabled(false);
+    QVERIFY(isColour(drawnWave(wave), 4, 14, Color::Ink3));
+}
+
+void TestAirMediaParts::theKnobStandsOutOnEveryGroundOfANoteInBothThemes()
+{
+    // The knob is ink: on the transcript (surface), a private part, a selected line and the other
+    // grounds of the app, at least the 3:1 of WCAG for what is not text, light and dark.
+    const QVector<Color> grounds{Color::Surface,     Color::Bg,       Color::Raised,
+                                 Color::PrivateSoft, Color::Selected, Color::Sunken};
+    const int ink = static_cast<int>(Color::Ink);
+    for (const Color ground : grounds) {
+        const int under = static_cast<int>(ground);
+        QVERIFY2(contrast(AirTokens::lightColors[ink], AirTokens::lightColors[under]) >= 3.0,
+                 qPrintable(QStringLiteral("light %1").arg(under)));
+        QVERIFY2(contrast(AirTokens::darkColors[ink], AirTokens::darkColors[under]) >= 3.0,
+                 qPrintable(QStringLiteral("dark %1").arg(under)));
+    }
+}
+
+void TestAirMediaParts::draggingTheKnobShowsItsTimeAndAPausedNoteStaysThere()
+{
+    PlayerReset reset;
+    const AirVoicePlayer& player = AirVoicePlayer::instance();
+    const QString path = QStringLiteral("/nowhere/voice_knob1.file.m4a");
+    AirVoiceNote note;
+    note.setNote(path, 40000, true, QStringLiteral("38 KB"));
+    note.resize(400, 40);
+    note.show();
+    AirVoiceWave* const wave = waveOf(note);
+    QVERIFY(wave);
+    QVERIFY(wave->width() > 100);
+    QCOMPARE(wave->played(), 0.0);
+    QVERIFY(shownTexts(note).contains(QStringLiteral("0:40")));
+
+    // The press takes the knob there and the time says where it is: 0.31 of 40 s is 0:12.
+    sendMouse(wave, QEvent::MouseButtonPress, pointAt(*wave, 0.31));
+    QVERIFY(note.isSeeking());
+    QCOMPARE(wave->knobDiameter(), 18);
+    QVERIFY(shownTexts(note).contains(QStringLiteral("0:12")));
+    // The arrows leave a knob the pointer holds.
+    QTest::keyClick(wave, Qt::Key_Right);
+    QVERIFY(shownTexts(note).contains(QStringLiteral("0:12")));
+    QCOMPARE(player.positionMs(path), qint64{0});
+    // It follows the pointer; the note does not move before the knob is let go.
+    sendMouse(wave, QEvent::MouseMove, pointAt(*wave, 0.5));
+    QVERIFY(shownTexts(note).contains(QStringLiteral("0:20")));
+    QVERIFY(!player.isPlaying(path));
+    QCOMPARE(player.positionMs(path), qint64{0});
+
+    // Let go: the note did not play, so it stands there, paused, and the time says its length.
+    sendMouse(wave, QEvent::MouseButtonRelease, pointAt(*wave, 0.5));
+    QVERIFY(!note.isSeeking());
+    QCOMPARE(wave->knobDiameter(), 12);
+    QVERIFY(!player.isPlaying(path));
+    const qint64 position = Air::VoiceSeek::positionAt(wave->played(), 40000);
+    QVERIFY(position >= 20000 && position < 21000);
+    QCOMPARE(player.positionMs(path), position);
+    QVERIFY(shownTexts(note).contains(QStringLiteral("0:40")));
+    QVERIFY(!shownTexts(note).contains(QStringLiteral("0:20")));
+
+    // A click jumps there, and the note stays paused.
+    QTest::mouseClick(wave, Qt::LeftButton, Qt::NoModifier, pointAt(*wave, 0.75));
+    QVERIFY(!player.isPlaying(path));
+    QVERIFY(player.positionMs(path) >= 30000 && player.positionMs(path) < 31000);
+    QCOMPARE(wave->played(), Air::VoiceSeek::shareOf(player.positionMs(path), 40000));
+}
+
+void TestAirMediaParts::theArrowsMoveTheNoteByFiveSeconds()
+{
+    PlayerReset reset;
+    const AirVoicePlayer& player = AirVoicePlayer::instance();
+    const QString path = QStringLiteral("/nowhere/voice_knob2.file.m4a");
+    AirVoiceNote note;
+    note.setNote(path, 40000, true, QStringLiteral("38 KB"));
+    note.resize(400, 40);
+    note.show();
+    AirVoiceWave* const wave = waveOf(note);
+    AirPlayButton* const listen = playButtonOf(note);
+    QVERIFY(wave && listen);
+    // Tab brings the focus to it; a click leaves the focus where it was, as on the play button.
+    QCOMPARE(wave->focusPolicy(), Qt::TabFocus);
+
+    QTest::keyClick(wave, Qt::Key_Right);
+    QVERIFY(!player.isPlaying(path));
+    QCOMPARE(player.positionMs(path), qint64{5000});
+    QCOMPARE(wave->played(), 0.125);
+    QTest::keyClick(wave, Qt::Key_Right);
+    QCOMPARE(player.positionMs(path), qint64{10000});
+    QTest::keyClick(wave, Qt::Key_Left);
+    QCOMPARE(player.positionMs(path), qint64{5000});
+    QTest::keyClick(wave, Qt::Key_Left);
+    QTest::keyClick(wave, Qt::Key_Left);
+    QCOMPARE(player.positionMs(path), qint64{0});
+
+    // The arrows of the keypad, and those of a Mac, carry its modifier; with another one an arrow
+    // is not for the note, nor are Up and Down.
+    QTest::keyClick(wave, Qt::Key_Right, Qt::KeypadModifier);
+    QCOMPARE(player.positionMs(path), qint64{5000});
+    QTest::keyClick(wave, Qt::Key_Right, Qt::ShiftModifier);
+    QTest::keyClick(wave, Qt::Key_Up);
+    QTest::keyClick(wave, Qt::Key_Down);
+    QCOMPARE(player.positionMs(path), qint64{5000});
+
+    // With the focus on the play button they move the note as well.
+    QTest::keyClick(listen, Qt::Key_Right);
+    QCOMPARE(player.positionMs(path), qint64{10000});
+
+    // In Arabic the note runs leftwards, and Left moves it on.
+    note.setLayoutDirection(Qt::RightToLeft);
+    QTest::keyClick(wave, Qt::Key_Left);
+    QCOMPARE(player.positionMs(path), qint64{15000});
+    QTest::keyClick(listen, Qt::Key_Right);
+    QCOMPARE(player.positionMs(path), qint64{10000});
+
+    // Never past the end.
+    note.setLayoutDirection(Qt::LeftToRight);
+    for (int press = 0; press < 7; ++press) {
+        QTest::keyClick(wave, Qt::Key_Right);
+    }
+    QCOMPARE(player.positionMs(path), qint64{40000});
+    QCOMPARE(wave->played(), 1.0);
+
+    // A note whose length is not known yet has no time to step through: the arrow is not taken.
+    AirVoiceWave lone;
+    lone.resize(218, 28);
+    QSignalSpy seeks(&lone, &AirVoiceWave::seekRequested);
+    QVERIFY(!lone.takeArrow(Qt::Key_Right, Qt::NoModifier));
+    QCOMPARE(seeks.count(), 0);
+    lone.setLength(40000);
+    QVERIFY(lone.takeArrow(Qt::Key_Right, Qt::NoModifier));
+    QCOMPARE(seeks.count(), 1);
+    QCOMPARE(seeks.takeFirst().at(0).toDouble(), 0.125);
+}
+
+void TestAirMediaParts::aNoteThatIsNotHereDoesNotMove()
+{
+    PlayerReset reset;
+    const AirVoicePlayer& player = AirVoicePlayer::instance();
+    const QString path = QStringLiteral("/nowhere/voice_knob3.file.m4a");
+    AirVoiceNote note;
+    note.setNote(path, 40000, true, QStringLiteral("38 KB"));
+    note.resize(400, 40);
+    note.show();
+    AirVoiceWave* const wave = waveOf(note);
+    QVERIFY(wave);
+    // A note that goes away under a drag lets the knob go.
+    sendMouse(wave, QEvent::MouseButtonPress, pointAt(*wave, 0.5));
+    QVERIFY(note.isSeeking());
+    note.setNote(path, 40000, false, QStringLiteral("38 KB"));
+    QVERIFY(!note.isSeeking());
+    QCOMPARE(wave->knobDiameter(), 12);
+    wave->setPlayed(0);
+    QSignalSpy seeks(wave, &AirVoiceWave::seekRequested);
+    // Over its wave the pointer is the plain one: there is nothing to move.
+    QVERIFY(!wave->testAttribute(Qt::WA_SetCursor));
+    QCOMPARE(wave->cursor().shape(), Qt::ArrowCursor);
+
+    sendMouse(wave, QEvent::MouseButtonPress, pointAt(*wave, 0.5));
+    QVERIFY(!note.isSeeking());
+    sendMouse(wave, QEvent::MouseMove, pointAt(*wave, 0.7));
+    sendMouse(wave, QEvent::MouseButtonRelease, pointAt(*wave, 0.7));
+    QTest::keyClick(wave, Qt::Key_Right);
+    QTest::keyClick(playButtonOf(note), Qt::Key_Right);
+    QCOMPARE(seeks.count(), 0);
+    QCOMPARE(wave->played(), 0.0);
+    QVERIFY(!player.isPlaying(path));
+    QCOMPARE(player.positionMs(path), qint64{0});
+
+    // Once it is here, the pointer over the wave says it moves.
+    note.setNote(path, 40000, true, QStringLiteral("38 KB"));
+    QVERIFY(wave->testAttribute(Qt::WA_SetCursor));
+    QCOMPARE(wave->cursor().shape(), Qt::PointingHandCursor);
+}
+
+void TestAirMediaParts::aScreenReaderHearsWhereTheKnobStandsOfTheLength()
+{
+    PlayerReset reset;
+    const QString path = QStringLiteral("/nowhere/voice_knob4.file.m4a");
+    AirVoiceNote note;
+    note.setNote(path, 40000, true, QStringLiteral("38 KB"));
+    note.resize(400, 40);
+    note.show();
+    AirVoiceWave* const wave = waveOf(note);
+    QVERIFY(wave);
+    QAccessibleInterface* const spoken = QAccessible::queryAccessibleInterface(wave);
+    QVERIFY(spoken);
+    QCOMPARE(spoken->role(), QAccessible::Slider);
+    QCOMPARE(spoken->text(QAccessible::Name), QStringLiteral("Voice message"));
+    QCOMPARE(spoken->text(QAccessible::Value), QStringLiteral("0:00 of 0:40"));
+    QAccessibleValueInterface* const value = spoken->valueInterface();
+    QVERIFY(value);
+    QCOMPARE(value->minimumValue().toInt(), 0);
+    QCOMPARE(value->maximumValue().toInt(), 40);
+    QCOMPARE(value->minimumStepSize().toInt(), 5);
+    QCOMPARE(value->currentValue().toInt(), 0);
+
+    // A screen reader moves the note as the arrows do.
+    value->setCurrentValue(12);
+    QCOMPARE(AirVoicePlayer::instance().positionMs(path), qint64{12000});
+    QCOMPARE(value->currentValue().toInt(), 12);
+    QCOMPARE(spoken->text(QAccessible::Value), QStringLiteral("0:12 of 0:40"));
+    QTest::keyClick(wave, Qt::Key_Right);
+    QCOMPARE(spoken->text(QAccessible::Value), QStringLiteral("0:17 of 0:40"));
+
+    // While the length is not known there is nothing to say of where it stands.
+    note.setNote(QStringLiteral("/nowhere/voice_knob5.file.m4a"), -1, true,
+                 QStringLiteral("38 KB"));
+    QCOMPARE(spoken->text(QAccessible::Value), QString());
+}
+
+/**
+ * In the transcript a note sits in a graphics view, which hands the pointer to the wave: the
+ * pointer of what moves shows over it, and the knob follows a drag to its release.
+ */
+void TestAirMediaParts::inATranscriptTheWaveTakesThePointer()
+{
+    PlayerReset reset;
+    const QString path = QStringLiteral("/nowhere/voice_knob6.file.m4a");
+    QGraphicsScene scene;
+    QGraphicsView view(&scene);
+    auto* const note = new AirVoiceNote;
+    note->setNote(path, 40000, true, QStringLiteral("38 KB"));
+    note->resize(400, 40);
+    QGraphicsProxyWidget* const proxy = scene.addWidget(note);
+    view.resize(480, 120);
+    view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&view));
+    AirVoiceWave* const wave = waveOf(*note);
+    QVERIFY(wave);
+    const auto inView = [&](double share) -> QPoint {
+        const QPoint inNote = wave->mapTo(note, pointAt(*wave, share));
+        return view.mapFromScene(proxy->mapToScene(QPointF(inNote)));
+    };
+
+    QTest::mouseMove(view.viewport(), inView(0.5));
+    QTRY_COMPARE(view.viewport()->cursor().shape(), Qt::PointingHandCursor);
+
+    sendMouse(view.viewport(), QEvent::MouseButtonPress, inView(0.25));
+    QVERIFY(note->isSeeking());
+    sendMouse(view.viewport(), QEvent::MouseMove, inView(0.6));
+    QVERIFY(note->isSeeking());
+    QVERIFY(qAbs(wave->played() - 0.6) < 0.01);
+    sendMouse(view.viewport(), QEvent::MouseButtonRelease, inView(0.6));
+    QVERIFY(!note->isSeeking());
+    QVERIFY(!AirVoicePlayer::instance().isPlaying(path));
+    QCOMPARE(AirVoicePlayer::instance().positionMs(path),
+             Air::VoiceSeek::positionAt(wave->played(), 40000));
+}
+
+/** Plays a note made here through an output that plays nothing; skipped where FFmpeg cannot. */
+void TestAirMediaParts::theKnobGoesWithTheSoundAndANoteThatPlaysPlaysOnFromTheKnob()
+{
+    if (!AirVoiceEncoder::canEncode() || !AirVoiceDecoder::canDecode()) {
+        QSKIP("This FFmpeg cannot write or read a note: the system's player plays them");
+    }
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("voice_6b0dadb1.file.m4a"));
+    // Twelve seconds of a tone.
+    constexpr double pi = 3.14159265358979323846;
+    std::vector<int16_t> samples(48000 * 12);
+    for (size_t index = 0; index < samples.size(); ++index) {
+        const double phase = 2.0 * pi * 440.0 * static_cast<double>(index) / 48000.0;
+        samples[index] = static_cast<int16_t>(8000.0 * std::sin(phase));
+    }
+    QVERIFY(AirVoiceEncoder::encode(samples, 48000, path));
+    // The player reads it as this does: a note it could not read would go to the system's player.
+    AirVoiceDecoder::Pcm pcm;
+    QVERIFY(AirVoiceDecoder::decode(path, &pcm));
+    QVERIFY(pcm.lengthMs() > 11000);
+
+    SilentAudio audio;
+    PlayerReset reset;
+    AirVoicePlayer& player = AirVoicePlayer::instance();
+    player.setAudio(&audio);
+    AirVoiceNote note;
+    note.setNote(path, -1, true, QStringLiteral("94 KB"));
+    note.resize(400, 40);
+    note.show();
+    AirVoiceWave* const wave = waveOf(note);
+    AirPlayButton* const listen = playButtonOf(note);
+    QVERIFY(wave && listen);
+
+    QTest::mouseClick(listen, Qt::LeftButton);
+    QTRY_VERIFY(player.lengthMs(path) > 0);
+    QVERIFY(player.isPlaying(path));
+    const qint64 length = player.lengthMs(path);
+    QCOMPARE(wave->length(), length);
+
+    // The knob goes with the sound at every frame, not only at each tick of the player (200 ms).
+    std::set<double> shares;
+    for (int sample = 0; sample < 10; ++sample) {
+        QTest::qWait(25);
+        shares.insert(wave->played());
+    }
+    QVERIFY2(shares.size() >= 5, qPrintable(QString::number(shares.size())));
+
+    // Held, the knob stays under the pointer while the sound goes on; let go, the note plays on
+    // from there.
+    sendMouse(wave, QEvent::MouseButtonPress, pointAt(*wave, 0.5));
+    const double pressed = wave->played();
+    QTest::qWait(80);
+    QCOMPARE(wave->played(), pressed);
+    QVERIFY(player.isPlaying(path));
+    sendMouse(wave, QEvent::MouseButtonRelease, pointAt(*wave, 0.5));
+    QVERIFY(player.isPlaying(path));
+    const qint64 from = Air::VoiceSeek::positionAt(pressed, length);
+    QVERIFY(player.positionMs(path) >= from && player.positionMs(path) < from + 1000);
+
+    // An arrow moves it by 5 s, and it plays on.
+    const qint64 before = player.positionMs(path);
+    QTest::keyClick(wave, Qt::Key_Left);
+    QVERIFY(player.isPlaying(path));
+    QVERIFY(player.positionMs(path) <= before - 4000 && player.positionMs(path) > before - 6000);
+
+    // Paused, a click leaves it paused where it was put, and Listen plays from there.
+    QTest::mouseClick(listen, Qt::LeftButton);
+    QVERIFY(!player.isPlaying(path));
+    QTest::mouseClick(wave, Qt::LeftButton, Qt::NoModifier, pointAt(*wave, 0.25));
+    QVERIFY(!player.isPlaying(path));
+    const qint64 placed = Air::VoiceSeek::positionAt(wave->played(), length);
+    QCOMPARE(player.positionMs(path), placed);
+    QTest::qWait(60);
+    QCOMPARE(player.positionMs(path), placed);
+    QTest::mouseClick(listen, Qt::LeftButton);
+    QVERIFY(player.isPlaying(path));
+    QVERIFY(player.positionMs(path) >= placed && player.positionMs(path) < placed + 1000);
+
+    // The player puts a note that plays where it is told, paused, with its output silenced.
+    QCOMPARE(SilentSink::alive, 1);
+    player.place(path, 2000);
+    QVERIFY(!player.isPlaying(path));
+    QCOMPARE(player.positionMs(path), qint64{2000});
+    QCOMPARE(SilentSink::alive, 0);
+    QCOMPARE(wave->played(), Air::VoiceSeek::shareOf(2000, length));
+    // Never past either end of the note.
+    player.place(path, length + 5000);
+    QCOMPARE(player.positionMs(path), length);
+    player.place(path, -300);
+    QCOMPARE(player.positionMs(path), qint64{0});
+
+    // A note put somewhere while it is read from the disk stays there, paused, once it is read.
+    player.place(QStringLiteral("/nowhere/voice_other.file.m4a"), 0);
+    player.seek(path, 0.9);
+    QVERIFY(player.isPlaying(path));
+    QCOMPARE(player.lengthMs(path), qint64{-1});
+    player.place(path, 2000);
+    QTRY_VERIFY(player.lengthMs(path) > 0);
+    QVERIFY(!player.isPlaying(path));
+    QCOMPARE(player.positionMs(path), qint64{2000});
+    QCOMPARE(SilentSink::alive, 0);
 }
 
 void TestAirMediaParts::aNoteThatIsNotHereShowsItsSizeAndWaits()

@@ -446,6 +446,11 @@ bool FileTransferWidget::isActive() const
     return active;
 }
 
+bool FileTransferWidget::holdsPointer() const
+{
+    return voice->isSeeking();
+}
+
 void FileTransferWidget::onFileTransferUpdate(ToxFile file)
 {
     const bool sameState = file.status == fileInfo.status

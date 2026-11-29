@@ -27,11 +27,15 @@
 #include "audio/iaudiocontrol.h"
 #include "audio/iaudiosink.h"
 #include "src/model/air/airmedia.h"
+#include "src/model/air/airvoiceseek.h"
 #include "src/widget/translator.h"
 
+#include <QAccessible>
+#include <QAccessibleWidget>
 #include <QDebug>
 #include <QDesktopServices>
 #include <QHBoxLayout>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QMouseEvent>
 #include <QPainter>
@@ -61,8 +65,20 @@ constexpr int tickMs = 200;
 /** How far ahead of what is heard the output gets the sound. */
 constexpr qint64 leadMs = 2000;
 
+/**
+ * KHANDAQ (voice knob, 29.11.2026): how often the knob follows the sound while a note plays, about
+ * the rate of a screen: the time played moves on only every tickMs.
+ */
+constexpr int frameMs = 16;
+
 /** The bars of the wave: the same heights as on the phones, 0.25 to 0.95 of the wave's height. */
 constexpr int waveBars = 44;
+
+/**
+ * KHANDAQ (voice knob, 29.11.2026): the bars and the track of the knob keep half of the knob held
+ * off each edge of the wave, so the knob is never cut.
+ */
+constexpr qreal knobInset = Air::VoiceSeek::heldKnobPx / 2.0;
 
 double barHeight(int index)
 {
@@ -72,6 +88,82 @@ double barHeight(int index)
 }
 
 using DecodedPcm = std::shared_ptr<AirVoiceDecoder::Pcm>;
+
+/** Whole seconds of ms, as a slider of a screen reader counts the note. */
+int secondsOf(qint64 ms)
+{
+    return static_cast<int>(qMax<qint64>(0, ms) / 1000);
+}
+
+/**
+ * KHANDAQ (voice knob, 29.11.2026): the wave as a screen reader hears it, a slider. Its value says
+ * where the knob stands of how long the note is ("0:12 of 0:40"); as a number it counts seconds,
+ * by steps of the arrows, and a screen reader can move it.
+ */
+class WaveAccessible : public QAccessibleWidget, public QAccessibleValueInterface
+{
+public:
+    explicit WaveAccessible(AirVoiceWave* subject)
+        : QAccessibleWidget(subject, QAccessible::Slider)
+    {
+    }
+
+    void* interface_cast(QAccessible::InterfaceType type) override
+    {
+        if (type == QAccessible::ValueInterface) {
+            return static_cast<QAccessibleValueInterface*>(this);
+        }
+        return QAccessibleWidget::interface_cast(type);
+    }
+
+    QString text(QAccessible::Text kind) const override
+    {
+        if (kind == QAccessible::Value) {
+            return wave()->valueText();
+        }
+        return QAccessibleWidget::text(kind);
+    }
+
+    QVariant currentValue() const override
+    {
+        return secondsOf(Air::VoiceSeek::positionAt(wave()->played(), wave()->length()));
+    }
+
+    void setCurrentValue(const QVariant& value) override
+    {
+        wave()->moveTo(static_cast<qint64>(std::llround(value.toDouble() * 1000.0)));
+    }
+
+    QVariant maximumValue() const override
+    {
+        return secondsOf(wave()->length());
+    }
+
+    QVariant minimumValue() const override
+    {
+        return 0;
+    }
+
+    QVariant minimumStepSize() const override
+    {
+        return secondsOf(Air::VoiceSeek::stepMs);
+    }
+
+private:
+    AirVoiceWave* wave() const
+    {
+        return static_cast<AirVoiceWave*>(widget());
+    }
+};
+
+QAccessibleInterface* waveAccessible(const QString& key, QObject* object)
+{
+    if (key != QLatin1String("AirVoiceWave")) {
+        return nullptr;
+    }
+    AirVoiceWave* const wave = qobject_cast<AirVoiceWave*>(object);
+    return wave ? new WaveAccessible(wave) : nullptr;
+}
 } // namespace
 
 // ---- AirProgressBar ----
@@ -134,6 +226,14 @@ AirVoiceWave::AirVoiceWave(QWidget* parent)
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     setFixedHeight(Size::controlSmall);
     setCursor(Qt::PointingHandCursor);
+    // KHANDAQ (voice knob, 29.11.2026): Tab brings the focus here, and the arrows move the knob; a
+    // click leaves the focus where it was, as the play button does.
+    setFocusPolicy(Qt::TabFocus);
+    static const bool spoken = []() -> bool {
+        QAccessible::installFactory(&waveAccessible);
+        return true;
+    }();
+    Q_UNUSED(spoken)
     AirPaint::followTheme(this);
 }
 
@@ -150,6 +250,59 @@ double AirVoiceWave::played() const
     return share;
 }
 
+void AirVoiceWave::setLength(qint64 value)
+{
+    lengthMs = value > 0 ? value : -1;
+}
+
+qint64 AirVoiceWave::length() const
+{
+    return lengthMs;
+}
+
+bool AirVoiceWave::isHeld() const
+{
+    return held;
+}
+
+int AirVoiceWave::knobDiameter() const
+{
+    return held ? Air::VoiceSeek::heldKnobPx : Air::VoiceSeek::knobPx;
+}
+
+QString AirVoiceWave::valueText() const
+{
+    if (lengthMs <= 0) {
+        return QString();
+    }
+    const qint64 at = Air::VoiceSeek::positionAt(share, lengthMs);
+    return AirStrings::text(Text::VoicePositionOfLength)
+        .arg(Air::clockText(at / 1000), Air::clockText(lengthMs / 1000));
+}
+
+bool AirVoiceWave::moveTo(qint64 positionMs)
+{
+    if (!isEnabled() || held || lengthMs <= 0) {
+        return false;
+    }
+    showShare(Air::VoiceSeek::shareOf(positionMs, lengthMs));
+    emit seekRequested(share);
+    tellValue();
+    return true;
+}
+
+bool AirVoiceWave::takeArrow(int key, Qt::KeyboardModifiers modifiers)
+{
+    // The arrows of the keypad carry its modifier, and those of a Mac always do.
+    if (modifiers & ~Qt::KeypadModifier) {
+        return false;
+    }
+    const int steps = Air::VoiceSeek::arrowSteps(key, layoutDirection() == Qt::RightToLeft);
+    return steps != 0
+           && moveTo(Air::VoiceSeek::stepped(Air::VoiceSeek::positionAt(share, lengthMs), steps,
+                                             lengthMs));
+}
+
 void AirVoiceWave::showShare(double value)
 {
     const double clamped = std::isfinite(value) ? qBound(0.0, value, 1.0) : 0.0;
@@ -157,51 +310,76 @@ void AirVoiceWave::showShare(double value)
         return;
     }
     share = clamped;
-    update();
+    // While a note plays the knob moves a little at every frame: the wave repaints once it has gone
+    // half a pixel, the least a screen shows.
+    const qreal track = width() - 2 * knobInset;
+    if (std::fabs(share - paintedShare) * track >= 0.5) {
+        update();
+    }
+}
+
+void AirVoiceWave::tellValue()
+{
+    if (!QAccessible::isActive()) {
+        return;
+    }
+    QAccessibleValueChangeEvent event(this, secondsOf(Air::VoiceSeek::positionAt(share, lengthMs)));
+    QAccessible::updateAccessibility(&event);
 }
 
 QSize AirVoiceWave::sizeHint() const
 {
-    const int width = static_cast<int>(std::ceil(waveBars * (Stroke::strong + Space::s2)));
+    const int width =
+        static_cast<int>(std::ceil(waveBars * (Stroke::strong + Space::s2) + 2 * knobInset));
     return QSize(width, Size::controlSmall);
 }
 
 void AirVoiceWave::paintEvent(QPaintEvent*)
 {
+    paintedShare = share;
     if (width() <= 0 || height() <= 0) {
         return;
     }
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
     painter.setPen(Qt::NoPen);
+    const qreal track = qMax<qreal>(0, width() - 2 * knobInset);
     const qreal spacing = Space::s2;
     const qreal barWidth =
-        qMax<qreal>(Stroke::strong, (width() - spacing * (waveBars - 1)) / waveBars);
+        qMax<qreal>(Stroke::strong, (track - spacing * (waveBars - 1)) / waveBars);
     const qreal step = barWidth + spacing;
-    const int playedBars = static_cast<int>(std::lround(waveBars * share));
     const bool rightToLeft = layoutDirection() == Qt::RightToLeft;
     const QColor playedColor = air().color(isEnabled() ? Color::Ink : Color::Ink3);
     const QColor restColor = air().color(isEnabled() ? Color::LineStrong : Color::Line);
+    // A bar is played once the knob has passed its middle, so the ink ends at the knob.
+    const qreal reached = share * track;
     for (int index = 0; index < waveBars; ++index) {
         const qreal barHeightPx = qMax<qreal>(Space::s2, barHeight(index) * height());
-        const int slot = rightToLeft ? waveBars - 1 - index : index;
-        const QRectF bar(slot * step, (height() - barHeightPx) / 2, barWidth, barHeightPx);
-        painter.setBrush(index < playedBars ? playedColor : restColor);
+        const qreal fromStart = index * step;
+        const qreal left =
+            rightToLeft ? width() - knobInset - fromStart - barWidth : knobInset + fromStart;
+        const QRectF bar(left, (height() - barHeightPx) / 2, barWidth, barHeightPx);
+        painter.setBrush(fromStart + barWidth / 2 <= reached ? playedColor : restColor);
         painter.drawRoundedRect(bar, barWidth / 2, barWidth / 2);
+    }
+    // The knob, over the bars, in the colour of the part played.
+    const qreal diameter = knobDiameter();
+    const QPointF centre(Air::VoiceSeek::knobX(share, width(), knobInset, rightToLeft),
+                         height() / 2.0);
+    const QRectF knob(centre.x() - diameter / 2, centre.y() - diameter / 2, diameter, diameter);
+    painter.setBrush(playedColor);
+    painter.drawEllipse(knob);
+    if (AirPaint::keyboardFocus(this)) {
+        const qreal ring = Stroke::focus + 1;
+        AirPaint::focusRing(painter, knob.adjusted(-ring, -ring, ring, ring), knob.width());
     }
 }
 
 double AirVoiceWave::shareAt(const QPoint& point) const
 {
-    if (width() <= 0) {
-        return 0.0;
-    }
-    qreal x = point.x();
     // The note runs from the start edge: the right one in Arabic.
-    if (layoutDirection() == Qt::RightToLeft) {
-        x = width() - x;
-    }
-    return qBound(0.0, x / width(), 1.0);
+    return Air::VoiceSeek::shareAt(point.x(), width(), knobInset,
+                                   layoutDirection() == Qt::RightToLeft);
 }
 
 void AirVoiceWave::mousePressEvent(QMouseEvent* event)
@@ -212,6 +390,9 @@ void AirVoiceWave::mousePressEvent(QMouseEvent* event)
     }
     held = true;
     showShare(shareAt(event->pos()));
+    // The knob grows while it is held.
+    update();
+    emit scrubbed(share);
 }
 
 void AirVoiceWave::mouseMoveEvent(QMouseEvent* event)
@@ -221,6 +402,7 @@ void AirVoiceWave::mouseMoveEvent(QMouseEvent* event)
         return;
     }
     showShare(shareAt(event->pos()));
+    emit scrubbed(share);
 }
 
 void AirVoiceWave::mouseReleaseEvent(QMouseEvent* event)
@@ -232,7 +414,32 @@ void AirVoiceWave::mouseReleaseEvent(QMouseEvent* event)
     held = false;
     // The sound moves once, where the drag ends, rather than at every step of it.
     showShare(shareAt(event->pos()));
+    update();
     emit seekRequested(share);
+    tellValue();
+}
+
+void AirVoiceWave::keyPressEvent(QKeyEvent* event)
+{
+    if (!takeArrow(event->key(), event->modifiers())) {
+        QWidget::keyPressEvent(event);
+    }
+}
+
+void AirVoiceWave::changeEvent(QEvent* event)
+{
+    QWidget::changeEvent(event);
+    if (event->type() != QEvent::EnabledChange) {
+        return;
+    }
+    // A note that is not here does not move: no pointer of what moves, and no drag goes on.
+    if (isEnabled()) {
+        setCursor(Qt::PointingHandCursor);
+    } else {
+        unsetCursor();
+        held = false;
+    }
+    update();
 }
 
 // ---- AirVoicePlayer ----
@@ -300,6 +507,18 @@ void AirVoicePlayer::seek(const QString& path, double share)
         pendingShare = clamped;
         read(path);
     }
+    emit changed(path);
+}
+
+void AirVoicePlayer::place(const QString& path, qint64 ms)
+{
+    select(path);
+    // A note on its way from the disk stays paused once read (onRead).
+    wanted = false;
+    pendingShare = -1;
+    silence();
+    const qint64 length = pcm ? pcm->lengthMs() : -1;
+    offsetMs = qMax<qint64>(0, length > 0 ? qMin(ms, length) : ms);
     emit changed(path);
 }
 
@@ -517,11 +736,16 @@ AirVoiceNote::AirVoiceNote(QWidget* parent)
             emit listenRequested();
         }
     });
-    connect(wave, &AirVoiceWave::seekRequested, this, [this](double share) {
-        if (here) {
-            AirVoicePlayer::instance().seek(path, share);
-        }
-    });
+    // KHANDAQ (voice knob, 29.11.2026): while the knob is dragged the time says where it is; let
+    // go, the note goes on from there, or stands there paused (seekTo).
+    connect(wave, &AirVoiceWave::scrubbed, this,
+            static_cast<void (AirVoiceNote::*)()>(&AirVoiceNote::refresh));
+    connect(wave, &AirVoiceWave::seekRequested, this, &AirVoiceNote::seekTo);
+    // With the focus on the play button the arrows move the note too.
+    button->installEventFilter(this);
+    frames = new QTimer(this);
+    frames->setInterval(frameMs);
+    connect(frames, &QTimer::timeout, this, &AirVoiceNote::followSound);
     AirVoicePlayer& player = AirVoicePlayer::instance();
     connect(&player, &AirVoicePlayer::changed, this,
             static_cast<void (AirVoiceNote::*)(const QString&)>(&AirVoiceNote::refresh));
@@ -553,6 +777,53 @@ QString AirVoiceNote::spokenText() const
     return AirStrings::text(Text::FileNameAndSize).arg(AirStrings::text(Text::VoiceNote), time->text());
 }
 
+bool AirVoiceNote::isSeeking() const
+{
+    return wave->isHeld();
+}
+
+bool AirVoiceNote::eventFilter(QObject* watched, QEvent* event)
+{
+    if (watched == button && event->type() == QEvent::KeyPress) {
+        const auto* const key = static_cast<QKeyEvent*>(event);
+        if (wave->takeArrow(key->key(), key->modifiers())) {
+            return true;
+        }
+    }
+    return QWidget::eventFilter(watched, event);
+}
+
+qint64 AirVoiceNote::knownLength() const
+{
+    const qint64 length = AirVoicePlayer::instance().lengthMs(path);
+    return length > 0 ? length : headerLengthMs;
+}
+
+void AirVoiceNote::seekTo(double share)
+{
+    if (!here) {
+        return;
+    }
+    AirVoicePlayer& player = AirVoicePlayer::instance();
+    const qint64 length = knownLength();
+    if (player.isPlaying(path) || length <= 0) {
+        // A note whose length is not known yet has no time to stand at: it plays from the share.
+        player.seek(path, share);
+    } else {
+        player.place(path, Air::VoiceSeek::positionAt(share, length));
+    }
+}
+
+void AirVoiceNote::followSound()
+{
+    const AirVoicePlayer& player = AirVoicePlayer::instance();
+    if (!here || !player.isPlaying(path)) {
+        frames->stop();
+        return;
+    }
+    wave->setPlayed(Air::VoiceSeek::shareOf(player.positionMs(path), knownLength()));
+}
+
 void AirVoiceNote::restyle()
 {
     time->setFont(air().font(TextRole::Caption));
@@ -562,6 +833,8 @@ void AirVoiceNote::restyle()
 
 void AirVoiceNote::retranslate()
 {
+    // KHANDAQ (voice knob, 29.11.2026): a screen reader hears the wave as the slider of the note.
+    wave->setAccessibleName(AirStrings::text(Text::VoiceNote));
     refresh();
 }
 
@@ -584,16 +857,24 @@ void AirVoiceNote::refresh()
     button->setEnabled(here || fetchable);
     wave->setEnabled(here);
 
-    qint64 length = player.lengthMs(path);
-    if (length <= 0) {
-        length = headerLengthMs;
-    }
+    const qint64 length = knownLength();
+    wave->setLength(length);
     const qint64 position = player.positionMs(path);
-    wave->setPlayed(length > 0 ? static_cast<double>(position) / static_cast<double>(length) : 0.0);
-    // At rest the length of the note, while it plays the time played so far. A note whose length
-    // is not known yet, as one not here, says its size instead of "0:00".
+    wave->setPlayed(Air::VoiceSeek::shareOf(position, length));
+    // KHANDAQ (voice knob, 29.11.2026): while the note plays the knob goes with the sound at every
+    // frame (followSound), not only at every tick of the player.
+    if (playing && !frames->isActive()) {
+        frames->start();
+    } else if (!playing) {
+        frames->stop();
+    }
+    // At rest the length of the note, while it plays the time played so far, and while the knob
+    // is dragged the time where it is. A note whose length is not known yet, as one not here, says
+    // its size instead of "0:00".
     QString words;
-    if (playing) {
+    if (wave->isHeld() && length > 0) {
+        words = Air::clockText(Air::VoiceSeek::positionAt(wave->played(), length) / 1000);
+    } else if (playing) {
         words = Air::clockText(position / 1000);
     } else if (length > 0 || sizeText.isEmpty()) {
         words = Air::clockText(qMax<qint64>(0, length) / 1000);

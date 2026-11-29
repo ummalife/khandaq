@@ -513,6 +513,7 @@ enum class Text
     VoiceLimitSent,
     VoiceListen,
     VoicePause,
+    VoicePositionOfLength,
     VoiceFailedTitle,
     TryAgain,
     Ok,

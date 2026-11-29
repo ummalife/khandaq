@@ -2,6 +2,8 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import AVFoundation
+import AVKit
 import QuickLook
 import XCTest
 @testable import Antidote
@@ -205,6 +207,47 @@ class MediaScreensSnapshotTest: SnapshotBaseTest {
         XCTAssertFalse(videoEdit.isEnabled, "a video offers the editing of a photo")
     }
 
+    /// KHANDAQ (inbox #58): the play mark over a video before it is sent is a button that plays the video, in the
+    /// player screen of the app, as the gallery plays one; the mark was a picture that took no tap. A photo shows
+    /// no mark, and a video whose copy is gone opens nothing.
+    func testTheVideoBeforeSendingPlaysFromItsMark() throws {
+        let photo = MediaSendPreviewController(items: [.image(MediaScreensSnapshotTest.photo(), fileName: "north-exit.jpg")])
+        host(photo)
+        XCTAssertNotEqual(photo.view.buttons.first { $0.accessibilityIdentifier == "media.preview.play" }?.isHidden, false,
+                          "a photo shows the play mark")
+
+        let clip = FileManager.default.temporaryDirectory.appendingPathComponent("media-screens-play-\(UUID().uuidString).mov")
+        try Data(repeating: 1, count: 16).write(to: clip)
+        defer {
+            try? FileManager.default.removeItem(at: clip)
+        }
+        let controller = MediaSendPreviewController(items: [.video(clip, fileName: "clip.mov")])
+        // On the screen of the app: the player is presented over the preview.
+        _ = try hostOnScreen(controller)
+        assertEveryControlIsAnIconWithAName(in: controller.view)
+        let play = try XCTUnwrap(controller.view.buttons.first { $0.accessibilityIdentifier == "media.preview.play" },
+                                 "the play mark of the video is not a button")
+        XCTAssertFalse(play.isHidden, "the video shows no play mark")
+        XCTAssertEqual(play.accessibilityLabel, String(localized: "air_media_play_video"))
+
+        play.sendActions(for: .touchUpInside)
+        // Until the player is up and its presentation is over.
+        runMainLoop { controller.presentedViewController != nil && controller.transitionCoordinator == nil }
+        let player = try XCTUnwrap(controller.presentedViewController as? AVPlayerViewController, "the video does not play")
+        XCTAssertEqual((player.player?.currentItem?.asset as? AVURLAsset)?.url, clip, "another video plays")
+
+        // Its close comes back to the preview, with the video still there to send.
+        player.dismiss(animated: false)
+        runMainLoop { controller.presentedViewController == nil }
+        XCTAssertNil(controller.presentedViewController)
+        XCTAssertEqual(controller.items.count, 1)
+
+        try FileManager.default.removeItem(at: clip)
+        play.sendActions(for: .touchUpInside)
+        runMainLoop(for: 0.3) { controller.presentedViewController != nil }
+        XCTAssertNil(controller.presentedViewController, "a video that is gone opened the player")
+    }
+
     /// KHANDAQ (tester 8264/8265): the words of the pencil's menu and of "Add" in every language the app ships.
     func testTheWordsOfEditAndAddAreInEveryLanguage() {
         assertTranslated(["media_send_add_more", "media_edit_crop", "media_edit_markup"])
@@ -351,6 +394,14 @@ class MediaScreensSnapshotTest: SnapshotBaseTest {
     private func type(_ text: String, into field: UITextView) {
         if field.delegate?.textView?(field, shouldChangeTextIn: field.selectedRange, replacementText: text) ?? true {
             field.insertText(text)
+        }
+    }
+
+    /// Lets the main loop run until `done` holds, for `seconds` at most.
+    private func runMainLoop(for seconds: TimeInterval = 10, until done: () -> Bool) {
+        let deadline = Date().addingTimeInterval(seconds)
+        while !done() && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
         }
     }
 

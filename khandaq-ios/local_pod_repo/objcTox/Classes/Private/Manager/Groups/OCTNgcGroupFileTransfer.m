@@ -511,11 +511,16 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     // kilobytes as much as a video. Look it up here, before the hop: only a SINGLE or a BEGIN stores a file.
     NSString *directory = nil;
     NSSet<NSString *> *namesInUse = nil;
+    // KHANDAQ (inbox #77): and when the offer came, for its row. A text its sender sends right after the offer (the
+    // caption of a photo, Android since #281, the desktop since #323) has its callback queued on the main thread before
+    // the hop below comes back, and was stored first: older than its photo, above it and on its own.
+    NSTimeInterval offeredAt = 0;
 
     if (pkt == kOCTNgcPktFileSingle || pkt == kOCTNgcPktFileBegin) {
         directory = self.incomingFilesDirectoryBlock(groupNumber) ?: @"";
         NSSet<NSString *> *(^namesInUseBlock)(uint32_t) = self.incomingFileNamesInUseBlock;
         namesInUse = namesInUseBlock ? namesInUseBlock(groupNumber) : nil;
+        offeredAt = [[NSDate date] timeIntervalSince1970];
     }
 
     // KHANDAQ (audit): the Single/Chunk handlers do synchronous file I/O (writeToFile:) that would jank
@@ -530,7 +535,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                          peerPublicKeyHex:peerPublicKeyHex
                                                      data:data
                                                 directory:directory
-                                               namesInUse:namesInUse];
+                                               namesInUse:namesInUse
+                                                offeredAt:offeredAt];
                 break;
             case kOCTNgcPktFileBegin:
                 [self handleIncomingBeginWithGroupNumber:groupNumber
@@ -538,7 +544,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                         peerPublicKeyHex:peerPublicKeyHex
                                                     data:data
                                                directory:directory
-                                              namesInUse:namesInUse];
+                                              namesInUse:namesInUse
+                                               offeredAt:offeredAt];
                 break;
             case kOCTNgcPktFileChunk:
                 [self handleIncomingChunkWithGroupNumber:groupNumber
@@ -917,6 +924,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                        data:(NSData *)data
                                   directory:(NSString *)directory
                                  namesInUse:(NSSet<NSString *> *)namesInUse
+                                  offeredAt:(NSTimeInterval)offeredAt
 {
     if (data.length <= kOCTNgcSingleFileHeader || data.length > kOCTNgcMaxPacketSize) {
         return;
@@ -955,7 +963,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                    fileName:[localName lastPathComponent]
                                    filePath:localName
                                    fileSize:fileSize
-                                   msgIdHex:msgIdHex];
+                                   msgIdHex:msgIdHex
+                                  offeredAt:offeredAt];
 }
 
 // KHANDAQ (0.2.56): the complete block writes the file's row in the Realm, which lives on the main thread.
@@ -968,11 +977,12 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                  filePath:(NSString *)filePath
                                  fileSize:(uint64_t)fileSize
                                  msgIdHex:(NSString *)msgIdHex
+                                offeredAt:(NSTimeInterval)offeredAt
 {
     OCTNgcGroupFileTransferIncomingFileBlock completeBlock = self.incomingCompleteBlock;
 
     dispatch_async(dispatch_get_main_queue(), ^{
-        completeBlock(groupNumber, peerId, peerPublicKeyHex, fileName, filePath, fileSize, msgIdHex);
+        completeBlock(groupNumber, peerId, peerPublicKeyHex, fileName, filePath, fileSize, msgIdHex, offeredAt);
     });
 }
 
@@ -982,6 +992,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                       data:(NSData *)data
                                  directory:(NSString *)directory
                                 namesInUse:(NSSet<NSString *> *)namesInUse
+                                 offeredAt:(NSTimeInterval)offeredAt
 {
     if (data.length < kOCTNgcFileBeginHeader) {
         return;
@@ -1119,7 +1130,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                     displayName,
                                     assembly.outPath,
                                     assembly.totalSize,
-                                    msgIdHex);
+                                    msgIdHex,
+                                    offeredAt);
         });
     }
 }
@@ -1272,7 +1284,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                        fileName:displayName
                                        filePath:assembly.outPath
                                        fileSize:assembly.totalSize
-                                       msgIdHex:msgIdHex];
+                                       msgIdHex:msgIdHex
+                                      offeredAt:0];
     }
 }
 

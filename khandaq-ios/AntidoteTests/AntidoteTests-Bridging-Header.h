@@ -163,8 +163,8 @@
 @property (atomic, copy, nullable) BOOL (^sendPrivatePacketBlock)(uint32_t groupNumber, uint32_t peerId, NSData *_Nonnull packet, NSError *_Nullable *_Nullable error);
 - (nonnull instancetype)initWithSendPacketBlock:(nonnull BOOL (^)(uint32_t groupNumber, NSData *_Nonnull packet, NSError *_Nullable *_Nullable error))sendPacketBlock
                          incomingFilesDirectory:(nonnull NSString *_Nonnull (^)(uint32_t groupNumber))incomingFilesDirectoryBlock
-                             incomingBeginBlock:(nullable void (^)(uint32_t groupNumber, uint32_t peerId, NSString *_Nullable senderPublicKeyHex, NSString *_Nonnull fileName, NSString *_Nonnull filePath, uint64_t fileSize, NSString *_Nonnull msgIdHex))incomingBeginBlock
-                          incomingCompleteBlock:(nonnull void (^)(uint32_t groupNumber, uint32_t peerId, NSString *_Nullable senderPublicKeyHex, NSString *_Nonnull fileName, NSString *_Nonnull filePath, uint64_t fileSize, NSString *_Nonnull msgIdHex))incomingCompleteBlock
+                             incomingBeginBlock:(nullable void (^)(uint32_t groupNumber, uint32_t peerId, NSString *_Nullable senderPublicKeyHex, NSString *_Nonnull fileName, NSString *_Nonnull filePath, uint64_t fileSize, NSString *_Nonnull msgIdHex, NSTimeInterval offeredAt))incomingBeginBlock
+                          incomingCompleteBlock:(nonnull void (^)(uint32_t groupNumber, uint32_t peerId, NSString *_Nullable senderPublicKeyHex, NSString *_Nonnull fileName, NSString *_Nonnull filePath, uint64_t fileSize, NSString *_Nonnull msgIdHex, NSTimeInterval offeredAt))incomingCompleteBlock
                           transferProgressBlock:(nullable void (^)(uint32_t groupNumber, NSString *_Nonnull msgIdHex, float progress))transferProgressBlock;
 - (void)handleIncomingPacketWithGroupNumber:(uint32_t)groupNumber
                                      peerId:(uint32_t)peerId
@@ -377,6 +377,16 @@ partMessage:(NSString *)partMessage;
 - (void)handleGroupLeaveNoticeWithTox:(id)tox groupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId;
 // 29.11.2026 (inbox #50): and a join, which makes a member we removed a member again.
 - (void)tox:(id)tox groupPeerJoinWithGroupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId;
+// 29.11.2026 (inbox #77): a member's text and a member's packet to the group, as the callbacks of toxcore hand them over on
+// the main thread.
+- (void)tox:(id)tox groupMessage:(NSString *)message
+       type:(OCTToxMessageType)type
+groupNumber:(OCTToxGroupNumber)groupNumber
+     peerId:(uint32_t)peerId
+  messageId:(uint32_t)messageId;
+- (void)tox:(id)tox groupCustomPacketWithGroupNumber:(OCTToxGroupNumber)groupNumber
+     peerId:(uint32_t)peerId
+       data:(NSData *)data;
 // 29.11.2026 (inbox #50): the members of the group as a wake for a text or a file of ours sees them.
 - (nullable NSString *)groupWakeMembersOfChat:(nonnull OCTChat *)chat
                                   groupNumber:(OCTToxGroupNumber)groupNumber

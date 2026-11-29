@@ -28,6 +28,9 @@ final class GroupFileFromDesktopTests: XCTestCase {
     }
 
     private var incoming: URL!
+    private var bed: GroupTestBed?
+    private var dataSource: MemberPacketsDataSource?
+    private var groups: OCTSubmanagerGroupsImpl?
 
     override func setUpWithError() throws {
         try super.setUpWithError()
@@ -37,6 +40,10 @@ final class GroupFileFromDesktopTests: XCTestCase {
     }
 
     override func tearDownWithError() throws {
+        groups = nil
+        dataSource = nil
+        bed?.remove()
+        bed = nil
         try? FileManager.default.removeItem(at: incoming)
         try super.tearDownWithError()
     }
@@ -67,10 +74,10 @@ final class GroupFileFromDesktopTests: XCTestCase {
                 return true
             },
             incomingFilesDirectory: { _ in directory },
-            incomingBegin: { _, _, _, fileName, _, _, _ in
+            incomingBegin: { _, _, _, fileName, _, _, _, _ in
                 begun.append(fileName)
             },
-            incomingComplete: { _, _, sender, fileName, filePath, fileSize, msgIdHex in
+            incomingComplete: { _, _, sender, fileName, filePath, fileSize, msgIdHex, _ in
                 arrivals.append(Arrival(name: fileName, path: filePath, size: fileSize, msgIdHex: msgIdHex,
                                         sender: sender))
                 arrived.fulfill()
@@ -101,6 +108,96 @@ final class GroupFileFromDesktopTests: XCTestCase {
         }
         // Every chunk came: nothing of the photo was asked for again.
         XCTAssertEqual(packetsSent, 0)
+    }
+
+    // MARK: - The caption of a member's photo
+
+    /// KHANDAQ (inbox #77): Android (since #281) and the desktop (#323) send a photo with a caption as the photo's offer, its
+    /// BEGIN or its one packet, and the caption right after it, a text of its own; each app reads a text of the photo's
+    /// author 0 to 5 s after the photo as its caption (ChatGroupController.isCaption, ChatCaptionHelper on Android,
+    /// Air::isCaption on the desktop). The callbacks of the two run one after the other on the main thread, the caption's
+    /// before the offer has gone through the transfer's queue, and the photo's row was written only once it had: after the
+    /// caption's. The caption was older than its photo, above it and on its own (Khandaq Community, iPhone 1.4.34: the
+    /// text, then the photo, both at 22:27).
+    func testTheCaptionOfAPhotoInChunksStaysUnderThePhoto() throws {
+        let photo = Self.content(count: 37001, multiplier: 31, offset: 11, modulus: 251)
+        try assertTheCaptionStaysUnderThePhoto(named: "photo.jpg", packets: Self.packets(name: "photo.jpg", data: photo))
+    }
+
+    func testTheCaptionOfAPhotoOfOnePacketStaysUnderThePhoto() throws {
+        let photo = Self.content(count: 4096, multiplier: 7, offset: 3, modulus: 256)
+        try assertTheCaptionStaysUnderThePhoto(named: "small.jpg", packets: Self.packets(name: "small.jpg", data: photo))
+    }
+
+    /// The packets of `name` and its caption through the groups submanager of the app, as toxcore hands them over when one
+    /// of its runs brings the offer and the caption: the offer's callback, the caption's, then the chunks.
+    private func assertTheCaptionStaysUnderThePhoto(named name: String, packets: [Data]) throws {
+        let bed = try GroupTestBed(peerName: "This phone")
+        self.bed = bed
+        let member = MembersTox.Peer(peerId: 1, key: Self.desktopKey, name: "Member", role: .user, online: true)
+        let tox = MembersTox(real: bed.tox, selfKey: String(repeating: "5E", count: 32), peers: [member])
+        let dataSource = MemberPacketsDataSource(tox: tox, realmManager: bed.realmManager, folder: incoming.path)
+        let groups = try GroupTestBed.appClass("OCTSubmanagerGroupsImpl", as: OCTSubmanagerGroupsImpl.Type.self).init()
+        // The data source is weak: the test keeps it.
+        groups.setValue(dataSource, forKey: "dataSource")
+        self.dataSource = dataSource
+        self.groups = groups
+
+        let caption = "From the trip"
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: member.peerId, data: packets[0])
+        groups.tox(tox, groupMessage: caption, type: .normal, groupNumber: bed.group, peerId: member.peerId, messageId: 0)
+        for packet in packets.dropFirst() {
+            groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: member.peerId, data: packet)
+        }
+
+        let deadline = Date().addingTimeInterval(15)
+        var rows = try entries(in: bed)
+        while !rows.contains(where: { $0.isReadyFile }), Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+            rows = try entries(in: bed)
+        }
+
+        XCTAssertEqual(rows.map { $0.name }, [name, caption], "\(name): the caption is not the entry right after its photo")
+        guard let photoRow = rows.first(where: { $0.name == name }),
+              let captionRow = rows.first(where: { $0.name == caption }) else {
+            XCTFail("\(name): the photo or its caption has no entry")
+            return
+        }
+        XCTAssertTrue(photoRow.isReadyFile, "\(name) did not come whole")
+        let delta = captionRow.at - photoRow.at
+        XCTAssertTrue(delta >= 0 && delta <= 5, "\(name): the caption came \(delta) s after its photo, not 0 to 5 s")
+        XCTAssertEqual(captionRow.senderPeerId, photoRow.senderPeerId, "\(name): the caption is not of the photo's author")
+    }
+
+    private struct Entry {
+        let name: String
+        let at: TimeInterval
+        let senderPeerId: UInt32
+        let isReadyFile: Bool
+    }
+
+    /// The entries of the bed's group as its conversation lists them: in the chat's order (sortTimestamp, then
+    /// dateInterval), the oldest first; a text by its words, a file by its name.
+    private func entries(in bed: GroupTestBed) throws -> [Entry] {
+        let messageClass = try GroupTestBed.appClass("OCTMessageAbstract", as: AnyClass.self)
+        let chatOrder = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self)
+            .chatOrderSortDescriptors(ascending: true)
+        let messages = bed.realmManager.objects(with: messageClass,
+                                                predicate: NSPredicate(format: "chatUniqueIdentifier == %@ AND groupSystemMessage == NO",
+                                                                       bed.chat.uniqueIdentifier))
+            .sortedResults(using: chatOrder)
+        return (0..<messages.count).compactMap { index -> Entry? in
+            guard let message = messages.object(at: index) as? NSObject else {
+                return nil
+            }
+            let fileType = (message.value(forKeyPath: "messageFile.fileType") as? NSNumber)?.intValue
+            return Entry(name: message.value(forKeyPath: "messageText.text") as? String
+                             ?? message.value(forKeyPath: "messageFile.fileName") as? String
+                             ?? "?",
+                         at: (message.value(forKey: "dateInterval") as? NSNumber)?.doubleValue ?? 0,
+                         senderPeerId: (message.value(forKey: "groupSenderPeerId") as? NSNumber)?.uint32Value ?? 0,
+                         isReadyFile: fileType == OCTMessageFileType.ready.rawValue)
+        }
     }
 
     /// The TRIfA layout: magic 66 77 88 11 34 35, version 01, the type, the file id; then for 0x11 the create time
@@ -152,5 +249,82 @@ final class GroupFileFromDesktopTests: XCTestCase {
 
     private static func sha256Hex(_ data: Data) -> String {
         return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+/// What the groups submanager asks its manager for while a member's packets and texts come in (OCTSubmanagerDataSource),
+/// with the stand-in for Tox and a folder of the test's own for the files of the group.
+private final class MemberPacketsDataSource: NSObject {
+    private let tox: MembersTox
+    private let realmManager: OCTRealmManager
+    private let fileStorage: GroupFilesFolder
+    private let notificationCenter = NotificationCenter()
+
+    init(tox: MembersTox, realmManager: OCTRealmManager, folder: String) {
+        self.tox = tox
+        self.realmManager = realmManager
+        self.fileStorage = GroupFilesFolder(path: folder)
+        super.init()
+    }
+
+    @objc func managerGetTox() -> NSObject {
+        return tox
+    }
+
+    @objc func managerIsToxConnected() -> Bool {
+        return false
+    }
+
+    @objc func managerSaveTox() {
+    }
+
+    @objc func managerGetRealmManager() -> OCTRealmManager {
+        return realmManager
+    }
+
+    @objc func managerGetNotificationCenter() -> NotificationCenter {
+        return notificationCenter
+    }
+
+    @objc func managerUseFauxOfflineMessaging() -> Bool {
+        return false
+    }
+
+    @objc func managerGetChats() -> NSObject? {
+        return nil
+    }
+
+    @objc func managerGetFriends() -> NSObject? {
+        return nil
+    }
+
+    @objc func managerGetFiles() -> NSObject? {
+        return nil
+    }
+
+    @objc func managerGetFileStorage() -> NSObject {
+        return fileStorage
+    }
+}
+
+/// The folders of OCTFileStorageProtocol the files of a group use, all in one folder of the test.
+private final class GroupFilesFolder: NSObject {
+    private let path: String
+
+    init(path: String) {
+        self.path = path
+        super.init()
+    }
+
+    @objc var pathForDownloadedFilesDirectory: String {
+        return path
+    }
+
+    @objc var pathForUploadedFilesDirectory: String {
+        return path
+    }
+
+    @objc var pathForTemporaryFilesDirectory: String {
+        return path
     }
 }

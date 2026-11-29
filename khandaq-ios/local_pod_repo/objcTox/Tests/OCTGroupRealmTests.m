@@ -1446,7 +1446,8 @@ static NSString *const kGroupRealmTestsGoneKeyHex = @"5D4C3B2A190807F6E5D4C3B2A1
         return @"";
     } incomingBeginBlock:nil
       incomingCompleteBlock:^(uint32_t groupNumber, uint32_t peerId, NSString *senderPublicKeyHex,
-                              NSString *fileName, NSString *filePath, uint64_t fileSize, NSString *msgIdHex) {
+                              NSString *fileName, NSString *filePath, uint64_t fileSize, NSString *msgIdHex,
+                              NSTimeInterval offeredAt) {
     } transferProgressBlock:nil];
 
     transfer.sentFileLookupBlock = ^(uint32_t groupNumber, NSString *msgIdHex, void (^reply)(NSString *)) {
@@ -1546,7 +1547,8 @@ static NSString *const kGroupRealmTestsGoneKeyHex = @"5D4C3B2A190807F6E5D4C3B2A1
     } incomingFilesDirectory:^NSString *(uint32_t groupNumber) {
         return chatFor(@"directory", groupNumber) ? directory : @"";
     } incomingBeginBlock:^(uint32_t groupNumber, uint32_t peerId, NSString *senderPublicKeyHex,
-                           NSString *fileName, NSString *filePath, uint64_t fileSize, NSString *msgIdHex) {
+                           NSString *fileName, NSString *filePath, uint64_t fileSize, NSString *msgIdHex,
+                           NSTimeInterval offeredAt) {
         OCTChat *chat = chatFor(@"begin", groupNumber);
 
         if (chat) {
@@ -1562,7 +1564,8 @@ static NSString *const kGroupRealmTestsGoneKeyHex = @"5D4C3B2A190807F6E5D4C3B2A1
             note(begins, fileName);
         }
     } incomingCompleteBlock:^(uint32_t groupNumber, uint32_t peerId, NSString *senderPublicKeyHex,
-                              NSString *fileName, NSString *filePath, uint64_t fileSize, NSString *msgIdHex) {
+                              NSString *fileName, NSString *filePath, uint64_t fileSize, NSString *msgIdHex,
+                              NSTimeInterval offeredAt) {
         OCTChat *chat = chatFor(@"complete", groupNumber);
 
         if (chat && ! [realmManager markGroupIncomingFileReadyInChat:chat

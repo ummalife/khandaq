@@ -3368,6 +3368,16 @@
         <translation>“忙碌”时也播放声音</translation>
     </message>
     <message>
+        <source>Sounds in chat</source>
+        <comment>Settings, Notifications: switch; the drop when a message is sent, and when one comes into the chat that is open</comment>
+        <translation>聊天中的声音</translation>
+    </message>
+    <message>
+        <source>A sound when you send or receive a message in an open chat</source>
+        <comment>Settings, Notifications: under Sounds in chat</comment>
+        <translation>在已打开的聊天中发送或收到消息时播放声音</translation>
+    </message>
+    <message>
         <source>Groups</source>
         <comment>Settings, Notifications: group of the rows about group chats</comment>
         <translation>群组</translation>

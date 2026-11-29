@@ -830,6 +830,7 @@ void ChatForm::sendLocalFiles(const QStringList& paths)
     QStringList refusals;
     // KHANDAQ (28.11.2026): the reply that waits goes with the first file that goes.
     QString replyHeader = fileReplyHeader();
+    bool sentAny = false;
     for (const QString& path : paths) {
         QFile file(path);
         const QString fileName = QFileInfo(path).fileName();
@@ -858,10 +859,15 @@ void ChatForm::sendLocalFiles(const QStringList& paths)
         }
         core.getCoreFile()->sendFile(f->getId(), fileName, path, filesize, QByteArray(),
                                      replyHeader);
+        sentAny = true;
         if (!replyHeader.isEmpty()) {
             replyHeader.clear();
             fileReplySent();
         }
+    }
+    // KHANDAQ (sounds, 29.11.2026): the files chosen at once are one send.
+    if (sentAny) {
+        personSent();
     }
     if (!refusals.isEmpty()) {
         refusals.removeDuplicates();
@@ -907,6 +913,7 @@ void ChatForm::onAvStart(uint32_t friendId, bool video)
     }
 
     emit stopNotification();
+    emit callConnectedNotification();
     startCounter();
     callBand->setPhase(AirCallBand::Phase::Active, Air::shortName(f->getDisplayedName()));
     updateCallButtons();
@@ -923,11 +930,11 @@ void ChatForm::onAvEnd(uint32_t friendId, bool error)
         netcam->showNormal();
     }
 
-    emit stopNotification();
-    emit endCallNotification();
     // One entry says how the call went: its length once answered, else missed or no answer.
     const bool answered = callDurationTimer != nullptr;
     const AirCallBand::Phase phase = callBand->phase();
+    emit stopNotification();
+    emit endCallNotification(answered, phase == AirCallBand::Phase::Outgoing);
     if (answered || phase == AirCallBand::Phase::Incoming || phase == AirCallBand::Phase::Outgoing) {
         recordCall(answered, error);
     }
@@ -1046,6 +1053,8 @@ void ChatForm::placeCall(bool video)
             // toxav knew before the list did: the same offer as for someone shown offline.
             askToWait(video);
         } else {
+            // KHANDAQ (sounds, 29.11.2026): our call failed, which call_ended says as well.
+            emit endCallNotification(false, true);
             showCallFailure(this, false, error, Air::shortName(f->getDisplayedName()));
         }
         updateCallButtons();

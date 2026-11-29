@@ -554,6 +554,8 @@ void TestCore::msgv3_text_comes_with_its_words_and_id()
     QCOMPARE(bobMessages[0][1].toString(), words);
     QCOMPARE(bobMessages[0][2].toBool(), false);
     QCOMPARE(bobMessages[0][3].toByteArray(), id);
+    // KHANDAQ (sounds, 29.11.2026): and the time it was written.
+    QCOMPARE(bobMessages[0][4].toUInt(), 1700000000u);
 
     // A text without an id arrives without one.
     const QString reply{QStringLiteral("plain reply")};
@@ -562,6 +564,7 @@ void TestCore::msgv3_text_comes_with_its_words_and_id()
     QCOMPARE(aliceMessages.count(), 1);
     QCOMPARE(aliceMessages[0][1].toString(), reply);
     QVERIFY(aliceMessages[0][3].toByteArray().isEmpty());
+    QCOMPARE(aliceMessages[0][4].toUInt(), 0u);
 
     // The receipt of the msgV3 receipt comes before that of the reply, which went after it.
     QTRY_VERIFY_WITH_TIMEOUT(!bobReceipts.isEmpty(), connected_message_wait);

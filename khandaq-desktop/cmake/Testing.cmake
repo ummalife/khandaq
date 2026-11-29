@@ -113,6 +113,10 @@ auto_test(model airreply "" "")
 # KHANDAQ (28.11.2026): the message the quote of a reply names, as on the phones.
 auto_test(model airreplytarget "" "")
 auto_test(model airseenreceipts "" "")
+# KHANDAQ (sounds, 29.11.2026): which sound of docs/SOUNDS.md plays, by every rule there, and
+# that every one of them is in the resources.
+auto_test(model airsounds "" "")
+auto_test(audio audiosounds "" "")
 auto_test(model airstart "" "")
 # KHANDAQ (parity 28.11.2026): two tiny H.264 videos, the first pictures of which an entry shows.
 auto_test(model airvideoframe "test/model/fixtures/videos.qrc" "")

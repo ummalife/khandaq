@@ -67,6 +67,8 @@ private slots:
     void aNewSettingOpensNoWindowOnAMessage();
     void aSettingFromBeforeOpensNoWindowOnAMessage();
     void openingTheWindowOnAMessageIsKeptOnceChosen();
+    void soundsInChatStartOn();
+    void soundsInChatOffIsKept();
 
 private:
     QString iniPath() const;
@@ -138,6 +140,40 @@ void TestSettings::openingTheWindowOnAMessageIsKeptOnceChosen()
     }
     Settings again(messages);
     QVERIFY(again.getShowWindow());
+}
+
+void TestSettings::soundsInChatStartOn()
+{
+    // KHANDAQ (sounds, 29.11.2026): on for a new profile and for one from before the switch.
+    {
+        Settings settings(messages);
+        QVERIFY(settings.getInChatSounds());
+    }
+    QFile::remove(iniPath());
+    writeIni(QStringLiteral("General"), QStringLiteral("notifySound"), true);
+    Settings before(messages);
+    QVERIFY(before.getInChatSounds());
+}
+
+void TestSettings::soundsInChatOffIsKept()
+{
+    {
+        Settings settings(messages);
+        QSignalSpy changed(&settings, &Settings::inChatSoundsChanged);
+        settings.setInChatSounds(false);
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(changed.at(0).at(0).toBool(), false);
+        // The same value again changes nothing.
+        settings.setInChatSounds(false);
+        QCOMPARE(changed.count(), 1);
+        settings.saveGlobal();
+    }
+    {
+        const QSettings ini(iniPath(), QSettings::IniFormat);
+        QCOMPARE(ini.value(QStringLiteral("General/inChatSounds")).toBool(), false);
+    }
+    Settings again(messages);
+    QVERIFY(!again.getInChatSounds());
 }
 
 int main(int argc, char* argv[])

@@ -205,6 +205,7 @@ signals:
     void makeToxPortableChanged(bool enabled);
     void busySoundChanged(bool enabled);
     void notifySoundChanged(bool enabled);
+    void inChatSoundsChanged(bool enabled);
     void notifyHideChanged(bool enabled);
     void groupAlwaysNotifyChanged(bool enabled);
     void translationChanged(const QString& translation);
@@ -358,6 +359,13 @@ public:
 
     bool getBusySound() const override;
     void setBusySound(bool newValue) override;
+
+    /**
+     * KHANDAQ (sounds, 29.11.2026): Sounds in chat, on by default: message_in and message_out of
+     * docs/SOUNDS.md, under Sound in Settings, Notifications.
+     */
+    bool getInChatSounds() const;
+    void setInChatSounds(bool newValue);
 
     bool getGroupAlwaysNotify() const override;
     void setGroupAlwaysNotify(bool newValue) override;
@@ -692,6 +700,7 @@ private:
     bool notifySound;
     bool notifyHide;
     bool busySound;
+    bool inChatSounds;
     bool groupAlwaysNotify;
     bool nameColors;
 

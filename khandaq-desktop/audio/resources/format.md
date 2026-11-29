@@ -1,17 +1,23 @@
-To keep sounds consistent a sound file should follow the parameters listed
-below.
+These are Khandaq's event sounds, one file per sound of
+[`docs/SOUNDS.md`](../../../docs/SOUNDS.md), which says when each one plays. Do not edit
+them here: they are copies of the masters in [`brand/sounds/`](../../../brand/sounds/README.md),
+which also says where the sounds come from.
 
 # Format
 
-Internally qTox needs PCM with signed 16Bit integers and a samplerate of
-48kHz and one channel (mono).
+The audio backend plays PCM with signed 16-bit integers, little endian, at a sample rate of
+48 kHz and one channel (mono), with no header.
 
-You can use ffmpeg to create those files as follows:
+# Making them
+
+`scripts/build-sounds.py` builds the masters and writes these copies from them, named
+`khandaq_<sound>.s16le.pcm`:
 ```
-ffmpeg -i notification.wav -f s16le -acodec pcm_s16le -ac 1 -ar 48000 notification.s16le.pcm
+python3 scripts/build-sounds.py export desktop
 ```
 
-# Normalization
+# Loudness
 
-All sound files should have their maximum at -1.0 dB.
-To normalize them correctly you can use Audacity with the "Normalize" plugin.
+Each sound has its own loudness, and its true peak is at most -1 dBTP (`docs/SOUNDS.md`, "The set").
+The client plays the files at full scale and never boosts them; `python3 scripts/build-sounds.py
+verify` checks the masters.

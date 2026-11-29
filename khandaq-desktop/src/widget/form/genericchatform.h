@@ -112,6 +112,12 @@ public:
 
 signals:
     void messageInserted();
+    /**
+     * KHANDAQ (sounds, 29.11.2026): the person sent from this conversation: words, files or a voice
+     * note, once for what one send took, a picture and its words too (personSent; message_out of
+     * docs/SOUNDS.md). Never for an edit, a retry or a resend.
+     */
+    void sentByPerson();
 
 public slots:
     void focusInput();
@@ -283,6 +289,11 @@ protected:
     QString fileReplyHeader() const;
     /** KHANDAQ (28.11.2026): a file took the reply along: the bar closes, as after a text reply. */
     void fileReplySent();
+    /**
+     * KHANDAQ (sounds, 29.11.2026): what the person sent from here went: says sentByPerson, once
+     * for a Send, which takes the picture over the field and then its words (sendComposed).
+     */
+    void personSent();
     ChatMessage::Ptr createMessage(const ToxPk& author, const QString& message,
                                    const QDateTime& datetime, bool isAction, bool isSent, bool colorizeName = false);
     void adjustFileMenuPosition();
@@ -415,4 +426,10 @@ private:
     bool replySelfBeforeEdit = false;
     /** KHANDAQ (28.11.2026, review): a pasted picture waits behind the edit (startEdit). */
     bool pictureBehindEdit = false;
+    /**
+     * KHANDAQ (sounds, 29.11.2026): a Send goes (sendComposed), and it said sentByPerson already
+     * (personSent).
+     */
+    bool sending = false;
+    bool sendSaid = false;
 };

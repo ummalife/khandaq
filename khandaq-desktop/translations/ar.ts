@@ -3478,6 +3478,16 @@
         <translation>الصوت في حالة «مشغول»</translation>
     </message>
     <message>
+        <source>Sounds in chat</source>
+        <comment>Settings, Notifications: switch; the drop when a message is sent, and when one comes into the chat that is open</comment>
+        <translation>الأصوات داخل المحادثة</translation>
+    </message>
+    <message>
+        <source>A sound when you send or receive a message in an open chat</source>
+        <comment>Settings, Notifications: under Sounds in chat</comment>
+        <translation>صوت عند إرسال رسالة أو استلامها في محادثة مفتوحة</translation>
+    </message>
+    <message>
         <source>Groups</source>
         <comment>Settings, Notifications: group of the rows about group chats</comment>
         <translation>المجموعات</translation>

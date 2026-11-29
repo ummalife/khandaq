@@ -3412,6 +3412,16 @@
         <translation>Звук в статусе «Занят»</translation>
     </message>
     <message>
+        <source>Sounds in chat</source>
+        <comment>Settings, Notifications: switch; the drop when a message is sent, and when one comes into the chat that is open</comment>
+        <translation>Звуки в чате</translation>
+    </message>
+    <message>
+        <source>A sound when you send or receive a message in an open chat</source>
+        <comment>Settings, Notifications: under Sounds in chat</comment>
+        <translation>Звук при отправке и получении сообщения в открытом чате</translation>
+    </message>
+    <message>
         <source>Groups</source>
         <comment>Settings, Notifications: group of the rows about group chats</comment>
         <translation>Группы</translation>

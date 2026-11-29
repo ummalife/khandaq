@@ -870,6 +870,7 @@ void GroupChatForm::sendPrivate(const QString& peerKey, const QString& text)
     privateThread->sent();
     // KHANDAQ (26.11.2026): it stands in the feed too, as ours and private to them.
     emit privateMessageSent(group->getPersistentId(), peerKey, privateThread->peerName(), text);
+    personSent();
 }
 
 void GroupChatForm::onTitleChanged(const QString& author, const QString& title)
@@ -930,7 +931,9 @@ void GroupChatForm::sendFilesToGroup(const QStringList& paths)
     QStringList refusals;
     // KHANDAQ (28.11.2026): the reply that waits goes with the first file that goes (0x45).
     QString replyHeader = fileReplyHeader();
-    const auto went = [this, &replyHeader] {
+    bool sentAny = false;
+    const auto went = [this, &replyHeader, &sentAny] {
+        sentAny = true;
         if (!replyHeader.isEmpty()) {
             replyHeader.clear();
             fileReplySent();
@@ -994,6 +997,10 @@ void GroupChatForm::sendFilesToGroup(const QStringList& paths)
             // a member of the group, and they wait for it.
             captionFile = queued;
         }
+    }
+    // KHANDAQ (sounds, 29.11.2026): the files chosen at once are one send.
+    if (sentAny) {
+        personSent();
     }
     if (!refusals.isEmpty()) {
         refusals.removeDuplicates();

@@ -787,6 +787,8 @@ const Source sources[] = {
     {Text::SettingsOpenWindow, QT_TRANSLATE_NOOP3("Air", "Open the window on a new message", "Settings, Notifications: switch")},
     {Text::SettingsSound, QT_TRANSLATE_NOOP3("Air", "Sound", "Settings, Notifications: switch")},
     {Text::SettingsBusySound, QT_TRANSLATE_NOOP3("Air", "Sound while Busy", "Settings, Notifications: switch; Busy is the status")},
+    {Text::SettingsInChatSounds, QT_TRANSLATE_NOOP3("Air", "Sounds in chat", "Settings, Notifications: switch; the drop when a message is sent, and when one comes into the chat that is open")},
+    {Text::SettingsInChatSoundsDetail, QT_TRANSLATE_NOOP3("Air", "A sound when you send or receive a message in an open chat", "Settings, Notifications: under Sounds in chat")},
     {Text::SettingsGroupsTitle, QT_TRANSLATE_NOOP3("Air", "Groups", "Settings, Notifications: group of the rows about group chats")},
     {Text::SettingsMentionsOnly, QT_TRANSLATE_NOOP3("Air", "Only when someone mentions you", "Settings, Notifications: when a group message notifies")},
     {Text::SettingsMentionsOnlyDetail, QT_TRANSLATE_NOOP3("Air", "Other group messages are counted without a sound or a notification.", "Settings, Notifications: under Only when someone mentions you")},

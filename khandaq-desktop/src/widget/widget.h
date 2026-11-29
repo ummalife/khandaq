@@ -39,6 +39,7 @@
 #include "src/core/toxpk.h"
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airgroup.h"
+#include "src/model/air/airsounds.h"
 #include "src/model/friendmessagedispatcher.h"
 #include "src/model/groupmessagedispatcher.h"
 #include "src/model/notificationgenerator.h"
@@ -168,10 +169,18 @@ public:
     void showUpdateDownloadProgress();
     void addFriendDialog(const Friend* frnd, ContentDialog* dialog);
     void addGroupDialog(const Group* group, ContentDialog* dialog);
-    bool newFriendMessageAlert(const ToxPk& friendId, const QString& text, bool sound = true,
-                               QString filename = QString(), size_t filesize = 0);
+    /**
+     * KHANDAQ (sounds, 29.11.2026): kind and backlog say what came, for its sound
+     * (Air::Sounds::soundFor): the notice of a ringing call is Kind::Call, a text that waited in
+     * the person's queue is backlog.
+     */
+    bool newFriendMessageAlert(const ToxPk& friendId, const QString& text,
+                               Air::Sounds::Kind kind = Air::Sounds::Kind::Message,
+                               bool backlog = false, QString filename = QString(),
+                               size_t filesize = 0);
+    /** backlog: KHANDAQ (sounds, 29.11.2026) it came with the history sync of the group. */
     bool newGroupMessageAlert(const GroupId& groupId, const ToxPk& authorPk, const QString& message,
-                              bool notify);
+                              bool notify, bool backlog = false);
     bool getIsWindowMinimized();
     void updateIcons();
 
@@ -231,7 +240,7 @@ public slots:
     void onFriendUsernameChanged(int friendId, const QString& username);
     void onFriendAliasChanged(const ToxPk& friendId, const QString& alias);
     void onFriendMessageReceived(uint32_t friendnumber, const QString& message, bool isAction,
-                                 const QByteArray& msgV3Id);
+                                 const QByteArray& msgV3Id, quint32 msgV3Time);
     void onReceiptReceived(int friendId, ReceiptNum receipt);
     void onExtendedMessageSupport(uint32_t friendNumber, bool supported);
     void onFriendExtMessageReceived(uint32_t friendNumber, const QString& message);
@@ -348,11 +357,18 @@ private slots:
     void groupInvitesUpdate();
     void groupInvitesClear();
     void onDialogShown(GenericChatroomWidget* widget);
-    void outgoingNotification();
-    void onCallEnd();
+    /** KHANDAQ (sounds, 29.11.2026): our call to the person rings on their side. */
+    void outgoingNotification(const ToxPk& friendPk);
+    /** connected: the call had connected; outgoing: it was ours (Air::Sounds::Event::CallEnded). */
+    void onCallEnd(bool connected, bool outgoing);
     void incomingNotification(uint32_t friendNum);
     void onRejectCall(uint32_t friendId);
-    void onStopNotification();
+    /** The call with the person rings no more: answered, declined, ended or failed. */
+    void onStopNotification(const ToxPk& friendPk);
+    /** KHANDAQ (sounds, 29.11.2026): a call connected, ours or theirs. */
+    void onCallConnected();
+    /** KHANDAQ (sounds, 29.11.2026): the person sent from a conversation (message_out). */
+    void onSentByPerson();
     void dispatchFile(ToxFile file);
     void dispatchFileWithBool(ToxFile file, bool pausedOrBroken);
     void dispatchFileSendFailed(uint32_t friendId, const QString& fileName);
@@ -371,7 +387,13 @@ private:
     void resizeEvent(QResizeEvent* event) final;
     void moveEvent(QMoveEvent* event) final;
 
-    bool newMessageAlert(QWidget* currentWindow, bool isActive, bool sound = true, bool notify = true);
+    /**
+     * KHANDAQ (sounds, 29.11.2026): arrival says what came (kind, own, backlog, muted); the sound
+     * of it is message_in in the chat in front, else the notification sound with the
+     * notification, as Air::Sounds::soundFor decides (playChatSound).
+     */
+    bool newMessageAlert(QWidget* currentWindow, bool isActive, Air::Sounds::Facts arrival,
+                         bool notify = true);
     /**
      * KHANDAQ (0.2.64): someone reacted to a message or a file of ours
      * (SessionChatLog::EffectResult::reactedToOwn): the sound, the band or the system notification
@@ -518,8 +540,25 @@ private:
     void retranslateUi();
     void focusChatInput();
     void openDialog(GenericChatroomWidget* widget, bool newWindow);
-    void playNotificationSound(IAudioSink::Sound sound, bool loop = false);
+    void playNotificationSound(IAudioSink::Sound sound);
     void cleanupNotificationSound();
+    /**
+     * KHANDAQ (sounds, 29.11.2026): a chat sound (Event::Arrived or Event::Sent), with how things
+     * stand filled in: the settings, Busy, a call that goes on and the time of the last one.
+     */
+    void playChatSound(Air::Sounds::Facts facts);
+    /** A call sound that plays once: call_connected or call_ended. */
+    void playCallChime(const Air::Sounds::Facts& facts);
+    /**
+     * The tone that loops while a call rings (ringingCalls): the ringtone of a call of theirs, or
+     * call_waiting while another call is connected, else the ringback of ours. Nothing loops once
+     * none rings.
+     */
+    void refreshCallTone();
+    /** A call rings or is connected, here or with anyone: chat sounds keep silent (rule 6). */
+    bool callGoesOn() const;
+    /** A call other than the one with friendPk is connected. */
+    bool callConnectedBesides(const ToxPk& friendPk) const;
     void acceptFileTransfer(const ToxFile &file, const QString &path);
 
     // The Air screen (design/redesign stage 1): band, list and their glue.
@@ -661,6 +700,20 @@ private:
 
     IAudioControl& audio;
     std::unique_ptr<IAudioSink> audioNotification;
+    /**
+     * KHANDAQ (sounds, 29.11.2026): the tone that loops while a call rings (refreshCallTone), apart
+     * from audioNotification, so that a chime and the tone do not cut each other off.
+     */
+    std::unique_ptr<IAudioSink> callTone;
+    IAudioSink::Sound callToneSound = IAudioSink::Sound::IncomingCall;
+    /** The calls that ring now, by person: true for theirs, false for ours. */
+    QMap<ToxPk, bool> ringingCalls;
+    /** Since the last message_in or notification (Air::Sounds::Facts). */
+    QElapsedTimer lastChatSound;
+    /** When each contact's connection to us came up, ms since 1970 (Air::Sounds::waitedInQueue). */
+    QMap<ToxPk, qint64> friendConnectedAtMs;
+    /** True while a text that waited in its sender's queue goes to its conversation. */
+    bool friendTextQueued = false;
     Settings& settings;
 
     QMap<ToxPk, FriendWidget*> friendWidgets;

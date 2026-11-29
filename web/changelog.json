@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T11:37:56Z",
+  "generated_at": "2026-11-29T13:59:47Z",
   "repo": "ummalife/khandaq",
   "github_url": "https://github.com/ummalife/khandaq",
   "severities": [
@@ -25,6 +25,39 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.89",
+      "date": "2026-11-29",
+      "title": "A photo sent to a group stays in the chat, and a cleared chat stays cleared",
+      "summary": "On Android a photo you send to a group shows in the chat right away, so a second tap no longer sends it twice, and a file you accept in a group no longer says the download stopped before it begins. On the desktop a chat you cleared stays cleared when the other person comes online. Android and the desktop get 0.2.89; the iPhone stays at TestFlight build 143021 (1.4.34).",
+      "commits": [],
+      "changes": [
+        {
+          "severity": "important",
+          "title": "Android: a photo sent to a group stays in the chat",
+          "description": "A photo sent to a group from the send screen could vanish from the chat as the screen closed, because the group's history, read at that moment, replaced the list. It came back later, and a second tap on Send meanwhile sent it twice. A message that comes into the chat while its history is read now keeps its place.",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Desktop: a cleared chat stays cleared",
+          "description": "After Clear displayed messages, the cleared messages came back above the \"Cleared\" line when the other person came online, when the window was resized, or with an unread mark. The chat now shows nothing from before the clear, until a search, a date or a quote takes you back to it.",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: an accepted file no longer says the download stopped",
+          "description": "In a group, a tap on Accept on another member's file showed \"The download stopped\" for a moment, then the file came. A file you asked for now says so only after 30 seconds without any part of it, as a download that stops midway does.",
+          "platforms": [
+            "android"
+          ]
+        }
+      ]
+    },
     {
       "version": "0.2.88",
       "date": "2026-11-29",

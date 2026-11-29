@@ -94,6 +94,7 @@
 #include "src/model/friend.h"
 #include "src/model/group.h"
 #include "src/model/air/aircommunity.h"
+#include "src/model/air/airfilesteps.h"
 #include "src/model/air/airgroupcontact.h"
 #include "src/model/air/airgroupfilerepair.h"
 #include "src/model/air/airhistorysync.h"
@@ -161,19 +162,6 @@ Air::InviteCandidate inviteCandidateOf(const Friend& frnd)
     candidate.name = frnd.getDisplayedName();
     candidate.online = Status::isOnline(frnd.getStatus());
     return candidate;
-}
-
-/**
- * @brief Dangerous way to find out if a path is writable.
- * @param filepath Path to file which should be deleted.
- * @return True, if file writeable, false otherwise.
- */
-bool tryRemoveFile(const QString& filepath)
-{
-    QFile tmp(filepath);
-    bool writable = tmp.open(QIODevice::WriteOnly);
-    tmp.remove();
-    return writable;
 }
 
 /**
@@ -276,35 +264,33 @@ QString reactionWords(const Air::MessageEffect& effect, const SessionChatLog::Ef
  * KHANDAQ (0.2.57): an offer of a file of the person whose entry the chat shows, ended, under the
  * same Tox file id: from before an interruption that outlasted the wait, a restart of either side,
  * or Send again (Air::fileResume). An entry that still moves is not one: CoreFile goes on with it.
- * @param shown Takes the file of that entry.
+ * KHANDAQ (0.2.91): what the chat says of it goes to facts; what its path holds is read off the
+ * main thread (Air::offerPlan).
  */
-Air::FileResume knownOffer(const ChatHistory* chatLog, const ToxFile& offer, ToxFile* shown)
+void knownOffer(const ChatHistory* chatLog, const ToxFile& offer, Air::OfferFacts& facts)
 {
-    if (!chatLog || !chatLog->findFileEntry(offer.resumeFileId, ToxFile::RECEIVING, shown)) {
-        return {};
+    ToxFile shown;
+    if (!chatLog || !chatLog->findFileEntry(offer.resumeFileId, ToxFile::RECEIVING, &shown)) {
+        return;
     }
-    const bool ended = shown->status == ToxFile::BROKEN || shown->status == ToxFile::CANCELED
-                       || shown->status == ToxFile::FINISHED;
+    const bool ended = shown.status == ToxFile::BROKEN || shown.status == ToxFile::CANCELED
+                       || shown.status == ToxFile::FINISHED;
     if (!ended) {
-        return {};
+        return;
     }
-    Air::FileHere here;
-    here.id = shown->resumeFileId;
-    here.size = static_cast<qint64>(shown->progress.getFileSize());
-    here.status = shown->status;
+    facts.known = true;
+    Air::FileHere& here = facts.here;
+    here.id = shown.resumeFileId;
+    here.size = static_cast<qint64>(shown.progress.getFileSize());
+    here.status = shown.status;
     // Only an interruption goes on by itself. One the person cancelled or declined waits for
     // their tap, also once an offer of it again ended unanswered; one its sender or a failure
     // stopped waits for it or for the downloads rule, as a new offer does.
-    here.refused = shown->refusedHere;
-    here.accepted = shown->status == ToxFile::BROKEN && !shown->filePath.isEmpty();
-    // It goes on in its path only when that is still the part it left there, and no file that
-    // came later goes there too; otherwise from the start under a free name beside it.
-    const ToxFile::Stamp partial = Air::fileStampAt(shown->filePath);
-    here.bytes = here.accepted ? qMax<qint64>(0, partial.bytes) : 0;
-    here.ownPart = here.accepted && Air::isOwnPart(shown->stamp, partial)
-                   && !chatLog->laterFileGoesTo(*shown);
-    return Air::fileResume(offer.resumeFileId, static_cast<qint64>(offer.progress.getFileSize()),
-                           here);
+    here.refused = shown.refusedHere;
+    here.accepted = shown.status == ToxFile::BROKEN && !shown.filePath.isEmpty();
+    facts.shownPath = shown.filePath;
+    facts.shownStamp = shown.stamp;
+    facts.laterGoesThere = here.accepted && chatLog->laterFileGoesTo(shown);
 }
 
 /** KHANDAQ (sounds, 29.11.2026): the file of a sound of docs/SOUNDS.md (IAudioSink::getSound). */
@@ -360,26 +346,6 @@ bool Widget::toxUriEventHandler(const QByteArray& data, void* userData)
     return static_cast<Widget*>(userData)->handleToxUri(QString::fromUtf8(data));
 }
 
-void Widget::acceptFileTransfer(const ToxFile& file, const QString& path)
-{
-    // KHANDAQ (0.2.57): the first name where neither a file nor the part of one is: what comes is
-    // written to its part (Air::partFilePath) until it is whole.
-    const QString filepath =
-        Air::freeFilePath(path, file.fileName, [](const QString& candidate) {
-            return QFileInfo::exists(candidate)
-                   || QFileInfo::exists(Air::partFilePath(candidate));
-        });
-
-    // Do not automatically accept the file-transfer if the path is not writable.
-    // The user can still accept it manually.
-    if (!filepath.isEmpty() && tryRemoveFile(Air::partFilePath(filepath))) {
-        CoreFile* coreFile = core->getCoreFile();
-        coreFile->acceptFileRecvRequest(file.friendId, file.fileNum, filepath);
-    } else {
-        qWarning() << "Cannot write to " << filepath;
-    }
-}
-
 Widget* Widget::instance{nullptr};
 
 Widget::Widget(Profile& profile_, IAudioControl& audio_, CameraSource& cameraSource_,
@@ -405,6 +371,8 @@ Widget::Widget(Profile& profile_, IAudioControl& audio_, CameraSource& cameraSou
     , ipc{ipc_}
     , toxSave(new ToxSave{ipc, *this})
     , nexus{nexus_}
+    , fileOffers(new Air::FileSteps)
+    , groupFiles(new Air::FileSteps)
 {
     installEventFilter(this);
     QString locale = settings.getTranslation();
@@ -1075,7 +1043,21 @@ void Widget::onCoreChanged(Core& core_)
     // KHANDAQ (29.11.2026, inbox #70): which contacts are in our groups already (packet 162).
     connect(core, &Core::contactGroupKeyKnown, this, &Widget::onContactGroupKeyKnown);
     connect(core, &Core::groupFileReplyReceived, this, &Widget::onGroupFileReplyReceived);
-    connect(core, &Core::groupFileReceived, this, &Widget::onGroupFileReceived);
+    // KHANDAQ (0.2.91): what comes of the files of groups, each in its turn (groupFiles): a file
+    // is written off this thread, and what comes after it waits for it. What came under a number
+    // another group has taken by its turn is no more of a group here.
+    connect(core, &Core::groupFileReceived, this,
+            [this](int groupnumber, const ToxPk& sender, const QString& fileName,
+                   const QByteArray& fileData, const QDateTime& timestamp, bool wasSynced,
+                   const QByteArray& fileId) {
+                const GroupId cameIn = groupList->id2Key(groupnumber);
+                groupFiles->then([=]() {
+                    if (groupList->id2Key(groupnumber) == cameIn) {
+                        onGroupFileReceived(groupnumber, sender, fileName, fileData, timestamp,
+                                            wasSynced, fileId);
+                    }
+                });
+            });
     connect(core, &Core::groupFileSent, this, &Widget::onGroupFileSent);
     connect(core, &Core::groupFileSendStarted, this, &Widget::onGroupFileSendStarted);
     connect(core, &Core::sentGroupFileWanted, this, &Widget::onSentGroupFileWanted);
@@ -1083,9 +1065,23 @@ void Widget::onCoreChanged(Core& core_)
     connect(core, &Core::groupFileOffered, this, &Widget::onGroupFileOffered);
     connect(core, &Core::groupFileSendWaiting, this, &Widget::onGroupFileSendWaiting);
     connect(core, &Core::groupFileSendFailed, this, &Widget::onGroupFileSendFailed);
-    connect(core, &Core::groupFileArrivalStarted, this, &Widget::onGroupFileArrivalStarted);
-    connect(core, &Core::groupFileArrivalProgress, this, &Widget::onGroupFileArrivalProgress);
-    connect(core, &Core::groupFileArrivalFailed, this, &Widget::onGroupFileArrivalFailed);
+    connect(core, &Core::groupFileArrivalStarted, this,
+            [this](int groupnumber, const ToxPk& sender, const QString& fileName, qint64 fileSize,
+                   const QByteArray& fileId) {
+                const GroupId cameIn = groupList->id2Key(groupnumber);
+                groupFiles->then([=]() {
+                    if (groupList->id2Key(groupnumber) == cameIn) {
+                        onGroupFileArrivalStarted(groupnumber, sender, fileName, fileSize, fileId);
+                    }
+                });
+            });
+    connect(core, &Core::groupFileArrivalProgress, this,
+            [this](const QByteArray& fileId, qint64 bytesReceived) {
+                groupFiles->then([=]() { onGroupFileArrivalProgress(fileId, bytesReceived); });
+            });
+    connect(core, &Core::groupFileArrivalFailed, this, [this](const QByteArray& fileId) {
+        groupFiles->then([=]() { onGroupFileArrivalFailed(fileId); });
+    });
     connect(core, &Core::groupPeerlistChanged, this, &Widget::onGroupPeerlistChanged);
     connect(core, &Core::groupPeerNameChanged, this, &Widget::onGroupPeerNameChanged);
     connect(core, &Core::groupTitleChanged, this, &Widget::onGroupTitleChanged);
@@ -1719,7 +1715,20 @@ void Widget::onSentByPerson()
  */
 void Widget::dispatchFile(ToxFile file)
 {
+    // KHANDAQ (0.2.91): an offer is answered once what is on the disk of it is read off this
+    // thread, and what comes of the files of people meanwhile waits for it, in the order it came:
+    // the answers go to CoreFile as they went, and only then does toxcore send its chunks.
+    const ToxPk cameFrom = friendList->id2Key(file.friendId);
+    fileOffers->then([this, file, cameFrom]() { dispatchFileInTurn(file, cameFrom, nullptr); });
+}
+
+void Widget::dispatchFileInTurn(ToxFile file, const ToxPk& cameFrom, const Air::OfferPlan* plan)
+{
     const auto& friendId = friendList->id2Key(file.friendId);
+    // KHANDAQ (0.2.91): a number another person has taken by its turn is no more of this file.
+    if (friendId != cameFrom) {
+        return;
+    }
     Friend* f = friendList->findFriend(friendId);
     if (!f) {
         return;
@@ -1730,34 +1739,56 @@ void Widget::dispatchFile(ToxFile file)
     // KHANDAQ (0.2.57): one that waits for its sender is no offer: no alert, sound or unread mark,
     // and no download, each time the sender goes offline.
     const bool offered = Air::isOffer(file);
-    // KHANDAQ (0.2.57): an offer of a file the chat has an entry of goes on in it, with no alert.
-    // CoreFile took one that waited for its sender already (continued); one that ended is looked
-    // up here.
-    Air::FileResume resume;
-    if (offered && file.continued) {
-        resume.step = file.refusedHere ? Air::FileResume::Step::AskAgain
-                                       : Air::FileResume::Step::WaitInEntry;
-    } else if (offered) {
-        ToxFile shown;
-        resume = knownOffer(friendChatLogs.value(pk).get(), file, &shown);
+    if (offered && plan == nullptr) {
+        // KHANDAQ (0.2.57): an offer of a file the chat has an entry of goes on in it, with no
+        // alert. CoreFile took one that waited for its sender already (continued); one that ended
+        // is looked up here.
+        Air::OfferFacts facts;
+        facts.id = file.resumeFileId;
+        facts.size = static_cast<qint64>(file.progress.getFileSize());
+        facts.fileName = file.fileName;
+        facts.continued = file.continued;
+        facts.refused = file.refusedHere;
+        if (!file.continued) {
+            knownOffer(friendChatLogs.value(pk).get(), file, facts);
+        }
+        // Download attachments (Settings, Network): Never leaves every file waiting for Accept,
+        // except where a folder was chosen for this contact; Small files takes them up to the limit.
+        facts.acceptFolder =
+            Air::autoAcceptFolder(settings.getAutoAcceptDir(f->getPublicKey()),
+                                  settings.getAutoSaveEnabled(), settings.getGlobalAutoAcceptDir(),
+                                  QStandardPaths::writableLocation(QStandardPaths::DownloadLocation),
+                                  static_cast<qint64>(settings.getMaxAutoAcceptSize()),
+                                  static_cast<qint64>(file.progress.getFileSize()));
+        // KHANDAQ (0.2.57): files come by themselves by default now. A voice note keeps its own
+        // place, the folder of the app where Listen takes it too, not the downloads.
+        if (!facts.acceptFolder.isEmpty() && Air::isVoiceNote(file.fileName)) {
+            facts.acceptFolder = Air::voiceNoteFolder(settings.getPaths().getAppDataDirPath());
+            facts.makeFolder = true;
+        }
+        fileOffers->read([this, file, cameFrom, facts]() -> Air::FileSteps::Finish {
+            const Air::OfferPlan read = Air::offerPlan(facts);
+            return [this, file, cameFrom, read]() { dispatchFileInTurn(file, cameFrom, &read); };
+        });
+        return;
+    }
+    // An offer comes here with its plan.
+    if (plan != nullptr && !file.continued) {
         CoreFile* const coreFile = core->getCoreFile();
-        switch (resume.step) {
+        // KHANDAQ (0.2.91): each answer names the offer, as its number may be another's by now.
+        switch (plan->resume.step) {
         case Air::FileResume::Step::EndQuietly:
             // All of it is here: its entry, its notification and the file stay as they are.
             coreFile->finishFileRecvQuietly(file.friendId, file.fileNum,
-                                            static_cast<uint64_t>(resume.offset));
+                                            static_cast<uint64_t>(plan->resume.offset),
+                                            file.resumeFileId);
             return;
-        case Air::FileResume::Step::GoOn: {
+        case Air::FileResume::Step::GoOn:
             file.continued = true;
-            QString path = shown.filePath;
-            if (resume.newPath) {
-                const auto taken = [](const QString& name) { return QFileInfo::exists(name); };
-                path = Air::freePartPath(shown.filePath, taken);
-            }
-            coreFile->resumeFileRecv(file.friendId, file.fileNum, path,
-                                     static_cast<uint64_t>(resume.offset));
+            coreFile->resumeFileRecv(file.friendId, file.fileNum, plan->goOnPath,
+                                     static_cast<uint64_t>(plan->resume.offset),
+                                     file.resumeFileId);
             break;
-        }
         case Air::FileResume::Step::WaitInEntry:
             file.continued = true;
             break;
@@ -1772,29 +1803,11 @@ void Widget::dispatchFile(ToxFile file)
         }
     }
 
-    // KHANDAQ (0.2.57): a file the person cancelled or declined comes only by their tap.
-    if (offered && Air::downloadsRuleApplies(resume.step)) {
-        // Download attachments (Settings, Network): Never leaves every file waiting for Accept,
-        // except where a folder was chosen for this contact; Small files takes them up to the limit.
-        const QString autoAcceptDir =
-            Air::autoAcceptFolder(settings.getAutoAcceptDir(f->getPublicKey()),
-                                  settings.getAutoSaveEnabled(), settings.getGlobalAutoAcceptDir(),
-                                  QStandardPaths::writableLocation(QStandardPaths::DownloadLocation),
-                                  static_cast<qint64>(settings.getMaxAutoAcceptSize()),
-                                  static_cast<qint64>(file.progress.getFileSize()));
-        if (!autoAcceptDir.isEmpty()) {
-            // KHANDAQ (0.2.57): files come by themselves by default now. A voice note keeps its
-            // own place, the folder of the app where Listen takes it too, not the downloads.
-            if (!Air::isVoiceNote(file.fileName)) {
-                acceptFileTransfer(file, autoAcceptDir);
-            } else {
-                const QString voiceFolder =
-                    Air::voiceNoteFolder(settings.getPaths().getAppDataDirPath());
-                if (QDir().mkpath(voiceFolder)) {
-                    acceptFileTransfer(file, voiceFolder);
-                }
-            }
-        }
+    // KHANDAQ (0.2.57): a file the person cancelled or declined comes only by their tap
+    // (Air::downloadsRuleApplies).
+    if (plan != nullptr && !plan->acceptPath.isEmpty()) {
+        core->getCoreFile()->acceptFileRecvRequest(file.friendId, file.fileNum, plan->acceptPath,
+                                                   file.resumeFileId);
     }
 
     const auto senderPk = (file.direction == ToxFile::SENDING) ? core->getSelfPublicKey() : pk;
@@ -3928,26 +3941,9 @@ uint32_t nextReceivedGroupFileNumber()
     return ++groupFileNum;
 }
 
-QString uniqueFilePath(const QDir& dir, const QString& fileName)
-{
-    QString candidate = dir.filePath(fileName);
-    if (!QFile::exists(candidate)) {
-        return candidate;
-    }
-    const QFileInfo info(fileName);
-    const QString base = info.completeBaseName();
-    const QString suffix = info.suffix().isEmpty() ? QString() : QLatin1String(".") + info.suffix();
-    for (int i = 1; i < 1000; ++i) {
-        candidate = dir.filePath(QStringLiteral("%1 (%2)%3").arg(base).arg(i).arg(suffix));
-        if (!QFile::exists(candidate)) {
-            return candidate;
-        }
-    }
-    return dir.filePath(fileName);
-}
 } // namespace
 
-QDir Widget::groupDownloadDir(const Group* g) const
+QString Widget::groupDownloadDir(const Group* g) const
 {
     QString base = settings.getGlobalAutoAcceptDir();
     if (base.isEmpty()) {
@@ -3958,11 +3954,7 @@ QDir Widget::groupDownloadDir(const Group* g) const
     if (groupPart.isEmpty()) {
         groupPart = g->getPersistentId().toString().left(16);
     }
-    QDir dir(base + QDir::separator() + QStringLiteral("Khandaq Groups") + QDir::separator() + groupPart);
-    if (!dir.exists()) {
-        QDir().mkpath(dir.absolutePath());
-    }
-    return dir;
+    return base + QDir::separator() + QStringLiteral("Khandaq Groups") + QDir::separator() + groupPart;
 }
 
 void Widget::dispatchGroupFileToChatLog(const GroupId& groupId, const ToxPk& sender,
@@ -4103,35 +4095,55 @@ void Widget::onGroupFileReceived(int groupnumber, const ToxPk& sender, const QSt
         return;
     }
 
-    const QDir dir = groupDownloadDir(g);
-    const QString safeName = sanitizeGroupFileName(fileName);
-    const QString filePath = uniqueFilePath(dir, safeName);
-
-    QFile out(filePath);
-    if (!out.open(QIODevice::WriteOnly)) {
-        qWarning() << "onGroupFileReceived: cannot write" << filePath;
-        stopGroupFileArrival(fileId);
-        return;
-    }
-    out.write(fileData);
-    out.close();
-    // Booked after the write actually happened, so a failed open above costs nothing.
-    savedForGroup += static_cast<quint64>(fileData.size());
-
-    if (!arrived) {
-        stopGroupFileArrival(fileId);
-    }
-    groupFileArrivals.remove(fileId);
-    ToxFile file(fileNum, static_cast<uint32_t>(groupnumber), safeName, filePath,
-                 static_cast<uint64_t>(fileData.size()), ToxFile::RECEIVING);
-    file.progress.addSample(file.progress.getFileSize(), QTime::currentTime());
+    // KHANDAQ (0.2.91): the folder is made and the file written off this thread
+    // (Air::writeGroupFile), as Downloads may wait for the privacy question of macOS, and what
+    // comes of the files of groups meanwhile waits for it (groupFiles).
+    const QString folder = groupDownloadDir(g);
+    ToxFile file(fileNum, static_cast<uint32_t>(groupnumber), sanitizeGroupFileName(fileName),
+                 QString(), static_cast<uint64_t>(fileData.size()), ToxFile::RECEIVING);
     // The id of the file in its packets, which its sender's deletion and the reactions point at.
     file.resumeFileId = fileId;
     // KHANDAQ (0.2.57): who sent a relayed file is what the member who relayed it says (Report).
     file.relayed = wasSynced;
+    const GroupId writtenIn = groupId;
+    groupFiles->read([this, folder, fileData, writtenIn, sender, fileName, file, wasSynced,
+                      arrived]() -> Air::FileSteps::Finish {
+        const QString filePath = Air::writeGroupFile(folder, file.fileName, fileData, false);
+        return [this, writtenIn, sender, fileName, file, wasSynced, arrived, filePath]() {
+            // Booked once the write happened, so one that could not be costs nothing. The next
+            // file of a group is checked against it: it waited for this one (groupFiles).
+            if (!filePath.isEmpty()) {
+                groupAutoSavedBytes[writtenIn] += file.progress.getFileSize();
+            }
+            groupFileWritten(writtenIn, sender, fileName, file, wasSynced, arrived, filePath);
+        };
+    });
+}
+
+void Widget::groupFileWritten(const GroupId& groupId, const ToxPk& sender,
+                              const QString& fileName, ToxFile file, bool wasSynced,
+                              bool arrived, const QString& filePath)
+{
+    const QByteArray fileId = file.resumeFileId;
+    // As on its way in: one not written, or whose group went or whose sender deleted it
+    // meanwhile, makes no entry, and the entry its BEGIN made ends as not come.
+    if (filePath.isEmpty() || !groupList->findGroup(groupId)
+        || deletedInGroup(groupId, sender, Air::MessageEffect::Anchor::File, fileId)) {
+        stopGroupFileArrival(fileId);
+        return;
+    }
+    if (!arrived) {
+        stopGroupFileArrival(fileId);
+    }
+    groupFileArrivals.remove(fileId);
+    file.setFilePath(filePath);
+    file.progress.addSample(file.progress.getFileSize(), QTime::currentTime());
 
     dispatchGroupFileToChatLog(groupId, sender, file);
-    keepRelayed();
+    // Once its entry is made, as onGroupFileReceived marks one held (keepRelayed).
+    if (wasSynced && airLocal && !fileId.isEmpty()) {
+        airLocal->markRelayed(Air::fileEntryKey(groupId.toString(), fileId));
+    }
 
     // KHANDAQ (external audit 2026-08-21, K-01) — the desktop clause: "renders unverified legacy
     // rows visibly and suppresses notifications for them".
@@ -4173,29 +4185,32 @@ void Widget::saveHeldGroupFile(const GroupId& groupId, const ToxFile& entry)
     if (g == nullptr) {
         return;
     }
-    ToxFile file = held.entry;
-    const QString filePath = uniqueFilePath(groupDownloadDir(g), file.fileName);
-    QFile out(filePath);
-    // NewOnly: a file already there, another entry's, is never written over.
-    const bool opened = out.open(QIODevice::WriteOnly | QIODevice::NewOnly);
-    if (!opened || out.write(held.data) != held.data.size()) {
-        qWarning() << "saveHeldGroupFile: cannot write" << filePath << out.errorString();
-        out.close();
-        if (opened) {
-            out.remove();
-        }
-        // The disk is full, the volume went, or every name is taken: the entry waits as it was,
-        // for Accept once there is room again.
-        AirDialog::notice(this, AirStrings::text(AirStrings::Text::FileAcceptFailedTitle),
-                          AirStrings::text(AirStrings::Text::TryAgain));
-        return;
-    }
-    out.close();
-    heldGroupFiles.take(entry.fileNum, held);
-    file.setFilePath(filePath);
-    file.progress.addSample(file.progress.getFileSize(), QTime::currentTime());
-    file.status = ToxFile::FINISHED;
-    updateGroupFileInChatLog(groupId, held.sender, file);
+    // KHANDAQ (0.2.91): written off this thread (Air::writeGroupFile), in its turn (groupFiles), so
+    // an Accept again before the write is through finds it gone from the hold, as it did.
+    const QString folder = groupDownloadDir(g);
+    const QByteArray bytes = held.data;
+    const ToxPk sender = held.sender;
+    const ToxFile kept = held.entry;
+    groupFiles->read([this, groupId, folder, bytes, sender, kept]() -> Air::FileSteps::Finish {
+        // Exclusive: a file already there, another entry's, is never written over.
+        const QString filePath = Air::writeGroupFile(folder, kept.fileName, bytes, true);
+        return [this, groupId, sender, kept, filePath]() {
+            if (filePath.isEmpty()) {
+                // The disk is full, the volume went, or every name is taken: the entry waits as it
+                // was, for Accept once there is room again.
+                AirDialog::notice(this, AirStrings::text(AirStrings::Text::FileAcceptFailedTitle),
+                                  AirStrings::text(AirStrings::Text::TryAgain));
+                return;
+            }
+            Air::Community::HeldFiles::File written;
+            heldGroupFiles.take(kept.fileNum, written);
+            ToxFile file = kept;
+            file.setFilePath(filePath);
+            file.progress.addSample(file.progress.getFileSize(), QTime::currentTime());
+            file.status = ToxFile::FINISHED;
+            updateGroupFileInChatLog(groupId, sender, file);
+        };
+    });
 }
 
 void Widget::stopHeldGroupFiles(const QVector<Air::Community::HeldFiles::File>& files)
@@ -4734,7 +4749,11 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId)
     // KHANDAQ (inbox #13, 27.11): the list's menu offers Rename as the dossier does.
     const QPointer<GroupChatForm> renamesForm(form);
     widget->setRenameOffered([renamesForm] { return renamesForm && renamesForm->offersRename(); });
-    connect(form, &GroupChatForm::heldFileAccepted, this, &Widget::saveHeldGroupFile);
+    connect(form, &GroupChatForm::heldFileAccepted, this,
+            [this](const GroupId& heldIn, const ToxFile& entry) {
+                // KHANDAQ (0.2.91): in its turn, as what comes of the files of groups (groupFiles).
+                groupFiles->then([=]() { saveHeldGroupFile(heldIn, entry); });
+            });
     // KHANDAQ (26.11.2026): a member to contacts, and our private messages in the feed.
     connect(form, &GroupChatForm::contactOfferRequested, this,
             [this, form](const GroupId& offerGroup, const ToxPk& member) {

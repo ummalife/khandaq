@@ -89,6 +89,7 @@ private slots:
     void a_file_that_cannot_be_read_any_more_is_cancelled_for_its_receiver();
     void a_file_cancelled_here_leaves_nothing_in_its_folder();
     void a_file_of_ours_cancelled_while_it_waits_is_not_sent();
+    void an_answer_for_another_offer_leaves_the_offer_under_its_number_as_it_is();
 
 private:
     /**
@@ -1756,6 +1757,44 @@ void TestCore::a_file_of_ours_cancelled_while_it_waits_is_not_sent()
     bob->acceptFriendRequest(alice->getSelfPublicKey());
     QTRY_VERIFY_WITH_TIMEOUT(linkedTo(*alice, bobOnAlice) && linkedTo(*bob, aliceOnBob),
                              bootstrap_timeout);
+}
+
+/**
+ * KHANDAQ (0.2.91): the window answers an offer a while after it came, once what is on the disk of
+ * it is read off its thread (Widget::dispatchFile), and by then that offer may have ended and
+ * another taken its number. An answer that names another offer than the one under the number now
+ * (its Tox file id) does nothing: no part is made, nothing is accepted, and the offer still waits.
+ * The answer that names it takes it, and the file comes whole.
+ */
+void TestCore::an_answer_for_another_offer_leaves_the_offer_under_its_number_as_it_is()
+{
+    const uint32_t bobOnAlice = alice->getFriendList().first();
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QByteArray content = fileBytes(64 * 1024 + 9, 291);
+    const QString source = dir.filePath(QStringLiteral("letter.pdf"));
+    const QString target = dir.filePath(QStringLiteral("letter here.pdf"));
+    QVERIFY(writeFile(source, content));
+
+    NodeLog bobLog(*bob);
+    alice->getCoreFile()->sendFile(bobOnAlice, QStringLiteral("letter.pdf"), source, content.size());
+    QTRY_COMPARE_WITH_TIMEOUT(bobLog.of(bobLog.offered).size(), 1, connected_message_wait);
+    const ToxFile offer = bobLog.of(bobLog.offered).first();
+    const QByteArray another(TOX_FILE_ID_LENGTH, '\x91');
+    QVERIFY(offer.resumeFileId != another);
+
+    CoreFile* const files = bob->getCoreFile();
+    files->acceptFileRecvRequest(offer.friendId, offer.fileNum, target, another);
+    files->resumeFileRecv(offer.friendId, offer.fileNum, target, 1000, another);
+    files->finishFileRecvQuietly(offer.friendId, offer.fileNum, 1000, another);
+    QTest::qWait(500);
+    QCOMPARE(bobLog.of(bobLog.accepted).size(), 0);
+    QVERIFY(!QFileInfo::exists(Air::partFilePath(target)));
+    QVERIFY(!QFileInfo::exists(target));
+
+    files->acceptFileRecvRequest(offer.friendId, offer.fileNum, target, offer.resumeFileId);
+    QTRY_COMPARE_WITH_TIMEOUT(bobLog.of(bobLog.accepted).size(), 1, connected_message_wait);
+    QTRY_VERIFY_WITH_TIMEOUT(readFile(target) == content, connected_message_wait);
 }
 
 QTEST_GUILESS_MAIN(TestCore)

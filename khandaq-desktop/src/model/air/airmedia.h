@@ -335,6 +335,54 @@ bool isSameSource(const ToxFile::Stamp& sent, qint64 size, const ToxFile::Stamp&
  */
 bool downloadsRuleApplies(FileResume::Step step);
 
+/**
+ * KHANDAQ (0.2.91): what the window knows of an offer of a file of the person, for offerPlan: what
+ * the offer says, the entry of the file from before, and the folder the downloads rule takes it to.
+ */
+struct OfferFacts
+{
+    /** Its Tox file id, size and name, as offered. */
+    QByteArray id;
+    qint64 size = 0;
+    QString fileName;
+    /** CoreFile took it as one that waited for its sender (ToxFile::continued), and refused or not. */
+    bool continued = false;
+    bool refused = false;
+    /**
+     * Its entry from before ended under the same id: here is what it was, all but what its path
+     * holds (bytes, ownPart), with that path and the stamp of the file it left there.
+     */
+    bool known = false;
+    FileHere here;
+    QString shownPath;
+    ToxFile::Stamp shownStamp;
+    /** A file that came later goes to that path too (History::laterFileGoesTo). */
+    bool laterGoesThere = false;
+    /** Where the downloads rule takes it (autoAcceptFolder); empty: it waits for Accept. */
+    QString acceptFolder;
+    /** That folder is made when it is not there: the one of voice notes (voiceNoteFolder). */
+    bool makeFolder = false;
+};
+
+/** KHANDAQ (0.2.91): what the window does with an offer (offerPlan). */
+struct OfferPlan
+{
+    FileResume resume;
+    /** For FileResume::Step::GoOn: the part it goes on in. */
+    QString goOnPath;
+    /** Where the downloads rule takes it (CoreFile::acceptFileRecvRequest); empty: nowhere. */
+    QString acceptPath;
+};
+
+/**
+ * KHANDAQ (0.2.91): what an offer of a file of the person goes on with (fileResume), from what the
+ * path of its entry from before holds, and where the downloads rule takes it, where the folder
+ * takes a file: under the first free name (freeFilePath). Reads the disk, which may wait for the
+ * system as long as it likes (the privacy question of macOS for Downloads): on fileReads, never on
+ * the main thread.
+ */
+OfferPlan offerPlan(const OfferFacts& facts);
+
 // ---- voice notes ----
 
 /**

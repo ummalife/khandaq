@@ -373,13 +373,19 @@ void CoreFile::rejectFileRecvRequest(uint32_t friendId, uint32_t fileId)
     removeFile(friendId, fileId);
 }
 
-void CoreFile::acceptFileRecvRequest(uint32_t friendId, uint32_t fileId, QString path)
+void CoreFile::acceptFileRecvRequest(uint32_t friendId, uint32_t fileId, QString path,
+                                     const QByteArray& offerId)
 {
     QMutexLocker locker{coreLoopLock};
 
     ToxFile* file = findFile(friendId, fileId);
     if (!file) {
         qWarning("acceptFileRecvRequest: No such file in queue");
+        return;
+    }
+    if (!offerId.isEmpty()
+        && (file->resumeFileId != offerId || file->status != ToxFile::INITIALIZING)) {
+        qWarning("acceptFileRecvRequest: The offer is answered already, or gone");
         return;
     }
     if (file->connectionLost) {
@@ -423,12 +429,14 @@ void CoreFile::acceptFileRecvRequest(uint32_t friendId, uint32_t fileId, QString
     emit fileTransferAccepted(*file);
 }
 
-void CoreFile::resumeFileRecv(uint32_t friendId, uint32_t fileId, QString path, uint64_t offset)
+void CoreFile::resumeFileRecv(uint32_t friendId, uint32_t fileId, QString path, uint64_t offset,
+                              const QByteArray& offerId)
 {
     QMutexLocker locker{coreLoopLock};
 
     ToxFile* file = findFile(friendId, fileId);
-    if (!file || file->connectionLost || file->status != ToxFile::INITIALIZING) {
+    if (!file || file->connectionLost || file->status != ToxFile::INITIALIZING
+        || (!offerId.isEmpty() && file->resumeFileId != offerId)) {
         qWarning("resumeFileRecv: No such offer");
         return;
     }
@@ -447,12 +455,14 @@ void CoreFile::resumeFileRecv(uint32_t friendId, uint32_t fileId, QString path, 
     }
 }
 
-void CoreFile::finishFileRecvQuietly(uint32_t friendId, uint32_t fileId, uint64_t offset)
+void CoreFile::finishFileRecvQuietly(uint32_t friendId, uint32_t fileId, uint64_t offset,
+                                     const QByteArray& offerId)
 {
     QMutexLocker locker{coreLoopLock};
 
     ToxFile* file = findFile(friendId, fileId);
-    if (!file || file->connectionLost || file->status != ToxFile::INITIALIZING) {
+    if (!file || file->connectionLost || file->status != ToxFile::INITIALIZING
+        || (!offerId.isEmpty() && file->resumeFileId != offerId)) {
         qWarning("finishFileRecvQuietly: No such offer");
         return;
     }

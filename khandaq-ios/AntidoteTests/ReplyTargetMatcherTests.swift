@@ -545,6 +545,105 @@ class ReplyTargetMatcherTests: XCTestCase {
         XCTAssertEqual(hints["en"], "The quoted message is not in this chat")
         XCTAssertEqual(Set(hints.values).count, AppLanguage.supportedCodes.count, "two languages say it in the same words")
     }
+
+    // MARK: - The way back from a quote
+
+    /// KHANDAQ (29.11.2026, the way back from a quote, as in Telegram): the replies left by a tap on their quote come
+    /// back the last first. The same reply tapped twice in a row comes back once; past the limit the oldest is let go.
+    func testTheRepliesLeftForTheWayBackComeBackTheLastFirst() {
+        let returns = ReplyReturnStack()
+        XCTAssertTrue(returns.isEmpty)
+        returns.push("first")
+        returns.push("second")
+        returns.push("second")
+        returns.push("third")
+        XCTAssertEqual(returns.replyIds, ["first", "second", "third"])
+        XCTAssertEqual(returns.pop(), "third")
+        XCTAssertEqual(returns.pop(), "second")
+        returns.push("fourth")
+        XCTAssertEqual(returns.pop(), "fourth")
+        XCTAssertEqual(returns.pop(), "first")
+        XCTAssertNil(returns.pop())
+        XCTAssertTrue(returns.isEmpty)
+
+        for index in 0..<(ReplyReturnStack.limit + 5) {
+            returns.push("reply \(index)")
+        }
+        XCTAssertEqual(returns.replyIds.count, ReplyReturnStack.limit)
+        XCTAssertEqual(returns.replyIds.first, "reply 5", "the oldest replies are kept, not the newest")
+        returns.clear()
+        XCTAssertTrue(returns.isEmpty)
+    }
+
+    /// KHANDAQ (29.11.2026, the way back from a quote): the button down brings up the last reply left, which glows; a
+    /// reply gone since, or one the log leaves out, is passed over, and with none left the button goes to the newest
+    /// message (false).
+    func testTheWayBackBringsUpTheLastReplyLeftAndPassesOverOnesGone() throws {
+        let realmManager = try profile()
+        let (chat, friend) = try chatWithThePerson(realmManager)
+        let start = TimeInterval(t / 1000)
+        var replies: [String: OCTMessageAbstract] = [:]
+        try inOneWrite(realmManager) {
+            for minute in 0..<60 {
+                let message = try store("line \(minute)", at: start + TimeInterval(minute * 60), in: chat, realmManager,
+                                        sender: friend, tssent: start + TimeInterval(minute * 60))
+                replies["line \(minute)"] = message
+            }
+        }
+        let messages = log(of: chat, realmManager)
+        let table = try logOnScreen(rows: messages.count)
+        let older = try XCTUnwrap(replies["line 10"])
+        let newer = try XCTUnwrap(replies["line 30"])
+        let returns = ReplyReturnStack()
+        returns.push(try XCTUnwrap(older.uniqueIdentifier))
+        returns.push("a reply deleted since")
+        returns.push(try XCTUnwrap(newer.uniqueIdentifier))
+        let controller = ChatReplyController()
+        let theme = ThemeAppearance.resolvedTheme()
+        var leftOut: Set<Int> = []
+        let back = {
+            controller.returnToReply(from: returns,
+                                     messages: messages,
+                                     tableView: table,
+                                     theme: theme,
+                                     displayRow: { leftOut.contains($0) ? nil : $0 },
+                                     ensureLoaded: { _ in })
+        }
+        let glowing = { () -> [Int] in
+            table.visibleCells.filter { !self.glows(on: $0).isEmpty }.compactMap { table.indexPath(for: $0)?.row }
+        }
+        UIView.setAnimationsEnabled(false)
+
+        XCTAssertTrue(back())
+        settle(for: 0.3)
+        XCTAssertEqual(glowing(), [messages.indexOfObject(newer)], "the last reply left is not brought up")
+        XCTAssertTrue(back(), "the reply deleted since was not passed over")
+        settle(for: 0.3)
+        XCTAssertTrue(glowing().contains(messages.indexOfObject(older)), "the reply before it is not brought up")
+        XCTAssertTrue(returns.isEmpty)
+        XCTAssertFalse(back(), "with no reply left the button does not go to the newest message")
+
+        returns.push(try XCTUnwrap(newer.uniqueIdentifier))
+        leftOut = [messages.indexOfObject(newer)]
+        let offset = table.contentOffset
+        XCTAssertFalse(back(), "a reply the log leaves out was not passed over")
+        XCTAssertEqual(table.contentOffset, offset, "the log moved for a reply it leaves out")
+        XCTAssertTrue(returns.isEmpty)
+    }
+
+    /// KHANDAQ (29.11.2026, the way back from a quote): the button down says where it goes while a reply waits, in every
+    /// language of the app.
+    func testTheWayBackIsNamedInEveryLanguageOfTheApp() throws {
+        var names: [String: String] = [:]
+        for language in AppLanguage.supportedCodes {
+            let path = try XCTUnwrap(Bundle.main.path(forResource: "Localizable", ofType: "strings", inDirectory: nil,
+                                                      forLocalization: language), "no Localizable.strings for \(language)")
+            let table = try XCTUnwrap(NSDictionary(contentsOfFile: path) as? [String: String])
+            names[language] = table["air_chat_back_to_reply"]
+        }
+        XCTAssertEqual(names["en"], "Back to the reply")
+        XCTAssertEqual(Set(names.values).count, AppLanguage.supportedCodes.count, "a language lacks it, or two say it alike")
+    }
 }
 
 // MARK: - Fixtures

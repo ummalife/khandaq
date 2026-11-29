@@ -1600,6 +1600,106 @@ final class GroupReplyTargetTests: XCTestCase, GroupScreenTesting {
         XCTAssertGreaterThan(table.rectForRow(at: IndexPath(row: 12, section: 0)).height, 0, "the photo has no height")
     }
 
+    /// KHANDAQ (29.11.2026, the way back from a quote, as in Telegram): each tap on a quote leaves its reply for the way
+    /// back. The button down, named "Back to the reply" meanwhile, goes back to them the last first, each brought up and
+    /// glowing; with none left it is "To the latest messages" again and goes to the newest message.
+    func testTheButtonDownGoesBackToEachReplyLeftByATapThenToTheNewestMessage() throws {
+        let (chat, realmManager) = try group()
+        let asked = lastRead - 7_200
+        var first: OCTMessageAbstract?
+        var second: OCTMessageAbstract?
+        try inOneWrite(realmManager) {
+            try store(question, at: asked, in: chat, realmManager, messageId: 41)
+            for line in 1...60 {
+                try store("Line \(line)", at: asked + TimeInterval(line * 60), in: chat, realmManager, peer: 7)
+            }
+            first = try store(MessageReplyHelper.encode(quote(of: question, at: asked + 0.4), bodyText: "I do"),
+                              at: lastRead - 600, in: chat, realmManager, peer: 7)
+            for line in 61...80 {
+                try store("Line \(line)", at: lastRead - 600 + TimeInterval((line - 60) * 10), in: chat, realmManager, peer: 8)
+            }
+            second = try store(MessageReplyHelper.encode(quote(of: question, at: asked + 0.4), bodyText: "Me too"),
+                               at: lastRead - 300, in: chat, realmManager, peer: 8)
+            for line in 81...100 {
+                try store("Line \(line)", at: lastRead - 300 + TimeInterval((line - 80) * 10), in: chat, realmManager, peer: 7)
+            }
+        }
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        let table = try XCTUnwrap(screen.tableView)
+        XCTAssertEqual(try downButton(of: screen).accessibilityLabel, String(localized: "air_chat_jump_latest"))
+
+        UIView.setAnimationsEnabled(false)
+        try tapQuote(over: "I do", in: screen)
+        settle(for: 0.3)
+        try tapQuote(over: "Me too", in: screen)
+        settle(for: 0.3)
+        XCTAssertEqual(screen.replyReturns.replyIds, [first, second].compactMap { $0?.uniqueIdentifier })
+        XCTAssertEqual(try downButton(of: screen).accessibilityLabel, String(localized: "air_chat_back_to_reply"))
+        XCTAssertEqual(try downButton(of: screen).alpha, 1, "the button down is not there to go back")
+
+        for (reply, name) in [(second, "the second reply"), (first, "the first reply")] {
+            screen.scrollDownButtonPressed()
+            settle(for: 0.3)
+            let shown = glowingRows(in: table).map { screen.messageEntry(atDisplayIndex: $0).message.uniqueIdentifier }
+            XCTAssertTrue(shown.contains(reply?.uniqueIdentifier), "the button down does not bring up \(name)")
+        }
+        XCTAssertTrue(screen.replyReturns.isEmpty)
+        XCTAssertEqual(try downButton(of: screen).accessibilityLabel, String(localized: "air_chat_jump_latest"))
+
+        screen.scrollDownButtonPressed()
+        settle(for: 0.8)
+        XCTAssertTrue(table.indexPathsForVisibleRows?.contains(IndexPath(row: 0, section: 0)) ?? false,
+                      "with no reply left the button does not go to the newest message")
+        XCTAssertEqual(try downButton(of: screen).alpha, 0, "the button down stays at the newest message")
+    }
+
+    /// KHANDAQ (29.11.2026, the way back from a quote): the way back ends with a message sent, with the newest message
+    /// reached by hand and with the chat left. A screen opened over the chat keeps it.
+    func testTheWayBackEndsWithAMessageSentTheNewestReachedByHandAndTheChatLeft() throws {
+        let (chat, realmManager) = try group()
+        let asked = lastRead - 7_200
+        try inOneWrite(realmManager) {
+            try store(question, at: asked, in: chat, realmManager, messageId: 41)
+            for line in 1...60 {
+                try store("Line \(line)", at: asked + TimeInterval(line * 60), in: chat, realmManager, peer: 7)
+            }
+            try store(MessageReplyHelper.encode(quote(of: question, at: asked + 0.4), bodyText: "I do"),
+                      at: lastRead - 10, in: chat, realmManager, peer: 7)
+        }
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        let table = try XCTUnwrap(screen.tableView)
+        UIView.setAnimationsEnabled(false)
+
+        try tapQuote(over: "I do", in: screen)
+        settle(for: 0.3)
+        XCTAssertEqual(screen.replyReturns.replyIds.count, 1)
+        try store("On my way", at: lastRead - 5, in: chat, realmManager, messageId: 42)
+        settle(for: 0.3)
+        XCTAssertTrue(screen.replyReturns.isEmpty, "a message sent kept the way back")
+
+        try tapQuote(over: "I do", in: screen)
+        settle(for: 0.3)
+        XCTAssertEqual(screen.replyReturns.replyIds.count, 1)
+        table.setContentOffset(CGPoint(x: 0, y: -table.adjustedContentInset.top), animated: false)
+        table.layoutIfNeeded()
+        screen.scrollViewDidEndDragging(table, willDecelerate: false)
+        XCTAssertTrue(screen.replyReturns.isEmpty, "the newest message reached by hand kept the way back")
+
+        try tapQuote(over: "I do", in: screen)
+        settle(for: 0.3)
+        let navigation = try XCTUnwrap(screen.navigationController)
+        navigation.pushViewController(UIViewController(), animated: false)
+        settle(for: 0.3)
+        XCTAssertEqual(screen.replyReturns.replyIds.count, 1, "a screen over the chat let the way back go")
+        navigation.setViewControllers([UIViewController(), screen], animated: false)
+        settle(for: 0.3)
+        navigation.popViewController(animated: false)
+        settle(for: 0.3)
+        XCTAssertTrue(screen.replyReturns.isEmpty, "the chat left kept the way back")
+    }
+
     /// The header of a member's reply to the message with `words` at `date`, as their phone writes it: its own row id,
     /// your key in the group as the author.
     private func quote(of words: String, at date: TimeInterval) -> MessageReplyHelper.ReplyMeta {
@@ -1631,6 +1731,13 @@ final class GroupReplyTargetTests: XCTestCase, GroupScreenTesting {
 
     private func descendant(of view: UIView, identifier: String) -> UIView? {
         return descendants(of: view).first { $0.accessibilityIdentifier == identifier }
+    }
+
+    /// The button down of the group, by either of its names.
+    private func downButton(of screen: ChatGroupController) throws -> UIButton {
+        let names = [String(localized: "air_chat_back_to_reply"), String(localized: "air_chat_jump_latest")]
+        return try XCTUnwrap(descendants(of: screen.view).compactMap { $0 as? UIButton }.first { names.contains($0.accessibilityLabel ?? "") },
+                             "the group has no button down")
     }
 
     /// The rows on screen that glow.

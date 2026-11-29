@@ -77,6 +77,9 @@ auto_test(chatlog airentrynotes "res/air.qrc" "") # the Plex faces
 auto_test(chatlog airentrylayout "${${PROJECT_NAME}_RESOURCES};test/model/fixtures/videos.qrc"
           "mock_library")
 auto_test(chatlog airlocationcard "${${PROJECT_NAME}_RESOURCES}" "") # the Plex faces and the themes
+# KHANDAQ (0.2.91): a file entry reads its file off the window's thread, once it is drawn; the files
+# of a core that never goes online.
+auto_test(chatlog filetransferwidget "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (beta ideas 2026-11-20): where "Unread messages" stands as a conversation opens.
 auto_test(chatlog unreadmark "" "")
 auto_test(persistence paths "" "")

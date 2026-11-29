@@ -47,6 +47,8 @@
  * So callsLock is held to read what a call needs and to mark what toxav took, and let go between.
  * A call is marked only while it is still the one that was read (getSerial): one that ended and
  * began again with the same friend in between is another, whose own frames have toxav take it.
+ * And a restart is marked only while the video was not stopped since the read (getVideoStops): the
+ * stop may have come after the restart in toxav.
  *
  * Calls is CoreAV's map of friend numbers to their calls (std::unique_ptr<ToxFriendCall>).
  */
@@ -59,31 +61,47 @@ enum class Taken
     Restart,
     /** It holds the video to CoreAV::VIDEO_MAX_BITRATE: ToxCall::setVideoBitrateCapped(true). */
     Cap,
-    /** It stopped the video: ToxCall::setNullVideoBitrate(true). */
+    /** It stopped the video: ToxCall::setNullVideoBitrate(true) and ToxCall::countVideoStop(). */
     Stop,
 };
 
+/** A call as a step read it under lock: which call it was, and how often its video had stopped. */
+struct Seen
+{
+    /** ToxCall::getSerial. */
+    quint64 serial;
+    /** ToxCall::getVideoStops. */
+    quint64 stops;
+};
+
 /**
- * Under lock: marks the call of friendNum with what toxav took, if it is still the call whose serial
- * was read. Returns whether it was.
+ * Under lock: marks the call of friendNum with what toxav took, if it is still the call seen. A
+ * restart is marked only while toxav stopped the video no more since: the stop of the settings
+ * between the read and the mark may have come after the restart in toxav, and then the video is
+ * stopped, and the next frame restarts it (prepare). Returns whether the call was marked.
  */
 template <typename Calls>
-bool mark(QReadWriteLock& lock, Calls& calls, uint32_t friendNum, quint64 serial, Taken taken)
+bool mark(QReadWriteLock& lock, Calls& calls, uint32_t friendNum, const Seen& seen, Taken taken)
 {
     QWriteLocker locker{&lock};
     const auto it = calls.find(friendNum);
-    if (it == calls.end() || it->second->getSerial() != serial) {
+    if (it == calls.end() || it->second->getSerial() != seen.serial) {
         return false;
     }
+    auto& call = *it->second;
     switch (taken) {
     case Taken::Restart:
-        it->second->setNullVideoBitrate(false);
+        if (call.getVideoStops() != seen.stops) {
+            return false;
+        }
+        call.setNullVideoBitrate(false);
         break;
     case Taken::Cap:
-        it->second->setVideoBitrateCapped(true);
+        call.setVideoBitrateCapped(true);
         break;
     case Taken::Stop:
-        it->second->setNullVideoBitrate(true);
+        call.setNullVideoBitrate(true);
+        call.countVideoStop();
         break;
     }
     return true;
@@ -99,7 +117,7 @@ bool mark(QReadWriteLock& lock, Calls& calls, uint32_t friendNum, quint64 serial
 template <typename Calls, typename Restart, typename Cap>
 bool prepare(QReadWriteLock& lock, Calls& calls, uint32_t friendNum, Restart restart, Cap cap)
 {
-    quint64 serial = 0;
+    Seen seen{0, 0};
     bool restarting = false;
     bool capping = false;
     {
@@ -113,7 +131,7 @@ bool prepare(QReadWriteLock& lock, Calls& calls, uint32_t friendNum, Restart res
             || !(call.getState() & TOXAV_FRIEND_CALL_STATE_ACCEPTING_V)) {
             return false;
         }
-        serial = call.getSerial();
+        seen = Seen{call.getSerial(), call.getVideoStops()};
         restarting = call.getNullVideoBitrate();
         capping = !call.getVideoBitrateCapped();
     }
@@ -121,10 +139,10 @@ bool prepare(QReadWriteLock& lock, Calls& calls, uint32_t friendNum, Restart res
         if (!restart()) {
             return false;
         }
-        mark(lock, calls, friendNum, serial, Taken::Restart);
+        mark(lock, calls, friendNum, seen, Taken::Restart);
     }
     if (capping && cap()) {
-        mark(lock, calls, friendNum, serial, Taken::Cap);
+        mark(lock, calls, friendNum, seen, Taken::Cap);
     }
     return true;
 }
@@ -136,11 +154,12 @@ bool prepare(QReadWriteLock& lock, Calls& calls, uint32_t friendNum, Restart res
 template <typename Calls, typename Stop>
 void stop(QReadWriteLock& lock, Calls& calls, Stop stopVideo)
 {
-    std::vector<std::pair<uint32_t, quint64>> sending;
+    std::vector<std::pair<uint32_t, Seen>> sending;
     {
         QReadLocker locker{&lock};
         for (const auto& entry : calls) {
-            sending.push_back(std::make_pair(entry.first, entry.second->getSerial()));
+            sending.push_back(std::make_pair(
+                entry.first, Seen{entry.second->getSerial(), entry.second->getVideoStops()}));
         }
     }
     for (const auto& one : sending) {

@@ -72,6 +72,14 @@ public:
     {
         videoBitrateCapped = value;
     }
+    quint64 getVideoStops() const
+    {
+        return videoStops;
+    }
+    void countVideoStop()
+    {
+        ++videoStops;
+    }
 
     bool videoEnabled = true;
     bool active = true;
@@ -79,6 +87,7 @@ public:
                      | TOXAV_FRIEND_CALL_STATE_ACCEPTING_A | TOXAV_FRIEND_CALL_STATE_ACCEPTING_V;
     bool nullVideoBitrate = false;
     bool videoBitrateCapped = false;
+    quint64 videoStops = 0;
 
 private:
     quint64 serial;
@@ -112,6 +121,7 @@ private slots:
     void aRestartToxavDidNotTakeHoldsTheFrame();
     void noFrameGoesWithoutACallSendingVideo();
     void stoppingMarksTheCallsWhoseVideoStopped();
+    void aStopWhileTheVideoRestartsIsNotLost();
 };
 
 void TestCallVideoSetup::toxavWorksWithTheLockFree()
@@ -322,6 +332,43 @@ void TestCallVideoSetup::stoppingMarksTheCallsWhoseVideoStopped()
     QVERIFY(!calls[3]->nullVideoBitrate);
     QVERIFY(calls[theFriend]->nullVideoBitrate);
     QVERIFY(!calls[9]->nullVideoBitrate);
+    QCOMPARE(calls[3]->videoStops, quint64{0});
+    QCOMPARE(calls[theFriend]->videoStops, quint64{1});
+    QCOMPARE(calls[9]->videoStops, quint64{0});
+}
+
+void TestCallVideoSetup::aStopWhileTheVideoRestartsIsNotLost()
+{
+    // The order of the review: a frame reads the video stopped and has toxav restart it, and the
+    // settings have toxav stop it and mark it stopped before the frame marks the restart. Whichever
+    // of the two toxav took last, the call stays marked stopped, and the next frame restarts it: a
+    // restart marked over the stop would leave toxav at 0 for the rest of the call.
+    QReadWriteLock lock;
+    Calls calls;
+    calls[theFriend].reset(new Call{1});
+    calls[theFriend]->nullVideoBitrate = true;
+    int restarts = 0;
+    int stops = 0;
+    const auto stoppedMeanwhile = [&lock, &calls, &restarts, &stops]() -> bool {
+        if (++restarts == 1) {
+            CallVideoSetup::stop(lock, calls, [&stops](uint32_t) -> bool {
+                ++stops;
+                return true;
+            });
+        }
+        return true;
+    };
+    const auto cap = []() -> bool { return true; };
+    QVERIFY(CallVideoSetup::prepare(lock, calls, theFriend, stoppedMeanwhile, cap));
+    QCOMPARE(stops, 1);
+    QVERIFY(calls[theFriend]->nullVideoBitrate);
+    QCOMPARE(calls[theFriend]->videoStops, quint64{1});
+
+    // The next frame reads the stop, and its restart holds.
+    QVERIFY(CallVideoSetup::prepare(lock, calls, theFriend, stoppedMeanwhile, cap));
+    QCOMPARE(restarts, 2);
+    QCOMPARE(stops, 1);
+    QVERIFY(!calls[theFriend]->nullVideoBitrate);
 }
 
 QTEST_GUILESS_MAIN(TestCallVideoSetup)

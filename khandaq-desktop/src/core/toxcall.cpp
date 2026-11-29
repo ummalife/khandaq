@@ -130,6 +130,16 @@ void ToxCall::setVideoBitrateCapped(bool value)
     videoBitrateCapped = value;
 }
 
+quint64 ToxCall::getVideoStops() const
+{
+    return videoStops;
+}
+
+void ToxCall::countVideoStop()
+{
+    ++videoStops;
+}
+
 quint64 ToxCall::getSerial() const
 {
     return serial;

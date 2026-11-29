@@ -74,6 +74,14 @@ public:
     void setVideoBitrateCapped(bool value);
 
     /**
+     * KHANDAQ (review of #240, 29.11.2026): how many times toxav stopped the video of this call
+     * (CallVideoSetup::stop). A restart toxav took marks the video going only while toxav stopped it
+     * no more since the frame read the call (CallVideoSetup::mark).
+     */
+    quint64 getVideoStops() const;
+    void countVideoStop();
+
+    /**
      * KHANDAQ (review of #240, 29.11.2026): which call this is of all the calls of this run. The
      * number of a friend does not tell a call with them from the next one, nor does the address of
      * a call, which the next one can get (CallVideoSetup).
@@ -96,6 +104,8 @@ protected:
     bool nullVideoBitrate{false};
     // KHANDAQ (parity 28.11.2026, calls #240): whether toxav took CoreAV::VIDEO_MAX_BITRATE.
     bool videoBitrateCapped{false};
+    // KHANDAQ (review of #240, 29.11.2026): getVideoStops.
+    quint64 videoStops{0};
     std::unique_ptr<IAudioSource> audioSource;
     const quint64 serial;
 };

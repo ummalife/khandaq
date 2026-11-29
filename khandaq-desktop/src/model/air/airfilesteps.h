@@ -37,10 +37,23 @@ namespace Air {
  * which a new build of the app asks again, one on a network volume that does not answer, one of
  * iCloud that is not on the computer yet. So the reads keep off the main thread and off the global
  * pool, which the camera and the voice notes run on and which the application waits for as it
- * ends, and nothing waits for them: the pool lives as long as the process, and the reads still
- * queued are dropped as the application goes.
+ * ends, and nothing waits for them long: the pool lives as long as the process, the reads still
+ * queued are dropped as the application goes, and those that run are waited for no longer than
+ * fileReadsEndWaitMs (endFileReads).
  */
 QThreadPool& fileReads();
+/** How long the end of the application waits for the reads that run (endFileReads). */
+constexpr int fileReadsEndWaitMs = 2000;
+/**
+ * KHANDAQ (30.11.2026): what fileReads does as the application ends (QCoreApplication destroyed):
+ * the reads still queued are dropped, and those that run are waited for up to waitMs. A read that
+ * runs may be inside the image plugins of Qt (a preview), whose statics the process destroys next:
+ * left running, it can meet a destroyed mutex ("QMutex: destroying locked mutex") and crash the
+ * exit, as a test of the previews did once under load.
+ * One the system holds back holds the end of the application no longer than waitMs.
+ * @return Whether every read that ran ended within waitMs
+ */
+bool endFileReads(int waitMs);
 
 /**
  * KHANDAQ (0.2.91): the work of a window with the files of the user, in the order it is asked, as

@@ -33,6 +33,7 @@
 
 class AirLocal;
 class Chat;
+class ChatLogItem;
 class Core;
 class Friend;
 class FriendList;
@@ -64,6 +65,14 @@ public:
     static QString groupEntryId(const GroupId& groupId);
     /** Saved Messages: the notes to yourself. */
     static QString savedEntryId();
+    /**
+     * KHANDAQ (parity 28.11.2026): the words of the last entry as its row reads them; in a group,
+     * someone else's after the name they wrote it under (AirStrings::groupRowWords). Ours stand
+     * alone: the mark before them tells whose they are. KHANDAQ (K-01, 29.11.2026, inbox #72): one
+     * whose author nothing proved after "Author not confirmed", as the transcript names it. Public
+     * for the tests.
+     */
+    static QString rowWords(const ChatLogItem& item, bool named, const QString& words);
 
     /** A conversation joined the list; changes in it update its row until it is destroyed. */
     void watchFriend(Friend& frnd, std::shared_ptr<IChatLog> chatLog);

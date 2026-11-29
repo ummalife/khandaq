@@ -1061,6 +1061,7 @@ void Widget::onCoreChanged(Core& core_)
     connect(core, &Core::groupInviteReceived, this, &Widget::onGroupInviteReceived);
     connect(core, &Core::groupMessageReceived, this, &Widget::onGroupMessageReceived);
     connect(core, &Core::groupSyncedMessageReceived, this, &Widget::onGroupSyncedMessageReceived);
+    connect(core, &Core::groupSyncedTextProved, this, &Widget::onGroupSyncedTextProved);
     connect(core, &Core::friendMessageEffect, this, &Widget::onFriendMessageEffect);
     connect(core, &Core::friendSeenReceived, this, &Widget::onFriendSeenReceived);
     connect(core, &Core::groupMessageEffect, this, &Widget::onGroupMessageEffect);
@@ -3324,7 +3325,7 @@ void Widget::onGroupMessageReceived(int groupnumber, const ToxPk& author, const 
 
 void Widget::onGroupSyncedMessageReceived(int groupnumber, const ToxPk& author,
                                           const QString& message, uint32_t messageId,
-                                          const QDateTime& sentAt)
+                                          const QDateTime& sentAt, bool authorProved)
 {
     const GroupId& groupId = groupList->id2Key(groupnumber);
     const auto dispatcher = groupMessageDispatchers.value(groupId);
@@ -3332,7 +3333,21 @@ void Widget::onGroupSyncedMessageReceived(int groupnumber, const ToxPk& author,
         return;
     }
 
-    dispatcher->onSyncedMessageReceived(author, message, messageId, sentAt);
+    dispatcher->onSyncedMessageReceived(author, message, messageId, sentAt, authorProved);
+}
+
+void Widget::onGroupSyncedTextProved(int groupnumber, const ToxPk& author, const QString& message,
+                                     uint32_t messageId)
+{
+    const GroupId groupId = groupList->id2Key(static_cast<uint32_t>(groupnumber));
+    const auto chatLog = groupChatLogs.find(groupId);
+    // A member whose messages are hidden on this device changes nothing here either.
+    if (chatLog == groupChatLogs.end() || settings.getBlackList().contains(author.toString())) {
+        return;
+    }
+    const int named = std::static_pointer_cast<ChatHistory>(chatLog.value())
+                          ->confirmRelayedAuthor(author, Air::groupWireId(messageId), message);
+    qDebug() << "A copy from its author named" << named << "entries of a relayed text";
 }
 
 void Widget::onFriendMessageEffect(uint32_t friendnumber, const QByteArray& packet)

@@ -154,6 +154,15 @@ public:
     /** KHANDAQ (26.11.2026): by the mark addPrivateEntry kept, for a text of a group. */
     Air::PrivateEntry privateEntry(ChatLogIdx idx) const override;
     /**
+     * KHANDAQ (K-01, 29.11.2026, inbox #72): the author's own copy of a text a member relayed
+     * came (Core::groupSyncedTextProved): author's entries with the id the group gave it
+     * (Air::groupWireId) and these words, kept under "Author not confirmed", take the author's
+     * name, here and in the history. Matched by author, id and words, never by time; nothing is
+     * added and nothing is told (syncedMessageAdded).
+     * @return How many entries of the conversation took it
+     */
+    int confirmRelayedAuthor(const ToxPk& author, const QByteArray& wireId, const QString& text);
+    /**
      * KHANDAQ (0.2.57): the newest entry loaded of the file with this Tox file id, in this
      * direction (SessionChatLog::findFileEntry): what an offer of it goes on with.
      */
@@ -195,8 +204,10 @@ private slots:
      * KHANDAQ (0.2.63): a text a member relayed from the history of the group
      * (IMessageDispatcher::messageSynced): kept under its own time and marked relayed, unless the
      * history has the author's words from that while already.
+     * KHANDAQ (K-01, 29.11.2026, inbox #72): kept under "Author not confirmed" unless authorProved;
+     * one the history has already, relayed by its author, proves the entry (confirmRelayedAuthor).
      */
-    void onMessageSynced(const ToxPk& sender, const Message& message);
+    void onMessageSynced(const ToxPk& sender, const Message& message, bool authorProved);
     void onMessageSent(DispatchedMessageId id, const Message& message);
     void onMessageComplete(DispatchedMessageId id);
     void onMessageBroken(DispatchedMessageId id, BrokenMessageReason reason);

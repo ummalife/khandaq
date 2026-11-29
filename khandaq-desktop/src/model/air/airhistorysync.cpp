@@ -116,23 +116,53 @@ QByteArray historyRequestPacket()
     return packet;
 }
 
+bool relayProvesAuthor(const QByteArray& relayer, const QByteArray& author)
+{
+    return !relayer.isEmpty() && relayer == author;
+}
+
+namespace {
+const char unconfirmedTag[] = "K01U";
+constexpr int unconfirmedTagLength = static_cast<int>(sizeof(unconfirmedTag)) - 1;
+} // namespace
+
+QByteArray unconfirmedAuthorStamp(const QByteArray& wireId)
+{
+    return QByteArray(unconfirmedTag, unconfirmedTagLength) + wireId;
+}
+
+bool readUnconfirmedAuthorStamp(const QByteArray& stamp, QByteArray* wireId)
+{
+    if (!stamp.startsWith(QByteArray(unconfirmedTag, unconfirmedTagLength))) {
+        return false;
+    }
+    *wireId = stamp.mid(unconfirmedTagLength);
+    return true;
+}
+
 constexpr int SyncedTextLedger::limit;
 
-bool SyncedTextLedger::seen(const QByteArray& groupChatId, const QByteArray& author,
-                            quint32 messageId, const QString& text)
+SyncedTextLedger::Copy SyncedTextLedger::take(const QByteArray& groupChatId,
+                                              const QByteArray& author, quint32 messageId,
+                                              const QString& text, bool fromAuthor)
 {
     const QByteArray key =
         groupChatId + author + bigEndianBytes(messageId)
         + QCryptographicHash::hash(text.toUtf8(), QCryptographicHash::Sha256).left(16);
-    if (keys.contains(key)) {
-        return true;
+    const auto known = proved.find(key);
+    if (known != proved.end()) {
+        if (!fromAuthor || known.value()) {
+            return Copy::Again;
+        }
+        known.value() = true;
+        return Copy::Proves;
     }
-    keys.insert(key);
+    proved.insert(key, fromAuthor);
     order.append(key);
     while (order.size() > limit) {
-        keys.remove(order.takeFirst());
+        proved.remove(order.takeFirst());
     }
-    return false;
+    return Copy::New;
 }
 
 constexpr int PrivateTextLedger::limit;

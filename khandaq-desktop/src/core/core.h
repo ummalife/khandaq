@@ -235,9 +235,23 @@ public:
      * us (Air::PrivateTextLedger), it came in this session already, live or relayed
      * (Air::SyncedTextLedger), or the group relayed more than one run takes
      * (Air::SyncedTextBudget). Public so that the tests can hand packets over without a network.
+     *
+     * KHANDAQ (K-01, 29.11.2026, inbox #72): relayer is the key toxcore gives the member who sent
+     * the packet, read in onGroupCustomPrivatePacket; empty when it gave none. It is told with its
+     * author proved only when relayer is that author (Air::relayProvesAuthor); one the author
+     * relays of a text told unproved before proves it (groupSyncedTextProved).
      */
-    void handleSyncedGroupText(uint32_t groupId, uint32_t peerId, const uint8_t* data,
+    void handleSyncedGroupText(uint32_t groupId, const ToxPk& relayer, const uint8_t* data,
                                size_t length);
+    /**
+     * KHANDAQ (K-01, 29.11.2026, inbox #72): a text of a member as it came live (onGroupMessage),
+     * with the key toxcore gave its peer then. Told as groupMessageReceived, unless a copy of it
+     * came in this session already: one relayed with its author unproved is proved by it
+     * (groupSyncedTextProved), and any other copy drops it. Public so that the tests can hand texts
+     * over without a network.
+     */
+    void handleGroupText(uint32_t groupId, const ToxPk& author, const QString& message,
+                         bool isAction, uint32_t messageId);
     /**
      * KHANDAQ (26.11.2026): an offer or an accept of a member to contacts (Air::GroupContactPacket),
      * as toxcore's private packet callback hands it over on the thread of the node. Dropped for any
@@ -510,9 +524,19 @@ signals:
      * KHANDAQ (0.2.63): a text a member relayed from the history of the group (0x02,
      * handleSyncedGroupText). author: the key that member names, which nothing proves (K-01);
      * sentAt: the time it was written (Air::syncedTextTimeMs). Never an alert.
+     * KHANDAQ (K-01, 29.11.2026, inbox #72): authorProved when the member who relayed it is that
+     * author (Air::relayProvesAuthor); otherwise it shows "Author not confirmed".
      */
     void groupSyncedMessageReceived(int groupnumber, const ToxPk& author, const QString& message,
-                                    uint32_t messageId, const QDateTime& sentAt);
+                                    uint32_t messageId, const QDateTime& sentAt,
+                                    bool authorProved);
+    /**
+     * KHANDAQ (K-01, 29.11.2026, inbox #72): the author's own copy of a text told before with its
+     * author unproved came, live or relayed by them: the entry of author with that id and these
+     * words takes the author's name. Nothing new is shown, and nothing alerts.
+     */
+    void groupSyncedTextProved(int groupnumber, const ToxPk& author, const QString& message,
+                               uint32_t messageId);
     /** An edit, a deletion or a reaction a friend sent: lossless packet 186, 187 or 188, as it came. */
     void friendMessageEffect(uint32_t friendId, const QByteArray& packet);
     /** KHANDAQ (0.2.57): a read receipt a friend sent, lossless packet 189, as it came. */

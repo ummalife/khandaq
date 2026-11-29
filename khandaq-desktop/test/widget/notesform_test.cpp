@@ -29,6 +29,8 @@
 #include "src/core/toxpk.h"
 #include "src/friendlist.h"
 #include "src/grouplist.h"
+#include "src/model/air/airmessagemarks.h"
+#include "src/model/group.h"
 #include "src/model/message.h"
 #include "src/model/notes.h"
 #include "src/model/sessionchatlog.h"
@@ -45,7 +47,9 @@
 #include "src/widget/tool/imessageboxmanager.h"
 
 #include "mock/mockbootstraplistgenerator.h"
+#include "mock/mockcoreidhandler.h"
 #include "mock/mockcoresettings.h"
+#include "mock/mockgroupquery.h"
 
 #include <QApplication>
 #include <QDir>
@@ -117,6 +121,11 @@ public:
     {
         sendPreparedFiles(paths);
     }
+    /** KHANDAQ (K-01): a reply to the entry at idx starts, as its menu starts it. */
+    bool replyTo(ChatLogIdx idx)
+    {
+        return startReply(idx);
+    }
 
 protected:
     bool canEdit(ChatLogIdx idx) const override
@@ -182,6 +191,7 @@ private slots:
     void theLatestTimeIsThatOfAnEntryLeft();
     void thePictureGoesBeforeItsWords();
     void aSendSaysOnceThatItWent();
+    void aReplyToAnEntryWhoseAuthorNothingProvedNamesNobody();
 
 private:
     QString text(ChatLogIdx idx) const;
@@ -615,6 +625,50 @@ void TestNotesForm::aSendSaysOnceThatItWent()
     QCOMPARE(editForm->files.size(), 1);
     editForm->files.clear();
     editForm->logAtFiles.clear();
+}
+
+/**
+ * KHANDAQ (K-01, 29.11.2026, inbox #72): a reply to an entry a member relayed whose author nothing
+ * proved names nobody, over the field and in the head it sends, as on the phones; the key stays,
+ * as it only finds the quoted message. Once the author's own copy proves it, a reply names them.
+ */
+void TestNotesForm::aReplyToAnEntryWhoseAuthorNothingProvedNamesNobody()
+{
+    MockGroupQuery groupQuery;
+    MockCoreIdHandler idHandler;
+    FriendList friends;
+    GroupList groups;
+    Group group(0, GroupId(QByteArray(GroupId::size, 'g')), QStringLiteral("Family"), false,
+                QStringLiteral("me"), groupQuery, idHandler, friends);
+    NotesDispatcher groupDispatcher(nullptr);
+    SessionChatLog groupLog(*core, friends, groups);
+    const ToxPk bilal(QByteArray(ToxPk::size, '\x22'));
+    Message relayed;
+    relayed.content = QStringLiteral("I bring the water");
+    relayed.isAction = false;
+    relayed.timestamp = QDateTime::currentDateTime().addSecs(-60);
+    relayed.wireId = Air::groupWireId(0x0A0B0C0D);
+    groupLog.onRelayedMessageReceived(bilal, QStringLiteral("Bilal Rahman"), relayed, true);
+    const ChatLogIdx entry{groupLog.getNextIdx().get() - 1};
+    EditingForm groupForm(*core, &group, groupLog, groupDispatcher, *documents, *smileys,
+                          *settings, style, messages, friends, groups);
+    groupForm.resize(640, 480);
+    groupForm.setVisible(true);
+    auto* const groupBar = groupForm.findChild<ChatQuotePreview*>();
+    QVERIFY(groupBar);
+
+    QVERIFY(groupForm.replyTo(entry));
+    QVERIFY(groupBar->isReply());
+    QCOMPARE(groupBar->replyAuthorName(), QStringLiteral("Unknown"));
+    QCOMPARE(groupBar->reply().authorName, QStringLiteral("Unknown"));
+    QCOMPARE(groupBar->reply().authorKey, bilal.toString());
+    groupBar->clearQuote();
+
+    QCOMPARE(groupLog.confirmAuthor(bilal, relayed.wireId, relayed.content), 1);
+    QVERIFY(groupForm.replyTo(entry));
+    QCOMPARE(groupBar->replyAuthorName(), QStringLiteral("Bilal Rahman"));
+    QCOMPARE(groupBar->reply().authorName, QStringLiteral("Bilal Rahman"));
+    QCOMPARE(groupBar->reply().authorKey, bilal.toString());
 }
 
 int main(int argc, char* argv[])

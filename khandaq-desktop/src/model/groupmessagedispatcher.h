@@ -106,9 +106,11 @@ public:
      * (Core::groupSyncedMessageReceived): as a received one, but with the time it was written, and
      * told as messageSynced. Its author is told it arrived (a delivery receipt), so that their
      * phone stops relaying it here.
+     * KHANDAQ (K-01, 29.11.2026, inbox #72): authorProved when the author relayed it themselves
+     * (Core::groupSyncedMessageReceived); otherwise its entry shows "Author not confirmed".
      */
     void onSyncedMessageReceived(const ToxPk& author, const QString& content, uint32_t wireId,
-                                 const QDateTime& sentAt);
+                                 const QDateTime& sentAt, bool authorProved = false);
     /**
      * The group leaves this window (Widget::discardGroup): the texts that wait go no more, and a
      * grace that runs sends nothing. broken: they fail as well, for a group left or deleted whose

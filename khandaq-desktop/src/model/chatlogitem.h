@@ -71,6 +71,13 @@ public:
     QDateTime getTimestamp() const;
     void setDisplayName(QString name);
     const QString& getDisplayName() const;
+    /**
+     * KHANDAQ (K-01, 29.11.2026, inbox #72): nothing proved who wrote this message: a member
+     * relayed it from the history of the group, and its author sent no copy of it. It shows
+     * "Author not confirmed" in place of their name, tone and menu, and a reply to it names nobody.
+     */
+    bool isAuthorUnconfirmed() const;
+    void setAuthorUnconfirmed(bool unconfirmed);
 
 private:
     ChatLogItem(ToxPk sender, const QString &displayName_, ContentType contentType, ContentPtr content);
@@ -80,4 +87,5 @@ private:
     ContentType contentType;
 
     ContentPtr content;
+    bool authorUnconfirmed = false;
 };

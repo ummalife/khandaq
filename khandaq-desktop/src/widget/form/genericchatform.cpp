@@ -1014,7 +1014,14 @@ bool GenericChatForm::startReply(ChatLogIdx idx, const QString& words)
         shown = AirStrings::quotedWords(item.getContentAsMessage().message.content);
     }
 
-    const ReplyAuthor author = replyAuthorOf(item);
+    ReplyAuthor author = replyAuthorOf(item);
+    // KHANDAQ (K-01, 29.11.2026, inbox #72): a reply to an entry under "Author not confirmed"
+    // names nobody, on the wire and over the field, as on the phones: every client shows the name
+    // the head carries. The key stays: it only finds the quoted message.
+    const bool namesNobody = item.isAuthorUnconfirmed();
+    if (namesNobody) {
+        author.name = AirStrings::text(AirStrings::Text::ReplyUnknownSender);
+    }
     Air::ReplyMeta meta;
     meta.authorKey = author.key.isEmpty() ? QString() : author.key.toString();
     meta.timeMs = item.getTimestamp().toMSecsSinceEpoch();
@@ -1026,8 +1033,9 @@ bool GenericChatForm::startReply(ChatLogIdx idx, const QString& words)
     if (Air::replyQuote(meta.words).isEmpty()) {
         return false;
     }
-    const QString name =
-        item.getDisplayName().trimmed().isEmpty() ? author.name : item.getDisplayName();
+    const QString name = namesNobody || item.getDisplayName().trimmed().isEmpty()
+                             ? author.name
+                             : item.getDisplayName();
     quotePreview->setReply(meta, name, author.self);
     return true;
 }
@@ -1590,7 +1598,10 @@ void GenericChatForm::onExportChat()
 
         QString timestamp = item.getTimestamp().time().toString("hh:mm:ss");
         QString datestamp = item.getTimestamp().date().toString("yyyy-MM-dd");
-        QString author = item.getDisplayName();
+        // KHANDAQ (K-01, 29.11.2026, inbox #72): as the transcript names it.
+        QString author = item.isAuthorUnconfirmed()
+                             ? AirStrings::text(AirStrings::Text::AuthorUnconfirmed)
+                             : item.getDisplayName();
 
         // The words the transcript shows: no markup of a reply, a place with its coordinates.
         buffer =

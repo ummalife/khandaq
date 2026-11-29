@@ -75,6 +75,9 @@ private slots:
     void theRequestIsTheEightBytesOfTheHeader();
     void aTextIsSeenOnceByGroupAuthorIdAndWords();
     void theLedgerKeepsTheNewestTexts();
+    void onlyTheAuthorRelayingItProvesWhoWroteIt();
+    void theAuthorsOwnCopyProvesARelayedTextOnce();
+    void anUnprovedAuthorIsKeptAsAStampOfTheId();
     void aPrivateMessageIsKnownByGroupAuthorAndWords();
     void aGroupRelaysAtMost5000TextsInOneRun();
     void aGroupRelaysAtMost8MiBOfWordsInOneRun();
@@ -175,27 +178,95 @@ void TestAirHistorySync::theRequestIsTheEightBytesOfTheHeader()
 
 void TestAirHistorySync::aTextIsSeenOnceByGroupAuthorIdAndWords()
 {
+    using Copy = SyncedTextLedger::Copy;
     SyncedTextLedger ledger;
-    QVERIFY(!ledger.seen(chatId, author, 7, QStringLiteral("Salam")));
-    QVERIFY(ledger.seen(chatId, author, 7, QStringLiteral("Salam")));
+    QVERIFY(ledger.take(chatId, author, 7, QStringLiteral("Salam"), false) == Copy::New);
+    QVERIFY(ledger.take(chatId, author, 7, QStringLiteral("Salam"), false) == Copy::Again);
     // A forged record with the same id and other words takes nothing from the real one.
-    QVERIFY(!ledger.seen(chatId, author, 7, QStringLiteral("Forged")));
+    QVERIFY(ledger.take(chatId, author, 7, QStringLiteral("Forged"), false) == Copy::New);
     // Another group, author or id is another text.
-    QVERIFY(!ledger.seen(QByteArray(32, 'h'), author, 7, QStringLiteral("Salam")));
-    QVERIFY(!ledger.seen(chatId, QByteArray(32, 'b'), 7, QStringLiteral("Salam")));
-    QVERIFY(!ledger.seen(chatId, author, 8, QStringLiteral("Salam")));
+    QVERIFY(ledger.take(QByteArray(32, 'h'), author, 7, QStringLiteral("Salam"), false)
+            == Copy::New);
+    QVERIFY(ledger.take(chatId, QByteArray(32, 'b'), 7, QStringLiteral("Salam"), false)
+            == Copy::New);
+    QVERIFY(ledger.take(chatId, author, 8, QStringLiteral("Salam"), false) == Copy::New);
 }
 
 void TestAirHistorySync::theLedgerKeepsTheNewestTexts()
 {
+    using Copy = SyncedTextLedger::Copy;
     SyncedTextLedger ledger;
     for (int i = 0; i < SyncedTextLedger::limit + 1; ++i) {
-        QVERIFY(!ledger.seen(chatId, author, static_cast<quint32>(i + 1), QStringLiteral("text")));
+        QVERIFY(ledger.take(chatId, author, static_cast<quint32>(i + 1), QStringLiteral("text"),
+                            false)
+                == Copy::New);
     }
     // The oldest went to make room; the newest stays.
-    QVERIFY(!ledger.seen(chatId, author, 1, QStringLiteral("text")));
-    QVERIFY(ledger.seen(chatId, author, static_cast<quint32>(SyncedTextLedger::limit + 1),
-                        QStringLiteral("text")));
+    QVERIFY(ledger.take(chatId, author, 1, QStringLiteral("text"), false) == Copy::New);
+    QVERIFY(ledger.take(chatId, author, static_cast<quint32>(SyncedTextLedger::limit + 1),
+                        QStringLiteral("text"), false)
+            == Copy::Again);
+}
+
+/**
+ * KHANDAQ (K-01, 29.11.2026, inbox #72): toxcore vouches for the member a packet comes from, not
+ * for the key a record names: only the author relaying their own text proves who wrote it, as on
+ * Android (syncerIsAuthor).
+ */
+void TestAirHistorySync::onlyTheAuthorRelayingItProvesWhoWroteIt()
+{
+    QVERIFY(relayProvesAuthor(author, author));
+    QVERIFY(!relayProvesAuthor(QByteArray(32, 'b'), author));
+    // A member toxcore gave no key for proves nothing.
+    QVERIFY(!relayProvesAuthor(QByteArray(), author));
+    QVERIFY(!relayProvesAuthor(QByteArray(), QByteArray()));
+}
+
+/**
+ * KHANDAQ (K-01, 29.11.2026, inbox #72): a text another member relayed waits for a copy from its
+ * author, live or relayed by them, which proves it once; the copies of others prove nothing. By
+ * group, author, id and the very words, never by time.
+ */
+void TestAirHistorySync::theAuthorsOwnCopyProvesARelayedTextOnce()
+{
+    using Copy = SyncedTextLedger::Copy;
+    SyncedTextLedger ledger;
+    QVERIFY(ledger.take(chatId, author, 7, QStringLiteral("Salam"), false) == Copy::New);
+    QVERIFY(ledger.take(chatId, author, 7, QStringLiteral("Salam"), false) == Copy::Again);
+    QVERIFY(ledger.take(chatId, author, 7, QStringLiteral("Salam"), true) == Copy::Proves);
+    QVERIFY(ledger.take(chatId, author, 7, QStringLiteral("Salam"), true) == Copy::Again);
+    QVERIFY(ledger.take(chatId, author, 7, QStringLiteral("Salam"), false) == Copy::Again);
+    // Other words with that id, or those words with another id, are texts of their own.
+    QVERIFY(ledger.take(chatId, author, 7, QStringLiteral("Salam!"), true) == Copy::New);
+    QVERIFY(ledger.take(chatId, author, 9, QStringLiteral("Salam"), true) == Copy::New);
+    // The first copy came from the author: there is nothing left to prove.
+    QVERIFY(ledger.take(chatId, author, 10, QStringLiteral("Live"), true) == Copy::New);
+    QVERIFY(ledger.take(chatId, author, 10, QStringLiteral("Live"), true) == Copy::Again);
+    QVERIFY(ledger.take(chatId, author, 10, QStringLiteral("Live"), false) == Copy::Again);
+    // A proof of another author's text, or in another group, proves nothing of this one.
+    QVERIFY(ledger.take(chatId, author, 11, QStringLiteral("Mine"), false) == Copy::New);
+    QVERIFY(ledger.take(chatId, QByteArray(32, 'b'), 11, QStringLiteral("Mine"), true)
+            == Copy::New);
+    QVERIFY(ledger.take(QByteArray(32, 'h'), author, 11, QStringLiteral("Mine"), true)
+            == Copy::New);
+    QVERIFY(ledger.take(chatId, author, 11, QStringLiteral("Mine"), true) == Copy::Proves);
+}
+
+/**
+ * KHANDAQ (K-01, 29.11.2026, inbox #72): the history keeps an unproved author in msgv3_id: "K01U"
+ * and the id the group gave the text, which no 32-byte msgV3 id is taken for.
+ */
+void TestAirHistorySync::anUnprovedAuthorIsKeptAsAStampOfTheId()
+{
+    const QByteArray wireId = QByteArray::fromHex("0A0B0C0D");
+    const QByteArray kept = unconfirmedAuthorStamp(wireId);
+    QCOMPARE(kept, QByteArray::fromHex("4B3031550A0B0C0D"));
+    QByteArray read;
+    QVERIFY(readUnconfirmedAuthorStamp(kept, &read));
+    QCOMPARE(read, wireId);
+    QVERIFY(!readUnconfirmedAuthorStamp(QByteArray(32, '\x11'), &read));
+    QVERIFY(!readUnconfirmedAuthorStamp(QByteArray(), &read));
+    QVERIFY(!readUnconfirmedAuthorStamp(QByteArray("K01"), &read));
 }
 
 /**

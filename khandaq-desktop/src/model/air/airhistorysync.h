@@ -85,22 +85,59 @@ bool groupEntryNotifies(bool relayed, bool mentionsUs, bool alwaysNotify);
 QByteArray historyRequestPacket();
 
 /**
+ * KHANDAQ (K-01, 29.11.2026, inbox #72): whether a relayed record proves who wrote it: only when
+ * the member who relayed it is the author it names, as on Android (syncerIsAuthor). toxcore vouches
+ * for the member a packet comes from, never for the key a record names. relayer: that member's key
+ * in the group, empty when toxcore did not know them.
+ */
+bool relayProvesAuthor(const QByteArray& relayer, const QByteArray& author);
+
+/**
+ * KHANDAQ (K-01, 29.11.2026, inbox #72): what the history keeps of a relayed text whose author
+ * nothing proved, in the msgv3_id of its row, which every other text of a group leaves NULL:
+ * "K01U" and the id the group gave it (Air::groupWireId), 8 bytes, never the 32 of a msgV3 id.
+ * The author's own copy clears it (History::confirmGroupTextAuthor).
+ */
+QByteArray unconfirmedAuthorStamp(const QByteArray& wireId);
+/** Whether a msgv3_id of a group's text is such a stamp; wireId takes the id it keeps. */
+bool readUnconfirmedAuthorStamp(const QByteArray& stamp, QByteArray* wireId);
+
+/**
  * The texts of groups seen in this session, live or relayed, by group, author, id and words: a
  * relayed copy of one that came is dropped, and so is a live one after its relayed copy. The
  * words are part of the key, as on the phones, so that a record a member forges with someone
  * else's id takes nothing away from the real one. The newest `limit` are kept.
+ *
+ * KHANDAQ (K-01, 29.11.2026, inbox #72): each text also keeps whether a copy from its author came,
+ * live or relayed by the author (relayProvesAuthor). The first such copy of a text shown under
+ * "Author not confirmed" proves it: the entry takes the author's name, and nothing else is shown.
  */
 class SyncedTextLedger
 {
 public:
     static constexpr int limit = 8192;
 
-    /** Whether that text was seen already; it is seen from now on either way. */
-    bool seen(const QByteArray& groupChatId, const QByteArray& author, quint32 messageId,
-              const QString& text);
+    /** What a copy of a text is, given the copies seen before it. */
+    enum class Copy
+    {
+        /** The first copy of the text: it is shown. */
+        New,
+        /** A copy of a text shown already that proves nothing new: it is dropped. */
+        Again,
+        /** The first copy from its author of a text shown without its author proved. */
+        Proves,
+    };
+
+    /**
+     * Takes a copy of a text: fromAuthor when it came from the author's own peer, live or relayed.
+     * The text is seen from now on either way, and proved once a copy from its author came.
+     */
+    Copy take(const QByteArray& groupChatId, const QByteArray& author, quint32 messageId,
+              const QString& text, bool fromAuthor);
 
 private:
-    QSet<QByteArray> keys;
+    /** By the key of each text: whether a copy from its author came. */
+    QHash<QByteArray, bool> proved;
     QList<QByteArray> order;
 };
 

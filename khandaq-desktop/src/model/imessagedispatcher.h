@@ -111,8 +111,10 @@ signals:
      * @brief KHANDAQ (0.2.63): a message of the history of a group that a member relayed instead
      * of its author, processed, with the time it was written. Nothing vouches for the author it
      * names (K-01), so it alerts nobody: nothing that alerts listens here.
+     * KHANDAQ (K-01, 29.11.2026, inbox #72): authorProved when the author relayed it themselves
+     * (Air::relayProvesAuthor); otherwise it shows "Author not confirmed".
      */
-    void messageSynced(const ToxPk& sender, const Message& message);
+    void messageSynced(const ToxPk& sender, const Message& message, bool authorProved);
 
     /**
      * @brief Emitted when a message is processed and sent

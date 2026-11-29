@@ -46,6 +46,7 @@ private slots:
     void aTextTooLongFailsWhetherTheGroupTakesTextsOrNot();
     void aGroupThatIsNotThereTakesNoText();
     void aTextRelayedFromTheHistoryIsToldOnce();
+    void aCopyFromItsAuthorProvesARelayedTextWithoutShowingIt();
     void aPrivateMessageRelayedAsTheHistoryIsDropped();
     void aPrivateMessageGoesOnlyToAKeyInTheGroup();
     void aContactPacketOfNoMemberIsDropped();
@@ -63,15 +64,17 @@ using SendResult = ICoreGroupMessageSender::SendResult;
 namespace {
 /**
  * KHANDAQ (0.2.63): a text of the history as a member relays it (0x02): the magic, the version,
- * 02, the id 0x0A0B0C0D, the author, the time, a name of 25 bytes and the words.
+ * 02, the id (0x0A0B0C0D unless said), the author, the time, a name of 25 bytes and the words.
  */
 QByteArray syncText(const QByteArray& author, quint32 time, const QString& words,
-                    char version = '\x01')
+                    char version = '\x01', quint32 id = 0x0A0B0C0D)
 {
     QByteArray packet = QByteArray::fromHex("667788113435");
     packet.append(version);
     packet.append('\x02');
-    packet.append(QByteArray::fromHex("0A0B0C0D"));
+    for (int shift = 24; shift >= 0; shift -= 8) {
+        packet.append(static_cast<char>((id >> shift) & 0xFF));
+    }
     packet.append(author);
     for (int shift = 24; shift >= 0; shift -= 8) {
         packet.append(static_cast<char>((time >> shift) & 0xFF));
@@ -100,9 +103,10 @@ void handContact(Core& core, int group, uint32_t peer, const QByteArray& packet)
                                   static_cast<size_t>(packet.size()));
 }
 
-void handText(Core& core, int group, const QByteArray& packet)
+/** A packet of the history relayed by the member toxcore knows by relayer; by nobody it knows. */
+void handText(Core& core, int group, const QByteArray& packet, const ToxPk& relayer = ToxPk())
 {
-    core.handleSyncedGroupText(static_cast<uint32_t>(group), 1,
+    core.handleSyncedGroupText(static_cast<uint32_t>(group), relayer,
                                reinterpret_cast<const uint8_t*>(packet.constData()),
                                static_cast<size_t>(packet.size()));
 }
@@ -255,6 +259,108 @@ void TestCoreGroupText::aTextRelayedFromTheHistoryIsToldOnce()
     handText(*core, group, syncText(profileSelf, now, QStringLiteral("Ours too")));
     handText(*core, group + 1, syncText(maryam, now, QStringLiteral("Nowhere")));
     QCOMPARE(told.size(), size_t{2});
+}
+
+/**
+ * KHANDAQ (K-01, 29.11.2026, inbox #72): a text relayed by another member is told with its author
+ * unproved, one relayed by its author with the author proved, as on Android (syncerIsAuthor). The
+ * author's own copy of the first, live or relayed by them, proves it (groupSyncedTextProved): it is
+ * told neither as a live text nor as a relayed one, so it shows once and alerts nobody. Matched by
+ * author, id and words, never by time.
+ */
+void TestCoreGroupText::aCopyFromItsAuthorProvesARelayedTextWithoutShowingIt()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const int group = core->createGroup(QStringLiteral("Proof"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(group >= 0);
+    struct Told
+    {
+        ToxPk author;
+        QString text;
+        uint32_t id;
+        bool authorProved;
+    };
+    std::vector<Told> relayed;
+    connect(core.get(), &Core::groupSyncedMessageReceived,
+            [&relayed](int, const ToxPk& author, const QString& message, uint32_t messageId,
+                       const QDateTime&, bool authorProved) {
+                relayed.push_back({author, message, messageId, authorProved});
+            });
+    std::vector<Told> proved;
+    connect(core.get(), &Core::groupSyncedTextProved,
+            [&proved, group](int groupnumber, const ToxPk& author, const QString& message,
+                             uint32_t messageId) {
+                QCOMPARE(groupnumber, group);
+                proved.push_back({author, message, messageId, true});
+            });
+    std::vector<Told> live;
+    connect(core.get(), &Core::groupMessageReceived,
+            [&live](int, const ToxPk& author, const QString& message, bool, uint32_t messageId) {
+                live.push_back({author, message, messageId, true});
+            });
+    const ToxPk maryam(QByteArray(ToxPk::size, 'm'));
+    const ToxPk amina(QByteArray(ToxPk::size, 'a'));
+    const quint32 now = static_cast<quint32>(QDateTime::currentSecsSinceEpoch());
+    const auto liveText = [&core, group](const ToxPk& author, const QString& words, uint32_t id) {
+        core->handleGroupText(static_cast<uint32_t>(group), author, words, false, id);
+    };
+
+    // Amina relays a text that names Maryam: told, nothing proved.
+    handText(*core, group, syncText(maryam.getByteArray(), now, QStringLiteral("Salam")), amina);
+    QCOMPARE(relayed.size(), size_t{1});
+    QCOMPARE(relayed[0].author, maryam);
+    QVERIFY(!relayed[0].authorProved);
+    // Another copy that does not come from Maryam proves nothing, and is not told again.
+    handText(*core, group, syncText(maryam.getByteArray(), now, QStringLiteral("Salam")));
+    QCOMPARE(relayed.size(), size_t{1});
+    QVERIFY(proved.empty());
+    // Maryam's own copy, live: the entry takes her name; no second one, no alert.
+    liveText(maryam, QStringLiteral("Salam"), 0x0A0B0C0D);
+    QCOMPARE(proved.size(), size_t{1});
+    QCOMPARE(proved[0].author, maryam);
+    QCOMPARE(proved[0].text, QStringLiteral("Salam"));
+    QCOMPARE(proved[0].id, uint32_t{0x0A0B0C0D});
+    QVERIFY(live.empty());
+    // Once proved, a copy from anyone, from her too, does nothing.
+    liveText(maryam, QStringLiteral("Salam"), 0x0A0B0C0D);
+    handText(*core, group, syncText(maryam.getByteArray(), now, QStringLiteral("Salam")), maryam);
+    QCOMPARE(proved.size(), size_t{1});
+    QCOMPARE(relayed.size(), size_t{1});
+    QVERIFY(live.empty());
+
+    // Relayed by Maryam herself: told with her name; her live copy then adds nothing.
+    handText(*core, group,
+             syncText(maryam.getByteArray(), now, QStringLiteral("Her own"), '\x01', 0x0A0B0C0E),
+             maryam);
+    QCOMPARE(relayed.size(), size_t{2});
+    QVERIFY(relayed[1].authorProved);
+    liveText(maryam, QStringLiteral("Her own"), 0x0A0B0C0E);
+    QVERIFY(live.empty());
+    QCOMPARE(proved.size(), size_t{1});
+
+    // Relayed by Amina, then by Maryam: her relayed copy proves it as well.
+    const QByteArray twice =
+        syncText(maryam.getByteArray(), now, QStringLiteral("Relayed twice"), '\x01', 0x0A0B0C0F);
+    handText(*core, group, twice, amina);
+    handText(*core, group, twice, maryam);
+    QCOMPARE(relayed.size(), size_t{3});
+    QVERIFY(!relayed[2].authorProved);
+    QCOMPARE(proved.size(), size_t{2});
+    QCOMPARE(proved[1].text, QStringLiteral("Relayed twice"));
+    QCOMPARE(proved[1].id, uint32_t{0x0A0B0C0F});
+
+    // By id and words: her live text with those words and another id, or that id and other words,
+    // is a text of its own; so is Amina's with that id and those words.
+    handText(*core, group,
+             syncText(maryam.getByteArray(), now, QStringLiteral("Unproved"), '\x01', 0x0A0B0C10),
+             amina);
+    QCOMPARE(relayed.size(), size_t{4});
+    liveText(maryam, QStringLiteral("Unproved"), 0x0A0B0C11);
+    liveText(maryam, QStringLiteral("Unproved!"), 0x0A0B0C10);
+    liveText(amina, QStringLiteral("Unproved"), 0x0A0B0C10);
+    QCOMPARE(live.size(), size_t{3});
+    QCOMPARE(proved.size(), size_t{2});
 }
 
 /**

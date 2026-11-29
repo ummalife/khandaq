@@ -140,6 +140,11 @@ public:
             wires.insert(key, id);
         }
     }
+    /** KHANDAQ (K-01): AirLocal keeps the newest ids only (wireLimit): all of them go. */
+    void forgetWireIds()
+    {
+        wires.clear();
+    }
     bool isRelayed(const QString& key) const override
     {
         return relayed.contains(key);
@@ -312,6 +317,8 @@ private slots:
     void cleanupTestCase();
     void aRelayedTextIsToldOnceItJoinsTheConversation();
     void aRelayedTextTheHistoryKeepsIsNotToldAgain();
+    void aRelayedTextNamesNobodyUntilItsAuthorsCopyAfterARestartToo();
+    void aCopyFromItsAuthorInThisRunNamesTheEntryOnceAndTellsNothing();
     void aCopyOfADeletedTextIsNotShownAgain();
     void aDeletionOfMessagesNotLoadedErasesThemInTheHistory();
     void aDeletedMessageIsKeptForTheRepliesToItAfterARestart();
@@ -455,6 +462,96 @@ void TestChatHistory::aRelayedTextTheHistoryKeepsIsNotToldAgain()
     dispatcher->onSyncedMessageReceived(maryam, QStringLiteral("Relayed too"), 9, written.addSecs(1));
     QCOMPARE(told.size(), size_t{1});
     QCOMPARE(told[0].second.content, QStringLiteral("Relayed too"));
+}
+
+/**
+ * KHANDAQ (K-01, 29.11.2026, inbox #72): a text another member relayed is kept under "Author not
+ * confirmed", one its author relayed under the author; so after a restart too, by the mark the
+ * history keeps, which also keeps the id the group gave it when the entry store let it go. A copy
+ * the author relays after the restart proves the entry: it takes the name, for good, and nothing
+ * shows or is told. Matched by author, id and words.
+ */
+void TestChatHistory::aRelayedTextNamesNobodyUntilItsAuthorsCopyAfterARestartToo()
+{
+    const QDateTime written = QDateTime::currentDateTime().addSecs(-10 * 60);
+    dispatcher->onSyncedMessageReceived(maryam, QStringLiteral("Salam"), 0x0A0B0C0D, written);
+    const ChatLogIdx salam{chatHistory->getNextIdx().get() - 1};
+    QVERIFY(chatHistory->at(salam).isAuthorUnconfirmed());
+    dispatcher->onSyncedMessageReceived(maryam, QStringLiteral("Her own"), 0x0A0B0C0E,
+                                        written.addSecs(1), true);
+    const ChatLogIdx own{chatHistory->getNextIdx().get() - 1};
+    QVERIFY(!chatHistory->at(own).isAuthorUnconfirmed());
+    QCOMPARE(told.size(), size_t{2});
+
+    history->sync();
+    entryStore.forgetWireIds();
+    open();
+    QVERIFY(chatHistory->at(salam).isAuthorUnconfirmed());
+    QCOMPARE(chatHistory->at(salam).getContentAsMessage().message.wireId,
+             Air::groupWireId(0x0A0B0C0D));
+    QVERIFY(!chatHistory->at(own).isAuthorUnconfirmed());
+    const size_t count = chatHistory->getNextIdx().get();
+
+    // Another member's copy after the restart proves nothing and shows nothing; nor does a copy of
+    // hers with other words or another id, or one of another author.
+    dispatcher->onSyncedMessageReceived(maryam, QStringLiteral("Salam"), 0x0A0B0C0D, written);
+    dispatcher->onSyncedMessageReceived(maryam, QStringLiteral("Salam!"), 0x0A0B0C0D, written,
+                                        true);
+    QCOMPARE(chatHistory->confirmRelayedAuthor(maryam, Air::groupWireId(0x0A0B0C0F),
+                                               QStringLiteral("Salam")),
+             0);
+    QCOMPARE(chatHistory->confirmRelayedAuthor(yusuf, Air::groupWireId(0x0A0B0C0D),
+                                               QStringLiteral("Salam")),
+             0);
+    QVERIFY(chatHistory->at(salam).isAuthorUnconfirmed());
+    QCOMPARE(told.size(), size_t{1});
+    QCOMPARE(told[0].second.content, QStringLiteral("Salam!"));
+    told.clear();
+    const size_t withOtherWords = chatHistory->getNextIdx().get();
+    QCOMPARE(withOtherWords, count + 1);
+
+    // Her own copy, relayed by her after the restart: the entry takes her name, nothing else.
+    dispatcher->onSyncedMessageReceived(maryam, QStringLiteral("Salam"), 0x0A0B0C0D, written,
+                                        true);
+    QVERIFY(!chatHistory->at(salam).isAuthorUnconfirmed());
+    QVERIFY(told.empty());
+    QCOMPARE(chatHistory->getNextIdx().get(), withOtherWords);
+
+    // And keeps it.
+    open();
+    QVERIFY(!chatHistory->at(salam).isAuthorUnconfirmed());
+    QVERIFY(!chatHistory->at(own).isAuthorUnconfirmed());
+}
+
+/**
+ * KHANDAQ (K-01, 29.11.2026, inbox #72): in the run it came in, the author's own copy of a relayed
+ * text (Core::groupSyncedTextProved) names its entry once, updates it, and adds and tells nothing:
+ * the entry counted as unread once, and alerts nobody. It stays named after a restart.
+ */
+void TestChatHistory::aCopyFromItsAuthorInThisRunNamesTheEntryOnceAndTellsNothing()
+{
+    const QDateTime written = QDateTime::currentDateTime().addSecs(-5 * 60);
+    dispatcher->onSyncedMessageReceived(maryam, QStringLiteral("Salam"), 0x0A0B0C0D, written);
+    const ChatLogIdx salam{chatHistory->getNextIdx().get() - 1};
+    QVERIFY(chatHistory->at(salam).isAuthorUnconfirmed());
+    told.clear();
+    std::vector<ChatLogIdx> updated;
+    connect(chatHistory.get(), &IChatLog::itemUpdated, this,
+            [&updated](ChatLogIdx idx) { updated.push_back(idx); });
+
+    QCOMPARE(chatHistory->confirmRelayedAuthor(maryam, Air::groupWireId(0x0A0B0C0D),
+                                               QStringLiteral("Salam")),
+             1);
+    QVERIFY(!chatHistory->at(salam).isAuthorUnconfirmed());
+    QCOMPARE(updated, std::vector<ChatLogIdx>{salam});
+    QVERIFY(told.empty());
+    QCOMPARE(chatHistory->getNextIdx().get(), salam.get() + 1);
+    QCOMPARE(chatHistory->confirmRelayedAuthor(maryam, Air::groupWireId(0x0A0B0C0D),
+                                               QStringLiteral("Salam")),
+             0);
+
+    open();
+    QVERIFY(!chatHistory->at(salam).isAuthorUnconfirmed());
 }
 
 /**

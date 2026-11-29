@@ -322,7 +322,8 @@ void GroupMessageDispatcher::onMessageReceived(const ToxPk& sender, bool isActio
 }
 
 void GroupMessageDispatcher::onSyncedMessageReceived(const ToxPk& author, const QString& content,
-                                                     uint32_t wireId, const QDateTime& sentAt)
+                                                     uint32_t wireId, const QDateTime& sentAt,
+                                                     bool authorProved)
 {
     // Core drops a record that names us, or one without an id; as a live one, a blocked author's
     // is not shown, nor confirmed.
@@ -339,7 +340,7 @@ void GroupMessageDispatcher::onSyncedMessageReceived(const ToxPk& author, const 
     message.timestamp = sentAt;
     message.wireId = Air::groupWireId(wireId);
     messageSender.sendGroupDeliveryReceipt(static_cast<int>(group.getId()), author, wireId);
-    emit messageSynced(author, message);
+    emit messageSynced(author, message, authorProved);
 }
 
 void GroupMessageDispatcher::markMentionOfUs(Message& message) const

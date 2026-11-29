@@ -360,6 +360,14 @@ void SessionChatLog::markHidden(ChatLogIdx idx)
     hiddenItems.insert(idx);
 }
 
+void SessionChatLog::markAuthorUnconfirmed(ChatLogIdx idx)
+{
+    const auto it = items.find(idx);
+    if (it != items.end()) {
+        it->second.setAuthorUnconfirmed(true);
+    }
+}
+
 SessionChatLog::EffectResult SessionChatLog::applyEffect(const ToxPk& sender,
                                                          const Air::MessageEffect& effect,
                                                          const ToxPk& selfKey)
@@ -597,16 +605,42 @@ void SessionChatLog::onMessageReceived(const ToxPk& sender, const Message& messa
 }
 
 void SessionChatLog::onRelayedMessageReceived(const ToxPk& sender, const QString& senderName,
-                                              const Message& message)
+                                              const Message& message, bool authorUnconfirmed)
 {
     auto messageIdx = nextIdx++;
 
     ChatLogMessage chatLogMessage;
     chatLogMessage.state = MessageState::complete;
     chatLogMessage.message = message;
-    items.emplace(messageIdx, ChatLogItem(sender, senderName, chatLogMessage));
+    ChatLogItem item(sender, senderName, chatLogMessage);
+    item.setAuthorUnconfirmed(authorUnconfirmed);
+    items.emplace(messageIdx, std::move(item));
 
     emit itemUpdated(messageIdx);
+}
+
+int SessionChatLog::confirmAuthor(const ToxPk& sender, const QByteArray& wireId,
+                                  const QString& content)
+{
+    if (wireId.isEmpty()) {
+        return 0;
+    }
+    int confirmed = 0;
+    for (auto it = items.begin(); it != items.end(); ++it) {
+        ChatLogItem& item = it->second;
+        if (!item.isAuthorUnconfirmed() || item.getSender() != sender
+            || item.getContentType() != ChatLogItem::ContentType::message) {
+            continue;
+        }
+        const Message& message = item.getContentAsMessage().message;
+        if (message.wireId != wireId || message.content != content) {
+            continue;
+        }
+        item.setAuthorUnconfirmed(false);
+        ++confirmed;
+        emit itemUpdated(it->first);
+    }
+    return confirmed;
 }
 
 int SessionChatLog::nameAuthor(const ToxPk& sender, const QString& name)

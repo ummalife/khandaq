@@ -4343,6 +4343,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>غير معروف</translation>
     </message>
     <message>
+        <source>Author not confirmed</source>
+        <comment>over a message of a group that a member relayed from its history, in place of the name of the author it names, which nothing proved; as air_group_author_unconfirmed on the phones</comment>
+        <translation>المرسل غير مؤكد</translation>
+    </message>
+    <message>
         <source>In reply to %1</source>
         <comment>what a screen reader says before the quote of a reply: the name of who wrote the quoted message; as chat_reply_header on the phones</comment>
         <translation>ردا على %1</translation>

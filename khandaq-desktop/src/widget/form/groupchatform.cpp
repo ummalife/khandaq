@@ -1423,7 +1423,9 @@ void GroupChatForm::showAuthorMenu(ChatLogIdx idx, const QPoint& globalPos)
     }
     const ChatLogItem& item = chatLog.at(idx);
     const ToxPk sender = item.getSender();
-    if (sender.isEmpty() || item.getContentType() == ChatLogItem::ContentType::systemMessage) {
+    // KHANDAQ (K-01, 29.11.2026, inbox #72): an author nothing proved has no menu either.
+    if (sender.isEmpty() || item.getContentType() == ChatLogItem::ContentType::systemMessage
+        || item.isAuthorUnconfirmed()) {
         return;
     }
     // KHANDAQ (0.2.63): named as the transcript names them, a relayed author with no name too.

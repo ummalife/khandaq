@@ -272,7 +272,15 @@ public slots:
      * without a sound or a notification (ChatHistory::syncedMessageAdded).
      */
     void onGroupSyncedMessageReceived(int groupnumber, const ToxPk& author, const QString& message,
-                                      uint32_t messageId, const QDateTime& sentAt);
+                                      uint32_t messageId, const QDateTime& sentAt,
+                                      bool authorProved);
+    /**
+     * KHANDAQ (K-01, 29.11.2026, inbox #72): the author's own copy of a text relayed with its
+     * author unproved came (Core::groupSyncedTextProved): its entry takes the author's name, here
+     * and in the history. Nothing new shows, and nothing alerts.
+     */
+    void onGroupSyncedTextProved(int groupnumber, const ToxPk& author, const QString& message,
+                                 uint32_t messageId);
     void onGroupFileReceived(int groupnumber, const ToxPk& sender, const QString& fileName,
                              const QByteArray& fileData, const QDateTime& timestamp, bool wasSynced,
                              const QByteArray& fileId);

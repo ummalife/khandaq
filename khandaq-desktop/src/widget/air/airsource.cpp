@@ -61,18 +61,6 @@ QString flat(QString text)
     return text.simplified();
 }
 
-/**
- * KHANDAQ (parity 28.11.2026): the words of the last entry as its row reads them; in a group,
- * someone else's after the name they wrote it under (AirStrings::groupRowWords). Ours stand alone:
- * the mark before them tells whose they are.
- */
-QString rowWords(const ChatLogItem& item, bool named, const QString& words)
-{
-    return named ? AirStrings::groupRowWords(words, item.getDisplayName(),
-                                             item.getSender().toString())
-                 : words;
-}
-
 Air::Delivery messageDelivery(MessageState state, bool group)
 {
     switch (state) {
@@ -150,6 +138,17 @@ QString AirSource::groupEntryId(const GroupId& groupId)
 QString AirSource::savedEntryId()
 {
     return QStringLiteral("saved");
+}
+
+QString AirSource::rowWords(const ChatLogItem& item, bool named, const QString& words)
+{
+    if (!named) {
+        return words;
+    }
+    const QString name = item.isAuthorUnconfirmed()
+                             ? AirStrings::text(AirStrings::Text::AuthorUnconfirmed)
+                             : item.getDisplayName();
+    return AirStrings::groupRowWords(words, name, item.getSender().toString());
 }
 
 void AirSource::watchNotes(const IChatLog& notesLog)

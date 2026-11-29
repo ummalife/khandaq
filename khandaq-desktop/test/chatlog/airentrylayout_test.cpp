@@ -46,11 +46,13 @@
 #include "src/persistence/settings.h"
 #include "src/persistence/smileypack.h"
 #include "src/widget/air/airlistview.h"
+#include "src/widget/air/airsource.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airtokens.h"
 #include "src/widget/style.h"
 #include "src/widget/tool/imessageboxmanager.h"
+#include "src/widget/translator.h"
 
 #include "mock/mockbootstraplistgenerator.h"
 #include "mock/mockcoresettings.h"
@@ -61,6 +63,7 @@
 #include <QGraphicsScene>
 #include <QImage>
 #include <QPainter>
+#include <QPointer>
 #include <QScrollBar>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -228,6 +231,7 @@ private slots:
     void aFileSentAsAReplyHasItsQuoteAboveTheCard();
     void aCaptionStandsInThePhotosRun();
     void theListNamesWhoWroteLastInAGroupAndAPhotoByItsKind();
+    void anEntryWhoseAuthorNothingProvedNamesNobody();
     void aVideoShowsItsFirstPictureWithAPlayMark();
     void aLongTextShowsItsStartAndReadMoreTheRest();
     void readMoreAndASearchShowTheRestInTheTranscript();
@@ -992,6 +996,117 @@ void TestAirEntryLayout::theListNamesWhoWroteLastInAGroupAndAPhotoByItsKind()
     }
     settings->setThemeMode(Settings::ThemeMode::Light);
     AirStyle::instance().follow(*settings, style, nullptr);
+}
+
+/**
+ * @brief KHANDAQ (K-01, 29.11.2026, inbox #72): an entry a member relayed whose author nothing
+ * proved says "Author not confirmed" in ink-2 over its words, opens no menu, and stands in a run
+ * of its own, apart from the entries of the author it names, as on iOS; the row of the group in
+ * the list names it so too. The author's own copy names it: their name, their tone, their menu,
+ * and their run.
+ */
+void TestAirEntryLayout::anEntryWhoseAuthorNothingProvedNamesNobody()
+{
+    MockSettings coreSettings;
+    MockBootstrapListGenerator noNodes;
+    const ToxCorePtr core = Core::makeToxCore({}, coreSettings, noNodes);
+    if (!core) {
+        QSKIP("No core for the transcript");
+    }
+    uint8_t bytes[ToxPk::size];
+    std::fill(std::begin(bytes), std::end(bytes), uint8_t{0x22});
+    const ToxPk bilal(bytes);
+    const QString bilalName = QStringLiteral("Bilal Rahman");
+    const QString nobody = QStringLiteral("Author not confirmed");
+    FriendList friends;
+    GroupList groups;
+    friends.addFriend(2, bilal, *settings)->setName(bilalName);
+    SessionChatLog log(*core, friends, groups);
+    // A minute apart on one day: one run, once the author is proved.
+    const QDateTime noon(QDate(2026, 11, 28), QTime(12, 0));
+    Message live;
+    live.content = QStringLiteral("Who brings the water?");
+    live.isAction = false;
+    live.timestamp = noon;
+    log.onMessageReceived(bilal, live);
+    Message relayed;
+    relayed.content = QStringLiteral("I bring the water");
+    relayed.isAction = false;
+    relayed.timestamp = noon.addSecs(60);
+    relayed.wireId = Air::groupWireId(0x0A0B0C0D);
+    log.onRelayedMessageReceived(bilal, bilalName, relayed, true);
+    const ChatLogIdx relayedIdx{1};
+    QVERIFY(log.at(relayedIdx).isAuthorUnconfirmed());
+    const QString words = AirStrings::messageWords(relayed.content);
+    QCOMPARE(AirSource::rowWords(log.at(relayedIdx), true, words),
+             QStringLiteral("Author not confirmed: I bring the water"));
+
+    ChatWidget transcript(log, *core, *documents, *smileys, *settings, style, messages, nullptr,
+                          ChatWidget::Kind::Group);
+    transcript.resize(560, 600);
+    transcript.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&transcript));
+    QGraphicsScene* const stage = transcript.QGraphicsView::scene();
+    const auto labelsWith = [stage](const QString& text) {
+        std::vector<AirLabel*> found;
+        for (QGraphicsItem* const item : stage->items()) {
+            if (item->type() != ChatLineContent::ChatLineContentType || !item->isVisible()) {
+                continue;
+            }
+            auto* const label = qobject_cast<AirLabel*>(static_cast<ChatLineContent*>(item));
+            if (label && label->getText() == text) {
+                found.push_back(label);
+            }
+        }
+        return found;
+    };
+    QTRY_COMPARE_WITH_TIMEOUT(labelsWith(nobody).size(), size_t{1}, 5000);
+    QCOMPARE(labelsWith(bilalName).size(), size_t{1});
+    // The label is followed by a QPointer, to see that the proof names this one; it is read once
+    // each time, and checked: GCC's -Wnull-dereference (an error in the strict Windows build)
+    // cannot tell that a QPointer which is not null stays so for a second read.
+    const QPointer<AirLabel> shownAuthor = labelsWith(nobody).front();
+    AirLabel* author = shownAuthor.data();
+    if (author == nullptr) {
+        QFAIL("The entry shows no author");
+    }
+    QVERIFY(author->getInk() == AirLabel::Ink::Ink2);
+    QVERIFY(!author->opensMenu());
+    QVERIFY(labelsWith(bilalName).front()->opensMenu());
+    // It is written again in the language of the moment, as "You" is (ChatWidget::retranslateUi).
+    author->setText(QStringLiteral("Stale words"));
+    Translator::translate(QStringLiteral("en"));
+    author = shownAuthor.data();
+    if (author == nullptr) {
+        QFAIL("A change of language replaced the label of the author");
+    }
+    QCOMPARE(author->getText(), nobody);
+
+    // Another member's text, or other words, prove nothing.
+    QCOMPARE(log.confirmAuthor(ToxPk(QByteArray(ToxPk::size, '\x33')), relayed.wireId,
+                               relayed.content),
+             0);
+    QCOMPARE(log.confirmAuthor(bilal, relayed.wireId, QStringLiteral("I bring the bread")), 0);
+    QCOMPARE(log.confirmAuthor(bilal, Air::groupWireId(0x0A0B0C0E), relayed.content), 0);
+    QVERIFY(log.at(relayedIdx).isAuthorUnconfirmed());
+
+    // Bilal's own copy: the entry is his, in his run under the name over his first.
+    QCOMPARE(log.confirmAuthor(bilal, relayed.wireId, relayed.content), 1);
+    QVERIFY(!log.at(relayedIdx).isAuthorUnconfirmed());
+    QTRY_VERIFY_WITH_TIMEOUT(labelsWith(nobody).empty(), 5000);
+    author = shownAuthor.data();
+    if (author == nullptr) {
+        QFAIL("The proof replaced the label of the author");
+    }
+    QCOMPARE(author->getText(), bilalName);
+    QVERIFY(author->getInk() == AirLabel::Ink::Tone);
+    QCOMPARE(author->getTone(), Air::toneIndex(bilal.toString()));
+    QVERIFY(author->opensMenu());
+    // The run is laid out again once the line that changed is.
+    QTRY_COMPARE_WITH_TIMEOUT(labelsWith(bilalName).size(), size_t{1}, 5000);
+    QCOMPARE(AirSource::rowWords(log.at(relayedIdx), true, words),
+             QStringLiteral("Bilal Rahman: I bring the water"));
+    QCOMPARE(log.confirmAuthor(bilal, relayed.wireId, relayed.content), 0);
 }
 
 /**

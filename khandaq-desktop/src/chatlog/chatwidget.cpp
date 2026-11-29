@@ -1096,7 +1096,9 @@ void ChatWidget::setGroupSelfKey(const ToxPk& key)
 
 bool ChatWidget::opensAuthorMenu(const ChatLogItem& item) const
 {
-    if (!groupChat || item.getContentType() == ChatLogItem::ContentType::systemMessage) {
+    // KHANDAQ (K-01, 29.11.2026, inbox #72): nor the menu of an author nothing proved.
+    if (!groupChat || item.getContentType() == ChatLogItem::ContentType::systemMessage
+        || item.isAuthorUnconfirmed()) {
         return false;
     }
     const ToxPk& sender = item.getSender();
@@ -1999,6 +2001,7 @@ void ChatWidget::retranslateUi()
     }
     if (chatLineStorage->hasIndexedMessage()) {
         const QString you = AirStrings::text(AirStrings::Text::You);
+        const QString unconfirmed = AirStrings::text(AirStrings::Text::AuthorUnconfirmed);
         const ToxPk self = core.getSelfPublicKey();
         for (auto i = chatLineStorage->firstIdx(); i <= chatLineStorage->lastIdx(); ++i) {
             if (!chatLineStorage->contains(i)) {
@@ -2015,11 +2018,13 @@ void ChatWidget::retranslateUi()
                 }
                 continue;
             }
-            if (item.getSender() != self) {
+            // KHANDAQ (K-01, 29.11.2026): and "Author not confirmed" over a relayed entry.
+            const bool nobody = item.isAuthorUnconfirmed();
+            if (item.getSender() != self && !nobody) {
                 continue;
             }
             if (auto* const label = qobject_cast<AirLabel*>((*chatLineStorage)[i]->getContent(0))) {
-                label->setText(you);
+                label->setText(nobody ? unconfirmed : you);
                 renamed = true;
             }
         }
@@ -2142,6 +2147,12 @@ ChatMessage::AirLook ChatWidget::lookOf(ChatLogIdx idx, const ChatLogItem& item)
         look.tone = Air::youTone;
         // Notes are all yours: a screen reader says no author over them either.
         look.spokenWho = notesChat ? QString() : look.who;
+    } else if (item.isAuthorUnconfirmed()) {
+        // KHANDAQ (K-01, 29.11.2026, inbox #72): a member relayed it and nothing proved who wrote
+        // it: neither the name nor the tone of the author it names, as on the phones.
+        look.who = AirStrings::text(AirStrings::Text::AuthorUnconfirmed);
+        look.tone = -1;
+        look.spokenWho = look.who;
     } else {
         // KHANDAQ (0.2.63): an author a group relayed an entry of before it knew them has no name
         // yet: the start of their key stands for them until it does (ChatHistory::nameUnnamedAuthors).
@@ -2476,7 +2487,13 @@ bool ChatWidget::needsToHideName(ChatLogIdx idx, bool prevIdxRendered) const
 Air::RunKey ChatWidget::runKeyOf(const ChatLogItem& item) const
 {
     const bool isSelf = item.getSender() == core.getSelfPublicKey();
-    return Air::RunKey(isSelf ? QString() : item.getSender().toString(), item.getTimestamp(),
+    // KHANDAQ (K-01, 29.11.2026, inbox #72): an entry under "Author not confirmed" is a run apart
+    // from the entries of the author it names, so it keeps that header, as on iOS (runAuthor).
+    const QString author = isSelf                       ? QString()
+                           : item.isAuthorUnconfirmed() ? QStringLiteral("unattributed:")
+                                                              + item.getSender().toString()
+                                                        : item.getSender().toString();
+    return Air::RunKey(author, item.getTimestamp(),
                        item.getContentType() == ChatLogItem::ContentType::message);
 }
 

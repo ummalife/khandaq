@@ -24,6 +24,7 @@
 #include "src/core/restrictednetworkmode.h"
 #include "src/core/toxoptions.h"
 
+#include <QDateTime>
 #include <QHash>
 #include <QHostAddress>
 #include <QMutex>
@@ -61,6 +62,35 @@ bool loggedAfter(const QString& mark, const QString& event, const QString& words
         }
     }
     return false;
+}
+
+/** How many events of the kind, with the words, came after the mark. */
+int timesLoggedAfter(const QString& mark, const QString& event, const QString& words)
+{
+    const QStringList lines = NetworkDiagnostics::eventLogSnapshot().split(QLatin1Char('\n'));
+    bool after = false;
+    int times = 0;
+    for (const QString& line : lines) {
+        if (!after) {
+            after = line.endsWith(QStringLiteral("[test] ") + mark);
+        } else if (line.contains(QLatin1Char('[') + event + QStringLiteral("] "))
+                   && line.contains(words)) {
+            ++times;
+        }
+    }
+    return times;
+}
+
+/** KHANDAQ (29.11.2026): the last pass that ran for the reason, of those the diagnostics keep. */
+NetworkDiagnostics::PassRecord lastPass(const QString& reason)
+{
+    const std::vector<NetworkDiagnostics::PassRecord> passes = NetworkDiagnostics::recentPasses();
+    for (auto it = passes.rbegin(); it != passes.rend(); ++it) {
+        if (it->reason == reason) {
+            return *it;
+        }
+    }
+    return NetworkDiagnostics::PassRecord();
 }
 
 /** A node of the list on a loopback address: no pass reaches beyond the computer. */
@@ -128,6 +158,10 @@ private slots:
     void aSplitTunnelComingUpIsAnotherNetwork();
     void theNetworkIsLookedAtTowardTheListAsItComes();
     void connectAgainRightAfterAChangeOfNetworkStillAsks();
+    void aWakeStartsOverAsOnANewNetwork();
+    void aWakeLooksTheNamesOfTheListUpAgain();
+    void aWakeGivesWayToAChangeOfNetworkInItsTwoSeconds();
+    void signsWithinAMinuteOfAWakeAreThatWake();
     void aProxyIsLoggedByItsKindAlone();
 
 private:
@@ -295,6 +329,138 @@ void TestCoreNetwork::connectAgainRightAfterAChangeOfNetworkStillAsks()
                              passTimeoutMs);
     // Coming online is another network.
     QVERIFY(loggedAfter(mark, QStringLiteral("network_changed"), QStringLiteral("online")));
+}
+
+void TestCoreNetwork::aWakeStartsOverAsOnANewNetwork()
+{
+    // KHANDAQ (29.11.2026, C11, docs/NETWORK.md rule 21): Connect again starts the passes over on
+    // the same network, so a wake of the phones would not start them over again for 5 minutes,
+    // and the relay of the first pass stays on its way. The system's word that the computer woke
+    // starts them over all the same, 2 s later and as on a new network: from pass 0, and that
+    // relay, whose socket the sleep broke, out of the budget. The forget of the stalls of the
+    // relays (rule 19) comes with C2.
+    Routes routes;
+    routes.route(QStringLiteral("127.0.0.1"), QStringLiteral("192.168.1.20"));
+    const ToxCorePtr core = startedCore(nodes, routes.sourceToward());
+    if (!core) {
+        QFAIL("The core did not start");
+    }
+    const QString manual = markLog();
+    QVERIFY(QMetaObject::invokeMethod(core.get(), &Core::reconnect, Qt::QueuedConnection));
+    QTRY_VERIFY_WITH_TIMEOUT(loggedAfter(manual, QStringLiteral("bootstrap_pass"),
+                                         QStringLiteral(" reason=manual ")),
+                             passTimeoutMs);
+    QCOMPARE(lastPass(QStringLiteral("manual")).settling, 1);
+
+    const QString mark = markLog();
+    QVERIFY(QMetaObject::invokeMethod(core.get(), &Core::systemWoke, Qt::QueuedConnection));
+    QTRY_VERIFY_WITH_TIMEOUT(
+        loggedAfter(mark, QStringLiteral("wake"), QStringLiteral("start_over"))
+            || loggedAfter(mark, QStringLiteral("wake"), QStringLiteral("gave_way")),
+        passTimeoutMs);
+    if (loggedAfter(mark, QStringLiteral("wake"), QStringLiteral("gave_way"))) {
+        // Qt told of the system coming online meanwhile, which started the passes over itself.
+        QVERIFY(loggedAfter(mark, QStringLiteral("network_changed"), QStringLiteral("online")));
+        QSKIP("The system came online during the wake, which gave way to it");
+    }
+    QTRY_VERIFY_WITH_TIMEOUT(loggedAfter(mark, QStringLiteral("bootstrap_pass"),
+                                         QStringLiteral(" n=0 reason=wake ")),
+                             passTimeoutMs);
+    QCOMPARE(lastPass(QStringLiteral("wake")).settling, 0);
+    QVERIFY(loggedAfter(mark, QStringLiteral("wake"), QStringLiteral("start_over network=same")));
+    QVERIFY(loggedAfter(mark, QStringLiteral("reconnect_attempt"), QStringLiteral("reason=wake")));
+}
+
+void TestCoreNetwork::aWakeLooksTheNamesOfTheListUpAgain()
+{
+    // KHANDAQ (29.11.2026, C11, rules 21 and 8): what a name of a user's list stood for was found
+    // on the network before the sleep. A wake forgets it, as another network does, and the pass of
+    // the wake has it looked up again, off the thread of the core; a pass then takes what it finds.
+    MockBootstrapListGenerator named;
+    named.setBootstrapNodes({listed(7, DhtServer::Tier::Ru, QStringLiteral("localhost")),
+                             listed(8, DhtServer::Tier::Ru, QStringLiteral("127.0.0.8"))});
+    const QString started = markLog();
+    const ToxCorePtr core = startedCore(named);
+    if (!core) {
+        QFAIL("The core did not start");
+    }
+    QTRY_VERIFY_WITH_TIMEOUT(loggedAfter(started, QStringLiteral("bootstrap_pass"),
+                                         QStringLiteral(" reason=resolved ")),
+                             passTimeoutMs);
+    const QString mark = markLog();
+    QVERIFY(QMetaObject::invokeMethod(core.get(), &Core::systemWoke, Qt::QueuedConnection));
+    QTRY_VERIFY_WITH_TIMEOUT(
+        loggedAfter(mark, QStringLiteral("wake"), QStringLiteral("start_over"))
+            || loggedAfter(mark, QStringLiteral("wake"), QStringLiteral("gave_way")),
+        passTimeoutMs);
+    // Forgotten by the wake, or by the change of network it gave way to.
+    QTRY_VERIFY_WITH_TIMEOUT(loggedAfter(mark, QStringLiteral("bootstrap_pass"),
+                                         QStringLiteral(" reason=resolved ")),
+                             passTimeoutMs);
+}
+
+void TestCoreNetwork::aWakeGivesWayToAChangeOfNetworkInItsTwoSeconds()
+{
+    // KHANDAQ (29.11.2026, C11, rules 21 and 23): a laptop that wakes on another network tells of
+    // both. A change of network after the first sign of the wake started the passes over as the
+    // wake would: when its 2 s are up, the wake does not start them over a second time.
+    const ToxCorePtr core = startedCore(nodes);
+    if (!core) {
+        QFAIL("The core did not start");
+    }
+    const QString mark = markLog();
+    QVERIFY(QMetaObject::invokeMethod(core.get(), &Core::systemWoke, Qt::QueuedConnection));
+    QVERIFY(QMetaObject::invokeMethod(core.get(), "onOnlineStateChanged", Qt::QueuedConnection,
+                                      Q_ARG(bool, true)));
+    QTRY_VERIFY_WITH_TIMEOUT(loggedAfter(mark, QStringLiteral("wake"),
+                                         QStringLiteral("gave_way to=network_change")),
+                             passTimeoutMs);
+    QVERIFY(loggedAfter(mark, QStringLiteral("bootstrap_pass"),
+                        QStringLiteral(" reason=network_change ")));
+    QVERIFY(!loggedAfter(mark, QStringLiteral("wake"), QStringLiteral("start_over")));
+    QVERIFY(!loggedAfter(mark, QStringLiteral("bootstrap_pass"), QStringLiteral(" reason=wake ")));
+}
+
+void TestCoreNetwork::signsWithinAMinuteOfAWakeAreThatWake()
+{
+    // KHANDAQ (29.11.2026, C11, rule 23): Windows tells of a wake once for each window, and the
+    // loop sees the gap of the sleep too. The first sign starts the wake 2 s later; a sign before
+    // it, or within a minute after it, does nothing.
+    const ToxCorePtr core = startedCore(nodes);
+    if (!core) {
+        QFAIL("The core did not start");
+    }
+    const QString mark = markLog();
+    const qint64 signedMs = QDateTime::currentMSecsSinceEpoch();
+    QVERIFY(QMetaObject::invokeMethod(core.get(), &Core::systemWoke, Qt::QueuedConnection));
+    QVERIFY(QMetaObject::invokeMethod(core.get(), &Core::systemWoke, Qt::QueuedConnection));
+    QTRY_VERIFY_WITH_TIMEOUT(
+        loggedAfter(mark, QStringLiteral("bootstrap_pass"), QStringLiteral(" reason=wake "))
+            || loggedAfter(mark, QStringLiteral("wake"), QStringLiteral("gave_way")),
+        passTimeoutMs);
+    const bool startedOver =
+        loggedAfter(mark, QStringLiteral("wake"), QStringLiteral("start_over"));
+    if (startedOver) {
+        // The debounce of a change of network, give or take the timer's slack.
+        const qint64 waitedMs = lastPass(QStringLiteral("wake")).wallMs - signedMs;
+        QVERIFY2(waitedMs >= 1800, qPrintable(QString::number(waitedMs)));
+    }
+
+    const QString after = markLog();
+    QVERIFY(QMetaObject::invokeMethod(core.get(), &Core::systemWoke, Qt::QueuedConnection));
+    QTRY_VERIFY_WITH_TIMEOUT(loggedAfter(after, QStringLiteral("wake"),
+                                         QStringLiteral("from=system same_wake")),
+                             passTimeoutMs);
+    // Past the time a wake of its own would have started.
+    QTest::qWait(3000);
+    QCOMPARE(timesLoggedAfter(mark, QStringLiteral("wake"), QStringLiteral(" starts_in_ms=")), 1);
+    QCOMPARE(timesLoggedAfter(mark, QStringLiteral("wake"), QStringLiteral(" same_wake")), 2);
+    QCOMPARE(timesLoggedAfter(mark, QStringLiteral("wake"), QStringLiteral("start_over"))
+                 + timesLoggedAfter(mark, QStringLiteral("wake"), QStringLiteral("gave_way")),
+             1);
+    QCOMPARE(timesLoggedAfter(mark, QStringLiteral("bootstrap_pass"),
+                              QStringLiteral(" reason=wake ")),
+             startedOver ? 1 : 0);
 }
 
 void TestCoreNetwork::aProxyIsLoggedByItsKindAlone()

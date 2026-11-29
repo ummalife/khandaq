@@ -110,6 +110,7 @@ private slots:
     void consecutiveFallbackPassesReachEveryRestingRelay();
     void handshakesOfTheNetworkBeforeLeaveTheBudget();
     void aWakeStartsOverAtMostOncePerFiveMinutes();
+    void aDesktopWakeStartsOverAsANewNetworkEveryTime();
     void aRelayIsJudgedFifteenSecondsAfterItsAdd();
     void tierOrderWithTheFastSetFirst();
     void aListWithoutFastNodesGetsAFastSet();
@@ -561,6 +562,58 @@ void TestBootstrapPlanner::aWakeStartsOverAtMostOncePerFiveMinutes()
     now = firstWake + 2 * BootstrapPlanner::wakeStartOverMs;
     planner.startOver(now, true);
     QVERIFY(!planner.wake(now + 1000));
+}
+
+void TestBootstrapPlanner::aDesktopWakeStartsOverAsANewNetworkEveryTime()
+{
+    // KHANDAQ (29.11.2026, C11, docs/NETWORK.md rule 21): a wake of the computer starts over as on
+    // a new network (Core::resumeAfterSleep), however soon after the start over before: the 5
+    // minutes of rule 13 are for the wakes of the phones (wake).
+    const QList<DhtServer> pair{node(1, Tier::Hosting, 64500, ip(1), QString(), {443}),
+                                node(2, Tier::Hosting, 64501, ip(2), QString(), {443})};
+    // The second is connected all along and the node online: the first rests after two failures.
+    const std::vector<Link> links{linkTo(ip(2), 443)};
+    BootstrapPlanner::Options online;
+    online.online = true;
+    BootstrapPlanner rested;
+    qint64 now = 0;
+    const auto restAfterTwoFailures = [&]() {
+        rested.plan(pair, links, online, now);
+        now += afterJudging;
+        rested.plan(pair, links, online, now);
+        now += afterJudging;
+        return rested.plan(pair, links, online, now).resting;
+    };
+    for (int wake = 0; wake < 3; ++wake) {
+        QCOMPARE(restAfterTwoFailures(), 1);
+        now += 1000;
+        rested.startOver(now, true);
+        const Pass woken = rested.plan(pair, links, online, now);
+        QCOMPARE(woken.number, 0);
+        QCOMPARE(woken.resting, 0);
+        now += afterJudging;
+    }
+    QVERIFY(now < BootstrapPlanner::wakeStartOverMs);
+
+    // The handshakes begun before the sleep went with it: they leave the budget and count no
+    // failure, and toxcore still holds them, so they are not added again (rule 12).
+    QList<DhtServer> nodes;
+    for (int i = 1; i <= 8; ++i) {
+        nodes << node(i, Tier::Other, 0, ip(i), QString(), {443});
+    }
+    BootstrapPlanner planner;
+    BootstrapPlanner::Options offline;
+    QCOMPARE(planner.plan(nodes, {}, offline, 0).relays.size(), size_t{6});
+    planner.startOver(1000, true);
+    const Pass woken = planner.plan(nodes, {}, offline, 1000);
+    QCOMPARE(woken.number, 0);
+    QCOMPARE(woken.settling, 0);
+    QCOMPARE(relaysOf(woken),
+             (QStringList{QStringLiteral("198.51.100.7 443"), QStringLiteral("198.51.100.8 443")}));
+    // Online in fact, beside three connected relays, the pass of a wake adds none (rule 10).
+    const std::vector<Link> three{linkTo(ip(1), 443), linkTo(ip(2), 443), linkTo(ip(3), 443)};
+    planner.startOver(2000, true);
+    QVERIFY(planner.plan(nodes, three, online, 2000).relays.empty());
 }
 
 void TestBootstrapPlanner::aRelayIsJudgedFifteenSecondsAfterItsAdd()

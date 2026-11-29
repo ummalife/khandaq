@@ -106,8 +106,9 @@ private slots:
     void aListOfNamesAloneGoesByTheSystemsOwnAddresses();
     void theSystemSourceOfALoopbackRouteIsNone();
     void theSummarySaysTheModeAndThePace();
-    void aSleepEndsWhenTheWindowIsInFront();
+    void aGapIsASleepWithTheWindowInFrontOrNot();
     void aShortGapOrAClockSetBackIsNoSleep();
+    void aSignOfTheSystemAndAGapWithinAMinuteAreOneWake();
 };
 
 void TestRestrictedNetworkMode::threeMinutesWithANetworkAndNoWayThroughIsRestricted()
@@ -266,7 +267,8 @@ void TestRestrictedNetworkMode::comingBackGoesAtFullSpeedForThreeMinutes()
 void TestRestrictedNetworkMode::comingBackStartsOverWheneverTheNodeIsOffline()
 {
     // KHANDAQ (28.11.2026, liveness rule 13): a minute offline, far from restricted and at full
-    // speed: another network, the window after a sleep and Connect again start the passes over.
+    // speed: another network, the app in front as on the phones and Connect again start the passes
+    // over.
     for (const Resume why : {Resume::NetworkChange, Resume::Foreground, Resume::Manual}) {
         Mode mode;
         mode.update(true, false, 0);
@@ -535,40 +537,54 @@ void TestRestrictedNetworkMode::theSummarySaysTheModeAndThePace()
     QCOMPARE(mode.summary(now + 2 * minute), QStringLiteral("no episodes=1"));
 }
 
-void TestRestrictedNetworkMode::aSleepEndsWhenTheWindowIsInFront()
+void TestRestrictedNetworkMode::aGapIsASleepWithTheWindowInFrontOrNot()
 {
-    // The computer slept while the window was elsewhere: back at the window, the person is back.
-    WakeWatch away;
-    QVERIFY(!away.setFront(false));
-    QVERIFY(!away.turn(0));
-    QVERIFY(!away.turn(50));
-    QVERIFY(!away.turn(50 + WakeWatch::sleepGapMs));
-    QVERIFY(!away.turn(100 + WakeWatch::sleepGapMs));
-    QVERIFY(away.setFront(true));
-    // Once.
-    QVERIFY(!away.setFront(false));
-    QVERIFY(!away.setFront(true));
-    QVERIFY(!away.turn(200 + WakeWatch::sleepGapMs));
-
-    // The window was in front all along: the first turn after the sleep is the moment.
-    WakeWatch front;
-    front.setFront(true);
-    QVERIFY(!front.turn(0));
-    QVERIFY(front.turn(8 * 60 * minute));
-    QVERIFY(!front.turn(8 * 60 * minute + 50));
+    // KHANDAQ (29.11.2026, C11, docs/NETWORK.md rule 22): the window elsewhere, or only the icon
+    // in the tray: the first turn of the loop after the sleep is the wake, once.
+    WakeWatch watch;
+    QVERIFY(!watch.turn(0));
+    QVERIFY(!watch.turn(50));
+    QVERIFY(watch.turn(50 + WakeWatch::sleepGapMs));
+    QVERIFY(!watch.turn(100 + WakeWatch::sleepGapMs));
+    QVERIFY(watch.turn(8 * 60 * minute));
+    QVERIFY(!watch.turn(8 * 60 * minute + 50));
 }
 
 void TestRestrictedNetworkMode::aShortGapOrAClockSetBackIsNoSleep()
 {
     WakeWatch watch;
-    watch.setFront(true);
     QVERIFY(!watch.turn(0));
     QVERIFY(!watch.turn(WakeWatch::sleepGapMs - 1));
     // The clock set back an hour.
     QVERIFY(!watch.turn(WakeWatch::sleepGapMs - 1 - 60 * minute));
     QVERIFY(!watch.turn(WakeWatch::sleepGapMs - 60 * minute));
-    QVERIFY(!watch.setFront(false));
-    QVERIFY(!watch.setFront(true));
+}
+
+void TestRestrictedNetworkMode::aSignOfTheSystemAndAGapWithinAMinuteAreOneWake()
+{
+    // KHANDAQ (29.11.2026, C11, rule 23): the system's word and the gap of the loop come in either
+    // order, the system's more than once on Windows, one for each window: one wake.
+    const qint64 wake = 8 * 60 * minute;
+    WakeWatch systemFirst;
+    QVERIFY(!systemFirst.turn(0));
+    QVERIFY(systemFirst.woke(wake));
+    QVERIFY(systemFirst.turn(wake + 50));
+    QVERIFY(!systemFirst.woke(wake + 50));
+    QVERIFY(!systemFirst.woke(wake + 2 * second));
+    QVERIFY(!systemFirst.woke(wake + WakeWatch::sameWakeMs - 1));
+
+    WakeWatch gapFirst;
+    QVERIFY(!gapFirst.turn(0));
+    QVERIFY(gapFirst.turn(wake));
+    QVERIFY(gapFirst.woke(wake));
+    QVERIFY(!gapFirst.woke(wake + 30 * second));
+    // The clock set back a little after the wake, as a time server may: still that wake.
+    QVERIFY(!gapFirst.woke(wake - 5 * second));
+    QVERIFY(!gapFirst.woke(wake + 55 * second));
+    // A minute after the first sign, however close the last one, the next is another wake: the
+    // computer slept again, which the wall clock counts.
+    QVERIFY(gapFirst.woke(wake + WakeWatch::sameWakeMs));
+    QVERIFY(!gapFirst.woke(wake + WakeWatch::sameWakeMs + second));
 }
 
 QTEST_GUILESS_MAIN(TestRestrictedNetworkMode)

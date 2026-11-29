@@ -782,6 +782,21 @@ if(APPLE)
     src/platform/appnap_osx.mm)
 endif()
 
+# KHANDAQ (29.11.2026, C11, docs/NETWORK.md rule 22): the system says when the computer woke; on
+# Linux through logind, with Qt5DBus (cmake/Dependencies.cmake), and nothing without it.
+set(${PROJECT_NAME}_SOURCES ${${PROJECT_NAME}_SOURCES}
+  src/platform/sleepwatch.h)
+if(APPLE)
+  set(${PROJECT_NAME}_SOURCES ${${PROJECT_NAME}_SOURCES}
+    src/platform/sleepwatch_osx.mm)
+elseif(WIN32)
+  set(${PROJECT_NAME}_SOURCES ${${PROJECT_NAME}_SOURCES}
+    src/platform/sleepwatch_win.cpp)
+else()
+  set(${PROJECT_NAME}_SOURCES ${${PROJECT_NAME}_SOURCES}
+    src/platform/sleepwatch_linux.cpp)
+endif()
+
 if(KHANDAQ_SCREENSHOT_HOOK)
   add_definitions(-DKHANDAQ_SCREENSHOT_HOOK=1)
   set(${PROJECT_NAME}_SOURCES ${${PROJECT_NAME}_SOURCES}

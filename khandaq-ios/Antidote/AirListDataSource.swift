@@ -1156,6 +1156,7 @@ extension AirListDataSource: UITableViewDelegate {
         }
 
         var actions: [UIContextualAction] = []
+        // KHANDAQ (29.11.2026): UIKit draws an action's icon and title white; switchOn is the ground for white in both themes.
 
         if let chat = liveChat(entry.id) {
             let delete = UIContextualAction(style: .destructive, title: String(localized: "alert_delete")) { [weak self] _, _, completion in
@@ -1175,7 +1176,7 @@ extension AirListDataSource: UITableViewDelegate {
                     completion(true)
                 }
                 info.image = AirIcon.image("users")
-                info.backgroundColor = KQColor.ink2
+                info.backgroundColor = KQColor.switchOn
                 actions.append(info)
             }
 
@@ -1186,7 +1187,7 @@ extension AirListDataSource: UITableViewDelegate {
                     completion(true)
                 }
                 favorite.image = AirIcon.image("bookmark")
-                favorite.backgroundColor = KQColor.ink
+                favorite.backgroundColor = KQColor.switchOn
                 actions.append(favorite)
             }
         }

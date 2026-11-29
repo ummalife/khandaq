@@ -357,7 +357,8 @@ extension ChatListTableManager: UITableViewDelegate {
             self.toggleFavorite(chat)
             completion(true)
         }
-        favoriteAction.backgroundColor = theme.colorForType(.LinkText)
+        // KHANDAQ (29.11.2026): UIKit draws an action's icon and title white; switchOn is the ground for white in both themes.
+        favoriteAction.backgroundColor = KQColor.switchOn
 
         if chat.isGroup {
             let deleteAction = UIContextualAction(style: .destructive, title: String(localized: "alert_delete")) { [unowned self] _, _, completion in
@@ -369,7 +370,7 @@ extension ChatListTableManager: UITableViewDelegate {
                 self.delegate?.chatListTableManager(self, didRequestGroupInfo: chat)
                 completion(true)
             }
-            infoAction.backgroundColor = theme.colorForType(.LinkText)
+            infoAction.backgroundColor = KQColor.switchOn
 
             let config = UISwipeActionsConfiguration(actions: [deleteAction, infoAction, favoriteAction])
             config.performsFirstActionWithFullSwipe = false

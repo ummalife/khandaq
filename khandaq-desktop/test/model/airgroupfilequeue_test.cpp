@@ -78,6 +78,7 @@ private slots:
     void aFileIsCutIntoChunksOfThePacketPayload();
     void aFileGoesAsItsBeginThenItsChunksInOrder();
     void theFilesOfAGroupGoOneAfterAnother();
+    void aFileOfOnePacketGoesWholeInTheTurnOfItsBegin();
     void theGroupsTakeTurns();
     void theGroupsShareThePaceByWhatTheyCost();
     void aGroupThatComesStartsLevelWithTheOthers();
@@ -164,6 +165,30 @@ void TestAirGroupFileQueue::theFilesOfAGroupGoOneAfterAnother()
     // BEGIN whose chunks do not come.
     QCOMPARE(drain(queue), (QStringList{"1:a:begin", "1:a:0", "1:a:1", "1:b:begin", "1:b:0"}));
     QVERIFY(queue.isEmpty());
+}
+
+void TestAirGroupFileQueue::aFileOfOnePacketGoesWholeInTheTurnOfItsBegin()
+{
+    // KHANDAQ (29.11.2026): a file of one packet that waited for a member (Core::sendGroupFile)
+    // is all its BEGIN: it waits with the files of its group, goes after them, in a packet
+    // that carries it whole, and is done then.
+    GroupFileQueue queue;
+    queue.add(1, fileA, payload + 1);
+    queue.add(1, fileB, 1000, true);
+    queue.setMembers(1, 0, 0);
+    QVERIFY(queue.waits(1));
+    QVERIFY(drain(queue).isEmpty());
+
+    queue.setMembers(1, 2, 1000);
+    GroupFileQueue::Packet packet;
+    QCOMPARE(drain(queue, 3), (QStringList{"1:a:begin", "1:a:0", "1:a:1"}));
+    QVERIFY(queue.next(&packet, 1000));
+    QCOMPARE(shown(packet), QStringLiteral("1:b:begin"));
+    QCOMPARE(queue.bytes(packet), static_cast<qint64>(NGC_FILE_HEADER_SIZE) + 1000);
+    QCOMPARE(queue.cost(packet), 2 * (static_cast<qint64>(NGC_FILE_HEADER_SIZE) + 1000));
+    QVERIFY(queue.sent(packet, 1000));
+    QVERIFY(queue.isEmpty());
+    QVERIFY(queue.groups().isEmpty());
 }
 
 void TestAirGroupFileQueue::theGroupsTakeTurns()

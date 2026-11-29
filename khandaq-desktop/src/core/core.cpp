@@ -3299,6 +3299,19 @@ uint64_t ngcReadU64Be(const uint8_t* p)
     return v;
 }
 
+/** KHANDAQ (29.11.2026): a file of ours of one packet (pkt 0x11), whole. */
+QByteArray ngcFilePacket(const QByteArray& fileId, const QString& fileName, const QByteArray& data)
+{
+    QByteArray packet(static_cast<int>(NGC_FILE_HEADER_SIZE) + data.size(), 0);
+    uint8_t* const p = reinterpret_cast<uint8_t*>(packet.data());
+    ngcPutMagic(p);
+    p[7] = NGC_PKT_FILE;
+    memcpy(p + 8, fileId.constData(), 32);
+    ngcPutFilename(p + 44, fileName);
+    memcpy(p + NGC_FILE_HEADER_SIZE, data.constData(), static_cast<size_t>(data.size()));
+    return packet;
+}
+
 /** The BEGIN of a file of ours that goes in chunks (pkt 0x12). */
 QByteArray ngcBeginPacket(const QByteArray& fileId, const QString& fileName, qint64 size)
 {
@@ -4325,21 +4338,41 @@ bool Core::sendGroupFile(int groupId, const QString& fileName, const QString& lo
         return sendGroupFileFromPath(groupId, fileName, localPath, replyHeader);
     }
 
-    QByteArray packet;
-    packet.resize(static_cast<int>(NGC_FILE_HEADER_SIZE) + fileData.size());
-    uint8_t* p = reinterpret_cast<uint8_t*>(packet.data());
-    memset(p, 0, NGC_FILE_HEADER_SIZE);
-    ngcPutMagic(p);
-    p[7] = NGC_PKT_FILE;
+    // KHANDAQ (29.11.2026, owner: the files sent from the desktop did not reach the phones of a
+    // group): toxcore takes a packet for nobody and says it went, so a file of one packet sent
+    // while it had confirmed nobody else showed as sent and reached no one. A phone away, as
+    // phones mostly are, never got it, while the phones keep their own files for a member (the
+    // small ones too, Android since 0.2.56) and this device keeps its texts for one
+    // (GroupMessageDispatcher). Such a file waits now as a file of more packets does
+    // (Air::GroupFileQueue), and so does one chosen while the files of its group wait: it goes
+    // after them. A group that is not connected, or where we only observe, refuses it at once.
+    if (groupFileMembers(groupId) <= 0 || groupFileQueue.waits(groupId)) {
+        return queueGroupFile(groupId, fileName, localPath, fileData.size(), replyHeader,
+                              fileData);
+    }
 
     QByteArray msgId(32, 0);
     QRandomGenerator::system()->fillRange(reinterpret_cast<quint32*>(msgId.data()), 8);
-    memcpy(p + 8, msgId.constData(), 32);
-    ngcPutFilename(p + 44, fileName);
-    memcpy(p + NGC_FILE_HEADER_SIZE, fileData.constData(), static_cast<size_t>(fileData.size()));
+    if (!sendGroupFilePacket(static_cast<uint32_t>(groupId), msgId, fileName, fileData,
+                             replyHeader)) {
+        return false;
+    }
+    ngcFileMsgIdSeen(msgId);
+    emit groupFileSent(groupId, fileName, localPath, fileData.size(), msgId, replyHeader);
+    return true;
+}
 
+/**
+ * @brief KHANDAQ (29.11.2026): a file of one packet (pkt 0x11), whole, and the reply it goes as
+ * right after it. False when the group refuses the packet. Called with coreLoopLock held.
+ */
+bool Core::sendGroupFilePacket(uint32_t groupNumber, const QByteArray& fileId,
+                               const QString& fileName, const QByteArray& fileData,
+                               const QString& replyHeader)
+{
+    const QByteArray packet = ngcFilePacket(fileId, fileName, fileData);
     Tox_Err_Group_Send_Custom_Packet error;
-    tox_group_send_custom_packet(tox.get(), static_cast<uint32_t>(groupId), true,
+    tox_group_send_custom_packet(tox.get(), groupNumber, true,
                                  reinterpret_cast<const uint8_t*>(packet.constData()),
                                  static_cast<size_t>(packet.size()), &error);
     if (error != TOX_ERR_GROUP_SEND_CUSTOM_PACKET_OK) {
@@ -4348,11 +4381,30 @@ bool Core::sendGroupFile(int groupId, const QString& fileName, const QString& lo
         return false;
     }
     // KHANDAQ (28.11.2026): the reply it goes as, right after it (SPEC 28.11, item 2).
-    sendGroupFileReply(static_cast<uint32_t>(groupId), msgId, replyHeader);
-
-    ngcFileMsgIdSeen(msgId);
-    emit groupFileSent(groupId, fileName, localPath, fileData.size(), msgId, replyHeader);
+    sendGroupFileReply(groupNumber, fileId, replyHeader);
     return true;
+}
+
+QList<QByteArray> Core::groupFilePackets(const QByteArray& fileId, const QString& fileName,
+                                         const QString& localPath)
+{
+    QFile source(localPath);
+    if (fileId.size() != 32 || !source.open(QIODevice::ReadOnly) || source.size() <= 0) {
+        return {};
+    }
+    const qint64 size = source.size();
+    if (static_cast<uint64_t>(size) <= NGC_SINGLE_PKT_MAX_FILESIZE) {
+        return {ngcFilePacket(fileId, fileName, source.readAll())};
+    }
+    QList<QByteArray> packets{ngcBeginPacket(fileId, fileName, size)};
+    for (int chunk = 0; chunk < Air::GroupFileQueue::chunkCount(size); ++chunk) {
+        const QByteArray packet = ngcChunkPacket(source, fileId, size, chunk);
+        if (packet.isEmpty()) {
+            return {};
+        }
+        packets.append(packet);
+    }
+    return packets;
 }
 
 bool Core::sendGroupFileFromPath(int groupId, const QString& fileName, const QString& localPath,
@@ -4380,9 +4432,6 @@ bool Core::sendGroupFileFromPath(int groupId, const QString& fileName, const QSt
         return false;
     }
 
-    QByteArray msgId(32, 0);
-    QRandomGenerator::system()->fillRange(reinterpret_cast<quint32*>(msgId.data()), 8);
-
     if (static_cast<uint64_t>(fileSize) <= NGC_SINGLE_PKT_MAX_FILESIZE) {
         const QByteArray payload = in.readAll();
         in.close();
@@ -4392,13 +4441,28 @@ bool Core::sendGroupFileFromPath(int groupId, const QString& fileName, const QSt
 
     // 0.2.56: the chunks go from the loop of the node, at their pace (sendGroupFileChunks); the
     // window's thread only queues the file. Air::GroupFileQueue says why.
+    return queueGroupFile(groupId, wireName, localPath, fileSize, replyHeader, QByteArray());
+}
+
+/**
+ * @brief A file to send into the group from the loop of the node (sendGroupFileChunks), in the
+ * order and at the pace of Air::GroupFileQueue: groupFileSendStarted, then what comes of it.
+ * data: KHANDAQ (29.11.2026), the whole of a file of one packet, which waits there for a member
+ * of its group (sendGroupFile); empty for a file of more packets, read from localPath as its
+ * chunks go. False when the group would refuse the packets of the file now: nothing is sent
+ * then. Called with coreLoopLock held.
+ */
+bool Core::queueGroupFile(int groupId, const QString& fileName, const QString& localPath,
+                          qint64 size, const QString& replyHeader, const QByteArray& data)
+{
     OutgoingGroupFile send;
     send.group = groupId;
     send.chatId = groupChatId(tox.get(), static_cast<uint32_t>(groupId));
-    send.fileName = wireName;
+    send.fileName = fileName;
     send.localPath = localPath;
-    send.size = fileSize;
+    send.size = size;
     send.replyHeader = replyHeader;
+    send.data = data;
     if (send.chatId.isEmpty()) {
         return false;
     }
@@ -4409,11 +4473,13 @@ bool Core::sendGroupFileFromPath(int groupId, const QString& fileName, const QSt
         qWarning() << "sendGroupFileFromPath: the group takes no packets now";
         return false;
     }
-    groupFileQueue.add(groupId, msgId, fileSize);
+    QByteArray msgId(32, 0);
+    QRandomGenerator::system()->fillRange(reinterpret_cast<quint32*>(msgId.data()), 8);
+    groupFileQueue.add(groupId, msgId, size, !data.isEmpty());
     groupFileQueue.setMembers(groupId, groupFileMembers(groupId), monotonicMs());
     outgoingGroupFiles.insert(msgId, send);
     ngcFileMsgIdSeen(msgId);
-    emit groupFileSendStarted(groupId, wireName, localPath, fileSize, msgId, replyHeader);
+    emit groupFileSendStarted(groupId, fileName, localPath, size, msgId, replyHeader);
     return true;
 }
 
@@ -4563,9 +4629,19 @@ bool Core::sendQueuedGroupFilePacket(const Air::GroupFileQueue::Packet& packet, 
     }
     OutgoingGroupFile& send = it.value();
     const bool begin = packet.chunk < 0;
-    if (begin ? !sendGroupFileBegin(send, packet.fileId)
-              : !sendGroupFileChunk(send, packet.fileId, packet.chunk)) {
-        failGroupFileSend(packet.fileId, begin ? "BEGIN" : "chunk");
+    // KHANDAQ (29.11.2026): a file of one packet goes whole in the turn of its BEGIN.
+    const bool onePacket = !send.data.isEmpty();
+    bool went = false;
+    if (onePacket) {
+        went = sendsGroupFileTo(send)
+               && sendGroupFilePacket(static_cast<uint32_t>(send.group), packet.fileId,
+                                      send.fileName, send.data, send.replyHeader);
+    } else {
+        went = begin ? sendGroupFileBegin(send, packet.fileId)
+                     : sendGroupFileChunk(send, packet.fileId, packet.chunk);
+    }
+    if (!went) {
+        failGroupFileSend(packet.fileId, onePacket ? "packet" : begin ? "BEGIN" : "chunk");
         return false;
     }
     groupFilePace.spend(groupFileQueue.cost(packet));
@@ -4576,7 +4652,11 @@ bool Core::sendQueuedGroupFilePacket(const Air::GroupFileQueue::Packet& packet, 
     if (groupFileQueue.sent(packet, nowMs)) {
         const OutgoingGroupFile done = send;
         outgoingGroupFiles.erase(it);
-        keepSentGroupFile(packet.fileId, done, nowMs);
+        // A member gets a file of one packet whole or not at all: only a file of chunks is kept
+        // for the members that ask for some of them again (restoreSentGroupFile).
+        if (!onePacket) {
+            keepSentGroupFile(packet.fileId, done, nowMs);
+        }
         emit groupFileSent(done.group, done.fileName, done.localPath, done.size, packet.fileId,
                            done.replyHeader);
     } else if (nowMs - send.toldMs >= groupFileProgressMs) {
@@ -4640,7 +4720,9 @@ void Core::answerGroupFileRequest(uint32_t groupId, uint32_t peerId, const uint8
         }
     }
     const OutgoingGroupFile& known = found.value();
-    if (known.group != static_cast<int>(groupId) || !sendsGroupFileTo(known)) {
+    // KHANDAQ (29.11.2026): a file of one packet that waits for a member has no chunks to give.
+    if (known.group != static_cast<int>(groupId) || !sendsGroupFileTo(known)
+        || !known.data.isEmpty()) {
         return;
     }
     const ToxPk member = getGroupPeerPk(static_cast<int>(groupId), static_cast<int>(peerId));

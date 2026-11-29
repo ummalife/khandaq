@@ -1039,6 +1039,10 @@ public class TrifaToxService extends Service
                 // KHANDAQ (inbox #10, 27.11): and what was deleted in its chats that replies quote.
                 HelperReply.REPLY_TARGETS.forgetRead();
                 tox_session_number.incrementAndGet();
+                // KHANDAQ (wave 2, docs/NETWORK.md rule 20): from now on a pass asked for on another thread waits for
+                // this one (tox_thread_tasks.drain in the loop below) instead of running beside its tox_iterate. Others
+                // ask for passes once is_tox_started is true, and this thread iterates and adds relays before its loop.
+                tox_thread_tasks.open();
                 is_tox_started = true;
                 // KHANDAQ (logout crash fix): tox is up again, so we are no longer "logged out". Clearing
                 // here (cold start AND same-process re-login) re-enables the reloadProfileFromTox guard
@@ -1606,6 +1610,9 @@ public class TrifaToxService extends Service
                     {
                         t.printStackTrace();
                     }
+                    // KHANDAQ (wave 2, docs/NETWORK.md rule 20): the passes other threads asked for, between two
+                    // tox_iterate calls of this thread.
+                    tox_thread_tasks.drain();
                     ConnectionHealthMonitor.tick();
 
                     if ((Callstate.state != 0) || (Callstate.audio_group_active) || (Callstate.audio_ngc_group_active))
@@ -1695,6 +1702,11 @@ public class TrifaToxService extends Service
                 {
                     e.printStackTrace();
                 }
+
+                // KHANDAQ (wave 2, docs/NETWORK.md rule 20): the queue stayed open through the tox_iterate of the
+                // flush above, so no pass ran beside it. What is queued runs now, right before the tox instance goes;
+                // a pass asked for later runs on its caller's thread, as before a session starts.
+                tox_thread_tasks.close();
 
                 try
                 {
@@ -2160,24 +2172,12 @@ public class TrifaToxService extends Service
      */
     static void bootstrap_fast_set()
     {
-        if (Looper.myLooper() == Looper.getMainLooper())
-        {
-            bootstrap_executor.execute(() -> {
-                try
-                {
-                    bootstrap_fast_set();
-                }
-                catch (Throwable t)
-                {
-                    HelperGeneric.logI(TAG, "bootstrap_fast_set:bg:EE:" + t.getMessage());
-                }
-            });
-            return;
-        }
-        synchronized (bootstrapListsLock)
-        {
-            bootstrap_pass(true);
-        }
+        tox_thread_tasks.run("bootstrap_fast_set:bg", () -> {
+            synchronized (bootstrapListsLock)
+            {
+                bootstrap_pass(true);
+            }
+        });
     }
 
     /**
@@ -2380,28 +2380,25 @@ public class TrifaToxService extends Service
     // getaddrinfo) — it must NEVER run on the UI thread. Several callers reach here from a main-thread
     // Handler (ReconnectBackoffCoordinator, group-foreground nudge, network-change), which froze the
     // app >5s and ANR'd it, especially on flaky networks where reconnect fires often. Centralize the
-    // guard here so EVERY caller is protected: on the main thread, run the work on a dedicated
-    // single-thread executor; off the main thread (tox-service startup), keep the synchronous path.
+    // guard here so EVERY caller is protected: on the main thread, hand the work to a dedicated
+    // single-thread executor.
     private static final java.util.concurrent.ExecutorService bootstrap_executor =
             java.util.concurrent.Executors.newSingleThreadExecutor();
 
+    // KHANDAQ (wave 2, docs/NETWORK.md rule 20): and a pass runs on the tox thread while that thread owns a live tox
+    // instance. Run on bootstrap_executor or on a group thread, a pass called tox_get_all_tcp_relays, tox_bootstrap and
+    // tox_add_tcp_relay beside the tox_iterate of the tox thread, and toxcore reallocated the relay array that
+    // tox_iterate was walking. From another thread a pass now waits in this queue for the next tox_iterate of the tox
+    // thread, and on the tox thread it runs at once. Before a session starts and once it has ended, a pass runs as
+    // before: at once on the caller's thread, on bootstrap_executor from the main thread. The rate limits (the
+    // minimum interval, the planner's caps, the restricted-network pace) are applied when the pass runs, as before.
+    static final ToxThreadTasks tox_thread_tasks = new ToxThreadTasks(
+            () -> Looper.myLooper() == Looper.getMainLooper(), bootstrap_executor, TrifaToxService::wakeup_tox_thread,
+            (what, t) -> HelperGeneric.logI(TAG, what + ":EE:" + t.getMessage()));
+
     static void bootstrap_me(boolean force)
     {
-        if (Looper.myLooper() == Looper.getMainLooper())
-        {
-            bootstrap_executor.execute(() -> {
-                try
-                {
-                    bootstrap_me__run(force);
-                }
-                catch (Throwable t)
-                {
-                    HelperGeneric.logI(TAG, "bootstrap_me:bg:EE:" + t.getMessage());
-                }
-            });
-            return;
-        }
-        bootstrap_me__run(force);
+        tox_thread_tasks.run("bootstrap_me:bg", () -> bootstrap_me__run(force));
     }
 
     private static void bootstrap_me__run(boolean force)

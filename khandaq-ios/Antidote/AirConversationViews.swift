@@ -1692,23 +1692,37 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
         let name = airLabel(.heading, color: KQColor.ink, lines: 2)
         name.text = model.name
         name.accessibilityTraits = UIAccessibilityTraitHeader
-        let status = airLabel(.caption, color: KQColor.ink2, lines: 2)
+        // KHANDAQ (inbox #62): the person's own words in full, on as many lines as they take. They had two lines
+        // beside "Rename", cut short, and a name of their own above them took one of the two.
+        let status = airLabel(.caption, color: KQColor.ink2, lines: 0)
         status.text = model.statusMessage
         status.isHidden = model.statusMessage.isEmpty
-        let names = UIStackView(arrangedSubviews: [name, status])
-        names.axis = .vertical
-        names.spacing = KQSpace.x2
         let rename = AirQuietButton(title: String(localized: "air_dossier_rename"), color: KQColor.ink)
         rename.accessibilityIdentifier = "air.chat.dossier.rename"
         rename.addTarget(self, action: #selector(renameTapped), for: .touchUpInside)
-        // At the accessibility text sizes "Rename" goes under the name, which then keeps the width.
-        let stacked = UIApplication.shared.preferredContentSizeCategory.isAccessibilityCategory
-        if stacked {
-            names.addArrangedSubview(leadingAligned(rename))
+        // "Rename" stands on the line of the name, so the words under the name have the width of the column. At the
+        // accessibility text sizes it goes under them, and the name keeps the width too.
+        let names: UIStackView
+        if UIApplication.shared.preferredContentSizeCategory.isAccessibilityCategory {
+            names = UIStackView(arrangedSubviews: [name, status, leadingAligned(rename)])
         }
-        let row = UIStackView(arrangedSubviews: stacked ? [tile, names] : [tile, names, rename])
+        else {
+            let nameRow = UIStackView(arrangedSubviews: [name, rename])
+            nameRow.axis = .horizontal
+            nameRow.alignment = .center
+            nameRow.spacing = KQSpace.x12
+            names = UIStackView(arrangedSubviews: [nameRow, status])
+            // VoiceOver reads the name and the words, then the action, as it did.
+            names.accessibilityElements = model.statusMessage.isEmpty ? [name, rename] : [name, status, rename]
+        }
+        names.axis = .vertical
+        names.spacing = KQSpace.x2
+        let row = AirDossierHeadRow(arrangedSubviews: [tile, names])
+        row.rename = rename
         row.axis = .horizontal
-        row.alignment = .center
+        // Over words of their own the tile stays at the top, by the name, however many lines follow; with none it is
+        // centred on the name, as it was.
+        row.alignment = model.statusMessage.isEmpty ? .center : .top
         row.spacing = KQSpace.x12
         tile.snp.makeConstraints {
             $0.size.equalTo(KQSize.tilePhone)
@@ -1916,6 +1930,22 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
 
     @objc private func blockTapped() {
         onBlock?()
+    }
+}
+
+/// KHANDAQ (inbox #62): the head of the dossier, the tile and the words. "Rename" stands on the line of the name,
+/// which is shorter than the touch a quiet button takes (44 high, AirQuietButton.point(inside:)) and would cut that
+/// touch to its own height: the head hands Rename every touch in that height.
+private final class AirDossierHeadRow: UIStackView {
+    weak var rename: UIControl?
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        if let rename = rename, isUserInteractionEnabled, !isHidden, alpha > 0.01,
+           rename.isUserInteractionEnabled, rename.isEnabled, !rename.isHidden,
+           rename.point(inside: convert(point, to: rename), with: event) {
+            return rename
+        }
+        return super.hitTest(point, with: event)
     }
 }
 

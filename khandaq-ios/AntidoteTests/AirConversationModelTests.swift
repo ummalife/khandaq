@@ -1666,3 +1666,113 @@ private final class QuietGroupScreenDelegate: ChatGroupControllerDelegate {
     func chatGroupControllerDidRequestGroupInfo(_ controller: ChatGroupController) {}
     func chatGroupController(_ controller: ChatGroupController, didRequestOpenFriend friend: OCTFriend) {}
 }
+
+/**
+ KHANDAQ (inbox #62): the dossier shows the person's own words in full, under the name and across the column. They
+ stood in two lines beside "Rename", cut short, and a name of their own above them took one of the two.
+ */
+final class AirDossierHeadTests: XCTestCase {
+    func testTheWholeStatusShowsUnderTheNameAcrossTheColumn() throws {
+        let words = "QA Own Name\n" + String(repeating: "Back after the evening prayer, write and I answer then. ", count: 4)
+        let dossier = AirDossierView(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
+        dossier.configure(AirDossierHeadTests.content(statusMessage: words))
+        dossier.open()
+        dossier.layoutIfNeeded()
+
+        let labels = AirDossierHeadTests.labels(in: dossier)
+        let status = try XCTUnwrap(labels.first { $0.text == words }, "the dossier shows no status")
+        XCTAssertFalse(status.isHidden)
+        XCTAssertEqual(status.numberOfLines, 0, "the status is cut to \(status.numberOfLines) lines")
+        // The height the whole text takes at the width it has.
+        let whole = UILabel()
+        whole.font = status.font
+        whole.numberOfLines = 0
+        whole.text = words
+        let needed = whole.sizeThatFits(CGSize(width: status.bounds.width, height: .greatestFiniteMagnitude)).height
+        XCTAssertGreaterThanOrEqual(status.bounds.height + 1, needed, "the status is cut")
+
+        let name = try XCTUnwrap(labels.first { $0.text == "QA Contact" })
+        let rename = try XCTUnwrap(AirDossierHeadTests.control("air.chat.dossier.rename", in: dossier))
+        let statusFrame = status.convert(status.bounds, to: dossier)
+        let nameFrame = name.convert(name.bounds, to: dossier)
+        let renameFrame = rename.convert(rename.bounds, to: dossier)
+        XCTAssertLessThanOrEqual(renameFrame.maxY, statusFrame.minY + 1, "Rename stands beside the status")
+        XCTAssertTrue(renameFrame.midY >= nameFrame.minY - 1 && renameFrame.midY <= nameFrame.maxY + 1,
+                      "Rename is not on the line of the name")
+        // Under the name and across the column: from where the name starts to where Rename ends.
+        let column = nameFrame.union(renameFrame)
+        XCTAssertEqual(statusFrame.minX, column.minX, accuracy: 1, "the status is not under the name")
+        XCTAssertEqual(statusFrame.maxX, column.maxX, accuracy: 1, "the status does not run across the column")
+        AirDossierHeadTests.assertRenameTakesItsTouch(rename)
+    }
+
+    func testWithoutAStatusRenameStaysByTheName() throws {
+        let dossier = AirDossierView(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
+        dossier.configure(AirDossierHeadTests.content(statusMessage: ""))
+        dossier.open()
+        dossier.layoutIfNeeded()
+
+        let name = try XCTUnwrap(AirDossierHeadTests.labels(in: dossier).first { $0.text == "QA Contact" })
+        let rename = try XCTUnwrap(AirDossierHeadTests.control("air.chat.dossier.rename", in: dossier))
+        XCTAssertFalse(rename.isHidden)
+        let nameFrame = name.convert(name.bounds, to: dossier)
+        let renameFrame = rename.convert(rename.bounds, to: dossier)
+        XCTAssertEqual(renameFrame.midY, nameFrame.midY, accuracy: 1, "Rename is not on the line of the name")
+        XCTAssertFalse(nameFrame.intersects(renameFrame), "Rename covers the name")
+        AirDossierHeadTests.assertRenameTakesItsTouch(rename)
+    }
+
+    /// Rename is drawn 28 high and takes a touch 44 high (AirQuietButton). Beside the words it had the 40 of the
+    /// head; the line of the name, 28 high, must not cut it to that. The head is asked as the scrolling column of
+    /// the dossier asks it: in a test the panel around that column stays folded.
+    private static func assertRenameTakesItsTouch(_ rename: UIControl, file: StaticString = #file, line: UInt = #line) {
+        var head: UIView = rename
+        while let parent = head.superview, !(parent.superview is UIScrollView) {
+            head = parent
+        }
+        let frame = rename.convert(rename.bounds, to: head)
+        for offset: CGFloat in [-19, 0, 19] {
+            let hit = head.hitTest(CGPoint(x: frame.midX, y: frame.midY + offset), with: nil)
+            XCTAssertTrue(hit?.isDescendant(of: rename) ?? false, "Rename takes no touch \(offset) pt from its middle",
+                          file: file, line: line)
+        }
+    }
+
+    private static func content(statusMessage: String) -> AirDossierContent {
+        let initials = AirInitials.from("QA Contact")
+        return AirDossierContent(name: "QA Contact",
+                                 statusMessage: statusMessage,
+                                 tile: .person(initials: initials, tone: 0),
+                                 photo: nil,
+                                 initials: initials,
+                                 link: .direct,
+                                 linkText: String(localized: "air_dossier_link_direct"),
+                                 strip: AirDayStrip.make(hours: [], now: Date(timeIntervalSince1970: 1_790_000_000)),
+                                 nowOnline: true,
+                                 stripSpoken: "",
+                                 bestHours: "",
+                                 notifications: String(localized: "air_dossier_push_off"),
+                                 muted: false,
+                                 verification: String(localized: "air_dossier_not_verified"),
+                                 isVerified: false,
+                                 key: String(repeating: "A", count: 64))
+    }
+
+    private static func labels(in view: UIView) -> [UILabel] {
+        return view.subviews.flatMap { subview -> [UILabel] in
+            ((subview as? UILabel).map { [$0] } ?? []) + labels(in: subview)
+        }
+    }
+
+    private static func control(_ identifier: String, in view: UIView) -> UIControl? {
+        for subview in view.subviews {
+            if let found = subview as? UIControl, found.accessibilityIdentifier == identifier {
+                return found
+            }
+            if let found = control(identifier, in: subview) {
+                return found
+            }
+        }
+        return nil
+    }
+}

@@ -259,6 +259,8 @@ enum ChatListContent {
         KhandaqCommunity.willLeave(chat)
         // KHANDAQ (0.2.60): our invitations to it that wait for their contacts go too.
         AirLocalStore.shared.dropOutgoingInvites(groupKey: chat.groupChatIdHex ?? "")
+        // KHANDAQ (29.11.2026, inbox #70): and which of its members each contact said they are.
+        AirLocalStore.shared.dropInviteMembers(groupKey: chat.groupChatIdHex ?? "")
         if chat.groupNumber >= 0 {
             do {
                 try submanagerGroups.leaveGroup(withNumber: OCTToxGroupNumber(chat.groupNumber), partMessage: nil)

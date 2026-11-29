@@ -11,6 +11,20 @@ NSNotificationName const kOCTGroupContactAddedNotification = @"kOCTGroupContactA
 NSString *const kOCTGroupContactAddedNameKey = @"name";
 NSString *const kOCTGroupContactAddedPublicKeyKey = @"publicKey";
 
+const uint8_t kOCTGroupInviteMemberPacketId = 162;
+const NSUInteger kOCTGroupInviteMemberPacketLength = 69;
+
+NSNotificationName const kOCTGroupInviteMemberNotification = @"kOCTGroupInviteMemberNotification";
+NSString *const kOCTGroupInviteMemberReasonKey = @"reason";
+NSString *const kOCTGroupInviteMemberGroupChatIdKey = @"groupChatId";
+NSString *const kOCTGroupInviteMemberPublicKeyKey = @"memberPublicKey";
+NSString *const kOCTGroupInviteMemberContactPublicKeyKey = @"contactPublicKey";
+
+static const uint8_t kOCTGroupInviteMemberVersion = 1;
+/// The id, the magic, the version and the reason come before the group's chat id, which the sender's key follows.
+static const NSUInteger kOCTGroupInviteMemberHeaderLength = 5;
+static const NSUInteger kOCTGroupInviteMemberKeyLength = 32;
+
 /// The header of every Khandaq NGC packet, then the version of this one.
 static const uint8_t kOCTGroupContactHeader[7] = {0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01};
 static const NSUInteger kOCTGroupContactHeaderLength = 8;
@@ -207,6 +221,69 @@ static BOOL OCTGroupContactChecksumHolds(const uint8_t *address)
         rest = [rest substringFromIndex:1];
     }
     return rest;
+}
+
+@end
+
+@implementation OCTGroupInviteMemberPacket
+
+- (instancetype)initWithReason:(OCTGroupInviteMemberReason)reason
+                groupChatIdHex:(NSString *)groupChatIdHex
+            memberPublicKeyHex:(NSString *)memberPublicKeyHex
+{
+    self = [super init];
+    if (self) {
+        _reason = reason;
+        _groupChatIdHex = [groupChatIdHex copy];
+        _memberPublicKeyHex = [memberPublicKeyHex copy];
+    }
+    return self;
+}
+
++ (BOOL)isKnownReason:(uint8_t)reason
+{
+    return reason == OCTGroupInviteMemberReasonJoined || reason == OCTGroupInviteMemberReasonAlreadyMember;
+}
+
++ (nullable NSData *)packetWithReason:(OCTGroupInviteMemberReason)reason
+                       groupChatIdHex:(NSString *)groupChatIdHex
+                   memberPublicKeyHex:(NSString *)memberPublicKeyHex
+{
+    if (! [self isKnownReason:reason]) {
+        return nil;
+    }
+    NSData *group = OCTGroupContactBytes(groupChatIdHex, kOCTGroupInviteMemberKeyLength);
+    NSData *member = OCTGroupContactBytes(memberPublicKeyHex, kOCTGroupInviteMemberKeyLength);
+    if (group == nil || member == nil) {
+        return nil;
+    }
+
+    const uint8_t header[kOCTGroupInviteMemberHeaderLength] = {kOCTGroupInviteMemberPacketId, 'K', 'Q', kOCTGroupInviteMemberVersion,
+                                                               (uint8_t)reason};
+    NSMutableData *packet = [NSMutableData dataWithCapacity:kOCTGroupInviteMemberPacketLength];
+    [packet appendBytes:header length:sizeof(header)];
+    [packet appendData:group];
+    [packet appendData:member];
+    return packet;
+}
+
++ (nullable instancetype)parseBytes:(const uint8_t *)bytes length:(size_t)length
+{
+    if (bytes == NULL || length != kOCTGroupInviteMemberPacketLength) {
+        return nil;
+    }
+    if (bytes[0] != kOCTGroupInviteMemberPacketId || bytes[1] != 'K' || bytes[2] != 'Q' || bytes[3] != kOCTGroupInviteMemberVersion) {
+        return nil;
+    }
+    if (! [self isKnownReason:bytes[4]]) {
+        return nil;
+    }
+    const uint8_t *group = bytes + kOCTGroupInviteMemberHeaderLength;
+    NSString *groupChatIdHex = OCTGroupContactHex(group, kOCTGroupInviteMemberKeyLength, YES);
+    NSString *memberPublicKeyHex = OCTGroupContactHex(group + kOCTGroupInviteMemberKeyLength, kOCTGroupInviteMemberKeyLength, YES);
+    return [[self alloc] initWithReason:(OCTGroupInviteMemberReason)bytes[4]
+                         groupChatIdHex:groupChatIdHex
+                     memberPublicKeyHex:memberPublicKeyHex];
 }
 
 @end

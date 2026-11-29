@@ -124,6 +124,18 @@
 - (void)tox:(OCTTox *)tox friendContactAddress:(NSString *)addressHex friendNumber:(OCTToxFriendNumber)friendNumber;
 
 /**
+ * KHANDAQ (29.11.2026, inbox #70, DESIGN-group-invite-members.md §2): the friend tells which member of a group they are
+ * ("KQ" lossless packet 162): reason 01, they joined it by our invitation; 02, they were in it already when our
+ * invitation came. Its length, header and reason held (OCTGroupInviteMemberPacket); the receiver checks the rest: the
+ * group is one we are in, and the key is not our own there. groupChatIdHex and memberPublicKeyHex are 64 uppercase hex
+ * characters.
+ */
+- (void)tox:(OCTTox *)tox friendGroupInviteMemberWithReason:(uint8_t)reason
+                                             groupChatIdHex:(NSString *)groupChatIdHex
+                                         memberPublicKeyHex:(NSString *)memberPublicKeyHex
+                                               friendNumber:(OCTToxFriendNumber)friendNumber;
+
+/**
  * KHANDAQ (0.2.64): the friend's push preview key (lossless packet 190/01, docs/PUSH_PREVIEWS.md): what
  * we seal the previews of our wakes to that friend with. 32 bytes.
  */

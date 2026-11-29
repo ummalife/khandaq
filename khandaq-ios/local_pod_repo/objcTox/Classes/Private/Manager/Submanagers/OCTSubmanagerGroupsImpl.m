@@ -70,6 +70,9 @@ static const NSTimeInterval kOCTGroupLeaveNoticeWindowSec = 300.0;
 // KHANDAQ (26.11.2026, DESIGN-group-contacts-private-mentions.md): a second contact offer of a member within this
 // many seconds is dropped.
 static const NSTimeInterval kOCTGroupContactOfferMinIntervalSec = 60.0;
+// KHANDAQ (29.11.2026, inbox #70, DESIGN-group-invite-members.md §2): at most one packet 162 to a contact about a group
+// in this many seconds.
+static const NSTimeInterval kOCTGroupInviteMemberMinIntervalSec = 60.0;
 // KHANDAQ (QA live, F11): the chat ids of the leaves that wait for their notice's resends (OCTGroupPendingLeaves),
 // in the profile's ngc key-value table, so that a leave cut short by a kill or a crash is done at the next start.
 static NSString *const kOCTGroupPendingLeavesStoreKey = @"kqpendingleaves";
@@ -175,6 +178,10 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 // KHANDAQ (26.11.2026): when each member last offered to become a contact, by "<chat id>|<member key>" in lower case.
 // Main queue.
 @property (nonatomic, strong, readonly) NSMutableDictionary<NSString *, NSNumber *> *groupContactOffersSeenAt;
+// KHANDAQ (29.11.2026, inbox #70): when a packet 162 last went to a contact about a group, by "<contact key>|<chat id>" in
+// lower case (seconds since 1970). Only a packet toxcore took counts: one it refused is not retried, and the next
+// invitation asks again. Tox queue.
+@property (nonatomic, strong, readonly) NSMutableDictionary<NSString *, NSNumber *> *groupInviteMemberSentAt;
 #if TARGET_OS_IPHONE
 // KHANDAQ (QA live, F11): held while a leave is pending, so that the app is not suspended before it is done.
 @property (nonatomic, assign) UIBackgroundTaskIdentifier pendingGroupLeaveBackgroundTask;
@@ -234,6 +241,7 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     _groupFileWakesSent = [NSMutableSet set];
     _groupFileRepliesWaiting = [OCTFileReplyWaitingStore new];
     _groupContactOffersSeenAt = [NSMutableDictionary dictionary];
+    _groupInviteMemberSentAt = [NSMutableDictionary dictionary];
 #if TARGET_OS_IPHONE
     _pendingGroupLeaveBackgroundTask = UIBackgroundTaskInvalid;
 #endif
@@ -1021,6 +1029,12 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
             if (existingConnectionStatus > 0 && peerCount > 1) {
                 groupNumber = existingGroupNumber;
                 reusedExistingGroup = YES;
+                // KHANDAQ (29.11.2026, inbox #70): an invitation taken once we were in its group another way (an older
+                // card): its sender hears which member we are there, as for one that comes while we are in it (why 02).
+                [self sendGroupInviteMemberPacketWithReason:OCTGroupInviteMemberReasonAlreadyMember
+                                             toFriendNumber:friendNumber
+                                                groupNumber:existingGroupNumber
+                                                      onTox:tox];
                 return;
             }
 
@@ -1038,6 +1052,14 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
         }
 
         [self noteGroupInviteAcceptedForChatIdHex:chatIdHex];
+
+        // KHANDAQ (29.11.2026, inbox #70, DESIGN-group-invite-members.md §2): the contact whose invitation this was hears
+        // which member we are in the group (162, why 01): toxcore made our key there before the accept returned. Join on
+        // the card, the alert and the answer to our own join by ID (184) all come here.
+        [self sendGroupInviteMemberPacketWithReason:OCTGroupInviteMemberReasonJoined
+                                     toFriendNumber:friendNumber
+                                        groupNumber:groupNumber
+                                              onTox:tox];
 
         NSString *fromTox = [tox groupChatIdHexForGroupNumber:groupNumber error:nil];
 
@@ -3439,8 +3461,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
  inviteData:(NSData *)inviteData
   groupName:(NSString *)groupName
 {
-    if ([self shouldIgnoreGroupInvite:inviteData tox:tox]) {
-        OCTLogInfo(@"NGC group invite ignored friend=%d groupName=%@", friendNumber, groupName);
+    if ([self dropGroupInviteToJoinedGroupFromFriendNumber:friendNumber inviteData:inviteData]) {
+        OCTLogInfo(@"NGC group invite ignored, already a member friend=%d groupName=%@", friendNumber, groupName);
         return;
     }
 
@@ -3496,6 +3518,54 @@ groupNumber:(OCTToxGroupNumber)groupNumber
  chatIdData:(NSData *)chatIdData
 {
     [self handleFriendGroupInviteRequestFromFriendNumber:friendNumber chatIdData:chatIdData];
+}
+
+/**
+ * KHANDAQ (29.11.2026, inbox #70, DESIGN-group-invite-members.md §2): a contact told which member of a group they are.
+ * OCTTox made the checks of the bytes; the last two of the contract come here, in its order, and the first that fails
+ * drops the packet silently: 4. the group is one we are in (a group whose leave is pending is not); 5. the key is not
+ * our own there (when our own key there cannot be read, the check cannot be made and the packet could name us: it is
+ * dropped too, as Android drops it). What holds goes to the app (kOCTGroupInviteMemberNotification), which keeps it
+ * for the invite list.
+ * Nothing else changes: the packet makes no contact, no message and no change in the group.
+ */
+- (void)tox:(OCTTox *)tox friendGroupInviteMemberWithReason:(uint8_t)reason
+                                             groupChatIdHex:(NSString *)groupChatIdHex
+                                         memberPublicKeyHex:(NSString *)memberPublicKeyHex
+                                               friendNumber:(OCTToxFriendNumber)friendNumber
+{
+    __block BOOL inGroup = NO;
+    __block BOOL ownKey = NO;
+    __block NSString *contactPublicKeyHex = nil;
+
+    [self performSyncOnToxQueue:^(OCTTox *theTox) {
+        OCTToxGroupNumber groupNumber = [self groupNumberInToxForChatIdHex:groupChatIdHex onTox:theTox];
+
+        if (groupNumber == kOCTToxGroupNumberFailure) {
+            return;
+        }
+
+        inGroup = YES;
+        NSString *selfKey = [theTox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil];
+        ownKey = selfKey.length != 64 || [selfKey caseInsensitiveCompare:memberPublicKeyHex] == NSOrderedSame;
+        contactPublicKeyHex = [theTox publicKeyFromFriendNumber:friendNumber error:nil];
+    }];
+
+    if (! inGroup || ownKey || contactPublicKeyHex.length != 64 || memberPublicKeyHex.length != 64) {
+        OCTLogInfo(@"NGC invite member dropped friend=%d inGroup=%d ownKey=%d", friendNumber, inGroup, ownKey);
+        return;
+    }
+
+    OCTLogInfo(@"NGC invite member friend=%d reason=%u chatId=%@", friendNumber, reason, groupChatIdHex);
+
+    [[self.dataSource managerGetNotificationCenter] postNotificationName:kOCTGroupInviteMemberNotification
+                                                                    object:nil
+                                                                  userInfo:@{
+        kOCTGroupInviteMemberReasonKey: @(reason),
+        kOCTGroupInviteMemberGroupChatIdKey: groupChatIdHex.uppercaseString,
+        kOCTGroupInviteMemberPublicKeyKey: memberPublicKeyHex.uppercaseString,
+        kOCTGroupInviteMemberContactPublicKeyKey: contactPublicKeyHex.uppercaseString,
+    }];
 }
 
 - (void)tox:(OCTTox *)tox groupPeerExitWithGroupNumber:(OCTToxGroupNumber)groupNumber
@@ -5423,24 +5493,98 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     return [[self normalizedGroupChatIdHexString:[OCTTox binToHexString:(uint8_t *)inviteData.bytes length:TOX_GROUP_CHAT_ID_SIZE]] copy];
 }
 
-- (BOOL)shouldIgnoreGroupInvite:(NSData *)inviteData tox:(OCTTox *)tox
+/**
+ * KHANDAQ (29.11.2026, inbox #70, DESIGN-group-invite-members.md §2): YES for an invitation to a group we are in, which
+ * is dropped as Android drops it: no card, no notification, nothing joined. Taking it would replace our membership (and
+ * a founder's key) with a new one: gc_accept_invite does not refuse it, it makes a new chat with the same id. Its sender
+ * hears which member we are there instead (162, why 02). Before, only a group that was connected with members dropped
+ * it, and Join on the card of any other replaced the membership.
+ *
+ * An invitation that answers our own join by ID (184) is still taken while no member has answered that join: it
+ * replaces the instance that never connected, as before (-acceptFriendAssistedInviteFromFriendNumber:...).
+ */
+- (BOOL)dropGroupInviteToJoinedGroupFromFriendNumber:(OCTToxFriendNumber)friendNumber inviteData:(NSData *)inviteData
 {
     NSString *chatIdHex = [self chatIdHexFromInviteData:inviteData];
 
-    if (chatIdHex.length == 0) {
+    if (chatIdHex.length != 64) {
         return NO;
     }
 
-    OCTToxGroupNumber existingGroupNumber = [self groupNumberInToxForChatIdHex:chatIdHex];
+    const BOOL joinByIdPending = [self isFriendAssistedJoinPendingForChatIdHex:chatIdHex];
+    __block BOOL drop = NO;
 
-    if (existingGroupNumber == kOCTToxGroupNumberFailure) {
+    [self performSyncOnToxQueue:^(OCTTox *tox) {
+        OCTToxGroupNumber groupNumber = [self groupNumberInToxForChatIdHex:chatIdHex onTox:tox];
+
+        if (groupNumber == kOCTToxGroupNumberFailure) {
+            return;
+        }
+
+        if (joinByIdPending) {
+            int32_t connectionStatus = [tox groupConnectionStatusForGroupNumber:groupNumber error:nil];
+            uint32_t peerCount = [tox groupPeerCountForGroupNumber:groupNumber error:nil];
+
+            if (connectionStatus <= 0 || peerCount <= 1) {
+                return;
+            }
+        }
+
+        drop = YES;
+        [self sendGroupInviteMemberPacketWithReason:OCTGroupInviteMemberReasonAlreadyMember
+                                     toFriendNumber:friendNumber
+                                        groupNumber:groupNumber
+                                              onTox:tox];
+    }];
+
+    return drop;
+}
+
+/**
+ * KHANDAQ (29.11.2026, inbox #70, DESIGN-group-invite-members.md §2): tells the contact whose invitation to the group of
+ * `groupNumber` we took (why 01) or dropped (why 02) our own key in that group, in the packet 162. Only to that contact
+ * and only about that group; at most once per contact and group in 60 seconds. One that toxcore refuses (the contact is
+ * not online) is not retried: the next invitation asks again. NO when nothing went. Call on the tox queue.
+ */
+- (BOOL)sendGroupInviteMemberPacketWithReason:(OCTGroupInviteMemberReason)reason
+                               toFriendNumber:(OCTToxFriendNumber)friendNumber
+                                  groupNumber:(OCTToxGroupNumber)groupNumber
+                                        onTox:(OCTTox *)tox
+{
+    NSString *chatIdHex = [tox groupChatIdHexForGroupNumber:groupNumber error:nil];
+    NSString *selfKey = [tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil];
+    NSString *contactKey = [tox publicKeyFromFriendNumber:friendNumber error:nil];
+    NSData *packet = [OCTGroupInviteMemberPacket packetWithReason:reason
+                                                   groupChatIdHex:chatIdHex ?: @""
+                                               memberPublicKeyHex:selfKey ?: @""];
+
+    if (packet == nil || contactKey.length != 64) {
+        OCTLogInfo(@"NGC invite member not sent friend=%d group=%u: no chat id, own key or contact", friendNumber, groupNumber);
         return NO;
     }
 
-    int32_t connectionStatus = [tox groupConnectionStatusForGroupNumber:existingGroupNumber error:nil];
-    uint32_t peerCount = [tox groupPeerCountForGroupNumber:existingGroupNumber error:nil];
+    NSString *limitKey = [NSString stringWithFormat:@"%@|%@", contactKey.lowercaseString, chatIdHex.lowercaseString];
+    NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
 
-    return connectionStatus > 0 && peerCount > 1;
+    @synchronized (self.groupInviteMemberSentAt) {
+        NSNumber *sentAt = self.groupInviteMemberSentAt[limitKey];
+
+        if (sentAt != nil && now - sentAt.doubleValue >= 0 && now - sentAt.doubleValue < kOCTGroupInviteMemberMinIntervalSec) {
+            OCTLogInfo(@"NGC invite member not sent friend=%d group=%u: one went less than a minute ago", friendNumber, groupNumber);
+            return NO;
+        }
+    }
+
+    const BOOL sent = [tox sendLosslessPacketWithFriendNumber:friendNumber bytes:packet error:nil];
+
+    if (sent) {
+        @synchronized (self.groupInviteMemberSentAt) {
+            self.groupInviteMemberSentAt[limitKey] = @(now);
+        }
+    }
+
+    OCTLogInfo(@"NGC invite member friend=%d group=%u reason=%u sent=%d", friendNumber, groupNumber, reason, sent);
+    return sent;
 }
 
 - (OCTToxGroupNumber)groupNumberInToxForChatIdHex:(NSString *)chatIdHex

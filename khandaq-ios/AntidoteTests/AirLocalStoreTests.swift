@@ -340,6 +340,62 @@ class AirLocalStoreTests: XCTestCase {
         XCTAssertEqual(many.outgoingInvites.first?.friendKey, friendKey(3))
     }
 
+    /// KHANDAQ (29.11.2026, inbox #70, DESIGN-group-invite-members.md §2): the key a contact said is theirs in a group is
+    /// kept sealed across launches, one per contact and group, a new one in place of the old; leaving or deleting the
+    /// group takes the group's, removing the contact takes theirs.
+    func testTheKeyAContactSaidIsTheirsInAGroupIsKeptSealedUntilTheGroupOrTheContactGoes() {
+        let directory = makeDirectory()
+        let sealing = FixedKeySealing()
+        let store = AirLocalStore(sealing: sealing)
+        store.attach(directory: directory)
+        let bookClub = "8F2A41C07D3B9E6152A4F0C8B7D3E9A1C2F4B6D8E0A1C3E5F7B9D1F3A5C7E9B1"
+        let hikes = "1C3E5F7B9D1F3A5C7E9B18F2A41C07D3B9E6152A4F0C8B7D3E9A1C2F4B6D8E0A"
+        let first = String(repeating: "5D", count: 32)
+        let second = String(repeating: "6E", count: 32)
+        XCTAssertTrue(store.keepInviteMember(friendKey: aminaKey.lowercased(), groupKey: bookClub.lowercased(), memberKey: first.lowercased()))
+        XCTAssertEqual(store.inviteMemberKey(friendKey: aminaKey, groupKey: bookClub), first)
+        // The same key again changes nothing; a new one takes its place; keys that are not keys are not kept.
+        XCTAssertFalse(store.keepInviteMember(friendKey: aminaKey, groupKey: bookClub, memberKey: first))
+        XCTAssertTrue(store.keepInviteMember(friendKey: aminaKey, groupKey: bookClub, memberKey: second))
+        XCTAssertEqual(store.inviteMemberKey(friendKey: aminaKey, groupKey: bookClub), second)
+        XCTAssertFalse(store.keepInviteMember(friendKey: "1B3D", groupKey: bookClub, memberKey: first))
+        XCTAssertFalse(store.keepInviteMember(friendKey: yusufKey, groupKey: "", memberKey: first))
+        XCTAssertFalse(store.keepInviteMember(friendKey: yusufKey, groupKey: bookClub, memberKey: "zz"))
+        XCTAssertTrue(store.keepInviteMember(friendKey: yusufKey, groupKey: bookClub, memberKey: first))
+        XCTAssertTrue(store.keepInviteMember(friendKey: aminaKey, groupKey: hikes, memberKey: first))
+        XCTAssertEqual(store.inviteMemberKeys(groupKey: bookClub), [aminaKey: second, yusufKey: first])
+        store.flush()
+        let json = fileText(directory)
+        XCTAssertFalse(json.contains(aminaKey), "which member a contact is is never in the clear")
+        XCTAssertFalse(json.contains(second))
+
+        // A new launch: still there. Leaving Book club takes its keys, removing Amina takes hers.
+        let again = AirLocalStore(sealing: sealing)
+        again.attach(directory: directory)
+        XCTAssertEqual(again.inviteMemberKeys(groupKey: bookClub), [aminaKey: second, yusufKey: first])
+        XCTAssertTrue(again.dropInviteMembers(groupKey: bookClub.lowercased()))
+        XCTAssertFalse(again.dropInviteMembers(groupKey: bookClub))
+        XCTAssertTrue(again.inviteMemberKeys(groupKey: bookClub).isEmpty)
+        XCTAssertEqual(again.inviteMemberKey(friendKey: aminaKey, groupKey: hikes), first)
+        again.forget(publicKey: aminaKey.lowercased())
+        XCTAssertNil(again.inviteMemberKey(friendKey: aminaKey, groupKey: hikes))
+        again.flush()
+        let third = AirLocalStore(sealing: sealing)
+        third.attach(directory: directory)
+        XCTAssertTrue(third.inviteMemberKeys(groupKey: bookClub).isEmpty)
+        XCTAssertTrue(third.inviteMemberKeys(groupKey: hikes).isEmpty)
+
+        // At most inviteMemberLimit; the oldest make room.
+        let many = AirLocalStore(sealing: sealing)
+        let friendKey = { (index: Int) in String(repeating: "0", count: 60) + String(format: "%04X", index) }
+        for index in 0..<(AirLocalStore.inviteMemberLimit + 2) {
+            XCTAssertTrue(many.keepInviteMember(friendKey: friendKey(index), groupKey: bookClub, memberKey: first))
+        }
+        XCTAssertEqual(many.inviteMemberKeys(groupKey: bookClub).count, AirLocalStore.inviteMemberLimit)
+        XCTAssertNil(many.inviteMemberKey(friendKey: friendKey(1), groupKey: bookClub))
+        XCTAssertEqual(many.inviteMemberKey(friendKey: friendKey(2), groupKey: bookClub), first)
+    }
+
     // MARK: - Helpers
 
     private func makeDirectory() -> URL {

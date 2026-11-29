@@ -388,6 +388,18 @@ partMessage:(NSString *)partMessage;
 - (void)setupHistSyncIfNeeded;
 // 28.11.2026: the reply a group file was sent as (0x45).
 - (BOOL)handleIncomingGroupFileReplyPacketWithGroupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId data:(NSData *)data;
+// 29.11.2026 (inbox #70, DESIGN-group-invite-members.md §2): the receipt of a packet 162 once OCTTox has checked its bytes,
+// and an invitation as toxcore hands it over, which is dropped for a group we are in (the Tox is any object that answers
+// as OCTTox does).
+- (void)tox:(id)tox friendGroupInviteMemberWithReason:(uint8_t)reason
+                                       groupChatIdHex:(NSString *)groupChatIdHex
+                                   memberPublicKeyHex:(NSString *)memberPublicKeyHex
+                                         friendNumber:(OCTToxFriendNumber)friendNumber
+    NS_SWIFT_NAME(receiveInviteMember(tox:reason:groupChatIdHex:memberPublicKeyHex:friendNumber:));
+- (void)tox:(id)tox groupInviteFromFriendNumber:(OCTToxFriendNumber)friendNumber
+ inviteData:(NSData *)inviteData
+  groupName:(NSString *)groupName
+    NS_SWIFT_NAME(receiveGroupInvite(tox:friendNumber:inviteData:groupName:));
 @end
 
 // 28.11.2026 (groups-2811 SPEC, item 2): the reply a file was sent as, in packet 191 between two people and 0x45 in a

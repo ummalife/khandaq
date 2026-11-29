@@ -1150,6 +1150,7 @@
 "air_invite_sent" = "Отправлено приглашений: %d";
 "air_invite_later" = "Приглашения уйдут при появлении в сети: %d";
 "air_invite_already_member" = "уже в группе";
+"air_invite_already_member_format" = "«%@» уже в группе";
 "air_invite_when_online" = "получит приглашение, когда будет в сети";
 "air_invite_no_contacts" = "Контактов пока нет: сначала добавьте человека.";
 "air_invite_nobody_found" = "Нет контакта с таким именем";

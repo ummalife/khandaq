@@ -466,6 +466,142 @@ class AirGroupModelTests: XCTestCase {
         XCTAssertTrue(store.outgoingInvites.isEmpty)
     }
 
+    // MARK: - Who is in the group already (29.11.2026, inbox #70)
+
+    /// DESIGN-group-invite-members.md §3: a contact's own key is never a member's, so it marks nobody. A contact is in the
+    /// group when the key they said is theirs there (packet 162) is the key of a member the dossier lists, online or kept
+    /// by key, or when the group exchange links a listed member to them; such a row is shown with its note and cannot be
+    /// chosen. Once that member is not listed (they left), the contact can be invited again.
+    func testAContactWhoseKeptKeyIsListedIsInTheGroupAndCannotBeChosen() throws {
+        let groups = ExchangeGroups()
+        let world = try dossierWorld(privacy: .private, role: .founder, groups: groups)
+        try addMember(1, name: "Amina in the group", to: world)
+        try addMember(2, name: "Bilal in the group", to: world)
+        try addMember(4, name: "Dana in the group", to: world)
+        try addContact(key(1), number: 11, name: "Amina", online: true, to: world)
+        try addContact(key(2), number: 12, name: "Bilal", online: false, to: world)
+        try addContact(key(3), number: 13, name: "Chen", online: true, to: world)
+        // A contact whose own key is the key of member 04: before, the only way to be marked.
+        try addContact(memberKey(4), number: 14, name: "Dana", online: true, to: world)
+        let store = AirLocalStore()
+        XCTAssertTrue(store.keepInviteMember(friendKey: key(1), groupKey: DossierWorld.key, memberKey: memberKey(1)))
+
+        var list = inviteCandidates(world, groups: groups, store: store)
+        XCTAssertEqual(list["Amina"]?.isMember, true)
+        XCTAssertEqual(list["Amina"]?.canInvite, false, "a member can be chosen")
+        XCTAssertEqual(list["Amina"].flatMap { AirInviteList.note(for: $0) }, String(localized: "air_invite_already_member"))
+        XCTAssertEqual(list["Bilal"]?.canInvite, true, "nothing said which member Bilal is")
+        XCTAssertEqual(list["Chen"]?.canInvite, true)
+        XCTAssertEqual(list["Dana"]?.canInvite, true, "a contact was taken for the member with their own key")
+        XCTAssertEqual(AirInviteList.arranged(Array(list.values), query: "").map { $0.name }, ["Chen", "Dana", "Bilal", "Amina"],
+                       "the rows that can be chosen come first")
+
+        // The group exchange links member 02 to Bilal: he is in it too.
+        groups.links[memberKey(2).uppercased()] = key(2)
+        list = inviteCandidates(world, groups: groups, store: store)
+        XCTAssertEqual(list["Bilal"]?.canInvite, false)
+
+        // Amina is offline, and toxcore lists her no more: this device keeps her by key (inbox #50), she is still in.
+        try unlistMember(1, in: world)
+        XCTAssertEqual(inviteCandidates(world, groups: groups, store: store)["Amina"]?.canInvite, false)
+
+        // She left: not listed any more, she can be invited again.
+        try unlistMember(1, in: world, leaving: true)
+        list = inviteCandidates(world, groups: groups, store: store)
+        XCTAssertEqual(list["Amina"]?.isMember, false)
+        XCTAssertEqual(list["Amina"]?.canInvite, true)
+        XCTAssertNil(list["Amina"].flatMap { AirInviteList.note(for: $0) })
+
+        // Nobody is in a group not made yet ("New group").
+        let realm: RLMRealm = world.realmManager.realm
+        XCTAssertTrue(AirInviteCandidates.load(from: OCTSubmanagerObjectsMock(realm: realm), memberKeys: []).allSatisfy { $0.canInvite })
+    }
+
+    /// An open list shows at once a contact who said they are in the group, and a member who left: a contact chosen who
+    /// is in the group now is chosen no more.
+    func testAnOpenInviteListShowsAtOnceWhoIsInTheGroup() throws {
+        let groups = ExchangeGroups()
+        let world = try dossierWorld(privacy: .private, role: .founder, groups: groups)
+        try addMember(1, name: "Amina in the group", to: world)
+        try addContact(key(1), number: 11, name: "Amina", online: true, to: world)
+        let store = AirLocalStore()
+        let realm: RLMRealm = world.realmManager.realm
+        let invite = AirGroupInviteController(chat: world.chat, submanagerGroups: groups,
+                                              submanagerObjects: OCTSubmanagerObjectsMock(realm: realm), store: store)
+        invite.loadViewIfNeeded()
+        let send = try XCTUnwrap(view(in: invite, "air.group.invite.send") as? UIControl)
+        var row = try XCTUnwrap(inviteRow("Amina", in: invite))
+        XCTAssertTrue(row.isEnabled)
+        row.sendActions(for: .touchUpInside)
+        XCTAssertTrue(send.isEnabled, "Amina was not chosen")
+
+        // Her packet comes while the list is open.
+        AirInviteMembers.receive(reason: OCTGroupInviteMemberReason.joined.rawValue, groupKey: DossierWorld.key,
+                                 friendKey: key(1), memberKey: memberKey(1), store: store)
+        runMainQueue()
+        row = try XCTUnwrap(inviteRow("Amina", in: invite))
+        XCTAssertFalse(row.isEnabled, "a member can be chosen")
+        XCTAssertFalse(send.isEnabled, "a member stays chosen")
+
+        // She left the group.
+        try unlistMember(1, in: world, leaving: true)
+        postPeersUpdated(world)
+        XCTAssertEqual(inviteRow("Amina", in: invite)?.isEnabled, true)
+    }
+
+    /// The inviter's side of DESIGN-group-invite-members.md §2: the key is kept, our invitation that waits for that
+    /// contact and group goes, and "«name» is already in the group" is due for why 02 within two minutes of toxcore
+    /// taking our invitation (at once, or once it waited for the contact to be online), once.
+    func testAContactInTheGroupAlreadyIsToldOnlyRightAfterOurInvitationWent() {
+        let store = AirLocalStore()
+        let date = Date(timeIntervalSince1970: now)
+        let alreadyMember = OCTGroupInviteMemberReason.alreadyMember.rawValue
+        let joined = OCTGroupInviteMemberReason.joined.rawValue
+        func told(_ reason: UInt8, by friend: Int, about group: String, at seconds: TimeInterval) -> Bool {
+            return AirInviteMembers.receive(reason: reason, groupKey: group, friendKey: key(friend), memberKey: memberKey(friend),
+                                            store: store, now: date.addingTimeInterval(seconds))
+        }
+
+        // toxcore takes it at once: Amina was in the group already and says so within two minutes; it is told once.
+        _ = AirOutgoingInvites.invite(friends: [(1, key(1))], groupNumber: 7, groupKey: groupKey(1), store: store, now: date) { _, _ in }
+        XCTAssertTrue(told(alreadyMember, by: 1, about: groupKey(1), at: 90))
+        XCTAssertEqual(store.inviteMemberKey(friendKey: key(1), groupKey: groupKey(1)), memberKey(1).uppercased())
+        XCTAssertFalse(told(alreadyMember, by: 1, about: groupKey(1), at: 95), "told twice for one invitation")
+
+        // Bilal is offline: the invitation waits, and the two minutes start when it goes, once he is online.
+        let later = AirOutgoingInvites.invite(friends: [(2, key(2))], groupNumber: 7, groupKey: groupKey(1), store: store, now: date) { _, _ in
+            throw toxError(.failSend)
+        }
+        XCTAssertEqual(later.later, 1)
+        let went = AirOutgoingInvites.sendWaiting(store: store, now: date.addingTimeInterval(600), contact: { _ in .online(2) },
+                                                  group: { _ in .ready(7) }) { _, _ in }
+        XCTAssertEqual(went, 1)
+        XCTAssertTrue(told(alreadyMember, by: 2, about: groupKey(1), at: 630))
+
+        // Chen's invitation waits: his packet (about one of ours that went before) drops it, and tells nothing.
+        _ = AirOutgoingInvites.invite(friends: [(3, key(3))], groupNumber: 7, groupKey: groupKey(1), store: store, now: date) { _, _ in
+            throw toxError(.failSend)
+        }
+        XCTAssertTrue(store.hasOutgoingInvite(friendKey: key(3), groupKey: groupKey(1)))
+        XCTAssertFalse(told(alreadyMember, by: 3, about: groupKey(1), at: 10), "no invitation of ours went to him now")
+        XCTAssertFalse(store.hasOutgoingInvite(friendKey: key(3), groupKey: groupKey(1)), "the invitation still waits")
+
+        // Two minutes after the invitation went, or for why 01, nothing is told.
+        _ = AirOutgoingInvites.invite(friends: [(4, key(4))], groupNumber: 7, groupKey: groupKey(1), store: store, now: date) { _, _ in }
+        XCTAssertFalse(told(alreadyMember, by: 4, about: groupKey(1), at: 120))
+        _ = AirOutgoingInvites.invite(friends: [(5, key(5))], groupNumber: 7, groupKey: groupKey(1), store: store, now: date) { _, _ in }
+        XCTAssertFalse(told(joined, by: 5, about: groupKey(1), at: 10))
+        // Nor without an invitation of ours, nor for our invitation to another group.
+        XCTAssertFalse(told(alreadyMember, by: 6, about: groupKey(1), at: 0))
+        _ = AirOutgoingInvites.invite(friends: [(7, key(7))], groupNumber: 8, groupKey: groupKey(2), store: store, now: date) { _, _ in }
+        XCTAssertFalse(told(alreadyMember, by: 7, about: groupKey(1), at: 10))
+        XCTAssertEqual(store.inviteMemberKeys(groupKey: groupKey(1)).count, 7, "each of them said which member they are")
+
+        XCTAssertEqual(String(localized: "air_invite_already_member_format", "Amina"), "«Amina» is already in the group")
+        use("ru")
+        XCTAssertEqual(String(localized: "air_invite_already_member_format", "Амина"), "«Амина» уже в группе")
+    }
+
     // MARK: - New group
 
     func testPrivacyIsSaidWithItsConsequence() {
@@ -1428,6 +1564,34 @@ private extension AirGroupModelTests {
         return AirInviteCandidate(friendNumber: number, publicKey: name.uppercased(), name: name, isOnline: online, isMember: member)
     }
 
+    /// The key of member `number` in the world's group, as addMember gives it.
+    func memberKey(_ number: Int) -> String {
+        return String(repeating: String(format: "%02x", number), count: 32)
+    }
+
+    /// A contact of the world's profile, as objcTox keeps one.
+    func addContact(_ publicKey: String, number: OCTToxFriendNumber, name: String, online: Bool, to world: DossierWorld) throws {
+        let friend = try appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.publicKey = publicKey
+        friend.name = name
+        friend.nickname = name
+        friend.friendNumber = number
+        friend.connectionStatus = online ? .UDP : OCTToxConnectionStatus.none
+        world.realmManager.add(friend)
+    }
+
+    /// The invite list of the world's group, by name.
+    func inviteCandidates(_ world: DossierWorld, groups: OCTSubmanagerGroupsMock, store: AirLocalStore) -> [String: AirInviteCandidate] {
+        let realm: RLMRealm = world.realmManager.realm
+        let list = AirInviteCandidates.load(for: world.chat, submanagerGroups: groups,
+                                            submanagerObjects: OCTSubmanagerObjectsMock(realm: realm), store: store)
+        return Dictionary(list.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    func inviteRow(_ name: String, in controller: UIViewController) -> AirInviteRow? {
+        return subviews(of: controller.view).compactMap { $0 as? AirInviteRow }.first { $0.candidate.name == name }
+    }
+
     func subviews(of view: UIView) -> [UIView] {
         return view.subviews + view.subviews.flatMap { subviews(of: $0) }
     }
@@ -1692,6 +1856,16 @@ private extension AirGroupModelTests {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
             self?.pollUntil(condition, then: done)
         }
+    }
+}
+
+/// The groups of the dossier with the links of the group exchange the test gives (a member's key in upper case to the
+/// key of their contact), in place of the demo's rule that a member who is a contact has their ID for their key.
+private final class ExchangeGroups: OCTSubmanagerGroupsMock {
+    var links: [String: String] = [:]
+
+    override func contactPublicKey(forMemberPublicKeyHex memberPublicKeyHex: String, in chat: OCTChat) -> String? {
+        return links[memberPublicKeyHex.uppercased()]
     }
 }
 

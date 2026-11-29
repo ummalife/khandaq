@@ -91,6 +91,8 @@ public final class AirGroupDossierActivity extends AirScreenActivity
     @Nullable
     private State shown = null;
     private String query = "";
+    /** KHANDAQ (inbox #55): whether this screen has offered the search by name (AirGroupModel.offersSearch). */
+    private boolean searchOffered;
     /** What the member rows show now, so an unchanged read leaves them alone. */
     private String membersShown = null;
 
@@ -558,15 +560,11 @@ public final class AirGroupDossierActivity extends AirScreenActivity
             return;
         }
         final List<AirGroupModel.Member> members = s.group.members;
-        final boolean searchable = members.size() >= AirGroupModel.SEARCH_THRESHOLD;
-        if (!searchable && search.getVisibility() == View.VISIBLE)
-        {
-            // The search goes with the list that needed it, and takes its words with it. Hidden first: the
-            // emptied field calls this again, which then draws the whole list.
-            search.setVisibility(View.GONE);
-            search.setText("");
-            return;
-        }
+        // KHANDAQ (inbox #55, 29.11.2026; as iOS #331): once offered, the search stays, with its words, until the
+        // screen closes. It went away, and emptied the field, as soon as the list fell under 20 members: with a
+        // member who left a group of 20, or one the list lost for a moment.
+        searchOffered = AirGroupModel.offersSearch(members.size(), searchOffered);
+        final boolean searchable = searchOffered;
         search.setVisibility(searchable ? View.VISIBLE : View.GONE);
         final boolean writes = s.group.right == AirGroupModel.ComposeRight.WRITE;
         setText(membersHeading, getString(writes ? R.string.air_group_who_gets_now : R.string.air_group_members));

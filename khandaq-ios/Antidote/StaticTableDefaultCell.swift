@@ -71,6 +71,8 @@ class StaticTableDefaultCell: StaticTableBaseCell {
         titleLabel.text = defaultModel.title
         valueLabel.text = defaultModel.value
         valueLabel.copyable = defaultModel.canCopyValue
+        valueLabel.copyText = defaultModel.copyText
+        valueLabel.copyDone = defaultModel.copyDone
 
         rightButton.isHidden = (defaultModel.rightButton == nil)
         rightButton.setTitle(defaultModel.rightButton, for: UIControlState())

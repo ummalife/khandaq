@@ -11,6 +11,13 @@ class CopyLabel: UILabel {
         }
     }
 
+    /// KHANDAQ (29.11.2026, DESIGN-contact-ids.md §2): what Copy puts, as it is, in place of the text shown; nil puts the
+    /// text, cleaned. VoiceOver says `copyDone` once Copy put it.
+    var copyText: String?
+    var copyDone: String?
+    /// Where Copy puts it: a test gives a pasteboard of its own and leaves the device's alone.
+    var pasteboard = UIPasteboard.general
+
     fileprivate var recognizer: UITapGestureRecognizer!
 
     override init(frame: CGRect) {
@@ -45,14 +52,22 @@ extension CopyLabel {
 // MARK: Copying
 extension CopyLabel {
     override func copy(_ sender: Any?) {
+        if let copyText = copyText {
+            pasteboard.string = copyText
+            if let done = copyDone {
+                UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, done)
+            }
+            return
+        }
+
         let raw = text ?? ""
         if let normalized = normalizedToxAddress(from: raw) {
-            UIPasteboard.general.string = normalized
+            pasteboard.string = normalized
             return
         }
 
         let sanitized = sanitizeAddressInput(raw)
-        UIPasteboard.general.string = sanitized.isEmpty ? raw : sanitized
+        pasteboard.string = sanitized.isEmpty ? raw : sanitized
     }
 
     override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {

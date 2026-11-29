@@ -77,6 +77,9 @@ class AirScrollController: UIViewController {
     let column = UIStackView()
     /// Off for a screen that keeps its own bar above the keyboard (the keyboard layout guide moves it).
     var adjustsForKeyboard = true
+    /// The field last brought out from under the keyboard, and how far the keyboard reached over the screen then.
+    private weak var revealedField: UIView?
+    private var revealedOverlap: CGFloat = 0
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -153,19 +156,31 @@ class AirScrollController: UIViewController {
         scroll.contentInset.bottom = overlap
         scroll.scrollIndicatorInsets.bottom = overlap
         guard overlap > 0 else {
+            revealedField = nil
+            revealedOverlap = 0
             return
         }
         // After this pass, with the new inset in place.
         DispatchQueue.main.async { [weak self] in
-            self?.revealFocusedField()
+            self?.revealFocusedField(overlap: overlap)
         }
     }
 
     /// The field being typed in comes out from under the keyboard (a name edited where it stands on
     /// You, a field of the group settings): UIKit scrolls only a table to it, so on a short phone, or
     /// at the large text sizes, the field stayed under the keyboard.
-    private func revealFocusedField() {
+    ///
+    /// KHANDAQ (inbox #52, 29.11.2026): once for a keyboard over a field, and again when the keyboard grows or another
+    /// field takes it. UIKit can tell of the same keyboard again, and the screen went back to the field each time, also
+    /// while you had scrolled away from it to read the list under it.
+    private func revealFocusedField(overlap: CGFloat) {
         guard let field = AirScrollController.firstResponder(in: column), field.window != nil else {
+            return
+        }
+        let fresh = field !== revealedField || overlap > revealedOverlap + 0.5
+        revealedField = field
+        revealedOverlap = overlap
+        guard fresh else {
             return
         }
         // Worked out by hand, as on the first launch, not left to scrollRectToVisible: a field taller than

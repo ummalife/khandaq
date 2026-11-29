@@ -284,7 +284,10 @@ final class AirGroupReadOnlyBar: UIView {
 final class AirGroupMemberRow: UIControl {
     var onLongPress: (() -> Void)?
 
-    let member: AirGroupMember
+    /// The member as of the last update of the members (update(member:status:)).
+    private(set) var member: AirGroupMember
+    /// Whether a tap or a long press opens the actions on the member.
+    let opens: Bool
     private let tile = AirTileView(side: KQSize.tilePhone)
     private let dot = UIView()
     private let nameLabel = AirKit.label(.body, weight: 500, color: KQColor.ink, lines: 2)
@@ -292,23 +295,18 @@ final class AirGroupMemberRow: UIControl {
 
     init(member: AirGroupMember, status: String, opens: Bool) {
         self.member = member
+        self.opens = opens
         super.init(frame: .zero)
         isAccessibilityElement = true
         accessibilityTraits = opens ? UIAccessibilityTraitButton : UIAccessibilityTraitStaticText
         accessibilityIdentifier = member.isSelf ? "air.group.member.self" : "air.group.member"
         isUserInteractionEnabled = opens
 
-        tile.configure(style: member.isSelf
-                           ? .me(initials: AirInitials.from(member.name))
-                           : .person(initials: AirInitials.from(member.name), tone: AirTone.index(for: member.toneKey)),
-                       photo: nil)
         dot.backgroundColor = KQColor.live
         dot.layer.cornerRadius = (KQSize.dot + 2 * KQStroke.hairline) / 2
         dot.layer.borderWidth = 2 * KQStroke.hairline
-        dot.isHidden = !member.isOnline
-        nameLabel.text = member.isSelf ? String(localized: "air_group_member_you_format", member.name) : member.name
-        statusLabel.text = status
         statusLabel.font = KQFont.tabular(KQFont.font(.caption))
+        show(member, status: status, after: nil)
 
         let texts = AirKit.column([nameLabel, statusLabel], spacing: KQSpace.x2)
         let row = UIStackView(arrangedSubviews: [tile, texts])
@@ -336,8 +334,6 @@ final class AirGroupMemberRow: UIControl {
         }
         applyDotBorder()
 
-        accessibilityLabel = nameLabel.text
-        accessibilityValue = status
         if opens {
             accessibilityHint = String(localized: "air_group_member_hint")
             let press = UILongPressGestureRecognizer(target: self, action: #selector(longPressed(_:)))
@@ -355,9 +351,39 @@ final class AirGroupMemberRow: UIControl {
         }
     }
 
+    /// KHANDAQ (inbox #52, 29.11.2026): the member's new name, role or presence in the row they have; an update of the
+    /// members changes what the rows say, not the rows.
+    func update(member: AirGroupMember, status: String) {
+        let previous = self.member
+        self.member = member
+        show(member, status: status, after: previous)
+    }
+
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
         applyDotBorder()
+    }
+
+    /// What the row says of `member`; of what it said of `previous`, only what changed is set again.
+    private func show(_ member: AirGroupMember, status: String, after previous: AirGroupMember?) {
+        if previous?.name != member.name || previous?.toneKey != member.toneKey {
+            tile.configure(style: member.isSelf
+                               ? .me(initials: AirInitials.from(member.name))
+                               : .person(initials: AirInitials.from(member.name), tone: AirTone.index(for: member.toneKey)),
+                           photo: nil)
+        }
+        if dot.isHidden == member.isOnline {
+            dot.isHidden = !member.isOnline
+        }
+        let name = member.isSelf ? String(localized: "air_group_member_you_format", member.name) : member.name
+        if nameLabel.text != name {
+            nameLabel.text = name
+        }
+        if statusLabel.text != status {
+            statusLabel.text = status
+        }
+        accessibilityLabel = name
+        accessibilityValue = status
     }
 
     /// The dot is cut out of the tile by a ring of the row's colour.

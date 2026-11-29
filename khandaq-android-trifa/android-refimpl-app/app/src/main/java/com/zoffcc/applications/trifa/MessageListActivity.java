@@ -4573,6 +4573,13 @@ public class MessageListActivity extends AppCompatActivity
 
     public void scroll_to_bottom(View v)
     {
+        // KHANDAQ (owner, 29.11): back to the latest reply a tap on a quote left first, as in Telegram; with none
+        // left, to the end of the chat.
+        final MessageListFragment shown = MainActivity.message_list_fragment;
+        if ((shown != null) && shown.back_to_reply())
+        {
+            return;
+        }
         try
         {
             MainActivity.message_list_fragment.listingsView.scrollToPosition(

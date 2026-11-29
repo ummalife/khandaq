@@ -239,6 +239,7 @@
     <string name="air_dossier_remove_title_format">Удалить контакт %1$s?</string>
     <string name="air_dossier_remove_message">Переписка удалится с этого устройства. Чтобы снова писать друг другу, понадобится новый запрос.</string>
     <string name="air_chat_jump_latest">К последним сообщениям</string>
+    <string name="air_chat_back_to_reply">Назад к ответу</string>
     <string name="air_nc_greeting">Мир тебе! Добавьте меня, пожалуйста, в контакты.</string>
     <string name="air_nc_id_label">ID собеседника</string>
     <string name="air_nc_id_placeholder">Вставьте ID: 76 знаков, цифры и буквы от A до F</string>

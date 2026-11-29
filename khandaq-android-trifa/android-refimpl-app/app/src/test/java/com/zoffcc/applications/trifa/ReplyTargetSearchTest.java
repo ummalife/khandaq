@@ -500,7 +500,7 @@ public class ReplyTargetSearchTest
      * FastScrollRecyclerView, gets stand-ins for its scroller's layout (the views FastScroller finds by id), drawables
      * and sizes. The platform's resources stay as they are.
      */
-    private static Context standIns(final Context base)
+    static Context standIns(final Context base)
     {
         final Resources real = base.getResources();
         final Resources resources = new Resources(real.getAssets(), real.getDisplayMetrics(), real.getConfiguration())
@@ -654,7 +654,7 @@ public class ReplyTargetSearchTest
     }
 
     /** Where the list is asked to glide, in order: the rows a tap brought to the middle. */
-    private static final class Jumps extends LinearLayoutManager
+    static final class Jumps extends LinearLayoutManager
     {
         final List<Integer> targets = new ArrayList<>();
 

@@ -1421,11 +1421,12 @@ final class ChatBubbleUiHelper
         }
         else if (clickListener != null && !replyMeta.legacyQuote)
         {
-            quoteBlock.setOnClickListener(v -> clickListener.onReplyQuoteClicked(replyMeta));
+            // KHANDAQ (owner, 29.11): the chat the tap reaches can tell the reply it comes from (back to the reply).
+            quoteBlock.setOnClickListener(v -> ReplyReturn.tap(v, replyMeta, clickListener));
         }
         else if (clickListener != null)
         {
-            quoteBlock.setOnClickListener(v -> clickListener.onReplyQuoteClicked(replyMeta));
+            quoteBlock.setOnClickListener(v -> ReplyReturn.tap(v, replyMeta, clickListener));
         }
         else
         {

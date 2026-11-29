@@ -60,6 +60,19 @@ final class ReplyTargetJump
         glide(list, layout, position);
     }
 
+    /**
+     * KHANDAQ (owner, 29.11): whether the list shows its last row (partly): the end of the chat, where its down button
+     * goes away and the way back to the replies is done (ReplyReturn). Not the first row shown plus the rows laid out:
+     * a list gliding to a message lays out a screen of rows ahead of it on the way (LinearLayoutManager's extra space
+     * for a smooth scroll), which stay laid out past the screen once it stops, and a glide that stopped a few rows short
+     * of the end counted as the end. An empty list shows no last row, as before.
+     */
+    static boolean showsTheEnd(@NonNull final LinearLayoutManager layout)
+    {
+        final int count = layout.getItemCount();
+        return (count > 0) && (layout.findLastVisibleItemPosition() >= count - 1);
+    }
+
     /** What the chat says when the quoted message is not in it (deleted here, or from before we joined). */
     static void notInChat(@Nullable final Context context)
     {

@@ -263,6 +263,8 @@ public class HelperMessageDelete
             Log.i(TAG, "deleteLocalFriendMessage:EE:" + e.getMessage());
             return;
         }
+        // KHANDAQ (inbox #61): the chat list row is drawn again from the messages left, its unread count with it.
+        AirRepository.onFriendMessageDeleted(m.tox_friendpubkey);
         try
         {
             // tox callback thread — refresh the open chat via the async path only
@@ -605,6 +607,9 @@ public class HelperMessageDelete
             {
                 return;
             }
+            // KHANDAQ (inbox #61): and the chat list row is drawn again from the messages left. Nothing told the list
+            // before: the row kept the deleted message's words and time until something else changed.
+            AirRepository.onGroupMessageDeleted(groupIdentifier);
             try
             {
                 // tox callback thread — refresh the open group chat via the async path only

@@ -41,6 +41,11 @@ final class ChatListUiHelper
     private static final java.util.concurrent.ConcurrentHashMap<String, Long> unread_count_cache_ts =
             new java.util.concurrent.ConcurrentHashMap<>();
     private static final long UNREAD_COUNT_CACHE_TTL_MS = 1000L;
+    /**
+     * KHANDAQ (inbox #61): counts the invalidations (invalidate_unread_count_*). A count that began before one may
+     * still include a deleted message: it is returned but not kept. Changed only under the lock of unread_count_cache.
+     */
+    private static volatile long unread_count_generation = 0L;
 
     static int cached_friend_unread_count(final String friendPubkey)
     {
@@ -54,6 +59,7 @@ final class ChatListUiHelper
         {
             return cached;
         }
+        final long generation = unread_count_generation;
         int count = 0;
         try
         {
@@ -62,7 +68,7 @@ final class ChatListUiHelper
         catch (Exception ignored)
         {
         }
-        put_unread_cache(key, count);
+        put_unread_cache(key, count, generation);
         return count;
     }
 
@@ -79,6 +85,7 @@ final class ChatListUiHelper
         {
             return cached;
         }
+        final long generation = unread_count_generation;
         int count = 0;
         try
         {
@@ -87,7 +94,7 @@ final class ChatListUiHelper
         catch (Exception ignored)
         {
         }
-        put_unread_cache(key, count);
+        put_unread_cache(key, count, generation);
         return count;
     }
 
@@ -105,6 +112,7 @@ final class ChatListUiHelper
         {
             return cached;
         }
+        final long generation = unread_count_generation;
         int count = 0;
         try
         {
@@ -114,7 +122,7 @@ final class ChatListUiHelper
         catch (Exception ignored)
         {
         }
-        put_unread_cache(key, count);
+        put_unread_cache(key, count, generation);
         return count;
     }
 
@@ -122,7 +130,7 @@ final class ChatListUiHelper
     {
         if (friendPubkey != null)
         {
-            unread_count_cache_ts.remove("f:" + friendPubkey);
+            invalidate_unread_cache("f:" + friendPubkey);
         }
     }
 
@@ -130,7 +138,16 @@ final class ChatListUiHelper
     {
         if (groupIdentifier != null)
         {
-            unread_count_cache_ts.remove("g:" + groupIdentifier.toLowerCase(java.util.Locale.ROOT));
+            invalidate_unread_cache("g:" + groupIdentifier.toLowerCase(java.util.Locale.ROOT));
+        }
+    }
+
+    private static void invalidate_unread_cache(final String key)
+    {
+        synchronized (unread_count_cache)
+        {
+            unread_count_generation++;
+            unread_count_cache_ts.remove(key);
         }
     }
 
@@ -144,10 +161,16 @@ final class ChatListUiHelper
         return null;
     }
 
-    private static void put_unread_cache(final String key, final int count)
+    private static void put_unread_cache(final String key, final int count, final long generation)
     {
-        unread_count_cache.put(key, count);
-        unread_count_cache_ts.put(key, System.currentTimeMillis());
+        synchronized (unread_count_cache)
+        {
+            if (generation == unread_count_generation)
+            {
+                unread_count_cache.put(key, count);
+                unread_count_cache_ts.put(key, System.currentTimeMillis());
+            }
+        }
     }
 
     // KHANDAQ (perf): the chat-list preview + timestamp used to fire 2-3 uncached Message/GroupMessage
@@ -236,6 +259,12 @@ final class ChatListUiHelper
             new java.util.concurrent.ConcurrentHashMap<>();
     private static final java.util.concurrent.ConcurrentHashMap<String, Long> group_last_msg_cache_ts =
             new java.util.concurrent.ConcurrentHashMap<>();
+    /**
+     * KHANDAQ (inbox #61): counts the drops of a group's newest message (invalidate_group_last_message). A read that
+     * began before a drop may hold the deleted message: it returns what it read but does not keep it. Changed only
+     * under the lock of group_last_msg_cache.
+     */
+    private static volatile long group_last_msg_generation = 0L;
 
     private static GroupLastMsg cached_group_last_msg(final String group_identifier)
     {
@@ -253,6 +282,7 @@ final class ChatListUiHelper
                 return cached;
             }
         }
+        final long generation = group_last_msg_generation;
         GroupLastMsg v = GROUP_LAST_MSG_EMPTY;
         try
         {
@@ -279,9 +309,32 @@ final class ChatListUiHelper
         catch (Exception ignored)
         {
         }
-        group_last_msg_cache.put(lower, v);
-        group_last_msg_cache_ts.put(lower, System.currentTimeMillis());
+        synchronized (group_last_msg_cache)
+        {
+            if (generation == group_last_msg_generation)
+            {
+                group_last_msg_cache.put(lower, v);
+                group_last_msg_cache_ts.put(lower, System.currentTimeMillis());
+            }
+        }
         return v;
+    }
+
+    /**
+     * KHANDAQ (inbox #61): a message of the group was deleted. Its newest message is read from the database again,
+     * not kept from up to a second before, which may be the deleted one.
+     */
+    static void invalidate_group_last_message(final String group_identifier)
+    {
+        if (TextUtils.isEmpty(group_identifier))
+        {
+            return;
+        }
+        synchronized (group_last_msg_cache)
+        {
+            group_last_msg_generation++;
+            group_last_msg_cache_ts.remove(group_identifier.toLowerCase(Locale.ROOT));
+        }
     }
 
     static void bind_preview_text_color(final TextView previewView, final boolean is_draft)

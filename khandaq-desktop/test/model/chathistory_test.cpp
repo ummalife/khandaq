@@ -173,6 +173,20 @@ public:
             fileReplies.insert(key, head);
         }
     }
+    QString knownMemberName(const QString& groupKey, const QString& memberKey) const override
+    {
+        return knownNames.value(groupKey + QLatin1Char('/') + memberKey.toUpper());
+    }
+    /** KHANDAQ (inbox #76): the group listed the member last under name (Air::LocalStore). */
+    void knowMember(const QString& groupKey, const QString& memberKey, const QString& name)
+    {
+        knownNames.insert(groupKey + QLatin1Char('/') + memberKey.toUpper(), name);
+    }
+    /** KHANDAQ (inbox #76): the members known here left. */
+    void forgetMembers()
+    {
+        knownNames.clear();
+    }
 
 private:
     QHash<QString, Air::EntryMarks> marks;
@@ -180,6 +194,7 @@ private:
     QSet<QString> relayed;
     QHash<QString, Air::PrivateEntry> privates;
     QHash<QString, QString> fileReplies;
+    QHash<QString, QString> knownNames;
 };
 
 class SilentMessageBoxes : public IMessageBoxManager
@@ -319,6 +334,7 @@ private slots:
     void aRelayedTextTheHistoryKeepsIsNotToldAgain();
     void aRelayedTextNamesNobodyUntilItsAuthorsCopyAfterARestartToo();
     void aCopyFromItsAuthorInThisRunNamesTheEntryOnceAndTellsNothing();
+    void aMemberIsNamedOnEachEntryByTheNameTheyHaveNow();
     void aCopyOfADeletedTextIsNotShownAgain();
     void aDeletionOfMessagesNotLoadedErasesThemInTheHistory();
     void aDeletedMessageIsKeptForTheRepliesToItAfterARestart();
@@ -552,6 +568,100 @@ void TestChatHistory::aCopyFromItsAuthorInThisRunNamesTheEntryOnceAndTellsNothin
 
     open();
     QVERIFY(!chatHistory->at(salam).isAuthorUnconfirmed());
+}
+
+/**
+ * KHANDAQ (inbox #76, 29.11.2026): a member who renames themselves is named so on each entry of
+ * theirs: on those shown, the moment they do, texts and files, and on those of the history after a
+ * restart. One who goes keeps the name shown; after a restart, while toxcore does not list them,
+ * the name the group listed them with last (the members known here, #365); once nothing here knows
+ * them, each entry keeps the name it was kept with. An entry whose author nothing proved names
+ * nobody still.
+ */
+void TestChatHistory::aMemberIsNamedOnEachEntryByTheNameTheyHaveNow()
+{
+    // toxcore lists her under a link at first.
+    group->updateUsername(maryam, QStringLiteral("t.me/maryam"));
+    dispatcher->onMessageReceived(maryam, false, QStringLiteral("Salam"), 7);
+    const ChatLogIdx salam{chatHistory->getNextIdx().get() - 1};
+    QCOMPARE(chatHistory->at(salam).getDisplayName(), QStringLiteral("t.me/maryam"));
+    // Yusuf keeps the app's own name: the members show him by the end of his key.
+    group->updateUsername(yusuf, QStringLiteral("Khandaq"));
+    const QString yusufLabel = yusuf.toString().right(6).toUpper();
+    QCOMPARE(group->resolveToxPk(yusuf), yusufLabel);
+    dispatcher->onMessageReceived(yusuf, false, QStringLiteral("Wa alaikum"), 9);
+    const ChatLogIdx his{chatHistory->getNextIdx().get() - 1};
+    QCOMPARE(chatHistory->at(his).getDisplayName(), yusufLabel);
+    chatHistory->onFileUpdated(maryam, offeredFile(2, fileId, QStringLiteral("photo.jpg"),
+                                                   ToxFile::RECEIVING));
+    const ChatLogIdx photo{chatHistory->getNextIdx().get() - 1};
+    QVERIFY(chatHistory->at(photo).getContentType() == ChatLogItem::ContentType::fileTransfer);
+    dispatcher->onSyncedMessageReceived(maryam, QStringLiteral("Relayed"), 0x0A0B0C0D,
+                                        QDateTime::currentDateTime().addSecs(-60));
+    const ChatLogIdx relayed{chatHistory->getNextIdx().get() - 1};
+    QVERIFY(chatHistory->at(relayed).isAuthorUnconfirmed());
+    std::vector<ChatLogIdx> updated;
+    // The entries the conversation paints again; open() makes a new one, watched again.
+    const auto watchUpdates = [this, &updated]() {
+        connect(chatHistory.get(), &IChatLog::itemUpdated, this,
+                [&updated](ChatLogIdx idx) { updated.push_back(idx); });
+    };
+    watchUpdates();
+
+    // She renames herself while the conversation is open: what it shows takes the name at once.
+    group->updateUsername(maryam, QStringLiteral("Maryam"));
+    for (const ChatLogIdx idx : {salam, photo}) {
+        QCOMPARE(chatHistory->at(idx).getDisplayName(), QStringLiteral("Maryam"));
+        QVERIFY(std::find(updated.begin(), updated.end(), idx) != updated.end());
+    }
+    // Yusuf's entry, whose name stays, is not painted again.
+    QCOMPARE(chatHistory->at(his).getDisplayName(), yusufLabel);
+    QVERIFY(std::find(updated.begin(), updated.end(), his) == updated.end());
+    QVERIFY(chatHistory->at(relayed).isAuthorUnconfirmed());
+    dispatcher->onMessageReceived(maryam, false, QStringLiteral("Again"), 8);
+    const ChatLogIdx again{chatHistory->getNextIdx().get() - 1};
+    QCOMPARE(chatHistory->at(again).getDisplayName(), QStringLiteral("Maryam"));
+
+    // After a restart, the entries kept under the link take it too.
+    open();
+    watchUpdates();
+    for (const ChatLogIdx idx : {salam, photo, again}) {
+        QCOMPARE(chatHistory->at(idx).getDisplayName(), QStringLiteral("Maryam"));
+    }
+    QVERIFY(chatHistory->at(relayed).isAuthorUnconfirmed());
+
+    // She goes offline before the members known here took her new name
+    // (GroupChatForm::refreshMembers keeps them later): what is shown keeps the newer one.
+    entryStore.knowMember(family.toString(), maryam.toString(), QStringLiteral("t.me/maryam"));
+    updated.clear();
+    group->regeneratePeerList();
+    QVERIFY(group->resolveToxPk(maryam).isEmpty());
+    QCOMPARE(chatHistory->at(salam).getDisplayName(), QStringLiteral("Maryam"));
+    QVERIFY(updated.empty());
+
+    // The group listed her last as "Maryam B.", which the members known here keep, though she
+    // wrote nothing under it; and Yusuf under the app's own name. After a restart, while toxcore
+    // lists neither, their entries are named so, as the members show them: hers kept under the
+    // link too, and a text relayed of her now, which names nobody still.
+    entryStore.knowMember(family.toString(), maryam.toString(), QStringLiteral("Maryam B."));
+    entryStore.knowMember(family.toString(), yusuf.toString(), QStringLiteral("Khandaq"));
+    open();
+    for (const ChatLogIdx idx : {salam, photo, again}) {
+        QCOMPARE(chatHistory->at(idx).getDisplayName(), QStringLiteral("Maryam B."));
+    }
+    QCOMPARE(chatHistory->at(his).getDisplayName(), yusufLabel);
+    dispatcher->onSyncedMessageReceived(maryam, QStringLiteral("Relayed later"), 0x0A0B0C0E,
+                                        QDateTime::currentDateTime().addSecs(-30));
+    const ChatLogIdx later{chatHistory->getNextIdx().get() - 1};
+    QCOMPARE(chatHistory->at(later).getDisplayName(), QStringLiteral("Maryam B."));
+    QVERIFY(chatHistory->at(later).isAuthorUnconfirmed());
+
+    // Nothing here knows her any more: after a restart each entry keeps the name it was kept with.
+    entryStore.forgetMembers();
+    open();
+    QCOMPARE(chatHistory->at(salam).getDisplayName(), QStringLiteral("t.me/maryam"));
+    QCOMPARE(chatHistory->at(photo).getDisplayName(), QStringLiteral("t.me/maryam"));
+    QCOMPARE(chatHistory->at(again).getDisplayName(), QStringLiteral("Maryam"));
 }
 
 /**

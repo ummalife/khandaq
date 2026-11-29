@@ -20,6 +20,7 @@
 #include "chathistory.h"
 #include "src/persistence/settings.h"
 #include "src/core/chatid.h"
+#include "src/friendlist.h"
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airhistorysync.h"
 #include "src/model/air/airlocalstore.h"
@@ -107,13 +108,14 @@ ChatLogItem datedItem(const History::DatedEntry& dated)
 
 ChatHistory::ChatHistory(Chat& chat_, History* history_, const ICoreIdHandler& coreIdHandler_,
                          const Settings& settings_, IMessageDispatcher& messageDispatcher,
-                         FriendList& friendList, GroupList& groupList,
+                         FriendList& friendList_, GroupList& groupList,
                          Air::EntryMarksStore* entryStore_)
     : chat(chat_)
     , history(history_)
     , settings(settings_)
     , coreIdHandler(coreIdHandler_)
-    , sessionChatLog(getInitialChatLogIdx(), coreIdHandler_, friendList, groupList)
+    , friendList(friendList_)
+    , sessionChatLog(getInitialChatLogIdx(), coreIdHandler_, friendList_, groupList)
     , dispatcher(messageDispatcher)
     , outbox(qobject_cast<Friend*>(&chat_) && history_ ? history_->getOutbox() : nullptr)
     , entryStore(entryStore_)
@@ -136,6 +138,10 @@ ChatHistory::ChatHistory(Chat& chat_, History* history_, const ICoreIdHandler& c
         connect(group, &Group::peerListRefreshed, this, &ChatHistory::nameUnnamedAuthors);
         connect(group, &Group::numPeersChanged, this, &ChatHistory::nameUnnamedAuthors);
         connect(group, &Group::peerNameChanged, this, &ChatHistory::nameUnnamedAuthors);
+        // KHANDAQ (inbox #76, 29.11.2026): and every entry shown takes the name its author has now.
+        connect(group, &Group::peerListRefreshed, this, &ChatHistory::showCurrentAuthorNames);
+        connect(group, &Group::numPeersChanged, this, &ChatHistory::showCurrentAuthorNames);
+        connect(group, &Group::peerNameChanged, this, &ChatHistory::showCurrentAuthorNames);
     }
 
     // Defer messageSent callback until we finish firing off all our unsent messages.
@@ -462,7 +468,14 @@ void ChatHistory::onMessageReceived(const ToxPk& sender, const Message& message)
         keepWireId(sender, message);
     }
 
-    sessionChatLog.onMessageReceived(sender, message);
+    // KHANDAQ (inbox #76, 29.11.2026): a member's entry is named as their others are, by the name
+    // they have in this group now; the session log names one nothing here knows.
+    const QString authorName = currentAuthorName(sender);
+    if (Air::authorUnnamed(authorName, sender.toString())) {
+        sessionChatLog.onMessageReceived(sender, message);
+        return;
+    }
+    sessionChatLog.onRelayedMessageReceived(sender, authorName, message);
 }
 
 void ChatHistory::onMessageSynced(const ToxPk& sender, const Message& message, bool authorProved)
@@ -563,27 +576,69 @@ Air::PrivateEntry ChatHistory::privateEntry(ChatLogIdx idx) const
                                                       item.getTimestamp().toMSecsSinceEpoch()));
 }
 
+QString ChatHistory::currentAuthorName(const ToxPk& author) const
+{
+    if (friendChat || author.isEmpty() || author == coreIdHandler.getSelfPublicKey()) {
+        return QString();
+    }
+    const QString key = author.toString();
+    const QString listed = chat.getDisplayedName(author);
+    if (!Air::authorUnnamed(listed, key)) {
+        return listed;
+    }
+    const QString known = entryStore ? entryStore->knownMemberName(chatKey(), key) : QString();
+    if (Air::authorUnnamed(known, key)) {
+        return QString();
+    }
+    // As the members show one known from before (GroupChatForm::refreshMembers).
+    return friendList.decideNickname(author, known);
+}
+
 QString ChatHistory::relayedAuthorName(const ToxPk& author) const
 {
-    const QString known = chat.getDisplayedName(author);
+    const QString known = currentAuthorName(author);
     if (!Air::authorUnnamed(known, author.toString()) || !canUseHistory()) {
         return known;
     }
     return history->lastAuthorName(author);
 }
 
-QString ChatHistory::loadedAuthorName(const ToxPk& author, const QString& keptName) const
+QString ChatHistory::loadedAuthorName(const ToxPk& author, const QString& keptName,
+                                      QHash<ToxPk, QString>& namesNow) const
 {
     // Our own entries are signed "You" whatever name they were kept with.
-    if (friendChat || author == coreIdHandler.getSelfPublicKey()
-        || !Air::authorUnnamed(keptName, author.toString())) {
+    if (friendChat || author == coreIdHandler.getSelfPublicKey()) {
         return keptName;
     }
-    // Remembered even when the group names them now: nameUnnamedAuthors then names the rows of
-    // the history too, at the next change of the members.
-    unnamedAuthors.insert(author);
-    const QString known = chat.getDisplayedName(author);
-    return Air::authorUnnamed(known, author.toString()) ? keptName : known;
+    if (Air::authorUnnamed(keptName, author.toString())) {
+        // Remembered even when the group names them now: nameUnnamedAuthors then names the rows
+        // of the history too, at the next change of the members.
+        unnamedAuthors.insert(author);
+    }
+    // KHANDAQ (inbox #76, 29.11.2026): an entry kept under an older name shows the one they have
+    // now, asked once for each author of the entries loaded together; one nothing here knows any
+    // more keeps the name it was kept with.
+    auto now = namesNow.constFind(author);
+    if (now == namesNow.constEnd()) {
+        now = namesNow.insert(author, currentAuthorName(author));
+    }
+    return Air::authorUnnamed(now.value(), author.toString()) ? keptName : now.value();
+}
+
+void ChatHistory::showCurrentAuthorNames()
+{
+    if (friendChat) {
+        return;
+    }
+    // The names toxcore lists now, not those of the members known here: those are kept later
+    // (GroupChatForm::refreshMembers), and one who left keeps the name shown, which is newer.
+    const ToxPk self = coreIdHandler.getSelfPublicKey();
+    const int renamed = sessionChatLog.renameAuthors([this, &self](const ToxPk& author) {
+        return author == self ? QString() : chat.getDisplayedName(author);
+    });
+    if (renamed > 0) {
+        qDebug() << "Entries that took the name their author has now:" << renamed;
+    }
 }
 
 void ChatHistory::nameUnnamedAuthors()
@@ -1219,6 +1274,8 @@ void ChatHistory::loadHistoryIntoSessionChatLog(ChatLogIdx start) const
 
     assert(messages.size() == static_cast<int>(end.get() - start.get()));
     ChatLogIdx nextIdx = start;
+    // KHANDAQ (inbox #76, 29.11.2026): the name each author has now, for the entries loaded here.
+    QHash<ToxPk, QString> namesNow;
 
     for (const auto& message : messages) {
         // Note that message.id is _not_ a valid conversion here since it is a
@@ -1226,7 +1283,7 @@ void ChatHistory::loadHistoryIntoSessionChatLog(ChatLogIdx start) const
         auto currentIdx = nextIdx++;
         // KHANDAQ (0.2.63): an entry a member relayed before the group knew its author was kept
         // without a name; the group may know them by now.
-        const QString senderName = loadedAuthorName(message.sender, message.dispName);
+        const QString senderName = loadedAuthorName(message.sender, message.dispName, namesNow);
         switch (message.content.getType()) {
         case HistMessageContentType::file: {
             const auto date = message.timestamp;

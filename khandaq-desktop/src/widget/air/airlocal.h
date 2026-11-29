@@ -238,6 +238,8 @@ public:
     /** KHANDAQ (28.11.2026): the reply a file was sent as, under its fileEntryKey. */
     QString fileReply(const QString& key) const override;
     void setFileReply(const QString& key, const QString& head) override;
+    /** KHANDAQ (inbox #76, 29.11.2026): Air::LocalStore::knownMemberName. */
+    QString knownMemberName(const QString& groupKey, const QString& memberKey) const override;
     /** The history was erased: the marks and the ids of its entries go too. */
     void forgetEntries();
 

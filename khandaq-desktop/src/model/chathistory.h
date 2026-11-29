@@ -53,11 +53,12 @@ public:
 
     /**
      * @param entryStore_ Keeps the edits and reactions shown on entries and the ids a group gave
-     * its messages between launches (stage 3, item 10); without it they last until the app quits.
+     * its messages between launches (stage 3, item 10), and the members a group listed; without
+     * it they last until the app quits.
      */
     ChatHistory(Chat& chat_, History* history_, const ICoreIdHandler& coreIdHandler_,
                 const Settings& settings_, IMessageDispatcher& messageDispatcher,
-                FriendList& friendList, GroupList& groupList,
+                FriendList& friendList_, GroupList& groupList,
                 Air::EntryMarksStore* entryStore_ = nullptr);
     const ChatLogItem& at(ChatLogIdx idx) const override;
     SearchResult searchForward(SearchPos startIdx, const QString& phrase,
@@ -217,6 +218,12 @@ private slots:
      * group knows by now: their entries take the name, here and in the history.
      */
     void nameUnnamedAuthors();
+    /**
+     * KHANDAQ (inbox #76, 29.11.2026): the entries shown take the name toxcore lists their author
+     * with now, at each change of the members: one renamed or back keeps no older name on any
+     * entry of theirs. An author it does not list keeps the names shown.
+     */
+    void showCurrentAuthorNames();
 
 private:
     void ensureIdxInSessionChatLog(ChatLogIdx idx) const;
@@ -248,16 +255,26 @@ private:
     /** The time of our message a read receipt names, among those the log holds; -1 for none. */
     qint64 loggedItemTime(const ToxPk& selfPk, const Air::SeenAnchor& anchor) const;
     /**
-     * KHANDAQ (0.2.63): the name of the author of a text relayed from the history of the group: as
-     * the group knows them, else as the history last kept them; none when neither knows them.
+     * KHANDAQ (inbox #76, 29.11.2026): the name author has in the group now, as its members show
+     * them: the one toxcore lists them with, else the one they had when the group listed them
+     * last (Air::EntryMarksStore::knownMemberName, GroupChatForm::refreshMembers). Empty for
+     * ourselves, in a conversation between two people, and for a member nothing here knows.
+     */
+    QString currentAuthorName(const ToxPk& author) const;
+    /**
+     * KHANDAQ (0.2.63): the name of the author of a text relayed from the history of the group: the
+     * one they have now (currentAuthorName), else as the history last kept them; none when nothing
+     * knows them.
      */
     QString relayedAuthorName(const ToxPk& author) const;
     /**
-     * KHANDAQ (0.2.63): the name an entry loaded from the history is shown under: the one it was
-     * kept with, or, kept without one, the author's name in the group now; an author the group
-     * does not know yet is remembered for nameUnnamedAuthors.
+     * KHANDAQ (0.2.63): the name an entry loaded from the history is shown under: the author's
+     * name now (currentAuthorName, inbox #76), else the one it was kept with; an author kept
+     * without one is remembered for nameUnnamedAuthors.
+     * @param namesNow The names their authors have now, asked once for the entries loaded together
      */
-    QString loadedAuthorName(const ToxPk& author, const QString& keptName) const;
+    QString loadedAuthorName(const ToxPk& author, const QString& keptName,
+                             QHash<ToxPk, QString>& namesNow) const;
 
     struct QueueEntry
     {
@@ -287,6 +304,8 @@ private:
     History* history;
     const Settings& settings;
     const ICoreIdHandler& coreIdHandler;
+    /** KHANDAQ (inbox #76): names a member known from before as the members do. */
+    FriendList& friendList;
     mutable SessionChatLog sessionChatLog;
 
     // If a message completes before it's inserted into history it will end up

@@ -1204,6 +1204,21 @@ QVector<KnownMember> LocalStore::knownMembers(const QString& groupKey) const
     return knownGroups.value(hashedKey(groupKey));
 }
 
+QString LocalStore::knownMemberName(const QString& groupKey, const QString& memberKey) const
+{
+    const auto group = knownGroups.constFind(hashedKey(groupKey));
+    if (group == knownGroups.constEnd()) {
+        return QString();
+    }
+    const QString key = normalizedKey(memberKey);
+    for (const KnownMember& member : group.value()) {
+        if (member.key == key) {
+            return member.name;
+        }
+    }
+    return QString();
+}
+
 bool LocalStore::rememberMembers(const QString& groupKey, const QVector<KnownMember>& listed,
                                  const QString& selfKey, qint64 nowMs)
 {

@@ -23,7 +23,10 @@
 #include <QApplication>
 #include <QDesktopServices>
 #include <QFile>
+#include <QImage>
+#include <QLabel>
 #include <QList>
+#include <QScrollArea>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QUrl>
@@ -40,6 +43,15 @@ AirButton* fileButton(const AirDossier& dossier, const QString& name)
         }
     }
     return nullptr;
+}
+
+/** What widget paints of itself, on white. */
+QImage drawing(QWidget& widget)
+{
+    QImage image(widget.size(), QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::white);
+    widget.render(&image, QPoint(), QRegion(), QWidget::DrawChildren);
+    return image;
 }
 
 AirDossierFile dossierFile(const QString& name, const QString& path, qint64 size)
@@ -76,6 +88,8 @@ private slots:
     void cleanupTestCase();
     void receivedFileIsHandedToTheChat();
     void fileThatIsNotHereCannotBeOpened();
+    void aLongStatusShowsInFull_data();
+    void aLongStatusShowsInFull();
 
 private:
     DirectOpens directOpens;
@@ -158,6 +172,90 @@ void TestAirDossier::fileThatIsNotHereCannotBeOpened()
     }
     QCOMPARE(requests.count(), 0);
     QVERIFY(directOpens.urls.isEmpty());
+}
+
+void TestAirDossier::aLongStatusShowsInFull_data()
+{
+    QTest::addColumn<int>("width");
+    QTest::addColumn<QString>("status");
+    // Whether a wrapped QLabel holds every word of it on a line as wide as the status.
+    QTest::addColumn<bool>("wordsFit");
+    const QString words =
+        QStringLiteral("Out of the office until Monday, write here and I answer in the evening. ")
+            .repeated(6)
+            .trimmed();
+    const QString lines = QStringLiteral("First line\nSecond line\nThird line\nFourth line");
+    const QString arabic =
+        QStringLiteral("نلتقي بعد صلاة العصر عند البوابة، اكتب لي هنا. ").repeated(5).trimmed();
+    const QString link =
+        QStringLiteral("Channel: https://example.org/") + QStringLiteral("abcdefghij").repeated(24);
+    const QString key = QString(240, QLatin1Char('7'));
+    for (const int width : {420, 900}) {
+        QTest::addRow("words, %d px", width) << width << words << true;
+        QTest::addRow("lines, %d px", width) << width << lines << true;
+        QTest::addRow("Arabic words, %d px", width) << width << arabic << true;
+        QTest::addRow("a link, %d px", width) << width << link << false;
+        QTest::addRow("one long word, %d px", width) << width << key << false;
+    }
+}
+
+/**
+ * KHANDAQ (inbox #62): the status message of the person shows in full, however long, in a narrow
+ * panel and a wide one. Words wrap on the lines a wrapped QLabel gives them, and look as they do
+ * in it; a word too long for a line, a link, breaks where it must, instead of making the page
+ * wider than the panel, which cut it, and the Rename button, at the edge.
+ */
+void TestAirDossier::aLongStatusShowsInFull()
+{
+    QFETCH(int, width);
+    QFETCH(QString, status);
+    QFETCH(bool, wordsFit);
+    QWidget host;
+    host.resize(width, 900);
+    AirDossier dossier(&host);
+    AirDossierInfo info;
+    info.name = QStringLiteral("Omar");
+    info.statusMessage = status;
+    dossier.setInfo(info);
+    host.show();
+    dossier.open();
+
+    QLabel* shown = nullptr;
+    for (QLabel* const label : dossier.findChildren<QLabel*>()) {
+        if (label->text() == status) {
+            shown = label;
+        }
+    }
+    QVERIFY(shown != nullptr);
+    QTRY_VERIFY(shown->isVisible());
+    // A layout takes a change in through posted events, each of which can post the next.
+    for (int round = 0; round < 10; ++round) {
+        QCoreApplication::processEvents();
+    }
+    const QScrollArea* const scroller = dossier.findChild<QScrollArea*>();
+    QVERIFY(scroller != nullptr);
+    const QWidget* const view = scroller->viewport();
+    QVERIFY2(scroller->widget()->width() <= view->width(), "The page is wider than the panel");
+    const QRect place(shown->mapTo(view, QPoint(0, 0)), shown->size());
+    QVERIFY2(place.left() >= 0 && place.right() < view->width(), "The status leaves the panel");
+    QVERIFY2(shown->minimumSizeHint().width() <= shown->width(), "A word is cut at the edge");
+    QVERIFY2(shown->height() >= shown->heightForWidth(shown->width()), "Lines are cut");
+
+    // The same words in a wrapped QLabel of the same size, font, colour and alignment.
+    QLabel label;
+    label.setTextFormat(Qt::PlainText);
+    label.setWordWrap(true);
+    label.setFont(shown->font());
+    label.setPalette(shown->palette());
+    label.setStyleSheet(shown->styleSheet());
+    label.setAlignment(shown->alignment());
+    label.setText(status);
+    label.resize(shown->size());
+    QCOMPARE(label.minimumSizeHint().width() <= shown->width(), wordsFit);
+    if (wordsFit) {
+        QCOMPARE(shown->heightForWidth(shown->width()), label.heightForWidth(shown->width()));
+        QCOMPARE(drawing(*shown), drawing(label));
+    }
 }
 
 int main(int argc, char* argv[])

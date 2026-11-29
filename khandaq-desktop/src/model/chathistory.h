@@ -173,6 +173,13 @@ signals:
      * (Widget::createGroup).
      */
     void syncedMessageAdded(const ToxPk& sender, const Message& message);
+    /**
+     * KHANDAQ (inbox #61): an entry left the conversation, its time is that of the entry: its
+     * author deleted it (applyEffect), or we took a message back before it went
+     * (cancelQueuedMessage). The row of a person goes back to the newest entry left
+     * (Widget::settleFriendActivity).
+     */
+    void entryGone(const QDateTime& time);
 
 public slots:
     void onFileUpdated(const ToxPk& sender, const ToxFile& file);

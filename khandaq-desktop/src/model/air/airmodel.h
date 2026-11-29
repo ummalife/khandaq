@@ -413,6 +413,15 @@ Snapshot build(const QVector<Entry>& entries, const QVector<Request>& requests,
 bool matches(const Entry& entry, Filter filter);
 /** Latest activity first; contacts without a conversation (no activity) last, by name. */
 bool rowOrder(const Entry& first, const Entry& second);
+/**
+ * KHANDAQ (inbox #61): the activity of a conversation with a person, in milliseconds, once an
+ * entry of it is gone (its author deleted it, or we took a message back before it went). goneMs is
+ * the time of that entry, latestMs that of the newest entry still there, or 0 for none. The newest
+ * entry takes the activity down with it, to the newest one left, as the row's words and time go
+ * back to that one; when an older entry goes, or the activity is that of what is left already, it
+ * stays as it is.
+ */
+qint64 activityAfterRemoval(qint64 activityMs, qint64 goneMs, qint64 latestMs);
 
 struct IndexPath
 {

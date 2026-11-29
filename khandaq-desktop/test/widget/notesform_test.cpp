@@ -25,10 +25,13 @@
 #include "src/widget/form/notesform.h"
 #include "src/chatlog/documentcache.h"
 #include "src/core/core.h"
+#include "src/core/toxpk.h"
 #include "src/friendlist.h"
 #include "src/grouplist.h"
+#include "src/model/message.h"
 #include "src/model/notes.h"
 #include "src/model/sessionchatlog.h"
+#include "src/model/systemmessage.h"
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
 #include "src/persistence/smileypack.h"
@@ -137,6 +140,7 @@ private slots:
     void wordsOfNoneButSpacesKeepTheEditor();
     void aPastedPictureWaitsBehindTheEdit();
     void anEntryNoLongerOursToEditEndsTheEditUnsent();
+    void theLatestTimeIsThatOfAnEntryLeft();
 
 private:
     QString text(ChatLogIdx idx) const;
@@ -421,6 +425,44 @@ void TestNotesForm::anEntryNoLongerOursToEditEndsTheEditUnsent()
     QCOMPARE(editField->toPlainText(), QStringLiteral("a draft"));
     editForm->edits.clear();
     editField->clear();
+}
+
+/**
+ * KHANDAQ (inbox #61): the time a conversation last moved, which a start of the app raises the
+ * row of a person to (Widget::addFriend), is that of its newest entry left. One its author
+ * deleted, or a message taken back, keeps its index but is gone for it, as for the list; a change
+ * of a name never moved it.
+ */
+void TestNotesForm::theLatestTimeIsThatOfAnEntryLeft()
+{
+    SessionChatLog latestLog(*core, friendList, groupList);
+    NotesChat latestChat;
+    NotesDispatcher latestDispatcher(nullptr);
+    EditingForm latestForm(*core, &latestChat, latestLog, latestDispatcher, *documents, *smileys,
+                           *settings, style, messages, friendList, groupList);
+    QVERIFY(!latestForm.getLatestTime().isValid());
+
+    const ToxPk person{QByteArray(ToxPk::size, 'p')};
+    const QDateTime first = QDateTime::fromMSecsSinceEpoch(1795867200000);
+    Message message;
+    message.content = QStringLiteral("Salam");
+    message.timestamp = first;
+    latestLog.onMessageReceived(person, message);
+    message.content = QStringLiteral("Wrong chat");
+    message.timestamp = first.addSecs(60);
+    latestLog.onMessageReceived(person, message);
+    const ChatLogIdx deleted{latestLog.getNextIdx().get() - 1};
+    SystemMessage renamed;
+    renamed.messageType = SystemMessageType::peerNameChanged;
+    renamed.timestamp = first.addSecs(120);
+    renamed.args = {QStringLiteral("Omar"), QStringLiteral("Umar"), QString(), QString()};
+    latestLog.addSystemMessage(renamed);
+    QCOMPARE(latestForm.getLatestTime(), first.addSecs(60));
+
+    latestLog.hideItem(deleted);
+    QCOMPARE(latestForm.getLatestTime(), first);
+    latestLog.hideItem(latestLog.getFirstIdx());
+    QVERIFY(!latestForm.getLatestTime().isValid());
 }
 
 int main(int argc, char* argv[])

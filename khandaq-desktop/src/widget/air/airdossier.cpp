@@ -40,8 +40,12 @@
 #include <QPainter>
 #include <QScrollArea>
 #include <QStyle>
+#include <QTextLayout>
 #include <QTimer>
 #include <QVariantAnimation>
+
+#include <algorithm>
+#include <cmath>
 
 using AirStrings::Text;
 using AirTokens::Color;
@@ -73,6 +77,124 @@ QLabel* makeLabel(TextRole role, Color color, QWidget* parent, bool wrap = true)
     paintText(label, color);
     return label;
 }
+
+/**
+ * KHANDAQ (inbox #62): the status message of the person, in full on as many lines as it takes. It
+ * breaks between words where a wrapped QLabel does, on the same lines, and inside a word too long
+ * for its line (a link, a key), which a QLabel keeps whole: such a word made the page wider than
+ * the panel, which cut the status, and the Rename button after it, at its edge. Plain words, shown
+ * and never selected; the rest is the QLabel's: the text, the font, the colour, the alignment.
+ */
+class StatusLabel : public QLabel
+{
+public:
+    explicit StatusLabel(QWidget* parent)
+        : QLabel(parent)
+    {
+        setTextFormat(Qt::PlainText);
+        // The height for the width of a wrapped label, by which the panel measures its page.
+        setWordWrap(true);
+    }
+
+    QSize sizeHint() const override
+    {
+        // What a wrapped QLabel asks for: 80 average characters wide, or a half or a quarter of
+        // that for a text of a few lines.
+        const QFontMetrics metrics = fontMetrics();
+        const int width =
+            std::min(metrics.averageCharWidth() * 80, maximumWidth()) - margins().width();
+        QSize size = laidOut(width);
+        if (size.height() < 4 * metrics.lineSpacing() && size.width() > width / 2) {
+            size = laidOut(width / 2);
+        }
+        if (size.height() < 2 * metrics.lineSpacing() && size.width() > width / 4) {
+            size = laidOut(width / 4);
+        }
+        return (size + margins()).expandedTo(minimumSize());
+    }
+
+    QSize minimumSizeHint() const override
+    {
+        // As narrow as its widest character: no word makes it, or the page, any wider.
+        const int narrowest = laidOut(0, QTextOption::WrapAnywhere).width();
+        return QSize(narrowest, laidOut(QWIDGETSIZE_MAX).height()) + margins();
+    }
+
+    int heightForWidth(int width) const override
+    {
+        return laidOut(width - margins().width()).height() + margins().height();
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter painter(this);
+        drawFrame(&painter);
+        const QRectF area = contentsRect();
+        QTextLayout textLayout;
+        const qreal height = layOut(textLayout, area.width()).height();
+        qreal top = area.top();
+        if (alignment() & Qt::AlignBottom) {
+            top += area.height() - height;
+        } else if (alignment() & Qt::AlignVCenter) {
+            top += (area.height() - height) / 2;
+        }
+        painter.setPen(QPen(palette().brush(foregroundRole()), 1));
+        textLayout.draw(&painter, QPointF(area.left(), top));
+    }
+
+private:
+    QSize margins() const
+    {
+        const QMargins around = contentsMargins();
+        return QSize(around.left() + around.right(), around.top() + around.bottom());
+    }
+
+    QSize laidOut(int width, QTextOption::WrapMode wrap = QTextOption::WrapAtWordBoundaryOrAnywhere) const
+    {
+        QTextLayout textLayout;
+        const QSizeF size = layOut(textLayout, width, wrap);
+        return QSize(static_cast<int>(std::ceil(size.width())),
+                     static_cast<int>(std::ceil(size.height())));
+    }
+
+    /**
+     * Lays the text out in lines of width, one under another as QPainter::drawText places the
+     * lines of a QLabel; the size they take.
+     */
+    QSizeF layOut(QTextLayout& textLayout, qreal width,
+                  QTextOption::WrapMode wrap = QTextOption::WrapAtWordBoundaryOrAnywhere) const
+    {
+        // The text as QPainter::drawText has it from a QLabel: a line break starts a line, a tab
+        // or a carriage return is a space, and it reads in the direction of its own script.
+        QString words = text();
+        words.replace(QLatin1Char('\r'), QLatin1Char(' '));
+        words.replace(QLatin1Char('\t'), QLatin1Char(' '));
+        words.replace(QLatin1Char('\n'), QChar::LineSeparator);
+        const Qt::LayoutDirection direction = words.isRightToLeft() ? Qt::RightToLeft : Qt::LeftToRight;
+        QTextOption option(QStyle::visualAlignment(direction, alignment()) & Qt::AlignHorizontal_Mask);
+        option.setTextDirection(direction);
+        option.setWrapMode(wrap);
+        textLayout.setText(words);
+        textLayout.setFont(font());
+        textLayout.setTextOption(option);
+
+        const qreal leading = QFontMetricsF(font()).leading();
+        qreal height = -leading;
+        qreal widest = 0;
+        textLayout.beginLayout();
+        for (QTextLine line = textLayout.createLine(); line.isValid(); line = textLayout.createLine()) {
+            line.setLineWidth(width);
+            // Each line starts on a whole pixel.
+            height = std::ceil(height + leading);
+            line.setPosition(QPointF(0, height));
+            height += line.ascent() + line.descent();
+            widest = std::max(widest, line.naturalTextWidth());
+        }
+        textLayout.endLayout();
+        return QSizeF(widest, std::max<qreal>(0, height));
+    }
+};
 
 /** The two columns of sections stack once the dossier is narrower than this. */
 constexpr int twoColumnWidth = 720;
@@ -129,7 +251,9 @@ AirDossier::AirDossier(QWidget* parent)
     auto* const names = new QVBoxLayout();
     names->setSpacing(Space::s2);
     nameLabel = makeLabel(TextRole::Heading, Color::Ink, pageWidget);
-    statusLabel = makeLabel(TextRole::Caption, Color::Ink2, pageWidget);
+    statusLabel = new StatusLabel(pageWidget);
+    statusLabel->setFont(air().font(TextRole::Caption));
+    paintText(statusLabel, Color::Ink2);
     names->addWidget(nameLabel);
     names->addWidget(statusLabel);
     top->addLayout(names, 1);

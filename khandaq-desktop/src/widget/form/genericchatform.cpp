@@ -554,7 +554,11 @@ QDateTime GenericChatForm::getLatestTime() const
     ChatLogIdx idx = chatLog.getNextIdx();
     while (idx > chatLog.getFirstIdx()) {
         idx = idx - 1;
-        if (shouldUseTimestamp(idx)) {
+        // KHANDAQ (inbox #61): an entry its author deleted, or a message taken back, keeps its
+        // index but no longer moves the conversation, as the list leaves it out too. Asked after
+        // shouldUseTimestamp, which loads the entry: one the history keeps erased is left out as
+        // it loads (ChatHistory::loadHistoryIntoSessionChatLog).
+        if (shouldUseTimestamp(idx) && !chatLog.isCancelled(idx)) {
             return chatLog.at(idx).getTimestamp();
         }
     }

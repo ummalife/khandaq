@@ -418,6 +418,14 @@ private:
     /** Remove, confirmed in the dossier: the contact and the conversation, without a second
      * question. */
     void removeConfirmedFriend(const ToxPk& friendPk);
+    /** The activity of frnd, which orders the rows, takes time (invalid: none); the lists follow. */
+    void moveFriendActivity(const Friend& frnd, const QDateTime& time);
+    /**
+     * KHANDAQ (inbox #61): an entry of the conversation with friendPk, of goneTime, left it
+     * (ChatHistory::entryGone). If it was the newest, the activity goes back to the newest entry
+     * left (Air::activityAfterRemoval), as the row's words and time do (AirSource::friendEntry).
+     */
+    void settleFriendActivity(const ToxPk& friendPk, const QDateTime& goneTime);
     void removeGroup(Group* g, bool fake = false);
     /**
      * Takes the group out of the list and, unless fake, out of toxcore, without asking. fake: only

@@ -26,6 +26,7 @@
 #include "src/grouplist.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmodel.h"
+#include "src/model/friend.h"
 #include "src/model/group.h"
 #include "src/model/groupmessagedispatcher.h"
 #include "src/model/message.h"
@@ -254,6 +255,44 @@ private:
     uint32_t lastWireId = 0;
 };
 
+/** Hands every message on and hears nothing back: each waits, as for a person who is away. */
+class WaitingDispatcher : public IMessageDispatcher
+{
+public:
+    std::pair<DispatchedMessageId, DispatchedMessageId> sendMessage(bool isAction,
+                                                                    const QString& content) override
+    {
+        Message message;
+        message.isAction = isAction;
+        message.content = content;
+        return send(message);
+    }
+    std::pair<DispatchedMessageId, DispatchedMessageId>
+    sendExtendedMessage(const QString& content, ExtensionSet extensions) override
+    {
+        Message message;
+        message.content = content;
+        message.extensionSet = extensions;
+        return send(message);
+    }
+    bool cancelMessage(DispatchedMessageId id) override
+    {
+        std::ignore = id;
+        return true;
+    }
+
+private:
+    std::pair<DispatchedMessageId, DispatchedMessageId> send(Message message)
+    {
+        message.timestamp = QDateTime::currentDateTime();
+        const DispatchedMessageId id = nextId++;
+        emit messageSent(id, message);
+        return {id, id};
+    }
+
+    DispatchedMessageId nextId{0};
+};
+
 } // namespace
 
 /**
@@ -286,6 +325,7 @@ private slots:
     void aReplyKeptByTheFirstBuildsStillReads();
     void anEditOfOursKeepsTheQuoteAndStaysEdited();
     void aPlaceKeepsItsWordsLiveRelayedAndAfterARestart();
+    void anEntryThatGoesTellsItsTime();
 
 private:
     /** The conversation of the group as a start of the app makes it, on the same database. */
@@ -985,6 +1025,54 @@ void TestChatHistory::aPlaceKeepsItsWordsLiveRelayedAndAfterARestart()
     }
     QVERIFY(kept.contains(maryam.toString() + QLatin1Char(' ') + tester));
     QVERIFY(kept.contains(yusuf.toString() + QLatin1Char(' ') + shakh));
+}
+
+/**
+ * KHANDAQ (inbox #61): an entry that leaves the conversation tells its time, which the row of a
+ * person goes back from (Widget::settleFriendActivity): one its author deleted, and between two
+ * people a message we took back before it went. An edit takes nothing away.
+ */
+void TestChatHistory::anEntryThatGoesTellsItsTime()
+{
+    dispatcher->onMessageReceived(maryam, false, QStringLiteral("Wrong group"), 71);
+    const ChatLogIdx deleted{chatHistory->getNextIdx().get() - 1};
+    const QDateTime written = chatHistory->at(deleted).getTimestamp();
+    QVERIFY(written.isValid());
+    QSignalSpy gone(chatHistory.get(), &ChatHistory::entryGone);
+
+    Air::MessageEffect edit;
+    edit.kind = Air::MessageEffect::Kind::Edit;
+    edit.anchor = Anchor::Text;
+    edit.anchorId = Air::groupWireId(71);
+    edit.time = 1795867400;
+    edit.text = QStringLiteral("Wrong group, sorry");
+    QVERIFY(chatHistory->applyEffect(maryam, edit, groupSelf).change == Change::Edited);
+    QCOMPARE(gone.count(), 0);
+
+    const Air::MessageEffect deletion = deletionOf(Anchor::Text, Air::groupWireId(71));
+    QVERIFY(chatHistory->applyEffect(maryam, deletion, groupSelf).change == Change::Deleted);
+    QCOMPARE(gone.count(), 1);
+    QCOMPARE(gone.at(0).at(0).toDateTime(), written);
+    // Deleted already: nothing more goes.
+    QVERIFY(chatHistory->applyEffect(maryam, deletion, groupSelf).change == Change::None);
+    QCOMPARE(gone.count(), 1);
+
+    Friend person(0, maryam);
+    WaitingDispatcher waiting;
+    ChatHistory personHistory(person, history.get(), idHandler, *settings, waiting, friendList,
+                              groupList, &entryStore);
+    std::ignore = waiting.sendMessage(false, QStringLiteral("Taken back"));
+    const QVector<ChatHistory::QueuedMessage> queued = personHistory.queuedMessages();
+    QCOMPARE(queued.size(), 1);
+    QVERIFY(queued.first().timestamp.isValid());
+    QSignalSpy personGone(&personHistory, &ChatHistory::entryGone);
+    personHistory.cancelQueuedMessage(queued.first().outboxId);
+    QCOMPARE(personGone.count(), 1);
+    QCOMPARE(personGone.at(0).at(0).toDateTime(), queued.first().timestamp);
+    QVERIFY(personHistory.isCancelled(ChatLogIdx{personHistory.getNextIdx().get() - 1}));
+    // As cleanup does for the group: what the history still has queued runs before the
+    // conversation goes.
+    history->sync();
 }
 
 int main(int argc, char* argv[])

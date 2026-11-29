@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-28T23:31:37Z",
+  "generated_at": "2026-11-29T09:44:40Z",
   "repo": "ummalife/khandaq",
   "github_url": "https://github.com/ummalife/khandaq",
   "severities": [
@@ -25,6 +25,39 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.87",
+      "date": "2026-11-29",
+      "title": "Private messages in a group stay private, and the chat list after a delete, on Android",
+      "summary": "On Android a private message of a group is never passed on with the group's history or kept as a message to everyone, the chat list shows the message left after a delete at once, and a contact's long status is shown in full. Android gets 0.2.87; the desktop stays at 0.2.85 and the iPhone at TestFlight build 143019 (1.4.34).",
+      "commits": [],
+      "changes": [
+        {
+          "severity": "critical",
+          "title": "Android: a private message of a group stays private",
+          "description": "A phone that serves a group's history to a member who joins or comes back now never serves a private message, sent or received, nor a row it only heard from another member, a message of ours that still waits for its id, or a row without its author. A history row that is a private message of the group is no longer kept as a public one, so a Reply to it cannot quote its words to everyone.",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: the chat list after a delete",
+          "description": "After a message was deleted, for you or for everyone, a chat's row in the list could keep its words and time: a member's delete in a group told only the open chat, and the list kept a group's newest message and every unread count for a second. Every delete now tells the list, which shows the message left at once, and a message that comes within a second of the one before reaches its row too.",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: a contact's long status in full",
+          "description": "A contact's profile cut their status at two lines. It now shows the whole status, and the profile scrolls when it is taller than the screen.",
+          "platforms": [
+            "android"
+          ]
+        }
+      ]
+    },
     {
       "version": "0.2.86",
       "date": "2026-11-29",

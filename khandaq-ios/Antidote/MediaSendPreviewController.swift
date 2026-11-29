@@ -60,8 +60,6 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
     /// The markup of the photo shown, while QuickLook has it.
     private var markupEditor: MediaMarkupEditor?
 
-    private var bottomBarBottomConstraint: Constraint?
-    private var bottomBarSafeInsetConstraint: Constraint?
     private var captionHeightConstraint: Constraint?
     /// KHANDAQ (ideas 1): Send hands the items over once. A second tap while the screen was going away
     /// could hand them over again.
@@ -88,21 +86,6 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
         installConstraints()
         wireActions()
         showItem(at: currentIndex)
-    }
-
-    override func viewSafeAreaInsetsDidChange() {
-        super.viewSafeAreaInsetsDidChange()
-        updateBottomBarSafeInset()
-    }
-
-    override func keyboardWillShowAnimated(keyboardFrame frame: CGRect) {
-        let keyboardFrameInView = view.convert(frame, from: view.window)
-        let overlap = max(0, view.bounds.maxY - keyboardFrameInView.minY)
-        bottomBarBottomConstraint?.update(offset: -overlap)
-    }
-
-    override func keyboardWillHideAnimated(keyboardFrame frame: CGRect) {
-        bottomBarBottomConstraint?.update(offset: 0)
     }
 
     private func installViews() {
@@ -157,8 +140,10 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
         captionField.isScrollEnabled = true
         captionField.delegate = self
         captionField.keyboardAppearance = .dark
+        // KHANDAQ (inbox #49): the keyboard's own Done key, the check, puts the keyboard away and keeps the
+        // caption (textView(_:shouldChangeTextIn:replacementText:)). The bar over the keyboard had a second Done
+        // that did the same, and iOS 26 drew it as a white capsule floating over the keyboard; it is gone.
         captionField.returnKeyType = .done
-        captionField.inputAccessoryView = makeCaptionKeyboardToolbar()
         // KHANDAQ (accessibility): the caption field had no accessibility label. It is named by the hint
         // every shipped language already has; the field still shows no placeholder.
         captionField.accessibilityLabel = String(localized: "media_send_caption_hint")
@@ -228,9 +213,10 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
             make.width.greaterThanOrEqualTo(56)
         }
 
+        // The bar reaches the bottom of the screen, under the home indicator; with the keyboard up the rest of it is
+        // under the keyboard.
         bottomBar.snp.makeConstraints { make in
-            make.leading.trailing.equalToSuperview()
-            bottomBarBottomConstraint = make.bottom.equalToSuperview().constraint
+            make.leading.trailing.bottom.equalToSuperview()
         }
 
         editButton.snp.makeConstraints { make in
@@ -250,7 +236,11 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
             make.leading.equalTo(editButton.snp.trailing).offset(6)
             make.trailing.equalTo(sendButton.snp.leading).offset(-8)
             captionHeightConstraint = make.height.equalTo(Self.captionMinHeight).constraint
-            bottomBarSafeInsetConstraint = make.bottom.equalToSuperview().offset(-12).constraint
+            // KHANDAQ (inbox #49): the caption stands on the keyboard layout guide, as the field of a chat does: 12 pt
+            // over the keyboard while it is up, over the home indicator while it is down. The bar was moved by the
+            // keyboard notifications and kept the room of the home indicator under the caption, a dark band of
+            // 46 pt between the caption and the keyboard.
+            make.bottom.equalTo(view.keyboardLayoutGuide.snp.top).offset(-12)
         }
 
         imageView.snp.makeConstraints { make in
@@ -263,8 +253,6 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
             make.center.equalTo(imageView)
             make.width.height.equalTo(72)
         }
-
-        updateBottomBarSafeInset()
     }
 
     private func wireActions() {
@@ -359,26 +347,6 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
         let first = items.count
         items.append(contentsOf: taken)
         showItem(at: first)
-    }
-
-    private func makeCaptionKeyboardToolbar() -> UIToolbar {
-        let toolbar = UIToolbar()
-        toolbar.barStyle = .black
-        toolbar.isTranslucent = true
-        toolbar.sizeToFit()
-
-        let flex = UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil)
-        let done = UIBarButtonItem(title: String(localized: "change_password_done"),
-                                   style: .done,
-                                   target: self,
-                                   action: #selector(dismissKeyboard))
-        done.tintColor = .white
-        toolbar.items = [flex, done]
-        return toolbar
-    }
-
-    private func updateBottomBarSafeInset() {
-        bottomBarSafeInsetConstraint?.update(offset: -(12 + view.safeAreaInsets.bottom))
     }
 
     private func updateCaptionHeight() {

@@ -16,6 +16,7 @@ class MediaScreensSnapshotTest: SnapshotBaseTest {
     private var window: UIWindow?
 
     override func tearDown() {
+        window?.endEditing(true)
         window?.isHidden = true
         window = nil
         super.tearDown()
@@ -48,6 +49,86 @@ class MediaScreensSnapshotTest: SnapshotBaseTest {
         sends.first?.sendActions(for: .touchUpInside)
         sends.first?.sendActions(for: .touchUpInside)
         XCTAssertEqual(delegate.confirmed, 1, "a second tap sent the photo again")
+    }
+
+    /// KHANDAQ (inbox #49): no bar over the keyboard while the caption is written. Its Done did what the
+    /// keyboard's own check does, and iOS 26 drew it as a white capsule floating over the keyboard. None in any
+    /// way the screen opens: one photo, an album, a video. A file leaves from a sheet with no caption.
+    func testTheCaptionPutsNoBarOverTheKeyboard() {
+        let photo = MediaScreensSnapshotTest.photo()
+        let clip = FileManager.default.temporaryDirectory.appendingPathComponent("media-screens-test-\(UUID().uuidString).mov")
+        let screens = [
+            MediaSendPreviewController(items: [.image(photo, fileName: "north-exit.jpg")]),
+            MediaSendPreviewController(items: [.image(photo, fileName: "first.jpg"), .image(photo, fileName: "second.jpg")],
+                                       maxItemCount: ChatInputViewManager.mediaPerSendLimit),
+            MediaSendPreviewController(items: [.video(clip, fileName: "clip.mov")]),
+        ]
+        for screen in screens {
+            host(screen)
+            let captions = screen.view.textViews
+            XCTAssertEqual(captions.count, 1, "\(screen.items)")
+            for caption in captions {
+                XCTAssertNil(caption.inputAccessoryView, "a bar over the keyboard: \(screen.items)")
+                XCTAssertEqual(caption.returnKeyType, .done, "the keyboard has no check to put it away")
+            }
+        }
+
+        let file = AirPickedFile.confirmation(for: clip, source: UIView()) {}
+        XCTAssertEqual(file.textFields?.count ?? 0, 0, "a picked file asks for a caption")
+    }
+
+    /// KHANDAQ (inbox #49): the keyboard's check, its Done key, puts the keyboard away. It types no new line
+    /// into the caption, and Send hands over the caption as it was written.
+    func testTheKeyboardsCheckPutsItAwayAndKeepsTheCaption() throws {
+        let controller = MediaSendPreviewController(items: [.image(MediaScreensSnapshotTest.photo(), fileName: "north-exit.jpg")])
+        let delegate = CountingPreviewDelegate()
+        controller.delegate = delegate
+        host(controller)
+        window?.makeKey()
+        let caption = try XCTUnwrap(controller.view.textViews.first)
+        XCTAssertTrue(caption.becomeFirstResponder(), "the caption takes no typing")
+
+        type("And now with a caption", into: caption)
+        type("\n", into: caption)
+
+        XCTAssertFalse(caption.isFirstResponder, "the check left the keyboard up")
+        XCTAssertEqual(caption.text, "And now with a caption", "the check changed the caption")
+        let send = try XCTUnwrap(controller.view.buttons.first { $0.accessibilityIdentifier == "media.preview.send" })
+        send.sendActions(for: .touchUpInside)
+        XCTAssertEqual(delegate.caption, "And now with a caption", "Send handed over another caption")
+    }
+
+    /// KHANDAQ (inbox #49): the caption stands 12 pt over the keyboard, as the field of a chat does, and 12 pt over
+    /// the home indicator once the keyboard is down, with the bar down to the bottom of the screen. The bar stood on
+    /// the keyboard with the room of the home indicator still under the caption: a dark band of 46 pt.
+    func testTheCaptionStandsOnTheKeyboardWithNoBandUnderIt() throws {
+        let controller = MediaSendPreviewController(items: [.image(MediaScreensSnapshotTest.photo(), fileName: "north-exit.jpg")])
+        let screen = try hostOnScreen(controller)
+        let caption = try XCTUnwrap(controller.view.textViews.first)
+        let bar = try XCTUnwrap(caption.superview)
+        var keyboard = CGRect.null
+        let shown = XCTNSNotificationExpectation(name: NSNotification.Name.UIKeyboardDidShow)
+        shown.handler = { notification in
+            keyboard = (notification.userInfo?[UIKeyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue ?? .null
+            return true
+        }
+        XCTAssertTrue(caption.becomeFirstResponder(), "the caption takes no typing")
+        guard XCTWaiter.wait(for: [shown], timeout: 20) == .completed else {
+            throw XCTSkip("the keyboard did not come up in 20 s; it does not while a hardware keyboard is connected")
+        }
+        controller.view.layoutIfNeeded()
+        XCTAssertEqual(keyboard.minY - caption.convert(caption.bounds, to: nil).maxY, 12, accuracy: 0.5,
+                       "the caption does not stand on the keyboard")
+
+        let hidden = XCTNSNotificationExpectation(name: NSNotification.Name.UIKeyboardDidHide)
+        controller.view.endEditing(true)
+        wait(for: [hidden], timeout: 20)
+        controller.view.layoutIfNeeded()
+        let overTheHomeIndicator = screen.bounds.maxY - screen.safeAreaInsets.bottom
+        XCTAssertEqual(overTheHomeIndicator - caption.convert(caption.bounds, to: nil).maxY, 12, accuracy: 0.5,
+                       "the caption does not stand over the home indicator")
+        XCTAssertEqual(bar.convert(bar.bounds, to: nil).maxY, screen.bounds.maxY, accuracy: 0.5,
+                       "the bar does not reach the bottom of the screen")
     }
 
     /// No snapshot: the gallery's date follows the app language and the time zone of the machine.
@@ -265,6 +346,14 @@ class MediaScreensSnapshotTest: SnapshotBaseTest {
         }
     }
 
+    /// Types `text` into `field` as the keyboard does: the field's delegate is asked first, and what it turns
+    /// down does not go in (insertText alone does not ask it).
+    private func type(_ text: String, into field: UITextView) {
+        if field.delegate?.textView?(field, shouldChangeTextIn: field.selectedRange, replacementText: text) ?? true {
+            field.insertText(text)
+        }
+    }
+
     /// In a window of its own, as the screens are shown full screen in the app.
     private func host(_ controller: UIViewController) {
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
@@ -274,6 +363,19 @@ class MediaScreensSnapshotTest: SnapshotBaseTest {
         controller.view.setNeedsLayout()
         controller.view.layoutIfNeeded()
         self.window = window
+    }
+
+    /// On the screen of the app, over what it shows: the keyboard comes up only for a window there.
+    private func hostOnScreen(_ controller: UIViewController) throws -> UIWindow {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                  "the app has no scene")
+        let window = UIWindow(windowScene: scene)
+        window.windowLevel = UIWindowLevelNormal + 1
+        window.rootViewController = controller
+        window.makeKeyAndVisible()
+        controller.view.layoutIfNeeded()
+        self.window = window
+        return window
     }
 
     /// A plain picture with a horizon, the same on every run.
@@ -327,6 +429,7 @@ private final class CountingPreviewDelegate: MediaSendPreviewControllerDelegate 
     private(set) var confirmed = 0
     /// What the last Send handed over.
     private(set) var items: [MediaSendPreviewItem] = []
+    private(set) var caption: String?
 
     func mediaSendPreviewControllerDidCancel(_ controller: MediaSendPreviewController) {}
 
@@ -335,6 +438,7 @@ private final class CountingPreviewDelegate: MediaSendPreviewControllerDelegate 
                                     caption: String) {
         confirmed += 1
         self.items = items
+        self.caption = caption
     }
 }
 

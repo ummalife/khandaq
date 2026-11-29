@@ -75,6 +75,7 @@ private slots:
     void a_file_of_one_packet_waits_for_a_member_and_goes_once_one_comes();
     void a_group_being_left_takes_no_text();
     void a_group_goes_by_its_topic_else_by_its_name();
+    void a_member_tells_who_invited_them_their_key_in_the_group();
     void an_invite_from_a_friend_online_replaces_a_group_joined_by_its_id();
     void a_file_goes_on_from_where_it_stopped_once_the_friend_is_back();
     void an_offer_of_a_file_partly_here_goes_on_from_what_is_here();
@@ -90,10 +91,14 @@ private slots:
     void a_file_of_ours_cancelled_while_it_waits_is_not_sent();
 
 private:
-    /** Alice makes a group, and Bob joins it by her invite: both count the two of them then. */
-    void makeGroupWithBob(const QString& name, int& aliceGroup, uint32_t& bobGroup);
+    /**
+     * Alice makes a group, and Bob joins it by her invite: both count the two of them then.
+     * taken, when given, gets the invite Bob took.
+     */
+    void makeGroupWithBob(const QString& name, int& aliceGroup, uint32_t& bobGroup,
+                          GroupInvite* taken = nullptr);
     /** Bob joins a group of Alice's by her invite: both count the two of them then. */
-    void inviteBob(int aliceGroup, uint32_t& bobGroup);
+    void inviteBob(int aliceGroup, uint32_t& bobGroup, GroupInvite* taken = nullptr);
 
     /* Test Variables */
     Core::ToxCoreErrors* err = nullptr;
@@ -636,16 +641,17 @@ void TestCore::group_file_waits_for_a_member_in_the_core_loop()
     QCOMPARE(failed.count(), 0);
 }
 
-void TestCore::makeGroupWithBob(const QString& name, int& aliceGroup, uint32_t& bobGroup)
+void TestCore::makeGroupWithBob(const QString& name, int& aliceGroup, uint32_t& bobGroup,
+                                GroupInvite* taken)
 {
     const QVector<uint32_t> aliceFriends = alice->getFriendList();
     QCOMPARE(aliceFriends.size(), 1);
     aliceGroup = alice->createGroup(name, TOX_GROUP_PRIVACY_STATE_PRIVATE);
     QVERIFY(aliceGroup >= 0);
-    inviteBob(aliceGroup, bobGroup);
+    inviteBob(aliceGroup, bobGroup, taken);
 }
 
-void TestCore::inviteBob(int aliceGroup, uint32_t& bobGroup)
+void TestCore::inviteBob(int aliceGroup, uint32_t& bobGroup, GroupInvite* taken)
 {
     const QVector<uint32_t> aliceFriends = alice->getFriendList();
     QCOMPARE(aliceFriends.size(), 1);
@@ -669,6 +675,9 @@ void TestCore::inviteBob(int aliceGroup, uint32_t& bobGroup)
     QTRY_COMPARE_WITH_TIMEOUT(received().size(), 1, bootstrap_timeout);
     bobGroup = bob->joinGroupchat(received().first());
     QVERIFY(bobGroup != std::numeric_limits<uint32_t>::max());
+    if (taken) {
+        *taken = received().first();
+    }
     QTRY_VERIFY_WITH_TIMEOUT(alice->getGroupNumberPeers(aliceGroup) == 2
                                  && bob->getGroupNumberPeers(static_cast<int>(bobGroup)) == 2,
                              bootstrap_timeout);
@@ -923,6 +932,42 @@ void TestCore::a_group_goes_by_its_topic_else_by_its_name()
     QTRY_COMPARE_WITH_TIMEOUT(lastIn(bobTitles, bobNumber).title, name, connected_message_wait);
     QCOMPARE(lastIn(bobTitles, bobNumber).author, alice->getGroupSelfName(aliceGroup));
     QCOMPARE(refusals().size(), 1);
+}
+
+void TestCore::a_member_tells_who_invited_them_their_key_in_the_group()
+{
+    // KHANDAQ (29.11.2026, inbox #70): Bob, who joined by Alice's invitation, tells her his key in
+    // the group (lossless packet 162, why 01, DESIGN-group-invite-members.md §2): not the key of
+    // his profile but the one the group knows him by, which her group lists.
+    QSignalSpy aliceKeys(alice.get(), &Core::contactGroupKeyKnown);
+    int group = -1;
+    uint32_t bobsGroup = std::numeric_limits<uint32_t>::max();
+    GroupInvite taken;
+    makeGroupWithBob(QStringLiteral("Who is who"), group, bobsGroup, &taken);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    QTRY_COMPARE_WITH_TIMEOUT(aliceKeys.count(), 1, connected_message_wait);
+    const QList<QVariant> told = aliceKeys.first();
+    const QString bobsKey = bob->getGroupSelfPublicKey(static_cast<int>(bobsGroup)).toString();
+    QCOMPARE(told.at(0).toString(),
+             alice->getGroupPersistentId(static_cast<uint32_t>(group)).toString());
+    QCOMPARE(told.at(1).toString(), bob->getSelfPublicKey().toString());
+    QCOMPARE(told.at(2).toString(), bobsKey);
+    QVERIFY(bobsKey != bob->getSelfPublicKey().toString());
+    QCOMPARE(told.at(3).toBool(), false);
+    QStringList listed;
+    for (const uint32_t peer : alice->getGroupPeerList(group)) {
+        listed.append(alice->getGroupPeerPk(group, static_cast<int>(peer)).toString());
+    }
+    QVERIFY2(listed.contains(bobsKey), qPrintable(listed.join(QLatin1Char(' '))));
+
+    // Join on the same card again, in the group already: the group opens as it is, the
+    // invitation is not taken, and nothing more goes to Alice within the minute.
+    QCOMPARE(bob->joinGroupchat(taken), bobsGroup);
+    QCOMPARE(bob->getGroupSelfPublicKey(static_cast<int>(bobsGroup)).toString(), bobsKey);
+    QTest::qWait(1500);
+    QCOMPARE(aliceKeys.count(), 1);
 }
 
 void TestCore::an_invite_from_a_friend_online_replaces_a_group_joined_by_its_id()

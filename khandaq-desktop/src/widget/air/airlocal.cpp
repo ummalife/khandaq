@@ -408,6 +408,21 @@ void AirLocal::keepMemberContact(const Air::LocalStore::MemberContact& member)
     }
 }
 
+QString AirLocal::contactGroupKey(const QString& groupKey, const QString& contactKey) const
+{
+    return store.contactGroupKey(groupKey, contactKey);
+}
+
+void AirLocal::keepContactGroupKey(const QString& groupKey, const QString& contactKey,
+                                   const QString& memberKey)
+{
+    if (store.keepContactGroupKey(groupKey, contactKey, memberKey)) {
+        saveLater.stop();
+        save();
+        emit memberContactsChanged();
+    }
+}
+
 QVector<Air::LocalStore::OutgoingInvite> AirLocal::outgoingInvites() const
 {
     return store.outgoingInvites();

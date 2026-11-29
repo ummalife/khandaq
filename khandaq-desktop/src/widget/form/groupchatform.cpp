@@ -670,6 +670,9 @@ Air::LocalStore::MemberContact GroupChatForm::contactOf(const QString& memberKey
 
 QVector<Air::InviteCandidate> GroupChatForm::inviteCandidates() const
 {
+    // KHANDAQ (29.11.2026, inbox #70): a contact in the group already stays in the list, and
+    // cannot be chosen.
+    const Air::RosterMembers onRoster = rosterMembers();
     QVector<Air::InviteCandidate> candidates;
     for (Friend* const frnd : friendList.getAllFriends()) {
         Air::InviteCandidate candidate;
@@ -677,9 +680,33 @@ QVector<Air::InviteCandidate> GroupChatForm::inviteCandidates() const
         candidate.publicKey = frnd->getPublicKey().toString();
         candidate.name = frnd->getDisplayedName();
         candidate.online = Status::isOnline(frnd->getStatus());
+        candidate.alreadyMember = onRoster.hasContact(
+            candidate.publicKey,
+            airLocal ? airLocal->contactGroupKey(groupKey(), candidate.publicKey) : QString());
         candidates.append(candidate);
     }
     return candidates;
+}
+
+Air::RosterMembers GroupChatForm::rosterMembers() const
+{
+    // The members toxcore lists and those this device knew (inbox #50), as the dossier shows them.
+    return Air::rosterMembers(members, [this](const QString& memberKey) {
+        const Air::LocalStore::MemberContact contact = contactOf(memberKey);
+        return contact.isNull() ? QString() : contact.contactKey;
+    });
+}
+
+bool GroupChatForm::isInGroup(const ToxPk& contactKey) const
+{
+    const QString contact = contactKey.toString();
+    return rosterMembers().hasContact(
+        contact, airLocal ? airLocal->contactGroupKey(groupKey(), contact) : QString());
+}
+
+void GroupChatForm::tellAlreadyMember(QWidget* toastOn, const QString& name)
+{
+    AirToast::post(toastOn, AirStrings::text(AirText::InviteAlreadyMemberNotice).arg(name));
 }
 
 void GroupChatForm::applyMemberAction(const Air::GroupMember& member, Air::MemberAction action)
@@ -1171,6 +1198,11 @@ void GroupChatForm::dropEvent(QDropEvent* ev)
     if (!frnd)
         return;
 
+    // KHANDAQ (29.11.2026, inbox #70): one in the group already is not invited again.
+    if (isInGroup(frnd->getPublicKey())) {
+        tellAlreadyMember(this, frnd->getDisplayedName());
+        return;
+    }
     // A contact dropped on the conversation is invited, and the toast says how it went: sent, or
     // kept until they are online.
     Air::InviteCandidate candidate;

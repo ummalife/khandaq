@@ -103,6 +103,8 @@ auto_test(model airgroupfilerepair "" "")
 auto_test(model airgroupleave "" "")
 auto_test(model airgroupselfname "" "")
 auto_test(model airhistorysync "" "")
+# KHANDAQ (29.11.2026, inbox #70): which contacts are already in a group (packet 162).
+auto_test(model airinvitemembers "" "")
 auto_test(model airlocation "" "")
 # KHANDAQ (parity 28.11.2026): where an entry cuts a long text, the phones' rule (Android #247).
 auto_test(model airlongtext "" "")

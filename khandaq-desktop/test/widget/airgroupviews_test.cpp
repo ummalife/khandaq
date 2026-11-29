@@ -283,6 +283,7 @@ private slots:
     void newGroupCreatesWithTheChoiceAndOfflineContactsToo();
     void joiningTakesAWholeKeyAndKnowsTheGroupsInTheList();
     void inviteListKeepsTheChoiceByKey();
+    void inviteListShowsWhoIsInTheGroupAlready();
     void readOnlyBarTakesThePlaceOfTheField();
     void composerOffersTheEmojiAtTheEndOfTheField();
     void composerSendSaysSaveWhileANoteIsEdited();
@@ -550,6 +551,61 @@ void TestAirGroupViews::inviteListKeepsTheChoiceByKey()
         list->findChildren<QAbstractButton*>(QStringLiteral("inviteRow"));
     QCOMPARE(found.size(), 1);
     QCOMPARE(found.first()->accessibleName(), QStringLiteral("Amina"));
+}
+
+/**
+ * KHANDAQ (29.11.2026, inbox #70): a contact in the group already stays in the list, after those
+ * who can be chosen, says so and cannot be chosen; one chosen who turns out to be in it is let go,
+ * as the list is open when the packet comes, and one no longer in it can be chosen again.
+ */
+void TestAirGroupViews::inviteListShowsWhoIsInTheGroupAlready()
+{
+    QWidget host;
+    host.resize(400, 600);
+    auto* const list = new AirInviteList(&host);
+    list->setGeometry(0, 0, 352, 600);
+    host.show();
+    QVector<Air::InviteCandidate> contacts = {candidate(0, QStringLiteral("Amina"), true),
+                                              candidate(1, QStringLiteral("Bilal"), false)};
+    contacts[0].alreadyMember = true;
+    list->setCandidates(contacts);
+    QList<QAbstractButton*> rows =
+        list->findChildren<QAbstractButton*>(QStringLiteral("inviteRow"));
+    QCOMPARE(rows.size(), 2);
+    QCOMPARE(rows.at(0)->accessibleName(), QStringLiteral("Bilal"));
+    QCOMPARE(rows.at(0)->accessibleDescription(), AirStrings::text(Text::InviteWhenOnline));
+    QVERIFY(rows.at(0)->isEnabled());
+    QCOMPARE(rows.at(1)->accessibleName(), QStringLiteral("Amina"));
+    QCOMPARE(rows.at(1)->accessibleDescription(), AirStrings::text(Text::InviteAlreadyMember));
+    QVERIFY(!rows.at(1)->isEnabled());
+
+    // Neither a click nor a choice takes her.
+    QSignalSpy choices(list, &AirInviteList::choiceChanged);
+    QTest::mouseClick(rows.at(1), Qt::LeftButton);
+    list->choose(contacts.at(0).publicKey);
+    QVERIFY(list->chosen().isEmpty());
+    QCOMPARE(choices.count(), 0);
+
+    // Bilal is chosen, and then found in the group too: he is let go.
+    list->choose(contacts.at(1).publicKey);
+    QCOMPARE(list->chosen().size(), 1);
+    contacts[1].alreadyMember = true;
+    list->setCandidates(contacts);
+    QVERIFY(list->chosen().isEmpty());
+    QCOMPARE(choices.count(), 2);
+    QCOMPARE(choices.last().at(0).toInt(), 0);
+
+    // Amina is not in the group any more: she can be chosen again.
+    contacts[0].alreadyMember = false;
+    list->setCandidates(contacts);
+    rows = list->findChildren<QAbstractButton*>(QStringLiteral("inviteRow"));
+    QCOMPARE(rows.size(), 2);
+    QCOMPARE(rows.first()->accessibleName(), QStringLiteral("Amina"));
+    QVERIFY(rows.first()->isEnabled());
+    QVERIFY(rows.first()->accessibleDescription().isEmpty());
+    list->choose(contacts.at(0).publicKey);
+    QCOMPARE(list->chosen().size(), 1);
+    QCOMPARE(list->chosen().first().name, QStringLiteral("Amina"));
 }
 
 /** An observer sees why they cannot write and whom to ask; the field comes back with the right. */

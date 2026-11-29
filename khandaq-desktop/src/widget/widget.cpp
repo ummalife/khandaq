@@ -1071,6 +1071,8 @@ void Widget::onCoreChanged(Core& core_)
             airLocal->keepContactAddress(address);
         }
     });
+    // KHANDAQ (29.11.2026, inbox #70): which contacts are in our groups already (packet 162).
+    connect(core, &Core::contactGroupKeyKnown, this, &Widget::onContactGroupKeyKnown);
     connect(core, &Core::groupFileReplyReceived, this, &Widget::onGroupFileReplyReceived);
     connect(core, &Core::groupFileReceived, this, &Widget::onGroupFileReceived);
     connect(core, &Core::groupFileSent, this, &Widget::onGroupFileSent);
@@ -2062,6 +2064,12 @@ void Widget::sendOutgoingInvites()
         // A contact removed or a group left takes its invitations along (AirLocal::forget,
         // forgetGroup); one not in the lists yet, or offline, waits.
         if (!frnd || !group || !Status::isOnline(frnd->getStatus())) {
+            continue;
+        }
+        // KHANDAQ (29.11.2026, inbox #70): one in the group by now needs it no more.
+        const QSharedPointer<GroupChatForm> form = groupChatForms.value(group->getPersistentId());
+        if (form && form->isInGroup(frnd->getPublicKey())) {
+            airLocal->dropOutgoingInvite(invite.friendKey, invite.groupKey);
             continue;
         }
         switch (core->inviteToGroup(frnd->getId(), static_cast<int>(group->getId()))) {
@@ -3197,6 +3205,24 @@ void Widget::onGroupInviteAccepted(const GroupInvite& inviteInfo)
         qWarning() << "onGroupInviteAccepted: Unable to accept group invite";
         AirDialog::notice(this, AirStrings::text(AirStrings::Text::ErrorJoinGroupTitle),
                           AirStrings::text(AirStrings::Text::TryAgain));
+    }
+}
+
+void Widget::onContactGroupKeyKnown(const QString& groupKey, const QString& contactKey,
+                                    const QString& memberKey, bool alreadyInNotice)
+{
+    // A contact removed, or a group left, since the packet came keeps nothing: their entries went.
+    const Friend* const frnd = friendList->findFriend(ToxPk(contactKey));
+    if (!airLocal || !frnd
+        || !groupList->findGroup(GroupId(QByteArray::fromHex(groupKey.toLatin1())))) {
+        return;
+    }
+    airLocal->keepContactGroupKey(groupKey, contactKey, memberKey);
+    // They are in: an invitation of ours that waits for them to be online goes
+    // (DESIGN-group-invite-members.md §2).
+    airLocal->dropOutgoingInvite(contactKey, groupKey);
+    if (alreadyInNotice) {
+        GroupChatForm::tellAlreadyMember(airList, frnd->getDisplayedName());
     }
 }
 
@@ -5330,6 +5356,11 @@ void Widget::connectCircleWidget(CircleWidget& circleWidget)
 void Widget::connectFriendWidget(FriendWidget& friendWidget)
 {
     connect(&friendWidget, &FriendWidget::updateFriendActivity, this, &Widget::updateFriendActivity);
+    // KHANDAQ (29.11.2026, inbox #70): "Invite to group" offers no group the contact is in already.
+    friendWidget.setInGroup([this](const Group& group, const ToxPk& friendPk) {
+        const QSharedPointer<GroupChatForm> form = groupChatForms.value(group.getPersistentId());
+        return form && form->isInGroup(friendPk);
+    });
 }
 
 void Widget::registerIpcHandlers()
@@ -5768,6 +5799,12 @@ void Widget::createAirGroup(const QString& name, Air::GroupPrivacy privacy,
 
 void Widget::inviteToGroup(const Group& group, const Friend& frnd)
 {
+    // KHANDAQ (29.11.2026, inbox #70): one in the group already is not invited again.
+    const QSharedPointer<GroupChatForm> form = groupChatForms.value(group.getPersistentId());
+    if (form && form->isInGroup(frnd.getPublicKey())) {
+        GroupChatForm::tellAlreadyMember(airList, frnd.getDisplayedName());
+        return;
+    }
     const Air::InviteTally tally = GroupChatForm::sendInvites(
         *core, airLocal, group.getId(), group.getPersistentId(), {inviteCandidateOf(frnd)});
     GroupChatForm::tellInvites(airList, this, tally);

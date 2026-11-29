@@ -335,6 +335,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airgroupselfname.h
   src/model/air/airhistorysync.cpp
   src/model/air/airhistorysync.h
+  src/model/air/airinvitemembers.cpp
+  src/model/air/airinvitemembers.h
   src/model/air/airlocalstore.cpp
   src/model/air/airlocalstore.h
   src/model/air/airlocation.cpp

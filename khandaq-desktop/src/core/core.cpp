@@ -1131,6 +1131,18 @@ void Core::onGroupInvite(Tox* tox, uint32_t friendId, const uint8_t* inviteData,
     const QString name = ToxString(groupName, groupNameLength).getQString();
     const GroupInvite inviteInfo(friendId, data, name);
     qDebug() << QString("NGC group invite by friend %1 (%2)").arg(friendId).arg(name);
+    // KHANDAQ (29.11.2026, inbox #70): an invitation into a group we are in is dropped, with no
+    // card, no notification and nothing joined: toxcore would hold the group twice, with a new
+    // key of ours (gc_accept_invite does not look, see joinGroupchat). The inviter learns our key
+    // there instead (DESIGN-group-invite-members.md §2). toxcore hands over such an invitation
+    // only for a group it knows by its ID alone (group_not_added and gc_group_known_only_by_id in
+    // Messenger.c), which is no membership yet: that one goes on.
+    const uint32_t memberOf = core->groupWeAreIn(data.left(TOX_GROUP_CHAT_ID_SIZE));
+    if (memberOf != std::numeric_limits<uint32_t>::max()) {
+        qDebug() << "Dropped an NGC group invite into group" << memberOf << "we are in";
+        core->sendGroupKey(friendId, memberOf, Air::GroupKeyReason::AlreadyMember);
+        return;
+    }
     if (core->autoAcceptRequestedGroupInvite(inviteInfo)) {
         return; // we asked for this invite ourselves (friend-assisted join)
     }
@@ -1512,6 +1524,11 @@ void Core::onLosslessPacket(Tox* tox, uint32_t friendId,
     // KHANDAQ (29.11.2026): a friend's whole ID (161), of any shape, stops here too.
     if (Air::isContactIdPacket(data, length)) {
         core->handleContactIdPacket(friendId, data, length);
+        return;
+    }
+    // KHANDAQ (29.11.2026, inbox #70): a contact's key in one of our groups (162), of any shape.
+    if (Air::isGroupKeyPacket(data, length)) {
+        core->handleGroupKeyPacket(friendId, data, length);
         return;
     }
     // KHANDAQ (28.11.2026): the reply a file of the friend was sent as (191), of any shape: the
@@ -3001,6 +3018,11 @@ uint32_t Core::joinGroupchat(const GroupInvite& inviteInfo)
             Tox_Err_Group_State_Queries nameError;
             if (tox_group_get_name_size(tox.get(), existingNum, &nameError) > 0) {
                 // It synced, and holds our place in the group: it opens, as a join by its ID does.
+                // KHANDAQ (29.11.2026, inbox #70): the invitation is not taken, and its sender
+                // learns our key there, as for one that comes into a group we are in.
+                if (groupWeAreIn(chatId) == existingNum) {
+                    sendGroupKey(friendId, existingNum, Air::GroupKeyReason::AlreadyMember);
+                }
                 return joinGroupByChatId(chatId);
             }
             // It never synced, so nothing of it is lost: it is left without a notice, and the
@@ -3064,6 +3086,10 @@ uint32_t Core::joinGroupchat(const GroupInvite& inviteInfo)
     if (!inviteGroupName.isEmpty()) {
         emit groupTitleChanged(static_cast<int>(groupNum), QString(), inviteGroupName);
     }
+    // KHANDAQ (29.11.2026, inbox #70): the contact who invited us learns our key in the group,
+    // which toxcore made before tox_group_invite_accept returned: Join on a card, a contact whose
+    // invitations are taken at once, and the answer to our join by its ID (184) all come here.
+    sendGroupKey(friendId, groupNum, Air::GroupKeyReason::Joined);
     return groupNum;
 }
 
@@ -3636,8 +3662,16 @@ Core::GroupInviteResult Core::inviteToGroup(uint32_t friendId, int groupId)
     Tox_Err_Group_Invite_Friend error;
     tox_group_invite_friend(tox.get(), groupId, friendId, &error);
     switch (error) {
-    case TOX_ERR_GROUP_INVITE_FRIEND_OK:
+    case TOX_ERR_GROUP_INVITE_FRIEND_OK: {
+        // KHANDAQ (29.11.2026, inbox #70): a contact in the group already may answer with why 02,
+        // which the window says while this invitation is fresh (handleGroupKeyPacket).
+        const ToxPk friendPk = getFriendPublicKey(friendId);
+        const QByteArray chatId = groupChatId(tox.get(), static_cast<uint32_t>(groupId));
+        if (!friendPk.isEmpty() && !chatId.isEmpty()) {
+            invitesSent.note(friendPk.getByteArray(), chatId, monotonicMs());
+        }
         return GroupInviteResult::Sent;
+    }
     case TOX_ERR_GROUP_INVITE_FRIEND_INVITE_FAIL:
     case TOX_ERR_GROUP_INVITE_FRIEND_FAIL_SEND:
     case TOX_ERR_GROUP_INVITE_FRIEND_DISCONNECTED:
@@ -5574,4 +5608,79 @@ void Core::handleContactIdPacket(uint32_t friendId, const uint8_t* data, size_t 
         return;
     }
     emit friendAddressKnown(friendId, QString::fromLatin1(address.toHex().toUpper()));
+}
+
+uint32_t Core::groupWeAreIn(const QByteArray& chatId) const
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    if (chatId.size() != TOX_GROUP_CHAT_ID_SIZE) {
+        return std::numeric_limits<uint32_t>::max();
+    }
+    Tox_Err_Group_State_Queries error;
+    const uint32_t groupNumber = tox_group_by_chat_id(
+        tox.get(), reinterpret_cast<const uint8_t*>(chatId.constData()), &error);
+    if (error != TOX_ERR_GROUP_STATE_QUERIES_OK
+        || groupNumber == std::numeric_limits<uint32_t>::max() || ignoresGroup(groupNumber)) {
+        return std::numeric_limits<uint32_t>::max();
+    }
+    // A group has a name once it synced: toxcore makes none without one.
+    Tox_Err_Group_State_Queries nameError;
+    if (tox_group_get_name_size(tox.get(), groupNumber, &nameError) == 0
+        || nameError != TOX_ERR_GROUP_STATE_QUERIES_OK) {
+        return std::numeric_limits<uint32_t>::max();
+    }
+    return groupNumber;
+}
+
+void Core::sendGroupKey(uint32_t friendId, uint32_t groupNumber, Air::GroupKeyReason why)
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    const ToxPk friendPk = getFriendPublicKey(friendId);
+    const QByteArray chatId = groupChatId(tox.get(), groupNumber);
+    const ToxPk selfKey = getGroupSelfPublicKey(static_cast<int>(groupNumber));
+    if (friendPk.isEmpty() || chatId.isEmpty() || selfKey.isEmpty()) {
+        return;
+    }
+    // Once per contact and group in a minute; one toxcore refused is not tried again: the next
+    // invitation asks again.
+    const qint64 now = monotonicMs();
+    if (groupKeysSent.within(friendPk.getByteArray(), chatId, now)) {
+        return;
+    }
+    const QByteArray packet = Air::groupKeyPacket(why, chatId, selfKey.getByteArray());
+    if (packet.isEmpty() || !sendFriendLosslessPacket(friendId, packet)) {
+        qDebug() << "Our key in group" << groupNumber << "did not go to friend" << friendId;
+        return;
+    }
+    groupKeysSent.note(friendPk.getByteArray(), chatId, now);
+}
+
+void Core::handleGroupKeyPacket(uint32_t friendId, const uint8_t* data, size_t length)
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    const ToxPk friendPk = getFriendPublicKey(friendId);
+    const auto selfKeyIn = [this](const QByteArray& chatId) {
+        const uint32_t groupNumber = groupWeAreIn(chatId);
+        return groupNumber == std::numeric_limits<uint32_t>::max()
+                   ? QByteArray()
+                   : getGroupSelfPublicKey(static_cast<int>(groupNumber)).getByteArray();
+    };
+    Air::GroupKeyTold told;
+    if (friendPk.isEmpty()
+        || !Air::readGroupKeyPacket(QByteArray(reinterpret_cast<const char*>(data),
+                                               static_cast<int>(length)),
+                                    selfKeyIn, &told)) {
+        qDebug() << "Dropped a group key packet of" << length << "bytes from friend" << friendId;
+        return;
+    }
+    const bool alreadyInNotice =
+        told.why == Air::GroupKeyReason::AlreadyMember
+        && invitesSent.within(friendPk.getByteArray(), told.chatId, monotonicMs());
+    emit contactGroupKeyKnown(QString::fromLatin1(told.chatId.toHex().toUpper()),
+                              friendPk.toString(),
+                              QString::fromLatin1(told.memberKey.toHex().toUpper()),
+                              alreadyInNotice);
 }

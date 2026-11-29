@@ -2121,6 +2121,21 @@
         <translation>سيتلقى الدعوة عند اتصاله</translation>
     </message>
     <message>
+        <source>already in the group</source>
+        <comment>invitation list: a contact who is in the group already and cannot be chosen</comment>
+        <translation>في المجموعة بالفعل</translation>
+    </message>
+    <message>
+        <source>%1 (already in the group)</source>
+        <comment>contact menu, Invite to group: a group the contact is in already, which cannot be chosen; %1 is the item with the name of the group</comment>
+        <translation>%1 (في المجموعة بالفعل)</translation>
+    </message>
+    <message>
+        <source>«%1» is already in the group</source>
+        <comment>toast after inviting: the contact is in the group already; %1 is the contact&apos;s name</comment>
+        <translation>«%1» في المجموعة بالفعل</translation>
+    </message>
+    <message>
         <source>No contacts yet: add someone first.</source>
         <comment>invitation list without contacts</comment>
         <translation>لا توجد جهات اتصال بعد: أضف شخصًا أولًا.</translation>

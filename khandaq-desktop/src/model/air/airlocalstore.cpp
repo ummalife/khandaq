@@ -91,6 +91,8 @@ const QString nonceField = QStringLiteral("nonce");
 const QString contactField = QStringLiteral("contact");
 const QString contactOffersField = QStringLiteral("contactOffers");
 const QString memberContactsField = QStringLiteral("memberContacts");
+// KHANDAQ (29.11.2026, inbox #70): ContactGroupKey; a desktop of before skips it.
+const QString contactGroupKeysField = QStringLiteral("contactGroupKeys");
 const QString privateEntriesField = QStringLiteral("privateEntries");
 const QString fileRepliesField = QStringLiteral("fileReplies");
 const QString headField = QStringLiteral("head");
@@ -301,6 +303,7 @@ constexpr qint64 LocalStore::outgoingInviteKeepMs;
 constexpr int LocalStore::outgoingInviteLimit;
 constexpr int LocalStore::contactOfferLimit;
 constexpr int LocalStore::memberContactLimit;
+constexpr int LocalStore::contactGroupKeyLimit;
 constexpr int LocalStore::fileReplyLimit;
 constexpr int LocalStore::pendingEditLimit;
 constexpr int LocalStore::knownMemberLimit;
@@ -350,6 +353,12 @@ bool LocalStore::MemberContact::operator==(const MemberContact& other) const
            && memberName == other.memberName;
 }
 
+bool LocalStore::ContactGroupKey::operator==(const ContactGroupKey& other) const
+{
+    return groupKey == other.groupKey && contactKey == other.contactKey
+           && memberKey == other.memberKey;
+}
+
 bool LocalStore::WaitingInvite::isNull() const
 {
     return id.isEmpty();
@@ -396,6 +405,7 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
     relayedOrder.clear();
     offers.clear();
     memberContacts.clear();
+    contactGroupKeys.clear();
     privateEntries.clear();
     privateEntryOrder.clear();
     fileReplies.clear();
@@ -549,6 +559,12 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
         member.address = fields.value(addressField).toString();
         member.memberName = fields.value(memberNameField).toString();
         keepMemberContact(member);
+    }
+    for (const QJsonValue value : root.value(contactGroupKeysField).toArray()) {
+        const QJsonObject fields = value.toObject();
+        keepContactGroupKey(fields.value(groupKeyField).toString(),
+                            fields.value(contactField).toString(),
+                            fields.value(memberKeyField).toString());
     }
     for (const QJsonValue value : root.value(privateEntriesField).toArray()) {
         const QJsonObject fields = value.toObject();
@@ -774,6 +790,17 @@ QByteArray LocalStore::save() const
             memberList.append(fields);
         }
         root.insert(memberContactsField, memberList);
+    }
+    if (!contactGroupKeys.isEmpty()) {
+        QJsonArray keyList;
+        for (const ContactGroupKey& kept : contactGroupKeys) {
+            QJsonObject fields;
+            fields.insert(groupKeyField, kept.groupKey);
+            fields.insert(contactField, kept.contactKey);
+            fields.insert(memberKeyField, kept.memberKey);
+            keyList.append(fields);
+        }
+        root.insert(contactGroupKeysField, keyList);
     }
     if (!privateEntryOrder.isEmpty()) {
         QJsonArray entryList;
@@ -1031,6 +1058,16 @@ bool LocalStore::forget(const QString& publicKey)
                                         }),
                          memberContacts.end());
     changed = changed || memberContacts.size() != membersBefore;
+    // KHANDAQ (29.11.2026, inbox #70): and the keys a removed contact or the members of a group
+    // left told us.
+    const int keysBefore = contactGroupKeys.size();
+    contactGroupKeys.erase(std::remove_if(contactGroupKeys.begin(), contactGroupKeys.end(),
+                                          [&inviter](const ContactGroupKey& kept) {
+                                              return kept.groupKey == inviter
+                                                     || kept.contactKey == inviter;
+                                          }),
+                           contactGroupKeys.end());
+    changed = changed || contactGroupKeys.size() != keysBefore;
     // The marks of the conversation go with it; dropPrefix runs for every list in any case.
     const QString conversation = entryKeyPrefix(publicKey);
     changed = dropPrefix(entries, entryOrder, conversation) || changed;
@@ -1644,6 +1681,47 @@ bool LocalStore::keepMemberContact(const MemberContact& member)
     memberContacts.append(kept);
     while (memberContacts.size() > memberContactLimit) {
         memberContacts.removeFirst();
+    }
+    return true;
+}
+
+QString LocalStore::contactGroupKey(const QString& groupKey, const QString& contactKey) const
+{
+    const QString group = normalizedKey(groupKey);
+    const QString contact = normalizedKey(contactKey);
+    for (const ContactGroupKey& kept : contactGroupKeys) {
+        if (kept.groupKey == group && kept.contactKey == contact) {
+            return kept.memberKey;
+        }
+    }
+    return QString();
+}
+
+bool LocalStore::keepContactGroupKey(const QString& groupKey, const QString& contactKey,
+                                     const QString& memberKey)
+{
+    ContactGroupKey kept;
+    kept.groupKey = normalizedKey(groupKey);
+    kept.contactKey = normalizedKey(contactKey);
+    kept.memberKey = normalizedKey(memberKey);
+    if (!isPublicKey(kept.groupKey) || !isPublicKey(kept.contactKey)
+        || !isPublicKey(kept.memberKey)) {
+        return false;
+    }
+    const auto same = std::find_if(contactGroupKeys.begin(), contactGroupKeys.end(),
+                                   [&kept](const ContactGroupKey& earlier) {
+                                       return earlier.groupKey == kept.groupKey
+                                              && earlier.contactKey == kept.contactKey;
+                                   });
+    if (same != contactGroupKeys.end()) {
+        if (*same == kept) {
+            return false;
+        }
+        contactGroupKeys.erase(same);
+    }
+    contactGroupKeys.append(kept);
+    while (contactGroupKeys.size() > contactGroupKeyLimit) {
+        contactGroupKeys.removeFirst();
     }
     return true;
 }

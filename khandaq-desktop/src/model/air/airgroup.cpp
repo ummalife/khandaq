@@ -350,13 +350,13 @@ int groupNameOverflow(const QString& text)
 
 bool InviteCandidate::canInvite() const
 {
-    return friendId >= 0;
+    return friendId >= 0 && !alreadyMember;
 }
 
 bool InviteCandidate::operator==(const InviteCandidate& other) const
 {
     return friendId == other.friendId && publicKey == other.publicKey && name == other.name
-           && online == other.online;
+           && online == other.online && alreadyMember == other.alreadyMember;
 }
 
 QVector<InviteCandidate> arrangedInvites(QVector<InviteCandidate> candidates, const QString& query)

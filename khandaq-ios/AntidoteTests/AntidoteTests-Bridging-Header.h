@@ -140,6 +140,21 @@
 - (void)handleIncomingPrivatePacketWithGroupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId data:(NSData *)data;
 @end
 
+// 29.11.2026 (owner: the files sent from the desktop did not reach the phones of a group): the receiver of the group
+// files, handed the packets a desktop sends as toxcore hands them over. objcTox is unchanged by these declarations.
+@interface OCTNgcGroupFileTransfer : NSObject
+@property (atomic, copy, nullable) BOOL (^sendPrivatePacketBlock)(uint32_t groupNumber, uint32_t peerId, NSData *_Nonnull packet, NSError *_Nullable *_Nullable error);
+- (nonnull instancetype)initWithSendPacketBlock:(nonnull BOOL (^)(uint32_t groupNumber, NSData *_Nonnull packet, NSError *_Nullable *_Nullable error))sendPacketBlock
+                         incomingFilesDirectory:(nonnull NSString *_Nonnull (^)(uint32_t groupNumber))incomingFilesDirectoryBlock
+                             incomingBeginBlock:(nullable void (^)(uint32_t groupNumber, uint32_t peerId, NSString *_Nullable senderPublicKeyHex, NSString *_Nonnull fileName, NSString *_Nonnull filePath, uint64_t fileSize, NSString *_Nonnull msgIdHex))incomingBeginBlock
+                          incomingCompleteBlock:(nonnull void (^)(uint32_t groupNumber, uint32_t peerId, NSString *_Nullable senderPublicKeyHex, NSString *_Nonnull fileName, NSString *_Nonnull filePath, uint64_t fileSize, NSString *_Nonnull msgIdHex))incomingCompleteBlock
+                          transferProgressBlock:(nullable void (^)(uint32_t groupNumber, NSString *_Nonnull msgIdHex, float progress))transferProgressBlock;
+- (void)handleIncomingPacketWithGroupNumber:(uint32_t)groupNumber
+                                     peerId:(uint32_t)peerId
+                           peerPublicKeyHex:(nullable NSString *)peerPublicKeyHex
+                                       data:(nonnull NSData *)data;
+@end
+
 // 26.11.2026 (DESIGN-group-contacts-private-mentions.md): the offers of the member-to-contact exchange, which the
 // accept over the group and the contact request with the offer's nonce each take, only one of them. objcTox is
 // unchanged by these declarations.

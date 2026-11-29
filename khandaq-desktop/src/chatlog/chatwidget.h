@@ -367,6 +367,11 @@ private:
     /** applyEntryFlags(), then lays out again what moved. */
     void refreshEntries();
     bool shouldRenderMessage(ChatLogIdx idx) const;
+    /**
+     * KHANDAQ (29.11.2026, inbox #66): the first entry the view draws by itself: the first of the
+     * log, or the first after the clear that cleared the view (clearedEnd).
+     */
+    ChatLogIdx windowFloor() const;
     void disableSearchText();
     /** The index of the entry a rendered line shows; false for a line of no entry (a day mark). */
     bool idxOfLine(const ChatLine::Ptr& line, ChatLogIdx& idx) const;
@@ -508,6 +513,11 @@ private:
     ToxPk groupSelfKey;
     /** The end of the log as the transcript heard of it: an entry told of past it is new. */
     ChatLogIdx seenEnd{0};
+    /**
+     * KHANDAQ (29.11.2026, inbox #66): the end of the log when the view was last cleared (clear());
+     * 0 while it was not, or once a jump went back before it (reachIdx).
+     */
+    ChatLogIdx clearedEnd{0};
     /** A left press landed on a name that opens a menu: a release on it, without a drag, opens it. */
     bool authorPressed = false;
     ChatLogIdx pressedAuthor{0};

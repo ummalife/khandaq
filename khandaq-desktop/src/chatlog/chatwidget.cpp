@@ -1174,6 +1174,9 @@ void ChatWidget::clear()
     dropUnreadMark();
     closeTrail();
     quotesDeleted.clear();
+    // KHANDAQ (29.11.2026, inbox #66): and what it showed stays away until a jump asks for it
+    // (windowFloor).
+    clearedEnd = chatLog.getNextIdx();
 
     QVector<ChatLine::Ptr> savedLines;
 
@@ -1694,6 +1697,9 @@ void ChatWidget::renderMessages(ChatLogIdx begin, ChatLogIdx end)
 
 void ChatWidget::setRenderedWindowStart(ChatLogIdx begin)
 {
+    // KHANDAQ (29.11.2026, inbox #66): no window reaches back over what the view was cleared of.
+    begin = std::max(begin, windowFloor());
+
     // End of the window is pre-determined as a hardcoded window size relative
     // to the start
     auto end = clampedAdd(begin, maxWindowSize, chatLog);
@@ -1790,9 +1796,15 @@ void ChatWidget::onScrollValueChanged(int value)
 
     if (value == verticalScrollBar()->minimum())
     {
-        auto idx = clampedAdd(chatLineStorage->firstIdx(), -static_cast<int>(windowChunkSize), chatLog);
+        // KHANDAQ (29.11.2026, inbox #66): the top of a cleared view draws nothing from before the
+        // clear. The bar comes to it by itself whenever the lines or the view change height, as
+        // when the person comes online and the tray of waiting messages goes; a line kept by the
+        // clear (an active file) may stand before it.
+        auto idx = std::max(clampedAdd(chatLineStorage->firstIdx(),
+                                       -static_cast<int>(windowChunkSize), chatLog),
+                            windowFloor());
 
-        if (idx != chatLineStorage->firstIdx()) {
+        if (idx < chatLineStorage->firstIdx()) {
             auto currentTop = (*chatLineStorage)[chatLineStorage->firstIdx()];
 
             renderCompletionFns.push_back([this, currentTop] {
@@ -2486,10 +2498,17 @@ bool ChatWidget::isCaptionOf(ChatLogIdx fileIdx, ChatLogIdx idx) const
 
 bool ChatWidget::shouldRenderMessage(ChatLogIdx idx) const
 {
-    return chatLineStorage->contains(idx) ||
-        (
-            chatLineStorage->contains(idx - 1) && idx + 1 == chatLog.getNextIdx()
-        ) || chatLineStorage->empty();
+    // KHANDAQ (29.11.2026, inbox #66): an entry the view was cleared of is not drawn by a change to
+    // it (a receipt, an edit, a reaction), into an empty view either.
+    return chatLineStorage->contains(idx)
+           || (idx >= windowFloor()
+               && ((chatLineStorage->contains(idx - 1) && idx + 1 == chatLog.getNextIdx())
+                   || chatLineStorage->empty()));
+}
+
+ChatLogIdx ChatWidget::windowFloor() const
+{
+    return std::max(chatLog.getFirstIdx(), clearedEnd);
 }
 
 void ChatWidget::disableSearchText()
@@ -2528,6 +2547,12 @@ void ChatWidget::reachIdx(ChatLogIdx idx, const std::function<void(const ChatLin
     if (chatLineStorage->contains(idx)) {
         then((*chatLineStorage)[idx]);
         return;
+    }
+
+    // KHANDAQ (29.11.2026, inbox #66): a jump to an entry the view was cleared of (a search, a
+    // date, a quote) brings the history back: the view is a whole transcript again.
+    if (idx < clearedEnd) {
+        clearedEnd = ChatLogIdx(0);
     }
 
     // If the requested idx is not currently rendered we need to request a
@@ -2572,8 +2597,7 @@ void ChatWidget::showEntry(ChatLogIdx idx)
     // first.
     updateSceneRect();
     const qreal middle = middleOf(*(*chatLineStorage)[idx]);
-    if (middle < verticalScrollBar()->minimum()
-        && chatLineStorage->firstIdx() > chatLog.getFirstIdx()) {
+    if (middle < verticalScrollBar()->minimum() && chatLineStorage->firstIdx() > windowFloor()) {
         afterRender(idx, show);
         setRenderedWindowStart(clampedAdd(chatLineStorage->firstIdx(),
                                           -static_cast<int>(windowChunkSize), chatLog));
@@ -3034,6 +3058,11 @@ void ChatWidget::markUnread(int count, const QDateTime& since)
     dropUnreadMark();
     ChatLogIdx idx{0};
     if (!firstUnreadIdx(chatLog, core.getSelfPublicKey(), groupSelfKey, count, since, &idx)) {
+        return;
+    }
+    // KHANDAQ (29.11.2026, inbox #66): no mark over an entry the view was cleared of: it would draw
+    // the entries before the clear again.
+    if (idx < windowFloor()) {
         return;
     }
     unreadIdx = idx;

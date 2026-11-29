@@ -69,6 +69,7 @@
 #include <QVBoxLayout>
 #include <QtTest/QtTest>
 
+#include <algorithm>
 #include <memory>
 #include <tuple>
 
@@ -283,6 +284,12 @@ private slots:
     void theRoundButtonCoversNoEntryAtTheEnd();
     void aReplyDeletedOnTheWayBackLeavesTheWayToTheEnd();
     void theRoundButtonIsNamedInRussian();
+
+    // A transcript cleared of its entries (inbox #66).
+    void aClearedTranscriptStaysClearedAsItsViewChangesHeight();
+    void theBarAtTheTopOfAClearedTranscriptDrawsNothingFromBefore();
+    void noUnreadMarkReachesBackOverTheClear();
+    void aJumpToAnEntryClearedAwayBringsTheHistoryBack();
     void screenshots();
 
 private:
@@ -295,6 +302,13 @@ private:
     void open(Qt::LayoutDirection direction = Qt::LeftToRight);
     /** The transcript of log, its last 100 entries drawn, at its foot: "The newest words.". */
     void showLog(Qt::LayoutDirection direction);
+    /**
+     * What Clear displayed messages does to the transcript open made (GenericChatForm::
+     * clearChatArea): the view goes empty and the log tells of it.
+     */
+    void clearAsTheMenuDoes();
+    /** Whether the view draws an entry of those before the clear of clearAsTheMenuDoes. */
+    bool drawsAnyClearedEntry() const;
     /** The round button over the foot of the view that goes back from a quote. */
     QAbstractButton* trailButton() const;
     /** Waits until the view lays its lines out no more: it does so on a timer. */
@@ -1873,6 +1887,146 @@ void TestChatQuoteJump::theRoundButtonIsNamedInRussian()
     QCoreApplication::removeTranslator(&russian);
     QCOMPARE(back, QStringLiteral("Назад к ответу"));
     QCOMPARE(latest, QStringLiteral("К последним сообщениям"));
+}
+
+void TestChatQuoteJump::clearAsTheMenuDoes()
+{
+    view->clear();
+    SystemMessage cleared;
+    cleared.messageType = SystemMessageType::cleared;
+    cleared.timestamp = QDateTime::fromMSecsSinceEpoch(timeOf(115));
+    log->addSystemMessage(cleared);
+    settle();
+    QVERIFY(!drawsAnyClearedEntry());
+}
+
+bool TestChatQuoteJump::drawsAnyClearedEntry() const
+{
+    const QStringList words{QStringLiteral("Words of entry 0."),
+                            QStringLiteral("Words of entry 59."),
+                            QStringLiteral("Words of entry 108."),
+                            QStringLiteral("Words of entry 109."),
+                            QStringLiteral("Fine by me."),
+                            QStringLiteral("Do you remember?"),
+                            QStringLiteral("What typo?"),
+                            QStringLiteral("The newest words.")};
+    return std::any_of(words.begin(), words.end(),
+                       [this](const QString& entry) { return bool(lineSaying(entry)); });
+}
+
+/**
+ * KHANDAQ (29.11.2026, inbox #66): what Clear displayed messages cleared away stays away as the
+ * view changes height, which brings its bar to the top by itself: when the person comes online
+ * the tray of their waiting messages goes, and their messages come.
+ */
+void TestChatQuoteJump::aClearedTranscriptStaysClearedAsItsViewChangesHeight()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    clearAsTheMenuDoes();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    for (int i = 0; i < 8; ++i) {
+        received(*log, person, QStringLiteral("After the clear %1.").arg(i), timeOf(116 + i));
+    }
+    settle();
+    QCOMPARE(view->verticalScrollBar()->maximum(), 0);
+    // Lower than its lines, the bar off the top; then as high as before, the bar at the top.
+    host->resize(560, 160);
+    settle();
+    QVERIFY(view->verticalScrollBar()->maximum() > 0);
+    QVERIFY(view->verticalScrollBar()->value() > 0);
+    host->resize(560, 480);
+    settle();
+    view->setPersonOnline(false);
+    view->setPersonOnline(true);
+    received(*log, person, QStringLiteral("I am online again."), timeOf(124));
+    settle();
+    QVERIFY(lineSaying(QStringLiteral("After the clear 0.")));
+    QVERIFY(lineSaying(QStringLiteral("I am online again.")));
+    QVERIFY(!drawsAnyClearedEntry());
+}
+
+/** KHANDAQ (29.11.2026, inbox #66): the bar at the top draws what came after the clear only. */
+void TestChatQuoteJump::theBarAtTheTopOfAClearedTranscriptDrawsNothingFromBefore()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    clearAsTheMenuDoes();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    for (int i = 0; i < 30; ++i) {
+        received(*log, person, QStringLiteral("After the clear %1.").arg(i), timeOf(116 + i));
+    }
+    settle();
+    QVERIFY(view->verticalScrollBar()->maximum() > 0);
+    view->verticalScrollBar()->setValue(view->verticalScrollBar()->minimum());
+    settle();
+    QVERIFY(lineSaying(QStringLiteral("After the clear 0.")));
+    QVERIFY(lineSaying(QStringLiteral("After the clear 29.")));
+    QVERIFY(!drawsAnyClearedEntry());
+}
+
+/**
+ * KHANDAQ (29.11.2026, inbox #66): "Unread messages" that would stand over an entry cleared away
+ * does not draw the entries before the clear again.
+ */
+void TestChatQuoteJump::noUnreadMarkReachesBackOverTheClear()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    clearAsTheMenuDoes();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    received(*log, person, QStringLiteral("One more word."), timeOf(116));
+    settle();
+    // Three of theirs unread: the newest, then "Do you remember?" and the 108th, cleared away.
+    view->markUnread(3, QDateTime());
+    settle();
+    QVERIFY(lineSaying(QStringLiteral("One more word.")));
+    QVERIFY(!drawsAnyClearedEntry());
+}
+
+/**
+ * KHANDAQ (29.11.2026, inbox #66): a jump to an entry cleared away (a search, a date, a quote)
+ * draws it and the history around it again.
+ */
+void TestChatQuoteJump::aJumpToAnEntryClearedAwayBringsTheHistoryBack()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    clearAsTheMenuDoes();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    view->jumpToIdx(ChatLogIdx(14));
+    QTRY_VERIFY(lineSaying(QStringLiteral("The meeting moved to six.")));
+    settle();
+    QVERIFY(lineSaying(QStringLiteral("Words of entry 15.")));
+    QVERIFY(drawsAnyClearedEntry());
 }
 
 /**

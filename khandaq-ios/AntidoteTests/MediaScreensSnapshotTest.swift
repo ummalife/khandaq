@@ -16,6 +16,7 @@ class MediaScreensSnapshotTest: SnapshotBaseTest {
     private var window: UIWindow?
 
     override func tearDown() {
+        window?.endEditing(true)
         window?.isHidden = true
         window = nil
         super.tearDown()
@@ -95,6 +96,39 @@ class MediaScreensSnapshotTest: SnapshotBaseTest {
         let send = try XCTUnwrap(controller.view.buttons.first { $0.accessibilityIdentifier == "media.preview.send" })
         send.sendActions(for: .touchUpInside)
         XCTAssertEqual(delegate.caption, "And now with a caption", "Send handed over another caption")
+    }
+
+    /// KHANDAQ (inbox #49): the caption stands 12 pt over the keyboard, as the field of a chat does, and 12 pt over
+    /// the home indicator once the keyboard is down, with the bar down to the bottom of the screen. The bar stood on
+    /// the keyboard with the room of the home indicator still under the caption: a dark band of 46 pt.
+    func testTheCaptionStandsOnTheKeyboardWithNoBandUnderIt() throws {
+        let controller = MediaSendPreviewController(items: [.image(MediaScreensSnapshotTest.photo(), fileName: "north-exit.jpg")])
+        let screen = try hostOnScreen(controller)
+        let caption = try XCTUnwrap(controller.view.textViews.first)
+        let bar = try XCTUnwrap(caption.superview)
+        var keyboard = CGRect.null
+        let shown = XCTNSNotificationExpectation(name: NSNotification.Name.UIKeyboardDidShow)
+        shown.handler = { notification in
+            keyboard = (notification.userInfo?[UIKeyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue ?? .null
+            return true
+        }
+        XCTAssertTrue(caption.becomeFirstResponder(), "the caption takes no typing")
+        guard XCTWaiter.wait(for: [shown], timeout: 20) == .completed else {
+            throw XCTSkip("the keyboard did not come up in 20 s; it does not while a hardware keyboard is connected")
+        }
+        controller.view.layoutIfNeeded()
+        XCTAssertEqual(keyboard.minY - caption.convert(caption.bounds, to: nil).maxY, 12, accuracy: 0.5,
+                       "the caption does not stand on the keyboard")
+
+        let hidden = XCTNSNotificationExpectation(name: NSNotification.Name.UIKeyboardDidHide)
+        controller.view.endEditing(true)
+        wait(for: [hidden], timeout: 20)
+        controller.view.layoutIfNeeded()
+        let overTheHomeIndicator = screen.bounds.maxY - screen.safeAreaInsets.bottom
+        XCTAssertEqual(overTheHomeIndicator - caption.convert(caption.bounds, to: nil).maxY, 12, accuracy: 0.5,
+                       "the caption does not stand over the home indicator")
+        XCTAssertEqual(bar.convert(bar.bounds, to: nil).maxY, screen.bounds.maxY, accuracy: 0.5,
+                       "the bar does not reach the bottom of the screen")
     }
 
     /// No snapshot: the gallery's date follows the app language and the time zone of the machine.
@@ -329,6 +363,19 @@ class MediaScreensSnapshotTest: SnapshotBaseTest {
         controller.view.setNeedsLayout()
         controller.view.layoutIfNeeded()
         self.window = window
+    }
+
+    /// On the screen of the app, over what it shows: the keyboard comes up only for a window there.
+    private func hostOnScreen(_ controller: UIViewController) throws -> UIWindow {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                  "the app has no scene")
+        let window = UIWindow(windowScene: scene)
+        window.windowLevel = UIWindowLevelNormal + 1
+        window.rootViewController = controller
+        window.makeKeyAndVisible()
+        controller.view.layoutIfNeeded()
+        self.window = window
+        return window
     }
 
     /// A plain picture with a horizon, the same on every run.

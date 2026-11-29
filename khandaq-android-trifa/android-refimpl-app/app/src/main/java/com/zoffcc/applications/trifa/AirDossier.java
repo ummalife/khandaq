@@ -44,7 +44,8 @@ final class AirDossier
 
         void onDossierUnverify();
 
-        void onDossierCopyKey();
+        /** KHANDAQ (29.11.2026): "Copy ID" or "Copy key", as {@link Content#copyLabel} says. */
+        void onDossierCopy();
 
         void onDossierShowQr();
 
@@ -78,12 +79,16 @@ final class AirDossier
         final String verification;
         final boolean verified;
         final String key;
+        /** KHANDAQ (29.11.2026): "Copy ID" once their whole ID is known, "Copy key" until then. */
+        final String copyLabel;
+        /** The line beside "Copy key": their whole ID comes when they are online with an up-to-date Khandaq. */
+        final boolean idLater;
 
         Content(final String name, final String statusLines, final int tone, final ChatBubbleUiHelper.AvatarMeta photo,
                 final AirConversationModel.LinkState link, final String linkText,
                 final AirConversationModel.DayStrip strip, final boolean nowOnline, final String stripSpoken,
                 final String best, final String notifications, final boolean muted, final String verification,
-                final boolean verified, final String key)
+                final boolean verified, final String key, final String copyLabel, final boolean idLater)
         {
             this.name = name == null ? "" : name;
             this.statusLines = statusLines == null ? "" : statusLines;
@@ -101,6 +106,8 @@ final class AirDossier
             this.verification = verification;
             this.verified = verified;
             this.key = key == null ? "" : key;
+            this.copyLabel = copyLabel == null ? "" : copyLabel;
+            this.idLater = idLater;
         }
     }
 
@@ -136,6 +143,8 @@ final class AirDossier
     private final TextView key;
     private final LinearLayout keyButtons;
     private final View copy;
+    private final TextView copyLabel;
+    private final TextView copyNote;
     private final View qr;
     private final LinearLayout danger;
     private final View block;
@@ -181,6 +190,8 @@ final class AirDossier
         key = activity.findViewById(R.id.air_dossier_key);
         keyButtons = activity.findViewById(R.id.air_dossier_key_buttons);
         copy = activity.findViewById(R.id.air_dossier_copy);
+        copyLabel = activity.findViewById(R.id.air_dossier_copy_label);
+        copyNote = activity.findViewById(R.id.air_dossier_copy_note);
         qr = activity.findViewById(R.id.air_dossier_qr);
         danger = activity.findViewById(R.id.air_dossier_danger);
         block = activity.findViewById(R.id.air_dossier_block);
@@ -198,7 +209,7 @@ final class AirDossier
         rename.setOnClickListener(v -> listener.onDossierRename());
         verify.setOnClickListener(v -> listener.onDossierVerify());
         unverify.setOnClickListener(v -> listener.onDossierUnverify());
-        copy.setOnClickListener(v -> listener.onDossierCopyKey());
+        copy.setOnClickListener(v -> listener.onDossierCopy());
         qr.setOnClickListener(v -> listener.onDossierShowQr());
         activity.findViewById(R.id.air_dossier_files).setOnClickListener(v -> listener.onDossierFiles());
         block.setOnClickListener(v -> listener.onDossierBlock());
@@ -295,6 +306,11 @@ final class AirDossier
         key.setText(AirConversationModel.keyLines(content.key, 4));
         key.setContentDescription(context.getString(R.string.air_dossier_key_title) + ": "
                                   + TextUtils.join(" ", AirConversationModel.keyGroups(content.key)));
+        if (!content.copyLabel.isEmpty() && !TextUtils.equals(copyLabel.getText(), content.copyLabel))
+        {
+            copyLabel.setText(content.copyLabel);
+        }
+        copyNote.setVisibility(content.idLater ? View.VISIBLE : View.GONE);
         applyTextScale();
     }
 

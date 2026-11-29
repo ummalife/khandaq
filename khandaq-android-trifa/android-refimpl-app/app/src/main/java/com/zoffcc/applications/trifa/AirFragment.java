@@ -835,7 +835,13 @@ public class AirFragment extends Fragment
         final String title = member.groupName.isEmpty()
                              ? member.name
                              : getString(R.string.air_cmd_member_format, member.name, member.groupName);
-        memberKeyRow.showPerson(member.memberKey, member.name, title, getString(R.string.air_nc_send_member_request));
+        // KHANDAQ (29.11.2026): while an offer of ours waits for them, the row says when it goes
+        // (DESIGN-contact-ids.md §3).
+        final String note = member.waiting
+                            ? getString(R.string.air_group_contact_waiting_format, member.name,
+                                        GroupContactExchange.groupLabel(member.groupId, member.groupName))
+                            : getString(R.string.air_nc_send_member_request);
+        memberKeyRow.showPerson(member.memberKey, member.name, title, note);
     }
 
     /** The tap on the member row: the offer goes to them over the group, and the toast says how it went. */
@@ -848,9 +854,11 @@ public class AirFragment extends Fragment
         {
             return;
         }
-        final boolean sent = GroupContactExchange.offer(context, member.groupId, member.memberKey, member.name,
-                                                        (text, failed) -> AirToast.show(root, text));
-        if (sent && command != null)
+        final GroupContactExchange.Offered offered =
+                GroupContactExchange.offer(context, member.groupId, member.memberKey, member.name,
+                                           (text, failed) -> AirToast.show(root, text));
+        // Sent, or waiting for them in the group (DESIGN-contact-ids.md §3): the line is done either way.
+        if (offered != GroupContactExchange.Offered.FAILED && command != null)
         {
             command.setText("");
             command.clearFocus();

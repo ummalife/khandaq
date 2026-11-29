@@ -4105,6 +4105,15 @@ public class HelperGeneric
         // Log.i(TAG, "generated NOSPAM=" + new_nospam);
         MainActivity.tox_self_set_nospam(new_nospam);
         update_savedata_file_wrapper(); // set new random nospam
+        // KHANDAQ (29.11.2026): the ID kept since the start holds the old antispam, and New contact shows and copies
+        // ours from it. The contacts online now get the new ID at once (161, DESIGN-contact-ids.md), the others
+        // when they come online.
+        final String new_toxid = MainActivity.get_my_toxid();
+        if (new_toxid != null)
+        {
+            TRIFAGlobals.global_my_toxid = new_toxid;
+        }
+        ContactIds.antispamChanged();
 
         try
         {

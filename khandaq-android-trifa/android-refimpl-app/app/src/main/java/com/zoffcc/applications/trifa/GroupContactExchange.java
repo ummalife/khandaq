@@ -4,28 +4,31 @@ import android.content.Context;
 import android.text.TextUtils;
 import android.util.Log;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.zoffcc.applications.sorm.FriendList;
 import com.zoffcc.applications.sorm.GroupDB;
+import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.GroupPeerDB;
+import com.zoffcc.applications.sorm.TRIFADatabaseGlobalsNew;
 
 import org.khandaq.messenger.R;
 
 import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import androidx.annotation.Nullable;
 
-import static com.zoffcc.applications.trifa.HelperGeneric.del_g_opts;
-import static com.zoffcc.applications.trifa.HelperGeneric.get_g_opts;
-import static com.zoffcc.applications.trifa.HelperGeneric.set_g_opts;
 import static com.zoffcc.applications.trifa.HelperGroup.get_group_peernum_from_peer_pubkey;
 import static com.zoffcc.applications.trifa.HelperGroup.is_ngc_custom_packet_send_ok;
 import static com.zoffcc.applications.trifa.HelperGroup.tox_group_by_groupid__wrapper;
@@ -43,6 +46,10 @@ import static com.zoffcc.applications.trifa.TrifaToxService.orma;
  * Whichever of the two reaches us first adds them without asking again: we asked first. Declining sends
  * nothing, as with any request.
  * <p>
+ * KHANDAQ (29.11.2026, DESIGN-contact-ids.md §3): an offer to a member who is not online in the group waits for
+ * them there, marked waiting, and goes by itself the first time they are online in it: the group's waiting offers
+ * are tried whenever its member list changes and when we join it.
+ * <p>
  * Both sides keep which contact stands behind the member, so the member's sheet offers the conversation
  * and copies their real ID. Everything is kept in the encrypted database (g_opts).
  */
@@ -50,30 +57,49 @@ final class GroupContactExchange
 {
     private static final String TAG = "trifa.GroupContacts";
 
-    /** An offer nobody answered is forgotten after thirty days. */
+    /**
+     * An offer nobody answered is forgotten after thirty days: a waiting one from when it was made, a pending one
+     * from when it went.
+     */
     static final long OFFER_LIFETIME_MS = 30L * 24L * 60L * 60L * 1000L;
     /** A second offer from the same member within a minute is dropped. */
     static final long REPEAT_OFFER_MS = 60L * 1000L;
+    /** A group without a name goes by the start of its id in the words of a waiting offer, as in the chat list. */
+    private static final int GROUP_ID_SHOWN = 8;
 
     private static final String OFFER_KEY = "kq_group_contact_offer:";
     private static final String OFFER_TO_MEMBER_KEY = "kq_group_contact_offer_to:";
     private static final String MEMBER_KEY = "kq_group_contact_member:";
+    /** The nonces of a group's waiting offers, a JSON array: they are tried without reading every offer. */
+    private static final String WAITING_KEY = "kq_group_contact_waiting:";
+    /** keyLike pattern of the rows of MEMBER_KEY: its "_" escaped, as LIKE reads it as any character. */
+    private static final String MEMBER_LIKE = "kq\\_group\\_contact\\_member:%";
 
     private static final String FIELD_GROUP = "group";
     private static final String FIELD_MEMBER = "member";
     private static final String FIELD_NAME = "name";
     private static final String FIELD_AT = "at";
+    private static final String FIELD_WAITING = "waiting";
     private static final String FIELD_ADDRESS = "address";
     private static final String FIELD_KEY = "key";
 
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final Map<String, Long> LAST_OFFER_FROM = new ConcurrentHashMap<>();
+    /** Whether the IDs the exchange kept before contacts' IDs were (29.11.2026) are contacts' IDs now, this run. */
+    private static final AtomicBoolean ADOPTED = new AtomicBoolean(false);
     /**
      * toxcore's callbacks hand us the packets and the requests; adding a contact or answering goes on here,
-     * after the callback returned, as add_friend_to_system does for the same reason.
+     * after the callback returned, as add_friend_to_system does for the same reason. The waiting offers are
+     * tried here too.
      */
     private static final ExecutorService WORK = Executors.newSingleThreadExecutor(
             r -> new Thread(r, "kq-group-contacts"));
+
+    /** The profile's rows. Not final only so that a unit test, which has no database, can put rows of its own here. */
+    static volatile GroupMessageTombstones.Rows ROWS = HelperMessageDelete.G_OPTS_ROWS;
+
+    /** What an offer asks toxcore. Not final only so that a unit test, which has no toxcore, can answer instead. */
+    static volatile Groups GROUPS = new NativeGroups();
 
     private GroupContactExchange()
     {
@@ -85,56 +111,237 @@ final class GroupContactExchange
         void say(CharSequence text, boolean failed);
     }
 
+    /** What an offer asks toxcore. */
+    interface Groups
+    {
+        /** Our own address now (tox_self_get_address), or null while Tox is not up. */
+        @Nullable
+        String ownAddress();
+
+        /** The group's number, or -1 while we are not in it. */
+        long groupNumber(String groupId);
+
+        /** The member's peer number while they are online in the group, else -1. */
+        long onlinePeer(long groupNum, String groupId, String memberKey);
+
+        /** A lossless private packet to the member: true when toxcore took it. */
+        boolean send(long groupNum, long peerId, byte[] packet);
+    }
+
+    /** What became of an offer: it went, it waits until the member is online in the group, or it failed. */
+    enum Offered
+    {
+        SENT, WAITING, FAILED
+    }
+
     // ---- the one who asks ----
 
-    /** "Add to contacts" on a member: the offer goes to them now, or the words why it cannot. True when sent. */
-    static boolean offer(final Context context, final String groupId, final String memberKey,
+    /**
+     * "Add to contacts" on a member: the offer goes to them now while they are online in the group, and waits for
+     * them there otherwise. {@code say} gets the words of what became of it.
+     */
+    static Offered offer(final Context context, final String groupId, final String memberKey,
                          final String memberName, final Say say)
     {
         final String gid = groupId.toLowerCase(Locale.ROOT);
-        final String member = memberKey.toUpperCase(Locale.ROOT);
         final String name = TextUtils.isEmpty(memberName) ? context.getString(R.string.group_peer_unknown) : memberName;
         if (!HelperFriend.is_tox_profile_ready())
         {
             say.say(context.getString(R.string.add_friend_failed_not_ready), true);
-            return false;
+            return Offered.FAILED;
         }
-        final byte[] address = GroupContactPackets.fromHex(ownAddress(), GroupContactPackets.ADDRESS_BYTES);
-        final long groupNum = tox_group_by_groupid__wrapper(gid);
-        final long peerId = groupNum < 0 ? -1 : get_group_peernum_from_peer_pubkey(gid, member);
-        if (address == null || groupNum < 0)
+        final Offered offered = offer(gid, memberKey, name, System.currentTimeMillis());
+        switch (offered)
         {
-            say.say(context.getString(R.string.air_group_contact_failed), true);
-            return false;
+            case SENT:
+                say.say(context.getString(R.string.air_group_contact_sent_format, name), false);
+                break;
+            case WAITING:
+                say.say(context.getString(R.string.air_group_contact_waiting_format, name,
+                                          groupLabel(gid, groupName(gid))), false);
+                break;
+            default:
+                say.say(context.getString(R.string.air_group_contact_failed), true);
+                break;
         }
-        if (peerId < 0 || MainActivity.tox_group_peer_get_connection_status(groupNum, peerId)
-                          == ToxVars.TOX_CONNECTION.TOX_CONNECTION_NONE.value)
+        return offered;
+    }
+
+    /**
+     * The offer itself, made at {@code now}: sent while the member is online in the group, kept waiting for them
+     * when they are not online there or not in it now. It replaces an earlier offer to them either way.
+     */
+    static Offered offer(final String groupId, final String memberKey, final String name, final long now)
+    {
+        final String gid = groupId.toLowerCase(Locale.ROOT);
+        final String member = memberKey.toUpperCase(Locale.ROOT);
+        final Groups groups = GROUPS;
+        final byte[] address = ownAddress(groups);
+        final long groupNum = groups.groupNumber(gid);
+        if (address == null || groupNum < 0 || !ROWS.ready())
         {
-            say.say(context.getString(R.string.air_group_contact_offline_format, name), false);
-            return false;
+            return Offered.FAILED;
         }
         final byte[] nonce = new byte[GroupContactPackets.NONCE_BYTES];
         RANDOM.nextBytes(nonce);
-        final byte[] packet = GroupContactPackets.build(GroupContactPackets.PKT_OFFER, address, nonce);
-        final int result = packet == null
-                           ? -1
-                           : MainActivity.tox_group_send_custom_private_packet(groupNum, peerId, 1, packet,
-                                                                                packet.length);
-        if (packet == null || !is_ngc_custom_packet_send_ok(result))
+        final String nonceHex = GroupContactPackets.toHex(nonce, 0, nonce.length).toLowerCase(Locale.ROOT);
+        final long peerId = groups.onlinePeer(groupNum, gid, member);
+        if (peerId < 0)
         {
-            Log.i(TAG, "offer: not sent, result=" + result);
-            say.say(context.getString(R.string.air_group_contact_failed), true);
-            return false;
+            keepOffer(gid, member, name, nonceHex, now, true);
+            Log.i(TAG, "offer: the member is not online in the group, it waits for them");
+            return Offered.WAITING;
         }
-        keepOffer(gid, member, name, GroupContactPackets.toHex(nonce, 0, nonce.length).toLowerCase(Locale.ROOT),
-                  System.currentTimeMillis());
-        say.say(context.getString(R.string.air_group_contact_sent_format, name), false);
-        return true;
+        // Kept before it goes, so that an answer coming at once finds it.
+        keepOffer(gid, member, name, nonceHex, now, false);
+        if (!sendOffer(groups, groupNum, peerId, address, nonce))
+        {
+            dropOffer(nonceHex);
+            return Offered.FAILED;
+        }
+        return Offered.SENT;
+    }
+
+    /** The member list of a group changed, or we joined it: its waiting offers go to the members online there now. */
+    static void membersChanged(@Nullable final String groupId)
+    {
+        if (TextUtils.isEmpty(groupId))
+        {
+            return;
+        }
+        final String gid = groupId.toLowerCase(Locale.ROOT);
+        try
+        {
+            WORK.execute(() -> {
+                try
+                {
+                    tryWaitingOffers(gid, System.currentTimeMillis());
+                }
+                catch (Throwable e)
+                {
+                    Log.i(TAG, "membersChanged:EE:" + e.getMessage());
+                }
+            });
+        }
+        catch (RuntimeException e)
+        {
+            Log.i(TAG, "membersChanged:EE:" + e.getMessage());
+        }
+    }
+
+    /**
+     * The group's waiting offers to the members online in it now go: each one that went is an ordinary pending offer
+     * from then on, its thirty days counted from {@code now}. One past its thirty days is dropped, silently. The
+     * number that went.
+     */
+    static int tryWaitingOffers(final String groupId, final long now)
+    {
+        final String gid = groupId.toLowerCase(Locale.ROOT);
+        if (!ROWS.ready())
+        {
+            return 0;
+        }
+        final List<String> nonces = waitingNonces(gid);
+        if (nonces.isEmpty())
+        {
+            return 0;
+        }
+        final Groups groups = GROUPS;
+        final long groupNum = groups.groupNumber(gid);
+        if (groupNum < 0)
+        {
+            // Not joined yet: they are tried at the join. A group we left took its waiting offers with it.
+            return 0;
+        }
+        byte[] address = null;
+        int sent = 0;
+        for (final String nonceHex : nonces)
+        {
+            final JsonObject offer = dueWaiting(gid, nonceHex, now);
+            final byte[] nonce = GroupContactPackets.fromHex(nonceHex, GroupContactPackets.NONCE_BYTES);
+            if (offer == null || nonce == null)
+            {
+                continue;
+            }
+            // toxcore is asked outside the lock, which toxcore's own thread takes for a contact request.
+            final long peerId = groups.onlinePeer(groupNum, gid, string(offer, FIELD_MEMBER));
+            if (peerId < 0)
+            {
+                continue;
+            }
+            if (address == null)
+            {
+                address = ownAddress(groups);
+                if (address == null)
+                {
+                    return sent;
+                }
+            }
+            // Pending before it goes, so that an answer coming at once finds it.
+            final long madeAt = goesNow(gid, nonceHex, now);
+            if (madeAt < 0)
+            {
+                continue;
+            }
+            if (sendOffer(groups, groupNum, peerId, address, nonce))
+            {
+                sent++;
+                Log.i(TAG, "a waiting offer went: the member is online in the group");
+            }
+            else
+            {
+                waitsAgain(gid, nonceHex, now, madeAt);
+            }
+        }
+        return sent;
+    }
+
+    /**
+     * We left the group, or it was deleted: its waiting offers go with it, silently. The pending ones stay: the
+     * marked contact request of the member still answers them.
+     */
+    static void groupLeft(@Nullable final String groupId)
+    {
+        if (TextUtils.isEmpty(groupId))
+        {
+            return;
+        }
+        final String gid = groupId.toLowerCase(Locale.ROOT);
+        final GroupMessageTombstones.Rows rows = ROWS;
+        if (!rows.ready())
+        {
+            return;
+        }
+        synchronized (GroupContactExchange.class)
+        {
+            for (final String nonce : waitingNonces(gid))
+            {
+                final JsonObject offer = parse(rows.get(OFFER_KEY + nonce));
+                if (offer != null && isWaiting(offer))
+                {
+                    dropOffer(nonce, offer);
+                }
+            }
+            rows.remove(WAITING_KEY + gid);
+        }
+    }
+
+    private static boolean sendOffer(final Groups groups, final long groupNum, final long peerId, final byte[] address,
+                                     final byte[] nonce)
+    {
+        final byte[] packet = GroupContactPackets.build(GroupContactPackets.PKT_OFFER, address, nonce);
+        final boolean sent = packet != null && groups.send(groupNum, peerId, packet);
+        if (!sent)
+        {
+            Log.i(TAG, "offer: toxcore did not take it");
+        }
+        return sent;
     }
 
     /**
      * A Tox contact request: one that answers an offer of ours is accepted here, without a card, and
-     * true comes back. Any other request is the caller's, with the marker of an unknown offer taken off.
+     * true comes back. Any other request is the caller's, with the marker of an unknown offer taken off;
+     * so is one with the nonce of a waiting offer, which has not gone.
      */
     static boolean onFriendRequest(final String publicKey, final String message)
     {
@@ -143,7 +350,7 @@ final class GroupContactExchange
         {
             return false;
         }
-        final JsonObject offer = takeOffer(nonce);
+        final JsonObject offer = takeSentOffer(nonce);
         if (offer == null)
         {
             return false;
@@ -181,7 +388,7 @@ final class GroupContactExchange
             return;
         }
         final String publicKey = packet.publicKeyHex();
-        final String own = ownAddress();
+        final String own = ownAddressHex(GROUPS);
         if (own.length() >= publicKey.length() && own.substring(0, publicKey.length()).equalsIgnoreCase(publicKey))
         {
             return;
@@ -221,8 +428,9 @@ final class GroupContactExchange
         final String name = memberName(gid, member);
         if (HelperFriend.lookup_friendlist_by_pubkey(publicKey) != null)
         {
-            // Already a contact: answered at once, nothing to ask.
+            // Already a contact: answered at once, nothing to ask. Their offer carries their ID.
             rememberMember(gid, member, publicKey, packet.addressHex());
+            ContactIds.learn(packet.addressHex());
             sendAccept(gid, member, packet.nonceHex());
             return;
         }
@@ -248,14 +456,14 @@ final class GroupContactExchange
 
     private static void onAccept(final String gid, final String member, final GroupContactPackets.Packet packet)
     {
-        final JsonObject offer = loadOffer(packet.nonceHex());
+        final JsonObject offer = loadSentOffer(packet.nonceHex(), System.currentTimeMillis());
         if (offer == null || !gid.equalsIgnoreCase(string(offer, FIELD_GROUP))
             || !member.equalsIgnoreCase(string(offer, FIELD_MEMBER)))
         {
-            Log.i(TAG, "accept: no offer of ours to this member with that nonce");
+            Log.i(TAG, "accept: no offer of ours went to this member with that nonce");
             return;
         }
-        if (takeOffer(packet.nonceHex()) == null)
+        if (takeSentOffer(packet.nonceHex()) == null)
         {
             Log.i(TAG, "accept: their contact request answered the offer first");
             return;
@@ -263,6 +471,11 @@ final class GroupContactExchange
         Log.i(TAG, "accept: adding the member as a contact");
         addAsked(packet.publicKeyHex(), string(offer, FIELD_NAME));
         rememberMember(gid, member, packet.publicKeyHex(), packet.addressHex());
+        // Their accept carries their ID (DESIGN-contact-ids.md §1): kept once they are a contact.
+        if (HelperFriend.lookup_friendlist_by_pubkey(packet.publicKeyHex()) != null)
+        {
+            ContactIds.learn(packet.addressHex());
+        }
     }
 
     // ---- the one who is asked ----
@@ -291,6 +504,8 @@ final class GroupContactExchange
         }
         nameContact(pending.publicKey, offer.memberName);
         rememberMember(offer.groupId, offer.memberKey, pending.publicKey, offer.address);
+        // The ID of their offer, also when they were a contact already (DESIGN-contact-ids.md §1).
+        ContactIds.learn(offer.address);
         sendAccept(offer.groupId, offer.memberKey, offer.nonce);
         return true;
     }
@@ -298,23 +513,22 @@ final class GroupContactExchange
     /** The accept, to the member while they are in the group; the marked request answers otherwise. */
     private static void sendAccept(final String gid, final String member, final String nonceHex)
     {
-        final long groupNum = tox_group_by_groupid__wrapper(gid);
-        final long peerId = groupNum < 0 ? -1 : get_group_peernum_from_peer_pubkey(gid, member);
+        final Groups groups = GROUPS;
+        final long groupNum = groups.groupNumber(gid);
+        final long peerId = groupNum < 0 ? -1 : groups.onlinePeer(groupNum, gid, member);
         if (peerId < 0)
         {
             Log.i(TAG, "accept: the member is not in the group now, the request answers alone");
             return;
         }
-        final byte[] address = GroupContactPackets.fromHex(ownAddress(), GroupContactPackets.ADDRESS_BYTES);
+        final byte[] address = ownAddress(groups);
         final byte[] nonce = GroupContactPackets.fromHex(nonceHex, GroupContactPackets.NONCE_BYTES);
         final byte[] packet = GroupContactPackets.build(GroupContactPackets.PKT_ACCEPT, address, nonce);
         if (packet == null)
         {
             return;
         }
-        final int result =
-                MainActivity.tox_group_send_custom_private_packet(groupNum, peerId, 1, packet, packet.length);
-        Log.i(TAG, "accept sent: ok=" + is_ngc_custom_packet_send_ok(result));
+        Log.i(TAG, "accept sent: ok=" + groups.send(groupNum, peerId, packet));
     }
 
     // ---- the member behind a contact ----
@@ -329,50 +543,173 @@ final class GroupContactExchange
                && HelperFriend.lookup_friendlist_by_pubkey(key) != null ? key : null;
     }
 
-    /** The member's whole Tox ID, when they are a contact we traded IDs with; else null. */
+    /** The member's whole Tox ID from the exchange, when they are a contact we traded IDs with; else null. */
     @Nullable
     static String addressOfMember(@Nullable final String groupId, @Nullable final String memberKey)
     {
-        if (contactOfMember(groupId, memberKey) == null)
+        final String contact = contactOfMember(groupId, memberKey);
+        if (contact == null)
         {
             return null;
         }
         final JsonObject known = loadMember(groupId, memberKey);
-        final String address = known == null ? "" : string(known, FIELD_ADDRESS);
-        return address.length() == GroupContactPackets.ADDRESS_BYTES * 2 ? address : null;
+        final String address = ContactIds.cleanId(known == null ? null : string(known, FIELD_ADDRESS));
+        return address != null && address.startsWith(contact.toUpperCase(Locale.ROOT)) ? address : null;
     }
 
     /**
-     * The member of one of our groups whose key there this is, ourselves left out; null for any other key.
-     * Reads the database: off the main thread where it can be.
+     * What "Copy ID" puts for a member who is a contact (DESIGN-contact-ids.md §2): the contact's whole ID, else
+     * the one of the exchange. Null for a member who is no contact, or whose ID is not known.
+     */
+    @Nullable
+    static String idOfMember(@Nullable final String groupId, @Nullable final String memberKey)
+    {
+        final String contact = contactOfMember(groupId, memberKey);
+        if (contact == null)
+        {
+            return null;
+        }
+        final String id = ContactIds.addressOf(contact);
+        return id != null ? id : addressOfMember(groupId, memberKey);
+    }
+
+    /**
+     * The contact behind this key of a member in a group, in any group the exchange was made in ({group id,
+     * group key} -> contact key, DESIGN-contact-ids.md §3, case 2): their key; null for none. Reads the database.
+     */
+    @Nullable
+    static String contactOfMemberKey(@Nullable final String hex)
+    {
+        final String key = ContactIds.cleanKey(hex);
+        if (key == null || orma == null)
+        {
+            return null;
+        }
+        try
+        {
+            final List<TRIFADatabaseGlobalsNew> rows =
+                    orma.selectFromTRIFADatabaseGlobalsNew().keyLike(MEMBER_LIKE + ":" + key).toList();
+            if (rows == null)
+            {
+                return null;
+            }
+            for (final TRIFADatabaseGlobalsNew row : rows)
+            {
+                final JsonObject known = parse(row.value);
+                final String contact = ContactIds.cleanKey(known == null ? null : string(known, FIELD_KEY));
+                if (contact != null && HelperFriend.lookup_friendlist_by_pubkey(contact) != null)
+                {
+                    return contact;
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "contactOfMemberKey:EE:" + e.getMessage());
+        }
+        return null;
+    }
+
+    /**
+     * The whole IDs the exchange kept for the members behind contacts before contacts' own IDs were kept
+     * (29.11.2026) become those contacts' IDs, where none is kept yet: once per run. Reads the database.
+     */
+    static void adoptExchangedIds()
+    {
+        if (ADOPTED.get() || orma == null || !ContactIds.ROWS.ready())
+        {
+            return;
+        }
+        try
+        {
+            final List<TRIFADatabaseGlobalsNew> rows =
+                    orma.selectFromTRIFADatabaseGlobalsNew().keyLike(MEMBER_LIKE).toList();
+            if (rows != null)
+            {
+                for (final TRIFADatabaseGlobalsNew row : rows)
+                {
+                    final JsonObject known = parse(row.value);
+                    final String contact = ContactIds.cleanKey(known == null ? null : string(known, FIELD_KEY));
+                    final String address = ContactIds.cleanId(known == null ? null : string(known, FIELD_ADDRESS));
+                    if (contact != null && address != null && address.startsWith(contact)
+                        && ContactIds.addressOf(contact) == null
+                        && HelperFriend.lookup_friendlist_by_pubkey(contact) != null)
+                    {
+                        ContactIds.learn(address);
+                    }
+                }
+            }
+            ADOPTED.set(true);
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "adoptExchangedIds:EE:" + e.getMessage());
+        }
+    }
+
+    // ---- a key typed or pasted in New contact ----
+
+    /** Our own key in one of our groups (DESIGN-contact-ids.md §3, case 1). */
+    static boolean isOwnGroupKey(@Nullable final String hex)
+    {
+        final String key = ContactIds.cleanKey(hex);
+        if (key == null)
+        {
+            return false;
+        }
+        for (final long groupNum : ourGroups().values())
+        {
+            try
+            {
+                if (key.equalsIgnoreCase(MainActivity.tox_group_self_get_public_key(groupNum)))
+                {
+                    return true;
+                }
+            }
+            catch (Throwable ignored)
+            {
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The member of one of our groups whose key there this is, ourselves left out (DESIGN-contact-ids.md §3, case
+     * 3): one online there now first, then one the group's records know: its list of members, our offers (pending or
+     * waiting), its history (their messages and files, and our private messages to them). Null for any other key.
+     * Reads toxcore and the database.
      */
     @Nullable
     static AirNewContactModel.GroupMember findMember(@Nullable final String hex)
     {
-        if (hex == null || hex.length() != GroupContactPackets.PUBLIC_KEY_BYTES * 2 || orma == null)
+        final String key = ContactIds.cleanKey(hex);
+        if (key == null || orma == null)
         {
             return null;
         }
-        final String key = hex.toUpperCase(Locale.ROOT);
         try
         {
-            for (final String variant : new String[]{key, key.toLowerCase(Locale.ROOT)})
+            final List<String> notThere = new ArrayList<>();
+            for (final Map.Entry<String, Long> group : ourGroups().entrySet())
             {
-                final List<GroupPeerDB> peers = orma.selectFromGroupPeerDB().tox_group_peer_pubkeyEq(variant).toList();
-                if (peers == null)
+                final String gid = group.getKey();
+                if (key.equalsIgnoreCase(MainActivity.tox_group_self_get_public_key(group.getValue())))
                 {
                     continue;
                 }
-                for (final GroupPeerDB peer : peers)
+                if (get_group_peernum_from_peer_pubkey(gid, key) >= 0)
                 {
-                    final String gid =
-                            peer.group_identifier == null ? "" : peer.group_identifier.toLowerCase(Locale.ROOT);
-                    final long groupNum = gid.isEmpty() ? -1 : tox_group_by_groupid__wrapper(gid);
-                    if (groupNum < 0 || key.equalsIgnoreCase(MainActivity.tox_group_self_get_public_key(groupNum)))
-                    {
-                        continue;
-                    }
-                    return new AirNewContactModel.GroupMember(gid, key, memberName(gid, key), groupName(gid));
+                    return member(gid, key, null);
+                }
+                notThere.add(gid);
+            }
+            for (final String gid : notThere)
+            {
+                final GroupMessage newest = newestMessageFrom(gid, key);
+                if (newest != null || HelperGroup.lookup_group_peer_by_pubkey(gid, key) != null
+                    || ROWS.get(OFFER_TO_MEMBER_KEY + gid + ":" + key) != null || sentPrivatelyTo(gid, key))
+                {
+                    return member(gid, key, newest == null ? null : newest.tox_group_peername);
                 }
             }
         }
@@ -383,71 +720,327 @@ final class GroupContactExchange
         return null;
     }
 
+    private static AirNewContactModel.GroupMember member(final String gid, final String key,
+                                                         @Nullable final String nameFromHistory)
+    {
+        String name = knownName(gid, key);
+        if (TextUtils.isEmpty(name))
+        {
+            name = TextUtils.isEmpty(nameFromHistory) || "-1".equals(nameFromHistory)
+                   ? HelperFriend.peer_pubkey_short_id(key) : nameFromHistory.trim();
+        }
+        return new AirNewContactModel.GroupMember(gid, key, name, groupName(gid),
+                                                  waitsFor(gid, key, System.currentTimeMillis()));
+    }
+
+    /** The newest message or file of the member in the group's history, received or sent privately to us. */
+    @Nullable
+    private static GroupMessage newestMessageFrom(final String gid, final String key)
+    {
+        for (final String variant : new String[]{key, key.toLowerCase(Locale.ROOT)})
+        {
+            final List<GroupMessage> rows = orma.selectFromGroupMessage().group_identifierEq(gid)
+                    .tox_group_peer_pubkeyEq(variant).orderBySent_timestampDesc().limit(1).toList();
+            if (rows != null && !rows.isEmpty())
+            {
+                return rows.get(0);
+            }
+        }
+        return null;
+    }
+
+    /** One of our private messages in the group went to the member. */
+    private static boolean sentPrivatelyTo(final String gid, final String key)
+    {
+        for (final String variant : new String[]{key, key.toLowerCase(Locale.ROOT)})
+        {
+            final List<GroupMessage> rows = orma.selectFromGroupMessage().group_identifierEq(gid)
+                    .sent_privately_to_tox_group_peer_pubkeyEq(variant).limit(1).toList();
+            if (rows != null && !rows.isEmpty())
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The groups we are in now, by their ids in lower case, with their numbers; none while Tox is not up. */
+    private static Map<String, Long> ourGroups()
+    {
+        final Map<String, Long> groups = new LinkedHashMap<>();
+        if (!TrifaToxService.is_tox_started)
+        {
+            return groups;
+        }
+        final long[] numbers;
+        try
+        {
+            numbers = MainActivity.tox_group_get_grouplist();
+        }
+        catch (Throwable e)
+        {
+            return groups;
+        }
+        if (numbers == null)
+        {
+            return groups;
+        }
+        for (final long groupNum : numbers)
+        {
+            // A group being left is gone for the app (GroupPendingLeaves) while toxcore still holds it.
+            if (groupNum < 0 || GroupPendingLeaves.holdsGroupNumber(groupNum))
+            {
+                continue;
+            }
+            final String gid = tox_group_by_groupnum__wrapper(groupNum);
+            if (gid != null && !gid.isEmpty())
+            {
+                groups.put(gid.toLowerCase(Locale.ROOT), groupNum);
+            }
+        }
+        return groups;
+    }
+
     // ---- storage ----
-    // The offers are read and taken from the toxcore thread (a contact request) and from WORK (an accept packet),
-    // so these three are synchronized: whichever answer comes first takes the offer, and only that one adds.
+    // The offers are read and taken from the toxcore thread (a contact request), from WORK (an accept packet, the
+    // waiting offers) and from the screens (a new offer), so these are synchronized: whichever answer comes first
+    // takes the offer, and only that one adds. toxcore is never asked while the lock is held.
 
     private static synchronized void keepOffer(final String gid, final String member, final String name,
-                                               final String nonce, final long at)
+                                               final String nonce, final long at, final boolean waiting)
     {
+        final GroupMessageTombstones.Rows rows = ROWS;
         final String toMember = OFFER_TO_MEMBER_KEY + gid + ":" + member;
-        final String previous = get_g_opts(toMember);
+        final String previous = rows.get(toMember);
         if (previous != null && !previous.equals(nonce))
         {
-            del_g_opts(OFFER_KEY + previous);
+            rows.remove(OFFER_KEY + previous);
+            unlistWaiting(gid, previous);
         }
         final JsonObject offer = new JsonObject();
         offer.addProperty(FIELD_GROUP, gid);
         offer.addProperty(FIELD_MEMBER, member);
         offer.addProperty(FIELD_NAME, name);
         offer.addProperty(FIELD_AT, at);
-        set_g_opts(OFFER_KEY + nonce, offer.toString());
-        set_g_opts(toMember, nonce);
+        if (waiting)
+        {
+            offer.addProperty(FIELD_WAITING, true);
+        }
+        rows.put(OFFER_KEY + nonce, offer.toString());
+        rows.put(toMember, nonce);
+        if (waiting)
+        {
+            listWaiting(gid, nonce);
+        }
     }
 
-    /** The pending offer with this nonce, still in its thirty days; an older one is forgotten. */
+    /**
+     * The pending offer with this nonce, one that went, still in its thirty days; an older one is forgotten. Null
+     * for a waiting one: it has not gone.
+     */
     @Nullable
-    private static synchronized JsonObject loadOffer(final String nonce)
+    private static synchronized JsonObject loadSentOffer(final String nonce, final long now)
     {
-        final JsonObject offer = parse(get_g_opts(OFFER_KEY + nonce));
+        final JsonObject offer = parse(ROWS.get(OFFER_KEY + nonce));
+        if (offer == null || isWaiting(offer))
+        {
+            return null;
+        }
+        if (now - at(offer) > OFFER_LIFETIME_MS)
+        {
+            dropOffer(nonce, offer);
+            return null;
+        }
+        return offer;
+    }
+
+    /** The offer that went, answered: it no longer waits. Null for none, and for a waiting one, which has not gone. */
+    @Nullable
+    private static synchronized JsonObject takeSentOffer(final String nonce)
+    {
+        final JsonObject offer = parse(ROWS.get(OFFER_KEY + nonce));
+        if (offer != null && isWaiting(offer))
+        {
+            return null;
+        }
+        dropOffer(nonce, offer);
+        return offer;
+    }
+
+    /** The group's waiting offer with this nonce, still in its thirty days; null for none. An older one is dropped. */
+    @Nullable
+    private static synchronized JsonObject dueWaiting(final String gid, final String nonce, final long now)
+    {
+        final JsonObject offer = parse(ROWS.get(OFFER_KEY + nonce));
+        if (offer == null || !isWaiting(offer) || !gid.equals(string(offer, FIELD_GROUP)))
+        {
+            unlistWaiting(gid, nonce);
+            return null;
+        }
+        if (now - at(offer) > OFFER_LIFETIME_MS)
+        {
+            Log.i(TAG, "a waiting offer is thirty days old: dropped");
+            dropOffer(nonce, offer);
+            return null;
+        }
+        return offer;
+    }
+
+    /**
+     * The waiting offer goes now: a pending one from {@code now} on. The time it was made, or -1 when it no longer
+     * waits (answered, replaced or dropped meanwhile): then it does not go.
+     */
+    private static synchronized long goesNow(final String gid, final String nonce, final long now)
+    {
+        final JsonObject offer = parse(ROWS.get(OFFER_KEY + nonce));
+        if (offer == null || !isWaiting(offer))
+        {
+            return -1;
+        }
+        final long madeAt = at(offer);
+        offer.remove(FIELD_WAITING);
+        offer.addProperty(FIELD_AT, now);
+        ROWS.put(OFFER_KEY + nonce, offer.toString());
+        unlistWaiting(gid, nonce);
+        return madeAt;
+    }
+
+    /** toxcore did not take it: it waits again, from when it was made, unless something else came for it meanwhile. */
+    private static synchronized void waitsAgain(final String gid, final String nonce, final long wentAt,
+                                                final long madeAt)
+    {
+        final JsonObject offer = parse(ROWS.get(OFFER_KEY + nonce));
+        if (offer == null || isWaiting(offer) || at(offer) != wentAt)
+        {
+            return;
+        }
+        offer.addProperty(FIELD_WAITING, true);
+        offer.addProperty(FIELD_AT, madeAt);
+        ROWS.put(OFFER_KEY + nonce, offer.toString());
+        listWaiting(gid, nonce);
+    }
+
+    /** An offer of ours to the member waits for them in the group now. */
+    static synchronized boolean waitsFor(final String groupId, final String memberKey, final long now)
+    {
+        final GroupMessageTombstones.Rows rows = ROWS;
+        if (!rows.ready())
+        {
+            return false;
+        }
+        final String nonce = rows.get(OFFER_TO_MEMBER_KEY + groupId.toLowerCase(Locale.ROOT) + ":"
+                                      + memberKey.toUpperCase(Locale.ROOT));
+        final JsonObject offer = nonce == null ? null : parse(rows.get(OFFER_KEY + nonce));
+        return offer != null && isWaiting(offer) && now - at(offer) <= OFFER_LIFETIME_MS;
+    }
+
+    private static synchronized void dropOffer(final String nonce)
+    {
+        dropOffer(nonce, parse(ROWS.get(OFFER_KEY + nonce)));
+    }
+
+    /** The offer goes: its row, the member's pointer to it, and its place among the group's waiting offers. */
+    private static synchronized void dropOffer(final String nonce, @Nullable final JsonObject offer)
+    {
+        final GroupMessageTombstones.Rows rows = ROWS;
+        rows.remove(OFFER_KEY + nonce);
         if (offer == null)
         {
-            return null;
+            return;
         }
-        final JsonElement at = offer.get(FIELD_AT);
-        final long sent =
-                at != null && at.isJsonPrimitive() && at.getAsJsonPrimitive().isNumber() ? at.getAsLong() : 0L;
-        if (System.currentTimeMillis() - sent > OFFER_LIFETIME_MS)
+        final String gid = string(offer, FIELD_GROUP);
+        final String toMember = OFFER_TO_MEMBER_KEY + gid + ":" + string(offer, FIELD_MEMBER);
+        if (nonce.equals(rows.get(toMember)))
         {
-            takeOffer(nonce);
-            return null;
+            rows.remove(toMember);
         }
-        return offer;
+        if (isWaiting(offer))
+        {
+            unlistWaiting(gid, nonce);
+        }
     }
 
-    /** The offer, answered or expired: it no longer waits. */
-    @Nullable
-    private static synchronized JsonObject takeOffer(final String nonce)
+    /** The nonces of the group's waiting offers, oldest first. */
+    private static synchronized List<String> waitingNonces(final String gid)
     {
-        final JsonObject offer = parse(get_g_opts(OFFER_KEY + nonce));
-        del_g_opts(OFFER_KEY + nonce);
-        if (offer != null)
+        final List<String> nonces = new ArrayList<>();
+        final String json = ROWS.get(WAITING_KEY + gid);
+        if (json == null || json.isEmpty())
         {
-            final String toMember =
-                    OFFER_TO_MEMBER_KEY + string(offer, FIELD_GROUP) + ":" + string(offer, FIELD_MEMBER);
-            if (nonce.equals(get_g_opts(toMember)))
+            return nonces;
+        }
+        try
+        {
+            final JsonElement root = JsonParser.parseString(json);
+            if (root.isJsonArray())
             {
-                del_g_opts(toMember);
+                for (final JsonElement element : root.getAsJsonArray())
+                {
+                    if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isString())
+                    {
+                        nonces.add(element.getAsString());
+                    }
+                }
             }
         }
-        return offer;
+        catch (RuntimeException ignored)
+        {
+        }
+        return nonces;
+    }
+
+    private static synchronized void listWaiting(final String gid, final String nonce)
+    {
+        final List<String> nonces = waitingNonces(gid);
+        if (!nonces.contains(nonce))
+        {
+            nonces.add(nonce);
+            writeWaiting(gid, nonces);
+        }
+    }
+
+    private static synchronized void unlistWaiting(final String gid, final String nonce)
+    {
+        final List<String> nonces = waitingNonces(gid);
+        if (nonces.remove(nonce))
+        {
+            writeWaiting(gid, nonces);
+        }
+    }
+
+    private static void writeWaiting(final String gid, final List<String> nonces)
+    {
+        if (nonces.isEmpty())
+        {
+            ROWS.remove(WAITING_KEY + gid);
+            return;
+        }
+        final JsonArray array = new JsonArray();
+        for (final String nonce : nonces)
+        {
+            array.add(nonce);
+        }
+        ROWS.put(WAITING_KEY + gid, array.toString());
+    }
+
+    private static boolean isWaiting(final JsonObject offer)
+    {
+        final JsonElement value = offer.get(FIELD_WAITING);
+        return value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isBoolean()
+               && value.getAsBoolean();
+    }
+
+    private static long at(final JsonObject offer)
+    {
+        final JsonElement at = offer.get(FIELD_AT);
+        return at != null && at.isJsonPrimitive() && at.getAsJsonPrimitive().isNumber() ? at.getAsLong() : 0L;
     }
 
     private static void rememberMember(final String gid, final String member, final String publicKey,
                                        @Nullable final String address)
     {
         final String slot = MEMBER_KEY + gid.toLowerCase(Locale.ROOT) + ":" + member.toUpperCase(Locale.ROOT);
-        final JsonObject known = parse(get_g_opts(slot));
+        final JsonObject known = parse(ROWS.get(slot));
         final JsonObject next = new JsonObject();
         next.addProperty(FIELD_KEY, publicKey.toUpperCase(Locale.ROOT));
         String keep = address;
@@ -456,17 +1049,17 @@ final class GroupContactExchange
             keep = string(known, FIELD_ADDRESS);
         }
         next.addProperty(FIELD_ADDRESS, keep == null ? "" : keep.toUpperCase(Locale.ROOT));
-        set_g_opts(slot, next.toString());
+        ROWS.put(slot, next.toString());
     }
 
     @Nullable
     private static JsonObject loadMember(@Nullable final String gid, @Nullable final String member)
     {
-        if (gid == null || member == null)
+        if (gid == null || member == null || !ROWS.ready())
         {
             return null;
         }
-        return parse(get_g_opts(MEMBER_KEY + gid.toLowerCase(Locale.ROOT) + ":" + member.toUpperCase(Locale.ROOT)));
+        return parse(ROWS.get(MEMBER_KEY + gid.toLowerCase(Locale.ROOT) + ":" + member.toUpperCase(Locale.ROOT)));
     }
 
     // ---- contacts ----
@@ -539,6 +1132,14 @@ final class GroupContactExchange
     /** The name a member has in the group, else the short id of their key. */
     static String memberName(final String gid, final String member)
     {
+        final String name = knownName(gid, member);
+        return TextUtils.isEmpty(name) ? HelperFriend.peer_pubkey_short_id(member) : name;
+    }
+
+    /** The name a member has in the group now, or the one kept in its list of members; null for none. */
+    @Nullable
+    private static String knownName(final String gid, final String member)
+    {
         String name = null;
         try
         {
@@ -552,7 +1153,7 @@ final class GroupContactExchange
             final GroupPeerDB peer = HelperGroup.lookup_group_peer_by_pubkey(gid, member);
             name = peer == null ? null : peer.peer_name;
         }
-        return TextUtils.isEmpty(name) || "-1".equals(name) ? HelperFriend.peer_pubkey_short_id(member) : name;
+        return TextUtils.isEmpty(name) || "-1".equals(name) ? null : name;
     }
 
     static String groupName(final String gid)
@@ -577,9 +1178,28 @@ final class GroupContactExchange
         return shown == null ? "" : shown.trim();
     }
 
-    private static String ownAddress()
+    /** What a group is called in the words of a waiting offer: its name, else the start of its id. */
+    static String groupLabel(final String gid, @Nullable final String groupName)
     {
-        final String own = TRIFAGlobals.global_my_toxid;
+        if (!TextUtils.isEmpty(groupName))
+        {
+            return groupName;
+        }
+        return gid == null ? "" : gid.substring(0, Math.min(GROUP_ID_SHOWN, gid.length()));
+    }
+
+    // ---- our own ID ----
+
+    @Nullable
+    private static byte[] ownAddress(final Groups groups)
+    {
+        return GroupContactPackets.fromHex(ownAddressHex(groups), GroupContactPackets.ADDRESS_BYTES);
+    }
+
+    /** Our ID now, upper case, from toxcore: with the antispam in use, also after a new one. "" while Tox is down. */
+    private static String ownAddressHex(final Groups groups)
+    {
+        final String own = groups.ownAddress();
         return own == null ? "" : own.trim().toUpperCase(Locale.ROOT);
     }
 
@@ -606,5 +1226,47 @@ final class GroupContactExchange
         final JsonElement value = object.get(name);
         return value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isString()
                ? value.getAsString() : "";
+    }
+
+    /** toxcore and the running profile. */
+    private static final class NativeGroups implements Groups
+    {
+        @Override
+        public String ownAddress()
+        {
+            try
+            {
+                return MainActivity.get_my_toxid();
+            }
+            catch (Throwable e)
+            {
+                return null;
+            }
+        }
+
+        @Override
+        public long groupNumber(final String groupId)
+        {
+            return tox_group_by_groupid__wrapper(groupId);
+        }
+
+        @Override
+        public long onlinePeer(final long groupNum, final String groupId, final String memberKey)
+        {
+            final long peerId = get_group_peernum_from_peer_pubkey(groupId, memberKey);
+            if (peerId < 0)
+            {
+                return -1;
+            }
+            return MainActivity.tox_group_peer_get_connection_status(groupNum, peerId)
+                   == ToxVars.TOX_CONNECTION.TOX_CONNECTION_NONE.value ? -1 : peerId;
+        }
+
+        @Override
+        public boolean send(final long groupNum, final long peerId, final byte[] packet)
+        {
+            return is_ngc_custom_packet_send_ok(
+                    MainActivity.tox_group_send_custom_private_packet(groupNum, peerId, 1, packet, packet.length));
+        }
     }
 }

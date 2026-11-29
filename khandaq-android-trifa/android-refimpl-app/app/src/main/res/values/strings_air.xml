@@ -193,6 +193,7 @@
     <string name="air_dossier_key_title">Key</string>
     <string name="air_dossier_copy_key">Copy key</string>
     <string name="air_dossier_key_copied">Key copied</string>
+    <string name="air_dossier_id_later">Their full ID comes when they are online with an up-to-date Khandaq.</string>
     <string name="air_dossier_qr">QR code</string>
     <string name="air_qr_key_heading_format">Key: %1$s</string>
     <string name="air_qr_key_subtitle">Compare it with the ID in their profile: the first 64 characters must match.</string>
@@ -261,7 +262,6 @@
     <string name="air_nc_send">Send request</string>
     <string name="air_nc_own_title">Your ID</string>
     <string name="air_nc_own_note">Send it to people who want to add you.</string>
-    <string name="air_nc_copy">Copy</string>
     <string name="air_nc_copied">ID copied</string>
     <string name="air_nc_sent_title">Request on its way</string>
     <string name="air_nc_sent_text">The request goes as soon as they are online. Their name becomes known once they accept it. Until then they are in the list as waiting for reply.</string>
@@ -493,7 +493,7 @@
     <string name="air_group_private_note_to_format">Privately to %1$s: other members don\'t see this</string>
     <string name="air_group_private_note_to_you">Privately to you: other members don\'t see this</string>
     <string name="air_group_contact_sent_format">Request sent: %1$s will be in your contacts once they accept it</string>
-    <string name="air_group_contact_offline_format">%1$s is offline in this group: ask again when they are back</string>
+    <string name="air_group_contact_waiting_format">The request goes when «%1$s» is back in «%2$s».</string>
     <string name="air_group_contact_failed">The request did not leave. Try again.</string>
     <string name="air_group_contact_added_format">%1$s is now in your contacts</string>
     <string name="air_group_contact_from_format">From the group %1$s</string>
@@ -508,4 +508,7 @@
     <string name="air_nc_verdict_member_unnamed_format">This is the key of %1$s in one of your groups, not an ID</string>
     <string name="air_nc_send_member_request">Send a contact request through the group</string>
     <string name="air_cmd_member_format">%1$s in the group %2$s</string>
+    <string name="air_nc_verdict_own_key">This is your own key.</string>
+    <string name="air_nc_verdict_key_contact_format">«%1$s» is in your contacts.</string>
+    <string name="air_nc_verdict_key_only">This is a key, not an ID: a Khandaq ID has 76 characters. Ask them for their ID, or use Add to contacts on them in a group.</string>
 </resources>

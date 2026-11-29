@@ -116,7 +116,9 @@ final class GroupMemberActions
         // KHANDAQ (26.11.2026): the member's key here is theirs in this group only, never a contact's; the
         // contact behind them is the one the two of them traded IDs for (GroupContactExchange).
         final boolean is_friend = GroupContactExchange.contactOfMember(group_id, peer_pubkey) != null;
-        final boolean copyable = GroupContactExchange.addressOfMember(group_id, peer_pubkey) != null;
+        // KHANDAQ (29.11.2026): "Copy ID" puts the contact's whole ID, else the one of the exchange
+        // (DESIGN-contact-ids.md §2); a member whose ID is not known has none.
+        final boolean copyable = GroupContactExchange.idOfMember(group_id, peer_pubkey) != null;
         final int self_role = tox_group_self_get_role(group_num);
         // KHANDAQ (redesign, E14): toxcore's role while the member is in the peer list, else the one stored
         // here; an unknown role offers no role or removal action at all.
@@ -216,10 +218,10 @@ final class GroupMemberActions
                     break;
                 case COPY_ID:
                 {
-                    final String address = GroupContactExchange.addressOfMember(group_id, peer_pubkey);
+                    final String address = GroupContactExchange.idOfMember(group_id, peer_pubkey);
                     if (address != null)
                     {
-                        copyToClipboard(context, address);
+                        copyToClipboard(context, address, R.string.group_member_action_copy_done);
                     }
                     break;
                 }
@@ -260,6 +262,8 @@ final class GroupMemberActions
      * KHANDAQ (26.11.2026): asks the member to become a contact. Their key in the group adds nobody (toxcore
      * makes a key pair per group), so the offer with our ID goes to them over the group and they accept it
      * as a contact request (GroupContactExchange); {@code say} tells where the member was chosen what happened.
+     * KHANDAQ (29.11.2026): to a member not online in the group now, it waits and goes once they are
+     * (DESIGN-contact-ids.md §3).
      */
     static void addFriend(final Context context, final String group_id, final String peer_pubkey,
                           final String display_name, final GroupContactExchange.Say say)
@@ -474,7 +478,8 @@ final class GroupMemberActions
         return false;
     }
 
-    private static void copyToClipboard(final Context context, final String text)
+    /** Puts the text on the clipboard; {@code done} is what was copied: "ID copied", or "Key copied" for a key. */
+    private static void copyToClipboard(final Context context, final String text, @StringRes final int done)
     {
         try
         {
@@ -484,7 +489,7 @@ final class GroupMemberActions
                 return;
             }
             clipboard.setPrimaryClip(ClipData.newPlainText("tox_pubkey", text));
-            final String copied = context.getString(R.string.group_member_action_copy_done);
+            final String copied = context.getString(done);
             // From Android 13 the system shows its own "copied" confirmation.
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)
             {
@@ -782,8 +787,10 @@ final class GroupMemberActions
         {
             return;
         }
-        sheet.verbThen(context.getString(R.string.group_member_action_copy_id), false,
-                       () -> copyToClipboard(context, peer_pubkey));
+        // KHANDAQ (29.11.2026): their key in the group, 64 characters, is no ID: "Copy key", "Key copied"
+        // (DESIGN-contact-ids.md §2).
+        sheet.verbThen(context.getString(R.string.air_dossier_copy_key), false,
+                       () -> copyToClipboard(context, peer_pubkey, R.string.air_dossier_key_copied));
         sheet.cancel(null);
         sheet.show();
     }

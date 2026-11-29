@@ -901,6 +901,8 @@ public class HelperGroup
             HelperGeneric.logI(TAG, "set_group_group_we_left:EE:" + e.getMessage());
         }
         forget_manual_group_invites_for_group(group_identifier); // KHANDAQ (0.2.60)
+        // KHANDAQ (29.11.2026): our offers waiting for its members go with it (DESIGN-contact-ids.md §3).
+        GroupContactExchange.groupLeft(group_identifier);
     }
 
     static void clear_group_group_we_left(String group_identifier)
@@ -4970,6 +4972,8 @@ public class HelperGroup
             HelperGeneric.logI(TAG, "delete_group:EE:" + e.getMessage());
         }
         forget_manual_group_invites_for_group(group_identifier); // KHANDAQ (0.2.60)
+        // KHANDAQ (29.11.2026): our offers waiting for its members go with it (DESIGN-contact-ids.md §3).
+        GroupContactExchange.groupLeft(group_identifier);
         // KHANDAQ (tester 21.11, 8257): deleted for good, the group's own name goes with it.
         set_group_own_name(group_identifier, null);
         // KHANDAQ (tester 21.11, 8256/8261): and what was deleted in it.
@@ -5153,6 +5157,9 @@ public class HelperGroup
         ngc_member_count_cache_ts.remove(key);
         ngc_member_count_cache.remove(key);
         AirGroupDossierActivity.membersChanged(group_identifier);
+        // KHANDAQ (29.11.2026): an offer of ours waiting for a member goes once they are online here
+        // (DESIGN-contact-ids.md §3).
+        GroupContactExchange.membersChanged(key);
     }
 
     static void group_notification_silent_peer_set(final String group_identifier, final String group_peer_pubkey, boolean silent)
@@ -9089,6 +9096,9 @@ public class HelperGroup
         // KHANDAQ (0.2.56): toxcore has the group's name and topic now; a group joined by its ID has none stored.
         store_group_title_from_tox(group_num, group_identifier);
         update_group_in_friendlist(group_identifier);
+        // KHANDAQ (29.11.2026): and our offers waiting for its members, to those online now
+        // (DESIGN-contact-ids.md §3).
+        GroupContactExchange.membersChanged(group_identifier);
 
         final int conn = tox_group_is_connected(group_num);
         final long peer_count = Math.max(0L, tox_group_peer_count(group_num));

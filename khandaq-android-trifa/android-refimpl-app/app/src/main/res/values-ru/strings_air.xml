@@ -207,6 +207,7 @@
     <string name="air_dossier_key_title">Ключ</string>
     <string name="air_dossier_copy_key">Копировать ключ</string>
     <string name="air_dossier_key_copied">Ключ скопирован</string>
+    <string name="air_dossier_id_later">Полный ID придёт, когда собеседник будет в сети с обновлённым Khandaq.</string>
     <string name="air_dossier_qr">QR-код</string>
     <string name="air_qr_key_heading_format">Ключ: %1$s</string>
     <string name="air_qr_key_subtitle">Сверьте его с ID в профиле собеседника: первые 64 знака должны совпасть.</string>
@@ -277,7 +278,6 @@
     <string name="air_nc_send">Отправить запрос</string>
     <string name="air_nc_own_title">Ваш ID</string>
     <string name="air_nc_own_note">Его отправляют тем, кто хочет вас добавить.</string>
-    <string name="air_nc_copy">Копировать</string>
     <string name="air_nc_copied">ID скопирован</string>
     <string name="air_nc_sent_title">Запрос в пути</string>
     <string name="air_nc_sent_text">Запрос уйдёт, как только собеседник будет в сети. Имя станет известно после того, как он примет запрос. Пока что он в списке со строкой «ждёт ответа».</string>
@@ -516,7 +516,7 @@
     <string name="air_group_private_note_to_format">Только вы и %1$s: другие участники этого не видят</string>
     <string name="air_group_private_note_to_you">Лично вам: другие участники этого не видят</string>
     <string name="air_group_contact_sent_format">Запрос отправлен: %1$s появится в контактах, когда примет его</string>
-    <string name="air_group_contact_offline_format">%1$s сейчас не в сети в этой группе: отправьте запрос, когда появится</string>
+    <string name="air_group_contact_waiting_format">Запрос уйдёт, когда «%1$s» снова появится в группе «%2$s».</string>
     <string name="air_group_contact_failed">Запрос не ушёл. Попробуйте ещё раз.</string>
     <string name="air_group_contact_added_format">%1$s теперь в ваших контактах</string>
     <string name="air_group_contact_from_format">Из группы «%1$s»</string>
@@ -531,4 +531,7 @@
     <string name="air_nc_verdict_member_unnamed_format">Это ключ %1$s в одной из ваших групп, а не ID</string>
     <string name="air_nc_send_member_request">Отправить запрос в контакты через группу</string>
     <string name="air_cmd_member_format">%1$s в группе «%2$s»</string>
+    <string name="air_nc_verdict_own_key">Это ваш собственный ключ.</string>
+    <string name="air_nc_verdict_key_contact_format">«%1$s» есть в ваших контактах.</string>
+    <string name="air_nc_verdict_key_only">Это ключ, а не ID: в ID Khandaq 76 символов. Попросите у собеседника его ID или нажмите на нём в группе «Добавить в контакты».</string>
 </resources>

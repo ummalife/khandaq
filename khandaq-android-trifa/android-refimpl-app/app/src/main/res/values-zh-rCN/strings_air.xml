@@ -186,6 +186,7 @@
     <string name="air_dossier_key_title">密钥</string>
     <string name="air_dossier_copy_key">复制密钥</string>
     <string name="air_dossier_key_copied">密钥已复制</string>
+    <string name="air_dossier_id_later">对方使用最新版 Khandaq 上线后，会发来完整 ID。</string>
     <string name="air_dossier_qr">二维码</string>
     <string name="air_qr_key_heading_format">密钥：%1$s</string>
     <string name="air_qr_key_subtitle">请与对方个人资料中的 ID 核对：前 64 个字符应一致。</string>
@@ -253,7 +254,6 @@
     <string name="air_nc_send">发送请求</string>
     <string name="air_nc_own_title">您的 ID</string>
     <string name="air_nc_own_note">把它发给想添加您的人。</string>
-    <string name="air_nc_copy">复制</string>
     <string name="air_nc_copied">ID 已复制</string>
     <string name="air_nc_sent_title">请求正在路上</string>
     <string name="air_nc_sent_text">对方一上线，请求就会发出。对方接受后才会显示其名字。在此之前，对方在列表中显示为「等待回复」。</string>
@@ -477,7 +477,7 @@
     <string name="air_group_private_note_to_format">私信给 %1$s：其他成员看不到</string>
     <string name="air_group_private_note_to_you">私信给你：其他成员看不到</string>
     <string name="air_group_contact_sent_format">请求已发送：%1$s 接受后会出现在你的联系人中</string>
-    <string name="air_group_contact_offline_format">%1$s 目前不在此群组在线：等对方回来后再发送请求</string>
+    <string name="air_group_contact_waiting_format">「%1$s」回到群组「%2$s」时，请求会自动发出。</string>
     <string name="air_group_contact_failed">请求未能发出。请重试。</string>
     <string name="air_group_contact_added_format">%1$s 已加入你的联系人</string>
     <string name="air_group_contact_from_format">来自群组 %1$s</string>
@@ -492,4 +492,7 @@
     <string name="air_nc_verdict_member_unnamed_format">这是 %1$s 在你的某个群组中的密钥，不是 ID</string>
     <string name="air_nc_send_member_request">通过群组发送联系人请求</string>
     <string name="air_cmd_member_format">%1$s，群组 %2$s</string>
+    <string name="air_nc_verdict_own_key">这是你自己的密钥。</string>
+    <string name="air_nc_verdict_key_contact_format">「%1$s」已在你的联系人中。</string>
+    <string name="air_nc_verdict_key_only">这是密钥，不是 ID：Khandaq ID 有 76 个字符。请向对方要 ID，或在群组中对其使用“添加到联系人”。</string>
 </resources>

@@ -40,11 +40,11 @@
  *   (liveness rule 14): one can finish its handshake and then freeze.
  * - The passes slow down: one every 2 to 5 minutes, drawn afresh each time, with the fast set
  *   only. They never stop, so a network that opens again is found within a pass.
- * - A change of network, Connect again, and the window coming to the front after the computer
- *   slept bring the passes back to full speed, for triggerMs at least; only another triggerMs
- *   without a way through slows them again. While the node is offline they also start the passes
- *   over, slow or not (liveness rule 13). A change of network also ends the episode: the new
- *   network gets its own triggerMs.
+ * - A change of network, Connect again, and a wake of the computer, which the desktop takes as a
+ *   change of network (C11), bring the passes back to full speed, for triggerMs at least; only
+ *   another triggerMs without a way through slows them again. While the node is offline they also
+ *   start the passes over, slow or not (liveness rule 13); a wake does, online or not (rule 21). A
+ *   change of network also ends the episode: the new network gets its own triggerMs.
  * - Through a proxy the mode stays off (liveness rule 14): a dead proxy is not a restricted
  *   network, and the hint would send the person looking for the wrong cause.
  *
@@ -76,7 +76,10 @@ public:
     enum class Resume
     {
         NetworkChange,
-        /** The window came to the front after the computer slept (WakeWatch). */
+        /**
+         * The app came to the front, as on the phones. KHANDAQ (29.11.2026, C11): the desktop takes
+         * a wake of the computer as a change of network instead.
+         */
         Foreground,
         /** Connect again, in Settings. */
         Manual,
@@ -216,23 +219,29 @@ private:
 
 /**
  * KHANDAQ (28.11.2026, C5): whether the computer slept, as the wall clock between two turns of the
- * tox loop tells it, and whether the window is in front of the person since. Back at the window
- * after a sleep is what bringing the app to the front is on a phone: the restricted-network passes
- * go at full speed again then (RestrictedNetworkMode::Resume::Foreground).
+ * tox loop tells it. KHANDAQ (29.11.2026, C11, docs/NETWORK.md rules 22 and 23): the window in
+ * front or not, and which signs of a wake, a gap of the loop or the system's word (SleepWatch), are
+ * one wake. The wall clock throughout: the monotonic clocks of Linux and macOS do not count a
+ * sleep, so two wakes a sleep apart would be one by them.
  */
 class WakeWatch
 {
 public:
     /** The loop turns every few milliseconds while the computer is awake: this gap is a sleep. */
     static constexpr qint64 sleepGapMs = 60 * 1000;
+    /** The signs within this long of the first sign of a wake are that wake. */
+    static constexpr qint64 sameWakeMs = 60 * 1000;
 
-    /** A turn of the loop at wallMs. True when the computer slept and the window is in front. */
+    /** A turn of the loop at wallMs. True when the computer slept since the turn before. */
     bool turn(qint64 wallMs);
-    /** The window came to the front, or left it. True when it came after a sleep. */
-    bool setFront(bool front);
+    /**
+     * A sign of a wake at wallMs, of the loop (turn) or of the system. True for a new wake; false
+     * within sameWakeMs of the first sign of the one before, a clock set back a little included.
+     */
+    bool woke(qint64 wallMs);
 
 private:
     qint64 lastTurnMs = -1;
-    bool inFront = false;
-    bool slept = false;
+    /** The first sign of the last wake; -1 before. */
+    qint64 wakeMs = -1;
 };

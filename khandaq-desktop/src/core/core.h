@@ -432,11 +432,11 @@ public slots:
      */
     void reconnect();
     /**
-     * KHANDAQ (28.11.2026, C5): the window came to the front of the person, or left it. Back at
-     * the window after the computer slept, a restricted network is asked at full speed again
-     * (WakeWatch). It runs on the thread of the node: call it through a queued connection.
+     * KHANDAQ (29.11.2026, C11, docs/NETWORK.md rules 22 and 23): the system says the computer
+     * woke (SleepWatch), the window in front or not. It runs on the thread of the node: call it
+     * through a queued connection.
      */
-    void setInFront(bool front);
+    void systemWoke();
     /**
      * KHANDAQ (28.11.2026, C10): what the node says of the network now, for "Copy diagnostics"
      * (NetworkDiagnostics::diagnosticsReport): its link and since when, its transport and proxy,
@@ -805,10 +805,24 @@ private:
      */
     bool ipv6OnlyPasses() const;
     /**
-     * C5: back at the window after a sleep; the loop is held. While the node is offline, a pass
-     * now, with the backoff from 0 (BootstrapPlanner::wake, liveness rule 13).
+     * KHANDAQ (29.11.2026, C11, rule 23): a sign that the computer woke, of the system or of a gap
+     * of the loop (source says which, in the log). The first starts the wake wakeDelayMs later, on
+     * this thread; those within WakeWatch::sameWakeMs of it are that wake. The loop is held.
+     */
+    void noteWake(const QString& source, qint64 wallMs);
+    /**
+     * KHANDAQ (29.11.2026, C11, rule 21): the wake, on its timer. It does what another network
+     * does, the window in front or not and whatever the node's connection status says, which on
+     * Linux and macOS is the one from before the sleep: the network looked at again, full speed,
+     * the lookups of names forgotten, and the passes and the backoff start over, with a pass now.
+     * Another network that started the passes over since the first sign has done it all.
      */
     void resumeAfterSleep();
+    /**
+     * KHANDAQ (29.11.2026, C11): the one way the passes start over (liveness rule 13): as on a new
+     * network for another network and a wake, on the same one for Connect again. The loop is held.
+     */
+    void startPassesOver(qint64 nowMs, bool newNetwork);
 
     void makeTox(QByteArray savedata, ICoreSettings* s);
     void loadFriends();
@@ -882,6 +896,8 @@ private:
     CoreAV* av = nullptr;
     std::unique_ptr<CoreExt> ext;
     QTimer* toxTimer = nullptr;
+    /** KHANDAQ (29.11.2026, C11): the wake starts on it, wakeDelayMs after its first sign. */
+    QTimer* wakeTimer = nullptr;
     // recursive, since we might call our own functions
     mutable CompatibleRecursiveMutex coreLoopLock;
     // QA live F11: members that said they are leaving a group. Under coreLoopLock: the toxcore
@@ -1024,9 +1040,13 @@ private:
     QList<DhtServer> passNodes;
     /** Wall clock: since when our node is online, or offline; -1 before the first look. */
     qint64 selfLinkSinceMs = -1;
-    /** KHANDAQ (28.11.2026, C5): a network that lets nothing through; the sleeps that end. */
+    /**
+     * KHANDAQ (28.11.2026, C5): a network that lets nothing through; the wakes of the computer,
+     * with the monotonic time of the first sign of the last one (C11), -1 before.
+     */
     RestrictedNetworkMode restrictedMode;
     WakeWatch wakeWatch;
+    qint64 wakeSignMs = -1;
     /** When the system's network was last looked at, every few seconds while offline. */
     QElapsedTimer systemNetworkChecked;
     /** Which network the system is on, by the routes toward the node list. */
@@ -1044,7 +1064,7 @@ private:
     /**
      * Monotonic: when a change of the configuration asked a pass, when another network did, and
      * when Connect again did; -1 before. Each kind runs one pass at a time of its own, and a wake
-     * gives way to another network that has just asked one.
+     * gives way to another network that asked one since its first sign.
      */
     qint64 lastPlainPassMs = -1;
     qint64 lastChangePassMs = -1;

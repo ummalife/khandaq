@@ -107,6 +107,10 @@ qint64 monotonicMs()
         .count();
 }
 
+// KHANDAQ (29.11.2026, C11, docs/NETWORK.md rule 23): a wake starts this long after its first sign,
+// the time changeNetwork holds a second start over back.
+constexpr int wakeDelayMs = 2000;
+
 // 0.2.56: while files go into groups, the loop turns this often, as for the files of a friend
 // (CoreFile::corefileIterationInterval), and their progress is told this often.
 constexpr unsigned groupFileTurnMs = 10;
@@ -178,6 +182,7 @@ void ngcForgetFiles();
 Core::Core(QThread* coreThread_, IBootstrapListGenerator& bootstrapListGenerator_, const ICoreSettings& settings_)
     : tox(nullptr)
     , toxTimer{new QTimer{this}}
+    , wakeTimer{new QTimer{this}}
     , coreThread(coreThread_)
     , bootstrapListGenerator(bootstrapListGenerator_)
     , settings(settings_)
@@ -190,6 +195,11 @@ Core::Core(QThread* coreThread_, IBootstrapListGenerator& bootstrapListGenerator
     toxTimer->setSingleShot(true);
     connect(toxTimer, &QTimer::timeout, this, &Core::process);
     connect(coreThread_, &QThread::finished, toxTimer, &QTimer::stop);
+    // KHANDAQ (29.11.2026, C11, docs/NETWORK.md rule 23): the wake waits on the thread of the node,
+    // which it moves to with it, and a node that stopped has none.
+    wakeTimer->setSingleShot(true);
+    connect(wakeTimer, &QTimer::timeout, this, &Core::resumeAfterSleep);
+    connect(coreThread_, &QThread::finished, wakeTimer, &QTimer::stop);
 }
 
 Core::~Core()
@@ -681,7 +691,7 @@ void Core::changeNetwork(const QString& detail)
     ReconnectBackoff::instance().noteAttempt(QStringLiteral("network_change"), true);
     // The relays that failed did so on the network before, and the handshakes on their way went
     // with it (liveness rule 13).
-    bootstrapPlanner.startOver(now, true);
+    startPassesOver(now, true);
     // While the node stays offline, the next attempt comes after the usual pause (bootstrapDht
     // starts it again).
     bootstrapDht(QStringLiteral("network_change"));
@@ -696,7 +706,7 @@ void Core::reconnect()
     // KHANDAQ (28.11.2026, C5 and liveness rule 13): asked for by the person, every time: at full
     // speed, on a restricted network too, and the passes and the backoff start over.
     restrictedMode.resume(RestrictedNetworkMode::Resume::Manual, now);
-    bootstrapPlanner.startOver(now, false);
+    startPassesOver(now, false);
     ReconnectBackoff::instance().noteAttempt(QStringLiteral("manual"), true);
     NetworkDiagnostics::logEvent(QStringLiteral("reconnect_manual"),
                                  QStringLiteral("asked for in Settings"));
@@ -709,19 +719,38 @@ void Core::reconnect()
     bootstrapDht(QStringLiteral("manual"));
 }
 
-void Core::setInFront(bool front)
+void Core::startPassesOver(qint64 nowMs, bool newNetwork)
+{
+    bootstrapPlanner.startOver(nowMs, newNetwork);
+}
+
+void Core::systemWoke()
 {
     ASSERT_CORE_THREAD;
     QMutexLocker ml{&coreLoopLock};
-    if (wakeWatch.setFront(front)) {
-        resumeAfterSleep();
+    noteWake(QStringLiteral("system"), QDateTime::currentMSecsSinceEpoch());
+}
+
+void Core::noteWake(const QString& source, qint64 wallMs)
+{
+    if (!wakeWatch.woke(wallMs)) {
+        NetworkDiagnostics::logEvent(QStringLiteral("wake"),
+                                     QStringLiteral("from=%1 same_wake").arg(source));
+        return;
     }
+    wakeSignMs = monotonicMs();
+    NetworkDiagnostics::logEvent(
+        QStringLiteral("wake"),
+        QStringLiteral("from=%1 starts_in_ms=%2").arg(source).arg(wakeDelayMs));
+    wakeTimer->start(wakeDelayMs);
 }
 
 void Core::watchRestrictedNetwork(bool reached)
 {
-    if (wakeWatch.turn(QDateTime::currentMSecsSinceEpoch())) {
-        resumeAfterSleep();
+    // KHANDAQ (29.11.2026, C11): a gap of the loop is a wake, the window in front or not.
+    const qint64 wallMs = QDateTime::currentMSecsSinceEpoch();
+    if (wakeWatch.turn(wallMs)) {
+        noteWake(QStringLiteral("gap"), wallMs);
     }
     // Online, the network lets the node through whatever it is: it is looked at offline only.
     constexpr qint64 lookEveryMs = 5000;
@@ -773,22 +802,28 @@ bool Core::ipv6OnlyPasses() const
 
 void Core::resumeAfterSleep()
 {
-    // KHANDAQ (28.11.2026, liveness rule 13): whenever the node is offline, slow passes or not.
+    ASSERT_CORE_THREAD;
+    QMutexLocker ml{&coreLoopLock};
+    // A wake often comes with another network, which then started over after the sleep. One that
+    // comes after the wake is not held back: it starts over in full (changeNetwork).
+    if (lastChangePassMs >= 0 && lastChangePassMs >= wakeSignMs) {
+        NetworkDiagnostics::logEvent(QStringLiteral("wake"),
+                                     QStringLiteral("gave_way to=network_change"));
+        return;
+    }
+    // KHANDAQ (29.11.2026, C11, docs/NETWORK.md rule 21): the computer often woke on another
+    // network, and on Linux and macOS toxcore's clock did not count the sleep. Every time, not once
+    // per 5 minutes as a wake of the phones (BootstrapPlanner::wake): online, a pass adds no relay
+    // beside three connected ones (rule 10). The episodes and the update check stay as they are.
     const qint64 now = monotonicMs();
-    if (!restrictedMode.resume(RestrictedNetworkMode::Resume::Foreground, now)) {
-        return;
-    }
-    NetworkDiagnostics::logEvent(QStringLiteral("restricted_network"),
-                                 QStringLiteral("full speed: back at the window after a sleep"));
-    // A wake often comes with another network, which has just asked a pass then. One that comes
-    // after the wake is not held back: it starts over in full (changeNetwork).
-    if (lastChangePassMs >= 0 && now - lastChangePassMs < 2000) {
-        return;
-    }
-    // The backoff from the start and a pass at once; the rests and the failures of before the
-    // sleep go at most once per 5 minutes.
-    bootstrapPlanner.wake(now);
+    const bool another = lookAtSystemNetwork();
+    restrictedMode.resume(RestrictedNetworkMode::Resume::NetworkChange, now);
+    bootstrapHosts.forget();
+    const QLatin1String network(!systemNetwork ? "none" : (another ? "another" : "same"));
+    NetworkDiagnostics::logEvent(QStringLiteral("wake"),
+                                 QStringLiteral("start_over network=%1").arg(network));
     ReconnectBackoff::instance().noteAttempt(QStringLiteral("wake"), true);
+    startPassesOver(now, true);
     bootstrapDht(QStringLiteral("wake"));
 }
 

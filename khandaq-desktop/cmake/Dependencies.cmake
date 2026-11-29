@@ -144,6 +144,19 @@ if(${SPELL_CHECK})
     endif()
 endif()
 
+# KHANDAQ (29.11.2026, C11, docs/NETWORK.md rule 22): logind says when the computer woke, on the
+# system bus (src/platform/sleepwatch_linux.cpp). Without Qt5DBus the build goes on, and the core
+# sees a wake by the gaps of its loop alone.
+if(UNIX AND NOT APPLE)
+  find_package(Qt5DBus)
+  if(Qt5DBus_FOUND)
+    add_definitions(-DKHANDAQ_LOGIND_WAKE)
+    add_dependency(Qt5::DBus)
+  else()
+    message(STATUS "Qt5DBus not found: a wake is seen by the gaps of the tox loop alone")
+  endif()
+endif()
+
 # Try to find cmake toxcore libraries
 if(WIN32)
   search_dependency(TOXCORE             PACKAGE toxcore          OPTIONAL STATIC_PACKAGE)

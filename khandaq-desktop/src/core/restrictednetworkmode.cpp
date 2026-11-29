@@ -35,6 +35,7 @@ constexpr qint64 RestrictedNetworkMode::triggerMs;
 constexpr qint64 RestrictedNetworkMode::slowMinMs;
 constexpr qint64 RestrictedNetworkMode::slowMaxMs;
 constexpr qint64 WakeWatch::sleepGapMs;
+constexpr qint64 WakeWatch::sameWakeMs;
 
 namespace {
 /** KHANDAQ (29.11.2026): the nodes of a tier a look asks the routes toward, one of each family. */
@@ -263,23 +264,17 @@ QHostAddress NetworkLook::systemSourceToward(const QHostAddress& host)
 bool WakeWatch::turn(qint64 wallMs)
 {
     // A clock set back is no sleep.
-    if (lastTurnMs >= 0 && wallMs - lastTurnMs >= sleepGapMs) {
-        slept = true;
-    }
+    const bool slept = lastTurnMs >= 0 && wallMs - lastTurnMs >= sleepGapMs;
     lastTurnMs = wallMs;
-    if (slept && inFront) {
-        slept = false;
-        return true;
-    }
-    return false;
+    return slept;
 }
 
-bool WakeWatch::setFront(bool front)
+bool WakeWatch::woke(qint64 wallMs)
 {
-    inFront = front;
-    if (front && slept) {
-        slept = false;
-        return true;
+    // Either way: a clock set back a little after the wake is no other wake either.
+    if (wakeMs >= 0 && qAbs(wallMs - wakeMs) < sameWakeMs) {
+        return false;
     }
-    return false;
+    wakeMs = wallMs;
+    return true;
 }

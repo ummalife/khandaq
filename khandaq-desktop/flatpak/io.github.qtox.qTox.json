@@ -12,6 +12,7 @@
         "--socket=x11",
         "--share=ipc",
         "--talk-name=org.kde.StatusNotifierWatcher",
+        "--system-talk-name=org.freedesktop.login1",
         "--filesystem=xdg-desktop",
         "--filesystem=xdg-documents",
         "--filesystem=xdg-download",

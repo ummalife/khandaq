@@ -116,6 +116,7 @@
 #include "src/persistence/settings.h"
 #include "src/platform/apprestart.h"
 #include "src/platform/interfacescale.h"
+#include "src/platform/sleepwatch.h"
 #include "src/platform/timer.h"
 #include "src/widget/air/airband.h"
 #include "src/widget/air/airchatparts.h"
@@ -771,6 +772,12 @@ void Widget::init()
     if (!settings.getShowSystemTray() && !heldByStart) {
         show();
     }
+
+    // KHANDAQ (29.11.2026, C11, docs/NETWORK.md rule 22): the system says when the computer woke,
+    // on this thread; the node takes it on its own, the window in front or not (Core::systemWoke).
+    // The watch lives as long as the window, shown, in the tray or behind the start window.
+    const SleepWatch* const sleepWatch = new SleepWatch(*this);
+    connect(sleepWatch, &SleepWatch::woke, core, &Core::systemWoke, Qt::QueuedConnection);
 
 #ifdef Q_OS_MAC
     nexus.updateWindows();
@@ -5494,20 +5501,6 @@ void Widget::setupAir()
             QTimer::singleShot(0, this, &Widget::reportSeenInFront);
         }
     });
-    // KHANDAQ (28.11.2026, C5): and the node, on its thread: back at the window after the computer
-    // slept, a restricted network is asked at full speed again (Core::setInFront).
-    const QPointer<Core> node(core);
-    const auto tellNodeInFront = [node](Qt::ApplicationState state) {
-        Core* const target = node.data();
-        if (!target) {
-            return;
-        }
-        const bool inFront = state == Qt::ApplicationActive;
-        QMetaObject::invokeMethod(
-            target, [target, inFront] { target->setInFront(inFront); }, Qt::QueuedConnection);
-    };
-    connect(qApp, &QGuiApplication::applicationStateChanged, this, tellNodeInFront);
-    tellNodeInFront(QGuiApplication::applicationState());
 
     // New contact (E11): a panel that drops over the list column, under the band.
     AirNewContact::Lookup lookup;

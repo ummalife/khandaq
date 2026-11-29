@@ -226,6 +226,7 @@ bool OpenAL::reinitOutput(const QString& outDevDesc)
     while (!callSources.empty()) {
         removeCallSource(callSources.begin()->first);
     }
+    callSinks.clear();
 
     cleanupOutput();
     const bool result = initOutput(outDevDesc);
@@ -278,7 +279,7 @@ std::unique_ptr<IAudioSink> OpenAL::newSink(bool call)
 
     sinks.insert(sink);
     if (call) {
-        addCallSource(sid);
+        callSinks.insert(sid);
     }
     qDebug() << "Audio source" << sid << "created. Sources active:" << sinks.size();
 
@@ -304,6 +305,7 @@ void OpenAL::destroySink(AlSink& sink)
 
     const uint sid = sink.getSourceId();
     removeCallSource(sid);
+    callSinks.erase(sid);
 
     if (alIsSource(sid)) {
         // stop playing, marks all buffers as processed
@@ -567,6 +569,11 @@ void OpenAL::playAudioBuffer(uint sourceId, const int16_t* data, int samples, un
         alDeleteBuffers(processed - 1, bufids + 1);
     }
 
+    // KHANDAQ (review of #240, 29.11.2026): the sink of a call plays the call from its first buffer.
+    if (callSinks.count(sourceId) != 0 && callSources.count(sourceId) == 0) {
+        addCallSource(sourceId);
+    }
+
     // KHANDAQ (parity 28.11.2026, calls #240): the buffer of a call plays after what its source still
     // has queued, and the microphone hears it then: the echo canceller learns from it there.
     const auto call = callSources.find(sourceId);
@@ -698,8 +705,8 @@ void OpenAL::doInput()
     captureSamples(alInDev, inputBuffer, AUDIO_FRAME_SAMPLE_COUNT_PER_CHANNEL);
 
     // KHANDAQ (parity 28.11.2026, calls #240): while a call plays, the microphone goes without what
-    // the speakers play of it; outside a call the test of the microphone and a voice note get it as
-    // it is.
+    // the speakers play of it; outside a call, and while one only rings, the test of the microphone
+    // and a voice note get it as it is.
     if (echoCancellation && echoCanceller && !callSources.empty()) {
         echoCanceller->capture(inputBuffer, static_cast<unsigned>(inputChannels));
     }

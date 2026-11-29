@@ -176,6 +176,13 @@ protected:
     // KHANDAQ (parity 28.11.2026, calls #240): the echo canceller of calls.
     /** The sources that play the other side of a call: the frames of each buffer they queued. */
     std::map<uint, std::deque<int>> callSources;
+    /**
+     * KHANDAQ (review of #240, 29.11.2026): the sources of the sinks made for a call
+     * (makeCallSink). Each plays the other side of the call from the first buffer it plays: a call
+     * that rings plays none, and the test of the microphone or a voice note meanwhile go without the
+     * echo canceller, as outside a call.
+     */
+    std::unordered_set<uint> callSinks;
     std::unique_ptr<EchoCanceller> echoCanceller;
     bool echoCancellation = true;
 };

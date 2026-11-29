@@ -1,0 +1,4 @@
+{
+  "en-US": "Reconnecting is safer: when the network changes, a notification wakes Khandaq or you join a group, the app no longer changes its list of relays while Tox is reading it, a possible cause of crashes.",
+  "ru-RU": "Переподключение надёжнее: при смене сети, пробуждении от уведомления или входе в группу Khandaq больше не меняет список серверов связи, пока Tox его читает. Это возможная причина вылетов."
+}

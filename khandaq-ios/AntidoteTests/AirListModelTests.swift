@@ -828,3 +828,86 @@ private struct SeededGenerator: RandomNumberGenerator {
         return value ^ (value >> 31)
     }
 }
+
+/**
+ KHANDAQ (inbox #61): a conversation of the list shows the time of its last message and stands in the list by that
+ time. A removed last message, deleted for everyone or for this device, here or by the other side, left the chat its
+ time: the row showed the time of a message that was gone and stayed where that message had put it. objcTox gives the
+ chat the time of the message that is last after the removal, as a message that comes gives the chat its own, and no
+ time once none is left.
+ */
+final class ChatTimeAfterDeletionTests: XCTestCase {
+    private var directory: URL?
+
+    override func tearDown() {
+        if let directory = directory {
+            try? FileManager.default.removeItem(at: directory)
+        }
+        directory = nil
+        super.tearDown()
+    }
+
+    func testAChatTakesTheTimeAndThePlaceOfTheMessageLeftLast() throws {
+        let realmManager = try makeRealmManager()
+        let (chat, friend) = try makeChat(publicKey: String(repeating: "A", count: 64), realmManager)
+        let (other, _) = try makeChat(publicKey: String(repeating: "B", count: 64), realmManager)
+
+        let first = try send("Salam", in: chat, from: nil, realmManager)
+        let theirs = try send("Lunch at one?", in: chat, from: friend, realmManager)
+        let elsewhere = try send("See you there", in: other, from: nil, realmManager)
+        let last = try send("Sure", in: chat, from: nil, realmManager)
+        let lastTime = last.dateInterval
+        XCTAssertEqual(chat.lastActivityDateInterval, lastTime)
+        XCTAssertGreaterThan(chat.lastActivityDateInterval, other.lastActivityDateInterval)
+
+        // Our last message, deleted for everyone or for this device: the friend's message before it is the last one,
+        // and the chat that moved since stands above.
+        realmManager.removeMessages([last])
+        XCTAssertEqual(chat.lastMessage?.uniqueIdentifier, theirs.uniqueIdentifier)
+        XCTAssertEqual(chat.lastActivityDateInterval, theirs.dateInterval, "the chat kept the time of the message that is gone")
+        XCTAssertNotEqual(chat.lastActivityDateInterval, lastTime)
+        XCTAssertLessThan(chat.lastActivityDateInterval, other.lastActivityDateInterval,
+                          "the chat kept the place of the message that is gone")
+        XCTAssertEqual(other.lastActivityDateInterval, elsewhere.dateInterval, "another chat moved")
+
+        // A message before the last one leaves the chat as it is.
+        realmManager.removeMessages([first])
+        XCTAssertEqual(chat.lastMessage?.uniqueIdentifier, theirs.uniqueIdentifier)
+        XCTAssertEqual(chat.lastActivityDateInterval, theirs.dateInterval)
+
+        // The friend deletes their message for everyone: none is left, and the chat has no time.
+        realmManager.removeMessages([theirs])
+        XCTAssertNil(chat.lastMessage)
+        XCTAssertEqual(chat.lastActivityDateInterval, 0, "a chat with no message left kept a time")
+        XCTAssertNil(chat.lastActivityDate())
+    }
+
+    // MARK: - A profile of its own
+
+    private func makeRealmManager() throws -> OCTRealmManager {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("chat-time-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        self.directory = directory
+        let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        return try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                    encryptionKey: nil))
+    }
+
+    private func makeChat(publicKey: String, _ realmManager: OCTRealmManager) throws -> (OCTChat, OCTFriend) {
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.nickname = "QA " + String(publicKey.prefix(1))
+        friend.publicKey = publicKey
+        friend.capabilities2 = ""
+        realmManager.add(friend)
+        return (try XCTUnwrap(realmManager.getOrCreateChat(with: friend)), friend)
+    }
+
+    /// A text as objcTox stores one: ours without a sender, the friend's with them.
+    @discardableResult
+    private func send(_ text: String, in chat: OCTChat, from sender: OCTFriend?, _ realmManager: OCTRealmManager) throws
+        -> OCTMessageAbstract {
+        return try XCTUnwrap(realmManager.addMessage(withText: text, type: .normal, chat: chat, sender: sender, messageId: 0,
+                                                     msgv3HashHex: nil, sentPush: false, tssent: 0, tsrcvd: 0))
+    }
+}

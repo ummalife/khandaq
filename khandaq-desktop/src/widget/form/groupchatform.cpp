@@ -958,10 +958,15 @@ void GroupChatForm::sendFilesToGroup(const QStringList& paths)
             }
             payload = in.readAll();
         } else {
-            if (!core.sendGroupFileFromPath(group->getId(), sendName, path, replyHeader)) {
+            // KHANDAQ (inbox #44, #47): its BEGIN goes from the loop of the node, in its turn, and
+            // the words of this Send wait for the last file's (captionFile).
+            QByteArray queued;
+            if (!core.sendGroupFileFromPath(group->getId(), sendName, path, replyHeader,
+                                            &queued)) {
                 refusals.append(AirStrings::text(AirStrings::Text::FileGroupNotConnected));
             } else {
                 went();
+                captionFile = queued;
             }
             continue;
         }
@@ -971,10 +976,15 @@ void GroupChatForm::sendFilesToGroup(const QStringList& paths)
             continue;
         }
 
-        if (!core.sendGroupFile(group->getId(), sendName, path, payload, replyHeader)) {
+        QByteArray queued;
+        if (!core.sendGroupFile(group->getId(), sendName, path, payload, replyHeader,
+                                &queued)) {
             refusals.append(AirStrings::text(AirStrings::Text::FileGroupNotConnected));
         } else {
             went();
+            // It went in its one packet, and the words after it come after it; or it waits for
+            // a member of the group, and they wait for it.
+            captionFile = queued;
         }
     }
     if (!refusals.isEmpty()) {

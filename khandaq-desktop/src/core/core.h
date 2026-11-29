@@ -351,19 +351,25 @@ public slots:
      * KHANDAQ (29.11.2026): a file of one packet goes at once while the group has a member to send
      * it to (groupFileSent). Else it waits for one in the queue of the files of more packets, and
      * goes from the loop of the node as they do (sendGroupFileFromPath): groupFileSendStarted,
-     * then groupFileSendWaiting, then groupFileSent or groupFileSendFailed.
+     * then groupFileSendWaiting, then groupFileSent or groupFileSendFailed. queuedId: as
+     * sendGroupFileFromPath takes it.
      */
     bool sendGroupFile(int groupId, const QString& fileName, const QString& localPath,
-                       const QByteArray& fileData, const QString& replyHeader = QString());
+                       const QByteArray& fileData, const QString& replyHeader = QString(),
+                       QByteArray* queuedId = nullptr);
     /**
      * A file of more than one packet goes as its BEGIN and then its chunks, which the loop of the
      * node sends at their pace (sendGroupFileChunks): groupFileSendStarted, then
      * groupFileSendProgress, then groupFileSent or groupFileSendFailed. False when the file cannot
      * be read, or the group would refuse its packets now (it is not connected, or we only observe
-     * there): nothing is sent then. replyHeader: as sendGroupFile takes it.
+     * there): nothing is sent then. replyHeader: as sendGroupFile takes it. queuedId: KHANDAQ
+     * (inbox #44), the id of a file that waits in the queue, for its BEGIN (groupFileOffered)
+     * or, of one packet, for a member (groupFileSent); left empty for one that went in its one
+     * packet at once.
      */
     bool sendGroupFileFromPath(int groupId, const QString& fileName, const QString& localPath,
-                               const QString& replyHeader = QString());
+                               const QString& replyHeader = QString(),
+                               QByteArray* queuedId = nullptr);
     /**
      * KHANDAQ (0.2.60): the answer of the history to sentGroupFileWanted. A file of ours that the
      * group with that number and chat id has: kept again for the members that ask for chunks of
@@ -589,6 +595,12 @@ signals:
     void groupFileSendStarted(int groupnumber, const QString& fileName, const QString& localPath,
                               qint64 fileSize, const QByteArray& fileId,
                               const QString& replyHeader);
+    /**
+     * KHANDAQ (inbox #44): the BEGIN of our file went to the group, from which the members draw its
+     * entry: the words sent with it, its caption, go now (GroupMessageDispatcher::fileOffered). Each
+     * time it starts again too.
+     */
+    void groupFileOffered(int groupnumber, const QByteArray& fileId);
     /** How many bytes of the file have gone so far, a few times a second. */
     void groupFileSendProgress(const QByteArray& fileId, qint64 bytesSent);
     /**
@@ -682,7 +694,8 @@ private:
     struct OutgoingGroupFile;
     bool sendsGroupFileTo(const OutgoingGroupFile& send) const;
     bool queueGroupFile(int groupId, const QString& fileName, const QString& localPath,
-                        qint64 size, const QString& replyHeader, const QByteArray& data);
+                        qint64 size, const QString& replyHeader, const QByteArray& data,
+                        QByteArray* queuedId);
     bool sendGroupFilePacket(uint32_t groupNumber, const QByteArray& fileId,
                              const QString& fileName, const QByteArray& fileData,
                              const QString& replyHeader);

@@ -59,6 +59,22 @@ public:
     sendExtendedMessage(const QString& content, ExtensionSet extensions) = 0;
 
     /**
+     * @brief KHANDAQ (inbox #44, #47): sends the words of a Send that took files, their caption,
+     * after the offer of the last of them, fileId, which goes later. By default at once, as
+     * sendMessage: only a group sends the offer of a file later (GroupMessageDispatcher).
+     * @param[in] isAction True if is action message
+     * @param[in] content Message content
+     * @param[in] fileId The id of the file the words go after, in its packets
+     * @return Pair of first and last dispatched message IDs
+     */
+    virtual std::pair<DispatchedMessageId, DispatchedMessageId>
+    sendCaption(bool isAction, const QString& content, const QByteArray& fileId)
+    {
+        std::ignore = fileId;
+        return sendMessage(isAction, content);
+    }
+
+    /**
      * @brief Takes back a message that has not been delivered yet: it is not sent again, and
      * neither messageComplete nor messageBroken is emitted for it.
      * @param[in] id Id of a message this dispatcher sent

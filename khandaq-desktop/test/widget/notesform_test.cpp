@@ -58,6 +58,7 @@
 
 #include <memory>
 #include <tuple>
+#include <vector>
 
 namespace {
 /** Shows no dialog: a Settings needs someone to report to, and the test has nobody to ask. */
@@ -102,6 +103,10 @@ public:
     QStringList edits;
     /** The files sendPreparedFiles was handed, in turn. */
     QStringList files;
+    /** KHANDAQ (inbox #44): where the log stood as each file was handed. */
+    std::vector<ChatLogIdx> logAtFiles;
+    /** KHANDAQ (inbox #44): the id of a file whose offer goes later, as a group's; none here. */
+    QByteArray queuedFile;
 
 protected:
     bool canEdit(ChatLogIdx idx) const override
@@ -117,9 +122,31 @@ protected:
     void sendPreparedFiles(const QStringList& paths) override
     {
         files.append(paths);
+        logAtFiles.push_back(chatLog.getNextIdx());
+        captionFile = queuedFile;
     }
     void onScreenshotClicked() override {}
     void onAttachClicked() override {}
+};
+
+/** KHANDAQ (inbox #44): notes that keep the files the words of a Send were sent after. */
+class CaptionNotesDispatcher : public NotesDispatcher
+{
+public:
+    CaptionNotesDispatcher()
+        : NotesDispatcher(nullptr)
+    {
+    }
+
+    std::pair<DispatchedMessageId, DispatchedMessageId>
+    sendCaption(bool isAction, const QString& content, const QByteArray& fileId) override
+    {
+        captionFiles.append(fileId);
+        return NotesDispatcher::sendCaption(isAction, content, fileId);
+    }
+
+    /** The files sendCaption was handed, in turn. */
+    QList<QByteArray> captionFiles;
 };
 } // namespace
 
@@ -141,6 +168,7 @@ private slots:
     void aPastedPictureWaitsBehindTheEdit();
     void anEntryNoLongerOursToEditEndsTheEditUnsent();
     void theLatestTimeIsThatOfAnEntryLeft();
+    void thePictureGoesBeforeItsWords();
 
 private:
     QString text(ChatLogIdx idx) const;
@@ -164,7 +192,7 @@ private:
     ChatQuotePreview* bar = nullptr;
     /** The form that edits as the chats do, on a log of its own. */
     NotesChat editChat;
-    std::unique_ptr<NotesDispatcher> editDispatcher;
+    std::unique_ptr<CaptionNotesDispatcher> editDispatcher;
     std::unique_ptr<SessionChatLog> editLog;
     std::unique_ptr<EditingForm> editForm;
     ChatTextEdit* editField = nullptr;
@@ -205,7 +233,7 @@ void TestNotesForm::initTestCase()
     QVERIFY(field);
     QVERIFY(bar);
 
-    editDispatcher.reset(new NotesDispatcher(nullptr));
+    editDispatcher.reset(new CaptionNotesDispatcher());
     editLog = makeNotesLog(nullptr, *editDispatcher, *core, friendList, groupList);
     editForm.reset(new EditingForm(*core, &editChat, *editLog, *editDispatcher, *documents,
                                    *smileys, *settings, style, messages, friendList, groupList));
@@ -353,7 +381,7 @@ void TestNotesForm::aPastedPictureWaitsBehindTheEdit()
     QVERIFY(!editBar->isEdit());
     QVERIFY(picture->isVisible());
 
-    // So does Save, which presses before it clicks.
+    // So does Save.
     editForm->startEdit(entry);
     editField->setPlainText(QStringLiteral("Meet at seven"));
     editSend->click();
@@ -463,6 +491,56 @@ void TestNotesForm::theLatestTimeIsThatOfAnEntryLeft()
     QCOMPARE(latestForm.getLatestTime(), first);
     latestLog.hideItem(latestLog.getFirstIdx());
     QVERIFY(!latestForm.getLatestTime().isValid());
+}
+
+/**
+ * KHANDAQ (inbox #44): Enter sends as Send does: the picture that waits over the field goes first,
+ * then the words, its caption, as the phones send them (Enter sent the words first). Words that
+ * follow a file whose offer goes later wait for it (IMessageDispatcher::sendCaption); the words
+ * of the next Send do not.
+ */
+void TestNotesForm::thePictureGoesBeforeItsWords()
+{
+    QPixmap screenshot(8, 8);
+    screenshot.fill(Qt::red);
+    editForm->files.clear();
+    editForm->logAtFiles.clear();
+    for (const bool byEnter : {true, false}) {
+        emit editField->pasteImage(screenshot);
+        QVERIFY(picture->isVisible());
+        editField->setPlainText(QStringLiteral("Our trip"));
+        const ChatLogIdx before = editLog->getNextIdx();
+        if (byEnter) {
+            QTest::keyClick(editField, Qt::Key_Return);
+        } else {
+            editSend->click();
+        }
+        QCOMPARE(editForm->files.size(), 1);
+        // The picture was handed while the words were not in the log yet.
+        QCOMPARE(editForm->logAtFiles.size(), size_t{1});
+        QCOMPARE(editForm->logAtFiles.front().get(), before.get());
+        QCOMPARE(editLog->getNextIdx().get(), before.get() + 1);
+        QCOMPARE(editLog->at(before).getContentAsMessage().message.content,
+                 QStringLiteral("Our trip"));
+        QVERIFY(!picture->isVisible());
+        QVERIFY(editField->toPlainText().isEmpty());
+        QVERIFY(editDispatcher->captionFiles.isEmpty());
+        editForm->files.clear();
+        editForm->logAtFiles.clear();
+    }
+
+    editForm->queuedFile = QByteArrayLiteral("file-1");
+    emit editField->pasteImage(screenshot);
+    editField->setPlainText(QStringLiteral("Our trip"));
+    QTest::keyClick(editField, Qt::Key_Return);
+    QCOMPARE(editDispatcher->captionFiles, QList<QByteArray>{QByteArrayLiteral("file-1")});
+    editField->setPlainText(QStringLiteral("And the sea"));
+    QTest::keyClick(editField, Qt::Key_Return);
+    QCOMPARE(editDispatcher->captionFiles.size(), 1);
+    editForm->queuedFile.clear();
+    editForm->files.clear();
+    editForm->logAtFiles.clear();
+    editDispatcher->captionFiles.clear();
 }
 
 int main(int argc, char* argv[])

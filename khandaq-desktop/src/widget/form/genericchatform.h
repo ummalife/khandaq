@@ -124,6 +124,12 @@ protected slots:
     virtual void onScreenshotClicked() = 0;
     /** Enter or Send: the field goes. KHANDAQ (beta feedback 2026-11-22): a form may take it. */
     virtual void onSendTriggered();
+    /**
+     * KHANDAQ (inbox #44): Enter and Send alike: the picture that waits over the field goes
+     * first, then the words of the field (onSendTriggered), which are its caption, as the phones
+     * send a photo with words. Enter sent the words first. An edit takes both keys alone.
+     */
+    void sendComposed();
     virtual void onAttachClicked() = 0;
     virtual void onPasteFiles(const QStringList& paths);
     /**
@@ -308,6 +314,13 @@ protected:
     void takePastedImages();
     /** Sends files of this computer into the chat, saying every refusal; nothing by default. */
     virtual void sendPreparedFiles(const QStringList& paths);
+    /**
+     * KHANDAQ (inbox #44, #47): the last file sendPreparedFiles sent whose offer goes later, from
+     * the loop of the node (a group's file of more than one packet); empty when the last one went
+     * at once. The words of the same Send are its caption and wait for that offer
+     * (IMessageDispatcher::sendCaption). Read and cleared within one Send (sendComposed).
+     */
+    QByteArray captionFile;
     /**
      * KHANDAQ (beta ideas 2026-11-20): files chosen with the paperclip, pasted or dropped go only
      * once Send is pressed in a dialog that lists them (Enter; Cancel and Esc keep them back); then

@@ -209,8 +209,11 @@ void TestCoreGroupFile::aFileOfSeveralChunksIsQueuedForTheLoop()
     QSignalSpy started(core.get(), &Core::groupFileSendStarted);
     QSignalSpy sent(core.get(), &Core::groupFileSent);
     QSignalSpy failed(core.get(), &Core::groupFileSendFailed);
+    QSignalSpy offered(core.get(), &Core::groupFileOffered);
 
-    QVERIFY(core->sendGroupFileFromPath(group, QStringLiteral("video.mp4"), path));
+    QByteArray queued;
+    QVERIFY(core->sendGroupFileFromPath(group, QStringLiteral("video.mp4"), path, QString(),
+                                        &queued));
 
     // The window's thread queued the file; its BEGIN and its chunks wait for the loop.
     QCOMPARE(started.count(), 1);
@@ -222,6 +225,9 @@ void TestCoreGroupFile::aFileOfSeveralChunksIsQueuedForTheLoop()
     QCOMPARE(args.at(4).toByteArray().size(), 32);
     QCOMPARE(sent.count(), 0);
     QCOMPARE(failed.count(), 0);
+    // KHANDAQ (inbox #44): the words sent with it wait for its BEGIN by the id it is queued as.
+    QCOMPARE(queued, args.at(4).toByteArray());
+    QCOMPARE(offered.count(), 0);
 }
 
 void TestCoreGroupFile::aGroupThatIsNotConnectedRefusesTheFile()
@@ -294,8 +300,13 @@ void TestCoreGroupFile::aFileOfOnePacketWaitsForAMember()
     QSignalSpy sent(core.get(), &Core::groupFileSent);
     QSignalSpy failed(core.get(), &Core::groupFileSendFailed);
 
-    QVERIFY(core->sendGroupFileFromPath(group, QStringLiteral("note.txt"), note));
-    QVERIFY(core->sendGroupFile(group, QStringLiteral("voice.m4a"), voice, fileBytes(1234)));
+    // KHANDAQ (inbox #44): the words of a Send wait for each by the id it waits as.
+    QByteArray noteQueued;
+    QByteArray voiceQueued;
+    QVERIFY(core->sendGroupFileFromPath(group, QStringLiteral("note.txt"), note, QString(),
+                                        &noteQueued));
+    QVERIFY(core->sendGroupFile(group, QStringLiteral("voice.m4a"), voice, fileBytes(1234),
+                                QString(), &voiceQueued));
 
     QCOMPARE(sent.count(), 0);
     QCOMPARE(failed.count(), 0);
@@ -309,6 +320,8 @@ void TestCoreGroupFile::aFileOfOnePacketWaitsForAMember()
     QCOMPARE(started.at(1).at(2).toString(), voice);
     QCOMPARE(started.at(1).at(3).toLongLong(), qint64{1234});
     QVERIFY(started.at(1).at(4).toByteArray() != started.at(0).at(4).toByteArray());
+    QCOMPARE(noteQueued, started.at(0).at(4).toByteArray());
+    QCOMPARE(voiceQueued, started.at(1).at(4).toByteArray());
 }
 
 void TestCoreGroupFile::theFilesOfOursGoAsThePhonesReadThem()

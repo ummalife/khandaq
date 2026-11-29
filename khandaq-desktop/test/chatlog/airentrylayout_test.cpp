@@ -24,16 +24,21 @@
 
 #include "src/chatlog/chatmessage.h"
 #include "src/chatlog/chatlinecontentproxy.h"
+#include "src/chatlog/chatwidget.h"
 #include "src/chatlog/content/airlabel.h"
 #include "src/chatlog/content/airlocationcard.h"
 #include "src/chatlog/content/text.h"
 #include "src/chatlog/documentcache.h"
 #include "src/core/core.h"
 #include "src/core/toxfile.h"
+#include "src/friendlist.h"
+#include "src/grouplist.h"
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airlocation.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmodel.h"
+#include "src/model/friend.h"
+#include "src/model/sessionchatlog.h"
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
 #include "src/persistence/smileypack.h"
@@ -56,7 +61,9 @@
 #include <QTemporaryDir>
 #include <QtTest/QtTest>
 
+#include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <memory>
 #include <tuple>
 #include <vector>
@@ -190,6 +197,7 @@ private slots:
     void aBodyThatIsNotWordsKeepsClearOfTheMeta();
     void aFileEntryKeepsClearOfTheMeta();
     void aFileSentAsAReplyHasItsQuoteAboveTheCard();
+    void aCaptionStandsInThePhotosRun();
     void screenshots();
 
 private:
@@ -742,6 +750,131 @@ void TestAirEntryLayout::aFileSentAsAReplyHasItsQuoteAboveTheCard()
     QCOMPARE(later->sceneBoundingRect().height(), entry->sceneBoundingRect().height());
     QVERIFY(later->sceneBoundingRect().height() > without);
     QVERIFY(!later->updateFileReply(file.replyHeader));
+}
+
+/**
+ * @brief KHANDAQ (inbox #44): the words a member sends with a photo stand in the photo's run, the
+ * author named once over both, as the phones draw a caption in the photo's bubble
+ * (Air::isCaption); a photo after them goes on in the run, as a file after a text does, and words
+ * that come more than 5 s after a photo name the author again, as after any file. The picture of
+ * the transcript goes to KHANDAQ_TRANSCRIPT_SHOTS when it names a folder.
+ */
+void TestAirEntryLayout::aCaptionStandsInThePhotosRun()
+{
+    MockSettings coreSettings;
+    MockBootstrapListGenerator noNodes;
+    const ToxCorePtr core = Core::makeToxCore({}, coreSettings, noNodes);
+    if (!core) {
+        QSKIP("No core for the transcript");
+    }
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const auto keyOf = [](uint8_t fill) {
+        uint8_t bytes[ToxPk::size];
+        std::fill(std::begin(bytes), std::end(bytes), fill);
+        return ToxPk(bytes);
+    };
+    const QString bilalName = QStringLiteral("Bilal Rahman");
+    const ToxPk amina = keyOf(0x11);
+    const ToxPk bilal = keyOf(0x22);
+    const QString folder = qEnvironmentVariable("KHANDAQ_TRANSCRIPT_SHOTS");
+
+    for (const bool dark : {false, true}) {
+        if (dark && folder.isEmpty()) {
+            break;
+        }
+        settings->setThemeMode(dark ? Settings::ThemeMode::Dark : Settings::ThemeMode::Light);
+        AirStyle::instance().follow(*settings, style, nullptr);
+        FriendList friends;
+        GroupList groups;
+        friends.addFriend(1, amina, *settings)->setName(QStringLiteral("Amina"));
+        friends.addFriend(2, bilal, *settings)->setName(bilalName);
+        SessionChatLog log(*core, friends, groups);
+        const auto said = [&log](const ToxPk& author, const QString& words, const QDateTime& when) {
+            Message message;
+            message.content = words;
+            message.isAction = false;
+            message.timestamp = when;
+            log.onMessageReceived(author, message);
+        };
+        // A photo comes in its file entry, dated as it comes.
+        const auto photo = [&log, &bilal, &dir](uint32_t number, const QColor& color) {
+            const QString name = QStringLiteral("IMG_000%1.png").arg(number);
+            const QString path = dir.filePath(name);
+            QImage picture(480, 320, QImage::Format_RGB32);
+            picture.fill(color);
+            QPainter painter(&picture);
+            painter.fillRect(QRect(0, 200, 480, 120), color.darker(160));
+            painter.end();
+            QVERIFY2(picture.save(path), qPrintable(path));
+            ToxFile file(number, 2, name, path, static_cast<uint64_t>(QFileInfo(path).size()),
+                         ToxFile::RECEIVING);
+            log.onFileUpdated(bilal, file);
+            file.status = ToxFile::FINISHED;
+            log.onFileUpdated(bilal, file);
+        };
+        said(amina, QStringLiteral("Did you get to the lake?"),
+             QDateTime::currentDateTime().addSecs(-60));
+        photo(1, QColor(0x4f, 0x8a, 0xc9));
+        said(bilal, QStringLiteral("We are here, the water is warm"),
+             QDateTime::currentDateTime().addSecs(1));
+        photo(2, QColor(0x5d, 0xa0, 0x6b));
+        said(bilal, QStringLiteral("Come at five, the boat waits for us"),
+             QDateTime::currentDateTime().addSecs(30));
+
+        ChatWidget transcript(log, *core, *documents, *smileys, *settings, style, messages,
+                              nullptr, ChatWidget::Kind::Group);
+        transcript.resize(560, 1100);
+        transcript.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&transcript));
+        // ChatWidget keeps its scene under a name of its own.
+        QGraphicsScene* const stage = transcript.QGraphicsView::scene();
+        // The names that show: Bilal's over the first photo, its caption and the second photo
+        // under it, and again over the words that came after the second.
+        const auto shownNames = [stage](const QString& name) {
+            int shown = 0;
+            for (QGraphicsItem* const item : stage->items()) {
+                if (item->type() != ChatLineContent::ChatLineContentType || !item->isVisible()) {
+                    continue;
+                }
+                const auto* const label = qobject_cast<AirLabel*>(static_cast<ChatLineContent*>(item));
+                if (label && label->getText() == name) {
+                    ++shown;
+                }
+            }
+            return shown;
+        };
+        QTRY_COMPARE_WITH_TIMEOUT(shownNames(QStringLiteral("Amina")), 1, 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(shownNames(bilalName), 2, 5000);
+        if (folder.isEmpty()) {
+            continue;
+        }
+        QVERIFY(QDir().mkpath(folder));
+        // The pictures come in off the window's thread.
+        QTest::qWait(1500);
+        qreal bottom = 0;
+        for (QGraphicsItem* const item : stage->items()) {
+            if (item->type() == ChatLineContent::ChatLineContentType && item->isVisible()) {
+                bottom = std::max(bottom, item->sceneBoundingRect().bottom());
+            }
+        }
+        const QRectF area(0, 0, transcript.viewport()->width(), bottom + Space::s8);
+        const qreal scale = 2;
+        QImage image(qCeil(area.width() * scale), qCeil(area.height() * scale),
+                     QImage::Format_ARGB32_Premultiplied);
+        image.setDevicePixelRatio(scale);
+        image.fill(AirStyle::instance().color(Color::Bg));
+        QPainter painter(&image);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setRenderHint(QPainter::TextAntialiasing);
+        stage->render(&painter, area, area);
+        painter.end();
+        const QString path = QDir(folder).filePath(
+            QStringLiteral("caption-%1.png").arg(dark ? QStringLiteral("dark") : QStringLiteral("light")));
+        QVERIFY2(image.save(path), qPrintable(path));
+    }
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    AirStyle::instance().follow(*settings, style, nullptr);
 }
 
 void TestAirEntryLayout::screenshots()

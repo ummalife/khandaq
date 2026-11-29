@@ -246,7 +246,7 @@ GenericChatForm::GenericChatForm(const Core& core_, const Chat* chat, IChatLog& 
     }
 #endif
 
-    sendButton = createButton("sendButton", this, &GenericChatForm::onSendTriggered, settings, style);
+    sendButton = createButton("sendButton", this, &GenericChatForm::sendComposed, settings, style);
     emoteButton = createButton("emoteButton", this, &GenericChatForm::onEmoteButtonClicked, settings, style);
 
     fileButton = createButton("fileButton", this, &GenericChatForm::onAttachClicked, settings, style);
@@ -442,16 +442,9 @@ GenericChatForm::GenericChatForm(const Core& core_, const Chat* chat, IChatLog& 
     connect(searchForm, &SearchForm::visibleChanged, chatWidget, &ChatWidget::removeSearchPhrase);
     connect(chatWidget, &ChatWidget::messageNotFoundShow, searchForm, &SearchForm::showMessageNotFound);
 
-    // Enter sends the words, then the picture that waits over the field (takePastedImages).
-    // KHANDAQ (28.11.2026, review): an Enter that an edit takes is the edit's alone: the picture
-    // waits on behind it (startEdit), here, where the edit is known to have taken it.
-    connect(msgEdit, &ChatTextEdit::enterPressed, this, [this] {
-        const bool forEdit = editing;
-        onSendTriggered();
-        if (!forEdit) {
-            sendImageFromPreview();
-        }
-    });
+    // KHANDAQ (inbox #44): Enter sends as Send does, the picture that waits over the field first,
+    // then the words (sendComposed).
+    connect(msgEdit, &ChatTextEdit::enterPressed, this, &GenericChatForm::sendComposed);
     connect(msgEdit, &ChatTextEdit::pasteFiles, this, &GenericChatForm::onPasteFiles);
     connect(msgEdit, &ChatTextEdit::escapePressed, this, [this]() {
         // An edit ends first, and gives back the quote or the reply that waited before it, and the
@@ -801,10 +794,19 @@ void GenericChatForm::explainVoiceMicrophone()
 void GenericChatForm::takePastedImages()
 {
     connect(msgEdit, &ChatTextEdit::pasteImage, this, &GenericChatForm::previewImage);
-    // Send presses before it clicks: the picture goes first, then the words (onSendTriggered).
-    // Enter and Esc take the picture after the words or the quote, where the field's keys are
-    // read (GenericChatForm::GenericChatForm).
-    connect(sendButton, &QPushButton::pressed, this, &GenericChatForm::sendImageFromPreview);
+    // Enter and Send send it before the words (sendComposed); Esc puts it away after the quote,
+    // where the field's keys are read (GenericChatForm::GenericChatForm).
+}
+
+void GenericChatForm::sendComposed()
+{
+    // One call for both: the picture went when Send was pressed and the words when it was
+    // clicked, and the words could not know which file they followed. An edit keeps the picture
+    // waiting behind it (sendImageFromPreview) and saves the field alone.
+    captionFile.clear();
+    sendImageFromPreview();
+    onSendTriggered();
+    captionFile.clear();
 }
 
 void GenericChatForm::previewImage(const QPixmap& pixmap)
@@ -1279,7 +1281,13 @@ void GenericChatForm::onSendTriggered()
         quotePreview->clearQuote();
     }
 
-    messageDispatcher.sendMessage(isAction, msg);
+    // KHANDAQ (inbox #44, #47): the words of a Send whose picture goes later are its caption, and
+    // wait for its offer.
+    if (captionFile.isEmpty()) {
+        messageDispatcher.sendMessage(isAction, msg);
+    } else {
+        messageDispatcher.sendCaption(isAction, msg, captionFile);
+    }
 }
 
 

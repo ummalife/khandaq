@@ -478,7 +478,16 @@ void AirGroupDossier::refreshMembers()
     const Air::ComposeRight right = Air::composeRight(info.selfRole, info.voice);
     const bool writes = right == Air::ComposeRight::Write;
     membersTitle->setText(AirStrings::text(writes ? Text::GroupWhoGetsNow : Text::GroupMembers));
-    search->setVisible(info.members.size() >= Air::groupSearchFrom);
+    // KHANDAQ (inbox #55, parity with iOS 29.11): the search comes from 20 members on and stays
+    // while the dossier is open: a member who goes takes it away neither before a search nor from
+    // under one, whose query went on filtering the list with no field to clear it. A search not
+    // offered filters nothing.
+    searchKept = info.members.size() >= Air::groupSearchFrom || (isOpen() && searchKept);
+    search->setVisible(searchKept);
+    if (!searchKept && !query.isEmpty()) {
+        query.clear();
+        search->setText(QString());
+    }
     const QVector<Air::GroupMember> shown = Air::filteredRoster(info.members, query);
 
     QString note;
@@ -632,6 +641,9 @@ void AirGroupDossier::arrange(int width)
 void AirGroupDossier::aboutToFold()
 {
     inviteBox->hide();
+    // KHANDAQ (inbox #55, parity with iOS 29.11): the next opening offers the search, or not, by
+    // the members the group has then.
+    searchKept = false;
 }
 
 bool AirGroupDossier::eventFilter(QObject* watched, QEvent* event)

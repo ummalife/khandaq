@@ -932,7 +932,8 @@ public final class AirGroupDossierActivity extends AirScreenActivity
                         {
                             Log.i(TAG, "removeSystem:EE:" + e.getMessage());
                         }
-                        AirRepository.requestRefresh();
+                        // KHANDAQ (inbox #61): the group's row is drawn again from the messages left.
+                        AirRepository.onGroupMessageDeleted(id);
                         refresh();
                     });
                 });
@@ -994,7 +995,8 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         {
             Log.i(TAG, "clear:EE:" + e.getMessage());
         }
-        AirRepository.requestRefresh();
+        // KHANDAQ (inbox #61): the group's row is drawn again without them, its unread count with it.
+        AirRepository.onGroupMessageDeleted(id);
     }
 
     /** The file of a message, as deleting that message removes it (MainActivity.delete_selected_group_messages_asynchtask). */

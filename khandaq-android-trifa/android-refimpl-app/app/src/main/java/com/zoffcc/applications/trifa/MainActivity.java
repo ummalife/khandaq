@@ -11379,6 +11379,9 @@ public class MainActivity extends AppCompatActivity
 
                             // let message delete animation finish (maybe use yet another asynctask here?) ------------
                             orma.deleteFromMessage().idEq(message_id_to_delete).execute();
+                            // KHANDAQ (inbox #61): for me or for everyone, the chat list row is drawn again from
+                            // the messages left, also when the list is on screen beside the chat.
+                            AirRepository.onFriendMessageDeleted(m_to_delete.tox_friendpubkey);
                         }
                         catch (Exception e)
                         {
@@ -12124,6 +12127,9 @@ public class MainActivity extends AppCompatActivity
 
                             // let message delete animation finish (maybe use yet another asynctask here?) ------------
                             orma.deleteFromGroupMessage().idEq(message_id_to_delete).execute();
+                            // KHANDAQ (inbox #61): for me or for everyone, the chat list row is drawn again from
+                            // the messages left, also when the list is on screen beside the chat.
+                            AirRepository.onGroupMessageDeleted(m_to_delete.group_identifier);
                         }
                         catch (Exception e)
                         {

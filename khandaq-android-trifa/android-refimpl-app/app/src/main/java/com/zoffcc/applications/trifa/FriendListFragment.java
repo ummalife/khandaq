@@ -357,6 +357,12 @@ public class FriendListFragment extends Fragment
 
     public void refresh_group_chat_list_row(final String groupIdentifier)
     {
+        // KHANDAQ (inbox #61): a message of the group came in, live or from its history, or one stored changed (its
+        // file finished, its author corrected). The group's newest message and unread count are kept for a second,
+        // so a second message within it left the row on the first one, and the count one short, until the next
+        // build (the 30 s peer sync, the 60 s tick). Both are read again for the build asked for below.
+        ChatListUiHelper.invalidate_group_last_message(groupIdentifier);
+        ChatListUiHelper.invalidate_unread_count_group(groupIdentifier);
         // KHANDAQ (redesign): the hidden lists still hear every change first; Air refreshes from them.
         AirRepository.requestRefresh();
         if (groupIdentifier == null || main_handler_s == null)

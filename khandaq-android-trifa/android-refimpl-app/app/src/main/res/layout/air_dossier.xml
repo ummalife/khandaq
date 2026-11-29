@@ -63,13 +63,14 @@
                         android:textAppearance="@style/TextAppearance.KQ.Heading"
                         android:textColor="@color/kq_ink" />
 
+                    <!-- KHANDAQ (inbox #62): their own words whole, however many lines: no other screen shows
+                         a contact's status in full. It was cut at two lines beside "Rename"; the dossier
+                         scrolls once it is taller than the screen. -->
                     <TextView
                         android:id="@+id/air_dossier_status"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/kq_space_2"
-                        android:ellipsize="end"
-                        android:maxLines="2"
                         android:textAlignment="viewStart"
                         android:textAppearance="@style/TextAppearance.KQ.Caption"
                         android:textColor="@color/kq_ink_2"

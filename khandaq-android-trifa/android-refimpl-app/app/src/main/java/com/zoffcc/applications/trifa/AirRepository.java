@@ -347,6 +347,31 @@ final class AirRepository
         }
     }
 
+    /**
+     * KHANDAQ (inbox #61): a message of a one-to-one chat was deleted, here (for me or for everyone) or by the person
+     * who wrote it. Its row is built again from the messages left: their newest gives the words, the time and the
+     * place in the list, and the unread count is counted again. A person's newest message is read from the database
+     * at every build (lastDirectMessage), so only the count is cached. Safe from any thread.
+     */
+    static void onFriendMessageDeleted(final String publicKey)
+    {
+        ChatListUiHelper.invalidate_unread_count_friend(publicKey);
+        requestRefresh();
+    }
+
+    /**
+     * KHANDAQ (inbox #61): as {@link #onFriendMessageDeleted}, in a group, also when the group's history or its
+     * system messages are removed here (AirGroupDossierActivity). The group's newest message comes from a
+     * cache that keeps it for a second, so that goes too. Nothing told the list of a member's delete before: the row
+     * kept the deleted message's words and time until something else changed. Safe from any thread.
+     */
+    static void onGroupMessageDeleted(final String groupId)
+    {
+        ChatListUiHelper.invalidate_group_last_message(groupId);
+        ChatListUiHelper.invalidate_unread_count_group(groupId);
+        requestRefresh();
+    }
+
     /** Messages whose text holds {@code query}, newest first; the answer comes through the listener. */
     static void searchMessages(final String query)
     {
@@ -952,7 +977,10 @@ final class AirRepository
         }
 
         final GroupMessage last = ChatListUiHelper.group_last_message(groupId);
-        final long activity = last == null ? 0L : ChatListUiHelper.group_last_message_timestamp_ms(groupId);
+        // KHANDAQ (inbox #61): the time and the place in the list are those of the message the preview shows. A second
+        // read of the cache could meet a delete in between and give another message's time.
+        final long activity = last == null ? 0L : ChatListUiHelper.normalize_message_timestamp_ms(
+                GroupMessageLayoutHelper.effectiveSortTimestampMs(last));
         final String draft = ChatDraftHelper.load_group_draft(groupId);
         String preview = "";
         AirModel.PreviewStyle style = AirModel.PreviewStyle.MESSAGE;

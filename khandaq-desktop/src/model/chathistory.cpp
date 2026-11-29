@@ -805,12 +805,22 @@ void ChatHistory::entriesDated(qint64 fromMs, qint64 toMs, const EntryFilter& ke
             }
             const ChatLogItem item = datedItem(dated);
             if (keep(item)) {
-                take(ChatLogIdx(history->getIndexInChat(chatId, dated.id)), item);
+                // KHANDAQ (29.11.2026, review): by its row: its index costs a count of the
+                // history, which idxOf makes for the one a search settles on.
+                take(DatedPlace(held, dated.id.get()), item);
             }
         }
     }
     // Those held, as the conversation shows them.
     entriesDatedIn(held, getNextIdx(), fromMs, toMs, keep, take);
+}
+
+ChatLogIdx ChatHistory::idxOf(const DatedPlace& place) const
+{
+    if (place.row < 0 || !canUseHistory()) {
+        return place.idx;
+    }
+    return ChatLogIdx(history->getIndexInChat(chat.getPersistentId(), RowId{place.row}));
 }
 
 ChatLogIdx ChatHistory::firstHeldIdx() const

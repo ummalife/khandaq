@@ -234,6 +234,7 @@ ChatMessage::Ptr ChatMessage::createChatMessage(const AirLook& look, const QStri
     const int quote = msg->getColumnCount();
     auto* const quoted = new AirQuote(read.replyName, read.reply ? read.replyPreview : QString());
     quoted->setDeleted(look.quoteDeleted);
+    quoted->setNamed(look.quoteNamed);
     msg->addColumn(quoted, ColumnFormat());
     msg->addColumn(new AirEntryNotes(marks, reactionPictures(smileyPack, settings)), ColumnFormat());
     msg->setEntryParts(quote, quote + 1);
@@ -297,6 +298,7 @@ ChatMessage::Ptr ChatMessage::createFileTransferMessage(
     auto* const quoted =
         new AirQuote(reply.replyName, reply.reply ? reply.replyPreview : QString());
     quoted->setDeleted(look.quoteDeleted);
+    quoted->setNamed(look.quoteNamed);
     msg->addColumn(quoted, ColumnFormat());
     // A file is not edited, but people react to it.
     Air::EntryMarks reactions = marks;
@@ -458,6 +460,14 @@ bool ChatMessage::setQuoteDeleted(bool deleted)
 {
     auto* const quote = qobject_cast<AirQuote*>(quotePart());
     return quote && quote->setDeleted(deleted);
+}
+
+void ChatMessage::setQuoteNamed(bool named)
+{
+    auto* const quote = qobject_cast<AirQuote*>(quotePart());
+    if (quote) {
+        quote->setNamed(named);
+    }
 }
 
 bool ChatMessage::updateAuthor(const AirLook& look)

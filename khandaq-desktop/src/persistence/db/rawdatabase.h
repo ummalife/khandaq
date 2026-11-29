@@ -118,6 +118,11 @@ public:
     void execLater(const QVector<Query>& statements);
 
     void sync();
+    /**
+     * KHANDAQ (29.11.2026, review): how many statements it has run, so a test can see how much a
+     * read asks of it.
+     */
+    quint64 statementsRun() const;
 
     static QString toString(SqlCipherParams params)
     {
@@ -183,4 +188,5 @@ private:
     QString path;
     QByteArray currentSalt;
     QString currentHexKey;
+    std::atomic<quint64> statementCount{0};
 };

@@ -202,7 +202,15 @@ public:
     /** The message it quotes was deleted here. Returns whether the room it takes changed. */
     bool setDeleted(bool deleted);
     bool isDeleted() const;
-    /** It shows and leads to the message it quotes: it has words, of a message not deleted. */
+    /**
+     * KHANDAQ (29.11.2026, review): its head names the message by its time, as a reply of the
+     * phones and of this app does; an older one ("----") or of time 0 names none.
+     */
+    void setNamed(bool named);
+    /**
+     * It shows and leads to the message it quotes: it has words, of a message its head names and
+     * not deleted.
+     */
     bool leads() const;
 
     void setWidth(float width) override;
@@ -225,6 +233,7 @@ private:
     QString name;
     QString preview;
     bool deleted = false;
+    bool named = false;
     qreal width = 0;
     /** The quoted words as they are drawn, and the width of the plate around them. */
     QStringList lines;

@@ -23,6 +23,7 @@
 #include "src/model/air/airlocation.h"
 
 #include <QCollator>
+#include <QDateTime>
 #include <QHash>
 #include <QTextBoundaryFinder>
 
@@ -1715,7 +1716,13 @@ bool parseReplyHead(const QString& raw, ReplyMeta* meta, int* length)
         raw.mid(replyHeaderPrefix.size(), headerEnd - replyHeaderPrefix.size()).split(QLatin1Char('|'));
     meta->localId = fields.at(0).trimmed().toLongLong();
     meta->authorKey = fields.at(1).trimmed();
-    meta->timeMs = fields.at(2).trimmed().toLongLong();
+    // KHANDAQ (29.11.2026, review): a time before 1970 or past tomorrow is none a phone wrote, and
+    // names no message (0): the searches round it (ChatWidget::replyTargetIdx) would run past the
+    // range.
+    const qint64 timeMs = fields.at(2).trimmed().toLongLong();
+    constexpr qint64 dayMs = 24LL * 60 * 60 * 1000;
+    meta->timeMs =
+        timeMs > 0 && timeMs <= QDateTime::currentMSecsSinceEpoch() + dayMs ? timeMs : 0;
     meta->authorName = text.replyName;
     meta->words = text.replyPreview;
     *length = end;

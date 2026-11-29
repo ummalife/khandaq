@@ -181,8 +181,9 @@ NetworkLook::NetworkLook()
 {
 }
 
-NetworkLook::NetworkLook(SourceToward sourceToward_)
+NetworkLook::NetworkLook(SourceToward sourceToward_, OwnAddresses ownAddresses_)
     : sourceToward(std::move(sourceToward_))
+    , ownAddresses(std::move(ownAddresses_))
 {
 }
 
@@ -203,6 +204,7 @@ bool NetworkLook::look(const QList<DhtServer>& nodes)
         }
     }
     bool askedIpv4 = false;
+    bool askedIpv6 = false;
     bool routedIpv4 = false;
     bool routedIpv6 = false;
     QStringList sources;
@@ -213,6 +215,7 @@ bool NetworkLook::look(const QList<DhtServer>& nodes)
         const QHostAddress fromIpv6 =
             toward.ipv6.isNull() ? QHostAddress() : sourceToward(toward.ipv6);
         askedIpv4 = askedIpv4 || !toward.ipv4.isNull();
+        askedIpv6 = askedIpv6 || !toward.ipv6.isNull();
         routedIpv4 = routedIpv4 || !fromIpv4.isNull();
         routedIpv6 = routedIpv6 || !fromIpv6.isNull();
         sources << RestrictedNetworkMode::networkOf(fromIpv4)
@@ -220,7 +223,14 @@ bool NetworkLook::look(const QList<DhtServer>& nodes)
     }
     reaches = routedIpv4 || routedIpv6;
     onlyIpv6 = askedIpv4 && !routedIpv4 && routedIpv6;
-    const QString network = sources.join(QLatin1Char(' '));
+    QString network = sources.join(QLatin1Char(' '));
+    if (!nodes.isEmpty() && !askedIpv4 && !askedIpv6) {
+        // KHANDAQ (29.11.2026, review): a list of names alone asks no route: the mode would wait
+        // for a network forever, the same one at every look. An empty list knows none, as before.
+        const QStringList own = ownAddresses();
+        reaches = !own.isEmpty();
+        network = own.join(QLatin1Char(' '));
+    }
     const bool another = looked && network != seen;
     looked = true;
     seen = network;

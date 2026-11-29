@@ -83,6 +83,8 @@ public:
      */
     void entriesDated(qint64 fromMs, qint64 toMs, const EntryFilter& keep,
                       const EntryTaker& take) const override;
+    /** KHANDAQ (29.11.2026, review): one not held is counted for in the history. */
+    ChatLogIdx idxOf(const DatedPlace& place) const override;
     /**
      * KHANDAQ (29.11.2026, owner item 2): the first entry the conversation holds; at() loads those
      * before it from the history, entriesDated reads them without.

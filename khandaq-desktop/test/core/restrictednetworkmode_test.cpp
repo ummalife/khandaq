@@ -56,18 +56,24 @@ DhtServer listed(int key, DhtServer::Tier tier, const QString& ipv4, const QStri
     return made;
 }
 
-/** The routes of a system as a test sets them: the source of each host, and what was asked. */
+/**
+ * The routes of a system as a test sets them: the source of each host, and what was asked; and
+ * its own addresses.
+ */
 struct Routes
 {
     QHash<QString, QString> sources;
     QStringList asked;
+    QStringList own;
 
     NetworkLook look()
     {
-        return NetworkLook([this](const QHostAddress& host) {
-            asked << host.toString();
-            return QHostAddress(sources.value(host.toString()));
-        });
+        return NetworkLook(
+            [this](const QHostAddress& host) {
+                asked << host.toString();
+                return QHostAddress(sources.value(host.toString()));
+            },
+            [this]() { return own; });
     }
 };
 } // namespace
@@ -97,6 +103,7 @@ private slots:
     void aSplitTunnelIsAnotherNetwork();
     void anIpv4RouteTowardAnyTierIsNoIpv6OnlyNetwork();
     void aListWithoutAFamilyAsksNothingOfIt();
+    void aListOfNamesAloneGoesByTheSystemsOwnAddresses();
     void theSystemSourceOfALoopbackRouteIsNone();
     void theSummarySaysTheModeAndThePace();
     void aSleepEndsWhenTheWindowIsInFront();
@@ -455,12 +462,49 @@ void TestRestrictedNetworkMode::aListWithoutAFamilyAsksNothingOfIt()
     QVERIFY(look.network());
     QVERIFY(!look.ipv6Only());
     QCOMPARE(routes.asked, QStringList{QStringLiteral("2001:db8::4")});
-    // A list of names alone, before a lookup: nothing to ask toward, and no network known.
+    // A list of names alone asks nothing toward: without an address of its own the system has
+    // no network.
     NetworkLook names = routes.look();
     QVERIFY(!names.look(
         {listed(5, DhtServer::Tier::Ru, QStringLiteral("tox.example.org"), QString())}));
     QVERIFY(!names.network());
     QCOMPARE(routes.asked.size(), 1);
+}
+
+/**
+ * KHANDAQ (29.11.2026, review): a list of names alone, as a person may write their own, asks no
+ * route: the system's own addresses tell whether there is a network and which one, so the mode
+ * comes and goes on it as on a list of addresses.
+ */
+void TestRestrictedNetworkMode::aListOfNamesAloneGoesByTheSystemsOwnAddresses()
+{
+    Routes routes;
+    routes.own = QStringList{QStringLiteral("198.51.100.20")};
+    NetworkLook look = routes.look();
+    const QList<DhtServer> names{
+        listed(5, DhtServer::Tier::Ru, QStringLiteral("tox.example.org"), QString()),
+        listed(6, DhtServer::Tier::Other, QStringLiteral("node.example.net"),
+               QStringLiteral("node6.example.net"))};
+    QVERIFY(!look.look(names));
+    QVERIFY(look.network());
+    QVERIFY(!look.ipv6Only());
+    // Another address of its own is another network.
+    routes.own = QStringList{QStringLiteral("2001:db8:aaaa:1::/64")};
+    QVERIFY(look.look(names));
+    QVERIFY(look.network());
+    QVERIFY(!look.look(names));
+    // None is no network, and one coming back is another.
+    routes.own.clear();
+    QVERIFY(look.look(names));
+    QVERIFY(!look.network());
+    routes.own = QStringList{QStringLiteral("198.51.100.20")};
+    QVERIFY(look.look(names));
+    QVERIFY(look.network());
+    QVERIFY(routes.asked.isEmpty());
+    // An empty list is none of names: it knows no network, as before.
+    NetworkLook empty = routes.look();
+    QVERIFY(!empty.look({}));
+    QVERIFY(!empty.network());
 }
 
 void TestRestrictedNetworkMode::theSystemSourceOfALoopbackRouteIsNone()

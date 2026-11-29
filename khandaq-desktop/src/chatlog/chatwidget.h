@@ -26,6 +26,7 @@
 
 #include <functional>
 #include <memory>
+#include <unordered_map>
 #include <vector>
 
 #include "chatline.h"
@@ -390,6 +391,11 @@ private:
     /** Forgets the way back (replyTrail), and the round button goes. */
     void closeTrail();
     /**
+     * KHANDAQ (29.11.2026, review): whether the way back goes to the reply at idx, which the log
+     * still shows (goBack).
+     */
+    bool goesBackTo(ChatLogIdx idx) const;
+    /**
      * Shows the round button while the way back is open, named for where it goes: at the end of
      * the chat with no reply to go back to, the way back is done.
      */
@@ -402,6 +408,14 @@ private:
     void toTheEnd();
     /** KHANDAQ (28.11.2026, inbox #10): the quotes drawn of a message deleted now say so. */
     void onTargetDeleted();
+    /**
+     * KHANDAQ (29.11.2026, review): replyTargetDeleted for the reply at idx, as it was found the
+     * last time for the same head: the look reads the history, and the transcript draws a line
+     * again whenever the entry changes or comes back into the window.
+     */
+    bool quoteDeletedAt(ChatLogIdx idx, const Air::ReplyMeta& head) const;
+    /** Forgets what quoteDeletedAt found for the quotes the entry at idx may answer. */
+    void forgetQuotesNear(ChatLogIdx idx);
     /**
      * KHANDAQ (beta ideas 2026-11-20): the line of the entry under "Unread messages", while it is
      * drawn.
@@ -494,6 +508,16 @@ private:
     /** From a click on a quote until the way back is done or forgotten. */
     bool trailOpen = false;
     QAbstractButton* trailButton = nullptr;
+    /** KHANDAQ (29.11.2026, review): what quoteDeletedAt found, by the index of the reply. */
+    struct QuoteDeleted
+    {
+        qint64 timeMs;
+        QString authorKey;
+        QString words;
+        qint64 localId;
+        bool deleted;
+    };
+    mutable std::unordered_map<size_t, QuoteDeleted> quotesDeleted;
     bool personOnline = true;
     qint64 seenUpToMs = -1;
     QString personName;

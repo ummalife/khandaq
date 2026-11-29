@@ -538,9 +538,18 @@ bool AirQuote::isDeleted() const
     return deleted;
 }
 
+void AirQuote::setNamed(bool named_)
+{
+    if (named == named_) {
+        return;
+    }
+    named = named_;
+    updateHover();
+}
+
 bool AirQuote::leads() const
 {
-    return !preview.isEmpty() && !deleted;
+    return !preview.isEmpty() && named && !deleted;
 }
 
 QString AirQuote::shownWords() const

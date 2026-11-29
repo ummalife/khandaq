@@ -204,9 +204,10 @@ final class NgcSignedHistory
      * up by. But msg_id is four attacker-chosen bytes, so a key alone would let a verdict earned by
      * one message vouch for a different one: relay a genuine signed record, then relay an unsigned
      * row carrying the same msg_id and author but any text at all, and the second row would render
-     * as verified. Storing the timestamp and the text hash the signature actually covered, and
-     * re-checking them against the row being rendered, is what makes the verdict a statement about
-     * THIS message rather than about a pair of identifiers.
+     * as verified. Storing the text hash the signature actually covered, and re-checking it against
+     * the row being rendered ({@link #verdictCoversText}), is what makes the verdict a statement
+     * about THIS message rather than about a pair of identifiers. The signed seconds are stored with
+     * it, and not compared.
      */
     static String verdictValue(final long timestampSeconds, final byte[] textUtf8)
     {
@@ -219,7 +220,34 @@ final class NgcSignedHistory
     }
 
     /**
-     * Whether a signature verdict already exists that covers exactly THIS unsigned row.
+     * KHANDAQ (inbox #65, 29.11.2026; iOS #367): whether a stored verdict covers this exact text, by the hash after
+     * its colon; the time before it is not compared. A row another member relays carries the time that member
+     * received the text (the history sync serves the member's own row; an NGC message carries no time of its own),
+     * the signature the time the author sent it. The exact match on "seconds:hash" left such a row unproved whenever
+     * the two differed, which they mostly do: the K-01 gate took a copy relayed after the author's signed one for a
+     * downgrade, and a row the signed copy named kept the "sender not verified" marker. The time never made a verdict
+     * worth anything: the author's own copy gives it to every member. What is stored stays {@link #verdictValue}'s,
+     * so a verdict of an older build reads the same; a value without a colon proves nothing.
+     */
+    static boolean verdictCoversText(final String stored, final byte[] textUtf8)
+    {
+        if (stored == null)
+        {
+            return false;
+        }
+        final int colon = stored.indexOf(':');
+        if (colon < 0)
+        {
+            return false;
+        }
+        final byte[] hash = NgcHistSig.sha256Public(textUtf8);
+        return (hash != null) && stored.substring(colon + 1).equals(NgcHskStore.toHex(hash));
+    }
+
+    /**
+     * Whether a signature verdict already exists that covers exactly THIS unsigned row: its group,
+     * message id and author, and the hash of its exact text ({@link #verdictCoversText}). Not its
+     * time, {@code timestampSeconds}: a member relaying the row gives the time it received it.
      *
      * <p>Same question {@link #isAuthorVerified} answers, asked from the receive path instead of from
      * the renderer, i.e. before a GroupMessage exists. {@link NgcHistoryDowngradePolicy} needs it to
@@ -246,8 +274,7 @@ final class NgcSignedHistory
             {
                 return false;
             }
-            final String expected = verdictValue(timestampSeconds, textUtf8);
-            return expected != null && expected.equals(HelperGeneric.get_g_opts(row));
+            return verdictCoversText(HelperGeneric.get_g_opts(row), textUtf8);
         }
         catch (Exception e)
         {
@@ -392,8 +419,9 @@ final class NgcSignedHistory
     }
 
     /**
-     * @return true when a signature has proved THIS row — its author, its timestamp and its exact
-     *         text. A missing row simply means "not proved", which is every message today.
+     * @return true when a signature has proved THIS row — its author, its message id and its exact
+     *         text, whatever time the row carries (verdictCoversText). A missing row simply means "not
+     *         proved", which is every message today.
      *
      * The stored verdict is re-checked against the message being rendered rather than merely found:
      * looking a row up by (group, msg_id, author) and trusting whatever is there would let a verdict
@@ -418,11 +446,8 @@ final class NgcSignedHistory
             {
                 return false;
             }
-            final String stored = HelperGeneric.get_g_opts(row);
-            // Seconds, exactly as the signed packet carried them and as the emitter derived them.
-            final String expected = verdictValue(m.sent_timestamp / 1000L,
-                                                 m.text.getBytes(StandardCharsets.UTF_8));
-            return expected != null && expected.equals(stored);
+            // Not the row's time: one a member relayed carries the time the member received it.
+            return verdictCoversText(HelperGeneric.get_g_opts(row), m.text.getBytes(StandardCharsets.UTF_8));
         }
         catch (Exception e)
         {

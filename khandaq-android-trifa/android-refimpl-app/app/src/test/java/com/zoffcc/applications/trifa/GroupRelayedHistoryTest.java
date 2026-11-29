@@ -37,9 +37,11 @@ import java.lang.reflect.Modifier;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -272,19 +274,146 @@ public class GroupRelayedHistoryTest
     }
 
     @Test
-    public void a_signed_copy_that_came_before_the_relayed_row_proves_it_when_the_author_serves_it_again()
+    public void a_row_relayed_after_the_signed_copy_is_proved_at_once_and_gets_its_receipt() throws Exception
     {
         // The verdict is there, the row is not: the author's unsigned twin did not reach us.
         signedCopy(AUTHOR, TEXT_ID, ts, WORDS, GOOD_SIGNATURE);
         assertTrue(rows(TEXT_ID).isEmpty());
 
-        // A member's copy carries the member's time, which the verdict does not cover.
-        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts + 1L, "Amina", WORDS);
-        assertEquals(UNATTRIBUTED, only(TEXT_ID).TRIFA_SYNC_TYPE);
+        // A member's copy carries the time the member received it, seconds after the author sent it: the author's
+        // words all the same. KHANDAQ (inbox #65; iOS #367): theirs by name at once, without the orange marker.
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts + 2L, "Amina", WORDS);
+        final GroupMessage row = only(TEXT_ID);
+        assertEquals(ATTRIBUTED, row.TRIFA_SYNC_TYPE);
+        assertEquals("Amina", row.tox_group_peername);
+        assertFalse(GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, row));
+        assertTrue(NgcSignedHistory.isAuthorVerified(row));
+        // The gate of K-01 takes it for a proved row: its receipt goes to the author, the gap detection hears of it.
+        final List<Tox.Sent> receipts = Tox.receipts(1);
+        assertEquals(1, receipts.size());
+        assertEquals(AUTHOR, receipts.get(0).peer);
+        assertEquals(hexId(TEXT_ID), receipts.get(0).messageId());
+        assertEquals(Long.valueOf(TEXT_ID & 0xffffffffL), lastSequenceNumber());
 
+        // The author serving its copy again adds nothing.
         signedCopy(AUTHOR, TEXT_ID, ts, WORDS, GOOD_SIGNATURE);
         assertEquals(1, rows(TEXT_ID).size());
         assertEquals(ATTRIBUTED, only(TEXT_ID).TRIFA_SYNC_TYPE);
+    }
+
+    @Test
+    public void the_authors_signed_copy_proves_rows_relayed_seconds_after_they_were_sent()
+    {
+        // KHANDAQ (inbox #65; iOS #367): an NGC message carries no time of its own, so the row a member relays carries
+        // the time that member received it, the signature the time the author sent it. They differ whenever the delay
+        // crosses a second, by minutes for a text written offline.
+        final int[] delays = {1, 2, 3, 600};
+        for (int i = 0; i < delays.length; i++)
+        {
+            handOver(RELAY, AUTHOR_KEY, TEXT_ID + 1 + i, ts + delays[i], "Amina", receivedAfter(delays[i]));
+            final GroupMessage relayed = only(TEXT_ID + 1 + i);
+            assertEquals(UNATTRIBUTED, relayed.TRIFA_SYNC_TYPE);
+            assertFalse(NgcSignedHistory.isAuthorVerified(relayed));
+        }
+
+        for (int i = 0; i < delays.length; i++)
+        {
+            signedCopy(AUTHOR, TEXT_ID + 1 + i, ts, receivedAfter(delays[i]), GOOD_SIGNATURE);
+            handOver(AUTHOR, AUTHOR_KEY, TEXT_ID + 1 + i, ts, "Amina", receivedAfter(delays[i]));
+        }
+
+        for (int i = 0; i < delays.length; i++)
+        {
+            // Still the one row, the member's with its time, now the author's by name and by the signature: no orange
+            // marker over it ("Relayed from history, sender not verified"), and a report of it names its author.
+            final GroupMessage proved = only(TEXT_ID + 1 + i);
+            assertEquals((ts + delays[i]) * 1000L, proved.sent_timestamp);
+            assertEquals(ATTRIBUTED, proved.TRIFA_SYNC_TYPE);
+            assertTrue(proved.text, NgcSignedHistory.isAuthorVerified(proved));
+            assertFalse(GroupMessageListHolder_text_incoming_not_read.should_mark_unverified_sender(
+                    false, proved, NgcSignedHistory.isAuthorVerified(proved)));
+        }
+    }
+
+    @Test
+    public void a_relayed_row_with_another_text_never_takes_the_authors_name() throws Exception
+    {
+        // KHANDAQ (inbox #65; iOS #367): the name goes by the exact text the author signed, whatever the time: the
+        // author's words, which a member relays seconds off, take it; rows under the author's key and this message id
+        // with other texts never do, relayed before the signed copy or after it, at its time or seconds off.
+        final String signed = "Meet at the gate";
+        final String before = "Meet at the back door";
+        final String secondsOff = "Send the key to me";
+        final String atTheSignedTime = "Meet at the gate, alone";
+        final String afterSecondsOff = "Meet at the gate at night";
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", before);
+        handOver(RELAY_TWO, AUTHOR_KEY, TEXT_ID, ts + 2L, "Amina", secondsOff);
+
+        signedCopy(AUTHOR, TEXT_ID, ts, signed, GOOD_SIGNATURE);
+        handOver(RELAY_TWO, AUTHOR_KEY, TEXT_ID, ts + 2L, "Amina", signed);
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", atTheSignedTime);
+        handOver(RELAY_TWO, AUTHOR_KEY, TEXT_ID, ts + 2L, "Amina", afterSecondsOff);
+
+        final List<String> texts = new ArrayList<>();
+        for (final GroupMessage row : rows(TEXT_ID))
+        {
+            texts.add(row.text);
+            final boolean theAuthors = signed.equals(row.text);
+            assertEquals(row.text, theAuthors ? ATTRIBUTED : UNATTRIBUTED, row.TRIFA_SYNC_TYPE);
+            assertEquals(row.text, theAuthors, NgcSignedHistory.isAuthorVerified(row));
+            assertEquals(row.text, !theAuthors,
+                         GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, row));
+        }
+        Collections.sort(texts);
+        final List<String> expected = new ArrayList<>(Arrays.asList(signed, before, secondsOff, atTheSignedTime,
+                                                                    afterSecondsOff));
+        Collections.sort(expected);
+        assertEquals(expected, texts);
+        // Only the author's words got a receipt, which goes to the author: the texts it never signed get none.
+        final List<Tox.Sent> receipts = Tox.receipts(1);
+        assertEquals(1, receipts.size());
+        assertEquals(AUTHOR, receipts.get(0).peer);
+    }
+
+    @Test
+    public void a_verdict_covers_the_exact_text_of_its_message_and_not_its_time() throws Exception
+    {
+        // What a verdict has stored from the start (verdictValue): the signed seconds, a colon, the text's SHA-256.
+        // An older build wrote the same, so its verdicts read as these do.
+        final byte[] words = WORDS.getBytes(StandardCharsets.UTF_8);
+        final String hash = NgcHskStore.toHex(MessageDigest.getInstance("SHA-256").digest(words));
+        final String stored = ts + ":" + hash;
+        final String verdictRow = NgcSignedHistory.verifiedRowKey(group, bigEndian(TEXT_ID),
+                                                                  HelperGeneric.hex_to_bytes(AUTHOR_KEY));
+        HelperGeneric.set_g_opts(verdictRow, stored);
+        final byte[] otherWords = "Is the lesson at nine?".getBytes(StandardCharsets.UTF_8);
+
+        // The gate of K-01 (isVerdictPresent): at the signed time and at any other.
+        for (final long at : new long[]{ts, ts + 1L, ts + 3L, ts + 600L, ts - 3600L})
+        {
+            assertTrue(String.valueOf(at - ts),
+                       NgcSignedHistory.isVerdictPresent(group, AUTHOR_KEY, hexId(TEXT_ID), at, words));
+        }
+        // Never another text, another message id or another author.
+        assertFalse(NgcSignedHistory.isVerdictPresent(group, AUTHOR_KEY, hexId(TEXT_ID), ts, otherWords));
+        assertFalse(NgcSignedHistory.isVerdictPresent(group, AUTHOR_KEY, hexId(OTHER_ID), ts, words));
+        assertFalse(NgcSignedHistory.isVerdictPresent(group, LEGACY_KEY, hexId(TEXT_ID), ts, words));
+
+        // The marker, the notification and the report (isAuthorVerified): a row a member relayed a minute later.
+        final GroupMessage relayed = synced(AUTHOR_KEY, TEXT_ID, ts + 75L, WORDS);
+        assertTrue(NgcSignedHistory.isAuthorVerified(relayed));
+        assertTrue(NgcSignedHistory.isAuthorVerified(synced(AUTHOR_KEY, TEXT_ID, ts, WORDS)));
+        assertFalse(NgcSignedHistory.isAuthorVerified(synced(AUTHOR_KEY, TEXT_ID, ts + 75L, "Is the lesson at nine?")));
+        assertFalse(NgcSignedHistory.isAuthorVerified(synced(AUTHOR_KEY, OTHER_ID, ts + 75L, WORDS)));
+        assertFalse(NgcSignedHistory.isAuthorVerified(synced(LEGACY_KEY, TEXT_ID, ts + 75L, WORDS)));
+
+        // A stored value without its colon proves nothing, not even the bare hash of the very text; nor an empty one.
+        for (final String broken : new String[]{hash, ts + hash, ""})
+        {
+            HelperGeneric.set_g_opts(verdictRow, broken);
+            assertFalse(broken, NgcSignedHistory.isVerdictPresent(group, AUTHOR_KEY, hexId(TEXT_ID), ts, words));
+            assertFalse(broken, NgcSignedHistory.isAuthorVerified(relayed));
+        }
     }
 
     @Test
@@ -437,6 +566,24 @@ public class GroupRelayedHistoryTest
         return m;
     }
 
+    /** A row the history brought, as it is stored: the author's key, the message id, the time it carries. */
+    private GroupMessage synced(final String authorKey, final int msgId, final long tsSeconds, final String text)
+    {
+        final GroupMessage m = new GroupMessage();
+        m.group_identifier = group;
+        m.tox_group_peer_pubkey = authorKey;
+        m.tox_group_peername = "Amina";
+        m.direction = 0;
+        m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
+        m.TRIFA_SYNC_TYPE = ATTRIBUTED;
+        m.was_synced = true;
+        m.message_id_tox = hexId(msgId);
+        m.text = text;
+        m.sent_timestamp = tsSeconds * 1000L;
+        m.rcvd_timestamp = m.sent_timestamp;
+        return m;
+    }
+
     /** A zone in which this moment is noon, so that a minute before it is the same day whenever the test runs. */
     private static TimeZone noonAt(final long atMs)
     {
@@ -490,6 +637,11 @@ public class GroupRelayedHistoryTest
     private static String hexId(final int msgId)
     {
         return String.format(Locale.ROOT, "%08x", msgId);
+    }
+
+    private static String receivedAfter(final int seconds)
+    {
+        return "Received " + seconds + " s after it was sent";
     }
 
     private static byte[] bigEndian(final int v)

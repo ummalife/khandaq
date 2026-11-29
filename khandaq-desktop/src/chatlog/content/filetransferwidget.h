@@ -44,14 +44,34 @@ class Style;
 namespace FileEntryParts {
 class Name;
 class Preview;
+
+/**
+ * KHANDAQ (0.2.91): what an entry finds of its file, read off the main thread
+ * (FileTransferWidget::readFile).
+ */
+struct Look
+{
+    /** The file is at its path, as a file. */
+    bool onDisk = false;
+    /** The picture of a photo or the first one of a video, in the pixels of its box, or none. */
+    QImage picture;
+    /** The length of a voice note from its header, in milliseconds; -1 when not known. */
+    qint64 voiceLengthMs = -1;
+};
 } // namespace FileEntryParts
 
 /**
  * A file, a photo or a voice note as an entry of the transcript (E8): a photo shows inline in a box
- * that has its size before the picture loads; a video shows its first picture in such a box, once
- * it is read (KHANDAQ, parity 28.11.2026); a voice note is a player; any other file is its glyph,
- * name and size. Under them, while the file is not here, the bar with what is left, one line of state
- * in words and the actions as quiet buttons. The words and the actions follow Air::fileEntryState.
+ * of its shape; a video shows its first picture in such a box (KHANDAQ, parity 28.11.2026); a voice
+ * note is a player; any other file is its glyph, name and size. Under them, while the file is not
+ * here, the bar with what is left, one line of state in words and the actions as quiet buttons. The
+ * words and the actions follow Air::fileEntryState.
+ *
+ * KHANDAQ (0.2.91): the entry reads nothing of its file on the main thread. Whether the file is
+ * there, the picture of a photo or a video and the length of a voice note are read on threads of
+ * their own, and only once the entry is drawn: the transcripts of all chats, built as the app
+ * starts, touch no file. Until the read comes, a photo or a video is the line of a file, and the
+ * file is taken to be where the history has it.
  *
  * The entry tells its height for a width (heightForWidth) and says when it changed, so the line of
  * the transcript around it lays out again.
@@ -94,6 +114,9 @@ signals:
      */
     void heldFileAccepted(const ToxFile& file);
 
+protected:
+    void paintEvent(QPaintEvent* event) override;
+
 private:
     void restyle();
     void retranslate();
@@ -114,13 +137,21 @@ private:
     void sendAgain();
     void open();
     void showInFolder();
-    void loadPreview();
-    void onPreviewLoaded();
-    /** KHANDAQ (parity 28.11.2026): the first picture of a video, read off the main thread. */
-    void loadFirstFrame();
-    void onFirstFrameLoaded();
+    /**
+     * KHANDAQ (0.2.91): asks for the read of the file the entry shows now, when it needs one; the
+     * read starts once the entry is drawn (readFile).
+     */
+    void askFileRead();
+    /** KHANDAQ (0.2.91): starts the read asked for, off the main thread; nothing waits for it. */
+    void readFile();
+    void onFileRead();
+    /**
+     * KHANDAQ (0.2.91): the box of a photo or a video empty, the picture of it a read found before
+     * shown at once.
+     */
+    void showKeptPicture(bool video);
     /** Shows the picture in the box; false for none, and the entry stays the line of a file. */
-    bool showFirstFrame(const QImage& picture);
+    bool showPicture(const QImage& picture);
     Air::FileFacts facts() const;
     QString sizeText() const;
     void tellHeight();
@@ -153,14 +184,21 @@ private:
     QVector<Air::FileAction> shownActions;
     QVector<AirButton*> actionButtons;
 
-    /** The photo shown, once its picture is read off the main thread. */
+    /** The photo or the video whose box the entry has, its picture read off the main thread. */
     QString previewPath;
-    QFutureWatcher<QImage> previewLoad;
-    /** KHANDAQ (parity 28.11.2026): the video whose first picture is being read, and its read. */
-    QString framePath;
-    QFutureWatcher<QImage> frameLoad;
+    /**
+     * KHANDAQ (0.2.91): the read of the file the entry needs now, by its path and whether the file
+     * has come whole (askFileRead); empty for none. A read waits for the entry to be drawn.
+     */
+    QString readKey;
+    bool readPending = false;
+    /** The read started last, and its result. */
+    QString readingKey;
+    QFutureWatcher<FileEntryParts::Look> fileRead;
+    /** What the last read found, of the file at diskPath. */
+    QString diskPath;
+    bool fileOnDisk = false;
     qint64 voiceLengthMs = -1;
-    QString voicePath;
     /** Listen was pressed for the voice note before it was here: it plays when it comes. */
     bool playWhenHere = false;
 };

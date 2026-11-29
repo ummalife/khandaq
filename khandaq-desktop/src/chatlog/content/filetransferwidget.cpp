@@ -35,6 +35,7 @@
 #include "src/widget/translator.h"
 
 #include <QCache>
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QDebug>
 #include <QDesktopServices>
@@ -53,6 +54,7 @@
 #include <QPainterPath>
 #include <QStandardPaths>
 #include <QStyle>
+#include <QThreadPool>
 #include <QTimer>
 #include <QUrl>
 #include <QVBoxLayout>
@@ -107,40 +109,90 @@ bool videoFormat(const QString& path)
 }
 
 /**
- * KHANDAQ (parity 28.11.2026): the first pictures of videos as their boxes show them, so that an
- * entry drawn again, as the transcript scrolls back to it, shows its picture at once instead of
- * reading its video again; a video that has none is kept too, as a null picture. The key holds the
- * size and the time of the file, so a file written again is read again. The reads off the main
- * thread keep them, so the cache is locked, and it is never freed: a read may still run while the
- * app ends.
+ * KHANDAQ (0.2.91): the threads the files of the transcript are read on, two at a time. A file the
+ * system holds back holds its read until the system lets it go: one in a folder behind the privacy
+ * question of macOS (Downloads, Desktop, Documents) until the question is answered, which a new
+ * build of the app asks again, one on a network volume that does not answer, one of iCloud that is
+ * not on the computer yet. So the reads keep off the global pool, which the camera and the voice
+ * notes run on and which the application waits for as it ends, and nothing waits for them: the pool
+ * lives as long as the process, and the reads still queued are dropped as the application goes.
  */
-QMutex& videoPicturesLock()
+QThreadPool& fileReads()
+{
+    static QThreadPool* const pool = [] {
+        auto* const reads = new QThreadPool;
+        reads->setMaxThreadCount(2);
+        if (QCoreApplication* const app = QCoreApplication::instance()) {
+            QObject::connect(app, &QObject::destroyed, [reads]() { reads->clear(); });
+        }
+        return reads;
+    }();
+    return *pool;
+}
+
+/** KHANDAQ (0.2.91): what an entry shows of its file, so what the read of it reads (readLook). */
+enum class Shows
+{
+    /** The line of a file: only whether the file is there. */
+    Line,
+    Photo,
+    Video,
+    VoiceNote,
+};
+
+Shows showsOf(const ToxFile& file)
+{
+    if (Air::isVoiceNote(file.fileName)) {
+        return Shows::VoiceNote;
+    }
+    if (previewFormat(file.filePath)) {
+        return Shows::Photo;
+    }
+    return videoFormat(file.filePath) && AirVideoFrame::canRead() ? Shows::Video : Shows::Line;
+}
+
+/**
+ * A picture as a box shows it, and the size and the time of the file it was read from; null for a
+ * file that has none.
+ */
+struct KeptPicture
+{
+    qint64 bytes = -1;
+    qint64 modifiedMs = -1;
+    QImage picture;
+};
+
+/**
+ * KHANDAQ (parity 28.11.2026): the pictures of photos and the first ones of videos as their boxes
+ * show them, so that an entry drawn again, as the transcript scrolls back to it, shows its picture
+ * at once instead of reading its file again; a file that has none is kept too, as a null picture.
+ * KHANDAQ (0.2.91): the key is the path alone, so the main thread finds one without touching the
+ * file; the read checks it against the size and the time of the file, so a file written again is
+ * read again. The reads off the main thread keep them, so the cache is locked, and it is never
+ * freed: a read may still run while the app ends.
+ */
+QMutex& picturesLock()
 {
     static QMutex* const lock = new QMutex;
     return *lock;
 }
 
-QCache<QString, QImage>& videoPictures()
+QCache<QString, KeptPicture>& keptPictures()
 {
     // In kilobytes: some twenty boxes of the largest size on a screen of twice the density.
-    static auto* const pictures = new QCache<QString, QImage>(24 * 1024);
+    static auto* const pictures = new QCache<QString, KeptPicture>(24 * 1024);
     return *pictures;
 }
 
-QString videoPictureKey(const QString& path, qreal ratio)
+QString pictureKey(const QString& path, qreal ratio)
 {
-    const QFileInfo info(path);
-    return QStringLiteral("%1|%2|%3|%4")
-        .arg(info.absoluteFilePath())
-        .arg(info.size())
-        .arg(info.lastModified().toMSecsSinceEpoch())
-        .arg(ratio);
+    return QStringLiteral("%1|%2").arg(ratio).arg(path);
 }
 
-bool keptVideoPicture(const QString& key, QImage* picture)
+bool keptPicture(const QString& key, KeptPicture* picture)
 {
-    QMutexLocker locker(&videoPicturesLock());
-    const QImage* const kept = videoPictures().object(key);
+    QMutexLocker locker(&picturesLock());
+    const KeptPicture* const kept = keptPictures().object(key);
     if (!kept) {
         return false;
     }
@@ -148,11 +200,11 @@ bool keptVideoPicture(const QString& key, QImage* picture)
     return true;
 }
 
-void keepVideoPicture(const QString& key, const QImage& picture)
+void keepPicture(const QString& key, const KeptPicture& picture)
 {
-    QMutexLocker locker(&videoPicturesLock());
-    const int kilobytes = static_cast<int>(picture.sizeInBytes() / 1024);
-    videoPictures().insert(key, new QImage(picture), qMax(1, kilobytes));
+    QMutexLocker locker(&picturesLock());
+    const int kilobytes = static_cast<int>(picture.picture.sizeInBytes() / 1024);
+    keptPictures().insert(key, new KeptPicture(picture), qMax(1, kilobytes));
 }
 
 /** The size of the picture as it shows, upright; invalid when it must not be read. */
@@ -216,6 +268,97 @@ QImage squarePicture(const QString& path, int side)
     const int width = qMin(side, image.width());
     const int height = qMin(side, image.height());
     return image.copy((image.width() - width) / 2, (image.height() - height) / 2, width, height);
+}
+
+/**
+ * KHANDAQ (0.2.91): the photo at path in the pixels of its box (boxFor), upright; null for none.
+ * Off the main thread.
+ */
+QImage photoPicture(const QString& path, qreal ratio)
+{
+    QImageReader reader(path);
+    const QSize box = boxFor(uprightSize(reader));
+    if (!box.isValid()) {
+        return QImage();
+    }
+    return readPicture(path, QSize(qRound(box.width() * ratio), qRound(box.height() * ratio)));
+}
+
+/**
+ * KHANDAQ (parity 28.11.2026): the first picture of the video at path in the pixels of the box of a
+ * photo of its shape; null for none. Off the main thread.
+ */
+QImage videoPicture(const QString& path, qreal ratio)
+{
+    const QSize most(qRound(previewMaxWidth * ratio), qRound(previewMaxHeight * ratio));
+    const AirVideoFrame::Picture first = AirVideoFrame::firstPicture(path, most);
+    const QSize box = boxFor(first.shape);
+    if (first.image.isNull() || !box.isValid()) {
+        return QImage();
+    }
+    // The box of a photo of that shape, pixel for pixel.
+    const QSize pixels(qRound(box.width() * ratio), qRound(box.height() * ratio));
+    return first.image.size() == pixels
+               ? first.image
+               : first.image.scaled(pixels, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+}
+
+/**
+ * KHANDAQ (0.2.91): the picture of the photo or the video at path (info) as its box shows it: the
+ * one kept while the file is the one it was read from, else read now and kept. Off the main thread.
+ */
+QImage boxPicture(const QString& path, const QFileInfo& info, bool video, qreal ratio)
+{
+    KeptPicture now;
+    if (info.isFile()) {
+        now.bytes = info.size();
+        const QDateTime modified = info.lastModified();
+        now.modifiedMs = modified.isValid() ? modified.toMSecsSinceEpoch() : -1;
+    }
+    const QString key = pictureKey(path, ratio);
+    KeptPicture kept;
+    if (now.bytes >= 0 && keptPicture(key, &kept) && kept.bytes == now.bytes
+        && kept.modifiedMs == now.modifiedMs) {
+        return kept.picture;
+    }
+    now.picture = video ? videoPicture(path, ratio) : photoPicture(path, ratio);
+    // Only a file that is there is kept: the picture of one that is not goes with its entry.
+    if (now.bytes >= 0) {
+        keepPicture(key, now);
+    }
+    return now.picture;
+}
+
+/**
+ * KHANDAQ (0.2.91): what an entry finds of its file, as it shows it: whether the file is there;
+ * the picture of a photo or a video of ours, which shows while it goes, or of the person's once it
+ * is here; the length of a voice note once it is here. Reads the file: off the main thread, on
+ * fileReads, as the system may hold the read for as long as it likes.
+ */
+FileEntryParts::Look readLook(const QString& path, Shows shows, bool incoming, bool finished,
+                              qreal ratio)
+{
+    FileEntryParts::Look look;
+    const QFileInfo info(path);
+    look.onDisk = info.isFile();
+    const bool here = finished && look.onDisk;
+    switch (shows) {
+    case Shows::Photo:
+    case Shows::Video:
+        if (here || !incoming) {
+            look.picture = boxPicture(path, info, shows == Shows::Video, ratio);
+        }
+        break;
+    case Shows::VoiceNote:
+        if (here) {
+            QFile file(path);
+            look.voiceLengthMs = file.open(QIODevice::ReadOnly) ? Air::mp4DurationMs(file) : -1;
+        }
+        break;
+    case Shows::Line:
+        break;
+    }
+    return look;
 }
 } // namespace
 
@@ -378,6 +521,7 @@ FileTransferWidget::FileTransferWidget(QWidget* parent, CoreFile& _coreFile, Tox
     column->setSpacing(Space::s6);
 
     preview = new Preview(this);
+    preview->setObjectName(QStringLiteral("filePreview"));
     preview->onClick = [this] { open(); };
     preview->hide();
     // At the start edge of the entry: the layout turns Leading into the right edge in Arabic.
@@ -422,10 +566,8 @@ FileTransferWidget::FileTransferWidget(QWidget* parent, CoreFile& _coreFile, Tox
     actionsRow->hide();
     column->addWidget(actionsRow);
 
-    connect(&previewLoad, &QFutureWatcher<QImage>::finished, this,
-            &FileTransferWidget::onPreviewLoaded);
-    connect(&frameLoad, &QFutureWatcher<QImage>::finished, this,
-            &FileTransferWidget::onFirstFrameLoaded);
+    connect(&fileRead, &QFutureWatcher<FileEntryParts::Look>::finished, this,
+            &FileTransferWidget::onFileRead);
     connect(&AirStyle::instance(), &AirStyle::changed, this, &FileTransferWidget::restyle);
     Translator::registerHandler(std::bind(&FileTransferWidget::retranslate, this), this);
 
@@ -436,9 +578,9 @@ FileTransferWidget::FileTransferWidget(QWidget* parent, CoreFile& _coreFile, Tox
 FileTransferWidget::~FileTransferWidget()
 {
     Translator::unregister(this);
-    previewLoad.waitForFinished();
-    // KHANDAQ (parity 28.11.2026): the first picture of a video is not waited for: its read holds
-    // nothing of the entry, and what it finds is kept for the next entry of that video.
+    // KHANDAQ (0.2.91): the read of the file is not waited for: one the system holds would hold the
+    // window with it. It holds nothing of the entry, its result goes with the watcher, and a
+    // picture it finds is kept for the next entry of that file.
 }
 
 bool FileTransferWidget::isActive() const
@@ -522,7 +664,10 @@ Air::FileFacts FileTransferWidget::facts() const
     result.progress = fileInfo.progress.getProgress();
     result.group = group;
     result.voiceNote = Air::isVoiceNote(fileInfo.fileName);
-    const bool onDisk = !fileInfo.filePath.isEmpty() && QFileInfo(fileInfo.filePath).isFile();
+    // KHANDAQ (0.2.91): whether the file is there comes with the read of it, off the main thread
+    // (readFile); until it has come, the file is taken to be at its path, as the history has it.
+    const bool onDisk = !fileInfo.filePath.isEmpty()
+                        && (diskPath != fileInfo.filePath || fileOnDisk);
     result.here = fileInfo.status == ToxFile::FINISHED && onDisk;
     result.canSendAgain = !result.incoming && !group && !resent && personOnline && onDisk;
     result.waitsConnection = fileInfo.connectionLost;
@@ -559,6 +704,7 @@ void FileTransferWidget::retranslate()
 
 void FileTransferWidget::refresh()
 {
+    askFileRead();
     const Air::FileFacts now = facts();
     const Air::FileEntryState state = Air::fileEntryState(now);
     active = fileInfo.status != ToxFile::FINISHED && fileInfo.status != ToxFile::CANCELED
@@ -574,11 +720,8 @@ void FileTransferWidget::refresh()
                        && AirVideoFrame::canRead();
     if ((picture || video) && previewPath != fileInfo.filePath) {
         previewPath = fileInfo.filePath;
-        if (picture) {
-            loadPreview();
-        } else {
-            loadFirstFrame();
-        }
+        // KHANDAQ (0.2.91): the picture comes with the read of the file (readFile).
+        showKeptPicture(video);
     } else if (!picture && !video && !previewPath.isEmpty()) {
         previewPath.clear();
         preview->hide();
@@ -586,16 +729,13 @@ void FileTransferWidget::refresh()
 
     voice->setVisible(now.voiceNote);
     if (now.voiceNote) {
-        if (now.here && voicePath != fileInfo.filePath) {
-            voicePath = fileInfo.filePath;
-            QFile file(voicePath);
-            voiceLengthMs = file.open(QIODevice::ReadOnly) ? Air::mp4DurationMs(file) : -1;
-        }
+        // KHANDAQ (0.2.91): the length of the note comes from its header with the read of the file.
+        const qint64 lengthMs = diskPath == fileInfo.filePath ? voiceLengthMs : -1;
         // A note of a person that waits for Accept: Listen fetches it (acceptVoiceNote). So does
         // a note of a group that holds it.
         const bool fetchable = now.incoming && (!now.group || now.held)
                                && fileInfo.status == ToxFile::INITIALIZING;
-        voice->setNote(fileInfo.filePath, voiceLengthMs, now.here, sizeText(), fetchable);
+        voice->setNote(fileInfo.filePath, lengthMs, now.here, sizeText(), fetchable);
         if (playWhenHere && now.here) {
             playWhenHere = false;
             AirVoicePlayer& player = AirVoicePlayer::instance();
@@ -844,84 +984,90 @@ void FileTransferWidget::showInFolder()
     QDesktopServices::openUrl(QUrl::fromLocalFile(folder));
 }
 
-void FileTransferWidget::loadPreview()
+void FileTransferWidget::paintEvent(QPaintEvent* event)
 {
-    QImageReader reader(previewPath);
-    const QSize box = boxFor(uprightSize(reader));
-    if (!box.isValid()) {
-        preview->hide();
-        return;
-    }
-    // The box takes its size at once, so the line sizes itself once, before the picture comes.
-    preview->setFixedSize(box);
-    preview->setPicture(QImage());
-    preview->setPlayMark(false);
-    preview->show();
-    const qreal ratio = qMax<qreal>(1.0, devicePixelRatioF());
-    const QSize pixels(qRound(box.width() * ratio), qRound(box.height() * ratio));
-    const QString path = previewPath;
-    previewLoad.setFuture(QtConcurrent::run([path, pixels]() { return readPicture(path, pixels); }));
+    // KHANDAQ (0.2.91): the entry is drawn only on a screen, so the read of its file starts here.
+    // Neither its show nor the lines the transcript counts in view say so: the proxy of the line
+    // shows the entry as it takes it, and a transcript built hidden counts the lines of a view
+    // nobody sees.
+    readFile();
+    QWidget::paintEvent(event);
 }
 
-void FileTransferWidget::onPreviewLoaded()
+void FileTransferWidget::askFileRead()
 {
-    const QImage image = previewLoad.result();
-    if (image.isNull()) {
-        // Not a picture after all: the entry goes back to its line.
-        preview->hide();
-        refresh();
+    // A file of the person is read once it has come whole; ours whenever it shows, as it goes too.
+    const bool incoming = fileInfo.direction == ToxFile::RECEIVING;
+    const bool finished = fileInfo.status == ToxFile::FINISHED;
+    const QString key = fileInfo.filePath.isEmpty() || (incoming && !finished)
+                            ? QString()
+                            : QStringLiteral("%1|%2").arg(finished ? 1 : 0).arg(fileInfo.filePath);
+    if (key == readKey) {
         return;
     }
-    QImage shown = image;
-    shown.setDevicePixelRatio(qMax<qreal>(1.0, devicePixelRatioF()));
-    preview->setPicture(shown);
+    readKey = key;
+    readPending = !key.isEmpty();
+    if (readPending) {
+        // Drawn again if it is on a screen, which starts the read.
+        update();
+    }
 }
 
-void FileTransferWidget::loadFirstFrame()
+void FileTransferWidget::readFile()
 {
-    // The shape of the box is known from the picture only: until it comes the video is the line
-    // of a file, which it stays when none comes.
-    preview->hide();
-    preview->setPicture(QImage());
-    preview->setPlayMark(true);
-    const qreal ratio = qMax<qreal>(1.0, devicePixelRatioF());
-    const QString key = videoPictureKey(previewPath, ratio);
-    QImage kept;
-    if (keptVideoPicture(key, &kept)) {
-        // Read before: it shows at once, and refresh() goes on with the rest of the entry.
-        showFirstFrame(kept);
+    if (!readPending) {
         return;
     }
-    const QString path = previewPath;
-    framePath = path;
-    frameLoad.setFuture(QtConcurrent::run([path, ratio, key]() {
-        const QSize most(qRound(previewMaxWidth * ratio), qRound(previewMaxHeight * ratio));
-        const AirVideoFrame::Picture first = AirVideoFrame::firstPicture(path, most);
-        const QSize box = boxFor(first.shape);
-        QImage shown;
-        if (!first.image.isNull() && box.isValid()) {
-            // The box of a photo of that shape, pixel for pixel.
-            const QSize pixels(qRound(box.width() * ratio), qRound(box.height() * ratio));
-            shown = first.image.size() == pixels ? first.image
-                                                 : first.image.scaled(pixels, Qt::IgnoreAspectRatio,
-                                                                      Qt::SmoothTransformation);
-        }
-        keepVideoPicture(key, shown);
-        return shown;
+    readPending = false;
+    readingKey = readKey;
+    const QString path = fileInfo.filePath;
+    const Shows shows = showsOf(fileInfo);
+    const bool incoming = fileInfo.direction == ToxFile::RECEIVING;
+    const bool finished = fileInfo.status == ToxFile::FINISHED;
+    const qreal ratio = qMax<qreal>(1.0, devicePixelRatioF());
+    fileRead.setFuture(QtConcurrent::run(&fileReads(), [path, shows, incoming, finished, ratio]() {
+        return readLook(path, shows, incoming, finished, ratio);
     }));
 }
 
-void FileTransferWidget::onFirstFrameLoaded()
+void FileTransferWidget::onFileRead()
 {
-    // The entry may have gone on to another file, or to none, while the video was read. A video
-    // without a picture stays the line of a file, quietly.
-    if (framePath == previewPath && showFirstFrame(frameLoad.result())) {
-        // The line of the file goes, and the entry says its new height.
-        refresh();
+    // The read of a file the entry has left, or of this one before it came whole, is not of what
+    // it shows now, which is read in turn. The watcher may still be told of the end of the read it
+    // watched before: the one it watches now may go on, and its result is never waited for here.
+    const QFuture<FileEntryParts::Look> read = fileRead.future();
+    if (readingKey != readKey || !read.isFinished() || read.resultCount() < 1) {
+        return;
+    }
+    const FileEntryParts::Look look = read.result();
+    diskPath = fileInfo.filePath;
+    fileOnDisk = look.onDisk;
+    voiceLengthMs = look.voiceLengthMs;
+    if (!previewPath.isEmpty() && !showPicture(look.picture)) {
+        // Not a picture after all, or not here: the entry goes back to its line.
+        preview->hide();
+    }
+    // The line of the file goes or comes, the actions follow what was found, and the entry says
+    // its new height.
+    refresh();
+}
+
+void FileTransferWidget::showKeptPicture(bool video)
+{
+    // The shape of the box is known from the picture only: until it comes the photo or the video
+    // is the line of a file, which it stays when none comes.
+    preview->hide();
+    preview->setPicture(QImage());
+    preview->setPlayMark(video);
+    KeptPicture kept;
+    if (keptPicture(pictureKey(previewPath, qMax<qreal>(1.0, devicePixelRatioF())), &kept)) {
+        // Read before: it shows at once, and the read of the file checks that the file is still
+        // the one it was read from (boxPicture).
+        showPicture(kept.picture);
     }
 }
 
-bool FileTransferWidget::showFirstFrame(const QImage& picture)
+bool FileTransferWidget::showPicture(const QImage& picture)
 {
     if (picture.isNull()) {
         return false;
@@ -1018,8 +1164,9 @@ OutgoingFileList::OutgoingFileList(const QStringList& paths, QWidget* parent)
                 }
                 picture->setPicture(image);
             });
-            loading->setFuture(
-                QtConcurrent::run([path, side]() { return squarePicture(path, side); }));
+            // KHANDAQ (0.2.91): on the threads of the files of the transcript, off the global pool.
+            loading->setFuture(QtConcurrent::run(
+                &fileReads(), [path, side]() { return squarePicture(path, side); }));
         }
         auto* const name = new Name(row);
         name->setText(info.fileName());

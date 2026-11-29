@@ -1190,10 +1190,10 @@ void TestAirEntryLayout::anEntryShownTakesTheNameItsAuthorHasNow()
 /**
  * @brief KHANDAQ (parity 28.11.2026, inbox #34): a video shows its first picture in the box of a
  * photo, with the mark of a video over it, as on the phones: ours while it goes, theirs once it is
- * here. The picture is read off the window's thread, the entry the line of a file until it comes,
- * and it is kept: the next entry of that video shows it at once. A video without a picture stays
- * the line of a file. The picture of the transcript goes to KHANDAQ_TRANSCRIPT_SHOTS when it names
- * a folder.
+ * here. The picture is read off the window's thread, KHANDAQ (0.2.91) once the entry is drawn, the
+ * entry the line of a file until it comes, and it is kept: the next entry of that video shows it at
+ * once. A video without a picture stays the line of a file. The picture of the transcript goes to
+ * KHANDAQ_TRANSCRIPT_SHOTS when it names a folder.
  */
 void TestAirEntryLayout::aVideoShowsItsFirstPictureWithAPlayMark()
 {
@@ -1264,6 +1264,7 @@ void TestAirEntryLayout::aVideoShowsItsFirstPictureWithAPlayMark()
     }
     layOut(*sent, 560);
     QVERIFY(tall(sentCard) < 100);
+    sentCard->grab();
     QTRY_VERIFY_WITH_TIMEOUT(tall(sentCard) >= 135, 5000);
     layOut(*sent, 560);
     const QImage shot = sentCard->grab().toImage();
@@ -1291,10 +1292,12 @@ void TestAirEntryLayout::aVideoShowsItsFirstPictureWithAPlayMark()
         QFAIL("Their video has no card");
     }
     layOut(*theirs, 560);
+    theirsCard->grab();
     QTest::qWait(200);
     QVERIFY(tall(theirsCard) < 100);
     comes.status = ToxFile::FINISHED;
     theirsCard->onFileTransferUpdate(comes);
+    theirsCard->grab();
     QTRY_VERIFY_WITH_TIMEOUT(tall(theirsCard) >= 300, 5000);
 
     // Not a video after all: the line of a file it stays.
@@ -1304,6 +1307,7 @@ void TestAirEntryLayout::aVideoShowsItsFirstPictureWithAPlayMark()
         QFAIL("The broken video has no card");
     }
     layOut(*notVideo, 560);
+    brokenCard->grab();
     QTest::qWait(500);
     QVERIFY(tall(brokenCard) < 100);
 

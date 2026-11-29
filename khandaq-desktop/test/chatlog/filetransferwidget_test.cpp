@@ -1,0 +1,451 @@
+/*
+    Copyright © 2026 by The Khandaq Project
+
+    This file is part of Khandaq, a Qt-based graphical interface for Tox.
+
+    Khandaq is libre software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Khandaq is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+// KHANDAQ (0.2.91): a file entry reads nothing of its file on the window's thread. On macOS a
+// profile whose history held files in Downloads kept 0.2.88 from starting: the new build, a new app
+// to the privacy of macOS, was asked whether it might read that folder, and open() waited for the
+// answer on the window's thread while the transcripts of the chats were built, so the window never
+// came. The entries read their files on threads of their own now, and only once they are drawn.
+
+#include "src/chatlog/chatlinecontentproxy.h"
+#include "src/chatlog/chatmessage.h"
+#include "src/chatlog/content/filetransferwidget.h"
+#include "src/chatlog/documentcache.h"
+#include "src/core/core.h"
+#include "src/core/toxfile.h"
+#include "src/model/air/airmedia.h"
+#include "src/persistence/paths.h"
+#include "src/persistence/settings.h"
+#include "src/persistence/smileypack.h"
+#include "src/widget/air/airstyle.h"
+#include "src/widget/style.h"
+#include "src/widget/tool/imessageboxmanager.h"
+
+#include "mock/mockbootstraplistgenerator.h"
+#include "mock/mockcoresettings.h"
+
+#include <QApplication>
+#include <QColor>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QFileInfo>
+#include <QImage>
+#include <QSignalSpy>
+#include <QStandardPaths>
+#include <QTemporaryDir>
+#include <QThread>
+#include <QThreadPool>
+#include <QtTest/QtTest>
+
+#include <memory>
+#include <tuple>
+
+#ifdef Q_OS_UNIX
+#include <cerrno>
+#include <chrono>
+#include <condition_variable>
+#include <mutex>
+#include <thread>
+
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
+
+namespace {
+/** Shows no dialog: a Settings needs someone to report to, and the test has nobody to ask. */
+class QuietMessages : public IMessageBoxManager
+{
+public:
+    void showInfo(const QString&, const QString&) override {}
+    void showWarning(const QString&, const QString&) override {}
+    void showError(const QString&, const QString&) override {}
+    bool askQuestion(const QString&, const QString&, bool defaultAns, bool, bool) override
+    {
+        return defaultAns;
+    }
+    bool askQuestion(const QString&, const QString&, const QString&, const QString&,
+                     bool defaultAns, bool) override
+    {
+        return defaultAns;
+    }
+    void confirmExecutableOpen(const QFileInfo&) override {}
+};
+
+const QDateTime fiveOClock(QDate(2026, 11, 29), QTime(17, 5));
+
+ChatMessage::AirLook amina()
+{
+    ChatMessage::AirLook look;
+    look.who = QStringLiteral("Amina");
+    look.tone = 2;
+    look.spokenWho = look.who;
+    return look;
+}
+
+/** The entry of a file in its line (ChatMessage::createFileTransferMessage). */
+FileTransferWidget* cardOf(const ChatLine& line)
+{
+    const auto* const proxy = qobject_cast<ChatLineContentProxy*>(line.getContent(1));
+    return proxy ? qobject_cast<FileTransferWidget*>(proxy->getWidget()) : nullptr;
+}
+
+/** The box of the photo of an entry. */
+QWidget* boxOf(const FileTransferWidget& card)
+{
+    return card.findChild<QWidget*>(QStringLiteral("filePreview"));
+}
+
+/** The button of action under an entry, while the entry offers it. */
+QWidget* actionOf(const FileTransferWidget& card, Air::FileAction action)
+{
+    return card.findChild<QWidget*>(
+        QStringLiteral("fileAction%1").arg(static_cast<int>(action)));
+}
+
+bool writePhoto(const QString& path, const QSize& size, const QColor& colour)
+{
+    QImage picture(size, QImage::Format_RGB32);
+    picture.fill(colour);
+    return picture.save(path, "PNG");
+}
+
+#ifdef Q_OS_UNIX
+/**
+ * Lets go a reader that waits in open() on the FIFO at path: a FIFO opens for writing without
+ * waiting only while it has a reader, and closed at once it gives that reader its end. Tries for
+ * withinMs, as the reader may not be there yet.
+ * @return Whether a reader waited
+ */
+bool letReaderGo(const QString& path, int withinMs)
+{
+    const QByteArray name = QFile::encodeName(path);
+    QElapsedTimer waited;
+    waited.start();
+    for (;;) {
+        const int fd = ::open(name.constData(), O_WRONLY | O_NONBLOCK);
+        if (fd >= 0) {
+            ::close(fd);
+            return true;
+        }
+        if (errno != ENXIO || waited.elapsed() >= withinMs) {
+            return false;
+        }
+        QThread::msleep(10);
+    }
+}
+
+/**
+ * Should the window's thread open the FIFO at path, it would wait there for a writer for good:
+ * after afterMs one comes from here, and the test fails rather than hangs.
+ */
+class Rescue
+{
+public:
+    Rescue(const QString& path_, int afterMs_)
+        : path{path_}
+        , afterMs{afterMs_}
+        , watch{[this] { run(); }}
+    {
+    }
+
+    ~Rescue()
+    {
+        end();
+    }
+
+    Rescue(const Rescue&) = delete;
+    Rescue& operator=(const Rescue&) = delete;
+
+    /** Ends the watch. @return Whether a writer had to come */
+    bool end()
+    {
+        {
+            std::lock_guard<std::mutex> lock(mutex);
+            done = true;
+        }
+        stop.notify_all();
+        if (watch.joinable()) {
+            watch.join();
+        }
+        return came;
+    }
+
+private:
+    void run()
+    {
+        std::unique_lock<std::mutex> lock(mutex);
+        if (stop.wait_for(lock, std::chrono::milliseconds(afterMs), [this] { return done; })) {
+            return;
+        }
+        lock.unlock();
+        came = letReaderGo(path, 1000);
+    }
+
+    const QString path;
+    const int afterMs;
+    std::mutex mutex;
+    std::condition_variable stop;
+    bool done = false;
+    bool came = false;
+    // Last: it starts once the rest is there.
+    std::thread watch;
+};
+#endif
+} // namespace
+
+class TestFileTransferWidget : public QObject
+{
+    Q_OBJECT
+public:
+    explicit TestFileTransferWidget(const QString& home_)
+        : home{QDir::cleanPath(home_)}
+    {
+    }
+
+private slots:
+    void initTestCase();
+    void cleanupTestCase();
+
+    void aPhotoComesInItsBoxOnceItsEntryIsDrawn();
+    void aFileThatIsGoneLosesItsActionsOnceRead();
+    void aFileTheSystemHoldsHoldsNeitherTheWindowNorItsEnd();
+
+private:
+    /**
+     * The line of the file, laid out and counted in view, as a transcript built hidden at the start
+     * has its lines (ChatWidget::checkVisibility counts those of a view nobody sees); not drawn.
+     */
+    ChatMessage::Ptr entryOf(const ToxFile& file);
+
+    const QString home;
+    QuietMessages messages;
+    std::unique_ptr<Settings> settings;
+    Style style;
+    std::unique_ptr<SmileyPack> smileys;
+    std::unique_ptr<DocumentCache> documents;
+    MockSettings coreSettings;
+    MockBootstrapListGenerator noNodes;
+    ToxCorePtr core;
+};
+
+void TestFileTransferWidget::initTestCase()
+{
+    // A Settings reads and writes the settings file of the Khandaq of this computer: it is made
+    // only when that file lies in the home of the test.
+    const QString folder = QDir::cleanPath(Paths().getSettingsDirPath());
+    if (home.isEmpty() || !folder.startsWith(home + QLatin1Char('/'))) {
+        QSKIP("The settings would not stay in the test's home");
+    }
+    settings.reset(new Settings(messages));
+    settings->setUseEmoticons(false);
+    smileys.reset(new SmileyPack(*settings));
+    std::ignore = smileys->getEmoticons();
+    documents.reset(new DocumentCache(*smileys, *settings));
+    // A file entry needs the files of a core: one that is never started or told of a node, so it
+    // stays off every network.
+    core = Core::makeToxCore({}, coreSettings, noNodes);
+    if (!core) {
+        QSKIP("No core to take the files of");
+    }
+}
+
+void TestFileTransferWidget::cleanupTestCase()
+{
+    core.reset();
+    documents.reset();
+    smileys.reset();
+    settings.reset();
+}
+
+ChatMessage::Ptr TestFileTransferWidget::entryOf(const ToxFile& file)
+{
+    const ChatMessage::Ptr line = ChatMessage::createFileTransferMessage(
+        amina(), *core->getCoreFile(), file, fiveOClock, Air::EntryMarks{}, *documents, *smileys,
+        *settings, style, messages);
+    if (FileTransferWidget* const card = cardOf(*line)) {
+        card->setConversation(false, QStringLiteral("Amina"), true);
+    }
+    for (int column = 0; column < line->getColumnCount(); ++column) {
+        line->getContent(column)->visibilityChanged(true);
+    }
+    line->layout(560, QPointF(0, 0));
+    return line;
+}
+
+/**
+ * @brief A photo of the person that came shows in its box once its entry is drawn, read off the
+ * window's thread: until then the entry is the line of a file, with its actions, however long it
+ * waits. Another entry of the photo has it at once; one written again is read again.
+ */
+void TestFileTransferWidget::aPhotoComesInItsBoxOnceItsEntryIsDrawn()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("IMG_0412.png"));
+    QVERIFY(writePhoto(path, QSize(300, 200), QColor(0x20, 0x40, 0xd0)));
+    ToxFile file(1, 0, QStringLiteral("IMG_0412.png"), path,
+                 static_cast<uint64_t>(QFileInfo(path).size()), ToxFile::RECEIVING);
+    file.status = ToxFile::FINISHED;
+
+    const ChatMessage::Ptr line = entryOf(file);
+    FileTransferWidget* const card = cardOf(*line);
+    QWidget* const box = card ? boxOf(*card) : nullptr;
+    if (!card || !box) {
+        QFAIL("The photo has no entry with a box");
+    }
+    const int lineHeight = card->heightForWidth(card->width());
+    QTest::qWait(300);
+    QVERIFY(box->isHidden());
+    QCOMPARE(card->heightForWidth(card->width()), lineHeight);
+    QVERIFY(actionOf(*card, Air::FileAction::Open));
+
+    // Drawn: the photo comes in its box, in its own shape, 240 wide at most.
+    QSignalSpy grew(card, &FileTransferWidget::heightChanged);
+    card->grab();
+    QTRY_VERIFY_WITH_TIMEOUT(!box->isHidden(), 5000);
+    QCOMPARE(box->size(), QSize(240, 160));
+    QVERIFY(card->heightForWidth(card->width()) > lineHeight);
+    QVERIFY(!grew.isEmpty());
+    QVERIFY(actionOf(*card, Air::FileAction::Open));
+    line->layout(560, QPointF(0, 0));
+    const QImage shot = card->grab().toImage();
+    const QPoint middle = box->mapTo(card, box->rect().center()) * shot.devicePixelRatio();
+    const QColor colour = shot.pixelColor(middle);
+    QVERIFY2(colour.blue() > colour.red() + 60, qPrintable(colour.name()));
+
+    // Kept: another entry of the photo has it at once, before it is drawn.
+    const ChatMessage::Ptr again = entryOf(file);
+    FileTransferWidget* const againCard = cardOf(*again);
+    QWidget* const againBox = againCard ? boxOf(*againCard) : nullptr;
+    if (!againBox) {
+        QFAIL("The second entry of the photo has no box");
+    }
+    QVERIFY(!againBox->isHidden());
+    QCOMPARE(againBox->size(), QSize(240, 160));
+
+    // Written again: an entry of it shows what was kept until it is drawn, then the photo as it
+    // is now.
+    QVERIFY(writePhoto(path, QSize(150, 300), QColor(0xd0, 0x40, 0x20)));
+    const ChatMessage::Ptr changed = entryOf(file);
+    FileTransferWidget* const changedCard = cardOf(*changed);
+    QWidget* const changedBox = changedCard ? boxOf(*changedCard) : nullptr;
+    if (!changedCard || !changedBox) {
+        QFAIL("The entry of the photo written again has no box");
+    }
+    QCOMPARE(changedBox->size(), QSize(240, 160));
+    changedCard->grab();
+    QTRY_COMPARE_WITH_TIMEOUT(changedBox->size(), QSize(150, 300), 5000);
+}
+
+/**
+ * @brief Until its file is read, an entry takes the file to be where the history has it: Open and
+ * Show in folder stand under it. Read, a file that is gone leaves it the line of a file with
+ * nothing to open.
+ */
+void TestFileTransferWidget::aFileThatIsGoneLosesItsActionsOnceRead()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("IMG_0413.png"));
+    ToxFile file(2, 0, QStringLiteral("IMG_0413.png"), path, 4096, ToxFile::RECEIVING);
+    file.status = ToxFile::FINISHED;
+
+    const ChatMessage::Ptr line = entryOf(file);
+    FileTransferWidget* const card = cardOf(*line);
+    QWidget* const box = card ? boxOf(*card) : nullptr;
+    if (!card || !box) {
+        QFAIL("The file has no entry");
+    }
+    QVERIFY(actionOf(*card, Air::FileAction::Open));
+    QVERIFY(actionOf(*card, Air::FileAction::ShowInFolder));
+    card->grab();
+    QTRY_VERIFY_WITH_TIMEOUT(!actionOf(*card, Air::FileAction::Open), 5000);
+    QVERIFY(!actionOf(*card, Air::FileAction::ShowInFolder));
+    QVERIFY(box->isHidden());
+}
+
+/**
+ * @brief A file whose open() the system holds, as macOS holds one of Downloads until its question
+ * is answered, holds neither the window's thread nor the end of the app. Built, laid out and
+ * counted in view its entry opens nothing; drawn, it opens the file on a thread of its own, which
+ * waits there; it goes without waiting for that thread, and the global pool of threads, which the
+ * application waits for as it ends, has nothing of it.
+ */
+void TestFileTransferWidget::aFileTheSystemHoldsHoldsNeitherTheWindowNorItsEnd()
+{
+#ifndef Q_OS_UNIX
+    QSKIP("A FIFO holds open() here as the system holds it");
+#else
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    // A FIFO holds open() until a writer comes.
+    const QString path = dir.filePath(QStringLiteral("IMG_0414.png"));
+    QVERIFY(::mkfifo(QFile::encodeName(path).constData(), 0600) == 0);
+    // Ours: the photo of a file of ours shows whether or not the file is there, so the entry once
+    // read it as it was built.
+    ToxFile file(3, 0, QStringLiteral("IMG_0414.png"), path, 4096, ToxFile::SENDING);
+    file.status = ToxFile::FINISHED;
+
+    Rescue rescue(path, 10000);
+    QElapsedTimer took;
+    took.start();
+    ChatMessage::Ptr line = entryOf(file);
+    FileTransferWidget* const card = cardOf(*line);
+    if (!card) {
+        QFAIL("The file has no entry");
+    }
+    QTest::qWait(200);
+    QVERIFY2(!letReaderGo(path, 0), "The file was opened before its entry was drawn");
+    card->grab();
+    QVERIFY2(!rescue.end(), "The window's thread opened the file and waited there");
+    QVERIFY(took.elapsed() < 5000);
+
+    took.restart();
+    line.reset();
+    QVERIFY(took.elapsed() < 1000);
+    QVERIFY(QThreadPool::globalInstance()->waitForDone(1000));
+    // The read waited in open() all along. Let go, it finds the end of the FIFO, no picture, and
+    // its entry gone.
+    QVERIFY2(letReaderGo(path, 5000), "No read of the file waited in open()");
+    QTest::qWait(200);
+#endif
+}
+
+int main(int argc, char* argv[])
+{
+    // The entries need a platform, not a screen: CI runs the tests without a display.
+    if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {
+        qputenv("QT_QPA_PLATFORM", "offscreen");
+    }
+    // The entries need a Settings, which reads and writes the settings of the home folder: the
+    // test gets a home of its own, which goes with it.
+    QTemporaryDir home;
+    if (home.isValid()) {
+        qputenv("HOME", QFile::encodeName(home.path()));
+        QStandardPaths::setTestModeEnabled(true);
+    }
+    QApplication app(argc, argv);
+    AirStyle::installFonts();
+    TestFileTransferWidget test(home.isValid() ? home.path() : QString());
+    return QTest::qExec(&test, argc, argv);
+}
+
+#include "filetransferwidget_test.moc"

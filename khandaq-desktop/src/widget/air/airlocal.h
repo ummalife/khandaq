@@ -181,6 +181,13 @@ public:
                                                  const QString& memberKey) const;
     Air::LocalStore::MemberContact memberOfContact(const ToxPk& contactKey) const;
     void keepMemberContact(const Air::LocalStore::MemberContact& member);
+    /**
+     * KHANDAQ (29.11.2026, inbox #70): the key a contact told us they have in a group (packet 162),
+     * written at once; a new one tells memberContactsChanged, so that an invite list open shows it.
+     */
+    QString contactGroupKey(const QString& groupKey, const QString& contactKey) const;
+    void keepContactGroupKey(const QString& groupKey, const QString& contactKey,
+                             const QString& memberKey);
 
     /**
      * KHANDAQ (0.2.60): our invitations to groups for contacts who were offline, written at once:
@@ -274,7 +281,7 @@ signals:
     void privateLinesChanged(const QString& groupKey, const QString& peerKey);
     /**
      * A member of a group became a contact, or an offer to one was made, went or was answered, or
-     * the whole ID of a contact changed.
+     * the whole ID of a contact changed, or a contact told us their key in a group.
      */
     void memberContactsChanged();
     /** KHANDAQ (0.2.57): the person has seen more of our messages: seenUpTo moved. */

@@ -24,6 +24,7 @@
 #include "src/core/toxpk.h"
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airgroup.h"
+#include "src/model/air/airinvitemembers.h"
 #include "src/model/air/airlocalstore.h"
 #include "src/model/air/airmention.h"
 #include "src/persistence/igroupsettings.h"
@@ -97,6 +98,13 @@ public:
                                         const QVector<Air::InviteCandidate>& chosen);
     /** Says how the invitations went: a toast, or a notice over dialogOn when any was refused. */
     static void tellInvites(QWidget* toastOn, QWidget* dialogOn, const Air::InviteTally& tally);
+    /**
+     * KHANDAQ (29.11.2026, inbox #70): whether the contact is in the group already, as the invite
+     * list marks them (DESIGN-group-invite-members.md §3); nothing invites them to it then.
+     */
+    bool isInGroup(const ToxPk& contactKey) const;
+    /** The toast that a contact is in the group already, by the name the list shows them by. */
+    static void tellAlreadyMember(QWidget* toastOn, const QString& name);
 #ifdef KHANDAQ_SCREENSHOT_HOOK
     /** Test builds only: asks about an action on the member with this name, as their menu does. */
     void askMemberActionForShots(const QString& name, Air::MemberAction action);
@@ -226,6 +234,8 @@ private:
     void toggleDossier();
     AirGroupInfo dossierInfo() const;
     QVector<Air::InviteCandidate> inviteCandidates() const;
+    /** KHANDAQ (29.11.2026, inbox #70): who is on the roster now, and the contacts among them. */
+    Air::RosterMembers rosterMembers() const;
     QString groupKey() const;
     /** The peer number the member with this key has now; -1 once they are gone. */
     int peerIdOf(const QString& peerKey) const;

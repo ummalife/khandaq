@@ -251,6 +251,13 @@ public slots:
     void onGroupJoined(int groupNum, const GroupId& groupId);
     void onGroupInviteReceived(const GroupInvite& inviteInfo);
     void onGroupInviteAccepted(const GroupInvite& inviteInfo);
+    /**
+     * KHANDAQ (29.11.2026, inbox #70): a contact told us their key in one of our groups (Core,
+     * packet 162): kept for the invite list, an invitation of ours that waits for them goes, and
+     * the toast says they are in the group already when our invitation to it just went.
+     */
+    void onContactGroupKeyKnown(const QString& groupKey, const QString& contactKey,
+                                const QString& memberKey, bool alreadyInNotice);
     void onGroupInviteAcceptFailed(const QByteArray& chatId);
     void onGroupRejoinFailed(const QByteArray& chatId, uint32_t groupNumber);
     void onGroupJoinFailed(const QString& reason);
@@ -583,7 +590,8 @@ private:
     void joinAirGroup(const QString& groupKey);
     /**
      * Invites a contact to a group from the menu of the contact or a drop on the group's row: now,
-     * or once they are online (GroupChatForm::sendInvites), the toast saying which.
+     * or once they are online (GroupChatForm::sendInvites), the toast saying which. One in the
+     * group already is not invited, and the toast says so (KHANDAQ 29.11.2026, inbox #70).
      */
     void inviteToGroup(const Group& group, const Friend& frnd);
     /**

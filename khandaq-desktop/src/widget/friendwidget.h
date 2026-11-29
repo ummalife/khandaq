@@ -23,6 +23,7 @@
 #include "src/core/toxpk.h"
 #include "src/model/friendlist/ifriendlistitem.h"
 
+#include <functional>
 #include <memory>
 
 class FriendChatroom;
@@ -49,6 +50,12 @@ public:
      * list puts its favourite toggle there.
      */
     void showContextMenu(const QPoint& globalPos, const QList<QAction*>& leadingActions = {});
+    /**
+     * KHANDAQ (29.11.2026, inbox #70): asked as the menu opens whether the contact is in a group
+     * already (GroupChatForm::isInGroup): "Invite to group" shows that group as an item that cannot
+     * be chosen. Without it, every group can be chosen.
+     */
+    void setInGroup(std::function<bool(const Group& group, const ToxPk& friendPk)> asked);
     void setAsActiveChatroom() final;
     void setAsInactiveChatroom() final;
     void updateStatusLight() final;
@@ -109,4 +116,7 @@ public:
     Style& style;
     IMessageBoxManager& messageBoxManager;
     Profile& profile;
+
+private:
+    std::function<bool(const Group& group, const ToxPk& friendPk)> inGroup;
 };

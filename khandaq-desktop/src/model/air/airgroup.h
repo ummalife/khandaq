@@ -286,11 +286,17 @@ struct InviteCandidate
     QString publicKey;
     QString name;
     bool online = false;
+    /**
+     * KHANDAQ (29.11.2026, inbox #70): in the group already, as the client knows it
+     * (Air::RosterMembers::hasContact): the row stays, says so, and cannot be chosen.
+     */
+    bool alreadyMember = false;
 
     /**
-     * Any contact with a friend number. tox_group_invite_friend goes over the friend connection,
-     * so the invitation of a contact offline now waits on this device and goes once they are
-     * online (KHANDAQ 0.2.60; before, only those online could be chosen).
+     * Any contact with a friend number who is not in the group already. tox_group_invite_friend
+     * goes over the friend connection, so the invitation of a contact offline now waits on this
+     * device and goes once they are online (KHANDAQ 0.2.60; before, only those online could be
+     * chosen).
      */
     bool canInvite() const;
     bool operator==(const InviteCandidate& other) const;

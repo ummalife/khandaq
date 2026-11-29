@@ -42,6 +42,7 @@
 #include "src/model/air/airgroupleave.h"
 #include "src/model/air/airgroupselfname.h"
 #include "src/model/air/airhistorysync.h"
+#include "src/model/air/airinvitemembers.h"
 #include "src/model/status.h"
 #include <tox/tox.h>
 
@@ -528,6 +529,14 @@ signals:
      */
     void friendAddressKnown(uint32_t friendId, const QString& address);
     /**
+     * KHANDAQ (29.11.2026, inbox #70): a contact told us their key in one of our groups (lossless
+     * packet 162, checked as DESIGN-group-invite-members.md §2 has it): the chat id, the contact
+     * and that key, 64 hexadecimal characters in upper case each. alreadyInNotice: they were in
+     * the group already when our invitation to it came, which went less than 2 minutes ago.
+     */
+    void contactGroupKeyKnown(const QString& groupKey, const QString& contactKey,
+                              const QString& memberKey, bool alreadyInNotice);
+    /**
      * KHANDAQ (28.11.2026): the reply a file of a member was sent as, 0x45 to the group or to us
      * alone after the BEGIN of a resend, as it came (Air::readGroupFileReplyPacket reads it).
      * sender: the member's key in the group, resolved as it came.
@@ -811,6 +820,14 @@ private:
     void sendOwnId(uint32_t friendId);
     void handleContactIdPacket(uint32_t friendId, const uint8_t* data, size_t length);
     bool autoAcceptRequestedGroupInvite(const GroupInvite& inviteInfo);
+    /**
+     * KHANDAQ (29.11.2026, inbox #70): the group of the chat id while we are in it: synced, as a
+     * join by its ID that never did is no membership yet, and not being left; UINT32_MAX otherwise.
+     */
+    uint32_t groupWeAreIn(const QByteArray& chatId) const;
+    /** Our key in the group to the contact whose invitation to it we took or dropped (162). */
+    void sendGroupKey(uint32_t friendId, uint32_t groupNumber, Air::GroupKeyReason why);
+    void handleGroupKeyPacket(uint32_t friendId, const uint8_t* data, size_t length);
 
     QString getFriendRequestErrorMessage(const ToxId& friendId, const QString& message) const;
     static void registerCallbacks(Tox* tox);
@@ -863,6 +880,11 @@ private:
     // KHANDAQ (29.11.2026): the friends whose connection our ID went on (DESIGN-contact-ids.md §1).
     // Under coreLoopLock.
     Air::ConnectionStarts ownIdConnections;
+    // KHANDAQ (29.11.2026, inbox #70): when our key in a group last went to a contact (packet 162,
+    // DESIGN-group-invite-members.md §2), and when we last invited a contact to a group, for the
+    // notice of why 02. Under coreLoopLock.
+    Air::ContactGroupTimes groupKeysSent{Air::groupKeyRepeatMs};
+    Air::ContactGroupTimes invitesSent{Air::groupKeyNoticeMs};
     // 0.2.56: the chat ids of the groups joined by their ID that did not sync yet: toxcore saves
     // a group only once it has its shared state (gc_group_is_valid), so the profile keeps them
     // until then. Under coreLoopLock.

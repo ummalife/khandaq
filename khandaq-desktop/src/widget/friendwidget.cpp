@@ -106,6 +106,11 @@ void FriendWidget::onContextMenuCalled(QContextMenuEvent* event)
     showContextMenu(event->globalPos());
 }
 
+void FriendWidget::setInGroup(std::function<bool(const Group& group, const ToxPk& friendPk)> asked)
+{
+    inGroup = std::move(asked);
+}
+
 void FriendWidget::showContextMenu(const QPoint& globalPos, const QList<QAction*>& leadingActions)
 {
     if (!active) {
@@ -139,8 +144,14 @@ void FriendWidget::showContextMenu(const QPoint& globalPos, const QList<QAction*
             [this] { emit newGroupRequested(chatroom->getFriend()->getPublicKey()); });
     inviteMenu->addSeparator();
 
+    const ToxPk contactKey = chatroom->getFriend()->getPublicKey();
     for (const auto& group : chatroom->getGroups()) {
-        const auto groupAction = inviteMenu->addAction(tr("Invite to group '%1'").arg(group.name));
+        // KHANDAQ (29.11.2026, inbox #70): a group the contact is in already cannot be chosen.
+        const bool member = group.group && inGroup && inGroup(*group.group, contactKey);
+        const QString item = tr("Invite to group '%1'").arg(group.name);
+        const auto groupAction = inviteMenu->addAction(
+            member ? AirStrings::text(AirStrings::Text::InviteMenuAlreadyMember).arg(item) : item);
+        groupAction->setEnabled(!member);
         // KHANDAQ (0.2.60): offline too, the way New group and the dossier invite (Widget): the
         // invitation went past the queue for the contacts offline, and the menu was disabled then.
         // The menu runs the events, so the group may be gone by the time it is chosen.

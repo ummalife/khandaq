@@ -132,6 +132,23 @@ public:
     static constexpr int memberContactLimit = 4096;
 
     /**
+     * KHANDAQ (29.11.2026, inbox #70): the key a contact told us they have in one of our groups
+     * (packet 162, DESIGN-group-invite-members.md §2). It says only whom the invite list takes for
+     * a member (§3): any contact could name any key, so it makes no member that contact.
+     */
+    struct ContactGroupKey
+    {
+        /** 64 hexadecimal characters in upper case: the chat id, the contact, their key in it. */
+        QString groupKey;
+        QString contactKey;
+        QString memberKey;
+
+        bool operator==(const ContactGroupKey& other) const;
+    };
+    /** The most kept; the oldest make room. */
+    static constexpr int contactGroupKeyLimit = 4096;
+
+    /**
      * An invitation to a group waiting for Join or Decline. toxcore hands it over once, and Join
      * goes through the contact who sent it.
      */
@@ -330,6 +347,16 @@ public:
      * hexadecimal characters of the contact's key, or nothing new.
      */
     bool keepMemberContact(const MemberContact& member);
+
+    /** KHANDAQ (29.11.2026, inbox #70): the key the contact told us they have in the group. */
+    QString contactGroupKey(const QString& groupKey, const QString& contactKey) const;
+    /**
+     * Keeps the key a contact told us they have in a group, in place of an earlier one of that
+     * group and contact; false for keys that are not keys, and for the key kept already. Forgetting
+     * the group or the contact forgets it.
+     */
+    bool keepContactGroupKey(const QString& groupKey, const QString& contactKey,
+                             const QString& memberKey);
 
     /** The group invitations waiting for an answer, oldest first. */
     QVector<WaitingInvite> invites() const;
@@ -583,6 +610,7 @@ private:
     QHash<QString, QStringList> relayedOrder;
     QVector<ContactOffer> offers;
     QVector<MemberContact> memberContacts;
+    QVector<ContactGroupKey> contactGroupKeys;
     /** The private entries of groups by entry key, and the keys from the oldest to the newest. */
     QHash<QString, PrivateEntry> privateEntries;
     QStringList privateEntryOrder;

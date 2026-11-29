@@ -151,6 +151,19 @@ void fadeIn(QWidget* tile)
                      [tile] { tile->setGraphicsEffect(nullptr); });
     animation->start(QAbstractAnimation::DeleteWhenStopped);
 }
+
+/**
+ * The note under a contact's name in the invitation list: in the group already (KHANDAQ
+ * 29.11.2026, inbox #70), or offline now, their invitation waiting for them (0.2.60); none else.
+ */
+QString inviteNote(const Air::InviteCandidate& candidate)
+{
+    if (candidate.alreadyMember) {
+        return AirStrings::text(Text::InviteAlreadyMember);
+    }
+    return candidate.canInvite() && !candidate.online ? AirStrings::text(Text::InviteWhenOnline)
+                                                      : QString();
+}
 } // namespace
 
 // ---- AirGetNowBand ----
@@ -616,8 +629,9 @@ AirInviteRow::AirInviteRow(const Air::InviteCandidate& candidate, QWidget* paren
     tile->setAttribute(Qt::WA_TransparentForMouseEvents);
     tile->setPerson(candidate.name, Air::toneIndex(candidate.publicKey));
     setAccessibleName(candidate.name);
-    if (candidate.canInvite() && !candidate.online) {
-        setAccessibleDescription(AirStrings::text(Text::InviteWhenOnline));
+    const QString note = inviteNote(candidate);
+    if (!note.isEmpty()) {
+        setAccessibleDescription(note);
     }
     AirPaint::followTheme(this);
 }
@@ -673,8 +687,10 @@ void AirInviteRow::paintEvent(QPaintEvent*)
     const int flags = startAlignment(this) | Qt::TextSingleLine;
     const int nameHeight = air().lineHeight(TextRole::Body);
     // KHANDAQ (0.2.60): a contact offline now is a choice as any other, in ink; the note under the
-    // name says their invitation waits for them.
-    const bool noted = shown.canInvite() && !shown.online;
+    // name says their invitation waits for them. One in the group already (29.11.2026, inbox #70)
+    // is greyed with the row, and its note says why.
+    const QString noteText = inviteNote(shown);
+    const bool noted = !noteText.isEmpty();
     const int noteHeight = noted ? air().lineHeight(TextRole::Caption) : 0;
     const int top = (height() - nameHeight - (noted ? Space::s2 + noteHeight : 0)) / 2;
     painter.setFont(air().font(TextRole::Body));
@@ -684,8 +700,7 @@ void AirInviteRow::paintEvent(QPaintEvent*)
     if (noted) {
         painter.setFont(air().font(TextRole::Caption));
         painter.setPen(air().color(Color::Ink3));
-        const QString note = painter.fontMetrics().elidedText(AirStrings::text(Text::InviteWhenOnline),
-                                                              Qt::ElideRight, textWidth);
+        const QString note = painter.fontMetrics().elidedText(noteText, Qt::ElideRight, textWidth);
         painter.drawText(visual(this, QRect(textStart, top + nameHeight + Space::s2, textWidth,
                                             noteHeight)),
                          flags, note);

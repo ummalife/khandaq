@@ -411,6 +411,10 @@ enum class Text
     InviteNoContacts,
     InviteNobodyFound,
     InviteSearch,
+    // KHANDAQ (29.11.2026, inbox #70): a contact who is in the group already.
+    InviteAlreadyMember,
+    InviteMenuAlreadyMember,
+    InviteAlreadyMemberNotice,
     NewGroupTitle,
     NewGroupName,
     NewGroupNamePlaceholder,

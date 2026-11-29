@@ -446,6 +446,12 @@ const Source sources[] = {
     {Text::InviteNoContacts, QT_TRANSLATE_NOOP3("Air", "No contacts yet: add someone first.", "invitation list without contacts")},
     {Text::InviteNobodyFound, QT_TRANSLATE_NOOP3("Air", "No contact with that name", "invitation list search found nobody")},
     {Text::InviteSearch, QT_TRANSLATE_NOOP3("Air", "Find a contact", "placeholder of the invitation list search")},
+    // KHANDAQ (29.11.2026, inbox #70): a contact who is in the group already, in the words of
+    // Android and iOS (air_invite_already_member), and the toast when an invitation found them
+    // there.
+    {Text::InviteAlreadyMember, QT_TRANSLATE_NOOP3("Air", "already in the group", "invitation list: a contact who is in the group already and cannot be chosen")},
+    {Text::InviteMenuAlreadyMember, QT_TRANSLATE_NOOP3("Air", "%1 (already in the group)", "contact menu, Invite to group: a group the contact is in already, which cannot be chosen; %1 is the item with the name of the group")},
+    {Text::InviteAlreadyMemberNotice, QT_TRANSLATE_NOOP3("Air", "«%1» is already in the group", "toast after inviting: the contact is in the group already; %1 is the contact's name")},
     {Text::NewGroupTitle, QT_TRANSLATE_NOOP3("Air", "New group", "title of the New group panel")},
     {Text::NewGroupName, QT_TRANSLATE_NOOP3("Air", "Name", "New group: the name field")},
     {Text::NewGroupNamePlaceholder, QT_TRANSLATE_NOOP3("Air", "For example, Book club", "New group: placeholder of the name")},

@@ -1,0 +1,328 @@
+/*
+    Copyright © 2026 by The Khandaq Project
+
+    This file is part of Khandaq, a Qt-based graphical interface for Tox.
+
+    Khandaq is libre software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Khandaq is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+// KHANDAQ (review of #240, 29.11.2026): what a frame of video has toxav change for its call, with
+// the lock of the calls free while toxav works, and on the same call only.
+
+#include "src/core/callvideosetup.h"
+
+#include <QTest>
+
+#include <cstdint>
+#include <map>
+#include <memory>
+#include <vector>
+
+namespace {
+const uint32_t theFriend = 7;
+
+/** A friend call as CallVideoSetup reads and marks one (ToxFriendCall). */
+class Call
+{
+public:
+    explicit Call(quint64 serial_)
+        : serial{serial_}
+    {}
+
+    quint64 getSerial() const
+    {
+        return serial;
+    }
+    bool getVideoEnabled() const
+    {
+        return videoEnabled;
+    }
+    bool isActive() const
+    {
+        return active;
+    }
+    uint32_t getState() const
+    {
+        return state;
+    }
+    bool getNullVideoBitrate() const
+    {
+        return nullVideoBitrate;
+    }
+    void setNullVideoBitrate(bool value)
+    {
+        nullVideoBitrate = value;
+    }
+    bool getVideoBitrateCapped() const
+    {
+        return videoBitrateCapped;
+    }
+    void setVideoBitrateCapped(bool value)
+    {
+        videoBitrateCapped = value;
+    }
+
+    bool videoEnabled = true;
+    bool active = true;
+    uint32_t state = TOXAV_FRIEND_CALL_STATE_SENDING_A | TOXAV_FRIEND_CALL_STATE_SENDING_V
+                     | TOXAV_FRIEND_CALL_STATE_ACCEPTING_A | TOXAV_FRIEND_CALL_STATE_ACCEPTING_V;
+    bool nullVideoBitrate = false;
+    bool videoBitrateCapped = false;
+
+private:
+    quint64 serial;
+};
+
+using Calls = std::map<uint32_t, std::unique_ptr<Call>>;
+
+/**
+ * Whether nobody holds lock, this thread included: a lock that is not recursive, as the test makes
+ * it, takes no second lock from the thread that holds it.
+ */
+bool lockFree(QReadWriteLock& lock)
+{
+    if (!lock.tryLockForWrite()) {
+        return false;
+    }
+    lock.unlock();
+    return true;
+}
+} // namespace
+
+class TestCallVideoSetup : public QObject
+{
+    Q_OBJECT
+private slots:
+    void toxavWorksWithTheLockFree();
+    void theCapIsSetOnce();
+    void aCapToxavDidNotTakeIsTriedAgain();
+    void aCallEndedBetweenTheStepsLeavesTheNextOneItsCap();
+    void aStoppedVideoRestartsBeforeItIsCapped();
+    void aRestartToxavDidNotTakeHoldsTheFrame();
+    void noFrameGoesWithoutACallSendingVideo();
+    void stoppingMarksTheCallsWhoseVideoStopped();
+};
+
+void TestCallVideoSetup::toxavWorksWithTheLockFree()
+{
+    // toxav calls back into CoreAV under the mutexes its functions wait for, and the callbacks
+    // take the lock of the calls: none of them may run while it is held. Here toxav takes nothing,
+    // so that nothing is marked either.
+    QReadWriteLock lock;
+    Calls calls;
+    calls[theFriend].reset(new Call{1});
+    calls[theFriend]->nullVideoBitrate = true;
+
+    bool restartFree = false;
+    QVERIFY(!CallVideoSetup::prepare(
+        lock, calls, theFriend,
+        [&lock, &restartFree]() -> bool {
+            restartFree = lockFree(lock);
+            return false;
+        },
+        []() -> bool { return false; }));
+    QVERIFY(restartFree);
+
+    calls[theFriend]->nullVideoBitrate = false;
+    bool capFree = false;
+    QVERIFY(CallVideoSetup::prepare(
+        lock, calls, theFriend, []() -> bool { return false; },
+        [&lock, &capFree]() -> bool {
+            capFree = lockFree(lock);
+            return false;
+        }));
+    QVERIFY(capFree);
+
+    bool stopFree = false;
+    CallVideoSetup::stop(lock, calls, [&lock, &stopFree](uint32_t) -> bool {
+        stopFree = lockFree(lock);
+        return false;
+    });
+    QVERIFY(stopFree);
+    QVERIFY(lockFree(lock));
+}
+
+void TestCallVideoSetup::theCapIsSetOnce()
+{
+    QReadWriteLock lock;
+    Calls calls;
+    calls[theFriend].reset(new Call{1});
+    int restarts = 0;
+    int caps = 0;
+    for (int frame = 0; frame < 3; ++frame) {
+        QVERIFY(CallVideoSetup::prepare(
+            lock, calls, theFriend,
+            [&restarts]() -> bool {
+                ++restarts;
+                return true;
+            },
+            [&caps]() -> bool {
+                ++caps;
+                return true;
+            }));
+    }
+    QCOMPARE(caps, 1);
+    QCOMPARE(restarts, 0);
+    QVERIFY(calls[theFriend]->videoBitrateCapped);
+}
+
+void TestCallVideoSetup::aCapToxavDidNotTakeIsTriedAgain()
+{
+    // toxav takes an encoder option only while the call runs and is not busy at that instant.
+    QReadWriteLock lock;
+    Calls calls;
+    calls[theFriend].reset(new Call{1});
+    int caps = 0;
+    const auto busyOnce = [&caps]() -> bool { return ++caps > 1; };
+    const auto noRestart = []() -> bool { return true; };
+    QVERIFY(CallVideoSetup::prepare(lock, calls, theFriend, noRestart, busyOnce));
+    QVERIFY(!calls[theFriend]->videoBitrateCapped);
+    QVERIFY(CallVideoSetup::prepare(lock, calls, theFriend, noRestart, busyOnce));
+    QVERIFY(calls[theFriend]->videoBitrateCapped);
+    QVERIFY(CallVideoSetup::prepare(lock, calls, theFriend, noRestart, busyOnce));
+    QCOMPARE(caps, 2);
+}
+
+void TestCallVideoSetup::aCallEndedBetweenTheStepsLeavesTheNextOneItsCap()
+{
+    // The call ends while toxav takes the cap for it, and the friend calls again at once: the cap
+    // went to the call that ended, or to none, and the call now has to have it all the same.
+    QReadWriteLock lock;
+    Calls calls;
+    calls[theFriend].reset(new Call{1});
+    int caps = 0;
+    const auto endAndCallAgain = [&lock, &calls, &caps]() -> bool {
+        if (++caps == 1) {
+            QWriteLocker locker{&lock};
+            calls[theFriend].reset(new Call{2});
+        }
+        return true;
+    };
+    const auto noRestart = []() -> bool { return true; };
+    QVERIFY(CallVideoSetup::prepare(lock, calls, theFriend, noRestart, endAndCallAgain));
+    QCOMPARE(calls[theFriend]->getSerial(), quint64{2});
+    QVERIFY(!calls[theFriend]->videoBitrateCapped);
+    QVERIFY(CallVideoSetup::prepare(lock, calls, theFriend, noRestart, endAndCallAgain));
+    QCOMPARE(caps, 2);
+    QVERIFY(calls[theFriend]->videoBitrateCapped);
+
+    // A call that ends then for good: the frame finds no call to mark, and the next no call.
+    calls[theFriend].reset(new Call{3});
+    QVERIFY(CallVideoSetup::prepare(lock, calls, theFriend, noRestart,
+                                    [&lock, &calls]() -> bool {
+                                        QWriteLocker locker{&lock};
+                                        calls.erase(theFriend);
+                                        return true;
+                                    }));
+    QVERIFY(calls.empty());
+    QVERIFY(!CallVideoSetup::prepare(lock, calls, theFriend, noRestart, noRestart));
+}
+
+void TestCallVideoSetup::aStoppedVideoRestartsBeforeItIsCapped()
+{
+    QReadWriteLock lock;
+    Calls calls;
+    calls[theFriend].reset(new Call{1});
+    calls[theFriend]->nullVideoBitrate = true;
+    std::vector<int> taken;
+    const auto restart = [&taken]() -> bool {
+        taken.push_back(1);
+        return true;
+    };
+    const auto cap = [&taken]() -> bool {
+        taken.push_back(2);
+        return true;
+    };
+    QVERIFY(CallVideoSetup::prepare(lock, calls, theFriend, restart, cap));
+    QVERIFY(CallVideoSetup::prepare(lock, calls, theFriend, restart, cap));
+    QCOMPARE(taken, (std::vector<int>{1, 2}));
+    QVERIFY(!calls[theFriend]->nullVideoBitrate);
+    QVERIFY(calls[theFriend]->videoBitrateCapped);
+}
+
+void TestCallVideoSetup::aRestartToxavDidNotTakeHoldsTheFrame()
+{
+    QReadWriteLock lock;
+    Calls calls;
+    calls[theFriend].reset(new Call{1});
+    calls[theFriend]->nullVideoBitrate = true;
+    int restarts = 0;
+    int caps = 0;
+    const auto refusedOnce = [&restarts]() -> bool { return ++restarts > 1; };
+    const auto cap = [&caps]() -> bool {
+        ++caps;
+        return true;
+    };
+    QVERIFY(!CallVideoSetup::prepare(lock, calls, theFriend, refusedOnce, cap));
+    QVERIFY(calls[theFriend]->nullVideoBitrate);
+    QCOMPARE(caps, 0);
+    QVERIFY(CallVideoSetup::prepare(lock, calls, theFriend, refusedOnce, cap));
+    QCOMPARE(restarts, 2);
+    QCOMPARE(caps, 1);
+    QVERIFY(!calls[theFriend]->nullVideoBitrate);
+}
+
+void TestCallVideoSetup::noFrameGoesWithoutACallSendingVideo()
+{
+    QReadWriteLock lock;
+    Calls calls;
+    int asked = 0;
+    const auto take = [&asked]() -> bool {
+        ++asked;
+        return true;
+    };
+    QVERIFY(!CallVideoSetup::prepare(lock, calls, theFriend, take, take));
+
+    calls[theFriend].reset(new Call{1});
+    calls[theFriend]->nullVideoBitrate = true;
+    calls[theFriend]->videoEnabled = false;
+    QVERIFY(!CallVideoSetup::prepare(lock, calls, theFriend, take, take));
+    calls[theFriend]->videoEnabled = true;
+    calls[theFriend]->active = false;
+    QVERIFY(!CallVideoSetup::prepare(lock, calls, theFriend, take, take));
+    calls[theFriend]->active = true;
+    calls[theFriend]->state = TOXAV_FRIEND_CALL_STATE_SENDING_A | TOXAV_FRIEND_CALL_STATE_SENDING_V
+                              | TOXAV_FRIEND_CALL_STATE_ACCEPTING_A;
+    QVERIFY(!CallVideoSetup::prepare(lock, calls, theFriend, take, take));
+    QVERIFY(!CallVideoSetup::prepare(lock, calls, theFriend + 1, take, take));
+    QCOMPARE(asked, 0);
+    QVERIFY(calls[theFriend]->nullVideoBitrate);
+    QVERIFY(!calls[theFriend]->videoBitrateCapped);
+}
+
+void TestCallVideoSetup::stoppingMarksTheCallsWhoseVideoStopped()
+{
+    QReadWriteLock lock;
+    Calls calls;
+    calls[3].reset(new Call{1});
+    calls[theFriend].reset(new Call{2});
+    calls[9].reset(new Call{3});
+    std::vector<uint32_t> stopped;
+    CallVideoSetup::stop(lock, calls, [&lock, &calls, &stopped](uint32_t number) -> bool {
+        stopped.push_back(number);
+        if (number == 9) {
+            // The call ends while toxav stops it, and another begins.
+            QWriteLocker locker{&lock};
+            calls[9].reset(new Call{4});
+        }
+        return number != 3;
+    });
+    QCOMPARE(stopped, (std::vector<uint32_t>{3, theFriend, 9}));
+    QVERIFY(!calls[3]->nullVideoBitrate);
+    QVERIFY(calls[theFriend]->nullVideoBitrate);
+    QVERIFY(!calls[9]->nullVideoBitrate);
+}
+
+QTEST_GUILESS_MAIN(TestCallVideoSetup)
+#include "callvideosetup_test.moc"

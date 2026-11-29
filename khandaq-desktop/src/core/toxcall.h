@@ -73,6 +73,13 @@ public:
     bool getVideoBitrateCapped() const;
     void setVideoBitrateCapped(bool value);
 
+    /**
+     * KHANDAQ (review of #240, 29.11.2026): which call this is of all the calls of this run. The
+     * number of a friend does not tell a call with them from the next one, nor does the address of
+     * a call, which the next one can get (CallVideoSetup).
+     */
+    quint64 getSerial() const;
+
     CoreVideoSource* getVideoSource() const;
 
 protected:
@@ -90,6 +97,7 @@ protected:
     // KHANDAQ (parity 28.11.2026, calls #240): whether toxav took CoreAV::VIDEO_MAX_BITRATE.
     bool videoBitrateCapped{false};
     std::unique_ptr<IAudioSource> audioSource;
+    const quint64 serial;
 };
 
 class ToxFriendCall : public ToxCall

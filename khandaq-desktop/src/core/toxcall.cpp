@@ -27,6 +27,13 @@
 #include <QTimer>
 #include <QtConcurrent/QtConcurrent>
 
+#include <atomic>
+
+namespace {
+// KHANDAQ (review of #240, 29.11.2026): the serial of the last call made (ToxCall::getSerial).
+std::atomic<quint64> lastCallSerial{0};
+} // namespace
+
 /**
  * @var uint32_t ToxCall::callId
  * @brief Could be a friendNum or groupNum, must uniquely identify the call. Do not modify!
@@ -53,6 +60,7 @@ ToxCall::ToxCall(bool VideoEnabled_, CoreAV& av_, IAudioControl& audio_)
     , audio(audio_)
     , videoEnabled{VideoEnabled_}
     , audioSource(audio_.makeSource())
+    , serial{++lastCallSerial}
 {}
 
 ToxCall::~ToxCall()
@@ -120,6 +128,11 @@ bool ToxCall::getVideoBitrateCapped() const
 void ToxCall::setVideoBitrateCapped(bool value)
 {
     videoBitrateCapped = value;
+}
+
+quint64 ToxCall::getSerial() const
+{
+    return serial;
 }
 
 CoreVideoSource* ToxCall::getVideoSource() const

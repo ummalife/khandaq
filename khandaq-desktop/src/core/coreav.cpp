@@ -21,6 +21,7 @@
 #include "coreav.h"
 #include "audio/iaudiosettings.h"
 #include "core.h"
+#include "src/core/callvideosetup.h"
 #include "src/model/friend.h"
 #include "src/model/group.h"
 #include "src/persistence/igroupsettings.h"
@@ -426,44 +427,34 @@ bool CoreAV::sendCallAudio(uint32_t callId, const int16_t* pcm, size_t samples, 
 
 void CoreAV::sendCallVideo(uint32_t callId, std::shared_ptr<VideoFrame> vframe)
 {
-    QWriteLocker locker{&callsLock};
-
     // We might be running in the FFmpeg thread and holding the CameraSource lock
     // So be careful not to deadlock with anything while toxav locks in toxav_video_send_frame
-    auto it = calls.find(callId);
-    if (it == calls.end()) {
-        return;
-    }
-
-    ToxFriendCall& call = *it->second;
-
-    if (!call.getVideoEnabled() || !call.isActive()
-        || !(call.getState() & TOXAV_FRIEND_CALL_STATE_ACCEPTING_V)) {
-        return;
-    }
-
-    if (call.getNullVideoBitrate()) {
-        qDebug() << "Restarting video stream to friend" << callId;
-        QMutexLocker coreLocker{&coreLock};
-        Toxav_Err_Bit_Rate_Set err;
-        toxav_video_set_bit_rate(toxav.get(), callId, VIDEO_DEFAULT_BITRATE, &err);
-        if (!PARSE_ERR(err)) {
-            return;
-        }
-        call.setNullVideoBitrate(false);
-    }
-
-    // KHANDAQ (parity 28.11.2026, calls #240): toxav takes an encoder option only while the call
-    // runs, and only when the call is not busy at that instant; a frame that finds it busy leaves it
-    // to the next one.
-    if (!call.getVideoBitrateCapped()) {
-        QMutexLocker coreLocker{&coreLock};
-        TOXAV_ERR_OPTION_SET err;
-        if (toxav_option_set(toxav.get(), callId, TOXAV_ENCODER_VIDEO_MAX_BITRATE, VIDEO_MAX_BITRATE,
-                             &err)) {
-            call.setVideoBitrateCapped(true);
+    // KHANDAQ (review of #240, 29.11.2026): nor does any toxav function here run under callsLock,
+    // for toxav calls back into CoreAV under the mutexes it waits for (CallVideoSetup).
+    const bool sending = CallVideoSetup::prepare(
+        callsLock, calls, callId,
+        [this, callId]() -> bool {
+            qDebug() << "Restarting video stream to friend" << callId;
+            QMutexLocker coreLocker{&coreLock};
+            Toxav_Err_Bit_Rate_Set err;
+            toxav_video_set_bit_rate(toxav.get(), callId, VIDEO_DEFAULT_BITRATE, &err);
+            return PARSE_ERR(err);
+        },
+        // KHANDAQ (parity 28.11.2026, calls #240): toxav takes an encoder option only while the
+        // call runs, and only when the call is not busy at that instant; a frame that finds it busy
+        // leaves it to the next one.
+        [this, callId]() -> bool {
+            QMutexLocker coreLocker{&coreLock};
+            TOXAV_ERR_OPTION_SET err;
+            if (!toxav_option_set(toxav.get(), callId, TOXAV_ENCODER_VIDEO_MAX_BITRATE,
+                                  VIDEO_MAX_BITRATE, &err)) {
+                return false;
+            }
             qDebug() << "Video to friend" << callId << "goes up to" << VIDEO_MAX_BITRATE << "kbit/s";
-        }
+            return true;
+        });
+    if (!sending) {
+        return;
     }
 
     ToxYUVFrame frame = vframe->toToxYUVFrame();
@@ -773,19 +764,15 @@ bool CoreAV::isCallOutputMuted(const Friend* f) const
  */
 void CoreAV::sendNoVideo()
 {
-    QWriteLocker locker{&callsLock};
-
     // We don't change the audio bitrate, but we signal that we're not sending video anymore
     qDebug() << "CoreAV: Signaling end of video sending";
-    for (auto& kv : calls) {
-        ToxFriendCall& call = *kv.second;
+    // KHANDAQ (review of #240, 29.11.2026): with callsLock free while toxav works, as for a frame
+    // (CallVideoSetup).
+    CallVideoSetup::stop(callsLock, calls, [this](uint32_t friendNum) -> bool {
         Toxav_Err_Bit_Rate_Set err;
-        toxav_video_set_bit_rate(toxav.get(), kv.first, 0, &err);
-        if (!PARSE_ERR(err)) {
-            continue;
-        }
-        call.setNullVideoBitrate(true);
-    }
+        toxav_video_set_bit_rate(toxav.get(), friendNum, 0, &err);
+        return PARSE_ERR(err);
+    });
 }
 
 void CoreAV::callCallback(ToxAV* toxav, uint32_t friendNum, bool audio, bool video, void* vSelf)

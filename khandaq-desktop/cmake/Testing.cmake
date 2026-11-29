@@ -47,6 +47,7 @@ auto_test(core coregrouptext "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(core coregrouptitle "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (28.11.2026): a running core and the network the system tells of.
 auto_test(core corenetwork "${${PROJECT_NAME}_RESOURCES}" "mock_library")
+auto_test(core callvideosetup "" "")
 auto_test(core chatid "" "")
 auto_test(core toxid "" "")
 auto_test(core toxstring "" "")

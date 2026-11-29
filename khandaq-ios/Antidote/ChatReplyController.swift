@@ -306,15 +306,15 @@ final class ChatReplyController {
     }
 
     /// Brings the message at `index` of `messages` to the middle of the log, and it glows; false when the log leaves it
-    /// out (scrollToReplyTarget).
-    private func bringUp(_ target: OCTMessageAbstract,
-                         at index: Int,
-                         of messages: Results<OCTMessageAbstract>,
-                         tableView: UITableView,
-                         theme: Theme,
-                         displayRow: ((Int) -> Int?)?,
-                         ensureLoaded: (Int) -> Void,
-                         closeSearch: (() -> Bool)?) -> Bool {
+    /// out (scrollToReplyTarget, and the steps of a search: ChatSearchStepper).
+    func bringUp(_ target: OCTMessageAbstract,
+                 at index: Int,
+                 of messages: Results<OCTMessageAbstract>,
+                 tableView: UITableView,
+                 theme: Theme,
+                 displayRow: ((Int) -> Int?)?,
+                 ensureLoaded: (Int) -> Void,
+                 closeSearch: (() -> Bool)?) -> Bool {
         // KHANDAQ (#100): the screen loads its history down to the message when it has not loaded it yet. It goes by
         // what it loaded, not by the rows on screen: a search shows fewer, and the message was loaded again.
         ensureLoaded(index)

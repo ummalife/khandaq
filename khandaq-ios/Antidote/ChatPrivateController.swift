@@ -73,6 +73,8 @@ class ChatPrivateController: PortraitChatController {
     // KHANDAQ: message search in 1:1 chats (parity with groups) — filters the list to matches.
     fileprivate var messageSearchQuery = ""
     fileprivate var messageSearchController: UISearchController?
+    /// KHANDAQ (inbox #53, 29.11.2026): the steps through the matches, in the place of the field while the search is open.
+    fileprivate let searchStepper = ChatSearchStepper()
 
     fileprivate let friend: OCTFriend?
     fileprivate var friendToken: RLMNotificationToken?
@@ -183,6 +185,8 @@ class ChatPrivateController: PortraitChatController {
     fileprivate var flickBack: ChatFlickBack?
 
     fileprivate var tableViewToChatInputConstraint: Constraint!
+    /// The log down to the steps of an open search, instead of tableViewToChatInputConstraint (pinLogBottom).
+    fileprivate var tableViewToSearchStepsConstraint: Constraint!
     fileprivate var typingViewToChatInputConstraint: Constraint!
 
     fileprivate var newMessageViewTopConstraint: Constraint?
@@ -376,12 +380,15 @@ class ChatPrivateController: PortraitChatController {
         searchController.searchResultsUpdater = self
         searchController.delegate = self
         searchController.searchBar.placeholder = String(localized: "group_messages_search_placeholder")
+        // KHANDAQ (inbox #53, 29.11.2026): the field in the header, the steps over the keyboard (ChatSearchStepper).
+        ChatMessageSearch.keepFieldInHeader(of: navigationItem)
         navigationItem.searchController = searchController
         // The message table is vertically flipped, which inverts the pull-to-reveal gesture. Keep the
         // search bar always visible so reaching search no longer depends on scroll direction.
         navigationItem.hidesSearchBarWhenScrolling = false
         definesPresentationContext = true
         messageSearchController = searchController
+        searchStepper.host = self
     }
 
     func sendLocationMessage(_ payload: String) {
@@ -652,9 +659,9 @@ class ChatPrivateController: PortraitChatController {
         // KHANDAQ (beta 8251): dragging the log down hands the keyboard to the finger as soon as the finger
         // leaves the log, as in Telegram. Without the padding the keyboard waited until the finger had
         // crossed the tray, the reply preview and the field, so a drag that ended on the field put nothing
-        // away.
+        // away. While a search is open, the steps of the search stand between the log and the keyboard.
         if #available(iOS 17.0, *) {
-            let padding = max(0, chatInputView.frame.maxY - bottomStack.frame.minY)
+            let padding = showsSearchSteps ? searchStepper.bar.frame.height : max(0, chatInputView.frame.maxY - bottomStack.frame.minY)
             if view.keyboardLayoutGuide.keyboardDismissPadding != padding {
                 view.keyboardLayoutGuide.keyboardDismissPadding = padding
             }
@@ -1101,6 +1108,8 @@ extension ChatPrivateController: UITableViewDataSource {
 
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         tableReadMessageCount = messages.count
+        // KHANDAQ (inbox #53, 29.11.2026): the counter of an open search follows the rows the log shows.
+        searchStepper.setNeedsRefresh()
         return displayableRowCount()
     }
 }
@@ -2230,6 +2239,21 @@ private extension ChatPrivateController {
         editMessagesToolbar.snp.makeConstraints {
             $0.edges.equalTo(chatInputView)
         }
+
+        // KHANDAQ (inbox #53, 29.11.2026): the steps of an open search stand where the field was, on the keyboard
+        // layout guide as the field does, and the log reaches down to them (pinLogBottom).
+        let steps = searchStepper.bar
+        steps.isHidden = true
+        steps.alpha = 0
+        view.addSubview(steps)
+        steps.snp.makeConstraints {
+            $0.leading.trailing.equalTo(view)
+            $0.bottom.equalTo(view.keyboardLayoutGuide.snp.top)
+        }
+        // Made, not put in place: it stands in for the other bottom of the log only while a search is open.
+        tableViewToSearchStepsConstraint = tableView!.snp.prepareConstraints {
+            $0.bottom.equalTo(steps.snp.top)
+        }.first
     }
 
     func addMessagesNotification() {
@@ -2604,7 +2628,7 @@ private extension ChatPrivateController {
             }
 
             // Keep the table anchored to the input bar and the old bottom typing bubble permanently hidden.
-            self.tableViewToChatInputConstraint.activate()
+            self.pinLogBottom()
             self.typingViewToChatInputConstraint.deactivate()
             self.typingHeaderView.isHidden = true
             self.typingHeaderView.stopAnimation()
@@ -2612,7 +2636,7 @@ private extension ChatPrivateController {
             self.view.layoutIfNeeded()
         }
         else {
-            self.tableViewToChatInputConstraint.activate()
+            self.pinLogBottom()
             self.typingViewToChatInputConstraint.deactivate()
             self.typingHeaderView.isHidden = true
             self.typingHeaderView.stopAnimation()
@@ -3093,6 +3117,10 @@ private extension ChatPrivateController {
 
         tableViewTapGestureRecognizer.isEnabled = !editing
         editMessagesToolbar.isHidden = !editing
+        // KHANDAQ (inbox #53, 29.11.2026): the bar of the picked messages takes the place of the steps of a search.
+        if searchStepper.isOpen {
+            placeSearchSteps(animated: animated)
+        }
 
         if editing {
             _ = chatInputView.resignFirstResponder()
@@ -3218,6 +3246,7 @@ extension ChatPrivateController: UISearchResultsUpdating {
         }
         messageSearchQuery = newQuery
         tableView?.reloadData()
+        searchStepper.queryChanged()
     }
 
     func displayableRowCount() -> Int {
@@ -4053,6 +4082,33 @@ extension ChatPrivateController {
         }
     }
 
+    /// KHANDAQ (inbox #53, 29.11.2026): the steps of a search stand in the place of the field while the search is open,
+    /// and give it back while messages are picked: the bar of the picked ones stands over the field then.
+    fileprivate var showsSearchSteps: Bool {
+        return searchStepper.isOpen && tableView?.isEditing != true
+    }
+
+    /// The log reaches down to the steps of an open search, else to the strips over the field.
+    fileprivate func pinLogBottom() {
+        if showsSearchSteps {
+            tableViewToChatInputConstraint.deactivate()
+            tableViewToSearchStepsConstraint.activate()
+        }
+        else {
+            tableViewToSearchStepsConstraint.deactivate()
+            tableViewToChatInputConstraint.activate()
+        }
+    }
+
+    /// The field, the reply over it and the strips between it and the log give their place to the steps, or take it back.
+    fileprivate func placeSearchSteps(animated: Bool) {
+        searchStepper.place(showing: showsSearchSteps,
+                            over: [chatInputView, replyController.previewView, bottomStack],
+                            in: view,
+                            animated: animated,
+                            pinLog: pinLogBottom)
+    }
+
     // MARK: Dossier
 
     fileprivate func toggleDossier() {
@@ -4351,6 +4407,19 @@ extension ChatPrivateController {
 }
 
 extension ChatPrivateController: UISearchControllerDelegate {
+    /// KHANDAQ (inbox #53, 29.11.2026): the steps through the matches take the place of the field.
+    func willPresentSearchController(_ searchController: UISearchController) {
+        searchStepper.host = self
+        searchStepper.open()
+        placeSearchSteps(animated: true)
+    }
+
+    /// Cancel: the field comes back.
+    func willDismissSearchController(_ searchController: UISearchController) {
+        searchStepper.close()
+        placeSearchSteps(animated: true)
+    }
+
     /// Search goes back behind its button once it is closed.
     func didDismissSearchController(_ searchController: UISearchController) {
         navigationItem.searchController = nil
@@ -4360,6 +4429,37 @@ extension ChatPrivateController: UISearchControllerDelegate {
         }
         messageSearchQuery = ""
         tableView?.reloadData()
+    }
+}
+
+/// KHANDAQ (inbox #53, 29.11.2026): what the steps of a search move through: the log of the matches.
+extension ChatPrivateController: ChatSearchStepperHost {
+    var searchMessages: Results<OCTMessageAbstract> {
+        return messages
+    }
+
+    var searchLoadedCount: Int {
+        return min(visibleMessages, messages.count)
+    }
+
+    var searchQuery: String {
+        return messageSearchQuery
+    }
+
+    func bringUpSearchMatch(_ message: OCTMessageAbstract, at storageIndex: Int) {
+        guard let tableView = tableView else {
+            return
+        }
+        // Only the match the steps stand at glows.
+        tableView.visibleCells.forEach { ReplyTargetGlow.remove(from: $0) }
+        _ = replyController.bringUp(message, at: storageIndex, of: messages, tableView: tableView, theme: theme,
+                                    displayRow: { [weak self] storageIndex in
+                                        self?.displayIndex(forStorageIndex: storageIndex)
+                                    },
+                                    ensureLoaded: { [weak self] storageIndex in
+                                        self?.loadHistory(through: storageIndex)
+                                    },
+                                    closeSearch: nil)
     }
 }
 

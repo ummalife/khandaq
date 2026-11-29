@@ -34,11 +34,14 @@ extension ChatGroupController {
         searchController.searchResultsUpdater = self
         searchController.delegate = self
         searchController.searchBar.placeholder = String(localized: "group_messages_search_placeholder")
+        // KHANDAQ (inbox #53, 29.11.2026): the field in the header, the steps over the keyboard (ChatSearchStepper).
+        ChatMessageSearch.keepFieldInHeader(of: navigationItem)
         navigationItem.searchController = searchController
         // The log is vertically flipped, which inverts the pull-to-reveal gesture: the bar stays put.
         navigationItem.hidesSearchBarWhenScrolling = false
         definesPresentationContext = true
         messageSearchController = searchController
+        searchStepper.host = self
     }
 
     @objc func groupSearchButtonPressed() {
@@ -232,6 +235,10 @@ extension ChatGroupController {
     func toggleTableViewEditing(_ editing: Bool, animated: Bool) {
         tableView.setEditing(editing, animated: animated)
         editMessagesToolbar.isHidden = !editing
+        // KHANDAQ (inbox #53, 29.11.2026): the bar of the picked messages takes the place of the steps of a search.
+        if searchStepper.isOpen {
+            placeSearchSteps(animated: animated)
+        }
 
         if editing {
             closeMembersDrawer(animated: false)
@@ -339,6 +346,19 @@ extension ChatGroupController: ChatReplySwipeDelegate {
 }
 
 extension ChatGroupController: UISearchControllerDelegate {
+    /// KHANDAQ (inbox #53, 29.11.2026): the steps through the matches take the place of the field.
+    func willPresentSearchController(_ searchController: UISearchController) {
+        searchStepper.host = self
+        searchStepper.open()
+        placeSearchSteps(animated: true)
+    }
+
+    /// Cancel: the field comes back.
+    func willDismissSearchController(_ searchController: UISearchController) {
+        searchStepper.close()
+        placeSearchSteps(animated: true)
+    }
+
     /// Search goes back behind its button once it is closed.
     func didDismissSearchController(_ searchController: UISearchController) {
         navigationItem.searchController = nil
@@ -361,6 +381,38 @@ extension ChatGroupController: UISearchResultsUpdating {
         }
         messageSearchQuery = query
         tableView.reloadData()
+        searchStepper.queryChanged()
+    }
+}
+
+/// KHANDAQ (inbox #53, 29.11.2026): what the steps of a search move through: the feed of the matches.
+extension ChatGroupController: ChatSearchStepperHost {
+    var searchMessages: Results<OCTMessageAbstract> {
+        return messages
+    }
+
+    var searchLoadedCount: Int {
+        return min(visibleMessages, messages.count)
+    }
+
+    var searchQuery: String {
+        return messageSearchQuery
+    }
+
+    func bringUpSearchMatch(_ message: OCTMessageAbstract, at storageIndex: Int) {
+        guard let tableView = tableView else {
+            return
+        }
+        // Only the match the steps stand at glows.
+        tableView.visibleCells.forEach { ReplyTargetGlow.remove(from: $0) }
+        _ = replyController.bringUp(message, at: storageIndex, of: messages, tableView: tableView, theme: theme,
+                                    displayRow: { [weak self] storageIndex in
+                                        self?.displayIndex(forStorageIndex: storageIndex)
+                                    },
+                                    ensureLoaded: { [weak self] storageIndex in
+                                        self?.loadHistory(through: storageIndex)
+                                    },
+                                    closeSearch: nil)
     }
 }
 

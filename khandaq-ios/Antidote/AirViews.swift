@@ -950,6 +950,12 @@ final class AirIconButton: UIControl {
         largeContentImage = iconView.image
     }
 
+    /// For a glyph drawn from one of the sprite: the chevron up of the steps of a search (ChatSearchStepperBar).
+    func setIcon(image: UIImage?) {
+        iconView.image = image
+        largeContentImage = image
+    }
+
     override var isHighlighted: Bool {
         didSet {
             backgroundColor = isHighlighted ? KQColor.selected : .clear

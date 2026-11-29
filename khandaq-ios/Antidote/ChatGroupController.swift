@@ -66,6 +66,8 @@ class ChatGroupController: PortraitChatController {
     var editMessagesToolbarBottomConstraint: Constraint?
     var messageSearchQuery = ""
     var messageSearchController: UISearchController?
+    /// KHANDAQ (inbox #53, 29.11.2026): the steps through the matches, in the place of the field while the search is open.
+    let searchStepper = ChatSearchStepper()
 
     var tableView: UITableView!
     var chatInputView: ChatInputView!
@@ -76,6 +78,8 @@ class ChatGroupController: PortraitChatController {
     let replyReturns = ReplyReturnStack()
     fileprivate var scrollDownButtonGoesBack = false
     fileprivate var tableViewToChatInputConstraint: Constraint!
+    /// The log down to the steps of an open search, instead of the field or the bar of a group you may only read.
+    fileprivate var tableViewToSearchStepsConstraint: Constraint!
     fileprivate let imageCache = NSCache<AnyObject, AnyObject>()
     // KHANDAQ (#15): cached pixel dimensions (cheap header read) so the preview bubble is sized to the
     // media's aspect ratio synchronously at display time — avoids a height "jump" when the heavy
@@ -321,6 +325,21 @@ class ChatGroupController: PortraitChatController {
             $0.bottom.equalTo(chatInputView.snp.top).offset(-10.0)
             $0.width.height.equalTo(40.0)
         }
+
+        // KHANDAQ (inbox #53, 29.11.2026): the steps of an open search stand where the field was, on the keyboard
+        // layout guide as the field does, and the log reaches down to them (pinLogBottom).
+        let steps = searchStepper.bar
+        steps.isHidden = true
+        steps.alpha = 0
+        view.addSubview(steps)
+        steps.snp.makeConstraints {
+            $0.leading.trailing.equalTo(view)
+            $0.bottom.equalTo(view.keyboardLayoutGuide.snp.top)
+        }
+        // Made, not put in place: it stands in for the other bottom of the log only while a search is open.
+        tableViewToSearchStepsConstraint = tableView.snp.prepareConstraints {
+            $0.bottom.equalTo(steps.snp.top)
+        }.first
     }
 
     override func viewDidLoad() {
@@ -931,8 +950,10 @@ class ChatGroupController: PortraitChatController {
 
         // KHANDAQ (beta 8251): the keyboard follows a drag of the log from the moment the finger leaves the
         // log, not only once it reaches the keyboard under the reply preview and the field (ChatPrivateController).
+        // While a search is open, the steps of the search stand between the log and the keyboard.
         if #available(iOS 17.0, *) {
-            let padding = max(0, chatInputView.frame.maxY - replyController.previewView.frame.minY)
+            let padding = showsSearchSteps ? searchStepper.bar.frame.height
+                : max(0, chatInputView.frame.maxY - replyController.previewView.frame.minY)
             if view.keyboardLayoutGuide.keyboardDismissPadding != padding {
                 view.keyboardLayoutGuide.keyboardDismissPadding = padding
             }
@@ -954,16 +975,44 @@ class ChatGroupController: PortraitChatController {
             // KHANDAQ (28.11.2026): an edit cannot be saved from here now; the field gets its draft back.
             messageEditor?.cancel()
             replyController.clear()
-            tableViewToChatInputConstraint.deactivate()
-            tableToReadOnlyConstraint.activate()
         }
-        else {
-            tableToReadOnlyConstraint.deactivate()
-            tableViewToChatInputConstraint.activate()
-        }
+        pinLogBottom(readOnly: readOnly)
         chatInputView.isHidden = readOnly
         readOnlyBar.isHidden = !readOnly
         view.setNeedsLayout()
+    }
+
+    /// KHANDAQ (inbox #53, 29.11.2026): the steps of a search stand in the place of the field while the search is open,
+    /// and give it back while messages are picked: the bar of the picked ones stands over the field then.
+    var showsSearchSteps: Bool {
+        return searchStepper.isOpen && tableView?.isEditing != true
+    }
+
+    /// The log reaches down to the steps of an open search, else to the bar of a group you may only read, else to the
+    /// reply preview over the field.
+    fileprivate func pinLogBottom(readOnly: Bool) {
+        tableViewToChatInputConstraint.deactivate()
+        tableToReadOnlyConstraint.deactivate()
+        tableViewToSearchStepsConstraint.deactivate()
+        if showsSearchSteps {
+            tableViewToSearchStepsConstraint.activate()
+        }
+        else if readOnly {
+            tableToReadOnlyConstraint.activate()
+        }
+        else {
+            tableViewToChatInputConstraint.activate()
+        }
+    }
+
+    /// The field, the reply over it and the bar of a group you may only read give their place to the steps, or take it
+    /// back.
+    func placeSearchSteps(animated: Bool) {
+        searchStepper.place(showing: showsSearchSteps,
+                            over: [chatInputView, replyController.previewView, readOnlyBar],
+                            in: view,
+                            animated: animated,
+                            pinLog: { pinLogBottom(readOnly: !readOnlyBar.isHidden) })
     }
 
     func toggleMembersDrawer() {
@@ -1062,6 +1111,8 @@ class ChatGroupController: PortraitChatController {
 
 extension ChatGroupController: UITableViewDataSource {
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+        // KHANDAQ (inbox #53, 29.11.2026): the counter of an open search follows the rows the log shows.
+        searchStepper.setNeedsRefresh()
         return displayableRowCount()
     }
 

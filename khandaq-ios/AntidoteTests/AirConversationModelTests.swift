@@ -57,6 +57,43 @@ class AirConversationModelTests: XCTestCase {
         XCTAssertEqual(AirEntryStatus.transit.spokenText, "in transit")
     }
 
+    // MARK: - The steps of a search (inbox #53, 29.11.2026)
+
+    /// The log of a search shows the matches, the newest at the bottom: the counter counts from the newest one, up goes
+    /// to an older match and down to a newer one.
+    func testTheStepsOfASearchCountFromTheNewestMatch() {
+        let newest = ChatSearchSteps(count: 12, current: nil, mayFindOlder: false)
+        XCTAssertEqual(newest.current, 0, "the steps do not start at the newest match")
+        XCTAssertEqual(newest.counterText, "1 of 12")
+        XCTAssertEqual(newest.olderRow, 1)
+        XCTAssertNil(newest.newerRow)
+        XCTAssertTrue(newest.canGoOlder)
+        XCTAssertFalse(newest.canGoNewer)
+
+        let oldest = ChatSearchSteps(count: 12, current: 11, mayFindOlder: false)
+        XCTAssertEqual(oldest.counterText, "12 of 12")
+        XCTAssertNil(oldest.olderRow)
+        XCTAssertEqual(oldest.newerRow, 10)
+        XCTAssertFalse(oldest.canGoOlder, "up goes past the oldest match")
+        XCTAssertTrue(ChatSearchSteps(count: 12, current: 11, mayFindOlder: true).canGoOlder,
+                      "up does not look through the history the log has not loaded")
+        XCTAssertEqual(ChatSearchSteps(count: 3, current: 7, mayFindOlder: false).current, 2, "the steps stand past the matches")
+    }
+
+    /// Nothing found is said once no history is left to look through; before that, up looks further back.
+    func testASearchThatMatchesNothingSaysSoOnceNoHistoryIsLeft() {
+        let none = ChatSearchSteps(count: 0, current: 0, mayFindOlder: false)
+        XCTAssertNil(none.current)
+        XCTAssertEqual(none.counterText, String(localized: "global_search_no_results"))
+        XCTAssertFalse(none.canGoOlder)
+        XCTAssertFalse(none.canGoNewer)
+
+        let notYet = ChatSearchSteps(count: 0, current: nil, mayFindOlder: true)
+        XCTAssertEqual(notYet.counterText, "", "nothing found before the history was looked through")
+        XCTAssertTrue(notYet.canGoOlder)
+        XCTAssertFalse(notYet.canGoNewer)
+    }
+
     // MARK: - Seen (0.2.57)
 
     func testOnlyAMessageThatHasLeftTurnsSeen() {
@@ -1882,6 +1919,221 @@ final class GroupJumpToNewestTests: XCTestCase, GroupScreenTesting {
                        "the feed stopped short of the newest message", file: file, line: line)
         XCTAssertTrue(table.indexPathsForVisibleRows?.contains(IndexPath(row: 0, section: 0)) ?? false,
                       "the newest message is not on screen", file: file, line: line)
+    }
+}
+
+/**
+ KHANDAQ (inbox #53, 29.11.2026): the search of a group, open as its button in the header opens it. Its field stands in
+ the header, under the title, and not in the toolbar at the bottom, where the design of iOS 26 put it, under the field
+ of the message; the steps through the matches stand on the keyboard in the place of the field, which comes back once the
+ search is cancelled. Up and down bring each match to the middle of the feed, and it glows; up loads the history the
+ feed has not loaded when the feed shows no older match.
+ */
+final class GroupSearchStepsTests: XCTestCase, GroupScreenTesting {
+    /// Lines of history with no match in them. The feed loads 50 messages, and while a search shows few matches it
+    /// loads 50 more each time it moves (scrollViewDidScroll): the screen moves as the search opens and the keyboard
+    /// comes up, and 60 lines were all loaded by then. Many more are left for up to look through.
+    private static let historyLines = 600
+
+    fileprivate let lastRead: TimeInterval = 1_800_000_000
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+
+    override func tearDown() {
+        UIView.setAnimationsEnabled(true)
+        if let search = screen?.messageSearchController, search.isActive {
+            // The search goes away while the screen is still in its window. A screen closed while its search went
+            // away was kept alive by it and drew its feed during the next test, with the managers of this one gone.
+            search.isActive = false
+            settle(for: 0.6)
+        }
+        closeGroupScreen()
+        super.tearDown()
+    }
+
+    func testTheFieldStandsInTheHeaderAndTheStepsInThePlaceOfTheField() throws {
+        let screen = try openWithThreeMatches()
+        let search = try openSearch(on: screen, query: "tea")
+        let window = try XCTUnwrap(self.window)
+
+        if #available(iOS 16.0, *) {
+            XCTAssertEqual(screen.navigationItem.preferredSearchBarPlacement, .stacked)
+            XCTAssertEqual(screen.navigationItem.searchBarPlacement, .stacked, "the system put the field of the search elsewhere")
+        }
+        if #available(iOS 26.0, *) {
+            XCTAssertFalse(screen.navigationItem.searchBarPlacementAllowsToolbarIntegration, "the field may go to the toolbar")
+        }
+        let field = search.searchBar.convert(search.searchBar.bounds, to: window)
+        XCTAssertLessThan(field.maxY, window.bounds.height / 3, "the field of the search is not at the top")
+
+        let steps = screen.searchStepper.bar
+        XCTAssertFalse(steps.isHidden, "the steps are not there")
+        XCTAssertEqual(steps.alpha, 1)
+        // Up or down, the keyboard of the simulator decides how high that is.
+        XCTAssertEqual(steps.frame.maxY, screen.chatInputView.frame.maxY, accuracy: 0.5,
+                       "the steps do not stand in the place of the field of the message")
+        XCTAssertEqual(steps.frame.maxY, screen.view.keyboardLayoutGuide.layoutFrame.minY, accuracy: 0.5,
+                       "the steps do not stand on the keyboard")
+        XCTAssertEqual(screen.tableView.frame.maxY, steps.frame.minY, accuracy: 0.5, "the feed does not reach down to the steps")
+        XCTAssertEqual(screen.chatInputView.alpha, 0, "the field of the message stays under the steps")
+        XCTAssertTrue(screen.chatInputView.accessibilityElementsHidden, "VoiceOver still finds the field of the message")
+        XCTAssertFalse(steps.accessibilityElementsHidden)
+        XCTAssertEqual(steps.counterLabel.text, counter(1, of: 3))
+        XCTAssertTrue(steps.olderButton.isEnabled)
+        XCTAssertFalse(steps.newerButton.isEnabled, "down goes past the newest match")
+        XCTAssertEqual(steps.olderButton.accessibilityValue, counter(1, of: 3), "VoiceOver does not say where the steps stand")
+
+        // Cancel.
+        search.isActive = false
+        settle(for: 0.6)
+        XCTAssertEqual(screen.messageSearchQuery, "", "the search is still on")
+        XCTAssertTrue(steps.isHidden, "the steps stay")
+        XCTAssertEqual(screen.chatInputView.alpha, 1, "the field of the message did not come back")
+        XCTAssertFalse(screen.chatInputView.accessibilityElementsHidden)
+        XCTAssertEqual(screen.tableView.frame.maxY, screen.replyController.previewView.frame.minY, accuracy: 0.5,
+                       "the feed does not reach down to the field again")
+        XCTAssertEqual(screen.tableView.numberOfRows(inSection: 0), 8)
+    }
+
+    func testUpAndDownBringEachMatchUpAndItGlows() throws {
+        let screen = try openWithThreeMatches()
+        _ = try openSearch(on: screen, query: "tea")
+        let steps = screen.searchStepper.bar
+        let table = try XCTUnwrap(screen.tableView)
+
+        steps.olderButton.sendActions(for: .touchUpInside)
+        settle(for: 0.3)
+        XCTAssertEqual(steps.counterLabel.text, counter(2, of: 3))
+        XCTAssertEqual(glowingRows(in: table), [1], "the match up the feed does not glow, or another one does")
+        XCTAssertTrue(steps.newerButton.isEnabled)
+
+        steps.olderButton.sendActions(for: .touchUpInside)
+        settle(for: 0.3)
+        XCTAssertEqual(steps.counterLabel.text, counter(3, of: 3))
+        XCTAssertEqual(glowingRows(in: table), [2])
+        XCTAssertFalse(steps.olderButton.isEnabled, "up goes past the oldest match")
+
+        steps.newerButton.sendActions(for: .touchUpInside)
+        settle(for: 0.3)
+        XCTAssertEqual(steps.counterLabel.text, counter(2, of: 3))
+        XCTAssertEqual(glowingRows(in: table), [1])
+    }
+
+    /// A match older than all the feed loaded is found by up, which loads the history down to it.
+    func testUpFindsAnOlderMatchInTheHistoryTheFeedHasNotLoaded() throws {
+        let (chat, realmManager) = try group()
+        var old: OCTMessageAbstract?
+        try inOneWrite(realmManager) {
+            old = try store("Tea at the old house", at: lastRead - 90_000, in: chat, realmManager, peer: 7)
+            for line in 1...GroupSearchStepsTests.historyLines {
+                try store("Line \(line)", at: lastRead - 80_000 + TimeInterval(line * 60), in: chat, realmManager, peer: 8)
+            }
+            try store("Fresh tea for everyone", at: lastRead - 10, in: chat, realmManager, peer: 7)
+        }
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        UIView.setAnimationsEnabled(false)
+        _ = try openSearch(on: screen, query: "tea")
+        let steps = screen.searchStepper.bar
+        let table = try XCTUnwrap(screen.tableView)
+        XCTAssertLessThan(screen.visibleMessages, GroupSearchStepsTests.historyLines + 2,
+                          "the feed loaded the whole history: up has nothing left to look through")
+        XCTAssertEqual(steps.counterLabel.text, counter(1, of: 1))
+        XCTAssertTrue(steps.olderButton.isEnabled, "up does not look through the history the feed has not loaded")
+
+        steps.olderButton.sendActions(for: .touchUpInside)
+        settle(for: 0.3)
+        XCTAssertEqual(steps.counterLabel.text, counter(2, of: 2))
+        XCTAssertEqual(screen.messageEntry(atDisplayIndex: 1).message.uniqueIdentifier, old?.uniqueIdentifier)
+        XCTAssertEqual(glowingRows(in: table), [1], "the older match does not glow")
+        XCTAssertFalse(steps.olderButton.isEnabled, "up goes on though the whole history is loaded")
+    }
+
+    /// Up finds no older match in the history the feed has not loaded: it loads nothing and goes off.
+    func testUpWithNoOlderMatchLoadsNothingAndGoesOff() throws {
+        let (chat, realmManager) = try group()
+        try inOneWrite(realmManager) {
+            for line in 1...GroupSearchStepsTests.historyLines {
+                try store("Line \(line)", at: lastRead - 80_000 + TimeInterval(line * 60), in: chat, realmManager, peer: 8)
+            }
+            try store("Fresh tea for everyone", at: lastRead - 10, in: chat, realmManager, peer: 7)
+        }
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        UIView.setAnimationsEnabled(false)
+        _ = try openSearch(on: screen, query: "tea")
+        let steps = screen.searchStepper.bar
+        let loaded = screen.visibleMessages
+        XCTAssertLessThan(loaded, GroupSearchStepsTests.historyLines + 1,
+                          "the feed loaded the whole history: up has nothing left to look through")
+        XCTAssertTrue(steps.olderButton.isEnabled, "up does not look through the history the feed has not loaded")
+
+        steps.olderButton.sendActions(for: .touchUpInside)
+        settle(for: 0.3)
+        XCTAssertEqual(steps.counterLabel.text, counter(1, of: 1))
+        XCTAssertFalse(steps.olderButton.isEnabled, "up stays on with nothing older to find")
+        XCTAssertEqual(screen.visibleMessages, loaded, "up loaded history with nothing in it")
+    }
+
+    /// While messages are picked, their bar stands over the field; the steps come back once the picking ends.
+    func testPickingMessagesGivesTheFieldBackToTheBarOfThePickedOnes() throws {
+        let screen = try openWithThreeMatches()
+        _ = try openSearch(on: screen, query: "tea")
+        let steps = screen.searchStepper.bar
+
+        screen.toggleTableViewEditing(true, animated: false)
+        XCTAssertTrue(steps.isHidden, "the steps stand over the bar of the picked messages")
+        XCTAssertFalse(screen.editMessagesToolbar.isHidden)
+        XCTAssertEqual(screen.tableView.frame.maxY, screen.replyController.previewView.frame.minY, accuracy: 0.5)
+
+        screen.toggleTableViewEditing(false, animated: false)
+        XCTAssertFalse(steps.isHidden, "the steps did not come back")
+        XCTAssertEqual(screen.tableView.frame.maxY, steps.frame.minY, accuracy: 0.5)
+    }
+
+    /// Three messages of eight say "tea": the newest, the fourth and the oldest.
+    private func openWithThreeMatches() throws -> ChatGroupController {
+        let (chat, realmManager) = try group()
+        try inOneWrite(realmManager) {
+            try store("Shall we have tea after maghrib?", at: lastRead - 3_600, in: chat, realmManager, peer: 7)
+            try store("Where?", at: lastRead - 3_500, in: chat, realmManager, messageId: 40)
+            try store("At the hall", at: lastRead - 3_400, in: chat, realmManager, peer: 7)
+            try store("Green tea or black?", at: lastRead - 3_000, in: chat, realmManager, peer: 8)
+            for line in 1...3 {
+                try store("Line \(line)", at: lastRead - 2_000 + TimeInterval(line * 60), in: chat, realmManager, peer: 7)
+            }
+            try store("I will bring the tea.", at: lastRead - 10, in: chat, realmManager, messageId: 41)
+        }
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        UIView.setAnimationsEnabled(false)
+        return screen
+    }
+
+    /// Opens the search as its button in the header does, and types `query` into its field.
+    private func openSearch(on screen: ChatGroupController, query: String) throws -> UISearchController {
+        screen.groupSearchButtonPressed()
+        settle(for: 0.8)
+        let search = try XCTUnwrap(screen.messageSearchController, "the button opened no search")
+        XCTAssertTrue(search.isActive, "the search did not open")
+        search.searchBar.text = query
+        screen.updateSearchResults(for: search)
+        settle(for: 0.3)
+        return search
+    }
+
+    /// "2 of 3" in the language of the app.
+    private func counter(_ match: Int, of count: Int) -> String {
+        return String(localized: "chat_search_counter_format", match, count)
+    }
+
+    /// The rows on screen that glow.
+    private func glowingRows(in table: UITableView) -> [Int] {
+        return table.visibleCells.filter { cell in cell.subviews.contains { $0 is ReplyTargetGlow } }
+            .compactMap { table.indexPath(for: $0)?.row }
+            .sorted()
     }
 }
 

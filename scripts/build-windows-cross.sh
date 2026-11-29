@@ -59,7 +59,10 @@ fi
 mkdir -p "$DIST"
 
 echo "==> Cross-compiling Khandaq ($ARCH $BUILD_TYPE)..."
+# REFRESH_TOXCORE=0 skips the rebuild of toxcore and uses the image's: it is read inside the container,
+# so it has to be passed in.
 docker run --rm \
+  -e "REFRESH_TOXCORE=${REFRESH_TOXCORE:-1}" \
   -v "$SRC:/khandaq:ro" \
   -v "$DIST:/dist" \
   -v "khandaq-windows-build-cache-${ARCH}:/build" \
@@ -78,10 +81,15 @@ docker run --rm \
       rm -rf /build/x264-refresh
       mkdir -p /build/x264-refresh && cd /build/x264-refresh
       /build/src/buildscripts/build_x264.sh --arch ${WINEARCH}
-      echo \"==> Refreshing NGC toxcore (zoff fork) into /windows prefix...\"
+      # KHANDAQ (30.11.2026): build the toxcore committed under buildscripts/toxcore, as the image does
+      # (Dockerfile.windows_builder). FORCE_TOXCORE_DOWNLOAD=1 cloned upstream zoff99 2e7a0675 instead,
+      # without any of the Khandaq patches, and its libtoxcore.dll and headers replaced the image's.
+      echo \"==> Rebuilding toxcore from this tree (buildscripts/toxcore) into /windows prefix...\"
       rm -rf /build/toxcore-refresh
-      mkdir -p /build/toxcore-refresh && cd /build/toxcore-refresh
-      FORCE_TOXCORE_DOWNLOAD=1 /build/src/buildscripts/build_toxcore.sh --arch ${WINEARCH}
+      mkdir -p /build/toxcore-refresh
+      cp -a /build/src/buildscripts/toxcore /build/toxcore-refresh/toxcore
+      cd /build/toxcore-refresh
+      /build/src/buildscripts/build_toxcore.sh --arch ${WINEARCH}
       cp -f /windows/bin/libtoxcore.dll /export/libtoxcore.dll 2>/dev/null || true
       cp -f /windows/bin/libx264-*.dll /export/ 2>/dev/null || true
       cd /build/src

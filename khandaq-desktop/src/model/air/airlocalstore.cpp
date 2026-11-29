@@ -242,7 +242,6 @@ constexpr qint64 LocalStore::outgoingInviteKeepMs;
 constexpr int LocalStore::outgoingInviteLimit;
 constexpr int LocalStore::contactOfferLimit;
 constexpr int LocalStore::memberContactLimit;
-constexpr int LocalStore::privateEntryLimit;
 constexpr int LocalStore::fileReplyLimit;
 constexpr int LocalStore::pendingEditLimit;
 
@@ -845,7 +844,9 @@ bool LocalStore::forget(const QString& publicKey)
     const QString conversation = entryKeyPrefix(publicKey);
     changed = dropPrefix(entries, entryOrder, conversation) || changed;
     changed = dropPrefix(wires, wireOrder, conversation) || changed;
-    changed = dropPrefix(privateEntries, privateEntryOrder, conversation) || changed;
+    // KHANDAQ (29.11.2026, P0): not the marks of private entries, which go with the history of the
+    // group (forgetPrivateEntries): a group left keeps its history unless asked to remove it, and an
+    // entry of it without its mark was shown as a message of the group after a join again.
     changed = dropPrefix(fileReplies, fileReplyOrder, conversation) || changed;
     changed = groupEdits.remove(key) > 0 || changed;
     for (const QString& entryKey : relayedOrder.take(key)) {
@@ -1420,6 +1421,17 @@ QVector<LocalStore::PrivateLine> LocalStore::privateLines(const QString& groupKe
     return lines;
 }
 
+QVector<LocalStore::PrivateLine> LocalStore::privateLinesSince(qint64 sinceMs) const
+{
+    QVector<PrivateLine> lines;
+    for (const PrivateLine& line : privateMessages) {
+        if (line.date >= sinceMs) {
+            lines.append(line);
+        }
+    }
+    return lines;
+}
+
 bool LocalStore::addPrivateLine(const PrivateLine& line)
 {
     PrivateLine kept = line;
@@ -1548,10 +1560,18 @@ bool LocalStore::markPrivateEntry(const QString& entryKey, const PrivateEntry& e
     privateEntryOrder.removeOne(entryKey);
     privateEntryOrder.append(entryKey);
     privateEntries.insert(entryKey, kept);
-    while (privateEntryOrder.size() > privateEntryLimit) {
-        privateEntries.remove(privateEntryOrder.takeFirst());
-    }
+    // KHANDAQ (29.11.2026, P0): no limit drops a mark: the oldest went past 4096, and their entries
+    // were shown as messages of the group.
     return true;
+}
+
+bool LocalStore::forgetPrivateEntries(const QString& groupKey)
+{
+    const QString group = normalizedKey(groupKey);
+    if (!isPublicKey(group)) {
+        return false;
+    }
+    return dropPrefix(privateEntries, privateEntryOrder, entryKeyPrefix(group));
 }
 
 QString LocalStore::fileReply(const QString& entryKey) const

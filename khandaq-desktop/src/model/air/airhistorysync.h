@@ -105,6 +105,29 @@ private:
 };
 
 /**
+ * KHANDAQ (29.11.2026, P0): the private messages members of groups sent us, by group, author and
+ * words. A record of the history carries no private mark, so a client that serves private rows
+ * (iOS before 0.2.40 did) relays one as a message of the group; shown so, its Reply and Quote sent
+ * the private words to every member. A relayed text that is one of these is dropped
+ * (Core::handleSyncedGroupText). The newest `limit` are kept: a relayed text is at most
+ * syncedTextKnownMs old (syncTimeAccepted), and that many private messages do not come in that time.
+ */
+class PrivateTextLedger
+{
+public:
+    static constexpr int limit = 8192;
+
+    /** Keeps a private message the author sent us in that group; nothing for an empty part. */
+    void note(const QByteArray& groupChatId, const QByteArray& author, const QString& text);
+    /** Whether the author sent us these very words privately in that group. */
+    bool knows(const QByteArray& groupChatId, const QByteArray& author, const QString& text) const;
+
+private:
+    QSet<QByteArray> keys;
+    QList<QByteArray> order;
+};
+
+/**
  * How much the relayed texts of one group may bring in one run of the app, as the phones bound it
  * (NgcHistorySyncBudget, OCTNgcGroupHistSync): maxTexts texts and maxBytes bytes of words. A member
  * can make up any number of records within the window of time; past the budget the rest are

@@ -324,9 +324,18 @@ public:
 
     /** The private messages with one member of a group, oldest first. */
     QVector<PrivateLine> privateLines(const QString& groupKey, const QString& peerKey) const;
+    /**
+     * KHANDAQ (29.11.2026, P0): the private messages of every group written or come at sinceMs
+     * or later, oldest first.
+     */
+    QVector<PrivateLine> privateLinesSince(qint64 sinceMs) const;
     /** Keeps a private message; false for keys that are not keys or an empty text. */
     bool addPrivateLine(const PrivateLine& line);
-    /** The group was left: its private messages go with it. */
+    /**
+     * The group was left: its private messages go with it. The marks of its private entries stay
+     * (forgetPrivateEntries): its history may stay on this device, and an entry of it without
+     * its mark is shown as a message of the group.
+     */
     bool forgetGroup(const QString& groupKey);
 
     /**
@@ -360,13 +369,16 @@ public:
     bool markRelayed(const QString& entryKey);
     /**
      * The private messages of groups that their feeds show (Air::PrivateEntry), by textEntryKey.
-     * The privateEntryLimit marked last are kept; a group left takes its own along (forget), an
-     * erased history all of them (forgetEntries).
+     * KHANDAQ (29.11.2026, P0): a mark stays as long as the history may keep its entry, which
+     * without it is shown as a message of the group, and whose Reply and Quote then went to every
+     * member: none is dropped for a limit, nor when the group is left. They go with the history
+     * of their group (forgetPrivateEntries) or with the whole history (forgetEntries).
      */
-    static constexpr int privateEntryLimit = 4096;
     PrivateEntry privateEntry(const QString& entryKey) const;
     /** False for a text that is no entry key, a member key that is not a key, or nothing new. */
     bool markPrivateEntry(const QString& entryKey, const PrivateEntry& entry);
+    /** The history of the group was removed: the marks of its private entries go with it. */
+    bool forgetPrivateEntries(const QString& groupKey);
     /**
      * KHANDAQ (28.11.2026): the head of the reply a file was sent as (Air::FileReply), by
      * fileEntryKey. The fileReplyLimit kept last are kept; a contact removed or a group left takes

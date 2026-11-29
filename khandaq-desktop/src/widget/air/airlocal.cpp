@@ -241,6 +241,11 @@ QVector<Air::LocalStore::PrivateLine> AirLocal::privateLines(const QString& grou
     return store.privateLines(groupKey, peerKey);
 }
 
+QVector<Air::LocalStore::PrivateLine> AirLocal::privateLinesSince(qint64 sinceMs) const
+{
+    return store.privateLinesSince(sinceMs);
+}
+
 void AirLocal::addPrivateLine(const QString& groupKey, const QString& peerKey, bool ours,
                               const QString& text)
 {
@@ -436,6 +441,14 @@ void AirLocal::markPrivateEntry(const QString& key, const Air::PrivateEntry& ent
     if (store.markPrivateEntry(key, entry)) {
         // Before the entry shows: a feed drawn from a store without the mark would show the words
         // as a message to the group.
+        saveLater.stop();
+        save();
+    }
+}
+
+void AirLocal::forgetPrivateEntries(const QString& groupKey)
+{
+    if (store.forgetPrivateEntries(groupKey)) {
         saveLater.stop();
         save();
     }

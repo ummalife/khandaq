@@ -229,8 +229,9 @@ public:
      * KHANDAQ (0.2.63): a text a member relays to us from the history of the group, the private
      * packet 0x02 of version 1 (Air::readSyncText), as toxcore's callback hands it over on the
      * thread of the node. It is told once (groupSyncedMessageReceived): not when it names us, its
-     * time is out of the window (Air::syncTimeAccepted), it came in this session already, live or
-     * relayed (Air::SyncedTextLedger), or the group relayed more than one run takes
+     * time is out of the window (Air::syncTimeAccepted), it is a private message its author sent
+     * us (Air::PrivateTextLedger), it came in this session already, live or relayed
+     * (Air::SyncedTextLedger), or the group relayed more than one run takes
      * (Air::SyncedTextBudget). Public so that the tests can hand packets over without a network.
      */
     void handleSyncedGroupText(uint32_t groupId, uint32_t peerId, const uint8_t* data,
@@ -299,8 +300,22 @@ public slots:
      * callback for this change of our own: the caller shows it.
      */
     bool setGroupPrivacyState(int groupId, Tox_Group_Privacy_State privacyState);
-    /** A message only that peer of the group gets; false when toxcore refused it. */
-    bool sendGroupPrivateMessage(int groupId, int peerId, const QString& message);
+    /**
+     * A message only the member with that key in the group gets; false when toxcore refused it,
+     * or nobody in the group has the key now. KHANDAQ (29.11.2026, P0): the member's number is
+     * found here, under coreLoopLock, and checked against the key before the send: toxcore gives a
+     * freed number to the next member who joins, and a number found before the lock was taken
+     * could be theirs by the send.
+     */
+    bool sendGroupPrivateMessage(int groupId, const ToxPk& peerPk, const QString& message);
+    /**
+     * KHANDAQ (29.11.2026, P0): a private message the author sent us in the group with that chat
+     * id, which a member may relay to us again as the group's history (handleSyncedGroupText): a
+     * relayed text with its author and words is dropped. The private messages that come are kept
+     * here as they come; the main window hands over those of an earlier run (Air::LocalStore).
+     */
+    void notePrivateGroupText(const QByteArray& groupChatId, const ToxPk& author,
+                              const QString& text);
     /**
      * KHANDAQ (beta feedback 2026-11-22): our name in this group only (tox_group_self_set_name),
      * which the save of the profile keeps. Any name but the profile name is the group's own, which
@@ -891,6 +906,9 @@ private:
     // last asked of each member. Under coreLoopLock.
     Air::SyncedTextLedger syncedGroupTexts;
     Air::SyncedTextBudget syncedGroupBudget;
+    // KHANDAQ (29.11.2026, P0): the private messages members sent us (notePrivateGroupText). Under
+    // coreLoopLock.
+    Air::PrivateTextLedger privateGroupTexts;
     Air::HistoryRequestPace groupHistoryRequests;
     // KHANDAQ (26.11.2026): when the offer of each member to contacts was last taken, by the chat
     // id of the group and the member's key. Under coreLoopLock.

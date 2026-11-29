@@ -110,6 +110,8 @@ public:
     /** The private messages with a member of a group, oldest first (E13). */
     QVector<Air::LocalStore::PrivateLine> privateLines(const QString& groupKey,
                                                        const QString& peerKey) const;
+    /** KHANDAQ (29.11.2026): those of every group written or come at sinceMs or later. */
+    QVector<Air::LocalStore::PrivateLine> privateLinesSince(qint64 sinceMs) const;
     /** Keeps a private message, written by us or come from the member, and writes it at once. */
     void addPrivateLine(const QString& groupKey, const QString& peerKey, bool ours,
                         const QString& text);
@@ -177,6 +179,11 @@ public:
      */
     Air::PrivateEntry privateEntry(const QString& key) const override;
     void markPrivateEntry(const QString& key, const Air::PrivateEntry& entry) override;
+    /**
+     * KHANDAQ (29.11.2026, P0): the history of the group was removed: the marks of its private
+     * entries go with it. A group left keeps them while its history stays (forgetGroup).
+     */
+    void forgetPrivateEntries(const QString& groupKey);
     /** KHANDAQ (28.11.2026): the reply a file was sent as, under its fileEntryKey. */
     QString fileReply(const QString& key) const override;
     void setFileReply(const QString& key, const QString& head) override;

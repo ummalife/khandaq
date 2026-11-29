@@ -135,6 +135,41 @@ bool SyncedTextLedger::seen(const QByteArray& groupChatId, const QByteArray& aut
     return false;
 }
 
+constexpr int PrivateTextLedger::limit;
+
+namespace {
+QByteArray privateTextKey(const QByteArray& groupChatId, const QByteArray& author,
+                          const QString& text)
+{
+    return groupChatId + author
+           + QCryptographicHash::hash(text.toUtf8(), QCryptographicHash::Sha256).left(16);
+}
+} // namespace
+
+void PrivateTextLedger::note(const QByteArray& groupChatId, const QByteArray& author,
+                             const QString& text)
+{
+    if (groupChatId.isEmpty() || author.isEmpty() || text.isEmpty()) {
+        return;
+    }
+    const QByteArray key = privateTextKey(groupChatId, author, text);
+    if (keys.contains(key)) {
+        return;
+    }
+    keys.insert(key);
+    order.append(key);
+    while (order.size() > limit) {
+        keys.remove(order.takeFirst());
+    }
+}
+
+bool PrivateTextLedger::knows(const QByteArray& groupChatId, const QByteArray& author,
+                              const QString& text) const
+{
+    return !groupChatId.isEmpty() && !author.isEmpty() && !text.isEmpty()
+           && keys.contains(privateTextKey(groupChatId, author, text));
+}
+
 constexpr int SyncedTextBudget::maxTexts;
 constexpr qint64 SyncedTextBudget::maxBytes;
 

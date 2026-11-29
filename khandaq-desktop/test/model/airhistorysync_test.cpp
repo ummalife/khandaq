@@ -75,6 +75,7 @@ private slots:
     void theRequestIsTheEightBytesOfTheHeader();
     void aTextIsSeenOnceByGroupAuthorIdAndWords();
     void theLedgerKeepsTheNewestTexts();
+    void aPrivateMessageIsKnownByGroupAuthorAndWords();
     void aGroupRelaysAtMost5000TextsInOneRun();
     void aGroupRelaysAtMost8MiBOfWordsInOneRun();
     void aMemberIsAskedOnceInTwentySeconds();
@@ -195,6 +196,36 @@ void TestAirHistorySync::theLedgerKeepsTheNewestTexts()
     QVERIFY(!ledger.seen(chatId, author, 1, QStringLiteral("text")));
     QVERIFY(ledger.seen(chatId, author, static_cast<quint32>(SyncedTextLedger::limit + 1),
                         QStringLiteral("text")));
+}
+
+/**
+ * KHANDAQ (29.11.2026, P0): a private message a member sent us is known by its group, its author
+ * and its words, whatever id a relayed copy of it carries; nothing else is taken for it.
+ */
+void TestAirHistorySync::aPrivateMessageIsKnownByGroupAuthorAndWords()
+{
+    PrivateTextLedger ledger;
+    QVERIFY(!ledger.knows(chatId, author, QStringLiteral("Only for you")));
+    ledger.note(chatId, author, QStringLiteral("Only for you"));
+    ledger.note(chatId, author, QStringLiteral("Only for you"));
+    QVERIFY(ledger.knows(chatId, author, QStringLiteral("Only for you")));
+    // The same words from another member, in another group, or other words, are not it.
+    QVERIFY(!ledger.knows(chatId, QByteArray(32, 'b'), QStringLiteral("Only for you")));
+    QVERIFY(!ledger.knows(QByteArray(32, 'h'), author, QStringLiteral("Only for you")));
+    QVERIFY(!ledger.knows(chatId, author, QStringLiteral("Only for you!")));
+    // Nothing is kept of an empty part, and nothing empty is known.
+    ledger.note(QByteArray(), author, QStringLiteral("Salam"));
+    ledger.note(chatId, QByteArray(), QStringLiteral("Salam"));
+    ledger.note(chatId, author, QString());
+    QVERIFY(!ledger.knows(chatId, author, QStringLiteral("Salam")));
+    QVERIFY(!ledger.knows(chatId, author, QString()));
+
+    // The newest are kept.
+    for (int i = 0; i < PrivateTextLedger::limit; ++i) {
+        ledger.note(chatId, author, QString::number(i));
+    }
+    QVERIFY(!ledger.knows(chatId, author, QStringLiteral("Only for you")));
+    QVERIFY(ledger.knows(chatId, author, QString::number(PrivateTextLedger::limit - 1)));
 }
 
 void TestAirHistorySync::aGroupRelaysAtMost5000TextsInOneRun()

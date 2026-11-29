@@ -848,8 +848,10 @@ void GroupChatForm::sendPrivate(const QString& peerKey, const QString& text)
         refreshPrivateRight();
         return;
     }
-    const int peerId = peerIdOf(peerKey);
-    if (peerId < 0 || !core.sendGroupPrivateMessage(static_cast<int>(group->getId()), peerId, text)) {
+    // KHANDAQ (29.11.2026, P0): to the key; Core finds the member's number under its lock, right
+    // before the send (Core::sendGroupPrivateMessage).
+    if (peerKey.size() != ToxPk::numHexChars
+        || !core.sendGroupPrivateMessage(static_cast<int>(group->getId()), ToxPk(peerKey), text)) {
         privateThread->failed();
         return;
     }

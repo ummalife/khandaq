@@ -737,22 +737,9 @@ extension ChatPrivateController {
         guard let tableView = tableView else {
             return
         }
-        // KHANDAQ: nothing to scroll to in an empty chat — scrollToRow(row:0) on 0 rows crashes.
-        guard tableView.numberOfRows(inSection: 0) > 0 else {
-            return
-        }
-
-        tableView.setContentOffset(CGPoint.zero, animated: animated)
-
-        // iOS is broken =\
-        // See https://stackoverflow.com/a/30804874
-        let delayTime = DispatchTime.now() + Double(Int64(0.2 * Double(NSEC_PER_SEC))) / Double(NSEC_PER_SEC)
-        DispatchQueue.main.asyncAfter(deadline: delayTime) { [weak self] in
-            guard let tableView = self?.tableView, tableView.numberOfRows(inSection: 0) > 0 else {
-                return
-            }
-            tableView.scrollToRow(at: IndexPath(row: 0, section: 0), at: .top, animated: animated)
-        }
+        // KHANDAQ (#57): at once when far, with no stop on the way (UITableView.scrollToNewestRow); an empty chat has
+        // no row 0, and nothing moves.
+        tableView.scrollToNewestRow(animated: animated)
     }
 
     func messageBox(messageTitle: String, messageAlert: String, messageBoxStyle: UIAlertControllerStyle, alertActionStyle: UIAlertActionStyle, completionHandler: @escaping () -> Void)

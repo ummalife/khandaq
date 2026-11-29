@@ -1264,19 +1264,9 @@ extension ChatGroupController: UITableViewDelegate {
         guard let tableView = tableView else {
             return
         }
-        // KHANDAQ: an empty chat has no row 0 — scrollToRow would crash.
-        guard tableView.numberOfRows(inSection: 0) > 0 else {
-            return
-        }
-        tableView.setContentOffset(CGPoint.zero, animated: animated)
-        // iOS needs a re-assert after layout settles (see ChatPrivateController).
-        let delayTime = DispatchTime.now() + Double(Int64(0.2 * Double(NSEC_PER_SEC))) / Double(NSEC_PER_SEC)
-        DispatchQueue.main.asyncAfter(deadline: delayTime) { [weak self] in
-            guard let tableView = self?.tableView, tableView.numberOfRows(inSection: 0) > 0 else {
-                return
-            }
-            tableView.scrollToRow(at: IndexPath(row: 0, section: 0), at: .top, animated: animated)
-        }
+        // KHANDAQ (#57): at once when far, with no stop on the way (UITableView.scrollToNewestRow); an empty chat has
+        // no row 0, and nothing moves.
+        tableView.scrollToNewestRow(animated: animated)
     }
 
     @objc func scrollDownButtonPressed() {

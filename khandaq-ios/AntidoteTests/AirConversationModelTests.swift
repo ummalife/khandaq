@@ -1766,6 +1766,103 @@ final class GroupReplyTargetTests: XCTestCase, GroupScreenTesting {
     }
 }
 
+/**
+ KHANDAQ (#57): the button down of a group, with no reply to go back to, puts the feed on the newest message, from as far
+ up as the feed was loaded, and with a message coming in on the way. It stopped on the way, on messages an hour older
+ than the newest in a busy group (Khandaq Community, iOS 1.4.34).
+ */
+final class GroupJumpToNewestTests: XCTestCase, GroupScreenTesting {
+    fileprivate let lastRead: TimeInterval = 1_800_000_000
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+
+    override func setUp() {
+        super.setUp()
+        UIView.setAnimationsEnabled(true)
+    }
+
+    override func tearDown() {
+        UIView.setAnimationsEnabled(true)
+        closeGroupScreen()
+        super.tearDown()
+    }
+
+    func testTheButtonDownFromFarUpPutsTheFeedOnTheNewestMessageWithoutStopping() throws {
+        let (screen, table, _, _) = try feedFarUp()
+        screen.scrollDownButtonPressed()
+        // At once, before the next frame: a screen from the newest message at most.
+        let start = table.contentOffset.y
+        XCTAssertLessThanOrEqual(start, -table.adjustedContentInset.top + table.bounds.height + 0.5,
+                                 "the feed did not come near the newest message at once")
+        let offsets = [start] + follow(table, for: 1.5)
+
+        assertOnTheNewestMessage(table)
+        if let back = zip(offsets, offsets.dropFirst()).first(where: { $0.1 > $0.0 + 0.5 }) {
+            XCTFail("the feed went back up on the way, from \(back.0) to \(back.1)")
+        }
+    }
+
+    func testAMessageComingInOnTheWayLeavesTheFeedOnTheNewestMessage() throws {
+        let (screen, table, chat, realmManager) = try feedFarUp()
+        screen.scrollDownButtonPressed()
+        _ = follow(table, for: 0.1)
+        // The feed reloads for every message of the group, and lets go of the heights it measured.
+        try store("Late news", at: lastRead - 1, in: chat, realmManager, peer: 7)
+        _ = follow(table, for: 2.0)
+
+        XCTAssertEqual(MessageReplyHelper.plainBody(for: screen.messageEntry(atDisplayIndex: 0).message), "Late news",
+                       "the message did not come in")
+        assertOnTheNewestMessage(table)
+    }
+
+    /// 400 texts of two members, every fourth one long; the feed loaded to the oldest and put on the 360th, then
+    /// reloaded, as a change of the group reloads it: the rows on the way to the newest have their estimated height.
+    private func feedFarUp() throws -> (ChatGroupController, UITableView, OCTChat, OCTRealmManager) {
+        let (chat, realmManager) = try group()
+        let start = lastRead - 86_400
+        try inOneWrite(realmManager) {
+            for line in 1...400 {
+                let words = line % 4 == 0 ? String(repeating: "A longer line of the talk, number \(line). ", count: 7) : "Line \(line)"
+                try store(words, at: start + TimeInterval(line * 60), in: chat, realmManager, peer: line % 3 == 0 ? 8 : 7)
+            }
+        }
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        let table = try XCTUnwrap(screen.tableView)
+        screen.visibleMessages = 400
+        table.reloadData()
+        table.layoutIfNeeded()
+        table.scrollToRow(at: IndexPath(row: 360, section: 0), at: .middle, animated: false)
+        table.layoutIfNeeded()
+        table.reloadData()
+        table.layoutIfNeeded()
+        settle(for: 0.3)
+        XCTAssertGreaterThan(table.contentOffset.y, table.bounds.height * 5, "the feed is not far up")
+        return (screen, table, chat, realmManager)
+    }
+
+    /// The offsets of the feed for `seconds` from now, one a frame: a slow simulator takes its time with the rows, and
+    /// the scroll is over by then.
+    private func follow(_ table: UITableView, for seconds: TimeInterval) -> [CGFloat] {
+        var offsets: [CGFloat] = []
+        let until = Date().addingTimeInterval(seconds)
+        while Date() < until {
+            RunLoop.main.run(until: Date().addingTimeInterval(1.0 / 120))
+            offsets.append(table.contentOffset.y)
+        }
+        return offsets
+    }
+
+    private func assertOnTheNewestMessage(_ table: UITableView, file: StaticString = #file, line: UInt = #line) {
+        XCTAssertEqual(table.contentOffset.y, -table.adjustedContentInset.top, accuracy: 0.5,
+                       "the feed stopped short of the newest message", file: file, line: line)
+        XCTAssertTrue(table.indexPathsForVisibleRows?.contains(IndexPath(row: 0, section: 0)) ?? false,
+                      "the newest message is not on screen", file: file, line: line)
+    }
+}
+
 /// The group screen's delegate in a test: nothing to open.
 private final class QuietGroupScreenDelegate: ChatGroupControllerDelegate {
     func chatGroupControllerWillAppear(_ controller: ChatGroupController) {}

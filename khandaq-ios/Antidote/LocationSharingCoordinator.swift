@@ -222,6 +222,8 @@ final class LocationSharingCoordinator: NSObject, CLLocationManagerDelegate {
             oneShotChat = nil
             if let payload = payload {
                 chat.sendLocationMessage(payload)
+                // KHANDAQ (sounds, 29.11.2026): the place shared once, as the person asked: message_out.
+                AlertAudioPlayer.shared.playMessageSent()
             }
             else {
                 chat.locationSharingFailed()

@@ -638,11 +638,11 @@ extension OCTManagerMock {
         realm.beginWriteTransaction()
 
         addDemoCall(chat: amina.chat, sender: amina.friend, answered: true, duration: 725, date: yesterdayAt(20, 0))
-        // A voice note as Android and iOS name them; the sound is a short tone of the app, so the
-        // player has a real length to show.
-        let voicePath = Bundle.main.path(forResource: "isotoxin_Calltone", ofType: "aac")
+        // A voice note as Android and iOS name them; the sound is a short tone of the app (3 s, as the
+        // tone it replaced showed), so the player has a real length to show.
+        let voicePath = Bundle.main.path(forResource: KhandaqSound.callIncoming.rawValue, ofType: KhandaqSound.fileExtension)
         addDemoFile(chat: amina.chat, sender: amina.friend, fileName: "voice_7d41c2a9.file.m4a",
-                    size: demoFileSize(at: voicePath, fallback: 60_757), date: minutesAgo(34),
+                    size: demoFileSize(at: voicePath, fallback: 288_092), date: minutesAgo(34),
                     type: .ready, uti: kUTTypeMPEG4Audio as String, path: voicePath)
 
         // Our photo with its caption: the caption is sent right after the file and flagged as its caption.

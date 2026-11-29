@@ -98,7 +98,9 @@ extension ChatGroupInputViewManager: ChatInputViewDelegate {
                 return
             }
             // KHANDAQ (28.11.2026): a voice note recorded with the reply bar open answers that message.
-            self.sendFileAtPath(url.path, replyHeader: self.fileReplyHeaderTaker?())
+            if self.sendFileAtPath(url.path, replyHeader: self.fileReplyHeaderTaker?()) {
+                AlertAudioPlayer.shared.playMessageSent()
+            }
         }
     }
 
@@ -190,6 +192,8 @@ extension ChatGroupInputViewManager: ChatInputViewDelegate {
                 if index == 0 {
                     view.text = ""
                     self.saveEnteredText()
+                    // KHANDAQ (sounds, 29.11.2026): message_out, once for the send (docs/SOUNDS.md, rule 2).
+                    AlertAudioPlayer.shared.playMessageSent()
                 }
                 self.sendParts(parts, from: index + 1, clearing: view)
             }
@@ -270,11 +274,15 @@ extension ChatGroupInputViewManager: UIDocumentPickerDelegate {
         // KHANDAQ (28.11.2026): with the reply bar open the file answers that message.
         let replyHeader = fileReplyHeaderTaker?()
         if isVideoFileURL(url) {
+            // As the preview's videos: the sound goes as the send does, before the video is prepared.
+            AlertAudioPlayer.shared.playMessageSent()
             enqueueVideoSend(from: url, replyHeader: replyHeader)
             return
         }
 
-        sendFileAtPath(url.path, replyHeader: replyHeader)
+        if sendFileAtPath(url.path, replyHeader: replyHeader) {
+            AlertAudioPlayer.shared.playMessageSent()
+        }
     }
 }
 
@@ -328,6 +336,10 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
     }
 
     func sendConfirmedPreviewItems(_ items: [MediaSendPreviewItem], caption: String) {
+        // KHANDAQ (sounds, 29.11.2026): one message_out for the send, as it goes (ChatInputViewManager).
+        if !items.isEmpty {
+            AlertAudioPlayer.shared.playMessageSent()
+        }
         let trimmedCaption = caption.trimmingCharacters(in: .whitespacesAndNewlines)
         // KHANDAQ (28.11.2026): with the reply bar open the first file of the send answers that message.
         let replyHeader = items.isEmpty ? nil : fileReplyHeaderTaker?()
@@ -578,7 +590,11 @@ private extension ChatGroupInputViewManager {
         UIAlertController.showErrorWithMessage(message, retryBlock: retryBlock)
     }
 
-    func sendFileAtPath(_ filePath: String, caption: String = "", replyHeader: String? = nil) {
+    /// True unless the core refused the file on the spot (KHANDAQ sounds, 29.11.2026: it takes it, or refuses it
+    /// inside the call).
+    @discardableResult
+    func sendFileAtPath(_ filePath: String, caption: String = "", replyHeader: String? = nil) -> Bool {
+        var refused = false
         submanagerGroups.sendFile(atPath: filePath, to: chat, moveToUploads: true, replyHeader: replyHeader, successBlock: { [weak self] _ in
             // The file message now exists, so the caption sent here lands right after it and merges
             // into its bubble (reliable for async video, not just synchronous photos).
@@ -589,6 +605,7 @@ private extension ChatGroupInputViewManager {
                 }
             }
         }, failureBlock: { error in
+            refused = true
             DispatchQueue.main.async {
                 guard let error = error as NSError? else {
                     UIAlertController.showErrorWithMessage(String(localized: "group_file_send_failed"), retryBlock: nil)
@@ -609,6 +626,7 @@ private extension ChatGroupInputViewManager {
                 handleErrorWithType(.sendFileToFriend, error: error)
             }
         })
+        return !refused
     }
 
     func isMovieMediaType(_ type: String) -> Bool {

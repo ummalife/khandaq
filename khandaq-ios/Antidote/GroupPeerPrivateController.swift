@@ -575,6 +575,8 @@ extension GroupPeerPrivateController: ChatInputViewDelegate {
                                                 // Realm notification reloads the table.
                                                 if index == 0 {
                                                     self?.chatInputView.text = ""
+                                                    // KHANDAQ (sounds, 29.11.2026): message_out, once for the send.
+                                                    AlertAudioPlayer.shared.playMessageSent()
                                                 }
                                                 DispatchQueue.main.async {
                                                     self?.sendPrivateParts(parts, from: index + 1)

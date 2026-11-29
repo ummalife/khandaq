@@ -1266,6 +1266,8 @@
 "air_settings_group_events_detail" = "谁加入、离开或改了名字";
 "air_settings_preview" = "显示消息内容";
 "air_settings_preview_note" = "消息内容和文件名会显示在锁屏上。关闭后，通知只显示“新消息”。";
+"air_settings_chat_sounds" = "聊天提示音";
+"air_settings_chat_sounds_note" = "在已打开的聊天中发送或收到消息时的提示音";
 "air_settings_transfer_note" = "档案文件包含你的 ID 和联系人。聊天记录留在这台设备上。";
 "air_settings_import_message" = "应用会退出此档案并打开文件中的档案。此档案会留在设备上，之后可以用密码重新登录。";
 "air_settings_import_action" = "选择文件";

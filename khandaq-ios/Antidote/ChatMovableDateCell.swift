@@ -771,7 +771,9 @@ enum MessageForwarder {
         // Saved Messages always available as first option (created on demand).
         alert.addAction(UIAlertAction(title: String(localized: "saved_messages_title"), style: .default) { _ in
             guard let saved = manager.objects.getOrCreateSavedMessagesChat() else { return }
-            forward(message, to: saved, manager: manager)
+            if forward(message, to: saved, manager: manager) {
+                AlertAudioPlayer.shared.playMessageSent()
+            }
         })
 
         let limit = min(chats.count, 25)
@@ -781,7 +783,9 @@ enum MessageForwarder {
                 continue
             }
             alert.addAction(UIAlertAction(title: displayName(for: chat), style: .default) { _ in
-                forward(message, to: chat, manager: manager)
+                if forward(message, to: chat, manager: manager) {
+                    AlertAudioPlayer.shared.playMessageSent()
+                }
             })
         }
         alert.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
@@ -799,7 +803,16 @@ enum MessageForwarder {
         alert.popoverPresentationController?.sourceView = sourceView
         alert.popoverPresentationController?.sourceRect = sourceView.bounds
 
-        let send: (OCTChat) -> Void = { chat in messages.forEach { forward($0, to: chat, manager: manager) } }
+        // KHANDAQ (sounds, 29.11.2026): many messages forwarded at once play one message_out (docs/SOUNDS.md, rule 2).
+        let send: (OCTChat) -> Void = { chat in
+            var handed = false
+            for message in messages {
+                handed = forward(message, to: chat, manager: manager) || handed
+            }
+            if handed {
+                AlertAudioPlayer.shared.playMessageSent()
+            }
+        }
 
         alert.addAction(UIAlertAction(title: String(localized: "saved_messages_title"), style: .default) { _ in
             guard let saved = manager.objects.getOrCreateSavedMessagesChat() else { return }
@@ -844,18 +857,20 @@ enum MessageForwarder {
         return String(localized: "chat_reply_unknown_sender")
     }
 
-    private static func forward(_ message: OCTMessageAbstract, to chat: OCTChat, manager: OCTManager) {
+    /// True when the message went: handed to the core, or kept in Saved Messages (KHANDAQ sounds, 29.11.2026).
+    @discardableResult
+    private static func forward(_ message: OCTMessageAbstract, to chat: OCTChat, manager: OCTManager) -> Bool {
         // KHANDAQ (0.2.57, SPEC-community item 6): a file of Khandaq Community that waits for Accept stays
         // where it is, in a selection too.
         if message.messageFile != nil,
            let source = manager.objects.object(withUniqueIdentifier: message.chatUniqueIdentifier, for: .chat) as? OCTChat,
            KhandaqCommunity.fileHold(of: message, in: source) != .none {
-            return
+            return false
         }
 
         if chat.isSavedMessages {
             saveLocally(message, to: chat, manager: manager)
-            return
+            return true
         }
 
         if let raw = message.messageText?.text, !raw.isEmpty {
@@ -880,20 +895,20 @@ enum MessageForwarder {
             else {
                 manager.chats.sendMessageParts(to: chat, parts: parts, type: .normal, successBlock: nil, failureBlock: nil)
             }
-            return
+            return true
         }
 
         guard let file = message.messageFile,
               let path = file.filePath(),
               FileManager.default.fileExists(atPath: path) else {
-            return
+            return false
         }
 
         // Copy to a temp path so sendFile(moveToUploads:) doesn't move the source message's file away.
         let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent(forwardFileName(for: file, diskPath: path))
         try? FileManager.default.removeItem(at: tempURL)
         guard (try? FileManager.default.copyItem(atPath: path, toPath: tempURL.path)) != nil else {
-            return
+            return false
         }
 
         if chat.isGroup {
@@ -902,6 +917,7 @@ enum MessageForwarder {
         else {
             manager.files.sendFile(atPath: tempURL.path, moveToUploads: true, to: chat) { _ in }
         }
+        return true
     }
 
     /// The messages a forwarded text goes as: the header line, then the body, in parts that each fit one

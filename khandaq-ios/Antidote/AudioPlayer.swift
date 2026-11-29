@@ -5,33 +5,23 @@
 import Foundation
 import AVFoundation
 
+/// KHANDAQ (sounds, 29.11.2026): the call tones of docs/SOUNDS.md, in the call's audio session. They play
+/// in the background too, while the call goes on (rule 5).
 class AudioPlayer {
-    enum Sound: String {
-        case Calltone = "isotoxin_Calltone"
-        case Hangup = "isotoxin_Hangup"
-        case Ringtone = "isotoxin_Ringtone"
-        case RingtoneWhileCall = "isotoxin_RingtoneWhileCall"
-    }
+    fileprivate var players = [KhandaqSound: AVAudioPlayer]()
 
-    var playOnlyIfApplicationIsActive = true
-
-    fileprivate var players = [Sound: AVAudioPlayer]()
-
-    func playSound(_ sound: Sound, loop: Bool) {
-        if playOnlyIfApplicationIsActive && !UIApplication.isActive {
-            return
-        }
-
+    func playSound(_ sound: KhandaqSound, loop: Bool) {
         guard let player = playerForSound(sound) else {
             return
         }
 
-        player.numberOfLoops = loop ? -1 : 1
+        // Loops are whole cycles, silence included: the file repeats as it is. Once is once.
+        player.numberOfLoops = loop ? -1 : 0
         player.currentTime = 0.0
         player.play()
     }
 
-    func isPlayingSound(_ sound: Sound) -> Bool {
+    func isPlayingSound(_ sound: KhandaqSound) -> Bool {
         guard let player = playerForSound(sound) else {
             return false
         }
@@ -47,7 +37,7 @@ class AudioPlayer {
         return !pl.isEmpty
     }
 
-    func stopSound(_ sound: Sound) {
+    func stopSound(_ sound: KhandaqSound) {
         guard let player = playerForSound(sound) else {
             return
         }
@@ -62,12 +52,12 @@ class AudioPlayer {
 }
 
 private extension AudioPlayer {
-    func playerForSound(_ sound: Sound) -> AVAudioPlayer? {
+    func playerForSound(_ sound: KhandaqSound) -> AVAudioPlayer? {
         if let player = players[sound] {
             return player
         }
 
-        guard let path = Bundle.main.path(forResource: sound.rawValue, ofType: "aac") else {
+        guard let path = Bundle.main.path(forResource: sound.rawValue, ofType: KhandaqSound.fileExtension) else {
             return nil
         }
 

@@ -33,6 +33,7 @@
 #include <QResizeEvent>
 #include <QSyntaxHighlighter>
 #include <QTextBlock>
+#include <QTextCursor>
 #include <QTextDocument>
 #include <QUrl>
 #include <QtGlobal>
@@ -211,6 +212,22 @@ constexpr int MESSAGE_EDIT_MIN_HEIGHT = AirTokens::Size::control;
 constexpr int MESSAGE_EDIT_MAX_HEIGHT = AirTokens::Size::composeMax;
 constexpr int MESSAGE_EDIT_VERTICAL_PADDING = AirTokens::Space::s8 + AirTokens::Space::s8 - 1;
 
+/** A char of the field's document as toPlainText() gives it. */
+QChar plainChar(QChar character)
+{
+    switch (character.unicode()) {
+    case 0xFDD0: // the start of a frame
+    case 0xFDD1: // the end of a frame
+    case QChar::ParagraphSeparator:
+    case QChar::LineSeparator:
+        return QLatin1Char('\n');
+    case QChar::Nbsp:
+        return QLatin1Char(' ');
+    default:
+        return character;
+    }
+}
+
 } // namespace
 
 ChatTextEdit::ChatTextEdit(QWidget* parent)
@@ -298,6 +315,31 @@ void ChatTextEdit::setLastMessage(QString lm)
 void ChatTextEdit::setEditLastHandler(std::function<bool()> handler)
 {
     editLast = std::move(handler);
+}
+
+bool ChatTextEdit::isBlank() const
+{
+    const QTextDocument* const doc = document();
+    // The last position holds the paragraph separator that ends every document.
+    const int end = doc->characterCount() - 1;
+    for (int position = 0; position < end; ++position) {
+        if (!plainChar(doc->characterAt(position)).isSpace()) {
+            return false;
+        }
+    }
+    return true;
+}
+
+QString ChatTextEdit::textStart(int length) const
+{
+    QTextCursor cursor(document());
+    cursor.setPosition(qBound(0, length, document()->characterCount() - 1),
+                       QTextCursor::KeepAnchor);
+    QString start = cursor.selectedText();
+    for (QChar& character : start) {
+        character = plainChar(character);
+    }
+    return start;
 }
 
 void ChatTextEdit::retranslateUi()

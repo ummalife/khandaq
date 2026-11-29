@@ -28,6 +28,7 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTextBlock>
+#include <QTextCursor>
 #include <QTextLayout>
 #include <QUrl>
 #include <QtTest/QtTest>
@@ -93,6 +94,7 @@ private slots:
     void aTextIsFilesOnlyWhenEveryLineNamesOne();
     void aFileCopiedInAFileManagerIsSent();
     void aLongTextIsPastedWholeAndTypingOnStaysQuick();
+    void theStartOfTheFieldReadsAsItsWholeTextDoes();
 };
 
 /**
@@ -384,6 +386,39 @@ void TestChatTextEdit::aLongTextIsPastedWholeAndTypingOnStaysQuick()
     const QString times =
         QStringLiteral("paste %1 ms, ten letters %2 ms").arg(pasteMs).arg(typingMs);
     QVERIFY2(typingMs <= qMax<qint64>(pasteMs, 50), qPrintable(times));
+}
+
+/**
+ * @brief KHANDAQ (parity 28.11.2026): what the handlers of each key read of the field without all
+ * of it: its start, as toPlainText() gives it, with the separators of lines and paragraphs as line
+ * breaks and a no-break space as a space, and whether it holds anything but white space.
+ */
+void TestChatTextEdit::theStartOfTheFieldReadsAsItsWholeTextDoes()
+{
+    ChatTextEdit edit;
+    QVERIFY(edit.isBlank());
+    QCOMPARE(edit.textStart(10), QString());
+    for (const QString& blank : {QStringLiteral("   "), QStringLiteral(" \n\t \n"),
+                                 QStringLiteral("\u00A0\u3000"), QStringLiteral("\u2028")}) {
+        edit.setPlainText(blank);
+        QVERIFY2(edit.isBlank(), blank.toUtf8().toHex().constData());
+        QVERIFY(edit.toPlainText().trimmed().isEmpty());
+    }
+    edit.setPlainText(QStringLiteral("  \n a"));
+    QVERIFY(!edit.isBlank());
+
+    edit.setPlainText(QStringLiteral("Salam,\u00A0brother\nsee you \U0001F600 at five\n\nок"));
+    // A line break of its own within a paragraph, as Shift+Enter puts it.
+    QTextCursor cursor = edit.textCursor();
+    cursor.movePosition(QTextCursor::End);
+    cursor.insertText(QString(QChar::LineSeparator) + QStringLiteral("last"));
+    const QString whole = edit.toPlainText();
+    QVERIFY(whole.contains(QLatin1Char('\n')));
+    QVERIFY(!whole.contains(QChar::LineSeparator));
+    for (int length = 0; length <= whole.size() + 3; ++length) {
+        QCOMPARE(edit.textStart(length), whole.left(length));
+    }
+    QVERIFY(!edit.isBlank());
 }
 
 int main(int argc, char* argv[])

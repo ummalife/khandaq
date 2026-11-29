@@ -4193,6 +4193,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>изменено</translation>
     </message>
     <message>
+        <source>Read more</source>
+        <comment>under a long message that shows only its start; shows the whole message; as air_entry_read_more on the phones</comment>
+        <translation>Читать полностью</translation>
+    </message>
+    <message>
         <source>Unknown</source>
         <comment>in the quote of a reply, in place of the name when the reply does not say who wrote the quoted message; as chat_reply_unknown_sender on the phones</comment>
         <translation>Неизвестно</translation>

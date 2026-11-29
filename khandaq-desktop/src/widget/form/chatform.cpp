@@ -372,8 +372,7 @@ void ChatForm::setAir(AirSource* source, AirLocal* local)
             // KHANDAQ (28.11.2026): the words of an edit are no draft; the draft comes back with
             // the field once the edit ends (GenericChatForm::endEdit).
             if (airSource && !isEditing()) {
-                airSource->setDraft(AirSource::friendEntryId(f->getPublicKey()),
-                                    msgEdit->toPlainText());
+                airSource->setDraft(AirSource::friendEntryId(f->getPublicKey()), draftText());
             }
         });
     }
@@ -477,7 +476,8 @@ void ChatForm::refreshCounter()
 {
     // The room left once a tenth of a message remains; past the limit the text goes in parts. The
     // quote or the header of a reply goes in front of the words and takes room too.
-    const int bytes = outgoingText().toUtf8().size();
+    // KHANDAQ (parity 28.11.2026): counted, not encoded, at each key.
+    const int bytes = Air::utf8Length(outgoingText());
     // KHANDAQ (28.11.2026): an edit goes whole in one packet (Air::editTextLimitBytes).
     const int limit =
         isEditing() ? Air::editTextLimitBytes : static_cast<int>(core.getMaxMessageSize());
@@ -768,7 +768,8 @@ void ChatForm::onTextEditChanged()
 
         return;
     }
-    bool isTypingNow = !msgEdit->toPlainText().trimmed().isEmpty();
+    // KHANDAQ (parity 28.11.2026): from the start of the field to its first word, not all of it.
+    bool isTypingNow = !msgEdit->isBlank();
     if (isTyping != isTypingNow) {
         core.sendTyping(f->getId(), isTypingNow);
         if (isTypingNow) {

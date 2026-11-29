@@ -586,6 +586,7 @@ void ChatWidget::mousePressEvent(QMouseEvent* ev)
         authorPressed = authorNameAt(mapToScene(ev->pos()), pressedAuthor);
         pressedMention = mentionAt(mapToScene(ev->pos()));
         quotePressed = quoteAt(mapToScene(ev->pos()), pressedQuote);
+        pressedMore = readMoreAt(mapToScene(ev->pos()));
     } else {
         // KHANDAQ (0.2.58): only left clicks add up to a double or a triple click. A right click
         // opens the chat menu, which takes the release, so the multi-click timer never restarted
@@ -616,6 +617,22 @@ void ChatWidget::mouseReleaseEvent(QMouseEvent* ev)
     selectionScrollDir = AutoScrollDirection::NoDirection;
 
     multiClickTimer->start();
+
+    // KHANDAQ (parity 28.11.2026): a press and a release on the words of the same Read more show
+    // the whole text, once this event is done: the whole words replace the text of the entry.
+    if (ev->button() == Qt::LeftButton && !pressedMore.expired()) {
+        const ChatLine::Ptr line = pressedMore.lock();
+        pressedMore.reset();
+        if (selectionMode == SelectionMode::None && readMoreAt(mapToScene(ev->pos())) == line) {
+            const std::weak_ptr<ChatLine> weak = line;
+            QTimer::singleShot(0, this, [this, weak] {
+                if (const ChatLine::Ptr shown = weak.lock()) {
+                    showWholeText(shown);
+                }
+            });
+            return;
+        }
+    }
 
     // KHANDAQ (26.11.2026): so does a press and a release on the same mention, under the pointer.
     if (ev->button() == Qt::LeftButton && !pressedMention.isEmpty()) {
@@ -1087,6 +1104,15 @@ QString ChatWidget::mentionAt(QPointF scenePos) const
     return Air::mentionLinkKey(text->anchorAt(scenePos));
 }
 
+ChatLine::Ptr ChatWidget::readMoreAt(QPointF scenePos) const
+{
+    const auto* const more = qobject_cast<const AirReadMore*>(getContentFromPos(scenePos));
+    if (!more || !more->textRect().contains(more->mapFromScene(scenePos))) {
+        return ChatLine::Ptr();
+    }
+    return findLineByPosY(scenePos.y());
+}
+
 bool ChatWidget::authorNameAt(QPointF scenePos, ChatLogIdx& idx, QRectF* name) const
 {
     if (!groupChat) {
@@ -1308,12 +1334,26 @@ void ChatWidget::handleSearchResult(SearchResult result, SearchDirection directi
             return;
 
         auto msg = (*chatLineStorage)[searchPos.logIdx];
+        // KHANDAQ (parity 28.11.2026): a match past the start of a long text shows all of it.
+        const auto* const entry = static_cast<const ChatMessage*>(msg.get());
+        if (entry->showsTextStart()
+            && result.start + result.len > static_cast<size_t>(entry->textStartEnd())) {
+            showWholeText(msg);
+        }
         scrollToLine(msg);
 
         // KHANDAQ (28.11.2026): a place is a card, not a text: the search brings it into view.
         auto text = qobject_cast<Text*>(msg->getContent(1));
         if (text) {
             text->selectText(result.exp, std::make_pair(result.start, result.len));
+            // KHANDAQ (parity 28.11.2026): a match deep in a long text comes into view, a third
+            // of the way down, not only the start of its entry.
+            const qreal matchTop = text->sceneBoundingRect().top()
+                                   + text->lineTopAt(static_cast<int>(result.start));
+            const qreal third = viewport()->height() / 3.0;
+            if (matchTop - third > msg->sceneBoundingRect().top()) {
+                verticalScrollBar()->setValue(qRound(matchTop - third));
+            }
         }
     };
 
@@ -2329,6 +2369,22 @@ void ChatWidget::layoutResizedLines()
     checkVisibility();
     updateTypingNotification();
     updateMultiSelectionRect();
+}
+
+bool ChatWidget::showWholeText(const ChatLine::Ptr& line)
+{
+    const auto found = chatLineStorage->find(line);
+    if (found == chatLineStorage->end()
+        || !static_cast<ChatMessage*>(line.get())->showWholeText(smileyPack)) {
+        return false;
+    }
+    layout(static_cast<int>(found - chatLineStorage->begin()),
+           static_cast<int>(chatLineStorage->size()), useableWidth());
+    updateSceneRect();
+    checkVisibility();
+    updateTypingNotification();
+    updateMultiSelectionRect();
+    return true;
 }
 
 void ChatWidget::renderFile(const ChatMessage::AirLook& look, ToxFile file, QDateTime timestamp,

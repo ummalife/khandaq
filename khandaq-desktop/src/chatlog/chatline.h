@@ -158,6 +158,12 @@ protected:
      */
     void setGlow(int alpha);
     int glowAlpha() const;
+    /**
+     * KHANDAQ (parity 28.11.2026, Android #247): Read more under the text and its meta, above the
+     * notes, while the text shows only its start (AirReadMore); -1 for an entry without it.
+     */
+    void setMorePart(int more);
+    ChatLineContent* morePart() const;
     void updateBBox();
     void layoutAir(QPointF scenePos);
     void visibilityChanged(bool visible);
@@ -176,6 +182,7 @@ private:
     int quoteColumn = -1;
     int notesColumn = -1;
     int privateColumn = -1;
+    int moreColumn = -1;
     /** The ground of a private entry; null for any other line. */
     QGraphicsRectItem* ground = nullptr;
     /** The glow of setGlow; null while it has none. */

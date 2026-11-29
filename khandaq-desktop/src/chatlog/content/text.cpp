@@ -348,6 +348,20 @@ bool Text::lastTextLine(QRectF* box, qreal* baseline) const
     return true;
 }
 
+qreal Text::lineTopAt(int position) const
+{
+    if (!doc) {
+        return 0.0;
+    }
+    const QTextBlock block = doc->findBlock(position);
+    const QTextLayout* const blockLayout = block.isValid() ? block.layout() : nullptr;
+    if (!blockLayout) {
+        return 0.0;
+    }
+    const QTextLine line = blockLayout->lineForTextPosition(position - block.position());
+    return blockLayout->position().y() + (line.isValid() ? line.y() : 0.0);
+}
+
 void Text::mousePressEvent(QGraphicsSceneMouseEvent* event)
 {
     if (event->button() == Qt::LeftButton)

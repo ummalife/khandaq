@@ -278,14 +278,35 @@ Delivery seenDelivery(Delivery delivery, bool seen)
 
 QString draftWords(const QString& draft)
 {
-    // Lines and runs of spaces become one space, as in a message's preview.
-    QString words = draft.simplified();
-    if (words.size() > draftWordsLimit) {
-        int end = draftWordsLimit;
-        if (words.at(end - 1).isHighSurrogate()) {
-            --end;
+    // Lines and runs of spaces become one space, as in a message's preview (QString::simplified).
+    // KHANDAQ (parity 28.11.2026, Android #276): read only as far as the row goes, as the field
+    // asks at each key: a long text was simplified whole at each one.
+    QString words;
+    words.reserve(std::min(draft.size(), draftWordsLimit));
+    bool space = false;
+    int at = 0;
+    for (; at < draft.size() && words.size() < draftWordsLimit; ++at) {
+        const QChar character = draft.at(at);
+        if (character.isSpace()) {
+            space = !words.isEmpty();
+            continue;
         }
-        words.truncate(end);
+        if (space) {
+            words.append(QLatin1Char(' '));
+            space = false;
+            if (words.size() == draftWordsLimit) {
+                break;
+            }
+        }
+        words.append(character);
+    }
+    // Words go on past the limit: a character in two code units is not cut between them.
+    if (words.size() == draftWordsLimit && words.at(draftWordsLimit - 1).isHighSurrogate()) {
+        const auto more = std::find_if(draft.cbegin() + at, draft.cend(),
+                                       [](QChar character) { return !character.isSpace(); });
+        if (more != draft.cend()) {
+            words.chop(1);
+        }
     }
     return words;
 }

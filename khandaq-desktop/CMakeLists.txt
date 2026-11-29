@@ -336,6 +336,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airlocalstore.h
   src/model/air/airlocation.cpp
   src/model/air/airlocation.h
+  src/model/air/airlongtext.cpp
+  src/model/air/airlongtext.h
   src/model/air/airmessagemarks.cpp
   src/model/air/airmessagemarks.h
   src/model/air/airmedia.cpp

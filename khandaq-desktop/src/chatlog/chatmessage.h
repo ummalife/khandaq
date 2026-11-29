@@ -148,6 +148,21 @@ public:
     /** Shows the marks of an entry anew; returns whether it may have changed its height. */
     bool updateMarks(const Air::EntryMarks& marks);
     /**
+     * KHANDAQ (parity 28.11.2026, Android #247): whether the entry shows only the start of its
+     * words, which are longer than Air::longTextMaxChars, with Read more under it.
+     */
+    bool showsTextStart() const;
+    /**
+     * Where the start the entry shows ends in its words, as Air::entryWords has them; -1 while it
+     * shows them whole.
+     */
+    int textStartEnd() const;
+    /**
+     * Shows the whole of the words of an entry that shows their start, as Read more asks; an edit
+     * keeps them whole then. Returns whether it did: the entry is taller then.
+     */
+    bool showWholeText(SmileyPack& smileyPack);
+    /**
      * KHANDAQ (28.11.2026): the quote over a file entry as the reply it was sent as reads
      * (ToxFile::replyHeader): one that came after the file shows. Returns whether the entry may
      * have changed its height.
@@ -186,11 +201,14 @@ private:
      * The text of a message entry, content 1: the words rawMessage shows (AirStrings::messageWords),
      * sender signs an action. KHANDAQ (26.11.2026): each @handle its mention block names stands out
      * as a link to the member (Air::mentionLink). KHANDAQ (28.11.2026): a place a phone shared is
-     * its card, its map and its coordinates (AirLocationCard).
+     * its card, its map and its coordinates (AirLocationCard). KHANDAQ (parity 28.11.2026, Android
+     * #247): of words longer than Air::longTextMaxChars only their start (Air::longTextHead) and
+     * Read more under it, unless whole; startEnd is where that start ends, -1 for whole words.
      */
     static ChatLineContent* createBody(const QString& rawMessage, const QString& sender,
-                                       MessageType type, DocumentCache& documentCache,
-                                       SmileyPack& smileyPack, Settings& settings, Style& style);
+                                       MessageType type, bool whole, int& startEnd,
+                                       DocumentCache& documentCache, SmileyPack& smileyPack,
+                                       Settings& settings, Style& style);
 
 
     bool action = false;
@@ -202,6 +220,10 @@ private:
     MessageType messageType = NORMAL;
     /** A message, whose author may change it: its time says "edited" then. A file is not. */
     bool editable = false;
+    /** KHANDAQ (parity 28.11.2026): where the start of the words shown ends; -1 for all of them. */
+    int startEnd = -1;
+    /** Read more asked for the whole words: the entry shows them so from then on. */
+    bool wholeText = false;
     DocumentCache& documentCache;
     Settings& settings;
     Style& style;

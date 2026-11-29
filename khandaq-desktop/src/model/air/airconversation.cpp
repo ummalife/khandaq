@@ -262,6 +262,29 @@ ComposeRoom composeRoom(int byteCount, int limitBytes)
     return room;
 }
 
+int utf8Length(const QString& text)
+{
+    int bytes = 0;
+    const int size = text.size();
+    for (int i = 0; i < size; ++i) {
+        const ushort unit = text.at(i).unicode();
+        if (unit < 0x80) {
+            bytes += 1;
+        } else if (unit < 0x800) {
+            bytes += 2;
+        } else if (!QChar::isSurrogate(unit)) {
+            bytes += 3;
+        } else if (QChar::isHighSurrogate(unit) && i + 1 < size && text.at(i + 1).isLowSurrogate()) {
+            bytes += 4;
+            ++i;
+        } else {
+            // A lone surrogate: toUtf8() puts a question mark in its place.
+            bytes += 1;
+        }
+    }
+    return bytes;
+}
+
 QStringList keyGroups(const QString& key, int size)
 {
     QString characters;

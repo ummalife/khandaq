@@ -41,9 +41,9 @@ import static org.junit.Assert.assertTrue;
 @Config(sdk = 34)
 public class GroupInviteMembersTest
 {
-    /** The contract's vector: the group of 32 bytes 0B, the key of 32 bytes 16. */
-    private static final String GROUP = repeat("0b", 32);
-    private static final String MEMBER = repeat("16", 32);
+    /** The contract's vector: the group of 32 bytes 0x11, the key of 32 bytes 0x22. */
+    private static final String GROUP = repeat("11", 32);
+    private static final String MEMBER = repeat("22", 32);
     /** Our own key in GROUP. */
     private static final String OWN = repeat("33", 32);
     private static final String GROUP_TWO = repeat("2a", 32);
@@ -106,7 +106,7 @@ public class GroupInviteMembersTest
         assertEquals(162, GroupInviteMembers.PKT_INVITE_MEMBER);
         assertEquals(69, GroupInviteMembers.LENGTH);
         assertEquals(69, packet.length);
-        // Every byte of the vector: A2 4B 51 01 02, 32 x 0B, 32 x 16.
+        // Every byte of the vector: A2 4B 51 01 02, 32 x 11, 32 x 22.
         assertEquals((byte) 0xA2, packet[0]);
         assertEquals((byte) 0x4B, packet[1]);
         assertEquals((byte) 0x51, packet[2]);
@@ -114,11 +114,11 @@ public class GroupInviteMembersTest
         assertEquals((byte) 0x02, packet[4]);
         for (int i = 5; i < 37; i++)
         {
-            assertEquals("byte " + i, (byte) 0x0B, packet[i]);
+            assertEquals("byte " + i, (byte) 0x11, packet[i]);
         }
         for (int i = 37; i < 69; i++)
         {
-            assertEquals("byte " + i, (byte) 0x16, packet[i]);
+            assertEquals("byte " + i, (byte) 0x22, packet[i]);
         }
         final byte[] expected = new byte[69];
         expected[0] = (byte) 0xA2;
@@ -126,8 +126,8 @@ public class GroupInviteMembersTest
         expected[2] = 0x51;
         expected[3] = 0x01;
         expected[4] = 0x02;
-        Arrays.fill(expected, 5, 37, (byte) 0x0B);
-        Arrays.fill(expected, 37, 69, (byte) 0x16);
+        Arrays.fill(expected, 5, 37, (byte) 0x11);
+        Arrays.fill(expected, 37, 69, (byte) 0x22);
         assertArrayEquals(expected, packet);
         // Hex in either case is the same group and key.
         assertArrayEquals(expected, GroupInviteMembers.build(GroupInviteMembers.WHY_ALREADY_IN,

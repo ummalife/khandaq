@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import AVFoundation
+import AVKit
 import MobileCoreServices
 import Photos
 import PhotosUI
@@ -49,7 +50,9 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
     private let addButton = UIButton(type: .system)
     private let counterLabel = UILabel()
     private let imageView = UIImageView()
-    private let playIconView = UILabel()
+    /// KHANDAQ (inbox #58): plays the video shown in the player screen of the app, as the gallery does, so it can
+    /// be watched before it is sent. The play mark over the first frame was a picture that took no tap.
+    private let playButton = UIButton(type: .system)
     private let captionField = UITextView()
     /// KHANDAQ (tester 8264): the pencil by the caption, in place of the smiley that only opened the keyboard
     /// (whose own emoji key stays): its menu crops and rotates a photo (TOCropViewController, parity with
@@ -94,13 +97,15 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
         imageView.isUserInteractionEnabled = true
 
         // The marks on this screen are icons, not text glyphs (redesign stage 3: no arrows, check marks
-        // or triangles typed into the interface).
-        let play = NSTextAttachment()
-        play.image = UIImage(systemName: "play.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 40, weight: .bold))?
-            .withTintColor(UIColor.white.withAlphaComponent(0.92), renderingMode: .alwaysOriginal)
-        playIconView.attributedText = NSAttributedString(attachment: play)
-        playIconView.textAlignment = .center
-        playIconView.isHidden = true
+        // or triangles typed into the interface). The play button is the gallery's (MediaPageCell).
+        playButton.setImage(UIImage(systemName: "play.fill",
+                                    withConfiguration: UIImage.SymbolConfiguration(pointSize: 30, weight: .bold)), for: .normal)
+        playButton.tintColor = .white
+        playButton.accessibilityLabel = String(localized: "air_media_play_video")
+        playButton.accessibilityIdentifier = "media.preview.play"
+        playButton.backgroundColor = UIColor.black.withAlphaComponent(0.4)
+        playButton.layer.cornerRadius = 36
+        playButton.isHidden = true
 
         // "Backward" turns with the layout in Arabic; a typed angle mark had no name for VoiceOver.
         closeButton.setImage(UIImage(systemName: "chevron.backward",
@@ -167,7 +172,7 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
         sendButton.layer.cornerRadius = 24
 
         view.addSubview(imageView)
-        view.addSubview(playIconView)
+        view.addSubview(playButton)
         view.addSubview(closeButton)
         view.addSubview(addButton)
         view.addSubview(counterLabel)
@@ -249,7 +254,7 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
             make.bottom.equalTo(bottomBar.snp.top)
         }
 
-        playIconView.snp.makeConstraints { make in
+        playButton.snp.makeConstraints { make in
             make.center.equalTo(imageView)
             make.width.height.equalTo(72)
         }
@@ -259,6 +264,31 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
         closeButton.addTarget(self, action: #selector(cancelTapped), for: .touchUpInside)
         sendButton.addTarget(self, action: #selector(sendTapped), for: .touchUpInside)
         addButton.addTarget(self, action: #selector(addMoreTapped), for: .touchUpInside)
+        playButton.addTarget(self, action: #selector(playTapped), for: .touchUpInside)
+    }
+
+    /// KHANDAQ (inbox #58): the video shown, in the player screen of the app with its controls (pause, the time bar,
+    /// the sound), as the gallery plays one (tester 8263); its close comes back here. Nil for a photo, or a video
+    /// whose copy is not on the disk.
+    private func makeVideoPlayer() -> AVPlayerViewController? {
+        guard items.indices.contains(currentIndex), case .video(let url, _) = items[currentIndex],
+              FileManager.default.fileExists(atPath: url.path) else {
+            return nil
+        }
+        let controller = AVPlayerViewController()
+        controller.player = AVPlayer(url: url)
+        controller.modalPresentationStyle = .fullScreen
+        return controller
+    }
+
+    @objc private func playTapped() {
+        guard presentedViewController == nil, let controller = makeVideoPlayer() else {
+            return
+        }
+        dismissKeyboard()
+        present(controller, animated: true) {
+            controller.player?.play()
+        }
     }
 
     /// KHANDAQ (tester 8264): what the pencil offers for a photo.
@@ -389,10 +419,10 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
         switch items[index] {
         case .image(let image, _):
             imageView.image = image
-            playIconView.isHidden = true
+            playButton.isHidden = true
             editButton.isEnabled = true
         case .video(let url, _):
-            playIconView.isHidden = false
+            playButton.isHidden = false
             editButton.isEnabled = false
             imageView.image = nil
             Self.previewQueue.async {

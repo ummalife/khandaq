@@ -319,6 +319,80 @@ class ChatFileEntryActivationTests: CellSnapshotTest {
         }
         XCTAssertEqual(opened, 0, "a file that is not here yet opened")
     }
+
+    /// KHANDAQ (inbox #59, #60): Pause, Resume, Cancel and Send again under a video on its way have their tap. They
+    /// are controls of their own kind (AirQuietButton), which UIKit does not keep from a tap recognizer of the row
+    /// as it keeps a UIButton: the tap of the row took their touch and cancelled it in the control, so they did
+    /// nothing. A touch on the rest of the row is still the row's.
+    func testTheActionsUnderAFileHaveTheirTap() throws {
+        let cases: [(state: ChatGenericFileCellModel.State, actions: [AirFileAction], handles: [String])] = [
+            (.loading, [.pause, .cancel], ["pause", "cancel"]),
+            (.paused, [.resume, .cancel], ["pause", "cancel"]),
+            (.waitingConfirmation, [.cancel], ["cancel"]),
+            (.cancelled, [.retry], ["retry"]),
+        ]
+        for entry in cases {
+            var performed: [String] = []
+            let model = fileEntry(ChatOutgoingFileCellModel(), state: entry.state, name: "clip.mp4", bytes: 28_800_000,
+                                  uti: "public.mpeg-4")
+            model.previewSize = CGSize(width: 1280, height: 720)
+            model.cancelHandle = {
+                performed.append("cancel")
+            }
+            model.pauseOrResumeHandle = {
+                performed.append("pause")
+            }
+            model.retryHandle = {
+                performed.append("retry")
+            }
+            let cell = ChatOutgoingFileCell()
+            cell.setupWithTheme(theme, model: model)
+            layoutAsTheLogDoes(cell)
+            XCTAssertFalse(cell.fileRow.isHidden, "\(entry.state): the video shows no transfer under it")
+
+            let rowTap = try XCTUnwrap((cell.fileRow.gestureRecognizers ?? []).compactMap { $0 as? UITapGestureRecognizer }.first,
+                                       "\(entry.state): the row has no tap of its own")
+            for action in entry.actions {
+                let identifier = "air.file.\(AirFileRowView.identifier(for: action))"
+                let control = try XCTUnwrap(ChatFileEntryActivationTests.control(identifiedBy: identifier, in: cell.fileRow),
+                                            "\(entry.state): no \(identifier)")
+                for touched in [control] + control.subviews {
+                    XCTAssertEqual(rowTap.delegate?.gestureRecognizer?(rowTap, shouldReceive: TouchOnView(touched)), false,
+                                   "\(entry.state): the tap of the row takes the touch of \(identifier)")
+                }
+                control.sendActions(for: .touchUpInside)
+            }
+            XCTAssertEqual(performed, entry.handles, "\(entry.state): the actions did not reach the transfer")
+            XCTAssertNotEqual(rowTap.delegate?.gestureRecognizer?(rowTap, shouldReceive: TouchOnView(cell.fileRow)), false,
+                              "\(entry.state): the row takes no touch of its own")
+        }
+    }
+
+    private static func control(identifiedBy identifier: String, in view: UIView) -> UIControl? {
+        for subview in view.subviews {
+            if let found = subview as? UIControl, found.accessibilityIdentifier == identifier {
+                return found
+            }
+            if let found = control(identifiedBy: identifier, in: subview) {
+                return found
+            }
+        }
+        return nil
+    }
+}
+
+/// A touch on the given view, to ask the delegate of a recognizer whether the recognizer takes it.
+private final class TouchOnView: UITouch {
+    private let touched: UIView
+
+    init(_ touched: UIView) {
+        self.touched = touched
+        super.init()
+    }
+
+    override var view: UIView? {
+        return touched
+    }
 }
 
 /**

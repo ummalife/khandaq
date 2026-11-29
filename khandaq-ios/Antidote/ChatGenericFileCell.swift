@@ -35,6 +35,8 @@ class ChatGenericFileCell: ChatMovableDateCell {
     private let videoBadge = UIView()
     private let videoBadgeLabel = UILabel()
     private lazy var summaryElement = ChatFileEntryElement(cell: self)
+    /// The delegate of the tap of the file row (the recognizer keeps its delegate weakly).
+    private let fileRowTapFilter = ChatFileRowTapFilter()
     private var fileModel: ChatGenericFileCellModel?
     private var personName: String?
     private var personOnline = true
@@ -256,9 +258,13 @@ class ChatGenericFileCell: ChatMovableDateCell {
         }
         // A file without a preview opens with a tap on its row, as a photo does with a tap on its preview
         // (0.2.61): the row had only the buttons of the transfer, so a file that was here opened nothing.
-        // A button of the row keeps its own tap: UIKit gives it to the control, not to this recognizer.
-        fileRow.addGestureRecognizer(
-            UITapGestureRecognizer(target: self, action: #selector(ChatGenericFileCell.fileRowTapped)))
+        // KHANDAQ (inbox #59, #60): UIKit keeps the tap of a UIButton from a tap recognizer of a view above it, but
+        // not the tap of a control of another kind, such as the actions of this row (AirQuietButton): the recognizer
+        // took their tap and cancelled the touch in the control, so Pause, Cancel and Send again did nothing. It
+        // takes no touch on a control now (ChatFileRowTapFilter).
+        let rowTap = UITapGestureRecognizer(target: self, action: #selector(ChatGenericFileCell.fileRowTapped))
+        rowTap.delegate = fileRowTapFilter
+        fileRow.addGestureRecognizer(rowTap)
 
         voiceMessageView = ChatVoiceMessageView()
         voiceMessageView.isHidden = true
@@ -605,6 +611,22 @@ extension ChatGenericFileCell {
         let target: UIView = previewHolder.isHidden ? body : loadingView
         let frame = window.convert(target.convert(target.bounds, to: nil), to: window.screen.coordinateSpace)
         return CGPoint(x: frame.midX, y: frame.midY)
+    }
+}
+
+/// KHANDAQ (inbox #59, #60): the tap of a file row takes no touch that lands on a control of the row (an action
+/// of the transfer), so the control has its tap. A touch elsewhere on the row still opens the file, and a long
+/// press on the message still opens its menu.
+private final class ChatFileRowTapFilter: NSObject, UIGestureRecognizerDelegate {
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        var view = touch.view
+        while let current = view, current !== gestureRecognizer.view {
+            if current is UIControl {
+                return false
+            }
+            view = current.superview
+        }
+        return true
     }
 }
 

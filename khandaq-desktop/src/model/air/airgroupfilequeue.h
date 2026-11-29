@@ -69,17 +69,25 @@ public:
     /**
      * A file to send into the group, after the files the group waits for. A group that had none
      * starts level with the one that has cost the least, not ahead of all the others.
+     * KHANDAQ (29.11.2026): onePacket, a file that goes whole in a single packet (pkt 0x11) in
+     * the turn of its BEGIN: it has no chunks, and it is done once that packet went.
      */
-    void add(int group, const QByteArray& fileId, qint64 size);
+    void add(int group, const QByteArray& fileId, qint64 size, bool onePacket = false);
     /**
      * How long a group may have nobody to send to before its files are said not sent. A member
      * that drops off stays a peer for toxcore until GC_CONFIRMED_PEER_TIMEOUT (58 s) passes
      * without a word from it, so a group looks empty about a minute after the last member went.
-     * Two minutes more let a member whose link went for a while (a laptop that slept, a phone
-     * between networks) come back for the file. Past them the conversation says the file was not
-     * sent, rather than show it going to nobody while the group's next files wait behind it.
+     * KHANDAQ (29.11.2026, owner: the files sent from the desktop did not reach the phones of a
+     * group): it was two minutes, for a member whose link went for a while. But a phone is away
+     * most of the time: the iOS app stops 25 s after it leaves the screen (its background task in
+     * AppDelegate), and the phone comes back when its owner opens the app or a push wakes it, and
+     * this device sends no push (docs/PUSH_PREVIEWS.md). The phones keep their own files for a
+     * member as long as they run, and after a restart too (Android NgcOutgoingFileWaits, iOS
+     * groupPendingSend), and the texts of this device wait as long as it runs
+     * (GroupMessageDispatcher). A file waits a day now: it goes when a member comes, and only one
+     * whose group had nobody all that day is not sent.
      */
-    static constexpr qint64 aloneLimitMs = 2 * 60 * 1000;
+    static constexpr qint64 aloneLimitMs = qint64{24} * 60 * 60 * 1000;
     /**
      * A receiver drops a file whose next packet does not come within a minute of the one before
      * (NGC_ASSEMBLY_STALL_MS in core.cpp; iOS has the same minute), and the sender cannot tell.
@@ -159,6 +167,8 @@ private:
         int group = -1;
         qint64 size = 0;
         int chunks = 0;
+        /** KHANDAQ (29.11.2026): the whole file goes in the packet of its BEGIN's turn (add). */
+        bool onePacket = false;
         /** The packet to send: -1, the BEGIN, then the chunks. */
         int next = -1;
         /** When its last packet went. */

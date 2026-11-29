@@ -24,6 +24,7 @@
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmodel.h"
 
+#include <QCryptographicHash>
 #include <QDateTime>
 #include <QSignalSpy>
 #include <QStandardPaths>
@@ -129,7 +130,8 @@ private slots:
     void aFileOfSeveralChunksIsQueuedForTheLoop();
     void aGroupThatIsNotConnectedRefusesTheFile();
     void aFileThatWaitsForAnotherIsRefusedOnceTheGroupIsNotConnected();
-    void aFileOfOnePacketGoesAtOnce();
+    void aFileOfOnePacketWaitsForAMember();
+    void theFilesOfOursGoAsThePhonesReadThem();
     void aFileThatCannotBeReadIsRefused();
     void aChunkedFileThatComesPrivatelyArrives();
     void aChunkedFileThatComesBothWaysArrivesOnce();
@@ -242,6 +244,14 @@ void TestCoreGroupFile::aGroupThatIsNotConnectedRefusesTheFile()
     // Nothing of it waits either: the next file is refused the same.
     QVERIFY(!core->sendGroupFileFromPath(group, QStringLiteral("refused.bin"), path));
     QCOMPARE(started.count(), 0);
+
+    // KHANDAQ (29.11.2026): and a file of one packet, which waits only for a member of a group
+    // that takes it.
+    const QString note = writeFile(QStringLiteral("note.txt"), 100);
+    QVERIFY(!core->sendGroupFileFromPath(group, QStringLiteral("note.txt"), note));
+    QVERIFY(!core->sendGroupFile(group, QStringLiteral("note.txt"), note, fileBytes(100)));
+    QCOMPARE(started.count(), 0);
+    QCOMPARE(sent.count(), 0);
 }
 
 void TestCoreGroupFile::aFileThatWaitsForAnotherIsRefusedOnceTheGroupIsNotConnected()
@@ -267,21 +277,94 @@ void TestCoreGroupFile::aFileThatWaitsForAnotherIsRefusedOnceTheGroupIsNotConnec
     QCOMPARE(started.count(), 2);
 }
 
-void TestCoreGroupFile::aFileOfOnePacketGoesAtOnce()
+void TestCoreGroupFile::aFileOfOnePacketWaitsForAMember()
 {
+    // KHANDAQ (29.11.2026, owner: the files sent from the desktop did not reach the phones of a
+    // group): nobody else is in a group founded here, and toxcore would take the packet for
+    // nobody and say it went. A file of one packet waits for a member then, as one of more
+    // packets does: chosen by its path or handed over whole by the window.
     ToxCorePtr core = makeCore();
     QVERIFY(core);
     const int group = core->createGroup(QStringLiteral("Files"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
     QVERIFY(group >= 0);
-    const QString path =
-        writeFile(QStringLiteral("note.txt"), static_cast<qint64>(NGC_SINGLE_PKT_MAX_FILESIZE));
+    const qint64 size = static_cast<qint64>(NGC_SINGLE_PKT_MAX_FILESIZE);
+    const QString note = writeFile(QStringLiteral("note.txt"), size);
+    const QString voice = writeFile(QStringLiteral("voice.m4a"), 1234);
     QSignalSpy started(core.get(), &Core::groupFileSendStarted);
     QSignalSpy sent(core.get(), &Core::groupFileSent);
+    QSignalSpy failed(core.get(), &Core::groupFileSendFailed);
 
-    QVERIFY(core->sendGroupFileFromPath(group, QStringLiteral("note.txt"), path));
-    QCOMPARE(started.count(), 0);
-    QCOMPARE(sent.count(), 1);
-    QCOMPARE(sent.at(0).at(3).toLongLong(), static_cast<qint64>(NGC_SINGLE_PKT_MAX_FILESIZE));
+    QVERIFY(core->sendGroupFileFromPath(group, QStringLiteral("note.txt"), note));
+    QVERIFY(core->sendGroupFile(group, QStringLiteral("voice.m4a"), voice, fileBytes(1234)));
+
+    QCOMPARE(sent.count(), 0);
+    QCOMPARE(failed.count(), 0);
+    QCOMPARE(started.count(), 2);
+    QCOMPARE(started.at(0).at(0).toInt(), group);
+    QCOMPARE(started.at(0).at(1).toString(), QStringLiteral("note.txt"));
+    QCOMPARE(started.at(0).at(2).toString(), note);
+    QCOMPARE(started.at(0).at(3).toLongLong(), size);
+    QCOMPARE(started.at(0).at(4).toByteArray().size(), 32);
+    QCOMPARE(started.at(1).at(1).toString(), QStringLiteral("voice.m4a"));
+    QCOMPARE(started.at(1).at(2).toString(), voice);
+    QCOMPARE(started.at(1).at(3).toLongLong(), qint64{1234});
+    QVERIFY(started.at(1).at(4).toByteArray() != started.at(0).at(4).toByteArray());
+}
+
+void TestCoreGroupFile::theFilesOfOursGoAsThePhonesReadThem()
+{
+    // KHANDAQ (29.11.2026, owner: the files sent from the desktop did not reach the phones of a
+    // group): the bytes a file of ours goes as, held against the TRIfA layout that the receivers
+    // of Android (NgcGroupFileTransfer) and iOS (OCTNgcGroupFileTransfer) read, built apart from
+    // any client for the same files: one of one packet (0x11), and one of a BEGIN (0x12) and two
+    // chunks (0x13), the last one short. Each digest is of a whole packet.
+    QByteArray fileId(32, '\0');
+    for (int i = 0; i < fileId.size(); ++i) {
+        fileId[i] = static_cast<char>(i);
+    }
+    QByteArray note(16, '\0');
+    for (int i = 0; i < note.size(); ++i) {
+        note[i] = static_cast<char>((i * 7 + 3) % 256);
+    }
+    QByteArray photo(37001, '\0');
+    for (int i = 0; i < photo.size(); ++i) {
+        photo[i] = static_cast<char>((i * 31 + 11) % 251);
+    }
+    const QString notePath = dir.filePath(QStringLiteral("vector-note.bin"));
+    const QString photoPath = dir.filePath(QStringLiteral("vector-photo.bin"));
+    for (const auto& file : {qMakePair(notePath, note), qMakePair(photoPath, photo)}) {
+        QFile out(file.first);
+        QVERIFY(out.open(QIODevice::WriteOnly));
+        QCOMPARE(out.write(file.second), static_cast<qint64>(file.second.size()));
+    }
+    const auto digests = [](const QList<QByteArray>& packets) -> QStringList {
+        QStringList hashes;
+        for (const QByteArray& packet : packets) {
+            hashes.append(QString::fromLatin1(
+                QCryptographicHash::hash(packet, QCryptographicHash::Sha256).toHex()));
+        }
+        return hashes;
+    };
+
+    const QList<QByteArray> notePackets =
+        Core::groupFilePackets(fileId, QStringLiteral("note.txt"), notePath);
+    QCOMPARE(notePackets.size(), 1);
+    QCOMPARE(notePackets.at(0).size(), static_cast<int>(NGC_FILE_HEADER_SIZE) + note.size());
+    QCOMPARE(digests(notePackets),
+             QStringList{QStringLiteral(
+                 "c2ccbc2bd5b305716ed2913f232bb667cf8d70e3a26043d7f8da21362acb5d6e")});
+
+    const QList<QByteArray> photoPackets =
+        Core::groupFilePackets(fileId, QStringLiteral("photo.jpg"), photoPath);
+    QCOMPARE(photoPackets.size(), 3);
+    QCOMPARE(photoPackets.at(0).size(), static_cast<int>(NGC_FILE_BEGIN_SIZE));
+    QCOMPARE(photoPackets.at(1).size(), static_cast<int>(NGC_MAX_PACKET_SIZE));
+    QCOMPARE(photoPackets.at(2).size(), static_cast<int>(NGC_FILE_CHUNK_HEADER_SIZE) + 49);
+    QCOMPARE(digests(photoPackets),
+             (QStringList{
+                 QStringLiteral("db2d20ccc472357ae6e1b489579fd3566b66a2d10faced52810aafd4de8e741c"),
+                 QStringLiteral("93c9d4f05b80942220fd3b3a0fca4ab2a4a92cbd9201362cbf72d44cd0e71827"),
+                 QStringLiteral("7493337e6b4636b12bc459605031d901783be7dd0a9b5e7c39fa2469ac2c32d7")}));
 }
 
 void TestCoreGroupFile::aFileThatCannotBeReadIsRefused()
@@ -640,20 +723,23 @@ void TestCoreGroupFile::aFileSentAsAReplyKeepsItsReply()
 
     const QString note =
         writeFile(QStringLiteral("note.txt"), static_cast<qint64>(NGC_SINGLE_PKT_MAX_FILESIZE));
+    // KHANDAQ (29.11.2026): nobody else is in the group, so the file of one packet waits for a
+    // member as the chunked one does (aFileOfOnePacketWaitsForAMember), its reply with it.
     QVERIFY(core->sendGroupFileFromPath(group, QStringLiteral("note.txt"), note, head));
-    QCOMPARE(sent.count(), 1);
-    QCOMPARE(sent.at(0).at(5).toString(), head);
-    const QString video = writeFile(QStringLiteral("video.mp4"), 3 * payload + 5);
-    QVERIFY(core->sendGroupFileFromPath(group, QStringLiteral("video.mp4"), video, head));
     QCOMPARE(started.count(), 1);
     QCOMPARE(started.at(0).at(5).toString(), head);
+    const QString video = writeFile(QStringLiteral("video.mp4"), 3 * payload + 5);
+    QVERIFY(core->sendGroupFileFromPath(group, QStringLiteral("video.mp4"), video, head));
+    QCOMPARE(started.count(), 2);
+    QCOMPARE(started.at(1).at(5).toString(), head);
     // One sent as no reply carries none.
     QVERIFY(core->sendGroupFileFromPath(group, QStringLiteral("note.txt"), note));
-    QCOMPARE(sent.count(), 2);
-    QVERIFY(sent.at(1).at(5).toString().isEmpty());
+    QCOMPARE(started.count(), 3);
+    QVERIFY(started.at(2).at(5).toString().isEmpty());
+    QCOMPARE(sent.count(), 0);
 
     Air::FileReply reply;
-    reply.fileId = sent.at(0).at(4).toByteArray();
+    reply.fileId = started.at(0).at(4).toByteArray();
     reply.time = 1795867200;
     reply.head = head;
     const QByteArray packet = Air::groupFileReplyPacket(reply);

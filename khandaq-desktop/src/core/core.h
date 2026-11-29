@@ -218,6 +218,14 @@ public:
     void handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const uint8_t* data,
                                      size_t length, bool isPrivate);
     /**
+     * KHANDAQ (29.11.2026): the packets a file of ours goes into a group as, built as they go to
+     * toxcore: the 0x11 of a file of one packet, else its BEGIN and then its chunks. Empty when
+     * the file cannot be read. Public so that the tests can hold them against the bytes the
+     * receivers of the phones read.
+     */
+    static QList<QByteArray> groupFilePackets(const QByteArray& fileId, const QString& fileName,
+                                              const QString& localPath);
+    /**
      * KHANDAQ (0.2.63): a text a member relays to us from the history of the group, the private
      * packet 0x02 of version 1 (Air::readSyncText), as toxcore's callback hands it over on the
      * thread of the node. It is told once (groupSyncedMessageReceived): not when it names us, its
@@ -325,6 +333,10 @@ public slots:
      * replyHeader: KHANDAQ (28.11.2026), the head of the reply the file goes as (Air::replyHead),
      * or none: 0x45 carries it to the group right after the file's 0x11, or after each BEGIN of a
      * file of more than one packet (sendGroupFileReply).
+     * KHANDAQ (29.11.2026): a file of one packet goes at once while the group has a member to send
+     * it to (groupFileSent). Else it waits for one in the queue of the files of more packets, and
+     * goes from the loop of the node as they do (sendGroupFileFromPath): groupFileSendStarted,
+     * then groupFileSendWaiting, then groupFileSent or groupFileSendFailed.
      */
     bool sendGroupFile(int groupId, const QString& fileName, const QString& localPath,
                        const QByteArray& fileData, const QString& replyHeader = QString());
@@ -556,6 +568,7 @@ signals:
     void groupFileArrivalFailed(const QByteArray& fileId);
     /**
      * A file of more than one packet that we send into the group: its chunks go from now on.
+     * KHANDAQ (29.11.2026): or a file of one packet that waits for a member (sendGroupFile).
      * replyHeader: KHANDAQ (28.11.2026), the reply it goes as, which its entry shows; or none.
      */
     void groupFileSendStarted(int groupnumber, const QString& fileName, const QString& localPath,
@@ -653,6 +666,11 @@ private:
     bool ignoresGroup(uint32_t groupNumber) const;
     struct OutgoingGroupFile;
     bool sendsGroupFileTo(const OutgoingGroupFile& send) const;
+    bool queueGroupFile(int groupId, const QString& fileName, const QString& localPath,
+                        qint64 size, const QString& replyHeader, const QByteArray& data);
+    bool sendGroupFilePacket(uint32_t groupNumber, const QByteArray& fileId,
+                             const QString& fileName, const QByteArray& fileData,
+                             const QString& replyHeader);
     bool sendGroupFileBegin(OutgoingGroupFile& send, const QByteArray& fileId);
     bool sendGroupFileChunk(OutgoingGroupFile& send, const QByteArray& fileId, int chunk);
     void sendGroupFileChunks();
@@ -822,6 +840,9 @@ private:
         qint64 doneMs = 0;
         // KHANDAQ (28.11.2026): the reply it goes as, after each of its BEGINs; empty for none.
         QString replyHeader;
+        // KHANDAQ (29.11.2026): the whole of a file of one packet that waits for a member of its
+        // group (sendGroupFile); empty for a file that goes in chunks, read from localPath.
+        QByteArray data;
     };
     // 0.2.56: the files we send into groups, by file id; their order and their pace. Under
     // coreLoopLock: sendGroupFileFromPath adds them, process() sends their packets.

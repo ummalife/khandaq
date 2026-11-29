@@ -72,6 +72,7 @@ private slots:
     void read_receipt_reaches_the_friend_as_it_went();
     void group_file_waits_for_a_member_in_the_core_loop();
     void group_file_goes_to_a_member_in_the_core_loop();
+    void a_file_of_one_packet_waits_for_a_member_and_goes_once_one_comes();
     void a_group_being_left_takes_no_text();
     void a_group_goes_by_its_topic_else_by_its_name();
     void an_invite_from_a_friend_online_replaces_a_group_joined_by_its_id();
@@ -696,6 +697,59 @@ void TestCore::group_file_goes_to_a_member_in_the_core_loop()
     QCOMPARE(progress.at(0).at(0).toByteArray(), fileId);
     QVERIFY(progress.last().at(1).toLongLong() < size);
     QCOMPARE(waiting.count(), 0);
+    QCOMPARE(failed.count(), 0);
+}
+
+void TestCore::a_file_of_one_packet_waits_for_a_member_and_goes_once_one_comes()
+{
+    // KHANDAQ (29.11.2026, owner: the files sent from the desktop did not reach the phones of a
+    // group): a file of one packet sent while Alice was alone in a group went to nobody, and was
+    // said sent at once. It waits for a member now, as a file of more packets does, and goes from
+    // the loop of her node once Bob joined; with Bob there, the next one goes at once, as before.
+    // What Bob gets is not checked here (group_file_goes_to_a_member_in_the_core_loop says why).
+    const int group =
+        alice->createGroup(QStringLiteral("A note for Bob"), TOX_GROUP_PRIVACY_STATE_PRIVATE);
+    QVERIFY(group >= 0);
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("note.txt"));
+    const QByteArray note = fileBytes(static_cast<int>(NGC_SINGLE_PKT_MAX_FILESIZE), 29);
+    QVERIFY(writeFile(path, note));
+
+    QSignalSpy started(alice.get(), &Core::groupFileSendStarted);
+    QSignalSpy waiting(alice.get(), &Core::groupFileSendWaiting);
+    QSignalSpy sent(alice.get(), &Core::groupFileSent);
+    QSignalSpy failed(alice.get(), &Core::groupFileSendFailed);
+    QVERIFY(alice->sendGroupFile(group, QStringLiteral("note.txt"), path, note));
+    QCOMPARE(sent.count(), 0);
+    QCOMPARE(started.count(), 1);
+    const QByteArray fileId = started.at(0).at(4).toByteArray();
+
+    // Turns of the loop go by while she is alone, and the file waits.
+    QTRY_VERIFY_WITH_TIMEOUT(waiting.count() >= 1, connected_message_wait);
+    QCOMPARE(waiting.at(0).at(0).toByteArray(), fileId);
+    QCOMPARE(waiting.at(0).at(1).toBool(), true);
+    QTest::qWait(1000);
+    QCOMPARE(sent.count(), 0);
+
+    uint32_t bobsGroup = std::numeric_limits<uint32_t>::max();
+    inviteBob(group, bobsGroup);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    QTRY_COMPARE_WITH_TIMEOUT(sent.count(), 1, connected_message_wait);
+    QCOMPARE(sent.at(0).at(0).toInt(), group);
+    QCOMPARE(sent.at(0).at(1).toString(), QStringLiteral("note.txt"));
+    QCOMPARE(sent.at(0).at(3).toLongLong(), static_cast<qint64>(note.size()));
+    QCOMPARE(sent.at(0).at(4).toByteArray(), fileId);
+    QCOMPARE(waiting.last().at(0).toByteArray(), fileId);
+    QCOMPARE(waiting.last().at(1).toBool(), false);
+    QCOMPARE(failed.count(), 0);
+
+    QVERIFY(alice->sendGroupFile(group, QStringLiteral("note.txt"), path, note));
+    QCOMPARE(sent.count(), 2);
+    QVERIFY(sent.at(1).at(4).toByteArray() != fileId);
+    QCOMPARE(started.count(), 1);
     QCOMPARE(failed.count(), 0);
 }
 

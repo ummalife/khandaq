@@ -60,7 +60,7 @@ qint64 GroupFileQueue::chunkBytes(qint64 size, int chunk)
     return qBound(qint64{0}, size - chunkOffset(chunk), payload);
 }
 
-void GroupFileQueue::add(int group, const QByteArray& fileId, qint64 size)
+void GroupFileQueue::add(int group, const QByteArray& fileId, qint64 size, bool onePacket)
 {
     if (contains(fileId)) {
         return;
@@ -69,7 +69,8 @@ void GroupFileQueue::add(int group, const QByteArray& fileId, qint64 size)
     file.fileId = fileId;
     file.group = group;
     file.size = size;
-    file.chunks = chunkCount(size);
+    file.onePacket = onePacket;
+    file.chunks = onePacket ? 0 : chunkCount(size);
     files.append(file);
     if (!turns.contains(group)) {
         costs.insert(group, leastCost(group));
@@ -202,9 +203,13 @@ qint64 GroupFileQueue::bytes(const Packet& packet) const
 {
     const int index = indexOf(packet.fileId);
     const qint64 size = index >= 0 ? files.at(index).size : 0;
-    return packet.chunk < 0 ? static_cast<qint64>(NGC_FILE_BEGIN_SIZE)
-                            : static_cast<qint64>(NGC_FILE_CHUNK_HEADER_SIZE)
-                                  + chunkBytes(size, packet.chunk);
+    if (packet.chunk >= 0) {
+        return static_cast<qint64>(NGC_FILE_CHUNK_HEADER_SIZE) + chunkBytes(size, packet.chunk);
+    }
+    // KHANDAQ (29.11.2026): a file of one packet goes whole in it.
+    return index >= 0 && files.at(index).onePacket
+               ? static_cast<qint64>(NGC_FILE_HEADER_SIZE) + size
+               : static_cast<qint64>(NGC_FILE_BEGIN_SIZE);
 }
 
 bool GroupFileQueue::sent(const Packet& packet, qint64 nowMs)

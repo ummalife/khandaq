@@ -14,12 +14,15 @@ Every client is in groups, so every client has to carry the change:
 - desktop: buildscripts/toxcore/toxcore/group_{common.h,connection.c,chats.c} and both amalgamations;
 - iOS: local_pod_repo/toxcore (group_common.h, group_connection.m, group_chats.m);
 - Android: patches/apply_khandaq_gc_held_broadcasts.py, run by circle_scripts/deps.sh on the cloned toxcore for each
-  of the 4 ABIs, right after the receive gap patch (apply_khandaq_gc_recv_gap.py), whose text it leaves as it is.
+  of the 4 ABIs, right after the receive gap patch (apply_khandaq_gc_recv_gap.py), whose text it leaves as it is;
+- macOS builds toxcore once into a prefix it keeps, and rebuilds it only for a new version in
+  scripts/build-macos-deps.sh: that version must name the change, or a Mac built on a kept prefix ships without it.
 
 This check holds the text of the change, as the Android script carries it, in every copy, and the lines that make it
 work; proves that the Android script turns the desktop files without the change into exactly the desktop files; holds
-deps.sh to running it right after each run of the receive gap patch; and keeps the toxcore tests that run it on two
-local toxes (auto_tests/group_private_window_test.c, auto_tests/group_late_handshake_test.c) in the desktop build.
+deps.sh to running it right after each run of the receive gap patch; keeps the toxcore tests that run it on two local
+toxes (auto_tests/group_private_window_test.c, auto_tests/group_late_handshake_test.c) in the desktop build; and keeps
+the name of the change in the version the macOS build stamps its toxcore with.
 
     scripts/check-gc-held-broadcasts.py
     scripts/check-gc-held-broadcasts.py --self-test    # every check must catch the mutant made for it (CI)
@@ -27,6 +30,7 @@ local toxes (auto_tests/group_private_window_test.c, auto_tests/group_late_hands
 from __future__ import annotations
 
 import ast
+import re
 import subprocess
 import sys
 import tempfile
@@ -54,6 +58,9 @@ ANDROID_DEPS = "khandaq-android-trifa/circle_scripts/deps.sh"
 ANDROID_ABIS = 4
 HELD_RUN = "python3 /root/work/patches/apply_khandaq_gc_held_broadcasts.py toxcore || exit 1"
 RECV_GAP_RUN = "python3 /root/work/patches/apply_khandaq_gc_recv_gap.py toxcore || exit 1"
+
+MACOS_DEPS = "scripts/build-macos-deps.sh"
+MACOS_STAMP = "gc-held-broadcasts"
 
 TEST_DIR = "khandaq-desktop/buildscripts/toxcore/auto_tests"
 TEST_LIST = f"{TEST_DIR}/CMakeLists.txt"
@@ -169,6 +176,20 @@ def check_wiring(read: Read) -> list[str]:
     return problems
 
 
+def check_macos_stamp(read: Read) -> list[str]:
+    """The version the macOS build stamps its toxcore with names the change, so a kept prefix is rebuilt."""
+    deps = read(MACOS_DEPS)
+    if deps is None:
+        return [f"macOS: {MACOS_DEPS} is missing"]
+    versions = re.findall(r'"toxcore ([^" ]+)"', deps)
+    if len(versions) != 1:
+        return [f"macOS: {MACOS_DEPS} names toxcore {len(versions)} time(s), expected once"]
+    if MACOS_STAMP not in versions[0].split("+"):
+        return [f"macOS: the toxcore version in {MACOS_DEPS} ({versions[0]}) does not name {MACOS_STAMP}, so a Mac "
+                "built on a kept prefix keeps its old toxcore"]
+    return []
+
+
 def check_test(read: Read) -> list[str]:
     problems = []
     listed = [line.strip() for line in (read(TEST_LIST) or "").splitlines()]
@@ -213,7 +234,7 @@ def read_from(root: Path) -> Read:
 def problems_of(read: Read) -> tuple[list[str], list[Edit], bool]:
     edits = changes(read)
     problems, desktop_ok = check_copies(read, edits)
-    return problems + check_wiring(read) + check_test(read), edits, desktop_ok
+    return problems + check_wiring(read) + check_macos_stamp(read) + check_test(read), edits, desktop_ok
 
 
 def self_test() -> int:
@@ -277,6 +298,8 @@ def self_test() -> int:
          mutant(TEST_LIST, TESTS[0][1], ""), "toxcore test:"),
         ("the desktop build drops the late handshake test",
          mutant(TEST_LIST, TESTS[1][1], ""), "toxcore test:"),
+        ("macOS keeps a toxcore built before the change",
+         mutant(MACOS_DEPS, f"+{MACOS_STAMP}", ""), "macOS:"),
     )
     failed = []
     for name, mutant_read, expected in mutants:
@@ -306,7 +329,8 @@ def main() -> int:
         return 1
     print(f"gc held broadcasts: {len(COPIES)} toxcore copies keep what a group peer is sent around a new handshake and "
           f"leave a late copy of a handshake datagram of the current session alone, as does the Android build "
-          f"({ANDROID_ABIS} ABIs, each right after the receive gap patch); the toxcore tests are in")
+          f"({ANDROID_ABIS} ABIs, each right after the receive gap patch); the toxcore tests are in, and macOS "
+          f"rebuilds a kept toxcore ({MACOS_STAMP})")
     return 0
 
 

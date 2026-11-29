@@ -136,12 +136,13 @@ extension ChatGroupController {
         return .group(ownTail: MessageReplyHelper.pubkeyTail(submanagerGroups?.groupSelfPublicKey(for: chat)))
     }
 
-    func attachReplyQuoteHandler(to model: ChatReplyQuoting, messages: Results<OCTMessageAbstract>) {
+    func attachReplyQuoteHandler(to model: ChatReplyQuoting, of reply: OCTMessageAbstract, messages: Results<OCTMessageAbstract>) {
         // KHANDAQ (inbox #10, 27.11): a quote of a deleted message leads nowhere; the nearest one of its time is another.
         guard let meta = model.replyMeta, !meta.targetDeleted else {
             model.onReplyQuoteTap = nil
             return
         }
+        let replyId = reply.uniqueIdentifier
         model.onReplyQuoteTap = { [weak self] in
             guard let self = self, !self.chat.isInvalidated, let tableView = self.tableView else {
                 return
@@ -160,12 +161,16 @@ extension ChatGroupController {
                                                      closeSearch: { [weak self] in
                                                          self?.closeMessageSearch() ?? false
                                                      },
+                                                     returns: self.replyReturns,
+                                                     replyId: replyId,
                                                      notInChat: { [weak self] in
                                                          guard let self = self else { return }
                                                          AirToast.show(String(localized: "chat_reply_target_missing"),
                                                                        in: self.view,
                                                                        above: self.groupToastAnchor)
                                                      })
+            // KHANDAQ (29.11.2026, the way back from a quote, as in Telegram): the button down comes back here.
+            self.updateScrollDownButton()
         }
     }
 

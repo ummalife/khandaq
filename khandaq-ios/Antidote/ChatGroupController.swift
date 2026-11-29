@@ -71,6 +71,10 @@ class ChatGroupController: PortraitChatController {
     var chatInputView: ChatInputView!
     // KHANDAQ (#93-task): floating "jump to latest" button, shown when scrolled up.
     fileprivate var scrollDownButton: UIButton!
+    /// KHANDAQ (29.11.2026, the way back from a quote, as in Telegram): the replies whose quote was tapped; the button
+    /// down takes the feed back to them first, and is named so (scrollDownButtonGoesBack).
+    let replyReturns = ReplyReturnStack()
+    fileprivate var scrollDownButtonGoesBack = false
     fileprivate var tableViewToChatInputConstraint: Constraint!
     fileprivate let imageCache = NSCache<AnyObject, AnyObject>()
     // KHANDAQ (#15): cached pixel dimensions (cheap header read) so the preview bubble is sized to the
@@ -912,6 +916,10 @@ class ChatGroupController: PortraitChatController {
         ngcVideoOverlay.setVisible(false)
         saveEnteredText()
         replyController.savePending(forChatId: chat.uniqueIdentifier)
+        // KHANDAQ (29.11.2026, the way back from a quote): leaving the chat ends the way back.
+        if isMovingFromParentViewController || isBeingDismissed || navigationController?.isBeingDismissed == true {
+            replyReturns.clear()
+        }
         delegate?.chatGroupControllerWillDisappear(self)
     }
 
@@ -1119,7 +1127,7 @@ extension ChatGroupController: UITableViewDataSource {
             model.message = MessageReplyHelper.normalizeForwardedHeader(body)
         }
         model.replyMeta = deletedReplyTargets.marked(parsed.reply, of: message, in: messages)
-        attachReplyQuoteHandler(to: model, messages: messages)
+        attachReplyQuoteHandler(to: model, of: message, messages: messages)
         model.searchHighlight = highlight
         model.dateString = dateText
         model.dateSeparator = daySeparatorString(forDisplayIndex: indexPath.row)
@@ -1181,14 +1189,48 @@ extension ChatGroupController: UITableViewDelegate {
             }
         }
 
-        // KHANDAQ (#93-task): show the jump-to-latest button whenever the newest row is off-screen.
-        // Treat an empty chat (no rows) as already-at-bottom so the button stays hidden and can't crash.
-        let atBottom = tableView.numberOfRows(inSection: 0) == 0
-            || (tableView.indexPathsForVisibleRows?.contains(IndexPath(row: 0, section: 0)) ?? true)
-        let target: CGFloat = atBottom ? 0.0 : 1.0
+        updateScrollDownButton()
+    }
+
+    func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
+        if scrollView === tableView, !decelerate {
+            letReplyReturnsGoAtTheNewest()
+        }
+    }
+
+    func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
+        if scrollView === tableView {
+            letReplyReturnsGoAtTheNewest()
+        }
+    }
+
+    /// KHANDAQ (#93-task): show the jump-to-latest button whenever the newest row is off-screen.
+    /// Treat an empty chat (no rows) as already-at-bottom so the button stays hidden and can't crash.
+    /// KHANDAQ (29.11.2026, the way back from a quote): and while there is a reply to go back to, under its name.
+    func updateScrollDownButton() {
+        let returns = !replyReturns.isEmpty
+        if returns != scrollDownButtonGoesBack {
+            scrollDownButtonGoesBack = returns
+            scrollDownButton.accessibilityLabel = String(localized: returns ? "air_chat_back_to_reply" : "air_chat_jump_latest")
+        }
+        let target: CGFloat = isNewestRowShown && !returns ? 0.0 : 1.0
         if scrollDownButton.alpha != target {
             UIView.animate(withDuration: 0.2) { self.scrollDownButton.alpha = target }
         }
+    }
+
+    fileprivate var isNewestRowShown: Bool {
+        return tableView.numberOfRows(inSection: 0) == 0
+            || (tableView.indexPathsForVisibleRows?.contains(IndexPath(row: 0, section: 0)) ?? true)
+    }
+
+    /// KHANDAQ (29.11.2026, the way back from a quote): the person scrolled to the newest message: nothing to go back to.
+    fileprivate func letReplyReturnsGoAtTheNewest() {
+        guard !replyReturns.isEmpty, isNewestRowShown else {
+            return
+        }
+        replyReturns.clear()
+        updateScrollDownButton()
     }
 
     // KHANDAQ (#119): reload + jump to the newest message when WE just sent it (Telegram-style).
@@ -1212,6 +1254,9 @@ extension ChatGroupController: UITableViewDelegate {
             return
         }
         lastAutoScrolledOutgoingId = id
+        // KHANDAQ (29.11.2026, the way back from a quote): a message sent ends the way back.
+        replyReturns.clear()
+        updateScrollDownButton()
         scrollToNewestMessage()
     }
 
@@ -1235,7 +1280,25 @@ extension ChatGroupController: UITableViewDelegate {
     }
 
     @objc func scrollDownButtonPressed() {
-        scrollToNewestMessage()
+        // KHANDAQ (29.11.2026, the way back from a quote, as in Telegram): back to the last reply whose quote was
+        // tapped first, then to the newest message.
+        let returned = replyController.returnToReply(from: replyReturns,
+                                                     messages: messages,
+                                                     tableView: tableView,
+                                                     theme: theme,
+                                                     displayRow: { [weak self] storageIndex in
+                                                         self?.replyTargetRow(forStorageIndex: storageIndex)
+                                                     },
+                                                     ensureLoaded: { [weak self] storageIndex in
+                                                         self?.loadHistory(through: storageIndex)
+                                                     },
+                                                     closeSearch: { [weak self] in
+                                                         self?.closeMessageSearch() ?? false
+                                                     })
+        if !returned {
+            scrollToNewestMessage()
+        }
+        updateScrollDownButton()
     }
 
     // KHANDAQ (#15): file/media cells don't self-size in height (the movable-content cell hierarchy
@@ -1561,7 +1624,7 @@ private extension ChatGroupController {
         model.replyMeta = deletedReplyTargets.marked(MessageReplyHelper.parse(messageFile.replyHeader).reply,
                                                      of: message,
                                                      in: messages)
-        attachReplyQuoteHandler(to: model, messages: messages)
+        attachReplyQuoteHandler(to: model, of: message, messages: messages)
 
         let isVoice = VoiceMessageHelper.isVoiceMessage(fileName: messageFile.fileName,
                                                         filePath: messageFile.filePath())

@@ -873,6 +873,7 @@
 "air_empty_show_all" = "Show all chats";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */
+"air_chat_back_to_reply" = "Back to the reply";
 "air_chat_call" = "Call";
 "air_chat_dossier_hint" = "Opens the dossier: link, last 24 hours, key";
 "air_chat_jump_latest" = "To the latest messages";

@@ -241,6 +241,8 @@ final class ChatReplyController {
     /// the chat holds no such message. The screen gives the row that shows a message (`displayRow`, nil when the log
     /// leaves it out), loads its history down to one (`ensureLoaded`) and closes its search (`closeSearch`, true when
     /// a search was open). A message the log leaves out otherwise (the tray of a chat with one person) is left alone.
+    /// KHANDAQ (29.11.2026, the way back from a quote, as in Telegram): once the log went to the message, `returns`
+    /// keeps `replyId`, the reply whose quote was tapped, for the button down.
     func scrollToReplyTarget(_ meta: MessageReplyHelper.ReplyMeta,
                              messages: Results<OCTMessageAbstract>,
                              authors: ReplyTargetMatcher.Authors,
@@ -249,6 +251,8 @@ final class ChatReplyController {
                              displayRow: ((Int) -> Int?)? = nil,
                              ensureLoaded: (Int) -> Void,
                              closeSearch: (() -> Bool)? = nil,
+                             returns: ReplyReturnStack? = nil,
+                             replyId: String? = nil,
                              notInChat: () -> Void) {
         // KHANDAQ (#100): search the FULL history, not just the currently loaded window — replying to
         // an older (paginated-out) message must still jump to it.
@@ -257,7 +261,48 @@ final class ChatReplyController {
             notInChat()
             return
         }
+        if bringUp(target, at: index, of: messages, tableView: tableView, theme: theme, displayRow: displayRow,
+                   ensureLoaded: ensureLoaded, closeSearch: closeSearch),
+           let replyId = replyId {
+            returns?.push(replyId)
+        }
+    }
 
+    /// KHANDAQ (29.11.2026, the way back from a quote, as in Telegram): takes the log back to the last reply of
+    /// `returns`, the reply whose quote was tapped, as the tap brought up the message it quotes, and lets it go. A reply
+    /// that is gone, or that the log leaves out, is passed over. False when there is none to go back to: the button
+    /// down goes to the newest message then.
+    func returnToReply(from returns: ReplyReturnStack,
+                       messages: Results<OCTMessageAbstract>,
+                       tableView: UITableView,
+                       theme: Theme,
+                       displayRow: ((Int) -> Int?)? = nil,
+                       ensureLoaded: (Int) -> Void,
+                       closeSearch: (() -> Bool)? = nil) -> Bool {
+        while let replyId = returns.pop() {
+            guard let reply = messages.objects(with: NSPredicate(format: "uniqueIdentifier == %@", replyId)).object(at: 0),
+                  !reply.isInvalidated else {
+                continue
+            }
+            let index = messages.indexOfObject(reply)
+            if index >= 0, bringUp(reply, at: index, of: messages, tableView: tableView, theme: theme, displayRow: displayRow,
+                                   ensureLoaded: ensureLoaded, closeSearch: closeSearch) {
+                return true
+            }
+        }
+        return false
+    }
+
+    /// Brings the message at `index` of `messages` to the middle of the log, and it glows; false when the log leaves it
+    /// out (scrollToReplyTarget).
+    private func bringUp(_ target: OCTMessageAbstract,
+                         at index: Int,
+                         of messages: Results<OCTMessageAbstract>,
+                         tableView: UITableView,
+                         theme: Theme,
+                         displayRow: ((Int) -> Int?)?,
+                         ensureLoaded: (Int) -> Void,
+                         closeSearch: (() -> Bool)?) -> Bool {
         // KHANDAQ (#100): the screen loads its history down to the message when it has not loaded it yet. It goes by
         // what it loaded, not by the rows on screen: a search shows fewer, and the message was loaded again.
         ensureLoaded(index)
@@ -274,7 +319,7 @@ final class ChatReplyController {
             row = rowOf(index)
         }
         guard let shown = row, shown < tableView.numberOfRows(inSection: 0) else {
-            return
+            return false
         }
 
         let animated = !UIAccessibilityIsReduceMotionEnabled() && UIView.areAnimationsEnabled
@@ -301,6 +346,7 @@ final class ChatReplyController {
                 UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, cell)
             }
         }
+        return true
     }
 
     private static func friendDisplayName(_ friend: OCTFriend) -> String {
@@ -365,6 +411,39 @@ final class ReplyTargetGlow: UIView {
             glow.layer.removeAllAnimations()
             glow.removeFromSuperview()
         }
+    }
+}
+
+/// KHANDAQ (29.11.2026, the way back from a quote, as in Telegram): the replies whose quote took the log to the message
+/// it quotes, the last on top. The button down takes the log back to them one by one before it goes to the newest
+/// message; a message sent, the newest message reached by hand and the chat left let them go.
+final class ReplyReturnStack {
+    /// The most kept: a reply further back than this is let go.
+    static let limit = 100
+
+    private(set) var replyIds: [String] = []
+
+    var isEmpty: Bool {
+        return replyIds.isEmpty
+    }
+
+    /// Keeps the reply whose quote was tapped; the same reply tapped again in a row is kept once.
+    func push(_ replyId: String) {
+        guard replyIds.last != replyId else {
+            return
+        }
+        replyIds.append(replyId)
+        if replyIds.count > ReplyReturnStack.limit {
+            replyIds.removeFirst(replyIds.count - ReplyReturnStack.limit)
+        }
+    }
+
+    func pop() -> String? {
+        return replyIds.popLast()
+    }
+
+    func clear() {
+        replyIds.removeAll()
     }
 }
 

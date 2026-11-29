@@ -188,6 +188,10 @@ class ChatPrivateController: PortraitChatController {
     fileprivate var newMessageViewTopConstraint: Constraint?
 
     fileprivate var newMessagesViewVisible = false
+    /// KHANDAQ (29.11.2026, the way back from a quote, as in Telegram): the replies whose quote was tapped; the button
+    /// down takes the log back to them first, and is named so (newMessagesViewGoesBack).
+    fileprivate let replyReturns = ReplyReturnStack()
+    fileprivate var newMessagesViewGoesBack = false
 
     /// Index path for cell with UIMenu presented.
     fileprivate var selectedMenuIndexPath: IndexPath?
@@ -431,12 +435,13 @@ class ChatPrivateController: PortraitChatController {
         }
     }
 
-    fileprivate func attachReplyQuoteHandler(to model: ChatReplyQuoting) {
+    fileprivate func attachReplyQuoteHandler(to model: ChatReplyQuoting, of reply: OCTMessageAbstract) {
         // KHANDAQ (inbox #10, 27.11): a quote of a deleted message leads nowhere; the nearest one of its time is another.
         guard let meta = model.replyMeta, !meta.targetDeleted else {
             model.onReplyQuoteTap = nil
             return
         }
+        let replyId = reply.uniqueIdentifier
         model.onReplyQuoteTap = { [weak self] in
             guard let self = self, let tableView = self.tableView else {
                 return
@@ -455,12 +460,16 @@ class ChatPrivateController: PortraitChatController {
                                                      closeSearch: { [weak self] in
                                                          self?.closeMessageSearch() ?? false
                                                      },
+                                                     returns: self.replyReturns,
+                                                     replyId: replyId,
                                                      notInChat: { [weak self] in
                                                          guard let self = self else { return }
                                                          AirToast.show(String(localized: "chat_reply_target_missing"),
                                                                        in: self.view,
                                                                        above: self.replyController.previewView)
                                                      })
+            // KHANDAQ (29.11.2026, the way back from a quote, as in Telegram): the button down comes back here.
+            self.toggleNewMessageView(show: !self.isNewestRowShown)
         }
     }
 
@@ -505,6 +514,10 @@ class ChatPrivateController: PortraitChatController {
         chatInputView?.abortActiveRecordingIfNeeded()
         chatInputViewManager?.endUserInteraction()
         replyController.savePending(forChatId: chat.uniqueIdentifier)
+        // KHANDAQ (29.11.2026, the way back from a quote): leaving the chat ends the way back.
+        if isMovingFromParentViewController || isBeingDismissed || navigationController?.isBeingDismissed == true {
+            replyReturns.clear()
+        }
         delegate?.chatPrivateControllerWillDisappear(self)
     }
 
@@ -694,7 +707,29 @@ extension ChatPrivateController {
     }
 
     @objc func newMessagesViewPressed() {
-        scrollToNewestMessage()
+        // KHANDAQ (29.11.2026, the way back from a quote, as in Telegram): back to the last reply whose quote was
+        // tapped first, then to the newest message.
+        var returned = false
+        if let tableView = tableView {
+            returned = replyController.returnToReply(from: replyReturns,
+                                                     messages: messages,
+                                                     tableView: tableView,
+                                                     theme: theme,
+                                                     displayRow: { [weak self] storageIndex in
+                                                         self?.replyTargetRow(forStorageIndex: storageIndex)
+                                                     },
+                                                     ensureLoaded: { [weak self] storageIndex in
+                                                         self?.loadHistory(through: storageIndex)
+                                                     },
+                                                     closeSearch: { [weak self] in
+                                                         self?.closeMessageSearch() ?? false
+                                                     })
+        }
+        if !returned {
+            scrollToNewestMessage()
+        }
+        // The button says where it goes now: back to another reply, or to the newest message.
+        toggleNewMessageView(show: !isNewestRowShown)
     }
 
     // KHANDAQ (#119): jump to the newest message (row 0 in the inverted table).
@@ -970,7 +1005,7 @@ extension ChatPrivateController: UITableViewDataSource {
                     statusMemory[id] = outgoingModel.status
                 }
                 outgoingModel.reactionChips = ChatReactionsFormat.chips(from: message.reactionsJSON)
-                attachReplyQuoteHandler(to: outgoingModel)
+                attachReplyQuoteHandler(to: outgoingModel, of: message)
 
                 // KHANDAQ (#208): own text with a msgV3 hash is editable, not a location. KHANDAQ (28.11.2026): a reply
                 // too, its header kept as it is (ChatMessageEditor), within 48 hours of sending (ChatMessageEditRules).
@@ -1024,7 +1059,7 @@ extension ChatPrivateController: UITableViewDataSource {
                 }
 
                 incomingModel.reactionChips = ChatReactionsFormat.chips(from: message.reactionsJSON)
-                attachReplyQuoteHandler(to: incomingModel)
+                attachReplyQuoteHandler(to: incomingModel, of: message)
 
                 // KHANDAQ (#208/#H2): the peer can edit their own message → the cell renders a small dim
                 // «изменено» marker (never editable by us; not appended to the text).
@@ -1386,6 +1421,37 @@ extension ChatPrivateController: UITableViewDelegate {
 }
 
 extension ChatPrivateController: UIScrollViewDelegate {
+    func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
+        if scrollView === tableView, !decelerate {
+            letReplyReturnsGoAtTheNewest()
+        }
+    }
+
+    func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
+        if scrollView === tableView {
+            letReplyReturnsGoAtTheNewest()
+        }
+    }
+
+    /// KHANDAQ (#93-task): an empty chat has no rows, so indexPathsForVisibleRows is [] (contains == false) — treat
+    /// "no rows" as already-at-bottom so the button stays hidden (and can't crash on tap).
+    fileprivate var isNewestRowShown: Bool {
+        guard let tableView = tableView else {
+            return true
+        }
+        return tableView.numberOfRows(inSection: 0) == 0
+            || (tableView.indexPathsForVisibleRows?.contains(IndexPath(row: 0, section: 0)) ?? true)
+    }
+
+    /// KHANDAQ (29.11.2026, the way back from a quote): the person scrolled to the newest message: nothing to go back to.
+    fileprivate func letReplyReturnsGoAtTheNewest() {
+        guard !replyReturns.isEmpty, isNewestRowShown else {
+            return
+        }
+        replyReturns.clear()
+        toggleNewMessageView(show: false)
+    }
+
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         guard let tableView = tableView else {
             return
@@ -1413,11 +1479,7 @@ extension ChatPrivateController: UIScrollViewDelegate {
         }
 
         // KHANDAQ (#93-task): show the jump-to-latest button whenever the newest row is off-screen.
-        // An empty chat has no rows, so indexPathsForVisibleRows is [] (contains == false) — treat
-        // "no rows" as already-at-bottom so the button stays hidden (and can't crash on tap).
-        let atBottom = tableView.numberOfRows(inSection: 0) == 0
-            || (tableView.indexPathsForVisibleRows?.contains(IndexPath(row: 0, section: 0)) ?? true)
-        toggleNewMessageView(show: !atBottom)
+        toggleNewMessageView(show: !isNewestRowShown)
 
         updateFloatingDate()
         // Only while the person scrolls: opening the conversation, a new message or a layout pass
@@ -2607,6 +2669,8 @@ private extension ChatPrivateController {
         // KHANDAQ (#119): when WE just sent the newest message, always jump straight to it
         // (Telegram-style) instead of surfacing the "new messages" pill.
         if messages.count > 0, messages[0].isOutgoing() {
+            // KHANDAQ (29.11.2026, the way back from a quote): a message sent ends the way back.
+            replyReturns.clear()
             toggleNewMessageView(show: false)
             scrollToNewestMessage()
             return
@@ -2624,6 +2688,14 @@ private extension ChatPrivateController {
     }
 
     func toggleNewMessageView(show: Bool) {
+        // KHANDAQ (29.11.2026, the way back from a quote): the button stays while there is a reply to go back to, and
+        // says so.
+        let returns = !replyReturns.isEmpty
+        if returns != newMessagesViewGoesBack, let button = newMessagesView {
+            newMessagesViewGoesBack = returns
+            button.accessibilityLabel = String(localized: returns ? "air_chat_back_to_reply" : "air_chat_jump_latest")
+        }
+        let show = show || returns
         guard show != newMessagesViewVisible else {
             return
         }
@@ -2710,7 +2782,7 @@ private extension ChatPrivateController {
         model.replyMeta = deletedReplyTargets.marked(MessageReplyHelper.parse(message.messageFile?.replyHeader).reply,
                                                      of: message,
                                                      in: messages)
-        attachReplyQuoteHandler(to: model)
+        attachReplyQuoteHandler(to: model, of: message)
 
         // KHANDAQ (#15): render 1:1 voice notes as a player (parity with groups).
         let isVoice = VoiceMessageHelper.isVoiceMessage(fileName: message.messageFile?.fileName,

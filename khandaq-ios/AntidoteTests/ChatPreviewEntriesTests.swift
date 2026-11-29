@@ -74,6 +74,28 @@ final class ChatPreviewEntriesTests: XCTestCase {
         XCTAssertEqual(entries[0].tile, .unconfirmed)
     }
 
+    /// KHANDAQ (29.11.2026, review of inbox #65): a forward from the history of an author nobody confirmed names nobody in
+    /// its header either, as in the conversation (ChatGroupController). The header of any other entry stays as it came,
+    /// as the preview showed it before.
+    func testAForwardOfAnAuthorNobodyConfirmedNamesNobodyInItsHeader() throws {
+        let header = MessageReplyHelper.forwardMark + "Forwarded from Bilal"
+        let relayed = try entry(header + "\nThe meeting moved", peerId: 0, name: "Amina", at: 0)
+        relayed.groupHistorySync = true
+        let theirs = try entry(header + "\nSee you there", peerId: 3, name: "Amina", at: 10)
+        let ours = try entry(header + "\nNoted", at: 20)
+        let legacy = try entry(MessageReplyHelper.forwardMark + "Forwarded from (null)\nOld", peerId: 3, name: "Amina", at: 30)
+
+        let entries = ChatPreviewController.entries(of: [relayed, theirs, ours, legacy], in: try group(), groups: UnattributingGroups())
+
+        let unknown = String(localized: "chat_reply_unknown_sender") as NSString
+        XCTAssertEqual(entries[0].text,
+                       MessageReplyHelper.forwardMark + String(localized: "chat_forwarded_from_format", unknown) + "\nThe meeting moved")
+        XCTAssertFalse(entries[0].text.contains("Bilal"), "the preview names whom an author nobody confirmed forwarded")
+        XCTAssertEqual(entries[1].text, header + "\nSee you there", "the preview changed an entry from the feed")
+        XCTAssertEqual(entries[2].text, header + "\nNoted", "the preview changed an entry of yours")
+        XCTAssertEqual(entries[3].text, MessageReplyHelper.forwardMark + "Forwarded from (null)\nOld")
+    }
+
     /// KHANDAQ (owner, 28.11.2026): a row the history brought without a signature over it (every row from the desktop)
     /// has its author's name and tile, as any other row of that member.
     func testARowTheHistoryBroughtWithoutASignatureHasItsAuthorsTile() throws {

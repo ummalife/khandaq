@@ -1921,7 +1921,10 @@ private extension ChatPrivateController {
         let rect = cell.convert(bubbleRectInCell, to: view)
         // KHANDAQ (#G5): lifted-bubble snapshot (Telegram-style) — taken before willShowMenu so it captures
         // the pristine bubble; nil-safe (falls back to the dimmed real bubble).
-        let snapshot = cell.resizableSnapshotView(from: bubbleRectInCell, afterScreenUpdates: false, withCapInsets: .zero)
+        // KHANDAQ (inbox #56, 29.11.2026): the beginning of the message, drawn whole even out of sight (messageSnapshot),
+        // and the menu over the bottom of the log: the field, what is over it and the keyboard stay clear.
+        let snapshot = ChatReactionPopup.messageSnapshot(of: cell, rect: bubbleRectInCell, maxHeight: view.bounds.height)
+        let logBottom = tableView.map { view.convert($0.bounds, from: $0).maxY }
         // KHANDAQ (#G5 reaction-row): suppress the bubble's own text-selection/loupe while the popup is
         // up (mirrors the legacy UIMenuController willShow/Hide), then restore it (keeps links tappable).
         editable?.willShowMenu()
@@ -1929,6 +1932,7 @@ private extension ChatPrivateController {
                                   currentEmoji: ChatReactionsFormat.ownEmoji(from: message.reactionsJSON),
                                   dark: ThemeAppearance.isDarkMode, actions: actions,
                                   bubbleSnapshot: snapshot,
+                                  keepingAbove: logBottom,
                                   onPick: { [weak self] emoji in
                                       // KHANDAQ (audit #11): guard against a peer-retracted (invalidated) message.
                                       guard let self = self, !message.isInvalidated else { return }

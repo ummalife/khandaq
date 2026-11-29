@@ -932,6 +932,99 @@ struct ChatContextMenuAction {
     }
 }
 
+/// KHANDAQ (inbox #56, 29.11.2026): where the long-press menu of a message puts its parts, as Telegram does: the reaction
+/// bar, under it the message lifted on a plate at its own width, under that the card of the actions, all in the room
+/// between the top of the screen and the bottom of the log, over the field and the keyboard. The menu used to stand
+/// around the message where the log drew it: the bar and the card of a long message were laid over its words, and the
+/// rest of it ran on under the field (tester, iOS 1.4.34). The message keeps its place while the whole menu fits there;
+/// otherwise the menu moves the least it has to. A message taller than the room left between the bar and the card
+/// shows its beginning and fades out at the bottom of its plate, never narrower and never scaled. In a room too short
+/// for the whole card (a small phone, the keyboard of any emoji) the card gives way and scrolls, so the message keeps
+/// two lines. Pure geometry, so the tests check it without a screen (ChatContextMenuLayoutTest).
+struct ChatContextMenuLayout {
+    /// Between the room and the safe area, the bottom of the log and the keyboard.
+    static let margin = KQSpace.x8
+    /// Between the bar, the plate and the card.
+    static let spacing = KQSpace.x8
+    /// Between the bar or the card and the sides of the screen.
+    static let sideMargin = KQSpace.x12
+    /// Around the message on its plate.
+    static let platePadding = KQSpace.x8
+    /// The least of a message the plate shows while the card can give way: two lines of body text.
+    static let minimumContentHeight: CGFloat = 44
+    /// The least the card keeps: two of its rows.
+    static let minimumCardHeight: CGFloat = 96
+
+    /// The reaction bar; nil for a menu without one.
+    let barFrame: CGRect?
+    /// The plate the message is lifted on; no height when the room leaves none.
+    let plateFrame: CGRect
+    /// The part of the message the plate shows, at the message's own size: its top `contentFrame.height` points.
+    let contentFrame: CGRect
+    /// The message is taller than the part shown: its bottom fades out.
+    let isClipped: Bool
+    /// The card of the actions; lower than its rows when the room is short, and then it scrolls.
+    let cardFrame: CGRect
+
+    /// - Parameters:
+    ///   - bounds: the bounds of the view the menu stands in.
+    ///   - safeArea: its safe area: the status and navigation bars, the home indicator.
+    ///   - bottomLimit: the top of what stands at the bottom of the screen in `bounds`: the field with what is over it,
+    ///     raised by the keyboard while it is up. Nothing of the menu goes below it; nil leaves only the safe area.
+    ///   - message: the message as the log shows it, in `bounds`, at its whole height (it may run off the screen).
+    ///   - barSize: the size of the reaction bar; nil for a menu without one.
+    ///   - cardSize: the size of the card with all of its rows.
+    init(bounds: CGRect, safeArea: UIEdgeInsets, bottomLimit: CGFloat?, message: CGRect, barSize: CGSize?, cardSize: CGSize) {
+        let spacing = ChatContextMenuLayout.spacing
+        let padding = ChatContextMenuLayout.platePadding
+        let top = bounds.minY + safeArea.top + ChatContextMenuLayout.margin
+        var bottom = bounds.maxY - safeArea.bottom - ChatContextMenuLayout.margin
+        if let limit = bottomLimit {
+            bottom = min(bottom, limit - ChatContextMenuLayout.margin)
+        }
+        let barRoom = barSize.map { $0.height + spacing } ?? 0
+        // What the plate (with its padding and the spacing under it) and the card share.
+        let shared = bottom - top - barRoom - spacing - 2 * padding
+        var cardHeight = cardSize.height
+        var contentHeight = min(message.height, shared - cardHeight)
+        let leastContent = min(message.height, ChatContextMenuLayout.minimumContentHeight)
+        if contentHeight < leastContent {
+            cardHeight = min(cardSize.height, max(ChatContextMenuLayout.minimumCardHeight, shared - leastContent))
+            contentHeight = min(message.height, shared - cardHeight)
+        }
+        if contentHeight < leastContent {
+            // No room for a line of the message: the card takes the room under the bar.
+            contentHeight = 0
+            cardHeight = max(0, min(cardSize.height, bottom - top - barRoom))
+        }
+        let plateHeight = contentHeight > 0 ? contentHeight + 2 * padding : 0
+        let plateRoom = plateHeight > 0 ? plateHeight + spacing : 0
+
+        // Where the log shows the message, while the menu fits around it there; else up for the card to stay over the
+        // bottom limit, and down for the bar to stay under the top of the room.
+        let plateTop = max(top + barRoom, min(message.minY - padding, bottom - cardHeight - plateRoom))
+
+        let left = bounds.minX + safeArea.left + ChatContextMenuLayout.sideMargin
+        let right = bounds.maxX - safeArea.right - ChatContextMenuLayout.sideMargin
+        func originX(_ preferred: CGFloat, width: CGFloat) -> CGFloat {
+            return max(left, min(preferred, right - width))
+        }
+        barFrame = barSize.map { size in
+            let width = min(size.width, right - left)
+            return CGRect(x: originX(message.midX - width / 2, width: width), y: plateTop - spacing - size.height,
+                          width: width, height: size.height)
+        }
+        let plateLeft = max(bounds.minX, message.minX - padding)
+        let plateRight = min(bounds.maxX, message.maxX + padding)
+        plateFrame = CGRect(x: plateLeft, y: plateTop, width: max(0, plateRight - plateLeft), height: plateHeight)
+        contentFrame = CGRect(x: message.minX, y: plateTop + padding, width: message.width, height: contentHeight)
+        isClipped = contentHeight < message.height
+        let cardWidth = min(cardSize.width, right - left)
+        cardFrame = CGRect(x: originX(message.minX, width: cardWidth), y: plateTop + plateRoom,
+                           width: cardWidth, height: cardHeight)
+    }
+}
+
 /// Presents a `ChatReactionBar` as a floating overlay anchored above (or below) a message bubble,
 /// with a tap-catcher backdrop. Also handles "expand" → arbitrary-emoji entry via a hidden
 /// emoji-keyboard text field. One instance per chat controller.
@@ -939,10 +1032,25 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
     private var backdrop: UIView?
     private var bar: ChatReactionBar?
     private var menuCard: UIView?
+    /// KHANDAQ (inbox #56, 29.11.2026): the rows of the card, which scroll in a room too short for all of them, and the
+    /// size of the card with all of them.
+    private var menuRows: UIScrollView?
+    private var menuCardSize = CGSize.zero
+    /// The message lifted on its plate, the window of it the plate shows, and the fade at the bottom of a long one.
+    private var plate: UIView?
+    private var plateContent: UIView?
+    private var plateFade: UIView?
+    /// What the menu stands around and above (presentMenu), and where its parts stand now.
+    private var menuMessage = CGRect.zero
+    private var menuBottomLimit: CGFloat?
+    private var menuLayout: ChatContextMenuLayout?
     private var actionHandlers: [() -> Void] = []
     private var emojiField: UITextField?
     private var pickHandler: ((String) -> Void)?
     private var dismissHandler: (() -> Void)?
+
+    /// How far the bottom of a message cut short fades into its plate.
+    private static let fadeHeight = KQSpace.x32
 
     var isVisible: Bool { return backdrop != nil }
 
@@ -994,8 +1102,12 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
     /// tested bar/backdrop/expand path; the message stays visible under the light dim (no snapshot).
     /// KHANDAQ (26.11.2026): `showsReactions` false leaves the bar out, for an entry no reaction can reach:
     /// a private message of a group has no id the other side could match (Android `groupRowAddressable`).
+    /// KHANDAQ (inbox #56, 29.11.2026): the parts stand where ChatContextMenuLayout puts them, over `bottomLimit` (the
+    /// bottom of the log, so the field, what is over it and the keyboard stay clear) and over a keyboard that comes up
+    /// while the menu is open. `bubbleSnapshot` is the top of the message at its own size (messageSnapshot).
     func presentMenu(in host: UIView, aroundRect rect: CGRect, currentEmoji: String?, dark: Bool,
                      actions: [ChatContextMenuAction], bubbleSnapshot: UIView? = nil,
+                     keepingAbove bottomLimit: CGFloat? = nil,
                      showsReactions: Bool = true,
                      onPick: @escaping (String) -> Void,
                      onDismiss: (() -> Void)? = nil) {
@@ -1013,9 +1125,24 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
         // --- lifted bubble snapshot (Telegram-style): the message sits ABOVE the dim, un-dimmed, between
         // the reaction bar and the action card. Additive — if no snapshot is supplied the real (lightly
         // dimmed) bubble shows through as before. Added first so the bar/card render on top. ---
+        // KHANDAQ (inbox #56): on a plate of the conversation's surface, as it may stand over other words of the log;
+        // the plate shows the top of the snapshot, and the rest of a long message fades out.
         if let snapshot = bubbleSnapshot {
-            snapshot.frame = rect
-            backdrop.addSubview(snapshot)
+            let plate = UIView()
+            plate.backgroundColor = KQColor.surface
+            plate.layer.cornerRadius = KQRadius.sheet
+            plate.clipsToBounds = true
+            let content = UIView()
+            content.clipsToBounds = true
+            snapshot.frame.origin = .zero
+            content.addSubview(snapshot)
+            let fade = ChatMenuFadeView()
+            content.addSubview(fade)
+            plate.addSubview(content)
+            backdrop.addSubview(plate)
+            self.plate = plate
+            plateContent = content
+            plateFade = fade
         }
 
         // --- reaction bar (above) ---
@@ -1036,37 +1163,14 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
         let card = buildMenuCard(actions: actions, dark: dark)
         backdrop.addSubview(card)
         self.menuCard = card
+        menuCardSize = card.bounds.size
 
-        // --- layout ---
-        let hostW = host.bounds.width
-        let topSafe = host.safeAreaInsets.top + 8
-        let bottomSafe = host.bounds.height - host.safeAreaInsets.bottom - 8
-
-        // Without a bar the card keeps to the bubble: barY and barH then stand for the bubble's own top.
-        let barW = min(ChatReactionBar.barWidth(), hostW - 24)
-        let barH: CGFloat = bar == nil ? 0 : ChatReactionBar.barHeight
-        var barX = rect.midX - barW / 2
-        barX = max(12, min(barX, hostW - barW - 12))
-        var barY = bar == nil ? rect.minY : rect.minY - barH - 8
-        if barY < topSafe { barY = topSafe }
-        bar?.frame = CGRect(x: barX, y: barY, width: barW, height: barH)
-
-        let cardW: CGFloat = 250
-        let cardH = card.frame.height
-        var cardX = rect.minX
-        // align the card to the bubble side, clamped on screen
-        cardX = max(12, min(cardX, hostW - cardW - 12))
-        // KHANDAQ (context-menu-overlap): for the newest/last bubble there is no room BELOW it for the
-        // tall action card; the old `bottomSafe - cardH` clamp slid the card UP over the message and
-        // covered it. Instead flip the card ABOVE the reaction bar so the last bubble stays fully visible.
-        let cardY: CGFloat
-        if bottomSafe - rect.maxY >= cardH + 8 {
-            cardY = max(rect.maxY + 8, barY + barH + 8)   // room below: keep below the bubble (unchanged)
-        }
-        else {
-            cardY = max(topSafe, barY - 8 - cardH)        // no room below: place above the reaction bar
-        }
-        card.frame = CGRect(x: cardX, y: cardY, width: cardW, height: cardH)
+        // --- layout --- KHANDAQ (inbox #56): the bar, the plate and the card one under another in the room over the
+        // bottom of the log (ChatContextMenuLayout). It replaces the card that flipped over the bar when the room
+        // under the newest message was short (context-menu-overlap): the menu moves up instead.
+        menuMessage = rect
+        menuBottomLimit = bottomLimit
+        let layout = placeMenu(in: host, bottomLimit: bottomLimit)
 
         var appearing: [(UIView, CGAffineTransform)] = [(card, CGAffineTransform(translationX: 0, y: -12))]
         if let bar = bar {
@@ -1076,12 +1180,164 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
             v.alpha = 0
             v.transform = t
         }
+        // A message shown whole rises from where the log shows it; the beginning of a long one fades in.
+        let plate = self.plate
+        if layout.isClipped {
+            plate?.alpha = 0
+        }
+        else {
+            plate?.transform = CGAffineTransform(translationX: 0, y: rect.minY - layout.contentFrame.minY)
+        }
+        let rows = menuRows
         UIView.animate(withDuration: 0.28, delay: 0, usingSpringWithDamping: 0.78,
                        initialSpringVelocity: 0.5, options: [], animations: {
             for (v, _) in appearing {
                 v.alpha = 1
                 v.transform = .identity
             }
+            plate?.alpha = 1
+            plate?.transform = .identity
+        }, completion: { _ in
+            if rows?.isScrollEnabled == true {
+                rows?.flashScrollIndicators()
+            }
+        })
+        NotificationCenter.default.addObserver(self, selector: #selector(keyboardWillChangeFrame(_:)),
+                                               name: NSNotification.Name.UIKeyboardWillChangeFrame, object: nil)
+    }
+
+    /// KHANDAQ (inbox #56, 29.11.2026): the beginning of a message for the menu (presentMenu): `rect` of `view` from its
+    /// top, at most `maxHeight` of it, at its own size. A snapshot of the screen holds only what the screen has drawn,
+    /// and a text view draws its lines near the screen alone, so the beginning of a long message whose top was out of
+    /// sight came out blank. The view is drawn here instead, and each of its text views of TextKit 1 (the text of a
+    /// message) by its layout manager.
+    static func messageSnapshot(of view: UIView, rect: CGRect, maxHeight: CGFloat) -> UIView? {
+        let shown = CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: min(rect.height, maxHeight))
+        guard shown.width >= 1, shown.height >= 1 else {
+            return nil
+        }
+        let texts = textKitOneTextViews(in: view, alpha: view.alpha).filter {
+            $0.textView.convert($0.textView.bounds, to: view).intersects(shown)
+        }
+        let image = UIGraphicsImageRenderer(bounds: shown, format: UIGraphicsImageRendererFormat.preferred()).image { context in
+            // What a text view drew is left out, so its words are not drawn twice.
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            texts.forEach { $0.textView.layer.isHidden = true }
+            view.layer.render(in: context.cgContext)
+            texts.forEach { $0.textView.layer.isHidden = false }
+            CATransaction.commit()
+            // The colours of the words as the view resolves them, in the theme of its window.
+            view.traitCollection.performAsCurrent {
+                for text in texts {
+                    drawText(of: text.textView, alpha: text.alpha, in: view, clippedTo: shown, context: context.cgContext)
+                }
+            }
+        }
+        let snapshot = UIImageView(image: image)
+        snapshot.frame = CGRect(origin: .zero, size: shown.size)
+        return snapshot
+    }
+
+    /// The text views under `view` that are shown and draw by TextKit 1, with how opaque they stand. One of TextKit 2 is
+    /// left as it drew itself: asking it for its layout manager would turn it to TextKit 1 for good.
+    private static func textKitOneTextViews(in view: UIView, alpha: CGFloat) -> [(textView: UITextView, alpha: CGFloat)] {
+        var found: [(textView: UITextView, alpha: CGFloat)] = []
+        for subview in view.subviews where !subview.isHidden && subview.alpha > 0.01 {
+            guard let textView = subview as? UITextView else {
+                found += textKitOneTextViews(in: subview, alpha: alpha * subview.alpha)
+                continue
+            }
+            if #available(iOS 16.0, *), textView.textLayoutManager != nil {
+                continue
+            }
+            found.append((textView: textView, alpha: alpha * textView.alpha))
+        }
+        return found
+    }
+
+    /// Draws the lines of `textView` that stand in `rect` of `view`, in the coordinates of `view`.
+    private static func drawText(of textView: UITextView, alpha: CGFloat, in view: UIView, clippedTo rect: CGRect,
+                                 context: CGContext) {
+        let frame = textView.convert(textView.bounds, to: view).intersection(rect)
+        guard !frame.isNull, !frame.isEmpty else {
+            return
+        }
+        let inset = textView.textContainerInset
+        let origin = textView.convert(CGPoint(x: inset.left, y: inset.top), to: view)
+        let layoutManager = textView.layoutManager
+        let glyphs = layoutManager.glyphRange(forBoundingRect: frame.offsetBy(dx: -origin.x, dy: -origin.y),
+                                              in: textView.textContainer)
+        guard glyphs.length > 0 else {
+            return
+        }
+        context.saveGState()
+        context.clip(to: frame)
+        context.setAlpha(alpha)
+        layoutManager.drawBackground(forGlyphRange: glyphs, at: origin)
+        layoutManager.drawGlyphs(forGlyphRange: glyphs, at: origin)
+        context.restoreGState()
+    }
+
+    /// Lays the menu out over `bottomLimit` in `host`, and puts its parts there.
+    @discardableResult
+    private func placeMenu(in host: UIView, bottomLimit: CGFloat?) -> ChatContextMenuLayout {
+        let barSize = bar.map { _ in CGSize(width: ChatReactionBar.barWidth(), height: ChatReactionBar.barHeight) }
+        let layout = ChatContextMenuLayout(bounds: host.bounds, safeArea: host.safeAreaInsets, bottomLimit: bottomLimit,
+                                           message: menuMessage, barSize: barSize, cardSize: menuCardSize)
+        menuLayout = layout
+        if let bar = bar, let frame = layout.barFrame {
+            place(bar, at: frame)
+        }
+        if let card = menuCard {
+            place(card, at: layout.cardFrame)
+            // The rows scroll only in a card lower than they are; a card that holds them all takes a tap at once.
+            let scrolls = layout.cardFrame.height < menuCardSize.height - 0.5
+            menuRows?.isScrollEnabled = scrolls
+            menuRows?.delaysContentTouches = scrolls
+        }
+        if let plate = plate, let content = plateContent, let fade = plateFade {
+            place(plate, at: layout.plateFrame)
+            plate.isHidden = layout.plateFrame.height <= 0
+            content.frame = layout.contentFrame.offsetBy(dx: -layout.plateFrame.minX, dy: -layout.plateFrame.minY)
+            let fadeHeight = min(ChatReactionPopup.fadeHeight, content.bounds.height / 2)
+            fade.frame = CGRect(x: 0, y: content.bounds.height - fadeHeight, width: content.bounds.width, height: fadeHeight)
+            fade.isHidden = !layout.isClipped
+        }
+        return layout
+    }
+
+    /// Puts `view` at `frame` by its bounds and its centre: its appearing may have scaled or moved it, and a transformed
+    /// view has no frame of its own.
+    private func place(_ view: UIView, at frame: CGRect) {
+        view.bounds = CGRect(origin: .zero, size: frame.size)
+        view.center = CGPoint(x: frame.midX, y: frame.midY)
+    }
+
+    /// KHANDAQ (inbox #56, 29.11.2026): a keyboard that comes up while the menu is open (the one of any emoji, behind the
+    /// expand button of the bar) would stand over its lower part, and the field rises onto it (keyboardLayoutGuide):
+    /// the bottom of the room rises with the field, and goes back down with it.
+    @objc func keyboardWillChangeFrame(_ notification: Notification) {
+        let info = notification.userInfo ?? [:]
+        guard let host = backdrop?.superview, menuCard != nil, let screen = host.window?.windowScene?.screen,
+              let begin = (info[UIKeyboardFrameBeginUserInfoKey] as? NSValue)?.cgRectValue,
+              let end = (info[UIKeyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue else {
+            return
+        }
+        // What the field stands on: the keyboard, or the bottom of the safe area while the keyboard is down.
+        let safeBottom = host.bounds.maxY - host.safeAreaInsets.bottom
+        func fieldBottom(over keyboard: CGRect) -> CGFloat {
+            let frame = host.convert(keyboard, from: screen.coordinateSpace)
+            return frame.height > 0 ? min(safeBottom, frame.minY) : safeBottom
+        }
+        let limit = (menuBottomLimit ?? safeBottom) - (fieldBottom(over: begin) - fieldBottom(over: end))
+        menuBottomLimit = limit
+        let duration = (info[UIKeyboardAnimationDurationUserInfoKey] as? NSNumber)?.doubleValue ?? 0.25
+        let curve = (info[UIKeyboardAnimationCurveUserInfoKey] as? NSNumber)?.uintValue ?? 7
+        UIView.animate(withDuration: duration, delay: 0,
+                       options: [UIViewAnimationOptions(rawValue: curve << 16), .beginFromCurrentState],
+                       animations: {
+            self.placeMenu(in: host, bottomLimit: limit)
         }, completion: nil)
     }
 
@@ -1111,16 +1367,26 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
         container.layer.cornerRadius = 14
         container.layer.masksToBounds = true
 
+        // KHANDAQ (inbox #56, 29.11.2026): the rows scroll in a card lower than they are, in a room too short for all of
+        // them (ChatContextMenuLayout); the card holds them all otherwise, as before.
+        let rows = UIScrollView(frame: CGRect(x: 0, y: 0, width: cardW, height: rowH * CGFloat(actions.count)))
+        rows.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        rows.contentInsetAdjustmentBehavior = .never
+        rows.showsHorizontalScrollIndicator = false
+        container.addSubview(rows)
+        menuRows = rows
+
         let stack = UIStackView()
         stack.axis = .vertical
         stack.spacing = 0
-        container.addSubview(stack)
+        rows.addSubview(stack)
         stack.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: container.topAnchor),
-            stack.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            stack.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            stack.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+            stack.topAnchor.constraint(equalTo: rows.contentLayoutGuide.topAnchor),
+            stack.leadingAnchor.constraint(equalTo: rows.contentLayoutGuide.leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: rows.contentLayoutGuide.trailingAnchor),
+            stack.bottomAnchor.constraint(equalTo: rows.contentLayoutGuide.bottomAnchor),
+            stack.widthAnchor.constraint(equalTo: rows.frameLayoutGuide.widthAnchor),
         ])
 
         actionHandlers = actions.map { $0.handler }
@@ -1169,7 +1435,7 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
 
             if i < actions.count - 1 {
                 let sep = UIView(); sep.backgroundColor = sepColor
-                container.addSubview(sep)
+                rows.addSubview(sep)
                 sep.frame = CGRect(x: 0, y: rowH * CGFloat(i + 1) - 0.5, width: cardW, height: 0.5)
             }
         }
@@ -1223,6 +1489,7 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
     }
 
     func dismiss(animated: Bool) {
+        NotificationCenter.default.removeObserver(self, name: NSNotification.Name.UIKeyboardWillChangeFrame, object: nil)
         emojiField?.resignFirstResponder()
         emojiField?.removeFromSuperview()
         emojiField = nil
@@ -1234,9 +1501,22 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
         let bd = backdrop
         let b = bar
         let card = menuCard
+        let lifted = plate
+        // KHANDAQ (inbox #56): a message shown whole goes back down to where the log shows it; the beginning of a long
+        // one fades out.
+        var home: CGAffineTransform?
+        if let layout = menuLayout, !layout.isClipped {
+            home = CGAffineTransform(translationX: 0, y: menuMessage.minY - layout.contentFrame.minY)
+        }
         backdrop = nil
         bar = nil
         menuCard = nil
+        menuRows = nil
+        plate = nil
+        plateContent = nil
+        plateFade = nil
+        menuLayout = nil
+        menuBottomLimit = nil
         // A menu without the bar (a private entry of a group) fades its card out the same way.
         guard animated, b != nil || card != nil else { bd?.removeFromSuperview(); return }
         UIView.animate(withDuration: 0.18, animations: {
@@ -1244,7 +1524,42 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
             b?.transform = CGAffineTransform(scaleX: 0.6, y: 0.6)
             card?.alpha = 0
             card?.transform = CGAffineTransform(translationX: 0, y: -12)
+            if let home = home {
+                lifted?.transform = home
+            }
+            else {
+                lifted?.alpha = 0
+            }
         }, completion: { _ in bd?.removeFromSuperview() })
+    }
+}
+
+/// KHANDAQ (inbox #56, 29.11.2026): the bottom of a message cut short in the long-press menu, fading into its plate (the
+/// conversation's surface, ChatReactionPopup.presentMenu).
+private final class ChatMenuFadeView: UIView {
+    override class var layerClass: AnyClass {
+        return CAGradientLayer.self
+    }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        // A gradient takes fixed colours: the surface as the theme of the window resolves it.
+        let surface = KQColor.surface.resolvedColor(with: traitCollection)
+        (layer as? CAGradientLayer)?.colors = [surface.withAlphaComponent(0).cgColor, surface.cgColor]
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        setNeedsLayout()
     }
 }
 

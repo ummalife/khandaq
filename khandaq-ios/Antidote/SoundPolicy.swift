@@ -1,0 +1,179 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import CallKit
+import Foundation
+
+/// KHANDAQ (sounds, 29.11.2026): the sounds of docs/SOUNDS.md, by the names of their files in Sounds/
+/// (`python3 scripts/build-sounds.py export ios`). The push extension compiles this file too.
+enum KhandaqSound: String, CaseIterable {
+    case messageIn = "khandaq_message_in"
+    case messageOut = "khandaq_message_out"
+    case notification = "khandaq_notification"
+    case callIncoming = "khandaq_call_incoming"
+    case callWaiting = "khandaq_call_waiting"
+    case callOutgoing = "khandaq_call_outgoing"
+    case callConnected = "khandaq_call_connected"
+    case callEnded = "khandaq_call_ended"
+
+    static let fileExtension = "caf"
+
+    /// The name a notification gives its sound by: the file in the app's main bundle.
+    var fileName: String {
+        return rawValue + "." + KhandaqSound.fileExtension
+    }
+}
+
+/// What happened, for the chat sounds (docs/SOUNDS.md, rules 1 to 3).
+enum ChatSoundEvent {
+    /// A text or a file came into a chat.
+    case message
+    /// A line of the chat itself: joined, left, renamed, a call.
+    case systemLine
+    case edit
+    case reaction
+    case deletion
+    /// A contact request or an invitation to a group: not a message, it notifies as one does.
+    case request
+    /// One send action on this device: a text, a photo or file, a voice message, a location, a forward.
+    case sent
+    /// A retry or a resend of a message that went once already.
+    case resent
+
+    /// The event a push stands for, by the key its preview names in `khq_ev` (docs/PUSH_PREVIEWS.md): a
+    /// reaction by `r:`; anything else, and a push whose preview did not open, as a message.
+    init(pushEventKey key: String?) {
+        self = key?.hasPrefix("r:") == true ? .reaction : .message
+    }
+}
+
+/// Everything the chat sound depends on (docs/SOUNDS.md, "Tests"). The Ring/Silent switch is not here: a
+/// system sound and a notification sound keep it by themselves.
+struct ChatSoundFacts {
+    var event: ChatSoundEvent
+    /// Ours: sent from this device or another of ours, or come back from a relay or a history sync.
+    var isOwn = false
+    /// History or backlog: a group's history sync, a relay's backlog, what a contact queued while we were away.
+    var isBacklog = false
+    /// The chat is open on screen.
+    var chatIsOpen = false
+    var appIsActive = true
+    var chatIsMuted = false
+    /// A call is on: ours, or one of the phone.
+    var inCall = false
+    /// Settings > Notifications > Sounds in chat.
+    var chatSoundsEnabled = true
+    /// When message_in or notification last played.
+    var lastChatSoundAt: Date?
+    var now = Date()
+
+    init(event: ChatSoundEvent) {
+        self.event = event
+    }
+}
+
+/// KHANDAQ (sounds, 29.11.2026): which chat sound plays now, if any, by the rules of docs/SOUNDS.md.
+enum ChatSoundPolicy {
+    /// At most one chat sound, message_in or notification, in this time across all chats (rule 4).
+    static let burstInterval: TimeInterval = 1.5
+
+    static func sound(for facts: ChatSoundFacts) -> KhandaqSound? {
+        // Rule 6: during a call no chat sound plays.
+        if facts.inCall {
+            return nil
+        }
+        switch facts.event {
+            case .sent:
+                // Rules 2 and 7; message_out is never held back by the burst limit.
+                return facts.chatSoundsEnabled ? .messageOut : nil
+            case .resent, .systemLine, .edit, .reaction, .deletion:
+                // Rules 1 and 2.
+                return nil
+            case .message, .request:
+                break
+        }
+        // Rule 1.
+        if facts.isOwn {
+            return nil
+        }
+        if facts.isBacklog {
+            return nil
+        }
+        if facts.chatIsMuted {
+            return nil
+        }
+        // Rule 4.
+        if let last = facts.lastChatSoundAt, facts.now.timeIntervalSince(last) < burstInterval {
+            return nil
+        }
+        // Rules 1 and 7: the open chat rings message_in, and only that, while the switch is on.
+        if facts.event == .message && facts.appIsActive && facts.chatIsOpen {
+            return facts.chatSoundsEnabled ? .messageIn : nil
+        }
+        // Rule 3.
+        return .notification
+    }
+}
+
+/// KHANDAQ (sounds, 29.11.2026): the call tones of docs/SOUNDS.md, rule 5.
+enum CallTonePolicy {
+    enum Phase {
+        /// An incoming call waits to be answered.
+        case ringing
+        /// Our call waits for the other side.
+        case dialing
+        case connected
+    }
+
+    /// What a call's tones do: the loop that plays while the call is where it is, and a tone played once on
+    /// the way there.
+    struct Tones: Equatable {
+        var loop: KhandaqSound?
+        var once: KhandaqSound?
+    }
+
+    /// The tones of a call in `phase`; nil is a call that ended. `hasConnected`: it was connected before.
+    /// `appRings`: CallKit did not ring this incoming call (appRings(callKitError:)). `anotherCallActive`:
+    /// another call, of the phone, is on.
+    static func tones(for phase: Phase?, hasConnected: Bool, isOutgoing: Bool, appRings: Bool,
+                      anotherCallActive: Bool) -> Tones {
+        guard let phase = phase else {
+            // A connected call that ends, and our call declined, cancelled or failed; never a missed or
+            // declined incoming one.
+            return Tones(loop: nil, once: hasConnected || isOutgoing ? .callEnded : nil)
+        }
+        switch phase {
+            case .ringing:
+                // CallKit rings with the system ringtone; the app rings only where it does not.
+                guard appRings else {
+                    return Tones(loop: nil, once: nil)
+                }
+                return Tones(loop: anotherCallActive ? .callWaiting : .callIncoming, once: nil)
+            case .dialing:
+                return Tones(loop: .callOutgoing, once: nil)
+            case .connected:
+                return Tones(loop: nil, once: hasConnected ? nil : .callConnected)
+        }
+    }
+
+    /// Whether the app rings an incoming call itself, by CallKit's answer to its report: only where CallKit
+    /// could not take the call (an error of its own, CallKit not allowed), not where it rings, has the call
+    /// already, or held it back on purpose (Focus, the block list, restricted sharing, a protected app,
+    /// Communication Safety, and whatever later systems add).
+    static func appRings(callKitError error: NSError?) -> Bool {
+        guard let error = error else {
+            return false
+        }
+        guard error.domain == CXErrorCodeIncomingCallError.errorDomain else {
+            return true
+        }
+        switch error.code {
+            case CXErrorCodeIncomingCallError.Code.unknown.rawValue,
+                 CXErrorCodeIncomingCallError.Code.unentitled.rawValue:
+                return true
+            default:
+                return false
+        }
+    }
+}

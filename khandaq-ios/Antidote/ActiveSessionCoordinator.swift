@@ -970,8 +970,9 @@ extension ActiveSessionCoordinator: NotificationCoordinatorDelegate {
 }
 
 extension ActiveSessionCoordinator: CallCoordinatorDelegate {
-    func callCoordinator(_ coordinator: CallCoordinator, notifyAboutBackgroundCallFrom caller: String, userInfo: String) {
-        notificationCoordinator.showCallNotificationWithCaller(caller, userInfo: userInfo)
+    func callCoordinator(_ coordinator: CallCoordinator, notifyAboutBackgroundCallFrom caller: String, userInfo: String,
+                         ringtone: KhandaqSound?) {
+        notificationCoordinator.showCallNotificationWithCaller(caller, userInfo: userInfo, ringtone: ringtone)
     }
 
     func callCoordinatorDidStartCall(_ coordinator: CallCoordinator) {
@@ -1638,12 +1639,15 @@ private extension ActiveSessionCoordinator {
     /// Sends what was shared into `chat`: a group and a person through the calls of their composers,
     /// Saved Messages kept on this device, as its composer keeps it.
     func sendSharePayload(_ payload: ShareInboxPayload, to chat: OCTChat) {
+        // KHANDAQ (sounds, 29.11.2026): one message_out for what was shared, however many items it holds.
+        var handed = false
         for item in payload.items {
             switch item.type {
                 case .text:
                     guard let text = item.text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else {
                         continue
                     }
+                    handed = true
 
                     if chat.isSavedMessages {
                         toxManager.objects.addSavedTextMessage(text, to: chat)
@@ -1667,6 +1671,7 @@ private extension ActiveSessionCoordinator {
                     guard let filePath = path else {
                         continue
                     }
+                    handed = true
 
                     if chat.isSavedMessages {
                         keepSharedFileInSaved(filePath, fileName: item.fileName ?? (filePath as NSString).lastPathComponent, chat: chat)
@@ -1691,6 +1696,9 @@ private extension ActiveSessionCoordinator {
         }
 
         pendingOpenInFilePath = nil
+        if handed {
+            AlertAudioPlayer.shared.playMessageSent()
+        }
     }
 
     /// A text to a person, as its composer sends one, in the parts that each fit a message: with the
@@ -1739,9 +1747,14 @@ private extension ActiveSessionCoordinator {
     func sendFile(_ filePath: String, toChat chat: OCTChat) {
         showChat(chat)
 
+        var refused = false
         toxManager.files.sendFile(atPath: filePath, moveToUploads: true, to: chat, failureBlock: { (error: Error) in
+            refused = true
             handleErrorWithType(.sendFileToFriend, error: error as NSError)
 
         })
+        if !refused {
+            AlertAudioPlayer.shared.playMessageSent()
+        }
     }
 }

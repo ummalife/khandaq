@@ -105,9 +105,6 @@ struct NotificationObject {
     /// Action to be fired when user interacts with notification
     let action: NotificationAction
 
-    /// Sound to play when notification is fired. Valid only for local notifications.
-    let soundName: String
-
     /// The sender's own photo for the in-app band, when they chose one.
     let icon: UIImage?
 

@@ -13,7 +13,7 @@ import XCTest
 class SettingsScreensSnapshotTest: SnapshotBaseTest {
     private var window: UIWindow?
     private var stored: (theme: ThemePreference, groupEvents: Bool, preview: Bool, attachments: UserDefaultsManager.AutodownloadImages,
-                         udp: Bool, longerBackground: Bool, callAudioOff: Bool)?
+                         udp: Bool, longerBackground: Bool, callAudioOff: Bool, chatSounds: Bool)?
     private static let callAudioOffKey = "KhandaqCallAudioVPIODisabled"
     private var languageBefore: String?
 
@@ -22,11 +22,12 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
         let defaults = UserDefaultsManager()
         stored = (defaults.themePreference, defaults.groupShowSystemMessages, defaults.showNotificationPreview,
                   defaults.autodownloadImages, defaults.UDPEnabled, defaults.LongerbgMode,
-                  UserDefaults.standard.bool(forKey: SettingsScreensSnapshotTest.callAudioOffKey))
+                  UserDefaults.standard.bool(forKey: SettingsScreensSnapshotTest.callAudioOffKey), defaults.chatSoundsEnabled)
         // Written past ThemeAppearance on purpose: its setter would rebuild the app around the tests.
         defaults.themePreference = .system
         defaults.groupShowSystemMessages = false
         defaults.showNotificationPreview = true
+        defaults.chatSoundsEnabled = true
         defaults.autodownloadImages = .UsingWiFi
         defaults.UDPEnabled = true
         defaults.LongerbgMode = false
@@ -44,6 +45,7 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
             defaults.themePreference = stored.theme
             defaults.groupShowSystemMessages = stored.groupEvents
             defaults.showNotificationPreview = stored.preview
+            defaults.chatSoundsEnabled = stored.chatSounds
             defaults.autodownloadImages = stored.attachments
             defaults.UDPEnabled = stored.udp
             defaults.LongerbgMode = stored.longerBackground

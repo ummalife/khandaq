@@ -168,6 +168,17 @@ class UserDefaultsManager {
         }
     }
 
+    /// KHANDAQ (sounds, 29.11.2026): Settings > Notifications > Sounds in chat, on until the person turns it
+    /// off: message_in and message_out (docs/SOUNDS.md, rule 7). The notification sound stays with the system.
+    var chatSoundsEnabled: Bool {
+        get {
+            return boolForKey(Keys.ChatSounds, defaultValue: true)
+        }
+        set {
+            setBool(newValue, forKey: Keys.ChatSounds)
+        }
+    }
+
     /// KHANDAQ (ideas 1): how fast voice notes play, 1, 1.5 or 2 times (VoicePlaybackSpeed); one choice for
     /// the whole app, changed with a tap on the speed of the note that plays.
     var voicePlaybackSpeed: Float {
@@ -293,6 +304,7 @@ private extension UserDefaultsManager {
         static let GroupShowSystemMessages = "user-info/group-show-system-messages"
         static let SendReadReceipts = "user-info/send-read-receipts"
         static let SendTypingIndicator = "user-info/send-typing-indicator"
+        static let ChatSounds = "user-info/chat-sounds"
         static let VoicePlaybackSpeed = "user-info/voice-playback-speed"
         static let DarkModeEnabled = "user-info/dark-mode-enabled"
         static let ThemePreference = "user-info/theme-preference"

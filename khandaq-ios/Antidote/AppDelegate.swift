@@ -417,7 +417,10 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
       log("Message ID: \(messageID)")
     }
     if UIApplication.shared.applicationState == .active {
-      completionHandler([.sound])
+      // KHANDAQ (sounds, 29.11.2026): in front the app rings itself, once, as the message comes over Tox: the
+      // push of the same message would ring a second time, in the chat open on screen too, and past the burst
+      // limit and a call (docs/SOUNDS.md, rules 3, 4 and 6).
+      completionHandler([])
     } else if #available(iOS 14.0, *) {
       completionHandler([.banner, .sound, .badge])
     } else {

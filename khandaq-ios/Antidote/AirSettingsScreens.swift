@@ -134,6 +134,13 @@ final class AirNotificationsController: AirScrollController {
             self?.userDefaults.showNotificationPreview = on
         }
         addSection(nil, rows: [preview], note: String(localized: "air_settings_preview_note"))
+        // KHANDAQ (sounds, 29.11.2026): message_in and message_out (docs/SOUNDS.md, rule 7).
+        let chatSounds = AirSettingRow.toggle(title: String(localized: "air_settings_chat_sounds"),
+                                              isOn: userDefaults.chatSoundsEnabled,
+                                              identifier: "settings.chat-sounds") { [weak self] on in
+            self?.userDefaults.chatSoundsEnabled = on
+        }
+        addSection(nil, rows: [chatSounds], note: String(localized: "air_settings_chat_sounds_note"))
     }
 }
 

@@ -148,6 +148,7 @@
 		116DCE3B1CAAF85300B693EC /* NSURLExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 116DCE3A1CAAF85300B693EC /* NSURLExtension.swift */; };
 		1173F06E1BC5D9BA00B88B7B /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1173F06D1BC5D9BA00B88B7B /* Theme.swift */; };
 		1173F0701BC5D9CA00B88B7B /* ThemeTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1173F06F1BC5D9CA00B88B7B /* ThemeTest.swift */; };
+		KHSOUNDTST00000000000002 /* SoundPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHSOUNDTST00000000000001 /* SoundPolicyTests.swift */; };
 		1173F0721BC5D9DA00B88B7B /* default-theme.yaml in Resources */ = {isa = PBXBuildFile; fileRef = 1173F0711BC5D9DA00B88B7B /* default-theme.yaml */; };
 		1173F0761BC5D9DA00B88B7B /* ThemeAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1173F0751BC5D9DA00B88B7B /* ThemeAppearance.swift */; };
 		1173F07A1BC5D9DA00B88B7B /* dark-theme.yaml in Resources */ = {isa = PBXBuildFile; fileRef = 1173F0791BC5D9DA00B88B7B /* dark-theme.yaml */; };
@@ -204,11 +205,16 @@
 		11B253041C4A61D50068F47C /* ChatMovableDateCellModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B253031C4A61D50068F47C /* ChatMovableDateCellModel.swift */; };
 		11B253141C4A79A50068F47C /* BubbleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B253131C4A79A50068F47C /* BubbleView.swift */; };
 		11B2534F1C4AD2550068F47C /* AudioPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B2534E1C4AD2550068F47C /* AudioPlayer.swift */; };
-		11B253501C4AD9CF0068F47C /* isotoxin_Calltone.aac in Resources */ = {isa = PBXBuildFile; fileRef = 11B253491C4AD2200068F47C /* isotoxin_Calltone.aac */; };
-		11B253511C4AD9CF0068F47C /* isotoxin_Hangup.aac in Resources */ = {isa = PBXBuildFile; fileRef = 11B2534A1C4AD23A0068F47C /* isotoxin_Hangup.aac */; };
-		11B253521C4AD9CF0068F47C /* isotoxin_NewMessage.aac in Resources */ = {isa = PBXBuildFile; fileRef = 11B2534B1C4AD23A0068F47C /* isotoxin_NewMessage.aac */; };
-		11B253531C4AD9CF0068F47C /* isotoxin_Ringtone.aac in Resources */ = {isa = PBXBuildFile; fileRef = 11B2534C1C4AD23A0068F47C /* isotoxin_Ringtone.aac */; };
-		11B253541C4AD9CF0068F47C /* isotoxin_RingtoneWhileCall.aac in Resources */ = {isa = PBXBuildFile; fileRef = 11B2534D1C4AD23A0068F47C /* isotoxin_RingtoneWhileCall.aac */; };
+		KHSOUNDPOL00000000000002 /* SoundPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHSOUNDPOL00000000000001 /* SoundPolicy.swift */; };
+		KHSOUNDPOL00000000000003 /* SoundPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHSOUNDPOL00000000000001 /* SoundPolicy.swift */; };
+		KHSOUNDBLD00000000000001 /* khandaq_call_connected.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000001 /* khandaq_call_connected.caf */; };
+		KHSOUNDBLD00000000000002 /* khandaq_call_ended.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000002 /* khandaq_call_ended.caf */; };
+		KHSOUNDBLD00000000000003 /* khandaq_call_incoming.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000003 /* khandaq_call_incoming.caf */; };
+		KHSOUNDBLD00000000000004 /* khandaq_call_outgoing.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000004 /* khandaq_call_outgoing.caf */; };
+		KHSOUNDBLD00000000000005 /* khandaq_call_waiting.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000005 /* khandaq_call_waiting.caf */; };
+		KHSOUNDBLD00000000000006 /* khandaq_message_in.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000006 /* khandaq_message_in.caf */; };
+		KHSOUNDBLD00000000000007 /* khandaq_message_out.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000007 /* khandaq_message_out.caf */; };
+		KHSOUNDBLD00000000000008 /* khandaq_notification.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000008 /* khandaq_notification.caf */; };
 		11B253561C4AEA400068F47C /* ChatPrivateTitleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B253551C4AEA400068F47C /* ChatPrivateTitleView.swift */; };
 		11B2535D1C4BACDB0068F47C /* TabBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B2535C1C4BACDB0068F47C /* TabBarController.swift */; };
 		11B253A41C4EA8040068F47C /* InterfaceIdiom.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B253A31C4EA8040068F47C /* InterfaceIdiom.swift */; };
@@ -704,6 +710,7 @@
 		1173F05A1BC5D94400B88B7B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		1173F06D1BC5D9BA00B88B7B /* Theme.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		1173F06F1BC5D9CA00B88B7B /* ThemeTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ThemeTest.swift; sourceTree = "<group>"; };
+		KHSOUNDTST00000000000001 /* SoundPolicyTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SoundPolicyTests.swift; sourceTree = "<group>"; };
 		1173F0711BC5D9DA00B88B7B /* default-theme.yaml */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = "default-theme.yaml"; sourceTree = "<group>"; };
 		1173F0751BC5D9DA00B88B7B /* ThemeAppearance.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ThemeAppearance.swift; sourceTree = "<group>"; };
 		1173F0791BC5D9DA00B88B7B /* dark-theme.yaml */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = "dark-theme.yaml"; sourceTree = "<group>"; };
@@ -749,12 +756,16 @@
 		B2FLICKB0000000000000002 /* ChatFlickBack.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatFlickBack.swift; sourceTree = "<group>"; };
 		11B253031C4A61D50068F47C /* ChatMovableDateCellModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatMovableDateCellModel.swift; sourceTree = "<group>"; };
 		11B253131C4A79A50068F47C /* BubbleView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BubbleView.swift; sourceTree = "<group>"; };
-		11B253491C4AD2200068F47C /* isotoxin_Calltone.aac */ = {isa = PBXFileReference; lastKnownFileType = file; path = isotoxin_Calltone.aac; sourceTree = "<group>"; };
-		11B2534A1C4AD23A0068F47C /* isotoxin_Hangup.aac */ = {isa = PBXFileReference; lastKnownFileType = file; path = isotoxin_Hangup.aac; sourceTree = "<group>"; };
-		11B2534B1C4AD23A0068F47C /* isotoxin_NewMessage.aac */ = {isa = PBXFileReference; lastKnownFileType = file; path = isotoxin_NewMessage.aac; sourceTree = "<group>"; };
-		11B2534C1C4AD23A0068F47C /* isotoxin_Ringtone.aac */ = {isa = PBXFileReference; lastKnownFileType = file; path = isotoxin_Ringtone.aac; sourceTree = "<group>"; };
-		11B2534D1C4AD23A0068F47C /* isotoxin_RingtoneWhileCall.aac */ = {isa = PBXFileReference; lastKnownFileType = file; path = isotoxin_RingtoneWhileCall.aac; sourceTree = "<group>"; };
+		KHSOUNDREF00000000000001 /* khandaq_call_connected.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = khandaq_call_connected.caf; sourceTree = "<group>"; };
+		KHSOUNDREF00000000000002 /* khandaq_call_ended.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = khandaq_call_ended.caf; sourceTree = "<group>"; };
+		KHSOUNDREF00000000000003 /* khandaq_call_incoming.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = khandaq_call_incoming.caf; sourceTree = "<group>"; };
+		KHSOUNDREF00000000000004 /* khandaq_call_outgoing.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = khandaq_call_outgoing.caf; sourceTree = "<group>"; };
+		KHSOUNDREF00000000000005 /* khandaq_call_waiting.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = khandaq_call_waiting.caf; sourceTree = "<group>"; };
+		KHSOUNDREF00000000000006 /* khandaq_message_in.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = khandaq_message_in.caf; sourceTree = "<group>"; };
+		KHSOUNDREF00000000000007 /* khandaq_message_out.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = khandaq_message_out.caf; sourceTree = "<group>"; };
+		KHSOUNDREF00000000000008 /* khandaq_notification.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = khandaq_notification.caf; sourceTree = "<group>"; };
 		11B2534E1C4AD2550068F47C /* AudioPlayer.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AudioPlayer.swift; sourceTree = "<group>"; };
+		KHSOUNDPOL00000000000001 /* SoundPolicy.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SoundPolicy.swift; sourceTree = "<group>"; };
 		11B253551C4AEA400068F47C /* ChatPrivateTitleView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatPrivateTitleView.swift; sourceTree = "<group>"; };
 		11B2535C1C4BACDB0068F47C /* TabBarController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TabBarController.swift; sourceTree = "<group>"; };
 		11B253A31C4EA8040068F47C /* InterfaceIdiom.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = InterfaceIdiom.swift; sourceTree = "<group>"; };
@@ -1321,6 +1332,7 @@
 				KQBOOTPLAN00000000000002 /* BootstrapPlannerTests.swift */,
 				11F83BDA1CAFB2A20074FE11 /* SwiftSupport.swift */,
 				1173F06F1BC5D9CA00B88B7B /* ThemeTest.swift */,
+				KHSOUNDTST00000000000001 /* SoundPolicyTests.swift */,
 				113F030D1CAFCCE20009ABE1 /* SnapshotTests */,
 			);
 			path = AntidoteTests;
@@ -1331,6 +1343,7 @@
 			children = (
 				113F03411CB31DD60009ABE1 /* AlertAudioPlayer.swift */,
 				11B2534E1C4AD2550068F47C /* AudioPlayer.swift */,
+				KHSOUNDPOL00000000000001 /* SoundPolicy.swift */,
 				1156A4881C15FB2B005AC8C6 /* AvatarManager.swift */,
 				115CE3E71EB06F54001C08A0 /* ChatBottomStatusViewManager.swift */,
 				9CDE31E51E489B2700333E0D /* ChatInputViewManager.swift */,
@@ -1435,13 +1448,16 @@
 		119AD2081BEC718C000C5CB8 /* Sounds */ = {
 			isa = PBXGroup;
 			children = (
-				11B253491C4AD2200068F47C /* isotoxin_Calltone.aac */,
-				11B2534A1C4AD23A0068F47C /* isotoxin_Hangup.aac */,
-				11B2534B1C4AD23A0068F47C /* isotoxin_NewMessage.aac */,
-				11B2534C1C4AD23A0068F47C /* isotoxin_Ringtone.aac */,
-				11B2534D1C4AD23A0068F47C /* isotoxin_RingtoneWhileCall.aac */,
+				KHSOUNDREF00000000000001 /* khandaq_call_connected.caf */,
+				KHSOUNDREF00000000000002 /* khandaq_call_ended.caf */,
+				KHSOUNDREF00000000000003 /* khandaq_call_incoming.caf */,
+				KHSOUNDREF00000000000004 /* khandaq_call_outgoing.caf */,
+				KHSOUNDREF00000000000005 /* khandaq_call_waiting.caf */,
+				KHSOUNDREF00000000000006 /* khandaq_message_in.caf */,
+				KHSOUNDREF00000000000007 /* khandaq_message_out.caf */,
+				KHSOUNDREF00000000000008 /* khandaq_notification.caf */,
 			);
-			name = Sounds;
+			path = Sounds;
 			sourceTree = "<group>";
 		};
 		11C33AB81DC961AB008DBC49 /* Login */ = {
@@ -1966,10 +1982,15 @@
 				11D17CE91DD11F10006B2910 /* dummy-photo.jpg in Resources */,
 				11F08D131DE0610B00F80F5F /* InfoPlist.strings in Resources */,
 				113E96421E4BB302000282FC /* AppStoreLocalizable.strings in Resources */,
-				11B253541C4AD9CF0068F47C /* isotoxin_RingtoneWhileCall.aac in Resources */,
-				11B253501C4AD9CF0068F47C /* isotoxin_Calltone.aac in Resources */,
+				KHSOUNDBLD00000000000001 /* khandaq_call_connected.caf in Resources */,
+				KHSOUNDBLD00000000000002 /* khandaq_call_ended.caf in Resources */,
+				KHSOUNDBLD00000000000003 /* khandaq_call_incoming.caf in Resources */,
+				KHSOUNDBLD00000000000004 /* khandaq_call_outgoing.caf in Resources */,
+				KHSOUNDBLD00000000000005 /* khandaq_call_waiting.caf in Resources */,
+				KHSOUNDBLD00000000000006 /* khandaq_message_in.caf in Resources */,
+				KHSOUNDBLD00000000000007 /* khandaq_message_out.caf in Resources */,
+				KHSOUNDBLD00000000000008 /* khandaq_notification.caf in Resources */,
 				11DDEAFD1D5FD9FE0000E2BE /* LaunchPlaceholderBoard.storyboard in Resources */,
-				11B253531C4AD9CF0068F47C /* isotoxin_Ringtone.aac in Resources */,
 				9C7475BE1BC698110098B1A4 /* Localizable.strings in Resources */,
 				KHPLURALS000000000000005 /* Localizable.stringsdict in Resources */,
 				9CEA6A1F1D957EFC0045F000 /* antidote-acknowledgements.html in Resources */,
@@ -1977,9 +1998,7 @@
 				1173F0721BC5D9DA00B88B7B /* default-theme.yaml in Resources */,
 				1173F07A1BC5D9DA00B88B7B /* dark-theme.yaml in Resources */,
 				116634CF1C70E46C0072C980 /* Launch Screen.storyboard in Resources */,
-				11B253521C4AD9CF0068F47C /* isotoxin_NewMessage.aac in Resources */,
 				1164764519794D3300DB20B8 /* Images.xcassets in Resources */,
-				11B253511C4AD9CF0068F47C /* isotoxin_Hangup.aac in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2375,6 +2394,7 @@
 				113AD84A1CA97A3000D981B5 /* iPadNavigationView.swift in Sources */,
 				116634F21C7B945A0072C980 /* StaticTableMultiChoiceButtonCellModel.swift in Sources */,
 				11B2534F1C4AD2550068F47C /* AudioPlayer.swift in Sources */,
+				KHSOUNDPOL00000000000002 /* SoundPolicy.swift in Sources */,
 				9C04BB6D1C17389200F58488 /* StaticTableBaseCell.swift in Sources */,
 				11B253B71C503FA10068F47C /* NSTimerExtension.swift in Sources */,
 				9CE0BDE61C45229500DCE357 /* ChatListController.swift in Sources */,
@@ -2461,6 +2481,7 @@
 				113F030C1CAFCCDD0009ABE1 /* ChatIncomingCallCellSnapshotTest.swift in Sources */,
 				113F03191CAFDB0D0009ABE1 /* ChatIncomingTextCellSnapshotTest.swift in Sources */,
 				1173F0701BC5D9CA00B88B7B /* ThemeTest.swift in Sources */,
+				KHSOUNDTST00000000000002 /* SoundPolicyTests.swift in Sources */,
 				1160B6821D5FC7CC002DF75B /* KeychainManagerTests.swift in Sources */,
 				KQCAPORDER00000000000001 /* OwnCaptionOrderTests.swift in Sources */,
 				KQSAVEDEDIT0000000000001 /* SavedNoteEditTests.swift in Sources */,
@@ -2538,6 +2559,7 @@
 			files = (
 				AF2C929D279AB3F10094C08D /* NotificationService.swift in Sources */,
 				B0C0FFEE0640000000000003 /* PushPreviewContent.swift in Sources */,
+				KHSOUNDPOL00000000000003 /* SoundPolicy.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

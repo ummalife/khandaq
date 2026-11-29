@@ -177,6 +177,7 @@ extension ChatInputViewManager: ChatInputViewDelegate {
         // KHANDAQ: Saved Messages is a friend-less local chat — store, don't transfer over Tox.
         if chat.isSavedMessages {
             submanagerObjects.addSavedTextMessage(outgoing, to: chat)
+            AlertAudioPlayer.shared.playMessageSent()
             view.text = ""
             endUserInteraction()
             return
@@ -204,6 +205,8 @@ extension ChatInputViewManager: ChatInputViewDelegate {
                     return
                 }
                 pushScheduled = true
+                // KHANDAQ (sounds, 29.11.2026): message_out, once for the send (docs/SOUNDS.md, rule 2).
+                AlertAudioPlayer.shared.playMessageSent()
                 // The signal goes also once this screen is gone, and does not keep the screen until then.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak submanagerChats = self.submanagerChats, chat = self.chat] in
                     // The contact (and with it the chat) may have been removed in the meantime.
@@ -319,14 +322,22 @@ extension ChatInputViewManager: ChatInputViewDelegate {
             let replyHeader = self.fileReplyHeaderTaker?()
             if self.chat.isSavedMessages {
                 VoiceDebugHUD.shared.log("→ Saved: storing copy")
-                self.storeSavedFileByCopying(atPath: url.path, fileName: url.lastPathComponent, replyHeader: replyHeader)
+                if self.storeSavedFileByCopying(atPath: url.path, fileName: url.lastPathComponent, replyHeader: replyHeader) {
+                    AlertAudioPlayer.shared.playMessageSent()
+                }
                 try? FileManager.default.removeItem(at: url)
                 return
             }
             VoiceDebugHUD.shared.log("→ sendFile to friend…")
+            // KHANDAQ (sounds, 29.11.2026): the core refuses a file inside the call, or takes it.
+            var refused = false
             self.submanagerFiles.sendFile(atPath: url.path, moveToUploads: true, replyHeader: replyHeader, to: self.chat) { error in
+                refused = true
                 VoiceDebugHUD.shared.log("✖︎ sendFile error: \(error.localizedDescription)")
                 handleErrorWithType(.sendFileToFriend, error: error as NSError)
+            }
+            if !refused {
+                AlertAudioPlayer.shared.playMessageSent()
             }
         }
     }
@@ -450,7 +461,9 @@ extension ChatInputViewManager: UIDocumentPickerDelegate {
 
         // KHANDAQ (#135): send the picked audio file. Saved Messages stores it locally.
         if chat.isSavedMessages {
-            storeSavedFileByCopying(atPath: url.path, fileName: url.lastPathComponent, replyHeader: fileReplyHeaderTaker?())
+            if storeSavedFileByCopying(atPath: url.path, fileName: url.lastPathComponent, replyHeader: fileReplyHeaderTaker?()) {
+                AlertAudioPlayer.shared.playMessageSent()
+            }
             return
         }
 
@@ -477,8 +490,13 @@ extension ChatInputViewManager: UIDocumentPickerDelegate {
                 url.stopAccessingSecurityScopedResource()
             }
         }
+        var refused = false
         submanagerFiles.sendFile(atPath: url.path, moveToUploads: true, replyHeader: fileReplyHeaderTaker?(), to: chat) { error in
+            refused = true
             handleErrorWithType(.sendFileToFriend, error: error as NSError)
+        }
+        if !refused {
+            AlertAudioPlayer.shared.playMessageSent()
         }
     }
 }
@@ -1030,6 +1048,11 @@ fileprivate extension ChatInputViewManager {
     }
 
     func sendConfirmedPreviewItems(_ items: [MediaSendPreviewItem], caption: String) {
+        // KHANDAQ (sounds, 29.11.2026): one message_out for the whole send, as it goes: a photo is encoded and
+        // a video prepared first, and the Retry of a video that failed to prepare stays quiet.
+        if !items.isEmpty {
+            AlertAudioPlayer.shared.playMessageSent()
+        }
         let trimmedCaption = caption.trimmingCharacters(in: .whitespacesAndNewlines)
         // KHANDAQ (28.11.2026): with the reply bar open the first file of the send answers that message: the first
         // photo, the first video when there is none; the caption goes as a plain text (sendCaptionMessage).

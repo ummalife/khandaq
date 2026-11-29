@@ -104,6 +104,18 @@ enum WakeBanners {
         }
         return named == owner.uppercased()
     }
+
+    /// KHANDAQ (sounds, 29.11.2026): how long the sound of a wake banner stands for the message it woke us for. A
+    /// message that comes later than NotificationFreshness.lateDelivery after it was sent is backlog and silent
+    /// anyway; this covers that and the time the wake takes.
+    static let soundCoverage: TimeInterval = 60
+
+    /// Whether one of the banners delivered at `deliveredAt`, which a local notification takes the place of
+    /// (isReplaced), rang for its message: the local notification then does not ring again (docs/SOUNDS.md,
+    /// rule 3).
+    static func rang(deliveredAt dates: [Date], now: Date) -> Bool {
+        return dates.contains { now.timeIntervalSince($0) < soundCoverage }
+    }
 }
 
 /// KHANDAQ (0.2.69, group message wakes): the delivered notifications that already stood for a group text that came
@@ -155,7 +167,7 @@ class NotificationCoordinator: NSObject {
     fileprivate var requestsToken: RLMNotificationToken?
 
     fileprivate let avatarManager: AvatarManager
-    fileprivate let audioPlayer = AlertAudioPlayer()
+    fileprivate let audioPlayer = AlertAudioPlayer.shared
 
     fileprivate var notificationQueue = [NotificationType]()
     fileprivate var inAppNotificationAppIdsRegistered = [String: Bool]()
@@ -282,25 +294,23 @@ class NotificationCoordinator: NSObject {
               !AirLocalStore.shared.isBlocked(publicKey: invite.inviterKey) else {
             return
         }
-        // As for a request: what Realm flushes on the way back in was notified while away.
-        if isPastEntryGrace {
-            audioPlayer.playSound(.NewMessage)
-        }
+        // As for a request: what Realm flushes on the way back in was notified while away. The sound goes
+        // with the band or the notification (chatSoundFacts(of:)).
         enqueueNotification(.groupInvite(invite))
     }
 
-    func showCallNotificationWithCaller(_ caller: String, userInfo: String) {
+    /// `ringtone`: what the notification rings with, where the app rings the call itself (CallCoordinator).
+    func showCallNotificationWithCaller(_ caller: String, userInfo: String, ringtone: KhandaqSound?) {
         let object = NotificationObject(
                 title: caller,
                 body: String(localized: "notification_is_calling"),
                 action: .answerIncomingCall(userInfo: userInfo),
-                soundName: "isotoxin_Ringtone.aac",
                 icon: avatarManager.avatarFromString(caller, diameter: 44, type: .Call),
                 tile: nil)
 
         // KHANDAQ (notification parity, 2026-11-20): it stands in for the wake banner of the caller alone.
         let call = submanagerObjects.object(withUniqueIdentifier: userInfo, for: .call) as? OCTCall
-        showLocalNotificationObject(object, owner: call?.caller?.publicKey)
+        showLocalNotificationObject(object, owner: call?.caller?.publicKey, sound: ringtone)
     }
 
     func registerInAppNotificationAppId(_ appId: String, icon: UIImage? = nil) {
@@ -333,10 +343,10 @@ extension NotificationCoordinator {
         UIApplication.shared.cancelAllLocalNotifications()
     }
 
-    /// KHANDAQ (0.2.64): a reaction to one of our messages notifies as a message does: a band and a sound
-    /// in another chat while the app is open, a notification while it is away. Muted chats and members,
-    /// and the chat already open, stay quiet; what Realm flushes on the way back in was notified while
-    /// away, by the push preview.
+    /// KHANDAQ (0.2.64): a reaction to one of our messages notifies as a message does: a band in another
+    /// chat while the app is open, a notification while it is away, both without a sound (docs/SOUNDS.md,
+    /// rule 1). Muted chats and members, and the chat already open, stay quiet; what Realm flushes on the way
+    /// back in was notified while away, by the push preview.
     @objc func messageReactionReceived(_ notification: Notification) {
         guard let info = notification.userInfo,
               let messageIdentifier = info[kOCTMessageReactionMessageUniqueIdentifierKey] as? String,
@@ -356,9 +366,6 @@ extension NotificationCoordinator {
             return
         }
 
-        if UIApplication.isActive && isPastEntryGrace {
-            audioPlayer.playSound(.NewMessage)
-        }
         enqueueNotification(.reaction(ReactionNotice(message: message,
                                                      emoji: emoji,
                                                      reactorName: info[kOCTMessageReactionReactorNameKey] as? String,
@@ -450,8 +457,15 @@ private extension NotificationCoordinator {
                         return messages.object(at: row).map { self.shouldEnqueueMessage($0) } ?? false
                     }
                     if let row = picked, let message = messages.object(at: row) {
-                        self.playSoundForMessageIfNeeded(message)
                         self.enqueueNotification(.newMessage(message))
+                    }
+                    // KHANDAQ (sounds, 29.11.2026): the chat open on screen notifies nothing (shouldEnqueueMessage)
+                    // and rings message_in, for the newest message of the change that rings at all.
+                    let inOpenChat = NotificationCoordinator.indexToNotify(insertions: insertions) { row in
+                        return messages.object(at: row).map { self.ringsInOpenChat($0) } ?? false
+                    }
+                    if let row = inOpenChat, let message = messages.object(at: row) {
+                        self.playChatSound(of: .newMessage(message))
                     }
                 case .error(let error):
                     os_log("NotificationCoordinator:messages:realm:error:%{public}@", String(describing: error))
@@ -493,10 +507,8 @@ private extension NotificationCoordinator {
                         }
 
                         // KHANDAQ (#H3 parity): don't ring for friend-requests flushed from the Realm backlog
-                        // during the first 3s after the app became active (was ringing "on entry").
-                        if self.isPastEntryGrace {
-                            self.audioPlayer.playSound(.NewMessage)
-                        }
+                        // during the first 3s after the app became active (was ringing "on entry"). The sound
+                        // goes with the band or the notification (chatSoundFacts(of:)).
                         self.enqueueNotification(.friendRequest(request))
                     }
                     self.updateBadges()
@@ -506,25 +518,47 @@ private extension NotificationCoordinator {
         }
     }
 
-    func playSoundForMessageIfNeeded(_ message: OCTMessageAbstract) {
-        // KHANDAQ: incoming private (in-group direct) messages DO alert now: they are addressed
-        // personally to the recipient, so they should be surfaced, not silently filed in the per-peer
-        // thread. isOutgoing() still suppresses our own sent private messages.
-        if message.isOutgoing() || message.groupHistorySync || message.groupSystemMessage || areNotificationsMuted(for: message) {
-            return
+    /// KHANDAQ (sounds, 29.11.2026): what decides the sound of `notification` now (ChatSoundPolicy). Incoming
+    /// private (in-group direct) messages ring as any incoming message; isOutgoing() keeps ours quiet.
+    func chatSoundFacts(of notification: NotificationType) -> ChatSoundFacts {
+        var facts = ChatSoundFacts(event: .request)
+        facts.appIsActive = UIApplication.isActive
+        facts.inCall = audioPlayer.isInCall
+        facts.chatSoundsEnabled = userDefaults.chatSoundsEnabled
+        facts.lastChatSoundAt = audioPlayer.lastChatSoundAt
+        switch notification {
+            case .newMessage(let message):
+                let isMessage = message.messageText != nil || message.messageFile != nil
+                facts.event = isMessage && !message.groupSystemMessage ? .message : .systemLine
+                facts.isOwn = message.isOutgoing()
+                facts.isBacklog = message.groupHistorySync || !arrivedJustNow(message)
+                facts.chatIsOpen = isOpenOnScreen(message.chatUniqueIdentifier)
+                facts.chatIsMuted = areNotificationsMuted(for: message)
+            case .reaction:
+                facts.event = .reaction
+            case .friendRequest, .groupInvite:
+                facts.isBacklog = !isPastEntryGrace
         }
+        return facts
+    }
 
-        guard arrivedJustNow(message) else {
-            return
+    /// Plays the sound `notification` rings with in the foreground, if any.
+    func playChatSound(of notification: NotificationType) {
+        if let sound = ChatSoundPolicy.sound(for: chatSoundFacts(of: notification)) {
+            audioPlayer.play(sound)
         }
-        // Don't ring for the chat that's already open in the foreground (mirror shouldEnqueueMessage).
-        if UIApplication.isActive && bannedChatIdentifiers.contains(message.chatUniqueIdentifier) {
-            return
-        }
+    }
 
-        if message.messageText != nil || message.messageFile != nil {
-            audioPlayer.playSound(.NewMessage)
+    func isOpenOnScreen(_ chatUniqueIdentifier: String) -> Bool {
+        return UIApplication.isActive && bannedChatIdentifiers.contains(chatUniqueIdentifier)
+    }
+
+    /// A message in the chat open on screen that rings message_in now.
+    func ringsInOpenChat(_ message: OCTMessageAbstract) -> Bool {
+        guard isOpenOnScreen(message.chatUniqueIdentifier) else {
+            return false
         }
+        return ChatSoundPolicy.sound(for: chatSoundFacts(of: .newMessage(message))) == .messageIn
     }
 
     var isPastEntryGrace: Bool {
@@ -572,9 +606,10 @@ private extension NotificationCoordinator {
                 case .newMessage(let message):
                     // E22: a message from another chat comes as a band under the safe area (sender,
                     // then the text when previews are on); a tap opens the chat. The open chat sends
-                    // none (shouldEnqueueMessage), and the sound was played already. The backlog and
-                    // late deliveries were notified before and come without a band, as without a sound.
+                    // none (shouldEnqueueMessage). The backlog and late deliveries were notified before
+                    // and come without a band, as without a sound.
                     if arrivedJustNow(message) {
+                        playChatSound(of: notification)
                         showInAppNotificationObject(object, chatUniqueIdentifier: message.chatUniqueIdentifier)
                     }
                     else {
@@ -582,6 +617,7 @@ private extension NotificationCoordinator {
                     }
                 case .reaction(let notice):
                     if isPastEntryGrace {
+                        playChatSound(of: notification)
                         showInAppNotificationObject(object, chatUniqueIdentifier: notice.message.chatUniqueIdentifier)
                     }
                     else {
@@ -589,6 +625,7 @@ private extension NotificationCoordinator {
                     }
                 case .friendRequest, .groupInvite:
                     if isPastEntryGrace {
+                        playChatSound(of: notification)
                         showInAppNotificationObject(object, chatUniqueIdentifier: nil)
                     }
                     else {
@@ -597,8 +634,15 @@ private extension NotificationCoordinator {
             }
         }
         else {
+            // KHANDAQ (sounds, 29.11.2026): in the background the notification rings with its own sound, so that
+            // Do Not Disturb, Focus and the system's settings of the app apply (docs/SOUNDS.md, rule 3).
+            let sound = ChatSoundPolicy.sound(for: chatSoundFacts(of: notification))
+            if sound != nil {
+                audioPlayer.noteChatSound()
+            }
             showLocalNotificationObject(object, eventKey: eventKey(of: notification),
-                                        textMarks: textMarks(of: notification), owner: bannerOwner(of: notification))
+                                        textMarks: textMarks(of: notification), owner: bannerOwner(of: notification),
+                                        sound: sound)
         }
     }
 
@@ -676,9 +720,10 @@ private extension NotificationCoordinator {
         showNextNotification()
     }
 
-    /// `owner`: whom it is about (bannerOwner), the generic wake banners of whom it stands in for.
+    /// `owner`: whom it is about (bannerOwner), the generic wake banners of whom it stands in for. `sound`: what
+    /// it rings with.
     func showLocalNotificationObject(_ object: NotificationObject, eventKey: String? = nil, textMarks: [String] = [],
-                                     owner: String?) {
+                                     owner: String?, sound: KhandaqSound?) {
         let body = "\(object.title): \(object.body)"
 
         // KHANDAQ (#G6): drop a duplicate of the SAME contentful notification fired within a short
@@ -692,7 +737,7 @@ private extension NotificationCoordinator {
         lastLocalNotificationTime = now
 
         guard eventKey != nil || !textMarks.isEmpty else {
-            presentLocalNotification(object, body: body, owner: owner)
+            presentLocalNotification(object, body: body, owner: owner, sound: sound)
             showNextNotification()
             return
         }
@@ -715,39 +760,37 @@ private extension NotificationCoordinator {
                 }
                 // On the main queue, so that two texts saying the same never both take one notification.
                 if !shown && !self.pushTextMarkMatches.match(textMarks, in: marked) {
-                    self.presentLocalNotification(object, body: body, owner: owner)
+                    self.presentLocalNotification(object, body: body, owner: owner, sound: sound)
                 }
             }
         }
         showNextNotification()
     }
 
-    func presentLocalNotification(_ object: NotificationObject, body: String, owner: String?) {
-        let local = UILocalNotification()
-        local.alertBody = body
-        local.userInfo = object.action.archive()
-        local.soundName = object.soundName
-
-        UIApplication.shared.presentLocalNotificationNow(local)
-
+    func presentLocalNotification(_ object: NotificationObject, body: String, owner: String?, sound: KhandaqSound?) {
         // KHANDAQ (#G6): the push-extension already delivered a GENERIC wake banner ("Khandaq" /
-        // "New activity" / empty) for this same message; clear those so the contentful one we just
-        // posted isn't shadowed by a "New message" duplicate.
-        removeGenericPushNotifications(about: owner)
-    }
-
-    /// KHANDAQ (#G6): remove delivered generic wake-push banners from the notification-service
-    /// extension, so they don't duplicate the contentful Tox-driven local notification.
-    /// KHANDAQ (notification parity, 2026-11-20): only the banners of `owner` and those that name nobody
-    /// (WakeBanners.isReplaced).
-    private func removeGenericPushNotifications(about owner: String?) {
+        // "New activity" / empty) for this same message; clear those so the contentful one posted here
+        // isn't shadowed by a "New message" duplicate.
+        // KHANDAQ (notification parity, 2026-11-20): only the banners of `owner` and those that name nobody
+        // (WakeBanners.isReplaced).
         let center = UNUserNotificationCenter.current()
         center.getDeliveredNotifications { delivered in
-            let genericIds = delivered.filter { n in
+            let generic = delivered.filter { n in
                 return WakeBanners.isReplaced(n.request.content, byNotificationAbout: owner)
-            }.map { $0.request.identifier }
-            if !genericIds.isEmpty {
-                center.removeDeliveredNotifications(withIdentifiers: genericIds)
+            }
+            DispatchQueue.main.async {
+                let local = UILocalNotification()
+                local.alertBody = body
+                local.userInfo = object.action.archive()
+                // KHANDAQ (sounds, 29.11.2026): the banner of this message rang already; it does not ring twice.
+                let rang = sound == .notification && WakeBanners.rang(deliveredAt: generic.map { $0.date }, now: Date())
+                local.soundName = rang ? nil : sound?.fileName
+
+                UIApplication.shared.presentLocalNotificationNow(local)
+
+                if !generic.isEmpty {
+                    center.removeDeliveredNotifications(withIdentifiers: generic.map { $0.request.identifier })
+                }
             }
         }
     }
@@ -817,7 +860,7 @@ private extension NotificationCoordinator {
             body = PushPreviewText.strings(language).newReaction
         }
 
-        return NotificationObject(title: title, body: body, action: action, soundName: "isotoxin_NewMessage.aac", icon: icon, tile: tile)
+        return NotificationObject(title: title, body: body, action: action, icon: icon, tile: tile)
     }
 
     /// The contact who invites, then what they invite to: "Amina Safina", "Invites you to the group
@@ -836,7 +879,6 @@ private extension NotificationCoordinator {
         return NotificationObject(title: name,
                                   body: body,
                                   action: .openGroupInvite(inviteIdentifier: invite.id),
-                                  soundName: "isotoxin_NewMessage.aac",
                                   icon: friend?.avatarData.flatMap { UIImage(data: $0) },
                                   tile: tile)
     }
@@ -850,7 +892,7 @@ private extension NotificationCoordinator {
         }
         let action = NotificationAction.openRequest(requestUniqueIdentifier: request.uniqueIdentifier)
 
-        return NotificationObject(title: title, body: body, action: action, soundName: "isotoxin_NewMessage.aac", icon: nil, tile: .pending)
+        return NotificationObject(title: title, body: body, action: action, icon: nil, tile: .pending)
     }
 
     func notificationObjectFromMessage(_ message: OCTMessageAbstract) -> NotificationObject {
@@ -939,7 +981,7 @@ private extension NotificationCoordinator {
             }
         }
 
-        return NotificationObject(title: title, body: body, action: action, soundName: "isotoxin_NewMessage.aac", icon: icon, tile: tile)
+        return NotificationObject(title: title, body: body, action: action, icon: icon, tile: tile)
     }
 
     func performAction(_ action: NotificationAction) {

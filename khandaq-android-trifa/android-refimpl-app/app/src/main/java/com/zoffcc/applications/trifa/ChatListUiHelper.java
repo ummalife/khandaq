@@ -321,8 +321,8 @@ final class ChatListUiHelper
     }
 
     /**
-     * KHANDAQ (inbox #61): a message of the group was deleted. Its newest message is read from the database again,
-     * not kept from up to a second before, which may be the deleted one.
+     * KHANDAQ (inbox #61): a message of the group was deleted, came in or changed. Its newest message is read from the
+     * database again, not kept from up to a second before, which may be the deleted one or one before the new one.
      */
     static void invalidate_group_last_message(final String group_identifier)
     {

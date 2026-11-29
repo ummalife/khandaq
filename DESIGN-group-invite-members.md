@@ -18,9 +18,9 @@ toxcore makes a new key pair for every group it creates or joins (`create_new_ch
 - the desktop's "Invite to group" menu of a contact lists every group.
 
 toxcore has no call that says which contact a member is, and an invitation tells its sender nothing
-back. A client that is already in the group drops it (Android `group_invite_cb`: taking it would
-replace our membership with a new one), so "1 invitation sent" is all the inviter ever hears. Only
-the member can say who they are, and only to a contact.
+back: the invitee's toxcore drops an invitation into a group it is in before its client sees it
+(§2, "Sending"), so "1 invitation sent" is all the inviter ever hears. Only the member can say who
+they are, and only to a contact.
 
 ## 2. The packet: a member tells the contact who invited them
 
@@ -51,11 +51,17 @@ A2 4B 51 01 02
   contact A succeeded (Join on its card, a contact whose invitations are taken at once, or the
   invitation that answers our own join by ID, 184). To A, why `01`, with our key in the new group:
   toxcore makes it before `tox_group_invite_accept` returns.
-- **An invitation to a group we are already in** (its chat id is that of a group we are in): the
-  client drops it as Android does now, with no card, no notification and nothing joined, and sends
-  to A, why `02`, with our key in that group. Taking such an invitation would replace our membership
-  (and a founder's key) with a new one: `gc_accept_invite` does not refuse it, it makes a new chat
-  with the same id.
+- **An invitation to a group we are already in** (its chat id is that of a group we are in): nothing
+  is taken, with no card, no notification and nothing joined, and A gets why `02` with our key in
+  that group. Taking such an invitation would replace our membership (and a founder's key) with a
+  new one: `gc_accept_invite` does not refuse it, it makes a new chat with the same id.
+  toxcore hands no such invitation to a client: `m_handle_packet_invite_groupchat` (`Messenger.c`)
+  passes on only one into a group it has not added (`group_not_added`) or knows by its ID alone
+  (our join by ID, `gc_group_known_only_by_id`, in the Android, iOS and desktop copies), which is no
+  membership yet: the invitation completes that join. So `02` goes when Join is pressed on an
+  earlier card of a group we are in now: iOS and the desktop open the group then and do not accept
+  it again. The branch for such an invitation in each client's invite callback stays for a toxcore
+  that would hand one over.
 - At most one packet per contact and group in 60 seconds. One that toxcore refuses is not retried:
   the next invitation asks again.
 - Only to the contact the invitation came from, only for the group of that invitation, never on its
@@ -81,7 +87,8 @@ the desktop's waiting invitations) is dropped: they are in.
 Why `02` while we invited that contact to that group less than 2 minutes ago: the client says
 **"«name» is already in the group"** (the toast, the band or the notice the invite list uses), where
 the name is the contact's as the list shows it. Why `01` says nothing: the member's join shows in the
-group as any join does.
+group as any join does. Such a `02` is rare (§2, "Sending"): the invite list marks a contact who is
+in the group before an invitation goes (§3), from an earlier `01` and from the group exchange.
 
 The packet makes no contact, no message and no change in the group; it changes only the invite list
 (§3). It does not tie the member's sheet or screen to the contact: any contact could name any key,
@@ -135,10 +142,11 @@ An older member sends nothing, so their row stays as now; an older inviter drops
   sends where an invitation comes for a group we are in (it is dropped there) and after the accept;
   the store; `AirInviteCandidates.load` uses it in place of comparing a contact's key with members'
   keys.
-- **Desktop**: a branch in `Core::onLosslessPacket` before CoreExt; `Widget::onGroupInviteReceived`
-  drops an invitation to a group we are in (today it shows a card, or takes it at once for a contact
-  whose invitations are taken automatically) and sends why `02`; the send after the accept; the
-  store; the "Invite to group" menu of a contact and any other place that offers contacts to invite.
+- **Desktop**: a branch in `Core::onLosslessPacket` before CoreExt; `Core::onGroupInvite` drops an
+  invitation into a group we are in, ahead of the automatic accept and of the answer to 184, which
+  never reach the window, and sends why `02`, as Join on an earlier card of such a group does
+  (`Core::joinGroupchat`); the send after the accept; the store; the "Invite to group" menu of a
+  contact and any other place that offers contacts to invite.
 
 Each with a test that builds the test vector, reads it back, and drops each of: a length of 68 and
 70, another magic, version `02`, why `00` and `03`, a group we are not in and our own key; and a test

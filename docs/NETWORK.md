@@ -140,8 +140,8 @@ still are not re-added, rule 12).
 
 **Known limit of wave 1.** When the 3 onion slots are held by relays that completed their handshake
 and then froze, toxcore closes every new relay as soon as it connects; the node gets out only when a
-frozen relay is between reconnects, the network changes or the app restarts. Wave 2 needs a native
-call that drops relays carrying no traffic (or frees their onion slots), on every platform.
+frozen relay is between reconnects, the network changes or the app restarts. Wave 2 adds the native
+call that drops such relays and frees their onion slots, on every platform: rules 15 to 20 (C2).
 
 Android seeds its tables only when they are empty, so an existing install keeps the list it was
 first seeded with. `DEFAULTS_VERSION` rises whenever the generator changes a seed row: an install
@@ -153,6 +153,374 @@ settings (`PREF_KEY_CUSTOM_BOOTSTRAP_*`) as they are.
 dns.google and whois.cymru.com), review the node set it prints, then run
 `python3 scripts/sync-all-bootstrap-nodes.py`, `python3 scripts/check-bootstrap-nodes.py` and the
 tests.
+
+## Wave 2
+
+Designed 29.11.2026; nothing of it is built yet. Rules 15 to 40 continue the rules above and bind
+every platform their item names. The items, in the order to build them: C2 (relays that stall), C11
+(a desktop wake is a network change), C3 (what each network remembers), C8 (a signed node list from
+mirrors), C6 (group history after a long absence). The owner's open infrastructure decisions are D1
+(relays in Russia), D2 (relays in small networks abroad), D4 (a second push relay) and D5
+(mirrors). No rule here waits for one of them; C8 makes no request until D5 names a mirror.
+
+### C2. Relays that stall (all platforms, toxcore)
+
+**Today** (toxcore `2e7a0675` with our patches). A connected relay is pinged every 30 s
+(`TCP_PING_FREQUENCY`) and dropped 10 s after a ping that got no pong (`TCP_PING_TIMEOUT`), so a
+relay that froze is found within 40 s. `do_tcp_conns` then reconnects it to the same address
+(`reconnect_tcp_relay_connection`), which frees its onion slot; the new handshake passes, since the
+filter freezes a connection only after its first 15–20 KB, and `tcp_relay_on_online` hands the slot
+back. A new relay that confirms beside 3 connected ones while the 3 onion slots are taken has no
+slot and no friend, and `kill_nonused_tcp` closes it at once. `add_tcp_relay_global` drops an add
+for a key toxcore holds, so the next address of rule 2 never reaches a relay that keeps reconnecting.
+
+15. A relay **stalls** when toxcore had it connected (`TCP_CONN_CONNECTED`) and its connection went
+    `TCP_CLIENT_DISCONNECTED`: a pong missed, or the socket failed. toxcore counts the stalls of each
+    relay across its own reconnects; a stall more than 600 s after the first one counted starts the
+    count again. An idle relay that works answers every ping and never stalls. A relay whose
+    handshake never completed does not stall: toxcore kills it after `TCP_CONNECTION_TIMEOUT`.
+16. While the node's own connection is none (rule 10), every pass, slow passes of the
+    restricted-network mode included, first calls `tox_khandaq_drop_stalled_tcp_relays` (below),
+    and only then reads the relays report and plans. The call drops each relay that stalled 2 times
+    within 600 s and through which no friend is online, and gives each free onion slot to a connected
+    relay that never stalled. A dropped relay's key is forgotten, so the next add of it is a new
+    attempt on its next address (rule 2). No pass makes the call while the node is online: friends
+    ride on those relays, and toxcore's own reconnect is right then.
+17. A relay the call dropped rests 5 minutes from that moment, as one that failed 2 passes (rule 5),
+    and is not waited for under rule 12, since toxcore no longer holds it. Its next add uses its
+    next address.
+18. The same call has every connected relay pinged at the next `tox_iterate` (unless a ping is out
+    already), so a relay that froze after the last pass is found within 10 s of this one, not 40 s.
+19. Whenever the passes start over (rule 13: a network change and Reconnect always, the foreground
+    and a push wake at most once per 5 minutes) and on a desktop wake (rule 21), the app calls
+    `tox_khandaq_forget_tcp_relay_stalls`: every count goes to 0, no stall counts for the next 60 s,
+    and every connected relay is pinged at the next `tox_iterate`. A new network or a sleep breaks
+    every socket at once, which says nothing of any relay.
+20. Every tox call of a pass runs on the thread that calls `tox_iterate`: the desktop core thread
+    (under `coreLoopLock`), the iOS tox queue (`performBlockOnToxQueue`), the Android tox thread.
+    No client turns on the option `experimental_thread_safety`, so `tox_lock` is a no-op, and
+    `create_tcp_connection` and `wipe_tcp_connection` reallocate the relay array that `do_tcp_conns`
+    walks. **Android breaks this today:** when a pass is asked for on the main thread (the reconnect
+    backoff, a network change, the group-foreground nudge), `bootstrap_me` and `bootstrap_fast_set`
+    run it on `bootstrap_executor`, and it calls `tox_get_all_tcp_relays`, `tox_bootstrap` and
+    `tox_add_tcp_relay` there while the tox thread iterates.
+    The fix ships first and on its own: passes go to a queue the tox thread drains after each
+    `tox_iterate` (woken by `wakeup_tox_thread`). Every address of a pass is an IP literal (rule 8),
+    so nothing of it waits for DNS there.
+
+**Native API**, in `tox.h` beside `tox_get_all_tcp_relays`:
+
+```c
+/**
+ * KHANDAQ (wave 2, C2; docs/NETWORK.md rules 15 to 20). Drops each TCP relay of the messenger that
+ * stalled KHANDAQ_TCP_STALLS_TO_DROP (2) times within KHANDAQ_TCP_STALL_WINDOW (600) seconds and
+ * through which no friend is online, gives each free onion slot to a connected relay that never
+ * stalled, and has every connected relay pinged at the next tox_iterate. The TCP instances of
+ * groups are not touched.
+ *
+ * @param dropped_keys Room for max_keys relay public keys of TOX_PUBLIC_KEY_SIZE bytes each; NULL
+ *   only with max_keys 0.
+ * @return How many relays were dropped, also when that is more than max_keys; the keys of the first
+ *   max_keys of them are written.
+ *
+ * Call it on the thread that calls tox_iterate.
+ */
+uint32_t tox_khandaq_drop_stalled_tcp_relays(Tox *tox, uint8_t *dropped_keys, uint32_t max_keys);
+
+/**
+ * KHANDAQ (wave 2, C2). Forgets the stalls of every relay of the messenger, counts none for the
+ * next KHANDAQ_TCP_STALL_QUIET (60) seconds, and has every connected relay pinged at the next
+ * tox_iterate. Call it on the thread that calls tox_iterate.
+ */
+void tox_khandaq_forget_tcp_relay_stalls(Tox *tox);
+```
+
+Inside toxcore: `TCP_con` gains `uint16_t khandaq_stalls` and `uint64_t khandaq_first_stall`, and
+`TCP_Connections` gains `uint64_t khandaq_quiet_until` (monotonic seconds, `mono_time_get`);
+`do_tcp_conns` counts a stall in its reconnect branch, before `reconnect_tcp_relay_connection`. A
+drop is `kill_tcp_relay_connection`, which already frees the onion slot and the friend links.
+"No friend online through it": no `TCP_Connection_to` has the relay at
+`TCP_CONNECTIONS_STATUS_ONLINE`. Free slots go to connected relays in toxcore's order, only while
+`onion_status` is on. `TCP_client.c` gains `tcp_con_ping_soon(TCP_Client_Connection *con, const
+Mono_Time *mono_time)`, which moves `last_pinged` back so that the next `do_confirmed_TCP` pings,
+unless `ping_id` is set. `tox.c` wraps both calls in `tox_lock` like its neighbours and reaches the
+relays through `nc_get_tcp_c`.
+
+**Platforms and files.**
+
+| Where | Files |
+|-------|-------|
+| toxcore, desktop copy | `khandaq-desktop/buildscripts/toxcore/toxcore/`: `TCP_connection.{c,h}`, `TCP_client.{c,h}`, `tox.{c,h}`; both files of `buildscripts/toxcore/amalgamation/`; a new `auto_tests/khandaq_tcp_stall_test.c` and `auto_test(khandaq_tcp_stall)` in `auto_tests/CMakeLists.txt` |
+| toxcore, iOS copy | the same files in `khandaq-ios/local_pod_repo/toxcore/toxcore/toxcore/` (`.m` for `.c`), byte for byte the desktop's |
+| toxcore, Android | a new `khandaq-android-trifa/patches/apply_khandaq_tcp_stalls.py`, run by `circle_scripts/deps.sh` in both of its patch blocks after `apply_khandaq_gc_tcp_relays.py`; its markers in `.github/workflows/android-native-so.yml`; a native build and a new `app/nativelibs/SHA256SUMS.txt` |
+| Android JNI | `jni-c-toxcore/jni-c-toxcore.c`: `tox_khandaq_drop_stalled_tcp_relays()` returns the dropped keys as upper-case hex, one a line, `""` for none; `tox_khandaq_forget_tcp_relay_stalls()` |
+| desktop | `src/core/core.cpp` (`bootstrapDht`, `changeNetwork`, `reconnect`, `resumeAfterSleep`), `src/core/bootstrapplanner.{h,cpp}` (`dropped(keys, nowMs)`), `src/core/networkdiagnostics.{h,cpp}` (drops a pass) |
+| iOS | `objcTox/Classes/Public/Wrapper/OCTTox.h` and `Private/Wrapper/OCTTox.m` (`dropStalledTCPRelays` returning the keys, `forgetTCPRelayStalls`), `OCTSubmanagerBootstrapImpl.m` (`performPassOnTox:...`, `startRelaysOverOnNewNetwork:`), `OCTBootstrapPlanner.{h,m}` |
+| Android | `TrifaToxService.java` (rule 20's queue; the drop before the report in `bootstrap_pass`; the forget where the planner starts over), `MainActivity.java` (the natives, called only after a load check that turns a missing symbol into "C2 off" instead of `UnsatisfiedLinkError`), `BootstrapPlanner.java` (`dropped`), `NetworkDiagnosticsReport.java` |
+| all | a new `scripts/check-tcp-stalls.py` in the form of `check-gc-tcp-relays.py`, with `--self-test`; the toxcore version in `scripts/build-macos-deps.sh` names `tcp-stalls` |
+
+**Tests.**
+
+- `auto_tests/khandaq_tcp_stall_test.c`, on loopback with a fake clock
+  (`mono_time_set_current_time_callback`): 4 TCP servers and one `TCP_Connections` with onion status
+  on. (a) Relays A, B, C connected and onion; A's server stops being run: within 41 s of the clock A
+  has 1 stall, and run again, A connects again. (b) A stalls again: the drop returns 1 and A's key,
+  A is gone, and its slot is free. (c) D, connected and not onion before the drop, holds that slot
+  after it. (d) A relay whose
+  server answers for 30 minutes of the clock counts 0 stalls. (e) After a forget, a stall within
+  60 s does not count and one after does. (f) A relay with a friend online through it is never
+  dropped. (g) After the drop, `add_tcp_relay_global` of A's key on another port returns 0.
+  (h) After the call, a frozen relay is disconnected within 11 s, not 40 s.
+- `scripts/check-tcp-stalls.py --self-test` (CI): every copy carries the change, the Android script
+  turns the unpatched desktop files into exactly the patched ones, the test is in the desktop build,
+  the macOS version names the change; each check catches the mutant made for it.
+- Planners (`test/core/bootstrapplanner_test.cpp`, `AntidoteTests/BootstrapPlannerTests.swift` and
+  `objcTox/Tests/OCTSubmanagerBootstrapImplTests.m`, `BootstrapPlannerTest.java`): a dropped relay
+  rests 5 minutes, is not waited for, and comes back on its next address; online, no pass makes the
+  call; starting over calls the forget.
+- Android: no tox call of `bootstrap_pass` runs off the tox thread (a test with the tox thread's
+  identity recorded and checked at every native call of the pass).
+
+**Release.** iOS builds toxcore from `local_pod_repo` with the app. The desktop links the new
+symbols, so a build against a toxcore kept in a build environment fails to link instead of shipping
+without them. Android needs the native build before the tag (`scripts/build-android-native-so.sh`
+while Actions are blocked) and the new `SHA256SUMS.txt` in the same pull request.
+
+### C11. A desktop wake is a network change (desktop)
+
+**Why.** toxcore's clock does not count a sleep on Linux (`CLOCK_MONOTONIC`) or macOS (Mach
+`SYSTEM_CLOCK`): after a wake it takes its relays and DHT nodes for seconds old, and a relay with a
+dead socket waits up to 40 s for its next ping. On Windows (`GetTickCount`) it counts the sleep and
+drops everything at once. And a laptop often wakes on another network. Today a wake counts only
+once the window is in front (`WakeWatch`) and while the node is offline (`Core::resumeAfterSleep`);
+it runs a pass at once, but starts the passes over at most once per 5 minutes
+(`BootstrapPlanner::wake`).
+
+21. When the computer wakes, the desktop does what a network change does: it starts the passes over
+    as on a new network (`BootstrapPlanner::startOver(now, true)`), forgets resolved names (rule 8),
+    looks at the network again (`NetworkLook`), restarts the restricted-network clock
+    (`RestrictedNetworkMode::resume(Resume::NetworkChange)`), forgets the stalls of the relays
+    (rule 19), and runs a pass at once, whether the window is in front or not, and whatever the
+    node's connection status says: on Linux and macOS that status is the one from before the sleep.
+    Started over while the node is in fact online, a pass adds nothing (rule 10). The 5-minute limit
+    of rule 13 is for phone wakes and does not apply. A wake keeps the network memory (C3), the
+    episode count and the update check as they are.
+22. The wake comes from the system where it says so, and from `WakeWatch` everywhere:
+    - Windows: `WM_POWERBROADCAST` with `PBT_APMRESUMEAUTOMATIC`, seen by a
+      `QAbstractNativeEventFilter`, the main window registered with
+      `RegisterSuspendResumeNotification(hwnd, DEVICE_NOTIFY_WINDOW_HANDLE)` so that Modern Standby
+      machines send it too;
+    - macOS: `NSWorkspaceDidWakeNotification` on `[[NSWorkspace sharedWorkspace] notificationCenter]`
+      (not the default center), in a new `.mm` file beside `appnap_osx.mm`;
+    - Linux: logind's `PrepareForSleep(false)` (`org.freedesktop.login1.Manager`, system bus),
+      through Qt5DBus; a build without Qt5DBus, a Flatpak without
+      `--system-talk-name=org.freedesktop.login1` and a system without logind have `WakeWatch` only;
+    - `WakeWatch`: 60 s or more of wall clock between two turns of the tox loop, the window in front
+      or not.
+23. The first signal of either source starts the wake 2 s later (the debounce of `changeNetwork`), on
+    the core thread; signals within 60 s after a wake are that same wake. A wake while the core is
+    not running does nothing.
+
+**Files.** New `src/platform/sleepwatch.h` (one Qt signal, `woke()`), `sleepwatch_win.cpp`,
+`sleepwatch_osx.mm`, `sleepwatch_linux.cpp`; `CMakeLists.txt` and `cmake/Dependencies.cmake`
+(`find_package(Qt5DBus)` on Linux, the build going on without it); `src/core/core.{h,cpp}`
+(`resumeAfterSleep` becomes the wake of rule 21; `watchRestrictedNetwork` feeds `WakeWatch` into the
+same path); `src/core/restrictednetworkmode.{h,cpp}` (`WakeWatch` reports a gap with the window in
+front or not); `flatpak/io.github.qtox.qTox.json` (the logind talk name). **Tests:**
+`test/core/restrictednetworkmode_test.cpp` (a gap without the window; a signal and a gap within 60 s
+are one wake), `test/core/corenetwork_test.cpp` (a wake starts over as a new network and calls the
+forget; a second signal within 60 s does nothing), `test/core/bootstrapplanner_test.cpp`. By hand on
+each OS: sleep for 2 minutes on one Wi-Fi network and wake on another; the diagnostics show one wake,
+and the node is online within one pass of the network coming up.
+
+### C3. What each network remembers (all platforms)
+
+24. Each device remembers, for each network it was online on, the relays that worked there. The
+    network is named by a local hash: the first 16 bytes of HMAC-SHA256, under a 32-byte random salt
+    made on first use and kept beside the memory, over what the system gives without a permission:
+    - Wi-Fi and Ethernet: the transport and the default gateways (IPv4, and IPv6, a link-local
+      address on most networks); on Android also the DNS servers and search domains of the link
+      (`LinkProperties`); on the desktop also the gateway's link-layer address where a user may read
+      it (Linux `/proc/net/arp`, macOS the routing table, Windows `GetIpNetEntry2`). Never an SSID or
+      BSSID: Android and iOS give them only with location permission, and recent macOS does the same.
+    - Cellular: the transport and, on Android, the MCC and MNC of the data subscription
+      (`TelephonyManager.getNetworkOperator()` for
+      `SubscriptionManager.getDefaultDataSubscriptionId()`, no permission). iOS gives no carrier
+      since 16.4, so all cellular networks are one there.
+    - IPv6-only networks the same way. A global IPv6 prefix is never an input: many networks change
+      it by themselves, and it is the most identifying part.
+    - Through a VPN, the VPN's link is the network.
+
+    The hash and the salt never leave the device and are never logged. Two networks that hash alike
+    share a memory, which only reorders a pass (rule 25).
+25. On a network it remembers, a pass first takes the relays remembered good there, the most recently
+    good first, each on the address and port that worked, at most 4 a pass; then the order of rules 1
+    to 9. The caps of rule 3, the rests of rule 5 and rules 10 to 12 apply to them unchanged, and UDP
+    (rule 6) does not change. Relays remembered bad there go to the end of the order, after the
+    hosting tier; rule 11 still takes them.
+26. A relay is remembered good on a network when two relay reports at least 60 s apart, with the node
+    online throughout, both show it connected; bad when C2 dropped it there (rule 16). Either record
+    replaces the other.
+27. Limits: 16 networks, the one seen least recently dropped first; 8 good and 8 bad relays a
+    network; a good record expires 30 days after it was last confirmed, a bad one after 7 days. The
+    memory stays on the device: the desktop keeps it in the profile directory, iOS in Application
+    Support excluded from backup, Android under `noBackupFilesDir`. Deleting the profile, or Reset in
+    the network diagnostics, deletes the memory and its salt. Copy diagnostics says how many networks
+    are remembered and whether this one is, nothing more.
+28. A network change (rule 13) names the network again; a network with none of the inputs uses no
+    memory.
+
+**Files.** Desktop: new `src/core/networkmemory.{h,cpp}`; new `src/platform/defaultgateway.h` with
+`defaultgateway_win.cpp`, `defaultgateway_osx.mm` (`nw_path_enumerate_gateways`, macOS 10.15, the
+minimum of the build) and `defaultgateway_linux.cpp`; `src/core/bootstrapplanner.{h,cpp}`
+(`Options::remembered`); `src/core/core.cpp`; `src/core/networkdiagnostics.cpp`. iOS: new
+`objcTox/Classes/Private/Manager/Submanagers/OCTNetworkMemory.{h,m}`, fed by the path monitor of
+`OCTSubmanagerBootstrapImpl.m` (`nw_path_enumerate_gateways`, iOS 13; the app targets 15.0);
+`OCTBootstrapPlanner.{h,m}`. Android: new `NetworkMemory.java`, fed by
+`NetworkConnectivityMonitor.onLinkPropertiesChanged`; `BootstrapPlanner.java`; `TrifaToxService.java`;
+`NetworkDiagnosticsReport.java`. **Tests:** `test/core/networkmemory_test.cpp`,
+`objcTox/Tests/OCTNetworkMemoryTests.m`, `NetworkMemoryTest.java`, and the planner tests of each
+platform: the name stays across a DHCP renewal and a new IPv6 prefix and changes with the gateway;
+the salt and the inputs appear in no output; the order and the caps of rule 25; expiry and the
+16-network limit; a network without inputs.
+
+### C8. A signed node list from mirrors (all platforms; inert until D5)
+
+29. The list is `khandaq-bootstrap-list.json`, UTF-8 JSON: `{"schema": 1, "serial": <integer>,
+    "generated_at": "<UTC>", "expires_at": "<UTC>", "mirrors": [<URL>, ...], "nodes": [...]}`.
+    `nodes` are the entries of the desktop's `res/nodes.json` (the nodes.tox.chat fields plus `tier`,
+    `asn`, `fast`), in list order. `serial` is the registry's `updated_at` in Unix seconds;
+    `expires_at` comes 120 days after `generated_at`. Its signature,
+    `khandaq-bootstrap-list.json.sig`, is made by `ssh-keygen -Y sign` with an Ed25519 key in the
+    namespace `khandaq-bootstrap-list` (OpenSSH PROTOCOL.sshsig, SHA-512), as the desktop update
+    manifest is, with a key of its own.
+30. A client takes a fetched list only when the signature verifies with a key compiled into the app;
+    the list is at most 256 KiB and the signature at most 4 KiB; `schema` is 1; `serial` is above
+    every serial it has verified, the shipped list's counting as verified; `expires_at` is still to
+    come by the device clock; the list passes what a client can check alone of
+    `scripts/check-bootstrap-nodes.py` (IP literals only, valid keys and ports, at most 512 nodes
+    and 8 TCP ports a node, a fast set of at least 8 TCP relays from at least 3 ASNs, no UDP-only node
+    offered as a relay); and `mirrors` holds at most 8 `https://` URLs without user info. Otherwise
+    the list is dropped whole and the list before it stays.
+31. The newest verified list that has not expired replaces the shipped list as the source of the
+    passes; the user's own nodes stay as they are. With none, the shipped list. Android writes the
+    rows of a fetched list into its tables as a `DEFAULTS_VERSION` change does, and the shipped rows
+    come back when it expires. A kept list is verified again at every start.
+32. Lists come only from mirrors: those compiled into the app, then those of the newest verified
+    list. The compiled set ships empty, and with no mirror the client makes no request at all. The
+    first fetch comes 1 to 3 minutes after start, at random; then one a day after a fetch that
+    verified, and one 6 hours ± 30 % after one that did not; the mirrors are asked in random order,
+    each once a round at most, 30 s each. Requests go through the proxy set in the profile, and a
+    proxy without an address or port means no request. The phones fetch only while the app runs
+    anyway: no new background work.
+33. A request carries no identifier: a `GET` of the list and of its `.sig` with no query string,
+    `User-Agent: Khandaq` without a version, `Accept-Language: *`, `Accept-Encoding: identity`, no
+    cookies, no cache validators (`If-None-Match`, `If-Modified-Since`), no redirect followed, in an
+    ephemeral session (iOS `NSURLSessionConfiguration.ephemeralSessionConfiguration`, Android an
+    `OkHttpClient` without cookie jar or cache). TLS carries the files; the signature is what the
+    client trusts. DNS and TLS show a mirror's host name to the network, so D5 should pick names that
+    do not say Khandaq.
+34. Making and signing. `scripts/generate-bootstrap-list.py` writes the list from the registry into
+    `config/bootstrap-list/khandaq-bootstrap-list.json`, the same bytes from the same registry;
+    `scripts/sync-all-bootstrap-nodes.py` runs it, so the shipped and the published lists come from
+    one registry, and `scripts/check-bootstrap-nodes.py` fails when the committed list is not what
+    the generator writes or names other nodes than the shipped lists. The private key is the owner's
+    alone: made by him, kept on an encrypted removable volume or a machine that builds nothing, and
+    never in the repository, on a build machine or in CI. `scripts/sign-bootstrap-list.sh` is what he
+    runs: it prints the nodes added and removed since the list signed before, the serial, the expiry
+    and the SHA-256 CI printed for the file, asks for a yes, calls `ssh-keygen -Y sign -f <his key>`
+    (refusing a key path inside the repository; ssh-keygen reads the key in place), and checks the
+    result with the committed `config/khandaq-bootstrap-list.allowed_signers`. The signature is
+    committed beside the list. `scripts/check-bootstrap-list.py` (CI, with `--self-test`) verifies
+    it and checks that the key compiled into the three apps is the committed one. The key rotates as
+    the update key does (DESKTOP-SIGNING.md, section 5): first a release that trusts the old and the
+    new key. The owner puts the two files on the mirrors; a mirror that ships goes into
+    [Public endpoints](#public-endpoints).
+
+**Files.** Scripts: new `scripts/generate-bootstrap-list.py`, `scripts/sign-bootstrap-list.sh`,
+`scripts/check-bootstrap-list.py`; `scripts/bootstrap_nodes.py` (the renderer and the per-list checks
+a client repeats, shared); `scripts/sync-all-bootstrap-nodes.py`; `scripts/check-bootstrap-nodes.py`;
+`scripts/test_bootstrap_nodes.py`. Desktop: new `src/net/bootstraplist.{h,cpp}` (fetch, checks,
+storage, built like `updatecheck.cpp`, verified with `SshSig::verify` from `src/net/sshsig.cpp`);
+`src/net/bootstrapnodeupdater.cpp` (the newest verified list before the shipped one). iOS: new
+`objcTox/.../Submanagers/OCTBootstrapList.{h,m}` and `OCTSshSig.{h,m}` (SHA-512 from CommonCrypto,
+`crypto_sign_verify_detached` from the libsodium toxcore links); `OCTSubmanagerBootstrapImpl.m`.
+Android: new `BootstrapList.java` and `SshSig.java` (`MessageDigest` SHA-512 and the
+`khandaq_ed25519_verify` JNI that is already shipped); `BootstrapNodeEntryDB.java`;
+`TrifaToxService.java`. **Tests:** one set of vectors made by `ssh-keygen` with a throwaway key
+(deleted once they are written) in `scripts/bootstrap_list_vectors.json`, run by
+`test/net/sshsig_test.cpp`, `objcTox/Tests/OCTSshSigTests.m` and `SshSigTest.java`: a good list
+passes; a flipped bit, another namespace, another key, a lower or equal serial, an expired list, a
+list over 256 KiB, a name instead of an IP literal and a fast set from 2 ASNs are each refused; with
+no mirror no request is made (a test HTTP stub sees none).
+
+### C6. Group history after a long absence (Android, iOS, desktop)
+
+**Not a 24-hour window.** Today a record is taken up to 200 minutes old and served up to 130
+minutes old, in public groups only. Widening both to 24 hours is a bad idea:
+
+- every member online serves every row it holds first-hand to every member that joins, or comes back
+  after 10 minutes away (the full serves of `NgcHistoryServeLedger`), so a day is 11 times each full
+  serve, times the members online; 130 minutes already made 200 to 370 packets a minute in QA before
+  the ledger;
+- history goes over the same TCP relays as everything else, and a filtered relay freezes after its
+  first 15–20 KB (C2): a day of a busy group freezes the relays it crosses;
+- anyone with the ID can join a public group, and would read the day before it came;
+- K-01 refuses an unsigned row of an author whose key is known, and a member can sign only its own
+  rows, so most rows of a day from authors offline now would be refused or shown "Author not
+  confirmed".
+
+Instead, members who come back catch up on what they missed, and only with rows their authors
+signed:
+
+35. A client whose newest row in a public group is more than 130 minutes old sends the request with
+    8 more bytes: `magic(6) | 01 | 01 | since(8, big-endian Unix seconds)`, `since` being the time of
+    that row less 5 minutes, at most 24 hours back. Old servers read the first 8 bytes
+    only and serve as today (iOS and Android check `length >= 8`; the desktop serves nothing). The
+    long form goes to at most 2 members at a time whose history-signing key it knows, the plain one
+    to the others; when 60 s bring no row older than 130 minutes, to the next 2.
+36. To the long form a server sends what it serves today and then, of its rows between `since` and
+    130 minutes ago, newest first: only rows it can send signed (rule 37); only to a member it saw in
+    the group before the row's time (Android `GroupPeerDB.first_join_timestamp`, iOS a first-seen
+    time on `OCTGroupMember`); never a private row, one deleted (tombstoned), one edited, or a file;
+    at most 500 rows and 512 KiB a serve, and one such serve per member per 30 minutes. A member it
+    never saw before gets the 130 minutes, as today.
+37. Live signature, new packet `version 0x02, pktid 0x51` (free; the code that adds it adds it to
+    DESIGN-ngc-signed-history-sync.md section 5.1): right after a text it sends to a group, a
+    signing client sends `magic(6) | 02 | 51 | msg_id(4) | ts(8, big-endian) | sig(64)`, 84 bytes, as
+    a lossless custom packet to the group; `sig` is its history-signing key's signature over the
+    frozen pre-image of section 4.3, `ts` the send time. A receiver that knows the sender's key
+    and verifies the signature keeps `ts` and `sig` on the row it got live from that sender with that
+    `msg_id`; otherwise it keeps nothing. A server sends a row older than 130 minutes as `02 02` with
+    the author's `ts` and `sig`, and its own rows signed with its own key, as today. Old clients drop
+    `02 51` by its version (DESIGN section 5).
+38. Records `02 02` are taken back to 24 hours and 5 minutes; version 1 records stay at 200 minutes.
+    A record older than 130 minutes never notifies; K-01 and the budget of 5000 rows and 8 MB a group
+    a run are unchanged, and a catch-up past the budget keeps the newest rows, since servers send
+    newest first.
+39. Storage: servers keep their rows as today; the signature adds 72 bytes to a row (Android two new
+    columns on `GroupMessage`; iOS two new properties on `OCTMessageText`, Realm schema 48) and 84
+    bytes to a text on the wire.
+40. Privacy: the last 130 minutes go to anyone in a public group, as today; older rows only to a
+    member who was in the group before them, the member they were written for.
+
+**Files.** Android: `MainActivity.java` (the long request, `02 51` in the public packet callback),
+`HelperGroup.java` (`sync_group_message_history` and the request), `NgcHistoryRequestPolicy.java`,
+`NgcHistoryServePolicy.java`, `NgcHistoryServeLedger.java`, `NgcSignedHistory.java`,
+`NgcHistSigParser.java`, `TRIFAGlobals.java`, sorm `GroupMessage.java`; tests `NgcHistSigParserTest`,
+`NgcHistoryServePolicyTest`, `NgcHistoryRequestPolicyTest`, `NgcHistoryServeLedgerTest`,
+`NgcHistorySyncBudgetTest` and a new `NgcHistoryCatchUpTest`. iOS: `OCTNgcGroupHistSync.m`,
+`OCTRealmManager.m` (the older rows; schema 48), `OCTSubmanagerGroupsImpl.m` (`02 51` after a group
+text), `OCTNgcSignedHistory.m`, `OCTNgcHistSig.{h,m}`, the models `OCTMessageText` and
+`OCTGroupMember`; tests `OCTNgcSignedHistoryDualIntegrationTests.m` and a new
+`OCTNgcHistoryCatchUpTests.m`. Desktop, which only takes history:
+`src/model/air/airhistorysync.{h,cpp}` (the long request, 24 hours for `02 02`), `src/core/core.cpp`
+(`requestGroupHistory` picks the 2 members; announcements `02 50` into a key directory; `02 02`
+verified with `NgcHistSig`; K-01), a new
+`src/core/ngchskdirectory.{h,cpp}`; tests `test/model/airhistorysync_test.cpp`,
+`test/core/ngchistsig_test.cpp`, `test/core/coregrouptext_test.cpp`. The desktop parses no `02 50` or
+`02 02` today; until it does, it keeps 200 minutes of version 1 rows. All three: the frozen vectors
+`ngc_histsync_vectors.py` gain `02 51` and the long request.
 
 ## Public endpoints
 

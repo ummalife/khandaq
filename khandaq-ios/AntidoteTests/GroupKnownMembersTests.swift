@@ -103,6 +103,65 @@ final class GroupKnownMembersTests: XCTestCase {
         XCTAssertEqual(members().map { $0.name }, shown.map { $0.name })
     }
 
+    // MARK: - A member we remove
+
+    /// A member we remove ourselves is gone at once, from the dossier and from the header's numbers, and after a start.
+    /// toxcore tells nothing of it: gc_kick_peer drops the peer at its next iteration with no exit to call back and no
+    /// moderation event (GC_EXIT_TYPE_NO_CALLBACK), and lists it until then. So the member stayed among the members
+    /// kept by key, offline, for good, and the refresh right after the kick kept it again. As on the desktop.
+    func testAMemberWeRemoveIsGoneAtOnceAndAfterAStart() throws {
+        let groups = try start(listing: [amina(1), bilal(2), chen(3), dana(4)])
+        groups.refreshPeers(for: chat)
+        XCTAssertEqual(members().count, 5)
+        XCTAssertEqual(reach().online, 4)
+
+        try groups.kickPeer(withId: 4, in: chat)
+        XCTAssertEqual(tox?.kicked, [4])
+        // toxcore still lists Dana, online, until its next iteration.
+        let others: Set<String> = ["AZ iOS", "Amina", "Bilal", "Chen"]
+        XCTAssertEqual(Set(members().map { $0.name }), others, "the member we removed was still shown")
+        groups.refreshPeers(for: chat)
+        XCTAssertEqual(Set(members().map { $0.name }), others, "a refresh brought back the member we removed")
+        XCTAssertFalse(groups.isGroupPeerOnline(withId: 4, in: chat))
+        XCTAssertEqual(reach().total, 4)
+        XCTAssertEqual(reach().online, 3)
+
+        // toxcore drops Dana, with no exit to call back.
+        tox?.peers.removeAll { $0.peerId == 4 }
+        groups.refreshPeers(for: chat)
+        XCTAssertEqual(Set(members().map { $0.name }), others)
+        XCTAssertEqual(reach().total, 4)
+
+        let restarted = try start(listing: [])
+        restarted.refreshPeers(for: chat)
+        XCTAssertEqual(Set(members().map { $0.name }), others, "the member we removed came back after a start")
+        XCTAssertEqual(reach().total, 4)
+    }
+
+    /// toxcore gives the id of a member we removed to the next peer that connects (the lowest free one), and the exit
+    /// it reports on that id is that peer's, never the removed member's. And once the removed member's key joins the
+    /// group again, they are a member again, on whatever id they have.
+    func testTheExitOnTheIdOfAMemberWeRemovedIsNotTheirsAndTheyCanComeBack() throws {
+        let groups = try start(listing: [amina(1), dana(4)])
+        groups.refreshPeers(for: chat)
+        try groups.kickPeer(withId: 4, in: chat)
+        tox?.peers.removeAll { $0.peerId == 4 }
+
+        // Farid connects on Dana's id 4, and before toxcore lists him Dana joins again, on id 5.
+        tox?.peers.append(dana(5))
+        impl?.tox(tox, groupPeerJoinWithGroupNumber: groupNumber, peerId: 5)
+        XCTAssertEqual(members().first { $0.name == "Dana" }?.peerId, 5, "the member we removed did not come back with their key")
+        XCTAssertEqual(members().first { $0.name == "Dana" }?.isOnline, true)
+        // Dana times out: a member, offline.
+        drop(peerId: 5, exitType: .timeout)
+        XCTAssertEqual(members().first { $0.name == "Dana" }?.isListed, false)
+
+        // Farid, never listed, is removed by another moderator: toxcore reports the exit of id 4.
+        impl?.tox(tox, groupPeerExitWithGroupNumber: groupNumber, peerId: 4, exitType: .kick, name: "Farid", partMessage: nil)
+        XCTAssertEqual(Set(members().map { $0.name }), ["AZ iOS", "Amina", "Dana"],
+                       "the exit on the id of the member we removed was taken for theirs")
+    }
+
     // MARK: - The search of the dossier
 
     /// Inbox #55: from 20 members on the dossier offers a search by name, and the members are every member the group
@@ -454,6 +513,16 @@ final class MembersTox: NSObject {
     @objc(groupPeerRoleForGroupNumber:peerId:error:)
     func groupPeerRole(groupNumber: OCTToxGroupNumber, peerId: UInt32, error: NSErrorPointer) -> OCTToxGroupRole {
         return listed.first { $0.peerId == peerId }?.role ?? .user
+    }
+
+    /// The peers we removed. As toxcore does (gc_kick_peer), the peer stays listed until the test drops it, and no exit
+    /// is reported for it.
+    private(set) var kicked: [UInt32] = []
+
+    @objc(groupKickPeerWithId:groupNumber:error:)
+    func groupKickPeer(withId peerId: UInt32, groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> Bool {
+        kicked.append(peerId)
+        return peers.contains { $0.peerId == peerId }
     }
 }
 

@@ -151,6 +151,9 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 // KHANDAQ (inbox #50): the key each peer id was listed with (chat:peerId -> key), for the exit, which comes once toxcore
 // has dropped the peer and its key. An id taken by another member since is listed with that one's key.
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSString *> *groupListedPeerKeys;
+// KHANDAQ (inbox #50, 29.11.2026): the members we removed (chat:key), out of the members until their key joins the group
+// again: toxcore calls back no exit for them (gc_kick_peer) and lists them until its next iteration.
+@property (nonatomic, strong) NSMutableSet<NSString *> *groupRemovedPeerKeys;
 // KHANDAQ (QA live, F11): the leaves whose tox_group_leave waits for the notice's resends (-leaveGroupWithNumber:).
 @property (nonatomic, strong, readonly) OCTGroupPendingLeaves *pendingGroupLeaves;
 // KHANDAQ (QA live, F11): group numbers just left for a pending leave, until the main queue has run what toxcore
@@ -803,7 +806,11 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     for (NSDictionary *entry in peerUpdates) {
         uint32_t peerId = [entry[@"peerId"] unsignedIntValue];
 
-        [self noteListedGroupPeerKey:entry[@"peerPublicKeyHex"] forChatKey:chatKey peerId:peerId];
+        // KHANDAQ (inbox #50, 29.11.2026): not the key of a member we removed. toxcore lists it until it drops it, with
+        // no exit, and an exit on its id after that is of the next peer toxcore gives the id to.
+        if (! (anyLeaving && [self isGroupPeerRemovedForChatKey:chatKey publicKeyHex:entry[@"peerPublicKeyHex"]])) {
+            [self noteListedGroupPeerKey:entry[@"peerPublicKeyHex"] forChatKey:chatKey peerId:peerId];
+        }
 
         if (anyLeaving && [self isGroupPeerLeavingForChatKey:chatKey
                                                       peerId:peerId
@@ -2028,9 +2035,23 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
         return NO;
     }
 
-    return [[self.dataSource managerGetTox] groupKickPeerWithId:peerId
-                                                  groupNumber:(OCTToxGroupNumber)chat.groupNumber
-                                                        error:error];
+    OCTTox *tox = [self.dataSource managerGetTox];
+    OCTToxGroupNumber groupNumber = (OCTToxGroupNumber)chat.groupNumber;
+    // KHANDAQ (inbox #50, 29.11.2026): toxcore calls back no removal of ours. gc_kick_peer drops the peer at its next
+    // iteration with no exit and no moderation event (GC_EXIT_TYPE_NO_CALLBACK), and lists it until then, so the member
+    // stayed among the members kept by key, offline, for good. It is out at once, as on the desktop
+    // (Core::kickGroupPeer), and its key, read while toxcore has it, stays out until it joins the group again.
+    NSString *publicKeyHex = [tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:peerId error:nil];
+
+    if (! [tox groupKickPeerWithId:peerId groupNumber:groupNumber error:error]) {
+        return NO;
+    }
+
+    [self noteGroupPeerRemovedForChatKey:chat.uniqueIdentifier peerId:peerId publicKeyHex:publicKeyHex];
+    [[self.dataSource managerGetRealmManager] forgetGroupMemberWithPublicKeyHex:publicKeyHex forChat:chat];
+    [self refreshPeersForChat:chat];
+
+    return YES;
 }
 
 - (OCTToxGroupRole)peerRoleWithId:(uint32_t)peerId inChat:(OCTChat *)chat
@@ -8441,6 +8462,54 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     }
 }
 
+/// KHANDAQ (inbox #50, 29.11.2026): made on first use, as the store of the listed keys.
+- (NSMutableSet<NSString *> *)groupRemovedPeerKeyStore
+{
+    @synchronized(self) {
+        if (! self.groupRemovedPeerKeys) {
+            self.groupRemovedPeerKeys = [NSMutableSet set];
+        }
+        return self.groupRemovedPeerKeys;
+    }
+}
+
+- (NSString *)groupRemovedPeerKeyForChatKey:(NSString *)chatKey publicKeyHex:(NSString *)publicKeyHex
+{
+    return [NSString stringWithFormat:@"%@:%@", chatKey, publicKeyHex.lowercaseString];
+}
+
+/// We removed the member on this id: it is out of the members until its key joins the group again. Neither the key
+/// the id was listed with nor a notice of the id goes to the next peer toxcore gives it to (the lowest free one), so
+/// the exit toxcore reports on it is that peer's.
+- (void)noteGroupPeerRemovedForChatKey:(NSString *)chatKey peerId:(uint32_t)peerId publicKeyHex:(nullable NSString *)publicKeyHex
+{
+    if (chatKey.length == 0) {
+        return;
+    }
+    if (publicKeyHex.length == 64) {
+        NSMutableSet<NSString *> *removed = [self groupRemovedPeerKeyStore];
+        @synchronized(removed) {
+            [removed addObject:[self groupRemovedPeerKeyForChatKey:chatKey publicKeyHex:publicKeyHex]];
+        }
+    }
+    NSMutableDictionary<NSString *, NSString *> *listed = [self groupListedPeerKeyStore];
+    @synchronized(listed) {
+        [listed removeObjectForKey:[self groupLeaveNoticeKeyForChatKey:chatKey peerId:peerId]];
+    }
+    [self forgetGroupLeaveNoticeForChatKey:chatKey peerId:peerId];
+}
+
+- (BOOL)isGroupPeerRemovedForChatKey:(NSString *)chatKey publicKeyHex:(nullable NSString *)publicKeyHex
+{
+    if (chatKey.length == 0 || publicKeyHex.length == 0) {
+        return NO;
+    }
+    NSMutableSet<NSString *> *removed = [self groupRemovedPeerKeyStore];
+    @synchronized(removed) {
+        return [removed containsObject:[self groupRemovedPeerKeyForChatKey:chatKey publicKeyHex:publicKeyHex]];
+    }
+}
+
 /// Made on first use as well as in -configure, so the notices work on a submanager that was never configured.
 - (NSMutableDictionary<NSString *, NSDictionary *> *)groupLeaveNoticeStore
 {
@@ -8489,6 +8558,7 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
 
 /// Whether the member on this id said it is leaving and its notice is pending: it is out of the members at once,
 /// though toxcore lists it until its exit. A member that toxcore gave the id to later has another key, and is not.
+/// KHANDAQ (inbox #50, 29.11.2026): and a member we removed, by its key, until it joins again.
 - (BOOL)isGroupPeerLeavingForChatKey:(NSString *)chatKey
                               peerId:(uint32_t)peerId
                         publicKeyHex:(nullable NSString *)publicKeyHex
@@ -8496,6 +8566,9 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
 {
     if (chatKey.length == 0) {
         return NO;
+    }
+    if ([self isGroupPeerRemovedForChatKey:chatKey publicKeyHex:publicKeyHex]) {
+        return YES;
     }
     NSDictionary *notice = nil;
     NSMutableDictionary<NSString *, NSDictionary *> *store = [self groupLeaveNoticeStore];
@@ -8507,7 +8580,8 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
         && [OCTSubmanagerGroupsImpl groupLeaveNoticeKey:notice[@"pubkey"] matchesKey:publicKeyHex];
 }
 
-/// Whether any notice of the chat is on record, pending or not: the cheap test before any key is read.
+/// Whether any notice of the chat is on record, pending or not, or any member we removed there: the cheap test
+/// before any key is read.
 - (BOOL)hasGroupLeaveNoticesForChatKey:(NSString *)chatKey
 {
     if (chatKey.length == 0) {
@@ -8517,6 +8591,14 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     NSMutableDictionary<NSString *, NSDictionary *> *store = [self groupLeaveNoticeStore];
     @synchronized(store) {
         for (NSString *key in store) {
+            if ([key hasPrefix:prefix]) {
+                return YES;
+            }
+        }
+    }
+    NSMutableSet<NSString *> *removed = [self groupRemovedPeerKeyStore];
+    @synchronized(removed) {
+        for (NSString *key in removed) {
             if ([key hasPrefix:prefix]) {
                 return YES;
             }
@@ -8562,7 +8644,8 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     }
 }
 
-/// A join of the key: the member is in the group again, on whatever id it has now.
+/// A join of the key: the member is in the group again, on whatever id it has now, whether it said it was leaving or
+/// we removed it.
 - (void)forgetGroupLeaveNoticesForChatKey:(NSString *)chatKey publicKeyHex:(nullable NSString *)publicKeyHex
 {
     if (chatKey.length == 0 || publicKeyHex.length == 0) {
@@ -8579,6 +8662,10 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
                 [store removeObjectForKey:key];
             }
         }
+    }
+    NSMutableSet<NSString *> *removed = [self groupRemovedPeerKeyStore];
+    @synchronized(removed) {
+        [removed removeObject:[self groupRemovedPeerKeyForChatKey:chatKey publicKeyHex:publicKeyHex]];
     }
 }
 

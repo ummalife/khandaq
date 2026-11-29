@@ -375,6 +375,8 @@ void friendLosslessPacketCallback(void *cTox, uint32_t friendNumber, const uint8
        name:(NSString *)name
 partMessage:(NSString *)partMessage;
 - (void)handleGroupLeaveNoticeWithTox:(id)tox groupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId;
+// 29.11.2026 (inbox #50): and a join, which makes a member we removed a member again.
+- (void)tox:(id)tox groupPeerJoinWithGroupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId;
 @property (nonatomic, strong, readonly) OCTGroupPendingLeaves *pendingGroupLeaves;
 - (BOOL)isGroupNumberBeingLeft:(OCTToxGroupNumber)groupNumber;
 - (NSUInteger)leaveGroupsOfPendingLeaves:(NSArray<OCTGroupPendingLeave *> *)entries event:(NSString *)event onTox:(OCTTox *)tox;

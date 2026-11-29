@@ -88,7 +88,11 @@ public class GroupNotificationParityWiringTest
         assertTrue(body(notifications, "static boolean is_viewing_group_chat(").contains(
                 "MainActivity.group_message_list_activity.get_current_group_id()"));
         assertEquals(0, count(notifications, "is_viewing_friend_chat(nf_key)"));
-        assertEquals(2, count(notifications, "is_viewing_chat(nf_key)"));
+        // KHANDAQ (sounds, 29.11): asked once, for the band's QUIET and for the sound of the chat on screen.
+        assertEquals(1, count(notifications, "is_viewing_chat(nf_key)"));
+        assertTrue(notifications.contains("final boolean chat_on_screen = is_viewing_chat(nf_key);"));
+        assertTrue(notifications.contains("if (!chat_on_screen)"));
+        assertTrue(notifications.contains("if (appInForeground || chat_on_screen)"));
     }
 
     private static String code(final String name) throws java.io.IOException

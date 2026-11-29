@@ -91,6 +91,8 @@ public class MainApplication extends Application
             PrivacyPreference.load(sp);
             // The speed voice notes play at (VoicePlaybackSpeed), kept across restarts.
             VoicePlaybackSpeed.load(sp);
+            // KHANDAQ (sounds, 29.11): "Sounds in chat", for every process, as the privacy switches.
+            ChatSoundPreference.load(sp);
             updateTheme(sp);
             sp.registerOnSharedPreferenceChangeListener(sp_change_listener);
         }
@@ -154,8 +156,10 @@ public class MainApplication extends Application
         AirBand.register(this);
         // KHANDAQ (redesign stage 5): the open screens are drawn again when the language moves under them.
         AppLocaleHelper.registerRedraw(this);
-        ensureFcmNotificationChannel();
+        ensureFcmNotificationChannel(this);
         HelperToxNotification.ensureChannel(this);
+        // KHANDAQ (sounds, 29.11): the chat sounds and the call tones load now, ready before the first one plays.
+        KhandaqSounds.init(this);
         org.khandaq.messenger.HelperCallNotification.ensureChannel(this);
         org.khandaq.messenger.KhandaqPushHelper.initIfAvailable(this);
 
@@ -615,6 +619,10 @@ public class MainApplication extends Application
         {
             PrivacyPreference.load(sharedPreferences);
         }
+        if (ChatSoundPreference.concerns(key))
+        {
+            ChatSoundPreference.load(sharedPreferences);
+        }
     };
 
     /** A file switch of Settings as MainActivity reads it (AutoDownloadPreference). */
@@ -650,31 +658,33 @@ public class MainApplication extends Application
         return MainActivity.PREF_GLOBAL_FONT_SIZE_DEFAULT;
     }
 
-    private void ensureFcmNotificationChannel()
+    /**
+     * KHANDAQ (sounds, 29.11): the channel of the wake notifications rings with the message sound, the Khandaq one
+     * unless another was picked, under a new id that takes over the old channel's settings
+     * (HelperMsgNotification.create_replacing_channel). The relay names the old id; FCM then takes the manifest's
+     * default channel, which is this one.
+     */
+    static void ensureFcmNotificationChannel(final Context context)
     {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O)
         {
             return;
         }
-        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        NotificationManager nm = (NotificationManager) context.getSystemService(NOTIFICATION_SERVICE);
         if (nm == null)
         {
             return;
         }
-        android.net.Uri sound_uri = android.media.RingtoneManager.getDefaultUri(
-                android.media.RingtoneManager.TYPE_NOTIFICATION);
-        android.media.AudioAttributes attrs = new android.media.AudioAttributes.Builder()
-                .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
-                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build();
         NotificationChannel channel = new NotificationChannel(
                 org.khandaq.messenger.KhandaqPush.FCM_WAKE_CHANNEL_ID,
-                getString(org.khandaq.messenger.R.string.notification_channel_fcm_wake),
+                context.getString(org.khandaq.messenger.R.string.notification_channel_fcm_wake),
                 NotificationManager.IMPORTANCE_HIGH);
-        channel.setDescription(getString(org.khandaq.messenger.R.string.notification_channel_fcm_wake_desc));
-        channel.setSound(sound_uri, attrs);
+        channel.setDescription(context.getString(org.khandaq.messenger.R.string.notification_channel_fcm_wake_desc));
+        channel.setSound(HelperMsgNotification.get_message_notification_sound_uri(context),
+                         HelperMsgNotification.notification_sound_attributes());
         channel.enableVibration(true);
-        nm.createNotificationChannel(channel);
+        HelperMsgNotification.create_replacing_channel(context, nm, channel,
+                                                       org.khandaq.messenger.KhandaqPush.LEGACY_FCM_WAKE_CHANNEL_ID);
     }
 
     private void updateTheme(SharedPreferences sharedPreferences)

@@ -2691,6 +2691,12 @@ public class CallingActivity extends AppCompatActivity implements CameraWrapper.
     {
         // KHANDAQ (redesign, stage 3b): the access dialog goes with the screen, without closing it twice.
         dismiss_call_explanation();
+        // KHANDAQ (sounds, 29.11): no ringback outlives the call screen; a screen that a new call already replaced
+        // leaves that call's tones alone.
+        if (isFinishing() && (ca == this))
+        {
+            KhandaqSounds.CALL.screenClosed();
+        }
         super.onDestroy();
         // KHANDAQ (leak): this Activity holds its whole view tree in static fields (needed for the
         // cross-thread call-audio/video callbacks). They were never cleared, leaking the destroyed
@@ -3687,6 +3693,8 @@ public class CallingActivity extends AppCompatActivity implements CameraWrapper.
         }
         applyCallAudioProcessing(Callstate.audio_speaker);
         requestAudioFocus();
+        // KHANDAQ (sounds, 29.11): the ringback stops, and call_connected plays once, on the call's route.
+        KhandaqSounds.CALL.connected();
 
         Runnable myRunnable = new Runnable()
         {

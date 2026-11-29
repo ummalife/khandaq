@@ -115,7 +115,8 @@ final class AirBand
 
     // Lifecycle state: written on the main thread by the callbacks.
     private static WeakReference<Activity> resumed = new WeakReference<>(null);
-    private static int started = 0;
+    // Read off the main thread by inFront (KhandaqSounds).
+    private static volatile int started = 0;
     private static boolean restarting = false;
     /** A screen with content is in front; read off the main thread to skip building a band for nothing. */
     private static volatile boolean contentInFront = false;
@@ -212,6 +213,18 @@ final class AirBand
     static boolean mayShow()
     {
         return contentInFront;
+    }
+
+    /** KHANDAQ (sounds, 29.11): a screen of the app is in front (started), whichever it is. Any thread. */
+    static boolean inFront()
+    {
+        return started > 0;
+    }
+
+    /** KHANDAQ (sounds, 29.11): when the app last came to the front, which starts the grace of coming back. */
+    static long foregroundSinceMs()
+    {
+        return foregroundSinceMs;
     }
 
     // ---- where it goes (main thread) ----

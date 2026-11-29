@@ -781,7 +781,10 @@ public class HelperGeneric
 
         if (do_notification)
         {
-            change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value, m.conference_identifier, conference_name, m.text);
+            // KHANDAQ (sounds, 29.11): with the time it was sent, so that a synced one from long ago comes as history:
+            // no band and no sound in the foreground (docs/SOUNDS.md, rule 1).
+            change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value, m.conference_identifier, conference_name, m.text,
+                                    m.sent_timestamp, null);
         }
     }
 

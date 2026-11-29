@@ -51,13 +51,15 @@ SOUNDS = {
     "call_ended": Sound(-24.0, 0.400, False),
 }
 
-# Android rings incoming calls with the phone's own ringtone, so it has no call_incoming.
+# Android rings incoming calls with the phone's own ringtone, so it has no call_incoming. It has no
+# call_waiting either: the Android client turns away a second call while one is ringing or going on
+# (MainActivity.android_toxav_callback_call_cb_method), so no call ever waits there.
 PLATFORMS = {
     "android": {
         "dir": ROOT / "khandaq-android-trifa/android-refimpl-app/app/src/main/res/raw",
         "suffix": ".wav",
-        "sounds": ("message_in", "message_out", "notification", "call_outgoing", "call_waiting",
-                   "call_connected", "call_ended"),
+        "sounds": ("message_in", "message_out", "notification", "call_outgoing", "call_connected",
+                   "call_ended"),
         "args": ("-c:a", "pcm_s16le", "-f", "wav"),
     },
     "ios": {

@@ -788,6 +788,8 @@ public class ConferenceMessageListActivity extends AppCompatActivity
                     if (res > -1)
                     {
                         // message was sent OK
+                        // KHANDAQ (sounds, 29.11): message_out.
+                        KhandaqSounds.messageSent();
                         insert_into_conference_message_db(m, true);
                         HelperGeneric.clear_chat_input_field(ml_new_conf_message);
                         if (emojiPopup != null)

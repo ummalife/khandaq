@@ -38,6 +38,12 @@ public class NotificationRingtoneSettingsActivity extends AppCompatActivity
     public static final String PREF_NOTIFICATION_RINGTONE = "notifications_new_message_ringtone";
 
     private static final int DEFAULT_VOLUME_PERCENT = 100;
+    /**
+     * KHANDAQ (sounds, 29.11): the rows begin with the Khandaq notification sound, the default of the message channels
+     * (docs/SOUNDS.md, rule 7), then Silent, then the phone's notification sounds.
+     */
+    static final int KHANDAQ_ROW = 0;
+    static final int SILENT_ROW = 1;
 
     private SeekBar volumeSeekBar;
     private TextView volumeLabel;
@@ -87,6 +93,8 @@ public class NotificationRingtoneSettingsActivity extends AppCompatActivity
     private void loadRingtoneRows()
     {
         rows.clear();
+        rows.add(new RingtoneRow(HelperMsgNotification.khandaq_notification_sound_uri(this),
+                                 getString(R.string.notification_app_title)));
         rows.add(new RingtoneRow(null, getString(R.string.pref_ringtone_silent)));
 
         try
@@ -239,24 +247,47 @@ public class NotificationRingtoneSettingsActivity extends AppCompatActivity
         volumeLabel.setText(getString(R.string.pref_title_notification_volume) + ": " + percent + "%");
     }
 
+    /**
+     * KHANDAQ (sounds, 29.11): shows the saved sound and saves nothing. It saved the row it found, so that opening the
+     * screen once made a sound that nobody had picked Silent.
+     */
     private void restoreSelectionFromPrefs()
     {
-        final String saved = prefs.getString(PREF_NOTIFICATION_RINGTONE, null);
-        int index = 0;
-        if (!TextUtils.isEmpty(saved))
+        final List<String> uris = new ArrayList<>(rows.size());
+        for (RingtoneRow row : rows)
         {
-            final Uri savedUri = Uri.parse(saved);
-            for (int i = 0; i < rows.size(); i++)
+            uris.add((row.uri != null) ? row.uri.toString() : null);
+        }
+        final int index = savedRow(prefs.getString(PREF_NOTIFICATION_RINGTONE, null), uris);
+        if (index >= 0)
+        {
+            selectedIndex = index;
+            ringtoneList.setItemChecked(index, true);
+        }
+    }
+
+    /**
+     * The row of the saved sound among the rows' URIs (null for Silent): nothing picked is the Khandaq row, "" Silent;
+     * -1 for a picked sound the phone no longer lists.
+     */
+    static int savedRow(@Nullable final String saved, final List<String> rowUris)
+    {
+        if (saved == null)
+        {
+            return KHANDAQ_ROW;
+        }
+        if (saved.isEmpty())
+        {
+            return SILENT_ROW;
+        }
+        for (int i = 0; i < rowUris.size(); i++)
+        {
+            if (saved.equals(rowUris.get(i)))
             {
-                final Uri rowUri = rows.get(i).uri;
-                if ((rowUri != null) && savedUri.equals(rowUri))
-                {
-                    index = i;
-                    break;
-                }
+                return i;
             }
         }
-        selectRingtone(index, false);
+        return -1;
     }
 
     private void selectRingtone(final int index, final boolean playPreview)
@@ -270,7 +301,12 @@ public class NotificationRingtoneSettingsActivity extends AppCompatActivity
         ringtoneList.setItemChecked(index, true);
 
         final RingtoneRow row = rows.get(index);
-        if (row.uri == null)
+        if (index == KHANDAQ_ROW)
+        {
+            // Nothing picked: the Khandaq sound, also as an update may change it.
+            prefs.edit().remove(PREF_NOTIFICATION_RINGTONE).apply();
+        }
+        else if (row.uri == null)
         {
             prefs.edit().putString(PREF_NOTIFICATION_RINGTONE, "").apply();
         }
@@ -339,7 +375,12 @@ public class NotificationRingtoneSettingsActivity extends AppCompatActivity
     static String ringtoneSummary(final android.content.Context context, final SharedPreferences prefs)
     {
         final String saved = prefs.getString(PREF_NOTIFICATION_RINGTONE, null);
-        if (TextUtils.isEmpty(saved))
+        if (saved == null)
+        {
+            // KHANDAQ (sounds, 29.11): nothing picked is the Khandaq sound, not Silent.
+            return context.getString(R.string.notification_app_title);
+        }
+        if (saved.isEmpty())
         {
             return context.getString(R.string.pref_ringtone_silent);
         }

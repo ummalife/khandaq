@@ -534,6 +534,9 @@
     <string name="air_settings_background_notification">إشعار الخلفية</string>
     <string name="air_settings_background_notification_note">يعمل Khandaq في الخلفية لاستقبال الرسائل. يمكنك إخفاء هذا الإشعار، وسيواصل التطبيق العمل.</string>
     <string name="air_settings_background_notification_failed">لم يفتح الهاتف إعدادات الإشعارات. تجدها في إعدادات الهاتف: «التطبيقات» ثم «Khandaq» ثم «الإشعارات».</string>
+    <!-- KHANDAQ (sounds, 29.11): docs/SOUNDS.md, rule 8. -->
+    <string name="air_settings_chat_sounds">أصوات المحادثة</string>
+    <string name="air_settings_chat_sounds_note">صوت عند إرسال رسالة أو استلامها في محادثة مفتوحة</string>
     <!-- KHANDAQ (26.11.2026): a member of a group to contacts, private messages in the feed. -->
     <string name="air_group_private_note_to_format">خاصة إلى %1$s: لا يراها الأعضاء الآخرون</string>
     <string name="air_group_private_note_to_you">خاصة إليك: لا يراها الأعضاء الآخرون</string>

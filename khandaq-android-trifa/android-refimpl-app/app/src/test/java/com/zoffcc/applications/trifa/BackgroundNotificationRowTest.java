@@ -46,8 +46,9 @@ public class BackgroundNotificationRowTest
         assertTrue(settings.indexOf("background.detail(getString(R.string.air_settings_background_notification_note));")
                    > row);
         assertTrue(settings.indexOf("R.string.settings_notif_preview") < row);
-        // plateOf leaves out a row that is null: below Android 8 the plate holds Show message text alone.
-        assertTrue(settings.contains("notificationsPlate = AirScreenKit.plateOf(context, preview, background);"));
+        // plateOf leaves out a row that is null: below Android 8 the plate holds Show message text and Sounds in chat
+        // (KHANDAQ sounds, 29.11) alone.
+        assertTrue(settings.contains("notificationsPlate = AirScreenKit.plateOf(context, preview, chatSounds, background);"));
         assertTrue(settings.contains("AirScreenKit.addSection(column, getString(R.string.air_settings_notifications),"
                                      + " null, notificationsPlate);"));
         final String kit = read(JAVA + "AirScreenKit.java");

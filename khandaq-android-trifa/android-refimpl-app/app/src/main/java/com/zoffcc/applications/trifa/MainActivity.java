@@ -8995,6 +8995,7 @@ public class MainActivity extends AppCompatActivity
 
         boolean do_notification = true;
         boolean do_badge_update = true;
+        boolean sound_on_screen = false;
         String conf_id = "-1";
         ConferenceDB conf_temp = null;
 
@@ -9034,6 +9035,8 @@ public class MainActivity extends AppCompatActivity
             {
                 // HelperGeneric.logI(TAG, "noti_and_badge:003:");
                 // no notifcation and no badge update
+                // KHANDAQ (sounds, 29.11): the conference on screen plays message_in instead, unless it is muted.
+                sound_on_screen = do_notification;
                 do_notification = false;
                 do_badge_update = false;
             }
@@ -9101,6 +9104,10 @@ public class MainActivity extends AppCompatActivity
         if (do_notification)
         {
             change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value, m.conference_identifier, conferencename, m.text);
+        }
+        else if (sound_on_screen)
+        {
+            KhandaqSounds.messageArrived(0L, false, true, false);
         }
     }
 

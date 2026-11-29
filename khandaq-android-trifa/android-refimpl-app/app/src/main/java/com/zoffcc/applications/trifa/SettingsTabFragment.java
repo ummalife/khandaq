@@ -143,6 +143,11 @@ public class SettingsTabFragment extends Fragment
         // KHANDAQ (0.2.64): the switch shows the default the notifications use (on), not off.
         preview.withSwitch(prefs.getBoolean("notification_show_content", true),
                            (button, checked) -> prefs.edit().putBoolean("notification_show_content", checked).apply());
+        // KHANDAQ (sounds, 29.11): message_in and message_out in the chat on screen (docs/SOUNDS.md, rule 7), on by
+        // default; the notification sound stays in the phone's settings of the message channels.
+        final AirSettingRow chatSounds = new AirSettingRow(context, getString(R.string.air_settings_chat_sounds), false);
+        chatSounds.detail(getString(R.string.air_settings_chat_sounds_note));
+        chatSounds.withSwitch(ChatSoundPreference.on, (button, checked) -> ChatSoundPreference.set(prefs, checked));
         // KHANDAQ (testers' ideas, 0.2.67): the notification the background service has to show can be hidden in the
         // phone's settings of its channel, and Khandaq keeps receiving messages without it. Before Android 8 there
         // are no channels and no such page, so there is no row either.
@@ -153,7 +158,7 @@ public class SettingsTabFragment extends Fragment
                                        this::openBackgroundNotificationSettings);
             background.detail(getString(R.string.air_settings_background_notification_note));
         }
-        notificationsPlate = AirScreenKit.plateOf(context, preview, background);
+        notificationsPlate = AirScreenKit.plateOf(context, preview, chatSounds, background);
         AirScreenKit.addSection(column, getString(R.string.air_settings_notifications), null, notificationsPlate);
 
         // Privacy: what this phone tells others (PrivacyPreference), then the keys blocked on this device

@@ -100,7 +100,7 @@ that format.
 
 | Platform | Folder | Format | Sounds |
 |---|---|---|---|
-| Android | `khandaq-android-trifa/android-refimpl-app/app/src/main/res/raw/` | WAV | all but `call_incoming` |
+| Android | `khandaq-android-trifa/android-refimpl-app/app/src/main/res/raw/` | WAV | all but `call_incoming` and `call_waiting` (Android turns away a second call while one rings or goes on) |
 | iOS | `khandaq-ios/Antidote/Sounds/` | CAF, 16-bit PCM (valid for system sounds and notifications) | all |
 | Desktop | `khandaq-desktop/audio/resources/` | raw s16le, as `audio/resources/format.md` says | all |
 

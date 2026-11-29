@@ -306,6 +306,11 @@ public final class MediaSendPreviewHelper
                     groupUris.add(uri);
                 }
             }
+            // KHANDAQ (sounds, 29.11): the batch and its caption are one send: message_out, once.
+            if (!groupUris.isEmpty())
+            {
+                KhandaqSounds.messageSent();
+            }
             OutgoingAttachmentQueue.enqueueGroupUris(context, groupUris, groupId, activityPeer, captionText);
             return;
         }
@@ -380,6 +385,8 @@ public final class MediaSendPreviewHelper
         {
             return;
         }
+        // KHANDAQ (sounds, 29.11): the files picked together are one send: message_out, once for all of them.
+        KhandaqSounds.messageSent();
 
         // KHANDAQ (#85): for a GROUP, enqueue ALL picked URIs as ONE batch so the sequential
         // group-send worker (stageGroupBatch size>1 branch) serializes them — one file fully sent

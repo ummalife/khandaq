@@ -130,7 +130,7 @@
 
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
-            android:value="khandaq_fcm_wake" />
+            android:value="khandaq_fcm_wake_v2" />
 
         <activity
             android:name="com.zoffcc.applications.trifa.StartMainActivityWrapper"

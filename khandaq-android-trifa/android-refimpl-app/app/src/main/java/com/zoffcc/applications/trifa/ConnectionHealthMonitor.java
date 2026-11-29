@@ -15,6 +15,9 @@ import static com.zoffcc.applications.trifa.ToxVars.TOX_CONNECTION.TOX_CONNECTIO
 
 /**
  * Runs alongside {@code tox_iterate()}: keepalive probes, silent-disconnect detection, transition logging.
+ * KHANDAQ (wave 2, docs/NETWORK.md rule 20): its tox calls run on the tox thread, not beside it: {@link #tick} after
+ * each tox_iterate of its loop, the on* hooks from the callbacks of that tox_iterate. A rebootstrap goes through
+ * ReconnectBackoffCoordinator, whose pass runs on the tox thread too (TrifaToxService.tox_thread_tasks).
  */
 public final class ConnectionHealthMonitor
 {

@@ -641,6 +641,7 @@
 "chat_reply_header_self" = "ردا على نفسك";
 "chat_reply_unknown_sender" = "غير معروف";
 "chat_reply_deleted" = "رسالة محذوفة";
+"chat_reply_target_missing" = "الرسالة المقتبسة غير موجودة في هذه الدردشة";
 "chat_location_title" = "الموقع";
 "chat_location_failed" = "تعذّر تحديد موقعك. حاول مرة أخرى.";
 "group_messages_select_action" = "تحديد الرسائل";

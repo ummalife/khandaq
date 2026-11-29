@@ -64,7 +64,7 @@ final class ChatReplyQuoteView: UIControl {
         }
 
         backgroundColor = theme.colorForType(.ChatIncomingBubble).withAlphaComponent(0.35)
-        accentBar.backgroundColor = theme.colorForType(.LinkText)
+        accentBar.backgroundColor = ChatReplyQuoteView.accent(in: theme)
         nameLabel.textColor = theme.colorForType(.LinkText)
         if isTranscript {
             applyTranscriptColors()
@@ -86,6 +86,12 @@ final class ChatReplyQuoteView: UIControl {
 
     @objc private func tapped() {
         onTap?()
+    }
+
+    /// KHANDAQ (28.11.2026, the tap on a quote): the accent of a quote: its bar, and the glow of the message a tap on
+    /// it brings to the middle of the log (ReplyTargetGlow).
+    static func accent(in theme: Theme) -> UIColor {
+        return theme.colorForType(.LinkText)
     }
 
     /// KHANDAQ (redesign stage 2): the quote inside a transcript entry: a sunken plate with the name and

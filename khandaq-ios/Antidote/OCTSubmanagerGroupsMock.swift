@@ -22,6 +22,8 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
     var selfRoles: [Int32: OCTToxGroupRole] = [:]
     /// Your name in the demo groups.
     var selfName = ""
+    /// Your key in the demo groups (OCTManagerMock seeds you with it).
+    var selfPublicKey: String? = OCTManagerMock.demoSelfGroupKey
     /// Groups joined by key on this phone that no member has answered yet: they stay "connecting".
     var connectingGroups: Set<Int32> = []
     private var reconnectObserver: NSObjectProtocol?
@@ -293,6 +295,10 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
 
     func groupSelfPeerId(for chat: OCTChat!) -> UInt32 {
         return OCTSubmanagerGroupsMock.selfPeerId
+    }
+
+    func groupSelfPublicKey(for chat: OCTChat!) -> String? {
+        return selfPublicKey
     }
 
     func setGroupSelfPeerName(_ name: String!, for chat: OCTChat!) throws {

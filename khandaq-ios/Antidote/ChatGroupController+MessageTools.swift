@@ -122,11 +122,18 @@ extension ChatGroupController {
 
     /// KHANDAQ (0.2.56): the group knows you by the name you have in it, else by your profile name. The
     /// members list is not asked: it names you "You" or "Peer N" while toxcore has no name for you.
+    /// KHANDAQ (28.11.2026, the tap on a quote): and by your key in the group, as Android and the desktop name you.
     var ownReplyAuthor: ChatReplyController.OwnAuthor {
         let groupName = ((try? submanagerGroups.groupSelfPeerName(for: chat)) ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         return ChatReplyController.OwnAuthor(name: groupName.isEmpty ? submanagerUser?.userName() : groupName,
-                                             publicKey: nil)
+                                             publicKey: submanagerGroups?.groupSelfPublicKey(for: chat))
+    }
+
+    /// KHANDAQ (28.11.2026, the tap on a quote): who wrote the messages of the group, as a reply's header names them:
+    /// a member by the key the entry kept of them, we by our key in the group.
+    var replyTargetAuthors: ReplyTargetMatcher.Authors {
+        return .group(ownTail: MessageReplyHelper.pubkeyTail(submanagerGroups?.groupSelfPublicKey(for: chat)))
     }
 
     func attachReplyQuoteHandler(to model: ChatReplyQuoting, messages: Results<OCTMessageAbstract>) {
@@ -136,19 +143,79 @@ extension ChatGroupController {
             return
         }
         model.onReplyQuoteTap = { [weak self] in
-            guard let self = self else {
+            guard let self = self, !self.chat.isInvalidated, let tableView = self.tableView else {
                 return
             }
             self.replyController.scrollToReplyTarget(meta,
                                                      messages: messages,
-                                                     tableView: self.tableView,
-                                                     submanagerObjects: self.submanagerObjects,
+                                                     authors: self.replyTargetAuthors,
+                                                     tableView: tableView,
+                                                     theme: self.theme,
+                                                     displayRow: { [weak self] storageIndex in
+                                                         self?.replyTargetRow(forStorageIndex: storageIndex)
+                                                     },
                                                      ensureLoaded: { [weak self] targetIndex in
+                                                         self?.loadHistory(through: targetIndex)
+                                                     },
+                                                     closeSearch: { [weak self] in
+                                                         self?.closeMessageSearch() ?? false
+                                                     },
+                                                     notInChat: { [weak self] in
                                                          guard let self = self else { return }
-                                                         self.visibleMessages = min(messages.count, targetIndex + 30)
-                                                         self.tableView?.reloadData()
+                                                         AirToast.show(String(localized: "chat_reply_target_missing"),
+                                                                       in: self.view,
+                                                                       above: self.groupToastAnchor)
                                                      })
         }
+    }
+
+    /// KHANDAQ (29.11.2026, review of the tap on a quote): the row that shows the message at `storageIndex`. A caption
+    /// merged into the bubble of its file has no row of its own (isMergedCaptionRow): the row of the file, the next
+    /// older message, shows it. nil when the log leaves the message out.
+    func replyTargetRow(forStorageIndex storageIndex: Int) -> Int? {
+        let merged = messageSearchQuery.isEmpty && isMergedCaptionRow(storageIndex: storageIndex)
+        return displayIndex(forStorageIndex: merged ? storageIndex + 1 : storageIndex)
+    }
+
+    /// KHANDAQ (29.11.2026, review of the tap on a quote): loads the history down to the message at `storageIndex` and
+    /// the file before it, which a caption there is merged into, with a portion more. What is loaded stays loaded.
+    func loadHistory(through storageIndex: Int) {
+        guard storageIndex + 2 > visibleMessages, visibleMessages < messages.count else {
+            return
+        }
+        visibleMessages = min(messages.count, max(visibleMessages, storageIndex + 30))
+        tableView?.reloadData()
+    }
+
+    /// KHANDAQ (29.11.2026, review of the tap on a quote): closes the search, so that the log shows every message it
+    /// loaded again; false when no search filters the log.
+    func closeMessageSearch() -> Bool {
+        guard !messageSearchQuery.isEmpty else {
+            return false
+        }
+        messageSearchQuery = ""
+        if let search = messageSearchController {
+            search.searchBar.text = ""
+            search.isActive = false
+        }
+        tableView?.reloadData()
+        return true
+    }
+
+    /// KHANDAQ (28.11.2026, the tap on a quote): the row of the log that shows the message at `storageIndex`; nil when
+    /// it is not loaded, or a search leaves it out (messageEntry(atDisplayIndex:)).
+    func displayIndex(forStorageIndex storageIndex: Int) -> Int? {
+        let loadedCount = min(visibleMessages, messages.count)
+        guard storageIndex >= 0, storageIndex < loadedCount else {
+            return nil
+        }
+        guard !messageSearchQuery.isEmpty else {
+            return storageIndex
+        }
+        guard MessageSearchHighlighter.messageMatches(messages[storageIndex], query: messageSearchQuery) else {
+            return nil
+        }
+        return (0..<storageIndex).filter { MessageSearchHighlighter.messageMatches(messages[$0], query: messageSearchQuery) }.count
     }
 
     func appendQuote(from message: OCTMessageAbstract) {
@@ -279,7 +346,13 @@ extension ChatGroupController: UISearchControllerDelegate {
 
 extension ChatGroupController: UISearchResultsUpdating {
     func updateSearchResults(for searchController: UISearchController) {
-        messageSearchQuery = searchController.searchBar.text ?? ""
+        // KHANDAQ (29.11.2026): an unchanged query reloads nothing, as in the chat with one person. A search the tap on
+        // a quote closed reports its emptied bar once the log stands at the quoted message.
+        let query = searchController.searchBar.text ?? ""
+        guard query != messageSearchQuery else {
+            return
+        }
+        messageSearchQuery = query
         tableView.reloadData()
     }
 }

@@ -522,16 +522,51 @@ class AirConversationModelTests: XCTestCase {
         XCTAssertEqual(russian.localSenderName, String(localized: "chat_reply_self_name"))
     }
 
-    /// In a group the header names you by the name you have there, with no key: iOS names nobody in a group
-    /// reply by key, so a receiver matches the quote by its time, as for every member.
+    /// In a group the header names you by the name you have there and by your key there (a key of its own in each
+    /// group), as Android and the desktop name you, so a member's tap on its quote finds your message by its author
+    /// as well (28.11.2026, the tap on a quote). It carried no key, and iOS skipped your messages for one.
     func testAReplyToYourOwnMessageInAGroupCarriesTheNameYouHaveThere() throws {
+        let groupKey = OCTManagerMock.demoSelfGroupKey
         let meta = try XCTUnwrap(ChatReplyController.replyMeta(for: try ownMessage("Who brings the projector?"),
-                                                               own: ChatReplyController.OwnAuthor(name: "Lucy at fix-ios-1", publicKey: nil),
+                                                               own: ChatReplyController.OwnAuthor(name: "Lucy at fix-ios-1", publicKey: groupKey),
                                                                friend: { _ in nil }))
 
         let read = try XCTUnwrap(MessageReplyHelper.parse(MessageReplyHelper.encode(meta, bodyText: "I do")).reply)
         XCTAssertEqual(read.senderName, "Lucy at fix-ios-1")
-        XCTAssertEqual(read.senderPubkeyTail, "")
+        XCTAssertEqual(read.senderPubkeyTail, MessageReplyHelper.pubkeyTail(groupKey))
+    }
+
+    /// A reply to a member of a group names them by the tail of the key the entry kept of them there, as Android and
+    /// the desktop do: a live text keeps it on the entry, a text from the group's history on its text, a file on its
+    /// file. The tail was left out, so a quote of theirs was found by its time alone (28.11.2026, the tap on a quote).
+    func testAReplyToAMembersMessageInAGroupCarriesTheirKeyThere() throws {
+        let key = "c4b0e1a9d2f37c6e5a81b9d0f4e2c7a3b6d915e8f0a2c4b7d3e6f1a9c8b5e2d7"
+        let own = ChatReplyController.OwnAuthor(name: "Lucy at fix-ios-1", publicKey: OCTManagerMock.demoSelfGroupKey)
+        let live = try ownMessage("Not me")
+        live.groupSenderPeerId = 7
+        live.groupPrivatePeerPubkey = key
+        let synced = try ownMessage("From the history")
+        synced.groupHistorySync = true
+        synced.messageText?.groupSenderPubkey = key.uppercased()
+        let messageFile = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        messageFile.fileName = "projector.jpg"
+        messageFile.groupSenderPubkey = key
+        let photo = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        photo.dateInterval = 1_800_000_000.25
+        photo.groupSenderPeerId = 7
+        photo.messageFile = messageFile
+
+        for message in [live, synced, photo] {
+            XCTAssertFalse(message.isOutgoing())
+            let meta = try XCTUnwrap(ChatReplyController.replyMeta(for: message, own: own, friend: { _ in nil }))
+            XCTAssertEqual(meta.senderPubkeyTail, MessageReplyHelper.pubkeyTail(key), MessageReplyHelper.plainBody(for: message) ?? "")
+        }
+
+        let unknown = try ownMessage("Nobody kept my key")
+        unknown.groupSenderPeerId = 7
+        let meta = try XCTUnwrap(ChatReplyController.replyMeta(for: unknown, own: own, friend: { _ in nil }))
+        XCTAssertEqual(meta.senderPubkeyTail, "")
+        XCTAssertEqual(meta.senderName, String(localized: "chat_reply_unknown_sender"))
     }
 
     /// A reply chosen and left unsent is kept per chat. One kept by the build before, without the bar's
@@ -1304,6 +1339,323 @@ final class GroupPrivateReplyTests: XCTestCase, GroupScreenTesting {
         }
         XCTFail("the feed has no entry \(text)")
         return nil
+    }
+}
+
+/**
+ KHANDAQ (28.11.2026, the tap on a quote): the tap on the quote over a member's reply to your own message found nothing
+ in a group. The member names you by your key in the group, iOS skipped every message of yours and looked a member up
+ as a friend. The tap now brings the message to the middle of the feed, loading it when it is further back, and makes
+ it glow; a quote of a message the group does not hold says so, above the field. Your replies name you by that key.
+ */
+final class GroupReplyTargetTests: XCTestCase, GroupScreenTesting {
+    fileprivate let lastRead: TimeInterval = 1_800_000_000
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+    private let question = "Who brings the projector?"
+
+    override func tearDown() {
+        UIView.setAnimationsEnabled(true)
+        closeGroupScreen()
+        super.tearDown()
+    }
+
+    func testTheQuoteOfAMembersReplyToYourMessageBringsItUpAndItGlows() throws {
+        let (chat, realmManager) = try group()
+        let asked = lastRead - 7_200
+        var ours: OCTMessageAbstract?
+        try inOneWrite(realmManager) {
+            ours = try store(question, at: asked, in: chat, realmManager, messageId: 41)
+            for line in 1...60 {
+                try store("Line \(line)", at: asked + TimeInterval(line * 60), in: chat, realmManager, peer: 7)
+            }
+            // The member's phone dated your message 0.4 s later and named you by your key in the group.
+            try store(MessageReplyHelper.encode(quote(of: question, at: asked + 0.4), bodyText: "I do"),
+                      at: lastRead - 10, in: chat, realmManager, peer: 7)
+        }
+        let target = try XCTUnwrap(ours)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        let table = try XCTUnwrap(screen.tableView)
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 50, "the first portion of the feed reaches your message")
+
+        // The glow stands still without animations, so it is there whenever the main loop comes to it.
+        UIView.setAnimationsEnabled(false)
+        try tapQuote(over: "I do", in: screen)
+        settle(for: 0.3)
+
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 62, "the feed is not loaded back to your message")
+        let row = IndexPath(row: 61, section: 0)
+        XCTAssertEqual(screen.messageEntry(atDisplayIndex: row.row).message.uniqueIdentifier, target.uniqueIdentifier)
+        XCTAssertTrue(table.indexPathsForVisibleRows?.contains(row) ?? false, "your message is not brought up")
+        let cell = try XCTUnwrap(table.cellForRow(at: row))
+        let glow = try XCTUnwrap(cell.subviews.first { $0 is ReplyTargetGlow }, "your message does not glow")
+        XCTAssertEqual(glow.backgroundColor, ChatReplyQuoteView.accent(in: screen.theme))
+        XCTAssertNil(descendant(of: screen.view, identifier: "air.toast"), "the hint came though the message is there")
+    }
+
+    func testTheQuoteOfAMessageTheGroupDoesNotHoldSaysSoAboveTheField() throws {
+        let (chat, realmManager) = try group()
+        try store(question, at: lastRead - 7_200, in: chat, realmManager, messageId: 41)
+        // A quote of a message from a month before, which this phone never got.
+        try store(MessageReplyHelper.encode(quote(of: "The hall is booked", at: lastRead - 30 * 86_400), bodyText: "Thanks"),
+                  at: lastRead - 10, in: chat, realmManager, peer: 7)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+
+        try tapQuote(over: "Thanks", in: screen)
+
+        let toast = try XCTUnwrap(descendant(of: screen.view, identifier: "air.toast"), "no hint")
+        let words = descendants(of: toast).compactMap { ($0 as? UILabel)?.text }
+        XCTAssertEqual(words, [String(localized: "chat_reply_target_missing")])
+        screen.view.layoutIfNeeded()
+        let field = try XCTUnwrap(screen.groupToastAnchor)
+        XCTAssertLessThanOrEqual(toast.convert(toast.bounds, to: screen.view).maxY, field.convert(field.bounds, to: screen.view).minY,
+                                 "the hint covers the field")
+        let table = try XCTUnwrap(screen.tableView)
+        XCTAssertTrue(table.visibleCells.allSatisfy { cell in !cell.subviews.contains { $0 is ReplyTargetGlow } }, "a message glows")
+    }
+
+    func testYourReplyInTheGroupNamesYouByYourKeyThere() throws {
+        let (chat, realmManager) = try group()
+        let ours = try store(question, at: lastRead - 7_200, in: chat, realmManager, messageId: 41)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+
+        XCTAssertEqual(screen.ownReplyAuthor.publicKey, OCTManagerMock.demoSelfGroupKey)
+        let meta = try XCTUnwrap(ChatReplyController.replyMeta(for: ours, own: screen.ownReplyAuthor, friend: { _ in nil }))
+        XCTAssertEqual(meta.senderPubkeyTail, MessageReplyHelper.pubkeyTail(OCTManagerMock.demoSelfGroupKey))
+        guard case let .group(ownTail) = screen.replyTargetAuthors else {
+            return XCTFail("the group's messages are not read as a group's")
+        }
+        XCTAssertEqual(ownTail, meta.senderPubkeyTail, "a quote of your reply's message does not name you as you are known")
+    }
+
+    /// KHANDAQ (29.11.2026, review of the tap on a quote): the replies a search shows match it, and the messages they
+    /// quote mostly do not. A tap on such a quote closes the search: the whole feed shows, with the message brought
+    /// up. The tap did nothing at all, as in #48.
+    func testATapOnTheQuoteOfAMessageTheSearchLeavesOutClosesTheSearchAndBringsItUp() throws {
+        let (chat, realmManager) = try group()
+        let asked = lastRead - 7_200
+        var ours: OCTMessageAbstract?
+        try inOneWrite(realmManager) {
+            ours = try store(question, at: asked, in: chat, realmManager, messageId: 41)
+            for line in 1...10 {
+                try store("Line \(line)", at: asked + TimeInterval(line * 60), in: chat, realmManager, peer: 7)
+            }
+            try store(MessageReplyHelper.encode(quote(of: question, at: asked + 0.4), bodyText: "I do"),
+                      at: lastRead - 10, in: chat, realmManager, peer: 7)
+        }
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        let table = try XCTUnwrap(screen.tableView)
+        screen.setupGroupMessageSearch()
+        let search = try XCTUnwrap(screen.messageSearchController)
+        search.searchBar.text = "I do"
+        screen.updateSearchResults(for: search)
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 1, "the search shows more than the reply")
+
+        UIView.setAnimationsEnabled(false)
+        try tapQuote(over: "I do", in: screen)
+        settle(for: 0.3)
+
+        XCTAssertEqual(screen.messageSearchQuery, "", "the search is still on")
+        XCTAssertEqual(search.searchBar.text, "", "the bar keeps the search")
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 12, "the feed does not show every message again")
+        XCTAssertEqual(glowingRows(in: table).map { screen.messageEntry(atDisplayIndex: $0).message.uniqueIdentifier },
+                       [ours?.uniqueIdentifier], "the quoted message does not glow, or another one does")
+        XCTAssertNil(descendant(of: screen.view, identifier: "air.toast"), "the hint came though the message is there")
+    }
+
+    /// KHANDAQ (29.11.2026, review of the tap on a quote): while a search is on, the row of a message is its place
+    /// among the messages that match; a message that does not match, or is not loaded, has none.
+    func testWhileSearchingAMessageIsOnTheRowOfItsPlaceAmongTheMatches() throws {
+        let (chat, realmManager) = try group()
+        let asked = lastRead - 7_200
+        try inOneWrite(realmManager) {
+            try store(question, at: asked, in: chat, realmManager, messageId: 41)
+            for line in 1...10 {
+                try store("Line \(line)", at: asked + TimeInterval(line * 60), in: chat, realmManager, peer: 7)
+            }
+            try store("No match here", at: lastRead - 10, in: chat, realmManager, peer: 7)
+        }
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+
+        // The feed, the newest first: the message that does not match, Line 10 down to Line 1, the question.
+        XCTAssertEqual((0...11).map { screen.displayIndex(forStorageIndex: $0) }, (0...11).map { Optional($0) },
+                       "without a search a message is not on its own row")
+        screen.messageSearchQuery = "line"
+        XCTAssertEqual((0...11).map { screen.displayIndex(forStorageIndex: $0) }, [nil, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, nil])
+        screen.visibleMessages = 5
+        XCTAssertEqual(screen.displayIndex(forStorageIndex: 4), 3)
+        XCTAssertNil(screen.displayIndex(forStorageIndex: 6), "a message not loaded has a row")
+        XCTAssertNil(screen.displayIndex(forStorageIndex: -1))
+    }
+
+    /// KHANDAQ (29.11.2026, review of the tap on a quote): a tap on the quote of a message the feed has loaded loads
+    /// nothing and keeps what the feed loaded. While a search was on, the feed was cut back to 30 messages past the
+    /// quoted one: what was loaded was told by the rows the search shows.
+    func testATapOnTheQuoteOfALoadedMessageKeepsTheFeedAsLoaded() throws {
+        let (chat, realmManager) = try group()
+        let asked = lastRead - 86_400
+        var ours: OCTMessageAbstract?
+        try inOneWrite(realmManager) {
+            for line in 1...89 {
+                try store("Line \(line)", at: asked - TimeInterval(line * 60), in: chat, realmManager, peer: 7)
+            }
+            ours = try store(question, at: asked, in: chat, realmManager, messageId: 41)
+            for line in 90...149 {
+                try store("Line \(line)", at: asked + TimeInterval((line - 89) * 60), in: chat, realmManager, peer: 7)
+            }
+            try store(MessageReplyHelper.encode(quote(of: question, at: asked + 0.4), bodyText: "I do"),
+                      at: lastRead - 10, in: chat, realmManager, peer: 7)
+        }
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        let table = try XCTUnwrap(screen.tableView)
+        screen.visibleMessages = 151
+        // The question says "projector", and so does the header of the reply that quotes it; the lines do not.
+        screen.messageSearchQuery = "projector"
+        table.reloadData()
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 2)
+
+        UIView.setAnimationsEnabled(false)
+        try tapQuote(over: "I do", in: screen)
+        settle(for: 0.3)
+
+        XCTAssertEqual(screen.visibleMessages, 151, "the tap cut the feed back")
+        XCTAssertEqual(screen.messageSearchQuery, "projector", "the search closed though the message matches it")
+        XCTAssertEqual(glowingRows(in: table).map { screen.messageEntry(atDisplayIndex: $0).message.uniqueIdentifier },
+                       [ours?.uniqueIdentifier], "the quoted message does not glow among the matches")
+    }
+
+    /// KHANDAQ (29.11.2026, review of the tap on a quote): a message that comes in between the tap and the glow moves
+    /// the rows by one. The glow finds the quoted message again and lands on it, not on the row it had.
+    func testAMessageThatComesInBeforeTheGlowLeavesItOnTheQuotedMessage() throws {
+        let (chat, realmManager) = try group()
+        let asked = lastRead - 7_200
+        var ours: OCTMessageAbstract?
+        try inOneWrite(realmManager) {
+            ours = try store(question, at: asked, in: chat, realmManager, messageId: 41)
+            for line in 1...10 {
+                try store("Line \(line)", at: asked + TimeInterval(line * 60), in: chat, realmManager, peer: 7)
+            }
+            try store(MessageReplyHelper.encode(quote(of: question, at: asked + 0.4), bodyText: "I do"),
+                      at: lastRead - 10, in: chat, realmManager, peer: 7)
+        }
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        let table = try XCTUnwrap(screen.tableView)
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 12)
+
+        // The scroll is animated, which puts the glow off for 0.35 s. A member's message comes in meanwhile, and the
+        // feed reloads as it does for every message; a reload after the glow would take it off, as it reuses the rows.
+        try tapQuote(over: "I do", in: screen)
+        let tapped = Date()
+        try store("Late news", at: lastRead - 5, in: chat, realmManager, peer: 7)
+        while table.numberOfRows(inSection: 0) == 12, Date().timeIntervalSince(tapped) < 0.3 {
+            settle(for: 0.02)
+        }
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 13, "the feed did not reload before the glow")
+        while glowingRows(in: table).isEmpty, Date().timeIntervalSince(tapped) < 1.0 {
+            settle(for: 0.02)
+        }
+
+        XCTAssertEqual(glowingRows(in: table).map { screen.messageEntry(atDisplayIndex: $0).message.uniqueIdentifier },
+                       [ours?.uniqueIdentifier], "the glow is not on the quoted message")
+    }
+
+    /// KHANDAQ (29.11.2026, review of the tap on a quote): a caption merged into the bubble of its photo has no row of
+    /// its own, only an empty one. The tap on a quote of it brings up the photo, and the photo glows.
+    func testTheQuoteOfACaptionBringsUpThePhotoItIsMergedInto() throws {
+        let (chat, realmManager) = try group()
+        let sent = lastRead - 7_200
+        let words = "The projector we have"
+        var photo: OCTMessageAbstract?
+        try inOneWrite(realmManager) {
+            photo = try storePhoto("projector.jpg", at: sent, in: chat, realmManager)
+            let caption = try store(words, at: sent + 1, in: chat, realmManager, messageId: 41)
+            caption.isCaption = true
+            for line in 1...10 {
+                try store("Line \(line)", at: sent + TimeInterval(line * 60), in: chat, realmManager, peer: 7)
+            }
+            try store(MessageReplyHelper.encode(quote(of: words, at: sent + 1.3), bodyText: "Nice"),
+                      at: lastRead - 10, in: chat, realmManager, peer: 7)
+        }
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        let table = try XCTUnwrap(screen.tableView)
+        // The feed, the newest first: the reply, ten lines, the caption, the photo.
+        XCTAssertTrue(screen.isMergedCaptionRow(storageIndex: 11), "the caption is not merged into its photo")
+
+        UIView.setAnimationsEnabled(false)
+        try tapQuote(over: "Nice", in: screen)
+        settle(for: 0.3)
+
+        XCTAssertEqual(glowingRows(in: table), [12], "the photo does not glow, or the empty row of its caption does")
+        XCTAssertEqual(screen.messageEntry(atDisplayIndex: 12).message.uniqueIdentifier, photo?.uniqueIdentifier)
+        XCTAssertGreaterThan(table.rectForRow(at: IndexPath(row: 12, section: 0)).height, 0, "the photo has no height")
+    }
+
+    /// The header of a member's reply to the message with `words` at `date`, as their phone writes it: its own row id,
+    /// your key in the group as the author.
+    private func quote(of words: String, at date: TimeInterval) -> MessageReplyHelper.ReplyMeta {
+        var meta = MessageReplyHelper.ReplyMeta()
+        meta.localMessageId = 907
+        meta.senderPubkeyTail = MessageReplyHelper.pubkeyTail(OCTManagerMock.demoSelfGroupKey)
+        meta.sortTimestampMs = Int64(date * 1000)
+        meta.senderName = "Lucy"
+        meta.previewText = words
+        return meta
+    }
+
+    /// Taps the quote over the reply whose own words are `body`.
+    private func tapQuote(over body: String, in screen: ChatGroupController) throws {
+        let table = try XCTUnwrap(screen.tableView)
+        for row in 0..<table.numberOfRows(inSection: 0) where MessageReplyHelper.plainBody(for: screen.messageEntry(atDisplayIndex: row).message) == body {
+            let cell = screen.tableView(table, cellForRowAt: IndexPath(row: row, section: 0))
+            let quote = try XCTUnwrap(descendants(of: cell).compactMap { $0 as? ChatReplyQuoteView }.first, "the reply shows no quote")
+            let tap = try XCTUnwrap(quote.onTap, "the quote takes no tap")
+            tap()
+            return
+        }
+        XCTFail("the feed has no reply \(body)")
+    }
+
+    private func descendants(of view: UIView) -> [UIView] {
+        return view.subviews.flatMap { [$0] + descendants(of: $0) }
+    }
+
+    private func descendant(of view: UIView, identifier: String) -> UIView? {
+        return descendants(of: view).first { $0.accessibilityIdentifier == identifier }
+    }
+
+    /// The rows on screen that glow.
+    private func glowingRows(in table: UITableView) -> [Int] {
+        return table.visibleCells.filter { cell in cell.subviews.contains { $0 is ReplyTargetGlow } }
+            .compactMap { table.indexPath(for: $0)?.row }
+            .sorted()
+    }
+
+    /// A photo of yours as objcTox keeps a file that went out, in the write of `realmManager` under way. Its path holds
+    /// no file: the name makes it an image, which the feed shows in a bubble of its own.
+    private func storePhoto(_ name: String, at date: TimeInterval, in chat: OCTChat,
+                            _ realmManager: OCTRealmManager) throws -> OCTMessageAbstract {
+        let messageFile = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        messageFile.fileName = name
+        messageFile.internalFilePath = "Documents/reply-target-tests/\(name)"
+        messageFile.fileType = .ready
+        let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = chat.uniqueIdentifier
+        message.dateInterval = date
+        message.sortTimestamp = date
+        message.messageFile = messageFile
+        let realm: RLMRealm = realmManager.realm
+        realm.add(message)
+        return message
     }
 }
 

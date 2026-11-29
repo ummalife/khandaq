@@ -126,6 +126,17 @@ class AirEntryTextCellSnapshotTest: CellSnapshotTest {
         verify(model)
     }
 
+    /// KHANDAQ (28.11.2026, the tap on a quote): the message a tap on a quote brings up glows over its whole row in the
+    /// accent of the quote's bar (ReplyTargetGlow) instead of a yellow flash, faint enough to read through; here at its
+    /// brightest, as it stands for its 1.2 s when motion is reduced.
+    func testTheMessageATapOnAQuoteBringsUpGlowsInTheAccentOfTheQuote() {
+        verify(entry("Are we still on for Thursday?", time: "9:50", status: .delivered)) { cell in
+            UIView.performWithoutAnimation {
+                ReplyTargetGlow.show(on: cell, color: ChatReplyQuoteView.accent(in: self.theme))
+            }
+        }
+    }
+
     /// The reactions stay under the text, under its time.
     func testTheReactionsStandUnderTheTime() {
         let model = entry("The tickets are booked.", time: "9:52")

@@ -111,6 +111,24 @@ void AirLocal::setMuted(const ToxPk& publicKey, bool muted)
     }
 }
 
+int AirLocal::unreadCount(const QString& key) const
+{
+    return store.unreadCount(key);
+}
+
+QDateTime AirLocal::unreadSince(const QString& key) const
+{
+    return store.unreadSince(key);
+}
+
+void AirLocal::setUnread(const QString& key, int count, const QDateTime& firstAt)
+{
+    // Written with the other marks, a moment after the last change; nobody else reads it.
+    if (store.setUnread(key, count, firstAt)) {
+        saveLater.start();
+    }
+}
+
 QDateTime AirLocal::verifiedAt(const ToxPk& publicKey) const
 {
     return store.verifiedAt(publicKey.toString());

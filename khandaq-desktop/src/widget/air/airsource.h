@@ -128,6 +128,13 @@ public:
      * given, takes when the first of them came.
      */
     int takeUnread(const QString& entryId, bool hasEvent, QDateTime* since = nullptr);
+    /**
+     * KHANDAQ (parity 28.11.2026): the counts are kept in the local store as they change, and a
+     * conversation that comes to the list with one kept counts it again, its flag up. Before the
+     * profile closes, the counts of the conversations whose flag went down since the list was
+     * last built go, as that build would drop them (unreadFor).
+     */
+    void settleUnread();
     void setTyping(const ToxPk& publicKey, bool typing);
     /**
      * KHANDAQ (beta ideas 2026-11-20): the words in the message field of a conversation, typed and
@@ -183,6 +190,9 @@ private:
     /** A draft comes before what was said last; the person typing to us comes before it. */
     void showDraft(Air::Entry& entry) const;
     int unreadFor(const QString& entryId, bool hasEvent);
+    /** KHANDAQ (parity 28.11.2026): the count of the conversation, as kept in the local store. */
+    void restoreUnread(const QString& entryId);
+    void keepUnread(const QString& entryId);
     QString timeText(const QDateTime& when) const;
     bool networkReachable() const;
     void reloadAvatar(const ToxPk& publicKey);

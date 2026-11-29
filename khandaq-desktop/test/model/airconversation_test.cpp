@@ -74,6 +74,7 @@ private slots:
     void entryMarksKeepTheNewestAndGoWithTheirConversation();
     void groupIdsKeepTheNewestAndGoWithTheirConversation();
     void readReceiptsStayUntilTheContactGoes();
+    void unreadCountsStayAcrossLaunchesUntilRead();
     void everyPluralTextAgreesWithItsNumberInEveryLanguage();
     void sizesCountInThousandsAsThePhonesDo();
     void aSizeThatRoundsUpTakesTheNextUnit();
@@ -684,6 +685,65 @@ void TestAirConversation::requestsFromABlockedKeyAreDroppedAndOthersStay()
 
 /** What Block does to the store: the key goes on the list, then the contact is removed the way
  * Remove removes it, which forgets the marks but not the block. */
+/**
+ * KHANDAQ (parity 28.11.2026): what came unread in a conversation stays across launches, with when
+ * the first of it came, until it is read; it goes with the contact removed or the group left, and
+ * the stored form never names either.
+ */
+void TestAirConversation::unreadCountsStayAcrossLaunchesUntilRead()
+{
+    const QDateTime now = QDateTime::currentDateTime();
+    const QDateTime since = now.addSecs(-90);
+    // A group is kept under its key, as its mute is (AirSource).
+    const QString groupKey =
+        QStringLiteral("5A6B7C8D9E0F1A2B3C4D5E6F708192A3B4C5D6E7F8091A2B3C4D5E6F70819203");
+    Air::LocalStore store;
+    store.load(QByteArray(), now);
+    QCOMPARE(store.unreadCount(aminaKey), 0);
+    QVERIFY(!store.unreadSince(aminaKey).isValid());
+    QVERIFY(store.setUnread(aminaKey, 3, since));
+    QVERIFY(!store.setUnread(aminaKey.toLower(), 3, since));
+    QVERIFY(store.setUnread(groupKey, 1, now));
+    QVERIFY(store.setMuted(true, yusufKey));
+
+    const QByteArray saved = store.save();
+    QVERIFY2(!saved.contains(aminaKey.toUtf8()), "the stored form never names a contact");
+    QVERIFY(!saved.contains(groupKey.toUtf8()));
+    Air::LocalStore again;
+    again.load(saved, now);
+    QCOMPARE(again.unreadCount(aminaKey), 3);
+    QCOMPARE(again.unreadSince(aminaKey).toMSecsSinceEpoch(), since.toMSecsSinceEpoch());
+    QCOMPARE(again.unreadCount(groupKey), 1);
+    QCOMPARE(again.unreadCount(yusufKey), 0);
+
+    // Read: the count and its time go, and the contact with nothing else kept goes from the form.
+    QVERIFY(again.setUnread(aminaKey, 0, QDateTime()));
+    QCOMPARE(again.unreadCount(aminaKey), 0);
+    QVERIFY(!again.unreadSince(aminaKey).isValid());
+    QVERIFY(!again.save().contains(Air::LocalStore::hashedKey(aminaKey).toLatin1()));
+    QVERIFY(!again.setUnread(aminaKey, -2, now));
+    // A count whose start is not known keeps none.
+    QVERIFY(again.setUnread(aminaKey, 2, QDateTime()));
+    QVERIFY(!again.unreadSince(aminaKey).isValid());
+
+    // The contact removed and the group left take theirs along; the mute of another stays.
+    QVERIFY(again.forget(aminaKey));
+    QCOMPARE(again.unreadCount(aminaKey), 0);
+    QVERIFY(again.forgetGroup(groupKey.toLower()));
+    QCOMPARE(again.unreadCount(groupKey), 0);
+    QVERIFY(again.isMuted(yusufKey));
+
+    // A stored count that is no count reads as none, and the rest of the contact as it was.
+    Air::LocalStore odd;
+    odd.load(QByteArrayLiteral("{\"version\":1,\"contacts\":{\"")
+                 + Air::LocalStore::hashedKey(aminaKey).toLatin1()
+                 + QByteArrayLiteral("\":{\"muted\":true,\"unread\":-4,\"unreadSince\":5}}}"),
+             now);
+    QCOMPARE(odd.unreadCount(aminaKey), 0);
+    QVERIFY(!odd.unreadSince(aminaKey).isValid());
+    QVERIFY(odd.isMuted(aminaKey));
+}
+
 void TestAirConversation::removingAContactKeepsItsKeyBlocked()
 {
     const QDateTime now = QDateTime::currentDateTime();

@@ -877,6 +877,11 @@ void Widget::updateIcons()
 
 Widget::~Widget()
 {
+    // KHANDAQ (parity 28.11.2026): the unread counts kept for the next start are those the rows
+    // show, while the conversations are all still here.
+    if (airSource) {
+        airSource->settleUnread();
+    }
     // The output belongs to the session: a note that plays stops with it, one recorded goes.
     AirVoicePlayer::instance().setAudio(nullptr);
     AirVoiceRecorder::instance().setAudio(nullptr);

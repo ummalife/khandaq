@@ -205,6 +205,16 @@ public:
     bool isMuted(const QString& publicKey) const;
     bool setMuted(bool muted, const QString& publicKey);
 
+    /**
+     * KHANDAQ (parity 28.11.2026): what came unread in the conversation with a contact, or in a
+     * group under the key of the group, as its row counts it (AirSource::noteUnread), and when
+     * the first of it came. Kept over a restart until the conversation is read; a count of none
+     * forgets both. Invalid since: not known.
+     */
+    int unreadCount(const QString& publicKey) const;
+    QDateTime unreadSince(const QString& publicKey) const;
+    bool setUnread(const QString& publicKey, int count, const QDateTime& firstAt);
+
     /** Invalid when the key is not verified. */
     QDateTime verifiedAt(const QString& publicKey) const;
     bool setVerified(const QDateTime& at, const QString& publicKey);
@@ -484,6 +494,9 @@ private:
         bool readPending = false;
         /** KHANDAQ (28.11.2026): pendingEdits. */
         QVector<PendingEdit> pendingEdits;
+        /** KHANDAQ (parity 28.11.2026): unreadCount, and unreadSince in milliseconds or -1. */
+        int unread = 0;
+        qint64 unreadSince = -1;
 
         bool isEmpty() const;
     };

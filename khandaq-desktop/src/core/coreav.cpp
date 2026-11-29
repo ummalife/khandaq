@@ -793,6 +793,9 @@ void CoreAV::sendNoVideo()
     // KHANDAQ (review of #240, 29.11.2026): with callsLock free while toxav works, as for a frame
     // (CallVideoSetup).
     CallVideoSetup::stop(callsLock, calls, [this](uint32_t friendNum) -> bool {
+        // KHANDAQ (review of #240, 29.11.2026): under Core's lock, as the restart of a frame: toxav
+        // tells the other side through tox, which tox_iterate works on meanwhile.
+        QMutexLocker coreLocker{&coreLock};
         Toxav_Err_Bit_Rate_Set err;
         toxav_video_set_bit_rate(toxav.get(), friendNum, 0, &err);
         return PARSE_ERR(err);

@@ -3888,6 +3888,24 @@ static NSString *kqGroupReactionsActorEmoji(NSString *reactionsJSON, NSString *a
     return nil;
 }
 
+// KHANDAQ (inbox #73): the key a member's text kept of its author when it came, the author a reaction to it names on
+// the wire: a text of the group's history keeps the key it claims on its text, a live text the key toxcore gave at
+// delivery on the row (freezeGroupTextSenderPubkeyOnMessage), as AirGroupTranscript.authorKey(of:) reads them. Our
+// own rows keep none (their groupPrivatePeerPubkey names whom a private message went to). nil for a row that kept no
+// whole key: one stored before the keys were kept.
+static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
+{
+    NSString *key = message.messageText.groupSenderPubkey;
+    if (key.length == 0 && ! [message isOutgoing]) {
+        key = message.groupPrivatePeerPubkey;
+    }
+    NSCharacterSet *notHex = [[NSCharacterSet characterSetWithCharactersInString:@"0123456789abcdefABCDEF"] invertedSet];
+    if (key.length != 64 || [key rangeOfCharacterFromSet:notHex].location != NSNotFound) {
+        return nil;
+    }
+    return key;
+}
+
 // Resolve a peer's frozen display name from a pubkey hex (reactor targets the author BY pubkey;
 // iOS text rows carry only the frozen groupPeerName, so we map pubkey -> name via the peer list).
 - (nullable NSString *)groupPeerNameForPubkeyHex:(NSString *)pubkeyHex chat:(OCTChat *)chat
@@ -3904,6 +3922,50 @@ static NSString *kqGroupReactionsActorEmoji(NSString *reactionsJSON, NSString *a
         }
     }
     return nil;
+}
+
+// KHANDAQ (inbox #73): the member's text a reaction names, among the rows with its message id: the one whose kept
+// author key (kqGroupTextRowAuthorKey) is the packet's, as Android and the desktop find it. The author's name now
+// decided it, read from the peers toxcore lists now, so a reaction to the text of an author not listed now (offline,
+// gone, or never seen live: a text of the group's history) or of one renamed since was dropped. A row with another
+// author's key is never taken; a row that kept no key goes by that name, as before, when no row with the key matches.
+- (nullable OCTMessageAbstract *)groupTextRowForReactionInResults:(RLMResults<OCTMessageAbstract *> *)results
+                                                        authorHex:(NSString *)authorHex
+                                                             chat:(OCTChat *)chat
+{
+    OCTMessageAbstract *legacy = nil;
+    NSString *authorName = nil;
+    BOOL nameResolved = NO;
+
+    for (OCTMessageAbstract *candidate in results) {
+        if ([candidate isOutgoing]) {
+            continue; // ours are found by our own key
+        }
+
+        NSString *rowKey = kqGroupTextRowAuthorKey(candidate);
+
+        if (rowKey) {
+            if ([rowKey caseInsensitiveCompare:authorHex] == NSOrderedSame) {
+                return candidate;
+            }
+            continue;
+        }
+
+        if (legacy || candidate.groupSenderPeerId == 0) {
+            continue;
+        }
+
+        if (! nameResolved) {
+            authorName = [self groupPeerNameForPubkeyHex:authorHex chat:chat];
+            nameResolved = YES;
+        }
+
+        if (authorName.length > 0 && [candidate.messageText.groupPeerName isEqualToString:authorName]) {
+            legacy = candidate;
+        }
+    }
+
+    return legacy;
 }
 
 // KHANDAQ (#192): incoming reaction broadcast (KQ NGC family):
@@ -3960,29 +4022,33 @@ static NSString *kqGroupReactionsActorEmoji(NSString *reactionsJSON, NSString *a
     else {
         const uint32_t messageId = ((uint32_t)b[9] << 24) | ((uint32_t)b[10] << 16)
                                    | ((uint32_t)b[11] << 8) | (uint32_t)b[12];
+        if (messageId == 0) {
+            // KHANDAQ (inbox #73): id 0 is a text still on its way, ours waiting in the outbox among them. It names no
+            // text: Android drops it, and the desktop keeps no text under it.
+            return YES;
+        }
         NSMutableString *authorHex = [NSMutableString stringWithCapacity:64];
         for (int i = 41; i < 73; i++) {
             [authorHex appendFormat:@"%02x", b[i]];
         }
 
         NSString *selfHex = [tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil];
-        NSPredicate *predicate;
         if (selfHex.length > 0 && [selfHex caseInsensitiveCompare:authorHex] == NSOrderedSame) {
             // reaction targets an OWN (outgoing) message
-            predicate = [NSPredicate predicateWithFormat:
-                         @"chatUniqueIdentifier == %@ AND messageText.messageId == %d AND groupSenderPeerId == 0",
-                         chat.uniqueIdentifier, (int32_t)messageId];
+            NSPredicate *predicate = [NSPredicate predicateWithFormat:
+                                      @"chatUniqueIdentifier == %@ AND messageText.messageId == %d AND groupSenderPeerId == 0",
+                                      chat.uniqueIdentifier, (int32_t)messageId];
+            found = [[realmManager objectsWithClass:[OCTMessageAbstract class] predicate:predicate] firstObject];
         }
         else {
-            NSString *authorName = [self groupPeerNameForPubkeyHex:authorHex chat:chat];
-            if (authorName.length == 0) {
-                return YES;
-            }
-            predicate = [NSPredicate predicateWithFormat:
-                         @"chatUniqueIdentifier == %@ AND messageText.messageId == %d AND messageText.groupPeerName == %@ AND groupSenderPeerId != 0",
-                         chat.uniqueIdentifier, (int32_t)messageId, authorName];
+            // KHANDAQ (inbox #73): a member's text, by its id and the key its row kept of its author.
+            NSPredicate *predicate = [NSPredicate predicateWithFormat:
+                                      @"chatUniqueIdentifier == %@ AND messageText.messageId == %d AND groupSystemMessage == NO",
+                                      chat.uniqueIdentifier, (int32_t)messageId];
+            found = [self groupTextRowForReactionInResults:[realmManager objectsWithClass:[OCTMessageAbstract class] predicate:predicate]
+                                                 authorHex:authorHex
+                                                      chat:chat];
         }
-        found = [[realmManager objectsWithClass:[OCTMessageAbstract class] predicate:predicate] firstObject];
     }
     if (! found) {
         return YES; // reactions never create rows for unknown originals
@@ -4001,7 +4067,9 @@ static NSString *kqGroupReactionsActorEmoji(NSString *reactionsJSON, NSString *a
 
     NSString *ownGroupKeyHex = [tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil];
     BOOL reactorIsUs = ownGroupKeyHex.length > 0 && [ownGroupKeyHex caseInsensitiveCompare:reactorHex] == NSOrderedSame;
-    if (isNewReaction && ! reactorIsUs && found.groupSenderPeerId == 0 && ! found.groupSystemMessage) {
+    // KHANDAQ (inbox #73): ours, not merely a row with no peer number: a text of the group's history whose author was
+    // not listed when it came has none either, and it is the member's.
+    if (isNewReaction && ! reactorIsUs && [found isOutgoing]) {
         id<OCTSubmanagerChats> chats = [self.dataSource managerGetChats];
         if ([chats isKindOfClass:[OCTSubmanagerChatsImpl class]]) {
             NSMutableString *anchorHex = [NSMutableString stringWithCapacity:64];
@@ -4048,9 +4116,12 @@ static NSString *kqGroupReactionsActorEmoji(NSString *reactionsJSON, NSString *a
         if (hashHex.length != 64) {
             return; // no shared file anchor yet (reaction still stored locally above)
         }
-        NSString *fileAuthorHex = (message.groupSenderPeerId == 0)
-            ? [tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil]
-            : message.messageFile.groupSenderPubkey;
+        // KHANDAQ (inbox #73): the key the file kept goes first. A file of the group's history whose author was not
+        // listed when it came has no peer number either, and it went out under our own key.
+        NSString *fileAuthorHex = message.messageFile.groupSenderPubkey;
+        if (fileAuthorHex.length != 64 && message.groupSenderPeerId == 0) {
+            fileAuthorHex = [tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil];
+        }
         NSData *pkt = [self kqGroupReactionPacketForMsgIdHash:hashHex
                                                     authorHex:fileAuthorHex
                                                         emoji:(own ?: @"*")
@@ -4064,17 +4135,20 @@ static NSString *kqGroupReactionsActorEmoji(NSString *reactionsJSON, NSString *a
         return;
     }
 
-    // resolve the message AUTHOR's pubkey (for the wire anchor). Outgoing -> self; incoming ->
-    // the peer whose frozen name matches, or the volatile peerId as a fallback.
+    // resolve the message AUTHOR's pubkey (for the wire anchor). KHANDAQ (inbox #73): the key the row kept of its
+    // author (kqGroupTextRowAuthorKey), as Android and the desktop send the key of their entry. It went by the name the
+    // row froze among the peers listed now, then by the volatile peerId, so an author offline, gone or renamed went out
+    // as nobody or as another member, and a text of the group's history with no peer number as ours. A row that kept
+    // no key goes as before: ours under our key, another by the name, then by the peerId.
     int32_t messageId = (int32_t)message.messageText.messageId;
     if (messageId == 0) {
         return; // pending send has no shared id yet
     }
-    NSString *authorHex = nil;
-    if (message.groupSenderPeerId == 0) {
+    NSString *authorHex = kqGroupTextRowAuthorKey(message);
+    if (authorHex == nil && message.groupSenderPeerId == 0) {
         authorHex = [tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil];
     }
-    else {
+    else if (authorHex == nil) {
         NSString *authorName = message.messageText.groupPeerName;
         if (authorName.length > 0) {
             RLMResults *peers = [realmManager groupPeersForChatUniqueIdentifier:chat.uniqueIdentifier];

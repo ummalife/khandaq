@@ -4795,6 +4795,25 @@ public class MainActivity extends AppCompatActivity
 
     public static native String tox_get_all_udp_connections();
 
+    /**
+     * KHANDAQ (wave 2, C2; docs/NETWORK.md rule 16): drops each TCP relay of the messenger that stalled
+     * 2 times within 600 s and through which no friend is online, and gives each free onion slot to a
+     * connected relay that never stalled. Declared with the native library that exports it; nothing
+     * calls it yet. Call it only on the tox thread (rule 20).
+     *
+     * @param droppedKeys a direct ByteBuffer with room for whole 32-byte keys, or null: the keys of the
+     *                    first capacity / 32 dropped relays are written from its start
+     * @return how many relays were dropped, also more than the buffer holds; -1 without a Tox
+     */
+    public static native long tox_khandaq_drop_stalled_tcp_relays(ByteBuffer droppedKeys);
+
+    /**
+     * KHANDAQ (wave 2, C2; docs/NETWORK.md rule 19): every stall count goes to 0, no stall counts for
+     * the next 60 s, and every connected relay is pinged at the next tox_iterate. Nothing calls it yet.
+     * Call it only on the tox thread (rule 20).
+     */
+    public static native void tox_khandaq_forget_tcp_relay_stalls();
+
     // *UNUSED* public static native void bootstrap();
 
     public static native int add_tcp_relay_single(String ip, String key_hex, long port);

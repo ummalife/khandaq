@@ -335,6 +335,13 @@ final class NgcSignedHistory
             final String value = verdictValue(st.timestamp, st.textUtf8);
             if (row != null && value != null)
             {
+                // KHANDAQ (inbox #65, 29.11.2026; iOS #342): a text another member relayed before its author
+                // came is kept without the author's name (the K-01 gate in HelperGroup); this copy proves it.
+                // Whatever happens to the verdict below: a row taking its name grows nothing, so neither the
+                // verdict budget nor a verdict recorded before the row came stands in its way. A read, and a
+                // write only when there is such a row.
+                attributeRowsOf(groupIdentifier, st);
+
                 final String existing = HelperGeneric.get_g_opts(row);
                 if (value.equals(existing))
                 {
@@ -371,6 +378,17 @@ final class NgcSignedHistory
         {
             HelperGeneric.logI(TAG, "handleIncomingSignedText:EE:" + e.getMessage());
         }
+    }
+
+    /**
+     * KHANDAQ (inbox #65, 29.11.2026; iOS #342): the rows of this signed text that the history brought without its
+     * author's name take it (HelperGroup.attribute_synced_text_rows). Asked only once the signature checked out.
+     */
+    private static void attributeRowsOf(final String groupIdentifier, final NgcHistSigParser.SignedText st)
+    {
+        HelperGroup.attribute_synced_text_rows(groupIdentifier, NgcHskStore.toHex(st.authorPub),
+                                               NgcHskStore.toHex(st.msgId),
+                                               new String(st.textUtf8, StandardCharsets.UTF_8));
     }
 
     /**

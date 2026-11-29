@@ -1204,8 +1204,12 @@ final class AirTranscript
         final boolean isText = m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_TYPE_TEXT.value && !system && !caption;
         final String author = m.direction == 1 ? ""
                               : (m.tox_group_peer_pubkey == null ? "" : m.tox_group_peer_pubkey.toUpperCase(Locale.ROOT));
-        // A private message stands apart from the group's run: its line says to whom it went.
-        final String key = m.private_message != 0 ? "private:" + author : author;
+        // A private message stands apart from the group's run: its line says to whom it went. KHANDAQ (inbox #65,
+        // 29.11.2026): so does an entry the group could not attribute (KQ-03), as on iOS (AirGroupTranscript.runAuthor):
+        // it keeps the header "Author not confirmed", and the run of the member it claims does not take it in.
+        final String key = m.private_message != 0 ? "private:" + author
+                           : GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, m)
+                             ? "unattributed:" + author : author;
         return new AirConversationModel.RunKey(m.direction == 1 && m.private_message == 0 ? "" : key,
                                                GroupMessageLayoutHelper.effectiveSortTimestampMs(m), isText);
     }

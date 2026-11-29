@@ -330,6 +330,14 @@ final class ChatReplyPreviewController
                           context.getString(R.string.chat_reply_unknown_sender),
                           groupSelfName(message.group_identifier), TRIFAGlobals.global_my_name);
         }
+        else if (GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, message))
+        {
+            // KHANDAQ (inbox #65, 29.11.2026; iOS #342): the chat shows this entry as of an author not confirmed
+            // (KQ-03), and its reply named the author it claims: the header travels to every member, and every
+            // client shows the name it carries. It names nobody now. The tail of the key stays: it only finds the
+            // quoted message.
+            meta.senderName = context.getString(R.string.chat_reply_unknown_sender);
+        }
         else
         {
             // KHANDAQ #198: prefer the peer nickname FROZEN on the row at receive time (matches iOS

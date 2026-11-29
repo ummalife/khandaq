@@ -1,0 +1,880 @@
+package com.zoffcc.applications.trifa;
+
+import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.res.Resources;
+
+import com.zoffcc.applications.sorm.GroupDB;
+import com.zoffcc.applications.sorm.GroupMessage;
+import com.zoffcc.applications.sorm.InMemoryOrma;
+import com.zoffcc.applications.sorm.Message;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.junit.runners.model.FrameworkMethod;
+import org.junit.runners.model.InitializationError;
+import org.khandaq.messenger.R;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
+import org.robolectric.internal.bytecode.InstrumentationConfiguration;
+import org.robolectric.internal.bytecode.Interceptor;
+import org.robolectric.internal.bytecode.MethodRef;
+import org.robolectric.internal.bytecode.MethodSignature;
+import org.robolectric.util.Function;
+
+import java.io.File;
+import java.io.IOException;
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.SimpleTimeZone;
+import java.util.TimeZone;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * KHANDAQ (inbox #65, 29.11.2026; iOS #342): a text a member relays for an author who signs is kept without the
+ * author's name, as a file is, instead of being dropped.
+ *
+ * <p>A member saw a reply quoting a message that was not in their chat. Only an author signs its own rows of the
+ * history sync, so the copy any other member relays is unsigned, and the anti-downgrade gate of audit K-01 dropped it
+ * for every author whose signing key this phone had seen in the last day: the signed copy comes only from the
+ * author's own peer, so a member who had been away lost such a message for good.
+ *
+ * <p>These run the receive path as it is (HelperGroup.handle_incoming_sync_group_message, NgcSignedHistory), its
+ * database included (InMemoryOrma): toxcore is the stand-in {@link Tox}, and the members are an author whose key was
+ * announced a minute ago, an author who never announced one, and two members who hand the history over.
+ */
+@RunWith(GroupRelayedHistoryTest.Runner.class)
+@Config(sdk = 34, shadows = {GroupRelayedHistoryTest.Tox.class})
+public class GroupRelayedHistoryTest
+{
+    private static final long SELF = 0L;
+    /** Signs its rows: its key was announced in the group a minute ago. */
+    private static final long AUTHOR = 5L;
+    /** Never announced a key. */
+    private static final long LEGACY = 6L;
+    /** The members who hand the history over. */
+    private static final long RELAY = 7L;
+    private static final long RELAY_TWO = 8L;
+
+    private static final String SELF_KEY = key("0E");
+    private static final String AUTHOR_KEY = key("A1");
+    private static final String LEGACY_KEY = key("B2");
+    private static final String RELAY_KEY = key("C3");
+    private static final String RELAY_TWO_KEY = key("D4");
+
+    private static final byte[] AUTHOR_HSK = filled(32, 0x7A);
+    private static final byte[] GOOD_SIGNATURE = filled(64, 0x5A);
+    private static final byte[] BAD_SIGNATURE = filled(64, 0x33);
+
+    /** The gap detection keeps the highest id it heard of, so the author's text has the higher one. */
+    private static final int TEXT_ID = 0x0A000020;
+    private static final int LEGACY_TEXT_ID = 0x0A000010;
+    private static final int OTHER_ID = 0x0A000030;
+    private static final int SECRET_ID = 0x0A000040;
+
+    private static final String WORDS = "Is the lesson at five?";
+    private static final String LEGACY_WORDS = "Five, in sha Allah";
+
+    private static final int ATTRIBUTED = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS.value;
+    private static final int UNATTRIBUTED = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value;
+
+    /** The caches of the receive path are per group: every test has a group of its own. */
+    private static final AtomicInteger GROUPS = new AtomicInteger();
+
+    private InMemoryOrma db;
+    private GroupMessageTombstones.Store appTombstones;
+    private String group;
+    /** Half an hour ago, in seconds: history, and too old to notify. */
+    private long ts;
+
+    @Before
+    public void setUp()
+    {
+        db = new InMemoryOrma();
+        TrifaToxService.orma = db;
+        appTombstones = HelperMessageDelete.GROUP_TOMBSTONES;
+        HelperMessageDelete.GROUP_TOMBSTONES = new GroupMessageTombstones.Store(HelperMessageDelete.G_OPTS_ROWS);
+        NgcHistorySyncBudget.resetAllForTest();
+        MainActivity.selected_group_messages_text_only.clear();
+        ChatReplyPreviewController.clear();
+
+        final int n = GROUPS.incrementAndGet();
+        final byte[] chatId = filled(32, 0x5C);
+        chatId[31] = (byte) n;
+        Tox.reset(100L + n, chatId);
+        Tox.member(AUTHOR, AUTHOR_KEY, "Amina");
+        Tox.member(LEGACY, LEGACY_KEY, "Bilal");
+        Tox.member(RELAY, RELAY_KEY, "Relay one");
+        Tox.member(RELAY_TWO, RELAY_TWO_KEY, "Relay two");
+
+        group = HelperGroup.tox_group_by_groupnum__wrapper(Tox.group);
+        assertNotNull(group);
+        final GroupDB g = new GroupDB();
+        g.group_identifier = group;
+        g.name = "Study circle";
+        db.insertIntoGroupDB(g);
+
+        final long now = System.currentTimeMillis();
+        HelperGeneric.set_g_opts(NgcHskDirectory.rowKey(group, AUTHOR_KEY),
+                                 NgcHskDirectory.encode(new NgcHskDirectory.Record(AUTHOR_HSK, now - 7_200_000L,
+                                                                                   now - 60_000L)));
+        ts = now / 1000L - 1800L;
+    }
+
+    @After
+    public void tearDown()
+    {
+        MainActivity.selected_group_messages_text_only.clear();
+        ChatReplyPreviewController.clear();
+        HelperMessageDelete.GROUP_TOMBSTONES = appTombstones;
+        TrifaToxService.orma = null;
+        Tox.reset(-1L, new byte[32]);
+    }
+
+    @Test
+    public void a_text_relayed_for_an_author_whose_key_is_fresh_is_kept_once_and_names_nobody()
+    {
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
+        // A second member hands the same text over: still the one row.
+        handOver(RELAY_TWO, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
+
+        final List<GroupMessage> rows = rows(TEXT_ID);
+        assertEquals(1, rows.size());
+        final GroupMessage row = rows.get(0);
+        assertEquals(WORDS, row.text);
+        assertEquals(AUTHOR_KEY, row.tox_group_peer_pubkey);
+        assertEquals(0, row.direction);
+        assertTrue(row.was_synced);
+        assertEquals(UNATTRIBUTED, row.TRIFA_SYNC_TYPE);
+        // Drawn as of an author not confirmed: no name over it, the plain tile, no profile behind it.
+        assertTrue(GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, row));
+        assertTrue(GroupMessageListHolder_text_incoming_not_read.should_show_plain_author_tile(row, true));
+        assertFalse(GroupMessageListHolder_text_incoming_not_read.should_open_author_profile(false, row, AUTHOR_KEY));
+    }
+
+    @Test
+    public void the_same_words_of_an_author_without_a_key_keep_the_name()
+    {
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
+        handOver(RELAY, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Bilal", WORDS);
+
+        assertEquals(UNATTRIBUTED, only(TEXT_ID).TRIFA_SYNC_TYPE);
+        final GroupMessage legacy = only(LEGACY_TEXT_ID);
+        assertEquals(ATTRIBUTED, legacy.TRIFA_SYNC_TYPE);
+        assertEquals("Bilal", legacy.tox_group_peername);
+        assertFalse(GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, legacy));
+    }
+
+    @Test
+    public void a_row_nobody_proved_gets_no_receipt_and_confirms_nothing_while_one_of_an_author_without_a_key_does()
+            throws Exception
+    {
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
+        handOver(RELAY, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Bilal", LEGACY_WORDS);
+        handOver(RELAY_TWO, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
+        handOver(RELAY_TWO, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Bilal", LEGACY_WORDS);
+
+        // The insert's receipt goes to the author, here for the text of the author without a key only. The dedup's
+        // is the sync confirmation: the second member confirms that text, and nothing of the other.
+        final List<Tox.Sent> receipts = Tox.receipts(1);
+        assertEquals(1, receipts.size());
+        assertEquals(LEGACY, receipts.get(0).peer);
+        assertEquals(hexId(LEGACY_TEXT_ID), receipts.get(0).messageId());
+        assertEquals(0, only(TEXT_ID).sync_confirmations);
+        assertEquals(1, only(LEGACY_TEXT_ID).sync_confirmations);
+        assertEquals(UNATTRIBUTED, only(TEXT_ID).TRIFA_SYNC_TYPE);
+        // Four attacker-chosen bytes do not steer the gap detection either: it heard of the other text only.
+        assertEquals(Long.valueOf(LEGACY_TEXT_ID & 0xffffffffL), lastSequenceNumber());
+    }
+
+    @Test
+    public void a_private_message_served_back_as_history_is_still_no_row_of_the_group()
+    {
+        // The private message the author sent us, as it is kept: no message id (HelperGroup, P0 of 29.11).
+        final String secret = "Only between us";
+        final GroupMessage privateRow = new GroupMessage();
+        privateRow.group_identifier = group;
+        privateRow.tox_group_peer_pubkey = AUTHOR_KEY;
+        privateRow.tox_group_peername = "Amina";
+        privateRow.direction = 0;
+        privateRow.private_message = 1;
+        privateRow.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
+        privateRow.text = secret;
+        privateRow.message_id_tox = "";
+        privateRow.sent_timestamp = (ts - 60L) * 1000L;
+        privateRow.rcvd_timestamp = privateRow.sent_timestamp;
+        db.insertIntoGroupMessage(privateRow);
+
+        handOver(RELAY, AUTHOR_KEY, SECRET_ID, ts, "Amina", secret);
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
+
+        assertTrue(rows(SECRET_ID).isEmpty());
+        int withTheWords = 0;
+        for (final GroupMessage row : db.groupMessages.all())
+        {
+            withTheWords += secret.equals(row.text) ? 1 : 0;
+        }
+        assertEquals(1, withTheWords);
+        // It is the private twin that keeps it out: a text of the author that is no twin is kept.
+        assertEquals(UNATTRIBUTED, only(TEXT_ID).TRIFA_SYNC_TYPE);
+    }
+
+    @Test
+    public void the_signed_copy_of_the_author_proves_the_row_without_a_second_one()
+    {
+        // The member stores the time it received the text, the author the time it sent it.
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts + 1L, "Amina", WORDS);
+        final GroupMessage before = only(TEXT_ID);
+        assertEquals(UNATTRIBUTED, before.TRIFA_SYNC_TYPE);
+
+        // A signature that does not check out proves nothing.
+        signedCopy(AUTHOR, TEXT_ID, ts, WORDS, BAD_SIGNATURE);
+        assertEquals(UNATTRIBUTED, only(TEXT_ID).TRIFA_SYNC_TYPE);
+
+        signedCopy(AUTHOR, TEXT_ID, ts, WORDS, GOOD_SIGNATURE);
+        final GroupMessage proved = only(TEXT_ID);
+        assertEquals(before.id, proved.id);
+        assertEquals(ATTRIBUTED, proved.TRIFA_SYNC_TYPE);
+        assertEquals("Amina", proved.tox_group_peername);
+        assertFalse(GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, proved));
+
+        // The unsigned twin the author sends after its signed copy adds nothing.
+        handOver(AUTHOR, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
+        assertEquals(before.id, only(TEXT_ID).id);
+        assertEquals(ATTRIBUTED, only(TEXT_ID).TRIFA_SYNC_TYPE);
+    }
+
+    @Test
+    public void a_signed_copy_that_came_before_the_relayed_row_proves_it_when_the_author_serves_it_again()
+    {
+        // The verdict is there, the row is not: the author's unsigned twin did not reach us.
+        signedCopy(AUTHOR, TEXT_ID, ts, WORDS, GOOD_SIGNATURE);
+        assertTrue(rows(TEXT_ID).isEmpty());
+
+        // A member's copy carries the member's time, which the verdict does not cover.
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts + 1L, "Amina", WORDS);
+        assertEquals(UNATTRIBUTED, only(TEXT_ID).TRIFA_SYNC_TYPE);
+
+        signedCopy(AUTHOR, TEXT_ID, ts, WORDS, GOOD_SIGNATURE);
+        assertEquals(1, rows(TEXT_ID).size());
+        assertEquals(ATTRIBUTED, only(TEXT_ID).TRIFA_SYNC_TYPE);
+    }
+
+    @Test
+    public void the_authors_own_unsigned_copy_proves_the_row_too()
+    {
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts + 1L, "Amina", WORDS);
+        assertEquals(UNATTRIBUTED, only(TEXT_ID).TRIFA_SYNC_TYPE);
+
+        // No signed copy reached us; the author hands its text over itself, which toxcore authenticated.
+        handOver(AUTHOR, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
+        assertEquals(1, rows(TEXT_ID).size());
+        assertEquals(ATTRIBUTED, only(TEXT_ID).TRIFA_SYNC_TYPE);
+    }
+
+    @Test
+    public void the_history_budget_still_stops_rows_nobody_proved()
+    {
+        final String other = "Is the lesson at nine?";
+        assertEquals(WORDS.length(), other.length());
+        final NgcHistorySyncBudget.State budget = NgcHistorySyncBudget.stateFor(group);
+        NgcHistorySyncBudget.seed(budget, 0);
+        // This run took all but one text of this size already.
+        final int size = WORDS.getBytes(StandardCharsets.UTF_8).length;
+        NgcHistorySyncBudget.recordAccepted(budget,
+                                            (int) (NgcHistorySyncBudget.MAX_SYNCED_BYTES_PER_GROUP_PER_SESSION - size));
+
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
+        handOver(RELAY, AUTHOR_KEY, OTHER_ID, ts, "Amina", other);
+
+        assertEquals(UNATTRIBUTED, only(TEXT_ID).TRIFA_SYNC_TYPE);
+        assertTrue(rows(OTHER_ID).isEmpty());
+        // The row kept was booked against the budget.
+        assertEquals(NgcHistorySyncBudget.MAX_SYNCED_BYTES_PER_GROUP_PER_SESSION, budget.bytesThisSession);
+    }
+
+    @Test
+    public void a_reply_and_a_forward_of_a_row_nobody_proved_name_nobody()
+    {
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
+        handOver(RELAY, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Bilal", LEGACY_WORDS);
+        final Context context = new AppStrings(RuntimeEnvironment.getApplication());
+        final String unknown = AppStrings.value("chat_reply_unknown_sender");
+
+        // The header of a reply travels to every member, and every client shows the name it carries.
+        final MessageReplyHelper.ReplyMeta reply = replyTo(context, only(TEXT_ID));
+        assertEquals(unknown, reply.senderName);
+        // The tail of the key stays: it only finds the quoted message.
+        assertEquals(MessageReplyHelper.pubkeyTail(AUTHOR_KEY), reply.senderPubkeyTail);
+        assertEquals(WORDS, reply.previewText);
+        assertEquals("Bilal", replyTo(context, only(LEGACY_TEXT_ID)).senderName);
+
+        final String forward = forward(context, only(TEXT_ID));
+        assertTrue(forward, forward.startsWith("↪ " + unknown + " · Study circle\n"));
+        assertFalse(forward, forward.contains("Amina"));
+        assertTrue(forward.endsWith(WORDS));
+        assertTrue(forward(context, only(LEGACY_TEXT_ID)).startsWith("↪ Bilal · Study circle\n"));
+    }
+
+    @Test
+    public void the_chat_list_and_the_runs_of_the_chat_do_not_name_it_either()
+    {
+        // KHANDAQ (Android): the list shows a group's newest entry under its author's name, which iOS does not.
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
+        handOver(RELAY, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Bilal", LEGACY_WORDS);
+        final Context context = new AppStrings(RuntimeEnvironment.getApplication());
+        final GroupMessage relayed = only(TEXT_ID);
+        final GroupMessage legacy = only(LEGACY_TEXT_ID);
+
+        assertEquals(AppStrings.value("air_group_author_unconfirmed") + ": " + WORDS,
+                     ChatListUiHelper.air_group_preview(context, relayed));
+        assertEquals("Bilal: " + LEGACY_WORDS, ChatListUiHelper.air_group_preview(context, legacy));
+
+        // A live text of each a minute before it: the author's run does not take in what nobody proved, so it keeps
+        // the header "Author not confirmed"; the text of the author without a key goes on with that author's run.
+        final long relayedAt = GroupMessageLayoutHelper.effectiveSortTimestampMs(relayed);
+        final long legacyAt = GroupMessageLayoutHelper.effectiveSortTimestampMs(legacy);
+        assertTrue(AirConversationModel.startsRun(AirTranscript.groupRunKey(relayed, false),
+                                                  AirTranscript.groupRunKey(live(AUTHOR_KEY, "Amina", relayedAt - 60_000L),
+                                                                            false), noonAt(relayedAt)));
+        assertFalse(AirConversationModel.startsRun(AirTranscript.groupRunKey(legacy, false),
+                                                   AirTranscript.groupRunKey(live(LEGACY_KEY, "Bilal", legacyAt - 60_000L),
+                                                                             false), noonAt(legacyAt)));
+    }
+
+    // ---- what the members send ----
+
+    /** A text of the history, unsigned (0x01 0x02), as HelperGroup.send_ngch_syncmsg puts it together. */
+    private static void handOver(final long fromPeer, final String authorKey, final int msgId, final long tsSeconds,
+                                 final String name, final String text)
+    {
+        final byte[] body = text.getBytes(StandardCharsets.UTF_8);
+        final byte[] packet = new byte[73 + body.length];
+        System.arraycopy(new byte[]{0x66, 0x77, (byte) 0x88, 0x11, 0x34, 0x35}, 0, packet, 0, 6);
+        packet[6] = 0x01;
+        packet[7] = 0x02;
+        System.arraycopy(bigEndian(msgId), 0, packet, 8, 4);
+        System.arraycopy(HelperGeneric.hex_to_bytes(authorKey), 0, packet, 12, 32);
+        System.arraycopy(bigEndian((int) tsSeconds), 0, packet, 44, 4);
+        final byte[] nameBytes = name.getBytes(StandardCharsets.UTF_8);
+        System.arraycopy(nameBytes, 0, packet, 48, Math.min(25, nameBytes.length));
+        System.arraycopy(body, 0, packet, 73, body.length);
+        HelperGroup.handle_incoming_sync_group_message(Tox.group, fromPeer, packet, packet.length);
+    }
+
+    /** The author's signed copy of a text (0x02 0x02), signed with the key the group learned for the author. */
+    private static void signedCopy(final long fromPeer, final int msgId, final long tsSeconds, final String text,
+                                   final byte[] signature)
+    {
+        final byte[] packet = NgcHistSigParser.buildSignedText(bigEndian(msgId), HelperGeneric.hex_to_bytes(AUTHOR_KEY),
+                                                               tsSeconds, new byte[NgcHistSigParser.PEERNAME_SIZE],
+                                                               text.getBytes(StandardCharsets.UTF_8), signature);
+        assertNotNull(packet);
+        NgcSignedHistory.handleIncomingSignedText(Tox.group, fromPeer, packet, packet.length);
+    }
+
+    // ---- what we do with a row ----
+
+    private static MessageReplyHelper.ReplyMeta replyTo(final Context context, final GroupMessage row)
+    {
+        ChatReplyPreviewController.startReplyToGroupMessage(context, row);
+        final MessageReplyHelper.ParsedMessage sent =
+                MessageReplyHelper.parse(ChatReplyPreviewController.composeOutgoingText("Who wrote this?"));
+        assertNotNull(sent.reply);
+        assertEquals("Who wrote this?", sent.bodyText);
+        return sent.reply;
+    }
+
+    /** What a forward of the row puts in Saved Messages. */
+    private String forward(final Context context, final GroupMessage row)
+    {
+        final int before = db.messages.all().size();
+        MainActivity.selected_group_messages_text_only.add(row.id);
+        FavoritesChatHelper.forwardSelectedGroupMessages(context);
+        final List<Message> saved = db.messages.all();
+        assertEquals(before + 1, saved.size());
+        return saved.get(saved.size() - 1).text;
+    }
+
+    private GroupMessage live(final String authorKey, final String name, final long atMs)
+    {
+        final GroupMessage m = new GroupMessage();
+        m.group_identifier = group;
+        m.tox_group_peer_pubkey = authorKey;
+        m.tox_group_peername = name;
+        m.direction = 0;
+        m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
+        m.text = "Salam";
+        m.sent_timestamp = atMs;
+        m.rcvd_timestamp = atMs;
+        return m;
+    }
+
+    /** A zone in which this moment is noon, so that a minute before it is the same day whenever the test runs. */
+    private static TimeZone noonAt(final long atMs)
+    {
+        final long day = 86_400_000L;
+        return new SimpleTimeZone((int) (day / 2L - Math.floorMod(atMs, day)), "noon");
+    }
+
+    // ---- what is stored ----
+
+    private List<GroupMessage> rows(final int msgId)
+    {
+        final List<GroupMessage> out = new ArrayList<>();
+        for (final GroupMessage row : db.groupMessages.all())
+        {
+            if (hexId(msgId).equals(row.message_id_tox))
+            {
+                out.add(row);
+            }
+        }
+        return out;
+    }
+
+    private GroupMessage only(final int msgId)
+    {
+        final List<GroupMessage> rows = rows(msgId);
+        assertEquals("rows of " + hexId(msgId), 1, rows.size());
+        return rows.get(0);
+    }
+
+    /** The highest message id the gap detection heard of in this group, or null. */
+    @SuppressWarnings("unchecked")
+    private static Long lastSequenceNumber() throws Exception
+    {
+        final Field f = HelperGroup.class.getDeclaredField("last_group_tox_message_id");
+        f.setAccessible(true);
+        return ((Map<Long, Long>) f.get(null)).get(Tox.group);
+    }
+
+    // ---- values ----
+
+    private static String key(final String twoHex)
+    {
+        final StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < 32; i++)
+        {
+            sb.append(twoHex);
+        }
+        return sb.toString().toUpperCase(Locale.ROOT);
+    }
+
+    private static String hexId(final int msgId)
+    {
+        return String.format(Locale.ROOT, "%08x", msgId);
+    }
+
+    private static byte[] bigEndian(final int v)
+    {
+        return new byte[]{(byte) (v >>> 24), (byte) (v >>> 16), (byte) (v >>> 8), (byte) v};
+    }
+
+    private static byte[] filled(final int length, final int value)
+    {
+        final byte[] out = new byte[length];
+        Arrays.fill(out, (byte) value);
+        return out;
+    }
+
+    // ---- toxcore ----
+
+    /** toxcore, as far as the receive path asks it: one group, its members, what goes out, the signature check. */
+    @Implements(value = MainActivity.class, isInAndroidSdk = false)
+    public static class Tox
+    {
+        static final class Sent
+        {
+            final long peer;
+            final byte[] data;
+
+            Sent(final long peer, final byte[] data)
+            {
+                this.peer = peer;
+                this.data = data;
+            }
+
+            boolean isReceipt()
+            {
+                return data.length >= 12 && data[6] == 0x01 && data[7] == 0x04;
+            }
+
+            String messageId()
+            {
+                return String.format(Locale.ROOT, "%02x%02x%02x%02x", data[8] & 0xff, data[9] & 0xff,
+                                     data[10] & 0xff, data[11] & 0xff);
+            }
+        }
+
+        static volatile long group = -1L;
+        private static volatile byte[] chatId = new byte[32];
+        private static final Map<Long, String> KEYS = new ConcurrentHashMap<>();
+        private static final Map<Long, String> NAMES = new ConcurrentHashMap<>();
+        private static final List<Sent> SENT = new CopyOnWriteArrayList<>();
+
+        static void reset(final long groupNumber, final byte[] id)
+        {
+            group = groupNumber;
+            chatId = id.clone();
+            KEYS.clear();
+            NAMES.clear();
+            SENT.clear();
+        }
+
+        static void member(final long peer, final String publicKey, final String name)
+        {
+            KEYS.put(peer, publicKey);
+            NAMES.put(peer, name);
+        }
+
+        /**
+         * The delivery receipts sent (each goes from a thread of its own after 200 ms): once there are as many as
+         * expected, and a while longer for any that should not have gone.
+         */
+        static List<Sent> receipts(final int expected) throws InterruptedException
+        {
+            final long until = System.currentTimeMillis() + 5_000L;
+            while (count() < expected && System.currentTimeMillis() < until)
+            {
+                Thread.sleep(25L);
+            }
+            Thread.sleep(600L);
+            final List<Sent> out = new ArrayList<>();
+            for (final Sent s : SENT)
+            {
+                if (s.isReceipt())
+                {
+                    out.add(s);
+                }
+            }
+            return out;
+        }
+
+        private static int count()
+        {
+            int n = 0;
+            for (final Sent s : SENT)
+            {
+                n += s.isReceipt() ? 1 : 0;
+            }
+            return n;
+        }
+
+        @Implementation
+        protected static long tox_group_self_get_peer_id(final long group_number)
+        {
+            return group_number == group ? SELF : -1L;
+        }
+
+        @Implementation
+        protected static String tox_group_self_get_public_key(final long group_number)
+        {
+            return group_number == group ? SELF_KEY : "-1";
+        }
+
+        @Implementation
+        protected static int tox_group_get_chat_id(final long group_number, final ByteBuffer chat_id_buffer)
+        {
+            if (group_number != group)
+            {
+                return -1;
+            }
+            chat_id_buffer.put(chatId);
+            chat_id_buffer.rewind();
+            return 0;
+        }
+
+        @Implementation
+        protected static long tox_group_by_chat_id(final ByteBuffer chat_id_buffer)
+        {
+            final byte[] id = new byte[32];
+            chat_id_buffer.rewind();
+            chat_id_buffer.get(id);
+            chat_id_buffer.rewind();
+            return Arrays.equals(id, chatId) ? group : -1L;
+        }
+
+        @Implementation
+        protected static String tox_group_peer_get_public_key(final long group_number, final long peer_id)
+        {
+            if (group_number != group)
+            {
+                return null;
+            }
+            return peer_id == SELF ? SELF_KEY : KEYS.get(peer_id);
+        }
+
+        @Implementation
+        protected static long tox_group_peer_count(final long group_number)
+        {
+            return group_number == group ? KEYS.size() : 0L;
+        }
+
+        @Implementation
+        protected static long[] tox_group_get_peerlist(final long group_number)
+        {
+            if (group_number != group)
+            {
+                return null;
+            }
+            final long[] peers = new long[KEYS.size()];
+            int i = 0;
+            for (final Long peer : KEYS.keySet())
+            {
+                peers[i++] = peer;
+            }
+            Arrays.sort(peers);
+            return peers;
+        }
+
+        @Implementation
+        protected static String tox_group_peer_get_name(final long group_number, final long peer_id)
+        {
+            return group_number == group ? NAMES.get(peer_id) : null;
+        }
+
+        @Implementation
+        protected static int tox_group_peer_get_role(final long group_number, final long peer_id)
+        {
+            // TOX_GROUP_ROLE_USER
+            return (group_number == group && KEYS.containsKey(peer_id)) ? 2 : -1;
+        }
+
+        @Implementation
+        protected static int tox_group_send_custom_private_packet(final long group_number, final long peer_id,
+                                                                  final int lossless, final byte[] data,
+                                                                  final int data_length)
+        {
+            if (group_number == group)
+            {
+                SENT.add(new Sent(peer_id, Arrays.copyOf(data, data_length)));
+            }
+            return 1;
+        }
+
+        @Implementation
+        protected static int khandaq_ed25519_verify(final byte[] message, final int messageLength,
+                                                    final byte[] signature, final byte[] publicKey)
+        {
+            return Arrays.equals(signature, GOOD_SIGNATURE) && Arrays.equals(publicKey, AUTHOR_HSK) ? 0 : -1;
+        }
+    }
+
+    /**
+     * Robolectric with toxcore in place: MainActivity, whose natives {@link Tox} stands in for, is instrumented, and so
+     * is HelperGroup for one thing only. The receive path reads the author and the message id through
+     * ByteBuffer.allocateDirect(n).array(): ART backs a direct buffer with an array, the JVM does not, so here such a
+     * buffer is a heap one (no test-patched native lib: nothing of this reaches a build of the app).
+     */
+    public static final class Runner extends RobolectricTestRunner
+    {
+        public Runner(final Class<?> testClass) throws InitializationError
+        {
+            super(testClass);
+        }
+
+        @Override
+        protected InstrumentationConfiguration createClassLoaderConfig(final FrameworkMethod method)
+        {
+            return new InstrumentationConfiguration.Builder(super.createClassLoaderConfig(method))
+                    .addInstrumentedClass(MainActivity.class.getName())
+                    .addInstrumentedClass(HelperGroup.class.getName())
+                    .build();
+        }
+
+        /**
+         * Robolectric's clock, which an instrumented class reads for System.currentTimeMillis(), stands still at
+         * its start; the receive path weighs a record's time against the wall clock (the 200 minutes a record
+         * lives, how fresh a key is), as the rest of the app and this test do. So the wall clock it is.
+         */
+        @Override
+        protected Collection<Interceptor> findInterceptors()
+        {
+            final MethodRef wallClock = new MethodRef(System.class, "currentTimeMillis");
+            final List<Interceptor> all = new ArrayList<>();
+            for (final Interceptor interceptor : super.findInterceptors())
+            {
+                if (!Arrays.asList(interceptor.getMethodRefs()).contains(wallClock))
+                {
+                    all.add(interceptor);
+                }
+            }
+            all.add(new HeapBuffers());
+            return all;
+        }
+    }
+
+    /**
+     * ByteBuffer.allocateDirect(n), called by an instrumented class, is ByteBuffer.allocate(n). Public, with a public
+     * constructor: Robolectric makes it anew in its sandbox for each call site it links.
+     */
+    public static final class HeapBuffers extends Interceptor
+    {
+        public HeapBuffers()
+        {
+            super(new MethodRef(ByteBuffer.class, "allocateDirect"));
+        }
+
+        @Override
+        public Function<Object, Object> handle(final MethodSignature methodSignature)
+        {
+            return (theClass, value, params) -> ByteBuffer.allocate((Integer) params[0]);
+        }
+
+        @Override
+        public MethodHandle getMethodHandle(final String methodName, final MethodType type)
+                throws NoSuchMethodException, IllegalAccessException
+        {
+            return MethodHandles.lookup().findStatic(ByteBuffer.class, "allocate",
+                                                     MethodType.methodType(ByteBuffer.class, int.class));
+        }
+    }
+
+    /**
+     * The app's strings, which a unit test has no resources for (testOptions leave includeAndroidResources off):
+     * read from res/values, as a phone in English shows them.
+     */
+    static final class AppStrings extends ContextWrapper
+    {
+        private static Map<Integer, String> names;
+        private static Map<String, String> values;
+        private final Resources resources;
+
+        AppStrings(final Context base)
+        {
+            super(base);
+            final Resources system = base.getResources();
+            // An id that is none of the app's strings (the platform's own) goes to the resources Robolectric has.
+            resources = new Resources(system.getAssets(), system.getDisplayMetrics(), system.getConfiguration())
+            {
+                @Override
+                public String getString(final int id)
+                {
+                    final String text = text(id);
+                    return text != null ? text : super.getString(id);
+                }
+
+                @Override
+                public String getString(final int id, final Object... formatArgs)
+                {
+                    final String text = text(id);
+                    return text != null ? String.format(Locale.ROOT, text, formatArgs) : super.getString(id, formatArgs);
+                }
+
+                @Override
+                public CharSequence getText(final int id)
+                {
+                    final String text = text(id);
+                    return text != null ? text : super.getText(id);
+                }
+            };
+        }
+
+        @Override
+        public Resources getResources()
+        {
+            return resources;
+        }
+
+        static synchronized String value(final String name)
+        {
+            load();
+            final String v = values.get(name);
+            assertNotNull("no string " + name, v);
+            return v;
+        }
+
+        /** The app's string with this id, null for an id that is not one. */
+        private static synchronized String text(final int id)
+        {
+            load();
+            final String name = names.get(id);
+            return name == null ? null : value(name);
+        }
+
+        private static void load()
+        {
+            if (names != null)
+            {
+                return;
+            }
+            final Map<Integer, String> byId = new HashMap<>();
+            for (final Field f : R.string.class.getFields())
+            {
+                if (Modifier.isStatic(f.getModifiers()) && f.getType() == int.class)
+                {
+                    try
+                    {
+                        byId.put(f.getInt(null), f.getName());
+                    }
+                    catch (IllegalAccessException e)
+                    {
+                        throw new AssertionError(e);
+                    }
+                }
+            }
+            final Map<String, String> byName = new HashMap<>();
+            final Pattern string = Pattern.compile("<string\\s+name=\"([^\"]+)\"[^>]*>(.*?)</string>", Pattern.DOTALL);
+            for (final File xml : valuesFiles())
+            {
+                try
+                {
+                    final Matcher m = string.matcher(new String(Files.readAllBytes(xml.toPath()), StandardCharsets.UTF_8));
+                    while (m.find())
+                    {
+                        byName.put(m.group(1), m.group(2).replace("\\'", "'").replace("\\\"", "\"")
+                                                         .replace("&amp;", "&").replace("&lt;", "<")
+                                                         .replace("&gt;", ">"));
+                    }
+                }
+                catch (IOException e)
+                {
+                    throw new AssertionError(xml.getPath(), e);
+                }
+            }
+            names = byId;
+            values = byName;
+        }
+
+        private static File[] valuesFiles()
+        {
+            // Gradle runs unit tests from the module directory; an IDE may use the project root.
+            for (final String root : new String[]{"src/main/res/values", "app/src/main/res/values"})
+            {
+                final File[] files = new File(root).listFiles((dir, name) -> name.endsWith(".xml"));
+                if (files != null && files.length > 0)
+                {
+                    return files;
+                }
+            }
+            throw new AssertionError("res/values not found from " + new File("").getAbsolutePath());
+        }
+    }
+}

@@ -4041,6 +4041,17 @@ typedef struct GC_Message_Array_Entry {
     uint64_t last_send_try;
 } GC_Message_Array_Entry;
 
+/** KHANDAQ (gc held broadcasts): a broadcast kept to be handled or sent later. */
+typedef struct GC_Held_Broadcast {
+    uint8_t *data;
+    uint16_t length;
+} GC_Held_Broadcast;
+
+/* KHANDAQ (gc held broadcasts): the most broadcasts kept for a peer each way, and the most bytes one may hold. The
+ * largest broadcast we send is a message: 1 + 1 + MAX_GC_MESSAGE_RAW_SIZE bytes. */
+#define GC_MAX_HELD_BROADCASTS 32
+#define GC_MAX_HELD_BROADCAST_SIZE 2048
+
 typedef struct GC_Connection {
     uint64_t send_message_id;   /* message_id of the next message we send to peer */
 
@@ -4051,6 +4062,16 @@ typedef struct GC_Connection {
     GC_Message_Array_Entry *recv_array;
 
     uint64_t    last_chunk_id;  /* The message ID of the last packet fragment we received */
+
+    /* KHANDAQ (gc held broadcasts): broadcasts the peer sent before we confirmed it, in the order they came; handed
+     * on once its peer info confirms it. */
+    GC_Held_Broadcast *held_broadcasts;
+    uint16_t    held_broadcasts_count;
+
+    /* KHANDAQ (gc held broadcasts): broadcasts we sent the peer that a new handshake left unacknowledged, oldest
+     * first; sent again after our peer info on the new connection. */
+    GC_Held_Broadcast *unsent_broadcasts;
+    uint16_t    unsent_broadcasts_count;
 
     GC_PeerAddress   addr;   /* holds peer's extended real public key and ip_port */
     uint32_t    public_key_hash;   /* Jenkins one at a time hash of peer's real encryption public key */
@@ -30608,7 +30629,12 @@ static bool send_lossless_group_packet(const GC_Chat *chat, GC_Connection *gconn
         return gcc_send_lossless_packet_fragments(chat, gconn, data, length, packet_type);
     }
 
-    return gcc_send_lossless_packet(chat, gconn, data, length, packet_type) == 0;
+    // KHANDAQ (gc held broadcasts): -2 is a packet in the send array that did not go out at once. It goes again by
+    // itself (gcc_resend_packets()), as the fragments of a long packet do, whose first sends are not checked.
+    // Taken for a failure, it had tox_group_send_private_message() report FAIL_SEND for a message the peer got a
+    // second later. -1 is a packet that is not in the send array, and goes nowhere.
+    const int ret = gcc_send_lossless_packet(chat, gconn, data, length, packet_type);
+    return ret == 0 || ret == -2;
 }
 
 /** @brief Sends a group sync request to peer.
@@ -31203,7 +31229,11 @@ static int handle_gc_invite_request(GC_Chat *chat, uint32_t peer_number, const u
 
     uint8_t invite_error;
 
-    if (get_gc_confirmed_numpeers(chat) >= chat->shared_state.maxpeers && !peer_is_founder(chat, peer_number)) {
+    // KHANDAQ (gc held broadcasts): a member we confirmed already is counted among the confirmed peers, so in a
+    // full group its new handshake (it timed us out, or came back) ended here: it was refused as one too many and
+    // dropped. As in handle_gc_peer_info_request() and handle_gc_peer_info_response(), only a new peer is refused.
+    if (!gconn->confirmed && get_gc_confirmed_numpeers(chat) >= chat->shared_state.maxpeers
+            && !peer_is_founder(chat, peer_number)) {
         invite_error = GJ_GROUP_FULL;
         goto FAILED_INVITE;
     }
@@ -31532,6 +31562,34 @@ void gc_get_chat_id(const GC_Chat *chat, uint8_t *dest)
     }
 }
 
+/** @brief KHANDAQ (gc held broadcasts): sends the peer of `gconn` again the broadcasts a new handshake left
+ * unacknowledged (keep_unsent_broadcasts()), right after our peer info. The peer takes packets in order, so it has
+ * confirmed us when it comes to them, as a peer without hold_gc_broadcast() needs.
+ */
+non_null()
+static void send_unsent_broadcasts(const GC_Chat *chat, GC_Connection *gconn)
+{
+    if (gconn->unsent_broadcasts == nullptr) {
+        return;
+    }
+
+    GC_Held_Broadcast *unsent = gconn->unsent_broadcasts;
+    const uint16_t count = gconn->unsent_broadcasts_count;
+    gconn->unsent_broadcasts = nullptr;
+    gconn->unsent_broadcasts_count = 0;
+
+    for (uint16_t i = 0; i < count; ++i) {
+        if (!send_lossless_group_packet(chat, gconn, unsent[i].data, unsent[i].length, GP_BROADCAST)) {
+            LOGGER_WARNING(chat->log, "Failed to send a broadcast again after a new handshake");
+        }
+
+        free(unsent[i].data);
+    }
+
+    LOGGER_DEBUG(chat->log, "Sent %u broadcasts again after a new handshake", count);
+    free(unsent);
+}
+
 /** @brief Sends self peer info to `gconn`.
  *
  * If the group is password protected the request will contain the group
@@ -31584,6 +31642,11 @@ static bool send_self_to_peer(const GC_Chat *chat, GC_Connection *gconn)
 
     free(data);
 
+    // KHANDAQ (gc held broadcasts): see send_unsent_broadcasts().
+    if (ret) {
+        send_unsent_broadcasts(chat, gconn);
+    }
+
     return ret;
 }
 
@@ -31635,6 +31698,58 @@ static bool send_gc_peer_info_request(const GC_Chat *chat, GC_Connection *gconn)
 static bool send_gc_peer_exchange(const GC_Chat *chat, GC_Connection *gconn)
 {
     return send_self_to_peer(chat, gconn) && send_gc_peer_info_request(chat, gconn);
+}
+
+/** @brief KHANDAQ (gc held broadcasts): sends our peer info at once on a connection that a new handshake made again.
+ *
+ * The peer may have dropped us (it timed us out, or came back) while we kept it, confirmed. It confirms us again only
+ * with our peer info, which the invite flow sends once the group synced us: a sync request goes once per
+ * GC_SYNC_REQUEST_LIMIT, and a full group refuses the sync response (handle_gc_sync_response()). Until then the peer
+ * refused what we broadcast, and after GC_UNCONFIRMED_PEER_TIMEOUT it timed us out again and started yet another
+ * handshake. A peer we have not confirmed yet is new to us and goes through the invite flow as before. What the new
+ * handshake left unacknowledged goes right after our peer info (send_unsent_broadcasts()).
+ */
+non_null()
+static void send_self_on_new_handshake(const GC_Chat *chat, GC_Connection *gconn)
+{
+    if (gconn->confirmed || gconn->unsent_broadcasts != nullptr) {
+        send_self_to_peer(chat, gconn);
+    }
+}
+
+/** @brief KHANDAQ (gc held broadcasts): hands on the broadcasts kept from the peer with the encryption public key
+ * `peer_pk` before it was confirmed (hold_gc_broadcast()), in the order they came.
+ */
+non_null(1, 2, 3) nullable(4)
+static void hand_on_held_broadcasts(const GC_Session *c, GC_Chat *chat, const uint8_t *peer_pk, void *userdata)
+{
+    int peer_number = get_peer_number_of_enc_pk(chat, peer_pk, false);
+    GC_Connection *gconn = get_gc_connection(chat, peer_number);
+
+    if (gconn == nullptr || gconn->held_broadcasts == nullptr) {
+        return;
+    }
+
+    // Taken off the connection first: handling a broadcast may end with the peer deleted, which frees what it holds.
+    GC_Held_Broadcast *held = gconn->held_broadcasts;
+    const uint16_t count = gconn->held_broadcasts_count;
+    gconn->held_broadcasts = nullptr;
+    gconn->held_broadcasts_count = 0;
+
+    for (uint16_t i = 0; i < count; ++i) {
+        peer_number = get_peer_number_of_enc_pk(chat, peer_pk, false);
+        gconn = get_gc_connection(chat, peer_number);
+
+        if (gconn != nullptr && gconn->confirmed && !gconn->pending_delete
+                && !handle_gc_lossless_helper(c, chat, (uint32_t)peer_number, held[i].data, held[i].length,
+                                              GP_BROADCAST, userdata)) {
+            LOGGER_DEBUG(chat->log, "Failed to hand on a broadcast held for peer %d", peer_number);
+        }
+
+        free(held[i].data);
+    }
+
+    free(held);
 }
 
 /** @brief Updates peer's info, validates their group role, and sets them as a confirmed peer.
@@ -31716,6 +31831,10 @@ static int handle_gc_peer_info_response(const GC_Session *c, GC_Chat *chat, uint
     const bool was_confirmed = gconn->confirmed;
     gconn->confirmed = true;
 
+    // KHANDAQ (gc held broadcasts): a copy, since the callback below may move the peer list.
+    uint8_t peer_pk[ENC_PUBLIC_KEY_SIZE];
+    memcpy(peer_pk, get_enc_key(gconn->addr.public_key), ENC_PUBLIC_KEY_SIZE);
+
     update_gc_peer_roles(chat);
 
     add_gc_saved_peers(chat, gconn);
@@ -31724,6 +31843,11 @@ static int handle_gc_peer_info_response(const GC_Session *c, GC_Chat *chat, uint
 
     if (c->peer_join != nullptr && !was_confirmed) {
         c->peer_join(c->messenger, chat->group_number, peer->peer_id, userdata);
+    }
+
+    // KHANDAQ (gc held broadcasts): what the peer broadcast before it was confirmed comes now, after its join.
+    if (!was_confirmed) {
+        hand_on_held_broadcasts(c, chat, peer_pk, userdata);
     }
 
     return 0;
@@ -33065,7 +33189,13 @@ static int handle_gc_key_exchange(const GC_Chat *chat, GC_Connection *gconn, con
 
     memcpy(response + 1, new_session_pk, ENC_PUBLIC_KEY_SIZE);
 
-    if (!send_lossless_group_packet(chat, gconn, response, sizeof(response), GP_KEY_ROTATION)) {
+    // KHANDAQ (gc held broadcasts): only a response that went out at once counts here, as it did before
+    // send_lossless_group_packet() took one held in the send array for sent. A held packet goes again under the key
+    // the connection has by then, and we take the new key right below: the peer could not read it. Kept as it was,
+    // the old key stays, and the peer takes a new one from the response. Either way the two ends then differ until
+    // a timeout, as they did.
+    if (!gconn->handshaked || gconn->pending_delete
+            || gcc_send_lossless_packet(chat, gconn, response, sizeof(response), GP_KEY_ROTATION) != 0) {
         // Don't really care about zeroing the secret key here, because we failed, but
         // we're doing it anyway for symmetry with the memzero+munlock below, where we
         // really do care about it.
@@ -34386,6 +34516,9 @@ static int handle_gc_hs_response_ack(const GC_Chat *chat, GC_Connection *gconn)
         return -1;
     }
 
+    // KHANDAQ (gc held broadcasts): see send_self_on_new_handshake().
+    send_self_on_new_handshake(chat, gconn);
+
     return 0;
 }
 
@@ -34775,6 +34908,8 @@ static int handle_gc_handshake_response(const GC_Chat *chat, const uint8_t *send
                 return -1;
             }
 
+            // KHANDAQ (gc held broadcasts): see send_self_on_new_handshake(). A peer info exchange sends it anyway.
+            send_self_on_new_handshake(chat, gconn);
             break;
         }
 
@@ -34792,6 +34927,64 @@ static int handle_gc_handshake_response(const GC_Chat *chat, const uint8_t *send
     }
 
     return peer_number;
+}
+
+/** @brief KHANDAQ (gc held broadcasts): returns true if a handshake request with the session public key
+ * `sender_session_pk` belongs to the session we have with the peer of `gconn`: the shared key it makes is ours.
+ */
+non_null()
+static bool handshake_request_is_current(const GC_Connection *gconn, const uint8_t *sender_session_pk)
+{
+    uint8_t shared_key[CRYPTO_SHARED_KEY_SIZE];
+    encrypt_precompute(sender_session_pk, gconn->session_secret_key, shared_key);
+
+    // both are CRYPTO_SHARED_KEY_SIZE (32) bytes, compared in constant time
+    const bool current = pk_equal(shared_key, gconn->session_shared_key);
+    crypto_memzero(shared_key, sizeof(shared_key));
+
+    return current;
+}
+
+/** @brief KHANDAQ (gc held broadcasts): keeps the broadcasts the peer of `gconn` has not acknowledged, oldest first,
+ * before a new handshake drops the send array (clear_message_arrays()).
+ *
+ * A private message sent to a peer that had timed us out, or just before its new handshake request came, went with
+ * the array: the client had it as sent, and the peer never got it. Kept, it goes again after our peer info on the new
+ * connection (send_unsent_broadcasts()). A broadcast sent in fragments is not kept: its first fragments may be gone
+ * from the array already.
+ */
+non_null()
+static void keep_unsent_broadcasts(const Logger *log, GC_Connection *gconn)
+{
+    const uint16_t end = gcc_get_array_index(gconn->send_message_id);
+
+    for (uint16_t i = gconn->send_array_start; i != end; i = (i + 1) % GCC_BUFFER_SIZE) {
+        GC_Message_Array_Entry *entry = &gconn->send_array[i];
+
+        if (entry->time_added == 0 || entry->packet_type != GP_BROADCAST || entry->data == nullptr) {
+            continue;
+        }
+
+        if (gconn->unsent_broadcasts_count >= GC_MAX_HELD_BROADCASTS) {
+            LOGGER_WARNING(log, "Too many unacknowledged broadcasts to keep over a new handshake");
+            return;
+        }
+
+        if (gconn->unsent_broadcasts == nullptr) {
+            gconn->unsent_broadcasts = (GC_Held_Broadcast *)calloc(GC_MAX_HELD_BROADCASTS, sizeof(GC_Held_Broadcast));
+
+            if (gconn->unsent_broadcasts == nullptr) {
+                return;
+            }
+        }
+
+        // The data moves over; clear_message_arrays() frees what stays.
+        GC_Held_Broadcast *kept = &gconn->unsent_broadcasts[gconn->unsent_broadcasts_count];
+        kept->data = entry->data;
+        kept->length = entry->data_length;
+        entry->data = nullptr;
+        ++gconn->unsent_broadcasts_count;
+    }
 }
 
 /** @brief Sends a handshake response packet of type `request_type` to `gconn`.
@@ -34878,6 +35071,20 @@ static int handle_gc_handshake_request(GC_Chat *chat, const IP_Port *ipp, const 
             return -1;
         }
 
+        // KHANDAQ (gc held broadcasts): a block of its own, so the 0.2.59 one below stays as it is.
+        if (gconn->handshaked) {
+            // A late copy of a request of this session (a request goes again every
+            // GC_SEND_HANDSHAKE_INTERVAL until it is answered, over UDP and over TCP) changes nothing. It
+            // reset the connection, and what the send array held went with it.
+            if (handshake_request_is_current(gconn, data)) {
+                LOGGER_DEBUG(chat->log, "Handshaked peer sent a handshake request of this session again");
+                return -1;
+            }
+
+            // What the peer did not acknowledge goes again on the new connection.
+            keep_unsent_broadcasts(chat->log, gconn);
+        }
+
         if (gconn->handshaked) {
             gconn->handshaked = false;
             // KHANDAQ (0.2.59, group files): the peer starts the connection again, and the new handshake starts the
@@ -34887,12 +35094,17 @@ static int handle_gc_handshake_request(GC_Chat *chat, const IP_Port *ipp, const 
             // be handed on as the new message of its id.
             clear_message_arrays(gconn);
             LOGGER_DEBUG(chat->log, "Handshaked peer sent a handshake request");
-            return -1;
-        }
 
-        // peers sent handshake request at same time so the closer peer becomes the requestor
-        // and ignores the request packet while further peer continues on with the response
-        if (gconn->self_is_closer) {
+            // KHANDAQ (gc held broadcasts): the peer started a new session (it timed us out, or came back), and is
+            // answered below as a new peer is. The request was dropped here, and the flag of a response we gave
+            // in an earlier handshake stayed set: do_handshakes() sent the peer that old response, the peer took it
+            // for the answer to its new request and made a session key we did not have, and neither could read
+            // the other until a timeout dropped the peer, about 50 s later. Cleared, in case the request is not
+            // taken below.
+            gconn->is_pending_handshake_response = false;
+        } else if (gconn->self_is_closer) {
+            // peers sent handshake request at same time so the closer peer becomes the requestor
+            // and ignores the request packet while further peer continues on with the response
             LOGGER_DEBUG(chat->log, "Simultaneous handshake requests; other peer is closer");
             return 0;
         }
@@ -35017,6 +35229,55 @@ static int handle_gc_handshake_packet(GC_Chat *chat, const uint8_t *sender_pk, c
     return peer_number;
 }
 
+/** @brief KHANDAQ (gc held broadcasts): keeps a broadcast from a peer we have not confirmed yet.
+ *
+ * A peer is confirmed once its peer info comes, which may be well after the handshake: a member that joins sends it
+ * after the group synced it. handle_gc_broadcast() refused a broadcast that came before, after its message id was
+ * taken (gcc_handle_received_message()), so the copy its sender sent next was acknowledged as a duplicate and dropped:
+ * a private message sent to us on a new connection never reached the client. Kept here in the order it came, it is
+ * acknowledged as handled and goes to handle_gc_broadcast() once the peer is confirmed (hand_on_held_broadcasts()).
+ *
+ * Return 0 if the broadcast is kept.
+ * Return -1 if it is not: it is too short or too long, too many are kept already, or memory ran out.
+ */
+non_null()
+static int hold_gc_broadcast(const GC_Chat *chat, GC_Connection *gconn, const uint8_t *data, uint16_t length)
+{
+    if (length < GC_BROADCAST_ENC_HEADER_SIZE || length > GC_MAX_HELD_BROADCAST_SIZE) {
+        return -1;
+    }
+
+    if (gconn->held_broadcasts_count >= GC_MAX_HELD_BROADCASTS) {
+        LOGGER_WARNING(chat->log, "Too many broadcasts from an unconfirmed peer");
+        return -1;
+    }
+
+    if (gconn->held_broadcasts == nullptr) {
+        gconn->held_broadcasts = (GC_Held_Broadcast *)calloc(GC_MAX_HELD_BROADCASTS, sizeof(GC_Held_Broadcast));
+
+        if (gconn->held_broadcasts == nullptr) {
+            return -1;
+        }
+    }
+
+    uint8_t *copy = (uint8_t *)malloc(length);
+
+    if (copy == nullptr) {
+        return -1;
+    }
+
+    memcpy(copy, data, length);
+
+    GC_Held_Broadcast *held = &gconn->held_broadcasts[gconn->held_broadcasts_count];
+    held->data = copy;
+    held->length = length;
+    ++gconn->held_broadcasts_count;
+
+    LOGGER_DEBUG(chat->log, "Holding a broadcast from an unconfirmed peer (%u held)", gconn->held_broadcasts_count);
+
+    return 0;
+}
+
 bool handle_gc_lossless_helper(const GC_Session *c, GC_Chat *chat, uint32_t peer_number, const uint8_t *data,
                                uint16_t length, uint8_t packet_type, void *userdata)
 {
@@ -35032,6 +35293,12 @@ bool handle_gc_lossless_helper(const GC_Session *c, GC_Chat *chat, uint32_t peer
 
     switch (packet_type) {
         case GP_BROADCAST: {
+            // KHANDAQ (gc held broadcasts): see hold_gc_broadcast().
+            if (!gconn->confirmed) {
+                ret = hold_gc_broadcast(chat, gconn, data, length);
+                break;
+            }
+
             ret = handle_gc_broadcast(c, chat, peer_number, data, length, userdata);
             break;
         }
@@ -38778,6 +39045,18 @@ void gcc_peer_cleanup(GC_Connection *gconn)
         free(gconn->send_array[i].data);
         free(gconn->recv_array[i].data);
     }
+
+    // KHANDAQ (gc held broadcasts): what was kept of the broadcasts of the peer, and of ours to it.
+    for (uint16_t i = 0; i < gconn->held_broadcasts_count; ++i) {
+        free(gconn->held_broadcasts[i].data);
+    }
+
+    for (uint16_t i = 0; i < gconn->unsent_broadcasts_count; ++i) {
+        free(gconn->unsent_broadcasts[i].data);
+    }
+
+    free(gconn->held_broadcasts);
+    free(gconn->unsent_broadcasts);
 
     free(gconn->recv_array);
     free(gconn->send_array);

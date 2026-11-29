@@ -44,6 +44,8 @@ auto_test(group_invite)
 auto_test(group_ipv6_mtu)
 auto_test(group_message)
 auto_test(group_moderation)
+# KHANDAQ (gc held broadcasts): a private message sent to a member around a new handshake reaches it, once.
+auto_test(group_private_window)
 # KHANDAQ (0.2.59, group files): a peer behind a gap catches up; what it already holds is not sent to it again.
 auto_test(group_recv_gap)
 # KHANDAQ (0.2.59, group files): a peer that comes back through a new handshake gets what is sent to it after.

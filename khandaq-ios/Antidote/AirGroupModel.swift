@@ -684,6 +684,20 @@ enum AirGroupTranscript {
         return String(localized: "group_peer_fallback_format", message.groupSenderPeerId)
     }
 
+    /// KHANDAQ (inbox #65, review): whether what is made of an entry names nobody where it would name a person: a
+    /// relayed entry of a group whose author nobody confirmed (isGroupMessageAttributable), which the conversation
+    /// shows as "Author not confirmed". A relayed entry whose chat is not found is taken as one: nothing confirms it.
+    static func withholdsAuthor(of message: OCTMessageAbstract, in chat: OCTChat?,
+                                groups: OCTSubmanagerGroups) -> Bool {
+        guard message.groupHistorySync else {
+            return false
+        }
+        guard let chat = chat else {
+            return true
+        }
+        return !groups.isGroupMessageAttributable(message, in: chat)
+    }
+
     /// The run an entry belongs to (runAuthor): yours, or its author's, by the key it kept; a private message is a
     /// run of its own. isText says whether the entry may share a run with the entries around it.
     static func runKey(of message: OCTMessageAbstract, in chat: OCTChat, groups: OCTSubmanagerGroups, isText: Bool) -> AirRunKey {

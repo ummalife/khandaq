@@ -11,7 +11,8 @@ import XCTest
  gate (audit K-01) refused it for every author whose signing key this device had seen in the last day: a member who
  had been away saw a reply quoting a message that never reached them. The row is now kept as a file record is, and it
  names nobody until the author's own signed copy proves it. What the gate held back for it stays held back: it gets no
- receipt, a private message served as history stays private, and the budget of the sync takes it as any other row.
+ receipt, a private message served as history stays private, and the budget of the sync takes it as any other row. A
+ forward of it names nobody, as the conversation does.
  */
 final class GroupRelayedHistoryTests: XCTestCase {
     // Keys, 64 hex digits each (named so that gitleaks does not take them for secrets).
@@ -21,6 +22,8 @@ final class GroupRelayedHistoryTests: XCTestCase {
     private let relayPeer: UInt32 = 7
     /// The author's own peer, when a test has them in the group.
     private let authorPeer: UInt32 = 9
+    /// A text that forwards the words of another: the header the clients send, then the words.
+    private let forwardedText = "\u{21AA} Forwarded from Someone\nSalam"
 
     private var bed: GroupTestBed?
 
@@ -158,6 +161,36 @@ final class GroupRelayedHistoryTests: XCTestCase {
         }
 
         XCTAssertEqual(rows(in: bed).count, fit, "the rows nobody proved are not taken by the budget of the sync")
+    }
+
+    /// A forward of a text nobody proved names nobody, as the conversation does (inbox #65, review): the header of a
+    /// forward travels to the chat it goes to, and it named the author the row claims while the conversation showed
+    /// "Author not confirmed". The forward header such a text shows names nobody either.
+    func testAForwardOfATextNobodyProvedNamesNobody() throws {
+        let bed = try makeBed()
+        try learnSigningKey(of: authorKey, in: bed)
+        let sent = UInt32(Date().timeIntervalSince1970 - 600)
+
+        serve(historyPacket(id: 98, author: authorKey, at: sent, name: "Claimed name", text: forwardedText), to: bed)
+
+        let row = try XCTUnwrap(rows(in: bed).first, "the relayed text was not stored")
+        let unknown = String(localized: "chat_reply_unknown_sender")
+        XCTAssertEqual(forwardName(of: row, in: bed), unknown, "a forward named the author nobody confirmed")
+        XCTAssertEqual(shownText(of: row, in: bed), forwardHeader(naming: unknown) + "\nSalam",
+                       "the forward header of a text nobody confirmed names whom the text claims")
+    }
+
+    /// As before: a forward of a relayed text of an author who does not sign names them, and the forward header the
+    /// text shows names whom it names.
+    func testAForwardOfATextOfAnAuthorWhoDoesNotSignNamesThem() throws {
+        let bed = try makeBed()
+        let sent = UInt32(Date().timeIntervalSince1970 - 600)
+
+        serve(historyPacket(id: 99, author: authorKey, at: sent, name: "Claimed name", text: forwardedText), to: bed)
+
+        let row = try XCTUnwrap(rows(in: bed).first, "the relayed text was not stored")
+        XCTAssertEqual(forwardName(of: row, in: bed), "Claimed name")
+        XCTAssertEqual(shownText(of: row, in: bed), forwardHeader(naming: "Someone") + "\nSalam")
     }
 
     // MARK: - Helpers
@@ -309,6 +342,24 @@ final class GroupRelayedHistoryTests: XCTestCase {
 
     private func text(of row: OCTMessageAbstract) -> String {
         return (row as NSObject).value(forKeyPath: "messageText.text") as? String ?? "?"
+    }
+
+    /// The name the header of a forward of `row` to another chat gives its author (MessageForwarder.forward), with no
+    /// friend to name them.
+    private func forwardName(of row: OCTMessageAbstract, in bed: GroupTestBed) -> String {
+        let withholds = AirGroupTranscript.withholdsAuthor(of: row, in: bed.chat, groups: bed.groups)
+        return MessageForwarder.forwardSourceName(for: row, withholdsAuthor: withholds, friend: { _ in nil })
+    }
+
+    /// The words of `row` as the conversation shows them (ChatGroupController, the entry of a text).
+    private func shownText(of row: OCTMessageAbstract, in bed: GroupTestBed) -> String {
+        return MessageReplyHelper.normalizeForwardedHeader(
+            text(of: row), withholdsName: AirGroupTranscript.withholdsAuthor(of: row, in: bed.chat, groups: bed.groups))
+    }
+
+    /// The header of a forward as the chat writes it, naming `name`.
+    private func forwardHeader(naming name: String) -> String {
+        return MessageReplyHelper.forwardMark + String(localized: "chat_forwarded_from_format", name as NSString)
     }
 
     private func bigEndian(_ value: UInt32) -> [UInt8] {

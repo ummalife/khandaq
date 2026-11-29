@@ -422,7 +422,10 @@ enum MessageReplyHelper {
     // cleaned even without re-sending. Peels every contiguous leading "↪ " line, takes the outermost
     // forwarder name, sanitizes "(null)"/empty away, and re-emits a single header (bare "↪ Переслано" /
     // "↪ Forwarded" when there is no real name). Bodies without a "↪ " prefix pass through unchanged.
-    static func normalizeForwardedHeader(_ text: String) -> String {
+    // KHANDAQ (inbox #65, review): withholdsName (asked only of a header with a name) puts "Unknown" in place of
+    // the name: the text is of an author nobody confirmed (AirGroupTranscript.withholdsAuthor), and so is the
+    // name it gives.
+    static func normalizeForwardedHeader(_ text: String, withholdsName: @autoclosure () -> Bool = false) -> String {
         var lines = text.components(separatedBy: "\n")
         guard let firstLine = lines.first,
               firstLine.trimmingCharacters(in: .whitespaces).hasPrefix("↪ ") else {
@@ -439,6 +442,9 @@ enum MessageReplyHelper {
                 name = cleanForwardName(String(outerHeader.dropFirst(prefix.count)))
                 break
             }
+        }
+        if name != nil && withholdsName() {
+            name = String(localized: "chat_reply_unknown_sender")
         }
         let header: String
         if let name = name {

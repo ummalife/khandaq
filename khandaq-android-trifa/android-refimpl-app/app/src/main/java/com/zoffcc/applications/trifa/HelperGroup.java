@@ -7933,6 +7933,17 @@ public class HelperGroup
             return false;
         }
 
+        // KHANDAQ (inbox #69): a file this run asks for stalls by the clock of its asks, read above
+        // (is_ngc_transfer_stalled), and the receive watchdog gives it up after a minute without a chunk. The age of
+        // its message says nothing of an ask made after it: a tap on the file of an older message (Accept, Retry)
+        // sent its request, and until the first chunk came its entry said "download interrupted". A file given up
+        // asks no more by itself (kickstart_incoming_chunked_file_transfer), so its age counts again.
+        if (is_ngc_transfer_started(message.group_identifier, message.msg_id_hash)
+            && !NgcGroupFileTransfer.hasGivenUpReceive(message.group_identifier, message.msg_id_hash))
+        {
+            return false;
+        }
+
         final long ageMs = System.currentTimeMillis() - Math.max(message.rcvd_timestamp, message.sent_timestamp);
         return ageMs >= NGC_TRANSFER_STALL_MS;
     }

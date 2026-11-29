@@ -359,6 +359,30 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
 
 - (NSSet<NSString *> *)knownGroupMemberPublicKeyHexesForChat:(OCTChat *)chat;
 
+/**
+ * KHANDAQ (inbox #50): the members of a group as this device knew them, by key (OCTGroupMember).
+ */
+- (RLMResults *)groupMembersForChatUniqueIdentifier:(NSString *)chatUniqueIdentifier;
+
+/**
+ * KHANDAQ (inbox #50): keeps the members toxcore lists now, by key, in one write, and only what changed. Each entry
+ * has @"publicKeyHex" (64 hex) and, when known, @"name" (an empty one is no name), @"role" (`OCTToxGroupRole`) and
+ * @"online" (seen at `dateInterval` when YES). A member not kept yet is added.
+ */
+- (void)rememberGroupMembers:(NSArray<NSDictionary *> *)members forChat:(OCTChat *)chat at:(NSTimeInterval)dateInterval;
+
+/**
+ * KHANDAQ (inbox #50): the member was online until `dateInterval` (toxcore no longer lists them, they did not leave).
+ */
+- (void)noteGroupMemberSeenWithPublicKeyHex:(nullable NSString *)publicKeyHex
+                                    forChat:(OCTChat *)chat
+                                         at:(NSTimeInterval)dateInterval;
+
+/**
+ * KHANDAQ (inbox #50): the member left the group (said so, or was kicked): not one of its members any more.
+ */
+- (void)forgetGroupMemberWithPublicKeyHex:(nullable NSString *)publicKeyHex forChat:(OCTChat *)chat;
+
 - (NSUInteger)removeGroupSystemMessagesInChat:(OCTChat *)chat;
 
 - (NSUInteger)groupSystemMessageCountForChat:(OCTChat *)chat;

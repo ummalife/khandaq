@@ -96,6 +96,13 @@ didReceiveInviteFromFriendNumber:(OCTToxFriendNumber)friendNumber
 
 - (RLMResults *)peersForChat:(OCTChat *)chat;
 
+/**
+ * KHANDAQ (inbox #50): the members this device knew in the group, by their key in it (OCTGroupMember): the ones
+ * toxcore lists now (also in peersForChat:) and the ones it does not. After a start toxcore lists only the members
+ * that have reconnected; the others are offline. A member that left, and you, are not among them.
+ */
+- (RLMResults *)knownMembersForChat:(OCTChat *)chat;
+
 - (void)refreshPeersForChat:(OCTChat *)chat;
 
 // KHANDAQ (#25): force an immediate reconnect of a stalled group when its chat is opened.

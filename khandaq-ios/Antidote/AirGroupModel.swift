@@ -25,6 +25,22 @@ struct AirGroupMember: Equatable {
     var toneKey: String {
         return publicKey.isEmpty ? name : publicKey
     }
+
+    /// KHANDAQ (inbox #50): the peer id of a member toxcore does not list now, one this device knew from before: after
+    /// a start toxcore lists only the members that have reconnected. toxcore never gives this id to a peer.
+    static let unlistedPeerId = UInt32.max
+
+    /// Whether toxcore lists the member now: only a listed member has a peer id, and with it a sheet and private
+    /// messages. The others are offline until they reconnect.
+    var isListed: Bool {
+        return peerId != AirGroupMember.unlistedPeerId
+    }
+
+    /// Who the member is from one list of the members to the next: the key, which stays, while the peer id changes
+    /// and the members toxcore does not list share one.
+    var identity: String {
+        return publicKey.isEmpty ? "#\(peerId)" : publicKey
+    }
 }
 
 enum AirGroupRoles {
@@ -151,11 +167,13 @@ enum AirGroupRoster {
     /// where only they write, the founder alone where only the founder writes (as the desktop asks),
     /// and nobody for an observer, whose private messages toxcore refuses.
     static func askable(_ members: [AirGroupMember], right: AirGroupComposeRight) -> [AirGroupMember] {
+        // A private message goes only to a member toxcore lists now (inbox #50).
+        let listed = members.filter { $0.isListed }
         switch right {
             case .moderatorsOnly:
-                return moderators(members)
+                return moderators(listed)
             case .founderOnly:
-                return moderators(members).filter { $0.role == .founder }
+                return moderators(listed).filter { $0.role == .founder }
             case .write, .observer:
                 return []
         }
@@ -706,7 +724,8 @@ enum AirGroupTranscript {
             return nil
         }
         let number = UInt32(bitPattern: peerId)
-        guard let member = members.first(where: { $0.peerId == number }) else {
+        // A member toxcore does not list now has no number (inbox #50): none of them is the author of a number.
+        guard let member = members.first(where: { $0.isListed && $0.peerId == number }) else {
             return nil
         }
         let kept = (name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)

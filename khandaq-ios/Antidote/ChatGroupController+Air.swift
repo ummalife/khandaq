@@ -382,10 +382,12 @@ extension ChatGroupController {
             return
         }
         let members = AirGroupMembers.load(chat: chat, submanagerGroups: submanagerGroups)
+        // An author toxcore does not list now (inbox #50) has no sheet: the toast says so, as before they were kept.
         guard let member = AirGroupTranscript.author(key: AirGroupTranscript.authorKey(of: message),
                                                      peerId: message.groupSenderPeerId,
                                                      name: AirGroupTranscript.authorName(of: message),
-                                                     among: members) else {
+                                                     among: members),
+              member.isListed else {
             AirToast.show(String(localized: "air_group_author_not_here_format", name), in: view, above: groupToastAnchor)
             return
         }
@@ -419,7 +421,7 @@ extension ChatGroupController {
             return
         }
         let wanted = key.uppercased()
-        if let member = groupMembers.first(where: { $0.publicKey == wanted }) {
+        if let member = groupMembers.first(where: { $0.publicKey == wanted }), member.isListed {
             if !member.isSelf {
                 authorSheet.present(for: member, from: source)
             }

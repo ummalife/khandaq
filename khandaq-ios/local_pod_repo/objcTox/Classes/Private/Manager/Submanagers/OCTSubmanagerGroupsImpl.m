@@ -144,6 +144,9 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 // KHANDAQ (QA live, F11): the members that said they are leaving (chat:peerId -> @{at, pubkey}), until the
 // exit that follows reads it. Keyed by peer id: toxcore has dropped the peer, and its key, by its exit.
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSDictionary *> *groupLeaveNotices;
+// KHANDAQ (inbox #50): the key each peer id was listed with (chat:peerId -> key), for the exit, which comes once toxcore
+// has dropped the peer and its key. An id taken by another member since is listed with that one's key.
+@property (nonatomic, strong) NSMutableDictionary<NSString *, NSString *> *groupListedPeerKeys;
 // KHANDAQ (QA live, F11): the leaves whose tox_group_leave waits for the notice's resends (-leaveGroupWithNumber:).
 @property (nonatomic, strong, readonly) OCTGroupPendingLeaves *pendingGroupLeaves;
 // KHANDAQ (QA live, F11): group numbers just left for a pending leave, until the main queue has run what toxcore
@@ -696,6 +699,12 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     return [[self.dataSource managerGetRealmManager] groupPeersForChatUniqueIdentifier:chat.uniqueIdentifier];
 }
 
+- (RLMResults *)knownMembersForChat:(OCTChat *)chat
+{
+    NSParameterAssert(chat);
+    return [[self.dataSource managerGetRealmManager] groupMembersForChatUniqueIdentifier:chat.uniqueIdentifier];
+}
+
 // KHANDAQ (#9): saved members currently offline, straight from toxcore's NGC-synced state. Total real
 // members = peerCountForChat + this — the same on every client (parity with Android), instead of
 // each device guessing from its own peer DB.
@@ -735,10 +744,17 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     __block NSArray<NSDictionary *> *peers = nil;
     __block uint32_t peerCount = 0;
     __block NSMutableArray<NSDictionary *> *peerUpdates = [NSMutableArray array];
+    // KHANDAQ (inbox #50): you are not one of the members kept by key; while toxcore cannot say which peer is you,
+    // nobody is kept.
+    __block uint32_t selfPeerId = 0;
+    __block BOOL knowsSelfPeerId = NO;
 
     [self performSyncOnToxQueue:^(OCTTox *tox) {
         peers = [tox groupPeersForGroupNumber:groupNumber error:nil];
         peerCount = [tox groupPeerCountForGroupNumber:groupNumber error:nil];
+        NSError *selfPeerIdError = nil;
+        selfPeerId = [tox groupSelfPeerIdForGroupNumber:groupNumber error:&selfPeerIdError];
+        knowsSelfPeerId = selfPeerIdError == nil;
 
         for (NSDictionary *entry in peers) {
             uint32_t peerId = [entry[@"peerId"] unsignedIntValue];
@@ -768,9 +784,12 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     const BOOL anyLeaving = [self hasGroupLeaveNoticesForChatKey:chatKey];
     const NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
     uint32_t leavingCount = 0;
+    NSMutableArray<NSDictionary *> *members = [NSMutableArray arrayWithCapacity:peerUpdates.count];
 
     for (NSDictionary *entry in peerUpdates) {
         uint32_t peerId = [entry[@"peerId"] unsignedIntValue];
+
+        [self noteListedGroupPeerKey:entry[@"peerPublicKeyHex"] forChatKey:chatKey peerId:peerId];
 
         if (anyLeaving && [self isGroupPeerLeavingForChatKey:chatKey
                                                       peerId:peerId
@@ -792,9 +811,29 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
                                                       forChat:chat
                                                        peerId:peerId];
         }
+
+        if (knowsSelfPeerId && peerId != selfPeerId) {
+            // The name the member has, not the stand-in OCTTox gives a peer without one ("Peer 7"): that number is
+            // not theirs once they are offline.
+            NSString *memberName = entry[@"name"];
+
+            if ([memberName isEqualToString:[NSString stringWithFormat:@"Peer %u", peerId]]) {
+                memberName = @"";
+            }
+
+            [members addObject:@{
+                @"publicKeyHex": entry[@"peerPublicKeyHex"],
+                @"name": memberName ?: @"",
+                @"role": entry[@"role"],
+                @"online": @([entry[@"connectionStatus"] integerValue] != OCTToxConnectionStatusNone),
+            }];
+        }
     }
 
     [realmManager removeGroupPeersForChat:chat notInPeerIds:peerIds];
+    // KHANDAQ (inbox #50): the rows above are what toxcore lists now, and after a start it lists only the members that
+    // have reconnected; the members it lists are kept by key as well, so the others stay, offline (knownMembersForChat:).
+    [realmManager rememberGroupMembers:members forChat:chat at:now];
 
     // toxcore's count has the leaving members in it too: it counts the same confirmed peers it lists.
     peerCount = peerCount > leavingCount ? peerCount - leavingCount : 0;
@@ -3208,7 +3247,20 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         NSString *previousName = [[self.dataSource managerGetRealmManager] groupPeerForChat:chat peerId:peerId].peerName;
         [realmManager upsertGroupPeerForChat:chat peerId:peerId peerName:name];
 
-        uint32_t selfPeerId = [tox groupSelfPeerIdForGroupNumber:groupNumber error:nil];
+        NSError *selfPeerIdError = nil;
+        uint32_t selfPeerId = [tox groupSelfPeerIdForGroupNumber:groupNumber error:&selfPeerIdError];
+
+        // KHANDAQ (inbox #50): the member keeps the new name among the members kept by key, which stay when toxcore
+        // no longer lists it.
+        if (! selfPeerIdError && peerId != selfPeerId && name.length > 0) {
+            NSString *namePubkey = [tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:peerId error:nil];
+
+            if (namePubkey.length > 0) {
+                [realmManager rememberGroupMembers:@[@{ @"publicKeyHex": namePubkey, @"name": name }]
+                                           forChat:chat
+                                                at:[[NSDate date] timeIntervalSince1970]];
+            }
+        }
 
         if ((selfPeerId == 0 || peerId != selfPeerId) &&
             ! [self shouldSuppressGroupPeerEventForChat:chat peerId:peerId]) {
@@ -3311,13 +3363,26 @@ partMessage:(NSString *)partMessage
                                                               peerId:peerId
                                                                   at:[[NSDate date] timeIntervalSince1970]
                                                         publicKeyHex:&leavingPubkey];
+        // KHANDAQ (inbox #50): toxcore dropped the peer, and its key, before this exit: the member is the one of the
+        // notice, or the one the peer id was listed with.
+        NSString *exitPubkey = leavingPubkey.length > 0
+            ? leavingPubkey
+            : [self listedGroupPeerKeyForChatKey:chat.uniqueIdentifier peerId:peerId];
+
         if (! [OCTSubmanagerGroupsImpl groupExitEndsMembership:exitType saidItWasLeaving:saidItWasLeaving]) {
+            // Still a member (its app closed, it timed out or lost the connection): offline, seen until now.
+            [[self.dataSource managerGetRealmManager] noteGroupMemberSeenWithPublicKeyHex:exitPubkey
+                                                                                  forChat:chat
+                                                                                       at:[[NSDate date] timeIntervalSince1970]];
             [self markGroupPeerReconnectSuppressForChat:chat peerId:peerId];
             [self refreshPeersForChat:chat];
             OCTLogInfo(@"NGC group peer exit (closed or reconnect noise) group=%u peer=%u type=%ld name=%@",
                        groupNumber, peerId, (long)exitType, name);
             return;
         }
+
+        // KHANDAQ (inbox #50): it left, so it is not one of the members any more, not even offline.
+        [[self.dataSource managerGetRealmManager] forgetGroupMemberWithPublicKeyHex:exitPubkey forChat:chat];
 
         // It left: if it ever comes back, that join is news again.
         if (leavingPubkey.length > 0) {
@@ -8011,6 +8076,9 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
         if (pubkey.length > 0) {
             [self forgetAnnouncedJoinForChat:chat pubkeyLower:pubkey.lowercaseString];
         }
+        // KHANDAQ (inbox #50): and it is not one of the members kept by key any more. A notice that lapses (the member
+        // stayed) lists it again, and the next refresh keeps it again.
+        [[self.dataSource managerGetRealmManager] forgetGroupMemberWithPublicKeyHex:pubkey forChat:chat];
         [self addGroupSystemMessageWithFormatKey:@"group_system_peer_left" argument:displayName toChat:chat];
         [self scheduleGroupLeaveNoticeLapseForChatKey:chat.uniqueIdentifier groupNumber:groupNumber];
     }
@@ -8038,6 +8106,39 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
             [self refreshPeersForChat:chat];
         }
     });
+}
+
+/// KHANDAQ (inbox #50): made on first use, so it works on a submanager that was never configured.
+- (NSMutableDictionary<NSString *, NSString *> *)groupListedPeerKeyStore
+{
+    @synchronized(self) {
+        if (! self.groupListedPeerKeys) {
+            self.groupListedPeerKeys = [NSMutableDictionary dictionary];
+        }
+        return self.groupListedPeerKeys;
+    }
+}
+
+- (void)noteListedGroupPeerKey:(nullable NSString *)publicKeyHex forChatKey:(NSString *)chatKey peerId:(uint32_t)peerId
+{
+    if (chatKey.length == 0 || publicKeyHex.length != 64) {
+        return;
+    }
+    NSMutableDictionary<NSString *, NSString *> *store = [self groupListedPeerKeyStore];
+    @synchronized(store) {
+        store[[self groupLeaveNoticeKeyForChatKey:chatKey peerId:peerId]] = publicKeyHex.lowercaseString;
+    }
+}
+
+- (nullable NSString *)listedGroupPeerKeyForChatKey:(NSString *)chatKey peerId:(uint32_t)peerId
+{
+    if (chatKey.length == 0) {
+        return nil;
+    }
+    NSMutableDictionary<NSString *, NSString *> *store = [self groupListedPeerKeyStore];
+    @synchronized(store) {
+        return store[[self groupLeaveNoticeKeyForChatKey:chatKey peerId:peerId]];
+    }
 }
 
 /// Made on first use as well as in -configure, so the notices work on a submanager that was never configured.

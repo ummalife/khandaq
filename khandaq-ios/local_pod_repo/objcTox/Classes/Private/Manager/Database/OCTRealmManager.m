@@ -14,6 +14,7 @@
 #import "OCTMessageFile.h"
 #import "OCTMessageCall.h"
 #import "OCTGroupPeer.h"
+#import "OCTGroupMember.h"
 #import "OCTSettingsStorageObject.h"
 #import "OCTNgcKeyValue.h"
 #import "OCTToxConstants.h"
@@ -24,7 +25,7 @@
 // KHANDAQ (#82): 36 adds OCTMessageFile.groupPeerName + groupSenderPubkey (nullable strings).
 // KHANDAQ (#192): 37 adds OCTMessageAbstract.reactionsJSON (nullable string) + reactionsPending
 // (BOOL, defaults NO). All additive auto-migrations (existing rows get nil/0); no enumerate block.
-static const uint64_t kCurrentSchemeVersion = 45; // 45: +OCTMessageFile.replyHeader (28.11.2026 a file sent as a reply keeps it; additive, nil on existing files, nothing to rewrite); 44: +OCTMessageFile.transferredBytes (0.2.57 transfers that resume after the connection comes back; additive, 0 on existing files, nothing to rewrite); 43: +OCTFriend.seenWatermark/seenReportedDateInterval/seenPendingPacket (0.2.57 read receipts; additive, 0 and nil on existing friends, nothing to rewrite); 42: +OCTMessageText.groupSenderPubkey (nullable string, additive — the author a signature is checked against, mirroring OCTMessageFile.groupSenderPubkey from 36); 41: +OCTNgcKeyValue table (audit#2 finding 1 — new CLASS, no existing row touched); 40: +OCTMessageAbstract.sortTimestamp (#H5 stable cross-device chat order) w/ backfill; 39: +edited/editedTimestamp/editPending (#208); 38: +OCTMessageFile.fileIdHex
+static const uint64_t kCurrentSchemeVersion = 46; // 46: +OCTGroupMember table (inbox #50, 29.11.2026 the members of a group by key over a start — new CLASS, no existing row rewritten; seeded from the OCTGroupPeer rows with a key); 45: +OCTMessageFile.replyHeader (28.11.2026 a file sent as a reply keeps it; additive, nil on existing files, nothing to rewrite); 44: +OCTMessageFile.transferredBytes (0.2.57 transfers that resume after the connection comes back; additive, 0 on existing files, nothing to rewrite); 43: +OCTFriend.seenWatermark/seenReportedDateInterval/seenPendingPacket (0.2.57 read receipts; additive, 0 and nil on existing friends, nothing to rewrite); 42: +OCTMessageText.groupSenderPubkey (nullable string, additive — the author a signature is checked against, mirroring OCTMessageFile.groupSenderPubkey from 36); 41: +OCTNgcKeyValue table (audit#2 finding 1 — new CLASS, no existing row touched); 40: +OCTMessageAbstract.sortTimestamp (#H5 stable cross-device chat order) w/ backfill; 39: +edited/editedTimestamp/editPending (#208); 38: +OCTMessageFile.fileIdHex
 static NSString *kSettingsStorageObjectPrimaryKey = @"kSettingsStorageObjectPrimaryKey";
 /// KHANDAQ (inbox #10, 27.11): the OCTNgcKeyValue row of a chat's removed messages that replies may quote.
 static NSString *const kOCTDeletedReplyTargetsKeyPrefix = @"kq_reply_deleted:";
@@ -936,6 +937,140 @@ static const NSUInteger kOCTDeletedReplyTargetsPerChat = 500;
     });
 }
 
+#pragma mark - Group members known by key (inbox #50)
+
+- (RLMResults *)groupMembersForChatUniqueIdentifier:(NSString *)chatUniqueIdentifier
+{
+    NSAssert(chatUniqueIdentifier.length > 0, @"Chat unique identifier should be non-empty.");
+    __block RLMResults *members = nil;
+
+    dispatch_sync(self.queue, ^{
+        members = [OCTGroupMember objectsInRealm:self.realm where:@"chatUniqueIdentifier == %@", chatUniqueIdentifier];
+    });
+
+    return members;
+}
+
+- (NSString *)groupMemberIdentifierForChatUniqueIdentifier:(NSString *)chatUniqueIdentifier publicKeyHex:(NSString *)publicKeyHex
+{
+    return [NSString stringWithFormat:@"%@:%@", chatUniqueIdentifier, publicKeyHex.lowercaseString];
+}
+
+- (void)rememberGroupMembers:(NSArray<NSDictionary *> *)members forChat:(OCTChat *)chat at:(NSTimeInterval)dateInterval
+{
+    NSParameterAssert(chat);
+    NSAssert(chat.isGroup, @"Chat must be a group chat.");
+
+    NSString *chatUniqueIdentifier = chat.uniqueIdentifier;
+
+    if (members.count == 0 || chatUniqueIdentifier.length == 0) {
+        return;
+    }
+
+    dispatch_sync(self.queue, ^{
+        BOOL writing = NO;
+
+        for (NSDictionary *entry in members) {
+            NSString *publicKeyHex = [entry[@"publicKeyHex"] lowercaseString];
+
+            if (publicKeyHex.length != 64) {
+                continue;
+            }
+
+            NSString *uniqueIdentifier = [self groupMemberIdentifierForChatUniqueIdentifier:chatUniqueIdentifier
+                                                                               publicKeyHex:publicKeyHex];
+            OCTGroupMember *member = [OCTGroupMember objectInRealm:self.realm forPrimaryKey:uniqueIdentifier];
+            NSString *name = entry[@"name"];
+            NSNumber *role = entry[@"role"];
+            const BOOL online = [entry[@"online"] boolValue];
+            // A name of now; a role toxcore gave; seen online, to the minute: the dossier says how long ago in minutes.
+            const BOOL renamed = name.length > 0 && ! [member.name isEqualToString:name];
+            const BOOL roleChanged = member != nil && role != nil && member.role != role.intValue;
+            const BOOL seen = online && dateInterval - member.lastSeenDateInterval >= 60.0;
+
+            if (member && ! renamed && ! roleChanged && ! seen) {
+                continue;
+            }
+
+            if (! writing) {
+                [self.realm beginWriteTransaction];
+                writing = YES;
+            }
+
+            if (! member) {
+                member = [OCTGroupMember new];
+                member.uniqueIdentifier = uniqueIdentifier;
+                member.chatUniqueIdentifier = chatUniqueIdentifier;
+                member.publicKeyHex = publicKeyHex;
+                member.role = role != nil ? role.intValue : (int32_t)OCTToxGroupRoleUser;
+                [self.realm addObject:member];
+            }
+
+            if (renamed) {
+                member.name = name;
+            }
+
+            if (roleChanged) {
+                member.role = role.intValue;
+            }
+
+            if (seen) {
+                member.lastSeenDateInterval = dateInterval;
+            }
+        }
+
+        if (writing) {
+            [self.realm commitWriteTransaction];
+        }
+    });
+}
+
+- (void)noteGroupMemberSeenWithPublicKeyHex:(NSString *)publicKeyHex forChat:(OCTChat *)chat at:(NSTimeInterval)dateInterval
+{
+    NSParameterAssert(chat);
+
+    if (publicKeyHex.length != 64 || chat.uniqueIdentifier.length == 0) {
+        return;
+    }
+
+    NSString *uniqueIdentifier = [self groupMemberIdentifierForChatUniqueIdentifier:chat.uniqueIdentifier publicKeyHex:publicKeyHex];
+
+    dispatch_sync(self.queue, ^{
+        OCTGroupMember *member = [OCTGroupMember objectInRealm:self.realm forPrimaryKey:uniqueIdentifier];
+
+        if (! member || member.lastSeenDateInterval >= dateInterval) {
+            return;
+        }
+
+        [self.realm beginWriteTransaction];
+        member.lastSeenDateInterval = dateInterval;
+        [self.realm commitWriteTransaction];
+    });
+}
+
+- (void)forgetGroupMemberWithPublicKeyHex:(NSString *)publicKeyHex forChat:(OCTChat *)chat
+{
+    NSParameterAssert(chat);
+
+    if (publicKeyHex.length != 64 || chat.uniqueIdentifier.length == 0) {
+        return;
+    }
+
+    NSString *uniqueIdentifier = [self groupMemberIdentifierForChatUniqueIdentifier:chat.uniqueIdentifier publicKeyHex:publicKeyHex];
+
+    dispatch_sync(self.queue, ^{
+        OCTGroupMember *member = [OCTGroupMember objectInRealm:self.realm forPrimaryKey:uniqueIdentifier];
+
+        if (! member) {
+            return;
+        }
+
+        [self.realm beginWriteTransaction];
+        [self.realm deleteObject:member];
+        [self.realm commitWriteTransaction];
+    });
+}
+
 - (void)updateGroupPeerCount:(int32_t)peerCount forChat:(OCTChat *)chat
 {
     NSParameterAssert(chat);
@@ -1053,6 +1188,11 @@ static const NSUInteger kOCTDeletedReplyTargetsPerChat = 500;
         }
         [self removeMessagesWithSubmessages:messages];
         if (removeChat) {
+            // KHANDAQ (inbox #50): the members known in a group you left or removed go with it.
+            if (chat.isGroup) {
+                [self.realm deleteObjects:[OCTGroupMember objectsInRealm:self.realm
+                                                                   where:@"chatUniqueIdentifier == %@", chat.uniqueIdentifier]];
+            }
             [self.realm deleteObject:chat];
         }
         else {
@@ -2405,6 +2545,10 @@ NSString *OCTGroupFileBaseName(NSString *fileName)
                    [self doMigrationVersion40:migration];
                }
 
+               if (oldSchemaVersion < 46) {
+                   [self doMigrationVersion46:migration];
+               }
+
                // 41 adds the OCTNgcKeyValue table (audit #2 finding 1). Adding a CLASS is purely
                // additive: Realm creates an empty table and no existing object is read, rewritten
                // or enumerated, so there is deliberately nothing to do here. Left explicit rather
@@ -2424,7 +2568,79 @@ NSString *OCTGroupFileBaseName(NSString *fileName)
                // KHANDAQ (28.11.2026): 45 adds OCTMessageFile.replyHeader, the reply a voice note, a photo or any
                // file was sent as (packets 191 and 0x45). nil on every existing file is right: none of them was
                // sent as a reply, so nothing is read or rewritten here either.
+
+               // KHANDAQ (inbox #50, 29.11.2026): 46 adds the OCTGroupMember table, a new class as in 41: no
+               // existing row is rewritten. It starts with what each group listed when the profile was last open
+               // (doMigrationVersion46:), so the first start after the update shows those members too.
     };
+}
+
+// KHANDAQ (inbox #50, 29.11.2026): the members known by key, from the OCTGroupPeer rows with a key of the groups the
+// profile has: the members toxcore listed at the last refresh before the update. Not you (peer 0 of every group:
+// toxcore numbers you first), not a row of a removed chat, one per key and group. A profile whose rows have no keys
+// yet starts empty, and the members are known as they come.
++ (void)doMigrationVersion46:(RLMMigration *)migration
+{
+    RLMObjectSchema *oldChat = migration.oldSchema[OCTChat.className];
+    RLMObjectSchema *oldPeer = migration.oldSchema[OCTGroupPeer.className];
+
+    if (! oldChat[@"isGroup"] || ! oldPeer[@"chatUniqueIdentifier"] || ! oldPeer[@"peerId"] || ! oldPeer[@"peerPublicKeyHex"]) {
+        return;
+    }
+
+    const BOOL hasName = oldPeer[@"peerName"] != nil;
+    const BOOL hasRole = oldPeer[@"peerRole"] != nil;
+    const BOOL hasLastSeen = oldPeer[@"peerLastSeenDateInterval"] != nil;
+    NSMutableSet<NSString *> *groups = [NSMutableSet set];
+
+    [migration enumerateObjects:OCTChat.className block:^(RLMObject *oldObject, RLMObject *newObject) {
+        NSString *uniqueIdentifier = oldObject[@"uniqueIdentifier"];
+
+        if ([oldObject[@"isGroup"] boolValue] && uniqueIdentifier.length > 0) {
+            [groups addObject:uniqueIdentifier];
+        }
+    }];
+
+    NSMutableSet<NSString *> *seeded = [NSMutableSet set];
+
+    [migration enumerateObjects:OCTGroupPeer.className block:^(RLMObject *oldObject, RLMObject *newObject) {
+        NSString *chatUniqueIdentifier = oldObject[@"chatUniqueIdentifier"];
+        NSString *publicKeyHex = [oldObject[@"peerPublicKeyHex"] lowercaseString];
+
+        if ([oldObject[@"peerId"] intValue] == 0 || publicKeyHex.length != 64 || ! [groups containsObject:chatUniqueIdentifier]) {
+            return;
+        }
+
+        NSString *uniqueIdentifier = [NSString stringWithFormat:@"%@:%@", chatUniqueIdentifier, publicKeyHex];
+
+        if ([seeded containsObject:uniqueIdentifier]) {
+            return;
+        }
+
+        [seeded addObject:uniqueIdentifier];
+
+        NSString *name = hasName ? oldObject[@"peerName"] : nil;
+
+        // Not the stand-in OCTTox gives a peer without a name ("Peer 7"): that number is not theirs once they are
+        // offline.
+        if ([name isEqualToString:[NSString stringWithFormat:@"Peer %d", [oldObject[@"peerId"] intValue]]]) {
+            name = nil;
+        }
+
+        NSMutableDictionary *value = [NSMutableDictionary dictionaryWithDictionary:@{
+            @"uniqueIdentifier" : uniqueIdentifier,
+            @"chatUniqueIdentifier" : chatUniqueIdentifier,
+            @"publicKeyHex" : publicKeyHex,
+            @"role" : hasRole ? oldObject[@"peerRole"] : @(OCTToxGroupRoleUser),
+            @"lastSeenDateInterval" : hasLastSeen ? oldObject[@"peerLastSeenDateInterval"] : @0,
+        }];
+
+        if (name.length > 0) {
+            value[@"name"] = name;
+        }
+
+        [migration createObject:OCTGroupMember.className withValue:value];
+    }];
 }
 
 // KHANDAQ (#H5): backfill sortTimestamp for existing rows. For old rows dateInterval was the local

@@ -149,6 +149,12 @@
     NS_SWIFT_NAME(syncPacket(for:groupNumber:));
 // Tester 21.11 (8256/8261): the history sync of a group, handed a member's packet as toxcore hands it over.
 - (void)handleIncomingPrivatePacketWithGroupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId data:(NSData *)data;
+// 29.11.2026 (inbox #65): the blocks the sync was made with (OCTNgcGroupHistSync.m), so a test can put the author of a
+// relayed text among the members and see the receipts that leave for the text.
+@property (nonatomic, copy, nullable) BOOL (^sendPrivatePacketBlock)(uint32_t groupNumber, uint32_t peerId, NSData *_Nonnull packet, NSError *_Nullable *_Nullable error);
+@property (nonatomic, copy, nullable) uint32_t (^peerIdForPublicKeyBlock)(uint32_t groupNumber, NSString *_Nullable publicKeyHex);
+@property (nonatomic, copy, nullable) BOOL (^isBlockedPeerBlock)(uint32_t groupNumber, uint32_t peerId);
+@property (nonatomic, copy, nullable) void (^deliveryReceiptBlock)(OCTChat *_Nullable chat, uint32_t messageId, uint32_t peerId);
 @end
 
 // 29.11.2026 (owner: the files sent from the desktop did not reach the phones of a group): the receiver of the group
@@ -164,6 +170,50 @@
                                      peerId:(uint32_t)peerId
                            peerPublicKeyHex:(nullable NSString *)peerPublicKeyHex
                                        data:(nonnull NSData *)data;
+@end
+
+// 29.11.2026 (inbox #65): what the device believes about the signing key of a member of a group, as the directory of
+// keys stores it (OCTNgcHskDirectory.h), so a test can make the author of a relayed text one whose key is fresh.
+// objcTox is unchanged by these declarations.
+@interface OCTNgcHskRecord : NSObject
+- (instancetype)initWithHskPub:(NSData *)hskPub firstSeenMs:(uint64_t)firstSeenMs lastSeenMs:(uint64_t)lastSeenMs;
+@end
+
+@interface OCTNgcHskDirectory : NSObject
++ (NSString *)rowKeyWithGroupId:(NSString *)groupId peerGroupPubHex:(NSString *)peerGroupPubHex
+    NS_SWIFT_NAME(rowKey(groupId:peerGroupPubHex:));
++ (NSString *)encodeRecord:(OCTNgcHskRecord *)record NS_SWIFT_NAME(encodeRecord(_:));
+@end
+
+// 29.11.2026 (inbox #65): the device of a member, which mints their signing key for a group (OCTNgcHskStore.h) and
+// signs their own history rows with it (OCTNgcSignedHistory.h), so a test can be the author whose signed copy proves
+// the row another member relayed. objcTox is unchanged by these declarations.
+@interface OCTNgcHskStore : NSObject
++ (BOOL)ensureKeypairForGroup:(nullable NSString *)groupId
+                currentToxPub:(nullable NSString *)currentToxPubHex
+                     getBlock:(NSString *_Nullable (^_Nonnull)(NSString *_Nonnull key))getBlock
+                     setBlock:(BOOL (^_Nonnull)(NSString *_Nonnull key, NSString *_Nonnull value))setBlock
+                       outPub:(NSData *_Nullable *_Nonnull)outPub
+                       outSec:(NSData *_Nullable *_Nonnull)outSec
+    NS_SWIFT_NAME(ensureKeypair(groupId:ownerToxPub:get:set:pub:sec:));
+@end
+
+@interface OCTNgcSignedHistory : NSObject
+- (nonnull instancetype)initWithSendPrivateBlock:(BOOL (^_Nonnull)(uint32_t groupNumber, uint32_t peerId, NSData *_Nonnull packet))sendPrivateBlock
+                                    groupIdBlock:(NSString *_Nullable (^_Nonnull)(uint32_t groupNumber))groupIdBlock
+                               selfGroupPubBlock:(NSString *_Nullable (^_Nonnull)(uint32_t groupNumber))selfGroupPubBlock
+                                 selfToxPubBlock:(NSString *_Nullable (^_Nonnull)(void))selfToxPubBlock
+                                   getValueBlock:(NSString *_Nullable (^_Nonnull)(NSString *_Nonnull key))getValueBlock
+                                   setValueBlock:(BOOL (^_Nonnull)(NSString *_Nonnull key, NSString *_Nonnull value))setValueBlock
+    NS_SWIFT_NAME(init(sendPrivate:groupId:selfGroupPub:selfToxPub:getValue:setValue:));
+- (BOOL)prepareKeyForGroupNumber:(uint32_t)groupNumber NS_SWIFT_NAME(prepareKey(groupNumber:));
+- (nullable NSData *)buildSignedTextForGroupNumber:(uint32_t)groupNumber
+                                      authorPubHex:(nullable NSString *)authorPubHex
+                                         messageId:(uint32_t)messageId
+                                         timestamp:(uint64_t)timestampSeconds
+                                          peerName:(nullable NSString *)peerName
+                                              text:(nullable NSString *)text
+    NS_SWIFT_NAME(signedText(groupNumber:authorPubHex:messageId:timestamp:peerName:text:));
 @end
 
 // 26.11.2026 (DESIGN-group-contacts-private-mentions.md): the offers of the member-to-contact exchange, which the

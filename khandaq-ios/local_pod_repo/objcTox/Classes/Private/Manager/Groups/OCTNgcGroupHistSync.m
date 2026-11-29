@@ -810,6 +810,19 @@ static const NSUInteger kOCTNgcHistBudgetMaxBytesPerGroupPerSession = 8 * 1024 *
     //
     // With signedHistory nil the behaviour is byte-for-byte what it was, so the whole rule stays
     // behind the single wiring point in OCTSubmanagerGroupsImpl.
+    //
+    // KHANDAQ (inbox #65, 29.11.2026): keep the row, withhold the name, as a 0x03 file record has
+    // since the internal audit of 2026-08-22. Only an author signs its own rows, so the copy any
+    // other member relays is unsigned, and refusing it lost the text for good for every author with
+    // a fresh key: the signed copy comes only from the author's own peer, while both of us are in the
+    // group within the 200 minutes a record lives. A member who had been away saw a reply quoting a
+    // message that never reached them. The forgery K-01 is about, a third party claiming somebody
+    // else's authorship, is answered where the row is rendered, as for files: a rejected row never
+    // renders as its claimed author (OCTNgcHistoryDowngradeRendersAsClaimedAuthor, and iOS passes
+    // syncerIsAuthor:NO), so it shows as of an author not confirmed until the author's signed copy
+    // proves it (the verdict refresh). What the gate kept from such a row it still keeps: neither
+    // the dedup's receipt nor the insert's goes out for a row nobody proved.
+    BOOL unproved = NO;
     if (self.signedHistory) {
         OCTNgcDowngradeDecision decision = [self.signedHistory downgradeDecisionForGroupNumber:groupNumber
                                                                                   authorPubHex:senderPubkeyHex
@@ -817,9 +830,9 @@ static const NSUInteger kOCTNgcHistBudgetMaxBytesPerGroupPerSession = 8 * 1024 *
                                                                                      timestamp:(uint64_t)timestamp
                                                                                           text:text];
         if (decision == OCTNgcDowngradeDecisionReject) {
-            OCTLogInfo(@"histSync: refusing unsigned history for an author that signs, group %u msgid %u",
-                       groupNumber, messageId);
-            return;
+            OCTLogInfo(@"histSync: unsigned history for an author that signs will not be attributed, "
+                       @"group %u msgid %u", groupNumber, messageId);
+            unproved = YES;
         }
     }
 
@@ -836,7 +849,7 @@ static const NSUInteger kOCTNgcHistBudgetMaxBytesPerGroupPerSession = 8 * 1024 *
     }
 
     if (self.messageExistsBlock(chat, messageId, senderPeerId, senderPubkeyHex, peerName, text, (NSTimeInterval)timestamp)) {
-        if (self.deliveryReceiptBlock) {
+        if (self.deliveryReceiptBlock && ! unproved) {
             self.deliveryReceiptBlock(chat, messageId, peerId);
         }
         return;
@@ -856,7 +869,7 @@ static const NSUInteger kOCTNgcHistBudgetMaxBytesPerGroupPerSession = 8 * 1024 *
                                   (NSTimeInterval)timestamp);
     [self budgetRecordGroupNumber:groupNumber bytes:text.length];
 
-    if (senderPeerId > 0) {
+    if (senderPeerId > 0 && ! unproved) {
         [self sendDeliveryReceiptWithGroupNumber:groupNumber peerId:senderPeerId messageId:messageId];
     }
 }

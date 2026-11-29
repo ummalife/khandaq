@@ -1,0 +1,365 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import XCTest
+@testable import Antidote
+
+/**
+ A text another member relays for an author who signs their history is kept, without the author's name (inbox #65,
+ 29.11). Only an author signs its own rows, so the copy every other member serves is unsigned, and the anti-downgrade
+ gate (audit K-01) refused it for every author whose signing key this device had seen in the last day: a member who
+ had been away saw a reply quoting a message that never reached them. The row is now kept as a file record is, and it
+ names nobody until the author's own signed copy proves it. What the gate held back for it stays held back: it gets no
+ receipt, a private message served as history stays private, and the budget of the sync takes it as any other row.
+ */
+final class GroupRelayedHistoryTests: XCTestCase {
+    // Keys, 64 hex digits each (named so that gitleaks does not take them for secrets).
+    private let authorKey = String(repeating: "A07A", count: 16)
+    private let authorSigningKey = String(repeating: "5161", count: 16)
+    /// The member that serves the history (any peer but us: our own peer id is 0).
+    private let relayPeer: UInt32 = 7
+    /// The author's own peer, when a test has them in the group.
+    private let authorPeer: UInt32 = 9
+
+    private var bed: GroupTestBed?
+
+    override func tearDown() {
+        bed?.remove()
+        bed = nil
+        super.tearDown()
+    }
+
+    func testATextRelayedForAnAuthorWhoSignsIsKeptWithoutTheirName() throws {
+        let bed = try makeBed()
+        try learnSigningKey(of: authorKey, in: bed)
+        let sent = UInt32(Date().timeIntervalSince1970 - 600)
+        let packet = historyPacket(id: 91, author: authorKey, at: sent, name: "Author", text: "Or a gathering?")
+
+        serve(packet, to: bed)
+
+        let row = try XCTUnwrap(rows(in: bed).first, "the relayed text was refused: the member sees only a reply quoting it")
+        XCTAssertEqual(texts(in: bed), ["Or a gathering?"])
+        XCTAssertTrue(row.groupHistorySync)
+        XCTAssertFalse(bed.groups.isGroupMessageAttributable(row, in: bed.chat),
+                       "a text nobody proved is shown under the name of a member who signs")
+
+        // Served again by another member, it is the same row.
+        serve(packet, to: bed)
+        XCTAssertEqual(texts(in: bed), ["Or a gathering?"])
+    }
+
+    /// As before: an author who never announced a signing key keeps their name on a relayed text.
+    func testATextRelayedForAnAuthorWhoDoesNotSignKeepsTheirName() throws {
+        let bed = try makeBed()
+        let sent = UInt32(Date().timeIntervalSince1970 - 600)
+
+        serve(historyPacket(id: 92, author: authorKey, at: sent, name: "Author", text: "Salam"), to: bed)
+
+        let row = try XCTUnwrap(rows(in: bed).first, "the relayed text was not stored")
+        XCTAssertTrue(bed.groups.isGroupMessageAttributable(row, in: bed.chat))
+    }
+
+    /// No receipt leaves for a text nobody proved, the author in the group: neither the one the insert sends them nor
+    /// the one the dedup records for the member who serves the text again. The gate held both back.
+    func testATextNobodyProvedGetsNoReceipt() throws {
+        let bed = try makeBed()
+        try learnSigningKey(of: authorKey, in: bed)
+        let sentReceipt = expectation(description: "a receipt to the author")
+        sentReceipt.isInverted = true
+        let receipts = try watchReceipts(in: bed, sent: sentReceipt)
+        let packet = historyPacket(id: 93, author: authorKey, at: UInt32(Date().timeIntervalSince1970 - 600), name: "Author",
+                                   text: "Tomorrow after the prayer")
+
+        serve(packet, to: bed)
+        serve(packet, to: bed)
+
+        XCTAssertEqual(texts(in: bed), ["Tomorrow after the prayer"])
+        // The insert sends its receipt from the queue of the sync, 200 ms later.
+        wait(for: [sentReceipt], timeout: 1)
+        XCTAssertEqual(receipts.sent, [], "a receipt left for a text nobody proved")
+        XCTAssertEqual(receipts.recorded, [], "the dedup recorded a receipt for a text nobody proved")
+    }
+
+    /// The control of the test above: for an author who does not sign, both receipts leave as they always did.
+    func testATextOfAnAuthorWhoDoesNotSignGetsItsReceipts() throws {
+        let bed = try makeBed()
+        let sentReceipt = expectation(description: "a receipt to the author")
+        let receipts = try watchReceipts(in: bed, sent: sentReceipt)
+        let packet = historyPacket(id: 94, author: authorKey, at: UInt32(Date().timeIntervalSince1970 - 600), name: "Author",
+                                   text: "Tomorrow after the prayer")
+
+        serve(packet, to: bed)
+        serve(packet, to: bed)
+
+        wait(for: [sentReceipt], timeout: 5)
+        XCTAssertEqual(receipts.sent, ["message 94 to peer \(authorPeer)"])
+        XCTAssertEqual(receipts.recorded, ["message 94 from peer \(relayPeer)"])
+    }
+
+    /// P0 (#313): a private message of an author who signs, served to us as history by a client that serves private
+    /// rows (iOS before 0.2.40 did), is that private message. The gate refused the copy before the dedup looked for its
+    /// private twin; a row kept now passes that check first, or its Reply and Quote would send the words to everyone.
+    func testAPrivateMessageOfAnAuthorWhoSignsServedAsHistoryIsNotStoredAsAPublicOne() throws {
+        let bed = try makeBed()
+        try learnSigningKey(of: authorKey, in: bed)
+        let sent = UInt32(Date().timeIntervalSince1970 - 600)
+        try storePrivate("Only for you", from: authorKey, at: TimeInterval(sent), in: bed)
+
+        serve(historyPacket(id: 95, author: authorKey, at: sent, name: "Author", text: "Only for you"), to: bed)
+        XCTAssertEqual(publicTexts(in: bed), [], "a private message was stored as a message of the group")
+
+        // The author's other words are a message of the group, kept without their name as above.
+        serve(historyPacket(id: 96, author: authorKey, at: sent + 20, name: "Author", text: "Salam"), to: bed)
+        XCTAssertEqual(publicTexts(in: bed), ["Salam"])
+    }
+
+    /// The author's own signed copy, when they are back, proves the row: it is theirs by name again, the chat is told to
+    /// draw it again (the verdict refresh), and the unsigned copy the author serves beside it makes no second row.
+    func testTheAuthorsSignedCopyGivesTheRowTheirNameAndNoSecondRow() throws {
+        let bed = try makeBed()
+        let author = try signingAuthor(in: bed)
+        let sent = UInt32(Date().timeIntervalSince1970 - 600)
+        let text = "Or a gathering?"
+        let unsigned = historyPacket(id: 97, author: authorKey, at: sent, name: "Author", text: text)
+
+        serve(unsigned, to: bed)
+        let relayed = try XCTUnwrap(rows(in: bed).first, "the relayed text was refused")
+        XCTAssertFalse(bed.groups.isGroupMessageAttributable(relayed, in: bed.chat))
+
+        let redrawn = expectation(forNotification: Notification.Name("kOCTNgcSignedHistoryVerdictStoredNotification"), object: nil)
+        let signed = try XCTUnwrap(author.signedText(groupNumber: bed.group, authorPubHex: authorKey, messageId: 97,
+                                                     timestamp: UInt64(sent), peerName: "Author", text: text),
+                                   "the author's device signed nothing")
+        serve(signed, from: authorPeer, to: bed)
+        serve(unsigned, from: authorPeer, to: bed)
+        wait(for: [redrawn], timeout: 5)
+
+        XCTAssertEqual(texts(in: bed), [text], "the author's copy made a second row")
+        let proved = try XCTUnwrap(rows(in: bed).first)
+        XCTAssertTrue(bed.groups.isGroupMessageAttributable(proved, in: bed.chat), "the author's signed copy did not prove the row")
+    }
+
+    /// The budget of the sync, 8 MB of text a group in a run (kOCTNgcHistBudgetMaxBytesPerGroupPerSession), takes these
+    /// rows as it takes any other: a member who serves rows for an author who signs runs out of room as anyone does.
+    func testTheBudgetOfTheSyncTakesTheRowsNobodyProved() throws {
+        let bed = try makeBed()
+        try learnSigningKey(of: authorKey, in: bed)
+        let filler = String(repeating: "x", count: 36_000)
+        let rowLength = 5 + filler.count
+        let fit = 8 * 1024 * 1024 / rowLength
+        let start = UInt32(Date().timeIntervalSince1970 - 3_600)
+
+        for index in 0..<(fit + 6) {
+            // Each text its own, so that no dedup takes it for another.
+            let text = String(10_000 + index) + filler
+            serve(historyPacket(id: 1_000 + UInt32(index), author: authorKey, at: start + UInt32(index), name: "Author", text: text),
+                  to: bed)
+        }
+
+        XCTAssertEqual(rows(in: bed).count, fit, "the rows nobody proved are not taken by the budget of the sync")
+    }
+
+    // MARK: - Helpers
+
+    private func makeBed() throws -> GroupTestBed {
+        let bed = try GroupTestBed(peerName: "Member")
+        self.bed = bed
+        return bed
+    }
+
+    /// The author announced a signing key in this group a moment ago, as the directory of keys keeps it
+    /// (OCTNgcHskDirectory): their key is fresh, so an unsigned copy of their text cannot be theirs for sure.
+    private func learnSigningKey(of author: String, signingKey: Data? = nil, in bed: GroupTestBed) throws {
+        let recordClass = try GroupTestBed.appClass("OCTNgcHskRecord", as: OCTNgcHskRecord.Type.self)
+        let directoryClass = try GroupTestBed.appClass("OCTNgcHskDirectory", as: OCTNgcHskDirectory.Type.self)
+        let now = UInt64(Date().timeIntervalSince1970 * 1000)
+        let record = recordClass.init(hskPub: signingKey ?? Data(hexBytes(authorSigningKey)), firstSeenMs: now - 60_000,
+                                      lastSeenMs: now - 1_000)
+        let groupId = try bed.tox.groupChatIdHex(forGroupNumber: bed.group)
+        let key = try XCTUnwrap(directoryClass.rowKey(groupId: groupId, peerGroupPubHex: author))
+        let value = try XCTUnwrap(directoryClass.encodeRecord(record))
+        XCTAssertTrue(bed.realmManager.setNgcValue(value, forKey: key))
+    }
+
+    /// The author's own device: it mints their signing key for this group as objcTox mints ours (OCTNgcHskStore), this
+    /// device saw them announce that key a moment ago, and their device signs their rows with it (OCTNgcSignedHistory).
+    private func signingAuthor(in bed: GroupTestBed) throws -> OCTNgcSignedHistory {
+        let groupId = try bed.tox.groupChatIdHex(forGroupNumber: bed.group)
+        // The author's Tox key, which their signing key is bound to.
+        let owner = String(repeating: "0DE7", count: 16)
+        let device = DeviceRows()
+        let get: (String) -> String? = { device.rows[$0] }
+        let set: (String, String) -> Bool = { key, value in
+            device.rows[key] = value
+            return true
+        }
+
+        var pub: NSData?
+        var sec: NSData?
+        let store = try GroupTestBed.appClass("OCTNgcHskStore", as: OCTNgcHskStore.Type.self)
+        XCTAssertTrue(store.ensureKeypair(groupId: groupId, ownerToxPub: owner, get: get, set: set, pub: &pub, sec: &sec),
+                      "the author's device minted no signing key")
+        let signingKey = try XCTUnwrap(pub, "the author's device minted no signing key") as Data
+        try learnSigningKey(of: authorKey, signingKey: signingKey, in: bed)
+
+        let author = authorKey
+        let signerClass = try GroupTestBed.appClass("OCTNgcSignedHistory", as: OCTNgcSignedHistory.Type.self)
+        let signer = signerClass.init(sendPrivate: { _, _, _ in true },
+                                      groupId: { _ in groupId },
+                                      selfGroupPub: { _ in author },
+                                      selfToxPub: { owner },
+                                      getValue: get,
+                                      setValue: set)
+        XCTAssertTrue(signer.prepareKey(groupNumber: bed.group), "the author's device has no signing key")
+        return signer
+    }
+
+    /// Puts the author in the group as `authorPeer` and gives the receipts of the sync to the test instead of toxcore:
+    /// the one the insert sends the author (packet 0x04) fulfils `sent`.
+    private func watchReceipts(in bed: GroupTestBed, sent: XCTestExpectation) throws -> Receipts {
+        bed.impl.setupHistSyncIfNeeded()
+        let histSync = try XCTUnwrap(bed.impl.histSync)
+        let receipts = Receipts()
+        let author = authorKey
+        let authorPeer = self.authorPeer
+        sent.assertForOverFulfill = false
+
+        histSync.peerIdForPublicKeyBlock = { _, key in
+            return key?.caseInsensitiveCompare(author) == .orderedSame ? authorPeer : 0
+        }
+        // toxcore has no such member, and the sync refuses the observer it names one it does not know.
+        histSync.isBlockedPeerBlock = { _, _ in
+            return false
+        }
+        histSync.sendPrivatePacketBlock = { _, peer, packet, _ in
+            let bytes = [UInt8](packet)
+            if bytes.count == 12, bytes[7] == 0x04 {
+                let messageId = UInt32(bytes[8]) << 24 | UInt32(bytes[9]) << 16 | UInt32(bytes[10]) << 8 | UInt32(bytes[11])
+                receipts.note(sent: "message \(messageId) to peer \(peer)")
+                sent.fulfill()
+            }
+            return true
+        }
+        histSync.deliveryReceiptBlock = { _, messageId, peer in
+            receipts.note(recorded: "message \(messageId) from peer \(peer)")
+        }
+        return receipts
+    }
+
+    /// A private message the author sent us, as objcTox keeps one: their number on the row, their key in lower case.
+    private func storePrivate(_ text: String, from author: String, at time: TimeInterval, in bed: GroupTestBed) throws {
+        let body = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        body.text = text
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = bed.chat.uniqueIdentifier
+        message.dateInterval = time
+        message.sortTimestamp = time
+        message.groupPrivateMessage = true
+        message.groupSenderPeerId = 5
+        message.groupPrivatePeerId = 5
+        message.groupPrivatePeerPubkey = author.lowercased()
+        message.messageText = body
+        bed.realmManager.add(message)
+    }
+
+    /// A message of the history sync (OCTNgcGroupHistSync, type 0x02): magic, layer 1, type 2, the message id, the
+    /// author's key, the time it was sent, the author's name in 25 bytes, the text.
+    private func historyPacket(id: UInt32, author: String, at time: UInt32, name: String, text: String) -> Data {
+        var bytes: [UInt8] = [0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x02]
+        bytes += bigEndian(id)
+        bytes += hexBytes(author)
+        bytes += bigEndian(time)
+        let nameBytes = Array(name.utf8.prefix(25))
+        bytes += nameBytes + [UInt8](repeating: 0, count: 25 - nameBytes.count)
+        bytes += Array(text.utf8)
+        return Data(bytes)
+    }
+
+    /// To the history sync the submanager sets up, as the private packet of a member (the relay when `peer` is nil).
+    private func serve(_ packet: Data, from peer: UInt32? = nil, to bed: GroupTestBed) {
+        bed.impl.setupHistSyncIfNeeded()
+        bed.impl.histSync.handleIncomingPrivatePacket(withGroupNumber: bed.group, peerId: peer ?? relayPeer, data: packet)
+    }
+
+    /// The messages of the group's chat, system lines left out; objects of the app's classes, read through the
+    /// declared interface.
+    private func rows(in bed: GroupTestBed) -> [OCTMessageAbstract] {
+        guard let messageClass = NSClassFromString("OCTMessageAbstract") else {
+            XCTFail("no OCTMessageAbstract")
+            return []
+        }
+        guard let results = bed.realmManager.objects(with: messageClass,
+                                                     predicate: NSPredicate(format: "chatUniqueIdentifier == %@ AND groupSystemMessage == NO",
+                                                                            bed.chat.uniqueIdentifier)) else {
+            XCTFail("no messages to read")
+            return []
+        }
+        return (0..<results.count).map { unsafeBitCast(results.object(at: $0) as AnyObject, to: OCTMessageAbstract.self) }
+    }
+
+    private func texts(in bed: GroupTestBed) -> [String] {
+        return rows(in: bed).map(text(of:))
+    }
+
+    /// The texts of the rows of the group, private messages left out.
+    private func publicTexts(in bed: GroupTestBed) -> [String] {
+        return rows(in: bed).filter { !$0.groupPrivateMessage }.map(text(of:))
+    }
+
+    private func text(of row: OCTMessageAbstract) -> String {
+        return (row as NSObject).value(forKeyPath: "messageText.text") as? String ?? "?"
+    }
+
+    private func bigEndian(_ value: UInt32) -> [UInt8] {
+        return [UInt8(value >> 24 & 0xFF), UInt8(value >> 16 & 0xFF), UInt8(value >> 8 & 0xFF), UInt8(value & 0xFF)]
+    }
+
+    private func hexBytes(_ hex: String) -> [UInt8] {
+        var bytes = [UInt8]()
+        var index = hex.startIndex
+        while index < hex.endIndex {
+            let next = hex.index(index, offsetBy: 2)
+            bytes.append(UInt8(hex[index..<next], radix: 16) ?? 0)
+            index = next
+        }
+        return bytes
+    }
+}
+
+/// The rows of the profile database of the author's device.
+private final class DeviceRows {
+    var rows: [String: String] = [:]
+}
+
+/// The receipts the history sync gave: those sent to the author, those the dedup recorded for the member who served a
+/// row again. Written from the queue of the sync.
+private final class Receipts {
+    private let lock = NSLock()
+    private var sentEntries: [String] = []
+    private var recordedEntries: [String] = []
+
+    var sent: [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        return sentEntries
+    }
+
+    var recorded: [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        return recordedEntries
+    }
+
+    func note(sent entry: String) {
+        lock.lock()
+        sentEntries.append(entry)
+        lock.unlock()
+    }
+
+    func note(recorded entry: String) {
+        lock.lock()
+        recordedEntries.append(entry)
+        lock.unlock()
+    }
+}

@@ -168,14 +168,17 @@ final class ChatReplyController {
         return encoded
     }
 
+    /// `withholdsAuthor`: the message is a relayed entry of a group whose author nobody confirmed (replyMeta).
     func startReply(to message: OCTMessageAbstract,
                     submanagerObjects: OCTSubmanagerObjects,
                     own: OwnAuthor,
-                    theme: Theme) {
+                    theme: Theme,
+                    withholdsAuthor: Bool = false) {
         let friend = { (uniqueIdentifier: String) in
             submanagerObjects.object(withUniqueIdentifier: uniqueIdentifier, for: .friend) as? OCTFriend
         }
-        guard let meta = ChatReplyController.replyMeta(for: message, own: own, friend: friend) else {
+        guard let meta = ChatReplyController.replyMeta(for: message, own: own, friend: friend,
+                                                       withholdsAuthor: withholdsAuthor) else {
             return
         }
 
@@ -189,10 +192,13 @@ final class ChatReplyController {
     }
 
     /// The reply to `message`: the header it puts before the text, and how the bar names the author.
-    /// `friend` finds the contact who wrote a message by the contact's unique identifier.
+    /// `friend` finds the contact who wrote a message by the contact's unique identifier. `withholdsAuthor`: the
+    /// message is a relayed entry of a group whose author nobody confirmed (isGroupMessageAttributable), which the
+    /// reply names as nobody.
     static func replyMeta(for message: OCTMessageAbstract,
                           own: OwnAuthor,
-                          friend: (String) -> OCTFriend?) -> MessageReplyHelper.ReplyMeta? {
+                          friend: (String) -> OCTFriend?,
+                          withholdsAuthor: Bool = false) -> MessageReplyHelper.ReplyMeta? {
         guard let preview = MessageReplyHelper.previewText(for: message) else {
             return nil
         }
@@ -219,8 +225,14 @@ final class ChatReplyController {
             // them in that group, as Android and the desktop name them; "" when it kept none. The tail was left out,
             // and their quotes of the reply found the message by its time only.
             meta.senderPubkeyTail = MessageReplyHelper.pubkeyTail(AirGroupTranscript.authorKey(of: message))
-            if let peerName = message.messageText?.groupPeerName ?? message.messageFile?.groupPeerName,
-               !peerName.isEmpty {
+            if withholdsAuthor {
+                // KHANDAQ (inbox #65, 29.11): the entry shows "Author not confirmed", and its reply named the author it
+                // claims: the header travels and every client shows the name it carries, so that name went out under
+                // a reply of yours. The tail stays: it only finds the quoted message.
+                meta.senderName = String(localized: "chat_reply_unknown_sender")
+            }
+            else if let peerName = message.messageText?.groupPeerName ?? message.messageFile?.groupPeerName,
+                    !peerName.isEmpty {
                 // KHANDAQ (#83): group FILE messages freeze the sender on messageFile, not messageText —
                 // without this branch replying to a received file showed the author as unknown
                 // (chat_reply_unknown_sender).

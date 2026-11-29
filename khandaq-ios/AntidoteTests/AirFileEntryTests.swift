@@ -368,6 +368,54 @@ class ChatFileEntryActivationTests: CellSnapshotTest {
         }
     }
 
+    /// KHANDAQ (inbox #65, 29.11): Accept of a file that waits for us has its tap, alone as under a file of Khandaq
+    /// Community that waits to be taken (KhandaqCommunity.shapeEntry gives it no other handle), and beside Decline.
+    /// The report: a file of an author not confirmed was not taken by Accept; the tap of the row took its touch, as it
+    /// took those of #59 and #60.
+    func testAcceptOfAFileThatWaitsHasItsTap() throws {
+        for withDecline in [false, true] {
+            var performed: [String] = []
+            let model = fileEntry(ChatIncomingFileCellModel(), state: .waitingConfirmation, name: "photo.jpg", bytes: 10_240,
+                                  uti: "public.jpeg")
+            model.startLoadingHandle = {
+                performed.append("accept")
+            }
+            model.cancelHandle = nil
+            if withDecline {
+                model.cancelHandle = {
+                    performed.append("decline")
+                }
+            }
+            model.pauseOrResumeHandle = nil
+            model.retryHandle = nil
+            model.openHandle = nil
+            let cell = ChatIncomingFileCell()
+            cell.setupWithTheme(theme, model: model)
+            layoutAsTheLogDoes(cell)
+            let shape = withDecline ? "with Decline" : "alone"
+            XCTAssertFalse(cell.fileRow.isHidden, "\(shape): the file shows no row")
+
+            let rowTap = try XCTUnwrap((cell.fileRow.gestureRecognizers ?? []).compactMap { $0 as? UITapGestureRecognizer }.first,
+                                       "\(shape): the row has no tap of its own")
+            let actions: [AirFileAction] = withDecline ? [.accept, .decline] : [.accept]
+            for action in actions {
+                let identifier = "air.file.\(AirFileRowView.identifier(for: action))"
+                let control = try XCTUnwrap(ChatFileEntryActivationTests.control(identifiedBy: identifier, in: cell.fileRow),
+                                            "\(shape): no \(identifier)")
+                for touched in [control] + control.subviews {
+                    XCTAssertEqual(rowTap.delegate?.gestureRecognizer?(rowTap, shouldReceive: TouchOnView(touched)), false,
+                                   "\(shape): the tap of the row takes the touch of \(identifier)")
+                }
+                control.sendActions(for: .touchUpInside)
+            }
+            if !withDecline {
+                XCTAssertNil(ChatFileEntryActivationTests.control(identifiedBy: "air.file.decline", in: cell.fileRow),
+                             "alone: Decline is offered without a way to decline")
+            }
+            XCTAssertEqual(performed, withDecline ? ["accept", "decline"] : ["accept"], "\(shape): the file is not taken")
+        }
+    }
+
     private static func control(identifiedBy identifier: String, in view: UIView) -> UIControl? {
         for subview in view.subviews {
             if let found = subview as? UIControl, found.accessibilityIdentifier == identifier {

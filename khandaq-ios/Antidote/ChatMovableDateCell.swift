@@ -831,9 +831,23 @@ enum MessageForwarder {
         controller.present(alert, animated: true, completion: nil)
     }
 
-    /// KHANDAQ (#39): the original author's display name for a "Forwarded from …" header — own
-    /// messages → "You"; group messages → the frozen group peer name; 1:1 → the friend's nickname.
+    /// KHANDAQ (#39): the original author's display name for a "Forwarded from …" header, by the chat it is in.
     private static func forwardSourceName(for message: OCTMessageAbstract, manager: OCTManager) -> String {
+        let source = manager.objects.object(withUniqueIdentifier: message.chatUniqueIdentifier, for: .chat) as? OCTChat
+        let withholds = AirGroupTranscript.withholdsAuthor(of: message, in: source, groups: manager.groups)
+        return forwardSourceName(for: message, withholdsAuthor: withholds) {
+            manager.objects.object(withUniqueIdentifier: $0, for: .friend) as? OCTFriend
+        }
+    }
+
+    /// KHANDAQ (#39): the name of a "Forwarded from …" header — own messages → "You"; group messages → the frozen
+    /// group peer name; 1:1 → the friend's nickname. KHANDAQ (inbox #65, review): a relayed entry of a group whose
+    /// author nobody confirmed (withholdsAuthor: AirGroupTranscript.withholdsAuthor) → "Unknown", as a reply to it
+    /// names them (ChatReplyController.replyMeta): the header travels, and it carried the name the entry claims
+    /// while the conversation showed "Author not confirmed".
+    static func forwardSourceName(for message: OCTMessageAbstract,
+                                  withholdsAuthor: Bool,
+                                  friend: (String) -> OCTFriend?) -> String {
         // KHANDAQ (#G2): sanitize — a stale/cross-platform peer name can arrive as the literal
         // string "(null)"/"null" (or empty), which non-empty checks let through and produced
         // "↪ Переслано от (null)". Never surface those; fall back to "Неизвестно".
@@ -846,11 +860,13 @@ enum MessageForwarder {
         if message.isOutgoing() {
             return String(localized: "chat_reply_self_name")
         }
+        if withholdsAuthor {
+            return String(localized: "chat_reply_unknown_sender")
+        }
         if let peerName = message.messageText?.groupPeerName, let name = clean(peerName) {
             return name
         }
-        if let senderId = message.senderUniqueIdentifier,
-           let friend = manager.objects.object(withUniqueIdentifier: senderId, for: .friend) as? OCTFriend {
+        if let senderId = message.senderUniqueIdentifier, let friend = friend(senderId) {
             if let nick = clean(friend.nickname) { return nick }
             if let pk = clean(friend.publicKey) { return pk }
         }

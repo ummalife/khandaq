@@ -1123,8 +1123,11 @@ extension ChatGroupController: UITableViewDataSource {
             model.message = String(format: "%.5f, %.5f", location.latitude, location.longitude)
         }
         else {
-            // KHANDAQ (#iOS forward): clean stacked/legacy forward headers at display (no-op otherwise).
-            model.message = MessageReplyHelper.normalizeForwardedHeader(body)
+            // KHANDAQ (#iOS forward): clean stacked/legacy forward headers at display (no-op otherwise). KHANDAQ (inbox
+            // #65, review): the header of an entry shown as "Author not confirmed" names nobody either.
+            model.message = MessageReplyHelper.normalizeForwardedHeader(
+                body,
+                withholdsName: AirGroupTranscript.withholdsAuthor(of: message, in: chat, groups: submanagerGroups))
         }
         model.replyMeta = deletedReplyTargets.marked(parsed.reply, of: message, in: messages)
         attachReplyQuoteHandler(to: model, of: message, messages: messages)

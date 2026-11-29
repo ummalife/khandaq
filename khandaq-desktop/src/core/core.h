@@ -100,6 +100,12 @@ public:
 
     static ToxCorePtr makeToxCore(const QByteArray& savedata, const ICoreSettings& settings,
                                   IBootstrapListGenerator& bootstrapNodes, ToxCoreErrors* err = nullptr);
+    /**
+     * KHANDAQ (29.11.2026): the routes the network of the system is known by (NetworkLook) are
+     * asked of sourceToward, on the thread of the core, in place of the system: a test sets them.
+     * Before start() only.
+     */
+    void setRoutes(NetworkLook::SourceToward sourceToward);
     const CoreAV* getAv() const;
     CoreAV* getAv();
     void setAv(CoreAV* coreAv);
@@ -688,7 +694,7 @@ private:
     void watchRestrictedNetwork(bool reached);
     /**
      * C5: whether the system has a network, and whether it is another one, by the routes toward
-     * the node list (NetworkLook); the loop is held. True when another network came.
+     * the node list as it comes (NetworkLook); the loop is held. True when another network came.
      */
     bool lookAtSystemNetwork();
     /**
@@ -719,7 +725,10 @@ private:
      * this thread (BootstrapHosts), and for nothing until it is.
      */
     QList<DhtServer> literalBootstrapNodes();
-    /** Looks a name of the node list up, with QHostInfo, for BootstrapHosts. */
+    /**
+     * Looks a name of the node list up for BootstrapHosts, with QHostInfo::fromName on a thread of
+     * its own; the end comes to onHostResolved on this thread.
+     */
     void lookUpHost(const QString& name, int round);
     void onHostResolved(const QString& name, int round, const QHostInfo& info);
     /** The relays toxcore holds a connection to now, from tox_get_all_tcp_relays. */

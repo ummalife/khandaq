@@ -156,6 +156,9 @@ private:
  *
  * - An interface that carries none of that, of a virtual machine, a container, or a VPN of other
  *   routes, changes nothing.
+ * - KHANDAQ (29.11.2026): a node of every tier is asked toward. A VPN that leaves the addresses of
+ *   Russia out of its tunnel, as split tunnels there do, routes the ru tier one way and the others
+ *   another: coming up or going down, it changes the routes toward some tiers alone.
  * - Two hotspots that hand out the same IPv4 address differ by their IPv6 prefix, or by the system
  *   going offline between them, which the core takes as another network too.
  * - A node's own address is asked, never a reserved block that a system may route nowhere.
@@ -172,16 +175,17 @@ public:
     explicit NetworkLook(SourceToward sourceToward);
 
     /**
-     * Looks again, toward the first node of the list in the order of the passes with an IP
-     * literal of each family. True when the network is another one than at the look before, none
-     * included; never at the first look.
+     * Looks again, toward the first node of every tier in the order of the passes with an IP
+     * literal of each family, at most six nodes: the sources of all those routes name the
+     * network. Only the literals of the nodes are asked toward, never a name. True when the
+     * network is another one than at the look before, none included; never at the first look.
      */
     bool look(const QList<DhtServer>& nodes);
     /** A route goes toward the list: the system has a network. */
     bool network() const;
     /**
-     * KHANDAQ (rule 7): a route goes toward the list on IPv6, and none on IPv4, as on an IPv6-only
-     * network with NAT64.
+     * KHANDAQ (rule 7): a route goes toward the list on IPv6, and toward none of the IPv4 nodes
+     * asked, of any tier, as on an IPv6-only network with NAT64.
      */
     bool ipv6Only() const;
 

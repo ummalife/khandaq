@@ -20,7 +20,10 @@
 #pragma once
 
 #include <QByteArray>
+#include <QString>
+#include <QtGlobal>
 
+#include <functional>
 #include <memory>
 
 class ICoreSettings;
@@ -29,12 +32,19 @@ struct Tox_Options;
 class ToxOptions
 {
 public:
+    /**
+     * KHANDAQ (29.11.2026): where makeToxOptions says what it makes of the proxy: Qt's log, unless
+     * a test takes the lines, whatever QT_LOGGING_RULES would let through.
+     */
+    using Log = std::function<void(QtMsgType type, const QString& line)>;
+
     ~ToxOptions();
     ToxOptions(ToxOptions&& from);
     operator Tox_Options*();
     const char* getProxyAddrData() const;
     static std::unique_ptr<ToxOptions> makeToxOptions(const QByteArray& savedata,
-                                                      const ICoreSettings& s);
+                                                      const ICoreSettings& s,
+                                                      const Log& log = Log());
     bool getIPv6Enabled() const;
     void setIPv6Enabled(bool enabled);
 

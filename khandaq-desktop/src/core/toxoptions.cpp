@@ -28,6 +28,18 @@
 #include <QByteArray>
 #include <QDebug>
 
+namespace {
+/** What makeToxOptions says of the proxy, in Qt's log. */
+void logToQt(QtMsgType type, const QString& line)
+{
+    if (type == QtWarningMsg) {
+        qWarning().noquote() << line;
+    } else {
+        qDebug().noquote() << line;
+    }
+}
+} // namespace
+
 /**
  * @brief The ToxOptions class wraps the Tox_Options struct and the matching
  *        proxy address data. This is needed to ensure both have equal lifetime and
@@ -68,8 +80,9 @@ ToxOptions::operator Tox_Options*()
  * @return ToxOptions instance initialized to create Tox instance
  */
 std::unique_ptr<ToxOptions> ToxOptions::makeToxOptions(const QByteArray& savedata,
-                                                       const ICoreSettings& s)
+                                                       const ICoreSettings& s, const Log& log)
 {
+    const Log say = log ? log : Log(&logToQt);
     Tox_Err_Options_New err;
     Tox_Options* tox_opts = tox_options_new(&err);
 
@@ -120,9 +133,10 @@ std::unique_ptr<ToxOptions> ToxOptions::makeToxOptions(const QByteArray& savedat
         const char* const proxyKind =
             proxyType == ICoreSettings::ProxyType::ptSOCKS5 ? "SOCKS5" : "HTTP";
         if (static_cast<uint32_t>(proxyAddr.length()) > tox_max_hostname_length()) {
-            qWarning() << "The address of the" << proxyKind << "proxy is too long";
+            say(QtWarningMsg, QStringLiteral("The address of the %1 proxy is too long")
+                                  .arg(QLatin1String(proxyKind)));
         } else if (!proxyAddr.isEmpty() && proxyPort > 0) {
-            qDebug() << "Using a" << proxyKind << "proxy";
+            say(QtDebugMsg, QStringLiteral("Using a %1 proxy").arg(QLatin1String(proxyKind)));
             // protection against changings in Tox_Proxy_Type enum
             if (proxyType == ICoreSettings::ProxyType::ptSOCKS5) {
                 tox_options_set_proxy_type(*toxOptions, TOX_PROXY_TYPE_SOCKS5);
@@ -134,7 +148,8 @@ std::unique_ptr<ToxOptions> ToxOptions::makeToxOptions(const QByteArray& savedat
             tox_options_set_proxy_port(*toxOptions, proxyPort);
 
             if (!forceTCP) {
-                qDebug() << "Proxy and UDP enabled. This is a security risk. Forcing TCP only.";
+                say(QtDebugMsg, QStringLiteral("Proxy and UDP enabled. This is a security risk. "
+                                               "Forcing TCP only."));
                 forceTCP = true;
             }
         }

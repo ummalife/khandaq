@@ -466,9 +466,9 @@ minutes old, in public groups only. Widening both to 24 hours is a bad idea:
 - history goes over the same TCP relays as everything else, and a filtered relay freezes after its
   first 15–20 KB (C2): a day of a busy group freezes the relays it crosses;
 - anyone with the ID can join a public group, and would read the day before it came;
-- K-01 refuses an unsigned row of an author whose key is known, and a member can sign only its own
-  rows, so most rows of a day from authors offline now would be refused or shown "Author not
-  confirmed".
+- K-01 shows an unsigned row of an author whose key is known as "Author not confirmed" (iOS #342,
+  Android 0.2.91; it was refused before), and a member can sign only its own rows, so most rows of a
+  day from authors offline now would show "Author not confirmed".
 
 Instead, members who come back catch up on what they missed, and only with rows their authors
 signed:

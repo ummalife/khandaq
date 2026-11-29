@@ -103,6 +103,37 @@ final class GroupKnownMembersTests: XCTestCase {
         XCTAssertEqual(members().map { $0.name }, shown.map { $0.name })
     }
 
+    // MARK: - The search of the dossier
+
+    /// Inbox #55: from 20 members on the dossier offers a search by name, and the members are every member the group
+    /// has. Counted by the ones toxcore lists, the field went away at 20 members, 19 online, when one went offline.
+    func testTwentyMembersKeepTheirSearchWhenOneGoesOffline() throws {
+        let others = (1...19).map { number in
+            MembersTox.Peer(peerId: UInt32(number), key: key(String(format: "%02X", 0x20 + number)),
+                            name: String(format: "Member %02d", number), role: .user, online: true)
+        }
+        let groups = try start(listing: others)
+        groups.refreshPeers(for: chat)
+        XCTAssertEqual(members().count, 20)
+        XCTAssertEqual(reach().online, 19)
+        XCTAssertTrue(AirGroupRoster.offersSearch(memberCount: members().count, offeredBefore: false))
+
+        // Member 19 times out: toxcore lists them no more.
+        drop(peerId: 19, exitType: .timeout)
+        XCTAssertEqual(members().count, 20)
+        XCTAssertEqual(reach().total, 20)
+        XCTAssertEqual(reach().online, 18)
+        XCTAssertTrue(AirGroupRoster.offersSearch(memberCount: members().count, offeredBefore: false),
+                      "the search went away with a member who went offline")
+
+        // Member 18 leaves: 19 members. The dossier that offered the search keeps it; one opened now has none.
+        impl?.handleGroupLeaveNotice(withTox: tox, groupNumber: groupNumber, peerId: 18)
+        drop(peerId: 18, exitType: .quit)
+        XCTAssertEqual(members().count, 19)
+        XCTAssertTrue(AirGroupRoster.offersSearch(memberCount: members().count, offeredBefore: true))
+        XCTAssertFalse(AirGroupRoster.offersSearch(memberCount: members().count, offeredBefore: false))
+    }
+
     // MARK: - Names and keys
 
     /// A member is the key: a new name is kept, a new peer id is the same member, and the id another member takes is

@@ -27,6 +27,8 @@ final class AirGroupDossierController: AirScrollController {
     private let membersHolder = UIStackView()
     private let membersNote = AirKit.note("")
     private var search: AirSearchField?
+    /// Whether the screen has offered the search by name (AirGroupRoster.offersSearch).
+    private var offersSearch = false
     private let muteSwitch = UISwitch()
     private let muteNote = AirKit.note("")
     private var memberRows: [AirGroupMemberRow] = []
@@ -294,7 +296,12 @@ final class AirGroupDossierController: AirScrollController {
         }
         members = loadMembers()
         countsLabel?.text = reach.headerText
-        search?.isHidden = members.count < AirGroupRoster.searchThreshold
+        // KHANDAQ (inbox #55, 29.11.2026): every member counts, the ones offline too, and the field stays once offered;
+        // it is shown or hidden only when that changes.
+        offersSearch = AirGroupRoster.offersSearch(memberCount: members.count, offeredBefore: offersSearch)
+        if let search = search, search.isHidden == offersSearch {
+            search.isHidden = !offersSearch
+        }
         let shown = AirGroupRoster.filtered(members, query: query)
         let now = Date().timeIntervalSince1970
         let reachNow = reach

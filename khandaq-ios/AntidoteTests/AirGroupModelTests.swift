@@ -684,6 +684,43 @@ class AirGroupModelTests: XCTestCase {
         XCTAssertNil(AirGroupName.overflow("  " + String(repeating: "a", count: 48) + "  "), "trimmed before it is counted")
     }
 
+    // MARK: - The search among the members
+
+    /// From 20 members on the dossier offers a search by name, and the members are every member the group has (inbox
+    /// #55): counted by the ones toxcore listed, the field went away at 20 members, 19 online, when one went offline.
+    /// Once offered it stays while the screen is open, with a member who leaves; a dossier opened then has none.
+    func testTheSearchAmongTheMembersStaysWhenOneGoesOfflineAndWhileTheScreenIsOpen() throws {
+        let groups = OCTSubmanagerGroupsMock()
+        let world = try dossierWorld(privacy: .public, role: .user, groups: groups)
+        for number in 1...19 {
+            try addMember(number, to: world)
+        }
+        groups.onlinePeers[DossierWorld.groupNumber] = Set((1...19).map { Int32($0) })
+        world.dossier.loadViewIfNeeded()
+        let search = try XCTUnwrap(view(in: world.dossier, "air.group.dossier.search"))
+        let counts = try XCTUnwrap(view(in: world.dossier, "air.group.dossier.counts") as? UILabel)
+        XCTAssertFalse(search.isHidden)
+        XCTAssertEqual(counts.text, "20 members, 19 online now")
+
+        // Member 19 goes offline: toxcore lists them no more, this device keeps them.
+        try unlistMember(19, in: world)
+        groups.onlinePeers[DossierWorld.groupNumber]?.remove(19)
+        postPeersUpdated(world)
+        XCTAssertFalse(search.isHidden, "the search went away with a member who went offline")
+        XCTAssertEqual(counts.text, "20 members, 18 online now")
+
+        // Member 18 leaves: 19 members, and the open dossier keeps its search.
+        try unlistMember(18, in: world, leaving: true)
+        groups.onlinePeers[DossierWorld.groupNumber]?.remove(18)
+        postPeersUpdated(world)
+        XCTAssertFalse(search.isHidden)
+        XCTAssertEqual(counts.text, "19 members, 17 online now")
+
+        let opened = dossier(of: world, groups: groups)
+        opened.loadViewIfNeeded()
+        XCTAssertEqual(view(in: opened, "air.group.dossier.search")?.isHidden, true, "19 members have no search")
+    }
+
     // MARK: - Field and transcript
 
     func testCounterShowsTheLastTenthOfAGroupMessage() {
@@ -1380,6 +1417,62 @@ private extension AirGroupModelTests {
                                                 submanagerFiles: OCTSubmanagerFilesMock(),
                                                 submanagerFriends: OCTSubmanagerFriendsMock())
         return DossierWorld(realmManager: realmManager, chat: chat, dossier: dossier)
+    }
+
+    /// Another dossier of the world's group, as one opened now.
+    func dossier(of world: DossierWorld, groups: OCTSubmanagerGroupsMock) -> AirGroupDossierController {
+        let realm: RLMRealm = world.realmManager.realm
+        return AirGroupDossierController(theme: ThemeAppearance.resolvedTheme(),
+                                         chat: world.chat,
+                                         submanagerGroups: groups,
+                                         submanagerObjects: OCTSubmanagerObjectsMock(realm: realm),
+                                         submanagerChats: OCTSubmanagerChatsMock(realm: realm),
+                                         submanagerFiles: OCTSubmanagerFilesMock(),
+                                         submanagerFriends: OCTSubmanagerFriendsMock())
+    }
+
+    /// Member `number` of the world's group ("Member 01" on) as objcTox has them once toxcore listed them: the peer row,
+    /// and the row that keeps them by key (inbox #50).
+    func addMember(_ number: Int, name: String? = nil, online: Bool = true, to world: DossierWorld) throws {
+        let chatKey: String = world.chat.uniqueIdentifier
+        let key = String(repeating: String(format: "%02x", number), count: 32)
+        let peer = try appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self).init()
+        peer.chatUniqueIdentifier = chatKey
+        peer.peerId = Int32(number)
+        peer.peerName = name ?? String(format: "Member %02d", number)
+        peer.peerPublicKeyHex = key
+        world.realmManager.add(peer)
+        let member = try appClass("OCTGroupMember", as: OCTGroupMember.Type.self).init()
+        member.uniqueIdentifier = chatKey + ":" + key
+        member.chatUniqueIdentifier = chatKey
+        member.publicKeyHex = key
+        member.name = peer.peerName
+        world.realmManager.add(member)
+    }
+
+    /// toxcore lists member `number` no more: they went offline, and this device keeps them by key, or they left.
+    func unlistMember(_ number: Int, in world: DossierWorld, leaving: Bool = false) throws {
+        let chatKey: String = world.chat.uniqueIdentifier
+        let realm: RLMRealm = world.realmManager.realm
+        let peers = try appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self)
+            .objects(in: realm, with: NSPredicate(format: "chatUniqueIdentifier == %@ AND peerId == %d", chatKey, Int32(number)))
+        let kept = try appClass("OCTGroupMember", as: OCTGroupMember.Type.self)
+            .objects(in: realm, with: NSPredicate(format: "chatUniqueIdentifier == %@ AND publicKeyHex == %@",
+                                                  chatKey, String(repeating: String(format: "%02x", number), count: 32)))
+        realm.beginWriteTransaction()
+        realm.deleteObjects(peers)
+        if leaving {
+            realm.deleteObjects(kept)
+        }
+        try realm.commitWriteTransaction()
+    }
+
+    /// As objcTox tells of a refresh of the members of the world's group.
+    func postPeersUpdated(_ world: DossierWorld) {
+        let chatKey: String = world.chat.uniqueIdentifier
+        NotificationCenter.default.post(name: .octGroupPeersUpdated, object: nil,
+                                        userInfo: [kOCTGroupPeersUpdatedChatUniqueIdentifierKey: chatKey])
+        runMainQueue()
     }
 
     func appClass<T>(_ name: String, as type: T.Type) throws -> T {

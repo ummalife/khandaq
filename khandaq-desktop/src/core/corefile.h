@@ -70,20 +70,28 @@ public:
      * Accepts an offer of a file to path. KHANDAQ (0.2.57): it is written to its part
      * (Air::partFilePath) until all of it is here, and takes path only then; a part there already,
      * which may still go on, gives it the next free name beside.
+     * KHANDAQ (0.2.91): offerId, the Tox file id of the offer the answer is for, where one is
+     * given: the answer goes only while the file under that number is still that offer, waiting
+     * for one. The window answers a while after the offer came (Widget::dispatchFile), and by then
+     * the offer may have ended and another taken its number.
      */
-    void acceptFileRecvRequest(uint32_t friendId, uint32_t fileId, QString path);
+    void acceptFileRecvRequest(uint32_t friendId, uint32_t fileId, QString path,
+                               const QByteArray& offerId = QByteArray());
     /**
      * KHANDAQ (0.2.57): accepts an offer of a file partly here (Air::fileResume): toxcore seeks to
      * offset before the accept, and what comes is appended to path from there. path is the part
      * it left (or, from an older build, the file under its own name), or a free part beside it
-     * (Air::freePartPath) for one that starts again.
+     * (Air::freePartPath) for one that starts again. offerId as for acceptFileRecvRequest.
      */
-    void resumeFileRecv(uint32_t friendId, uint32_t fileId, QString path, uint64_t offset);
+    void resumeFileRecv(uint32_t friendId, uint32_t fileId, QString path, uint64_t offset,
+                        const QByteArray& offerId = QByteArray());
     /**
      * KHANDAQ (0.2.57): accepts an offer of a file that is all here already from offset, its last
-     * byte, so both sides end; nothing is written and nothing is signalled for it.
+     * byte, so both sides end; nothing is written and nothing is signalled for it. offerId as for
+     * acceptFileRecvRequest.
      */
-    void finishFileRecvQuietly(uint32_t friendId, uint32_t fileId, uint64_t offset);
+    void finishFileRecvQuietly(uint32_t friendId, uint32_t fileId, uint64_t offset,
+                               const QByteArray& offerId = QByteArray());
     /**
      * KHANDAQ (0.2.57): an offer of a file the person cancelled or declined before
      * (Air::FileResume::Step::AskAgain) stays theirs to answer, also once its sender went offline

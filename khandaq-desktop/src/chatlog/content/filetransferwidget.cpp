@@ -21,6 +21,7 @@
 #include "filetransferwidget.h"
 
 #include "src/core/corefile.h"
+#include "src/model/air/airfilesteps.h"
 #include "src/model/air/airpreferences.h"
 #include "src/model/air/airvideoframe.h"
 #include "src/persistence/settings.h"
@@ -35,7 +36,6 @@
 #include "src/widget/translator.h"
 
 #include <QCache>
-#include <QCoreApplication>
 #include <QDateTime>
 #include <QDebug>
 #include <QDesktopServices>
@@ -54,7 +54,6 @@
 #include <QPainterPath>
 #include <QStandardPaths>
 #include <QStyle>
-#include <QThreadPool>
 #include <QTimer>
 #include <QUrl>
 #include <QVBoxLayout>
@@ -106,28 +105,6 @@ bool previewFormat(const QString& path)
 bool videoFormat(const QString& path)
 {
     return Air::fileKindOf(QFileInfo(path).fileName()) == Air::FileKind::Video;
-}
-
-/**
- * KHANDAQ (0.2.91): the threads the files of the transcript are read on, two at a time. A file the
- * system holds back holds its read until the system lets it go: one in a folder behind the privacy
- * question of macOS (Downloads, Desktop, Documents) until the question is answered, which a new
- * build of the app asks again, one on a network volume that does not answer, one of iCloud that is
- * not on the computer yet. So the reads keep off the global pool, which the camera and the voice
- * notes run on and which the application waits for as it ends, and nothing waits for them: the pool
- * lives as long as the process, and the reads still queued are dropped as the application goes.
- */
-QThreadPool& fileReads()
-{
-    static QThreadPool* const pool = [] {
-        auto* const reads = new QThreadPool;
-        reads->setMaxThreadCount(2);
-        if (QCoreApplication* const app = QCoreApplication::instance()) {
-            QObject::connect(app, &QObject::destroyed, [reads]() { reads->clear(); });
-        }
-        return reads;
-    }();
-    return *pool;
 }
 
 /** KHANDAQ (0.2.91): what an entry shows of its file, so what the read of it reads (readLook). */
@@ -333,7 +310,7 @@ QImage boxPicture(const QString& path, const QFileInfo& info, bool video, qreal 
  * KHANDAQ (0.2.91): what an entry finds of its file, as it shows it: whether the file is there;
  * the picture of a photo or a video of ours, which shows while it goes, or of the person's once it
  * is here; the length of a voice note once it is here. Reads the file: off the main thread, on
- * fileReads, as the system may hold the read for as long as it likes.
+ * Air::fileReads, as the system may hold the read for as long as it likes.
  */
 FileEntryParts::Look readLook(const QString& path, Shows shows, bool incoming, bool finished,
                               qreal ratio)
@@ -1025,9 +1002,10 @@ void FileTransferWidget::readFile()
     const bool incoming = fileInfo.direction == ToxFile::RECEIVING;
     const bool finished = fileInfo.status == ToxFile::FINISHED;
     const qreal ratio = qMax<qreal>(1.0, devicePixelRatioF());
-    fileRead.setFuture(QtConcurrent::run(&fileReads(), [path, shows, incoming, finished, ratio]() {
-        return readLook(path, shows, incoming, finished, ratio);
-    }));
+    fileRead.setFuture(
+        QtConcurrent::run(&Air::fileReads(), [path, shows, incoming, finished, ratio]() {
+            return readLook(path, shows, incoming, finished, ratio);
+        }));
 }
 
 void FileTransferWidget::onFileRead()
@@ -1164,9 +1142,9 @@ OutgoingFileList::OutgoingFileList(const QStringList& paths, QWidget* parent)
                 }
                 picture->setPicture(image);
             });
-            // KHANDAQ (0.2.91): on the threads of the files of the transcript, off the global pool.
+            // KHANDAQ (0.2.91): on the threads of the files of the user, off the global pool.
             loading->setFuture(QtConcurrent::run(
-                &fileReads(), [path, side]() { return squarePicture(path, side); }));
+                &Air::fileReads(), [path, side]() { return squarePicture(path, side); }));
         }
         auto* const name = new Name(row);
         name->setText(info.fileName());

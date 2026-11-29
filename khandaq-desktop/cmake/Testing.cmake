@@ -99,6 +99,8 @@ auto_test(model aircallstage "" "")
 auto_test(model aircommunity "" "")
 auto_test(model aircontactid "" "")
 auto_test(model airconversation "" "")
+# KHANDAQ (0.2.91): the files of the user off the thread of the window, in the order it asks.
+auto_test(model airfilesteps "" "")
 auto_test(model airgroup "" "")
 auto_test(model airgroupcontact "" "")
 auto_test(model airgroupfilequeue "" "")

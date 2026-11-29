@@ -57,6 +57,8 @@ class MainWindow;
 
 namespace Air {
 struct CommandOffer;
+class FileSteps;
+struct OfferPlan;
 class SeenReceipts;
 struct PrivateEntry;
 }
@@ -384,6 +386,7 @@ private slots:
     void onCallConnected();
     /** KHANDAQ (sounds, 29.11.2026): the person sent from a conversation (message_out). */
     void onSentByPerson();
+    /** KHANDAQ (0.2.91): in its turn (fileOffers, dispatchFileInTurn). */
     void dispatchFile(ToxFile file);
     void dispatchFileWithBool(ToxFile file, bool pausedOrBroken);
     void dispatchFileSendFailed(uint32_t friendId, const QString& fileName);
@@ -525,8 +528,18 @@ private:
      */
     AirMemberMatch keptGroupMember(const ToxPk& memberPk) const;
     bool isGroupSelfKey(const Group& group, const ToxPk& key) const;
-    QDir groupDownloadDir(const Group* g) const;
+    /**
+     * The folder the files of g go to. KHANDAQ (0.2.91): made when a file is written there
+     * (Air::writeGroupFile), off this thread.
+     */
+    QString groupDownloadDir(const Group* g) const;
     void dispatchGroupFileToChatLog(const GroupId& groupId, const ToxPk& sender, ToxFile file);
+    /**
+     * KHANDAQ (0.2.91): the rest of onGroupFileReceived, once file is written off this thread to
+     * filePath (empty: it could not be).
+     */
+    void groupFileWritten(const GroupId& groupId, const ToxPk& sender, const QString& fileName,
+                          ToxFile file, bool wasSynced, bool arrived, const QString& filePath);
     void updateGroupFileInChatLog(const GroupId& groupId, const ToxPk& sender, const ToxFile& file);
     /**
      * KHANDAQ (beta feedback 2026-11-22): whether author deleted that text or file of the group
@@ -574,7 +587,13 @@ private:
     bool callGoesOn() const;
     /** A call other than the one with friendPk is connected. */
     bool callConnectedBesides(const ToxPk& friendPk) const;
-    void acceptFileTransfer(const ToxFile &file, const QString &path);
+    /**
+     * KHANDAQ (0.2.91): what dispatchFile did, once what came of the files before is through, for
+     * the person the number of file was of when it came (cameFrom). An offer first reads what is
+     * on the disk of it off this thread (Air::offerPlan), and comes here again with what that said
+     * (plan).
+     */
+    void dispatchFileInTurn(ToxFile file, const ToxPk& cameFrom, const Air::OfferPlan* plan);
 
     // The Air screen (design/redesign stage 1): band, list and their glue.
     void setupAir();
@@ -875,4 +894,14 @@ private:
     std::unique_ptr<NotesDispatcher> notesDispatcher;
     std::unique_ptr<SessionChatLog> notesLog;
     NotesForm* notesForm = nullptr;
+
+    /**
+     * KHANDAQ (0.2.91): what comes of the files of people (dispatchFile) and of the files of
+     * groups (onGroupFileReceived, the arrivals, Accept on a held file), each in its turn: what
+     * one reads or writes on the disk goes off this thread (Air::FileSteps), and what comes after
+     * it waits for it, in the order it came. Last, so they go first: nothing they wait for comes
+     * back to a window that goes.
+     */
+    std::unique_ptr<Air::FileSteps> fileOffers;
+    std::unique_ptr<Air::FileSteps> groupFiles;
 };

@@ -321,6 +321,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/aircontactid.h
   src/model/air/airconversation.cpp
   src/model/air/airconversation.h
+  src/model/air/airfilesteps.cpp
+  src/model/air/airfilesteps.h
   src/model/air/airgroup.cpp
   src/model/air/airgroup.h
   src/model/air/airgroupcontact.cpp

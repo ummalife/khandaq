@@ -1,0 +1,167 @@
+/*
+    Copyright © 2026 by The Khandaq Project
+
+    This file is part of Khandaq, a Qt-based graphical interface for Tox.
+
+    Khandaq is libre software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Khandaq is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+#include "airfilesteps.h"
+
+#include <QCoreApplication>
+#include <QDebug>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QThreadPool>
+#include <QtConcurrent/QtConcurrentRun>
+
+#include <utility>
+
+namespace Air {
+
+QThreadPool& fileReads()
+{
+    static QThreadPool* const pool = [] {
+        auto* const reads = new QThreadPool;
+        reads->setMaxThreadCount(2);
+        if (QCoreApplication* const app = QCoreApplication::instance()) {
+            QObject::connect(app, &QObject::destroyed, [reads]() { reads->clear(); });
+        }
+        return reads;
+    }();
+    return *pool;
+}
+
+FileSteps::FileSteps(QObject* parent)
+    : QObject(parent)
+{
+    connect(&reading, &QFutureWatcher<Finish>::finished, this, &FileSteps::onRead);
+}
+
+void FileSteps::read(std::function<Finish()> work)
+{
+    Step step;
+    step.work = std::move(work);
+    add(step);
+}
+
+void FileSteps::then(Finish step)
+{
+    Step waiting;
+    waiting.step = std::move(step);
+    add(waiting);
+}
+
+void FileSteps::add(const Step& step)
+{
+    if (askedAt >= 0) {
+        // Asked by the step that runs: before the steps that waited, after what it asked so far.
+        steps.insert(askedAt++, step);
+    } else {
+        steps.append(step);
+    }
+    if (!running) {
+        next();
+    }
+}
+
+void FileSteps::next()
+{
+    running = true;
+    while (!steps.isEmpty()) {
+        const Step step = steps.takeFirst();
+        if (step.work) {
+            const std::function<Finish()> work = step.work;
+            reading.setFuture(QtConcurrent::run(&fileReads(), [work]() { return work(); }));
+            // The steps after it wait for it (onRead).
+            return;
+        }
+        if (step.step) {
+            runStep(step.step);
+        }
+    }
+    running = false;
+}
+
+void FileSteps::runStep(const Finish& step)
+{
+    const int outer = askedAt;
+    askedAt = 0;
+    step();
+    askedAt = outer;
+}
+
+void FileSteps::onRead()
+{
+    // Only the read started last is followed, and only once it ended: the watcher may still say
+    // that a read it watched before did, and the result of one that goes on is never waited for.
+    const QFuture<Finish> done = reading.future();
+    if (!running || !done.isFinished() || done.resultCount() < 1) {
+        return;
+    }
+    const Finish finish = done.result();
+    // The result goes with the read: nothing holds what it took after it.
+    reading.setFuture(QFuture<Finish>());
+    if (finish) {
+        runStep(finish);
+    }
+    next();
+}
+
+QString freeGroupFilePath(const QString& folder, const QString& fileName)
+{
+    const QDir dir(folder);
+    QString candidate = dir.filePath(fileName);
+    if (!QFile::exists(candidate)) {
+        return candidate;
+    }
+    const QFileInfo info(fileName);
+    const QString base = info.completeBaseName();
+    const QString suffix = info.suffix().isEmpty() ? QString() : QLatin1String(".") + info.suffix();
+    for (int i = 1; i < 1000; ++i) {
+        candidate = dir.filePath(QStringLiteral("%1 (%2)%3").arg(base).arg(i).arg(suffix));
+        if (!QFile::exists(candidate)) {
+            return candidate;
+        }
+    }
+    return dir.filePath(fileName);
+}
+
+QString writeGroupFile(const QString& folder, const QString& fileName, const QByteArray& data,
+                       bool exclusive)
+{
+    const QDir dir(folder);
+    if (!dir.exists()) {
+        QDir().mkpath(dir.absolutePath());
+    }
+    const QString path = freeGroupFilePath(folder, fileName);
+    QFile out(path);
+    const QIODevice::OpenMode mode =
+        exclusive ? QIODevice::WriteOnly | QIODevice::NewOnly : QIODevice::WriteOnly;
+    if (!out.open(mode)) {
+        qWarning() << "writeGroupFile: cannot write" << path << out.errorString();
+        return QString();
+    }
+    if (out.write(data) != data.size() && exclusive) {
+        qWarning() << "writeGroupFile: cannot write" << path << out.errorString();
+        out.close();
+        out.remove();
+        return QString();
+    }
+    out.close();
+    return path;
+}
+
+} // namespace Air

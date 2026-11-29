@@ -1,0 +1,106 @@
+/*
+    Copyright © 2026 by The Khandaq Project
+
+    This file is part of Khandaq, a Qt-based graphical interface for Tox.
+
+    Khandaq is libre software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Khandaq is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+#pragma once
+
+#include <QByteArray>
+#include <QFutureWatcher>
+#include <QList>
+#include <QObject>
+#include <QString>
+
+#include <functional>
+
+class QThreadPool;
+
+namespace Air {
+/**
+ * KHANDAQ (0.2.91): the threads the files of the user are read and written on, two at a time. A
+ * file the system holds back holds its read until the system lets it go: one in a folder behind
+ * the privacy question of macOS (Downloads, Desktop, Documents) until the question is answered,
+ * which a new build of the app asks again, one on a network volume that does not answer, one of
+ * iCloud that is not on the computer yet. So the reads keep off the main thread and off the global
+ * pool, which the camera and the voice notes run on and which the application waits for as it
+ * ends, and nothing waits for them: the pool lives as long as the process, and the reads still
+ * queued are dropped as the application goes.
+ */
+QThreadPool& fileReads();
+
+/**
+ * KHANDAQ (0.2.91): the work of a window with the files of the user, in the order it is asked, as
+ * if each step were called in its turn. A step that touches a file (read) runs on fileReads and
+ * gives what follows it, which runs on the thread of the steps once the read is done; a step that
+ * touches none (then) runs there, at once when nothing waits before it. What a step asks while it
+ * runs comes right after it, before the steps that waited, as the calls it made would have. So what
+ * comes after a read waits for it, and the window does not. Nothing waits for a read either: once
+ * the steps go, what a read still running gives never runs, nor the steps after it.
+ */
+class FileSteps final : public QObject
+{
+    Q_OBJECT
+
+public:
+    /** What follows a read, on the thread of the steps. */
+    using Finish = std::function<void()>;
+
+    explicit FileSteps(QObject* parent = nullptr);
+
+    /** Runs work on fileReads, then what it gives here, after every step asked before. */
+    void read(std::function<Finish()> work);
+    /** Runs step here after every step asked before: at once when none waits. */
+    void then(Finish step);
+
+private:
+    struct Step
+    {
+        std::function<Finish()> work;
+        Finish step;
+    };
+    void add(const Step& step);
+    void next();
+    /** Runs step here: what it asks goes first. */
+    void runStep(const Finish& step);
+    void onRead();
+
+    QList<Step> steps;
+    QFutureWatcher<Finish> reading;
+    /** A read runs, or steps run now: a step asked meanwhile waits its turn. */
+    bool running = false;
+    /** Where what the step that runs asks goes in steps; -1 while none runs. */
+    int askedAt = -1;
+};
+
+/**
+ * KHANDAQ (0.2.91): the first path in folder for a file of a group named fileName where nothing is:
+ * fileName, then "name (1).ext", "name (2).ext" ... ; fileName itself once 999 are taken. Reads the
+ * folder: off the main thread.
+ */
+QString freeGroupFilePath(const QString& folder, const QString& fileName);
+
+/**
+ * KHANDAQ (0.2.91): writes a file of a group that came whole (data) to the first free path in
+ * folder (freeGroupFilePath), the folder made first when it is not there. exclusive: never over a
+ * file that came to that path meanwhile, and all of data or nothing, as Accept on a held file of
+ * Khandaq Community writes it; otherwise as a file of a group was always written, once it opens.
+ * Off the main thread.
+ * @return The path written; empty when nothing was.
+ */
+QString writeGroupFile(const QString& folder, const QString& fileName, const QByteArray& data,
+                       bool exclusive);
+} // namespace Air

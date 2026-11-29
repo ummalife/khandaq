@@ -21,7 +21,9 @@
 #include "src/model/air/airlocation.h"
 
 #include <QDateTime>
+#include <QDebug>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QIODevice>
 #include <QRegularExpression>
@@ -155,6 +157,18 @@ qint64 callSeconds(const SystemMessage::Args& args)
                                                : 1);
     }
     return total;
+}
+
+/**
+ * KHANDAQ (0.2.91, from Widget): a dangerous way to find out whether a file can be written at
+ * path: the file is made there and removed.
+ */
+bool canWriteAt(const QString& path)
+{
+    QFile probe(path);
+    const bool writable = probe.open(QIODevice::WriteOnly);
+    probe.remove();
+    return writable;
 }
 } // namespace
 
@@ -479,6 +493,49 @@ bool isSameSource(const ToxFile::Stamp& sent, qint64 size, const ToxFile::Stamp&
 bool downloadsRuleApplies(FileResume::Step step)
 {
     return step == FileResume::Step::NewEntry || step == FileResume::Step::WaitInEntry;
+}
+
+OfferPlan offerPlan(const OfferFacts& facts)
+{
+    OfferPlan plan;
+    if (facts.continued) {
+        plan.resume.step =
+            facts.refused ? FileResume::Step::AskAgain : FileResume::Step::WaitInEntry;
+    } else if (facts.known) {
+        // It goes on in its path only when that is still the part it left there, and no file that
+        // came later goes there too; otherwise from the start under a free name beside it.
+        FileHere here = facts.here;
+        const ToxFile::Stamp partial = fileStampAt(facts.shownPath);
+        here.bytes = here.accepted ? qMax<qint64>(0, partial.bytes) : 0;
+        here.ownPart = here.accepted && isOwnPart(facts.shownStamp, partial)
+                       && !facts.laterGoesThere;
+        plan.resume = fileResume(facts.id, facts.size, here);
+    }
+    if (plan.resume.step == FileResume::Step::GoOn) {
+        plan.goOnPath = facts.shownPath;
+        if (plan.resume.newPath) {
+            const auto taken = [](const QString& name) { return QFileInfo::exists(name); };
+            plan.goOnPath = freePartPath(facts.shownPath, taken);
+        }
+    }
+    if (!downloadsRuleApplies(plan.resume.step) || facts.acceptFolder.isEmpty()
+        || (facts.makeFolder && !QDir().mkpath(facts.acceptFolder))) {
+        return plan;
+    }
+    // KHANDAQ (0.2.57): the first name where neither a file nor the part of one is: what comes is
+    // written to its part (partFilePath) until it is whole.
+    const QString path =
+        freeFilePath(facts.acceptFolder, facts.fileName, [](const QString& candidate) {
+            return QFileInfo::exists(candidate) || QFileInfo::exists(partFilePath(candidate));
+        });
+    // Do not automatically accept the file-transfer if the path is not writable.
+    // The user can still accept it manually.
+    if (!path.isEmpty() && canWriteAt(partFilePath(path))) {
+        plan.acceptPath = path;
+    } else {
+        qWarning() << "Cannot write to " << path;
+    }
+    return plan;
 }
 
 qint64 mp4DurationMs(QIODevice& device)

@@ -41,6 +41,8 @@
 #include <QLabel>
 #include <QLocale>
 #include <QMenu>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QStyle>
 #include <QTextEdit>
 
@@ -90,6 +92,12 @@ QString lineTime(qint64 date)
         return clock;
     }
     return AirStrings::dayMarkText(time.date(), today, QLocale()) + QLatin1Char(' ') + clock;
+}
+
+/** Who a member is from one list of the members to the next: their key, or their peer number. */
+QString memberIdentity(const Air::GroupMember& member)
+{
+    return member.publicKey.isEmpty() ? QStringLiteral("#%1").arg(member.peerId) : member.publicKey;
 }
 } // namespace
 
@@ -506,6 +514,9 @@ void AirGroupDossier::refreshMembers()
     if (shown == shownMembers) {
         return;
     }
+    // KHANDAQ (inbox #52, parity with iOS 29.11): the rows are made again, every few seconds in a
+    // big group, and a member who came or went above the screen moved the rows on it by a row.
+    const ListPlace place = listPlace(shown);
     shownMembers = shown;
     QWidget* const focused = membersHolder->focusWidget();
     const quint32 focusedPeer = focused && focused->parentWidget() == membersHolder
@@ -526,6 +537,8 @@ void AirGroupDossier::refreshMembers()
             });
         }
         membersList->addWidget(row);
+        // Now, not once the event loop comes to it: keepListPlace lays the rows out at once.
+        row->show();
         if (member.peerId == focusedPeer && !member.isSelf) {
             row->setFocus(Qt::OtherFocusReason);
         }
@@ -533,6 +546,69 @@ void AirGroupDossier::refreshMembers()
     // Tab reaches the members where they stand, before the key and Leave.
     AirFocus::inPlace(membersHolder);
     membersHolder->setVisible(!shown.isEmpty());
+    keepListPlace(place);
+}
+
+AirGroupDossier::ListPlace AirGroupDossier::listPlace(const QVector<Air::GroupMember>& next) const
+{
+    ListPlace place;
+    const QWidget* const screen = pageScroller()->viewport();
+    if (!isVisible() || !membersHolder->isVisible() || membersList->count() == 0) {
+        return place;
+    }
+    const auto topOf = [screen](const QWidget* row) { return row->mapTo(screen, QPoint(0, 0)).y(); };
+    if (topOf(membersList->itemAt(0)->widget()) >= 0) {
+        return place;
+    }
+    QHash<QString, const Air::GroupMember*> after;
+    for (const Air::GroupMember& member : next) {
+        const QString identity = memberIdentity(member);
+        if (!after.contains(identity)) {
+            after.insert(identity, &member);
+        }
+    }
+    for (int i = 0; i < membersList->count(); ++i) {
+        const auto* const row = static_cast<const AirMemberRow*>(membersList->itemAt(i)->widget());
+        const int top = topOf(row);
+        if (top + row->height() <= 0 || top >= screen->height()) {
+            continue;
+        }
+        const Air::GroupMember& member = row->member();
+        const Air::GroupMember* const updated = after.value(memberIdentity(member));
+        if (updated && updated->role == member.role && updated->online == member.online) {
+            place.held = true;
+            place.member = member;
+            place.top = top;
+            break;
+        }
+    }
+    return place;
+}
+
+void AirGroupDossier::keepListPlace(const ListPlace& place)
+{
+    if (!place.held) {
+        return;
+    }
+    QScrollArea* const area = pageScroller();
+    QWidget* const screen = area->viewport();
+    // The layouts take the rows in from the holder up, and the scroll area measures the page and
+    // sets its range: the list is back in its place before the screen is painted.
+    for (QWidget* widget = membersHolder; widget; widget = widget->parentWidget()) {
+        QCoreApplication::sendPostedEvents(widget, QEvent::LayoutRequest);
+        if (widget == screen) {
+            break;
+        }
+    }
+    const QString identity = memberIdentity(place.member);
+    for (int i = 0; i < membersList->count(); ++i) {
+        const auto* const row = static_cast<const AirMemberRow*>(membersList->itemAt(i)->widget());
+        if (memberIdentity(row->member()) == identity) {
+            QScrollBar* const bar = area->verticalScrollBar();
+            bar->setValue(bar->value() + row->mapTo(screen, QPoint(0, 0)).y() - place.top);
+            return;
+        }
+    }
 }
 
 void AirGroupDossier::refreshInvite()

@@ -145,6 +145,21 @@ private:
     void retranslate();
     void restyle();
     void refreshMembers();
+    /**
+     * KHANDAQ (inbox #52, parity with iOS 29.11): where the list of the members stands on the
+     * screen once it starts above it: the first row on the screen whose member keeps their place
+     * in the order (in next too, with the same role and presence), and the top of that row on the
+     * screen. Without one the list stays scrolled as far as it was.
+     */
+    struct ListPlace
+    {
+        bool held = false;
+        Air::GroupMember member;
+        int top = 0;
+    };
+    ListPlace listPlace(const QVector<Air::GroupMember>& next) const;
+    /** Lays the rows made again out now, and scrolls the row of place back to where it stood. */
+    void keepListPlace(const ListPlace& place);
     void refreshInvite();
     void confirm(const Air::GroupMember& member, Air::MemberAction action);
     /** Keeps what is typed within the bytes toxcore takes for a name (Air::fitEdit). */

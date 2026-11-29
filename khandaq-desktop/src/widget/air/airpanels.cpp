@@ -217,6 +217,11 @@ QVBoxLayout* AirFoldPanel::pageLayout() const
     return static_cast<QVBoxLayout*>(content->layout());
 }
 
+QScrollArea* AirFoldPanel::pageScroller() const
+{
+    return scroller;
+}
+
 void AirFoldPanel::arrange(int width)
 {
     std::ignore = width;

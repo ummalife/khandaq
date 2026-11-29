@@ -108,8 +108,14 @@ public class GroupTextSendReadyTest
         final String helper = AntispamOnRequestTest.code(source("HelperGroup.java"));
         final int serve = helper.indexOf("static void sync_group_message_history(final long group_number, final long peer_id)");
         assertTrue(serve > 0);
-        final int skip = helper.indexOf("PENDING_GROUP_MESSAGE_ID_TOX.equals(gm.message_id_tox)", serve);
+        // KHANDAQ (29.11.2026): the serve asks NgcHistoryServePolicy of each row, which turns that one down.
+        final int skip = helper.indexOf("if (!NgcHistoryServePolicy.isServable(gm))", serve);
         assertTrue(skip > serve);
+        final com.zoffcc.applications.sorm.GroupMessage waiting = new com.zoffcc.applications.sorm.GroupMessage();
+        waiting.direction = 1;
+        waiting.tox_group_peer_pubkey = "A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1";
+        waiting.message_id_tox = HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX;
+        assertFalse(NgcHistoryServePolicy.isServable(waiting));
         assertTrue(helper.indexOf("NgcSignedHistory.sendSignedTextTo(group_identifier, peer_pubkey, gm)", serve) > skip);
         assertTrue(helper.indexOf("send_ngch_syncmsg(group_identifier, peer_pubkey, gm)", serve) > skip);
     }

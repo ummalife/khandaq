@@ -6372,6 +6372,48 @@ public class HelperGroup
         }
     }
 
+    /**
+     * KHANDAQ (29.11.2026, P0): whether {@code row} is a private message of the group from {@code author_pubkey} with these
+     * very words. The author of a row is {@code tox_group_peer_pubkey}: the member for one that came, our key in the group for
+     * ours. The keys are matched whatever their case.
+     */
+    static boolean is_private_twin(final GroupMessage row, final String author_pubkey, final String message_text)
+    {
+        return (row != null) && (row.private_message != 0) && (author_pubkey != null) && (!author_pubkey.isEmpty())
+               && author_pubkey.equalsIgnoreCase(row.tox_group_peer_pubkey) && (message_text != null)
+               && message_text.equals(row.text);
+    }
+
+    /** Whether the group keeps a private message of {@code author_pubkey} with these very words (is_private_twin). */
+    static boolean has_private_group_message_by_author_and_text(final String group_identifier, final String author_pubkey,
+                                                               final String message_text)
+    {
+        if ((group_identifier == null) || (author_pubkey == null) || (author_pubkey.isEmpty()) || (message_text == null))
+        {
+            return false;
+        }
+        try
+        {
+            final List<GroupMessage> rows = orma.selectFromGroupMessage().
+                    group_identifierEq(group_identifier.toLowerCase(Locale.ROOT)).
+                    private_messageEq(1).
+                    textEq(message_text).
+                    toList();
+            for (final GroupMessage row : rows)
+            {
+                if (is_private_twin(row, author_pubkey, message_text))
+                {
+                    return true;
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            HelperGeneric.logI(TAG, "has_private_group_message_by_author_and_text:" + e.getMessage());
+        }
+        return false;
+    }
+
     static void group_message_add_from_sync(final String group_identifier, final String syncer_pubkey,
                                             long peer_number2, String peer_pubkey, int a_TOX_MESSAGE_TYPE,
                                             String message, long length, long sent_timestamp_in_ms,
@@ -6401,6 +6443,15 @@ public class HelperGroup
         if (find_group_message_by_msgid_and_text(group_identifier, message_id, message) != null)
         {
             HelperGeneric.logI(TAG, "group_message_add_from_sync: skip cross-peer duplicate msg_id=" + message_id);
+            return;
+        }
+
+        // KHANDAQ (29.11.2026, P0): a private message of this author with these very words is that private message,
+        // served back as history by a client that lost its private mark; never a new message of the group. Stored, its
+        // Reply quoted the private words into the group. The private row keeps no message id ("") for the dedup above.
+        if (has_private_group_message_by_author_and_text(group_identifier, peer_pubkey, message))
+        {
+            HelperGeneric.logI(TAG, "group_message_add_from_sync: a private message served as history, not stored");
             return;
         }
 
@@ -12007,27 +12058,11 @@ public class HelperGroup
                         try
                         {
                             GroupMessage gm = (GroupMessage) i1.next();
-                            // KHANDAQ (audit F-6, round 5): NEVER re-serve a second-hand row. A was_synced
-                            // row reached us through history sync, and the author pubkey on it is an
-                            // UNSIGNED claim by whoever synced it — we have no way to check it. Passing it
-                            // on makes us corroborate that claim to the rest of the group and bumps the
-                            // row's sync_confirmations on every receiver, which is exactly what turns a
-                            // one-hop injection into history the whole group agrees on. Round 4 still let
-                            // such a row through while its claimed author was in the live peer list; that
-                            // is not a check on the CLAIM (an attacker names a member who is present), so
-                            // it is gone. We only ever hand out history we received FIRST-HAND: our own
-                            // rows and rows delivered live are was_synced=false and are unaffected.
-                            // Cost: a device that holds a message only second-hand no longer heals other
-                            // peers with it, so history reaches a joiner one hop at a time (see attestation).
-                            if (gm.was_synced)
-                            {
-                                continue;
-                            }
-                            // KHANDAQ (0.2.56): our message that still waits to go out has no tox id yet, only
-                            // the PENDING placeholder. Served now (a member's join asks for history), the member
-                            // got it under the placeholder, then again under its real id from the flush that
-                            // follows the join, and kept both. Once sent, the send's own resync serves it.
-                            if (gm.direction == 1 && PENDING_GROUP_MESSAGE_ID_TOX.equals(gm.message_id_tox))
+                            // KHANDAQ (29.11.2026, P0): what of a row may be served is decided in one place
+                            // (NgcHistoryServePolicy): never a private message, of either direction, nor a
+                            // second-hand row (audit F-6, round 5: we only hand out history we received
+                            // first-hand), nor our message that still waits for its id (0.2.56).
+                            if (!NgcHistoryServePolicy.isServable(gm))
                             {
                                 continue;
                             }

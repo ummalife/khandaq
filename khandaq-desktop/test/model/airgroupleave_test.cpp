@@ -53,6 +53,7 @@ private slots:
     void aNoticeThatNoExitFollowsLapses();
     void anotherPeersExitChangesNothing();
     void leavingTheGroupForgetsItsNotices();
+    void aMemberWeRemoveIsGoneAtOnceUntilItJoinsAgain();
     void ourLeaveWaitsForTheResendsOfItsNotice();
     void aGroupWeLeaveIsKnownByItsNumberAndItsChatId();
     void leavingAgainReplacesTheLeave();
@@ -150,6 +151,28 @@ void TestAirGroupLeave::leavingTheGroupForgetsItsNotices()
     notices.forgetGroup(3);
     QVERIFY(!notices.hidesAny(3));
     QVERIFY(!notices.hides(3, keyA, at));
+}
+
+// KHANDAQ (inbox #50): toxcore calls back no exit for a member we removed (gc_kick_peer), and
+// lists it until its next iteration.
+void TestAirGroupLeave::aMemberWeRemoveIsGoneAtOnceUntilItJoinsAgain()
+{
+    GroupLeaveNotices notices;
+    notices.removed(3, keyA);
+    QVERIFY(notices.hidesAny(3));
+    QVERIFY(notices.hides(3, keyA, at));
+    // No exit comes for it, and nothing lapses.
+    QVERIFY(notices.hides(3, keyA, at + 2 * GroupLeaveNotices::windowMs));
+    // toxcore gives its peer number to the next member who joins: their exit is their own.
+    QVERIFY(!notices.exited(3, 0, at + 1000));
+    QVERIFY(!notices.exited(3, 7, at + 1000));
+    QVERIFY(!notices.hides(3, keyB, at));
+    QVERIFY(!notices.hides(4, keyA, at));
+    notices.joined(3, keyA);
+    QVERIFY(!notices.hides(3, keyA, at + 2 * GroupLeaveNotices::windowMs));
+    QVERIFY(!notices.hidesAny(3));
+    notices.removed(3, QByteArray());
+    QVERIFY(!notices.hidesAny(3));
 }
 
 // QA live F11: our own leave waits while toxcore resends its notice, at about +3, +5 and +9 s.

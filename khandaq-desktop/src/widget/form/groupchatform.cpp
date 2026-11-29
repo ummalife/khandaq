@@ -297,6 +297,15 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
             later();
         }
     });
+    // KHANDAQ (inbox #50, parity with iOS 29.11): a member who left, said so or was removed, is
+    // not shown offline among the members known here.
+    connect(&core, &Core::groupMemberLeft, this,
+            [this, later](int groupnumber, const ToxPk& memberKey) {
+                if (static_cast<uint32_t>(groupnumber) == group->getId() && airLocal) {
+                    airLocal->forgetMember(groupKey(), memberKey.toString());
+                    later();
+                }
+            });
     settings.connectTo_blackListChanged(this, [later](QStringList const&) { later(); });
 
     // KHANDAQ (0.2.57): Report, after the actions of every conversation; prepareChatMenu shows it
@@ -430,6 +439,8 @@ void GroupChatForm::refreshMembers()
     voice = airVoice(core.getGroupVoiceState(groupNumber));
 
     QVector<Air::GroupMember> roster;
+    // KHANDAQ (inbox #50): the members listed now, as Air::LocalStore keeps them.
+    QVector<Air::KnownMember> listedNow;
     QSet<QString> seenKeys;
     bool sawSelf = false;
     for (const uint32_t peerId : core.getGroupPeerList(groupNumber)) {
@@ -452,6 +463,14 @@ void GroupChatForm::refreshMembers()
                           : airRole(core.getGroupPeerRole(groupNumber, static_cast<int>(peerId)));
         member.online = member.isSelf || core.isGroupPeerOnline(groupNumber, static_cast<int>(peerId));
         roster.append(member);
+        if (!member.isSelf) {
+            // The name the member gives themselves, not the one this device gives a contact.
+            Air::KnownMember known;
+            known.key = member.publicKey;
+            known.name = name;
+            known.role = member.role;
+            listedNow.append(known);
+        }
     }
     if (!sawSelf) {
         // toxcore has not listed you yet: you are in the group all the same.
@@ -462,6 +481,20 @@ void GroupChatForm::refreshMembers()
         self.role = selfRole;
         self.online = true;
         roster.append(self);
+    }
+    // KHANDAQ (inbox #50, parity with iOS 29.11): after a start toxcore lists only the members who
+    // reconnected, and a group of 19 read 7 and grew back slowly. The members it lists are kept on
+    // this device, and the others it knew are shown from there: offline, under the name they had
+    // last, not counted online, and with no private message or role to change until they
+    // reconnect (Air::GroupMember::listed).
+    if (airLocal) {
+        const QString selfKey = core.getGroupSelfPublicKey(groupNumber).toString();
+        airLocal->rememberMembers(groupKey(), listedNow, selfKey);
+        QVector<Air::KnownMember> known = airLocal->knownMembers(groupKey());
+        for (Air::KnownMember& member : known) {
+            member.name = friendList.decideNickname(ToxPk(member.key), member.name);
+        }
+        roster = Air::withKnownMembers(roster, known, selfKey);
     }
     // Synced, or still connecting with members reached: a founder's group back from the save
     // stays connecting while the members come to it, and messages go to those online all the

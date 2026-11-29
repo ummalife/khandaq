@@ -113,6 +113,44 @@ constexpr int idTailLength = toxAddressHexLength - toxKeyHexLength;
 // KHANDAQ (28.11.2026, review): our edits no member of a group got, by the hash of the group.
 // Optional too: a store without it reads as before, and an older desktop skips it.
 const QString groupEditsField = QStringLiteral("groupEdits");
+// KHANDAQ (inbox #50, parity with iOS 29.11): the members of groups as this device knew them, by
+// the hash of the group. Optional too: a store without it reads as before, and an older desktop
+// skips it.
+const QString knownMembersField = QStringLiteral("knownMembers");
+const QString nameField = QStringLiteral("name");
+const QString roleField = QStringLiteral("role");
+const QString seenField = QStringLiteral("seen");
+
+/** A role as the store writes it: a word, which does not hang on the order of GroupRole. */
+QString roleWord(GroupRole role)
+{
+    switch (role) {
+    case GroupRole::Founder:
+        return QStringLiteral("founder");
+    case GroupRole::Moderator:
+        return QStringLiteral("moderator");
+    case GroupRole::Member:
+        break;
+    case GroupRole::Observer:
+        return QStringLiteral("observer");
+    }
+    return QStringLiteral("member");
+}
+
+/** The role of a word roleWord wrote; a member for any other. */
+GroupRole roleOfWord(const QString& word)
+{
+    if (word == QLatin1String("founder")) {
+        return GroupRole::Founder;
+    }
+    if (word == QLatin1String("moderator")) {
+        return GroupRole::Moderator;
+    }
+    if (word == QLatin1String("observer")) {
+        return GroupRole::Observer;
+    }
+    return GroupRole::Member;
+}
 
 /** The msgV3 hash an edit 186 changes the text of; empty for any other packet. */
 QByteArray friendEditTarget(const QByteArray& packet)
@@ -265,6 +303,9 @@ constexpr int LocalStore::contactOfferLimit;
 constexpr int LocalStore::memberContactLimit;
 constexpr int LocalStore::fileReplyLimit;
 constexpr int LocalStore::pendingEditLimit;
+constexpr int LocalStore::knownMemberLimit;
+constexpr int LocalStore::knownMemberTotalLimit;
+constexpr qint64 LocalStore::knownSeenStepMs;
 
 bool LocalStore::PrivateLine::operator==(const PrivateLine& other) const
 {
@@ -360,6 +401,7 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
     fileReplies.clear();
     fileReplyOrder.clear();
     groupEdits.clear();
+    knownGroups.clear();
     communityJoined = false;
     communityGone = false;
     communitySoundOn = false;
@@ -527,6 +569,29 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
             groupEdits.insert(it.key(), edits);
         }
     }
+    const QJsonObject keptMembers = root.value(knownMembersField).toObject();
+    for (auto it = keptMembers.constBegin(); it != keptMembers.constEnd(); ++it) {
+        QVector<KnownMember> members;
+        QSet<QString> keys;
+        for (const QJsonValue value : it.value().toArray()) {
+            const QJsonObject fields = value.toObject();
+            KnownMember member;
+            member.key = normalizedKey(fields.value(keyField).toString());
+            if (!isPublicKey(member.key) || keys.contains(member.key)
+                || members.size() >= knownMemberLimit) {
+                continue;
+            }
+            keys.insert(member.key);
+            member.name = fields.value(nameField).toString();
+            member.role = roleOfWord(fields.value(roleField).toString());
+            member.seenMs = static_cast<qint64>(fields.value(seenField).toDouble());
+            members.append(member);
+        }
+        if (!members.isEmpty()) {
+            knownGroups.insert(it.key(), members);
+        }
+    }
+    limitKnownMembers(QString());
     pruneHours(now);
 }
 
@@ -739,6 +804,24 @@ QByteArray LocalStore::save() const
             kept.insert(it.key(), writeEdits(it.value()));
         }
         root.insert(groupEditsField, kept);
+    }
+    if (!knownGroups.isEmpty()) {
+        QJsonObject kept;
+        for (auto it = knownGroups.constBegin(); it != knownGroups.constEnd(); ++it) {
+            QJsonArray members;
+            for (const KnownMember& member : it.value()) {
+                QJsonObject fields;
+                fields.insert(keyField, member.key);
+                if (!member.name.isEmpty()) {
+                    fields.insert(nameField, member.name);
+                }
+                fields.insert(roleField, roleWord(member.role));
+                fields.insert(seenField, static_cast<double>(member.seenMs));
+                members.append(fields);
+            }
+            kept.insert(it.key(), members);
+        }
+        root.insert(knownMembersField, kept);
     }
     if (communityJoined || communityGone || communitySoundOn) {
         QJsonObject community;
@@ -1077,6 +1160,166 @@ bool LocalStore::dropPendingGroupEdit(const QString& groupKey, const QByteArray&
         groupEdits.erase(it);
     }
     return true;
+}
+
+QVector<KnownMember> LocalStore::knownMembers(const QString& groupKey) const
+{
+    return knownGroups.value(hashedKey(groupKey));
+}
+
+bool LocalStore::rememberMembers(const QString& groupKey, const QVector<KnownMember>& listed,
+                                 const QString& selfKey, qint64 nowMs)
+{
+    const QString group = hashedKey(groupKey);
+    const QString self = normalizedKey(selfKey);
+    const QVector<KnownMember> before = knownGroups.value(group);
+    QVector<KnownMember> kept;
+    for (const KnownMember& member : before) {
+        if (member.key != self) {
+            kept.append(member);
+        }
+    }
+    QHash<QString, int> at;
+    for (int i = 0; i < kept.size(); ++i) {
+        at.insert(kept.at(i).key, i);
+    }
+    // Who stays first over the limit: 0 kept before and listed now, 1 listed now and new here, 2
+    // not listed now.
+    constexpr int listedBefore = 0;
+    constexpr int listedNew = 1;
+    constexpr int unlisted = 2;
+    QVector<int> rank(kept.size(), unlisted);
+    for (const KnownMember& one : listed) {
+        const QString key = normalizedKey(one.key);
+        if (!isPublicKey(key) || key == self) {
+            continue;
+        }
+        const auto found = at.constFind(key);
+        if (found == at.constEnd()) {
+            KnownMember added;
+            added.key = key;
+            added.name = one.name.trimmed().isEmpty() ? QString() : one.name;
+            added.role = one.role;
+            added.seenMs = nowMs;
+            at.insert(key, kept.size());
+            kept.append(added);
+            rank.append(listedNew);
+            continue;
+        }
+        const int index = found.value();
+        if (rank.at(index) != unlisted) {
+            // Listed twice: the first stands.
+            continue;
+        }
+        rank[index] = listedBefore;
+        KnownMember& known = kept[index];
+        if (!one.name.trimmed().isEmpty()) {
+            known.name = one.name;
+        }
+        known.role = one.role;
+        if (nowMs - known.seenMs >= knownSeenStepMs || nowMs < known.seenMs) {
+            known.seenMs = nowMs;
+        }
+    }
+    if (kept.size() > knownMemberLimit) {
+        QVector<int> order;
+        for (int i = 0; i < kept.size(); ++i) {
+            order.append(i);
+        }
+        std::stable_sort(order.begin(), order.end(), [&kept, &rank](int left, int right) {
+            if (rank.at(left) != rank.at(right)) {
+                return rank.at(left) < rank.at(right);
+            }
+            return kept.at(left).seenMs > kept.at(right).seenMs;
+        });
+        QVector<bool> stays(kept.size(), false);
+        for (int i = 0; i < knownMemberLimit; ++i) {
+            stays[order.at(i)] = true;
+        }
+        QVector<KnownMember> limited;
+        for (int i = 0; i < kept.size(); ++i) {
+            if (stays.at(i)) {
+                limited.append(kept.at(i));
+            }
+        }
+        kept = limited;
+    }
+    if (kept == before) {
+        return false;
+    }
+    if (kept.isEmpty()) {
+        knownGroups.remove(group);
+    } else {
+        knownGroups.insert(group, kept);
+    }
+    limitKnownMembers(group);
+    return true;
+}
+
+bool LocalStore::forgetMember(const QString& groupKey, const QString& memberKey)
+{
+    const QString key = normalizedKey(memberKey);
+    const auto it = knownGroups.find(hashedKey(groupKey));
+    if (key.isEmpty() || it == knownGroups.end()) {
+        return false;
+    }
+    QVector<KnownMember>& members = it.value();
+    const int before = members.size();
+    members.erase(std::remove_if(members.begin(), members.end(),
+                                 [&key](const KnownMember& member) { return member.key == key; }),
+                  members.end());
+    if (members.size() == before) {
+        return false;
+    }
+    if (members.isEmpty()) {
+        knownGroups.erase(it);
+    }
+    return true;
+}
+
+void LocalStore::limitKnownMembers(const QString& keptGroup)
+{
+    int total = 0;
+    for (const QVector<KnownMember>& members : knownGroups) {
+        total += members.size();
+    }
+    if (total <= knownMemberTotalLimit) {
+        return;
+    }
+    struct Seen
+    {
+        qint64 ms;
+        QString group;
+        QString key;
+    };
+    QVector<Seen> others;
+    for (auto it = knownGroups.constBegin(); it != knownGroups.constEnd(); ++it) {
+        if (it.key() == keptGroup) {
+            continue;
+        }
+        for (const KnownMember& member : it.value()) {
+            others.append(Seen{member.seenMs, it.key(), member.key});
+        }
+    }
+    std::stable_sort(others.begin(), others.end(),
+                     [](const Seen& left, const Seen& right) { return left.ms < right.ms; });
+    QHash<QString, QSet<QString>> going;
+    const int excess = std::min(total - knownMemberTotalLimit, others.size());
+    for (int i = 0; i < excess; ++i) {
+        going[others.at(i).group].insert(others.at(i).key);
+    }
+    for (auto it = going.constBegin(); it != going.constEnd(); ++it) {
+        const QSet<QString>& keys = it.value();
+        QVector<KnownMember>& members = knownGroups[it.key()];
+        members.erase(std::remove_if(members.begin(), members.end(),
+                                     [&keys](const KnownMember& member) {
+                                         return keys.contains(member.key);
+                                     }),
+                      members.end());
+        if (members.isEmpty()) {
+            knownGroups.remove(it.key());
+        }
+    }
 }
 
 bool LocalStore::pruneHours(const QDateTime& now)
@@ -1590,7 +1833,9 @@ bool LocalStore::forgetGroup(const QString& groupKey)
                                          }),
                           privateMessages.end());
     const bool changed = privateMessages.size() != before;
-    return forget(group) || changed;
+    // KHANDAQ (inbox #50): and the members known in it.
+    const bool membersGone = knownGroups.remove(hashedKey(group)) > 0;
+    return forget(group) || changed || membersGone;
 }
 
 EntryMarks LocalStore::entryMarks(const QString& entryKey) const

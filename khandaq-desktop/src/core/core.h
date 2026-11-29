@@ -565,6 +565,13 @@ signals:
      * KHANDAQ (inbox #13, 27.11): or the topic lock, which says who may rename the group.
      */
     void groupModerationChanged(int groupnumber);
+    /**
+     * KHANDAQ (inbox #50, parity with iOS 29.11): a member left the group: said it is leaving
+     * (Air::GroupLeaveNotices), or was removed, by us too (kickGroupPeer, on the thread that
+     * called it). Not one who closed the app, timed out or lost the connection, who is still a
+     * member: toxcore reports their exit the same way as a leave.
+     */
+    void groupMemberLeft(int groupnumber, const ToxPk& memberKey);
     /** A peer of the group wrote to us alone. */
     void groupPrivateMessageReceived(int groupnumber, const ToxPk& peerPk, const QString& message,
                                      bool isAction);

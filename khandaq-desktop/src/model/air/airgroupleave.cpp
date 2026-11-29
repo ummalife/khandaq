@@ -67,6 +67,17 @@ void GroupLeaveNotices::note(int group, const QByteArray& publicKey, uint32_t pe
     notices.insert(publicKey, notice);
 }
 
+void GroupLeaveNotices::removed(int group, const QByteArray& publicKey)
+{
+    if (publicKey.isEmpty()) {
+        return;
+    }
+    // No exit is waited for: the exit of the next member toxcore gives its peer number is theirs.
+    Notice notice;
+    notice.exited = true;
+    groups[group].insert(publicKey, notice);
+}
+
 void GroupLeaveNotices::joined(int group, const QByteArray& publicKey)
 {
     const auto found = groups.find(group);

@@ -1250,12 +1250,20 @@ void Core::onGroupModeration(Tox* tox, uint32_t groupId, uint32_t sourcePeerId,
 {
     std::ignore = tox;
     std::ignore = sourcePeerId;
-    std::ignore = targetPeerId;
     const auto core = static_cast<Core*>(vCore);
     if (core->ignoresGroup(groupId)) {
         return;
     }
     qDebug() << QString("Group %1 moderation event %2").arg(groupId).arg(static_cast<int>(modType));
+    // KHANDAQ (inbox #50): toxcore still lists the member it removes, until the end of this
+    // iteration: their key is known here, and is not after their exit.
+    if (modType == TOX_GROUP_MOD_EVENT_KICK) {
+        const int group = static_cast<int>(groupId);
+        const ToxPk removed = core->getGroupPeerPk(group, static_cast<int>(targetPeerId));
+        if (!removed.isEmpty()) {
+            emit core->groupMemberLeft(group, removed);
+        }
+    }
     emit core->groupModerationChanged(static_cast<int>(groupId));
     // A removed peer leaves the peer list as well.
     emit core->groupPeerlistChanged(static_cast<int>(groupId));
@@ -1343,6 +1351,9 @@ void Core::onGroupCustomPacket(Tox* tox, uint32_t groupId, uint32_t peerId, cons
         if (!leaving.isEmpty()) {
             core->groupLeaveNotices.note(group, leaving.getByteArray(), peerId,
                                          QDateTime::currentMSecsSinceEpoch());
+            // KHANDAQ (inbox #50): and from the members known on this device. A notice that lapses
+            // lists the member again, and the next list of the members keeps them again.
+            emit core->groupMemberLeft(group, leaving);
             emit core->groupPeerlistChanged(group);
             // A notice that no exit follows lapses: the member shows again if toxcore still has it.
             // Only while the group is still ours: we may have left it in the meantime, and toxcore
@@ -2840,12 +2851,20 @@ bool Core::kickGroupPeer(int groupId, int peerId)
 {
     QMutexLocker ml{&coreLoopLock};
 
+    const ToxPk removed = getGroupPeerPk(groupId, peerId);
     Tox_Err_Group_Mod_Kick_Peer error;
     tox_group_mod_kick_peer(tox.get(), static_cast<uint32_t>(groupId),
                             static_cast<uint32_t>(peerId), &error);
     if (error != TOX_ERR_GROUP_MOD_KICK_PEER_OK) {
         qWarning() << "Group" << groupId << "could not remove peer" << peerId << ":" << error;
         return false;
+    }
+    // KHANDAQ (inbox #50): toxcore calls back no removal of ours (gc_kick_peer drops the peer with
+    // no exit and no moderation event) and lists the member until its next iteration. They are
+    // gone at once (Air::GroupLeaveNotices), and from the members known on this device.
+    if (!removed.isEmpty()) {
+        groupLeaveNotices.removed(groupId, removed.getByteArray());
+        emit groupMemberLeft(groupId, removed);
     }
     emit saveRequest();
     return true;

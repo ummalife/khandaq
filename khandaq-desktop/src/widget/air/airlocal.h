@@ -135,8 +135,22 @@ public:
     /** Keeps a private message, written by us or come from the member, and writes it at once. */
     void addPrivateLine(const QString& groupKey, const QString& peerKey, bool ours,
                         const QString& text);
-    /** The group was left: its mute, its private messages and our invitations to it go. */
+    /**
+     * The group was left: its mute, its private messages, the members known in it and our
+     * invitations to it go.
+     */
     void forgetGroup(const QString& groupKey);
+
+    /**
+     * KHANDAQ (inbox #50, parity with iOS 29.11): the members this device knew in a group, as
+     * Air::LocalStore keeps them, across a restart too.
+     */
+    QVector<Air::KnownMember> knownMembers(const QString& groupKey) const;
+    /** Keeps the members toxcore lists in the group now (Air::LocalStore::rememberMembers). */
+    void rememberMembers(const QString& groupKey, const QVector<Air::KnownMember>& listed,
+                         const QString& selfKey);
+    /** The member left the group, said so or was removed: not one of its members any more. */
+    void forgetMember(const QString& groupKey, const QString& memberKey);
 
     /**
      * KHANDAQ (26.11.2026): a member of a group to contacts (airgroupcontact.h). Our offers that

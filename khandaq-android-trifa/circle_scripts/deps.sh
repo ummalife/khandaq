@@ -566,10 +566,11 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_ipv6_mtu.py t
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_recv_gap.py toxcore || exit 1 ; cd "$_s_"
 # KHANDAQ (gc held broadcasts, inbox #75 and #78): a private message sent to a group member around a new handshake is
 # not lost, and late copies of handshake datagrams no longer hold up a member that joins. A broadcast from a peer not
-# yet confirmed is kept until it is, what a new handshake left unacknowledged goes again after our peer info, a late
-# copy of a handshake request no longer resets the connection, a late copy of the response no longer sets the receive
-# id back, and a packet held in the send array counts as sent. Runs right after the receive gap patch, whose text it
-# leaves as it is. The desktop and iOS copies of toxcore carry the same change. Fail-fast, like the patches above.
+# yet confirmed is kept until it is, the messages a new handshake left unacknowledged go again after our peer info, a
+# late copy of a handshake request no longer resets the connection, a late copy of the response no longer sets the
+# receive id back, and a packet held in the send array counts as sent. Runs right after the receive gap patch, whose
+# text it leaves as it is. The desktop and iOS copies of toxcore carry the same change. Fail-fast, like the patches
+# above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_held_broadcasts.py toxcore || exit 1 ; cd "$_s_"
 # KHANDAQ (0.2.60, group roaming): a group member whose address changes (Wi-Fi to mobile data) gets what
 # we send it at its new address within seconds. It was sent everything at the old address until it
@@ -1207,10 +1208,11 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_ipv6_mtu.py t
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_recv_gap.py toxcore || exit 1 ; cd "$_s_"
 # KHANDAQ (gc held broadcasts, inbox #75 and #78): a private message sent to a group member around a new handshake is
 # not lost, and late copies of handshake datagrams no longer hold up a member that joins. A broadcast from a peer not
-# yet confirmed is kept until it is, what a new handshake left unacknowledged goes again after our peer info, a late
-# copy of a handshake request no longer resets the connection, a late copy of the response no longer sets the receive
-# id back, and a packet held in the send array counts as sent. Runs right after the receive gap patch, whose text it
-# leaves as it is. The desktop and iOS copies of toxcore carry the same change. Fail-fast, like the patches above.
+# yet confirmed is kept until it is, the messages a new handshake left unacknowledged go again after our peer info, a
+# late copy of a handshake request no longer resets the connection, a late copy of the response no longer sets the
+# receive id back, and a packet held in the send array counts as sent. Runs right after the receive gap patch, whose
+# text it leaves as it is. The desktop and iOS copies of toxcore carry the same change. Fail-fast, like the patches
+# above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_held_broadcasts.py toxcore || exit 1 ; cd "$_s_"
 # KHANDAQ (0.2.60, group roaming): a group member whose address changes (Wi-Fi to mobile data) gets what
 # we send it at its new address within seconds. It was sent everything at the old address until it
@@ -1849,10 +1851,11 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_ipv6_mtu.py t
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_recv_gap.py toxcore || exit 1 ; cd "$_s_"
 # KHANDAQ (gc held broadcasts, inbox #75 and #78): a private message sent to a group member around a new handshake is
 # not lost, and late copies of handshake datagrams no longer hold up a member that joins. A broadcast from a peer not
-# yet confirmed is kept until it is, what a new handshake left unacknowledged goes again after our peer info, a late
-# copy of a handshake request no longer resets the connection, a late copy of the response no longer sets the receive
-# id back, and a packet held in the send array counts as sent. Runs right after the receive gap patch, whose text it
-# leaves as it is. The desktop and iOS copies of toxcore carry the same change. Fail-fast, like the patches above.
+# yet confirmed is kept until it is, the messages a new handshake left unacknowledged go again after our peer info, a
+# late copy of a handshake request no longer resets the connection, a late copy of the response no longer sets the
+# receive id back, and a packet held in the send array counts as sent. Runs right after the receive gap patch, whose
+# text it leaves as it is. The desktop and iOS copies of toxcore carry the same change. Fail-fast, like the patches
+# above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_held_broadcasts.py toxcore || exit 1 ; cd "$_s_"
 # KHANDAQ (0.2.60, group roaming): a group member whose address changes (Wi-Fi to mobile data) gets what
 # we send it at its new address within seconds. It was sent everything at the old address until it
@@ -2337,10 +2340,11 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_ipv6_mtu.py t
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_recv_gap.py toxcore || exit 1 ; cd "$_s_"
 # KHANDAQ (gc held broadcasts, inbox #75 and #78): a private message sent to a group member around a new handshake is
 # not lost, and late copies of handshake datagrams no longer hold up a member that joins. A broadcast from a peer not
-# yet confirmed is kept until it is, what a new handshake left unacknowledged goes again after our peer info, a late
-# copy of a handshake request no longer resets the connection, a late copy of the response no longer sets the receive
-# id back, and a packet held in the send array counts as sent. Runs right after the receive gap patch, whose text it
-# leaves as it is. The desktop and iOS copies of toxcore carry the same change. Fail-fast, like the patches above.
+# yet confirmed is kept until it is, the messages a new handshake left unacknowledged go again after our peer info, a
+# late copy of a handshake request no longer resets the connection, a late copy of the response no longer sets the
+# receive id back, and a packet held in the send array counts as sent. Runs right after the receive gap patch, whose
+# text it leaves as it is. The desktop and iOS copies of toxcore carry the same change. Fail-fast, like the patches
+# above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_held_broadcasts.py toxcore || exit 1 ; cd "$_s_"
 # KHANDAQ (0.2.60, group roaming): a group member whose address changes (Wi-Fi to mobile data) gets what
 # we send it at its new address within seconds. It was sent everything at the old address until it

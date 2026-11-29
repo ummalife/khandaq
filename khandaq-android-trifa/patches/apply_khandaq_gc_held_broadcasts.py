@@ -9,8 +9,9 @@
 #   group synced it), refused it after its message id was taken, and acknowledged the copy its sender sent next as a
 #   duplicate: gone, with no trace. Such a broadcast is kept now and handed on once the peer is confirmed;
 # - the sender, asked for a new handshake by a peer that had timed it out, dropped its send array (the 0.2.59 change
-#   of apply_khandaq_gc_recv_gap.py) with what the peer had not acknowledged. The broadcasts in it go again now, right
-#   after our peer info on the new connection;
+#   of apply_khandaq_gc_recv_gap.py) with what the peer had not acknowledged. The messages in it go again now, right
+#   after our peer info on the new connection (a status, a nick, a role, a kick or an exit does not: see
+#   keep_unsent_broadcasts());
 # - a late copy of a request of the current session reset the connection the same way, and the flag of a response
 #   given in an earlier handshake answered a new request with that old response: the two ends made different session
 #   keys and read nothing of each other for about 50 s. A late copy changes nothing now, and a new session is
@@ -70,7 +71,7 @@ REPL_HELD_FIELDS = ("    uint64_t    last_chunk_id;  /* The message ID of the la
                     "    GC_Held_Broadcast *held_broadcasts;\n"
                     "    uint16_t    held_broadcasts_count;\n"
                     "\n"
-                    "    /* KHANDAQ (gc held broadcasts): broadcasts we sent the peer that a new handshake left unacknowledged, oldest\n"
+                    "    /* KHANDAQ (gc held broadcasts): messages we sent the peer that a new handshake left unacknowledged, oldest\n"
                     "     * first; sent again after our peer info on the new connection. */\n"
                     "    GC_Held_Broadcast *unsent_broadcasts;\n"
                     "    uint16_t    unsent_broadcasts_count;\n")
@@ -150,7 +151,7 @@ ORIG_UNSENT_SEND = ("/** @brief Sends self peer info to `gconn`.\n"
                     "static bool send_self_to_peer(const GC_Chat *chat, GC_Connection *gconn)\n"
                     "{")
 
-REPL_UNSENT_SEND = ("/** @brief KHANDAQ (gc held broadcasts): sends the peer of `gconn` again the broadcasts a new handshake left\n"
+REPL_UNSENT_SEND = ("/** @brief KHANDAQ (gc held broadcasts): sends the peer of `gconn` again the messages a new handshake left\n"
                     " * unacknowledged (keep_unsent_broadcasts()), right after our peer info. The peer takes packets in order, so it has\n"
                     " * confirmed us when it comes to them, as a peer without hold_gc_broadcast() needs.\n"
                     " */\n"
@@ -429,13 +430,15 @@ REPL_HELPERS = ("/** @brief KHANDAQ (gc held broadcasts): returns true if a hand
                 "    return current;\n"
                 "}\n"
                 "\n"
-                "/** @brief KHANDAQ (gc held broadcasts): keeps the broadcasts the peer of `gconn` has not acknowledged, oldest first,\n"
+                "/** @brief KHANDAQ (gc held broadcasts): keeps the messages the peer of `gconn` has not acknowledged, oldest first,\n"
                 " * before a new handshake drops the send array (clear_message_arrays()).\n"
                 " *\n"
                 " * A private message sent to a peer that had timed us out, or just before its new handshake request came, went with\n"
                 " * the array: the client had it as sent, and the peer never got it. Kept, it goes again after our peer info on the new\n"
-                " * connection (send_unsent_broadcasts()). A broadcast sent in fragments is not kept: its first fragments may be gone\n"
-                " * from the array already.\n"
+                " * connection (send_unsent_broadcasts()). Only messages are kept (plain, action and private), which nothing else\n"
+                " * carries. A status or a nick is in our peer info and a role in the lists the peers sync, so an old one sent again\n"
+                " * after our peer info would set the peer back; a kick or an exit was meant for the group as it was then. A broadcast\n"
+                " * sent in fragments is not kept: its first fragments may be gone from the array already.\n"
                 " */\n"
                 "non_null()\n"
                 "static void keep_unsent_broadcasts(const Logger *log, GC_Connection *gconn)\n"
@@ -446,6 +449,13 @@ REPL_HELPERS = ("/** @brief KHANDAQ (gc held broadcasts): returns true if a hand
                 "        GC_Message_Array_Entry *entry = &gconn->send_array[i];\n"
                 "\n"
                 "        if (entry->time_added == 0 || entry->packet_type != GP_BROADCAST || entry->data == nullptr) {\n"
+                "            continue;\n"
+                "        }\n"
+                "\n"
+                "        // A broadcast starts with its type (make_gc_broadcast_header()).\n"
+                "        if (entry->data_length < 1\n"
+                "                || (entry->data[0] != GM_PLAIN_MESSAGE && entry->data[0] != GM_ACTION_MESSAGE\n"
+                "                    && entry->data[0] != GM_PRIVATE_MESSAGE)) {\n"
                 "            continue;\n"
                 "        }\n"
                 "\n"
@@ -487,7 +497,7 @@ REPL_LATE_REQUEST = ("        // KHANDAQ (gc held broadcasts): a block of its ow
                      "                return -1;\n"
                      "            }\n"
                      "\n"
-                     "            // What the peer did not acknowledge goes again on the new connection.\n"
+                     "            // The messages the peer did not acknowledge go again on the new connection.\n"
                      "            keep_unsent_broadcasts(chat->log, gconn);\n"
                      "        }\n"
                      "\n"

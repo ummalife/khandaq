@@ -122,7 +122,7 @@ typedef struct GC_Connection {
     GC_Held_Broadcast *held_broadcasts;
     uint16_t    held_broadcasts_count;
 
-    /* KHANDAQ (gc held broadcasts): broadcasts we sent the peer that a new handshake left unacknowledged, oldest
+    /* KHANDAQ (gc held broadcasts): messages we sent the peer that a new handshake left unacknowledged, oldest
      * first; sent again after our peer info on the new connection. */
     GC_Held_Broadcast *unsent_broadcasts;
     uint16_t    unsent_broadcasts_count;

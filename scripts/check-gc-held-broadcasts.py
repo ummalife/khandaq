@@ -5,9 +5,10 @@ delivers handshake datagrams late.
 KHANDAQ (gc held broadcasts). Inbox #75: a member left a group and came back; a private message it sent another
 member a few minutes later showed as sent and never reached the other. toxcore refused a broadcast from a peer it had
 handshaked but not yet confirmed, dropped what a peer had not acknowledged when the peer asked for a new handshake,
-and took a late copy of a handshake request for a new session. Inbox #78: right after joining a group of two, a
-member's messages waited on its phone for minutes: a late copy of the handshake response of the current session set
-the receive id back, and neither member confirmed the other until a timeout.
+and took a late copy of a handshake request for a new session. Of what a peer did not acknowledge only the messages
+are kept now: an old status, nick, role, kick or exit sent again would set the peer back. Inbox #78: right after
+joining a group of two, a member's messages waited on its phone for minutes: a late copy of the handshake response of
+the current session set the receive id back, and neither member confirmed the other until a timeout.
 
 Every client is in groups, so every client has to carry the change:
 - desktop: buildscripts/toxcore/toxcore/group_{common.h,connection.c,chats.c} and both amalgamations;
@@ -68,6 +69,10 @@ ESSENTIALS = (
      "                ret = hold_gc_broadcast(chat, gconn, data, length);\n"),
     ("what a peer did not acknowledge is kept when it starts a new session",
      "            keep_unsent_broadcasts(chat->log, gconn);\n"),
+    ("only messages are kept: an old status, nick, role, kick or exit sent again would set the peer back",
+     "        if (entry->data_length < 1\n"
+     "                || (entry->data[0] != GM_PLAIN_MESSAGE && entry->data[0] != GM_ACTION_MESSAGE\n"
+     "                    && entry->data[0] != GM_PRIVATE_MESSAGE)) {\n"),
     ("what was kept goes again after our peer info", "        send_unsent_broadcasts(chat, gconn);\n"),
     ("a late copy of a handshake request of this session changes nothing",
      "            if (handshake_request_is_current(gconn, data)) {\n"),
@@ -248,6 +253,13 @@ def self_test() -> int:
         ("the amalgamation takes a late copy of a handshake request of this session for a new session",
          mutant(f"{AMALGAMATION_DIR}/toxcore_amalgamation.c",
                 "            if (handshake_request_is_current(gconn, data)) {\n", "            if (false) {\n"),
+         "desktop amalgamation:"),
+        ("the amalgamation keeps a status, a nick or a role over a new handshake",
+         mutant(f"{AMALGAMATION_DIR}/toxcore_amalgamation.c",
+                "        if (entry->data_length < 1\n"
+                "                || (entry->data[0] != GM_PLAIN_MESSAGE && entry->data[0] != GM_ACTION_MESSAGE\n"
+                "                    && entry->data[0] != GM_PRIVATE_MESSAGE)) {\n",
+                "        if (entry->data_length < 1) {\n"),
          "desktop amalgamation:"),
         ("the amalgamation without toxav reports a packet held in the send array as not sent",
          mutant(f"{AMALGAMATION_DIR}/toxcore_amalgamation_no_toxav.c", "    return ret == 0 || ret == -2;\n",

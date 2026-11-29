@@ -4068,7 +4068,7 @@ typedef struct GC_Connection {
     GC_Held_Broadcast *held_broadcasts;
     uint16_t    held_broadcasts_count;
 
-    /* KHANDAQ (gc held broadcasts): broadcasts we sent the peer that a new handshake left unacknowledged, oldest
+    /* KHANDAQ (gc held broadcasts): messages we sent the peer that a new handshake left unacknowledged, oldest
      * first; sent again after our peer info on the new connection. */
     GC_Held_Broadcast *unsent_broadcasts;
     uint16_t    unsent_broadcasts_count;
@@ -31562,7 +31562,7 @@ void gc_get_chat_id(const GC_Chat *chat, uint8_t *dest)
     }
 }
 
-/** @brief KHANDAQ (gc held broadcasts): sends the peer of `gconn` again the broadcasts a new handshake left
+/** @brief KHANDAQ (gc held broadcasts): sends the peer of `gconn` again the messages a new handshake left
  * unacknowledged (keep_unsent_broadcasts()), right after our peer info. The peer takes packets in order, so it has
  * confirmed us when it comes to them, as a peer without hold_gc_broadcast() needs.
  */
@@ -34959,13 +34959,15 @@ static bool handshake_request_is_current(const GC_Connection *gconn, const uint8
     return current;
 }
 
-/** @brief KHANDAQ (gc held broadcasts): keeps the broadcasts the peer of `gconn` has not acknowledged, oldest first,
+/** @brief KHANDAQ (gc held broadcasts): keeps the messages the peer of `gconn` has not acknowledged, oldest first,
  * before a new handshake drops the send array (clear_message_arrays()).
  *
  * A private message sent to a peer that had timed us out, or just before its new handshake request came, went with
  * the array: the client had it as sent, and the peer never got it. Kept, it goes again after our peer info on the new
- * connection (send_unsent_broadcasts()). A broadcast sent in fragments is not kept: its first fragments may be gone
- * from the array already.
+ * connection (send_unsent_broadcasts()). Only messages are kept (plain, action and private), which nothing else
+ * carries. A status or a nick is in our peer info and a role in the lists the peers sync, so an old one sent again
+ * after our peer info would set the peer back; a kick or an exit was meant for the group as it was then. A broadcast
+ * sent in fragments is not kept: its first fragments may be gone from the array already.
  */
 non_null()
 static void keep_unsent_broadcasts(const Logger *log, GC_Connection *gconn)
@@ -34976,6 +34978,13 @@ static void keep_unsent_broadcasts(const Logger *log, GC_Connection *gconn)
         GC_Message_Array_Entry *entry = &gconn->send_array[i];
 
         if (entry->time_added == 0 || entry->packet_type != GP_BROADCAST || entry->data == nullptr) {
+            continue;
+        }
+
+        // A broadcast starts with its type (make_gc_broadcast_header()).
+        if (entry->data_length < 1
+                || (entry->data[0] != GM_PLAIN_MESSAGE && entry->data[0] != GM_ACTION_MESSAGE
+                    && entry->data[0] != GM_PRIVATE_MESSAGE)) {
             continue;
         }
 
@@ -35095,7 +35104,7 @@ static int handle_gc_handshake_request(GC_Chat *chat, const IP_Port *ipp, const 
                 return -1;
             }
 
-            // What the peer did not acknowledge goes again on the new connection.
+            // The messages the peer did not acknowledge go again on the new connection.
             keep_unsent_broadcasts(chat->log, gconn);
         }
 

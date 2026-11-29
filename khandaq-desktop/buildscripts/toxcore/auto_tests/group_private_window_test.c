@@ -11,7 +11,10 @@
  *
  * Scenario "rehandshake": B times A out, as after a minute with nothing of A, and comes back through a new handshake,
  * which A, still holding B, takes on the connection it has. Probe 3 goes after B dropped A (A dropped its send array at
- * the new handshake), probe 4 the first moment A is handshaked again, probe 5 once B has A.
+ * the new handshake), probe 4 the first moment A is handshaked again, probe 5 once B has A. With probe 3 A also sets a
+ * new status and name, which B does not acknowledge either, and sets both again while its connection to B is not
+ * handshaked: B has the last ones from A's peer info on the new connection, and never the old ones again (sent again
+ * after the peer info, they set B back until a later peer info set it right).
  *
  * Every probe toxcore queued reaches B exactly once, and toxcore takes probe 6 at the first try.
  *
@@ -27,6 +30,7 @@
 #include "../testing/misc_tools.h"
 #include "../toxcore/ccompat.h"
 #include "../toxcore/crypto_core.h"
+#include "../toxcore/friend_connection.h"
 #include "../toxcore/group_chats.h"
 #include "../toxcore/group_common.h"
 #include "../toxcore/group_connection.h"
@@ -48,6 +52,9 @@ typedef struct State {
     bool probe_seen[MAX_PROBES];
     uint32_t probe_callbacks[MAX_PROBES];
     uint32_t other_private;
+    /* The old status and name of A this tox had once A had set the last ones. */
+    uint32_t old_status_seen;
+    uint32_t old_name_seen;
 } State;
 
 #include "auto_test_support.h"
@@ -61,6 +68,13 @@ typedef struct State {
 #define AFTER_WAIT 300
 
 static uint32_t now_iter;
+
+/* The status and name A sets while B does not hold it, and the ones it sets last. */
+#define OLD_STATUS TOX_USER_STATUS_AWAY
+#define OLD_NAME "member-a-1"
+#define LAST_STATUS TOX_USER_STATUS_BUSY
+#define LAST_NAME "member-a-2"
+static bool a_set_last;
 
 static double tox_seconds(void)
 {
@@ -138,6 +152,30 @@ static void on_private_message(Tox *tox, uint32_t group_number, uint32_t peer_id
            probe, peer_id);
 }
 
+static void on_peer_status(Tox *tox, uint32_t group_number, uint32_t peer_id, Tox_User_Status status,
+                           void *user_data)
+{
+    AutoTox *autotox = (AutoTox *)user_data;
+    State *state = (State *)autotox->state;
+
+    if (a_set_last && status == OLD_STATUS) {
+        ++state->old_status_seen;
+        printf("   t=%6.1fs tox %u: peer %u has the old status again\n", tox_seconds(), autotox->index, peer_id);
+    }
+}
+
+static void on_peer_name(Tox *tox, uint32_t group_number, uint32_t peer_id, const uint8_t *name, size_t length,
+                         void *user_data)
+{
+    AutoTox *autotox = (AutoTox *)user_data;
+    State *state = (State *)autotox->state;
+
+    if (a_set_last && length == sizeof(OLD_NAME) - 1 && memcmp(name, OLD_NAME, length) == 0) {
+        ++state->old_name_seen;
+        printf("   t=%6.1fs tox %u: peer %u has the old name again\n", tox_seconds(), autotox->index, peer_id);
+    }
+}
+
 static GC_Chat *chat_of(const AutoTox *autotox)
 {
     const State *state = (const State *)autotox->state;
@@ -198,6 +236,40 @@ static void describe(const GC_Connection *gconn, char *buf, size_t size)
              gconn->handshaked, gconn->confirmed, gconn->pending_delete,
              (unsigned long long)gconn->send_message_id, (unsigned long long)gconn->received_message_id,
              held_packets(gconn));
+}
+
+/** A sets its status and name in the group. */
+static void set_a_status_and_name(const AutoTox *autotoxes, Tox_User_Status status, const char *name)
+{
+    const State *a_state = (const State *)autotoxes[1].state;
+
+    Tox_Err_Group_Self_Status_Set status_err;
+    tox_group_self_set_status(autotoxes[1].tox, a_state->group_number, status, &status_err);
+    ck_assert_msg(status_err == TOX_ERR_GROUP_SELF_STATUS_SET_OK, "A could not set its status: error %d", status_err);
+
+    Tox_Err_Group_Self_Name_Set name_err;
+    tox_group_self_set_name(autotoxes[1].tox, a_state->group_number, (const uint8_t *)name, strlen(name), &name_err);
+    ck_assert_msg(name_err == TOX_ERR_GROUP_SELF_NAME_SET_OK, "A could not set its name: error %d", name_err);
+    printf("   t=%6.1fs A sets status %d and name %s\n", tox_seconds(), status, name);
+}
+
+/** B's view of A: A's status and name as B has them. */
+static void b_view_of_a(const AutoTox *autotoxes, const uint8_t *a_key, Tox_User_Status *status, char *name,
+                        size_t size)
+{
+    const State *b_state = (const State *)autotoxes[0].state;
+    Tox_Err_Group_Peer_Query err;
+    const uint32_t a_peer = tox_group_peer_by_public_key(autotoxes[0].tox, b_state->group_number, a_key, &err);
+    ck_assert_msg(err == TOX_ERR_GROUP_PEER_QUERY_OK, "B does not hold A: error %d", err);
+
+    *status = tox_group_peer_get_status(autotoxes[0].tox, b_state->group_number, a_peer, &err);
+    ck_assert_msg(err == TOX_ERR_GROUP_PEER_QUERY_OK, "B has no status of A: error %d", err);
+
+    const size_t length = tox_group_peer_get_name_size(autotoxes[0].tox, b_state->group_number, a_peer, &err);
+    ck_assert_msg(err == TOX_ERR_GROUP_PEER_QUERY_OK && length < size, "B has no name of A: error %d", err);
+    tox_group_peer_get_name(autotoxes[0].tox, b_state->group_number, a_peer, (uint8_t *)name, &err);
+    ck_assert_msg(err == TOX_ERR_GROUP_PEER_QUERY_OK, "B has no name of A: error %d", err);
+    name[length] = '\0';
 }
 
 static void self_key(const AutoTox *autotox, uint8_t *key)
@@ -407,10 +479,30 @@ static void wait_until_connected(AutoTox *autotoxes, const uint8_t *b_key, const
     }
 }
 
+/** Whether the friend connection of `autotox` to its only friend is direct, at an address the group can take. */
+static bool friend_is_direct(const AutoTox *autotox)
+{
+    if (tox_friend_get_connection_status(autotox->tox, 0, nullptr) != TOX_CONNECTION_UDP) {
+        return false;
+    }
+
+    /* The address an invite gives the group connection (copy_friend_ip_port_to_gconn() in group_chats.c): without
+     * it, and with no TCP relay, the two toxes never handshake at all. */
+    const Messenger *m = autotox->tox->m;
+    const Friend_Conn *connection = get_conn(m->fr_c, m->friendlist[0].friendcon_id);
+    return connection != nullptr && ipport_isset(friend_conn_get_dht_ip_port(connection));
+}
+
 static void join_first_time(AutoTox *autotoxes, uint8_t *b_key, uint8_t *a_key)
 {
     State *b_state = (State *)autotoxes[0].state;
     State *a_state = (State *)autotoxes[1].state;
+
+    /* An invite gives the group connection the address of the friend connection. */
+    for (uint32_t i = 0; !friend_is_direct(&autotoxes[0]) || !friend_is_direct(&autotoxes[1]); ++i) {
+        ck_assert_msg(i < MAX_WAIT, "the friend connections never went direct");
+        iterate(autotoxes);
+    }
 
     Tox_Err_Group_New err_new;
     b_state->group_number = tox_group_new(autotoxes[0].tox, TOX_GROUP_PRIVACY_STATE_PRIVATE,
@@ -531,6 +623,8 @@ static void scenario_rehandshake(AutoTox *autotoxes, const uint8_t *b_key, const
 
     /* Probe 3: A still holds B, handshaked and confirmed, and knows nothing of the time out. */
     ck_assert_msg(send_probe(autotoxes, b_key, a_key, 3), "toxcore did not take probe 3 (error %d)", probes[3].err);
+    /* A status and a name B does not acknowledge either: they stay in A's send array with probe 3. */
+    set_a_status_and_name(autotoxes, OLD_STATUS, OLD_NAME);
 
     bool reset_seen = false;
 
@@ -550,6 +644,9 @@ static void scenario_rehandshake(AutoTox *autotoxes, const uint8_t *b_key, const
             describe(a_to_b, view, sizeof(view));
             printf("   t=%6.1fs B's new handshake request reset A's connection to B: %s; probe 3 held: %d\n",
                    tox_seconds(), view, holds_message(a_to_b, probes[3].message_id));
+            /* Not handshaked, A sends B nothing of these: B gets them in A's peer info on the new connection. */
+            set_a_status_and_name(autotoxes, LAST_STATUS, LAST_NAME);
+            a_set_last = true;
         }
 
         if (reset_seen && a_to_b->handshaked) {
@@ -574,6 +671,20 @@ static void scenario_rehandshake(AutoTox *autotoxes, const uint8_t *b_key, const
     }
 
     printf("   A saw %u exit(s) of B during the scenario\n", a_state->exits - a_exits_before);
+
+    Tox_User_Status status;
+    char name[TOX_MAX_NAME_LENGTH + 1];
+    b_view_of_a(autotoxes, a_key, &status, name, sizeof(name));
+    printf("   B has A with status %d and name %s; B had the old status %u time(s) and the old name %u time(s) since\n",
+           status, name, b_state->old_status_seen, b_state->old_name_seen);
+    /* A peer info B asked for may set B right again, but B's client showed the old status and name meanwhile. */
+    ck_assert_msg(b_state->old_status_seen == 0 && b_state->old_name_seen == 0,
+                  "B had A's old status %u time(s) and its old name %u time(s) after A had set the last ones: they "
+                  "went again after A's peer info on the new connection", b_state->old_status_seen,
+                  b_state->old_name_seen);
+    ck_assert_msg(status == LAST_STATUS && strcmp(name, LAST_NAME) == 0,
+                  "B has A with status %d and name %s, not with the ones A set last (%d, %s)", status, name,
+                  LAST_STATUS, LAST_NAME);
 }
 
 #endif  // VANILLA_NACL
@@ -586,6 +697,8 @@ static void group_private_window_test(AutoTox *autotoxes)
         tox_callback_group_peer_join(autotoxes[i].tox, on_peer_join);
         tox_callback_group_peer_exit(autotoxes[i].tox, on_peer_exit);
         tox_callback_group_private_message(autotoxes[i].tox, on_private_message);
+        tox_callback_group_peer_status(autotoxes[i].tox, on_peer_status);
+        tox_callback_group_peer_name(autotoxes[i].tox, on_peer_name);
     }
 
     tox_callback_group_invite(autotoxes[1].tox, on_invite);

@@ -267,12 +267,19 @@ bool CoreAV::answerCall(uint32_t friendNum, bool video)
 
 bool CoreAV::answerCall(uint32_t friendNum, bool video, CallError* error)
 {
-    QWriteLocker locker{&callsLock};
+    // KHANDAQ (review of #240, 29.11.2026): Core's lock first, as the Core thread holds it when toxav
+    // calls CoreAV back; toxav with callsLock free, for those callbacks take callsLock under the
+    // mutexes toxav waits for here (CallVideoSetup); and callsLock only to find the call and to mark
+    // or drop it. startCall and cancelCall go the same way.
     QMutexLocker coreLocker{&coreLock};
 
     qDebug() << QString("Answering call %1").arg(friendNum);
-    auto it = calls.find(friendNum);
-    if (it == calls.end()) {
+    bool ringing = false;
+    {
+        QReadLocker locker{&callsLock};
+        ringing = calls.find(friendNum) != calls.end();
+    }
+    if (!ringing) {
         // The person hung up between the ring and the answer: the toxav thread ended the call.
         qWarning() << QString("Can't answer call %1, it is over").arg(friendNum);
         if (error) {
@@ -286,7 +293,13 @@ bool CoreAV::answerCall(uint32_t friendNum, bool video, CallError* error)
     const uint32_t videoBitrate = video ? VIDEO_DEFAULT_BITRATE : 0;
     if (toxav_answer(toxav.get(), friendNum, audioSettings.getAudioBitrate(),
                      videoBitrate, &err)) {
-        it->second->setActive(true);
+        QWriteLocker locker{&callsLock};
+        const auto it = calls.find(friendNum);
+        // A call the CoreAV thread ended right after the answer (the person went offline) is gone
+        // from calls: its end comes after the answer (stateCallback), as it did before.
+        if (it != calls.end()) {
+            it->second->setActive(true);
+        }
         return true;
     } else {
         qWarning() << "Failed to answer call with error" << err;
@@ -298,7 +311,8 @@ bool CoreAV::answerCall(uint32_t friendNum, bool video, CallError* error)
         Toxav_Err_Call_Control controlErr;
         toxav_call_control(toxav.get(), friendNum, TOXAV_CALL_CONTROL_CANCEL, &controlErr);
         PARSE_ERR(controlErr);
-        calls.erase(it);
+        QWriteLocker locker{&callsLock};
+        calls.erase(friendNum);
         return false;
     }
 }
@@ -310,12 +324,16 @@ bool CoreAV::startCall(uint32_t friendNum, bool video)
 
 bool CoreAV::startCall(uint32_t friendNum, bool video, CallError* error)
 {
-    QWriteLocker locker{&callsLock};
+    // KHANDAQ (review of #240, 29.11.2026): in the order of answerCall.
     QMutexLocker coreLocker{&coreLock};
 
     qDebug() << QString("Starting call with %1").arg(friendNum);
-    auto it = calls.find(friendNum);
-    if (it != calls.end()) {
+    bool inCall = false;
+    {
+        QReadLocker locker{&callsLock};
+        inCall = calls.find(friendNum) != calls.end();
+    }
+    if (inCall) {
         qWarning() << QString("Can't start call with %1, we're already in this call!").arg(friendNum);
         if (error) {
             error->kind = CallError::Kind::AlreadyInCall;
@@ -345,13 +363,17 @@ bool CoreAV::startCall(uint32_t friendNum, bool video, CallError* error)
     // Call object must be owned by this thread or there will be locking problems with Audio
     call->moveToThread(thread());
     assert(call != nullptr);
+    // No call of this friend came in meanwhile: callCallback runs under Core's lock.
+    QWriteLocker locker{&callsLock};
     calls.emplace(friendNum, std::move(call));
     return true;
 }
 
 bool CoreAV::cancelCall(uint32_t friendNum)
 {
-    QWriteLocker locker{&callsLock};
+    // KHANDAQ (review of #240, 29.11.2026): in the order of answerCall. toxav_call_control waits for
+    // the call's toxav_call_mutex, which the CoreAV thread holds while a frame of the call waits for
+    // callsLock (toxav.c:356, 675): the call leaves calls once toxav has ended it.
     QMutexLocker coreLocker{&coreLock};
 
     qDebug() << QString("Cancelling call with %1").arg(friendNum);
@@ -361,8 +383,10 @@ bool CoreAV::cancelCall(uint32_t friendNum)
         return false;
     }
 
-    calls.erase(friendNum);
-    locker.unlock();
+    {
+        QWriteLocker locker{&callsLock};
+        calls.erase(friendNum);
+    }
 
     emit avEnd(friendNum);
     return true;
@@ -370,8 +394,8 @@ bool CoreAV::cancelCall(uint32_t friendNum)
 
 void CoreAV::timeoutCall(uint32_t friendNum)
 {
-    QWriteLocker locker{&callsLock};
-
+    // KHANDAQ (review of #240, 29.11.2026): without callsLock, which cancelCall takes after Core's
+    // lock.
     if (!cancelCall(friendNum)) {
         qWarning() << QString("Failed to timeout call with %1").arg(friendNum);
         return;
@@ -791,6 +815,8 @@ void CoreAV::callCallback(ToxAV* toxav, uint32_t friendNum, bool audio, bool vid
 
     auto it = self->calls.emplace(friendNum, std::move(call));
     if (it.second == false) {
+        // KHANDAQ (review of #240, 29.11.2026): toxav with callsLock free, as in answerCall.
+        locker.unlock();
         qWarning() << QString("Rejecting call invite from %1, we're already in that call!").arg(friendNum);
         Toxav_Err_Call_Control err;
         toxav_call_control(toxav, friendNum, TOXAV_CALL_CONTROL_CANCEL, &err);

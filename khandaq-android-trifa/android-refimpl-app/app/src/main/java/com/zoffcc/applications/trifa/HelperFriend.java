@@ -1090,6 +1090,8 @@ public class HelperFriend
                 HelperGroup.forget_manual_group_invites_for_friend(friend_pubkey);
                 // KHANDAQ (0.2.64): and the key and the group presence they handed us for push previews.
                 PushPreviewPeers.forgetFriend(friend_pubkey);
+                // KHANDAQ (29.11.2026): and their whole ID (DESIGN-contact-ids.md §1).
+                ContactIds.forget(friend_pubkey);
         //    }
         //};
         //t.start();
@@ -1635,6 +1637,11 @@ public class HelperFriend
         Log.i(TAG, "send_friend_request:friend #:" + friendnum);
         if (friendnum >= 0)
         {
+            // KHANDAQ (29.11.2026): the whole ID the request went to is theirs (DESIGN-contact-ids.md §1).
+            if (is_whole_tox_id_input(address))
+            {
+                ContactIds.learn(friend_tox_id);
+            }
             HelperGeneric.update_savedata_file_wrapper_async();
             if (!persist_new_friend_contact(friend_public_key, friendnum))
             {
@@ -1652,6 +1659,16 @@ public class HelperFriend
             return context_s.getString(R.string.add_friend_already_in_contacts);
         }
         return friend_add_error_text(friendnum);
+    }
+
+    /**
+     * KHANDAQ (29.11.2026): whether the input holds a whole ID, 76 characters, and not a key of 64 that
+     * normalize_tox_address completes with an antispam of 0: an ID nobody has (DESIGN-contact-ids.md §1).
+     */
+    static boolean is_whole_tox_id_input(@Nullable final String input)
+    {
+        final String hex = HelperGeneric.sanitize_tox_id_input(input);
+        return (hex != null) && (hex.length() == TOX_ADDRESS_SIZE * 2);
     }
 
     static void add_friend_real(String friend_tox_id)
@@ -1688,6 +1705,7 @@ public class HelperFriend
             return false;
         }
 
+        final boolean whole_id_given = is_whole_tox_id_input(friend_tox_id);
         friend_tox_id = HelperGeneric.normalize_tox_address(friend_tox_id);
         if (friend_tox_id == null)
         {
@@ -1725,6 +1743,11 @@ public class HelperFriend
 
         if (friendnum >= 0)
         {
+            // KHANDAQ (29.11.2026): the whole ID they were added by is theirs (DESIGN-contact-ids.md §1).
+            if (whole_id_given)
+            {
+                ContactIds.learn(friend_tox_id);
+            }
             // KHANDAQ (ANR): tox_friend_add above stays on this (UI) thread; only offload the slow
             // PBKDF2 savedata persist off-main (fire-and-forget, matches GroupMemberActions pattern).
             HelperGeneric.update_savedata_file_wrapper_async();

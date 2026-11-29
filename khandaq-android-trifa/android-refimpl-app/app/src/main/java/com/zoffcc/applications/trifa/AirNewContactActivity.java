@@ -76,6 +76,12 @@ public final class AirNewContactActivity extends AirScreenActivity
     /** The face the ID field shows now: mono for a typed ID, the body face for the hint (null: not set yet). */
     private Boolean idFieldMono = null;
     private String lastHex = "";
+    /**
+     * KHANDAQ (29.11.2026): the verdict on the 64 characters in the field, read once for them: it asks toxcore and the
+     * database, and the field is read again on every character of the message too.
+     */
+    private String keyVerdictHex = null;
+    private AirNewContactModel.Verdict keyVerdict = null;
 
     @Nullable
     private String sentKey;
@@ -313,7 +319,8 @@ public final class AirNewContactActivity extends AirScreenActivity
         ownId.setTextAlignment(View.TEXT_ALIGNMENT_TEXT_START);
         ownId.setText(AirConversationModel.keyLines(own, 4));
         ownId.setContentDescription(getString(R.string.air_nc_own_title) + ": " + AirConversationModel.keyLines(own, 0));
-        final View copy = AirScreenKit.iconButton(this, getString(R.string.air_nc_copy), R.drawable.kq_ic_copy);
+        // KHANDAQ (29.11.2026): "Copy ID", as everywhere our own whole ID is copied (DESIGN-contact-ids.md §2).
+        final View copy = AirScreenKit.iconButton(this, getString(R.string.air_you_copy), R.drawable.kq_ic_copy);
         copy.setOnClickListener(v -> {
             final ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
             if (clipboard != null && !own.isEmpty())
@@ -521,11 +528,20 @@ public final class AirNewContactActivity extends AirScreenActivity
 
     private AirNewContactModel.Verdict decide(final String hex)
     {
-        return AirNewContactModel.Verdict.of(hex, ownAddress,
-                                             key -> HelperFriend.lookup_friendlist_by_pubkey(key) != null,
-                                             AirNewContactActivity::hasRequest,
-                                             AirBlockList::isBlocked,
-                                             GroupContactExchange::findMember);
+        final boolean key = hex.length() == AirNewContactModel.KEY_LENGTH;
+        if (key && hex.equals(keyVerdictHex) && keyVerdict != null)
+        {
+            return keyVerdict;
+        }
+        final AirNewContactModel.Verdict next = AirNewContactModel.Verdict.of(
+                hex, ownAddress, publicKey -> HelperFriend.lookup_friendlist_by_pubkey(publicKey) != null,
+                AirNewContactActivity::hasRequest, AirBlockList::isBlocked,
+                new AirNewContactModel.KeyChecks(GroupContactExchange::isOwnGroupKey,
+                                                 GroupContactExchange::contactOfMemberKey,
+                                                 GroupContactExchange::findMember));
+        keyVerdictHex = key ? hex : null;
+        keyVerdict = key ? next : null;
+        return next;
     }
 
     private static boolean hasRequest(final String publicKey)
@@ -603,12 +619,35 @@ public final class AirNewContactActivity extends AirScreenActivity
                 break;
             case GROUP_MEMBER:
                 // KHANDAQ (26.11.2026): a member's key in a group, never an ID: the request goes through the group.
+                // KHANDAQ (29.11.2026): while an offer to them waits, the line says when it goes, with no link.
+                if (verdict.member.waiting)
+                {
+                    words = getString(R.string.air_group_contact_waiting_format, verdict.member.name,
+                                      GroupContactExchange.groupLabel(verdict.member.groupId,
+                                                                      verdict.member.groupName));
+                    color = R.color.kq_ink_2;
+                    break;
+                }
                 words = verdict.member.groupName.isEmpty()
                         ? getString(R.string.air_nc_verdict_member_unnamed_format, verdict.member.name)
                         : getString(R.string.air_nc_verdict_member_format, verdict.member.name,
                                     verdict.member.groupName);
                 color = R.color.kq_ink_2;
                 link = R.string.air_nc_send_member_request;
+                break;
+            // KHANDAQ (29.11.2026): 64 characters, never 12 short of an ID (DESIGN-contact-ids.md §3).
+            case OWN_KEY:
+                words = getString(R.string.air_nc_verdict_own_key);
+                color = R.color.kq_danger;
+                break;
+            case KEY_CONTACT:
+                words = getString(R.string.air_nc_verdict_key_contact_format, contactName(verdict.publicKey));
+                color = R.color.kq_ink_2;
+                link = R.string.air_nc_open_chat;
+                break;
+            case KEY_ONLY:
+                words = getString(R.string.air_nc_verdict_key_only);
+                color = R.color.kq_ink_2;
                 break;
             default:
                 words = getString(R.string.air_nc_verdict_ok);
@@ -644,6 +683,10 @@ public final class AirNewContactActivity extends AirScreenActivity
                 reason = R.string.air_nc_why_they_asked;
                 break;
             case GROUP_MEMBER:
+            case OWN_KEY:
+            case KEY_CONTACT:
+            case KEY_ONLY:
+                // The line above says what the 64 characters are and what to do instead.
                 reason = 0;
                 break;
             case OK:
@@ -676,11 +719,15 @@ public final class AirNewContactActivity extends AirScreenActivity
             case BAD_CHECK:
                 return 1;
             case OWN:
+            case OWN_KEY:
                 return 2;
             case CONTACT:
             case THEY_ASKED:
             case GROUP_MEMBER:
+            case KEY_CONTACT:
                 return 3;
+            case KEY_ONLY:
+                return 5;
             default:
                 return 4;
         }
@@ -709,7 +756,8 @@ public final class AirNewContactActivity extends AirScreenActivity
         {
             return;
         }
-        if (verdict.kind == AirNewContactModel.Verdict.Kind.CONTACT && verdict.publicKey != null)
+        if ((verdict.kind == AirNewContactModel.Verdict.Kind.CONTACT
+             || verdict.kind == AirNewContactModel.Verdict.Kind.KEY_CONTACT) && verdict.publicKey != null)
         {
             FriendListHolder.show_messagelist_acticvity_for_friend(this, verdict.publicKey);
             finish();
@@ -717,15 +765,26 @@ public final class AirNewContactActivity extends AirScreenActivity
         else if (verdict.kind == AirNewContactModel.Verdict.Kind.GROUP_MEMBER && verdict.member != null)
         {
             // The offer with our ID goes to the member over the group: sent, the words come as a toast and
-            // the screen is done; offline or failed, they stand under the verdict.
+            // the screen is done. KHANDAQ (29.11.2026): not online there, it waits for them and the line says so
+            // (DESIGN-contact-ids.md §3); failed, the words stand under the verdict.
             final AirNewContactModel.GroupMember member = verdict.member;
             final CharSequence[] said = new CharSequence[1];
-            final boolean sent = GroupContactExchange.offer(this, member.groupId, member.memberKey, member.name,
-                                                            (text, failed) -> said[0] = text);
-            if (sent)
+            final GroupContactExchange.Offered offered =
+                    GroupContactExchange.offer(this, member.groupId, member.memberKey, member.name,
+                                               (text, failed) -> said[0] = text);
+            if (offered == GroupContactExchange.Offered.SENT)
             {
                 HelperGeneric.display_toast(String.valueOf(said[0]), false, 0);
                 finish();
+            }
+            else if (offered == GroupContactExchange.Offered.WAITING)
+            {
+                keyVerdictHex = null;
+                refreshVerdict(false);
+                if (said[0] != null)
+                {
+                    verdictText.announceForAccessibility(said[0]);
+                }
             }
             else if (said[0] != null)
             {

@@ -200,11 +200,23 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         /** Online, and their app puts long texts back together: a long text goes whole, in pieces. */
         final boolean canChunk;
         final List<TrayItem> tray;
+        /** KHANDAQ (29.11.2026): their whole ID, 76 characters, what Copy puts; empty while only the key is known. */
+        final String address;
 
         Snapshot(final boolean exists, final String name, final String ownName, final String status,
                  final String alias, final AirModel.Reach reach, final Long onlineSince, final Set<Long> hours,
                  final long verifiedMs, final boolean hasPush, final boolean muted,
                  final ChatBubbleUiHelper.AvatarMeta photo, final boolean canChunk, final List<TrayItem> tray)
+        {
+            this(exists, name, ownName, status, alias, reach, onlineSince, hours, verifiedMs, hasPush, muted, photo,
+                 canChunk, tray, null);
+        }
+
+        Snapshot(final boolean exists, final String name, final String ownName, final String status,
+                 final String alias, final AirModel.Reach reach, final Long onlineSince, final Set<Long> hours,
+                 final long verifiedMs, final boolean hasPush, final boolean muted,
+                 final ChatBubbleUiHelper.AvatarMeta photo, final boolean canChunk, final List<TrayItem> tray,
+                 final String address)
         {
             this.exists = exists;
             this.name = name == null ? "" : name;
@@ -220,6 +232,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             this.photo = photo;
             this.canChunk = canChunk;
             this.tray = tray == null ? Collections.<TrayItem>emptyList() : tray;
+            this.address = address == null ? "" : address;
         }
 
         boolean sameAs(final Snapshot other)
@@ -229,7 +242,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                    && reach.equals(other.reach) && Objects.equals(onlineSince, other.onlineSince)
                    && hours.equals(other.hours) && verifiedMs == other.verifiedMs && hasPush == other.hasPush
                    && muted == other.muted && canChunk == other.canChunk && samePhoto(photo, other.photo)
-                   && tray.equals(other.tray);
+                   && tray.equals(other.tray) && address.equals(other.address);
         }
 
         private static boolean samePhoto(final ChatBubbleUiHelper.AvatarMeta a, final ChatBubbleUiHelper.AvatarMeta b)
@@ -730,6 +743,12 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         final Snapshot next;
         try
         {
+            if (!saved)
+            {
+                // KHANDAQ (29.11.2026): the IDs the group exchange kept before contacts' own IDs were: once per run,
+                // here and not in the first read, which runs on the main thread.
+                GroupContactExchange.adoptExchangedIds();
+            }
             next = read(activity, publicKey, saved);
         }
         catch (Throwable e)
@@ -773,7 +792,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                             friend.alias_name, reach, AirContactMarks.onlineSince(key), AirContactMarks.hours(key),
                             AirContactMarks.verifiedMs(key), !TextUtils.isEmpty(friend.push_url),
                             friend.notification_silent, ChatBubbleUiHelper.peer_avatar_meta(friend), canChunk,
-                            live ? null : readTray(key));
+                            live ? null : readTray(key), ContactIds.addressOf(key));
     }
 
     private static String displayName(final FriendList friend, final String key)
@@ -2293,9 +2312,13 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         final String verification = s.verifiedMs > 0L
                                     ? activity.getString(R.string.air_dossier_verified_format, dayText(s.verifiedMs))
                                     : activity.getString(R.string.air_dossier_not_verified);
+        // KHANDAQ (29.11.2026): "Copy ID" once their whole ID is known, else "Copy key" with the line beside it
+        // (DESIGN-contact-ids.md §2). The key above and the QR code stay on the key.
+        final ContactIds.Copy copy = ContactIds.copyFor(publicKey, s.address);
         return new AirDossier.Content(s.name, statusLines.toString(), AirModel.Tone.index(publicKey), s.photo, link,
                                       linkText, dayStrip, live, stripSpoken(dayStrip, live), bestText, notifications,
-                                      s.muted, verification, s.verifiedMs > 0L, publicKey);
+                                      s.muted, verification, s.verifiedMs > 0L, publicKey,
+                                      activity.getString(copy.label()), !copy.wholeId);
     }
 
     /** The month in words, as the day marks write it: "11 November 2026" reads the same everywhere. */
@@ -2377,23 +2400,26 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         }
     }
 
+    /** KHANDAQ (29.11.2026): their whole ID once it is known, else their key (DESIGN-contact-ids.md §2). */
     @Override
-    public void onDossierCopyKey()
+    public void onDossierCopy()
     {
         final ClipboardManager clipboard = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
-        if (clipboard == null || publicKey == null)
+        final Snapshot s = shown;
+        final ContactIds.Copy copy = ContactIds.copyFor(publicKey, s == null ? null : s.address);
+        if (clipboard == null || copy.text.isEmpty())
         {
             return;
         }
-        clipboard.setPrimaryClip(ClipData.newPlainText(activity.getString(R.string.air_dossier_key_title), publicKey));
+        clipboard.setPrimaryClip(ClipData.newPlainText(activity.getString(copy.clipName()), copy.text));
         // From Android 13 the system shows its own "copied" confirmation.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)
         {
-            toast(R.string.air_dossier_key_copied);
+            toast(copy.done());
         }
         else
         {
-            announce(R.string.air_dossier_key_copied);
+            announce(copy.done());
         }
     }
 

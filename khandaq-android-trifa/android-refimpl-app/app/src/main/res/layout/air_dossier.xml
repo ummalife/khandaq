@@ -253,7 +253,9 @@
                         android:src="@drawable/kq_ic_copy"
                         app:tint="@color/kq_ink" />
 
+                    <!-- "Copy ID" once their whole ID is known, "Copy key" until then (DESIGN-contact-ids.md §2). -->
                     <TextView
+                        android:id="@+id/air_dossier_copy_label"
                         style="@style/Widget.KQ.Air.ButtonRowText"
                         android:text="@string/air_dossier_copy_key" />
                 </LinearLayout>
@@ -277,6 +279,13 @@
                         android:text="@string/air_dossier_qr" />
                 </LinearLayout>
             </LinearLayout>
+
+            <!-- Beside "Copy key": their whole ID comes later (DESIGN-contact-ids.md §2). -->
+            <TextView
+                android:id="@+id/air_dossier_copy_note"
+                style="@style/Widget.KQ.Air.DossierNote"
+                android:text="@string/air_dossier_id_later"
+                android:visibility="gone" />
 
             <!-- The files of this conversation. -->
             <TextView

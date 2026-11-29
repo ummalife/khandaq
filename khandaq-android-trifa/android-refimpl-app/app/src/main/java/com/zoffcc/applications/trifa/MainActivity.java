@@ -3601,8 +3601,10 @@ public class MainActivity extends AppCompatActivity
             last_res = tox_callback_friend_lossless_packet_per_pktid(PushPreviewCrypto.PKT_PUSH_PREVIEW);
             // KHANDAQ (owner, 28.11): and the reply of a file (191, HelperFileReply).
             last_res = tox_callback_friend_lossless_packet_per_pktid(HelperFileReply.PKT_FILE_REPLY);
+            // KHANDAQ (29.11.2026): and a contact's whole ID (161, ContactIds, DESIGN-contact-ids.md).
+            last_res = tox_callback_friend_lossless_packet_per_pktid(ContactIds.PKT_CONTACT_ID);
             // plain android Log on purpose: this runs very early, before the app logger is up
-            android.util.Log.i("trifa.KQREG", "registered lossless pktids 184-191, last_res=" + last_res);
+            android.util.Log.i("trifa.KQREG", "registered lossless pktids 161, 184-191, last_res=" + last_res);
         }
         catch (Throwable e)
         {
@@ -6817,6 +6819,11 @@ public class MainActivity extends AppCompatActivity
                 }
             }
 
+            // KHANDAQ (29.11.2026): our whole ID to the contact, once per connection: from none to TCP or UDP, not on a
+            // change between the two, and never to a relay (161, DESIGN-contact-ids.md).
+            ContactIds.onConnectionChanged(friend_number, f.tox_public_key_string, f.TOX_CONNECTION_real,
+                                           a_TOX_CONNECTION);
+
             if (f.TOX_CONNECTION_real != a_TOX_CONNECTION)
             {
                 if (a_TOX_CONNECTION == 0)
@@ -7241,6 +7248,11 @@ public class MainActivity extends AppCompatActivity
             {
                 // KHANDAQ (owner, 28.11): the reply a file of the friend's was sent with
                 HelperFileReply.handleIncomingFriendPacket(friend_number, data, (int) length);
+            }
+            else if (data[0] == (byte) ContactIds.PKT_CONTACT_ID)
+            {
+                // KHANDAQ (29.11.2026): the friend's whole ID, what Copy on them puts (DESIGN-contact-ids.md)
+                ContactIds.onPacket(friend_number, data, length);
             }
             else if (data[0] == (byte) CONTROL_PROXY_MESSAGE_TYPE_PUSH_URL_FOR_FRIEND.value)
             {

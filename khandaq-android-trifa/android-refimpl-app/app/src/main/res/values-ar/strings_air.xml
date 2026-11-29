@@ -221,6 +221,7 @@
     <string name="air_dossier_key_title">المفتاح</string>
     <string name="air_dossier_copy_key">نسخ المفتاح</string>
     <string name="air_dossier_key_copied">تم نسخ المفتاح</string>
+    <string name="air_dossier_id_later">سيصل المعرّف الكامل عندما يكون متصلًا بإصدار حديث من Khandaq.</string>
     <string name="air_dossier_qr">رمز QR</string>
     <string name="air_qr_key_heading_format">المفتاح: %1$s</string>
     <string name="air_qr_key_subtitle">قارنه بالمعرّف في الملف الشخصي للطرف الآخر: يجب أن تتطابق أول 64 خانة.</string>
@@ -293,7 +294,6 @@
     <string name="air_nc_send">إرسال الطلب</string>
     <string name="air_nc_own_title">معرّفك</string>
     <string name="air_nc_own_note">أرسله إلى من يريد إضافتك.</string>
-    <string name="air_nc_copy">نسخ</string>
     <string name="air_nc_copied">تم نسخ المعرّف</string>
     <string name="air_nc_sent_title">الطلب في الطريق</string>
     <string name="air_nc_sent_text">سيُرسل الطلب حالما يتصل الطرف الآخر. سيُعرف اسمه بعد أن يقبل الطلب. حتى ذلك الحين يظهر في القائمة بعبارة «بانتظار الرد».</string>
@@ -542,7 +542,7 @@
     <string name="air_group_private_note_to_format">خاصة إلى %1$s: لا يراها الأعضاء الآخرون</string>
     <string name="air_group_private_note_to_you">خاصة إليك: لا يراها الأعضاء الآخرون</string>
     <string name="air_group_contact_sent_format">أُرسل الطلب: سيظهر %1$s في جهات اتصالك بعد قبوله</string>
-    <string name="air_group_contact_offline_format">%1$s غير متصل في هذه المجموعة الآن: أرسل الطلب عندما يعود</string>
+    <string name="air_group_contact_waiting_format">سيُرسل الطلب عندما يعود «%1$s» إلى المجموعة «%2$s».</string>
     <string name="air_group_contact_failed">لم يُرسَل الطلب. حاول مرة أخرى.</string>
     <string name="air_group_contact_added_format">أصبح %1$s في جهات اتصالك</string>
     <string name="air_group_contact_from_format">من المجموعة %1$s</string>
@@ -557,4 +557,7 @@
     <string name="air_nc_verdict_member_unnamed_format">هذا مفتاح %1$s في إحدى مجموعاتك، وليس معرّفًا</string>
     <string name="air_nc_send_member_request">أرسل طلب اتصال عبر المجموعة</string>
     <string name="air_cmd_member_format">%1$s في المجموعة %2$s</string>
+    <string name="air_nc_verdict_own_key">هذا مفتاحك أنت.</string>
+    <string name="air_nc_verdict_key_contact_format">«%1$s» ضمن جهات اتصالك.</string>
+    <string name="air_nc_verdict_key_only">هذا مفتاح وليس معرّفًا: معرّف Khandaq من 76 حرفًا. اطلب منه معرّفه، أو استخدم «إضافة إلى جهات الاتصال» عليه في مجموعة.</string>
 </resources>

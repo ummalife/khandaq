@@ -40,13 +40,22 @@ final class AirNewContactModel
         final String memberKey;
         final String name;
         final String groupName;
+        /** KHANDAQ (29.11.2026): an offer of ours waits for them in the group (DESIGN-contact-ids.md §3). */
+        final boolean waiting;
 
         GroupMember(final String groupId, final String memberKey, final String name, final String groupName)
+        {
+            this(groupId, memberKey, name, groupName, false);
+        }
+
+        GroupMember(final String groupId, final String memberKey, final String name, final String groupName,
+                    final boolean waiting)
         {
             this.groupId = groupId;
             this.memberKey = memberKey;
             this.name = name == null ? "" : name;
             this.groupName = groupName == null ? "" : groupName;
+            this.waiting = waiting;
         }
     }
 
@@ -54,6 +63,33 @@ final class AirNewContactModel
     interface MemberQuery
     {
         GroupMember find(String key);
+    }
+
+    /** KHANDAQ (29.11.2026): the contact behind 64 characters that are the key of a member in a group, or null. */
+    interface ContactQuery
+    {
+        String find(String key);
+    }
+
+    /**
+     * KHANDAQ (29.11.2026): what the screen asks about exactly 64 characters, beyond the key of our ID and our
+     * contacts (DESIGN-contact-ids.md §3): our own key in one of our groups, the contact behind a member's key, and
+     * the member of one of our groups.
+     */
+    static final class KeyChecks
+    {
+        static final KeyChecks NONE = new KeyChecks(key -> false, key -> null, key -> null);
+
+        final KeyQuery ownInGroup;
+        final ContactQuery contactOfMember;
+        final MemberQuery member;
+
+        KeyChecks(final KeyQuery ownInGroup, final ContactQuery contactOfMember, final MemberQuery member)
+        {
+            this.ownInGroup = ownInGroup;
+            this.contactOfMember = contactOfMember;
+            this.member = member;
+        }
     }
 
     private AirNewContactModel()
@@ -256,13 +292,19 @@ final class AirNewContactModel
             BLOCKED,
             /** The key of a member in one of our groups: a request goes through the group, not by this key. */
             GROUP_MEMBER,
+            /** KHANDAQ (29.11.2026): 64 characters that are our own key, of our ID or in one of our groups. */
+            OWN_KEY,
+            /** 64 characters that are a contact's key, or the key in a group of a member who is a contact. */
+            KEY_CONTACT,
+            /** 64 characters of nobody we know: a key, never 12 characters short of an ID. */
+            KEY_ONLY,
             OK
         }
 
         final Kind kind;
         /** For PARTIAL: how many characters are missing. */
         final int left;
-        /** For CONTACT, BLOCKED and OK: the public key of the ID. */
+        /** For CONTACT, KEY_CONTACT, BLOCKED and OK: the public key of the ID, or of the contact. */
         final String publicKey;
         /** For BLOCKED and OK: the whole ID "Send request" sends to. */
         final String address;
@@ -298,6 +340,9 @@ final class AirNewContactModel
                 case EMPTY:
                 case PARTIAL:
                 case GROUP_MEMBER:
+                case OWN_KEY:
+                case KEY_CONTACT:
+                case KEY_ONLY:
                     return RulerState.FILLING;
                 case BAD_CHECK:
                     return RulerState.BAD;
@@ -309,12 +354,20 @@ final class AirNewContactModel
         static Verdict of(final String hex, final String ownAddress, final KeyQuery isContact,
                           final KeyQuery hasRequest, final KeyQuery isBlocked)
         {
-            return of(hex, ownAddress, isContact, hasRequest, isBlocked, key -> null);
+            return of(hex, ownAddress, isContact, hasRequest, isBlocked, KeyChecks.NONE);
         }
 
         /** As above; 64 characters that are the key of a member of one of our groups are that member. */
         static Verdict of(final String hex, final String ownAddress, final KeyQuery isContact,
                           final KeyQuery hasRequest, final KeyQuery isBlocked, final MemberQuery memberOf)
+        {
+            return of(hex, ownAddress, isContact, hasRequest, isBlocked,
+                      new KeyChecks(key -> false, key -> null, memberOf));
+        }
+
+        /** As above, with all that is asked about exactly 64 characters. */
+        static Verdict of(final String hex, final String ownAddress, final KeyQuery isContact,
+                          final KeyQuery hasRequest, final KeyQuery isBlocked, final KeyChecks keys)
         {
             if (hex == null || hex.isEmpty())
             {
@@ -322,11 +375,7 @@ final class AirNewContactModel
             }
             if (hex.length() == KEY_LENGTH)
             {
-                final GroupMember member = memberOf.find(hex);
-                if (member != null)
-                {
-                    return new Verdict(Kind.GROUP_MEMBER, LENGTH - hex.length(), null, null, member);
-                }
+                return ofKey(hex, ownAddress, isContact, keys);
             }
             if (hex.length() < LENGTH)
             {
@@ -355,6 +404,36 @@ final class AirNewContactModel
                 return new Verdict(Kind.BLOCKED, 0, key, hex);
             }
             return new Verdict(Kind.OK, 0, key, hex);
+        }
+
+        /**
+         * KHANDAQ (29.11.2026): exactly 64 characters are a key, never 12 characters short of an ID: no antispam and
+         * check complete them. The first of these that holds (DESIGN-contact-ids.md §3): our own key, a contact, a
+         * member of one of our groups, a key of nobody we know. Nothing is sent by it.
+         */
+        private static Verdict ofKey(final String key, final String ownAddress, final KeyQuery isContact,
+                                     final KeyChecks keys)
+        {
+            final String own = clean(ownAddress);
+            if ((own.length() >= KEY_LENGTH && key.equals(own.substring(0, KEY_LENGTH))) || keys.ownInGroup.test(key))
+            {
+                return new Verdict(Kind.OWN_KEY, 0, null, null);
+            }
+            if (isContact.test(key))
+            {
+                return new Verdict(Kind.KEY_CONTACT, 0, key, null);
+            }
+            final String contact = keys.contactOfMember.find(key);
+            if (contact != null && !contact.isEmpty())
+            {
+                return new Verdict(Kind.KEY_CONTACT, 0, contact.toUpperCase(Locale.ROOT), null);
+            }
+            final GroupMember member = keys.member.find(key);
+            if (member != null)
+            {
+                return new Verdict(Kind.GROUP_MEMBER, 0, null, null, member);
+            }
+            return new Verdict(Kind.KEY_ONLY, 0, null, null);
         }
     }
 
@@ -402,6 +481,12 @@ final class AirNewContactModel
         {
             case EMPTY:
             case PARTIAL:
+            // KHANDAQ (29.11.2026): DESIGN-contact-ids.md §3 gives its words for 64 characters to New contact (and
+            // the desktop's command line); this row keeps "characters missing" and leads there.
+            case OWN_KEY:
+            case KEY_CONTACT:
+            case KEY_ONLY:
+            case GROUP_MEMBER:
                 return CommandNote.LEFT;
             case BAD_CHECK:
                 return CommandNote.BAD;

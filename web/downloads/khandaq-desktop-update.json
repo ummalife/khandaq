@@ -6,35 +6,35 @@
   "platforms": {
     "linux-deb-amd64": {
       "file": "khandaq-messenger_amd64.deb",
-      "sha256": "913d5ccaaa76afe775dd85a05474b2c42c56f1b31c512d89e8a7e383f6480894",
-      "size": 39543208,
-      "version": "0.2.88"
+      "sha256": "2f60298d5ec0b0099fa775f6f1ff8b6bf20cd5a308461e4ad797f677b54b1cc3",
+      "size": 39539228,
+      "version": "0.2.89"
     },
     "linux-portable-x86_64": {
       "file": "khandaq-linux-x86_64-portable.tar.gz",
-      "sha256": "63926d0e50b527e5c30b9c4a82539d2b61cb6ee906b4ae6c7b23db296afe1dc0",
-      "size": 50148686,
-      "version": "0.2.88"
+      "sha256": "bc03b53f7cab827f4b22300af96250b6b0165b382a1d9c173ceb21756d62b4d5",
+      "size": 50149045,
+      "version": "0.2.89"
     },
     "macos-zip": {
       "file": "khandaq-macos.zip",
-      "sha256": "90b230abddea9535f0c5f5013fb6c6affad8ea30d8466697a1a13c274eeb4b4e",
-      "size": 31806894,
-      "version": "0.2.88"
+      "sha256": "5614c48502325c59007271a2d32ede7261bb5de366c858145efb51dffad25c66",
+      "size": 31806699,
+      "version": "0.2.89"
     },
     "windows-x86_64-installer": {
       "file": "khandaq-windows-installer.exe",
-      "sha256": "d354eac00c78e735dca5cdc5188e3681dca68ec21cef3fe39ebc81e4eaab1c47",
-      "size": 18111147,
-      "version": "0.2.88"
+      "sha256": "499878d1761ce48cf65c9307d42c5c5e807a7fc1dbcb058f25e4a40da0c1710c",
+      "size": 18114933,
+      "version": "0.2.89"
     },
     "windows-x86_64-zip": {
       "file": "khandaq-windows-x86_64.zip",
-      "sha256": "3e5561727fcd46b974c732b4fdb87318369b87265c7f2628294a441bb364a968",
-      "size": 26082970,
-      "version": "0.2.88"
+      "sha256": "5711eabb7ef72cdd296b4b1808011d8db51eff0ce6a2c2e9d01fe4686067ef28",
+      "size": 26086486,
+      "version": "0.2.89"
     }
   },
   "schema": "khandaq-desktop-update/1",
-  "serial": 1795956661
+  "serial": 1795964675
 }

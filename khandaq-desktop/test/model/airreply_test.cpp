@@ -67,6 +67,7 @@ private slots:
     void keyTailIsTheLastEightInUpperCase();
     void localIdIsDjb2OfTheUtf8();
     void headEndsWhereTheWordsBegin();
+    void aHeadDatedPastTomorrowNamesNoTime();
     void anEditKeepsTheMarkupBeforeTheWords();
     void anEditSavesNothingUnchangedEmptyOrTooLong();
 };
@@ -246,6 +247,33 @@ void TestAirReply::headEndsWhereTheWordsBegin()
         QCOMPARE(replyHeadLength(other), 0);
         QVERIFY(!readReplyHead(other, &read));
     }
+}
+
+/**
+ * KHANDAQ (29.11.2026, review): a head dated before 1970 or past tomorrow, as no phone writes one,
+ * names no time: the searches round it would run past the range of the time. Within the day ahead
+ * a clock that runs fast is believed.
+ */
+void TestAirReply::aHeadDatedPastTomorrowNamesNoTime()
+{
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    const qint64 hourMs = 60LL * 60 * 1000;
+    const auto timeRead = [](const QString& time) {
+        ReplyMeta read;
+        read.timeMs = -1;
+        const bool named =
+            readReplyHead(QStringLiteral("[KQ|7|AB|%1|Yusuf]\nquoted line\n[KQ/end]\nmy words")
+                              .arg(time),
+                          &read);
+        return named ? read.timeMs : qint64{-1};
+    };
+    QCOMPARE(timeRead(QStringLiteral("9223372036854775807")), qint64{0});
+    QCOMPARE(timeRead(QStringLiteral("-9223372036854775807")), qint64{0});
+    QCOMPARE(timeRead(QString::number(now + 25 * hourMs)), qint64{0});
+    QCOMPARE(timeRead(QString::number(now + 23 * hourMs)), now + 23 * hourMs);
+    QCOMPARE(timeRead(QStringLiteral("1763380800123")), qint64{1763380800123});
+    // A number past the range of the time is no head, as before.
+    QCOMPARE(timeRead(QStringLiteral("99999999999999999999")), qint64{-1});
 }
 
 /**

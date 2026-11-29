@@ -226,7 +226,9 @@ int glowOf(const ChatLine::Ptr& line)
     return glow ? glow->brush().color().alpha() : 0;
 }
 
-constexpr qint64 t0 = 1795870000000LL;
+// KHANDAQ (29.11.2026, review): two months back and more, so that its 30 days after it are past
+// too: a head dated past tomorrow names no message (Air::readReplyHead).
+constexpr qint64 t0 = 1790000000000LL;
 constexpr qint64 hour = 3600000LL;
 } // namespace
 
@@ -268,6 +270,7 @@ private slots:
     void aQuoteOfAMessageDeletedInTheChatTurnsAndLeadsNowhere();
     void aDeletedQuoteIsLookedUpOnceForItsLine();
     void aDeletionOfAMessageNotHeldLooksAgain();
+    void aQuoteThatNamesNoTimeLeadsNowhere();
 
     // The way back from the message a quote led to (ChatWidget::goBack).
     void theRoundButtonGoesBackToTheReplyThenToTheEnd();
@@ -278,6 +281,7 @@ private slots:
     void aScreenReaderFindsTheRoundButtonAfterTheLines();
     void aJumpThatStaysAtTheEndLeavesNoWayBack();
     void theRoundButtonCoversNoEntryAtTheEnd();
+    void aReplyDeletedOnTheWayBackLeavesTheWayToTheEnd();
     void theRoundButtonIsNamedInRussian();
     void screenshots();
 
@@ -1421,9 +1425,10 @@ void TestChatQuoteJump::theWayBackIsForgottenAtTheEndOnASendAndInAnotherChat()
 
 /**
  * 400 entries, our reply in the middle to a message far up: the jump to it draws the entries round
- * it, and not the newest. The foot of the lines drawn is not the end of the chat: a scroll to it
- * keeps the way back, and the button, back at the reply, draws the newest entries before it goes
- * to the end.
+ * it, and not the newest. KHANDAQ (29.11.2026, review): a press of the round button while they are
+ * drawn is none: the view goes on to the message, and the way back stays. The foot of the lines
+ * drawn is not the end of the chat: a scroll to it keeps the way back, and the button, back at the
+ * reply, draws the newest entries before it goes to the end.
  */
 void TestChatQuoteJump::aLongChatGoesBackAndDownThroughLinesNotDrawn()
 {
@@ -1467,11 +1472,17 @@ void TestChatQuoteJump::aLongChatGoesBackAndDownThroughLinesNotDrawn()
     QTRY_VERIFY(centred(lineSaying(thanks)));
     settle();
     QVERIFY(!back->isVisible());
-    clickQuote(lineSaying(thanks));
+    // As a screen reader follows it: at once, so the press comes while the lines are drawn.
+    QVERIFY(view->followQuoteOf(lineSaying(thanks)));
+    QVERIFY(!centred(lineSaying(keys)));
+    QVERIFY(back->isVisible());
+    back->click();
     QTRY_VERIFY(centred(lineSaying(keys)));
     settle();
+    QVERIFY(centred(lineSaying(keys)));
     QVERIFY(!lineSaying(newest));
     QCOMPARE(view->replyTrail().size(), static_cast<size_t>(1));
+    QCOMPARE(back->accessibleName(), QStringLiteral("Back to the reply"));
     QTest::mouseClick(back, Qt::LeftButton);
     QTRY_VERIFY(centred(lineSaying(thanks)));
     QVERIFY(back->isVisible());
@@ -1579,6 +1590,54 @@ void TestChatQuoteJump::aDeletionOfAMessageNotHeldLooksAgain()
     counted->alsoDeleted.append(target);
     emit log->targetDeleted();
     QVERIFY(quote->isDeleted());
+}
+
+/**
+ * KHANDAQ (29.11.2026, review): the quote of an older reply ("----"), or of a head of time 0,
+ * names no message here: it shows its words, but leads nowhere, with no hand over it and no word
+ * that its message was not found.
+ */
+void TestChatQuoteJump::aQuoteThatNamesNoTimeLeadsNowhere()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    const QString quoted = QStringLiteral("Words of entry 61.");
+    received(*log, person, QStringLiteral("----\n%1\n----\nAn old reply.").arg(quoted),
+             timeOf(115), QByteArray(32, 'o'));
+    received(*log, person,
+             headOf(5, core->getSelfPublicKey().toString(), 0, quoted) + QStringLiteral("No time."),
+             timeOf(116), QByteArray(32, 't'));
+    settle();
+    for (const QString& words : {QStringLiteral("An old reply."), QStringLiteral("No time.")}) {
+        const ChatLine::Ptr reply = lineSaying(words);
+        QVERIFY(reply);
+        const AirQuote* const quote = quoteIn(*reply);
+        QVERIFY(quote);
+        QVERIFY(reply->spokenText().contains(quoted));
+        QVERIFY(!quote->leads());
+        QVERIFY(!view->quoteLeads(*reply));
+        QVERIFY(!view->followQuoteOf(reply));
+        const QPoint point = quotePoint(*reply);
+        QVERIFY(view->viewport()->rect().contains(point));
+        moveTo(point, Qt::NoButton);
+        QVERIFY(!quote->hasCursor());
+        const int before = view->verticalScrollBar()->value();
+        clickQuote(reply);
+        QTest::qWait(200);
+        QVERIFY(!toast());
+        QCOMPARE(glowing(), 0);
+        QCOMPARE(view->verticalScrollBar()->value(), before);
+        QVERIFY(view->replyTrail().empty());
+    }
+    // One that names its message by its time leads, as before.
+    const ChatLine::Ptr named = lineSaying(QStringLiteral("What typo?"));
+    QVERIFY(named);
+    QVERIFY(view->quoteLeads(*named));
 }
 
 /**
@@ -1736,6 +1795,70 @@ void TestChatQuoteJump::theRoundButtonCoversNoEntryAtTheEnd()
         QCOMPARE(view->viewportRectOf(*newest).bottom() - shown.bottom(),
                  back->sizeHint().height() + AirTokens::Space::s16);
     }
+}
+
+/**
+ * KHANDAQ (29.11.2026, review): a reply on the way back deleted, the round button is named for
+ * where it goes now, the end of the chat, and goes there; back at the end by the view, the way
+ * back is done.
+ */
+void TestChatQuoteJump::aReplyDeletedOnTheWayBackLeavesTheWayToTheEnd()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    const QString selfKey = core->getSelfPublicKey().toString();
+    const QString first = QStringLiteral("Words of entry 61.");
+    const QString second = QStringLiteral("Words of entry 63.");
+    received(*log, person,
+             headOf(ChatWidget::replyLocalId(log->at(ChatLogIdx(61))), selfKey, timeOf(61), first)
+                 + QStringLiteral("Noted."),
+             timeOf(115), QByteArray(32, 'n'));
+    received(*log, person,
+             headOf(ChatWidget::replyLocalId(log->at(ChatLogIdx(63))), selfKey, timeOf(63), second)
+                 + QStringLiteral("Noted too."),
+             timeOf(116), QByteArray(32, 'm'));
+    settle();
+    QAbstractButton* const back = trailButton();
+    QVERIFY(back);
+    QScrollBar* const bar = view->verticalScrollBar();
+    const auto deleteTheReply = [this](char wire) {
+        Air::MessageEffect deletion;
+        deletion.kind = Air::MessageEffect::Kind::Delete;
+        deletion.anchor = Air::MessageEffect::Anchor::Text;
+        deletion.anchorId = QByteArray(32, wire);
+        return log->applyEffect(person, deletion, core->getSelfPublicKey()).change
+               == SessionChatLog::EffectResult::Change::Deleted;
+    };
+
+    // Pressed, it goes to the end.
+    clickQuote(lineSaying(QStringLiteral("Noted.")));
+    QTRY_VERIFY(centred(lineSaying(first)));
+    QVERIFY(back->isVisible());
+    QCOMPARE(back->accessibleName(), QStringLiteral("Back to the reply"));
+    QVERIFY(deleteTheReply('n'));
+    QVERIFY(back->isVisible());
+    QCOMPARE(back->accessibleName(), QStringLiteral("To the latest messages"));
+    settle();
+    QTest::mouseClick(back, Qt::LeftButton);
+    QTRY_VERIFY(!back->isVisible());
+    settle();
+    QCOMPARE(bar->value(), bar->maximum());
+    QVERIFY(view->replyTrail().empty());
+
+    // The view at the end by itself, the way back is done.
+    clickQuote(lineSaying(QStringLiteral("Noted too.")));
+    QTRY_VERIFY(centred(lineSaying(second)));
+    QVERIFY(deleteTheReply('m'));
+    QCOMPARE(back->accessibleName(), QStringLiteral("To the latest messages"));
+    settle();
+    bar->setValue(bar->maximum());
+    QTRY_VERIFY(!back->isVisible());
+    QVERIFY(view->replyTrail().empty());
 }
 
 /** What the round button is called in Russian, as the owner named it. */

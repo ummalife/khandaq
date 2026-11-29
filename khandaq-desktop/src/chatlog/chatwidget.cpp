@@ -135,6 +135,7 @@ bool renderMessageRaw(const ChatMessage::AirLook& look, const QString& displayNa
                                                             chatLogMessage.marks, smileyPack);
         // KHANDAQ (28.11.2026, inbox #10): a reply to a message deleted here says so.
         const bool quoteChanged = chatMessage->setQuoteDeleted(look.quoteDeleted);
+        chatMessage->setQuoteNamed(look.quoteNamed);
         return markChanged || authorChanged || bodyChanged || quoteChanged;
     }
     chatLine =
@@ -1577,8 +1578,11 @@ void ChatWidget::onMultiClickTimeout()
 void ChatWidget::onMessageUpdated(ChatLogIdx idx)
 {
     // KHANDAQ (29.11.2026, review): an entry that comes or changes may be the message a quote
-    // names, or no more.
+    // names, or no more; one on the way back that went, the button may lead to the end now.
     forgetQuotesNear(idx);
+    if (trailOpen && std::find(trail.begin(), trail.end(), idx) != trail.end()) {
+        updateTrailButton();
+    }
     // KHANDAQ (beta feedback 2026-11-22): what we send shows at the foot, wherever the transcript
     // was; what others send moves it only while it rests there, as before.
     const bool isNew = idx >= seenEnd;
@@ -2092,9 +2096,13 @@ ChatMessage::AirLook ChatWidget::lookOf(ChatLogIdx idx, const ChatLogItem& item)
                             || type == ChatLogItem::ContentType::fileTransfer))
                        || (groupChat && type == ChatLogItem::ContentType::message));
     look.status = look.hasMark ? statusOf(item) : Air::EntryStatus::None;
-    // KHANDAQ (28.11.2026, inbox #10): a reply to a message deleted here says so.
+    // KHANDAQ (28.11.2026, inbox #10): a reply to a message deleted here says so. KHANDAQ
+    // (29.11.2026, review) Its quote leads only where its head names the message by its time
+    // (replyTargetIdx).
     Air::ReplyMeta head;
-    look.quoteDeleted = replyHeadOf(item, &head) && quoteDeletedAt(idx, head);
+    const bool named = replyHeadOf(item, &head);
+    look.quoteNamed = named && head.timeMs > 0;
+    look.quoteDeleted = named && quoteDeletedAt(idx, head);
     return look;
 }
 
@@ -2349,6 +2357,7 @@ void ChatWidget::renderFile(const ChatMessage::AirLook& look, ToxFile file, QDat
         // KHANDAQ (28.11.2026): the reply a file of someone else was sent as came after it.
         const bool replyChanged = line->updateFileReply(file.replyHeader);
         const bool quoteChanged = line->setQuoteDeleted(look.quoteDeleted);
+        line->setQuoteNamed(look.quoteNamed);
         if (line->updateMarks(marks) || authorChanged || markChanged || replyChanged
             || quoteChanged) {
             resizedLines.push_back(chatMessage);
@@ -2625,12 +2634,16 @@ void ChatWidget::followQuote(ChatLogIdx idx)
 
 void ChatWidget::goBack()
 {
+    // KHANDAQ (29.11.2026, review): a press while the lines for the one before are drawn is none:
+    // the place it went to would come after the place of the next (onRenderFinished).
+    if (!renderCompletionFns.empty()) {
+        return;
+    }
     // The latest reply first; one the log no longer shows is passed over.
     while (!trail.empty()) {
         const ChatLogIdx reply = trail.back();
         trail.pop_back();
-        if (reply >= chatLog.getFirstIdx() && reply < chatLog.getNextIdx()
-            && chatLog.isShown(reply)) {
+        if (goesBackTo(reply)) {
             showEntry(reply);
             updateTrailButton();
             return;
@@ -2663,16 +2676,25 @@ void ChatWidget::closeTrail()
     updateTrailButton();
 }
 
+bool ChatWidget::goesBackTo(ChatLogIdx idx) const
+{
+    return idx >= chatLog.getFirstIdx() && idx < chatLog.getNextIdx() && chatLog.isShown(idx);
+}
+
 void ChatWidget::updateTrailButton()
 {
     if (!trailButton) {
         return;
     }
-    if (trail.empty() && atTheEnd(verticalScrollBar()->value())) {
+    // KHANDAQ (29.11.2026, review): by the reply it goes back to, one the log still shows.
+    const bool toReply = std::any_of(trail.begin(), trail.end(),
+                                     [this](ChatLogIdx reply) { return goesBackTo(reply); });
+    if (!toReply && atTheEnd(verticalScrollBar()->value())) {
+        trail.clear();
         trailOpen = false;
     }
-    const QString name = AirStrings::text(trail.empty() ? AirStrings::Text::ReplyTrailLatest
-                                                        : AirStrings::Text::ReplyTrailBack);
+    const QString name = AirStrings::text(toReply ? AirStrings::Text::ReplyTrailBack
+                                                  : AirStrings::Text::ReplyTrailLatest);
     if (trailButton->accessibleName() != name) {
         trailButton->setAccessibleName(name);
         trailButton->setToolTip(name);

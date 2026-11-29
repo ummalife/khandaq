@@ -87,6 +87,11 @@ public:
          * so and leads nowhere (AirQuote::setDeleted).
          */
         bool quoteDeleted = false;
+        /**
+         * KHANDAQ (29.11.2026, review): its quote names the message by its time, so it may lead
+         * to it (AirQuote::setNamed).
+         */
+        bool quoteNamed = false;
     };
 
     /**
@@ -153,6 +158,8 @@ public:
      * was deleted here, or quotes it again. Returns whether the entry may have changed its height.
      */
     bool setQuoteDeleted(bool deleted);
+    /** KHANDAQ (29.11.2026, review): the quote over the entry names its message by its time. */
+    void setQuoteNamed(bool named);
     /**
      * KHANDAQ (0.2.63): the author over the entry as look has them now: a member a group relayed an
      * entry of before it knew them takes their name once it does (ChatHistory::nameUnnamedAuthors).

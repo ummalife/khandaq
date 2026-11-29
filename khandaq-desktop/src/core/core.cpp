@@ -148,8 +148,9 @@ bool groupSelfNameHeld(Tox_Err_Group_Self_Name_Set err)
  * once as QHostInfo::lookupHost runs. A lookup the network does not answer holds its thread until
  * the system gives up, so they keep off the global pool, which the camera and the media of the
  * chats run on. As Qt does for its own lookups, the application waits for those under way as it
- * goes: they write to the cache of QHostInfo, which goes after it. The pool lives as long as the
- * process.
+ * goes: they write to the cache of QHostInfo, which goes after it. KHANDAQ (29.11.2026, review):
+ * those still queued are dropped first, or with no answer from the network the application would
+ * wait for each twenty of them in turn. The pool lives as long as the process.
  */
 QThreadPool* hostLookups()
 {
@@ -157,7 +158,10 @@ QThreadPool* hostLookups()
         auto* const lookups = new QThreadPool;
         lookups->setMaxThreadCount(20);
         if (QCoreApplication* const app = QCoreApplication::instance()) {
-            QObject::connect(app, &QObject::destroyed, [lookups]() { lookups->waitForDone(); });
+            QObject::connect(app, &QObject::destroyed, [lookups]() {
+                lookups->clear();
+                lookups->waitForDone();
+            });
         }
         return lookups;
     }();

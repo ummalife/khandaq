@@ -391,6 +391,11 @@ private:
     /** Forgets the way back (replyTrail), and the round button goes. */
     void closeTrail();
     /**
+     * KHANDAQ (29.11.2026, review): whether the way back goes to the reply at idx, which the log
+     * still shows (goBack).
+     */
+    bool goesBackTo(ChatLogIdx idx) const;
+    /**
      * Shows the round button while the way back is open, named for where it goes: at the end of
      * the chat with no reply to go back to, the way back is done.
      */

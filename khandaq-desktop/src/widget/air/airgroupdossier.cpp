@@ -547,8 +547,10 @@ void AirGroupDossier::showMemberMenu(const Air::GroupMember& shown, const QPoint
     QAction* const write =
         present ? menu.addAction(AirStrings::text(Text::GroupWritePrivately)) : nullptr;
     // KHANDAQ (26.11.2026): their key in the group adds nobody: the two of them trade IDs instead.
+    // KHANDAQ (29.11.2026): with one not in the group now too: the offer waits for them
+    // (DESIGN-contact-ids.md §3).
     const Air::LocalStore::MemberContact contact = groupInfo.memberContacts.value(member.publicKey);
-    QAction* const addContact = contact.isNull() && present && !member.publicKey.isEmpty()
+    QAction* const addContact = contact.isNull() && !member.publicKey.isEmpty()
                                     ? menu.addAction(AirStrings::text(Text::GroupContactAdd))
                                     : nullptr;
     QAction* const openContact =

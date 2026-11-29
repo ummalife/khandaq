@@ -95,8 +95,13 @@ public:
         QString memberName;
         /** The 8 bytes of the offer. */
         QByteArray nonce;
-        /** When it went, in milliseconds since 1970. */
+        /** When it went, in milliseconds since 1970; while it waits, when it was made. */
         qint64 date = 0;
+        /**
+         * KHANDAQ (29.11.2026): the member was not online in the group, so the offer has not gone:
+         * it goes the first time they are (DESIGN-contact-ids.md §3).
+         */
+        bool waiting = false;
 
         bool isNull() const;
         bool operator==(const ContactOffer& other) const;
@@ -219,6 +224,19 @@ public:
     QDateTime verifiedAt(const QString& publicKey) const;
     bool setVerified(const QDateTime& at, const QString& publicKey);
 
+    /**
+     * KHANDAQ (29.11.2026): the whole Tox ID of a contact, 76 hexadecimal characters in upper case
+     * (DESIGN-contact-ids.md): the one kept last (keepContactAddress), else the one they offered
+     * or accepted with in a group (MemberContact::address); empty while only their key is known.
+     */
+    QString contactAddress(const QString& publicKey) const;
+    /**
+     * Keeps the whole ID of a contact in place of an earlier one: under the hash of its key, as the
+     * other marks of a contact, only its antispam and check, so the record names nobody. False for
+     * anything but 76 hexadecimal characters whose check holds, and for the ID kept already.
+     */
+    bool keepContactAddress(const QString& address);
+
     /** Forgets the marks of a contact, when the contact itself is removed, and the invitations
      * that came from them: Join goes through the inviter. A block stays: it is about the key, not
      * the contact. The members a contact or a group stood for, and our offers in a group, go too. */
@@ -295,6 +313,11 @@ public:
                                   const QString& memberKey = QString());
     /** Drops the offers older than Air::contactOfferKeepMs at now. */
     bool pruneContactOffers(const QDateTime& now);
+    /**
+     * KHANDAQ (29.11.2026): the offer that waits for that member of that group to be online there
+     * (ContactOffer::waiting); a null one when none waits.
+     */
+    ContactOffer waitingOffer(const QString& groupKey, const QString& memberKey) const;
 
     /** The contact a member of a group is; a null one when they are none. */
     MemberContact memberContact(const QString& groupKey, const QString& memberKey) const;
@@ -497,6 +520,11 @@ private:
         /** KHANDAQ (parity 28.11.2026): unreadCount, and unreadSince in milliseconds or -1. */
         int unread = 0;
         qint64 unreadSince = -1;
+        /**
+         * KHANDAQ (29.11.2026): the last 12 hexadecimal characters of their whole ID (antispam and
+         * check, upper case), or empty (contactAddress).
+         */
+        QString idTail;
 
         bool isEmpty() const;
     };

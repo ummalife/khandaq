@@ -76,6 +76,17 @@ public:
     QDateTime verifiedAt(const ToxPk& publicKey) const;
     void setVerified(const ToxPk& publicKey, bool verified);
 
+    /**
+     * KHANDAQ (29.11.2026): the whole ID of a contact, 76 hexadecimal characters in upper case, or
+     * empty while only their key is known (Air::LocalStore::contactAddress).
+     */
+    QString contactAddress(const ToxPk& publicKey) const;
+    /**
+     * Keeps the whole ID of a contact; changed tells the contact's conversation, and
+     * memberContactsChanged the groups, where a member may be that contact.
+     */
+    void keepContactAddress(const QString& address);
+
     /** The keys blocked on this device, oldest first: 64 hexadecimal characters in upper case. */
     QStringList blockedKeys() const;
     bool isBlocked(const ToxPk& publicKey) const;
@@ -133,6 +144,16 @@ public:
      */
     Air::LocalStore::ContactOffer contactOffer(const QByteArray& nonce) const;
     void keepContactOffer(const Air::LocalStore::ContactOffer& offer);
+    /** KHANDAQ (29.11.2026): our offers, those that went and those that wait. */
+    QVector<Air::LocalStore::ContactOffer> contactOffers() const;
+    /**
+     * The offers that wait for their members to be online in groups, younger than
+     * Air::contactOfferKeepMs.
+     */
+    QVector<Air::LocalStore::ContactOffer> waitingOffers() const;
+    /** The one of them for that member of that group; a null one when none waits. */
+    Air::LocalStore::ContactOffer waitingOffer(const QString& groupKey,
+                                               const QString& memberKey) const;
     /**
      * Takes the offer with this nonce in one step (Air::LocalStore::takeContactOffer) and writes
      * the rest at once; a null offer when none is taken. Both answers to an offer come to the
@@ -237,7 +258,10 @@ signals:
     void requestsChanged();
     /** A private message was kept in the conversation with that member of that group. */
     void privateLinesChanged(const QString& groupKey, const QString& peerKey);
-    /** A member of a group became a contact, or an offer to one was made or answered. */
+    /**
+     * A member of a group became a contact, or an offer to one was made, went or was answered, or
+     * the whole ID of a contact changed.
+     */
     void memberContactsChanged();
     /** KHANDAQ (0.2.57): the person has seen more of our messages: seenUpTo moved. */
     void seenChanged(const ToxPk& publicKey);

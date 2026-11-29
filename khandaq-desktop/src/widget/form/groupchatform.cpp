@@ -621,10 +621,16 @@ Air::LocalStore::MemberContact GroupChatForm::contactOf(const QString& memberKey
     if (!airLocal || memberKey.isEmpty()) {
         return Air::LocalStore::MemberContact();
     }
-    const Air::LocalStore::MemberContact contact = airLocal->memberContact(groupKey(), memberKey);
+    Air::LocalStore::MemberContact contact = airLocal->memberContact(groupKey(), memberKey);
     // Removed since, they are a member only.
     if (contact.isNull() || !friendList.findFriend(ToxPk(contact.contactKey))) {
         return Air::LocalStore::MemberContact();
+    }
+    // KHANDAQ (29.11.2026): Copy ID puts the contact's ID as it stands now, which may have come
+    // after the exchange (DESIGN-contact-ids.md §2).
+    const QString address = airLocal->contactAddress(ToxPk(contact.contactKey));
+    if (!address.isEmpty()) {
+        contact.address = address;
     }
     return contact;
 }

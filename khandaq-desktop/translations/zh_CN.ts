@@ -1189,6 +1189,11 @@
         <translation>密钥已复制</translation>
     </message>
     <message>
+        <source>Their full ID comes when they are online with an up-to-date Khandaq.</source>
+        <comment>dossier, beside Copy key: the contact&apos;s whole ID is not known yet; their Khandaq sends it</comment>
+        <translation>对方使用最新版 Khandaq 上线后，会发来完整 ID。</translation>
+    </message>
+    <message>
         <source>QR code</source>
         <comment>dossier button</comment>
         <translation>二维码</translation>
@@ -1416,6 +1421,21 @@
         <translation>%1 已在联系人中。</translation>
     </message>
     <message>
+        <source>This is your own key.</source>
+        <comment>new contact: verdict on 64 characters, the key of your ID or yours in a group</comment>
+        <translation>这是你自己的密钥。</translation>
+    </message>
+    <message>
+        <source>«%1» is in your contacts.</source>
+        <comment>new contact: verdict on 64 characters, a contact&apos;s key; %1 is the contact&apos;s name</comment>
+        <translation>「%1」已在你的联系人中。</translation>
+    </message>
+    <message>
+        <source>This is a key, not an ID: a Khandaq ID has 76 characters. Ask them for their ID, or use Add to contacts on them in a group.</source>
+        <comment>new contact: verdict on 64 characters nobody you know has</comment>
+        <translation>这是密钥，不是 ID：Khandaq ID 有 76 个字符。请向对方要 ID，或在群组中对其使用“添加到联系人”。</translation>
+    </message>
+    <message>
         <source>This person has already sent you a request. It is waiting in Requests.</source>
         <comment>new contact: verdict</comment>
         <translation>此人已向您发送了请求，它在「请求」中等待。</translation>
@@ -1606,6 +1626,16 @@
         <source>already in contacts</source>
         <comment>command line: note of the New contact row</comment>
         <translation>已在联系人中</translation>
+    </message>
+    <message>
+        <source>this is your key</source>
+        <comment>command line: note of the New contact row, 64 characters of your own key</comment>
+        <translation>这是你的密钥</translation>
+    </message>
+    <message>
+        <source>a key, not an ID</source>
+        <comment>command line: note of the New contact row, 64 characters nobody you know has</comment>
+        <translation>这是密钥，不是 ID</translation>
     </message>
     <message>
         <source>Join the group with this key</source>
@@ -2183,9 +2213,9 @@
         <translation>打开对话</translation>
     </message>
     <message>
-        <source>%1 is offline in this group: ask again when they are back</source>
-        <comment>toast: the offer to become contacts goes only while the member is online in the group; %1 is the member</comment>
-        <translation>%1 在本群组中不在线：等对方回来后再试一次</translation>
+        <source>The request goes when «%1» is back in «%2».</source>
+        <comment>toast and New contact: the offer to become contacts waits for the member to be online in the group; %1 is the member, %2 the group</comment>
+        <translation>「%1」回到群组「%2」时，请求会自动发出。</translation>
     </message>
     <message>
         <source>Request sent: %1 will be in your contacts once they accept</source>

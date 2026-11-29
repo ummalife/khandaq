@@ -430,6 +430,20 @@ public:
      * names kept for it are their names in that group.
      */
     QString lastAuthorName(const ToxPk& author);
+    /** KHANDAQ (29.11.2026): where an author last wrote a text or sent a file (lastPlaceOf). */
+    struct AuthorPlace
+    {
+        /** The uuid of the chat; empty when the history keeps nothing of the author. */
+        QByteArray chatUuid;
+        /** The name that text or file was kept with; empty for none (Air::authorUnnamed). */
+        QString name;
+    };
+    /**
+     * KHANDAQ (29.11.2026): the chat of author's newest text or file, and the name it was kept
+     * with. A member's key is theirs in one group only, so for a member this is their group
+     * (DESIGN-contact-ids.md §3): who the key of a member offline now is.
+     */
+    AuthorPlace lastPlaceOf(const ToxPk& author);
     /**
      * KHANDAQ (0.2.63): author's texts and files in the chat that were kept without a name
      * (Air::authorUnnamed) take name: those a member relayed from the history of a group before the

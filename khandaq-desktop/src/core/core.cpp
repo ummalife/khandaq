@@ -1100,6 +1100,13 @@ void Core::onConnectionStatusChanged(Tox* tox, uint32_t friendId, Tox_Connection
         qWarning() << "tox_callback_friend_connection_status returned unknown enum!";
     }
 
+    // KHANDAQ (29.11.2026): our whole ID, once per connection (DESIGN-contact-ids.md §1). toxcore
+    // marks the friend online before it calls this, so the packet goes from here.
+    const ToxPk friendPk = core->getFriendPublicKey(friendId);
+    if (core->ownIdConnections.changed(friendPk.getByteArray(), status != TOX_CONNECTION_NONE)) {
+        core->sendOwnId(friendId);
+    }
+
     emit core->friendLinkChanged(friendId, static_cast<int>(status));
 
     // Ignore Online because it will be emited from onUserStatusChanged
@@ -1487,6 +1494,11 @@ void Core::onLosslessPacket(Tox* tox, uint32_t friendId,
                                                            static_cast<int>(length)));
         return;
     }
+    // KHANDAQ (29.11.2026): a friend's whole ID (161), of any shape, stops here too.
+    if (Air::isContactIdPacket(data, length)) {
+        core->handleContactIdPacket(friendId, data, length);
+        return;
+    }
     // KHANDAQ (28.11.2026): the reply a file of the friend was sent as (191), of any shape: the
     // window reads it, and drops one it cannot.
     if (Air::isFriendFileReplyPacket(data, length)) {
@@ -1583,6 +1595,8 @@ void Core::requestFriendship(const ToxId& friendId, const QString& message)
         emit saveRequest();
         emit friendAdded(friendNumber, friendPk);
         emit requestSent(friendPk, requestMessage);
+        // KHANDAQ (29.11.2026): the ID the request went to is theirs (DESIGN-contact-ids.md §1).
+        emit friendAddressKnown(friendNumber, friendId.toString());
         const QString username = getFriendUsername(friendNumber);
         if (!username.isEmpty()) {
             emit friendUsernameChanged(friendNumber, username);
@@ -1811,6 +1825,8 @@ void Core::removeFriend(uint32_t friendId)
 {
     QMutexLocker ml{&coreLoopLock};
 
+    // Asked before toxcore forgets the friend.
+    const ToxPk friendPk = getFriendPublicKey(friendId);
     Tox_Err_Friend_Delete error;
     tox_friend_delete(tox.get(), friendId, &error);
     if (!PARSE_ERR(error)) {
@@ -1820,6 +1836,9 @@ void Core::removeFriend(uint32_t friendId)
     // KHANDAQ (0.2.57): a friend added later can get the same number.
     highLevelAcks.remove(friendId);
     getCoreFile()->forgetFriend(friendId);
+    // KHANDAQ (29.11.2026): toxcore says nothing of a connection it drops with the friend, so the
+    // same person added again starts a new one.
+    ownIdConnections.forget(friendPk.getByteArray());
 
     emit saveRequest();
     emit friendRemoved(friendId);
@@ -5496,4 +5515,40 @@ void Core::setNospam(uint32_t nospam)
     emit idSet(getSelfId());
     // The ID others are given from now on has to survive a crash: saved at once, like a new name.
     emit saveRequest();
+    // KHANDAQ (29.11.2026): the contacts online now get the new ID; the others get it when they
+    // come online (DESIGN-contact-ids.md §1).
+    for (const uint32_t friendId : getFriendList()) {
+        if (isFriendOnline(friendId)) {
+            sendOwnId(friendId);
+        }
+    }
+}
+
+void Core::sendOwnId(uint32_t friendId)
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    uint8_t address[TOX_ADDRESS_SIZE] = {0x00};
+    tox_self_get_address(tox.get(), address);
+    const QByteArray packet = Air::contactIdPacket(
+        QByteArray(reinterpret_cast<const char*>(address), TOX_ADDRESS_SIZE));
+    if (packet.isEmpty() || !sendFriendLosslessPacket(friendId, packet)) {
+        qDebug() << "Our ID did not go to friend" << friendId << "on this connection";
+    }
+}
+
+void Core::handleContactIdPacket(uint32_t friendId, const uint8_t* data, size_t length)
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    const ToxPk friendPk = getFriendPublicKey(friendId);
+    QByteArray address;
+    if (friendPk.isEmpty()
+        || !Air::readContactIdPacket(QByteArray(reinterpret_cast<const char*>(data),
+                                                static_cast<int>(length)),
+                                     friendPk.getByteArray(), &address)) {
+        qDebug() << "Dropped an ID packet of" << length << "bytes from friend" << friendId;
+        return;
+    }
+    emit friendAddressKnown(friendId, QString::fromLatin1(address.toHex().toUpper()));
 }

@@ -217,6 +217,12 @@ constexpr int outgoingInviteAfterOnlineMs = 3000;
  * check comes a minute later at the soonest. */
 constexpr int updateCleanUpDelayMs = 10 * 1000;
 
+/**
+ * KHANDAQ (29.11.2026): how long the history's answer about where a key last wrote serves
+ * (Widget::keptGroupMember): one keystroke asks about the same key several times.
+ */
+constexpr qint64 authorPlaceMemoMs = 2000;
+
 const QString activateHandlerKey("activate");
 const QString saveHandlerKey("save");
 /** The event another instance posts with a tox: link it was started with (AppManager::run). */
@@ -1022,6 +1028,12 @@ void Widget::onCoreChanged(Core& core_)
     connect(core, &Core::friendSeenReceived, this, &Widget::onFriendSeenReceived);
     connect(core, &Core::groupMessageEffect, this, &Widget::onGroupMessageEffect);
     connect(core, &Core::friendFileReplyReceived, this, &Widget::onFriendFileReplyReceived);
+    // KHANDAQ (29.11.2026): what Copy on a contact puts from now on (DESIGN-contact-ids.md §2).
+    connect(core, &Core::friendAddressKnown, this, [this](uint32_t, const QString& address) {
+        if (airLocal) {
+            airLocal->keepContactAddress(address);
+        }
+    });
     connect(core, &Core::groupFileReplyReceived, this, &Widget::onGroupFileReplyReceived);
     connect(core, &Core::groupFileReceived, this, &Widget::onGroupFileReceived);
     connect(core, &Core::groupFileSent, this, &Widget::onGroupFileSent);
@@ -2954,7 +2966,10 @@ void Widget::copyFriendIdToClipboard(const ToxPk& friendId)
     Friend* f = friendList->findFriend(friendId);
     if (f != nullptr) {
         QClipboard* clipboard = QApplication::clipboard();
-        clipboard->setText(friendId.toString(), QClipboard::Clipboard);
+        // KHANDAQ (29.11.2026): their whole ID once it is known (DESIGN-contact-ids.md §2).
+        const QString address = airLocal ? airLocal->contactAddress(friendId) : QString();
+        clipboard->setText(address.isEmpty() ? friendId.toString() : address,
+                           QClipboard::Clipboard);
     }
 }
 
@@ -3392,7 +3407,10 @@ bool Widget::offerGroupContact(const GroupId& groupId, const ToxPk& member, QWid
     const QString memberKey = member.toString();
     QString name = group->resolveToxPk(member).trimmed();
     if (name.isEmpty()) {
-        name = Air::unnamedAuthorName(memberKey);
+        // KHANDAQ (29.11.2026): not in the group now: the name kept with them there.
+        const AirMemberMatch kept = keptGroupMember(member);
+        name = kept.groupKey == groupId.toString() ? kept.memberName
+                                                   : Air::unnamedAuthorName(memberKey);
     }
     // A member who is a contact already: their conversation.
     const Air::LocalStore::MemberContact known =
@@ -3401,11 +3419,22 @@ bool Widget::offerGroupContact(const GroupId& groupId, const ToxPk& member, QWid
         openAirEntry(AirSource::friendEntryId(ToxPk(known.contactKey)));
         return true;
     }
-    const QByteArray nonce = Air::newContactOfferNonce();
-    switch (core->sendGroupContactPacket(static_cast<int>(group->getId()), member, false, nonce)) {
+    Air::LocalStore::ContactOffer offer;
+    offer.groupKey = groupId.toString();
+    offer.memberKey = memberKey;
+    offer.memberName = name;
+    offer.nonce = Air::newContactOfferNonce();
+    offer.date = QDateTime::currentMSecsSinceEpoch();
+    switch (
+        core->sendGroupContactPacket(static_cast<int>(group->getId()), member, false, offer.nonce)) {
     case Core::ContactPacketResult::Offline:
-        AirToast::post(anchor, AirStrings::text(Text::GroupContactOffline).arg(name));
-        return false;
+        // KHANDAQ (29.11.2026): it waits for them, and goes the first time they are online in the
+        // group (sendWaitingOffers, DESIGN-contact-ids.md §3).
+        offer.waiting = true;
+        airLocal->keepContactOffer(offer);
+        AirToast::post(anchor, AirStrings::text(Text::GroupContactWaiting)
+                                   .arg(name, group->getDisplayedName()));
+        return true;
     case Core::ContactPacketResult::Failed:
         AirToast::post(anchor, AirStrings::text(Text::GroupContactFailed));
         return false;
@@ -3413,15 +3442,31 @@ bool Widget::offerGroupContact(const GroupId& groupId, const ToxPk& member, QWid
         break;
     }
     // Their answer comes through this thread after this, so the offer waits for it already.
-    Air::LocalStore::ContactOffer offer;
-    offer.groupKey = groupId.toString();
-    offer.memberKey = memberKey;
-    offer.memberName = name;
-    offer.nonce = nonce;
-    offer.date = QDateTime::currentMSecsSinceEpoch();
     airLocal->keepContactOffer(offer);
     AirToast::post(anchor, AirStrings::text(Text::GroupContactSent).arg(name));
     return true;
+}
+
+void Widget::sendWaitingOffers(const Group& group)
+{
+    if (!airLocal || !core) {
+        return;
+    }
+    const QString groupKey = group.getPersistentId().toString();
+    for (const Air::LocalStore::ContactOffer& offer : airLocal->waitingOffers()) {
+        if (offer.groupKey != groupKey
+            || core->sendGroupContactPacket(static_cast<int>(group.getId()), ToxPk(offer.memberKey),
+                                            false, offer.nonce)
+                   != Core::ContactPacketResult::Sent) {
+            continue;
+        }
+        // It went: an ordinary offer from now on, which waits for their answer from when it went.
+        Air::LocalStore::ContactOffer sent = offer;
+        sent.waiting = false;
+        sent.date = QDateTime::currentMSecsSinceEpoch();
+        airLocal->keepContactOffer(sent);
+        qDebug() << "A contact offer that waited went to a member of group" << group.getId();
+    }
 }
 
 void Widget::acceptGroupOffer(const ToxPk& contactPk)
@@ -3465,6 +3510,10 @@ void Widget::finishContactOffer(const QString& groupKey, const QString& memberKe
     contact.address = address;
     contact.memberName = memberName;
     airLocal->keepMemberContact(contact);
+    // KHANDAQ (29.11.2026): the ID of their accept is what Copy on them puts.
+    if (!address.isEmpty()) {
+        airLocal->keepContactAddress(address);
+    }
     // We asked them: that lifts a block of their key, as sending a request does.
     if (airLocal->isBlocked(contactPk)) {
         airLocal->unblock(contactPk.toString());
@@ -3487,23 +3536,110 @@ AirMemberMatch Widget::groupMemberWithKey(const QString& key) const
     if (memberPk.isEmpty()) {
         return AirMemberMatch();
     }
+    AirMemberMatch match;
     for (Group* const group : groupList->getAllGroups()) {
         const QMap<ToxPk, QString>& peers = group->getPeerList();
         const auto peer = peers.constFind(memberPk);
         // The key the group knows us by is nobody to ask.
-        if (peer == peers.constEnd()
-            || core->getGroupSelfPublicKey(static_cast<int>(group->getId())) == memberPk) {
+        if (peer == peers.constEnd() || isGroupSelfKey(*group, memberPk)) {
             continue;
         }
-        AirMemberMatch match;
         match.groupKey = group->getPersistentId().toString();
         match.groupName = group->getDisplayedName();
         match.memberKey = memberPk.toString();
         match.memberName = peer.value().trimmed().isEmpty() ? Air::unnamedAuthorName(match.memberKey)
                                                             : peer.value();
+        break;
+    }
+    if (match.isNull()) {
+        match = keptGroupMember(memberPk);
+    }
+    if (match.isNull() || !airLocal) {
+        return match;
+    }
+    const Air::LocalStore::MemberContact contact =
+        airLocal->memberContact(match.groupKey, match.memberKey);
+    // A contact removed since is a member only again.
+    if (!contact.isNull() && friendList->findFriend(ToxPk(contact.contactKey))) {
+        match.contactKey = contact.contactKey;
+    }
+    match.waiting = !airLocal->waitingOffer(match.groupKey, match.memberKey).isNull();
+    return match;
+}
+
+AirMemberMatch Widget::keptGroupMember(const ToxPk& memberPk) const
+{
+    const QString memberKey = memberPk.toString();
+    // Where this device keeps them, a group in the list each: our offers to them, the member who
+    // became a contact, the private messages of a group, the authors of its history.
+    struct Kept
+    {
+        QString groupKey;
+        QString name;
+    };
+    QVector<Kept> kept;
+    if (airLocal) {
+        for (const Air::LocalStore::ContactOffer& offer : airLocal->contactOffers()) {
+            if (offer.memberKey == memberKey) {
+                kept.append({offer.groupKey, offer.memberName});
+            }
+        }
+        for (const Group* const group : groupList->getAllGroups()) {
+            const QString groupKey = group->getPersistentId().toString();
+            const Air::LocalStore::MemberContact contact =
+                airLocal->memberContact(groupKey, memberKey);
+            if (!contact.isNull()) {
+                kept.append({groupKey, contact.memberName});
+            }
+            if (!airLocal->privateLines(groupKey, memberKey).isEmpty()) {
+                kept.append({groupKey, QString()});
+            }
+        }
+    }
+    // A query walks the history, so its answer for a key serves for a moment.
+    History* const history = profile.getHistory();
+    if (history
+        && (authorPlaceKey != memberKey || !authorPlaceAge.isValid()
+            || authorPlaceAge.hasExpired(authorPlaceMemoMs))) {
+        const History::AuthorPlace place = history->lastPlaceOf(memberPk);
+        authorPlaceKey = memberKey;
+        authorPlaceChat = place.chatUuid;
+        authorPlaceName = place.name;
+        authorPlaceAge.start();
+    }
+    const bool placeKnown = history && authorPlaceKey == memberKey;
+    if (placeKnown && !authorPlaceChat.isEmpty()) {
+        kept.append({QString::fromLatin1(authorPlaceChat.toHex().toUpper()), authorPlaceName});
+    }
+
+    for (const Kept& place : kept) {
+        const Group* const group =
+            groupList->findGroup(GroupId(QByteArray::fromHex(place.groupKey.toLatin1())));
+        // The key the group knows us by is nobody to ask.
+        if (!group || isGroupSelfKey(*group, memberPk)) {
+            continue;
+        }
+        // The name kept with their newest message, else the one kept with them here.
+        QString name = placeKnown ? authorPlaceName : QString();
+        if (name.trimmed().isEmpty() && history) {
+            name = history->lastAuthorName(memberPk);
+        }
+        if (name.trimmed().isEmpty()) {
+            name = place.name;
+        }
+        AirMemberMatch match;
+        match.groupKey = group->getPersistentId().toString();
+        match.groupName = group->getDisplayedName();
+        match.memberKey = memberKey;
+        match.memberName = name.trimmed().isEmpty() ? Air::unnamedAuthorName(memberKey) : name;
         return match;
     }
     return AirMemberMatch();
+}
+
+bool Widget::isGroupSelfKey(const Group& group, const ToxPk& key) const
+{
+    return core && core->getGroupSelfPublicKey(static_cast<int>(group.getId())) == key;
 }
 
 void Widget::onGroupPeerlistChanged(uint32_t groupnumber)
@@ -3516,6 +3652,8 @@ void Widget::onGroupPeerlistChanged(uint32_t groupnumber)
         return;
     }
     g->regeneratePeerList();
+    // KHANDAQ (29.11.2026): a member our offer waits for may be online there now.
+    sendWaitingOffers(*g);
 }
 
 namespace {
@@ -5125,6 +5263,13 @@ void Widget::setupAir()
         return frnd ? frnd->getDisplayedName() : QString();
     };
     lookup.memberOf = [this](const QString& key) { return groupMemberWithKey(key); };
+    lookup.isOwnGroupKey = [this](const QString& key) {
+        const ToxPk keyPk(key);
+        const QList<Group*> groups = groupList->getAllGroups();
+        return std::any_of(groups.cbegin(), groups.cend(), [this, &keyPk](const Group* group) {
+            return isGroupSelfKey(*group, keyPk);
+        });
+    };
     newContact = new AirNewContact(std::move(lookup), ui->statusPanel, ui->centralwidget);
     // KHANDAQ (26.11.2026): the whole key of a member of one of our groups: a request over it.
     connect(newContact, &AirNewContact::memberOfferRequested, this,
@@ -5493,10 +5638,8 @@ void Widget::showCommandIdStart(const QString& hex)
     } else {
         commandIdRow->setIdStart(offer.contactId, newContact->commandVerdict(offer.contactId));
         // KHANDAQ (26.11.2026): the whole key of a member of one of our groups asks them over it.
-        const AirMemberMatch member = groupMemberWithKey(offer.contactId);
-        if (!member.isNull()) {
-            commandIdRow->setMember(member);
-        }
+        // KHANDAQ (29.11.2026): any other key says whose it is (DESIGN-contact-ids.md §3).
+        commandIdRow->setKey(newContact->keyMatch(offer.contactId));
         commandIdRow->show();
     }
     if (offer.groupKey.isEmpty()) {

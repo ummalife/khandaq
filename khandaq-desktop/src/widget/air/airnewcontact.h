@@ -154,8 +154,41 @@ struct AirMemberMatch
     /** The member's key in the group, upper case, and their name there. */
     QString memberKey;
     QString memberName;
+    /**
+     * KHANDAQ (29.11.2026): the contact the member became through the exchange, upper case; empty
+     * while they are none.
+     */
+    QString contactKey;
+    /** KHANDAQ (29.11.2026): our offer to them waits for them to be online in the group. */
+    bool waiting = false;
 
     bool isNull() const;
+};
+
+/**
+ * KHANDAQ (29.11.2026): whose exactly 64 hexadecimal characters in New contact or the command line
+ * are (DESIGN-contact-ids.md §3). A key is never an ID, so instead of the characters still missing
+ * the line tells whose key it is, decided in the order of the kinds.
+ */
+struct AirKeyMatch
+{
+    enum class Kind
+    {
+        /** Not 64 hexadecimal characters: the verdict on an ID says it. */
+        None,
+        /** The key of your ID, or your key in one of your groups. */
+        Own,
+        /** A contact's key, or the key of a member who is a contact: contactKey. */
+        Contact,
+        /** A member of one of your groups: member, and whether our offer waits for them. */
+        Member,
+        /** A key of nobody you know. */
+        Unknown,
+    };
+
+    Kind kind = Kind::None;
+    QString contactKey;
+    AirMemberMatch member;
 };
 
 /**
@@ -186,10 +219,11 @@ public:
     /** The key of the group the row offers, or a null string while it offers New contact. */
     QString groupKey() const;
     /**
-     * KHANDAQ (26.11.2026): the row offers a contact request to the member of a group whose key
-     * the line holds: "«B» in the group «G»", "Send a contact request".
+     * KHANDAQ (29.11.2026): whose key the line holds, after setIdStart. A member's row offers them a
+     * contact request: "«B» in the group «G»", "Send a contact request", or says that our offer
+     * waits for them; the others tell whose key it is in the note.
      */
-    void setMember(const AirMemberMatch& match);
+    void setKey(const AirKeyMatch& match);
     /** The member the row offers the request to; a null one otherwise. */
     AirMemberMatch member() const;
 
@@ -210,7 +244,7 @@ private:
     QString group;
     bool groupListed = false;
     QString groupName;
-    AirMemberMatch memberMatch;
+    AirKeyMatch keyMatch;
     bool hovered = false;
 };
 
@@ -240,6 +274,8 @@ public:
         std::function<QString(const QString& publicKey)> contactName;
         /** KHANDAQ (26.11.2026): the member of one of our groups with this key; a null one for none. */
         std::function<AirMemberMatch(const QString& key)> memberOf;
+        /** KHANDAQ (29.11.2026): your key in one of your groups. */
+        Air::IdVerdict::KeyTest isOwnGroupKey;
     };
 
     /**
@@ -260,6 +296,9 @@ public:
      * and a contact stand out, the rest is told in the panel.
      */
     Air::IdVerdict commandVerdict(const QString& hex) const;
+
+    /** KHANDAQ (29.11.2026): whose key exactly 64 hexadecimal characters are; None for others. */
+    AirKeyMatch keyMatch(const QString& hex) const;
 
     /** The key whose request the panel waits on: Core's answer first, then the person. */
     QString awaitedKey() const;
@@ -311,8 +350,12 @@ private:
     Lookup lookup;
     Page page = Page::Form;
     Air::IdVerdict verdict;
-    /** KHANDAQ (26.11.2026): the member of a group whose key the field holds; null for none. */
-    AirMemberMatch memberMatch;
+    /**
+     * KHANDAQ (29.11.2026): whose key the field holds, and the hex it was found for: the members
+     * are looked up in the history, once for each key.
+     */
+    AirKeyMatch keyCase;
+    QString keyHex;
     QString sentKey;
     /** The accepted person's name as the list shows it; empty while it is not known. */
     QString acceptedName;

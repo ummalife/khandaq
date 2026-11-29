@@ -22,6 +22,7 @@
 #include "ui_mainwindow.h"
 
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFileInfo>
 #include <QMainWindow>
 #include <QPointer>
@@ -455,8 +456,12 @@ private:
      * KHANDAQ (26.11.2026): "Add to contacts" on a member of a group: our ID goes to them over the
      * group and the offer waits for their answer, or a toast over anchor says why nothing went. A
      * member who is a contact already opens their conversation. False when nothing went.
+     * KHANDAQ (29.11.2026): to a member not online in the group the offer goes once they are, and
+     * waits until then (sendWaitingOffers, DESIGN-contact-ids.md §3).
      */
     bool offerGroupContact(const GroupId& groupId, const ToxPk& member, QWidget* anchor);
+    /** KHANDAQ (29.11.2026): the offers that wait for members of the group who are online now go. */
+    void sendWaitingOffers(const Group& group);
     /**
      * KHANDAQ (26.11.2026): Accept on the card of a member's offer: our request goes to their ID,
      * and the accept over the group while they are there.
@@ -472,8 +477,17 @@ private:
     /**
      * KHANDAQ (26.11.2026): the member of one of our groups whose key there is key, upper case;
      * a null match for none.
+     * KHANDAQ (29.11.2026): a member in the group now first, then one this device knows of while
+     * they are not (keptGroupMember); with the contact they are and whether our offer waits.
      */
     AirMemberMatch groupMemberWithKey(const QString& key) const;
+    /**
+     * KHANDAQ (29.11.2026): a member who is not in a group now, as far as this device knows them:
+     * our offers to them, the members who became contacts, the private messages of a group, and the
+     * authors of a group's history (DESIGN-contact-ids.md §3). Only groups in the list count.
+     */
+    AirMemberMatch keptGroupMember(const ToxPk& memberPk) const;
+    bool isGroupSelfKey(const Group& group, const ToxPk& key) const;
     QDir groupDownloadDir(const Group* g) const;
     void dispatchGroupFileToChatLog(const GroupId& groupId, const ToxPk& sender, ToxFile file);
     void updateGroupFileInChatLog(const GroupId& groupId, const ToxPk& sender, const ToxFile& file);
@@ -697,6 +711,15 @@ private:
     void stopGroupFileArrival(const QByteArray& fileId);
     /** KHANDAQ (0.2.57): the files of Khandaq Community that wait for Accept. */
     Air::Community::HeldFiles heldGroupFiles;
+    /**
+     * KHANDAQ (29.11.2026): the last key keptGroupMember asked the history about, where its author
+     * last wrote and with what name, for a moment: the command line and New contact ask about the
+     * same key several times for one keystroke.
+     */
+    mutable QString authorPlaceKey;
+    mutable QByteArray authorPlaceChat;
+    mutable QString authorPlaceName;
+    mutable QElapsedTimer authorPlaceAge;
     /** The group the user joined that opens once it comes into the list (openJoinedGroup). */
     GroupId groupToOpenWhenJoined;
     /**

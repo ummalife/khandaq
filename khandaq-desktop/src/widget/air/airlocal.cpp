@@ -21,6 +21,8 @@
 
 #include "src/core/toxpk.h"
 #include "src/model/air/aircommunity.h"
+#include "src/model/air/airgroupcontact.h"
+#include "src/model/air/airmodel.h"
 #include "src/model/friend.h"
 #include "src/model/status.h"
 #include "src/persistence/settings.h"
@@ -31,6 +33,16 @@ namespace {
 /** An hour mark only changes when a new clock hour starts; a minute is close enough. */
 constexpr int tickMs = 60 * 1000;
 constexpr int saveDelayMs = 2000;
+
+/**
+ * KHANDAQ (29.11.2026): an offer past its keep goes at the next keep (keepContactOffer prunes):
+ * until then it neither goes nor waits.
+ */
+bool waitsStill(const Air::LocalStore::ContactOffer& offer)
+{
+    return offer.waiting
+           && offer.date >= QDateTime::currentMSecsSinceEpoch() - Air::contactOfferKeepMs;
+}
 } // namespace
 
 AirLocal::AirLocal(Settings& settings_, QObject* parent)
@@ -139,6 +151,19 @@ void AirLocal::setVerified(const ToxPk& publicKey, bool verified)
     const QDateTime at = verified ? QDateTime::currentDateTime() : QDateTime();
     if (store.setVerified(at, publicKey.toString())) {
         noteChange(publicKey);
+    }
+}
+
+QString AirLocal::contactAddress(const ToxPk& publicKey) const
+{
+    return store.contactAddress(publicKey.toString());
+}
+
+void AirLocal::keepContactAddress(const QString& address)
+{
+    if (store.keepContactAddress(address)) {
+        noteChange(ToxPk(address.left(Air::toxKeyHexLength)));
+        emit memberContactsChanged();
     }
 }
 
@@ -305,6 +330,29 @@ void AirLocal::keepContactOffer(const Air::LocalStore::ContactOffer& offer)
         save();
         emit memberContactsChanged();
     }
+}
+
+QVector<Air::LocalStore::ContactOffer> AirLocal::contactOffers() const
+{
+    return store.contactOffers();
+}
+
+QVector<Air::LocalStore::ContactOffer> AirLocal::waitingOffers() const
+{
+    QVector<Air::LocalStore::ContactOffer> waiting;
+    for (const Air::LocalStore::ContactOffer& offer : store.contactOffers()) {
+        if (waitsStill(offer)) {
+            waiting.append(offer);
+        }
+    }
+    return waiting;
+}
+
+Air::LocalStore::ContactOffer AirLocal::waitingOffer(const QString& groupKey,
+                                                     const QString& memberKey) const
+{
+    const Air::LocalStore::ContactOffer offer = store.waitingOffer(groupKey, memberKey);
+    return waitsStill(offer) ? offer : Air::LocalStore::ContactOffer();
 }
 
 Air::LocalStore::ContactOffer AirLocal::takeContactOffer(const QByteArray& nonce,

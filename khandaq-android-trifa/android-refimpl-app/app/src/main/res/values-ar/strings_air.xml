@@ -509,7 +509,7 @@
     <string name="air_group_settings_detail">اسمك في المجموعة، الموضوع، من ينضم ومن يكتب</string>
     <string name="air_group_settings_detail_name">اسمك في المجموعة، اسم المجموعة، من ينضم ومن يكتب</string>
     <string name="air_group_nobody_found">لا أحد بهذا الاسم</string>
-    <string name="air_group_who_gets_now_note_format">متصلون الآن: %1$d من %2$d. يستلم الباقون الرسائل عند اتصالهم.</string>
+    <string name="air_group_who_gets_now_note_format">متصلون الآن: %1$d من %2$d دون احتسابك. يستلم الباقون الرسائل عند اتصالهم.</string>
     <string name="air_group_key_copied">نُسخ مفتاح المجموعة</string>
     <string name="air_group_clear_history">مسح السجل</string>
     <string name="air_group_clear_history_title">مسح سجل هذه المجموعة؟</string>

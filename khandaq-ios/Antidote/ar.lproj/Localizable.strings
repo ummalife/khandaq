@@ -1070,7 +1070,7 @@
 "air_group_dossier_original_name_format" = "في الأصل «%@»";
 "air_group_your_role" = "دورك";
 "air_group_who_gets_now" = "من يستلم الرسالة الآن";
-"air_group_who_gets_now_note_format" = "متصلون الآن: %1$d من %2$d. يستلم الباقون الرسائل عند اتصالهم.";
+"air_group_who_gets_now_note_format" = "متصلون الآن: %1$d من %2$d دون احتسابك. يستلم الباقون الرسائل عند اتصالهم.";
 "air_group_members" = "الأعضاء";
 "air_group_search_members" = "ابحث عن عضو";
 "air_group_nobody_found" = "لا أحد بهذا الاسم";

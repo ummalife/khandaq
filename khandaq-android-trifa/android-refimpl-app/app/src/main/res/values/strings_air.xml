@@ -460,7 +460,7 @@
     <string name="air_group_settings_detail">Your name in the group, the topic, who joins and who writes</string>
     <string name="air_group_settings_detail_name">Your name in the group, the group\'s name, who joins and who writes</string>
     <string name="air_group_nobody_found">Nobody with that name</string>
-    <string name="air_group_who_gets_now_note_format">Online now: %1$d of %2$d. The others get messages when they come online.</string>
+    <string name="air_group_who_gets_now_note_format">Online now: %1$d of %2$d, not counting you. The others get messages when they come online.</string>
     <string name="air_group_key_copied">Group key copied</string>
     <string name="air_group_clear_history">Clear history</string>
     <string name="air_group_clear_history_title">Clear the history of this group?</string>

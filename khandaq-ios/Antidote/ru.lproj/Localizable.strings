@@ -1083,7 +1083,7 @@
 "air_group_dossier_original_name_format" = "Изначально «%@»";
 "air_group_your_role" = "Ваша роль";
 "air_group_who_gets_now" = "Кто получит сообщение сейчас";
-"air_group_who_gets_now_note_format" = "В сети сейчас %1$d из %2$d. Остальные получат сообщения, когда появятся.";
+"air_group_who_gets_now_note_format" = "В сети сейчас %1$d из %2$d, не считая вас. Остальные получат сообщения, когда появятся.";
 "air_group_members" = "Участники";
 "air_group_search_members" = "Найти участника";
 "air_group_nobody_found" = "Никого с таким именем";

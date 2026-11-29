@@ -116,7 +116,9 @@ extension ChatGroupController {
         guard groupComposeRight == .write else {
             return
         }
-        replyController.startReply(to: message, submanagerObjects: submanagerObjects, own: ownReplyAuthor, theme: theme)
+        // KHANDAQ (inbox #65, 29.11): an entry the chat shows as of an author not confirmed is quoted as of nobody.
+        replyController.startReply(to: message, submanagerObjects: submanagerObjects, own: ownReplyAuthor, theme: theme,
+                                   withholdsAuthor: !submanagerGroups.isGroupMessageAttributable(message, in: chat))
         _ = chatInputView.becomeFirstResponder()
     }
 

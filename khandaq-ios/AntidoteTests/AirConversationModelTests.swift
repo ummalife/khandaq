@@ -569,6 +569,28 @@ class AirConversationModelTests: XCTestCase {
         XCTAssertEqual(meta.senderName, String(localized: "chat_reply_unknown_sender"))
     }
 
+    /// KHANDAQ (inbox #65, 29.11): a reply to a relayed entry of a group whose author nobody confirmed names nobody. The
+    /// entry shows "Author not confirmed", and the header of its reply, which travels to every member, carried the name
+    /// it claims. The tail of the key it kept still goes, to find the quoted message.
+    func testAReplyToAnEntryOfAnAuthorNotConfirmedNamesNobody() throws {
+        let key = "c4b0e1a9d2f37c6e5a81b9d0f4e2c7a3b6d915e8f0a2c4b7d3e6f1a9c8b5e2d7"
+        let own = ChatReplyController.OwnAuthor(name: "Me", publicKey: OCTManagerMock.demoSelfGroupKey)
+        let relayed = try ownMessage("Or a gathering?")
+        relayed.groupHistorySync = true
+        relayed.messageText?.groupSenderPubkey = key.uppercased()
+        relayed.messageText?.groupPeerName = "Claimed name"
+        XCTAssertFalse(relayed.isOutgoing())
+
+        let confirmed = try XCTUnwrap(ChatReplyController.replyMeta(for: relayed, own: own, friend: { _ in nil }))
+        XCTAssertEqual(confirmed.senderName, "Claimed name")
+
+        let meta = try XCTUnwrap(ChatReplyController.replyMeta(for: relayed, own: own, friend: { _ in nil }, withholdsAuthor: true))
+        let read = try XCTUnwrap(MessageReplyHelper.parse(MessageReplyHelper.encode(meta, bodyText: "Who wrote this?")).reply)
+        XCTAssertEqual(read.senderName, String(localized: "chat_reply_unknown_sender"), "the reply names the author nobody confirmed")
+        XCTAssertEqual(read.senderPubkeyTail, MessageReplyHelper.pubkeyTail(key))
+        XCTAssertEqual(read.previewText, "Or a gathering?")
+    }
+
     /// A reply chosen and left unsent is kept per chat. One kept by the build before, without the bar's
     /// name, still comes back.
     func testAReplyKeptByTheBuildBeforeStillComesBack() throws {

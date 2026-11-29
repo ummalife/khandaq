@@ -68,7 +68,8 @@ public:
      * It starts to play delay samples (at the rate of the capture) after the next captured frame
      * starts. Its sound goes on from where the source's last buffer ended while that is within
      * 60 ms of where delay puts it, so that the coarse reading of a queue moves nothing; after a gap
-     * in what the source plays, or a drift of its clock, it goes where delay says.
+     * in what the source plays, or a drift of its clock, it goes where delay says, and what the
+     * source had still to play of its sound moves with it, to end where this buffer starts.
      */
     void playback(unsigned source, const int16_t* data, int frames, unsigned channels,
                   int sourceRate, int64_t delay);
@@ -108,7 +109,12 @@ private:
 
     void makeStates();
     size_t slot(int64_t at) const;
-    void clear(Source& source, int64_t until) const;
+    /**
+     * What source has still to play, by samples later (earlier while by is negative): what goes
+     * before the next captured frame has played, what goes past the room is lost, and where it was
+     * is silence.
+     */
+    void move(Source& source, int64_t by) const;
 
     const int rate;
     const int frame;

@@ -284,6 +284,8 @@ private slots:
     void aSourceAtAnotherRateIsResampled();
     void aGapInThePlaybackIsFollowed();
     void aCoarseReadingOfTheQueueMovesNothing();
+    void theSoundQueuedMovesWhenItPlaysEarlier();
+    void theSoundQueuedMovesWhenItPlaysLater();
 };
 
 void TestEchoCanceller::theEchoGoesAndTheNearEndStays()
@@ -471,6 +473,90 @@ void TestEchoCanceller::aCoarseReadingOfTheQueueMovesNothing()
     const double echoDown = decibels(power(mic, 6 * rate, 9 * rate) / power(out, 6 * rate, 9 * rate));
     qInfo("echo down %s dB", qPrintable(measured(echoDown)));
     QVERIFY2(echoDown > 25, qPrintable(measured(echoDown)));
+}
+
+void TestEchoCanceller::theSoundQueuedMovesWhenItPlaysEarlier()
+{
+    // KHANDAQ (review of #240, 29.11.2026): each buffer plays 300 ms after it is given, until at 6 s
+    // the device goes on 100 ms further into what it holds, as one whose clock ran ahead of the
+    // capture's has gone by then: its queue reads 200 ms from there. What the source had queued
+    // plays 100 ms earlier than its sound stood, past the 60 ms the sound goes on by: the sound moves
+    // there with it. Had it gone, the echo of the 200 ms the device still held would come through.
+    const int samples = 10 * rate;
+    const std::vector<double> far = speech(samples, 61, 4000);
+    const int64_t queued = 3 * rate / 10;
+    const int64_t early = rate / 10;
+    const int from = 6 * rate / frame;
+    std::vector<double> played(far.size(), 0.0);
+    for (int i = 0; i < samples; ++i) {
+        const int64_t at = i - queued + (i < from * frame ? 0 : early);
+        if (at >= 0 && at < samples) {
+            played[static_cast<size_t>(i)] = far[static_cast<size_t>(at)];
+        }
+    }
+    const std::vector<double> mic = microphone(roomEcho(played, 60, 0.5), std::vector<double>(far.size(), 0.0));
+
+    EchoCanceller canceller(rate, frame, tailMs);
+    bool alike = false;
+    const std::vector<double> out = cancel(
+        canceller, mic, 2,
+        [&canceller, &far](int index) {
+            const std::vector<int16_t> buffer = pcm(far, index * frame, frame);
+            canceller.playback(1, buffer.data(), frame, 1, rate, index < from ? queued : queued - early);
+        },
+        &alike);
+    const int at = from * frame;
+    const double before = decibels(power(mic, at - 2 * rate, at) / power(out, at - 2 * rate, at));
+    const double held = decibels(power(mic, at, at + rate / 5) / power(out, at, at + rate / 5));
+    const double after = decibels(power(mic, at, at + rate) / power(out, at, at + rate));
+    qInfo("echo down %s dB before, %s dB while the 200 ms held play, %s dB in the second after",
+          qPrintable(measured(before)), qPrintable(measured(held)), qPrintable(measured(after)));
+    QVERIFY2(held > 15, qPrintable(measured(held)));
+    QVERIFY2(after > 20, qPrintable(measured(after)));
+}
+
+void TestEchoCanceller::theSoundQueuedMovesWhenItPlaysLater()
+{
+    // KHANDAQ (review of #240, 29.11.2026): each buffer plays 300 ms after it is given, until at 6 s
+    // the device stops for 100 ms and then plays on what it holds, as one whose clock fell behind the
+    // capture's: its queue reads 400 ms from there. What the source had queued plays 100 ms later
+    // than its sound stood, and the sound moves there with it. Had it gone, the echo of the 300 ms
+    // the device held would come through; had it stayed, the filter would have to learn the room
+    // again, 100 ms longer, while they play.
+    const int samples = 10 * rate;
+    const std::vector<double> far = speech(samples, 71, 4000);
+    const int64_t queued = 3 * rate / 10;
+    const int64_t late = rate / 10;
+    const int from = 6 * rate / frame;
+    std::vector<double> played(far.size(), 0.0);
+    for (int i = 0; i < samples; ++i) {
+        if (i >= from * frame && i < from * frame + late) {
+            continue;
+        }
+        const int64_t at = i - queued - (i < from * frame ? 0 : late);
+        if (at >= 0 && at < samples) {
+            played[static_cast<size_t>(i)] = far[static_cast<size_t>(at)];
+        }
+    }
+    const std::vector<double> mic = microphone(roomEcho(played, 60, 0.5), std::vector<double>(far.size(), 0.0));
+
+    EchoCanceller canceller(rate, frame, tailMs);
+    bool alike = false;
+    const std::vector<double> out = cancel(
+        canceller, mic, 2,
+        [&canceller, &far](int index) {
+            const std::vector<int16_t> buffer = pcm(far, index * frame, frame);
+            canceller.playback(1, buffer.data(), frame, 1, rate, index < from ? queued : queued + late);
+        },
+        &alike);
+    const int at = from * frame + late;
+    const double before = decibels(power(mic, at - 2 * rate, at - late) / power(out, at - 2 * rate, at - late));
+    const double held = decibels(power(mic, at, at + rate * 3 / 10) / power(out, at, at + rate * 3 / 10));
+    const double after = decibels(power(mic, at, at + rate) / power(out, at, at + rate));
+    qInfo("echo down %s dB before, %s dB while the 300 ms held play, %s dB in the second after",
+          qPrintable(measured(before)), qPrintable(measured(held)), qPrintable(measured(after)));
+    QVERIFY2(held > 15, qPrintable(measured(held)));
+    QVERIFY2(after > 20, qPrintable(measured(after)));
 }
 
 QTEST_GUILESS_MAIN(TestEchoCanceller)

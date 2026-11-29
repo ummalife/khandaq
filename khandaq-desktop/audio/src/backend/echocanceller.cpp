@@ -133,10 +133,26 @@ size_t EchoCanceller::slot(int64_t at) const
     return static_cast<size_t>(at % room);
 }
 
-void EchoCanceller::clear(Source& source, int64_t until) const
+void EchoCanceller::move(Source& source, int64_t by) const
 {
-    for (int64_t at = readAt; at < std::min(until, readAt + room); ++at) {
-        source.sound[slot(at)] = 0;
+    std::vector<int16_t>& sound = source.sound;
+    const int64_t end = std::min(source.writeAt, readAt + room);
+    if (by < 0) {
+        for (int64_t at = readAt; at < end; ++at) {
+            const int16_t value = sound[slot(at)];
+            sound[slot(at)] = 0;
+            if (at + by >= readAt) {
+                sound[slot(at + by)] = value;
+            }
+        }
+    } else if (by > 0) {
+        for (int64_t at = end - 1; at >= readAt; --at) {
+            const int16_t value = sound[slot(at)];
+            sound[slot(at)] = 0;
+            if (at + by < readAt + room) {
+                sound[slot(at + by)] = value;
+            }
+        }
     }
 }
 
@@ -175,10 +191,16 @@ void EchoCanceller::playback(unsigned source, const int16_t* data, int frames, u
     }
 
     const int64_t due = readAt + std::max<int64_t>(0, delay);
-    if (state.writeAt < 0 || state.writeAt > due + drift || state.writeAt + drift < due) {
-        // What it had still to play stands where it did not play: it goes, and its sound starts
-        // again where the queue says.
-        clear(state, state.writeAt);
+    if (state.writeAt < 0) {
+        state.writeAt = due;
+    } else if (state.writeAt > due + drift || state.writeAt + drift < due) {
+        // KHANDAQ (review of #240, 29.11.2026): the source plays earlier or later than its sound
+        // stood: its clock runs ahead of the capture's or falls behind, its device skipped or
+        // stalled, or its queue ran dry and it plays again after a gap. What it has still to play of
+        // what it queued ends where this buffer starts, and its sound moves there; after a gap that
+        // sound played before the next captured frame, and nothing is left to move. Before, the
+        // sound went, and its echo came through until it had played: some 40 to 340 ms.
+        move(state, due - state.writeAt);
         state.writeAt = due;
     }
     const int64_t end = std::min(state.writeAt + count, readAt + room);

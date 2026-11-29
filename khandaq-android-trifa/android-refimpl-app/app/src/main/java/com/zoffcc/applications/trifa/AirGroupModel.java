@@ -234,6 +234,17 @@ final class AirGroupModel
         return result;
     }
 
+    /**
+     * KHANDAQ (inbox #55, 29.11.2026; as iOS AirGroupRoster.offersSearch): whether the dossier offers the search by
+     * name. From {@link #SEARCH_THRESHOLD} members on, the ones offline too (HelperGroup lists them), and, once it has
+     * offered it, until the screen closes: a member who left a group of 20, or one the list lost for a moment while
+     * toxcore's roster was being read, took the field away from under a search, and the words in it.
+     */
+    static boolean offersSearch(final int memberCount, final boolean offeredBefore)
+    {
+        return offeredBefore || memberCount >= SEARCH_THRESHOLD;
+    }
+
     /** The members whose name contains the query, ignoring case and diacritics. */
     static List<Member> filtered(final List<Member> members, final String query)
     {

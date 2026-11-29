@@ -203,6 +203,22 @@ public class AirGroupModelTest
     }
 
     @Test
+    public void the_search_among_the_members_stays_once_offered_while_the_screen_is_open()
+    {
+        // Inbox #55, as iOS testTheSearchAmongTheMembersStaysWhenOneGoesOfflineAndWhileTheScreenIsOpen: from 20
+        // members on, the ones offline counted.
+        assertFalse(AirGroupModel.offersSearch(19, false));
+        assertTrue(AirGroupModel.offersSearch(20, false));
+        assertTrue(AirGroupModel.offersSearch(31, false));
+        // Once offered, it stays while the screen is open: a member who leaves a group of 20, or one the list loses
+        // for a moment, does not take it away; nor does a list that is empty while the group reconnects.
+        assertTrue(AirGroupModel.offersSearch(19, true));
+        assertTrue(AirGroupModel.offersSearch(0, true));
+        // A dossier opened then has 19 members and no search.
+        assertFalse(AirGroupModel.offersSearch(19, false));
+    }
+
+    @Test
     public void a_member_seen_online_since_the_roster_was_read_stays_listed()
     {
         final long read = 1_000_000L;

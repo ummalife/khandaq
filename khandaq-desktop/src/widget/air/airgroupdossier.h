@@ -102,7 +102,8 @@ public:
      * Copy ID for a member who is a contact (KHANDAQ 26.11.2026: their key in the group adds
      * nobody, so it is shown and copied in their private messages); Mute or Unmute, Hide or Show,
      * then what your role may do to theirs, each asked once. groupInfo says your role, whom you
-     * muted or hid and who are contacts. A member who is not in the group now (present false) gets
+     * muted or hid and who are contacts. A member who is not in the group now (present false), or
+     * whom toxcore does not list now (Air::GroupMember::listed false, KHANDAQ inbox #50), gets
      * what a key still allows: Mute and Hide, and the conversation of a contact.
      */
     void showMemberMenu(const Air::GroupMember& member, const QPoint& globalPos,

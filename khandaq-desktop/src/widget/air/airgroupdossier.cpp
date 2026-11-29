@@ -46,8 +46,6 @@
 #include <QStyle>
 #include <QTextEdit>
 
-#include <limits>
-
 using AirStrings::Text;
 using AirTokens::Color;
 using AirTokens::TextRole;
@@ -518,10 +516,15 @@ void AirGroupDossier::refreshMembers()
     // big group, and a member who came or went above the screen moved the rows on it by a row.
     const ListPlace place = listPlace(shown);
     shownMembers = shown;
-    QWidget* const focused = membersHolder->focusWidget();
-    const quint32 focusedPeer = focused && focused->parentWidget() == membersHolder
-                                    ? static_cast<AirMemberRow*>(focused)->member().peerId
-                                    : std::numeric_limits<quint32>::max();
+    // KHANDAQ (inbox #50): the focus stays with the member, by their key: the members toxcore does
+    // not list now share one peer number. Only a row with the focus of the window keeps it: the
+    // holder names the row it had last even once the focus went on, to the search or the chat, and
+    // an update took the focus back from there.
+    QWidget* const focused = window()->focusWidget();
+    const QString focusedMember =
+        focused && focused->parentWidget() == membersHolder
+            ? memberIdentity(static_cast<AirMemberRow*>(focused)->member())
+            : QString();
     while (QLayoutItem* item = membersList->takeAt(0)) {
         delete item->widget();
         delete item;
@@ -539,7 +542,7 @@ void AirGroupDossier::refreshMembers()
         membersList->addWidget(row);
         // Now, not once the event loop comes to it: keepListPlace lays the rows out at once.
         row->show();
-        if (member.peerId == focusedPeer && !member.isSelf) {
+        if (!focusedMember.isEmpty() && memberIdentity(member) == focusedMember && !member.isSelf) {
             row->setFocus(Qt::OtherFocusReason);
         }
     }
@@ -628,9 +631,12 @@ void AirGroupDossier::showMemberMenu(const Air::GroupMember& shown, const QPoint
     // The menu runs its own loop: the rows and the info may be made afresh meanwhile, so only
     // copies are used after it.
     const Air::GroupMember member = shown;
+    // KHANDAQ (inbox #50): a member toxcore does not list now is offline, as one gone: nothing
+    // reaches them by a peer number until they reconnect.
+    const bool here = present && member.listed;
     QMenu menu(this);
     QAction* const write =
-        present ? menu.addAction(AirStrings::text(Text::GroupWritePrivately)) : nullptr;
+        here ? menu.addAction(AirStrings::text(Text::GroupWritePrivately)) : nullptr;
     // KHANDAQ (26.11.2026): their key in the group adds nobody: the two of them trade IDs instead.
     // KHANDAQ (29.11.2026): with one not in the group now too: the offer waits for them
     // (DESIGN-contact-ids.md §3).
@@ -655,7 +661,7 @@ void AirGroupDossier::showMemberMenu(const Air::GroupMember& shown, const QPoint
             : menu.addAction(AirStrings::text(hidden ? Text::GroupMemberShow : Text::GroupMemberHide));
     // A role is changed and a member removed only while they are in the group.
     const QVector<Air::MemberAction> actions =
-        present ? Air::memberActions(member.role, groupInfo.selfRole) : QVector<Air::MemberAction>{};
+        here ? Air::memberActions(member.role, groupInfo.selfRole) : QVector<Air::MemberAction>{};
     QVector<QAction*> roleActions;
     if (!actions.isEmpty()) {
         menu.addSeparator();

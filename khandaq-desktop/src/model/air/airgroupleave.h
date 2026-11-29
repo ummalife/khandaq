@@ -57,6 +57,10 @@ public:
 
     // The member with this key, peer id now, said it is leaving.
     void note(int group, const QByteArray& publicKey, uint32_t peerId, qint64 nowMs);
+    // KHANDAQ (inbox #50): we removed the member with this key. toxcore drops it at its next
+    // iteration with no exit to call back (gc_kick_peer): it is gone at once, as after the exit a
+    // notice waited for, until the same key joins the group again.
+    void removed(int group, const QByteArray& publicKey);
     // The key joined the group: it is a member again.
     void joined(int group, const QByteArray& publicKey);
     // A peer exited. True when it is the exit a notice waited for.

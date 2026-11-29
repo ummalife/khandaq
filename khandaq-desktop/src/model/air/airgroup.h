@@ -79,11 +79,43 @@ struct GroupMember
     GroupRole role = GroupRole::Member;
     bool online = false;
     bool isSelf = false;
+    /**
+     * KHANDAQ (inbox #50, parity with iOS 29.11): whether toxcore lists the member now. Only a
+     * listed member has a peer number, and with it the actions on them and private messages; the
+     * others are members this device knew (KnownMember), offline until they reconnect.
+     */
+    bool listed = true;
 
     /** Where the tone and the initials come from: the key when it is known, else the name. */
     QString toneKey() const;
     bool operator==(const GroupMember& other) const;
 };
+
+/**
+ * KHANDAQ (inbox #50, parity with iOS 29.11): a member this device knew in a group, by their key in
+ * it, which stays while peer numbers change: the name they had last (empty while they had none),
+ * their role, and when toxcore listed them, in milliseconds since 1970. After a start toxcore lists
+ * only the members who have reconnected, and a group of 19 read 7 and grew back slowly; the others
+ * come from here (withKnownMembers). Air::LocalStore keeps them.
+ */
+struct KnownMember
+{
+    /** 64 hexadecimal characters in upper case. */
+    QString key;
+    QString name;
+    GroupRole role = GroupRole::Member;
+    qint64 seenMs = 0;
+
+    bool operator==(const KnownMember& other) const;
+};
+
+/**
+ * KHANDAQ (inbox #50): the members toxcore lists now, and after them each known member it does not
+ * list: offline, with no peer number (listed false), under the name they had last, else the start
+ * of their key. A key listed now, or selfKey, is not added again, so you count once.
+ */
+QVector<GroupMember> withKnownMembers(QVector<GroupMember> listed,
+                                      const QVector<KnownMember>& known, const QString& selfKey);
 
 /** From this many members on, the dossier offers a search by name. */
 constexpr int groupSearchFrom = 20;
@@ -105,7 +137,8 @@ bool memberWithKey(const QVector<GroupMember>& members, const QString& publicKey
 
 /**
  * Whom someone who may not write can ask for the right to: the founder alone when only the
- * founder writes, otherwise the moderators and the founder; online first.
+ * founder writes, otherwise the moderators and the founder; online first. KHANDAQ (inbox #50): only
+ * the ones toxcore lists now, as a private message goes to them alone.
  */
 QVector<GroupMember> askable(const QVector<GroupMember>& members, bool founderOnly);
 

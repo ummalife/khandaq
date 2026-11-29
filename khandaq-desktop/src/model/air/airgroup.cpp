@@ -22,6 +22,7 @@
 #include "src/model/air/airmodel.h"
 
 #include <QRegularExpression>
+#include <QSet>
 
 #include <algorithm>
 #include <limits>
@@ -82,7 +83,43 @@ QString GroupMember::toneKey() const
 bool GroupMember::operator==(const GroupMember& other) const
 {
     return peerId == other.peerId && name == other.name && publicKey == other.publicKey
-           && role == other.role && online == other.online && isSelf == other.isSelf;
+           && role == other.role && online == other.online && isSelf == other.isSelf
+           && listed == other.listed;
+}
+
+bool KnownMember::operator==(const KnownMember& other) const
+{
+    return key == other.key && name == other.name && role == other.role && seenMs == other.seenMs;
+}
+
+QVector<GroupMember> withKnownMembers(QVector<GroupMember> listed,
+                                      const QVector<KnownMember>& known, const QString& selfKey)
+{
+    QSet<QString> keys;
+    for (const GroupMember& member : listed) {
+        if (!member.publicKey.isEmpty()) {
+            keys.insert(member.publicKey.toUpper());
+        }
+    }
+    if (!selfKey.isEmpty()) {
+        keys.insert(selfKey.toUpper());
+    }
+    for (const KnownMember& member : known) {
+        const QString key = member.key.toUpper();
+        if (key.isEmpty() || keys.contains(key)) {
+            continue;
+        }
+        keys.insert(key);
+        GroupMember unlisted;
+        unlisted.peerId = std::numeric_limits<quint32>::max();
+        unlisted.name = member.name.trimmed().isEmpty() ? unnamedAuthorName(key) : member.name;
+        unlisted.publicKey = key;
+        unlisted.role = member.role;
+        unlisted.online = false;
+        unlisted.listed = false;
+        listed.append(unlisted);
+    }
+    return listed;
 }
 
 QVector<GroupMember> sortedRoster(QVector<GroupMember> members)
@@ -150,7 +187,7 @@ QVector<GroupMember> askable(const QVector<GroupMember>& members, bool founderOn
 {
     QVector<GroupMember> kept;
     for (const GroupMember& member : members) {
-        if (member.isSelf) {
+        if (member.isSelf || !member.listed) {
             continue;
         }
         if (member.role == GroupRole::Founder || (!founderOnly && member.role == GroupRole::Moderator)) {

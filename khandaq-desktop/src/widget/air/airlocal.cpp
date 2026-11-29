@@ -316,6 +316,26 @@ void AirLocal::forgetGroup(const QString& groupKey)
     }
 }
 
+QVector<Air::KnownMember> AirLocal::knownMembers(const QString& groupKey) const
+{
+    return store.knownMembers(groupKey);
+}
+
+void AirLocal::rememberMembers(const QString& groupKey, const QVector<Air::KnownMember>& listed,
+                               const QString& selfKey)
+{
+    if (store.rememberMembers(groupKey, listed, selfKey, QDateTime::currentMSecsSinceEpoch())) {
+        saveLater.start();
+    }
+}
+
+void AirLocal::forgetMember(const QString& groupKey, const QString& memberKey)
+{
+    if (store.forgetMember(groupKey, memberKey)) {
+        saveLater.start();
+    }
+}
+
 Air::LocalStore::ContactOffer AirLocal::contactOffer(const QByteArray& nonce) const
 {
     return store.contactOffer(nonce);

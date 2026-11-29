@@ -129,6 +129,35 @@ const AirMemberRow* firstRowOnScreen(const QScrollArea* scroller, int* top)
     return first;
 }
 
+/** The row of the member with this key, or null. */
+AirMemberRow* rowOf(const QWidget* dossier, const QString& key)
+{
+    for (AirMemberRow* const row : dossier->findChildren<AirMemberRow*>()) {
+        if (row->member().publicKey == key) {
+            return row;
+        }
+    }
+    return nullptr;
+}
+
+/** The texts of the menu that opens next, a separator as "-"; the menu is closed unchosen. */
+QStringList menuTexts(const std::function<void()>& open)
+{
+    QStringList texts;
+    QTimer::singleShot(0, [&texts] {
+        auto* const menu = qobject_cast<QMenu*>(QApplication::activePopupWidget());
+        if (!menu) {
+            return;
+        }
+        for (const QAction* action : menu->actions()) {
+            texts.append(action->isSeparator() ? QStringLiteral("-") : action->text());
+        }
+        menu->close();
+    });
+    open();
+    return texts;
+}
+
 /** An open dossier of count members over a window it has to scroll in from 20 or so. */
 struct CrowdedDossier
 {
@@ -271,6 +300,7 @@ private slots:
     void aMemberWhoComesAboveTheScreenMovesNoRowOnIt();
     void theMemberOnTopWhoGoesOfflineTakesTheScreenNowhere();
     void theSearchOfTheMembersStaysWhileTheDossierIsOpen();
+    void aMemberKnownFromBeforeIsOfferedWhatAKeyAllowsAndKeepsTheFocus();
 };
 
 /**
@@ -1661,6 +1691,82 @@ void TestAirGroupViews::theSearchOfTheMembersStaysWhileTheDossierIsOpen()
     QVERIFY(!search->isVisibleTo(crowded.dossier));
     QVERIFY(search->text().isEmpty());
     QCOMPARE(rows(), 18);
+}
+
+/**
+ * KHANDAQ (inbox #50, parity with iOS 29.11): a member known from before whom toxcore does not
+ * list now is offered what a key allows, from their row as from their name over an entry: no
+ * private message and no role to change until they reconnect. The members it does not list share
+ * one peer number: an update that makes the rows again leaves the focus on the row of that member,
+ * and no row takes it back once it went on to the search.
+ */
+void TestAirGroupViews::aMemberKnownFromBeforeIsOfferedWhatAKeyAllowsAndKeepsTheFocus()
+{
+    CrowdedDossier crowded(30);
+    QVERIFY(QTest::qWaitForWindowExposed(&crowded.host));
+    crowded.info.selfRole = Air::GroupRole::Founder;
+    // The last five were members before the start, and toxcore does not list them yet.
+    const int count = crowded.info.members.size();
+    for (int index = count - 5; index < count; ++index) {
+        Air::GroupMember& known = crowded.info.members[index];
+        known.peerId = std::numeric_limits<quint32>::max();
+        known.online = false;
+        known.listed = false;
+    }
+    crowded.refresh();
+    // The first of them in the list, and the first member toxcore lists.
+    Air::GroupMember unlisted;
+    Air::GroupMember listed;
+    for (const Air::GroupMember& one : crowded.info.members) {
+        if (!one.listed && unlisted.publicKey.isEmpty()) {
+            unlisted = one;
+        } else if (one.listed && !one.isSelf && listed.publicKey.isEmpty()) {
+            listed = one;
+        }
+    }
+    QVERIFY(!unlisted.publicKey.isEmpty());
+    QVERIFY(listed.listed);
+    // That member goes offline or comes back: the rows are made again.
+    const auto listedGoes = [&crowded, &listed](bool online) {
+        for (Air::GroupMember& one : crowded.info.members) {
+            if (one.publicKey == listed.publicKey) {
+                one.online = online;
+            }
+        }
+        crowded.refresh();
+    };
+
+    // The focus on the row of a member toxcore does not list stays with them, not with another
+    // one of the peer number they share.
+    rowOf(crowded.dossier, unlisted.publicKey)->setFocus(Qt::TabFocusReason);
+    QTRY_VERIFY(rowOf(crowded.dossier, unlisted.publicKey)->hasFocus());
+    listedGoes(false);
+    AirMemberRow* const focusedRow = rowOf(crowded.dossier, unlisted.publicKey);
+    QVERIFY(focusedRow);
+    QVERIFY(focusedRow->hasFocus());
+    // Once the focus went on to the search, the row it left does not take it back.
+    AirTextField* const search = crowded.search();
+    QVERIFY(search);
+    search->edit()->setFocus(Qt::MouseFocusReason);
+    QTRY_VERIFY(search->edit()->hasFocus());
+    listedGoes(true);
+    QVERIFY(search->edit()->hasFocus());
+
+    // Their menu, from their row and from their name, offers what a key allows.
+    const QStringList keyOnly{AirStrings::text(Text::GroupContactAdd),
+                              AirStrings::text(Text::GroupMemberMute),
+                              AirStrings::text(Text::GroupMemberHide)};
+    AirMemberRow* const unlistedRow = rowOf(crowded.dossier, unlisted.publicKey);
+    QVERIFY(unlistedRow);
+    QCOMPARE(menuTexts([unlistedRow] { unlistedRow->click(); }), keyOnly);
+    const QPoint underName = crowded.host.mapToGlobal(QPoint(200, 300));
+    QCOMPARE(menuTexts([&] { crowded.dossier->showMemberMenu(unlisted, underName, crowded.info); }),
+             keyOnly);
+    // A member toxcore lists is offered all of it.
+    const QStringList all =
+        menuTexts([&] { crowded.dossier->showMemberMenu(listed, underName, crowded.info); });
+    QCOMPARE(all.value(0), AirStrings::text(Text::GroupWritePrivately));
+    QVERIFY(all.contains(QStringLiteral("-")));
 }
 
 int main(int argc, char* argv[])

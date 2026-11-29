@@ -19,6 +19,7 @@
 
 #pragma once
 
+#include "src/model/air/airgroup.h"
 #include "src/model/air/airmessagemarks.h"
 
 #include <QByteArray>
@@ -36,8 +37,8 @@ namespace Air {
  * contact was seen online (the day strip), "mute" and "key verified" from the dossier, the keys
  * blocked on this device, the friend requests and group invitations waiting for an answer (E12),
  * the edits and reactions shown on entries of the transcript and the ids groups gave their messages
- * (stage 3, item 10), the files and the texts of groups that came relayed and, in memory only,
- * when this device saw the contact come online.
+ * (stage 3, item 10), the files and the texts of groups that came relayed, the members of groups
+ * as this device knew them and, in memory only, when this device saw the contact come online.
  *
  * A port of AirLocalStore in khandaq-ios/Antidote/AirLocalStores.swift. Contacts are filed under a
  * hash of their key, so their marks never name anyone; the block list has to show its keys, and a
@@ -365,11 +366,37 @@ public:
     /** Keeps a private message; false for keys that are not keys or an empty text. */
     bool addPrivateLine(const PrivateLine& line);
     /**
-     * The group was left: its private messages go with it. The marks of its private entries stay
-     * (forgetPrivateEntries): its history may stay on this device, and an entry of it without
-     * its mark is shown as a message of the group.
+     * The group was left: its private messages go with it, and the members known in it. The marks
+     * of its private entries stay (forgetPrivateEntries): its history may stay on this device, and
+     * an entry of it without its mark is shown as a message of the group.
      */
     bool forgetGroup(const QString& groupKey);
+
+    /**
+     * KHANDAQ (inbox #50, parity with iOS 29.11): the members this device knew in a group
+     * (Air::KnownMember), filed under the hash of the group, their keys whole: the roster shows
+     * them by those. At most knownMemberLimit for one group and knownMemberTotalLimit in all, a
+     * few hundred kilobytes. toxcore's limit of peers (MAX_GC_PEERS_DEFAULT, 100) is of the
+     * members connected at once, not of all a group has had: a big group stays whole, as on iOS,
+     * which keeps them all. A member listed again counts as seen anew a knownSeenStepMs later, so a
+     * big group is not written every few seconds.
+     */
+    static constexpr int knownMemberLimit = 1000;
+    static constexpr int knownMemberTotalLimit = 4096;
+    static constexpr qint64 knownSeenStepMs = 24LL * 60 * 60 * 1000;
+    /** The members known in the group, in the order they came to this device. */
+    QVector<KnownMember> knownMembers(const QString& groupKey) const;
+    /**
+     * Keeps the members toxcore lists in the group now: one new to this device is added, seen at
+     * nowMs; a name that is not empty, and the role, are taken as they are now. selfKey, your key
+     * in the group, is never kept, and goes if it was. Keys that are not keys are skipped. Over
+     * knownMemberLimit the members listed now stay, those kept before first, and the others go,
+     * the ones seen longest ago first. True when anything changed.
+     */
+    bool rememberMembers(const QString& groupKey, const QVector<KnownMember>& listed,
+                         const QString& selfKey, qint64 nowMs);
+    /** The member left the group, said so or was removed: not one of its members any more. */
+    bool forgetMember(const QString& groupKey, const QString& memberKey);
 
     /**
      * The marks of an entry of a conversation (stage 3, item 10): an edit by its author and the
@@ -530,6 +557,11 @@ private:
     };
 
     void store(const QString& key, const Contact& contact);
+    /**
+     * Keeps knownMemberTotalLimit: the members seen longest ago go, of every group but keptGroup
+     * (the hash of a group just kept within knownMemberLimit; empty for none).
+     */
+    void limitKnownMembers(const QString& keptGroup);
     /** The id of an invitation: a hash of who sent it and what they sent. */
     static QString inviteId(const QString& inviterKey, const QByteArray& data);
 
@@ -559,6 +591,8 @@ private:
     QStringList fileReplyOrder;
     /** KHANDAQ (28.11.2026, review): pendingGroupEdits, by the hash of their group. */
     QHash<QString, QVector<PendingEdit>> groupEdits;
+    /** KHANDAQ (inbox #50): knownMembers, by the hash of their group. */
+    QHash<QString, QVector<KnownMember>> knownGroups;
     bool communityJoined = false;
     bool communityGone = false;
     bool communitySoundOn = false;

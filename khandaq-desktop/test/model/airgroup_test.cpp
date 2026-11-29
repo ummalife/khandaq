@@ -34,7 +34,8 @@
  * khandaq-ios/AntidoteTests/AirGroupModelTests.swift where the desktop has the same data: the order
  * of the members, who gets a message now and what the header and the hint say about it, who may
  * write, what the founder and a moderator may change, the invitation list, the name of a new
- * group, the length counter, the group key and the private messages kept on this device.
+ * group, the length counter, the group key, the private messages kept on this device and the
+ * members known on it.
  */
 class TestAirGroup : public QObject
 {
@@ -68,6 +69,8 @@ private slots:
     void counterShowsTheLastTenthOfAGroupMessage();
     void groupKeyIsCleanedLikeAnIdOfItsOwnLength();
     void privateMessagesStayOnThisDeviceUntilTheGroupIsLeft();
+    void membersKnownFromBeforeAreShownOfflineAfterAStart();
+    void membersKnownInAGroupStayOnThisDeviceUntilTheyOrYouLeave();
 
 private:
     void use(const QString& language);
@@ -87,6 +90,41 @@ const QString peerKey =
     QStringLiteral("1B3D5F7A9C1E3B5D7F9A1C3E5B7D9F1A3C5E7B9D1F3A5C7E9B1D3F5A7C9E1B3D");
 const QString otherPeerKey =
     QStringLiteral("2C4E6A8B0D2F4A6C8E0B2D4F6A8C0E2B4D6F8A0C2E4B6D8F0A2C4E6B8D0F2A4C");
+
+/** A key of 64 hexadecimal characters of its own for each number. */
+QString numberedKey(int number)
+{
+    return QStringLiteral("%1").arg(number, 64, 16, QLatin1Char('0')).toUpper();
+}
+
+Air::KnownMember knownMember(const QString& key, const QString& name, Air::GroupRole role)
+{
+    Air::KnownMember member;
+    member.key = key;
+    member.name = name;
+    member.role = role;
+    return member;
+}
+
+/** The members a group lists now: "Member <number>" from first to last, with numberedKey. */
+QVector<Air::KnownMember> numberedMembers(int first, int last)
+{
+    QVector<Air::KnownMember> members;
+    for (int number = first; number <= last; ++number) {
+        members.append(knownMember(numberedKey(number), QStringLiteral("Member %1").arg(number),
+                                   Air::GroupRole::Member));
+    }
+    return members;
+}
+
+QSet<QString> keysOf(const QVector<Air::KnownMember>& members)
+{
+    QSet<QString> keys;
+    for (const Air::KnownMember& member : members) {
+        keys.insert(member.key);
+    }
+    return keys;
+}
 } // namespace
 
 void TestAirGroup::initTestCase()
@@ -873,6 +911,210 @@ void TestAirGroup::privateMessagesStayOnThisDeviceUntilTheGroupIsLeft()
     QVERIFY(reloaded.privateLines(groupKey, otherPeerKey).isEmpty());
     QVERIFY(!reloaded.isMuted(groupKey));
     QVERIFY(!reloaded.forgetGroup(groupKey));
+}
+
+/**
+ * KHANDAQ (inbox #50, parity with iOS 29.11, GroupKnownMembersTests): after a start toxcore lists
+ * only the members who reconnected, and a group of 19 read 7. The members this device knew come
+ * back from Air::LocalStore: offline, under the name they had last, else the start of their key,
+ * not counted online, and asked nothing until they reconnect. You count once, and a member listed
+ * again, on another peer number, is not added twice.
+ */
+void TestAirGroup::membersKnownFromBeforeAreShownOfflineAfterAStart()
+{
+    using Air::GroupRole;
+    const QString selfKey(64, QLatin1Char('A'));
+    const QString bilal(64, QLatin1Char('B'));
+    const QString chen(64, QLatin1Char('C'));
+    const QString dana(64, QLatin1Char('D'));
+    const QString unnamed(64, QLatin1Char('E'));
+    // The app starts again: toxcore lists Bilal, who reconnected first, and you, before it lists
+    // you, without a key (GroupChatForm::refreshMembers).
+    QVector<Air::GroupMember> listed{
+        member(std::numeric_limits<quint32>::max(), QStringLiteral("Amina"), GroupRole::Founder,
+               true, true),
+        member(4, QStringLiteral("Bilal"), GroupRole::Member, true, false, bilal)};
+    // An older desktop may have kept you.
+    const QVector<Air::KnownMember> known{
+        knownMember(bilal, QStringLiteral("Bilal"), GroupRole::Member),
+        knownMember(chen, QStringLiteral("Chen"), GroupRole::Member),
+        knownMember(dana.toLower(), QStringLiteral("Dana"), GroupRole::Moderator),
+        knownMember(selfKey, QStringLiteral("Amina"), GroupRole::Founder),
+        knownMember(unnamed, QString(), GroupRole::Member)};
+
+    const QVector<Air::GroupMember> members =
+        Air::sortedRoster(Air::withKnownMembers(listed, known, selfKey));
+    QCOMPARE(names(members), QStringList({QStringLiteral("Amina"), QStringLiteral("Dana"),
+                                          QStringLiteral("Bilal"), QStringLiteral("Chen"),
+                                          Air::unnamedAuthorName(unnamed)}));
+    QCOMPARE(members.at(2).peerId, 4u);
+    QVERIFY(members.at(2).listed);
+    for (const int index : {1, 3, 4}) {
+        const Air::GroupMember& offline = members.at(index);
+        QVERIFY2(!offline.listed, qPrintable(offline.name));
+        QVERIFY2(!offline.online, qPrintable(offline.name));
+        QVERIFY2(!offline.isSelf, qPrintable(offline.name));
+        QCOMPARE(offline.peerId, std::numeric_limits<quint32>::max());
+    }
+    QCOMPARE(members.at(1).publicKey, dana);
+    QCOMPARE(members.at(1).role, GroupRole::Moderator);
+    // Who gets a message now, and the header: five members, one of them online.
+    QCOMPARE(names(Air::reachableNow(members)), QStringList({QStringLiteral("Bilal")}));
+    int online = 0;
+    for (const Air::GroupMember& one : members) {
+        online += one.online && !one.isSelf;
+    }
+    const Air::GroupReach reach = Air::GroupReach::make(2, members.size(), online, true);
+    QCOMPARE(reach.total, 5);
+    QCOMPARE(reach.online, 1);
+    // Dana, a moderator offline since the start, is not offered for a private message.
+    QVERIFY(Air::askable(members, false).isEmpty());
+
+    // Dana reconnects, on a peer number of her own: online, and still once.
+    listed.append(member(7, QStringLiteral("Dana"), GroupRole::Moderator, true, false, dana));
+    const QVector<Air::GroupMember> again =
+        Air::sortedRoster(Air::withKnownMembers(listed, known, selfKey));
+    QCOMPARE(names(again), names(members));
+    QCOMPARE(again.at(1).peerId, 7u);
+    QVERIFY(again.at(1).listed);
+    QVERIFY(again.at(1).online);
+    QCOMPARE(names(Air::askable(again, false)), QStringList({QStringLiteral("Dana")}));
+}
+
+/**
+ * KHANDAQ (inbox #50, parity with iOS 29.11): Air::LocalStore keeps the members of a group by
+ * key, with the profile. A new name and role come from the member listed now, you never; a member
+ * who left goes, and every member with the group you left. At most knownMemberLimit for a group,
+ * the members listed now first and then the ones seen last, and knownMemberTotalLimit in all.
+ */
+void TestAirGroup::membersKnownInAGroupStayOnThisDeviceUntilTheyOrYouLeave()
+{
+    using Air::GroupRole;
+    using Air::KnownMember;
+    using Air::LocalStore;
+    const qint64 start = 1800000000000;
+    const QString selfKey(64, QLatin1Char('A'));
+    const QString bilal(64, QLatin1Char('B'));
+    const QString chen(64, QLatin1Char('C'));
+
+    LocalStore store;
+    QVERIFY(store.knownMembers(groupKey).isEmpty());
+    // You, and a key that is not one, are not kept.
+    QVERIFY(store.rememberMembers(
+        groupKey.toLower(),
+        {knownMember(bilal.toLower(), QStringLiteral("Bilal"), GroupRole::Member),
+         knownMember(chen, QStringLiteral("Chen"), GroupRole::Moderator),
+         knownMember(selfKey, QStringLiteral("Amina"), GroupRole::Founder),
+         knownMember(QStringLiteral("1B3D"), QStringLiteral("Not a key"), GroupRole::Member)},
+        selfKey, start));
+    QVector<KnownMember> kept = store.knownMembers(groupKey);
+    QCOMPARE(kept.size(), 2);
+    QCOMPARE(kept.at(0).key, bilal);
+    QCOMPARE(kept.at(0).name, QStringLiteral("Bilal"));
+    QCOMPARE(kept.at(0).seenMs, start);
+    QCOMPARE(kept.at(1).role, GroupRole::Moderator);
+
+    // Listed again a minute later: nothing to write.
+    QVERIFY(!store.rememberMembers(
+        groupKey,
+        {knownMember(bilal, QStringLiteral("Bilal"), GroupRole::Member),
+         knownMember(chen, QStringLiteral("Chen"), GroupRole::Moderator)},
+        selfKey, start + 60000));
+    // A new name and role from the member listed now; an empty name keeps the one they had.
+    QVERIFY(store.rememberMembers(
+        groupKey,
+        {knownMember(bilal, QStringLiteral("Bilal Z"), GroupRole::Moderator),
+         knownMember(chen, QString(), GroupRole::Moderator)},
+        selfKey, start + 120000));
+    kept = store.knownMembers(groupKey);
+    QCOMPARE(kept.at(0).name, QStringLiteral("Bilal Z"));
+    QCOMPARE(kept.at(0).role, GroupRole::Moderator);
+    QCOMPARE(kept.at(1).name, QStringLiteral("Chen"));
+    // Seen anew only a knownSeenStepMs later; a member not listed stays as seen then.
+    QCOMPARE(kept.at(0).seenMs, start);
+    QVERIFY(store.rememberMembers(groupKey,
+                                  {knownMember(chen, QStringLiteral("Chen"), GroupRole::Moderator)},
+                                  selfKey, start + LocalStore::knownSeenStepMs));
+    kept = store.knownMembers(groupKey);
+    QCOMPARE(kept.size(), 2);
+    QCOMPARE(kept.at(0).seenMs, start);
+    QCOMPARE(kept.at(1).seenMs, start + LocalStore::knownSeenStepMs);
+
+    // You, kept while your key in the group was not known yet, go once it is.
+    QVERIFY(store.rememberMembers(
+        groupKey, {knownMember(selfKey, QStringLiteral("Amina"), GroupRole::Founder)}, QString(),
+        start + LocalStore::knownSeenStepMs));
+    QCOMPARE(store.knownMembers(groupKey).size(), 3);
+    QVERIFY(store.rememberMembers(groupKey, {}, selfKey, start + LocalStore::knownSeenStepMs));
+    QCOMPARE(keysOf(store.knownMembers(groupKey)), (QSet<QString>{bilal, chen}));
+
+    // With the profile: the order, the names, the roles and when they were seen come back, and
+    // another group has none of them.
+    LocalStore reloaded;
+    reloaded.load(store.save(), QDateTime::fromMSecsSinceEpoch(start));
+    QVERIFY(reloaded.knownMembers(groupKey) == store.knownMembers(groupKey));
+    QVERIFY(reloaded.knownMembers(otherPeerKey).isEmpty());
+
+    // A member who left goes, once; the group you left takes the others along.
+    QVERIFY(reloaded.forgetMember(groupKey, chen.toLower()));
+    QVERIFY(!reloaded.forgetMember(groupKey, chen));
+    QCOMPARE(keysOf(reloaded.knownMembers(groupKey)), (QSet<QString>{bilal}));
+    QVERIFY(reloaded.forgetGroup(groupKey));
+    QVERIFY(reloaded.knownMembers(groupKey).isEmpty());
+    QVERIFY(!reloaded.forgetGroup(groupKey));
+
+    // knownMemberLimit for a group: a group of 150 keeps them all.
+    LocalStore crowded;
+    QVERIFY(crowded.rememberMembers(groupKey, numberedMembers(1, 1), selfKey, start));
+    QVERIFY(crowded.rememberMembers(groupKey, numberedMembers(2, 150), selfKey, start + 1000));
+    QCOMPARE(crowded.knownMembers(groupKey).size(), 150);
+    QVERIFY(crowded.rememberMembers(groupKey, numberedMembers(151, LocalStore::knownMemberLimit),
+                                    selfKey, start + 2000));
+    QCOMPARE(crowded.knownMembers(groupKey).size(), LocalStore::knownMemberLimit);
+    // One more comes while the others are offline: the one seen longest ago makes room.
+    QVERIFY(crowded.rememberMembers(groupKey,
+                                    numberedMembers(LocalStore::knownMemberLimit + 1,
+                                                    LocalStore::knownMemberLimit + 1),
+                                    selfKey, start + 3000));
+    const QSet<QString> keys = keysOf(crowded.knownMembers(groupKey));
+    QCOMPARE(keys.size(), LocalStore::knownMemberLimit);
+    QVERIFY(!keys.contains(numberedKey(1)));
+    QVERIFY(keys.contains(keysOf(numberedMembers(2, LocalStore::knownMemberLimit + 1))));
+    // A group whose founder let more in at once than that: the members kept stay, and nothing is
+    // written for those who do not fit.
+    QVERIFY(!crowded.rememberMembers(groupKey,
+                                     numberedMembers(1, LocalStore::knownMemberLimit + 100),
+                                     selfKey, start + 4000));
+    QCOMPARE(keysOf(crowded.knownMembers(groupKey)), keys);
+
+    // knownMemberTotalLimit in all: the member over it makes room in another group, where the one
+    // seen longest ago goes.
+    LocalStore many;
+    constexpr int full = LocalStore::knownMemberTotalLimit / LocalStore::knownMemberLimit;
+    constexpr int rest = LocalStore::knownMemberTotalLimit - full * LocalStore::knownMemberLimit;
+    for (int index = 0; index < full; ++index) {
+        QVERIFY(many.rememberMembers(numberedKey(1000 + index),
+                                     numberedMembers(1, LocalStore::knownMemberLimit), selfKey,
+                                     start + index));
+    }
+    const QString last = numberedKey(1000 + full);
+    QVERIFY(many.rememberMembers(last, numberedMembers(1, rest), selfKey, start + full));
+    const auto total = [](const LocalStore& one) {
+        int count = 0;
+        for (int index = 0; index <= full; ++index) {
+            count += one.knownMembers(numberedKey(1000 + index)).size();
+        }
+        return count;
+    };
+    QCOMPARE(total(many), LocalStore::knownMemberTotalLimit);
+    QVERIFY(many.rememberMembers(last, numberedMembers(1, rest + 1), selfKey, start + full + 1));
+    QCOMPARE(total(many), LocalStore::knownMemberTotalLimit);
+    QCOMPARE(many.knownMembers(last).size(), rest + 1);
+    QCOMPARE(many.knownMembers(numberedKey(1000)).size(), LocalStore::knownMemberLimit - 1);
+    QCOMPARE(many.knownMembers(numberedKey(1001)).size(), LocalStore::knownMemberLimit);
+    LocalStore manyReloaded;
+    manyReloaded.load(many.save(), QDateTime::fromMSecsSinceEpoch(start));
+    QCOMPARE(total(manyReloaded), LocalStore::knownMemberTotalLimit);
 }
 
 QTEST_GUILESS_MAIN(TestAirGroup)

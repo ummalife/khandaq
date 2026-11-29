@@ -41,6 +41,14 @@
 /** Number of TCP connections used for onion purposes. */
 #define NUM_ONION_TCP_CONNECTIONS RECOMMENDED_FRIEND_TCP_CONNECTIONS
 
+/* KHANDAQ (wave 2, C2; docs/NETWORK.md rules 15 to 20): a relay stalls when it was connected and its connection went
+ * TCP_CLIENT_DISCONNECTED (a pong missed, or the socket failed). khandaq_drop_stalled_tcp_relays() drops a relay that
+ * stalled KHANDAQ_TCP_STALLS_TO_DROP times within KHANDAQ_TCP_STALL_WINDOW seconds and through which no friend is
+ * online; khandaq_forget_tcp_relay_stalls() counts no stall for the next KHANDAQ_TCP_STALL_QUIET seconds. */
+#define KHANDAQ_TCP_STALLS_TO_DROP 2
+#define KHANDAQ_TCP_STALL_WINDOW 600
+#define KHANDAQ_TCP_STALL_QUIET 60
+
 typedef struct TCP_Conn_to {
     uint32_t tcp_connection;
     uint8_t status;
@@ -68,6 +76,12 @@ typedef struct TCP_con {
     IP_Port ip_port;
     uint8_t relay_pk[CRYPTO_PUBLIC_KEY_SIZE];
     bool unsleep; /* set to 1 to unsleep connection. */
+
+    /* KHANDAQ (wave 2, C2): the stalls of this relay counted since khandaq_first_stall (monotonic seconds). They
+     * outlast the reconnects of toxcore; a stall more than KHANDAQ_TCP_STALL_WINDOW seconds after the first one
+     * counted starts the count again. */
+    uint16_t khandaq_stalls;
+    uint64_t khandaq_first_stall;
 } TCP_con;
 
 typedef struct TCP_Connections TCP_Connections;
@@ -304,6 +318,26 @@ TCP_Connections *new_tcp_connections(
 
 non_null()
 int kill_tcp_relay_connection(TCP_Connections *tcp_c, int tcp_connections_number);
+
+/** @brief KHANDAQ (wave 2, C2; docs/NETWORK.md rules 16 to 18): drops each relay that stalled
+ * KHANDAQ_TCP_STALLS_TO_DROP times within KHANDAQ_TCP_STALL_WINDOW seconds and through which no friend is online,
+ * gives each free onion slot to a connected relay that never stalled, and has every connected relay pinged at the
+ * next do_tcp_connections() (unless a ping is out already).
+ *
+ * @param dropped_keys Room for max_keys relay public keys of CRYPTO_PUBLIC_KEY_SIZE bytes each; NULL only with
+ *   max_keys 0.
+ * @return How many relays were dropped, also when that is more than max_keys; the keys of the first max_keys of them
+ *   are written.
+ */
+non_null(1) nullable(2)
+uint32_t khandaq_drop_stalled_tcp_relays(TCP_Connections *tcp_c, uint8_t *dropped_keys, uint32_t max_keys);
+
+/** @brief KHANDAQ (wave 2, C2; docs/NETWORK.md rule 19): forgets the stalls of every relay, counts none for the next
+ * KHANDAQ_TCP_STALL_QUIET seconds, and has every connected relay pinged at the next do_tcp_connections() (unless a
+ * ping is out already).
+ */
+non_null()
+void khandaq_forget_tcp_relay_stalls(TCP_Connections *tcp_c);
 
 non_null(1, 2) nullable(3)
 void do_tcp_connections(const Logger *logger, TCP_Connections *tcp_c, void *userdata);

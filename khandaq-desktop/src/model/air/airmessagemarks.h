@@ -343,7 +343,8 @@ struct PrivateEntry
 
 /**
  * Keeps, between launches, what the history of a conversation has no place for: the marks of its
- * entries and the ids a group gave its messages, both under the keys above.
+ * entries and the ids a group gave its messages, both under the keys above, and the names of the
+ * members a group listed (knownMemberName).
  */
 class EntryMarksStore
 {
@@ -375,6 +376,13 @@ public:
     virtual QString fileReply(const QString& key) const = 0;
     /** Keeps the head of the reply a file was sent as; an empty head forgets it. */
     virtual void setFileReply(const QString& key, const QString& head) = 0;
+    /**
+     * KHANDAQ (inbox #76, 29.11.2026): the name the member of memberKey gave themselves when the
+     * group of groupKey (its persistent id as text) listed them last (LocalStore::knownMembers):
+     * what their entries show while toxcore does not list them. Empty when no such member is
+     * known there, or they gave none.
+     */
+    virtual QString knownMemberName(const QString& groupKey, const QString& memberKey) const = 0;
 };
 
 /**

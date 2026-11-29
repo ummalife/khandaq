@@ -232,6 +232,7 @@ private slots:
     void aCaptionStandsInThePhotosRun();
     void theListNamesWhoWroteLastInAGroupAndAPhotoByItsKind();
     void anEntryWhoseAuthorNothingProvedNamesNobody();
+    void anEntryShownTakesTheNameItsAuthorHasNow();
     void aVideoShowsItsFirstPictureWithAPlayMark();
     void aLongTextShowsItsStartAndReadMoreTheRest();
     void readMoreAndASearchShowTheRestInTheTranscript();
@@ -1107,6 +1108,83 @@ void TestAirEntryLayout::anEntryWhoseAuthorNothingProvedNamesNobody()
     QCOMPARE(AirSource::rowWords(log.at(relayedIdx), true, words),
              QStringLiteral("Bilal Rahman: I bring the water"));
     QCOMPARE(log.confirmAuthor(bilal, relayed.wireId, relayed.content), 0);
+}
+
+/**
+ * @brief KHANDAQ (inbox #76, 29.11.2026): the entries shown take the name their author has now as
+ * soon as they have it: the name over their run, and the row of the group in the list. The entry
+ * under "Author not confirmed" names nobody still.
+ */
+void TestAirEntryLayout::anEntryShownTakesTheNameItsAuthorHasNow()
+{
+    MockSettings coreSettings;
+    MockBootstrapListGenerator noNodes;
+    const ToxCorePtr core = Core::makeToxCore({}, coreSettings, noNodes);
+    if (!core) {
+        QSKIP("No core for the transcript");
+    }
+    uint8_t bytes[ToxPk::size];
+    std::fill(std::begin(bytes), std::end(bytes), uint8_t{0x22});
+    const ToxPk bilal(bytes);
+    const QString link = QStringLiteral("t.me/bilal");
+    const QString bilalName = QStringLiteral("Bilal Rahman");
+    const QString nobody = QStringLiteral("Author not confirmed");
+    FriendList friends;
+    GroupList groups;
+    SessionChatLog log(*core, friends, groups);
+    // A minute apart on one day: one run under the name.
+    const QDateTime noon(QDate(2026, 11, 28), QTime(12, 0));
+    Message first;
+    first.content = QStringLiteral("Who brings the water?");
+    first.isAction = false;
+    first.timestamp = noon;
+    log.onRelayedMessageReceived(bilal, link, first);
+    Message second = first;
+    second.content = QStringLiteral("And the bread?");
+    second.timestamp = noon.addSecs(60);
+    log.onRelayedMessageReceived(bilal, link, second);
+    Message relayed = first;
+    relayed.content = QStringLiteral("I bring the water");
+    relayed.timestamp = noon.addSecs(120);
+    relayed.wireId = Air::groupWireId(0x0A0B0C0D);
+    log.onRelayedMessageReceived(bilal, link, relayed, true);
+
+    ChatWidget transcript(log, *core, *documents, *smileys, *settings, style, messages, nullptr,
+                          ChatWidget::Kind::Group);
+    transcript.resize(560, 600);
+    transcript.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&transcript));
+    QGraphicsScene* const stage = transcript.QGraphicsView::scene();
+    const auto labelsWith = [stage](const QString& text) {
+        std::vector<AirLabel*> found;
+        for (QGraphicsItem* const item : stage->items()) {
+            if (item->type() != ChatLineContent::ChatLineContentType || !item->isVisible()) {
+                continue;
+            }
+            auto* const label = qobject_cast<AirLabel*>(static_cast<ChatLineContent*>(item));
+            if (label && label->getText() == text) {
+                found.push_back(label);
+            }
+        }
+        return found;
+    };
+    QTRY_COMPARE_WITH_TIMEOUT(labelsWith(link).size(), size_t{1}, 5000);
+    QCOMPARE(labelsWith(nobody).size(), size_t{1});
+
+    // He renames himself while the conversation is open.
+    const auto nameNow = [&bilal, &bilalName](const ToxPk& author) {
+        return author == bilal ? bilalName : QString();
+    };
+    QCOMPARE(log.renameAuthors(nameNow), 3);
+    QTRY_COMPARE_WITH_TIMEOUT(labelsWith(bilalName).size(), size_t{1}, 5000);
+    QVERIFY(labelsWith(link).empty());
+    QCOMPARE(labelsWith(nobody).size(), size_t{1});
+    QCOMPARE(AirSource::rowWords(log.at(ChatLogIdx{1}), true,
+                                 AirStrings::messageWords(second.content)),
+             QStringLiteral("Bilal Rahman: And the bread?"));
+    QCOMPARE(AirSource::rowWords(log.at(ChatLogIdx{2}), true,
+                                 AirStrings::messageWords(relayed.content)),
+             QStringLiteral("Author not confirmed: I bring the water"));
 }
 
 /**

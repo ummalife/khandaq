@@ -321,6 +321,11 @@ QVector<Air::KnownMember> AirLocal::knownMembers(const QString& groupKey) const
     return store.knownMembers(groupKey);
 }
 
+QString AirLocal::knownMemberName(const QString& groupKey, const QString& memberKey) const
+{
+    return store.knownMemberName(groupKey, memberKey);
+}
+
 void AirLocal::rememberMembers(const QString& groupKey, const QVector<Air::KnownMember>& listed,
                                const QString& selfKey)
 {

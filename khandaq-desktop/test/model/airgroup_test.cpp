@@ -71,6 +71,7 @@ private slots:
     void privateMessagesStayOnThisDeviceUntilTheGroupIsLeft();
     void membersKnownFromBeforeAreShownOfflineAfterAStart();
     void membersKnownInAGroupStayOnThisDeviceUntilTheyOrYouLeave();
+    void aKnownMemberIsNamedByTheirKeyInTheirGroupOnly();
 
 private:
     void use(const QString& language);
@@ -1115,6 +1116,43 @@ void TestAirGroup::membersKnownInAGroupStayOnThisDeviceUntilTheyOrYouLeave()
     LocalStore manyReloaded;
     manyReloaded.load(many.save(), QDateTime::fromMSecsSinceEpoch(start));
     QCOMPARE(total(manyReloaded), LocalStore::knownMemberTotalLimit);
+}
+
+/**
+ * KHANDAQ (inbox #76, 29.11.2026): the name a member known in a group gave themselves when it
+ * listed them last is found by their key, in either case, and in that group only
+ * (Air::LocalStore::knownMemberName): what their entries show while toxcore lists them not. None
+ * for a member who gave none, nor once they left.
+ */
+void TestAirGroup::aKnownMemberIsNamedByTheirKeyInTheirGroupOnly()
+{
+    using Air::GroupRole;
+    using Air::LocalStore;
+    const qint64 start = 1800000000000;
+    const QString selfKey(64, QLatin1Char('A'));
+    const QString bilal(64, QLatin1Char('B'));
+    const QString chen(64, QLatin1Char('C'));
+
+    LocalStore store;
+    QVERIFY(store.knownMemberName(groupKey, bilal).isEmpty());
+    QVERIFY(store.rememberMembers(
+        groupKey,
+        {knownMember(bilal, QStringLiteral("t.me/bilal"), GroupRole::Member),
+         knownMember(chen, QString(), GroupRole::Member)},
+        selfKey, start));
+    // He renames himself: the group lists him so.
+    QVERIFY(store.rememberMembers(
+        groupKey, {knownMember(bilal, QStringLiteral("Bilal Rahman"), GroupRole::Member)},
+        selfKey, start + 1000));
+    QCOMPARE(store.knownMemberName(groupKey, bilal), QStringLiteral("Bilal Rahman"));
+    QCOMPARE(store.knownMemberName(groupKey.toLower(), bilal.toLower()),
+             QStringLiteral("Bilal Rahman"));
+    QVERIFY(store.knownMemberName(otherPeerKey, bilal).isEmpty());
+    QVERIFY(store.knownMemberName(groupKey, chen).isEmpty());
+    QVERIFY(store.knownMemberName(groupKey, selfKey).isEmpty());
+
+    QVERIFY(store.forgetMember(groupKey, bilal));
+    QVERIFY(store.knownMemberName(groupKey, bilal).isEmpty());
 }
 
 QTEST_GUILESS_MAIN(TestAirGroup)

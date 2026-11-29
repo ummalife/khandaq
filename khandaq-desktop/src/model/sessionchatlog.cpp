@@ -662,6 +662,31 @@ int SessionChatLog::nameAuthor(const ToxPk& sender, const QString& name)
     return named;
 }
 
+int SessionChatLog::renameAuthors(const std::function<QString(const ToxPk&)>& nameNow)
+{
+    QHash<ToxPk, QString> names;
+    int renamed = 0;
+    for (auto it = items.begin(); it != items.end(); ++it) {
+        ChatLogItem& item = it->second;
+        if (item.getContentType() == ChatLogItem::ContentType::systemMessage) {
+            continue;
+        }
+        const ToxPk& sender = item.getSender();
+        auto known = names.constFind(sender);
+        if (known == names.constEnd()) {
+            known = names.insert(sender, nameNow(sender));
+        }
+        const QString& name = known.value();
+        if (Air::authorUnnamed(name, sender.toString()) || item.getDisplayName() == name) {
+            continue;
+        }
+        item.setDisplayName(name);
+        ++renamed;
+        emit itemUpdated(it->first);
+    }
+    return renamed;
+}
+
 /**
  * @brief Inserts message data into the chatlog buffer
  * @note Owner of SessionChatLog is in charge of attaching this to the appropriate IMessageDispatcher

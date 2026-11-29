@@ -26,6 +26,7 @@
 #include <QList>
 #include <QObject>
 
+#include <functional>
 #include <set>
 
 struct SessionChatLogMetadata;
@@ -182,6 +183,14 @@ public:
      * @return How many items took it
      */
     int nameAuthor(const ToxPk& sender, const QString& name);
+    /**
+     * KHANDAQ (inbox #76, 29.11.2026): the texts and files of each author take the name nameNow
+     * gives them, asked once for each author: the name they have now. An author it gives none
+     * (Air::authorUnnamed) keeps the names their items show. Each item whose name changes is
+     * updated (itemUpdated); one shown under "Author not confirmed" still names nobody.
+     * @return How many items took a name
+     */
+    int renameAuthors(const std::function<QString(const ToxPk&)>& nameNow);
 
 public slots:
     void onMessageReceived(const ToxPk& sender, const Message& message);

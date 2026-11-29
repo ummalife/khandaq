@@ -111,6 +111,7 @@ private slots:
     void onlyAShownMessageOrFileTakesOurReaction();
     void aFileReactionFromIosIsShown();
     void aRelayedAuthorTakesTheNameTheGroupGivesThem();
+    void everyAuthorTakesTheNameTheyHaveNow();
     void ourOwnTextTakesAnEditMarkedEdited();
 
 private:
@@ -852,6 +853,58 @@ void TestSessionChatLog::aRelayedAuthorTakesTheNameTheGroupGivesThem()
     // Named once, they keep it.
     QCOMPARE(chatLog->nameAuthor(author, QStringLiteral("Maryam C")), 0);
     QCOMPARE(chatLog->at(ChatLogIdx(0)).getDisplayName(), QStringLiteral("Maryam B"));
+}
+
+/**
+ * @brief KHANDAQ (inbox #76, 29.11.2026): the texts and files of each author take the name they
+ * have now, asked once for each author; one with none now keeps the names shown, a system message
+ * asks for nobody, and an entry under "Author not confirmed" stays so.
+ */
+void TestSessionChatLog::everyAuthorTakesTheNameTheyHaveNow()
+{
+    const ToxPk maryam = keyOf(0x11);
+    const ToxPk yusuf = keyOf(0x12);
+    const ToxPk gone = keyOf(0x13);
+    const QString link = QStringLiteral("t.me/maryam");
+    /* ChatLogIdx(0) */ chatLog->onRelayedMessageReceived(maryam, link, createMessage("salam"));
+    SystemMessage joined;
+    joined.messageType = SystemMessageType::userJoinedGroup;
+    joined.timestamp = QDateTime::currentDateTime();
+    /* ChatLogIdx(1) */ chatLog->addSystemMessage(joined);
+    ToxFile file(0, 0, QStringLiteral("photo.jpg"), QString(), 1000, ToxFile::RECEIVING);
+    file.resumeFileId = QByteArray(32, '\x07');
+    /* ChatLogIdx(2) */ chatLog->onFileUpdated(maryam, file);
+    /* ChatLogIdx(3) */ chatLog->onRelayedMessageReceived(maryam, link, createMessage("relayed"),
+                                                          true);
+    /* ChatLogIdx(4) */ chatLog->onRelayedMessageReceived(yusuf, QStringLiteral("Yusuf"),
+                                                          createMessage("wa alaikum"));
+    /* ChatLogIdx(5) */ chatLog->onRelayedMessageReceived(gone, QStringLiteral("Old name"),
+                                                          createMessage("bye"));
+    QSignalSpy updated(chatLog.get(), &IChatLog::itemUpdated);
+    QHash<ToxPk, int> asked;
+    const auto nameNow = [&asked, maryam, yusuf](const ToxPk& author) {
+        ++asked[author];
+        return author == maryam  ? QStringLiteral("Maryam")
+               : author == yusuf ? QStringLiteral("Yusuf")
+                                 : QString();
+    };
+
+    QCOMPARE(chatLog->renameAuthors(nameNow), 3);
+    QCOMPARE(updated.count(), 3);
+    QCOMPARE(chatLog->at(ChatLogIdx(0)).getDisplayName(), QStringLiteral("Maryam"));
+    QCOMPARE(chatLog->at(ChatLogIdx(2)).getDisplayName(), QStringLiteral("Maryam"));
+    QCOMPARE(chatLog->at(ChatLogIdx(3)).getDisplayName(), QStringLiteral("Maryam"));
+    QVERIFY(chatLog->at(ChatLogIdx(3)).isAuthorUnconfirmed());
+    QCOMPARE(chatLog->at(ChatLogIdx(4)).getDisplayName(), QStringLiteral("Yusuf"));
+    QCOMPARE(chatLog->at(ChatLogIdx(5)).getDisplayName(), QStringLiteral("Old name"));
+    QCOMPARE(asked.size(), 3);
+    QCOMPARE(asked.value(maryam), 1);
+    QCOMPARE(asked.value(yusuf), 1);
+    QCOMPARE(asked.value(gone), 1);
+
+    // The names they have already change nothing.
+    QCOMPARE(chatLog->renameAuthors(nameNow), 0);
+    QCOMPARE(updated.count(), 3);
 }
 
 /**

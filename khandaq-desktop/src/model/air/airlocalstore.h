@@ -414,6 +414,11 @@ public:
     /** The members known in the group, in the order they came to this device. */
     QVector<KnownMember> knownMembers(const QString& groupKey) const;
     /**
+     * KHANDAQ (inbox #76, 29.11.2026): the name of the member of memberKey known in the group, as
+     * they gave it when it listed them last; empty for one not known there, or who gave none.
+     */
+    QString knownMemberName(const QString& groupKey, const QString& memberKey) const;
+    /**
      * Keeps the members toxcore lists in the group now: one new to this device is added, seen at
      * nowMs; a name that is not empty, and the role, are taken as they are now. selfKey, your key
      * in the group, is never kept, and goes if it was. Keys that are not keys are skipped. Over

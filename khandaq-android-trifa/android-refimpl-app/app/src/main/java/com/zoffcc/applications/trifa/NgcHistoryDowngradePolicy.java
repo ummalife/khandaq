@@ -81,7 +81,9 @@ final class NgcHistoryDowngradePolicy
      * @param authorHsk             what the HSK directory holds for (this group, this claimed
      *                              author), or null if nothing.
      * @param verdictMatchesThisRow whether a signature verdict exists that covers THIS row —
-     *                              message id, timestamp and text hash, not merely the author.
+     *                              message id and text hash, not merely the author; not its time,
+     *                              which a member relaying the row gives as it received it
+     *                              (NgcSignedHistory.verdictCoversText).
      * @param nowMs                 wall clock.
      */
     static Decision decide(final NgcHskDirectory.Record authorHsk,

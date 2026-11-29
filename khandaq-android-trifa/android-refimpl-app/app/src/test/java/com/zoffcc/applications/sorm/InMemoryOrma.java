@@ -1,0 +1,820 @@
+package com.zoffcc.applications.sorm;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * KHANDAQ (unit tests, inbox #65): an OrmaDatabase whose tables are lists in memory, so that a unit test runs a
+ * receive path as it is, its database included.
+ *
+ * <p>A query is the object sorm builds, with its clauses as sorm writes them (where, set, order by, limit). They are
+ * read back here instead of going to SQLite, so every column helper of a table works without a stand-in of its own,
+ * and a clause this does not read fails the test (AssertionError) instead of being passed over. SQL's NULL holds: a
+ * comparison with a null column is false, IS NULL finds it.
+ *
+ * <p>The tables of a group's history: GroupMessage, TRIFADatabaseGlobalsNew (g_opts), GroupDB, GroupPeerDB, Message
+ * and FriendList. Any other table is sorm's own, with no database behind it: every read of it is empty.
+ */
+public class InMemoryOrma extends OrmaDatabase
+{
+    public final Rows<GroupMessage> groupMessages = new Rows<>(GroupMessage.class, "id");
+    public final Rows<TRIFADatabaseGlobalsNew> globals = new Rows<>(TRIFADatabaseGlobalsNew.class, "key");
+    public final Rows<GroupDB> groups = new Rows<>(GroupDB.class, "group_identifier");
+    public final Rows<GroupPeerDB> groupPeers = new Rows<>(GroupPeerDB.class, "id");
+    public final Rows<Message> messages = new Rows<>(Message.class, "id");
+    public final Rows<FriendList> friends = new Rows<>(FriendList.class, "tox_public_key_string");
+
+    public InMemoryOrma()
+    {
+        super("", "", false);
+    }
+
+    private enum Mode
+    {
+        SELECT, UPDATE, DELETE
+    }
+
+    // ---- GroupMessage ----
+
+    private final class GroupMessageQuery extends GroupMessage
+    {
+        private final Mode mode;
+
+        GroupMessageQuery(final Mode mode)
+        {
+            this.mode = mode;
+        }
+
+        @Override
+        public List<GroupMessage> toList()
+        {
+            return groupMessages.select(mode, sql_where, bind_where_vars, sql_orderby, sql_limit);
+        }
+
+        @Override
+        public int count()
+        {
+            return groupMessages.select(mode, sql_where, bind_where_vars, "", "").size();
+        }
+
+        @Override
+        public void execute()
+        {
+            groupMessages.execute(mode, sql_where, bind_where_vars, sql_set, bind_set_vars);
+        }
+    }
+
+    @Override
+    public GroupMessage selectFromGroupMessage()
+    {
+        return new GroupMessageQuery(Mode.SELECT);
+    }
+
+    @Override
+    public long insertIntoGroupMessage(final GroupMessage obj)
+    {
+        return groupMessages.insert(obj);
+    }
+
+    @Override
+    public GroupMessage updateGroupMessage()
+    {
+        return new GroupMessageQuery(Mode.UPDATE);
+    }
+
+    @Override
+    public GroupMessage deleteFromGroupMessage()
+    {
+        return new GroupMessageQuery(Mode.DELETE);
+    }
+
+    // ---- TRIFADatabaseGlobalsNew ----
+
+    private final class GlobalsQuery extends TRIFADatabaseGlobalsNew
+    {
+        private final Mode mode;
+
+        GlobalsQuery(final Mode mode)
+        {
+            this.mode = mode;
+        }
+
+        @Override
+        public List<TRIFADatabaseGlobalsNew> toList()
+        {
+            return globals.select(mode, sql_where, bind_where_vars, sql_orderby, sql_limit);
+        }
+
+        @Override
+        public int count()
+        {
+            return globals.select(mode, sql_where, bind_where_vars, "", "").size();
+        }
+
+        @Override
+        public void execute()
+        {
+            globals.execute(mode, sql_where, bind_where_vars, sql_set, bind_set_vars);
+        }
+    }
+
+    @Override
+    public TRIFADatabaseGlobalsNew selectFromTRIFADatabaseGlobalsNew()
+    {
+        return new GlobalsQuery(Mode.SELECT);
+    }
+
+    @Override
+    public long insertIntoTRIFADatabaseGlobalsNew(final TRIFADatabaseGlobalsNew obj)
+    {
+        return globals.insert(obj);
+    }
+
+    @Override
+    public TRIFADatabaseGlobalsNew updateTRIFADatabaseGlobalsNew()
+    {
+        return new GlobalsQuery(Mode.UPDATE);
+    }
+
+    @Override
+    public TRIFADatabaseGlobalsNew deleteFromTRIFADatabaseGlobalsNew()
+    {
+        return new GlobalsQuery(Mode.DELETE);
+    }
+
+    // ---- GroupDB ----
+
+    private final class GroupQuery extends GroupDB
+    {
+        private final Mode mode;
+
+        GroupQuery(final Mode mode)
+        {
+            this.mode = mode;
+        }
+
+        @Override
+        public List<GroupDB> toList()
+        {
+            return groups.select(mode, sql_where, bind_where_vars, sql_orderby, sql_limit);
+        }
+
+        @Override
+        public int count()
+        {
+            return groups.select(mode, sql_where, bind_where_vars, "", "").size();
+        }
+
+        @Override
+        public void execute()
+        {
+            groups.execute(mode, sql_where, bind_where_vars, sql_set, bind_set_vars);
+        }
+    }
+
+    @Override
+    public GroupDB selectFromGroupDB()
+    {
+        return new GroupQuery(Mode.SELECT);
+    }
+
+    @Override
+    public long insertIntoGroupDB(final GroupDB obj)
+    {
+        return groups.insert(obj);
+    }
+
+    @Override
+    public GroupDB updateGroupDB()
+    {
+        return new GroupQuery(Mode.UPDATE);
+    }
+
+    @Override
+    public GroupDB deleteFromGroupDB()
+    {
+        return new GroupQuery(Mode.DELETE);
+    }
+
+    // ---- GroupPeerDB ----
+
+    private final class GroupPeerQuery extends GroupPeerDB
+    {
+        private final Mode mode;
+
+        GroupPeerQuery(final Mode mode)
+        {
+            this.mode = mode;
+        }
+
+        @Override
+        public List<GroupPeerDB> toList()
+        {
+            return groupPeers.select(mode, sql_where, bind_where_vars, sql_orderby, sql_limit);
+        }
+
+        @Override
+        public int count()
+        {
+            return groupPeers.select(mode, sql_where, bind_where_vars, "", "").size();
+        }
+
+        @Override
+        public void execute()
+        {
+            groupPeers.execute(mode, sql_where, bind_where_vars, sql_set, bind_set_vars);
+        }
+    }
+
+    @Override
+    public GroupPeerDB selectFromGroupPeerDB()
+    {
+        return new GroupPeerQuery(Mode.SELECT);
+    }
+
+    @Override
+    public long insertIntoGroupPeerDB(final GroupPeerDB obj)
+    {
+        return groupPeers.insert(obj);
+    }
+
+    @Override
+    public GroupPeerDB updateGroupPeerDB()
+    {
+        return new GroupPeerQuery(Mode.UPDATE);
+    }
+
+    @Override
+    public GroupPeerDB deleteFromGroupPeerDB()
+    {
+        return new GroupPeerQuery(Mode.DELETE);
+    }
+
+    // ---- Message ----
+
+    private final class MessageQuery extends Message
+    {
+        private final Mode mode;
+
+        MessageQuery(final Mode mode)
+        {
+            this.mode = mode;
+        }
+
+        @Override
+        public List<Message> toList()
+        {
+            return messages.select(mode, sql_where, bind_where_vars, sql_orderby, sql_limit);
+        }
+
+        @Override
+        public int count()
+        {
+            return messages.select(mode, sql_where, bind_where_vars, "", "").size();
+        }
+
+        @Override
+        public void execute()
+        {
+            messages.execute(mode, sql_where, bind_where_vars, sql_set, bind_set_vars);
+        }
+    }
+
+    @Override
+    public Message selectFromMessage()
+    {
+        return new MessageQuery(Mode.SELECT);
+    }
+
+    @Override
+    public long insertIntoMessage(final Message obj)
+    {
+        return messages.insert(obj);
+    }
+
+    @Override
+    public Message updateMessage()
+    {
+        return new MessageQuery(Mode.UPDATE);
+    }
+
+    @Override
+    public Message deleteFromMessage()
+    {
+        return new MessageQuery(Mode.DELETE);
+    }
+
+    // ---- FriendList ----
+
+    private final class FriendQuery extends FriendList
+    {
+        private final Mode mode;
+
+        FriendQuery(final Mode mode)
+        {
+            this.mode = mode;
+        }
+
+        @Override
+        public List<FriendList> toList()
+        {
+            return friends.select(mode, sql_where, bind_where_vars, sql_orderby, sql_limit);
+        }
+
+        @Override
+        public int count()
+        {
+            return friends.select(mode, sql_where, bind_where_vars, "", "").size();
+        }
+
+        @Override
+        public void execute()
+        {
+            friends.execute(mode, sql_where, bind_where_vars, sql_set, bind_set_vars);
+        }
+    }
+
+    @Override
+    public FriendList selectFromFriendList()
+    {
+        return new FriendQuery(Mode.SELECT);
+    }
+
+    @Override
+    public long insertIntoFriendList(final FriendList obj)
+    {
+        return friends.insert(obj);
+    }
+
+    @Override
+    public FriendList updateFriendList()
+    {
+        return new FriendQuery(Mode.UPDATE);
+    }
+
+    @Override
+    public FriendList deleteFromFriendList()
+    {
+        return new FriendQuery(Mode.DELETE);
+    }
+
+    // ---- the rows of one table ----
+
+    /**
+     * The rows of one table. What goes in and what comes out are copies, as with a database: a row read is a new
+     * object, and changing it changes nothing stored. Thread-safe: the receive paths read and write from threads of
+     * their own (a delivery receipt, a list refresh).
+     */
+    public static final class Rows<T>
+    {
+        private static final Pattern COMPARE =
+                Pattern.compile("^([A-Za-z0-9_]+)\\s*(<>|<=|>=|=|<|>)\\s*\\?(\\d+)$");
+        private static final Pattern NULL_TEST = Pattern.compile("^([A-Za-z0-9_]+)\\s+IS\\s+(NOT\\s+)?NULL$");
+        private static final Pattern LIKE =
+                Pattern.compile("^([A-Za-z0-9_]+)\\s+(NOT\\s+)?LIKE\\s+\\?(\\d+)\\s+ESCAPE\\s+'\\\\'$");
+        private static final Pattern ORDER = Pattern.compile("^([A-Za-z0-9_]+)\\s+(ASC|DESC)$");
+        private static final Pattern LIMIT = Pattern.compile("^limit\\s+(\\d+)\\s*(?:,\\s*(\\d+))?$");
+        private static final Pattern SET = Pattern.compile("^([A-Za-z0-9_]+)\\s*=\\s*\\?(\\d+)$");
+
+        private final Class<T> type;
+        private final List<Field> columns = new ArrayList<>();
+        private final Field key;
+        private final boolean autoId;
+        private final List<T> stored = new ArrayList<>();
+        private long lastId = 0L;
+
+        Rows(final Class<T> type, final String keyColumn)
+        {
+            this.type = type;
+            for (final Field f : type.getDeclaredFields())
+            {
+                final int mod = f.getModifiers();
+                if (Modifier.isPublic(mod) && !Modifier.isStatic(mod) && !Modifier.isFinal(mod))
+                {
+                    columns.add(f);
+                }
+            }
+            this.key = column(keyColumn);
+            this.autoId = (key.getType() == long.class);
+        }
+
+        /** A copy of every row, in the order they went in. */
+        public synchronized List<T> all()
+        {
+            final List<T> out = new ArrayList<>();
+            for (final T row : stored)
+            {
+                out.add(copy(row));
+            }
+            return out;
+        }
+
+        /** Stores a copy of the row, as an insert does; the id of an auto-increment table is the next one. */
+        public synchronized long insert(final T row)
+        {
+            final T copy = copy(row);
+            if (autoId)
+            {
+                lastId++;
+                write(key, copy, lastId);
+                stored.add(copy);
+                return lastId;
+            }
+            final Object k = read(key, copy);
+            for (final T existing : stored)
+            {
+                if (Objects.equals(read(key, existing), k))
+                {
+                    // What sorm's insert does on a constraint: it throws (HelperGeneric.set_g_opts updates then).
+                    throw new RuntimeException("UNIQUE constraint failed: " + type.getSimpleName() + "." + key.getName());
+                }
+            }
+            stored.add(copy);
+            return stored.size();
+        }
+
+        synchronized List<T> select(final Mode mode, final String where, final List<OrmaBindvar> whereVars,
+                                    final String orderBy, final String limit)
+        {
+            if (mode != Mode.SELECT)
+            {
+                throw new AssertionError("a read of an " + mode + " query of " + type.getSimpleName());
+            }
+            final List<Term> terms = terms(where, whereVars);
+            final List<T> found = new ArrayList<>();
+            for (final T row : stored)
+            {
+                if (matches(row, terms))
+                {
+                    found.add(row);
+                }
+            }
+            final Comparator<T> order = order(orderBy);
+            if (order != null)
+            {
+                found.sort(order);
+            }
+            int from = 0;
+            int to = found.size();
+            final String lim = (limit == null) ? "" : limit.trim();
+            if (!lim.isEmpty())
+            {
+                final Matcher m = LIMIT.matcher(lim);
+                if (!m.matches())
+                {
+                    throw new AssertionError("a limit this does not read: " + limit);
+                }
+                final int first = Integer.parseInt(m.group(1));
+                if (m.group(2) == null)
+                {
+                    to = Math.min(to, first);
+                }
+                else
+                {
+                    from = Math.min(to, first);
+                    to = Math.min(to, from + Integer.parseInt(m.group(2)));
+                }
+            }
+            final List<T> out = new ArrayList<>();
+            for (int i = from; i < to; i++)
+            {
+                out.add(copy(found.get(i)));
+            }
+            return out;
+        }
+
+        synchronized void execute(final Mode mode, final String where, final List<OrmaBindvar> whereVars,
+                                  final String set, final List<OrmaBindvar> setVars)
+        {
+            final List<Term> terms = terms(where, whereVars);
+            if (mode == Mode.DELETE)
+            {
+                stored.removeIf(row -> matches(row, terms));
+                return;
+            }
+            if (mode != Mode.UPDATE)
+            {
+                throw new AssertionError("execute() of a select of " + type.getSimpleName());
+            }
+            final String s = (set == null) ? "" : set.trim();
+            if (!s.startsWith("set "))
+            {
+                throw new AssertionError("an update without a set clause: " + set);
+            }
+            final List<Field> fields = new ArrayList<>();
+            final List<Object> values = new ArrayList<>();
+            for (final String part : s.substring(4).split(","))
+            {
+                final Matcher m = SET.matcher(part.trim());
+                if (!m.matches())
+                {
+                    throw new AssertionError("a set clause this does not read: " + part);
+                }
+                fields.add(column(m.group(1)));
+                values.add(bound(setVars, m.group(2), BINDVAR_OFFSET_SET).value);
+            }
+            for (final T row : stored)
+            {
+                if (matches(row, terms))
+                {
+                    for (int i = 0; i < fields.size(); i++)
+                    {
+                        write(fields.get(i), row, values.get(i));
+                    }
+                }
+            }
+        }
+
+        // ---- clauses ----
+
+        private static final class Term
+        {
+            final Field column;
+            final String op;
+            final Object value;
+
+            Term(final Field column, final String op, final Object value)
+            {
+                this.column = column;
+                this.op = op;
+                this.value = value;
+            }
+        }
+
+        private List<Term> terms(final String where, final List<OrmaBindvar> vars)
+        {
+            final String w = (where == null) ? "" : where.trim();
+            if (!w.startsWith("where 1=1"))
+            {
+                throw new AssertionError("a where clause this does not read: " + where);
+            }
+            final List<Term> terms = new ArrayList<>();
+            final String rest = w.substring("where 1=1".length()).trim();
+            if (rest.isEmpty())
+            {
+                return terms;
+            }
+            if (!rest.startsWith("and "))
+            {
+                throw new AssertionError("a where clause this does not read: " + where);
+            }
+            for (final String part : rest.substring(4).split("\\s+and\\s+"))
+            {
+                final String p = part.trim();
+                Matcher m = COMPARE.matcher(p);
+                if (m.matches())
+                {
+                    terms.add(new Term(column(m.group(1)), m.group(2), bound(vars, m.group(3), BINDVAR_OFFSET_WHERE).value));
+                    continue;
+                }
+                m = NULL_TEST.matcher(p);
+                if (m.matches())
+                {
+                    terms.add(new Term(column(m.group(1)), m.group(2) == null ? "IS NULL" : "IS NOT NULL", null));
+                    continue;
+                }
+                m = LIKE.matcher(p);
+                if (m.matches())
+                {
+                    terms.add(new Term(column(m.group(1)), m.group(2) == null ? "LIKE" : "NOT LIKE",
+                                       bound(vars, m.group(3), BINDVAR_OFFSET_WHERE).value));
+                    continue;
+                }
+                throw new AssertionError("a where term this does not read: " + p);
+            }
+            return terms;
+        }
+
+        private static OrmaBindvar bound(final List<OrmaBindvar> vars, final String number, final int offset)
+        {
+            final int index = Integer.parseInt(number) - offset;
+            if (vars == null || index < 0 || index >= vars.size())
+            {
+                throw new AssertionError("no value bound to ?" + number);
+            }
+            return vars.get(index);
+        }
+
+        private boolean matches(final T row, final List<Term> terms)
+        {
+            for (final Term t : terms)
+            {
+                if (!holds(read(t.column, row), t.op, t.value))
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private static boolean holds(final Object have, final String op, final Object want)
+        {
+            switch (op)
+            {
+                case "IS NULL":
+                    return have == null;
+                case "IS NOT NULL":
+                    return have != null;
+                default:
+                    break;
+            }
+            if (have == null || want == null)
+            {
+                return false;
+            }
+            if (op.equals("LIKE") || op.equals("NOT LIKE"))
+            {
+                final boolean like = likePattern(String.valueOf(want)).matcher(String.valueOf(have)).matches();
+                return op.equals("LIKE") == like;
+            }
+            final int c;
+            if ((have instanceof String) && (want instanceof String))
+            {
+                c = ((String) have).compareTo((String) want);
+            }
+            else if (!(have instanceof String) && !(want instanceof String))
+            {
+                c = Long.compare(number(have), number(want));
+            }
+            else
+            {
+                throw new AssertionError("a text compared with a number: " + have + " " + op + " " + want);
+            }
+            switch (op)
+            {
+                case "=":
+                    return c == 0;
+                case "<>":
+                    return c != 0;
+                case "<":
+                    return c < 0;
+                case "<=":
+                    return c <= 0;
+                case ">":
+                    return c > 0;
+                case ">=":
+                    return c >= 0;
+                default:
+                    throw new AssertionError(op);
+            }
+        }
+
+        private static long number(final Object v)
+        {
+            if (v instanceof Boolean)
+            {
+                return ((Boolean) v) ? 1L : 0L;
+            }
+            return ((Number) v).longValue();
+        }
+
+        /** SQLite's LIKE with ESCAPE '\': % any run, _ one character, ASCII letters in either case. */
+        private static Pattern likePattern(final String like)
+        {
+            final StringBuilder re = new StringBuilder();
+            for (int i = 0; i < like.length(); i++)
+            {
+                final char ch = like.charAt(i);
+                if (ch == '\\' && i + 1 < like.length())
+                {
+                    re.append(Pattern.quote(String.valueOf(like.charAt(++i))));
+                }
+                else if (ch == '%')
+                {
+                    re.append(".*");
+                }
+                else if (ch == '_')
+                {
+                    re.append('.');
+                }
+                else
+                {
+                    re.append(Pattern.quote(String.valueOf(ch)));
+                }
+            }
+            return Pattern.compile(re.toString(), Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
+        }
+
+        private Comparator<T> order(final String orderBy)
+        {
+            final String o = (orderBy == null) ? "" : orderBy.trim();
+            if (o.isEmpty())
+            {
+                return null;
+            }
+            if (!o.startsWith("order by"))
+            {
+                throw new AssertionError("an order this does not read: " + orderBy);
+            }
+            Comparator<T> all = null;
+            for (final String part : o.substring("order by".length()).split(","))
+            {
+                final Matcher m = ORDER.matcher(part.trim());
+                if (!m.matches())
+                {
+                    throw new AssertionError("an order this does not read: " + part);
+                }
+                final Field f = column(m.group(1));
+                Comparator<T> one = (a, b) -> compareColumn(read(f, a), read(f, b));
+                if (m.group(2).equals("DESC"))
+                {
+                    one = one.reversed();
+                }
+                all = (all == null) ? one : all.thenComparing(one);
+            }
+            return all;
+        }
+
+        /** NULL first, as SQLite sorts it ascending. */
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        private static int compareColumn(final Object a, final Object b)
+        {
+            if (a == null || b == null)
+            {
+                return (a == null) ? ((b == null) ? 0 : -1) : 1;
+            }
+            if (a instanceof Boolean)
+            {
+                return Long.compare(number(a), number(b));
+            }
+            return ((Comparable) a).compareTo(b);
+        }
+
+        // ---- columns ----
+
+        private Field column(final String name)
+        {
+            for (final Field f : columns)
+            {
+                if (f.getName().equals(name))
+                {
+                    return f;
+                }
+            }
+            throw new AssertionError(type.getSimpleName() + " has no column " + name);
+        }
+
+        private T copy(final T row)
+        {
+            try
+            {
+                final T out = type.getDeclaredConstructor().newInstance();
+                for (final Field f : columns)
+                {
+                    f.set(out, f.get(row));
+                }
+                return out;
+            }
+            catch (ReflectiveOperationException e)
+            {
+                throw new AssertionError(e);
+            }
+        }
+
+        private static Object read(final Field f, final Object row)
+        {
+            try
+            {
+                return f.get(row);
+            }
+            catch (IllegalAccessException e)
+            {
+                throw new AssertionError(e);
+            }
+        }
+
+        private static void write(final Field f, final Object row, final Object value)
+        {
+            try
+            {
+                final Class<?> t = f.getType();
+                if (t == int.class)
+                {
+                    f.setInt(row, (int) number(value));
+                }
+                else if (t == long.class)
+                {
+                    f.setLong(row, number(value));
+                }
+                else if (t == boolean.class)
+                {
+                    f.setBoolean(row, number(value) != 0L);
+                }
+                else
+                {
+                    f.set(row, value);
+                }
+            }
+            catch (IllegalAccessException e)
+            {
+                throw new AssertionError(e);
+            }
+        }
+    }
+}

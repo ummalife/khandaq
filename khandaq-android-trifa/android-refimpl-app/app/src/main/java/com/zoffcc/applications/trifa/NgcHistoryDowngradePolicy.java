@@ -17,6 +17,10 @@ package com.zoffcc.applications.trifa;
  * about them is either an attacker or a relay old enough to have lost the signed twin, and neither is
  * worth storing under someone else's name.
  *
+ * <p>KHANDAQ (inbox #65, 29.11.2026; iOS #342): refused the NAME, not the text. Every relay lacks the
+ * signed twin, since only an author signs, so dropping the record lost the text for good to whoever
+ * had been away; it is kept now without its author ({@link #isUnproved}).
+ *
  * <p>WHY THIS IS NOT A ONE-LINE CHECK, and why the audit's literal wording would destroy history if
  * it were implemented as one. {@link NgcSignedHistory#handleIncomingSignedText} deliberately never
  * inserts anything — during the transition the UNSIGNED packet is what creates the row and the signed
@@ -59,7 +63,10 @@ final class NgcHistoryDowngradePolicy
          * replacement. Treat them as a peer that may have lost its key rather than as an attacker.
          */
         ACCEPT_KEY_STALE,
-        /** The author can sign, said so recently, and this record is not signed. Drop it. */
+        /**
+         * The author can sign, said so recently, and this record is not signed. Never shown as theirs: a
+         * text is kept without its author ({@link #isUnproved}), as a file is ({@link #rendersAsClaimedAuthor}).
+         */
         REJECT_DOWNGRADE,
     }
 
@@ -202,5 +209,41 @@ final class NgcHistoryDowngradePolicy
             return false;
         }
         return true;
+    }
+
+    /**
+     * KHANDAQ (inbox #65, 29.11.2026; iOS #342) — whether a TEXT record of the history sync is one nobody proved:
+     * its author signs and said so recently ({@link Decision#REJECT_DOWNGRADE}), and the peer that handed it to us
+     * is somebody else.
+     *
+     * <p>Such a text used to be dropped, and that lost it for good. Only an author signs its own rows, so the copy
+     * any other member relays is unsigned, and every author whose key this device saw in the last day got
+     * REJECT_DOWNGRADE for it. The signed copy comes from the author's own peer only, while both are in the group
+     * within the 200 minutes a record lives: a member who had been away saw a reply quoting a message that never
+     * reached them.
+     *
+     * <p>The row is kept now, as a 0x03 file record has been since the internal audit of 2026-08-22, and it names
+     * nobody ({@link #rendersAsClaimedAuthor} is false for it) until the author's own copy proves it. What the drop
+     * kept from it is still kept: no delivery receipt goes out for it, it confirms no row, it does not steer the gap
+     * detection, and it raises no notification ({@link #allowsNotification} is false for it). Everything else the
+     * history sync asks of a row it asks of this one too: the dedup, the private twin, the budget.
+     *
+     * <p>The author's own unsigned copy is not one: the group layer authenticated who is speaking, which is why
+     * {@link #rendersAsClaimedAuthor} names them, as for a file. iOS cannot tell the two apart, since it does not keep
+     * the peer that relayed a row, and withholds the name in both cases.
+     */
+    static boolean isUnproved(final Decision decision, final boolean syncerIsAuthor)
+    {
+        return decision == Decision.REJECT_DOWNGRADE && !syncerIsAuthor;
+    }
+
+    /**
+     * KHANDAQ (inbox #65, 29.11.2026) — whether this copy of a text proves who wrote it, so that a row the history
+     * brought without its author's name ({@link #isUnproved}, or relayed history of a stale key) may take the name:
+     * a signature over exactly this copy, or the author handing it over themselves.
+     */
+    static boolean provesAuthor(final Decision decision, final boolean syncerIsAuthor)
+    {
+        return decision == Decision.ACCEPT_VERIFIED || syncerIsAuthor;
     }
 }

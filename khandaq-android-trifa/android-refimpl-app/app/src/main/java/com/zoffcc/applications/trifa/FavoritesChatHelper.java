@@ -503,7 +503,7 @@ final class FavoritesChatHelper
                         continue;
                     }
                     appendForwardText(sb, GroupMentionHelper.cleanForClipboard(groupMessage.text),
-                            sourceLabelForGroup(groupMessage));
+                            sourceLabelForGroup(context, groupMessage));
                 }
             }
             catch (Exception ignored)
@@ -573,12 +573,18 @@ final class FavoritesChatHelper
     }
 
     /** KHANDAQ (#T6): "who · which group" label for a forwarded group message. */
-    private static String sourceLabelForGroup(final GroupMessage m)
+    private static String sourceLabelForGroup(final Context context, final GroupMessage m)
     {
         String sender = null;
         try
         {
-            if (m.tox_group_peername != null && !m.tox_group_peername.trim().isEmpty())
+            if (GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, m))
+            {
+                // KHANDAQ (inbox #65, 29.11.2026; iOS #342): an entry the chat shows as of an author not confirmed
+                // (KQ-03) is forwarded as of nobody, as a reply to it names nobody (ChatReplyPreviewController).
+                sender = (context != null) ? context.getString(R.string.chat_reply_unknown_sender) : null;
+            }
+            else if (m.tox_group_peername != null && !m.tox_group_peername.trim().isEmpty())
             {
                 sender = m.tox_group_peername.trim();
             }

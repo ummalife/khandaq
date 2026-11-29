@@ -6421,6 +6421,81 @@ public class HelperGroup
         return false;
     }
 
+    /**
+     * KHANDAQ (inbox #65, 29.11.2026; iOS #342): a text the history brought without its author's name
+     * (TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED: nobody proved it, or it was relayed for an author whose key went stale)
+     * takes the name once a copy that proves it comes: the author's own copy or one a signature covers
+     * (NgcHistoryDowngradePolicy.provesAuthor, NgcSignedHistory.handleIncomingSignedText). Stored and redrawn; the
+     * row stays the one row of the message. Any other row is left as it is.
+     *
+     * @return whether the row took the name
+     */
+    static boolean attribute_synced_text_row(final GroupMessage row)
+    {
+        if ((row == null) || (row.TRIFA_MESSAGE_TYPE != TRIFA_MSG_TYPE_TEXT.value)
+            || (row.TRIFA_SYNC_TYPE != TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value))
+        {
+            return false;
+        }
+        try
+        {
+            orma.updateGroupMessage().idEq(row.id).
+                    TRIFA_SYNC_TYPE(TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS.value).
+                    execute();
+        }
+        catch (Exception e)
+        {
+            HelperGeneric.logI(TAG, "attribute_synced_text_row:EE:" + e.getMessage());
+            return false;
+        }
+        row.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS.value;
+        HelperGeneric.logI(TAG, "attribute_synced_text_row: proved by its author, msgid=" + row.message_id_tox);
+        update_group_message_in_list(row);
+        HelperFriend.refresh_chat_list_group_row_wrapper(row.group_identifier);
+        return true;
+    }
+
+    /**
+     * The rows of this text of this author that the history brought without the name (attribute_synced_text_row),
+     * each attributed now: a signature over the text proved it (NgcSignedHistory.handleIncomingSignedText). By the
+     * message id and the exact text, not the time: a row a member relayed carries the time that member received it,
+     * the signature the time its author sent it.
+     *
+     * @return how many rows took the name
+     */
+    static int attribute_synced_text_rows(final String group_identifier, final String author_pubkey,
+                                          final String message_id_tox, final String message_text)
+    {
+        if ((group_identifier == null) || (author_pubkey == null) || (message_id_tox == null)
+            || (message_text == null))
+        {
+            return 0;
+        }
+        int attributed = 0;
+        try
+        {
+            final List<GroupMessage> rows = orma.selectFromGroupMessage().
+                    group_identifierEq(group_identifier.toLowerCase(Locale.ROOT)).
+                    tox_group_peer_pubkeyEq(author_pubkey.toUpperCase(Locale.ROOT)).
+                    message_id_toxEq(message_id_tox.toLowerCase(Locale.ROOT)).
+                    textEq(message_text).
+                    TRIFA_SYNC_TYPEEq(TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value).
+                    toList();
+            for (final GroupMessage row : rows)
+            {
+                if (attribute_synced_text_row(row))
+                {
+                    attributed++;
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            HelperGeneric.logI(TAG, "attribute_synced_text_rows:EE:" + e.getMessage());
+        }
+        return attributed;
+    }
+
     static void group_message_add_from_sync(final String group_identifier, final String syncer_pubkey,
                                             long peer_number2, String peer_pubkey, int a_TOX_MESSAGE_TYPE,
                                             String message, long length, long sent_timestamp_in_ms,
@@ -12659,13 +12734,26 @@ public class HelperGroup
                 // (0x02) fixes that for records that carry a signature, but accepting the unsigned
                 // form unconditionally means an attacker simply omits the signed twin. So: once we
                 // have learned this author's signing key from a live announcement in this group, an
-                // unsigned record claiming them is refused outright.
+                // unsigned record claiming them never shows as theirs.
                 //
                 // It sits HERE, above everything, deliberately. Below this point the record can bump
                 // sync_confirmations (which happens before the duplicate check, so a peer rotating
                 // NGC identities could otherwise walk a forged row to "the whole group agrees"),
-                // write a peer row, produce a delivery receipt and raise a notification. A gate next
-                // to the insert would stop the message but none of its side effects.
+                // steer the gap detection, produce a delivery receipt and raise a notification.
+                //
+                // KHANDAQ (inbox #65, 29.11.2026; iOS #342): kept, named by nobody, instead of dropped.
+                // Only an author signs its own rows, so the copy any other member relays is unsigned,
+                // and refusing it lost the text for good for every author whose key we saw in the
+                // last day: the signed copy comes from the author's own peer only, while both of us
+                // are in the group within the 200 minutes a record lives (the check above). A member
+                // who had been away saw a reply quoting a message that never reached them. Such a row
+                // is kept now, as a 0x03 file record has been since the internal audit of 2026-08-22,
+                // and it never shows as its claimed author (rendersAsClaimedAuthor below) until the
+                // author's own copy proves it (the dedup below, NgcSignedHistory.handleIncomingSignedText).
+                // What the drop kept from it still holds: it does not steer the gap detection, it
+                // confirms no row, no delivery receipt goes out for it, and it raises no notification
+                // (allowsNotification). The dedup, the private twin and the budget ask of it what they
+                // ask of every row.
                 final NgcHskDirectory.Record author_hsk = NgcHskDirectory.decode(
                         HelperGeneric.get_g_opts(NgcHskDirectory.rowKey(group_identifier,
                                                                         original_sender_peerpubkey)));
@@ -12675,18 +12763,22 @@ public class HelperGroup
                 final NgcHistoryDowngradePolicy.Decision downgrade_decision =
                         NgcHistoryDowngradePolicy.decide(author_hsk, author_verified,
                                                          System.currentTimeMillis());
-                if (downgrade_decision == NgcHistoryDowngradePolicy.Decision.REJECT_DOWNGRADE)
+                final boolean syncer_is_author = syncer_pubkey != null
+                        && syncer_pubkey.equalsIgnoreCase(original_sender_peerpubkey);
+                final boolean unproved = NgcHistoryDowngradePolicy.isUnproved(downgrade_decision,
+                                                                             syncer_is_author);
+                if (unproved)
                 {
-                    // Dropped, not quarantined. Nothing is written anywhere. A quarantine table would
-                    // be a new attacker-fillable store for data that is re-obtainable by construction:
-                    // the honest author re-serves the row signed on the next sync, and history is
-                    // re-served on every request already.
-                    HelperGeneric.logI(TAG, "handle_incoming_sync_group_message: refusing unsigned "
-                            + "history for an author that signs, msgid=" + message_id_tox);
-                    return;
+                    // Not quarantined either: the row is the store, and it is bounded like any other
+                    // (NgcHistorySyncBudget in group_message_add_from_sync).
+                    HelperGeneric.logI(TAG, "handle_incoming_sync_group_message: unsigned history for an "
+                            + "author that signs, relayed by another peer: kept without its author, msgid="
+                            + message_id_tox);
                 }
-
-                check_group_message_sequence_gap(group_number, message_seq_number);
+                else
+                {
+                    check_group_message_sequence_gap(group_number, message_seq_number);
+                }
 
                 long sender_peer_num = HelperGroup.get_group_peernum_from_peer_pubkey(group_identifier,
                                                                                       original_sender_peerpubkey);
@@ -12697,7 +12789,8 @@ public class HelperGroup
 
                 try
                 {
-                    if ((message_id_tox != null) && (message_id_tox.length()>1))
+                    // KHANDAQ (inbox #65): a copy nobody proved confirms no row (the gate above).
+                    if ((!unproved) && (message_id_tox != null) && (message_id_tox.length()>1))
                     {
                         GroupMessage gmsg = (GroupMessage) orma.selectFromGroupMessage().group_identifierEq(group_identifier).
                                 tox_group_peer_pubkeyEq(original_sender_peerpubkey).
@@ -12771,6 +12864,12 @@ public class HelperGroup
                 if (gm != null)
                 {
                     // HelperGeneric.logI(TAG,"handle_incoming_sync_group_message:potential double message:" + message_str);
+                    // KHANDAQ (inbox #65): the author's own copy, or one a signature covers, proves the row the
+                    // history brought without its author: the row takes the name, and no second row comes.
+                    if (NgcHistoryDowngradePolicy.provesAuthor(downgrade_decision, syncer_is_author))
+                    {
+                        attribute_synced_text_row(gm);
+                    }
                     return;
                 }
 
@@ -12786,9 +12885,8 @@ public class HelperGroup
                 // is the right call for keeping history — and it is exactly the case in which another
                 // member can relay a record naming an absent author. The row is kept; the identity is
                 // not granted. Attribution needs a signature over this row, or the peer that relayed
-                // it being the author, which the transport already authenticated.
-                final boolean syncer_is_author = syncer_pubkey != null
-                        && syncer_pubkey.equalsIgnoreCase(original_sender_peerpubkey);
+                // it being the author, which the transport already authenticated. KHANDAQ (inbox #65): the
+                // same holds for a row nobody proved (REJECT_DOWNGRADE, the gate above).
                 final int sync_type_for_row =
                         NgcHistoryDowngradePolicy.rendersAsClaimedAuthor(downgrade_decision, syncer_is_author)
                         ? TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS.value
@@ -12797,7 +12895,7 @@ public class HelperGroup
                         == TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value)
                 {
                     HelperGeneric.logI(TAG, "handle_incoming_sync_group_message: keeping relayed row "
-                            + "but WITHOUT author attribution (stale signing key, relayed by another "
+                            + "but WITHOUT author attribution (" + downgrade_decision + ", relayed by another "
                             + "peer), msgid=" + message_id_tox);
                 }
 
@@ -12807,7 +12905,8 @@ public class HelperGroup
                                             sync_type_for_row,
                                             peer_name);
 
-                if (message_id_tox != null && message_id_tox.length() >= 4)
+                // KHANDAQ (inbox #65): no receipt for a row nobody proved: it would tell a forger it landed.
+                if (!unproved && message_id_tox != null && message_id_tox.length() >= 4)
                 {
                     send_ngch_delivery_receipt(group_number, sender_peer_num, message_id_tox);
                 }

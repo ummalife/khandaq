@@ -245,6 +245,25 @@ Steps 3–6 are a release each. This is not a one-batch change, which is why it 
 историю, заявляющую этого автора», и §5 уже принимал потерю такой же формы, рекомендуя против
 дуал-эмита. Единственная настройка — `KEY_STALE_MS`.
 
+**Revised 29 Nov 2026 (inbox #65): texts no longer pay that price.** It was the common case, not an edge
+case: only an author signs its own rows, so every copy another member relays is unsigned, and the gate
+dropped it for every author whose key the device had seen in the last day. A member who had been away
+saw replies quoting messages that never reached them. Since iOS #342 (`5783ce97`) and its Android port
+for 0.2.91 (`NgcHistoryDowngradePolicy.isUnproved`, `HelperGroup.handle_incoming_sync_group_message`),
+the phones keep such a relayed text the way a relayed `0x03` file row has been kept since the internal
+audit of 22 Aug 2026: stored once and named by nobody (KQ-03: the chat shows "Author not confirmed", and
+a reply to it or a forward of it names nobody too). What the drop protected is still withheld: no
+delivery receipt, no sync confirmation, no notification, and on Android no input to the sequence-gap
+detector. The dedup, the private-twin check and the per-group sync budget apply to it as to any row. The
+author's own copy later proves the row, which takes the name without a second row: the signed copy on
+both phones, and on Android also the author's unsigned copy handed over by the author's own peer (the
+transport authenticated it). Android matches that proof by author, message id and exact text, not by
+time, since a relayed row carries the time the relaying member received it. Android knows which peer
+relayed a record, so an author relaying their own unsigned row keeps their name there; iOS does not
+store the relaying peer and withholds the name in that case as well. Unchanged: the toxproxy relay
+channel on Android (`friend_sync_message_v2_cb`) still refuses such rows, and the desktop, which has no
+signed history, keeps every relayed row as before.
+
 **Что не задето.** Живые сообщения не идут через этот путь. Автор, никогда не объявлявший ключ,
 не задет вообще (`ACCEPT_LEGACY`) — сегодня это подавляющее большинство. Переустановка обычно даёт
 новый публичный ключ в группе, то есть другую строку каталога, то есть тоже `ACCEPT_LEGACY`; худший

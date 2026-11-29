@@ -599,7 +599,10 @@ final class ChatListUiHelper
             return prefixOwn ? context.getString(R.string.chat_list_preview_you, body) : body;
         }
 
-        String sender = message.tox_group_peername;
+        // KHANDAQ (inbox #65, 29.11.2026): an entry the chat shows as of an author not confirmed (KQ-03) is so here too;
+        // the name it claims is the one the chat withholds.
+        String sender = GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, message)
+                        ? context.getString(R.string.air_group_author_unconfirmed) : message.tox_group_peername;
         if (TextUtils.isEmpty(sender) || "-1".equals(sender))
         {
             sender = tox_group_peer_get_name__wrapper(message.group_identifier, message.tox_group_peer_pubkey);

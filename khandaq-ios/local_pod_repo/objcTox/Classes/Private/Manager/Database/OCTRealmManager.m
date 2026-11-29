@@ -1567,7 +1567,9 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     NSPredicate *predicate = [NSPredicate predicateWithFormat:
                               @"chatUniqueIdentifier == %@ AND groupSenderPeerId == 0 AND groupHistorySync == NO AND messageText != nil AND messageText.messageId == %d",
                               chat.uniqueIdentifier, (OCTToxMessageId)messageId];
-    OCTMessageAbstract *message = [OCTMessageAbstract objectsWithPredicate:predicate].firstObject;
+    // KHANDAQ (29.11.2026): in the profile. The class method looked in the default Realm, which holds no messages (see
+    // init), so a receipt never counted on a text of ours.
+    OCTMessageAbstract *message = [self objectsWithClass:[OCTMessageAbstract class] predicate:predicate].firstObject;
 
     if (! message || ! message.messageText) {
         return;

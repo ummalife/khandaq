@@ -1402,6 +1402,184 @@ final class GroupPrivateReplyTests: XCTestCase, GroupScreenTesting {
 }
 
 /**
+ KHANDAQ (29.11.2026): a private message we wrote to one member of a group showed two checks, "delivered", the moment
+ toxcore took it, in the group's feed and in the chat list, though nothing had confirmed it, and so did every text of ours
+ to the group. Nothing can confirm a private message: toxcore gives it no ID and no client answers one. A text to the
+ group has a receipt, 0x04 of the history sync, by the group's message ID, which every client sends to its author; iOS
+ never counted one (it looked for the text in the default Realm). Our text has one check until a member's receipt and
+ two after it, as on Android; a private message has one check, as in the conversation with the member
+ (GroupPeerPrivateController) and on Android. Every build before this one kept each of them delivered; such a row has
+ one check too.
+ */
+final class GroupOwnTextMarkTests: XCTestCase, GroupScreenTesting {
+    fileprivate let lastRead: TimeInterval = 1_800_000_000
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+    private let boris = String(repeating: "c4", count: 32)
+    private let carol = String(repeating: "d5", count: 32)
+
+    override func tearDown() {
+        closeGroupScreen()
+        super.tearDown()
+    }
+
+    /// Our text to the group as objcTox keeps one that left (delivered): one check, and two once a member's receipt
+    /// for its ID came.
+    func testOurTextToTheGroupHasOneCheckUntilAMemberConfirmsIt() throws {
+        let (chat, realmManager) = try group()
+        let text = try store("To everyone", at: lastRead - 20, in: chat, realmManager, messageId: 42)
+        let screen = try open(chat, realmManager)
+
+        XCTAssertEqual(try mark(of: "To everyone", in: screen), .sent, "a text nobody confirmed is drawn as delivered")
+
+        realmManager.recordGroupSyncConfirmation(forOutgoingTextMessageId: 42, ackerPubkeyHex: boris, in: chat)
+        XCTAssertEqual(text.messageText?.groupSyncConfirmations, 1, "the receipt was not counted on the text")
+        XCTAssertEqual(try mark(of: "To everyone", in: screen), .delivered, "a confirmed text is drawn as sent")
+    }
+
+    /// A receipt counts on our own text with its ID, once for each member who sent one, and on nobody else's text. The
+    /// ID is any of 32 bits, as toxcore draws it; the row keeps one with the top bit set as a negative int.
+    func testAReceiptCountsOnOurTextWithItsIdOncePerMember() throws {
+        let (chat, realmManager) = try group()
+        let ours = try store("To everyone", at: lastRead - 20, in: chat, realmManager, messageId: 42)
+        let theirs = try store("Same ID, another author", at: lastRead - 10, in: chat, realmManager, peer: 7, messageId: 42)
+        let topBit = try store("A high ID", at: lastRead - 5, in: chat, realmManager, messageId: OCTToxMessageId(bitPattern: 0x9000_0001))
+
+        realmManager.recordGroupSyncConfirmation(forOutgoingTextMessageId: 42, ackerPubkeyHex: boris, in: chat)
+        realmManager.recordGroupSyncConfirmation(forOutgoingTextMessageId: 42, ackerPubkeyHex: boris.uppercased(), in: chat)
+        realmManager.recordGroupSyncConfirmation(forOutgoingTextMessageId: 42, ackerPubkeyHex: carol, in: chat)
+        realmManager.recordGroupSyncConfirmation(forOutgoingTextMessageId: 43, ackerPubkeyHex: carol, in: chat)
+        realmManager.recordGroupSyncConfirmation(forOutgoingTextMessageId: 0x9000_0001, ackerPubkeyHex: carol, in: chat)
+
+        XCTAssertEqual(ours.messageText?.groupSyncConfirmations, 2, "two members confirmed our text")
+        XCTAssertEqual(theirs.messageText?.groupSyncConfirmations, 0, "a receipt counted on a member's text")
+        XCTAssertEqual(topBit.messageText?.groupSyncConfirmations, 1, "a receipt missed the text whose ID has the top bit")
+    }
+
+    /// The chat list shows the mark of the feed for our text as the group's last message.
+    func testTheChatListMarksOurTextToTheGroupWithOneCheckUntilAMemberConfirmsIt() throws {
+        let (chat, realmManager) = try group()
+        let filter = AirFilter.current
+        AirFilter.current = .all
+        defer {
+            AirFilter.current = filter
+        }
+        let realm: RLMRealm = realmManager.realm
+        let text = try store("To everyone", at: lastRead - 20, in: chat, realmManager, messageId: 42)
+        try inOneWrite(realmManager) {
+            chat.lastMessage = text
+        }
+
+        XCTAssertEqual(try lastDelivery(of: chat, realm: realm), .sent, "a text nobody confirmed")
+        realmManager.recordGroupSyncConfirmation(forOutgoingTextMessageId: 42, ackerPubkeyHex: boris, in: chat)
+        XCTAssertEqual(try lastDelivery(of: chat, realm: realm), .delivered, "a text a member confirmed")
+    }
+
+    /// A private message objcTox kept as it keeps one toxcore took has one check in the feed.
+    func testAPrivateMessageWeSentHasOneCheckInTheFeed() throws {
+        let (chat, realmManager) = try group()
+        _ = realmManager.addGroupPrivateMessage(withText: "Only for you", type: .normal, chat: chat, peerId: 7, peerName: nil,
+                                                counterpartyId: 7, counterpartyPubkey: boris, messageId: 0, isOutgoing: true)
+        let screen = try open(chat, realmManager)
+
+        XCTAssertEqual(try mark(of: "Only for you", in: screen), .sent, "a private message nobody confirmed is drawn as delivered")
+    }
+
+    /// A private message of ours as the builds before this one kept it, delivered when toxcore took it: one check too.
+    func testAPrivateMessageAnOlderBuildKeptAsDeliveredHasOneCheck() throws {
+        let (chat, realmManager) = try group()
+        try storeOwnPrivate("Kept as delivered", to: 7, key: boris, in: chat, realmManager)
+        let screen = try open(chat, realmManager)
+
+        XCTAssertEqual(try mark(of: "Kept as delivered", in: screen), .sent, "the delivered state an older build stored is drawn")
+    }
+
+    /// The chat list shows the mark of the feed when a private message of ours is the group's last message, as it is
+    /// once the messages after it are removed: one check, for a new row and for a row an older build kept.
+    func testTheChatListMarksAPrivateMessageWeSentWithOneCheck() throws {
+        let (chat, realmManager) = try group()
+        let filter = AirFilter.current
+        AirFilter.current = .all
+        defer {
+            AirFilter.current = filter
+        }
+        let realm: RLMRealm = realmManager.realm
+
+        _ = realmManager.addGroupPrivateMessage(withText: "Only for you", type: .normal, chat: chat, peerId: 7, peerName: nil,
+                                                counterpartyId: 7, counterpartyPubkey: boris, messageId: 0, isOutgoing: true)
+        try removeEverythingAfterTheLastPrivateMessage(in: chat, realmManager)
+        XCTAssertEqual(MessageReplyHelper.plainBody(for: try XCTUnwrap(chat.lastMessage)), "Only for you")
+        XCTAssertEqual(try lastDelivery(of: chat, realm: realm), .sent, "a new private message")
+
+        try storeOwnPrivate("Kept as delivered", to: 7, key: boris, in: chat, realmManager)
+        try removeEverythingAfterTheLastPrivateMessage(in: chat, realmManager)
+        XCTAssertEqual(MessageReplyHelper.plainBody(for: try XCTUnwrap(chat.lastMessage)), "Kept as delivered")
+        XCTAssertEqual(try lastDelivery(of: chat, realm: realm), .sent, "a private message an older build kept as delivered")
+    }
+
+    // MARK: - Helpers
+
+    /// A private message of ours to the member with `key` as the builds before this one kept it: delivered (store
+    /// keeps every text so), our own (no peer), the member's key in lower case, after everything else in the chat.
+    private func storeOwnPrivate(_ text: String, to peerId: Int32, key: String, in chat: OCTChat, _ realmManager: OCTRealmManager) throws {
+        let message = try store(text, at: lastRead + 10, in: chat, realmManager)
+        try inOneWrite(realmManager) {
+            message.groupPrivateMessage = true
+            message.groupPrivatePeerId = peerId
+            message.groupPrivatePeerPubkey = key
+        }
+    }
+
+    /// A text to the group after the newest private message, removed again: the chat takes the private message as
+    /// its last one, as it does when a member deletes the messages that came after it.
+    private func removeEverythingAfterTheLastPrivateMessage(in chat: OCTChat, _ realmManager: OCTRealmManager) throws {
+        let later = try store("To everyone", at: lastRead + 20, in: chat, realmManager, messageId: 42)
+        try inOneWrite(realmManager) {
+            chat.lastMessage = later
+        }
+        realmManager.removeMessages([later])
+    }
+
+    /// The mark in front of the preview of the group's row in the chat list.
+    private func lastDelivery(of chat: OCTChat, realm: RLMRealm) throws -> AirDelivery? {
+        let list = AirListDataSource(theme: ThemeAppearance.resolvedTheme(),
+                                     tableView: UITableView(),
+                                     submanagerChats: OCTSubmanagerChatsMock(realm: realm),
+                                     submanagerGroups: OCTSubmanagerGroupsMock(),
+                                     submanagerObjects: OCTSubmanagerObjectsMock(realm: realm),
+                                     submanagerFriends: OCTSubmanagerFriendsMock())
+        kept.append(list)
+        for (section, content) in list.snapshot.sections.enumerated() {
+            for row in content.items.indices {
+                if let entry = list.snapshot.entry(at: IndexPath(row: row, section: section)), entry.id == chat.uniqueIdentifier {
+                    return entry.lastDelivery
+                }
+            }
+        }
+        XCTFail("the chat list has no row of the group")
+        return nil
+    }
+
+    /// The mark after the entry with `text` on the screen, once the feed has heard from its messages: a row drawn off
+    /// screen keeps the mark it had until it is in the window, where a new one fades in.
+    private func mark(of text: String, in screen: ChatGroupController) throws -> AirEntryStatus? {
+        settle(for: 0.6)
+        let table = try XCTUnwrap(screen.tableView)
+        table.layoutIfNeeded()
+        for row in 0..<table.numberOfRows(inSection: 0) where MessageReplyHelper.plainBody(for: screen.messageEntry(atDisplayIndex: row).message) == text {
+            let cell = try XCTUnwrap(table.cellForRow(at: IndexPath(row: row, section: 0)) as? AirEntryTextCell,
+                                     "the entry \(text) is not on the screen as a text")
+            XCTAssertFalse(cell.mark.isHidden, "the entry \(text) has no mark")
+            return cell.mark.status
+        }
+        XCTFail("the feed has no entry \(text)")
+        return nil
+    }
+}
+
+/**
  KHANDAQ (28.11.2026, the tap on a quote): the tap on the quote over a member's reply to your own message found nothing
  in a group. The member names you by your key in the group, iOS skipped every message of yours and looked a member up
  as a friend. The tap now brings the message to the middle of the feed, loading it when it is further back, and makes

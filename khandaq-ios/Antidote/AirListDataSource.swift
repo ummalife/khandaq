@@ -600,8 +600,8 @@ private extension AirListDataSource {
             if message.groupPendingSend {
                 return .transit
             }
-            if let text = message.messageText {
-                return text.isDelivered || text.groupSyncConfirmations > 0 ? .delivered : .sent
+            if message.messageText != nil {
+                return AirGroupTranscript.status(ofOwnText: message) == .delivered ? .delivered : .sent
             }
             if let file = message.messageFile {
                 return file.isDelivered || file.groupSyncConfirmations > 0 ? .delivered : .sent

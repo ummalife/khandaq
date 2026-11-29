@@ -978,10 +978,9 @@ class AirGroupModelTests: XCTestCase {
     }
 
     func testOwnMessageWaitsLeavesAndIsConfirmed() {
-        XCTAssertEqual(AirGroupTranscript.status(pending: true, delivered: true, confirmations: 2), .transit)
-        XCTAssertEqual(AirGroupTranscript.status(pending: false, delivered: false, confirmations: 0), .sent)
-        XCTAssertEqual(AirGroupTranscript.status(pending: false, delivered: false, confirmations: 1), .delivered)
-        XCTAssertEqual(AirGroupTranscript.status(pending: false, delivered: true, confirmations: 0), .delivered)
+        XCTAssertEqual(AirGroupTranscript.status(pending: true, confirmations: 2), .transit)
+        XCTAssertEqual(AirGroupTranscript.status(pending: false, confirmations: 0), .sent)
+        XCTAssertEqual(AirGroupTranscript.status(pending: false, confirmations: 1), .delivered)
     }
 
     /// KHANDAQ (0.2.58): the name over an entry opens the member who wrote it. Amina wrote with number 5,

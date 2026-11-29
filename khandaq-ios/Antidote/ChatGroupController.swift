@@ -1199,9 +1199,7 @@ extension ChatGroupController: UITableViewDataSource {
             // reply or a message that mentions members too, its markup kept (ChatMessageEditor), within 48 hours of
             // sending, and not a private message to one member (ChatMessageEditRules).
             model.canEdit = ChatMessageEditRules.canEditGroupMessage(message)
-            model.status = AirGroupTranscript.status(pending: message.groupPendingSend,
-                                                     delivered: message.messageText?.isDelivered ?? false,
-                                                     confirmations: message.messageText?.groupSyncConfirmations ?? 0)
+            model.status = AirGroupTranscript.status(ofOwnText: message)
             if let id = message.uniqueIdentifier {
                 model.previousStatus = groupStatusMemory[id]
                 groupStatusMemory[id] = model.status

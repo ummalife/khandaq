@@ -32,6 +32,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <deque>
 #include <functional>
 #include <vector>
 
@@ -226,16 +227,14 @@ std::vector<double> microphone(const std::vector<double>& echo, const std::vecto
 /**
  * What the canceller makes of the microphone, frame by frame, the first of channels, a frame earlier
  * so that it stands where the microphone does. Before each frame, play(index) gives it what plays.
- * Every channel comes out the same.
+ * Every channel hears the same; aStereoMicrophoneIsMixedDown has them differ.
  */
 std::vector<double> cancel(EchoCanceller& canceller, const std::vector<double>& mic,
-                           unsigned channels, const std::function<void(int)>& play,
-                           bool* channelsAlike)
+                           unsigned channels, const std::function<void(int)>& play)
 {
     const int frames = static_cast<int>(mic.size()) / frame;
     std::vector<double> out(mic.size(), 0.0);
     std::vector<int16_t> buffer(static_cast<size_t>(frame) * channels);
-    *channelsAlike = true;
     for (int index = 0; index < frames; ++index) {
         play(index);
         for (int i = 0; i < frame; ++i) {
@@ -247,9 +246,6 @@ std::vector<double> cancel(EchoCanceller& canceller, const std::vector<double>& 
         canceller.capture(buffer.data(), channels);
         for (int i = 0; i < frame; ++i) {
             const size_t first = static_cast<size_t>(i) * channels;
-            for (unsigned c = 1; c < channels; ++c) {
-                *channelsAlike = *channelsAlike && buffer[first + c] == buffer[first];
-            }
             const int at = index * frame + i - frame;
             if (at >= 0) {
                 out[static_cast<size_t>(at)] = buffer[first];
@@ -286,6 +282,9 @@ private slots:
     void aCoarseReadingOfTheQueueMovesNothing();
     void theSoundQueuedMovesWhenItPlaysEarlier();
     void theSoundQueuedMovesWhenItPlaysLater();
+    void theQueueSaysWhenABufferPlays();
+    void aSkipReadFromTheQueueIsFollowed();
+    void aStereoMicrophoneIsMixedDown();
 };
 
 void TestEchoCanceller::theEchoGoesAndTheNearEndStays()
@@ -306,12 +305,10 @@ void TestEchoCanceller::theEchoGoesAndTheNearEndStays()
 
     EchoCanceller canceller(rate, frame, tailMs);
     QVERIFY(canceller.isValid());
-    bool alike = false;
     QElapsedTimer timer;
     timer.start();
-    const std::vector<double> out = cancel(canceller, mic, 2, buffers(canceller, far, 0), &alike);
+    const std::vector<double> out = cancel(canceller, mic, 2, buffers(canceller, far, 0));
     qInfo("%d frames in %lld ms", samples / frame, static_cast<long long>(timer.elapsed()));
-    QVERIFY(alike);
 
     // After six seconds of the far end the echo is down by more than 25 dB (about 36).
     const double echoDown = decibels(power(mic, 6 * rate, 10 * rate) / power(out, 6 * rate, 10 * rate));
@@ -349,8 +346,7 @@ void TestEchoCanceller::aBufferQueuedAheadGoesWhereItPlays()
     const std::vector<double> mic = microphone(roomEcho(played, 60, 0.5), std::vector<double>(far.size(), 0.0));
 
     EchoCanceller canceller(rate, frame, tailMs);
-    bool alike = false;
-    const std::vector<double> out = cancel(canceller, mic, 2, buffers(canceller, far, queued), &alike);
+    const std::vector<double> out = cancel(canceller, mic, 2, buffers(canceller, far, queued));
     const double echoDown = decibels(power(mic, 6 * rate, 9 * rate) / power(out, 6 * rate, 9 * rate));
     qInfo("echo down %s dB", qPrintable(measured(echoDown)));
     QVERIFY2(echoDown > 25, qPrintable(measured(echoDown)));
@@ -388,7 +384,6 @@ void TestEchoCanceller::aSourceAtAnotherRateIsResampled()
     const std::vector<double> mic = microphone(roomEcho(played, 60, 0.5), std::vector<double>(played.size(), 0.0));
 
     EchoCanceller canceller(rate, frame, tailMs);
-    bool alike = false;
     const std::vector<double> out = cancel(
         canceller, mic, 1,
         [&canceller, &far](int index) {
@@ -398,8 +393,7 @@ void TestEchoCanceller::aSourceAtAnotherRateIsResampled()
                 buffer[static_cast<size_t>(i)] = at < far.size() ? far[at] : 0;
             }
             canceller.playback(7, buffer.data(), sourceFrame, 1, sourceRate, 0);
-        },
-        &alike);
+        });
     const double echoDown = decibels(power(mic, 6 * rate, 9 * rate) / power(out, 6 * rate, 9 * rate));
     qInfo("echo down %s dB", qPrintable(measured(echoDown)));
     QVERIFY2(echoDown > 20, qPrintable(measured(echoDown)));
@@ -427,7 +421,6 @@ void TestEchoCanceller::aGapInThePlaybackIsFollowed()
     const std::vector<double> mic = microphone(roomEcho(played, 60, 0.5), std::vector<double>(far.size(), 0.0));
 
     EchoCanceller canceller(rate, frame, tailMs);
-    bool alike = false;
     const std::vector<double> out = cancel(
         canceller, mic, 2,
         [&canceller, &far](int index) {
@@ -437,8 +430,7 @@ void TestEchoCanceller::aGapInThePlaybackIsFollowed()
             const int source = index < gapFrom ? index : index - gapFrames;
             const std::vector<int16_t> buffer = pcm(far, source * frame, frame);
             canceller.playback(1, buffer.data(), frame, 1, rate, 0);
-        },
-        &alike);
+        });
     const int after = (gapFrom + gapFrames) * frame;
     const double before = decibels(power(mic, after - 2 * rate, after - rate) / power(out, after - 2 * rate, after - rate));
     const double echoDown = decibels(power(mic, after, after + 3 * rate / 2) / power(out, after, after + 3 * rate / 2));
@@ -461,15 +453,13 @@ void TestEchoCanceller::aCoarseReadingOfTheQueueMovesNothing()
     EchoCanceller canceller(rate, frame, tailMs);
     Random jitter(9);
     const int64_t coarse = rate / 40;
-    bool alike = false;
     const std::vector<double> out = cancel(
         canceller, mic, 2,
         [&canceller, &far, &jitter](int index) {
             const std::vector<int16_t> buffer = pcm(far, index * frame, frame);
             const int64_t read = queued + static_cast<int64_t>(jitter.next() * static_cast<double>(coarse));
             canceller.playback(1, buffer.data(), frame, 1, rate, read);
-        },
-        &alike);
+        });
     const double echoDown = decibels(power(mic, 6 * rate, 9 * rate) / power(out, 6 * rate, 9 * rate));
     qInfo("echo down %s dB", qPrintable(measured(echoDown)));
     QVERIFY2(echoDown > 25, qPrintable(measured(echoDown)));
@@ -497,14 +487,12 @@ void TestEchoCanceller::theSoundQueuedMovesWhenItPlaysEarlier()
     const std::vector<double> mic = microphone(roomEcho(played, 60, 0.5), std::vector<double>(far.size(), 0.0));
 
     EchoCanceller canceller(rate, frame, tailMs);
-    bool alike = false;
     const std::vector<double> out = cancel(
         canceller, mic, 2,
         [&canceller, &far](int index) {
             const std::vector<int16_t> buffer = pcm(far, index * frame, frame);
             canceller.playback(1, buffer.data(), frame, 1, rate, index < from ? queued : queued - early);
-        },
-        &alike);
+        });
     const int at = from * frame;
     const double before = decibels(power(mic, at - 2 * rate, at) / power(out, at - 2 * rate, at));
     const double held = decibels(power(mic, at, at + rate / 5) / power(out, at, at + rate / 5));
@@ -541,14 +529,12 @@ void TestEchoCanceller::theSoundQueuedMovesWhenItPlaysLater()
     const std::vector<double> mic = microphone(roomEcho(played, 60, 0.5), std::vector<double>(far.size(), 0.0));
 
     EchoCanceller canceller(rate, frame, tailMs);
-    bool alike = false;
     const std::vector<double> out = cancel(
         canceller, mic, 2,
         [&canceller, &far](int index) {
             const std::vector<int16_t> buffer = pcm(far, index * frame, frame);
             canceller.playback(1, buffer.data(), frame, 1, rate, index < from ? queued : queued + late);
-        },
-        &alike);
+        });
     const int at = from * frame + late;
     const double before = decibels(power(mic, at - 2 * rate, at - late) / power(out, at - 2 * rate, at - late));
     const double held = decibels(power(mic, at, at + rate * 3 / 10) / power(out, at, at + rate * 3 / 10));
@@ -557,6 +543,218 @@ void TestEchoCanceller::theSoundQueuedMovesWhenItPlaysLater()
           qPrintable(measured(before)), qPrintable(measured(held)), qPrintable(measured(after)));
     QVERIFY2(held > 15, qPrintable(measured(held)));
     QVERIFY2(after > 20, qPrintable(measured(after)));
+}
+
+void TestEchoCanceller::theQueueSaysWhenABufferPlays()
+{
+    // KHANDAQ (review of #240, 29.11.2026): when a buffer that an OpenAL source queues plays, from
+    // its queue as the backend reads it (EchoCanceller::queueDelay), in buffers of 20 ms.
+    std::deque<int> queued{frame, frame, frame};
+    // Three that did not play: it plays after them.
+    QCOMPARE(EchoCanceller::queueDelay(queued, 3, 0, 0, 0, rate, rate), int64_t{3 * frame});
+    // One of them played, and OpenAL gives it back: two to go.
+    QCOMPARE(EchoCanceller::queueDelay(queued, 3, 1, 0, 0, rate, rate), int64_t{2 * frame});
+    QCOMPARE(queued.size(), size_t{2});
+    // A quarter of the first played.
+    QCOMPARE(EchoCanceller::queueDelay(queued, 2, 0, frame / 4, 0, rate, rate),
+             int64_t{2 * frame - frame / 4});
+    // The capture holds 300 samples from where its next frame starts: the microphone hears the
+    // buffer that much later.
+    QCOMPARE(EchoCanceller::queueDelay(queued, 2, 0, frame / 4, 300, rate, rate),
+             int64_t{2 * frame - frame / 4 + 300});
+    // A source at 24 kHz: a frame of it is two of the capture.
+    std::deque<int> slow{frame / 2, frame / 2};
+    QCOMPARE(EchoCanceller::queueDelay(slow, 2, 0, frame / 8, 0, rate / 2, rate),
+             int64_t{2 * frame - frame / 4});
+    // The 16 buffers the backend lets a source queue, two of them played: the 14 newest stay.
+    std::deque<int> full;
+    int64_t newest = 0;
+    for (int i = 1; i <= 16; ++i) {
+        full.push_back(i);
+        newest += i > 2 ? i : 0;
+    }
+    QCOMPARE(EchoCanceller::queueDelay(full, 16, 2, 0, 0, rate, rate), newest);
+    QCOMPARE(full.size(), size_t{14});
+    QCOMPARE(full.front(), 3);
+    // The queue ran dry: all of it played, and the buffer plays at once.
+    QCOMPARE(EchoCanceller::queueDelay(queued, 2, 2, 0, 300, rate, rate), int64_t{300});
+    QVERIFY(queued.empty());
+    // OpenAL holds none of what was counted: the source stopped and its buffers were taken back.
+    std::deque<int> stopped{frame, frame};
+    QCOMPARE(EchoCanceller::queueDelay(stopped, 0, 0, 0, 0, rate, rate), int64_t{0});
+    QVERIFY(stopped.empty());
+    // A buffer OpenAL holds that the count missed (it went with an error pending): the count is
+    // short by it until it plays, and right from then on.
+    std::deque<int> missed{frame, frame};
+    QCOMPARE(EchoCanceller::queueDelay(missed, 3, 0, 0, 0, rate, rate), int64_t{2 * frame});
+    QCOMPARE(EchoCanceller::queueDelay(missed, 3, 1, 0, 0, rate, rate), int64_t{2 * frame});
+    QCOMPARE(missed.size(), size_t{2});
+}
+
+void TestEchoCanceller::aSkipReadFromTheQueueIsFollowed()
+{
+    // KHANDAQ (review of #240, 29.11.2026): the far end through an OpenAL source as the backend
+    // feeds it, read from its queue as playAudioBuffer reads it (queueDelay). The source gets 15
+    // buffers of 20 ms 300 samples into the first captured frame and plays them at once, then one
+    // more 700 samples into each frame, when the capture holds 700 samples of it: it holds 15 of
+    // them then, one short of the 16 the backend lets it have, and none is dropped. At 6 s the
+    // device skips 100 ms of what it holds, and the next reading of the queue shows it: what the
+    // device held plays 100 ms earlier than its sound stood, and its echo has to go all the same.
+    const int samples = 9 * rate;
+    const int firstAt = 300;
+    const int nextAt = 700;
+    const int skipAt = 6 * rate;
+    const int skip = rate / 10;
+    const size_t limit = 16;
+    const std::vector<double> far = speech(samples + 16 * frame, 197, 4000);
+
+    // What playAudioBuffer reads before it queues a buffer.
+    struct Reading
+    {
+        int index;
+        int buffer;
+        int held;
+        int processed;
+        int offset;
+        int heard;
+    };
+    std::vector<Reading> readings;
+    std::deque<int> device;
+    int donePlaying = 0;
+    int playedOfFirst = 0;
+    bool started = false;
+    int given = 0;
+    int dropped = 0;
+    int mostProcessed = 0;
+    std::vector<double> played(static_cast<size_t>(samples), 0.0);
+    for (int s = 0; s < samples; ++s) {
+        const int heard = s % frame;
+        const int index = s / frame;
+        if (heard == (index == 0 ? firstAt : nextAt)) {
+            for (int n = index == 0 ? 15 : 1; n > 0; --n, ++given) {
+                if (donePlaying == 0 && device.size() >= limit) {
+                    ++dropped;
+                    continue;
+                }
+                const bool playing = static_cast<size_t>(donePlaying) < device.size();
+                readings.push_back(Reading{index, given, static_cast<int>(device.size()), donePlaying,
+                                           playing ? playedOfFirst : 0, heard});
+                mostProcessed = std::max(mostProcessed, donePlaying);
+                device.erase(device.begin(), device.begin() + donePlaying);
+                donePlaying = 0;
+                device.push_back(given);
+                started = true;
+            }
+        }
+        if (s == skipAt) {
+            for (int n = 0; n < skip && static_cast<size_t>(donePlaying) < device.size(); ++n) {
+                if (++playedOfFirst == frame) {
+                    playedOfFirst = 0;
+                    ++donePlaying;
+                }
+            }
+        }
+        if (!started || static_cast<size_t>(donePlaying) >= device.size()) {
+            continue;
+        }
+        const int buffer = device[static_cast<size_t>(donePlaying)];
+        played[static_cast<size_t>(s)] = far[static_cast<size_t>(buffer * frame + playedOfFirst)];
+        if (++playedOfFirst == frame) {
+            playedOfFirst = 0;
+            ++donePlaying;
+        }
+    }
+    const std::vector<double> mic =
+        microphone(roomEcho(played, 60, 0.5), std::vector<double>(played.size(), 0.0));
+
+    EchoCanceller canceller(rate, frame, tailMs);
+    std::deque<int> queued;
+    size_t next = 0;
+    const std::vector<double> out =
+        cancel(canceller, mic, 2, [&canceller, &far, &readings, &queued, &next](int index) {
+            for (; next < readings.size() && readings[next].index == index; ++next) {
+                const Reading& reading = readings[next];
+                const int64_t delay =
+                    EchoCanceller::queueDelay(queued, reading.held, reading.processed,
+                                              reading.offset, reading.heard, rate, rate);
+                const std::vector<int16_t> buffer = pcm(far, reading.buffer * frame, frame);
+                canceller.playback(1, buffer.data(), frame, 1, rate, delay);
+                queued.push_back(frame);
+            }
+        });
+    // What the device held after it went on, while it plays.
+    const int from = skipAt + rate / 50;
+    const int to = skipAt + rate * 9 / 50;
+    const double before = decibels(power(mic, skipAt - 2 * rate, skipAt) / power(out, skipAt - 2 * rate, skipAt));
+    const double held = decibels(power(mic, from, to) / power(out, from, to));
+    const double after = decibels(power(mic, skipAt + rate / 2, skipAt + 3 * rate / 2)
+                                  / power(out, skipAt + rate / 2, skipAt + 3 * rate / 2));
+    qInfo("%d buffers dropped, at most %d played between two readings; echo down %s dB before, %s dB "
+          "while what the device held plays, %s dB later",
+          dropped, mostProcessed, qPrintable(measured(before)), qPrintable(measured(held)),
+          qPrintable(measured(after)));
+    QCOMPARE(dropped, 0);
+    QVERIFY2(mostProcessed > 5, qPrintable(QString::number(mostProcessed)));
+    QVERIFY2(held > 15, qPrintable(measured(held)));
+    QVERIFY2(after > 20, qPrintable(measured(after)));
+}
+
+void TestEchoCanceller::aStereoMicrophoneIsMixedDown()
+{
+    // KHANDAQ (review of #240, 29.11.2026): the two channels of a stereo microphone hear the room
+    // each in their own way. The canceller takes the echo out of their mix, as out of a mono
+    // microphone that heard the mix, and gives out the same on both.
+    const int samples = 8 * rate;
+    const std::vector<double> far = speech(samples, 81, 4000);
+    const std::vector<double> silence(far.size(), 0.0);
+    const std::vector<double> left = microphone(roomEcho(far, 60, 0.5), silence);
+    const std::vector<double> right = microphone(roomEcho(far, 75, 0.3), silence);
+
+    EchoCanceller stereo(rate, frame, tailMs);
+    EchoCanceller mono(rate, frame, tailMs);
+    std::vector<int16_t> both(static_cast<size_t>(frame) * 2);
+    std::vector<int16_t> mixed(static_cast<size_t>(frame));
+    std::vector<double> mixedIn(far.size(), 0.0);
+    std::vector<double> out(far.size(), 0.0);
+    int differ = 0;
+    bool alike = true;
+    bool asMono = true;
+    for (int index = 0; index < samples / frame; ++index) {
+        const std::vector<int16_t> buffer = pcm(far, index * frame, frame);
+        stereo.playback(1, buffer.data(), frame, 1, rate, 0);
+        mono.playback(1, buffer.data(), frame, 1, rate, 0);
+        for (int i = 0; i < frame; ++i) {
+            const size_t at = static_cast<size_t>(index * frame + i);
+            const int16_t l = pcm(left[at]);
+            const int16_t r = pcm(right[at]);
+            differ += l != r ? 1 : 0;
+            both[2 * static_cast<size_t>(i)] = l;
+            both[2 * static_cast<size_t>(i) + 1] = r;
+            // Their mean, rounded toward zero, as the canceller mixes them.
+            mixed[static_cast<size_t>(i)] = static_cast<int16_t>((static_cast<int32_t>(l) + r) / 2);
+            mixedIn[at] = mixed[static_cast<size_t>(i)];
+        }
+        stereo.capture(both.data(), 2);
+        mono.capture(mixed.data(), 1);
+        for (int i = 0; i < frame; ++i) {
+            const size_t first = 2 * static_cast<size_t>(i);
+            alike = alike && both[first] == both[first + 1];
+            asMono = asMono && both[first] == mixed[static_cast<size_t>(i)];
+            // A frame earlier, where the microphone stands (cancel).
+            const int at = index * frame + i - frame;
+            if (at >= 0) {
+                out[static_cast<size_t>(at)] = both[first];
+            }
+        }
+    }
+    QVERIFY2(differ > samples / 2, qPrintable(QString::number(differ)));
+    QVERIFY(alike);
+    QVERIFY(asMono);
+    const int end = samples - frame;
+    const double echoDown = decibels(power(mixedIn, 4 * rate, end) / power(out, 4 * rate, end));
+    qInfo("the channels differ in %d of %d samples; echo down %s dB from their mix", differ, samples,
+          qPrintable(measured(echoDown)));
+    QVERIFY2(echoDown > 20, qPrintable(measured(echoDown)));
 }
 
 QTEST_GUILESS_MAIN(TestEchoCanceller)

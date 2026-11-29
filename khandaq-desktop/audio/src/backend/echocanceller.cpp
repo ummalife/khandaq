@@ -210,6 +210,21 @@ void EchoCanceller::playback(unsigned source, const int16_t* data, int frames, u
     state.writeAt += count;
 }
 
+int64_t EchoCanceller::queueDelay(std::deque<int>& queued, int held, int processed, int offset,
+                                  int heard, int sourceRate, int captureRate)
+{
+    const size_t waiting = static_cast<size_t>(std::max(0, held - std::max(0, processed)));
+    while (queued.size() > waiting) {
+        queued.pop_front();
+    }
+    int64_t ahead = 0;
+    for (const int frames : queued) {
+        ahead += std::max(0, frames);
+    }
+    ahead = std::max<int64_t>(0, ahead - std::max(0, offset));
+    return std::max(0, heard) + ahead * std::max(0, captureRate) / std::max(1, sourceRate);
+}
+
 void EchoCanceller::forget(unsigned source)
 {
     sources.erase(source);

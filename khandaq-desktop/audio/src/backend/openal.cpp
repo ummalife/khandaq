@@ -577,19 +577,19 @@ void OpenAL::playAudioBuffer(uint sourceId, const int16_t* data, int samples, un
     // KHANDAQ (parity 28.11.2026, calls #240): the buffer of a call plays after what its source still
     // has queued, and the microphone hears it then: the echo canceller learns from it there.
     const auto call = callSources.find(sourceId);
-    int64_t ahead = 0;
+    int64_t delay = 0;
     if (call != callSources.end()) {
-        std::deque<int>& pending = call->second;
-        for (ALint i = 0; i < processed && !pending.empty(); ++i) {
-            pending.pop_front();
-        }
         ALint offset = 0;
         alGetSourcei(sourceId, AL_SAMPLE_OFFSET, &offset);
-        for (const int frames : pending) {
-            ahead += frames;
+        // The microphone has heard the samples it holds since the frame it gives next.
+        ALint heard = 0;
+        if (alInDev) {
+            alcGetIntegerv(alInDev, ALC_CAPTURE_SAMPLES, 1, &heard);
         }
-        ahead = std::max<int64_t>(0, ahead - offset);
         alGetError();
+        // KHANDAQ (review of #240, 29.11.2026): counted out of OpenAL, where a test reaches it.
+        delay = EchoCanceller::queueDelay(call->second, queued, processed, offset, heard, sampleRate,
+                                          static_cast<int>(AUDIO_SAMPLE_RATE));
     }
 
     alBufferData(bufids[0], (channels == 1) ? AL_FORMAT_MONO16 : AL_FORMAT_STEREO16, data,
@@ -599,13 +599,6 @@ void OpenAL::playAudioBuffer(uint sourceId, const int16_t* data, int samples, un
     if (call != callSources.end() && alGetError() == AL_NO_ERROR) {
         call->second.push_back(samples);
         if (echoCancellation && echoCanceller) {
-            // The microphone has heard the samples it holds since the frame it gives next.
-            ALint heard = 0;
-            if (alInDev) {
-                alcGetIntegerv(alInDev, ALC_CAPTURE_SAMPLES, 1, &heard);
-            }
-            const int64_t delay =
-                heard + ahead * static_cast<int64_t>(AUDIO_SAMPLE_RATE) / std::max(1, sampleRate);
             echoCanceller->playback(sourceId, data, samples, channels, sampleRate, delay);
         }
     }

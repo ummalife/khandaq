@@ -20,6 +20,7 @@
 #pragma once
 
 #include <cstdint>
+#include <deque>
 #include <map>
 #include <memory>
 #include <vector>
@@ -82,6 +83,22 @@ public:
     void capture(int16_t* data, unsigned channels);
     /** Forgets the echo it learnt, the sources and the sound they had to play. */
     void reset();
+
+    /**
+     * KHANDAQ (review of #240, 29.11.2026): the delay of playback (see playback) of a buffer that an
+     * OpenAL source of a call queues now, from what the backend reads of the source and of the
+     * capture. queued: the frames of each buffer the source queued before, at sourceRate, the
+     * oldest first. held: the buffers OpenAL holds (AL_BUFFERS_QUEUED, at most the 16 of the
+     * backend); processed: those of them that played, the first (AL_BUFFERS_PROCESSED); offset: the
+     * frames OpenAL played of the first that did not (AL_SAMPLE_OFFSET, read once the played ones
+     * are taken out); heard: the samples the capture holds from where the next captured frame
+     * starts (ALC_CAPTURE_SAMPLES). The buffer plays after what the source has still to play, and
+     * the microphone hears what plays now heard samples after that start. queued then keeps the
+     * buffers that did not play, the newest, as many as OpenAL holds: a queue that ran dry plays the
+     * buffer at once, and a count that missed a buffer, or kept one OpenAL took back, is right again.
+     */
+    static int64_t queueDelay(std::deque<int>& queued, int held, int processed, int offset,
+                              int heard, int sourceRate, int captureRate);
 
 private:
     struct EchoDeleter

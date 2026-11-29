@@ -568,6 +568,21 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
               progress:(void (^)(float))progressBlock
             completion:(void (^)(BOOL, NSError *))completion
 {
+    [self sendFileAtPath:filePath
+             groupNumber:groupNumber
+                msgIdHex:msgIdHex
+                 offered:nil
+                progress:progressBlock
+              completion:completion];
+}
+
+- (void)sendFileAtPath:(NSString *)filePath
+           groupNumber:(uint32_t)groupNumber
+              msgIdHex:(NSString *)msgIdHex
+               offered:(void (^)(void))offeredBlock
+              progress:(void (^)(float))progressBlock
+            completion:(void (^)(BOOL, NSError *))completion
+{
     NSParameterAssert(filePath);
     NSParameterAssert(msgIdHex);
 
@@ -576,6 +591,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         BOOL success = [self sendFileAtPathOnWorker:filePath
                                         groupNumber:groupNumber
                                            msgIdHex:msgIdHex
+                                            offered:offeredBlock
                                            progress:progressBlock
                                               error:&error];
 
@@ -592,6 +608,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 - (BOOL)sendFileAtPathOnWorker:(NSString *)filePath
                    groupNumber:(uint32_t)groupNumber
                       msgIdHex:(NSString *)msgIdHex
+                       offered:(void (^)(void))offeredBlock
                       progress:(void (^)(float))progressBlock
                          error:(NSError **)error
 {
@@ -624,6 +641,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                      msgId:msgId
                                   fileSize:fileSize
                                   fileName:[filePath lastPathComponent]
+                                   offered:offeredBlock
                                   progress:progressBlock
                                      error:error];
     }
@@ -640,6 +658,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                   msgIdHex:msgIdHex
                                   fileSize:fileSize
                                   fileName:[filePath lastPathComponent]
+                                   offered:offeredBlock
                                      error:error];
 
     if (sent && progressBlock) {
@@ -657,6 +676,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                     msgIdHex:(NSString *)msgIdHex
                     fileSize:(uint64_t)fileSize
                     fileName:(NSString *)fileName
+                     offered:(void (^)(void))offeredBlock
                        error:(NSError **)error
 {
     NSData *fileData = [NSData dataWithContentsOfFile:filePath options:NSDataReadingMappedIfSafe error:error];
@@ -687,6 +707,9 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     if (offerSent) {
         offerSent(groupNumber, msgIdHex, fileName);
     }
+    if (offeredBlock) {
+        dispatch_async(dispatch_get_main_queue(), offeredBlock);
+    }
     return YES;
 }
 
@@ -695,6 +718,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                         msgId:(NSData *)msgId
                      fileSize:(uint64_t)fileSize
                      fileName:(NSString *)fileName
+                      offered:(void (^)(void))offeredBlock
                      progress:(void (^)(float))progressBlock
                         error:(NSError **)error
 {
@@ -724,6 +748,11 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     void (^offerSent)(uint32_t, NSString *, NSString *) = self.offerSentBlock;
     if (offerSent) {
         offerSent(groupNumber, msgIdHex, fileName);
+    }
+    // KHANDAQ (inbox #77): before the chunks, which take long over a relay; a text sent from it is what the members
+    // get right after the offer.
+    if (offeredBlock) {
+        dispatch_async(dispatch_get_main_queue(), offeredBlock);
     }
 
     NSFileHandle *handle = [NSFileHandle fileHandleForReadingAtPath:filePath];

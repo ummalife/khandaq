@@ -483,7 +483,7 @@
     <string name="air_group_settings_detail">Ваше имя в группе, тема, кто входит и кто пишет</string>
     <string name="air_group_settings_detail_name">Ваше имя в группе, название, кто входит и кто пишет</string>
     <string name="air_group_nobody_found">Никого с таким именем</string>
-    <string name="air_group_who_gets_now_note_format">В сети сейчас %1$d из %2$d. Остальные получат сообщения, когда появятся.</string>
+    <string name="air_group_who_gets_now_note_format">В сети сейчас %1$d из %2$d, не считая вас. Остальные получат сообщения, когда появятся.</string>
     <string name="air_group_key_copied">Ключ группы скопирован</string>
     <string name="air_group_clear_history">Очистить историю</string>
     <string name="air_group_clear_history_title">Очистить историю группы?</string>

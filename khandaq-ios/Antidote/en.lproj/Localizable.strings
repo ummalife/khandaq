@@ -1081,7 +1081,7 @@
 "air_group_dossier_original_name_format" = "Originally “%@”";
 "air_group_your_role" = "Your role";
 "air_group_who_gets_now" = "Who gets a message now";
-"air_group_who_gets_now_note_format" = "Online now: %1$d of %2$d. The others get messages when they come online.";
+"air_group_who_gets_now_note_format" = "Online now: %1$d of %2$d, not counting you. The others get messages when they come online.";
 "air_group_members" = "Members";
 "air_group_search_members" = "Find a member";
 "air_group_nobody_found" = "Nobody with that name";

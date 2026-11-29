@@ -1070,7 +1070,7 @@
 "air_group_dossier_original_name_format" = "原名“%@”";
 "air_group_your_role" = "你的角色";
 "air_group_who_gets_now" = "谁会立即收到消息";
-"air_group_who_gets_now_note_format" = "当前在线 %1$d 人（共 %2$d 人），其他人上线后会收到消息。";
+"air_group_who_gets_now_note_format" = "当前在线 %1$d 人（除你之外共 %2$d 人），其他人上线后会收到消息。";
 "air_group_members" = "成员";
 "air_group_search_members" = "查找成员";
 "air_group_nobody_found" = "没有这个名字的成员";

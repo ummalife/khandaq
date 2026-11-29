@@ -399,7 +399,7 @@ const Source sources[] = {
     {Text::GroupSelfNameNote, QT_TRANSLATE_NOOP3("Air", "Members of this group see it. Your profile name stays as it is.", "group dossier: under the field of our name in the group")},
     {Text::GroupYourRole, QT_TRANSLATE_NOOP3("Air", "Your role", "group dossier section")},
     {Text::GroupWhoGetsNow, QT_TRANSLATE_NOOP3("Air", "Who gets a message now", "group dossier section")},
-    {Text::GroupWhoGetsNowNote, QT_TRANSLATE_NOOP3("Air", "Online now: %1 of %2. The others get messages when they come online.", "group dossier: %1 online of %2 others")},
+    {Text::GroupWhoGetsNowNote, QT_TRANSLATE_NOOP3("Air", "Online now: %1 of %2, not counting you. The others get messages when they come online.", "group dossier: %1 online of %2 others")},
     {Text::GroupMembers, QT_TRANSLATE_NOOP3("Air", "Members", "group dossier section")},
     {Text::GroupSearchMembers, QT_TRANSLATE_NOOP3("Air", "Find a member", "placeholder of the member search")},
     {Text::GroupNobodyFound, QT_TRANSLATE_NOOP3("Air", "Nobody with that name", "member search found nobody")},

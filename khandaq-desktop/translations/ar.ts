@@ -1913,9 +1913,9 @@
         <translation>من يستلم الرسالة الآن</translation>
     </message>
     <message>
-        <source>Online now: %1 of %2. The others get messages when they come online.</source>
+        <source>Online now: %1 of %2, not counting you. The others get messages when they come online.</source>
         <comment>group dossier: %1 online of %2 others</comment>
-        <translation>متصلون الآن: %1 من %2. يستلم الباقون الرسائل عند اتصالهم.</translation>
+        <translation>متصلون الآن: %1 من %2 دون احتسابك. يستلم الباقون الرسائل عند اتصالهم.</translation>
     </message>
     <message>
         <source>Members</source>

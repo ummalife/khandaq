@@ -1877,9 +1877,9 @@
         <translation>Кто получит сообщение сейчас</translation>
     </message>
     <message>
-        <source>Online now: %1 of %2. The others get messages when they come online.</source>
+        <source>Online now: %1 of %2, not counting you. The others get messages when they come online.</source>
         <comment>group dossier: %1 online of %2 others</comment>
-        <translation>В сети сейчас %1 из %2. Остальные получат сообщения, когда появятся.</translation>
+        <translation>В сети сейчас %1 из %2, не считая вас. Остальные получат сообщения, когда появятся.</translation>
     </message>
     <message>
         <source>Members</source>

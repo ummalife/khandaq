@@ -444,7 +444,7 @@
     <string name="air_group_settings_detail">你在群组中的名字、主题、谁能加入、谁能发言</string>
     <string name="air_group_settings_detail_name">你在群组中的名字、群组名称、谁能加入、谁能发言</string>
     <string name="air_group_nobody_found">没有这个名字的成员</string>
-    <string name="air_group_who_gets_now_note_format">当前在线 %1$d 人（共 %2$d 人），其他人上线后会收到消息。</string>
+    <string name="air_group_who_gets_now_note_format">当前在线 %1$d 人（除你之外共 %2$d 人），其他人上线后会收到消息。</string>
     <string name="air_group_key_copied">群组密钥已复制</string>
     <string name="air_group_clear_history">清空历史</string>
     <string name="air_group_clear_history_title">清空此群组的历史？</string>

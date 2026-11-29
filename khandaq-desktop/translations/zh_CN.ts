@@ -1853,9 +1853,9 @@
         <translation>谁会立即收到消息</translation>
     </message>
     <message>
-        <source>Online now: %1 of %2. The others get messages when they come online.</source>
+        <source>Online now: %1 of %2, not counting you. The others get messages when they come online.</source>
         <comment>group dossier: %1 online of %2 others</comment>
-        <translation>当前在线 %1 人（共 %2 人），其他人上线后会收到消息。</translation>
+        <translation>当前在线 %1 人（除你之外共 %2 人），其他人上线后会收到消息。</translation>
     </message>
     <message>
         <source>Members</source>

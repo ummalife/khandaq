@@ -721,6 +721,91 @@ class AirGroupModelTests: XCTestCase {
         XCTAssertEqual(view(in: opened, "air.group.dossier.search")?.isHidden, true, "19 members have no search")
     }
 
+    // MARK: - The list of the members while you search
+
+    /// Inbox #52: you search the members with the keyboard open and scroll down the list; a member comes online and
+    /// another goes offline, a third joins above the rows on the screen, the group's connection is told again. The rows
+    /// stay the same rows, the search field keeps the keyboard, and the rows on the screen stay where they were: the
+    /// list was made again on every update, and the screen went back up to the field.
+    func testAnUpdateOfTheMembersKeepsTheListWhereYouScrolledIt() throws {
+        let groups = OCTSubmanagerGroupsMock()
+        let world = try dossierWorld(privacy: .public, role: .user, groups: groups)
+        for number in 1...30 {
+            try addMember(number, to: world)
+        }
+        var online = Set((1...30).filter { $0 % 2 == 0 }.map { Int32($0) })
+        groups.onlinePeers[DossierWorld.groupNumber] = online
+        let host = try KeyWindowHost(world.dossier)
+        defer {
+            host.close()
+        }
+        let dossier = world.dossier
+        let field = try XCTUnwrap(view(in: dossier, "air.group.dossier.search") as? AirSearchField)
+        scrollDownTheList(of: dossier, searchingWith: field, in: host.window)
+
+        let before = memberRowsByName(dossier)
+        let watched = try XCTUnwrap(before.values
+            .filter { onScreen($0, of: dossier) && !["Member 01", "Member 30"].contains($0.member.name) }
+            .min { screenTop($0, of: dossier) < screenTop($1, of: dossier) }, "no row on the screen")
+        let top = screenTop(watched, of: dossier)
+
+        online.insert(1)
+        online.remove(30)
+        groups.onlinePeers[DossierWorld.groupNumber] = online
+        postPeersUpdated(world)
+        spin(1)
+        XCTAssertEqual(screenTop(watched, of: dossier), top, accuracy: 0.5, "a change of presence moved the rows on the screen")
+
+        try addMember(31, name: "Aaron", to: world)
+        online.insert(31)
+        groups.onlinePeers[DossierWorld.groupNumber] = online
+        postPeersUpdated(world)
+        spin(1)
+        XCTAssertEqual(screenTop(watched, of: dossier), top, accuracy: 0.5, "a member who joined moved the rows on the screen")
+
+        let chatKey: String = world.chat.uniqueIdentifier
+        NotificationCenter.default.post(name: .octGroupConnectionStatusChange, object: nil,
+                                        userInfo: [kOCTGroupConnectionStatusChangeChatUniqueIdentifierKey: chatKey])
+        spin(0.5)
+        XCTAssertEqual(screenTop(watched, of: dossier), top, accuracy: 0.5)
+
+        let after = memberRowsByName(dossier)
+        XCTAssertEqual(after.count, before.count + 1)
+        for (name, row) in before {
+            XCTAssertTrue(after[name] === row, "the row of \(name) was made again")
+        }
+        XCTAssertEqual(after["Member 01"]?.member.isOnline, true)
+        XCTAssertEqual(after["Member 30"]?.member.isOnline, false)
+        XCTAssertTrue(field.textField.isFirstResponder, "the search field lost the keyboard")
+        XCTAssertFalse(onScreen(field, of: dossier), "the screen went back up to the search field")
+    }
+
+    /// Inbox #52: UIKit tells of the same keyboard again while you have scrolled the list away from the search field;
+    /// the screen stays where you scrolled it. A keyboard that grows over the field still brings the field out.
+    func testTheSameKeyboardToldAgainLeavesTheListWhereYouScrolledIt() throws {
+        let groups = OCTSubmanagerGroupsMock()
+        let world = try dossierWorld(privacy: .public, role: .user, groups: groups)
+        for number in 1...30 {
+            try addMember(number, to: world)
+        }
+        let host = try KeyWindowHost(world.dossier)
+        defer {
+            host.close()
+        }
+        let dossier = world.dossier
+        let field = try XCTUnwrap(view(in: dossier, "air.group.dossier.search") as? AirSearchField)
+        scrollDownTheList(of: dossier, searchingWith: field, in: host.window)
+        let offset = dossier.scroll.contentOffset.y
+
+        postKeyboard(height: KeyWindowHost.keyboardHeight, in: host.window)
+        spin(1)
+        XCTAssertEqual(dossier.scroll.contentOffset.y, offset, accuracy: 0.5, "the same keyboard took the screen back to the field")
+
+        postKeyboard(height: KeyWindowHost.keyboardHeight + 60, in: host.window)
+        spin(1)
+        XCTAssertTrue(onScreen(field, of: dossier), "a keyboard that grew left the field under it")
+    }
+
     // MARK: - Field and transcript
 
     func testCounterShowsTheLastTenthOfAGroupMessage() {
@@ -1475,6 +1560,76 @@ private extension AirGroupModelTests {
         runMainQueue()
     }
 
+    /// The search field takes the keyboard and the list is scrolled down, well past the field, as you look through it:
+    /// Member 13 at the top of the screen.
+    func scrollDownTheList(of dossier: AirGroupDossierController, searchingWith field: AirSearchField, in window: UIWindow) {
+        var told = Date()
+        let observer = NotificationCenter.default.addObserver(forName: .UIKeyboardWillChangeFrame, object: nil, queue: .main) { _ in
+            told = Date()
+        }
+        defer {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        XCTAssertTrue(field.textField.becomeFirstResponder())
+        // The simulator's own keyboard, should it have one, is up once nothing is told of it for a second; then one
+        // taller than it, as UIKit tells of a keyboard.
+        let settled = expectation(description: "the keyboard settled")
+        pollUntil({ Date().timeIntervalSince(told) > 1 }) {
+            settled.fulfill()
+        }
+        wait(for: [settled], timeout: 15)
+        postKeyboard(height: KeyWindowHost.keyboardHeight, in: window)
+        spin(1)
+        let scroll = dossier.scroll
+        dossier.view.layoutIfNeeded()
+        guard let row = memberRowsByName(dossier)["Member 13"] else {
+            XCTFail("no row of Member 13")
+            return
+        }
+        let top = row.convert(row.bounds, to: scroll).minY
+        scroll.setContentOffset(CGPoint(x: 0, y: top - scroll.adjustedContentInset.top), animated: false)
+        dossier.view.layoutIfNeeded()
+        XCTAssertFalse(onScreen(field, of: dossier), "the list is too short to scroll past the field")
+        XCTAssertTrue(onScreen(row, of: dossier))
+    }
+
+    /// As UIKit tells of a keyboard `height` points tall at the foot of the window.
+    func postKeyboard(height: CGFloat, in window: UIWindow) {
+        let frame = CGRect(x: 0, y: window.bounds.maxY - height, width: window.bounds.width, height: height)
+        NotificationCenter.default.post(name: .UIKeyboardWillChangeFrame, object: nil,
+                                        userInfo: [UIKeyboardFrameEndUserInfoKey: NSValue(cgRect: frame)])
+    }
+
+    /// Lets the main loop run for `seconds`: the keyboard, the animations.
+    func spin(_ seconds: TimeInterval) {
+        let done = expectation(description: "\(seconds) seconds passed")
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
+            done.fulfill()
+        }
+        wait(for: [done], timeout: seconds + 10)
+    }
+
+    /// The rows of the members on the dossier, by name.
+    func memberRowsByName(_ dossier: AirGroupDossierController) -> [String: AirGroupMemberRow] {
+        var rows: [String: AirGroupMemberRow] = [:]
+        for row in subviews(of: dossier.view).compactMap({ $0 as? AirGroupMemberRow }) {
+            rows[row.member.name] = row
+        }
+        return rows
+    }
+
+    /// Where a view stands on the screen of the dossier.
+    func screenTop(_ view: UIView, of dossier: AirGroupDossierController) -> CGFloat {
+        return view.convert(view.bounds, to: dossier.view).minY
+    }
+
+    /// Whether any of a view is on the screen of the dossier, between the bar and the keyboard.
+    func onScreen(_ view: UIView, of dossier: AirGroupDossierController) -> Bool {
+        let frame = view.convert(view.bounds, to: dossier.view)
+        let inset = dossier.scroll.adjustedContentInset
+        return frame.maxY > inset.top && frame.minY < dossier.scroll.bounds.height - inset.bottom
+    }
+
     func appClass<T>(_ name: String, as type: T.Type) throws -> T {
         let cls: AnyClass = try XCTUnwrap(NSClassFromString(name), "no class \(name)")
         return unsafeBitCast(cls, to: type)
@@ -1615,6 +1770,33 @@ private struct DossierWorld {
     let realmManager: OCTRealmManager
     let chat: OCTChat
     let dossier: AirGroupDossierController
+}
+
+/// A screen in a navigation stack in a key window of the app's scene, as the app shows it; the keyboard it brings up
+/// goes with it, and the window that was key before is key again.
+private final class KeyWindowHost {
+    /// A keyboard taller than the simulator's own.
+    static let keyboardHeight: CGFloat = 420
+
+    let window: UIWindow
+    private let previousKey: UIWindow?
+
+    init(_ controller: UIViewController) throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                  "the app has no scene")
+        previousKey = scene.windows.first { $0.isKeyWindow }
+        window = UIWindow(windowScene: scene)
+        window.frame = scene.coordinateSpace.bounds
+        window.rootViewController = UINavigationController(rootViewController: controller)
+        window.makeKeyAndVisible()
+        window.layoutIfNeeded()
+    }
+
+    func close() {
+        window.endEditing(true)
+        window.isHidden = true
+        previousKey?.makeKey()
+    }
 }
 
 /// Rows of plain cells, for what a table does with its rows whatever they hold.

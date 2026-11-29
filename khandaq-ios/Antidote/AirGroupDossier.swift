@@ -32,6 +32,11 @@ final class AirGroupDossierController: AirScrollController {
     private let muteSwitch = UISwitch()
     private let muteNote = AirKit.note("")
     private var memberRows: [AirGroupMemberRow] = []
+    /// The rows of the members on their plate, kept from one update of the members to the next (inbox #52).
+    private let memberList = UIStackView()
+    private let memberPlate = UIView()
+    /// The animation that moves the rows to their places after an update of the members.
+    private var memberAnimator: UIViewPropertyAnimator?
     /// Who can join as the key section was last built for, and the watch on the stored privacy that
     /// rebuilds it once that changes.
     private var shownPrivacy: AirGroupPrivacy?
@@ -83,6 +88,16 @@ final class AirGroupDossierController: AirScrollController {
         view.accessibilityIdentifier = "air.group.dossier"
         membersHolder.axis = .vertical
         membersHolder.spacing = KQSpace.x8
+        memberList.axis = .vertical
+        memberPlate.backgroundColor = KQColor.surface
+        memberPlate.layer.cornerRadius = KQRadius.card
+        memberPlate.clipsToBounds = true
+        memberPlate.isHidden = true
+        memberPlate.addSubview(memberList)
+        memberList.snp.makeConstraints {
+            $0.edges.equalToSuperview()
+        }
+        membersHolder.addArrangedSubview(memberPlate)
         muteSwitch.onTintColor = KQColor.switchOn
         muteSwitch.accessibilityIdentifier = "air.group.dossier.mute"
         muteSwitch.accessibilityLabel = String(localized: "air_dossier_mute")
@@ -294,96 +309,215 @@ final class AirGroupDossierController: AirScrollController {
         guard isViewLoaded, !chat.isInvalidated else {
             return
         }
+        // KHANDAQ (inbox #52, 29.11.2026): an update of the members changes the rows in place, adds and takes away only
+        // the rows of the members who came and went, and keeps the list where you scrolled it. Every update made all the
+        // rows again, every few seconds in a big group, and while you scrolled the list with the keyboard open the screen
+        // went back up to the search field.
+        let onScreen = view.window != nil
+        if onScreen {
+            view.layoutIfNeeded()
+        }
         members = loadMembers()
-        countsLabel?.text = reach.headerText
+        let shown = AirGroupRoster.filtered(members, query: query)
+        let now = Date().timeIntervalSince1970
+        let reachNow = reach
+        let place = onScreen ? memberListPlace(keeping: shown) : nil
+
+        // FLIP: where each member's row stood on the screen, so after a change of role it moves to the place of its new
+        // role (a row made anew for a member, once their row opens or no longer does, moves from where the old one stood).
+        if let animator = memberAnimator, animator.state == .active {
+            animator.stopAnimation(true)
+        }
+        memberAnimator = nil
+        let moves = animated && !UIAccessibilityIsReduceMotionEnabled() && onScreen
+        var before: [String: CGFloat] = [:]
+        if moves {
+            for row in memberRows {
+                before[row.member.identity] = row.convert(row.bounds, to: view).minY
+            }
+        }
+        for row in memberRows {
+            row.transform = .identity
+            row.alpha = 1
+        }
+
+        let header = reachNow.headerText
+        if let counts = countsLabel, counts.text != header {
+            counts.text = header
+        }
         // KHANDAQ (inbox #55, 29.11.2026): every member counts, the ones offline too, and the field stays once offered;
         // it is shown or hidden only when that changes.
         offersSearch = AirGroupRoster.offersSearch(memberCount: members.count, offeredBefore: offersSearch)
         if let search = search, search.isHidden == offersSearch {
             search.isHidden = !offersSearch
         }
-        let shown = AirGroupRoster.filtered(members, query: query)
-        let now = Date().timeIntervalSince1970
-        let reachNow = reach
-
-        // FLIP: where each row stood, so after a change of role it moves to the place of its new role.
-        let moves = animated && !UIAccessibilityIsReduceMotionEnabled() && view.window != nil
-        var before: [String: CGFloat] = [:]
-        if moves {
-            view.layoutIfNeeded()
-            for row in memberRows {
-                before[row.member.identity] = row.convert(row.bounds, to: membersHolder).minY
-            }
-        }
-
-        let rebuild = {
-            self.membersHolder.arrangedSubviews.forEach { $0.removeFromSuperview() }
-            self.memberRows = shown.map { self.makeMemberRow($0, now: now) }
-            if !self.memberRows.isEmpty {
-                let list = AirKit.column(self.memberRows, spacing: 0)
-                let plate = UIView()
-                plate.backgroundColor = KQColor.surface
-                plate.layer.cornerRadius = KQRadius.card
-                plate.clipsToBounds = true
-                plate.addSubview(list)
-                list.snp.makeConstraints {
-                    $0.edges.equalToSuperview()
-                }
-                self.membersHolder.addArrangedSubview(plate)
-            }
-        }
-
-        if moves && !before.isEmpty {
-            rebuild()
-            view.layoutIfNeeded()
-            for row in memberRows {
-                if let old = before[row.member.identity] {
-                    let offset = old - row.convert(row.bounds, to: membersHolder).minY
-                    if abs(offset) > 0.5 {
-                        row.superview?.bringSubview(toFront: row)
-                        row.transform = CGAffineTransform(translationX: 0, y: offset)
-                    }
-                }
-                else {
-                    row.alpha = 0
-                }
-            }
-            let rows = memberRows
-            let animator = UIViewPropertyAnimator(duration: KQMotion.layout, timingParameters: KQMotion.easeStandard)
-            animator.addAnimations {
-                rows.forEach {
-                    $0.transform = .identity
-                    $0.alpha = 1
-                }
-            }
-            animator.startAnimation()
-        }
-        else if animated && view.window != nil {
-            // Reduce Motion, or nothing to move from: no travel, a short cross-fade.
-            UIView.transition(with: membersHolder, duration: KQMotion.duration(KQMotion.state), options: [.transitionCrossDissolve, .allowUserInteraction], animations: rebuild, completion: nil)
-        }
-        else {
-            rebuild()
-        }
-
+        let note: String?
         if shown.isEmpty {
-            membersNote.text = String(localized: "air_group_nobody_found")
+            note = String(localized: "air_group_nobody_found")
         }
         else if composeRight == .write {
-            membersNote.text = reachNow.connected && reachNow.recipients > 0
+            note = reachNow.connected && reachNow.recipients > 0
                 ? String(localized: "air_group_who_gets_now_note_format", reachNow.online, reachNow.recipients)
                 : reachNow.hint.text
         }
         else {
-            membersNote.text = nil
+            note = nil
         }
-        membersNote.isHidden = (membersNote.text ?? "").isEmpty
+        if membersNote.text != note {
+            membersNote.text = note
+        }
+        let noteHidden = (note ?? "").isEmpty
+        if membersNote.isHidden != noteHidden {
+            membersNote.isHidden = noteHidden
+        }
+
+        if animated && onScreen && (!moves || before.isEmpty) {
+            // Reduce Motion, or nothing to move from: no travel, a short cross-fade.
+            UIView.transition(with: membersHolder,
+                              duration: KQMotion.duration(KQMotion.state),
+                              options: [.transitionCrossDissolve, .allowUserInteraction],
+                              animations: { self.updateMemberRows(shown, now: now) },
+                              completion: nil)
+        }
+        else {
+            updateMemberRows(shown, now: now)
+        }
+        guard let place = place else {
+            return
+        }
+        view.layoutIfNeeded()
+        keep(place)
+
+        guard moves && !before.isEmpty else {
+            return
+        }
+        var moving: [AirGroupMemberRow] = []
+        for row in memberRows {
+            if let old = before[row.member.identity] {
+                let offset = old - row.convert(row.bounds, to: view).minY
+                if abs(offset) > 0.5 {
+                    row.superview?.bringSubview(toFront: row)
+                    row.transform = CGAffineTransform(translationX: 0, y: offset)
+                    moving.append(row)
+                }
+            }
+            else {
+                row.alpha = 0
+                moving.append(row)
+            }
+        }
+        guard !moving.isEmpty else {
+            return
+        }
+        let animator = UIViewPropertyAnimator(duration: KQMotion.layout, timingParameters: KQMotion.easeStandard)
+        animator.addAnimations {
+            moving.forEach {
+                $0.transform = .identity
+                $0.alpha = 1
+            }
+        }
+        animator.startAnimation()
+        memberAnimator = animator
+    }
+
+    /// The rows for `shown`, in its order (inbox #52): the row a member has stays and shows their new state, a member
+    /// without one gets one, and the rows of the members not shown any more go.
+    private func updateMemberRows(_ shown: [AirGroupMember], now: TimeInterval) {
+        var current: [String: AirGroupMemberRow] = [:]
+        for row in memberRows where current[row.member.identity] == nil {
+            current[row.member.identity] = row
+        }
+        var rows: [AirGroupMemberRow] = []
+        for member in shown {
+            if let row = current.removeValue(forKey: member.identity),
+               row.member.isSelf == member.isSelf,
+               row.opens == opensActions(member) {
+                row.update(member: member, status: AirGroupRoster.statusLine(for: member, now: now))
+                rows.append(row)
+            }
+            else {
+                rows.append(makeMemberRow(member, now: now))
+            }
+        }
+        let staying = Set(rows.map { ObjectIdentifier($0) })
+        for row in memberRows where !staying.contains(ObjectIdentifier(row)) {
+            row.removeFromSuperview()
+        }
+        for (index, row) in rows.enumerated() {
+            let arranged = memberList.arrangedSubviews
+            if index >= arranged.count || arranged[index] !== row {
+                memberList.insertArrangedSubview(row, at: index)
+            }
+        }
+        memberRows = rows
+        if memberPlate.isHidden != rows.isEmpty {
+            memberPlate.isHidden = rows.isEmpty
+        }
+    }
+
+    /// Where you are in the list of the members (inbox #52): how far the screen is scrolled and, once the list starts
+    /// above what is on the screen, the first row on the screen whose member keeps their place in the order (still
+    /// shown, with the same role and presence), and where that row stands.
+    private struct MemberListPlace {
+        let offset: CGFloat
+        let anchor: AirGroupMemberRow?
+        let anchorTop: CGFloat
+    }
+
+    private func memberListPlace(keeping shown: [AirGroupMember]) -> MemberListPlace {
+        let offset = scroll.contentOffset.y
+        let visibleTop = offset + scroll.adjustedContentInset.top
+        let visibleBottom = offset + scroll.bounds.height - scroll.adjustedContentInset.bottom
+        guard let first = memberRows.first, let listTop = contentTop(of: first), listTop < visibleTop else {
+            return MemberListPlace(offset: offset, anchor: nil, anchorTop: 0)
+        }
+        var next: [String: AirGroupMember] = [:]
+        for member in shown where next[member.identity] == nil {
+            next[member.identity] = member
+        }
+        for row in memberRows {
+            guard let top = contentTop(of: row), top + row.bounds.height > visibleTop, top < visibleBottom,
+                  let member = next[row.member.identity],
+                  member.role == row.member.role, member.isOnline == row.member.isOnline else {
+                continue
+            }
+            return MemberListPlace(offset: offset, anchor: row, anchorTop: top)
+        }
+        return MemberListPlace(offset: offset, anchor: nil, anchorTop: 0)
+    }
+
+    /// The screen where `place` had it after an update of the members: the anchor row where it stood, or, without one,
+    /// scrolled as far as it was.
+    private func keep(_ place: MemberListPlace) {
+        var target = place.offset
+        if let anchor = place.anchor, let top = contentTop(of: anchor) {
+            let inset = scroll.adjustedContentInset
+            let lowest = -inset.top
+            let highest = max(lowest, scroll.contentSize.height + inset.bottom - scroll.bounds.height)
+            target = min(max(place.offset + top - place.anchorTop, lowest), highest)
+        }
+        if abs(scroll.contentOffset.y - target) > 0.5 {
+            scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: target), animated: false)
+        }
+    }
+
+    /// The top of a view in the scroll view, by its place in the layout, whatever an animation that moves it does.
+    private func contentTop(of view: UIView) -> CGFloat? {
+        guard let superview = view.superview else {
+            return nil
+        }
+        return superview.convert(CGPoint(x: view.center.x, y: view.center.y - view.bounds.height / 2), to: scroll).y
+    }
+
+    /// Whether the row of a member opens the actions on them: yours only says who you are, and so does the row of a
+    /// member toxcore does not list now (inbox #50), who has no peer id to act on.
+    private func opensActions(_ member: AirGroupMember) -> Bool {
+        return !member.isSelf && member.isListed
     }
 
     /// A member row: yours only says who you are, any other opens the actions on a tap or a long press.
     private func makeMemberRow(_ member: AirGroupMember, now: TimeInterval) -> AirGroupMemberRow {
-        // A member toxcore does not list now has no peer id to act on (inbox #50): their row only says who they are.
-        let opens = !member.isSelf && member.isListed
+        let opens = opensActions(member)
         let row = AirGroupMemberRow(member: member, status: AirGroupRoster.statusLine(for: member, now: now), opens: opens)
         guard opens else {
             return row

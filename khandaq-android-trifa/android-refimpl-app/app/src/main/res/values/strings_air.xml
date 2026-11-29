@@ -225,6 +225,7 @@
     <string name="air_dossier_remove_title_format">Remove %1$s from contacts?</string>
     <string name="air_dossier_remove_message">The conversation is deleted from this device. To write to each other again, you will need a new request.</string>
     <string name="air_chat_jump_latest">To the latest messages</string>
+    <string name="air_chat_back_to_reply">Back to the reply</string>
     <string name="air_nc_greeting">Hello! Could you please add me to your contact list?</string>
     <string name="air_nc_id_label">Their ID</string>
     <string name="air_nc_id_placeholder">Paste the ID: 76 characters, digits and letters A to F</string>

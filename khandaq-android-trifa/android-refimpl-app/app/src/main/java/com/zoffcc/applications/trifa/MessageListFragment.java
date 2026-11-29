@@ -117,6 +117,8 @@ public class MessageListFragment extends Fragment
     AirUnreadMark unread_mark = null;
     // KHANDAQ (inbox #46, under a search): a quote whose message the search left out waits here for the whole log.
     final ReplyTargetSearch reply_target_search = new ReplyTargetSearch();
+    // KHANDAQ (owner, 29.11): the replies taps on quotes left, for the down button (back_to_reply); the chat's own.
+    final ReplyReturn reply_return = new ReplyReturn();
 
     /**
      * KHANDAQ (user request 17.08): keep only the attachments of the selected kind.
@@ -453,19 +455,21 @@ public class MessageListFragment extends Fragment
             @Override
             public void onScrolled(RecyclerView recyclerView, int dx, int dy)
             {
-                int visibleItemCount = linearLayoutManager.getChildCount();
-                int totalItemCount = linearLayoutManager.getItemCount();
                 int pastVisibleItems = linearLayoutManager.findFirstVisibleItemPosition();
 
                 scrollDateHeader.setText(adapter.getDateHeaderText(pastVisibleItems));
 
-                if (pastVisibleItems + visibleItemCount >= totalItemCount)
+                // KHANDAQ (owner, 29.11): the end is where the last message shows, also after a glide to a message
+                // (ReplyTargetJump.showsTheEnd).
+                if (ReplyTargetJump.showsTheEnd(linearLayoutManager))
                 {
                     // Bottom of the list
                     if (!is_at_bottom)
                     {
                         // Log.i(TAG, "onScrolled:at bottom");
                         is_at_bottom = true;
+                        // KHANDAQ (owner, 29.11): at the end of the chat the way back to the replies is done.
+                        forget_way_back();
                         try
                         {
                             do_fade_anim_on_fab(unread_messages_notice_button, false, this.getClass().getName());
@@ -1070,6 +1074,11 @@ public class MessageListFragment extends Fragment
                 try
                 {
                     Log.i(TAG, "add_message:002");
+                    // KHANDAQ (owner, 29.11): a message sent from here forgets the way back to the replies.
+                    if (is_real_new_message && (m.direction == 1))
+                    {
+                        forget_way_back();
+                    }
                     // KHANDAQ (redesign, stage 2): a text that waits for the person goes to the tray (AirChatPanel
                     // hears of it through AirRepository); everything else joins the log, rising into it. The
                     // insert asked for a refresh before the row was written, so ask again now that it is there.
@@ -1154,10 +1163,14 @@ public class MessageListFragment extends Fragment
         {
             return;
         }
+        // KHANDAQ (owner, 29.11): the reply whose quote was tapped goes on the way back when the tap leads on, now
+        // or once the whole log is in; the tap made again then (on_log_loaded) comes from no row.
+        final int tapped = ReplyReturn.tappedRow(listingsView, replyMeta);
         // KHANDAQ (inbox #46, under a search): while the whole log comes for an earlier tap, this tap's message is
         // the one looked for in it.
         if (reply_target_search.waitInstead(replyMeta))
         {
+            leave_reply(tapped);
             return;
         }
 
@@ -1166,12 +1179,14 @@ public class MessageListFragment extends Fragment
         final int position = adapter.findPositionForReply(replyMeta);
         if (position >= 0)
         {
+            leave_reply(tapped);
             ReplyTargetJump.show(listingsView, position);
         }
         else if (search_filters_log())
         {
             // KHANDAQ (inbox #46, under a search): the search left the message out. It closes, and the tap is made
             // again on the whole log once it is in (on_log_loaded).
+            leave_reply(tapped);
             reply_target_search.waitForLog(replyMeta);
             close_search_for_reply();
         }
@@ -1179,6 +1194,60 @@ public class MessageListFragment extends Fragment
         {
             ReplyTargetJump.notInChat(getContext());
         }
+    }
+
+    /**
+     * KHANDAQ (owner, 29.11): what the down button does first, as in Telegram: goes back to the latest reply a tap on
+     * a quote left, brought to the middle and flashed as the quoted message was (ReplyTargetJump). False once there is
+     * none: the button goes to the end of the chat, as before.
+     */
+    boolean back_to_reply()
+    {
+        if ((adapter == null) || (listingsView == null))
+        {
+            return false;
+        }
+        final int position = reply_return.back(this::message_key_at, adapter.getItemCount());
+        show_way_back();
+        if (position == RecyclerView.NO_POSITION)
+        {
+            return false;
+        }
+        ReplyTargetJump.show(listingsView, position);
+        return true;
+    }
+
+    /** KHANDAQ (owner, 29.11): the reply at this row goes on the way back; NO_POSITION leaves none. */
+    private void leave_reply(final int row)
+    {
+        reply_return.leave(message_key_at(row), row);
+        show_way_back();
+    }
+
+    /** KHANDAQ (owner, 29.11): the way back to the replies is done. */
+    private void forget_way_back()
+    {
+        reply_return.clear();
+        show_way_back();
+    }
+
+    /** KHANDAQ (owner, 29.11): the down button says where it goes (TalkBack): back to the reply, or to the end. */
+    private void show_way_back()
+    {
+        final FloatingActionButton button = unread_messages_notice_button;
+        if (button != null)
+        {
+            button.setContentDescription(button.getContext().getString(
+                    reply_return.hasWayBack() ? R.string.air_chat_back_to_reply : R.string.air_chat_jump_latest));
+        }
+    }
+
+    /** KHANDAQ (owner, 29.11): a message's key at a row (as the swipe to reply knows it); null for none. */
+    private Object message_key_at(final int position)
+    {
+        final MessagelistAdapter shown = adapter;
+        final Message m = (shown == null) ? null : shown.getMessageAtPosition(position);
+        return (m == null) ? null : ReplySwipeCallback.messageKey(m.id, m);
     }
 
     /** KHANDAQ (inbox #46, under a search): the list holds a search's messages only (get_messages). */

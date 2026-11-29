@@ -218,6 +218,7 @@
     <string name="air_dossier_remove_title_format">删除联系人 %1$s？</string>
     <string name="air_dossier_remove_message">聊天记录会从此设备删除。若要再次互发消息，需要重新发送请求。</string>
     <string name="air_chat_jump_latest">跳到最新消息</string>
+    <string name="air_chat_back_to_reply">返回到回复</string>
     <string name="air_nc_greeting">你好，请问可以成为你的联系人吗？</string>
     <string name="air_nc_id_label">对方的 ID</string>
     <string name="air_nc_id_placeholder">粘贴 ID：76 个字符，由数字和字母 A 到 F 组成</string>

@@ -624,6 +624,9 @@
 "group_member_action_copy_id" = "复制ID";
 "group_member_action_copy_done" = "ID已复制";
 "group_messages_search_placeholder" = "搜索消息";
+"chat_search_counter_format" = "第 %1$d 条，共 %2$d 条";
+"chat_search_older" = "上一个结果";
+"chat_search_newer" = "下一个结果";
 "group_messages_quote_action" = "引用";
 "chat_reply_action" = "回复";
 "chat_forward_action" = "转发";

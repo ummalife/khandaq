@@ -138,4 +138,17 @@ class LocalizationTest: XCTestCase {
             XCTAssertNotEqual(String(localized: "chat_forward_action"), "chat_forward_action", language)
         }
     }
+
+    // KHANDAQ (inbox #53, 29.11.2026): the counter of the steps of a search and the names of their buttons are in every
+    // language of the app.
+    func testTheStepsOfASearchAreInEveryLanguage() {
+        let expected = ["en": "2 of 12", "ru": "2 из 12", "ar": "2 من 12", "zh": "第 2 条，共 12 条"]
+        for (language, counter) in expected {
+            use(language)
+            XCTAssertEqual(ChatSearchSteps(count: 12, current: 1, mayFindOlder: false).counterText, counter, language)
+            for key in ["chat_search_older", "chat_search_newer", "global_search_no_results"] {
+                XCTAssertNotEqual(String(localized: key), key, "\(key) in \(language)")
+            }
+        }
+    }
 }

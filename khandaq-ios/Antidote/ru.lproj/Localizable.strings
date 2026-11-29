@@ -611,6 +611,9 @@
 "group_member_action_copy_id" = "Копировать ID";
 "group_member_action_copy_done" = "ID скопирован";
 "group_messages_search_placeholder" = "Поиск сообщений";
+"chat_search_counter_format" = "%1$d из %2$d";
+"chat_search_older" = "Более ранний результат";
+"chat_search_newer" = "Более поздний результат";
 "group_messages_quote_action" = "Цитировать";
 "chat_reply_action" = "Ответить";
 "chat_forward_action" = "Переслать";

@@ -328,7 +328,13 @@ void TestCore::make_friends()
     QSignalSpy spyAliceFriendMsg(alice.get(), &Core::requestSent);
     QSignalSpy spyAliceFriendOnline(alice.get(), &Core::friendStatusChanged);
     QSignalSpy spyBobFriendOnline(bob.get(), &Core::friendStatusChanged);
+    // KHANDAQ (29.11.2026): each one's whole ID reaches the other (DESIGN-contact-ids.md §1).
+    QSignalSpy aliceAddresses(alice.get(), &Core::friendAddressKnown);
+    QSignalSpy bobAddresses(bob.get(), &Core::friendAddressKnown);
     alice->requestFriendship(bob->getSelfId(), friendMsg);
+    // The ID the request went to is Bob's.
+    QCOMPARE(aliceAddresses.count(), 1);
+    QCOMPARE(aliceAddresses[0][1].toString(), bob->getSelfId().toString());
 
     // Wait for the request to arrive. A request goes through the onion, which may still be
     // building its paths right after bootstrap, so it can take longer than a message.
@@ -356,6 +362,13 @@ void TestCore::make_friends()
     // Check for expected signal content
     QVERIFY(spyAliceFriendOnline[0][0].toInt() == static_cast<int>(Status::Status::Online));
     QVERIFY(spyBobFriendOnline[0][0].toInt() == static_cast<int>(Status::Status::Online));
+
+    // Online, each sends the other their own ID: Bob, who accepted by her key alone, learns
+    // Alice's, and Alice hears Bob's from Bob himself.
+    QTRY_VERIFY_WITH_TIMEOUT(bobAddresses.count() >= 1 && aliceAddresses.count() >= 2,
+                             bootstrap_timeout);
+    QCOMPARE(bobAddresses[0][1].toString(), alice->getSelfId().toString());
+    QCOMPARE(aliceAddresses[1][1].toString(), bob->getSelfId().toString());
 }
 
 void TestCore::change_name()
@@ -460,6 +473,7 @@ void TestCore::change_nospam()
     qRegisterMetaType<ToxId>("ToxId");
     QSignalSpy aliceSaveRequest(alice.get(), &Core::saveRequest);
     QSignalSpy aliceIdSet(alice.get(), &Core::idSet);
+    QSignalSpy bobAddresses(bob.get(), &Core::friendAddressKnown);
 
     alice->setNospam(0x12345678);
 
@@ -469,6 +483,9 @@ void TestCore::change_nospam()
     QVERIFY(alice->getSelfId().getPublicKey() == before.getPublicKey());
     // ToxId compares the keys alone: the whole ID tells the two apart.
     QVERIFY(alice->getSelfId().toString() != before.toString());
+    // KHANDAQ (29.11.2026): Bob, online, gets the new ID (DESIGN-contact-ids.md §1).
+    QTRY_VERIFY_WITH_TIMEOUT(!bobAddresses.isEmpty(), bootstrap_timeout);
+    QCOMPARE(bobAddresses.last()[1].toString(), alice->getSelfId().toString());
 }
 
 void TestCore::msgv3_receipt_is_not_a_message()

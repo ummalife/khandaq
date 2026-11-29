@@ -706,7 +706,7 @@ void AirCommandIdRow::setIdStart(const QString& hex_, const Air::IdVerdict& verd
     hex = hex_;
     verdict = verdict_;
     group.clear();
-    memberMatch = AirMemberMatch();
+    keyMatch = AirKeyMatch();
     retranslate();
 }
 
@@ -722,7 +722,7 @@ void AirCommandIdRow::setGroup(const QString& key, bool listed, const QString& n
     groupName = name;
     hex.clear();
     verdict = Air::IdVerdict{};
-    memberMatch = AirMemberMatch();
+    keyMatch = AirKeyMatch();
     retranslate();
 }
 
@@ -731,21 +731,33 @@ QString AirCommandIdRow::groupKey() const
     return group;
 }
 
-void AirCommandIdRow::setMember(const AirMemberMatch& match)
+void AirCommandIdRow::setKey(const AirKeyMatch& match)
 {
-    memberMatch = match;
+    keyMatch = match;
     retranslate();
 }
 
 AirMemberMatch AirCommandIdRow::member() const
 {
-    return memberMatch;
+    return keyMatch.kind == AirKeyMatch::Kind::Member ? keyMatch.member : AirMemberMatch();
 }
 
 QString AirCommandIdRow::note() const
 {
-    if (!memberMatch.isNull()) {
-        return AirStrings::text(Text::CmdMemberNote);
+    switch (keyMatch.kind) {
+    case AirKeyMatch::Kind::None:
+        break;
+    case AirKeyMatch::Kind::Own:
+        return AirStrings::text(Text::CmdKeyOwn);
+    case AirKeyMatch::Kind::Contact:
+        return AirStrings::text(Text::CmdIdContact);
+    case AirKeyMatch::Kind::Member:
+        return keyMatch.member.waiting
+                   ? AirStrings::text(Text::GroupContactWaiting)
+                         .arg(keyMatch.member.memberName, keyMatch.member.groupName)
+                   : AirStrings::text(Text::CmdMemberNote);
+    case AirKeyMatch::Kind::Unknown:
+        return AirStrings::text(Text::CmdKeyNotId);
     }
     if (group.isEmpty()) {
         return noteFor(verdict, hex.size());
@@ -755,6 +767,7 @@ QString AirCommandIdRow::note() const
 
 void AirCommandIdRow::retranslate()
 {
+    const AirMemberMatch memberMatch = member();
     if (!memberMatch.isNull()) {
         setText(AirStrings::text(Text::CmdMemberTitle)
                     .arg(memberMatch.memberName, memberMatch.groupName));
@@ -984,8 +997,18 @@ AirNewContact::AirNewContact(Lookup lookup_, QWidget* column_, QWidget* parent)
         idField->edit()->setFocus(Qt::OtherFocusReason);
     });
     connect(verdictLink, &AirButton::clicked, this, [this] {
-        if (!memberMatch.isNull()) {
-            emit memberOfferRequested(memberMatch.groupKey, memberMatch.memberKey);
+        if (keyCase.kind == AirKeyMatch::Kind::Member) {
+            const AirMemberMatch member = keyCase.member;
+            emit memberOfferRequested(member.groupKey, member.memberKey);
+            // KHANDAQ (29.11.2026): it went, or it waits for them now: the line says which.
+            keyHex.clear();
+            refresh(false);
+            return;
+        }
+        if (keyCase.kind == AirKeyMatch::Kind::Contact) {
+            const QString key = keyCase.contactKey;
+            close();
+            emit openChatRequested(key);
             return;
         }
         if (verdict.kind == Air::IdVerdict::Kind::Contact) {
@@ -1043,6 +1066,37 @@ Air::IdVerdict AirNewContact::commandVerdict(const QString& hex) const
 {
     return Air::IdVerdict::of(hex, lookup.ownAddress ? lookup.ownAddress() : QString(),
                               lookup.isContact, nullptr, nullptr);
+}
+
+AirKeyMatch AirNewContact::keyMatch(const QString& hex) const
+{
+    AirKeyMatch match;
+    if (hex.size() != Air::toxKeyHexLength) {
+        return match;
+    }
+    const QString ownIdKey = lookup.ownAddress
+                                 ? Air::cleanToxId(lookup.ownAddress()).left(Air::toxKeyHexLength)
+                                 : QString();
+    if (hex == ownIdKey || (lookup.isOwnGroupKey && lookup.isOwnGroupKey(hex))) {
+        match.kind = AirKeyMatch::Kind::Own;
+        return match;
+    }
+    if (lookup.isContact && lookup.isContact(hex)) {
+        match.kind = AirKeyMatch::Kind::Contact;
+        match.contactKey = hex;
+        return match;
+    }
+    match.member = lookup.memberOf ? lookup.memberOf(hex) : AirMemberMatch();
+    if (match.member.isNull()) {
+        match.kind = AirKeyMatch::Kind::Unknown;
+    } else if (!match.member.contactKey.isEmpty()) {
+        // The key of a member who became a contact stands for that contact.
+        match.kind = AirKeyMatch::Kind::Contact;
+        match.contactKey = match.member.contactKey;
+    } else {
+        match.kind = AirKeyMatch::Kind::Member;
+    }
+    return match;
 }
 
 QString AirNewContact::awaitedKey() const
@@ -1198,6 +1252,8 @@ void AirNewContact::resetForm()
 
 void AirNewContact::setId(const QString& raw, bool fromUser)
 {
+    // Whose key it is is asked afresh: a key opened again may be a contact by now.
+    keyHex.clear();
     idField->setText(Air::cleanToxId(raw));
     refresh(fromUser);
 }
@@ -1219,10 +1275,16 @@ void AirNewContact::refresh(bool fromUser)
 
     // KHANDAQ (26.11.2026): the whole key of a member of one of our groups adds nobody: the line
     // offers to send them a request over the group instead of counting what is missing.
-    memberMatch = verdict.kind == Kind::Partial && hex.size() == Air::toxKeyHexLength
-                          && lookup.memberOf
-                      ? lookup.memberOf(hex)
-                      : AirMemberMatch();
+    // KHANDAQ (29.11.2026): so does any key of 64 characters, which is never an ID: the line says
+    // whose it is (DESIGN-contact-ids.md §3). The members are looked up once for each key.
+    const AirKeyMatch::Kind previousKey = keyCase.kind;
+    if (verdict.kind != Kind::Partial || hex.size() != Air::toxKeyHexLength) {
+        keyCase = AirKeyMatch();
+        keyHex.clear();
+    } else if (hex != keyHex) {
+        keyCase = keyMatch(hex);
+        keyHex = hex;
+    }
 
     QString words;
     QString link;
@@ -1233,13 +1295,37 @@ void AirNewContact::refresh(bool fromUser)
         color = Color::Ink3;
         break;
     case Kind::Partial:
-        if (!memberMatch.isNull()) {
-            words = AirStrings::text(Text::CmdMemberTitle)
-                        .arg(memberMatch.memberName, memberMatch.groupName);
-            link = AirStrings::text(Text::CmdMemberNote);
+        switch (keyCase.kind) {
+        case AirKeyMatch::Kind::None:
+            words = AirStrings::text(Text::NcVerdictLeft, verdict.left);
+            break;
+        case AirKeyMatch::Kind::Own:
+            words = AirStrings::text(Text::NcKeyOwn);
+            color = Color::Danger;
+            break;
+        case AirKeyMatch::Kind::Contact: {
+            const QString name = lookup.contactName
+                                     ? lookup.contactName(keyCase.contactKey).trimmed()
+                                     : QString();
+            words = AirStrings::text(Text::NcKeyContact)
+                        .arg(name.isEmpty() ? AirStrings::text(Text::NcThem) : name);
+            link = AirStrings::text(Text::GroupContactOpen);
             break;
         }
-        words = AirStrings::text(Text::NcVerdictLeft, verdict.left);
+        case AirKeyMatch::Kind::Member:
+            if (keyCase.member.waiting) {
+                words = AirStrings::text(Text::GroupContactWaiting)
+                            .arg(keyCase.member.memberName, keyCase.member.groupName);
+                break;
+            }
+            words = AirStrings::text(Text::CmdMemberTitle)
+                        .arg(keyCase.member.memberName, keyCase.member.groupName);
+            link = AirStrings::text(Text::CmdMemberNote);
+            break;
+        case AirKeyMatch::Kind::Unknown:
+            words = AirStrings::text(Text::NcKeyNotId);
+            break;
+        }
         break;
     case Kind::BadCheck:
         words = AirStrings::text(Text::NcVerdictBad);
@@ -1306,7 +1392,8 @@ void AirNewContact::refresh(bool fromUser)
         why = tooLong ? AirStrings::text(Text::NcMessageTooLong) : QString();
         break;
     }
-    if (!memberMatch.isNull()) {
+    // The line of a key says all there is.
+    if (keyCase.kind != AirKeyMatch::Kind::None) {
         why.clear();
     }
     whyLabel->setText(why);
@@ -1332,7 +1419,9 @@ void AirNewContact::refresh(bool fromUser)
         }
         return 4;
     };
-    if (fromUser && group(previous.kind) != group(verdict.kind) && group(verdict.kind) != 0) {
+    const bool keyTold = keyCase.kind != previousKey && keyCase.kind != AirKeyMatch::Kind::None;
+    const bool kindTold = group(previous.kind) != group(verdict.kind) && group(verdict.kind) != 0;
+    if (fromUser && (kindTold || keyTold)) {
         alert(verdictLabel);
     }
 }

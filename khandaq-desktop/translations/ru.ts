@@ -1209,6 +1209,11 @@
         <translation>Ключ скопирован</translation>
     </message>
     <message>
+        <source>Their full ID comes when they are online with an up-to-date Khandaq.</source>
+        <comment>dossier, beside Copy key: the contact&apos;s whole ID is not known yet; their Khandaq sends it</comment>
+        <translation>Полный ID придёт, когда собеседник будет в сети с обновлённым Khandaq.</translation>
+    </message>
+    <message>
         <source>QR code</source>
         <comment>dossier button</comment>
         <translation>QR-код</translation>
@@ -1438,6 +1443,21 @@
         <translation>%1 уже в контактах.</translation>
     </message>
     <message>
+        <source>This is your own key.</source>
+        <comment>new contact: verdict on 64 characters, the key of your ID or yours in a group</comment>
+        <translation>Это ваш собственный ключ.</translation>
+    </message>
+    <message>
+        <source>«%1» is in your contacts.</source>
+        <comment>new contact: verdict on 64 characters, a contact&apos;s key; %1 is the contact&apos;s name</comment>
+        <translation>«%1» есть в ваших контактах.</translation>
+    </message>
+    <message>
+        <source>This is a key, not an ID: a Khandaq ID has 76 characters. Ask them for their ID, or use Add to contacts on them in a group.</source>
+        <comment>new contact: verdict on 64 characters nobody you know has</comment>
+        <translation>Это ключ, а не ID: в ID Khandaq 76 символов. Попросите у собеседника его ID или нажмите на нём в группе «Добавить в контакты».</translation>
+    </message>
+    <message>
         <source>This person has already sent you a request. It is waiting in Requests.</source>
         <comment>new contact: verdict</comment>
         <translation>Этот человек уже прислал вам запрос. Он ждёт в «Запросах».</translation>
@@ -1630,6 +1650,16 @@
         <source>already in contacts</source>
         <comment>command line: note of the New contact row</comment>
         <translation>уже в контактах</translation>
+    </message>
+    <message>
+        <source>this is your key</source>
+        <comment>command line: note of the New contact row, 64 characters of your own key</comment>
+        <translation>это ваш ключ</translation>
+    </message>
+    <message>
+        <source>a key, not an ID</source>
+        <comment>command line: note of the New contact row, 64 characters nobody you know has</comment>
+        <translation>это ключ, а не ID</translation>
     </message>
     <message>
         <source>Join the group with this key</source>
@@ -2207,9 +2237,9 @@
         <translation>Открыть переписку</translation>
     </message>
     <message>
-        <source>%1 is offline in this group: ask again when they are back</source>
-        <comment>toast: the offer to become contacts goes only while the member is online in the group; %1 is the member</comment>
-        <translation>%1 не в сети в этой группе: попросите ещё раз, когда участник вернётся</translation>
+        <source>The request goes when «%1» is back in «%2».</source>
+        <comment>toast and New contact: the offer to become contacts waits for the member to be online in the group; %1 is the member, %2 the group</comment>
+        <translation>Запрос уйдёт, когда «%1» снова появится в группе «%2».</translation>
     </message>
     <message>
         <source>Request sent: %1 will be in your contacts once they accept</source>

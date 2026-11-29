@@ -1239,6 +1239,11 @@
         <translation>تم نسخ المفتاح</translation>
     </message>
     <message>
+        <source>Their full ID comes when they are online with an up-to-date Khandaq.</source>
+        <comment>dossier, beside Copy key: the contact&apos;s whole ID is not known yet; their Khandaq sends it</comment>
+        <translation>سيصل المعرّف الكامل عندما يكون متصلًا بإصدار حديث من Khandaq.</translation>
+    </message>
+    <message>
         <source>QR code</source>
         <comment>dossier button</comment>
         <translation>رمز QR</translation>
@@ -1471,6 +1476,21 @@
         <translation>%1 موجود في جهات الاتصال.</translation>
     </message>
     <message>
+        <source>This is your own key.</source>
+        <comment>new contact: verdict on 64 characters, the key of your ID or yours in a group</comment>
+        <translation>هذا مفتاحك أنت.</translation>
+    </message>
+    <message>
+        <source>«%1» is in your contacts.</source>
+        <comment>new contact: verdict on 64 characters, a contact&apos;s key; %1 is the contact&apos;s name</comment>
+        <translation>«%1» ضمن جهات اتصالك.</translation>
+    </message>
+    <message>
+        <source>This is a key, not an ID: a Khandaq ID has 76 characters. Ask them for their ID, or use Add to contacts on them in a group.</source>
+        <comment>new contact: verdict on 64 characters nobody you know has</comment>
+        <translation>هذا مفتاح وليس معرّفًا: معرّف Khandaq من 76 حرفًا. اطلب منه معرّفه، أو استخدم «إضافة إلى جهات الاتصال» عليه في مجموعة.</translation>
+    </message>
+    <message>
         <source>This person has already sent you a request. It is waiting in Requests.</source>
         <comment>new contact: verdict</comment>
         <translation>أرسل إليك هذا الشخص طلبًا بالفعل، وهو ينتظر في «الطلبات».</translation>
@@ -1666,6 +1686,16 @@
         <source>already in contacts</source>
         <comment>command line: note of the New contact row</comment>
         <translation>موجود في جهات الاتصال</translation>
+    </message>
+    <message>
+        <source>this is your key</source>
+        <comment>command line: note of the New contact row, 64 characters of your own key</comment>
+        <translation>هذا مفتاحك</translation>
+    </message>
+    <message>
+        <source>a key, not an ID</source>
+        <comment>command line: note of the New contact row, 64 characters nobody you know has</comment>
+        <translation>مفتاح وليس معرّفًا</translation>
     </message>
     <message>
         <source>Join the group with this key</source>
@@ -2243,9 +2273,9 @@
         <translation>فتح المحادثة</translation>
     </message>
     <message>
-        <source>%1 is offline in this group: ask again when they are back</source>
-        <comment>toast: the offer to become contacts goes only while the member is online in the group; %1 is the member</comment>
-        <translation>%1 غير متصل في هذه المجموعة: اطلب مرة أخرى عند عودته</translation>
+        <source>The request goes when «%1» is back in «%2».</source>
+        <comment>toast and New contact: the offer to become contacts waits for the member to be online in the group; %1 is the member, %2 the group</comment>
+        <translation>سيُرسل الطلب عندما يعود «%1» إلى المجموعة «%2».</translation>
     </message>
     <message>
         <source>Request sent: %1 will be in your contacts once they accept</source>

@@ -54,6 +54,11 @@ struct AirDossierInfo
     QPixmap photo;
     /** The 64 hexadecimal characters of the public key. */
     QString publicKey;
+    /**
+     * KHANDAQ (29.11.2026): their whole ID, 76 hexadecimal characters, once it is known, which Copy
+     * puts then; empty while only the key is (DESIGN-contact-ids.md §2).
+     */
+    QString address;
     Air::LinkState link = Air::LinkState::None;
     Air::DayStrip strip;
     bool liveNow = false;
@@ -139,6 +144,11 @@ private:
     QLabel* keyText = nullptr;
     AirButton* copyButton = nullptr;
     AirButton* qrButton = nullptr;
+    /** KHANDAQ (29.11.2026): under Copy key, while their whole ID is not known. */
+    QLabel* idLaterNote = nullptr;
+    /** Copy says what it copied for a moment: a new info leaves that be. */
+    bool copiedShown = false;
+    void showCopyText();
 
     QWidget* filesSection = nullptr;
     QLabel* filesTitle = nullptr;

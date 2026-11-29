@@ -333,11 +333,15 @@ AirDossier::AirDossier(QWidget* parent)
     keyActions->setContentsMargins(0, Space::s4, 0, 0);
     keyActions->setSpacing(Space::s8);
     copyButton = new AirButton(AirButton::Kind::Plain, pageWidget);
+    copyButton->setObjectName(QStringLiteral("dossierCopy"));
     qrButton = new AirButton(AirButton::Kind::Plain, pageWidget);
     keyActions->addWidget(copyButton);
     keyActions->addWidget(qrButton);
     keyActions->addStretch();
     body->addLayout(keyActions);
+    idLaterNote = makeLabel(TextRole::Caption, Color::Ink3, pageWidget);
+    idLaterNote->setObjectName(QStringLiteral("dossierIdLater"));
+    body->addWidget(idLaterNote);
 
     // Files of the conversation.
     filesSection = new QWidget(pageWidget);
@@ -387,11 +391,14 @@ AirDossier::AirDossier(QWidget* parent)
         emit verifiedChanged(true);
     });
     connect(copyButton, &AirButton::clicked, this, [this] {
-        QApplication::clipboard()->setText(info.publicKey);
-        copyButton->setText(AirStrings::text(Text::DossierKeyCopied));
+        // KHANDAQ (29.11.2026): their whole ID once it is known, the key until then.
+        const bool whole = !info.address.isEmpty();
+        QApplication::clipboard()->setText(whole ? info.address : info.publicKey);
+        copyButton->setText(AirStrings::text(whole ? Text::YouIdCopied : Text::DossierKeyCopied));
+        copiedShown = true;
         QTimer::singleShot(2000, copyButton, [this] {
-            copyButton->setText(AirStrings::text(Text::DossierCopyKey));
-            copyButton->updateGeometry();
+            copiedShown = false;
+            showCopyText();
         });
         copyButton->updateGeometry();
     });
@@ -455,7 +462,7 @@ void AirDossier::retranslate()
     verifyMessage->setText(AirStrings::text(Text::VerifyMessage));
     matchButton->setText(AirStrings::text(Text::VerifyMatch));
     keyTitle->setText(AirStrings::text(Text::DossierKeyTitle));
-    copyButton->setText(AirStrings::text(Text::DossierCopyKey));
+    idLaterNote->setText(AirStrings::text(Text::DossierIdLater));
     qrButton->setText(AirStrings::text(Text::DossierQr));
     filesTitle->setText(AirStrings::text(Text::DossierFilesTitle));
     blockButton->setText(AirStrings::text(Text::DossierBlock));
@@ -500,6 +507,7 @@ void AirDossier::restyle()
         {verifyKey, TextRole::Mono, Color::Ink},
         {keyTitle, TextRole::Label, Color::Ink3},
         {keyText, TextRole::Mono, Color::Ink},
+        {idLaterNote, TextRole::Caption, Color::Ink3},
         {filesTitle, TextRole::Label, Color::Ink3},
     };
     for (const auto& text : texts) {
@@ -551,9 +559,23 @@ void AirDossier::setInfo(const AirDossierInfo& info_)
     }
     verifyKey->setText(Air::keyLines(info.publicKey));
     keyText->setText(Air::keyLines(info.publicKey));
+    idLaterNote->setVisible(info.address.isEmpty());
+    if (!copiedShown) {
+        showCopyText();
+    }
 
     refreshFiles();
     place();
+}
+
+void AirDossier::showCopyText()
+{
+    const QString text =
+        AirStrings::text(info.address.isEmpty() ? Text::DossierCopyKey : Text::YouCopyId);
+    if (copyButton->text() != text) {
+        copyButton->setText(text);
+        copyButton->updateGeometry();
+    }
 }
 
 void AirDossier::refreshFiles()

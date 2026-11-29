@@ -316,6 +316,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/aircallstage.h
   src/model/air/aircommunity.cpp
   src/model/air/aircommunity.h
+  src/model/air/aircontactid.cpp
+  src/model/air/aircontactid.h
   src/model/air/airconversation.cpp
   src/model/air/airconversation.h
   src/model/air/airgroup.cpp

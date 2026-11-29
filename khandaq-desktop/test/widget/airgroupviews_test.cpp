@@ -1059,9 +1059,11 @@ void TestAirGroupViews::memberMenuIsTheSameFromTheRowAndFromTheirName()
                           AirStrings::text(Text::YouCopyId),
                           AirStrings::text(Text::GroupMemberUnmute),
                           AirStrings::text(Text::GroupMemberShow)}));
+    // KHANDAQ (29.11.2026): Add to contacts as well: the offer waits for them to be back.
     info.memberContacts.clear();
     QCOMPARE(menuOf([&] { dossier->showMemberMenu(liWei, underName, info, false); }),
-             (QStringList{AirStrings::text(Text::GroupMemberUnmute),
+             (QStringList{AirStrings::text(Text::GroupContactAdd),
+                          AirStrings::text(Text::GroupMemberUnmute),
                           AirStrings::text(Text::GroupMemberShow)}));
 
     // Mute from the name asks for the same change as from the row.

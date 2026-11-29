@@ -102,6 +102,13 @@ const QString packetField = QStringLiteral("packet");
 // a group: a store without them reads as before, and an older desktop skips them.
 const QString unreadField = QStringLiteral("unread");
 const QString unreadSinceField = QStringLiteral("unreadSince");
+// KHANDAQ (29.11.2026): the whole ID of a contact (DESIGN-contact-ids.md), an optional field of a
+// contact, and the mark of an offer that waits for its member. Optional like the others: a store
+// without them reads as before, and an older desktop skips them.
+const QString idTailField = QStringLiteral("idTail");
+const QString waitingField = QStringLiteral("waiting");
+/** The antispam and the check of a whole ID: what keepContactAddress files under the key's hash. */
+constexpr int idTailLength = toxAddressHexLength - toxKeyHexLength;
 
 // KHANDAQ (28.11.2026, review): our edits no member of a group got, by the hash of the group.
 // Optional too: a store without it reads as before, and an older desktop skips it.
@@ -196,6 +203,16 @@ bool isAddress(const QString& address)
            && toxIdCheckMatches(address);
 }
 
+/** KHANDAQ (29.11.2026): the antispam and check of an ID as a contact keeps them. */
+bool isIdTail(const QString& tail)
+{
+    return tail.size() == idTailLength
+           && std::all_of(tail.cbegin(), tail.cend(), [](QChar c) {
+                  return (c >= QLatin1Char('0') && c <= QLatin1Char('9'))
+                         || (c >= QLatin1Char('A') && c <= QLatin1Char('F'));
+              });
+}
+
 /** An entry key: the hash of a conversation's key, "/", the hash of the entry. */
 bool isEntryKey(const QString& key)
 {
@@ -276,7 +293,8 @@ bool LocalStore::ContactOffer::isNull() const
 bool LocalStore::ContactOffer::operator==(const ContactOffer& other) const
 {
     return groupKey == other.groupKey && memberKey == other.memberKey
-           && memberName == other.memberName && nonce == other.nonce && date == other.date;
+           && memberName == other.memberName && nonce == other.nonce && date == other.date
+           && waiting == other.waiting;
 }
 
 bool LocalStore::MemberContact::isNull() const
@@ -310,7 +328,7 @@ bool LocalStore::WaitingInvite::operator==(const WaitingInvite& other) const
 bool LocalStore::Contact::isEmpty() const
 {
     return hours.isEmpty() && !muted && verifiedAt < 0 && askedAt < 0 && seenUpTo < 0
-           && readAnchor.isEmpty() && pendingEdits.isEmpty() && unread <= 0;
+           && readAnchor.isEmpty() && pendingEdits.isEmpty() && unread <= 0 && idTail.isEmpty();
 }
 
 QString LocalStore::hashedKey(const QString& publicKey)
@@ -382,6 +400,11 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
         contact.unread = std::max(0, fields.value(unreadField).toInt());
         if (contact.unread > 0) {
             contact.unreadSince = static_cast<qint64>(fields.value(unreadSinceField).toDouble(-1));
+        }
+        // Through the door it came by: a tail that is not 12 hexadecimal characters stays out.
+        const QString idTail = fields.value(idTailField).toString();
+        if (isIdTail(idTail)) {
+            contact.idTail = idTail;
         }
         if (!contact.isEmpty()) {
             contacts.insert(it.key(), contact);
@@ -472,6 +495,7 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
         offer.memberName = fields.value(memberNameField).toString();
         offer.nonce = QByteArray::fromHex(fields.value(nonceField).toString().toLatin1());
         offer.date = static_cast<qint64>(fields.value(dateField).toDouble());
+        offer.waiting = fields.value(waitingField).toBool();
         keepContactOffer(offer, now);
     }
     for (const QJsonValue value : root.value(memberContactsField).toArray()) {
@@ -544,6 +568,9 @@ QByteArray LocalStore::save() const
             if (it.value().unreadSince >= 0) {
                 fields.insert(unreadSinceField, static_cast<double>(it.value().unreadSince));
             }
+        }
+        if (!it.value().idTail.isEmpty()) {
+            fields.insert(idTailField, it.value().idTail);
         }
         stored.insert(it.key(), fields);
     }
@@ -661,6 +688,9 @@ QByteArray LocalStore::save() const
             fields.insert(memberNameField, offer.memberName);
             fields.insert(nonceField, QString::fromLatin1(offer.nonce.toHex()));
             fields.insert(dateField, static_cast<double>(offer.date));
+            if (offer.waiting) {
+                fields.insert(waitingField, true);
+            }
             offerList.append(fields);
         }
         root.insert(contactOffersField, offerList);
@@ -840,6 +870,42 @@ bool LocalStore::setVerified(const QDateTime& at, const QString& publicKey)
         return false;
     }
     contact.verifiedAt = value;
+    store(key, contact);
+    return true;
+}
+
+QString LocalStore::contactAddress(const QString& publicKey) const
+{
+    const QString key = normalizedKey(publicKey);
+    if (!isPublicKey(key)) {
+        return QString();
+    }
+    const QString tail = contacts.value(hashedKey(key)).idTail;
+    if (!tail.isEmpty() && isAddress(key + tail)) {
+        return key + tail;
+    }
+    // A contact made through a group before the IDs were kept: the ID of their offer or accept.
+    for (auto it = memberContacts.crbegin(); it != memberContacts.crend(); ++it) {
+        if (it->contactKey == key && !it->address.isEmpty()) {
+            return it->address;
+        }
+    }
+    return QString();
+}
+
+bool LocalStore::keepContactAddress(const QString& address)
+{
+    const QString kept = normalizedKey(address);
+    if (!isAddress(kept)) {
+        return false;
+    }
+    const QString key = hashedKey(kept.left(toxKeyHexLength));
+    Contact contact = contacts.value(key);
+    const QString tail = kept.mid(toxKeyHexLength);
+    if (contact.idTail == tail) {
+        return false;
+    }
+    contact.idTail = tail;
     store(key, contact);
     return true;
 }
@@ -1243,9 +1309,11 @@ LocalStore::ContactOffer LocalStore::takeContactOffer(const QByteArray& nonce,
         if (offer.nonce != nonce) {
             continue;
         }
-        // No two offers share a nonce (keepContactOffer): this one went to someone else.
+        // No two offers share a nonce (keepContactOffer): this one went to someone else. One that
+        // waits has not gone at all, so nothing answers it.
         if ((!groupKey.isEmpty() && offer.groupKey != normalizedKey(groupKey))
-            || (!memberKey.isEmpty() && offer.memberKey != normalizedKey(memberKey))) {
+            || (!memberKey.isEmpty() && offer.memberKey != normalizedKey(memberKey))
+            || offer.waiting) {
             return ContactOffer();
         }
         return offers.takeAt(i);
@@ -1261,6 +1329,19 @@ bool LocalStore::pruneContactOffers(const QDateTime& now)
                                 [oldest](const ContactOffer& offer) { return offer.date < oldest; }),
                  offers.end());
     return offers.size() != before;
+}
+
+LocalStore::ContactOffer LocalStore::waitingOffer(const QString& groupKey,
+                                                 const QString& memberKey) const
+{
+    const QString group = normalizedKey(groupKey);
+    const QString member = normalizedKey(memberKey);
+    for (const ContactOffer& offer : offers) {
+        if (offer.waiting && offer.groupKey == group && offer.memberKey == member) {
+            return offer;
+        }
+    }
+    return ContactOffer();
 }
 
 LocalStore::MemberContact LocalStore::memberContact(const QString& groupKey,

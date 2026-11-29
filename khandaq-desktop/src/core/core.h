@@ -35,6 +35,7 @@
 #include "src/core/bootstraphosts.h"
 #include "src/core/bootstrapplanner.h"
 #include "src/core/restrictednetworkmode.h"
+#include "src/model/air/aircontactid.h"
 #include "src/model/air/airgroupcontact.h"
 #include "src/model/air/airgroupfilequeue.h"
 #include "src/model/air/airgroupfilerepair.h"
@@ -519,6 +520,12 @@ signals:
      */
     void friendFileReplyReceived(uint32_t friendId, const QByteArray& packet);
     /**
+     * KHANDAQ (29.11.2026): the whole ID of a friend, 76 hexadecimal characters in upper case: the
+     * one they sent (lossless packet 161, checked against their key, DESIGN-contact-ids.md §1), or
+     * the one our request to them went to.
+     */
+    void friendAddressKnown(uint32_t friendId, const QString& address);
+    /**
      * KHANDAQ (28.11.2026): the reply a file of a member was sent as, 0x45 to the group or to us
      * alone after the BEGIN of a resend, as it came (Air::readGroupFileReplyPacket reads it).
      * sender: the member's key in the group, resolved as it came.
@@ -791,6 +798,9 @@ private:
     bool applyGroupSelfName(uint32_t groupNumber);
     void resendPendingGroupInviteRequests(uint32_t friendId);
     void handleGroupInviteRequestPacket(uint32_t friendId, const uint8_t* data, size_t length);
+    /** KHANDAQ (29.11.2026): our whole ID to a friend, lossless packet 161. */
+    void sendOwnId(uint32_t friendId);
+    void handleContactIdPacket(uint32_t friendId, const uint8_t* data, size_t length);
     bool autoAcceptRequestedGroupInvite(const GroupInvite& inviteInfo);
 
     QString getFriendRequestErrorMessage(const ToxId& friendId, const QString& message) const;
@@ -841,6 +851,9 @@ private:
     // in onReadReceiptCallback and never reach the message dispatcher. Dropped when the friend goes
     // offline or is removed, as toxcore drops the receipts it waits for then. Under coreLoopLock.
     QHash<uint32_t, QSet<uint32_t>> highLevelAcks;
+    // KHANDAQ (29.11.2026): the friends whose connection our ID went on (DESIGN-contact-ids.md §1).
+    // Under coreLoopLock.
+    Air::ConnectionStarts ownIdConnections;
     // 0.2.56: the chat ids of the groups joined by their ID that did not sync yet: toxcore saves
     // a group only once it has its shared state (gc_group_is_valid), so the profile keeps them
     // until then. Under coreLoopLock.

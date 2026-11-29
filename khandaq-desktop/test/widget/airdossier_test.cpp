@@ -18,6 +18,7 @@
 */
 
 #include "src/widget/air/airdossier.h"
+#include "src/widget/air/airstrings.h"
 #include "src/widget/air/airwidgets.h"
 
 #include <QApplication>
@@ -90,6 +91,7 @@ private slots:
     void fileThatIsNotHereCannotBeOpened();
     void aLongStatusShowsInFull_data();
     void aLongStatusShowsInFull();
+    void copyIsTheWholeIdOnceItIsKnown();
 
 private:
     DirectOpens directOpens;
@@ -256,6 +258,41 @@ void TestAirDossier::aLongStatusShowsInFull()
         QCOMPARE(shown->heightForWidth(shown->width()), label.heightForWidth(shown->width()));
         QCOMPARE(drawing(*shown), drawing(label));
     }
+}
+
+/**
+ * KHANDAQ (29.11.2026): Copy is "Copy ID" once the contact's whole ID is known, and "Copy key" with
+ * the line that the ID comes until then (DESIGN-contact-ids.md §2). Nothing is copied here: the
+ * button and the line are what the person sees.
+ */
+void TestAirDossier::copyIsTheWholeIdOnceItIsKnown()
+{
+    using AirStrings::Text;
+    QWidget host;
+    AirDossier dossier(&host);
+    AirDossierInfo info;
+    info.name = QStringLiteral("Omar");
+    info.publicKey = QString(64, QLatin1Char('5'));
+    dossier.setInfo(info);
+    auto* const copy = dossier.findChild<AirButton*>(QStringLiteral("dossierCopy"));
+    auto* const later = dossier.findChild<QLabel*>(QStringLiteral("dossierIdLater"));
+    if (!copy || !later) {
+        QFAIL("The dossier has no Copy button or no line under it");
+    }
+    QCOMPARE(copy->text(), AirStrings::text(Text::DossierCopyKey));
+    QVERIFY(!later->isHidden());
+    QCOMPARE(later->text(), AirStrings::text(Text::DossierIdLater));
+
+    info.address = info.publicKey + QStringLiteral("DEADBEEF0000");
+    dossier.setInfo(info);
+    QCOMPARE(copy->text(), AirStrings::text(Text::YouCopyId));
+    QVERIFY(later->isHidden());
+
+    // Their ID gone again (the contact removed and added by their key): the key, and the line.
+    info.address.clear();
+    dossier.setInfo(info);
+    QCOMPARE(copy->text(), AirStrings::text(Text::DossierCopyKey));
+    QVERIFY(!later->isHidden());
 }
 
 int main(int argc, char* argv[])

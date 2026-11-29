@@ -111,6 +111,7 @@ private slots:
     void aFileWeSentTheGroupIsFoundAfterARestart();
     void aRelayedGroupTextIsKnownByItsAuthorAndWords();
     void entriesKeptWithoutANameTakeTheNameTheGroupGivesTheirAuthor();
+    void whereAnAuthorLastWroteIsKnownByTheirKey();
     void aDeletionInAGroupIsKeptAfterARestart();
     void anOldDeletionIsDroppedAtTheNextStart();
     void aDeletedMessageIsKeptForItsRepliesAfterARestart();
@@ -646,6 +647,52 @@ void TestHistory::entriesKeptWithoutANameTakeTheNameTheGroupGivesTheirAuthor()
     history->nameUnnamedEntries(elsewhere, author, QStringLiteral("Maryam E"));
     QCOMPARE(names(family).first(), QStringLiteral("Maryam B"));
     QCOMPARE(names(elsewhere), QStringList{QStringLiteral("Maryam E")});
+}
+
+/**
+ * @brief KHANDAQ (29.11.2026): the chat where an author last wrote a text or sent a file, and the
+ * name it was kept with: who the key of a member not in the group now is (DESIGN-contact-ids.md
+ * §3), after a restart too.
+ */
+void TestHistory::whereAnAuthorLastWroteIsKnownByTheirKey()
+{
+    const ToxPk author{QByteArray(ToxPk::size, 'r')};
+    const GroupId elsewhere{QByteArray(GroupId::size, 'e')};
+    const QDateTime start = QDateTime::fromMSecsSinceEpoch(1700000000000);
+    QVERIFY(history->lastPlaceOf(author).chatUuid.isEmpty());
+    QVERIFY(history->lastPlaceOf(ToxPk()).chatUuid.isEmpty());
+
+    history->addNewMessage(family, QStringLiteral("Salam"), author, start, true, ExtensionSet(),
+                           QStringLiteral("Maryam B"));
+    history->addNewMessage(family, QStringLiteral("Wa alaikum"), maryam, start.addSecs(1), true,
+                           ExtensionSet(), QStringLiteral("Maryam"));
+    letRowsIn();
+    History::AuthorPlace place = history->lastPlaceOf(author);
+    QCOMPARE(place.chatUuid, family.getByteArray());
+    QCOMPARE(place.name, QStringLiteral("Maryam B"));
+
+    // A file of theirs later, in another group: there they were last.
+    history->addNewFileMessage(elsewhere, fileId, QStringLiteral("photo.jpg"), filePath, 1234, author,
+                               start.addSecs(2), QStringLiteral("Maryam E"), ToxFile::RECEIVING);
+    letRowsIn();
+    place = history->lastPlaceOf(author);
+    QCOMPARE(place.chatUuid, elsewhere.getByteArray());
+    QCOMPARE(place.name, QStringLiteral("Maryam E"));
+
+    // A text after the file is newer still; kept with their key as the name, it names nobody.
+    history->addNewMessage(family, QStringLiteral("relayed"), author, start.addSecs(3), true,
+                           ExtensionSet(), author.toString());
+    letRowsIn();
+    place = history->lastPlaceOf(author);
+    QCOMPARE(place.chatUuid, family.getByteArray());
+    QVERIFY(place.name.isEmpty());
+
+    // Nobody else is them, and a later start knows the same.
+    QVERIFY(history->lastPlaceOf(self).chatUuid.isEmpty());
+    QCOMPARE(history->lastPlaceOf(maryam).name, QStringLiteral("Maryam"));
+    restart();
+    QCOMPARE(history->lastPlaceOf(author).chatUuid, family.getByteArray());
+    QCOMPARE(history->lastPlaceOf(maryam).chatUuid, family.getByteArray());
 }
 
 /**

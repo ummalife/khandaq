@@ -28,6 +28,7 @@
 #include "db/rawdatabase.h"
 #include "src/core/toxpk.h"
 #include "src/core/chatid.h"
+#include "src/model/air/airconversation.h"
 
 namespace {
 MessageState getMessageState(bool isPending, bool isBroken)
@@ -1577,6 +1578,42 @@ QString History::lastAuthorName(const ToxPk& author)
                      name = QString::fromUtf8(row[0].toByteArray());
                  }});
     return name;
+}
+
+History::AuthorPlace History::lastPlaceOf(const ToxPk& author)
+{
+    AuthorPlace place;
+    if (historyAccessBlocked() || author.isEmpty()) {
+        return place;
+    }
+
+    // The texts and the files, each newest first: no index leads from an alias to its messages,
+    // so each query walks back from the newest message to the author's last one.
+    const QStringList kinds{QStringLiteral("text_messages"), QStringLiteral("file_transfers")};
+    qint64 newest = -1;
+    for (const QString& kind : kinds) {
+        QVector<QByteArray> boundParams;
+        QString queryString =
+            QStringLiteral("SELECT history.id, chats.uuid, aliases.display_name FROM %1 "
+                           "JOIN history ON history.id = %1.id "
+                           "JOIN chats ON chats.id = history.chat_id "
+                           "JOIN aliases ON aliases.id = %1.sender_alias "
+                           "WHERE aliases.owner = ")
+                .arg(kind);
+        addAuthorIdSubQuery(queryString, boundParams, author);
+        queryString += QStringLiteral(" ORDER BY history.id DESC LIMIT 1;");
+        db->execNow({queryString, boundParams, [&](const QVector<QVariant>& row) {
+                         const qint64 id = row[0].toLongLong();
+                         if (id <= newest) {
+                             return;
+                         }
+                         newest = id;
+                         place.chatUuid = row[1].toByteArray();
+                         const QString name = QString::fromUtf8(row[2].toByteArray());
+                         place.name = Air::authorUnnamed(name, author.toString()) ? QString() : name;
+                     }});
+    }
+    return place;
 }
 
 void History::nameUnnamedEntries(const ChatId& chatId, const ToxPk& author, const QString& name)

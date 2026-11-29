@@ -27,6 +27,7 @@
 
 #include <QApplication>
 #include <QClipboard>
+#include <QHash>
 #include <QLabel>
 #include <QLineEdit>
 #include <QSignalSpy>
@@ -57,6 +58,10 @@ struct Window
     std::unique_ptr<AirNewContact> panel;
     QStringList contacts;
     QStringList blocked;
+    /** KHANDAQ (29.11.2026): the members of our groups by their keys, and our keys in groups. */
+    QHash<QString, AirMemberMatch> members;
+    QStringList ownGroupKeys;
+    int memberLookups = 0;
 
     Window()
     {
@@ -69,6 +74,11 @@ struct Window
         lookup.hasRequest = [](const QString&) { return false; };
         lookup.isBlocked = [this](const QString& key) { return blocked.contains(key); };
         lookup.contactName = [](const QString&) { return QStringLiteral("Omar Haddad"); };
+        lookup.memberOf = [this](const QString& key) {
+            ++memberLookups;
+            return members.value(key);
+        };
+        lookup.isOwnGroupKey = [this](const QString& key) { return ownGroupKeys.contains(key); };
         panel.reset(new AirNewContact(lookup, column, &host));
     }
 
@@ -114,6 +124,9 @@ private slots:
     void aRefusedRequestAfterClosingIsSaidOverTheWindow();
     void theCommandRowSaysWhatIsMissing();
     void theCommandRowOffersTheGroupOfAKey();
+    void aKeyOfSixtyFourSaysWhoseItIs();
+    void aMemberOfAGroupIsAskedOverIt();
+    void theCommandRowSaysWhoseKeyItIs();
     void theCommandLineHandsTheStartOfAnIdOn();
     void eachOpeningStartsAfresh();
     void theEmptyColumnShowsTheWholeSentence();
@@ -400,6 +413,163 @@ void TestAirNewContact::theCommandRowOffersTheGroupOfAKey()
     row.setIdStart(groupKey, Air::IdVerdict{});
     QVERIFY(row.groupKey().isNull());
     QCOMPARE(row.accessibleName(), AirStrings::text(Text::CmdNewContact));
+}
+
+/**
+ * KHANDAQ (29.11.2026): 64 characters are a key, never an ID (DESIGN-contact-ids.md §3): instead
+ * of "12 characters left" the line says whose key it is, and nothing can be sent.
+ */
+void TestAirNewContact::aKeyOfSixtyFourSaysWhoseItIs()
+{
+    const QString key = goodAddress.left(64);
+    Window window;
+
+    // Nobody's: what it is and what to do instead.
+    window.panel->open(key);
+    QCOMPARE(window.verdict(), AirStrings::text(Text::NcKeyNotId));
+    QVERIFY(!window.canSend());
+    QVERIFY(!window.shows("newContactVerdictLink"));
+    QVERIFY(!window.shows("newContactWhy"));
+    // One character more or less is the start of an ID as before.
+    window.panel->open(goodAddress.left(63));
+    QCOMPARE(window.verdict(), AirStrings::text(Text::NcVerdictLeft, 13));
+    window.panel->open(goodAddress.left(65));
+    QCOMPARE(window.verdict(), AirStrings::text(Text::NcVerdictLeft, 11));
+    QVERIFY(window.shows("newContactWhy"));
+
+    // The key of your own ID, and your own key in a group.
+    window.panel->open(ownAddress.left(64));
+    QCOMPARE(window.verdict(), AirStrings::text(Text::NcKeyOwn));
+    QVERIFY(!window.shows("newContactVerdictLink"));
+    window.ownGroupKeys << key;
+    window.panel->open(key);
+    QCOMPARE(window.verdict(), AirStrings::text(Text::NcKeyOwn));
+    QVERIFY(!window.canSend());
+    window.ownGroupKeys.clear();
+
+    // A contact's key: their name, and their conversation.
+    window.contacts << key;
+    window.panel->open(key);
+    QCOMPARE(window.verdict(),
+             AirStrings::text(Text::NcKeyContact).arg(QStringLiteral("Omar Haddad")));
+    QVERIFY(!window.canSend());
+    QVERIFY(window.shows("newContactVerdictLink"));
+    QCOMPARE(window.part<AirButton>("newContactVerdictLink")->text(),
+             AirStrings::text(Text::GroupContactOpen));
+    QSignalSpy chats(window.panel.get(), &AirNewContact::openChatRequested);
+    window.part<AirButton>("newContactVerdictLink")->click();
+    QCOMPARE(chats.count(), 1);
+    QCOMPARE(chats.at(0).at(0).toString(), key);
+    QVERIFY(!window.panel->isOpen());
+    window.contacts.clear();
+
+    // A member who became a contact stands for that contact.
+    const QString contactKey = ownAddress.left(63) + QStringLiteral("9");
+    AirMemberMatch member;
+    member.groupKey = QString(64, QLatin1Char('6'));
+    member.groupName = QStringLiteral("Study circle");
+    member.memberKey = key;
+    member.memberName = QStringLiteral("Maryam");
+    member.contactKey = contactKey;
+    window.members.insert(key, member);
+    window.panel->open(key);
+    QCOMPARE(window.verdict(),
+             AirStrings::text(Text::NcKeyContact).arg(QStringLiteral("Omar Haddad")));
+    window.part<AirButton>("newContactVerdictLink")->click();
+    QCOMPARE(chats.count(), 2);
+    QCOMPARE(chats.at(1).at(0).toString(), contactKey);
+}
+
+/**
+ * KHANDAQ (29.11.2026): the key of a member of one of our groups offers them a request over the
+ * group, and once the offer waits for them the line says so, with nothing more to press. The
+ * members are looked up once for each key, not for each change of the panel.
+ */
+void TestAirNewContact::aMemberOfAGroupIsAskedOverIt()
+{
+    const QString key = goodAddress.left(64);
+    const QString groupKey = QString(64, QLatin1Char('6'));
+    Window window;
+    AirMemberMatch member;
+    member.groupKey = groupKey;
+    member.groupName = QStringLiteral("Study circle");
+    member.memberKey = key;
+    member.memberName = QStringLiteral("Maryam");
+    window.members.insert(key, member);
+
+    window.panel->open(key);
+    QCOMPARE(window.verdict(), AirStrings::text(Text::CmdMemberTitle)
+                                   .arg(QStringLiteral("Maryam"), QStringLiteral("Study circle")));
+    QCOMPARE(window.part<AirButton>("newContactVerdictLink")->text(),
+             AirStrings::text(Text::CmdMemberNote));
+    QVERIFY(!window.canSend());
+    QVERIFY(!window.shows("newContactWhy"));
+    const int lookups = window.memberLookups;
+    QCOMPARE(lookups, 1);
+    QTextEdit* const message = window.part<AirTextField>("newContactMessage")->edit();
+    message->insertPlainText(QStringLiteral("Salam"));
+    QCOMPARE(window.memberLookups, lookups);
+
+    // Not online in the group: the window keeps the offer waiting, and the line says it is.
+    QSignalSpy offers(window.panel.get(), &AirNewContact::memberOfferRequested);
+    QObject::connect(window.panel.get(), &AirNewContact::memberOfferRequested, window.panel.get(),
+                     [&window, &key] { window.members[key].waiting = true; });
+    window.part<AirButton>("newContactVerdictLink")->click();
+    QCOMPARE(offers.count(), 1);
+    QCOMPARE(offers.at(0).at(0).toString(), groupKey);
+    QCOMPARE(offers.at(0).at(1).toString(), key);
+    QVERIFY(window.panel->isOpen());
+    QCOMPARE(window.verdict(), AirStrings::text(Text::GroupContactWaiting)
+                                   .arg(QStringLiteral("Maryam"), QStringLiteral("Study circle")));
+    QVERIFY(!window.shows("newContactVerdictLink"));
+    QVERIFY(!window.canSend());
+}
+
+/** KHANDAQ (29.11.2026): the row over the list says in its note whose key the line holds. */
+void TestAirNewContact::theCommandRowSaysWhoseKeyItIs()
+{
+    const QString key = goodAddress.left(64);
+    Window window;
+    AirCommandIdRow row;
+    const auto hold = [&window, &row](const QString& hex) {
+        row.setIdStart(hex, window.panel->commandVerdict(hex));
+        row.setKey(window.panel->keyMatch(hex));
+    };
+
+    hold(key);
+    QCOMPARE(row.accessibleName(), AirStrings::text(Text::CmdNewContact));
+    QCOMPARE(row.accessibleDescription(), AirStrings::text(Text::CmdKeyNotId));
+    QVERIFY(row.member().isNull());
+    hold(ownAddress.left(64));
+    QCOMPARE(row.accessibleDescription(), AirStrings::text(Text::CmdKeyOwn));
+    window.contacts << key;
+    hold(key);
+    QCOMPARE(row.accessibleDescription(), AirStrings::text(Text::CmdIdContact));
+    QVERIFY(row.member().isNull());
+    window.contacts.clear();
+
+    AirMemberMatch member;
+    member.groupKey = QString(64, QLatin1Char('6'));
+    member.groupName = QStringLiteral("Study circle");
+    member.memberKey = key;
+    member.memberName = QStringLiteral("Maryam");
+    window.members.insert(key, member);
+    hold(key);
+    QCOMPARE(row.accessibleName(), AirStrings::text(Text::CmdMemberTitle)
+                                       .arg(QStringLiteral("Maryam"), QStringLiteral("Study circle")));
+    QCOMPARE(row.accessibleDescription(), AirStrings::text(Text::CmdMemberNote));
+    QCOMPARE(row.member().memberKey, key);
+    window.members[key].waiting = true;
+    hold(key);
+    QCOMPARE(row.accessibleDescription(),
+             AirStrings::text(Text::GroupContactWaiting)
+                 .arg(QStringLiteral("Maryam"), QStringLiteral("Study circle")));
+
+    // Any other length is the start of an ID, as before.
+    hold(goodAddress.left(12));
+    QCOMPARE(row.accessibleName(), AirStrings::text(Text::CmdNewContact));
+    QCOMPARE(row.accessibleDescription(), AirStrings::text(Text::CmdIdLeft, 64));
+    QVERIFY(row.member().isNull());
 }
 
 /**

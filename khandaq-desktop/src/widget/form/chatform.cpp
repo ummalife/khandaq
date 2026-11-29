@@ -528,6 +528,7 @@ AirDossierInfo ChatForm::dossierInfo() const
     info.tone = Air::toneIndex(friendPk.toString());
     info.photo = photo;
     info.publicKey = friendPk.toString();
+    info.address = airLocal ? airLocal->contactAddress(friendPk) : QString();
     const Air::Reach reach = airSource ? airSource->reachOf(*f)
                              : online  ? Air::Reach::direct()
                                        : Air::Reach::awayLongAgo();

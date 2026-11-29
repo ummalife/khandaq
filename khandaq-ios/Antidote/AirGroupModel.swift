@@ -118,8 +118,16 @@ enum AirGroupRoles {
 /// The members in the order of the dossier: by role, then the ones online now, then the most recently
 /// seen, then by name.
 enum AirGroupRoster {
-    /// From this many members on, the dossier offers a search by name.
+    /// From this many members on, the dossier offers a search by name. They are every member the group has, the ones
+    /// offline too (inbox #55): counted by the members toxcore listed, the field went away at 20 members when one of
+    /// them went offline.
     static let searchThreshold = 20
+
+    /// Whether the dossier offers the search by name: from `searchThreshold` members on, and, once it has offered it,
+    /// until the screen closes, so that a member who leaves does not take the field away from under a search.
+    static func offersSearch(memberCount: Int, offeredBefore: Bool) -> Bool {
+        return offeredBefore || memberCount >= searchThreshold
+    }
 
     static func sorted(_ members: [AirGroupMember]) -> [AirGroupMember] {
         return members.sorted { left, right in

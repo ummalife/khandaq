@@ -56,6 +56,12 @@ void tcp_con_set_custom_object(TCP_Client_Connection *con, void *object);
 non_null()
 void tcp_con_set_custom_uint(TCP_Client_Connection *con, uint32_t value);
 
+/** @brief KHANDAQ (wave 2, C2; docs/NETWORK.md rule 18): has the next do_TCP_connection() of a confirmed connection
+ * ping the relay, unless a ping is out already: its timeout then stands.
+ */
+non_null()
+void tcp_con_ping_soon(TCP_Client_Connection *con, const Mono_Time *mono_time);
+
 /** Create new TCP connection to ip_port/public_key */
 non_null(1, 2, 3, 4, 5, 6, 7, 8) nullable(9)
 TCP_Client_Connection *new_TCP_connection(

@@ -55,6 +55,30 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
      */
     @Nullable
     private String drawn_query = MessagelistAdapter.marked_query(GroupMessageListFragment.group_search_messages_text);
+    /**
+     * KHANDAQ (inbox #68, 29.11): the count of adds (add_item), and the rows they gave the list lately. A load of the log
+     * read off the UI thread replaces what the list shows (add_list_clear(List, long)), and a row the list was given
+     * after the load began to read may be missing from what it read: our photo, whose row the send writes while the
+     * group comes back from the send screen and reads its log. The log took the row away from the list until the next
+     * load, the chat showed nothing of the send, and people sent the photo again.
+     */
+    private final java.util.concurrent.atomic.AtomicLong adds = new java.util.concurrent.atomic.AtomicLong();
+    private final java.util.ArrayDeque<AddedRow> added_rows = new java.util.ArrayDeque<>();
+    /** Far more adds than come while a log is read; the oldest is forgotten past it. */
+    private static final int ADDED_ROWS_KEPT = 256;
+
+    /** KHANDAQ (inbox #68): a row add_item gave the list, and the count of adds that it made. */
+    private static final class AddedRow
+    {
+        final GroupMessage row;
+        final long count;
+
+        AddedRow(final GroupMessage row, final long count)
+        {
+            this.row = row;
+            this.count = count;
+        }
+    }
 
     private GroupMessage getSectionText_message_object = null;
     long getSectionText_message_object_ts = -1L;
@@ -327,6 +351,56 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
         }
     }
 
+    /**
+     * KHANDAQ (inbox #68): the count of adds so far. A load of the log notes it before it reads, and gives it to
+     * add_list_clear(List, long) with what it read.
+     */
+    long adds_so_far()
+    {
+        return adds.get();
+    }
+
+    /**
+     * KHANDAQ (inbox #68, 29.11): add_list_clear of a log read after adds_so_far() gave readAfter. A row the list was
+     * given since, and still shows, stays where the log does not hold it: it may have been written after the read
+     * began. A row given before is in the log, or was deleted, or is left out by what the log is (a search).
+     */
+    public void add_list_clear(final List<com.zoffcc.applications.sorm.GroupMessage> new_items, final long readAfter)
+    {
+        List<com.zoffcc.applications.sorm.GroupMessage> shown = new_items;
+        try
+        {
+            for (final AddedRow added : added_rows)
+            {
+                if (added.count <= readAfter)
+                {
+                    continue;
+                }
+                // As the list has it now: changed since (update_item), or gone (remove_item).
+                final GroupMessage now = same_message_in(this.messagelistitems, added.row);
+                if ((now == null) || (same_message_in(shown, now) != null))
+                {
+                    continue;
+                }
+                if (shown == new_items)
+                {
+                    shown = new java.util.ArrayList<>(new_items);
+                }
+                shown.add(GroupMessageLayoutHelper.sortedInsertIndex(shown, now), now);
+            }
+            // Every load to come reads after this one did.
+            while (!added_rows.isEmpty() && (added_rows.peekFirst().count <= readAfter))
+            {
+                added_rows.pollFirst();
+            }
+        }
+        catch (Exception e)
+        {
+            HelperGeneric.logI(TAG, "add_list_clear:kept:EE:" + e.getMessage());
+        }
+        add_list_clear(shown);
+    }
+
     // is_new is deliberately ignored: it is reset in the DB on every resume and never rendered
     // inside a chat row, so including it would defeat the skip on every re-entry.
     private static boolean same_rendered_state(final List<com.zoffcc.applications.sorm.GroupMessage> old_items,
@@ -376,11 +450,16 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
         this.notifyItemRangeChanged(0, getItemCount(), MessagelistAdapter.PAYLOAD_SELECTION);
     }
 
-    private boolean isDuplicateGroupMessage(final GroupMessage candidate, final List<GroupMessage> items)
+    /**
+     * The row of items that is candidate: the same row (its id), or the same message of the same group (its id hash);
+     * null when none is.
+     */
+    @Nullable
+    static GroupMessage same_message_in(final List<GroupMessage> items, final GroupMessage candidate)
     {
         if (candidate == null || items == null)
         {
-            return false;
+            return null;
         }
 
         for (int i = 0; i < items.size(); i++)
@@ -388,7 +467,7 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
             final GroupMessage existing = items.get(i);
             if (candidate.id > 0 && existing.id == candidate.id)
             {
-                return true;
+                return existing;
             }
 
             if (candidate.msg_id_hash != null && !candidate.msg_id_hash.isEmpty()
@@ -396,11 +475,11 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
                     && candidate.group_identifier != null
                     && candidate.group_identifier.equalsIgnoreCase(existing.group_identifier))
             {
-                return true;
+                return existing;
             }
         }
 
-        return false;
+        return null;
     }
 
     public void add_item(GroupMessage new_item)
@@ -409,13 +488,19 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
 
         try
         {
-            if (new_item != null && isDuplicateGroupMessage(new_item, this.messagelistitems))
+            if (new_item != null && same_message_in(this.messagelistitems, new_item) != null)
             {
                 return;
             }
 
             final int insertPos = GroupMessageLayoutHelper.sortedInsertIndex(this.messagelistitems, new_item);
             this.messagelistitems.add(insertPos, new_item);
+            // KHANDAQ (inbox #68): a load reading the log now may not hold it (add_list_clear(List, long)).
+            added_rows.addLast(new AddedRow(new_item, adds.incrementAndGet()));
+            if (added_rows.size() > ADDED_ROWS_KEPT)
+            {
+                added_rows.pollFirst();
+            }
             this.notifyItemInserted(insertPos);
             // A caption that arrives after its media collapses into the media row above it, which an
             // insert alone does not redraw: the caption was invisible until the chat was scrolled.

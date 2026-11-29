@@ -778,6 +778,10 @@ public class GroupMessageListFragment extends Fragment
                 {
                 }
 
+                // KHANDAQ (inbox #68): a row the list is given from here on may be written after the read began; it
+                // stays when the log comes (GroupMessagelistAdapter.add_list_clear(List, long)).
+                final GroupMessagelistAdapter shown = adapter;
+                final long readAfter = (shown != null) ? shown.adds_so_far() : 0L;
                 final java.util.List<GroupMessage> loaded;
                 try
                 {
@@ -810,7 +814,7 @@ public class GroupMessageListFragment extends Fragment
                         try
                         {
                             // no early clear — shared list, see add_list_clear unchanged-skip
-                            adapter.add_list_clear(loaded);
+                            adapter.add_list_clear(loaded, readAfter);
                             // KHANDAQ (testers' ideas, 0.2.67): back with unread messages and no mark yet.
                             if (unread_mark != null)
                             {

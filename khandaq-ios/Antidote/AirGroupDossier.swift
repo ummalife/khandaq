@@ -244,12 +244,13 @@ final class AirGroupDossierController: AirScrollController {
         let systemCount = Int(submanagerGroups.groupSystemMessageCount(for: chat))
         if systemCount > 0 {
             let system = AirSettingRow(title: String(localized: "air_group_remove_system_format", systemCount), opens: false)
-            system.addTarget(self, action: #selector(removeSystemTapped), for: .touchUpInside)
+            system.accessibilityIdentifier = "air.group.dossier.system"
+            system.addTarget(self, action: #selector(removeSystemTapped(_:)), for: .touchUpInside)
             historyRows.append(system)
         }
         let clear = AirSettingRow(title: String(localized: "air_group_clear_history"), opens: false, danger: true)
         clear.accessibilityIdentifier = "air.group.dossier.clear"
-        clear.addTarget(self, action: #selector(clearTapped), for: .touchUpInside)
+        clear.addTarget(self, action: #selector(clearTapped(_:)), for: .touchUpInside)
         historyRows.append(clear)
         addSection(String(localized: "air_group_history"), rows: historyRows, note: String(localized: "air_group_history_note"))
 
@@ -263,7 +264,7 @@ final class AirGroupDossierController: AirScrollController {
 
         let leave = AirButton(style: .danger, title: String(localized: "air_group_leave"))
         leave.accessibilityIdentifier = "air.group.dossier.leave"
-        leave.addTarget(self, action: #selector(leaveTapped), for: .touchUpInside)
+        leave.addTarget(self, action: #selector(leaveTapped(_:)), for: .touchUpInside)
         addSection(nil, views: [leave], note: String(localized: "air_group_leave_note"))
 
         reloadMembers(animated: false)
@@ -508,7 +509,7 @@ final class AirGroupDossierController: AirScrollController {
         navigationController?.pushViewController(attachments, animated: true)
     }
 
-    @objc private func removeSystemTapped() {
+    @objc private func removeSystemTapped(_ sender: UIView) {
         let sheet = UIAlertController(title: String(localized: "group_delete_system_msgs_title"),
                                       message: String(localized: "air_group_remove_system_message"),
                                       preferredStyle: .actionSheet)
@@ -520,11 +521,11 @@ final class AirGroupDossierController: AirScrollController {
             self.build()
         })
         sheet.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
-        sheet.popoverPresentationController?.sourceView = view
+        anchor(sheet, at: sender)
         present(sheet, animated: true, completion: nil)
     }
 
-    @objc private func clearTapped() {
+    @objc private func clearTapped(_ sender: UIView) {
         let sheet = UIAlertController(title: String(localized: "air_group_clear_history_title"),
                                       message: String(localized: "air_group_clear_history_message"),
                                       preferredStyle: .actionSheet)
@@ -536,8 +537,17 @@ final class AirGroupDossierController: AirScrollController {
             self.navigationController?.popViewController(animated: true)
         })
         sheet.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
-        sheet.popoverPresentationController?.sourceView = view
+        anchor(sheet, at: sender)
         present(sheet, animated: true, completion: nil)
+    }
+
+    /// KHANDAQ (inbox #51, 29.11.2026): a question of the dossier points at the row or the button it is about, as the
+    /// sheet of a member does. iOS 27 shows the iOS 26 design whatever the app asks, and an action sheet is a popover
+    /// there, by its source. With the whole screen for its source it had no room but the strip above the screen: it
+    /// stood squeezed in the navigation bar, over the title, its red verb cut in half.
+    private func anchor(_ sheet: UIAlertController, at source: UIView) {
+        sheet.popoverPresentationController?.sourceView = source
+        sheet.popoverPresentationController?.sourceRect = source.bounds
     }
 
     @objc private func settingsTapped() {
@@ -545,7 +555,7 @@ final class AirGroupDossierController: AirScrollController {
         navigationController?.pushViewController(controller, animated: true)
     }
 
-    @objc private func leaveTapped() {
+    @objc private func leaveTapped(_ sender: UIView) {
         let sheet = UIAlertController(title: String(localized: "air_group_leave_title_format", groupName),
                                       message: String(localized: "air_group_leave_message"),
                                       preferredStyle: .actionSheet)
@@ -553,7 +563,7 @@ final class AirGroupDossierController: AirScrollController {
             self?.leave()
         })
         sheet.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
-        sheet.popoverPresentationController?.sourceView = view
+        anchor(sheet, at: sender)
         present(sheet, animated: true, completion: nil)
     }
 

@@ -91,4 +91,53 @@ class AirErrorTests: XCTestCase {
         let quiet = AirConfirm.sheet(title: nil, message: nil, verb: "Log out", style: .default, source: nil) {}
         XCTAssertEqual(quiet.actions.first?.style, .default)
     }
+
+    /// Inbox #51: iOS 27 shows the iOS 26 design whatever the app asks, and a confirmation is a popover there, by its
+    /// source. A question of a whole screen (Log out, Remove contact, Import a profile) took the screen's bounds for its
+    /// source and stood squeezed in the navigation bar over the title. It is anchored from below now, as "Block" is,
+    /// without an arrow, which would point at nothing: iOS 27 sets such a question in the middle of the screen. A
+    /// question of a control stands by the control.
+    func testAQuestionOfAWholeScreenStandsClearOfTheTitle() throws {
+        let screen = UIViewController()
+        let navigation = UINavigationController(rootViewController: UIViewController())
+        ThemeChrome.apply(to: navigation, theme: ThemeAppearance.resolvedTheme())
+        navigation.pushViewController(screen, animated: false)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = navigation
+        window.isHidden = false
+        defer {
+            navigation.presentedViewController?.dismiss(animated: false, completion: nil)
+            window.isHidden = true
+        }
+        RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        let control = UIButton(type: .system)
+        control.frame = CGRect(x: 16, y: 240, width: 160, height: 44)
+        screen.view.addSubview(control)
+
+        let anchored = AirConfirm.sheet(title: "Turn UDP off?", message: nil, verb: "Turn off", source: control) {}
+        if let popover = anchored.popoverPresentationController {
+            XCTAssertTrue(popover.sourceView === control)
+            XCTAssertEqual(popover.sourceRect, control.bounds)
+        }
+
+        let sheet = AirConfirm.sheet(title: "Log out?", message: "The profile stays on this iPhone.", verb: "Log out",
+                                     style: .default, source: screen.view) {}
+        // A popover only where the system makes the sheet one (the design of iOS 27).
+        if let popover = sheet.popoverPresentationController {
+            XCTAssertTrue(popover.sourceView === screen.view)
+            XCTAssertEqual(popover.sourceRect, CGRect(x: screen.view.bounds.midX, y: screen.view.bounds.maxY, width: 0, height: 0))
+            XCTAssertEqual(popover.permittedArrowDirections, [])
+        }
+        screen.present(sheet, animated: false, completion: nil)
+        let deadline = Date().addingTimeInterval(5)
+        while (navigation.presentedViewController == nil || navigation.presentedViewController?.isBeingPresented == true)
+                  && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
+        XCTAssertTrue(navigation.presentedViewController === sheet, "the question was not shown")
+        let frame = sheet.view.convert(sheet.view.bounds, to: window)
+        XCTAssertGreaterThanOrEqual(frame.minY, navigation.navigationBar.frame.maxY - 0.5, "over the title")
+        XCTAssertLessThanOrEqual(frame.maxY, window.bounds.maxY + 0.5, "below the screen")
+    }
 }

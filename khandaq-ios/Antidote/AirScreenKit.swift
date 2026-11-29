@@ -530,7 +530,12 @@ private final class AirSegment: UIControl {
 /// A confirmation on the phone (redesign stage 3, E21): a sheet from below that says what will happen
 /// in one sentence, with the verb on its button and Cancel apart.
 enum AirConfirm {
-    /// `source` anchors the sheet where it shows as a popover.
+    /// `source` anchors the sheet where it shows as a popover: a control, at its bounds; a whole screen (the view of
+    /// its controller), from below (E21) at the middle of its bottom edge, as "Block" in a contact's dossier is, and
+    /// without an arrow, as a member's sheet whose row is gone. KHANDAQ (inbox #51, 29.11.2026): iOS 27 shows the iOS 26
+    /// design whatever the app asks, and an action sheet is a popover there. With the bounds of a whole screen for its
+    /// source it had no room but the strip above the screen, and stood squeezed in the navigation bar over the title;
+    /// from below, iOS 27 sets it in the middle of the screen, where an arrow would point at nothing.
     static func sheet(title: String?,
                       message: String?,
                       verb: String,
@@ -544,7 +549,13 @@ enum AirConfirm {
         sheet.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
         if let source = source, let popover = sheet.popoverPresentationController {
             popover.sourceView = source
-            popover.sourceRect = source.bounds
+            if source.next is UIViewController {
+                popover.sourceRect = CGRect(x: source.bounds.midX, y: source.bounds.maxY, width: 0, height: 0)
+                popover.permittedArrowDirections = []
+            }
+            else {
+                popover.sourceRect = source.bounds
+            }
         }
         return sheet
     }

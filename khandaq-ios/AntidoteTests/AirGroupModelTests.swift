@@ -631,6 +631,49 @@ class AirGroupModelTests: XCTestCase {
         XCTAssertEqual(groups.callsInsideAWrite, [])
     }
 
+    /// Inbox #51: the questions of the dossier stand by the rows they are about, not over its title. iOS 27 shows the
+    /// iOS 26 design whatever the app asks, and an action sheet is a popover there, by its source: anchored to the whole
+    /// screen, which starts under the app's opaque navigation bar, the question of Clear history stood squeezed in the
+    /// bar, its red verb cut in half. The dossier is shown as the app shows it, scrolled to its end as the tester had it.
+    func testTheQuestionsOfTheDossierStandByTheirRowsNotOverTheTitle() throws {
+        let world = try dossierWorld(privacy: .public, role: .user, groups: SystemLineGroups())
+        let navigation = UINavigationController(rootViewController: UIViewController())
+        ThemeChrome.apply(to: navigation, theme: ThemeAppearance.resolvedTheme())
+        navigation.pushViewController(world.dossier, animated: false)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = navigation
+        window.isHidden = false
+        defer {
+            navigation.presentedViewController?.dismiss(animated: false, completion: nil)
+            window.isHidden = true
+        }
+        RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        let scroll = world.dossier.scroll
+        let end = scroll.contentSize.height - scroll.bounds.height + scroll.adjustedContentInset.bottom
+        scroll.setContentOffset(CGPoint(x: 0, y: max(-scroll.adjustedContentInset.top, end)), animated: false)
+        window.layoutIfNeeded()
+
+        for identifier in ["air.group.dossier.system", "air.group.dossier.clear", "air.group.dossier.leave"] {
+            let control = try XCTUnwrap(view(in: world.dossier, identifier) as? UIControl, identifier)
+            control.sendActions(for: .touchUpInside)
+            let sheet = try XCTUnwrap(presentation(of: navigation) as? UIAlertController, "\(identifier) asked nothing")
+            XCTAssertEqual(sheet.preferredStyle, .actionSheet, identifier)
+            // A popover only where the system makes the sheet one (the design of iOS 27).
+            if let popover = sheet.popoverPresentationController {
+                XCTAssertTrue(popover.sourceView === control, identifier)
+                XCTAssertEqual(popover.sourceRect, control.bounds, identifier)
+            }
+            let frame = sheet.view.convert(sheet.view.bounds, to: window)
+            XCTAssertGreaterThanOrEqual(frame.minY, navigation.navigationBar.frame.maxY - 0.5, "\(identifier): over the title")
+            let gone = expectation(description: "\(identifier): the question went away")
+            sheet.dismiss(animated: false) {
+                gone.fulfill()
+            }
+            wait(for: [gone], timeout: 5)
+        }
+    }
+
     func testNameIsOneLineAndFitsInFortyEightBytes() {
         XCTAssertEqual(AirGroupName.clean("  Book\nclub \r\n2026 "), "Book club 2026")
         XCTAssertNil(AirGroupName.overflow(String(repeating: "a", count: 48)))
@@ -1383,6 +1426,16 @@ private extension AirGroupModelTests {
         wait(for: [ran], timeout: 2)
     }
 
+    /// What `controller` presents, once its presentation is over.
+    func presentation(of controller: UIViewController) -> UIViewController? {
+        let deadline = Date().addingTimeInterval(5)
+        while (controller.presentedViewController == nil || controller.presentedViewController?.isBeingPresented == true)
+                  && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
+        return controller.presentedViewController
+    }
+
     func pollUntil(_ condition: @escaping () -> Bool, then done: @escaping () -> Void) {
         if condition() {
             done()
@@ -1442,6 +1495,13 @@ private final class StoringGroups: OCTSubmanagerGroupsMock {
         writing = true
         body(realmManager)
         writing = false
+    }
+}
+
+/// objcTox's groups of a group with system lines in it: the dossier offers to remove them.
+private final class SystemLineGroups: OCTSubmanagerGroupsMock {
+    override func groupSystemMessageCount(for chat: OCTChat!) -> UInt {
+        return 3
     }
 }
 

@@ -22,6 +22,7 @@
 
 #include "src/core/corefile.h"
 #include "src/model/air/airpreferences.h"
+#include "src/model/air/airvideoframe.h"
 #include "src/persistence/settings.h"
 #include "src/widget/air/airmediaparts.h"
 #include "src/widget/air/airoverlay.h"
@@ -33,6 +34,8 @@
 #include "src/widget/tool/imessageboxmanager.h"
 #include "src/widget/translator.h"
 
+#include <QCache>
+#include <QDateTime>
 #include <QDebug>
 #include <QDesktopServices>
 #include <QDir>
@@ -44,6 +47,8 @@
 #include <QImageReader>
 #include <QLabel>
 #include <QMouseEvent>
+#include <QMutex>
+#include <QMutexLocker>
 #include <QPainter>
 #include <QPainterPath>
 #include <QStandardPaths>
@@ -90,6 +95,64 @@ bool previewFormat(const QString& path)
     static const QStringList formats = {QStringLiteral("png"), QStringLiteral("jpg"),
                                         QStringLiteral("jpeg"), QStringLiteral("gif")};
     return formats.contains(QFileInfo(path).suffix().toLower());
+}
+
+/**
+ * KHANDAQ (parity 28.11.2026, inbox #34): a video, by the end of its name, as the phones and the
+ * notifications name one (Air::fileKindOf). Its entry shows its first picture.
+ */
+bool videoFormat(const QString& path)
+{
+    return Air::fileKindOf(QFileInfo(path).fileName()) == Air::FileKind::Video;
+}
+
+/**
+ * KHANDAQ (parity 28.11.2026): the first pictures of videos as their boxes show them, so that an
+ * entry drawn again, as the transcript scrolls back to it, shows its picture at once instead of
+ * reading its video again; a video that has none is kept too, as a null picture. The key holds the
+ * size and the time of the file, so a file written again is read again. The reads off the main
+ * thread keep them, so the cache is locked, and it is never freed: a read may still run while the
+ * app ends.
+ */
+QMutex& videoPicturesLock()
+{
+    static QMutex* const lock = new QMutex;
+    return *lock;
+}
+
+QCache<QString, QImage>& videoPictures()
+{
+    // In kilobytes: some twenty boxes of the largest size on a screen of twice the density.
+    static auto* const pictures = new QCache<QString, QImage>(24 * 1024);
+    return *pictures;
+}
+
+QString videoPictureKey(const QString& path, qreal ratio)
+{
+    const QFileInfo info(path);
+    return QStringLiteral("%1|%2|%3|%4")
+        .arg(info.absoluteFilePath())
+        .arg(info.size())
+        .arg(info.lastModified().toMSecsSinceEpoch())
+        .arg(ratio);
+}
+
+bool keptVideoPicture(const QString& key, QImage* picture)
+{
+    QMutexLocker locker(&videoPicturesLock());
+    const QImage* const kept = videoPictures().object(key);
+    if (!kept) {
+        return false;
+    }
+    *picture = *kept;
+    return true;
+}
+
+void keepVideoPicture(const QString& key, const QImage& picture)
+{
+    QMutexLocker locker(&videoPicturesLock());
+    const int kilobytes = static_cast<int>(picture.sizeInBytes() / 1024);
+    videoPictures().insert(key, new QImage(picture), qMax(1, kilobytes));
 }
 
 /** The size of the picture as it shows, upright; invalid when it must not be read. */
@@ -202,7 +265,10 @@ private:
 
 Name::~Name() = default;
 
-/** The box of a photo: the sunken ground until the picture has come, then the picture. */
+/**
+ * The box of a photo: the sunken ground until the picture has come, then the picture. KHANDAQ
+ * (parity 28.11.2026): the first picture of a video, with the mark of one over it.
+ */
 class Preview : public QWidget
 {
 public:
@@ -220,6 +286,12 @@ public:
         update();
     }
 
+    void setPlayMark(bool shown)
+    {
+        playMark = shown;
+        update();
+    }
+
     std::function<void()> onClick;
 
 protected:
@@ -234,7 +306,36 @@ protected:
         painter.fillRect(rect(), air().color(Color::Sunken));
         if (!picture.isNull()) {
             painter.drawImage(QRectF(rect()), picture);
+            if (playMark) {
+                paintPlayMark(painter);
+            }
         }
+    }
+
+    /**
+     * The mark of a video as the phones draw it over its picture (Android ChatMediaHelper
+     * composeVideoThumb): a dark disc in the middle and a white triangle in it, a little past the
+     * centre so that it looks centred. The same in both themes, as it lies on the picture, and
+     * never mirrored, as media controls are not.
+     */
+    void paintPlayMark(QPainter& painter) const
+    {
+        const QRectF area(rect());
+        const qreal side = qMin(area.width(), area.height());
+        const qreal radius = qMin(qMax(side * 0.14, 12.0), side * 0.45);
+        const QPointF centre = area.center();
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(QColor(0, 0, 0, 0x66));
+        painter.drawEllipse(centre, radius, radius);
+        const qreal half = radius * 0.52;
+        const qreal tip = centre.x() + half * 0.15;
+        QPainterPath triangle;
+        triangle.moveTo(tip - half * 0.8, centre.y() - half);
+        triangle.lineTo(tip - half * 0.8, centre.y() + half);
+        triangle.lineTo(tip + half, centre.y());
+        triangle.closeSubpath();
+        painter.setBrush(Qt::white);
+        painter.drawPath(triangle);
     }
 
     void mouseReleaseEvent(QMouseEvent* event) override
@@ -248,6 +349,7 @@ protected:
 
 private:
     QImage picture;
+    bool playMark = false;
 };
 
 Preview::~Preview() = default;
@@ -322,6 +424,8 @@ FileTransferWidget::FileTransferWidget(QWidget* parent, CoreFile& _coreFile, Tox
 
     connect(&previewLoad, &QFutureWatcher<QImage>::finished, this,
             &FileTransferWidget::onPreviewLoaded);
+    connect(&frameLoad, &QFutureWatcher<QImage>::finished, this,
+            &FileTransferWidget::onFirstFrameLoaded);
     connect(&AirStyle::instance(), &AirStyle::changed, this, &FileTransferWidget::restyle);
     Translator::registerHandler(std::bind(&FileTransferWidget::retranslate, this), this);
 
@@ -333,6 +437,8 @@ FileTransferWidget::~FileTransferWidget()
 {
     Translator::unregister(this);
     previewLoad.waitForFinished();
+    // KHANDAQ (parity 28.11.2026): the first picture of a video is not waited for: its read holds
+    // nothing of the entry, and what it finds is kept for the next entry of that video.
 }
 
 bool FileTransferWidget::isActive() const
@@ -454,12 +560,21 @@ void FileTransferWidget::refresh()
              && fileInfo.status != ToxFile::BROKEN;
 
     // A photo that is here shows itself; a voice note is a player; any other file is its line.
-    const bool picture = !now.voiceNote && !fileInfo.filePath.isEmpty()
-                         && (now.here || !now.incoming) && previewFormat(fileInfo.filePath);
-    if (picture && previewPath != fileInfo.filePath) {
+    // KHANDAQ (parity 28.11.2026, inbox #34): a video shows its first picture as the phones show
+    // it, ours while it goes and theirs once it is here; one without a picture stays its line.
+    const bool shown =
+        !now.voiceNote && !fileInfo.filePath.isEmpty() && (now.here || !now.incoming);
+    const bool picture = shown && previewFormat(fileInfo.filePath);
+    const bool video = shown && !picture && videoFormat(fileInfo.filePath)
+                       && AirVideoFrame::canRead();
+    if ((picture || video) && previewPath != fileInfo.filePath) {
         previewPath = fileInfo.filePath;
-        loadPreview();
-    } else if (!picture && !previewPath.isEmpty()) {
+        if (picture) {
+            loadPreview();
+        } else {
+            loadFirstFrame();
+        }
+    } else if (!picture && !video && !previewPath.isEmpty()) {
         previewPath.clear();
         preview->hide();
     }
@@ -735,6 +850,7 @@ void FileTransferWidget::loadPreview()
     // The box takes its size at once, so the line sizes itself once, before the picture comes.
     preview->setFixedSize(box);
     preview->setPicture(QImage());
+    preview->setPlayMark(false);
     preview->show();
     const qreal ratio = qMax<qreal>(1.0, devicePixelRatioF());
     const QSize pixels(qRound(box.width() * ratio), qRound(box.height() * ratio));
@@ -754,6 +870,64 @@ void FileTransferWidget::onPreviewLoaded()
     QImage shown = image;
     shown.setDevicePixelRatio(qMax<qreal>(1.0, devicePixelRatioF()));
     preview->setPicture(shown);
+}
+
+void FileTransferWidget::loadFirstFrame()
+{
+    // The shape of the box is known from the picture only: until it comes the video is the line
+    // of a file, which it stays when none comes.
+    preview->hide();
+    preview->setPicture(QImage());
+    preview->setPlayMark(true);
+    const qreal ratio = qMax<qreal>(1.0, devicePixelRatioF());
+    const QString key = videoPictureKey(previewPath, ratio);
+    QImage kept;
+    if (keptVideoPicture(key, &kept)) {
+        // Read before: it shows at once, and refresh() goes on with the rest of the entry.
+        showFirstFrame(kept);
+        return;
+    }
+    const QString path = previewPath;
+    framePath = path;
+    frameLoad.setFuture(QtConcurrent::run([path, ratio, key]() {
+        const QSize most(qRound(previewMaxWidth * ratio), qRound(previewMaxHeight * ratio));
+        const AirVideoFrame::Picture first = AirVideoFrame::firstPicture(path, most);
+        const QSize box = boxFor(first.shape);
+        QImage shown;
+        if (!first.image.isNull() && box.isValid()) {
+            // The box of a photo of that shape, pixel for pixel.
+            const QSize pixels(qRound(box.width() * ratio), qRound(box.height() * ratio));
+            shown = first.image.size() == pixels ? first.image
+                                                 : first.image.scaled(pixels, Qt::IgnoreAspectRatio,
+                                                                      Qt::SmoothTransformation);
+        }
+        keepVideoPicture(key, shown);
+        return shown;
+    }));
+}
+
+void FileTransferWidget::onFirstFrameLoaded()
+{
+    // The entry may have gone on to another file, or to none, while the video was read. A video
+    // without a picture stays the line of a file, quietly.
+    if (framePath == previewPath && showFirstFrame(frameLoad.result())) {
+        // The line of the file goes, and the entry says its new height.
+        refresh();
+    }
+}
+
+bool FileTransferWidget::showFirstFrame(const QImage& picture)
+{
+    if (picture.isNull()) {
+        return false;
+    }
+    const qreal ratio = qMax<qreal>(1.0, devicePixelRatioF());
+    QImage shown = picture;
+    shown.setDevicePixelRatio(ratio);
+    preview->setFixedSize(qRound(picture.width() / ratio), qRound(picture.height() / ratio));
+    preview->setPicture(shown);
+    preview->show();
+    return true;
 }
 
 void FileTransferWidget::tellHeight()

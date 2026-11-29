@@ -56,38 +56,6 @@ constexpr int mostChannels = 8;
 constexpr qint64 largestFileBytes = 32LL * 1024 * 1024;
 constexpr int ioBufferSize = 32 * 1024;
 
-int readFile(void* opaque, uint8_t* buffer, int size)
-{
-    auto* const file = static_cast<QFile*>(opaque);
-    const qint64 read = file->read(reinterpret_cast<char*>(buffer), size);
-    if (read < 0) {
-        return AVERROR(EIO);
-    }
-    return read == 0 ? endOfFile : static_cast<int>(read);
-}
-
-int64_t seekFile(void* opaque, int64_t offset, int whence)
-{
-    auto* const file = static_cast<QFile*>(opaque);
-    if (whence & AVSEEK_SIZE) {
-        return file->size();
-    }
-    qint64 target = offset;
-    switch (whence & ~AVSEEK_FORCE) {
-    case SEEK_SET:
-        break;
-    case SEEK_CUR:
-        target += file->pos();
-        break;
-    case SEEK_END:
-        target += file->size();
-        break;
-    default:
-        return -1;
-    }
-    return file->seek(target) ? target : -1;
-}
-
 double sampleAt(const uint8_t* where, SampleKind kind)
 {
     switch (kind) {
@@ -235,6 +203,38 @@ qint64 Pcm::lengthMs() const
         return 0;
     }
     return static_cast<qint64>(samples.size()) * 1000 / sampleRate;
+}
+
+int readFile(void* opaque, uint8_t* buffer, int size)
+{
+    auto* const file = static_cast<QFile*>(opaque);
+    const qint64 read = file->read(reinterpret_cast<char*>(buffer), size);
+    if (read < 0) {
+        return AVERROR(EIO);
+    }
+    return read == 0 ? endOfFile : static_cast<int>(read);
+}
+
+int64_t seekFile(void* opaque, int64_t offset, int whence)
+{
+    auto* const file = static_cast<QFile*>(opaque);
+    if (whence & AVSEEK_SIZE) {
+        return file->size();
+    }
+    qint64 target = offset;
+    switch (whence & ~AVSEEK_FORCE) {
+    case SEEK_SET:
+        break;
+    case SEEK_CUR:
+        target += file->pos();
+        break;
+    case SEEK_END:
+        target += file->size();
+        break;
+    default:
+        return -1;
+    }
+    return file->seek(target) ? target : -1;
 }
 
 bool canDecode()

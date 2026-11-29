@@ -453,6 +453,18 @@ jobs:
           set -euo pipefail
           python3 scripts/check-gc-recv-gap.py
           python3 scripts/check-gc-recv-gap.py --self-test
+      # KHANDAQ (gc held broadcasts, inbox #75 and #78): a private message a member sent around a new handshake
+      # showed as sent and never arrived, and a member that had just joined over a mobile network waited minutes for
+      # its group: toxcore refused a broadcast from a peer not yet confirmed, dropped what a peer had not acknowledged
+      # when it asked for a new handshake, and took late copies of handshake datagrams of the current session for
+      # new ones. Every copy of toxcore (and the Android build, right after the receive gap patch) must keep and
+      # send again what such a peer is sent and leave such late copies alone; each check must catch the mutant made
+      # for it.
+      - name: Every toxcore copy must keep what a group peer is sent around a new handshake
+        run: |
+          set -euo pipefail
+          python3 scripts/check-gc-held-broadcasts.py
+          python3 scripts/check-gc-held-broadcasts.py --self-test
       # KHANDAQ (0.2.60): a phone whose address changed (Wi-Fi to mobile data) got nothing of a group file for a
       # minute: its packets from the new address kept the connection direct, so the sender sent it everything over
       # UDP to the old address until the phone timed it out. Every copy of toxcore (and the Android build) must

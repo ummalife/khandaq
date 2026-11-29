@@ -42,6 +42,8 @@ auto_test(group_general)
 auto_test(group_invite)
 # KHANDAQ (gc IPv6 MTU): every group packet we send fits the IPv6 minimum MTU; older chunks are still accepted.
 auto_test(group_ipv6_mtu)
+# KHANDAQ (gc held broadcasts, inbox #78): late copies of handshake datagrams no longer hold up a member that joins.
+auto_test(group_late_handshake)
 auto_test(group_message)
 auto_test(group_moderation)
 # KHANDAQ (gc held broadcasts): a private message sent to a member around a new handshake reaches it, once.

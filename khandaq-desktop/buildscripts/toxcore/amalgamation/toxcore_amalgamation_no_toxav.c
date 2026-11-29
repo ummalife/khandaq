@@ -32358,6 +32358,9 @@ static bool send_gc_oob_handshake_request(const GC_Chat *chat, const GC_Connecti
                                            packet, (uint16_t)length) == 0;
 }
 
+// KHANDAQ (gc held broadcasts, inbox #78): defined below, next to keep_unsent_broadcasts().
+non_null() static bool handshake_request_is_current(const GC_Connection *gconn, const uint8_t *sender_session_pk);
+
 /** @brief Handles a handshake response packet and takes appropriate action depending on the value of request_type.
  *
  * This function assumes the length has already been validated.
@@ -32389,6 +32392,17 @@ static int handle_gc_handshake_response(const GC_Chat *chat, const uint8_t *send
     }
 
     const uint8_t *sender_session_pk = data;
+
+    // KHANDAQ (gc held broadcasts, inbox #78): a late copy of the response of this session changes nothing. The
+    // peer sends its response again until our acknowledgement reaches it, and a handshake may go over UDP and over
+    // TCP. Taken again, a copy set the receive id back to 2 after the peer had sent us later packets and dropped the
+    // ones we acknowledged, and sent a second invite request: what the peer sent next waited for a packet it no
+    // longer held, and a member that had just joined confirmed nobody until a timeout. A response of another session
+    // makes another shared key, and is taken as before.
+    if (gconn->handshaked && handshake_request_is_current(gconn, sender_session_pk)) {
+        LOGGER_DEBUG(chat->log, "Handshaked peer sent the handshake response of this session again");
+        return -1;
+    }
 
     gcc_make_session_shared_key(gconn, sender_session_pk);
 

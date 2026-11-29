@@ -20,6 +20,13 @@
 # send_lossless_group_packet() takes a packet that is in the send array but did not go out at once for sent: it goes
 # again by itself, and tox_group_send_private_message() no longer reports FAIL_SEND for a message the peer then gets.
 # A key rotation response still counts only when it went out at once (see the comment there).
+#
+# Inbox #78: right after joining a group of two, a member's messages waited on its phone for minutes, while the other
+# member could not connect to the group. A late copy of the handshake response of the current session (the peer sends
+# its response again until our acknowledgement reaches it, and a handshake may go over UDP and over TCP) set the
+# receive id back to 2 after the peer had sent us later packets and dropped the ones we acknowledged: what it sent
+# next waited for a packet it no longer held, and neither side confirmed the other until a timeout. Such a copy
+# changes nothing now (auto_tests/group_late_handshake_test.c).
 # Nothing changes on the wire: a peer without the change sends and takes the same packets.
 #
 # Runs after apply_khandaq_gc_recv_gap.py, whose text it leaves as it is (scripts/check-gc-recv-gap.py holds it). The
@@ -368,6 +375,41 @@ REPL_RESPONSE_SELF = ("        case HS_INVITE_REQUEST: {\n"
                       "\n"
                       "        case HS_PEER_INFO_EXCHANGE: {")
 
+# --- group_chats.c: a late copy of the response of this session changes nothing (inbox #78) ---
+ORIG_RESPONSE_DECLARE = ("/** @brief Handles a handshake response packet and takes appropriate action depending on the value of request_type.\n")
+
+REPL_RESPONSE_DECLARE = ("// KHANDAQ (gc held broadcasts, inbox #78): defined below, next to keep_unsent_broadcasts().\n"
+                         "non_null() static bool handshake_request_is_current(const GC_Connection *gconn, const uint8_t *sender_session_pk);\n"
+                         "\n"
+                         "/** @brief Handles a handshake response packet and takes appropriate action depending on the value of request_type.\n")
+
+ORIG_LATE_RESPONSE = ("    const uint8_t *sender_session_pk = data;\n"
+                      "\n"
+                      "    gcc_make_session_shared_key(gconn, sender_session_pk);\n"
+                      "\n"
+                      "    set_sig_pk(gconn->addr.public_key, data + ENC_PUBLIC_KEY_SIZE);\n"
+                      "\n"
+                      "    gcc_set_recv_message_id(gconn, 2);  // handshake response is always second packet\n")
+
+REPL_LATE_RESPONSE = ("    const uint8_t *sender_session_pk = data;\n"
+                      "\n"
+                      "    // KHANDAQ (gc held broadcasts, inbox #78): a late copy of the response of this session changes nothing. The\n"
+                      "    // peer sends its response again until our acknowledgement reaches it, and a handshake may go over UDP and over\n"
+                      "    // TCP. Taken again, a copy set the receive id back to 2 after the peer had sent us later packets and dropped the\n"
+                      "    // ones we acknowledged, and sent a second invite request: what the peer sent next waited for a packet it no\n"
+                      "    // longer held, and a member that had just joined confirmed nobody until a timeout. A response of another session\n"
+                      "    // makes another shared key, and is taken as before.\n"
+                      "    if (gconn->handshaked && handshake_request_is_current(gconn, sender_session_pk)) {\n"
+                      "        LOGGER_DEBUG(chat->log, \"Handshaked peer sent the handshake response of this session again\");\n"
+                      "        return -1;\n"
+                      "    }\n"
+                      "\n"
+                      "    gcc_make_session_shared_key(gconn, sender_session_pk);\n"
+                      "\n"
+                      "    set_sig_pk(gconn->addr.public_key, data + ENC_PUBLIC_KEY_SIZE);\n"
+                      "\n"
+                      "    gcc_set_recv_message_id(gconn, 2);  // handshake response is always second packet\n")
+
 # --- group_chats.c: a late copy of a request is told from a new session, and what was not acknowledged is kept ---
 ORIG_HELPERS = ("/** @brief Sends a handshake response packet of type `request_type` to `gconn`.\n")
 
@@ -560,7 +602,8 @@ PATCHES = (
                        (ORIG_UNSENT_SEND, REPL_UNSENT_SEND), (ORIG_SELF_UNSENT, REPL_SELF_UNSENT),
                        (ORIG_SELF_AT_ONCE, REPL_SELF_AT_ONCE), (ORIG_HAND_ON, REPL_HAND_ON),
                        (ORIG_PEER_INFO, REPL_PEER_INFO), (ORIG_KEY_RESPONSE, REPL_KEY_RESPONSE),
-                       (ORIG_ACK_SELF, REPL_ACK_SELF), (ORIG_RESPONSE_SELF, REPL_RESPONSE_SELF),
+                       (ORIG_ACK_SELF, REPL_ACK_SELF), (ORIG_RESPONSE_DECLARE, REPL_RESPONSE_DECLARE),
+                       (ORIG_LATE_RESPONSE, REPL_LATE_RESPONSE), (ORIG_RESPONSE_SELF, REPL_RESPONSE_SELF),
                        (ORIG_HELPERS, REPL_HELPERS), (ORIG_LATE_REQUEST, REPL_LATE_REQUEST),
                        (ORIG_NEW_SESSION, REPL_NEW_SESSION), (ORIG_HOLD, REPL_HOLD),
                        (ORIG_BROADCAST, REPL_BROADCAST))),

@@ -377,6 +377,19 @@ partMessage:(NSString *)partMessage;
 - (void)handleGroupLeaveNoticeWithTox:(id)tox groupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId;
 // 29.11.2026 (inbox #50): and a join, which makes a member we removed a member again.
 - (void)tox:(id)tox groupPeerJoinWithGroupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId;
+// 29.11.2026 (inbox #50): the members of the group as a wake for a text or a file of ours sees them.
+- (nullable NSString *)groupWakeMembersOfChat:(nonnull OCTChat *)chat
+                                  groupNumber:(OCTToxGroupNumber)groupNumber
+                                    chatIdHex:(NSString *_Nullable *_Nullable)chatIdHex
+                                      members:(nullable NSMutableArray<NSString *> *)members
+                                    connected:(nonnull NSMutableArray<NSString *> *)connected
+                                         left:(nullable NSMutableArray<NSString *> *)left
+    NS_SWIFT_NAME(groupWakeMembers(of:groupNumber:chatIdHex:members:connected:left:));
+// 29.11.2026 (inbox #50): the contact a reaction of ours to a member's text or file wakes.
+- (nullable OCTFriend *)groupReactionWakeContactForAuthorHex:(nonnull NSString *)authorHex
+                                                   chatIdHex:(nullable NSString *)chatIdHex
+                                                      inChat:(nonnull OCTChat *)chat
+    NS_SWIFT_NAME(groupReactionWakeContact(forAuthorHex:chatIdHex:in:));
 @property (nonatomic, strong, readonly) OCTGroupPendingLeaves *pendingGroupLeaves;
 - (BOOL)isGroupNumberBeingLeft:(OCTToxGroupNumber)groupNumber;
 - (NSUInteger)leaveGroupsOfPendingLeaves:(NSArray<OCTGroupPendingLeave *> *)entries event:(NSString *)event onTox:(OCTTox *)tox;

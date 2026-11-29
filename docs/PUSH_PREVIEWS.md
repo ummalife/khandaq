@@ -216,7 +216,8 @@ per group:
 * A friend who is not in a group cannot learn anything from its hash, because it needs that group's
   peer key. A friend who is in the group learns which member you are — which they could ask you.
 * The reacting side computes the hash for (group chat id, author peer key) and wakes the friend
-  whose set holds it, when that friend is offline.
+  whose set holds it, when that friend is offline. iOS does not, for an author whose key a group
+  message leaves out as one that has left or was removed (below).
 
 | Platform | Where a friend's set is kept |
 |---|---|
@@ -263,7 +264,8 @@ from another, and it has not said it handles a group message preview.
 **Who is woken.** When this device sends a message to group G (a text when `tox_group_send_message`
 returns its id, a file when its first offer goes out, either one at once when it has to wait, below), it
 takes each member key it knows in G (the members there now and the saved ones, not a key that has
-left), computes the presence hash of G and that key, and wakes contact C when all of these hold:
+left or was removed), computes the presence hash of G and that key, and wakes contact C when all of
+these hold:
 
 1. C's 190/03 set holds the hash, and no other contact's 190/03 set holds the same hash (two claimants:
    one replayed the other's, and neither is woken);
@@ -282,6 +284,9 @@ Three seconds later conditions 2 and 3 are checked again, then **one** wake goes
 No retries: C's app brings the message by the group's history sync when it connects. Each toxcore
 message is one message here: a long text that goes in several parts wakes once per part, each part
 with its own event key.
+
+A member removed from G while this device was offline is not known here as removed, since no exit of
+theirs reached it, and their contact may still be woken.
 
 **A text that waits.** A text that cannot go yet, because nobody else is connected in G or G is not
 connected, waits on the sender's device until a member is there (Android

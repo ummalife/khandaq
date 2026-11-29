@@ -27,6 +27,11 @@ public class FriendSelectSingle
     String name;
     String pubkey;
     int type;
+    /**
+     * KHANDAQ (29.11.2026, inbox #70): inviting to a group, this contact is in it already (GroupInviteMembers): the
+     * row is read, not chosen.
+     */
+    boolean already_member = false;
 
     public FriendSelectSingle(String name, String pubkey, int type)
     {

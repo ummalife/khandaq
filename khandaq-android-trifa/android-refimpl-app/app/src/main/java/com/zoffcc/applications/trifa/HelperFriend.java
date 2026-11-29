@@ -1092,6 +1092,9 @@ public class HelperFriend
                 PushPreviewPeers.forgetFriend(friend_pubkey);
                 // KHANDAQ (29.11.2026): and their whole ID (DESIGN-contact-ids.md §1).
                 ContactIds.forget(friend_pubkey);
+                // KHANDAQ (29.11.2026, inbox #70): and which member of our groups they are
+                // (DESIGN-group-invite-members.md).
+                GroupInviteMembers.forgetContact(friend_pubkey);
         //    }
         //};
         //t.start();

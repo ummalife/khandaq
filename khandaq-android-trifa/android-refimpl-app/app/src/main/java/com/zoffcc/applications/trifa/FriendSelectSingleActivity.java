@@ -34,11 +34,15 @@ import com.zoffcc.applications.sorm.FriendList;
 import com.zoffcc.applications.sorm.GroupDB;
 import com.zoffcc.applications.sorm.GroupPeerDB;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static com.zoffcc.applications.trifa.TrifaToxService.orma;
 
@@ -46,6 +50,21 @@ public class FriendSelectSingleActivity extends ListActivity
 {
     private static final String TAG = "trifa.FrndSelSingleActy";
     List<FriendSelectSingle> friends_list;
+
+    // KHANDAQ (29.11.2026, inbox #70): inviting to a group, a contact who is in it already (GroupInviteMembers) stays
+    // in the list, read but not chosen, with "already in the group", after the rows that can be chosen
+    // (DESIGN-group-invite-members.md §3). Who is in the group is read off the main thread, from toxcore and the
+    // database, and again when a packet 162 comes or the group's members change while the list is open.
+    private static final ExecutorService GROUP_MEMBERS_READER = Executors.newSingleThreadExecutor(
+            r -> new Thread(r, "kq-invite-list"));
+    private static volatile WeakReference<FriendSelectSingleActivity> on_screen = new WeakReference<>(null);
+    /** The group this list invites to, its id in lower case; null for every other list. */
+    private String invite_group_id = null;
+    /** The rows in the order they were read: each time who is in the group changes, they are arranged from it. */
+    private final List<FriendSelectSingle> rows_as_read = new ArrayList<>();
+    private FriendSelectSingleAdapter adapter = null;
+    private final AtomicBoolean group_members_read_queued = new AtomicBoolean(false);
+    private volatile boolean destroyed = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState)
@@ -89,6 +108,7 @@ public class FriendSelectSingleActivity extends ListActivity
                 exclude_group_id = exclude_group_id.toLowerCase(Locale.ROOT);
             }
         }
+        invite_group_id = exclude_group_id;
 
         final Set<String> existing_group_peer_pubkeys = new HashSet<>();
         if (exclude_group_id != null)
@@ -216,18 +236,7 @@ public class FriendSelectSingleActivity extends ListActivity
                     continue;
                 }
 
-                if (f.alias_name == null)
-                {
-                    friends_list.add(new FriendSelectSingle(f.name, f.tox_public_key_string));
-                }
-                else if (f.alias_name.length() < 1)
-                {
-                    friends_list.add(new FriendSelectSingle(f.name, f.tox_public_key_string));
-                }
-                else
-                {
-                    friends_list.add(new FriendSelectSingle(f.alias_name, f.tox_public_key_string));
-                }
+                friends_list.add(new FriendSelectSingle(row_name(f), f.tox_public_key_string));
             }
 
             try
@@ -252,17 +261,28 @@ public class FriendSelectSingleActivity extends ListActivity
                 return;
             }
 
-            FriendSelectSingleAdapter adapter = new FriendSelectSingleAdapter(this,
-                                                                              R.layout.friend_select_single_single_list_item_view_custom,
-                                                                              friends_list);
+            rows_as_read.addAll(friends_list);
+            adapter = new FriendSelectSingleAdapter(this, R.layout.friend_select_single_single_list_item_view_custom,
+                                                    friends_list);
             this.setListAdapter(adapter);
             ViewUtil.fitRootToSystemBars(this); // KHANDAQ (inbox #3, 27.11): Android 16 draws this screen edge to edge.
             ListView lv = getListView();
+            if (invite_group_id != null)
+            {
+                // KHANDAQ (29.11.2026, inbox #70): shown once it is read who is in the group, so that nobody in it can
+                // be chosen before (show_group_members).
+                lv.setVisibility(View.INVISIBLE);
+            }
 
             lv.setOnItemClickListener(new AdapterView.OnItemClickListener()
             {
                 public void onItemClick(AdapterView<?> parent, View view, int position, long id)
                 {
+                    // KHANDAQ (29.11.2026, inbox #70): a contact in the group already is read, not chosen.
+                    if (((int) id >= 0) && ((int) id < friends_list.size()) && friends_list.get((int) id).already_member)
+                    {
+                        return;
+                    }
                     Intent data = new Intent();
                     try
                     {
@@ -301,6 +321,120 @@ public class FriendSelectSingleActivity extends ListActivity
         }
 
         Log.i(TAG, "onCreate:010");
+    }
+
+    @Override
+    protected void onResume()
+    {
+        super.onResume();
+        if (invite_group_id != null)
+        {
+            on_screen = new WeakReference<>(this);
+            read_group_members();
+        }
+    }
+
+    @Override
+    protected void onPause()
+    {
+        if (on_screen.get() == this)
+        {
+            on_screen = new WeakReference<>(null);
+        }
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy()
+    {
+        destroyed = true;
+        super.onDestroy();
+    }
+
+    /**
+     * KHANDAQ (29.11.2026, inbox #70): a contact told us which member of the group they are, or the group's members
+     * changed: the invite list of that group, when it is open, reads who is in the group again.
+     */
+    static void group_members_changed(final String group_identifier)
+    {
+        final FriendSelectSingleActivity page = on_screen.get();
+        if (page != null && group_identifier != null && group_identifier.equalsIgnoreCase(page.invite_group_id))
+        {
+            page.read_group_members();
+        }
+    }
+
+    /** Who is in the group, read on the reader thread and shown on the main one; one read waits at most. */
+    private void read_group_members()
+    {
+        final String group_id = invite_group_id;
+        if (group_id == null || adapter == null || destroyed || !group_members_read_queued.compareAndSet(false, true))
+        {
+            return;
+        }
+        GROUP_MEMBERS_READER.execute(() -> {
+            // A change while this reads asks for another read.
+            group_members_read_queued.set(false);
+            final Set<String> in_group = GroupInviteMembers.contactsInGroup(group_id);
+            runOnUiThread(() -> show_group_members(in_group));
+        });
+    }
+
+    private void show_group_members(final Set<String> in_group)
+    {
+        if (destroyed || isFinishing() || adapter == null)
+        {
+            return;
+        }
+        final List<FriendSelectSingle> arranged = arrange_rows(rows_as_read, in_group);
+        friends_list.clear();
+        friends_list.addAll(arranged);
+        adapter.notifyDataSetChanged();
+        getListView().setVisibility(View.VISIBLE);
+    }
+
+    /**
+     * KHANDAQ (29.11.2026, inbox #70): the rows of the invite list of a group, from the order they were read: a contact
+     * in {@code in_group} (keys upper case) is marked as in the group already and comes after every row that can be
+     * chosen; each part keeps the order read (DESIGN-group-invite-members.md §3).
+     */
+    static List<FriendSelectSingle> arrange_rows(final List<FriendSelectSingle> read, final Set<String> in_group)
+    {
+        final List<FriendSelectSingle> choosable = new ArrayList<>();
+        final List<FriendSelectSingle> members = new ArrayList<>();
+        for (final FriendSelectSingle row : read)
+        {
+            row.already_member = (row.getType() == 0) && (row.pubkey != null) && (in_group != null)
+                                 && in_group.contains(row.pubkey.trim().toUpperCase(Locale.ROOT));
+            (row.already_member ? members : choosable).add(row);
+        }
+        choosable.addAll(members);
+        return choosable;
+    }
+
+    /** The name a contact's row shows: their alias, else their name. */
+    static String row_name(final FriendList f)
+    {
+        return ((f.alias_name == null) || (f.alias_name.length() < 1)) ? f.name : f.alias_name;
+    }
+
+    /**
+     * KHANDAQ (29.11.2026, inbox #70): the contact's name as this list shows it, for "«name» is already in the group";
+     * the end of their key when the row would have none.
+     */
+    static String contact_name(final String public_key)
+    {
+        String name = null;
+        try
+        {
+            final FriendList f = HelperFriend.main_get_friend(public_key);
+            name = (f == null) ? null : row_name(f);
+        }
+        catch (Throwable e)
+        {
+            Log.i(TAG, "contact_name:EE:" + e.getMessage());
+        }
+        return ((name == null) || name.trim().isEmpty()) ? HelperFriend.peer_pubkey_short_id(public_key) : name;
     }
 
     /**

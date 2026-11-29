@@ -903,6 +903,8 @@ public class HelperGroup
         forget_manual_group_invites_for_group(group_identifier); // KHANDAQ (0.2.60)
         // KHANDAQ (29.11.2026): our offers waiting for its members go with it (DESIGN-contact-ids.md §3).
         GroupContactExchange.groupLeft(group_identifier);
+        // KHANDAQ (29.11.2026, inbox #70): and which of its members our contacts are (DESIGN-group-invite-members.md).
+        GroupInviteMembers.forgetGroup(group_identifier);
     }
 
     static void clear_group_group_we_left(String group_identifier)
@@ -1190,6 +1192,9 @@ public class HelperGroup
 
         if (res == 1)
         {
+            // KHANDAQ (29.11.2026, inbox #70): a contact who is in the group already says so now
+            // (GroupInviteMembers, why 02), and that is said here.
+            GroupInviteMembers.invited(group_identifier, friend_public_key);
             update_savedata_file_wrapper();
             display_toast(context_s.getString(R.string.group_invite_friend_success), false, 300);
             return true;
@@ -4974,6 +4979,8 @@ public class HelperGroup
         forget_manual_group_invites_for_group(group_identifier); // KHANDAQ (0.2.60)
         // KHANDAQ (29.11.2026): our offers waiting for its members go with it (DESIGN-contact-ids.md §3).
         GroupContactExchange.groupLeft(group_identifier);
+        // KHANDAQ (29.11.2026, inbox #70): and which of its members our contacts are (DESIGN-group-invite-members.md).
+        GroupInviteMembers.forgetGroup(group_identifier);
         // KHANDAQ (tester 21.11, 8257): deleted for good, the group's own name goes with it.
         set_group_own_name(group_identifier, null);
         // KHANDAQ (tester 21.11, 8256/8261): and what was deleted in it.
@@ -5160,6 +5167,9 @@ public class HelperGroup
         // KHANDAQ (29.11.2026): an offer of ours waiting for a member goes once they are online here
         // (DESIGN-contact-ids.md §3).
         GroupContactExchange.membersChanged(key);
+        // KHANDAQ (29.11.2026, inbox #70): an invite list of the group that is open: a contact who left it can be
+        // chosen again (DESIGN-group-invite-members.md §3).
+        FriendSelectSingleActivity.group_members_changed(key);
     }
 
     static void group_notification_silent_peer_set(final String group_identifier, final String group_peer_pubkey, boolean silent)
@@ -10267,6 +10277,18 @@ public class HelperGroup
         }
     }
 
+    /**
+     * KHANDAQ (29.11.2026, inbox #70): the contact told us they are in the group (GroupInviteMembers): the invitation
+     * kept for them there goes, it would only ask again.
+     */
+    static void forget_manual_group_invite(final String friend_public_key, final String group_identifier)
+    {
+        if (GroupPendingInvites.remove(friend_public_key, group_identifier))
+        {
+            save_pending_manual_group_invites();
+        }
+    }
+
     private static void queue_manual_group_invite(final String group_identifier, final String friend_public_key)
     {
         if (GroupPendingInvites.add(friend_public_key, group_identifier, System.currentTimeMillis()))
@@ -10322,6 +10344,8 @@ public class HelperGroup
                 final GroupPendingInvites.Outcome outcome = GroupPendingInvites.outcomeOf(res);
                 if (outcome == GroupPendingInvites.Outcome.SENT)
                 {
+                    // KHANDAQ (29.11.2026, inbox #70): as for an invitation that went at once.
+                    GroupInviteMembers.invited(group_identifier, friend_public_key);
                     update_savedata_file_wrapper();
                 }
                 if (outcome != GroupPendingInvites.Outcome.LATER)

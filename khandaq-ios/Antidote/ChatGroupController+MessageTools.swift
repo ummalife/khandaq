@@ -512,12 +512,16 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
         let bubbleRectInCell = editable?.menuTargetRect() ?? cell.bounds
         let rect = cell.convert(bubbleRectInCell, to: view)
         // KHANDAQ (#G5): lifted-bubble snapshot (Telegram-style), nil-safe.
-        let snapshot = cell.resizableSnapshotView(from: bubbleRectInCell, afterScreenUpdates: false, withCapInsets: .zero)
+        // KHANDAQ (inbox #56, 29.11.2026): the beginning of the message, and the menu over the bottom of the log
+        // (ChatPrivateController.presentContextPopup).
+        let snapshot = ChatReactionPopup.messageSnapshot(of: cell, rect: bubbleRectInCell, maxHeight: view.bounds.height)
+        let logBottom = view.convert(tableView.bounds, from: tableView).maxY
         editable?.willShowMenu()
         reactionPopup.presentMenu(in: view, aroundRect: rect,
                                   currentEmoji: ChatReactionsFormat.ownEmoji(from: message.reactionsJSON),
                                   dark: ThemeAppearance.isDarkMode, actions: actions,
                                   bubbleSnapshot: snapshot,
+                                  keepingAbove: logBottom,
                                   showsReactions: !message.groupPrivateMessage,
                                   onPick: { [weak self] emoji in
                                       guard let self = self else { return }

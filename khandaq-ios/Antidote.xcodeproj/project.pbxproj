@@ -323,6 +323,8 @@
 		B2BAIR061111000000000001 /* AirConversationModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BAIR051111000000000001 /* AirConversationModelTests.swift */; };
 		B3C344352129930000000003 /* MediaScreensSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344352129930000000002 /* MediaScreensSnapshotTest.swift */; };
 		KQA11YMENU00000000000001 /* MenuAccessibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQA11YMENU00000000000002 /* MenuAccessibilityTests.swift */; };
+		KHREACTMENU2911000000001 /* ChatContextMenuLayoutTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHREACTMENU2911000000002 /* ChatContextMenuLayoutTest.swift */; };
+		KHREACTMENU2911000000003 /* ChatContextMenuSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHREACTMENU2911000000004 /* ChatContextMenuSnapshotTest.swift */; };
 		KQO1QLCOVER0000000000001 /* QuickLookOpeningCoverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQO1QLCOVER0000000000002 /* QuickLookOpeningCoverTests.swift */; };
 		B3C344342820740000000003 /* AirPacketTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344342820740000000002 /* AirPacketTests.swift */; };
 		B3C344320584870000000003 /* AirErrorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344320584870000000002 /* AirErrorTests.swift */; };
@@ -885,6 +887,8 @@
 		B2BAIR051111000000000001 /* AirConversationModelTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirConversationModelTests.swift; sourceTree = "<group>"; };
 		B3C344352129930000000002 /* MediaScreensSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaScreensSnapshotTest.swift; sourceTree = "<group>"; };
 		KQA11YMENU00000000000002 /* MenuAccessibilityTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MenuAccessibilityTests.swift; sourceTree = "<group>"; };
+		KHREACTMENU2911000000002 /* ChatContextMenuLayoutTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatContextMenuLayoutTest.swift; sourceTree = "<group>"; };
+		KHREACTMENU2911000000004 /* ChatContextMenuSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatContextMenuSnapshotTest.swift; sourceTree = "<group>"; };
 		KQO1QLCOVER0000000000002 /* QuickLookOpeningCoverTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = QuickLookOpeningCoverTests.swift; sourceTree = "<group>"; };
 		B3C344342820740000000002 /* AirPacketTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirPacketTests.swift; sourceTree = "<group>"; };
 		B3C344320584870000000002 /* AirErrorTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirErrorTests.swift; sourceTree = "<group>"; };
@@ -1100,6 +1104,8 @@
 				B2BAIR051111000000000001 /* AirConversationModelTests.swift */,
 				B3C344352129930000000002 /* MediaScreensSnapshotTest.swift */,
 				KQA11YMENU00000000000002 /* MenuAccessibilityTests.swift */,
+				KHREACTMENU2911000000002 /* ChatContextMenuLayoutTest.swift */,
+				KHREACTMENU2911000000004 /* ChatContextMenuSnapshotTest.swift */,
 				KQO1QLCOVER0000000000002 /* QuickLookOpeningCoverTests.swift */,
 				B3C344342820740000000002 /* AirPacketTests.swift */,
 				B3C344320584870000000002 /* AirErrorTests.swift */,
@@ -2506,6 +2512,8 @@
 				B2BAIR061111000000000001 /* AirConversationModelTests.swift in Sources */,
 				B3C344352129930000000003 /* MediaScreensSnapshotTest.swift in Sources */,
 				KQA11YMENU00000000000001 /* MenuAccessibilityTests.swift in Sources */,
+				KHREACTMENU2911000000001 /* ChatContextMenuLayoutTest.swift in Sources */,
+				KHREACTMENU2911000000003 /* ChatContextMenuSnapshotTest.swift in Sources */,
 				KQO1QLCOVER0000000000001 /* QuickLookOpeningCoverTests.swift in Sources */,
 				B3C344342820740000000003 /* AirPacketTests.swift in Sources */,
 				B3C344320584870000000003 /* AirErrorTests.swift in Sources */,

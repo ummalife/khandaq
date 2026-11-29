@@ -113,10 +113,11 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
                                        data:(nullable NSData *)data;
 
 /**
- * @return YES when a signature has proved THIS row — its author, its timestamp and its exact text.
- *         A missing row simply means "not proved", which is every message today.
+ * @return YES when a signature has proved THIS row: its author, its message id and its exact text.
+ *         A missing row simply means "not proved", which is every message today. KHANDAQ (inbox
+ *         #65, 29.11.2026): not its time, which on a row another member relayed is the time that
+ *         member received it.
  *
- * @param timestampSeconds the row's send time in SECONDS, exactly as the signed packet carried it.
  * @param text             the body being rendered. Passed in and re-hashed on every read, because a
  *                         verdict found under (group, msg_id, author) proves nothing on its own:
  *                         msg_id is four bytes the sender chooses.
@@ -124,7 +125,6 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
 - (BOOL)isAuthorVerifiedForGroupId:(nullable NSString *)groupId
                          messageId:(uint32_t)messageId
                       authorPubHex:(nullable NSString *)authorPubHex
-                         timestamp:(uint64_t)timestampSeconds
                               text:(nullable NSString *)text;
 
 /**
@@ -142,7 +142,6 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
 - (OCTNgcDowngradeDecision)downgradeDecisionForGroupNumber:(uint32_t)groupNumber
                                               authorPubHex:(nullable NSString *)authorPubHex
                                                  messageId:(uint32_t)messageId
-                                                 timestamp:(uint64_t)timestampSeconds
                                                       text:(nullable NSString *)text;
 
 /**

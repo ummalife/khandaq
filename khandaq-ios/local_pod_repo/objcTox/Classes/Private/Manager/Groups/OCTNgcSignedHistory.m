@@ -291,10 +291,31 @@ static NSString *_Nullable verdictValue(uint64_t timestampSeconds, NSData *_Null
             [OCTNgcHskStore hexFromData:hash]];
 }
 
+/**
+ * KHANDAQ (inbox #65, 29.11.2026): whether a stored verdict covers this exact text, by the hash after
+ * its colon; the time before it is not compared. A row another member relayed carries the time that
+ * member received the text (the sync serves its own row), never the author's, so the exact match on
+ * "seconds:hash" left every relayed row "Author not confirmed" for good once its author's signed copy
+ * had come in. The time was never what made a verdict worth something: the author's own copy hands
+ * that time to every member, as Android matches it since #355 (author, message id and exact text).
+ * The string stored stays verdictValue's, so a verdict of an older build reads the same here.
+ */
+static BOOL verdictCoversText(NSString *_Nullable stored, NSData *_Nullable textUtf8)
+{
+    NSData *hash = OCTNgcHistSigSha256(textUtf8);
+    if (hash == nil || stored == nil) {
+        return NO;
+    }
+    NSRange colon = [stored rangeOfString:@":"];
+    if (colon.location == NSNotFound) {
+        return NO;
+    }
+    return [[stored substringFromIndex:NSMaxRange(colon)] isEqualToString:[OCTNgcHskStore hexFromData:hash]];
+}
+
 - (BOOL)isAuthorVerifiedForGroupId:(nullable NSString *)groupId
                          messageId:(uint32_t)messageId
                       authorPubHex:(nullable NSString *)authorPubHex
-                         timestamp:(uint64_t)timestampSeconds
                               text:(nullable NSString *)text
 {
     NSData *authorPub = [OCTNgcHskStore dataFromHex:authorPubHex];
@@ -309,14 +330,12 @@ static NSString *_Nullable verdictValue(uint64_t timestampSeconds, NSData *_Null
     }
     // Re-derived from the row being rendered, never trusted from the store: finding *something*
     // under the key is not evidence, matching what the signature covered is.
-    NSString *expected = verdictValue(timestampSeconds, [text dataUsingEncoding:NSUTF8StringEncoding]);
-    return expected != nil && [expected isEqualToString:(self.getValueBlock(row) ?: @"")];
+    return verdictCoversText(self.getValueBlock(row), [text dataUsingEncoding:NSUTF8StringEncoding]);
 }
 
 - (OCTNgcDowngradeDecision)downgradeDecisionForGroupNumber:(uint32_t)groupNumber
                                               authorPubHex:(nullable NSString *)authorPubHex
                                                  messageId:(uint32_t)messageId
-                                                 timestamp:(uint64_t)timestampSeconds
                                                       text:(nullable NSString *)text
 {
     NSString *groupId = self.groupIdBlock ? self.groupIdBlock(groupNumber) : nil;
@@ -329,7 +348,6 @@ static NSString *_Nullable verdictValue(uint64_t timestampSeconds, NSData *_Null
     BOOL verified = [self isAuthorVerifiedForGroupId:groupId
                                            messageId:messageId
                                         authorPubHex:authorPubHex
-                                           timestamp:timestampSeconds
                                                 text:text];
 
     NSString *dirRow = [OCTNgcHskDirectory rowKeyWithGroupId:groupId peerGroupPubHex:authorPubHex];

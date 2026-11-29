@@ -827,7 +827,6 @@ static const NSUInteger kOCTNgcHistBudgetMaxBytesPerGroupPerSession = 8 * 1024 *
         OCTNgcDowngradeDecision decision = [self.signedHistory downgradeDecisionForGroupNumber:groupNumber
                                                                                   authorPubHex:senderPubkeyHex
                                                                                      messageId:messageId
-                                                                                     timestamp:(uint64_t)timestamp
                                                                                           text:text];
         if (decision == OCTNgcDowngradeDecisionReject) {
             OCTLogInfo(@"histSync: unsigned history for an author that signs will not be attributed, "

@@ -483,32 +483,29 @@ static const NSTimeInterval kPacketTimeout = 90.0;
     XCTAssertTrue([self.joiner.signedHistory isAuthorVerifiedForGroupId:joinerChatId
                                                               messageId:messageId
                                                            authorPubHex:founderGroupPub
-                                                              timestamp:timestamp
                                                                    text:text],
                   @"the record arrived and verified, but the verdict does not read back");
 
     // A verdict must vouch for the message it covered and nothing else. Before the verdict carried
-    // the timestamp and the text hash, both of these came back YES — a genuine signed record could
-    // be relayed and then any row reusing its four-byte msg_id read as verified.
+    // the text hash, this came back YES: a genuine signed record could be relayed and then any row
+    // reusing its four-byte msg_id read as verified. KHANDAQ (inbox #65, 29.11.2026): its time is
+    // not compared, since a relayed row carries the time the member relaying it received it.
     XCTAssertFalse([self.joiner.signedHistory isAuthorVerifiedForGroupId:joinerChatId
                                                                messageId:messageId
                                                             authorPubHex:founderGroupPub
-                                                               timestamp:timestamp
                                                                     text:[text stringByAppendingString:@" (forged)"]],
                    @"a verdict vouched for text the signature never covered");
     XCTAssertFalse([self.joiner.signedHistory isAuthorVerifiedForGroupId:joinerChatId
-                                                               messageId:messageId
+                                                               messageId:messageId + 1
                                                             authorPubHex:founderGroupPub
-                                                               timestamp:timestamp + 1
                                                                     text:text],
-                   @"a verdict vouched for a timestamp the signature never covered");
+                   @"a verdict vouched for a message id the signature never covered");
 
     // An author we never heard announce a key cannot be vouched for at all.
     NSString *strangerPub = [@"" stringByPaddingToLength:64 withString:@"AB" startingAtIndex:0];
     XCTAssertFalse([self.joiner.signedHistory isAuthorVerifiedForGroupId:joinerChatId
                                                                messageId:messageId
                                                             authorPubHex:strangerPub
-                                                               timestamp:timestamp
                                                                     text:text],
                    @"a stranger's row read as verified");
 

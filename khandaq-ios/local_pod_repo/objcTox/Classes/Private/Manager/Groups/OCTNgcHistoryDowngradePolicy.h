@@ -52,8 +52,8 @@ extern uint64_t OCTNgcHistoryDowngradeKeyStaleMs(void);
 
 /**
  * @param authorHsk             what the HSK directory holds for (this group, this claimed author).
- * @param verdictMatchesThisRow whether a verdict exists covering THIS row — message id, timestamp
- *                              and text hash, not merely the author.
+ * @param verdictMatchesThisRow whether a verdict exists covering THIS row: message id and text
+ *                              hash, not merely the author (not its time: inbox #65).
  * @param nowMs                 wall clock, milliseconds.
  */
 extern OCTNgcDowngradeDecision OCTNgcHistoryDowngradeDecide(OCTNgcHskRecord *_Nullable authorHsk,

@@ -1601,16 +1601,12 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
         return NO;
     }
 
-    // The ORIGINAL sender timestamp, not dateInterval: the insert clamps dateInterval to "not in the
-    // future" (#60), so a clock-skewed sender's row is stored with a time the signature never
-    // covered. groupSyncDedupTimestamp keeps what actually came over the wire.
-    NSTimeInterval signedSeconds = message.groupSyncDedupTimestamp > 0 ? message.groupSyncDedupTimestamp
-                                                                       : message.dateInterval;
-
+    // KHANDAQ (inbox #65, 29.11.2026): by its author, message id and exact text, not its time. The time
+    // a relayed row came with is the time the member relaying it received it, never the one the author
+    // signed, so the author's signed copy did not prove it (OCTNgcSignedHistory, verdictCoversText).
     return [self.signedHistory isAuthorVerifiedForGroupId:chat.groupChatIdHex
                                                 messageId:messageText.messageId
                                              authorPubHex:messageText.groupSenderPubkey
-                                                timestamp:(uint64_t)signedSeconds
                                                      text:messageText.text];
 }
 

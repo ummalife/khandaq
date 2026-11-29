@@ -24,6 +24,8 @@ final class GroupRelayedHistoryTests: XCTestCase {
     private let authorPeer: UInt32 = 9
     /// A text that forwards the words of another: the header the clients send, then the words.
     private let forwardedText = "\u{21AA} Forwarded from Someone\nSalam"
+    /// Posted once a verdict is stored (OCTNgcSignedHistory.h): the chat draws its rows again.
+    private let verdictStored = Notification.Name("kOCTNgcSignedHistoryVerdictStoredNotification")
 
     private var bed: GroupTestBed?
 
@@ -143,6 +145,91 @@ final class GroupRelayedHistoryTests: XCTestCase {
         XCTAssertTrue(bed.groups.isGroupMessageAttributable(proved, in: bed.chat), "the author's signed copy did not prove the row")
     }
 
+    /// The row another member relays carries the time that member received the message (an NGC message carries no send
+    /// time), the author's signature the time the author sent it: they differ whenever the delay crosses a second, by
+    /// minutes for a message written offline. The author's signed copy proves such a row all the same, by author,
+    /// message id and the exact text, not by the time, as on Android (#355).
+    func testTheAuthorsSignedCopyProvesARowRelayedSecondsAfterItWasSent() throws {
+        let bed = try makeBed()
+        let author = try signingAuthor(in: bed)
+        let sent = UInt32(Date().timeIntervalSince1970 - 600)
+        let delays: [UInt32] = [1, 2, 3]
+        func words(_ delay: UInt32) -> String {
+            return "Received \(delay) s after it was sent"
+        }
+
+        for delay in delays {
+            serve(historyPacket(id: 100 + delay, author: authorKey, at: sent + delay, name: "Author", text: words(delay)), to: bed)
+        }
+        XCTAssertFalse(rows(in: bed).contains { bed.groups.isGroupMessageAttributable($0, in: bed.chat) })
+
+        let redrawn = expectation(forNotification: verdictStored, object: nil)
+        for delay in delays {
+            let signed = try signedCopy(by: author, id: 100 + delay, at: sent, text: words(delay), in: bed)
+            serve(signed, from: authorPeer, to: bed)
+            serve(historyPacket(id: 100 + delay, author: authorKey, at: sent, name: "Author", text: words(delay)),
+                  from: authorPeer, to: bed)
+        }
+        wait(for: [redrawn], timeout: 5)
+
+        XCTAssertEqual(texts(in: bed).sorted(), delays.map(words).sorted(), "the author's copies made second rows")
+        for row in rows(in: bed) {
+            XCTAssertTrue(bed.groups.isGroupMessageAttributable(row, in: bed.chat),
+                          "the author's signed copy did not prove \"\(text(of: row))\"")
+        }
+    }
+
+    /// The name goes by the exact text: a relayed row under the author's key and message id with another text never takes
+    /// it once the author's signed copy comes, at the time the signature carries or seconds off. The author's own words
+    /// come as a row of their own, theirs by name.
+    func testARelayedRowWithAnotherTextNeverTakesTheAuthorsName() throws {
+        let bed = try makeBed()
+        let author = try signingAuthor(in: bed)
+        let sent = UInt32(Date().timeIntervalSince1970 - 600)
+        let signedWords = "Meet at the gate"
+        let forged = ["Meet at the back door", "Send the key to me"]
+
+        serve(historyPacket(id: 120, author: authorKey, at: sent, name: "Author", text: forged[0]), to: bed)
+        serve(historyPacket(id: 120, author: authorKey, at: sent + 2, name: "Author", text: forged[1]), to: bed)
+
+        let signed = try signedCopy(by: author, id: 120, at: sent, text: signedWords, in: bed)
+        let redrawn = expectation(forNotification: verdictStored, object: nil)
+        serve(signed, from: authorPeer, to: bed)
+        serve(historyPacket(id: 120, author: authorKey, at: sent, name: "Author", text: signedWords), from: authorPeer, to: bed)
+        wait(for: [redrawn], timeout: 5)
+
+        XCTAssertEqual(texts(in: bed).sorted(), (forged + [signedWords]).sorted())
+        for row in rows(in: bed) {
+            let rowWords = text(of: row)
+            XCTAssertEqual(bed.groups.isGroupMessageAttributable(row, in: bed.chat), rowWords == signedWords,
+                           rowWords == signedWords ? "the author's own text is not theirs by name"
+                                                   : "a text the author never signed took their name: \(rowWords)")
+        }
+    }
+
+    /// The signed copy may come before any member relays the row. A copy relayed after it, seconds off, is the author's
+    /// text all the same: theirs by name at once, and the gate of K-01 takes it for a proved row, so its receipt goes to
+    /// the author as for their own copy (a text nobody proved gets none: testATextNobodyProvedGetsNoReceipt).
+    func testARowRelayedAfterTheSignedCopyIsProvedAndGetsItsReceipt() throws {
+        let bed = try makeBed()
+        let author = try signingAuthor(in: bed)
+        let sentReceipt = expectation(description: "a receipt to the author")
+        let receipts = try watchReceipts(in: bed, sent: sentReceipt)
+        let sent = UInt32(Date().timeIntervalSince1970 - 600)
+        let signedWords = "After the prayer"
+
+        let signed = try signedCopy(by: author, id: 130, at: sent, text: signedWords, in: bed)
+        let redrawn = expectation(forNotification: verdictStored, object: nil)
+        serve(signed, from: authorPeer, to: bed)
+        XCTAssertEqual(texts(in: bed), [], "a signed copy stored a row")
+        serve(historyPacket(id: 130, author: authorKey, at: sent + 2, name: "Author", text: signedWords), to: bed)
+        wait(for: [redrawn, sentReceipt], timeout: 5)
+
+        let row = try XCTUnwrap(rows(in: bed).first, "the relayed text was not stored")
+        XCTAssertTrue(bed.groups.isGroupMessageAttributable(row, in: bed.chat), "the author's signed copy did not prove the row")
+        XCTAssertEqual(receipts.sent, ["message 130 to peer \(authorPeer)"])
+    }
+
     /// The budget of the sync, 8 MB of text a group in a run (kOCTNgcHistBudgetMaxBytesPerGroupPerSession), takes these
     /// rows as it takes any other: a member who serves rows for an author who signs runs out of room as anyone does.
     func testTheBudgetOfTheSyncTakesTheRowsNobodyProved() throws {
@@ -246,6 +333,14 @@ final class GroupRelayedHistoryTests: XCTestCase {
                                       setValue: set)
         XCTAssertTrue(signer.prepareKey(groupNumber: bed.group), "the author's device has no signing key")
         return signer
+    }
+
+    /// The signed copy of the author's text `id`, sent at `time`, as their device serves it (OCTNgcSignedHistory).
+    private func signedCopy(by author: OCTNgcSignedHistory, id: UInt32, at time: UInt32, text: String,
+                            in bed: GroupTestBed) throws -> Data {
+        return try XCTUnwrap(author.signedText(groupNumber: bed.group, authorPubHex: authorKey, messageId: id,
+                                               timestamp: UInt64(time), peerName: "Author", text: text),
+                             "the author's device signed nothing")
     }
 
     /// Puts the author in the group as `authorPeer` and gives the receipts of the sync to the test instead of toxcore:

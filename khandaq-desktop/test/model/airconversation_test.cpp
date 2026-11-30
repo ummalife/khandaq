@@ -49,6 +49,7 @@ private slots:
     void seenComesOnlyToWhatLeftThisDevice();
     void aRunGoesOnForTheSameAuthorWithinFiveMinutesOfTheSameDay();
     void shortNameIsTheFirstWord();
+    void hintNameIsTheWholeName();
     void aGroupNamesTheAuthorInFull();
     void anAuthorWithoutANameIsShownByTheStartOfTheirKey();
     void dayMarksSayTodayAndYesterdayThenTheDate();
@@ -245,6 +246,20 @@ void TestAirConversation::shortNameIsTheFirstWord()
 }
 
 /**
+ * Inbox #80: one person as two contacts, "Isa Windows" and "Isa MacOS", told apart under the
+ * field.
+ */
+void TestAirConversation::hintNameIsTheWholeName()
+{
+    QCOMPARE(Air::hintName(QStringLiteral("Isa Windows")), QStringLiteral("Isa Windows"));
+    QCOMPARE(Air::hintName(QStringLiteral("  Isa MacOS \n")), QStringLiteral("Isa MacOS"));
+    QCOMPARE(Air::hintName(QStringLiteral("Amina")), QStringLiteral("Amina"));
+    QCOMPARE(Air::hintName(QStringLiteral("مريم عبد الله ")), QStringLiteral("مريم عبد الله"));
+    QCOMPARE(Air::hintName(QStringLiteral("   ")), QString());
+    QCOMPARE(Air::hintName(QString()), QString());
+}
+
+/**
  * @brief 0.2.56: in a group the author is named in full over each run, as the other apps do:
  * "QA Desk A" and "QA Desk B" were both "QA" there. A person is still named by the first word.
  */
@@ -359,6 +374,14 @@ void TestAirConversation::hintSaysWhatHappensToAMessageSentNow()
              QStringLiteral("Waits in transit: Yusuf is offline. It will go on its own"));
     QCOMPARE(waiting.dot, Hint::Dot::Transit);
 
+    // Inbox #80: the line names the person in full, as the header does (ChatForm::refreshHead).
+    const QString isaWindows = Air::hintName(QStringLiteral(" Isa Windows "));
+    const QString isaMac = Air::hintName(QStringLiteral("Isa MacOS"));
+    QCOMPARE(AirStrings::composeHintText(live, isaWindows),
+             QStringLiteral("Goes right away: Isa Windows is online"));
+    QCOMPARE(AirStrings::composeHintText(waiting, isaMac),
+             QStringLiteral("Waits in transit: Isa MacOS is offline. It will go on its own"));
+
     const Hint saved = Hint::make(true, false, Air::Reach::local());
     QCOMPARE(AirStrings::composeHintText(saved, QString()),
              QStringLiteral("The note stays only on this device"));
@@ -412,6 +435,21 @@ void TestAirConversation::hintSaysWhatHappensToAMessageSentNow()
              QStringLiteral("Подождёт в пути: приложение подключается. Уйдёт само"));
     QCOMPARE(AirStrings::composeHintText(noNetwork, QStringLiteral("Юсуф")),
              QStringLiteral("Подождёт в пути: у компьютера нет сети. Уйдёт само"));
+    // The translations, kept under the note that %1 is the whole name.
+    QCOMPARE(AirStrings::composeHintText(live, isaWindows),
+             QStringLiteral("Уйдёт сразу: Isa Windows в сети"));
+    QCOMPARE(AirStrings::composeHintText(waiting, isaMac),
+             QStringLiteral("Подождёт в пути: Isa MacOS не в сети. Уйдёт само"));
+    use(QStringLiteral("ar"));
+    QCOMPARE(AirStrings::composeHintText(live, isaWindows),
+             QStringLiteral("ستُرسل فورًا: Isa Windows متصل"));
+    QCOMPARE(AirStrings::composeHintText(waiting, isaMac),
+             QStringLiteral("ستنتظر في الطريق: Isa MacOS غير متصل. ستُرسل تلقائيًا"));
+    use(QStringLiteral("zh_CN"));
+    QCOMPARE(AirStrings::composeHintText(live, isaWindows),
+             QStringLiteral("会立即发出：Isa Windows 在线"));
+    QCOMPARE(AirStrings::composeHintText(waiting, isaMac),
+             QStringLiteral("将在传送中等待：Isa MacOS 不在线，之后会自动发出"));
 }
 
 void TestAirConversation::counterAppearsInTheLastTenthOfTheRoom()

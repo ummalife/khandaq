@@ -24,6 +24,7 @@
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airwidgets.h"
+#include "src/widget/air/airwraplabel.h"
 
 #include <QApplication>
 #include <QEvent>
@@ -165,8 +166,12 @@ AirComposer::AirComposer(QTextEdit* field_, QWidget* parent)
     hintRow->setSpacing(Space::s8);
     dot = new QWidget(hintLine);
     dot->setFixedSize(Size::dot, Size::dot);
-    hint = new QLabel(hintLine);
-    hint->setTextFormat(Qt::PlainText);
+    // KHANDAQ (inbox #80): the line names the person in full, so a long name, or a long
+    // translation, goes on to the next line, as on the phones, rather than widening the window or
+    // cutting off the words after the name; a name without spaces too long for the line breaks
+    // inside, which a wrapped QLabel would keep whole. It still asks for one line at least.
+    hint = new AirWrapLabel(hintLine);
+    hint->setObjectName(QStringLiteral("composerHint"));
     auto* const effect = new QGraphicsOpacityEffect(hint);
     effect->setOpacity(1.0);
     hint->setGraphicsEffect(effect);

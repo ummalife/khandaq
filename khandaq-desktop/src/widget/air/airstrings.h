@@ -1003,7 +1003,7 @@ QString linkText(Air::LinkState link);
  * them.
  */
 QString callLinkText(Air::LinkState link);
-/** The line under the field; name is the person's short name. */
+/** The line under the field; name is the person's whole name (Air::hintName). */
 QString composeHintText(const Air::ComposeHint& hint, const QString& name);
 /** "120 bytes left", or once over: "6 bytes over one message: it goes in parts". */
 QString composeCounterText(int left);

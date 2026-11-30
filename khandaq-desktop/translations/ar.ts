@@ -1037,12 +1037,12 @@
     </message>
     <message>
         <source>Goes right away: %1 is online</source>
-        <comment>line under the message field; %1 is the first name</comment>
+        <comment>line under the message field; %1 is the whole name</comment>
         <translation>ستُرسل فورًا: %1 متصل</translation>
     </message>
     <message>
         <source>Waits in transit: %1 is offline. It will go on its own</source>
-        <comment>line under the message field; %1 is the first name</comment>
+        <comment>line under the message field; %1 is the whole name</comment>
         <translation>ستنتظر في الطريق: %1 غير متصل. ستُرسل تلقائيًا</translation>
     </message>
     <message>

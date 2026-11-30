@@ -135,6 +135,14 @@ bool startsRun(const RunKey& entry, const RunKey* previous);
 QString shortName(const QString& name);
 
 /**
+ * KHANDAQ (inbox #80): the person in the line under the field, while they are online and while a
+ * message waits for them: the whole name, as the header shows it. One person may be two contacts
+ * ("Isa Windows", "Isa MacOS"), which the first word could not tell apart; the other lines keep
+ * the first word (shortName).
+ */
+QString hintName(const QString& name);
+
+/**
  * The author over a run of another's entries: in a chat with a person the first word of the name
  * (shortName), as the hints say it; elsewhere, in a group, all of it, which tells apart members
  * whose names begin alike.

@@ -179,6 +179,11 @@ QString shortName(const QString& name)
     return trimmed.left(end);
 }
 
+QString hintName(const QString& name)
+{
+    return name.trimmed();
+}
+
 QString authorName(const QString& name, bool personChat)
 {
     return personChat ? shortName(name) : name.trimmed();

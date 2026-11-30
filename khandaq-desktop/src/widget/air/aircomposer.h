@@ -70,7 +70,10 @@ public:
      * (no microphone open for the note).
      */
     void setRecordingPaused(bool paused, bool pausable = true);
-    /** An empty text hides the line; the change cross-fades without moving anything. */
+    /**
+     * An empty text hides the line; the change cross-fades in place. A text longer than the line
+     * wraps, and the field moves up by the lines it takes.
+     */
     void setHint(const QString& text, Air::ComposeHint::Dot dot);
     /** "120 bytes left"; empty hides it. */
     void setCounter(const QString& text);

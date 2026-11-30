@@ -202,6 +202,16 @@ final class AirConversationModel
         return first.isEmpty() ? trimmed : first;
     }
 
+    /**
+     * KHANDAQ (inbox #80): the person in the line under the field, while they are online and while a message
+     * waits for them: the whole name, as the header shows it. One person may be two contacts ("Isa Windows",
+     * "Isa MacOS"), which the first word could not tell apart; the other lines keep the first word (shortName).
+     */
+    static String hintName(final String name)
+    {
+        return name == null ? "" : trimSpace(name);
+    }
+
     // ---- day marks ----
 
     /** Which words the day mark above the first entry of a day uses. */

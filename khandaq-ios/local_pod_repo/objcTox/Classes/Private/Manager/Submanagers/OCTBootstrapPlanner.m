@@ -332,6 +332,8 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
 /// Rule 10: the key of the relay the last pass beside kEnoughRelays connected took last; the next such pass starts
 /// after it. Nil: at the head of the list.
 @property (copy, nonatomic, nullable) NSString *turnKey;
+/// KHANDAQ (wave 2, C2): the start overs so far (startOvers).
+@property (assign, nonatomic) NSUInteger startOverCount;
 
 @end
 
@@ -681,6 +683,7 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
             state.failedPasses = 0;
             state.restUntil = 0;
         }
+        self.startOverCount += 1;
     }
 }
 
@@ -698,6 +701,50 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
             if (! state.settled) {
                 state.oldNetwork = YES;
             }
+        }
+    }
+}
+
+- (NSUInteger)startOvers
+{
+    @synchronized(self) {
+        return self.startOverCount;
+    }
+}
+
+- (void)dropped:(NSArray<NSString *> *)keys
+             ofNodes:(NSArray<OCTNode *> *)nodes
+                  at:(NSTimeInterval)now
+    startOversBefore:(NSUInteger)startOversBefore
+{
+    NSMutableSet<NSString *> *nodeKeys = [NSMutableSet new];
+
+    for (OCTNode *node in nodes) {
+        if (node.publicKey.length > 0) {
+            [nodeKeys addObject:node.publicKey.uppercaseString];
+        }
+    }
+
+    @synchronized(self) {
+        // The passes started over on another thread while toxcore dropped them: that start over lifted every rest,
+        // those of this drop too.
+        if (self.startOverCount != startOversBefore) {
+            return;
+        }
+
+        for (NSString *droppedKey in keys) {
+            NSString *key = droppedKey.uppercaseString;
+
+            if (! [nodeKeys containsObject:key]) {
+                continue;
+            }
+
+            // Out of its handshake, so not waited for (rule 12), and resting as one that failed
+            // kFailedPassesBeforeRest passes; `tries` stays, so its next add takes its next address (rule 2).
+            OCTBootstrapRelayState *state = [self relayStateForKey:key];
+            state.settled = YES;
+            state.failedPasses = 0;
+            state.restUntil = now + kRestTime;
         }
     }
 }
@@ -1038,6 +1085,33 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
                     settling:(NSUInteger)settling
                      resting:(NSUInteger)resting
 {
+    return [self initWithDate:date
+                        clock:clock
+                     fastOnly:fastOnly
+                         took:took
+                  udpAccepted:udpAccepted
+                     udpTotal:udpTotal
+                  relaysAdded:relaysAdded
+                    connected:connected
+                     settling:settling
+                      resting:resting
+                      dropped:-1
+                  droppedKeys:@[]];
+}
+
+- (instancetype)initWithDate:(NSDate *)date
+                       clock:(NSTimeInterval)clock
+                    fastOnly:(BOOL)fastOnly
+                        took:(NSTimeInterval)took
+                 udpAccepted:(NSUInteger)udpAccepted
+                    udpTotal:(NSUInteger)udpTotal
+                 relaysAdded:(NSUInteger)relaysAdded
+                   connected:(NSUInteger)connected
+                    settling:(NSUInteger)settling
+                     resting:(NSUInteger)resting
+                     dropped:(NSInteger)dropped
+                 droppedKeys:(NSArray<NSString *> *)droppedKeys
+{
     self = [super init];
 
     if (! self) {
@@ -1054,6 +1128,8 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
     _connected = connected;
     _settling = settling;
     _resting = resting;
+    _dropped = dropped;
+    _droppedKeys = [droppedKeys copy];
 
     return self;
 }

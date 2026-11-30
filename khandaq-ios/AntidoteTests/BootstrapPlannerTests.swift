@@ -347,6 +347,62 @@ class BootstrapPlannerTests: XCTestCase {
         XCTAssertEqual(pass(planner, nodes, at: 330).relayAddresses, ["203.0.113.1:443"], "five minutes after the second failure")
     }
 
+    // MARK: - Rule 17: a relay toxcore dropped
+
+    /// KHANDAQ (wave 2, C2): offline, toxcore drops a relay that kept stalling, here one still in its handshake. No
+    /// pass waits for it, as toxcore holds it no more; it rests 5 minutes from the drop, as one that failed 2 passes;
+    /// and the add after its rest takes its next port. A key of no node, a relay toxcore took from a friend, rests not.
+    func testADroppedRelayRestsFiveMinutesAndIsNotWaitedFor() {
+        let nodes = (1...7).map { node("203.0.113.\($0)", tcp: [443, 3389], key: $0, tier: "hosting", asn: "\($0)") }
+
+        // Six relays added at 0, the first dropped at 5 with a relay of a friend's.
+        func droppedAtFive() -> (OCTBootstrapPlanner, OCTBootstrapPass) {
+            let planner = OCTBootstrapPlanner()
+            XCTAssertEqual(pass(planner, nodes, at: 0, online: false).relayAddresses, (1...6).map { "203.0.113.\($0):443" })
+            planner.dropped([key(1), key(99)], ofNodes: nodes, at: 5, startOversBefore: planner.startOvers())
+            return (planner, pass(planner, nodes, at: 5, online: false))
+        }
+
+        let (planner, afterDrop) = droppedAtFive()
+        XCTAssertEqual(afterDrop.settlingRelays, 5, "the dropped relay holds no pass back")
+        XCTAssertEqual(afterDrop.relayAddresses, ["203.0.113.7:443"], "its room goes to the next relay")
+        XCTAssertEqual(afterDrop.restingRelays, 1, "the friend's relay rests not")
+
+        let beforeItsEnd = pass(planner, nodes, at: 304.9, online: false)
+        XCTAssertEqual(beforeItsEnd.relayAddresses, (2...7).map { "203.0.113.\($0):3389" }, "the dropped relay rests")
+        XCTAssertEqual(beforeItsEnd.restingRelays, 1)
+
+        let atItsEnd = pass(droppedAtFive().0, nodes, at: 305, online: false)
+        XCTAssertEqual(atItsEnd.relayAddresses.first, "203.0.113.1:3389", "five minutes after the drop, on its next port")
+        XCTAssertEqual(atItsEnd.restingRelays, 0)
+    }
+
+    /// KHANDAQ (wave 2, C2, rule 19): each start over is counted once. One that comes while toxcore drops, on the main
+    /// thread, lifts every rest, those of that drop too: a drop from before it rests nothing, one from after it rests.
+    func testADropThatAStartOverOvertakesRestsNothing() {
+        let nodes = (1...3).map { node("203.0.113.\($0)", tcp: [443, 3389], key: $0, tier: "hosting", asn: "\($0)") }
+        let startOvers: [(String, (OCTBootstrapPlanner) -> Void)] = [
+            ("another network", { $0.startOver(onNewNetwork: true) }),
+            ("Reconnect", { $0.startOver(onNewNetwork: false) }),
+            ("a wake", { $0.forgetFailures() }),
+        ]
+
+        for (name, startOver) in startOvers {
+            let planner = OCTBootstrapPlanner()
+            XCTAssertEqual(pass(planner, nodes, at: 0, online: false).relayAddresses.count, 3, name)
+            let before = planner.startOvers()
+
+            startOver(planner)
+            XCTAssertEqual(planner.startOvers(), before + 1, name)
+
+            planner.dropped([key(1)], ofNodes: nodes, at: 5, startOversBefore: before)
+            XCTAssertEqual(pass(planner, nodes, at: 5, online: false).restingRelays, 0, "\(name) lifted that rest too")
+
+            planner.dropped([key(2)], ofNodes: nodes, at: 6, startOversBefore: planner.startOvers())
+            XCTAssertEqual(pass(planner, nodes, at: 6, online: false).restingRelays, 1, "a drop after \(name) rests")
+        }
+    }
+
     // MARK: - Rules 1, 6 and 9: the order
 
     func testTheFastSetComesFirstThenTheListInItsOrder() {

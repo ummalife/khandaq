@@ -567,6 +567,8 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/air/airvoicerecorder.h
   src/widget/air/airwidgets.cpp
   src/widget/air/airwidgets.h
+  src/widget/air/airwraplabel.cpp
+  src/widget/air/airwraplabel.h
   src/widget/air/airyou.cpp
   src/widget/air/airyou.h
   src/platform/systemappearance.h

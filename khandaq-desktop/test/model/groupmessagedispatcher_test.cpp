@@ -168,6 +168,8 @@ private slots:
     void messagesCarryTheIdsToxcoreGaveThem();
     void aShownMessageIsConfirmedToItsAuthor();
     void aRelayedTextKeepsItsTimeAndAlertsNobody();
+    void aRelayedTextIsConfirmedOnlyWhenItsAuthorRelayedIt();
+    void aLiveCopyThatProvesARelayedTextIsConfirmedOnce();
     void aMemberConfirmsOurTextUnlessHiddenHere();
     void aLongTextGoesInPartsWithinTheGroupLimit();
     void whatWaitedGoesInOrderAGraceAfterAMemberJoins();
@@ -458,8 +460,8 @@ void TestGroupMessageDispatcher::aShownMessageIsConfirmedToItsAuthor()
 /**
  * @brief KHANDAQ (0.2.63): a text a member relays from the history of the group comes as
  * messageSynced, never messageReceived (nothing that alerts listens there), with the time it was
- * written and the id it had, and its author is told it arrived. One that names us, has no id or
- * time, or comes from a blocked author is neither shown nor confirmed.
+ * written and the id it had, and its author, who relayed it (K-01), is told it arrived. One that
+ * names us, has no id or time, or comes from a blocked author is neither shown nor confirmed.
  */
 void TestGroupMessageDispatcher::aRelayedTextKeepsItsTimeAndAlertsNobody()
 {
@@ -472,7 +474,7 @@ void TestGroupMessageDispatcher::aRelayedTextKeepsItsTimeAndAlertsNobody()
     const ToxPk author(id);
     const QDateTime written = QDateTime::fromMSecsSinceEpoch(1700000000123);
     groupMessageDispatcher->onSyncedMessageReceived(author, QStringLiteral("Relayed"), 0xDEADBEEF,
-                                                    written);
+                                                    written, true);
     QVERIFY(receivedMessages.empty());
     QCOMPARE(synced.size(), size_t{1});
     QCOMPARE(synced[0].first, author);
@@ -487,14 +489,86 @@ void TestGroupMessageDispatcher::aRelayedTextKeepsItsTimeAndAlertsNobody()
 
     uint8_t selfId[ToxPk::size] = {0};
     groupMessageDispatcher->onSyncedMessageReceived(ToxPk(selfId), QStringLiteral("Ours"), 7,
-                                                    written);
-    groupMessageDispatcher->onSyncedMessageReceived(author, QStringLiteral("No id"), 0, written);
+                                                    written, true);
+    groupMessageDispatcher->onSyncedMessageReceived(author, QStringLiteral("No id"), 0, written, true);
     groupMessageDispatcher->onSyncedMessageReceived(author, QStringLiteral("No time"), 8,
-                                                    QDateTime());
+                                                    QDateTime(), true);
     groupSettings->setBlackList({author.toString()});
-    groupMessageDispatcher->onSyncedMessageReceived(author, QStringLiteral("Blocked"), 9, written);
+    groupMessageDispatcher->onSyncedMessageReceived(author, QStringLiteral("Blocked"), 9, written,
+                                                    true);
     QCOMPARE(synced.size(), size_t{1});
     QCOMPARE(messageSender->receipts.size(), size_t{1});
+    QVERIFY(receivedMessages.empty());
+}
+
+/**
+ * @brief KHANDAQ (K-01, 30.11.2026, inbox #72): a text another member relayed is shown, with its
+ * author not confirmed, and confirmed to nobody, as on the phones: any words can come under the
+ * author's key and the id of a real text of theirs, and the receipt would give that text two
+ * checks on the author's side. One the author relayed is confirmed to them, and a live one is as
+ * before.
+ */
+void TestGroupMessageDispatcher::aRelayedTextIsConfirmedOnlyWhenItsAuthorRelayedIt()
+{
+    std::vector<bool> proved;
+    connect(groupMessageDispatcher.get(), &GroupMessageDispatcher::messageSynced, this,
+            [&proved](const ToxPk&, const Message&, bool authorProved) {
+                proved.push_back(authorProved);
+            });
+    const ToxPk author(QByteArray(ToxPk::size, 'm'));
+    const QDateTime written = QDateTime::fromMSecsSinceEpoch(1700000000123);
+
+    groupMessageDispatcher->onSyncedMessageReceived(author, QStringLiteral("Forged"), 0x0A0B0C0D,
+                                                    written, false);
+    QCOMPARE(proved, std::vector<bool>{false});
+    QVERIFY(messageSender->receipts.empty());
+
+    groupMessageDispatcher->onSyncedMessageReceived(author, QStringLiteral("Her own"), 0x0A0B0C0E,
+                                                    written, true);
+    QCOMPARE(proved, (std::vector<bool>{false, true}));
+    QCOMPARE(messageSender->receipts.size(), size_t{1});
+    QCOMPARE(messageSender->receipts[0].groupId, static_cast<int>(g->getId()));
+    QCOMPARE(messageSender->receipts[0].author, author);
+    QCOMPARE(messageSender->receipts[0].messageId, uint32_t{0x0A0B0C0E});
+
+    groupMessageDispatcher->onMessageReceived(author, false, QStringLiteral("Live"), 0x0A0B0C0F);
+    QCOMPARE(messageSender->receipts.size(), size_t{2});
+    QCOMPARE(messageSender->receipts[1].author, author);
+    QCOMPARE(messageSender->receipts[1].messageId, uint32_t{0x0A0B0C0F});
+}
+
+/**
+ * @brief KHANDAQ (K-01, 30.11.2026, inbox #72): the author's own copy of a text relayed unproved
+ * proves it (Core::groupSyncedTextProved, once per text). A live copy is confirmed to the author,
+ * once, as iOS confirms every live text, kept or not; a copy the author relayed is not, as neither
+ * phone confirms a copy of a row it keeps. None goes to us, to a hidden member, or for no id, and
+ * nothing is shown again.
+ */
+void TestGroupMessageDispatcher::aLiveCopyThatProvesARelayedTextIsConfirmedOnce()
+{
+    size_t synced = 0;
+    connect(groupMessageDispatcher.get(), &GroupMessageDispatcher::messageSynced, this,
+            [&synced](const ToxPk&, const Message&) { ++synced; });
+    const ToxPk author(QByteArray(ToxPk::size, 'm'));
+    groupMessageDispatcher->onSyncedMessageReceived(author, QStringLiteral("Salam"), 0x0A0B0C0D,
+                                                    QDateTime::fromMSecsSinceEpoch(1700000000123));
+    QCOMPARE(synced, size_t{1});
+    QVERIFY(messageSender->receipts.empty());
+
+    groupMessageDispatcher->onSyncedTextProved(author, 0x0A0B0C0D, false);
+    QVERIFY(messageSender->receipts.empty());
+    groupMessageDispatcher->onSyncedTextProved(author, 0x0A0B0C0D, true);
+    QCOMPARE(messageSender->receipts.size(), size_t{1});
+    QCOMPARE(messageSender->receipts[0].groupId, static_cast<int>(g->getId()));
+    QCOMPARE(messageSender->receipts[0].author, author);
+    QCOMPARE(messageSender->receipts[0].messageId, uint32_t{0x0A0B0C0D});
+
+    groupMessageDispatcher->onSyncedTextProved(author, 0, true);
+    groupMessageDispatcher->onSyncedTextProved(coreIdHandler->getSelfPublicKey(), 0x0A0B0C0E, true);
+    groupSettings->setBlackList({author.toString()});
+    groupMessageDispatcher->onSyncedTextProved(author, 0x0A0B0C0F, true);
+    QCOMPARE(messageSender->receipts.size(), size_t{1});
+    QCOMPARE(synced, size_t{1});
     QVERIFY(receivedMessages.empty());
 }
 

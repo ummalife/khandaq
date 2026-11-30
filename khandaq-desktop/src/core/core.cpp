@@ -1269,7 +1269,7 @@ void Core::handleGroupText(uint32_t groupId, const ToxPk& author, const QString&
         case Air::SyncedTextLedger::Copy::Proves:
             qDebug() << "Group" << groupId << "text" << messageId
                      << "came live after a copy from the history that named its author unproved";
-            emit groupSyncedTextProved(static_cast<int>(groupId), author, message, messageId);
+            emit groupSyncedTextProved(static_cast<int>(groupId), author, message, messageId, true);
             return;
         }
     }
@@ -4064,8 +4064,8 @@ void Core::handleSyncedGroupText(uint32_t groupId, const ToxPk& relayer, const u
     case Air::SyncedTextLedger::Copy::Proves:
         qDebug() << "Group" << groupId << "text" << synced.messageId
                  << "relayed by its author names the entry of a copy that did not";
-        emit groupSyncedTextProved(static_cast<int>(groupId), author, synced.text,
-                                   synced.messageId);
+        emit groupSyncedTextProved(static_cast<int>(groupId), author, synced.text, synced.messageId,
+                                   false);
         return;
     }
     if (!syncedGroupBudget.take(chatId, synced.text.toUtf8().size())) {

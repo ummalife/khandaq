@@ -328,7 +328,8 @@ void TestCoreGroupText::aTextRelayedFromTheHistoryIsToldOnce()
  * unproved, one relayed by its author with the author proved, as on Android (syncerIsAuthor). The
  * author's own copy of the first, live or relayed by them, proves it (groupSyncedTextProved): it is
  * told neither as a live text nor as a relayed one, so it shows once and alerts nobody. Matched by
- * author, id and words, never by time.
+ * author, id and words, never by time. KHANDAQ (K-01, 30.11.2026): the proof says whether the copy
+ * came live, the only one confirmed to the author (GroupMessageDispatcher::onSyncedTextProved).
  */
 void TestCoreGroupText::aCopyFromItsAuthorProvesARelayedTextWithoutShowingIt()
 {
@@ -350,11 +351,13 @@ void TestCoreGroupText::aCopyFromItsAuthorProvesARelayedTextWithoutShowingIt()
                 relayed.push_back({author, message, messageId, authorProved});
             });
     std::vector<Told> proved;
+    std::vector<bool> provedLive;
     connect(core.get(), &Core::groupSyncedTextProved,
-            [&proved, group](int groupnumber, const ToxPk& author, const QString& message,
-                             uint32_t messageId) {
+            [&proved, &provedLive, group](int groupnumber, const ToxPk& author,
+                                          const QString& message, uint32_t messageId, bool cameLive) {
                 QCOMPARE(groupnumber, group);
                 proved.push_back({author, message, messageId, true});
+                provedLive.push_back(cameLive);
             });
     std::vector<Told> live;
     connect(core.get(), &Core::groupMessageReceived,
@@ -383,6 +386,7 @@ void TestCoreGroupText::aCopyFromItsAuthorProvesARelayedTextWithoutShowingIt()
     QCOMPARE(proved[0].author, maryam);
     QCOMPARE(proved[0].text, QStringLiteral("Salam"));
     QCOMPARE(proved[0].id, uint32_t{0x0A0B0C0D});
+    QCOMPARE(provedLive, std::vector<bool>{true});
     QVERIFY(live.empty());
     // Once proved, a copy from anyone, from her too, does nothing.
     liveText(maryam, QStringLiteral("Salam"), 0x0A0B0C0D);
@@ -411,6 +415,7 @@ void TestCoreGroupText::aCopyFromItsAuthorProvesARelayedTextWithoutShowingIt()
     QCOMPARE(proved.size(), size_t{2});
     QCOMPARE(proved[1].text, QStringLiteral("Relayed twice"));
     QCOMPARE(proved[1].id, uint32_t{0x0A0B0C0F});
+    QCOMPARE(provedLive, (std::vector<bool>{true, false}));
 
     // By id and words: her live text with those words and another id, or that id and other words,
     // is a text of its own; so is Amina's with that id and those words.

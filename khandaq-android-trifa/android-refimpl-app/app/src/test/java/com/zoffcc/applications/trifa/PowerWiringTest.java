@@ -14,7 +14,8 @@ import static org.junit.Assert.assertTrue;
 /**
  * KHANDAQ (power, task 10): where the tox loop's savings are wired. These paths need toxcore, the database or a
  * screen, so they are pinned in the source as the other wiring tests do; the decisions themselves are tested in
- * GroupStateCacheTest and MaintenanceScheduleTest.
+ * GroupStateCacheTest, MaintenanceScheduleTest, OutboxPollGateTest, NudgeBackoffTest, IteratePacerTest,
+ * IterateSleeperTest and FastGroupIterateTest.
  */
 public class PowerWiringTest
 {
@@ -288,6 +289,103 @@ public class PowerWiringTest
         final String monitor = code("trifa/ConnectionHealthMonitor.java");
         assertEquals(30_000L, longConstant(monitor, "FRIEND_KEEPALIVE_INTERVAL_MS"));
         assertEquals(60_000L, longConstant(monitor, "FRIEND_SILENT_PROBE_MS"));
+    }
+
+    // ------------------------------------------------------------------ P1: economy mode of the tox loop
+
+    @Test
+    public void the_loop_takes_its_sleep_from_the_pacer_and_sleeps_where_a_wake_can_cut_it()
+    {
+        final String service = bare(code("trifa/TrifaToxService.java"));
+        final String take = "tox_iteration_interval_ms=PowerSignals.iterate_sleep_ms();";
+        assertEquals(1, count(service, take));
+        assertEquals(1, count(service, "else{PowerSignals.sleeper.sleep(tox_iteration_interval_ms);}"));
+        assertFalse(service.contains("Thread.sleep(tox_iteration_interval_ms)"));
+        assertFalse(service.contains("needs_fast_group_iterate"));
+        // taken at the end of a tick, after its passes, where the interval was chosen before
+        assertTrue(service.indexOf(take) > service.indexOf("tox_thread_tasks.drain();ConnectionHealthMonitor.tick();"));
+        assertTrue(service.indexOf(take) < service.indexOf("send_or_resend_pending_messages();}"));
+    }
+
+    @Test
+    public void the_pacer_is_told_what_the_loop_used_to_look_at()
+    {
+        final String signals = bare(body(code("trifa/PowerSignals.java"), "static long iterate_sleep_ms()"));
+        assertTrue(signals.contains("f.groupAudio=Callstate.audio_group_active||Callstate.audio_ngc_group_active;"));
+        assertTrue(signals.contains("f.callActive=(Callstate.state!=0)||f.groupAudio;"));
+        assertTrue(signals.contains("f.fastGroups=HelperGroup.needs_fast_group_iterate();"));
+        assertTrue(signals.contains("f.sinceOutgoingFileMs=since(global_last_activity_outgoung_ft_ts,now);"));
+        assertTrue(signals.contains("f.sinceIncomingFileMs=since(global_last_activity_incoming_ft_ts,now);"));
+        assertTrue(signals.contains("f.sending=now<TrifaToxService.outbox_gate.sendingUntilMs();"));
+        assertTrue(signals.contains("f.messagesWritten=writes!=seen_message_writes;seen_message_writes=writes;"));
+        assertTrue(signals.contains("finallongwrites=OrmaDatabase.message_writes.get();"));
+        assertTrue(signals.contains("f.toxIntervalMs=Math.max(TOX_MIN_NORMAL_ITERATE_DELTA_MS,"
+                                    + "MainActivity.tox_iteration_interval());"));
+        assertTrue(signals.endsWith("returnpacer.sleepMs(f,SystemClock.elapsedRealtime());"));
+    }
+
+    @Test
+    public void a_push_a_call_a_network_change_and_a_reconnect_asked_for_wake_the_loop()
+    {
+        final String service = code("trifa/TrifaToxService.java");
+        assertTrue(bare(body(service, "static void on_push_wake()"))
+                           .startsWith("PowerSignals.wake(IteratePacer.Wake.PUSH);"));
+        assertTrue(bare(body(service, "static void requestManualReconnect()"))
+                           .contains("PowerSignals.wake(IteratePacer.Wake.USER);"));
+        assertTrue(bare(body(code("trifa/MainActivity.java"), "static void android_toxav_callback_call_cb_method("))
+                           .contains("return;}PowerSignals.wake(IteratePacer.Wake.CALL);"));
+        final String network = bare(body(code("trifa/NetworkConnectivityMonitor.java"),
+                                         "private void handleNetworkEvent("));
+        final int wake = network.indexOf("if(!meaningfulChange&&!cameBackOnline){return;}"
+                                         + "PowerSignals.wake(IteratePacer.Wake.NETWORK);");
+        assertTrue(wake >= 0);
+        // before the skip of a rebootstrap too soon: the loop wakes even when the bootstrap does not
+        assertTrue(wake < network.indexOf("\"rebootstrap_skip\""));
+    }
+
+    @Test
+    public void the_screen_our_screens_and_the_switch_reach_the_pacer()
+    {
+        assertTrue(bare(body(code("trifa/MainApplication.java"), "public void onCreate()"))
+                           .contains("AirBand.register(this);PowerSignals.register(this);"));
+        final String signals = code("trifa/PowerSignals.java");
+        final String register = bare(body(signals, "static void register("));
+        assertTrue(register.contains("pacer.setEnabled(PreferenceManager.getDefaultSharedPreferences(app)"
+                                     + ".getBoolean(PREF_ECONOMY_LOOP,true));"));
+        assertTrue(register.contains("pacer.setScreenOn(power.isInteractive(),SystemClock.elapsedRealtime());"));
+        assertTrue(register.contains("newIntentFilter(Intent.ACTION_SCREEN_ON);filter.addAction(Intent.ACTION_SCREEN_OFF);"));
+        assertTrue(register.contains("pacer.setScreenOn(on,SystemClock.elapsedRealtime());if(on){sleeper.wake();}"));
+        assertTrue(register.contains("if(started++==0){pacer.setUiVisible(true,SystemClock.elapsedRealtime());"
+                                     + "sleeper.wake();}"));
+        assertTrue(register.contains("if(started==0){pacer.setUiVisible(false,SystemClock.elapsedRealtime());}"));
+        assertTrue(bare(body(signals, "static void wake("))
+                           .equals("pacer.wake(why,SystemClock.elapsedRealtime());sleeper.wake();"));
+
+        assertTrue(bare(code("trifa/NetworkDiagnosticsActivity.java")).contains(
+                "refresh.setOnLongClickListener(v->{PowerSignals.toggle_economy_loop(this);refreshContent();returntrue;});"));
+        assertTrue(bare(body(code("trifa/NetworkDiagnosticsCollector.java"), "static String collect("))
+                           .contains("sb.append(PowerSignals.describe()).append('\\n');"));
+        final String toggle = bare(body(signals, "static boolean toggle_economy_loop("));
+        assertTrue(toggle.contains(".putBoolean(PREF_ECONOMY_LOOP,on).apply();pacer.setEnabled(on);"));
+    }
+
+    @Test
+    public void only_a_group_with_trouble_asks_for_the_fast_loop_and_the_maintenance_pass_tells_which()
+    {
+        final String group = code("trifa/HelperGroup.java");
+        final String fast = bare(body(group, "static boolean needs_fast_group_iterate()"));
+        assertEquals("if(!is_tox_started){returnfalse;}returngroup_dht_nudge_watched()||"
+                     + "fast_group_iterate.needsFast(SystemClock.elapsedRealtime());", fast);
+        final String pass = bare(group.substring(group.indexOf("static void maintain_all_groups()")));
+        assertTrue(pass.contains("return;}fast_group_iterate.startPass();try{"));
+        assertTrue(pass.contains("fast_group_iterate.observe(group_identifier,conn==TRIFAGlobals"
+                                 + ".TOX_GROUP_CONNECTION_STATUS.TOX_GROUP_CONNECTION_STATUS_CONNECTED.value,"
+                                 + "peer_count,is_public,is_group_mesh_degraded(group_identifier),"
+                                 + "SystemClock.elapsedRealtime());"));
+        // every group of the pass, private and public, before the split
+        assertTrue(pass.indexOf("fast_group_iterate.observe(") < pass.indexOf("if(!is_public){"));
+        assertTrue(pass.contains("Log.w(TAG,\"maintain_all_groups:EE:\"+e.getMessage());}"
+                                 + "finally{fast_group_iterate.endPass();}}"));
     }
 
     // ------------------------------------------------------------------ helpers

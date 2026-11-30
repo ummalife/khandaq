@@ -5438,6 +5438,7 @@ public class MainActivity extends AppCompatActivity
             // don't accept a new call if we already are in a call
             return;
         }
+        PowerSignals.wake(IteratePacer.Wake.CALL); // KHANDAQ (power, task 10, P1): the call state is set on the UI thread
 
         HelperGeneric.logI(TAG, "toxav_call:from=" + friend_number + " audio=" + audio_enabled + " video=" + video_enabled);
         final long fn = friend_number;

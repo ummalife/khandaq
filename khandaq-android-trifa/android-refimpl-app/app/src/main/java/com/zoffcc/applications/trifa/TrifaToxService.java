@@ -104,7 +104,6 @@ import static com.zoffcc.applications.trifa.HelperGroup.is_valid_group_title_str
 import static com.zoffcc.applications.trifa.HelperGroup.prune_stale_tox_groups;
 import static com.zoffcc.applications.trifa.HelperGroup.remove_legacy_public_community_group;
 import static com.zoffcc.applications.trifa.HelperGroup.new_or_updated_group;
-import static com.zoffcc.applications.trifa.HelperGroup.needs_fast_group_iterate;
 import static com.zoffcc.applications.trifa.HelperGroup.update_group_in_db_name;
 import static com.zoffcc.applications.trifa.HelperGroup.update_group_in_db_privacy_state;
 import static com.zoffcc.applications.trifa.HelperGroup.update_group_in_db_topic;
@@ -185,14 +184,11 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.PREF_KEY_CUSTOM_BOOTSTR
 import static com.zoffcc.applications.trifa.TRIFAGlobals.PREF_KEY_CUSTOM_BOOTSTRAP_UDP_PORT;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TOX_BOOTSTRAP_AGAIN_AFTER_OFFLINE_MILLIS;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TOX_BOOTSTRAP_MIN_INTERVAL_SECS;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.TOX_MIN_NORMAL_ITERATE_DELTA_MS;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.bootstrapListsLock;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.bootstrapping;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.global_last_activity_for_battery_savings_ts;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.global_last_activity_incoming_ft_ts;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.global_last_activity_outgoung_ft_ts;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.global_last_bootstrap_ts;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.global_my_name;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.global_my_status_message;
@@ -1587,7 +1583,9 @@ public class TrifaToxService extends Service
                             }
                             else
                             {
-                                Thread.sleep(tox_iteration_interval_ms);
+                                // KHANDAQ (power, task 10, P1): a push, a call, a network change, the screen or the
+                                // app coming on cut it short (PowerSignals).
+                                PowerSignals.sleeper.sleep(tox_iteration_interval_ms);
                             }
                         }
 
@@ -1622,52 +1620,10 @@ public class TrifaToxService extends Service
                     tox_thread_tasks.drain();
                     ConnectionHealthMonitor.tick();
 
-                    if ((Callstate.state != 0) || (Callstate.audio_group_active) || (Callstate.audio_ngc_group_active))
-                    {
-                        if ((Callstate.audio_group_active) || (Callstate.audio_ngc_group_active))
-                        {
-                            tox_iteration_interval_ms = 5; // if we are in a group audio call iterate more often
-                        }
-                        else
-                        {
-                            tox_iteration_interval_ms = 10; // if we are in a video/audio call iterate more often
-                        }
-                    }
-                    else
-                    {
-                        if (needs_fast_group_iterate())
-                        {
-                            tox_iteration_interval_ms = 20;
-                        }
-                        else if (global_last_activity_outgoung_ft_ts > -1)
-                        {
-                            if ((global_last_activity_outgoung_ft_ts + 200) > System.currentTimeMillis())
-                            {
-                                // iterate faster if outgoing filetransfers are active
-                                tox_iteration_interval_ms = 5;
-                            }
-                            else
-                            {
-                                tox_iteration_interval_ms = Math.max(TOX_MIN_NORMAL_ITERATE_DELTA_MS, MainActivity.tox_iteration_interval());
-                            }
-                        }
-                        else if (global_last_activity_incoming_ft_ts > -1)
-                        {
-                            if ((global_last_activity_incoming_ft_ts + 200) > System.currentTimeMillis())
-                            {
-                                // iterate faster if incoming filetransfers are active
-                                tox_iteration_interval_ms = 5;
-                            }
-                            else
-                            {
-                                tox_iteration_interval_ms = Math.max(TOX_MIN_NORMAL_ITERATE_DELTA_MS, MainActivity.tox_iteration_interval());
-                            }
-                        }
-                        else
-                        {
-                            tox_iteration_interval_ms = Math.max(TOX_MIN_NORMAL_ITERATE_DELTA_MS, MainActivity.tox_iteration_interval());
-                        }
-                    }
+                    // KHANDAQ (power, task 10, P1): the cadence as it was (5 ms in group audio, 10 ms in a call, 20 ms
+                    // while a group connects, 5 ms right after file data, else toxcore's), and 250 ms in the
+                    // background or with the screen off while nothing needs more (IteratePacer).
+                    tox_iteration_interval_ms = PowerSignals.iterate_sleep_ms();
 
                     if (global_self_connection_status != TOX_CONNECTION_NONE.value)
                     {
@@ -2206,6 +2162,7 @@ public class TrifaToxService extends Service
     /** KHANDAQ (RU 2026-11, C5): a push woke the app; restricted-network passes go at full speed again. */
     static void on_push_wake()
     {
+        PowerSignals.wake(IteratePacer.Wake.PUSH); // KHANDAQ (power, task 10, P1)
         resume_full_speed(RestrictedNetworkMode.Resume.PUSH_WAKE);
     }
 
@@ -2234,6 +2191,7 @@ public class TrifaToxService extends Service
     static void requestManualReconnect()
     {
         NetworkDiagnosticsLog.log("reconnect_manual", "requested");
+        PowerSignals.wake(IteratePacer.Wake.USER); // KHANDAQ (power, task 10, P1)
         ReconnectBackoffCoordinator.get().scheduleReconnect(ReconnectBackoffCoordinator.Reason.MANUAL, true);
     }
 

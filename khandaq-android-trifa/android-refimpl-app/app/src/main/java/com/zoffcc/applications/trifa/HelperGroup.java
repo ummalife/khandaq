@@ -9510,6 +9510,8 @@ public class HelperGroup
     // KHANDAQ (power, task 10, P2): maintain_all_groups once a second and on the next tick after a group event.
     static final long GROUP_MAINTENANCE_INTERVAL_MS = 1_000L;
     private static final MaintenanceSchedule group_maintenance = new MaintenanceSchedule(GROUP_MAINTENANCE_INTERVAL_MS);
+    /** KHANDAQ (power, task 10, P1): which groups have trouble, from the maintenance pass, for the 20 ms loop. */
+    private static final FastGroupIterate fast_group_iterate = new FastGroupIterate();
 
     /** A member came or went, we joined, a group connected, its chat came to the front: maintain on the next tick. */
     static void request_group_maintenance()
@@ -10092,69 +10094,19 @@ public class HelperGroup
         }
     }
 
-    /** Faster tox_iterate while groups are connecting or peer discovery is active. */
+    /**
+     * Faster tox_iterate while a group's chat is open, a join discovers its members, or a group connects or mends its
+     * mesh. KHANDAQ (power, task 10, P1): it was also true for any active public group and for any private group with a
+     * member, connected and healthy or not, so with Khandaq Community joined the loop ran at 20 ms for the life of the
+     * process. Now a group's trouble counts in its first minute (FastGroupIterate), from the maintenance pass.
+     */
     static boolean needs_fast_group_iterate()
     {
         if (!is_tox_started)
         {
             return false;
         }
-        if (global_showing_anygroupview)
-        {
-            return true;
-        }
-        try
-        {
-            if (!group_post_join_discovery_until_ms.isEmpty())
-            {
-                return true;
-            }
-            final long[] group_numbers = MainActivity.tox_group_get_grouplist();
-            if (group_numbers == null)
-            {
-                return false;
-            }
-            for (long group_num : group_numbers)
-            {
-                if (group_num < 0)
-                {
-                    continue;
-                }
-                final String group_identifier = tox_group_by_groupnum__wrapper(group_num);
-                if (group_identifier == null || is_group_we_left(group_identifier) || !is_group_active(group_identifier))
-                {
-                    continue;
-                }
-                if (MainActivity.tox_group_get_privacy_state(group_num) !=
-                    ToxVars.TOX_GROUP_PRIVACY_STATE.TOX_GROUP_PRIVACY_STATE_PUBLIC.value)
-                {
-                    if (Math.max(0L, tox_group_peer_count(group_num)) > 1L)
-                    {
-                        return true;
-                    }
-                    continue;
-                }
-                final int conn = tox_group_is_connected(group_num);
-                if (conn != TRIFAGlobals.TOX_GROUP_CONNECTION_STATUS.TOX_GROUP_CONNECTION_STATUS_CONNECTED.value)
-                {
-                    return true;
-                }
-                if (Math.max(0L, tox_group_peer_count(group_num)) <= 1L)
-                {
-                    return true;
-                }
-                if (is_group_mesh_degraded(group_identifier))
-                {
-                    return true;
-                }
-                // Populated groups: iterate at 20ms to speed up mesh reconnect.
-                return true;
-            }
-        }
-        catch (Exception ignored)
-        {
-        }
-        return false;
+        return group_dht_nudge_watched() || fast_group_iterate.needsFast(SystemClock.elapsedRealtime());
     }
 
     static void on_group_chat_foreground(@NonNull final String group_identifier)
@@ -11471,6 +11423,7 @@ public class HelperGroup
         {
             return;
         }
+        fast_group_iterate.startPass();
         try
         {
             final long num_groups = MainActivity.tox_group_get_number_groups();
@@ -11519,6 +11472,10 @@ public class HelperGroup
                 final long peer_count = Math.max(0L, tox_group_peer_count(group_num));
                 final boolean is_public = MainActivity.tox_group_get_privacy_state(group_num) ==
                         ToxVars.TOX_GROUP_PRIVACY_STATE.TOX_GROUP_PRIVACY_STATE_PUBLIC.value;
+                fast_group_iterate.observe(group_identifier,
+                        conn == TRIFAGlobals.TOX_GROUP_CONNECTION_STATUS.TOX_GROUP_CONNECTION_STATUS_CONNECTED.value,
+                        peer_count, is_public, is_group_mesh_degraded(group_identifier),
+                        SystemClock.elapsedRealtime());
 
                 // KHANDAQ (audit #2 finding 1, step 3): periodic re-announcement, before the
                 // public/private split so both kinds get it. A peer that joins after us can only
@@ -11619,6 +11576,10 @@ public class HelperGroup
         catch (Exception e)
         {
             Log.w(TAG, "maintain_all_groups:EE:" + e.getMessage());
+        }
+        finally
+        {
+            fast_group_iterate.endPass();
         }
     }
 

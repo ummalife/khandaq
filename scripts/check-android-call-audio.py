@@ -34,7 +34,15 @@ from concurrent.futures import ThreadPoolExecutor
 ROOT = os.environ.get("KHANDAQ_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CPP = os.path.join(ROOT, "khandaq-android-trifa", "android-refimpl-app", "native-audio-jni", "src", "main", "cpp")
 HARNESS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "android_call_audio_harness.c")
-MODULES = ("call_audio_dsp.c",)
+MODULES = ("call_audio_dsp.c", "call_audio_playout.c")
+JNI = os.path.join(ROOT, "khandaq-android-trifa", "jni-c-toxcore", "jni-c-toxcore.c")
+# the call's receive ring in the JNI library, taken out of jni-c-toxcore.c as it is
+JNI_FUNCTIONS = ("Pipe_reset", "Pipe_read", "Pipe_write", "Pipe_getUsed", "Pipe_updateIndex", "Pipe_getFree",
+                 "videocall_audio_get_samples_in_buffer", "videocall_audio_any_have_sample_count_in_buffer_count",
+                 "videocall_audio_add_buffer", "videocall_audio_read_buffer")
+JNI_DEFINES = ("min", "PROCESS_GROUP_INCOMING_AUDIO_EVERY_MS", "GROUPAUDIO_PCM_BUFFER_SIZE_SAMPLES")
+JNI_GLOBALS = ("global_group_audio_peerbuffers_buffer", "global_group_audio_peerbuffers_buffer_start_pos",
+               "global_group_audio_peerbuffers_buffer_end_pos")
 
 
 def die(msg, code=1):
@@ -60,6 +68,52 @@ def cmake_sources(subdir, pattern):
     if missing:
         die("%s/CMakeLists.txt lists sources that do not exist: %s" % (subdir, ", ".join(missing)))
     return [os.path.join(CPP, subdir, s) for s in found]
+
+
+def extract_function(src, name):
+    """One C function out of jni-c-toxcore.c by brace matching. Not found is a hard error, never a skip."""
+    m = re.search(r"^[A-Za-z_][\w \t\*]*\b%s\s*\([^;{]*\)\s*\{" % re.escape(name), src, re.M)
+    if not m:
+        die("jni-c-toxcore.c: cannot find the definition of %s — the file changed shape; fix the extractor "
+            "rather than deleting the check" % name)
+    depth = 0
+    for j in range(m.end() - 1, len(src)):
+        if src[j] == "{":
+            depth += 1
+        elif src[j] == "}":
+            depth -= 1
+            if depth == 0:
+                return src[m.start():j + 1]
+    die("jni-c-toxcore.c: unbalanced braces in %s" % name)
+
+
+def extract_define(src, name):
+    m = re.search(r"^#define\s+%s\b(?:[^\n]*\\\n)*[^\n]*" % re.escape(name), src, re.M)
+    if not m:
+        die("jni-c-toxcore.c: cannot find #define %s" % name)
+    return m.group(0)
+
+
+def extract_global(src, name):
+    m = re.search(r"^[A-Za-z_][\w \t]*\*?\s*%s\s*=[^;]*;" % re.escape(name), src, re.M)
+    if not m:
+        die("jni-c-toxcore.c: cannot find the global %s" % name)
+    return m.group(0)
+
+
+def jni_ring_source():
+    src = read(JNI)
+    parts = ["#include <stddef.h>", "#include <stdint.h>", "#include <stdio.h>", "#include <string.h>"]
+    parts += [extract_define(src, d) for d in JNI_DEFINES]
+    parts += [extract_global(src, g) for g in JNI_GLOBALS]
+    parts.append("const size_t jni_pipe_capacity_samples = GROUPAUDIO_PCM_BUFFER_SIZE_SAMPLES;")
+    parts += ["size_t Pipe_getUsed(size_t *_rptr, size_t *_wptr);", "size_t Pipe_getFree(size_t *_rptr, size_t *_wptr);",
+              "void Pipe_updateIndex(size_t *index, size_t bytes);", "void Pipe_reset(size_t *_rptr, size_t *_wptr);",
+              "size_t Pipe_read(char* data, size_t bytes, void * check_buf, void *_buf, size_t *_rptr, size_t *_wptr);",
+              "size_t Pipe_write(const char* data, size_t bytes, void *_buf, size_t *_rptr, size_t *_wptr);",
+              "uint32_t videocall_audio_get_samples_in_buffer();"]
+    parts += [extract_function(src, f) for f in JNI_FUNCTIONS]
+    return "\n\n".join(parts) + "\n"
 
 
 def find_compiler():
@@ -107,6 +161,11 @@ def main():
         # ours and the harness: warnings are errors
         jobs += [(os.path.join(CPP, m), ["-Wall", "-Werror"]) for m in MODULES]
         jobs += [(HARNESS, ["-Wall", "-Wextra", "-Werror"])]
+        # the JNI library's own code, as it is: its warnings are its own
+        jni_c = os.path.join(tmp, "jni_pipe_extract.c")
+        with open(jni_c, "w", encoding="utf-8") as fh:
+            fh.write(jni_ring_source())
+        jobs += [(jni_c, ["-w"])]
         print("compiling %d files with %s: %s + the vendored WebRTC (%d) and RNNoise (%d) the app links"
               % (len(jobs), os.path.basename(cc), ", ".join(MODULES), len(webrtc), len(rnnoise)))
         with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 2)) as pool:
@@ -130,8 +189,8 @@ def main():
             die("the Android call's sound processing failed the expectations above")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    print("the Android call's echo canceller gets its reference from any player buffer, and the far end does "
-          "not leak into the microphone")
+    print("the Android call's echo canceller gets its reference from any player buffer, the far end does not "
+          "leak into the microphone, and playback is buffered without old audio, resets or unbounded delay")
     return 0
 
 

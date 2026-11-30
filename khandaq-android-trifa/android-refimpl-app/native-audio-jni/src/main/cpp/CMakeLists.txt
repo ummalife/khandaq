@@ -48,6 +48,7 @@ SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wl,-z,max-page-size=16384")
 add_library(native-audio-jni SHARED
         native-audio-jni.c
         call_audio_dsp.c
+        call_audio_playout.c
         )
 
 # Include libraries needed for native-audio-jni lib

@@ -230,6 +230,12 @@ public class NativeAudio
 
     public static native int PlayPCM16(int buf_num);
 
+    /**
+     * KHANDAQ (calls, 30.11): the first {@code bytes} of a direct buffer of 16-bit PCM, in the player's rate and
+     * channels, into the native playout the speaker pulls from.
+     */
+    public static native int PushPCM16(ByteBuffer buffer, int bytes);
+
     public static native boolean StopPCM16();
 
     public static native int isPlaying();

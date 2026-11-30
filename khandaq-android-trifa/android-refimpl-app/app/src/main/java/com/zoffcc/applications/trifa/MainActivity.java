@@ -6081,6 +6081,12 @@ public class MainActivity extends AppCompatActivity
 
     static void android_toxav_callback_audio_receive_frame_cb_method(long friend_number, long sample_count, int channels, long sampling_rate)
     {
+        if (sample_count > 0)
+        {
+            // KHANDAQ (calls, 30.11): a piece read out of the JNI ring; the call's pump reads on while this moves.
+            CallAudioPump.handedOn();
+        }
+
         // HelperGeneric.logI(TAG,
         //      "audio_play:android_toxav_callback_audio_receive_frame_cb_method:" + friend_number + " " + sample_count +
         //      " " + channels + " " + sampling_rate);
@@ -6220,84 +6226,13 @@ public class MainActivity extends AppCompatActivity
                     NativeAudio.restartNativeAudioPlayEngine((int) sampling_rate_, channels_);
                 }
 
-                audio_buffer_2.position(0);
+                // KHANDAQ (calls, 30.11): every piece the pump reads goes straight into the native playout, which the
+                // speaker pulls from. Gathered into a whole player buffer first and enqueued from here, playback
+                // followed the timing of this thread: late, the speaker's queue ran empty; early, a full queue
+                // refused the buffer.
                 int incoming_bytes = (int) ((sample_count * channels) * 2);
-
-                if (NativeAudio.n_bytes_in_buffer[NativeAudio.n_cur_buf] < NativeAudio.n_buf_size_in_bytes)
-                {
-                    int remain_bytes = incoming_bytes - (NativeAudio.n_buf_size_in_bytes -
-                                                         NativeAudio.n_bytes_in_buffer[NativeAudio.n_cur_buf]);
-                    int remain_start_pos = (incoming_bytes - remain_bytes);
-                    NativeAudio.n_audio_buffer[NativeAudio.n_cur_buf].position(
-                            NativeAudio.n_bytes_in_buffer[NativeAudio.n_cur_buf]);
-                    NativeAudio.n_audio_buffer[NativeAudio.n_cur_buf].put(audio_buffer_2.array(),
-                                                                          audio_buffer_2.arrayOffset(),
-                                                                          Math.min(incoming_bytes,
-                                                                                   NativeAudio.n_buf_size_in_bytes -
-                                                                                   NativeAudio.n_bytes_in_buffer[NativeAudio.n_cur_buf]));
-
-                    //HelperGeneric.logI(TAG,
-                    //      "audio_play:play_buffers:003:n_audio_in_buffer_max_count=" + n_audio_in_buffer_max_count +
-                    //      " n_cur_buf=" + NativeAudio.n_cur_buf + " n_bytes_in_buffer=" +
-                    //      NativeAudio.n_bytes_in_buffer[NativeAudio.n_cur_buf]);
-
-                    if (remain_bytes > 0)
-                    {
-                        //audio_buffer_2.position(remain_start_pos);
-                        debug__audio_frame_played++;
-                        audio_buffer_2.position(0);
-                        int res = NativeAudio.PlayPCM16(NativeAudio.n_cur_buf);
-
-                        NativeAudio.n_bytes_in_buffer[NativeAudio.n_cur_buf] = 0;
-
-                        if (NativeAudio.n_cur_buf + 1 >= n_audio_in_buffer_max_count)
-                        {
-                            NativeAudio.n_cur_buf = 0;
-                        }
-                        else
-                        {
-                            NativeAudio.n_cur_buf++;
-                        }
-
-                        NativeAudio.n_audio_buffer[NativeAudio.n_cur_buf].position(0);
-                        NativeAudio.n_audio_buffer[NativeAudio.n_cur_buf].put(audio_buffer_2.array(), remain_start_pos,
-                                                                              remain_bytes);
-                        NativeAudio.n_bytes_in_buffer[NativeAudio.n_cur_buf] = remain_bytes;
-                    }
-                    else if (remain_bytes == 0)
-                    {
-                        debug__audio_frame_played++;
-                        NativeAudio.n_bytes_in_buffer[NativeAudio.n_cur_buf] = 0;
-                        int res = NativeAudio.PlayPCM16(NativeAudio.n_cur_buf);
-
-                        if (NativeAudio.n_cur_buf + 1 >= n_audio_in_buffer_max_count)
-                        {
-                            NativeAudio.n_cur_buf = 0;
-                        }
-                        else
-                        {
-                            NativeAudio.n_cur_buf++;
-                        }
-                    }
-                    else
-                    {
-                        NativeAudio.n_bytes_in_buffer[NativeAudio.n_cur_buf] =
-                                NativeAudio.n_bytes_in_buffer[NativeAudio.n_cur_buf] + incoming_bytes;
-                    }
-                }
-                else
-                {
-                    NativeAudio.n_bytes_in_buffer[NativeAudio.n_cur_buf] = 0;
-
-                    if (NativeAudio.n_cur_buf + 1 >= n_audio_in_buffer_max_count)
-                    {
-                        NativeAudio.n_cur_buf = 0;
-                    }
-                    else
-                    {
-                        NativeAudio.n_cur_buf++;
-                    }
-                }
+                debug__audio_frame_played++;
+                NativeAudio.PushPCM16(audio_buffer_2, incoming_bytes);
             } // PREF__use_native_audio_play -----
         }
         catch (Exception e)

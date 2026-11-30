@@ -98,6 +98,24 @@ static CallDsp *call_dsp = NULL;
 static pthread_mutex_t call_dsp_lock = PTHREAD_MUTEX_INITIALIZER;
 static CallFarQueue call_far_queue = {PTHREAD_MUTEX_INITIALIZER};
 
+// KHANDAQ (calls, 30.11): the speaker pulls. What arrives is pushed into call_playout (PushPCM16 from the call,
+// PlayPCM16 from the group paths); the player's own callback takes 10 ms from it each time a buffer has played,
+// so PLAYER_CHUNKS buffers (40 ms) are always queued. Each push used to be enqueued straight into OpenSL: a
+// late frame left the queue empty, an early one was refused by a full queue, and the delay was whatever the
+// timing of the Java thread made it. player_lock guards call_playout, the chunks and player_pulling against
+// the player being set up again, stopped or shut down; it is taken before call_playout's own lock.
+#include "call_audio_playout.h"
+
+#define PLAYER_CHUNKS 4
+static CallPlayout *call_playout = NULL;
+static pthread_mutex_t player_lock = PTHREAD_MUTEX_INITIALIZER;
+static int16_t *player_chunk[PLAYER_CHUNKS];
+static size_t player_chunk_frames = 0;
+static unsigned player_channels = 1;
+static int player_chunk_next = 0;
+static int player_pulling = 0;
+static uint64_t player_chunks_played = 0;
+
 int aec_active = 0;
 int gainprocessing_active = 0;
 int rnnoise_active = 0;
@@ -151,10 +169,7 @@ int audio_aec_delay = 80;
 JavaVM *cachedJVM = NULL;
 __attribute__((unused)) static const int audio_play_buffers_in_queue_max = 4; // BAD: !!! always keep in sync with NavitAudio.java `public static final int n_audio_in_buffer_max_count = 3;` !!!
 uint8_t *audio_play_buffer[4]; // always set to array depth of `audio_play_buffers_in_queue_max` !!!
-__attribute__((unused)) static const uint8_t empty_buffer[20000];
 long audio_play_buffer_size[4]; // always set to array depth of `audio_play_buffers_in_queue_max` !!!
-int empty_play_buffer_size =
-        1920 * 2; // to be changed later, we dont know the incoming audio setup yet
 int audio_play_buffers_in_queue = 0;
 int audio_play_buffers_curbuf_index = 0;
 #define _STOPPED 0
@@ -454,6 +469,90 @@ void bqRecorderCallback(SLAndroidSimpleBufferQueueItf bq, void *context)
 }
 
 // this callback handler is called every time a buffer finishes playing
+// Volume, the earpiece's gain and the echo canceller's reference, for one chunk about to be queued.
+static void prepare_for_speaker(int16_t *pcm, size_t samples)
+{
+    float damping_factor = 1;
+    // ------------ change PCM volume here ------------
+    if((native_audio_play_volume_percent_c < 100) && (native_audio_play_volume_percent_c > 0))
+    {
+        damping_factor = damping_factor / native_audio_volumeMultiplier;
+        if(native_audio_play_volume_percent_c < 30)
+        {
+            damping_factor = damping_factor * 4;
+        }
+        else if(native_audio_play_volume_percent_c < 20)
+        {
+            damping_factor = damping_factor * 7;
+        }
+
+        int16_t *pcm_buf_play_vol = pcm;
+        int32_t tmp;
+        for(size_t j=0;j<samples;j++)
+        {
+            tmp = (int16_t)((int32_t)(*pcm_buf_play_vol) / (int32_t)damping_factor);
+            if (tmp < INT16_MIN)
+            {
+                tmp = INT16_MIN;
+            }
+            else if (tmp > INT16_MAX)
+            {
+                tmp = INT16_MAX;
+            }
+            *pcm_buf_play_vol = tmp;
+            pcm_buf_play_vol++;
+        }
+    }
+    // ------------ change PCM volume here ------------
+
+    if (call_playback_gain_c > 1)
+    {
+        for (size_t j = 0; j < samples; j++)
+        {
+            int32_t tmp = (int32_t) pcm[j] * call_playback_gain_c;
+            if (tmp > INT16_MAX)
+            {
+                tmp = INT16_MAX;
+            }
+            else if (tmp < INT16_MIN)
+            {
+                tmp = INT16_MIN;
+            }
+            pcm[j] = (int16_t) tmp;
+        }
+    }
+
+    audio_out_vu_value = audio_vu(pcm, (uint32_t) samples);
+
+    // The canceller's reference is exactly what is queued for the speaker, of any size; the recorder's thread
+    // takes it from the queue 10 ms at a time. It used to be fed only for a played buffer of exactly 40 ms.
+    if ((filteraudio_used) && (aec_active == 1) && (player_channels == 1))
+    {
+        call_far_queue_push(&call_far_queue, pcm, samples);
+    }
+}
+
+static void fill_chunk_locked(int16_t *chunk)
+{
+    call_playout_pull(call_playout, chunk, player_chunk_frames);
+    prepare_for_speaker(chunk, player_chunk_frames * player_channels);
+}
+
+static void log_playout_stats_locked(void)
+{
+    CallPlayoutStats stats;
+    call_playout_get_stats(call_playout, &stats);
+    __android_log_print(ANDROID_LOG_INFO, LOGTAG,
+                        "playout:pulled=%llu silent=%llu underruns=%llu dropped=%llu trimmed=%llu flushed=%llu "
+                        "fill=%u target=%u",
+                        (unsigned long long) stats.pulled_frames, (unsigned long long) stats.silent_frames,
+                        (unsigned long long) stats.underruns, (unsigned long long) stats.dropped_frames,
+                        (unsigned long long) stats.trimmed_frames, (unsigned long long) stats.flushed_frames,
+                        (unsigned) stats.fill_frames, (unsigned) stats.target_frames);
+}
+
+// this callback handler is called every time a buffer finishes playing: the chunk that has just played is
+// filled again and queued behind the others
 void bqPlayerCallback(SLAndroidSimpleBufferQueueItf bq, void *context)
 {
 #ifdef DEBUG_NATIVE_AUDIO_DEEP
@@ -467,19 +566,114 @@ void bqPlayerCallback(SLAndroidSimpleBufferQueueItf bq, void *context)
     {
         return;
     }
-    if (bqPlayerBufferQueue == NULL)
+    pthread_mutex_lock(&player_lock);
+    if ((player_pulling) && (call_playout != NULL) && (player_chunk_frames > 0))
     {
-        return;
+        SLAndroidSimpleBufferQueueState state;
+        // a full queue means the player was primed again meanwhile: every chunk is queued already
+        if (((*bq)->GetState(bq, &state) == SL_RESULT_SUCCESS) && (state.count < PLAYER_CHUNKS))
+        {
+            int16_t *chunk = player_chunk[player_chunk_next];
+            fill_chunk_locked(chunk);
+            if ((*bq)->Enqueue(bq, chunk, (SLuint32) (player_chunk_frames * player_channels * 2)) ==
+                SL_RESULT_SUCCESS)
+            {
+                player_chunk_next = (player_chunk_next + 1) % PLAYER_CHUNKS;
+            }
+            player_chunks_played++;
+            if ((player_chunks_played % 1000) == 0)
+            {
+                log_playout_stats_locked();
+            }
+        }
     }
-    SLAndroidSimpleBufferQueueState state5;
-    (*bq)->GetState(bq, &state5);
-    if (state5.count < 1)
+    pthread_mutex_unlock(&player_lock);
+}
+
+// Frees the playout and the chunks. Under player_lock, with nothing queued.
+static void player_release_locked(void)
+{
+    player_pulling = 0;
+    call_playout_destroy(call_playout);
+    call_playout = NULL;
+    for (int i = 0; i < PLAYER_CHUNKS; i++)
     {
-       // (*bq)->Enqueue(bq, empty_buffer, (SLuint32) empty_play_buffer_size);
-       // __android_log_print(ANDROID_LOG_INFO, LOGTAG,
-       //                     "bqPlayerCallback:Enqueue:bq:%d idx=%d empty_play_buffer_size=%d",
-       //                     (int)state5.count, (int)state5.index, empty_play_buffer_size);
+        free(player_chunk[i]);
+        player_chunk[i] = NULL;
     }
+    player_chunk_frames = 0;
+}
+
+// Starts the player when it is not running, and primes it again when its chain of callbacks has broken off
+// (nothing queued any more): with nothing queued OpenSL calls back no more.
+static void player_keep_running(void)
+{
+    SLPlayItf start = NULL;
+    pthread_mutex_lock(&player_lock);
+    if ((call_playout != NULL) && (player_chunk_frames > 0) && (bqPlayerBufferQueue != NULL) && (bqPlayerPlay != NULL))
+    {
+        int prime = !player_pulling;
+        if (!prime)
+        {
+            SLAndroidSimpleBufferQueueState state;
+            if (((*bqPlayerBufferQueue)->GetState(bqPlayerBufferQueue, &state) == SL_RESULT_SUCCESS) &&
+                (state.count == 0))
+            {
+                __android_log_print(ANDROID_LOG_INFO, LOGTAG, "player:queue ran empty:priming again");
+                prime = 1;
+            }
+        }
+        if (prime)
+        {
+            (*bqPlayerBufferQueue)->Clear(bqPlayerBufferQueue);
+            for (int i = 0; i < PLAYER_CHUNKS; i++)
+            {
+                fill_chunk_locked(player_chunk[i]);
+                (*bqPlayerBufferQueue)->Enqueue(bqPlayerBufferQueue, player_chunk[i],
+                                                (SLuint32) (player_chunk_frames * player_channels * 2));
+            }
+            player_chunk_next = 0;
+            player_pulling = 1;
+            start = bqPlayerPlay;
+        }
+    }
+    pthread_mutex_unlock(&player_lock);
+
+    if (start != NULL)
+    {
+        SLuint32 pState = SL_PLAYSTATE_STOPPED;
+        (*start)->GetPlayState(start, &pState);
+        if (pState != SL_PLAYSTATE_PLAYING)
+        {
+            (*start)->SetPlayState(start, SL_PLAYSTATE_PLAYING);
+            __android_log_print(ANDROID_LOG_INFO, LOGTAG, "player:SetPlayState:SL_PLAYSTATE_PLAYING");
+        }
+        player_state_current = _PLAYING;
+    }
+}
+
+// What arrived from the other side, interleaved 16-bit, `bytes` long.
+static jint player_push(const int16_t *pcm, size_t bytes)
+{
+    if (playing_state == _SHUTDOWN)
+    {
+        audio_out_vu_value = 0.0f;
+        return -1;
+    }
+    if ((bqPlayerPlay == NULL) || (bqPlayerBufferQueue == NULL))
+    {
+        audio_out_vu_value = 0.0f;
+        return -2;
+    }
+    pthread_mutex_lock(&player_lock);
+    if (call_playout != NULL)
+    {
+        call_playout_push(call_playout, pcm, bytes / 2 / player_channels);
+    }
+    pthread_mutex_unlock(&player_lock);
+    playing_state = _PLAYING;
+    player_keep_running();
+    return 0;
 }
 
 // create the engine and output mix objects
@@ -724,13 +918,28 @@ void Java_com_zoffcc_applications_nativeaudio_NativeAudio_createBufferQueueAudio
                         (int) result, (int) SL_RESULT_SUCCESS);
     (void) result;
 
-    (*bqPlayerBufferQueue)->Enqueue(bqPlayerBufferQueue, empty_buffer,
-                                    (SLuint32) empty_play_buffer_size);
-    (*bqPlayerBufferQueue)->Enqueue(bqPlayerBufferQueue, empty_buffer,
-                                    (SLuint32) empty_play_buffer_size);
-
-    __android_log_print(ANDROID_LOG_INFO, LOGTAG,
-                        "createBufferQueueAudioPlayer:Enqueue:emtpy buffers");
+    // KHANDAQ (calls, 30.11): nothing is queued here any more; the player is primed from call_playout when the
+    // first audio arrives (player_keep_running). 10 ms chunks of the player's own rate and channels.
+    pthread_mutex_lock(&player_lock);
+    player_release_locked();
+    if ((sampleRate >= 8000) && ((channels == 1) || (channels == 2)))
+    {
+        call_playout = call_playout_create((unsigned) sampleRate, (unsigned) channels);
+        player_channels = (unsigned) channels;
+        player_chunk_frames = (size_t) sampleRate / 100;
+        int chunks_ok = (call_playout != NULL);
+        for (int i = 0; i < PLAYER_CHUNKS; i++)
+        {
+            player_chunk[i] = (int16_t *) calloc(player_chunk_frames * player_channels, sizeof(int16_t));
+            chunks_ok = chunks_ok && (player_chunk[i] != NULL);
+        }
+        if (!chunks_ok)
+        {
+            __android_log_print(ANDROID_LOG_INFO, LOGTAG, "ERROR:createBufferQueueAudioPlayer:playout");
+            player_release_locked();
+        }
+    }
+    pthread_mutex_unlock(&player_lock);
 
     // KHANDAQ (calls, 30.11): the call's processing works on mono 48 kHz only. A previous instance is
     // replaced under the lock, so the recorder never runs on one being freed.
@@ -1000,26 +1209,11 @@ void Java_com_zoffcc_applications_nativeaudio_NativeAudio_set_1JNI_1audio_1buffe
 
 jint Java_com_zoffcc_applications_nativeaudio_NativeAudio_PlayPCM16(JNIEnv *env, jclass clazz, jint bufnum)
 {
-    if (playing_state == _SHUTDOWN)
+    if ((bufnum < 0) || (bufnum >= audio_play_buffers_in_queue_max) || (audio_play_buffer[bufnum] == NULL))
     {
-        audio_out_vu_value = 0.0f;
-        return -1;
+        return -3;
     }
-
-    if (bqPlayerPlay == NULL)
-    {
-        return -2;
-    }
-
-    if (bqPlayerBufferQueue == NULL)
-    {
-        audio_out_vu_value = 0.0f;
-        return -2;
-    }
-
-    int8_t *nextBuffer = (int8_t *) audio_play_buffer[bufnum];
     int nextSize = audio_play_buffer_size[bufnum];
-    empty_play_buffer_size = nextSize;
 
 #ifdef DEBUG_NATIVE_AUDIO_DEEP
     uint64_t t1 = current_time_monotonic_default();
@@ -1028,112 +1222,31 @@ jint Java_com_zoffcc_applications_nativeaudio_NativeAudio_PlayPCM16(JNIEnv *env,
     t1_prev = t1;
 #endif
 
-    if (nextSize > 0)
-    {
-        float damping_factor = 1;
-        // ------------ change PCM volume here ------------
-        if((native_audio_play_volume_percent_c < 100) && (native_audio_play_volume_percent_c > 0))
-        {
-            damping_factor = damping_factor / native_audio_volumeMultiplier;
-            if(native_audio_play_volume_percent_c < 30)
-            {
-                damping_factor = damping_factor * 4;
-            }
-            else if(native_audio_play_volume_percent_c < 20)
-            {
-                damping_factor = damping_factor * 7;
-            }
-
-            const int num_samples_play_vol = nextSize / 2;
-            int16_t *pcm_buf_play_vol = (int16_t *) nextBuffer;
-            int32_t tmp;
-            for(int j=0;j<num_samples_play_vol;j++)
-            {
-                tmp = (int16_t)((int32_t)(*pcm_buf_play_vol) / (int32_t)damping_factor);
-                if (tmp < INT16_MIN)
-                {
-                    tmp = INT16_MIN;
-                }
-                else if (tmp > INT16_MAX)
-                {
-                    tmp = INT16_MAX;
-                }
-                *pcm_buf_play_vol = tmp;
-                pcm_buf_play_vol++;
-            }
-        }
-        // ------------ change PCM volume here ------------
-
-        if (call_playback_gain_c > 1)
-        {
-            const int num_samples_boost = nextSize / 2;
-            int16_t *pcm_boost = (int16_t *) nextBuffer;
-            for (int j = 0; j < num_samples_boost; j++)
-            {
-                int32_t tmp = (int32_t) pcm_boost[j] * call_playback_gain_c;
-                if (tmp > INT16_MAX)
-                {
-                    tmp = INT16_MAX;
-                }
-                else if (tmp < INT16_MIN)
-                {
-                    tmp = INT16_MIN;
-                }
-                pcm_boost[j] = (int16_t) tmp;
-            }
-        }
-
-        if (player_state_current == _PLAYING)
-        {
-            audio_out_vu_value = audio_vu((int16_t *) nextBuffer, (uint32_t) (nextSize / 2));
-        }
-
-        playing_state = _PLAYING;
-
-        if (player_state_current != _PLAYING)
-        {
-            (*bqPlayerBufferQueue)->Enqueue(bqPlayerBufferQueue, nextBuffer,
-                                            (SLuint32) nextSize);
-            (*bqPlayerBufferQueue)->Enqueue(bqPlayerBufferQueue, nextBuffer,
-                                            (SLuint32) nextSize);
-            __android_log_print(ANDROID_LOG_INFO, LOGTAG,
-                                "PlayPCM16:SetPlayState:A:SL_PLAYSTATE_PLAYING:Enqueue:2 frames");
-            (*bqPlayerPlay)->SetPlayState(bqPlayerPlay, SL_PLAYSTATE_PLAYING);
-            player_state_current = _PLAYING;
-        }
-        else
-        {
-            (*bqPlayerBufferQueue)->Enqueue(bqPlayerBufferQueue, nextBuffer,
-                                            (SLuint32) nextSize);
-            SLuint32 pState;
-            (*bqPlayerPlay)->GetPlayState(bqPlayerPlay, &pState);
-            if (pState != SL_PLAYSTATE_PLAYING)
-            {
-                (*bqPlayerPlay)->SetPlayState(bqPlayerPlay, SL_PLAYSTATE_PLAYING);
-                player_state_current = _PLAYING;
-                __android_log_print(ANDROID_LOG_INFO, LOGTAG,
-                                    "PlayPCM16:SetPlayState:B:SL_PLAYSTATE_PLAYING");
-            }
-        }
-
-        // KHANDAQ (#F2b): feed the AEC far-end reference on EVERY playback callback (not just the
-        // first). It used to live inside the one-time `player_state_current != _PLAYING` branch, so
-        // WebRtcAecm ran the whole call against a stale/empty far-end buffer and cancelled nothing →
-        // the caller heard their own voice echo. Now every played 40ms/48kHz frame updates the
-        // reference, matching the amplified signal actually sent to the speaker.
-        // KHANDAQ (calls, 30.11): every played buffer, whatever its size. The reference used to be fed only for a
-        // buffer of exactly 40 ms; a device whose player buffer is 50 or 107 ms ran the canceller with no
-        // reference at all. The recorder's thread takes it from the queue 10 ms at a time.
-        if ((filteraudio_used) && (aec_active == 1))
-        {
-            call_far_queue_push(&call_far_queue, (const int16_t *) nextBuffer, (size_t) (nextSize / 2));
-        }
-    }
-    else
+    if (nextSize <= 0)
     {
         __android_log_print(ANDROID_LOG_INFO, LOGTAG,"PlayPCM16:nextSize==0");
+        return 0;
     }
-    return 0;
+    // KHANDAQ (calls, 30.11): the buffer goes into call_playout; the player takes it from there.
+    return player_push((const int16_t *) audio_play_buffer[bufnum], (size_t) nextSize);
+}
+
+// KHANDAQ (calls, 30.11): what a call's pump has just read, `bytes` of the direct buffer, straight into
+// call_playout, 10 ms at a time rather than gathered into a whole player buffer first.
+jint Java_com_zoffcc_applications_nativeaudio_NativeAudio_PushPCM16(JNIEnv *env, jclass clazz, jobject buffer,
+                                                                   jint bytes)
+{
+    if ((buffer == NULL) || (bytes <= 0))
+    {
+        return 0;
+    }
+    const int16_t *pcm = (const int16_t *) (*env)->GetDirectBufferAddress(env, buffer);
+    const jlong capacity = (*env)->GetDirectBufferCapacity(env, buffer);
+    if ((pcm == NULL) || (capacity < (jlong) bytes))
+    {
+        return -3;
+    }
+    return player_push(pcm, (size_t) bytes);
 }
 
 void
@@ -1379,6 +1492,11 @@ jboolean Java_com_zoffcc_applications_nativeaudio_NativeAudio_StopPCM16(JNIEnv *
 {
     playing_state = _STOPPED;
 
+    pthread_mutex_lock(&player_lock);
+    player_pulling = 0;
+    call_playout_reset(call_playout);
+    pthread_mutex_unlock(&player_lock);
+
     audio_out_vu_value = 0.0f;
 
     // set the player's state
@@ -1429,6 +1547,9 @@ void Java_com_zoffcc_applications_nativeaudio_NativeAudio_shutdownEngine(JNIEnv 
     pthread_mutex_unlock(&call_dsp_lock);
 
     playing_state = _SHUTDOWN;
+    pthread_mutex_lock(&player_lock);
+    player_pulling = 0;
+    pthread_mutex_unlock(&player_lock);
     __android_log_print(ANDROID_LOG_INFO, LOGTAG, "rec_state:SET:002:_SHUTDOWN");
     rec_state = _SHUTDOWN;
 
@@ -1482,6 +1603,9 @@ void Java_com_zoffcc_applications_nativeaudio_NativeAudio_shutdownEngine(JNIEnv 
         bqPlayerMuteSolo = NULL;
         bqPlayerVolume = NULL;
     }
+    pthread_mutex_lock(&player_lock);
+    player_release_locked();
+    pthread_mutex_unlock(&player_lock);
 
     // destroy output mix object, and invalidate all associated interfaces
     if (outputMixObject != NULL)

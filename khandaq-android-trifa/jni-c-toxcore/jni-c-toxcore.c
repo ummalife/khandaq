@@ -10180,12 +10180,15 @@ void videocall_audio_free_peer_buffer()
     global_group_audio_peerbuffers_buffer_end_pos = NULL;
 }
 
+// KHANDAQ (calls, 30.11): Pipe_getUsed() counts BYTES, two to a sample. Multiplied by two instead of
+// divided, a request counted as ready with a quarter of it buffered, and the read that followed handed on
+// the rest of a reused buffer: the end of an earlier frame, played again.
 uint32_t videocall_audio_get_samples_in_buffer()
 {
     uint32_t peernumber = 0;
     return (uint32_t)(Pipe_getUsed(
                 &global_group_audio_peerbuffers_buffer_start_pos[peernumber],
-                &global_group_audio_peerbuffers_buffer_end_pos[peernumber]) * 2);
+                &global_group_audio_peerbuffers_buffer_end_pos[peernumber]) / 2);
 }
 
 uint32_t videocall_audio_any_have_sample_count_in_buffer_count(uint32_t sample_count)
@@ -10211,9 +10214,21 @@ void videocall_audio_add_buffer(const int16_t *pcm, uint32_t num_samples)
 
     if ((size_t)(num_samples * 2) > bytes_free)
     {
-        // not enough space in the ringbuffer
-        Pipe_reset(global_group_audio_peerbuffers_buffer_start_pos + peernumber,
-                   global_group_audio_peerbuffers_buffer_end_pos + peernumber);
+        // KHANDAQ (calls, 30.11): not enough space in the ringbuffer: the oldest audio goes, as much as the
+        // new frame needs (whole stereo frames), not everything that was buffered.
+        size_t drop = (size_t)(num_samples * 2) - bytes_free;
+        drop = (drop + 3) & ~(size_t)3;
+        const size_t used = Pipe_getUsed(global_group_audio_peerbuffers_buffer_start_pos + peernumber,
+                                         global_group_audio_peerbuffers_buffer_end_pos + peernumber);
+        if (drop >= used)
+        {
+            Pipe_reset(global_group_audio_peerbuffers_buffer_start_pos + peernumber,
+                       global_group_audio_peerbuffers_buffer_end_pos + peernumber);
+        }
+        else
+        {
+            Pipe_updateIndex(global_group_audio_peerbuffers_buffer_start_pos + peernumber, drop);
+        }
     }
 
     Pipe_write((const char*)pcm, (size_t)(num_samples * 2),
@@ -10231,11 +10246,16 @@ void videocall_audio_read_buffer(uint32_t num_samples, int16_t *ret_buffer)
         return;
     }
 
-    Pipe_read((char *)ret_buffer, (size_t)(num_samples * 2),
+    const size_t got = Pipe_read((char *)ret_buffer, (size_t)(num_samples * 2),
             global_group_audio_peerbuffers_buffer,
             global_group_audio_peerbuffers_buffer + (GROUPAUDIO_PCM_BUFFER_SIZE_SAMPLES * peernumber),
             global_group_audio_peerbuffers_buffer_start_pos + peernumber,
             global_group_audio_peerbuffers_buffer_end_pos + peernumber);
+    // KHANDAQ (calls, 30.11): what the ring did not have is silence, never what the buffer held before.
+    if (got < (size_t)(num_samples * 2))
+    {
+        memset((char *)ret_buffer + got, 0, (size_t)(num_samples * 2) - got);
+    }
 }
 
 

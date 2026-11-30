@@ -14,6 +14,20 @@
 #include <string.h>
 
 #include "call_audio_dsp.h"
+#include "call_audio_playout.h"
+
+/*
+ * The call's receive ring in khandaq-android-trifa/jni-c-toxcore/jni-c-toxcore.c, its functions taken out of
+ * that file by check-android-call-audio.py (jni_pipe_extract.c) and built as they are.
+ */
+extern int16_t *global_group_audio_peerbuffers_buffer;
+extern size_t *global_group_audio_peerbuffers_buffer_start_pos;
+extern size_t *global_group_audio_peerbuffers_buffer_end_pos;
+extern const size_t jni_pipe_capacity_samples;
+uint32_t videocall_audio_get_samples_in_buffer(void);
+uint32_t videocall_audio_any_have_sample_count_in_buffer_count(uint32_t sample_count);
+void videocall_audio_add_buffer(const int16_t *pcm, uint32_t num_samples);
+void videocall_audio_read_buffer(uint32_t num_samples, int16_t *ret_buffer);
 
 #define RATE 48000
 /* the recorder delivers 40 ms */
@@ -366,6 +380,439 @@ static void test_the_talker_is_not_cancelled(void)
            r.near_ratio_db);
 }
 
+/* ---- playback: what arrives, the buffer, and what the speaker pulls ---- */
+
+/* 10 ms at 48 kHz: what the player pulls each time a buffer has played */
+#define PULL 480
+
+/* a sample value that tells where in the stream it came from */
+static int16_t stream_value(size_t index)
+{
+    return (int16_t) ((int) (index % 30000) - 15000);
+}
+
+static void stream_chunk(int16_t *out, size_t from, size_t frames)
+{
+    for (size_t i = 0; i < frames; i++)
+    {
+        out[i] = stream_value(from + i);
+    }
+}
+
+static void test_playout_fills_then_plays_in_order(void)
+{
+    CallPlayout *p = call_playout_create(48000, 1);
+    EXPECT(p != NULL, "call_playout_create(48000, 1) failed");
+    if (p == NULL)
+    {
+        return;
+    }
+    /* a sender of 20 ms frames, one every second pull */
+    int16_t in[960];
+    int16_t out[PULL];
+    size_t pushed = 0;
+    size_t expected = 0;
+    size_t silent_pulls = 0;
+    int mismatches = 0;
+    int started = 0;
+    for (int pull = 0; pull < 500; pull++)
+    {
+        if ((pull % 2) == 0)
+        {
+            stream_chunk(in, pushed, 960);
+            call_playout_push(p, in, 960);
+            pushed += 960;
+        }
+        call_playout_pull(p, out, PULL);
+        int silent = 1;
+        for (size_t i = 0; i < PULL; i++)
+        {
+            silent = silent && (out[i] == 0);
+        }
+        if (!started && silent)
+        {
+            silent_pulls++;
+            continue;
+        }
+        for (size_t i = 0; i < PULL; i++)
+        {
+            const int16_t want = stream_value(expected + i);
+            /* the first 2.5 ms fade in */
+            const int ok = (!started && i < 120) ? (abs(out[i]) <= abs(want)) : (out[i] == want);
+            mismatches += !ok;
+        }
+        expected += PULL;
+        started = 1;
+    }
+    CallPlayoutStats st;
+    call_playout_get_stats(p, &st);
+    printf("playout, 20 ms frames: %zu ms of silence while 60 ms fill, then %zu ms in order; underruns %llu, cut %llu\n",
+           silent_pulls * 10, expected / 48, (unsigned long long) st.underruns,
+           (unsigned long long) st.trimmed_frames);
+    EXPECT(silent_pulls == 4, "playback started after %zu silent pulls, expected 4 (60 ms buffered)", silent_pulls);
+    EXPECT(mismatches == 0, "%d samples were not the arriving audio in order", mismatches);
+    EXPECT(st.underruns == 0 && st.trimmed_frames == 0 && st.dropped_frames == 0,
+           "a steady stream ran dry %llu times, was cut by %llu and dropped %llu frames",
+           (unsigned long long) st.underruns, (unsigned long long) st.trimmed_frames,
+           (unsigned long long) st.dropped_frames);
+    call_playout_destroy(p);
+}
+
+static void test_playout_runs_dry_into_silence_never_old_audio(void)
+{
+    CallPlayout *p = call_playout_create(48000, 1);
+    if (p == NULL)
+    {
+        failures++;
+        return;
+    }
+    static int16_t in[48000];
+    int16_t out[PULL];
+    /* 105 ms, then nothing: the eleventh pull finds only half of what it needs */
+    stream_chunk(in, 0, 5040);
+    call_playout_push(p, in, 5040);
+    size_t played = 0;
+    int nonzero_after_end = 0;
+    int faded = 1;
+    for (int pull = 0; pull < 100; pull++)
+    {
+        /* whatever the caller's buffer held before must not come out */
+        for (size_t i = 0; i < PULL; i++)
+        {
+            out[i] = 0x4444;
+        }
+        call_playout_pull(p, out, PULL);
+        for (size_t i = 0; i < PULL; i++, played++)
+        {
+            if (played >= 5040)
+            {
+                nonzero_after_end += (out[i] != 0);
+            }
+            else if (played >= 5040 - 120)
+            {
+                faded = faded && (abs(out[i]) <= abs(stream_value(played)));
+            }
+        }
+    }
+    CallPlayoutStats st;
+    call_playout_get_stats(p, &st);
+    EXPECT(nonzero_after_end == 0, "after the audio ran out %d samples were not silence", nonzero_after_end);
+    EXPECT(faded, "the last 2.5 ms before running dry were not faded out");
+    EXPECT(st.underruns == 1, "running out once counted %llu underruns", (unsigned long long) st.underruns);
+    EXPECT(st.target_frames == 48 * 70, "after running dry the target is %zu frames, expected 70 ms",
+           st.target_frames);
+
+    /* new audio: waits for half the new target, then plays the NEW audio */
+    stream_chunk(in, 20000, 9600);
+    size_t pushed = 0;
+    int first_audio_pull = -1;
+    int old_audio = 0;
+    for (int pull = 0; pull < 20; pull++)
+    {
+        call_playout_push(p, in + pushed, PULL);
+        pushed += PULL;
+        call_playout_pull(p, out, PULL);
+        for (size_t i = 0; i < PULL; i++)
+        {
+            if (out[i] != 0 && first_audio_pull < 0)
+            {
+                first_audio_pull = pull;
+            }
+        }
+        if (first_audio_pull >= 0)
+        {
+            for (size_t i = 120; i < PULL; i++)
+            {
+                const size_t index = 20000 + (size_t) (pull - first_audio_pull) * PULL + i;
+                old_audio += (out[i] != stream_value(index));
+            }
+        }
+    }
+    printf("playout, ran dry: silence after a 2.5 ms fade, target 60 -> 70 ms, resumed after %d ms with new audio\n",
+           (first_audio_pull + 1) * 10);
+    EXPECT(first_audio_pull == 3, "resumed at pull %d, expected 3 (40 ms buffered: half the target)", first_audio_pull);
+    EXPECT(old_audio == 0, "%d samples after resuming were not the new audio in order", old_audio);
+    call_playout_destroy(p);
+}
+
+static void test_playout_throws_away_leftovers_of_a_stopped_stream(void)
+{
+    CallPlayout *p = call_playout_create(48000, 1);
+    if (p == NULL)
+    {
+        failures++;
+        return;
+    }
+    int16_t in[4800];
+    int16_t out[PULL];
+    stream_chunk(in, 0, 1440);
+    call_playout_push(p, in, 1440); /* 30 ms: too little to start, and then the stream stops */
+    for (int pull = 0; pull < 30; pull++)
+    {
+        call_playout_pull(p, out, PULL);
+    }
+    CallPlayoutStats st;
+    call_playout_get_stats(p, &st);
+    EXPECT(st.flushed_frames == 1440, "leftovers of a stopped stream: %llu frames thrown away, expected 1440",
+           (unsigned long long) st.flushed_frames);
+    stream_chunk(in, 10000, 4800);
+    call_playout_push(p, in, 4800);
+    call_playout_pull(p, out, PULL);
+    int old = 0;
+    for (size_t i = 120; i < PULL; i++)
+    {
+        old += (out[i] != stream_value(10000 + i));
+    }
+    EXPECT(old == 0, "the leftovers of the stopped stream were played before the new audio");
+    call_playout_destroy(p);
+}
+
+static void test_playout_is_bounded_and_drops_only_the_oldest(void)
+{
+    CallPlayout *p = call_playout_create(48000, 1);
+    if (p == NULL)
+    {
+        failures++;
+        return;
+    }
+    static int16_t in[48000 * 3];
+    int16_t out[PULL];
+    stream_chunk(in, 0, 48000 * 3);
+    call_playout_push(p, in, 48000 * 2);
+    call_playout_push(p, in + 48000 * 2, 48000); /* 3 s in all */
+    CallPlayoutStats st;
+    call_playout_get_stats(p, &st);
+    EXPECT(st.fill_frames <= st.capacity_frames && st.capacity_frames <= 48000,
+           "the playout holds %zu frames (capacity %zu): it is not bounded", st.fill_frames, st.capacity_frames);
+    EXPECT(st.dropped_frames == 48000 * 3 - st.capacity_frames, "3 s pushed into %zu frames dropped %llu",
+           st.capacity_frames, (unsigned long long) st.dropped_frames);
+    call_playout_pull(p, out, PULL);
+    int wrong = 0;
+    const size_t first = 48000 * 3 - st.capacity_frames;
+    for (size_t i = 120; i < PULL; i++)
+    {
+        wrong += (out[i] != stream_value(first + i));
+    }
+    EXPECT(wrong == 0, "after an overflow the playout did not go on with the oldest audio it kept");
+    printf("playout, 3 s pushed at once: holds %zu ms, dropped the oldest %llu ms, plays on from there\n",
+           st.capacity_frames / 48, (unsigned long long) st.dropped_frames / 48);
+    call_playout_destroy(p);
+}
+
+/*
+ * A call's arrival pattern against a speaker pulling 10 ms every 10 ms: sender frames of frame_ms with
+ * Gaussian network jitter, a stall now and then, and the sender's clock `drift` faster (0.005 = 0.5 %).
+ */
+typedef struct
+{
+    double delay_p50_ms, delay_p95_ms, delay_max_ms;
+    double silence_pct;
+    CallPlayoutStats stats;
+} PlayoutRun;
+
+static int compare_double(const void *a, const void *b)
+{
+    const double x = *(const double *) a;
+    const double y = *(const double *) b;
+    return (x > y) - (x < y);
+}
+
+static PlayoutRun run_network(double frame_ms, double jitter_ms, double drift, int seconds, uint32_t seed,
+                              size_t backlog_frames)
+{
+    PlayoutRun r;
+    memset(&r, 0, sizeof(r));
+    CallPlayout *p = call_playout_create(48000, 1);
+    if (p == NULL)
+    {
+        failures++;
+        return r;
+    }
+    rng_state = seed;
+    const size_t frame = (size_t) (frame_ms * 48.0);
+    static int16_t in[48000];
+    static int16_t backlog[48000];
+    int16_t out[PULL];
+    stream_chunk(in, 0, frame);
+    const int pulls = seconds * 100;
+    static double delays[100 * 600];
+    int n_delays = 0;
+    double next_send = 0.0;
+    double next_arrival = 60.0;
+    double last_arrival = 0.0;
+    if (backlog_frames > 0)
+    {
+        call_playout_push(p, backlog, backlog_frames);
+    }
+    for (int pull = 0; pull < pulls; pull++)
+    {
+        const double now = pull * 10.0;
+        while (next_arrival <= now)
+        {
+            call_playout_push(p, in, frame);
+            next_send += frame_ms / (1.0 + drift);
+            /* jitter, but never reordered: a frame arrives no earlier than the one before */
+            double a = next_send + 60.0 + jitter_ms * (rng_uniform() + rng_uniform() + rng_uniform()) / 1.5;
+            /* a 300 ms stall every 20 s */
+            if (fmod(next_send, 20000.0) < 300.0)
+            {
+                a += 300.0 - fmod(next_send, 20000.0);
+            }
+            next_arrival = a > last_arrival ? a : last_arrival;
+            last_arrival = next_arrival;
+        }
+        CallPlayoutStats st;
+        call_playout_get_stats(p, &st);
+        if (pull >= 500 && n_delays < (int) (sizeof(delays) / sizeof(delays[0])))
+        {
+            delays[n_delays++] = st.fill_frames / 48.0;
+        }
+        call_playout_pull(p, out, PULL);
+    }
+    call_playout_get_stats(p, &r.stats);
+    qsort(delays, (size_t) n_delays, sizeof(double), compare_double);
+    if (n_delays > 0)
+    {
+        r.delay_p50_ms = delays[n_delays / 2];
+        r.delay_p95_ms = delays[(int) (0.95 * (n_delays - 1))];
+        r.delay_max_ms = delays[n_delays - 1];
+    }
+    r.silence_pct = 100.0 * (double) r.stats.silent_frames / (double) (r.stats.pulled_frames + 1);
+    call_playout_destroy(p);
+    return r;
+}
+
+static void test_playout_follows_the_network(void)
+{
+    const double frames[] = {20.0, 40.0, 60.0};
+    for (size_t k = 0; k < 3; k++)
+    {
+        const PlayoutRun r = run_network(frames[k], 20.0, 0.0, 120, 11u + (uint32_t) k, 0);
+        printf("playout, %2.0f ms frames, jitter 20 ms, 300 ms stall every 20 s: delay p50 %.0f / p95 %.0f / max "
+               "%.0f ms, silence %.2f %%, underruns %llu, cut %llu ms, dropped %llu\n",
+               frames[k], r.delay_p50_ms, r.delay_p95_ms, r.delay_max_ms, r.silence_pct,
+               (unsigned long long) r.stats.underruns, (unsigned long long) r.stats.trimmed_frames / 48,
+               (unsigned long long) r.stats.dropped_frames);
+        EXPECT(r.stats.dropped_frames == 0, "%.0f ms frames: %llu frames dropped", frames[k],
+               (unsigned long long) r.stats.dropped_frames);
+        EXPECT(r.delay_p95_ms <= 250.0, "%.0f ms frames: delay p95 %.0f ms", frames[k], r.delay_p95_ms);
+        /* the stalls alone are 1.5 % of the time */
+        EXPECT(r.silence_pct < 4.0, "%.0f ms frames: %.2f %% silence", frames[k], r.silence_pct);
+    }
+    /* the sender's clock 0.5 % fast: the delay must not grow without end */
+    const PlayoutRun fast = run_network(20.0, 5.0, 0.005, 120, 21u, 0);
+    printf("playout, sender 0.5 %% fast for 120 s: delay p95 %.0f / max %.0f ms, cut %llu ms\n", fast.delay_p95_ms,
+           fast.delay_max_ms, (unsigned long long) fast.stats.trimmed_frames / 48);
+    EXPECT(fast.delay_max_ms < 400.0 && fast.stats.dropped_frames == 0,
+           "a fast sender pushed the delay to %.0f ms (dropped %llu)", fast.delay_max_ms,
+           (unsigned long long) fast.stats.dropped_frames);
+    /* half a second of backlog at once: brought back down by cutting, not by dropping it all */
+    const PlayoutRun backlog = run_network(20.0, 5.0, 0.0, 30, 31u, 24000);
+    printf("playout, 500 ms backlog: delay p95 %.0f ms after the first 5 s, cut %llu ms, underruns %llu\n",
+           backlog.delay_p95_ms, (unsigned long long) backlog.stats.trimmed_frames / 48,
+           (unsigned long long) backlog.stats.underruns);
+    EXPECT(backlog.delay_p95_ms < 150.0, "a 500 ms backlog still held the delay at %.0f ms", backlog.delay_p95_ms);
+}
+
+static void test_playout_keeps_stereo_frames_whole(void)
+{
+    CallPlayout *p = call_playout_create(48000, 2);
+    if (p == NULL)
+    {
+        failures++;
+        return;
+    }
+    int16_t in[960 * 2];
+    int16_t out[PULL * 2];
+    int broken = 0;
+    size_t n = 0;
+    for (int pull = 0; pull < 300; pull++)
+    {
+        if ((pull % 2) == 0)
+        {
+            for (size_t i = 0; i < 960; i++, n++)
+            {
+                in[2 * i] = stream_value(n);
+                in[2 * i + 1] = (int16_t) -stream_value(n);
+            }
+            call_playout_push(p, in, 960);
+        }
+        call_playout_pull(p, out, PULL);
+        for (size_t i = 0; i < PULL; i++)
+        {
+            broken += (out[2 * i] != -out[2 * i + 1]) && (out[2 * i] != -32768);
+        }
+    }
+    EXPECT(broken == 0, "%d stereo frames came out with their channels apart", broken);
+    call_playout_destroy(p);
+}
+
+/* ---- the JNI ring the call's pump reads from ---- */
+
+static void jni_pipe_setup(void)
+{
+    free(global_group_audio_peerbuffers_buffer);
+    free(global_group_audio_peerbuffers_buffer_start_pos);
+    free(global_group_audio_peerbuffers_buffer_end_pos);
+    global_group_audio_peerbuffers_buffer = (int16_t *) calloc(jni_pipe_capacity_samples, sizeof(int16_t));
+    global_group_audio_peerbuffers_buffer_start_pos = (size_t *) calloc(1, sizeof(size_t));
+    global_group_audio_peerbuffers_buffer_end_pos = (size_t *) calloc(1, sizeof(size_t));
+}
+
+static void test_jni_ring(void)
+{
+    static int16_t in[48000];
+    static int16_t out[48000];
+    stream_chunk(in, 0, 48000);
+
+    /* ready only when the whole request is there */
+    jni_pipe_setup();
+    videocall_audio_add_buffer(in, 120);
+    EXPECT(videocall_audio_get_samples_in_buffer() == 120, "120 samples buffered counted as %u",
+           videocall_audio_get_samples_in_buffer());
+    EXPECT(videocall_audio_any_have_sample_count_in_buffer_count(480) == 0,
+           "a 10 ms read counted as ready with a quarter of it buffered");
+    videocall_audio_add_buffer(in + 120, 360);
+    EXPECT(videocall_audio_any_have_sample_count_in_buffer_count(480) == 1, "a full 10 ms did not count as ready");
+
+    /* what is not there reads as silence, not as what the buffer held */
+    jni_pipe_setup();
+    for (size_t i = 0; i < 480; i++)
+    {
+        out[i] = 0x1234;
+    }
+    videocall_audio_add_buffer(in, 200);
+    videocall_audio_read_buffer(480, out);
+    int stale = 0;
+    for (size_t i = 0; i < 480; i++)
+    {
+        stale += (i < 200) ? (out[i] != in[i]) : (out[i] != 0);
+    }
+    EXPECT(stale == 0, "a short read left %d samples of what the buffer held before", stale);
+
+    /* a frame that does not fit drops the oldest audio, not everything */
+    jni_pipe_setup();
+    const size_t cap = jni_pipe_capacity_samples;
+    static int16_t big[48000 * 2];
+    stream_chunk(big, 0, cap + 1920);
+    videocall_audio_add_buffer(big, (uint32_t) (cap - 2000));
+    videocall_audio_add_buffer(big + cap - 2000, 1920);
+    videocall_audio_add_buffer(big + cap - 80, 1920);
+    const uint32_t held = videocall_audio_get_samples_in_buffer();
+    EXPECT(held > cap - 1920, "an overflowing frame left %u of %zu samples: the ring was reset", held, cap);
+    static int16_t all[48000 * 2];
+    videocall_audio_read_buffer(held, all);
+    const size_t first = cap + 1840 - held;
+    int order = 0;
+    for (size_t i = 0; i < held; i++)
+    {
+        order += (all[i] != big[first + i]);
+    }
+    EXPECT(order == 0, "after an overflow the ring did not hold the newest %u samples in order", held);
+    printf("JNI ring: ready only with the whole request, short reads padded with silence, overflow drops the "
+           "oldest (%u of %zu samples kept)\n", held, cap);
+}
+
 int main(void)
 {
     setvbuf(stdout, NULL, _IONBF, 0);
@@ -373,6 +820,13 @@ int main(void)
     test_echo_any_player_buffer();
     test_far_end_does_not_leak_into_the_microphone();
     test_the_talker_is_not_cancelled();
+    test_playout_fills_then_plays_in_order();
+    test_playout_runs_dry_into_silence_never_old_audio();
+    test_playout_throws_away_leftovers_of_a_stopped_stream();
+    test_playout_is_bounded_and_drops_only_the_oldest();
+    test_playout_follows_the_network();
+    test_playout_keeps_stereo_frames_whole();
+    test_jni_ring();
     if (failures != 0)
     {
         printf("%d expectation(s) failed\n", failures);

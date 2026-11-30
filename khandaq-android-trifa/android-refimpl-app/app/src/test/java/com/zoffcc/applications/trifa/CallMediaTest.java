@@ -24,6 +24,9 @@ public class CallMediaTest
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
     private static final String NATIVE_AUDIO = "../native-audio-jni/src/main/cpp/native-audio-jni.c";
     private static final String CALL_DSP = "../native-audio-jni/src/main/cpp/call_audio_dsp.c";
+    // the definition, not the prototype near the top of the file
+    private static final String PLAY_PCM16 =
+            "jint Java_com_zoffcc_applications_nativeaudio_NativeAudio_PlayPCM16(JNIEnv *env, jclass clazz, jint bufnum)\n{";
 
     private static String read(final String path) throws IOException
     {
@@ -71,12 +74,48 @@ public class CallMediaTest
     public void theEchoReferenceIsFedFromEveryPlayedBuffer() throws IOException
     {
         final String source = read(NATIVE_AUDIO);
-        final String play = between(source, "jint Java_com_zoffcc_applications_nativeaudio_NativeAudio_PlayPCM16(",
-                                    "\n}\n");
-        assertTrue(play.contains(
-                "call_far_queue_push(&call_far_queue, (const int16_t *) nextBuffer, (size_t) (nextSize / 2));"));
-        assertFalse(play.contains("samples_per_frame_for_48000_40ms"));
+        // what is queued for the speaker, whatever its size, after the volume and the earpiece's gain
+        final String speaker = between(source, "static void prepare_for_speaker(int16_t *pcm, size_t samples)", "\n}\n");
+        final int push = speaker.indexOf("call_far_queue_push(&call_far_queue, pcm, samples);");
+        assertTrue(push > speaker.indexOf("call_playback_gain_c > 1"));
+        assertFalse(source.contains("samples_per_frame_for_48000_40ms"));
         assertFalse(source.contains("WebRtcAecm_BufferFarend"));
+    }
+
+    /**
+     * KHANDAQ (calls, 30.11): the speaker pulls from the native playout in its own callback. Arriving audio is only
+     * pushed; the player is never given buffers by the thread that received them, and starts with nothing queued.
+     */
+    @Test
+    public void theSpeakerPullsAndArrivingAudioIsOnlyPushed() throws IOException
+    {
+        final String source = read(NATIVE_AUDIO);
+        final String play = between(source, PLAY_PCM16, "\n}\n");
+        assertTrue(play.contains("return player_push("));
+        assertFalse(play.contains("Enqueue("));
+        final String push = between(source, "jint Java_com_zoffcc_applications_nativeaudio_NativeAudio_PushPCM16(",
+                                    "\n}\n");
+        assertTrue(push.contains("return player_push(pcm, (size_t) bytes);"));
+        final String callback = between(source, "void bqPlayerCallback(SLAndroidSimpleBufferQueueItf bq, void *context)",
+                                        "\n}\n");
+        assertTrue(callback.contains("fill_chunk_locked(chunk);"));
+        assertTrue(callback.contains("Enqueue(bq, chunk"));
+        assertFalse(source.contains("empty_buffer"));
+    }
+
+    @Test
+    public void theCallsPumpDrainsTheRingAndNeverSendsMadeUpAudio() throws IOException
+    {
+        final String service = read(JAVA + "CallAudioService.java");
+        assertTrue(service.contains("CallAudioPump.drain(source);"));
+        assertTrue(service.contains("NativeAudio.channel_count, NativeAudio.sampling_rate, 0);"));
+        assertFalse(service.contains("NativeAudio.sampling_rate, 1)"));
+        final String received = between(read(JAVA + "MainActivity.java"),
+                                        "static void android_toxav_callback_audio_receive_frame_cb_method(",
+                                        "static void android_toxav_callback_group_audio_receive_frame_cb_method(");
+        assertTrue(received.contains("CallAudioPump.handedOn();"));
+        assertTrue(received.contains("NativeAudio.PushPCM16(audio_buffer_2, incoming_bytes);"));
+        assertFalse(received.contains("NativeAudio.PlayPCM16("));
     }
 
     @Test

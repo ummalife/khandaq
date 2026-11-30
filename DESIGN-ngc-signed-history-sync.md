@@ -308,6 +308,35 @@ where it arrived, not at its time, because the transcript is indexed in arrival 
 and the history pages by row id; placing it, and giving it the time of the author's copy, is a change
 of its own.
 
+**Revised 30 Nov 2026 (inbox #72, #65): the author's live copy proves a relayed text on iOS.** A text
+another member relays for an author with a fresh key (`REJECT`) or a stale one (`ACCEPT_KEY_STALE`) is
+kept named by nobody, and until now only the author's signed copy named it. The author's live text
+does too now, as on the desktop: toxcore names the peer a live text came from, so its key is the
+author's own and no claim of anybody's. A live text that the dedup takes for a copy of a row it has
+(`#114` finds a row with its message id and words whoever relayed it) is checked against the history's
+rows: one under the key of the peer that sent it, with its message id (never 0) and its exact words,
+not its time, takes the author's name where it stands (`-[OCTSubmanagerGroupsImpl
+proveRelayedGroupTextInChat:...]`). No second row, no unread count, no notification or sound; the chat
+draws the group again as after a verdict (`kOCTNgcSignedHistoryVerdictStoredNotification`), and the
+receipt stays the one every live text gets. A row under a key that was ours (`isOwnGroupKeyHex`)
+still names nobody. The proof survives a restart in rows of its own in the profile's key-value table,
+`kqhistlive_<group>|<message id>|<author>` holding the SHA-256 of the words (no time and no colon), not
+in the verdict rows (`kqhistver_`). A verdict says that a signature by the author's announced key
+covers the row, and two readers act on that beyond the name: the K-01 gate
+(`downgradeDecisionForGroupNumber`), which lets a later unsigned copy of a verified row through with
+both its receipts, and `isGroupMessageAuthorVerified` ("a signature proves it"), by which the report
+of a message names the author of a relayed row. A live copy is a proof of transport, to this device
+only: nobody can check it later, and iOS neither serves a relayed text on (F-6, round 4) nor signs
+another member's row, so nothing it holds carries the proof further. Stored as a verdict, it would
+have changed the receipts (every copy another member relays after it would record its sync
+confirmation, which the gate withholds for a row no signature covers), and it would have answered
+"signed" for such a row. So it has one reader,
+`isGroupMessageAttributable`, asked after our keys, the signature and the policy; the report still
+names the author of a relayed row on a signature alone. Not
+done: the author relaying their own unsigned copy (`syncerIsAuthor`) still names nobody on iOS, which
+keeps no record of the relaying peer; the same proof could be stored from there, and the author's
+live text covers the common case meanwhile. Relayed files (`0x03`) are unchanged.
+
 **Что не задето.** Живые сообщения не идут через этот путь. Автор, никогда не объявлявший ключ,
 не задет вообще (`ACCEPT_LEGACY`) — сегодня это подавляющее большинство. Переустановка обычно даёт
 новый публичный ключ в группе, то есть другую строку каталога, то есть тоже `ACCEPT_LEGACY`; худший

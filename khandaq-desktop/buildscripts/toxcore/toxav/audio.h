@@ -70,6 +70,8 @@ typedef struct ACSession_s {
     int32_t ld_channel_count; /* Last decoder channel count */
     uint64_t ldrts; /* Last decoder reconfiguration time stamp */
     int32_t lp_seqnum_new; /* last incoming packet sequence number */
+    /* KHANDAQ (C1, audio loss concealment): frames missing before the packet jbuf_read returned */
+    int32_t lp_missing_frames;
     void *j_buf; /* it's a Ringbuffer now */
     int16_t temp_audio_buffer[AUDIO_MAX_BUFFER_SIZE_PCM16_FOR_FRAME_PER_CHANNEL *
                                                                                 AUDIO_MAX_CHANNEL_COUNT];

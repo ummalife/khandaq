@@ -19,6 +19,12 @@ The check now exists in all three copies. This holds it there — the same shape
 check-history-file-gate.py, and for the same reason: a guard that only a comment remembers is one
 refactor from being gone.
 
+KHANDAQ (C1, 30.11.2026): the guard leaves the decode loop of ac_iterate with `continue`. That loop
+unlocks the queue at the top of its body, and its condition (jbuf_read) expects it locked, so the
+guard has to lock it again first, as the decoder reconfiguration branch does. The desktop guard and
+the Android patch did not: the queue was unlocked twice and the next read ran unlocked. Every guard
+must now take the lock again before its `continue`.
+
     scripts/check-audio-length-gate.py
 """
 from __future__ import annotations
@@ -45,6 +51,37 @@ ASSERT_ONLY = re.compile(r"assert\s*\(\s*msg->len\s*>\s*4\s*\)")
 # unrelated length check elsewhere in the function satisfy this.
 WINDOW = 40
 
+# KHANDAQ (C1): the lock the guard must take again before it leaves the loop body with `continue`.
+RELOCK = re.compile(r"pthread_mutex_lock\(\s*ac->queue_mutex\s*\)")
+CONTINUE = re.compile(r"\bcontinue\s*;")
+# How far after the guard its `continue` may be.
+GUARD_BODY = 15
+
+
+def guard_relock_problems(label: str, lines: list[str]) -> list[str]:
+    """Every length guard must lock the queue again before its `continue`."""
+    problems = []
+    for i, ln in enumerate(lines):
+        if ln.strip().startswith(("//", "*", "/*")) or not GUARD.search(ln):
+            continue
+        body = []
+        for following in lines[i + 1:i + 1 + GUARD_BODY]:
+            if following.strip().startswith(("//", "*", "/*")):
+                continue
+            body.append(following)
+            if CONTINUE.search(following):
+                break
+        else:
+            problems.append(f"{label}:{i + 1}: the length guard does not end in `continue` within "
+                            f"{GUARD_BODY} lines; fix this check if the loop changed shape")
+            continue
+        if not any(RELOCK.search(b) for b in body):
+            problems.append(
+                f"{label}:{i + 1}: the length guard leaves the loop body with `continue` without "
+                f"pthread_mutex_lock(ac->queue_mutex). The loop body unlocked the queue, so the next "
+                f"jbuf_read runs unlocked and the queue is unlocked twice.")
+    return problems
+
 
 def main() -> int:
     problems: list[str] = []
@@ -57,6 +94,7 @@ def main() -> int:
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
         lines = text.splitlines()
+        problems += guard_relock_problems(rel, lines)
 
         reads = [i for i, ln in enumerate(lines) if READ.search(ln)]
         if not reads:
@@ -102,6 +140,8 @@ def main() -> int:
     patch = ROOT / "khandaq-android-trifa/patches/apply_khandaq_audio_length.py"
     deps = ROOT / "khandaq-android-trifa/circle_scripts/deps.sh"
     ANDROID_SITES = 4
+    if patch.is_file():
+        problems += guard_relock_problems(patch.name, patch.read_text(encoding="utf-8").splitlines())
     if not patch.is_file():
         problems.append(f"нет {patch.relative_to(ROOT)} — Android клонирует toxcore заново, и без "
                         f"этого патча поставляемая .so собирается без проверки длины")

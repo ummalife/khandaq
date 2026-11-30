@@ -413,12 +413,13 @@ private extension GroupPeerPrivateController {
     }
 
     /// The line under the field: who gets the message now, or why it would not leave now; for an
-    /// observer, that nothing can be written here.
+    /// observer, that nothing can be written here. KHANDAQ (inbox #80): it names the member whole, as the
+    /// header does, in each of its states: the first word alone left two devices of one person the same "Isa".
     func refreshComposeState(animated: Bool) {
         guard let hintView = chatInputView?.hintView else {
             return
         }
-        let name = AirTranscript.shortName(member?.name ?? (title ?? ""))
+        let name = member?.name ?? (title ?? "")
         let hint: AirComposeHint
         if let refusal = groupRight.privateRefusalText {
             hint = AirComposeHint(text: refusal, dot: .none)

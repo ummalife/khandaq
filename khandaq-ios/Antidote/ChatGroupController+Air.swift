@@ -108,7 +108,9 @@ extension ChatGroupController {
 
     /// The header, the band and the field from the members, the connection and your role.
     func refreshGroupAir(animated: Bool) {
-        guard isViewLoaded, !chat.isInvalidated else {
+        // A screen that outlived its profile has no submanagers to ask (it holds them weakly): a change of our own
+        // node reached such a screen and crashed it on the nil (30.11.2026, a screen an earlier test had left).
+        guard isViewLoaded, !chat.isInvalidated, submanagerGroups != nil else {
             return
         }
         let members = AirGroupMembers.load(chat: chat, submanagerGroups: submanagerGroups)

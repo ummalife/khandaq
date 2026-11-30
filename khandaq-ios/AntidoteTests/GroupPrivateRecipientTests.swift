@@ -94,6 +94,35 @@ final class GroupPrivateScreenRecipientTests: XCTestCase {
         XCTAssertEqual(stored.first?.value(forKey: "groupPrivatePeerId") as? Int32, 5)
     }
 
+    /// KHANDAQ (inbox #80): the line under the field names the member whole, as the header does, in each of its
+    /// states. The first word alone left two devices of one person, "Isa Windows" and "Isa MacOS", the same "Isa".
+    func testTheLineUnderTheFieldNamesTheMemberWhole() throws {
+        let ownNode = AirSelfNetwork.state
+        AirSelfNetwork.update(.direct)
+        defer {
+            AirSelfNetwork.update(ownNode)
+        }
+        let (chat, realm, groups) = try group()
+        let isa = try addMember(peerId: 3, key: borisKey, name: "Isa Windows", to: chat, realm)
+        groups.onlinePeers[groupNumber] = [3]
+        let screen = try open(chat, peer: isa, realm, groups)
+        let hint = try XCTUnwrap(inputView(of: screen).hintView, "the field has no line under it")
+        XCTAssertEqual(screen.title, "Isa Windows")
+        XCTAssertEqual(hint.hint.text, String(localized: "air_compose_hint_live_format", "Isa Windows"))
+
+        groups.onlinePeers[groupNumber] = []
+        peersUpdated(chat)
+        XCTAssertEqual(hint.hint.text, String(localized: "air_group_private_hint_away_format", "Isa Windows"))
+
+        // The member leaves: objcTox gives their row to the member who has the number now.
+        try write(realm) {
+            isa.peerPublicKeyHex = carolKey.lowercased()
+            isa.peerName = "Carol"
+        }
+        peersUpdated(chat)
+        XCTAssertEqual(hint.hint.text, String(localized: "air_group_author_not_here_format", "Isa Windows"))
+    }
+
     // MARK: - Helpers
 
     private func group() throws -> (OCTChat, RLMRealm, OCTSubmanagerGroupsMock) {

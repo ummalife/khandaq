@@ -157,7 +157,8 @@ enum AirTranscript {
         return nextUnderBand || startsRun(next, after: entry, calendar: calendar)
     }
 
-    /// The first word of a name: the author label and the hints say "Amina", not "Amina Safina".
+    /// The first word of a name: the author label and most hints say "Amina", not "Amina Safina". The line under
+    /// the message field names the person whole, as the header does (inbox #80).
     static func shortName(_ name: String) -> String {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let first = trimmed.components(separatedBy: .whitespacesAndNewlines).first(where: { !$0.isEmpty }) ?? ""
@@ -355,7 +356,8 @@ struct AirComposeHint: Equatable {
     let text: String
     let dot: Dot
 
-    /// `name` is the person's short name; `contactExists` is false once the contact was removed.
+    /// `name` is the person's name as the header shows it, whole (inbox #80); `contactExists` is false once the
+    /// contact was removed.
     static func make(isSaved: Bool, contactExists: Bool, name: String, reach: AirReach) -> AirComposeHint {
         if isSaved {
             return AirComposeHint(text: String(localized: "air_compose_hint_saved"), dot: .none)

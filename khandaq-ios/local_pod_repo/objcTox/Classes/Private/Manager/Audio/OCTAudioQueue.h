@@ -71,4 +71,8 @@ extern OSStatus (*_AudioObjectGetPropertyData)(AudioObjectID inObjectID,
 - (BOOL)begin:(NSError **)error;
 - (BOOL)stop:(NSError **)error;
 
+/// KHANDAQ (calls, 30.11): the playback boost of a buffer, up to 2.5x but never past full scale (for the tests).
+/// Returns the gain to carry to the next buffer.
++ (float)applyCallOutputGain:(SInt16 *)samples count:(int32_t)sampleCount gain:(float)gain;
+
 @end

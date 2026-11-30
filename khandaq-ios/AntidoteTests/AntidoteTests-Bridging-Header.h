@@ -724,6 +724,23 @@ typedef OCTCallMediaSendResult (^OCTCallAudioSendBlock)(const SInt16 *_Nonnull p
           capacity:(int32_t)capacity NS_SWIFT_NAME(convert(_:frames:into:capacity:));
 @end
 
+// KHANDAQ (calls, 30.11): the AudioQueue fallback engine (OCTAudioQueue.h): its playback boost, and the hook that
+// creates its microphone queue (objcTox's own tests replace it, so no queue is made), declared here so the tests can
+// run them without audio hardware. objcTox is unchanged by these declarations.
+#import <AudioToolbox/AudioToolbox.h>
+extern OSStatus (*_Nonnull _AudioQueueNewInput)(const AudioStreamBasicDescription *_Nonnull inFormat,
+                                                AudioQueueInputCallback _Nonnull inCallbackProc,
+                                                void *_Nullable inUserData,
+                                                CFRunLoopRef _Nullable inCallbackRunLoop,
+                                                CFStringRef _Nullable inCallbackRunLoopMode,
+                                                UInt32 inFlags,
+                                                AudioQueueRef _Nullable *_Nonnull outAQ);
+@interface OCTAudioQueue : NSObject
+- (nullable instancetype)initWithInputDeviceID:(nullable NSString *)devID error:(NSError *_Nullable *_Nullable)error;
++ (float)applyCallOutputGain:(SInt16 *_Nonnull)samples count:(int32_t)sampleCount gain:(float)gain
+    NS_SWIFT_NAME(applyCallOutputGain(_:count:gain:));
+@end
+
 // KHANDAQ (RU wave 1): the bootstrap planner of docs/NETWORK.md and the nodes it takes, declared here so the tests can
 // run its passes on a clock of their own. Its arrays are untyped, as those of the pending leaves above: the tests read
 // their objects by key. objcTox is unchanged by these declarations.

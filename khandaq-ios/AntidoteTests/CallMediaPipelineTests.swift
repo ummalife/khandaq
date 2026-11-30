@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import AVFoundation
 import XCTest
 @testable import Antidote
 
@@ -679,5 +680,106 @@ class CallAudioRateConverterTests: XCTestCase {
             largestStep = max(largestStep, abs(Int(output[i]) - Int(output[i - 1])))
         }
         XCTAssertLessThanOrEqual(largestStep, 2200, "a 1 kHz tone, played at 48 kHz, without seams")
+    }
+}
+
+/**
+ KHANDAQ (calls, 30.11): the AudioQueue fallback engine (no VoiceProcessingIO, so no echo canceller) boosted playback
+ 2.5 times and then clamped it: every peak of a normal stream above -8 dBFS was cut flat. The boost now stops short of
+ full scale, so the waveform keeps its shape.
+ */
+class AudioQueueOutputGainTests: XCTestCase {
+    private func sine(peak: Double, count: Int = 480) -> [Int16] {
+        return (0..<count).map { Int16((peak * sin(2 * Double.pi * 440 * Double($0) / 48000)).rounded()) }
+    }
+
+    private func boost(_ input: [Int16], gain: Float) -> (output: [Int16], gain: Float) {
+        var output = input
+        let next = output.withUnsafeMutableBufferPointer {
+            OCTAudioQueue.applyCallOutputGain($0.baseAddress!, count: Int32($0.count), gain: gain)
+        }
+        return (output, next)
+    }
+
+    func testAQuietStreamIsStillBoosted2Point5Times() {
+        let input = sine(peak: 4000)
+        let result = boost(input, gain: 2.5)
+        XCTAssertEqual(result.gain, 2.5, accuracy: 0.0001)
+        for (a, b) in zip(input, result.output) {
+            XCTAssertEqual(Double(b), Double(a) * 2.5, accuracy: 1)
+        }
+    }
+
+    func testALoudStreamIsNotClippedButKeepsItsShape() {
+        let input = sine(peak: 20000)
+        let result = boost(input, gain: 2.5)
+
+        XCTAssertEqual(result.gain, 1.6, accuracy: 0.001, "32000 over a peak of 20000")
+        XCTAssertLessThanOrEqual(result.output.map { abs(Int($0)) }.max() ?? 0, 32000)
+        var flat = 0
+        for (a, b) in zip(input, result.output) {
+            XCTAssertEqual(Double(b), Double(a) * Double(result.gain), accuracy: 1, "not the input scaled")
+            flat += abs(Int(b)) >= 32767 ? 1 : 0
+        }
+        XCTAssertEqual(flat, 0, "samples cut flat at full scale")
+    }
+
+    func testTheBoostComesBackSlowlyAfterALoudBuffer() {
+        var gain = boost(sine(peak: 20000), gain: 2.5).gain
+        var gains: [Float] = []
+        for _ in 0..<12 {
+            let previous = gain
+            gain = boost(sine(peak: 1000), gain: gain).gain
+            XCTAssertLessThanOrEqual(gain, previous * 1.123, "at most 1 dB a buffer")
+            gains.append(gain)
+        }
+        XCTAssertEqual(gains.last ?? 0, 2.5, accuracy: 0.0001, "back to the full boost")
+    }
+
+    func testAFullScaleBufferIsTurnedDownNotWrappedAround() {
+        let input = [Int16](repeating: Int16.max, count: 240) + [Int16](repeating: Int16.min, count: 240)
+        let result = boost(input, gain: 2.5)
+        XCTAssertLessThan(result.gain, 1)
+        XCTAssertTrue(result.output[0..<240].allSatisfy { $0 > 31000 && $0 <= 32000 })
+        XCTAssertTrue(result.output[240...].allSatisfy { $0 < -31000 && $0 >= -32001 })
+    }
+}
+
+/// What the replaced _AudioQueueNewInput was asked for (a C function cannot capture).
+private var requestedMicrophoneQueueRate: Double = 0
+
+/**
+ KHANDAQ (calls, 30.11): the AudioQueue fallback engine ran its microphone queue at the session rate and sent the
+ frames to toxav at it. Opus takes 8, 12, 16, 24 or 48 kHz only: on 44.1 kHz hardware every frame was refused and the
+ other side heard nothing. The queue now runs at 48 kHz and converts.
+ */
+class AudioQueueInputFormatTests: XCTestCase {
+    private var originalNewInput: (@convention(c) (UnsafePointer<AudioStreamBasicDescription>, AudioQueueInputCallback,
+                                                   UnsafeMutableRawPointer?, CFRunLoop?, CFString?, UInt32,
+                                                   UnsafeMutablePointer<AudioQueueRef?>) -> OSStatus)?
+
+    override func setUp() {
+        super.setUp()
+        originalNewInput = _AudioQueueNewInput
+        requestedMicrophoneQueueRate = 0
+    }
+
+    override func tearDown() {
+        if let original = originalNewInput {
+            _AudioQueueNewInput = original
+        }
+        super.tearDown()
+    }
+
+    func testTheMicrophoneQueueRunsAt48kHzWhateverTheSession() {
+        // No queue is made: the hook records the format and leaves the queue empty, so nothing touches the microphone.
+        _AudioQueueNewInput = { format, _, _, _, _, _, _ in
+            requestedMicrophoneQueueRate = format.pointee.mSampleRate
+            return noErr
+        }
+        let queue = try? OCTAudioQueue(inputDeviceID: nil)
+        XCTAssertNotNil(queue)
+        XCTAssertEqual(requestedMicrophoneQueueRate, 48000,
+                       "session at \(AVAudioSession.sharedInstance().sampleRate) Hz; toxav takes 48 kHz")
     }
 }

@@ -193,18 +193,29 @@ jobs:
           python3 scripts/version-site-assets.py --out "$out"
           node --check "$out/assets/site.js"
           node --check "$out/assets/visit-stats.js"
+          node --check "$out/assets/link.js"
       # KHANDAQ (visit statistics, 2026-11-13): Yandex Metrica and Google Analytics run only after the
       # visitor accepts. Nothing but web/assets/visit-stats.js may load them, every content page must
       # carry it, the privacy policies must let a visitor withdraw, and ad cookie matching stays shut.
       # The loader itself runs under Node against a stand-in page: it must ask before it loads anything.
       - name: Visit statistics must stay behind the visitor's consent
         run: python3 scripts/check-visit-stats.py
+      # KHANDAQ (links, task 11): the invitation page at /<one letter> (docs/LINKS.md section 11).
+      # Its download list must be the home page's, its link.js must answer every vector of
+      # tools/links/link_vectors.json under Node (as written and as published), and the file iOS
+      # reads to open khandaq.org links in the app must name the app as the project does.
+      - name: The invitation page must keep the link contract
+        run: |
+          set -euo pipefail
+          python3 scripts/generate-link-page.py --check
+          python3 scripts/check-link-page.py
+          python3 scripts/generate-app-links.py --check
       - name: nginx must accept the generated config
         run: |
           set -euo pipefail
           sudo apt-get update -qq && sudo apt-get install -y -qq nginx >/dev/null
           sudo mkdir -p /etc/nginx/snippets /var/www/khandaq-site
-          sudo cp infra/nginx/khandaq-security-headers.conf /etc/nginx/snippets/
+          sudo cp infra/nginx/khandaq-security-headers.conf infra/nginx/khandaq-link-security-headers.conf /etc/nginx/snippets/
           # Wrap the locations snippet in a minimal server block so `nginx -t` sees valid context.
           {
             echo 'events {}'

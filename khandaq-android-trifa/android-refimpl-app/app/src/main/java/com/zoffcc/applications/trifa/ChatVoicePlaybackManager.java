@@ -147,6 +147,24 @@ public final class ChatVoicePlaybackManager
                     return true;
                 }
             });
+            mp.setOnSeekCompleteListener(new MediaPlayer.OnSeekCompleteListener()
+            {
+                @Override
+                public void onSeekComplete(MediaPlayer player)
+                {
+                    // KHANDAQ (#82): the knob hears at once that the player is where it was put, and the ticks go on
+                    // for a note that plays: a player that calls itself paused while it seeks (some phones) stopped
+                    // them at a tick that came meanwhile.
+                    synchronized (ChatVoicePlaybackManager.class)
+                    {
+                        if ((player == mp) && isPlaying())
+                        {
+                            startTicker();
+                        }
+                    }
+                    notifyTickOnUi();
+                }
+            });
             mp.prepare();
             prepared = true;
             try

@@ -87,6 +87,12 @@ public class PlayerVisualizerSeekbar extends androidx.appcompat.widget.AppCompat
     private long anchorAtMs;
     private boolean playing;
     private float speed = 1f;
+    // KHANDAQ (#82): where the knob of a note that plays on waits for its player (VoiceKnob.waits), -1 for nowhere;
+    // and where it last put the note, when, and whether the note played then (VoiceKnob.oldPlace), -1 for nowhere
+    private long waitMs = -1L;
+    private int seekToMs = -1;
+    private long seekAtMs;
+    private boolean seekPlaying;
     private int touch = TOUCH_NONE;
     private float downX;
     private float downY;
@@ -188,7 +194,9 @@ public class PlayerVisualizerSeekbar extends androidx.appcompat.widget.AppCompat
     /**
      * KHANDAQ (29.11): where the note's playback is, from the player's tick: the knob stands at positionMs of
      * durationMs and, while the note plays, moves on from there every frame at the note's speed until the next tick.
-     * A held knob stays under the finger.
+     * A held knob stays under the finger. KHANDAQ (#82): it goes neither back and forth while the note plays on, it
+     * waits for a player that is behind it instead (VoiceKnob.waits), nor to the place the player says for a moment
+     * after the knob put the note elsewhere (VoiceKnob.oldPlace).
      */
     public void showPlayback(final int positionMs, final int durationMs, final boolean playing, final float speed) {
         if (durationMs > 0) {
@@ -198,12 +206,27 @@ public class PlayerVisualizerSeekbar extends androidx.appcompat.widget.AppCompat
                 setKeyProgressIncrement(VoiceKnob.STEP_MS);
             }
         }
+        final long now = SystemClock.uptimeMillis();
+        if (seekToMs >= 0) {
+            if (VoiceKnob.oldPlace(positionMs, seekToMs, now - seekAtMs, speed, seekPlaying, playing)) {
+                return;
+            }
+            seekToMs = -1;
+        }
+        final long shown = shownMs(now);
+        waitMs = ((touch != TOUCH_HELD) && VoiceKnob.waits(shown, positionMs, this.playing, playing, speed))
+                ? shown : -1L;
         setProgress(positionMs);
         anchorMs = positionMs;
-        anchorAtMs = SystemClock.uptimeMillis();
+        anchorAtMs = now;
         this.playing = playing;
         this.speed = speed;
         invalidate();
+    }
+
+    /** KHANDAQ (#82): where the knob stands now, the place the player's time shows. */
+    public int shownPlaybackMs() {
+        return shownMs(SystemClock.uptimeMillis());
     }
 
     /**
@@ -472,10 +495,17 @@ public class PlayerVisualizerSeekbar extends androidx.appcompat.widget.AppCompat
         }
     }
 
-    /** The note goes on from ms: the knob stands there at once, and the player's next tick follows. */
+    /**
+     * The note goes on from ms: the knob stands there at once, and the player's next tick follows. KHANDAQ (#82): the
+     * knob goes back if it is put back, and the place the player had is not shown for a moment (VoiceKnob.oldPlace).
+     */
     private void place(final int ms) {
         anchorMs = ms;
         anchorAtMs = SystemClock.uptimeMillis();
+        waitMs = -1L;
+        seekToMs = ms;
+        seekAtMs = anchorAtMs;
+        seekPlaying = playing;
         invalidate();
         if (knobListener != null) {
             knobListener.onKnobSet(ms);
@@ -508,7 +538,9 @@ public class PlayerVisualizerSeekbar extends androidx.appcompat.widget.AppCompat
         if (touch == TOUCH_HELD) {
             return heldMs;
         }
-        return (int) VoiceKnob.playedAt(anchorMs, anchorAtMs, now, speed, durationMs, playing);
+        final long at = VoiceKnob.playedAt(anchorMs, anchorAtMs, now, speed, durationMs, playing);
+        // KHANDAQ (#82): waiting for the player, the knob stays until the note comes up to it
+        return (int) ((playing && (waitMs > at)) ? waitMs : at);
     }
 
     /** Whether the knob moves on by itself: the note plays, nobody holds it, and the next tick is not overdue. */

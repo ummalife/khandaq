@@ -302,15 +302,19 @@ import info.guardianproject.iocipher.RandomAccessFile;
         // plays its knob runs on to the end instead of jumping back to the start for the last moment.
         final int pos = (!playing && dur > 0 && rawPos > 0 && dur - rawPos <= 400) ? 0 : rawPos;
         seekBar.setProgress(pos);
+        // KHANDAQ (#82): the time played is where the knob stands, which goes neither back and forth while the note
+        // plays on nor to the player's old place right after the knob put the note elsewhere
+        int shownPos = pos;
         if (seekbarV.getVisibility() == VISIBLE) {
             // KHANDAQ (29.11): only a note that is here, its length known, is moved in
             seekbarV.setSeekable(knownDurationMs > 0);
             seekbarV.showPlayback(pos, dur, playing, com.zoffcc.applications.trifa.ChatVoicePlaybackManager.speed());
+            shownPos = seekbarV.shownPlaybackMs();
         }
         if (dur > 0 && !seekbarV.isKnobHeld()) {
             // KHANDAQ (redesign, stage 3b): the length at rest, the time played while it plays (iOS). KHANDAQ (29.11):
             // the time under the finger while it holds the knob (knobListener).
-            txtProcess.setText(playing && pos > 0 ? convertSecondsToHMmSs(pos / 1000) : convertSecondsToHMmSs(dur / 1000));
+            txtProcess.setText(playing && shownPos > 0 ? convertSecondsToHMmSs(shownPos / 1000) : convertSecondsToHMmSs(dur / 1000));
         }
         applySpeedUi(playing || (mine && pos > 0));
     }

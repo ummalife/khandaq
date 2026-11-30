@@ -45,11 +45,12 @@ class AirListModelTests: XCTestCase {
 
         let snapshot = AirListBuilder.build(entries: entries, requests: requests, filter: .all, query: "")
 
-        XCTAssertEqual(kinds(snapshot), [.requests, .live, .away, .saved])
+        // KHANDAQ (wave 1, 30.11.2026): Saved Messages is pinned at the top, above the requests.
+        XCTAssertEqual(kinds(snapshot), [.pinned, .requests, .live, .away])
+        XCTAssertEqual(ids(snapshot, .pinned), ["saved"])
         XCTAssertEqual(ids(snapshot, .requests), ["newer", "older"])
         XCTAssertEqual(ids(snapshot, .live), ["live-new", "relay", "group-live"])
         XCTAssertEqual(ids(snapshot, .away), ["group-empty", "linking", "away-old", "pending"])
-        XCTAssertEqual(ids(snapshot, .saved), ["saved"])
         XCTAssertNil(snapshot.emptyState)
         XCTAssertEqual(snapshot.itemCount, 10)
     }
@@ -164,7 +165,8 @@ class AirListModelTests: XCTestCase {
 
         let snapshot = AirListBuilder.build(entries: entries, requests: [], filter: .favorites, query: "")
 
-        XCTAssertEqual(kinds(snapshot), [.live, .saved])
+        XCTAssertEqual(kinds(snapshot), [.pinned, .live])
+        XCTAssertEqual(ids(snapshot, .pinned), ["saved"])
         XCTAssertEqual(ids(snapshot, .live), ["star"])
         XCTAssertNil(snapshot.emptyState)
     }
@@ -172,38 +174,44 @@ class AirListModelTests: XCTestCase {
     // MARK: - Khandaq Community
 
     /// KHANDAQ (0.2.57, owner 2026-11-16): Khandaq Community stands above every other conversation, online or
-    /// not and whatever its activity, in each filter that keeps it and in a search that finds it, as Saved
-    /// Messages is pinned on the iPad. It has no heading of its own; once left, its row is gone.
+    /// not and whatever its activity, in each filter that keeps it and in a search that finds it. KHANDAQ (wave 1,
+    /// 30.11.2026): last of the pinned, under Saved Messages, all above the requests. The pinned have no heading of
+    /// their own; once left, its row is gone.
     func testKhandaqCommunityStandsAboveTheOtherConversations() {
         let community = entry("community", title: "Khandaq Community", kind: .group, reach: .group(online: 0), activity: 1, pinned: true)
         let others = [entry("live-new", reach: .direct, activity: 300), entry("group", kind: .group, reach: .group(online: 3), activity: 200),
                       entry("away", activity: 50), saved()]
 
         let all = AirListBuilder.build(entries: others + [community], requests: [request("r", date: 1)], filter: .all, query: "")
-        XCTAssertEqual(kinds(all), [.requests, .pinned, .live, .away, .saved])
-        XCTAssertEqual(ids(all, .pinned), ["community"])
+        XCTAssertEqual(kinds(all), [.pinned, .requests, .live, .away])
+        XCTAssertEqual(ids(all, .pinned), ["saved", "community"])
         XCTAssertEqual(ids(all, .live), ["live-new", "group"])
         XCTAssertFalse(AirSectionKind.pinned.hasHeading)
         let online = entry("community", title: "Khandaq Community", kind: .group, reach: .group(online: 40), activity: 1, pinned: true)
-        XCTAssertEqual(kinds(AirListBuilder.build(entries: others + [online], requests: [], filter: .all, query: "")), [.pinned, .live, .away, .saved])
+        XCTAssertEqual(kinds(AirListBuilder.build(entries: others + [online], requests: [], filter: .all, query: "")), [.pinned, .live, .away])
 
-        // The favorites keep it when it is starred, as any conversation, and then it is first.
-        XCTAssertEqual(kinds(AirListBuilder.build(entries: others + [community], requests: [], filter: .favorites, query: "")), [.saved])
+        // The favorites keep it when it is starred, as any conversation, and then it is first after Saved Messages.
+        let unstarred = AirListBuilder.build(entries: others + [community], requests: [], filter: .favorites, query: "")
+        XCTAssertEqual(kinds(unstarred), [.pinned])
+        XCTAssertEqual(ids(unstarred, .pinned), ["saved"])
         let starred = entry("community", title: "Khandaq Community", kind: .group, reach: .group(online: 0), activity: 1, favorite: true, pinned: true)
         let favorites = AirListBuilder.build(entries: others + [entry("star", reach: .direct, activity: 9, favorite: true), starred],
                                              requests: [], filter: .favorites, query: "")
-        XCTAssertEqual(kinds(favorites), [.pinned, .live, .saved])
+        XCTAssertEqual(kinds(favorites), [.pinned, .live])
+        XCTAssertEqual(ids(favorites, .pinned), ["saved", "community"])
         XCTAssertEqual(ids(favorites, .live), ["star"])
 
         // A search finds it by the name it shows, and it is first among what was found.
         let found = AirListBuilder.build(entries: others + [community, entry("kh", title: "Khalid", reach: .direct, activity: 400)],
                                          requests: [], filter: .all, query: "kh")
         XCTAssertEqual(kinds(found), [.pinned, .live])
+        XCTAssertEqual(ids(found, .pinned), ["community"])
         XCTAssertEqual(AirListBuilder.build(entries: others + [community], requests: [], filter: .all, query: "official").emptyState, .noMatch)
 
         // Left: its chat is gone, and the list is as it was without it.
-        XCTAssertEqual(kinds(AirListBuilder.build(entries: others, requests: [request("r", date: 1)], filter: .all, query: "")),
-                       [.requests, .live, .away, .saved])
+        let left = AirListBuilder.build(entries: others, requests: [request("r", date: 1)], filter: .all, query: "")
+        XCTAssertEqual(kinds(left), [.pinned, .requests, .live, .away])
+        XCTAssertEqual(ids(left, .pinned), ["saved"])
     }
 
     /// Joining it, or leaving it, while the list is on screen is an update the table can animate.
@@ -220,6 +228,69 @@ class AirListModelTests: XCTestCase {
                 XCTAssertEqual(replay(changes, from: old, to: new), new.sections.map { $0.items.map { $0.id } })
             }
         }
+    }
+
+    // MARK: - Pinned chats
+
+    /// KHANDAQ (wave 1, 30.11.2026): the pinned stand first, above the requests: Saved Messages, then the chats the
+    /// person pinned, the one pinned last first, whatever their activity and reach, then Khandaq Community.
+    func testThePinnedStandFirstSavedThenTheOnesPinnedLastFirstThenCommunity() {
+        let community = entry("community", title: "Khandaq Community", kind: .group, reach: .group(online: 5), activity: 900, pinned: true)
+        var pinnedFirst = entry("pinned-first", reach: .direct, activity: 800)
+        pinnedFirst.pinOrder = 2
+        var pinnedLast = entry("pinned-last", kind: .group, reach: .group(online: 0), activity: 2)
+        pinnedLast.pinOrder = 1
+        let entries = [entry("live", reach: .direct, activity: 500), entry("away", activity: 400), pinnedFirst, community,
+                       pinnedLast, saved()]
+
+        let snapshot = AirListBuilder.build(entries: entries, requests: [request("r", date: 1)], filter: .all, query: "")
+
+        XCTAssertEqual(kinds(snapshot), [.pinned, .requests, .live, .away])
+        XCTAssertEqual(ids(snapshot, .pinned), ["saved", "pinned-last", "pinned-first", "community"])
+        XCTAssertEqual(ids(snapshot, .live), ["live"])
+        XCTAssertEqual(ids(snapshot, .away), ["away"])
+        XCTAssertEqual(Array(AirSectionKind.order.prefix(2)), [.pinned, .requests])
+        XCTAssertFalse(AirSectionKind.pinned.hasHeading)
+    }
+
+    /// Saved Messages unpinned goes back to the bottom, under its heading; pinned again, it is first. Either way the
+    /// table animates the change.
+    func testSavedMessagesUnpinnedGoesBackToTheBottom() throws {
+        var pinnedChat = entry("pinned", reach: .direct, activity: 1)
+        pinnedChat.pinOrder = 1
+        let others = [entry("live", reach: .direct, activity: 3), entry("away", activity: 2), pinnedChat]
+
+        let unpinned = AirListBuilder.build(entries: others + [saved(pinned: false)], requests: [], filter: .all, query: "")
+        XCTAssertEqual(kinds(unpinned), [.pinned, .live, .away, .saved])
+        XCTAssertEqual(ids(unpinned, .pinned), ["pinned"])
+        XCTAssertEqual(ids(unpinned, .saved), ["saved"])
+        XCTAssertTrue(AirSectionKind.saved.hasHeading)
+
+        let pinned = AirListBuilder.build(entries: others + [saved()], requests: [], filter: .all, query: "")
+        XCTAssertEqual(kinds(pinned), [.pinned, .live, .away])
+        XCTAssertEqual(ids(pinned, .pinned), ["saved", "pinned"])
+
+        for (old, new) in [(unpinned, pinned), (pinned, unpinned)] {
+            let changes = try XCTUnwrap(AirListDiff.changes(from: old, to: new))
+            XCTAssertEqual(replay(changes, from: old, to: new), new.sections.map { $0.items.map { $0.id } })
+        }
+    }
+
+    /// A chat pinned or unpinned is the one row that moves.
+    func testPinningAChatIsTheOneRowThatMoves() throws {
+        var pinned = entry("b", activity: 20)
+        pinned.pinOrder = 1
+        let before = [entry("a", activity: 30), entry("b", activity: 20), entry("c", activity: 10), saved()]
+        let after = [entry("a", activity: 30), pinned, entry("c", activity: 10), saved()]
+        let old = AirListBuilder.build(entries: before, requests: [], filter: .all, query: "")
+        let new = AirListBuilder.build(entries: after, requests: [], filter: .all, query: "")
+
+        let changes = try XCTUnwrap(AirListDiff.changes(from: old, to: new))
+
+        XCTAssertEqual(changes.movedRows, [AirRowMove(from: IndexPath(row: 1, section: 1), to: IndexPath(row: 1, section: 0))])
+        XCTAssertEqual(changes.insertedRows, [])
+        XCTAssertEqual(changes.deletedRows, [])
+        XCTAssertEqual(ids(new, .pinned), ["saved", "b"])
     }
 
     // MARK: - Searching
@@ -266,7 +337,7 @@ class AirListModelTests: XCTestCase {
         let snapshot = AirListBuilder.build(entries: [saved()], requests: [], filter: .all, query: "")
 
         XCTAssertEqual(snapshot.emptyState, .nothingYet)
-        XCTAssertEqual(kinds(snapshot), [.saved])
+        XCTAssertEqual(kinds(snapshot), [.pinned])
     }
 
     func testARequestAloneIsNotNothing() {
@@ -666,8 +737,11 @@ private extension AirListModelTests {
                         isPinned: pinned)
     }
 
-    func saved() -> AirEntry {
-        return entry("saved", title: "Saved", kind: .saved, reach: .local, activity: 1)
+    /// Saved Messages, pinned at the top unless the person unpinned it (wave 1, 30.11.2026).
+    func saved(pinned: Bool = true) -> AirEntry {
+        var saved = entry("saved", title: "Saved", kind: .saved, reach: .local, activity: 1)
+        saved.pinOrder = pinned ? 0 : nil
+        return saved
     }
 
     func descendants(of view: UIView) -> [UIView] {

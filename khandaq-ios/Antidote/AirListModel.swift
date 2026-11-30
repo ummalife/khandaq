@@ -406,6 +406,10 @@ struct AirEntry: Equatable {
     let tone: Int
     /// KHANDAQ (0.2.57): Khandaq Community, which stands above the other conversations.
     var isPinned = false
+    /// KHANDAQ (wave 1, 30.11.2026): the place among the pinned at the top of the list (ChatPinsStore): 0 for Saved
+    /// Messages, then the chats the person pinned, the one pinned last first; nil when not pinned. Khandaq Community,
+    /// pinned by the app (isPinned), has none and stands last of them.
+    var pinOrder: Int?
 
     /// KHANDAQ (0.2.60): Khandaq Community, the one group pinned, whose tile is the logo of the app.
     var isCommunity: Bool {
@@ -413,11 +417,11 @@ struct AirEntry: Equatable {
     }
 
     var section: AirSectionKind {
+        if isPinned || pinOrder != nil {
+            return .pinned
+        }
         if kind == .saved {
             return .saved
-        }
-        if isPinned {
-            return .pinned
         }
         return reach.isLive ? .live : .away
     }
@@ -467,21 +471,23 @@ struct AirMessageHit: Equatable {
 enum AirSectionKind: Equatable {
     case requests
     /// KHANDAQ (0.2.57, owner 2026-11-16): Khandaq Community, at the top of the conversations wherever it is
-    /// in the list (the filter or the query keeps it) and online or not, as Saved Messages is on the iPad.
+    /// in the list (the filter or the query keeps it) and online or not. KHANDAQ (wave 1, 30.11.2026): with Saved
+    /// Messages above it and the chats the person pinned between them, at the top of the list, above the requests.
     case pinned
     case live
     case away
+    /// Saved Messages, once the person unpinned it.
     case saved
     case messages
 
-    /// Request cards carry their own label, and the pinned row stands alone; every other section has a
+    /// Request cards carry their own label, and the pinned rows stand alone; every other section has a
     /// heading with its count.
     var hasHeading: Bool {
         return self != .requests && self != .pinned
     }
 
     /// The order sections stand in, top to bottom.
-    static let order: [AirSectionKind] = [.requests, .pinned, .live, .away, .saved, .messages]
+    static let order: [AirSectionKind] = [.pinned, .requests, .live, .away, .saved, .messages]
 }
 
 enum AirItem: Equatable {
@@ -577,6 +583,12 @@ enum AirListBuilder {
 
         var sections: [AirSnapshot.Section] = []
 
+        // KHANDAQ (wave 1, 30.11.2026): the pinned stand first, above the requests (ChatPinsStore).
+        let pinned = visible.filter { $0.section == .pinned }.sorted(by: pinnedOrder)
+        if !pinned.isEmpty {
+            sections.append(AirSnapshot.Section(kind: .pinned, items: pinned.map { .entry($0) }))
+        }
+
         if !searching && (filter == .all || filter == .requests) && !requests.isEmpty {
             let newestFirst = requests.sorted { first, second in
                 if first.date != second.date {
@@ -587,7 +599,7 @@ enum AirListBuilder {
             sections.append(AirSnapshot.Section(kind: .requests, items: newestFirst.map { .request($0) }))
         }
 
-        for kind in [AirSectionKind.pinned, .live, .away, .saved] {
+        for kind in [AirSectionKind.live, .away, .saved] {
             let items = visible.filter { $0.section == kind }.sorted(by: rowOrder)
             if !items.isEmpty {
                 sections.append(AirSnapshot.Section(kind: kind, items: items.map { .entry($0) }))
@@ -614,6 +626,17 @@ enum AirListBuilder {
             case .favorites:
                 return entry.isFavorite || entry.kind == .saved
         }
+    }
+
+    /// KHANDAQ (wave 1, 30.11.2026): the pinned by their place (Saved Messages, then the one pinned last first), then
+    /// Khandaq Community, which has none; rows of one place as rowOrder.
+    static func pinnedOrder(_ first: AirEntry, _ second: AirEntry) -> Bool {
+        let firstPlace = first.pinOrder ?? Int.max
+        let secondPlace = second.pinOrder ?? Int.max
+        if firstPlace != secondPlace {
+            return firstPlace < secondPlace
+        }
+        return rowOrder(first, second)
     }
 
     /// Latest activity first; contacts without a conversation (no activity) last, by name.

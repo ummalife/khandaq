@@ -931,6 +931,8 @@
 "air_path_relay" = "خادم وسيط";
 "air_pin_jump_hint" = "يعرض الرسالة المثبّتة في المحادثة";
 "air_pin_remove" = "إلغاء التثبيت";
+"air_pin_limit" = "يمكن تثبيت %d محادثات كحد أقصى";
+"air_pinned_a11y" = "مثبّتة";
 "air_presence_away_days" = "غير متصل منذ %d يوم";
 "air_presence_away_hours" = "غير متصل منذ %d ساعة";
 "air_presence_away_just_now" = "غير متصل منذ أقل من دقيقة";

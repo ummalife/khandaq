@@ -19,6 +19,8 @@ final class AirRowCell: UITableViewCell {
     private let previewLabel = UILabel()
     private let transitFlag = AirTransitFlag()
     private let unreadBadge = AirCountBadge()
+    /// KHANDAQ (wave 1, 30.11.2026): the pin of a row pinned at the top of the list (ChatPinsStore).
+    private let pinIcon = UIImageView(image: AirIcon.image("pin"))
     private let top = UIStackView()
     private let last = UIStackView()
     private let spacer = UIView()
@@ -66,7 +68,14 @@ final class AirRowCell: UITableViewCell {
         top.addArrangedSubview(nameLabel)
         top.addArrangedSubview(reachView)
 
-        let flags = UIStackView(arrangedSubviews: [transitFlag, unreadBadge])
+        pinIcon.tintColor = KQColor.ink2
+        pinIcon.contentMode = .scaleAspectFit
+        pinIcon.isHidden = true
+        pinIcon.snp.makeConstraints {
+            $0.size.equalTo(KQSize.iconSmall)
+        }
+
+        let flags = UIStackView(arrangedSubviews: [pinIcon, transitFlag, unreadBadge])
         flags.axis = .horizontal
         flags.alignment = .center
         flags.spacing = KQSpace.x6
@@ -177,6 +186,7 @@ final class AirRowCell: UITableViewCell {
         previewLabel.text = entry.preview
         previewLabel.textColor = entry.previewStyle == .hint ? KQColor.ink3 : KQColor.ink2
 
+        pinIcon.isHidden = entry.pinOrder == nil
         transitFlag.configure(count: entry.transitCount)
         unreadBadge.apply(.unread)
         unreadBadge.setCount(entry.unreadCount, animated: false)
@@ -251,6 +261,9 @@ final class AirRowCell: UITableViewCell {
 
     private static func accessibilityText(for entry: AirEntry, reach: String) -> String {
         var parts = [entry.title]
+        if entry.pinOrder != nil {
+            parts.append(String(localized: "air_pinned_a11y"))
+        }
         if !reach.isEmpty {
             parts.append(reach)
         }

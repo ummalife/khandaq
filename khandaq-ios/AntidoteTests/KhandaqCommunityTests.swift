@@ -390,8 +390,8 @@ class KhandaqCommunityTests: XCTestCase {
     }
 
     /// The iPad list: Saved Messages is pinned to the top of every tab it is in, and Khandaq Community right
-    /// below it, or first without it, the same way, joined by itself or by hand; once left, its chat is gone and
-    /// so is its row.
+    /// below it (below the chats the person pinned, ChatPinsStoreTests), or first without it, the same way, joined
+    /// by itself or by hand; once left, its chat is gone and so is its row.
     func testOnTheIPadKhandaqCommunityComesRightAfterSavedMessages() throws {
         let direct = try appClass("OCTChat", as: OCTChat.Type.self).init()
         direct.uniqueIdentifier = "direct"

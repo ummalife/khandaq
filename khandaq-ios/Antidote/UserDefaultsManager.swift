@@ -35,6 +35,12 @@ struct ChatFavoritesStore {
         return (chat.isGroup ? "group:" : "chat:") + chat.uniqueIdentifier
     }
 
+    /// KHANDAQ (wave 1, 30.11.2026): the keys `favoriteKey` gives a chat with this unique identifier, a group or not,
+    /// for a chat that is gone and can no longer say which it was.
+    static func possibleKeys(forChatIdentifier identifier: String) -> [String] {
+        return ["chat:" + identifier, "group:" + identifier]
+    }
+
     static func isFavorite(chat: OCTChat) -> Bool {
         return userDefaults.favoriteChatKeys.contains(favoriteKey(for: chat))
     }
@@ -54,6 +60,102 @@ struct ChatFavoritesStore {
         }
         userDefaults.favoriteChatKeys = keys
         return nowFavorite
+    }
+}
+
+/// KHANDAQ (wave 1, 30.11.2026): the chats pinned at the top of the list, as in Telegram (owner: "Saved Messages can be
+/// pinned at the very top too, rather than at the end"). Saved Messages is pinned unless the person unpinned it
+/// (`savedUnpinned`); every other chat the person pins stands under it, the one pinned last first (`pinnedChatKeys`, the
+/// keys of the stars, ChatFavoritesStore), up to `limit` of them; Khandaq Community, pinned by the app, stands last of
+/// them and is neither pinned nor unpinned here. Kept on this device, as the stars are.
+struct ChatPinsStore {
+    /// How many chats the person may pin, Saved Messages and Khandaq Community not counted.
+    static let limit = 5
+
+    /// What the toast says when a chat over the limit is not pinned.
+    static var limitText: String {
+        return String(localized: "air_pin_limit", limit)
+    }
+
+    /// The pins as stored at one moment, read once for a whole list.
+    struct Pins: Equatable {
+        /// The keys of the chats the person pinned, the one pinned last first.
+        var keys: [String]
+        var savedUnpinned: Bool
+
+        /// The place of `chat` among the pinned, from the top: 0 for Saved Messages, then the chats the person
+        /// pinned; nil for a chat that is not pinned, and for Khandaq Community, which the app pins below them.
+        func order(of chat: OCTChat) -> Int? {
+            if chat.isSavedMessages {
+                return savedUnpinned ? nil : 0
+            }
+            guard !KhandaqCommunity.isCommunity(chat) else {
+                return nil
+            }
+            return keys.firstIndex(of: ChatFavoritesStore.favoriteKey(for: chat)).map { $0 + 1 }
+        }
+    }
+
+    enum Change: Equatable {
+        case pinned
+        case unpinned
+        /// Not pinned: `limit` chats are pinned already.
+        case limitReached
+    }
+
+    private static let userDefaults = UserDefaultsManager()
+
+    static var current: Pins {
+        return Pins(keys: userDefaults.pinnedChatKeys, savedUnpinned: userDefaults.savedUnpinned)
+    }
+
+    static func isPinned(chat: OCTChat) -> Bool {
+        return current.order(of: chat) != nil
+    }
+
+    /// Khandaq Community is pinned by the app: its row offers neither Pin nor Unpin.
+    static func canToggle(chat: OCTChat) -> Bool {
+        return !KhandaqCommunity.isCommunity(chat)
+    }
+
+    /// Pins `chat` above the chats pinned before it, or unpins it. Only the pinned chats among `liveChatKeys` (the
+    /// keys of the chats of this profile; those of another profile stay stored) count against the limit.
+    @discardableResult
+    static func toggle(chat: OCTChat, liveChatKeys: Set<String>) -> Change {
+        if chat.isSavedMessages {
+            let pinning = userDefaults.savedUnpinned
+            userDefaults.savedUnpinned = !pinning
+            return pinning ? .pinned : .unpinned
+        }
+        guard canToggle(chat: chat) else {
+            return .unpinned
+        }
+        let key = ChatFavoritesStore.favoriteKey(for: chat)
+        var keys = userDefaults.pinnedChatKeys
+        if let index = keys.firstIndex(of: key) {
+            keys.remove(at: index)
+            userDefaults.pinnedChatKeys = keys
+            return .unpinned
+        }
+        guard keys.filter({ liveChatKeys.contains($0) }).count < limit else {
+            return .limitReached
+        }
+        keys.insert(key, at: 0)
+        userDefaults.pinnedChatKeys = keys
+        return .pinned
+    }
+
+    /// Forgets the pins of the chats with these unique identifiers: they were deleted.
+    static func forgetChats(withIdentifiers identifiers: Set<String>) {
+        guard !identifiers.isEmpty else {
+            return
+        }
+        let gone = Set(identifiers.flatMap { ChatFavoritesStore.possibleKeys(forChatIdentifier: $0) })
+        let keys = userDefaults.pinnedChatKeys
+        let kept = keys.filter { !gone.contains($0) }
+        if kept.count != keys.count {
+            userDefaults.pinnedChatKeys = kept
+        }
     }
 }
 
@@ -260,6 +362,27 @@ class UserDefaultsManager {
         }
     }
 
+    /// KHANDAQ (wave 1, 30.11.2026): the keys of the chats the person pinned, the one pinned last first (ChatPinsStore).
+    var pinnedChatKeys: [String] {
+        get {
+            return stringArrayForKey(Keys.PinnedChatKeys) ?? []
+        }
+        set {
+            setObject(newValue as AnyObject?, forKey: Keys.PinnedChatKeys)
+        }
+    }
+
+    /// KHANDAQ (wave 1, 30.11.2026): the person unpinned Saved Messages, which stands at the bottom of the list then
+    /// (ChatPinsStore); pinned while it was never set.
+    var savedUnpinned: Bool {
+        get {
+            return boolForKey(Keys.SavedUnpinned, defaultValue: false)
+        }
+        set {
+            setBool(newValue, forKey: Keys.SavedUnpinned)
+        }
+    }
+
     enum AutodownloadImages: String {
         case Never
         case UsingWiFi
@@ -336,6 +459,8 @@ private extension UserDefaultsManager {
         static let ThemePreference = "user-info/theme-preference"
         static let ChatListFilterTab = "user-info/chat-list-filter-tab"
         static let FavoriteChatKeys = "user-info/favorite-chat-keys"
+        static let PinnedChatKeys = "user-info/pinned-chat-keys"
+        static let SavedUnpinned = "user-info/saved-unpinned"
         static let LoggedOutByUser = "user-info/logged-out-by-user"
     }
 

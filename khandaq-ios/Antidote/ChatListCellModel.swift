@@ -23,4 +23,6 @@ class ChatListCellModel: BaseCellModel {
     // KHANDAQ (#iOS favorite-marker): the chat is in the user's Favorites (ChatFavoritesStore) — the row
     // shows a small star so it's visible without opening the «Избранные» filter tab.
     var isFavorite: Bool = false
+    /// KHANDAQ (wave 1, 30.11.2026): the chat is pinned at the top of the list (ChatPinsStore): the row shows a pin.
+    var isPinned: Bool = false
 }

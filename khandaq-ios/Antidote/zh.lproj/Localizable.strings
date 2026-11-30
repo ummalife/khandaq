@@ -931,6 +931,8 @@
 "air_path_relay" = "中继";
 "air_pin_jump_hint" = "在聊天中显示置顶消息";
 "air_pin_remove" = "取消置顶";
+"air_pin_limit" = "最多可置顶 %d 个聊天";
+"air_pinned_a11y" = "已置顶";
 "air_presence_away_days" = "已离线 %d 天";
 "air_presence_away_hours" = "已离线 %d 小时";
 "air_presence_away_just_now" = "刚刚离线";

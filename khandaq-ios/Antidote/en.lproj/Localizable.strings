@@ -942,6 +942,8 @@
 "air_path_relay" = "relay";
 "air_pin_jump_hint" = "Shows the pinned message in the conversation";
 "air_pin_remove" = "Unpin";
+"air_pin_limit" = "You can pin up to %d chats";
+"air_pinned_a11y" = "Pinned";
 "air_presence_away_days" = "offline for %d days";
 "air_presence_away_hours" = "offline for %d hours";
 "air_presence_away_just_now" = "offline for under a minute";

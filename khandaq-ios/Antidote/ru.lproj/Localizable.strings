@@ -944,6 +944,8 @@
 "air_path_relay" = "ретранслятор";
 "air_pin_jump_hint" = "Показывает закреплённое сообщение в переписке";
 "air_pin_remove" = "Открепить";
+"air_pin_limit" = "Можно закрепить не больше %d чатов";
+"air_pinned_a11y" = "Закреплён";
 "air_presence_away_days" = "не в сети %d дня";
 "air_presence_away_hours" = "не в сети %d часа";
 "air_presence_away_just_now" = "не в сети меньше минуты";

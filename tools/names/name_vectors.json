@@ -1,0 +1,2335 @@
+{
+ "contract_version": 1,
+ "unicode_version": "15.1.0",
+ "limits": {
+  "max_code_points": 64,
+  "max_utf8_bytes": 128,
+  "max_marks_per_letter": 4
+ },
+ "fallback_public_key": "ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789",
+ "fallback_role_in_cases": "member",
+ "how_to_read": {
+  "input / input_hex / input_utf16": "a string; raw Tox bytes (only 'incoming' applies); or UTF-16 code units of a string JSON cannot carry (a lone surrogate)",
+  "own": "validate_own_name(input, 'display'); 'normalized' is what is sent to Tox",
+  "username": "validate_own_name(input, 'username') where given",
+  "incoming.name": "sanitize_incoming_name(input); '' means the fallback label is shown",
+  "incoming.handle": "mention_handle(incoming.name, fallback_public_key)",
+  "messages": "inserted values are wrapped in U+2068 ... U+2069 (bidi isolation)"
+ },
+ "cases": [
+  {
+   "id": "latin-one-word",
+   "input": "John",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "John"
+   },
+   "username": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "John"
+   },
+   "incoming": {
+    "name": "John",
+    "fallback": false,
+    "handle": "John"
+   }
+  },
+  {
+   "id": "latin-two-words",
+   "input": "John Smith",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "John Smith"
+   },
+   "username": {
+    "valid": false,
+    "code": "username_space",
+    "params": {},
+    "message_ru": "В имени пользователя не должно быть пробелов.",
+    "message_en": "A username cannot contain spaces."
+   },
+   "incoming": {
+    "name": "John Smith",
+    "fallback": false,
+    "handle": "John_Smith"
+   }
+  },
+  {
+   "id": "cyrillic",
+   "input": "Иса Дагестани",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "Иса Дагестани"
+   },
+   "incoming": {
+    "name": "Иса Дагестани",
+    "fallback": false,
+    "handle": "Иса_Дагестани"
+   }
+  },
+  {
+   "id": "cyrillic-yo",
+   "input": "Алёна",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "Алёна"
+   },
+   "incoming": {
+    "name": "Алёна",
+    "fallback": false
+   }
+  },
+  {
+   "id": "cyrillic-nfd-yo",
+   "input": "Алёна",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "Алёна"
+   },
+   "incoming": {
+    "name": "Алёна",
+    "fallback": false
+   },
+   "note": "NFD input is stored as NFC"
+  },
+  {
+   "id": "arabic",
+   "input": "محمد علي",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "محمد علي"
+   },
+   "incoming": {
+    "name": "محمد علي",
+    "fallback": false,
+    "handle": "محمد_علي"
+   }
+  },
+  {
+   "id": "arabic-harakat",
+   "input": "مُحَمَّد",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "مُحَمَّد"
+   },
+   "incoming": {
+    "name": "مُحَمَّد",
+    "fallback": false
+   },
+   "note": "vowel marks after letters are allowed; NFC reorders shadda/fatha"
+  },
+  {
+   "id": "persian",
+   "input": "زهرا",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "زهرا"
+   },
+   "incoming": {
+    "name": "زهرا",
+    "fallback": false
+   }
+  },
+  {
+   "id": "hindi",
+   "input": "अमित शर्मा",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "अमित शर्मा"
+   },
+   "incoming": {
+    "name": "अमित शर्मा",
+    "fallback": false
+   },
+   "note": "virama and vowel signs are marks after letters"
+  },
+  {
+   "id": "tamil",
+   "input": "முருகன்",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "முருகன்"
+   },
+   "incoming": {
+    "name": "முருகன்",
+    "fallback": false
+   }
+  },
+  {
+   "id": "chinese",
+   "input": "王小明",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "王小明"
+   },
+   "username": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "王小明"
+   },
+   "incoming": {
+    "name": "王小明",
+    "fallback": false
+   }
+  },
+  {
+   "id": "japanese-two-words",
+   "input": "佐々木 さくら",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "佐々木 さくら"
+   },
+   "incoming": {
+    "name": "佐々木 さくら",
+    "fallback": false
+   },
+   "note": "々 is Han"
+  },
+  {
+   "id": "japanese-one-word-han-hiragana",
+   "input": "田中さくら",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "田中さくら"
+   },
+   "incoming": {
+    "name": "田中さくら",
+    "fallback": false
+   },
+   "note": "Han+Hiragana is one allowed set"
+  },
+  {
+   "id": "katakana-long-vowel",
+   "input": "ジョージ",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "ジョージ"
+   },
+   "incoming": {
+    "name": "ジョージ",
+    "fallback": false
+   },
+   "note": "ー is Common, allowed inside a word"
+  },
+  {
+   "id": "korean",
+   "input": "김민준",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "김민준"
+   },
+   "incoming": {
+    "name": "김민준",
+    "fallback": false
+   }
+  },
+  {
+   "id": "thai",
+   "input": "สมชาย ใจดี",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "สมชาย ใจดี"
+   },
+   "incoming": {
+    "name": "สมชาย ใจดี",
+    "fallback": false
+   }
+  },
+  {
+   "id": "thai-sara-am",
+   "input": "น้ำผึ้ง",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "น้ำผึ้ง"
+   },
+   "incoming": {
+    "name": "น้ำผึ้ง",
+    "fallback": false
+   },
+   "note": "U+0E33 is <compat> but an ordinary Thai letter: not folded"
+  },
+  {
+   "id": "turkish-dotted-capital-i",
+   "input": "İsmail Şahin",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "İsmail Şahin"
+   },
+   "incoming": {
+    "name": "İsmail Şahin",
+    "fallback": false
+   }
+  },
+  {
+   "id": "turkish-dotless-i",
+   "input": "Işık",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "Işık"
+   },
+   "incoming": {
+    "name": "Işık",
+    "fallback": false
+   }
+  },
+  {
+   "id": "turkish-decomposed-i",
+   "input": "İsmail",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "İsmail"
+   },
+   "incoming": {
+    "name": "İsmail",
+    "fallback": false
+   },
+   "note": "I + U+0307 composes to U+0130"
+  },
+  {
+   "id": "greek",
+   "input": "Νίκος",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "Νίκος"
+   },
+   "incoming": {
+    "name": "Νίκος",
+    "fallback": false
+   }
+  },
+  {
+   "id": "hebrew-niqqud",
+   "input": "דָּוִד",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "דָּוִד"
+   },
+   "incoming": {
+    "name": "דָּוִד",
+    "fallback": false
+   }
+  },
+  {
+   "id": "georgian",
+   "input": "გიორგი",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "გიორგი"
+   },
+   "incoming": {
+    "name": "გიორგი",
+    "fallback": false
+   }
+  },
+  {
+   "id": "armenian",
+   "input": "Արամ",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "Արամ"
+   },
+   "incoming": {
+    "name": "Արամ",
+    "fallback": false
+   }
+  },
+  {
+   "id": "vietnamese",
+   "input": "Nguyễn Văn An",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "Nguyễn Văn An"
+   },
+   "incoming": {
+    "name": "Nguyễn Văn An",
+    "fallback": false
+   }
+  },
+  {
+   "id": "german",
+   "input": "Jürgen Groß",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "Jürgen Groß"
+   },
+   "incoming": {
+    "name": "Jürgen Groß",
+    "fallback": false
+   }
+  },
+  {
+   "id": "tibetan-stack",
+   "input": "བསྒྲུབས",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "བསྒྲུབས"
+   },
+   "incoming": {
+    "name": "བསྒྲུབས",
+    "fallback": false
+   },
+   "note": "three marks on one letter fit the limit of four"
+  },
+  {
+   "id": "kelvin-sign-nfc",
+   "input": "Kate",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "Kate"
+   },
+   "incoming": {
+    "name": "Kate",
+    "fallback": false
+   },
+   "note": "U+212A is a canonical singleton: NFC gives K"
+  },
+  {
+   "id": "two-scripts-two-words",
+   "input": "Иса Smith",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "Иса Smith"
+   },
+   "incoming": {
+    "name": "Иса Smith",
+    "fallback": false
+   },
+   "note": "each word has its own script"
+  },
+  {
+   "id": "korean-han-hangul-word",
+   "input": "金민준",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "金민준"
+   },
+   "incoming": {
+    "name": "金민준",
+    "fallback": false
+   },
+   "note": "Han+Hangul is one allowed set"
+  },
+  {
+   "id": "whole-script-confusable",
+   "input": "асе",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "асе"
+   },
+   "incoming": {
+    "name": "асе",
+    "fallback": false
+   },
+   "note": "all Cyrillic, looks like Latin 'ace': passes; only a confusables table would catch it"
+  },
+  {
+   "id": "modifier-letter-apostrophe",
+   "input": "Oʼbrien",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "Oʼbrien"
+   },
+   "incoming": {
+    "name": "Oʼbrien",
+    "fallback": false
+   },
+   "note": "U+02BC is a letter (Lm, Common): passes and works as an apostrophe"
+  },
+  {
+   "id": "trim-spaces",
+   "input": "  Иса  ",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "Иса"
+   },
+   "incoming": {
+    "name": "Иса",
+    "fallback": false
+   }
+  },
+  {
+   "id": "trim-other-whitespace",
+   "input": "\t\u00a0Иса\u3000\n",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "Иса"
+   },
+   "incoming": {
+    "name": "Иса",
+    "fallback": false
+   },
+   "note": "edges are trimmed silently"
+  },
+  {
+   "id": "single-letter",
+   "input": "A",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "A"
+   },
+   "incoming": {
+    "name": "A",
+    "fallback": false
+   }
+  },
+  {
+   "id": "latin-64",
+   "input": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+   },
+   "incoming": {
+    "name": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "fallback": false
+   },
+   "note": "exactly MAX_CODE_POINTS"
+  },
+  {
+   "id": "latin-65",
+   "input": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "own": {
+    "valid": false,
+    "code": "too_long",
+    "params": {
+     "remove": 1
+    },
+    "message_ru": "Имя слишком длинное. Сократите его на 1 зн.",
+    "message_en": "The name is too long. Shorten it by 1 character(s)."
+   },
+   "incoming": {
+    "name": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "fallback": false
+   }
+  },
+  {
+   "id": "cyrillic-64-is-128-bytes",
+   "input": "ЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯ",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "ЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯ"
+   },
+   "incoming": {
+    "name": "ЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯ",
+    "fallback": false
+   },
+   "note": "64 code points = 128 bytes"
+  },
+  {
+   "id": "devanagari-43-is-129-bytes",
+   "input": "ककककककककककककककककककककककककककककककककककककककककककक",
+   "own": {
+    "valid": false,
+    "code": "too_long",
+    "params": {
+     "remove": 1
+    },
+    "message_ru": "Имя слишком длинное. Сократите его на 1 зн.",
+    "message_en": "The name is too long. Shorten it by 1 character(s)."
+   },
+   "incoming": {
+    "name": "कककककककककककककककककककककककककककककककककककककककककक",
+    "fallback": false
+   },
+   "note": "the byte limit binds before the code point limit"
+  },
+  {
+   "id": "han-42",
+   "input": "王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王"
+   },
+   "incoming": {
+    "name": "王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王",
+    "fallback": false
+   }
+  },
+  {
+   "id": "han-43",
+   "input": "王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王",
+   "own": {
+    "valid": false,
+    "code": "too_long",
+    "params": {
+     "remove": 1
+    },
+    "message_ru": "Имя слишком длинное. Сократите его на 1 зн.",
+    "message_en": "The name is too long. Shorten it by 1 character(s)."
+   },
+   "incoming": {
+    "name": "王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王王",
+    "fallback": false
+   }
+  },
+  {
+   "id": "cut-leaves-no-common-only-word",
+   "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa ーカ",
+   "own": {
+    "valid": false,
+    "code": "too_long",
+    "params": {
+     "remove": 1
+    },
+    "message_ru": "Имя слишком длинное. Сократите его на 1 зн.",
+    "message_en": "The name is too long. Shorten it by 1 character(s)."
+   },
+   "incoming": {
+    "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "fallback": false
+   },
+   "note": "the cut would leave the word 'ー', which has no letter of a real script"
+  },
+  {
+   "id": "cut-keeps-mark-with-letter",
+   "input": "aq́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́",
+   "own": {
+    "valid": false,
+    "code": "too_long",
+    "params": {
+     "remove": 17
+    },
+    "message_ru": "Имя слишком длинное. Сократите его на 17 зн.",
+    "message_en": "The name is too long. Shorten it by 17 character(s)."
+   },
+   "incoming": {
+    "name": "aq́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́q́",
+    "fallback": false
+   },
+   "note": "a cut never leaves a letter without its mark"
+  },
+  {
+   "id": "empty",
+   "input": "",
+   "own": {
+    "valid": false,
+    "code": "empty",
+    "params": {},
+    "message_ru": "Введите имя.",
+    "message_en": "Enter a name."
+   },
+   "username": {
+    "valid": false,
+    "code": "empty",
+    "params": {},
+    "message_ru": "Введите имя.",
+    "message_en": "Enter a name."
+   },
+   "incoming": {
+    "name": "",
+    "fallback": true,
+    "display_en": "Member #456789",
+    "display_ru": "Участник #456789",
+    "handle": "uABCDEF01"
+   }
+  },
+  {
+   "id": "only-spaces",
+   "input": "   ",
+   "own": {
+    "valid": false,
+    "code": "empty",
+    "params": {},
+    "message_ru": "Введите имя.",
+    "message_en": "Enter a name."
+   },
+   "incoming": {
+    "name": "",
+    "fallback": true,
+    "display_en": "Member #456789",
+    "display_ru": "Участник #456789"
+   }
+  },
+  {
+   "id": "digits-suffix",
+   "input": "Иса2000",
+   "own": {
+    "valid": false,
+    "code": "digit",
+    "params": {
+     "char": "2"
+    },
+    "message_ru": "Цифры в имени запрещены: «\u20682\u2069». Оставьте только буквы.",
+    "message_en": "Digits are not allowed in a name: “\u20682\u2069”. Use letters only."
+   },
+   "username": {
+    "valid": false,
+    "code": "digit",
+    "params": {
+     "char": "2"
+    },
+    "message_ru": "Цифры в имени запрещены: «\u20682\u2069». Оставьте только буквы.",
+    "message_en": "Digits are not allowed in a name: “\u20682\u2069”. Use letters only."
+   },
+   "incoming": {
+    "name": "Иса",
+    "fallback": false
+   }
+  },
+  {
+   "id": "digits-only",
+   "input": "12345",
+   "own": {
+    "valid": false,
+    "code": "digit",
+    "params": {
+     "char": "1"
+    },
+    "message_ru": "Цифры в имени запрещены: «\u20681\u2069». Оставьте только буквы.",
+    "message_en": "Digits are not allowed in a name: “\u20681\u2069”. Use letters only."
+   },
+   "incoming": {
+    "name": "",
+    "fallback": true,
+    "display_en": "Member #456789",
+    "display_ru": "Участник #456789"
+   }
+  },
+  {
+   "id": "digits-inside",
+   "input": "R2D2",
+   "own": {
+    "valid": false,
+    "code": "digit",
+    "params": {
+     "char": "2"
+    },
+    "message_ru": "Цифры в имени запрещены: «\u20682\u2069». Оставьте только буквы.",
+    "message_en": "Digits are not allowed in a name: “\u20682\u2069”. Use letters only."
+   },
+   "incoming": {
+    "name": "R D",
+    "fallback": false
+   },
+   "note": "a removed character separates words"
+  },
+  {
+   "id": "arabic-indic-digit",
+   "input": "علي٣",
+   "own": {
+    "valid": false,
+    "code": "digit",
+    "params": {
+     "char": "٣"
+    },
+    "message_ru": "Цифры в имени запрещены: «\u2068٣\u2069». Оставьте только буквы.",
+    "message_en": "Digits are not allowed in a name: “\u2068٣\u2069”. Use letters only."
+   },
+   "incoming": {
+    "name": "علي",
+    "fallback": false
+   }
+  },
+  {
+   "id": "superscript-digit",
+   "input": "Иса²",
+   "own": {
+    "valid": false,
+    "code": "digit",
+    "params": {
+     "char": "²"
+    },
+    "message_ru": "Цифры в имени запрещены: «\u2068²\u2069». Оставьте только буквы.",
+    "message_en": "Digits are not allowed in a name: “\u2068²\u2069”. Use letters only."
+   },
+   "incoming": {
+    "name": "Иса",
+    "fallback": false
+   }
+  },
+  {
+   "id": "fullwidth-digit",
+   "input": "Иса１",
+   "own": {
+    "valid": false,
+    "code": "digit",
+    "params": {
+     "char": "１"
+    },
+    "message_ru": "Цифры в имени запрещены: «\u2068１\u2069». Оставьте только буквы.",
+    "message_en": "Digits are not allowed in a name: “\u2068１\u2069”. Use letters only."
+   },
+   "incoming": {
+    "name": "Иса",
+    "fallback": false
+   }
+  },
+  {
+   "id": "roman-numeral",
+   "input": "Ⅸ",
+   "own": {
+    "valid": false,
+    "code": "digit",
+    "params": {
+     "char": "Ⅸ"
+    },
+    "message_ru": "Цифры в имени запрещены: «\u2068Ⅸ\u2069». Оставьте только буквы.",
+    "message_en": "Digits are not allowed in a name: “\u2068Ⅸ\u2069”. Use letters only."
+   },
+   "incoming": {
+    "name": "",
+    "fallback": true,
+    "display_en": "Member #456789",
+    "display_ru": "Участник #456789"
+   }
+  },
+  {
+   "id": "emoji-after-word",
+   "input": "Иса 🌙",
+   "own": {
+    "valid": false,
+    "code": "emoji",
+    "params": {},
+    "message_ru": "Эмодзи в имени запрещены. Уберите их.",
+    "message_en": "Emoji are not allowed in a name. Remove them."
+   },
+   "incoming": {
+    "name": "Иса",
+    "fallback": false
+   }
+  },
+  {
+   "id": "emoji-zwj-family",
+   "input": "👨\u200d👩\u200d👧",
+   "own": {
+    "valid": false,
+    "code": "emoji",
+    "params": {},
+    "message_ru": "Эмодзи в имени запрещены. Уберите их.",
+    "message_en": "Emoji are not allowed in a name. Remove them."
+   },
+   "incoming": {
+    "name": "",
+    "fallback": true,
+    "display_en": "Member #456789",
+    "display_ru": "Участник #456789"
+   }
+  },
+  {
+   "id": "emoji-heart-vs16",
+   "input": "Иса❤\ufe0f",
+   "own": {
+    "valid": false,
+    "code": "emoji",
+    "params": {},
+    "message_ru": "Эмодзи в имени запрещены. Уберите их.",
+    "message_en": "Emoji are not allowed in a name. Remove them."
+   },
+   "incoming": {
+    "name": "Иса",
+    "fallback": false
+   }
+  },
+  {
+   "id": "emoji-flag",
+   "input": "🇷🇺 Иван",
+   "own": {
+    "valid": false,
+    "code": "emoji",
+    "params": {},
+    "message_ru": "Эмодзи в имени запрещены. Уберите их.",
+    "message_en": "Emoji are not allowed in a name. Remove them."
+   },
+   "incoming": {
+    "name": "Иван",
+    "fallback": false
+   }
+  },
+  {
+   "id": "emoji-skin-tone",
+   "input": "Иса👍🏽",
+   "own": {
+    "valid": false,
+    "code": "emoji",
+    "params": {},
+    "message_ru": "Эмодзи в имени запрещены. Уберите их.",
+    "message_en": "Emoji are not allowed in a name. Remove them."
+   },
+   "incoming": {
+    "name": "Иса",
+    "fallback": false
+   }
+  },
+  {
+   "id": "script-tag",
+   "input": "<script>alert(1)</script>",
+   "own": {
+    "valid": false,
+    "code": "markup",
+    "params": {},
+    "message_ru": "HTML и код в имени запрещены. Оставьте только буквы.",
+    "message_en": "HTML and code are not allowed in a name. Use letters only."
+   },
+   "incoming": {
+    "name": "script alert script",
+    "fallback": false,
+    "handle": "script_alert_script"
+   }
+  },
+  {
+   "id": "img-onerror",
+   "input": "<img src=x onerror=alert(1)>",
+   "own": {
+    "valid": false,
+    "code": "markup",
+    "params": {},
+    "message_ru": "HTML и код в имени запрещены. Оставьте только буквы.",
+    "message_en": "HTML and code are not allowed in a name. Use letters only."
+   },
+   "incoming": {
+    "name": "img src x onerror alert",
+    "fallback": false
+   }
+  },
+  {
+   "id": "bold-tag",
+   "input": "<b>Иса</b>",
+   "own": {
+    "valid": false,
+    "code": "markup",
+    "params": {},
+    "message_ru": "HTML и код в имени запрещены. Оставьте только буквы.",
+    "message_en": "HTML and code are not allowed in a name. Use letters only."
+   },
+   "incoming": {
+    "name": "b Иса b",
+    "fallback": false
+   }
+  },
+  {
+   "id": "named-entity",
+   "input": "&lt;b&gt;Иса",
+   "own": {
+    "valid": false,
+    "code": "markup",
+    "params": {},
+    "message_ru": "HTML и код в имени запрещены. Оставьте только буквы.",
+    "message_en": "HTML and code are not allowed in a name. Use letters only."
+   },
+   "incoming": {
+    "name": "lt b gt Иса",
+    "fallback": false
+   }
+  },
+  {
+   "id": "numeric-entity",
+   "input": "&#60;script&#62;",
+   "own": {
+    "valid": false,
+    "code": "markup",
+    "params": {},
+    "message_ru": "HTML и код в имени запрещены. Оставьте только буквы.",
+    "message_en": "HTML and code are not allowed in a name. Use letters only."
+   },
+   "incoming": {
+    "name": "script",
+    "fallback": false
+   }
+  },
+  {
+   "id": "javascript-url",
+   "input": "javascript:alert(1)",
+   "own": {
+    "valid": false,
+    "code": "markup",
+    "params": {},
+    "message_ru": "HTML и код в имени запрещены. Оставьте только буквы.",
+    "message_en": "HTML and code are not allowed in a name. Use letters only."
+   },
+   "incoming": {
+    "name": "javascript alert",
+    "fallback": false
+   }
+  },
+  {
+   "id": "javascript-mixed-case-space",
+   "input": "JaVaScRiPt :alert",
+   "own": {
+    "valid": false,
+    "code": "markup",
+    "params": {},
+    "message_ru": "HTML и код в имени запрещены. Оставьте только буквы.",
+    "message_en": "HTML and code are not allowed in a name. Use letters only."
+   },
+   "incoming": {
+    "name": "JaVaScRiPt alert",
+    "fallback": false
+   }
+  },
+  {
+   "id": "attribute-breakout",
+   "input": "Иса\" onmouseover=\"x",
+   "own": {
+    "valid": false,
+    "code": "punctuation",
+    "params": {
+     "char": "\""
+    },
+    "message_ru": "Знаки препинания в имени запрещены: «\u2068\"\u2069». Оставьте только буквы и пробелы.",
+    "message_en": "Punctuation is not allowed in a name: “\u2068\"\u2069”. Use letters and spaces only."
+   },
+   "incoming": {
+    "name": "Иса onmouseover x",
+    "fallback": false
+   }
+  },
+  {
+   "id": "ampersand",
+   "input": "Tom & Jerry",
+   "own": {
+    "valid": false,
+    "code": "punctuation",
+    "params": {
+     "char": "&"
+    },
+    "message_ru": "Знаки препинания в имени запрещены: «\u2068&\u2069». Оставьте только буквы и пробелы.",
+    "message_en": "Punctuation is not allowed in a name: “\u2068&\u2069”. Use letters and spaces only."
+   },
+   "incoming": {
+    "name": "Tom Jerry",
+    "fallback": false
+   }
+  },
+  {
+   "id": "bidi-rlo",
+   "input": "Иса\u202eлиа",
+   "own": {
+    "valid": false,
+    "code": "invisible",
+    "params": {
+     "codepoint": "U+202E"
+    },
+    "message_ru": "В имени есть невидимые символы. Удалите их или наберите имя заново.",
+    "message_en": "The name contains invisible characters. Delete them or type the name again."
+   },
+   "incoming": {
+    "name": "Исалиа",
+    "fallback": false
+   }
+  },
+  {
+   "id": "bidi-rlo-reversed-name",
+   "input": "Admin\u202enimda",
+   "own": {
+    "valid": false,
+    "code": "invisible",
+    "params": {
+     "codepoint": "U+202E"
+    },
+    "message_ru": "В имени есть невидимые символы. Удалите их или наберите имя заново.",
+    "message_en": "The name contains invisible characters. Delete them or type the name again."
+   },
+   "incoming": {
+    "name": "Adminnimda",
+    "fallback": false
+   },
+   "note": "shown as 'Adminadmin' without cleaning"
+  },
+  {
+   "id": "bidi-isolate-around",
+   "input": "\u2066Иса\u2069",
+   "own": {
+    "valid": false,
+    "code": "invisible",
+    "params": {
+     "codepoint": "U+2066"
+    },
+    "message_ru": "В имени есть невидимые символы. Удалите их или наберите имя заново.",
+    "message_en": "The name contains invisible characters. Delete them or type the name again."
+   },
+   "incoming": {
+    "name": "Иса",
+    "fallback": false
+   }
+  },
+  {
+   "id": "bidi-lrm",
+   "input": "Иса\u200e",
+   "own": {
+    "valid": false,
+    "code": "invisible",
+    "params": {
+     "codepoint": "U+200E"
+    },
+    "message_ru": "В имени есть невидимые символы. Удалите их или наберите имя заново.",
+    "message_en": "The name contains invisible characters. Delete them or type the name again."
+   },
+   "incoming": {
+    "name": "Иса",
+    "fallback": false
+   }
+  },
+  {
+   "id": "zero-width-space",
+   "input": "И\u200bса",
+   "own": {
+    "valid": false,
+    "code": "invisible",
+    "params": {
+     "codepoint": "U+200B"
+    },
+    "message_ru": "В имени есть невидимые символы. Удалите их или наберите имя заново.",
+    "message_en": "The name contains invisible characters. Delete them or type the name again."
+   },
+   "incoming": {
+    "name": "Иса",
+    "fallback": false
+   },
+   "note": "two names that look alike become equal instead of different"
+  },
+  {
+   "id": "zero-width-joiner",
+   "input": "Иса\u200dАли",
+   "own": {
+    "valid": false,
+    "code": "invisible",
+    "params": {
+     "codepoint": "U+200D"
+    },
+    "message_ru": "В имени есть невидимые символы. Удалите их или наберите имя заново.",
+    "message_en": "The name contains invisible characters. Delete them or type the name again."
+   },
+   "incoming": {
+    "name": "ИсаАли",
+    "fallback": false
+   }
+  },
+  {
+   "id": "zwnj-persian",
+   "input": "علی\u200cرضا",
+   "own": {
+    "valid": false,
+    "code": "invisible",
+    "params": {
+     "codepoint": "U+200C"
+    },
+    "message_ru": "В имени есть невидимые символы. Удалите их или наберите имя заново.",
+    "message_en": "The name contains invisible characters. Delete them or type the name again."
+   },
+   "incoming": {
+    "name": "علیرضا",
+    "fallback": false
+   },
+   "note": "cost of the rule: Persian names written with ZWNJ must be typed without it"
+  },
+  {
+   "id": "zwj-sinhala-sri",
+   "input": "ශ්\u200dරී",
+   "own": {
+    "valid": false,
+    "code": "invisible",
+    "params": {
+     "codepoint": "U+200D"
+    },
+    "message_ru": "В имени есть невидимые символы. Удалите их или наберите имя заново.",
+    "message_en": "The name contains invisible characters. Delete them or type the name again."
+   },
+   "incoming": {
+    "name": "ශ්රී",
+    "fallback": false
+   },
+   "note": "cost of the rule: Sinhala 'Sri' loses its ZWJ (still readable)"
+  },
+  {
+   "id": "bom-first",
+   "input": "\ufeffИса",
+   "own": {
+    "valid": false,
+    "code": "invisible",
+    "params": {
+     "codepoint": "U+FEFF"
+    },
+    "message_ru": "В имени есть невидимые символы. Удалите их или наберите имя заново.",
+    "message_en": "The name contains invisible characters. Delete them or type the name again."
+   },
+   "incoming": {
+    "name": "Иса",
+    "fallback": false
+   },
+   "note": "U+FEFF is not White_Space: not trimmed"
+  },
+  {
+   "id": "soft-hyphen",
+   "input": "Иса\u00adДагестани",
+   "own": {
+    "valid": false,
+    "code": "invisible",
+    "params": {
+     "codepoint": "U+00AD"
+    },
+    "message_ru": "В имени есть невидимые символы. Удалите их или наберите имя заново.",
+    "message_en": "The name contains invisible characters. Delete them or type the name again."
+   },
+   "incoming": {
+    "name": "ИсаДагестани",
+    "fallback": false
+   }
+  },
+  {
+   "id": "word-joiner",
+   "input": "Иса\u2060",
+   "own": {
+    "valid": false,
+    "code": "invisible",
+    "params": {
+     "codepoint": "U+2060"
+    },
+    "message_ru": "В имени есть невидимые символы. Удалите их или наберите имя заново.",
+    "message_en": "The name contains invisible characters. Delete them or type the name again."
+   },
+   "incoming": {
+    "name": "Иса",
+    "fallback": false
+   }
+  },
+  {
+   "id": "mongolian-vowel-separator",
+   "input": "Иса\u180e",
+   "own": {
+    "valid": false,
+    "code": "invisible",
+    "params": {
+     "codepoint": "U+180E"
+    },
+    "message_ru": "В имени есть невидимые символы. Удалите их или наберите имя заново.",
+    "message_en": "The name contains invisible characters. Delete them or type the name again."
+   },
+   "incoming": {
+    "name": "Иса",
+    "fallback": false
+   }
+  },
+  {
+   "id": "hangul-filler-only",
+   "input": "\u3164",
+   "own": {
+    "valid": false,
+    "code": "invisible",
+    "params": {
+     "codepoint": "U+3164"
+    },
+    "message_ru": "В имени есть невидимые символы. Удалите их или наберите имя заново.",
+    "message_en": "The name contains invisible characters. Delete them or type the name again."
+   },
+   "incoming": {
+    "name": "",
+    "fallback": true,
+    "display_en": "Member #456789",
+    "display_ru": "Участник #456789"
+   },
+   "note": "the classic 'blank name' (a Lo letter that draws nothing)"
+  },
+  {
+   "id": "hangul-filler-tail",
+   "input": "Иса\u3164\u3164",
+   "own": {
+    "valid": false,
+    "code": "invisible",
+    "params": {
+     "codepoint": "U+3164"
+    },
+    "message_ru": "В имени есть невидимые символы. Удалите их или наберите имя заново.",
+    "message_en": "The name contains invisible characters. Delete them or type the name again."
+   },
+   "incoming": {
+    "name": "Иса",
+    "fallback": false
+   }
+  },
+  {
+   "id": "halfwidth-hangul-filler",
+   "input": "\uffa0",
+   "own": {
+    "valid": false,
+    "code": "invisible",
+    "params": {
+     "codepoint": "U+FFA0"
+    },
+    "message_ru": "В имени есть невидимые символы. Удалите их или наберите имя заново.",
+    "message_en": "The name contains invisible characters. Delete them or type the name again."
+   },
+   "incoming": {
+    "name": "",
+    "fallback": true,
+    "display_en": "Member #456789",
+    "display_ru": "Участник #456789"
+   }
+  },
+  {
+   "id": "braille-blank",
+   "input": "⠀",
+   "own": {
+    "valid": false,
+    "code": "symbol",
+    "params": {
+     "char": "⠀"
+    },
+    "message_ru": "Символы в имени запрещены: «\u2068⠀\u2069». Оставьте только буквы.",
+    "message_en": "Symbols are not allowed in a name: “\u2068⠀\u2069”. Use letters only."
+   },
+   "incoming": {
+    "name": "",
+    "fallback": true,
+    "display_en": "Member #456789",
+    "display_ru": "Участник #456789"
+   }
+  },
+  {
+   "id": "tag-characters",
+   "input": "Иса\udb40\udc41\udb40\udc42",
+   "own": {
+    "valid": false,
+    "code": "invisible",
+    "params": {
+     "codepoint": "U+E0041"
+    },
+    "message_ru": "В имени есть невидимые символы. Удалите их или наберите имя заново.",
+    "message_en": "The name contains invisible characters. Delete them or type the name again."
+   },
+   "incoming": {
+    "name": "Иса",
+    "fallback": false
+   }
+  },
+  {
+   "id": "variation-selector-on-letter",
+   "input": "A\ufe0f",
+   "own": {
+    "valid": false,
+    "code": "invisible",
+    "params": {
+     "codepoint": "U+FE0F"
+    },
+    "message_ru": "В имени есть невидимые символы. Удалите их или наберите имя заново.",
+    "message_en": "The name contains invisible characters. Delete them or type the name again."
+   },
+   "incoming": {
+    "name": "A",
+    "fallback": false
+   },
+   "note": "U+FE0F is a nonspacing mark; it must not pass as 'a mark after a letter'"
+  },
+  {
+   "id": "combining-grapheme-joiner",
+   "input": "q\u034f́",
+   "own": {
+    "valid": false,
+    "code": "invisible",
+    "params": {
+     "codepoint": "U+034F"
+    },
+    "message_ru": "В имени есть невидимые символы. Удалите их или наберите имя заново.",
+    "message_en": "The name contains invisible characters. Delete them or type the name again."
+   },
+   "incoming": {
+    "name": "q́",
+    "fallback": false
+   }
+  },
+  {
+   "id": "nbsp-between-words",
+   "input": "Иса\u00a0Дагестани",
+   "own": {
+    "valid": false,
+    "code": "space",
+    "params": {},
+    "message_ru": "Между словами можно ставить только обычный пробел — без табуляции и переносов строки.",
+    "message_en": "Separate words with a regular space only — no tabs or line breaks."
+   },
+   "incoming": {
+    "name": "Иса Дагестани",
+    "fallback": false
+   }
+  },
+  {
+   "id": "tab-between-words",
+   "input": "Иса\tДагестани",
+   "own": {
+    "valid": false,
+    "code": "space",
+    "params": {},
+    "message_ru": "Между словами можно ставить только обычный пробел — без табуляции и переносов строки.",
+    "message_en": "Separate words with a regular space only — no tabs or line breaks."
+   },
+   "incoming": {
+    "name": "Иса Дагестани",
+    "fallback": false
+   }
+  },
+  {
+   "id": "newline-between-words",
+   "input": "Иса\nДагестани",
+   "own": {
+    "valid": false,
+    "code": "space",
+    "params": {},
+    "message_ru": "Между словами можно ставить только обычный пробел — без табуляции и переносов строки.",
+    "message_en": "Separate words with a regular space only — no tabs or line breaks."
+   },
+   "incoming": {
+    "name": "Иса Дагестани",
+    "fallback": false
+   },
+   "note": "a line break would draw a second, fake line under the name"
+  },
+  {
+   "id": "crlf-fake-line",
+   "input": "Иса\r\nAdmin: hi",
+   "own": {
+    "valid": false,
+    "code": "space",
+    "params": {},
+    "message_ru": "Между словами можно ставить только обычный пробел — без табуляции и переносов строки.",
+    "message_en": "Separate words with a regular space only — no tabs or line breaks."
+   },
+   "incoming": {
+    "name": "Иса Admin hi",
+    "fallback": false
+   }
+  },
+  {
+   "id": "next-line-c1",
+   "input": "Иса\u0085Али",
+   "own": {
+    "valid": false,
+    "code": "space",
+    "params": {},
+    "message_ru": "Между словами можно ставить только обычный пробел — без табуляции и переносов строки.",
+    "message_en": "Separate words with a regular space only — no tabs or line breaks."
+   },
+   "incoming": {
+    "name": "Иса Али",
+    "fallback": false
+   },
+   "note": "U+0085 is a C1 control and White_Space"
+  },
+  {
+   "id": "line-separator",
+   "input": "Иса\u2028Али",
+   "own": {
+    "valid": false,
+    "code": "space",
+    "params": {},
+    "message_ru": "Между словами можно ставить только обычный пробел — без табуляции и переносов строки.",
+    "message_en": "Separate words with a regular space only — no tabs or line breaks."
+   },
+   "incoming": {
+    "name": "Иса Али",
+    "fallback": false
+   }
+  },
+  {
+   "id": "ideographic-space",
+   "input": "王\u3000小明",
+   "own": {
+    "valid": false,
+    "code": "space",
+    "params": {},
+    "message_ru": "Между словами можно ставить только обычный пробел — без табуляции и переносов строки.",
+    "message_en": "Separate words with a regular space only — no tabs or line breaks."
+   },
+   "incoming": {
+    "name": "王 小明",
+    "fallback": false
+   }
+  },
+  {
+   "id": "double-space",
+   "input": "Иса  Дагестани",
+   "own": {
+    "valid": false,
+    "code": "double_space",
+    "params": {},
+    "message_ru": "Между словами — только один пробел.",
+    "message_en": "Use a single space between words."
+   },
+   "incoming": {
+    "name": "Иса Дагестани",
+    "fallback": false
+   }
+  },
+  {
+   "id": "nul-at-end",
+   "input": "Иса\u0000",
+   "own": {
+    "valid": false,
+    "code": "invisible",
+    "params": {
+     "codepoint": "U+0000"
+    },
+    "message_ru": "В имени есть невидимые символы. Удалите их или наберите имя заново.",
+    "message_en": "The name contains invisible characters. Delete them or type the name again."
+   },
+   "incoming": {
+    "name": "Иса",
+    "fallback": false
+   }
+  },
+  {
+   "id": "nul-then-tag",
+   "input": "Иса\u0000<script>",
+   "own": {
+    "valid": false,
+    "code": "markup",
+    "params": {},
+    "message_ru": "HTML и код в имени запрещены. Оставьте только буквы.",
+    "message_en": "HTML and code are not allowed in a name. Use letters only."
+   },
+   "incoming": {
+    "name": "Иса script",
+    "fallback": false
+   },
+   "note": "a C-string reader would stop at NUL and show 'Иса'; another reader shows the tag"
+  },
+  {
+   "id": "c1-control",
+   "input": "Иса\u0080",
+   "own": {
+    "valid": false,
+    "code": "invisible",
+    "params": {
+     "codepoint": "U+0080"
+    },
+    "message_ru": "В имени есть невидимые символы. Удалите их или наберите имя заново.",
+    "message_en": "The name contains invisible characters. Delete them or type the name again."
+   },
+   "incoming": {
+    "name": "Иса",
+    "fallback": false
+   }
+  },
+  {
+   "id": "ansi-escape",
+   "input": "Иса\u001b[31m",
+   "own": {
+    "valid": false,
+    "code": "invisible",
+    "params": {
+     "codepoint": "U+001B"
+    },
+    "message_ru": "В имени есть невидимые символы. Удалите их или наберите имя заново.",
+    "message_en": "The name contains invisible characters. Delete them or type the name again."
+   },
+   "incoming": {
+    "name": "Иса m",
+    "fallback": false
+   }
+  },
+  {
+   "id": "private-use",
+   "input": "Иса\ue000",
+   "own": {
+    "valid": false,
+    "code": "unsupported",
+    "params": {
+     "codepoint": "U+E000"
+    },
+    "message_ru": "В имени есть неподдерживаемый символ. Наберите имя заново.",
+    "message_en": "The name contains an unsupported character. Type the name again."
+   },
+   "incoming": {
+    "name": "Иса",
+    "fallback": false
+   }
+  },
+  {
+   "id": "unassigned",
+   "input": "Иса\u0378",
+   "own": {
+    "valid": false,
+    "code": "unsupported",
+    "params": {
+     "codepoint": "U+0378"
+    },
+    "message_ru": "В имени есть неподдерживаемый символ. Наберите имя заново.",
+    "message_en": "The name contains an unsupported character. Type the name again."
+   },
+   "incoming": {
+    "name": "Иса",
+    "fallback": false
+   }
+  },
+  {
+   "id": "lone-surrogate",
+   "input_utf16": [
+    1048,
+    1089,
+    1072,
+    55296
+   ],
+   "own": {
+    "valid": false,
+    "code": "unsupported",
+    "params": {
+     "codepoint": "U+D800"
+    },
+    "message_ru": "В имени есть неподдерживаемый символ. Наберите имя заново.",
+    "message_en": "The name contains an unsupported character. Type the name again."
+   },
+   "incoming": {
+    "name": "Иса",
+    "fallback": false
+   },
+   "note": "possible in Java and Qt strings"
+  },
+  {
+   "id": "replacement-character",
+   "input": "Иса\ufffd",
+   "own": {
+    "valid": false,
+    "code": "unsupported",
+    "params": {
+     "codepoint": "U+FFFD"
+    },
+    "message_ru": "В имени есть неподдерживаемый символ. Наберите имя заново.",
+    "message_en": "The name contains an unsupported character. Type the name again."
+   },
+   "incoming": {
+    "name": "Иса",
+    "fallback": false
+   }
+  },
+  {
+   "id": "mark-first",
+   "input": "́Иса",
+   "own": {
+    "valid": false,
+    "code": "mark_without_letter",
+    "params": {
+     "codepoint": "U+0301"
+    },
+    "message_ru": "Знак ударения или огласовки должен стоять после буквы.",
+    "message_en": "An accent or vowel mark must follow a letter."
+   },
+   "incoming": {
+    "name": "Иса",
+    "fallback": false
+   }
+  },
+  {
+   "id": "mark-after-space",
+   "input": "Иса ́Али",
+   "own": {
+    "valid": false,
+    "code": "mark_without_letter",
+    "params": {
+     "codepoint": "U+0301"
+    },
+    "message_ru": "Знак ударения или огласовки должен стоять после буквы.",
+    "message_en": "An accent or vowel mark must follow a letter."
+   },
+   "incoming": {
+    "name": "Иса Али",
+    "fallback": false
+   }
+  },
+  {
+   "id": "zalgo-five-marks",
+   "input": "q́̂̃̄̅uiz",
+   "own": {
+    "valid": false,
+    "code": "too_many_marks",
+    "params": {
+     "max": 4
+    },
+    "message_ru": "Над одной буквой слишком много знаков: оставьте не больше 4 разных.",
+    "message_en": "Too many marks on one letter: keep at most 4 different ones."
+   },
+   "incoming": {
+    "name": "q́̂̃̄uiz",
+    "fallback": false
+   },
+   "note": "the fifth mark is dropped"
+  },
+  {
+   "id": "same-mark-twice",
+   "input": "q́́",
+   "own": {
+    "valid": false,
+    "code": "too_many_marks",
+    "params": {
+     "max": 4
+    },
+    "message_ru": "Над одной буквой слишком много знаков: оставьте не больше 4 разных.",
+    "message_en": "Too many marks on one letter: keep at most 4 different ones."
+   },
+   "incoming": {
+    "name": "q́",
+    "fallback": false
+   }
+  },
+  {
+   "id": "fullwidth-letters",
+   "input": "Ｉｓａ",
+   "own": {
+    "valid": false,
+    "code": "compat_char",
+    "params": {
+     "char": "Ｉ"
+    },
+    "message_ru": "Используйте обычные буквы вместо стилизованных: «\u2068Ｉ\u2069».",
+    "message_en": "Use regular letters instead of styled ones: “\u2068Ｉ\u2069”."
+   },
+   "incoming": {
+    "name": "Isa",
+    "fallback": false
+   }
+  },
+  {
+   "id": "math-bold-letters",
+   "input": "𝐈𝐬𝐚",
+   "own": {
+    "valid": false,
+    "code": "compat_char",
+    "params": {
+     "char": "𝐈"
+    },
+    "message_ru": "Используйте обычные буквы вместо стилизованных: «\u2068𝐈\u2069».",
+    "message_en": "Use regular letters instead of styled ones: “\u2068𝐈\u2069”."
+   },
+   "incoming": {
+    "name": "Isa",
+    "fallback": false
+   }
+  },
+  {
+   "id": "superscript-letters",
+   "input": "ᴵˢᵃ",
+   "own": {
+    "valid": false,
+    "code": "compat_char",
+    "params": {
+     "char": "ᴵ"
+    },
+    "message_ru": "Используйте обычные буквы вместо стилизованных: «\u2068ᴵ\u2069».",
+    "message_en": "Use regular letters instead of styled ones: “\u2068ᴵ\u2069”."
+   },
+   "incoming": {
+    "name": "Isa",
+    "fallback": false
+   }
+  },
+  {
+   "id": "circled-letters",
+   "input": "Ⓘⓢⓐ",
+   "own": {
+    "valid": false,
+    "code": "symbol",
+    "params": {
+     "char": "Ⓘ"
+    },
+    "message_ru": "Символы в имени запрещены: «\u2068Ⓘ\u2069». Оставьте только буквы.",
+    "message_en": "Symbols are not allowed in a name: “\u2068Ⓘ\u2069”. Use letters only."
+   },
+   "incoming": {
+    "name": "",
+    "fallback": true,
+    "display_en": "Member #456789",
+    "display_ru": "Участник #456789"
+   },
+   "note": "circled letters are symbols (So)"
+  },
+  {
+   "id": "arabic-presentation-forms",
+   "input": "ﻣﺤﻤﺪ",
+   "own": {
+    "valid": false,
+    "code": "compat_char",
+    "params": {
+     "char": "ﻣ"
+    },
+    "message_ru": "Используйте обычные буквы вместо стилизованных: «\u2068ﻣ\u2069».",
+    "message_en": "Use regular letters instead of styled ones: “\u2068ﻣ\u2069”."
+   },
+   "incoming": {
+    "name": "محمد",
+    "fallback": false
+   }
+  },
+  {
+   "id": "latin-ligature-fi",
+   "input": "ﬁona",
+   "own": {
+    "valid": false,
+    "code": "compat_char",
+    "params": {
+     "char": "ﬁ"
+    },
+    "message_ru": "Используйте обычные буквы вместо стилизованных: «\u2068ﬁ\u2069».",
+    "message_en": "Use regular letters instead of styled ones: “\u2068ﬁ\u2069”."
+   },
+   "incoming": {
+    "name": "fiona",
+    "fallback": false
+   }
+  },
+  {
+   "id": "latin-with-cyrillic-a",
+   "input": "Pаvel",
+   "own": {
+    "valid": false,
+    "code": "mixed_script",
+    "params": {
+     "word": "Pаvel"
+    },
+    "message_ru": "В слове «\u2068Pаvel\u2069» смешаны алфавиты. Наберите каждое слово одним алфавитом.",
+    "message_en": "The word “\u2068Pаvel\u2069” mixes alphabets. Type each word in one alphabet."
+   },
+   "incoming": {
+    "name": "Pvel",
+    "fallback": false
+   },
+   "note": "the minority-script letter is dropped, so the spoof no longer looks like 'Pavel'"
+  },
+  {
+   "id": "cyrillic-with-latin-a",
+   "input": "Исa",
+   "own": {
+    "valid": false,
+    "code": "mixed_script",
+    "params": {
+     "word": "Исa"
+    },
+    "message_ru": "В слове «\u2068Исa\u2069» смешаны алфавиты. Наберите каждое слово одним алфавитом.",
+    "message_en": "The word “\u2068Исa\u2069” mixes alphabets. Type each word in one alphabet."
+   },
+   "incoming": {
+    "name": "Ис",
+    "fallback": false
+   }
+  },
+  {
+   "id": "latin-with-greek-omicron",
+   "input": "Gοogle",
+   "own": {
+    "valid": false,
+    "code": "mixed_script",
+    "params": {
+     "word": "Gοogle"
+    },
+    "message_ru": "В слове «\u2068Gοogle\u2069» смешаны алфавиты. Наберите каждое слово одним алфавитом.",
+    "message_en": "The word “\u2068Gοogle\u2069” mixes alphabets. Type each word in one alphabet."
+   },
+   "incoming": {
+    "name": "Gogle",
+    "fallback": false
+   }
+  },
+  {
+   "id": "cyrillic-capital-a-admin",
+   "input": "Аdmin",
+   "own": {
+    "valid": false,
+    "code": "mixed_script",
+    "params": {
+     "word": "Аdmin"
+    },
+    "message_ru": "В слове «\u2068Аdmin\u2069» смешаны алфавиты. Наберите каждое слово одним алфавитом.",
+    "message_en": "The word “\u2068Аdmin\u2069” mixes alphabets. Type each word in one alphabet."
+   },
+   "incoming": {
+    "name": "dmin",
+    "fallback": false
+   }
+  },
+  {
+   "id": "mixed-tie-first-letter-wins",
+   "input": "Аa",
+   "own": {
+    "valid": false,
+    "code": "mixed_script",
+    "params": {
+     "word": "Аa"
+    },
+    "message_ru": "В слове «\u2068Аa\u2069» смешаны алфавиты. Наберите каждое слово одним алфавитом.",
+    "message_en": "The word “\u2068Аa\u2069” mixes alphabets. Type each word in one alphabet."
+   },
+   "incoming": {
+    "name": "А",
+    "fallback": false
+   }
+  },
+  {
+   "id": "latin-with-han",
+   "input": "Li王",
+   "own": {
+    "valid": false,
+    "code": "mixed_script",
+    "params": {
+     "word": "Li王"
+    },
+    "message_ru": "В слове «\u2068Li王\u2069» смешаны алфавиты. Наберите каждое слово одним алфавитом.",
+    "message_en": "The word “\u2068Li王\u2069” mixes alphabets. Type each word in one alphabet."
+   },
+   "incoming": {
+    "name": "Li",
+    "fallback": false
+   }
+  },
+  {
+   "id": "japanese-with-hangul",
+   "input": "田中さくら김",
+   "own": {
+    "valid": false,
+    "code": "mixed_script",
+    "params": {
+     "word": "田中さくら김"
+    },
+    "message_ru": "В слове «\u2068田中さくら김\u2069» смешаны алфавиты. Наберите каждое слово одним алфавитом.",
+    "message_en": "The word “\u2068田中さくら김\u2069” mixes alphabets. Type each word in one alphabet."
+   },
+   "incoming": {
+    "name": "田中さくら",
+    "fallback": false
+   }
+  },
+  {
+   "id": "tatweel-only",
+   "input": "ـــ",
+   "own": {
+    "valid": false,
+    "code": "symbol",
+    "params": {
+     "char": "ـ"
+    },
+    "message_ru": "Символы в имени запрещены: «\u2068ـ\u2069». Оставьте только буквы.",
+    "message_en": "Symbols are not allowed in a name: “\u2068ـ\u2069”. Use letters only."
+   },
+   "incoming": {
+    "name": "",
+    "fallback": true,
+    "display_en": "Member #456789",
+    "display_ru": "Участник #456789"
+   },
+   "note": "a word of Common letters only"
+  },
+  {
+   "id": "long-vowel-mark-only",
+   "input": "ーー",
+   "own": {
+    "valid": false,
+    "code": "symbol",
+    "params": {
+     "char": "ー"
+    },
+    "message_ru": "Символы в имени запрещены: «\u2068ー\u2069». Оставьте только буквы.",
+    "message_en": "Symbols are not allowed in a name: “\u2068ー\u2069”. Use letters only."
+   },
+   "incoming": {
+    "name": "",
+    "fallback": true,
+    "display_en": "Member #456789",
+    "display_ru": "Участник #456789"
+   }
+  },
+  {
+   "id": "hyphen",
+   "input": "Анна-Мария",
+   "own": {
+    "valid": false,
+    "code": "punctuation",
+    "params": {
+     "char": "-"
+    },
+    "message_ru": "Знаки препинания в имени запрещены: «\u2068-\u2069». Оставьте только буквы и пробелы.",
+    "message_en": "Punctuation is not allowed in a name: “\u2068-\u2069”. Use letters and spaces only."
+   },
+   "incoming": {
+    "name": "Анна Мария",
+    "fallback": false
+   }
+  },
+  {
+   "id": "apostrophe",
+   "input": "O'Brien",
+   "own": {
+    "valid": false,
+    "code": "punctuation",
+    "params": {
+     "char": "'"
+    },
+    "message_ru": "Знаки препинания в имени запрещены: «\u2068'\u2069». Оставьте только буквы и пробелы.",
+    "message_en": "Punctuation is not allowed in a name: “\u2068'\u2069”. Use letters and spaces only."
+   },
+   "incoming": {
+    "name": "O Brien",
+    "fallback": false
+   }
+  },
+  {
+   "id": "initial-dot",
+   "input": "J. Smith",
+   "own": {
+    "valid": false,
+    "code": "punctuation",
+    "params": {
+     "char": "."
+    },
+    "message_ru": "Знаки препинания в имени запрещены: «\u2068.\u2069». Оставьте только буквы и пробелы.",
+    "message_en": "Punctuation is not allowed in a name: “\u2068.\u2069”. Use letters and spaces only."
+   },
+   "incoming": {
+    "name": "J Smith",
+    "fallback": false
+   }
+  },
+  {
+   "id": "underscore",
+   "input": "Иса_Дагестани",
+   "own": {
+    "valid": false,
+    "code": "punctuation",
+    "params": {
+     "char": "_"
+    },
+    "message_ru": "Знаки препинания в имени запрещены: «\u2068_\u2069». Оставьте только буквы и пробелы.",
+    "message_en": "Punctuation is not allowed in a name: “\u2068_\u2069”. Use letters and spaces only."
+   },
+   "incoming": {
+    "name": "Иса Дагестани",
+    "fallback": false
+   }
+  },
+  {
+   "id": "at-sign",
+   "input": "@isa",
+   "own": {
+    "valid": false,
+    "code": "punctuation",
+    "params": {
+     "char": "@"
+    },
+    "message_ru": "Знаки препинания в имени запрещены: «\u2068@\u2069». Оставьте только буквы и пробелы.",
+    "message_en": "Punctuation is not allowed in a name: “\u2068@\u2069”. Use letters and spaces only."
+   },
+   "incoming": {
+    "name": "isa",
+    "fallback": false
+   }
+  },
+  {
+   "id": "dollar",
+   "input": "Иса$",
+   "own": {
+    "valid": false,
+    "code": "symbol",
+    "params": {
+     "char": "$"
+    },
+    "message_ru": "Символы в имени запрещены: «\u2068$\u2069». Оставьте только буквы.",
+    "message_en": "Symbols are not allowed in a name: “\u2068$\u2069”. Use letters only."
+   },
+   "incoming": {
+    "name": "Иса",
+    "fallback": false
+   }
+  },
+  {
+   "id": "plus",
+   "input": "a+b",
+   "own": {
+    "valid": false,
+    "code": "symbol",
+    "params": {
+     "char": "+"
+    },
+    "message_ru": "Символы в имени запрещены: «\u2068+\u2069». Оставьте только буквы.",
+    "message_en": "Symbols are not allowed in a name: “\u2068+\u2069”. Use letters only."
+   },
+   "incoming": {
+    "name": "a b",
+    "fallback": false
+   }
+  },
+  {
+   "id": "username-one-word",
+   "input": "Иса",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "Иса"
+   },
+   "username": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "Иса"
+   },
+   "incoming": {
+    "name": "Иса",
+    "fallback": false
+   }
+  },
+  {
+   "id": "username-digits",
+   "input": "isa2000",
+   "own": {
+    "valid": false,
+    "code": "digit",
+    "params": {
+     "char": "2"
+    },
+    "message_ru": "Цифры в имени запрещены: «\u20682\u2069». Оставьте только буквы.",
+    "message_en": "Digits are not allowed in a name: “\u20682\u2069”. Use letters only."
+   },
+   "username": {
+    "valid": false,
+    "code": "digit",
+    "params": {
+     "char": "2"
+    },
+    "message_ru": "Цифры в имени запрещены: «\u20682\u2069». Оставьте только буквы.",
+    "message_en": "Digits are not allowed in a name: “\u20682\u2069”. Use letters only."
+   },
+   "incoming": {
+    "name": "isa",
+    "fallback": false
+   }
+  },
+  {
+   "id": "wire-cut-at-25-bytes",
+   "input_hex": "416c6920d090d0b1d0b4d183d180d0b0d185d0bcd0b0d0bdd0",
+   "incoming": {
+    "name": "Ali Абдурахман",
+    "fallback": false
+   },
+   "note": "history packet name field: 25 bytes end inside a Cyrillic letter"
+  },
+  {
+   "id": "wire-invalid-byte-inside",
+   "input_hex": "d098d181d0b0fffed090d0bbd0b8",
+   "incoming": {
+    "name": "ИсаАли",
+    "fallback": false
+   }
+  },
+  {
+   "id": "wire-overlong-angle-brackets",
+   "input_hex": "c0bc736372697074c0be",
+   "incoming": {
+    "name": "script",
+    "fallback": false
+   },
+   "note": "overlong '<' '>' must not decode as brackets anywhere"
+  },
+  {
+   "id": "wire-encoded-surrogate",
+   "input_hex": "eda080d098d181d0b0",
+   "incoming": {
+    "name": "Иса",
+    "fallback": false
+   }
+  },
+  {
+   "id": "wire-nul-inside",
+   "input_hex": "d098d181d0b0003c623e",
+   "incoming": {
+    "name": "Иса b",
+    "fallback": false
+   }
+  },
+  {
+   "id": "wire-125-bytes-of-tags",
+   "input_hex": "3c696d67207372633d783e3c696d67207372633d783e3c696d67207372633d783e3c696d67207372633d783e3c696d67207372633d783e3c696d67207372633d783e3c696d67207372633d783e3c696d67207372633d783e3c696d67207372633d783e3c696d67207372633d783e3c696d67207372633d783e3c623e51",
+   "incoming": {
+    "name": "img src x img src x img src x img src x img src x img src x img",
+    "fallback": false
+   },
+   "note": "cleaned to words, then cut to 64 code points; no trailing space"
+  }
+ ],
+ "display_text_cases": [
+  {
+   "id": "file-rlo-extension",
+   "input": "invoice\u202efdp.exe",
+   "display": "invoicefdp.exe"
+  },
+  {
+   "id": "file-rli-extension",
+   "input": "photo\u2067gpj.exe",
+   "display": "photogpj.exe"
+  },
+  {
+   "id": "group-newline",
+   "input": "Khandaq\nCommunity",
+   "display": "Khandaq Community"
+  },
+  {
+   "id": "group-family-emoji",
+   "input": "👨\u200d👩\u200d👧 Семья",
+   "display": "👨\u200d👩\u200d👧 Семья"
+  },
+  {
+   "id": "group-subdivision-flag",
+   "input": "🏴\udb40\udc67\udb40\udc62\udb40\udc65\udb40\udc6e\udb40\udc67\udb40\udc7f",
+   "display": "🏴\udb40\udc67\udb40\udc62\udb40\udc65\udb40\udc6e\udb40\udc67\udb40\udc7f"
+  },
+  {
+   "id": "group-zero-width-tail",
+   "input": "Чат\u200b",
+   "display": "Чат"
+  },
+  {
+   "id": "group-markup-shown-as-text",
+   "input": "<b>Group</b>",
+   "display": "<b>Group</b>"
+  },
+  {
+   "id": "group-hangul-filler",
+   "input": "\u3164",
+   "display": ""
+  },
+  {
+   "id": "group-tabs-and-edges",
+   "input": "  a\t\tb  ",
+   "display": "a b"
+  },
+  {
+   "id": "file-nul",
+   "input": "Иса\u0000.pdf",
+   "display": "Иса.pdf"
+  },
+  {
+   "id": "group-persian-zwnj-kept",
+   "input": "کتاب\u200cخانه",
+   "display": "کتاب\u200cخانه"
+  },
+  {
+   "id": "file-invalid-utf8",
+   "input_hex": "666f6fff2e747874",
+   "display": "foo.txt"
+  }
+ ],
+ "handle_cases": [
+  {
+   "id": "handle-cyrillic",
+   "handle": "Иса_Дагестани",
+   "result": "Иса_Дагестани"
+  },
+  {
+   "id": "handle-fallback",
+   "handle": "uABCDEF01",
+   "result": "uABCDEF01"
+  },
+  {
+   "id": "handle-collision-suffix",
+   "handle": "Иса_1A2B",
+   "result": "Иса_1A2B"
+  },
+  {
+   "id": "handle-nfd-normalized",
+   "handle": "Алёна",
+   "result": "Алёна"
+  },
+  {
+   "id": "handle-rlo",
+   "handle": "Founder\u202e",
+   "result": null
+  },
+  {
+   "id": "handle-newline",
+   "handle": "a\nb",
+   "result": null
+  },
+  {
+   "id": "handle-tag",
+   "handle": "<b>",
+   "result": null
+  },
+  {
+   "id": "handle-emoji",
+   "handle": "Иса🌙",
+   "result": null
+  },
+  {
+   "id": "handle-empty",
+   "handle": "",
+   "result": null
+  },
+  {
+   "id": "handle-too-long",
+   "handle": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "result": null
+  }
+ ]
+}

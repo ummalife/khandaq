@@ -129,6 +129,9 @@ docs/**
 # KHANDAQ (sounds, 2026-11-29): the sound contract that Android, iOS and the desktop implement;
 # it travels with the code, like the push preview format.
 !docs/SOUNDS.md
+# KHANDAQ (names, 2026-11-30): the name contract every client implements, with tools/names/
+# (vectors and the reference); it travels with the code, like the sound contract.
+!docs/NAMES.md
 !docs/release-evidence/
 !docs/release-evidence/*.json
 

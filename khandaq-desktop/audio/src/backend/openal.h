@@ -29,10 +29,13 @@
 #include <map>
 #include <memory>
 #include <unordered_set>
+#include <vector>
 
 #include <atomic>
 #include <cmath>
+#include <cstdint>
 
+#include <QByteArray>
 #include <QMutex>
 #include <QObject>
 #include <QTimer>
@@ -41,10 +44,20 @@
 
 #include <AL/al.h>
 #include <AL/alc.h>
-
-#ifndef ALC_ALL_DEVICES_SPECIFIER
-// compatibility with older versions of OpenAL
+// KHANDAQ (calls audio, 30.11.2026): ALC_SOFT_device_clock (the latency of the output), and
+// ALC_ALL_DEVICES_SPECIFIER of older versions of OpenAL.
 #include <AL/alext.h>
+
+// KHANDAQ (calls audio, 30.11.2026): the headers of the OpenAL of the Windows build
+// (openal-soft-tox) predate ALC_SOFT_device_clock: what this backend uses of it, as OpenAL Soft's
+// alext.h declares it. Whether a device has it is asked at run time (OpenAL::findDeviceClock);
+// without it the latency is estimated.
+#ifndef ALC_SOFT_device_clock
+#define ALC_SOFT_device_clock 1
+typedef int64_t ALCint64SOFT;
+#define ALC_DEVICE_LATENCY_SOFT 0x1601
+typedef void(ALC_APIENTRY* LPALCGETINTEGER64VSOFT)(ALCdevice* device, ALCenum pname, ALsizei size,
+                                                   ALCint64SOFT* values);
 #endif
 
 class EchoCanceller;
@@ -123,6 +136,15 @@ protected:
     virtual void doInput();
     virtual void doOutput();
     virtual void captureSamples(ALCdevice* device, int16_t* buffer, ALCsizei samples);
+    /** KHANDAQ (calls audio, 30.11.2026): the samples the capture holds, read (ALC_CAPTURE_SAMPLES). */
+    virtual ALCint capturedSamples();
+    /**
+     * KHANDAQ (calls audio, 30.11.2026): how long after OpenAL mixes a sample the output device
+     * plays it, in samples of the capture: ALC_DEVICE_LATENCY_SOFT of ALC_SOFT_device_clock, or one
+     * period of the mixer (ALC_REFRESH), which a device holds at least, without it.
+     */
+    virtual int64_t outputLatency();
+    void findDeviceClock();
 
 private:
     virtual bool initInput(const QString& deviceName);
@@ -136,6 +158,9 @@ private:
     void removeCallSource(uint sourceId);
     void setEchoCancellation(bool enabled);
     void restartEchoCanceller();
+    bool cancelsEcho() const;
+    void referenceChatSounds();
+    void forgetChatSound(uint sourceId);
 
     qreal getVolume();
 
@@ -185,4 +210,25 @@ protected:
     std::unordered_set<uint> callSinks;
     std::unique_ptr<EchoCanceller> echoCanceller;
     bool echoCancellation = true;
+
+    /**
+     * KHANDAQ (calls audio, 30.11.2026): a chat sound a source plays (playMono16Sound). While a
+     * call plays, the echo canceller hears it as it plays (referenceChatSounds): before, it came
+     * back to the other side as an echo.
+     */
+    struct ChatSound
+    {
+        /** The sound, 48 kHz mono 16-bit, as the source plays it. */
+        QByteArray pcm;
+        /** The sample of the sound the source played at the last reading (AL_SAMPLE_OFFSET). */
+        ALint offset = 0;
+        /** The samples of the loops it played whole before (a looping tone). */
+        int64_t looped = 0;
+        /** The sample, loops counted, up to which the echo canceller has the sound. */
+        int64_t fed = 0;
+    };
+    std::map<uint, ChatSound> chatSounds;
+    std::vector<int16_t> chatSoundChunk;
+    /** alcGetInteger64vSOFT of the output device, when it has ALC_SOFT_device_clock. */
+    LPALCGETINTEGER64VSOFT deviceInteger64 = nullptr;
 };

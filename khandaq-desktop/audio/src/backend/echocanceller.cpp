@@ -38,6 +38,13 @@ constexpr int driftMs = 60;
 /** The residual echo the preprocessor takes out: SpeexDSP's own levels, in dB. */
 constexpr spx_int32_t echoSuppressDb = -40;
 constexpr spx_int32_t echoSuppressActiveDb = -15;
+/**
+ * KHANDAQ (calls audio, 30.11.2026): the most the preprocessor takes a steady noise down by (a fan, a
+ * hum), in dB. At 0 dB it took nothing: a fan at -45 dBFS went out at -47. The bench of the
+ * canceller (avq/desktop-fix) takes it to -59 at -20 dB, the near end within 0.6 dB as at 0; -25 dB
+ * takes it 1 dB further with more of the warble a deep suppression leaves.
+ */
+constexpr spx_int32_t noiseSuppressDb = -20;
 
 int16_t sample(int32_t value)
 {
@@ -106,11 +113,11 @@ void EchoCanceller::makeStates()
         echo.reset();
         return;
     }
-    // The preprocessor applies its gains only with its noise suppression on; at 0 dB that takes out
-    // no noise, and the gains take out the echo the filter left.
+    // The preprocessor applies its gains only with its noise suppression on: they take out the
+    // noise down to noiseSuppressDb, and the echo the filter left.
     spx_int32_t on = 1;
     spx_int32_t off = 0;
-    spx_int32_t noiseDb = 0;
+    spx_int32_t noiseDb = noiseSuppressDb;
     spx_int32_t echoDb = echoSuppressDb;
     spx_int32_t echoActiveDb = echoSuppressActiveDb;
     speex_preprocess_ctl(preprocess.get(), SPEEX_PREPROCESS_SET_DENOISE, &on);

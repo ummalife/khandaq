@@ -1,0 +1,566 @@
+/*
+    Copyright © 2026 by The Khandaq Project
+
+    This file is part of Khandaq, a Qt-based graphical interface for Tox.
+
+    Khandaq is libre software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Khandaq is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+// KHANDAQ (calls audio, 30.11.2026): the OpenAL backend of calls as a whole, on a loopback device
+// of OpenAL Soft (ALC_SOFT_loopback): what it plays renders into the test, never to the speakers,
+// and the microphone is what the test makes of it, a room and a device of the test's latency later.
+// No microphone and no speaker of the machine is opened.
+
+#include "audio/iaudiosettings.h"
+#include "audio/src/backend/openal.h"
+#include "test/audio/syntheticspeech.h"
+
+#include <QtTest/QtTest>
+
+#include <AL/alext.h>
+
+#include <deque>
+#include <functional>
+#include <memory>
+#include <vector>
+
+namespace {
+using namespace SyntheticSpeech;
+/** The frame of the capture and of a call: 20 ms. */
+const int frame = 960;
+
+class FakeAudioSettings : public IAudioSettings
+{
+public:
+    QString getInDev() const override
+    {
+        return {};
+    }
+    void setInDev(const QString& deviceSpecifier) override
+    {
+        std::ignore = deviceSpecifier;
+    }
+    bool getAudioInDevEnabled() const override
+    {
+        return true;
+    }
+    void setAudioInDevEnabled(bool enabled) override
+    {
+        std::ignore = enabled;
+    }
+    QString getOutDev() const override
+    {
+        return {};
+    }
+    void setOutDev(const QString& deviceSpecifier) override
+    {
+        std::ignore = deviceSpecifier;
+    }
+    bool getAudioOutDevEnabled() const override
+    {
+        return true;
+    }
+    void setAudioOutDevEnabled(bool enabled) override
+    {
+        std::ignore = enabled;
+    }
+    qreal getAudioInGainDecibel() const override
+    {
+        return 0;
+    }
+    void setAudioInGainDecibel(qreal dB) override
+    {
+        std::ignore = dB;
+    }
+    qreal getAudioThreshold() const override
+    {
+        return threshold;
+    }
+    void setAudioThreshold(qreal percent) override
+    {
+        threshold = percent;
+    }
+    int getOutVolume() const override
+    {
+        return 100;
+    }
+    int getOutVolumeMin() const override
+    {
+        return 0;
+    }
+    int getOutVolumeMax() const override
+    {
+        return 100;
+    }
+    void setOutVolume(int volume) override
+    {
+        std::ignore = volume;
+    }
+    int getAudioBitrate() const override
+    {
+        return 64;
+    }
+    void setAudioBitrate(int bitrate) override
+    {
+        std::ignore = bitrate;
+    }
+    bool getEnableTestSound() const override
+    {
+        return false;
+    }
+    void setEnableTestSound(bool newValue) override
+    {
+        std::ignore = newValue;
+    }
+    bool getEchoCancellation() const override
+    {
+        return true;
+    }
+    void setEchoCancellation(bool enabled) override
+    {
+        std::ignore = enabled;
+    }
+    QString getSoundSet() const override
+    {
+        return soundSet;
+    }
+    QMetaObject::Connection connectTo_inDevChanged(QObject*, Slot_inDevChanged) const override
+    {
+        return {};
+    }
+    QMetaObject::Connection
+    connectTo_audioInDevEnabledChanged(QObject*, Slot_audioInDevEnabledChanged) const override
+    {
+        return {};
+    }
+    QMetaObject::Connection connectTo_outDevChanged(QObject*, Slot_outDevChanged) const override
+    {
+        return {};
+    }
+    QMetaObject::Connection
+    connectTo_audioOutDevEnabledChanged(QObject*, Slot_audioOutDevEnabledChanged) const override
+    {
+        return {};
+    }
+    QMetaObject::Connection
+    connectTo_audioInGainDecibelChanged(QObject*, Slot_audioInGainDecibelChanged) const override
+    {
+        return {};
+    }
+    QMetaObject::Connection connectTo_audioThresholdChanged(QObject*,
+                                                            Slot_audioThresholdChanged) const override
+    {
+        return {};
+    }
+    QMetaObject::Connection connectTo_outVolumeChanged(QObject*, Slot_outVolumeChanged) const override
+    {
+        return {};
+    }
+    QMetaObject::Connection connectTo_audioBitrateChanged(QObject*, Slot_audioBitrateChanged) const override
+    {
+        return {};
+    }
+    QMetaObject::Connection connectTo_enableTestSoundChanged(QObject*,
+                                                             Slot_enableTestSoundChanged) const override
+    {
+        return {};
+    }
+    QMetaObject::Connection connectTo_echoCancellationChanged(QObject*,
+                                                              Slot_echoCancellationChanged) const override
+    {
+        return {};
+    }
+
+    qreal threshold = 0;
+    QString soundSet;
+};
+
+/** What the capture device of the test is: a tag OpenAL is never handed. */
+char microphoneTag;
+
+/**
+ * The backend with the output on a loopback device and a microphone the test fills (hear). The
+ * timer of the audio thread reads no microphone: step does, on the test's thread.
+ */
+class LoopbackAudio : public OpenAL
+{
+public:
+    explicit LoopbackAudio(IAudioSettings& settings_)
+        : OpenAL(settings_)
+    {
+        QMetaObject::invokeMethod(&captureTimer, [this]() { captureTimer.stop(); }, Qt::BlockingQueuedConnection);
+    }
+
+    ~LoopbackAudio() override
+    {
+        // The base's cleanupInput would close the tag as a device.
+        QMutexLocker locker(&audioLock);
+        cleanupMicrophone();
+    }
+
+    static bool available()
+    {
+        return alcIsExtensionPresent(nullptr, "ALC_SOFT_loopback") != ALC_FALSE;
+    }
+
+    /** The microphone hears these samples next, the same on each channel. */
+    void hear(const std::vector<int16_t>& mono)
+    {
+        QMutexLocker locker(&audioLock);
+        for (const int16_t sample : mono) {
+            for (int c = 0; c < inputChannels; ++c) {
+                microphone.push_back(sample);
+            }
+        }
+    }
+
+    /** What the output device plays next, as many samples as asked. */
+    std::vector<int16_t> render(int samples)
+    {
+        std::vector<int16_t> out(static_cast<size_t>(samples), 0);
+        if (renderSamples && alOutDev) {
+            renderSamples(alOutDev, out.data(), samples);
+        }
+        return out;
+    }
+
+    /** One tick of the audio thread: the microphone is read when it holds a frame. */
+    void step()
+    {
+        doAudio();
+    }
+
+    /** The latency the output device reports; the backend's own reading while it is negative. */
+    int64_t reportedLatency = 0;
+
+    int64_t baseLatency()
+    {
+        QMutexLocker locker(&audioLock);
+        return OpenAL::outputLatency();
+    }
+
+    bool readsDeviceClock() const
+    {
+        return deviceInteger64 != nullptr;
+    }
+
+protected:
+    void cleanupInput() override
+    {
+        cleanupMicrophone();
+    }
+
+    void captureSamples(ALCdevice* device, int16_t* buffer, ALCsizei samples) override
+    {
+        std::ignore = device;
+        const size_t count = static_cast<size_t>(samples) * static_cast<size_t>(inputChannels);
+        for (size_t i = 0; i < count; ++i) {
+            buffer[i] = microphone.empty() ? 0 : microphone.front();
+            if (!microphone.empty()) {
+                microphone.pop_front();
+            }
+        }
+    }
+
+    ALCint capturedSamples() override
+    {
+        return static_cast<ALCint>(microphone.size() / static_cast<size_t>(std::max(1, inputChannels)));
+    }
+
+    int64_t outputLatency() override
+    {
+        return reportedLatency >= 0 ? reportedLatency : OpenAL::outputLatency();
+    }
+
+private:
+    bool initInput(const QString& deviceName) override
+    {
+        std::ignore = deviceName;
+        // As OpenAL::initInput opens the capture: stereo, 48 kHz, 20 ms frames.
+        inputChannels = 2;
+        AUDIO_FRAME_SAMPLE_COUNT_TOTAL = AUDIO_FRAME_SAMPLE_COUNT_PER_CHANNEL * 2;
+        inputBuffer = new int16_t[AUDIO_FRAME_SAMPLE_COUNT_TOTAL];
+        alInDev = reinterpret_cast<ALCdevice*>(&microphoneTag);
+        setInputGain(settings.getAudioInGainDecibel());
+        setInputThreshold(settings.getAudioThreshold());
+        return true;
+    }
+
+    bool initOutput(const QString& deviceName) override
+    {
+        std::ignore = deviceName;
+        auto openLoopback = reinterpret_cast<LPALCLOOPBACKOPENDEVICESOFT>(
+            alcGetProcAddress(nullptr, "alcLoopbackOpenDeviceSOFT"));
+        renderSamples = reinterpret_cast<LPALCRENDERSAMPLESSOFT>(
+            alcGetProcAddress(nullptr, "alcRenderSamplesSOFT"));
+        if (!openLoopback || !renderSamples) {
+            return false;
+        }
+        alOutDev = openLoopback(nullptr);
+        if (!alOutDev) {
+            return false;
+        }
+        const ALCint attributes[] = {ALC_FORMAT_CHANNELS_SOFT,
+                                     ALC_MONO_SOFT,
+                                     ALC_FORMAT_TYPE_SOFT,
+                                     ALC_SHORT_SOFT,
+                                     ALC_FREQUENCY,
+                                     48000,
+                                     0};
+        alOutContext = alcCreateContext(alOutDev, attributes);
+        if (!alOutContext || !alcMakeContextCurrent(alOutContext)) {
+            return false;
+        }
+        findDeviceClock();
+        outputInitialized = true;
+        return true;
+    }
+
+    void cleanupMicrophone()
+    {
+        alInDev = nullptr;
+        delete[] inputBuffer;
+        inputBuffer = nullptr;
+        microphone.clear();
+    }
+
+    std::deque<int16_t> microphone;
+    LPALCRENDERSAMPLESSOFT renderSamples = nullptr;
+};
+
+/**
+ * A call through the backend, frame by frame: the far end goes to a call sink as toxav gives it,
+ * each tick the device plays a frame, the room takes it to the microphone delayMs later (the output
+ * device's latency and the air), and the microphone is read. before(index) runs before each frame.
+ */
+class Call
+{
+public:
+    Call(LoopbackAudio& audio_, int delayMs, double gain)
+        : audio{audio_}
+        , taps{roomTaps(delayMs, gain)}
+        , sink{audio_.makeCallSink()}
+        , source{audio_.makeSource()}
+    {
+        QObject::connect(
+            source.get(), &IAudioSource::frameAvailable, source.get(),
+            [this](const int16_t* pcm, size_t samples, uint8_t channels, uint32_t rate_) {
+                std::ignore = rate_;
+                for (size_t i = 0; i < samples; ++i) {
+                    sent.push_back(pcm[i * channels]);
+                }
+            },
+            Qt::DirectConnection);
+    }
+
+    bool ready() const
+    {
+        return sink && source;
+    }
+
+    void run(const std::vector<double>& far, const std::function<void(int)>& before)
+    {
+        const int frames = static_cast<int>(far.size()) / frame;
+        Random noise(3);
+        // A buffer ahead of the one that plays, as toxav keeps the queue: a source that ran dry
+        // would start each buffer afresh, with OpenAL's fade in.
+        std::vector<int16_t> buffer = pcm(far, 0, frame);
+        sink->playAudioBuffer(buffer.data(), frame, 1, rate);
+        for (int index = 0; index < frames; ++index) {
+            buffer = pcm(far, (index + 1) * frame, frame);
+            sink->playAudioBuffer(buffer.data(), frame, 1, rate);
+            before(index);
+            for (const int16_t sample : audio.render(frame)) {
+                played.push_back(sample);
+            }
+            std::vector<int16_t> heard(static_cast<size_t>(frame));
+            for (int i = 0; i < frame; ++i) {
+                const size_t at = static_cast<size_t>(index * frame + i);
+                double value = 20 * 1.732 * noise.next();
+                for (const auto& tap : taps) {
+                    if (at >= static_cast<size_t>(tap.first)) {
+                        value += tap.second * played[at - static_cast<size_t>(tap.first)];
+                    }
+                }
+                microphone.push_back(value);
+                heard[static_cast<size_t>(i)] = pcm(value);
+            }
+            audio.hear(heard);
+            audio.step();
+        }
+    }
+
+    /** What the microphone sent, a frame earlier, where the microphone heard it. */
+    std::vector<double> out() const
+    {
+        std::vector<double> aligned(microphone.size(), 0.0);
+        for (size_t i = frame; i < sent.size() && i - frame < aligned.size(); ++i) {
+            aligned[i - frame] = sent[i];
+        }
+        return aligned;
+    }
+
+    LoopbackAudio& audio;
+    std::vector<std::pair<int, double>> taps;
+    std::unique_ptr<IAudioSink> sink;
+    std::unique_ptr<IAudioSource> source;
+    std::vector<double> played;
+    std::vector<double> microphone;
+    std::vector<double> sent;
+};
+
+QString measured(double value)
+{
+    return QString::number(value, 'f', 2);
+}
+} // namespace
+
+class TestOpenAL : public QObject
+{
+    Q_OBJECT
+private slots:
+    void initTestCase();
+    void theCancellerHearsTheLatencyOfTheOutput();
+    void aChatSoundDuringACallIsTakenOut_data();
+    void aChatSoundDuringACallIsTakenOut();
+    void aLoopingToneGoesRound();
+    void theLatencyOfTheOutputIsRead();
+};
+
+void TestOpenAL::initTestCase()
+{
+    Q_INIT_RESOURCE(audio_res);
+    if (!LoopbackAudio::available()) {
+        QSKIP("OpenAL has no loopback device (ALC_SOFT_loopback)");
+    }
+}
+
+void TestOpenAL::theCancellerHearsTheLatencyOfTheOutput()
+{
+    // The device plays a sample 450 ms after OpenAL mixes it and says 430: past the 400 ms of the
+    // filter's tail, unless the canceller puts the far end where the device plays it.
+    FakeAudioSettings settings;
+    LoopbackAudio audio(settings);
+    audio.reportedLatency = 430 * rate / 1000;
+    Call call(audio, 450, 0.5);
+    QVERIFY(call.ready());
+    const std::vector<double> far = speech(10 * rate, 11, 4000);
+    call.run(far, [](int) {});
+    const std::vector<double> out = call.out();
+    const double echoDown = decibels(power(call.microphone, 6 * rate, 10 * rate - frame)
+                                     / power(out, 6 * rate, 10 * rate - frame));
+    qInfo("echo down %s dB", qPrintable(measured(echoDown)));
+    QVERIFY2(echoDown > 20, qPrintable(measured(echoDown)));
+}
+
+void TestOpenAL::aChatSoundDuringACallIsTakenOut_data()
+{
+    // Every set of chat sounds (docs/SOUNDS.md, rule 15): the canceller hears what the sink plays.
+    QTest::addColumn<QString>("set");
+    for (const QString& set :
+         {QStringLiteral("drops"), QStringLiteral("clicks"), QStringLiteral("wood"),
+          QStringLiteral("paper"), QStringLiteral("bubbles")}) {
+        QTest::newRow(qPrintable(set)) << set;
+    }
+}
+
+void TestOpenAL::aChatSoundDuringACallIsTakenOut()
+{
+    // The far end talks for 6 s, then is still while a message comes in once a second: the sound of
+    // it from the speakers goes back to the far end unless the canceller hears it too.
+    QFETCH(QString, set);
+    FakeAudioSettings settings;
+    settings.soundSet = set;
+    LoopbackAudio audio(settings);
+    audio.reportedLatency = 40 * rate / 1000;
+    Call call(audio, 60, 0.5);
+    QVERIFY(call.ready());
+    std::unique_ptr<IAudioSink> chat = audio.makeSink();
+    QVERIFY(chat);
+    std::vector<double> far = speech(11 * rate, 21, 4000);
+    std::fill(far.begin() + 6 * rate, far.end(), 0.0);
+    const int framesPerSecond = rate / frame;
+    std::vector<int> sounds;
+    call.run(far, [&chat, &sounds, &settings](int index) {
+        if (index >= 6 * framesPerSecond && index % framesPerSecond == framesPerSecond / 2) {
+            chat->playMono16Sound(IAudioSink::Sound::MessageIn, settings.getSoundSet());
+            sounds.push_back(index * frame);
+        }
+    });
+    const std::vector<double> out = call.out();
+    double mic = 0;
+    double left = 0;
+    for (const int at : sounds) {
+        // The sound and its echo in the room, from 60 ms on.
+        mic += power(call.microphone, at, at + rate * 2 / 5);
+        left += power(out, at, at + rate * 2 / 5);
+    }
+    const double soundDown = decibels(mic / left);
+    qInfo("%d sounds; their echo down %s dB", static_cast<int>(sounds.size()),
+          qPrintable(measured(soundDown)));
+    QVERIFY(sounds.size() >= 4);
+    QVERIFY2(soundDown > 15, qPrintable(measured(soundDown)));
+}
+
+void TestOpenAL::aLoopingToneGoesRound()
+{
+    // A second call rings while one goes on: its tone of 4 s loops (Widget::refreshCallTone). Its
+    // echo goes in its second round as in its first.
+    FakeAudioSettings settings;
+    LoopbackAudio audio(settings);
+    audio.reportedLatency = 40 * rate / 1000;
+    Call call(audio, 60, 0.5);
+    QVERIFY(call.ready());
+    std::unique_ptr<IAudioSink> tone = audio.makeSink();
+    QVERIFY(tone);
+    std::vector<double> far = speech(12 * rate, 31, 4000);
+    std::fill(far.begin() + 5 * rate, far.end(), 0.0);
+    const int start = 5 * rate / frame;
+    call.run(far, [&tone](int index) {
+        if (index == start) {
+            tone->playMono16Sound(IAudioSink::Sound::CallWaiting, QString());
+            tone->startLoop();
+        }
+    });
+    const std::vector<double> out = call.out();
+    const int first = start * frame;
+    const int second = first + 4 * rate;
+    const double firstDown = decibels(power(call.microphone, first + rate / 5, second)
+                                      / power(out, first + rate / 5, second));
+    const double secondDown = decibels(power(call.microphone, second, second + 2 * rate - frame)
+                                       / power(out, second, second + 2 * rate - frame));
+    qInfo("the tone's echo down %s dB in its first round, %s dB in its second",
+          qPrintable(measured(firstDown)), qPrintable(measured(secondDown)));
+    QVERIFY2(firstDown > 15, qPrintable(measured(firstDown)));
+    QVERIFY2(secondDown > 15, qPrintable(measured(secondDown)));
+    tone->stopLoop();
+}
+
+void TestOpenAL::theLatencyOfTheOutputIsRead()
+{
+    // OpenAL Soft says the latency of its devices (ALC_SOFT_device_clock); what it says is a
+    // latency, not a stray number.
+    FakeAudioSettings settings;
+    LoopbackAudio audio(settings);
+    std::unique_ptr<IAudioSink> sink = audio.makeSink();
+    QVERIFY(sink);
+    QVERIFY(audio.readsDeviceClock());
+    const int64_t latency = audio.baseLatency();
+    qInfo("the loopback device says %lld samples", static_cast<long long>(latency));
+    QVERIFY(latency >= 0);
+    QVERIFY(latency < rate);
+}
+
+QTEST_GUILESS_MAIN(TestOpenAL)
+#include "openal_test.moc"

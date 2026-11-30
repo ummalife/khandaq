@@ -284,7 +284,8 @@ final class MediaGalleryViewController: UIViewController {
     /// KHANDAQ (inbox #83): the video of the page shown plays in that page at once, with the controls of the system
     /// (pause, the time bar, the sound, full screen), as Android's viewer plays one; the page with a play button
     /// and the player screen presented over it were a step too many. The player of a page that is no longer shown
-    /// stops and goes, so however fast the pages turn there is one. A video not on this device has none.
+    /// stops and goes, so however fast the pages turn there is one. A video not on this device has none. During a
+    /// call the video does not start by itself: its player stands paused under the play button of the page.
     private func syncInlinePlayer() {
         let page = collectionView.cellForItem(at: IndexPath(item: currentIndex, section: 0)) as? MediaPageCell
         if inlinePlayer != nil, let page = page, page === inlinePlayerPage {
@@ -298,14 +299,17 @@ final class MediaGalleryViewController: UIViewController {
         // A tap on the video shows and hides the player's controls, not the bars: they come back for it.
         setChromeHidden(false)
         videoPage.playerInsets = inlinePlayerInsets()
+        let waitsForTap = InlineVideoPlayer.isCallActive()
+        videoPage.inlinePlayerWaits = waitsForTap
         videoPage.showsInlinePlayer = true
-        player.attach(to: self, in: videoPage.playerContainer)
+        player.attach(to: self, in: videoPage.playerContainer, playing: !waitsForTap)
         inlinePlayer = player
         inlinePlayerPage = videoPage
     }
 
     private func stopInlinePlayer() {
         inlinePlayer?.detach()
+        inlinePlayerPage?.inlinePlayerWaits = false
         inlinePlayerPage?.showsInlinePlayer = false
         inlinePlayer = nil
         inlinePlayerPage = nil
@@ -376,8 +380,19 @@ extension MediaGalleryViewController: UICollectionViewDataSource, UICollectionVi
                                                       for: indexPath) as! MediaPageCell
         cell.configure(with: items[indexPath.item])
         cell.onSingleTap = { [weak self] in self?.toggleChrome() }
-        // KHANDAQ (inbox #83): the play button, shown while the page has no player yet, plays it in the page.
-        cell.onPlayVideo = { [weak self] _ in self?.syncInlinePlayer() }
+        // KHANDAQ (inbox #83): the play button, shown while the page has no player yet or while its player waits
+        // (a call), plays the video in the page: a tap plays it during a call too.
+        cell.onPlayVideo = { [weak self, weak cell] _ in
+            guard let self = self else {
+                return
+            }
+            self.syncInlinePlayer()
+            guard let player = self.inlinePlayer, let page = cell, page === self.inlinePlayerPage else {
+                return
+            }
+            page.inlinePlayerWaits = false
+            player.play()
+        }
         return cell
     }
 
@@ -454,6 +469,12 @@ extension MediaGalleryViewController: UICollectionViewDataSource, UICollectionVi
  it is: a video takes no category of its own, so the calls and the voice notes keep theirs.
  */
 final class InlineVideoPlayer {
+    /// A call is on: ours (CallCoordinator, with CallKit or without) or one of the phone (CXCallObserver), as the
+    /// chat sounds see it. A video does not start by itself over a call. A var so that the tests can stand in for one.
+    static var isCallActive: () -> Bool = {
+        return AlertAudioPlayer.shared.isInCall
+    }
+
     let controller: AVPlayerViewController
 
     /// Nil while the file is not on this device (not received yet, or removed): there is nothing to play.
@@ -466,14 +487,25 @@ final class InlineVideoPlayer {
         controller.player = AVPlayer(url: url)
     }
 
-    /// The player as a child of `parent`, filling `container`, started at once.
-    func attach(to parent: UIViewController, in container: UIView) {
+    /// The player as a child of `parent`, filling `container`, started at once when `playing`. Else it stands paused
+    /// with its controls off until `play()`: the system shows no controls over a video never played, so the play
+    /// button of the page stands for them.
+    func attach(to parent: UIViewController, in container: UIView, playing: Bool) {
+        controller.showsPlaybackControls = playing
         parent.addChildViewController(controller)
         container.addSubview(controller.view)
         controller.view.snp.makeConstraints { make in
             make.edges.equalToSuperview()
         }
         controller.didMove(toParentViewController: parent)
+        if playing {
+            controller.player?.play()
+        }
+    }
+
+    /// Plays the video, with the controls of the system.
+    func play() {
+        controller.showsPlaybackControls = true
         controller.player?.play()
     }
 

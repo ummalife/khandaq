@@ -11,17 +11,23 @@ import XCTest
  KHANDAQ (inbox #83). Before a video is sent there is no pencil by its caption, as on Android, and the caption keeps
  its place as the pages of photos and videos turn. A video in the gallery plays in its page at once, with the
  controls of the system and no second screen; the page left and the gallery closed stop it and let its player go,
- one player at a time however fast the pages turn. A tap by a playing video keeps the bars of the gallery.
+ one player at a time however fast the pages turn. A tap by a playing video keeps the bars of the gallery. During a
+ call the video waits, paused with its controls, for a tap.
  */
 final class MediaInlineVideoTests: XCTestCase {
     private var window: UIWindow?
     private var directory: URL!
+    /// What the app asks to know whether a call is on.
+    private var appCallCheck: (() -> Bool)!
 
     override func setUp() {
         super.setUp()
         directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("inline-video-\(UUID().uuidString)", isDirectory: true)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        // No call, whatever other tests left: a test of a call says so.
+        appCallCheck = InlineVideoPlayer.isCallActive
+        InlineVideoPlayer.isCallActive = { false }
     }
 
     override func tearDown() {
@@ -29,6 +35,7 @@ final class MediaInlineVideoTests: XCTestCase {
         window?.endEditing(true)
         window?.isHidden = true
         window = nil
+        InlineVideoPlayer.isCallActive = appCallCheck
         try? FileManager.default.removeItem(at: directory)
         super.tearDown()
     }
@@ -102,6 +109,71 @@ final class MediaInlineVideoTests: XCTestCase {
         XCTAssertEqual(topBar.alpha, 1)
         XCTAssertGreaterThanOrEqual(inline.view.convert(inline.view.bounds, to: nil).minY,
                                     topBar.convert(topBar.bounds, to: nil).maxY - 0.5, "the top bar covers the player")
+    }
+
+    /// During a call a video does not start by itself: its player stands in its page, paused, on the page opened and
+    /// on the page turned to. The system shows no controls over a video never played, so the play button of the page
+    /// stays over the player, and a tap on it plays that player with the controls of the system. The play mark
+    /// before sending is a tap, and plays.
+    func testDuringACallAVideoWaitsForATap() throws {
+        InlineVideoPlayer.isCallActive = { true }
+        let first = try video(named: "first")
+        let second = try video(named: "second")
+        let gallery = MediaGalleryViewController(items: [galleryItem(first, isVideo: true),
+                                                         galleryItem(second, isVideo: true)],
+                                                 startIndex: 0)
+        _ = try hostOnScreen(gallery)
+
+        let inline = try XCTUnwrap(waitForPlayer(in: gallery), "the video has no player during a call")
+        XCTAssertNil(gallery.presentedViewController)
+        let firstPage = try XCTUnwrap(page(0, of: gallery))
+        XCTAssertTrue(inline.view.isDescendant(of: firstPage))
+        let player = try XCTUnwrap(inline.player)
+        XCTAssertEqual((player.currentItem?.asset as? AVURLAsset)?.url, first)
+        runMainLoop(for: 0.5) { player.rate > 0 }
+        XCTAssertEqual(player.rate, 0, "the video started by itself during a call")
+        XCTAssertEqual(player.timeControlStatus, .paused)
+        let mark = try XCTUnwrap(playButton(in: firstPage))
+        XCTAssertFalse(mark.isHidden, "nothing on the page shows how to start the video")
+        let markCenter = mark.convert(CGPoint(x: mark.bounds.midX, y: mark.bounds.midY), to: firstPage)
+        XCTAssertTrue(firstPage.hitTest(markCenter, with: nil)?.isDescendant(of: mark) == true,
+                      "the play button is not over the player")
+
+        mark.sendActions(for: .touchUpInside)
+        runMainLoop(for: 3) { player.rate > 0 }
+        XCTAssertGreaterThan(player.rate, 0, "the tapped play button did not play the video")
+        XCTAssertTrue(mark.isHidden, "the play button stays over the playing video")
+        XCTAssertTrue(inline.showsPlaybackControls, "the playing video has no controls")
+        XCTAssertTrue(players(of: gallery).count == 1 && players(of: gallery).first === inline,
+                      "the tap put in another player")
+        XCTAssertNil(gallery.presentedViewController)
+
+        try turn(gallery, toPage: 1)
+        let turnedTo = try XCTUnwrap(waitForPlayer(in: gallery)?.player, "the video turned to has no player")
+        XCTAssertEqual((turnedTo.currentItem?.asset as? AVURLAsset)?.url, second)
+        runMainLoop(for: 0.5) { turnedTo.rate > 0 }
+        XCTAssertEqual(turnedTo.rate, 0, "the video turned to started by itself during a call")
+        XCTAssertFalse(try XCTUnwrap(playButton(in: try XCTUnwrap(page(1, of: gallery)))).isHidden,
+                       "nothing on the page turned to shows how to start its video")
+
+        let preview = MediaSendPreviewController(items: [.video(first, fileName: "first.mp4")])
+        _ = try hostOnScreen(preview)
+        try XCTUnwrap(button("media.preview.play", in: preview.view)).sendActions(for: .touchUpInside)
+        XCTAssertGreaterThan(players(of: preview).first?.player?.rate ?? 0, 0, "the tapped play mark did not play")
+    }
+
+    /// The call the gallery asks about is the app's: ours, which CallCoordinator keeps (with CallKit or without),
+    /// as the chat sounds see it. A call of the phone comes through CXCallObserver, which a test cannot start.
+    func testTheCallAskedAboutIsTheCallOfTheApp() {
+        let sounds = AlertAudioPlayer.shared
+        let wasOn = sounds.isKhandaqCallActive
+        defer {
+            sounds.isKhandaqCallActive = wasOn
+        }
+        sounds.isKhandaqCallActive = true
+        XCTAssertTrue(appCallCheck(), "a call of ours is not seen")
+        sounds.isKhandaqCallActive = false
+        XCTAssertEqual(appCallCheck(), sounds.isInCall)
     }
 
     func testThePlayButtonOfAVideoPageOpensNoSecondScreen() throws {

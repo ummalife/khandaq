@@ -37,11 +37,18 @@ final class MediaPageCell: UICollectionViewCell, UIScrollViewDelegate {
             }
         }
     }
-    /// The gallery's player is in this page: the play button gives way to it.
+    /// The gallery's player is in this page: the play button gives way to it, unless the player waits for a tap.
     var showsInlinePlayer = false {
         didSet {
             playerBackdrop.isHidden = !showsInlinePlayer
-            playButton.isHidden = showsInlinePlayer || !(isVideoCell && videoAvailable)
+            updatePlayButton()
+        }
+    }
+    /// The player of this page stands paused, its controls off, until the play button over it is tapped (during a
+    /// call the video does not start by itself).
+    var inlinePlayerWaits = false {
+        didSet {
+            updatePlayButton()
         }
     }
 
@@ -136,6 +143,7 @@ final class MediaPageCell: UICollectionViewCell, UIScrollViewDelegate {
         currentPhotoURL = nil
         // The gallery takes its player out when the page leaves the screen; nothing of it is kept for another page.
         playerContainer.subviews.forEach { $0.removeFromSuperview() }
+        inlinePlayerWaits = false
         showsInlinePlayer = false
         playButton.isHidden = true
         unavailableLabel.isHidden = true
@@ -150,7 +158,7 @@ final class MediaPageCell: UICollectionViewCell, UIScrollViewDelegate {
             imageView.image = frame
             let missing = (frame == nil) && !FileManager.default.fileExists(atPath: item.url.path)
             videoAvailable = !missing
-            playButton.isHidden = missing || showsInlinePlayer
+            updatePlayButton()
             unavailableLabel.isHidden = !missing
             scrollView.maximumZoomScale = 1
         } else {
@@ -169,6 +177,10 @@ final class MediaPageCell: UICollectionViewCell, UIScrollViewDelegate {
                 }
             }
         }
+    }
+
+    private func updatePlayButton() {
+        playButton.isHidden = !(isVideoCell && videoAvailable) || (showsInlinePlayer && !inlinePlayerWaits)
     }
 
     @objc private func playTapped() {

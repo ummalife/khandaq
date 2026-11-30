@@ -306,7 +306,8 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
         dismissKeyboard()
         playButton.isHidden = true
         playerBackdrop.isHidden = false
-        player.attach(to: self, in: playerContainer)
+        // Its play mark was tapped: it plays, during a call too.
+        player.attach(to: self, in: playerContainer, playing: true)
         inlinePlayer = player
     }
 

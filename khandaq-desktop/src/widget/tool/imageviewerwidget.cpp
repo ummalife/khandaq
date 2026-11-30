@@ -4,13 +4,34 @@
 
 #include "imageviewerwidget.h"
 
+#include "src/model/air/airmedia.h"
+#include "src/model/air/airvideoframe.h"
+#include "src/widget/air/airstrings.h"
+
+#include <QDesktopServices>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QImageReader>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QMouseEvent>
+#include <QUrl>
 #include <QVBoxLayout>
 #include <QWheelEvent>
+
+namespace {
+/** KHANDAQ (30.11.2026): the words over and under an album's item: white on the black ground. */
+QLabel* albumLine(QWidget* parent)
+{
+    auto* const line = new QLabel(parent);
+    line->setTextFormat(Qt::PlainText);
+    line->setWordWrap(true);
+    line->setAlignment(Qt::AlignCenter);
+    line->setStyleSheet(QStringLiteral("color: white; background: transparent; padding: 12px;"));
+    line->hide();
+    return line;
+}
+} // namespace
 
 ImageViewerWidget::ImageViewerWidget(const QString& imagePath, QWidget* parent)
     : QDialog(parent)
@@ -54,6 +75,83 @@ ImageViewerWidget::ImageViewerWidget(const QString& imagePath, QWidget* parent)
     applyZoom();
 }
 
+ImageViewerWidget::ImageViewerWidget(const QStringList& paths, int current_, const QString& caption,
+                                     QWidget* parent)
+    : QDialog(parent)
+    , imageLabel(nullptr)
+    , scale(1.0)
+    , items(paths)
+    , current(qBound(0, current_, qMax(0, paths.size() - 1)))
+{
+    setWindowFlags(Qt::Window | Qt::FramelessWindowHint);
+    setAttribute(Qt::WA_DeleteOnClose);
+    setStyleSheet("QDialog { background: black; }");
+
+    counter = albumLine(this);
+    imageLabel = new QLabel(this);
+    imageLabel->setAlignment(Qt::AlignCenter);
+    imageLabel->setStyleSheet("background: transparent;");
+    words = albumLine(this);
+    words->setText(caption);
+    words->setVisible(!caption.trimmed().isEmpty());
+
+    QVBoxLayout* layout = new QVBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->addWidget(counter);
+    layout->addWidget(imageLabel, 1);
+    layout->addWidget(words);
+
+    showFullScreen();
+    showItem(current);
+}
+
+void ImageViewerWidget::showItem(int index)
+{
+    if (index < 0 || index >= items.size()) {
+        return;
+    }
+    current = index;
+    scale = 1.0;
+    original = QPixmap();
+    const QString path = items.at(index);
+    if (isVideo()) {
+        // Its first picture, at most as large as the screen; a click on it plays it.
+        const AirVideoFrame::Picture first = AirVideoFrame::firstPicture(path, size());
+        original = QPixmap::fromImage(first.image);
+    } else {
+        // The guard of the viewer of one picture: a header that claims too large a size is not
+        // decoded.
+        QImageReader probe(path);
+        const QSize dims = probe.size();
+        const bool implausible =
+            dims.isValid()
+            && (static_cast<qint64>(dims.width()) * dims.height() > 64LL * 1000 * 1000
+                || dims.width() > 16384 || dims.height() > 16384);
+        if (!implausible) {
+            original.load(path);
+        }
+    }
+    if (counter) {
+        counter->setText(AirStrings::text(AirStrings::Text::AlbumViewerCount)
+                             .arg(index + 1)
+                             .arg(items.size()));
+        counter->setVisible(items.size() > 1);
+    }
+    imageLabel->clear();
+    applyZoom();
+}
+
+void ImageViewerWidget::page(int step)
+{
+    showItem(qBound(0, current + step, items.size() - 1));
+}
+
+bool ImageViewerWidget::isVideo() const
+{
+    return current >= 0 && current < items.size()
+           && Air::fileKindOf(QFileInfo(items.at(current)).fileName()) == Air::FileKind::Video;
+}
+
 bool ImageViewerWidget::isImagePath(const QString& path)
 {
     static const QStringList exts = {"png", "jpg", "jpeg", "gif", "bmp", "webp", "heic", "heif"};
@@ -78,14 +176,39 @@ void ImageViewerWidget::wheelEvent(QWheelEvent* event)
 
 void ImageViewerWidget::mousePressEvent(QMouseEvent* event)
 {
-    Q_UNUSED(event);
+    // KHANDAQ (30.11.2026): in an album a click on either quarter pages, as the arrows do, and a
+    // click on the middle of a video plays it; anywhere else the viewer closes, as before.
+    if (items.size() > 1 || isVideo()) {
+        const int quarter = width() / 4;
+        const int x = event->pos().x();
+        const bool mirrored = layoutDirection() == Qt::RightToLeft;
+        const bool forward = mirrored ? x < quarter : x > width() - quarter;
+        const bool back = mirrored ? x > width() - quarter : x < quarter;
+        if (forward && current + 1 < items.size()) {
+            page(1);
+            return;
+        }
+        if (back && current > 0) {
+            page(-1);
+            return;
+        }
+        if (isVideo() && imageLabel->geometry().contains(event->pos())) {
+            QDesktopServices::openUrl(QUrl::fromLocalFile(items.at(current)));
+            return;
+        }
+    }
     close();
 }
 
 void ImageViewerWidget::keyPressEvent(QKeyEvent* event)
 {
+    const bool rightToLeft = layoutDirection() == Qt::RightToLeft;
     if (event->key() == Qt::Key_Escape) {
         close();
+    } else if (!items.isEmpty() && event->key() == Qt::Key_Right) {
+        page(rightToLeft ? -1 : 1);
+    } else if (!items.isEmpty() && event->key() == Qt::Key_Left) {
+        page(rightToLeft ? 1 : -1);
     } else {
         QDialog::keyPressEvent(event);
     }

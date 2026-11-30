@@ -102,6 +102,7 @@
 #include "src/model/air/airgroupcontact.h"
 #include "src/model/air/airgroupfilerepair.h"
 #include "src/model/air/airhistorysync.h"
+#include "src/model/air/airlocation.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmodel.h"
@@ -2002,8 +2003,20 @@ void Widget::addFriend(uint32_t friendId, const ToxPk& friendPk)
         std::ignore = author;
         // The words the transcript shows: a reply without its markup, a form this version cannot
         // read in a sentence.
-        newFriendMessageAlert(friendPk, AirStrings::messageWords(message.content),
-                              Air::Sounds::Kind::Message, friendTextQueued);
+        QString words = AirStrings::messageWords(message.content);
+        // KHANDAQ (30.11.2026): the caption of an album that alerted already alerts nobody; one
+        // that comes first alerts for the album, its words on the next line.
+        const Air::Album::AlertGate::Verdict album =
+            albumAlerts.personText(friendPk.toString(), friendPk.toString(), message.wireId, words,
+                                   QDateTime::currentMSecsSinceEpoch());
+        if (!album.alerts) {
+            return;
+        }
+        if (album.album) {
+            words = AirStrings::albumAlertText(album.count, album.videos) + QLatin1Char('\n')
+                    + words;
+        }
+        newFriendMessageAlert(friendPk, words, Air::Sounds::Kind::Message, friendTextQueued);
     };
 
     auto notifyReceivedConnection =
@@ -2585,9 +2598,33 @@ bool Widget::newFriendMessageAlert(const ToxPk& friendId, const QString& text,
     return false;
 }
 
-bool Widget::newGroupMessageAlert(const GroupId& groupId, const ToxPk& authorPk,
-                                  const QString& message, bool notify, bool backlog, bool mentioned)
+bool Widget::albumAlertWords(const GroupId& groupId, const ToxPk& authorPk, QString* words)
 {
+    const AlbumFileShown shown = albumFileShown;
+    if (shown.fileId.isEmpty() || shown.groupId != groupId || shown.sender != authorPk
+        || shown.words != *words) {
+        return true;
+    }
+    albumFileShown = AlbumFileShown();
+    const Air::Album::AlertGate::Verdict album =
+        albumAlerts.file(groupId.toString(), authorPk.toString(), shown.fileId,
+                         QDateTime::currentMSecsSinceEpoch());
+    if (album.album) {
+        *words = AirStrings::albumAlertText(album.count, album.videos);
+    }
+    return album.alerts;
+}
+
+bool Widget::newGroupMessageAlert(const GroupId& groupId, const ToxPk& authorPk,
+                                  const QString& message_, bool notify, bool backlog,
+                                  bool mentioned)
+{
+    // KHANDAQ (30.11.2026): the item of an album whose entry was just made alerts for its album,
+    // or not at all (albumFileShown).
+    QString message = message_;
+    if (!albumAlertWords(groupId, authorPk, &message)) {
+        return false;
+    }
     bool hasActive;
     QWidget* currentWindow;
     ContentDialog* contentDialog = contentDialogManager->getGroupDialog(groupId);
@@ -2985,6 +3022,18 @@ void Widget::onFriendRequestReceived(const ToxPk& friendPk, const QString& messa
 void Widget::onFileReceiveRequested(const ToxFile& file)
 {
     const ToxPk& friendPk = friendList->id2Key(file.friendId);
+    // KHANDAQ (30.11.2026): one alert per album, which says what it holds.
+    const Air::Album::AlertGate::Verdict album =
+        albumAlerts.file(friendPk.toString(), friendPk.toString(), file.resumeFileId,
+                         QDateTime::currentMSecsSinceEpoch());
+    if (!album.alerts) {
+        return;
+    }
+    if (album.album) {
+        newFriendMessageAlert(friendPk, AirStrings::albumAlertText(album.count, album.videos),
+                              Air::Sounds::Kind::Message);
+        return;
+    }
     newFriendMessageAlert(friendPk, {}, Air::Sounds::Kind::Message, false, file.fileName,
                           file.progress.getFileSize());
 }
@@ -4167,6 +4216,20 @@ void Widget::updateGroupFileInChatLog(const GroupId& groupId, const ToxPk& sende
         return;
     }
     std::static_pointer_cast<ChatHistory>(chatLogIt.value())->onFileUpdated(sender, file);
+    // KHANDAQ (30.11.2026): the entry of an item of an album is made at its offer
+    // (startGroupFileEntry): the alert that follows it there speaks for the album
+    // (newGroupMessageAlert). A relayed one, or one going on in its entry of before, alerts nobody.
+    if (file.status == ToxFile::INITIALIZING && !file.relayed && !file.continued
+        && Air::Album::readTag(file.resumeFileId, Air::Album::Where::File)) {
+        albumFileShown = AlbumFileShown{groupId, sender, file.resumeFileId,
+                                        groupFileWords(file.fileName)};
+        const QByteArray fileId = file.resumeFileId;
+        QTimer::singleShot(0, this, [this, fileId] {
+            if (albumFileShown.fileId == fileId) {
+                albumFileShown = AlbumFileShown();
+            }
+        });
+    }
 }
 
 void Widget::onGroupFileReceived(int groupnumber, const ToxPk& sender, const QString& fileName,
@@ -4919,6 +4982,23 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId)
                                       [](MessageMetadata metadata) {
                                           return metadata.type == MessageMetadataType::selfMention;
                                       });
+        // KHANDAQ (30.11.2026): the caption of an album that alerted already alerts nobody. A
+        // synced row alerts nobody anyway, as the items it came with.
+        if (!synced) {
+            Air::Location place;
+            const bool plain = !message.isAction && !Air::messageLocation(message.content, place)
+                               && !Air::plainMessageBody(message.content).trimmed().isEmpty();
+            if (!albumAlerts.groupText(groupId.toString(), author.toString(), plain,
+                                       QDateTime::currentMSecsSinceEpoch())
+                     .alerts) {
+                // Silent, but a mention of us in it still marks the row.
+                Group* const group = isTargeted ? groupList->findGroup(groupId) : nullptr;
+                if (group) {
+                    group->setMentionedFlag(true);
+                }
+                return;
+            }
+        }
         const bool alerted =
             newGroupMessageAlert(groupId, author, AirStrings::messageWords(message.content),
                                  Air::groupEntryNotifies(synced, isTargeted,

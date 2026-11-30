@@ -4824,6 +4824,40 @@ bool Core::sendGroupFileFromPath(int groupId, const QString& fileName, const QSt
                           queuedId);
 }
 
+bool Core::queueGroupAlbumItem(int groupId, const QString& fileName, const QString& localPath,
+                               const QString& replyHeader, const QByteArray& fileId)
+{
+    QMutexLocker ml{&coreLoopLock};
+    if (fileId.size() != 32) {
+        return false;
+    }
+    QFile in(localPath);
+    if (!in.open(QIODevice::ReadOnly)) {
+        qWarning() << "queueGroupAlbumItem: cannot open" << localPath;
+        return false;
+    }
+    QString wireName = fileName.trimmed();
+    if (wireName.isEmpty()) {
+        wireName = QFileInfo(localPath).fileName();
+    }
+    const qint64 fileSize = in.size();
+    if (fileSize <= 0 || static_cast<uint64_t>(fileSize) > KHANDAQ_MAX_FILE_TRANSFER_BYTES) {
+        qWarning() << "queueGroupAlbumItem: invalid size" << fileSize;
+        return false;
+    }
+    // A file of one packet waits in the queue with its bytes, as one that waits for a member.
+    const QByteArray data = static_cast<uint64_t>(fileSize) <= NGC_SINGLE_PKT_MAX_FILESIZE
+                                ? in.readAll()
+                                : QByteArray();
+    in.close();
+    if (static_cast<uint64_t>(fileSize) <= NGC_SINGLE_PKT_MAX_FILESIZE && data.size() != fileSize) {
+        qWarning() << "queueGroupAlbumItem: cannot read" << localPath;
+        return false;
+    }
+    return queueGroupFile(groupId, wireName, localPath, fileSize, replyHeader, data, nullptr,
+                          fileId);
+}
+
 /**
  * @brief A file to send into the group from the loop of the node (sendGroupFileChunks), in the
  * order and at the pace of Air::GroupFileQueue: groupFileSendStarted, then what comes of it.
@@ -4835,7 +4869,7 @@ bool Core::sendGroupFileFromPath(int groupId, const QString& fileName, const QSt
  */
 bool Core::queueGroupFile(int groupId, const QString& fileName, const QString& localPath,
                           qint64 size, const QString& replyHeader, const QByteArray& data,
-                          QByteArray* queuedId)
+                          QByteArray* queuedId, const QByteArray& fileId)
 {
     OutgoingGroupFile send;
     send.group = groupId;
@@ -4855,8 +4889,12 @@ bool Core::queueGroupFile(int groupId, const QString& fileName, const QString& l
         qWarning() << "sendGroupFileFromPath: the group takes no packets now";
         return false;
     }
-    QByteArray msgId(32, 0);
-    QRandomGenerator::system()->fillRange(reinterpret_cast<quint32*>(msgId.data()), 8);
+    // KHANDAQ (30.11.2026): an item of an album goes under its tag (queueGroupAlbumItem).
+    QByteArray msgId = fileId;
+    if (msgId.size() != 32) {
+        msgId = QByteArray(32, 0);
+        QRandomGenerator::system()->fillRange(reinterpret_cast<quint32*>(msgId.data()), 8);
+    }
     groupFileQueue.add(groupId, msgId, size, !data.isEmpty());
     groupFileQueue.setMembers(groupId, groupFileMembers(groupId), monotonicMs());
     outgoingGroupFiles.insert(msgId, send);

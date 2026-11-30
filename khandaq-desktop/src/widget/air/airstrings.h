@@ -1011,6 +1011,22 @@ enum class Text
     LocationTitle,
     LocationWords,
     NotifyReactedLocation,
+    // KHANDAQ (30.11.2026): several photos and videos sent as one album (DESIGN-media-albums.md).
+    AlbumGroup,
+    AlbumTooMany,
+    AlbumCaptionTooLong,
+    AlbumCaptionHint,
+    AlbumWords,
+    AlbumPhotos,
+    AlbumVideos,
+    AlbumPhotosVideos,
+    AlbumAndSize,
+    AlbumViewerCount,
+    AlbumDownloadAll,
+    AlbumSaveAll,
+    AlbumCopyCaption,
+    AlbumRemoveItem,
+    AlbumMoveItem,
 };
 
 /** The translation context of every Air string. */
@@ -1162,6 +1178,18 @@ QString groupRowWords(const QString& words, const QString& authorName, const QSt
  * name as before.
  */
 QString fileKindWords(const QString& fileName);
+/**
+ * KHANDAQ (30.11.2026): what an album of count items, videos of them videos, holds: "5 photos",
+ * "3 photos, 2 videos", "4 videos" (DESIGN-media-albums.md, section 1.5).
+ */
+QString albumHoldsText(int count, int videos);
+/** KHANDAQ (30.11.2026): "Album: 5 photos": an album in the list, a reply's quote, the band. */
+QString albumText(int count, int videos);
+/**
+ * KHANDAQ (30.11.2026): an album where a notification tells of it (section 5.5): "📷 Album: 5
+ * photos", "🎬 Album: 4 videos" when every item is a video.
+ */
+QString albumAlertText(int count, int videos);
 /**
  * KHANDAQ (0.2.64): what a notification or a band of a reaction to a message of yours says under
  * who reacted (docs/PUSH_PREVIEWS.md, "Recipient"): "Reacted ❤️ to “See you at five”", with the

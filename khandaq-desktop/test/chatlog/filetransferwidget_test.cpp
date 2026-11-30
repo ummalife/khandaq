@@ -25,7 +25,9 @@
 
 #include "src/chatlog/chatlinecontentproxy.h"
 #include "src/chatlog/chatmessage.h"
+#include "src/chatlog/content/airalbumgrid.h"
 #include "src/chatlog/content/filetransferwidget.h"
+#include "src/model/air/airalbum.h"
 #include "src/chatlog/documentcache.h"
 #include "src/core/core.h"
 #include "src/core/toxfile.h"
@@ -228,6 +230,7 @@ private slots:
     void aFileThatIsGoneLosesItsActionsOnceRead();
     void aFileTheSystemHoldsHoldsNeitherTheWindowNorItsEnd();
     void aVoiceNoteThatWaitsOffersListenAndNoAccept();
+    void anAlbumDrawsEachItemAsACellOfItsGrid();
 
 private:
     /**
@@ -460,6 +463,90 @@ void TestFileTransferWidget::aVoiceNoteThatWaitsOffersListenAndNoAccept()
     }
     QVERIFY(actionOf(*fileCard, Air::FileAction::Accept));
     QVERIFY(actionOf(*fileCard, Air::FileAction::Decline));
+}
+
+/**
+ * @brief KHANDAQ (30.11.2026, DESIGN-media-albums.md 1.2, 4.1): an album is one entry: its grid at
+ * the width of a photo, each item that came a cell of its size that keeps the state of its file
+ * (here waiting for Accept, which a tap does), an item that has not come an empty cell, the caption
+ * under it; mirrored in a language written from the right.
+ */
+void TestFileTransferWidget::anAlbumDrawsEachItemAsACellOfItsGrid()
+{
+    Air::Album::Tag shape;
+    shape.albumId = QByteArray(Air::Album::albumIdBytes, '\x21');
+    shape.count = 3;
+    QVector<AirAlbumGrid::Cell> cells(3);
+    for (const int index : {0, 2}) {
+        Air::Album::Tag tag = shape;
+        tag.index = index;
+        ToxFile file(static_cast<uint32_t>(10 + index), 0,
+                     QStringLiteral("sea %1.jpg").arg(index), QString(), 64000, ToxFile::RECEIVING);
+        file.resumeFileId = Air::Album::makeTag(tag);
+        cells[index].here = true;
+        cells[index].file = file;
+    }
+    auto* const grid = new AirAlbumGrid(*core->getCoreFile(), *settings, style, messages);
+    grid->setConversation(false, QStringLiteral("Amina"), true);
+    grid->setAlbum(cells, QStringLiteral("At the sea"));
+    const ChatMessage::Ptr line =
+        ChatMessage::createAlbumMessage(amina(), grid, fiveOClock, Air::EntryMarks{},
+                                        QString(), *documents, *smileys, *settings, style);
+    for (int column = 0; column < line->getColumnCount(); ++column) {
+        line->getContent(column)->visibilityChanged(true);
+    }
+    line->layout(560, QPointF(0, 0));
+    QCoreApplication::processEvents();
+
+    auto* const proxy = qobject_cast<ChatLineContentProxy*>(line->getContent(1));
+    QVERIFY(proxy);
+    QCOMPARE(proxy->getWidget(), grid);
+    int height = 0;
+    const QVector<QRect> drawn =
+        Air::Album::drawnCells(3, AirAlbumGrid::gridWidth, false, &height);
+    QVERIFY(grid->heightForWidth(AirAlbumGrid::gridWidth) > height);
+    QCOMPARE(grid->caption(), QStringLiteral("At the sea"));
+
+    const QList<FileTransferWidget*> entries = grid->findChildren<FileTransferWidget*>();
+    QCOMPARE(entries.size(), 2);
+    for (FileTransferWidget* const entry : entries) {
+        const int index = entry->file().fileName == QStringLiteral("sea 0.jpg") ? 0 : 2;
+        QCOMPARE(entry->geometry(), drawn.at(index));
+        // A cell shows no line of a file: its state is drawn over its square.
+        const QWidget* const button = actionOf(*entry, Air::FileAction::Accept);
+        QVERIFY(!button || !button->isVisibleTo(entry));
+        QVERIFY(entry->offeredActions().contains(Air::FileAction::Accept));
+        QVERIFY(entry->asksWhereToSave());
+    }
+    QVERIFY(grid->offersAccept());
+    QVERIFY(grid->pathsHere().isEmpty());
+
+    // In Arabic the grid is mirrored, x becoming 600 - x - w.
+    grid->setLayoutDirection(Qt::RightToLeft);
+    QCoreApplication::processEvents();
+    const QVector<QRect> mirrored =
+        Air::Album::drawnCells(3, AirAlbumGrid::gridWidth, true, &height);
+    const int start = qMax(0, grid->width() - AirAlbumGrid::gridWidth);
+    for (FileTransferWidget* const entry : entries) {
+        const int index = entry->file().fileName == QStringLiteral("sea 0.jpg") ? 0 : 2;
+        QCOMPARE(entry->geometry(), mirrored.at(index).translated(start, 0));
+    }
+
+    // The item that was missing came: three cells, and the same entries for the two before.
+    Air::Album::Tag middle = shape;
+    middle.index = 1;
+    ToxFile file(11, 0, QStringLiteral("sea 1.jpg"), QString(), 64000, ToxFile::RECEIVING);
+    file.resumeFileId = Air::Album::makeTag(middle);
+    cells[1].here = true;
+    cells[1].file = file;
+    grid->setAlbum(cells, QString());
+    QCoreApplication::processEvents();
+    const QList<FileTransferWidget*> after = grid->findChildren<FileTransferWidget*>();
+    QCOMPARE(after.size(), 3);
+    for (FileTransferWidget* const entry : entries) {
+        QVERIFY(after.contains(entry));
+    }
+    QCOMPARE(grid->heightForWidth(AirAlbumGrid::gridWidth), height);
 }
 
 int main(int argc, char* argv[])

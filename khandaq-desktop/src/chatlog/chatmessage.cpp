@@ -344,6 +344,41 @@ ChatMessage::Ptr ChatMessage::createFileTransferMessage(
     return msg;
 }
 
+ChatMessage::Ptr ChatMessage::createAlbumMessage(const AirLook& look, QWidget* grid,
+                                                const QDateTime& date, const Air::EntryMarks& marks,
+                                                const QString& replyHeader,
+                                                DocumentCache& documentCache,
+                                                SmileyPack& smileyPack, Settings& settings,
+                                                Style& style)
+{
+    ChatMessage::Ptr msg = ChatMessage::Ptr(new ChatMessage(documentCache, settings, style));
+    msg->spokenWho = look.spokenWho;
+
+    // The columns of a file entry (createFileTransferMessage), so that everything that reads a
+    // file's line reads an album's the same way.
+    msg->setLayout(Layout::AirEntry);
+    msg->addColumn(authorLabel(look), ColumnFormat());
+    msg->addColumn(new ChatLineContentProxy(grid, 320, 0.6f),
+                   ColumnFormat(1.0, ColumnFormat::VariableSize));
+    msg->addColumn(timeLabel(date), ColumnFormat());
+    if (look.hasMark) {
+        msg->addColumn(new AirMark(look.status), ColumnFormat());
+    }
+    const int quote = msg->getColumnCount();
+    const Air::MessageText reply = Air::readMessageText(replyHeader);
+    auto* const quoted =
+        new AirQuote(reply.replyName, reply.reply ? reply.replyPreview : QString());
+    quoted->setDeleted(look.quoteDeleted);
+    quoted->setNamed(look.quoteNamed);
+    msg->addColumn(quoted, ColumnFormat());
+    Air::EntryMarks reactions = marks;
+    reactions.edited = false;
+    msg->addColumn(new AirEntryNotes(reactions, reactionPictures(smileyPack, settings)),
+                   ColumnFormat());
+    msg->setEntryParts(quote, quote + 1);
+    return msg;
+}
+
 ChatMessage::Ptr ChatMessage::createCallEntry(const QString& words, bool answered,
                                               const QDateTime& date, DocumentCache& documentCache,
                                               Settings& settings, Style& style)

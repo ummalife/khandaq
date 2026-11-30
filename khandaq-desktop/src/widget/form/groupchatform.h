@@ -149,6 +149,7 @@ private slots:
 
 protected:
     void sendPreparedFiles(const QStringList& paths) override;
+    void sendPreparedAlbum(const QStringList& paths, const QString& caption, bool asAlbum) override;
     void keyPressEvent(QKeyEvent* ev) final;
     void keyReleaseEvent(QKeyEvent* ev) final;
     // drag & drop
@@ -276,7 +277,8 @@ private:
     void sendPrivate(const QString& peerKey, const QString& text);
     void joinGroupCall();
     void leaveGroupCall();
-    void sendFilesToGroup(const QStringList& paths);
+    /** KHANDAQ (30.11.2026): whether any of the files went, or waits in the queue to. */
+    bool sendFilesToGroup(const QStringList& paths);
     /**
      * KHANDAQ (beta ideas 2026-11-20): files chosen, pasted or dropped are listed in a dialog and
      * go on Send (offerFiles); who may not write is not asked, as no file of theirs goes.

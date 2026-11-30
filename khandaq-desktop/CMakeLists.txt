@@ -211,6 +211,8 @@ set(${PROJECT_NAME}_SOURCES
   src/ipc.h
   src/nexus.cpp
   src/nexus.h
+  src/chatlog/chatalbums.cpp
+  src/chatlog/chatalbums.h
   src/chatlog/chatlinecontent.cpp
   src/chatlog/chatlinecontent.h
   src/chatlog/chatlinecontentproxy.cpp
@@ -227,6 +229,8 @@ set(${PROJECT_NAME}_SOURCES
   src/chatlog/chatwidget.h
   src/chatlog/chatmessage.cpp
   src/chatlog/chatmessage.h
+  src/chatlog/content/airalbumgrid.cpp
+  src/chatlog/content/airalbumgrid.h
   src/chatlog/content/airlabel.cpp
   src/chatlog/content/airlabel.h
   src/chatlog/content/airlocationcard.cpp
@@ -317,6 +321,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/about/aboutfriend.h
   src/model/about/iaboutfriend.cpp
   src/model/about/iaboutfriend.h
+  src/model/air/airalbum.cpp
+  src/model/air/airalbum.h
   src/model/air/aircallstage.cpp
   src/model/air/aircallstage.h
   src/model/air/aircommunity.cpp

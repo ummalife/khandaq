@@ -26,6 +26,7 @@
 #include "src/core/toxpk.h"
 #include "src/friendlist.h"
 #include "src/grouplist.h"
+#include "src/model/air/airalbum.h"
 #include "src/model/air/aircommunity.h"
 #include "src/model/chatlogitem.h"
 #include "src/model/friend.h"
@@ -527,8 +528,14 @@ AirSource::Conversation AirSource::read(const IChatLog& log, bool group) const
                 const bool outgoing = file.file.direction == ToxFile::SENDING;
                 result.hasItem = true;
                 result.lastTime = file.timestamp;
-                result.preview = rowWords(item, group && !outgoing,
-                                          AirStrings::fileWords(flat(file.file.fileName)));
+                // KHANDAQ (30.11.2026): an item of an album reads as the album, "Album: 5 photos"
+                // (DESIGN-media-albums.md 5.5); its caption, when it came last, as its words.
+                Air::Album::Tag album;
+                const QString words =
+                    Air::Album::readTag(file.file.resumeFileId, Air::Album::Where::File, &album)
+                        ? AirStrings::albumText(album.count, album.videos)
+                        : AirStrings::fileWords(flat(file.file.fileName));
+                result.preview = rowWords(item, group && !outgoing, words);
                 result.delivery = outgoing ? fileDelivery(file.file.status) : Air::Delivery::None;
                 result.lastFileMoving = result.delivery == Air::Delivery::Sent;
             }

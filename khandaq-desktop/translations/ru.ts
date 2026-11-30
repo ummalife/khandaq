@@ -4689,6 +4689,89 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>Реакция %1 на вашу геопозицию</translation>
     </message>
     <message>
+        <source>Group</source>
+        <comment>dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own</comment>
+        <translation>Группировать</translation>
+    </message>
+    <message>
+        <source>Up to 10 photos and videos at once</source>
+        <comment>dialog before photos go: why the eleventh photo or video is not taken</comment>
+        <translation>Не больше 10 фото и видео за раз</translation>
+    </message>
+    <message>
+        <source>The caption is too long: shorten it</source>
+        <comment>dialog before photos go: under the caption past its limit; Send stays off</comment>
+        <translation>Подпись слишком длинная: сократите её</translation>
+    </message>
+    <message>
+        <source>Add a caption</source>
+        <comment>dialog before photos go: the empty field for the words of the album</comment>
+        <translation>Добавить подпись</translation>
+    </message>
+    <message>
+        <source>Album: %1</source>
+        <comment>an album of photos and videos in the list of chats, a reply and a notification: %1 is what it holds, as &quot;5 photos&quot;</comment>
+        <translation>Альбом: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n photo(s)</source>
+        <comment>what an album holds: how many photos</comment>
+        <translation>
+            <numerusform>%n фото</numerusform>
+            <numerusform>%n фото</numerusform>
+            <numerusform>%n фото</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n video(s)</source>
+        <comment>what an album holds: how many videos</comment>
+        <translation>
+            <numerusform>%n видео</numerusform>
+            <numerusform>%n видео</numerusform>
+            <numerusform>%n видео</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>what an album holds: %1 how many photos, %2 how many videos, as &quot;3 photos, 2 videos&quot;</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>dialog before photos go, over Send: %1 the album, as &quot;Album: 5 photos&quot;, %2 the size of all of it, as &quot;12.4 MB&quot;</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <comment>the viewer of an album, over the photo: %1 which one shows, %2 how many the album has</comment>
+        <translation>%1 из %2</translation>
+    </message>
+    <message>
+        <source>Download all</source>
+        <comment>menu of an album: accept every item still offered</comment>
+        <translation>Скачать все</translation>
+    </message>
+    <message>
+        <source>Save all</source>
+        <comment>menu of an album: copy every item that is here into a folder</comment>
+        <translation>Сохранить все</translation>
+    </message>
+    <message>
+        <source>Copy caption</source>
+        <comment>menu of an album: copy its words</comment>
+        <translation>Копировать подпись</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <comment>dialog before photos go: the control on a photo or video that takes it out of what goes</comment>
+        <translation>Убрать</translation>
+    </message>
+    <message>
+        <source>Drag to change the order</source>
+        <comment>dialog before photos go: what the handle of a photo or video says to a screen reader and as a tooltip</comment>
+        <translation>Перетащите, чтобы изменить порядок</translation>
+    </message>
+    <message>
         <source>via a relay</source>
         <comment>contact reach mark: online, connected through a TCP relay; short, it shares the line with the name</comment>
         <translation>через ретранслятор</translation>

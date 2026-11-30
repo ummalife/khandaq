@@ -75,6 +75,26 @@ FriendMessageDispatcher::sendExtendedMessage(const QString& content, ExtensionSe
 }
 
 /**
+ * @see IMessageDispatcher::sendAlbumCaption
+ * @note KHANDAQ (30.11.2026): the caption keeps its tag as its id in its row, so that a resend
+ * (resendMessage) goes with it again. One that no longer fits one message goes as words of their
+ * own, each part with an id of its own.
+ */
+std::pair<DispatchedMessageId, DispatchedMessageId>
+FriendMessageDispatcher::sendAlbumCaption(const QString& content, const QByteArray& captionId,
+                                          const QByteArray& lastItemId)
+{
+    std::ignore = lastItemId;
+    auto parts = processor.processOutgoingMessage(false, content,
+                                                  coreOnlyExtensions(f.getSupportedExtensions()));
+    stampParts(parts);
+    if (parts.size() == 1 && captionId.size() == MsgV3::idLength) {
+        parts.front().wireId = captionId;
+    }
+    return dispatchParts(parts);
+}
+
+/**
  * @see IMessageDispatcher::resendMessage
  * @note A message without an id, one queued before 0.2.57, goes again as it would have then: as a
  * plain text, never with an id that the next launch would not know.

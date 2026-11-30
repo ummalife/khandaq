@@ -76,6 +76,24 @@ public:
     }
 
     /**
+     * @brief KHANDAQ (30.11.2026): the caption of an album (DESIGN-media-albums.md 2.3, 2.5). To a
+     * person it goes as a text whose msgV3 id is captionId, the caption's tag; in a group, which
+     * gives a text no id of its sender, after the offer of its last item, lastItemId, as
+     * sendCaption sends the words after a file.
+     * @param[in] content The caption, which fits one message (Air::Album::captionFits)
+     * @param[in] captionId The 32 bytes of the caption's tag
+     * @param[in] lastItemId The id of the album's item count minus 1, in its packets
+     * @return Pair of first and last dispatched message IDs
+     */
+    virtual std::pair<DispatchedMessageId, DispatchedMessageId>
+    sendAlbumCaption(const QString& content, const QByteArray& captionId,
+                     const QByteArray& lastItemId)
+    {
+        std::ignore = captionId;
+        return sendCaption(false, content, lastItemId);
+    }
+
+    /**
      * @brief Takes back a message that has not been delivered yet: it is not sent again, and
      * neither messageComplete nor messageBroken is emitted for it.
      * @param[in] id Id of a message this dispatcher sent

@@ -232,7 +232,15 @@ protected:
      */
     void sendEdit(ChatLogIdx idx, const QString& raw) override;
     void sendPreparedFiles(const QStringList& paths) override;
+    void sendPreparedAlbum(const QStringList& paths, const QString& caption, bool asAlbum) override;
     QString voiceRefusal() const override;
+    /**
+     * KHANDAQ (30.11.2026): sendLocalFiles, and the files that pass its checks go as one album
+     * when asAlbum and they can (Air::Album::plan): each under its tag as its Tox file id and a
+     * name of its own, the reply on the first, the caption with its tag after them. caption, not
+     * empty, goes once something went: the album's, or words after the last file.
+     */
+    void sendFilesAsChosen(const QStringList& paths, const QString& caption, bool asAlbum);
     /**
      * KHANDAQ (wave 1, 30.11.2026): Delete for Everyone on a message or a file of ours with its
      * 32-byte id, as the phones send it: packet 187 (Air::friendDeletePacket) goes before the

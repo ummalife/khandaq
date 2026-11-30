@@ -246,6 +246,27 @@ void AirDialog::setContent(QWidget* content)
     place();
 }
 
+void AirDialog::setVerbEnabled(bool enabled)
+{
+    verbButton->setEnabled(enabled);
+}
+
+void AirDialog::setTitle(const QString& title)
+{
+    titleLabel->setText(title);
+    place();
+}
+
+void AirDialog::contentChanged()
+{
+    place();
+}
+
+void AirDialog::cancel()
+{
+    finish(false);
+}
+
 AirDialog::AirDialog(QWidget* window, Verb kind_)
     : QWidget(window)
     , kind{kind_}

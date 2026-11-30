@@ -1066,6 +1066,54 @@ const Source sources[] = {
      QT_TRANSLATE_NOOP3("Air", "Reacted %1 to your location",
                         "notification and band under who reacted: %1 is the emoji, on a place "
                         "you shared")},
+    {Text::AlbumGroup,
+     QT_TRANSLATE_NOOP3("Air", "Group",
+                        "dialog before photos go: the switch that sends two or more photos and "
+                        "videos as one album; off, each goes as a file of its own")},
+    {Text::AlbumTooMany,
+     QT_TRANSLATE_NOOP3("Air", "Up to 10 photos and videos at once",
+                        "dialog before photos go: why the eleventh photo or video is not taken")},
+    {Text::AlbumCaptionTooLong,
+     QT_TRANSLATE_NOOP3("Air", "The caption is too long: shorten it",
+                        "dialog before photos go: under the caption past its limit; Send stays off")},
+    {Text::AlbumCaptionHint,
+     QT_TRANSLATE_NOOP3("Air", "Add a caption",
+                        "dialog before photos go: the empty field for the words of the album")},
+    {Text::AlbumWords,
+     QT_TRANSLATE_NOOP3("Air", "Album: %1",
+                        "an album of photos and videos in the list of chats, a reply and a "
+                        "notification: %1 is what it holds, as \"5 photos\"")},
+    {Text::AlbumPhotos,
+     QT_TRANSLATE_N_NOOP3("Air", "%n photo(s)", "what an album holds: how many photos"), true},
+    {Text::AlbumVideos,
+     QT_TRANSLATE_N_NOOP3("Air", "%n video(s)", "what an album holds: how many videos"), true},
+    {Text::AlbumPhotosVideos,
+     QT_TRANSLATE_NOOP3("Air", "%1, %2",
+                        "what an album holds: %1 how many photos, %2 how many videos, as "
+                        "\"3 photos, 2 videos\"")},
+    {Text::AlbumAndSize,
+     QT_TRANSLATE_NOOP3("Air", "%1, %2",
+                        "dialog before photos go, over Send: %1 the album, as \"Album: 5 photos\", "
+                        "%2 the size of all of it, as \"12.4 MB\"")},
+    {Text::AlbumViewerCount,
+     QT_TRANSLATE_NOOP3("Air", "%1 of %2",
+                        "the viewer of an album, over the photo: %1 which one shows, %2 how many "
+                        "the album has")},
+    {Text::AlbumDownloadAll,
+     QT_TRANSLATE_NOOP3("Air", "Download all", "menu of an album: accept every item still offered")},
+    {Text::AlbumSaveAll,
+     QT_TRANSLATE_NOOP3("Air", "Save all",
+                        "menu of an album: copy every item that is here into a folder")},
+    {Text::AlbumCopyCaption,
+     QT_TRANSLATE_NOOP3("Air", "Copy caption", "menu of an album: copy its words")},
+    {Text::AlbumRemoveItem,
+     QT_TRANSLATE_NOOP3("Air", "Remove",
+                        "dialog before photos go: the control on a photo or video that takes it "
+                        "out of what goes")},
+    {Text::AlbumMoveItem,
+     QT_TRANSLATE_NOOP3("Air", "Drag to change the order",
+                        "dialog before photos go: what the handle of a photo or video says to a "
+                        "screen reader and as a tooltip")},
 };
 // clang-format on
 
@@ -1701,6 +1749,32 @@ QString fileKindWords(const QString& fileName)
         break;
     }
     return QString();
+}
+
+QString albumHoldsText(int count, int videos)
+{
+    const int photos = std::max(0, count - videos);
+    if (videos <= 0) {
+        return text(Text::AlbumPhotos, photos);
+    }
+    if (photos == 0) {
+        return text(Text::AlbumVideos, videos);
+    }
+    return text(Text::AlbumPhotosVideos)
+        .arg(text(Text::AlbumPhotos, photos), text(Text::AlbumVideos, videos));
+}
+
+QString albumText(int count, int videos)
+{
+    return text(Text::AlbumWords).arg(albumHoldsText(count, videos));
+}
+
+QString albumAlertText(int count, int videos)
+{
+    // The marks of docs/PUSH_PREVIEWS.md: a camera, a clapper board for an album of videos alone.
+    const QString mark =
+        videos >= count ? QStringLiteral("\U0001F3AC") : QStringLiteral("\U0001F4F7");
+    return mark + QLatin1Char(' ') + albumText(count, videos);
 }
 
 QString reactionWords(const QString& emoji, Air::MessageEffect::Anchor anchor,

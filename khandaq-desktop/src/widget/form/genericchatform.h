@@ -376,6 +376,13 @@ protected:
     /** Sends files of this computer into the chat, saying every refusal; nothing by default. */
     virtual void sendPreparedFiles(const QStringList& paths);
     /**
+     * KHANDAQ (30.11.2026): photos and videos from the dialog of an album (OutgoingAlbum), in its
+     * order: as one album when asAlbum (DESIGN-media-albums.md 2.5), else each a file of its own;
+     * caption, when not empty, as the album's caption, or as words after the last file. By default
+     * as sendPreparedFiles and a message.
+     */
+    virtual void sendPreparedAlbum(const QStringList& paths, const QString& caption, bool asAlbum);
+    /**
      * KHANDAQ (inbox #44, #47): the last file sendPreparedFiles sent whose offer goes later, from
      * the loop of the node (a group's file of more than one packet); empty when the last one went
      * at once. The words of the same Send are its caption and wait for that offer
@@ -388,6 +395,12 @@ protected:
      * sendPreparedFiles takes them, with its checks. A picture pasted waits over the field instead.
      */
     void offerFiles(const QStringList& paths);
+    /**
+     * KHANDAQ (30.11.2026): offerFiles for two or more photos and videos: the dialog shows them as
+     * an album that goes as one (OutgoingAlbum), with its switch and its caption; Send goes
+     * through sendPreparedAlbum.
+     */
+    void offerAlbum(const QStringList& paths);
     /**
      * KHANDAQ (beta feedback 2026-11-22): Add more of that dialog: the system dialog again, in the
      * folder of the last file listed; the files chosen there join those listed, and they are asked
@@ -468,6 +481,20 @@ private:
     bool isPinnedEntry(ChatLogIdx idx) const;
     void forwardEntries(const std::vector<ChatLogIdx>& entries);
     void askToDeleteEntries(const std::vector<ChatLogIdx>& entries);
+    /**
+     * KHANDAQ (30.11.2026): the entries of the album the entry at idx is part of
+     * (DESIGN-media-albums.md 5.3): its items by index, then its copies (withCopies) and its
+     * caption; idx alone for an entry of no album.
+     */
+    std::vector<ChatLogIdx> albumEntries(ChatLogIdx idx, bool withCopies) const;
+    /**
+     * KHANDAQ (30.11.2026): the menu of an album (DESIGN-media-albums.md 1.4): Reply on item 0
+     * quoting its caption or what it holds, Download all, Save all, Copy caption, and Forward and
+     * Delete of all of it; the reactions go on item 0.
+     */
+    void showAlbumMenu(ChatLogIdx idx, const QPoint& globalPos);
+    /** KHANDAQ (30.11.2026): copies the files of an album that are here into a folder asked for. */
+    void saveAlbum(const QStringList& paths);
     void refreshSelection();
     void placeSelectionMarks();
 

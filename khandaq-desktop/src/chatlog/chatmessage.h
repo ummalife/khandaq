@@ -115,6 +115,17 @@ public:
         const AirLook& look, CoreFile& coreFile, ToxFile file, const QDateTime& date,
         const Air::EntryMarks& marks, DocumentCache& documentCache, SmileyPack& smileyPack,
         Settings& settings, Style& style, IMessageBoxManager& messageBoxManager);
+    /**
+     * KHANDAQ (30.11.2026): an album of photos and videos (AirAlbumGrid) as one entry: the line of
+     * a file entry with the grid in the place of the file, the quote of the reply its first item
+     * was sent as (replyHeader), and the reactions of all its items (DESIGN-media-albums.md 5).
+     */
+    static ChatMessage::Ptr createAlbumMessage(const AirLook& look, QWidget* grid,
+                                               const QDateTime& date, const Air::EntryMarks& marks,
+                                               const QString& replyHeader,
+                                               DocumentCache& documentCache,
+                                               SmileyPack& smileyPack, Settings& settings,
+                                               Style& style);
     /** A call: the phone glyph and its words ("Call, 4:12", "Missed call"), without an author. */
     static ChatMessage::Ptr createCallEntry(const QString& words, bool answered,
                                             const QDateTime& date, DocumentCache& documentCache,

@@ -37,6 +37,7 @@
 #include "src/core/toxfile.h"
 #include "src/core/toxid.h"
 #include "src/core/toxpk.h"
+#include "src/model/air/airalbum.h"
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airgroup.h"
 #include "src/model/air/airsounds.h"
@@ -871,6 +872,26 @@ private:
                              qint64 fileSize, const QByteArray& fileId, bool whole, bool relayed);
     /** KHANDAQ (0.2.57): the files of Khandaq Community that wait for Accept. */
     Air::Community::HeldFiles heldGroupFiles;
+    /**
+     * KHANDAQ (30.11.2026): one alert per album (DESIGN-media-albums.md 5.5): its first row alerts
+     * with what it holds, its other rows and its caption alert nobody and count nothing.
+     */
+    Air::Album::AlertGate albumAlerts;
+    /**
+     * KHANDAQ (30.11.2026): the item of an album of a group whose entry was just made
+     * (updateGroupFileInChatLog), for the alert that follows it in the same turn of the loop
+     * (newGroupMessageAlert), which then speaks for its album, or keeps quiet.
+     */
+    struct AlbumFileShown
+    {
+        GroupId groupId;
+        ToxPk sender;
+        QByteArray fileId;
+        QString words;
+    };
+    AlbumFileShown albumFileShown;
+    /** KHANDAQ (30.11.2026): the words of an alert for a file: the album's, or none for none. */
+    bool albumAlertWords(const GroupId& groupId, const ToxPk& authorPk, QString* words);
     /**
      * KHANDAQ (29.11.2026): the last key keptGroupMember asked the history about, where its author
      * last wrote and with what name, for a moment: the command line and New contact ask about the

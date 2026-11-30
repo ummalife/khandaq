@@ -77,6 +77,16 @@ public:
      * dialog lists before they are sent. The dialog takes content.
      */
     void setContent(QWidget* content);
+    /**
+     * KHANDAQ (30.11.2026): for a dialog whose content changes while it is up (OutgoingAlbum): the
+     * verb on or off (a caption past its limit keeps Send off), new words for the title, and the
+     * card laid out again for content that grew or shrank.
+     */
+    void setVerbEnabled(bool enabled);
+    void setTitle(const QString& title);
+    void contentChanged();
+    /** KHANDAQ (30.11.2026): closes as Cancel does (the last file of a list removed). */
+    void cancel();
 
     ~AirDialog() override;
 

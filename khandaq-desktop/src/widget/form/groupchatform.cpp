@@ -29,6 +29,7 @@
 #include "src/friendlist.h"
 #include "src/model/group.h"
 #include "src/model/status.h"
+#include "src/model/air/airalbum.h"
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airmention.h"
 #include "src/model/air/airmessagemarks.h"
@@ -1034,17 +1035,81 @@ void GroupChatForm::sendPreparedFiles(const QStringList& paths)
     sendFilesToGroup(paths);
 }
 
+void GroupChatForm::sendPreparedAlbum(const QStringList& paths, const QString& caption,
+                                      bool asAlbum)
+{
+    if (right != Air::ComposeRight::Write) {
+        return;
+    }
+    const QString words = caption.trimmed();
+    // The checks of sendFilesToGroup, so that the album is made of the files that go.
+    QStringList going;
+    QStringList names;
+    for (const QString& path : paths) {
+        const QFileInfo info(path);
+        if (info.isFile() && info.isReadable() && info.size() > 0
+            && static_cast<quint64>(info.size()) <= KHANDAQ_MAX_FILE_TRANSFER_BYTES) {
+            going.append(path);
+            names.append(info.fileName());
+        }
+    }
+    const Air::Album::Plan album = asAlbum && going.size() == paths.size()
+                                       ? Air::Album::plan(names, words)
+                                       : Air::Album::Plan();
+    if (album.itemIds.isEmpty()) {
+        // Each a file of its own, as before, and the words after the last, as the words of a Send
+        // that took files wait for its offer (captionFile).
+        captionFile.clear();
+        if (sendFilesToGroup(paths) && !words.isEmpty()) {
+            messageDispatcher.sendCaption(false, words, captionFile);
+        }
+        captionFile.clear();
+        return;
+    }
+
+    // DESIGN-media-albums.md 2.5: every item through the queue of the group's files, the small
+    // ones too, in the order of its index, under its tag; the reply rides on item 0, and the
+    // caption goes after the offer of the last item.
+    QString replyHeader = fileReplyHeader();
+    QStringList refusals;
+    bool sentAny = false;
+    for (int i = 0; i < going.size(); ++i) {
+        if (!core.queueGroupAlbumItem(group->getId(), album.names.at(i), going.at(i), replyHeader,
+                                      album.itemIds.at(i))) {
+            refusals.append(AirStrings::text(AirStrings::Text::FileGroupNotConnected));
+            continue;
+        }
+        sentAny = true;
+        if (!replyHeader.isEmpty()) {
+            replyHeader.clear();
+            fileReplySent();
+        }
+    }
+    if (sentAny && !album.captionId.isEmpty()) {
+        messageDispatcher.sendAlbumCaption(words, album.captionId, album.itemIds.last());
+    }
+    // KHANDAQ (sounds, 29.11.2026): the files chosen at once are one send.
+    if (sentAny) {
+        personSent();
+    }
+    if (!refusals.isEmpty()) {
+        refusals.removeDuplicates();
+        AirDialog::notice(this, AirStrings::text(AirStrings::Text::FileNotSentTitle),
+                          refusals.join(QLatin1Char('\n')));
+    }
+}
+
 /**
  * @brief Send local files into the NGC group. NGC file transfers are a single
  * custom packet limited to NGC_GROUP_FILE_MAX_BYTES, so images are recompressed
  * to fit and oversized non-image files are rejected with an error popup.
  */
-void GroupChatForm::sendFilesToGroup(const QStringList& paths)
+bool GroupChatForm::sendFilesToGroup(const QStringList& paths)
 {
     if (right != Air::ComposeRight::Write) {
         // Who may not write may not send files either, and the bar under the conversation says
         // why: the attachment is not offered and a dropped file is not taken.
-        return;
+        return false;
     }
     // Every refusal is said, in one dialog for all the files chosen.
     const QString code = settings.getTranslation();
@@ -1128,6 +1193,7 @@ void GroupChatForm::sendFilesToGroup(const QStringList& paths)
         AirDialog::notice(this, AirStrings::text(AirStrings::Text::FileNotSentTitle),
                           refusals.join(QLatin1Char('\n')));
     }
+    return sentAny;
 }
 
 /**

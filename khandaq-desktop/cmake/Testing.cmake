@@ -73,6 +73,8 @@ auto_test(chatlog chatlinestorage "" "")
 auto_test(chatlog chatselection "" "")
 # KHANDAQ (30.11.2026, inbox #72, K-01 rule f): the order a transcript shows its entries in.
 auto_test(chatlog displayorder "" "")
+# KHANDAQ (30.11.2026): the albums a transcript draws as one entry.
+auto_test(chatlog chatalbums "" "")
 auto_test(chatlog chatlinecontentproxy "" "")
 auto_test(chatlog airentrynotes "res/air.qrc" "") # the Plex faces
 # KHANDAQ (owner, 28.11.2026): the compact transcript; the Plex faces, the themes, and the files of
@@ -99,6 +101,8 @@ auto_test(persistence settings "" "")
 if(NOT "${SMILEYS}" STREQUAL "DISABLED")
   auto_test(persistence smileypack "${SMILEY_RESOURCES}" "") # needs emojione
 endif()
+# KHANDAQ (30.11.2026): media albums, on the vectors of media_album_vectors.py.
+auto_test(model airalbum "" "")
 auto_test(model aircallstage "" "")
 auto_test(model aircommunity "" "")
 auto_test(model aircontactid "" "")
@@ -150,6 +154,11 @@ find_package(Python3 COMPONENTS Interpreter QUIET)
 if(Python3_Interpreter_FOUND AND EXISTS "${CMAKE_SOURCE_DIR}/../design/system/tokens.json")
   add_test(NAME test_design_tokens
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/gen-design-tokens.py --check)
+endif()
+# KHANDAQ (30.11.2026): the vectors of media albums that every client's tests copy still hold.
+if(Python3_Interpreter_FOUND AND EXISTS "${CMAKE_SOURCE_DIR}/../media_album_vectors.py")
+  add_test(NAME test_media_album_vectors
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/../media_album_vectors.py --check)
 endif()
 auto_test(model friendlistmanager "" "")
 auto_test(model group "" "mock_library")

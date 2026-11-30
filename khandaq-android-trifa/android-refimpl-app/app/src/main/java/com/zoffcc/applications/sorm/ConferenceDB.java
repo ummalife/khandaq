@@ -46,6 +46,14 @@ public class ConferenceDB
     @Column(indexed = true, helpers = Column.Helpers.ALL)
     public boolean notification_silent;
 
+    // KHANDAQ (sounds v2, 30.11): the chat's own sound, docs/SOUNDS.md rule 10.
+    @Column(indexed = true, helpers = Column.Helpers.ALL)
+    public String chat_sound = "";
+
+    // KHANDAQ (sounds v2, 30.11): muted until this Unix time in seconds, docs/SOUNDS.md rule 11.
+    @Column(indexed = true, helpers = Column.Helpers.ALL)
+    public long muted_until = 0;
+
     public static ConferenceDB deep_copy(ConferenceDB in)
     {
         ConferenceDB out = new ConferenceDB();
@@ -58,6 +66,8 @@ public class ConferenceDB
         out.tox_conference_number = in.tox_conference_number;
         out.conference_active = in.conference_active;
         out.notification_silent = in.notification_silent;
+        out.chat_sound = in.chat_sound;
+        out.muted_until = in.muted_until;
 
         return out;
     }
@@ -65,7 +75,7 @@ public class ConferenceDB
     @Override
     public String toString()
     {
-        return "conference_identifier=" + conference_identifier + ", who_invited__tox_public_key_string=" + who_invited__tox_public_key_string + ", name=" + name + ", peer_count=" + peer_count + ", own_peer_number=" + own_peer_number + ", kind=" + kind + ", tox_conference_number=" + tox_conference_number + ", conference_active=" + conference_active + ", notification_silent=" + notification_silent;
+        return "conference_identifier=" + conference_identifier + ", who_invited__tox_public_key_string=" + who_invited__tox_public_key_string + ", name=" + name + ", peer_count=" + peer_count + ", own_peer_number=" + own_peer_number + ", kind=" + kind + ", tox_conference_number=" + tox_conference_number + ", conference_active=" + conference_active + ", notification_silent=" + notification_silent + ", chat_sound=" + chat_sound + ", muted_until=" + muted_until;
     }
 
 
@@ -122,6 +132,12 @@ public class ConferenceDB
                 out.tox_conference_number = rs.getLong("tox_conference_number");
                 out.conference_active = rs.getBoolean("conference_active");
                 out.notification_silent = rs.getBoolean("notification_silent");
+                out.chat_sound = rs.getString("chat_sound");
+                if (out.chat_sound == null)
+                {
+                    out.chat_sound = "";
+                }
+                out.muted_until = rs.getLong("muted_until");
 
                 list.add(out);
             }
@@ -172,6 +188,8 @@ public class ConferenceDB
                     + ",tox_conference_number"
                     + ",conference_active"
                     + ",notification_silent"
+                    + ",muted_until"
+                    + ",chat_sound"
                     + ")" +
                     "values" +
                     "("
@@ -184,6 +202,8 @@ public class ConferenceDB
                     + ",?7"
                     + ",?8"
                     + ",?9"
+                    + ",?10"
+                    + ",?11"
                     + ")";
 
             insert_pstmt = sqldb.prepareStatement(insert_pstmt_sql);
@@ -198,6 +218,8 @@ public class ConferenceDB
             insert_pstmt.setLong(7, this.tox_conference_number);
             insert_pstmt.setBoolean(8, this.conference_active);
             insert_pstmt.setBoolean(9, this.notification_silent);
+            insert_pstmt.setLong(10, this.muted_until);
+            insert_pstmt.setString(11, this.chat_sound);
             // @formatter:on
 
             if (ORMA_TRACE)
@@ -486,6 +508,38 @@ public class ConferenceDB
         }
         this.sql_set = this.sql_set + " conference_active=?" + (BINDVAR_OFFSET_SET + bind_set_count) + " ";
         bind_set_vars.add(new OrmaBindvar(BINDVAR_TYPE_Boolean, conference_active));
+        bind_set_count++;
+        return this;
+    }
+
+    public ConferenceDB muted_until(long muted_until)
+    {
+        if (this.sql_set.equals(""))
+        {
+            this.sql_set = " set ";
+        }
+        else
+        {
+            this.sql_set = this.sql_set + " , ";
+        }
+        this.sql_set = this.sql_set + " muted_until=?" + (BINDVAR_OFFSET_SET + bind_set_count) + " ";
+        bind_set_vars.add(new OrmaBindvar(BINDVAR_TYPE_Long, muted_until));
+        bind_set_count++;
+        return this;
+    }
+
+    public ConferenceDB chat_sound(String chat_sound)
+    {
+        if (this.sql_set.equals(""))
+        {
+            this.sql_set = " set ";
+        }
+        else
+        {
+            this.sql_set = this.sql_set + " , ";
+        }
+        this.sql_set = this.sql_set + " chat_sound=?" + (BINDVAR_OFFSET_SET + bind_set_count) + " ";
+        bind_set_vars.add(new OrmaBindvar(BINDVAR_TYPE_String, chat_sound));
         bind_set_count++;
         return this;
     }
@@ -945,6 +999,54 @@ public class ConferenceDB
     public ConferenceDB conference_activeIsNotNull()
     {
         this.sql_where = this.sql_where + " and conference_active IS NOT NULL ";
+        return this;
+    }
+
+    public ConferenceDB muted_untilEq(long muted_until)
+    {
+        this.sql_where = this.sql_where + " and muted_until=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_Long, muted_until));
+        bind_where_count++;
+        return this;
+    }
+
+    public ConferenceDB muted_untilNotEq(long muted_until)
+    {
+        this.sql_where = this.sql_where + " and muted_until<>?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_Long, muted_until));
+        bind_where_count++;
+        return this;
+    }
+
+    public ConferenceDB muted_untilLt(long muted_until)
+    {
+        this.sql_where = this.sql_where + " and muted_until<?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_Long, muted_until));
+        bind_where_count++;
+        return this;
+    }
+
+    public ConferenceDB muted_untilGe(long muted_until)
+    {
+        this.sql_where = this.sql_where + " and muted_until>=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_Long, muted_until));
+        bind_where_count++;
+        return this;
+    }
+
+    public ConferenceDB chat_soundEq(String chat_sound)
+    {
+        this.sql_where = this.sql_where + " and chat_sound=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_String, chat_sound));
+        bind_where_count++;
+        return this;
+    }
+
+    public ConferenceDB chat_soundNotEq(String chat_sound)
+    {
+        this.sql_where = this.sql_where + " and chat_sound<>?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_String, chat_sound));
+        bind_where_count++;
         return this;
     }
 

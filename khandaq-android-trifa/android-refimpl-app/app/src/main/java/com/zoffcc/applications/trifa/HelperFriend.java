@@ -1086,6 +1086,8 @@ public class HelperFriend
                 {
                     e.printStackTrace();
                 }
+                // KHANDAQ (sounds v2, 30.11): the chat's own channels go with its row (docs/SOUNDS.md, rule 13).
+                ChatMuteStore.chatDeleted(friend_pubkey);
                 // KHANDAQ (0.2.60): group invitations kept for the contact go with them.
                 HelperGroup.forget_manual_group_invites_for_friend(friend_pubkey);
                 // KHANDAQ (0.2.64): and the key and the group presence they handed us for push previews.

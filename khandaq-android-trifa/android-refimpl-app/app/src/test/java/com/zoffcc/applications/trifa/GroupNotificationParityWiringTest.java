@@ -60,7 +60,7 @@ public class GroupNotificationParityWiringTest
 
         // The mutes decide. The chat on screen is for show_msg_notification to judge, as for every message.
         final String rule = body(group, "private static boolean should_notify_incoming_group_file(");
-        assertTrue(rule.contains("groupDb.notification_silent"));
+        assertTrue(rule.contains("ChatMute.isMutedNow(groupDb.muted_until)"));
         assertTrue(rule.contains("group_notification_silent_peer_get(groupId, peerPubkey)"));
         assertFalse(rule.contains("group_message_list_activity"));
     }

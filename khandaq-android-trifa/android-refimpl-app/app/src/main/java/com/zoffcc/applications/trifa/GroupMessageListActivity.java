@@ -4028,6 +4028,14 @@ public class GroupMessageListActivity extends AppCompatActivity
         return super.onCreateOptionsMenu(menu);
     }
 
+    /** KHANDAQ (sounds v2, 30.11): Mute notifications, with the group's mute of the moment it opens (rule 11). */
+    @Override
+    public boolean onPrepareOptionsMenu(android.view.Menu menu)
+    {
+        ChatMuteMenu.refresh(this, menu, ChatMuteStore.Kind.GROUP, group_id);
+        return super.onPrepareOptionsMenu(menu);
+    }
+
     @Override
     public boolean onOptionsItemSelected(android.view.MenuItem item)
     {

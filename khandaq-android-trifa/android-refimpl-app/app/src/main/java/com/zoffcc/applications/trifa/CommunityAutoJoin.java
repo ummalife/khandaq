@@ -271,26 +271,29 @@ final class CommunityAutoJoin
      * row after the profile was imported or restored again. False for any other group, and while the profile's Tox
      * ID is not known.
      */
-    static boolean mutesNewRow(final String groupId)
+    static long mutesNewRow(final String groupId)
     {
         if (!KhandaqCommunity.isCommunity(groupId))
         {
-            return false;
+            return 0L;
         }
         try
         {
             final KhandaqCommunity.Store store = profileStore();
-            return (store != null) && KhandaqCommunity.mutesNewRow(groupId, store);
+            return (store == null) ? 0L : KhandaqCommunity.mutesNewRow(groupId, store, ChatMute.nowSec());
         }
         catch (Throwable e)
         {
             Log.w(TAG, "new_row:EE:" + e.getMessage());
-            return false;
+            return 0L;
         }
     }
 
-    /** The person turned the notifications of a group off or on: Khandaq Community's switch stays with the profile. */
-    static void noteSoundChoice(final String groupId, final boolean muted)
+    /**
+     * The person muted a group, for a time or for good, or unmuted it: Khandaq Community's choice stays with the
+     * profile (KHANDAQ sounds v2, 30.11: as its muted_until).
+     */
+    static void noteSoundChoice(final String groupId, final long mutedUntil)
     {
         if (!KhandaqCommunity.isCommunity(groupId))
         {
@@ -299,9 +302,11 @@ final class CommunityAutoJoin
         try
         {
             final KhandaqCommunity.Store store = profileStore();
-            if ((store != null) && KhandaqCommunity.noteSoundChoice(store, groupId, muted))
+            if ((store != null) && KhandaqCommunity.noteSoundChoice(store, groupId, mutedUntil))
             {
-                NetworkDiagnosticsLog.log("community", muted ? "sound: off by the person" : "sound: on by the person");
+                NetworkDiagnosticsLog.log("community", (mutedUntil <= 0L) ? "sound: on by the person"
+                                                       : ChatMute.isForever(mutedUntil) ? "sound: off by the person"
+                                                       : "sound: off for a time by the person");
             }
         }
         catch (Throwable e)
@@ -417,6 +422,40 @@ final class CommunityAutoJoin
         }
     }
 
+    /**
+     * KHANDAQ (sounds v2, 30.11): the kept muted_until of a mark: MARK_SET (every version's mute for good) is FOREVER,
+     * a number is the time, anything else none.
+     */
+    static long keptMutedUntilOf(final String mark)
+    {
+        if (mark == null)
+        {
+            return 0L;
+        }
+        if (MARK_SET.equals(mark))
+        {
+            return ChatMute.FOREVER;
+        }
+        try
+        {
+            return Math.max(0L, Long.parseLong(mark.trim()));
+        }
+        catch (NumberFormatException e)
+        {
+            return 0L;
+        }
+    }
+
+    /** The mark of a muted_until: null for 0, MARK_SET for good (so an earlier version reads it), else the number. */
+    static String markOfMutedUntil(final long mutedUntil)
+    {
+        if (mutedUntil <= 0L)
+        {
+            return null;
+        }
+        return ChatMute.isForever(mutedUntil) ? MARK_SET : Long.toString(mutedUntil);
+    }
+
     /** The marks of the profile now running, or null while its Tox ID is not known. */
     private static KhandaqCommunity.Store profileStore()
     {
@@ -462,21 +501,22 @@ final class CommunityAutoJoin
             }
 
             @Override
-            public boolean keptMuted()
+            public long keptMutedUntil()
             {
-                return MARK_SET.equals(HelperGeneric.get_g_opts(mutedKey));
+                return keptMutedUntilOf(HelperGeneric.get_g_opts(mutedKey));
             }
 
             @Override
-            public void keepMuted(final boolean muted)
+            public void keepMutedUntil(final long mutedUntil)
             {
-                if (muted)
+                final String value = markOfMutedUntil(mutedUntil);
+                if (value == null)
                 {
-                    HelperGeneric.set_g_opts(mutedKey, MARK_SET);
+                    HelperGeneric.del_g_opts(mutedKey);
                 }
                 else
                 {
-                    HelperGeneric.del_g_opts(mutedKey);
+                    HelperGeneric.set_g_opts(mutedKey, value);
                 }
             }
 
@@ -495,14 +535,14 @@ final class CommunityAutoJoin
             @Override
             public void unmute(final String chatId)
             {
-                // The group's own notification switch, the one its dossier turns (AirGroupDossierActivity.setMuted).
-                TrifaToxService.orma.updateGroupDB().group_identifierEq(chatId.toLowerCase(Locale.ROOT)).
-                        notification_silent(false).execute();
-                // KHANDAQ (0.2.64): and the copy of it the push preview handler reads.
-                PushPreviewPeers.refreshMutedChats();
-                // KHANDAQ (0.2.69, group message wakes): and our 190/03 sets, which leave a muted group out.
-                PushPreviewPeers.wakeSetsChanged();
-                AirRepository.requestRefresh();
+                // KHANDAQ (sounds v2, 30.11): the group's mute, the one its dossier sets, lifted only when it is for
+                // good: muted_until at FOREVER, or the old switch alone, as a row from before the conversion has it.
+                final String id = chatId.toLowerCase(Locale.ROOT);
+                TrifaToxService.orma.updateGroupDB().group_identifierEq(id).muted_untilGe(ChatMute.FOREVER).
+                        muted_until(0L).notification_silent(false).execute();
+                TrifaToxService.orma.updateGroupDB().group_identifierEq(id).muted_untilEq(0L).
+                        notification_silentEq(true).notification_silent(false).execute();
+                ChatMuteStore.changed(ChatMuteStore.Kind.GROUP);
             }
         };
     }

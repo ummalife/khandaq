@@ -134,6 +134,11 @@ public final class AirGroupDossierActivity extends AirScreenActivity
     @Nullable
     private TextView inviteNote;
     private TextView muteNote;
+    /** KHANDAQ (sounds v2, 30.11): the row Notifications, the muted_until it shows, and its tick. */
+    private AirSettingRow muteRow = null;
+    private long shownMutedUntil = 0L;
+    private String shownChatSound = ChatSound.DEFAULT;
+    private final Runnable muteTick = this::showMute;
     private LinearLayout historyPlate;
     private int historySystemCount = -1;
     private View leaveSection;
@@ -148,19 +153,23 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         final int selfRole;
         /** Who can join (AirGroupModel.privacyToShow), PRIVACY_UNKNOWN while neither toxcore nor the profile says. */
         final int privacy;
-        final boolean muted;
+        /** KHANDAQ (sounds v2, 30.11): the group's muted_until (rule 11). */
+        final long mutedUntil;
+        /** KHANDAQ (sounds v2, 30.11): the group's own sound (rule 10). */
+        final String chatSound;
         /** This device left the group: there is nothing to leave or invite to any more. */
         final boolean left;
         final int systemCount;
 
         State(final AirGroupPanel.Snapshot group, final boolean inTox, final int selfRole, final int privacy,
-              final boolean muted, final boolean left, final int systemCount)
+              final long mutedUntil, final String chatSound, final boolean left, final int systemCount)
         {
             this.group = group;
             this.inTox = inTox;
             this.selfRole = selfRole;
             this.privacy = privacy;
-            this.muted = muted;
+            this.mutedUntil = mutedUntil;
+            this.chatSound = ChatSound.of(chatSound);
             this.left = left;
             this.systemCount = systemCount;
         }
@@ -342,7 +351,8 @@ public final class AirGroupDossierActivity extends AirScreenActivity
             }
         }
         final String stored = groupId.toLowerCase(Locale.ROOT);
-        boolean muted = false;
+        long mutedUntil = 0L;
+        String chatSound = ChatSound.DEFAULT;
         boolean left = false;
         int storedPrivacy = AirGroupModel.PRIVACY_UNKNOWN;
         try
@@ -350,7 +360,8 @@ public final class AirGroupDossierActivity extends AirScreenActivity
             final List<GroupDB> rows = TrifaToxService.orma.selectFromGroupDB().group_identifierEq(stored).toList();
             if (rows != null && !rows.isEmpty())
             {
-                muted = rows.get(0).notification_silent;
+                mutedUntil = rows.get(0).muted_until;
+                chatSound = rows.get(0).chat_sound;
                 left = rows.get(0).group_we_left;
                 storedPrivacy = rows.get(0).privacy_state;
             }
@@ -372,7 +383,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         }
         // KHANDAQ (0.2.56): toxcore's privacy state of a group it has not synced is not the group's; the stored one is.
         final int privacy = AirGroupModel.privacyToShow(toxPrivacy, group.reach.connected, storedPrivacy);
-        return new State(group, groupNum >= 0, selfRole, privacy, muted, left, systemCount);
+        return new State(group, groupNum >= 0, selfRole, privacy, mutedUntil, chatSound, left, systemCount);
     }
 
     // ---- drawing ----
@@ -500,10 +511,25 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         }
 
         // Notifications.
-        final AirSettingRow mute = new AirSettingRow(this, getString(R.string.air_dossier_mute), false);
-        mute.withSwitch(s.muted, (button, checked) -> setMuted(checked));
+        // KHANDAQ (sounds v2, 30.11): the switch Mute became the row Notifications, which says how things stand and
+        // opens Mute notifications (docs/SOUNDS.md, rule 11).
+        final AirSettingRow mute = new AirSettingRow(this, getString(R.string.air_dossier_notifications_title), true);
+        muteRow = mute;
+        shownMutedUntil = s.mutedUntil;
+        shownChatSound = s.chatSound;
+        mute.setOnClickListener(v -> ChatMuteMenu.show(this, mute, new ChatMuteMenu.Chat(
+                ChatMuteStore.Kind.GROUP, groupId, shownMutedUntil, shownChatSound), () -> {
+            // On ChatMuteStore's thread, after the write: the row as the database has it now.
+            final long now = ChatMuteStore.read(ChatMuteStore.Kind.GROUP, groupId);
+            final String sound = ChatMuteStore.readSound(ChatMuteStore.Kind.GROUP, groupId);
+            runOnUiThread(() -> {
+                shownMutedUntil = now;
+                shownChatSound = sound;
+                showMute();
+            });
+        }));
         muteNote = AirScreenKit.note(this, "");
-        showMuteNote(s.muted);
+        showMute();
         AirScreenKit.addSection(column, getString(R.string.air_dossier_notifications_title), null,
                                 AirScreenKit.plateOf(this, mute), muteNote);
 
@@ -910,28 +936,27 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         }
     }
 
-    private void setMuted(final boolean muted)
+    /**
+     * KHANDAQ (sounds v2, 30.11): the row Notifications and the note under it, for the group's muted_until; shown again
+     * at the earliest muted_until still ahead while the screen is there. A choice lands through ChatMuteStore, which
+     * keeps the push copy, the wake sets and Khandaq Community's choice (rule 11); the screen reads the row again when
+     * the repository refreshes.
+     */
+    private void showMute()
     {
-        showMuteNote(muted);
-        final String id = groupId.toLowerCase(Locale.ROOT);
-        worker().post(() -> {
-            try
-            {
-                // The group's own notification switch, which the notifications already obey.
-                TrifaToxService.orma.updateGroupDB().group_identifierEq(id).notification_silent(muted).execute();
-                // KHANDAQ (0.2.64): and the copy of it the push preview handler reads.
-                PushPreviewPeers.refreshMutedChats();
-                // KHANDAQ (0.2.69, group message wakes): and our 190/03 sets, which leave a muted group out.
-                PushPreviewPeers.wakeSetsChanged();
-                // KHANDAQ (0.2.57, review): the person's choice for Khandaq Community outlasts a new row of it.
-                CommunityAutoJoin.noteSoundChoice(groupId, muted);
-            }
-            catch (Throwable e)
-            {
-                Log.i(TAG, "mute:EE:" + e.getMessage());
-            }
-            AirRepository.requestRefresh();
-        });
+        if ((muteRow == null) || (muteNote == null))
+        {
+            return;
+        }
+        muteRow.removeCallbacks(muteTick);
+        final long now = ChatMute.nowSec();
+        muteRow.setValue(ChatMuteMenu.stateText(this, shownMutedUntil, shownChatSound, now));
+        showMuteNote(ChatMute.isMuted(shownMutedUntil, now));
+        final long next = ChatMute.nextChange(now, java.util.Collections.singletonList(shownMutedUntil));
+        if (next > 0L)
+        {
+            muteRow.postDelayed(muteTick, (next - now) * 1000L + 500L);
+        }
     }
 
     private void showMuteNote(final boolean muted)

@@ -12,7 +12,9 @@ import androidx.annotation.Nullable;
 
 import org.khandaq.messenger.R;
 
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -34,8 +36,11 @@ final class KhandaqSounds
     static SoundPool chatPool = null;
     @Nullable
     static SoundPool callPool = null;
-    private static int messageIn = 0;
-    private static int messageOut = 0;
+    /**
+     * KHANDAQ (sounds v2, 30.11): the samples of message_in and message_out of every set (docs/SOUNDS.md, rule 9), by
+     * set id; all are loaded at start, so that a set picked plays at once.
+     */
+    private static final Map<String, int[]> chatSamples = new HashMap<>();
     private static int callOutgoing = 0;
     private static int callConnected = 0;
     private static int callEnded = 0;
@@ -100,8 +105,11 @@ final class KhandaqSounds
                 app = context.getApplicationContext();
                 chatPool = pool(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION);
                 callPool = pool(AudioAttributes.USAGE_VOICE_COMMUNICATION_SIGNALLING);
-                messageIn = chatPool.load(app, R.raw.khandaq_message_in, 1);
-                messageOut = chatPool.load(app, R.raw.khandaq_message_out, 1);
+                for (final String set : SoundSet.ALL)
+                {
+                    final int[] raw = chatRaw(set);
+                    chatSamples.put(set, new int[]{chatPool.load(app, raw[0], 1), chatPool.load(app, raw[1], 1)});
+                }
                 callOutgoing = callPool.load(app, R.raw.khandaq_call_outgoing, 1);
                 callConnected = callPool.load(app, R.raw.khandaq_call_connected, 1);
                 callEnded = callPool.load(app, R.raw.khandaq_call_ended, 1);
@@ -110,6 +118,34 @@ final class KhandaqSounds
             {
                 Log.i(TAG, "init:EE:" + e.getMessage());
             }
+        }
+    }
+
+    /** res/raw of a set's message_in and message_out; Drops keeps the files of version 1. */
+    static int[] chatRaw(final String set)
+    {
+        switch (SoundSet.of(set))
+        {
+            case SoundSet.CLICKS:
+                return new int[]{R.raw.khandaq_clicks_message_in, R.raw.khandaq_clicks_message_out};
+            case SoundSet.WOOD:
+                return new int[]{R.raw.khandaq_wood_message_in, R.raw.khandaq_wood_message_out};
+            case SoundSet.PAPER:
+                return new int[]{R.raw.khandaq_paper_message_in, R.raw.khandaq_paper_message_out};
+            case SoundSet.BUBBLES:
+                return new int[]{R.raw.khandaq_bubbles_message_in, R.raw.khandaq_bubbles_message_out};
+            default:
+                return new int[]{R.raw.khandaq_message_in, R.raw.khandaq_message_out};
+        }
+    }
+
+    /** The sample of a set's message_in or message_out ({@code out}), 0 before init. */
+    private static int chatSample(final String set, final boolean out)
+    {
+        synchronized (LOCK)
+        {
+            final int[] samples = chatSamples.get(SoundSet.of(set));
+            return (samples == null) ? 0 : samples[out ? 1 : 0];
         }
     }
 
@@ -157,12 +193,12 @@ final class KhandaqSounds
         {
             return;
         }
-        final SoundPolicy.Sound sound = SoundPolicy.decide(SoundPolicy.Event.MESSAGE_SENT,
-                new SoundPolicy.Facts().chatSounds(ChatSoundPreference.on).inCall(inCall(context)).ringerQuiet(
-                        ringerQuiet(context)));
+        final SoundPolicy.Facts facts = new SoundPolicy.Facts().chatSounds(ChatSoundPreference.on).inCall(
+                inCall(context)).ringerQuiet(ringerQuiet(context)).soundSet(SoundSet.chosen);
+        final SoundPolicy.Sound sound = SoundPolicy.decide(SoundPolicy.Event.MESSAGE_SENT, facts);
         if (sound == SoundPolicy.Sound.MESSAGE_OUT)
         {
-            playChat(messageOut);
+            playChat(chatSample(facts.soundSet, true));
         }
     }
 
@@ -175,6 +211,13 @@ final class KhandaqSounds
     static SoundPolicy.Sound messageArrived(final long sentAtMs, final boolean systemLine, final boolean chatOnScreen,
                                             final boolean systemNotification)
     {
+        return messageArrived(sentAtMs, systemLine, chatOnScreen, systemNotification, ChatSound.DEFAULT);
+    }
+
+    /** KHANDAQ (sounds v2, 30.11): with the chat's own sound (docs/SOUNDS.md, rule 10), "" for Default. */
+    static SoundPolicy.Sound messageArrived(final long sentAtMs, final boolean systemLine, final boolean chatOnScreen,
+                                            final boolean systemNotification, final String chatSound)
+    {
         final Context context = app;
         return arrived(new SoundPolicy.Facts()
                                .backlog(isBacklog(sentAtMs, AirBand.foregroundSinceMs(), System.currentTimeMillis()))
@@ -184,7 +227,9 @@ final class KhandaqSounds
                                .inCall((context != null) && inCall(context))
                                .ringerQuiet((context != null) && ringerQuiet(context))
                                .chatSounds(ChatSoundPreference.on)
-                               .systemNotification(systemNotification));
+                               .systemNotification(systemNotification)
+                               .soundSet(SoundSet.chosen)
+                               .chatSound(chatSound));
     }
 
     /** Decides on the clock of the burst limit, keeps the time of a chat sound, and plays message_in. */
@@ -203,7 +248,7 @@ final class KhandaqSounds
         }
         if (sound == SoundPolicy.Sound.MESSAGE_IN)
         {
-            playChat(messageIn);
+            playChat(chatSample(facts.soundSet, false));
         }
         return sound;
     }
@@ -343,6 +388,7 @@ final class KhandaqSounds
             chatPool = null;
             callPool = null;
             app = null;
+            chatSamples.clear();
             chatLoaded.clear();
             callLoaded.clear();
             loopStream = 0;

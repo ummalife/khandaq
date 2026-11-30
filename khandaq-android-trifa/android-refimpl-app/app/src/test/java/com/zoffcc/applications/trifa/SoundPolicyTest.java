@@ -220,4 +220,69 @@ public class SoundPolicyTest
                      SoundPolicy.decide(CALL_ENDED, new SoundPolicy.Facts().outgoingCall(true)));
         assertEquals(NONE, SoundPolicy.decide(CALL_ENDED, new SoundPolicy.Facts()));
     }
+    // ---- version 2, rule 9: the set gives the file ----
+
+    @Test
+    public void the_decision_names_the_file_of_the_chosen_set()
+    {
+        assertEquals("khandaq_message_in",
+                     SoundPolicy.decision(MESSAGE_ARRIVED, inOpenChat()).file);
+        assertEquals("khandaq_wood_message_in",
+                     SoundPolicy.decision(MESSAGE_ARRIVED, inOpenChat().soundSet("wood")).file);
+        assertEquals("khandaq_paper_notification",
+                     SoundPolicy.decision(MESSAGE_ARRIVED, inOtherChat().soundSet("paper")).file);
+        assertEquals("khandaq_bubbles_notification",
+                     SoundPolicy.decision(MESSAGE_ARRIVED, inBackground().soundSet("bubbles")).file);
+        assertEquals("khandaq_clicks_message_out",
+                     SoundPolicy.decision(MESSAGE_SENT, new SoundPolicy.Facts().soundSet("clicks")).file);
+        // An id this version does not know plays Drops.
+        assertEquals("khandaq_notification",
+                     SoundPolicy.decision(MESSAGE_ARRIVED, inBackground().soundSet("glass")).file);
+        assertEquals("khandaq_notification",
+                     SoundPolicy.decision(MESSAGE_ARRIVED, inBackground().soundSet("")).file);
+    }
+
+    @Test
+    public void the_set_decides_which_file_and_never_whether_a_sound_plays()
+    {
+        for (final String set : SoundSet.ALL)
+        {
+            final SoundPolicy.Decision muted = SoundPolicy.decision(MESSAGE_ARRIVED, inOpenChat().muted(true)
+                                                                                               .soundSet(set));
+            assertEquals(set, NONE, muted.sound);
+            assertEquals(set, null, muted.file);
+            assertEquals(set, MESSAGE_IN, SoundPolicy.decision(MESSAGE_ARRIVED, inOpenChat().soundSet(set)).sound);
+            assertEquals(set, NONE, SoundPolicy.decision(MESSAGE_ARRIVED, inOpenChat().soundSet(set)
+                                                                                        .lastChatSoundMs(NOW - 1L))
+                                                .sound);
+        }
+    }
+
+    @Test
+    public void the_call_tones_are_the_same_in_every_set()
+    {
+        for (final String set : SoundSet.ALL)
+        {
+            assertEquals("khandaq_call_outgoing",
+                         SoundPolicy.decision(CALL_RINGING_OUT, new SoundPolicy.Facts().soundSet(set)).file);
+            assertEquals("khandaq_call_connected",
+                         SoundPolicy.decision(CALL_CONNECTED, new SoundPolicy.Facts().soundSet(set)).file);
+            assertEquals("khandaq_call_ended",
+                         SoundPolicy.decision(CALL_ENDED, new SoundPolicy.Facts().soundSet(set).callConnected(true))
+                                    .file);
+        }
+    }
+
+    @Test
+    public void the_vibration_setting_gives_the_channel_variant()
+    {
+        final SoundPolicy.Decision vibrates = SoundPolicy.decision(MESSAGE_ARRIVED, inBackground());
+        assertTrue(vibrates.vibrates);
+        assertEquals(SoundPolicy.Variant.VIBRATE, vibrates.variant);
+        final SoundPolicy.Decision still = SoundPolicy.decision(MESSAGE_ARRIVED, inBackground().vibrate(false));
+        assertFalse(still.vibrates);
+        assertEquals(SoundPolicy.Variant.STILL, still.variant);
+        assertEquals("vibrate", SoundPolicy.Variant.VIBRATE.id);
+        assertEquals("still", SoundPolicy.Variant.STILL.id);
+    }
 }

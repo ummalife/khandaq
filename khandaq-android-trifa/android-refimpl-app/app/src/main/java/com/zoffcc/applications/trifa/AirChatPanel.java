@@ -196,7 +196,10 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         final Set<Long> hours;
         final long verifiedMs;
         final boolean hasPush;
-        final boolean muted;
+        /** KHANDAQ (sounds v2, 30.11): the contact's muted_until (rule 11). */
+        final long mutedUntil;
+        /** KHANDAQ (sounds v2, 30.11): the contact's own sound (rule 10), "" for Default. */
+        final String chatSound;
         final ChatBubbleUiHelper.AvatarMeta photo;
         /** Online, and their app puts long texts back together: a long text goes whole, in pieces. */
         final boolean canChunk;
@@ -211,28 +214,38 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
 
         Snapshot(final boolean exists, final String name, final String ownName, final String status,
                  final String alias, final AirModel.Reach reach, final Long onlineSince, final Set<Long> hours,
-                 final long verifiedMs, final boolean hasPush, final boolean muted,
+                 final long verifiedMs, final boolean hasPush, final long mutedUntil,
                  final ChatBubbleUiHelper.AvatarMeta photo, final boolean canChunk, final List<TrayItem> tray)
         {
-            this(exists, name, ownName, status, alias, reach, onlineSince, hours, verifiedMs, hasPush, muted, photo,
+            this(exists, name, ownName, status, alias, reach, onlineSince, hours, verifiedMs, hasPush, mutedUntil, photo,
                  canChunk, tray, null);
         }
 
         Snapshot(final boolean exists, final String name, final String ownName, final String status,
                  final String alias, final AirModel.Reach reach, final Long onlineSince, final Set<Long> hours,
-                 final long verifiedMs, final boolean hasPush, final boolean muted,
+                 final long verifiedMs, final boolean hasPush, final long mutedUntil,
                  final ChatBubbleUiHelper.AvatarMeta photo, final boolean canChunk, final List<TrayItem> tray,
                  final String address)
         {
-            this(exists, name, ownName, status, alias, reach, onlineSince, hours, verifiedMs, hasPush, muted, photo,
+            this(exists, name, ownName, status, alias, reach, onlineSince, hours, verifiedMs, hasPush, mutedUntil, photo,
                  canChunk, tray, address, null);
         }
 
         Snapshot(final boolean exists, final String name, final String ownName, final String status,
                  final String alias, final AirModel.Reach reach, final Long onlineSince, final Set<Long> hours,
-                 final long verifiedMs, final boolean hasPush, final boolean muted,
+                 final long verifiedMs, final boolean hasPush, final long mutedUntil,
                  final ChatBubbleUiHelper.AvatarMeta photo, final boolean canChunk, final List<TrayItem> tray,
                  final String address, final String groupSeen)
+        {
+            this(exists, name, ownName, status, alias, reach, onlineSince, hours, verifiedMs, hasPush, mutedUntil, photo,
+                 canChunk, tray, address, groupSeen, ChatSound.DEFAULT);
+        }
+
+        Snapshot(final boolean exists, final String name, final String ownName, final String status,
+                 final String alias, final AirModel.Reach reach, final Long onlineSince, final Set<Long> hours,
+                 final long verifiedMs, final boolean hasPush, final long mutedUntil,
+                 final ChatBubbleUiHelper.AvatarMeta photo, final boolean canChunk, final List<TrayItem> tray,
+                 final String address, final String groupSeen, final String chatSound)
         {
             this.exists = exists;
             this.name = name == null ? "" : name;
@@ -244,7 +257,8 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             this.hours = hours == null ? Collections.<Long>emptySet() : hours;
             this.verifiedMs = verifiedMs;
             this.hasPush = hasPush;
-            this.muted = muted;
+            this.mutedUntil = mutedUntil;
+            this.chatSound = ChatSound.of(chatSound);
             this.photo = photo;
             this.canChunk = canChunk;
             this.tray = tray == null ? Collections.<TrayItem>emptyList() : tray;
@@ -256,7 +270,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         Snapshot seenIn(final String group)
         {
             return new Snapshot(exists, name, ownName, status, alias, reach, onlineSince, hours, verifiedMs, hasPush,
-                                muted, photo, canChunk, tray, address, group);
+                                mutedUntil, photo, canChunk, tray, address, group, chatSound);
         }
 
         boolean sameAs(final Snapshot other)
@@ -265,8 +279,9 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                    && ownName.equals(other.ownName) && status.equals(other.status) && alias.equals(other.alias)
                    && reach.equals(other.reach) && Objects.equals(onlineSince, other.onlineSince)
                    && hours.equals(other.hours) && verifiedMs == other.verifiedMs && hasPush == other.hasPush
-                   && muted == other.muted && canChunk == other.canChunk && samePhoto(photo, other.photo)
-                   && tray.equals(other.tray) && address.equals(other.address) && groupSeen.equals(other.groupSeen);
+                   && mutedUntil == other.mutedUntil && canChunk == other.canChunk && samePhoto(photo, other.photo)
+                   && tray.equals(other.tray) && address.equals(other.address) && groupSeen.equals(other.groupSeen)
+                   && chatSound.equals(other.chatSound);
         }
 
         private static boolean samePhoto(final ChatBubbleUiHelper.AvatarMeta a, final ChatBubbleUiHelper.AvatarMeta b)
@@ -792,13 +807,13 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         if (saved)
         {
             return new Snapshot(true, FavoritesChatHelper.displayName(context), "", "", "", AirModel.Reach.LOCAL,
-                                null, null, 0L, false, false, null, false, null);
+                                null, null, 0L, false, 0L, null, false, null);
         }
         final FriendList friend = (key == null || TrifaToxService.orma == null) ? null : HelperFriend.main_get_friend(key);
         if (friend == null)
         {
             return new Snapshot(false, displayName(null, key), "", "", "", AirModel.Reach.AWAY_LONG_AGO, null,
-                                null, 0L, false, false, null, false, null);
+                                null, 0L, false, 0L, null, false, null);
         }
         final String shownName = displayName(friend, key);
         String ownName = "";
@@ -818,8 +833,8 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         return new Snapshot(true, shownName, ownName, friend.status_message == null ? "" : friend.status_message.trim(),
                             friend.alias_name, reach, AirContactMarks.onlineSince(key), AirContactMarks.hours(key),
                             AirContactMarks.verifiedMs(key), !TextUtils.isEmpty(friend.push_url),
-                            friend.notification_silent, ChatBubbleUiHelper.peer_avatar_meta(friend), canChunk,
-                            live ? null : readTray(key), ContactIds.addressOf(key));
+                            friend.muted_until, ChatBubbleUiHelper.peer_avatar_meta(friend), canChunk,
+                            live ? null : readTray(key), ContactIds.addressOf(key), null, friend.chat_sound);
     }
 
     /**
@@ -2419,7 +2434,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         final ContactIds.Copy copy = ContactIds.copyFor(publicKey, s.address);
         return new AirDossier.Content(s.name, statusLines.toString(), AirModel.Tone.index(publicKey), s.photo, link,
                                       linkText, dayStrip, live, stripSpoken(dayStrip, live), bestText, notifications,
-                                      s.muted, verification, s.verifiedMs > 0L, publicKey,
+                                      s.mutedUntil, s.chatSound, verification, s.verifiedMs > 0L, publicKey,
                                       activity.getString(copy.label()), !copy.wholeId);
     }
 
@@ -2436,28 +2451,22 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         closeDossier(true);
     }
 
+    /**
+     * KHANDAQ (sounds v2, 30.11): the row Notifications opens Mute notifications (docs/SOUNDS.md, rule 11), with the
+     * mute the dossier shows; the choice lands through ChatMuteStore, which refreshes the screens.
+     */
     @Override
-    public void onDossierMute(final boolean muted)
+    public void onDossierNotifications(final View anchor)
     {
-        final String key = publicKey;
-        worker().post(() -> {
-            try
+        final Snapshot s = shown;
+        ChatMuteMenu.show(activity, anchor, new ChatMuteMenu.Chat(ChatMuteStore.Kind.CONTACT, publicKey,
+                                                                  (s == null) ? 0L : s.mutedUntil,
+                                                                  (s == null) ? ChatSound.DEFAULT : s.chatSound), () -> {
+            final FriendListFragment list = MainActivity.friend_list_fragment;
+            if (list != null)
             {
-                // The contact's own notification switch, which the notifications already obey.
-                TrifaToxService.orma.updateFriendList().tox_public_key_stringEq(key).notification_silent(muted).execute();
-                // KHANDAQ (0.2.64): and the copy of it the push preview handler reads.
-                PushPreviewPeers.refreshMutedChats();
-                final FriendListFragment list = MainActivity.friend_list_fragment;
-                if (list != null)
-                {
-                    list.add_all_friends_clear(0);
-                }
+                list.add_all_friends_clear(0);
             }
-            catch (Exception e)
-            {
-                Log.i(TAG, "mute:EE:" + e.getMessage());
-            }
-            AirRepository.requestRefresh();
         });
     }
 

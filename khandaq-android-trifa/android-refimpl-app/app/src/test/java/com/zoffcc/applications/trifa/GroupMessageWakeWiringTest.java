@@ -142,11 +142,14 @@ public class GroupMessageWakeWiringTest
     @Test
     public void muting_unmuting_or_leaving_sends_the_sets_again() throws Exception
     {
-        assertEquals(2, count(code("GroupListHolder.java"), "PushPreviewPeers.wakeSetsChanged();"));
-        assertTrue(body(code("AirGroupDossierActivity.java"), "private void setMuted(final boolean muted)").contains(
-                "PushPreviewPeers.wakeSetsChanged();"));
+        // KHANDAQ (sounds v2, 30.11): every mute of a group lands in ChatMuteStore, which sends the sets again.
+        final String changed = body(code("ChatMuteStore.java"), "static void changed(final Kind kind)");
+        assertTrue(changed.indexOf("PushPreviewPeers.wakeSetsChanged();") > changed.indexOf("if (kind == Kind.GROUP)"));
+        assertTrue(body(code("ChatMuteStore.java"), "static void set(final Kind kind, final String key, "
+                                                    + "final long mutedUntil)").contains("changed(kind);"));
+        assertEquals(2, count(code("GroupListHolder.java"), "ChatMuteStore.set(ChatMuteStore.Kind.GROUP, "));
         assertTrue(body(code("CommunityAutoJoin.java"), "public void unmute(final String chatId)").contains(
-                "PushPreviewPeers.wakeSetsChanged();"));
+                "ChatMuteStore.changed(ChatMuteStore.Kind.GROUP);"));
         final String member = body(code("GroupMemberActions.java"), "static void setMemberMuted(");
         final int muted = member.indexOf("group_notification_silent_peer_set(group_id, peer_pubkey, muted);");
         assertTrue(muted >= 0);

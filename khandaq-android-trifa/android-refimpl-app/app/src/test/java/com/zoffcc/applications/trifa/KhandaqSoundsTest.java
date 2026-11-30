@@ -47,6 +47,7 @@ public class KhandaqSoundsTest
     private AudioManager audio;
     private NotificationManager nm;
     private boolean chatSoundsBefore;
+    private String setBefore;
 
     @Before
     public void setUp()
@@ -56,6 +57,8 @@ public class KhandaqSoundsTest
         nm = context.getSystemService(NotificationManager.class);
         chatSoundsBefore = ChatSoundPreference.on;
         ChatSoundPreference.on = true;
+        setBefore = SoundSet.chosen;
+        SoundSet.chosen = SoundSet.DROPS;
         noCall();
         KhandaqSounds.resetForTest();
         KhandaqSounds.init(context);
@@ -66,6 +69,7 @@ public class KhandaqSoundsTest
     {
         KhandaqSounds.resetForTest();
         ChatSoundPreference.on = chatSoundsBefore;
+        SoundSet.chosen = setBefore;
         noCall();
     }
 
@@ -165,6 +169,73 @@ public class KhandaqSoundsTest
 
         KhandaqSounds.messageSent();
         assertEquals(1, played(chat(), R.raw.khandaq_message_out).size());
+    }
+
+    // ---- version 2, rule 9: the set ----
+
+    /** Every set's message_in and message_out, loaded. */
+    private static void loadEverySet()
+    {
+        for (final String set : SoundSet.ALL)
+        {
+            for (final int raw : KhandaqSounds.chatRaw(set))
+            {
+                chat().notifyResourceLoaded(raw, true);
+            }
+        }
+    }
+
+    @Test
+    public void every_set_is_loaded_at_start_from_its_own_files()
+    {
+        assertEquals(R.raw.khandaq_message_in, KhandaqSounds.chatRaw("drops")[0]);
+        assertEquals(R.raw.khandaq_message_out, KhandaqSounds.chatRaw("drops")[1]);
+        assertEquals(R.raw.khandaq_wood_message_in, KhandaqSounds.chatRaw("wood")[0]);
+        assertEquals(R.raw.khandaq_bubbles_message_out, KhandaqSounds.chatRaw("bubbles")[1]);
+        assertEquals(R.raw.khandaq_message_in, KhandaqSounds.chatRaw("glass")[0]);
+        final java.util.Set<Integer> files = new java.util.HashSet<>();
+        for (final String set : SoundSet.ALL)
+        {
+            final int[] raw = KhandaqSounds.chatRaw(set);
+            // The file the decision names is the one the pool plays: R.raw has it under that name.
+            assertEquals(set, rawId(SoundSet.rawName(set, MESSAGE_IN)), raw[0]);
+            assertEquals(set, rawId(SoundSet.rawName(set, SoundPolicy.Sound.MESSAGE_OUT)), raw[1]);
+            files.add(raw[0]);
+            files.add(raw[1]);
+        }
+        assertEquals(10, files.size());
+    }
+
+    private static int rawId(final String name)
+    {
+        try
+        {
+            return R.raw.class.getField(name).getInt(null);
+        }
+        catch (ReflectiveOperationException e)
+        {
+            throw new AssertionError("R.raw has no " + name);
+        }
+    }
+
+    @Test
+    public void the_chosen_set_plays_message_out_and_message_in_and_no_other_set_does()
+    {
+        loadEverySet();
+        SoundSet.chosen = SoundSet.WOOD;
+        KhandaqSounds.messageSent();
+        assertEquals(1, played(chat(), R.raw.khandaq_wood_message_out).size());
+        assertFalse(chat().wasResourcePlayed(R.raw.khandaq_message_out));
+
+        assertEquals(MESSAGE_IN, KhandaqSounds.arrived(new SoundPolicy.Facts().chatOnScreen(true).appInForeground(true)
+                                                                         .soundSet(SoundSet.WOOD)));
+        assertEquals(1, played(chat(), R.raw.khandaq_wood_message_in).size());
+        assertFalse(chat().wasResourcePlayed(R.raw.khandaq_message_in));
+
+        SoundSet.chosen = SoundSet.PAPER;
+        KhandaqSounds.messageSent();
+        assertEquals(1, played(chat(), R.raw.khandaq_paper_message_out).size());
+        assertEquals(1, played(chat(), R.raw.khandaq_wood_message_out).size());
     }
 
     @Test

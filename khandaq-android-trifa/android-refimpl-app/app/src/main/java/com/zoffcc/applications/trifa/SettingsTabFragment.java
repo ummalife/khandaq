@@ -71,6 +71,9 @@ public class SettingsTabFragment extends Fragment
     /** E21: the plate of the notification rows; a system page that does not open is said under it. */
     @Nullable
     private View notificationsPlate;
+    /** KHANDAQ (sounds v2, 30.11): Sound set, whose value follows a choice made on its screen. */
+    @Nullable
+    private AirSettingRow soundSetRow;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState)
@@ -144,7 +147,7 @@ public class SettingsTabFragment extends Fragment
         preview.withSwitch(prefs.getBoolean("notification_show_content", true),
                            (button, checked) -> prefs.edit().putBoolean("notification_show_content", checked).apply());
         // KHANDAQ (sounds, 29.11): message_in and message_out in the chat on screen (docs/SOUNDS.md, rule 7), on by
-        // default; the notification sound stays in the phone's settings of the message channels.
+        // default. KHANDAQ (sounds v2, 30.11): it stands in Sounds, under Sound set (rule 9), with its stored key.
         final AirSettingRow chatSounds = new AirSettingRow(context, getString(R.string.air_settings_chat_sounds), false);
         chatSounds.detail(getString(R.string.air_settings_chat_sounds_note));
         chatSounds.withSwitch(ChatSoundPreference.on, (button, checked) -> ChatSoundPreference.set(prefs, checked));
@@ -158,8 +161,16 @@ public class SettingsTabFragment extends Fragment
                                        this::openBackgroundNotificationSettings);
             background.detail(getString(R.string.air_settings_background_notification_note));
         }
-        notificationsPlate = AirScreenKit.plateOf(context, preview, chatSounds, background);
+        notificationsPlate = AirScreenKit.plateOf(context, preview, background);
         AirScreenKit.addSection(column, getString(R.string.air_settings_notifications), null, notificationsPlate);
+
+        // KHANDAQ (sounds v2, 30.11): Sounds (docs/SOUNDS.md, rules 9 and 12): the set this device plays, the
+        // vibration, then Sounds in chat.
+        soundSetRow = navigationRow(context, R.string.air_sound_set,
+                                    () -> startActivity(new Intent(context, AirSoundSetActivity.class)));
+        soundSetRow.setValue(AirSoundSetActivity.summary(context));
+        AirScreenKit.addSection(column, getString(R.string.air_settings_sounds), null,
+                                AirScreenKit.plateOf(context, soundSetRow, vibrationRow(context, prefs), chatSounds));
 
         // Privacy: what this phone tells others (PrivacyPreference), then the keys blocked on this device
         // (design/DESIGN.md, "Block, on every client"), whose note closes the section under their plate.
@@ -218,6 +229,11 @@ public class SettingsTabFragment extends Fragment
     {
         super.onResume();
         followConnection(!isHidden());
+        final Context context = getContext();
+        if ((soundSetRow != null) && (context != null))
+        {
+            soundSetRow.setValue(AirSoundSetActivity.summary(context));
+        }
     }
 
     @Override
@@ -411,6 +427,63 @@ public class SettingsTabFragment extends Fragment
 
     // KHANDAQ (Figma "Attachment download"): picker Never / Wi-Fi only / Always, bound to the global
     // attachment_download_mode pref (also applied live to MainActivity.PREF__attachment_download_mode).
+    /** The words of the vibration settings, in the order of KhandaqVibration.ALL. */
+    @StringRes
+    static int vibrationWord(final String setting)
+    {
+        switch (KhandaqVibration.of(setting))
+        {
+            case KhandaqVibration.SILENT:
+                return R.string.air_vibration_silent;
+            case KhandaqVibration.NEVER:
+                return R.string.air_vibration_never;
+            default:
+                return R.string.air_vibration_always;
+        }
+    }
+
+    /**
+     * KHANDAQ (sounds v2, 30.11): Vibration (docs/SOUNDS.md, rule 12): Always, Only in silent mode or Never. The
+     * message and request channels follow at once (rule 13): a vibration change keeps their sound.
+     */
+    private AirSettingRow vibrationRow(final Context context, final SharedPreferences prefs)
+    {
+        final AirSettingRow row = new AirSettingRow(context, getString(R.string.air_vibration), true);
+        row.setValue(getString(vibrationWord(KhandaqVibration.setting)));
+        row.setOnClickListener(v -> {
+            final CharSequence[] items = new CharSequence[KhandaqVibration.ALL.size()];
+            for (int i = 0; i < items.length; i++)
+            {
+                items[i] = getString(vibrationWord(KhandaqVibration.ALL.get(i)));
+            }
+            final AlertDialog dialog = new AlertDialog.Builder(requireContext())
+                    .setTitle(R.string.air_vibration)
+                    .setSingleChoiceItems(items, KhandaqVibration.ALL.indexOf(KhandaqVibration.setting), (d, which) -> {
+                        d.dismiss();
+                        final String chosen = KhandaqVibration.ALL.get(which);
+                        if (chosen.equals(KhandaqVibration.setting))
+                        {
+                            return;
+                        }
+                        final java.util.EnumSet<SoundPolicy.Variant> before =
+                                KhandaqVibration.variants(KhandaqVibration.setting);
+                        KhandaqVibration.choose(prefs, chosen);
+                        row.setValue(getString(vibrationWord(chosen)));
+                        final android.app.NotificationManager nm = (android.app.NotificationManager)
+                                context.getSystemService(Context.NOTIFICATION_SERVICE);
+                        if (nm != null)
+                        {
+                            SoundChannels.vibrationChanged(context, nm, SoundSet.chosen,
+                                                           KhandaqVibration.variants(chosen), before);
+                        }
+                    })
+                    .setNegativeButton(R.string.cancel, null)
+                    .create();
+            AirUi.showDialog(requireContext(), dialog, false);
+        });
+        return row;
+    }
+
     private AirSettingRow attachmentDownloadRow(final Context context, final SharedPreferences prefs)
     {
         final AirSettingRow row = new AirSettingRow(context, getString(R.string.settings_attachment_download), true);

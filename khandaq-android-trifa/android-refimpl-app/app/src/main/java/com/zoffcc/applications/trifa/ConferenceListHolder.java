@@ -127,7 +127,7 @@ public class ConferenceListHolder extends RecyclerView.ViewHolder implements Vie
         itemView.setOnClickListener(this);
         itemView.setOnLongClickListener(this);
 
-        if (fl.notification_silent)
+        if (ChatMute.isMutedNow(fl.muted_until))
         {
             final Drawable d_notification = new IconicsDrawable(context).
                     icon(GoogleMaterial.Icon.gmd_notifications_off).
@@ -253,11 +253,13 @@ public class ConferenceListHolder extends RecyclerView.ViewHolder implements Vie
         {
             if (v.equals(f_notification))
             {
-                if (!this.conference.notification_silent)
+                // KHANDAQ (sounds v2, 30.11): the switch mutes for good and unmutes, through ChatMuteStore (rule 11).
+                if (!ChatMute.isMutedNow(this.conference.muted_until))
                 {
                     this.conference.notification_silent = true;
-                    orma.updateConferenceDB().conference_identifierEq(this.conference.conference_identifier).
-                            notification_silent(this.conference.notification_silent).execute();
+                    this.conference.muted_until = ChatMute.FOREVER;
+                    ChatMuteStore.set(ChatMuteStore.Kind.CONFERENCE, this.conference.conference_identifier,
+                                      ChatMute.FOREVER);
 
                     final Drawable d_notification = new IconicsDrawable(context).
                             icon(GoogleMaterial.Icon.gmd_notifications_off).
@@ -270,8 +272,8 @@ public class ConferenceListHolder extends RecyclerView.ViewHolder implements Vie
                 else
                 {
                     this.conference.notification_silent = false;
-                    orma.updateConferenceDB().conference_identifierEq(this.conference.conference_identifier).
-                            notification_silent(this.conference.notification_silent).execute();
+                    this.conference.muted_until = 0L;
+                    ChatMuteStore.set(ChatMuteStore.Kind.CONFERENCE, this.conference.conference_identifier, 0L);
 
                     final Drawable d_notification = new IconicsDrawable(context).
                             icon(GoogleMaterial.Icon.gmd_notifications_active).
@@ -376,6 +378,10 @@ public class ConferenceListHolder extends RecyclerView.ViewHolder implements Vie
             favoriteItem.setTitle(isFavorite ? R.string.chat_filter_remove_favorite : R.string.chat_filter_add_favorite);
         }
 
+        // KHANDAQ (sounds v2, 30.11): Mute notifications, a block of its own (ChatMuteMenu, docs/SOUNDS.md rule 11).
+        ChatMuteMenu.add(v.getContext(), menu.getMenu(),
+                new ChatMuteMenu.Chat(ChatMuteStore.Kind.CONFERENCE, f2.conference_identifier, f2.muted_until,
+                                      f2.chat_sound), null);
         menu.show();
 
         return true;

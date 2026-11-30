@@ -167,18 +167,21 @@ public class SoundWiringTest
         assertEquals(6, count(notifications, "KhandaqSounds.messageArrived("));
         final String flat = flat(notifications);
         // The band, and the main screen or the chat on screen: the app plays it, once.
+        // KHANDAQ (sounds v2, 30.11): with the chat's own sound (docs/SOUNDS.md, rule 10).
         assertTrue(flat.contains("if (AirBand.show(band)) { if (KhandaqSounds.messageArrived(sent_at_ms, reaction, "
-                                 + "false, false) == SoundPolicy.Sound.NOTIFICATION) { play_message_sound_only(); } "
-                                 + "return; }"));
-        assertTrue(flat.contains("&& (KhandaqSounds.messageArrived(sent_at_ms, reaction, chat_on_screen, false) == "
-                                 + "SoundPolicy.Sound.NOTIFICATION)) { play_message_sound_only(); } return; }"));
+                                 + "false, false, chat_sound) == SoundPolicy.Sound.NOTIFICATION) { "
+                                 + "play_message_sound_only(chat_sound); } return; }"));
+        assertTrue(flat.contains("&& (KhandaqSounds.messageArrived(sent_at_ms, reaction, chat_on_screen, false, "
+                                 + "chat_sound) == SoundPolicy.Sound.NOTIFICATION)) { "
+                                 + "play_message_sound_only(chat_sound); } return; }"));
         // A system notification sounds with its channel, or shows without a sound.
         assertTrue(flat.contains("else if (PREF__notification_sound && (KhandaqSounds.messageArrived(sent_at_ms, "
-                                 + "reaction, false, true) != SoundPolicy.Sound.NOTIFICATION)) { b.setSilent(true); }"));
+                                 + "reaction, false, true, chat_sound) != SoundPolicy.Sound.NOTIFICATION)) { "
+                                 + "b.setSilent(true); }"));
         assertTrue(flat.contains("if (!PREF__notification_sound || (KhandaqSounds.messageArrived(0L, false, false, true)"
                                  + " != SoundPolicy.Sound.NOTIFICATION)) { b.setSilent(true); }"));
         assertTrue(flat(code("PushPreviewReceiver.java")).contains(
-                "if (sound && (KhandaqSounds.messageArrived(0L, event.reaction, false, true) != "
+                "if (sound && (KhandaqSounds.messageArrived(0L, event.reaction, false, true, chatSound) != "
                 + "SoundPolicy.Sound.NOTIFICATION)) { b.setSilent(true); }"));
         assertTrue(flat(code("WakePush.java")).contains(
                 "if (KhandaqSounds.messageArrived(0L, false, false, true) != SoundPolicy.Sound.NOTIFICATION) { "
@@ -187,7 +190,8 @@ public class SoundWiringTest
         // A conference on screen posts nothing: message_in, unless it is muted.
         final String main = flat(code("MainActivity.java"));
         assertTrue(main.contains("sound_on_screen = do_notification; do_notification = false;"));
-        assertTrue(main.contains("else if (sound_on_screen) { KhandaqSounds.messageArrived(0L, false, true, false); }"));
+        assertTrue(main.contains("else if (sound_on_screen) { KhandaqSounds.messageArrived(0L, false, true, false, "
+                                 + "ChatMuteStore.readSound(m.conference_identifier)); }"));
     }
 
     // ---- rule 7: settings and channels ----
@@ -207,6 +211,79 @@ public class SoundWiringTest
         assertTrue(settings.contains("chatSounds.detail(getString(R.string.air_settings_chat_sounds_note));"));
         assertTrue(settings.contains("chatSounds.withSwitch(ChatSoundPreference.on, (button, checked) -> "
                                      + "ChatSoundPreference.set(prefs, checked));"));
+    }
+
+    // ---- version 2, rule 9: the sound set ----
+
+    @Test
+    public void the_app_loads_the_sound_set_at_start_and_follows_it()
+    {
+        final String app = code("MainApplication.java");
+        assertTrue(app.indexOf("SoundSet.load(sp);") > 0);
+        assertTrue(app.indexOf("SoundSet.load(sp);") < app.indexOf("sp.registerOnSharedPreferenceChangeListener"));
+        assertTrue(flat(app).contains("if (SoundSet.concerns(key)) { SoundSet.load(sharedPreferences); }"));
+        // Every message the app is told of, and every send, sound with the chosen set.
+        final String sounds = code("KhandaqSounds.java");
+        // KHANDAQ (sounds v2, 30.11): the overload with the chat's own sound, the one the others call.
+        assertTrue(body(sounds, "final boolean systemNotification, final String chatSound)").contains(
+                ".soundSet(SoundSet.chosen)"));
+        assertTrue(body(sounds, "static void messageSent()").contains(".soundSet(SoundSet.chosen)"));
+    }
+
+    @Test
+    public void settings_hold_sounds_with_the_sound_set_then_sounds_in_chat()
+    {
+        final String settings = flat(code("SettingsTabFragment.java"));
+        assertTrue(settings.contains("soundSetRow = navigationRow(context, R.string.air_sound_set, () -> "
+                                     + "startActivity(new Intent(context, AirSoundSetActivity.class)));"));
+        assertTrue(settings.contains("AirScreenKit.addSection(column, getString(R.string.air_settings_sounds), null, "
+                                     + "AirScreenKit.plateOf(context, soundSetRow, vibrationRow(context, prefs), "
+                                     + "chatSounds));"));
+        // Sounds in chat moved there: the notifications keep the rest.
+        assertTrue(settings.contains("notificationsPlate = AirScreenKit.plateOf(context, preview, background);"));
+        assertEquals(1, count(settings, "chatSounds)"));
+        // The value follows a choice made on its screen.
+        assertTrue(body(settings, "public void onResume()").contains(
+                "soundSetRow.setValue(AirSoundSetActivity.summary(context));"));
+
+        assertTrue(flat(read("src/main/AndroidManifest.xml")).contains(
+                "android:name=\"com.zoffcc.applications.trifa.AirSoundSetActivity\""));
+        final String screen = code("AirSoundSetActivity.java");
+        // A preview plays as the notification would and stops when the screen goes.
+        assertTrue(body(screen, "private void play(").contains(
+                "ringtone.setAudioAttributes(HelperMsgNotification.notification_sound_attributes());"));
+        assertTrue(flat(body(screen, "protected void onPause()")).trim().startsWith("stopPreview();"));
+        // A pick moves the channels to the set (rule 13) before it plays.
+        final String pick = body(screen, "private void pick(");
+        assertTrue(pick.indexOf("SoundSet.choose(") < pick.indexOf("SoundChannels.setChanged(this, nm, set, "
+                                                                    + "variantsNow());"));
+        assertTrue(pick.indexOf("SoundChannels.setChanged(") < pick.indexOf("play(SoundChannels.setSoundUri(this, set));"));
+    }
+
+    @Test
+    public void notifications_post_on_the_set_s_channel_and_the_app_plays_the_set_s_file()
+    {
+        final String notifications = code("HelperMsgNotification.java");
+        final String channelBody = body(notifications,
+                                        "@Nullable final String chat_name, @Nullable final String chat_sound)");
+        assertTrue(flat(channelBody).contains(
+                "return SoundChannels.channel(context, nm, SoundChannels.Kind.MESSAGES, SoundSet.chosen, "
+                + "SoundPolicy.Variant.of(vibrate));"));
+        final String request = flat(notifications);
+        // KHANDAQ (sounds v2, 30.11): the variant by the vibration setting and the ringer of the moment (rule 12).
+        assertTrue(request.contains("final String channel_id = SoundChannels.channel(c, nm, "
+                                    + "SoundChannels.Kind.REQUESTS, SoundSet.chosen, "
+                                    + "SoundPolicy.Variant.of(KhandaqVibration.vibratesNow(c)));"));
+        assertTrue(request.contains("new NotificationCompat.Builder(c, channel_id);"));
+        assertFalse(request.contains("new NotificationCompat.Builder(c, CHANNEL_ID_REQUESTS)"));
+        assertTrue(body(notifications, "static void play_message_sound_only(@Nullable final String chat_sound)")
+                           .contains("final Uri sound_uri = app_sound_uri(context_s, chat_sound);"));
+        // The channels of version 1 are made only until the first change.
+        assertTrue(flat(body(notifications, "static void ensure_notification_channels(")).contains(
+                "if (!SoundChannels.moved(nm, SoundChannels.Kind.MESSAGES)) { "
+                + "ensure_first_ringing_channels(context, nm); }"));
+        assertTrue(body(notifications, "static void ensure_request_channel(").contains(
+                "SoundChannels.moved(nm, SoundChannels.Kind.REQUESTS)"));
     }
 
     @Test
@@ -236,14 +313,60 @@ public class SoundWiringTest
     }
 
     @Test
+    public void the_words_of_the_sound_sets_are_there_in_all_four_languages()
+    {
+        final String[][] expected = {
+                {"values", "Sounds", "Sound set", "Tap a set to hear its notification", "Set in phone settings: %1$s",
+                        "Drops", "Clicks", "Wood", "Paper", "Bubbles"},
+                {"values-ru", "Звуки", "Набор звуков", "Нажмите на набор, чтобы услышать его уведомление",
+                        "Из настроек телефона: %1$s", "Капли", "Щелчки", "Дерево", "Бумага", "Пузырьки"},
+                {"values-ar", "الأصوات", "مجموعة الأصوات", "اضغط على مجموعة لسماع صوت إشعارها",
+                        "من إعدادات الهاتف: %1$s", "قطرات", "نقرات", "خشب", "ورق", "فقاعات"},
+                {"values-zh-rCN", "声音", "提示音方案", "点按方案即可试听通知音", "手机设置中的提示音：%1$s", "水滴", "咔嗒",
+                        "木头", "纸张", "气泡"},
+        };
+        final String[] names = {"air_settings_sounds", "air_sound_set", "air_sound_set_note", "air_sound_set_phone",
+                "air_sound_set_drops", "air_sound_set_clicks", "air_sound_set_wood", "air_sound_set_paper",
+                "air_sound_set_bubbles"};
+        for (final String[] language : expected)
+        {
+            final String strings = read("src/main/res/" + language[0] + "/strings_air.xml");
+            for (int i = 0; i < names.length; i++)
+            {
+                assertEquals(language[0] + " " + names[i], language[i + 1], string(strings, names[i], language[0]));
+            }
+        }
+    }
+
+    /**
+     * KHANDAQ (sounds v2, 30.11): every set's three chat sounds (Drops under the names of version 1) and the call
+     * tones but call_incoming and call_waiting, as build-sounds.py exports them for Android.
+     */
+    @Test
     public void android_has_the_sounds_it_plays_and_no_others()
     {
         final String[] raw = file("src/main/res/raw").list((dir, name) -> name.startsWith("khandaq_"));
         assertTrue(raw != null);
         assertEquals(new HashSet<>(Arrays.asList("khandaq_message_in.wav", "khandaq_message_out.wav",
                                                  "khandaq_notification.wav", "khandaq_call_outgoing.wav",
-                                                 "khandaq_call_connected.wav", "khandaq_call_ended.wav")),
+                                                 "khandaq_call_connected.wav", "khandaq_call_ended.wav",
+                                                 "khandaq_clicks_message_in.wav", "khandaq_clicks_message_out.wav",
+                                                 "khandaq_clicks_notification.wav",
+                                                 "khandaq_wood_message_in.wav", "khandaq_wood_message_out.wav",
+                                                 "khandaq_wood_notification.wav",
+                                                 "khandaq_paper_message_in.wav", "khandaq_paper_message_out.wav",
+                                                 "khandaq_paper_notification.wav",
+                                                 "khandaq_bubbles_message_in.wav", "khandaq_bubbles_message_out.wav",
+                                                 "khandaq_bubbles_notification.wav")),
                      new HashSet<>(Arrays.asList(raw)));
+        for (final String set : SoundSet.ALL)
+        {
+            for (final SoundPolicy.Sound sound : new SoundPolicy.Sound[]{SoundPolicy.Sound.MESSAGE_IN,
+                    SoundPolicy.Sound.MESSAGE_OUT, SoundPolicy.Sound.NOTIFICATION})
+            {
+                assertTrue(set + " " + sound, Arrays.asList(raw).contains(SoundSet.rawName(set, sound) + ".wav"));
+            }
+        }
     }
 
     // ---- helpers ----

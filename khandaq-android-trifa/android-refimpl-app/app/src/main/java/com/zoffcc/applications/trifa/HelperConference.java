@@ -402,6 +402,8 @@ public class HelperConference
         {
             Log.i(TAG, "delete_conference:del");
             orma.deleteFromConferenceDB().conference_identifierEq(conference_id).execute();
+            // KHANDAQ (sounds v2, 30.11): the chat's own channels go with its row (docs/SOUNDS.md, rule 13).
+            ChatMuteStore.chatDeleted(conference_id);
         }
         catch (Exception e)
         {

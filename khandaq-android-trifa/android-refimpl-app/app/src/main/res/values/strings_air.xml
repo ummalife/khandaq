@@ -492,6 +492,45 @@
     <!-- KHANDAQ (sounds, 29.11): docs/SOUNDS.md, rule 8. -->
     <string name="air_settings_chat_sounds">Sounds in chat</string>
     <string name="air_settings_chat_sounds_note">A sound when you send or receive a message in an open chat</string>
+    <!-- KHANDAQ (sounds v2, 30.11): sound sets, docs/SOUNDS.md rules 9 and 16. -->
+    <string name="air_settings_sounds">Sounds</string>
+    <string name="air_sound_set">Sound set</string>
+    <string name="air_sound_set_note">Tap a set to hear its notification</string>
+    <string name="air_sound_set_phone">Set in phone settings: %1$s</string>
+    <string name="air_sound_set_drops">Drops</string>
+    <string name="air_sound_set_clicks">Clicks</string>
+    <string name="air_sound_set_wood">Wood</string>
+    <string name="air_sound_set_paper">Paper</string>
+    <string name="air_sound_set_bubbles">Bubbles</string>
+    <!-- KHANDAQ (sounds v2, 30.11): vibration, docs/SOUNDS.md rules 12 and 16. -->
+    <string name="air_vibration">Vibration</string>
+    <string name="air_vibration_always">Always</string>
+    <string name="air_vibration_silent">Only in silent mode</string>
+    <string name="air_vibration_never">Never</string>
+    <!-- KHANDAQ (sounds v2, 30.11): muting a chat, docs/SOUNDS.md rules 11 and 16. -->
+    <string name="air_mute_menu">Mute notifications</string>
+    <string name="air_mute_unmute">Unmute</string>
+    <string name="air_mute_for_1h">For 1 hour</string>
+    <string name="air_mute_for_8h">For 8 hours</string>
+    <string name="air_mute_for_12h">For 12 hours</string>
+    <string name="air_mute_for_1d">For 1 day</string>
+    <string name="air_mute_for_3d">For 3 days</string>
+    <string name="air_mute_until_date">Until a date and time</string>
+    <string name="air_mute_forever">Forever</string>
+    <string name="air_mute_picker_title">Mute until</string>
+    <string name="air_mute_picker_button">Mute</string>
+    <string name="air_mute_picker_error">Pick a time later than now</string>
+    <string name="air_mute_state_on">On</string>
+    <string name="air_mute_state_until">Muted until %1$s</string>
+    <string name="air_mute_state_muted">Muted</string>
+    <!-- KHANDAQ (sounds v2, 30.11): a chat's own sound, docs/SOUNDS.md rules 10, 12 and 16. -->
+    <string name="air_chat_sound_choose">Choose sound</string>
+    <string name="air_chat_sound_off">Turn off sound</string>
+    <string name="air_chat_sound_on">Turn on sound</string>
+    <string name="air_chat_sound_vibrate">Vibrate only</string>
+    <string name="air_chat_sound_default">Default (%1$s)</string>
+    <string name="air_chat_sound_none">No sound</string>
+    <string name="air_mute_state_sound_off">Sound off</string>
     <!-- KHANDAQ (26.11.2026): a member of a group to contacts, private messages in the feed. -->
     <string name="air_group_private_note_to_format">Privately to %1$s: other members don\'t see this</string>
     <string name="air_group_private_note_to_you">Privately to you: other members don\'t see this</string>

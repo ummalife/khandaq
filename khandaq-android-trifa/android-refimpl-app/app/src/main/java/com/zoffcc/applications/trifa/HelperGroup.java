@@ -287,7 +287,10 @@ public class HelperGroup
                 conf_new.name = get_group_display_name(group_identifier, group_topic);
                 // KHANDAQ (0.2.57, review): Khandaq Community given a row again after its profile was imported or
                 // restored keeps its notification switch as it was (CommunityAutoJoin.mutesNewRow).
-                conf_new.notification_silent = CommunityAutoJoin.mutesNewRow(group_identifier);
+                // KHANDAQ (sounds v2, 30.11): the mute the profile keeps for Khandaq Community, and the old switch
+                // beside it.
+                conf_new.muted_until = CommunityAutoJoin.mutesNewRow(group_identifier);
+                conf_new.notification_silent = ChatMute.isForever(conf_new.muted_until);
                 //
                 orma.insertIntoGroupDB(conf_new);
                 HelperGeneric.logI(TAG, "new_or_updated_group:+ADD+");
@@ -5044,6 +5047,8 @@ public class HelperGroup
         {
             HelperGeneric.logI(TAG, "delete_group:del");
             orma.deleteFromGroupDB().group_identifierEq(group_identifier.toLowerCase()).execute();
+            // KHANDAQ (sounds v2, 30.11): the chat's own channels go with its row (docs/SOUNDS.md, rule 13).
+            ChatMuteStore.chatDeleted(group_identifier);
         }
         catch (Exception e)
         {
@@ -6209,7 +6214,7 @@ public class HelperGroup
         String groupname = null;
         try
         {
-            if (group_temp.notification_silent)
+            if (ChatMute.isMutedNow(group_temp.muted_until))
             {
                 do_notification = false;
             }
@@ -6220,7 +6225,7 @@ public class HelperGroup
             // KHANDAQ (0.2.57, SPEC-community): a mention breaks through the mute of a group, but not of Khandaq
             // Community, where strangers write.
             if (GroupMentionHelper.isSelfMentioned(message_, group_id)
-                && KhandaqCommunity.mentionBreaksMute(group_id, group_temp.notification_silent))
+                && KhandaqCommunity.mentionBreaksMute(group_id, ChatMute.isMutedNow(group_temp.muted_until)))
             {
                 do_notification = true;
             }
@@ -6943,7 +6948,7 @@ public class HelperGroup
         String groupname = null;
         try
         {
-            if (group_temp.notification_silent)
+            if (ChatMute.isMutedNow(group_temp.muted_until))
             {
                 do_notification = false;
             }
@@ -8539,7 +8544,7 @@ public class HelperGroup
         // the short sound and nothing posted from show_msg_notification, as a file of a contact whose chat is open.
         try
         {
-            if ((groupDb != null) && groupDb.notification_silent)
+            if ((groupDb != null) && ChatMute.isMutedNow(groupDb.muted_until))
             {
                 return false;
             }
@@ -11965,7 +11970,7 @@ public class HelperGroup
             String groupname = null;
             try
             {
-                if ((group_temp != null) && group_temp.notification_silent)
+                if ((group_temp != null) && ChatMute.isMutedNow(group_temp.muted_until))
                 {
                     do_notification = false;
                 }
@@ -13597,7 +13602,7 @@ public class HelperGroup
             String groupname = null;
             try
             {
-                if (group_temp.notification_silent)
+                if (ChatMute.isMutedNow(group_temp.muted_until))
                 {
                     do_notification = false;
                 }

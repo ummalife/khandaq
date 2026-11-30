@@ -476,6 +476,45 @@
     <!-- KHANDAQ (sounds, 29.11): docs/SOUNDS.md, rule 8. -->
     <string name="air_settings_chat_sounds">聊天提示音</string>
     <string name="air_settings_chat_sounds_note">在打开的聊天中发送或接收消息时播放提示音</string>
+    <!-- KHANDAQ (sounds v2, 30.11): sound sets, docs/SOUNDS.md rules 9 and 16. -->
+    <string name="air_settings_sounds">声音</string>
+    <string name="air_sound_set">提示音方案</string>
+    <string name="air_sound_set_note">点按方案即可试听通知音</string>
+    <string name="air_sound_set_phone">手机设置中的提示音：%1$s</string>
+    <string name="air_sound_set_drops">水滴</string>
+    <string name="air_sound_set_clicks">咔嗒</string>
+    <string name="air_sound_set_wood">木头</string>
+    <string name="air_sound_set_paper">纸张</string>
+    <string name="air_sound_set_bubbles">气泡</string>
+    <!-- KHANDAQ (sounds v2, 30.11): vibration, docs/SOUNDS.md rules 12 and 16. -->
+    <string name="air_vibration">振动</string>
+    <string name="air_vibration_always">始终</string>
+    <string name="air_vibration_silent">仅在静音模式下</string>
+    <string name="air_vibration_never">从不</string>
+    <!-- KHANDAQ (sounds v2, 30.11): muting a chat, docs/SOUNDS.md rules 11 and 16. -->
+    <string name="air_mute_menu">关闭通知</string>
+    <string name="air_mute_unmute">开启通知</string>
+    <string name="air_mute_for_1h">1 小时</string>
+    <string name="air_mute_for_8h">8 小时</string>
+    <string name="air_mute_for_12h">12 小时</string>
+    <string name="air_mute_for_1d">1 天</string>
+    <string name="air_mute_for_3d">3 天</string>
+    <string name="air_mute_until_date">至指定日期和时间</string>
+    <string name="air_mute_forever">永久</string>
+    <string name="air_mute_picker_title">静音至</string>
+    <string name="air_mute_picker_button">静音</string>
+    <string name="air_mute_picker_error">请选择晚于现在的时间</string>
+    <string name="air_mute_state_on">已开启</string>
+    <string name="air_mute_state_until">已静音至 %1$s</string>
+    <string name="air_mute_state_muted">已静音</string>
+    <!-- KHANDAQ (sounds v2, 30.11): a chat's own sound, docs/SOUNDS.md rules 10, 12 and 16. -->
+    <string name="air_chat_sound_choose">选择提示音</string>
+    <string name="air_chat_sound_off">关闭声音</string>
+    <string name="air_chat_sound_on">开启声音</string>
+    <string name="air_chat_sound_vibrate">仅振动</string>
+    <string name="air_chat_sound_default">默认（%1$s）</string>
+    <string name="air_chat_sound_none">无声音</string>
+    <string name="air_mute_state_sound_off">无声音</string>
     <!-- KHANDAQ (26.11.2026): a member of a group to contacts, private messages in the feed. -->
     <string name="air_group_private_note_to_format">私信给 %1$s：其他成员看不到</string>
     <string name="air_group_private_note_to_you">私信给你：其他成员看不到</string>

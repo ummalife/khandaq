@@ -23,6 +23,46 @@ enum KhandaqSound: String, CaseIterable {
     var fileName: String {
         return rawValue + "." + KhandaqSound.fileExtension
     }
+
+    /// The sounds a set gives (docs/SOUNDS.md, "Sound sets"); the call sounds are the same in every set.
+    var isChatSound: Bool {
+        switch self {
+            case .messageIn, .messageOut, .notification:
+                return true
+            case .callIncoming, .callWaiting, .callOutgoing, .callConnected, .callEnded:
+                return false
+        }
+    }
+
+    /// KHANDAQ (sound sets, 30.11.2026): the name of this sound's file in `set`, without its extension. Drops and the
+    /// calls keep the names version 1 shipped (khandaq_<sound>); another set's chat sounds are khandaq_<set>_<sound>.
+    func resourceName(in set: SoundSet) -> String {
+        guard isChatSound, set != .drops else {
+            return rawValue
+        }
+        return KhandaqSound.prefix + set.rawValue + "_" + String(rawValue.dropFirst(KhandaqSound.prefix.count))
+    }
+
+    func fileName(in set: SoundSet) -> String {
+        return resourceName(in: set) + "." + KhandaqSound.fileExtension
+    }
+
+    private static let prefix = "khandaq_"
+}
+
+/// KHANDAQ (sound sets, 30.11.2026): the sets of chat sounds the person picks from (docs/SOUNDS.md, rule 9), in the
+/// order the settings list them. The id is what is stored; an id this version does not know (a set a newer version
+/// added) counts as Drops.
+enum SoundSet: String, CaseIterable {
+    case drops
+    case clicks
+    case wood
+    case paper
+    case bubbles
+
+    init(id: String?) {
+        self = id.flatMap { SoundSet(rawValue: $0) } ?? .drops
+    }
 }
 
 /// What happened, for the chat sounds (docs/SOUNDS.md, rules 1 to 3).
@@ -67,9 +107,28 @@ struct ChatSoundFacts {
     /// When message_in or notification last played.
     var lastChatSoundAt: Date?
     var now = Date()
+    /// Settings > Notifications > Sound set (rule 9).
+    var soundSet = SoundSet.drops
 
     init(event: ChatSoundEvent) {
         self.event = event
+    }
+}
+
+/// KHANDAQ (sound sets, 30.11.2026): the whole decision of ChatSoundPolicy (docs/SOUNDS.md, "Tests"): the sound, if
+/// any, and the set whose file plays it.
+struct ChatSoundDecision: Equatable {
+    var sound: KhandaqSound?
+    var soundSet = SoundSet.drops
+
+    /// The file without its extension, as the bundle names it; nil for no sound.
+    var resourceName: String? {
+        return sound?.resourceName(in: soundSet)
+    }
+
+    /// The file a notification names its sound by; nil for no sound.
+    var fileName: String? {
+        return sound?.fileName(in: soundSet)
     }
 }
 
@@ -77,6 +136,12 @@ struct ChatSoundFacts {
 enum ChatSoundPolicy {
     /// At most one chat sound, message_in or notification, in this time across all chats (rule 4).
     static let burstInterval: TimeInterval = 1.5
+
+    /// KHANDAQ (sound sets, 30.11.2026): the sound of sound(for:) with the file of the set it plays from (rule 9): the
+    /// set decides which file, the rules 1 to 8 whether one plays.
+    static func decision(for facts: ChatSoundFacts) -> ChatSoundDecision {
+        return ChatSoundDecision(sound: sound(for: facts), soundSet: facts.soundSet)
+    }
 
     static func sound(for facts: ChatSoundFacts) -> KhandaqSound? {
         // Rule 6: during a call no chat sound plays.

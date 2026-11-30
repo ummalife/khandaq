@@ -1277,6 +1277,15 @@
 "air_settings_preview_note" = "消息内容和文件名会显示在锁屏上。关闭后，通知只显示“新消息”。";
 "air_settings_chat_sounds" = "聊天提示音";
 "air_settings_chat_sounds_note" = "在已打开的聊天中发送或收到消息时的提示音";
+/* KHANDAQ (sound sets, 30.11.2026): docs/SOUNDS.md, rule 9 and "Sound sets" */
+"air_settings_sounds" = "声音";
+"air_settings_sound_set" = "提示音方案";
+"air_settings_sound_set_note" = "点按方案即可试听通知音";
+"sound_set_drops" = "水滴";
+"sound_set_clicks" = "咔嗒";
+"sound_set_wood" = "木头";
+"sound_set_paper" = "纸张";
+"sound_set_bubbles" = "气泡";
 "air_settings_transfer_note" = "档案文件包含你的 ID 和联系人。聊天记录留在这台设备上。";
 "air_settings_import_message" = "应用会退出此档案并打开文件中的档案。此档案会留在设备上，之后可以用密码重新登录。";
 "air_settings_import_action" = "选择文件";

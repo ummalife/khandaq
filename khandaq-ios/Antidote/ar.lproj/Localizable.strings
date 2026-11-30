@@ -1277,6 +1277,15 @@
 "air_settings_preview_note" = "يظهر نص الرسائل وأسماء الملفات على شاشة القفل. عند الإيقاف يقول الإشعار «رسالة جديدة» فقط.";
 "air_settings_chat_sounds" = "أصوات المحادثة";
 "air_settings_chat_sounds_note" = "صوت عند إرسال رسالة أو استلامها في محادثة مفتوحة";
+/* KHANDAQ (sound sets, 30.11.2026): docs/SOUNDS.md, rule 9 and "Sound sets" */
+"air_settings_sounds" = "الأصوات";
+"air_settings_sound_set" = "مجموعة الأصوات";
+"air_settings_sound_set_note" = "اضغط على مجموعة لسماع صوت إشعارها";
+"sound_set_drops" = "قطرات";
+"sound_set_clicks" = "نقرات";
+"sound_set_wood" = "خشب";
+"sound_set_paper" = "ورق";
+"sound_set_bubbles" = "فقاعات";
 "air_settings_transfer_note" = "يحمل ملف الملف الشخصي معرّفك وجهات اتصالك. يبقى سجل المحادثات على هذا الجهاز.";
 "air_settings_import_message" = "سيخرج التطبيق من هذا الملف الشخصي ويفتح الملف الشخصي المحفوظ في الملف المختار. يبقى هذا الملف الشخصي على الجهاز، ويمكنك الدخول إليه مجددًا بكلمة مروره.";
 "air_settings_import_action" = "اختيار ملف";

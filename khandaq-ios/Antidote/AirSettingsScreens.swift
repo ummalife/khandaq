@@ -120,9 +120,11 @@ enum AirLanguageSheet {
     }
 }
 
-/// Settings > Notifications: whether a notification shows the text, with what that means.
+/// Settings > Notifications: whether a notification shows the text, with what that means; then Sounds: the sound set
+/// and the switch of the sounds in an open chat.
 final class AirNotificationsController: AirScrollController {
     private let userDefaults = UserDefaultsManager()
+    private(set) lazy var soundSetRow = AirSettingRow(title: String(localized: "air_settings_sound_set"))
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -134,13 +136,26 @@ final class AirNotificationsController: AirScrollController {
             self?.userDefaults.showNotificationPreview = on
         }
         addSection(nil, rows: [preview], note: String(localized: "air_settings_preview_note"))
-        // KHANDAQ (sounds, 29.11.2026): message_in and message_out (docs/SOUNDS.md, rule 7).
+        // KHANDAQ (sound sets, 30.11.2026): the section Sounds (docs/SOUNDS.md, rule 9): the set, and "Sounds in chat"
+        // (message_in and message_out, rule 7), which keeps its stored key.
+        soundSetRow.accessibilityIdentifier = "settings.sound-set"
+        soundSetRow.setValue(userDefaults.soundSet.localizedName)
+        soundSetRow.onTap { [weak self] in
+            self?.navigationController?.pushViewController(AirSoundChoiceController.soundSetList(), animated: true)
+        }
         let chatSounds = AirSettingRow.toggle(title: String(localized: "air_settings_chat_sounds"),
                                               isOn: userDefaults.chatSoundsEnabled,
                                               identifier: "settings.chat-sounds") { [weak self] on in
             self?.userDefaults.chatSoundsEnabled = on
         }
-        addSection(nil, rows: [chatSounds], note: String(localized: "air_settings_chat_sounds_note"))
+        addSection(String(localized: "air_settings_sounds"), rows: [soundSetRow, chatSounds],
+                   note: String(localized: "air_settings_chat_sounds_note"))
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        // Back from the list, the row names the set picked there.
+        soundSetRow.setValue(userDefaults.soundSet.localizedName)
     }
 }
 

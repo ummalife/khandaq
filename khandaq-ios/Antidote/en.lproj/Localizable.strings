@@ -1288,6 +1288,15 @@
 "air_settings_preview_note" = "Message text and file names show on the lock screen. Turned off, a notification says only “New message”.";
 "air_settings_chat_sounds" = "Sounds in chat";
 "air_settings_chat_sounds_note" = "A sound when you send or receive a message in an open chat";
+/* KHANDAQ (sound sets, 30.11.2026): docs/SOUNDS.md, rule 9 and "Sound sets" */
+"air_settings_sounds" = "Sounds";
+"air_settings_sound_set" = "Sound set";
+"air_settings_sound_set_note" = "Tap a set to hear its notification";
+"sound_set_drops" = "Drops";
+"sound_set_clicks" = "Clicks";
+"sound_set_wood" = "Wood";
+"sound_set_paper" = "Paper";
+"sound_set_bubbles" = "Bubbles";
 "air_settings_transfer_note" = "The profile file holds your ID and contacts. Chat history stays on this device.";
 "air_settings_import_message" = "The app logs out of this profile and opens the one from the file. This profile stays on the device; you can log in again with its password.";
 "air_settings_import_action" = "Choose a file";

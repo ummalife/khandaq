@@ -179,6 +179,17 @@ class UserDefaultsManager {
         }
     }
 
+    /// KHANDAQ (sound sets, 30.11.2026): Settings > Notifications > Sound set (docs/SOUNDS.md, rule 9), Drops until the
+    /// person picks another. Stored as the set's id, so an id a newer version wrote reads as Drops here.
+    var soundSet: SoundSet {
+        get {
+            return SoundSet(id: stringForKey(Keys.SoundSet))
+        }
+        set {
+            setObject(newValue.rawValue as AnyObject, forKey: Keys.SoundSet)
+        }
+    }
+
     /// KHANDAQ (ideas 1): how fast voice notes play, 1, 1.5 or 2 times (VoicePlaybackSpeed); one choice for
     /// the whole app, changed with a tap on the speed of the note that plays.
     var voicePlaybackSpeed: Float {
@@ -305,6 +316,7 @@ private extension UserDefaultsManager {
         static let SendReadReceipts = "user-info/send-read-receipts"
         static let SendTypingIndicator = "user-info/send-typing-indicator"
         static let ChatSounds = "user-info/chat-sounds"
+        static let SoundSet = "user-info/sound-set"
         static let VoicePlaybackSpeed = "user-info/voice-playback-speed"
         static let DarkModeEnabled = "user-info/dark-mode-enabled"
         static let ThemePreference = "user-info/theme-preference"

@@ -1290,6 +1290,15 @@
 "air_settings_preview_note" = "Текст сообщений и имена файлов видны на заблокированном экране. Без них уведомление скажет только «Новое сообщение».";
 "air_settings_chat_sounds" = "Звуки в чате";
 "air_settings_chat_sounds_note" = "Звук при отправке и получении сообщения в открытом чате";
+/* KHANDAQ (sound sets, 30.11.2026): docs/SOUNDS.md, rule 9 and "Sound sets" */
+"air_settings_sounds" = "Звуки";
+"air_settings_sound_set" = "Набор звуков";
+"air_settings_sound_set_note" = "Нажмите на набор, чтобы услышать его уведомление";
+"sound_set_drops" = "Капли";
+"sound_set_clicks" = "Щелчки";
+"sound_set_wood" = "Дерево";
+"sound_set_paper" = "Бумага";
+"sound_set_bubbles" = "Пузырьки";
 "air_settings_transfer_note" = "В файле профиля ваш ID и контакты. История чатов остаётся на этом устройстве.";
 "air_settings_import_message" = "Приложение выйдет из этого профиля и откроет профиль из файла. Этот профиль останется на устройстве, войти снова можно паролем.";
 "air_settings_import_action" = "Выбрать файл";

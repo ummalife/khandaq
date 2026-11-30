@@ -7,6 +7,20 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		KHSNDSETT00000000000002 /* SoundSetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHSNDSETT00000000000001 /* SoundSetTests.swift */; };
+		KHSNDSETS00000000000002 /* AirSoundSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHSNDSETS00000000000001 /* AirSoundSettings.swift */; };
+		KHSOUNDBLD00000000000020 /* khandaq_bubbles_notification.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000020 /* khandaq_bubbles_notification.caf */; };
+		KHSOUNDBLD00000000000019 /* khandaq_bubbles_message_out.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000019 /* khandaq_bubbles_message_out.caf */; };
+		KHSOUNDBLD00000000000018 /* khandaq_bubbles_message_in.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000018 /* khandaq_bubbles_message_in.caf */; };
+		KHSOUNDBLD00000000000017 /* khandaq_paper_notification.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000017 /* khandaq_paper_notification.caf */; };
+		KHSOUNDBLD00000000000016 /* khandaq_paper_message_out.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000016 /* khandaq_paper_message_out.caf */; };
+		KHSOUNDBLD00000000000015 /* khandaq_paper_message_in.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000015 /* khandaq_paper_message_in.caf */; };
+		KHSOUNDBLD00000000000014 /* khandaq_wood_notification.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000014 /* khandaq_wood_notification.caf */; };
+		KHSOUNDBLD00000000000013 /* khandaq_wood_message_out.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000013 /* khandaq_wood_message_out.caf */; };
+		KHSOUNDBLD00000000000012 /* khandaq_wood_message_in.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000012 /* khandaq_wood_message_in.caf */; };
+		KHSOUNDBLD00000000000011 /* khandaq_clicks_notification.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000011 /* khandaq_clicks_notification.caf */; };
+		KHSOUNDBLD00000000000010 /* khandaq_clicks_message_out.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000010 /* khandaq_clicks_message_out.caf */; };
+		KHSOUNDBLD00000000000009 /* khandaq_clicks_message_in.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000009 /* khandaq_clicks_message_in.caf */; };
 		B2BAIRF10611000000000001 /* IBMPlexMono-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B2BAIRF00611000000000001 /* IBMPlexMono-Medium.ttf */; };
 		B2BAIRF10611000000000002 /* IBMPlexMono-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B2BAIRF00611000000000002 /* IBMPlexMono-Regular.ttf */; };
 		B2BAIRF10611000000000003 /* IBMPlexSans-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B2BAIRF00611000000000003 /* IBMPlexSans-Medium.ttf */; };
@@ -575,6 +589,20 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		KHSNDSETT00000000000001 /* SoundSetTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SoundSetTests.swift; sourceTree = "<group>"; };
+		KHSNDSETS00000000000001 /* AirSoundSettings.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirSoundSettings.swift; sourceTree = "<group>"; };
+		KHSOUNDREF00000000000020 /* khandaq_bubbles_notification.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = khandaq_bubbles_notification.caf; sourceTree = "<group>"; };
+		KHSOUNDREF00000000000019 /* khandaq_bubbles_message_out.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = khandaq_bubbles_message_out.caf; sourceTree = "<group>"; };
+		KHSOUNDREF00000000000018 /* khandaq_bubbles_message_in.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = khandaq_bubbles_message_in.caf; sourceTree = "<group>"; };
+		KHSOUNDREF00000000000017 /* khandaq_paper_notification.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = khandaq_paper_notification.caf; sourceTree = "<group>"; };
+		KHSOUNDREF00000000000016 /* khandaq_paper_message_out.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = khandaq_paper_message_out.caf; sourceTree = "<group>"; };
+		KHSOUNDREF00000000000015 /* khandaq_paper_message_in.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = khandaq_paper_message_in.caf; sourceTree = "<group>"; };
+		KHSOUNDREF00000000000014 /* khandaq_wood_notification.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = khandaq_wood_notification.caf; sourceTree = "<group>"; };
+		KHSOUNDREF00000000000013 /* khandaq_wood_message_out.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = khandaq_wood_message_out.caf; sourceTree = "<group>"; };
+		KHSOUNDREF00000000000012 /* khandaq_wood_message_in.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = khandaq_wood_message_in.caf; sourceTree = "<group>"; };
+		KHSOUNDREF00000000000011 /* khandaq_clicks_notification.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = khandaq_clicks_notification.caf; sourceTree = "<group>"; };
+		KHSOUNDREF00000000000010 /* khandaq_clicks_message_out.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = khandaq_clicks_message_out.caf; sourceTree = "<group>"; };
+		KHSOUNDREF00000000000009 /* khandaq_clicks_message_in.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = khandaq_clicks_message_in.caf; sourceTree = "<group>"; };
 		B2BAIRF00611000000000001 /* IBMPlexMono-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexMono-Medium.ttf"; sourceTree = "<group>"; };
 		B2BAIRF00611000000000002 /* IBMPlexMono-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexMono-Regular.ttf"; sourceTree = "<group>"; };
 		B2BAIRF00611000000000003 /* IBMPlexSans-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexSans-Medium.ttf"; sourceTree = "<group>"; };
@@ -1365,6 +1393,7 @@
 				11F83BDA1CAFB2A20074FE11 /* SwiftSupport.swift */,
 				1173F06F1BC5D9CA00B88B7B /* ThemeTest.swift */,
 				KHSOUNDTST00000000000001 /* SoundPolicyTests.swift */,
+				KHSNDSETT00000000000001 /* SoundSetTests.swift */,
 				113F030D1CAFCCE20009ABE1 /* SnapshotTests */,
 			);
 			path = AntidoteTests;
@@ -1376,6 +1405,7 @@
 				113F03411CB31DD60009ABE1 /* AlertAudioPlayer.swift */,
 				11B2534E1C4AD2550068F47C /* AudioPlayer.swift */,
 				KHSOUNDPOL00000000000001 /* SoundPolicy.swift */,
+				KHSNDSETS00000000000001 /* AirSoundSettings.swift */,
 				1156A4881C15FB2B005AC8C6 /* AvatarManager.swift */,
 				115CE3E71EB06F54001C08A0 /* ChatBottomStatusViewManager.swift */,
 				9CDE31E51E489B2700333E0D /* ChatInputViewManager.swift */,
@@ -1489,6 +1519,18 @@
 				KHSOUNDREF00000000000006 /* khandaq_message_in.caf */,
 				KHSOUNDREF00000000000007 /* khandaq_message_out.caf */,
 				KHSOUNDREF00000000000008 /* khandaq_notification.caf */,
+				KHSOUNDREF00000000000009 /* khandaq_clicks_message_in.caf */,
+				KHSOUNDREF00000000000010 /* khandaq_clicks_message_out.caf */,
+				KHSOUNDREF00000000000011 /* khandaq_clicks_notification.caf */,
+				KHSOUNDREF00000000000012 /* khandaq_wood_message_in.caf */,
+				KHSOUNDREF00000000000013 /* khandaq_wood_message_out.caf */,
+				KHSOUNDREF00000000000014 /* khandaq_wood_notification.caf */,
+				KHSOUNDREF00000000000015 /* khandaq_paper_message_in.caf */,
+				KHSOUNDREF00000000000016 /* khandaq_paper_message_out.caf */,
+				KHSOUNDREF00000000000017 /* khandaq_paper_notification.caf */,
+				KHSOUNDREF00000000000018 /* khandaq_bubbles_message_in.caf */,
+				KHSOUNDREF00000000000019 /* khandaq_bubbles_message_out.caf */,
+				KHSOUNDREF00000000000020 /* khandaq_bubbles_notification.caf */,
 			);
 			path = Sounds;
 			sourceTree = "<group>";
@@ -2032,6 +2074,18 @@
 				1173F07A1BC5D9DA00B88B7B /* dark-theme.yaml in Resources */,
 				116634CF1C70E46C0072C980 /* Launch Screen.storyboard in Resources */,
 				1164764519794D3300DB20B8 /* Images.xcassets in Resources */,
+				KHSOUNDBLD00000000000009 /* khandaq_clicks_message_in.caf in Resources */,
+				KHSOUNDBLD00000000000010 /* khandaq_clicks_message_out.caf in Resources */,
+				KHSOUNDBLD00000000000011 /* khandaq_clicks_notification.caf in Resources */,
+				KHSOUNDBLD00000000000012 /* khandaq_wood_message_in.caf in Resources */,
+				KHSOUNDBLD00000000000013 /* khandaq_wood_message_out.caf in Resources */,
+				KHSOUNDBLD00000000000014 /* khandaq_wood_notification.caf in Resources */,
+				KHSOUNDBLD00000000000015 /* khandaq_paper_message_in.caf in Resources */,
+				KHSOUNDBLD00000000000016 /* khandaq_paper_message_out.caf in Resources */,
+				KHSOUNDBLD00000000000017 /* khandaq_paper_notification.caf in Resources */,
+				KHSOUNDBLD00000000000018 /* khandaq_bubbles_message_in.caf in Resources */,
+				KHSOUNDBLD00000000000019 /* khandaq_bubbles_message_out.caf in Resources */,
+				KHSOUNDBLD00000000000020 /* khandaq_bubbles_notification.caf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2494,6 +2548,7 @@
 				3F9BB0F12C3981D227460419 /* KhandaqBackButton.swift in Sources */,
 				4719408187CA26904924A11E /* MediaGalleryViewController.swift in Sources */,
 				01BD534CD91F42115BE7621C /* MediaGalleryCells.swift in Sources */,
+				KHSNDSETS00000000000002 /* AirSoundSettings.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2594,6 +2649,7 @@
 				KHLOCTEST000000000000005 /* KhandaqBrandingTest.swift in Sources */,
 				KHLOCTEST000000000000007 /* ReconnectBackoffCoordinatorTest.swift in Sources */,
 				KHLOCTEST000000000000009 /* ThemeChromeTest.swift in Sources */,
+				KHSNDSETT00000000000002 /* SoundSetTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

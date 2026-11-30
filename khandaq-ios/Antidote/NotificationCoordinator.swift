@@ -310,7 +310,7 @@ class NotificationCoordinator: NSObject {
 
         // KHANDAQ (notification parity, 2026-11-20): it stands in for the wake banner of the caller alone.
         let call = submanagerObjects.object(withUniqueIdentifier: userInfo, for: .call) as? OCTCall
-        showLocalNotificationObject(object, owner: call?.caller?.publicKey, sound: ringtone)
+        showLocalNotificationObject(object, owner: call?.caller?.publicKey, sound: ChatSoundDecision(sound: ringtone))
     }
 
     func registerInAppNotificationAppId(_ appId: String, icon: UIImage? = nil) {
@@ -525,6 +525,7 @@ private extension NotificationCoordinator {
         facts.appIsActive = UIApplication.isActive
         facts.inCall = audioPlayer.isInCall
         facts.chatSoundsEnabled = userDefaults.chatSoundsEnabled
+        facts.soundSet = userDefaults.soundSet
         facts.lastChatSoundAt = audioPlayer.lastChatSoundAt
         switch notification {
             case .newMessage(let message):
@@ -542,11 +543,9 @@ private extension NotificationCoordinator {
         return facts
     }
 
-    /// Plays the sound `notification` rings with in the foreground, if any.
+    /// Plays the sound `notification` rings with in the foreground, if any, from the file of its set.
     func playChatSound(of notification: NotificationType) {
-        if let sound = ChatSoundPolicy.sound(for: chatSoundFacts(of: notification)) {
-            audioPlayer.play(sound)
-        }
+        audioPlayer.play(ChatSoundPolicy.decision(for: chatSoundFacts(of: notification)))
     }
 
     func isOpenOnScreen(_ chatUniqueIdentifier: String) -> Bool {
@@ -636,8 +635,8 @@ private extension NotificationCoordinator {
         else {
             // KHANDAQ (sounds, 29.11.2026): in the background the notification rings with its own sound, so that
             // Do Not Disturb, Focus and the system's settings of the app apply (docs/SOUNDS.md, rule 3).
-            let sound = ChatSoundPolicy.sound(for: chatSoundFacts(of: notification))
-            if sound != nil {
+            let sound = ChatSoundPolicy.decision(for: chatSoundFacts(of: notification))
+            if sound.sound != nil {
                 audioPlayer.noteChatSound()
             }
             showLocalNotificationObject(object, eventKey: eventKey(of: notification),
@@ -721,9 +720,9 @@ private extension NotificationCoordinator {
     }
 
     /// `owner`: whom it is about (bannerOwner), the generic wake banners of whom it stands in for. `sound`: what
-    /// it rings with.
+    /// it rings with, from the file of its set.
     func showLocalNotificationObject(_ object: NotificationObject, eventKey: String? = nil, textMarks: [String] = [],
-                                     owner: String?, sound: KhandaqSound?) {
+                                     owner: String?, sound: ChatSoundDecision) {
         let body = "\(object.title): \(object.body)"
 
         // KHANDAQ (#G6): drop a duplicate of the SAME contentful notification fired within a short
@@ -767,7 +766,7 @@ private extension NotificationCoordinator {
         showNextNotification()
     }
 
-    func presentLocalNotification(_ object: NotificationObject, body: String, owner: String?, sound: KhandaqSound?) {
+    func presentLocalNotification(_ object: NotificationObject, body: String, owner: String?, sound: ChatSoundDecision) {
         // KHANDAQ (#G6): the push-extension already delivered a GENERIC wake banner ("Khandaq" /
         // "New activity" / empty) for this same message; clear those so the contentful one posted here
         // isn't shadowed by a "New message" duplicate.
@@ -783,8 +782,8 @@ private extension NotificationCoordinator {
                 local.alertBody = body
                 local.userInfo = object.action.archive()
                 // KHANDAQ (sounds, 29.11.2026): the banner of this message rang already; it does not ring twice.
-                let rang = sound == .notification && WakeBanners.rang(deliveredAt: generic.map { $0.date }, now: Date())
-                local.soundName = rang ? nil : sound?.fileName
+                let rang = sound.sound == .notification && WakeBanners.rang(deliveredAt: generic.map { $0.date }, now: Date())
+                local.soundName = rang ? nil : sound.fileName
 
                 UIApplication.shared.presentLocalNotificationNow(local)
 

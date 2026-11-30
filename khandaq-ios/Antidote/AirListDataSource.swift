@@ -407,7 +407,7 @@ private extension AirListDataSource {
                                         askedAt: AirLocalStore.shared.askedAt(publicKey: friend.publicKey))
             entries.append(AirEntry(id: friend.publicKey,
                                     kind: .contact,
-                                    title: friend.nickname.isEmpty ? friend.publicKey : friend.nickname,
+                                    title: friend.displayName,
                                     reach: reach,
                                     preview: String(localized: reach == .pending ? "air_hint_request_sent" : "air_hint_no_messages"),
                                     previewStyle: .hint,
@@ -462,7 +462,7 @@ private extension AirListDataSource {
                                           timeText: ChatListContent.timeText(for: invite.date, timeFormatter: timeFormatter, dateFormatter: dateFormatter),
                                           date: invite.date.timeIntervalSince1970,
                                           kind: .group(name: name,
-                                                       inviter: inviter.nickname.isEmpty ? inviter.publicKey : inviter.nickname,
+                                                       inviter: inviter.displayName,
                                                        inviterOnline: inviter.connectionStatus != .none)))
         }
 
@@ -504,7 +504,7 @@ private extension AirListDataSource {
                                     now: now,
                                     selfLinkSettling: linkSettling,
                                     askedAt: AirLocalStore.shared.askedAt(publicKey: friend.publicKey))
-            title = friend.nickname.isEmpty ? friend.publicKey : friend.nickname
+            title = friend.displayName
         }
         else {
             // The contact was removed and only the conversation is left: nobody to reach.

@@ -1527,10 +1527,9 @@ private extension ActiveSessionCoordinator {
                 continue
             }
             if friend.friendNumber == friendNumber {
-                if let name = friend.name, !name.isEmpty, name != "(null)" {
-                    return name
-                }
-                return friend.publicKey
+                // KHANDAQ (names, docs/NAMES.md §5): cleaned, else "Contact #A1B2C3".
+                let name = NameDisplay.contactCleanName(nickname: nil, name: friend.name, publicKey: friend.publicKey)
+                return name.isEmpty || name.lowercased() == "null" ? friend.displayName : name
             }
         }
         return String(localized: "group_invite_unknown_friend")
@@ -1616,7 +1615,7 @@ private extension ActiveSessionCoordinator {
             case .iPhone:
                 iPhone.chatsCoordinator.listController?.refreshSelf()
             case .iPad:
-                iPad.primaryController.userName = toxManager.user.userName()
+                iPad.primaryController.userName = NameDisplay.clean(toxManager.user.userName())
         }
     }
 

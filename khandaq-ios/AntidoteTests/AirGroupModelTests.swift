@@ -881,7 +881,7 @@ class AirGroupModelTests: XCTestCase {
 
         let before = memberRowsByName(dossier)
         let watched = try XCTUnwrap(before.values
-            .filter { onScreen($0, of: dossier) && !["Member 01", "Member 30"].contains($0.member.name) }
+            .filter { onScreen($0, of: dossier) && ![memberName(1), memberName(30)].contains($0.member.name) }
             .min { screenTop($0, of: dossier) < screenTop($1, of: dossier) }, "no row on the screen")
         let top = screenTop(watched, of: dossier)
 
@@ -910,8 +910,8 @@ class AirGroupModelTests: XCTestCase {
         for (name, row) in before {
             XCTAssertTrue(after[name] === row, "the row of \(name) was made again")
         }
-        XCTAssertEqual(after["Member 01"]?.member.isOnline, true)
-        XCTAssertEqual(after["Member 30"]?.member.isOnline, false)
+        XCTAssertEqual(after[memberName(1)]?.member.isOnline, true)
+        XCTAssertEqual(after[memberName(30)]?.member.isOnline, false)
         XCTAssertTrue(field.textField.isFirstResponder, "the search field lost the keyboard")
         XCTAssertFalse(onScreen(field, of: dossier), "the screen went back up to the search field")
     }
@@ -1679,15 +1679,22 @@ private extension AirGroupModelTests {
                                          submanagerFriends: OCTSubmanagerFriendsMock())
     }
 
-    /// Member `number` of the world's group ("Member 01" on) as objcTox has them once toxcore listed them: the peer row,
-    /// and the row that keeps them by key (inbox #50).
+    /// The name of member `number`, in letters only, in the order of the numbers: "Member Ab" for 1, "Member An" for
+    /// 13. A name with digits shows cleaned (docs/NAMES.md §5), so "Member 01" and "Member 13" both showed "Member".
+    func memberName(_ number: Int) -> String {
+        let letters = [UnicodeScalar(65 + number / 26), UnicodeScalar(97 + number % 26)].compactMap { $0 }
+        return "Member " + String(String.UnicodeScalarView(letters))
+    }
+
+    /// Member `number` of the world's group (memberName(1) on) as objcTox has them once toxcore listed them: the peer
+    /// row, and the row that keeps them by key (inbox #50).
     func addMember(_ number: Int, name: String? = nil, online: Bool = true, to world: DossierWorld) throws {
         let chatKey: String = world.chat.uniqueIdentifier
         let key = String(repeating: String(format: "%02x", number), count: 32)
         let peer = try appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self).init()
         peer.chatUniqueIdentifier = chatKey
         peer.peerId = Int32(number)
-        peer.peerName = name ?? String(format: "Member %02d", number)
+        peer.peerName = name ?? memberName(number)
         peer.peerPublicKeyHex = key
         world.realmManager.add(peer)
         let member = try appClass("OCTGroupMember", as: OCTGroupMember.Type.self).init()
@@ -1745,7 +1752,7 @@ private extension AirGroupModelTests {
         spin(1)
         let scroll = dossier.scroll
         dossier.view.layoutIfNeeded()
-        guard let row = memberRowsByName(dossier)["Member 13"] else {
+        guard let row = memberRowsByName(dossier)[memberName(13)] else {
             XCTFail("no row of Member 13")
             return
         }

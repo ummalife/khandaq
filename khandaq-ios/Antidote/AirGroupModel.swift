@@ -20,6 +20,10 @@ struct AirGroupMember: Equatable {
     /// When this device last saw the member online, 0 when it never did.
     let lastSeen: TimeInterval
     let isSelf: Bool
+    /// KHANDAQ (names, docs/NAMES.md §4): the member's cleaned name, "" when they have none of their own and `name` is
+    /// the label of their key, the one their handle is made of; nil where a list was made without it (`name` then).
+    /// `name` may carry " #A1B2C3" when another member has the same name (§5.5).
+    var cleanName: String? = nil
 
     /// The key the member's tone and initials come from: the group key when known, else the name.
     var toneKey: String {
@@ -633,13 +637,14 @@ enum AirGroupTranscript {
         return ""
     }
 
-    /// The name the entry kept of its author when it came; nil when it kept none.
+    /// The name the entry kept of its author when it came, cleaned (docs/NAMES.md §5); nil when it kept none, or
+    /// nothing of it is left.
     static func authorName(of message: OCTMessageAbstract) -> String? {
-        if let name = message.messageText?.groupPeerName, !name.isEmpty {
-            return name
-        }
-        if let name = message.messageFile?.groupPeerName, !name.isEmpty {
-            return name
+        for raw in [message.messageText?.groupPeerName, message.messageFile?.groupPeerName] {
+            let name = NameDisplay.memberCleanName(raw)
+            if !name.isEmpty {
+                return name
+            }
         }
         return nil
     }
@@ -671,32 +676,53 @@ enum AirGroupTranscript {
     }
 
     /// KHANDAQ (#42): the name of an entry's author: the name the entry kept when it came (resolved then by the
-    /// author's key), else the name of the member who has its peer number now, else "Peer N"; nil for an entry with
-    /// neither a name nor a peer number. The live lookup by number is the last resort: after a restart the members
-    /// are not there yet, and toxcore gives a freed number to the next member who comes. The conversation
-    /// (ChatGroupController.peerName) and the long-press preview of the list (inbox #24) name authors by it.
+    /// author's key), else the name of the member listed now with the key it kept (with its peer number, for an entry
+    /// that kept no key), else the label of the key, "Member #A1B2C3" (docs/NAMES.md §5.2), or of the peer number;
+    /// nil for an entry with neither a name, a key nor a peer number. Every name is cleaned (§5). The live lookup is
+    /// the last resort: after a restart the members are not there yet, and toxcore gives a freed number to the next
+    /// member who comes. The conversation (ChatGroupController.peerName) and the long-press preview of the list
+    /// (inbox #24) name authors by it.
     static func peerName(of message: OCTMessageAbstract, in chat: OCTChat, groups: OCTSubmanagerGroups) -> String? {
+        let key = authorKey(of: message)
+        let peerId = message.groupSenderPeerId
         if let stored = authorName(of: message) {
             return stored
         }
 
-        guard message.groupSenderPeerId > 0 else {
+        // The member who has the key the entry kept, never whoever has its peer number now; by the number only for an
+        // entry that kept no key.
+        guard peerId > 0 || key.count == 64 else {
             return nil
         }
+        if let listed = listedName(key: key, peerId: peerId, in: chat, groups: groups) {
+            return listed
+        }
 
-        if let peers = groups.peers(for: chat) {
-            for i in 0..<peers.count {
-                guard let peer = peers[UInt(i)] as? OCTGroupPeer else {
-                    continue
-                }
+        return NameDisplay.member(raw: nil, publicKey: key, peerId: peerId > 0 ? UInt32(bitPattern: peerId) : nil)
+    }
 
-                if peer.peerId == message.groupSenderPeerId, let name = peer.peerName, !name.isEmpty {
+    /// The cleaned name of the member listed now with `key` (with `peerId` when `key` is empty); nil when none is, or
+    /// they have no name.
+    private static func listedName(key: String, peerId: Int32, in chat: OCTChat, groups: OCTSubmanagerGroups) -> String? {
+        guard let peers = groups.peers(for: chat) else {
+            return nil
+        }
+        for i in 0..<peers.count {
+            guard let peer = peers[UInt(i)] as? OCTGroupPeer else {
+                continue
+            }
+
+            let same = key.isEmpty
+                ? peer.peerId == peerId
+                : (peer.peerPublicKeyHex ?? "").caseInsensitiveCompare(key) == .orderedSame
+            if same {
+                let name = NameDisplay.memberCleanName(peer.peerName)
+                if !name.isEmpty {
                     return name
                 }
             }
         }
-
-        return String(localized: "group_peer_fallback_format", message.groupSenderPeerId)
+        return nil
     }
 
     /// KHANDAQ (inbox #65, review): whether what is made of an entry names nobody where it would name a person: a
@@ -766,7 +792,9 @@ enum AirGroupTranscript {
             return nil
         }
         let kept = (name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        return kept.isEmpty || kept == member.name.trimmingCharacters(in: .whitespacesAndNewlines) ? member : nil
+        // KHANDAQ (names, docs/NAMES.md §5.5): the member's own cleaned name, not the one told apart by " #A1B2C3".
+        let listed = (member.cleanName ?? member.name).trimmingCharacters(in: .whitespacesAndNewlines)
+        return kept.isEmpty || kept == listed ? member : nil
     }
 
     /// KHANDAQ (0.2.63): the role named over an entry ("Amina, moderator") is the role of the member who

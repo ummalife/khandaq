@@ -98,16 +98,16 @@ class FriendListDataSource: NSObject {
                     model.avatar = UIImage(data: data)
                 }
                 else {
-                    model.avatar = avatarManager.avatarFromString(friend.nickname, diameter: CGFloat(FriendListCell.Constants.AvatarSize))
+                    model.avatar = avatarManager.avatarFromString(friend.displayName, diameter: CGFloat(FriendListCell.Constants.AvatarSize))
                 }
-                model.topText = friend.nickname
+                model.topText = friend.displayName
 
                 model.status = UserStatus(connectionStatus: friend.connectionStatus, userStatus: friend.status)
                 model.connectionstatus = ConnectionStatus(connectionStatus: friend.connectionStatus)
                 model.hideStatus = true
 
                 let presence = FriendPresenceFormatter.presence(for: friend)
-                model.accessibilityLabel = friend.nickname
+                model.accessibilityLabel = friend.displayName
                 model.accessibilityValue = presence.text
                 model.bottomText = presence.text
                 model.presenceIsOnline = presence.isOnline

@@ -3424,7 +3424,7 @@ extension ChatPrivateController: UISearchResultsUpdating {
 extension ChatPrivateController {
     /// The person's name as the header, the tray and the hints show it.
     fileprivate func personName(_ friend: OCTFriend) -> String {
-        return friend.nickname.isEmpty ? friend.publicKey : friend.nickname
+        return friend.displayName
     }
 
     fileprivate func currentReach(for friend: OCTFriend) -> AirReach {
@@ -4297,7 +4297,9 @@ extension ChatPrivateController {
         }
 
         var statusLines: [String] = []
-        if let ownName = friend.name, !ownName.isEmpty, ownName != name {
+        // KHANDAQ (names, docs/NAMES.md §5): their own name as they chose it, cleaned.
+        let ownName = NameDisplay.clean(friend.name)
+        if !ownName.isEmpty, ownName != name {
             statusLines.append(ownName)
         }
         if let status = friend.statusMessage, !status.isEmpty {

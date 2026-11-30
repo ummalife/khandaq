@@ -166,7 +166,7 @@ class CallCoordinator: NSObject {
             var nickname = String(localized: "contact_deleted")
 
             if let friend = chat.friends.lastObject() as? OCTFriend {
-                nickname = friend.nickname
+                nickname = friend.displayName
             }
 
             let controller = CallActiveController(theme: theme, callerName: nickname)
@@ -616,7 +616,7 @@ extension CallCoordinator {
         var activeController = activeCall.navigation.topViewController as? CallActiveController
 
         if (activeController == nil) {
-            let nickname = activeCall.call.caller?.nickname ?? ""
+            let nickname = activeCall.call.caller?.displayName ?? ""
             activeController = CallActiveController(theme: theme, callerName: nickname)
             activeController!.delegate = self
             // KHANDAQ (calls stage, 26.11): once per screen; the photo is not decoded again each update.

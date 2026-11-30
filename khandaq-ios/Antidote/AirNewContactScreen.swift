@@ -739,7 +739,7 @@ final class AirNewContactController: AirScrollController {
         guard let friends = submanagerObjects?.friends(predicate: NSPredicate(format: "publicKey ==[c] %@", key)), friends.count > 0 else {
             return String(localized: "air_nc_them")
         }
-        let nick = friends.firstObject.nickname.trimmingCharacters(in: .whitespacesAndNewlines)
+        let nick = friends.firstObject.cleanName
         return nick.isEmpty ? String(localized: "air_nc_them") : nick
     }
 
@@ -889,7 +889,7 @@ final class AirNewContactController: AirScrollController {
         let friend = results.firstObject
         friendToken?.invalidate()
         friendToken = nil
-        let name = friend.nickname.isEmpty ? String(localized: "air_nc_them") : friend.nickname
+        let name = friend.cleanName.isEmpty ? String(localized: "air_nc_them") : friend.cleanName
         sentPath?.setRunning(false)
         sentPath?.configure(state: friend.connectionStatus == .TCP ? .relay : .direct, initials: AirInitials.from(name), name: name)
         sentPath?.accessibilityLabel = String(localized: "air_nc_path_live_format", name)

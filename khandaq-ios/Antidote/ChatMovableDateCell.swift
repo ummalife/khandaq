@@ -746,7 +746,7 @@ enum MessageForwarder {
             return name.isEmpty ? "—" : name
         }
         if let friend = chat.friends.lastObject() as? OCTFriend {
-            return friend.nickname.isEmpty ? friend.publicKey : friend.nickname
+            return friend.displayName
         }
         return "?"
     }
@@ -851,9 +851,9 @@ enum MessageForwarder {
         // KHANDAQ (#G2): sanitize — a stale/cross-platform peer name can arrive as the literal
         // string "(null)"/"null" (or empty), which non-empty checks let through and produced
         // "↪ Переслано от (null)". Never surface those; fall back to "Неизвестно".
-        func clean(_ raw: String) -> String? {
-            let t = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-            if t.isEmpty || t == "(null)" || t.lowercased() == "null" { return nil }
+        // KHANDAQ (names, docs/NAMES.md §5): on the cleaned name, which "(null)" leaves as "null".
+        func clean(_ name: String?) -> String? {
+            guard let t = name, !t.isEmpty, t.lowercased() != "null" else { return nil }
             return t
         }
 
@@ -863,12 +863,12 @@ enum MessageForwarder {
         if withholdsAuthor {
             return String(localized: "chat_reply_unknown_sender")
         }
-        if let peerName = message.messageText?.groupPeerName, let name = clean(peerName) {
+        // KHANDAQ (names, docs/NAMES.md §5): cleaned names only.
+        if let name = clean(AirGroupTranscript.authorName(of: message)) {
             return name
         }
         if let senderId = message.senderUniqueIdentifier, let friend = friend(senderId) {
-            if let nick = clean(friend.nickname) { return nick }
-            if let pk = clean(friend.publicKey) { return pk }
+            return clean(friend.cleanName) ?? NameDisplay.contact(nickname: nil, name: nil, publicKey: friend.publicKey)
         }
         return String(localized: "chat_reply_unknown_sender")
     }

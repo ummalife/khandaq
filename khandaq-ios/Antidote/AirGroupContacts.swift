@@ -269,10 +269,8 @@ struct AirGroupMemberMatch: Equatable {
                                               groupNumber: chat.groupNumber) else {
                 continue
             }
-            let stored = peer.peerName ?? ""
-            let name = stored.isEmpty ? String(localized: "group_peer_fallback_format", peer.peerId) : stored
             return AirGroupMemberMatch(memberKey: hex.uppercased(),
-                                       name: name,
+                                       name: peer.displayName,
                                        groupName: AirGroupContactOffer.groupTitle(of: chat),
                                        chat: chat)
         }
@@ -284,8 +282,9 @@ struct AirGroupMemberMatch: Equatable {
                   let known = submanagerGroups.knownMemberName(forPublicKeyHex: hex, in: chat) else {
                 continue
             }
-            // A member known by their key alone (a private message of ours to them) is named by its start.
-            let name = known.isEmpty ? String(hex.prefix(8)).uppercased() : known
+            // A member known by their key alone (a private message of ours to them) is named by the label of their
+            // key, "Member #A1B2C3"; every name is cleaned (docs/NAMES.md §5).
+            let name = NameDisplay.member(raw: known, publicKey: hex)
             return AirGroupMemberMatch(memberKey: hex.uppercased(), name: name, groupName: AirGroupContactOffer.groupTitle(of: chat), chat: chat)
         }
         return nil

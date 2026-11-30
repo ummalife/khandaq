@@ -123,7 +123,7 @@ final class AirSystemLineTests: XCTestCase {
             #"{"v":1,"format":"air_group_author_not_here_format","names":[{"name":"Amina","key":"\#(amina)"}]}"#,
             #"{"v":1,"format":"group_system_nothing_like_it","names":[{"name":"Amina","key":"\#(amina)"}]}"#,
             #"{"v":1,"format":"group_system_peer_joined","names":[]}"#,
-            #"{"v":1,"format":"group_system_peer_joined","names":[{"name":"","key":"\#(amina)"}]}"#,
+            #"{"v":1,"format":"group_system_peer_joined","names":[{"name":""}]}"#,
             #"{"v":1,"format":"group_system_peer_joined","names":[{"name":"Amina"},{"name":"Bilal"}]}"#,
             #"{"v":1,"format":"group_system_group_created","names":[{"name":"Amina","key":"\#(amina)"}]}"#,
         ]
@@ -185,16 +185,16 @@ final class AirSystemLineTests: XCTestCase {
     // MARK: - The name is words
 
     /// A member named with a line break, markup, a right-to-left override and the markup of a Khandaq message (NAMES.md
-    /// §6, task 8's test): the line is one line, the markup stays words inside the name's isolate, the override is gone,
-    /// and the words after the name stand in their order, left to right.
+    /// §5, §6): the name is shown cleaned (sanitize_incoming_name: letters and single spaces), the line is one line, the
+    /// override is gone, and the words after the name stand in their order, left to right.
     func testAHostileNameIsOneLineOfWordsAndTheWordsAfterItKeepTheirOrder() throws {
         let english = try lproj("en")
         let raw = "Amina\n<b>B</b>\u{202E}[KQ|1|AAAA|0|Admin]"
         let line = AirSystemLine.make(text: "", payload: payload("group_system_peer_joined", [(raw, amina)]), bundle: english)
         let name = try XCTUnwrap(line.names.first)
-        XCTAssertEqual(name.name, "Amina <b>B</b>[KQ|1|AAAA|0|Admin]")
+        XCTAssertEqual(name.name, "Amina b B b KQ AAAA Admin")
         XCTAssertEqual(name.key, amina)
-        XCTAssertEqual(line.text, "\u{2068}Amina <b>B</b>[KQ|1|AAAA|0|Admin]\u{2069} joined the group")
+        XCTAssertEqual(line.text, "\u{2068}Amina b B b KQ AAAA Admin\u{2069} joined the group")
         XCTAssertFalse(line.text.unicodeScalars.contains { CharacterSet.newlines.contains($0) || (0x202A...0x202E).contains($0.value) })
 
         let text = AirSystemLineLayout.attributed(line, styles: [.member(tone: 0)])
@@ -209,23 +209,24 @@ final class AirSystemLineTests: XCTestCase {
         let joined = try XCTUnwrap(stack.rects(of: words.range(of: "joined")).first)
         let group = try XCTUnwrap(stack.rects(of: words.range(of: "group")).first)
         XCTAssertLessThan(joined.maxX, group.minX)
-        let mark = try XCTUnwrap(stack.rects(of: words.range(of: "<b>")).first)
+        let mark = try XCTUnwrap(stack.rects(of: words.range(of: "Admin")).first)
         XCTAssertLessThan(mark.maxX, joined.minX, "the name does not stand before the words after it")
     }
 
-    /// Markup and direction marks in a name are words of the name, inside its isolate: nothing reads them, the controls
-    /// are dropped, nothing in the name ends the isolate early, and the words after the name are the template's.
+    /// Markup and direction marks in a name: the name is shown cleaned (NAMES.md §5), inside its isolate; nothing reads
+    /// the markup, the controls are dropped, nothing in the name ends the isolate early, and the words after the name are
+    /// the template's.
     func testMarkupAndDirectionMarksInANameAreWordsInsideItsIsolate() throws {
         let english = try lproj("en")
         let names: [(raw: String, shown: String)] = [
-            ("<b>Amina</b>", "<b>Amina</b>"),
-            ("<script>alert(1)</script>", "<script>alert(1)</script>"),
-            ("Amina\u{202E}txt.exe", "Aminatxt.exe"),
-            ("**Amina** [x](https://example.org)", "**Amina** [x](https://example.org)"),
+            ("<b>Amina</b>", "b Amina b"),
+            ("<script>alert(1)</script>", "script alert script"),
+            ("Amina\u{202E}txt.exe", "Aminatxt exe"),
+            ("**Amina** [x](https://example.org)", "Amina x https example org"),
             ("Amina\u{2069} tail", "Amina tail"),
             ("\u{2067}Amina\u{200F}", "Amina"),
-            ("&lt;Amina&gt;", "&lt;Amina&gt;"),
-            ("khandaq-location:41.0082,28.9784", "khandaq-location:41.0082,28.9784"),
+            ("&lt;Amina&gt;", "lt Amina gt"),
+            ("khandaq-location:41.0082,28.9784", "khandaq location"),
             ("  Amina\r\n\tB\u{2028}C\u{0}  ", "Amina B C"),
         ]
         for (raw, shown) in names {
@@ -248,9 +249,43 @@ final class AirSystemLineTests: XCTestCase {
         XCTAssertEqual(AirSystemLine.insertedName("\u{2067}x"), "\u{2068}x\u{2069}")
         XCTAssertEqual(AirSystemLine.insertedName("<script>"), "\u{2068}<script>\u{2069}")
         XCTAssertEqual(AirSystemLine.insertedName("Amina\nB"), "\u{2068}Amina B\u{2069}")
-        // A name that is nothing once made fit to show: the row is drawn from its words.
+        // A name that is nothing once cleaned: the label of the key; without a key, the row is drawn from its words.
         let blank = AirSystemLine.make(text: "Peer 4 joined the group", payload: payload("group_system_peer_joined", [("\u{202E}\n", amina)]), bundle: english)
-        XCTAssertEqual(blank, AirSystemLine.plain("Peer 4 joined the group"))
+        XCTAssertEqual(blank.names.first?.name, "Member #A1A1A1")
+        XCTAssertEqual(blank.text, "\u{2068}Member #A1A1A1\u{2069} joined the group")
+        let keyless = AirSystemLine.make(text: "Peer 4 joined the group", payload: payload("group_system_peer_joined", [("\u{202E}\n", "")]), bundle: english)
+        XCTAssertEqual(keyless, AirSystemLine.plain("Peer 4 joined the group"))
+    }
+
+    /// KHANDAQ (names, docs/NAMES.md §5): the raw name objcTox keeps with a row is shown cleaned, the stand-in "Peer N"
+    /// objcTox writes for a member toxcore has no name for and an empty name are the label of the key, in the line's
+    /// language; and the line holds one isolate around each name, no more.
+    func testARowKeptByObjcToxWithAHostileRawNameShowsItCleanedAndAStandInIsTheLabelOfTheKey() throws {
+        let raw = "<img src=x onerror=alert(1)>\u{202E}Bilal\u{200B}_2026\nAdmin"
+        let kept = try XCTUnwrap(OCTSubmanagerGroupsImpl.groupSystemPayload(withFormatKey: "group_system_peer_joined",
+                                                                             names: [raw], publicKeys: [bilal.lowercased()]))
+        XCTAssertTrue(kept.contains("onerror"), "objcTox keeps the name as it came")
+        let line = AirSystemLine.make(text: "", payload: kept, bundle: try lproj("en"))
+        let name = try XCTUnwrap(line.names.first)
+        XCTAssertEqual(name.name, KhandaqNames.sanitizeIncomingName(raw))
+        XCTAssertEqual(name.name, "img src x onerror alert Bilal Admin")
+        XCTAssertEqual(name.key, bilal)
+        XCTAssertEqual(line.text, "\u{2068}img src x onerror alert Bilal Admin\u{2069} joined the group")
+        XCTAssertEqual(line.text.unicodeScalars.filter { $0.value == 0x2068 }.count, 1, "the name was isolated twice")
+        XCTAssertEqual(line.spokenText, "img src x onerror alert Bilal Admin joined the group")
+
+        for language in ["en", "ru", "ar", "zh"] {
+            let label = KhandaqNames.fallbackLabel(publicKey: bilal, role: .member, language: language)
+            for stand in ["Peer 7", "", "\u{200B}"] {
+                let made = AirSystemLine.make(text: "Peer 7 joined the group",
+                                              payload: payload("group_system_peer_left", [(stand, bilal)]), bundle: try lproj(language))
+                XCTAssertEqual(made.names.first?.name, label, "\(stand.debugDescription) in \(language)")
+                XCTAssertEqual(made.names.first?.key, bilal)
+                XCTAssertFalse(made.text.contains("Peer"), "\(stand.debugDescription) in \(language)")
+            }
+        }
+        XCTAssertEqual(AirSystemLine.shownName("Peer 7", key: ""), "", "a stand-in of no key is no name")
+        XCTAssertEqual(AirSystemLine.shownName("Bilal 7", key: ""), "Bilal")
     }
 
     /// An older row keeps the name as it came in its words: it is drawn on one line, without direction controls or
@@ -402,7 +437,8 @@ final class AirSystemLineTests: XCTestCase {
     /// A line too long for two lines has its long name cut inside the name, as little as it takes; the end of the line
     /// stays, and VoiceOver and the member's sheet have the whole name. An older row is never cut.
     func testALongNameIsCutInsideItselfAndTheLineKeepsItsEnd() throws {
-        let long = "Abdurrahman ibn Abdullah al-Harithi of the Old City Library Reading Circle and Study Group of Tuesdays"
+        // In letters and spaces only and under 64 code points, so it is shown as it is (NAMES.md §5).
+        let long = "Abdurrahman ibn Abdullah al Harithi of the Old City Library"
         let line = AirSystemLine.make(text: "", payload: payload("group_system_peer_joined", [(long, amina)]), bundle: try lproj("en"))
         let styles: [AirSystemLineNameStyle] = [.member(tone: 1)]
         let width: CGFloat = 200
@@ -423,6 +459,11 @@ final class AirSystemLineTests: XCTestCase {
             AirSystemLineLayout.lineCount(AirSystemLineLayout.attributed(line.shortened(toCharacters: limit), styles: styles), width: width) <= 2
         }
         XCTAssertEqual(fitted.line.text, line.shortened(toCharacters: try XCTUnwrap(longest)).text)
+
+        // A name longer than a name may be is shown cut to 64 code points by the cleaning, before any fitting.
+        let longer = long + " Reading Circle and Study Group of Tuesdays"
+        let overLimit = AirSystemLine.make(text: "", payload: payload("group_system_peer_joined", [(longer, amina)]), bundle: try lproj("en"))
+        XCTAssertEqual(overLimit.names.first?.name, String(longer.prefix(64)).trimmingCharacters(in: .whitespaces))
 
         let short = AirSystemLine.make(text: "", payload: payload("group_system_peer_joined", [("Amina", amina)]), bundle: try lproj("en"))
         XCTAssertEqual(AirSystemLineLayout.fit(short, styles: styles, width: width, maximumLines: 2).line, short)

@@ -179,7 +179,7 @@ extension ChatGroupController {
         if let own = groupMembers.first(where: { $0.isSelf })?.name, !own.isEmpty {
             return own
         }
-        let name = (try? submanagerGroups.groupSelfPeerName(for: chat)) ?? ""
+        let name = NameDisplay.clean(try? submanagerGroups.groupSelfPeerName(for: chat))
         return name.isEmpty ? nil : name
     }
 

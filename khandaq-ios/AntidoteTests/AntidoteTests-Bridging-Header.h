@@ -863,6 +863,12 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
 #import <UITextView+Placeholder/UITextView+Placeholder.h>
 #import <JGProgressHUD/JGProgressHUD.h>
 
+// KHANDAQ (names, docs/NAMES.md §12.2): the receive path of a friend's name in objcTox, for the tests that feed it raw
+// bytes: toxcore's callback itself and the decoding of the getters. objcTox is unchanged by these declarations.
+struct Tox;
+extern void friendNameCallback(struct Tox *_Nullable cTox, uint32_t friendNumber, const uint8_t *_Nullable cName, size_t length,
+                               void *_Nullable userData);
+extern NSString *_Nonnull OCTToxStringFromUTF8BytesLossy(const uint8_t *_Nullable bytes, size_t length);
 #import "ExceptionHandling.h"
 
 #import "FBSnapshotTestCase.h"

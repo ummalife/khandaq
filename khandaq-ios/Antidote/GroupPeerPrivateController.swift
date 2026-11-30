@@ -97,7 +97,7 @@ class GroupPeerPrivateController: PortraitChatController {
 
         super.init()
 
-        title = peer.peerName ?? String(localized: "group_peer_fallback_format", peer.peerId)
+        title = peer.displayName
         edgesForExtendedLayout = UIRectEdge()
         hidesBottomBarWhenPushed = true
     }

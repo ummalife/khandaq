@@ -227,7 +227,7 @@ enum ChatListContent {
         }
         else {
             let friend = chat.friends.lastObject() as? OCTFriend
-            title = friend?.nickname ?? String(localized: "contact_deleted")
+            title = friend?.displayName ?? String(localized: "contact_deleted")
             photo = friend?.avatarData.flatMap { UIImage(data: $0) }
         }
 

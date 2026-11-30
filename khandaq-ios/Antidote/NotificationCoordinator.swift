@@ -841,9 +841,9 @@ private extension NotificationCoordinator {
                 : .group(initials: AirInitials.from(groupName), tone: AirTone.index(for: message.chatUniqueIdentifier))
         }
         else if let friend = chat?.friends.lastObject() as? OCTFriend {
-            title = friend.nickname
+            title = friend.displayName
             icon = friend.avatarData.flatMap { UIImage(data: $0) }
-            tile = .person(initials: AirInitials.from(friend.nickname), tone: AirTone.index(for: friend.publicKey))
+            tile = .person(initials: AirInitials.from(friend.displayName), tone: AirTone.index(for: friend.publicKey))
         }
         else {
             title = ""
@@ -901,8 +901,11 @@ private extension NotificationCoordinator {
         let title = String(localized: "notification_incoming_contact_request")
         var body = request.message ?? ""
         // A member who asked from a group: their name there over the group it came from.
-        if let offer = groupContactOffer?(request), !offer.memberName.isEmpty {
-            body = offer.memberName + "\n" + body
+        if let offer = groupContactOffer?(request) {
+            let memberName = NameDisplay.memberCleanName(offer.memberName)
+            if !memberName.isEmpty {
+                body = memberName + "\n" + body
+            }
         }
         let action = NotificationAction.openRequest(requestUniqueIdentifier: request.uniqueIdentifier)
 
@@ -924,12 +927,15 @@ private extension NotificationCoordinator {
 
         // Sender display name for a group peer (used both for the private-message title and the
         // regular in-group peer prefix).
+        // KHANDAQ (names, docs/NAMES.md §5): cleaned; "Member #A1B2C3" for an author whose name is gone.
         let groupPeerName: String = {
-            if let peerName = message.messageText?.groupPeerName, !peerName.isEmpty {
+            if let peerName = AirGroupTranscript.authorName(of: message) {
                 return peerName
             }
-            if message.groupSenderPeerId > 0 {
-                return "Peer \(message.groupSenderPeerId)"
+            let key = AirGroupTranscript.authorKey(of: message)
+            if key.count == 64 || message.groupSenderPeerId > 0 {
+                return NameDisplay.member(raw: nil, publicKey: key,
+                                          peerId: message.groupSenderPeerId > 0 ? UInt32(bitPattern: message.groupSenderPeerId) : nil)
             }
             return ""
         }()
@@ -946,9 +952,9 @@ private extension NotificationCoordinator {
             tile = groupTile
         }
         else if let friend = submanagerObjects.object(withUniqueIdentifier: message.senderUniqueIdentifier, for: .friend) as? OCTFriend {
-            title = friend.nickname
+            title = friend.displayName
             icon = friend.avatarData.flatMap { UIImage(data: $0) }
-            tile = .person(initials: AirInitials.from(friend.nickname), tone: AirTone.index(for: friend.publicKey))
+            tile = .person(initials: AirInitials.from(friend.displayName), tone: AirTone.index(for: friend.publicKey))
         }
         else {
             title = ""

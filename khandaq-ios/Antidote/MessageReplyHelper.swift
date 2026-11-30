@@ -508,7 +508,9 @@ enum MessageReplyHelper {
         var name: String? = nil
         for prefix in ["↪ Переслано от ", "↪ Forwarded from "] {
             if outerHeader.hasPrefix(prefix) {
-                name = cleanForwardName(String(outerHeader.dropFirst(prefix.count)))
+                // KHANDAQ (names, docs/NAMES.md §5): the sender of the forward wrote the name: cleaned like any other.
+                let clean = NameDisplay.clean(cleanForwardName(String(outerHeader.dropFirst(prefix.count))))
+                name = clean.isEmpty ? nil : clean
                 break
             }
         }

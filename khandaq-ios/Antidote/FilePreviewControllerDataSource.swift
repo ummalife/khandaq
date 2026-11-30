@@ -84,7 +84,7 @@ class FilePreviewControllerDataSource: NSObject , QuickLookPreviewControllerData
                                  date: message.dateInterval))
         }
         self.entries = entries
-        self.friendName = (chat.friends.lastObject() as? OCTFriend)?.nickname ?? ""
+        self.friendName = (chat.friends.lastObject() as? OCTFriend)?.displayName ?? ""
 
         super.init()
     }

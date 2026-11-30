@@ -231,11 +231,10 @@ final class ChatReplyController {
                 // a reply of yours. The tail stays: it only finds the quoted message.
                 meta.senderName = String(localized: "chat_reply_unknown_sender")
             }
-            else if let peerName = message.messageText?.groupPeerName ?? message.messageFile?.groupPeerName,
-                    !peerName.isEmpty {
+            else if let peerName = AirGroupTranscript.authorName(of: message) {
                 // KHANDAQ (#83): group FILE messages freeze the sender on messageFile, not messageText —
                 // without this branch replying to a received file showed the author as unknown
-                // (chat_reply_unknown_sender).
+                // (chat_reply_unknown_sender). KHANDAQ (names, docs/NAMES.md §5): the name cleaned.
                 meta.senderName = peerName
             }
             else {
@@ -361,14 +360,11 @@ final class ChatReplyController {
         return true
     }
 
+    /// The contact's own name first, as before (the header travels to others: not the alias you gave them while they
+    /// have a name), then the alias; cleaned (docs/NAMES.md §5), else "Contact #A1B2C3".
     private static func friendDisplayName(_ friend: OCTFriend) -> String {
-        if let name = friend.name, !name.isEmpty {
-            return name
-        }
-        if !friend.nickname.isEmpty, friend.nickname != friend.publicKey {
-            return friend.nickname
-        }
-        return friend.publicKey
+        let own = NameDisplay.contactCleanName(nickname: nil, name: friend.name, publicKey: friend.publicKey)
+        return own.isEmpty ? friend.displayName : own
     }
 }
 

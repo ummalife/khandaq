@@ -69,6 +69,113 @@ NSData *OCTToxFileNameBytes(NSString *fileName)
                                                                          allowLossyConversion:YES];
 }
 
+/**
+ * KHANDAQ (names, docs/NAMES.md §5.1): bytes a peer chose (a name, a status), as text. Valid UTF-8 as it is, NUL
+ * included; each invalid or cut sequence (its maximal subpart, as Unicode and every other client replace it) becomes
+ * U+FFFD, which the cleaning of a name drops. NSString's own decoding refuses the whole string instead: the name came
+ * as nil or "__".
+ */
+NSString *OCTToxStringFromUTF8BytesLossy(const uint8_t *bytes, size_t length)
+{
+    if (! bytes || length == 0) {
+        return @"";
+    }
+
+    NSString *string = [[NSString alloc] initWithBytes:bytes length:length encoding:NSUTF8StringEncoding];
+
+    if (string) {
+        return string;
+    }
+
+    NSMutableData *units = [NSMutableData dataWithCapacity:length * sizeof(unichar)];
+    const unichar replacement = 0xFFFD;
+    size_t i = 0;
+
+    while (i < length) {
+        uint8_t lead = bytes[i];
+        uint32_t codePoint;
+        size_t needed;
+
+        if (lead < 0x80) {
+            codePoint = lead;
+            needed = 0;
+        }
+        else if (lead >= 0xC2 && lead <= 0xDF) {
+            codePoint = lead & 0x1F;
+            needed = 1;
+        }
+        else if (lead >= 0xE0 && lead <= 0xEF) {
+            codePoint = lead & 0x0F;
+            needed = 2;
+        }
+        else if (lead >= 0xF0 && lead <= 0xF4) {
+            codePoint = lead & 0x07;
+            needed = 3;
+        }
+        else {
+            [units appendBytes:&replacement length:sizeof(unichar)];
+            i++;
+            continue;
+        }
+
+        size_t taken = 1;
+        BOOL complete = YES;
+
+        while (taken <= needed) {
+            if (i + taken >= length) {
+                complete = NO;
+                break;
+            }
+            uint8_t next = bytes[i + taken];
+            uint8_t low = 0x80;
+            uint8_t high = 0xBF;
+
+            if (taken == 1) {
+                // No overlong forms, no surrogates, nothing past U+10FFFF.
+                if (lead == 0xE0) {
+                    low = 0xA0;
+                }
+                else if (lead == 0xED) {
+                    high = 0x9F;
+                }
+                else if (lead == 0xF0) {
+                    low = 0x90;
+                }
+                else if (lead == 0xF4) {
+                    high = 0x8F;
+                }
+            }
+            if (next < low || next > high) {
+                complete = NO;
+                break;
+            }
+            codePoint = (codePoint << 6) | (next & 0x3F);
+            taken++;
+        }
+
+        if (! complete) {
+            [units appendBytes:&replacement length:sizeof(unichar)];
+            i += taken;
+            continue;
+        }
+
+        if (codePoint >= 0x10000) {
+            unichar pair[2] = {
+                (unichar)(0xD800 + ((codePoint - 0x10000) >> 10)),
+                (unichar)(0xDC00 + ((codePoint - 0x10000) & 0x3FF)),
+            };
+            [units appendBytes:pair length:sizeof(pair)];
+        }
+        else {
+            unichar unit = (unichar)codePoint;
+            [units appendBytes:&unit length:sizeof(unichar)];
+        }
+        i += needed + 1;
+    }
+
+    return [[NSString alloc] initWithCharacters:units.bytes length:units.length / sizeof(unichar)];
+}
+
 /// KHANDAQ (RU wave 1): a gap this long between two runs of tox_iterate is a pause. The loop runs every 50 ms or sooner
 /// (tox_iteration_interval), so only the app suspended or the device asleep holds it up this long.
 static const NSTimeInterval kOCTToxIteratePause = 1.0;
@@ -1092,7 +1199,7 @@ size_t xnet_unpack_u32(const uint8_t *bytes, uint32_t *v)
     uint8_t *cName = malloc(length);
     tox_self_get_name(self.tox, cName);
 
-    NSString *name = [[NSString alloc] initWithBytes:cName length:length encoding:NSUTF8StringEncoding];
+    NSString *name = OCTToxStringFromUTF8BytesLossy(cName, length);
 
     free(cName);
 
@@ -1116,7 +1223,7 @@ size_t xnet_unpack_u32(const uint8_t *bytes, uint32_t *v)
     NSString *name = nil;
 
     if (result) {
-        name = [[NSString alloc] initWithBytes:cName length:size encoding:NSUTF8StringEncoding];
+        name = OCTToxStringFromUTF8BytesLossy(cName, size);
     }
 
     if (cName) {
@@ -1734,7 +1841,7 @@ size_t xnet_unpack_u32(const uint8_t *bytes, uint32_t *v)
     NSString *name = nil;
 
     if (ok && cError == TOX_ERR_GROUP_SELF_QUERY_OK) {
-        name = [[NSString alloc] initWithBytes:nameBytes length:length encoding:NSUTF8StringEncoding];
+        name = OCTToxStringFromUTF8BytesLossy(nameBytes, length);
     }
 
     free(nameBytes);
@@ -2072,7 +2179,7 @@ static const uint32_t kOCTToxGroupSavedPeerSlots = 100;
 
             if (nameBytes) {
                 if (tox_group_peer_get_name(self.tox, groupNumber, peerId, nameBytes, &nameError)) {
-                    name = [[NSString alloc] initWithBytes:nameBytes length:nameSize encoding:NSUTF8StringEncoding] ?: @"";
+                    name = OCTToxStringFromUTF8BytesLossy(nameBytes, nameSize);
                 }
 
                 free(nameBytes);
@@ -2172,7 +2279,7 @@ static const uint32_t kOCTToxGroupSavedPeerSlots = 100;
         return nil;
     }
 
-    NSString *name = [[NSString alloc] initWithBytes:bytes length:size encoding:NSUTF8StringEncoding];
+    NSString *name = OCTToxStringFromUTF8BytesLossy(bytes, size);
     free(bytes);
     return name;
 }
@@ -4782,12 +4889,8 @@ void fileReceiveChunkCallback(
 
 static NSString *OCTToxUTF8StringFromBytes(const uint8_t *bytes, size_t length)
 {
-    if (! bytes || length == 0) {
-        return @"";
-    }
-
-    NSString *string = [[NSString alloc] initWithBytes:bytes length:length encoding:NSUTF8StringEncoding];
-    return string ?: @"__";
+    // KHANDAQ (names, docs/NAMES.md §5.1): invalid UTF-8 is decoded with U+FFFD, never "__".
+    return OCTToxStringFromUTF8BytesLossy(bytes, length);
 }
 
 void groupMessageCallback(

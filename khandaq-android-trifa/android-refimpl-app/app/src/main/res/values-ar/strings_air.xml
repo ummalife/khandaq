@@ -567,6 +567,14 @@
     <string name="air_mute_state_on">مفعّلة</string>
     <string name="air_mute_state_until">مكتومة حتى %1$s</string>
     <string name="air_mute_state_muted">مكتومة</string>
+    <!-- KHANDAQ (sounds v2, 30.11): a chat's own sound, docs/SOUNDS.md rules 10, 12 and 16. -->
+    <string name="air_chat_sound_choose">اختيار الصوت</string>
+    <string name="air_chat_sound_off">إيقاف الصوت</string>
+    <string name="air_chat_sound_on">تشغيل الصوت</string>
+    <string name="air_chat_sound_vibrate">الاهتزاز فقط</string>
+    <string name="air_chat_sound_default">الافتراضي (%1$s)</string>
+    <string name="air_chat_sound_none">بلا صوت</string>
+    <string name="air_mute_state_sound_off">بلا صوت</string>
     <!-- KHANDAQ (26.11.2026): a member of a group to contacts, private messages in the feed. -->
     <string name="air_group_private_note_to_format">خاصة إلى %1$s: لا يراها الأعضاء الآخرون</string>
     <string name="air_group_private_note_to_you">خاصة إليك: لا يراها الأعضاء الآخرون</string>

@@ -13,10 +13,14 @@ import androidx.preference.PreferenceManager;
 
 import org.khandaq.messenger.R;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -138,6 +142,18 @@ final class SoundChannels
         }
     }
 
+    /** The serial number of a channel of ours, global or a chat's; 0 for any other channel. */
+    private static long serialOf(@Nullable final String id)
+    {
+        final Made made = parse(id);
+        if (made != null)
+        {
+            return made.serial;
+        }
+        final ChatMade chat = parseChat(id);
+        return (chat != null) ? chat.serial : 0L;
+    }
+
     /**
      * The next serial number: one above the last one kept and above every channel of ours that exists, kept before it
      * is used (commit), so that no id ever comes back, not even after a crash.
@@ -156,11 +172,7 @@ final class SoundChannels
         }
         for (final NotificationChannel channel : nm.getNotificationChannels())
         {
-            final Made made = parse(channel.getId());
-            if (made != null)
-            {
-                last = Math.max(last, made.serial);
-            }
+            last = Math.max(last, serialOf(channel.getId()));
         }
         final long next = last + 1L;
         prefs.edit().putLong(KEY_SERIAL, next).commit();
@@ -268,8 +280,14 @@ final class SoundChannels
                                final SoundPolicy.Variant variant, @Nullable final Uri sound,
                                @Nullable final Source source, final boolean carryVibration)
     {
-        final String id = id(kind, set, variant, nextSerial(context, nm));
-        final String name = name(context, kind, variant);
+        return make(nm, id(kind, set, variant, nextSerial(context, nm)), name(context, kind, variant), variant, sound,
+                    source, carryVibration);
+    }
+
+    private static String make(final NotificationManager nm, final String id, final String name,
+                               final SoundPolicy.Variant variant, @Nullable final Uri sound,
+                               @Nullable final Source source, final boolean carryVibration)
+    {
         final NotificationChannel channel = new NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH);
         channel.setDescription(name);
         channel.setSound(sound, HelperMsgNotification.notification_sound_attributes());
@@ -401,6 +419,169 @@ final class SoundChannels
             {
                 nm.deleteNotificationChannel(id);
                 Log.i(TAG, "deleted " + id);
+            }
+        }
+    }
+
+    // ---- a chat's own set (rule 13) ----
+
+    private static final Pattern CHAT_ID = Pattern.compile(
+            "^khandaq_chat_([0-9a-f]{8})_([a-z]+)_(vibrate|still)_([0-9]+)$");
+
+    /** A chat's channel as its id says it. */
+    static final class ChatMade
+    {
+        final String id;
+        final String chat;
+        final String set;
+        final SoundPolicy.Variant variant;
+        final long serial;
+
+        private ChatMade(final String id, final String chat, final String set, final SoundPolicy.Variant variant,
+                         final long serial)
+        {
+            this.id = id;
+            this.chat = chat;
+            this.set = set;
+            this.variant = variant;
+            this.serial = serial;
+        }
+    }
+
+    /**
+     * The chat's part of its channels' ids: the first 8 hexadecimal digits of the SHA-256 of its key, in capitals
+     * first, so that a group's id in either case gives the same channels.
+     */
+    static String chatPart(final String chatKey)
+    {
+        try
+        {
+            final byte[] digest = MessageDigest.getInstance("SHA-256").digest(
+                    chatKey.toUpperCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8));
+            final StringBuilder hex = new StringBuilder(8);
+            for (int i = 0; i < 4; i++)
+            {
+                hex.append(String.format(Locale.ROOT, "%02x", digest[i] & 0xff));
+            }
+            return hex.toString();
+        }
+        catch (NoSuchAlgorithmException e)
+        {
+            throw new IllegalStateException("SHA-256", e);
+        }
+    }
+
+    static String chatId(final String chatPart, final String set, final SoundPolicy.Variant variant,
+                         final long serial)
+    {
+        return "khandaq_chat_" + chatPart + "_" + set + "_" + variant.id + "_" + serial;
+    }
+
+    /** What a chat channel's id says, or null for any other channel. */
+    @Nullable
+    static ChatMade parseChat(@Nullable final String id)
+    {
+        if (id == null)
+        {
+            return null;
+        }
+        final Matcher m = CHAT_ID.matcher(id);
+        if (!m.matches())
+        {
+            return null;
+        }
+        try
+        {
+            final SoundPolicy.Variant variant = "vibrate".equals(m.group(3)) ? SoundPolicy.Variant.VIBRATE
+                                                                              : SoundPolicy.Variant.STILL;
+            return new ChatMade(id, m.group(1), m.group(2), variant, Long.parseLong(m.group(4)));
+        }
+        catch (NumberFormatException e)
+        {
+            return null;
+        }
+    }
+
+    /**
+     * The channel of a chat with its own set: the chat's channel of that set and variant, made when first needed and
+     * named after the chat (renamed with it). Null for a chat without a set of its own, which posts on the global
+     * channel (Default) or on the silent or vibrating channel (No sound, Vibrate only: HelperMsgNotification). A
+     * chat's channel of another set, or of a variant not in {@code variants}, is deleted: a chat has its own channel
+     * only while it has its own set.
+     */
+    @Nullable
+    static String chatChannel(final Context context, final NotificationManager nm, @Nullable final String chatKey,
+                              @Nullable final String chatName, @Nullable final String chatSound,
+                              final SoundPolicy.Variant variant, final Set<SoundPolicy.Variant> variants)
+    {
+        final String value = ChatSound.of(chatSound);
+        if ((chatKey == null) || !SoundSet.known(value))
+        {
+            return null;
+        }
+        final String part = chatPart(chatKey);
+        synchronized (LOCK)
+        {
+            String found = null;
+            for (final NotificationChannel channel : new ArrayList<>(nm.getNotificationChannels()))
+            {
+                final ChatMade made = parseChat(channel.getId());
+                if ((made == null) || !made.chat.equals(part))
+                {
+                    continue;
+                }
+                if (!made.set.equals(value) || !variants.contains(made.variant))
+                {
+                    nm.deleteNotificationChannel(made.id);
+                    Log.i(TAG, "deleted " + made.id);
+                }
+                else if (made.variant == variant)
+                {
+                    found = made.id;
+                    if ((chatName != null) && !chatName.isEmpty() && !chatName.contentEquals(channel.getName()))
+                    {
+                        // Renamed with the chat: only the name and description of an existing channel change.
+                        channel.setName(chatName);
+                        channel.setDescription(chatName);
+                        nm.createNotificationChannel(channel);
+                    }
+                }
+            }
+            if (found != null)
+            {
+                return found;
+            }
+            // Made now as the global channel of its variant stands: importance, lock screen, badge and vibration.
+            final Source source = source(nm, Kind.MESSAGES, made(nm, Kind.MESSAGES), variant);
+            final String name = ((chatName == null) || chatName.isEmpty()) ? name(context, Kind.MESSAGES, variant)
+                                                                           : chatName;
+            return make(nm, chatId(part, value, variant, nextSerial(context, nm)), name, variant,
+                        setSoundUri(context, value), source, (source != null) && (source.variant == variant));
+        }
+    }
+
+    /**
+     * A chat's own sound changed to {@code chatSound}, or the chat was deleted (null): its channels of any other set
+     * go, all of them when it has no set of its own.
+     */
+    static void chatChanged(final NotificationManager nm, final String chatKey, @Nullable final String chatSound)
+    {
+        if (chatKey == null)
+        {
+            return;
+        }
+        final String part = chatPart(chatKey);
+        final String own = ChatSound.ownSet(chatSound);
+        synchronized (LOCK)
+        {
+            for (final NotificationChannel channel : new ArrayList<>(nm.getNotificationChannels()))
+            {
+                final ChatMade made = parseChat(channel.getId());
+                if ((made != null) && made.chat.equals(part) && !made.set.equals(own))
+                {
+                    nm.deleteNotificationChannel(made.id);
+                    Log.i(TAG, "deleted " + made.id);
+                }
             }
         }
     }

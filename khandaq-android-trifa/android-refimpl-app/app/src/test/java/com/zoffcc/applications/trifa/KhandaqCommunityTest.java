@@ -750,7 +750,8 @@ public class KhandaqCommunityTest
                                    + "ChatMute.FOREVER);"));
         assertTrue(holder.contains("ChatMuteStore.set(ChatMuteStore.Kind.GROUP,this.group.group_identifier,0L);"));
         assertTrue(bare(read(JAVA + "AirGroupDossierActivity.java")).contains(
-                "ChatMuteMenu.show(this,mute,newChatMuteMenu.Chat(ChatMuteStore.Kind.GROUP,groupId,shownMutedUntil)"));
+                "ChatMuteMenu.show(this,mute,newChatMuteMenu.Chat(ChatMuteStore.Kind.GROUP,groupId,shownMutedUntil,"
+                + "shownChatSound)"));
 
         final String auto = read(JAVA + "CommunityAutoJoin.java");
         assertTrue(bare(method(auto, "static long mutesNewRow(final String groupId)")).contains(

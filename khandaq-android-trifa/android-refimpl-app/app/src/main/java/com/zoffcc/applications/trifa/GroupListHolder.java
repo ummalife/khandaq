@@ -396,7 +396,8 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
 
         // KHANDAQ (sounds v2, 30.11): Mute notifications, a block of its own (ChatMuteMenu, docs/SOUNDS.md rule 11).
         ChatMuteMenu.add(v.getContext(), menu.getMenu(),
-                new ChatMuteMenu.Chat(ChatMuteStore.Kind.GROUP, f2.group_identifier, f2.muted_until), null);
+                new ChatMuteMenu.Chat(ChatMuteStore.Kind.GROUP, f2.group_identifier, f2.muted_until,
+                                      f2.chat_sound), null);
         menu.show();
 
         return true;

@@ -897,7 +897,8 @@ public class FriendListHolder extends RecyclerView.ViewHolder implements View.On
         }
         // KHANDAQ (sounds v2, 30.11): Mute notifications, a block of its own (ChatMuteMenu, docs/SOUNDS.md rule 11).
         ChatMuteMenu.add(v.getContext(), menu.getMenu(),
-                new ChatMuteMenu.Chat(ChatMuteStore.Kind.CONTACT, f2.tox_public_key_string, f2.muted_until), null);
+                new ChatMuteMenu.Chat(ChatMuteStore.Kind.CONTACT, f2.tox_public_key_string, f2.muted_until,
+                                      f2.chat_sound), null);
         menu.show();
 
         return true;

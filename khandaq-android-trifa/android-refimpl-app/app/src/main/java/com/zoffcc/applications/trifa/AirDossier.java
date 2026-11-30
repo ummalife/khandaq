@@ -77,6 +77,8 @@ final class AirDossier
         final String notifications;
         /** KHANDAQ (sounds v2, 30.11): the contact's muted_until. */
         final long mutedUntil;
+        /** KHANDAQ (sounds v2, 30.11): the contact's own sound (rule 10). */
+        final String chatSound;
         final String verification;
         final boolean verified;
         final String key;
@@ -88,7 +90,8 @@ final class AirDossier
         Content(final String name, final String statusLines, final int tone, final ChatBubbleUiHelper.AvatarMeta photo,
                 final AirConversationModel.LinkState link, final String linkText,
                 final AirConversationModel.DayStrip strip, final boolean nowOnline, final String stripSpoken,
-                final String best, final String notifications, final long mutedUntil, final String verification,
+                final String best, final String notifications, final long mutedUntil,
+                final String chatSound, final String verification,
                 final boolean verified, final String key, final String copyLabel, final boolean idLater)
         {
             this.name = name == null ? "" : name;
@@ -104,6 +107,7 @@ final class AirDossier
             this.best = best == null ? "" : best;
             this.notifications = notifications;
             this.mutedUntil = mutedUntil;
+            this.chatSound = ChatSound.of(chatSound);
             this.verification = verification;
             this.verified = verified;
             this.key = key == null ? "" : key;
@@ -142,6 +146,7 @@ final class AirDossier
     private final View muteRow;
     /** The muted_until the row shows, read again when the time passes. */
     private long shownMutedUntil = 0L;
+    private String shownChatSound = ChatSound.DEFAULT;
     private final Runnable muteTick = this::showMute;
     private final TextView verifyText;
     private final View verify;
@@ -293,6 +298,7 @@ final class AirDossier
 
         push.setText(content.notifications);
         shownMutedUntil = content.mutedUntil;
+        shownChatSound = content.chatSound;
         showMute();
 
         verifyText.setText(content.verification);
@@ -647,14 +653,15 @@ final class AirDossier
     }
 
     /**
-     * KHANDAQ (sounds v2, 30.11): the value of the row Notifications ("On", "Muted until 18:30", "Muted"), shown
+     * KHANDAQ (sounds v2, 30.11): the value of the row Notifications ("On", "Sound off", "Vibrate only", "Muted until
+     * 18:30", "Muted"), shown
      * again at the earliest muted_until still ahead while the dossier is there (docs/SOUNDS.md, rule 11).
      */
     private void showMute()
     {
         mute.removeCallbacks(muteTick);
         final long now = ChatMute.nowSec();
-        final String state = ChatMuteMenu.stateText(mute.getContext(), shownMutedUntil, now);
+        final String state = ChatMuteMenu.stateText(mute.getContext(), shownMutedUntil, shownChatSound, now);
         mute.setText(state);
         muteRow.setContentDescription(mute.getContext().getString(R.string.air_dossier_notifications_title) + ", "
                                       + state);

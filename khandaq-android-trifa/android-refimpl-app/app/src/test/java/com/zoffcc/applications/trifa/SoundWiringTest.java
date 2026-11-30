@@ -167,18 +167,21 @@ public class SoundWiringTest
         assertEquals(6, count(notifications, "KhandaqSounds.messageArrived("));
         final String flat = flat(notifications);
         // The band, and the main screen or the chat on screen: the app plays it, once.
+        // KHANDAQ (sounds v2, 30.11): with the chat's own sound (docs/SOUNDS.md, rule 10).
         assertTrue(flat.contains("if (AirBand.show(band)) { if (KhandaqSounds.messageArrived(sent_at_ms, reaction, "
-                                 + "false, false) == SoundPolicy.Sound.NOTIFICATION) { play_message_sound_only(); } "
-                                 + "return; }"));
-        assertTrue(flat.contains("&& (KhandaqSounds.messageArrived(sent_at_ms, reaction, chat_on_screen, false) == "
-                                 + "SoundPolicy.Sound.NOTIFICATION)) { play_message_sound_only(); } return; }"));
+                                 + "false, false, chat_sound) == SoundPolicy.Sound.NOTIFICATION) { "
+                                 + "play_message_sound_only(chat_sound); } return; }"));
+        assertTrue(flat.contains("&& (KhandaqSounds.messageArrived(sent_at_ms, reaction, chat_on_screen, false, "
+                                 + "chat_sound) == SoundPolicy.Sound.NOTIFICATION)) { "
+                                 + "play_message_sound_only(chat_sound); } return; }"));
         // A system notification sounds with its channel, or shows without a sound.
         assertTrue(flat.contains("else if (PREF__notification_sound && (KhandaqSounds.messageArrived(sent_at_ms, "
-                                 + "reaction, false, true) != SoundPolicy.Sound.NOTIFICATION)) { b.setSilent(true); }"));
+                                 + "reaction, false, true, chat_sound) != SoundPolicy.Sound.NOTIFICATION)) { "
+                                 + "b.setSilent(true); }"));
         assertTrue(flat.contains("if (!PREF__notification_sound || (KhandaqSounds.messageArrived(0L, false, false, true)"
                                  + " != SoundPolicy.Sound.NOTIFICATION)) { b.setSilent(true); }"));
         assertTrue(flat(code("PushPreviewReceiver.java")).contains(
-                "if (sound && (KhandaqSounds.messageArrived(0L, event.reaction, false, true) != "
+                "if (sound && (KhandaqSounds.messageArrived(0L, event.reaction, false, true, chatSound) != "
                 + "SoundPolicy.Sound.NOTIFICATION)) { b.setSilent(true); }"));
         assertTrue(flat(code("WakePush.java")).contains(
                 "if (KhandaqSounds.messageArrived(0L, false, false, true) != SoundPolicy.Sound.NOTIFICATION) { "
@@ -187,7 +190,8 @@ public class SoundWiringTest
         // A conference on screen posts nothing: message_in, unless it is muted.
         final String main = flat(code("MainActivity.java"));
         assertTrue(main.contains("sound_on_screen = do_notification; do_notification = false;"));
-        assertTrue(main.contains("else if (sound_on_screen) { KhandaqSounds.messageArrived(0L, false, true, false); }"));
+        assertTrue(main.contains("else if (sound_on_screen) { KhandaqSounds.messageArrived(0L, false, true, false, "
+                                 + "ChatMuteStore.readSound(m.conference_identifier)); }"));
     }
 
     // ---- rule 7: settings and channels ----
@@ -220,7 +224,9 @@ public class SoundWiringTest
         assertTrue(flat(app).contains("if (SoundSet.concerns(key)) { SoundSet.load(sharedPreferences); }"));
         // Every message the app is told of, and every send, sound with the chosen set.
         final String sounds = code("KhandaqSounds.java");
-        assertTrue(body(sounds, "static SoundPolicy.Sound messageArrived(").contains(".soundSet(SoundSet.chosen)"));
+        // KHANDAQ (sounds v2, 30.11): the overload with the chat's own sound, the one the others call.
+        assertTrue(body(sounds, "final boolean systemNotification, final String chatSound)").contains(
+                ".soundSet(SoundSet.chosen)"));
         assertTrue(body(sounds, "static void messageSent()").contains(".soundSet(SoundSet.chosen)"));
     }
 
@@ -257,7 +263,9 @@ public class SoundWiringTest
     public void notifications_post_on_the_set_s_channel_and_the_app_plays_the_set_s_file()
     {
         final String notifications = code("HelperMsgNotification.java");
-        assertTrue(flat(body(notifications, "static String message_channel_id(")).contains(
+        final String channelBody = body(notifications,
+                                        "@Nullable final String chat_name, @Nullable final String chat_sound)");
+        assertTrue(flat(channelBody).contains(
                 "return SoundChannels.channel(context, nm, SoundChannels.Kind.MESSAGES, SoundSet.chosen, "
                 + "SoundPolicy.Variant.of(vibrate));"));
         final String request = flat(notifications);
@@ -266,8 +274,8 @@ public class SoundWiringTest
                                     + "SoundPolicy.Variant.of(PREF__notification_vibrate));"));
         assertTrue(request.contains("new NotificationCompat.Builder(c, channel_id);"));
         assertFalse(request.contains("new NotificationCompat.Builder(c, CHANNEL_ID_REQUESTS)"));
-        assertTrue(body(notifications, "static void play_message_sound_only()").contains(
-                "final Uri sound_uri = app_sound_uri(context_s);"));
+        assertTrue(body(notifications, "static void play_message_sound_only(@Nullable final String chat_sound)")
+                           .contains("final Uri sound_uri = app_sound_uri(context_s, chat_sound);"));
         // The channels of version 1 are made only until the first change.
         assertTrue(flat(body(notifications, "static void ensure_notification_channels(")).contains(
                 "if (!SoundChannels.moved(nm, SoundChannels.Kind.MESSAGES)) { "

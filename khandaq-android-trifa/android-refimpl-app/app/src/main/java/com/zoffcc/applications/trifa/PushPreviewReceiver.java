@@ -271,20 +271,24 @@ public final class PushPreviewReceiver
         final boolean sound = settings.getBoolean("notifications_new_message_sound", true);
         final boolean vibrate = settings.getBoolean("notifications_new_message_vibrate", true);
 
+        // KHANDAQ (sounds v2, 30.11): the chat's own sound, as the app last copied it (docs/SOUNDS.md, rule 10).
+        final String chatSound = PushPreviewStore.chatSound(context, chatKey);
         final NotificationCompat.Builder b = new NotificationCompat.Builder(
-                context, HelperMsgNotification.message_channel_id(context, nm, sound, vibrate));
+                context, HelperMsgNotification.message_channel_id(context, nm, sound, vibrate, chatKey, shown.title,
+                                                                  chatSound));
         b.setContentIntent(HelperMsgNotification.open_chat_pending_intent(context, chatKey));
         b.setSmallIcon(R.drawable.circle_orange);
         b.setPriority(NotificationCompat.PRIORITY_HIGH);
         b.setCategory(NotificationCompat.CATEGORY_MESSAGE);
         b.setLights(Color.parseColor("#ffce00"), 500, 500);
-        if (vibrate)
+        if (ChatSound.VIBRATE.equals(chatSound) || (vibrate && !ChatSound.NONE.equals(chatSound)))
         {
             b.setVibrate(new long[]{100, 300});
         }
         // KHANDAQ (sounds, 29.11): as on the Tox path, a call, the burst limit and a reaction keep it without its sound
         // (docs/SOUNDS.md, rules 1, 4 and 6).
-        if (sound && (KhandaqSounds.messageArrived(0L, event.reaction, false, true) != SoundPolicy.Sound.NOTIFICATION))
+        if (sound && (KhandaqSounds.messageArrived(0L, event.reaction, false, true, chatSound)
+                      != SoundPolicy.Sound.NOTIFICATION))
         {
             b.setSilent(true);
         }

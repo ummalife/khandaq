@@ -5047,6 +5047,8 @@ public class HelperGroup
         {
             HelperGeneric.logI(TAG, "delete_group:del");
             orma.deleteFromGroupDB().group_identifierEq(group_identifier.toLowerCase()).execute();
+            // KHANDAQ (sounds v2, 30.11): the chat's own channels go with its row (docs/SOUNDS.md, rule 13).
+            ChatMuteStore.chatDeleted(group_identifier);
         }
         catch (Exception e)
         {

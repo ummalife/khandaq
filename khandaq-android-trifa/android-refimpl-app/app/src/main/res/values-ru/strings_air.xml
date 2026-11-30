@@ -541,6 +541,14 @@
     <string name="air_mute_state_on">Включены</string>
     <string name="air_mute_state_until">Выключены до %1$s</string>
     <string name="air_mute_state_muted">Выключены</string>
+    <!-- KHANDAQ (sounds v2, 30.11): a chat's own sound, docs/SOUNDS.md rules 10, 12 and 16. -->
+    <string name="air_chat_sound_choose">Выбрать звук</string>
+    <string name="air_chat_sound_off">Выключить звук</string>
+    <string name="air_chat_sound_on">Включить звук</string>
+    <string name="air_chat_sound_vibrate">Только вибрация</string>
+    <string name="air_chat_sound_default">По умолчанию (%1$s)</string>
+    <string name="air_chat_sound_none">Без звука</string>
+    <string name="air_mute_state_sound_off">Без звука</string>
     <!-- KHANDAQ (26.11.2026): a member of a group to contacts, private messages in the feed. -->
     <string name="air_group_private_note_to_format">Только вы и %1$s: другие участники этого не видят</string>
     <string name="air_group_private_note_to_you">Лично вам: другие участники этого не видят</string>

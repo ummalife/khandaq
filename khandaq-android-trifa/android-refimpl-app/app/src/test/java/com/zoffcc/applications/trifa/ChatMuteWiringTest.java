@@ -136,7 +136,8 @@ public class ChatMuteWiringTest
         {
             final String menu = flat(body(code("trifa/" + row[0]), "static boolean show_row_menu(final View v, "));
             final String line = "ChatMuteMenu.add(v.getContext(), menu.getMenu(), new ChatMuteMenu.Chat("
-                                + "ChatMuteStore.Kind." + row[1] + ", f2.muted_until), null); menu.show();";
+                                + "ChatMuteStore.Kind." + row[1] + ", f2.muted_until, f2.chat_sound), null); "
+                                + "menu.show();";
             assertTrue(row[0], menu.contains(line));
             assertEquals(row[0], 1, count(menu, "ChatMuteMenu.add("));
         }
@@ -158,7 +159,7 @@ public class ChatMuteWiringTest
         assertFalse(dossier.contains("onDossierMute"));
         assertTrue(flat(dossier).contains("muteRow.setOnClickListener(v -> listener.onDossierNotifications(muteRow));"));
         final String show = flat(body(dossier, "private void showMute()"));
-        assertTrue(show.contains("ChatMuteMenu.stateText(mute.getContext(), shownMutedUntil, now)"));
+        assertTrue(show.contains("ChatMuteMenu.stateText(mute.getContext(), shownMutedUntil, shownChatSound, now)"));
         assertTrue(show.contains("mute.postDelayed(muteTick, (next - now) * 1000L + 500L);"));
         assertTrue(show.startsWith(" mute.removeCallbacks(muteTick);"));
         assertTrue(flat(code("trifa/AirChatPanel.java")).contains(
@@ -166,7 +167,8 @@ public class ChatMuteWiringTest
 
         final String group = code("trifa/AirGroupDossierActivity.java");
         final String groupShow = flat(body(group, "private void showMute()"));
-        assertTrue(groupShow.contains("muteRow.setValue(ChatMuteMenu.stateText(this, shownMutedUntil, now));"));
+        assertTrue(groupShow.contains(
+                "muteRow.setValue(ChatMuteMenu.stateText(this, shownMutedUntil, shownChatSound, now));"));
         assertTrue(groupShow.contains("showMuteNote(ChatMute.isMuted(shownMutedUntil, now));"));
         assertTrue(groupShow.contains("muteRow.postDelayed(muteTick, (next - now) * 1000L + 500L);"));
         assertFalse(group.contains("setMuted("));

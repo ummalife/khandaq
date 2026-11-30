@@ -198,6 +198,8 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         final boolean hasPush;
         /** KHANDAQ (sounds v2, 30.11): the contact's muted_until (rule 11). */
         final long mutedUntil;
+        /** KHANDAQ (sounds v2, 30.11): the contact's own sound (rule 10), "" for Default. */
+        final String chatSound;
         final ChatBubbleUiHelper.AvatarMeta photo;
         /** Online, and their app puts long texts back together: a long text goes whole, in pieces. */
         final boolean canChunk;
@@ -235,6 +237,16 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                  final ChatBubbleUiHelper.AvatarMeta photo, final boolean canChunk, final List<TrayItem> tray,
                  final String address, final String groupSeen)
         {
+            this(exists, name, ownName, status, alias, reach, onlineSince, hours, verifiedMs, hasPush, mutedUntil, photo,
+                 canChunk, tray, address, groupSeen, ChatSound.DEFAULT);
+        }
+
+        Snapshot(final boolean exists, final String name, final String ownName, final String status,
+                 final String alias, final AirModel.Reach reach, final Long onlineSince, final Set<Long> hours,
+                 final long verifiedMs, final boolean hasPush, final long mutedUntil,
+                 final ChatBubbleUiHelper.AvatarMeta photo, final boolean canChunk, final List<TrayItem> tray,
+                 final String address, final String groupSeen, final String chatSound)
+        {
             this.exists = exists;
             this.name = name == null ? "" : name;
             this.ownName = ownName == null ? "" : ownName;
@@ -246,6 +258,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             this.verifiedMs = verifiedMs;
             this.hasPush = hasPush;
             this.mutedUntil = mutedUntil;
+            this.chatSound = ChatSound.of(chatSound);
             this.photo = photo;
             this.canChunk = canChunk;
             this.tray = tray == null ? Collections.<TrayItem>emptyList() : tray;
@@ -257,7 +270,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         Snapshot seenIn(final String group)
         {
             return new Snapshot(exists, name, ownName, status, alias, reach, onlineSince, hours, verifiedMs, hasPush,
-                                mutedUntil, photo, canChunk, tray, address, group);
+                                mutedUntil, photo, canChunk, tray, address, group, chatSound);
         }
 
         boolean sameAs(final Snapshot other)
@@ -267,7 +280,8 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                    && reach.equals(other.reach) && Objects.equals(onlineSince, other.onlineSince)
                    && hours.equals(other.hours) && verifiedMs == other.verifiedMs && hasPush == other.hasPush
                    && mutedUntil == other.mutedUntil && canChunk == other.canChunk && samePhoto(photo, other.photo)
-                   && tray.equals(other.tray) && address.equals(other.address) && groupSeen.equals(other.groupSeen);
+                   && tray.equals(other.tray) && address.equals(other.address) && groupSeen.equals(other.groupSeen)
+                   && chatSound.equals(other.chatSound);
         }
 
         private static boolean samePhoto(final ChatBubbleUiHelper.AvatarMeta a, final ChatBubbleUiHelper.AvatarMeta b)
@@ -820,7 +834,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                             friend.alias_name, reach, AirContactMarks.onlineSince(key), AirContactMarks.hours(key),
                             AirContactMarks.verifiedMs(key), !TextUtils.isEmpty(friend.push_url),
                             friend.muted_until, ChatBubbleUiHelper.peer_avatar_meta(friend), canChunk,
-                            live ? null : readTray(key), ContactIds.addressOf(key));
+                            live ? null : readTray(key), ContactIds.addressOf(key), null, friend.chat_sound);
     }
 
     /**
@@ -2420,7 +2434,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         final ContactIds.Copy copy = ContactIds.copyFor(publicKey, s.address);
         return new AirDossier.Content(s.name, statusLines.toString(), AirModel.Tone.index(publicKey), s.photo, link,
                                       linkText, dayStrip, live, stripSpoken(dayStrip, live), bestText, notifications,
-                                      s.mutedUntil, verification, s.verifiedMs > 0L, publicKey,
+                                      s.mutedUntil, s.chatSound, verification, s.verifiedMs > 0L, publicKey,
                                       activity.getString(copy.label()), !copy.wholeId);
     }
 
@@ -2446,7 +2460,8 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     {
         final Snapshot s = shown;
         ChatMuteMenu.show(activity, anchor, new ChatMuteMenu.Chat(ChatMuteStore.Kind.CONTACT, publicKey,
-                                                                  (s == null) ? 0L : s.mutedUntil), () -> {
+                                                                  (s == null) ? 0L : s.mutedUntil,
+                                                                  (s == null) ? ChatSound.DEFAULT : s.chatSound), () -> {
             final FriendListFragment list = MainActivity.friend_list_fragment;
             if (list != null)
             {

@@ -47,6 +47,7 @@ import com.zoffcc.applications.sorm.FriendList;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -196,9 +197,40 @@ public class HelperMsgNotification
     static String message_channel_id(final Context context, final NotificationManager nm, final boolean sound,
                                       final boolean vibrate)
     {
+        return message_channel_id(context, nm, sound, vibrate, null, null, ChatSound.DEFAULT);
+    }
+
+    /**
+     * KHANDAQ (sounds v2, 30.11): the channel by the chat's own sound too (docs/SOUNDS.md, rules 10, 12 and 13): No
+     * sound posts on the silent channel and Vibrate only on the vibrating one, whatever the global switches say; a set
+     * of the chat's own on the chat's channel, named after {@code chat_name}.
+     */
+    static String message_channel_id(final Context context, final NotificationManager nm, final boolean sound,
+                                      final boolean vibrate, @Nullable final String chat_key,
+                                      @Nullable final String chat_name, @Nullable final String chat_sound)
+    {
+        final String own = ChatSound.of(chat_sound);
         if ((MainActivity.channelId_newmessage_silent == null) || sound)
         {
             ensure_notification_channels(context, nm);
+        }
+        if (ChatSound.NONE.equals(own))
+        {
+            return MainActivity.channelId_newmessage_silent;
+        }
+        if (ChatSound.VIBRATE.equals(own))
+        {
+            return MainActivity.channelId_newmessage_vibrate;
+        }
+        if (sound && (ChatSound.ownSet(own) != null))
+        {
+            final SoundPolicy.Variant variant = SoundPolicy.Variant.of(vibrate);
+            final String chat = SoundChannels.chatChannel(context, nm, chat_key, chat_name, own, variant,
+                                                          EnumSet.of(variant));
+            if (chat != null)
+            {
+                return chat;
+            }
         }
         if (sound)
         {
@@ -728,7 +760,14 @@ public class HelperMsgNotification
      */
     static void play_message_sound_only()
     {
-        if ((!PREF__notification) || (!PREF__notification_sound) || (context_s == null))
+        play_message_sound_only(ChatSound.DEFAULT);
+    }
+
+    /** KHANDAQ (sounds v2, 30.11): by the chat's own sound: its set's notification, none when its sound is off. */
+    static void play_message_sound_only(@Nullable final String chat_sound)
+    {
+        if ((!PREF__notification) || (!PREF__notification_sound) || (context_s == null)
+            || ChatSound.soundOff(chat_sound))
         {
             return;
         }
@@ -740,7 +779,7 @@ public class HelperMsgNotification
             {
                 try
                 {
-                    final Uri sound_uri = app_sound_uri(context_s);
+                    final Uri sound_uri = app_sound_uri(context_s, chat_sound);
                     if (sound_uri == null)
                     {
                         return;
@@ -791,6 +830,18 @@ public class HelperMsgNotification
     @Nullable
     static Uri app_sound_uri(final Context context)
     {
+        return app_sound_uri(context, ChatSound.DEFAULT);
+    }
+
+    /** KHANDAQ (sounds v2, 30.11): a chat with a set of its own plays that set's notification (rule 10). */
+    @Nullable
+    static Uri app_sound_uri(final Context context, @Nullable final String chat_sound)
+    {
+        final String own = ChatSound.ownSet(chat_sound);
+        if (own != null)
+        {
+            return SoundChannels.setSoundUri(context, own);
+        }
         try
         {
             final NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -887,6 +938,8 @@ public class HelperMsgNotification
             }
         }
         final String group_member = member_name;
+        // KHANDAQ (sounds v2, 30.11): the chat's own sound (docs/SOUNDS.md, rule 10), read here off the main thread.
+        final String chat_sound = ChatMuteStore.readSound(nf_key);
         Runnable myRunnable = new Runnable()
         {
             @Override
@@ -909,10 +962,10 @@ public class HelperMsgNotification
                                 if (AirBand.show(band))
                                 {
                                     // KHANDAQ (sounds, 29.11): the band comes with the notification sound, once.
-                                    if (KhandaqSounds.messageArrived(sent_at_ms, reaction, false, false)
+                                    if (KhandaqSounds.messageArrived(sent_at_ms, reaction, false, false, chat_sound)
                                         == SoundPolicy.Sound.NOTIFICATION)
                                     {
-                                        play_message_sound_only();
+                                        play_message_sound_only(chat_sound);
                                     }
                                     return;
                                 }
@@ -941,10 +994,10 @@ public class HelperMsgNotification
                         // main screen the notification sound.
                         if (!already_alerted
                             && (System.currentTimeMillis() - MainActivity.main_activity_resumed_ts) >= 3000L
-                            && (KhandaqSounds.messageArrived(sent_at_ms, reaction, chat_on_screen, false)
-                                == SoundPolicy.Sound.NOTIFICATION))
+                            && (KhandaqSounds.messageArrived(sent_at_ms, reaction, chat_on_screen, false,
+                                                             chat_sound) == SoundPolicy.Sound.NOTIFICATION))
                         {
-                            play_message_sound_only();
+                            play_message_sound_only(chat_sound);
                         }
                         return;
                     }
@@ -974,7 +1027,7 @@ public class HelperMsgNotification
                             // -- notification -----------------
                             NotificationCompat.Builder b = new NotificationCompat.Builder(context_s,
                                     message_channel_id(context_s, nm, PREF__notification_sound,
-                                                       PREF__notification_vibrate));
+                                                       PREF__notification_vibrate, nf_key, nf_title, chat_sound));
 
                             b.setContentIntent(pendingIntent);
                             b.setSmallIcon(R.drawable.circle_orange);
@@ -982,7 +1035,9 @@ public class HelperMsgNotification
                             b.setCategory(NotificationCompat.CATEGORY_MESSAGE);
                             b.setLights(Color.parseColor("#ffce00"), 500, 500);
 
-                            if (PREF__notification_vibrate)
+                            // KHANDAQ (sounds v2, 30.11): Vibrate only vibrates, No sound does not (rule 12).
+                            if (ChatSound.VIBRATE.equals(chat_sound)
+                                || (PREF__notification_vibrate && !ChatSound.NONE.equals(chat_sound)))
                             {
                                 long[] vibrate_pattern = {100, 300};
                                 b.setVibrate(vibrate_pattern);
@@ -994,7 +1049,7 @@ public class HelperMsgNotification
                                 b.setOnlyAlertOnce(true);
                             }
                             else if (PREF__notification_sound
-                                     && (KhandaqSounds.messageArrived(sent_at_ms, reaction, false, true)
+                                     && (KhandaqSounds.messageArrived(sent_at_ms, reaction, false, true, chat_sound)
                                          != SoundPolicy.Sound.NOTIFICATION))
                             {
                                 // KHANDAQ (sounds, 29.11): in a call, within the burst limit and for a reaction the
@@ -1056,10 +1111,10 @@ public class HelperMsgNotification
                         }
                     }
                     else if (PREF__notification_sound && !already_alerted
-                             && (KhandaqSounds.messageArrived(sent_at_ms, reaction, false, false)
+                             && (KhandaqSounds.messageArrived(sent_at_ms, reaction, false, false, chat_sound)
                                  == SoundPolicy.Sound.NOTIFICATION))
                     {
-                        play_message_sound_only();
+                        play_message_sound_only(chat_sound);
                     }
                 }
                 catch (Exception e)

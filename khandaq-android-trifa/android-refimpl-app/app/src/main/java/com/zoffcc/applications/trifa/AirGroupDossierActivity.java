@@ -137,6 +137,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
     /** KHANDAQ (sounds v2, 30.11): the row Notifications, the muted_until it shows, and its tick. */
     private AirSettingRow muteRow = null;
     private long shownMutedUntil = 0L;
+    private String shownChatSound = ChatSound.DEFAULT;
     private final Runnable muteTick = this::showMute;
     private LinearLayout historyPlate;
     private int historySystemCount = -1;
@@ -154,18 +155,21 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         final int privacy;
         /** KHANDAQ (sounds v2, 30.11): the group's muted_until (rule 11). */
         final long mutedUntil;
+        /** KHANDAQ (sounds v2, 30.11): the group's own sound (rule 10). */
+        final String chatSound;
         /** This device left the group: there is nothing to leave or invite to any more. */
         final boolean left;
         final int systemCount;
 
         State(final AirGroupPanel.Snapshot group, final boolean inTox, final int selfRole, final int privacy,
-              final long mutedUntil, final boolean left, final int systemCount)
+              final long mutedUntil, final String chatSound, final boolean left, final int systemCount)
         {
             this.group = group;
             this.inTox = inTox;
             this.selfRole = selfRole;
             this.privacy = privacy;
             this.mutedUntil = mutedUntil;
+            this.chatSound = ChatSound.of(chatSound);
             this.left = left;
             this.systemCount = systemCount;
         }
@@ -348,6 +352,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         }
         final String stored = groupId.toLowerCase(Locale.ROOT);
         long mutedUntil = 0L;
+        String chatSound = ChatSound.DEFAULT;
         boolean left = false;
         int storedPrivacy = AirGroupModel.PRIVACY_UNKNOWN;
         try
@@ -356,6 +361,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
             if (rows != null && !rows.isEmpty())
             {
                 mutedUntil = rows.get(0).muted_until;
+                chatSound = rows.get(0).chat_sound;
                 left = rows.get(0).group_we_left;
                 storedPrivacy = rows.get(0).privacy_state;
             }
@@ -377,7 +383,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         }
         // KHANDAQ (0.2.56): toxcore's privacy state of a group it has not synced is not the group's; the stored one is.
         final int privacy = AirGroupModel.privacyToShow(toxPrivacy, group.reach.connected, storedPrivacy);
-        return new State(group, groupNum >= 0, selfRole, privacy, mutedUntil, left, systemCount);
+        return new State(group, groupNum >= 0, selfRole, privacy, mutedUntil, chatSound, left, systemCount);
     }
 
     // ---- drawing ----
@@ -510,12 +516,15 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         final AirSettingRow mute = new AirSettingRow(this, getString(R.string.air_dossier_notifications_title), true);
         muteRow = mute;
         shownMutedUntil = s.mutedUntil;
+        shownChatSound = s.chatSound;
         mute.setOnClickListener(v -> ChatMuteMenu.show(this, mute, new ChatMuteMenu.Chat(
-                ChatMuteStore.Kind.GROUP, groupId, shownMutedUntil), () -> {
+                ChatMuteStore.Kind.GROUP, groupId, shownMutedUntil, shownChatSound), () -> {
             // On ChatMuteStore's thread, after the write: the row as the database has it now.
             final long now = ChatMuteStore.read(ChatMuteStore.Kind.GROUP, groupId);
+            final String sound = ChatMuteStore.readSound(ChatMuteStore.Kind.GROUP, groupId);
             runOnUiThread(() -> {
                 shownMutedUntil = now;
+                shownChatSound = sound;
                 showMute();
             });
         }));
@@ -941,7 +950,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         }
         muteRow.removeCallbacks(muteTick);
         final long now = ChatMute.nowSec();
-        muteRow.setValue(ChatMuteMenu.stateText(this, shownMutedUntil, now));
+        muteRow.setValue(ChatMuteMenu.stateText(this, shownMutedUntil, shownChatSound, now));
         showMuteNote(ChatMute.isMuted(shownMutedUntil, now));
         final long next = ChatMute.nextChange(now, java.util.Collections.singletonList(shownMutedUntil));
         if (next > 0L)

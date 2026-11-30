@@ -455,6 +455,25 @@ final class PushPreviewPeers
                 }
             }
             PushPreviewStore.storeMutedUntil(context, muted);
+            // KHANDAQ (sounds v2, 30.11): and each chat's own sound (rule 10), for the channel a push posts on.
+            final Map<String, String> sounds = new HashMap<>();
+            final List<FriendList> friendSounds = orma.selectFromFriendList().chat_soundNotEq("").toList();
+            if (friendSounds != null)
+            {
+                for (final FriendList f : friendSounds)
+                {
+                    sounds.put(f.tox_public_key_string, f.chat_sound);
+                }
+            }
+            final List<GroupDB> groupSounds = orma.selectFromGroupDB().chat_soundNotEq("").toList();
+            if (groupSounds != null)
+            {
+                for (final GroupDB g : groupSounds)
+                {
+                    sounds.put(g.group_identifier, g.chat_sound);
+                }
+            }
+            PushPreviewStore.storeChatSounds(context, sounds);
         }
         catch (RuntimeException e)
         {

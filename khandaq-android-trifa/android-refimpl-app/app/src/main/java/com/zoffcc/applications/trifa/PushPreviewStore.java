@@ -45,6 +45,8 @@ final class PushPreviewStore
      * version 1 says which chats are muted for good.
      */
     static final String KEY_MUTED_UNTIL = "chats_until";
+    /** KHANDAQ (sounds v2, 30.11): each chat's own sound (rule 10). */
+    static final String KEY_CHAT_SOUND = "chats_sound";
     /**
      * The contacts this device handed its K to and still has: the only senders whose previews it shows. Someone
      * deleted or blocked keeps the K they were given (and the wake URL), and without this list their wakes would
@@ -491,6 +493,55 @@ final class PushPreviewStore
         {
             prefs.edit().putStringSet(KEY_MUTED, forever).putStringSet(KEY_MUTED_UNTIL, entries).apply();
         }
+    }
+
+    /** KHANDAQ (sounds v2, 30.11): every chat with a sound of its own (rule 10), as "KEY:value". */
+    static void storeChatSounds(final Context context, final Map<String, String> chatSounds)
+    {
+        if (context != null)
+        {
+            storeChatSounds(prefs(context, PREFS_MUTED), chatSounds);
+        }
+    }
+
+    static void storeChatSounds(final SharedPreferences prefs, final Map<String, String> chatSounds)
+    {
+        final Set<String> entries = new HashSet<>();
+        for (final Map.Entry<String, String> chat : chatSounds.entrySet())
+        {
+            final String value = ChatSound.of(chat.getValue());
+            if ((chat.getKey() != null) && !chat.getKey().isEmpty() && !value.isEmpty())
+            {
+                entries.add(chat.getKey().toUpperCase(Locale.ROOT) + ":" + value);
+            }
+        }
+        if (!entries.equals(prefs.getStringSet(KEY_CHAT_SOUND, Collections.<String>emptySet())))
+        {
+            prefs.edit().putStringSet(KEY_CHAT_SOUND, entries).apply();
+        }
+    }
+
+    /** KHANDAQ (sounds v2, 30.11): a chat's own sound as last copied, "" for Default. */
+    static String chatSound(final Context context, final String chatKey)
+    {
+        return (context == null) ? ChatSound.DEFAULT : chatSound(prefs(context, PREFS_MUTED), chatKey);
+    }
+
+    static String chatSound(final SharedPreferences prefs, final String chatKey)
+    {
+        if (chatKey == null)
+        {
+            return ChatSound.DEFAULT;
+        }
+        final String prefix = chatKey.toUpperCase(Locale.ROOT) + ":";
+        for (final String entry : prefs.getStringSet(KEY_CHAT_SOUND, Collections.<String>emptySet()))
+        {
+            if (entry.startsWith(prefix))
+            {
+                return ChatSound.of(entry.substring(prefix.length()));
+            }
+        }
+        return ChatSound.DEFAULT;
     }
 
     /** KHANDAQ (sounds v2, 30.11): the muted_until of a chat as last copied, 0 when it is not muted. */

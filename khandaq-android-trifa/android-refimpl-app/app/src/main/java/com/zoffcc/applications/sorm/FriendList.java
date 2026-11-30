@@ -64,6 +64,10 @@ public class FriendList
     @Column(indexed = true, helpers = Column.Helpers.ALL)
     public boolean notification_silent;
 
+    // KHANDAQ (sounds v2, 30.11): the chat's own sound, docs/SOUNDS.md rule 10.
+    @Column(indexed = true, helpers = Column.Helpers.ALL)
+    public String chat_sound = "";
+
     // KHANDAQ (sounds v2, 30.11): muted until this Unix time in seconds, docs/SOUNDS.md rule 11.
     @Column(indexed = true, helpers = Column.Helpers.ALL)
     public long muted_until = 0;
@@ -113,6 +117,7 @@ public class FriendList
         out.avatar_update = in.avatar_update;
         out.avatar_update_timestamp = in.avatar_update_timestamp;
         out.notification_silent = in.notification_silent;
+        out.chat_sound = in.chat_sound;
         out.muted_until = in.muted_until;
         out.sort = in.sort;
         out.last_online_timestamp = in.last_online_timestamp;
@@ -130,7 +135,7 @@ public class FriendList
     @Override
     public String toString()
     {
-        return "tox_public_key_string=" + tox_public_key_string + ", name=" + name + ", alias_name=" + alias_name + ", status_message=" + status_message + ", TOX_CONNECTION=" + TOX_CONNECTION + ", TOX_CONNECTION_real=" + TOX_CONNECTION_real + ", TOX_CONNECTION_on_off=" + TOX_CONNECTION_on_off + ", TOX_CONNECTION_on_off_real=" + TOX_CONNECTION_on_off_real + ", TOX_USER_STATUS=" + TOX_USER_STATUS + ", avatar_pathname=" + avatar_pathname + ", avatar_filename=" + avatar_filename + ", avatar_ftid_hex=" + avatar_ftid_hex + ", avatar_update=" + avatar_update + ", avatar_update_timestamp=" + avatar_update_timestamp + ", notification_silent=" + notification_silent + ", muted_until=" + muted_until + ", sort=" + sort + ", last_online_timestamp=" + last_online_timestamp + ", last_online_timestamp_real=" + last_online_timestamp_real + ", added_timestamp=" + added_timestamp + ", is_relay=" + is_relay + ", push_url=" + push_url + ", ip_addr_str=" + ip_addr_str + ", capabilities=" + capabilities + ", msgv3_capability=" + msgv3_capability;
+        return "tox_public_key_string=" + tox_public_key_string + ", name=" + name + ", alias_name=" + alias_name + ", status_message=" + status_message + ", TOX_CONNECTION=" + TOX_CONNECTION + ", TOX_CONNECTION_real=" + TOX_CONNECTION_real + ", TOX_CONNECTION_on_off=" + TOX_CONNECTION_on_off + ", TOX_CONNECTION_on_off_real=" + TOX_CONNECTION_on_off_real + ", TOX_USER_STATUS=" + TOX_USER_STATUS + ", avatar_pathname=" + avatar_pathname + ", avatar_filename=" + avatar_filename + ", avatar_ftid_hex=" + avatar_ftid_hex + ", avatar_update=" + avatar_update + ", avatar_update_timestamp=" + avatar_update_timestamp + ", notification_silent=" + notification_silent + ", chat_sound=" + chat_sound + ", muted_until=" + muted_until + ", sort=" + sort + ", last_online_timestamp=" + last_online_timestamp + ", last_online_timestamp_real=" + last_online_timestamp_real + ", added_timestamp=" + added_timestamp + ", is_relay=" + is_relay + ", push_url=" + push_url + ", ip_addr_str=" + ip_addr_str + ", capabilities=" + capabilities + ", msgv3_capability=" + msgv3_capability;
     }
 
 
@@ -193,6 +198,11 @@ public class FriendList
                 out.avatar_update = rs.getBoolean("avatar_update");
                 out.avatar_update_timestamp = rs.getLong("avatar_update_timestamp");
                 out.notification_silent = rs.getBoolean("notification_silent");
+                out.chat_sound = rs.getString("chat_sound");
+                if (out.chat_sound == null)
+                {
+                    out.chat_sound = "";
+                }
                 out.muted_until = rs.getLong("muted_until");
                 out.sort = rs.getInt("sort");
                 out.last_online_timestamp = rs.getLong("last_online_timestamp");
@@ -269,6 +279,7 @@ public class FriendList
                     + ",capabilities"
                     + ",msgv3_capability"
                     + ",muted_until"
+                    + ",chat_sound"
                     + ")" +
                     "values" +
                     "("
@@ -297,6 +308,7 @@ public class FriendList
                     + ",?23"
                     + ",?24"
                     + ",?25"
+                    + ",?26"
                     + ")";
 
             insert_pstmt = sqldb.prepareStatement(insert_pstmt_sql);
@@ -327,6 +339,7 @@ public class FriendList
             insert_pstmt.setLong(23, this.capabilities);
             insert_pstmt.setLong(24, this.msgv3_capability);
             insert_pstmt.setLong(25, this.muted_until);
+            insert_pstmt.setString(26, this.chat_sound);
             // @formatter:on
 
             if (ORMA_TRACE)
@@ -727,6 +740,22 @@ public class FriendList
         }
         this.sql_set = this.sql_set + " muted_until=?" + (BINDVAR_OFFSET_SET + bind_set_count) + " ";
         bind_set_vars.add(new OrmaBindvar(BINDVAR_TYPE_Long, muted_until));
+        bind_set_count++;
+        return this;
+    }
+
+    public FriendList chat_sound(String chat_sound)
+    {
+        if (this.sql_set.equals(""))
+        {
+            this.sql_set = " set ";
+        }
+        else
+        {
+            this.sql_set = this.sql_set + " , ";
+        }
+        this.sql_set = this.sql_set + " chat_sound=?" + (BINDVAR_OFFSET_SET + bind_set_count) + " ";
+        bind_set_vars.add(new OrmaBindvar(BINDVAR_TYPE_String, chat_sound));
         bind_set_count++;
         return this;
     }
@@ -1677,6 +1706,22 @@ public class FriendList
     {
         this.sql_where = this.sql_where + " and muted_until>=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
         bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_Long, muted_until));
+        bind_where_count++;
+        return this;
+    }
+
+    public FriendList chat_soundEq(String chat_sound)
+    {
+        this.sql_where = this.sql_where + " and chat_sound=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_String, chat_sound));
+        bind_where_count++;
+        return this;
+    }
+
+    public FriendList chat_soundNotEq(String chat_sound)
+    {
+        this.sql_where = this.sql_where + " and chat_sound<>?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_String, chat_sound));
         bind_where_count++;
         return this;
     }

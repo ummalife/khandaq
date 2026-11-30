@@ -4,6 +4,9 @@ import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import android.content.Context;
 import android.content.DialogInterface;
+import android.media.Ringtone;
+import android.media.RingtoneManager;
+import android.net.Uri;
 import android.text.format.DateFormat;
 import android.text.format.DateUtils;
 import android.view.Menu;
@@ -13,16 +16,21 @@ import android.view.View;
 import android.widget.PopupMenu;
 import android.widget.Toast;
 
+import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
+import androidx.appcompat.app.AlertDialog;
 
 import org.khandaq.messenger.R;
 
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.List;
 
 /**
  * KHANDAQ (sounds v2, 30.11): "Mute notifications" of a chat (docs/SOUNDS.md, rule 11), in the chat list's context
- * menu, the chat's header menu and its dossier: "Unmute" first while the chat is muted, then the fixed times, "Until a
- * date and time" and "Forever". Each item carries its own click listener, so a menu that adds them needs nothing else:
+ * menu, the chat's header menu and its dossier: "Unmute" first while the chat is muted, then "Choose sound", "Turn off
+ * sound" (or "Turn on sound"), "Vibrate only" (rules 10 and 12), the fixed times, "Until a date and time" and
+ * "Forever". Each item carries its own click listener, so a menu that adds them needs nothing else:
  * PopupMenu and the options menu ask an item's own listener first. The items stand in a group of their own at the end
  * of the menu, apart from what the menu had.
  */
@@ -36,6 +44,9 @@ final class ChatMuteMenu
 
     /** The items' ids: outside the range of R.id, so that no menu's own item has one of them. */
     static final int ID_UNMUTE = 0x4b4d0001;
+    static final int ID_CHOOSE_SOUND = 0x4b4d0002;
+    static final int ID_SOUND_OFF = 0x4b4d0003;
+    static final int ID_VIBRATE_ONLY = 0x4b4d0004;
     /** The fixed times are ID_FOR + their index in ChatMute.FOR_SECONDS. */
     static final int ID_FOR = 0x4b4d0010;
     static final int ID_UNTIL_DATE = 0x4b4d0020;
@@ -50,6 +61,14 @@ final class ChatMuteMenu
     /** ChatMuteStore, which writes on its own thread. */
     static Writer writer = ChatMuteStore::setAsync;
 
+    /** Where a chat's own sound goes. */
+    interface SoundWriter
+    {
+        void set(ChatMuteStore.Kind kind, String key, String chatSound, Runnable then);
+    }
+
+    static SoundWriter soundWriter = ChatMuteStore::setSoundAsync;
+
     /** The fixed times' words, in the order of ChatMute.FOR_SECONDS. */
     @StringRes
     static final int[] FOR_WORDS = {R.string.air_mute_for_1h, R.string.air_mute_for_8h, R.string.air_mute_for_12h,
@@ -59,18 +78,20 @@ final class ChatMuteMenu
     {
     }
 
-    /** A chat whose notifications the menu turns, with its mute of the moment the menu opens. */
+    /** A chat whose notifications the menu turns, with its mute and own sound of the moment the menu opens. */
     static final class Chat
     {
         final ChatMuteStore.Kind kind;
         final String key;
         final long mutedUntil;
+        final String chatSound;
 
-        Chat(final ChatMuteStore.Kind kind, final String key, final long mutedUntil)
+        Chat(final ChatMuteStore.Kind kind, final String key, final long mutedUntil, final String chatSound)
         {
             this.kind = kind;
             this.key = key;
             this.mutedUntil = mutedUntil;
+            this.chatSound = ChatSound.of(chatSound);
         }
     }
 
@@ -94,7 +115,8 @@ final class ChatMuteMenu
             return;
         }
         menu.removeGroup(GROUP);
-        add(context, menu, new Chat(kind, key, ChatMuteStore.read(kind, key)), null);
+        add(context, menu, new Chat(kind, key, ChatMuteStore.read(kind, key), ChatMuteStore.readSound(kind, key)),
+            null);
     }
 
     /** The items alone, for a menu of their own (the dossier's Notifications row). */
@@ -112,6 +134,14 @@ final class ChatMuteMenu
         {
             item(menu, ID_UNMUTE, order++, R.string.air_mute_unmute, () -> set(chat, 0L, changed));
         }
+        item(menu, ID_CHOOSE_SOUND, order++, R.string.air_chat_sound_choose, () -> pickSound(context, chat, changed));
+        final boolean off = ChatSound.NONE.equals(chat.chatSound);
+        item(menu, ID_SOUND_OFF, order++, off ? R.string.air_chat_sound_on : R.string.air_chat_sound_off,
+             () -> setSound(chat, off ? ChatSound.DEFAULT : ChatSound.NONE, changed));
+        final boolean vibrateOnly = ChatSound.VIBRATE.equals(chat.chatSound);
+        item(menu, ID_VIBRATE_ONLY, order++, R.string.air_chat_sound_vibrate,
+             () -> setSound(chat, vibrateOnly ? ChatSound.DEFAULT : ChatSound.VIBRATE, changed))
+                .setCheckable(true).setChecked(vibrateOnly);
         for (int i = 0; i < ChatMute.FOR_SECONDS.length; i++)
         {
             final long seconds = ChatMute.FOR_SECONDS[i];
@@ -122,19 +152,118 @@ final class ChatMuteMenu
         item(menu, ID_FOREVER, order, R.string.air_mute_forever, () -> set(chat, ChatMute.FOREVER, changed));
     }
 
-    private static void item(final Menu menu, final int id, final int order, @StringRes final int title,
-                             final Runnable action)
+    private static MenuItem item(final Menu menu, final int id, final int order, @StringRes final int title,
+                                 final Runnable action)
     {
         final MenuItem item = menu.add(GROUP, id, order, title);
         item.setOnMenuItemClickListener(clicked -> {
             action.run();
             return true;
         });
+        return item;
     }
 
     private static void set(final Chat chat, final long mutedUntil, final Runnable changed)
     {
         writer.set(chat.kind, chat.key, mutedUntil, changed);
+    }
+
+    private static void setSound(final Chat chat, final String chatSound, final Runnable changed)
+    {
+        soundWriter.set(chat.kind, chat.key, chatSound, changed);
+    }
+
+    /** The values of "Choose sound" in its order: Default, each set, No sound (rule 10). */
+    static List<String> soundChoices()
+    {
+        final List<String> values = new ArrayList<>();
+        values.add(ChatSound.DEFAULT);
+        values.addAll(SoundSet.ALL);
+        values.add(ChatSound.NONE);
+        return values;
+    }
+
+    /** The words of soundChoices: "Default (<the global set>)", each set's name, "No sound". */
+    static String[] soundWords(final Context context)
+    {
+        final List<String> values = soundChoices();
+        final String[] words = new String[values.size()];
+        for (int i = 0; i < words.length; i++)
+        {
+            final String value = values.get(i);
+            if (ChatSound.DEFAULT.equals(value))
+            {
+                words[i] = context.getString(R.string.air_chat_sound_default,
+                                             context.getString(AirSoundSetActivity.nameOf(SoundSet.chosen)));
+            }
+            else if (ChatSound.NONE.equals(value))
+            {
+                words[i] = context.getString(R.string.air_chat_sound_none);
+            }
+            else
+            {
+                words[i] = context.getString(AirSoundSetActivity.nameOf(value));
+            }
+        }
+        return words;
+    }
+
+    /**
+     * "Choose sound": Default, each set, No sound. Tapping a row picks it and plays its notification, as on the
+     * Sound set screen (rule 9); Vibrate only has no row here and shows none picked.
+     */
+    private static void pickSound(final Context context, final Chat chat, final Runnable changed)
+    {
+        final List<String> values = soundChoices();
+        final Ringtone[] playing = {null};
+        final AlertDialog dialog = new AlertDialog.Builder(context)
+                .setTitle(R.string.air_chat_sound_choose)
+                .setSingleChoiceItems(soundWords(context), values.indexOf(chat.chatSound), (d, which) -> {
+                    final String value = values.get(which);
+                    setSound(chat, value, changed);
+                    playing[0] = preview(context, playing[0], value);
+                })
+                .setPositiveButton(android.R.string.ok, null)
+                .create();
+        dialog.setOnDismissListener(d -> playing[0] = preview(context, playing[0], ChatSound.NONE));
+        AirUi.showDialog(context, dialog, false);
+    }
+
+    /** Stops the sound before and plays a choice's notification once; none for No sound. */
+    @Nullable
+    private static Ringtone preview(final Context context, @Nullable final Ringtone before, final String chatSound)
+    {
+        if (before != null)
+        {
+            try
+            {
+                before.stop();
+            }
+            catch (Exception ignored)
+            {
+                // Already done.
+            }
+        }
+        final Uri sound = ChatSound.NONE.equals(chatSound) ? null
+                                                           : HelperMsgNotification.app_sound_uri(context, chatSound);
+        if (sound == null)
+        {
+            return null;
+        }
+        try
+        {
+            final Ringtone ringtone = RingtoneManager.getRingtone(context, sound);
+            if (ringtone != null)
+            {
+                ringtone.setAudioAttributes(HelperMsgNotification.notification_sound_attributes());
+                ringtone.play();
+            }
+            return ringtone;
+        }
+        catch (Exception e)
+        {
+            return null;
+        }
     }
 
     /**
@@ -176,13 +305,22 @@ final class ChatMuteMenu
     }
 
     /**
-     * What the dossier's Notifications row says: "On", "Muted until <time>" or "Muted". The time is the clock time for
-     * today and a date with the time otherwise, in the person's locale.
+     * What the dossier's Notifications row says: "On", "Sound off", "Vibrate only", "Muted until <time>" or "Muted".
+     * The time is the clock time for today and a date with the time otherwise, in the person's locale.
      */
-    static String stateText(final Context context, final long mutedUntil, final long nowSec)
+    static String stateText(final Context context, final long mutedUntil, final String chatSound, final long nowSec)
     {
         if (!ChatMute.isMuted(mutedUntil, nowSec))
         {
+            final String sound = ChatSound.of(chatSound);
+            if (ChatSound.NONE.equals(sound))
+            {
+                return context.getString(R.string.air_mute_state_sound_off);
+            }
+            if (ChatSound.VIBRATE.equals(sound))
+            {
+                return context.getString(R.string.air_chat_sound_vibrate);
+            }
             return context.getString(R.string.air_mute_state_on);
         }
         if (ChatMute.isForever(mutedUntil))

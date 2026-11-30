@@ -211,6 +211,13 @@ final class KhandaqSounds
     static SoundPolicy.Sound messageArrived(final long sentAtMs, final boolean systemLine, final boolean chatOnScreen,
                                             final boolean systemNotification)
     {
+        return messageArrived(sentAtMs, systemLine, chatOnScreen, systemNotification, ChatSound.DEFAULT);
+    }
+
+    /** KHANDAQ (sounds v2, 30.11): with the chat's own sound (docs/SOUNDS.md, rule 10), "" for Default. */
+    static SoundPolicy.Sound messageArrived(final long sentAtMs, final boolean systemLine, final boolean chatOnScreen,
+                                            final boolean systemNotification, final String chatSound)
+    {
         final Context context = app;
         return arrived(new SoundPolicy.Facts()
                                .backlog(isBacklog(sentAtMs, AirBand.foregroundSinceMs(), System.currentTimeMillis()))
@@ -221,7 +228,8 @@ final class KhandaqSounds
                                .ringerQuiet((context != null) && ringerQuiet(context))
                                .chatSounds(ChatSoundPreference.on)
                                .systemNotification(systemNotification)
-                               .soundSet(SoundSet.chosen));
+                               .soundSet(SoundSet.chosen)
+                               .chatSound(chatSound));
     }
 
     /** Decides on the clock of the burst limit, keeps the time of a chat sound, and plays message_in. */

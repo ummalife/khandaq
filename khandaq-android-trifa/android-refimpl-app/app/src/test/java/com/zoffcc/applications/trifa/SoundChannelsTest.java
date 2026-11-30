@@ -32,6 +32,7 @@ import java.util.List;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
@@ -608,5 +609,153 @@ public class SoundChannelsTest
         assertEquals("khandaq_msg_drops_still_5", still);
         assertNull(nm.getNotificationChannel(HelperMsgNotification.CHANNEL_ID_MSG_SOUND));
         assertEquals(setSound("drops"), nm.getNotificationChannel(still).getSound());
+    }
+
+    // ---- version 2, rule 13: a chat's own channel (KHANDAQ, sounds v2, 30.11) ----
+
+    private static final String FRIEND = "AB0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCD";
+    private static final String GROUP = "cd0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcd";
+
+    private String post(final boolean sound, final boolean vibrate, final String chatKey, final String name,
+                        final String chatSound)
+    {
+        return HelperMsgNotification.message_channel_id(context, nm, sound, vibrate, chatKey, name, chatSound);
+    }
+
+    /** The chats' channels, by the serial number in them. */
+    private List<String> chatIds()
+    {
+        final List<String> ids = new ArrayList<>();
+        for (final NotificationChannel channel : nm.getNotificationChannels())
+        {
+            if (SoundChannels.parseChat(channel.getId()) != null)
+            {
+                ids.add(channel.getId());
+            }
+        }
+        ids.sort((a, b) -> Long.compare(SoundChannels.parseChat(a).serial, SoundChannels.parseChat(b).serial));
+        return ids;
+    }
+
+    @Test
+    public void a_chat_with_a_set_of_its_own_posts_on_its_own_channel_named_after_it()
+    {
+        makeChannels();
+        final String part = SoundChannels.chatPart(FRIEND);
+        assertTrue(part.matches("[0-9a-f]{8}"));
+        assertEquals(part, SoundChannels.chatPart(FRIEND.toLowerCase(java.util.Locale.ROOT)));
+        assertFalse(part.equals(SoundChannels.chatPart(GROUP)));
+
+        final String id = post(true, false, FRIEND, "Amina", "wood");
+        assertEquals("khandaq_chat_" + part + "_wood_still_1", id);
+        final NotificationChannel channel = nm.getNotificationChannel(id);
+        assertEquals("Amina", channel.getName().toString());
+        assertEquals(setSound("wood"), channel.getSound());
+        assertFalse(channel.shouldVibrate());
+        final SoundChannels.ChatMade made = SoundChannels.parseChat(id);
+        assertEquals(part, made.chat);
+        assertEquals("wood", made.set);
+        assertEquals(SoundPolicy.Variant.STILL, made.variant);
+        assertEquals(1L, made.serial);
+        assertNull(SoundChannels.parse(id));
+        assertNull(SoundChannels.parseChat("khandaq_msg_wood_still_1"));
+
+        // Found again, not made again, and renamed with the chat.
+        assertEquals(id, post(true, false, FRIEND, "Amina K.", "wood"));
+        assertEquals("Amina K.", nm.getNotificationChannel(id).getName().toString());
+        assertEquals(Arrays.asList(id), chatIds());
+        // Default posts on the global channel, here Drops of version 1; the store deletes the chat's own (below).
+        assertEquals(HelperMsgNotification.CHANNEL_ID_MSG_SOUND, post(true, false, FRIEND, "Amina", ""));
+        // With the sound switched off in the app the chat's set does not ring either.
+        assertEquals("khandaq_msg_silent_v2", post(false, false, FRIEND, "Amina", "wood"));
+    }
+
+    @Test
+    public void no_sound_and_vibrate_only_post_on_the_channels_that_exist_for_them()
+    {
+        makeChannels();
+        assertEquals("khandaq_msg_silent_v2", post(true, true, FRIEND, "A", "none"));
+        assertEquals("khandaq_msg_silent_v2", post(false, true, FRIEND, "A", "none"));
+        assertEquals("khandaq_msg_vibrate_v2", post(true, false, FRIEND, "A", "vibrate"));
+        assertEquals("khandaq_msg_vibrate_v2", post(false, false, FRIEND, "A", "vibrate"));
+        assertTrue(chatIds().isEmpty());
+        assertNull(nm.getNotificationChannel("khandaq_msg_silent_v2").getSound());
+        assertFalse(nm.getNotificationChannel("khandaq_msg_silent_v2").shouldVibrate());
+        assertNull(nm.getNotificationChannel("khandaq_msg_vibrate_v2").getSound());
+        assertTrue(nm.getNotificationChannel("khandaq_msg_vibrate_v2").shouldVibrate());
+    }
+
+    @Test
+    public void a_chat_s_channel_goes_when_its_set_or_variant_changes_when_it_goes_back_to_default_or_is_deleted()
+    {
+        makeChannels();
+        final String part = SoundChannels.chatPart(FRIEND);
+        final String wood = post(true, false, FRIEND, "A", "wood");
+        // Another set: a new id, and the old channel is gone for good.
+        final String paper = post(true, false, FRIEND, "A", "paper");
+        assertEquals("khandaq_chat_" + part + "_paper_still_2", paper);
+        assertNull(nm.getNotificationChannel(wood));
+        assertTrue(shadowOf(nm).isChannelDeleted(wood));
+        // The other variant: a new id again.
+        final String vibrating = post(true, true, FRIEND, "A", "paper");
+        assertEquals("khandaq_chat_" + part + "_paper_vibrate_3", vibrating);
+        assertNull(nm.getNotificationChannel(paper));
+        // Another chat's channel is its own and stays.
+        final String group = post(true, true, GROUP, "Family", "paper");
+        assertEquals("khandaq_chat_" + SoundChannels.chatPart(GROUP) + "_paper_vibrate_4", group);
+        assertEquals(Arrays.asList(vibrating, group), chatIds());
+
+        // The store: a set change keeps the new set's channels only.
+        SoundChannels.chatChanged(nm, FRIEND, "paper");
+        assertNotNull(nm.getNotificationChannel(vibrating));
+        SoundChannels.chatChanged(nm, FRIEND, "bubbles");
+        assertNull(nm.getNotificationChannel(vibrating));
+        // Back to Default, Vibrate only or No sound: none of its own.
+        post(true, true, FRIEND, "A", "bubbles");
+        SoundChannels.chatChanged(nm, FRIEND, "");
+        assertEquals(Arrays.asList(group), chatIds());
+        // Deleted, in either case of its key.
+        SoundChannels.chatChanged(nm, GROUP.toUpperCase(java.util.Locale.ROOT), null);
+        assertTrue(chatIds().isEmpty());
+        // No id came back.
+        assertEquals("khandaq_chat_" + part + "_wood_still_6", post(true, false, FRIEND, "A", "wood"));
+    }
+
+    @Test
+    public void a_chat_s_channel_is_made_as_the_global_channel_of_its_variant_stands_on_one_serial_sequence()
+    {
+        makeChannels();
+        final NotificationChannel global = nm.getNotificationChannel(
+                HelperMsgNotification.CHANNEL_ID_MSG_SOUND_AND_VIBRATE);
+        global.setImportance(NotificationManager.IMPORTANCE_LOW);
+        global.setLockscreenVisibility(android.app.Notification.VISIBILITY_SECRET);
+        global.setShowBadge(false);
+        global.setVibrationPattern(new long[]{0, 900});
+
+        final NotificationChannel bubbles = nm.getNotificationChannel(post(true, true, FRIEND, "A", "bubbles"));
+        assertEquals(setSound("bubbles"), bubbles.getSound());
+        assertEquals(NotificationManager.IMPORTANCE_LOW, bubbles.getImportance());
+        assertEquals(android.app.Notification.VISIBILITY_SECRET, bubbles.getLockscreenVisibility());
+        assertFalse(bubbles.canShowBadge());
+        assertTrue(bubbles.shouldVibrate());
+        assertArrayEquals(new long[]{0, 900}, bubbles.getVibrationPattern());
+        // The global channels go on from the chat's serial, and the next serial counts both.
+        SoundChannels.setChanged(context, nm, "wood", VIBRATE);
+        assertEquals(Arrays.asList("khandaq_msg_wood_vibrate_2", "khandaq_requests_wood_vibrate_3"), madeIds());
+        assertEquals(1, chatIds().size());
+        prefs.edit().remove(SoundChannels.KEY_SERIAL).commit();
+        assertEquals(4L, SoundChannels.nextSerial(context, nm));
+        // A set change of the app leaves a chat's own set as it is.
+        assertEquals(setSound("bubbles"), nm.getNotificationChannel(chatIds().get(0)).getSound());
+    }
+
+    @Test
+    public void the_app_plays_a_chat_s_own_set_itself_and_nothing_for_no_sound_or_vibrate_only()
+    {
+        makeChannels();
+        assertEquals(setSound("paper"), HelperMsgNotification.app_sound_uri(context, "paper"));
+        assertEquals(HelperMsgNotification.app_sound_uri(context), HelperMsgNotification.app_sound_uri(context, ""));
+        assertEquals(HelperMsgNotification.app_sound_uri(context),
+                     HelperMsgNotification.app_sound_uri(context, "drums"));
     }
 }

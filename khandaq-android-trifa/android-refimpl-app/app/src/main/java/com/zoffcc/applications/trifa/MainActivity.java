@@ -355,7 +355,7 @@ public class MainActivity extends AppCompatActivity
     final static boolean NDK_STDOUT_LOGGING = false; // set "false" for release builds
     final static boolean DEBUG_BATTERY_OPTIMIZATION_LOGGING = false;  // set "false" for release builds
     final static boolean INSANE_TRACE_LOGGING = false; // set "false" for release builds
-    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10249; // increase for database schema changes
+    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10250; // increase for database schema changes
     final static boolean DB_ENCRYPT = true; // set "true" always!
     final static boolean VFS_ENCRYPT = true; // set "true" always!
     final static boolean AEC_DEBUG_DUMP = false; // set "false" for release builds
@@ -2895,6 +2895,13 @@ public class MainActivity extends AppCompatActivity
             run_multi_sql("UPDATE FriendList SET muted_until = 2147483647 WHERE notification_silent IN (1, 'true')");
             run_multi_sql("UPDATE GroupDB SET muted_until = 2147483647 WHERE notification_silent IN (1, 'true')");
             run_multi_sql("UPDATE ConferenceDB SET muted_until = 2147483647 WHERE notification_silent IN (1, 'true')");
+        }
+        // KHANDAQ (sounds v2, 30.11): a chat's own sound (docs/SOUNDS.md, rule 10), on this device only: "" Default,
+        // a set id, "none" No sound or "vibrate" Vibrate only.
+        if (new_version == 10250) {
+            run_multi_sql("ALTER TABLE FriendList ADD COLUMN chat_sound TEXT NOT NULL DEFAULT ''");
+            run_multi_sql("ALTER TABLE GroupDB ADD COLUMN chat_sound TEXT NOT NULL DEFAULT ''");
+            run_multi_sql("ALTER TABLE ConferenceDB ADD COLUMN chat_sound TEXT NOT NULL DEFAULT ''");
         }
     }
 
@@ -9096,7 +9103,7 @@ public class MainActivity extends AppCompatActivity
         }
         else if (sound_on_screen)
         {
-            KhandaqSounds.messageArrived(0L, false, true, false);
+            KhandaqSounds.messageArrived(0L, false, true, false, ChatMuteStore.readSound(m.conference_identifier));
         }
     }
 

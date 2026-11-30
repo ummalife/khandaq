@@ -89,6 +89,8 @@ final class SoundPolicy
         /** KHANDAQ (sounds v2, 30.11): the chat's muted_until (rule 11) and the clock it is read with, in seconds. */
         long mutedUntil;
         long nowSec;
+        /** KHANDAQ (sounds v2, 30.11): the chat's own sound (rule 10): "", a set id, "none" or "vibrate". */
+        String chatSound = ChatSound.DEFAULT;
         /** KHANDAQ (sounds v2, 30.11): the message mentions us, and the chat is Khandaq Community. */
         boolean mentionsUs;
         boolean community;
@@ -157,6 +159,12 @@ final class SoundPolicy
         Facts nowSec(final long value)
         {
             nowSec = value;
+            return this;
+        }
+
+        Facts chatSound(final String value)
+        {
+            chatSound = ChatSound.of(value);
             return this;
         }
 
@@ -275,7 +283,20 @@ final class SoundPolicy
         final Sound sound = decide(event, f);
         // Rule 11: a chat muted now shows nothing and neither sounds nor vibrates.
         final boolean held = (event == Event.MESSAGE_ARRIVED) && f.heldBack();
-        return new Decision(!held, sound, file(sound, f.soundSet), f.vibrate && !held);
+        if (event != Event.MESSAGE_ARRIVED)
+        {
+            return new Decision(true, sound, file(sound, f.soundSet), f.vibrate);
+        }
+        // Rule 10: a set of the chat's own gives its notification only; No sound and Vibrate only give no file.
+        // Rule 12: Vibrate only vibrates whatever the global row says, No sound never does.
+        final String file = ChatSound.soundOff(f.chatSound) ? null
+                                                            : file(sound, (sound == Sound.NOTIFICATION)
+                                                                          ? ChatSound.notificationSet(f.chatSound,
+                                                                                                      f.soundSet)
+                                                                          : f.soundSet);
+        final boolean vibrates = !held && (ChatSound.VIBRATE.equals(f.chatSound)
+                                           || (f.vibrate && !ChatSound.NONE.equals(f.chatSound)));
+        return new Decision(!held, sound, file, vibrates);
     }
 
     static Sound decide(final Event event, final Facts f)
@@ -310,6 +331,12 @@ final class SoundPolicy
         {
             return Sound.NONE;
         }
+        // Rule 10: No sound, the same as "Turn off sound": the chat's notifications come without sound or vibration
+        // and message_in does not play in it. Like a mute, it does not move the burst clock.
+        if (ChatSound.NONE.equals(f.chatSound))
+        {
+            return Sound.NONE;
+        }
         // Rule 6: no chat sound in a call. Rule 4: one chat sound per BURST_MS, so a burst plays once.
         if (f.inCall || withinBurst(f.lastChatSoundMs, f.nowMs))
         {
@@ -319,7 +346,9 @@ final class SoundPolicy
         {
             // Rule 1: message_in, for a message that arrives as new, with "Sounds in chat" on; rule 6: the ringer
             // normal and Do Not Disturb off.
-            return (!f.backlog && f.chatSounds && !f.ringerQuiet) ? Sound.MESSAGE_IN : Sound.NONE;
+            // Rules 10 and 12: no message_in in a chat whose sound is off, Vibrate only included.
+            return (!f.backlog && f.chatSounds && !f.ringerQuiet && !ChatSound.soundOff(f.chatSound))
+                   ? Sound.MESSAGE_IN : Sound.NONE;
         }
         // Rule 3: the notification, instead of message_in. A system notification sounds with its channel, and Do Not
         // Disturb, the ringer and the phone's settings of the app are the system's to apply. It also tells what

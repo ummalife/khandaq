@@ -44,6 +44,7 @@
 #include "src/model/air/airsystemrow.h"
 #include "src/model/air/airvideoframe.h"
 #include "src/model/friend.h"
+#include "src/model/names/namerules.h"
 #include "src/model/sessionchatlog.h"
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
@@ -998,10 +999,12 @@ void TestAirEntryLayout::theListNamesWhoWroteLastInAGroupAndAPhotoByItsKind()
         AirStrings::groupRowWords(AirStrings::messageWords(QStringLiteral("Chapter four next")),
                                   unknownKey, unknownKey),
         2000, 1);
-    QCOMPARE(photo.preview, QStringLiteral("Bilal Rahman: Photo"));
+    // KHANDAQ (names, 30.11.2026): the name isolated before the words (NAMES.md §6.2).
+    QCOMPARE(photo.preview, Names::isolate(QStringLiteral("Bilal Rahman")) + QStringLiteral(": Photo"));
     QCOMPARE(video.preview, QStringLiteral("Video"));
     QCOMPARE(ours.preview, QStringLiteral("The tent is in the car"));
-    QCOMPARE(unnamed.preview, QStringLiteral("Member #F3A5B7: Chapter four next"));
+    QCOMPARE(unnamed.preview,
+             Names::isolate(QStringLiteral("Member #F3A5B7")) + QStringLiteral(": Chapter four next"));
 
     const QString folder = qEnvironmentVariable("KHANDAQ_TRANSCRIPT_SHOTS");
     if (folder.isEmpty()) {
@@ -1075,7 +1078,8 @@ void TestAirEntryLayout::anEntryWhoseAuthorNothingProvedNamesNobody()
     QVERIFY(log.at(relayedIdx).isAuthorUnconfirmed());
     const QString words = AirStrings::messageWords(relayed.content);
     QCOMPARE(AirSource::rowWords(log.at(relayedIdx), true, words),
-             QStringLiteral("Author not confirmed: I bring the water"));
+             Names::isolate(QStringLiteral("Author not confirmed"))
+                 + QStringLiteral(": I bring the water"));
 
     ChatWidget transcript(log, *core, *documents, *smileys, *settings, style, messages, nullptr,
                           ChatWidget::Kind::Group);
@@ -1141,7 +1145,7 @@ void TestAirEntryLayout::anEntryWhoseAuthorNothingProvedNamesNobody()
     // The run is laid out again once the line that changed is.
     QTRY_COMPARE_WITH_TIMEOUT(labelsWith(bilalName).size(), size_t{1}, 5000);
     QCOMPARE(AirSource::rowWords(log.at(relayedIdx), true, words),
-             QStringLiteral("Bilal Rahman: I bring the water"));
+             Names::isolate(QStringLiteral("Bilal Rahman")) + QStringLiteral(": I bring the water"));
     QCOMPARE(log.confirmAuthor(bilal, relayed.wireId, relayed.content), 0);
 }
 
@@ -1218,10 +1222,11 @@ void TestAirEntryLayout::anEntryShownTakesTheNameItsAuthorHasNow()
     QCOMPARE(labelsWith(nobody).size(), size_t{1});
     QCOMPARE(AirSource::rowWords(log.at(ChatLogIdx{1}), true,
                                  AirStrings::messageWords(second.content)),
-             QStringLiteral("Bilal Rahman: And the bread?"));
+             Names::isolate(QStringLiteral("Bilal Rahman")) + QStringLiteral(": And the bread?"));
     QCOMPARE(AirSource::rowWords(log.at(ChatLogIdx{2}), true,
                                  AirStrings::messageWords(relayed.content)),
-             QStringLiteral("Author not confirmed: I bring the water"));
+             Names::isolate(QStringLiteral("Author not confirmed"))
+                 + QStringLiteral(": I bring the water"));
 }
 
 /**

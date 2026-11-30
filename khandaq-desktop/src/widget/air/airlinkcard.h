@@ -49,12 +49,13 @@ public:
     struct Lookup
     {
         std::function<QString()> ownPublicKey;
+        /** The name we saved; the card shows it as the others see it. */
         std::function<QString()> ownName;
         /** Blocked, Friend, RequestSent, RequestReceived or None, the first that holds. */
         std::function<Links::Relation(const QString& publicKey)> personRelation;
         /** Member or None. */
         std::function<Links::Relation(const QString& groupKey)> groupRelation;
-        /** The name the list shows for a contact or a group, or empty. */
+        /** The name the list shows for a contact or a group (cleaned), or empty for none. */
         std::function<QString(const QString& key)> localName;
     };
 

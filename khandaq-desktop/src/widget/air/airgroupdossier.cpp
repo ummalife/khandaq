@@ -23,6 +23,7 @@
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/air/airyou.h"
+#include "src/model/names/namerules.h"
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/airgroupviews.h"
 #include "src/widget/air/airnewcontact.h"
@@ -273,7 +274,7 @@ AirGroupDossier::AirGroupDossier(QWidget* parent)
         if (info.privacy != Air::GroupPrivacy::Open) {
             return;
         }
-        showAirQr(this, AirStrings::text(Text::GroupQrHeading).arg(info.name),
+        showAirQr(this, AirStrings::text(Text::GroupQrHeading).arg(Names::isolate(info.name)),
                   QStringLiteral("khandaq:group:") + info.groupKey,
                   AirStrings::text(Text::GroupQrSubtitle));
     });
@@ -320,7 +321,7 @@ AirGroupDossier::AirGroupDossier(QWidget* parent)
     connect(leaveButton, &AirButton::clicked, this, [this] {
         // The key lets nobody back into a group by invitation only.
         const bool open = info.privacy == Air::GroupPrivacy::Open;
-        AirDialog::confirm(this, AirStrings::text(Text::GroupLeaveTitle).arg(info.name),
+        AirDialog::confirm(this, AirStrings::text(Text::GroupLeaveTitle).arg(Names::isolate(info.name)),
                            AirStrings::text(open ? Text::GroupLeaveMessage
                                                  : Text::GroupLeavePrivateMessage),
                            AirStrings::text(Text::GroupLeaveVerb), AirDialog::Verb::Danger, [this] {
@@ -996,8 +997,8 @@ void AirPrivateThread::aboutToFold()
 
 void AirPrivateThread::retranslate()
 {
-    titleLabel->setText(AirStrings::text(Text::PrivateTitle).arg(name));
-    noteLabel->setText(AirStrings::text(Text::PrivateNote).arg(name));
+    titleLabel->setText(AirStrings::text(Text::PrivateTitle).arg(Names::isolate(name)));
+    noteLabel->setText(AirStrings::text(Text::PrivateNote).arg(Names::isolate(name)));
     emptyLabel->setText(AirStrings::text(Text::PrivateEmpty));
     field->setPlaceholder(AirStrings::text(Text::GroupWritePrivately));
     field->edit()->setAccessibleName(AirStrings::text(Text::GroupWritePrivately));

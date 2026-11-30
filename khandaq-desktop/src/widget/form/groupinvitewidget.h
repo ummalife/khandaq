@@ -29,13 +29,14 @@ class QHBoxLayout;
 class QPushButton;
 class Settings;
 class Core;
+class FriendList;
 
 class GroupInviteWidget : public QWidget
 {
     Q_OBJECT
 public:
     GroupInviteWidget(QWidget* parent, const GroupInvite& invite, Settings& settings,
-        Core& core);
+        Core& core, FriendList& friendList);
     void retranslateUi();
     const GroupInvite getInviteInfo() const;
 
@@ -51,4 +52,5 @@ private:
     GroupInvite inviteInfo;
     Settings& settings;
     Core& core;
+    FriendList& friendList;
 };

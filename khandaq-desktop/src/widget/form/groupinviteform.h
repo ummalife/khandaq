@@ -32,6 +32,7 @@ class QPushButton;
 class QScrollArea;
 class Settings;
 class Core;
+class FriendList;
 
 namespace Ui {
 class MainWindow;
@@ -41,7 +42,7 @@ class GroupInviteForm : public QWidget
 {
     Q_OBJECT
 public:
-    GroupInviteForm(Settings& settings, Core& core);
+    GroupInviteForm(Settings& settings, Core& core, FriendList& friendList);
     ~GroupInviteForm();
 
     void show(ContentLayout* contentLayout);
@@ -80,4 +81,5 @@ private:
     QScrollArea* scroll;
     Settings& settings;
     Core& core;
+    FriendList& friendList;
 };

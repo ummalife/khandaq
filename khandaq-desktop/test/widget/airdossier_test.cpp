@@ -18,6 +18,7 @@
 */
 
 #include "src/widget/air/airdossier.h"
+#include "src/model/names/namerules.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airwidgets.h"
 
@@ -39,7 +40,7 @@ namespace {
 AirButton* fileButton(const AirDossier& dossier, const QString& name)
 {
     for (AirButton* const button : dossier.findChildren<AirButton*>()) {
-        if (button->text().startsWith(name + QLatin1String(" ("))) {
+        if (button->text().startsWith(Names::isolate(name) + QLatin1String(" ("))) {
             return button;
         }
     }

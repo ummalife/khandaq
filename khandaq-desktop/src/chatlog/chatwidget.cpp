@@ -1406,19 +1406,6 @@ void ChatWidget::setTypingNotificationVisible(bool visible)
     }
 }
 
-void ChatWidget::setTypingNotificationName(const QString& displayName)
-{
-    if (!typingNotification.get()) {
-        setTypingNotification();
-    }
-
-    Text* text = static_cast<Text*>(typingNotification->getContent(1));
-    QString typingDiv = "<div class=typing>%1</div>";
-    text->setText(typingDiv.arg(tr("%1 is typing").arg(displayName)));
-
-    updateTypingNotification();
-}
-
 void ChatWidget::scrollToLine(ChatLine::Ptr line)
 {
     if (!line.get())
@@ -2476,9 +2463,9 @@ ChatMessage::AirLook ChatWidget::lookOf(ChatLogIdx idx, const ChatLogItem& item)
         entry = chatLog.privateEntry(idx);
         if (!entry.isNull()) {
             look.privateNote = entry.ours ? AirStrings::text(AirStrings::Text::PrivateNoteTo)
-                                                .arg(Names::keptName(entry.peerName,
-                                                                     entry.peerKey,
-                                                                     Names::Role::Member))
+                                                .arg(Names::isolate(Names::keptName(
+                                                    entry.peerName, entry.peerKey,
+                                                    Names::Role::Member)))
                                           : AirStrings::text(AirStrings::Text::PrivateNoteToYou);
         }
         look.mentionsYou = !groupSelfKey.isEmpty()

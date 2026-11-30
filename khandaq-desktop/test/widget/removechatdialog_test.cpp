@@ -21,6 +21,7 @@
 #include "src/friendlist.h"
 #include "src/model/friend.h"
 #include "src/model/group.h"
+#include "src/model/names/namerules.h"
 #include "src/widget/air/airstrings.h"
 
 #include "mock/mockcoreidhandler.h"
@@ -71,8 +72,9 @@ void TestRemoveChatDialog::aGroupIsLeftNotRemovedFromTheContacts()
 
     QCOMPARE(dialog.windowTitle(), AirStrings::text(Text::GroupLeave));
     const QString asked = question(dialog);
+    const QString shownGroup = Names::isolate(QStringLiteral("QA <receipts>")).toHtmlEscaped();
     QVERIFY(asked.contains(AirStrings::text(Text::GroupLeaveTitle)
-                               .arg(QStringLiteral("<b>QA &lt;receipts&gt;</b>"))));
+                               .arg(QStringLiteral("<b>") + shownGroup + QStringLiteral("</b>"))));
     QVERIFY(asked.contains(AirStrings::text(Text::GroupLeaveMessage)));
     QVERIFY(!asked.contains(QStringLiteral("contacts")));
     QCOMPARE(acceptText(dialog), AirStrings::text(Text::GroupLeaveVerb));
@@ -89,7 +91,8 @@ void TestRemoveChatDialog::aFriendIsRemovedFromTheContacts()
 
     QCOMPARE(dialog.windowTitle(), QStringLiteral("Remove friend"));
     const QString asked = question(dialog);
-    QVERIFY(asked.contains(QStringLiteral("remove <b>friendName</b>")));
+    const QString shownName = Names::isolate(QStringLiteral("friendName"));
+    QVERIFY(asked.contains(QStringLiteral("remove <b>") + shownName + QStringLiteral("</b>")));
     QVERIFY(asked.contains(QStringLiteral("from your contacts list?")));
     QCOMPARE(acceptText(dialog), QStringLiteral("Remove"));
     const auto* history = dialog.findChild<QCheckBox*>(QStringLiteral("removeHistory"));

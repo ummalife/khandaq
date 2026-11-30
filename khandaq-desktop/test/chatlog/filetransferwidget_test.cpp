@@ -55,6 +55,7 @@
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
+#include <QTextDocument>
 #include <QThread>
 #include <QThreadPool>
 #include <QtTest/QtTest>
@@ -237,6 +238,8 @@ private slots:
     void aVoiceNoteThatWaitsOffersListenAndNoAccept();
     void anAlbumDrawsEachItemAsACellOfItsGrid();
     void anAudioFileThatIsHerePlaysUnderItsLine();
+    void anAlbumCellNamesItsFileAsText();
+    void aFileKeptUncleanedShowsItsNameCleaned();
 
 private:
     /**
@@ -618,6 +621,95 @@ void TestFileTransferWidget::anAudioFileThatIsHerePlaysUnderItsLine()
     AirVoiceNote* const otherPlayer = otherCard ? otherCard->findChild<AirVoiceNote*>() : nullptr;
     QVERIFY(otherPlayer);
     QCOMPARE(otherPlayer->isVisibleTo(otherCard), AirVoiceDecoder::canReadAudioFile(song));
+}
+
+/**
+ * @brief KHANDAQ (names, 01.12.2026): the square of an item of an album names its file as text, as
+ * the line of a file does: a name that looks like markup loads no image and shows as it is
+ * (NAMES.md §6.1).
+ */
+void TestFileTransferWidget::anAlbumCellNamesItsFileAsText()
+{
+    Air::Album::Tag shape;
+    shape.albumId = QByteArray(Air::Album::albumIdBytes, '\x31');
+    shape.count = 2;
+    const QString markup = QStringLiteral("<img src=x.png><b>sea.jpg");
+    QVector<AirAlbumGrid::Cell> cells(2);
+    for (const int index : {0, 1}) {
+        Air::Album::Tag tag = shape;
+        tag.index = index;
+        ToxFile file(static_cast<uint32_t>(20 + index), 0,
+                     index == 0 ? markup : QStringLiteral("dunes.jpg"), QString(), 64000,
+                     ToxFile::RECEIVING);
+        file.resumeFileId = Air::Album::makeTag(tag);
+        cells[index].here = true;
+        cells[index].file = file;
+    }
+    auto* const grid = new AirAlbumGrid(*core->getCoreFile(), *settings, style, messages);
+    grid->setConversation(false, QStringLiteral("Amina"), true);
+    grid->setAlbum(cells, QString());
+    const ChatMessage::Ptr line =
+        ChatMessage::createAlbumMessage(amina(), grid, fiveOClock, Air::EntryMarks{}, QString(),
+                                        *documents, *smileys, *settings, style);
+    for (int column = 0; column < line->getColumnCount(); ++column) {
+        line->getContent(column)->visibilityChanged(true);
+    }
+    line->layout(560, QPointF(0, 0));
+    QCoreApplication::processEvents();
+
+    QStringList tips;
+    for (const QWidget* const part : grid->findChildren<QWidget*>()) {
+        if (!part->toolTip().isEmpty()) {
+            tips.append(part->toolTip());
+        }
+    }
+    bool named = false;
+    for (const QString& tip : tips) {
+        QVERIFY2(!tip.contains(QStringLiteral("<img")) && !tip.contains(QStringLiteral("<b>")),
+                 qPrintable(tip));
+        named = named || tip.contains(QStringLiteral("&lt;img src=x.png&gt;&lt;b&gt;sea.jpg"));
+    }
+    QVERIFY2(named, qPrintable(tips.join(QLatin1Char('|'))));
+}
+
+/**
+ * @brief KHANDAQ (names, 01.12.2026): an entry names its file display-safe however the name was
+ * kept, as an entry of history from before the rules keeps it: a right-to-left override in it
+ * turns nothing around, in the line of a file or in the player of an audio file (NAMES.md §8).
+ */
+void TestFileTransferWidget::aFileKeptUncleanedShowsItsNameCleaned()
+{
+    const QChar rightToLeft(0x202E);
+    ToxFile invoice(8, 0, QStringLiteral("invoice") + rightToLeft + QStringLiteral("fdp.exe"),
+                    QString(), 4000, ToxFile::RECEIVING);
+    const ChatMessage::Ptr invoiceLine = entryOf(invoice);
+    FileTransferWidget* const invoiceCard = cardOf(*invoiceLine);
+    QVERIFY(invoiceCard);
+    QVERIFY2(invoiceCard->accessibleName().startsWith(QStringLiteral("invoicefdp.exe, ")),
+             qPrintable(invoiceCard->accessibleName()));
+
+    if (!AirVoiceEncoder::canEncode()
+        || !AirVoiceDecoder::canReadAudioFile(QStringLiteral("a.m4a"))) {
+        QSKIP("This FFmpeg cannot write or read an M4A file");
+    }
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("Lecture.m4a"));
+    std::vector<int16_t> silence(48000 * 2);
+    QVERIFY(AirVoiceEncoder::encode(silence, 48000, path));
+    ToxFile lecture(9, 0, QStringLiteral("Lec") + rightToLeft + QStringLiteral("ture.m4a"), path,
+                    static_cast<uint64_t>(QFileInfo(path).size()), ToxFile::RECEIVING);
+    lecture.status = ToxFile::FINISHED;
+    const ChatMessage::Ptr line = entryOf(lecture);
+    FileTransferWidget* const card = cardOf(*line);
+    AirVoiceNote* const player = card ? card->findChild<AirVoiceNote*>() : nullptr;
+    if (!card || !player) {
+        QFAIL("The audio file has no entry with a player");
+    }
+    QVERIFY(player->isVisibleTo(card));
+    QVERIFY2(player->spokenText().startsWith(QStringLiteral("Lecture.m4a, ")),
+             qPrintable(player->spokenText()));
+    QVERIFY(!card->accessibleName().contains(rightToLeft));
 }
 
 int main(int argc, char* argv[])

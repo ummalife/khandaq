@@ -1615,7 +1615,7 @@ QString presenceText(const Air::Reach& reach, const QString& sinceTime, bool isT
     if (!groupName.isEmpty()
         && (reach.kind == Kind::Away || reach.kind == Kind::Pending
             || reach.kind == Kind::Connecting)) {
-        return text(Text::PresenceInGroup).arg(groupName);
+        return text(Text::PresenceInGroup).arg(Names::isolate(groupName));
     }
     switch (reach.kind) {
     case Kind::Direct:
@@ -1669,11 +1669,11 @@ QString composeHintText(const Air::ComposeHint& hint, const QString& name)
     case Air::ComposeHint::Kind::Saved:
         return text(Text::ComposeHintSaved);
     case Air::ComposeHint::Kind::Live:
-        return text(Text::ComposeHintLive).arg(name);
+        return text(Text::ComposeHintLive).arg(Names::isolate(name));
     case Air::ComposeHint::Kind::Wait:
-        return text(Text::ComposeHintWait).arg(name);
+        return text(Text::ComposeHintWait).arg(Names::isolate(name));
     case Air::ComposeHint::Kind::WaitLink:
-        return text(Text::ComposeHintWaitLink).arg(name);
+        return text(Text::ComposeHintWaitLink).arg(Names::isolate(name));
     case Air::ComposeHint::Kind::SelfConnecting:
         return text(Text::ComposeHintSelfConnecting);
     case Air::ComposeHint::Kind::SelfOffline:
@@ -1765,14 +1765,15 @@ QString shownQuote(const QString& words)
 QString fileWords(const QString& fileName)
 {
     const QString kind = fileKindWords(fileName);
-    return kind.isEmpty() ? text(Text::FileMessage).arg(fileName) : kind;
+    return kind.isEmpty() ? text(Text::FileMessage).arg(Names::isolate(fileName)) : kind;
 }
 
 QString groupRowWords(const QString& words, const QString& authorName, const QString& authorKey)
 {
     const QString name = Names::keptName(authorName, authorKey, Names::Role::Member);
-    // Joined as the notification and the band of a group join them (Widget::showGroupBand).
-    return name.isEmpty() ? words : name + QStringLiteral(": ") + words;
+    // Joined as the notification and the band of a group join them (Widget::showGroupBand), the
+    // name isolated: an RLO in it turned the words after it around (NAMES.md §6.2).
+    return name.isEmpty() ? words : Names::isolate(name) + QStringLiteral(": ") + words;
 }
 
 QString fileKindWords(const QString& fileName)
@@ -2120,13 +2121,13 @@ QString memberActionTitle(Air::MemberAction action, const QString& name)
 {
     switch (action) {
     case Air::MemberAction::MakeModerator:
-        return text(Text::GroupMakeModeratorTitle).arg(name);
+        return text(Text::GroupMakeModeratorTitle).arg(Names::isolate(name));
     case Air::MemberAction::MakeMember:
-        return text(Text::GroupMakeMemberTitle).arg(name);
+        return text(Text::GroupMakeMemberTitle).arg(Names::isolate(name));
     case Air::MemberAction::MakeObserver:
-        return text(Text::GroupMakeObserverTitle).arg(name);
+        return text(Text::GroupMakeObserverTitle).arg(Names::isolate(name));
     case Air::MemberAction::Remove:
-        return text(Text::GroupRemoveTitle).arg(name);
+        return text(Text::GroupRemoveTitle).arg(Names::isolate(name));
     }
     return QString();
 }
@@ -2150,13 +2151,13 @@ QString memberActionDone(Air::MemberAction action, const QString& name)
 {
     switch (action) {
     case Air::MemberAction::MakeModerator:
-        return text(Text::GroupNowModerator).arg(name);
+        return text(Text::GroupNowModerator).arg(Names::isolate(name));
     case Air::MemberAction::MakeMember:
-        return text(Text::GroupNowMember).arg(name);
+        return text(Text::GroupNowMember).arg(Names::isolate(name));
     case Air::MemberAction::MakeObserver:
-        return text(Text::GroupNowObserver).arg(name);
+        return text(Text::GroupNowObserver).arg(Names::isolate(name));
     case Air::MemberAction::Remove:
-        return text(Text::GroupRemoved).arg(name);
+        return text(Text::GroupRemoved).arg(Names::isolate(name));
     }
     return QString();
 }
@@ -2209,7 +2210,7 @@ QString fileNoteText(const Air::FileEntryState& state, const QString& person, co
     case Air::FileNote::PausedThere:
         return text(Text::FilePausedThere);
     case Air::FileNote::WaitsAccept:
-        return text(Text::FileWaitsAccept).arg(person);
+        return text(Text::FileWaitsAccept).arg(Names::isolate(person));
     case Air::FileNote::WaitsMembers:
         return text(Text::FileWaitsMembers);
     case Air::FileNote::DownloadStopped:

@@ -26,6 +26,7 @@
 #include "src/model/air/airpreferences.h"
 #include "src/model/air/airvideoframe.h"
 #include "src/model/air/airvoicedecoder.h"
+#include "src/model/names/namerules.h"
 #include "src/persistence/settings.h"
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/airmediaparts.h"
@@ -61,6 +62,7 @@
 #include <QPointer>
 #include <QStandardPaths>
 #include <QStyle>
+#include <QTextDocument>
 #include <QTimer>
 #include <QUrl>
 #include <QVBoxLayout>
@@ -133,6 +135,15 @@ enum class Shows
 bool playsHere(const ToxFile& file)
 {
     return !Air::isVoiceNote(file.fileName) && AirVoiceDecoder::canReadAudioFile(file.fileName);
+}
+
+/**
+ * KHANDAQ (names, 01.12.2026): the name of a file as its entry shows and says it (NAMES.md §8):
+ * display-safe however it was kept, as an entry of history from before the rules may keep it.
+ */
+QString shownFileName(const ToxFile& file)
+{
+    return Names::sanitizeDisplayText(file.fileName);
 }
 
 Shows showsOf(const ToxFile& file)
@@ -939,10 +950,11 @@ void FileTransferWidget::refresh()
                                                        devicePixelRatioF()));
         preview->show();
         const QString named =
-            AirStrings::text(Text::FileNameAndSize).arg(fileInfo.fileName, sizeText());
+            AirStrings::text(Text::FileNameAndSize).arg(shownFileName(fileInfo), sizeText());
         const QString spoken =
             words.isEmpty() ? named : AirStrings::text(Text::FileNameAndSize).arg(named, words);
-        preview->setToolTip(spoken);
+        // KHANDAQ (names, 01.12.2026): as text: a file name may look like markup (NAMES.md §6.1).
+        preview->setToolTip(Qt::convertFromPlainText(spoken, Qt::WhiteSpaceNormal));
         setAccessibleName(spoken);
         return;
     }
@@ -952,7 +964,7 @@ void FileTransferWidget::refresh()
     const bool audioFile = !now.voiceNote && now.here && playsHere(fileInfo);
     voice->setVisible(now.voiceNote || audioFile);
     if (audioFile) {
-        voice->setTitle(fileInfo.fileName);
+        voice->setTitle(shownFileName(fileInfo));
         voice->setNote(fileInfo.filePath, diskPath == fileInfo.filePath ? voiceLengthMs : -1, true,
                        sizeText());
     }
@@ -978,7 +990,7 @@ void FileTransferWidget::refresh()
     // Under a picture or a voice note the line is the transfer alone.
     const bool showsHead = !now.voiceNote && preview->isHidden();
     head->setVisible(showsHead);
-    name->setText(now.voiceNote ? AirStrings::text(Text::VoiceNote) : fileInfo.fileName);
+    name->setText(now.voiceNote ? AirStrings::text(Text::VoiceNote) : shownFileName(fileInfo));
     size->setText(sizeText());
 
     bar->setVisible(state.progress >= 0);
@@ -992,9 +1004,9 @@ void FileTransferWidget::refresh()
     setActions(state.actions);
 
     // What a screen reader says for the entry: the name and the size, then the state.
-    QString spoken =
-        now.voiceNote ? voice->spokenText()
-                      : AirStrings::text(Text::FileNameAndSize).arg(fileInfo.fileName, sizeText());
+    QString spoken = now.voiceNote ? voice->spokenText()
+                                   : AirStrings::text(Text::FileNameAndSize)
+                                         .arg(shownFileName(fileInfo), sizeText());
     if (!words.isEmpty()) {
         spoken = AirStrings::text(Text::FileNameAndSize).arg(spoken, words);
     }
@@ -1171,12 +1183,13 @@ void FileTransferWidget::sendAgain()
     const QFileInfo info(fileInfo.filePath);
     if (!info.isFile() || info.size() <= 0) {
         AirDialog::notice(this, AirStrings::text(Text::FileNotSentTitle),
-                          AirStrings::text(Text::FileUnreadable).arg(fileInfo.fileName));
+                          AirStrings::text(Text::FileUnreadable)
+                              .arg(Names::isolate(fileInfo.fileName)));
         return;
     }
     if (!personOnline) {
         AirDialog::notice(this, AirStrings::text(Text::FileNotSentTitle),
-                          AirStrings::text(Text::FileOffline).arg(personName));
+                          AirStrings::text(Text::FileOffline).arg(Names::isolate(personName)));
         return;
     }
     resent = true;
@@ -1592,8 +1605,11 @@ OutgoingAlbum::Tile OutgoingAlbum::makeTile(const QString& path)
     tile.box = new QWidget(strip);
     tile.box->setFixedSize(tileSide, tileSide);
     tile.box->setCursor(Qt::OpenHandCursor);
-    tile.box->setToolTip(QFileInfo(path).fileName() + QLatin1Char('\n')
-                         + AirStrings::text(Text::AlbumMoveItem));
+    // KHANDAQ (names, 01.12.2026): as text: the name of a file kept from another may look like
+    // markup (NAMES.md §6.1).
+    tile.box->setToolTip(Qt::convertFromPlainText(
+        QFileInfo(path).fileName() + QLatin1Char('\n') + AirStrings::text(Text::AlbumMoveItem),
+        Qt::WhiteSpaceNormal));
     tile.box->installEventFilter(this);
     tile.picture = new Preview(tile.box);
     tile.picture->setGeometry(0, 0, tileSide, tileSide);

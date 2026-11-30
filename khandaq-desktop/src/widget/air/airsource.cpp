@@ -605,9 +605,9 @@ QVector<Air::Request> AirSource::requests() const
                                                     Names::keptName(waiting.memberName,
                                                                     waiting.memberKey,
                                                                     Names::Role::Member),
-                                                    waiting.groupName.trimmed().isEmpty()
+                                                    Names::sanitizeDisplayText(waiting.groupName).isEmpty()
                                                         ? Air::groupedKey(waiting.groupKey)
-                                                        : waiting.groupName,
+                                                        : Names::sanitizeDisplayText(waiting.groupName),
                                                     time, waiting.date)
                          : Air::Request::make(waiting.publicKey, waiting.message, time,
                                               waiting.date));
@@ -621,7 +621,8 @@ QVector<Air::Request> AirSource::requests() const
         const QString name =
             inviter ? inviter->getDisplayedName() : Air::groupedKey(invite.inviterKey);
         const bool online = inviter && reachOf(*inviter).isLive();
-        cards.append(Air::Request::invitation(invite.id, invite.inviterKey, invite.groupName, name,
+        cards.append(Air::Request::invitation(invite.id, invite.inviterKey,
+                                              Names::sanitizeDisplayText(invite.groupName), name,
                                               online,
                                               timeText(QDateTime::fromMSecsSinceEpoch(invite.date)),
                                               invite.date));

@@ -72,6 +72,11 @@ QVector<NotificationData>& TrayNotify::shown()
 }
 #endif
 
+QString TrayNotify::markupSafeBody(const QString& body)
+{
+    return body.toHtmlEscaped();
+}
+
 void TrayNotify::notifyMessage(const NotificationData& notificationData)
 {
 #ifdef KHANDAQ_SCREENSHOT_HOOK
@@ -90,6 +95,13 @@ void TrayNotify::notifyMessage(const NotificationData& notificationData)
     const QIcon picture = notificationData.pixmap.isNull()
                               ? QIcon(QStringLiteral(":/img/icons/khandaq.svg"))
                               : QIcon(notificationData.pixmap);
-    icon->showMessage(notificationData.title, notificationData.message, picture);
+#if defined(Q_OS_UNIX) && !defined(Q_OS_MACOS)
+    // Qt hands the body to org.freedesktop.Notifications as it is, and the servers that take markup
+    // drew a name or a message sent as markup as such: links, pictures from file: URLs.
+    const QString message = markupSafeBody(notificationData.message);
+#else
+    const QString message = notificationData.message;
+#endif
+    icon->showMessage(notificationData.title, message, picture);
 #endif
 }

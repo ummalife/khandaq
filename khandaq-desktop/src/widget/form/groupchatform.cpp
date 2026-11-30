@@ -152,7 +152,7 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
     }
 
     headWidget->setMode(mode);
-    setName(group->getName());
+    setName(group->getDisplayedName());
 
     const auto updateTile = [this] {
         headWidget->setTile(group->getDisplayedName(),
@@ -217,7 +217,7 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
                 airLocal->setMuted(ToxPk(member.publicKey), muted);
                 AirToast::post(this, AirStrings::text(muted ? AirText::GroupMemberMuted
                                                             : AirText::GroupMemberUnmuted)
-                                         .arg(member.name));
+                                         .arg(Names::isolate(member.name)));
                 refreshMembers();
             });
     connect(dossier, &AirGroupDossier::memberHideRequested, this,
@@ -235,7 +235,7 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
                 settings.setBlackList(blackList);
                 AirToast::post(this, AirStrings::text(hidden ? AirText::GroupMemberHidden
                                                              : AirText::GroupMemberShown)
-                                         .arg(member.name));
+                                         .arg(Names::isolate(member.name)));
             });
     connect(dossier, &AirGroupDossier::inviteRequested, this, &GroupChatForm::inviteContacts);
     connect(dossier, &AirGroupDossier::privacyChangeRequested, this, &GroupChatForm::setPrivacy);
@@ -786,7 +786,8 @@ bool GroupChatForm::isInGroup(const ToxPk& contactKey) const
 
 void GroupChatForm::tellAlreadyMember(QWidget* toastOn, const QString& name)
 {
-    AirToast::post(toastOn, AirStrings::text(AirText::InviteAlreadyMemberNotice).arg(name));
+    AirToast::post(toastOn,
+                   AirStrings::text(AirText::InviteAlreadyMemberNotice).arg(Names::isolate(name)));
 }
 
 void GroupChatForm::applyMemberAction(const Air::GroupMember& member, Air::MemberAction action)
@@ -948,8 +949,11 @@ void GroupChatForm::askToWrite()
     QVector<QAction*> actions;
     for (const Air::GroupMember& member : asked) {
         actions.append(
+            // A menu reads "&" as the mark of a shortcut: doubled, it is the character.
             chooser.addAction(AirStrings::text(AirText::GroupMemberStatus)
-                                  .arg(member.name, AirStrings::groupMemberStatusText(member))));
+                                  .arg(Names::isolate(member.name)
+                                           .replace(QLatin1Char('&'), QStringLiteral("&&")),
+                                       AirStrings::groupMemberStatusText(member))));
     }
     // Over the button that asked, from its start edge; the keyboard reaches it as well.
     auto* const button =
@@ -1149,17 +1153,19 @@ bool GroupChatForm::sendFilesToGroup(const QStringList& paths)
     for (const QString& path : paths) {
         const QFileInfo info(path);
         if (!info.isFile() || !info.isReadable()) {
-            refusals.append(AirStrings::text(AirStrings::Text::FileUnreadable).arg(info.fileName()));
+            refusals.append(AirStrings::text(AirStrings::Text::FileUnreadable)
+                                .arg(Names::isolate(info.fileName())));
             continue;
         }
 
         if (info.size() <= 0) {
-            refusals.append(AirStrings::text(AirStrings::Text::FileEmpty).arg(info.fileName()));
+            refusals.append(AirStrings::text(AirStrings::Text::FileEmpty)
+                                .arg(Names::isolate(info.fileName())));
             continue;
         }
         if (static_cast<quint64>(info.size()) > KHANDAQ_MAX_FILE_TRANSFER_BYTES) {
             refusals.append(AirStrings::text(AirStrings::Text::FileTooLarge)
-                                .arg(info.fileName(),
+                                .arg(Names::isolate(info.fileName()),
                                      AirStrings::byteSizeText(Air::fileLimitShownBytes, locale)));
             continue;
         }
@@ -1171,7 +1177,8 @@ bool GroupChatForm::sendFilesToGroup(const QStringList& paths)
             QFile in(path);
             if (!in.open(QIODevice::ReadOnly)) {
                 refusals.append(
-                    AirStrings::text(AirStrings::Text::FileUnreadable).arg(info.fileName()));
+                    AirStrings::text(AirStrings::Text::FileUnreadable)
+                        .arg(Names::isolate(info.fileName())));
                 continue;
             }
             payload = in.readAll();
@@ -1190,7 +1197,8 @@ bool GroupChatForm::sendFilesToGroup(const QStringList& paths)
         }
 
         if (payload.isEmpty()) {
-            refusals.append(AirStrings::text(AirStrings::Text::FileUnreadable).arg(info.fileName()));
+            refusals.append(AirStrings::text(AirStrings::Text::FileUnreadable)
+                                .arg(Names::isolate(info.fileName())));
             continue;
         }
 

@@ -1045,7 +1045,7 @@ void TestAirGroupViews::dossierSaysTheRoleAndListsTheMembers()
     QCOMPARE(self.size(), 1);
     QCOMPARE(self.first()->focusPolicy(), Qt::NoFocus);
     QVERIFY(self.first()->accessibleName().startsWith(
-        AirStrings::text(Text::GroupMemberYou).arg(QStringLiteral("Amina"))));
+        AirStrings::text(Text::GroupMemberYou).arg(QStringLiteral("\u2068Amina\u2069"))));
     QList<QAbstractButton*> rows =
         dossier->findChildren<QAbstractButton*>(QStringLiteral("groupMember"));
     QCOMPARE(rows.size(), 3);
@@ -1651,7 +1651,8 @@ void TestAirGroupViews::aMemberWithAContactWearsTheirPhotoOnEveryTile()
     QCOMPARE(strip.size(), 2);
     QVERIFY(wearsPhoto(strip.at(0), colour));
     QVERIFY(!wearsPhoto(strip.at(1), colour));
-    QCOMPARE(strip.at(0)->toolTip(), traded.name);
+    // As text, never as markup (NAMES.md §6.1).
+    QCOMPARE(strip.at(0)->toolTip(), Qt::convertFromPlainText(traded.name, Qt::WhiteSpaceNormal));
     band->setMembers({traded, stranger});
     QVERIFY(!wearsPhoto(strip.at(0), colour));
 

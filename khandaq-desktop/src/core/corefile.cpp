@@ -22,6 +22,7 @@
 #include "core.h"
 #include "toxfile.h"
 #include "toxstring.h"
+#include "src/model/names/namerules.h"
 #include "src/persistence/settings.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airmessagemarks.h"
@@ -548,6 +549,19 @@ QString CoreFile::getCleanFileName(QString filename)
     return filename;
 }
 
+QString CoreFile::incomingFileName(const QByteArray& raw)
+{
+    // KHANDAQ (names, 30.11.2026, audit X-1, NAMES.md §8): the name as it shows, on every system:
+    // no bidi controls or invisible characters, one line. "invoice\u202Efdp.exe" was drawn
+    // "invoiceexe.pdf" in its entry, in its notification and in the warning before it opened; its
+    // type, its icon, that warning and the name on disk all come from this name now.
+    QString name = Names::sanitizeDisplayText(raw);
+#ifdef Q_OS_WIN
+    name = getCleanFileName(name);
+#endif
+    return name;
+}
+
 void CoreFile::onFileReceiveCallback(Tox* tox, uint32_t friendId, uint32_t fileId, uint32_t kind,
                                      uint64_t filesize, const uint8_t* fname, size_t fnameLen,
                                      void* vCore)
@@ -589,14 +603,11 @@ void CoreFile::onFileReceiveCallback(Tox* tox, uint32_t friendId, uint32_t fileI
         emit core->fileAvatarOfferReceived(friendId, fileId, avatarBytes, filesize);
         return;
     }
-    #ifdef Q_OS_WIN
-    const auto cleanFileName = CoreFile::getCleanFileName(filename.getQString());
+    const QString cleanFileName = CoreFile::incomingFileName(filename.getBytes());
     if (cleanFileName != filename.getQString()) {
-        qDebug() << QStringLiteral("Sanitized incoming filename for Windows:")
-                 << filename.getQString() << "->" << cleanFileName;
+        qDebug() << "Sanitized the name of an incoming file";
         filename = ToxString(cleanFileName);
     }
-    #endif
     qDebug() << QString("Received file request %1:%2 kind %3").arg(friendId).arg(fileId).arg(kind);
 
     ToxFile file{fileId, friendId, filename.getQString(), "", filesize, ToxFile::RECEIVING};

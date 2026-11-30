@@ -30,6 +30,10 @@ CroppingLabel::CroppingLabel(QWidget* parent)
     , elideMode(Qt::ElideRight)
 {
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    // KHANDAQ (names, 30.11.2026, NAMES.md §6.1): the words of a cropping label are a name or a
+    // status someone chose, never markup. QLabel guesses (Qt::AutoText), and "<b>Admin</b>" came out
+    // bold; a label that shows markup of its own says so with setTextFormat(Qt::RichText).
+    setTextFormat(Qt::PlainText);
 
     class LineEdit : public QLineEdit
     {

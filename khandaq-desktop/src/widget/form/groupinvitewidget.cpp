@@ -20,6 +20,8 @@
 #include "groupinvitewidget.h"
 
 #include "src/core/core.h"
+#include "src/friendlist.h"
+#include "src/model/names/namerules.h"
 #include "src/nexus.h"
 #include "src/persistence/settings.h"
 #include "src/widget/tool/croppinglabel.h"
@@ -35,7 +37,7 @@
  */
 
 GroupInviteWidget::GroupInviteWidget(QWidget* parent, const GroupInvite& invite,
-    Settings& settings_, Core& core_)
+    Settings& settings_, Core& core_, FriendList& friendList_)
     : QWidget(parent)
     , acceptButton(new QPushButton(this))
     , rejectButton(new QPushButton(this))
@@ -44,7 +46,10 @@ GroupInviteWidget::GroupInviteWidget(QWidget* parent, const GroupInvite& invite,
     , inviteInfo(invite)
     , settings{settings_}
     , core{core_}
+    , friendList{friendList_}
 {
+    // The inviter in bold: both names are escaped (retranslateUi), so the markup is ours alone.
+    inviteMessageLabel->setTextFormat(Qt::RichText);
     connect(acceptButton, &QPushButton::clicked, [=]() { emit accepted(inviteInfo); });
     connect(rejectButton, &QPushButton::clicked, [=]() { emit rejected(inviteInfo); });
     widgetLayout->addWidget(inviteMessageLabel);
@@ -59,13 +64,18 @@ GroupInviteWidget::GroupInviteWidget(QWidget* parent, const GroupInvite& invite,
  */
 void GroupInviteWidget::retranslateUi()
 {
-    QString name = core.getFriendUsername(inviteInfo.getFriendId());
+    // KHANDAQ (names, 30.11.2026, NAMES.md §5, §6.2, §8): the inviter as this device names them,
+    // the group by its display-safe name, each isolated in the sentence.
+    const uint32_t inviter = inviteInfo.getFriendId();
+    const QString name = Names::isolate(
+        friendList.decideNickname(core.getFriendPublicKey(inviter), core.getFriendUsername(inviter)));
     QDateTime inviteDate = inviteInfo.getInviteDate();
     QString date = inviteDate.toString(settings.getDateFormat());
     QString time = inviteDate.toString(settings.getTimestampFormat());
 
-    const QString inviteGroupName = inviteInfo.getGroupName();
-    const QString groupLabel = inviteGroupName.isEmpty() ? tr("a group") : inviteGroupName.toHtmlEscaped();
+    const QString inviteGroupName = Names::sanitizeDisplayText(inviteInfo.getGroupName());
+    const QString groupLabel =
+        inviteGroupName.isEmpty() ? tr("a group") : Names::isolate(inviteGroupName).toHtmlEscaped();
 
     inviteMessageLabel->setText(tr("Invited by %1 to %2 on %3 at %4.")
                                     .arg(QString("<b>%1</b>").arg(name.toHtmlEscaped()), groupLabel, date, time));

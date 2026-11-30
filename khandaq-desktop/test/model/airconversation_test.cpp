@@ -385,21 +385,23 @@ void TestAirConversation::hintSaysWhatHappensToAMessageSentNow()
     using Hint = Air::ComposeHint;
     const Hint live = Hint::make(false, true, Air::Reach::direct());
     QCOMPARE(AirStrings::composeHintText(live, QStringLiteral("Amina")),
-             QStringLiteral("Goes right away: Amina is online"));
+             QStringLiteral("Goes right away: \u2068Amina\u2069 is online"));
     QCOMPARE(live.dot, Hint::Dot::Live);
 
     const Hint waiting = Hint::make(false, true, Air::Reach::away(1500));
     QCOMPARE(AirStrings::composeHintText(waiting, QStringLiteral("Yusuf")),
-             QStringLiteral("Waits in transit: Yusuf is offline. It will go on its own"));
+             QStringLiteral("Waits in transit: \u2068Yusuf\u2069 is offline. "
+                            "It will go on its own"));
     QCOMPARE(waiting.dot, Hint::Dot::Transit);
 
     // Inbox #80: the line names the person in full, as the header does (ChatForm::refreshHead).
     const QString isaWindows = Air::hintName(QStringLiteral(" Isa Windows "));
     const QString isaMac = Air::hintName(QStringLiteral("Isa MacOS"));
     QCOMPARE(AirStrings::composeHintText(live, isaWindows),
-             QStringLiteral("Goes right away: Isa Windows is online"));
+             QStringLiteral("Goes right away: \u2068Isa Windows\u2069 is online"));
     QCOMPARE(AirStrings::composeHintText(waiting, isaMac),
-             QStringLiteral("Waits in transit: Isa MacOS is offline. It will go on its own"));
+             QStringLiteral("Waits in transit: \u2068Isa MacOS\u2069 is offline. "
+                            "It will go on its own"));
 
     const Hint saved = Hint::make(true, false, Air::Reach::local());
     QCOMPARE(AirStrings::composeHintText(saved, QString()),
@@ -444,10 +446,10 @@ void TestAirConversation::hintSaysWhatHappensToAMessageSentNow()
     use(QStringLiteral("ru"));
     QCOMPARE(AirStrings::composeHintText(Hint::make(false, true, Air::Reach::relay()),
                                          QStringLiteral("Амина")),
-             QStringLiteral("Уйдёт сразу: Амина в сети"));
+             QStringLiteral("Уйдёт сразу: \u2068Амина\u2069 в сети"));
     QCOMPARE(AirStrings::composeHintText(Hint::make(false, true, Air::Reach::pending()),
                                          QStringLiteral("Юсуф")),
-             QStringLiteral("Подождёт в пути: Юсуф не в сети. Уйдёт само"));
+             QStringLiteral("Подождёт в пути: \u2068Юсуф\u2069 не в сети. Уйдёт само"));
     QCOMPARE(AirStrings::composeHintText(saved, QString()),
              QStringLiteral("Заметка останется только на этом устройстве"));
     QCOMPARE(AirStrings::composeHintText(connecting, QStringLiteral("Амина")),
@@ -456,19 +458,19 @@ void TestAirConversation::hintSaysWhatHappensToAMessageSentNow()
              QStringLiteral("Подождёт в пути: у компьютера нет сети. Уйдёт само"));
     // The translations, kept under the note that %1 is the whole name.
     QCOMPARE(AirStrings::composeHintText(live, isaWindows),
-             QStringLiteral("Уйдёт сразу: Isa Windows в сети"));
+             QStringLiteral("Уйдёт сразу: \u2068Isa Windows\u2069 в сети"));
     QCOMPARE(AirStrings::composeHintText(waiting, isaMac),
-             QStringLiteral("Подождёт в пути: Isa MacOS не в сети. Уйдёт само"));
+             QStringLiteral("Подождёт в пути: \u2068Isa MacOS\u2069 не в сети. Уйдёт само"));
     use(QStringLiteral("ar"));
     QCOMPARE(AirStrings::composeHintText(live, isaWindows),
-             QStringLiteral("ستُرسل فورًا: Isa Windows متصل"));
+             QStringLiteral("ستُرسل فورًا: \u2068Isa Windows\u2069 متصل"));
     QCOMPARE(AirStrings::composeHintText(waiting, isaMac),
-             QStringLiteral("ستنتظر في الطريق: Isa MacOS غير متصل. ستُرسل تلقائيًا"));
+             QStringLiteral("ستنتظر في الطريق: \u2068Isa MacOS\u2069 غير متصل. ستُرسل تلقائيًا"));
     use(QStringLiteral("zh_CN"));
     QCOMPARE(AirStrings::composeHintText(live, isaWindows),
-             QStringLiteral("会立即发出：Isa Windows 在线"));
+             QStringLiteral("会立即发出：\u2068Isa Windows\u2069 在线"));
     QCOMPARE(AirStrings::composeHintText(waiting, isaMac),
-             QStringLiteral("将在传送中等待：Isa MacOS 不在线，之后会自动发出"));
+             QStringLiteral("将在传送中等待：\u2068Isa MacOS\u2069 不在线，之后会自动发出"));
 }
 
 /**
@@ -531,9 +533,9 @@ void TestAirConversation::headerAndHintNameTheGroupWhileOnlyItShowsThePerson()
     const QString family = QStringLiteral("Family");
     const QString isa = Air::hintName(QStringLiteral("Isa Windows"));
     QCOMPARE(AirStrings::presenceText(Air::Reach::away(600), QString(), false, family),
-             QStringLiteral("online in «Family»"));
+             QStringLiteral("online in «\u2068Family\u2069»"));
     QCOMPARE(AirStrings::presenceText(Air::Reach::pending(), QString(), false, family),
-             QStringLiteral("online in «Family»"));
+             QStringLiteral("online in «\u2068Family\u2069»"));
     // Linked: the link and the time, typing, as before; no group, as before.
     QCOMPARE(AirStrings::presenceText(Air::Reach::direct(), QStringLiteral("9:40"), false, family),
              QStringLiteral("online since 9:40, direct link"));
@@ -542,26 +544,26 @@ void TestAirConversation::headerAndHintNameTheGroupWhileOnlyItShowsThePerson()
     QCOMPARE(AirStrings::presenceText(Air::Reach::away(25 * 60), QString(), false, QString()),
              QStringLiteral("offline for 25 minutes"));
     QCOMPARE(AirStrings::composeHintText(link, isa),
-             QStringLiteral("Waits in transit: the direct link with Isa Windows is not up yet. "
-                            "It will go on its own"));
+             QStringLiteral("Waits in transit: the direct link with \u2068Isa Windows\u2069 "
+                            "is not up yet. It will go on its own"));
 
     use(QStringLiteral("ru"));
     QCOMPARE(AirStrings::presenceText(Air::Reach::away(600), QString(), false, family),
-             QStringLiteral("в сети в группе «Family»"));
+             QStringLiteral("в сети в группе «\u2068Family\u2069»"));
     QCOMPARE(AirStrings::composeHintText(link, isa),
-             QStringLiteral("Подождёт в пути: личная связь с Isa Windows ещё не установлена. "
-                            "Уйдёт само"));
+             QStringLiteral("Подождёт в пути: личная связь с \u2068Isa Windows\u2069 "
+                            "ещё не установлена. Уйдёт само"));
     use(QStringLiteral("ar"));
     QCOMPARE(AirStrings::presenceText(Air::Reach::away(600), QString(), false, family),
-             QStringLiteral("متصل في المجموعة «Family»"));
+             QStringLiteral("متصل في المجموعة «\u2068Family\u2069»"));
     QCOMPARE(AirStrings::composeHintText(link, isa),
-             QStringLiteral("ستنتظر في الطريق: لم يُنشأ الاتصال المباشر مع Isa Windows بعد. "
-                            "ستُرسل تلقائيًا"));
+             QStringLiteral("ستنتظر في الطريق: لم يُنشأ الاتصال المباشر مع "
+                            "\u2068Isa Windows\u2069 بعد. ستُرسل تلقائيًا"));
     use(QStringLiteral("zh_CN"));
     QCOMPARE(AirStrings::presenceText(Air::Reach::away(600), QString(), false, family),
-             QStringLiteral("在群组「Family」中在线"));
+             QStringLiteral("在群组「\u2068Family\u2069」中在线"));
     QCOMPARE(AirStrings::composeHintText(link, isa),
-             QStringLiteral("将在传送中等待：与 Isa Windows 的直连尚未建立，之后会自动发出"));
+             QStringLiteral("将在传送中等待：与 \u2068Isa Windows\u2069 的直连尚未建立，之后会自动发出"));
 }
 
 void TestAirConversation::counterAppearsInTheLastTenthOfTheRoom()

@@ -20,6 +20,7 @@
 #include "airgroupviews.h"
 
 #include "src/model/air/airmodel.h"
+#include "src/model/names/namerules.h"
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/airnewcontact.h"
 #include "src/widget/air/airstrings.h"
@@ -213,7 +214,9 @@ void AirGetNowBand::setMembers(const QVector<Air::GroupMember>& reachable,
         AirTile* const tile = tiles.at(index);
         tile->setPerson(member.name, Air::toneIndex(member.toneKey()));
         tile->setPhoto(photos.value(member.publicKey));
-        tile->setToolTip(member.name);
+        // KHANDAQ (names, 30.11.2026, audit D-1): a tooltip is rich text whenever it looks like
+        // markup: a member named <img src=file:…> had the picture loaded, <a> and <font> applied.
+        tile->setToolTip(Qt::convertFromPlainText(member.name, Qt::WhiteSpaceNormal));
         shownKeys.insert(member.toneKey());
         if (fade && !before.contains(member.toneKey())) {
             fadeIn(tile);
@@ -421,7 +424,9 @@ QColor AirMemberRow::ground() const
 
 QString AirMemberRow::nameText() const
 {
-    return shown.isSelf ? AirStrings::text(Text::GroupMemberYou).arg(shown.name) : shown.name;
+    return shown.isSelf
+               ? AirStrings::text(Text::GroupMemberYou).arg(Names::isolate(shown.name))
+               : shown.name;
 }
 
 QString AirMemberRow::statusText() const

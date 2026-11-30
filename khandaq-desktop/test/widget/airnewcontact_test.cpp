@@ -17,6 +17,7 @@
     along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include "src/model/names/namerules.h"
 #include "src/widget/air/airband.h"
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/airnewcontact.h"
@@ -248,7 +249,8 @@ void TestAirNewContact::aContactOpensTheirChat()
     Window window;
     window.contacts << goodAddress.left(64);
     window.panel->open(goodAddress);
-    QCOMPARE(window.verdict(), AirStrings::text(Text::NcVerdictContact).arg("Omar Haddad"));
+    QCOMPARE(window.verdict(), AirStrings::text(Text::NcVerdictContact)
+                                   .arg(Names::isolate(QStringLiteral("Omar Haddad"))));
     QVERIFY(!window.canSend());
     QVERIFY(window.shows("newContactVerdictLink"));
 
@@ -406,7 +408,8 @@ void TestAirNewContact::theCommandRowOffersTheGroupOfAKey()
 
     row.setGroup(groupKey, true, QStringLiteral("Study circle"));
     QCOMPARE(row.accessibleName(),
-             AirStrings::text(Text::CmdOpenGroup).arg(QStringLiteral("Study circle")));
+             AirStrings::text(Text::CmdOpenGroup)
+                 .arg(Names::isolate(QStringLiteral("Study circle"))));
     QCOMPARE(row.accessibleDescription(), AirStrings::text(Text::CmdGroupListed));
 
     // Back to New contact: the group is gone from the row.
@@ -451,7 +454,8 @@ void TestAirNewContact::aKeyOfSixtyFourSaysWhoseItIs()
     window.contacts << key;
     window.panel->open(key);
     QCOMPARE(window.verdict(),
-             AirStrings::text(Text::NcKeyContact).arg(QStringLiteral("Omar Haddad")));
+             AirStrings::text(Text::NcKeyContact)
+                 .arg(Names::isolate(QStringLiteral("Omar Haddad"))));
     QVERIFY(!window.canSend());
     QVERIFY(window.shows("newContactVerdictLink"));
     QCOMPARE(window.part<AirButton>("newContactVerdictLink")->text(),
@@ -474,7 +478,8 @@ void TestAirNewContact::aKeyOfSixtyFourSaysWhoseItIs()
     window.members.insert(key, member);
     window.panel->open(key);
     QCOMPARE(window.verdict(),
-             AirStrings::text(Text::NcKeyContact).arg(QStringLiteral("Omar Haddad")));
+             AirStrings::text(Text::NcKeyContact)
+                 .arg(Names::isolate(QStringLiteral("Omar Haddad"))));
     window.part<AirButton>("newContactVerdictLink")->click();
     QCOMPARE(chats.count(), 2);
     QCOMPARE(chats.at(1).at(0).toString(), contactKey);
@@ -499,7 +504,8 @@ void TestAirNewContact::aMemberOfAGroupIsAskedOverIt()
 
     window.panel->open(key);
     QCOMPARE(window.verdict(), AirStrings::text(Text::CmdMemberTitle)
-                                   .arg(QStringLiteral("Maryam"), QStringLiteral("Study circle")));
+                                   .arg(Names::isolate(QStringLiteral("Maryam")),
+                                        Names::isolate(QStringLiteral("Study circle"))));
     QCOMPARE(window.part<AirButton>("newContactVerdictLink")->text(),
              AirStrings::text(Text::CmdMemberNote));
     QVERIFY(!window.canSend());
@@ -520,7 +526,8 @@ void TestAirNewContact::aMemberOfAGroupIsAskedOverIt()
     QCOMPARE(offers.at(0).at(1).toString(), key);
     QVERIFY(window.panel->isOpen());
     QCOMPARE(window.verdict(), AirStrings::text(Text::GroupContactWaiting)
-                                   .arg(QStringLiteral("Maryam"), QStringLiteral("Study circle")));
+                                   .arg(Names::isolate(QStringLiteral("Maryam")),
+                                        Names::isolate(QStringLiteral("Study circle"))));
     QVERIFY(!window.shows("newContactVerdictLink"));
     QVERIFY(!window.canSend());
 }
@@ -556,14 +563,16 @@ void TestAirNewContact::theCommandRowSaysWhoseKeyItIs()
     window.members.insert(key, member);
     hold(key);
     QCOMPARE(row.accessibleName(), AirStrings::text(Text::CmdMemberTitle)
-                                       .arg(QStringLiteral("Maryam"), QStringLiteral("Study circle")));
+                                       .arg(Names::isolate(QStringLiteral("Maryam")),
+                                        Names::isolate(QStringLiteral("Study circle"))));
     QCOMPARE(row.accessibleDescription(), AirStrings::text(Text::CmdMemberNote));
     QCOMPARE(row.member().memberKey, key);
     window.members[key].waiting = true;
     hold(key);
     QCOMPARE(row.accessibleDescription(),
              AirStrings::text(Text::GroupContactWaiting)
-                 .arg(QStringLiteral("Maryam"), QStringLiteral("Study circle")));
+                 .arg(Names::isolate(QStringLiteral("Maryam")),
+                                        Names::isolate(QStringLiteral("Study circle"))));
 
     // Any other length is the start of an ID, as before.
     hold(goodAddress.left(12));

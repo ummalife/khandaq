@@ -209,6 +209,8 @@ target_compile_definitions(test_airlinkcard PRIVATE KHANDAQ_LINK_VECTORS="${KHAN
 # KHANDAQ (links, task 11): Paste an invitation link on first launch, read on its tap only.
 auto_test(widget startinvite "" "")
 auto_test(widget airgroupviews "" "")
+# KHANDAQ (names, 30.11.2026): names, group names and file names on screen as text (NAMES.md §6, §8).
+auto_test(widget namesdisplay "" "")
 auto_test(widget airoverlay "" "")
 auto_test(widget airwidgets "" "")
 auto_test(widget airtray "res/air.qrc" "") # the Plex faces

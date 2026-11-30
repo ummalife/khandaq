@@ -62,7 +62,8 @@ void Group::setName(const QString& newTitle)
     // KHANDAQ (0.2.57): Khandaq Community keeps its name (Air::Community::groupTitle), so a rename
     // changes nothing and sets no topic (Widget::titleChangedByUser).
     const QString shortTitle =
-        Air::Community::groupTitle(groupId.getByteArray(), newTitle.left(MAX_GROUP_TITLE_LENGTH));
+        Air::Community::groupTitle(groupId.getByteArray(),
+                                   Names::clipUtf16(newTitle, MAX_GROUP_TITLE_LENGTH));
     // KHANDAQ (inbox #13, 27.11): a rename only asks toxcore for the topic. The title and the line
     // of the rename come once toxcore took it (Core::changeGroupTitle, then setTitle); a rename it
     // refuses leaves the title the group had. The title changed here at once, and stayed so when
@@ -76,7 +77,8 @@ void Group::setTitle(const QString& author, const QString& newTitle, const ToxPk
 {
     // KHANDAQ (0.2.57): nor does its topic or its name in the group state rename Khandaq Community.
     const QString shortTitle =
-        Air::Community::groupTitle(groupId.getByteArray(), newTitle.left(MAX_GROUP_TITLE_LENGTH));
+        Air::Community::groupTitle(groupId.getByteArray(),
+                                   Names::clipUtf16(newTitle, MAX_GROUP_TITLE_LENGTH));
     if (!shortTitle.isEmpty() && title != shortTitle) {
         title = shortTitle;
         emit displayedNameChanged(title);
@@ -91,7 +93,10 @@ QString Group::getName() const
 
 QString Group::getDisplayedName() const
 {
-    return getName();
+    // KHANDAQ (names, 30.11.2026, NAMES.md §8): kept as it came, shown display-safe: no bidi
+    // controls or invisible characters, one line. Empty when nothing is left: the views have their
+    // own word for a group without a name.
+    return Names::sanitizeDisplayText(getName());
 }
 
 QString Group::getDisplayedName(const ToxPk& contact) const

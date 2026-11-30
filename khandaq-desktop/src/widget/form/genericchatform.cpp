@@ -478,7 +478,9 @@ GenericChatForm::GenericChatForm(const Core& core_, const Chat* chat, IChatLog& 
     Translator::registerHandler(std::bind(&GenericChatForm::retranslateUi, this), this);
 
     // update header on name/title change
-    connect(chat, &Chat::displayedNameChanged, this, &GenericChatForm::setName);
+    // KHANDAQ (names, 30.11.2026): the name as the chat shows it; a group tells its title.
+    connect(chat, &Chat::displayedNameChanged, this,
+            [this, chat] { setName(chat->getDisplayedName()); });
 
     // KHANDAQ (wave 1, 30.11.2026): the menu of a message, the pinned message and the choice of
     // messages (genericchatformmenu.cpp).

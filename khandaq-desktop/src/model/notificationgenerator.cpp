@@ -19,6 +19,7 @@
 
 #include "notificationgenerator.h"
 #include "src/chatlog/content/filetransferwidget.h"
+#include "src/model/names/namerules.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/translator.h"
 
@@ -58,7 +59,7 @@ namespace
         {
             return AirStrings::text(AirStrings::Text::NotifyMessagesFrom,
                                     static_cast<int>(numNotifications[contact]))
-                .arg(contact->getDisplayedName());
+                .arg(Names::isolate(contact->getDisplayedName()));
         }
         else
         {
@@ -133,8 +134,10 @@ namespace
 
             QString ret = *it;
 
+            // Each name isolated, so an RLO in one does not turn the list after it around.
+            ret = Names::isolate(ret);
             while (++it != displayNames.end()) {
-                ret += ", " + *it;
+                ret += ", " + Names::isolate(*it);
             }
 
             return ret;
@@ -145,7 +148,8 @@ namespace
                 // no more, and the line began with ": ". The words alone then, as the band in the
                 // window says them (Widget::showGroupBand).
                 const QString name = groupNotifications.begin().key()->resolveToxPk(sender);
-                return name.isEmpty() ? lastMessage : name + QStringLiteral(": ") + lastMessage;
+                return name.isEmpty() ? lastMessage
+                                      : Names::isolate(name) + QStringLiteral(": ") + lastMessage;
             }
 
             return lastMessage;
@@ -236,7 +240,8 @@ NotificationData NotificationGenerator::fileTransferNotification(const Friend* f
                                                         Translator::locale())
                              + QLatin1Char(')');
         ret.message = kind.isEmpty()
-                          ? AirStrings::text(AirStrings::Text::FileMessage).arg(filename + size)
+                          ? AirStrings::text(AirStrings::Text::FileMessage)
+                                .arg(Names::isolate(filename) + size)
                           : kind + size;
     }
 
@@ -257,9 +262,12 @@ NotificationData NotificationGenerator::groupInvitationNotification(const Friend
     }
 
     ret.title = from->getDisplayedName();
-    ret.message = groupName.isEmpty()
+    // The name of the group as it came in the invitation: display-safe (NAMES.md §8).
+    const QString shownGroup = Names::sanitizeDisplayText(groupName);
+    ret.message = shownGroup.isEmpty()
                       ? AirStrings::text(AirStrings::Text::NotifyInvite)
-                      : AirStrings::text(AirStrings::Text::NotifyInviteTo).arg(groupName);
+                      : AirStrings::text(AirStrings::Text::NotifyInviteTo)
+                            .arg(Names::isolate(shownGroup));
     ret.pixmap = getSenderAvatar(profile, from->getPublicKey());
 
     return ret;
@@ -316,7 +324,7 @@ NotificationData NotificationGenerator::groupReactionNotification(const Group* g
     // The group, then who reacted and the words, as a message of the group says it.
     ret.title = g->getDisplayedName();
     const QString name = g->resolveToxPk(sender);
-    ret.message = name.isEmpty() ? reaction : name + QStringLiteral(": ") + reaction;
+    ret.message = name.isEmpty() ? reaction : Names::isolate(name) + QStringLiteral(": ") + reaction;
     ret.pixmap = getSenderAvatar(profile, sender);
 
     return ret;

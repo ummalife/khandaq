@@ -770,7 +770,7 @@ protected:
         AirPaint::ownText(painter,
                           QStyle::visualRect(direction, rect(),
                                              QRect(words.left(), y, words.width(), lineHeight)),
-                          flags, title);
+                          flags | Qt::TextSingleLine, title);
         y += lineHeight + Space::s2;
         painter.setFont(air().font(TextRole::Label));
         painter.setPen(air().color(Color::Ink2));

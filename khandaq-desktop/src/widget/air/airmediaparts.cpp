@@ -28,6 +28,7 @@
 #include "audio/iaudiosink.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airvoiceseek.h"
+#include "src/model/names/namerules.h"
 #include "src/widget/translator.h"
 
 #include <QAccessible>
@@ -1315,7 +1316,7 @@ void AirCallBand::retranslate()
         break;
     }
     case Phase::Waiting:
-        words = AirStrings::text(Text::CallWaiting).arg(person);
+        words = AirStrings::text(Text::CallWaiting).arg(Names::isolate(person));
         break;
     }
     state->setText(words);

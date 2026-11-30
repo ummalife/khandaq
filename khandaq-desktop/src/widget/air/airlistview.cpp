@@ -19,6 +19,7 @@
 
 #include "airlistview.h"
 
+#include "src/model/names/namerules.h"
 #include "src/widget/air/airaccessible.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
@@ -144,14 +145,15 @@ QString acceptText(const Air::Request& request)
 QString requestNote(const Air::Request& request)
 {
     if (request.fromGroup()) {
-        return AirStrings::text(Text::GroupContactFrom).arg(request.groupName);
+        return AirStrings::text(Text::GroupContactFrom).arg(Names::isolate(request.groupName));
     }
     if (!request.isInvitation()) {
         return AirStrings::text(Text::RequestKey).arg(Air::groupedKey(request.publicKey));
     }
-    QString note = AirStrings::text(Text::InviteFrom).arg(request.inviterName);
+    QString note = AirStrings::text(Text::InviteFrom).arg(Names::isolate(request.inviterName));
     if (!request.inviterOnline) {
-        note += QLatin1Char(' ') + AirStrings::text(Text::InviteWait).arg(request.inviterName);
+        note += QLatin1Char(' ')
+                + AirStrings::text(Text::InviteWait).arg(Names::isolate(request.inviterName));
     }
     return note;
 }
@@ -1597,7 +1599,9 @@ void AirListView::paintEntry(QPainter& painter, const Line& line, const QRect& r
     painter.setFont(nameFont);
     painter.setPen(pending ? air().color(Color::Ink2) : air().color(Color::Ink));
     AirPaint::ownText(painter, visual(QRect(textLeft, topLine, nameSpace, bodyHeight)),
-                      QStyle::visualAlignment(layoutDirection(), Qt::AlignLeft | Qt::AlignVCenter),
+                      static_cast<int>(QStyle::visualAlignment(layoutDirection(),
+                                                               Qt::AlignLeft | Qt::AlignVCenter))
+                          | Qt::TextSingleLine,
                       name);
     if (entry.isFavorite) {
         const QRect mark = visual(QRect(textLeft + nameWidth + Space::s6,
@@ -1721,7 +1725,9 @@ void AirListView::paintMessage(QPainter& painter, const Line& line, const QRect&
     painter.setFont(nameFont);
     painter.setPen(air().color(Color::Ink));
     AirPaint::ownText(painter, visual(QRect(textLeft, topLine, nameSpace, bodyHeight)),
-                      QStyle::visualAlignment(layoutDirection(), Qt::AlignLeft | Qt::AlignVCenter),
+                      static_cast<int>(QStyle::visualAlignment(layoutDirection(),
+                                                               Qt::AlignLeft | Qt::AlignVCenter))
+                          | Qt::TextSingleLine,
                       QFontMetrics(nameFont).elidedText(hit.title, Qt::ElideRight, nameSpace));
 
     // The snippet starts near the first match, and every match stands out in ink.

@@ -20,6 +20,7 @@
 
 #include "src/model/notificationgenerator.h"
 #include "src/friendlist.h"
+#include "src/model/names/namerules.h"
 #include "src/widget/air/airstrings.h"
 
 #include "mock/mockcoreidhandler.h"
@@ -59,6 +60,12 @@ namespace
     private:
         bool notifyHide = false;
     };
+
+    /** A name as notifications put it into their words: isolated (NAMES.md §6.2). */
+    QString isolated(const char* name)
+    {
+        return Names::isolate(QString::fromUtf8(name));
+    }
 
 } // namespace
 
@@ -138,11 +145,11 @@ void TestNotificationGenerator::testMultipleFriendMessages()
     f.setName("Friend name");
     notificationGenerator->friendMessageNotification(&f, "test");
     auto notificationData = notificationGenerator->friendMessageNotification(&f, "test2");
-    QVERIFY(notificationData.title == "2 message(s) from Friend name");
+    QCOMPARE(notificationData.title, QStringLiteral("2 message(s) from ") + isolated("Friend name"));
     QVERIFY(notificationData.message == "test2");
 
     notificationData = notificationGenerator->friendMessageNotification(&f, "test3");
-    QVERIFY(notificationData.title == "3 message(s) from Friend name");
+    QCOMPARE(notificationData.title, QStringLiteral("3 message(s) from ") + isolated("Friend name"));
     QVERIFY(notificationData.message == "test3");
 }
 
@@ -170,7 +177,7 @@ void TestNotificationGenerator::testGroupMessage()
 
     auto notificationData = notificationGenerator->groupMessageNotification(&g, sender, "test");
     QVERIFY(notificationData.title == "groupName");
-    QVERIFY(notificationData.message == "Sender: test");
+    QCOMPARE(notificationData.message, isolated("Sender") + QStringLiteral(": test"));
 }
 
 /**
@@ -184,14 +191,14 @@ void TestNotificationGenerator::testGroupMessageOfMemberWhoLeft()
     const ToxPk sender = groupQuery->getGroupPeerPk(0, 1);
     g.updateUsername(sender, "Sender");
     QCOMPARE(notificationGenerator->groupMessageNotification(&g, sender, "test").message,
-             QStringLiteral("Sender: test"));
+             isolated("Sender") + QStringLiteral(": test"));
 
     // Only we are in the group now.
     groupQuery->setAsEmptyGroup();
     g.regeneratePeerList();
     QVERIFY(g.resolveToxPk(sender).isEmpty());
     auto notificationData = notificationGenerator->groupMessageNotification(&g, sender, "test2");
-    QCOMPARE(notificationData.title, QStringLiteral("2 message(s) from groupName"));
+    QCOMPARE(notificationData.title, QStringLiteral("2 message(s) from ") + isolated("groupName"));
     QCOMPARE(notificationData.message, QStringLiteral("test2"));
 }
 
@@ -208,8 +215,8 @@ void TestNotificationGenerator::testMultipleGroupMessages()
     notificationGenerator->groupMessageNotification(&g, sender, "test1");
 
     auto notificationData = notificationGenerator->groupMessageNotification(&g, sender2, "test2");
-    QVERIFY(notificationData.title == "2 message(s) from groupName");
-    QVERIFY(notificationData.message == "Second sender: test2");
+    QCOMPARE(notificationData.title, QStringLiteral("2 message(s) from ") + isolated("groupName"));
+    QCOMPARE(notificationData.message, isolated("Second sender") + QStringLiteral(": test2"));
 }
 
 void TestNotificationGenerator::testMultipleFriendSourceMessages()
@@ -224,7 +231,7 @@ void TestNotificationGenerator::testMultipleFriendSourceMessages()
     auto notificationData = notificationGenerator->friendMessageNotification(&f2, "test2");
 
     QCOMPARE(notificationData.title, QStringLiteral("2 new message(s)"));
-    QVERIFY(notificationData.message == "Amina, Yusuf");
+    QCOMPARE(notificationData.message, isolated("Amina") + QStringLiteral(", ") + isolated("Yusuf"));
 }
 
 void TestNotificationGenerator::testMultipleGroupSourceMessages()
@@ -239,7 +246,7 @@ void TestNotificationGenerator::testMultipleGroupSourceMessages()
     auto notificationData = notificationGenerator->groupMessageNotification(&g2, sender, "test1");
 
     QCOMPARE(notificationData.title, QStringLiteral("2 new message(s)"));
-    QVERIFY(notificationData.message == "groupName, groupName2");
+    QCOMPARE(notificationData.message, isolated("groupName") + QStringLiteral(", ") + isolated("groupName2"));
 }
 
 void TestNotificationGenerator::testMixedSourceMessages()
@@ -256,11 +263,11 @@ void TestNotificationGenerator::testMixedSourceMessages()
     auto notificationData = notificationGenerator->groupMessageNotification(&g, sender, "test2");
 
     QCOMPARE(notificationData.title, QStringLiteral("2 new message(s)"));
-    QVERIFY(notificationData.message == "friend, group");
+    QCOMPARE(notificationData.message, isolated("friend") + QStringLiteral(", ") + isolated("group"));
 
     notificationData = notificationGenerator->fileTransferNotification(&f, "file", 0);
     QCOMPARE(notificationData.title, QStringLiteral("3 new message(s)"));
-    QVERIFY(notificationData.message == "friend, group");
+    QCOMPARE(notificationData.message, isolated("friend") + QStringLiteral(", ") + isolated("group"));
 }
 
 void TestNotificationGenerator::testFileTransfer()
@@ -272,7 +279,7 @@ void TestNotificationGenerator::testFileTransfer()
 
     QCOMPARE(notificationData.title, QStringLiteral("friend"));
     // 5 MiB is 5 242 880 bytes: 5.2 MB, counted in thousands as on the phones.
-    QCOMPARE(notificationData.message, QStringLiteral("File: file (5.2 MB)"));
+    QCOMPARE(notificationData.message, QStringLiteral("File: ") + isolated("file") + QStringLiteral(" (5.2 MB)"));
 }
 
 void TestNotificationGenerator::testFileTransferAfterMessage()
@@ -283,8 +290,8 @@ void TestNotificationGenerator::testFileTransferAfterMessage()
     notificationGenerator->friendMessageNotification(&f, "test1");
     auto notificationData = notificationGenerator->fileTransferNotification(&f, "file", 5 * 1024 * 1024 /* 5MB */);
 
-    QVERIFY(notificationData.title == "2 message(s) from friend");
-    QCOMPARE(notificationData.message, QStringLiteral("File: file"));
+    QCOMPARE(notificationData.title, QStringLiteral("2 message(s) from ") + isolated("friend"));
+    QCOMPARE(notificationData.message, QStringLiteral("File: ") + isolated("file"));
 }
 
 void TestNotificationGenerator::testVoiceNoteTransfer()
@@ -315,7 +322,7 @@ void TestNotificationGenerator::testGroupInvitation()
 
     notificationData = notificationGenerator->groupInvitationNotification(&f, "Book club");
     QCOMPARE(notificationData.title, QStringLiteral("friend"));
-    QCOMPARE(notificationData.message, QStringLiteral("Invites you to the group Book club"));
+    QCOMPARE(notificationData.message, QStringLiteral("Invites you to the group ") + isolated("Book club"));
 }
 
 void TestNotificationGenerator::testGroupInviteUncounted()
@@ -327,7 +334,7 @@ void TestNotificationGenerator::testGroupInviteUncounted()
     notificationGenerator->groupInvitationNotification(&f);
     auto notificationData = notificationGenerator->friendMessageNotification(&f, "test2");
 
-    QVERIFY(notificationData.title == "2 message(s) from friend");
+    QCOMPARE(notificationData.title, QStringLiteral("2 message(s) from ") + isolated("friend"));
     QVERIFY(notificationData.message == "test2");
 }
 
@@ -352,7 +359,7 @@ void TestNotificationGenerator::testFriendRequestUncounted()
     notificationGenerator->friendRequestNotification(sender, "request");
     auto notificationData = notificationGenerator->friendMessageNotification(&f, "test2");
 
-    QVERIFY(notificationData.title == "2 message(s) from friend");
+    QCOMPARE(notificationData.title, QStringLiteral("2 message(s) from ") + isolated("friend"));
     QVERIFY(notificationData.message == "test2");
 }
 
@@ -433,7 +440,7 @@ void TestNotificationGenerator::testSimpleMessageToggle()
 
     auto notificationData = notificationGenerator->friendMessageNotification(&f, "test2");
 
-    QVERIFY(notificationData.title == "2 message(s) from friend");
+    QCOMPARE(notificationData.title, QStringLiteral("2 message(s) from ") + isolated("friend"));
     QVERIFY(notificationData.message == "test2");
 }
 
@@ -494,7 +501,7 @@ void TestNotificationGenerator::testGroupReaction()
     QCOMPARE(words, QStringLiteral("Reacted 👍 to your photo"));
     auto notificationData = notificationGenerator->groupReactionNotification(&g, sender, words);
     QCOMPARE(notificationData.title, QStringLiteral("groupName"));
-    QCOMPARE(notificationData.message, QStringLiteral("Sender: Reacted 👍 to your photo"));
+    QCOMPARE(notificationData.message, isolated("Sender") + QStringLiteral(": Reacted 👍 to your photo"));
 
     // A member the group has no name for: the words alone.
     notificationData =
@@ -521,7 +528,7 @@ void TestNotificationGenerator::testReactionUncounted()
     QCOMPARE(notificationData.title, QStringLiteral("groupName"));
 
     notificationData = notificationGenerator->friendMessageNotification(&f, "test2");
-    QCOMPARE(notificationData.title, QStringLiteral("2 message(s) from friend"));
+    QCOMPARE(notificationData.title, QStringLiteral("2 message(s) from ") + isolated("friend"));
     QCOMPARE(notificationData.message, QStringLiteral("test2"));
 }
 

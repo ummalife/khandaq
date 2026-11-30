@@ -27,6 +27,7 @@
 #include "src/model/friend.h"
 #include "src/model/links/linkrouter.h"
 #include "src/model/links/links.h"
+#include "src/model/names/namerules.h"
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
 #include "src/widget/air/airlinkcard.h"
@@ -85,6 +86,8 @@ struct Window
     QHash<QString, Relation> people;
     QHash<QString, Relation> groups;
     QHash<QString, QString> names;
+    /** The name we saved. */
+    QString ownName = QStringLiteral("Maryam");
     /** Everything the card asked the app to do, in order. */
     QStringList calls;
 
@@ -95,7 +98,7 @@ struct Window
         column->setGeometry(0, 60, 352, 640);
         AirLinkCard::Lookup lookup;
         lookup.ownPublicKey = [] { return selfId.left(64); };
-        lookup.ownName = [] { return QStringLiteral("Maryam"); };
+        lookup.ownName = [this] { return ownName; };
         lookup.personRelation = [this](const QString& key) {
             return people.value(key, Relation::None);
         };
@@ -219,6 +222,7 @@ private slots:
     void acceptAndJoinGoOncePerTap();
     void theCardOnScreenIsKept();
     void namesComeFromTheLinkOnlyAsAHint();
+    void namesShowAsTheNameRulesCleanThem();
     void aLinkThatDoesNotOpenSaysWhy();
 
 private:
@@ -277,7 +281,7 @@ void TestAirLinkCard::sixStatesOfAPerson()
         QVERIFY(w.card->card().state == CardState::Self);
         QCOMPARE(w.status(), AirStrings::text(Text::LinkSelf));
         QVERIFY(!w.actionShown());
-        QCOMPARE(w.shownName(), QStringLiteral("Maryam"));
+        QCOMPARE(w.shownName(), Names::isolate(QStringLiteral("Maryam")));
         QVERIFY(!w.hintShown());
     }
     QVERIFY(w.calls.isEmpty());
@@ -357,7 +361,7 @@ void TestAirLinkCard::twoStatesOfAGroup()
     w.card->refresh();
     QVERIFY(w.card->card().state == CardState::Member);
     QCOMPARE(w.action()->text(), AirStrings::text(Text::JoinOpen));
-    QCOMPARE(w.shownName(), QStringLiteral("Tafsir"));
+    QCOMPARE(w.shownName(), Names::isolate(QStringLiteral("Tafsir")));
     QVERIFY(!w.hintShown());
     w.tap();
     QCOMPARE(w.calls, QStringList{QStringLiteral("group ") + groupKey});
@@ -524,7 +528,7 @@ void TestAirLinkCard::namesComeFromTheLinkOnlyAsAHint()
 {
     Window w;
     w.card->showLink(linkTo(isaId, QStringLiteral("Isa Dagestani")));
-    QCOMPARE(w.shownName(), QStringLiteral("Isa Dagestani"));
+    QCOMPARE(w.shownName(), Names::isolate(QStringLiteral("Isa Dagestani")));
     QVERIFY(w.hintShown());
     QCOMPARE(w.part<QLabel>("linkCardHint")->text(), AirStrings::text(Text::LinkNameFromLink));
     // No name in the link: the end of the key, never a name made up.
@@ -535,7 +539,7 @@ void TestAirLinkCard::namesComeFromTheLinkOnlyAsAHint()
     w.people.insert(isaKey, Relation::Friend);
     w.names.insert(isaKey, QStringLiteral("Isa from work"));
     w.card->showLink(linkTo(isaId, QStringLiteral("Bank support")));
-    QCOMPARE(w.shownName(), QStringLiteral("Isa from work"));
+    QCOMPARE(w.shownName(), Names::isolate(QStringLiteral("Isa from work")));
     QVERIFY(!w.hintShown());
     // A group without a name: its key's end.
     w.card->showLink(groupLinkTo(groupKey));
@@ -547,6 +551,61 @@ void TestAirLinkCard::namesComeFromTheLinkOnlyAsAHint()
     w.part<AirButton>("linkCardShowId")->click();
     QVERIFY(whole->isVisibleTo(w.card.get()));
     QCOMPARE(whole->text().remove(QLatin1Char(' ')).remove(QLatin1Char('\n')), isaId);
+    QVERIFY(w.calls.isEmpty());
+}
+
+/**
+ * KHANDAQ (names, 01.12.2026): a name on the card is cleaned by the name rules and isolated
+ * (docs/NAMES.md §5.1, §6.2, LINKS.md §8): a person's from the link or ours by
+ * sanitize_incoming_name, a group's by sanitize_display_text; a name of nothing is the label of the
+ * key, and so is the label the list calls a contact with no name by.
+ */
+void TestAirLinkCard::namesShowAsTheNameRulesCleanThem()
+{
+    Window w;
+    // The links of tools/links/link_vectors.json: web-u-name-html, web-u-name-rlo and
+    // web-u-name-invisible-only.
+    const QString web = QStringLiteral("https://khandaq.org/u#1.") + isaId;
+    w.card->showLink(Links::parseLink(web + QStringLiteral(".PGI-SXNhPC9iPg.55C6AC")));
+    QCOMPARE(w.shownName(), Names::isolate(QStringLiteral("b Isa b")));
+    QVERIFY(w.hintShown());
+    w.card->showLink(Links::parseLink(web + QStringLiteral(".SXNh4oCuZ3BqLmV4ZQ.1554D1")));
+    QCOMPARE(w.shownName(), Names::isolate(QStringLiteral("Isagpj exe")));
+    w.card->showLink(Links::parseLink(web + QStringLiteral(".4oCL4oCL.9362F3")));
+    QVERIFY(w.card->link().ok);
+    QCOMPARE(w.shownName(), AirStrings::text(Text::LinkContactFallback).arg(QStringLiteral("#529308")));
+    QVERIFY(!w.hintShown());
+
+    // A contact the list calls by the label of their key has no name: the link's shows, as a hint.
+    w.people.insert(isaKey, Relation::Friend);
+    for (const QString& label : {QStringLiteral("Contact #529308"), isaKey.right(6)}) {
+        w.names.insert(isaKey, label);
+        w.card->showLink(linkTo(isaId, QStringLiteral("Isa")));
+        QCOMPARE(w.shownName(), Names::isolate(QStringLiteral("Isa")));
+        QVERIFY(w.hintShown());
+    }
+    // A name the list gives beside another of the same name keeps the end of the key.
+    w.names.insert(isaKey, QStringLiteral("Isa #529308"));
+    w.card->showLink(linkTo(isaId, QStringLiteral("Bank support")));
+    QCOMPARE(w.shownName(), Names::isolate(QStringLiteral("Isa #529308")));
+    QVERIFY(!w.hintShown());
+
+    // Our own link: our saved name as the others see it.
+    w.ownName = QStringLiteral("<b>Maryam</b>") + QChar(0x202E);
+    w.card->showLink(linkTo(selfId));
+    QCOMPARE(w.shownName(), Names::isolate(QStringLiteral("b Maryam b")));
+
+    // A group: display-safe, from the link or from the list.
+    const QString rlo = QString(QChar(0x202E));
+    w.card->showLink(groupLinkTo(groupKey, QStringLiteral("Tafsir") + rlo + QStringLiteral(" circle")));
+    QCOMPARE(w.shownName(), Names::isolate(QStringLiteral("Tafsir circle")));
+    QVERIFY(w.hintShown());
+    w.groups.insert(groupKey, Relation::Member);
+    w.names.insert(groupKey, QStringLiteral("Reading") + rlo + QStringLiteral("\ncircle"));
+    w.card->refresh();
+    QCOMPARE(w.shownName(), Names::isolate(Names::sanitizeDisplayText(w.names.value(groupKey))));
+    QVERIFY(!w.shownName().contains(rlo));
+    QVERIFY(!w.hintShown());
     QVERIFY(w.calls.isEmpty());
 }
 

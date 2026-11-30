@@ -90,7 +90,6 @@ public:
     void clear();
     void copySelectedText(bool toSelectionBuffer = false) const;
     void setTypingNotificationVisible(bool visible);
-    void setTypingNotificationName(const QString& displayName);
     void scrollToLine(ChatLine::Ptr line);
     void selectAll();
     void fontChanged(const QFont& font);

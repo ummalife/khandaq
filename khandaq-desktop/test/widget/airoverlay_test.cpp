@@ -35,6 +35,7 @@
 #include <QPointer>
 #include <QSignalSpy>
 #include <QTemporaryDir>
+#include <QTextDocument>
 #include <QtTest/QtTest>
 
 namespace {
@@ -231,6 +232,7 @@ private slots:
     void photosBeforeSendingGoAsOneAlbum();
     void moreThanTenPhotosGoOneByOne();
     void aCaptionPastItsLimitKeepsSendOff();
+    void aSquareNamesItsFileAsText();
 };
 
 void TestAirOverlay::aShortToastKeepsItsWordsOnOneLine()
@@ -755,6 +757,14 @@ void TestAirOverlay::filesBeforeSendingShowTheirNamesSizesAndPictures()
 
 namespace {
 /** KHANDAQ (30.11.2026): count photos of 1500 bytes named photo 0.png and on, in folder. */
+/** KHANDAQ (names, 01.12.2026): what the square of path says over it, as text (NAMES.md §6.1). */
+QString squareTip(const QString& path)
+{
+    return Qt::convertFromPlainText(QFileInfo(path).fileName() + QLatin1Char('\n')
+                                        + AirStrings::text(AirStrings::Text::AlbumMoveItem),
+                                    Qt::WhiteSpaceNormal);
+}
+
 QStringList photosIn(const QTemporaryDir& folder, int count, const QString& extension = "png")
 {
     QStringList paths;
@@ -816,16 +826,20 @@ void TestAirOverlay::photosBeforeSendingGoAsOneAlbum()
     QVERIFY(!changed.isEmpty());
 
     // A drag of the last square onto the first place.
+    QStringList tips;
+    for (const QString& path : album->paths()) {
+        tips.append(squareTip(path));
+    }
     QList<QWidget*> squares;
     for (QWidget* const child : album->findChildren<QWidget*>()) {
-        if (child->toolTip().endsWith(AirStrings::text(AirStrings::Text::AlbumMoveItem))) {
+        if (tips.contains(child->toolTip())) {
             squares.append(child);
         }
     }
     QCOMPARE(squares.size(), 3);
     QWidget* last = nullptr;
     for (QWidget* const square : squares) {
-        if (square->toolTip().startsWith(QStringLiteral("photo 1.png"))) {
+        if (square->toolTip() == squareTip(paths.at(1))) {
             last = square;
         }
     }
@@ -923,6 +937,36 @@ void TestAirOverlay::aCaptionPastItsLimitKeepsSendOff()
     QVERIFY(showsText(dialog, QStringLiteral("Send 3 files?")));
     dialog->cancel();
     QTRY_VERIFY(dialog.isNull() || dialog->isHidden());
+}
+
+/**
+ * KHANDAQ (names, 01.12.2026): the square of a photo before it goes names its file as text: a name
+ * that looks like markup loads no image and shows as it is (NAMES.md §6.1).
+ */
+void TestAirOverlay::aSquareNamesItsFileAsText()
+{
+    QTemporaryDir folder;
+    QVERIFY(folder.isValid());
+    // Only the names are read: no file is made, as some systems refuse these characters in one.
+    const QString markup = QStringLiteral("<img src=x.png><b>sea.png");
+    const QStringList paths{folder.filePath(markup), folder.filePath(QStringLiteral("dunes.png"))};
+    QWidget window;
+    window.resize(420, 400);
+    auto* const album = new OutgoingAlbum(paths, &window);
+    album->setGeometry(0, 0, 380, 300);
+
+    QStringList tips;
+    for (const QWidget* const child : album->findChildren<QWidget*>()) {
+        if (!child->toolTip().isEmpty()) {
+            tips.append(child->toolTip());
+        }
+    }
+    QVERIFY2(tips.contains(squareTip(paths.at(0))), qPrintable(tips.join(QLatin1Char('|'))));
+    QVERIFY(squareTip(paths.at(0)).contains(QStringLiteral("&lt;img src=x.png&gt;&lt;b&gt;sea.png")));
+    for (const QString& tip : tips) {
+        QVERIFY2(!tip.contains(QStringLiteral("<img")) && !tip.contains(QStringLiteral("<b>")),
+                 qPrintable(tip));
+    }
 }
 
 int main(int argc, char* argv[])

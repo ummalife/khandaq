@@ -18,6 +18,7 @@
 */
 
 #include "aboutfriendform.h"
+#include "src/model/names/namerules.h"
 #include "src/widget/tool/imessageboxmanager.h"
 #include "ui_aboutfriendform.h"
 #include "src/core/core.h"
@@ -145,7 +146,8 @@ void AboutFriendForm::onAcceptedClicked()
 void AboutFriendForm::onRemoveHistoryClicked()
 {
    const bool retYes = messageBoxManager.askQuestion(tr("Confirmation"),
-                                   tr("Are you sure to remove %1 chat history?").arg(about->getName()),
+                                   tr("Are you sure to remove %1 chat history?")
+                                       .arg(Names::isolate(about->getName())),
                                    /* defaultAns = */ false, /* warning = */ true, /* yesno = */ true);
     if (!retYes) {
         return;
@@ -155,7 +157,8 @@ void AboutFriendForm::onRemoveHistoryClicked()
 
     if (!result) {
         messageBoxManager.showWarning(tr("History removed"),
-                         tr("Failed to remove chat history with %1!").arg(about->getName()).toHtmlEscaped());
+                         tr("Failed to remove chat history with %1!")
+                             .arg(Names::isolate(about->getName())));
         return;
     }
 

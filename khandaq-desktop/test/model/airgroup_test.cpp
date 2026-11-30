@@ -20,6 +20,7 @@
 #include "src/model/air/airgroup.h"
 #include "src/model/air/airlocalstore.h"
 #include "src/model/air/airmodel.h"
+#include "src/model/names/namerules.h"
 #include "src/model/systemmessage.h"
 #include "src/widget/air/airstrings.h"
 
@@ -602,23 +603,27 @@ void TestAirGroup::founderAndModeratorsChangeRolesWithinTheirRights()
 void TestAirGroup::everyChangeIsAskedInOneSentenceAndToldOnceDone()
 {
     using Air::MemberAction;
+    // KHANDAQ (names, 30.11.2026): the name isolated, the sentence keeps its order (NAMES.md §6.2).
+    const QString amina = Names::isolate(QStringLiteral("Amina"));
+    const QString omar = Names::isolate(QStringLiteral("Omar"));
     QCOMPARE(AirStrings::memberActionTitle(MemberAction::MakeModerator, QStringLiteral("Amina")),
-             QStringLiteral("Make Amina a moderator?"));
+             QStringLiteral("Make ") + amina + QStringLiteral(" a moderator?"));
     QCOMPARE(AirStrings::memberActionMessage(MemberAction::MakeModerator),
              QStringLiteral("A moderator makes members observers and back and can remove them."));
     QCOMPARE(AirStrings::memberActionDone(MemberAction::MakeModerator, QStringLiteral("Amina")),
-             QStringLiteral("Amina is a moderator now"));
+             amina + QStringLiteral(" is a moderator now"));
     QCOMPARE(AirStrings::memberActionTitle(MemberAction::Remove, QStringLiteral("Omar")),
-             QStringLiteral("Remove Omar from the group?"));
+             QStringLiteral("Remove ") + omar + QStringLiteral(" from the group?"));
     QCOMPARE(AirStrings::memberActionDone(MemberAction::Remove, QStringLiteral("Omar")),
-             QStringLiteral("Omar is no longer in the group"));
+             omar + QStringLiteral(" is no longer in the group"));
 
     use(QStringLiteral("ru"));
     // The name stays as it is written, so it opens the question instead of taking a case ending.
     QCOMPARE(AirStrings::memberActionTitle(MemberAction::MakeObserver, QStringLiteral("Амина")),
-             QStringLiteral("Амина: сделать наблюдателем?"));
+             Names::isolate(QStringLiteral("Амина"))
+                 + QStringLiteral(": сделать наблюдателем?"));
     QCOMPARE(AirStrings::memberActionDone(MemberAction::MakeMember, QStringLiteral("Омар")),
-             QStringLiteral("Омар теперь участник"));
+             Names::isolate(QStringLiteral("Омар")) + QStringLiteral(" теперь участник"));
     QCOMPARE(AirStrings::groupRoleExplanation(Air::GroupRole::Observer),
              QStringLiteral(
                  "Вы наблюдатель: читаете группу, но писать не можете. Право писать может "

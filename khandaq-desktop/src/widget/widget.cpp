@@ -535,7 +535,7 @@ void Widget::init()
     filesForm = new FilesForm(*coreFile, settings, style, *messageBoxManager, *friendList);
     addFriendForm = new AddFriendForm(core->getSelfId(), settings, style,
         *messageBoxManager, *core);
-    groupInviteForm = new GroupInviteForm(settings, *core);
+    groupInviteForm = new GroupInviteForm(settings, *core, *friendList);
 #if UPDATE_CHECK_ENABLED
     // Before the Air screen, which puts the band of a new version under the band of no network.
     updateCheck = std::unique_ptr<UpdateCheck>(new UpdateCheck(settings));
@@ -1558,19 +1558,22 @@ void Widget::hideMainForms(GenericChatroomWidget* chatroomWidget)
 
 void Widget::setUsername(const QString& username)
 {
-    if (username.isEmpty()) {
+    // KHANDAQ (names, 30.11.2026, NAMES.md §7): our own name as the others see it, cleaned: a
+    // name of before that breaks the rules shows as the updated clients show it.
+    const QString shown = Names::sanitizeIncomingName(username);
+    if (shown.isEmpty()) {
         ui->nameLabel->setText(tr("Your name"));
         ui->nameLabel->setToolTip(tr("Your name"));
     } else {
-        ui->nameLabel->setText(username);
+        ui->nameLabel->setText(shown);
         ui->nameLabel->setToolTip(
-            Qt::convertFromPlainText(username, Qt::WhiteSpaceNormal)); // for overlength names
+            Qt::convertFromPlainText(shown, Qt::WhiteSpaceNormal)); // for overlength names
     }
 
     sharedMessageProcessorParams->onUserNameSet(username);
     groupMessageProcessorParams->onUserNameSet(username);
     if (airController) {
-        airController->setSelfName(username);
+        airController->setSelfName(shown);
     }
 }
 
@@ -2818,7 +2821,7 @@ void Widget::showGroupBand(QWidget* front, const Group& g, const ToxPk& author,
     } else {
         // Who wrote, then the words, as the notification of a group says it.
         const QString name = g.resolveToxPk(author);
-        band.body = name.isEmpty() ? message : name + QStringLiteral(": ") + message;
+        band.body = name.isEmpty() ? message : Names::isolate(name) + QStringLiteral(": ") + message;
     }
     band.tile = Air::Community::isCommunity(groupId.getByteArray()) ? AirBanner::Tile::Community
                                                                     : AirBanner::Tile::Group;
@@ -2851,8 +2854,11 @@ void Widget::showInviteBand(QWidget* front, const Friend& inviter, const QString
     const ToxPk key = inviter.getPublicKey();
     AirBanner::Content band;
     band.title = inviter.getDisplayedName();
-    band.body = groupName.isEmpty() ? AirStrings::text(Text::NotifyInvite)
-                                    : AirStrings::text(Text::NotifyInviteTo).arg(groupName);
+    // The name of the group as it came in the invitation: display-safe (NAMES.md §8).
+    const QString shownGroup = Names::sanitizeDisplayText(groupName);
+    band.body = shownGroup.isEmpty()
+                    ? AirStrings::text(Text::NotifyInvite)
+                    : AirStrings::text(Text::NotifyInviteTo).arg(Names::isolate(shownGroup));
     band.tile = AirBanner::Tile::Person;
     band.tileName = inviter.getDisplayedName();
     band.tone = Air::toneIndex(key.toString());
@@ -3337,7 +3343,8 @@ ContentLayout* Widget::createContentDialog(DialogType type) const
 
         void retranslateUi()
         {
-            setWindowTitle(core->getUsername() + QStringLiteral(" - ") + Widget::fromDialogType(type));
+            setWindowTitle(Names::sanitizeIncomingName(core->getUsername()) + QStringLiteral(" - ")
+                           + Widget::fromDialogType(type));
         }
 
         void reloadTheme() final
@@ -3802,7 +3809,7 @@ void Widget::onGroupPrivateMessageReceived(int groupnumber, const ToxPk& peerPk,
     // The band names who wrote, under the group's tile.
     using AirStrings::Text;
     AirBanner::Content band;
-    band.title = AirStrings::text(Text::PrivateReceived).arg(name);
+    band.title = AirStrings::text(Text::PrivateReceived).arg(Names::isolate(name));
     band.body = settings.getNotifyHide() ? QString() : words;
     band.tile = Air::Community::isCommunity(groupId.getByteArray()) ? AirBanner::Tile::Community
                                                                     : AirBanner::Tile::Group;
@@ -3895,7 +3902,8 @@ void Widget::onGroupContactPacket(int groupnumber, const ToxPk& member, bool acc
     newMessageAlert(window(), isActiveWindow(), arrivalOf(Air::Sounds::Kind::Request), true);
     const QString words =
         AirStrings::text(AirStrings::Text::GroupContactBand)
-            .arg(Names::keptName(memberName, memberKey, Names::Role::Member), offer.groupName);
+            .arg(Names::isolate(Names::keptName(memberName, memberKey, Names::Role::Member)),
+                 Names::isolate(Names::sanitizeDisplayText(offer.groupName)));
     if (QWidget* const front = bandWindow(this, settings.getNotify())) {
         showRequestBand(front, words);
         return;
@@ -3941,7 +3949,7 @@ bool Widget::offerGroupContact(const GroupId& groupId, const ToxPk& member, QWid
         offer.waiting = true;
         airLocal->keepContactOffer(offer);
         AirToast::post(anchor, AirStrings::text(Text::GroupContactWaiting)
-                                   .arg(name, group->getDisplayedName()));
+                                   .arg(Names::isolate(name), Names::isolate(group->getDisplayedName())));
         return true;
     case Core::ContactPacketResult::Failed:
         AirToast::post(anchor, AirStrings::text(Text::GroupContactFailed));
@@ -3951,7 +3959,7 @@ bool Widget::offerGroupContact(const GroupId& groupId, const ToxPk& member, QWid
     }
     // Their answer comes through this thread after this, so the offer waits for it already.
     airLocal->keepContactOffer(offer);
-    AirToast::post(anchor, AirStrings::text(Text::GroupContactSent).arg(name));
+    AirToast::post(anchor, AirStrings::text(Text::GroupContactSent).arg(Names::isolate(name)));
     return true;
 }
 
@@ -4030,8 +4038,8 @@ void Widget::finishContactOffer(const QString& groupKey, const QString& memberKe
         emit friendRequestAccepted(contactPk);
     }
     AirToast::post(airList, AirStrings::text(AirStrings::Text::GroupContactAdded)
-                                .arg(Names::keptName(memberName, memberKey,
-                                                     Names::Role::Member)));
+                                .arg(Names::isolate(Names::keptName(memberName, memberKey,
+                                                                    Names::Role::Member))));
 }
 
 AirMemberMatch Widget::groupMemberWithKey(const QString& key) const
@@ -4169,7 +4177,9 @@ void Widget::onGroupPeerlistChanged(uint32_t groupnumber)
 namespace {
 QString sanitizeGroupFileName(const QString& fileName)
 {
-    QString name = QFileInfo(fileName).fileName();
+    // KHANDAQ (names, 30.11.2026, audit X-1, NAMES.md §8): display-safe first, as a file of a person
+    // (CoreFile::onFileReceiveCallback): no bidi controls or invisible characters, one line.
+    QString name = QFileInfo(Names::sanitizeDisplayText(fileName)).fileName();
     name.replace(QRegularExpression(QStringLiteral("[\\\\/:*?\"<>|]")), QStringLiteral("_"));
     if (name.isEmpty() || name == QLatin1String(".") || name == QLatin1String("..")) {
         name = QStringLiteral("file.bin");
@@ -4183,8 +4193,10 @@ QString sanitizeGroupFileName(const QString& fileName)
  */
 QString groupFileWords(const QString& fileName)
 {
-    const QString kind = AirStrings::fileKindWords(fileName);
-    return kind.isEmpty() ? fileName : kind;
+    // The name the entry shows, not the one that came (NAMES.md §8).
+    const QString name = sanitizeGroupFileName(fileName);
+    const QString kind = AirStrings::fileKindWords(name);
+    return kind.isEmpty() ? name : kind;
 }
 
 // The number of a file we send into a group, as ToxFile wants one.
@@ -4209,7 +4221,8 @@ QString Widget::groupDownloadDir(const Group* g) const
     if (base.isEmpty()) {
         base = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
     }
-    QString groupPart = g->getName().trimmed();
+    // A folder of the disk: by the name the group shows (NAMES.md §8), never by bidi controls.
+    QString groupPart = g->getDisplayedName();
     groupPart.replace(QRegularExpression(QStringLiteral("[\\\\/:*?\"<>|]")), QStringLiteral("_"));
     if (groupPart.isEmpty()) {
         groupPart = g->getPersistentId().toString().left(16);
@@ -5777,7 +5790,7 @@ void Widget::setupLinkCard()
     using Links::Relation;
     AirLinkCard::Lookup lookup;
     lookup.ownPublicKey = [this] { return core->getSelfPublicKey().toString(); };
-    lookup.ownName = [this] { return core->getUsername(); };
+    lookup.ownName = [this] { return Names::sanitizeIncomingName(core->getUsername()); };
     // The first that holds (docs/LINKS.md §7): blocked, a contact, our request, theirs.
     lookup.personRelation = [this](const QString& key) {
         return AirLinkCard::personRelationOf(ToxPk(key), *airLocal, *friendList,
@@ -5795,9 +5808,9 @@ void Widget::setupLinkCard()
             return QString();
         }
         if (const Friend* const frnd = friendList->findFriend(ToxPk(key))) {
-            // Until their own name comes, the list calls them by the end of their key: no name.
-            const QString name = frnd->getDisplayedName();
-            return name == key.right(6) ? QString() : name;
+            // Until their own name comes, the list calls them by the label of their key, which
+            // the card takes for no name. KHANDAQ (names, 01.12.2026): "Contact #A1B2C3" now.
+            return frnd->getDisplayedName();
         }
         const Group* const group = groupList->findGroup(GroupId(QByteArray::fromHex(key.toLatin1())));
         return group ? group->getDisplayedName() : QString();
@@ -6081,7 +6094,7 @@ void Widget::setupAir()
     auto* const commandShortcut = new QShortcut(QKeySequence(Qt::Key_Slash), this);
     connect(commandShortcut, &QShortcut::activated, airBand, &AirBand::focusCommandLine);
 
-    airController->setSelfName(core->getUsername());
+    airController->setSelfName(Names::sanitizeIncomingName(core->getUsername()));
     restyleAir();
 
 #ifdef KHANDAQ_SCREENSHOT_HOOK

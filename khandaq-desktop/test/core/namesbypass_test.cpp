@@ -70,6 +70,7 @@ private slots:
     void aZeroByteEndsNoName();
     void anInvitationKeepsTheWholeGroupName();
     void twoMembersOfOneNameAreBothListed();
+    void aGroupNameShowsDisplaySafe();
 
 private:
     ToxCorePtr makeCore();
@@ -272,6 +273,30 @@ void TestNamesBypass::twoMembersOfOneNameAreBothListed()
     QCOMPARE(listed.getPeerList().size(), 3);
     QVERIFY(listed.resolveToxPk(one).startsWith(QStringLiteral("Isa #")));
     QVERIFY(listed.resolveToxPk(two).startsWith(QStringLiteral("Isa #")));
+}
+
+/**
+ * NAMES.md §8: the name of a group is kept as it came and shown display-safe; audit (Low): the
+ * title was cut at 128 UTF-16 units, between the two halves of an emoji.
+ */
+void TestNamesBypass::aGroupNameShowsDisplaySafe()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const int groupNumber = core->createGroup(QStringLiteral("Names"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(groupNumber >= 0);
+    FriendList friends;
+    Group group(groupNumber, core->getGroupPersistentId(static_cast<uint32_t>(groupNumber)),
+                QStringLiteral("Names"), false, QString(), *core, *core, friends);
+    const QString raw = QStringLiteral("Family") + QChar(0x202E) + QStringLiteral("\n friends");
+    group.setTitle(QString(), raw);
+    QCOMPARE(group.getName(), raw);
+    QCOMPARE(group.getDisplayedName(), QStringLiteral("Family friends"));
+    // 127 letters and an emoji: the emoji goes whole.
+    const QString emoji = QString::fromUtf8("\xF0\x9F\x98\x80");
+    group.setTitle(QString(), QString(127, QLatin1Char('a')) + emoji);
+    QCOMPARE(group.getName(), QString(127, QLatin1Char('a')));
+    QVERIFY(!group.getDisplayedName().endsWith(QChar(0xD83D)));
 }
 
 QTEST_GUILESS_MAIN(TestNamesBypass)

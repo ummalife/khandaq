@@ -5920,6 +5920,99 @@ Opening it can run a program on your computer. Links in messages come from other
     </message>
 </context>
 <context>
+    <name>Names</name>
+    <message>
+        <source>Enter a name.</source>
+        <comment>under the name field: it is empty</comment>
+        <translation>Введите имя.</translation>
+    </message>
+    <message>
+        <source>The name is too long. Shorten it by %1 character(s).</source>
+        <comment>under the name field; %1 is how many characters must go</comment>
+        <translation>Имя слишком длинное. Сократите его на %1 зн.</translation>
+    </message>
+    <message>
+        <source>HTML and code are not allowed in a name. Use letters only.</source>
+        <comment>under the name field: it has &lt;, &gt;, an &amp;entity; or javascript:</comment>
+        <translation>HTML и код в имени запрещены. Оставьте только буквы.</translation>
+    </message>
+    <message>
+        <source>Digits are not allowed in a name: “%1”. Use letters only.</source>
+        <comment>under the name field; %1 is the digit</comment>
+        <translation>Цифры в имени запрещены: «%1». Оставьте только буквы.</translation>
+    </message>
+    <message>
+        <source>Punctuation is not allowed in a name: “%1”. Use letters and spaces only.</source>
+        <comment>under the name field; %1 is the punctuation mark</comment>
+        <translation>Знаки препинания в имени запрещены: «%1». Оставьте только буквы и пробелы.</translation>
+    </message>
+    <message>
+        <source>Symbols are not allowed in a name: “%1”. Use letters only.</source>
+        <comment>under the name field; %1 is the symbol</comment>
+        <translation>Символы в имени запрещены: «%1». Оставьте только буквы.</translation>
+    </message>
+    <message>
+        <source>Emoji are not allowed in a name. Remove them.</source>
+        <comment>under the name field</comment>
+        <translation>Эмодзи в имени запрещены. Уберите их.</translation>
+    </message>
+    <message>
+        <source>Separate words with a regular space only — no tabs or line breaks.</source>
+        <comment>under the name field: a tab, a line break or another kind of space</comment>
+        <translation>Между словами можно ставить только обычный пробел — без табуляции и переносов строки.</translation>
+    </message>
+    <message>
+        <source>Use a single space between words.</source>
+        <comment>under the name field</comment>
+        <translation>Между словами — только один пробел.</translation>
+    </message>
+    <message>
+        <source>The name contains invisible characters. Delete them or type the name again.</source>
+        <comment>under the name field</comment>
+        <translation>В имени есть невидимые символы. Удалите их или наберите имя заново.</translation>
+    </message>
+    <message>
+        <source>The name contains an unsupported character. Type the name again.</source>
+        <comment>under the name field</comment>
+        <translation>В имени есть неподдерживаемый символ. Наберите имя заново.</translation>
+    </message>
+    <message>
+        <source>An accent or vowel mark must follow a letter.</source>
+        <comment>under the name field</comment>
+        <translation>Знак ударения или огласовки должен стоять после буквы.</translation>
+    </message>
+    <message>
+        <source>Too many marks on one letter: keep at most %1 different ones.</source>
+        <comment>under the name field; %1 is a number (4)</comment>
+        <translation>Над одной буквой слишком много знаков: оставьте не больше %1 разных.</translation>
+    </message>
+    <message>
+        <source>Use regular letters instead of styled ones: “%1”.</source>
+        <comment>under the name field; %1 is a styled letter such as a full-width or bold mathematical one</comment>
+        <translation>Используйте обычные буквы вместо стилизованных: «%1».</translation>
+    </message>
+    <message>
+        <source>The word “%1” mixes alphabets. Type each word in one alphabet.</source>
+        <comment>under the name field; %1 is the word</comment>
+        <translation>В слове «%1» смешаны алфавиты. Наберите каждое слово одним алфавитом.</translation>
+    </message>
+    <message>
+        <source>A username cannot contain spaces.</source>
+        <comment>under a username field</comment>
+        <translation>В имени пользователя не должно быть пробелов.</translation>
+    </message>
+    <message>
+        <source>Member #%1</source>
+        <comment>a group member whose name shows nothing; %1 is the last 6 hex digits of their key</comment>
+        <translation>Участник #%1</translation>
+    </message>
+    <message>
+        <source>Contact #%1</source>
+        <comment>a contact whose name shows nothing; %1 is the last 6 hex digits of their key</comment>
+        <translation>Контакт #%1</translation>
+    </message>
+</context>
+<context>
     <name>NetCamView</name>
     <message>
         <source>Full Screen</source>

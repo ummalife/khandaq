@@ -1,0 +1,9 @@
+<!DOCTYPE RCC><RCC version="1.0">
+<!-- KHANDAQ (names, 30.11.2026): the class of every code point (docs/NAMES.md §2), a byte-for-byte
+     copy of tools/names/name_char_classes.json. Built into the static library: src/model/names
+     reads it (Q_INIT_RESOURCE(names)). The reference regenerates the original (its emit-table
+     option); copy it here after that. -->
+<qresource prefix="/names">
+    <file alias="name_char_classes.json">names/name_char_classes.json</file>
+</qresource>
+</RCC>

@@ -1,0 +1,7 @@
+<!DOCTYPE RCC><RCC version="1.0">
+<!-- KHANDAQ (names, 30.11.2026): a byte-for-byte copy of tools/names/name_vectors.json, the vectors
+     every client checks (docs/NAMES.md §12). namerules_test compares the two by SHA-256. -->
+<qresource prefix="/names-test">
+    <file alias="name_vectors.json">names/name_vectors.json</file>
+</qresource>
+</RCC>

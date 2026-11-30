@@ -164,6 +164,11 @@ auto_test(model airvoiceseek "" "")
 auto_test(model airyou "" "")
 # KHANDAQ (beta ideas 2026-11-20): a photo made as You makes it, also the one chosen at first launch.
 auto_test(model profileinfo "" "")
+# KHANDAQ (names, 30.11.2026): the vectors of docs/NAMES.md (a copy of tools/names/name_vectors.json),
+# and the copies against tools/names when the tree has it.
+auto_test(model namerules "test/model/fixtures/namevectors.qrc" "")
+target_compile_definitions(test_namerules PRIVATE
+  KHANDAQ_NAMES_TOOLS_DIR="${CMAKE_SOURCE_DIR}/../tools/names")
 # The generated design files (airtokens.h, icons, fonts, palettes) must match design/system.
 find_package(Python3 COMPONENTS Interpreter QUIET)
 if(Python3_Interpreter_FOUND AND EXISTS "${CMAKE_SOURCE_DIR}/../design/system/tokens.json")

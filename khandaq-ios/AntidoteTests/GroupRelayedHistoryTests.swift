@@ -102,6 +102,115 @@ final class GroupRelayedHistoryTests: XCTestCase {
         XCTAssertEqual(receipts.recorded, ["message 94 from peer \(relayPeer)"])
     }
 
+    /// K-01 (inbox #72): an author whose signing key went stale may have lost it, so the text another member relays for
+    /// them is kept and names nobody (AcceptKeyStale, KQ-03): nothing proved it theirs. It gets no receipt either,
+    /// neither the one the insert sends the author nor the one the dedup records for the member who serves it again, as
+    /// on Android (#411).
+    func testATextOfAnAuthorWhoseKeyWentStaleRelayedByAnotherMemberGetsNoReceipt() throws {
+        let bed = try makeBed()
+        try learnSigningKey(of: authorKey, stale: true, in: bed)
+        let sentReceipt = expectation(description: "a receipt to the author")
+        sentReceipt.isInverted = true
+        let receipts = try watchReceipts(in: bed, sent: sentReceipt)
+        let packet = historyPacket(id: 140, author: authorKey, at: UInt32(Date().timeIntervalSince1970 - 600), name: "Author",
+                                   text: "Tomorrow after the prayer")
+
+        serve(packet, to: bed)
+        serve(packet, to: bed)
+
+        let row = try XCTUnwrap(rows(in: bed).first, "the relayed text was not stored")
+        XCTAssertEqual(texts(in: bed), ["Tomorrow after the prayer"])
+        XCTAssertFalse(bed.groups.isGroupMessageAttributable(row, in: bed.chat),
+                       "a text another member relays is shown under the name of an author whose key went stale")
+        // The insert sends its receipt from the queue of the sync, 200 ms later.
+        wait(for: [sentReceipt], timeout: 1)
+        XCTAssertEqual(receipts.sent, [], "a receipt left for a text another member relays for an author whose key went stale")
+        XCTAssertEqual(receipts.recorded, [], "the dedup recorded a receipt for a text nobody proved")
+    }
+
+    /// The control of the test above: the author relays their own text, and the transport proved who sent it, so both
+    /// receipts leave as they did. iOS keeps no record of who relayed a row, so it still shows this one with care.
+    func testATextOfAnAuthorWhoseKeyWentStaleRelayedByTheAuthorGetsItsReceipts() throws {
+        let bed = try makeBed()
+        try learnSigningKey(of: authorKey, stale: true, in: bed)
+        let sentReceipt = expectation(description: "a receipt to the author")
+        let receipts = try watchReceipts(in: bed, sent: sentReceipt)
+        let packet = historyPacket(id: 141, author: authorKey, at: UInt32(Date().timeIntervalSince1970 - 600), name: "Author",
+                                   text: "Tomorrow after the prayer")
+
+        serve(packet, from: authorPeer, to: bed)
+        serve(packet, from: authorPeer, to: bed)
+
+        wait(for: [sentReceipt], timeout: 5)
+        XCTAssertEqual(texts(in: bed), ["Tomorrow after the prayer"])
+        XCTAssertEqual(receipts.sent, ["message 141 to peer \(authorPeer)"])
+        XCTAssertEqual(receipts.recorded, ["message 141 from peer \(authorPeer)"])
+    }
+
+    /// The dedup asks it of each copy: the author relayed their text first and got its receipt, and the copy another
+    /// member serves after it records none for that member.
+    func testAnotherMembersCopyOfARowTheAuthorWithAStaleKeyRelayedRecordsNoReceipt() throws {
+        let bed = try makeBed()
+        try learnSigningKey(of: authorKey, stale: true, in: bed)
+        let sentReceipt = expectation(description: "a receipt to the author")
+        let receipts = try watchReceipts(in: bed, sent: sentReceipt)
+        let packet = historyPacket(id: 142, author: authorKey, at: UInt32(Date().timeIntervalSince1970 - 600), name: "Author",
+                                   text: "Tomorrow after the prayer")
+
+        serve(packet, from: authorPeer, to: bed)
+        wait(for: [sentReceipt], timeout: 5)
+        serve(packet, to: bed)
+
+        XCTAssertEqual(texts(in: bed), ["Tomorrow after the prayer"], "the member's copy made a second row")
+        XCTAssertEqual(receipts.sent, ["message 142 to peer \(authorPeer)"])
+        XCTAssertEqual(receipts.recorded, [], "the dedup recorded a receipt for the copy another member relayed")
+    }
+
+    /// An author who is not in the group relays nothing: the sync finds no peer for them, which it reads as 0, and
+    /// toxcore promises nothing about the ids of its peers ("arbitrary values", group_chats.c), so 0 may be the member
+    /// who serves the copy. That copy is no copy of the author's either.
+    func testACopyFromPeerZeroIsNotTheOwnCopyOfAnAuthorWhoIsNotInTheGroup() throws {
+        let bed = try makeBed()
+        try learnSigningKey(of: authorKey, stale: true, in: bed)
+        let sentReceipt = expectation(description: "a receipt to the author")
+        sentReceipt.isInverted = true
+        let receipts = try watchReceipts(in: bed, sent: sentReceipt)
+        // The author has left the group: no member has their key.
+        bed.impl.histSync.peerIdForPublicKeyBlock = { _, _ in
+            return 0
+        }
+        let packet = historyPacket(id: 143, author: authorKey, at: UInt32(Date().timeIntervalSince1970 - 600), name: "Author",
+                                   text: "Tomorrow after the prayer")
+
+        serve(packet, from: 0, to: bed)
+        serve(packet, from: 0, to: bed)
+
+        XCTAssertEqual(texts(in: bed), ["Tomorrow after the prayer"])
+        wait(for: [sentReceipt], timeout: 1)
+        XCTAssertEqual(receipts.sent, [])
+        XCTAssertEqual(receipts.recorded, [], "the dedup took the copy of peer 0 for the copy of an author not in the group")
+    }
+
+    /// The gate of #65 still holds whoever relays the text: an author whose key is fresh signs their rows, and their
+    /// device sends the signed copy first, so an unsigned copy without it gets no receipt even from the author's own peer.
+    func testATextOfAnAuthorWhoSignsGetsNoReceiptWithoutTheSignedCopyEvenFromTheAuthor() throws {
+        let bed = try makeBed()
+        try learnSigningKey(of: authorKey, in: bed)
+        let sentReceipt = expectation(description: "a receipt to the author")
+        sentReceipt.isInverted = true
+        let receipts = try watchReceipts(in: bed, sent: sentReceipt)
+        let packet = historyPacket(id: 144, author: authorKey, at: UInt32(Date().timeIntervalSince1970 - 600), name: "Author",
+                                   text: "Tomorrow after the prayer")
+
+        serve(packet, from: authorPeer, to: bed)
+        serve(packet, from: authorPeer, to: bed)
+
+        XCTAssertEqual(texts(in: bed), ["Tomorrow after the prayer"])
+        wait(for: [sentReceipt], timeout: 1)
+        XCTAssertEqual(receipts.sent, [], "a receipt left for an unsigned copy of an author who signs")
+        XCTAssertEqual(receipts.recorded, [], "the dedup recorded a receipt for an unsigned copy of an author who signs")
+    }
+
     /// P0 (#313): a private message of an author who signs, served to us as history by a client that serves private
     /// rows (iOS before 0.2.40 did), is that private message. The gate refused the copy before the dedup looked for its
     /// private twin; a row kept now passes that check first, or its Reply and Quote would send the words to everyone.
@@ -289,13 +398,16 @@ final class GroupRelayedHistoryTests: XCTestCase {
     }
 
     /// The author announced a signing key in this group a moment ago, as the directory of keys keeps it
-    /// (OCTNgcHskDirectory): their key is fresh, so an unsigned copy of their text cannot be theirs for sure.
-    private func learnSigningKey(of author: String, signingKey: Data? = nil, in bed: GroupTestBed) throws {
+    /// (OCTNgcHskDirectory): their key is fresh, so an unsigned copy of their text cannot be theirs for sure. With
+    /// `stale`, they last announced it a minute before the grace after which the directory takes another key for them
+    /// (+[OCTNgcHskDirectory replaceGraceMs]): the history takes them for an author who may have lost it (AcceptKeyStale).
+    private func learnSigningKey(of author: String, signingKey: Data? = nil, stale: Bool = false, in bed: GroupTestBed) throws {
         let recordClass = try GroupTestBed.appClass("OCTNgcHskRecord", as: OCTNgcHskRecord.Type.self)
         let directoryClass = try GroupTestBed.appClass("OCTNgcHskDirectory", as: OCTNgcHskDirectory.Type.self)
         let now = UInt64(Date().timeIntervalSince1970 * 1000)
-        let record = recordClass.init(hskPub: signingKey ?? Data(hexBytes(authorSigningKey)), firstSeenMs: now - 60_000,
-                                      lastSeenMs: now - 1_000)
+        let lastSeen = stale ? now - directoryClass.replaceGraceMs() - 60_000 : now - 1_000
+        let record = recordClass.init(hskPub: signingKey ?? Data(hexBytes(authorSigningKey)), firstSeenMs: lastSeen - 59_000,
+                                      lastSeenMs: lastSeen)
         let groupId = try bed.tox.groupChatIdHex(forGroupNumber: bed.group)
         let key = try XCTUnwrap(directoryClass.rowKey(groupId: groupId, peerGroupPubHex: author))
         let value = try XCTUnwrap(directoryClass.encodeRecord(record))

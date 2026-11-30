@@ -196,6 +196,9 @@
 + (NSString *)rowKeyWithGroupId:(NSString *)groupId peerGroupPubHex:(NSString *)peerGroupPubHex
     NS_SWIFT_NAME(rowKey(groupId:peerGroupPubHex:));
 + (NSString *)encodeRecord:(OCTNgcHskRecord *)record NS_SWIFT_NAME(encodeRecord(_:));
+// 30.11.2026 (K-01, inbox #72): how long a key goes unseen before the history takes it for stale
+// (OCTNgcHistoryDowngradePolicy.h), so a test can make the author of a relayed text one whose key went stale.
++ (uint64_t)replaceGraceMs;
 @end
 
 // 29.11.2026 (inbox #65): the device of a member, which mints their signing key for a group (OCTNgcHskStore.h) and

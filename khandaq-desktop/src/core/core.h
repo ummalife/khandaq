@@ -440,6 +440,14 @@ public slots:
                                const QString& replyHeader = QString(),
                                QByteArray* queuedId = nullptr);
     /**
+     * KHANDAQ (30.11.2026): an item of an album (DESIGN-media-albums.md 2.5): into the queue of the
+     * files of the group under fileId, its tag, a file of one packet too, so that the items go one
+     * after another in the order of their index. As sendGroupFileFromPath otherwise: false, and
+     * nothing sent, when the file cannot be read or the group would refuse its packets now.
+     */
+    bool queueGroupAlbumItem(int groupId, const QString& fileName, const QString& localPath,
+                             const QString& replyHeader, const QByteArray& fileId);
+    /**
      * KHANDAQ (0.2.60): the answer of the history to sentGroupFileWanted. A file of ours that the
      * group with that number and chat id has: kept again for the members that ask for chunks of
      * it, and the requests that waited for it are answered. KHANDAQ (28.11.2026): replyHeader, the
@@ -821,7 +829,7 @@ private:
     bool sendsGroupFileTo(const OutgoingGroupFile& send) const;
     bool queueGroupFile(int groupId, const QString& fileName, const QString& localPath,
                         qint64 size, const QString& replyHeader, const QByteArray& data,
-                        QByteArray* queuedId);
+                        QByteArray* queuedId, const QByteArray& fileId = QByteArray());
     bool sendGroupFilePacket(uint32_t groupNumber, const QByteArray& fileId,
                              const QString& fileName, const QByteArray& fileData,
                              const QString& replyHeader);

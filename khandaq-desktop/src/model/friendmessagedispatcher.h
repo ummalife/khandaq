@@ -57,6 +57,9 @@ public:
     std::pair<DispatchedMessageId, DispatchedMessageId> sendExtendedMessage(const QString& content, ExtensionSet extensions) override;
     bool cancelMessage(DispatchedMessageId id) override;
     std::pair<DispatchedMessageId, DispatchedMessageId> resendMessage(const Message& message) override;
+    std::pair<DispatchedMessageId, DispatchedMessageId>
+    sendAlbumCaption(const QString& content, const QByteArray& captionId,
+                     const QByteArray& lastItemId) override;
     /** msgV3Id: the id the text came with (Core::friendMessageReceived), or empty. */
     void onMessageReceived(bool isAction, const QString& content,
                            const QByteArray& msgV3Id = QByteArray());

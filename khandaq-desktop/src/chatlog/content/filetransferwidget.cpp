@@ -21,10 +21,12 @@
 #include "filetransferwidget.h"
 
 #include "src/core/corefile.h"
+#include "src/model/air/airalbum.h"
 #include "src/model/air/airfilesteps.h"
 #include "src/model/air/airpreferences.h"
 #include "src/model/air/airvideoframe.h"
 #include "src/persistence/settings.h"
+#include "src/widget/air/airchatparts.h"
 #include "src/widget/air/airmediaparts.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstrings.h"
@@ -35,6 +37,8 @@
 #include "src/widget/tool/imessageboxmanager.h"
 #include "src/widget/translator.h"
 
+#include <QAbstractButton>
+#include <QApplication>
 #include <QCache>
 #include <QDateTime>
 #include <QDebug>
@@ -47,11 +51,13 @@
 #include <QHBoxLayout>
 #include <QImageReader>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMouseEvent>
 #include <QMutex>
 #include <QMutexLocker>
 #include <QPainter>
 #include <QPainterPath>
+#include <QPointer>
 #include <QStandardPaths>
 #include <QStyle>
 #include <QTimer>
@@ -412,6 +418,34 @@ public:
         update();
     }
 
+    /**
+     * KHANDAQ (30.11.2026): a cell of an album (FileTransferWidget::setCell): the picture fills the
+     * box, cut to its shape from the middle, as every client draws a cell (DESIGN-media-albums.md
+     * 4.1), the bar of the transfer along its foot, and the glyph of what it waits for in its
+     * middle.
+     */
+    void setCell(bool cell_)
+    {
+        cell = cell_;
+        update();
+    }
+
+    /** KHANDAQ (30.11.2026): the share of a cell's file that moved, 0 to 1; negative for none. */
+    void setProgress(double share)
+    {
+        if (!qFuzzyCompare(progress + 2.0, share + 2.0)) {
+            progress = share;
+            update();
+        }
+    }
+
+    /** KHANDAQ (30.11.2026): the glyph a cell shows on a dark disc in its middle; null for none. */
+    void setGlyph(const QPixmap& shown)
+    {
+        glyph = shown;
+        update();
+    }
+
     std::function<void()> onClick;
 
 protected:
@@ -425,10 +459,63 @@ protected:
         painter.setClipPath(box);
         painter.fillRect(rect(), air().color(Color::Sunken));
         if (!picture.isNull()) {
-            painter.drawImage(QRectF(rect()), picture);
-            if (playMark) {
+            if (cell) {
+                painter.drawImage(QRectF(rect()), picture, coverOf(picture.size()));
+            } else {
+                painter.drawImage(QRectF(rect()), picture);
+            }
+            if (playMark && glyph.isNull()) {
                 paintPlayMark(painter);
             }
+        }
+        if (cell) {
+            paintCellState(painter);
+        }
+    }
+
+    /** KHANDAQ (30.11.2026): the part of a picture of pixels that fills the box of a cell. */
+    QRectF coverOf(const QSize& pixels) const
+    {
+        const qreal boxShape = qreal(qMax(1, width())) / qMax(1, height());
+        const qreal pictureShape = qreal(qMax(1, pixels.width())) / qMax(1, pixels.height());
+        if (pictureShape > boxShape) {
+            const qreal cut = pixels.height() * boxShape;
+            return QRectF((pixels.width() - cut) / 2, 0, cut, pixels.height());
+        }
+        const qreal cut = pixels.width() / boxShape;
+        return QRectF(0, (pixels.height() - cut) / 2, pixels.width(), cut);
+    }
+
+    /**
+     * KHANDAQ (30.11.2026): the state of a cell over its picture, the same in both themes as the
+     * mark of a video: the glyph white on a dark disc, the bar white on a dark track.
+     */
+    void paintCellState(QPainter& painter) const
+    {
+        const QRectF area(rect());
+        if (!glyph.isNull()) {
+            const qreal radius = qMin(qreal(Size::icon), qMin(area.width(), area.height()) * 0.3);
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(QColor(0, 0, 0, 0x88));
+            painter.drawEllipse(area.center(), radius, radius);
+            const QSizeF side = QSizeF(glyph.size()) / glyph.devicePixelRatioF();
+            const QPointF corner = area.center() - QPointF(side.width(), side.height()) / 2;
+            painter.drawPixmap(QRectF(corner, side), glyph, QRectF(glyph.rect()));
+        }
+        if (progress >= 0) {
+            const qreal inset = Space::s6;
+            const QRectF track(area.left() + inset, area.bottom() - inset - 3,
+                               qMax(0.0, area.width() - 2 * inset), 3);
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(QColor(0, 0, 0, 0x66));
+            painter.drawRoundedRect(track, 1.5, 1.5);
+            painter.setBrush(Qt::white);
+            QRectF done = track;
+            done.setWidth(track.width() * qBound(0.0, progress, 1.0));
+            if (layoutDirection() == Qt::RightToLeft) {
+                done.moveRight(track.right());
+            }
+            painter.drawRoundedRect(done, 1.5, 1.5);
         }
     }
 
@@ -470,6 +557,9 @@ protected:
 private:
     QImage picture;
     bool playMark = false;
+    bool cell = false;
+    double progress = -1;
+    QPixmap glyph;
 };
 
 Preview::~Preview() = default;
@@ -478,6 +568,41 @@ Preview::~Preview() = default;
 
 using FileEntryParts::Name;
 using FileEntryParts::Preview;
+
+namespace {
+/**
+ * KHANDAQ (30.11.2026): the glyph a cell of an album shows for the state of its file: what a tap
+ * does (Accept or Resume, Send again), a stop, or a wait; none while it moves or once it is here.
+ */
+QString cellGlyphName(const Air::FileEntryState& state)
+{
+    if (state.actions.contains(Air::FileAction::Accept)
+        || state.actions.contains(Air::FileAction::Resume)) {
+        return QStringLiteral("chevron-down");
+    }
+    if (state.actions.contains(Air::FileAction::SendAgain)) {
+        return QStringLiteral("arrow-up");
+    }
+    if (state.isProblem()) {
+        return QStringLiteral("alert");
+    }
+    switch (state.note) {
+    case Air::FileNote::Paused:
+    case Air::FileNote::PausedThere:
+    case Air::FileNote::WaitsAccept:
+    case Air::FileNote::WaitsMembers:
+    case Air::FileNote::WaitsConnection:
+        return QStringLiteral("clock");
+    case Air::FileNote::None:
+    case Air::FileNote::Left:
+    case Air::FileNote::DownloadStopped:
+    case Air::FileNote::CancelledThere:
+    case Air::FileNote::NotSent:
+        break;
+    }
+    return QString();
+}
+} // namespace
 
 FileTransferWidget::FileTransferWidget(QWidget* parent, CoreFile& _coreFile, ToxFile file,
                                        Settings& settings_, Style& style_,
@@ -613,6 +738,72 @@ Air::EntryStatus FileTransferWidget::status() const
     return Air::fileStatus(fileInfo, personOnline);
 }
 
+void FileTransferWidget::setCell(const QSize& size_)
+{
+    cellSize = size_;
+    preview->setCell(true);
+    preview->setFixedSize(cellSize);
+    // A tap does what the file waits for, or opens the album on it once it is here.
+    preview->onClick = [this] {
+        const QVector<Air::FileAction> actions = offeredActions();
+        for (const Air::FileAction wanted :
+             {Air::FileAction::Accept, Air::FileAction::SendAgain, Air::FileAction::Resume}) {
+            if (actions.contains(wanted)) {
+                act(wanted);
+                return;
+            }
+        }
+        if (actions.contains(Air::FileAction::Open)) {
+            emit cellOpened();
+        }
+    };
+    setFixedSize(cellSize);
+    refresh();
+}
+
+QVector<Air::FileAction> FileTransferWidget::offeredActions() const
+{
+    return Air::fileEntryState(facts()).actions;
+}
+
+void FileTransferWidget::perform(Air::FileAction action)
+{
+    act(action);
+}
+
+const ToxFile& FileTransferWidget::file() const
+{
+    return fileInfo;
+}
+
+bool FileTransferWidget::asksWhereToSave() const
+{
+    return offeredActions().contains(Air::FileAction::Accept) && !facts().held
+           && !Air::isVoiceNote(fileInfo.fileName);
+}
+
+bool FileTransferWidget::acceptInto(const QString& folder)
+{
+    if (!asksWhereToSave()) {
+        if (offeredActions().contains(Air::FileAction::Accept)) {
+            accept();
+        }
+        return true;
+    }
+    // Neither a file there nor the part of one (Air::partFilePath), as a voice note goes.
+    const QString path = Air::freeFilePath(folder, fileInfo.fileName, [](const QString& candidate) {
+        return QFileInfo::exists(candidate) || QFileInfo::exists(Air::partFilePath(candidate));
+    });
+    QFile probe(path);
+    if (path.isEmpty() || !probe.open(QIODevice::WriteOnly)) {
+        qWarning() << "The chosen folder cannot be written to:" << folder << probe.errorString();
+        return false;
+    }
+    probe.remove();
+    coreFile.acceptFileRecvRequest(fileInfo.friendId, fileInfo.fileNum, path);
+    return true;
+}
+
 bool FileTransferWidget::hasHeightForWidth() const
 {
     return true;
@@ -620,12 +811,18 @@ bool FileTransferWidget::hasHeightForWidth() const
 
 int FileTransferWidget::heightForWidth(int width) const
 {
+    if (cellSize.isValid()) {
+        return cellSize.height();
+    }
     const int height = layout()->heightForWidth(width);
     return height >= 0 ? height : layout()->sizeHint().height();
 }
 
 QSize FileTransferWidget::sizeHint() const
 {
+    if (cellSize.isValid()) {
+        return cellSize;
+    }
     const QSize hint = layout()->sizeHint();
     return QSize(hint.width(), heightForWidth(qMax(hint.width(), width())));
 }
@@ -702,6 +899,30 @@ void FileTransferWidget::refresh()
     } else if (!picture && !video && !previewPath.isEmpty()) {
         previewPath.clear();
         preview->hide();
+    }
+
+    if (cellSize.isValid()) {
+        // KHANDAQ (30.11.2026): a cell of an album, its box always there (setCell).
+        const QString words = AirStrings::fileNoteText(state, personName, Translator::locale());
+        voice->hide();
+        head->hide();
+        bar->hide();
+        note->hide();
+        actionsRow->hide();
+        preview->setPlayMark(video);
+        preview->setProgress(state.progress);
+        const QString glyph = cellGlyphName(state);
+        preview->setGlyph(glyph.isEmpty() ? QPixmap()
+                                          : air().icon(glyph, Qt::white, Size::icon,
+                                                       devicePixelRatioF()));
+        preview->show();
+        const QString named =
+            AirStrings::text(Text::FileNameAndSize).arg(fileInfo.fileName, sizeText());
+        const QString spoken =
+            words.isEmpty() ? named : AirStrings::text(Text::FileNameAndSize).arg(named, words);
+        preview->setToolTip(spoken);
+        setAccessibleName(spoken);
+        return;
     }
 
     voice->setVisible(now.voiceNote);
@@ -1053,7 +1274,10 @@ bool FileTransferWidget::showPicture(const QImage& picture)
     const qreal ratio = qMax<qreal>(1.0, devicePixelRatioF());
     QImage shown = picture;
     shown.setDevicePixelRatio(ratio);
-    preview->setFixedSize(qRound(picture.width() / ratio), qRound(picture.height() / ratio));
+    // KHANDAQ (30.11.2026): a cell of an album keeps its square, and the picture fills it.
+    if (!cellSize.isValid()) {
+        preview->setFixedSize(qRound(picture.width() / ratio), qRound(picture.height() / ratio));
+    }
     preview->setPicture(shown);
     preview->show();
     return true;
@@ -1191,4 +1415,460 @@ void OutgoingFileList::restyle()
         more->setFont(air().font(TextRole::Caption));
         AirPaint::textColor(more, air().color(Color::Ink3));
     }
+}
+
+// ---- OutgoingAlbum ----
+
+constexpr int OutgoingAlbum::tileSide;
+constexpr int OutgoingAlbum::tileGap;
+
+namespace {
+/**
+ * KHANDAQ (30.11.2026): a photo, or the first picture of a video, at path as a square of side
+ * pixels cut from its middle; null when it is not to be read. Off the main thread.
+ */
+QImage squareOfMedia(const QString& path, int side)
+{
+    if (!videoFormat(path)) {
+        return squarePicture(path, side);
+    }
+    if (!AirVideoFrame::canRead()) {
+        return QImage();
+    }
+    const QImage first = AirVideoFrame::firstPicture(path, QSize(4 * side, 4 * side)).image;
+    if (first.isNull()) {
+        return QImage();
+    }
+    const QImage scaled =
+        first.scaled(side, side, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
+    return scaled.copy((scaled.width() - side) / 2, (scaled.height() - side) / 2, side, side);
+}
+
+/**
+ * KHANDAQ (30.11.2026): the control that removes a square of the album before it goes: a white
+ * cross on a dark disc in its corner, the same in both themes, as the mark of a video.
+ */
+class RemoveMark final : public QAbstractButton
+{
+public:
+    static constexpr int side = 20;
+
+    explicit RemoveMark(QWidget* parent)
+        : QAbstractButton(parent)
+    {
+        setCursor(Qt::PointingHandCursor);
+        setFixedSize(side, side);
+        setFocusPolicy(Qt::TabFocus);
+    }
+
+protected:
+    void paintEvent(QPaintEvent* event) override
+    {
+        std::ignore = event;
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(QColor(0, 0, 0, underMouse() ? 0xcc : 0x99));
+        painter.drawEllipse(QRectF(rect()).adjusted(1, 1, -1, -1));
+        const int glyph = 12;
+        const QPixmap cross =
+            air().icon(QStringLiteral("x"), Qt::white, glyph, devicePixelRatioF());
+        painter.drawPixmap(QRect((width() - glyph) / 2, (height() - glyph) / 2, glyph, glyph),
+                           cross);
+        if (hasFocus()) {
+            AirPaint::focusRing(painter, QRectF(rect()).adjusted(1, 1, -1, -1), side / 2.0);
+        }
+    }
+};
+} // namespace
+
+bool OutgoingAlbum::takes(const QStringList& paths)
+{
+    if (paths.size() < Air::Album::minCount) {
+        return false;
+    }
+    for (const QString& path : paths) {
+        if (!Air::Album::isMedia(QFileInfo(path).fileName())) {
+            return false;
+        }
+    }
+    return true;
+}
+
+OutgoingAlbum::OutgoingAlbum(const QStringList& paths_, QWidget* parent)
+    : QWidget(parent)
+{
+    setAttribute(Qt::WA_TranslucentBackground, true);
+    auto* const column = new QVBoxLayout(this);
+    column->setContentsMargins(0, 0, 0, 0);
+    column->setSpacing(Space::s8);
+
+    strip = new QWidget(this);
+    strip->installEventFilter(this);
+    column->addWidget(strip);
+    for (const QString& path : paths_) {
+        tiles.append(makeTile(path));
+    }
+
+    groupRow = new QWidget(this);
+    auto* const row = new QHBoxLayout(groupRow);
+    row->setContentsMargins(0, 0, 0, 0);
+    row->setSpacing(Space::s10);
+    groupLabel = new QLabel(AirStrings::text(Text::AlbumGroup), groupRow);
+    groupLabel->setTextFormat(Qt::PlainText);
+    group = new AirSwitch(groupRow);
+    group->setChecked(true);
+    group->setAccessibleName(groupLabel->text());
+    groupLabel->setBuddy(group);
+    row->addWidget(groupLabel, 1, Qt::AlignVCenter);
+    row->addWidget(group, 0, Qt::AlignVCenter);
+    column->addWidget(groupRow);
+    connect(group, &QAbstractButton::toggled, this, &OutgoingAlbum::refresh);
+
+    tooMany = new QLabel(AirStrings::text(Text::AlbumTooMany), this);
+    tooMany->setTextFormat(Qt::PlainText);
+    tooMany->setWordWrap(true);
+    column->addWidget(tooMany);
+
+    field = new QLineEdit(this);
+    field->setPlaceholderText(AirStrings::text(Text::AlbumCaptionHint));
+    field->setAccessibleName(AirStrings::text(Text::AlbumCaptionHint));
+    field->setFixedHeight(Size::field);
+    column->addWidget(field);
+    connect(field, &QLineEdit::textChanged, this, &OutgoingAlbum::refresh);
+
+    tooLong = new QLabel(AirStrings::text(Text::AlbumCaptionTooLong), this);
+    tooLong->setTextFormat(Qt::PlainText);
+    tooLong->setWordWrap(true);
+    column->addWidget(tooLong);
+
+    summary = new QLabel(this);
+    summary->setTextFormat(Qt::PlainText);
+    summary->setWordWrap(true);
+    column->addWidget(summary);
+
+    connect(&AirStyle::instance(), &AirStyle::changed, this, &OutgoingAlbum::restyle);
+    restyle();
+    placeTiles();
+    refresh();
+}
+
+OutgoingAlbum::~OutgoingAlbum() = default;
+
+OutgoingAlbum::Tile OutgoingAlbum::makeTile(const QString& path)
+{
+    Tile tile;
+    tile.path = path;
+    tile.box = new QWidget(strip);
+    tile.box->setFixedSize(tileSide, tileSide);
+    tile.box->setCursor(Qt::OpenHandCursor);
+    tile.box->setToolTip(QFileInfo(path).fileName() + QLatin1Char('\n')
+                         + AirStrings::text(Text::AlbumMoveItem));
+    tile.box->installEventFilter(this);
+    tile.picture = new Preview(tile.box);
+    tile.picture->setGeometry(0, 0, tileSide, tileSide);
+    // The square is dragged by its box; nothing opens from here.
+    tile.picture->setAttribute(Qt::WA_TransparentForMouseEvents, true);
+    tile.picture->setCell(true);
+    tile.picture->setPlayMark(videoFormat(path));
+    auto* const remove = new RemoveMark(tile.box);
+    remove->setToolTip(AirStrings::text(Text::AlbumRemoveItem));
+    remove->setAccessibleName(AirStrings::text(Text::AlbumRemoveItem) + QLatin1Char(' ')
+                              + QFileInfo(path).fileName());
+    tile.remove = remove;
+    QWidget* const box = tile.box;
+    connect(remove, &QAbstractButton::clicked, this, [this, box] {
+        for (int i = 0; i < tiles.size(); ++i) {
+            if (tiles.at(i).box == box) {
+                removeItem(i);
+                return;
+            }
+        }
+    });
+
+    auto* const loading = new QFutureWatcher<QImage>(this);
+    const QPointer<Preview> picture(tile.picture);
+    connect(loading, &QFutureWatcher<QImage>::finished, this, [loading, picture] {
+        const QImage image = loading->result();
+        loading->deleteLater();
+        // The square may have been removed meanwhile.
+        if (Preview* const shown = picture.data()) {
+            shown->setPicture(image);
+        }
+    });
+    const int side = qRound(tileSide * qMax<qreal>(2.0, devicePixelRatioF()));
+    loading->setFuture(
+        QtConcurrent::run(&Air::fileReads(), [path, side]() { return squareOfMedia(path, side); }));
+    tile.box->show();
+    return tile;
+}
+
+QStringList OutgoingAlbum::paths() const
+{
+    QStringList list;
+    for (const Tile& tile : tiles) {
+        list.append(tile.path);
+    }
+    return list;
+}
+
+QString OutgoingAlbum::caption() const
+{
+    return field->text().trimmed();
+}
+
+bool OutgoingAlbum::asAlbum() const
+{
+    return group->isChecked() && tiles.size() >= Air::Album::minCount
+           && tiles.size() <= Air::Album::maxCount;
+}
+
+bool OutgoingAlbum::sendable() const
+{
+    return !tiles.isEmpty() && Air::Album::captionFits(caption());
+}
+
+QString OutgoingAlbum::summaryText() const
+{
+    if (!asAlbum()) {
+        return QString();
+    }
+    int videos = 0;
+    qint64 bytes = 0;
+    for (const Tile& tile : tiles) {
+        if (videoFormat(tile.path)) {
+            ++videos;
+        }
+        const QFileInfo info(tile.path);
+        bytes += info.isFile() ? info.size() : 0;
+    }
+    return AirStrings::text(Text::AlbumAndSize)
+        .arg(AirStrings::albumText(static_cast<int>(tiles.size()), videos),
+             AirStrings::byteSizeText(bytes, Translator::locale()));
+}
+
+QString OutgoingAlbum::spokenText() const
+{
+    QStringList said;
+    const QString what = summaryText();
+    if (!what.isEmpty()) {
+        said.append(what);
+    }
+    for (const Tile& tile : tiles) {
+        said.append(QFileInfo(tile.path).fileName());
+    }
+    return said.join(QLatin1Char('\n'));
+}
+
+void OutgoingAlbum::moveItem(int from, int to)
+{
+    if (from < 0 || from >= tiles.size() || to < 0 || to >= tiles.size()) {
+        return;
+    }
+    if (from != to) {
+        tiles.move(from, to);
+    }
+    placeTiles();
+    refresh();
+}
+
+void OutgoingAlbum::removeItem(int index)
+{
+    if (index < 0 || index >= tiles.size()) {
+        return;
+    }
+    // Later: the control that asked is the square's own.
+    QWidget* const box = tiles.at(index).box;
+    box->hide();
+    box->deleteLater();
+    tiles.remove(index);
+    pressed = -1;
+    dragging = false;
+    if (tiles.isEmpty()) {
+        emit emptied();
+        return;
+    }
+    placeTiles();
+    refresh();
+}
+
+void OutgoingAlbum::setGrouped(bool grouped)
+{
+    group->setChecked(grouped);
+}
+
+void OutgoingAlbum::setCaption(const QString& words)
+{
+    field->setText(words);
+}
+
+int OutgoingAlbum::columns() const
+{
+    // Before the dialog lays it out, as wide as the card leaves it.
+    const int width = strip->width() > 0 ? strip->width() : Size::dialog - 2 * Space::s20;
+    return qMax(1, (width + tileGap) / (tileSide + tileGap));
+}
+
+QPoint OutgoingAlbum::cellAt(int index) const
+{
+    const int across = columns();
+    const int x = (index % across) * (tileSide + tileGap);
+    const int y = (index / across) * (tileSide + tileGap);
+    // From the start edge, as the language reads.
+    return QPoint(layoutDirection() == Qt::RightToLeft ? strip->width() - tileSide - x : x, y);
+}
+
+void OutgoingAlbum::placeTiles()
+{
+    for (int i = 0; i < tiles.size(); ++i) {
+        if (!(dragging && i == pressed)) {
+            tiles.at(i).box->move(cellAt(i));
+        }
+        QAbstractButton* const remove = tiles.at(i).remove;
+        const int inset = 2;
+        remove->move(layoutDirection() == Qt::RightToLeft ? inset
+                                                          : tileSide - inset - remove->width(),
+                     inset);
+    }
+    const int across = columns();
+    const int rows = (static_cast<int>(tiles.size()) + across - 1) / across;
+    const int height = rows > 0 ? rows * (tileSide + tileGap) - tileGap : 0;
+    if (strip->minimumHeight() != height || strip->maximumHeight() != height) {
+        strip->setFixedHeight(height);
+        emit changed();
+    }
+}
+
+bool OutgoingAlbum::eventFilter(QObject* watched, QEvent* event)
+{
+    if (watched == strip) {
+        if (event->type() == QEvent::Resize || event->type() == QEvent::LayoutDirectionChange) {
+            placeTiles();
+        }
+        return QWidget::eventFilter(watched, event);
+    }
+    int index = -1;
+    for (int i = 0; i < tiles.size(); ++i) {
+        if (tiles.at(i).box == watched) {
+            index = i;
+            break;
+        }
+    }
+    if (index < 0) {
+        return QWidget::eventFilter(watched, event);
+    }
+    QWidget* const box = tiles.at(index).box;
+    switch (event->type()) {
+    case QEvent::MouseButtonPress: {
+        auto* const mouse = static_cast<QMouseEvent*>(event);
+        if (mouse->button() != Qt::LeftButton) {
+            break;
+        }
+        pressed = index;
+        pressedAt = mouse->globalPos();
+        pressedOrigin = box->pos();
+        dragging = false;
+        return true;
+    }
+    case QEvent::MouseMove: {
+        auto* const mouse = static_cast<QMouseEvent*>(event);
+        if (pressed != index || !(mouse->buttons() & Qt::LeftButton)) {
+            break;
+        }
+        const QPoint moved = mouse->globalPos() - pressedAt;
+        if (!dragging && moved.manhattanLength() >= QApplication::startDragDistance()) {
+            dragging = true;
+            box->raise();
+            box->setCursor(Qt::ClosedHandCursor);
+        }
+        if (dragging) {
+            const QPoint to = pressedOrigin + moved;
+            box->move(qBound(0, to.x(), qMax(0, strip->width() - tileSide)),
+                      qBound(0, to.y(), qMax(0, strip->height() - tileSide)));
+        }
+        return true;
+    }
+    case QEvent::MouseButtonRelease: {
+        if (pressed != index) {
+            break;
+        }
+        const bool wasDragging = dragging;
+        pressed = -1;
+        dragging = false;
+        box->setCursor(Qt::OpenHandCursor);
+        if (wasDragging) {
+            // The place whose middle is nearest the middle of the square where it was let go.
+            const QPoint middle = box->geometry().center();
+            int nearest = index;
+            int best = -1;
+            for (int i = 0; i < tiles.size(); ++i) {
+                const QPoint cell = cellAt(i) + QPoint(tileSide / 2, tileSide / 2);
+                const int distance = (cell - middle).manhattanLength();
+                if (best < 0 || distance < best) {
+                    best = distance;
+                    nearest = i;
+                }
+            }
+            moveItem(index, nearest);
+        }
+        return true;
+    }
+    default:
+        break;
+    }
+    return QWidget::eventFilter(watched, event);
+}
+
+void OutgoingAlbum::refresh()
+{
+    const int count = static_cast<int>(tiles.size());
+    const bool fits = count >= Air::Album::minCount && count <= Air::Album::maxCount;
+    groupRow->setVisible(count >= Air::Album::minCount);
+    // More than 10 go one by one: the switch is off and says why; at 10 it is on again, as each
+    // time the dialog opens.
+    if (!fits && group->isChecked()) {
+        const QSignalBlocker quiet(group);
+        group->setChecked(false);
+        groupHeldOff = true;
+    } else if (fits && groupHeldOff) {
+        const QSignalBlocker quiet(group);
+        group->setChecked(true);
+        groupHeldOff = false;
+    }
+    group->setEnabled(fits);
+    tooMany->setVisible(count > Air::Album::maxCount);
+    tooLong->setVisible(!Air::Album::captionFits(caption()));
+    const QString what = summaryText();
+    summary->setText(what);
+    summary->setVisible(!what.isEmpty());
+    setAccessibleName(spokenText());
+    emit changed();
+}
+
+void OutgoingAlbum::restyle()
+{
+    groupLabel->setFont(air().font(TextRole::Body));
+    AirPaint::textColor(groupLabel, air().color(Color::Ink));
+    for (QLabel* const note : {tooMany, summary}) {
+        note->setFont(air().font(TextRole::Caption));
+        AirPaint::textColor(note, air().color(Color::Ink2));
+    }
+    tooLong->setFont(air().font(TextRole::Caption));
+    AirPaint::textColor(tooLong, air().color(Color::Danger));
+    field->setFont(air().font(TextRole::Body));
+    const QColor ink = air().color(Color::Ink);
+    const QColor selected = air().color(Color::Selected);
+    QPalette palette = field->palette();
+    palette.setColor(QPalette::PlaceholderText, air().color(Color::Ink3));
+    field->setPalette(palette);
+    // A window's legacy style sheet frames and paints every QLineEdit; the field's own wins.
+    field->setStyleSheet(QStringLiteral("QLineEdit { background: %1; border: 1px solid %2;"
+                                        " border-radius: %3px; padding: 0 %4px; color: %5;"
+                                        " selection-background-color: %6; selection-color: %5; }")
+                             .arg(air().color(Color::Sunken).name(QColor::HexArgb),
+                                  air().color(Color::Line).name(QColor::HexArgb))
+                             .arg(Radius::field)
+                             .arg(Space::s10)
+                             .arg(ink.name(QColor::HexArgb), selected.name(QColor::HexArgb)));
+    update();
 }

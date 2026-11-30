@@ -692,6 +692,16 @@ void GenericChatForm::sendPreparedFiles(const QStringList& paths)
     std::ignore = paths;
 }
 
+void GenericChatForm::sendPreparedAlbum(const QStringList& paths, const QString& caption,
+                                        bool asAlbum)
+{
+    std::ignore = asAlbum;
+    sendPreparedFiles(paths);
+    if (!caption.trimmed().isEmpty()) {
+        messageDispatcher.sendMessage(false, caption.trimmed());
+    }
+}
+
 QString GenericChatForm::voiceRefusal() const
 {
     return QString();
@@ -876,6 +886,11 @@ void GenericChatForm::offerFiles(const QStringList& paths)
     if (paths.isEmpty()) {
         return;
     }
+    // KHANDAQ (30.11.2026): two or more photos and videos may go as one album.
+    if (OutgoingAlbum::takes(paths)) {
+        offerAlbum(paths);
+        return;
+    }
     const QPointer<GenericChatForm> self(this);
     AirDialog* const dialog = AirDialog::confirm(
         this, AirStrings::text(AirStrings::Text::FilesSendTitle, paths.size()), QString(),
@@ -899,6 +914,46 @@ void GenericChatForm::offerFiles(const QStringList& paths)
         if (GenericChatForm* const form = self.data()) {
             // The system dialog runs a loop of its own: it opens once this one has gone.
             QTimer::singleShot(0, form, [form, paths] { form->addMoreFiles(paths); });
+        }
+    });
+}
+
+void GenericChatForm::offerAlbum(const QStringList& paths)
+{
+    const QPointer<GenericChatForm> self(this);
+    auto* const album = new OutgoingAlbum(paths);
+    const QPointer<OutgoingAlbum> chosen(album);
+    AirDialog* const dialog = AirDialog::confirm(
+        this, AirStrings::text(AirStrings::Text::FilesSendTitle, paths.size()), QString(),
+        AirStrings::text(AirStrings::Text::ComposeSend), AirDialog::Verb::Ink, [self, chosen] {
+            // Read once into plain pointers, as offerFiles does (-Wnull-dereference).
+            GenericChatForm* const form = self.data();
+            OutgoingAlbum* const what = chosen.data();
+            if (form && what && what->sendable()) {
+                form->sendPreparedAlbum(what->paths(), what->caption(), what->asAlbum());
+            }
+        });
+    if (!dialog) {
+        delete album;
+        return;
+    }
+    dialog->setContent(album);
+    dialog->setAccessibleDescription(album->spokenText());
+    connect(album, &OutgoingAlbum::changed, dialog, [dialog, album] {
+        dialog->setVerbEnabled(album->sendable());
+        dialog->setTitle(AirStrings::text(AirStrings::Text::FilesSendTitle,
+                                          static_cast<int>(album->paths().size())));
+        dialog->setAccessibleDescription(album->spokenText());
+        dialog->contentChanged();
+    });
+    // Removing the last one closes the dialog with nothing sent.
+    connect(album, &OutgoingAlbum::emptied, dialog, &AirDialog::cancel, Qt::QueuedConnection);
+    dialog->addChoice(AirStrings::text(AirStrings::Text::FilesAddMore), [self, chosen] {
+        GenericChatForm* const form = self.data();
+        OutgoingAlbum* const what = chosen.data();
+        if (form && what) {
+            const QStringList listed = what->paths();
+            QTimer::singleShot(0, form, [form, listed] { form->addMoreFiles(listed); });
         }
     });
 }

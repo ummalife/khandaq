@@ -18,9 +18,11 @@
 */
 
 #include "chatwidget.h"
+#include "chatalbums.h"
 #include "chatlinecontent.h"
 #include "chatlinecontentproxy.h"
 #include "chatmessage.h"
+#include "content/airalbumgrid.h"
 #include "content/airlabel.h"
 #include "content/filetransferwidget.h"
 #include "content/text.h"
@@ -417,6 +419,12 @@ ChatWidget::ChatWidget(IChatLog& chatLog_, const Core& core_, DocumentCache& doc
     resizedLater->setSingleShot(true);
     resizedLater->setInterval(0);
     connect(resizedLater, &QTimer::timeout, this, &ChatWidget::layoutResizedLines);
+
+    // KHANDAQ (30.11.2026): an album still moving is drawn for what is here once it turns quiet.
+    albums.reset(new ChatAlbums(chatLog, personChat));
+    albumsQuiet = new QTimer(this);
+    albumsQuiet->setSingleShot(true);
+    connect(albumsQuiet, &QTimer::timeout, this, [this] { refreshAlbums({}); });
 
     // This timer is used to detect multiple clicks
     multiClickTimer = new QTimer(this);
@@ -1804,6 +1812,11 @@ void ChatWidget::onMessageUpdated(ChatLogIdx idx)
     // KHANDAQ (29.11.2026, review): an entry that comes or changes may be the message a quote
     // names, or no more; one on the way back that went, the button may lead to the end now.
     forgetQuotesNear(idx);
+    // KHANDAQ (30.11.2026): an album waits 90 s for its items from the last move of one.
+    if (idx < chatLog.getNextIdx()
+        && chatLog.at(idx).getContentType() == ChatLogItem::ContentType::fileTransfer) {
+        albums->moved(idx, QDateTime::currentMSecsSinceEpoch());
+    }
     if (trailOpen && std::find(trail.begin(), trail.end(), idx) != trail.end()) {
         updateTrailButton();
     }
@@ -1850,6 +1863,7 @@ void ChatWidget::renderMessages(DisplayPos begin, DisplayPos end)
 
 void ChatWidget::renderEntries(const std::vector<ChatLogIdx>& entries, bool keepView)
 {
+    refreshAlbums(entries);
     auto linesToRender = std::map<ChatLogIdx, ChatLine::Ptr>();
 
     bool updated = false;
@@ -2280,7 +2294,9 @@ void ChatWidget::renderItem(ChatLogIdx idx, const ChatLogItem& item, bool hideNa
     }
     case ChatLogItem::ContentType::fileTransfer: {
         const auto& file = item.getContentAsFile();
-        renderFile(look, file.file, item.getTimestamp(), file.marks, chatMessage);
+        if (!renderAlbum(idx, look, item, chatMessage)) {
+            renderFile(look, file.file, item.getTimestamp(), file.marks, chatMessage);
+        }
         break;
     }
     case ChatLogItem::ContentType::systemMessage: {
@@ -2406,7 +2422,7 @@ Air::EntryStatus ChatWidget::statusOf(const ChatLogItem& item, bool privateEntry
 
 bool ChatWidget::isCollapsedAt(ChatLogIdx idx) const
 {
-    if (!chatLog.isShown(idx)) {
+    if (!chatLog.isShown(idx) || albums->hides(idx)) {
         return true;
     }
     if (!personChat || personOnline) {
@@ -2559,6 +2575,13 @@ FileTransferWidget* fileEntryOf(const ChatLine& line)
     auto* const proxy = qobject_cast<ChatLineContentProxy*>(line.getContent(1));
     return proxy ? qobject_cast<FileTransferWidget*>(proxy->getWidget()) : nullptr;
 }
+
+/** KHANDAQ (30.11.2026): the grid of an album a line draws, or null for a line of another kind. */
+AirAlbumGrid* albumGridOf(const ChatLine& line)
+{
+    auto* const proxy = qobject_cast<ChatLineContentProxy*>(line.getContent(1));
+    return proxy ? qobject_cast<AirAlbumGrid*>(proxy->getWidget()) : nullptr;
+}
 } // namespace
 
 void ChatWidget::refreshFileEntries()
@@ -2566,6 +2589,8 @@ void ChatWidget::refreshFileEntries()
     for (const ChatLine::Ptr& line : *chatLineStorage) {
         if (FileTransferWidget* const entry = fileEntryOf(*line)) {
             entry->setConversation(!personChat, personName, personOnline);
+        } else if (AirAlbumGrid* const grid = albumGridOf(*line)) {
+            grid->setConversation(!personChat, personName, personOnline);
         }
     }
 }
@@ -3312,7 +3337,8 @@ void ChatWidget::markUnread(int count, const QDateTime& since)
     dropUnreadMark();
     ChatLogIdx idx{0};
     if (!firstUnreadIdx(chatLog, core.getSelfPublicKey(), groupSelfKey, count, since, &idx,
-                        displayOrder->byTime())) {
+                        displayOrder->byTime(),
+                        [this](ChatLogIdx entry) { return albums->anchorOf(entry); })) {
         return;
     }
     // KHANDAQ (29.11.2026, inbox #66): no mark over an entry the view was cleared of: it would draw
@@ -3363,8 +3389,10 @@ bool ChatWidget::sentFromHere(const IChatLog& log, ChatLogIdx idx, ChatLogIdx kn
 }
 
 bool ChatWidget::firstUnreadIdx(const IChatLog& log, const ToxPk& self, const ToxPk& groupSelf,
-                                int count, const QDateTime& since, ChatLogIdx* idx, bool byTime)
+                                int count, const QDateTime& since, ChatLogIdx* idx, bool byTime,
+                                const std::function<ChatLogIdx(ChatLogIdx)>& oneEntryOf)
 {
+    std::set<ChatLogIdx> counted;
     const QDateTime from = since.isValid() ? since.addSecs(-unreadSlackSecs) : QDateTime();
     const ChatLogIdx first = log.getFirstIdx();
     ChatLogIdx at = log.getNextIdx();
@@ -3393,11 +3421,16 @@ bool ChatWidget::firstUnreadIdx(const IChatLog& log, const ToxPk& self, const To
         if (!countsAsUnread(item, self, groupSelf)) {
             continue;
         }
+        // KHANDAQ (30.11.2026): the entries of an album count once (oneEntryOf).
+        const ChatLogIdx entry = oneEntryOf ? oneEntryOf(at) : at;
+        if (!counted.insert(entry).second) {
+            continue;
+        }
         // KHANDAQ (30.11.2026, inbox #72): the line stands over the one of them shown first: by
         // time in a group, where one relayed among them stands at its own.
-        const qint64 timeMs = IChatLog::timeMsOf(item.getTimestamp());
+        const qint64 timeMs = IChatLog::timeMsOf(log.at(entry).getTimestamp());
         if (!found || !byTime || timeMs <= foundMs) {
-            *idx = at;
+            *idx = entry;
             foundMs = timeMs;
         }
         found = true;
@@ -3467,4 +3500,192 @@ std::vector<std::pair<ChatLogIdx, QRect>> ChatWidget::shownEntries() const
         }
     }
     return shown;
+}
+
+// ---- KHANDAQ (30.11.2026): albums of photos and videos (DESIGN-media-albums.md) ----
+
+const Air::Album::Grid* ChatWidget::albumOf(ChatLogIdx idx) const
+{
+    return albums->gridOf(idx);
+}
+
+AirAlbumGrid* ChatWidget::albumGridAt(ChatLogIdx idx) const
+{
+    return chatLineStorage->contains(idx) ? albumGridOf(*(*chatLineStorage)[idx]) : nullptr;
+}
+
+void ChatWidget::refreshAlbums(const std::vector<ChatLogIdx>& entries)
+{
+    std::vector<ChatLogIdx> rows = chatLineStorage->entries();
+    rows.insert(rows.end(), entries.cbegin(), entries.cend());
+    // A few places around the lines drawn, in the order shown (by time in a group), so that an
+    // album at the edge of the window is whole.
+    if (chatLineStorage->hasIndexedMessage()) {
+        constexpr int albumReach = 4 * Air::Album::maxCount;
+        const DisplayPos low = displayOrder->clampedAdd(windowBegin(), -albumReach);
+        const DisplayPos high = displayOrder->clampedAdd(windowEnd(), albumReach);
+        for (DisplayPos pos = low; pos < high; ++pos) {
+            rows.push_back(displayOrder->idxAt(pos));
+        }
+    }
+    const ChatLogIdx floor = windowFloor();
+    rows.erase(std::remove_if(rows.begin(), rows.end(),
+                              [this, floor](ChatLogIdx idx) {
+                                  return idx < floor || idx >= chatLog.getNextIdx();
+                              }),
+               rows.end());
+    std::sort(rows.begin(), rows.end());
+    rows.erase(std::unique(rows.begin(), rows.end()), rows.end());
+
+    const qint64 nowMs = QDateTime::currentMSecsSinceEpoch();
+    const std::vector<ChatLogIdx> changed = albums->refresh(rows, nowMs);
+    const qint64 quietAt = albums->quietAtMs();
+    if (quietAt >= 0) {
+        // A little after, so that it is quiet by then.
+        albumsQuiet->start(static_cast<int>(qBound<qint64>(0, quietAt - nowMs + 50,
+                                                            Air::Album::quietMs + 50)));
+    } else {
+        albumsQuiet->stop();
+    }
+
+    const std::set<ChatLogIdx> drawing(entries.cbegin(), entries.cend());
+    std::set<ChatLogIdx> again(changed.cbegin(), changed.cend());
+    for (const ChatLogIdx idx : entries) {
+        const ChatLogIdx anchor = albums->anchorOf(idx);
+        if (anchor != idx) {
+            again.insert(anchor);
+        }
+    }
+    bool redrawn = false;
+    for (const ChatLogIdx idx : again) {
+        if (drawing.count(idx) != 0 || !chatLineStorage->contains(idx)) {
+            continue;
+        }
+        // As renderEntries draws one: after the entry shown right before it.
+        ChatLogIdx previous = idx;
+        bool prevIdxRendered = false;
+        const DisplayPos pos = displayOrder->posOf(idx);
+        if (pos > displayOrder->begin()) {
+            previous = displayOrder->idxAt(pos - 1);
+            prevIdxRendered = chatLineStorage->contains(previous);
+        }
+        ChatLine::Ptr line = (*chatLineStorage)[idx];
+        renderItem(idx, chatLog.at(idx), needsToHideName(idx, previous, prevIdxRendered),
+                   colorizeNames, line);
+        redrawn = true;
+    }
+    if (redrawn) {
+        refreshEntries();
+    }
+}
+
+bool ChatWidget::renderAlbum(ChatLogIdx idx, const ChatMessage::AirLook& look,
+                             const ChatLogItem& item, ChatLine::Ptr& chatMessage)
+{
+    const Air::Album::Grid* const grid = albums->gridAt(idx);
+    AirAlbumGrid* drawn = chatMessage ? albumGridOf(*chatMessage) : nullptr;
+    CoreFile* const coreFile = core.getCoreFile();
+    assert(coreFile);
+    const std::weak_ptr<ChatLine> weak = chatMessage;
+    if (!grid) {
+        if (drawn) {
+            // The album went (its items deleted): the line is its file's again.
+            auto* const entry = new FileTransferWidget(nullptr, *coreFile,
+                                                       item.getContentAsFile().file, settings,
+                                                       style, messageBoxManager);
+            entry->setConversation(!personChat, personName, personOnline);
+            connect(entry, &FileTransferWidget::heightChanged, this, [this, weak] {
+                resizedLines.push_back(weak);
+                resizedLater->start();
+            });
+            connect(entry, &FileTransferWidget::heldFileAccepted, this,
+                    &ChatWidget::heldFileAccepted);
+            chatMessage->replaceContent(1, new ChatLineContentProxy(entry, 320, 0.6f));
+        }
+        return false;
+    }
+
+    QVector<AirAlbumGrid::Cell> cells;
+    for (const qint64 cell : grid->cells) {
+        AirAlbumGrid::Cell shown;
+        const ChatLogIdx at(static_cast<size_t>(cell));
+        if (cell >= 0
+            && chatLog.at(at).getContentType() == ChatLogItem::ContentType::fileTransfer) {
+            shown.here = true;
+            shown.file = chatLog.at(at).getContentAsFile().file;
+        }
+        cells.append(shown);
+    }
+    // The reactions of all its items and of its caption together; the reply rides on item 0.
+    QVector<Air::EntryMarks> marks;
+    QString replyHeader = item.getContentAsFile().file.replyHeader;
+    QVector<qint64> parts = grid->items;
+    parts += grid->copies;
+    for (const qint64 part : parts) {
+        const ChatLogIdx at(static_cast<size_t>(part));
+        if (part >= 0
+            && chatLog.at(at).getContentType() == ChatLogItem::ContentType::fileTransfer) {
+            marks.append(chatLog.at(at).getContentAsFile().marks);
+        }
+    }
+    if (!grid->items.isEmpty() && grid->items.at(0) >= 0) {
+        const ChatLogItem& first = chatLog.at(ChatLogIdx(static_cast<size_t>(grid->items.at(0))));
+        if (first.getContentType() == ChatLogItem::ContentType::fileTransfer) {
+            replyHeader = first.getContentAsFile().file.replyHeader;
+        }
+    }
+    QString caption;
+    if (grid->caption >= 0) {
+        const ChatLogItem& words = chatLog.at(ChatLogIdx(static_cast<size_t>(grid->caption)));
+        if (words.getContentType() == ChatLogItem::ContentType::message) {
+            caption = AirStrings::transcriptWords(words.getContentAsMessage().message.content);
+            marks.append(words.getContentAsMessage().marks);
+        }
+    }
+    const Air::EntryMarks merged = Air::Album::mergedMarks(marks);
+    // The mark of an album of ours: two checks once every item has them.
+    ChatMessage::AirLook albumLook = look;
+    if (look.hasMark) {
+        QVector<Air::EntryStatus> statuses;
+        for (const qint64 part : grid->items) {
+            if (part >= 0) {
+                statuses.append(statusOf(chatLog.at(ChatLogIdx(static_cast<size_t>(part))), false));
+            }
+        }
+        albumLook.status = Air::Album::mergedStatus(statuses);
+    }
+
+    const bool fresh = !chatMessage || !drawn;
+    if (!drawn) {
+        drawn = new AirAlbumGrid(*coreFile, settings, style, messageBoxManager);
+        connect(drawn, &AirAlbumGrid::heldFileAccepted, this, &ChatWidget::heldFileAccepted);
+    }
+    drawn->setConversation(!personChat, personName, personOnline);
+    drawn->setAlbum(cells, caption);
+    if (!chatMessage) {
+        chatMessage = ChatMessage::createAlbumMessage(albumLook, drawn, item.getTimestamp(), merged,
+                                                      replyHeader, documentCache, smileyPack,
+                                                      settings, style);
+    } else if (fresh) {
+        chatMessage->replaceContent(1, new ChatLineContentProxy(drawn, 320, 0.6f));
+    }
+    const std::weak_ptr<ChatLine> line = chatMessage;
+    if (fresh) {
+        connect(drawn, &AirAlbumGrid::heightChanged, this, [this, line] {
+            resizedLines.push_back(line);
+            resizedLater->start();
+        });
+    }
+    auto* const entry = static_cast<ChatMessage*>(chatMessage.get());
+    const bool markChanged = entry->setStatus(albumLook.status);
+    const bool authorChanged = entry->updateAuthor(albumLook);
+    const bool replyChanged = entry->updateFileReply(replyHeader);
+    const bool quoteChanged = entry->setQuoteDeleted(albumLook.quoteDeleted);
+    entry->setQuoteNamed(albumLook.quoteNamed);
+    if (entry->updateMarks(merged) || markChanged || authorChanged || replyChanged || quoteChanged
+        || fresh) {
+        resizedLines.push_back(chatMessage);
+        resizedLater->start();
+    }
+    return true;
 }

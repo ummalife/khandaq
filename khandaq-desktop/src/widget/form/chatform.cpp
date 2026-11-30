@@ -28,6 +28,7 @@
 #include "src/core/coreav.h"
 #include "src/core/corefile.h"
 #include "src/grouplist.h"
+#include "src/model/air/airalbum.h"
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/chathistory.h"
@@ -1000,6 +1001,16 @@ QString ChatForm::voiceRefusal() const
 
 void ChatForm::sendLocalFiles(const QStringList& paths)
 {
+    sendFilesAsChosen(paths, QString(), false);
+}
+
+void ChatForm::sendPreparedAlbum(const QStringList& paths, const QString& caption, bool asAlbum)
+{
+    sendFilesAsChosen(paths, caption, asAlbum);
+}
+
+void ChatForm::sendFilesAsChosen(const QStringList& paths, const QString& caption, bool asAlbum)
+{
     if (paths.isEmpty()) {
         return;
     }
@@ -1008,9 +1019,15 @@ void ChatForm::sendLocalFiles(const QStringList& paths)
     const QLocale locale = interfaceLocale();
     const QString person = Air::shortName(f->getDisplayedName());
     QStringList refusals;
-    // KHANDAQ (28.11.2026): the reply that waits goes with the first file that goes.
-    QString replyHeader = fileReplyHeader();
-    bool sentAny = false;
+    // KHANDAQ (30.11.2026): the files that pass go after the checks of all of them, so that an
+    // album is made of those that go (DESIGN-media-albums.md 2.5).
+    struct Going
+    {
+        QString path;
+        QString name;
+        qint64 size;
+    };
+    QVector<Going> going;
     for (const QString& path : paths) {
         QFile file(path);
         const QString fileName = QFileInfo(path).fileName();
@@ -1035,14 +1052,39 @@ void ChatForm::sendLocalFiles(const QStringList& paths)
             // A Tox file goes only while both are online, and this client keeps no queue of files:
             // the transfer would break at once.
             refusals.append(AirStrings::text(AirText::FileOffline).arg(person));
+            going.clear();
             break;
         }
-        core.getCoreFile()->sendFile(f->getId(), fileName, path, filesize, QByteArray(),
-                                     replyHeader);
+        going.append({path, fileName, filesize});
+    }
+
+    QStringList names;
+    for (const Going& file : going) {
+        names.append(file.name);
+    }
+    const Air::Album::Plan album =
+        asAlbum ? Air::Album::plan(names, caption) : Air::Album::Plan();
+    const bool grouped = album.itemIds.size() == going.size() && !going.isEmpty();
+    // KHANDAQ (28.11.2026): the reply that waits goes with the first file that goes.
+    QString replyHeader = fileReplyHeader();
+    bool sentAny = false;
+    for (int i = 0; i < going.size(); ++i) {
+        const Going& file = going.at(i);
+        core.getCoreFile()->sendFile(f->getId(), grouped ? album.names.at(i) : file.name,
+                                     file.path, file.size,
+                                     grouped ? album.itemIds.at(i) : QByteArray(), replyHeader);
         sentAny = true;
         if (!replyHeader.isEmpty()) {
             replyHeader.clear();
             fileReplySent();
+        }
+    }
+    const QString words = caption.trimmed();
+    if (sentAny && !words.isEmpty()) {
+        if (grouped && !album.captionId.isEmpty()) {
+            messageDispatcher.sendAlbumCaption(words, album.captionId, album.itemIds.last());
+        } else {
+            messageDispatcher.sendMessage(false, words);
         }
     }
     // KHANDAQ (sounds, 29.11.2026): the files chosen at once are one send.

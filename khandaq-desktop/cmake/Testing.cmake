@@ -73,6 +73,8 @@ auto_test(chatlog chatlinestorage "" "")
 auto_test(chatlog chatselection "" "")
 # KHANDAQ (30.11.2026, inbox #72, K-01 rule f): the order a transcript shows its entries in.
 auto_test(chatlog displayorder "" "")
+# KHANDAQ (30.11.2026): the albums a transcript draws as one entry.
+auto_test(chatlog chatalbums "" "")
 auto_test(chatlog chatlinecontentproxy "" "")
 auto_test(chatlog airentrynotes "res/air.qrc" "") # the Plex faces
 # KHANDAQ (owner, 28.11.2026): the compact transcript; the Plex faces, the themes, and the files of

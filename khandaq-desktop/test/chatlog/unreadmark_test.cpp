@@ -116,6 +116,7 @@ private slots:
     void oneOfOursFromBeforeEndsTheSearch();
     void looksBackNoFurtherThanItsLimit();
     void inAGroupItStandsOverTheFirstCountedByTime();
+    void theEntriesOfAnAlbumCountOnce();
     void theLineTakesTheRoomOfItsWordsAtTheTextColumn();
     void onlyWhatWeSendFromHereTakesTheTranscriptToItsFoot();
 
@@ -369,6 +370,34 @@ void TestUnreadMark::inAGroupItStandsOverTheFirstCountedByTime()
     QVERIFY(ChatWidget::firstUnreadIdx(*log, idHandler.getSelfPublicKey(), ToxPk(), 1, since,
                                        &idx, true));
     QCOMPARE(idx, relayed);
+}
+
+/**
+ * @brief KHANDAQ (30.11.2026, DESIGN-media-albums.md 5.5): the entries of an album count as one,
+ * as their one alert did, and the line stands over the entry that draws the album.
+ */
+void TestUnreadMark::theEntriesOfAnAlbumCountOnce()
+{
+    const QDateTime since = QDateTime::currentDateTime();
+    const ChatLogIdx before =
+        received(maryam, QStringLiteral("Look at the sea"), since.addSecs(10));
+    const ChatLogIdx anchor = received(maryam, QStringLiteral("sea 0"), since.addSecs(20));
+    const ChatLogIdx item = received(maryam, QStringLiteral("sea 1"), since.addSecs(21));
+    const ChatLogIdx caption = received(maryam, QStringLiteral("At the sea"), since.addSecs(22));
+    const auto oneEntryOf = [anchor, item, caption](ChatLogIdx idx) {
+        return idx == item || idx == caption ? anchor : idx;
+    };
+
+    ChatLogIdx idx{0};
+    QVERIFY(ChatWidget::firstUnreadIdx(*log, idHandler.getSelfPublicKey(), ToxPk(), 1, since, &idx,
+                                       false, oneEntryOf));
+    QCOMPARE(idx, anchor);
+    QVERIFY(ChatWidget::firstUnreadIdx(*log, idHandler.getSelfPublicKey(), ToxPk(), 2, since, &idx,
+                                       true, oneEntryOf));
+    QCOMPARE(idx, before);
+    // Without it each entry counts: one is the newest of them.
+    QVERIFY(firstUnread(1, &idx, since));
+    QCOMPARE(idx, caption);
 }
 
 /**

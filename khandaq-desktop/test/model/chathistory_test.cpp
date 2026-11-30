@@ -18,6 +18,7 @@
 */
 
 #include "src/model/chathistory.h"
+#include "src/chatlog/chatalbums.h"
 #include "src/chatlog/chatwidget.h"
 #include "src/chatlog/displayorder.h"
 #include "src/core/core.h"
@@ -26,6 +27,7 @@
 #include "src/core/toxpk.h"
 #include "src/friendlist.h"
 #include "src/grouplist.h"
+#include "src/model/air/airalbum.h"
 #include "src/model/air/airlocalstore.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airmessagemarks.h"
@@ -385,6 +387,7 @@ private slots:
     void aFileReplyGoesToTheFileOfItsSenderAndStays();
     void aFileReplyBeforeItsFileWaitsForIt();
     void aFileOfAMemberStandsWhereItsOfferCame();
+    void theItemsOfAMembersAlbumAreOneEntryInTheirOrder();
     void ourFileSentAsAReplyKeepsIt();
     void aFileWithTheIdOfOursKeepsItsOwnReply();
     void aReplyKeptByTheFirstBuildsStillReads();
@@ -1235,6 +1238,80 @@ void TestChatHistory::aFileOfAMemberStandsWhereItsOfferCame()
         QVERIFY(Air::isCaption(Air::RunKey(maryam.toString(), photo.getTimestamp(), false),
                                shown.fileName,
                                Air::RunKey(maryam.toString(), caption.getTimestamp()), words));
+    }
+}
+
+/**
+ * KHANDAQ (30.11.2026, DESIGN-media-albums.md 2.6, 4.2): the items of a member's album, each made
+ * at its offer (Widget::startGroupFileEntry) in whatever order they come, and the caption after
+ * the last, then written, are one entry: the grid of the earliest of them, its items by index and
+ * its caption; the same after a restart.
+ */
+void TestChatHistory::theItemsOfAMembersAlbumAreOneEntryInTheirOrder()
+{
+    const size_t before = chatHistory->getNextIdx().get();
+    Air::Album::Tag shape;
+    shape.albumId = QByteArray(Air::Album::albumIdBytes, '\x31');
+    shape.count = 3;
+    shape.hasCaption = true;
+    const auto fileOf = [&shape](int index) {
+        Air::Album::Tag tag = shape;
+        tag.index = index;
+        ToxFile item(static_cast<uint32_t>(21 + index), 0,
+                     QStringLiteral("house %1.jpg").arg(index), QString(), 1234,
+                     ToxFile::RECEIVING);
+        item.resumeFileId = Air::Album::makeTag(tag, QByteArray(16, static_cast<char>(index + 1)));
+        return item;
+    };
+    // The second item first; each entry at its offer, its bytes all here until it is written.
+    for (const int index : {1, 0, 2}) {
+        ToxFile offered = fileOf(index);
+        offered.status = ToxFile::INITIALIZING;
+        chatHistory->onFileUpdated(maryam, offered);
+        offered.status = ToxFile::TRANSMITTING;
+        offered.progress.addSample(offered.progress.getFileSize(), QTime::currentTime());
+        chatHistory->onFileUpdated(maryam, offered);
+    }
+    dispatcher->onMessageReceived(maryam, false, QStringLiteral("Our new house"), 12);
+    for (const int index : {1, 0, 2}) {
+        ToxFile written = fileOf(index);
+        written.setFilePath(QStringLiteral("/files/house %1.jpg").arg(index));
+        written.status = ToxFile::INITIALIZING;
+        chatHistory->onFileUpdated(maryam, written);
+        written.status = ToxFile::FINISHED;
+        chatHistory->onFileUpdated(maryam, written);
+    }
+
+    for (const bool restarted : {false, true}) {
+        if (restarted) {
+            history->sync();
+            QCoreApplication::processEvents();
+            open();
+        }
+        QCOMPARE(chatHistory->getNextIdx().get(), before + 4);
+        std::vector<ChatLogIdx> entries;
+        for (size_t idx = before; idx < before + 4; ++idx) {
+            entries.emplace_back(idx);
+        }
+        ChatAlbums albums(*chatHistory, false);
+        albums.refresh(entries, QDateTime::currentMSecsSinceEpoch() + Air::Album::quietMs + 1);
+        const Air::Album::Grid* const grid = albums.gridAt(ChatLogIdx(before));
+        QVERIFY2(grid, restarted ? "after a restart" : "live");
+        QCOMPARE(grid->items.size(), 3);
+        for (int index = 0; index < 3; ++index) {
+            const ChatLogIdx at(static_cast<size_t>(grid->items.at(index)));
+            const ToxFile& shown = chatHistory->at(at).getContentAsFile().file;
+            QCOMPARE(shown.fileName, QStringLiteral("house %1.jpg").arg(index));
+            QCOMPARE(shown.status, ToxFile::FINISHED);
+        }
+        QVERIFY(grid->copies.isEmpty());
+        QCOMPARE(grid->caption, static_cast<qint64>(before + 3));
+        QCOMPARE(chatHistory->at(ChatLogIdx(before + 3)).getContentAsMessage().message.content,
+                 QStringLiteral("Our new house"));
+        for (size_t idx = before + 1; idx < before + 4; ++idx) {
+            QVERIFY(albums.hides(ChatLogIdx(idx)));
+            QCOMPARE(albums.anchorOf(ChatLogIdx(idx)), ChatLogIdx(before));
+        }
     }
 }
 

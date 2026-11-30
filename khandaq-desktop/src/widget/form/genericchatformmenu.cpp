@@ -29,7 +29,10 @@
 
 #include "src/chatlog/chatselection.h"
 #include "src/chatlog/chatwidget.h"
+#include "src/chatlog/content/airalbumgrid.h"
 #include "src/core/core.h"
+#include "src/model/air/airalbum.h"
+#include "src/model/air/airfilesteps.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmessagemenu.h"
@@ -44,14 +47,21 @@
 #include "src/widget/tool/chattextedit.h"
 
 #include <QClipboard>
+#include <QDebug>
+#include <QDir>
+#include <QFile>
+#include <QFileDialog>
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QImage>
 #include <QMouseEvent>
+#include <QPointer>
 #include <QScrollBar>
 #include <QShortcut>
+#include <QStandardPaths>
 #include <QVBoxLayout>
+#include <QtConcurrent/QtConcurrentRun>
 
 #include <algorithm>
 #include <functional>
@@ -342,6 +352,11 @@ QString GenericChatForm::menuFooter(ChatLogIdx idx, QString* iconName) const
 
 void GenericChatForm::showMessageMenu(ChatLogIdx idx, const QPoint& globalPos, const QString& link)
 {
+    // KHANDAQ (30.11.2026): an album has a menu of its own.
+    if (chatWidget->albumOf(idx) && link.isEmpty() && chatWidget->getSelectedText().isEmpty()) {
+        showAlbumMenu(idx, globalPos);
+        return;
+    }
     menuEntry = idx;
     const ChatLogItem& item = chatLog.at(idx);
     Air::MessageFacts facts = messageFacts(idx);
@@ -504,8 +519,17 @@ void GenericChatForm::refreshPinnedBar()
     pinnedBar->setVisible(pinShown);
 }
 
-void GenericChatForm::forwardEntries(const std::vector<ChatLogIdx>& entries)
+void GenericChatForm::forwardEntries(const std::vector<ChatLogIdx>& chosen)
 {
+    // KHANDAQ (30.11.2026): an album goes as its items in their order, then its caption.
+    std::vector<ChatLogIdx> entries;
+    for (const ChatLogIdx idx : chosen) {
+        for (const ChatLogIdx part : albumEntries(idx, false)) {
+            if (std::find(entries.begin(), entries.end(), part) == entries.end()) {
+                entries.push_back(part);
+            }
+        }
+    }
     QVector<Air::ForwardItem> items;
     bool withFiles = false;
     for (const ChatLogIdx idx : entries) {
@@ -544,19 +568,28 @@ void GenericChatForm::askToDeleteEntries(const std::vector<ChatLogIdx>& entries)
 {
     QVector<Air::DeleteFacts> facts;
     std::vector<ChatLogIdx> chosen;
+    // KHANDAQ (30.11.2026): an album counts as one message, and its items, their copies and its
+    // caption all go (DESIGN-media-albums.md 5.3).
+    int shown = 0;
     for (const ChatLogIdx idx : entries) {
-        if (opensMessageMenu(idx)) {
-            facts.append(deleteFacts(idx));
-            chosen.push_back(idx);
+        if (!opensMessageMenu(idx)) {
+            continue;
+        }
+        ++shown;
+        for (const ChatLogIdx part : albumEntries(idx, true)) {
+            if (opensMessageMenu(part)
+                && std::find(chosen.begin(), chosen.end(), part) == chosen.end()) {
+                facts.append(deleteFacts(part));
+                chosen.push_back(part);
+            }
         }
     }
     if (chosen.empty()) {
         return;
     }
-    const QString title =
-        chosen.size() == 1
-            ? AirStrings::text(AirText::NoteDeleteTitle)
-            : AirStrings::text(AirText::MessagesDeleteTitle, static_cast<int>(chosen.size()));
+    const QString title = shown == 1
+                              ? AirStrings::text(AirText::NoteDeleteTitle)
+                              : AirStrings::text(AirText::MessagesDeleteTitle, shown);
     const auto remove = [this, chosen](bool everyone) {
         // The pin of a message deleted goes with it, before a message of its author sent within
         // pinnedNearMs of it could take its place (findPinned).
@@ -620,4 +653,162 @@ void GenericChatForm::placeSelectionMarks()
         shown.append(mark);
     }
     selectionGutter->setEntries(shown);
+}
+
+// ---- KHANDAQ (30.11.2026): albums of photos and videos (DESIGN-media-albums.md) ----
+
+std::vector<ChatLogIdx> GenericChatForm::albumEntries(ChatLogIdx idx, bool withCopies) const
+{
+    const Air::Album::Grid* const album = chatWidget->albumOf(idx);
+    if (!album) {
+        return {idx};
+    }
+    std::vector<ChatLogIdx> parts;
+    for (const qint64 item : album->items) {
+        if (item >= 0) {
+            parts.emplace_back(static_cast<size_t>(item));
+        }
+    }
+    if (withCopies) {
+        for (const qint64 copy : album->copies) {
+            parts.emplace_back(static_cast<size_t>(copy));
+        }
+    }
+    if (album->caption >= 0) {
+        parts.emplace_back(static_cast<size_t>(album->caption));
+    }
+    return parts;
+}
+
+void GenericChatForm::showAlbumMenu(ChatLogIdx idx, const QPoint& globalPos)
+{
+    const Air::Album::Grid* const shownAlbum = chatWidget->albumOf(idx);
+    if (!shownAlbum) {
+        return;
+    }
+    // A copy: the assembly may change while the menu is open.
+    const Air::Album::Grid album = *shownAlbum;
+    const ChatLogIdx anchor(static_cast<size_t>(album.anchor));
+    // Reply and the reactions go on item 0, as a reply to a photo does (section 5.1, 5.4).
+    const ChatLogIdx first(static_cast<size_t>(
+        !album.items.isEmpty() && album.items.at(0) >= 0 ? album.items.at(0) : album.anchor));
+    menuEntry = first;
+    QString caption;
+    if (album.caption >= 0) {
+        const ChatLogItem& words = chatLog.at(ChatLogIdx(static_cast<size_t>(album.caption)));
+        if (words.getContentType() == ChatLogItem::ContentType::message) {
+            caption = AirStrings::transcriptWords(words.getContentAsMessage().message.content);
+        }
+    }
+    const QString quoted = caption.trimmed().isEmpty()
+                               ? AirStrings::albumText(album.shape.count, album.shape.videos)
+                               : caption;
+    AirAlbumGrid* const grid = chatWidget->albumGridAt(anchor);
+    const QStringList here = grid ? grid->pathsHere() : QStringList();
+
+    auto* const popup = new AirMessagePopup(this);
+    if (canReactTo(first)) {
+        popup->setReactions(Air::quickReactions(), ownReactionOn(chatLog.at(first)),
+                            [this, first](const QString& emoji) { reactTo(first, emoji); });
+    }
+    using MenuAction = AirMessagePopup::Action;
+    const QString arrow = QStringLiteral("arrow-up");
+    QVector<MenuAction> actions;
+    Air::MessageFacts facts = messageFacts(first);
+    facts.canReport = canReportEntry(first);
+    for (const Air::MessageAction action : Air::messageActions(facts)) {
+        switch (action) {
+        case Air::MessageAction::Reply:
+            actions.append({arrow, -90, AirStrings::text(AirText::MessageReply), false, false,
+                            [this, first, quoted] {
+                                menuEntry = first;
+                                if (repliesElsewhere(first)) {
+                                    replyElsewhere(first);
+                                } else if (startReply(first, quoted)) {
+                                    msgEdit->setFocus();
+                                }
+                            }});
+            if (grid && grid->offersAccept()) {
+                const QPointer<AirAlbumGrid> shown(grid);
+                actions.append({QStringLiteral("chevron-down"), 0,
+                                AirStrings::text(AirText::AlbumDownloadAll), false, false,
+                                [shown] {
+                                    if (AirAlbumGrid* const target = shown.data()) {
+                                        target->acceptAll();
+                                    }
+                                }});
+            }
+            if (!here.isEmpty()) {
+                actions.append({QStringLiteral("file"), 0, AirStrings::text(AirText::AlbumSaveAll),
+                                false, false, [this, here] { saveAlbum(here); }});
+            }
+            if (!caption.trimmed().isEmpty()) {
+                actions.append({QStringLiteral("copy"), 0,
+                                AirStrings::text(AirText::AlbumCopyCaption), false, false,
+                                [caption] { QGuiApplication::clipboard()->setText(caption); }});
+            }
+            break;
+        case Air::MessageAction::Pin:
+        case Air::MessageAction::Unpin:
+            actions.append({QStringLiteral("pin"), 0,
+                            AirStrings::text(action == Air::MessageAction::Pin
+                                                 ? AirText::MessagePin
+                                                 : AirText::MessageUnpin),
+                            false, false, [this, first] { togglePin(first); }});
+            break;
+        case Air::MessageAction::Forward:
+            actions.append({arrow, 90, AirStrings::text(AirText::MessageForward), false, false,
+                            [this, anchor] { forwardEntries({anchor}); }});
+            break;
+        case Air::MessageAction::Delete:
+            actions.append({QStringLiteral("trash"), 0, AirStrings::text(AirText::MessageDelete),
+                            true, false, [this, anchor] { askToDeleteEntries({anchor}); }});
+            break;
+        case Air::MessageAction::Report:
+            actions.append({QStringLiteral("alert"), 0, AirStrings::text(AirText::MessageReport),
+                            false, false, [this, first] { reportEntry(first); }});
+            break;
+        case Air::MessageAction::Select:
+            actions.append({QStringLiteral("check"), 0, AirStrings::text(AirText::MessageSelect),
+                            false, false, [this, anchor] { selection->start(anchor); }});
+            break;
+        case Air::MessageAction::Edit:
+        case Air::MessageAction::CopyText:
+        case Air::MessageAction::CopyPhoto:
+        case Air::MessageAction::Translate:
+            // An album is not edited, and its caption is copied as Copy caption.
+            break;
+        }
+    }
+    popup->setActions(actions);
+    QString footerIcon;
+    const QString footer = menuFooter(first, &footerIcon);
+    popup->setFooter(footerIcon, footer);
+    popup->popup(globalPos);
+}
+
+void GenericChatForm::saveAlbum(const QStringList& paths)
+{
+    if (paths.isEmpty()) {
+        return;
+    }
+    const QString start = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
+    const QString folder = QFileDialog::getExistingDirectory(
+        window(), AirStrings::text(AirText::AlbumSaveAll),
+        start.isEmpty() ? QDir::homePath() : start);
+    if (folder.isEmpty()) {
+        return;
+    }
+    // Off the window's thread, on the threads of the files of the user: a video may be large. A
+    // name taken in the folder gets " (1)", " (2)", as a file accepted by itself does.
+    std::ignore = QtConcurrent::run(&Air::fileReads(), [folder, paths] {
+        for (const QString& path : paths) {
+            const QString target = Air::freeFilePath(
+                folder, QFileInfo(path).fileName(),
+                [](const QString& candidate) { return QFileInfo::exists(candidate); });
+            if (target.isEmpty() || !QFile::copy(path, target)) {
+                qWarning() << "saveAlbum: could not copy a file of an album into" << folder;
+            }
+        }
+    });
 }

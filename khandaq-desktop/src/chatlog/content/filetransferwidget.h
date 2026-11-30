@@ -33,11 +33,14 @@
 
 class AirButton;
 class AirProgressBar;
+class AirSwitch;
 class AirVoiceNote;
 class CoreFile;
 class IMessageBoxManager;
+class QAbstractButton;
 class QHBoxLayout;
 class QLabel;
+class QLineEdit;
 class Settings;
 class Style;
 
@@ -101,6 +104,31 @@ public:
     /** The mark of a file of ours, for the line around the entry. */
     Air::EntryStatus status() const;
 
+    /**
+     * KHANDAQ (30.11.2026): the entry as a cell of an album (AirAlbumGrid, DESIGN-media-albums.md
+     * 1.2): a square of size, its photo or the first picture of its video cropped to fill it, the
+     * state of the transfer over it (the bar while it moves, a glyph for what it waits for or for
+     * a stop) instead of the name, the words and the buttons. A tap does what it waits for
+     * (Accept, Send again, Resume), or opens the album on it once it is here (cellOpened).
+     */
+    void setCell(const QSize& size);
+    /** KHANDAQ (30.11.2026): the actions the entry offers now, in its order. */
+    QVector<Air::FileAction> offeredActions() const;
+    /** KHANDAQ (30.11.2026): does what the button of action does (an album's Download all). */
+    void perform(Air::FileAction action);
+    /** KHANDAQ (30.11.2026): the file of the entry as it stands now. */
+    const ToxFile& file() const;
+    /**
+     * KHANDAQ (30.11.2026): whether Accept would ask where the file goes; an album's Download all
+     * asks once for all of its items (acceptInto).
+     */
+    bool asksWhereToSave() const;
+    /**
+     * KHANDAQ (30.11.2026): Accept, the file going into folder under the first free name. False
+     * when the folder cannot be written to: nothing is accepted then.
+     */
+    bool acceptInto(const QString& folder);
+
     bool hasHeightForWidth() const override;
     int heightForWidth(int width) const override;
     QSize sizeHint() const override;
@@ -113,6 +141,8 @@ signals:
      * (Air::FileFacts::held): the main window writes it and the entry gets its path.
      */
     void heldFileAccepted(const ToxFile& file);
+    /** KHANDAQ (30.11.2026): a cell of an album whose file is here was tapped (setCell). */
+    void cellOpened();
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -201,6 +231,8 @@ private:
     qint64 voiceLengthMs = -1;
     /** Listen was pressed for the voice note before it was here: it plays when it comes. */
     bool playWhenHere = false;
+    /** KHANDAQ (30.11.2026): the square of a cell of an album (setCell); invalid for an entry. */
+    QSize cellSize;
 };
 
 /**
@@ -238,4 +270,93 @@ private:
     QVector<Line> lines;
     QLabel* more = nullptr;
     QString spoken;
+};
+
+/**
+ * KHANDAQ (30.11.2026, owner: "send a group of photos at once, as Telegram does"): what the dialog
+ * before two or more photos and videos go shows (DESIGN-media-albums.md 1.1): their squares in the
+ * order they go, each dragged to a new place and with a control that removes it; the switch
+ * "Group", on by default, which sends them as one album; one caption for all of them, past whose
+ * limit Send stays off; and what goes, "Album: 5 photos, 12.4 MB". More than 10 go one by one, as
+ * before: the switch is off then and says why, until enough are removed.
+ */
+class OutgoingAlbum final : public QWidget
+{
+    Q_OBJECT
+
+public:
+    /** The side of a square, and the room between two. */
+    static constexpr int tileSide = 56;
+    static constexpr int tileGap = 6;
+
+    /** Whether files chosen are for it: two or more, each a photo or a video (isMedia). */
+    static bool takes(const QStringList& paths);
+
+    explicit OutgoingAlbum(const QStringList& paths, QWidget* parent = nullptr);
+    ~OutgoingAlbum() override;
+
+    /** The files in the order they go. */
+    QStringList paths() const;
+    /** The words of the caption, trimmed. */
+    QString caption() const;
+    /** Whether they go as one album: the switch on, and 2 to 10 of them. */
+    bool asAlbum() const;
+    /** Whether Send may go: a caption that fits (Air::Album::captionFits). */
+    bool sendable() const;
+    /** What a screen reader says for it: what goes, then the name of every file. */
+    QString spokenText() const;
+    /** What the line over Send says: "Album: 5 photos, 12.4 MB"; empty while they go one by one. */
+    QString summaryText() const;
+
+    /** Moves the item at from to the place to, as a drag does. */
+    void moveItem(int from, int to);
+    /** Removes the item at index, as its control does. */
+    void removeItem(int index);
+    /** Turns the switch, as a click does. */
+    void setGrouped(bool grouped);
+    void setCaption(const QString& words);
+
+signals:
+    /** The items, the switch or the caption changed: the dialog takes its new height and Send. */
+    void changed();
+    /** The last item was removed: the dialog closes with nothing sent. */
+    void emptied();
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
+private:
+    struct Tile
+    {
+        QString path;
+        QWidget* box = nullptr;
+        FileEntryParts::Preview* picture = nullptr;
+        QAbstractButton* remove = nullptr;
+    };
+
+    Tile makeTile(const QString& path);
+    /** Puts the squares in rows as wide as the strip. */
+    void placeTiles();
+    QPoint cellAt(int index) const;
+    int columns() const;
+    /** The switch, the notes and the line over Send, after a change. */
+    void refresh();
+    void restyle();
+
+    QVector<Tile> tiles;
+    QWidget* strip = nullptr;
+    QWidget* groupRow = nullptr;
+    QLabel* groupLabel = nullptr;
+    AirSwitch* group = nullptr;
+    QLabel* tooMany = nullptr;
+    QLineEdit* field = nullptr;
+    QLabel* tooLong = nullptr;
+    QLabel* summary = nullptr;
+    /** The switch was turned off for more than 10: it turns on again once they are 10. */
+    bool groupHeldOff = false;
+    /** The square a press is on, and where; dragging once it moved far enough. */
+    int pressed = -1;
+    QPoint pressedAt;
+    QPoint pressedOrigin;
+    bool dragging = false;
 };

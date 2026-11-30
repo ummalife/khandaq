@@ -35,6 +35,14 @@
 #include "displayorder.h"
 #include "src/model/ichatlog.h"
 
+class AirAlbumGrid;
+class ChatAlbums;
+namespace Air {
+namespace Album {
+struct Grid;
+} // namespace Album
+} // namespace Air
+
 class QAbstractButton;
 class QGraphicsScene;
 class QGraphicsRectItem;
@@ -221,12 +229,15 @@ public:
      * stands. Our entries carry self or, in a group, groupSelf: one of ours older than since ends
      * the search, as does the start of the log or unreadLookBack entries read. KHANDAQ (30.11.2026,
      * inbox #72): byTime, for a transcript that shows its entries by their time (a group,
-     * DisplayOrder), the one of those counted that stands first there.
+     * DisplayOrder), the one of those counted that stands first there. KHANDAQ (30.11.2026):
+     * oneEntryOf, when given, the entry an entry counts as: the entries of an album count once,
+     * as their alert did, and the line stands over the album (DESIGN-media-albums.md 5.5).
      * @return Whether there is one; false for a count of none
      */
     static bool firstUnreadIdx(const IChatLog& log, const ToxPk& self, const ToxPk& groupSelf,
                                int count, const QDateTime& since, ChatLogIdx* idx,
-                               bool byTime = false);
+                               bool byTime = false,
+                               const std::function<ChatLogIdx(ChatLogIdx)>& oneEntryOf = nullptr);
     static constexpr size_t unreadLookBack = 1000;
     /** An entry is written a moment before the alert that counts it notes the time. */
     static constexpr int unreadSlackSecs = 2;
@@ -267,6 +278,13 @@ public:
      * at other in the transcript: by time in a group (DisplayOrder), by index in any other chat.
      */
     bool standsBefore(ChatLogIdx idx, ChatLogIdx other) const;
+    /**
+     * KHANDAQ (30.11.2026): the album the entry at idx is part of (DESIGN-media-albums.md): its
+     * anchor, an item, a copy or its caption; null for an entry of no album the transcript draws.
+     */
+    const Air::Album::Grid* albumOf(ChatLogIdx idx) const;
+    /** KHANDAQ (30.11.2026): the grid drawn for the album at its anchor idx; null for none. */
+    AirAlbumGrid* albumGridAt(ChatLogIdx idx) const;
 
 signals:
     void selectionChanged();
@@ -386,6 +404,18 @@ private:
                     ChatLine::Ptr& chatMessage);
     void renderFile(const ChatMessage::AirLook& look, ToxFile file, QDateTime timestamp,
                     const Air::EntryMarks& marks, ChatLine::Ptr& chatMessage);
+    /**
+     * KHANDAQ (30.11.2026): draws the album whose anchor is idx in its line; false for an entry
+     * that anchors none, whose line is its file's again if it drew an album before.
+     */
+    bool renderAlbum(ChatLogIdx idx, const ChatMessage::AirLook& look, const ChatLogItem& item,
+                     ChatLine::Ptr& chatMessage);
+    /**
+     * KHANDAQ (30.11.2026): joins the albums of the lines drawn, of entries, and of a few places
+     * around them in the order shown (ChatAlbums), and draws again the lines outside entries whose
+     * part changed, and the anchor of an entry among them that is part of an album.
+     */
+    void refreshAlbums(const std::vector<ChatLogIdx>& entries);
     /**
      * KHANDAQ (30.11.2026, inbox #72): previous is the entry shown right before the one at idx, in
      * the order of the transcript.
@@ -645,6 +675,9 @@ private:
     std::unique_ptr<DisplayOrder> displayOrder;
     /** The order of the whole log for a search after a clear (wholeOrder); made on demand. */
     std::unique_ptr<DisplayOrder> searchOrder;
+    /** KHANDAQ (30.11.2026): the albums of the log, and when the next one moving turns quiet. */
+    std::unique_ptr<ChatAlbums> albums;
+    QTimer* albumsQuiet = nullptr;
 
     std::vector<std::function<void(void)>> renderCompletionFns;
     DocumentCache& documentCache;

@@ -53,39 +53,67 @@ struct SystemMessage
     QDateTime timestamp;
     Args args;
 
-    QString toString() const
+    /**
+     * KHANDAQ (30.11.2026, owner task 9): the words of the row in the current language, with %1
+     * and %2 where its arguments go (Air::systemRow puts them in as parts).
+     */
+    QString pattern() const
     {
         switch (messageType) {
         case SystemMessageType::fileSendFailed:
-            return QObject::tr("Failed to send file \"%1\"").arg(args[0]);
+            return QObject::tr("Failed to send file \"%1\"");
         case SystemMessageType::userJoinedGroup:
-            return QObject::tr("%1 has joined the group").arg(args[0]);
+            return QObject::tr("%1 has joined the group");
         case SystemMessageType::userLeftGroup:
-            return QObject::tr("%1 has left the group").arg(args[0]);
+            return QObject::tr("%1 has left the group");
         case SystemMessageType::peerNameChanged:
-            return QObject::tr("%1 is now known as %2").arg(args[0]).arg(args[1]);
+            return QObject::tr("%1 is now known as %2");
         case SystemMessageType::titleChanged:
             // KHANDAQ (inbox #13, 27.11): a group has one name, and this line says it was renamed.
-            // Both at once: a "%1" in the member's name stays as it is.
-            return QObject::tr("%1 renamed the group to %2").arg(args[0], args[1]);
+            return QObject::tr("%1 renamed the group to %2");
         case SystemMessageType::cleared:
             return QObject::tr("Cleared");
         case SystemMessageType::unexpectedCallEnd:
-            return QObject::tr("Call with %1 ended unexpectedly. %2").arg(args[0]).arg(args[1]);
+            return QObject::tr("Call with %1 ended unexpectedly. %2");
         case SystemMessageType::callEnd:
-            return QObject::tr("Call with %1 ended. %2").arg(args[0]).arg(args[1]);
+            return QObject::tr("Call with %1 ended. %2");
         case SystemMessageType::peerStateChange:
-            return QObject::tr("%1 is now %2", "e.g. \"Dubslow is now online\"").arg(args[0]).arg(args[1]);
+            return QObject::tr("%1 is now %2", "e.g. \"Dubslow is now online\"");
         case SystemMessageType::outgoingCall:
-            return QObject::tr("Calling %1").arg(args[0]);
+            return QObject::tr("Calling %1");
         case SystemMessageType::incomingCall:
-            return QObject::tr("%1 calling").arg(args[0]);
+            return QObject::tr("%1 calling");
         case SystemMessageType::messageSendFailed:
             return QObject::tr("Message failed to send");
         case SystemMessageType::selfJoinedGroup:
             return QObject::tr("You have joined the group");
         case SystemMessageType::selfLeftGroup:
             return QObject::tr("You have left the group");
+        }
+        return {};
+    }
+
+    QString toString() const
+    {
+        // Both arguments at once: a "%1" or a "%2" in a name stays as it is.
+        switch (messageType) {
+        case SystemMessageType::fileSendFailed:
+        case SystemMessageType::userJoinedGroup:
+        case SystemMessageType::userLeftGroup:
+        case SystemMessageType::outgoingCall:
+        case SystemMessageType::incomingCall:
+            return pattern().arg(args[0]);
+        case SystemMessageType::peerNameChanged:
+        case SystemMessageType::titleChanged:
+        case SystemMessageType::unexpectedCallEnd:
+        case SystemMessageType::callEnd:
+        case SystemMessageType::peerStateChange:
+            return pattern().arg(args[0], args[1]);
+        case SystemMessageType::cleared:
+        case SystemMessageType::messageSendFailed:
+        case SystemMessageType::selfJoinedGroup:
+        case SystemMessageType::selfLeftGroup:
+            return pattern();
         }
         return {};
     }

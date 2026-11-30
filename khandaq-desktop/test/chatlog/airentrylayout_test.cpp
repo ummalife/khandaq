@@ -27,6 +27,7 @@
 #include "src/chatlog/chatwidget.h"
 #include "src/chatlog/content/airlabel.h"
 #include "src/chatlog/content/airlocationcard.h"
+#include "src/chatlog/content/airsystemline.h"
 #include "src/chatlog/content/filetransferwidget.h"
 #include "src/chatlog/content/text.h"
 #include "src/chatlog/documentcache.h"
@@ -40,6 +41,7 @@
 #include "src/model/air/airlongtext.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmodel.h"
+#include "src/model/air/airsystemrow.h"
 #include "src/model/air/airvideoframe.h"
 #include "src/model/friend.h"
 #include "src/model/sessionchatlog.h"
@@ -150,13 +152,14 @@ Placed placed(const ChatLine& entry)
     if (mark && mark->isVisible()) {
         parts.mark = mark->sceneBoundingRect();
     }
-    if (const auto* const words = qobject_cast<const Text*>(body)) {
-        QRectF last;
-        qreal baseline = 0;
-        if (words->lastTextLine(&last, &baseline)) {
-            parts.lastLine = last.translated(parts.body.topLeft());
-            parts.lastBaseline = parts.body.top() + baseline;
-        }
+    QRectF last;
+    qreal baseline = 0;
+    const auto* const words = qobject_cast<const Text*>(body);
+    const auto* const system = qobject_cast<const AirSystemLine*>(body);
+    if (words ? words->lastTextLine(&last, &baseline)
+              : system && system->lastTextLine(&last, &baseline)) {
+        parts.lastLine = last.translated(parts.body.topLeft());
+        parts.lastBaseline = parts.body.top() + baseline;
     }
     parts.line = entry.sceneBoundingRect();
     return parts;
@@ -388,10 +391,9 @@ void TestAirEntryLayout::theTextStartsAtTheMarginWithoutATimeColumn()
     QCOMPARE(day->getContent(0)->pos().x(), qreal(Space::s16));
 
     // A line nobody wrote: its words at the margin, its time at the far end of their line.
-    const ChatMessage::Ptr info =
-        ChatMessage::createChatInfoMessage(QStringLiteral("The title is now Weekend camp"),
-                                           ChatMessage::INFO, fiveOClock, *documents, *settings,
-                                           style);
+    const ChatMessage::Ptr info = ChatMessage::createChatInfoMessage(
+        Air::fillSystemRow(QStringLiteral("The title is now Weekend camp"), {}), ChatMessage::INFO,
+        fiveOClock, *documents, *settings, style);
     layOut(*info, 600);
     const Placed infoParts = placed(*info);
     QCOMPARE(infoParts.body.left(), qreal(Space::s16));
@@ -1938,9 +1940,9 @@ void TestAirEntryLayout::screenshots()
             add(ChatMessage::createCallEntry(QStringLiteral("Call, 4:12"), true, next(),
                                              *documents, *settings, style),
                 false);
-            add(ChatMessage::createChatInfoMessage(QStringLiteral("The title is now Weekend camp"),
-                                                   ChatMessage::INFO, next(), *documents,
-                                                   *settings, style),
+            add(ChatMessage::createChatInfoMessage(
+                    Air::fillSystemRow(QStringLiteral("The title is now Weekend camp"), {}),
+                    ChatMessage::INFO, next(), *documents, *settings, style),
                 false);
             add(message(ours(Air::EntryStatus::Transit), QStringLiteral("Leaving now"),
                         Air::EntryMarks{}, next()),

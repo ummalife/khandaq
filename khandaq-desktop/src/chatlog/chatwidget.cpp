@@ -24,9 +24,11 @@
 #include "chatmessage.h"
 #include "content/airalbumgrid.h"
 #include "content/airlabel.h"
+#include "content/airsystemline.h"
 #include "content/filetransferwidget.h"
 #include "content/text.h"
 #include "src/model/air/airmention.h"
+#include "src/model/air/airsystemrow.h"
 #include "src/model/sessionchatlog.h"
 #include "src/widget/air/airaccessible.h"
 #include "src/widget/air/airoverlay.h"
@@ -573,6 +575,12 @@ void ChatWidget::mousePressEvent(QMouseEvent* ev)
         clearSelection();
         authorPressed = authorNameAt(mapToScene(ev->pos()), pressedAuthor);
         pressedMention = mentionAt(mapToScene(ev->pos()));
+        ChatLine::Ptr systemLine;
+        pressedSystemName = -1;
+        pressedSystemLine.reset();
+        if (systemNameAt(mapToScene(ev->pos()), &systemLine, &pressedSystemName)) {
+            pressedSystemLine = systemLine;
+        }
         quotePressed = quoteAt(mapToScene(ev->pos()), pressedQuote);
         pressedMore = readMoreAt(mapToScene(ev->pos()));
         // KHANDAQ (voice knob, 29.11.2026): the knob of a voice note took the press. That is no
@@ -641,6 +649,22 @@ void ChatWidget::mouseReleaseEvent(QMouseEvent* ev)
         if (selectionMode == SelectionMode::None && mentionAt(mapToScene(ev->pos())) == key) {
             const QPoint at = viewport()->mapToGlobal(ev->pos());
             QTimer::singleShot(0, this, [this, key, at] { emit mentionClicked(key, at); });
+            return;
+        }
+    }
+
+    // KHANDAQ (30.11.2026, owner task 9): so does a press and a release on the same name in a
+    // system row: the member's menu, as from their name over a message.
+    if (ev->button() == Qt::LeftButton && !pressedSystemLine.expired()) {
+        const ChatLine::Ptr line = pressedSystemLine.lock();
+        const int index = pressedSystemName;
+        pressedSystemLine.reset();
+        pressedSystemName = -1;
+        ChatLine::Ptr released;
+        int at = -1;
+        if (selectionMode == SelectionMode::None
+            && systemNameAt(mapToScene(ev->pos()), &released, &at) && released == line
+            && at == index && openSystemName(line, index)) {
             return;
         }
     }
@@ -1163,14 +1187,94 @@ void ChatWidget::setGroupPreviousKeys(const QVector<ToxPk>& keys)
 bool ChatWidget::opensAuthorMenu(const ChatLogItem& item) const
 {
     // KHANDAQ (K-01, 29.11.2026, inbox #72): nor the menu of an author nothing proved.
-    if (!groupChat || item.getContentType() == ChatLogItem::ContentType::systemMessage
+    if (item.getContentType() == ChatLogItem::ContentType::systemMessage
         || item.isAuthorUnconfirmed()) {
         return false;
     }
-    const ToxPk& sender = item.getSender();
-    return !sender.isEmpty() && sender != core.getSelfPublicKey()
-           && (groupSelfKey.isEmpty() || sender != groupSelfKey)
-           && !groupPreviousKeys.contains(sender);
+    return opensMemberMenu(item.getSender());
+}
+
+bool ChatWidget::opensMemberMenu(const ToxPk& key) const
+{
+    return groupChat && !key.isEmpty() && key != core.getSelfPublicKey()
+           && (groupSelfKey.isEmpty() || key != groupSelfKey) && !groupPreviousKeys.contains(key);
+}
+
+void ChatWidget::openSystemNames(ChatLine& line, const ChatLogItem& item)
+{
+    auto* const words = qobject_cast<AirSystemLine*>(line.getContent(1));
+    if (!words) {
+        return;
+    }
+    // A row nothing proved names nobody, as an entry does (K-01); none is made so, but none opens.
+    if (item.isAuthorUnconfirmed()) {
+        words->setOpens(nullptr);
+        return;
+    }
+    const QPointer<ChatWidget> view(this);
+    words->setOpens(
+        [view](const QString& key) { return view && view->opensMemberMenu(ToxPk(key)); });
+}
+
+bool ChatWidget::systemNameAt(QPointF scenePos, ChatLine::Ptr* line, int* index) const
+{
+    const ChatLine::Ptr found = findLineByPosY(scenePos.y());
+    if (!found || found->isCollapsed()) {
+        return false;
+    }
+    const auto* const words = qobject_cast<const AirSystemLine*>(found->getContent(1));
+    if (!words || !words->isVisible()) {
+        return false;
+    }
+    const int at = words->openingNameAt(words->mapFromScene(scenePos));
+    if (at < 0) {
+        return false;
+    }
+    *line = found;
+    *index = at;
+    return true;
+}
+
+std::vector<ChatWidget::SystemName> ChatWidget::systemNames(const ChatLine& line) const
+{
+    std::vector<SystemName> names;
+    const auto* const words = qobject_cast<const AirSystemLine*>(line.getContent(1));
+    if (!words || !words->isVisible() || line.isCollapsed()) {
+        return names;
+    }
+    for (int i = 0; i < words->names().size(); ++i) {
+        if (!words->opens(i)) {
+            continue;
+        }
+        SystemName name;
+        name.index = i;
+        name.name = words->names().at(i).name;
+        name.rect = mapFromScene(words->mapRectToScene(words->nameRect(i))).boundingRect();
+        names.push_back(name);
+    }
+    return names;
+}
+
+bool ChatWidget::openSystemName(const ChatLine::Ptr& line, int index)
+{
+    const auto* const words =
+        line ? qobject_cast<const AirSystemLine*>(line->getContent(1)) : nullptr;
+    if (!words || !words->opens(index)) {
+        return false;
+    }
+    const Air::SystemRowName& name = words->names().at(index);
+    // Under the name, at its start edge, as the menu of an author's name stands.
+    const QRectF shown = words->mapRectToScene(words->nameRect(index));
+    const bool rightToLeft = QGuiApplication::layoutDirection() == Qt::RightToLeft;
+    const QPoint anchor = viewport()->mapToGlobal(
+        mapFromScene(rightToLeft ? shown.bottomRight() : shown.bottomLeft()));
+    const QString key = name.key;
+    const QString shownName = name.name;
+    // Once the event that asked is done: the menu runs a loop of its own.
+    QTimer::singleShot(0, this, [this, key, shownName, anchor] {
+        emit memberNameClicked(key, shownName, anchor);
+    });
+    return true;
 }
 
 QString ChatWidget::mentionAt(QPointF scenePos) const
@@ -1232,6 +1336,8 @@ void ChatWidget::refreshAuthorNames()
             author->setOpensMenu(line->getLayout() == ChatLine::Layout::AirEntry
                                  && opensAuthorMenu(chatLog.at(i)));
         }
+        // KHANDAQ (30.11.2026, owner task 9): so does a name in a system row, by the same keys.
+        openSystemNames(*line, chatLog.at(i));
     }
 }
 
@@ -2224,6 +2330,14 @@ void ChatWidget::retranslateUi()
                     line->setText(AirStrings::callEntryText(call));
                     renamed = true;
                 }
+                // KHANDAQ (30.11.2026, owner task 9): and the words of a system row, its names
+                // where the pattern of the language has them.
+                auto* const words =
+                    qobject_cast<AirSystemLine*>((*chatLineStorage)[i]->getContent(1));
+                if (words) {
+                    words->setRow(Air::systemRow(item.getContentAsSystemMessage()));
+                    renamed = true;
+                }
                 continue;
             }
             // KHANDAQ (K-01, 29.11.2026): and "Author not confirmed" over a relayed entry.
@@ -2314,9 +2428,12 @@ void ChatWidget::renderItem(ChatLogIdx idx, const ChatLogItem& item, bool hideNa
             break;
         }
         auto chatMessageType = getChatMessageType(systemMessage);
-        chatMessage = ChatMessage::createChatInfoMessage(systemMessage.toString(),
+        chatMessage = ChatMessage::createChatInfoMessage(Air::systemRow(systemMessage),
             chatMessageType, systemMessage.timestamp, documentCache, settings,
             style);
+        // KHANDAQ (30.11.2026, owner task 9): a name in it opens the member's menu as their name
+        // over a message does.
+        openSystemNames(*chatMessage, item);
         // A line nobody wrote has no author to show.
         hideName = true;
         break;

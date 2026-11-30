@@ -346,7 +346,8 @@ public slots:
     void onGroupFileReplyReceived(int groupnumber, const ToxPk& sender, const QByteArray& packet);
     void onGroupPeerlistChanged(uint32_t groupnumber);
     void onGroupPeerNameChanged(uint32_t groupnumber, const ToxPk& peerPk, const QString& newName);
-    void onGroupTitleChanged(uint32_t groupnumber, const QString& author, const QString& title);
+    void onGroupTitleChanged(uint32_t groupnumber, const QString& author, const QString& title,
+                             const ToxPk& authorKey);
     void titleChangedByUser(const QString& title);
     /** KHANDAQ (inbox #13, 27.11): toxcore refused a rename of the group. */
     void onGroupTitleChangeFailed(uint32_t groupnumber);

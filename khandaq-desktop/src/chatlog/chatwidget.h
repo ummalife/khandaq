@@ -285,6 +285,22 @@ public:
     const Air::Album::Grid* albumOf(ChatLogIdx idx) const;
     /** KHANDAQ (30.11.2026): the grid drawn for the album at its anchor idx; null for none. */
     AirAlbumGrid* albumGridAt(ChatLogIdx idx) const;
+    /** KHANDAQ (30.11.2026, owner task 9): a name in a system row that opens its member's menu. */
+    struct SystemName
+    {
+        /** Its index among the names of the row (AirSystemLine::names). */
+        int index = -1;
+        QString name;
+        /** Where it stands, in the coordinates of the viewport. */
+        QRect rect;
+    };
+    /** The names of line, a system row, that open their member's menu now, in their order. */
+    std::vector<SystemName> systemNames(const ChatLine& line) const;
+    /**
+     * Opens the menu of the member of the name at index of line, as a click on it does
+     * (memberNameClicked); false when that name opens none.
+     */
+    bool openSystemName(const ChatLine::Ptr& line, int index);
 
 signals:
     void selectionChanged();
@@ -304,6 +320,12 @@ signals:
      * group, and where the pointer was.
      */
     void mentionClicked(const QString& memberKey, QPoint globalPos);
+    /**
+     * KHANDAQ (30.11.2026, owner task 9): a click on the name of a member in a system row of a
+     * group ("Amina has joined the group"): their key in the group, the name the row shows, and
+     * globalPos under the name, at its start edge, as for authorClicked.
+     */
+    void memberNameClicked(const QString& memberKey, const QString& name, QPoint globalPos);
 public slots:
     void forceRelayout();
     void reloadTheme();
@@ -470,6 +492,15 @@ private:
     bool idxOfLine(const ChatLine::Ptr& line, ChatLogIdx& idx) const;
     /** Whether the name over an entry opens the author's menu: someone else's, in a group, with a key. */
     bool opensAuthorMenu(const ChatLogItem& item) const;
+    /**
+     * KHANDAQ (30.11.2026, owner task 9): whether a name of the member of key opens their menu: in
+     * a group, someone else's (opensAuthorMenu asks it of an author).
+     */
+    bool opensMemberMenu(const ToxPk& key) const;
+    /** Which names of line, a system row of item, open their member's menu (opensMemberMenu). */
+    void openSystemNames(ChatLine& line, const ChatLogItem& item);
+    /** The name of a system row under scenePos that opens a menu: its line and its index. */
+    bool systemNameAt(QPointF scenePos, ChatLine::Ptr* line, int* index) const;
     /** The entry whose author's name, one that opens a menu, stands at scenePos; name is where. */
     bool authorNameAt(QPointF scenePos, ChatLogIdx& idx, QRectF* name = nullptr) const;
     /** KHANDAQ (26.11.2026): the key of the member a mention at scenePos names; empty for none. */
@@ -647,6 +678,9 @@ private:
     mutable std::unordered_map<size_t, QuoteDeleted> quotesDeleted;
     /** KHANDAQ (parity 28.11.2026): the entry whose Read more a left press landed on. */
     std::weak_ptr<ChatLine> pressedMore;
+    /** KHANDAQ (30.11.2026, owner task 9): the system row and its name a left press landed on. */
+    std::weak_ptr<ChatLine> pressedSystemLine;
+    int pressedSystemName = -1;
     bool personOnline = true;
     qint64 seenUpToMs = -1;
     QString personName;

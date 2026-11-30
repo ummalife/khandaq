@@ -145,7 +145,8 @@ private slots:
     void onUserJoined(const ToxPk& user, const QString& name);
     void onUserLeft(const ToxPk& user, const QString& name);
     void onPeerNameChanged(const ToxPk& peer, const QString& oldName, const QString& newName);
-    void onTitleChanged(const QString& author, const QString& title);
+    /** KHANDAQ (30.11.2026, owner task 9): authorKey is who renamed it, empty when not known. */
+    void onTitleChanged(const QString& author, const QString& title, const ToxPk& authorKey);
 
 protected:
     void sendPreparedFiles(const QStringList& paths) override;

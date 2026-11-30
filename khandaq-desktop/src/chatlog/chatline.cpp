@@ -21,6 +21,7 @@
 #include "chatlinecontent.h"
 #include "chatlinecontentproxy.h"
 #include "content/airlabel.h"
+#include "content/airsystemline.h"
 #include "content/text.h"
 
 #include "src/widget/air/airstyle.h"
@@ -454,7 +455,10 @@ void ChatLine::layoutAir(QPointF scenePos)
     const qreal metaRoom = metaWidth > 0 ? Space::s8 + metaWidth : 0.0;
 
     ChatLineContent* const body = content[1];
-    const Text* const words = qobject_cast<const Text*>(body);
+    const Text* const text = qobject_cast<const Text*>(body);
+    // KHANDAQ (30.11.2026, owner task 9): the words of a system row lay out as a text does.
+    const auto* const system = qobject_cast<const AirSystemLine*>(body);
+    const bool words = text || system;
     place(body, textStart, y, words ? textWidth : qMax<qreal>(0.0, textWidth - metaRoom));
     const qreal bodyTop = y;
     const QRectF bodyBox = body->boundingRect();
@@ -465,7 +469,8 @@ void ChatLine::layoutAir(QPointF scenePos)
     bool metaOnItsLine = true;
     QRectF lastLine;
     qreal lastBaseline = 0.0;
-    if (words && words->lastTextLine(&lastLine, &lastBaseline)) {
+    if (text ? text->lastTextLine(&lastLine, &lastBaseline)
+             : system && system->lastTextLine(&lastLine, &lastBaseline)) {
         // The room the last line leaves at the end of the column, which is its right in a
         // left-to-right interface and its left in a right-to-left one: the item is not mirrored.
         const qreal room = rightToLeft ? lastLine.left() - (bodyBox.width() - textWidth)

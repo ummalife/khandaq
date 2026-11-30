@@ -1115,6 +1115,11 @@ const Source sources[] = {
      QT_TRANSLATE_NOOP3("Air", "Drag to change the order",
                         "dialog before photos go: what the handle of a photo or video says to a "
                         "screen reader and as a tooltip")},
+    {Text::SystemRowNameOpens,
+     QT_TRANSLATE_NOOP3("Air", "Open menu for %1",
+                        "what a screen reader says for the name of a member in a line of a "
+                        "group nobody wrote, as \"Amina has joined the group\": it opens the "
+                        "member's menu, as a click on it does; %1 is the name")},
 };
 // clang-format on
 

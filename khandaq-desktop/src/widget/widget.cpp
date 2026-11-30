@@ -4750,7 +4750,8 @@ void Widget::onGroupPeerNameChanged(uint32_t groupnumber, const ToxPk& peerPk, c
     g->updateUsername(peerPk, newName);
 }
 
-void Widget::onGroupTitleChanged(uint32_t groupnumber, const QString& author, const QString& title)
+void Widget::onGroupTitleChanged(uint32_t groupnumber, const QString& author, const QString& title,
+                                 const ToxPk& authorKey)
 {
     const GroupId& groupId = groupList->id2Key(groupnumber);
     Group* g = groupList->findGroup(groupId);
@@ -4765,7 +4766,7 @@ void Widget::onGroupTitleChanged(uint32_t groupnumber, const QString& author, co
         setWindowTitle(Air::Community::groupTitle(groupId.getByteArray(), title));
     }
 
-    g->setTitle(author, title);
+    g->setTitle(author, title, authorKey);
     chatListWidget->itemsChanged();
 }
 

@@ -235,6 +235,8 @@ set(${PROJECT_NAME}_SOURCES
   src/chatlog/content/airlabel.h
   src/chatlog/content/airlocationcard.cpp
   src/chatlog/content/airlocationcard.h
+  src/chatlog/content/airsystemline.cpp
+  src/chatlog/content/airsystemline.h
   src/chatlog/content/filetransferwidget.cpp
   src/chatlog/content/filetransferwidget.h
   src/chatlog/content/image.cpp
@@ -381,6 +383,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airsounds.h
   src/model/air/airstart.cpp
   src/model/air/airstart.h
+  src/model/air/airsystemrow.cpp
+  src/model/air/airsystemrow.h
   src/model/air/airtimestretch.cpp
   src/model/air/airtimestretch.h
   src/model/air/airvideoframe.cpp

@@ -71,7 +71,7 @@ void Group::setName(const QString& newTitle)
     }
 }
 
-void Group::setTitle(const QString& author, const QString& newTitle)
+void Group::setTitle(const QString& author, const QString& newTitle, const ToxPk& authorKey)
 {
     // KHANDAQ (0.2.57): nor does its topic or its name in the group state rename Khandaq Community.
     const QString shortTitle =
@@ -79,7 +79,7 @@ void Group::setTitle(const QString& author, const QString& newTitle)
     if (!shortTitle.isEmpty() && title != shortTitle) {
         title = shortTitle;
         emit displayedNameChanged(title);
-        emit titleChanged(author, title);
+        emit titleChanged(author, title, authorKey);
     }
 }
 

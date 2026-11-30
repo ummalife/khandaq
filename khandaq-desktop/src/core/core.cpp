@@ -1299,7 +1299,7 @@ void Core::onGroupPeerJoin(Tox* tox, uint32_t groupId, uint32_t peerId, void* vC
     // covered a topic here, which the start of the app shows (loadGroups).
     const QString groupTitle = core->getGroupTitle(static_cast<int>(groupId));
     if (!groupTitle.isEmpty()) {
-        emit core->groupTitleChanged(static_cast<int>(groupId), QString(), groupTitle);
+        emit core->groupTitleChanged(static_cast<int>(groupId), QString(), groupTitle, ToxPk());
     }
 }
 
@@ -1355,7 +1355,7 @@ void Core::onGroupSelfJoin(Tox* tox, uint32_t groupId, void* vCore)
     // connected: the group goes by it, else by that name.
     const QString groupTitle = core->getGroupTitle(static_cast<int>(groupId));
     if (!groupTitle.isEmpty()) {
-        emit core->groupTitleChanged(static_cast<int>(groupId), QString(), groupTitle);
+        emit core->groupTitleChanged(static_cast<int>(groupId), QString(), groupTitle, ToxPk());
     }
 }
 
@@ -1604,10 +1604,13 @@ void Core::onGroupTopicChange(Tox* tox, uint32_t groupId, uint32_t peerId, const
         return;
     }
     QString author;
+    // KHANDAQ (30.11.2026, owner task 9): and their key, which their name in the line opens.
+    ToxPk authorKey;
     if (peerId != 0) {
         author = core->getGroupPeerName(groupId, static_cast<int>(peerId));
+        authorKey = core->getGroupPeerPk(static_cast<int>(groupId), static_cast<int>(peerId));
     }
-    emit core->groupTitleChanged(groupId, author, groupTitle);
+    emit core->groupTitleChanged(groupId, author, groupTitle, authorKey);
 }
 
 /**
@@ -1966,7 +1969,7 @@ void Core::changeGroupTitle(int groupId, const QString& title)
     // line of the rename under our name in the group, as its members see it.
     const QString selfName = getGroupSelfName(groupId);
     emit groupTitleChanged(groupId, selfName.isEmpty() ? getUsername() : selfName,
-                           getGroupTitle(groupId));
+                           getGroupTitle(groupId), getGroupSelfPublicKey(groupId));
 }
 
 void Core::removeFriend(uint32_t friendId)
@@ -3270,7 +3273,7 @@ uint32_t Core::joinGroupchat(const GroupInvite& inviteInfo)
     // "Group" fallback name (shared state sync will confirm it later)
     const QString inviteGroupName = inviteInfo.getGroupName().trimmed();
     if (!inviteGroupName.isEmpty()) {
-        emit groupTitleChanged(static_cast<int>(groupNum), QString(), inviteGroupName);
+        emit groupTitleChanged(static_cast<int>(groupNum), QString(), inviteGroupName, ToxPk());
     }
     // KHANDAQ (29.11.2026, inbox #70): the contact who invited us learns our key in the group,
     // which toxcore made before tox_group_invite_accept returned: Join on a card, a contact whose

@@ -656,7 +656,12 @@ signals:
     void groupNamelistChanged(int groupnumber, int peernumber, uint8_t change);
     void groupPeerlistChanged(int groupnumber);
     void groupPeerNameChanged(int groupnumber, const ToxPk& peerPk, const QString& newName);
-    void groupTitleChanged(int groupnumber, const QString& author, const QString& title);
+    /**
+     * A new title of a group, and who gave it: their name in the group and (KHANDAQ, 30.11.2026,
+     * owner task 9) their key in it; both empty when nobody is known.
+     */
+    void groupTitleChanged(int groupnumber, const QString& author, const QString& title,
+                           const ToxPk& authorKey);
     /**
      * KHANDAQ (inbox #13, 27.11): toxcore refused the new name of changeGroupTitle (our role, the
      * topic lock, no connection): the group keeps the title it has.

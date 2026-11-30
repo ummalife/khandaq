@@ -50,7 +50,8 @@ them; the system volume does the rest.
    - In the foreground it plays once, with whatever shows the message (the system notification or an
      in-app banner), never twice.
    - On the desktop it plays with the notification while the window is inactive or another chat is
-     open.
+     open. On Windows the toast is shown with `-silent` (SnoreToast, snore's hint "silent";
+     inbox #85), so only the app's own sound plays, once.
 4. **Bursts.** At most one chat sound (`message_in` or `notification`) plays per 1.5 s, across all
    chats. A burst of messages after a reconnect plays one sound. `message_out` is not throttled: each
    send is a deliberate action.

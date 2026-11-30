@@ -1526,6 +1526,12 @@ QString quotedWords(const QString& raw)
     return wordsOf(raw, PlaceAs::Wire);
 }
 
+QString quotedFileWords(const QString& fileName)
+{
+    const QString kind = fileKindWords(fileName);
+    return kind.isEmpty() ? fileName : kind;
+}
+
 QString locationWords(const Air::Location& place)
 {
     return text(Text::LocationWords).arg(Air::locationCoordinates(place));
@@ -1535,6 +1541,16 @@ QString shownWords(const QString& words)
 {
     Air::Location place;
     return Air::readLocation(words, place) ? locationWords(place) : words;
+}
+
+QString shownQuote(const QString& words)
+{
+    // The name of a voice note's file is one word, as every client names one: words that only end
+    // like it stay as they are.
+    const QString name = words.trimmed();
+    const bool oneWord =
+        std::none_of(name.cbegin(), name.cend(), [](QChar c) { return c.isSpace(); });
+    return oneWord && Air::isVoiceNote(name) ? fileKindWords(name) : shownWords(words);
 }
 
 QString fileWords(const QString& fileName)

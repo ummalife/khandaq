@@ -676,9 +676,9 @@ bool AirQuote::leads() const
 QString AirQuote::shownWords() const
 {
     // KHANDAQ (28.11.2026): the quote of a place, as every client sends it, shows its name and
-    // coordinates.
+    // coordinates. KHANDAQ (inbox #84): one of a voice note by its file's name says "Voice message".
     return deleted ? AirStrings::text(AirStrings::Text::ReplyDeleted)
-                   : AirStrings::shownWords(preview);
+                   : AirStrings::shownQuote(preview);
 }
 
 void AirQuote::updateHover()

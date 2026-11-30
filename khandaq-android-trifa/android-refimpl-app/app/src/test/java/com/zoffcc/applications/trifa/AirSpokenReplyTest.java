@@ -48,6 +48,10 @@ public class AirSpokenReplyTest
                 {
                     return "Location";
                 }
+                if (id == R.string.voice_message_label)
+                {
+                    return "Voice message";
+                }
                 return super.getString(id);
             }
 
@@ -124,6 +128,25 @@ public class AirSpokenReplyTest
                      AirTranscript.spokenQuote(context(), reply("QA A", place)));
         assertEquals("Location", HelperLocationMessage.previewText(context(), place));
         assertEquals("Lunch at one?", HelperLocationMessage.previewText(context(), "Lunch at one?"));
+    }
+
+    /**
+     * KHANDAQ (inbox #84): iOS and the desktop up to 0.2.93 quote a voice note by the name of its file; the quote
+     * reads "Voice message" on the screen and to TalkBack, as a reply from Android quotes one. Words that only end
+     * like such a name, and other files, stay as they are.
+     */
+    @Test
+    public void aVoiceNoteQuotedByItsFileReadsVoiceMessage()
+    {
+        assertEquals("Voice message", MessageReplyHelper.quoteForDisplay(context(), "voice_E4954286.file.m4a", 160));
+        assertEquals("Voice message", MessageReplyHelper.quoteForDisplay(context(), " 1763571600.FILE.M4A ", 160));
+        assertEquals("In reply to QA A, Voice message",
+                     AirTranscript.spokenQuote(context(), reply("QA A", "voice_E4954286.file.m4a")));
+        assertEquals(".file.m4a", MessageReplyHelper.quoteForDisplay(context(), ".file.m4a", 160));
+        assertEquals("listen to voice_1.file.m4a",
+                     MessageReplyHelper.quoteForDisplay(context(), "listen to voice_1.file.m4a", 160));
+        assertEquals("song.m4a", MessageReplyHelper.quoteForDisplay(context(), "song.m4a", 160));
+        assertEquals("IMG_0412.jpg", MessageReplyHelper.quoteForDisplay(context(), "IMG_0412.jpg", 160));
     }
 
     @Test

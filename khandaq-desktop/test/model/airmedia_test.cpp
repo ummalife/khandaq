@@ -100,6 +100,8 @@ class TestAirMedia : public QObject
     Q_OBJECT
 private slots:
     void aVoiceNoteIsKnownByItsWholeSuffixInAnyCase();
+    void aVoiceNoteComesByItselfUpToItsSize();
+    void aWaitingVoiceNoteOffersNoAccept();
     void aFileIsKnownByItsKindFromItsName();
     void aTextRightAfterAPhotoOfItsAuthorIsItsCaption();
     void aFileTakenInWithoutAskingGetsAFreeName();
@@ -143,6 +145,50 @@ void TestAirMedia::aVoiceNoteIsKnownByItsWholeSuffixInAnyCase()
     QVERIFY(!Air::isVoiceNote(QStringLiteral("voice.m4a")));
     QVERIFY(!Air::isVoiceNote(QStringLiteral("voice.file.m4a.exe")));
     QVERIFY(!Air::isVoiceNote(QString()));
+}
+
+/**
+ * KHANDAQ (inbox #86): a voice note of the person comes by itself whatever "Download attachments"
+ * says, as on the phones, up to the 4 MiB of iOS. Nothing else does, nor a note of no bytes.
+ */
+void TestAirMedia::aVoiceNoteComesByItselfUpToItsSize()
+{
+    const QString note = QStringLiteral("voice_3F9A2C71.file.m4a");
+    QVERIFY(Air::voiceNoteComesByItself(note, 1));
+    QVERIFY(Air::voiceNoteComesByItself(note, Air::voiceNoteByItselfBytes));
+    QVERIFY(!Air::voiceNoteComesByItself(note, Air::voiceNoteByItselfBytes + 1));
+    QVERIFY(!Air::voiceNoteComesByItself(note, 0));
+    QVERIFY(!Air::voiceNoteComesByItself(note, -1));
+    QVERIFY(Air::voiceNoteComesByItself(QStringLiteral("1763571600.FILE.M4A"), 90000));
+    QVERIFY(!Air::voiceNoteComesByItself(QStringLiteral("song.m4a"), 90000));
+    QVERIFY(!Air::voiceNoteComesByItself(QStringLiteral("photo.file.m4a.jpg"), 90000));
+    QVERIFY(!Air::voiceNoteComesByItself(QStringLiteral(".file.m4a"), 90000));
+}
+
+/**
+ * KHANDAQ (inbox #86): a voice note that waits offers no Accept: its Listen takes it. One of the
+ * person can still be declined; one held in Khandaq Community offers nothing. Any other file that
+ * waits keeps its Accept.
+ */
+void TestAirMedia::aWaitingVoiceNoteOffersNoAccept()
+{
+    Air::FileFacts note = facts(ToxFile::INITIALIZING, true);
+    note.voiceNote = true;
+    Air::FileEntryState state = Air::fileEntryState(note);
+    QCOMPARE(state.actions, QVector<FileAction>{FileAction::Decline});
+    QCOMPARE(state.note, FileNote::None);
+    QVERIFY(state.progress < 0);
+    note.group = true;
+    note.held = true;
+    state = Air::fileEntryState(note);
+    QVERIFY(state.actions.isEmpty());
+    QCOMPARE(state.note, FileNote::None);
+    QCOMPARE(Air::fileEntryState(facts(ToxFile::INITIALIZING, true)).actions,
+             (QVector<FileAction>{FileAction::Accept, FileAction::Decline}));
+    Air::FileFacts held = facts(ToxFile::INITIALIZING, true);
+    held.group = true;
+    held.held = true;
+    QCOMPARE(Air::fileEntryState(held).actions, QVector<FileAction>{FileAction::Accept});
 }
 
 /**

@@ -57,6 +57,20 @@ constexpr qint64 fileLimitShownBytes = 200LL * 1000 * 1000;
 bool isVoiceNote(const QString& fileName);
 
 /**
+ * KHANDAQ (inbox #86): the most a voice note of the person may weigh and still come by itself
+ * whatever "Download attachments" says, as iOS takes one (VoiceMessageHelper
+ * .maxAutoFetchVoiceNoteSize, 4 MiB). Android takes every voice note.
+ */
+constexpr qint64 voiceNoteByItselfBytes = 4LL * 1024 * 1024;
+
+/**
+ * KHANDAQ (inbox #86): whether a file of the person comes by itself as a voice note whatever
+ * "Download attachments" says, as on the phones: a voice note (isVoiceNote) of 1 byte up to
+ * voiceNoteByItselfBytes. It goes to voiceNoteFolder, where Listen takes a voice note too.
+ */
+bool voiceNoteComesByItself(const QString& fileName, qint64 size);
+
+/**
  * KHANDAQ (0.2.64): what a file is, as a notification says it on every client
  * (docs/PUSH_PREVIEWS.md, "Kinds from a file"): a voice note (isVoiceNote), a video, a photo, or
  * any other file.

@@ -202,8 +202,9 @@ jobs:
         run: python3 scripts/check-visit-stats.py
       # KHANDAQ (links, task 11): the invitation page at /<one letter> (docs/LINKS.md section 11).
       # Its download list must be the home page's, its link.js must answer every vector of
-      # tools/links/link_vectors.json under Node (as written and as published), and the file iOS
-      # reads to open khandaq.org links in the app must name the app as the project does.
+      # tools/links/link_vectors.json under Node (as written and as published), and the files iOS and
+      # Android read to open khandaq.org links in the app must name the app as the project does
+      # (assetlinks.json: exactly the package and its two certificate fingerprints).
       - name: The invitation page must keep the link contract
         run: |
           set -euo pipefail

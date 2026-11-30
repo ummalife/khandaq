@@ -120,7 +120,8 @@ python3 "$ROOT/scripts/version-site-assets.py" --check
 # KHANDAQ (links, task 11): the invitation page at /<one letter> (docs/LINKS.md section 11). Its
 # download list must be the home page's, its link.js must answer every link vector under Node (node
 # is needed here for that), and the file iOS reads to open those links in the app must name the app
-# as the project does. Any of them stale or wrong stops the deploy.
+# as the project does, and assetlinks.json exactly the app's package and its two certificates. Any of
+# them stale or wrong stops the deploy.
 python3 "$ROOT/scripts/generate-link-page.py" --check
 python3 "$ROOT/scripts/check-link-page.py"
 python3 "$ROOT/scripts/generate-app-links.py" --check
@@ -467,6 +468,8 @@ scp -p "$WEB/.well-known/security.txt" "$REMOTE:$INCOMING/.well-known/security.t
 # (scripts/generate-app-links.py); verify-site-deploy.py checks it is served 200, application/json,
 # with no redirect and the committed bytes.
 scp -p "$WEB/.well-known/apple-app-site-association" "$REMOTE:$INCOMING/.well-known/apple-app-site-association"
+# The same for Android: the package and the certificates its App Links are verified against.
+scp -p "$WEB/.well-known/assetlinks.json" "$REMOTE:$INCOMING/.well-known/assetlinks.json"
 # KHANDAQ (0.2.65, review of the desktop update): a download that fails to go up stops the deploy;
 # this line used to end in 2>/dev/null || true, and a manifest naming bytes that never arrived would
 # have gone live. The update manifest and its signature are not among these: they go up last, below.

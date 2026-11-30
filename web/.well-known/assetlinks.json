@@ -1,0 +1,15 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.khandaq.messenger",
+      "sha256_cert_fingerprints": [
+        "F6:FA:D4:E9:5D:EC:C5:9B:B9:DF:36:71:0B:F1:88:A1:9D:E9:B2:A6:2E:CF:70:98:08:20:EE:FC:2C:C7:84:2A",
+        "D9:AF:BB:34:AD:2E:D1:8D:48:26:38:12:14:3E:B0:4A:9D:E9:44:B6:CA:1E:88:AA:CA:A5:63:58:48:BF:4C:5E"
+      ]
+    }
+  }
+]

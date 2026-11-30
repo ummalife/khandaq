@@ -20,8 +20,9 @@ So this runs against the public HTTPS endpoint, never against localhost, and fai
   * the IndexNow key file at the site root is 200, text/plain, with no redirect and the committed
     bytes;
   * the invitation page answers at /u and /g with the committed bytes and its own stricter headers,
-    and /U, /u/x and /link.html do not serve it; the file iOS reads to open those links in the app
-    is 200, one Content-Type of application/json, no redirect, valid JSON, the committed bytes;
+    and /U, /u/x and /link.html do not serve it; the files iOS and Android read to open those links
+    in the app are 200, one Content-Type of application/json, no redirect, valid JSON, the committed
+    bytes;
   * the desktop update manifest verifies against the release key from this repository, in its own
     namespace, and every SHA-256 and size it gives is the one published for that download;
   * TLS 1.0/1.1 are refused and 1.2/1.3 negotiate.
@@ -109,7 +110,7 @@ LINK_PAGE_HEADERS = {
 LINK_CSP_MUST_CONTAIN = CSP_MUST_CONTAIN + ("connect-src 'self'", "form-action 'none'")
 # The files the operating systems read before they let the app open khandaq.org links
 # (scripts/generate-app-links.py, which holds their content to the contract before a deploy).
-APP_LINK_FILES = ("web/.well-known/apple-app-site-association",)
+APP_LINK_FILES = ("web/.well-known/apple-app-site-association", "web/.well-known/assetlinks.json")
 
 
 def is_data_script(attrs: str) -> bool:

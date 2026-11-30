@@ -2200,6 +2200,7 @@ public class TrifaToxService extends Service
     static void on_app_foreground()
     {
         resume_full_speed(RestrictedNetworkMode.Resume.FOREGROUND);
+        HelperGroup.reset_group_dht_nudge_backoff(); // KHANDAQ (power, task 10, P4)
     }
 
     /** KHANDAQ (RU 2026-11, C5): a push woke the app; restricted-network passes go at full speed again. */
@@ -2265,6 +2266,8 @@ public class TrifaToxService extends Service
             RestrictedNetworkMode.MODE.resume(reason == ReconnectBackoffCoordinator.Reason.NETWORK_CHANGE
                                               ? RestrictedNetworkMode.Resume.NETWORK_CHANGE
                                               : RestrictedNetworkMode.Resume.MANUAL, now_ms);
+            // KHANDAQ (power, task 10, P4): and the DHT nudges of public groups start over at 20 s.
+            HelperGroup.reset_group_dht_nudge_backoff();
         }
         bootstrap_me(reason == ReconnectBackoffCoordinator.Reason.NETWORK_CHANGE || attempt == 0);
         wakeup_tox_thread();

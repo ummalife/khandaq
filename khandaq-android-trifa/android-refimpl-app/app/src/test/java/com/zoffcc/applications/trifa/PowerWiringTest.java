@@ -238,6 +238,58 @@ public class PowerWiringTest
                            .contains("TrifaToxService.outbox_gate.wake();"));
     }
 
+    // ------------------------------------------------------------------ P4: no bootstrap for nothing
+
+    @Test
+    public void the_background_keepalive_rebootstraps_only_a_node_that_is_offline()
+    {
+        final String work = bare(body(code("trifa/NetworkKeepAliveWorker.java"), "public Result doWork()"));
+        final int guard = work.indexOf("if(TRIFAGlobals.global_self_connection_status!=ToxVars.TOX_CONNECTION"
+                                       + ".TOX_CONNECTION_NONE.value){NetworkDiagnosticsLog.log(\"background_wake\","
+                                       + "\"online,norebootstrap\");returnResult.success();}");
+        assertTrue(guard >= 0);
+        assertTrue(work.indexOf("ReconnectBackoffCoordinator.get().scheduleReconnect(") > guard);
+    }
+
+    @Test
+    public void a_public_group_nudge_backs_off_while_nobody_looks_and_starts_over_when_someone_does()
+    {
+        final String group = code("trifa/HelperGroup.java");
+        final String nudge = bare(body(group, "static void nudge_public_group_dht("));
+        assertTrue(nudge.contains("nudge_bootstrap_interval_ms=nudge_backoff.afterNudge(group_dht_nudge_watched(),"
+                                  + "Math.random());"));
+        assertFalse(nudge.contains("BootstrapPlanner.jitter(20_000L"));
+        final String watched = bare(body(group, "private static boolean group_dht_nudge_watched()"));
+        assertTrue(watched.startsWith("if(global_showing_anygroupview){returntrue;}"));
+        assertTrue(watched.contains("group_post_join_discovery_until_ms.values()"));
+        final String reset = bare(body(group, "static void reset_group_dht_nudge_backoff()"));
+        assertTrue(reset.contains("nudge_backoff.reset();"));
+        assertTrue(reset.contains("nudge_bootstrap_interval_ms=BootstrapPlanner.jitter(NudgeBackoff.BASE_MS,"));
+        // it starts over when a group finds its members, back in the app, on another network and on "Reconnect"
+        assertTrue(bare(body(group, "static void maintain_all_groups()")).contains(
+                "if(group_alone_since_ms.remove(group_identifier)!=null){reset_group_dht_nudge_backoff();}"));
+        final String service = code("trifa/TrifaToxService.java");
+        assertTrue(bare(body(service, "static void on_app_foreground()"))
+                           .contains("HelperGroup.reset_group_dht_nudge_backoff();"));
+        final String attempt = bare(body(service, "static void on_network_reconnect_attempt("));
+        assertTrue(attempt.contains("RestrictedNetworkMode.Resume.MANUAL,now_ms);"
+                                    + "HelperGroup.reset_group_dht_nudge_backoff();}"));
+        assertEquals(1, count(attempt, "reset_group_dht_nudge_backoff"));
+        assertTrue(attempt.indexOf("reset_group_dht_nudge_backoff") > attempt.indexOf(
+                "if(attempt==0&&(reason==ReconnectBackoffCoordinator.Reason.NETWORK_CHANGE"));
+    }
+
+    @Test
+    public void the_friend_keepalive_keeps_its_thirty_seconds()
+    {
+        // Not shortened on purpose: Khandaq for Android before this change counts a friend that sends keepalives
+        // and is quiet for 60 s as silent, and rebootstraps after three such ticks. Sending ours only to friends
+        // quiet for 30 s would leave such peers without one for longer than 60 s.
+        final String monitor = code("trifa/ConnectionHealthMonitor.java");
+        assertEquals(30_000L, longConstant(monitor, "FRIEND_KEEPALIVE_INTERVAL_MS"));
+        assertEquals(60_000L, longConstant(monitor, "FRIEND_SILENT_PROBE_MS"));
+    }
+
     // ------------------------------------------------------------------ helpers
 
     /** The constants the source states, read from the source: HelperGroup itself needs toxcore to load. */

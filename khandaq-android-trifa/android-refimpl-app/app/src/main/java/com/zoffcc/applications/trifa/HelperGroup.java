@@ -11352,7 +11352,34 @@ public class HelperGroup
 
     private static volatile long last_nudge_bootstrap_ms = 0L;
     // KHANDAQ (RU 2026-11, docs/NETWORK.md rule 4): 20 s with ±30 % jitter, drawn again after each nudge.
+    // KHANDAQ (power, task 10, P4): and doubled after each nudge while nobody looks, up to 10 minutes (NudgeBackoff).
     private static volatile long nudge_bootstrap_interval_ms = 20_000L;
+    private static final NudgeBackoff nudge_backoff = new NudgeBackoff();
+
+    /** KHANDAQ (power, task 10, P4): back in the app, another network, a group found its members: 20 s again. */
+    static void reset_group_dht_nudge_backoff()
+    {
+        nudge_backoff.reset();
+        nudge_bootstrap_interval_ms = BootstrapPlanner.jitter(NudgeBackoff.BASE_MS, Math.random());
+    }
+
+    /** Someone looks: a group's chat is open, or a join still discovers its members. */
+    private static boolean group_dht_nudge_watched()
+    {
+        if (global_showing_anygroupview)
+        {
+            return true;
+        }
+        final long now = System.currentTimeMillis();
+        for (final Long until : group_post_join_discovery_until_ms.values())
+        {
+            if ((until != null) && (until > now))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
 
     static void nudge_public_group_dht(final long group_num, @NonNull final String group_identifier)
     {
@@ -11377,7 +11404,7 @@ public class HelperGroup
         if (now - last_nudge_bootstrap_ms >= nudge_bootstrap_interval_ms)
         {
             last_nudge_bootstrap_ms = now;
-            nudge_bootstrap_interval_ms = BootstrapPlanner.jitter(20_000L, Math.random());
+            nudge_bootstrap_interval_ms = nudge_backoff.afterNudge(group_dht_nudge_watched(), Math.random());
             // KHANDAQ: native bootstrap calls never run on the caller's thread (several call sites are the UI
             // thread → ANR). The pass takes the fast set first (RU 2026-11), so no burst comes before it.
             new Thread(() -> {
@@ -11517,7 +11544,10 @@ public class HelperGroup
 
                 if (peer_count > 1L)
                 {
-                    group_alone_since_ms.remove(group_identifier);
+                    if (group_alone_since_ms.remove(group_identifier) != null)
+                    {
+                        reset_group_dht_nudge_backoff(); // KHANDAQ (power, task 10, P4): it found its members
+                    }
                     group_udp_hint_shown.remove(group_identifier); // recovered -> re-arm the hint
                     group_udp_hint_suppress_logged.remove(group_identifier);
                 }

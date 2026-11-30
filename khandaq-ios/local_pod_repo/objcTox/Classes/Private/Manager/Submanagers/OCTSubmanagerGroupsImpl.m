@@ -2034,6 +2034,23 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     if (trimmed.length == 0) {
         trimmed = peerName;
     }
+    else {
+        // KHANDAQ (names, docs/NAMES.md §3.3): the core refuses an own name that breaks a rule; the screens never send
+        // one. The name is checked as it was given, the check trimming its edges by the contract's rule: Foundation's
+        // white space takes a zero-width space off the end, which the contract refuses. The profile's name, taken
+        // when the name is empty, is announced as it is (§3.5).
+        NSString *valid = OCTValidatedOwnName(name);
+
+        if (! valid) {
+            if (error) {
+                *error = [NSError errorWithDomain:kOCTManagerErrorDomain
+                                             code:OCTOwnNameErrorRefused
+                                         userInfo:@{NSLocalizedDescriptionKey : @"The name breaks a rule of an own name"}];
+            }
+            return NO;
+        }
+        trimmed = [valid stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    }
 
     if (! [[self.dataSource managerGetTox] groupSelfSetName:trimmed
                                                 groupNumber:(OCTToxGroupNumber)chat.groupNumber

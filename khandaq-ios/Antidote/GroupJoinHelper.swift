@@ -46,7 +46,8 @@ enum GroupJoinHelper {
         if let name = userName, !name.isEmpty {
             return name
         }
-        if let profile = profileName, !profile.isEmpty {
+        // KHANDAQ (names, docs/NAMES.md §3.4): the profile's folder name, cleaned, only when that leaves a valid name.
+        if let profile = OwnNameCheck.implicitName(fromProfile: profileName) {
             return profile
         }
         return "Khandaq"

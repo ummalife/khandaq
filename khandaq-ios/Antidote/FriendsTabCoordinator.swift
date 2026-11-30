@@ -95,9 +95,9 @@ extension FriendsTabCoordinator: QRViewerControllerDelegate {
 extension FriendsTabCoordinator: FriendCardControllerDelegate {
     func friendCardControllerChangeNickname(_ controller: FriendCardController, forFriend friend: OCTFriend) {
         let title = String(localized: "nickname")
-        let defaultValue = friend.nickname
+        let defaultValue = friend.cleanName
 
-        let textController = TextEditController(theme: theme, title: title, defaultValue: defaultValue, changeTextHandler: {
+        let textController = TextEditController(theme: theme, title: title, defaultValue: defaultValue, validatesName: true, changeTextHandler: {
             [unowned self] newValue -> Void in
             self.toxManager.objects.change(friend, nickname: newValue)
 

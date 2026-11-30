@@ -229,9 +229,9 @@ extension ChatsTabCoordinator: ChatPrivateControllerDelegate {
 extension ChatsTabCoordinator: FriendCardControllerDelegate {
     func friendCardControllerChangeNickname(_ controller: FriendCardController, forFriend friend: OCTFriend) {
         let title = String(localized: "nickname")
-        let defaultValue = friend.nickname
+        let defaultValue = friend.cleanName
 
-        let textController = TextEditController(theme: theme, title: title, defaultValue: defaultValue, changeTextHandler: {
+        let textController = TextEditController(theme: theme, title: title, defaultValue: defaultValue, validatesName: true, changeTextHandler: {
             [unowned self] newValue -> Void in
             self.submanagerObjects.change(friend, nickname: newValue)
 

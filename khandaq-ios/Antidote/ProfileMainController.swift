@@ -28,6 +28,11 @@ class ProfileMainController: AirScrollController {
     fileprivate let photoButton = AirYouPhotoButton()
     fileprivate let nameField = AirYouField(placeholder: String(localized: "air_you_name_placeholder"),
                                             maxBytes: Int(kOCTToxMaxNameLength))
+    /// KHANDAQ (names, docs/NAMES.md §3): what is wrong with the name typed, or with the one kept from before the rules.
+    fileprivate let nameNote = AirFieldNote(hint: nil)
+    fileprivate let nameCheck = OwnNameCheck()
+    /// A name typed that breaks a rule: the field keeps it, and nothing is saved until it is fixed.
+    fileprivate var refusedName: String?
     // KHANDAQ (tester 8254): the status wraps onto as many lines as it takes instead of running off the field.
     fileprivate let statusField = AirYouTextArea(placeholder: String(localized: "air_you_status_placeholder"),
                                                  maxBytes: Int(kOCTToxMaxStatusMessageLength))
@@ -90,6 +95,12 @@ private extension ProfileMainController {
         nameField.onCommit = { [weak self] text in
             self?.commitName(text)
         }
+        nameField.onChange = { [weak self] text in
+            self?.nameCheck.textChanged(text)
+        }
+        nameCheck.onWords = { [weak self] words in
+            self?.showNameWords(words)
+        }
         statusField.textView.accessibilityIdentifier = "air.you.status"
         statusField.textView.accessibilityLabel = String(localized: "air_you_status")
         statusField.textView.returnKeyType = .done
@@ -102,7 +113,9 @@ private extension ProfileMainController {
         nameRow.alignment = .bottom
         nameRow.spacing = KQSpace.x12
         let statusColumn = AirKit.column([AirKit.heading(String(localized: "air_you_status")), statusField], spacing: KQSpace.x8)
-        addSection(nil, views: [nameRow, statusColumn])
+        // Hidden while it says nothing, so the screen keeps its layout (the stack gives a hidden view no spacing).
+        nameNote.isHidden = true
+        addSection(nil, views: [nameRow, nameNote, statusColumn])
 
         // 3. Details: the ID in its parts, the antispam and the protection of the profile.
         let antispam = AirSettingRow(title: String(localized: "air_you_antispam"), opens: false)
@@ -137,15 +150,17 @@ private extension ProfileMainController {
         qrView.text = address
         idParts.configure(address: address)
 
-        let name = user.userName() ?? ""
-        if !nameField.isEditing {
+        let name = user.userName() ?? "" // names: raw (the editor of your own name; the tile shows it cleaned)
+        if !nameField.isEditing && refusedName == nil {
             nameField.text = name
+            // KHANDAQ (names, docs/NAMES.md §3.5): a name kept from before the rules says what is wrong with it here.
+            showNameWords(name.isEmpty ? nil : OwnNameCheck.words(of: OwnNameCheck.verdict(name)))
         }
         if !statusField.isEditing {
             statusField.text = user.userStatusMessage() ?? ""
         }
         let photo = user.userAvatar().flatMap { UIImage(data: $0) }
-        photoButton.configure(initials: AirInitials.from(name.isEmpty ? String(localized: "air_you") : name), photo: photo)
+        photoButton.configure(initials: AirInitials.from(NameDisplay.own(name)), photo: photo)
     }
 }
 
@@ -171,10 +186,23 @@ private extension ProfileMainController {
     }
 
     func commitName(_ text: String) {
-        let name = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let current = submanagerUser.userName() ?? ""
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let current = submanagerUser.userName() ?? "" // names: raw (what the editor compares with)
         // A name cannot be emptied: the field takes the name back.
-        guard !name.isEmpty, name != current else {
+        guard !trimmed.isEmpty, trimmed != current else {
+            refusedName = nil
+            nameField.text = current
+            showNameWords(current.isEmpty ? nil : OwnNameCheck.words(of: OwnNameCheck.verdict(current)))
+            return
+        }
+        // KHANDAQ (names, docs/NAMES.md §3.3): a name that breaks a rule is not saved; the field keeps what was typed
+        // and says what is wrong.
+        guard let name = nameCheck.settle(text).normalized else {
+            refusedName = text
+            return
+        }
+        refusedName = nil
+        guard name != current else {
             nameField.text = current
             return
         }
@@ -188,6 +216,16 @@ private extension ProfileMainController {
         catch let error as NSError {
             nameField.text = current
             handleErrorWithType(.toxSetInfoCodeName, error: error)
+        }
+    }
+
+    private func showNameWords(_ words: String?) {
+        nameNote.isHidden = words == nil
+        if let words = words {
+            nameNote.showRefusal(words)
+        }
+        else {
+            nameNote.clear()
         }
     }
 
@@ -725,6 +763,8 @@ final class AirYouPhotoButton: UIControl {
 final class AirYouField: UIView, UITextFieldDelegate {
     let field = UITextField()
     var onCommit: ((String) -> Void)?
+    /// KHANDAQ (names, docs/NAMES.md §3.3): each change of the text, for the check of a name as it is typed.
+    var onChange: ((String) -> Void)?
 
     private let maxBytes: Int
 
@@ -756,6 +796,7 @@ final class AirYouField: UIView, UITextFieldDelegate {
         field.autocorrectionType = .no
         field.clearButtonMode = .whileEditing
         field.delegate = self
+        field.addTarget(self, action: #selector(editingChanged), for: .editingChanged)
         addSubview(field)
         field.snp.makeConstraints {
             $0.top.bottom.equalToSuperview()
@@ -795,6 +836,10 @@ final class AirYouField: UIView, UITextFieldDelegate {
     func textFieldDidEndEditing(_ textField: UITextField) {
         applyColors()
         onCommit?(text)
+    }
+
+    @objc private func editingChanged() {
+        onChange?(text)
     }
 
     private func applyColors() {

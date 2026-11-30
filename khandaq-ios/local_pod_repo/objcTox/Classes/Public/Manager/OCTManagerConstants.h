@@ -122,6 +122,30 @@ typedef NS_OPTIONS(NSInteger, OCTCallPausedStatus) {
 
 extern NSString *const kOCTManagerErrorDomain;
 
+/**
+ * KHANDAQ (names, docs/NAMES.md §3.3): the check an own name goes through before toxcore or the profile keeps it: the
+ * profile's name (OCTSubmanagerUser), your name in a group (setGroupSelfPeerName:forChat:error:) and the alias you give a
+ * contact (changeFriend:nickname:). The app installs validate_own_name: it gives back the name to keep, normalized, or
+ * nil for a name that breaks a rule, which the setters then refuse with OCTOwnNameErrorRefused. With none installed
+ * every name goes through as before.
+ */
+typedef NSString *_Nullable (^OCTOwnNameValidator)(NSString *_Nonnull name);
+
+typedef NS_ENUM(NSInteger, OCTOwnNameError) {
+    /**
+     * The name breaks a rule of an own name (kOCTManagerErrorDomain).
+     */
+    OCTOwnNameErrorRefused = 1001,
+};
+
+extern void OCTSetOwnNameValidator(OCTOwnNameValidator _Nullable validator);
+
+/**
+ * The name to keep of `name`: what the installed validator gives back, `name` itself with none installed, nil when the
+ * validator refuses it.
+ */
+extern NSString *_Nullable OCTValidatedOwnName(NSString *_Nullable name);
+
 typedef NS_ENUM(NSInteger, OCTManagerInitError) {
     /**
      * Cannot create symmetric key from given passphrase.

@@ -1595,3 +1595,11 @@
 "air_signin_key_missing_note" = "If that iPhone is at hand, set a password there in Password and PIN, export the profile and move the file here.";
 "air_signin_key_missing_short" = "No key on this iPhone";
 "air_signin_key_missing_move" = "Move a profile";
+
+/* KHANDAQ (names, docs/NAMES.md §3.5): an own name that breaks a rule of names. */
+"own_name_not_allowed" = "Your name contains characters that are not allowed";
+"own_name_fix" = "Fix";
+"own_name_banner_close" = "Close";
+"own_name_not_saved" = "The name was not saved. Try again.";
+"own_name_title" = "Your name";
+"own_name_group_title" = "Your name in the group";

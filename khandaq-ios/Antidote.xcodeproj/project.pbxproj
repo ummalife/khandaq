@@ -13,6 +13,8 @@
 		KQSYSL0000000000000000C2 /* AirSystemLineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSYSL0000000000000000C1 /* AirSystemLineTests.swift */; };
 		KQSYSL0000000000000000B2 /* AirSystemLineCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSYSL0000000000000000B1 /* AirSystemLineCell.swift */; };
 		KQSYSL0000000000000000A2 /* AirSystemLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSYSL0000000000000000A1 /* AirSystemLine.swift */; };
+		KHNAMES0000000000000018 /* OwnNameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHNAMES0000000000000017 /* OwnNameTests.swift */; };
+		KHNAMES0000000000000016 /* OwnNameCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHNAMES0000000000000015 /* OwnNameCheck.swift */; };
 		KHNAMES0000000000000014 /* NamePacketTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHNAMES0000000000000013 /* NamePacketTests.swift */; };
 		KHNAMES0000000000000012 /* PushNameMirror.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHNAMES0000000000000011 /* PushNameMirror.swift */; };
 		KHNAMES0000000000000010 /* NameDisplaySafetyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHNAMES000000000000000F /* NameDisplaySafetyTests.swift */; };
@@ -632,6 +634,8 @@
 		KQSYSL0000000000000000C1 /* AirSystemLineTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirSystemLineTests.swift; sourceTree = "<group>"; };
 		KQSYSL0000000000000000B1 /* AirSystemLineCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirSystemLineCell.swift; sourceTree = "<group>"; };
 		KQSYSL0000000000000000A1 /* AirSystemLine.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirSystemLine.swift; sourceTree = "<group>"; };
+		KHNAMES0000000000000017 /* OwnNameTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OwnNameTests.swift; sourceTree = "<group>"; };
+		KHNAMES0000000000000015 /* OwnNameCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OwnNameCheck.swift; sourceTree = "<group>"; };
 		KHNAMES0000000000000013 /* NamePacketTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NamePacketTests.swift; sourceTree = "<group>"; };
 		KHNAMES0000000000000011 /* PushNameMirror.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushNameMirror.swift; sourceTree = "<group>"; };
 		KHNAMES000000000000000F /* NameDisplaySafetyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NameDisplaySafetyTests.swift; sourceTree = "<group>"; };
@@ -1450,6 +1454,7 @@
 		1173F0571BC5D94400B88B7B /* AntidoteTests */ = {
 			isa = PBXGroup;
 			children = (
+				KHNAMES0000000000000017 /* OwnNameTests.swift */,
 				KHNAMES0000000000000013 /* NamePacketTests.swift */,
 				KHNAMES000000000000000F /* NameDisplaySafetyTests.swift */,
 				KHNAMES000000000000000D /* NameIncomingTests.swift */,
@@ -1489,6 +1494,7 @@
 		1173F06C1BC5D9B000B88B7B /* Classes */ = {
 			isa = PBXGroup;
 			children = (
+				KHNAMES0000000000000015 /* OwnNameCheck.swift */,
 				KHNAMES0000000000000011 /* PushNameMirror.swift */,
 				KHNAMES000000000000000B /* NameDisplay.swift */,
 				KHNAMES0000000000000001 /* KhandaqNames.swift */,
@@ -2398,6 +2404,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				KHNAMES0000000000000016 /* OwnNameCheck.swift in Sources */,
 				KHNAMES0000000000000012 /* PushNameMirror.swift in Sources */,
 				KHNAMES000000000000000C /* NameDisplay.swift in Sources */,
 				KHNAMES0000000000000002 /* KhandaqNames.swift in Sources */,
@@ -2671,6 +2678,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				KHNAMES0000000000000018 /* OwnNameTests.swift in Sources */,
 				KHNAMES0000000000000014 /* NamePacketTests.swift in Sources */,
 				KHNAMES0000000000000010 /* NameDisplaySafetyTests.swift in Sources */,
 				KHNAMES000000000000000E /* NameIncomingTests.swift in Sources */,

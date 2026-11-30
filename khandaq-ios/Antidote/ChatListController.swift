@@ -37,6 +37,8 @@ class ChatListController: UIViewController {
     /// KHANDAQ (0.2.57): under the header, the band of no network (AirNetworkNotice), in a stack of its own
     /// so the list takes its room back while it is gone.
     fileprivate let networkBand = AirNetworkBandView()
+    /// KHANDAQ (names, docs/NAMES.md §3.5): over the list while an own name kept from before the rules breaks one.
+    fileprivate let ownNameBanner = OwnNameBannerView()
     fileprivate let networkStack = UIStackView()
 
     /// Your tile in the "you" block, where "You" grows from (AirYouTransition).
@@ -122,6 +124,15 @@ class ChatListController: UIViewController {
         view.addSubview(header)
         networkStack.axis = .vertical
         networkStack.addArrangedSubview(networkBand)
+        ownNameBanner.isHidden = true
+        ownNameBanner.onFix = { [weak self] in
+            self?.fixOwnName()
+        }
+        ownNameBanner.onClose = { [weak self] in
+            OwnNameLegacy.closedForSession = true
+            self?.refreshOwnNameBanner()
+        }
+        networkStack.addArrangedSubview(ownNameBanner)
         view.addSubview(networkStack)
         networkBand.layoutHost = { [weak self] in
             self?.view.layoutIfNeeded()
@@ -176,6 +187,7 @@ class ChatListController: UIViewController {
         // pushed from here.
         navigationController?.setNavigationBarHidden(!isEditing, animated: animated)
         refreshSelf()
+        refreshOwnNameBanner()
         view.layoutIfNeeded()
         dataSource.willAppear()
     }
@@ -243,7 +255,54 @@ class ChatListController: UIViewController {
             return
         }
         let photo = user.userAvatar().flatMap { UIImage(data: $0) }
-        header.selfView.configure(name: user.userName() ?? "", photo: photo)
+        // KHANDAQ (names, docs/NAMES.md §7): your name as others see it, cleaned.
+        header.selfView.configure(name: NameDisplay.clean(user.userName()), photo: photo)
+    }
+
+    /// KHANDAQ (names, docs/NAMES.md §3.5): the banner shows while an own name breaks a rule, until it is closed for the
+    /// session.
+    func refreshOwnNameBanner() {
+        guard isViewLoaded else {
+            return
+        }
+        let broken = OwnNameLegacy.closedForSession ? nil
+            : OwnNameLegacy.firstBroken(user: submanagerUser, objects: submanagerObjectsForCommand, groups: submanagerGroupsForCommand)
+        ownNameBanner.isHidden = broken == nil
+    }
+
+    /// Fix: the editor of the first own name that breaks a rule, opened on it cleaned. Nothing is kept until Save.
+    fileprivate func fixOwnName() {
+        guard let broken = OwnNameLegacy.firstBroken(user: submanagerUser, objects: submanagerObjectsForCommand,
+                                                     groups: submanagerGroupsForCommand) else {
+            refreshOwnNameBanner()
+            return
+        }
+        let title: String
+        switch broken {
+            case .profile:
+                title = String(localized: "own_name_title")
+            case .group:
+                title = String(localized: "own_name_group_title")
+        }
+        let editor = AirOwnNameFixController(title: title, oldName: broken.raw, suggestion: OwnNameLegacy.suggestion(for: broken))
+        editor.save = { [weak self] name in
+            switch broken {
+                case .profile:
+                    try self?.submanagerUser.setUserName(name)
+                case .group(let chatId, _):
+                    guard let objects = self?.submanagerObjectsForCommand, let groups = self?.submanagerGroupsForCommand,
+                          let chat = objects.chats(predicate: NSPredicate(format: "groupChatIdHex == %@", chatId)).object(at: 0) else {
+                        throw NSError(domain: kOCTManagerErrorDomain, code: OCTOwnNameError.refused.rawValue, userInfo: nil)
+                    }
+                    try groups.setGroupSelfPeerName(name, for: chat)
+            }
+        }
+        editor.onSaved = { [weak self, weak editor] in
+            self?.refreshSelf()
+            self?.refreshOwnNameBanner()
+            editor?.navigationController?.popViewController(animated: true)
+        }
+        navigationController?.pushViewController(editor, animated: true)
     }
 
     /// A notification about a request: the list, showing requests.

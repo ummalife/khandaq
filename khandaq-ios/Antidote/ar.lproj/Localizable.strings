@@ -1584,3 +1584,11 @@
 "air_signin_key_missing_note" = "إن كان ذلك الـ iPhone في متناولك، فعيّن عليه كلمة مرور في «كلمة المرور ورمز PIN»، ثم صدّر الملف الشخصي وانقل الملف إلى هنا.";
 "air_signin_key_missing_short" = "لا مفتاح له على هذا الـ iPhone";
 "air_signin_key_missing_move" = "نقل ملف شخصي";
+
+/* KHANDAQ (names, docs/NAMES.md §3.5): an own name that breaks a rule of names. */
+"own_name_not_allowed" = "يحتوي اسمك على أحرف غير مسموح بها";
+"own_name_fix" = "إصلاح";
+"own_name_banner_close" = "إغلاق";
+"own_name_not_saved" = "لم يُحفظ الاسم. حاول مرة أخرى.";
+"own_name_title" = "اسمك";
+"own_name_group_title" = "اسمك في المجموعة";

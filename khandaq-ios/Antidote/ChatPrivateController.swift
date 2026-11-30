@@ -4440,7 +4440,7 @@ extension ChatPrivateController {
         guard let friend = friend, !friend.isInvalidated else {
             return
         }
-        let controller = TextEditController(theme: theme, title: String(localized: "nickname"), defaultValue: friend.nickname, changeTextHandler: { [weak self] newValue in
+        let controller = TextEditController(theme: theme, title: String(localized: "nickname"), defaultValue: friend.cleanName, validatesName: true, changeTextHandler: { [weak self] newValue in
             guard let self = self, let friend = self.friend, !friend.isInvalidated else {
                 return
             }

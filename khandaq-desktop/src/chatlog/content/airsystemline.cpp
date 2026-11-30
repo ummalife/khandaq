@@ -19,14 +19,15 @@
 
 #include "airsystemline.h"
 
+#include "src/model/air/airmodel.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airtokens.h"
 
+#include <QFontMetricsF>
 #include <QCursor>
 #include <QGraphicsSceneHoverEvent>
 #include <QGuiApplication>
 #include <QPainter>
-#include <QStyle>
 #include <QTextBoundaryFinder>
 #include <QTextLayout>
 
@@ -49,10 +50,20 @@ QString withoutMarks(QString words)
     words.remove(QChar(Air::isolateClose));
     return words;
 }
+
+/** The height of a line of the row: a label's. */
+qreal lineHeight()
+{
+    return air().lineHeight(TextRole::Label);
+}
+
+/** The least room a cut name keeps: a few letters and the ellipsis. */
+constexpr qreal leastNameRoom = 40;
 } // namespace
 
 AirSystemLine::AirSystemLine(const Air::SystemRow& row_)
     : row{row_}
+    , shown{row_}
     , rowNames{row_.names()}
     , opening(rowNames.size(), false)
 {
@@ -66,6 +77,7 @@ void AirSystemLine::setRow(const Air::SystemRow& row_)
 {
     prepareGeometryChange();
     row = row_;
+    shown = row_;
     rowNames = row.names();
     // A name of the new words opens a menu as one of its key did.
     opening = QVector<bool>(rowNames.size(), false);
@@ -92,6 +104,9 @@ bool AirSystemLine::setOpens(const std::function<bool(const QString& key)>& open
         opening[i] = opens;
     }
     if (changed) {
+        // A name that opens is set apart, a step bolder: the words take another room.
+        prepareGeometryChange();
+        layOut();
         update();
     }
     return changed;
@@ -107,9 +122,90 @@ bool AirSystemLine::opens(int index) const
     return opening.value(index, false);
 }
 
+int AirSystemLine::lineCount() const
+{
+    return layout ? layout->lineCount() : 0;
+}
+
+QString AirSystemLine::shownText() const
+{
+    return withoutMarks(shown.text());
+}
+
 QFont AirSystemLine::wordsFont() const
 {
-    return air().font(TextRole::Caption);
+    // The size of a label, 13.5 px, in the weight of service text.
+    QFont font = air().font(TextRole::Label);
+    font.setWeight(QFont::Normal);
+    return font;
+}
+
+Air::SystemRow AirSystemLine::cutNames(qreal room) const
+{
+    Air::SystemRow cut = row;
+    const QFontMetricsF metrics(nameFont());
+    for (Air::SystemRowPart& part : cut.parts) {
+        if (part.kind != Air::SystemRowPart::Kind::Name) {
+            continue;
+        }
+        const QString name = metrics.elidedText(part.plain, Qt::ElideRight, room);
+        if (name != part.plain) {
+            // The words of the name are those Air::systemRowName made safe; isolated, as they were.
+            part.text = Air::isolated(name);
+        }
+    }
+    return cut;
+}
+
+QFont AirSystemLine::nameFont() const
+{
+    QFont font = wordsFont();
+    // One step bolder than the words: the weight of a label, as the name over a message has.
+    font.setWeight(QFont::Medium);
+    return font;
+}
+
+void AirSystemLine::layOutWords()
+{
+    layout.reset(new QTextLayout(shown.text(), wordsFont()));
+    QTextOption option;
+    option.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
+    // The words of the row are the interface's, in its direction, in the middle of the column.
+    option.setTextDirection(QGuiApplication::layoutDirection());
+    option.setAlignment(Qt::AlignHCenter);
+    layout->setTextOption(option);
+    // The words in ink-2; a name that opens its member's menu in the member's tone, the one their
+    // name over a message takes (Air::toneIndex of the key), a step bolder. A name that opens
+    // nothing reads as the words around it.
+    QVector<QTextLayout::FormatRange> formats;
+    QTextLayout::FormatRange words;
+    words.start = 0;
+    words.length = shown.text().size();
+    words.format.setForeground(air().color(Color::Ink2));
+    formats.append(words);
+    const QVector<Air::SystemRowName> shownNames = shown.names();
+    for (int i = 0; i < shownNames.size(); ++i) {
+        if (!opening.value(i)) {
+            continue;
+        }
+        QTextLayout::FormatRange name;
+        name.start = shownNames.at(i).start;
+        name.length = shownNames.at(i).length;
+        name.format.setForeground(air().tone(Air::toneIndex(shownNames.at(i).key)));
+        name.format.setFontWeight(QFont::Medium);
+        formats.append(name);
+    }
+    layout->setFormats(formats);
+    // Each line in the height the type scale gives it, its words in the middle of it.
+    qreal y = 0;
+    layout->beginLayout();
+    for (QTextLine line = layout->createLine(); line.isValid(); line = layout->createLine()) {
+        line.setLineWidth(width);
+        line.setPosition(QPointF(0, y + (lineHeight() - line.height()) / 2));
+        y += lineHeight();
+    }
+    layout->endLayout();
+    size = QSizeF(width, y);
 }
 
 void AirSystemLine::layOut()
@@ -119,25 +215,18 @@ void AirSystemLine::layOut()
         size = QSizeF();
         return;
     }
-    layout.reset(new QTextLayout(row.text(), wordsFont()));
-    QTextOption option;
-    option.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
-    // The words of the row are the interface's, in its direction, at its start edge.
-    const Qt::LayoutDirection direction = QGuiApplication::layoutDirection();
-    option.setTextDirection(direction);
-    option.setAlignment(QStyle::visualAlignment(direction, Qt::AlignLeft));
-    layout->setTextOption(option);
-    // Each line in the height the type scale gives it, its words in the middle of it.
-    const qreal lineHeight = air().lineHeight(TextRole::Caption);
-    qreal y = 0;
-    layout->beginLayout();
-    for (QTextLine line = layout->createLine(); line.isValid(); line = layout->createLine()) {
-        line.setLineWidth(width);
-        line.setPosition(QPointF(0, y + (lineHeight - line.height()) / 2));
-        y += lineHeight;
+    // KHANDAQ (owner task 9): two lines at most. A row that takes more has its names cut, each at
+    // the end of its own words with an ellipsis, so the words of the row stay whole; a column too
+    // narrow even for cut names keeps every line.
+    shown = row;
+    layOutWords();
+    qreal room = width;
+    while (layout->lineCount() > maxLines && room > leastNameRoom) {
+        room = std::max(leastNameRoom, room * 0.8);
+        shown = cutNames(room);
+        layOutWords();
     }
-    layout->endLayout();
-    size = QSizeF(width, y);
+    rowNames = shown.names();
 }
 
 int AirSystemLine::positionAt(QPointF pos, bool onChar) const
@@ -145,8 +234,7 @@ int AirSystemLine::positionAt(QPointF pos, bool onChar) const
     if (!layout || layout->lineCount() == 0) {
         return -1;
     }
-    const qreal lineHeight = air().lineHeight(TextRole::Caption);
-    const int index = qBound(0, static_cast<int>(pos.y() / lineHeight), layout->lineCount() - 1);
+    const int index = qBound(0, static_cast<int>(pos.y() / lineHeight()), layout->lineCount() - 1);
     const QTextLine line = layout->lineAt(index);
     return line.xToCursor(pos.x(), onChar ? QTextLine::CursorOnCharacter
                                           : QTextLine::CursorBetweenCharacters);
@@ -157,8 +245,7 @@ int AirSystemLine::openingNameAt(QPointF pos) const
     if (!layout || !boundingRect().contains(pos)) {
         return -1;
     }
-    const qreal lineHeight = air().lineHeight(TextRole::Caption);
-    const int lineIndex = static_cast<int>(pos.y() / lineHeight);
+    const int lineIndex = static_cast<int>(pos.y() / lineHeight());
     if (lineIndex < 0 || lineIndex >= layout->lineCount()) {
         return -1;
     }
@@ -185,7 +272,6 @@ QRectF AirSystemLine::nameRect(int index) const
     }
     const Air::SystemRowName& name = rowNames.at(index);
     const int end = name.start + name.length;
-    const qreal lineHeight = air().lineHeight(TextRole::Caption);
     for (int i = 0; i < layout->lineCount(); ++i) {
         const QTextLine line = layout->lineAt(i);
         const int from = std::max(name.start, line.textStart());
@@ -201,7 +287,7 @@ QRectF AirSystemLine::nameRect(int index) const
             left = std::min(left, x);
             right = std::max(right, x);
         }
-        return QRectF(left, i * lineHeight, right - left, lineHeight);
+        return QRectF(left, i * lineHeight(), right - left, lineHeight());
     }
     return QRectF();
 }
@@ -248,7 +334,6 @@ void AirSystemLine::paint(QPainter* painter, const QStyleOptionGraphicsItem* opt
         selected.format.setForeground(air().color(selectionHasFocus ? Color::Ink : Color::Ink2));
         selections.append(selected);
     }
-    painter->setPen(air().color(Color::Ink));
     layout->draw(painter, QPointF(0, 0), selections);
 }
 
@@ -269,7 +354,8 @@ qreal AirSystemLine::getAscent() const
 
 void AirSystemLine::reloadTheme()
 {
-    // The face follows the direction of the interface (Plex Sans Arabic first in Arabic).
+    // The face follows the direction of the interface (Plex Sans Arabic first in Arabic), and the
+    // inks follow the theme.
     prepareGeometryChange();
     layOut();
     update();
@@ -316,7 +402,7 @@ void AirSystemLine::selectionDoubleClick(QPointF scenePos)
     if (position < 0) {
         return;
     }
-    const QString words = row.text();
+    const QString words = shown.text();
     QTextBoundaryFinder finder(QTextBoundaryFinder::Word, words);
     finder.setPosition(position);
     const int start = finder.isAtBoundary() ? position : finder.toPreviousBoundary();
@@ -331,7 +417,7 @@ void AirSystemLine::selectionTripleClick(QPointF scenePos)
 {
     std::ignore = scenePos;
     selectionAnchor = 0;
-    selectionEnd = row.text().size();
+    selectionEnd = shown.text().size();
     update();
 }
 
@@ -352,7 +438,11 @@ QString AirSystemLine::getSelectedText() const
     if (selectionEnd < 0) {
         return QString();
     }
-    return withoutMarks(row.text().mid(selectionStart(), selectionStop() - selectionStart()));
+    // All of the row is all of its words, names cut or not.
+    if (selectionStart() == 0 && selectionStop() >= shown.text().size()) {
+        return row.plainText();
+    }
+    return withoutMarks(shown.text().mid(selectionStart(), selectionStop() - selectionStart()));
 }
 
 void AirSystemLine::hoverMoveEvent(QGraphicsSceneHoverEvent* event)

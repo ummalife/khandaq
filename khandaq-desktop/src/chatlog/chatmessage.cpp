@@ -294,7 +294,8 @@ ChatMessage::Ptr ChatMessage::createChatInfoMessage(const Air::SystemRow& row,
     std::ignore = type;
     ChatMessage::Ptr msg = ChatMessage::Ptr(new ChatMessage(documentCache, settings, style));
 
-    msg->setLayout(Layout::AirEntry);
+    // KHANDAQ (owner task 9): compact, in the middle of the column (Layout::AirSystem).
+    msg->setLayout(Layout::AirSystem);
     msg->addColumn(new AirLabel(QString(), AirTokens::TextRole::Label, AirLabel::Ink::Ink2, -1, false),
                    ColumnFormat());
     msg->addColumn(new AirSystemLine(row), ColumnFormat());
@@ -592,6 +593,8 @@ QString ChatMessage::spokenText() const
     case Layout::AirDay:
     case Layout::AirUnread:
         return spoken(0);
+    // KHANDAQ (owner task 9): a system row says its words and its time, as it did as an entry.
+    case Layout::AirSystem:
     case Layout::AirEntry: {
         const auto* const mark = qobject_cast<const AirMark*>(getContent(3));
         // KHANDAQ (26.11.2026): who gets a private message is said before its quote and words.

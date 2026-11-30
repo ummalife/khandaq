@@ -321,6 +321,11 @@ bool ChatLine::setAuthorShown(bool shown)
     return true;
 }
 
+void ChatLine::setJoinsAbove(bool joins)
+{
+    joinsAbove = joins;
+}
+
 bool ChatLine::isAuthorShown() const
 {
     return authorShown;
@@ -407,6 +412,27 @@ void ChatLine::layoutAir(QPointF scenePos)
             content[i]->setVisible(false);
         }
         bbox.setHeight(Space::s8 + air.lineHeight(TextRole::Caption) + Space::s4);
+        return;
+    }
+
+    // KHANDAQ (30.11.2026, owner task 9): a line nobody wrote, in the middle of the text column,
+    // 4 px over and under its words; right under another one, none over them.
+    if (lineLayout == Layout::AirSystem) {
+        const qreal over = joinsAbove ? 0.0 : Space::s4;
+        place(content[1], textStart, over, textWidth);
+        for (int i = 0; i < content.size(); ++i) {
+            if (i != 1) {
+                content[i]->setVisible(false);
+            }
+        }
+        bbox.setHeight(over + content[1]->boundingRect().height() + Space::s4);
+        for (QGraphicsRectItem* const under : {ground, glow}) {
+            if (under) {
+                under->setPos(0, 0);
+                under->setRect(bbox);
+                under->setVisible(true);
+            }
+        }
         return;
     }
 

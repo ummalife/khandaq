@@ -35,9 +35,11 @@ class QTextLayout;
 /**
  * KHANDAQ (30.11.2026, owner task 9): the words of a system row of the transcript (Air::SystemRow),
  * laid out as plain text: no markup is read in them. A name whose member a click may open stands
- * apart for the pointer (a hand over it) and for a screen reader (ChatWidget::systemNames); which
- * names do is the transcript's to say (setOpens), by the key, as for the name over a message. The
- * words select and copy as a text does.
+ * apart for the eye (the member's tone, as their name over a message, a step bolder, among words
+ * in ink-2), for the pointer (a hand over it) and for a screen reader (ChatWidget::systemNames);
+ * which names do is the transcript's to say (setOpens), by the key, as for the name over a
+ * message. The words stand in the middle of the column, at the size of a label, on two lines at
+ * most: a longer row has its names cut. They select and copy as a text does.
  */
 class AirSystemLine : public ChatLineContent
 {
@@ -55,7 +57,10 @@ public:
      */
     bool setOpens(const std::function<bool(const QString& key)>& opens);
 
-    /** The names of the row, in the order of its words (Air::SystemRow::names). */
+    /**
+     * The names of the row, in the order of its words (Air::SystemRow::names), where they stand in
+     * the words shown (shownText): a cut name is shorter there, and keeps its whole name.
+     */
     const QVector<Air::SystemRowName>& names() const;
     /** Whether the name at index opens its member's menu. */
     bool opens(int index) const;
@@ -68,6 +73,13 @@ public:
     QRectF nameRect(int index) const;
     /** The last line as it is laid out, as Text::lastTextLine has it; false before the layout. */
     bool lastTextLine(QRectF* box, qreal* baseline) const;
+    /** How many lines the words take as laid out; 0 before the layout. */
+    int lineCount() const;
+    /** The words as they show, the names cut to fit, without the marks of isolation. */
+    QString shownText() const;
+
+    /** The lines a row takes at most while its names can be cut to fit. */
+    static constexpr int maxLines = 2;
 
     void setWidth(float width) override;
     QRectF boundingRect() const override;
@@ -92,6 +104,11 @@ protected:
 
 private:
     QFont wordsFont() const;
+    QFont nameFont() const;
+    /** The row with each name cut to room wide at most, with an ellipsis at its end. */
+    Air::SystemRow cutNames(qreal room) const;
+    /** Lays out shown. */
+    void layOutWords();
     void layOut();
     /** The position in the words under pos (item coordinates); -1 off them. */
     int positionAt(QPointF pos, bool onChar) const;
@@ -99,6 +116,8 @@ private:
     int selectionStop() const;
 
     Air::SystemRow row;
+    /** The row as it shows: its names cut while it would take more than maxLines lines. */
+    Air::SystemRow shown;
     QVector<Air::SystemRowName> rowNames;
     QVector<bool> opening;
     std::function<bool(const QString& key)> opensKey;

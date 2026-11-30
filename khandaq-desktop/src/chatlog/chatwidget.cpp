@@ -539,12 +539,19 @@ void ChatWidget::layout(int start, int end, qreal width)
         return;
 
     qreal h = 0.0;
+    // KHANDAQ (30.11.2026, owner task 9): the last line shown before the one placed, which a system
+    // row right under another one joins.
+    const ChatLine* shownBefore = nullptr;
 
     // Line at start-1 is considered to have the correct position. All following lines are
     // positioned in respect to this line. A collapsed line takes no room, not even the gap after it.
     if (start - 1 >= 0 && start - 1 < static_cast<int>(chatLineStorage->size())) {
         const ChatLine* previous = (*chatLineStorage)[start - 1].get();
         h = previous->sceneBoundingRect().bottom() + (previous->isCollapsed() ? 0.0 : lineSpacing);
+        for (int i = start - 1; i >= 0 && !shownBefore; --i) {
+            const ChatLine* const line = (*chatLineStorage)[i].get();
+            shownBefore = line->isCollapsed() ? nullptr : line;
+        }
     }
 
     start = clamp<int>(start, 0, chatLineStorage->size());
@@ -558,10 +565,18 @@ void ChatWidget::layout(int start, int end, qreal width)
         if (l == unreadEntry) {
             unreadMark->layout(width, QPointF(0.0, h));
             h += unreadMark->sceneBoundingRect().height() + lineSpacing;
+            shownBefore = unreadMark.get();
+        }
+        const bool joins = l->getLayout() == ChatLine::Layout::AirSystem && shownBefore
+                           && shownBefore->getLayout() == ChatLine::Layout::AirSystem;
+        l->setJoinsAbove(joins);
+        if (joins && !l->isCollapsed()) {
+            h -= lineSpacing;
         }
         l->layout(width, QPointF(0.0, h));
         if (!l->isCollapsed()) {
             h += l->sceneBoundingRect().height() + lineSpacing;
+            shownBefore = l;
         }
     }
 }

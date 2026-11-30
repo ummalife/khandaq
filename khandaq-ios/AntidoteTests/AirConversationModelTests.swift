@@ -2539,3 +2539,34 @@ private final class QuietConversationDelegate: ChatPrivateControllerDelegate {
     func chatPrivateControllerShowAttachments(_ controller: ChatPrivateController, forChat chat: OCTChat) {}
     func chatPrivateControllerRemoveContact(_ controller: ChatPrivateController, friend: OCTFriend) {}
 }
+
+/**
+ KHANDAQ (30.11.2026): a group screen that outlived its profile leaves a change of our own node alone. The screen holds
+ its submanagers weakly; one an earlier test had left crashed on the nil when a later test switched our node online.
+ */
+final class GroupScreenWithoutProfileTests: XCTestCase, GroupScreenTesting {
+    fileprivate let lastRead: TimeInterval = 1_800_000_000
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+
+    override func tearDown() {
+        closeGroupScreen()
+        super.tearDown()
+    }
+
+    func testAChangeOfOurOwnNodeLeavesAScreenWithoutItsSubmanagersAlone() throws {
+        let (chat, realmManager) = try group()
+        let screen = try open(chat, realmManager)
+        let groups: OCTSubmanagerGroups? = screen.submanagerGroups
+        XCTAssertNotNil(groups, "the screen has no groups to begin with")
+        // As once the profile has gone: the screen's weak hold on the groups is empty.
+        screen.submanagerGroups = nil
+        let ownNode = AirSelfNetwork.state
+        AirSelfNetwork.update(ownNode == .direct ? .offline : .direct)
+        AirSelfNetwork.update(ownNode)
+        screen.submanagerGroups = groups
+        XCTAssertEqual(AirSelfNetwork.state, ownNode)
+    }
+}

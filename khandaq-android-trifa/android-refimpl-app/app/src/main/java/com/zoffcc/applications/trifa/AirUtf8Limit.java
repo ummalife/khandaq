@@ -6,8 +6,9 @@ import android.text.Spanned;
 import androidx.annotation.Nullable;
 
 /**
- * KHANDAQ (redesign, E17): keeps a one-line field within what Tox carries, counted in UTF-8 bytes as the
- * native layer sends them (String.getBytes in UTF-8), as AirYouField on iOS. Typing past the end stops
+ * KHANDAQ (redesign, E17): keeps a one-line field within what Tox carries, counted in UTF-8 bytes as
+ * String.getBytes gives them (the native layer sends the same, but for U+0000 and a lone surrogate:
+ * nativeLength), as AirYouField on iOS. Typing past the end stops
  * at the end, a paste is cut after the last whole character that fits, and a line break becomes a
  * space, since a name and a status are one line.
  */
@@ -50,7 +51,10 @@ final class AirUtf8Limit implements InputFilter
         return piece.subSequence(0, fits);
     }
 
-    /** The UTF-8 bytes of text[from, to); a lone surrogate is sent as "?", one byte. */
+    /**
+     * The UTF-8 bytes of text[from, to) as String.getBytes gives them: a lone surrogate as "?", one byte
+     * (what toxcore gets from the phone's native layer is nativeLength).
+     */
     static int utf8Length(final CharSequence text, final int from, final int to)
     {
         int bytes = 0;
@@ -59,6 +63,41 @@ final class AirUtf8Limit implements InputFilter
         {
             final int step = charsAt(text, i, to);
             bytes += step == 2 ? 4 : bytesOf(text.charAt(i));
+            i += step;
+        }
+        return bytes;
+    }
+
+    /**
+     * KHANDAQ (30.11.2026): the bytes toxcore gets for text from the phone's native layer, which hands a text
+     * over with GetStringUTFChars and strlen (jni-c-toxcore.c). ART writes it as UTF-8, a surrogate pair as
+     * four bytes, except U+0000 as two bytes (C0 80) and a lone surrogate as three, where utf8Length counts
+     * one: never fewer bytes than utf8Length.
+     */
+    static int nativeLength(final CharSequence text)
+    {
+        int bytes = 0;
+        int i = 0;
+        while (i < text.length())
+        {
+            final int step = charsAt(text, i, text.length());
+            final char c = text.charAt(i);
+            if (step == 2)
+            {
+                bytes += 4;
+            }
+            else if (c != 0 && c < 0x80)
+            {
+                bytes += 1;
+            }
+            else if (c < 0x800)
+            {
+                bytes += 2;
+            }
+            else
+            {
+                bytes += 3;
+            }
             i += step;
         }
         return bytes;

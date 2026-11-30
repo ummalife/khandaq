@@ -273,9 +273,21 @@ bool actionRole(MemberAction action, GroupRole* role);
  * NGC carries at most 1372 bytes in one group message (TOX_GROUP_MAX_MESSAGE_LENGTH) and toxcore
  * refuses a longer one instead of cutting it. The field of the group counts down its last tenth
  * (composeRoom) and a longer text goes in parts, cut at this limit (GroupMessageDispatcher); a
- * private message to a member is one message, so its Send waits over the limit.
+ * private message to a member is one message of one byte less (groupPrivateMessageLimitBytes),
+ * so its Send waits over that.
  */
 constexpr int groupMessageLimitBytes = 1372;
+
+/**
+ * KHANDAQ (30.11.2026): a private message to a member holds 1371 bytes, not 1372. toxcore sends
+ * the byte of its type before the text, and every released toxcore counts that byte too when the
+ * message arrives (handle_gc_private_message: 1 + 1372 > TOX_GROUP_MAX_MESSAGE_LENGTH). The sender
+ * takes 1372 bytes, but the member never takes them: nothing is confirmed, the packet goes again
+ * and holds back all that follows it, and about 58 s later the sender drops the member with all
+ * it sent them since. The private Send waits over this limit (AirPrivateThread), and Core sends
+ * nothing longer (Core::sendGroupPrivateMessage).
+ */
+constexpr int groupPrivateMessageLimitBytes = groupMessageLimitBytes - 1;
 
 /** NGC takes at most 48 bytes of a group name (TOX_GROUP_MAX_GROUP_NAME_LENGTH). */
 constexpr int groupNameLimitBytes = 48;

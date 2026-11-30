@@ -309,6 +309,7 @@ private slots:
     void memberMenuIsTheSameFromTheRowAndFromTheirName();
     void aGroupByInvitationOnlySharesNoKeyAndItsFounderOpensIt();
     void privateThreadTellsAnObserverWhyItCannotAnswer();
+    void privateThreadSendsAtMost1371Bytes();
     void getNowBandShowsWhoFitsAndCountsTheRest();
     void aMemberWithAContactWearsTheirPhotoOnEveryTile();
     void mentionListTakesTheKeysOfTheFieldWhileItShows();
@@ -1527,6 +1528,47 @@ void TestAirGroupViews::privateThreadTellsAnObserverWhyItCannotAnswer()
     QTest::keyClick(field->edit(), Qt::Key_Return);
     QCOMPARE(sends.count(), 1);
     QCOMPARE(sends.at(0).at(1).toString(), QStringLiteral("Salam"));
+}
+
+/**
+ * KHANDAQ (30.11.2026): a private message holds 1371 bytes, one less than a group message, since
+ * every released toxcore refuses one of 1372 when it arrives (Air::groupPrivateMessageLimitBytes).
+ * From 1372 on Send waits, the counter says by how much, and Enter sends nothing.
+ */
+void TestAirGroupViews::privateThreadSendsAtMost1371Bytes()
+{
+    QWidget host;
+    host.resize(1100, 800);
+    auto* const thread = new AirPrivateThread(&host);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    thread->showMember(QStringLiteral("Mariam"), QString(64, QLatin1Char('A')));
+    thread->open();
+
+    auto* const field = part<AirTextField>(thread, "groupPrivateField");
+    auto* const send = part<AirButton>(thread, "groupPrivateSend");
+    QSignalSpy sends(thread, &AirPrivateThread::sendRequested);
+    field->edit()->setFocus();
+    // Bytes of UTF-8, not letters: 685 Cyrillic letters and a full stop are 1371 bytes.
+    const QString fits = QString(685, QChar(0x0436)) + QLatin1Char('.');
+    field->edit()->setPlainText(fits);
+    QVERIFY(send->isEnabled());
+
+    field->edit()->moveCursor(QTextCursor::End);
+    QTest::keyClicks(field->edit(), QStringLiteral("!"));
+    QCOMPARE(field->text().toUtf8().size(), 1372);
+    QVERIFY(!send->isEnabled());
+    QVERIFY(showsText(thread, AirStrings::groupCounterText(-1)));
+    QTest::keyClick(field->edit(), Qt::Key_Return);
+    QCOMPARE(sends.count(), 0);
+
+    // Back within the limit, with no byte left, it goes whole.
+    QTest::keyClick(field->edit(), Qt::Key_Backspace);
+    QVERIFY(send->isEnabled());
+    QVERIFY(showsText(thread, AirStrings::groupCounterText(0)));
+    QTest::keyClick(field->edit(), Qt::Key_Return);
+    QCOMPARE(sends.count(), 1);
+    QCOMPARE(sends.at(0).at(1).toString(), fits);
 }
 
 /** The strip shows as many tiles as the width takes, then how many more get it now. */

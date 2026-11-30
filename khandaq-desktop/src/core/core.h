@@ -369,7 +369,9 @@ public slots:
     bool setGroupPrivacyState(int groupId, Tox_Group_Privacy_State privacyState);
     /**
      * A message only the member with that key in the group gets; false when toxcore refused it,
-     * or nobody in the group has the key now. KHANDAQ (29.11.2026, P0): the member's number is
+     * nobody in the group has the key now, or the message is longer than
+     * Air::groupPrivateMessageLimitBytes (1371 bytes, KHANDAQ 30.11.2026). KHANDAQ (29.11.2026,
+     * P0): the member's number is
      * found here, under coreLoopLock, and checked against the key before the send: toxcore gives a
      * freed number to the next member who joins, and a number found before the lock was taken
      * could be theirs by the send.

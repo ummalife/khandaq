@@ -3111,7 +3111,14 @@ bool Core::sendGroupPrivateMessage(int groupId, const ToxPk& peerPk, const QStri
     QMutexLocker ml{&coreLoopLock};
 
     const ToxString cMessage(message);
-    if (peerPk.isEmpty() || cMessage.size() == 0 || cMessage.size() > getMaxGroupMessageSize()) {
+    if (peerPk.isEmpty() || cMessage.size() == 0) {
+        return false;
+    }
+    // KHANDAQ (30.11.2026): at most 1371 bytes, one less than a group message: every released
+    // toxcore refuses a private message of 1372 on arrival (Air::groupPrivateMessageLimitBytes).
+    if (cMessage.size() > static_cast<size_t>(Air::groupPrivateMessageLimitBytes)) {
+        qWarning() << "Group" << groupId << "private message not sent:" << cMessage.size()
+                   << "bytes, over the limit of" << Air::groupPrivateMessageLimitBytes;
         return false;
     }
     // KHANDAQ (29.11.2026, P0): the number is found by the key and read back here, under the lock

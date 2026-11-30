@@ -77,6 +77,7 @@ private slots:
     void a_group_goes_by_its_topic_else_by_its_name();
     void a_member_tells_who_invited_them_their_key_in_the_group();
     void a_member_confirms_our_text_under_its_key_in_the_group();
+    void a_private_message_of_1371_bytes_reaches_the_member_whole();
     void an_invite_from_a_friend_online_replaces_a_group_joined_by_its_id();
     void a_file_goes_on_from_where_it_stopped_once_the_friend_is_back();
     void an_offer_of_a_file_partly_here_goes_on_from_what_is_here();
@@ -995,6 +996,46 @@ void TestCore::a_member_confirms_our_text_under_its_key_in_the_group()
     QCOMPARE(told.at(0).toInt(), group);
     QCOMPARE(told.at(1).value<ToxPk>(), bob->getGroupSelfPublicKey(static_cast<int>(bobsGroup)));
     QCOMPARE(told.at(2).value<uint32_t>(), wireId);
+}
+
+void TestCore::a_private_message_of_1371_bytes_reaches_the_member_whole()
+{
+    // KHANDAQ (30.11.2026): every released toxcore counts the byte of the type of a private
+    // message when one arrives, and refuses 1 + 1372 (handle_gc_private_message): such a message
+    // never comes, nor what follows it, and about a minute later the sender drops the member.
+    // 1371 bytes reach Bob whole; 1372 Alice's node does not send, and Bob gets what comes next.
+    int group = -1;
+    uint32_t bobsGroup = std::numeric_limits<uint32_t>::max();
+    makeGroupWithBob(QStringLiteral("Private"), group, bobsGroup);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    // The loop of Bob's node tells of what came. The context goes before what the connection
+    // writes to, and the connection with it.
+    QMutex textsLock;
+    QStringList texts;
+    QObject context;
+    connect(bob.get(), &Core::groupPrivateMessageReceived, &context,
+            [&](int, const ToxPk&, const QString& message, bool) {
+                const QMutexLocker locker{&textsLock};
+                texts.append(message);
+            },
+            Qt::DirectConnection);
+    const auto received = [&] {
+        const QMutexLocker locker{&textsLock};
+        return texts;
+    };
+    const ToxPk bobInGroup = bob->getGroupSelfPublicKey(static_cast<int>(bobsGroup));
+    // Bytes of UTF-8, not letters: 685 Cyrillic letters and a full stop are 1371 bytes.
+    const QString fits = QString(685, QChar(0x0436)) + QLatin1Char('.');
+    QVERIFY(alice->sendGroupPrivateMessage(group, bobInGroup, fits));
+    QTRY_COMPARE_WITH_TIMEOUT(received().size(), 1, connected_message_wait);
+    QCOMPARE(received().first(), fits);
+
+    QVERIFY(!alice->sendGroupPrivateMessage(group, bobInGroup, QString(686, QChar(0x0436))));
+    QVERIFY(alice->sendGroupPrivateMessage(group, bobInGroup, QStringLiteral("Salam")));
+    QTRY_COMPARE_WITH_TIMEOUT(received().size(), 2, connected_message_wait);
+    QCOMPARE(received().last(), QStringLiteral("Salam"));
 }
 
 void TestCore::an_invite_from_a_friend_online_replaces_a_group_joined_by_its_id()

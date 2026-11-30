@@ -6,7 +6,14 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -91,6 +98,47 @@ public class GroupPrivateMessagesTest
         assertTrue(reply.contains("GroupMemberActions.showPrivateMessageDialog("));
     }
 
+    /**
+     * KHANDAQ (30.11.2026): a private message holds 1371 bytes (AirGroupModel.PRIVATE_LIMIT_BYTES), one less
+     * than a group message: every released toxcore refuses 1372 when it arrives, and the sender then drops the
+     * member. Each way one goes, the member's sheet (also opened by Write to a moderator and by Reply on a
+     * private message) and the member's own screen, sends through sendPrivateGroupMessage, which checks the
+     * length before toxcore; nothing else in the app calls toxcore's private send.
+     */
+    @Test
+    public void every_private_message_is_checked_for_its_length_before_toxcore() throws Exception
+    {
+        final String actions = read("GroupMemberActions.java");
+        final int send = actions.indexOf("static boolean sendPrivateGroupMessage(");
+        final int check = actions.indexOf("AirGroupModel.privateOverflow(text)", send);
+        final int tox = actions.indexOf("tox_group_send_private_message_by_peerpubkey(group_num", send);
+        assertTrue(send >= 0);
+        assertTrue(check > send);
+        assertTrue(tox > check);
+        assertTrue(read("GroupPeerInfoActivity.java").contains("GroupMemberActions.sendPrivateGroupMessage("));
+
+        final Pattern call = Pattern.compile("tox_group_send_private_message\\w*\\s*\\(");
+        int calls = 0;
+        for (final Path source : mainSources())
+        {
+            final String text = new String(Files.readAllBytes(source), StandardCharsets.UTF_8);
+            final Matcher found = call.matcher(text);
+            while (found.find())
+            {
+                final String line = text.substring(text.lastIndexOf('\n', found.start()) + 1, found.start());
+                if (line.contains(" native "))
+                {
+                    // MainActivity's declarations of the JNI functions.
+                    continue;
+                }
+                calls++;
+                assertEquals(source.toString(), "GroupMemberActions.java", source.getFileName().toString());
+                assertEquals(tox, found.start());
+            }
+        }
+        assertEquals(1, calls);
+    }
+
     private static String read(final String name) throws IOException
     {
         // Gradle runs unit tests from the module directory; an IDE may use the project root.
@@ -103,5 +151,23 @@ public class GroupPrivateMessagesTest
             }
         }
         throw new AssertionError(name + " not found from " + new File("").getAbsolutePath());
+    }
+
+    /** Every Java and Kotlin source of the app. */
+    private static List<Path> mainSources() throws IOException
+    {
+        for (final String root : new String[]{"", "app/"})
+        {
+            final File dir = new File(root + "src/main/java");
+            if (dir.isDirectory())
+            {
+                try (Stream<Path> paths = Files.walk(dir.toPath()))
+                {
+                    return paths.filter(p -> p.toString().endsWith(".java") || p.toString().endsWith(".kt"))
+                                .collect(Collectors.toList());
+                }
+            }
+        }
+        throw new AssertionError("src/main/java not found from " + new File("").getAbsolutePath());
     }
 }

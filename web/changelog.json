@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-30T14:08:49Z",
+  "generated_at": "2026-11-30T22:40:55Z",
   "repo": "ummalife/khandaq",
   "github_url": "https://github.com/ummalife/khandaq",
   "severities": [
@@ -25,6 +25,113 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.95",
+      "date": "2026-12-01",
+      "title": "Albums and pinned chats on the desktop, sound sets and muting, a swipe that closes the viewer, steadier calls",
+      "summary": "On the desktop, photos and videos chosen together go as one album, chats can be pinned with Saved Messages on top, and a message opens Telegram's menu. Both the desktop and Android get five sound sets, a chat muted for a time or forever, and a chat's own sound. On Android a photo or a video closes with a swipe, and the call's echo canceller works on every phone.",
+      "commits": [],
+      "changes": [
+        {
+          "severity": "important",
+          "title": "Android calls: the echo canceller hears the speaker on every phone",
+          "description": "On phones whose audio player keeps more than 40 ms, the echo canceller never got the sound of the speaker, so the other side heard its own voice back, louder after the gain control. Every played buffer now reaches the canceller, the playout buffer is regulated, the voice level is steady and the microphone has a thread of its own (#429).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Desktop: photos and videos go as one album",
+          "description": "Two to ten photos and videos chosen at once go as one album, as in Telegram: they can be put in order, taken out and given a caption before they go, or sent one by one with the switch Group. An album shows as a grid with its caption, takes a reply, is forwarded and deleted as a whole and alerts once. The phones and older desktops show it as separate files for now (#451).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Desktop: pinned chats, Saved Messages on top",
+          "description": "A chat's menu offers Pin and Unpin; up to five chats are pinned, the one pinned last highest. Saved Messages stands first and can be unpinned too. Pins stay on this computer (#431).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Desktop: the menu of a message as Telegram's",
+          "description": "A right click on a message opens the quick reactions and Reply, Edit, Pin, Copy Text or Copy Photo, Forward, Delete, Report and Select. A pinned message stands over the transcript; your own message can be deleted for everyone; Select marks several messages to forward, delete or copy; a line under your message says when it was delivered and read (#432).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Five sound sets, a chat muted for a time, a chat's own sound",
+          "description": "Drops, Clicks, Wood, Paper and Bubbles, in Settings, Sounds. Mute notifications mutes a chat for 1 hour, 8 hours, 12 hours, 1 day, 3 days, until a date and time, or forever, and a mute for a time ends by itself. A chat can have its own sound or none, and on Android vibration only (#427, #445).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: a swipe up or down closes a photo or a video",
+          "description": "The photo or the video follows the finger and the viewer closes past a fifth of the screen or on a quick throw; short of that it goes back. A zoomed-in photo pans, and the seek bar of a video seeks (#448, inbox #92).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Desktop: a click on a notification opens its chat",
+          "description": "On Windows a click on a message's notification did nothing; on macOS and Linux it only brought the window forward. It now opens the chat (#443, inbox #91).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Calls: lost audio made up for, a damaged video frame held back",
+          "description": "A lost audio packet is made up for from the next one. A damaged H.264 frame is not shown: the picture holds the last whole one and a keyframe is asked for. The VP8 encoder gets its time in its own units, and the desktop decodes H.264 about 120 ms sooner (#436 to #439).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: a member's name in a group's service line can be tapped",
+          "description": "The lines of a group that say who joined, left, was renamed or got a role name the member, and a tap opens the member's menu. A name in such a line is never read as a link, a quote or a place, and the lines are compact (#450).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: audio files and video seek as voice notes do, and 1.25x",
+          "description": "The knob of an audio file no longer goes back after it is placed, TalkBack and the arrow keys step 5 s, an unknown length reads --:--, and voice notes and audio play at 1x, 1.25x, 1.5x and 2x with the pitch kept (#447).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Desktop groups: a relayed row at its own time, a file where its offer came",
+          "description": "A row a member relays from a group's history stands at its own time, as on the phones (#435, inbox #72). A member's file stands where its offer came, and a photo's caption no longer stands on a line of its own (#440).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: less work in the background",
+          "description": "toxcore no longer formats its debug lines and hands them over JNI on every iteration: the library logs at WARNING and up (#449).",
+          "platforms": [
+            "android"
+          ]
+        }
+      ]
+    },
     {
       "version": "0.2.94",
       "date": "2026-11-30",

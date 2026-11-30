@@ -129,9 +129,9 @@ enum class FooterState
     None,
     /** It has not reached the person yet. */
     Sending,
-    /** It reached them: "✓ delivered at 15:32", or "✓ delivered" when the time is not known. */
+    /** It reached them: a tick and "delivered at 15:32", or "delivered" when the time is not known. */
     Delivered,
-    /** They read it: "✓✓ today at 15:32", or "✓✓ read" when the time is not known. */
+    /** They read it: two ticks and "today at 15:32", or "read" when the time is not known. */
     Read,
 };
 

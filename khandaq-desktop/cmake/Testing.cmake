@@ -211,6 +211,7 @@ auto_test(widget startinvite "" "")
 auto_test(widget airgroupviews "" "")
 # KHANDAQ (names, 30.11.2026): names, group names and file names on screen as text (NAMES.md §6, §8).
 auto_test(widget namesdisplay "" "")
+auto_test(widget namesown "res/air.qrc" "") # the alert and x icons
 auto_test(widget airoverlay "" "")
 auto_test(widget airwidgets "" "")
 auto_test(widget airtray "res/air.qrc" "") # the Plex faces

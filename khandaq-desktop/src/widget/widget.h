@@ -120,6 +120,7 @@ class SystemTrayIcon;
 class VideoSurface;
 class UpdateCheck;
 class UpdateInstaller;
+class AirNameBand;
 class AirUpdateBand;
 class Settings;
 class IChatLog;
@@ -390,6 +391,14 @@ private slots:
     void onGroupClicked();
     void onTransferClicked();
     void showProfile();
+    /**
+     * KHANDAQ (names, 30.11.2026, NAMES.md §3.5): whether the profile name or our name in a group
+     * breaks the name rules, kept from before them; the name band shows while one does. Asked at
+     * the start, when You opens and when one of the names changes.
+     */
+    void checkOwnNames();
+    /** Fix of the name band: the field of the first such name, with the name cleaned in it. */
+    void fixOwnName();
     void openNewDialog(GenericChatroomWidget* widget);
     void onChatroomWidgetClicked(GenericChatroomWidget* widget);
     void onStatusMessageChanged(const QString& newStatusMessage);
@@ -790,6 +799,8 @@ private:
     /** KHANDAQ (0.2.66): downloads and puts in place the version the check found, when asked. */
     std::unique_ptr<UpdateInstaller> updateInstaller;
     QPointer<AirUpdateBand> updateBand;
+    /** KHANDAQ (names, 30.11.2026): checkOwnNames. */
+    AirNameBand* nameBand = nullptr;
     FilesForm* filesForm;
     static Widget* instance;
     GenericChatroomWidget* activeChatroomWidget;

@@ -66,12 +66,23 @@ void Friend::setName(const QString& name)
 
 /**
  * @brief Friend::setAlias sets the alias for the friend
- * @param alias new alias, removes it if set to an empty string
+ * @param typed new alias, removes it if set to an empty string
+ * @return KHANDAQ (names, 30.11.2026, NAMES.md §3.3): false for an alias the name rules refuse
+ * (Names::validateOwnName), which changes nothing; an alias is kept as the rules give it.
  */
-void Friend::setAlias(const QString& alias)
+bool Friend::setAlias(const QString& typed)
 {
+    QString alias;
+    if (!typed.trimmed().isEmpty()) {
+        const Names::Verdict verdict = Names::validateOwnName(typed);
+        if (!verdict.valid) {
+            qWarning() << "Alias refused:" << verdict.code;
+            return false;
+        }
+        alias = verdict.normalized;
+    }
     if (userAlias == alias) {
-        return;
+        return true;
     }
     emit aliasChanged(friendPk, alias);
 
@@ -83,6 +94,7 @@ void Friend::setAlias(const QString& alias)
     if (oldDisplayed != newDisplayed) {
         emit displayedNameChanged(newDisplayed);
     }
+    return true;
 }
 
 void Friend::setStatusMessage(const QString& message)

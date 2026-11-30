@@ -37,7 +37,8 @@ public:
     Friend& operator=(const Friend& other) = delete;
 
     void setName(const QString& name) override;
-    void setAlias(const QString& alias);
+    /** KHANDAQ (names, 30.11.2026): false for an alias the name rules refuse (NAMES.md §3.3). */
+    bool setAlias(const QString& typed);
     QString getDisplayedName() const override;
     QString getDisplayedName(const ToxPk& contact) const override;
     bool hasAlias() const;

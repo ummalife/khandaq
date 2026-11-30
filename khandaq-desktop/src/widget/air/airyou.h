@@ -26,6 +26,7 @@
 #include <QWidget>
 
 class AirButton;
+class AirNameCheck;
 class AirTextField;
 class ContentLayout;
 class IProfileInfo;
@@ -108,6 +109,12 @@ public:
     /** The question Log out asks; the tray and the menu bar ask it here too. */
     void askLogout();
     /**
+     * KHANDAQ (names, 30.11.2026, NAMES.md §3.5): Fix of the name band for a name kept from before
+     * the name rules: the field takes it as the rules clean it, with the error of the name under
+     * it (of the empty field when nothing is left). Nothing is saved until Enter.
+     */
+    void offerNameFix();
+    /**
      * Export, wherever it is offered (You, Settings > Profile transfer): asks where to save the
      * profile over the window of anchor, then says there how it went.
      */
@@ -144,7 +151,11 @@ private:
     void refreshProfile();
     /** Keeps an edit of the field within the bytes Tox carries. */
     void keepWithin(Field which);
-    /** Saves the field when editing ends; an emptied name takes the name back. */
+    /**
+     * Saves the field when editing ends; an emptied name takes the name back. KHANDAQ (names,
+     * 30.11.2026, NAMES.md §3.3): a name the name rules refuse is not saved: the field keeps it,
+     * with the error under it.
+     */
     void commit(Field which);
     /** Puts the saved value back into the field. */
     void revert(Field which);
@@ -215,4 +226,9 @@ private:
     /** What each field held after the last edit, within its bytes. */
     QString typedName;
     QString typedStatus;
+    /** KHANDAQ (names, 30.11.2026): the error of the name under its field. */
+    QLabel* nameError = nullptr;
+    AirNameCheck* nameCheck = nullptr;
+    /** offerNameFix put a name nobody typed yet in the field: leaving it saves nothing. */
+    bool nameFixOffered = false;
 };

@@ -20,6 +20,7 @@
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airgroup.h"
 #include "src/model/air/airyou.h"
+#include "src/model/names/namerules.h"
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/aircomposer.h"
 #include "src/widget/air/airgroupdossier.h"
@@ -305,6 +306,7 @@ private slots:
     void composerWrapsALongHintWithoutWideningTheColumn();
     void dossierSaysTheRoleAndListsTheMembers();
     void dossierSetsYourNameInTheGroup();
+    void dossierAsksForNoNameTheRulesRefuse();
     void dossierOffersRenameWhereTheRoleMayButNotForTheCommunity();
     void memberMenuIsTheSameFromTheRowAndFromTheirName();
     void aGroupByInvitationOnlySharesNoKeyAndItsFounderOpensIt();
@@ -1144,11 +1146,78 @@ void TestAirGroupViews::dossierSetsYourNameInTheGroup()
 
     // Leaving the field asks as well; a name the group refused leaves the one it has.
     QObject::disconnect(answer);
-    field->setText(QStringLiteral("Amina B."));
+    field->setText(QStringLiteral("Amina Bakr"));
     part<AirButton>(dossier, "groupLeave")->setFocus();
     QCOMPARE(asked.count(), 2);
-    QCOMPARE(asked.at(1).at(0).toString(), QStringLiteral("Amina B."));
+    QCOMPARE(asked.at(1).at(0).toString(), QStringLiteral("Amina Bakr"));
     QCOMPARE(field->text(), QStringLiteral("Sister Amina"));
+}
+
+/**
+ * KHANDAQ (names, 30.11.2026, NAMES.md §3.3, §3.5): a name the rules refuse is not asked for, by
+ * Enter or by leaving the field; the field keeps it with the error under it, where the hint was. A
+ * name from before the rules shows with its error, and Fix puts it in the field as the rules clean
+ * it, asking for nothing until Enter.
+ */
+void TestAirGroupViews::dossierAsksForNoNameTheRulesRefuse()
+{
+    QWidget host;
+    host.resize(1100, 800);
+    auto* const dossier = new AirGroupDossier(&host);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    host.activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(&host));
+    AirGroupInfo info;
+    info.name = QStringLiteral("Study circle");
+    info.groupKey = groupKey;
+    info.selfName = QStringLiteral("Amina");
+    info.members = {member(1, QStringLiteral("Amina"), Air::GroupRole::Member, true, true)};
+    info.reach = Air::GroupReach::make(1, 1, 0, true);
+    dossier->setInfo(info);
+    dossier->open();
+    auto* const field = part<AirTextField>(dossier, "groupSelfName");
+    QSignalSpy asked(dossier, &AirGroupDossier::selfNameRequested);
+
+    const QString wrong = QStringLiteral("<b>Amina</b>");
+    const QString error = Names::errorText(Names::validateOwnName(wrong));
+    field->edit()->setFocus();
+    field->edit()->selectAll();
+    field->edit()->insertPlainText(wrong);
+    QTRY_VERIFY(showsText(dossier, error));
+    QVERIFY(!showsText(dossier, AirStrings::text(Text::GroupSelfNameNote)));
+    QTest::keyClick(field->edit(), Qt::Key_Return);
+    part<AirButton>(dossier, "groupLeave")->setFocus();
+    QCOMPARE(asked.count(), 0);
+    QCOMPARE(field->text(), wrong);
+    // Mended, the hint is back at once.
+    field->edit()->setFocus();
+    field->edit()->selectAll();
+    field->edit()->insertPlainText(QStringLiteral("Umm Ali"));
+    QVERIFY(showsText(dossier, AirStrings::text(Text::GroupSelfNameNote)));
+    QTest::keyClick(field->edit(), Qt::Key_Return);
+    QCOMPARE(asked.count(), 1);
+    QCOMPARE(asked.at(0).at(0).toString(), QStringLiteral("Umm Ali"));
+
+    // A name from before the rules.
+    const QString old = QStringLiteral("Amina") + QChar(0x200B) + QStringLiteral("2");
+    info.selfName = old;
+    part<AirButton>(dossier, "groupLeave")->setFocus();
+    dossier->setInfo(info);
+    QCOMPARE(field->text(), old);
+    const QString oldError = Names::errorText(Names::validateOwnName(old));
+    QVERIFY(showsText(dossier, oldError));
+    dossier->offerSelfNameFix();
+    QCOMPARE(field->text(), QStringLiteral("Amina"));
+    QVERIFY(field->edit()->hasFocus());
+    QVERIFY(showsText(dossier, oldError));
+    part<AirButton>(dossier, "groupLeave")->setFocus();
+    QCOMPARE(asked.count(), 1);
+    QCOMPARE(field->text(), QStringLiteral("Amina"));
+    field->edit()->setFocus();
+    QTest::keyClick(field->edit(), Qt::Key_Return);
+    QCOMPARE(asked.count(), 2);
+    QCOMPARE(asked.at(1).at(0).toString(), QStringLiteral("Amina"));
 }
 
 /**

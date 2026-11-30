@@ -659,6 +659,16 @@ void GroupChatForm::hideEvent(QHideEvent* event)
     GenericChatForm::hideEvent(event);
 }
 
+void GroupChatForm::offerSelfNameFix()
+{
+    privateThread->close();
+    dossier->setInfo(dossierInfo());
+    if (!dossier->isOpen()) {
+        dossier->open();
+    }
+    dossier->offerSelfNameFix();
+}
+
 void GroupChatForm::toggleDossier()
 {
     if (dossier->isOpen()) {

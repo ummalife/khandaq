@@ -37,6 +37,7 @@
 #include "src/core/corefile.h"
 #include "src/model/air/airstart.h"
 #include "src/model/air/airyou.h"
+#include "src/model/names/namerules.h"
 #include "src/net/avatarbroadcaster.h"
 #include "src/net/bootstrapnodeupdater.h"
 #include "src/nexus.h"
@@ -324,8 +325,14 @@ bool Profile::initCore(const QByteArray& toxsave, Settings& s, bool isNewProfile
     if (isNewProfile) {
         // KHANDAQ (redesign E17): a new profile starts without a status line, as on the phones;
         // qTox wrote a joke into every new one. The name is the one typed on first launch (E19),
-        // which the name of the profile file only follows.
-        core->setUsername(initialUsername.isEmpty() ? name : initialUsername);
+        // which the name of the profile file only follows. KHANDAQ (names, 30.11.2026, NAMES.md
+        // §3.3, §3.4): a profile made without one takes the name of its file as the name rules
+        // clean it, and none when nothing is left: Core::setUsername takes no name they refuse.
+        const QString selfName =
+            initialUsername.isEmpty() ? Names::sanitizeIncomingName(name) : initialUsername;
+        if (!selfName.isEmpty()) {
+            core->setUsername(selfName);
+        }
         onSaveToxSave();
     } else if (Air::isLegacyDefaultStatus(core->getStatusMessage())) {
         // The joke an older build wrote, never chosen by the person: cleared once, at load.

@@ -390,14 +390,19 @@ public slots:
      * which the save of the profile keeps. Any name but the profile name is the group's own, which
      * a rename of the profile leaves as it is; the profile name makes the group follow the profile
      * again (Air::GroupSelfNames). False when toxcore refused it, or the group is unknown or being
-     * left.
+     * left. KHANDAQ (names, 30.11.2026, NAMES.md §3.3): false as well for a name the rules refuse
+     * (Names::validateOwnName); toxcore gets the name as the rules give it.
      */
-    bool setGroupSelfName(int groupId, const QString& name);
+    bool setGroupSelfName(int groupId, const QString& typed);
 
     void removeFriend(uint32_t friendId);
     void removeGroup(int groupId);
 
     void setStatus(Status::Status status);
+    /**
+     * KHANDAQ (names, 30.11.2026, NAMES.md §3.3): a name the rules refuse (Names::validateOwnName)
+     * goes nowhere and failedToSetUsername says so; toxcore gets the name as the rules give it.
+     */
     void setUsername(const QString& username);
     void setStatusMessage(const QString& message);
 

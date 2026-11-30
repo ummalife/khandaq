@@ -588,6 +588,8 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/air/airnewgroup.h
   src/widget/air/airoverlay.cpp
   src/widget/air/airoverlay.h
+  src/widget/air/airownname.cpp
+  src/widget/air/airownname.h
   src/widget/air/airpanels.cpp
   src/widget/air/airpanels.h
   src/widget/air/airpinnedbar.cpp

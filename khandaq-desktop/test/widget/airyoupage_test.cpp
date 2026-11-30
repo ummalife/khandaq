@@ -22,6 +22,7 @@
 #include "src/core/toxid.h"
 #include "src/model/air/airconversation.h"
 #include "src/model/links/links.h"
+#include "src/model/names/namerules.h"
 #include "src/model/profile/iprofileinfo.h"
 #include "src/widget/air/airnewcontact.h"
 #include "src/widget/air/airoverlay.h"
@@ -287,6 +288,8 @@ private slots:
     void nameIsSavedWhenEditingEnds();
     void anEmptiedNameTakesTheNameBack();
     void aRefusedNameIsNotCalledSaved();
+    void aNameTheRulesRefuseIsNotSaved();
+    void aNameFromBeforeTheRulesIsOfferedCleaned();
     void escapeTakesTheEditBack();
     void fieldsKeepToTheBytesToxCarries();
     void theStatusMayBeEmpty();
@@ -412,9 +415,9 @@ void TestAirYouPage::nameIsSavedWhenEditingEnds()
     page.show();
     QApplication::setActiveWindow(&page);
     auto* const name = named<AirTextField>(&page, "youName");
-    typeAndEnter(name, QStringLiteral("  Amina R.  "));
-    QCOMPARE(info.username, QStringLiteral("Amina R."));
-    QCOMPARE(name->text(), QStringLiteral("Amina R."));
+    typeAndEnter(name, QStringLiteral("  Amina Rahim  "));
+    QCOMPARE(info.username, QStringLiteral("Amina Rahim"));
+    QCOMPARE(name->text(), QStringLiteral("Amina Rahim"));
     QVERIFY(toasts(&page).contains(AirStrings::text(Text::YouSaved)));
 
     // Leaving the field saves what it holds, as Enter does.
@@ -455,6 +458,98 @@ void TestAirYouPage::aRefusedNameIsNotCalledSaved()
     // The field shows the name Tox kept.
     QCOMPARE(name->text(), QStringLiteral("Amina Rakhimova"));
     QVERIFY(!toasts(&page).contains(AirStrings::text(Text::YouSaved)));
+}
+
+/**
+ * KHANDAQ (names, 30.11.2026, NAMES.md §3.3): a name the rules refuse is not saved, by Enter or by
+ * leaving the field: the field keeps what was typed, the error stands under it a moment after the
+ * typing stops, and goes as soon as the name passes.
+ */
+void TestAirYouPage::aNameTheRulesRefuseIsNotSaved()
+{
+    FakeProfileInfo info;
+    AirYouPage page(info);
+    page.resize(1100, 900);
+    page.show();
+    QApplication::setActiveWindow(&page);
+    auto* const name = named<AirTextField>(&page, "youName");
+    auto* const error = named<QLabel>(&page, "youNameError");
+    QVERIFY(error);
+    QVERIFY(!error->isVisible());
+
+    const QString wrong = QStringLiteral("Amina2");
+    name->edit()->setFocus();
+    name->edit()->selectAll();
+    name->edit()->insertPlainText(wrong);
+    // Not at every letter: a moment after the typing stops.
+    QVERIFY(!error->isVisible());
+    QTRY_VERIFY(error->isVisible());
+    QCOMPARE(error->text(), Names::errorText(Names::validateOwnName(wrong)));
+    QCOMPARE(error->textFormat(), Qt::PlainText);
+
+    QTest::keyClick(name->edit(), Qt::Key_Return);
+    named<AirTextField>(&page, "youStatus")->edit()->setFocus();
+    QCOMPARE(info.nameSaves, 0);
+    QCOMPARE(info.username, QStringLiteral("Amina Rakhimova"));
+    QCOMPARE(name->text(), wrong);
+    QVERIFY(error->isVisible());
+    QVERIFY(!toasts(&page).contains(AirStrings::text(Text::YouSaved)));
+
+    // Mended, the error goes at once, and the name is saved as the rules give it.
+    name->edit()->setFocus();
+    name->edit()->selectAll();
+    name->edit()->insertPlainText(QStringLiteral("Amina "));
+    QVERIFY(!error->isVisible());
+    QTest::keyClick(name->edit(), Qt::Key_Return);
+    QCOMPARE(info.nameSaves, 1);
+    QCOMPARE(info.username, QStringLiteral("Amina"));
+}
+
+/**
+ * KHANDAQ (names, 30.11.2026, NAMES.md §3.5): a name kept from before the rules shows as it is,
+ * with its error under it, and is not changed: Fix of the name band puts it in the field as the
+ * rules clean it, with the error of the old name, and saves nothing until Enter.
+ */
+void TestAirYouPage::aNameFromBeforeTheRulesIsOfferedCleaned()
+{
+    FakeProfileInfo info;
+    const QString old = QStringLiteral("Amina 2") + QChar(0x202E);
+    info.username = old;
+    AirYouPage page(info);
+    page.resize(1100, 900);
+    page.show();
+    QApplication::setActiveWindow(&page);
+    auto* const name = named<AirTextField>(&page, "youName");
+    auto* const error = named<QLabel>(&page, "youNameError");
+    const QString oldError = Names::errorText(Names::validateOwnName(old));
+    QCOMPARE(name->text(), old);
+    QVERIFY(error->isVisible());
+    QCOMPARE(error->text(), oldError);
+    // Leaving the field as it is changes nothing.
+    name->edit()->setFocus();
+    named<AirTextField>(&page, "youStatus")->edit()->setFocus();
+    QCOMPARE(info.nameSaves, 0);
+
+    page.offerNameFix();
+    QCOMPARE(name->text(), QStringLiteral("Amina"));
+    QVERIFY(name->edit()->hasFocus());
+    QCOMPARE(error->text(), oldError);
+    // Leaving the offer saves nothing: only Enter does.
+    named<AirTextField>(&page, "youStatus")->edit()->setFocus();
+    QCOMPARE(info.nameSaves, 0);
+    QCOMPARE(info.username, old);
+    QCOMPARE(name->text(), QStringLiteral("Amina"));
+    name->edit()->setFocus();
+    QTest::keyClick(name->edit(), Qt::Key_Return);
+    QCOMPARE(info.nameSaves, 1);
+    QCOMPARE(info.username, QStringLiteral("Amina"));
+    QVERIFY(!error->isVisible());
+
+    // A name with nothing left of it offers the empty field and the error of an empty name.
+    info.username = QStringLiteral("2024");
+    page.offerNameFix();
+    QCOMPARE(name->text(), QString());
+    QCOMPARE(error->text(), Names::errorText(Names::validateOwnName(QString())));
 }
 
 void TestAirYouPage::escapeTakesTheEditBack()

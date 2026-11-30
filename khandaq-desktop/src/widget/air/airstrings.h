@@ -79,6 +79,10 @@ enum class Text
     UpdateManualFile,
     UpdateNoteIntro,
     UpdateNoteAction,
+    // KHANDAQ (names, 30.11.2026): the band of an own name that breaks the name rules (NAMES.md
+    // §3.5).
+    NameBandTitle,
+    NameBandFix,
     CommandPlaceholder,
     CommandKeyHint,
     NewContact,

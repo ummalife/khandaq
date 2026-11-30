@@ -27,6 +27,7 @@
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/airgroupviews.h"
 #include "src/widget/air/airnewcontact.h"
+#include "src/widget/air/airownname.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
@@ -257,6 +258,20 @@ AirGroupDossier::AirGroupDossier(QWidget* parent)
         emit renameRequested();
     });
     connect(selfNameField, &AirTextField::changed, this, &AirGroupDossier::keepSelfNameWithin);
+    // KHANDAQ (names, 30.11.2026, NAMES.md §3.3): the error of the name under the field as it is
+    // typed; an emptied field takes the name back, so it is no error.
+    selfNameCheck = new AirNameCheck([this] { return selfNameField->text(); },
+                                     [this](const Names::Verdict& verdict) {
+                                         const bool wrong = !verdict.valid
+                                                            && !selfNameField->text().trimmed().isEmpty();
+                                         showSelfNameError(wrong ? Names::errorText(verdict)
+                                                                 : QString());
+                                     },
+                                     this);
+    connect(selfNameField, &AirTextField::changed, this, [this] {
+        selfNameFixOffered = false;
+        selfNameCheck->typed();
+    });
     connect(selfNameField, &AirTextField::submitted, this, &AirGroupDossier::commitSelfName);
     selfNameField->edit()->installEventFilter(this);
     connect(search, &AirTextField::changed, this, [this] {
@@ -415,7 +430,8 @@ void AirGroupDossier::retranslate()
     selfNameField->setPlaceholder(AirStrings::text(Text::YouNamePlaceholder));
     selfNameField->edit()->setAccessibleName(AirStrings::text(Text::GroupSelfName));
     selfNameField->edit()->setAccessibleDescription(AirStrings::text(Text::GroupSelfNameNote));
-    selfNameNote->setText(AirStrings::text(Text::GroupSelfNameNote));
+    selfNameNote->setText(selfNameError.isEmpty() ? AirStrings::text(Text::GroupSelfNameNote)
+                                                  : selfNameError);
     roleTitle->setText(AirStrings::text(Text::GroupYourRole));
     search->setPlaceholder(AirStrings::text(Text::GroupSearchMembers));
     search->edit()->setAccessibleName(AirStrings::text(Text::GroupSearchMembers));
@@ -476,6 +492,9 @@ void AirGroupDossier::restyle()
     for (const auto& text : texts) {
         text.label->setFont(air().font(text.role));
         AirPaint::textColor(text.label, air().color(text.color));
+    }
+    if (!selfNameError.isEmpty()) {
+        AirPaint::textColor(selfNameNote, air().color(Color::Danger));
     }
     update();
 }
@@ -747,7 +766,9 @@ bool AirGroupDossier::eventFilter(QObject* watched, QEvent* event)
     if (selfNameField && watched == selfNameField->edit()) {
         if (event->type() == QEvent::FocusOut) {
             // Editing ends when the focus goes elsewhere, not while the field's own menu is open.
-            if (static_cast<QFocusEvent*>(event)->reason() != Qt::PopupFocusReason) {
+            // KHANDAQ (names, 30.11.2026): a name Fix offered is saved by Enter only (NAMES.md §3.5).
+            if (static_cast<QFocusEvent*>(event)->reason() != Qt::PopupFocusReason
+                && !selfNameFixOffered) {
                 commitSelfName();
             }
         } else if (event->type() == QEvent::KeyPress
@@ -782,10 +803,20 @@ void AirGroupDossier::commitSelfName()
         revertSelfName();
         return;
     }
+    // KHANDAQ (names, 30.11.2026, NAMES.md §3.3): a name the rules refuse is not asked for; the
+    // field keeps what was typed, with the error under it.
+    const Names::Verdict verdict = selfNameCheck->now();
+    if (!verdict.valid) {
+        return;
+    }
+    if (verdict.normalized == info.selfName) {
+        revertSelfName();
+        return;
+    }
     // The field holds the name the group has while the request goes, so that a notice taking the
     // focus asks nothing twice; then it shows the one setInfo brought.
     revertSelfName();
-    emit selfNameRequested(typed);
+    emit selfNameRequested(verdict.normalized);
     revertSelfName();
 }
 
@@ -795,6 +826,32 @@ void AirGroupDossier::revertSelfName()
         selfNameField->setText(info.selfName);
     }
     typedSelfName = info.selfName;
+    selfNameFixOffered = false;
+    // The name the group has may be one from before the name rules: its error says so.
+    if (selfNameCheck) {
+        selfNameCheck->now();
+    }
+}
+
+void AirGroupDossier::offerSelfNameFix()
+{
+    const QString suggestion = Names::sanitizeIncomingName(info.selfName);
+    selfNameField->setText(suggestion);
+    typedSelfName = suggestion;
+    selfNameFixOffered = true;
+    selfNameCheck->stop();
+    showSelfNameError(
+        Names::errorText(Names::validateOwnName(suggestion.isEmpty() ? suggestion : info.selfName)));
+    selfNameField->edit()->setFocus();
+    selfNameField->edit()->moveCursor(QTextCursor::End);
+}
+
+void AirGroupDossier::showSelfNameError(const QString& error)
+{
+    selfNameError = error;
+    selfNameNote->setText(error.isEmpty() ? AirStrings::text(Text::GroupSelfNameNote) : error);
+    AirPaint::textColor(selfNameNote, air().color(error.isEmpty() ? Color::Ink2 : Color::Danger));
+    selfNameField->setInvalid(!error.isEmpty());
 }
 
 // ---- AirPrivateThread ----

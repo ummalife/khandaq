@@ -319,6 +319,9 @@ ChatForm::ChatForm(Profile& profile_, Friend* chatFriend, IChatLog& chatLog_,
     });
 
     // reflect name changes in the header
+    // KHANDAQ (names, 30.11.2026, NAMES.md §3.3): an alias is a name of ours for them: the rename
+    // takes only one the name rules take, and Friend::setAlias refuses any other.
+    headWidget->checkRenameAsName();
     connect(headWidget, &ChatFormHeader::nameChanged, this,
             [=](const QString& newName) { f->setAlias(newName); });
 

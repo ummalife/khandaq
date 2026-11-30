@@ -32,6 +32,7 @@
 
 class AirButton;
 class AirFieldNote;
+class AirNameCheck;
 class AirIdParts;
 class AirIconButton;
 class AirPageStack;
@@ -203,6 +204,9 @@ private:
     AirTextField* nameField = nullptr;
     AirButton* nameMoveButton = nullptr;
     QString typedName;
+    /** KHANDAQ (names, 30.11.2026, NAMES.md §3.3): what is wrong with the name, under it. */
+    AirFieldNote* nameNote = nullptr;
+    AirNameCheck* nameCheck = nullptr;
     /** KHANDAQ (beta ideas 2026-11-20): the photo that can come with the name. */
     AirYouPhoto* namePhoto = nullptr;
     /** The photo chosen, a PNG ready to set; empty while none is. */

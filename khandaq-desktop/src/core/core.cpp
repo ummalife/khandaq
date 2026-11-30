@@ -2413,11 +2413,21 @@ void Core::setUsername(const QString& username)
 {
     QMutexLocker ml{&coreLoopLock};
 
-    if (username == getUsername()) {
+    // KHANDAQ (names, 30.11.2026, NAMES.md §3.3): toxcore gets only a name the rules take, as they
+    // give it (NFC, without spaces at its ends); the screens never send another. A name kept from
+    // before the rules stays as it is until the person saves a new one (§3.5).
+    const Names::Verdict verdict = Names::validateOwnName(username);
+    if (!verdict.valid) {
+        qWarning() << "Own name refused:" << verdict.code;
+        emit failedToSetUsername(username);
+        return;
+    }
+    const QString name = verdict.normalized;
+    if (name == getUsername()) {
         return;
     }
 
-    ToxString cUsername(username);
+    ToxString cUsername(name);
     Tox_Err_Set_Info error;
     tox_self_set_name(tox.get(), cUsername.data(), cUsername.size(), &error);
     if (!PARSE_ERR(error)) {
@@ -2430,7 +2440,7 @@ void Core::setUsername(const QString& username)
     for (const uint32_t groupNumber : heldGroupNumbers()) {
         applyGroupSelfName(groupNumber);
     }
-    emit usernameSet(username);
+    emit usernameSet(name);
     emit saveRequest();
 }
 
@@ -3084,13 +3094,20 @@ bool Core::setGroupPrivacyState(int groupId, Tox_Group_Privacy_State privacyStat
     return true;
 }
 
-bool Core::setGroupSelfName(int groupId, const QString& name)
+bool Core::setGroupSelfName(int groupId, const QString& typed)
 {
     QMutexLocker ml{&coreLoopLock};
 
+    // KHANDAQ (names, 30.11.2026, NAMES.md §3.3): as setUsername, only a name the rules take.
+    const Names::Verdict verdict = Names::validateOwnName(typed);
+    if (!verdict.valid) {
+        qWarning() << "Group" << groupId << "own name refused:" << verdict.code;
+        return false;
+    }
+    const QString name = verdict.normalized;
     const uint32_t groupNumber = static_cast<uint32_t>(groupId);
     const QByteArray chatId = groupChatId(tox.get(), groupNumber);
-    if (name.isEmpty() || chatId.isEmpty() || ignoresGroup(groupNumber)) {
+    if (chatId.isEmpty() || ignoresGroup(groupNumber)) {
         return false;
     }
     if (name != getGroupSelfName(groupId)) {

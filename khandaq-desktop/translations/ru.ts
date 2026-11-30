@@ -448,6 +448,16 @@
         <translation>Не удалось запустить обновление</translation>
     </message>
     <message>
+        <source>Your name contains characters that are not allowed</source>
+        <comment>band at the top of the window: your name, or your name in a group, was set before the name rules and breaks them; as on the phones</comment>
+        <translation>Ваше имя содержит недопустимые символы</translation>
+    </message>
+    <message>
+        <source>Fix</source>
+        <comment>name band: button that opens the field of the name with a corrected name to save</comment>
+        <translation>Исправить</translation>
+    </message>
+    <message>
         <source>Install it with this command: %1</source>
         <comment>update band at the top of the window: Linux package; %1 is the command</comment>
         <translation>Установите командой: %1</translation>

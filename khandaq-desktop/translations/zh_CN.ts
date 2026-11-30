@@ -440,6 +440,16 @@
         <translation>无法启动更新</translation>
     </message>
     <message>
+        <source>Your name contains characters that are not allowed</source>
+        <comment>band at the top of the window: your name, or your name in a group, was set before the name rules and breaks them; as on the phones</comment>
+        <translation>你的名字包含不允许的字符</translation>
+    </message>
+    <message>
+        <source>Fix</source>
+        <comment>name band: button that opens the field of the name with a corrected name to save</comment>
+        <translation>修改</translation>
+    </message>
+    <message>
         <source>Install it with this command: %1</source>
         <comment>update band at the top of the window: Linux package; %1 is the command</comment>
         <translation>请用此命令安装：%1</translation>

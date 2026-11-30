@@ -117,6 +117,8 @@ const Source sources[] = {
                         "start it again.",
                         "text file Khandaq opens when an update of a portable Windows folder "
                         "could not put everything back: the last line, after the folders")},
+    {Text::NameBandTitle, QT_TRANSLATE_NOOP3("Air", "Your name contains characters that are not allowed", "band at the top of the window: your name, or your name in a group, was set before the name rules and breaks them; as on the phones")},
+    {Text::NameBandFix, QT_TRANSLATE_NOOP3("Air", "Fix", "name band: button that opens the field of the name with a corrected name to save")},
     {Text::CommandPlaceholder, QT_TRANSLATE_NOOP3("Air", "Find a chat or paste an ID", "placeholder of the command line")},
     {Text::CommandKeyHint, QT_TRANSLATE_NOOP3("Air", "Press / to search", "tooltip of the key hint in the command line")},
     {Text::NewContact, QT_TRANSLATE_NOOP3("Air", "New contact", "button and empty state action")},

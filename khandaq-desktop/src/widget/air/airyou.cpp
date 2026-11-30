@@ -24,9 +24,11 @@
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/links/links.h"
+#include "src/model/names/namerules.h"
 #include "src/model/profile/iprofileinfo.h"
 #include "src/widget/air/airnewcontact.h"
 #include "src/widget/air/airoverlay.h"
+#include "src/widget/air/airownname.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airwidgets.h"
@@ -406,6 +408,22 @@ AirYouPage::AirYouPage(IProfileInfo& profileInfo_, QWidget* parent)
     nameField = new AirTextField(AirTextField::Kind::Line, content);
     nameField->setObjectName(QStringLiteral("youName"));
     nameBox->addWidget(nameField);
+    // KHANDAQ (names, 30.11.2026, NAMES.md §3.3): what is wrong with the name, under it.
+    nameError = makeLabel(TextRole::Caption, Color::Danger, content);
+    nameError->setObjectName(QStringLiteral("youNameError"));
+    nameError->hide();
+    nameBox->addWidget(nameError);
+    nameCheck = new AirNameCheck([this] { return nameField->text(); },
+                                 [this](const Names::Verdict& verdict) {
+                                     // An emptied field takes the name back: no error.
+                                     const bool wrong = !verdict.valid
+                                                        && !nameField->text().trimmed().isEmpty();
+                                     nameError->setText(wrong ? Names::errorText(verdict)
+                                                              : QString());
+                                     nameError->setVisible(wrong);
+                                     nameField->setInvalid(wrong);
+                                 },
+                                 this);
     nameRow->addLayout(nameBox, 1);
     fields->addLayout(nameRow);
     auto* const statusBox = new QVBoxLayout();
@@ -502,7 +520,11 @@ AirYouPage::AirYouPage(IProfileInfo& profileInfo_, QWidget* parent)
     });
     connect(shareButton, &AirButton::clicked, this, &AirYouPage::showShareMenu);
     connect(photoButton, &AirYouPhoto::clicked, this, &AirYouPage::showPhotoMenu);
-    connect(nameField, &AirTextField::changed, this, [this] { keepWithin(Field::Name); });
+    connect(nameField, &AirTextField::changed, this, [this] {
+        keepWithin(Field::Name);
+        nameFixOffered = false;
+        nameCheck->typed();
+    });
     connect(nameField, &AirTextField::submitted, this, [this] { commit(Field::Name); });
     connect(statusField, &AirTextField::changed, this, [this] { keepWithin(Field::Status); });
     connect(statusField, &AirTextField::submitted, this, [this] { commit(Field::Status); });
@@ -583,7 +605,7 @@ void AirYouPage::refresh()
 void AirYouPage::setPhoto(const QPixmap& photo)
 {
     photoPixmap = photo;
-    photoButton->setPerson(profileInfo.getUsername(), photoPixmap);
+    photoButton->setPerson(Names::sanitizeIncomingName(profileInfo.getUsername()), photoPixmap);
 }
 
 void AirYouPage::paintEvent(QPaintEvent*)
@@ -612,7 +634,9 @@ bool AirYouPage::eventFilter(QObject* watched, QEvent* event)
         }
         if (event->type() == QEvent::FocusOut) {
             // Editing ends when the focus goes elsewhere, not while the field's own menu is open.
-            if (static_cast<QFocusEvent*>(event)->reason() != Qt::PopupFocusReason) {
+            // KHANDAQ (names, 30.11.2026): a name Fix offered is saved by Enter only (NAMES.md §3.5).
+            if (static_cast<QFocusEvent*>(event)->reason() != Qt::PopupFocusReason
+                && !(which == Field::Name && nameFixOffered)) {
                 commit(which);
             }
         } else if (event->type() == QEvent::KeyPress
@@ -730,7 +754,7 @@ void AirYouPage::refreshFields()
             revert(which);
         }
     }
-    photoButton->setPerson(profileInfo.getUsername(), photoPixmap);
+    photoButton->setPerson(Names::sanitizeIncomingName(profileInfo.getUsername()), photoPixmap);
 }
 
 void AirYouPage::refreshProfile()
@@ -771,13 +795,23 @@ void AirYouPage::commit(Field which)
         revert(which);
         return;
     }
+    QString value = typed;
     if (which == Field::Name) {
-        profileInfo.setUsername(typed);
+        const Names::Verdict verdict = nameCheck->now();
+        if (!verdict.valid) {
+            return;
+        }
+        value = verdict.normalized;
+        if (value == saved) {
+            revert(which);
+            return;
+        }
+        profileInfo.setUsername(value);
     } else {
         profileInfo.setStatusMessage(typed);
     }
     // The field shows what Tox took, which is the old value when it took nothing.
-    const bool taken = savedValue(which) == typed;
+    const bool taken = savedValue(which) == value;
     revert(which);
     if (taken) {
         say(AirStrings::text(Text::YouSaved));
@@ -792,6 +826,30 @@ void AirYouPage::revert(Field which)
         field->setText(value);
     }
     (which == Field::Name ? typedName : typedStatus) = value;
+    if (which == Field::Name) {
+        nameFixOffered = false;
+        // A name kept from before the name rules says what is wrong with it.
+        if (nameCheck) {
+            nameCheck->now();
+        }
+    }
+}
+
+void AirYouPage::offerNameFix()
+{
+    const QString old = savedValue(Field::Name);
+    const QString suggestion = Names::sanitizeIncomingName(old);
+    nameField->setText(suggestion);
+    typedName = suggestion;
+    nameFixOffered = true;
+    nameCheck->stop();
+    const QString error =
+        Names::errorText(Names::validateOwnName(suggestion.isEmpty() ? suggestion : old));
+    nameError->setText(error);
+    nameError->setVisible(!error.isEmpty());
+    nameField->setInvalid(!error.isEmpty());
+    nameField->edit()->setFocus();
+    nameField->edit()->moveCursor(QTextCursor::End);
 }
 
 AirTextField* AirYouPage::fieldOf(Field which) const

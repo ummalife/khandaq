@@ -137,6 +137,7 @@
 #include "src/widget/air/airnewcontact.h"
 #include "src/widget/air/airnewgroup.h"
 #include "src/widget/air/airoverlay.h"
+#include "src/widget/air/airownname.h"
 #include "src/widget/air/airsettingspage.h"
 #include "src/widget/air/airsource.h"
 #include "src/widget/air/airupdateband.h"
@@ -1040,6 +1041,9 @@ void Widget::onCoreChanged(Core& core_)
     connect(core, &Core::disconnected, this, &Widget::onDisconnected);
     connect(core, &Core::statusSet, this, &Widget::onStatusSet);
     connect(core, &Core::usernameSet, this, &Widget::setUsername);
+    // KHANDAQ (names, 30.11.2026, NAMES.md §3.5): the name band follows our names.
+    connect(core, &Core::usernameSet, this, &Widget::checkOwnNames);
+    connect(core, &Core::groupSelfNamesChanged, this, &Widget::checkOwnNames);
     connect(core, &Core::statusMessageSet, this, &Widget::setStatusMessage);
     connect(core, &Core::friendAdded, this, &Widget::addFriend);
     connect(core, &Core::failedToAddFriend, this, &Widget::addFriendFailed);
@@ -1527,6 +1531,48 @@ void Widget::showProfile() // onAvatarClicked, onUsernameClicked
         youPage->showIn(contentLayout);
         setWindowTitle(fromDialogType(DialogType::ProfileDialog));
         setActiveToolMenuButton(ActiveToolMenuButton::None);
+    }
+    checkOwnNames();
+}
+
+namespace {
+/** A name of ours that breaks the name rules; an empty one has nothing in it to mend. */
+bool ownNameBroken(const QString& name)
+{
+    return !name.isEmpty() && !Names::validateOwnName(name).valid;
+}
+} // namespace
+
+void Widget::checkOwnNames()
+{
+    if (!nameBand || !core) {
+        return;
+    }
+    bool broken = ownNameBroken(core->getUsername());
+    for (const Group* const group : groupList->getAllGroups()) {
+        broken = broken || ownNameBroken(core->getGroupSelfName(static_cast<int>(group->getId())));
+    }
+    nameBand->setBroken(broken);
+}
+
+void Widget::fixOwnName()
+{
+    // The profile name first: the groups without a name of their own take it when it changes.
+    if (ownNameBroken(core->getUsername())) {
+        showProfile();
+        youPage->offerNameFix();
+        return;
+    }
+    for (const Group* const group : groupList->getAllGroups()) {
+        if (!ownNameBroken(core->getGroupSelfName(static_cast<int>(group->getId())))) {
+            continue;
+        }
+        const QSharedPointer<GroupChatForm> form = groupChatForms.value(group->getPersistentId());
+        if (form) {
+            openAirEntry(AirSource::groupEntryId(group->getPersistentId()));
+            form->offerSelfNameFix();
+        }
+        return;
     }
 }
 
@@ -5159,6 +5205,8 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId)
     // (Core::setUsername).
     connect(core, &Core::usernameSet, newgroup,
             [newgroup, selfNameIn] { newgroup->setSelfName(selfNameIn(newgroup->getId())); });
+    // KHANDAQ (names, 30.11.2026): our name in it may be one from before the name rules.
+    checkOwnNames();
 
     return newgroup;
 }
@@ -5887,6 +5935,13 @@ void Widget::setupAir()
     updateBand = new AirUpdateBand(*updateCheck, *updateInstaller, top);
     topLayout->addWidget(updateBand);
 #endif
+    // KHANDAQ (names, 30.11.2026, NAMES.md §3.5): and the band of an own name from before the
+    // name rules, until it is mended or hidden for this run.
+    nameBand = new AirNameBand(top);
+    topLayout->addWidget(nameBand);
+    connect(nameBand, &AirNameBand::fixRequested, this, &Widget::fixOwnName);
+    // At the start, once the profile and its groups are in.
+    QTimer::singleShot(0, this, &Widget::checkOwnNames);
     airController = new AirController(*airSource, *airBand, *airList, settings, this);
     airLocal = new AirLocal(settings, this);
     // Requests and invitations wait in the local store until they are answered (E12).

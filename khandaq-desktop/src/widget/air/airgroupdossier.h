@@ -30,6 +30,7 @@
 
 class AirButton;
 class AirInviteList;
+class AirNameCheck;
 class AirMemberRow;
 class AirSwitch;
 class AirTextField;
@@ -114,6 +115,12 @@ public:
      */
     void showMemberMenu(const Air::GroupMember& member, const QPoint& globalPos,
                         const AirGroupInfo& groupInfo, bool present = true);
+    /**
+     * KHANDAQ (names, 30.11.2026, NAMES.md §3.5): Fix of the name band for our name here, kept from
+     * before the name rules: the field takes that name as the rules clean it, and the error of the
+     * name under it (of the empty field when nothing is left). Nothing is asked until Enter.
+     */
+    void offerSelfNameFix();
 #ifdef KHANDAQ_SCREENSHOT_HOOK
     /** Test builds only: the question before an action on a member, as their menu asks it. */
     void askForShots(const Air::GroupMember& member, Air::MemberAction action);
@@ -138,7 +145,8 @@ signals:
     void privacyChangeRequested(Air::GroupPrivacy privacy);
     /**
      * KHANDAQ (beta feedback 2026-11-22): a new name of ours in this group was typed, trimmed and
-     * never empty; the field shows the one setInfo brings next.
+     * never empty; the field shows the one setInfo brings next. KHANDAQ (names, 30.11.2026): a name
+     * the name rules take, as they give it (Names::validateOwnName).
      */
     void selfNameRequested(const QString& name);
 
@@ -176,6 +184,8 @@ private:
     void commitSelfName();
     /** The field shows the name the group has (info.selfName). */
     void revertSelfName();
+    /** KHANDAQ (names, 30.11.2026): the note under the field says error, or its hint for none. */
+    void showSelfNameError(const QString& error);
 
     AirGroupInfo info;
     QString query;
@@ -196,6 +206,11 @@ private:
     QLabel* selfNameNote = nullptr;
     /** What the field held after the last edit, for Air::fitEdit. */
     QString typedSelfName;
+    /** KHANDAQ (names, 30.11.2026): the error under the field, empty while the name passes. */
+    AirNameCheck* selfNameCheck = nullptr;
+    QString selfNameError;
+    /** offerSelfNameFix put a name nobody typed yet in the field: leaving it asks nothing. */
+    bool selfNameFixOffered = false;
 
     QLabel* roleTitle = nullptr;
     QLabel* roleText = nullptr;

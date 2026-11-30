@@ -1,0 +1,136 @@
+/*
+    Copyright © 2026 by The Khandaq Project
+
+    This file is part of Khandaq, a Qt-based graphical interface for Tox.
+
+    Khandaq is libre software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Khandaq is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+#include "airmutemenu.h"
+
+#include "src/model/air/airsounds.h"
+#include "src/widget/air/airlocal.h"
+#include "src/widget/air/airoverlay.h"
+#include "src/widget/air/airstrings.h"
+#include "src/widget/chatformheader.h"
+
+#include <QAction>
+#include <QDateTime>
+#include <QDateTimeEdit>
+#include <QLocale>
+#include <QMenu>
+
+namespace AirMuteMenu {
+
+namespace {
+using Air::Sounds::MuteFor;
+using AirStrings::Text;
+
+/** The item words, which mutes chat for choice from the moment it is picked. */
+void addChoice(QMenu& menu, const Chat& chat, Text words, MuteFor choice)
+{
+    QAction* const action = menu.addAction(AirStrings::text(words));
+    QObject::connect(action, &QAction::triggered, action, [chat, choice] {
+        if (chat.local) {
+            const qint64 now = QDateTime::currentSecsSinceEpoch();
+            chat.local->setMutedUntil(chat.key, Air::Sounds::mutedUntilFor(choice, now));
+        }
+    });
+}
+
+/** Until a date and time, confirmed: mutes chat until picked, or says over asker why not. */
+void muteUntilPicked(const Chat& chat, const QDateTime& picked, QWidget* asker)
+{
+    const qint64 now = QDateTime::currentSecsSinceEpoch();
+    const qint64 until = Air::Sounds::mutedUntilPicked(picked.toSecsSinceEpoch(), now);
+    if (until == 0) {
+        if (asker) {
+            AirToast::post(asker, AirStrings::text(Text::MutePickerTooEarly));
+        }
+        return;
+    }
+    if (chat.local) {
+        chat.local->setMutedUntil(chat.key, until);
+    }
+}
+} // namespace
+
+void fill(QMenu& menu, const Chat& chat, QWidget* anchor)
+{
+    if (!chat.local) {
+        return;
+    }
+    // Read with the clock of the moment: a time that ran out is no mute (rule 11).
+    if (chat.local->isMuted(chat.key)) {
+        QAction* const unmute = menu.addAction(AirStrings::text(Text::MuteUnmute));
+        QObject::connect(unmute, &QAction::triggered, unmute, [chat] {
+            if (chat.local) {
+                chat.local->setMutedUntil(chat.key, 0);
+            }
+        });
+        menu.addSeparator();
+    }
+    addChoice(menu, chat, Text::MuteForHour, MuteFor::Hour);
+    addChoice(menu, chat, Text::MuteForEightHours, MuteFor::EightHours);
+    addChoice(menu, chat, Text::MuteForTwelveHours, MuteFor::TwelveHours);
+    addChoice(menu, chat, Text::MuteForDay, MuteFor::Day);
+    addChoice(menu, chat, Text::MuteForThreeDays, MuteFor::ThreeDays);
+    QAction* const until = menu.addAction(AirStrings::text(Text::MuteUntilPicked));
+    const QPointer<QWidget> asker(anchor);
+    QObject::connect(until, &QAction::triggered, until, [chat, asker] {
+        if (asker) {
+            askUntil(chat, asker);
+        }
+    });
+    menu.addSeparator();
+    addChoice(menu, chat, Text::MuteForever, MuteFor::Forever);
+}
+
+void askUntil(const Chat& chat, QWidget* anchor)
+{
+    // An hour from now, on the minute, in the person's own way of writing a date and a time.
+    QDateTime start = QDateTime::currentDateTime().addSecs(3600);
+    start.setTime(QTime(start.time().hour(), start.time().minute()));
+    auto* const field = new QDateTimeEdit(start);
+    field->setObjectName(QStringLiteral("muteUntilField"));
+    field->setCalendarPopup(true);
+    field->setDisplayFormat(QLocale().dateTimeFormat(QLocale::ShortFormat));
+    field->setMinimumDateTime(QDateTime::currentDateTime());
+    const QPointer<QDateTimeEdit> picked(field);
+    const QPointer<QWidget> asker(anchor);
+    const auto confirmed = [chat, picked, asker] {
+        if (picked) {
+            muteUntilPicked(chat, picked->dateTime(), asker);
+        }
+    };
+    AirDialog* const dialog =
+        AirDialog::confirm(anchor, AirStrings::text(Text::MutePickerTitle), QString(),
+                           AirStrings::text(Text::MutePickerVerb), AirDialog::Verb::Ink, confirmed);
+    dialog->setContent(field);
+    field->setFocus(Qt::OtherFocusReason);
+}
+
+void attach(ChatFormHeader& header, const Chat& chat)
+{
+    header.setNotificationsVisible(true);
+    ChatFormHeader* const owner = &header;
+    QObject::connect(owner, &ChatFormHeader::notificationsMenuRequested, owner,
+                     [owner, chat](const QPoint& globalPos) {
+                         QMenu menu(owner);
+                         fill(menu, chat, owner);
+                         menu.exec(globalPos);
+                     });
+}
+
+} // namespace AirMuteMenu

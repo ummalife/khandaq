@@ -28,7 +28,8 @@
  * any widget. The main window tells what happened and how things stand (Facts), soundFor answers
  * by the rules of the contract, and the tests check every rule without a sound card.
  *
- * KHANDAQ (sounds v2, 30.11.2026): and in which set (rules 9 and 15).
+ * KHANDAQ (sounds v2, 30.11.2026): and in which set (rules 9 and 15), and whether what came shows
+ * at all: a chat is muted for a time or for good (rule 11).
  */
 namespace Air {
 namespace Sounds {
@@ -96,6 +97,43 @@ constexpr qint64 queuedBeforeMs = 60 * 1000;
  */
 constexpr qint64 queueFlushMs = 2 * 60 * 1000;
 
+/**
+ * muted_until of a chat muted for good (FOREVER, the largest 32-bit value): this and anything above
+ * it mutes at any time (docs/SOUNDS.md, rule 11). 0 is not muted.
+ */
+constexpr qint64 mutedForever = 2147483647;
+
+/** A time picked in Until a date and time further ahead than this, in seconds, is Forever. */
+constexpr qint64 pickedTimeLimit = 365 * 86400;
+
+/** The fixed choices of Mute notifications (rule 11). */
+enum class MuteFor
+{
+    Hour,
+    EightHours,
+    TwelveHours,
+    Day,
+    ThreeDays,
+    Forever,
+};
+
+/**
+ * Whether a chat whose muted_until is mutedUntil is muted at now, both in seconds since 1970: while
+ * now is before it, and at any now from mutedForever up. Nothing runs when a time runs out: the
+ * chat is heard again because every decision reads the field with the clock of the moment.
+ */
+bool mutedAt(qint64 mutedUntil, qint64 now);
+
+/** muted_until for a choice of the menu made at now: now and its hours or days, or mutedForever. */
+qint64 mutedUntilFor(MuteFor choice, qint64 now);
+
+/**
+ * muted_until for a time picked at now in Until a date and time: 0 when it is not later than now
+ * (refused: "Pick a time later than now"), mutedForever when it is more than pickedTimeLimit ahead,
+ * else the time itself.
+ */
+qint64 mutedUntilPicked(qint64 picked, qint64 now);
+
 /** The set of chat sounds a device starts with, and the one an id it does not know plays as. */
 constexpr char defaultSet[] = "drops";
 
@@ -120,9 +158,22 @@ struct Facts
     bool backlog = false;
     /** Its chat is open and visible in the active window; for a request, the window is active. */
     bool inFront = false;
-    /** Its chat is muted (in a group: the group, or the member who wrote). */
-    bool muted = false;
-    /** It shows a notification: Only when someone mentions you may hold one of a group back. */
+    /**
+     * KHANDAQ (sounds v2, 30.11.2026): the muted_until of its chat, in seconds since 1970 (rule
+     * 11): 0 not muted, mutedForever and over for good. In a group, the later of the group's and
+     * that of the member who wrote.
+     */
+    qint64 mutedUntil = 0;
+    /** The clock of the moment, in seconds since 1970, that mutedUntil is read with. */
+    qint64 now = 0;
+    /** It mentions us: that breaks the mute of a group, for a time or for good. */
+    bool mentioned = false;
+    /** Its chat is Khandaq Community, whose mute a mention does not break. */
+    bool community = false;
+    /**
+     * The settings let it show a notification: Only when someone mentions you may hold one of a
+     * group back. A mute holds it back on its own (Decision::show).
+     */
     bool notified = false;
     /**
      * A call goes on: one that rings, here or on the other side, or one that is connected. For
@@ -152,6 +203,12 @@ struct Facts
 /** What soundFor decides. */
 struct Decision
 {
+    /**
+     * Event::Arrived: it shows, as the popup notification or the band, with the taskbar's alert:
+     * the settings let it (Facts::notified), its chat is not the one in front and it is not muted
+     * (rules 11 and 15). A muted chat's message still counts as unread; that is the caller's.
+     */
+    bool show = false;
     /** The sound that plays, or Sound::None. */
     Sound sound = Sound::None;
     /**
@@ -165,12 +222,14 @@ struct Decision
 };
 
 /**
- * The sound that plays for facts, or Sound::None, and its set. A call sound always plays: Busy,
- * the settings and the chat sounds do not hold it back. message_in and notification never play for
- * what is ours, fetched, muted or no message, nor during a call; one of them plays at most once
- * per chatSoundGapMs. message_in plays in the chat in front, notification anywhere else, with the
- * notification. Sounds in chat governs message_in and message_out. A chat sound plays in the set
- * of Sound set (knownSet).
+ * The sound that plays for facts, or Sound::None, and its set, and whether what came shows. A call
+ * sound always plays: Busy, the settings and the chat sounds do not hold it back. message_in and
+ * notification never play for what is ours, fetched, muted or no message, nor during a call; one
+ * of them plays at most once per chatSoundGapMs. message_in plays in the chat in front,
+ * notification anywhere else, with the notification. Sounds in chat governs message_in and
+ * message_out. A chat sound plays in the set of Sound set (knownSet). A chat is muted at
+ * Facts::now by its Facts::mutedUntil (mutedAt), unless the message mentions us outside Khandaq
+ * Community; a muted chat shows nothing and sounds nothing, so it does not move the burst clock.
  */
 Decision soundFor(const Facts& facts);
 

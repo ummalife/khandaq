@@ -60,8 +60,16 @@ public:
     /** Invalid when this device has not seen the person come online since it started. */
     QDateTime onlineSince(const ToxPk& publicKey) const;
 
+    /**
+     * KHANDAQ (sounds v2, 30.11.2026): muted at this moment, for good or for a time that has not
+     * run out (Air::Sounds::mutedAt with the clock of now).
+     */
     bool isMuted(const ToxPk& publicKey) const;
+    /** The dossier's switch: muted for good, or not at all. */
     void setMuted(const ToxPk& publicKey, bool muted);
+    /** muted_until, in seconds since 1970 (Air::LocalStore::mutedUntil). */
+    qint64 mutedUntil(const ToxPk& publicKey) const;
+    void setMutedUntil(const ToxPk& publicKey, qint64 until);
 
     /**
      * KHANDAQ (parity 28.11.2026): what came unread in a conversation and when the first of it

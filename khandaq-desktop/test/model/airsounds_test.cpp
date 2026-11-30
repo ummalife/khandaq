@@ -24,10 +24,13 @@
 using Air::Sounds::Event;
 using Air::Sounds::Facts;
 using Air::Sounds::Kind;
+using Air::Sounds::mutedForever;
+using Air::Sounds::MuteFor;
 using Air::Sounds::Sound;
 using Air::Sounds::soundFor;
 
 Q_DECLARE_METATYPE(Kind)
+Q_DECLARE_METATYPE(MuteFor)
 
 namespace Air {
 namespace Sounds {
@@ -96,7 +99,7 @@ Facts call(Event event)
 /** Every setting and state that holds a chat sound back, at once. */
 Facts allHeldBack(Facts facts)
 {
-    facts.muted = true;
+    facts.mutedUntil = mutedForever;
     facts.busy = true;
     facts.busySound = false;
     facts.notifyOn = false;
@@ -153,6 +156,21 @@ private slots:
     void callSoundsHaveNoSet();
     void silenceHasNoSet();
     void onlyMessageInAndTheNotificationMoveTheBurstClock();
+    // Version 2 (30.11.2026): muted_until (rules 11 and 15).
+    void notMutedShows();
+    void mutedForATimeHoldsEverythingBack();
+    void theMuteEndsAtItsTime();
+    void foreverMutesAtAnyTime_data();
+    void foreverMutesAtAnyTime();
+    void aMentionBreaksAMute_data();
+    void aMentionBreaksAMute();
+    void aMentionDoesNotBreakTheMuteOfKhandaqCommunity();
+    void aMutedChatDoesNotMoveTheBurstClock();
+    void showKeepsToTheSettingsAndTheChatInFront();
+    void theFixedTimesAddTheirSeconds_data();
+    void theFixedTimesAddTheirSeconds();
+    void aPickedTimeNotLaterThanNowIsRefused();
+    void aPickedTimeMoreThanAYearAheadIsForever();
 };
 
 void TestAirSounds::messageInPlaysInTheChatInFront()
@@ -222,11 +240,11 @@ void TestAirSounds::onlyMessagesAndRequestsSound()
 void TestAirSounds::mutedChatIsSilent()
 {
     Facts front = inFront();
-    front.muted = true;
+    front.mutedUntil = mutedForever;
     QCOMPARE(soundFor(front).sound, Sound::None);
     // Muted counts whether or not the caller also held the notification back.
     Facts behind = elsewhere();
-    behind.muted = true;
+    behind.mutedUntil = mutedForever;
     QCOMPARE(soundFor(behind).sound, Sound::None);
 }
 
@@ -262,7 +280,7 @@ void TestAirSounds::messageOutPlaysInAMutedChat()
 {
     // Mute is about what comes in.
     Facts facts = sent();
-    facts.muted = true;
+    facts.mutedUntil = mutedForever;
     QCOMPARE(soundFor(facts).sound, Sound::MessageOut);
 }
 
@@ -543,6 +561,181 @@ void TestAirSounds::onlyMessageInAndTheNotificationMoveTheBurstClock()
     QVERIFY(!moves(Sound::None));
     QVERIFY(!moves(Sound::CallIncoming));
     QVERIFY(!moves(Sound::CallEnded));
+}
+
+namespace {
+/** 30.11.2026, 18:00 in Moscow, in seconds since 1970. */
+constexpr qint64 now = 1796050800;
+
+Facts mutedUntil(Facts facts, qint64 until, qint64 at)
+{
+    facts.mutedUntil = until;
+    facts.now = at;
+    return facts;
+}
+} // namespace
+
+void TestAirSounds::notMutedShows()
+{
+    const Air::Sounds::Decision behind = soundFor(mutedUntil(elsewhere(), 0, now));
+    QVERIFY(behind.show);
+    QCOMPARE(behind.sound, Sound::Notification);
+    QCOMPARE(soundFor(mutedUntil(inFront(), 0, now)).sound, Sound::MessageIn);
+}
+
+void TestAirSounds::mutedForATimeHoldsEverythingBack()
+{
+    // No notification, no band, no taskbar alert, no notification sound and no message_in.
+    const Air::Sounds::Decision behind = soundFor(mutedUntil(elsewhere(), now + 3600, now));
+    QVERIFY(!behind.show);
+    QCOMPARE(behind.sound, Sound::None);
+    const Air::Sounds::Decision front = soundFor(mutedUntil(inFront(), now + 1, now));
+    QVERIFY(!front.show);
+    QCOMPARE(front.sound, Sound::None);
+    // A request or a call is no chat's: nothing mutes it.
+    Facts request = mutedUntil(elsewhere(), 0, now);
+    request.kind = Kind::Request;
+    QCOMPARE(soundFor(request).sound, Sound::Notification);
+    // What we send plays in a muted chat as before (rule 2).
+    Facts send = mutedUntil(sent(), now + 3600, now);
+    QCOMPARE(soundFor(send).sound, Sound::MessageOut);
+}
+
+void TestAirSounds::theMuteEndsAtItsTime()
+{
+    // Nothing runs when the time runs out: the clock of the moment reads the same field.
+    const qint64 until = now + 28800;
+    QVERIFY(!soundFor(mutedUntil(elsewhere(), until, until - 1)).show);
+    for (const qint64 at : {until, until + 1, until + 86400}) {
+        const Air::Sounds::Decision decision = soundFor(mutedUntil(elsewhere(), until, at));
+        QVERIFY(decision.show);
+        QCOMPARE(decision.sound, Sound::Notification);
+        QCOMPARE(soundFor(mutedUntil(inFront(), until, at)).sound, Sound::MessageIn);
+    }
+    QVERIFY(Air::Sounds::mutedAt(until, until - 1));
+    QVERIFY(!Air::Sounds::mutedAt(until, until));
+    QVERIFY(!Air::Sounds::mutedAt(0, now));
+}
+
+void TestAirSounds::foreverMutesAtAnyTime_data()
+{
+    QTest::addColumn<qint64>("until");
+    QTest::addColumn<qint64>("at");
+    QTest::newRow("forever, now") << mutedForever << now;
+    QTest::newRow("forever, at its own value") << mutedForever << mutedForever;
+    QTest::newRow("forever, after 2038") << mutedForever << mutedForever + 86400;
+    QTest::newRow("above forever, after 2038") << mutedForever + 1000 << mutedForever + 5000;
+}
+
+void TestAirSounds::foreverMutesAtAnyTime()
+{
+    QFETCH(qint64, until);
+    QFETCH(qint64, at);
+    QVERIFY(Air::Sounds::mutedAt(until, at));
+    const Air::Sounds::Decision decision = soundFor(mutedUntil(elsewhere(), until, at));
+    QVERIFY(!decision.show);
+    QCOMPARE(decision.sound, Sound::None);
+}
+
+void TestAirSounds::aMentionBreaksAMute_data()
+{
+    QTest::addColumn<qint64>("until");
+    QTest::newRow("for a time") << now + 43200;
+    QTest::newRow("for good") << mutedForever;
+}
+
+void TestAirSounds::aMentionBreaksAMute()
+{
+    QFETCH(qint64, until);
+    Facts behind = mutedUntil(elsewhere(), until, now);
+    behind.mentioned = true;
+    QVERIFY(soundFor(behind).show);
+    QCOMPARE(soundFor(behind).sound, Sound::Notification);
+    Facts front = mutedUntil(inFront(), until, now);
+    front.mentioned = true;
+    QCOMPARE(soundFor(front).sound, Sound::MessageIn);
+}
+
+void TestAirSounds::aMentionDoesNotBreakTheMuteOfKhandaqCommunity()
+{
+    for (const qint64 until : {now + 3600, mutedForever}) {
+        Facts facts = mutedUntil(elsewhere(), until, now);
+        facts.mentioned = true;
+        facts.community = true;
+        QVERIFY(!soundFor(facts).show);
+        QCOMPARE(soundFor(facts).sound, Sound::None);
+    }
+    // Not muted, a mention there notifies as anything else does.
+    Facts open = mutedUntil(elsewhere(), 0, now);
+    open.mentioned = true;
+    open.community = true;
+    QVERIFY(soundFor(open).show);
+}
+
+void TestAirSounds::aMutedChatDoesNotMoveTheBurstClock()
+{
+    // Widget::playChatSound starts the burst clock only on movesBurstClock (rule 4).
+    QVERIFY(!soundFor(mutedUntil(elsewhere(), now + 3600, now)).movesBurstClock());
+    QVERIFY(!soundFor(mutedUntil(inFront(), mutedForever, now)).movesBurstClock());
+    QVERIFY(soundFor(mutedUntil(elsewhere(), 0, now)).movesBurstClock());
+}
+
+void TestAirSounds::showKeepsToTheSettingsAndTheChatInFront()
+{
+    // Only when someone mentions you held it back: it counts and shows nothing.
+    Facts quiet = mutedUntil(elsewhere(), 0, now);
+    quiet.notified = false;
+    QVERIFY(!soundFor(quiet).show);
+    // In the chat in front it is read where it lands.
+    QVERIFY(!soundFor(mutedUntil(inFront(), 0, now)).show);
+    // A queued text or a burst shows without its sound, as before.
+    Facts backlog = mutedUntil(elsewhere(), 0, now);
+    backlog.backlog = true;
+    QVERIFY(soundFor(backlog).show);
+    QCOMPARE(soundFor(backlog).sound, Sound::None);
+    Facts burst = mutedUntil(elsewhere(), 0, now);
+    burst.sinceChatSoundMs = 10;
+    QVERIFY(soundFor(burst).show);
+    QCOMPARE(soundFor(burst).sound, Sound::None);
+    // Only what arrives shows.
+    QVERIFY(!soundFor(sent()).show);
+    QVERIFY(!soundFor(call(Event::CallRings)).show);
+}
+
+void TestAirSounds::theFixedTimesAddTheirSeconds_data()
+{
+    QTest::addColumn<MuteFor>("choice");
+    QTest::addColumn<qint64>("until");
+    QTest::newRow("1 hour") << MuteFor::Hour << now + 3600;
+    QTest::newRow("8 hours") << MuteFor::EightHours << now + 28800;
+    QTest::newRow("12 hours") << MuteFor::TwelveHours << now + 43200;
+    QTest::newRow("1 day") << MuteFor::Day << now + 86400;
+    QTest::newRow("3 days") << MuteFor::ThreeDays << now + 259200;
+    QTest::newRow("forever") << MuteFor::Forever << mutedForever;
+}
+
+void TestAirSounds::theFixedTimesAddTheirSeconds()
+{
+    QFETCH(MuteFor, choice);
+    QFETCH(qint64, until);
+    QCOMPARE(Air::Sounds::mutedUntilFor(choice, now), until);
+    QCOMPARE(mutedForever, qint64{2147483647});
+}
+
+void TestAirSounds::aPickedTimeNotLaterThanNowIsRefused()
+{
+    QCOMPARE(Air::Sounds::mutedUntilPicked(now, now), qint64{0});
+    QCOMPARE(Air::Sounds::mutedUntilPicked(now - 60, now), qint64{0});
+    QCOMPARE(Air::Sounds::mutedUntilPicked(now + 1, now), now + 1);
+    QCOMPARE(Air::Sounds::mutedUntilPicked(now + 7 * 86400, now), now + 7 * 86400);
+}
+
+void TestAirSounds::aPickedTimeMoreThanAYearAheadIsForever()
+{
+    const qint64 year = 365 * 86400;
+    QCOMPARE(Air::Sounds::mutedUntilPicked(now + year, now), now + year);
+    QCOMPARE(Air::Sounds::mutedUntilPicked(now + year + 1, now), mutedForever);
+    QCOMPARE(Air::Sounds::mutedUntilPicked(now + 10 * year, now), mutedForever);
 }
 
 QTEST_GUILESS_MAIN(TestAirSounds)

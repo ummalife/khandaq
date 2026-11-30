@@ -3566,6 +3566,66 @@
         <translation>فقاعات</translation>
     </message>
     <message>
+        <source>Mute notifications</source>
+        <comment>a chat&apos;s menu (its row in the list and the bell of its header): submenu, and the tooltip of the bell; muting a chat for a time or for good</comment>
+        <translation>كتم الإشعارات</translation>
+    </message>
+    <message>
+        <source>Unmute</source>
+        <comment>a chat&apos;s menu, Mute notifications: first item while the chat is muted; turns its notifications on again</comment>
+        <translation>إلغاء كتم الإشعارات</translation>
+    </message>
+    <message>
+        <source>For 1 hour</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it for an hour</comment>
+        <translation>لمدة ساعة واحدة</translation>
+    </message>
+    <message>
+        <source>For 8 hours</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it for 8 hours</comment>
+        <translation>لمدة 8 ساعات</translation>
+    </message>
+    <message>
+        <source>For 12 hours</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it for 12 hours</comment>
+        <translation>لمدة 12 ساعة</translation>
+    </message>
+    <message>
+        <source>For 1 day</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it for a day</comment>
+        <translation>لمدة يوم واحد</translation>
+    </message>
+    <message>
+        <source>For 3 days</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it for 3 days</comment>
+        <translation>لمدة 3 أيام</translation>
+    </message>
+    <message>
+        <source>Until a date and time</source>
+        <comment>a chat&apos;s menu, Mute notifications: opens a picker of the date and time the mute ends</comment>
+        <translation>حتى تاريخ ووقت محددين</translation>
+    </message>
+    <message>
+        <source>Forever</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it until it is unmuted</comment>
+        <translation>إلى الأبد</translation>
+    </message>
+    <message>
+        <source>Mute until</source>
+        <comment>title of the picker of Until a date and time, over the field of the date and time</comment>
+        <translation>كتم حتى</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <comment>button of the picker of Until a date and time: mutes the chat until the time picked</comment>
+        <translation>كتم</translation>
+    </message>
+    <message>
+        <source>Pick a time later than now</source>
+        <comment>toast: the time picked in Until a date and time is not later than now, so nothing was muted</comment>
+        <translation>اختر وقتًا بعد الآن</translation>
+    </message>
+    <message>
         <source>Groups</source>
         <comment>Settings, Notifications: group of the rows about group chats</comment>
         <translation>المجموعات</translation>

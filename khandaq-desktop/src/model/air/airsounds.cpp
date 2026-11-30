@@ -39,11 +39,21 @@ bool within(qint64 sinceMs, qint64 gapMs)
     return sinceMs >= 0 && sinceMs < gapMs;
 }
 
-Sound arrivedSound(const Facts& facts)
+/**
+ * Rule 11: muted at the moment of facts. A mention of us breaks the mute of a group, for a time or
+ * for good, as it does on the phones; not in Khandaq Community, where strangers write
+ * (KhandaqCommunity.mentionBreaksMute).
+ */
+bool mutedNow(const Facts& facts)
+{
+    return mutedAt(facts.mutedUntil, facts.now) && !(facts.mentioned && !facts.community);
+}
+
+Sound arrivedSound(const Facts& facts, bool muted)
 {
     // Rule 1: nothing of ours, nothing fetched, and of what is no message only a request sounds;
     // the notice of a call has its ringtone.
-    if (facts.own || facts.backlog || facts.muted
+    if (facts.own || facts.backlog || muted
         || (facts.kind != Kind::Message && facts.kind != Kind::Request)) {
         return Sound::None;
     }
@@ -98,6 +108,38 @@ Sound callSound(const Facts& facts)
 
 } // namespace
 
+bool mutedAt(qint64 mutedUntil, qint64 now)
+{
+    return mutedUntil >= mutedForever || now < mutedUntil;
+}
+
+qint64 mutedUntilFor(MuteFor choice, qint64 now)
+{
+    switch (choice) {
+    case MuteFor::Hour:
+        return now + 3600;
+    case MuteFor::EightHours:
+        return now + 28800;
+    case MuteFor::TwelveHours:
+        return now + 43200;
+    case MuteFor::Day:
+        return now + 86400;
+    case MuteFor::ThreeDays:
+        return now + 259200;
+    case MuteFor::Forever:
+        break;
+    }
+    return mutedForever;
+}
+
+qint64 mutedUntilPicked(qint64 picked, qint64 now)
+{
+    if (picked <= now) {
+        return 0;
+    }
+    return picked - now > pickedTimeLimit ? mutedForever : picked;
+}
+
 QStringList sets()
 {
     return {QString::fromLatin1(defaultSet), QStringLiteral("clicks"), QStringLiteral("wood"),
@@ -118,9 +160,12 @@ Decision soundFor(const Facts& facts)
 {
     Decision decision;
     switch (facts.event) {
-    case Event::Arrived:
-        decision.sound = arrivedSound(facts);
+    case Event::Arrived: {
+        const bool muted = mutedNow(facts);
+        decision.show = facts.notified && !facts.inFront && !muted;
+        decision.sound = arrivedSound(facts, muted);
         break;
+    }
     case Event::Sent:
         decision.sound = sentSound(facts);
         break;

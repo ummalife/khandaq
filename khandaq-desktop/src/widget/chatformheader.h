@@ -112,6 +112,11 @@ public:
     /** Starts renaming in place, as the dossier's "Rename" asks. */
     void beginRename();
     void setSearchVisible(bool visible);
+    /**
+     * KHANDAQ (sounds v2, 30.11.2026): the bell before search, which opens Mute notifications
+     * (docs/SOUNDS.md, rules 11 and 15): for a chat with a person or a group, not Saved messages.
+     */
+    void setNotificationsVisible(bool visible);
 
     // TODO: Remove
     void addWidget(QWidget* widget, int stretch = 0, Qt::Alignment alignment = Qt::Alignment());
@@ -123,6 +128,8 @@ public slots:
 
 signals:
     void searchRequested();
+    /** The bell was clicked: its menu opens at globalPos, under it. */
+    void notificationsMenuRequested(const QPoint& globalPos);
     void dossierToggled();
     void callTriggered();
     void videoCallTriggered();
@@ -158,6 +165,7 @@ private:
     bool groupDossier = false;
     QVBoxLayout* column = nullptr;
 
+    AirIconButton* notificationsButton;
     AirIconButton* searchButton;
     AirIconButton* callButton;
     AirIconButton* videoButton;

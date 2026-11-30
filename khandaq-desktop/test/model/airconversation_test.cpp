@@ -19,8 +19,11 @@
 
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airlocalstore.h"
+#include "src/model/air/airsounds.h"
 #include "src/widget/air/airstrings.h"
 
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QRegularExpression>
 #include <QTimeZone>
 #include <QTranslator>
@@ -69,6 +72,8 @@ private slots:
     void dayHintTriesTheBestHoursThenTheRuns();
     void localStoreFilesContactsUnderAHashAndKeepsMarksAcrossLaunches();
     void localStoreDropsHoursOlderThanAWeek();
+    void localStoreTurnsTheOldMuteIntoForeverOnce();
+    void localStoreKeepsAMuteForATime();
     void blockListTakesKeysOnlyAndKeepsThemAcrossLaunches();
     void requestsFromABlockedKeyAreDroppedAndOthersStay();
     void removingAContactKeepsItsKeyBlocked();
@@ -775,6 +780,93 @@ void TestAirConversation::localStoreFilesContactsUnderAHashAndKeepsMarksAcrossLa
     QVERIFY(unknown.hours(key).isEmpty());
     unknown.load(QByteArrayLiteral("not json"), now);
     QVERIFY(!unknown.isMuted(key));
+}
+
+void TestAirConversation::localStoreTurnsTheOldMuteIntoForeverOnce()
+{
+    // KHANDAQ (sounds v2, 30.11.2026): the switch Mute of version 1 (docs/SOUNDS.md, rule 11).
+    const QString key =
+        QStringLiteral("7F3A91C05D2E8B4416A9C3E07D5F2B8164E0A3C9D7B25F1E8A4C6D0B3F9E2A71");
+    const QString other =
+        QStringLiteral("2B8164E0A3C9D7B25F1E8A4C6D0B3F9E2A717F3A91C05D2E8B4416A9C3E07D5F");
+    const QDateTime now = QDateTime::currentDateTime();
+    const QByteArray version1 =
+        QStringLiteral("{\"version\":1,\"contacts\":{\"%1\":{\"muted\":true},"
+                       "\"%2\":{\"muted\":false,\"hours\":[]}}}")
+            .arg(Air::LocalStore::hashedKey(key), Air::LocalStore::hashedKey(other))
+            .toUtf8();
+    Air::LocalStore store;
+    store.load(version1, now);
+    QCOMPARE(store.mutedUntil(key), Air::Sounds::mutedForever);
+    QVERIFY(store.isMuted(key));
+    QCOMPARE(store.mutedUntil(other), qint64{0});
+
+    // The old field is still written, for a downgrade: true for a mute for good.
+    const QJsonObject saved = QJsonDocument::fromJson(store.save())
+                                  .object()
+                                  .value(QStringLiteral("contacts"))
+                                  .toObject()
+                                  .value(Air::LocalStore::hashedKey(key))
+                                  .toObject();
+    QCOMPARE(saved.value(QStringLiteral("muted")).toBool(), true);
+    QCOMPARE(static_cast<qint64>(saved.value(QStringLiteral("mutedUntil")).toDouble()),
+             Air::Sounds::mutedForever);
+
+    // Once: unmuted afterwards, the next start does not turn it on again.
+    QVERIFY(store.setMutedUntil(0, key));
+    QVERIFY(!store.setMutedUntil(0, key));
+    Air::LocalStore next;
+    next.load(store.save(), now);
+    QCOMPARE(next.mutedUntil(key), qint64{0});
+    QVERIFY(!next.isMuted(key));
+    // The dossier's switch is a mute for good, or none.
+    QVERIFY(next.setMuted(true, key));
+    QCOMPARE(next.mutedUntil(key), Air::Sounds::mutedForever);
+    QVERIFY(next.setMuted(false, key));
+    QCOMPARE(next.mutedUntil(key), qint64{0});
+}
+
+void TestAirConversation::localStoreKeepsAMuteForATime()
+{
+    const QString key =
+        QStringLiteral("7F3A91C05D2E8B4416A9C3E07D5F2B8164E0A3C9D7B25F1E8A4C6D0B3F9E2A71");
+    const QDateTime now = QDateTime::currentDateTime();
+    const qint64 until = now.toSecsSinceEpoch() + 3600;
+    Air::LocalStore store;
+    store.load(QByteArray(), now);
+    QVERIFY(store.setMutedUntil(until, key));
+    QVERIFY(!store.setMutedUntil(until, key));
+    // Not for good: the paths that only know the switch do not see it.
+    QVERIFY(!store.isMuted(key));
+    const QByteArray saved = store.save();
+    QVERIFY2(!saved.contains(key.toUtf8()), "the stored form never names a contact");
+    const QJsonObject fields = QJsonDocument::fromJson(saved)
+                                   .object()
+                                   .value(QStringLiteral("contacts"))
+                                   .toObject()
+                                   .value(Air::LocalStore::hashedKey(key))
+                                   .toObject();
+    QCOMPARE(fields.value(QStringLiteral("muted")).toBool(true), false);
+    Air::LocalStore again;
+    again.load(saved, now);
+    QCOMPARE(again.mutedUntil(key), until);
+    // A time that ran out stays as it is: the clock of the moment reads it (Sounds::mutedAt).
+    Air::LocalStore later;
+    later.load(saved, now.addSecs(7200));
+    QCOMPARE(later.mutedUntil(key), until);
+    // A contact with nothing but its mute is kept; unmuted, it goes.
+    QVERIFY(again.setMutedUntil(-5, key));
+    QCOMPARE(again.mutedUntil(key), qint64{0});
+    QVERIFY(!again.save().contains(Air::LocalStore::hashedKey(key).toUtf8()));
+    // A time before 1970 is no mute, also for a contact kept for other marks.
+    Air::LocalStore marked;
+    marked.load(QByteArray(), now);
+    QVERIFY(marked.setVerified(now, key));
+    QVERIFY(!marked.setMutedUntil(-5, key));
+    QCOMPARE(marked.mutedUntil(key), qint64{0});
+    // Removing the contact takes its mute along.
+    QVERIFY(store.forget(key));
+    QCOMPARE(store.mutedUntil(key), qint64{0});
 }
 
 void TestAirConversation::localStoreDropsHoursOlderThanAWeek()

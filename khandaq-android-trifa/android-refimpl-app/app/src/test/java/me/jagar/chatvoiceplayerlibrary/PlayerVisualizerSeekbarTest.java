@@ -251,6 +251,122 @@ public class PlayerVisualizerSeekbarTest
         assertEquals(INSET + PATH * 0.3f, draw().knob()[0], 0.01f);
     }
 
+    // ---- inbox #82: the knob went back and forth after a seek ----
+
+    @Test
+    public void a_tick_behind_the_knob_of_a_note_that_plays_on_leaves_it_waiting_instead_of_going_back()
+    {
+        bar.showPlayback(2_000, LENGTH_MS, true, 1f);
+        ShadowSystemClock.advanceBy(Duration.ofMillis(400));
+        assertEquals(x(2_400), draw().knob()[0], 0.05f);
+
+        // The player is late (it started, or sought, or its audio comes out later): it says 2.15 s.
+        bar.showPlayback(2_150, LENGTH_MS, true, 1f);
+        assertEquals("the knob waits where it stands", x(2_400), draw().knob()[0], 0.05f);
+        assertEquals(2_400, bar.shownPlaybackMs());
+        ShadowSystemClock.advanceBy(Duration.ofMillis(200));
+        assertEquals("the note is at 2.35 s", x(2_400), draw().knob()[0], 0.05f);
+        ShadowSystemClock.advanceBy(Duration.ofMillis(150));
+        assertEquals("and goes on with the note once it is there", x(2_500), draw().knob()[0], 0.05f);
+        // TalkBack hears the player's place
+        assertEquals(2_150, bar.getProgress());
+
+        // at 2x the knob runs ahead twice as far, and waits as well
+        bar.showPlayback(4_000, LENGTH_MS, true, 2f);
+        ShadowSystemClock.advanceBy(Duration.ofMillis(400));
+        bar.showPlayback(3_300, LENGTH_MS, true, 2f);
+        assertEquals(x(4_800), draw().knob()[0], 0.05f);
+    }
+
+    @Test
+    public void a_note_that_goes_back_further_than_its_knob_runs_ahead_or_stops_shows_its_place()
+    {
+        bar.showPlayback(8_000, LENGTH_MS, true, 1f);
+        ShadowSystemClock.advanceBy(Duration.ofMillis(400));
+        // it played from the start again, or was put back from another row
+        bar.showPlayback(1_000, LENGTH_MS, true, 1f);
+        assertEquals(x(1_000), draw().knob()[0], 0.05f);
+
+        bar.showPlayback(5_000, LENGTH_MS, true, 1f);
+        ShadowSystemClock.advanceBy(Duration.ofMillis(400));
+        // paused there: the knob shows where the note waits to go on
+        bar.showPlayback(5_300, LENGTH_MS, false, 1f);
+        assertEquals(x(5_300), draw().knob()[0], 0.05f);
+        ShadowSystemClock.advanceBy(Duration.ofMillis(400));
+        assertEquals(x(5_300), draw().knob()[0], 0.05f);
+    }
+
+    @Test
+    public void right_after_the_knob_puts_a_note_that_plays_further_on_the_players_old_place_is_not_shown()
+    {
+        bar.showPlayback(2_000, LENGTH_MS, true, 1f);
+        final float to = INSET + PATH * 0.75f;
+        down(to);
+        up(to);
+        assertEquals("set 7500", last());
+
+        // The player still says where it was, as some phones do while it seeks.
+        bar.showPlayback(2_050, LENGTH_MS, true, 1f);
+        assertEquals("the knob stays where it was put", to, draw().knob()[0], 0.05f);
+        ShadowSystemClock.advanceBy(Duration.ofMillis(300));
+        bar.showPlayback(2_350, LENGTH_MS, true, 1f);
+        assertEquals(x(7_800), draw().knob()[0], 0.05f);
+        assertEquals(7_800, bar.shownPlaybackMs());
+        assertEquals(7_500, bar.getProgress());
+
+        // Then it says the new place: behind the knob, which waits for it.
+        ShadowSystemClock.advanceBy(Duration.ofMillis(100));
+        bar.showPlayback(7_550, LENGTH_MS, true, 1f);
+        assertEquals(x(7_900), draw().knob()[0], 0.05f);
+        ShadowSystemClock.advanceBy(Duration.ofMillis(450));
+        assertEquals(x(8_000), draw().knob()[0], 0.05f);
+        assertEquals(7_550, bar.getProgress());
+    }
+
+    @Test
+    public void right_after_the_knob_puts_a_note_that_plays_back_the_players_old_place_is_not_shown()
+    {
+        bar.showPlayback(8_000, LENGTH_MS, true, 1.5f);
+        final float to = INSET + PATH * 0.25f;
+        down(to);
+        up(to);
+        assertEquals("set 2500", last());
+
+        bar.showPlayback(8_100, LENGTH_MS, true, 1.5f);
+        assertEquals(to, draw().knob()[0], 0.05f);
+        ShadowSystemClock.advanceBy(Duration.ofMillis(200));
+        bar.showPlayback(2_500, LENGTH_MS, true, 1.5f);
+        // the place it was put: the knob, 300 ms on at 1.5x, waits for the note there
+        assertEquals(x(2_800), draw().knob()[0], 0.05f);
+    }
+
+    @Test
+    public void the_old_place_is_shown_once_the_note_stops_or_the_moment_is_over()
+    {
+        bar.showPlayback(2_000, LENGTH_MS, true, 1f);
+        final float to = INSET + PATH * 0.75f;
+        down(to);
+        up(to);
+        // it stopped (paused, or played to its end): the knob shows where it stands
+        bar.showPlayback(0, LENGTH_MS, false, 1f);
+        assertEquals(INSET, draw().knob()[0], 0.05f);
+
+        bar.showPlayback(2_000, LENGTH_MS, true, 1f);
+        down(to);
+        up(to);
+        ShadowSystemClock.advanceBy(Duration.ofMillis(VoiceKnob.SEEK_GUARD_MS + 1));
+        // the player is there after all, long after it was put elsewhere
+        bar.showPlayback(3_600, LENGTH_MS, true, 1f);
+        assertEquals(x(3_600), draw().knob()[0], 0.05f);
+
+        // a note put somewhere while it waited plays from wherever its player says
+        bar.showPlayback(1_000, LENGTH_MS, false, 1f);
+        down(to);
+        up(to);
+        bar.showPlayback(0, LENGTH_MS, true, 1f);
+        assertEquals(INSET, draw().knob()[0], 0.05f);
+    }
+
     @Test
     public void the_knob_shows_on_the_chat_of_either_theme()
     {
@@ -683,6 +799,12 @@ public class PlayerVisualizerSeekbarTest
         final Drawn drawn = new Drawn();
         bar.draw(drawn);
         return drawn;
+    }
+
+    /** Where the knob's centre stands for a place in the note. */
+    private static float x(final int positionMs)
+    {
+        return INSET + PATH * positionMs / LENGTH_MS;
     }
 
     private int positionUnder(final float x)

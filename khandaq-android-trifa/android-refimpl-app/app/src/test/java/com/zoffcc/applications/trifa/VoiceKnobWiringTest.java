@@ -74,6 +74,27 @@ public class VoiceKnobWiringTest
     }
 
     @Test
+    public void the_time_played_is_where_the_knob_stands_and_a_seek_brings_the_next_tick()
+    {
+        // inbox #82: the time goes neither back and forth nor to the player's old place, as the knob does not
+        for (final String[] player : BOTH)
+        {
+            final String code = flat(PLAYERS + player[0]);
+            final String ui = between(code, "private void applyPlaybackUi(", "private void applySpeedUi(");
+            final int show = ui.indexOf("seekbarV.showPlayback(pos, dur, playing, ");
+            final int shown = ui.indexOf("shownPos = seekbarV.shownPlaybackMs();");
+            assertTrue(player[0], (show >= 0) && (show < shown));
+            assertTrue(player[0], ui.contains("txtProcess.setText(playing && shownPos > 0 ? "
+                                              + "convertSecondsToHMmSs(shownPos / 1000) : convertSecondsToHMmSs(dur / 1000));"));
+        }
+        // and the ticks go on after a seek of a note that plays, the first as soon as the player is there
+        final String manager = flat(TRIFA + "ChatVoicePlaybackManager.java");
+        final String sought = between(manager, "mp.setOnSeekCompleteListener(", "mp.prepare();");
+        assertTrue(sought.contains("if ((player == mp) && isPlaying()) { startTicker(); }"));
+        assertTrue(sought.contains("notifyTickOnUi();"));
+    }
+
+    @Test
     public void only_a_note_that_is_here_is_moved_in()
     {
         for (final String[] player : BOTH)

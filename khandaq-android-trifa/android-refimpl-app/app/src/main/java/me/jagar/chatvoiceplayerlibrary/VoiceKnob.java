@@ -21,6 +21,10 @@ final class VoiceKnob
     static final long AHEAD_MS = 1000L;
     /** The part of the touch slop a finger moves sideways on the knob to take it, ahead of the list and the row. */
     static final float GRAB_SLOP_PART = 0.25f;
+    /** KHANDAQ (#82): how long after the knob put the note somewhere the player's old place is not shown. */
+    static final long SEEK_GUARD_MS = 1500L;
+    /** KHANDAQ (#82): how far a player's place may be off, its own lag and the seek's landing, and still be right. */
+    static final long SLACK_MS = 250L;
 
     private VoiceKnob()
     {
@@ -79,6 +83,42 @@ final class VoiceKnob
             at = Math.min(at, durationMs);
         }
         return Math.max(0L, at);
+    }
+
+    /**
+     * KHANDAQ (#82): whether the knob of a note that played and plays on waits where it stands, at shownMs, for a tick
+     * that says positionMs behind it. Moving on by itself between the ticks, the knob runs ahead of a player that is
+     * late: one that starts, or seeks, or has its audio come out later. The knob went back to each such tick and on
+     * again, back and forth; it now waits for the note to come up. A tick further behind than the knob can run ahead
+     * of it (trailMs) is the note going back, and the knob goes there, as it does for a note that stops.
+     */
+    static boolean waits(final long shownMs, final long positionMs, final boolean played, final boolean plays,
+                         final float speed)
+    {
+        return played && plays && (positionMs < shownMs) && ((shownMs - positionMs) <= trailMs(speed));
+    }
+
+    /** KHANDAQ (#82): how far the knob of a note that plays can run ahead of its player: AHEAD_MS at its speed. */
+    static long trailMs(final float speed)
+    {
+        return (long) (AHEAD_MS * Math.max(1f, speed)) + SLACK_MS;
+    }
+
+    /**
+     * KHANDAQ (#82): whether a tick of a note that played as the knob put it at targetMs, sinceMs ago, and that plays
+     * still, says the player's old place: one behind the target, or past where the note can be by now. A player says
+     * it for a moment while it seeks, on some phones, and the knob went back there and then on to the target. A tick
+     * of a note stopped or started meanwhile is not old, nor any tick after SEEK_GUARD_MS.
+     */
+    static boolean oldPlace(final long positionMs, final long targetMs, final long sinceMs, final float speed,
+                            final boolean playedThen, final boolean playsNow)
+    {
+        if (!playedThen || !playsNow || (sinceMs < 0) || (sinceMs > SEEK_GUARD_MS))
+        {
+            return false;
+        }
+        return (positionMs < (targetMs - SLACK_MS))
+               || (positionMs > (targetMs + (long) (sinceMs * Math.max(1f, speed)) + SLACK_MS));
     }
 
     /** Whether a touch at x lands on the knob standing at knobX, within half the target either way. */

@@ -110,6 +110,58 @@ public class VoiceKnobTest
         assertEquals(0L, VoiceKnob.playedAt(-300, 5_000, 5_000, 1f, LENGTH_MS, false));
     }
 
+    // ---- inbox #82 ----
+
+    @Test
+    public void the_knob_of_a_note_that_plays_on_waits_for_a_player_behind_it_by_what_it_can_run_ahead()
+    {
+        assertEquals(VoiceKnob.AHEAD_MS + VoiceKnob.SLACK_MS, VoiceKnob.trailMs(1f));
+        assertEquals(2 * VoiceKnob.AHEAD_MS + VoiceKnob.SLACK_MS, VoiceKnob.trailMs(2f));
+        // slower than 1x it still waits as long as at 1x
+        assertEquals(VoiceKnob.trailMs(1f), VoiceKnob.trailMs(0.5f));
+
+        assertTrue(VoiceKnob.waits(2_400, 2_150, true, true, 1f));
+        assertTrue(VoiceKnob.waits(2_400, 2_400 - VoiceKnob.trailMs(1f), true, true, 1f));
+        assertTrue(VoiceKnob.waits(4_800, 3_300, true, true, 2f));
+        // further behind: the note went back
+        assertFalse(VoiceKnob.waits(2_400, 2_399 - VoiceKnob.trailMs(1f), true, true, 1f));
+        assertFalse(VoiceKnob.waits(4_800, 3_300, true, true, 1f));
+        // at the knob or ahead of it, the knob goes there
+        assertFalse(VoiceKnob.waits(2_400, 2_400, true, true, 1f));
+        assertFalse(VoiceKnob.waits(2_400, 2_900, true, true, 1f));
+        // a note that stops shows where it stopped; one that starts, where it starts
+        assertFalse(VoiceKnob.waits(2_400, 2_150, true, false, 1f));
+        assertFalse(VoiceKnob.waits(2_400, 2_150, false, true, 1f));
+    }
+
+    @Test
+    public void right_after_a_seek_of_a_note_that_plays_the_players_old_place_is_told_from_the_new_one()
+    {
+        // put on from 2 s to 7.5 s: 2 s is old, 7.5 s and on by the time since is the note there
+        assertTrue(VoiceKnob.oldPlace(2_050, 7_500, 0, 1f, true, true));
+        assertFalse(VoiceKnob.oldPlace(7_500, 7_500, 0, 1f, true, true));
+        assertFalse(VoiceKnob.oldPlace(7_500 - VoiceKnob.SLACK_MS, 7_500, 0, 1f, true, true));
+        assertTrue(VoiceKnob.oldPlace(7_499 - VoiceKnob.SLACK_MS, 7_500, 0, 1f, true, true));
+        assertFalse(VoiceKnob.oldPlace(7_900, 7_500, 400, 1f, true, true));
+        assertFalse(VoiceKnob.oldPlace(8_300, 7_500, 400, 2f, true, true));
+        // put back from 8 s to 2.5 s: 8 s is old
+        assertTrue(VoiceKnob.oldPlace(8_100, 2_500, 100, 1.5f, true, true));
+        assertTrue(VoiceKnob.oldPlace(2_500 + 150 + VoiceKnob.SLACK_MS + 1, 2_500, 100, 1.5f, true, true));
+        assertFalse(VoiceKnob.oldPlace(2_500 + 150 + VoiceKnob.SLACK_MS, 2_500, 100, 1.5f, true, true));
+    }
+
+    @Test
+    public void no_place_is_old_for_a_note_that_stops_or_starts_nor_once_the_moment_is_over()
+    {
+        assertFalse(VoiceKnob.oldPlace(0, 7_500, 100, 1f, true, false));
+        assertFalse(VoiceKnob.oldPlace(0, 7_500, 100, 1f, false, true));
+        assertFalse(VoiceKnob.oldPlace(0, 7_500, 100, 1f, false, false));
+        assertTrue(VoiceKnob.oldPlace(3_600, 7_500, VoiceKnob.SEEK_GUARD_MS, 1f, true, true));
+        assertFalse(VoiceKnob.oldPlace(3_600, 7_500, VoiceKnob.SEEK_GUARD_MS + 1, 1f, true, true));
+        // a clock that went back says nothing of the seek
+        assertFalse(VoiceKnob.oldPlace(3_600, 7_500, -5, 1f, true, true));
+    }
+
     @Test
     public void a_touch_takes_the_knob_within_a_finger_of_it()
     {

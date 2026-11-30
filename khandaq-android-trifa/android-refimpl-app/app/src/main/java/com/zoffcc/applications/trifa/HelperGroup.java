@@ -5325,6 +5325,7 @@ public class HelperGroup
         }
         final String key = group_identifier.toLowerCase(Locale.ROOT);
         request_group_maintenance(); // KHANDAQ (power, task 10, P2)
+        TrifaToxService.outbox_gate.wake(); // KHANDAQ (power, task 10, P3): its waiting texts may go now
         ngc_member_count_cache_ts.remove(key);
         ngc_member_count_cache.remove(key);
         AirGroupDossierActivity.membersChanged(group_identifier);
@@ -11393,6 +11394,48 @@ public class HelperGroup
         TrifaToxService.wakeup_tox_thread();
         HelperGeneric.logI(TAG, "nudge_public_group_dht:id=" + group_identifier + " gn=" + group_num
                 + " peers=" + tox_group_peer_count(group_num) + " conn=" + tox_group_is_connected(group_num));
+    }
+
+    /**
+     * KHANDAQ (power, task 10, P3): whether the delivery watchdog has group work it can do: a text of ours waiting, or
+     * not confirmed yet, in a group where someone else is. Read with the watchdog's own queries
+     * (MessageDeliveryWatchdog); member changes wake the outbox gate, so a group alone now is looked at again then.
+     */
+    static boolean outbox_group_work_pending()
+    {
+        final java.util.HashSet<String> groups = new java.util.HashSet<>();
+        for (final GroupMessage gm : orma.selectFromGroupMessage().
+                directionEq(1).
+                message_id_toxEq(PENDING_GROUP_MESSAGE_ID_TOX).
+                orderBySent_timestampAsc().
+                limit(20).
+                toList())
+        {
+            groups.add(gm.group_identifier);
+        }
+        for (final GroupMessage gm : orma.selectFromGroupMessage().
+                directionEq(1).
+                TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value).
+                sync_confirmationsEq(0).
+                orderBySent_timestampAsc().
+                limit(40).
+                toList())
+        {
+            groups.add(gm.group_identifier);
+        }
+        for (final String group_identifier : groups)
+        {
+            if (group_identifier == null)
+            {
+                continue;
+            }
+            final long group_num = tox_group_by_groupid__wrapper(group_identifier);
+            if ((group_num >= 0) && (Math.max(0L, tox_group_peer_count(group_num)) > 1L))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     static void maintain_all_groups()

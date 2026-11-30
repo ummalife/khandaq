@@ -120,6 +120,124 @@ public class PowerWiringTest
         assertTrue(guard >= 0 && guard < row.indexOf("orma.selectFromGroupDB()"));
     }
 
+    // ------------------------------------------------------------------ P3: outbox passes only while one can act
+
+    @Test
+    public void every_write_of_message_and_group_message_and_of_raw_sql_bumps_the_count_after_it_is_made()
+    {
+        for (final String table : new String[]{"sorm/Message.java", "sorm/GroupMessage.java"})
+        {
+            final String sorm = code(table);
+            assertTrue(table, bare(body(sorm, "public long insert()"))
+                    .contains("insert_pstmt.executeUpdate();OrmaDatabase.message_writes.incrementAndGet();"));
+            assertTrue(table, bare(body(sorm, "public void execute()"))
+                    .contains("statement.executeUpdate();OrmaDatabase.message_writes.incrementAndGet();"));
+        }
+        final String raw = bare(body(code("sorm/OrmaDatabase.java"), "public static void run_multi_sql("));
+        assertTrue(raw.contains("statement.executeUpdate(query);group_db_writes.incrementAndGet();"
+                                + "message_writes.incrementAndGet();"));
+    }
+
+    @Test
+    public void every_outbox_pass_reads_only_when_the_gate_says_so_and_keeps_its_own_cadence()
+    {
+        final String service = code("trifa/TrifaToxService.java");
+        final String passes = bare(body(service, "private void send_or_resend_pending_messages()"));
+        assertTrue(passes.startsWith("finalbooleanpoll=outbox_gate.shouldPoll(System.currentTimeMillis(),"
+                                     + "outbox_sequence());"));
+        final String[][] stampAndPass = {
+                {"last_resend_pending_messages4_ms", "resend_push_for_v3_messages();"},
+                {"last_resend_pending_messages0_ms", "resend_old_messages(null);"},
+                {"last_resend_pending_messages1_ms", "resend_v3_messages(null);"},
+                {"last_resend_pending_messages2_ms", "resend_v2_messages(false);"},
+                {"last_resend_pending_messages3_ms", "resend_v2_messages(true);"},
+                {"last_resend_unsent_text_messages_ms", "resend_unsent_text_messages();"},
+                {"last_delivery_watchdog_ms", "MessageDeliveryWatchdog.tick();"}};
+        for (final String[] pair : stampAndPass)
+        {
+            assertTrue(pair[1], passes.contains(pair[0] + "=System.currentTimeMillis();if(poll){" + pair[1] + "}"));
+            assertEquals(pair[1], 1, count(passes, pair[1]));
+        }
+        final int check = passes.indexOf("if(poll&&outbox_gate.shouldCheck(System.currentTimeMillis(),"
+                                         + "outbox_sequence())){check_outbox();}");
+        assertTrue(check > passes.indexOf("MessageDeliveryWatchdog.tick();"));
+        // the contacts' online hours are another table and keep their own pace
+        assertTrue(passes.indexOf("AirContactMarks.tick();") > check);
+
+        final String files = bare(body(service, "private void start_queued_filetransfers()"));
+        assertTrue(files.contains("finalbooleanpoll=outbox_gate.shouldPoll(System.currentTimeMillis(),"
+                                  + "outbox_sequence());"));
+        assertTrue(files.contains("pending_ft=!poll?null:orma.selectFromMessage()."));
+        assertTrue(files.contains("m_v1=!poll?null:orma.selectFromMessage()."));
+        assertEquals(2, count(files, "orma.selectFromMessage()"));
+        // group files that wait for a member are in memory, not in a table: not gated
+        assertTrue(files.contains("NgcGroupFileTransfer.resumeWaitingSends();"));
+    }
+
+    @Test
+    public void the_check_reads_a_superset_of_what_every_text_pass_reads()
+    {
+        final String service = code("trifa/TrifaToxService.java");
+        final String check = bare(body(service, "private static void check_outbox()"));
+        assertTrue(check.indexOf("finallongbefore=outbox_sequence();") < check.indexOf("orma.selectFromMessage()"));
+        assertTrue(check.contains("orma.selectFromMessage().directionEq(1).TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT"
+                                  + ".value).readEq(false).toList()"));
+        assertTrue(check.contains("OutboxPollGate.judge(now,PREF__use_push_service,PUSH_WAKE_BACKOFF_MS,texts,files,"
+                                  + "HelperGroup.outbox_group_work_pending());"));
+        assertTrue(check.contains("outbox_gate.checked(now,before,outbox_sequence(),verdict);"));
+        assertTrue(check.contains("outbox_gate.checkFailed();"));
+        // every text pass reads only outgoing texts not read yet, so the check's rows hold all of theirs
+        for (final String pass : new String[]{"static void resend_push_for_v3_messages()",
+                                              "static void resend_v3_messages(final String friend_pubkey)",
+                                              "static void resend_old_messages(final String friend_pubkey)",
+                                              "static void resend_v2_messages(boolean at_relay)",
+                                              "static void resend_unsent_text_messages()"})
+        {
+            final String body = bare(body(service, pass));
+            int at = body.indexOf("orma.selectFromMessage()");
+            assertTrue(pass, at >= 0);
+            for (; at >= 0; at = body.indexOf("orma.selectFromMessage()", at + 1))
+            {
+                final String query = body.substring(at, body.indexOf("toList()", at));
+                if (query.contains("idEq(m_unsent.id)"))
+                {
+                    continue; // the tray's re-read of a row already found
+                }
+                assertTrue(pass, query.contains("directionEq(1)"));
+                assertTrue(pass, query.contains("readEq(false)"));
+                assertTrue(pass, query.contains("TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value)"));
+            }
+        }
+        final String watchdog = bare(code("trifa/MessageDeliveryWatchdog.java"));
+        assertTrue(watchdog.contains("orma.selectFromMessage().directionEq(1).TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT"
+                                     + ".value).readEq(false)."));
+    }
+
+    @Test
+    public void group_work_is_read_as_the_watchdog_reads_it()
+    {
+        final String group = bare(body(code("trifa/HelperGroup.java"), "static boolean outbox_group_work_pending()"));
+        final String watchdog = bare(code("trifa/MessageDeliveryWatchdog.java"));
+        final String waiting = "orma.selectFromGroupMessage().directionEq(1).message_id_toxEq(";
+        assertTrue(group.contains(waiting + "PENDING_GROUP_MESSAGE_ID_TOX).orderBySent_timestampAsc().limit(20)"));
+        assertTrue(watchdog.contains(waiting + "HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX).orderBySent_timestampAsc()"
+                                     + ".limit(20)"));
+        assertTrue(group.contains("orma.selectFromGroupMessage().directionEq(1).TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT"
+                                  + ".value).sync_confirmationsEq(0).orderBySent_timestampAsc().limit(40)"));
+        assertTrue(watchdog.contains("orma.selectFromGroupMessage().directionEq(1).TRIFA_MESSAGE_TYPEEq("
+                                     + "TRIFA_MSG_TYPE_TEXT.value).sync_confirmationsEq(0)."));
+        assertTrue(group.contains("if((group_num>=0)&&(Math.max(0L,tox_group_peer_count(group_num))>1L)){returntrue;}"));
+    }
+
+    @Test
+    public void a_friend_coming_or_going_and_a_member_coming_or_going_wake_the_gate()
+    {
+        assertTrue(bare(body(code("trifa/ConnectionHealthMonitor.java"), "static void onFriendConnectionChanged("))
+                           .startsWith("TrifaToxService.outbox_gate.wake();"));
+        assertTrue(bare(body(code("trifa/HelperGroup.java"), "static void on_group_members_changed("))
+                           .contains("TrifaToxService.outbox_gate.wake();"));
+    }
+
     // ------------------------------------------------------------------ helpers
 
     /** The constants the source states, read from the source: HelperGroup itself needs toxcore to load. */

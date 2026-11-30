@@ -470,6 +470,7 @@ public class Message
 
             final long t3 = System.currentTimeMillis();
             insert_pstmt.executeUpdate();
+            OrmaDatabase.message_writes.incrementAndGet(); // KHANDAQ (power, task 10): see OrmaDatabase
             final long t4 = System.currentTimeMillis();
             if (ORMA_LONG_RUNNING_TRACE)
             {
@@ -537,6 +538,7 @@ public class Message
                 return;
             }
             statement.executeUpdate();
+            OrmaDatabase.message_writes.incrementAndGet(); // KHANDAQ (power, task 10): see OrmaDatabase
             try
             {
                 statement.close();

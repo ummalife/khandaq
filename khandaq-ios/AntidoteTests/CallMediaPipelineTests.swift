@@ -566,3 +566,118 @@ class CallAudioPlayoutTests: XCTestCase {
         XCTAssertTrue(report?.contains("shed 0 (not quiet 0), inserted 0, underruns 0") ?? false, report ?? "")
     }
 }
+
+/**
+ KHANDAQ (calls, 30.11): the VoiceProcessingIO unit ran at the session rate (44.1 kHz on some hardware, 16 or 8 kHz on
+ a Bluetooth headset) and the call resampled to and from it with straight-line interpolation, each 20 ms frame on its
+ own, no filter: what lay above the new Nyquist frequency folded back over the voice, and every frame left a seam. The
+ unit now runs at 48 kHz and iOS converts to the route; a stream at another rate goes through AVAudioConverter.
+ */
+class CallAudioClientFormatTests: XCTestCase {
+    private func choose(session: Double, refusing refused: Set<Double>) -> (rate: Double, tried: [Double]) {
+        var tried: [Double] = []
+        let rate = OCTVoiceUnitIO.clientRate(forSessionRate: session) { rate in
+            tried.append(rate)
+            return refused.contains(rate) ? -50 : noErr
+        }
+        return (rate, tried)
+    }
+
+    func testTheUnitRunsAt48kHzWhateverTheRoute() {
+        for session in [48000.0, 44100, 24000, 16000, 8000] {
+            let chosen = choose(session: session, refusing: [])
+            XCTAssertEqual(chosen.rate, 48000, "session at \(session) Hz")
+            XCTAssertEqual(chosen.tried, [48000], "session at \(session) Hz")
+        }
+    }
+
+    func testARefused48kHzFallsBackToASessionRateToxavTakes() {
+        let chosen = choose(session: 16000, refusing: [48000])
+        XCTAssertEqual(chosen.rate, 16000)
+        XCTAssertEqual(chosen.tried, [48000, 16000])
+    }
+
+    func testARefused48kHzWithA44kHzSessionLeavesTheUnitOff() {
+        let chosen = choose(session: 44100, refusing: [48000])
+        XCTAssertEqual(chosen.rate, 0, "toxav does not take 44.1 kHz: the call goes to the AudioQueue engine")
+        XCTAssertEqual(chosen.tried, [48000])
+    }
+}
+
+class CallAudioRateConverterTests: XCTestCase {
+    private func tone(_ frequency: Double, rate: Double, from start: Int, count: Int, amplitude: Double = 16000) -> [Int16] {
+        return (0..<count).map { Int16((amplitude * sin(2 * Double.pi * frequency * Double(start + $0) / rate)).rounded()) }
+    }
+
+    /// Streams `seconds` of a tone through a converter in 20 ms frames.
+    private func stream(_ frequency: Double, from inputRate: Double, to outputRate: Double, seconds: Double = 1) -> [Int16] {
+        guard let converter = OCTCallAudioRateConverter(inputRate: inputRate, outputRate: outputRate) else {
+            XCTFail("no converter for \(inputRate) -> \(outputRate)")
+            return []
+        }
+        let chunk = Int(inputRate / 50)
+        let capacity = Int(converter.outputCapacity(forFrames: Int32(chunk)))
+        var output = [Int16](repeating: 0, count: capacity)
+        var result: [Int16] = []
+        for k in 0..<Int(seconds * 50) {
+            let input = tone(frequency, rate: inputRate, from: k * chunk, count: chunk)
+            let written = input.withUnsafeBufferPointer { inBuffer in
+                output.withUnsafeMutableBufferPointer { outBuffer in
+                    converter.convert(inBuffer.baseAddress!, frames: Int32(chunk), into: outBuffer.baseAddress!,
+                                      capacity: Int32(capacity))
+                }
+            }
+            result.append(contentsOf: output[0..<Int(written)])
+        }
+        return result
+    }
+
+    private func rms(_ samples: ArraySlice<Int16>) -> Double {
+        let sum = samples.reduce(0.0) { $0 + Double($1) * Double($1) }
+        return (sum / Double(max(samples.count, 1))).squareRoot()
+    }
+
+    func testAToneAboveTheNewNyquistFrequencyDoesNotFoldBack() {
+        // 12 kHz at 48 kHz, to 16 kHz (a Bluetooth headset's rate): nothing of it belongs in the output.
+        let output = stream(12000, from: 48000, to: 16000)
+        let level = 20 * log10(max(rms(output[1600...]), 1e-3) / (16000 / 2.0.squareRoot()))
+        XCTAssertLessThan(level, -60, "the linear resampler left it at 0 dB, as a 4 kHz tone")
+    }
+
+    func testAToneInTheVoiceBandPassesWholeAndWithoutSeams() {
+        let output = stream(1000, from: 16000, to: 48000)
+        XCTAssertGreaterThanOrEqual(output.count, 47000, "a second in, about a second out")
+        XCTAssertLessThanOrEqual(output.count, 48000)
+
+        let level = 20 * log10(rms(output[4800...]) / (16000 / 2.0.squareRoot()))
+        XCTAssertEqual(level, 0, accuracy: 0.5)
+
+        // A 1 kHz tone at 16000 steps at most 16000 * 2 pi 1000 / 48000 = 2094 between samples at 48 kHz; a seam at the
+        // frame boundary (the linear resampler held the last sample of each frame) steps more.
+        var largestStep = 0
+        for i in 4801..<output.count {
+            largestStep = max(largestStep, abs(Int(output[i]) - Int(output[i - 1])))
+        }
+        XCTAssertLessThanOrEqual(largestStep, 2200)
+    }
+
+    func testAStreamAt16kHzReachesThe48kHzUnitConverted() {
+        let io = OCTVoiceUnitIO()
+        for k in 0..<10 {
+            let frame = tone(1000, rate: 16000, from: k * 320, count: 320)
+            frame.withUnsafeBufferPointer { buffer in
+                io.provideIncomingPCM(buffer.baseAddress!, sampleCount: 320, channels: 1, sampleRate: 16000)
+            }
+        }
+        // 200 ms at 16 kHz is 9600 samples at 48 kHz; the converter's filter holds back a few milliseconds.
+        XCTAssertEqual(io.playout.depthMs, 200, accuracy: 6, "the frames were queued at the unit's rate")
+
+        var output = [Int16](repeating: 0, count: 9000)
+        _ = output.withUnsafeMutableBufferPointer { io.playout.render(into: $0.baseAddress!, frames: 9000) }
+        var largestStep = 0
+        for i in 1000..<9000 {
+            largestStep = max(largestStep, abs(Int(output[i]) - Int(output[i - 1])))
+        }
+        XCTAssertLessThanOrEqual(largestStep, 2200, "a 1 kHz tone, played at 48 kHz, without seams")
+    }
+}

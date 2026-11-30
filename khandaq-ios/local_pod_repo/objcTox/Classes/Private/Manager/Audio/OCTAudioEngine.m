@@ -6,6 +6,7 @@
 #import "OCTToxAV+Private.h"
 #import "OCTAudioQueue.h"
 #import "OCTCallAudioPlayout.h"
+#import "OCTCallAudioRateConverter.h"
 #import "OCTCallAudioSender.h"
 #import "OCTCallMediaStats.h"
 #import "OCTLogging.h"
@@ -22,37 +23,27 @@
 // to YES (Settings → Advanced) to force the legacy engine.
 NSString *const kOCTCallAudioVPIODisabledKey = @"KhandaqCallAudioVPIODisabled";
 
-// toxav accepts only 8/12/16/24/48 kHz; the VPIO unit runs at the session rate (usually 48 kHz,
-// but e.g. 44.1 kHz hardware or 16 kHz Bluetooth HFP happen) — resample mic chunks to 48 kHz
-// whenever the unit rate is not toxav-legal.
+// toxav accepts only 8/12/16/24/48 kHz.
 static BOOL OCTIsToxLegalRate(double rate)
 {
     return (rate == 8000.0) || (rate == 12000.0) || (rate == 16000.0) || (rate == 24000.0) || (rate == 48000.0);
 }
 
-// Plain linear interpolation; quality is fine for voice and it has no state/latency.
-static int32_t OCTLinearResampleMono(const SInt16 *src, int32_t srcFrames, double srcRate,
-                                     SInt16 *dst, int32_t dstCapacity, double dstRate)
-{
-    if ((srcFrames <= 0) || (srcRate <= 0) || (dstRate <= 0)) {
-        return 0;
-    }
-    int32_t dstFrames = (int32_t)((double)srcFrames * dstRate / srcRate);
-    if (dstFrames > dstCapacity) {
-        dstFrames = dstCapacity;
-    }
-    for (int32_t i = 0; i < dstFrames; i++) {
-        double srcPos = (double)i * srcRate / dstRate;
-        int32_t idx = (int32_t)srcPos;
-        double frac = srcPos - idx;
-        SInt16 a = src[(idx < srcFrames) ? idx : (srcFrames - 1)];
-        SInt16 b = src[(idx + 1 < srcFrames) ? (idx + 1) : (srcFrames - 1)];
-        dst[i] = (SInt16)((1.0 - frac) * a + frac * b);
-    }
-    return dstFrames;
-}
+// KHANDAQ (calls, 30.11): the client format of the unit, whatever the route. VoiceProcessingIO converts it to and from
+// the hardware rate (44.1 kHz, Bluetooth HFP at 16 or 8 kHz) with its own filters. The unit used to run at the
+// session rate, and the call resampled to and from it itself, with straight-line interpolation and no filter: on a
+// Bluetooth headset a full-band stream folded back over the voice.
+static const double kOCTVoiceClientRate = 48000.0;
 
 @interface OCTVoiceUnitIO : NSObject
+
+// KHANDAQ (calls, 30.11): the client rate for the unit: 48 kHz first, then the session rate, only when toxav takes it as
+// it is. `trySet` sets the client format at a rate and says whether the unit took it. 0 when it took none: the unit
+// does not start and the call falls back to the AudioQueue engine.
++ (double)clientRateForSessionRate:(double)sessionRate tryingEach:(OSStatus (^)(double rate))trySet;
+
+// What is queued for the speaker (for the tests).
+@property (nonatomic, strong, readonly) OCTCallAudioPlayout *playout;
 
 // KHANDAQ (calls, 30.11): hands one 20 ms chunk of the microphone to toxav. Called on the queue of the
 // OCTCallAudioSender, never on the audio IO thread, at a toxav-legal rate.
@@ -77,6 +68,7 @@ static int32_t OCTLinearResampleMono(const SInt16 *src, int32_t srcFrames, doubl
     BOOL _unitCreated;
     SInt16 *_renderScratch;           // input-callback pull target
     int32_t _renderScratchFrames;
+    OCTCallAudioRateConverter *_incomingConverter;  // toxav's thread only: a stream at another rate than the unit's
 }
 
 @synthesize running = _running;
@@ -90,7 +82,8 @@ static const int32_t kOCTVoiceScratchFrames = 8192;
         return nil;
     }
     // One for the life of the unit IO: the producer (toxav's thread) holds no lock to read it. startUnit resets it.
-    _playout = [[OCTCallAudioPlayout alloc] initWithSampleRate:kDefaultSampleRate stats:[OCTCallMediaStats sharedStats]];
+    _unitRate = kOCTVoiceClientRate;  // until begin: the rate the unit is asked to run at
+    _playout = [[OCTCallAudioPlayout alloc] initWithSampleRate:_unitRate stats:[OCTCallMediaStats sharedStats]];
     _renderScratchFrames = kOCTVoiceScratchFrames;
     _renderScratch = malloc(sizeof(SInt16) * kOCTVoiceScratchFrames);
     return self;
@@ -215,43 +208,55 @@ static OSStatus OCTVoiceInputAvailable(void *inRefCon,
         return [self failBegin:error status:status stage:@"enable-output"];
     }
 
-    _unitRate = [AVAudioSession sharedInstance].sampleRate;
-    if (_unitRate <= 0) {
-        _unitRate = kDefaultSampleRate;
+    // Client format on both app-facing scopes; the unit converts to/from the hardware format.
+    double sessionRate = [AVAudioSession sharedInstance].sampleRate;
+    AudioUnit unit = _unit;
+    __block OSStatus formatStatus = noErr;
+    __block NSString *formatStage = @"format";
+    double clientRate = [OCTVoiceUnitIO clientRateForSessionRate:sessionRate tryingEach:^OSStatus (double rate) {
+        AudioStreamBasicDescription fmt;
+        memset(&fmt, 0, sizeof(fmt));
+        fmt.mSampleRate = rate;
+        fmt.mFormatID = kAudioFormatLinearPCM;
+        fmt.mFormatFlags = kLinearPCMFormatFlagIsSignedInteger | kLinearPCMFormatFlagIsPacked;
+        fmt.mChannelsPerFrame = 1;
+        fmt.mBytesPerFrame = sizeof(SInt16);
+        fmt.mBitsPerChannel = 8 * sizeof(SInt16);
+        fmt.mFramesPerPacket = 1;
+        fmt.mBytesPerPacket = sizeof(SInt16);
+
+        formatStage = @"format-input";
+        formatStatus = AudioUnitSetProperty(unit, kAudioUnitProperty_StreamFormat,
+                                            kAudioUnitScope_Output, 1, &fmt, sizeof(fmt));
+        if (formatStatus == noErr) {
+            formatStage = @"format-output";
+            formatStatus = AudioUnitSetProperty(unit, kAudioUnitProperty_StreamFormat,
+                                                kAudioUnitScope_Input, 0, &fmt, sizeof(fmt));
+        }
+        if (formatStatus != noErr) {
+            OCTLogWarn(@"VPIO refused a %.0f Hz client format at %@: %d", rate, formatStage, (int)formatStatus);
+        }
+        return formatStatus;
+    }];
+    if (clientRate <= 0) {
+        return [self failBegin:error status:((formatStatus != noErr) ? formatStatus : -1) stage:formatStage];
     }
+    _unitRate = clientRate;
 
     // KHANDAQ (calls, 30.11): what was queued for the speaker an interruption ago is not played now, and the new unit
     // may run at another rate.
     [_playout resetWithSampleRate:_unitRate];
 
-    // A new unit gets a new sender: what the old one still held (an interruption ago) is not sent.
+    // A new unit gets a new sender: what the old one still held (an interruption ago) is not sent. The unit's rate is
+    // one toxav takes, so the chunks go as they are.
+    OCTCallAudioSendBlock send = self.sendDataBlock ?: ^OCTCallMediaSendResult (const SInt16 *pcm, int32_t frames,
+                                                                                double rate) {
+        return OCTCallMediaSendResultSkipped;
+    };
     [_sender stop];
     _sender = [[OCTCallAudioSender alloc] initWithSampleRate:_unitRate
                                                        stats:[OCTCallMediaStats sharedStats]
-                                                   sendBlock:[OCTVoiceUnitIO legalRateSendBlock:self.sendDataBlock]];
-
-    AudioStreamBasicDescription fmt;
-    memset(&fmt, 0, sizeof(fmt));
-    fmt.mSampleRate = _unitRate;
-    fmt.mFormatID = kAudioFormatLinearPCM;
-    fmt.mFormatFlags = kLinearPCMFormatFlagIsSignedInteger | kLinearPCMFormatFlagIsPacked;
-    fmt.mChannelsPerFrame = 1;
-    fmt.mBytesPerFrame = sizeof(SInt16);
-    fmt.mBitsPerChannel = 8 * sizeof(SInt16);
-    fmt.mFramesPerPacket = 1;
-    fmt.mBytesPerPacket = sizeof(SInt16);
-
-    // Client format on both app-facing scopes; the unit converts to/from the hardware format.
-    status = AudioUnitSetProperty(_unit, kAudioUnitProperty_StreamFormat,
-                                  kAudioUnitScope_Output, 1, &fmt, sizeof(fmt));
-    if (status != noErr) {
-        return [self failBegin:error status:status stage:@"format-input"];
-    }
-    status = AudioUnitSetProperty(_unit, kAudioUnitProperty_StreamFormat,
-                                  kAudioUnitScope_Input, 0, &fmt, sizeof(fmt));
-    if (status != noErr) {
-        return [self failBegin:error status:status stage:@"format-output"];
-    }
+                                                   sendBlock:send];
 
     AURenderCallbackStruct renderCallback;
     renderCallback.inputProc = OCTVoiceRenderOutput;
@@ -287,7 +292,7 @@ static OSStatus OCTVoiceInputAvailable(void *inRefCon,
         return [self failBegin:error status:status stage:@"start"];
     }
 
-    OCTLogInfo(@"VPIO call audio started (unit rate %.0f Hz)", _unitRate);
+    OCTLogInfo(@"VPIO call audio started (client format %.0f Hz, session %.0f Hz)", _unitRate, sessionRate);
     _running = YES;
     return YES;
 }
@@ -319,29 +324,20 @@ static OSStatus OCTVoiceInputAvailable(void *inRefCon,
     _running = NO;
 }
 
-// The send of the sender's chunks: as they are at a toxav-legal rate, else resampled to 48 kHz (the unit runs at the
-// session rate, which may be 44.1 kHz). On the sender's queue.
-+ (OCTCallAudioSendBlock)legalRateSendBlock:(OCTCallAudioSendBlock)send
+- (OCTCallAudioPlayout *)playout
 {
-    return ^OCTCallMediaSendResult (const SInt16 *pcm, int32_t frames, double rate) {
-        if (! send) {
-            return OCTCallMediaSendResultSkipped;
-        }
-        if (OCTIsToxLegalRate(rate)) {
-            return send(pcm, frames, rate);
-        }
-        SInt16 resampled[960];
-        int32_t out = OCTLinearResampleMono(pcm, frames, rate, resampled, 960, 48000.0);
-        if (out <= 0) {
-            return OCTCallMediaSendResultSkipped;
-        }
-        // Rounded resample output — pad to the exact 20ms frame toxav expects.
-        while (out < 960) {
-            resampled[out] = resampled[out - 1];
-            out++;
-        }
-        return send(resampled, 960, 48000.0);
-    };
+    return _playout;
+}
+
++ (double)clientRateForSessionRate:(double)sessionRate tryingEach:(OSStatus (^)(double rate))trySet
+{
+    if (trySet(kOCTVoiceClientRate) == noErr) {
+        return kOCTVoiceClientRate;
+    }
+    if ((sessionRate != kOCTVoiceClientRate) && OCTIsToxLegalRate(sessionRate) && (trySet(sessionRate) == noErr)) {
+        return sessionRate;
+    }
+    return 0;
 }
 
 // Tears down the AudioUnit but keeps the object + ring buffers alive (used by stop and restartUnit).
@@ -417,15 +413,31 @@ static OSStatus OCTVoiceInputAvailable(void *inRefCon,
     }
 
     NSTimeInterval now = [NSProcessInfo processInfo].systemUptime;
-    if ((double)sampleRate == _unitRate) {
+    const double unitRate = _unitRate;
+    if ((double)sampleRate == unitRate) {
         [_playout enqueuePCM:mono frames:frames at:now];
+        return;
     }
-    else {
-        SInt16 resampled[kMaxIncomingFrames];
-        int32_t out = OCTLinearResampleMono(mono, frames, (double)sampleRate,
-                                            resampled, kMaxIncomingFrames, _unitRate);
+
+    // KHANDAQ (calls, 30.11): a stream at another rate than the unit's (the other side sends 16 or 24 kHz, or the unit
+    // took the session rate) goes through AVAudioConverter, kept from frame to frame so its filter runs on across them.
+    OCTCallAudioRateConverter *converter = _incomingConverter;
+    if ((converter == nil) || (converter.inputRate != (double)sampleRate) || (converter.outputRate != unitRate)) {
+        converter = [[OCTCallAudioRateConverter alloc] initWithInputRate:(double)sampleRate outputRate:unitRate];
+        _incomingConverter = converter;
+        if (converter == nil) {
+            return;
+        }
+    }
+    // In pieces whose output fits `converted` (outputCapacityForFrames keeps 256 samples of room for the filter):
+    // nothing is cut off, whatever the two rates.
+    SInt16 converted[kMaxIncomingFrames];
+    const int32_t piece = MAX(1, (int32_t)floor((double)(kMaxIncomingFrames - 256) * (double)sampleRate / unitRate) - 1);
+    for (int32_t offset = 0; offset < frames; offset += piece) {
+        const int32_t take = MIN(piece, frames - offset);
+        int32_t out = [converter convert:mono + offset frames:take into:converted capacity:kMaxIncomingFrames];
         if (out > 0) {
-            [_playout enqueuePCM:resampled frames:out at:now];
+            [_playout enqueuePCM:converted frames:out at:now];
         }
     }
 }

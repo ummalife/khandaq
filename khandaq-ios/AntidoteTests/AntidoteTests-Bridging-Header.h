@@ -700,6 +700,30 @@ typedef OCTCallMediaSendResult (^OCTCallAudioSendBlock)(const SInt16 *_Nonnull p
 - (void)resetWithSampleRate:(double)sampleRate NS_SWIFT_NAME(reset(sampleRate:));
 @end
 
+// KHANDAQ (calls, 30.11): the client rate of the VoiceProcessingIO unit and its resampling of a stream at another rate
+// (OCTAudioEngine.m, OCTCallAudioRateConverter.h), declared here so the tests can run them without starting a unit.
+// objcTox is unchanged by these declarations.
+@interface OCTVoiceUnitIO : NSObject
+@property (nonatomic, strong, readonly, nonnull) OCTCallAudioPlayout *playout;
++ (double)clientRateForSessionRate:(double)sessionRate tryingEach:(OSStatus (^_Nonnull)(double rate))trySet
+    NS_SWIFT_NAME(clientRate(forSessionRate:tryingEach:));
+- (void)provideIncomingPCM:(const SInt16 *_Nonnull)pcm
+               sampleCount:(OCTToxAVSampleCount)sampleCount
+                  channels:(OCTToxAVChannels)channels
+                sampleRate:(OCTToxAVSampleRate)sampleRate;
+@end
+
+@interface OCTCallAudioRateConverter : NSObject
+@property (nonatomic, assign, readonly) double inputRate;
+@property (nonatomic, assign, readonly) double outputRate;
+- (nullable instancetype)initWithInputRate:(double)inputRate outputRate:(double)outputRate;
+- (int32_t)outputCapacityForFrames:(int32_t)frames;
+- (int32_t)convert:(const SInt16 *_Nonnull)input
+            frames:(int32_t)frames
+              into:(SInt16 *_Nonnull)output
+          capacity:(int32_t)capacity NS_SWIFT_NAME(convert(_:frames:into:capacity:));
+@end
+
 // KHANDAQ (RU wave 1): the bootstrap planner of docs/NETWORK.md and the nodes it takes, declared here so the tests can
 // run its passes on a clock of their own. Its arrays are untyped, as those of the pending leaves above: the tests read
 // their objects by key. objcTox is unchanged by these declarations.

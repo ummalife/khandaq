@@ -199,6 +199,10 @@ typedef struct VCSession_s {
     uint8_t show_own_video;
     uint64_t last_decoded_frame_ts;
     uint64_t last_encoded_frame_ts;
+    /* KHANDAQ (C2, VP8 rate control): pts of the last frame given to the VP8 encoder and the mean frame
+     * duration, both in its timebase (0.1 ms) */
+    int64_t vpx_last_pts;
+    uint32_t vpx_frame_duration;
     uint8_t  flag_end_video_fragment;
     int32_t  last_seen_fragment_num;
     int32_t  last_seen_fragment_seqnum;

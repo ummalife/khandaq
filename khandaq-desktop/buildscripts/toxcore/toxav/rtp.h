@@ -57,7 +57,17 @@ enum {
 #define VIDEO_FRAGMENT_NUM_NO_FRAG (-1)
 
 
+/* KHANDAQ (C2, VP8 rate control): the speed setting of the VP8 encoder (cpu-used; higher is faster and
+ * worse). At 16 the encoder sends 744 kbit/s for 600 at 640x480, its quantizer at the maximum; at 8 it
+ * meets the bitrate for about 1.7 times the encoding time. The desktop takes 8; Android keeps 16 until the
+ * CPU and heat of phones are measured. -DVP8E_SET_CPUUSED_VALUE=N sets it per build. */
+#ifndef VP8E_SET_CPUUSED_VALUE
+#ifdef HW_CODEC_CONFIG_TRIFA
 #define VP8E_SET_CPUUSED_VALUE (16)
+#else
+#define VP8E_SET_CPUUSED_VALUE (8)
+#endif
+#endif
 /*
 Codec control function to set encoder internal speed settings.
 Changes in this value influences, among others, the encoder's selection of motion estimation methods.

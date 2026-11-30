@@ -16122,7 +16122,17 @@ enum {
 #define VIDEO_FRAGMENT_NUM_NO_FRAG (-1)
 
 
+/* KHANDAQ (C2, VP8 rate control): the speed setting of the VP8 encoder (cpu-used; higher is faster and
+ * worse). At 16 the encoder sends 744 kbit/s for 600 at 640x480, its quantizer at the maximum; at 8 it
+ * meets the bitrate for about 1.7 times the encoding time. The desktop takes 8; Android keeps 16 until the
+ * CPU and heat of phones are measured. -DVP8E_SET_CPUUSED_VALUE=N sets it per build. */
+#ifndef VP8E_SET_CPUUSED_VALUE
+#ifdef HW_CODEC_CONFIG_TRIFA
 #define VP8E_SET_CPUUSED_VALUE (16)
+#else
+#define VP8E_SET_CPUUSED_VALUE (8)
+#endif
+#endif
 /*
 Codec control function to set encoder internal speed settings.
 Changes in this value influences, among others, the encoder's selection of motion estimation methods.
@@ -17773,6 +17783,10 @@ typedef struct VCSession_s {
     uint8_t show_own_video;
     uint64_t last_decoded_frame_ts;
     uint64_t last_encoded_frame_ts;
+    /* KHANDAQ (C2, VP8 rate control): pts of the last frame given to the VP8 encoder and the mean frame
+     * duration, both in its timebase (0.1 ms) */
+    int64_t vpx_last_pts;
+    uint32_t vpx_frame_duration;
     uint8_t  flag_end_video_fragment;
     int32_t  last_seen_fragment_num;
     int32_t  last_seen_fragment_seqnum;
@@ -85882,20 +85896,38 @@ uint32_t encode_frame_vpx(ToxAV *av, uint32_t friend_number, uint16_t width, uin
     memcpy(img.planes[VPX_PLANE_U], u, (width / 2) * (height / 2));
     memcpy(img.planes[VPX_PLANE_V], v, (width / 2) * (height / 2));
 
-#if 0
-    uint32_t duration = (ms_to_last_frame * 10) + 1;
+    /* KHANDAQ (C2, VP8 rate control): the encoder counts time in its timebase, 1/10000 s (g_timebase). It
+     * was given the record time in milliseconds and 41 ms for every frame, so its rate control saw a
+     * tenth of the time pass and kept the quantizer at its maximum. The record time now goes in timebase
+     * units, each frame lasts the mean time between frames (over about 8 frames, 41 ms for the first,
+     * a gap counting 1 s at most), and the pts only goes forward. send_frames_vpx turns it back into
+     * milliseconds. */
+    VCSession *const vc = call->video;
+    int64_t pts = (int64_t)(*video_frame_record_timestamp) * 10;
 
-    if (duration > 10000) {
-        duration = 10000;
+    if (vc->vpx_frame_duration == 0) {
+        vc->vpx_frame_duration = 41 * 10;
+    } else {
+        if (pts <= vc->vpx_last_pts) {
+            pts = vc->vpx_last_pts + 1;
+        }
+
+        int64_t since_last = pts - vc->vpx_last_pts;
+
+        if (since_last > 10000) {
+            since_last = 10000;
+        }
+
+        vc->vpx_frame_duration = (uint32_t)((7 * (int64_t)vc->vpx_frame_duration + since_last) / 8);
+
+        if (vc->vpx_frame_duration == 0) {
+            vc->vpx_frame_duration = 1;
+        }
     }
 
-#else
-    // set to hardcoded 24fps (this is only for vpx internal calculations!!)
-    uint32_t duration = (41 * 10); // HINT: 24fps ~= 41ms
-#endif
+    vc->vpx_last_pts = pts;
 
-    vpx_codec_err_t vrc = vpx_codec_encode(call->video->encoder, &img,
-                                           (int64_t) * video_frame_record_timestamp, duration,
+    vpx_codec_err_t vrc = vpx_codec_encode(vc->encoder, &img, pts, vc->vpx_frame_duration,
                                            vpx_encode_flags,
                                            VPX_DL_REALTIME);
 
@@ -85939,7 +85971,9 @@ uint32_t send_frames_vpx(ToxAV *av, uint32_t friend_number, uint16_t width, uint
             }
 
             // use the record timestamp that was actually used for this frame
-            *video_frame_record_timestamp = (uint64_t)pkt->data.frame.pts;
+            // KHANDAQ (C2, VP8 rate control): the pts is in the encoder's timebase (0.1 ms), the record time
+            // in milliseconds.
+            *video_frame_record_timestamp = (uint64_t)pkt->data.frame.pts / 10;
             // LOGGER_DEBUG(av->m->log, "video packet record time: %llu", *video_frame_record_timestamp);
 
             // https://www.webmproject.org/docs/webm-sdk/structvpx__codec__cx__pkt.html

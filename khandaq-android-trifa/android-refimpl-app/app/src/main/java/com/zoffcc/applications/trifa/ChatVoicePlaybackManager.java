@@ -175,14 +175,18 @@ public final class ChatVoicePlaybackManager
             {
             }
 
+            // KHANDAQ (owner, 30.11): from where it was paused or put by the knob, however close to the end, and from
+            // the start once it is where the bubble shows it reset (MediaSeek.startAt). It used to start from 0 within
+            // the last second: a 2 s file put at 1.5 s before its first play started over, and the knob went back.
             final Integer resume = savedPosMs.get(path);
             if (resume != null && resume > 0)
             {
                 try
                 {
-                    if (resume < mp.getDuration() - 1000)
+                    final int from = MediaSeek.startAt(resume, mp.getDuration());
+                    if (from > 0)
                     {
-                        mp.seekTo(resume);
+                        mp.seekTo(from);
                     }
                 }
                 catch (Exception ignored)
@@ -217,19 +221,24 @@ public final class ChatVoicePlaybackManager
         notifyTickOnUi();
     }
 
-    /** Seek within the active file, or stage a start position for a non-active one. */
+    /**
+     * Seek within the active file, or stage a start position for a non-active one (play() starts there). The place is
+     * held within the file's length when it is known (MediaSeek.clamp); a paused file stays paused.
+     */
     public static synchronized void seekTo(final String path, final int ms)
     {
         if (path == null)
         {
             return;
         }
-        savedPosMs.put(path, Math.max(0, ms));
+        final Integer known = durationsMs.get(path);
+        final int at = MediaSeek.clamp(ms, (known != null) ? known : 0);
+        savedPosMs.put(path, at);
         if (path.equals(activePath) && mp != null && prepared)
         {
             try
             {
-                mp.seekTo(Math.max(0, ms));
+                mp.seekTo(at);
             }
             catch (Exception ignored)
             {

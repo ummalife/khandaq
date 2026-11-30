@@ -16,6 +16,7 @@ import android.widget.SeekBar;
 
 import org.khandaq.messenger.R;
 
+import com.zoffcc.applications.trifa.MediaSeek;
 import com.zoffcc.applications.trifa.ReplySwipeCallback;
 
 import java.io.File;
@@ -203,7 +204,7 @@ public class PlayerVisualizerSeekbar extends androidx.appcompat.widget.AppCompat
             this.durationMs = durationMs;
             if (getMax() != durationMs) {
                 setMax(durationMs);
-                setKeyProgressIncrement(VoiceKnob.STEP_MS);
+                setKeyProgressIncrement(MediaSeek.STEP_MS);
             }
         }
         final long now = SystemClock.uptimeMillis();
@@ -454,7 +455,7 @@ public class PlayerVisualizerSeekbar extends androidx.appcompat.widget.AppCompat
                 return false;
             }
             final int at = getProgress();
-            final int to = VoiceKnob.step(at, durationMs, action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
+            final int to = MediaSeek.step(at, durationMs, action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
             if (to == at) {
                 return false;
             }
@@ -531,7 +532,7 @@ public class PlayerVisualizerSeekbar extends androidx.appcompat.widget.AppCompat
 
     /** Where the knob's centre stands now, in pixels from the wave's left: time runs left to right, as on tape. */
     private float knobX(final long now) {
-        return VoiceKnob.centreX(VoiceKnob.fraction(shownMs(now), durationMs), width, inset());
+        return VoiceKnob.centreX(MediaSeek.fraction(shownMs(now), durationMs), width, inset());
     }
 
     private int shownMs(final long now) {

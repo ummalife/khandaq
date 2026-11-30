@@ -9,7 +9,8 @@ import static org.junit.Assert.assertTrue;
 /**
  * KHANDAQ (29.11): the knob on a voice note's wave, as in WhatsApp, in plain numbers (VoiceKnob): the place it stands
  * for, held at the ends of the note, its path stretched over the wave, the time stretched by the speed between the
- * player's ticks, how it grows under the finger, when a touch takes it, TalkBack's steps and what letting it go does.
+ * player's ticks, how it grows under the finger and when a touch takes it. KHANDAQ (owner, 30.11): the played part,
+ * TalkBack's steps and what letting it go does are MediaSeek's now, for audio files and video too (MediaSeekTest).
  */
 public class VoiceKnobTest
 {
@@ -17,26 +18,6 @@ public class VoiceKnobTest
     private static final float WIDTH = 200f;
     private static final float INSET = 9f;
     private static final int LENGTH_MS = 10_000;
-
-    @Test
-    public void the_played_part_is_the_place_in_the_length()
-    {
-        assertEquals(0f, VoiceKnob.fraction(0, LENGTH_MS), 0f);
-        assertEquals(0.25f, VoiceKnob.fraction(2_500, LENGTH_MS), EPSILON);
-        assertEquals(1f, VoiceKnob.fraction(LENGTH_MS, LENGTH_MS), 0f);
-        // a long note keeps its precision
-        assertEquals(0.5f, VoiceKnob.fraction(3_600_000L, 7_200_000L), EPSILON);
-    }
-
-    @Test
-    public void a_place_outside_the_note_is_held_at_its_ends()
-    {
-        assertEquals(0f, VoiceKnob.fraction(-5, LENGTH_MS), 0f);
-        assertEquals(1f, VoiceKnob.fraction(LENGTH_MS + 1_500, LENGTH_MS), 0f);
-        // a note whose length is not known shows nothing played
-        assertEquals(0f, VoiceKnob.fraction(4_000, 0), 0f);
-        assertEquals(0f, VoiceKnob.fraction(4_000, -1), 0f);
-    }
 
     @Test
     public void the_knob_runs_between_the_insets_so_it_shows_whole()
@@ -205,28 +186,5 @@ public class VoiceKnobTest
         assertEquals(1f, VoiceKnob.growth(0.37f, 1f, since, since + 10 * VoiceKnob.GROW_MS), 0f);
         assertEquals(0f, VoiceKnob.growth(0.63f, 0f, since, since + VoiceKnob.GROW_MS), 0f);
         assertEquals(0.5f, VoiceKnob.growth(1f, 0f, since, since + VoiceKnob.GROW_MS / 2), EPSILON);
-    }
-
-    @Test
-    public void talkback_steps_five_seconds_within_the_note()
-    {
-        assertEquals(5_000, VoiceKnob.STEP_MS);
-        assertEquals(17_000, VoiceKnob.step(12_000, 60_000, true));
-        assertEquals(7_000, VoiceKnob.step(12_000, 60_000, false));
-        assertEquals(0, VoiceKnob.step(2_000, 60_000, false));
-        assertEquals(60_000, VoiceKnob.step(58_000, 60_000, true));
-        assertEquals(2_000, VoiceKnob.step(2_000, 0, true));
-    }
-
-    @Test
-    public void letting_go_plays_on_what_was_playing_and_leaves_the_rest_waiting_there()
-    {
-        // it played to its end while the knob was held: it plays again from the knob
-        assertTrue(VoiceKnob.resumes(true, false));
-        // it plays: it goes on from the knob by itself
-        assertFalse(VoiceKnob.resumes(true, true));
-        // it was paused or not started: it waits at the knob
-        assertFalse(VoiceKnob.resumes(false, false));
-        assertFalse(VoiceKnob.resumes(false, true));
     }
 }

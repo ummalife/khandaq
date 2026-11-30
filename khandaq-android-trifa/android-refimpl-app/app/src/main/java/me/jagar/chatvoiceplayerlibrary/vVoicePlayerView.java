@@ -28,6 +28,7 @@ import android.widget.TextView;
 
 import org.khandaq.messenger.R;
 import com.zoffcc.applications.trifa.ChatVoiceSessionHelper;
+import com.zoffcc.applications.trifa.MediaSeek;
 import com.zoffcc.applications.trifa.VFileMediaDataSource;
 
 import java.io.IOException;
@@ -298,9 +299,10 @@ import info.guardianproject.iocipher.RandomAccessFile;
         imgPause.setVisibility(playing ? View.VISIBLE : View.GONE);
         imgPlay.setVisibility(playing ? View.GONE : View.VISIBLE);
 
-        // at (or within 400ms of) the end → show as reset. KHANDAQ (29.11, the knob): at rest only; while the note
-        // plays its knob runs on to the end instead of jumping back to the start for the last moment.
-        final int pos = (!playing && dur > 0 && rawPos > 0 && dur - rawPos <= 400) ? 0 : rawPos;
+        // at (or within MediaSeek.AT_END_MS of) the end: shown as reset, and Play starts it from there too
+        // (MediaSeek.startAt). KHANDAQ (29.11, the knob): at rest only; while the note plays its knob runs on to the end
+        // instead of jumping back to the start for the last moment.
+        final int pos = (!playing && MediaSeek.atEnd(rawPos, dur)) ? 0 : rawPos;
         seekBar.setProgress(pos);
         // KHANDAQ (#82): the time played is where the knob stands, which goes neither back and forth while the note
         // plays on nor to the player's old place right after the knob put the note elsewhere
@@ -311,10 +313,11 @@ import info.guardianproject.iocipher.RandomAccessFile;
             seekbarV.showPlayback(pos, dur, playing, com.zoffcc.applications.trifa.ChatVoicePlaybackManager.speed());
             shownPos = seekbarV.shownPlaybackMs();
         }
-        if (dur > 0 && !seekbarV.isKnobHeld()) {
+        if (!seekbarV.isKnobHeld()) {
             // KHANDAQ (redesign, stage 3b): the length at rest, the time played while it plays (iOS). KHANDAQ (29.11):
-            // the time under the finger while it holds the knob (knobListener).
-            txtProcess.setText(playing && shownPos > 0 ? convertSecondsToHMmSs(shownPos / 1000) : convertSecondsToHMmSs(dur / 1000));
+            // the time under the finger while it holds the knob (knobListener). KHANDAQ (owner, 30.11): "--:--" while
+            // the length is not known, never "0:00" or the length of the note this row showed before.
+            txtProcess.setText(playing && shownPos > 0 ? MediaSeek.time(shownPos) : MediaSeek.length(dur));
         }
         applySpeedUi(playing || (mine && pos > 0));
     }
@@ -351,7 +354,8 @@ import info.guardianproject.iocipher.RandomAccessFile;
             // KHANDAQ (29.11): the note that plays has had its length read by now (ChatVoicePlaybackManager.play)
             knownDurationMs = com.zoffcc.applications.trifa.ChatVoicePlaybackManager.durationMs(vaudiopath, IS_VFS);
         }
-        final int dur = (knownDurationMs > 0) ? knownDurationMs : seekBar.getMax();
+        // KHANDAQ (owner, 30.11): not the bar's maximum, which is 100 on a new row and another note's on a reused one
+        final int dur = Math.max(0, knownDurationMs);
         final int pos = mine ? positionMs
                 : com.zoffcc.applications.trifa.ChatVoicePlaybackManager.positionMs(vaudiopath);
         applyPlaybackUi(mine, mine && playing, pos, dur);
@@ -404,10 +408,15 @@ import info.guardianproject.iocipher.RandomAccessFile;
 
         @Override
         public void onStartTrackingTouch(SeekBar seekBar) {
+            scrub.take(playsNow());
         }
 
         @Override
         public void onStopTrackingTouch(SeekBar seekBar) {
+            // KHANDAQ (owner, 30.11): as on the knob, a note that was paused stays paused where the bar was let go
+            if (!scrub.release(playsNow())) {
+                return;
+            }
             try{
                 ChatVoiceSessionHelper.onVoicePlaybackStarting();
                 com.zoffcc.applications.trifa.ChatVoicePlaybackManager.play(vaudiopath, IS_VFS);
@@ -419,31 +428,28 @@ import info.guardianproject.iocipher.RandomAccessFile;
 
     // KHANDAQ (29.11, WhatsApp-like): what the knob on the wave does. The time follows the finger, and the note goes
     // on from where the knob is let go: playing on when it played as the finger took the knob, else waiting there.
+    // KHANDAQ (owner, 30.11): the same rule for voice notes, audio files and video (MediaSeek.Scrub).
     private int knownDurationMs;
-    private boolean knobTaken;
-    private boolean playingWhenKnobTaken;
+    private final MediaSeek.Scrub scrub = new MediaSeek.Scrub();
 
     private final PlayerVisualizerSeekbar.KnobListener knobListener = new PlayerVisualizerSeekbar.KnobListener() {
         @Override
         public void onKnobGrabbed() {
-            knobTaken = true;
-            playingWhenKnobTaken = playsNow();
+            scrub.take(playsNow());
             stopLongPress();
         }
 
         @Override
         public void onKnobMoved(final int positionMs) {
-            txtProcess.setText(convertSecondsToHMmSs(positionMs / 1000));
+            txtProcess.setText(MediaSeek.time(positionMs));
         }
 
         @Override
         public void onKnobSet(final int positionMs) {
-            final boolean playingNow = playsNow();
-            final boolean playingBefore = knobTaken ? playingWhenKnobTaken : playingNow;
-            knobTaken = false;
+            final boolean resume = scrub.release(playsNow());
             try {
                 com.zoffcc.applications.trifa.ChatVoicePlaybackManager.seekTo(vaudiopath, positionMs);
-                if (VoiceKnob.resumes(playingBefore, playingNow)) {
+                if (resume) {
                     ChatVoiceSessionHelper.onVoicePlaybackStarting();
                     com.zoffcc.applications.trifa.ChatVoicePlaybackManager.play(vaudiopath, IS_VFS);
                 }
@@ -454,7 +460,7 @@ import info.guardianproject.iocipher.RandomAccessFile;
 
         @Override
         public void onKnobDropped() {
-            knobTaken = false;
+            scrub.drop();
             renderFromManager();
         }
     };
@@ -496,19 +502,6 @@ import info.guardianproject.iocipher.RandomAccessFile;
 
     // KHANDAQ: the old per-view update() polling loop is gone — progress comes from
     // ChatVoicePlaybackManager ticks (onVoicePlaybackTick above).
-
-    //Convert long milli seconds to a formatted String to display it
-
-    private static String convertSecondsToHMmSs(long seconds) {
-        long s = seconds % 60;
-        long m = (seconds / 60) % 60;
-        long h = (seconds / (60 * 60)) % 24;
-        // KHANDAQ (Figma voice bubble): short "m:ss" (drop leading hours when 0) instead of verbose "00:00:00"
-        if (h > 0) {
-            return String.format("%d:%02d:%02d", h, m, s);
-        }
-        return String.format("%d:%02d", m, s);
-    }
 
     // KHANDAQ: rows get detached/recycled all the time while scrolling and when leaving the chat —
     // that must NOT stop the global playback anymore. Playback lifetime is owned by

@@ -421,6 +421,32 @@ public class PlayerVisualizerSeekbarTest
     }
 
     @Test
+    public void the_players_ticks_keep_off_a_knob_under_the_finger()
+    {
+        // KHANDAQ (owner, 30.11): a voice note and an audio file alike; the label follows the finger meanwhile
+        // (VoiceKnobWiringTest)
+        bar.showPlayback(1_000, LENGTH_MS, true, 1f);
+        down(x(1_000));
+        move(x(1_000) + grab, MIDDLE);
+        move(WIDTH / 2f, MIDDLE);
+        assertTrue(bar.isKnobHeld());
+
+        // the note plays on under the finger: its ticks say other places
+        for (final int tick : new int[]{1_400, 1_800, 2_200})
+        {
+            ShadowSystemClock.advanceBy(Duration.ofMillis(400));
+            bar.showPlayback(tick, LENGTH_MS, true, 1f);
+            assertEquals(LENGTH_MS / 2, bar.shownPlaybackMs());
+            assertEquals(WIDTH / 2f, draw().knob()[0], 0.01f);
+        }
+        assertEquals("nothing is put anywhere before the finger lets go", 0, count("set "));
+
+        up(WIDTH / 2f);
+        assertEquals("set " + (LENGTH_MS / 2), last());
+        assertFalse(bar.isKnobHeld());
+    }
+
+    @Test
     public void under_the_finger_the_knob_grows_to_18dp_and_back()
     {
         down(INSET);

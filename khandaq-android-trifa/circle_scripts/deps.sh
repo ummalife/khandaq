@@ -92,7 +92,11 @@ _VPX_ANDROID_PATCH_HASH_="4a2f4ac18136b794294fc9c8f32aafd697f7709710945705f641eb
 export ASAN_CLANG_FLAGS=" "
 
 ## set this to make c-toxcore log more verbose -------------
-export DEBUG_TOXCORE_LOGGING=" -DMIN_LOGGER_LEVEL=1 "
+# KHANDAQ (power, task 10): WARNING and up only (0 TRACE, 1 DEBUG, 2 INFO, 3 WARNING, 4 ERROR). At 1 every toxcore
+# debug line was formatted and handed over JNI as three Java strings, on the tox_iterate thread, to
+# MainActivity.android_tox_log_cb_method, which drops it (CTOXCORE_NATIVE_LOGGING is a compile-time false).
+# Set 1 for a local debugging build only.
+export DEBUG_TOXCORE_LOGGING=" -DMIN_LOGGER_LEVEL=3 "
 ## set this to make c-toxcore log more verbose -------------
 
 #_HOME2_=$(dirname $0)

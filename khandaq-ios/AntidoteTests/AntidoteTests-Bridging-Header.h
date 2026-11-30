@@ -869,6 +869,12 @@ struct Tox;
 extern void friendNameCallback(struct Tox *_Nullable cTox, uint32_t friendNumber, const uint8_t *_Nullable cName, size_t length,
                                void *_Nullable userData);
 extern NSString *_Nonnull OCTToxStringFromUTF8BytesLossy(const uint8_t *_Nullable bytes, size_t length);
+// The name a file is stored and typed by (OCTFileTools.h, docs/NAMES.md §8). objcTox is unchanged by these declarations.
+@interface OCTFileTools : NSObject
++ (nonnull NSString *)displaySafeFileName:(nullable NSString *)fileName;
++ (nonnull NSString *)createNewFilePathInDirectory:(nonnull NSString *)directory fileName:(nonnull NSString *)fileName;
+@end
+
 #import "ExceptionHandling.h"
 
 #import "FBSnapshotTestCase.h"

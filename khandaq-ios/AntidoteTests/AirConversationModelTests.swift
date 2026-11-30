@@ -345,12 +345,13 @@ class AirConversationModelTests: XCTestCase {
     // MARK: - Under the field
 
     func testHintSaysWhatHappensToAMessageSentNow() {
+        // KHANDAQ (names, docs/NAMES.md §6.2): a name in a sentence is isolated (FSI ... PDI).
         let live = AirComposeHint.make(isSaved: false, contactExists: true, name: "Amina", reach: .direct)
-        XCTAssertEqual(live.text, "Goes right away: Amina is online")
+        XCTAssertEqual(live.text, "Goes right away: \u{2068}Amina\u{2069} is online")
         XCTAssertEqual(live.dot, .live)
 
         let waiting = AirComposeHint.make(isSaved: false, contactExists: true, name: "Yusuf", reach: .away(secondsAgo: 1500))
-        XCTAssertEqual(waiting.text, "Waits in transit: Yusuf is offline. It will go on its own")
+        XCTAssertEqual(waiting.text, "Waits in transit: \u{2068}Yusuf\u{2069} is offline. It will go on its own")
         XCTAssertEqual(waiting.dot, .transit)
 
         let saved = AirComposeHint.make(isSaved: true, contactExists: false, name: "", reach: .local)
@@ -360,9 +361,9 @@ class AirConversationModelTests: XCTestCase {
         XCTAssertEqual(AirComposeHint.make(isSaved: false, contactExists: false, name: "", reach: .local).text, "")
 
         use("ru")
-        XCTAssertEqual(AirComposeHint.make(isSaved: false, contactExists: true, name: "Амина", reach: .relay).text, "Уйдёт сразу: Амина в сети")
+        XCTAssertEqual(AirComposeHint.make(isSaved: false, contactExists: true, name: "Амина", reach: .relay).text, "Уйдёт сразу: \u{2068}Амина\u{2069} в сети")
         XCTAssertEqual(AirComposeHint.make(isSaved: false, contactExists: true, name: "Юсуф", reach: .pending).text,
-                       "Подождёт в пути: Юсуф не в сети. Уйдёт само")
+                       "Подождёт в пути: \u{2068}Юсуф\u{2069} не в сети. Уйдёт само")
     }
 
     func testCounterAppearsInTheLastTenthOfTheRoom() {
@@ -2622,13 +2623,13 @@ final class ConversationHintNameTests: XCTestCase {
 
     func testTheLineNamesAPersonOnlineWhole() throws {
         let hint = try hint(ofAConversationWith: "Isa Windows", connection: .UDP)
-        XCTAssertEqual(hint.text, String(localized: "air_compose_hint_live_format", "Isa Windows"))
+        XCTAssertEqual(hint.text, String(localized: "air_compose_hint_live_format", NameDisplay.isolate("Isa Windows")))
         XCTAssertEqual(hint.dot, .live)
     }
 
     func testTheLineNamesAPersonOfflineWhole() throws {
         let hint = try hint(ofAConversationWith: "Isa MacOS", connection: .none)
-        XCTAssertEqual(hint.text, String(localized: "air_compose_hint_wait_format", "Isa MacOS"))
+        XCTAssertEqual(hint.text, String(localized: "air_compose_hint_wait_format", NameDisplay.isolate("Isa MacOS")))
         XCTAssertEqual(hint.dot, .transit)
     }
 

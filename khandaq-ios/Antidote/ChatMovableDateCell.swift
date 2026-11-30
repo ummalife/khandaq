@@ -742,7 +742,7 @@ enum MessageForwarder {
             return String(localized: "saved_messages_title")
         }
         if chat.isGroup {
-            let name = KhandaqCommunity.displayName(for: chat) ?? chat.groupName ?? ""
+            let name = KhandaqCommunity.displayName(for: chat) ?? NameDisplay.text(chat.groupName) ?? ""
             return name.isEmpty ? "—" : name
         }
         if let friend = chat.friends.lastObject() as? OCTFriend {

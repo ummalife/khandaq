@@ -437,8 +437,9 @@ private extension AirListDataSource {
             // A member who asked from a group is shown by their name there and the group's.
             var kind = AirRequestKind.contact
             if let offer = submanagerFriends?.groupContactOffer(for: request) {
-                let group = offer.groupName.isEmpty ? String(localized: "group_chat_default_title") : offer.groupName
-                kind = .member(name: offer.memberName.isEmpty ? String(localized: "air_group_author_unknown") : offer.memberName,
+                let group = NameDisplay.text(offer.groupName) ?? String(localized: "group_chat_default_title")
+                let memberName = NameDisplay.memberCleanName(offer.memberName)
+                kind = .member(name: memberName.isEmpty ? String(localized: "air_group_author_unknown") : memberName,
                                group: group)
             }
             airRequests.append(AirRequest(id: request.uniqueIdentifier,
@@ -455,7 +456,7 @@ private extension AirListDataSource {
                 continue
             }
             let name = KhandaqCommunity.displayName(forInviteData: invite.data)
-                ?? (invite.groupName.isEmpty ? String(localized: "group_chat_default_title") : invite.groupName)
+                ?? NameDisplay.text(invite.groupName) ?? String(localized: "group_chat_default_title")
             airRequests.append(AirRequest(id: invite.id,
                                           publicKey: invite.inviterKey,
                                           message: "",
@@ -1043,8 +1044,8 @@ private extension AirListDataSource {
             return
         }
         // The same words as "Remove" in the dossier (E21).
-        let name = friend.nickname.isEmpty ? friend.publicKey : friend.nickname
-        let sheet = AirConfirm.sheet(title: String(localized: "air_dossier_remove_title_format", name),
+        let name = friend.displayName
+        let sheet = AirConfirm.sheet(title: String(localized: "air_dossier_remove_title_format", NameDisplay.isolate(name)),
                                      message: String(localized: "air_dossier_remove_message"),
                                      verb: String(localized: "alert_delete"),
                                      source: nil) { [weak self] in

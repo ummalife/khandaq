@@ -581,7 +581,7 @@ class ChatGroupController: PortraitChatController {
             if VoiceMessageHelper.isVoiceMessage(fileName: file.fileName, filePath: nil) {
                 return String(localized: "voice_message_label")
             }
-            return file.fileName ?? String(localized: "chat_pinned_banner_title")
+            return NameDisplay.text(file.fileName) ?? String(localized: "chat_pinned_banner_title")
         }
         return String(localized: "chat_pinned_banner_title")
     }
@@ -793,9 +793,11 @@ class ChatGroupController: PortraitChatController {
 
         // String(localized:) formats by itself: the count and the name go to it once (formatting its
         // result again had already lost both).
-        let peerName = submanagerGroups.primaryRecentIncomingGroupLiveVideoPeerName(for: chat) ?? ""
+        // KHANDAQ (names, docs/NAMES.md §5, §6.2): the member's name cleaned, isolated in the sentence.
+        let peerName = NameDisplay.memberCleanName(submanagerGroups.primaryRecentIncomingGroupLiveVideoPeerName(for: chat))
         let shownName = peerName.isEmpty ? String(localized: "group_live_video_stream_unknown_peer") : peerName
-        ngcVideoOverlay.setStreamInfo(String(localized: "group_live_video_streams_format", UInt64(streamCount), shownName as NSString))
+        ngcVideoOverlay.setStreamInfo(String(localized: "group_live_video_streams_format", UInt64(streamCount),
+                                             NameDisplay.isolate(shownName) as NSString))
     }
 
     @objc func toggleLiveVideo() {
@@ -1634,7 +1636,8 @@ private extension ChatGroupController {
         // Accept is not opened by any parser before the tap, the player that reads a voice's length included.
         let hold = KhandaqCommunity.fileHold(of: message, in: chat)
 
-        model.fileName = messageFile.fileName
+        // KHANDAQ (names, docs/NAMES.md §8): the name shown is display-safe.
+        model.fileName = NameDisplay.fileName(messageFile.fileName)
         model.fileSizeBytes = messageFile.fileSize
         // KHANDAQ (redesign stage 3, E8): in the language chosen in the app, which ByteCountFormatter ignores.
         model.fileSize = AirByteSize.text(messageFile.fileSize)
@@ -1673,7 +1676,7 @@ private extension ChatGroupController {
         model.voiceTransferProgress = messageFile.groupTransferProgress
 
         if isVoice {
-            model.fileName = VoiceMessageHelper.displayFileName(for: messageFile.fileName)
+            model.fileName = VoiceMessageHelper.displayFileName(for: NameDisplay.fileName(messageFile.fileName))
             if hold == .none, messageFile.fileType == .ready, let path = messageFile.filePath() {
                 model.voiceDuration = VoiceMessageHelper.audioDuration(at: path)
             }

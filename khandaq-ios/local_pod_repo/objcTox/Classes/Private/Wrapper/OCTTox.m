@@ -4843,7 +4843,9 @@ void fileReceiveCallback(
             break;
     }
 
-    NSString *fileName = [[NSString alloc] initWithBytes:cFileName length:fileNameLength encoding:NSUTF8StringEncoding];
+    // KHANDAQ (names, docs/NAMES.md §5.1): a name with invalid UTF-8 came as nil, and the file was lost; U+FFFD now
+    // (OCTFileTools takes it out of the name the file is stored and shown by).
+    NSString *fileName = OCTToxStringFromUTF8BytesLossy(cFileName, fileNameLength);
 
     dispatch_async(dispatch_get_main_queue(), ^{
         OCTLogCInfo(@"fileReceiveCallback with friendNumber %d fileNumber %d kind %ld fileSize %llu fileName %@",

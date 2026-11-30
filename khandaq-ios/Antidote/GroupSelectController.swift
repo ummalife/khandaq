@@ -72,10 +72,11 @@ extension GroupSelectController: UITableViewDataSource {
         let chat = groups[indexPath.row]
         let cell = tableView.dequeueReusableCell(withIdentifier: ChatListCell.staticReuseIdentifier, for: indexPath) as! ChatListCell
         let model = ChatListCellModel()
-        let title = KhandaqCommunity.displayName(for: chat) ?? chat.groupName ?? String(localized: "group_chat_default_title")
+        // KHANDAQ (names, docs/NAMES.md §8): display-safe text.
+        let title = KhandaqCommunity.displayName(for: chat) ?? NameDisplay.text(chat.groupName) ?? String(localized: "group_chat_default_title")
         model.avatar = avatarManager.avatarFromString(title, diameter: CGFloat(ChatListCell.Constants.AvatarSize))
         model.nickname = title
-        model.message = chat.groupTopic ?? ""
+        model.message = NameDisplay.text(chat.groupTopic) ?? ""
         cell.setupWithTheme(theme, model: model)
         return cell
     }

@@ -185,7 +185,8 @@ private extension ChatAttachmentsController {
         if let uti = file.fileUTI, !uti.isEmpty {
             return uti
         }
-        guard let name = file.fileName else {
+        // KHANDAQ (names, docs/NAMES.md §8): the type of the name as it is shown.
+        guard let name = NameDisplay.text(file.fileName) else {
             return nil
         }
         let ext = (name as NSString).pathExtension
@@ -214,7 +215,7 @@ private extension ChatAttachmentsController {
         guard let file = message.messageFile else {
             return ""
         }
-        return VoiceMessageHelper.displayFileName(for: file.fileName)
+        return VoiceMessageHelper.displayFileName(for: NameDisplay.fileName(file.fileName))
     }
 }
 

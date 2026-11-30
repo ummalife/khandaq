@@ -56,15 +56,34 @@ class ProviderDelegate: NSObject {
         callManager.removeAllCalls()
     }
 
-    func reportIncomingCall(uuid: UUID, handle: String, hasVideo: Bool = false, completion: ((NSError?) -> Void)?) {
+    /// KHANDAQ (names, docs/NAMES.md §6.1, finding I-1): what CallKit shows of a call and keeps in Recents. The name is
+    /// the caller's cleaned local name (OCTFriend.displayName), as `localizedCallerName`; the handle, which CallKit
+    /// shows when there is no name and keeps with the call, is an opaque key of the caller (the hash ChatNotifications
+    /// files a chat under), never a name the caller chose: that name went to Recents as the handle.
+    static func incomingCallUpdate(callerKey: String?, callerName: String, hasVideo: Bool) -> CXCallUpdate {
+        let update = CXCallUpdate()
+        update.remoteHandle = CXHandle(type: .generic, value: opaqueHandle(forKey: callerKey))
+        update.localizedCallerName = callerName.isEmpty ? nil : callerName
+        update.hasVideo = hasVideo
+        return update
+    }
+
+    /// The handle of the caller with `key`: the first 16 bytes of SHA-256 of the key in upper case, in hex.
+    static func opaqueHandle(forKey key: String?) -> String {
+        guard let key = key, !key.isEmpty else {
+            return "khandaq"
+        }
+        return PushNotifyRecord.key(of: key)
+    }
+
+    func reportIncomingCall(uuid: UUID, callerKey: String?, callerName: String, hasVideo: Bool = false,
+                            completion: ((NSError?) -> Void)?) {
 
         os_log("ProviderDelegate:reportIncomingCall")
 
         // prepare update to send to system
-        let update = CXCallUpdate()
-        // add call metadata
-        update.remoteHandle = CXHandle(type: .generic, value: handle)
-        update.hasVideo = hasVideo
+        let update = ProviderDelegate.incomingCallUpdate(callerKey: callerKey, callerName: callerName, hasVideo: hasVideo)
+        let handle = update.remoteHandle?.value ?? ProviderDelegate.opaqueHandle(forKey: callerKey)
 
         // use provider to notify system
         provider.reportNewIncomingCall(with: uuid, update: update) { error in

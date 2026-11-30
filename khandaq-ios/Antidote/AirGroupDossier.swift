@@ -598,7 +598,7 @@ final class AirGroupDossierController: AirScrollController {
         }
         let controller = QRViewerController(theme: theme,
                                             text: "khandaq:group:\(key)",
-                                            heading: String(localized: "air_group_qr_heading_format", groupName),
+                                            heading: String(localized: "air_group_qr_heading_format", NameDisplay.isolate(groupName)),
                                             subtitle: String(localized: "air_group_qr_subtitle"))
         navigationController?.pushViewController(controller, animated: true)
     }
@@ -719,7 +719,7 @@ final class AirGroupDossierController: AirScrollController {
     }
 
     @objc private func leaveTapped(_ sender: UIView) {
-        let sheet = UIAlertController(title: String(localized: "air_group_leave_title_format", groupName),
+        let sheet = UIAlertController(title: String(localized: "air_group_leave_title_format", NameDisplay.isolate(groupName)),
                                       message: String(localized: "air_group_leave_message"),
                                       preferredStyle: .actionSheet)
         sheet.addAction(UIAlertAction(title: String(localized: "air_group_leave"), style: .destructive) { [weak self] _ in
@@ -826,7 +826,8 @@ final class AirGroupMemberSheet {
                 return
             }
             self.submanagerGroups.setPeerNotificationsSilent(!silent, peerId: now, for: self.chat)
-            self.toast(String(localized: silent ? "air_group_member_unmuted_format" : "air_group_member_muted_format", member.name))
+            self.toast(String(localized: silent ? "air_group_member_unmuted_format" : "air_group_member_muted_format",
+                              NameDisplay.isolate(member.name)))
         })
         let selfRole = submanagerGroups.selfRole(in: chat)
         for action in AirGroupMemberAction.available(on: member.role, by: selfRole) where allowed(action, on: member) {
@@ -859,7 +860,7 @@ final class AirGroupMemberSheet {
     /// The member's peer number now; nil, with a toast that says so, when they are not in the group now.
     private func currentPeerId(of member: AirGroupMember) -> UInt32? {
         guard let peer = currentPeer(of: member) else {
-            toast(String(localized: "air_group_author_not_here_format", member.name))
+            toast(String(localized: "air_group_author_not_here_format", NameDisplay.isolate(member.name)))
             return nil
         }
         return UInt32(bitPattern: peer.peerId)
@@ -946,7 +947,7 @@ final class AirGroupMemberSheet {
             return
         }
         guard let peer = currentPeer(of: member) else {
-            toast(String(localized: "air_group_author_not_here_format", member.name))
+            toast(String(localized: "air_group_author_not_here_format", NameDisplay.isolate(member.name)))
             return
         }
         let controller = GroupPeerPrivateController(theme: theme,

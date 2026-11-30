@@ -738,7 +738,8 @@ enum ChatFileMediaLoader {
         if let uti = messageFile.fileUTI, !uti.isEmpty {
             return uti
         }
-        guard let fileName = messageFile.fileName else {
+        // KHANDAQ (names, docs/NAMES.md §8): the type of the name as it is shown, not of what a bidi control hides.
+        guard let fileName = NameDisplay.text(messageFile.fileName) else {
             return nil
         }
         let ext = (fileName as NSString).pathExtension

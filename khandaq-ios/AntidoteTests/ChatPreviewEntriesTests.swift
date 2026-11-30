@@ -89,7 +89,8 @@ final class ChatPreviewEntriesTests: XCTestCase {
 
         let unknown = String(localized: "chat_reply_unknown_sender") as NSString
         XCTAssertEqual(entries[0].text,
-                       MessageReplyHelper.forwardMark + String(localized: "chat_forwarded_from_format", unknown) + "\nThe meeting moved")
+                       MessageReplyHelper.forwardMark + String(localized: "chat_forwarded_from_format", NameDisplay.isolate(unknown as String) as NSString)
+                           + "\nThe meeting moved")
         XCTAssertFalse(entries[0].text.contains("Bilal"), "the preview names whom an author nobody confirmed forwarded")
         XCTAssertEqual(entries[1].text, header + "\nSee you there", "the preview changed an entry from the feed")
         XCTAssertEqual(entries[2].text, header + "\nNoted", "the preview changed an entry of yours")
@@ -211,10 +212,11 @@ final class ChatPreviewEntriesTests: XCTestCase {
         let entries = ChatPreviewController.entries(of: messages, in: chat, groups: OCTSubmanagerGroupsMock())
 
         XCTAssertEqual(entries.map { $0.media }, [nil, nil, nil, nil])
-        XCTAssertEqual(entries.map { $0.text }, [String(localized: "chat_outgoing_file") + " voice-1764000000.m4a",
-                                                 String(localized: "chat_outgoing_file") + " notes.pdf",
-                                                 String(localized: "chat_incoming_file") + " IMG_0001.jpg",
-                                                 String(localized: "chat_outgoing_file") + " IMG_0002.jpg"])
+        // KHANDAQ (names, docs/NAMES.md §6.2, §8): a file's name after the words is isolated.
+        XCTAssertEqual(entries.map { $0.text }, [String(localized: "chat_outgoing_file") + " " + NameDisplay.isolate("voice-1764000000.m4a"),
+                                                 String(localized: "chat_outgoing_file") + " " + NameDisplay.isolate("notes.pdf"),
+                                                 String(localized: "chat_incoming_file") + " " + NameDisplay.isolate("IMG_0001.jpg"),
+                                                 String(localized: "chat_outgoing_file") + " " + NameDisplay.isolate("IMG_0002.jpg")])
     }
 
     /// A place is shown by its map and written by its coordinates, as the conversation writes it, not as the text it
@@ -244,7 +246,8 @@ final class ChatPreviewEntriesTests: XCTestCase {
         XCTAssertEqual(entries.map { $0.reply?.previewText }, ["Send me the gate", "Where are you?", nil])
         XCTAssertEqual(entries.first?.reply?.senderName, "Amina")
         XCTAssertNotNil(entries.first?.media, "the photo is shown by its name")
-        XCTAssertEqual(entries.dropFirst().first?.text, String(localized: "chat_outgoing_file") + " voice-1764000000.m4a")
+        XCTAssertEqual(entries.dropFirst().first?.text,
+                       String(localized: "chat_outgoing_file") + " " + NameDisplay.isolate("voice-1764000000.m4a"))
     }
 
     /// The box of a photo or a video has the shape of its picture, three quarters of its box in the conversation.

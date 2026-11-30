@@ -72,12 +72,13 @@ class FilePreviewControllerDataSource: NSObject , QuickLookPreviewControllerData
             // KHANDAQ (#204-C): the custom gallery can only render image/video. A non-media file (PDF, doc,
             // archive…) landed in it as a black page and was un-openable. Classify by extension so galleryItems
             // and the tapped-index mapping stay consistent.
-            let name = file.fileName ?? url.lastPathComponent
+            // KHANDAQ (names, docs/NAMES.md §8): typed and titled by the display-safe name.
+            let name = NameDisplay.text(file.fileName) ?? url.lastPathComponent
             let isVideo = MediaGalleryViewController.isVideoFile(name)
             let isMedia = (isVideo || FilePreviewControllerDataSource.isImageFile(name)) && FileManager.default.fileExists(atPath: path)
             entries.append(Entry(messageId: messageId,
                                  url: url,
-                                 title: file.fileName,
+                                 title: NameDisplay.text(file.fileName),
                                  isVideo: isVideo,
                                  isMedia: isMedia,
                                  isOutgoing: message.isOutgoing(),

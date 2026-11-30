@@ -506,7 +506,7 @@ enum AirGroupTopicWords {
               original != ChatListContent.groupTitle(for: chat) else {
             return nil
         }
-        return String(localized: "air_group_dossier_original_name_format", original)
+        return String(localized: "air_group_dossier_original_name_format", NameDisplay.isolate(NameDisplay.text(original) ?? ""))
     }
 }
 

@@ -253,7 +253,7 @@ private extension ProfileMainController {
     @objc func deleteTapped() {
         let name = UserDefaultsManager().lastActiveProfile ?? ""
         let sheet = AirConfirm.sheet(title: String(localized: "air_you_delete_title"),
-                                     message: String(localized: "air_you_delete_message_format", name.isEmpty ? String(localized: "air_you") : name),
+                                     message: String(localized: "air_you_delete_message_format", NameDisplay.isolate(name.isEmpty ? String(localized: "air_you") : name)),
                                      verb: String(localized: "air_you_delete_action"),
                                      source: view) { [weak self] in
             guard let self = self else {

@@ -377,16 +377,16 @@ enum AirGroupMemberAction: Equatable {
     func confirmation(name: String) -> (title: String, message: String) {
         switch self {
             case .makeModerator:
-                return (String(localized: "air_group_make_moderator_title_format", name),
+                return (String(localized: "air_group_make_moderator_title_format", NameDisplay.isolate(name)),
                         String(localized: "air_group_make_moderator_message"))
             case .makeUser:
-                return (String(localized: "air_group_make_user_title_format", name),
+                return (String(localized: "air_group_make_user_title_format", NameDisplay.isolate(name)),
                         String(localized: "air_group_make_user_message"))
             case .makeObserver:
-                return (String(localized: "air_group_make_observer_title_format", name),
+                return (String(localized: "air_group_make_observer_title_format", NameDisplay.isolate(name)),
                         String(localized: "air_group_make_observer_message"))
             case .kick:
-                return (String(localized: "air_group_kick_title_format", name),
+                return (String(localized: "air_group_kick_title_format", NameDisplay.isolate(name)),
                         String(localized: "air_group_kick_message"))
         }
     }
@@ -395,13 +395,13 @@ enum AirGroupMemberAction: Equatable {
     func doneText(name: String) -> String {
         switch self {
             case .makeModerator:
-                return String(localized: "air_group_now_moderator_format", name)
+                return String(localized: "air_group_now_moderator_format", NameDisplay.isolate(name))
             case .makeUser:
-                return String(localized: "air_group_now_user_format", name)
+                return String(localized: "air_group_now_user_format", NameDisplay.isolate(name))
             case .makeObserver:
-                return String(localized: "air_group_now_observer_format", name)
+                return String(localized: "air_group_now_observer_format", NameDisplay.isolate(name))
             case .kick:
-                return String(localized: "air_group_kicked_format", name)
+                return String(localized: "air_group_kicked_format", NameDisplay.isolate(name))
         }
     }
 }
@@ -574,7 +574,7 @@ enum AirGroupTranscript {
         guard let role = role, role == .founder || role == .moderator else {
             return name
         }
-        return String(localized: "air_group_author_role_format", name, AirGroupRoles.name(role))
+        return String(localized: "air_group_author_role_format", NameDisplay.isolate(name), AirGroupRoles.name(role))
     }
 
     /// Whether a message names you: by your key in this group, or by the handle the sender typed when

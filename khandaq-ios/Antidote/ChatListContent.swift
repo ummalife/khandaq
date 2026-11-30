@@ -55,7 +55,7 @@ enum ChatListContent {
             return Preview(text: LocationMessage.parse(body) == nil ? body : LocationMessage.title, kind: .message)
         }
         else if let file = message.messageFile {
-            let fileName = file.fileName ?? ""
+            let fileName = NameDisplay.isolate(NameDisplay.fileName(file.fileName))
             return Preview(text: String(localized: message.isOutgoing() ? "chat_outgoing_file" : "chat_incoming_file") + " \(fileName)",
                            kind: .message)
         }
@@ -87,7 +87,9 @@ enum ChatListContent {
         if let fixed = KhandaqCommunity.displayName(for: chat) {
             return fixed
         }
-        return (chat.groupTopic?.isEmpty == false ? chat.groupTopic : chat.groupName)
+        // KHANDAQ (names, docs/NAMES.md §8): display-safe text (no bidi or invisible controls, one line); a topic with
+        // nothing left gives way to the name.
+        return NameDisplay.text(chat.groupTopic) ?? NameDisplay.text(chat.groupName)
             ?? String(localized: "group_chat_default_title")
     }
 

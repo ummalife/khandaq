@@ -1627,7 +1627,7 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
             if VoiceMessageHelper.isVoiceMessage(fileName: file.fileName, filePath: nil) {
                 return String(localized: "voice_message_label")
             }
-            return file.fileName ?? String(localized: "chat_pinned_banner_title")
+            return NameDisplay.text(file.fileName) ?? String(localized: "chat_pinned_banner_title")
         }
         return String(localized: "chat_pinned_banner_title")
     }
@@ -2818,7 +2818,8 @@ private extension ChatPrivateController {
     func prepareFileCell(_ cell: ChatGenericFileCell, andModel model: ChatGenericFileCellModel, withMessage message: OCTMessageAbstract) {
         cell.progressObject = nil
 
-        model.fileName = message.messageFile!.fileName
+        // KHANDAQ (names, docs/NAMES.md §8): the name shown is display-safe.
+        model.fileName = NameDisplay.fileName(message.messageFile!.fileName)
         model.fileSizeBytes = message.messageFile!.fileSize
         // KHANDAQ (redesign stage 3, E8): in the language chosen in the app, which ByteCountFormatter ignores.
         model.fileSize = AirByteSize.text(message.messageFile!.fileSize)
@@ -2867,7 +2868,7 @@ private extension ChatPrivateController {
             outgoingModel.takesReadReceipts = !chat.isSavedMessages
         }
         if isVoice {
-            model.fileName = VoiceMessageHelper.displayFileName(for: message.messageFile?.fileName)
+            model.fileName = VoiceMessageHelper.displayFileName(for: NameDisplay.fileName(message.messageFile?.fileName))
             if message.messageFile?.fileType == .ready, let path = message.messageFile?.filePath() {
                 model.voiceDuration = VoiceMessageHelper.audioDuration(at: path)
             }
@@ -3868,8 +3869,8 @@ extension ChatPrivateController {
             let text: String
             if let file = message.messageFile {
                 let isVoice = VoiceMessageHelper.isVoiceMessage(fileName: file.fileName, filePath: file.filePath())
-                let name = isVoice ? String(localized: "air_voice_spoken") : (file.fileName ?? "")
-                text = String(localized: "air_tray_file_format", name, AirByteSize.text(file.fileSize))
+                let name = isVoice ? String(localized: "air_voice_spoken") : NameDisplay.fileName(file.fileName)
+                text = String(localized: "air_tray_file_format", NameDisplay.isolate(name), AirByteSize.text(file.fileSize))
             }
             else if let raw = message.messageText?.text, !raw.isEmpty {
                 text = plainEntryText(raw)
@@ -4334,7 +4335,7 @@ extension ChatPrivateController {
                 nowOnline: reach.isLive,
                 stripSpoken: strip.spokenText(locale: AppLanguage.locale, nowOnline: reach.isLive),
                 bestHours: AirBestHours.find(hours: hours, now: now).map { String(localized: "air_dossier_best_format", $0.from, $0.to) } ?? "",
-                notifications: hasPush ? String(localized: "air_dossier_push_on_format", shortName) : String(localized: "air_dossier_push_off"),
+                notifications: hasPush ? String(localized: "air_dossier_push_on_format", NameDisplay.isolate(shortName)) : String(localized: "air_dossier_push_off"),
                 notifyValue: ChatNotifications.valueText(ChatNotifications.state(of: chat, now: now), now: now),
                 verification: verification,
                 isVerified: verifiedAt != nil,
@@ -4417,7 +4418,7 @@ extension ChatPrivateController {
         }
         let controller = QRViewerController(theme: theme,
                                             text: friend.publicKey,
-                                            heading: String(localized: "air_qr_key_heading_format", AirTranscript.shortName(personName(friend))),
+                                            heading: String(localized: "air_qr_key_heading_format", NameDisplay.isolate(AirTranscript.shortName(personName(friend)))),
                                             subtitle: String(localized: "air_qr_key_subtitle"))
         navigationController?.pushViewController(controller, animated: true)
     }
@@ -4442,7 +4443,7 @@ extension ChatPrivateController {
             return
         }
         // E21: from below, as "Block" next to it.
-        let sheet = AirConfirm.sheet(title: String(localized: "air_dossier_remove_title_format", personName(friend)),
+        let sheet = AirConfirm.sheet(title: String(localized: "air_dossier_remove_title_format", NameDisplay.isolate(personName(friend))),
                                      message: String(localized: "air_dossier_remove_message"),
                                      verb: String(localized: "alert_delete"),
                                      source: view) { [weak self] in
@@ -4461,7 +4462,7 @@ extension ChatPrivateController {
         guard let friend = friend, !friend.isInvalidated else {
             return
         }
-        let sheet = UIAlertController(title: String(localized: "air_dossier_block_title_format", personName(friend)),
+        let sheet = UIAlertController(title: String(localized: "air_dossier_block_title_format", NameDisplay.isolate(personName(friend))),
                                       message: String(localized: "air_dossier_block_message"),
                                       preferredStyle: .actionSheet)
         sheet.popoverPresentationController?.sourceView = view

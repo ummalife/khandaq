@@ -405,13 +405,14 @@ class ActiveSessionCoordinator: NSObject {
 
     /// A member we offered to add from a group accepted and is a contact now: said over whatever is open.
     @objc func groupContactAdded(_ notification: Notification) {
-        let name = notification.userInfo?[kOCTGroupContactAddedNameKey] as? String ?? ""
+        // KHANDAQ (names, docs/NAMES.md §5): the member's name cleaned, isolated in the sentence.
+        let name = NameDisplay.memberCleanName(notification.userInfo?[kOCTGroupContactAddedNameKey] as? String)
         DispatchQueue.main.async { [weak self] in
             guard let window = self?.window else {
                 return
             }
             let shown = name.isEmpty ? String(localized: "air_group_author_unknown") : name
-            AirToast.show(String(localized: "air_group_contact_now_format", shown), in: window)
+            AirToast.show(String(localized: "air_group_contact_now_format", NameDisplay.isolate(shown)), in: window)
         }
     }
 
@@ -434,7 +435,7 @@ class ActiveSessionCoordinator: NSObject {
             guard found.count > 0, !found.firstObject.isInvalidated else {
                 return
             }
-            AirToast.show(String(localized: "air_invite_already_member_format", AirInviteCandidates.name(of: found.firstObject)),
+            AirToast.show(String(localized: "air_invite_already_member_format", NameDisplay.isolate(AirInviteCandidates.name(of: found.firstObject))),
                           in: self.window)
         }
     }
@@ -1466,7 +1467,8 @@ private extension ActiveSessionCoordinator {
         let friendDisplayName = friendDisplayName(for: friendNumber)
         // KHANDAQ (#15): the invited group name can arrive nil or as the literal "(null)"; fall
         // back to the default title instead of showing "(null)" in the alert.
-        let cleanGroupName = (groupName?.isEmpty == false && groupName != "(null)") ? groupName : nil
+        // KHANDAQ (names, docs/NAMES.md §8): and display-safe.
+        let cleanGroupName = groupName != "(null)" ? NameDisplay.text(groupName) : nil
         let resolvedGroupName = KhandaqCommunity.displayName(forInviteData: inviteData) ?? cleanGroupName ?? String(localized: "group_chat_default_title")
         let title = String(localized: "group_invite_alert_title")
         // KHANDAQ (#15): String(localized:) is a custom initializer that ALREADY runs String(format:)
@@ -1474,7 +1476,8 @@ private extension ActiveSessionCoordinator {
         // with NO arguments, so its internal format ran "%@ ... %@" with zero args and gave "(null) ... (null)",
         // and the outer String(format:) then had nothing left to fill. Pass the args straight to
         // String(localized:) instead.
-        let message = String(localized: "group_invite_alert_message_format", friendDisplayName as NSString, resolvedGroupName as NSString)
+        let message = String(localized: "group_invite_alert_message_format", NameDisplay.isolate(friendDisplayName) as NSString,
+                                 NameDisplay.isolate(resolvedGroupName) as NSString)
 
         let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: String(localized: "group_invite_accept"), style: .default) { [unowned self] _ in

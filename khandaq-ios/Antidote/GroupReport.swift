@@ -91,7 +91,8 @@ extension GroupReport {
     /// a signature proved the author of an entry from the group's history; without it, none did.
     init(chat: OCTChat, message: OCTMessageAbstract, groups: OCTSubmanagerGroups?) {
         let authorVerified = groups?.isGroupMessageAuthorVerified(message, in: chat) ?? false
-        let stored = KhandaqCommunity.displayName(for: chat) ?? chat.groupName ?? ""
+        // KHANDAQ (names, docs/NAMES.md §10): the subject names the group as the screens do, with no bidi control in it.
+        let stored = KhandaqCommunity.displayName(for: chat) ?? NameDisplay.text(chat.groupName) ?? ""
         let text: String
         if let file = message.messageFile {
             // A file says what it is by its name; what is in it stays on this phone.

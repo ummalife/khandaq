@@ -1247,7 +1247,8 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
 
 - (NSString *)fileUTIFromFileName:(NSString *)fileName
 {
-    NSString *extension = [fileName pathExtension];
+    // KHANDAQ (names, docs/NAMES.md §8): the type of the name as it is shown, not of what a bidi control hides.
+    NSString *extension = [[OCTFileTools displaySafeFileName:fileName] pathExtension];
 
     if (! extension) {
         return nil;

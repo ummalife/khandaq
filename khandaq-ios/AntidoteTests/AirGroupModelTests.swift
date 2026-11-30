@@ -292,18 +292,19 @@ class AirGroupModelTests: XCTestCase {
 
     func testEveryChangeIsAskedInOneSentenceAndToldOnceDone() {
         let ask = AirGroupMemberAction.makeModerator.confirmation(name: "Amina")
-        XCTAssertEqual(ask.title, "Make Amina a moderator?")
+        XCTAssertEqual(ask.title, "Make \u{2068}Amina\u{2069} a moderator?")
         XCTAssertEqual(ask.message, "A moderator makes members observers and back and can remove them.")
-        XCTAssertEqual(AirGroupMemberAction.makeModerator.doneText(name: "Amina"), "Amina is a moderator now")
-        XCTAssertEqual(AirGroupMemberAction.kick.confirmation(name: "Omar").title, "Remove Omar from the group?")
-        XCTAssertEqual(AirGroupMemberAction.kick.doneText(name: "Omar"), "Omar is no longer in the group")
+        XCTAssertEqual(AirGroupMemberAction.makeModerator.doneText(name: "Amina"), "\u{2068}Amina\u{2069} is a moderator now")
+        XCTAssertEqual(AirGroupMemberAction.kick.confirmation(name: "Omar").title, "Remove \u{2068}Omar\u{2069} from the group?")
+        XCTAssertEqual(AirGroupMemberAction.kick.doneText(name: "Omar"), "\u{2068}Omar\u{2069} is no longer in the group")
         XCTAssertEqual(AirGroupMemberAction.makeObserver.role, .observer)
         XCTAssertNil(AirGroupMemberAction.kick.role)
 
         use("ru")
-        // The name stays as it is written, so it opens the question instead of taking a case ending.
-        XCTAssertEqual(AirGroupMemberAction.makeObserver.confirmation(name: "Амина").title, "Амина: сделать наблюдателем?")
-        XCTAssertEqual(AirGroupMemberAction.makeUser.doneText(name: "Омар"), "Омар теперь участник")
+        // The name stays as it is written, so it opens the question instead of taking a case ending. KHANDAQ (names,
+        // docs/NAMES.md §6.2): isolated (FSI ... PDI), so a name in another direction cannot turn the sentence.
+        XCTAssertEqual(AirGroupMemberAction.makeObserver.confirmation(name: "Амина").title, "\u{2068}Амина\u{2069}: сделать наблюдателем?")
+        XCTAssertEqual(AirGroupMemberAction.makeUser.doneText(name: "Омар"), "\u{2068}Омар\u{2069} теперь участник")
         XCTAssertEqual(AirGroupRoles.explanation(.observer), "Вы наблюдатель: читаете группу, но писать не можете. Право писать может дать модератор.")
     }
 
@@ -953,13 +954,14 @@ class AirGroupModelTests: XCTestCase {
     }
 
     func testAuthorsAreNamedWithTheRoleOfTheOnesInCharge() {
-        XCTAssertEqual(AirGroupTranscript.authorLabel(name: "Amina", role: .moderator), "Amina, moderator")
-        XCTAssertEqual(AirGroupTranscript.authorLabel(name: "Imam Khalid", role: .founder), "Imam Khalid, founder")
+        // KHANDAQ (names, docs/NAMES.md §6.2): a name with a role after it is isolated; one alone is not.
+        XCTAssertEqual(AirGroupTranscript.authorLabel(name: "Amina", role: .moderator), "\u{2068}Amina\u{2069}, moderator")
+        XCTAssertEqual(AirGroupTranscript.authorLabel(name: "Imam Khalid", role: .founder), "\u{2068}Imam Khalid\u{2069}, founder")
         XCTAssertEqual(AirGroupTranscript.authorLabel(name: "Bilal", role: .user), "Bilal")
         XCTAssertEqual(AirGroupTranscript.authorLabel(name: "Ibrahim", role: .observer), "Ibrahim")
         XCTAssertEqual(AirGroupTranscript.authorLabel(name: "Omar", role: nil), "Omar")
         use("ar")
-        XCTAssertEqual(AirGroupTranscript.authorLabel(name: "أمينة", role: .moderator), "أمينة، مشرف")
+        XCTAssertEqual(AirGroupTranscript.authorLabel(name: "أمينة", role: .moderator), "\u{2068}أمينة\u{2069}، مشرف")
     }
 
     func testMentionOfYouGoesByKeyAndByNameOnlyWithoutOne() {
@@ -1368,7 +1370,7 @@ class AirGroupModelTests: XCTestCase {
 
         use("ru")
         XCTAssertEqual(AirGroupTopicWords.groupName.title, "Название группы")
-        XCTAssertEqual(AirGroupTopicWords.originalNameLine(for: renamed), "Изначально «Book club»")
+        XCTAssertEqual(AirGroupTopicWords.originalNameLine(for: renamed), "Изначально «\u{2068}Book club\u{2069}»")
         XCTAssertEqual(errorAlert(for: .renameGroup, error: tooLong)?.title, "Не удалось сменить название")
         XCTAssertEqual(errorAlert(for: .renameGroup, error: tooLong)?.message, "Название слишком длинное.")
     }
@@ -1396,7 +1398,7 @@ class AirGroupModelTests: XCTestCase {
     /// Khandaq Community has one name.
     func testTheDossierTellsTheNameAGroupWasMadeWithOnlyWhileItGoesByAnother() throws {
         XCTAssertEqual(AirGroupTopicWords.originalNameLine(for: try groupChat(name: "Book club", topic: "Reading circle")),
-                       "Originally “Book club”")
+                       "Originally “\u{2068}Book club\u{2069}”")
         XCTAssertNil(AirGroupTopicWords.originalNameLine(for: try groupChat(name: "Book club", topic: nil)))
         XCTAssertNil(AirGroupTopicWords.originalNameLine(for: try groupChat(name: "Book club", topic: "")))
         XCTAssertNil(AirGroupTopicWords.originalNameLine(for: try groupChat(name: "Book club", topic: "Book club")), "renamed back")
@@ -1416,7 +1418,7 @@ class AirGroupModelTests: XCTestCase {
             world.dossier.loadViewIfNeeded()
         }
         XCTAssertEqual((view(in: group.dossier, "air.group.dossier.name") as? UILabel)?.text, "Reading circle")
-        XCTAssertEqual((view(in: group.dossier, "air.group.dossier.originalName") as? UILabel)?.text, "Originally “Book club”")
+        XCTAssertEqual((view(in: group.dossier, "air.group.dossier.originalName") as? UILabel)?.text, "Originally “\u{2068}Book club\u{2069}”")
         XCTAssertEqual((view(in: group.dossier, "air.group.dossier.settings") as? AirSettingRow)?.detailLabel.text,
                        "Your name in the group, the group's name, who joins and who writes")
         XCTAssertEqual((view(in: community.dossier, "air.group.dossier.name") as? UILabel)?.text, "Khandaq Community")

@@ -672,7 +672,7 @@ final class AirNewContactController: AirScrollController {
                 verdictLabel.text = String(localized: "air_nc_verdict_own")
                 verdictLabel.textColor = KQColor.danger
             case .contact(let key):
-                verdictLabel.text = String(localized: "air_nc_verdict_contact_format", contactName(key))
+                verdictLabel.text = String(localized: "air_nc_verdict_contact_format", NameDisplay.isolate(contactName(key)))
                 verdictLabel.textColor = KQColor.ink2
                 link = String(localized: "air_nc_open_chat")
             case .theyAsked:
@@ -892,9 +892,9 @@ final class AirNewContactController: AirScrollController {
         let name = friend.cleanName.isEmpty ? String(localized: "air_nc_them") : friend.cleanName
         sentPath?.setRunning(false)
         sentPath?.configure(state: friend.connectionStatus == .TCP ? .relay : .direct, initials: AirInitials.from(name), name: name)
-        sentPath?.accessibilityLabel = String(localized: "air_nc_path_live_format", name)
+        sentPath?.accessibilityLabel = String(localized: "air_nc_path_live_format", NameDisplay.isolate(name))
         sentTitle?.text = String(localized: "air_nc_accepted_title")
-        sentText?.text = String(localized: "air_nc_accepted_text_format", name)
+        sentText?.text = String(localized: "air_nc_accepted_text_format", NameDisplay.isolate(name))
         if let title = sentTitle {
             UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, title)
         }

@@ -97,11 +97,13 @@ class LocalizationTest: XCTestCase {
     }
 
     /// The forward header travels inside the message text, and the other clients look for its mark, so
-    /// it comes out byte for byte as before; the strings carry only the words (stage 3, item 9).
+    /// its mark and words come out as before (the name isolated on screen); the strings carry only the words
+    /// (stage 3, item 9).
     func testForwardHeaderKeepsItsMarkInTheMessageText() {
         use("ru")
+        // KHANDAQ (names, docs/NAMES.md §6.2): the name is isolated where it is shown; the text sent is not touched.
         XCTAssertEqual(MessageReplyHelper.normalizeForwardedHeader("\u{21AA} Переслано от Амина\nсалам"),
-                       "\u{21AA} Переслано от Амина\nсалам")
+                       "\u{21AA} Переслано от \u{2068}Амина\u{2069}\nсалам")
         use("en")
         XCTAssertEqual(MessageReplyHelper.normalizeForwardedHeader("\u{21AA} Forwarded from (null)\nhi"),
                        "\u{21AA} Forwarded\nhi")

@@ -301,7 +301,7 @@ final class AirSignInController: AirStepController, UIContextMenuInteractionDele
 
     private func confirmDelete(_ profile: AirSignInProfile, from source: UIView? = nil) {
         let sheet = AirConfirm.sheet(title: String(localized: "air_you_delete_title"),
-                                     message: String(localized: "air_you_delete_message_format", profile.name),
+                                     message: String(localized: "air_you_delete_message_format", NameDisplay.isolate(profile.name)),
                                      verb: String(localized: "air_you_delete_action"),
                                      source: source ?? passwordBox) { [weak self] in
             self?.leaveWithoutSigningIn()
@@ -339,7 +339,7 @@ final class AirImportPasswordController: AirStepController {
 
     init(fileName: String) {
         super.init(title: String(localized: "air_import_title"),
-                   body: String(localized: "air_import_password_body_format", fileName),
+                   body: String(localized: "air_import_password_body_format", NameDisplay.isolate(fileName)),
                    mainTitle: String(localized: "air_first_next"))
     }
 

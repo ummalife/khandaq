@@ -492,9 +492,10 @@ final class ContactOnlineInGroupTests: XCTestCase {
     /// The lines say that Bilal is online in `group`, and that the message waits for the link of the two of you.
     private func assertOnline(in group: String, _ screen: ChatPrivateController, file: StaticString = #file, line: UInt = #line) throws {
         let shown = try lines(of: screen)
-        XCTAssertEqual(shown.presence, String(localized: "air_presence_in_group_format", group), "the line under the header",
+        // KHANDAQ (names, docs/NAMES.md §6.2): the names in the lines are isolated.
+        XCTAssertEqual(shown.presence, String(localized: "air_presence_in_group_format", NameDisplay.isolate(group)), "the line under the header",
                        file: file, line: line)
-        XCTAssertEqual(shown.hint.text, String(localized: "air_compose_hint_wait_direct_format", "Bilal Rahimov"),
+        XCTAssertEqual(shown.hint.text, String(localized: "air_compose_hint_wait_direct_format", NameDisplay.isolate("Bilal Rahimov")),
                        "the line under the field", file: file, line: line)
         XCTAssertEqual(shown.hint.dot, .transit, file: file, line: line)
     }
@@ -508,14 +509,14 @@ final class ContactOnlineInGroupTests: XCTestCase {
                                                 isTyping: false,
                                                 time: DateFormatter(type: .time).string(from:))
             XCTAssertEqual(shown.presence, presence, "the line under the header", file: file, line: line)
-            XCTAssertEqual(shown.hint.text, String(localized: "air_compose_hint_live_format", "Bilal Rahimov"),
+            XCTAssertEqual(shown.hint.text, String(localized: "air_compose_hint_live_format", NameDisplay.isolate("Bilal Rahimov")),
                            "the line under the field", file: file, line: line)
             XCTAssertEqual(shown.hint.dot, .live, file: file, line: line)
         }
         else {
             XCTAssertEqual(shown.presence, AirPresenceLine.awayText(seconds: Date().timeIntervalSince1970 - lastSeen),
                            "the line under the header", file: file, line: line)
-            XCTAssertEqual(shown.hint.text, String(localized: "air_compose_hint_wait_format", "Bilal Rahimov"),
+            XCTAssertEqual(shown.hint.text, String(localized: "air_compose_hint_wait_format", NameDisplay.isolate("Bilal Rahimov")),
                            "the line under the field", file: file, line: line)
             XCTAssertEqual(shown.hint.dot, .transit, file: file, line: line)
         }

@@ -25,8 +25,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
       return UIApplication.shared.delegate as! AppDelegate
     }
     
-    func displayIncomingCall(uuid: UUID, handle: String, hasVideo: Bool = false, completion: ((NSError?) -> Void)?) {
-      providerDelegate.reportIncomingCall(uuid: uuid, handle: handle, hasVideo: hasVideo, completion: completion)
+    /// `callerKey` the caller's public key, `callerName` their cleaned local name (ProviderDelegate.incomingCallUpdate).
+    func displayIncomingCall(uuid: UUID, callerKey: String?, callerName: String, hasVideo: Bool = false,
+                             completion: ((NSError?) -> Void)?) {
+      providerDelegate.reportIncomingCall(uuid: uuid, callerKey: callerKey, callerName: callerName, hasVideo: hasVideo,
+                                          completion: completion)
     }
     
     func endIncomingCalls() {

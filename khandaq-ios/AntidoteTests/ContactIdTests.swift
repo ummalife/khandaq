@@ -328,12 +328,12 @@ final class ContactIdTests: XCTestCase {
         XCTAssertEqual(AirKeyLine.own.text, String(localized: "air_nc_key_own"))
         XCTAssertNil(AirKeyLine.own.link)
         let contact = AirKeyLine.contact(publicKey: aminaKey, name: "Amina")
-        XCTAssertEqual(contact.text, String(localized: "air_nc_key_contact_format", "Amina"))
+        XCTAssertEqual(contact.text, String(localized: "air_nc_key_contact_format", NameDisplay.isolate("Amina")))
         XCTAssertEqual(contact.link, String(localized: "air_group_open_chat"))
         XCTAssertEqual(AirKeyLine.member(bilal, waiting: false).text, bilal.title)
         XCTAssertEqual(AirKeyLine.member(bilal, waiting: false).link, String(localized: "air_cmd_member_note"))
         XCTAssertEqual(AirKeyLine.member(bilal, waiting: true).text,
-                       String(localized: "air_group_contact_waiting_format", "Bilal", "Book club"))
+                       String(localized: "air_group_contact_waiting_format", NameDisplay.isolate("Bilal"), NameDisplay.isolate("Book club")))
         XCTAssertNil(AirKeyLine.member(bilal, waiting: true).link)
         XCTAssertEqual(AirKeyLine.unknown.text, String(localized: "air_nc_key_unknown"))
         XCTAssertNil(AirKeyLine.unknown.link)
@@ -341,8 +341,9 @@ final class ContactIdTests: XCTestCase {
 
     func testNewContactSaysWhoseKeyItIsAndAnOfferMadeThereWaitsForTheMember() throws {
         let world = try newContactWorld()
-        let memberLine = String(localized: "air_cmd_member_format", "Bilal", "Book club")
-        let waitingLine = String(localized: "air_group_contact_waiting_format", "Bilal", "Book club")
+        // KHANDAQ (names, docs/NAMES.md §6.2): the names in the lines are isolated.
+        let memberLine = String(localized: "air_cmd_member_format", NameDisplay.isolate("Bilal"), NameDisplay.isolate("Book club"))
+        let waitingLine = String(localized: "air_group_contact_waiting_format", NameDisplay.isolate("Bilal"), NameDisplay.isolate("Book club"))
 
         // 1. Your own key: of your ID, or yours in one of your groups.
         for key in [String(ownAddress.prefix(64)), ownGroupKey] {
@@ -354,14 +355,14 @@ final class ContactIdTests: XCTestCase {
 
         // 2. A contact, named as the list names them, with their conversation to open.
         let contact = newContact(world, key: aminaKey.lowercased())
-        XCTAssertEqual(contact.verdict, String(localized: "air_nc_key_contact_format", "Amina"))
+        XCTAssertEqual(contact.verdict, String(localized: "air_nc_key_contact_format", NameDisplay.isolate("Amina")))
         XCTAssertEqual(contact.link, String(localized: "air_group_open_chat"))
         XCTAssertFalse(contact.canSend)
         contact.tapLink()
         XCTAssertEqual(contact.recorder.openedChats, [aminaKey])
 
         // 3. A member of one of your groups: one toxcore lists, or one known only by a message in its history.
-        XCTAssertEqual(newContact(world, key: danaKey).verdict, String(localized: "air_cmd_member_format", "Dana", "Book club"))
+        XCTAssertEqual(newContact(world, key: danaKey).verdict, String(localized: "air_cmd_member_format", NameDisplay.isolate("Dana"), NameDisplay.isolate("Book club")))
         let member = newContact(world, key: bilalKey)
         XCTAssertEqual(member.verdict, memberLine)
         XCTAssertEqual(member.link, String(localized: "air_cmd_member_note"))

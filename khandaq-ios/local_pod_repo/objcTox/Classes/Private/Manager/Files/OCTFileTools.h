@@ -43,6 +43,12 @@
  *
  * @return File path to file that does not exist and that no message names.
  */
+/**
+ * KHANDAQ (names, docs/NAMES.md §8): `fileName` without controls, U+FFFD, bidi controls and invisible characters, the
+ * edges trimmed: the name a file is stored, typed and shown by.
+ */
++ (nonnull NSString *)displaySafeFileName:(nullable NSString *)fileName;
+
 + (nonnull NSString *)createNewGroupFilePathInDirectory:(nonnull NSString *)directory
                                                fileName:(nonnull NSString *)fileName
                                              namesInUse:(nullable NSSet<NSString *> *)namesInUse;

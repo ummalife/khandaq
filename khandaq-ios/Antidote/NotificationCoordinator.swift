@@ -390,7 +390,8 @@ extension NotificationCoordinator {
     /// The name the notifications of a group give it: Khandaq Community by its own name, any other group by
     /// the name it was made with.
     static func groupName(of chat: OCTChat?) -> String {
-        return KhandaqCommunity.displayName(for: chat) ?? chat?.groupName ?? String(localized: "group_chat_default_title")
+        // KHANDAQ (names, docs/NAMES.md §8): display-safe text.
+        return KhandaqCommunity.displayName(for: chat) ?? NameDisplay.text(chat?.groupName) ?? String(localized: "group_chat_default_title")
     }
 
     /// KHANDAQ (notification parity, 2026-11-20): which inserted row of the messages, newest first, a change notifies.
@@ -863,8 +864,10 @@ private extension NotificationCoordinator {
                 reactedText = text.isEmpty ? nil : String(text.prefix(80))
             }
             let line = PushPreviewText.reactionBody(emoji: notice.emoji, reactedKind: reactedKind, text: reactedText, language: language)
-            if chat?.isGroup == true, let reactor = notice.reactorName, !reactor.isEmpty {
-                body = reactor + ": " + line
+            let reactor = NameDisplay.memberCleanName(notice.reactorName)
+            if chat?.isGroup == true, !reactor.isEmpty {
+                // KHANDAQ (names, docs/NAMES.md §6.2): the name cleaned and isolated before the colon.
+                body = NameDisplay.isolate(reactor) + ": " + line
             }
             else {
                 body = line
@@ -883,11 +886,11 @@ private extension NotificationCoordinator {
     func notificationObjectFromGroupInvite(_ invite: AirGroupInvite) -> NotificationObject {
         let friends = submanagerObjects.friends(predicate: NSPredicate(format: "publicKey ==[c] %@", invite.inviterKey))
         let friend: OCTFriend? = friends.count > 0 ? friends[0] : nil
-        let name = friend.map { $0.nickname.isEmpty ? $0.publicKey : $0.nickname } ?? invite.inviterKey
-        let groupName = KhandaqCommunity.displayName(forInviteData: invite.data) ?? invite.groupName
+        let name = friend?.displayName ?? NameDisplay.contact(nickname: nil, name: nil, publicKey: invite.inviterKey)
+        let groupName = KhandaqCommunity.displayName(forInviteData: invite.data) ?? NameDisplay.text(invite.groupName) ?? ""
         let body = groupName.isEmpty
             ? String(localized: "notification_group_invite")
-            : String(localized: "notification_group_invite_format", groupName)
+            : String(localized: "notification_group_invite_format", NameDisplay.isolate(groupName))
         let tile = AirTileView.Style.person(initials: AirInitials.from(name), tone: AirTone.index(for: friend?.publicKey ?? invite.inviterKey))
 
         return NotificationObject(title: name,
@@ -944,7 +947,7 @@ private extension NotificationCoordinator {
             // A direct (private) message sent to you inside a group: title it so it's unmistakably
             // addressed to you personally, not a normal group post (Android parity).
             let sender = groupPeerName.isEmpty ? groupName : groupPeerName
-            title = String(localized: "group_private_message_notification_title_format", sender)
+            title = String(localized: "group_private_message_notification_title_format", NameDisplay.isolate(sender))
             tile = groupTile
         }
         else if isGroup {
@@ -968,7 +971,8 @@ private extension NotificationCoordinator {
                 return ""
             }
 
-            return "\(groupPeerName): "
+            // KHANDAQ (names, docs/NAMES.md §6.2): isolated, so an RTL name does not turn the message around.
+            return NameDisplay.isolate(groupPeerName) + ": "
         }()
 
         if let messageText = message.messageText {
@@ -994,7 +998,8 @@ private extension NotificationCoordinator {
                 // push preview names them; any other file by its name.
                 let kindName = OCTPushPreview.kind(forFileName: messageFile.fileName)
                 let kind = PushPreview.Kind(rawValue: kindName) ?? .file
-                body = peerPrefix + PushPreviewText.messageBody(kind: kind, text: messageFile.fileName, language: AppLanguage.current)
+                body = peerPrefix + PushPreviewText.messageBody(kind: kind, text: NameDisplay.text(messageFile.fileName),
+                                                                language: AppLanguage.current)
             }
             else {
                 body = defaultString

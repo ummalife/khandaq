@@ -78,7 +78,7 @@ enum GroupPeerActionsPresenter {
         let peerName = peer.displayName
         let currentPeer: () -> OCTGroupPeer? = {
             guard let current = AirGroupMembers.peer(key: memberKey, peerId: memberPeerId, in: chat, submanagerGroups: submanagerGroups) else {
-                AirToast.show(String(localized: "air_group_author_not_here_format", peerName), in: viewController.view)
+                AirToast.show(String(localized: "air_group_author_not_here_format", NameDisplay.isolate(peerName)), in: viewController.view)
                 return nil
             }
             return current

@@ -521,7 +521,7 @@ enum MessageReplyHelper {
         if let name = name {
             // String(localized:) formats by itself; formatting its result again had already lost the
             // name, so every forward read "(null)".
-            header = forwardMark + String(localized: "chat_forwarded_from_format", name as NSString)
+            header = forwardMark + String(localized: "chat_forwarded_from_format", NameDisplay.isolate(name) as NSString)
         }
         else {
             header = forwardMark + String(localized: "chat_forwarded_noname")

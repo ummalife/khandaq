@@ -30,11 +30,11 @@ enum AirGroupContactOffer {
     static func text(for result: OCTGroupContactOfferResult, name: String, groupName: String) -> String {
         switch result {
             case .sent:
-                return String(localized: "air_group_contact_request_sent_format", name)
+                return String(localized: "air_group_contact_request_sent_format", NameDisplay.isolate(name))
             case .memberOffline:
                 return waitingText(name: name, groupName: groupName)
             case .alreadyContact:
-                return String(localized: "air_group_contact_now_format", name)
+                return String(localized: "air_group_contact_now_format", NameDisplay.isolate(name))
             case .failed:
                 return String(localized: "air_group_contact_failed")
         }
@@ -42,7 +42,7 @@ enum AirGroupContactOffer {
 
     /// While an offer waits for its member: "The request goes when «B» is back in «G»."
     static func waitingText(name: String, groupName: String) -> String {
-        return String(localized: "air_group_contact_waiting_format", name, groupName)
+        return String(localized: "air_group_contact_waiting_format", NameDisplay.isolate(name), NameDisplay.isolate(groupName))
     }
 
     /// The group's name as the list shows it.
@@ -292,7 +292,7 @@ struct AirGroupMemberMatch: Equatable {
 
     /// What the line says of the member: "«B» in the group «G»".
     var title: String {
-        return String(localized: "air_cmd_member_format", name, groupName)
+        return String(localized: "air_cmd_member_format", NameDisplay.isolate(name), NameDisplay.isolate(groupName))
     }
 
     static func == (left: AirGroupMemberMatch, right: AirGroupMemberMatch) -> Bool {

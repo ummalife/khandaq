@@ -7962,7 +7962,8 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
 
 - (NSString *)fileUTIFromFileName:(NSString *)fileName
 {
-    NSString *extension = [fileName pathExtension];
+    // KHANDAQ (names, docs/NAMES.md §8): the type of the name as it is shown, not of what a bidi control hides.
+    NSString *extension = [[OCTFileTools displaySafeFileName:fileName] pathExtension];
 
     if (extension.length == 0) {
         return nil;

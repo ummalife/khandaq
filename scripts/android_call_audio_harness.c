@@ -71,8 +71,8 @@ static int16_t clip16(double v)
 
 /*
  * Speech-like: syllables of 120-320 ms with 60-260 ms between them, each a gliding 90-230 Hz voice with
- * harmonics up to 6 kHz falling at 1/k, plus breath noise, under a smooth envelope. Active level about
- * rms_dbfs.
+ * harmonics up to 6 kHz falling at 1/k, plus breath noise, under a smooth envelope. rms_dbfs sets the scale;
+ * measured over the blocks where it talks, the level comes out about 7 dB lower.
  */
 static void make_speech(int16_t *out, size_t n, uint32_t seed, double rms_dbfs)
 {
@@ -112,6 +112,80 @@ static void make_speech(int16_t *out, size_t n, uint32_t seed, double rms_dbfs)
             out[i] = clip16(amp * env * v);
         }
     }
+}
+
+/*
+ * Sibilants: every 700 ms a 90 ms burst of differentiated noise (most of it above 6 kHz, as in "s" and "sh"),
+ * added to a signal at about rms_dbfs during the burst.
+ */
+static void add_hiss(int16_t *x, size_t n, uint32_t seed, double rms_dbfs)
+{
+    rng_state = seed;
+    const size_t period = RATE * 7 / 10;
+    const size_t len = RATE * 9 / 100;
+    const double amp = 32768.0 * pow(10.0, rms_dbfs / 20.0) * 1.2;
+    double last = 0.0;
+    for (size_t i = 0; i < n; i++)
+    {
+        const double white = rng_uniform();
+        const double hiss = (white - last) * 0.5;
+        last = white;
+        const size_t at = (i + period / 3) % period;
+        if (at < len)
+        {
+            const double env = sin(3.141592653589793 * (double) at / (double) len);
+            x[i] = clip16(x[i] + amp * env * hiss * 1.6);
+        }
+    }
+}
+
+/* A room's noise: low-passed white noise at about rms_dbfs, added. */
+static void add_room_noise(int16_t *x, size_t n, uint32_t seed, double rms_dbfs)
+{
+    rng_state = seed;
+    const double amp = 32768.0 * pow(10.0, rms_dbfs / 20.0) * 3.3;
+    double lp = 0.0;
+    for (size_t i = 0; i < n; i++)
+    {
+        lp += 0.1 * (rng_uniform() - lp);
+        x[i] = clip16(x[i] + amp * lp);
+    }
+}
+
+/* What is above 7 kHz: two cascaded RBJ high-passes (Q 0.707), the signal's whole length through them. */
+static void above_7k(const int16_t *x, size_t n, float *out)
+{
+    const double w0 = 2.0 * 3.141592653589793 * 7000.0 / RATE;
+    const double alpha = sin(w0) / (2.0 * 0.7071067811865476);
+    const double a0 = 1.0 + alpha;
+    const double b0 = (1.0 + cos(w0)) / 2.0 / a0, b1 = -(1.0 + cos(w0)) / a0, b2 = b0;
+    const double a1 = -2.0 * cos(w0) / a0, a2 = (1.0 - alpha) / a0;
+    double s1[4] = {0, 0, 0, 0}, s2[4] = {0, 0, 0, 0};
+    for (size_t i = 0; i < n; i++)
+    {
+        const double v = x[i];
+        const double y = b0 * v + b1 * s1[0] + b2 * s1[1] - a1 * s1[2] - a2 * s1[3];
+        s1[1] = s1[0];
+        s1[0] = v;
+        s1[3] = s1[2];
+        s1[2] = y;
+        const double z = b0 * y + b1 * s2[0] + b2 * s2[1] - a1 * s2[2] - a2 * s2[3];
+        s2[1] = s2[0];
+        s2[0] = y;
+        s2[3] = s2[2];
+        s2[2] = z;
+        out[i] = (float) z;
+    }
+}
+
+static double energy_f(const float *x, size_t n)
+{
+    double sum = 0.0;
+    for (size_t i = 0; i < n; i++)
+    {
+        sum += (double) x[i] * (double) x[i];
+    }
+    return sum;
 }
 
 static double energy(const int16_t *x, size_t n)
@@ -211,6 +285,12 @@ typedef struct
     int far_silent;         /* the speaker plays digital silence */
     int near_seed;          /* 0: the talker at the phone is silent */
     double mic_noise_dbfs;  /* 0: a digitally silent microphone */
+    double near_dbfs;       /* the talker's speech level; 0: -26 */
+    double near_until_s;    /* the talker stops here; 0: talks the whole call */
+    double far_from_s;      /* the far end starts here; 0: from the start */
+    double near_hiss_dbfs;  /* sibilants in the talker's speech; 0: none */
+    double far_hiss_dbfs;   /* sibilants in the far end's speech; 0: none */
+    double room_dbfs;       /* the room's noise at the microphone; 0: none */
 } CallCase;
 
 typedef struct
@@ -223,13 +303,15 @@ typedef struct
 #define CALL_SECONDS 12
 #define CALL_SAMPLES (RATE * CALL_SECONDS)
 
+/* the last call's signals, for the tests that measure more than CallResult holds */
+static int16_t far[CALL_SAMPLES];
+static int16_t near[CALL_SAMPLES];
+static int16_t echo[CALL_SAMPLES];
+static int16_t sent[CALL_SAMPLES];
+
 static CallResult run_call(const CallCase *c)
 {
-    static int16_t far[CALL_SAMPLES];
     static int16_t played[CALL_SAMPLES + RATE];
-    static int16_t near[CALL_SAMPLES];
-    static int16_t echo[CALL_SAMPLES];
-    static int16_t sent[CALL_SAMPLES];
     static CallFarQueue queue;
     CallResult result = {0, 0, 0};
 
@@ -240,14 +322,38 @@ static CallResult run_call(const CallCase *c)
     else
     {
         make_speech(far, CALL_SAMPLES, 4242u, -20.0);
+        if (c->far_hiss_dbfs < 0.0)
+        {
+            add_hiss(far, CALL_SAMPLES, 4343u, c->far_hiss_dbfs);
+        }
+        if (c->far_from_s > 0.0)
+        {
+            memset(far, 0, (size_t) (c->far_from_s * RATE) * sizeof(int16_t));
+        }
     }
     if (c->near_seed != 0)
     {
-        make_speech(near, CALL_SAMPLES, (uint32_t) c->near_seed, -26.0);
+        make_speech(near, CALL_SAMPLES, (uint32_t) c->near_seed, c->near_dbfs < 0.0 ? c->near_dbfs : -26.0);
+        if (c->near_hiss_dbfs < 0.0)
+        {
+            add_hiss(near, CALL_SAMPLES, (uint32_t) c->near_seed + 1u, c->near_hiss_dbfs);
+        }
+        if (c->near_until_s > 0.0)
+        {
+            const size_t until = (size_t) (c->near_until_s * RATE);
+            memset(&near[until], 0, (CALL_SAMPLES - until) * sizeof(int16_t));
+        }
     }
     else
     {
         memset(near, 0, sizeof(near));
+    }
+    /* the room's noise goes into what the talker's microphone hears, not into the talker's clean speech */
+    static int16_t room[CALL_SAMPLES];
+    memset(room, 0, sizeof(room));
+    if (c->room_dbfs < 0.0)
+    {
+        add_room_noise(room, CALL_SAMPLES, 999u, c->room_dbfs);
     }
 
     CallDsp *dsp = call_dsp_create();
@@ -275,10 +381,8 @@ static CallResult run_call(const CallCase *c)
                 const int32_t v = (at < CALL_SAMPLES ? far[at] : 0) * c->play_gain;
                 chunk[i] = clip16(v);
             }
-            if (c->aec)
-            {
-                call_far_queue_push(&queue, chunk, c->play_buffer);
-            }
+            /* as native-audio-jni.c: what is played is queued whether or not the canceller runs */
+            call_far_queue_push(&queue, chunk, c->play_buffer);
             played_until += (long) c->play_buffer;
         }
         int16_t mic[REC_FRAME];
@@ -298,7 +402,7 @@ static CallResult run_call(const CallCase *c)
             }
             e *= g;
             echo[at] = clip16(e);
-            mic[i] = clip16(near[at] + e + (c->mic_noise_dbfs < 0.0 ? noise * rng_uniform() : 0.0));
+            mic[i] = clip16(near[at] + room[at] + e + (c->mic_noise_dbfs < 0.0 ? noise * rng_uniform() : 0.0));
         }
         call_dsp_process_capture(dsp, &queue, mic, REC_FRAME, c->aec, c->ns, c->agc, 80);
         memcpy(&sent[frame], mic, sizeof(mic));
@@ -335,7 +439,7 @@ static void test_echo_any_player_buffer(void)
     const size_t buffers[] = {960, 1920, 2400, 5120};
     for (size_t k = 0; k < sizeof(buffers) / sizeof(buffers[0]); k++)
     {
-        CallCase c = {buffers[k], 1, 100.0, -9.0, 1, 0, 0, 0, 0, -75.0};
+        CallCase c = {buffers[k], 1, 100.0, -9.0, 1, 0, 0, 0, 0, -75.0, 0, 0, 0, 0, 0, 0};
         const CallResult canceller = run_call(&c);
         c.ns = 1;
         c.agc = 1;
@@ -357,7 +461,7 @@ static void test_far_end_does_not_leak_into_the_microphone(void)
      * carried over through a resampler shared by the microphone and the reference came out at about
      * -62 dBFS on top of it.
      */
-    CallCase c = {1920, 1, 100.0, -200.0, 1, 0, 0, 0, 0, 0.0};
+    CallCase c = {1920, 1, 100.0, -200.0, 1, 0, 0, 0, 0, 0.0, 0, 0, 0, 0, 0, 0};
     const CallResult leak = run_call(&c);
     c.far_silent = 1;
     const CallResult quiet = run_call(&c);
@@ -373,11 +477,376 @@ static void test_far_end_does_not_leak_into_the_microphone(void)
 static void test_the_talker_is_not_cancelled(void)
 {
     /* no far end: the canceller must leave the talker's own speech where it was */
-    CallCase c = {1920, 1, 100.0, -200.0, 1, 0, 0, 1, 1234, -75.0};
+    CallCase c = {1920, 1, 100.0, -200.0, 1, 0, 0, 1, 1234, -75.0, 0, 0, 0, 0, 0, 0};
     const CallResult r = run_call(&c);
     printf("talker alone through the canceller: sent/spoken %.2f dB\n", r.near_ratio_db);
     EXPECT(fabs(r.near_ratio_db) < 3.0, "the canceller changed the talker's level by %.2f dB with no far end",
            r.near_ratio_db);
+}
+
+/* ---- the microphone's sound: bandwidth, level, the gain control, the limiters ---- */
+
+static CallCase talker_case(double near_dbfs)
+{
+    CallCase c;
+    memset(&c, 0, sizeof(c));
+    c.play_buffer = 1920;
+    c.play_gain = 1;
+    c.echo_delay_ms = 100.0;
+    c.echo_gain_db = -200.0;
+    c.aec = 1;
+    c.ns = 1;
+    c.agc = 1;
+    c.far_silent = 1;
+    c.near_seed = 1234;
+    c.mic_noise_dbfs = -75.0;
+    c.near_dbfs = near_dbfs;
+    return c;
+}
+
+/* The share of a signal's energy above 7 kHz from `from` on, in dB. */
+static double share_above_7k_db(const int16_t *x, size_t from)
+{
+    static float high[CALL_SAMPLES];
+    above_7k(x, CALL_SAMPLES, high);
+    return 10.0 * log10((energy_f(&high[from], CALL_SAMPLES - from) + 1e-9) /
+                        (energy(&x[from], CALL_SAMPLES - from) + 1e-9));
+}
+
+static void test_the_band_above_7k_is_kept(void)
+{
+    /*
+     * The canceller runs at 16 kHz. Its way down and back up used to be the whole microphone signal: from
+     * about 5 kHz up the voice came back weakened, and nothing above 8 kHz came back at all.
+     */
+    const size_t from = (size_t) RATE * 6;
+    const int chains[3][3] = {{1, 0, 0}, {1, 0, 1}, {1, 1, 1}};
+    const char *names[3] = {"the canceller", "the canceller and the gain control", "the whole chain"};
+    /* RNNoise, in the whole chain, takes some of the synthetic hiss for noise: its share is not this test's */
+    const double allowed[3] = {3.0, 3.0, 5.0};
+    for (int k = 0; k < 3; k++)
+    {
+        CallCase c = talker_case(-26.0);
+        c.near_hiss_dbfs = -32.0;
+        c.aec = chains[k][0];
+        c.ns = chains[k][1];
+        c.agc = chains[k][2];
+        run_call(&c);
+        const double spoken = share_above_7k_db(near, from);
+        const double sent_share = share_above_7k_db(sent, from);
+        printf("above 7 kHz through %s: %.2f dB of the energy sent, %.2f dB of the energy spoken\n", names[k],
+               sent_share, spoken);
+        if (k == 0)
+        {
+            /*
+             * Not only as much, but the same: the band that went round comes back as late as the rest, which
+             * is 295 samples (7 of the resamplers, 96 at 16 kHz of the noise suppressor), and adds up with it.
+             */
+            static float said_high[CALL_SAMPLES];
+            static float sent_high[CALL_SAMPLES];
+            above_7k(near, CALL_SAMPLES, said_high);
+            above_7k(sent, CALL_SAMPLES, sent_high);
+            double ref = 0.0, diff = 0.0;
+            for (size_t i = from; i < CALL_SAMPLES; i++)
+            {
+                const double d = (double) sent_high[i] - (double) said_high[i - 295];
+                ref += (double) said_high[i - 295] * (double) said_high[i - 295];
+                diff += d * d;
+            }
+            const double snr = 10.0 * log10((ref + 1e-9) / (diff + 1e-9));
+            printf("above 7 kHz through the canceller, against what was spoken 295 samples earlier: %.2f dB SNR\n",
+                   snr);
+            EXPECT(snr >= 12.0,
+                   "above 7 kHz what is sent is not what was spoken (%.2f dB SNR, needs >= 12): the two bands do "
+                   "not add up",
+                   snr);
+        }
+        EXPECT(sent_share > spoken - allowed[k],
+               "%s sends %.2f dB less of the voice above 7 kHz than was spoken (at most %.0f dB): the 16 kHz path "
+               "cuts it off",
+               names[k], spoken - sent_share, allowed[k]);
+    }
+}
+
+/* The level of x while the talker talks, from `from` on: over the blocks where its own speech is above -50 dBFS. */
+static double talking_dbfs(const int16_t *x, size_t from)
+{
+    double e = 0.0;
+    size_t n = 0;
+    for (size_t b = from; b + BLOCK <= CALL_SAMPLES; b += BLOCK)
+    {
+        if (rms_dbfs(&near[b], BLOCK) > -50.0)
+        {
+            e += energy(&x[b], BLOCK);
+            n += BLOCK;
+        }
+    }
+    return 10.0 * log10(e / ((double) n * 32768.0 * 32768.0) + 1e-20);
+}
+
+static int16_t peak_of(const int16_t *x, size_t n)
+{
+    int peak = 0;
+    for (size_t i = 0; i < n; i++)
+    {
+        const int v = abs((int) x[i]);
+        peak = v > peak ? v : peak;
+    }
+    return (int16_t) (peak > 32767 ? 32767 : peak);
+}
+
+static void test_the_send_level_lands_in_range(void)
+{
+    /*
+     * A quiet, a normal and a loud talker come out at about the same level, none of it clipped. The legacy
+     * WebRTC gain control was a fixed curve: about +7 dB for everyone, so a quiet talker stayed quiet and a
+     * loud one went to full scale. The canceller and the gain control, no RNNoise: its own effect on these
+     * synthetic voices depends on their level.
+     */
+    const double scales[3] = {-29.0, -24.0, -18.0};
+    double lowest = 0.0, highest = -200.0, spoken_lowest = 0.0, spoken_highest = -200.0;
+    for (int k = 0; k < 3; k++)
+    {
+        CallCase c = talker_case(scales[k]);
+        c.ns = 0;
+        c.room_dbfs = -60.0;
+        run_call(&c);
+        const size_t from = (size_t) RATE * 6;
+        const double spoken = talking_dbfs(near, from);
+        const double level = talking_dbfs(sent, from);
+        const int16_t peak = peak_of(sent, CALL_SAMPLES);
+        printf("talker at %.2f dBFS: sent at %.2f dBFS while talking, peak %d\n", spoken, level, peak);
+        EXPECT(level > -24.0 && level < -18.0, "a talker at %.2f dBFS is sent at %.2f dBFS (wanted -24..-18)",
+               spoken, level);
+        EXPECT(peak <= CALL_LIMITER_CEILING, "a talker at %.2f dBFS reached %d, beyond the limiter's %d", spoken,
+               peak, CALL_LIMITER_CEILING);
+        lowest = level < lowest ? level : lowest;
+        highest = level > highest ? level : highest;
+        spoken_lowest = spoken < spoken_lowest ? spoken : spoken_lowest;
+        spoken_highest = spoken > spoken_highest ? spoken : spoken_highest;
+    }
+    EXPECT(highest - lowest < 3.0, "%.2f dB between the talkers became %.2f dB sent (wanted < 3)",
+           spoken_highest - spoken_lowest, highest - lowest);
+}
+
+static int compare_double_up(const void *a, const void *b)
+{
+    const double x = *(const double *) a, y = *(const double *) b;
+    return (x > y) - (x < y);
+}
+
+/* What the gain control did to block b: what was sent with it over what was sent without it. */
+static double block_gain_db(const int16_t *with, const int16_t *without, size_t b)
+{
+    return 10.0 * log10((energy(&with[b], BLOCK) + 1e-9) / (energy(&without[b], BLOCK) + 1e-9));
+}
+
+static void test_the_gain_control_is_steady_and_does_not_lift_pauses(void)
+{
+    /*
+     * The gain control alone (no canceller, no RNNoise), a talker in a room with some noise: over the last
+     * 6 s its gain on speech stays within 2 dB, and the noise between words gets the gain the words get,
+     * not more and not less.
+     */
+    static int16_t without[CALL_SAMPLES];
+    CallCase c = talker_case(-26.0);
+    c.aec = 0;
+    c.ns = 0;
+    c.agc = 0;
+    c.room_dbfs = -51.0;
+    run_call(&c);
+    memcpy(without, sent, sizeof(without));
+    c.agc = 1;
+    run_call(&c);
+    static double speech[CALL_SAMPLES / BLOCK];
+    double pause_sum = 0.0;
+    size_t n_speech = 0, n_pause = 0;
+    for (size_t b = (size_t) RATE * 6; b + BLOCK <= CALL_SAMPLES; b += BLOCK)
+    {
+        const double talker = rms_dbfs(&near[b], BLOCK);
+        if (talker > -45.0)
+        {
+            speech[n_speech++] = block_gain_db(sent, without, b);
+        }
+        else if (talker < -100.0)
+        {
+            pause_sum += block_gain_db(sent, without, b);
+            n_pause++;
+        }
+    }
+    qsort(speech, n_speech, sizeof(double), compare_double_up);
+    const double p5 = speech[n_speech / 20], p50 = speech[n_speech / 2], p95 = speech[n_speech * 19 / 20];
+    const double pause = pause_sum / (double) (n_pause ? n_pause : 1);
+    printf("gain control on speech: %.2f dB (p5 %.2f, p95 %.2f), on the pauses between words %.2f dB\n", p50, p5,
+           p95, pause);
+    EXPECT(n_pause > 50, "only %zu pause blocks to measure", n_pause);
+    EXPECT(p95 - p5 < 2.0, "the gain on speech swings by %.2f dB (wanted < 2): it pumps", p95 - p5);
+    EXPECT(fabs(pause - p50) < 1.0, "the pauses get %.2f dB where speech gets %.2f dB: the noise breathes", pause,
+           p50);
+
+    /* the talker stops after 4 s; 8 s of the room alone must not creep the gain up */
+    c = talker_case(-18.0);
+    c.aec = 0;
+    c.ns = 0;
+    c.agc = 0;
+    c.room_dbfs = -51.0;
+    c.near_until_s = 4.0;
+    run_call(&c);
+    memcpy(without, sent, sizeof(without));
+    c.agc = 1;
+    run_call(&c);
+    double talk = 0.0, talk_without = 0.0, room = 0.0, room_without = 0.0;
+    for (size_t b = (size_t) RATE * 2; b + BLOCK <= (size_t) RATE * 4; b += BLOCK)
+    {
+        if (rms_dbfs(&near[b], BLOCK) > -45.0)
+        {
+            talk += energy(&sent[b], BLOCK);
+            talk_without += energy(&without[b], BLOCK);
+        }
+    }
+    for (size_t b = (size_t) RATE * 10; b + BLOCK <= CALL_SAMPLES; b += BLOCK)
+    {
+        room += energy(&sent[b], BLOCK);
+        room_without += energy(&without[b], BLOCK);
+    }
+    const double g_talk = 10.0 * log10((talk + 1e-9) / (talk_without + 1e-9));
+    const double g_room = 10.0 * log10((room + 1e-9) / (room_without + 1e-9));
+    printf("gain control: %.2f dB on the talker, %.2f dB on the room 6 s after the talker stopped\n", g_talk, g_room);
+    EXPECT(g_room < g_talk + 1.0, "6 s into a silence the room's noise gets %.2f dB where the talker got %.2f dB",
+           g_room, g_talk);
+}
+
+static void test_the_gain_control_holds_while_the_far_end_plays(void)
+{
+    /*
+     * The talker speaks for 6 s, then only the far end plays and its echo reaches the microphone. Whatever
+     * the gain was at the end of the talk, the echo must not get more of it, with the canceller (the residue)
+     * or without it (a user who switched it off on the speaker). A gain control that takes the echo for a
+     * quiet talker raises it.
+     */
+    static int16_t without[CALL_SAMPLES];
+    const int aecs[2] = {1, 0};
+    for (int k = 0; k < 2; k++)
+    {
+        CallCase c = talker_case(-20.0);
+        c.far_silent = 0;
+        c.echo_gain_db = -12.0;
+        c.near_until_s = 6.0;
+        c.far_from_s = 6.0;
+        c.aec = aecs[k];
+        c.ns = 0;
+        c.agc = 0;
+        run_call(&c);
+        memcpy(without, sent, sizeof(without));
+        c.agc = 1;
+        run_call(&c);
+        double talk = 0.0, talk_without = 0.0, echo_with = 0.0, echo_without = 0.0;
+        for (size_t b = (size_t) RATE * 4; b + BLOCK <= (size_t) RATE * 6; b += BLOCK)
+        {
+            if (rms_dbfs(&near[b], BLOCK) > -50.0)
+            {
+                talk += energy(&sent[b], BLOCK);
+                talk_without += energy(&without[b], BLOCK);
+            }
+        }
+        for (size_t b = (size_t) RATE * 8; b + BLOCK <= CALL_SAMPLES; b += BLOCK)
+        {
+            if (rms_dbfs(&echo[b], BLOCK) > -50.0)
+            {
+                echo_with += energy(&sent[b], BLOCK);
+                echo_without += energy(&without[b], BLOCK);
+            }
+        }
+        const double g_talk = 10.0 * log10((talk + 1e-9) / (talk_without + 1e-9));
+        const double g_echo = 10.0 * log10((echo_with + 1e-9) / (echo_without + 1e-9));
+        printf("gain control %s the canceller: %.2f dB on the talker, %.2f dB on the echo after\n",
+               aecs[k] ? "behind" : "without", g_talk, g_echo);
+        EXPECT(g_echo < g_talk + 1.0,
+               "%s the canceller the echo got %.2f dB from the gain control where the talker got %.2f dB: it "
+               "lifts the echo",
+               aecs[k] ? "behind" : "without", g_echo, g_talk);
+    }
+}
+
+static void test_the_echos_high_band_is_cancelled_too(void)
+{
+    /*
+     * The band above the canceller's 16 kHz goes round it; where it takes echo off, that band must be
+     * turned down with it. A far end that sends full band (iOS, the desktop) has sibilants up there.
+     */
+    CallCase c = {1920, 1, 100.0, -9.0, 1, 0, 0, 0, 0, -75.0, 0, 0, 0, 0, 0, 0};
+    c.far_hiss_dbfs = -26.0;
+    const CallResult r = run_call(&c);
+    static float echo_high[CALL_SAMPLES];
+    static float sent_high[CALL_SAMPLES];
+    above_7k(echo, CALL_SAMPLES, echo_high);
+    above_7k(sent, CALL_SAMPLES, sent_high);
+    double e = 0.0, residue = 0.0;
+    for (size_t b = (size_t) RATE * 6; b + BLOCK <= CALL_SAMPLES; b += BLOCK)
+    {
+        if (energy(&echo[b], BLOCK) / (BLOCK * 32768.0 * 32768.0) > 1e-5)
+        {
+            e += energy_f(&echo_high[b], BLOCK);
+            residue += energy_f(&sent_high[b], BLOCK);
+        }
+    }
+    const double erle_high = 10.0 * log10((e + 1e-9) / (residue + 1e-9));
+    printf("echo of a full-band far end: ERLE %.2f dB, above 7 kHz %.2f dB\n", r.erle_db, erle_high);
+    EXPECT(r.erle_db >= 15.0, "a full-band far end: the canceller took only %.2f dB of echo off", r.erle_db);
+    EXPECT(erle_high >= 10.0,
+           "above 7 kHz only %.2f dB of the echo came off (needs >= 10): the band that goes round the canceller "
+           "is not turned down with it",
+           erle_high);
+}
+
+static void test_the_limiter(void)
+{
+    /* the earpiece's x2 on a loud voice: nothing beyond the ceiling; a quiet voice is exactly doubled */
+    static int16_t loud[CALL_SAMPLES];
+    static int16_t quiet[CALL_SAMPLES];
+    make_speech(loud, CALL_SAMPLES, 77u, -6.0);
+    make_speech(quiet, CALL_SAMPLES, 77u, -40.0);
+    static int16_t original[CALL_SAMPLES];
+    memcpy(original, quiet, sizeof(original));
+    CallLimiter limiter;
+    call_limiter_init(&limiter, 2.0f);
+    for (size_t at = 0; at < CALL_SAMPLES; at += 480)
+    {
+        call_limiter_apply(&limiter, &loud[at], 480, 1, 2.0f);
+    }
+    const int16_t peak = peak_of(loud, CALL_SAMPLES);
+    call_limiter_init(&limiter, 2.0f);
+    int off = 0;
+    for (size_t at = 0; at < CALL_SAMPLES; at += 441)
+    {
+        const size_t n = at + 441 <= CALL_SAMPLES ? 441 : CALL_SAMPLES - at;
+        call_limiter_apply(&limiter, &quiet[at], n, 1, 2.0f);
+    }
+    for (size_t i = 0; i < CALL_SAMPLES; i++)
+    {
+        off += abs((int) quiet[i] - 2 * (int) original[i]) > 1;
+    }
+    /* stereo: both samples of a frame get the same gain */
+    int16_t stereo[960];
+    for (size_t i = 0; i < 480; i++)
+    {
+        stereo[2 * i] = (int16_t) (30000.0 * sin((double) i * 0.05));
+        stereo[2 * i + 1] = (int16_t) (15000.0 * sin((double) i * 0.05));
+    }
+    call_limiter_init(&limiter, 2.0f);
+    call_limiter_apply(&limiter, stereo, 480, 2, 2.0f);
+    int unequal = 0;
+    for (size_t i = 0; i < 480; i++)
+    {
+        unequal += abs(2 * (int) stereo[2 * i + 1] - (int) stereo[2 * i]) > 2;
+    }
+    printf("limiter: a loud voice doubled peaks at %d (ceiling %d), a quiet one is doubled exactly (%d off)\n", peak,
+           CALL_LIMITER_CEILING, off);
+    EXPECT(peak <= CALL_LIMITER_CEILING, "the limiter let a sample through at %d (ceiling %d)", peak,
+           CALL_LIMITER_CEILING);
+    EXPECT(peak > CALL_LIMITER_CEILING - 300, "the limiter held the loud voice at %d, far under its ceiling", peak);
+    EXPECT(off == 0, "%d samples of a quiet voice were not exactly doubled", off);
+    EXPECT(unequal == 0, "%d stereo frames had their channels limited apart", unequal);
 }
 
 /* ---- playback: what arrives, the buffer, and what the speaker pulls ---- */
@@ -820,6 +1289,12 @@ int main(void)
     test_echo_any_player_buffer();
     test_far_end_does_not_leak_into_the_microphone();
     test_the_talker_is_not_cancelled();
+    test_the_band_above_7k_is_kept();
+    test_the_send_level_lands_in_range();
+    test_the_gain_control_is_steady_and_does_not_lift_pauses();
+    test_the_gain_control_holds_while_the_far_end_plays();
+    test_the_echos_high_band_is_cancelled_too();
+    test_the_limiter();
     test_playout_fills_then_plays_in_order();
     test_playout_runs_dry_into_silence_never_old_audio();
     test_playout_throws_away_leftovers_of_a_stopped_stream();

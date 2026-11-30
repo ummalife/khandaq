@@ -6,8 +6,9 @@
  * into the app and into scripts/check-android-call-audio.py, which runs it on recorded speech with a
  * modelled echo. What the check measures is this code, not a copy of it.
  *
- * Threads: the player side only ever calls call_far_queue_push(). Everything else, the echo canceller
- * included, runs on the recorder's thread, so no processing state is shared between the two.
+ * Threads: the player side only ever calls call_far_queue_push() and its own CallLimiter. Everything else,
+ * the echo canceller included, runs on the recorder's thread, so no processing state is shared between the
+ * two.
  */
 #ifndef KHANDAQ_CALL_AUDIO_DSP_H
 #define KHANDAQ_CALL_AUDIO_DSP_H
@@ -52,6 +53,27 @@ void call_far_queue_clear(CallFarQueue *queue);
 /* Takes the oldest whole multiples of `multiple` samples, at most `max_samples`. Returns how many. */
 size_t call_far_queue_take(CallFarQueue *queue, int16_t *out, size_t max_samples, size_t multiple);
 
+/* -1 dBFS: what a CallLimiter never lets a sample go beyond. */
+#define CALL_LIMITER_CEILING 29204
+
+/*
+ * A gain with a peak limiter behind it, for one stream: the earpiece's x2 on the speaker side, and the gain
+ * control's gain on the microphone side. The gain glides from the one the last call ended at to the new one
+ * over the samples of a call. The limiter follows a peak at once and lets go over about 20 ms, so no sample
+ * goes beyond CALL_LIMITER_CEILING and nothing is clipped; below it the gain is applied as it is. A hard
+ * clip at full scale used to flatten 20% of the earpiece's 40 ms frames of a normally loud voice.
+ */
+typedef struct CallLimiter
+{
+    float gain;
+    float envelope;
+} CallLimiter;
+
+void call_limiter_init(CallLimiter *limiter, float gain);
+
+/* `frames` frames of `channels` interleaved samples, in place. */
+void call_limiter_apply(CallLimiter *limiter, int16_t *pcm, size_t frames, unsigned channels, float gain);
+
 typedef struct CallDsp CallDsp;
 
 /* NULL when a part could not be set up; the caller then sends the microphone unprocessed. */
@@ -62,9 +84,10 @@ void call_dsp_destroy(CallDsp *dsp);
 /*
  * One recorded buffer, mono 48 kHz, processed in place. A buffer that is not a whole number of 10 ms
  * blocks, or longer than CALL_DSP_MAX_CAPTURE, is left as it is.
- *   aec            the echo canceller (and the 16 kHz noise suppressor in front of it)
+ *   aec            the echo canceller (and the 16 kHz noise suppressor in front of it); the band above what
+ *                  it carries goes round it and is turned down with it
  *   ns             RNNoise
- *   agc            the gain control
+ *   agc            the gain control, with a limiter behind it
  *   aec_delay_ms   the canceller's starting guess of the speaker-to-microphone delay
  */
 void call_dsp_process_capture(CallDsp *dsp, CallFarQueue *far, int16_t *pcm, size_t samples, int aec, int ns,

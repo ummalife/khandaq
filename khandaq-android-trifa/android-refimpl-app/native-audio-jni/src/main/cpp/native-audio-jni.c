@@ -115,6 +115,8 @@ static unsigned player_channels = 1;
 static int player_chunk_next = 0;
 static int player_pulling = 0;
 static uint64_t player_chunks_played = 0;
+// the earpiece's gain, with a limiter instead of a clip at full scale; under player_lock
+static CallLimiter speaker_limiter = {1.0f, 0.0f};
 
 int aec_active = 0;
 int gainprocessing_active = 0;
@@ -505,28 +507,17 @@ static void prepare_for_speaker(int16_t *pcm, size_t samples)
     }
     // ------------ change PCM volume here ------------
 
-    if (call_playback_gain_c > 1)
-    {
-        for (size_t j = 0; j < samples; j++)
-        {
-            int32_t tmp = (int32_t) pcm[j] * call_playback_gain_c;
-            if (tmp > INT16_MAX)
-            {
-                tmp = INT16_MAX;
-            }
-            else if (tmp < INT16_MIN)
-            {
-                tmp = INT16_MIN;
-            }
-            pcm[j] = (int16_t) tmp;
-        }
-    }
+    // The earpiece's x2 (call_playback_gain_c), and a change of it, glide in; a limiter keeps the peaks at
+    // -1 dBFS. The hard clip at full scale it replaces flattened a fifth of a normally loud voice's frames.
+    call_limiter_apply(&speaker_limiter, pcm, samples / player_channels, player_channels,
+                       (float) call_playback_gain_c);
 
     audio_out_vu_value = audio_vu(pcm, (uint32_t) samples);
 
     // The canceller's reference is exactly what is queued for the speaker, of any size; the recorder's thread
     // takes it from the queue 10 ms at a time. It used to be fed only for a played buffer of exactly 40 ms.
-    if ((filteraudio_used) && (aec_active == 1) && (player_channels == 1))
+    // With the canceller off it still tells the gain control that the far end is playing.
+    if ((filteraudio_used) && (player_channels == 1))
     {
         call_far_queue_push(&call_far_queue, pcm, samples);
     }
@@ -926,6 +917,7 @@ void Java_com_zoffcc_applications_nativeaudio_NativeAudio_createBufferQueueAudio
     {
         call_playout = call_playout_create((unsigned) sampleRate, (unsigned) channels);
         player_channels = (unsigned) channels;
+        call_limiter_init(&speaker_limiter, (float) call_playback_gain_c);
         player_chunk_frames = (size_t) sampleRate / 100;
         int chunks_ok = (call_playout != NULL);
         for (int i = 0; i < PLAYER_CHUNKS; i++)

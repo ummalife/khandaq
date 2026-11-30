@@ -3,12 +3,12 @@
  */
 #include "call_audio_dsp.h"
 
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "webrtc6/webrtc/modules/audio_processing/ns/noise_suppression_x.h"
 #include "webrtc6/webrtc/modules/audio_processing/aecm/echo_control_mobile.h"
-#include "webrtc6/webrtc/modules/audio_processing/agc/legacy/gain_control.h"
 #include "rnnoise1/include/rnnoise.h"
 
 #define MINIAUDIO_IMPLEMENTATION
@@ -41,14 +41,75 @@
 /* How much of the far queue one capture call hands to the canceller at a time. */
 #define FAR_TAKE_SAMPLES (CALL_DSP_BLOCK * 10)
 
+/*
+ * The band the 16 kHz echo canceller cannot carry. The microphone goes down to 16 kHz and back up for the
+ * canceller, and everything from about 5 kHz up used to come back weakened (-7 dB at 7 kHz, nothing above
+ * 8 kHz): the voice sounded muffled. Now the part of each block the 16 kHz path does not give back, the
+ * block less up(down(block)), stays at 48 kHz, goes round the canceller and is added back behind it.
+ * Where the canceller leaves the block alone, the two parts add up to the microphone itself, only later.
+ * While the far end plays (and its echo can still come back), the band that went round is turned down as
+ * much as the canceller turned down the top of its own band, so the echo's high band does not get past it.
+ * With nothing playing there is no echo to take off, and the canceller's dips at the start of words are not
+ * copied up. The room's noise up there is RNNoise's, which works on the whole band behind.
+ */
+/* how late the 48 -> 16 -> 48 kHz resamplers return a signal */
+#define SPLIT_RESAMPLER_DELAY 7
+/* how late the 16 kHz noise suppressor in front of the canceller returns it: 96 samples at 16 kHz */
+#define SPLIT_SUPPRESSOR_DELAY 288
+/* the band that went round may rise by 3 dB a block at most; it falls at once */
+#define SPLIT_GAIN_RISE 1.4125f
+#define SPLIT_GAIN_FLOOR 0.001f
+/* below this (first-difference energy of a 16 kHz block) there is nothing for the canceller to measure */
+#define SPLIT_MIN_ENERGY 160.0f
+
+/*
+ * The gain control. It works on 10 ms blocks after the echo canceller and the noise suppressors and moves
+ * slowly: it measures the level of the talker's speech only, over about a second of it, aims it at
+ * AGC_TARGET_DB, leaves the gain alone until it is AGC_DEADBAND_DB off, then moves it all the way there by at
+ * most AGC_UP_DB_PER_BLOCK / AGC_DOWN_DB_PER_BLOCK, and holds it in pauses and silences, so the room's noise
+ * is not pulled up between words. While the far end plays (and for the echo's way back after it) the gain
+ * does not rise and the level is not measured: what is left of the echo is quiet, and a gain control that
+ * took it for a quiet talker would lift it. A limiter behind it keeps every sample under -1 dBFS.
+ * The legacy WebRTC gain control that ran here was a fixed compressor curve, fed 48 kHz audio as if it were
+ * 16 kHz: about +7 dB for any talker, so a quiet one stayed quiet and a loud one reached full scale with its
+ * gain swinging by 5 dB, and the same +7 dB went onto the canceller's residue while only the far end talked.
+ */
+#define AGC_TARGET_DB (-21.0f)
+#define AGC_MAX_GAIN_DB 14.0f
+#define AGC_MIN_GAIN_DB (-10.0f)
+#define AGC_UP_DB_PER_BLOCK 0.03f
+#define AGC_DOWN_DB_PER_BLOCK 0.06f
+/* over the first AGC_QUICK_BLOCKS blocks of speech it finds the talker's level quicker */
+#define AGC_DB_PER_BLOCK_QUICK 0.1f
+#define AGC_DEADBAND_DB 1.5f
+/* the speech level: the mean energy of speech blocks, over about 1 s of speech (0.1 s at first) */
+#define AGC_LEVEL_ALPHA 0.01f
+#define AGC_LEVEL_ALPHA_QUICK 0.1f
+#define AGC_QUICK_BLOCKS 100
+/* a block is speech when it is above this and AGC_SPEECH_OVER_FLOOR_DB above the noise floor */
+#define AGC_SPEECH_MIN_DB (-60.0f)
+#define AGC_SPEECH_OVER_FLOOR_DB 9.0f
+/* the floor follows a quieter block at once and otherwise rises by 0.01 dB a block (1 dB/s) */
+#define AGC_FLOOR_RISE 1.0023f
+
+/*
+ * The far end plays: a block of it above FAR_ACTIVE_DB, and for FAR_HOLD_BLOCKS (500 ms, the echo's way back)
+ * after it. Meanwhile the gain control's gain does not rise, and the band that goes round the canceller is
+ * turned down with it.
+ */
+#define FAR_ACTIVE_DB (-50.0f)
+#define FAR_HOLD_BLOCKS 50
+
+/* the limiter lets go of a peak over about 20 ms (per frame at 48 kHz) */
+#define LIMITER_RELEASE 0.999f
+
 struct CallDsp
 {
     void *aecm;
     NsxHandle *nsx;
-    void *agc;
     DenoiseState *rnnoise;
     /*
-     * Three resamplers, each with one stream of its own. The microphone and the speaker reference used to
+     * The resamplers, each with one stream of its own. The microphone and the speaker reference used to
      * share one 48->16 kHz resampler: its filter carried the tail of one signal into the start of the other,
      * so the canceller saw the far end inside the microphone and the reference smeared with the microphone,
      * and the far end leaked into what was sent even with no acoustic path at all.
@@ -56,11 +117,79 @@ struct CallDsp
     ma_resampler near_down;
     ma_resampler near_up;
     ma_resampler far_down;
+    /* up(down(block)) on its own: what the 16 kHz path gives back of the block when nothing touches it */
+    ma_resampler band_up;
     int near_down_ready;
     int near_up_ready;
     int far_down_ready;
+    int band_up_ready;
     int16_t far_scratch[FAR_TAKE_SAMPLES];
+
+    /* the band that goes round the canceller */
+    int16_t split_history[SPLIT_RESAMPLER_DELAY];
+    float split_delay[SPLIT_SUPPRESSOR_DELAY];
+    size_t split_delay_pos;
+    float split_gain;
+    int16_t split_clean_last;
+    int16_t split_out_last;
+
+    /* the gain control */
+    float gain_db;
+    float speech_level;
+    int speech_blocks;
+    float noise_floor;
+    int far_hold_blocks;
+    int gain_settling;
+    CallLimiter limiter;
 };
+
+void call_limiter_init(CallLimiter *limiter, float gain)
+{
+    if (limiter == NULL)
+    {
+        return;
+    }
+    limiter->gain = gain;
+    limiter->envelope = 0.0f;
+}
+
+void call_limiter_apply(CallLimiter *limiter, int16_t *pcm, size_t frames, unsigned channels, float gain)
+{
+    if ((limiter == NULL) || (pcm == NULL) || (frames == 0) || (channels == 0))
+    {
+        return;
+    }
+    const float from = limiter->gain;
+    const float step = (gain - from) / (float) frames;
+    float envelope = limiter->envelope;
+    for (size_t f = 0; f < frames; f++)
+    {
+        int16_t *frame = &pcm[f * channels];
+        const float g = from + step * (float) (f + 1);
+        float peak = 0.0f;
+        for (unsigned c = 0; c < channels; c++)
+        {
+            const float magnitude = fabsf((float) frame[c] * g);
+            if (magnitude > peak)
+            {
+                peak = magnitude;
+            }
+        }
+        envelope *= LIMITER_RELEASE;
+        if (peak > envelope)
+        {
+            envelope = peak;
+        }
+        const float scale = envelope > (float) CALL_LIMITER_CEILING ? g * (float) CALL_LIMITER_CEILING / envelope : g;
+        for (unsigned c = 0; c < channels; c++)
+        {
+            const long v = lrintf((float) frame[c] * scale);
+            frame[c] = (int16_t) v;
+        }
+    }
+    limiter->envelope = envelope;
+    limiter->gain = gain;
+}
 
 void call_far_queue_init(CallFarQueue *queue)
 {
@@ -170,6 +299,7 @@ CallDsp *call_dsp_create(void)
     dsp->near_down_ready = resampler_init(&dsp->near_down, CALL_DSP_SAMPLE_RATE, CALL_DSP_SAMPLE_RATE / 3);
     dsp->near_up_ready = resampler_init(&dsp->near_up, CALL_DSP_SAMPLE_RATE / 3, CALL_DSP_SAMPLE_RATE);
     dsp->far_down_ready = resampler_init(&dsp->far_down, CALL_DSP_SAMPLE_RATE, CALL_DSP_SAMPLE_RATE / 3);
+    dsp->band_up_ready = resampler_init(&dsp->band_up, CALL_DSP_SAMPLE_RATE / 3, CALL_DSP_SAMPLE_RATE);
 
     dsp->nsx = WebRtcNsx_Create();
     /* As it has always been initialised: at 48 kHz, fed one 16 kHz band. */
@@ -191,22 +321,14 @@ CallDsp *call_dsp_create(void)
         aecm_ok = (WebRtcAecm_set_config(dsp->aecm, config) == 0);
     }
 
-    dsp->agc = WebRtcAgc_Create();
-    int agc_ok = (dsp->agc != NULL) &&
-                 (WebRtcAgc_Init(dsp->agc, 0, 255, kAgcModeAdaptiveDigital, CALL_DSP_SAMPLE_RATE) == 0);
-    if (agc_ok)
-    {
-        WebRtcAgcConfig agc_config;
-        agc_config.compressionGaindB = 10;
-        agc_config.limiterEnable = 1;
-        agc_config.targetLevelDbfs = 3;
-        agc_ok = (WebRtcAgc_set_config(dsp->agc, agc_config) == 0);
-    }
-
     dsp->rnnoise = rnnoise_create(NULL);
 
-    if (!dsp->near_down_ready || !dsp->near_up_ready || !dsp->far_down_ready || !nsx_ok || !aecm_ok || !agc_ok ||
-        (dsp->rnnoise == NULL))
+    dsp->split_gain = 1.0f;
+    dsp->noise_floor = 1e-6f;
+    call_limiter_init(&dsp->limiter, 1.0f);
+
+    if (!dsp->near_down_ready || !dsp->near_up_ready || !dsp->far_down_ready || !dsp->band_up_ready || !nsx_ok ||
+        !aecm_ok || (dsp->rnnoise == NULL))
     {
         call_dsp_destroy(dsp);
         return NULL;
@@ -228,10 +350,6 @@ void call_dsp_destroy(CallDsp *dsp)
     {
         WebRtcNsx_Free(dsp->nsx);
     }
-    if (dsp->agc != NULL)
-    {
-        WebRtcAgc_Free(dsp->agc);
-    }
     if (dsp->rnnoise != NULL)
     {
         rnnoise_destroy(dsp->rnnoise);
@@ -248,14 +366,50 @@ void call_dsp_destroy(CallDsp *dsp)
     {
         ma_resampler_uninit(&dsp->far_down, NULL);
     }
+    if (dsp->band_up_ready)
+    {
+        ma_resampler_uninit(&dsp->band_up, NULL);
+    }
     free(dsp);
+}
+
+/* Mean energy of a 48 kHz block, full scale = 1. */
+static float block_energy(const int16_t *block)
+{
+    float sum = 0.0f;
+    for (size_t i = 0; i < CALL_DSP_BLOCK; i++)
+    {
+        const float v = (float) block[i];
+        sum += v * v;
+    }
+    return sum / ((float) CALL_DSP_BLOCK * 32768.0f * 32768.0f);
+}
+
+static float energy_db(float energy)
+{
+    return 10.0f * log10f(energy + 1e-12f);
+}
+
+static int16_t to_sample(float v)
+{
+    if (v > 32767.0f)
+    {
+        return 32767;
+    }
+    if (v < -32768.0f)
+    {
+        return -32768;
+    }
+    const long r = lrintf(v);
+    return (int16_t) r;
 }
 
 /*
  * Hands what the speaker played since the last recorded buffer to the canceller, 10 ms at a time, before the
  * microphone that may carry its echo. Any player buffer size works: the queue slices it. The old reference
  * was fed only when a player buffer was exactly 40 ms, so on devices whose buffer is 50 or 107 ms the
- * canceller ran with no reference at all, and the gain control behind it made the echo louder.
+ * canceller ran with no reference at all, and the gain control behind it made the echo louder. With or
+ * without the canceller, a far end that is playing holds the gain control.
  */
 static void feed_far_end(CallDsp *dsp, CallFarQueue *far, int aec)
 {
@@ -266,12 +420,16 @@ static void feed_far_end(CallDsp *dsp, CallFarQueue *far, int aec)
         {
             return;
         }
-        if (!aec)
-        {
-            continue;
-        }
         for (size_t offset = 0; offset < taken; offset += CALL_DSP_BLOCK)
         {
+            if (energy_db(block_energy(&dsp->far_scratch[offset])) > FAR_ACTIVE_DB)
+            {
+                dsp->far_hold_blocks = FAR_HOLD_BLOCKS;
+            }
+            if (!aec)
+            {
+                continue;
+            }
             int16_t far16[CALL_DSP_BLOCK_16K];
             resample_block(&dsp->far_down, &dsp->far_scratch[offset], CALL_DSP_BLOCK, far16, CALL_DSP_BLOCK_16K);
             (void) WebRtcAecm_BufferFarend(dsp->aecm, far16, CALL_DSP_BLOCK_16K);
@@ -279,12 +437,39 @@ static void feed_far_end(CallDsp *dsp, CallFarQueue *far, int aec)
     }
 }
 
+/* Energy of a 16 kHz block's first difference: it weighs the top of the band most. */
+static float top_energy(const int16_t *block16, int16_t *last)
+{
+    float sum = 0.0f;
+    int16_t previous = *last;
+    for (size_t i = 0; i < CALL_DSP_BLOCK_16K; i++)
+    {
+        const float d = (float) block16[i] - (float) previous;
+        sum += d * d;
+        previous = block16[i];
+    }
+    *last = previous;
+    return sum;
+}
+
 static void cancel_echo(CallDsp *dsp, int16_t *block, int aec_delay_ms)
 {
     int16_t near16[CALL_DSP_BLOCK_16K];
     int16_t clean16[CALL_DSP_BLOCK_16K];
     int16_t out16[CALL_DSP_BLOCK_16K];
+    int16_t low[CALL_DSP_BLOCK];
+    float high[CALL_DSP_BLOCK];
     resample_block(&dsp->near_down, block, CALL_DSP_BLOCK, near16, CALL_DSP_BLOCK_16K);
+
+    /* the band above what the 16 kHz path carries: the block, as late as that path, less what it gives back */
+    resample_block(&dsp->band_up, near16, CALL_DSP_BLOCK_16K, low, CALL_DSP_BLOCK);
+    for (size_t i = 0; i < CALL_DSP_BLOCK; i++)
+    {
+        const int16_t late = i < SPLIT_RESAMPLER_DELAY ? dsp->split_history[i] : block[i - SPLIT_RESAMPLER_DELAY];
+        high[i] = (float) late - (float) low[i];
+    }
+    memcpy(dsp->split_history, &block[CALL_DSP_BLOCK - SPLIT_RESAMPLER_DELAY], sizeof(dsp->split_history));
+
     const short *const nsx_in[] = {near16, NULL};
     short *const nsx_out[] = {clean16, NULL};
     WebRtcNsx_Process(dsp->nsx, nsx_in, 1, nsx_out);
@@ -292,7 +477,29 @@ static void cancel_echo(CallDsp *dsp, int16_t *block, int aec_delay_ms)
     {
         memcpy(out16, clean16, sizeof(out16));
     }
+
+    /* as much as the canceller turned the top of its band down in this block, at once; back up gradually */
+    const float in_energy = top_energy(clean16, &dsp->split_clean_last);
+    const float out_energy = top_energy(out16, &dsp->split_out_last);
+    float wanted = 1.0f;
+    if ((dsp->far_hold_blocks > 0) && (in_energy > SPLIT_MIN_ENERGY) && (out_energy < in_energy))
+    {
+        wanted = sqrtf(out_energy / in_energy);
+    }
+    const float from = dsp->split_gain;
+    const float to = fminf(wanted, fmaxf(from, SPLIT_GAIN_FLOOR) * SPLIT_GAIN_RISE);
+    const float step = (to - from) / (float) CALL_DSP_BLOCK;
+
     resample_block(&dsp->near_up, out16, CALL_DSP_BLOCK_16K, block, CALL_DSP_BLOCK);
+    for (size_t i = 0; i < CALL_DSP_BLOCK; i++)
+    {
+        /* the band that went round, as late as the noise suppressor made the rest */
+        const float h = dsp->split_delay[dsp->split_delay_pos];
+        dsp->split_delay[dsp->split_delay_pos] = high[i];
+        dsp->split_delay_pos = (dsp->split_delay_pos + 1) % SPLIT_SUPPRESSOR_DELAY;
+        block[i] = to_sample((float) block[i] + h * (from + step * (float) (i + 1)));
+    }
+    dsp->split_gain = to;
 }
 
 static void suppress_noise(CallDsp *dsp, int16_t *block)
@@ -318,22 +525,61 @@ static void suppress_noise(CallDsp *dsp, int16_t *block)
     }
 }
 
-/* The gain control as it has run: 48 kHz audio in 160-sample pieces, one band. */
 static void control_gain(CallDsp *dsp, int16_t *block)
 {
-    for (size_t offset = 0; offset < CALL_DSP_BLOCK; offset += CALL_DSP_BLOCK_16K)
+    const float energy = block_energy(block);
+    const float level_db = energy_db(energy);
+
+    if (energy < dsp->noise_floor)
     {
-        int16_t out[CALL_DSP_BLOCK_16K];
-        const int16_t *in_bands[] = {&block[offset]};
-        int16_t *out_bands[] = {out};
-        int32_t out_mic_level = 0;
-        uint8_t saturation_warning = 0;
-        if (WebRtcAgc_Process(dsp->agc, in_bands, 1, CALL_DSP_BLOCK_16K, out_bands, 0, &out_mic_level, 0,
-                              &saturation_warning) == 0)
+        dsp->noise_floor = energy;
+    }
+    else
+    {
+        dsp->noise_floor *= AGC_FLOOR_RISE;
+    }
+    const int speech = (level_db > AGC_SPEECH_MIN_DB) &&
+                       (level_db > energy_db(dsp->noise_floor) + AGC_SPEECH_OVER_FLOOR_DB);
+    const int far_active = dsp->far_hold_blocks > 0;
+    const int quick = dsp->speech_blocks < AGC_QUICK_BLOCKS;
+
+    if (speech && !far_active)
+    {
+        if (dsp->speech_blocks == 0)
         {
-            memcpy(&block[offset], out, sizeof(out));
+            dsp->speech_level = energy;
+        }
+        else
+        {
+            dsp->speech_level += (quick ? AGC_LEVEL_ALPHA_QUICK : AGC_LEVEL_ALPHA) * (energy - dsp->speech_level);
+        }
+        dsp->speech_blocks++;
+    }
+
+    float gain_db = dsp->gain_db;
+    if (speech && (dsp->speech_blocks > 0))
+    {
+        const float wanted =
+            fmaxf(AGC_MIN_GAIN_DB, fminf(AGC_MAX_GAIN_DB, AGC_TARGET_DB - energy_db(dsp->speech_level)));
+        if (fabsf(wanted - gain_db) > AGC_DEADBAND_DB)
+        {
+            dsp->gain_settling = 1;
+        }
+        if (dsp->gain_settling)
+        {
+            if ((wanted > gain_db) && !far_active)
+            {
+                gain_db = fminf(wanted, gain_db + (quick ? AGC_DB_PER_BLOCK_QUICK : AGC_UP_DB_PER_BLOCK));
+            }
+            else if (wanted < gain_db)
+            {
+                gain_db = fmaxf(wanted, gain_db - (quick ? AGC_DB_PER_BLOCK_QUICK : AGC_DOWN_DB_PER_BLOCK));
+            }
+            dsp->gain_settling = fabsf(wanted - gain_db) > 0.01f;
         }
     }
+    dsp->gain_db = gain_db;
+    call_limiter_apply(&dsp->limiter, block, CALL_DSP_BLOCK, 1, powf(10.0f, gain_db / 20.0f));
 }
 
 void call_dsp_process_capture(CallDsp *dsp, CallFarQueue *far, int16_t *pcm, size_t samples, int aec, int ns,
@@ -361,6 +607,10 @@ void call_dsp_process_capture(CallDsp *dsp, CallFarQueue *far, int16_t *pcm, siz
         if (agc)
         {
             control_gain(dsp, block);
+        }
+        if (dsp->far_hold_blocks > 0)
+        {
+            dsp->far_hold_blocks--;
         }
     }
 }

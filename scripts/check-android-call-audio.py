@@ -12,6 +12,10 @@ neither shows in a diff of a single line:
   * the reference reached the canceller only when the player's buffer was exactly 40 ms; on a phone
     whose player takes 50 or 107 ms the canceller ran the whole call with no reference.
 
+Testers also heard Android voices muffled and pumping: the canceller's 16 kHz path cut everything above
+about 5 kHz, the legacy WebRTC gain control was a fixed +7 dB curve that left quiet talkers quiet, took loud
+ones to full scale and lifted the canceller's residue, and the earpiece's x2 was a hard clip.
+
 The processing now lives in native-audio-jni/src/main/cpp/call_audio_dsp.c, with no OpenSL and no JNI
 in it. This script builds THAT file together with the vendored WebRTC and RNNoise sources the app links
 (their lists are read from the same CMakeLists.txt files the app is built from), runs it through calls
@@ -190,7 +194,8 @@ def main():
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print("the Android call's echo canceller gets its reference from any player buffer, the far end does not "
-          "leak into the microphone, and playback is buffered without old audio, resets or unbounded delay")
+          "leak into the microphone, the voice keeps its band above 7 kHz and a steady level without clipping, and "
+          "playback is buffered without old audio, resets or unbounded delay")
     return 0
 
 

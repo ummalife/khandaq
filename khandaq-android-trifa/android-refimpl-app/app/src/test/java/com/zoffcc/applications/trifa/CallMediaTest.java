@@ -77,9 +77,28 @@ public class CallMediaTest
         // what is queued for the speaker, whatever its size, after the volume and the earpiece's gain
         final String speaker = between(source, "static void prepare_for_speaker(int16_t *pcm, size_t samples)", "\n}\n");
         final int push = speaker.indexOf("call_far_queue_push(&call_far_queue, pcm, samples);");
-        assertTrue(push > speaker.indexOf("call_playback_gain_c > 1"));
+        final int gain = speaker.indexOf("call_limiter_apply(&speaker_limiter, pcm, samples / player_channels");
+        assertTrue(gain >= 0);
+        assertTrue(push > gain);
         assertFalse(source.contains("samples_per_frame_for_48000_40ms"));
         assertFalse(source.contains("WebRtcAecm_BufferFarend"));
+    }
+
+    /**
+     * KHANDAQ (calls, 30.11): the earpiece's x2 goes through a limiter instead of a clip at full scale, and what is
+     * played is queued for the call's processing whether or not the canceller runs: it also holds the gain control
+     * while the far end plays. The legacy WebRTC gain control, a compressor fed 48 kHz audio as 16 kHz, is gone.
+     * The processing itself is checked on a modelled call by scripts/check-android-call-audio.py.
+     */
+    @Test
+    public void theEarpieceIsLimitedNotClippedAndTheGainControlHearsTheFarEnd() throws IOException
+    {
+        final String source = read(NATIVE_AUDIO);
+        final String speaker = between(source, "static void prepare_for_speaker(int16_t *pcm, size_t samples)", "\n}\n");
+        assertFalse(speaker.contains("* call_playback_gain_c;"));
+        assertTrue(speaker.contains("if ((filteraudio_used) && (player_channels == 1))"));
+        assertTrue(source.contains("call_limiter_init(&speaker_limiter, (float) call_playback_gain_c);"));
+        assertFalse(read(CALL_DSP).contains("WebRtcAgc_"));
     }
 
     /**

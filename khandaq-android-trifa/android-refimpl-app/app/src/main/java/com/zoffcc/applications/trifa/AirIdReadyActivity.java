@@ -2,6 +2,8 @@ package com.zoffcc.applications.trifa;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -36,6 +38,10 @@ import java.util.List;
  * AirIdReadyController on iOS. It stands over Air while Tox comes up with the new profile: the QR code,
  * the ID in its three parts whose groups come in one after another (at once with reduced motion or
  * TalkBack), Share, and Add the first person, which opens Air with the command line in focus.
+ * <p>
+ * KHANDAQ (links, task 11): the QR code and Share carry our link (docs/LINKS.md §5), and "Have an invitation link?"
+ * takes one from the clipboard, read only on that tap (§9.2): the person's card opens over Air once this page closes.
+ * While the page is up or due, a waiting link does not open over it ({@link #holdsLinks}).
  */
 public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoBand
 {
@@ -49,9 +55,12 @@ public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoB
     private FrameLayout idHolder;
     private TextView waiting;
     private TextView share;
+    private TextView paste;
     @Nullable
     private String shownId;
     private boolean destroyed;
+    /** The page is on screen (or about to be): a waiting link is not opened over it. */
+    private static volatile boolean showing;
 
     private final Runnable poll = new Runnable()
     {
@@ -85,9 +94,32 @@ public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoB
         {
             return false;
         }
+        showing = true;
         prefs.edit().remove(AirFirstLaunchActivity.PREF_ID_PENDING).apply();
         activity.startActivity(new Intent(activity, AirIdReadyActivity.class));
         return true;
+    }
+
+    /** KHANDAQ (links, task 11): the page is up or due, so a waiting link waits until it closes (LinkRouter). */
+    static boolean holdsLinks(final Context context)
+    {
+        return showing || PreferenceManager.getDefaultSharedPreferences(context)
+                                           .getBoolean(AirFirstLaunchActivity.PREF_ID_PENDING, false);
+    }
+
+    /**
+     * "Paste an invitation link": the first link in the pasted text (find_link) waits as pending for the main screen,
+     * which opens its card once this page closes. Returns the result: ok when kept, else why not.
+     */
+    static KhandaqLink.Result keepInvitation(final Context context, @Nullable final CharSequence pasted,
+                                             final long nowSeconds)
+    {
+        final KhandaqLink.Result found = KhandaqLink.findLink(pasted == null ? null : pasted.toString());
+        if (found.ok)
+        {
+            PendingLinkStore.store(context, found.canonical, nowSeconds);
+        }
+        return found;
     }
 
     @Override
@@ -106,6 +138,7 @@ public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoB
     protected void onCreate(@Nullable final Bundle savedInstanceState)
     {
         super.onCreate(savedInstanceState);
+        showing = true;
         final ActionBar actionBar = getSupportActionBar();
         if (actionBar != null)
         {
@@ -160,6 +193,13 @@ public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoB
         shareParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_12);
         column.addView(share, shareParams);
 
+        // KHANDAQ (links, task 11): an invitation link the page or a message gave; nothing is read before the tap.
+        paste = AirScreenKit.button(this, getString(R.string.link_paste_button), false);
+        paste.setMaxLines(2);
+        paste.setOnClickListener(v -> pasteInvitation());
+        AirScreenKit.addSection(column, null, null, AirScreenKit.body(this, getString(R.string.link_paste_question)),
+                                paste);
+
         new AirStepKit.MainBar(this, getString(R.string.air_first_add_person), this::addFirstPerson);
 
         final String id = idNow();
@@ -174,10 +214,25 @@ public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoB
     }
 
     @Override
+    protected void onPause()
+    {
+        super.onPause();
+        if (isFinishing())
+        {
+            // Before Air resumes under the page: the link it waits with opens then.
+            showing = false;
+        }
+    }
+
+    @Override
     protected void onDestroy()
     {
         destroyed = true;
         main.removeCallbacksAndMessages(null);
+        if (!isChangingConfigurations())
+        {
+            showing = false;
+        }
         super.onDestroy();
     }
 
@@ -202,8 +257,8 @@ public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoB
         Bitmap bitmap = null;
         try
         {
-            // The same content as the You screen, so every scanner that read it still does.
-            bitmap = ProfileContentFragment.encodeAsBitmap("tox:" + id);
+            // The same content as the You screen: our link, in which every older scanner still finds the ID.
+            bitmap = ProfileContentFragment.encodeAsBitmap(OwnLink.of(id, TRIFAGlobals.global_my_name));
         }
         catch (Exception e)
         {
@@ -232,9 +287,14 @@ public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoB
         {
             return;
         }
+        final String link = OwnLink.of(id, TRIFAGlobals.global_my_name);
+        if (link == null)
+        {
+            return;
+        }
         final Intent send = new Intent(Intent.ACTION_SEND);
         send.setType("text/plain");
-        send.putExtra(Intent.EXTRA_TEXT, id);
+        send.putExtra(Intent.EXTRA_TEXT, OwnLink.shareText(this, link));
         try
         {
             startActivity(Intent.createChooser(send, getString(R.string.air_first_share)));
@@ -243,6 +303,32 @@ public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoB
         {
             Log.i(TAG, "share:EE:" + e.getMessage());
         }
+    }
+
+    /** The tap on Paste: the clipboard is read now, and only now. */
+    private void pasteInvitation()
+    {
+        CharSequence text = null;
+        try
+        {
+            final ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            final ClipData clip = clipboard == null ? null : clipboard.getPrimaryClip();
+            if (clip != null && clip.getItemCount() > 0)
+            {
+                text = clip.getItemAt(0).coerceToText(this);
+            }
+        }
+        catch (RuntimeException e)
+        {
+            Log.i(TAG, "paste:EE:" + e.getClass().getSimpleName());
+        }
+        final KhandaqLink.Result found = keepInvitation(this, text, System.currentTimeMillis() / 1000L);
+        if (found.ok)
+        {
+            finish();
+            return;
+        }
+        AirUi.sayUnder(paste, getString(LinkCardActivity.errorText(found.message())), true);
     }
 
     private void addFirstPerson()

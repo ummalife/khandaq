@@ -1700,7 +1700,9 @@ public class FriendListFragment extends Fragment
         {
             final View content = getLayoutInflater().inflate(R.layout.dialog_my_qr, null);
             final android.widget.ImageView qr = content.findViewById(R.id.qr_modal_image);
-            qr.setImageBitmap(ProfileContentFragment.encodeAsBitmap("tox:" + MainActivity.get_my_toxid()));
+            // KHANDAQ (links, task 11): our link, as on the You screen (docs/LINKS.md §5).
+            qr.setImageBitmap(ProfileContentFragment.encodeAsBitmap(
+                    OwnLink.of(MainActivity.get_my_toxid(), TRIFAGlobals.global_my_name)));
             new androidx.appcompat.app.AlertDialog.Builder(requireContext())
                     .setView(content)
                     .setPositiveButton(android.R.string.ok, null)

@@ -1641,6 +1641,14 @@
       "version": "1.0.18"
     },
     {
+      "description": "echo cancelling of calls",
+      "group": "generic",
+      "name": "speexdsp",
+      "purl": "pkg:generic/speexdsp@1.2.1",
+      "type": "library",
+      "version": "1.2.1"
+    },
+    {
       "description": "encrypted local profile database",
       "group": "generic",
       "name": "sqlcipher",
@@ -3227,6 +3235,20 @@
       "scope": "excluded",
       "type": "library",
       "version": "1.0.392"
+    },
+    {
+      "group": "maven",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7112e592c429949787c168c5ac62721144a73b649050684557fdbdba5dd3b66a"
+        }
+      ],
+      "name": "com.android.installreferrer:installreferrer",
+      "purl": "pkg:maven/com.android.installreferrer/installreferrer@2.2",
+      "scope": "required",
+      "type": "library",
+      "version": "2.2"
     },
     {
       "group": "maven",

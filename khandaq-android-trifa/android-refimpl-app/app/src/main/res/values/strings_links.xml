@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (links, task 11): links and invitations (docs/LINKS.md). The ru and en texts are the contract's. -->
+<resources>
+    <string name="link_card_title">Link</string>
+    <string name="link_card_name_from_link">Name given in the link</string>
+    <string name="link_card_contact_format">Contact %1$s</string>
+    <string name="link_card_group_format">Group %1$s</string>
+    <string name="link_card_show_id">Show the whole ID</string>
+    <string name="link_card_hide_id">Hide the ID</string>
+    <string name="link_card_status_self">This is your own link.</string>
+    <string name="link_card_status_blocked">You blocked this person.</string>
+    <string name="link_card_status_request_sent">Request sent, waiting for a reply.</string>
+    <string name="link_card_status_request_received">This person has already sent you a request.</string>
+    <string name="link_card_unblock">Unblock</string>
+    <string name="link_card_send_message">Send a message</string>
+    <string name="link_card_open_chat">Open chat</string>
+    <string name="link_card_accept">Accept request</string>
+    <string name="link_card_add">Add to contacts</string>
+    <string name="link_card_group_open">Open the group</string>
+    <string name="link_card_group_join">Join the group</string>
+    <string name="link_error_damaged">The link is damaged or cut short. Ask for it to be sent again.</string>
+    <string name="link_error_update">This link needs a newer version of Khandaq. Update the app.</string>
+    <string name="link_error_not_khandaq">This is not a Khandaq link.</string>
+    <string name="link_error_enter_id">Enter an ID yourself</string>
+    <string name="link_error_update_app">Update Khandaq</string>
+    <string name="link_share_profile">Share profile</string>
+    <string name="link_copy">Copy link</string>
+    <string name="link_copied">Link copied</string>
+    <string name="link_share_text_format">Add me on Khandaq: %1$s</string>
+    <string name="link_reset">Reset link</string>
+    <string name="link_reset_title">Reset link?</string>
+    <string name="link_reset_message">Old links and QR codes will stop working. Your contacts stay.</string>
+    <string name="link_reset_action">Reset</string>
+    <string name="link_reset_done">Link reset: share the new one</string>
+    <string name="link_paste_question">Have an invitation link?</string>
+    <string name="link_paste_button">Paste an invitation link</string>
+</resources>

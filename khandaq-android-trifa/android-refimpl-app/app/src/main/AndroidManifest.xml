@@ -503,14 +503,24 @@
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:mimeType="*/*"/>
             </intent-filter>
-            <!-- Intent filter for handling tox: links -->
-            <intent-filter>
+        </activity>
+
+        <!-- KHANDAQ (links, task 11): every link the system hands the app (docs/LINKS.md §3, §13). No window, no
+             place in the back stack: the raw link goes to LinkRouter. The https filter is verified against
+             https://khandaq.org/.well-known/assetlinks.json (one letter of a path: /u, /g and any kind added later);
+             the khandaq and tox schemes need no verification. -->
+        <activity
+            android:name="com.zoffcc.applications.trifa.LinkActivity"
+            android:exported="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
 
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
 
-                <data android:scheme="tox"/>
+                <data android:scheme="https" android:host="khandaq.org" android:pathPattern="/."/>
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
@@ -520,7 +530,22 @@
 
                 <data android:scheme="khandaq"/>
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+
+                <data android:scheme="tox"/>
+            </intent-filter>
         </activity>
+        <!-- KHANDAQ (links, task 11): the card a link opens; a second link to it reuses the card on top. -->
+        <activity
+            android:name="com.zoffcc.applications.trifa.LinkCardActivity"
+            android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@style/AppTheme" />
 
         <activity
             android:name="com.zoffcc.applications.trifa.WrongCredentials"

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (links, task 11): links and invitations (docs/LINKS.md). The ru and en texts are the contract's. -->
+<resources>
+    <string name="link_card_title">链接</string>
+    <string name="link_card_name_from_link">名字来自链接</string>
+    <string name="link_card_contact_format">联系人 %1$s</string>
+    <string name="link_card_group_format">群组 %1$s</string>
+    <string name="link_card_show_id">显示完整 ID</string>
+    <string name="link_card_hide_id">隐藏 ID</string>
+    <string name="link_card_status_self">这是你自己的链接。</string>
+    <string name="link_card_status_blocked">你已屏蔽此人。</string>
+    <string name="link_card_status_request_sent">请求已发送，正在等待回复。</string>
+    <string name="link_card_status_request_received">此人已向你发送了请求。</string>
+    <string name="link_card_unblock">取消屏蔽</string>
+    <string name="link_card_send_message">发送消息</string>
+    <string name="link_card_open_chat">打开聊天</string>
+    <string name="link_card_accept">接受请求</string>
+    <string name="link_card_add">添加到联系人</string>
+    <string name="link_card_group_open">打开群组</string>
+    <string name="link_card_group_join">加入群组</string>
+    <string name="link_error_damaged">链接已损坏或不完整。请让对方重新发送。</string>
+    <string name="link_error_update">此链接需要更新版本的 Khandaq。请更新应用。</string>
+    <string name="link_error_not_khandaq">这不是 Khandaq 链接。</string>
+    <string name="link_error_enter_id">手动输入 ID</string>
+    <string name="link_error_update_app">更新 Khandaq</string>
+    <string name="link_share_profile">分享个人资料</string>
+    <string name="link_copy">复制链接</string>
+    <string name="link_copied">链接已复制</string>
+    <string name="link_share_text_format">在 Khandaq 上加我：%1$s</string>
+    <string name="link_reset">重置链接</string>
+    <string name="link_reset_title">重置链接？</string>
+    <string name="link_reset_message">旧的链接和二维码将失效。联系人会保留。</string>
+    <string name="link_reset_action">重置</string>
+    <string name="link_reset_done">链接已重置：请分享新链接</string>
+    <string name="link_paste_question">有邀请链接吗？</string>
+    <string name="link_paste_button">粘贴邀请链接</string>
+</resources>

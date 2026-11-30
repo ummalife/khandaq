@@ -1766,6 +1766,11 @@ public class MainActivity extends AppCompatActivity
         // --
         MainActivity.set_av_call_status(Callstate.state);
 
+        // KHANDAQ (links, task 11): on a cold start onResume ran before the database, so a waiting link opens now;
+        // and the Play install referrer is read, once ever (docs/LINKS.md §8, §9.1).
+        LinkRouter.deliverPending(this);
+        InstallReferrerOnce.readIfDue(this);
+
         /*
         ////// WATCHDOG //////
         ////// WATCHDOG //////
@@ -3872,14 +3877,11 @@ public class MainActivity extends AppCompatActivity
                     HelperMsgNotification.consume_pending_open_chat(MainActivity.this);
                     // KHANDAQ (redesign stage 4, E19): the third step of first launch, once, over Air.
                     final boolean idPageNext = AirIdReadyActivity.openIfPending(MainActivity.this);
-                    // KHANDAQ (testers' ideas, 0.2.67): New contact with the ID of a tox: link that came before the
-                    // unlock; after the ID page of a first launch, when Air resumes again.
-                    if (!idPageNext)
-                    {
-                        ToxLink.openPending(MainActivity.this);
-                    }
+                    // KHANDAQ (links, task 11): the card of a link that came before the profile or the unlock
+                    // (docs/LINKS.md §8); after the ID page of a first launch, when Air resumes again.
+                    final boolean linkCard = !idPageNext && LinkRouter.deliverPending(MainActivity.this);
                     // KHANDAQ (redesign stage 5): the battery question, once, never over the first launch.
-                    AirBatteryQuestion.askOnceIfDue(MainActivity.this, idPageNext, commandWanted);
+                    AirBatteryQuestion.askOnceIfDue(MainActivity.this, idPageNext || linkCard, commandWanted);
                     if (is_tox_started)
                     {
                         resume_stalled_incoming_filetransfers();

@@ -4,4 +4,5 @@
 # незаметно. Обновлять только вместе с проверкой того, что новое разрешение вообще нужно.
 android.permission.ACCESS_NETWORK_STATE
 com.google.android.c2dm.permission.RECEIVE
+com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE
 com.khandaq.messenger.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION

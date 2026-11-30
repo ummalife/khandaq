@@ -31,7 +31,8 @@ import org.khandaq.messenger.R;
 
 /**
  * KHANDAQ (redesign, E17): the You screen, as ProfileMainController on iOS (design/DESIGN.md, "You on
- * the phone"). First the QR code of your ID on a white card, with Share ID and Copy ID; then the photo,
+ * the phone"). First the QR code of your link on a white card, with Share profile and Copy link, Copy ID and Reset
+ * link (KHANDAQ links, task 11: docs/LINKS.md §5, §10); then the photo,
  * the name and the status, edited where they stand; Details with the ID in its three named parts,
  * Change antispam and Password
  * and PIN; Log out with what it means; deleting the profile set apart at the bottom. Built from
@@ -45,9 +46,15 @@ final class AirYouScreen
     /** What the controls of the screen ask of the fragment that owns the profile. */
     interface Actions
     {
-        void shareId();
+        /** The system share menu with "Add me on Khandaq: <link>". */
+        void shareProfile();
+
+        void copyLink();
 
         void copyId();
+
+        /** A new antispam, asked first: old links and QR codes stop working, contacts stay. */
+        void resetLink();
 
         void changePhoto(boolean hasPhoto);
 
@@ -95,6 +102,11 @@ final class AirYouScreen
     private boolean hasPhoto;
     @Nullable
     private String shownId;
+    /** What the QR code holds now: our link, with the name it was made with. */
+    @Nullable
+    private String shownQr;
+    @Nullable
+    private String shownName;
     @Nullable
     private ProfileTabAvatarHelper.OwnPhoto shownPhoto;
     @Nullable
@@ -113,7 +125,7 @@ final class AirYouScreen
         column.setDefaultFocusHighlightEnabled(false);
         column.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
 
-        // 1. The QR code of your ID, and sharing it.
+        // 1. The QR code of your link, and sharing it.
         qr = new ImageView(context);
         qr.setScaleType(ImageView.ScaleType.FIT_CENTER);
         qr.setContentDescription(context.getString(R.string.air_you_qr) + ". " + context.getString(R.string.air_you_qr_hint));
@@ -132,11 +144,17 @@ final class AirYouScreen
         qrHolder.addView(card, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                                                             ViewGroup.LayoutParams.WRAP_CONTENT,
                                                             Gravity.CENTER_HORIZONTAL));
-        final TextView share = AirScreenKit.button(context, context.getString(R.string.air_you_share), true);
-        share.setOnClickListener(v -> actions.shareId());
-        final TextView copy = AirScreenKit.button(context, context.getString(R.string.air_you_copy), false);
-        copy.setOnClickListener(v -> actions.copyId());
-        AirScreenKit.addSection(column, null, null, qrHolder, AirScreenKit.buttonRow(context, share, copy));
+        final TextView share = AirScreenKit.button(context, context.getString(R.string.link_share_profile), true);
+        share.setOnClickListener(v -> actions.shareProfile());
+        final TextView copy = AirScreenKit.button(context, context.getString(R.string.link_copy), false);
+        copy.setOnClickListener(v -> actions.copyLink());
+        final AirSettingRow copyId = new AirSettingRow(context, context.getString(R.string.air_you_copy), false);
+        copyId.setOnClickListener(v -> actions.copyId());
+        final AirSettingRow reset = new AirSettingRow(context, context.getString(R.string.link_reset), false)
+                .detail(context.getString(R.string.link_reset_message));
+        reset.setOnClickListener(v -> actions.resetLink());
+        AirScreenKit.addSection(column, null, null, qrHolder, AirScreenKit.buttonRow(context, share, copy),
+                                AirScreenKit.plateOf(context, copyId, reset));
 
         // 2. Photo, name and status, edited where they stand. The photo is a button beside the name.
         photo = new AirTileView(context);
@@ -263,16 +281,35 @@ final class AirYouScreen
         {
             // No QR at all rather than a placeholder someone could scan.
             qr.setImageDrawable(null);
+            shownQr = null;
             setPart(keyPart, R.string.air_you_part_key, null);
             setPart(antispamPart, R.string.air_you_part_antispam, null);
             setPart(checkPart, R.string.air_you_part_check, null);
             return;
         }
+        drawQr();
+        final String id = toxId.toUpperCase(java.util.Locale.ROOT);
+        setPart(keyPart, R.string.air_you_part_key, id.substring(0, KEY_DIGITS));
+        setPart(antispamPart, R.string.air_you_part_antispam, id.substring(KEY_DIGITS, KEY_DIGITS + ANTISPAM_DIGITS));
+        setPart(checkPart, R.string.air_you_part_check, id.substring(KEY_DIGITS + ANTISPAM_DIGITS, ID_DIGITS));
+    }
+
+    /**
+     * KHANDAQ (links, task 11): the QR code holds our link (docs/LINKS.md §5), with our name as its hint; it is drawn
+     * again when the ID or the name changes. A scanner of an older Khandaq still finds the ID in it.
+     */
+    private void drawQr()
+    {
+        final String link = OwnLink.of(shownId, shownName);
+        if (link == null || link.equals(shownQr))
+        {
+            return;
+        }
+        shownQr = link;
         Bitmap bitmap = null;
         try
         {
-            // The same content as before the redesign, so every scanner that read it still does.
-            bitmap = ProfileContentFragment.encodeAsBitmap("tox:" + toxId);
+            bitmap = ProfileContentFragment.encodeAsBitmap(link);
         }
         catch (Exception e)
         {
@@ -290,10 +327,6 @@ final class AirYouScreen
         {
             qr.setImageDrawable(null);
         }
-        final String id = toxId.toUpperCase(java.util.Locale.ROOT);
-        setPart(keyPart, R.string.air_you_part_key, id.substring(0, KEY_DIGITS));
-        setPart(antispamPart, R.string.air_you_part_antispam, id.substring(KEY_DIGITS, KEY_DIGITS + ANTISPAM_DIGITS));
-        setPart(checkPart, R.string.air_you_part_check, id.substring(KEY_DIGITS + ANTISPAM_DIGITS, ID_DIGITS));
     }
 
     /** The name and the status as Tox has them; a field being edited keeps what is typed in it. */
@@ -301,6 +334,8 @@ final class AirYouScreen
     {
         setIfIdle(nameField, name);
         setIfIdle(statusField, status);
+        shownName = name;
+        drawQr();
         // The tile carries our initials under the photo: they follow the name.
         bindPhoto(shownPhoto, name);
     }

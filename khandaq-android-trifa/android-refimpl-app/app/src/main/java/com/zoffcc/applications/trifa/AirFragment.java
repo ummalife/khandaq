@@ -1810,10 +1810,16 @@ public class AirFragment extends Fragment
             acceptGroupContact(request);
             return;
         }
+        acceptContactRequest(request.publicKey);
+    }
+
+    /** Accept on a contact request: here and on the card of a link from that person (LinkCardActivity). */
+    static void acceptContactRequest(final String publicKey)
+    {
         // KHANDAQ (QA live, F2): marked first, so the new contact never reads as our own pending request.
-        AirRequestStore.markAccepted(request.publicKey);
-        HelperFriend.add_friend_to_system(request.publicKey, false, null);
-        AirRequestStore.remove(request.publicKey);
+        AirRequestStore.markAccepted(publicKey);
+        HelperFriend.add_friend_to_system(publicKey, false, null);
+        AirRequestStore.remove(publicKey);
         AirRepository.requestRefresh();
     }
 

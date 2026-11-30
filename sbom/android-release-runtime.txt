@@ -94,6 +94,7 @@ androidx.viewpager2:viewpager2:1.1.0-beta02
 androidx.viewpager:viewpager:1.0.0
 androidx.window:window:1.0.0
 androidx.work:work-runtime:2.9.1
+com.android.installreferrer:installreferrer:2.2
 com.android.support:appcompat-v7:24.2.1
 com.android.support:appcompat-v7:25.3.1
 com.android.support:design:24.2.1

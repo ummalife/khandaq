@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (links, task 11): links and invitations (docs/LINKS.md). The ru and en texts are the contract's. -->
+<resources>
+    <string name="link_card_title">Ссылка</string>
+    <string name="link_card_name_from_link">Имя указано в ссылке</string>
+    <string name="link_card_contact_format">Контакт %1$s</string>
+    <string name="link_card_group_format">Группа %1$s</string>
+    <string name="link_card_show_id">Показать весь ID</string>
+    <string name="link_card_hide_id">Скрыть ID</string>
+    <string name="link_card_status_self">Это ваша ссылка.</string>
+    <string name="link_card_status_blocked">Вы заблокировали этого человека.</string>
+    <string name="link_card_status_request_sent">Запрос отправлен, ждём ответа.</string>
+    <string name="link_card_status_request_received">Этот человек уже прислал вам запрос.</string>
+    <string name="link_card_unblock">Разблокировать</string>
+    <string name="link_card_send_message">Написать сообщение</string>
+    <string name="link_card_open_chat">Открыть чат</string>
+    <string name="link_card_accept">Принять запрос</string>
+    <string name="link_card_add">Добавить в контакты</string>
+    <string name="link_card_group_open">Открыть группу</string>
+    <string name="link_card_group_join">Вступить в группу</string>
+    <string name="link_error_damaged">Ссылка повреждена или обрезана. Попросите прислать её ещё раз.</string>
+    <string name="link_error_update">Эта ссылка для более новой версии Khandaq. Обновите приложение.</string>
+    <string name="link_error_not_khandaq">Это не ссылка Khandaq.</string>
+    <string name="link_error_enter_id">Ввести ID вручную</string>
+    <string name="link_error_update_app">Обновить Khandaq</string>
+    <string name="link_share_profile">Поделиться профилем</string>
+    <string name="link_copy">Скопировать ссылку</string>
+    <string name="link_copied">Ссылка скопирована</string>
+    <string name="link_share_text_format">Добавьте меня в Khandaq: %1$s</string>
+    <string name="link_reset">Сбросить ссылку</string>
+    <string name="link_reset_title">Сбросить ссылку?</string>
+    <string name="link_reset_message">Старые ссылки и QR-коды перестанут работать. Контакты останутся.</string>
+    <string name="link_reset_action">Сбросить</string>
+    <string name="link_reset_done">Ссылка сброшена: поделитесь новой</string>
+    <string name="link_paste_question">Есть ссылка-приглашение?</string>
+    <string name="link_paste_button">Вставить ссылку-приглашение</string>
+</resources>

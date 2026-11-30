@@ -628,7 +628,11 @@ private extension ChatGroupInputViewManager {
                     return
                 }
 
-                if let customError = OCTToxErrorGroupSendCustomPacket(rawValue: error.code) {
+                // Only toxcore's errors carry its codes. An imported enum takes any number, so every other error
+                // was read as a custom packet's too: the transfer's cancel (4 of OCTNgcGroupFileTransferErrorDomain)
+                // said "You do not have permission to send messages in this group." The rest go to errorAlert.
+                if error.domain == kOCTToxErrorDomain,
+                   let customError = OCTToxErrorGroupSendCustomPacket(rawValue: error.code) {
                     let (title, message) = customError.strings()
                     UIAlertController.showWithTitle(title, message: message, retryBlock: nil)
                     return

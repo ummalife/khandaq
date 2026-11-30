@@ -376,9 +376,7 @@ final class GroupCaptionAfterOfferTests: XCTestCase {
         finishUploads()
         // A send that failed says so over the window of the app (UIAlertController.showWithTitle): taken down, so that
         // the next test finds the window as it was.
-        if let root = Self.appRoot(), let shown = root.presentedViewController, shown !== shownBefore {
-            shown.dismiss(animated: false)
-        }
+        takeDownWhatTheTestShowed()
         screen = nil
         groups = nil
         objects = nil
@@ -498,6 +496,79 @@ final class GroupCaptionAfterOfferTests: XCTestCase {
 
         XCTAssertEqual(tox.wire, ["offer 1", Self.caption])
         try assertTheFeedShowsTheCaption(underPhotos: 1, photoType: .canceled)
+    }
+
+    /// The person calls the photo off once its offer went: the screen says nothing. Before the fix the code of the
+    /// cancel (4 of OCTNgcGroupFileTransferErrorDomain) was read as toxcore's code of a custom packet, and the cancel
+    /// said "You do not have permission to send messages in this group."
+    func testAPhotoThePersonCalledOffSaysNothing() throws {
+        let (screen, tox) = try start()
+        tox.heldFile = 1
+        tox.holdEndsWithText = false
+
+        screen.sendConfirmedPreviewItems([.image(try Self.noisePhoto(side: 400, seed: 8), fileName: nil)],
+                                         caption: Self.caption)
+        try waitUntil("the photo was offered") { tox.wire.contains("offer 1") }
+        try groupsAPI().cancelGroupFileTransfer(forMessage: try photoMessage())
+        finishUploads()
+        runUntil(timeout: 2) { self.newAlert() != nil }
+
+        XCTAssertNil(newAlert(), "the cancel says \(newAlert()?.title ?? ""): \(newAlert()?.message ?? "")")
+        try assertTheFeedShowsTheCaption(underPhotos: 1, photoType: .canceled)
+    }
+
+    /// toxcore refuses a chunk of the photo once its offer went, the member still there: the screen says the photo did
+    /// not go, in the words of a group file. Before the fix the code (3 of OCTNgcGroupFileTransferErrorDomain) was read
+    /// as toxcore's code of an empty custom packet.
+    func testAPhotoWhoseUploadFailedSaysItDidNotGo() throws {
+        let (screen, tox) = try start()
+        tox.heldFile = 1
+        tox.refusesHeldChunk = true
+
+        screen.sendConfirmedPreviewItems([.image(try Self.noisePhoto(side: 400, seed: 9), fileName: nil)],
+                                         caption: Self.caption)
+        try waitUntil("the photo failed") { try self.rows().contains { $0.fileType == .canceled } }
+        finishUploads()
+        try waitUntil("the screen said nothing") { self.newAlert() != nil }
+
+        let alert = try XCTUnwrap(newAlert())
+        XCTAssertEqual(alert.title, String(localized: "group_file_send_failed"))
+        XCTAssertNil(alert.message)
+    }
+
+    /// toxcore refuses a chunk of the photo for want of permission (we are an observer now): the screen says so, in
+    /// toxcore's words for its custom packet, as before the fix.
+    func testAPhotoToxcoreRefusesForWantOfPermissionSaysSo() throws {
+        let (screen, tox) = try start()
+        tox.heldFile = 1
+        tox.refusesHeldChunk = true
+        tox.refusal = NSError(domain: kOCTToxErrorDomain, code: OCTToxErrorGroupSendCustomPacket.permissions.rawValue,
+                              userInfo: nil)
+
+        screen.sendConfirmedPreviewItems([.image(try Self.noisePhoto(side: 400, seed: 10), fileName: nil)],
+                                         caption: Self.caption)
+        try waitUntil("the screen said nothing") { self.newAlert() != nil }
+
+        let alert = try XCTUnwrap(newAlert())
+        XCTAssertEqual(alert.title, String(localized: "error_title"))
+        XCTAssertEqual(alert.message, String(localized: "group_error_permissions"))
+    }
+
+    /// A moderator made us an observer while the photo was being picked: the screen says the file did not go, and why.
+    /// Before the fix the code (1 of OCTSubmanagerGroupsErrorDomain) was read as toxcore's code of a group not found,
+    /// and the screen said "Group session was lost. Reopen the group or join again by chat ID."
+    func testAPhotoOfAnObserverSaysWhyItDidNotGo() throws {
+        let (screen, tox) = try start()
+        tox.observer = true
+
+        screen.sendConfirmedPreviewItems([.image(try Self.noisePhoto(side: 400, seed: 11), fileName: nil)],
+                                         caption: Self.caption)
+        try waitUntil("the screen said nothing") { self.newAlert() != nil }
+
+        let alert = try XCTUnwrap(newAlert())
+        XCTAssertEqual(alert.title, String(localized: "error_failed_send_file"))
+        XCTAssertEqual(alert.message, String(localized: "group_send_observer_role"))
+        XCTAssertEqual(tox.wire, [], "what an observer sent")
     }
 
     /// The member leaves while the photo goes, and toxcore refuses its next chunk: the photo waits for the group again,
@@ -697,6 +768,35 @@ final class GroupCaptionAfterOfferTests: XCTestCase {
         return UIApplication.shared.delegate?.window??.rootViewController
     }
 
+    /// Takes down what the screen put over the window of the app since the test began, and runs the main queue until
+    /// UIKit is done with it, 5 s at the most. Taken down without waiting, an alert could stay the presented
+    /// controller, out of the window: the alert of the next test, shown over it, never showed.
+    private func takeDownWhatTheTestShowed() {
+        guard let base = shownBefore ?? Self.appRoot() else {
+            return
+        }
+        let deadline = Date().addingTimeInterval(5)
+        while let shown = base.presentedViewController, Date() < deadline {
+            if shown.transitionCoordinator == nil {
+                shown.dismiss(animated: false)
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
+    }
+
+    /// The alert the screen put over the window of the app since the test began (UIAlertController.showWithTitle, on
+    /// the controller shown last), if any.
+    private func newAlert() -> UIAlertController? {
+        var top = Self.appRoot()
+        while let shown = top?.presentedViewController {
+            top = shown
+        }
+        guard let alert = top as? UIAlertController, alert !== shownBefore else {
+            return nil
+        }
+        return alert
+    }
+
     private static func defaultTheme() throws -> Theme {
         let path = try XCTUnwrap(Bundle.main.path(forResource: "default-theme", ofType: "yaml"))
         return try Theme(yamlString: String(contentsOfFile: path, encoding: .utf8))
@@ -755,6 +855,10 @@ final class GroupSendWireTox: NSObject {
     var holdLimit: TimeInterval = 6
     /// The first chunk of the held file is refused once its hold ended, the member gone first with memberLeavesOnRefusal.
     var refusesHeldChunk = false
+    /// The error toxcore gives with that refusal; none by default.
+    var refusal: NSError?
+    /// We are an observer in the group; otherwise our role is toxcore's.
+    var observer = false
     var memberLeavesOnRefusal = false
     var offerTakes: TimeInterval = 0.2
     /// Told each text as toxcore takes it, on the thread that sends it (the main one).
@@ -805,6 +909,15 @@ final class GroupSendWireTox: NSObject {
     @objc(groupConnectionStatusForGroupNumber:error:)
     func groupConnectionStatus(groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> Int32 {
         return 1
+    }
+
+    @objc(groupSelfRoleForGroupNumber:error:)
+    func groupSelfRole(groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> OCTToxGroupRole {
+        if locked({ observer }) {
+            return .observer
+        }
+        // The members' stand-in hands it on to the bed's Tox.
+        return (members as AnyObject).groupSelfRole?(forGroupNumber: groupNumber, error: error) ?? .user
     }
 
     /// You, and the member while there.
@@ -869,6 +982,7 @@ final class GroupSendWireTox: NSObject {
                     return true
                 }
                 if refuse {
+                    error?.pointee = locked { refusal }
                     return false
                 }
             }

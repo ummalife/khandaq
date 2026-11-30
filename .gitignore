@@ -132,6 +132,9 @@ docs/**
 # KHANDAQ (names, 2026-11-30): the name contract every client implements, with tools/names/
 # (vectors and the reference); it travels with the code, like the sound contract.
 !docs/NAMES.md
+# KHANDAQ (links, 2026-12-01): the link contract every client and the invitation page implement,
+# with tools/links/ (vectors and the reference); it travels with the code, like the name contract.
+!docs/LINKS.md
 !docs/release-evidence/
 !docs/release-evidence/*.json
 

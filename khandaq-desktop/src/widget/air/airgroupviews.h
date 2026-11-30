@@ -26,6 +26,7 @@
 #include <QBasicTimer>
 #include <QDeadlineTimer>
 #include <QHash>
+#include <QPixmap>
 #include <QSet>
 #include <QVector>
 #include <QWidget>
@@ -49,8 +50,13 @@ public:
     explicit AirGetNowBand(QWidget* parent = nullptr);
     ~AirGetNowBand() override;
 
-    /** The members who get a message now, in the order of the strip (Air::reachableNow). */
-    void setMembers(const QVector<Air::GroupMember>& reachable);
+    /**
+     * The members who get a message now, in the order of the strip (Air::reachableNow).
+     * KHANDAQ (inbox #81): photos, by the member's key, the photos of the contacts behind them;
+     * a member without one shows the initials.
+     */
+    void setMembers(const QVector<Air::GroupMember>& reachable,
+                    const QHash<QString, QPixmap>& photos = {});
     /** The voice of the member with this key is coming now: their tile is ringed for a moment. */
     void setSpeaking(const QString& key);
 
@@ -96,6 +102,8 @@ public:
     explicit AirMemberRow(const Air::GroupMember& member, QWidget* parent = nullptr);
 
     const Air::GroupMember& member() const;
+    /** KHANDAQ (inbox #81): the photo of the contact behind the member; null for the initials. */
+    void setPhoto(const QPixmap& photo);
     /** The ground the row stands on now: the dot's ring takes it. */
     QColor ground() const;
 
@@ -224,8 +232,12 @@ public:
     /** field is the one the list listens to; parent is where it stands. */
     AirMentionList(QTextEdit* field, QWidget* parent);
 
-    /** The members to offer, in order, the first one chosen; none hides the list. */
-    void setChoices(const QVector<Air::MentionChoice>& choices);
+    /**
+     * The members to offer, in order, the first one chosen; none hides the list. KHANDAQ (inbox
+     * #81): photos as AirGetNowBand::setMembers takes them.
+     */
+    void setChoices(const QVector<Air::MentionChoice>& choices,
+                    const QHash<QString, QPixmap>& photos = {});
     /** Moves the choice by delta rows, round the ends. */
     void moveChoice(int delta);
     /** The member chosen now; one without a handle when none is offered. */

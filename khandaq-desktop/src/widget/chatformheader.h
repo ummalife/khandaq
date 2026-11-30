@@ -149,7 +149,7 @@ private:
     QVBoxLayout* headTextLayout;
     CroppingLabel* nameLabel;
     AirLinkMark* presenceMark;
-    QLabel* presenceLabel;
+    CroppingLabel* presenceLabel;
     QWidget* dayBand;
     AirDayStrip* dayStrip;
     QLabel* dayHint;

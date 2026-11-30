@@ -21,7 +21,9 @@
 // shares with Saved Messages since (GenericChatForm::startEdit), driven through a form of notes
 // the way the window drives it: the field and the bar over it, Enter and Esc. KHANDAQ (28.11.2026,
 // review): and through a form that edits and takes pasted pictures as the chats do. KHANDAQ
-// (sounds, 29.11.2026): a Send says once that the person sent.
+// (sounds, 29.11.2026): a Send says once that the person sent. KHANDAQ (inbox #81): the head and
+// the line under the field of a person online in one of our groups, as the window holds them, and
+// pictures of the tiles of a member who wears the photo of their contact.
 
 #include "src/widget/form/notesform.h"
 #include "src/chatlog/documentcache.h"
@@ -29,6 +31,8 @@
 #include "src/core/toxpk.h"
 #include "src/friendlist.h"
 #include "src/grouplist.h"
+#include "src/model/air/airconversation.h"
+#include "src/model/air/airgroup.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/group.h"
 #include "src/model/message.h"
@@ -38,13 +42,20 @@
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
 #include "src/persistence/smileypack.h"
+#include "src/widget/air/airchatparts.h"
+#include "src/widget/air/aircomposer.h"
+#include "src/widget/air/airgroupdossier.h"
+#include "src/widget/air/airgroupviews.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
+#include "src/widget/chatformheader.h"
+#include "src/widget/contentlayout.h"
 #include "src/widget/style.h"
 #include "src/widget/tool/chatquotepreview.h"
 #include "src/widget/tool/chattextedit.h"
 #include "src/widget/tool/imessageboxmanager.h"
+#include "src/widget/translator.h"
 
 #include "mock/mockbootstraplistgenerator.h"
 #include "mock/mockcoreidhandler.h"
@@ -55,10 +66,13 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QLabel>
+#include <QPainter>
 #include <QPixmap>
 #include <QPushButton>
 #include <QStandardPaths>
 #include <QTemporaryDir>
+#include <QTranslator>
 #include <QtTest/QtTest>
 
 #include <memory>
@@ -89,6 +103,47 @@ public:
  * Edits as a chat with a person or a group does, by the default saveEdit, and takes pasted
  * pictures as they do; what it would send it keeps instead.
  */
+/**
+ * What ChatForm::refreshHead says of a person with this reach whom these groups, in the order of
+ * the list, show or not: the line under the name and the line under the field.
+ */
+void sayReach(ChatFormHeader& head, AirComposer& composer, const QString& person,
+              const Air::Reach& reach, const QVector<Air::GroupSighting>& groups)
+{
+    const int seen = Air::groupSeenIn(reach, groups);
+    const QString group = seen < 0 ? QString() : groups.at(seen).name;
+    head.setPresence(Air::linkState(reach),
+                     AirStrings::presenceText(reach, QString(), false, group));
+    const Air::ComposeHint hint =
+        Air::ComposeHint::make(false, true, reach, Air::NetworkState::Direct, !group.isEmpty());
+    composer.setHint(AirStrings::composeHintText(hint, Air::hintName(person)), hint.dot);
+    // Each layout between the labels and the window asks the next one up in an event of its own.
+    for (int pass = 0; pass < 8; ++pass) {
+        QCoreApplication::processEvents();
+    }
+}
+
+/** A group of the list that shows the person, or not: connected, with their member online. */
+Air::GroupSighting sighting(const QString& name, bool connected, bool memberOnline)
+{
+    Air::GroupSighting group;
+    group.name = name;
+    group.connected = connected;
+    group.memberOnline = memberOnline;
+    return group;
+}
+
+/** Whether some label under parent shows exactly this text. */
+bool showsText(const QWidget* parent, const QString& text)
+{
+    for (const QLabel* const label : parent->findChildren<QLabel*>()) {
+        if (label->text() == text && label->isVisibleTo(parent)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 class EditingForm : public GenericChatForm
 {
 public:
@@ -169,6 +224,44 @@ public:
     /** The files sendCaption was handed, in turn. */
     QList<QByteArray> captionFiles;
 };
+
+/**
+ * KHANDAQ (inbox #81): a column of the window with a conversation of its own in it, the head over
+ * the form, as the window holds them (GenericChatForm::show).
+ */
+struct Column
+{
+    NotesChat chat;
+    NotesDispatcher dispatcher{nullptr};
+    std::unique_ptr<SessionChatLog> log;
+    std::unique_ptr<EditingForm> form;
+    QWidget window;
+    ContentLayout* content = nullptr;
+    ChatFormHeader* head = nullptr;
+    AirComposer* composer = nullptr;
+
+    Column(Core& core, DocumentCache& documents, SmileyPack& smileys, Settings& settings,
+           Style& style, IMessageBoxManager& messages, FriendList& friends, GroupList& groups,
+           int width)
+        : log{makeNotesLog(nullptr, dispatcher, core, friends, groups)}
+        , form{new EditingForm(core, &chat, *log, dispatcher, documents, smileys, settings, style,
+                               messages, friends, groups)}
+    {
+        window.resize(width, 480);
+        content = new ContentLayout(settings, style, &window);
+        form->show(content);
+        window.show();
+        head = window.findChild<ChatFormHeader*>();
+        composer = form->findChild<AirComposer*>();
+    }
+
+    ~Column()
+    {
+        // The form and its head leave the window before it goes, and nobody else deletes the head.
+        content->clear();
+        delete head;
+    }
+};
 } // namespace
 
 class TestNotesForm : public QObject
@@ -192,6 +285,9 @@ private slots:
     void thePictureGoesBeforeItsWords();
     void aSendSaysOnceThatItWent();
     void aReplyToAnEntryWhoseAuthorNothingProvedNamesNobody();
+    void theHeadAndTheLineNameTheGroupAPersonNotLinkedIsOnlineIn();
+    void screenshotsOfAPersonOnlineInAGroup();
+    void screenshotsOfAMemberWearingTheirContactsPhoto();
 
 private:
     QString text(ChatLogIdx idx) const;
@@ -669,6 +765,259 @@ void TestNotesForm::aReplyToAnEntryWhoseAuthorNothingProvedNamesNobody()
     QCOMPARE(groupBar->replyAuthorName(), QStringLiteral("Bilal Rahman"));
     QCOMPARE(groupBar->reply().authorName, QStringLiteral("Bilal Rahman"));
     QCOMPARE(groupBar->reply().authorKey, bilal.toString());
+}
+
+/**
+ * KHANDAQ (inbox #81): a person with no link of their own to us, online in one of our groups that
+ * is connected. The head says the first such group in the order of the list, and the line under
+ * the field that the message waits for the direct link, with their whole name. Seen in no group
+ * connected, or linked again, both say what they said before. The longest name toxcore takes for a
+ * group widens neither the head nor the column.
+ */
+void TestNotesForm::theHeadAndTheLineNameTheGroupAPersonNotLinkedIsOnlineIn()
+{
+    Column column(*core, *documents, *smileys, *settings, style, messages, friendList, groupList,
+                  420);
+    QVERIFY(QTest::qWaitForWindowExposed(&column.window));
+    ChatFormHeader* const head = column.head;
+    AirComposer* const composer = column.composer;
+    QVERIFY(head);
+    QVERIFY(composer);
+    const QLabel* const hint = composer->findChild<QLabel*>(QStringLiteral("composerHint"));
+    QVERIFY(hint);
+    const QString person = QStringLiteral("Isa Windows");
+    head->setName(person);
+    head->setTile(person, Air::toneIndex(person), AirTile::Kind::Person);
+
+    const Air::Reach away = Air::Reach::away(1500);
+    // In the order of the list: Work shows nobody now, Family and Hall show them.
+    const QVector<Air::GroupSighting> shown{sighting(QStringLiteral("Work"), true, false),
+                                           sighting(QStringLiteral("Family"), true, true),
+                                           sighting(QStringLiteral("Hall"), true, true)};
+    sayReach(*head, *composer, person, away, shown);
+    QVERIFY(showsText(head, QStringLiteral("online in \u00abFamily\u00bb")));
+    QCOMPARE(hint->text(), QStringLiteral("Waits in transit: the direct link with Isa Windows is "
+                                          "not up yet. It will go on its own"));
+
+    // No group that is connected shows them: as before.
+    const QVector<Air::GroupSighting> nowhere{sighting(QStringLiteral("Work"), true, false),
+                                             sighting(QStringLiteral("Hall"), false, true)};
+    sayReach(*head, *composer, person, away, nowhere);
+    QVERIFY(showsText(head, AirStrings::presenceText(away, QString(), false)));
+    QCOMPARE(hint->text(), AirStrings::composeHintText(Air::ComposeHint::make(false, true, away),
+                                                       Air::hintName(person)));
+
+    // Linked: the head says so, whatever the groups show.
+    const Air::Reach direct = Air::Reach::direct();
+    sayReach(*head, *composer, person, direct, shown);
+    QVERIFY(showsText(head, AirStrings::presenceText(direct, QString(), false)));
+    QCOMPARE(hint->text(), AirStrings::composeHintText(Air::ComposeHint::make(false, true, direct),
+                                                       Air::hintName(person)));
+
+    // 48 bytes, the longest name toxcore takes for a group: the line ends in an ellipsis, and its
+    // tooltip has it whole.
+    sayReach(*head, *composer, person, away, nowhere);
+    const int narrowest = column.window.minimumSizeHint().width();
+    const int width = column.window.width();
+    const QString longName = QStringLiteral("Brothers of the Thursday study circle in Derbent");
+    QCOMPARE(longName.toUtf8().size(), 48);
+    sayReach(*head, *composer, person, away, {sighting(longName, true, true)});
+    QCOMPARE(column.window.minimumSizeHint().width(), narrowest);
+    QCOMPARE(column.window.width(), width);
+    const QString whole = QStringLiteral("online in \u00ab%1\u00bb").arg(longName);
+    bool elided = false;
+    for (const QLabel* const label : head->findChildren<QLabel*>()) {
+        if (label->isVisibleTo(head) && label->toolTip().contains(whole)) {
+            elided = label->text() != whole
+                     && label->text().startsWith(QStringLiteral("online in"));
+        }
+    }
+    QVERIFY(elided);
+}
+
+/**
+ * KHANDAQ (inbox #81): pictures of the head and the line under the field, into the folder that
+ * KHANDAQ_MEMBER_CONTACT_SHOTS names, in English and, from the compiled translations in
+ * KHANDAQ_MEMBER_CONTACT_QM, in Russian and Arabic: online in a group, in a group with the
+ * longest name, a group that is not connected, and linked.
+ */
+void TestNotesForm::screenshotsOfAPersonOnlineInAGroup()
+{
+    const QString folder = qEnvironmentVariable("KHANDAQ_MEMBER_CONTACT_SHOTS");
+    if (folder.isEmpty()) {
+        QSKIP("KHANDAQ_MEMBER_CONTACT_SHOTS names no folder for the pictures");
+    }
+    QVERIFY(QDir().mkpath(folder));
+    const QString translations = qEnvironmentVariable("KHANDAQ_MEMBER_CONTACT_QM");
+    struct Words
+    {
+        QString language;
+        QString person;
+        QString group;
+        /** At most 48 bytes, as toxcore takes them. */
+        QString longGroup;
+    };
+    const QVector<Words> languages{
+        {QStringLiteral("en"), QStringLiteral("Isa Windows"), QStringLiteral("Family"),
+         QStringLiteral("Brothers of the Thursday study circle in Derbent")},
+        // Isa Mansurov; Family; The Thursday circle, Derbent.
+        {QStringLiteral("ru"),
+         QStringLiteral("\u0418\u0441\u0430 \u041c\u0430\u043d\u0441\u0443\u0440\u043e\u0432"),
+         QStringLiteral("\u0421\u0435\u043c\u044c\u044f"),
+         QStringLiteral("\u041a\u0440\u0443\u0436\u043e\u043a "
+                        "\u0447\u0435\u0442\u0432\u0435\u0440\u0433\u0430, "
+                        "\u0414\u0435\u0440\u0431\u0435\u043d\u0442")},
+        // Isa Mansur; The family; Brothers of the Thursday circle in Derbent.
+        {QStringLiteral("ar"),
+         QStringLiteral("\u0639\u064a\u0633\u0649 \u0645\u0646\u0635\u0648\u0631"),
+         QStringLiteral("\u0627\u0644\u0639\u0627\u0626\u0644\u0629"),
+         QStringLiteral("\u0625\u062e\u0648\u0629 \u062d\u0644\u0642\u0629 "
+                        "\u0627\u0644\u062e\u0645\u064a\u0633 "
+                        "\u0641\u064a \u062f\u0631\u0628\u0646\u062f")},
+    };
+    const Air::Reach away = Air::Reach::away(1500);
+    for (const Words& words : languages) {
+        QVERIFY2(words.longGroup.toUtf8().size() <= 48, qPrintable(words.language));
+        const bool english = words.language == QLatin1String("en");
+        if (!english && translations.isEmpty()) {
+            continue;
+        }
+        QTranslator translator;
+        if (!english) {
+            QVERIFY2(translator.load(words.language, translations), qPrintable(words.language));
+            QCoreApplication::installTranslator(&translator);
+        }
+        // The handlers retranslate, and the direction follows the language.
+        Translator::translate(words.language);
+        for (const int width : {420, 640}) {
+            Column column(*core, *documents, *smileys, *settings, style, messages, friendList,
+                          groupList, width);
+            QVERIFY(QTest::qWaitForWindowExposed(&column.window));
+            ChatFormHeader* const head = column.head;
+            AirComposer* const composer = column.composer;
+            QVERIFY(head);
+            QVERIFY(composer);
+            head->setName(words.person);
+            head->setTile(words.person, Air::toneIndex(words.person), AirTile::Kind::Person);
+            head->setMode(ChatFormHeader::Mode::AV);
+            head->updateCallButtons(false, true, true);
+            const auto save = [&](const QString& state) {
+                const QString path = QDir(folder).filePath(
+                    QStringLiteral("%1-%2-%3.png").arg(words.language).arg(width).arg(state));
+                QVERIFY2(column.window.grab().save(path), qPrintable(path));
+            };
+            sayReach(*head, *composer, words.person, away,
+                     {sighting(QStringLiteral("Work"), true, false),
+                      sighting(words.group, true, true)});
+            save(QStringLiteral("1-online-in-group"));
+            sayReach(*head, *composer, words.person, away, {sighting(words.longGroup, true, true)});
+            save(QStringLiteral("2-online-in-longest-group-name"));
+            sayReach(*head, *composer, words.person, away, {sighting(words.group, false, true)});
+            save(QStringLiteral("3-group-not-connected-waits"));
+            sayReach(*head, *composer, words.person, Air::Reach::direct(),
+                     {sighting(words.group, true, true)});
+            save(QStringLiteral("4-linked"));
+        }
+        if (!english) {
+            QCoreApplication::removeTranslator(&translator);
+        }
+        Translator::translate(QStringLiteral("en"));
+    }
+}
+
+/**
+ * KHANDAQ (inbox #81): pictures of a group's dossier and of who gets a message now, where the
+ * member we traded IDs with wears the photo of their contact and the others their initials, into
+ * the folder and in the languages of screenshotsOfAPersonOnlineInAGroup.
+ */
+void TestNotesForm::screenshotsOfAMemberWearingTheirContactsPhoto()
+{
+    const QString folder = qEnvironmentVariable("KHANDAQ_MEMBER_CONTACT_SHOTS");
+    if (folder.isEmpty()) {
+        QSKIP("KHANDAQ_MEMBER_CONTACT_SHOTS names no folder for the pictures");
+    }
+    QVERIFY(QDir().mkpath(folder));
+    const QString translations = qEnvironmentVariable("KHANDAQ_MEMBER_CONTACT_QM");
+    // A photo rather than a colour: a figure on a ground.
+    QPixmap photo(128, 128);
+    {
+        QPainter painter(&photo);
+        QLinearGradient ground(0, 0, 0, 128);
+        ground.setColorAt(0, QColor(86, 140, 176));
+        ground.setColorAt(1, QColor(34, 66, 96));
+        painter.fillRect(photo.rect(), ground);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(QColor(232, 196, 166));
+        painter.drawEllipse(QPointF(64, 54), 24, 28);
+        painter.setBrush(QColor(52, 52, 60));
+        painter.drawEllipse(QRectF(22, 88, 84, 80));
+    }
+    const auto person = [](int number, const QString& name, bool isSelf) {
+        Air::GroupMember one;
+        one.peerId = static_cast<quint32>(number);
+        one.name = name;
+        one.publicKey = QStringLiteral("%1").arg(number, 64, 16, QLatin1Char('0')).toUpper();
+        one.online = true;
+        one.isSelf = isSelf;
+        return one;
+    };
+    const QVector<Air::GroupMember> members =
+        Air::sortedRoster({person(1, QStringLiteral("Amina"), true),
+                           person(2, QStringLiteral("Maryam"), false),
+                           person(3, QStringLiteral("Yusuf"), false),
+                           person(4, QStringLiteral("Zaynab"), false)});
+    const QHash<QString, QPixmap> photos{{person(2, QString(), false).publicKey, photo}};
+    const auto save = [&folder](QWidget& host, const QString& name) {
+        const QString path = QDir(folder).filePath(name + QStringLiteral(".png"));
+        QVERIFY2(host.grab().save(path), qPrintable(path));
+    };
+    for (const QString& language :
+         {QStringLiteral("en"), QStringLiteral("ru"), QStringLiteral("ar")}) {
+        const bool english = language == QLatin1String("en");
+        if (!english && translations.isEmpty()) {
+            continue;
+        }
+        QTranslator translator;
+        if (!english) {
+            QVERIFY2(translator.load(language, translations), qPrintable(language));
+            QCoreApplication::installTranslator(&translator);
+        }
+        Translator::translate(language);
+        {
+            QWidget host;
+            host.resize(1100, 640);
+            auto* const dossier = new AirGroupDossier(&host);
+            AirGroupInfo info;
+            info.name = QStringLiteral("Family");
+            info.groupKey = QString(64, QLatin1Char('6'));
+            info.privacy = Air::GroupPrivacy::Open;
+            info.members = members;
+            info.reach = Air::GroupReach::make(members.size(), members.size(), 3, true);
+            info.memberPhotos = photos;
+            host.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&host));
+            dossier->setInfo(info);
+            dossier->open();
+            // The fold opens, and the rows are laid out.
+            QTest::qWait(600);
+            save(host, language + QStringLiteral("-p1-dossier"));
+        }
+        {
+            QWidget host;
+            host.resize(420, 72);
+            auto* const band = new AirGetNowBand(&host);
+            band->setMembers(Air::reachableNow(members), photos);
+            band->setGeometry(16, 16, 388, band->sizeHint().height());
+            host.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&host));
+            save(host, language + QStringLiteral("-p1-get-now"));
+        }
+        if (!english) {
+            QCoreApplication::removeTranslator(&translator);
+        }
+        Translator::translate(QStringLiteral("en"));
+    }
 }
 
 int main(int argc, char* argv[])

@@ -191,6 +191,7 @@ const Source sources[] = {
     {Text::PresenceRelay, QT_TRANSLATE_NOOP3("Air", "online, via a relay", "line under the name in the conversation header")},
     {Text::PresenceRelaySince, QT_TRANSLATE_NOOP3("Air", "online since %1, via a relay", "line under the name; %1 is the time this computer saw the person come online")},
     {Text::PresencePending, QT_TRANSLATE_NOOP3("Air", "waiting for a reply to the request", "line under the name: our request is not answered yet")},
+    {Text::PresenceInGroup, QT_TRANSLATE_NOOP3("Air", "online in «%1»", "line under the name: no link of their own yet, but online in one of our groups; %1 is the group's name")},
     {Text::AwayJustNow, QT_TRANSLATE_NOOP3("Air", "offline for under a minute", "line under the name")},
     {Text::AwayMinutes, QT_TRANSLATE_N_NOOP3("Air", "offline for %n minute(s)", "line under the name"), true},
     {Text::AwayHours, QT_TRANSLATE_N_NOOP3("Air", "offline for %n hour(s)", "line under the name"), true},
@@ -221,6 +222,7 @@ const Source sources[] = {
     {Text::ComposeVoiceResume, QT_TRANSLATE_NOOP3("Air", "Resume recording", "the same button while the recording of a voice message is paused: it goes on")},
     {Text::ComposeHintLive, QT_TRANSLATE_NOOP3("Air", "Goes right away: %1 is online", "line under the message field; %1 is the whole name")},
     {Text::ComposeHintWait, QT_TRANSLATE_NOOP3("Air", "Waits in transit: %1 is offline. It will go on its own", "line under the message field; %1 is the whole name")},
+    {Text::ComposeHintWaitLink, QT_TRANSLATE_NOOP3("Air", "Waits in transit: the direct link with %1 is not up yet. It will go on its own", "line under the message field: no link of their own yet, but online in one of our groups; %1 is the whole name")},
     {Text::ComposeHintSaved, QT_TRANSLATE_NOOP3("Air", "The note stays only on this device", "line under the field of notes to yourself")},
     {Text::ComposeHintSelfConnecting, QT_TRANSLATE_NOOP3("Air", "Waits in transit: the app is connecting. It will go on its own", "line under the message field while our own node looks for the network")},
     {Text::ComposeHintSelfOffline, QT_TRANSLATE_NOOP3("Air", "Waits in transit: this computer has no network. It will go on its own", "line under the message field while the computer has no network")},
@@ -1393,11 +1395,18 @@ QString awayText(qint64 seconds)
     return text(Text::AwayLong);
 }
 
-QString presenceText(const Air::Reach& reach, const QString& sinceTime, bool isTyping)
+QString presenceText(const Air::Reach& reach, const QString& sinceTime, bool isTyping,
+                     const QString& groupName)
 {
     using Kind = Air::Reach::Kind;
     if (isTyping && reach.isLive()) {
         return text(Text::Typing);
+    }
+    // A person not linked to us: away, not answered yet, or still connecting.
+    if (!groupName.isEmpty()
+        && (reach.kind == Kind::Away || reach.kind == Kind::Pending
+            || reach.kind == Kind::Connecting)) {
+        return text(Text::PresenceInGroup).arg(groupName);
     }
     switch (reach.kind) {
     case Kind::Direct:
@@ -1454,6 +1463,8 @@ QString composeHintText(const Air::ComposeHint& hint, const QString& name)
         return text(Text::ComposeHintLive).arg(name);
     case Air::ComposeHint::Kind::Wait:
         return text(Text::ComposeHintWait).arg(name);
+    case Air::ComposeHint::Kind::WaitLink:
+        return text(Text::ComposeHintWaitLink).arg(name);
     case Air::ComposeHint::Kind::SelfConnecting:
         return text(Text::ComposeHintSelfConnecting);
     case Air::ComposeHint::Kind::SelfOffline:

@@ -58,6 +58,9 @@ class SmileyPack;
 class Settings;
 class Style;
 class Profile;
+namespace Air {
+struct Reach;
+}
 class IMessageBoxManager;
 class ContentDialogManager;
 class FriendList;
@@ -178,6 +181,13 @@ private:
     void hideNetcam();
 
     void refreshHead();
+    /**
+     * KHANDAQ (inbox #81): the group the person is online in while not linked to us, the first
+     * such in the order of the chat list (Air::groupSeenIn); empty when there is none. Only a
+     * member behind the contact counts (the exchange of IDs through a group): a contact made by ID
+     * or QR has none.
+     */
+    QString groupSeen(const Air::Reach& reach);
     void refreshQueue();
     /** Tab goes down the column as it shows: messages, unsent rows, the tray, then the field. */
     void orderTabs();

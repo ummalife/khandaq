@@ -24,11 +24,13 @@
 #include "src/core/toxpk.h"
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airgroup.h"
+#include "src/model/air/airgroupcontact.h"
 #include "src/model/air/airinvitemembers.h"
 #include "src/model/air/airlocalstore.h"
 #include "src/model/air/airmention.h"
 #include "src/persistence/igroupsettings.h"
 
+#include <QHash>
 #include <QMap>
 #include <QPointer>
 #include <QTimer>
@@ -215,6 +217,12 @@ private:
      * a null one otherwise.
      */
     Air::LocalStore::MemberContact contactOf(const QString& memberKey) const;
+    /**
+     * KHANDAQ (inbox #81): the photos of the contacts behind these members, by the member's key,
+     * for their tiles; a member without one, or whose contact went, keeps the initials. The name
+     * stays the one they have in the group.
+     */
+    QHash<QString, QPixmap> memberPhotos(const QVector<Air::GroupMember>& shown) const;
     /** KHANDAQ (26.11.2026): the list over the field follows the mention typed at the caret. */
     void refreshMentions();
     /** Puts "@handle " in place of the mention being typed. */
@@ -279,6 +287,8 @@ private:
     AirPrivateThread* privateThread = nullptr;
     /** The roster toxcore gave last, by role, online first. */
     QVector<Air::GroupMember> members;
+    /** KHANDAQ (inbox #81): the contacts behind the members, looked up once each (memberPhotos). */
+    mutable Air::MemberContactCache memberContactCache;
     Air::GroupReach reach;
     /** The state of our own node when the roster was read last. */
     Air::NetworkState selfNetwork = Air::NetworkState::Direct;

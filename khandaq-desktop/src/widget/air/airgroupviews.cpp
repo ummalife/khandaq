@@ -192,7 +192,8 @@ AirGetNowBand::~AirGetNowBand()
     Translator::unregister(this);
 }
 
-void AirGetNowBand::setMembers(const QVector<Air::GroupMember>& reachable)
+void AirGetNowBand::setMembers(const QVector<Air::GroupMember>& reachable,
+                               const QHash<QString, QPixmap>& photos)
 {
     // Someone who has just come online fades in; the first fill shows everyone at once.
     const bool fade = !shownKeys.isEmpty() && isVisible();
@@ -211,6 +212,7 @@ void AirGetNowBand::setMembers(const QVector<Air::GroupMember>& reachable)
         const Air::GroupMember& member = members.at(index);
         AirTile* const tile = tiles.at(index);
         tile->setPerson(member.name, Air::toneIndex(member.toneKey()));
+        tile->setPhoto(photos.value(member.publicKey));
         tile->setToolTip(member.name);
         shownKeys.insert(member.toneKey());
         if (fade && !before.contains(member.toneKey())) {
@@ -404,6 +406,11 @@ AirMemberRow::AirMemberRow(const Air::GroupMember& member, QWidget* parent)
 const Air::GroupMember& AirMemberRow::member() const
 {
     return shown;
+}
+
+void AirMemberRow::setPhoto(const QPixmap& photo)
+{
+    tile->setPhoto(photo);
 }
 
 QColor AirMemberRow::ground() const
@@ -892,7 +899,8 @@ AirMentionList::AirMentionList(QTextEdit* field_, QWidget* parent)
     AirPaint::followTheme(this);
 }
 
-void AirMentionList::setChoices(const QVector<Air::MentionChoice>& choices)
+void AirMentionList::setChoices(const QVector<Air::MentionChoice>& choices,
+                                const QHash<QString, QPixmap>& photos)
 {
     const QString chosenKey = choice().member.publicKey;
     offered = choices.mid(0, maxRows);
@@ -914,6 +922,7 @@ void AirMentionList::setChoices(const QVector<Air::MentionChoice>& choices)
         if (shown) {
             const Air::GroupMember& member = offered.at(i).member;
             tiles.at(i)->setPerson(member.name, Air::toneIndex(member.toneKey()));
+            tiles.at(i)->setPhoto(photos.value(member.publicKey));
         }
         tiles.at(i)->setVisible(shown);
     }

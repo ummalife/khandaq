@@ -153,6 +153,7 @@ enum class Text
     PresenceRelay,
     PresenceRelaySince,
     PresencePending,
+    PresenceInGroup,
     AwayJustNow,
     AwayMinutes,
     AwayHours,
@@ -183,6 +184,7 @@ enum class Text
     ComposeVoiceResume,
     ComposeHintLive,
     ComposeHintWait,
+    ComposeHintWaitLink,
     ComposeHintSaved,
     ComposeHintSelfConnecting,
     ComposeHintSelfOffline,
@@ -992,8 +994,11 @@ QString dayMarkText(const QDate& date, const QDate& today, const QLocale& locale
 /**
  * The quiet line under the name: "online since 9:40, direct link", "offline for 25 minutes",
  * "typing". sinceTime is when this device saw the person come online, empty when unknown.
+ * KHANDAQ (inbox #81): groupName, the group the person is online in while not linked to us
+ * (Air::groupSeenIn): "online in «Family»"; empty when there is none.
  */
-QString presenceText(const Air::Reach& reach, const QString& sinceTime, bool isTyping);
+QString presenceText(const Air::Reach& reach, const QString& sinceTime, bool isTyping,
+                     const QString& groupName = QString());
 /** "offline for 25 minutes", in the plural form the number takes. */
 QString awayText(qint64 seconds);
 /** What a screen reader says for the link mark. */

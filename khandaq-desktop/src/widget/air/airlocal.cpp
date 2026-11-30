@@ -410,6 +410,11 @@ Air::LocalStore::MemberContact AirLocal::memberOfContact(const ToxPk& contactKey
     return store.memberOfContact(contactKey.toString());
 }
 
+QVector<Air::LocalStore::MemberContact> AirLocal::membersOfContact(const ToxPk& contactKey) const
+{
+    return store.membersOfContact(contactKey.toString());
+}
+
 void AirLocal::keepMemberContact(const Air::LocalStore::MemberContact& member)
 {
     if (store.keepMemberContact(member)) {

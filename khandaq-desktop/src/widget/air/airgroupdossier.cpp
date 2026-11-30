@@ -510,6 +510,8 @@ void AirGroupDossier::refreshMembers()
     membersNote->setVisible(!note.isEmpty());
 
     if (shown == shownMembers) {
+        // The same members: only a photo may have come or gone.
+        showMemberPhotos();
         return;
     }
     // KHANDAQ (inbox #52, parity with iOS 29.11): the rows are made again, every few seconds in a
@@ -546,10 +548,21 @@ void AirGroupDossier::refreshMembers()
             row->setFocus(Qt::OtherFocusReason);
         }
     }
+    showMemberPhotos();
     // Tab reaches the members where they stand, before the key and Leave.
     AirFocus::inPlace(membersHolder);
     membersHolder->setVisible(!shown.isEmpty());
     keepListPlace(place);
+}
+
+void AirGroupDossier::showMemberPhotos()
+{
+    for (int index = 0; index < membersList->count(); ++index) {
+        QLayoutItem* const item = membersList->itemAt(index);
+        if (auto* const row = qobject_cast<AirMemberRow*>(item ? item->widget() : nullptr)) {
+            row->setPhoto(info.memberPhotos.value(row->member().publicKey));
+        }
+    }
 }
 
 AirGroupDossier::ListPlace AirGroupDossier::listPlace(const QVector<Air::GroupMember>& next) const

@@ -24,6 +24,7 @@
 #include "src/widget/air/airpanels.h"
 
 #include <QHash>
+#include <QPixmap>
 #include <QSet>
 #include <QVector>
 
@@ -75,6 +76,11 @@ struct AirGroupInfo
      * contact behind each (Air::LocalStore::MemberContact), whose whole ID may be known.
      */
     QHash<QString, Air::LocalStore::MemberContact> memberContacts;
+    /**
+     * KHANDAQ (inbox #81): the photos of those contacts, by the member's key, which their rows
+     * show; a member without one keeps the initials.
+     */
+    QHash<QString, QPixmap> memberPhotos;
 };
 
 /**
@@ -146,6 +152,8 @@ private:
     void retranslate();
     void restyle();
     void refreshMembers();
+    /** KHANDAQ (inbox #81): each row shows the photo of the contact behind its member, if any. */
+    void showMemberPhotos();
     /**
      * KHANDAQ (inbox #52, parity with iOS 29.11): where the list of the members stands on the
      * screen once it starts above it: the first row on the screen whose member keeps their place

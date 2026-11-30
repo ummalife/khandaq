@@ -161,4 +161,32 @@ bool ContactOfferGate::admit(const QString& member, qint64 nowMs)
     return true;
 }
 
+QString MemberContactCache::contactOf(const QString& memberKey, const Find& find)
+{
+    const auto kept = contactByMember.constFind(memberKey);
+    if (kept != contactByMember.constEnd()) {
+        return *kept;
+    }
+    const QString contactKey = find ? find(memberKey) : QString();
+    if (contactByMember.size() >= memberLimit) {
+        clear();
+    }
+    contactByMember.insert(memberKey, contactKey);
+    if (!contactKey.isEmpty()) {
+        contacts.insert(contactKey);
+    }
+    return contactKey;
+}
+
+bool MemberContactCache::keeps(const QString& contactKey) const
+{
+    return contacts.contains(contactKey);
+}
+
+void MemberContactCache::clear()
+{
+    contactByMember.clear();
+    contacts.clear();
+}
+
 } // namespace Air

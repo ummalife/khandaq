@@ -336,6 +336,12 @@ void GroupChatForm::setAir(AirLocal* local, AirSource* source)
     airSource = source;
     if (airSource) {
         connect(airSource, &AirSource::networkChanged, &refreshLater, QOverload<>::of(&QTimer::start));
+        // KHANDAQ (inbox #81): a contact behind a member has a new photo, or none now.
+        connect(airSource, &AirSource::avatarChanged, this, [this](const QString& photoKey) {
+            if (memberContactCache.keeps(photoKey)) {
+                refreshLater.start();
+            }
+        });
         // KHANDAQ (beta ideas 2026-11-20): what the field holds, typed and not sent, shows in the
         // row as a draft; sending empties the field and with it the draft.
         connect(msgEdit, &ChatTextEdit::textChanged, this, [this] {
@@ -358,6 +364,16 @@ void GroupChatForm::setAir(AirLocal* local, AirSource* source)
         // KHANDAQ (26.11.2026): a member who became a contact is offered as one from now on.
         connect(airLocal, &AirLocal::memberContactsChanged, &refreshLater,
                 QOverload<>::of(&QTimer::start));
+        // KHANDAQ (inbox #81): and their tiles show the contact's photo. A contact behind a
+        // member who changed, removed among others, is looked up again.
+        connect(airLocal, &AirLocal::memberContactsChanged, this,
+                [this] { memberContactCache.clear(); });
+        connect(airLocal, &AirLocal::changed, this, [this](const ToxPk& contactPk) {
+            if (memberContactCache.keeps(contactPk.toString())) {
+                memberContactCache.clear();
+                refreshLater.start();
+            }
+        });
         // KHANDAQ (28.11.2026, review): the edits that waited for the group when the app last ran
         // wait on (refreshMembers sends them).
         for (const Air::LocalStore::PendingEdit& edit : airLocal->pendingGroupEdits(groupKey())) {
@@ -538,7 +554,7 @@ void GroupChatForm::refreshMembers()
 
     // While you may write: who gets it now, over the field and under it.
     const QVector<Air::GroupMember> reachable = Air::reachableNow(members);
-    band->setMembers(reachable);
+    band->setMembers(reachable, memberPhotos(reachable));
     band->setVisible(right == Air::ComposeRight::Write && !reachable.isEmpty());
     if (right == Air::ComposeRight::Write) {
         composer->setReadOnly(QString(), QString());
@@ -654,6 +670,7 @@ AirGroupInfo GroupChatForm::dossierInfo() const
             info.memberContacts.insert(member.publicKey, contact);
         }
     }
+    info.memberPhotos = memberPhotos(members);
     return info;
 }
 
@@ -674,6 +691,33 @@ Air::LocalStore::MemberContact GroupChatForm::contactOf(const QString& memberKey
         contact.address = address;
     }
     return contact;
+}
+
+QHash<QString, QPixmap> GroupChatForm::memberPhotos(const QVector<Air::GroupMember>& shown) const
+{
+    QHash<QString, QPixmap> photos;
+    if (!airSource) {
+        return photos;
+    }
+    // The link as kept, whether or not they are a contact now (one added later, or removed since):
+    // that is asked at each draw, and a photo that comes tells the form (avatarChanged).
+    const auto find = [this](const QString& memberKey) {
+        return airLocal ? airLocal->memberContact(groupKey(), memberKey).contactKey : QString();
+    };
+    for (const Air::GroupMember& member : shown) {
+        if (member.isSelf || member.publicKey.isEmpty()) {
+            continue;
+        }
+        const QString contactKey = memberContactCache.contactOf(member.publicKey, find);
+        if (contactKey.isEmpty() || !friendList.findFriend(ToxPk(contactKey))) {
+            continue;
+        }
+        const QPixmap photo = airSource->avatar(contactKey);
+        if (!photo.isNull()) {
+            photos.insert(member.publicKey, photo);
+        }
+    }
+    return photos;
 }
 
 QVector<Air::InviteCandidate> GroupChatForm::inviteCandidates() const
@@ -1522,7 +1566,7 @@ void GroupChatForm::refreshMentions()
         return;
     }
     mentionDismissedAt = -1;
-    mentionList->setChoices(Air::mentionChoices(members, query));
+    mentionList->setChoices(Air::mentionChoices(members, query), memberPhotos(members));
     if (mentionList->isVisible()) {
         placeMentions();
         mentionList->raise();

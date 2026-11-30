@@ -180,6 +180,11 @@ public:
     /** Whether the peer is reachable now: a direct path, or a relay of the groups (E13). */
     bool isGroupPeerOnline(int groupId, int peerId) const;
     /**
+     * KHANDAQ (inbox #81): whether the member with this key in the group is reachable now
+     * (isGroupPeerOnline); false for a key the group does not list.
+     */
+    bool isGroupMemberOnline(int groupId, const ToxPk& memberPk) const;
+    /**
      * tox_group_is_connected of this fork: 1 once the group is synced, 0 while it connects (a
      * founder's group back from the save stays there while members come to it), -1 when it is
      * not connected or unknown.

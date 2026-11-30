@@ -248,6 +248,30 @@ QVector<Air::Entry> AirSource::entries()
     return result;
 }
 
+QVector<Air::Entry> AirSource::groupsInListOrder(const QVector<GroupId>& groups)
+{
+    QVector<Air::Entry> rows;
+    for (const GroupId& groupId : groups) {
+        Group* const group = groupList.findGroup(groupId);
+        if (!group) {
+            continue;
+        }
+        const auto it = watched.constFind(groupEntryId(groupId));
+        // The stars change no place in the list.
+        rows.append(groupEntry(*group, it != watched.constEnd() ? it->log.get() : nullptr, {}));
+    }
+    QVector<Air::Entry> ordered;
+    const Air::Snapshot list = Air::build(rows, {}, {}, Air::Filter::All, QString());
+    for (const Air::Section& section : list.sections) {
+        for (const Air::Item& item : section.items) {
+            if (item.type == Air::Item::Type::Entry) {
+                ordered.append(item.entry);
+            }
+        }
+    }
+    return ordered;
+}
+
 Air::Entry AirSource::friendEntry(Friend& frnd, const IChatLog* log, qint64 nowSeconds,
                                   bool settling, const QSet<QString>& favorites)
 {

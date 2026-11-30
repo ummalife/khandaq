@@ -25,6 +25,7 @@
 #include "src/persistence/credentialstore.h"
 #include "src/persistence/profile.h"
 #include "src/ipc.h"
+#include "src/model/links/linkrouter.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airwidgets.h"
 #include "src/widget/translator.h"
@@ -352,21 +353,30 @@ int AppManager::run()
         eventType = "activate";
     } else {
         firstParam = parser.positionalArguments()[0];
-        // Tox URIs. If there's already another qTox instance running, we ask it to handle the URI
-        // and we exit
-        // Otherwise we start a new qTox instance and process it ourselves
-        if (firstParam.startsWith("tox:")) {
-            eventType = "uri";
-        } else if (firstParam.endsWith(".tox")) {
+        // Links. If there's already another instance running, we ask it to handle the link and we
+        // exit; otherwise we start a new instance and process it ourselves.
+        // KHANDAQ (links, task 11): every link parse_link calls ours (docs/LINKS.md §2), not only
+        // tox:; anything else starts the app as no argument does, where it used to stop it.
+        switch (Links::startArgumentOf(firstParam)) {
+        case Links::StartArgument::Link:
+            eventType = Nexus::linkEventKey;
+            break;
+        case Links::StartArgument::ProfileFile:
             eventType = ToxSave::eventHandlerKey;
-        } else {
-            qCritical() << "Invalid argument";
-            return EXIT_FAILURE;
+            break;
+        case Links::StartArgument::Other:
+            qWarning() << "The argument is neither a Khandaq link nor a profile file: left alone";
+            eventType = "activate";
+            firstParam.clear();
+            break;
         }
     }
 
     if (doIpc && !ipc->isCurrentOwner()) {
-        time_t event = ipc->postEvent(eventType, firstParam.toUtf8(), ipcDest);
+        const QByteArray eventData = eventType == Nexus::linkEventKey
+                                         ? Links::eventDataOf(firstParam, IPC::EVENT_DATA_SIZE)
+                                         : firstParam.toUtf8();
+        time_t event = ipc->postEvent(eventType, eventData, ipcDest);
         // If someone else processed it, we're done here, no need to actually start qTox
         if (ipc->waitUntilAccepted(event, 2)) {
             if (eventType == "activate") {
@@ -396,6 +406,12 @@ int AppManager::run()
     //  cannot be integrated into a central model object yet
     cameraSource = std::unique_ptr<CameraSource>(new CameraSource{*settings});
     nexus = std::unique_ptr<Nexus>(new Nexus{*settings, *messageBoxManager, *cameraSource, *ipc});
+    // KHANDAQ (links, task 11): the link waits for the main window, whichever comes first, the
+    // start window or the profile that opens by itself.
+    if (eventType == Nexus::linkEventKey) {
+        nexus->openLink(firstParam);
+        eventType.clear();
+    }
     if (openRouter) {
         openRouter->setTaker([this](const FileOpenRouter::Request& request) {
             return nexus && nexus->takeOpenRequest(request.profileFile, request.target);
@@ -442,9 +458,7 @@ int AppManager::run()
     }
 
     // Event was not handled by already running instance therefore we handle it ourselves
-    if (eventType == "uri") {
-        nexus->handleToxUri(firstParam);
-    } else if (eventType == ToxSave::eventHandlerKey) {
+    if (eventType == ToxSave::eventHandlerKey) {
         nexus->handleToxSave(firstParam);
     }
 

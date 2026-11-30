@@ -397,6 +397,11 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airvoiceseek.h
   src/model/air/airyou.cpp
   src/model/air/airyou.h
+  # KHANDAQ (links, task 11): the parser, the router and the pending link of docs/LINKS.md.
+  src/model/links/linkrouter.cpp
+  src/model/links/linkrouter.h
+  src/model/links/links.cpp
+  src/model/links/links.h
   src/model/chathistory.cpp
   src/model/chathistory.h
   src/model/chatlogitem.cpp
@@ -566,6 +571,8 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/air/airnetworkband.h
   src/widget/air/airupdateband.cpp
   src/widget/air/airupdateband.h
+  src/widget/air/airlinkcard.cpp
+  src/widget/air/airlinkcard.h
   src/widget/air/airnewcontact.cpp
   src/widget/air/airnewcontact.h
   src/widget/air/airnewgroup.cpp

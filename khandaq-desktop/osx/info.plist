@@ -89,6 +89,16 @@
 				<string>tox</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>CFBundleURLName</key>
+			<string>Khandaq link</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>khandaq</string>
+			</array>
+		</dict>
 	</array>
 	<key>CFBundleVersion</key>
 	<string>0.2.95</string>

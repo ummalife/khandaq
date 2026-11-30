@@ -165,6 +165,11 @@ if(Python3_Interpreter_FOUND AND EXISTS "${CMAKE_SOURCE_DIR}/../media_album_vect
   add_test(NAME test_media_album_vectors
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/../media_album_vectors.py --check)
 endif()
+# KHANDAQ (links, task 11): the link contract against the vectors every client reads, where the
+# repository keeps them (docs/LINKS.md §14.1); the router and the pending link.
+set(KHANDAQ_LINK_VECTORS "${CMAKE_SOURCE_DIR}/../tools/links/link_vectors.json")
+auto_test(model links "" "")
+target_compile_definitions(test_links PRIVATE KHANDAQ_LINK_VECTORS="${KHANDAQ_LINK_VECTORS}")
 auto_test(model friendlistmanager "" "")
 auto_test(model group "" "mock_library")
 auto_test(model friendmessagedispatcher "" "")
@@ -181,6 +186,11 @@ auto_test(widget filesform "" "")
 auto_test(widget airdossier "" "")
 auto_test(widget airlistview "res/air.qrc" "") # the Plex faces
 auto_test(widget airnewcontact "" "")
+# KHANDAQ (links, task 11): the card a link opens; nothing without a tap.
+auto_test(widget airlinkcard "" "")
+target_compile_definitions(test_airlinkcard PRIVATE KHANDAQ_LINK_VECTORS="${KHANDAQ_LINK_VECTORS}")
+# KHANDAQ (links, task 11): Paste an invitation link on first launch, read on its tap only.
+auto_test(widget startinvite "" "")
 auto_test(widget airgroupviews "" "")
 auto_test(widget airoverlay "" "")
 auto_test(widget airwidgets "" "")
@@ -210,6 +220,8 @@ auto_test(widget chatdisplayorder "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(platform interfacescale "" "")
 # KHANDAQ (beta ideas 2026-11-20): the tox: links and profile files macOS asks the app to open.
 auto_test(platform fileopenrouter "" "")
+# KHANDAQ (links, task 11): a link from a second instance, over IPC, kept until sign-in.
+auto_test(platform linkipc "" "")
 if (UNIX)
   auto_test(platform posixsignalnotifier "" "")
 endif()

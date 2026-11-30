@@ -67,12 +67,17 @@ class SeenReceipts;
 struct PrivateEntry;
 }
 
+namespace Links {
+struct Link;
+}
+
 class AddFriendForm;
 struct AirMemberMatch;
 class AirBand;
 class AirCommandIdRow;
 class AirController;
 class AirListView;
+class AirLinkCard;
 class AirLocal;
 class AirNewContact;
 class AirNewGroup;
@@ -207,13 +212,14 @@ public:
     void resetIcon();
     void registerIpcHandlers();
     static bool toxActivateEventHandler(const QByteArray& data, void* userData);
-    static bool toxUriEventHandler(const QByteArray& data, void* userData);
     bool handleToxSave(const QString& path);
     /**
-     * A tox: link opened from outside, from a browser or from another app: New contact opens with
-     * its ID in the field, checked there as a pasted ID is (E11). False for anything else.
+     * KHANDAQ (links, task 11): the card of a link (docs/LINKS.md §7), from Nexus's router, in
+     * front: who or what the link is to and the one action there is, which goes only on a tap.
      */
-    bool handleToxUri(const QString& uri);
+    void showLink(const Links::Link& link);
+    /** The card of a link that did not open: "damaged", "update" or "not_khandaq". */
+    void showLinkError(const QString& message);
     /**
      * A profile file opened with the app: it is moved in from the start window, after the question
      * whether to log out of this profile for it. A file that is no profile is said at once.
@@ -649,6 +655,8 @@ private:
 
     // The Air screen (design/redesign stage 1): band, list and their glue.
     void setupAir();
+    /** KHANDAQ (links, task 11): the card a link opens, what it asks and what its taps do. */
+    void setupLinkCard();
     void restyleAir();
     int airMinimumWidth() const;
     /** Sets the least size of the window: room for the Air band and what the window holds. */
@@ -988,6 +996,8 @@ private:
     Air::SeenReceipts* seenReceipts = nullptr;
     AirNewContact* newContact = nullptr;
     AirNewGroup* newGroup = nullptr;
+    /** KHANDAQ (links, task 11): the card a link opens. */
+    AirLinkCard* linkCard = nullptr;
     /** "New contact with this ID" over the list while the command line holds the start of one. */
     AirCommandIdRow* commandIdRow = nullptr;
     /** Under it, the group for a whole group key: Join it, or Open it once it is in the list. */

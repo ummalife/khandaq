@@ -239,6 +239,18 @@ std::vector<NetworkDiagnostics::PassRecord> NetworkDiagnostics::recentPasses()
     return keptPassRecords;
 }
 
+QString NetworkDiagnostics::droppedOf(const PassRecord& pass)
+{
+    if (pass.dropped < 0) {
+        return QString();
+    }
+    QString said = QStringLiteral(" dropped=") + QString::number(pass.dropped);
+    if (!pass.droppedKeys.isEmpty()) {
+        said += QStringLiteral(" dropped_keys=") + pass.droppedKeys.join(QLatin1Char(','));
+    }
+    return said;
+}
+
 NetworkDiagnostics::Diagnostics NetworkDiagnostics::describeApp()
 {
     Diagnostics now;
@@ -314,7 +326,7 @@ QString NetworkDiagnostics::diagnosticsReport(const Diagnostics& now)
                + QString::number(pass.relaysAdded) + QStringLiteral(" connected=")
                + QString::number(pass.connected) + QStringLiteral(" settling=")
                + QString::number(pass.settling) + QStringLiteral(" resting=")
-               + QString::number(pass.resting) + QLatin1Char('\n');
+               + QString::number(pass.resting) + droppedOf(pass) + QLatin1Char('\n');
         previousMs = pass.wallMs;
     }
     return out;

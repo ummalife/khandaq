@@ -108,6 +108,18 @@ public:
      * Before start() only.
      */
     void setRoutes(NetworkLook::SourceToward sourceToward);
+    /**
+     * KHANDAQ (30.11.2026, C2, docs/NETWORK.md rules 16 and 19): toxcore's two calls on the relays
+     * that stall, as the passes make them on the thread of the core with the loop held (rule 20):
+     * tox_khandaq_drop_stalled_tcp_relays and tox_khandaq_forget_tcp_relay_stalls.
+     */
+    struct RelayStalls
+    {
+        std::function<uint32_t(Tox* tox, uint8_t* droppedKeys, uint32_t maxKeys)> drop;
+        std::function<void(Tox* tox)> forget;
+    };
+    /** Calls made in place of toxcore's (RelayStalls): a test sets them. Before start() only. */
+    void setRelayStalls(RelayStalls stalls);
     const CoreAV* getAv() const;
     CoreAV* getAv();
     void setAv(CoreAV* coreAv);
@@ -844,6 +856,12 @@ private:
     /** A bootstrap pass (BootstrapPlanner); reason names what asked for it, in the log. */
     void bootstrapDht(const QString& reason);
     /**
+     * KHANDAQ (30.11.2026, C2, docs/NETWORK.md rules 16 and 17): the start of a pass of an offline
+     * node, before the report of the relays is read: toxcore drops the relays that keep stalling,
+     * those of the node list given then rest, and the record of the pass says which it dropped.
+     */
+    void dropStalledRelays(const QList<DhtServer>& nodes, NetworkDiagnostics::PassRecord* record);
+    /**
      * The node list with every address an IP literal: a name stands as it was last resolved, off
      * this thread (BootstrapHosts), and for nothing until it is.
      */
@@ -1045,6 +1063,9 @@ private:
      */
     qint64 nextBootstrapMs = BootstrapPlanner::offlinePassMs;
     BootstrapPlanner bootstrapPlanner;
+    /** KHANDAQ (30.11.2026, C2): toxcore's calls, unless a test set others (setRelayStalls). */
+    RelayStalls relayStalls{tox_khandaq_drop_stalled_tcp_relays,
+                            tox_khandaq_forget_tcp_relay_stalls};
     /** toxcore runs with IPv6: the profile asks for it and the port could be bound with it. */
     bool toxIpv6 = true;
     /** KHANDAQ (28.11.2026, C10): toxcore runs with UDP, and the proxy it goes through. */

@@ -1,0 +1,80 @@
+{
+  "version": "0.2.93",
+  "date": "2026-11-30",
+  "title": "Groups keep what a reconnect used to drop, and members you know wear their photo",
+  "summary": "In groups, the edits, deletes, receipts and file pieces a member had not confirmed are no longer lost when that member reconnects, and a private message of exactly 1372 bytes no longer stalls the link to a member for a minute. A member you traded IDs with in a group shows your contact's photo there, and the chat with a contact you have no direct link to yet says in which of your groups they are online. The line under the message field names the whole name. Android now also sets aside the TCP relays that keep stalling while it is offline, as the desktop does since 0.2.92. Android and the desktop get 0.2.93.",
+  "commits": [],
+  "changes": [
+    {
+      "severity": "important",
+      "title": "Groups: edits, deletes, receipts and files are no longer lost when a member reconnects",
+      "description": "When a member started a new session with you (it had timed you out, or came back), toxcore threw away what that member had not confirmed yet: file pieces and the requests for them, edits, deletes, delivery receipts, file replies, history requests, contact accepts, and every long message sent in parts. toxcore now keeps them over the new handshake and sends them again in the order they went. Only what a second copy cannot change goes again: reactions, contact offers, the texts and files of the group history, and live video and sound are not sent again yet.",
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "important",
+      "title": "Groups: a private message of exactly 1372 bytes no longer stalls the link",
+      "description": "The longest private message a group takes, 1372 bytes, was refused by every receiver, so its last part was never confirmed: the link to that member hung for about a minute, then the member was dropped as stuck, with everything sent to them meanwhile. toxcore now takes such a message, and Android and the desktop send at most 1371 bytes in a private message, so a member on an older version gets it too; Send waits over that.",
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Groups: a member you traded IDs with wears your contact's photo",
+      "description": "A member of a group who became your contact through an exchange of IDs in that group showed their initials there. The member now shows the photo of that contact wherever a member's picture is drawn, while they stay among your contacts: on Android next to their messages, over the field among those who get a message now, in the list of members and in the side panel; on the desktop over the field, in the mention suggestions and in the list of members. Any other member keeps their initials, and every member keeps the name they have in the group.",
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "A contact with no direct link yet says in which group they are online",
+      "description": "A contact you met in a group often has no direct link to you yet, and their chat said they were away while they were online in that group. The chat now says \"online in «group»\", the first such group in the order of your chat list, and the line under the field says the direct link is not up yet and the message will go on its own. It follows the groups while the chat is open, with no extra network traffic.",
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "The line under the message field names the whole name",
+      "description": "The line under the message field (\"Goes right away\", \"Waits in transit\") named the person by the first word of their name, so two contacts whose names begin with the same word read the same there. It now names the whole name, as the header does (inbox #80). On the desktop a long name wraps inside the line, a very long word included, instead of widening the chat.",
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Android: relays that keep stalling are set aside while it is offline",
+      "description": "As on the desktop since 0.2.92: while the phone is offline, every pass first drops the TCP relays that keep stalling, and they rest 5 minutes before they are tried again; another network and Reconnect forget the stalls, and so does the app in front or a push wake, at most once in 5 minutes. \"Copy diagnostics\" tells how many relays were dropped.",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Groups: a delivery receipt only for a text its author proved",
+      "description": "A member who hands over a text from the group's history can put any words under another member's key and the id of a real text of theirs, and a receipt for that copy gave the text two checks on the author's side. Android and the desktop now send a receipt for a text of the history only when it shows as its author's; a row shown as \"Author not confirmed\", or a copy that stored nothing, gets none. The author's own live copy of a text the history brought first gets its receipt once, so no member can take that receipt away by relaying the text before it arrives (inbox #72).",
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Groups: a long session no longer makes a member skip later messages",
+      "description": "toxcore kept the number of the first part of a long message in 16 bits. When such a message did not fit in a session that had sent more than 65535 packets, the number went back by 65536, and the member took every later message for one it already had. The number now stays whole.",
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    }
+  ]
+}

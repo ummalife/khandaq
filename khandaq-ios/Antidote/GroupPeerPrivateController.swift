@@ -447,8 +447,9 @@ private extension GroupPeerPrivateController {
             chatInputView.sendBlocked = !groupRight.canWritePrivately
             return
         }
-        // An NGC private message carries as much as a group message: a longer text goes in parts.
-        hintView.setCounter(text: AirComposeLimit.counterText(for: text, maxBytes: AirGroupComposeLimit.bytes))
+        // KHANDAQ (30.11.2026): an NGC private message carries a byte less than a group message
+        // (AirGroupComposeLimit.privateBytes): a longer text goes in parts.
+        hintView.setCounter(text: AirComposeLimit.counterText(for: text, maxBytes: AirGroupComposeLimit.privateBytes))
         // Nobody to take it now: the button waits, the line above says why.
         chatInputView.sendBlocked = !isMemberOnline
     }
@@ -557,8 +558,9 @@ extension GroupPeerPrivateController: ChatInputViewDelegate {
         }
 
         // KHANDAQ (long texts): toxcore refuses a private message longer than a group message, so a
-        // longer text goes as several, in order.
-        sendPrivateParts(AirComposeLimit.parts(of: text, maxBytes: AirGroupComposeLimit.bytes), from: 0)
+        // longer text goes as several, in order. KHANDAQ (30.11.2026): in parts of a byte less than a group message, as
+        // a receiver released so far refuses a private part of 1372 bytes and stalls the link with the member.
+        sendPrivateParts(AirComposeLimit.parts(of: text, maxBytes: AirGroupComposeLimit.privateBytes), from: 0)
     }
 
     /// Sends `parts` from `index` on, one after another. The field is cleared once the first is taken;

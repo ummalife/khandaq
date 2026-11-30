@@ -553,6 +553,9 @@ enum AirGroupName {
 /// counter shows the room left once a tenth of it remains and the send button waits over the limit.
 enum AirGroupComposeLimit {
     static let bytes = 1372
+    /// KHANDAQ (30.11.2026): a private message to one member has a byte less, 1371: the receivers released so far
+    /// refuse one of 1372 bytes and the link with the member stalls (kOCTToxGroupMaxPrivateMessageLength says why).
+    static let privateBytes = Int(kOCTToxGroupMaxPrivateMessageLength)
 
     static func remaining(forBytes count: Int) -> Int? {
         let left = bytes - count

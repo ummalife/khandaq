@@ -2570,3 +2570,35 @@ final class GroupScreenWithoutProfileTests: XCTestCase, GroupScreenTesting {
         XCTAssertEqual(AirSelfNetwork.state, ownNode)
     }
 }
+
+/**
+ KHANDAQ (30.11.2026): the field of a group still counts the room of a group message, 1372 bytes: a message of 1372
+ bytes to the whole group arrives. Only a private message to one member has a byte less
+ (GroupPrivateScreenRecipientTests).
+ */
+final class GroupComposeLimitTests: XCTestCase, GroupScreenTesting {
+    fileprivate let lastRead: TimeInterval = 1_800_000_000
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+
+    override func tearDown() {
+        closeGroupScreen()
+        super.tearDown()
+    }
+
+    func testTheCounterOfTheGroupFieldCountsTheRoomOfAGroupMessage() throws {
+        let (chat, realmManager) = try group()
+        let screen = try open(chat, realmManager)
+        let field = try XCTUnwrap(screen.chatInputView, "the group has no field")
+        let hint = try XCTUnwrap(field.hintView, "the field has no line under it")
+
+        field.text = String(repeating: "a", count: 1372)
+        XCTAssertEqual(hint.spokenCounter, AirComposeLimit.counterText(remaining: 0))
+        field.text = String(repeating: "\u{1F600}", count: 343)
+        XCTAssertEqual(hint.spokenCounter, AirComposeLimit.counterText(remaining: 0), "1372 bytes of emoji")
+        field.text = String(repeating: "a", count: 1373)
+        XCTAssertEqual(hint.spokenCounter, String(localized: "air_compose_parts_format", 2))
+    }
+}

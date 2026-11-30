@@ -572,6 +572,16 @@ extern const OCTToxGroupNumber kOCTToxGroupNumberFailure;
 extern const NSUInteger kOCTToxGroupChatIdLength;
 extern const NSUInteger kOCTToxGroupChatIdHexLength;
 extern const NSUInteger kOCTToxGroupMaxMessageLength;
+/**
+ * KHANDAQ (30.11.2026): the longest text of a private message to one member of a group, in UTF-8 bytes: a byte less
+ * than kOCTToxGroupMaxMessageLength. handle_gc_private_message of every toxcore released so far counts the type byte in
+ * front of the text against TOX_GROUP_MAX_MESSAGE_LENGTH, so a receiver refuses a private text of exactly that length:
+ * no ack comes back, the sender repeats the packet, the receiver's lossless queue takes nothing after it, and about
+ * 58 s later the sender drops the member with everything sent to them meanwhile. Our own toxcore takes that length
+ * since 30.11.2026, but the receivers released before it stay in use, so a private text keeps to this one. A message
+ * to the whole group is not affected.
+ */
+extern const NSUInteger kOCTToxGroupMaxPrivateMessageLength;
 extern const NSUInteger kOCTToxGroupMaxGroupNameLength;
 extern const NSUInteger kOCTToxGroupMaxPartLength;
 

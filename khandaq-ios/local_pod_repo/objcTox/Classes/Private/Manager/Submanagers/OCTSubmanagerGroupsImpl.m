@@ -2732,6 +2732,19 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     NSParameterAssert(chat);
     NSAssert(chat.isGroup, @"Chat must be a group chat.");
 
+    // KHANDAQ (30.11.2026): a private text takes kOCTToxGroupMaxPrivateMessageLength bytes at most, a byte less than a
+    // group message: a receiver released so far refuses one of TOX_GROUP_MAX_MESSAGE_LENGTH bytes without an ack, and
+    // the link with the member stalls until toxcore drops them. It is refused here, whatever the member. (The private
+    // composer splits long texts.)
+    if ([text lengthOfBytesUsingEncoding:NSUTF8StringEncoding] > kOCTToxGroupMaxPrivateMessageLength) {
+        if (failureBlock) {
+            failureBlock([OCTTox createErrorWithCode:OCTToxErrorGroupSendPrivateMessageTooLong
+                                         description:@"Cannot send group private message"
+                                       failureReason:@"Message is too long"]);
+        }
+        return;
+    }
+
     NSString *recipientKey = peerPublicKeyHex.uppercaseString;
     NSError *notInGroup = [OCTTox createErrorWithCode:OCTToxErrorGroupSendPrivateMessagePeerNotFound
                                           description:@"Cannot send group private message"

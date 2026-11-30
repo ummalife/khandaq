@@ -18,6 +18,19 @@ private let borisKey = String(repeating: "B0B1", count: 16)
 private let carolKey = String(repeating: "CA01", count: 16)
 private let davidKey = String(repeating: "DA01", count: 16)
 
+extension AirComposeHintView {
+    /// The length counter at the end of the line under the field, as VoiceOver reads it after the line; nil while it is
+    /// hidden.
+    var spokenCounter: String? {
+        let spoken = accessibilityLabel ?? ""
+        let line = hint.text
+        if line.isEmpty {
+            return spoken.isEmpty ? nil : spoken
+        }
+        return spoken.hasPrefix(line + ". ") ? String(spoken.dropFirst(line.count + 2)) : nil
+    }
+}
+
 /// The screen of the private messages with one member stays on that member whatever happens to their peer number.
 final class GroupPrivateScreenRecipientTests: XCTestCase {
     private let groupNumber: Int32 = 12
@@ -123,7 +136,91 @@ final class GroupPrivateScreenRecipientTests: XCTestCase {
         XCTAssertEqual(hint.hint.text, String(localized: "air_group_author_not_here_format", "Isa Windows"))
     }
 
+    /// KHANDAQ (30.11.2026): every toxcore released so far counts the type byte of a private message against its 1372
+    /// bytes, so the member's phone refused a part of 1372: no ack came back, nothing after it got through, and about a
+    /// minute later the member was dropped with all of it. A long text with no space to end a part at went in parts of
+    /// exactly 1372 bytes, in letters of one, two and four bytes alike. Its parts take 1371 bytes at the most, each as
+    /// many whole letters as fit.
+    func testALongPrivateTextGoesInPartsOf1371BytesAtTheMost() throws {
+        let (chat, realm, groups) = try group()
+        let boris = try addMember(peerId: 3, key: borisKey, name: "Boris", to: chat, realm)
+        groups.onlinePeers[groupNumber] = [3]
+        let screen = try open(chat, peer: boris, realm, groups)
+        let field = try inputView(of: screen)
+
+        // 3000 bytes without a space: Latin letters of one byte, Cyrillic of two, emoji of four.
+        let texts: [(text: String, partBytes: [Int])] = [
+            (String(repeating: "a", count: 3000), [1371, 1371, 258]),
+            (String(repeating: "ж", count: 1500), [1370, 1370, 260]),
+            (String(repeating: "\u{1F600}", count: 750), [1368, 1368, 264]),
+        ]
+        for (text, partBytes) in texts {
+            let letter = "in letters of \(text.utf8.count / text.count) bytes"
+            let before = groups.privateSends.count
+            field.text = text
+            screen.chatInputViewSendButtonPressed(field)
+            let parts = privateSends(after: before, expecting: partBytes.count, groups)
+
+            XCTAssertEqual(parts.map { $0.text.utf8.count }, partBytes, "the parts of a long text \(letter)")
+            XCTAssertEqual(parts.map { $0.peerId }, Array(repeating: 3, count: partBytes.count),
+                           "a part was refused \(letter)")
+            XCTAssertEqual(parts.map { $0.text }.joined(), text, "the parts do not make the text \(letter)")
+        }
+    }
+
+    /// A text of 1371 bytes fits one private message: it goes whole, as one, in letters of one, two and four bytes.
+    func testAPrivateTextOf1371BytesGoesAsOne() throws {
+        let (chat, realm, groups) = try group()
+        let boris = try addMember(peerId: 3, key: borisKey, name: "Boris", to: chat, realm)
+        groups.onlinePeers[groupNumber] = [3]
+        let screen = try open(chat, peer: boris, realm, groups)
+        let field = try inputView(of: screen)
+
+        for text in [String(repeating: "a", count: 1371),
+                     String(repeating: "ж", count: 685) + "a",
+                     String(repeating: "\u{1F600}", count: 342) + "abc"] {
+            XCTAssertEqual(text.utf8.count, 1371)
+            let before = groups.privateSends.count
+            field.text = text
+            screen.chatInputViewSendButtonPressed(field)
+            let parts = privateSends(after: before, expecting: 1, groups)
+
+            XCTAssertEqual(parts.map { $0.text }, [text],
+                           "a text that fits one private message went in \(parts.count) parts")
+            XCTAssertEqual(parts.first?.peerId, 3)
+        }
+    }
+
+    /// The counter under the field counts the room of a private message: 1371 bytes fill it, 1372 go as two messages.
+    func testTheCounterOfThePrivateFieldCountsTheRoomOfAPrivateMessage() throws {
+        let (chat, realm, groups) = try group()
+        let boris = try addMember(peerId: 3, key: borisKey, name: "Boris", to: chat, realm)
+        groups.onlinePeers[groupNumber] = [3]
+        let screen = try open(chat, peer: boris, realm, groups)
+        let field = try inputView(of: screen)
+        let hint = try XCTUnwrap(field.hintView, "the field has no line under it")
+
+        field.text = String(repeating: "a", count: 1371)
+        XCTAssertEqual(hint.spokenCounter, AirComposeLimit.counterText(remaining: 0))
+        field.text = String(repeating: "a", count: 1372)
+        XCTAssertEqual(hint.spokenCounter, String(localized: "air_compose_parts_format", 2))
+        field.text = String(repeating: "\u{1F600}", count: 343)
+        XCTAssertEqual(hint.spokenCounter, String(localized: "air_compose_parts_format", 2), "1372 bytes of emoji")
+    }
+
     // MARK: - Helpers
+
+    /// The private messages the screen sent since `before`, once `count` of them went (each part after the first goes
+    /// on the main queue once the one before it was taken), and any that went a moment after.
+    private func privateSends(after before: Int, expecting count: Int,
+                              _ groups: OCTSubmanagerGroupsMock) -> [(text: String, peerId: UInt32?)] {
+        let deadline = Date(timeIntervalSinceNow: 2)
+        while groups.privateSends.count < before + count, Date() < deadline {
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.02))
+        }
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
+        return groups.privateSends[before...].map { (text: $0.text, peerId: $0.peerId) }
+    }
 
     private func group() throws -> (OCTChat, RLMRealm, OCTSubmanagerGroupsMock) {
         let directory = FileManager.default.temporaryDirectory
@@ -284,6 +381,39 @@ final class GroupPrivateSendByKeyTests: XCTestCase {
 
         XCTAssertNil(result.error)
         XCTAssertEqual(tox.sends.map { $0.peerId }, [5])
+    }
+
+    /// KHANDAQ (30.11.2026): a private text of 1372 bytes, the room of a group message, is refused before toxcore is
+    /// asked anything: every receiver released so far refuses it without an ack, and the link with the member stalls
+    /// until toxcore drops them. In letters of one, two and four bytes alike.
+    func testAPrivateTextOf1372BytesIsRefused() throws {
+        for text in [String(repeating: "a", count: 1372),
+                     String(repeating: "ж", count: 686),
+                     String(repeating: "\u{1F600}", count: 343)] {
+            let tox = PrivateSendTox(peers: [5: borisKey])
+            let result = try send(text, to: borisKey, tox: tox)
+
+            let error = result.error as NSError?
+            XCTAssertEqual(error?.domain, kOCTToxErrorDomain)
+            XCTAssertEqual(error?.code, OCTToxErrorGroupSendPrivateMessage.tooLong.rawValue, "\(text.count) letters")
+            XCTAssertTrue(tox.sends.isEmpty, "a private text of \(text.count) letters, 1372 bytes, went")
+            XCTAssertEqual(tox.queueBlocks, 0, "toxcore was asked about the member of a text that cannot go")
+            XCTAssertTrue(dataSource?.realmManager.rows.isEmpty ?? false, "a message that did not leave was kept")
+        }
+    }
+
+    /// A byte less goes: 1371 bytes in letters of one, two and four bytes.
+    func testAPrivateTextOf1371BytesGoes() throws {
+        for text in [String(repeating: "a", count: 1371),
+                     String(repeating: "ж", count: 685) + "a",
+                     String(repeating: "\u{1F600}", count: 342) + "abc"] {
+            let tox = PrivateSendTox(peers: [5: borisKey])
+            let result = try send(text, to: borisKey, tox: tox)
+
+            XCTAssertNil(result.error, "a private text of \(text.count) letters, 1371 bytes, was refused")
+            XCTAssertEqual(tox.sends.map { $0.text }, [text])
+            XCTAssertEqual(tox.sends.first?.peerId, 5)
+        }
     }
 
     // MARK: - Helpers

@@ -639,6 +639,32 @@ final class GroupCaptionAfterOfferTests: XCTestCase {
         XCTAssertEqual(tox.wire, ["offer 1"], "a caption went for a group that is gone")
     }
 
+    /// KHANDAQ (30.11.2026): a text of 1372 bytes, the whole room of a group message, still goes from the field to the
+    /// group whole, as one message, through objcTox's own check, in letters of one, two and four bytes alike: only a
+    /// private message to one member has a byte less (GroupPrivateScreenRecipientTests).
+    func testAGroupTextOf1372BytesGoesAsOneMessage() throws {
+        let (screen, tox) = try start()
+        let field = ChatInputView(theme: try Self.defaultTheme())
+        kept.append(field)
+        let texts = [String(repeating: "a", count: 1372),
+                     String(repeating: "ж", count: 686),
+                     String(repeating: "\u{1F600}", count: 343)]
+
+        for (index, text) in texts.enumerated() {
+            field.text = text
+            screen.chatInputViewSendButtonPressed(field)
+            try waitUntil("the text of \(text.count) letters went", timeout: 10) { tox.wire.count > index }
+            if tox.wire.count <= index {
+                break
+            }
+        }
+        RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+
+        XCTAssertEqual(tox.wire.map { $0.utf8.count }, [1372, 1372, 1372],
+                       "a group text of 1372 bytes did not go as one")
+        XCTAssertEqual(tox.wire, texts)
+    }
+
     // MARK: - Helpers
 
     /// The input of the group's screen over objcTox's groups and objects submanagers, the member there unless not.

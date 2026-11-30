@@ -13,6 +13,12 @@
 		KQSYSL0000000000000000C2 /* AirSystemLineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSYSL0000000000000000C1 /* AirSystemLineTests.swift */; };
 		KQSYSL0000000000000000B2 /* AirSystemLineCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSYSL0000000000000000B1 /* AirSystemLineCell.swift */; };
 		KQSYSL0000000000000000A2 /* AirSystemLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSYSL0000000000000000A1 /* AirSystemLine.swift */; };
+		KHNAMES000000000000000A /* name_vectors.json in Resources */ = {isa = PBXBuildFile; fileRef = KHNAMES0000000000000009 /* name_vectors.json */; };
+		KHNAMES0000000000000008 /* NameRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHNAMES0000000000000007 /* NameRulesTests.swift */; };
+		KHNAMES0000000000000006 /* name_char_classes.json in Resources */ = {isa = PBXBuildFile; fileRef = KHNAMES0000000000000004 /* name_char_classes.json */; };
+		KHNAMES0000000000000005 /* name_char_classes.json in Resources */ = {isa = PBXBuildFile; fileRef = KHNAMES0000000000000004 /* name_char_classes.json */; };
+		KHNAMES0000000000000003 /* KhandaqNames.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHNAMES0000000000000001 /* KhandaqNames.swift */; };
+		KHNAMES0000000000000002 /* KhandaqNames.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHNAMES0000000000000001 /* KhandaqNames.swift */; };
 		KHPUSHSND0000000000005 /* khandaq_bubbles_notification.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000020 /* khandaq_bubbles_notification.caf */; };
 		KHPUSHSND0000000000004 /* khandaq_paper_notification.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000017 /* khandaq_paper_notification.caf */; };
 		KHPUSHSND0000000000003 /* khandaq_wood_notification.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000014 /* khandaq_wood_notification.caf */; };
@@ -621,6 +627,10 @@
 		KQSYSL0000000000000000C1 /* AirSystemLineTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirSystemLineTests.swift; sourceTree = "<group>"; };
 		KQSYSL0000000000000000B1 /* AirSystemLineCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirSystemLineCell.swift; sourceTree = "<group>"; };
 		KQSYSL0000000000000000A1 /* AirSystemLine.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirSystemLine.swift; sourceTree = "<group>"; };
+		KHNAMES0000000000000009 /* name_vectors.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = name_vectors.json; sourceTree = "<group>"; };
+		KHNAMES0000000000000007 /* NameRulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NameRulesTests.swift; sourceTree = "<group>"; };
+		KHNAMES0000000000000004 /* name_char_classes.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = name_char_classes.json; sourceTree = "<group>"; };
+		KHNAMES0000000000000001 /* KhandaqNames.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KhandaqNames.swift; sourceTree = "<group>"; };
 		KHPUSHNTFT000000000001 /* PushNotifyTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PushNotifyTests.swift; sourceTree = "<group>"; };
 		KHCHATSNDT000000000001 /* ChatSoundTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatSoundTests.swift; sourceTree = "<group>"; };
 		KHCHATMUTET000000000001 /* ChatMuteTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatMuteTests.swift; sourceTree = "<group>"; };
@@ -1430,6 +1440,8 @@
 		1173F0571BC5D94400B88B7B /* AntidoteTests */ = {
 			isa = PBXGroup;
 			children = (
+				KHNAMES0000000000000009 /* name_vectors.json */,
+				KHNAMES0000000000000007 /* NameRulesTests.swift */,
 				11F83BD31CAFB0F30074FE11 /* AntidoteTests-Bridging-Header.h */,
 				1173F05A1BC5D94400B88B7B /* Info.plist */,
 				9CDC09241C34083100DC0D63 /* FriendListDataSourceTest.swift */,
@@ -1464,6 +1476,7 @@
 		1173F06C1BC5D9B000B88B7B /* Classes */ = {
 			isa = PBXGroup;
 			children = (
+				KHNAMES0000000000000001 /* KhandaqNames.swift */,
 				113F03411CB31DD60009ABE1 /* AlertAudioPlayer.swift */,
 				11B2534E1C4AD2550068F47C /* AudioPlayer.swift */,
 				KHSOUNDPOL00000000000001 /* SoundPolicy.swift */,
@@ -1818,6 +1831,7 @@
 		F902D28D1ADED27A0070A3F5 /* Application */ = {
 			isa = PBXGroup;
 			children = (
+				KHNAMES0000000000000004 /* name_char_classes.json */,
 				4E4EEA1E27DCECD3008B0E77 /* Bus.swift */,
 				4E4EEA1827DCEC67008B0E77 /* LocationManager.swift */,
 				4E4EEA2027DCEC67008B0E78 /* LocationSharingCoordinator.swift */,
@@ -2114,6 +2128,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				KHNAMES0000000000000005 /* name_char_classes.json in Resources */,
 				B2BAIRF10611000000000001 /* IBMPlexMono-Medium.ttf in Resources */,
 				B2BAIRF10611000000000002 /* IBMPlexMono-Regular.ttf in Resources */,
 				B2BAIRF10611000000000003 /* IBMPlexSans-Medium.ttf in Resources */,
@@ -2161,6 +2176,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				KHNAMES000000000000000A /* name_vectors.json in Resources */,
 				113F03111CAFD1610009ABE1 /* icon.png in Resources */,
 				11F08D141DE0610B00F80F5F /* InfoPlist.strings in Resources */,
 				113E96431E4BB302000282FC /* AppStoreLocalizable.strings in Resources */,
@@ -2174,6 +2190,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				KHNAMES0000000000000006 /* name_char_classes.json in Resources */,
 				KHPUSHSND0000000000001 /* khandaq_notification.caf in Resources */,
 				KHPUSHSND0000000000002 /* khandaq_clicks_notification.caf in Resources */,
 				KHPUSHSND0000000000003 /* khandaq_wood_notification.caf in Resources */,
@@ -2366,6 +2383,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				KHNAMES0000000000000002 /* KhandaqNames.swift in Sources */,
 				B2SWIPEA00000000000001 /* ChatListSwipeNavigation.swift in Sources */,
 				B2ATTACH00000000000001 /* ChatAttachmentsController.swift in Sources */,
 				AA11BB22CC33DD44EE550003 /* AppLanguage.swift in Sources */,
@@ -2636,6 +2654,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				KHNAMES0000000000000008 /* NameRulesTests.swift in Sources */,
 				113F03231CAFE5190009ABE1 /* ChatOutgoingTextCellSnapshotTest.swift in Sources */,
 				113F031F1CAFE2130009ABE1 /* ChatOutgoingCallCellSnapshotTest.swift in Sources */,
 				113F03211CAFE2B50009ABE1 /* ChatOutgoingFileCellSnapshotTest.swift in Sources */,
@@ -2751,6 +2770,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				KHNAMES0000000000000003 /* KhandaqNames.swift in Sources */,
 				AF2C929D279AB3F10094C08D /* NotificationService.swift in Sources */,
 				B0C0FFEE0640000000000003 /* PushPreviewContent.swift in Sources */,
 				KHSOUNDPOL00000000000003 /* SoundPolicy.swift in Sources */,

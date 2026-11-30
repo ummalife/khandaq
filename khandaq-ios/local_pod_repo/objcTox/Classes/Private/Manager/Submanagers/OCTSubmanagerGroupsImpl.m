@@ -1582,8 +1582,12 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
                                    return;
                                }
 
-                               // Called off by the person: it is not queued again, however the group is.
-                               if (sendError.code == OCTNgcGroupFileTransferErrorCancelled ||
+                               // Called off by the person: it is not queued again, however the group is. By the
+                               // transfer's code of a cancel only, as the queue's flush reads it: toxcore's refusal for
+                               // want of permission has the same number (4 of kOCTToxErrorDomain), and taken for a
+                               // cancel it left the file "loading" for good, neither marked as not sent nor queued.
+                               if (([sendError.domain isEqualToString:kOCTNgcGroupFileTransferErrorDomain] &&
+                                    sendError.code == OCTNgcGroupFileTransferErrorCancelled) ||
                                    message.messageFile.fileType == OCTMessageFileTypeCanceled) {
                                    if (failureBlock) {
                                        failureBlock(sendError);

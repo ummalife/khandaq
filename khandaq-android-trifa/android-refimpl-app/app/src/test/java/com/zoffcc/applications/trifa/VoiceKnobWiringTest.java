@@ -43,17 +43,20 @@ public class VoiceKnobWiringTest
         for (final String[] player : BOTH)
         {
             final String code = flat(PLAYERS + player[0]);
+            // KHANDAQ (owner, 30.11): the rule is MediaSeek.Scrub's, the same for audio files and video
             final String set = between(code, "public void onKnobSet(final int positionMs) {", "public void onKnobDropped()");
-            assertTrue(player[0], set.contains("final boolean playingNow = playsNow();"));
-            assertTrue(player[0], set.contains("final boolean playingBefore = knobTaken ? playingWhenKnobTaken : playingNow;"));
+            final int taken = set.indexOf("final boolean resume = scrub.release(playsNow());");
             final int seek = set.indexOf("ChatVoicePlaybackManager.seekTo(" + player[1] + ", positionMs);");
-            final int rule = set.indexOf("if (VoiceKnob.resumes(playingBefore, playingNow)) {");
+            final int rule = set.indexOf("if (resume) {");
             final int play = set.indexOf("ChatVoicePlaybackManager.play(" + player[1] + ", IS_VFS);");
-            assertTrue(player[0], (seek >= 0) && (seek < rule) && (rule < play));
+            assertTrue(player[0], (taken >= 0) && (taken < seek) && (seek < rule) && (rule < play));
             assertEquals(player[0], 1, count(set, "ChatVoicePlaybackManager.play("));
+            assertTrue(player[0], code.contains("private final MediaSeek.Scrub scrub = new MediaSeek.Scrub();"));
 
             final String grabbed = between(code, "public void onKnobGrabbed() {", "public void onKnobMoved(");
-            assertTrue(player[0], grabbed.contains("playingWhenKnobTaken = playsNow();"));
+            assertTrue(player[0], grabbed.contains("scrub.take(playsNow());"));
+            final String dropped = between(code, "public void onKnobDropped() {", "renderFromManager();");
+            assertTrue(player[0], dropped.contains("scrub.drop();"));
         }
     }
 
@@ -64,12 +67,12 @@ public class VoiceKnobWiringTest
         {
             final String code = flat(PLAYERS + player[0]);
             final String moved = between(code, "public void onKnobMoved(final int positionMs) {", "public void onKnobSet(");
-            assertTrue(player[0], moved.contains("txtProcess.setText(convertSecondsToHMmSs(positionMs / 1000));"));
+            assertTrue(player[0], moved.contains("txtProcess.setText(MediaSeek.time(positionMs));"));
             final String ui = between(code, "private void applyPlaybackUi(", "private void applySpeedUi(");
-            assertTrue(player[0], ui.contains("if (dur > 0 && !seekbarV.isKnobHeld()) {"));
+            assertTrue(player[0], ui.contains("if (!seekbarV.isKnobHeld()) {"));
             assertEquals(player[0], 1, count(ui, "txtProcess.setText("));
-            // a note that plays runs on to its end; the reset shows at rest only
-            assertTrue(player[0], ui.contains("final int pos = (!playing && dur > 0 && rawPos > 0 && dur - rawPos <= 400) ? 0 : rawPos;"));
+            // a note that plays runs on to its end; the reset shows at rest only, and Play starts there (MediaSeek)
+            assertTrue(player[0], ui.contains("final int pos = (!playing && MediaSeek.atEnd(rawPos, dur)) ? 0 : rawPos;"));
         }
     }
 
@@ -85,13 +88,43 @@ public class VoiceKnobWiringTest
             final int shown = ui.indexOf("shownPos = seekbarV.shownPlaybackMs();");
             assertTrue(player[0], (show >= 0) && (show < shown));
             assertTrue(player[0], ui.contains("txtProcess.setText(playing && shownPos > 0 ? "
-                                              + "convertSecondsToHMmSs(shownPos / 1000) : convertSecondsToHMmSs(dur / 1000));"));
+                                              + "MediaSeek.time(shownPos) : MediaSeek.length(dur));"));
         }
         // and the ticks go on after a seek of a note that plays, the first as soon as the player is there
         final String manager = flat(TRIFA + "ChatVoicePlaybackManager.java");
         final String sought = between(manager, "mp.setOnSeekCompleteListener(", "mp.prepare();");
         assertTrue(sought.contains("if ((player == mp) && isPlaying()) { startTicker(); }"));
         assertTrue(sought.contains("notifyTickOnUi();"));
+    }
+
+    @Test
+    public void a_length_not_known_yet_reads_dashes_and_not_another_notes()
+    {
+        // KHANDAQ (owner, 30.11): the label said "0:00" (a new bar's maximum is 100) or the length of the note a reused
+        // row showed before; the time is MediaSeek's, the one for every player
+        for (final String[] player : BOTH)
+        {
+            final String code = flat(PLAYERS + player[0]);
+            final String tick = between(code, "public void onVoicePlaybackTick(", "OnClickListener speedClickListener");
+            assertTrue(player[0], tick.contains("final int dur = Math.max(0, knownDurationMs);"));
+            assertFalse(player[0], code.contains("seekBar.getMax()"));
+            assertFalse(player[0], code.contains("convertSecondsToHMmSs"));
+        }
+    }
+
+    @Test
+    public void the_plain_bar_leaves_a_paused_note_paused_as_the_knob_does()
+    {
+        for (final String[] player : BOTH)
+        {
+            final String code = flat(PLAYERS + player[0]);
+            final String start = between(code, "public void onStartTrackingTouch(SeekBar seekBar) {", "}");
+            assertTrue(player[0], start.contains("scrub.take(playsNow());"));
+            final String stop = between(code, "public void onStopTrackingTouch(SeekBar seekBar) {", "};");
+            final int rule = stop.indexOf("if (!scrub.release(playsNow())) { return; }");
+            final int play = stop.indexOf("ChatVoicePlaybackManager.play(" + player[1] + ", IS_VFS);");
+            assertTrue(player[0], (rule >= 0) && (rule < play));
+        }
     }
 
     @Test

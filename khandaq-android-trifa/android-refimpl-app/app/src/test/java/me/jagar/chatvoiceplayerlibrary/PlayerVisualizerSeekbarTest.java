@@ -251,6 +251,25 @@ public class PlayerVisualizerSeekbarTest
         assertEquals(INSET + PATH * 0.3f, draw().knob()[0], 0.01f);
     }
 
+    @Test
+    public void a_change_of_speed_keeps_the_knob_where_it_is_and_it_moves_on_at_the_new_one()
+    {
+        // KHANDAQ (owner, 30.11): 1x to 1.25x on a note that plays: the tap's tick says where the player is
+        bar.showPlayback(4_000, LENGTH_MS, true, 1f);
+        ShadowSystemClock.advanceBy(Duration.ofMillis(300));
+        assertEquals(4_300, bar.shownPlaybackMs());
+        bar.showPlayback(4_300, LENGTH_MS, true, 1.25f);
+        assertEquals("no jump at the change", 4_300, bar.shownPlaybackMs());
+        assertEquals(x(4_300), draw().knob()[0], 0.01f);
+        ShadowSystemClock.advanceBy(Duration.ofMillis(400));
+        // 400 ms at 1.25x is 500 ms of the note
+        assertEquals(4_800, bar.shownPlaybackMs());
+
+        // a player a little behind the knob at the change leaves it waiting there, not going back
+        bar.showPlayback(4_700, LENGTH_MS, true, 1.5f);
+        assertEquals(4_800, bar.shownPlaybackMs());
+    }
+
     // ---- inbox #82: the knob went back and forth after a seek ----
 
     @Test
@@ -418,6 +437,32 @@ public class PlayerVisualizerSeekbarTest
         assertFalse(bar.isKnobHeld());
         assertEquals(1, count("grabbed"));
         assertEquals(1, count("set "));
+    }
+
+    @Test
+    public void the_players_ticks_keep_off_a_knob_under_the_finger()
+    {
+        // KHANDAQ (owner, 30.11): a voice note and an audio file alike; the label follows the finger meanwhile
+        // (VoiceKnobWiringTest)
+        bar.showPlayback(1_000, LENGTH_MS, true, 1f);
+        down(x(1_000));
+        move(x(1_000) + grab, MIDDLE);
+        move(WIDTH / 2f, MIDDLE);
+        assertTrue(bar.isKnobHeld());
+
+        // the note plays on under the finger: its ticks say other places
+        for (final int tick : new int[]{1_400, 1_800, 2_200})
+        {
+            ShadowSystemClock.advanceBy(Duration.ofMillis(400));
+            bar.showPlayback(tick, LENGTH_MS, true, 1f);
+            assertEquals(LENGTH_MS / 2, bar.shownPlaybackMs());
+            assertEquals(WIDTH / 2f, draw().knob()[0], 0.01f);
+        }
+        assertEquals("nothing is put anywhere before the finger lets go", 0, count("set "));
+
+        up(WIDTH / 2f);
+        assertEquals("set " + (LENGTH_MS / 2), last());
+        assertFalse(bar.isKnobHeld());
     }
 
     @Test

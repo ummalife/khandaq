@@ -1,9 +1,12 @@
 package me.jagar.chatvoiceplayerlibrary;
 
+import com.zoffcc.applications.trifa.MediaSeek;
+
 /**
  * KHANDAQ (29.11): the knob on a voice note's wave, as in WhatsApp, in plain numbers: where it stands for a place in
- * the note, which place a finger points at, how it moves on between the player's ticks, how big it is, when a touch
- * takes it, and what letting it go does to the playback. PlayerVisualizerSeekbar draws it and takes the touches.
+ * the note, which place a finger points at, how it moves on between the player's ticks, how big it is, and when a
+ * touch takes it. PlayerVisualizerSeekbar draws it and takes the touches. KHANDAQ (owner, 30.11): the place a part of
+ * the length stands for, TalkBack's step and what letting go does are MediaSeek's, the same for audio files and video.
  */
 final class VoiceKnob
 {
@@ -15,8 +18,6 @@ final class VoiceKnob
     static final float TARGET_DP = 48f;
     /** How long the knob takes to grow under the finger, or to shrink back. */
     static final long GROW_MS = 120L;
-    /** A step of TalkBack or of the arrow keys. */
-    static final int STEP_MS = 5000;
     /** How far past the last tick the knob runs on by itself, should the next tick be late. */
     static final long AHEAD_MS = 1000L;
     /** The part of the touch slop a finger moves sideways on the knob to take it, ahead of the list and the row. */
@@ -28,16 +29,6 @@ final class VoiceKnob
 
     private VoiceKnob()
     {
-    }
-
-    /** The played part, 0 to 1, of a note durationMs long at positionMs; 0 while its length is not known. */
-    static float fraction(final long positionMs, final long durationMs)
-    {
-        if (durationMs <= 0)
-        {
-            return 0f;
-        }
-        return clamp((float) ((double) positionMs / durationMs), 0f, 1f);
     }
 
     /**
@@ -63,12 +54,12 @@ final class VoiceKnob
         {
             return 0;
         }
-        return Math.round(clamp((x - edge) / path, 0f, 1f) * durationMs);
+        return MediaSeek.positionAt((x - edge) / path, durationMs);
     }
 
     /**
      * Where the playback is at nowMs, a tick having said positionMs at tickAtMs: while the note plays, on by the time
-     * since at its speed (the time stretched by 1.5x or 2x), at most AHEAD_MS of it, and never past the end.
+     * since at its speed (the time stretched by 1.25x, 1.5x or 2x), at most AHEAD_MS of it, and never past the end.
      */
     static long playedAt(final long positionMs, final long tickAtMs, final long nowMs, final float speed,
                          final long durationMs, final boolean playing)
@@ -145,27 +136,6 @@ final class VoiceKnob
     static float diameterDp(final float growth)
     {
         return REST_DP + (HELD_DP - REST_DP) * clamp(growth, 0f, 1f);
-    }
-
-    /** A step from positionMs, forward or back, within a note durationMs long. */
-    static int step(final int positionMs, final int durationMs, final boolean forward)
-    {
-        if (durationMs <= 0)
-        {
-            return Math.max(0, positionMs);
-        }
-        final long to = (long) positionMs + (forward ? STEP_MS : -STEP_MS);
-        return (int) Math.max(0L, Math.min(durationMs, to));
-    }
-
-    /**
-     * Whether letting the knob go starts the note again: it plays on from the knob when it was playing as the finger
-     * took the knob, and it played to its end meanwhile. A note that plays goes on from there by itself, and one that
-     * was not playing waits there.
-     */
-    static boolean resumes(final boolean playingWhenTaken, final boolean playingNow)
-    {
-        return playingWhenTaken && !playingNow;
     }
 
     private static float edge(final float width, final float inset)

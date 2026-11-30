@@ -24,6 +24,7 @@ import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.ui.PlayerView;
+import androidx.media3.ui.TimeBar;
 
 import static com.zoffcc.applications.trifa.MainActivity.VFS_ENCRYPT;
 
@@ -43,6 +44,38 @@ public class MediaViewerActivity extends AppCompatActivity
     private boolean resumePlayWhenReady = true;
     private boolean activityStarted = false;
 
+    // KHANDAQ (owner, 30.11): a finger on the video's bar does what it does on a voice note's knob (MediaSeek.Scrub):
+    // a paused video stays paused where the bar is let go, and one that played as the bar was taken and came to its
+    // end meanwhile plays on from there. Media3's controller puts the video at the place itself.
+    private final MediaSeek.Scrub scrub = new MediaSeek.Scrub();
+    private final TimeBar.OnScrubListener scrubListener = new TimeBar.OnScrubListener()
+    {
+        @Override
+        public void onScrubStart(TimeBar timeBar, long position)
+        {
+            scrub.take(videoPlays());
+        }
+
+        @Override
+        public void onScrubMove(TimeBar timeBar, long position)
+        {
+        }
+
+        @Override
+        public void onScrubStop(TimeBar timeBar, long position, boolean canceled)
+        {
+            if (canceled || (exoPlayer == null))
+            {
+                scrub.drop();
+                return;
+            }
+            if (scrub.release(videoPlays()))
+            {
+                exoPlayer.play();
+            }
+        }
+    };
+
     @Override
     protected void onCreate(Bundle savedInstanceState)
     {
@@ -55,6 +88,7 @@ public class MediaViewerActivity extends AppCompatActivity
         loadingView = findViewById(R.id.media_loading);
 
         ChatMediaHelper.bindMediaOverlay(this);
+        bindTimeBar();
 
         final String mode = getIntent().getStringExtra(ChatMediaHelper.EXTRA_MODE);
         final String vfsPath = getIntent().getStringExtra(ChatMediaHelper.EXTRA_VFS_PATH);
@@ -243,6 +277,28 @@ public class MediaViewerActivity extends AppCompatActivity
                 into(photoView);
     }
 
+    /**
+     * KHANDAQ (owner, 30.11): the video's bar steps 5 s for TalkBack and the arrow keys, as a voice note's knob does
+     * (Media3 stepped a twentieth of the length), and hears the finger for the rule of MediaSeek.Scrub. The bar is the
+     * controller's own and outlives the player, which is rebuilt on every start: it is set up once.
+     */
+    private void bindTimeBar()
+    {
+        final View bar = playerView.findViewById(R.id.exo_progress);
+        if (bar instanceof TimeBar)
+        {
+            ((TimeBar) bar).setKeyTimeIncrement(MediaSeek.STEP_MS);
+            ((TimeBar) bar).addListener(scrubListener);
+        }
+    }
+
+    /** Whether the video plays or goes on as soon as it can: a seek or a wait for data is not a pause. */
+    private boolean videoPlays()
+    {
+        return (exoPlayer != null) && exoPlayer.getPlayWhenReady()
+               && (exoPlayer.getPlaybackState() != Player.STATE_ENDED);
+    }
+
     @OptIn(markerClass = UnstableApi.class)
     private void showVideo(final String vfsPath, final String exportPath, final boolean storageFramework,
                            final String mimeType)
@@ -318,6 +374,10 @@ public class MediaViewerActivity extends AppCompatActivity
         exoPlayer = new ExoPlayer.Builder(this).
                 setMediaSourceFactory(new DefaultMediaSourceFactory(dataSourceFactory)).
                 build();
+        // KHANDAQ (owner, 30.11): no bar before the video is ready: Media3 writes its unknown length as "00:00".
+        // Until then the player shows that it waits (show_buffering="always").
+        playerView.setUseController(false);
+        scrub.drop();
         playerView.setPlayer(exoPlayer);
 
         final MediaItem.Builder itemBuilder = new MediaItem.Builder().setUri(playbackUri);
@@ -338,6 +398,11 @@ public class MediaViewerActivity extends AppCompatActivity
             @Override
             public void onPlaybackStateChanged(int playbackState)
             {
+                if ((playbackState == Player.STATE_READY) && !playerView.getUseController())
+                {
+                    playerView.setUseController(true);
+                    playerView.showController();
+                }
                 if (playbackState == Player.STATE_ENDED)
                 {
                     exoPlayer.seekTo(0);

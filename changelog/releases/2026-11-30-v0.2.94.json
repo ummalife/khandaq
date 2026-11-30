@@ -1,0 +1,50 @@
+{
+  "version": "0.2.94",
+  "date": "2026-11-30",
+  "title": "Voice notes: a reply quotes \"Voice message\", no extra Accept, and a steady knob",
+  "summary": "A reply to a voice note quotes \"Voice message\" instead of the name of its file, on the desktop and on Android. On the desktop a voice note no longer offers an Accept next to Listen, and one of up to 4 MB comes by itself, as on the phones. On Windows a notification plays only Khandaq's sound, once. On Android the knob of a voice note no longer goes back and forth after it is moved, and the author's own copy of a text a member relayed from a group's history names that text as theirs. Android and the desktop get 0.2.94.",
+  "commits": [],
+  "changes": [
+    {
+      "severity": "medium",
+      "title": "A reply to a voice note quotes \"Voice message\"",
+      "description": "A reply to a voice note showed the name of its file, such as voice_E4954286.file.m4a, in the quote over the reply and in the bar over the message field (inbox #84). The desktop now quotes a file as Android does: a voice note as \"Voice message\", a photo and a video by their kind, any other file by its name. Android and the desktop also show a quote that iOS or an older desktop sent with the name of a voice note's file as \"Voice message\", in the quote over the reply, in the bar over the field and in what a screen reader says. Which message a reply answers is found as before.",
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Desktop: a voice note offers no Accept, and comes by itself as on the phones",
+      "description": "An incoming voice note showed Accept next to its Listen, and the Accept went once the note was played, as Listen takes the note itself (inbox #86). A voice note that waits now offers Listen, and Decline in a chat with a person; one a group holds offers Listen alone. A voice note of up to 4 MB from a person now comes by itself into the folder of voice notes whatever \"Download attachments\" says, as on iOS and Android. One you declined or cancelled still comes only when you ask for it.",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Windows: a notification plays only Khandaq's sound, once",
+      "description": "On Windows a new message played Khandaq's sound and, with the notification, Windows' own sound as well (inbox #85); a reaction, which has no sound, still played Windows' one. The notification now comes silently, so only Khandaq's own sound plays, once. macOS and Linux are unchanged.",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Android: the knob of a voice note no longer goes back and forth",
+      "description": "When the knob of a voice note was moved, or the note started, it jumped back and forth until the sound played from the new place, further at 1.5x and 2x (inbox #82). The player reports the place it was asked for until its sound comes, and some phones report the old place for a moment. The knob now waits for a player that is a little behind it and ignores the old place for a moment after a move, and the time played follows the knob. The move itself, a tap, a drag and what TalkBack says are unchanged.",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Android: the author's own copy names a relayed text as theirs",
+      "description": "A text a member relays from a group's history for an author who signs stays \"Author not confirmed\" until it is proved. On Android, when the author's own copy of that text then came live, the row stayed unnamed. The live copy now names it, when it comes under the same key with the same id and the same words, as on the desktop and iOS. A key that was ever yours, and the id 0, name nobody.",
+      "platforms": [
+        "android"
+      ]
+    }
+  ]
+}

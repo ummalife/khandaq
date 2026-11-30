@@ -28,6 +28,7 @@
 #include <QTimer>
 
 #include <functional>
+#include <set>
 
 #include "genericchatform.h"
 #include "src/core/core.h"
@@ -232,6 +233,16 @@ protected:
     void sendEdit(ChatLogIdx idx, const QString& raw) override;
     void sendPreparedFiles(const QStringList& paths) override;
     QString voiceRefusal() const override;
+    /**
+     * KHANDAQ (wave 1, 30.11.2026): Delete for Everyone on a message or a file of ours with its
+     * 32-byte id, as the phones send it: packet 187 (Air::friendDeletePacket) goes before the
+     * entry leaves, and while the person is offline it waits as an edit does, in its place
+     * (sendPendingEdits).
+     */
+    Air::DeleteFacts deleteFacts(ChatLogIdx idx) const override;
+    void deleteEntries(const std::vector<ChatLogIdx>& entries, bool everyone) override;
+    /** KHANDAQ (wave 1, 30.11.2026): read, delivered or sending, with their times when known. */
+    QString menuFooter(ChatLogIdx idx, QString* iconName) const override;
     std::unique_ptr<NetCamView> createNetcam();
     void dragEnterEvent(QDragEnterEvent* ev) final;
     void dropEvent(QDropEvent* ev) final;
@@ -281,6 +292,12 @@ private:
     QMap<QByteArray, QByteArray> pendingEdits;
     /** KHANDAQ (28.11.2026, review): sendPendingEdits again, while they are online. */
     QTimer editRetry;
+    /**
+     * KHANDAQ (wave 1, 30.11.2026): an entry of ours seen on its way in this run that reached the
+     * person now keeps when (AirLocal::noteDelivered), for the line under its menu.
+     */
+    void noteDelivery(ChatLogIdx idx);
+    std::set<ChatLogIdx> onItsWay;
     /** Many changes come in bursts; the head is read once after them. */
     QTimer headLater;
     QPixmap photo;

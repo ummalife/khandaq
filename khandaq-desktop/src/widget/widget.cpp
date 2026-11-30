@@ -120,6 +120,7 @@
 #include "src/platform/sleepwatch.h"
 #include "src/platform/timer.h"
 #include "src/widget/air/airband.h"
+#include "src/widget/air/airchatpicker.h"
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/aircontroller.h"
 #include "src/widget/air/airlistview.h"
@@ -1950,6 +1951,11 @@ void Widget::addFriend(uint32_t friendId, const ToxPk& friendPk)
     airSource->watchFriend(*newfriend, chatHistory);
     airLocal->watchFriend(*newfriend);
     friendForm->setAir(airSource, airLocal);
+    // KHANDAQ (wave 1, 30.11.2026): Forward of its messages chooses the chat they go to.
+    connect(friendForm, &GenericChatForm::forwardRequested, this,
+            [this, friendForm](const QVector<Air::ForwardItem>& items, bool withFiles) {
+                forwardMessages(friendForm, items, withFiles);
+            });
     // Queued: the dossier that asks lives in the form that the removal deletes.
     connect(
         friendForm, &ChatForm::removeFriendRequested, this,
@@ -3526,8 +3532,9 @@ void Widget::onFriendSeenReceived(uint32_t friendnumber, const QByteArray& packe
                  << "points at no message of ours in the chat";
         return;
     }
-    // What we sent up to that message, and the message itself, shows seen.
-    airLocal->raiseSeenUpTo(friendPk, sentMs);
+    // What we sent up to that message, and the message itself, shows seen. KHANDAQ (wave 1,
+    // 30.11.2026): read at the time the receipt came, as the line under the menu says it.
+    airLocal->raiseSeenUpTo(friendPk, sentMs, QDateTime::currentMSecsSinceEpoch());
     qDebug() << "A read receipt from friend" << friendnumber << "marks what we sent up to" << sentMs
              << "as seen";
 }
@@ -4851,6 +4858,11 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId)
     connect(&settings, &Settings::nameColorsChanged, form, &GenericChatForm::setColorizedNames);
     form->setColorizedNames(settings.getEnableGroupChatsColor());
     form->setAir(airLocal, airSource);
+    // KHANDAQ (wave 1, 30.11.2026): Forward of its messages chooses the chat they go to.
+    connect(form, &GenericChatForm::forwardRequested, this,
+            [this, form](const QVector<Air::ForwardItem>& items, bool withFiles) {
+                forwardMessages(form, items, withFiles);
+            });
     // The form goes with the group, so leaving waits until the dossier's click is over.
     connect(form, &GroupChatForm::leaveRequested, this, &Widget::leaveGroup, Qt::QueuedConnection);
     // KHANDAQ (inbox #13, 27.11): the list's menu offers Rename as the dossier does.
@@ -5712,6 +5724,12 @@ void Widget::setupAir()
         new NotesForm(*core, *notesChat, *notesLog, *notesDispatcher, *documentCache, *smileyPack,
                       settings, style, *messageBoxManager, *friendList, *groupList);
     connect(notesForm, &GenericChatForm::sentByPerson, this, &Widget::onSentByPerson);
+    // KHANDAQ (wave 1, 30.11.2026): its pinned message, and Forward of its notes.
+    notesForm->setPinStore(airLocal, AirSource::savedEntryId());
+    connect(notesForm, &GenericChatForm::forwardRequested, this,
+            [this](const QVector<Air::ForwardItem>& items, bool withFiles) {
+                forwardMessages(notesForm, items, withFiles);
+            });
     airSource->watchNotes(*notesLog);
 
     connect(airController, &AirController::chatRequested, this, &Widget::openAirEntry);
@@ -6267,6 +6285,64 @@ void Widget::unpinGoneChat(const QString& entryId)
         settings.setPinnedChats(pins);
         settings.savePersonal();
     }
+}
+
+GenericChatForm* Widget::formOfEntry(const QString& entryId) const
+{
+    const Air::ForwardRoute route = Air::forwardRoute(entryId);
+    switch (route.kind) {
+    case Air::ForwardRoute::Kind::Saved:
+        return notesForm;
+    case Air::ForwardRoute::Kind::Friend:
+        return chatForms.value(ToxPk(route.key), nullptr);
+    case Air::ForwardRoute::Kind::Group:
+        return groupChatForms.value(GroupId(QByteArray::fromHex(route.key.toLatin1()))).data();
+    case Air::ForwardRoute::Kind::None:
+        break;
+    }
+    return nullptr;
+}
+
+void Widget::forwardMessages(GenericChatForm* from, const QVector<Air::ForwardItem>& items,
+                             bool withFiles)
+{
+    if (!airSource || items.isEmpty()) {
+        return;
+    }
+    const QVector<Air::Entry> targets = Air::forwardTargets(airSource->entries(), withFiles);
+    if (targets.isEmpty()) {
+        return;
+    }
+    auto* const picker = new AirChatPicker();
+    picker->setTargets(targets);
+    const QPointer<AirChatPicker> chosen(picker);
+    AirDialog* const dialog = AirDialog::confirm(
+        from, AirStrings::text(AirStrings::Text::ForwardTitle), QString(),
+        AirStrings::text(AirStrings::Text::ForwardSend), AirDialog::Verb::Ink,
+        [this, chosen, items] {
+            if (!chosen) {
+                return;
+            }
+            const QString entryId = chosen->chosenId();
+            Air::ForwardSinks sinks;
+            sinks.text = [this, &entryId](const Air::ForwardRoute&, const QString& text) {
+                if (GenericChatForm* const form = formOfEntry(entryId)) {
+                    form->sendForwardedText(text);
+                }
+            };
+            sinks.file = [this, &entryId](const Air::ForwardRoute&, const QString& path) {
+                if (GenericChatForm* const form = formOfEntry(entryId)) {
+                    form->sendForwardedFile(path);
+                }
+            };
+            if (!formOfEntry(entryId)) {
+                return;
+            }
+            // The chat opens first: what it says of a forward it does not take shows there.
+            openAirEntry(entryId);
+            Air::forwardTo(entryId, items, sinks);
+        });
+    dialog->setContent(picker);
 }
 
 void Widget::showAirBackgroundMenu(const QPoint& globalPos)

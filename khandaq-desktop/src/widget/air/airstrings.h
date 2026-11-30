@@ -30,9 +30,15 @@
 #include "src/persistence/profilefile.h"
 
 #include <QDate>
+#include <QDateTime>
 #include <QLocale>
 #include <QString>
 #include <QVector>
+
+namespace Air {
+struct MessageFooter;
+enum class FooterState;
+} // namespace Air
 
 /**
  * Every word the Air screen says, in one place: the redesign's vocabulary (design/redesign/02-plan.md,
@@ -958,6 +964,37 @@ enum class Text
     ReplyTrailBack,
     ReplyTrailLatest,
     MessageReact,
+    // KHANDAQ (wave 1, 30.11.2026): the menu of a message as Telegram's (spec-wave1 B): its
+    // actions, the pinned message, the forward, the choice of messages and the line under the
+    // menu of a message of ours.
+    MessageEdit,
+    MessagePin,
+    MessageUnpin,
+    MessageCopyText,
+    MessageCopyPhoto,
+    MessageForward,
+    MessageDelete,
+    MessageDeleteForMe,
+    MessageDeleteForEveryone,
+    MessageSelect,
+    MessagesDeleteTitle,
+    PinnedMessage,
+    ForwardTitle,
+    ForwardSearch,
+    ForwardSend,
+    ForwardedFrom,
+    ForwardSelf,
+    SelectionCount,
+    SelectionCopy,
+    FooterReadToday,
+    FooterReadYesterday,
+    FooterReadOn,
+    FooterRead,
+    FooterDeliveredToday,
+    FooterDeliveredYesterday,
+    FooterDeliveredOn,
+    FooterDelivered,
+    FooterSending,
     // KHANDAQ (0.2.64): a reaction to a message of yours, and a file by its kind, in the
     // notifications and the bands (docs/PUSH_PREVIEWS.md, "Recipient").
     NotifyNewReaction,
@@ -1023,6 +1060,17 @@ QString byteSizeText(qint64 bytes, const QLocale& locale);
 QString speedText(qint64 bytesPerSecond, const QLocale& locale);
 /** "Today", "Yesterday", or the date, with the year only when it is not this year. */
 QString dayMarkText(const QDate& date, const QDate& today, const QLocale& locale);
+/**
+ * KHANDAQ (wave 1, 30.11.2026): the line under the menu of a message of ours (spec-wave1 B, item
+ * 9): "today at 15:32", "yesterday at 15:32" or "Nov 12 at 15:32" when it was read (the year only
+ * when it is not this one), "read" when the time is not known; "delivered at 15:32" (or on another
+ * day) or "delivered", "sending"; empty for none. timeFormat: the hours as the transcript shows
+ * them (Settings::getTimestampFormat).
+ */
+QString messageFooterText(const Air::MessageFooter& footer, const QDateTime& now,
+                          const QLocale& locale, const QString& timeFormat);
+/** The icon beside it: "check-double" read, "check" delivered, "clock" sending; empty for none. */
+QString messageFooterIcon(Air::FooterState state);
 /**
  * The quiet line under the name: "online since 9:40, direct link", "offline for 25 minutes",
  * "typing". sinceTime is when this device saw the person come online, empty when unknown.

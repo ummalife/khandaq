@@ -10,6 +10,7 @@
         <file alias="chevron-down.svg">../img/air/chevron-down.svg</file>
         <file alias="clock.svg">../img/air/clock.svg</file>
         <file alias="copy.svg">../img/air/copy.svg</file>
+        <file alias="edit.svg">../img/air/edit.svg</file>
         <file alias="eye.svg">../img/air/eye.svg</file>
         <file alias="file.svg">../img/air/file.svg</file>
         <file alias="lock.svg">../img/air/lock.svg</file>

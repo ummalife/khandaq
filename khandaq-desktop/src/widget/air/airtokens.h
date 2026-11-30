@@ -323,6 +323,7 @@ constexpr const char* iconNames[] = {
     "chevron-down",
     "clock",
     "copy",
+    "edit",
     "eye",
     "file",
     "lock",

@@ -1339,7 +1339,7 @@ void TestAirConversation::everyPluralTextAgreesWithItsNumberInEveryLanguage()
             plurals.append(text);
         }
     }
-    QCOMPARE(plurals.size(), 20);
+    QCOMPARE(plurals.size(), 22);
 
     using Pairs = QVector<QPair<int, int>>;
     struct Language
@@ -1363,7 +1363,9 @@ void TestAirConversation::everyPluralTextAgreesWithItsNumberInEveryLanguage()
     // and "All 2" stands in the Arabic dual ("الاثنان").
     const auto differentFor = [](const Language& language, AirStrings::Text text) {
         using AirStrings::Text;
-        const bool noWordAgrees = text == Text::InviteSendCount || text == Text::NewGroupCreateInvite;
+        // KHANDAQ (wave 1, 30.11.2026): nor does the count of chosen messages ("5 selected").
+        const bool noWordAgrees = text == Text::InviteSendCount || text == Text::NewGroupCreateInvite
+                                  || text == Text::SelectionCount;
         if (noWordAgrees || (text == Text::GroupHintAll && language.code != QStringLiteral("ar"))) {
             return Pairs{};
         }

@@ -4553,6 +4553,160 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>تفاعل</translation>
     </message>
     <message>
+        <source>Edit</source>
+        <comment>menu action on a text of yours: its words go into the message field to change; as Telegram&apos;s Edit</comment>
+        <translation>تعديل</translation>
+    </message>
+    <message>
+        <source>Pin</source>
+        <comment>menu action on a message: it stands in a bar over the chat, on this device only; one per chat</comment>
+        <translation>تثبيت</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <comment>menu action on the pinned message, and the cross of its bar over the chat: the bar goes</comment>
+        <translation>إلغاء التثبيت</translation>
+    </message>
+    <message>
+        <source>Copy Text</source>
+        <comment>menu action on a message: copies all its words, or the words chosen in it</comment>
+        <translation>نسخ النص</translation>
+    </message>
+    <message>
+        <source>Copy Photo</source>
+        <comment>menu action on a photo without words: copies the picture</comment>
+        <translation>نسخ الصورة</translation>
+    </message>
+    <message>
+        <source>Forward</source>
+        <comment>menu action on a message, and a button of the bar of chosen messages: sends them on to a chat you choose</comment>
+        <translation>إعادة توجيه</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <comment>menu action on a message, and a button of the bar of chosen messages; asks first</comment>
+        <translation>حذف</translation>
+    </message>
+    <message>
+        <source>Delete for Me</source>
+        <comment>the choice that deletes a message on this device only</comment>
+        <translation>حذف لديّ</translation>
+    </message>
+    <message>
+        <source>Delete for Everyone</source>
+        <comment>the choice that deletes a message of yours for the person or the group too</comment>
+        <translation>حذف لدى الجميع</translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <comment>menu action on a message: starts choosing messages with it; a click chooses more, Esc ends</comment>
+        <translation>تحديد</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %n message(s)?</source>
+        <comment>title of the confirmation before chosen messages are deleted</comment>
+        <translation>
+            <numerusform>حذف %n رسالة؟</numerusform>
+            <numerusform>حذف %n رسالة؟</numerusform>
+            <numerusform>حذف %n رسالتين؟</numerusform>
+            <numerusform>حذف %n رسائل؟</numerusform>
+            <numerusform>حذف %n رسالة؟</numerusform>
+            <numerusform>حذف %n رسالة؟</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Pinned Message</source>
+        <comment>the bar over a chat with the start of its pinned message; a click shows the message</comment>
+        <translation>رسالة مثبتة</translation>
+    </message>
+    <message>
+        <source>Forward to</source>
+        <comment>title of the window that chooses the chat a forward goes to</comment>
+        <translation>إعادة التوجيه إلى</translation>
+    </message>
+    <message>
+        <source>Search chats</source>
+        <comment>the search field of the window that chooses the chat a forward goes to</comment>
+        <translation>البحث في المحادثات</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <comment>the button of the window that chooses a chat: the forward goes to the chat chosen</comment>
+        <translation>إرسال</translation>
+    </message>
+    <message>
+        <source>Forwarded from %1</source>
+        <comment>the first line of a forwarded message: %1 is who wrote it; as the phones write it</comment>
+        <translation>أُعيد توجيهها من %1</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <comment>in Forwarded from, in place of your name: you wrote the message forwarded</comment>
+        <translation>أنت</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n selected</source>
+        <comment>the bar of chosen messages, in place of the message field: how many are chosen</comment>
+        <translation>
+            <numerusform>المحدد: %n</numerusform>
+            <numerusform>المحدد: %n</numerusform>
+            <numerusform>المحدد: %n</numerusform>
+            <numerusform>المحدد: %n</numerusform>
+            <numerusform>المحدد: %n</numerusform>
+            <numerusform>المحدد: %n</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <comment>a button of the bar of chosen messages: copies their words, one after another</comment>
+        <translation>نسخ</translation>
+    </message>
+    <message>
+        <source>today at %1</source>
+        <comment>under the menu of a message of yours, after two ticks: it was read today; %1 is the time</comment>
+        <translation>اليوم في %1</translation>
+    </message>
+    <message>
+        <source>yesterday at %1</source>
+        <comment>under the menu of a message of yours, after two ticks: it was read yesterday; %1 is the time</comment>
+        <translation>أمس في %1</translation>
+    </message>
+    <message>
+        <source>%1 at %2</source>
+        <comment>under the menu of a message of yours, after two ticks: it was read on a day before; %1 is the date, %2 the time</comment>
+        <translation>%1 في %2</translation>
+    </message>
+    <message>
+        <source>read</source>
+        <comment>under the menu of a message of yours, after two ticks: it was read, when is not known</comment>
+        <translation>مقروءة</translation>
+    </message>
+    <message>
+        <source>delivered at %1</source>
+        <comment>under the menu of a message of yours, after a tick: it reached the person today; %1 is the time</comment>
+        <translation>سُلّمت في %1</translation>
+    </message>
+    <message>
+        <source>delivered yesterday at %1</source>
+        <comment>under the menu of a message of yours, after a tick: it reached the person yesterday; %1 is the time</comment>
+        <translation>سُلّمت أمس في %1</translation>
+    </message>
+    <message>
+        <source>delivered %1 at %2</source>
+        <comment>under the menu of a message of yours, after a tick: it reached the person on a day before; %1 is the date, %2 the time</comment>
+        <translation>سُلّمت %1 في %2</translation>
+    </message>
+    <message>
+        <source>delivered</source>
+        <comment>under the menu of a message of yours, after a tick: it reached the person, when is not known</comment>
+        <translation>سُلّمت</translation>
+    </message>
+    <message>
+        <source>sending</source>
+        <comment>under the menu of a message of yours, after a clock: it has not reached the person yet</comment>
+        <translation>جارٍ الإرسال</translation>
+    </message>
+    <message>
         <source>New reaction</source>
         <comment>notification and band: someone reacted to your message, when message text is not shown</comment>
         <translation>تفاعل جديد</translation>

@@ -56,6 +56,14 @@ protected:
      * the editor open, and the same words leave the note as it was, without "edited".
      */
     bool saveEdit(ChatLogIdx idx, const QString& words) override;
+    /**
+     * KHANDAQ (wave 1, 30.11.2026): the menu of a message in Saved Messages: Edit on any note,
+     * Delete on this device only (NotesDispatcher::removeNote), with the notice that it cannot be
+     * brought back.
+     */
+    bool editsFromMenu(ChatLogIdx idx) const override;
+    void deleteEntries(const std::vector<ChatLogIdx>& entries, bool everyone) override;
+    QString deleteNotice() const override;
 
 private slots:
     void onAttachClicked() override;

@@ -142,8 +142,9 @@ ChatWidget::Kind chatWidgetKind(const Chat* chat)
     return ChatWidget::Kind::Group;
 }
 
-/** KHANDAQ (0.2.63): the emoji we reacted with to a message or a file; empty for none. */
-QString ownReactionOn(const ChatLogItem& item)
+} // namespace
+
+QString GenericChatForm::ownReactionOn(const ChatLogItem& item)
 {
     switch (item.getContentType()) {
     case ChatLogItem::ContentType::message:
@@ -155,7 +156,6 @@ QString ownReactionOn(const ChatLogItem& item)
     }
     return QString();
 }
-} // namespace
 
 /**
  * @brief Searches for name (possibly alias) of someone with specified public key among all of your
@@ -480,6 +480,9 @@ GenericChatForm::GenericChatForm(const Core& core_, const Chat* chat, IChatLog& 
     // update header on name/title change
     connect(chat, &Chat::displayedNameChanged, this, &GenericChatForm::setName);
 
+    // KHANDAQ (wave 1, 30.11.2026): the menu of a message, the pinned message and the choice of
+    // messages (genericchatformmenu.cpp).
+    setUpMessageMenu();
 }
 
 GenericChatForm::~GenericChatForm()
@@ -651,6 +654,12 @@ void GenericChatForm::onChatContextMenuRequested(QPoint pos)
     copyLinkAction->setVisible(clickedOnLink);
     ChatLogIdx entry{0};
     const bool onEntry = chatWidget->entryAtGlobalPos(pos, entry);
+    // KHANDAQ (wave 1, 30.11.2026): a message or a file opens its own menu, as in Telegram; the
+    // menu of the chat stays for the rest of the transcript.
+    if (onEntry && opensMessageMenu(entry)) {
+        showMessageMenu(entry, pos, clickedOnLink ? copyLinkAction->data().toString() : QString());
+        return;
+    }
     menuEntry = entry;
     replyAction->setVisible(onEntry && (canReplyTo(entry) || repliesElsewhere(entry)));
     const bool reacts = onEntry && canReactTo(entry);

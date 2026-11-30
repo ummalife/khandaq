@@ -905,27 +905,66 @@ SessionChatLog::EffectResult ChatHistory::applyEffect(const ToxPk& sender,
         break;
     }
     case Change::Deleted:
-        if (isFile) {
-            history->eraseFileEntry(chatId, result.file.resumeFileId);
-        } else {
-            history->setMessageText(chatId, result.author, result.timestamp,
-                                    storedText(result.before), QString());
-        }
-        // KHANDAQ (28.11.2026, inbox #10): a reply to it says it was deleted, after a restart too.
-        history->addDeletedTarget(chatId, result.author, result.timestamp);
-        break;
+        keepDeletion(result, isFile);
+        return result;
     case Change::Reacted:
     case Change::None:
         break;
     }
     if (entryStore) {
-        entryStore->setEntryMarks(key, result.change == Change::Deleted ? Air::EntryMarks()
-                                                                        : result.marks);
-        if (result.change == Change::Deleted && !isFile) {
+        entryStore->setEntryMarks(key, result.marks);
+    }
+    return result;
+}
+
+void ChatHistory::keepDeletion(const SessionChatLog::EffectResult& result, bool isFile)
+{
+    const ChatId& chatId = chat.getPersistentId();
+    if (isFile) {
+        history->eraseFileEntry(chatId, result.file.resumeFileId);
+    } else {
+        history->setMessageText(chatId, result.author, result.timestamp, storedText(result.before),
+                                QString());
+    }
+    // KHANDAQ (28.11.2026, inbox #10): a reply to it says it was deleted, after a restart too.
+    history->addDeletedTarget(chatId, result.author, result.timestamp);
+    if (entryStore) {
+        const QString key = isFile ? Air::fileEntryKey(chatKey(), result.file.resumeFileId)
+                                   : Air::textEntryKey(chatKey(), result.author.toString(),
+                                                       result.timestamp.toMSecsSinceEpoch());
+        entryStore->setEntryMarks(key, Air::EntryMarks());
+        if (!isFile) {
             entryStore->setWireId(key, QByteArray());
         }
     }
-    return result;
+}
+
+bool ChatHistory::deleteEntry(ChatLogIdx idx)
+{
+    using Change = SessionChatLog::EffectResult::Change;
+    const bool isFile = idx >= sessionChatLog.getFirstIdx() && idx < sessionChatLog.getNextIdx()
+                        && sessionChatLog.at(idx).getContentType()
+                               == ChatLogItem::ContentType::fileTransfer;
+    const SessionChatLog::EffectResult result = sessionChatLog.removeEntry(idx);
+    if (result.change != Change::Deleted) {
+        return false;
+    }
+    emit entryGone(result.timestamp);
+    if (!canUseHistory()) {
+        return true;
+    }
+    // In a group a member who missed it relays it again from the history of the group: someone
+    // else's message deleted here stays deleted (History::addDeletion), as one its author deleted.
+    const QByteArray anchorId = isFile ? result.file.resumeFileId : result.before.wireId;
+    if (!friendChat && result.author != coreIdHandler.getSelfPublicKey() && !anchorId.isEmpty()
+        && anchorId.count('\0') != anchorId.size()) {
+        history->addDeletion(chat.getPersistentId(), result.author,
+                             isFile ? Air::MessageEffect::Anchor::File
+                                    : Air::MessageEffect::Anchor::Text,
+                             anchorId);
+    }
+    keepDeletion(result, isFile);
+    return true;
 }
 
 QVector<Air::DeletedTarget> ChatHistory::deletedTargets() const

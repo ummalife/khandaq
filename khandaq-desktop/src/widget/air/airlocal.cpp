@@ -621,11 +621,47 @@ qint64 AirLocal::seenUpTo(const ToxPk& publicKey) const
     return store.seenUpTo(publicKey.toString());
 }
 
-void AirLocal::raiseSeenUpTo(const ToxPk& publicKey, qint64 timeMs)
+void AirLocal::raiseSeenUpTo(const ToxPk& publicKey, qint64 timeMs, qint64 atMs)
 {
-    if (store.raiseSeenUpTo(publicKey.toString(), timeMs)) {
+    if (store.raiseSeenUpTo(publicKey.toString(), timeMs, atMs)) {
         saveLater.start();
         emit seenChanged(publicKey);
+    }
+}
+
+qint64 AirLocal::readAt(const ToxPk& publicKey, qint64 timeMs) const
+{
+    return store.readAt(publicKey.toString(), timeMs);
+}
+
+qint64 AirLocal::deliveredAt(const ToxPk& publicKey, qint64 timeMs) const
+{
+    return store.deliveredAt(publicKey.toString(), timeMs);
+}
+
+void AirLocal::noteDelivered(const ToxPk& publicKey, qint64 timeMs, qint64 atMs)
+{
+    if (store.noteDelivered(publicKey.toString(), timeMs, atMs)) {
+        saveLater.start();
+    }
+}
+
+Air::PinnedMessage AirLocal::pinnedMessage(const QString& chatId) const
+{
+    return store.pinnedMessage(chatId);
+}
+
+void AirLocal::pinMessage(const QString& chatId, const Air::PinnedMessage& pin)
+{
+    if (store.pinMessage(chatId, pin)) {
+        saveLater.start();
+    }
+}
+
+void AirLocal::unpinMessage(const QString& chatId)
+{
+    if (store.unpinMessage(chatId)) {
+        saveLater.start();
     }
 }
 

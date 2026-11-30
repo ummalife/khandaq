@@ -405,6 +405,9 @@ void ChatForm::setAir(AirSource* source, AirLocal* local)
             }
         });
         chatWidget->setSeenUpTo(airLocal->seenUpTo(f->getPublicKey()));
+        // KHANDAQ (wave 1, 30.11.2026): when our entries reach them, and the pinned message.
+        connect(&chatLog, &IChatLog::itemUpdated, this, &ChatForm::noteDelivery);
+        setPinStore(airLocal, AirSource::friendEntryId(f->getPublicKey()));
         // KHANDAQ (28.11.2026): the edits that waited for them when the app last ran wait on.
         for (const Air::LocalStore::PendingEdit& edit : airLocal->pendingEdits(f->getPublicKey())) {
             pendingEdits.insert(edit.wireId, edit.packet);
@@ -756,6 +759,118 @@ void ChatForm::sendPendingEdits()
             airLocal->dropPendingEdit(f->getPublicKey(), it.key());
         }
         it = pendingEdits.erase(it);
+    }
+}
+
+Air::DeleteFacts ChatForm::deleteFacts(ChatLogIdx idx) const
+{
+    // A msgV3 id, or a Tox file id: what packet 187 names.
+    constexpr int anchorBytes = 32;
+    Air::DeleteFacts facts = GenericChatForm::deleteFacts(idx);
+    Air::MessageEffect::Anchor anchor = Air::MessageEffect::Anchor::Text;
+    QByteArray id;
+    facts.anchored = reactionAnchorOf(idx, &anchor, &id) && id.size() == anchorBytes;
+    return facts;
+}
+
+void ChatForm::deleteEntries(const std::vector<ChatLogIdx>& entries, bool everyone)
+{
+    if (everyone) {
+        const quint32 now = static_cast<quint32>(QDateTime::currentSecsSinceEpoch());
+        QVector<QByteArray> ids;
+        for (const ChatLogIdx idx : entries) {
+            Air::MessageEffect::Anchor anchor = Air::MessageEffect::Anchor::Text;
+            QByteArray id;
+            const Air::DeleteFacts facts = deleteFacts(idx);
+            if (!facts.ours || !facts.anchored || !reactionAnchorOf(idx, &anchor, &id)) {
+                continue;
+            }
+            const QByteArray packet = Air::friendDeletePacket(anchor, id, now);
+            if (!packet.isEmpty()) {
+                // It takes the place of an edit of the same message that waits.
+                pendingEdits.insert(id, packet);
+                ids.append(id);
+            }
+        }
+        sendPendingEdits();
+        // One that waits for them waits across a restart too, as an edit does.
+        for (const QByteArray& id : ids) {
+            if (pendingEdits.contains(id) && airLocal) {
+                airLocal->keepPendingEdit(f->getPublicKey(), pendingEdits.value(id));
+            }
+        }
+    }
+    GenericChatForm::deleteEntries(entries, everyone);
+}
+
+QString ChatForm::menuFooter(ChatLogIdx idx, QString* iconName) const
+{
+    const ChatLogItem& item = chatLog.at(idx);
+    Air::FooterFacts facts;
+    facts.ours = item.getSender() == core.getSelfPublicKey();
+    facts.personal = true;
+    facts.timeMs = item.getTimestamp().toMSecsSinceEpoch();
+    if (item.getContentType() == ChatLogItem::ContentType::fileTransfer) {
+        const ToxFile& file = item.getContentAsFile().file;
+        facts.failed = file.status == ToxFile::BROKEN || file.status == ToxFile::CANCELED;
+        facts.delivered = file.status == ToxFile::FINISHED;
+    } else {
+        const MessageState state = item.getContentAsMessage().state;
+        facts.failed = state == MessageState::broken;
+        facts.delivered = state == MessageState::complete;
+    }
+    if (airLocal) {
+        const ToxPk& friendPk = f->getPublicKey();
+        facts.seenUpTo = airLocal->seenUpTo(friendPk);
+        facts.readAtMs = airLocal->readAt(friendPk, facts.timeMs);
+        facts.deliveredAtMs = airLocal->deliveredAt(friendPk, facts.timeMs);
+    }
+    const Air::MessageFooter footer = Air::messageFooter(facts);
+    *iconName = AirStrings::messageFooterIcon(footer.state);
+    // The day as the transcript says it (createDateMessage), the hours as it shows them.
+    const QString code = settings.getTranslation();
+    const QLocale locale = code.isEmpty() ? QLocale::system() : QLocale(code);
+    return AirStrings::messageFooterText(footer, QDateTime::currentDateTime(), locale,
+                                         settings.getTimestampFormat());
+}
+
+void ChatForm::noteDelivery(ChatLogIdx idx)
+{
+    if (!airLocal || idx < chatLog.getFirstIdx() || idx >= chatLog.getNextIdx()) {
+        return;
+    }
+    const ChatLogItem& item = chatLog.at(idx);
+    if (item.getSender() != core.getSelfPublicKey()) {
+        return;
+    }
+    bool delivered = false;
+    bool failed = false;
+    switch (item.getContentType()) {
+    case ChatLogItem::ContentType::message: {
+        const MessageState state = item.getContentAsMessage().state;
+        delivered = state == MessageState::complete;
+        failed = state == MessageState::broken;
+        break;
+    }
+    case ChatLogItem::ContentType::fileTransfer: {
+        const ToxFile& file = item.getContentAsFile().file;
+        if (file.direction != ToxFile::SENDING) {
+            return;
+        }
+        delivered = file.status == ToxFile::FINISHED;
+        failed = file.status == ToxFile::BROKEN || file.status == ToxFile::CANCELED;
+        break;
+    }
+    case ChatLogItem::ContentType::systemMessage:
+        return;
+    }
+    if (failed) {
+        onItsWay.erase(idx);
+    } else if (!delivered) {
+        onItsWay.insert(idx);
+    } else if (onItsWay.erase(idx) > 0) {
+        airLocal->noteDelivered(f->getPublicKey(), item.getTimestamp().toMSecsSinceEpoch(),
+                                QDateTime::currentMSecsSinceEpoch());
     }
 }
 

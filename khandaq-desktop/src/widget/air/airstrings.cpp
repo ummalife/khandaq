@@ -19,9 +19,11 @@
 
 #include "airstrings.h"
 
+#include "src/model/air/airmessagemenu.h"
 #include "src/model/air/airsounds.h"
 
 #include <QCoreApplication>
+#include <QDateTime>
 
 #include <algorithm>
 #include <cmath>
@@ -994,6 +996,34 @@ const Source sources[] = {
     {Text::ReplyTrailBack, QT_TRANSLATE_NOOP3("Air", "Back to the reply", "the round button over the foot of the chat after a click on the quote of a reply: goes back to the reply; what a screen reader says for it, and its tooltip")},
     {Text::ReplyTrailLatest, QT_TRANSLATE_NOOP3("Air", "To the latest messages", "the same round button once it has gone back to every reply: goes to the end of the chat; as air_chat_jump_latest on iOS")},
     {Text::MessageReact, QT_TRANSLATE_NOOP3("Air", "React", "menu of a message or a file: the emoji to react with, ours checked; choosing it again takes it back; as chat_react_action on the phones")},
+    {Text::MessageEdit, QT_TRANSLATE_NOOP3("Air", "Edit", "menu action on a text of yours: its words go into the message field to change; as Telegram's Edit")},
+    {Text::MessagePin, QT_TRANSLATE_NOOP3("Air", "Pin", "menu action on a message: it stands in a bar over the chat, on this device only; one per chat")},
+    {Text::MessageUnpin, QT_TRANSLATE_NOOP3("Air", "Unpin", "menu action on the pinned message, and the cross of its bar over the chat: the bar goes")},
+    {Text::MessageCopyText, QT_TRANSLATE_NOOP3("Air", "Copy Text", "menu action on a message: copies all its words, or the words chosen in it")},
+    {Text::MessageCopyPhoto, QT_TRANSLATE_NOOP3("Air", "Copy Photo", "menu action on a photo without words: copies the picture")},
+    {Text::MessageForward, QT_TRANSLATE_NOOP3("Air", "Forward", "menu action on a message, and a button of the bar of chosen messages: sends them on to a chat you choose")},
+    {Text::MessageDelete, QT_TRANSLATE_NOOP3("Air", "Delete", "menu action on a message, and a button of the bar of chosen messages; asks first")},
+    {Text::MessageDeleteForMe, QT_TRANSLATE_NOOP3("Air", "Delete for Me", "the choice that deletes a message on this device only")},
+    {Text::MessageDeleteForEveryone, QT_TRANSLATE_NOOP3("Air", "Delete for Everyone", "the choice that deletes a message of yours for the person or the group too")},
+    {Text::MessageSelect, QT_TRANSLATE_NOOP3("Air", "Select", "menu action on a message: starts choosing messages with it; a click chooses more, Esc ends")},
+    {Text::MessagesDeleteTitle, QT_TRANSLATE_N_NOOP3("Air", "Delete %n message(s)?", "title of the confirmation before chosen messages are deleted"), true},
+    {Text::PinnedMessage, QT_TRANSLATE_NOOP3("Air", "Pinned Message", "the bar over a chat with the start of its pinned message; a click shows the message")},
+    {Text::ForwardTitle, QT_TRANSLATE_NOOP3("Air", "Forward to", "title of the window that chooses the chat a forward goes to")},
+    {Text::ForwardSearch, QT_TRANSLATE_NOOP3("Air", "Search chats", "the search field of the window that chooses the chat a forward goes to")},
+    {Text::ForwardSend, QT_TRANSLATE_NOOP3("Air", "Send", "the button of the window that chooses a chat: the forward goes to the chat chosen")},
+    {Text::ForwardedFrom, QT_TRANSLATE_NOOP3("Air", "Forwarded from %1", "the first line of a forwarded message: %1 is who wrote it; as the phones write it")},
+    {Text::ForwardSelf, QT_TRANSLATE_NOOP3("Air", "You", "in Forwarded from, in place of your name: you wrote the message forwarded")},
+    {Text::SelectionCount, QT_TRANSLATE_N_NOOP3("Air", "%n selected", "the bar of chosen messages, in place of the message field: how many are chosen"), true},
+    {Text::SelectionCopy, QT_TRANSLATE_NOOP3("Air", "Copy", "a button of the bar of chosen messages: copies their words, one after another")},
+    {Text::FooterReadToday, QT_TRANSLATE_NOOP3("Air", "today at %1", "under the menu of a message of yours, after two ticks: it was read today; %1 is the time")},
+    {Text::FooterReadYesterday, QT_TRANSLATE_NOOP3("Air", "yesterday at %1", "under the menu of a message of yours, after two ticks: it was read yesterday; %1 is the time")},
+    {Text::FooterReadOn, QT_TRANSLATE_NOOP3("Air", "%1 at %2", "under the menu of a message of yours, after two ticks: it was read on a day before; %1 is the date, %2 the time")},
+    {Text::FooterRead, QT_TRANSLATE_NOOP3("Air", "read", "under the menu of a message of yours, after two ticks: it was read, when is not known")},
+    {Text::FooterDeliveredToday, QT_TRANSLATE_NOOP3("Air", "delivered at %1", "under the menu of a message of yours, after a tick: it reached the person today; %1 is the time")},
+    {Text::FooterDeliveredYesterday, QT_TRANSLATE_NOOP3("Air", "delivered yesterday at %1", "under the menu of a message of yours, after a tick: it reached the person yesterday; %1 is the time")},
+    {Text::FooterDeliveredOn, QT_TRANSLATE_NOOP3("Air", "delivered %1 at %2", "under the menu of a message of yours, after a tick: it reached the person on a day before; %1 is the date, %2 the time")},
+    {Text::FooterDelivered, QT_TRANSLATE_NOOP3("Air", "delivered", "under the menu of a message of yours, after a tick: it reached the person, when is not known")},
+    {Text::FooterSending, QT_TRANSLATE_NOOP3("Air", "sending", "under the menu of a message of yours, after a clock: it has not reached the person yet")},
     {Text::NotifyNewReaction,
      QT_TRANSLATE_NOOP3("Air", "New reaction",
                         "notification and band: someone reacted to your message, when message "
@@ -1405,6 +1435,66 @@ QString dayMarkText(const QDate& date, const QDate& today, const QLocale& locale
         break;
     }
     return latinDigits(locale.toString(date, format), locale);
+}
+
+QString messageFooterText(const Air::MessageFooter& footer, const QDateTime& now,
+                          const QLocale& locale, const QString& timeFormat)
+{
+    const bool read = footer.state == Air::FooterState::Read;
+    switch (footer.state) {
+    case Air::FooterState::None:
+        return QString();
+    case Air::FooterState::Sending:
+        return text(Text::FooterSending);
+    case Air::FooterState::Delivered:
+    case Air::FooterState::Read:
+        break;
+    }
+    if (footer.atMs < 0) {
+        return text(read ? Text::FooterRead : Text::FooterDelivered);
+    }
+    const QDateTime at = QDateTime::fromMSecsSinceEpoch(footer.atMs);
+    const QString time = latinDigits(locale.toString(at.time(), timeFormat), locale);
+    switch (Air::dayMarkKind(at.date(), now.date())) {
+    case Air::DayMarkKind::Today:
+        return text(read ? Text::FooterReadToday : Text::FooterDeliveredToday).arg(time);
+    case Air::DayMarkKind::Yesterday:
+        return text(read ? Text::FooterReadYesterday : Text::FooterDeliveredYesterday).arg(time);
+    case Air::DayMarkKind::Date:
+        break;
+    }
+    // Short, as Telegram puts it: "Nov 12", or the day first in Russian, the year only when it is
+    // not this one.
+    const bool withYear = at.date().year() != now.date().year();
+    QString format;
+    switch (locale.language()) {
+    case QLocale::Chinese:
+        format = withYear ? QStringLiteral("yyyy年M月d日") : QStringLiteral("M月d日");
+        break;
+    case QLocale::English:
+        format = withYear ? QStringLiteral("MMM d, yyyy") : QStringLiteral("MMM d");
+        break;
+    default:
+        format = withYear ? QStringLiteral("d MMM yyyy") : QStringLiteral("d MMM");
+        break;
+    }
+    const QString day = latinDigits(locale.toString(at.date(), format), locale);
+    return text(read ? Text::FooterReadOn : Text::FooterDeliveredOn).arg(day, time);
+}
+
+QString messageFooterIcon(Air::FooterState state)
+{
+    switch (state) {
+    case Air::FooterState::Read:
+        return QStringLiteral("check-double");
+    case Air::FooterState::Delivered:
+        return QStringLiteral("check");
+    case Air::FooterState::Sending:
+        return QStringLiteral("clock");
+    case Air::FooterState::None:
+        break;
+    }
+    return QString();
 }
 
 QString awayText(qint64 seconds)

@@ -31,6 +31,8 @@
 
 #include <QAction>
 
+#include <tuple>
+
 NotesForm::NotesForm(const Core& core_, NotesChat& chat_, IChatLog& chatLog_,
                      NotesDispatcher& dispatcher_, DocumentCache& documentCache_,
                      SmileyPack& smileyPack_, Settings& settings_, Style& style_,
@@ -98,6 +100,29 @@ void NotesForm::askToDelete(ChatLogIdx idx)
                            chatWidget->clearSelection();
                            dispatcher.removeNote(idx);
                        });
+}
+
+bool NotesForm::editsFromMenu(ChatLogIdx idx) const
+{
+    return dispatcher.hasNote(idx);
+}
+
+void NotesForm::deleteEntries(const std::vector<ChatLogIdx>& entries, bool everyone)
+{
+    std::ignore = everyone;
+    chatWidget->clearSelection();
+    for (const ChatLogIdx idx : entries) {
+        // The note being edited goes, and the edit with it.
+        if (isEditing() && editedEntry() == idx) {
+            endEdit();
+        }
+        dispatcher.removeNote(idx);
+    }
+}
+
+QString NotesForm::deleteNotice() const
+{
+    return AirStrings::text(AirStrings::Text::NoteDeleteMessage);
 }
 
 QString NotesForm::editableWords(ChatLogIdx idx) const

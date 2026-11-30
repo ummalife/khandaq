@@ -19,6 +19,7 @@
 
 #include "src/model/air/airlocalstore.h"
 #include "src/model/air/airmessagemarks.h"
+#include "src/model/air/airmessagemenu.h"
 #include "src/model/ichatlog.h"
 #include "src/model/imessagedispatcher.h"
 #include "src/model/sessionchatlog.h"
@@ -113,6 +114,7 @@ private slots:
     void aRelayedAuthorTakesTheNameTheGroupGivesThem();
     void everyAuthorTakesTheNameTheyHaveNow();
     void ourOwnTextTakesAnEditMarkedEdited();
+    void aMessageDeletedHereIsGoneAndItsPinWithIt();
 
 private:
     MockCoreIdHandler idHandler;
@@ -948,6 +950,70 @@ void TestSessionChatLog::ourOwnTextTakesAnEditMarkedEdited()
              QStringLiteral("see you"));
     QVERIFY(!chatLog->at(ChatLogIdx(1)).getContentAsMessage().marks.edited);
     QCOMPARE(chatLog->at(ChatLogIdx(0)).getContentAsMessage().marks.editedAt, quint32(1763380900));
+}
+
+/**
+ * @brief KHANDAQ (wave 1, 30.11.2026): a message or a file deleted on this device, someone else's
+ * or ours, is shown no more and a reply to it says so; the pin that named it finds nothing then
+ * (spec-wave1 B, items 6 and 7)
+ */
+void TestSessionChatLog::aMessageDeletedHereIsGoneAndItsPinWithIt()
+{
+    const ToxPk self = idHandler.getSelfPublicKey();
+    const ToxPk maryam = keyOf(0x11);
+    const qint64 at = 1700000000000;
+    Message hers = createMessage(QStringLiteral("Встреча в пять"));
+    hers.timestamp = QDateTime::fromMSecsSinceEpoch(at);
+    Message ours = createMessage(QStringLiteral("Хорошо"));
+    ours.timestamp = QDateTime::fromMSecsSinceEpoch(at + 400);
+    /* ChatLogIdx(0) */ chatLog->onMessageReceived(maryam, hers);
+    /* ChatLogIdx(1) */ chatLog->onMessageSent(DispatchedMessageId(0), ours);
+    ToxFile file(0, 0, QStringLiteral("Смета.pdf"), QString(), 1000, ToxFile::RECEIVING);
+    file.resumeFileId = QByteArray(32, '\x07');
+    /* ChatLogIdx(2) */ chatLog->onFileUpdated(maryam, file);
+    Message later = createMessage(QStringLiteral("Или в шесть"));
+    later.timestamp = QDateTime::fromMSecsSinceEpoch(at + 1250);
+    /* ChatLogIdx(3) */ chatLog->onMessageReceived(maryam, later);
+
+    // A pin finds its author's entry nearest to its time, and only theirs.
+    const Air::PinnedMessage herPin{at, maryam.toString()};
+    Air::PinnedFound found;
+    QVERIFY(Air::findPinned(*chatLog, herPin, &found));
+    QCOMPARE(found.place.idx, ChatLogIdx(0));
+    QCOMPARE(found.place.row, int64_t(-1));
+    QVERIFY(!found.file);
+    QCOMPARE(found.content, QStringLiteral("Встреча в пять"));
+    QVERIFY(Air::findPinned(*chatLog, Air::PinnedMessage{at + 500, maryam.toString()}, &found));
+    QCOMPARE(found.place.idx, ChatLogIdx(0));
+    QVERIFY(Air::findPinned(*chatLog, Air::PinnedMessage{at + 700, maryam.toString()}, &found));
+    QCOMPARE(found.place.idx, ChatLogIdx(3));
+    QVERIFY(Air::findPinned(*chatLog, Air::PinnedMessage{at + 300, self.toString()}, &found));
+    QCOMPARE(found.place.idx, ChatLogIdx(1));
+    QVERIFY(!Air::findPinned(*chatLog, Air::PinnedMessage{at + 1401, self.toString()}, &found));
+    const qint64 fileAt = chatLog->at(ChatLogIdx(2)).getTimestamp().toMSecsSinceEpoch();
+    QVERIFY(Air::findPinned(*chatLog, Air::PinnedMessage{fileAt, maryam.toString()}, &found));
+    QCOMPARE(found.place.idx, ChatLogIdx(2));
+    QVERIFY(found.file);
+    QCOMPARE(found.content, QStringLiteral("Смета.pdf"));
+
+    QVector<ChatLogIdx> updated;
+    connect(chatLog.get(), &IChatLog::itemUpdated, this,
+            [&updated](ChatLogIdx idx) { updated.append(idx); });
+    QSignalSpy told(chatLog.get(), &IChatLog::targetDeleted);
+    QVERIFY(chatLog->deleteEntry(ChatLogIdx(0)));
+    QVERIFY(!chatLog->isShown(ChatLogIdx(0)));
+    QCOMPARE(updated, QVector<ChatLogIdx>{ChatLogIdx(0)});
+    QCOMPARE(told.count(), 1);
+    QCOMPARE(chatLog->deletedTargets().size(), 1);
+    QCOMPARE(chatLog->deletedTargets().first().timeMs, at);
+    QVERIFY(!Air::findPinned(*chatLog, herPin, &found));
+    // Ours and a file go so too; what is gone, or was never there, changes nothing.
+    QVERIFY(chatLog->deleteEntry(ChatLogIdx(1)));
+    QVERIFY(chatLog->deleteEntry(ChatLogIdx(2)));
+    QVERIFY(!chatLog->isShown(ChatLogIdx(2)));
+    QVERIFY(!chatLog->deleteEntry(ChatLogIdx(0)));
+    QVERIFY(!chatLog->deleteEntry(ChatLogIdx(7)));
+    QCOMPARE(told.count(), 3);
 }
 
 QTEST_GUILESS_MAIN(TestSessionChatLog)

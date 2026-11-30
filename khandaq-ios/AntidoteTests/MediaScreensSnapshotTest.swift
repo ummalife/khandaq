@@ -185,7 +185,7 @@ class MediaScreensSnapshotTest: SnapshotBaseTest {
     }
 
     /// KHANDAQ (tester 8264): the pencil by the caption, where the smiley only opened the keyboard, offers
-    /// crop and markup at once; a video has nothing to edit.
+    /// crop and markup at once; a video has nothing to edit, and shows no pencil (inbox #83).
     func testThePencilByTheCaptionOffersCropAndMarkupForAPhotoOnly() throws {
         let controller = MediaSendPreviewController(items: [.image(MediaScreensSnapshotTest.photo(), fileName: "north-exit.jpg")])
         host(controller)
@@ -204,12 +204,12 @@ class MediaScreensSnapshotTest: SnapshotBaseTest {
         let video = MediaSendPreviewController(items: [.video(clip, fileName: "clip.mov")])
         host(video)
         let videoEdit = try XCTUnwrap(video.view.buttons.first { $0.accessibilityIdentifier == "media.preview.edit" })
-        XCTAssertFalse(videoEdit.isEnabled, "a video offers the editing of a photo")
+        XCTAssertTrue(videoEdit.isHidden, "a video shows the pencil of a photo")
     }
 
-    /// KHANDAQ (inbox #58): the play mark over a video before it is sent is a button that plays the video, in the
-    /// player screen of the app, as the gallery plays one; the mark was a picture that took no tap. A photo shows
-    /// no mark, and a video whose copy is gone opens nothing.
+    /// KHANDAQ (inbox #58, #83): the play mark over a video before it is sent is a button that plays the video in
+    /// place, as the gallery plays one, with no second screen; the mark was a picture that took no tap. A photo
+    /// shows no mark, and a video whose copy is gone plays nothing.
     func testTheVideoBeforeSendingPlaysFromItsMark() throws {
         let photo = MediaSendPreviewController(items: [.image(MediaScreensSnapshotTest.photo(), fileName: "north-exit.jpg")])
         host(photo)
@@ -222,7 +222,7 @@ class MediaScreensSnapshotTest: SnapshotBaseTest {
             try? FileManager.default.removeItem(at: clip)
         }
         let controller = MediaSendPreviewController(items: [.video(clip, fileName: "clip.mov")])
-        // On the screen of the app: the player is presented over the preview.
+        // On the screen of the app, as the preview is shown.
         _ = try hostOnScreen(controller)
         assertEveryControlIsAnIconWithAName(in: controller.view)
         let play = try XCTUnwrap(controller.view.buttons.first { $0.accessibilityIdentifier == "media.preview.play" },
@@ -231,21 +231,23 @@ class MediaScreensSnapshotTest: SnapshotBaseTest {
         XCTAssertEqual(play.accessibilityLabel, String(localized: "air_media_play_video"))
 
         play.sendActions(for: .touchUpInside)
-        // Until the player is up and its presentation is over.
-        runMainLoop { controller.presentedViewController != nil && controller.transitionCoordinator == nil }
-        let player = try XCTUnwrap(controller.presentedViewController as? AVPlayerViewController, "the video does not play")
+        runMainLoop(for: 0.5) { controller.presentedViewController != nil }
+        XCTAssertNil(controller.presentedViewController, "the video opened a second screen")
+        let player = try XCTUnwrap(controller.childViewControllers.compactMap { $0 as? AVPlayerViewController }.first,
+                                   "the video does not play")
+        XCTAssertTrue(player.view.isDescendant(of: controller.view), "the video plays somewhere else")
         XCTAssertEqual((player.player?.currentItem?.asset as? AVURLAsset)?.url, clip, "another video plays")
-
-        // Its close comes back to the preview, with the video still there to send.
-        player.dismiss(animated: false)
-        runMainLoop { controller.presentedViewController == nil }
-        XCTAssertNil(controller.presentedViewController)
+        // The video is still there to send.
         XCTAssertEqual(controller.items.count, 1)
 
         try FileManager.default.removeItem(at: clip)
-        play.sendActions(for: .touchUpInside)
-        runMainLoop(for: 0.3) { controller.presentedViewController != nil }
-        XCTAssertNil(controller.presentedViewController, "a video that is gone opened the player")
+        let gone = MediaSendPreviewController(items: [.video(clip, fileName: "clip.mov")])
+        _ = try hostOnScreen(gone)
+        try XCTUnwrap(gone.view.buttons.first { $0.accessibilityIdentifier == "media.preview.play" })
+            .sendActions(for: .touchUpInside)
+        runMainLoop(for: 0.3) { gone.presentedViewController != nil || !gone.childViewControllers.isEmpty }
+        XCTAssertNil(gone.presentedViewController, "a video that is gone opened the player")
+        XCTAssertTrue(gone.childViewControllers.isEmpty, "a video that is gone has a player")
     }
 
     /// KHANDAQ (tester 8264/8265): the words of the pencil's menu and of "Add" in every language the app ships.

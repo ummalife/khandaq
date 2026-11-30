@@ -50,9 +50,15 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
     private let addButton = UIButton(type: .system)
     private let counterLabel = UILabel()
     private let imageView = UIImageView()
-    /// KHANDAQ (inbox #58): plays the video shown in the player screen of the app, as the gallery does, so it can
-    /// be watched before it is sent. The play mark over the first frame was a picture that took no tap.
+    /// KHANDAQ (inbox #58, #83): plays the video shown in place, as the gallery does, so it can be watched before
+    /// it is sent. The play mark over the first frame was a picture that took no tap.
     private let playButton = UIButton(type: .system)
+    /// KHANDAQ (inbox #83): where the video shown plays, under the top buttons, over a black backdrop that hides its
+    /// first frame. Both are in the picture: its swipes still turn the pages and its tap still puts the keyboard away.
+    private let playerBackdrop = UIView()
+    private let playerContainer = UIView()
+    /// The player of the video shown, once its play mark was tapped; it stops and goes with its page.
+    private var inlinePlayer: InlineVideoPlayer?
     private let captionField = UITextView()
     /// KHANDAQ (tester 8264): the pencil by the caption, in place of the smiley that only opened the keyboard
     /// (whose own emoji key stays): its menu crops and rotates a photo (TOCropViewController, parity with
@@ -106,6 +112,9 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
         playButton.backgroundColor = UIColor.black.withAlphaComponent(0.4)
         playButton.layer.cornerRadius = 36
         playButton.isHidden = true
+
+        playerBackdrop.backgroundColor = .black
+        playerBackdrop.isHidden = true
 
         // "Backward" turns with the layout in Arabic; a typed angle mark had no name for VoiceOver.
         closeButton.setImage(UIImage(systemName: "chevron.backward",
@@ -172,6 +181,8 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
         sendButton.layer.cornerRadius = 24
 
         view.addSubview(imageView)
+        imageView.addSubview(playerBackdrop)
+        playerBackdrop.addSubview(playerContainer)
         view.addSubview(playButton)
         view.addSubview(closeButton)
         view.addSubview(addButton)
@@ -258,6 +269,16 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
             make.center.equalTo(imageView)
             make.width.height.equalTo(72)
         }
+
+        playerBackdrop.snp.makeConstraints { make in
+            make.edges.equalTo(imageView)
+        }
+
+        // Under the close and add buttons, so they never cover the player's own controls.
+        playerContainer.snp.makeConstraints { make in
+            make.top.equalTo(closeButton.snp.bottom).offset(8)
+            make.leading.trailing.bottom.equalTo(playerBackdrop)
+        }
     }
 
     private func wireActions() {
@@ -267,28 +288,35 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
         playButton.addTarget(self, action: #selector(playTapped), for: .touchUpInside)
     }
 
-    /// KHANDAQ (inbox #58): the video shown, in the player screen of the app with its controls (pause, the time bar,
-    /// the sound), as the gallery plays one (tester 8263); its close comes back here. Nil for a photo, or a video
-    /// whose copy is not on the disk.
-    private func makeVideoPlayer() -> AVPlayerViewController? {
-        guard items.indices.contains(currentIndex), case .video(let url, _) = items[currentIndex],
-              FileManager.default.fileExists(atPath: url.path) else {
-            return nil
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        if isBeingDismissed || isMovingFromParentViewController || presentingViewController?.isBeingDismissed == true {
+            stopInlinePlayer()
         }
-        let controller = AVPlayerViewController()
-        controller.player = AVPlayer(url: url)
-        controller.modalPresentationStyle = .fullScreen
-        return controller
     }
 
+    /// KHANDAQ (inbox #58, #83): the video shown plays here, in its picture, with the controls of the system (pause,
+    /// the time bar, the sound, full screen), as the gallery plays one; the player screen presented over the preview
+    /// was a step too many. Nothing for a photo, or a video whose copy is not on the disk.
     @objc private func playTapped() {
-        guard presentedViewController == nil, let controller = makeVideoPlayer() else {
+        guard inlinePlayer == nil, presentedViewController == nil, items.indices.contains(currentIndex),
+              case .video(let url, _) = items[currentIndex], let player = InlineVideoPlayer(url: url) else {
             return
         }
         dismissKeyboard()
-        present(controller, animated: true) {
-            controller.player?.play()
+        playButton.isHidden = true
+        playerBackdrop.isHidden = false
+        player.attach(to: self, in: playerContainer)
+        inlinePlayer = player
+    }
+
+    private func stopInlinePlayer() {
+        guard let player = inlinePlayer else {
+            return
         }
+        player.detach()
+        inlinePlayer = nil
+        playerBackdrop.isHidden = true
     }
 
     /// KHANDAQ (tester 8264): what the pencil offers for a photo.
@@ -359,6 +387,8 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
             return
         }
         dismissKeyboard()
+        // KHANDAQ (inbox #83): a video playing here does not go on under the picker.
+        stopInlinePlayer()
         present(PickedMediaLoader.libraryPicker(selectionLimit: room, delegate: self), animated: true)
     }
 
@@ -406,6 +436,8 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
             return
         }
 
+        // KHANDAQ (inbox #83): the video of the page left stops and its player goes.
+        stopInlinePlayer()
         currentIndex = index
         let requestToken = UUID()
         previewRequestToken = requestToken
@@ -416,14 +448,17 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
         counterLabel.isHidden = items.count <= 1
         addButton.isHidden = items.count >= maxItemCount
 
+        // KHANDAQ (inbox #83): a video has nothing for the pencil, and shows none, as on Android; a grey one took a
+        // tap that did nothing. Hidden, not taken out: its room stays, so the caption keeps its place and its lines
+        // as the pages of photos and videos turn, and a tap on that room reaches no control.
         switch items[index] {
         case .image(let image, _):
             imageView.image = image
             playButton.isHidden = true
-            editButton.isEnabled = true
+            editButton.isHidden = false
         case .video(let url, _):
             playButton.isHidden = false
-            editButton.isEnabled = false
+            editButton.isHidden = true
             imageView.image = nil
             Self.previewQueue.async {
                 let frame = Self.previewFrame(for: url)

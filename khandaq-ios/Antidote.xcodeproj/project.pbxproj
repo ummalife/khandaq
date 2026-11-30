@@ -324,6 +324,7 @@
 		B2BAIR060611000000000001 /* AirListModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BAIR050611000000000001 /* AirListModelTests.swift */; };
 		B2BAIR061111000000000001 /* AirConversationModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BAIR051111000000000001 /* AirConversationModelTests.swift */; };
 		B3C344352129930000000003 /* MediaScreensSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344352129930000000002 /* MediaScreensSnapshotTest.swift */; };
+		B3C344830000000000000003 /* MediaInlineVideoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344830000000000000002 /* MediaInlineVideoTests.swift */; };
 		KQA11YMENU00000000000001 /* MenuAccessibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQA11YMENU00000000000002 /* MenuAccessibilityTests.swift */; };
 		KHREACTMENU2911000000001 /* ChatContextMenuLayoutTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHREACTMENU2911000000002 /* ChatContextMenuLayoutTest.swift */; };
 		KHREACTMENU2911000000003 /* ChatContextMenuSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHREACTMENU2911000000004 /* ChatContextMenuSnapshotTest.swift */; };
@@ -895,6 +896,7 @@
 		B2BAIR050611000000000001 /* AirListModelTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirListModelTests.swift; sourceTree = "<group>"; };
 		B2BAIR051111000000000001 /* AirConversationModelTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirConversationModelTests.swift; sourceTree = "<group>"; };
 		B3C344352129930000000002 /* MediaScreensSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaScreensSnapshotTest.swift; sourceTree = "<group>"; };
+		B3C344830000000000000002 /* MediaInlineVideoTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaInlineVideoTests.swift; sourceTree = "<group>"; };
 		KQA11YMENU00000000000002 /* MenuAccessibilityTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MenuAccessibilityTests.swift; sourceTree = "<group>"; };
 		KHREACTMENU2911000000002 /* ChatContextMenuLayoutTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatContextMenuLayoutTest.swift; sourceTree = "<group>"; };
 		KHREACTMENU2911000000004 /* ChatContextMenuSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatContextMenuSnapshotTest.swift; sourceTree = "<group>"; };
@@ -1117,6 +1119,7 @@
 				B2BAIR050611000000000001 /* AirListModelTests.swift */,
 				B2BAIR051111000000000001 /* AirConversationModelTests.swift */,
 				B3C344352129930000000002 /* MediaScreensSnapshotTest.swift */,
+				B3C344830000000000000002 /* MediaInlineVideoTests.swift */,
 				KQA11YMENU00000000000002 /* MenuAccessibilityTests.swift */,
 				KHREACTMENU2911000000002 /* ChatContextMenuLayoutTest.swift */,
 				KHREACTMENU2911000000004 /* ChatContextMenuSnapshotTest.swift */,
@@ -2534,6 +2537,7 @@
 				B2BAIR060611000000000001 /* AirListModelTests.swift in Sources */,
 				B2BAIR061111000000000001 /* AirConversationModelTests.swift in Sources */,
 				B3C344352129930000000003 /* MediaScreensSnapshotTest.swift in Sources */,
+				B3C344830000000000000003 /* MediaInlineVideoTests.swift in Sources */,
 				KQA11YMENU00000000000001 /* MenuAccessibilityTests.swift in Sources */,
 				KHREACTMENU2911000000001 /* ChatContextMenuLayoutTest.swift in Sources */,
 				KHREACTMENU2911000000003 /* ChatContextMenuSnapshotTest.swift in Sources */,

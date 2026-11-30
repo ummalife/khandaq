@@ -549,6 +549,17 @@ jobs:
           set -euo pipefail
           python3 scripts/check-names-android.py
           python3 scripts/check-names-android.py --self-test
+      # KHANDAQ (names, 30.11.2026, docs/NAMES.md §12.4): a name is chosen by whoever sends it. On the
+      # desktop a label left on Qt::AutoText, a raw tooltip or an unescaped template drew it as markup
+      # (pictures from file: URLs, links), raw reads showed bidi overrides and invisible characters,
+      # a zero byte cut the name short, and an own name was sent as typed. The desktop must read
+      # every name cleaned, show it as text, check an own name before it goes out, and keep its copy
+      # of the name tables; each check must catch the mutant made for it.
+      - name: The desktop must show names as text, cleaned, and send only names the rules take
+        run: |
+          set -euo pipefail
+          python3 scripts/check-names-desktop.py
+          python3 scripts/check-names-desktop.py --self-test
       # KHANDAQ (2026-08-23, CodeQL triage): PRAGMA key escaped the passphrase and PRAGMA rekey did
       # not, so a password containing a quote rekeyed the database to a truncated value while the app
       # kept opening it with the escaped one — the database stops opening with the password just set.

@@ -117,6 +117,8 @@ class ChatGroupController: PortraitChatController {
     var groupAudioItem: UIBarButtonItem?
     /// What the header, the band and the field were last drawn from.
     var groupMembers: [AirGroupMember] = []
+    /// KHANDAQ (inbox #81): the photos of the members known as contacts, read with the members (refreshGroupAir).
+    let groupMemberPhotos = AirMemberPhotos()
     var groupComposeRight: AirGroupComposeRight = .write
     var groupAirObservers: [NSObjectProtocol] = []
     /// The mark each of our messages showed when last drawn, so a change cross-fades.

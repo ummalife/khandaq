@@ -889,6 +889,7 @@
 "air_compose_bytes_over" = "на %d байта больше предела";
 "air_compose_hint_live_format" = "Уйдёт сразу: %@ в сети";
 "air_compose_hint_saved" = "Заметка останется только на этом устройстве";
+"air_compose_hint_wait_direct_format" = "Подождёт в пути: личная связь с %@ ещё не установлена. Уйдёт само";
 "air_compose_hint_wait_format" = "Подождёт в пути: %@ не в сети. Уйдёт само";
 "air_compose_parts_format" = "Уйдёт %d сообщениями";
 "air_compose_placeholder" = "Сообщение";
@@ -949,6 +950,7 @@
 "air_presence_away_minutes" = "не в сети %d минуты";
 "air_presence_direct" = "в сети, связь напрямую";
 "air_presence_direct_since_format" = "в сети с %@, связь напрямую";
+"air_presence_in_group_format" = "в сети в группе «%@»";
 "air_presence_pending" = "ждёт ответа на запрос";
 "air_presence_relay" = "в сети, через ретранслятор";
 "air_presence_relay_since_format" = "в сети с %@, через ретранслятор";

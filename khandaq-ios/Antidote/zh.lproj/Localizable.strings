@@ -876,6 +876,7 @@
 "air_compose_bytes_over" = "超出上限 %d 字节";
 "air_compose_hint_live_format" = "会立即发出：%@ 在线";
 "air_compose_hint_saved" = "笔记只保存在此设备上";
+"air_compose_hint_wait_direct_format" = "将在传送中等待：与 %@ 的直连尚未建立，之后会自动发出";
 "air_compose_hint_wait_format" = "将在传送中等待：%@ 不在线，之后会自动发出";
 "air_compose_parts_format" = "将分 %d 条消息发出";
 "air_compose_placeholder" = "消息";
@@ -936,6 +937,7 @@
 "air_presence_away_minutes" = "已离线 %d 分钟";
 "air_presence_direct" = "在线，直连";
 "air_presence_direct_since_format" = "%@ 起在线，直连";
+"air_presence_in_group_format" = "在群组「%@」中在线";
 "air_presence_pending" = "等待对方回应请求";
 "air_presence_relay" = "在线，经中继";
 "air_presence_relay_since_format" = "%@ 起在线，经中继";

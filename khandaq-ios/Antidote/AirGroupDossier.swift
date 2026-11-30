@@ -32,6 +32,8 @@ final class AirGroupDossierController: AirScrollController {
     private let muteSwitch = UISwitch()
     private let muteNote = AirKit.note("")
     private var memberRows: [AirGroupMemberRow] = []
+    /// KHANDAQ (inbox #81): the photos of the members known as contacts, read with the members (reloadMembers).
+    private let memberPhotos = AirMemberPhotos()
     /// The rows of the members on their plate, kept from one update of the members to the next (inbox #52).
     private let memberList = UIStackView()
     private let memberPlate = UIView()
@@ -117,6 +119,10 @@ final class AirGroupDossierController: AirScrollController {
             }
             self?.reloadMembers(animated: false)
         })
+        // KHANDAQ (inbox #81): a contact changed their photo, or came or went: the rows of the members known as them follow.
+        memberPhotos.watchContacts(in: submanagerObjects) { [weak self] in
+            self?.reloadMembers(animated: false)
+        }
         build()
         observePrivacy()
     }
@@ -318,6 +324,7 @@ final class AirGroupDossierController: AirScrollController {
             view.layoutIfNeeded()
         }
         members = loadMembers()
+        memberPhotos.reload(chat: chat, submanagerGroups: submanagerGroups, submanagerObjects: submanagerObjects)
         let shown = AirGroupRoster.filtered(members, query: query)
         let now = Date().timeIntervalSince1970
         let reachNow = reach
@@ -432,7 +439,8 @@ final class AirGroupDossierController: AirScrollController {
             if let row = current.removeValue(forKey: member.identity),
                row.member.isSelf == member.isSelf,
                row.opens == opensActions(member) {
-                row.update(member: member, status: AirGroupRoster.statusLine(for: member, now: now))
+                row.update(member: member, status: AirGroupRoster.statusLine(for: member, now: now),
+                           photo: memberPhotos.photo(forMember: member.publicKey))
                 rows.append(row)
             }
             else {
@@ -518,7 +526,8 @@ final class AirGroupDossierController: AirScrollController {
     /// A member row: yours only says who you are, any other opens the actions on a tap or a long press.
     private func makeMemberRow(_ member: AirGroupMember, now: TimeInterval) -> AirGroupMemberRow {
         let opens = opensActions(member)
-        let row = AirGroupMemberRow(member: member, status: AirGroupRoster.statusLine(for: member, now: now), opens: opens)
+        let row = AirGroupMemberRow(member: member, status: AirGroupRoster.statusLine(for: member, now: now), opens: opens,
+                                    photo: memberPhotos.photo(forMember: member.publicKey))
         guard opens else {
             return row
         }

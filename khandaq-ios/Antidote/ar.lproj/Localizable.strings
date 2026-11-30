@@ -876,6 +876,7 @@
 "air_compose_bytes_over" = "أكثر من الحد بـ %d بايت";
 "air_compose_hint_live_format" = "ستُرسل فورًا: %@ متصل";
 "air_compose_hint_saved" = "ستبقى الملاحظة على هذا الجهاز فقط";
+"air_compose_hint_wait_direct_format" = "ستنتظر في الطريق: لم يُنشأ الاتصال المباشر مع %@ بعد. ستُرسل تلقائيًا";
 "air_compose_hint_wait_format" = "ستنتظر في الطريق: %@ غير متصل. ستُرسل تلقائيًا";
 "air_compose_parts_format" = "ستُرسل في %d رسائل";
 "air_compose_placeholder" = "رسالة";
@@ -936,6 +937,7 @@
 "air_presence_away_minutes" = "غير متصل منذ %d دقيقة";
 "air_presence_direct" = "متصل، اتصال مباشر";
 "air_presence_direct_since_format" = "متصل منذ %@، اتصال مباشر";
+"air_presence_in_group_format" = "متصل في المجموعة «%@»";
 "air_presence_pending" = "بانتظار الرد على الطلب";
 "air_presence_relay" = "متصل، عبر خادم وسيط";
 "air_presence_relay_since_format" = "متصل منذ %@، عبر خادم وسيط";

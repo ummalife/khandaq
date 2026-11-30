@@ -17,6 +17,8 @@ final class AirMentionPickerView: UIView {
     private let rule = UIView()
     private var heightConstraint: Constraint?
     private(set) var candidates: [GroupMentionHelper.Candidate] = []
+    /// KHANDAQ (inbox #81): the photos of the members known as contacts the rows were made with (AirMemberPhotos).
+    private var photos: [String: UIImage] = [:]
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -51,17 +53,19 @@ final class AirMentionPickerView: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    /// Shows `candidates`, or hides the list when there are none.
-    func show(_ candidates: [GroupMentionHelper.Candidate]) {
+    /// Shows `candidates`, or hides the list when there are none; `photos` by the members' keys.
+    func show(_ candidates: [GroupMentionHelper.Candidate], photos: [String: UIImage] = [:]) {
         guard !candidates.isEmpty else {
             hide()
             return
         }
-        if candidates != self.candidates || isHidden {
+        if candidates != self.candidates || isHidden || !AirMemberPhotos.same(photos, self.photos) {
             self.candidates = candidates
+            self.photos = photos
             stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
             for candidate in candidates {
-                let row = AirMentionRow(candidate: candidate)
+                let key = candidate.member.publicKey
+                let row = AirMentionRow(candidate: candidate, photo: key.isEmpty ? nil : photos[key])
                 row.addTarget(self, action: #selector(rowPressed(_:)), for: .touchUpInside)
                 stack.addArrangedSubview(row)
             }
@@ -77,6 +81,7 @@ final class AirMentionPickerView: UIView {
         }
         isHidden = true
         candidates = []
+        photos = [:]
         stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
     }
 
@@ -124,7 +129,7 @@ final class AirMentionRow: UIControl {
     private let nameLabel = AirKit.label(.body, weight: 500, color: KQColor.ink, lines: 1)
     private let handleLabel = AirKit.label(.caption, color: KQColor.ink3, lines: 1)
 
-    init(candidate: GroupMentionHelper.Candidate) {
+    init(candidate: GroupMentionHelper.Candidate, photo: UIImage? = nil) {
         self.candidate = candidate
         super.init(frame: .zero)
         let member = candidate.member
@@ -135,7 +140,7 @@ final class AirMentionRow: UIControl {
         accessibilityValue = "@" + candidate.handle
         accessibilityHint = String(localized: "air_group_mention_hint")
 
-        tile.configure(style: .person(initials: AirInitials.from(member.name), tone: AirTone.index(for: member.toneKey)), photo: nil)
+        tile.configure(style: .person(initials: AirInitials.from(member.name), tone: AirTone.index(for: member.toneKey)), photo: photo)
         dot.backgroundColor = KQColor.live
         dot.layer.cornerRadius = (KQSize.dot + 2 * KQStroke.hairline) / 2
         dot.layer.borderWidth = 2 * KQStroke.hairline
@@ -236,7 +241,8 @@ extension ChatGroupController {
             mentionPicker.hide()
             return
         }
-        mentionPicker.show(GroupMentionHelper.candidates(from: groupMembers, handles: groupMentionHandles, query: typed.query))
+        mentionPicker.show(GroupMentionHelper.candidates(from: groupMembers, handles: groupMentionHandles, query: typed.query),
+                           photos: groupMemberPhotos.byMember)
     }
 
     /// "@handle " in place of the word being typed.

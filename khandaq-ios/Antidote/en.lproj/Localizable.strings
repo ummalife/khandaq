@@ -887,6 +887,7 @@
 "air_compose_bytes_over" = "%d bytes over the limit";
 "air_compose_hint_live_format" = "Goes right away: %@ is online";
 "air_compose_hint_saved" = "The note stays only on this device";
+"air_compose_hint_wait_direct_format" = "Waits in transit: the direct link with %@ is not up yet. It will go on its own";
 "air_compose_hint_wait_format" = "Waits in transit: %@ is offline. It will go on its own";
 "air_compose_parts_format" = "Goes as %d messages";
 "air_compose_placeholder" = "Message";
@@ -947,6 +948,7 @@
 "air_presence_away_minutes" = "offline for %d minutes";
 "air_presence_direct" = "online, direct link";
 "air_presence_direct_since_format" = "online since %@, direct link";
+"air_presence_in_group_format" = "online in «%@»";
 "air_presence_pending" = "waiting for a reply to the request";
 "air_presence_relay" = "online, via a relay";
 "air_presence_relay_since_format" = "online since %@, via a relay";

@@ -25,7 +25,7 @@ final class AirGroupBandView: UIView {
     private var spokenNames: [String] = []
     private var shownKeys = Set<String>()
     private var tilesHeight: Constraint!
-    private var shown: (reach: AirGroupReach, reachable: [AirGroupMember], showsReach: Bool)?
+    private var shown: (reach: AirGroupReach, reachable: [AirGroupMember], photos: [String: UIImage], showsReach: Bool)?
     private var tileCategory = UIContentSizeCategory.unspecified
 
     override init(frame: CGRect) {
@@ -92,8 +92,10 @@ final class AirGroupBandView: UIView {
 
     /// `reachable` is the people who get a message now; `showsReach` is false where you cannot write.
     /// With `animated`, the tile of someone who has just come online fades in (at once with Reduce Motion).
-    func configure(reach: AirGroupReach, reachable: [AirGroupMember], showsReach: Bool, animated: Bool = false) {
-        shown = (reach, reachable, showsReach)
+    /// KHANDAQ (inbox #81): `photos` are the photos of the members known as contacts, by key (AirMemberPhotos).
+    func configure(reach: AirGroupReach, reachable: [AirGroupMember], photos: [String: UIImage] = [:], showsReach: Bool,
+                   animated: Bool = false) {
+        shown = (reach, reachable, photos, showsReach)
         countsLabel.text = reach.headerText
         // The tiles grow with the words beside them at the accessibility sizes, so the initials fit.
         tileCategory = traitCollection.preferredContentSizeCategory
@@ -105,7 +107,8 @@ final class AirGroupBandView: UIView {
         let fadeIn = animated && !before.isEmpty && !UIAccessibilityIsReduceMotionEnabled()
         for member in reachable {
             let tile = AirTileView(side: side)
-            tile.configure(style: .person(initials: AirInitials.from(member.name), tone: AirTone.index(for: member.toneKey)), photo: nil)
+            tile.configure(style: .person(initials: AirInitials.from(member.name), tone: AirTone.index(for: member.toneKey)),
+                           photo: member.publicKey.isEmpty ? nil : photos[member.publicKey])
             tile.snp.makeConstraints {
                 $0.size.equalTo(side)
             }
@@ -131,7 +134,7 @@ final class AirGroupBandView: UIView {
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
         if let shown = shown, traitCollection.preferredContentSizeCategory != tileCategory {
-            configure(reach: shown.reach, reachable: shown.reachable, showsReach: shown.showsReach)
+            configure(reach: shown.reach, reachable: shown.reachable, photos: shown.photos, showsReach: shown.showsReach)
         }
     }
 
@@ -288,14 +291,17 @@ final class AirGroupMemberRow: UIControl {
     private(set) var member: AirGroupMember
     /// Whether a tap or a long press opens the actions on the member.
     let opens: Bool
+    /// KHANDAQ (inbox #81): the photo of the contact the member is known as, the tile shows it (AirMemberPhotos).
+    private(set) var photo: UIImage?
     private let tile = AirTileView(side: KQSize.tilePhone)
     private let dot = UIView()
     private let nameLabel = AirKit.label(.body, weight: 500, color: KQColor.ink, lines: 2)
     private let statusLabel = AirKit.label(.caption, color: KQColor.ink3, lines: 2)
 
-    init(member: AirGroupMember, status: String, opens: Bool) {
+    init(member: AirGroupMember, status: String, opens: Bool, photo: UIImage? = nil) {
         self.member = member
         self.opens = opens
+        self.photo = photo
         super.init(frame: .zero)
         isAccessibilityElement = true
         accessibilityTraits = opens ? UIAccessibilityTraitButton : UIAccessibilityTraitStaticText
@@ -306,7 +312,7 @@ final class AirGroupMemberRow: UIControl {
         dot.layer.cornerRadius = (KQSize.dot + 2 * KQStroke.hairline) / 2
         dot.layer.borderWidth = 2 * KQStroke.hairline
         statusLabel.font = KQFont.tabular(KQFont.font(.caption))
-        show(member, status: status, after: nil)
+        show(member, status: status, after: nil, photoBefore: nil)
 
         let texts = AirKit.column([nameLabel, statusLabel], spacing: KQSpace.x2)
         let row = UIStackView(arrangedSubviews: [tile, texts])
@@ -353,10 +359,12 @@ final class AirGroupMemberRow: UIControl {
 
     /// KHANDAQ (inbox #52, 29.11.2026): the member's new name, role or presence in the row they have; an update of the
     /// members changes what the rows say, not the rows.
-    func update(member: AirGroupMember, status: String) {
+    func update(member: AirGroupMember, status: String, photo: UIImage? = nil) {
         let previous = self.member
+        let photoBefore = self.photo
         self.member = member
-        show(member, status: status, after: previous)
+        self.photo = photo
+        show(member, status: status, after: previous, photoBefore: photoBefore)
     }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
@@ -365,12 +373,12 @@ final class AirGroupMemberRow: UIControl {
     }
 
     /// What the row says of `member`; of what it said of `previous`, only what changed is set again.
-    private func show(_ member: AirGroupMember, status: String, after previous: AirGroupMember?) {
-        if previous?.name != member.name || previous?.toneKey != member.toneKey {
+    private func show(_ member: AirGroupMember, status: String, after previous: AirGroupMember?, photoBefore: UIImage?) {
+        if previous?.name != member.name || previous?.toneKey != member.toneKey || photoBefore !== photo {
             tile.configure(style: member.isSelf
                                ? .me(initials: AirInitials.from(member.name))
                                : .person(initials: AirInitials.from(member.name), tone: AirTone.index(for: member.toneKey)),
-                           photo: nil)
+                           photo: photo)
         }
         if dot.isHidden == member.isOnline {
             dot.isHidden = !member.isOnline

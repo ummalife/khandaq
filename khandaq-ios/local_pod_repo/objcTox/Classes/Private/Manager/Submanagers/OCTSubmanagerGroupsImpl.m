@@ -2896,6 +2896,44 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     return known.length > 0 ? known : link.contactAddressHex;
 }
 
+- (NSDictionary<NSString *, NSString *> *)contactPublicKeysByMemberPublicKeyHexInChat:(OCTChat *)chat
+{
+    NSParameterAssert(chat);
+    NSString *chatIdHex = chat.isGroup ? [self groupContactChatIdHexForChat:chat] : nil;
+    if (chatIdHex == nil) {
+        return @{};
+    }
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    NSDictionary<NSString *, NSString *> *links = [[self groupContactStore] contactKeysByMemberInGroup:chatIdHex];
+    NSMutableDictionary<NSString *, NSString *> *contacts = [NSMutableDictionary dictionaryWithCapacity:links.count];
+    for (NSString *member in links) {
+        // A contact removed since is no contact, as for contactPublicKeyForMemberPublicKeyHex:inChat:.
+        if ([realmManager friendWithPublicKey:links[member]] != nil) {
+            contacts[member.uppercaseString] = links[member];
+        }
+    }
+    return contacts;
+}
+
+- (NSDictionary<NSString *, NSArray<NSString *> *> *)memberPublicKeysByChatIdHexForContactPublicKeyHex:(NSString *)contactPublicKeyHex
+{
+    NSParameterAssert(contactPublicKeyHex);
+    NSString *contactKey = contactPublicKeyHex.uppercaseString;
+    if (contactKey.length != 64 || [[self.dataSource managerGetRealmManager] friendWithPublicKey:contactKey] == nil) {
+        return @{};
+    }
+    NSDictionary<NSString *, NSArray<NSString *> *> *linked = [[self groupContactStore] membersByGroupForContact:contactKey];
+    NSMutableDictionary<NSString *, NSArray<NSString *> *> *members = [NSMutableDictionary dictionaryWithCapacity:linked.count];
+    for (NSString *chatIdHex in linked) {
+        NSMutableArray<NSString *> *keys = [NSMutableArray arrayWithCapacity:linked[chatIdHex].count];
+        for (NSString *member in linked[chatIdHex]) {
+            [keys addObject:member.uppercaseString];
+        }
+        members[chatIdHex.uppercaseString] = keys;
+    }
+    return members;
+}
+
 - (OCTGroupContactOfferResult)sendContactOfferToMemberWithPublicKeyHex:(NSString *)memberPublicKeyHex inChat:(OCTChat *)chat
 {
     NSParameterAssert(chat);

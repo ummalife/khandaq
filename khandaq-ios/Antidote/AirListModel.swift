@@ -618,14 +618,22 @@ enum AirListBuilder {
 
     /// Latest activity first; contacts without a conversation (no activity) last, by name.
     static func rowOrder(_ first: AirEntry, _ second: AirEntry) -> Bool {
-        if first.activity != second.activity {
-            return first.activity > second.activity
+        return rowOrder(activity: first.activity, title: first.title, id: first.id,
+                        before: second.activity, title: second.title, id: second.id)
+    }
+
+    /// KHANDAQ (inbox #81): the order of rowOrder for what has no entry of its own, as the group a conversation names
+    /// (AirContactInGroup): when it last moved, its title and its id.
+    static func rowOrder(activity: TimeInterval, title: String, id: String,
+                         before otherActivity: TimeInterval, title otherTitle: String, id otherId: String) -> Bool {
+        if activity != otherActivity {
+            return activity > otherActivity
         }
-        let byName = first.title.localizedCaseInsensitiveCompare(second.title)
+        let byName = title.localizedCaseInsensitiveCompare(otherTitle)
         if byName != .orderedSame {
             return byName == .orderedAscending
         }
-        return first.id < second.id
+        return id < otherId
     }
 
     private static func emptyState(sections: [AirSnapshot.Section],

@@ -104,6 +104,7 @@ class ChatsTabCoordinator: ActiveSessionNavigationCoordinator {
                 submanagerObjects: submanagerObjects,
                 submanagerFiles: submanagerFiles,
                 submanagerUser: submanagerUser,
+                submanagerGroups: submanagerGroups,
                 delegate: self)
 
         navigationController.popToRootViewController(animated: false)

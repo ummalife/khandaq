@@ -267,6 +267,8 @@ private extension UIView {
 /// the band and the dossier (initials in their tone), or the plain tile of an author nobody confirmed.
 struct AirAuthorTile {
     let style: AirTileView.Style
+    /// KHANDAQ (inbox #81): the photo of a member known as one of your contacts (AirMemberPhotos); nil for the initials.
+    var photo: UIImage? = nil
     /// Whether this entry shows the tile: the last entry of its run does, the others keep its column empty.
     let shows: Bool
     /// What a tap on the tile does; nil leaves it a picture.
@@ -311,7 +313,7 @@ final class AirAuthorTileView: UIView {
             return
         }
         style = model.style
-        tile.configure(style: model.style, photo: nil)
+        tile.configure(style: model.style, photo: model.photo)
         onTap = model.onTap
         isHidden = false
         isUserInteractionEnabled = model.onTap != nil

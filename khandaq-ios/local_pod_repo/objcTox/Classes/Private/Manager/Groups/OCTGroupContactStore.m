@@ -456,6 +456,51 @@ static NSObject *OCTGroupContactPendingOffersLock(void)
     return [[OCTGroupContactLink alloc] initWithContactPublicKeyHex:contact contactAddressHex:addressHolds ? address : nil];
 }
 
+- (NSDictionary<NSString *, NSString *> *)contactKeysByMemberInGroup:(NSString *)groupChatIdHex
+{
+    NSMutableDictionary<NSString *, NSString *> *contacts = [NSMutableDictionary dictionary];
+    if (groupChatIdHex.length != 64) {
+        return contacts;
+    }
+    NSString *prefix = [NSString stringWithFormat:@"%@%@|", kOCTGroupContactLinkPrefix, groupChatIdHex.lowercaseString];
+    NSDictionary<NSString *, NSString *> *rows = [self.realmManager ngcValuesWithKeyPrefix:prefix];
+    for (NSString *key in rows) {
+        NSString *member = [key substringFromIndex:prefix.length];
+        // As linkForMember:inGroup: reads a row.
+        NSString *contact = OCTGroupContactString([OCTGroupContactStore fieldsFromValue:rows[key]], @"c");
+        if (member.length == 64 && contact.length == 64) {
+            contacts[member] = contact.uppercaseString;
+        }
+    }
+    return contacts;
+}
+
+- (NSDictionary<NSString *, NSArray<NSString *> *> *)membersByGroupForContact:(NSString *)contactPublicKeyHex
+{
+    NSMutableDictionary<NSString *, NSMutableArray<NSString *> *> *members = [NSMutableDictionary dictionary];
+    if (contactPublicKeyHex.length != 64) {
+        return members;
+    }
+    NSDictionary<NSString *, NSString *> *rows = [self.realmManager ngcValuesWithKeyPrefix:kOCTGroupContactLinkPrefix];
+    for (NSString *key in rows) {
+        NSString *contact = OCTGroupContactString([OCTGroupContactStore fieldsFromValue:rows[key]], @"c");
+        if (contact.length != 64 || [contact caseInsensitiveCompare:contactPublicKeyHex] != NSOrderedSame) {
+            continue;
+        }
+        // kqgclink|<group>|<member>
+        NSArray<NSString *> *parts = [[key substringFromIndex:kOCTGroupContactLinkPrefix.length] componentsSeparatedByString:@"|"];
+        if (parts.count != 2 || parts[0].length != 64 || parts[1].length != 64) {
+            continue;
+        }
+        NSString *group = parts[0].lowercaseString;
+        if (members[group] == nil) {
+            members[group] = [NSMutableArray array];
+        }
+        [members[group] addObject:parts[1].lowercaseString];
+    }
+    return members;
+}
+
 - (void)saveMemberName:(NSString *)memberName forContact:(NSString *)contactPublicKeyHex
 {
     if (memberName.length == 0 || contactPublicKeyHex.length != 64) {

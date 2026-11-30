@@ -176,6 +176,63 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         return nil
     }
 
+    /// KHANDAQ (inbox #81): the members the group lists or keeps by key behind whom contactPublicKey finds a contact.
+    func contactPublicKeysByMemberPublicKeyHex(in chat: OCTChat) -> [String: String] {
+        guard realm != nil, !chat.isInvalidated else {
+            return [:]
+        }
+        var contacts: [String: String] = [:]
+        for key in memberKeys(of: chat) {
+            if let contact = contactPublicKey(forMemberPublicKeyHex: key, in: chat) {
+                contacts[key] = contact.uppercased()
+            }
+        }
+        return contacts
+    }
+
+    /// KHANDAQ (inbox #81): the members of the demo groups known as that contact, by the chat id of their group.
+    func memberPublicKeysByChatIdHex(forContactPublicKeyHex contactPublicKeyHex: String) -> [String: [String]] {
+        guard let realm = realm else {
+            return [:]
+        }
+        var members: [String: [String]] = [:]
+        let groups = OCTChat.objects(in: realm, with: NSPredicate(format: "isGroup == YES"))
+        for index in 0..<groups.count {
+            guard let chat = groups.object(at: index) as? OCTChat, !chat.isInvalidated,
+                  let chatIdHex = chat.groupChatIdHex, !chatIdHex.isEmpty else {
+                continue
+            }
+            let keys = contactPublicKeysByMemberPublicKeyHex(in: chat)
+                .filter { $0.value.caseInsensitiveCompare(contactPublicKeyHex) == .orderedSame }
+                .map { $0.key }
+            if !keys.isEmpty {
+                members[chatIdHex.uppercased()] = keys.sorted()
+            }
+        }
+        return members
+    }
+
+    /// The keys of the members a group lists and keeps by key, in upper case, each once.
+    private func memberKeys(of chat: OCTChat) -> [String] {
+        var keys: [String] = []
+        if let peers = peers(for: chat) {
+            for index in 0..<peers.count {
+                if let peer = peers.object(at: index) as? OCTGroupPeer, !peer.isInvalidated, let key = peer.peerPublicKeyHex, !key.isEmpty {
+                    keys.append(key.uppercased())
+                }
+            }
+        }
+        if let kept = knownMembers(for: chat) {
+            for index in 0..<kept.count {
+                if let member = kept.object(at: index) as? OCTGroupMember, !member.isInvalidated, !member.publicKeyHex.isEmpty {
+                    keys.append(member.publicKeyHex.uppercased())
+                }
+            }
+        }
+        var seen = Set<String>()
+        return keys.filter { seen.insert($0).inserted }
+    }
+
     func createPublicGroup(withName groupName: String!, peerName: String!, error: NSErrorPointer) -> OCTToxGroupNumber {
         return 0
     }

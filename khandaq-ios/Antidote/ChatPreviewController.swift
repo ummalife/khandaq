@@ -35,12 +35,14 @@ struct ChatPreviewEntry {
     /// only the last shows the tile (showsTile).
     let tile: AirTileView.Style?
     let showsTile: Bool
+    /// KHANDAQ (inbox #81): the photo the tile shows for a member known as one of your contacts; nil for the initials.
+    let tilePhoto: UIImage?
     /// KHANDAQ (inbox #28, 28.11): the message the entry answers, quoted over its words as the conversation quotes it.
     let reply: MessageReplyHelper.ReplyMeta?
     let media: Media?
 
     init(text: String, side: Side, author: String? = nil, authorColor: UIColor? = nil,
-         tile: AirTileView.Style? = nil, showsTile: Bool = false,
+         tile: AirTileView.Style? = nil, showsTile: Bool = false, tilePhoto: UIImage? = nil,
          reply: MessageReplyHelper.ReplyMeta? = nil, media: Media? = nil) {
         self.text = text
         self.side = side
@@ -48,6 +50,7 @@ struct ChatPreviewEntry {
         self.authorColor = authorColor
         self.tile = tile
         self.showsTile = showsTile
+        self.tilePhoto = tilePhoto
         self.reply = reply
         self.media = media
     }
@@ -188,10 +191,12 @@ extension ChatPreviewController {
     typealias ReplyMarker = (MessageReplyHelper.ReplyMeta?, OCTMessageAbstract) -> MessageReplyHelper.ReplyMeta?
 
     /// The entries of messages, in their order: in a group with what its conversation writes over another member's
-    /// entries and the tiles beside them, by the same names, tones and runs.
+    /// entries and the tiles beside them, by the same names, tones and runs. KHANDAQ (inbox #81): `memberPhotos` are the
+    /// photos of the members known as contacts, by key (AirMemberPhotos).
     static func entries(of messages: [OCTMessageAbstract],
                         in chat: OCTChat,
                         groups: OCTSubmanagerGroups,
+                        memberPhotos: [String: UIImage] = [:],
                         markReply: ReplyMarker = { reply, _ in reply }) -> [ChatPreviewEntry] {
         guard chat.isGroup else {
             return messages.map { message in
@@ -229,6 +234,7 @@ extension ChatPreviewController {
                                     authorColor: startsRun ? author.color : nil,
                                     tile: author.tile,
                                     showsTile: AirTranscript.endsRun(runs[index], before: next),
+                                    tilePhoto: memberPhotos[AirGroupTranscript.authorKey(of: message).uppercased()],
                                     reply: shown.reply,
                                     media: shown.media)
         }
@@ -509,7 +515,7 @@ private final class BubbleCell: UITableViewCell {
         authorLabel.isHidden = entry.author == nil
 
         if let style = entry.tile {
-            tileView.configure(style: style, photo: nil)
+            tileView.configure(style: style, photo: entry.tilePhoto)
             tileView.isHidden = !entry.showsTile
         }
         else {

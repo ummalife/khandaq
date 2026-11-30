@@ -243,7 +243,13 @@ enum ChatListContent {
 
         // A quote of a message deleted here says so, as in the conversation (inbox #10).
         let deletedReplyTargets = ChatDeletedReplyTargets(chat: chat, submanagerChats: submanagerChats)
-        let entries = ChatPreviewController.entries(of: recent, in: chat, groups: submanagerGroups) { reply, message in
+        // KHANDAQ (inbox #81): the tiles of the members known as contacts show their photos, as in the conversation.
+        let memberPhotos = AirMemberPhotos()
+        if chat.isGroup {
+            memberPhotos.reload(chat: chat, submanagerGroups: submanagerGroups, submanagerObjects: submanagerObjects)
+        }
+        let entries = ChatPreviewController.entries(of: recent, in: chat, groups: submanagerGroups,
+                                                    memberPhotos: memberPhotos.byMember) { reply, message in
             deletedReplyTargets.marked(reply, of: message, in: allMessages)
         }
 

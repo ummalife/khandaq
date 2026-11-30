@@ -56,6 +56,8 @@ class ChatPrivateController: PortraitChatController {
     fileprivate weak var submanagerObjects: OCTSubmanagerObjects!
     fileprivate weak var submanagerFiles: OCTSubmanagerFiles!
     fileprivate weak var submanagerUser: OCTSubmanagerUser!
+    /// KHANDAQ (inbox #81): the groups, for where the person is online while their own link is down.
+    fileprivate weak var submanagerGroups: OCTSubmanagerGroups?
 
     fileprivate let messages: Results<OCTMessageAbstract>
     /// KHANDAQ (inbox #10, 27.11): a reply to a message deleted here says so.
@@ -78,6 +80,9 @@ class ChatPrivateController: PortraitChatController {
 
     fileprivate let friend: OCTFriend?
     fileprivate var friendToken: RLMNotificationToken?
+    /// KHANDAQ (inbox #81): the group where the person is online while their own link is down (AirContactInGroup), read
+    /// when they, the groups or our own node change; nil when there is none.
+    fileprivate var onlineInGroupName: String?
 
     fileprivate let imageCache = NSCache<AnyObject, AnyObject>()
     fileprivate let mediaPixelSizeCache = NSCache<NSString, NSValue>()
@@ -206,7 +211,7 @@ class ChatPrivateController: PortraitChatController {
     fileprivate let showKeyboardOnAppear: Bool
     fileprivate var disableNextInputViewAnimation = false
 
-    init(theme: Theme, chat: OCTChat, submanagerChats: OCTSubmanagerChats, submanagerObjects: OCTSubmanagerObjects, submanagerFiles: OCTSubmanagerFiles, submanagerUser: OCTSubmanagerUser, delegate: ChatPrivateControllerDelegate, showKeyboardOnAppear: Bool = false) {
+    init(theme: Theme, chat: OCTChat, submanagerChats: OCTSubmanagerChats, submanagerObjects: OCTSubmanagerObjects, submanagerFiles: OCTSubmanagerFiles, submanagerUser: OCTSubmanagerUser, submanagerGroups: OCTSubmanagerGroups? = nil, delegate: ChatPrivateControllerDelegate, showKeyboardOnAppear: Bool = false) {
         self.theme = theme
         self.chat = chat
         self.friend = chat.friends.lastObject() as? OCTFriend
@@ -214,6 +219,7 @@ class ChatPrivateController: PortraitChatController {
         self.submanagerObjects = submanagerObjects
         self.submanagerFiles = submanagerFiles
         self.submanagerUser = submanagerUser
+        self.submanagerGroups = submanagerGroups
         self.delegate = delegate
         self.showKeyboardOnAppear = showKeyboardOnAppear
 
@@ -2507,6 +2513,7 @@ private extension ChatPrivateController {
 
         // KHANDAQ design (Figma): contact avatar in the chat header.
         updateTitleAvatar(for: friend)
+        refreshOnlineInGroup()
         updateTitlePresence(for: friend)
 
         let predicate = NSPredicate(format: "uniqueIdentifier == %@", friend.uniqueIdentifier)
@@ -2522,6 +2529,7 @@ private extension ChatPrivateController {
                     fallthrough
                 case .update:
                     self.updateTitleAvatar(for: friend)
+                    self.refreshOnlineInGroup()
                     self.updateTitlePresence(for: friend)
 
                     let isConnected = friend.isConnected
@@ -3486,7 +3494,16 @@ extension ChatPrivateController {
         })
         airObservers.append(center.addObserver(forName: AirSelfNetwork.didChange, object: nil, queue: .main) { [weak self] _ in
             // Our own node went off or came back (E4): the hint under the field says which.
+            self?.onlineInGroupMayHaveChanged()
             self?.refreshComposeState(animated: true)
+        })
+        // KHANDAQ (inbox #81): where the person is online while their own link is down follows the members of the groups
+        // and their links.
+        airObservers.append(center.addObserver(forName: .octGroupPeersUpdated, object: nil, queue: .main) { [weak self] _ in
+            self?.onlineInGroupMayHaveChanged()
+        })
+        airObservers.append(center.addObserver(forName: .octGroupConnectionStatusChange, object: nil, queue: .main) { [weak self] _ in
+            self?.onlineInGroupMayHaveChanged()
         })
         airObservers.append(center.addObserver(forName: AirNetworkNotice.didChange, object: nil, queue: .main) { [weak self] _ in
             self?.networkBand.follow(AirNetworkNotice.shared, animated: true)
@@ -3609,10 +3626,13 @@ extension ChatPrivateController {
         }
         let reach = currentReach(for: friend)
         let now = Date()
-        let presence = AirPresenceLine.text(reach: reach,
-                                            onlineSince: AirLocalStore.shared.onlineSince(publicKey: friend.publicKey),
-                                            isTyping: friend.isTyping,
-                                            time: timeFormatter.string(from:))
+        // KHANDAQ (inbox #81): offline here and online in a group of yours: the line says where, not since when offline.
+        let inGroup = AirContactInGroup.linkIsDown(friend) ? onlineInGroupName : nil
+        let presence = inGroup.map { AirPresenceLine.inGroupText(groupName: $0) }
+            ?? AirPresenceLine.text(reach: reach,
+                                    onlineSince: AirLocalStore.shared.onlineSince(publicKey: friend.publicKey),
+                                    isTyping: friend.isTyping,
+                                    time: timeFormatter.string(from:))
         titleView.spokenPresence = presence
 
         guard let band = presenceBand else {
@@ -3626,7 +3646,30 @@ extension ChatPrivateController {
                        nowOnline: reach.isLive,
                        stripHint: dayStripHint(hours: hours, strip: strip, now: now),
                        stripSpoken: strip.spokenText(locale: AppLanguage.locale, nowOnline: reach.isLive),
-                       speaksLink: !AirPresenceLine.namesLink(reach: reach, isTyping: friend.isTyping))
+                       speaksLink: inGroup != nil || !AirPresenceLine.namesLink(reach: reach, isTyping: friend.isTyping))
+    }
+
+    /// KHANDAQ (inbox #81): reads again where the person is online while their own link is down; true when that changed.
+    @discardableResult
+    fileprivate func refreshOnlineInGroup() -> Bool {
+        let name = friend.flatMap {
+            AirContactInGroup.groupName(for: $0, submanagerGroups: submanagerGroups, submanagerObjects: submanagerObjects)
+        }
+        guard name != onlineInGroupName else {
+            return false
+        }
+        onlineInGroupName = name
+        return true
+    }
+
+    /// A group's members or its link changed, or our own node did: the band and the line under the field say where the
+    /// person is online now.
+    fileprivate func onlineInGroupMayHaveChanged() {
+        guard refreshOnlineInGroup(), let friend = friend, !friend.isInvalidated else {
+            return
+        }
+        updatePresenceBand(for: friend)
+        refreshComposeState(animated: true)
     }
 
     /// Beside the strip: when the person is usually online, or the hours of the last day, or why it is empty.
@@ -4022,7 +4065,11 @@ extension ChatPrivateController {
             return
         }
         let hint: AirComposeHint
-        if let friend = friend, !friend.isInvalidated {
+        if let friend = friend, !friend.isInvalidated, AirContactInGroup.linkIsDown(friend), onlineInGroupName != nil {
+            // KHANDAQ (inbox #81): online in a group of yours, offline here: the message waits for the link of the two of you.
+            hint = AirComposeHint.waitsForDirectLink(name: personName(friend))
+        }
+        else if let friend = friend, !friend.isInvalidated {
             hint = AirComposeHint.make(isSaved: false,
                                        contactExists: true,
                                        name: personName(friend),

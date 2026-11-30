@@ -413,6 +413,22 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
 - (nullable NSString *)contactAddressForMemberPublicKeyHex:(nonnull NSString *)memberPublicKeyHex inChat:(nonnull OCTChat *)chat;
 
 /**
+ * KHANDAQ (inbox #81): every member of this group behind whom contactPublicKeyForMemberPublicKeyHex:inChat: finds a
+ * contact, in one read of the links: the member's key to the contact's, both 64 hex, upper case. Empty when there is
+ * none.
+ */
+- (nonnull NSDictionary<NSString *, NSString *> *)contactPublicKeysByMemberPublicKeyHexInChat:(nonnull OCTChat *)chat
+    NS_SWIFT_NAME(contactPublicKeysByMemberPublicKeyHex(in:));
+
+/**
+ * KHANDAQ (inbox #81): the members known as this contact, in one read of the links of every group: by the chat id of
+ * each group (64 hex, upper case), the keys there of the members the two of you exchanged IDs as (64 hex, upper case).
+ * Empty when there is none, and for a key that is not one of your contacts.
+ */
+- (nonnull NSDictionary<NSString *, NSArray<NSString *> *> *)memberPublicKeysByChatIdHexForContactPublicKeyHex:(nonnull NSString *)contactPublicKeyHex
+    NS_SWIFT_NAME(memberPublicKeysByChatIdHex(forContactPublicKeyHex:));
+
+/**
  * KHANDAQ (0.2.57): the folder of the files that come in the group with this chat id, files/group/<chat id in lower
  * case>, whether the group's chat is still here or not; nothing is created. Empty for an empty chat id.
  */

@@ -1415,6 +1415,7 @@ private extension ActiveSessionCoordinator {
                             submanagerObjects: toxManager.objects,
                             submanagerFiles: toxManager.files,
                             submanagerUser: toxManager.user,
+                            submanagerGroups: toxManager.groups,
                             delegate: self,
                             showKeyboardOnAppear: iPad.keyboardObserver.keyboardVisible)
                 }

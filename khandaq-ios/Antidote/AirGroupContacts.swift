@@ -65,6 +65,184 @@ enum AirGroupContactOffer {
     }
 }
 
+/// KHANDAQ (inbox #81): the photo of each member of a group known as one of your contacts, for the tiles of one screen:
+/// the contact's own photo, by the member's key in the group. A member you have not exchanged IDs with keeps the
+/// initials, and so does one whose contact was removed since. The screen reads the map again with its members, and when
+/// a contact changes their photo (watchContacts); each photo is decoded once, until its contact changes it.
+final class AirMemberPhotos {
+    /// The photos the tiles show, by the member's key in the group, upper case.
+    private(set) var byMember: [String: UIImage] = [:]
+    /// Each contact's photo as decoded, with the data it came from, by the contact's key in upper case.
+    private var decoded: [String: (data: Data, image: UIImage)] = [:]
+    private var contactsToken: RLMNotificationToken?
+
+    deinit {
+        contactsToken?.invalidate()
+    }
+
+    /// The photo of the member with that key in the group, nil for the initials.
+    func photo(forMember key: String) -> UIImage? {
+        return key.isEmpty ? nil : byMember[key.uppercased()]
+    }
+
+    /// Reads the members of the group known as contacts, and the photos of those contacts, again: true when a tile
+    /// shows another photo now.
+    @discardableResult
+    func reload(chat: OCTChat, submanagerGroups: OCTSubmanagerGroups?, submanagerObjects: OCTSubmanagerObjects?) -> Bool {
+        var photos: [String: UIImage] = [:]
+        var contactKeys = Set<String>()
+        if !chat.isInvalidated, let groups = submanagerGroups, let objects = submanagerObjects {
+            let links = groups.contactPublicKeysByMemberPublicKeyHex(in: chat)
+            contactKeys = Set(links.values.map { $0.uppercased() })
+            var images: [String: UIImage] = [:]
+            if !contactKeys.isEmpty {
+                // The contacts of all the links in one read.
+                let predicate = NSCompoundPredicate(orPredicateWithSubpredicates: contactKeys.sorted().map {
+                    NSPredicate(format: "publicKey ==[c] %@", $0)
+                })
+                let friends = objects.friends(predicate: predicate)
+                for index in 0..<friends.count {
+                    if let friend = friends.object(at: index), let image = photo(of: friend) {
+                        images[friend.publicKey.uppercased()] = image
+                    }
+                }
+            }
+            for (member, contact) in links {
+                if let image = images[contact.uppercased()] {
+                    photos[member.uppercased()] = image
+                }
+            }
+        }
+        // The photo of a contact no member is known as any more is let go.
+        decoded = decoded.filter { contactKeys.contains($0.key) }
+        let changed = !AirMemberPhotos.same(photos, byMember)
+        byMember = photos
+        return changed
+    }
+
+    /// The contact's own photo, decoded once while its data stays the same; nil when they have none.
+    func photo(of friend: OCTFriend) -> UIImage? {
+        guard !friend.isInvalidated else {
+            return nil
+        }
+        let key = friend.publicKey.uppercased()
+        guard let data = friend.avatarData, !data.isEmpty else {
+            decoded[key] = nil
+            return nil
+        }
+        if let known = decoded[key], known.data == data {
+            return known.image
+        }
+        guard let image = UIImage(data: data) else {
+            decoded[key] = nil
+            return nil
+        }
+        decoded[key] = (data, image)
+        return image
+    }
+
+    /// `onChange` runs once a contact changed their photo, or a contact came or went: the screen reads the map again.
+    /// Once per screen; the watch ends with the map.
+    func watchContacts(in submanagerObjects: OCTSubmanagerObjects?, onChange: @escaping () -> Void) {
+        guard contactsToken == nil, let contacts = submanagerObjects?.objects(for: .friend, predicate: nil) else {
+            return
+        }
+        contactsToken = contacts.addNotificationBlock({ _, change, _ in
+            // The first call only reports the contacts as the screen has read them. The answer waits for the next turn of
+            // the main loop: Realm may call this inside objcTox's next write, and the map reads through the queue of the
+            // realm manager (as AirGroupDossierController.observePrivacy).
+            guard change != nil else {
+                return
+            }
+            DispatchQueue.main.async(execute: onChange)
+        }, keyPaths: ["avatarData"])
+    }
+
+    /// Whether two maps show the same: the same members, each with the very same photo.
+    static func same(_ first: [String: UIImage], _ second: [String: UIImage]) -> Bool {
+        return first.count == second.count && first.allSatisfy { second[$0.key] === $0.value }
+    }
+}
+
+/// KHANDAQ (inbox #81): a contact whose own link with you is down may be online in a group of yours all the same, as the
+/// member you exchanged IDs with there. That is the group's link, not the link of the two of you, and a message to them
+/// waits for theirs: the conversation says where they are, and why the message waits.
+enum AirContactInGroup {
+    /// Whether the contact's own link is down: only then does a group say where they are.
+    static func linkIsDown(_ friend: OCTFriend) -> Bool {
+        return friend.connectionStatus == .none
+    }
+
+    /// The name, as the chat list shows it, of the group where the contact is online while their own link is down
+    /// (group(for:)); nil otherwise.
+    static func groupName(for friend: OCTFriend,
+                          submanagerGroups: OCTSubmanagerGroups?,
+                          submanagerObjects: OCTSubmanagerObjects?) -> String? {
+        return group(for: friend, submanagerGroups: submanagerGroups, submanagerObjects: submanagerObjects)
+            .map { AirGroupContactOffer.groupTitle(of: $0) }
+    }
+
+    /// The first group in the order of the chat list, connected now, where a member known as the contact is online,
+    /// while the contact's own link is down; nil when their link is up or no such group is.
+    static func group(for friend: OCTFriend,
+                      submanagerGroups: OCTSubmanagerGroups?,
+                      submanagerObjects: OCTSubmanagerObjects?) -> OCTChat? {
+        guard !friend.isInvalidated, linkIsDown(friend), let groups = submanagerGroups, let objects = submanagerObjects else {
+            return nil
+        }
+        let linked = groups.memberPublicKeysByChatIdHex(forContactPublicKeyHex: friend.publicKey)
+        guard !linked.isEmpty, let chats = objects.objects(for: .chat, predicate: NSPredicate(format: "isGroup == YES")) else {
+            return nil
+        }
+        var found: [OCTChat] = []
+        for index in 0..<chats.count {
+            guard let chat = chats.object(at: index) as? OCTChat, !chat.isInvalidated else {
+                continue
+            }
+            let chatIdHex = ((try? groups.chatIdHex(for: chat)) ?? chat.groupChatIdHex ?? "").uppercased()
+            guard let members = linked[chatIdHex], groups.isGroupConnected(for: chat),
+                  members.contains(where: { isOnline(memberKey: $0, in: chat, submanagerGroups: groups) }) else {
+                continue
+            }
+            found.append(chat)
+        }
+        return found.min { precedes($0, $1, submanagerGroups: groups) }
+    }
+
+    /// Whether the member with that key is online in the group now, as its members say (AirGroupMembers.load).
+    private static func isOnline(memberKey: String, in chat: OCTChat, submanagerGroups: OCTSubmanagerGroups) -> Bool {
+        guard let peer = AirGroupMembers.peer(key: memberKey, peerId: 0, in: chat, submanagerGroups: submanagerGroups) else {
+            return false
+        }
+        return submanagerGroups.isGroupPeerOnline(withId: UInt32(bitPattern: peer.peerId), in: chat)
+    }
+
+    /// The order of the chat list for two groups (AirListBuilder, groupEntry): Khandaq Community pinned above the rest, a
+    /// group with members online above one without, then rowOrder.
+    static func precedes(_ first: OCTChat, _ second: OCTChat, submanagerGroups: OCTSubmanagerGroups) -> Bool {
+        let firstSection = section(of: first, submanagerGroups: submanagerGroups)
+        let secondSection = section(of: second, submanagerGroups: submanagerGroups)
+        if firstSection != secondSection {
+            return firstSection < secondSection
+        }
+        return AirListBuilder.rowOrder(activity: first.lastActivityDateInterval,
+                                       title: ChatListContent.groupTitle(for: first),
+                                       id: first.uniqueIdentifier,
+                                       before: second.lastActivityDateInterval,
+                                       title: ChatListContent.groupTitle(for: second),
+                                       id: second.uniqueIdentifier)
+    }
+
+    /// The place of the group's section in the list: pinned, live, away.
+    private static func section(of chat: OCTChat, submanagerGroups: OCTSubmanagerGroups) -> Int {
+        if KhandaqCommunity.isCommunity(chat) {
+            return 0
+        }
+        let online = submanagerGroups.isGroupConnected(for: chat) ? Int(submanagerGroups.onlineGroupPeerCount(for: chat)) : 0
+        return AirReach.group(online: max(0, online)).isLive ? 1 : 2
+    }
+}
+
 /// A member of one of our groups whose key in that group is the 64 characters on the New contact line.
 struct AirGroupMemberMatch: Equatable {
     let memberKey: String

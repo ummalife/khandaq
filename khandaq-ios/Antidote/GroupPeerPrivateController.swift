@@ -45,6 +45,8 @@ class GroupPeerPrivateController: PortraitChatController {
     /// keeps room for the messages.
     fileprivate let intro = AirGroupPrivateIntroView()
     fileprivate var observers: [NSObjectProtocol] = []
+    /// KHANDAQ (inbox #81): the photo of the contact the member is known as, decoded once, for the header.
+    fileprivate let contactPhotos = AirMemberPhotos()
     /// KHANDAQ (26.11.2026): whether the field takes the caret once the screen is up, as when Reply on a private entry
     /// of the group's feed opens it to answer that entry.
     var focusesFieldOnAppear = false
@@ -207,6 +209,14 @@ class GroupPeerPrivateController: PortraitChatController {
         observers.append(center.addObserver(forName: AirNetworkNotice.didChange, object: nil, queue: .main) { [weak self] _ in
             self?.networkBand.follow(AirNetworkNotice.shared, animated: true)
         })
+        // KHANDAQ (inbox #81): the contact the member is known as changed their photo, or came or went: the header follows.
+        contactPhotos.watchContacts(in: submanagerObjects) { [weak self] in
+            // Not on a screen that outlived its profile: it holds the submanagers weakly.
+            guard let self = self, self.submanagerGroups != nil, self.submanagerObjects != nil else {
+                return
+            }
+            self.refreshMember(animated: false)
+        }
         observers.append(center.addObserver(forName: .UIContentSizeCategoryDidChange, object: nil, queue: .main) { [weak self] _ in
             // The time column and the fonts of the entries follow the text size.
             self?.rowHeights.removeAll()
@@ -365,9 +375,13 @@ private extension GroupPeerPrivateController {
         let name = member?.name ?? (title ?? "")
         title = name
         let toneKey = member?.toneKey ?? (peerKey.isEmpty ? name : peerKey)
+        // KHANDAQ (26.11.2026, DESIGN-group-contacts-private-mentions.md): the contact behind the member, once the two of
+        // you exchanged IDs. KHANDAQ (inbox #81): the header shows their photo then.
+        let contact = AirGroupContactOffer.contact(ofMemberKey: peerKey, in: chat, submanagerGroups: submanagerGroups,
+                                                   submanagerObjects: submanagerObjects)
         titleView.configure(name: name,
                             style: .person(initials: AirInitials.from(name), tone: AirTone.index(for: toneKey)),
-                            photo: nil)
+                            photo: contact.flatMap { contactPhotos.photo(of: $0) })
 
         let groupName = ChatListContent.groupTitle(for: chat)
         let presence = member.map { AirGroupRoster.statusLine(for: $0, now: Date().timeIntervalSince1970) }
@@ -375,8 +389,7 @@ private extension GroupPeerPrivateController {
         band.configure(online: isMemberOnline, presence: presence)
         // KHANDAQ (26.11.2026, DESIGN-group-contacts-private-mentions.md): a member who is not a contact shows their key
         // in this group here, with what it is not, and Add to contacts.
-        let isContact = AirGroupContactOffer.contact(ofMemberKey: peerKey, in: chat, submanagerGroups: submanagerGroups,
-                                                     submanagerObjects: submanagerObjects) != nil
+        let isContact = contact != nil
         intro.configure(String(localized: "air_group_private_note_format",
                                groupName.isEmpty ? String(localized: "group_chat_default_title") : groupName,
                                AirTranscript.shortName(name)),

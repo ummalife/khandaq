@@ -101,6 +101,10 @@ extension ChatGroupController {
         groupAirObservers.append(center.addObserver(forName: AirNetworkNotice.didChange, object: nil, queue: .main) { [weak self] _ in
             self?.networkBand.follow(AirNetworkNotice.shared, animated: true)
         })
+        // KHANDAQ (inbox #81): a contact changed their photo, or came or went: the tiles of the members known as them follow.
+        groupMemberPhotos.watchContacts(in: submanagerObjects) { [weak self] in
+            self?.refreshGroupAir(animated: false)
+        }
         installGroupTitleItem()
         networkBand.follow(AirNetworkNotice.shared, animated: false)
         refreshGroupAir(animated: false)
@@ -114,6 +118,8 @@ extension ChatGroupController {
             return
         }
         let members = AirGroupMembers.load(chat: chat, submanagerGroups: submanagerGroups)
+        // KHANDAQ (inbox #81): the members known as contacts are read with the members, and their tiles show the photo.
+        let photosChanged = groupMemberPhotos.reload(chat: chat, submanagerGroups: submanagerGroups, submanagerObjects: submanagerObjects)
         let mentionsBefore = (AirGroupMembers.selfKey(in: groupMembers), selfGroupName)
         let authorsBefore = AirGroupTranscript.authorFacts(of: groupMembers)
         groupMembers = members
@@ -140,6 +146,7 @@ extension ChatGroupController {
 
         groupBand.configure(reach: reach,
                             reachable: connected ? AirGroupRoster.reachableNow(members) : [],
+                            photos: groupMemberPhotos.byMember,
                             showsReach: right == .write,
                             animated: animated)
 
@@ -162,7 +169,7 @@ extension ChatGroupController {
         // again when who the founders and moderators are changes, the members a group gets once it connects among
         // them.
         if mentionsBefore.0 != AirGroupMembers.selfKey(in: members) || mentionsBefore.1 != selfGroupName
-            || authorsBefore != AirGroupTranscript.authorFacts(of: members) {
+            || authorsBefore != AirGroupTranscript.authorFacts(of: members) || photosChanged {
             tableView?.reloadVisibleRowsKeepingSelection()
         }
     }
@@ -283,6 +290,7 @@ extension ChatGroupController {
         // KHANDAQ (tester 21.11, 8255): the tile of another member's entry, and whether it stands for an author
         // nobody confirmed; none for yours.
         var tile: AirTileView.Style?
+        var photo: UIImage?
         var unconfirmed = false
         if message.isOutgoing() {
             label = String(localized: "air_you")
@@ -327,6 +335,8 @@ extension ChatGroupController {
             }
             else {
                 tile = .person(initials: AirInitials.from(name), tone: AirTone.index(for: groupToneKey(for: message, name: name)))
+                // KHANDAQ (inbox #81): the member's photo, as their contact's, once the two of you exchanged IDs.
+                photo = groupMemberPhotos.photo(forMember: key)
             }
         }
 
@@ -361,6 +371,7 @@ extension ChatGroupController {
                 onTap = nil
             }
             entry.authorTile = AirAuthorTile(style: style,
+                                             photo: photo,
                                              shows: AirTranscript.endsRun(current, before: next, nextUnderBand: nextUnderBand),
                                              onTap: onTap)
         }

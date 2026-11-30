@@ -160,6 +160,12 @@ FOUNDATION_EXPORT NSString *OCTGroupContactLocalizedString(NSString *key, NSStri
 
 - (void)saveLink:(OCTGroupContactLink *)link forMember:(NSString *)memberPublicKeyHex inGroup:(NSString *)groupChatIdHex;
 - (nullable OCTGroupContactLink *)linkForMember:(NSString *)memberPublicKeyHex inGroup:(NSString *)groupChatIdHex;
+/// KHANDAQ (inbox #81): the contact behind each member of that group known as one, in one read of its links: the
+/// member's key (64 hex, lower case) to the contact's (64 hex, upper case), whether that contact is still yours or not.
+- (NSDictionary<NSString *, NSString *> *)contactKeysByMemberInGroup:(NSString *)groupChatIdHex;
+/// KHANDAQ (inbox #81): the members known as that contact, in one read of the links of every group: the group's chat
+/// id to the keys of those members there, all 64 hex, lower case.
+- (NSDictionary<NSString *, NSArray<NSString *> *> *)membersByGroupForContact:(NSString *)contactPublicKeyHex;
 
 /// The name a contact had in the group they were added from.
 - (void)saveMemberName:(NSString *)memberName forContact:(NSString *)contactPublicKeyHex;

@@ -15,6 +15,9 @@ loss applied to the A/V packets), the shared toxav of the desktop and Android cl
   picture stayed broken until the sender's own keyframe. The receiver now asks for a keyframe while a frame is
   damaged (at most once a second), and a damaged H264 frame and those after it are not decoded until a whole
   IDR, 1.5 s at most; VP8 is decoded as before.
+- C4, H264 decode latency (desktop alone): the default H264 decoder config, which the desktop builds, decoded with
+  frame threads, 3 frames (120 ms) behind on every frame of a call. Android builds HW_CODEC_CONFIG_TRIFA, which
+  had them off already, so C4 has no Android script.
 
 Both clients build this toxav:
 - desktop: khandaq-desktop/buildscripts/toxcore/toxav and the amalgamation that includes toxav;
@@ -173,6 +176,25 @@ CHANGES = (
             Mutant("the Android script takes the intra refresh recovery point for an IDR",
                    f"{ANDROID_PATCHES}/apply_khandaq_toxav_keyframe_wait.py",
                    "return nal_type == 5;", "return true;", "desktop:"),
+        ),
+    ),
+    Change(
+        name="C4, H264 decode latency (desktop)",
+        stamp="av-h264-no-frame-threads",
+        script=None,
+        after=None,
+        essentials=(
+            ("the default H264 decoder config, which the desktop builds, has no frame threads",
+             " * still decode in parallel. Android (HW_CODEC_CONFIG_TRIFA) had frame threads off already. */\n"
+             "#define H264_DECODER_THREAD_FRAME_ACTIVE 0\n"),
+        ),
+        mutants=(
+            Mutant("the desktop decodes H264 with frame threads again", f"{DESKTOP_DIR}/codecs/h264/codec.c",
+                   "already. */\n#define H264_DECODER_THREAD_FRAME_ACTIVE 0\n",
+                   "already. */\n#define H264_DECODER_THREAD_FRAME_ACTIVE 1\n", "desktop:"),
+            Mutant("the amalgamation decodes H264 with frame threads again", AMALGAMATION,
+                   "already. */\n#define H264_DECODER_THREAD_FRAME_ACTIVE 0\n",
+                   "already. */\n#define H264_DECODER_THREAD_FRAME_ACTIVE 1\n", "desktop amalgamation:"),
         ),
     ),
 )

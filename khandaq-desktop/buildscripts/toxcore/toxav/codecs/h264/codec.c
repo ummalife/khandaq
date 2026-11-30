@@ -91,7 +91,11 @@ extern "C" {
 // #define RAPI_HWACCEL_DEC 1
 /* !!multithreaded H264 decoding adds about 80ms of delay!! (0 .. disable, 1 .. disable also?) */
 #define H264_DECODER_THREADS 4
-#define H264_DECODER_THREAD_FRAME_ACTIVE 1
+/* KHANDAQ (C4, H264 decode latency): no frame threads. With frame threading ffmpeg holds back a frame per
+ * extra thread before it gives one out, 3 frames or 120 ms at 25 fps on every frame of a call (video 283 ms
+ * behind on the loopback bench, 163 ms without). x264 sends 4 slices a frame, so the slice threads above
+ * still decode in parallel. Android (HW_CODEC_CONFIG_TRIFA) had frame threads off already. */
+#define H264_DECODER_THREAD_FRAME_ACTIVE 0
 /* multithreaded encoding seems to add less delay (0 .. disable) */
 #define X264_ENCODER_THREADS 4
 #define X264_ENCODER_SLICES 4

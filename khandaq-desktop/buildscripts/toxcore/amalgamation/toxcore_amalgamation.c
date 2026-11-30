@@ -4036,6 +4036,9 @@ typedef struct GC_Message_Array_Entry {
     uint8_t *data;
     uint16_t data_length;
     uint8_t  packet_type;
+    /* KHANDAQ (gc held broadcasts, custom packets): the first fragment of a packet we send in fragments, which starts
+     * with the type of the packet (gcc_send_lossless_packet_fragments()). */
+    bool     first_fragment;
     uint64_t message_id;
     uint64_t time_added;
     uint64_t last_send_try;
@@ -4045,12 +4048,25 @@ typedef struct GC_Message_Array_Entry {
 typedef struct GC_Held_Broadcast {
     uint8_t *data;
     uint16_t length;
+    /* KHANDAQ (gc held broadcasts, custom packets): the type a packet kept to be sent again goes as: a broadcast, a
+     * custom packet or a custom private packet (unsent_broadcasts). */
+    uint8_t packet_type;
 } GC_Held_Broadcast;
 
-/* KHANDAQ (gc held broadcasts): the most broadcasts kept for a peer each way, and the most bytes one may hold. The
- * largest broadcast we send is a message: 1 + 1 + MAX_GC_MESSAGE_RAW_SIZE bytes. */
+/* KHANDAQ (gc held broadcasts): the most broadcasts kept from a peer we have not confirmed yet, and the most bytes one
+ * may hold. The largest broadcast we send is a message: 1 + 1 + MAX_GC_MESSAGE_RAW_SIZE bytes. */
 #define GC_MAX_HELD_BROADCASTS 32
 #define GC_MAX_HELD_BROADCAST_SIZE 2048
+
+/* KHANDAQ (gc held broadcasts, custom packets): what a new handshake left unacknowledged is kept for as many slots as
+ * it takes in the send array of the new connection (a packet takes one, or one for each fragment and one that ends
+ * them: 36 for a custom packet of MAX_GC_CUSTOM_PACKET_SIZE bytes), up to what that array holds less
+ * GC_UNSENT_RESERVED_SLOTS. Those are left for what the new connection sends besides: the invite request and our peer
+ * info, a sync response with an announce for each peer and the group state, and what the client sends meanwhile.
+ * Kept packets move out of the old send array (one sent in fragments is made whole and its fragments are freed), so
+ * they take no more memory than they did there. */
+#define GC_UNSENT_RESERVED_SLOTS 512
+#define GC_MAX_UNSENT_SLOTS (GCC_BUFFER_SIZE - 1 - GC_UNSENT_RESERVED_SLOTS)
 
 typedef struct GC_Connection {
     uint64_t send_message_id;   /* message_id of the next message we send to peer */
@@ -4069,7 +4085,8 @@ typedef struct GC_Connection {
     uint16_t    held_broadcasts_count;
 
     /* KHANDAQ (gc held broadcasts): messages we sent the peer that a new handshake left unacknowledged, oldest
-     * first; sent again after our peer info on the new connection. */
+     * first; sent again after our peer info on the new connection. KHANDAQ (gc held broadcasts, custom packets): and
+     * the custom packets that go again (unsent_packet_goes_again()), in the order we sent them all. */
     GC_Held_Broadcast *unsent_broadcasts;
     uint16_t    unsent_broadcasts_count;
 
@@ -31562,9 +31579,42 @@ void gc_get_chat_id(const GC_Chat *chat, uint8_t *dest)
     }
 }
 
+/** @brief KHANDAQ (gc held broadcasts, custom packets): the slots of a send array that a lossless packet of `length`
+ * bytes takes: one, or as gcc_send_lossless_packet_fragments() splits a longer one, a first fragment with the packet
+ * type and MAX_GC_PACKET_CHUNK_SIZE - 1 bytes, fragments of up to MAX_GC_PACKET_CHUNK_SIZE bytes with the rest, and
+ * an empty one that ends them.
+ */
+static uint16_t lossless_packet_slots(uint16_t length)
+{
+    if (length <= MAX_GC_PACKET_CHUNK_SIZE) {
+        return 1;
+    }
+
+    const uint32_t rest = length - (MAX_GC_PACKET_CHUNK_SIZE - 1);
+    return (uint16_t)(2 + (rest + MAX_GC_PACKET_CHUNK_SIZE - 1) / MAX_GC_PACKET_CHUNK_SIZE);
+}
+
+/** @brief KHANDAQ (gc held broadcasts, custom packets): the slots of the send array of `gconn` that take a packet
+ * now. It holds from the oldest packet the peer has not acknowledged to the next one we send, GCC_BUFFER_SIZE - 1 at
+ * most (add_to_send_array()).
+ */
+non_null()
+static uint16_t free_send_array_slots(const GC_Connection *gconn)
+{
+    const GC_Message_Array_Entry *oldest = &gconn->send_array[gconn->send_array_start];
+    const uint64_t used = oldest->time_added == 0 ? 0 : gconn->send_message_id - oldest->message_id;
+
+    return used >= GCC_BUFFER_SIZE - 1 ? 0 : (uint16_t)(GCC_BUFFER_SIZE - 1 - used);
+}
+
 /** @brief KHANDAQ (gc held broadcasts): sends the peer of `gconn` again the messages a new handshake left
  * unacknowledged (keep_unsent_broadcasts()), right after our peer info. The peer takes packets in order, so it has
  * confirmed us when it comes to them, as a peer without hold_gc_broadcast() needs.
+ *
+ * KHANDAQ (gc held broadcasts, custom packets): and the custom packets, each as the type it went as, all in the order
+ * we sent them. A packet goes only while the send array has room for all of it, so that one sent in fragments does
+ * not stop halfway; once one does not go, the rest do not either, so that the peer never gets a packet without the
+ * ones we sent before it (an edit without its message, a file chunk without the one before).
  */
 non_null()
 static void send_unsent_broadcasts(const GC_Chat *chat, GC_Connection *gconn)
@@ -31578,15 +31628,23 @@ static void send_unsent_broadcasts(const GC_Chat *chat, GC_Connection *gconn)
     gconn->unsent_broadcasts = nullptr;
     gconn->unsent_broadcasts_count = 0;
 
+    uint16_t sent = 0;
+
     for (uint16_t i = 0; i < count; ++i) {
-        if (!send_lossless_group_packet(chat, gconn, unsent[i].data, unsent[i].length, GP_BROADCAST)) {
-            LOGGER_WARNING(chat->log, "Failed to send a broadcast again after a new handshake");
+        if (sent == i && lossless_packet_slots(unsent[i].length) <= free_send_array_slots(gconn)
+                && send_lossless_group_packet(chat, gconn, unsent[i].data, unsent[i].length, unsent[i].packet_type)) {
+            ++sent;
         }
 
         free(unsent[i].data);
     }
 
-    LOGGER_DEBUG(chat->log, "Sent %u broadcasts again after a new handshake", count);
+    if (sent < count) {
+        LOGGER_WARNING(chat->log, "Sent %u of %u packets again after a new handshake", sent, count);
+    } else {
+        LOGGER_DEBUG(chat->log, "Sent %u packets again after a new handshake", count);
+    }
+
     free(unsent);
 }
 
@@ -34159,7 +34217,11 @@ non_null(1, 2, 3, 4) nullable(6)
 static int handle_gc_private_message(const GC_Session *c, const GC_Chat *chat, const GC_Peer *peer, const uint8_t *data,
                                      uint16_t length, void *userdata)
 {
-    if (data == nullptr || length > MAX_GC_MESSAGE_SIZE || length <= 1) {
+    // KHANDAQ (gc held broadcasts, private message length): the message type, then up to MAX_GC_MESSAGE_SIZE bytes of
+    // message, as gc_send_private_message() sends it. A message of MAX_GC_MESSAGE_SIZE bytes was refused here, and so
+    // never acknowledged: its sender sent it again until it dropped us as stuck (GC_CONFIRMED_PEER_TIMEOUT), with all
+    // it had sent us since.
+    if (data == nullptr || length > 1 + MAX_GC_MESSAGE_SIZE || length <= 1) {
         return -1;
     }
 
@@ -34959,6 +35021,129 @@ static bool handshake_request_is_current(const GC_Connection *gconn, const uint8
     return current;
 }
 
+/** @brief KHANDAQ (gc held broadcasts, custom packets): returns true if a lossless packet of type `packet_type` whose
+ * data of `length` bytes starts with `data` goes again after a new handshake (keep_unsent_broadcasts()).
+ *
+ * The peer may have had a packet whose ack did not reach us, and then gets it twice: toxcore gives a custom packet no
+ * id the peer could tell a copy by. So a custom packet goes again only if it is one of the Khandaq clients (it starts
+ * with their header: 6 bytes of magic, a version and a packet id) of a type listed here, whose receivers on Android,
+ * iOS and the desktop take a copy as they took the first. A copy of another type harms: a reaction set back, a
+ * declined contact offer that comes back, an old text of the group history shown again after an edit, a file shown
+ * twice, an old frame of live video. A packet of another client or without the header does not go again, nor does a
+ * new type: it is listed only once its receivers on all three clients take a copy so.
+ */
+nullable(2)
+static bool unsent_packet_goes_again(uint8_t packet_type, const uint8_t *data, uint32_t length)
+{
+    if (data == nullptr || length == 0) {
+        return false;
+    }
+
+    switch (packet_type) {
+        case GP_BROADCAST: {
+            // KHANDAQ (gc held broadcasts, custom packets): a private message of MAX_GC_MESSAGE_SIZE bytes does not go
+            // again. A peer whose handle_gc_private_message() counts the message type in that limit refuses it, and
+            // takes nothing more from us until we drop it as stuck, 58 s later: sent again, it would cost the peer all
+            // we send it in that time. It is lost around a new handshake, as before.
+            if (length == 2 + MAX_GC_MESSAGE_SIZE && data[0] == GM_PRIVATE_MESSAGE) {
+                return false;
+            }
+
+            // A broadcast starts with its type (make_gc_broadcast_header()).
+            return data[0] == GM_PLAIN_MESSAGE || data[0] == GM_ACTION_MESSAGE || data[0] == GM_PRIVATE_MESSAGE;
+        }
+
+        case GP_CUSTOM_PACKET:
+        case GP_CUSTOM_PRIVATE_PACKET: {
+            break;
+        }
+
+        default: {
+            return false;
+        }
+    }
+
+    static const uint8_t khandaq_magic[6] = {0x66, 0x77, 0x88, 0x11, 0x34, 0x35};
+
+    if (length < sizeof(khandaq_magic) + 2 || memcmp(data, khandaq_magic, sizeof(khandaq_magic)) != 0) {
+        return false;
+    }
+
+    // The version, then the packet id: 0x0113 is packet 0x13 of version 1.
+    switch ((data[sizeof(khandaq_magic)] << 8) | data[sizeof(khandaq_magic) + 1]) {
+        case 0x0101:  // history request: a requester is served at most once in 20 s, and not what it holds
+        case 0x0104:  // delivery receipt: a copy changes nothing that shows
+        case 0x0113:  // file chunk: a copy writes the same bytes at the same place
+        case 0x0114:  // chunk request: the chunks go again, at most once in 4 s
+        case 0x0141:  // edit: the newest edit stays, by the time it was made
+        case 0x0142:  // delete: a deleted message stays deleted
+        case 0x0145:  // file reply: the first reply header stays
+        case 0x0162:  // contact accept: the offer it answers is taken once
+        case 0x0250: {  // history key announce: the newest key stays
+            return true;
+        }
+
+        default: {
+            return false;
+        }
+    }
+}
+
+/** @brief KHANDAQ (gc held broadcasts, custom packets): the index in the send array of `gconn` of the empty fragment
+ * that ends the packet whose first fragment is at `first`, when every fragment of the packet is still there; the
+ * packet without its type takes `*length` bytes. Returns `first` when one is gone (the peer acknowledged it).
+ */
+non_null()
+static uint16_t unsent_fragments_end(const GC_Connection *gconn, uint16_t first, uint16_t end, uint32_t *length)
+{
+    *length = gconn->send_array[first].data_length - 1;
+
+    for (uint16_t i = (first + 1) % GCC_BUFFER_SIZE; i != end; i = (i + 1) % GCC_BUFFER_SIZE) {
+        const GC_Message_Array_Entry *entry = &gconn->send_array[i];
+
+        if (entry->time_added == 0 || entry->packet_type != GP_FRAGMENT || entry->first_fragment) {
+            return first;
+        }
+
+        if (entry->data_length == 0) {
+            return *length <= MAX_GC_PACKET_SIZE ? i : first;
+        }
+
+        *length += entry->data_length;
+    }
+
+    return first;
+}
+
+/** @brief KHANDAQ (gc held broadcasts, custom packets): the packet of `length` bytes, without its type, that the
+ * fragments from `first` up to the empty one at `last` in the send array of `gconn` carry, made whole in new memory.
+ * Their data is freed. Returns null if memory ran out.
+ */
+non_null()
+static uint8_t *join_unsent_fragments(GC_Connection *gconn, uint16_t first, uint16_t last, uint32_t length)
+{
+    uint8_t *packet = (uint8_t *)malloc(length);
+
+    if (packet == nullptr) {
+        return nullptr;
+    }
+
+    uint32_t joined = 0;
+
+    for (uint16_t i = first; i != last; i = (i + 1) % GCC_BUFFER_SIZE) {
+        GC_Message_Array_Entry *entry = &gconn->send_array[i];
+        const uint16_t type_size = i == first ? 1 : 0;
+
+        memcpy(packet + joined, entry->data + type_size, entry->data_length - type_size);
+        joined += entry->data_length - type_size;
+
+        free(entry->data);
+        entry->data = nullptr;
+    }
+
+    return packet;
+}
+
 /** @brief KHANDAQ (gc held broadcasts): keeps the messages the peer of `gconn` has not acknowledged, oldest first,
  * before a new handshake drops the send array (clear_message_arrays()).
  *
@@ -34966,47 +35151,150 @@ static bool handshake_request_is_current(const GC_Connection *gconn, const uint8
  * the array: the client had it as sent, and the peer never got it. Kept, it goes again after our peer info on the new
  * connection (send_unsent_broadcasts()). Only messages are kept (plain, action and private), which nothing else
  * carries. A status or a nick is in our peer info and a role in the lists the peers sync, so an old one sent again
- * after our peer info would set the peer back; a kick or an exit was meant for the group as it was then. A broadcast
- * sent in fragments is not kept: its first fragments may be gone from the array already.
+ * after our peer info would set the peer back; a kick or an exit was meant for the group as it was then.
+ *
+ * KHANDAQ (gc held broadcasts, custom packets): the lossless custom packets of a type unsent_packet_goes_again()
+ * lists are kept too (file chunks and chunk requests, edits, deletes, receipts), which the client counts as sent, in
+ * one list with the messages in the order we sent them all: an edit or a delete may refer to the message just before
+ * it. A packet sent in fragments is made whole again from them, and its fragments are freed. One whose first
+ * fragment, or any other, the peer acknowledged is gone from the array and cannot be: it is not kept, and counted.
+ * What is kept may take up to GC_MAX_UNSENT_SLOTS slots of the new send array; once one packet does not fit, none
+ * after it is kept, so that the peer gets them in order.
  */
 non_null()
 static void keep_unsent_broadcasts(const Logger *log, GC_Connection *gconn)
 {
     const uint16_t end = gcc_get_array_index(gconn->send_message_id);
 
+    // At most one for each packet the array holds, whole or by its first fragment.
+    uint32_t most = gconn->unsent_broadcasts_count;
+
+    for (uint16_t i = gconn->send_array_start; i != end; i = (i + 1) % GCC_BUFFER_SIZE) {
+        const GC_Message_Array_Entry *entry = &gconn->send_array[i];
+
+        if (entry->time_added != 0 && (entry->packet_type != GP_FRAGMENT || entry->first_fragment)) {
+            ++most;
+        }
+    }
+
+    if (most == gconn->unsent_broadcasts_count) {
+        return;
+    }
+
+    const size_t size = most * sizeof(GC_Held_Broadcast);
+    GC_Held_Broadcast *unsent = (GC_Held_Broadcast *)realloc(gconn->unsent_broadcasts, size);
+
+    if (unsent == nullptr) {
+        LOGGER_WARNING(log, "Failed to keep unacknowledged packets over a new handshake");
+        return;
+    }
+
+    gconn->unsent_broadcasts = unsent;
+
+    uint32_t slots = 0;
+
+    for (uint16_t k = 0; k < gconn->unsent_broadcasts_count; ++k) {
+        slots += lossless_packet_slots(unsent[k].length);
+    }
+
+    uint16_t not_whole = 0;  // sent in fragments, some of which the peer acknowledged
+    uint16_t no_room = 0;    // past GC_MAX_UNSENT_SLOTS, or memory ran out
+    bool full = false;       // a packet was not kept for want of room: none after it is
+    bool skipping = false;   // in the fragments of a packet that is not kept
+
     for (uint16_t i = gconn->send_array_start; i != end; i = (i + 1) % GCC_BUFFER_SIZE) {
         GC_Message_Array_Entry *entry = &gconn->send_array[i];
 
-        if (entry->time_added == 0 || entry->packet_type != GP_BROADCAST || entry->data == nullptr) {
+        if (entry->time_added == 0) {
+            continue;  // acknowledged
+        }
+
+        if (entry->packet_type == GP_FRAGMENT && !entry->first_fragment) {
+            // A fragment of a packet whose first fragment the peer acknowledged, so it cannot be made whole.
+            if (!skipping) {
+                ++not_whole;
+                skipping = true;
+            }
+
+            if (entry->data_length == 0) {
+                skipping = false;  // the end of that packet
+            }
+
             continue;
         }
 
-        // A broadcast starts with its type (make_gc_broadcast_header()).
-        if (entry->data_length < 1
-                || (entry->data[0] != GM_PLAIN_MESSAGE && entry->data[0] != GM_ACTION_MESSAGE
-                    && entry->data[0] != GM_PRIVATE_MESSAGE)) {
+        skipping = false;
+
+        uint16_t last = i;
+        uint8_t packet_type = entry->packet_type;
+        const uint8_t *data = entry->data;
+        uint32_t length = entry->data_length;
+
+        if (entry->packet_type == GP_FRAGMENT) {
+            // A first fragment starts with the type of the packet (gcc_send_lossless_packet_fragments()).
+            if (entry->data == nullptr || entry->data_length < 2) {
+                skipping = true;
+                continue;
+            }
+
+            packet_type = entry->data[0];
+            data = entry->data + 1;
+            last = unsent_fragments_end(gconn, i, end, &length);
+        }
+
+        if (!unsent_packet_goes_again(packet_type, data, length)) {
+            skipping = entry->packet_type == GP_FRAGMENT && last == i;
+            i = last;
             continue;
         }
 
-        if (gconn->unsent_broadcasts_count >= GC_MAX_HELD_BROADCASTS) {
-            LOGGER_WARNING(log, "Too many unacknowledged broadcasts to keep over a new handshake");
-            return;
+        if (entry->packet_type == GP_FRAGMENT && last == i) {
+            ++not_whole;
+            skipping = true;
+            continue;
         }
 
-        if (gconn->unsent_broadcasts == nullptr) {
-            gconn->unsent_broadcasts = (GC_Held_Broadcast *)calloc(GC_MAX_HELD_BROADCASTS, sizeof(GC_Held_Broadcast));
+        const uint16_t packet_slots = lossless_packet_slots((uint16_t)length);
+        uint8_t *packet = nullptr;
 
-            if (gconn->unsent_broadcasts == nullptr) {
-                return;
+        if (!full && slots + packet_slots <= GC_MAX_UNSENT_SLOTS) {
+            if (entry->packet_type == GP_FRAGMENT) {
+                packet = join_unsent_fragments(gconn, i, last, length);
+            } else {
+                // The data moves over; clear_message_arrays() frees what stays.
+                packet = entry->data;
+                entry->data = nullptr;
             }
         }
 
-        // The data moves over; clear_message_arrays() frees what stays.
-        GC_Held_Broadcast *kept = &gconn->unsent_broadcasts[gconn->unsent_broadcasts_count];
-        kept->data = entry->data;
-        kept->length = entry->data_length;
-        entry->data = nullptr;
+        if (packet == nullptr) {
+            full = true;
+            ++no_room;
+            i = last;
+            continue;
+        }
+
+        GC_Held_Broadcast *kept = &unsent[gconn->unsent_broadcasts_count];
+        kept->data = packet;
+        kept->length = (uint16_t)length;
+        kept->packet_type = packet_type;
         ++gconn->unsent_broadcasts_count;
+        slots += packet_slots;
+        i = last;
+    }
+
+    if (gconn->unsent_broadcasts_count == 0) {
+        free(gconn->unsent_broadcasts);
+        gconn->unsent_broadcasts = nullptr;
+    }
+
+    if (not_whole > 0) {
+        LOGGER_DEBUG(log, "%u packets sent in fragments not kept over a new handshake: the peer acknowledged some of "
+                     "their fragments", not_whole);
+    }
+
+    if (no_room > 0) {
+        LOGGER_WARNING(log, "%u unacknowledged packets not kept over a new handshake: no room", no_room);
     }
 }
 
@@ -35105,6 +35393,7 @@ static int handle_gc_handshake_request(GC_Chat *chat, const IP_Port *ipp, const 
             }
 
             // The messages the peer did not acknowledge go again on the new connection.
+            // KHANDAQ (gc held broadcasts, custom packets): and the custom packets of the types that go again.
             keep_unsent_broadcasts(chat->log, gconn);
         }
 
@@ -38431,7 +38720,10 @@ bool gcc_send_lossless_packet_fragments(const GC_Chat *chat, GC_Connection *gcon
         return false;
     }
 
-    const uint16_t start_id = gconn->send_message_id;
+    // KHANDAQ (gc held broadcasts, fragment ids): all 64 bits of it, as clear_send_queue_id_range() sets the next id
+    // back to it when a fragment does not fit. Kept in 16, past message 65535 the next id went back by a multiple of
+    // 65536: the peer took every later packet for one it had, acknowledged it and dropped it.
+    const uint64_t start_id = gconn->send_message_id;
 
     // First packet segment is comprised of packet type + first chunk of payload
     uint8_t chunk[MAX_GC_PACKET_CHUNK_SIZE];
@@ -38441,6 +38733,9 @@ bool gcc_send_lossless_packet_fragments(const GC_Chat *chat, GC_Connection *gcon
     if (!add_to_send_array(chat->log, chat->mono_time, gconn, chunk, MAX_GC_PACKET_CHUNK_SIZE, GP_FRAGMENT)) {
         return false;
     }
+
+    // KHANDAQ (gc held broadcasts, custom packets): where the packet starts, for keep_unsent_broadcasts().
+    gconn->send_array[gcc_get_array_index(start_id)].first_fragment = true;
 
     uint16_t processed = MAX_GC_PACKET_CHUNK_SIZE - 1;
 

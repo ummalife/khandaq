@@ -90,6 +90,9 @@ typedef struct GC_Message_Array_Entry {
     uint8_t *data;
     uint16_t data_length;
     uint8_t  packet_type;
+    /* KHANDAQ (gc held broadcasts, custom packets): the first fragment of a packet we send in fragments, which starts
+     * with the type of the packet (gcc_send_lossless_packet_fragments()). */
+    bool     first_fragment;
     uint64_t message_id;
     uint64_t time_added;
     uint64_t last_send_try;
@@ -99,12 +102,25 @@ typedef struct GC_Message_Array_Entry {
 typedef struct GC_Held_Broadcast {
     uint8_t *data;
     uint16_t length;
+    /* KHANDAQ (gc held broadcasts, custom packets): the type a packet kept to be sent again goes as: a broadcast, a
+     * custom packet or a custom private packet (unsent_broadcasts). */
+    uint8_t packet_type;
 } GC_Held_Broadcast;
 
-/* KHANDAQ (gc held broadcasts): the most broadcasts kept for a peer each way, and the most bytes one may hold. The
- * largest broadcast we send is a message: 1 + 1 + MAX_GC_MESSAGE_RAW_SIZE bytes. */
+/* KHANDAQ (gc held broadcasts): the most broadcasts kept from a peer we have not confirmed yet, and the most bytes one
+ * may hold. The largest broadcast we send is a message: 1 + 1 + MAX_GC_MESSAGE_RAW_SIZE bytes. */
 #define GC_MAX_HELD_BROADCASTS 32
 #define GC_MAX_HELD_BROADCAST_SIZE 2048
+
+/* KHANDAQ (gc held broadcasts, custom packets): what a new handshake left unacknowledged is kept for as many slots as
+ * it takes in the send array of the new connection (a packet takes one, or one for each fragment and one that ends
+ * them: 36 for a custom packet of MAX_GC_CUSTOM_PACKET_SIZE bytes), up to what that array holds less
+ * GC_UNSENT_RESERVED_SLOTS. Those are left for what the new connection sends besides: the invite request and our peer
+ * info, a sync response with an announce for each peer and the group state, and what the client sends meanwhile.
+ * Kept packets move out of the old send array (one sent in fragments is made whole and its fragments are freed), so
+ * they take no more memory than they did there. */
+#define GC_UNSENT_RESERVED_SLOTS 512
+#define GC_MAX_UNSENT_SLOTS (GCC_BUFFER_SIZE - 1 - GC_UNSENT_RESERVED_SLOTS)
 
 typedef struct GC_Connection {
     uint64_t send_message_id;   /* message_id of the next message we send to peer */
@@ -123,7 +139,8 @@ typedef struct GC_Connection {
     uint16_t    held_broadcasts_count;
 
     /* KHANDAQ (gc held broadcasts): messages we sent the peer that a new handshake left unacknowledged, oldest
-     * first; sent again after our peer info on the new connection. */
+     * first; sent again after our peer info on the new connection. KHANDAQ (gc held broadcasts, custom packets): and
+     * the custom packets that go again (unsent_packet_goes_again()), in the order we sent them all. */
     GC_Held_Broadcast *unsent_broadcasts;
     uint16_t    unsent_broadcasts_count;
 

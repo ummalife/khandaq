@@ -10,6 +10,17 @@ are kept now: an old status, nick, role, kick or exit sent again would set the p
 joining a group of two, a member's messages waited on its phone for minutes: a late copy of the handshake response of
 the current session set the receive id back, and neither member confirmed the other until a timeout.
 
+KHANDAQ (gc held broadcasts, custom packets): the lossless custom packets a peer did not acknowledge go again too, in
+order with the messages, and a packet sent in fragments is made whole again. A packet whose ack did not reach us may
+reach the peer twice, so only those of the Khandaq clients (by the magic of their header) of the types whose receivers
+on all three clients take a copy as they took the first go again (unsent_packet_goes_again()). This check holds that
+list in every copy: a type is added to it only once its receivers take a copy so.
+
+KHANDAQ (gc held broadcasts, private message length): a private message of TOX_GROUP_MAX_MESSAGE_LENGTH bytes was
+refused and never acknowledged, so its sender dropped the peer as stuck 58 s later, with all it had sent it meanwhile.
+KHANDAQ (gc held broadcasts, fragment ids): a packet in fragments that did not fit in the send array set the id of the
+next packet back to its first, kept in 16 bits: past message 65535 the peer dropped every later packet as one it had.
+
 Every client is in groups, so every client has to carry the change:
 - desktop: buildscripts/toxcore/toxcore/group_{common.h,connection.c,chats.c} and both amalgamations;
 - iOS: local_pod_repo/toxcore (group_common.h, group_connection.m, group_chats.m);
@@ -53,20 +64,24 @@ COPIES = (
 )
 
 HELD_SCRIPT = "khandaq-android-trifa/patches/apply_khandaq_gc_held_broadcasts.py"
-HELD_MARKER = "KHANDAQ (gc held broadcasts)"
+# What every comment of the change starts with, whatever part of it it is about ("KHANDAQ (gc held broadcasts, ...").
+HELD_MARKER = "KHANDAQ (gc held broadcasts"
 ANDROID_DEPS = "khandaq-android-trifa/circle_scripts/deps.sh"
 ANDROID_ABIS = 4
 HELD_RUN = "python3 /root/work/patches/apply_khandaq_gc_held_broadcasts.py toxcore || exit 1"
 RECV_GAP_RUN = "python3 /root/work/patches/apply_khandaq_gc_recv_gap.py toxcore || exit 1"
 
 MACOS_DEPS = "scripts/build-macos-deps.sh"
-MACOS_STAMP = "gc-held-broadcasts"
+# One name for each change the kept toxcore must be rebuilt for.
+MACOS_STAMPS = ("gc-held-broadcasts", "gc-custom-resend")
 
 TEST_DIR = "khandaq-desktop/buildscripts/toxcore/auto_tests"
 TEST_LIST = f"{TEST_DIR}/CMakeLists.txt"
 TESTS = (
     (f"{TEST_DIR}/group_private_window_test.c", "auto_test(group_private_window)"),
     (f"{TEST_DIR}/group_late_handshake_test.c", "auto_test(group_late_handshake)"),
+    (f"{TEST_DIR}/group_message_length_test.c", "auto_test(group_message_length)"),
+    (f"{TEST_DIR}/group_fragment_ids_test.c", "auto_test(group_fragment_ids)"),
 )
 
 # The lines the change works by, each once in every copy: were the Android script ever cut from a desktop file
@@ -76,10 +91,75 @@ ESSENTIALS = (
      "                ret = hold_gc_broadcast(chat, gconn, data, length);\n"),
     ("what a peer did not acknowledge is kept when it starts a new session",
      "            keep_unsent_broadcasts(chat->log, gconn);\n"),
-    ("only messages are kept: an old status, nick, role, kick or exit sent again would set the peer back",
-     "        if (entry->data_length < 1\n"
-     "                || (entry->data[0] != GM_PLAIN_MESSAGE && entry->data[0] != GM_ACTION_MESSAGE\n"
-     "                    && entry->data[0] != GM_PRIVATE_MESSAGE)) {\n"),
+    # A copy of a packet the peer had harms it unless its receivers take a copy as they took the first: so a status,
+    # nick, role, kick or exit does not go again (it would set the peer back), nor a custom packet of a type not listed.
+    ("only messages, and custom packets of the Khandaq clients of the types listed, go again after a new handshake",
+     "    switch (packet_type) {\n"
+     "        case GP_BROADCAST: {\n"
+     "            // KHANDAQ (gc held broadcasts, custom packets): a private message of MAX_GC_MESSAGE_SIZE bytes does "
+     "not go\n"
+     "            // again. A peer whose handle_gc_private_message() counts the message type in that limit refuses "
+     "it, and\n"
+     "            // takes nothing more from us until we drop it as stuck, 58 s later: sent again, it would cost the "
+     "peer all\n"
+     "            // we send it in that time. It is lost around a new handshake, as before.\n"
+     "            if (length == 2 + MAX_GC_MESSAGE_SIZE && data[0] == GM_PRIVATE_MESSAGE) {\n"
+     "                return false;\n"
+     "            }\n"
+     "\n"
+     "            // A broadcast starts with its type (make_gc_broadcast_header()).\n"
+     "            return data[0] == GM_PLAIN_MESSAGE || data[0] == GM_ACTION_MESSAGE || data[0] == "
+     "GM_PRIVATE_MESSAGE;\n"
+     "        }\n"
+     "\n"
+     "        case GP_CUSTOM_PACKET:\n"
+     "        case GP_CUSTOM_PRIVATE_PACKET: {\n"
+     "            break;\n"
+     "        }\n"
+     "\n"
+     "        default: {\n"
+     "            return false;\n"
+     "        }\n"
+     "    }\n"
+     "\n"
+     "    static const uint8_t khandaq_magic[6] = {0x66, 0x77, 0x88, 0x11, 0x34, 0x35};\n"
+     "\n"
+     "    if (length < sizeof(khandaq_magic) + 2 || memcmp(data, khandaq_magic, sizeof(khandaq_magic)) != 0) {\n"
+     "        return false;\n"
+     "    }\n"
+     "\n"
+     "    // The version, then the packet id: 0x0113 is packet 0x13 of version 1.\n"
+     "    switch ((data[sizeof(khandaq_magic)] << 8) | data[sizeof(khandaq_magic) + 1]) {\n"
+     "        case 0x0101:  // history request: a requester is served at most once in 20 s, and not what it holds\n"
+     "        case 0x0104:  // delivery receipt: a copy changes nothing that shows\n"
+     "        case 0x0113:  // file chunk: a copy writes the same bytes at the same place\n"
+     "        case 0x0114:  // chunk request: the chunks go again, at most once in 4 s\n"
+     "        case 0x0141:  // edit: the newest edit stays, by the time it was made\n"
+     "        case 0x0142:  // delete: a deleted message stays deleted\n"
+     "        case 0x0145:  // file reply: the first reply header stays\n"
+     "        case 0x0162:  // contact accept: the offer it answers is taken once\n"
+     "        case 0x0250: {  // history key announce: the newest key stays\n"
+     "            return true;\n"
+     "        }\n"
+     "\n"
+     "        default: {\n"
+     "            return false;\n"
+     "        }\n"
+     "    }\n"),
+    ("the first fragment of a packet sent in fragments is known",
+     "    gconn->send_array[gcc_get_array_index(start_id)].first_fragment = true;\n"),
+    ("a packet sent in fragments is made whole again",
+     "                packet = join_unsent_fragments(gconn, i, last, length);\n"),
+    ("what is kept fits the send array of the new connection",
+     "        if (!full && slots + packet_slots <= GC_MAX_UNSENT_SLOTS) {\n"),
+    ("a private message of MAX_GC_MESSAGE_SIZE bytes is taken, after its type byte",
+     "    if (data == nullptr || length > 1 + MAX_GC_MESSAGE_SIZE || length <= 1) {\n"),
+    ("a packet in fragments that does not fit sets the next id back to all 64 bits of its first",
+     "    const uint64_t start_id = gconn->send_message_id;\n"),
+    ("a kept packet goes as the type it went as, while the send array has room for all of it",
+     "        if (sent == i && lossless_packet_slots(unsent[i].length) <= free_send_array_slots(gconn)\n"
+     "                && send_lossless_group_packet(chat, gconn, unsent[i].data, unsent[i].length, "
+     "unsent[i].packet_type)) {\n"),
     ("what was kept goes again after our peer info", "        send_unsent_broadcasts(chat, gconn);\n"),
     ("a late copy of a handshake request of this session changes nothing",
      "            if (handshake_request_is_current(gconn, data)) {\n"),
@@ -184,10 +264,8 @@ def check_macos_stamp(read: Read) -> list[str]:
     versions = re.findall(r'"toxcore ([^" ]+)"', deps)
     if len(versions) != 1:
         return [f"macOS: {MACOS_DEPS} names toxcore {len(versions)} time(s), expected once"]
-    if MACOS_STAMP not in versions[0].split("+"):
-        return [f"macOS: the toxcore version in {MACOS_DEPS} ({versions[0]}) does not name {MACOS_STAMP}, so a Mac "
-                "built on a kept prefix keeps its old toxcore"]
-    return []
+    return [f"macOS: the toxcore version in {MACOS_DEPS} ({versions[0]}) does not name {stamp}, so a Mac built on a "
+            "kept prefix keeps its old toxcore" for stamp in MACOS_STAMPS if stamp not in versions[0].split("+")]
 
 
 def check_test(read: Read) -> list[str]:
@@ -277,11 +355,39 @@ def self_test() -> int:
          "desktop amalgamation:"),
         ("the amalgamation keeps a status, a nick or a role over a new handshake",
          mutant(f"{AMALGAMATION_DIR}/toxcore_amalgamation.c",
-                "        if (entry->data_length < 1\n"
-                "                || (entry->data[0] != GM_PLAIN_MESSAGE && entry->data[0] != GM_ACTION_MESSAGE\n"
-                "                    && entry->data[0] != GM_PRIVATE_MESSAGE)) {\n",
-                "        if (entry->data_length < 1) {\n"),
+                "            return data[0] == GM_PLAIN_MESSAGE || data[0] == GM_ACTION_MESSAGE || data[0] == "
+                "GM_PRIVATE_MESSAGE;\n",
+                "            return true;\n"),
          "desktop amalgamation:"),
+        ("iOS sends a reaction (1/0x43) again after a new handshake",
+         mutant(f"{IOS_DIR}/group_chats.m", "        case 0x0141:  // edit",
+                "        case 0x0143:  // reaction\n        case 0x0141:  // edit"),
+         "iOS:"),
+        ("the amalgamation sends a private message of MAX_GC_MESSAGE_SIZE bytes again after a new handshake, which a "
+         "peer that counts the message type in that limit refuses and stalls on",
+         mutant(f"{AMALGAMATION_DIR}/toxcore_amalgamation.c",
+                "            if (length == 2 + MAX_GC_MESSAGE_SIZE && data[0] == GM_PRIVATE_MESSAGE) {\n",
+                "            if (false) {\n"),
+         "desktop amalgamation:"),
+        ("the amalgamation without toxav sends a custom packet of another client again",
+         mutant(f"{AMALGAMATION_DIR}/toxcore_amalgamation_no_toxav.c",
+                "    if (length < sizeof(khandaq_magic) + 2 || memcmp(data, khandaq_magic, sizeof(khandaq_magic)) "
+                "!= 0) {\n",
+                "    if (length < sizeof(khandaq_magic) + 2) {\n"),
+         "desktop amalgamation (no toxav):"),
+        ("iOS refuses a private message of MAX_GC_MESSAGE_SIZE bytes again",
+         mutant(f"{IOS_DIR}/group_chats.m",
+                "    if (data == nullptr || length > 1 + MAX_GC_MESSAGE_SIZE || length <= 1) {\n",
+                "    if (data == nullptr || length > MAX_GC_MESSAGE_SIZE || length <= 1) {\n"),
+         "iOS:"),
+        ("the amalgamation keeps the id of the first fragment in 16 bits again",
+         mutant(f"{AMALGAMATION_DIR}/toxcore_amalgamation.c", "    const uint64_t start_id = gconn->send_message_id;\n",
+                "    const uint16_t start_id = gconn->send_message_id;\n"),
+         "desktop amalgamation:"),
+        ("the desktop does not know the first fragment of a packet sent in fragments",
+         mutant(DESKTOP_FILES["group_connection.c"],
+                "    gconn->send_array[gcc_get_array_index(start_id)].first_fragment = true;\n", ""),
+         "desktop:"),
         ("the amalgamation without toxav reports a packet held in the send array as not sent",
          mutant(f"{AMALGAMATION_DIR}/toxcore_amalgamation_no_toxav.c", "    return ret == 0 || ret == -2;\n",
                 "    return ret == 0;\n"),
@@ -298,8 +404,14 @@ def self_test() -> int:
          mutant(TEST_LIST, TESTS[0][1], ""), "toxcore test:"),
         ("the desktop build drops the late handshake test",
          mutant(TEST_LIST, TESTS[1][1], ""), "toxcore test:"),
+        ("the desktop build drops the message length test",
+         mutant(TEST_LIST, TESTS[2][1], ""), "toxcore test:"),
+        ("the desktop build drops the fragment id test",
+         mutant(TEST_LIST, TESTS[3][1], ""), "toxcore test:"),
         ("macOS keeps a toxcore built before the change",
-         mutant(MACOS_DEPS, f"+{MACOS_STAMP}", ""), "macOS:"),
+         mutant(MACOS_DEPS, f"+{MACOS_STAMPS[0]}", ""), "macOS:"),
+        ("macOS keeps a toxcore built before custom packets went again",
+         mutant(MACOS_DEPS, f"+{MACOS_STAMPS[1]}", ""), "macOS:"),
     )
     failed = []
     for name, mutant_read, expected in mutants:
@@ -327,10 +439,10 @@ def main() -> int:
         for problem in problems:
             print(f"  - {problem}")
         return 1
-    print(f"gc held broadcasts: {len(COPIES)} toxcore copies keep what a group peer is sent around a new handshake and "
-          f"leave a late copy of a handshake datagram of the current session alone, as does the Android build "
-          f"({ANDROID_ABIS} ABIs, each right after the receive gap patch); the toxcore tests are in, and macOS "
-          f"rebuilds a kept toxcore ({MACOS_STAMP})")
+    print(f"gc held broadcasts: {len(COPIES)} toxcore copies keep what a group peer is sent around a new handshake "
+          f"(messages, and custom packets of the types that take a copy) and leave a late copy of a handshake datagram "
+          f"of the current session alone, as does the Android build ({ANDROID_ABIS} ABIs, each right after the receive "
+          f"gap patch); the toxcore tests are in, and macOS rebuilds a kept toxcore ({', '.join(MACOS_STAMPS)})")
     return 0
 
 

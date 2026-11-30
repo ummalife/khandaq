@@ -18,6 +18,16 @@
  *
  * Every probe toxcore queued reaches B exactly once, and toxcore takes probe 6 at the first try.
  *
+ * KHANDAQ (gc held broadcasts, custom packets): right after probe 3, A also sends B lossless custom packets with the
+ * header of the Khandaq clients, of types that go again after a new handshake: a delivery receipt (private, 40 bytes),
+ * a history key announce (to the group, 40 bytes), a file chunk (private, MAX_GC_CUSTOM_PACKET_SIZE bytes, 36
+ * fragments) and an edit (to the group, 1151 bytes, the shortest that goes in fragments), then a private message that
+ * goes in fragments too. Among them go a reaction (to the group) and a private packet without the magic of the header
+ * (with the type of a receipt where the header has it), and after them a private message of
+ * TOX_GROUP_MAX_MESSAGE_LENGTH bytes, which do not go again (unsent_packet_goes_again()). B must get each of the five
+ * exactly once, byte for byte, from A, after probe 3 and in the order A sent them, and before probe 4, and never the
+ * other three. A new handshake dropped all eight with the send array.
+ *
  * GROUP_PRIVATE_WINDOW_RELAY=1: A and B meet only through a TCP relay run by a third tox (every group datagram over UDP
  * is dropped). GROUP_PRIVATE_WINDOW_SCENARIO=rejoin|rehandshake runs one scenario; GROUP_PRIVATE_WINDOW_TRACE=1 prints
  * both connections every second.
@@ -44,6 +54,19 @@
 
 #define MAX_PROBES 7
 
+/* What A sends B right after probe 3, besides the probe, in this order (item_specs). */
+typedef enum Item {
+    ITEM_RECEIPT,
+    ITEM_KEY_ANNOUNCE,
+    ITEM_REACTION,
+    ITEM_FILE_CHUNK,
+    ITEM_EDIT,
+    ITEM_FOREIGN,
+    ITEM_LONG_PRIVATE_MESSAGE,
+    ITEM_FULL_PRIVATE_MESSAGE,
+    ITEMS,
+} Item;
+
 typedef struct State {
     uint32_t group_number;
     bool group_set;
@@ -55,6 +78,13 @@ typedef struct State {
     /* The old status and name of A this tox had once A had set the last ones. */
     uint32_t old_status_seen;
     uint32_t old_name_seen;
+    /* What came from A in order: probes and items, each at the place of its first copy (from 1). */
+    uint32_t arrivals;
+    uint32_t probe_arrival[MAX_PROBES];
+    uint32_t item_callbacks[ITEMS];
+    uint32_t item_arrival[ITEMS];
+    uint32_t item_wrong[ITEMS];  /* copies that came with other bytes, or not from A */
+    uint32_t other_custom;
 } State;
 
 #include "auto_test_support.h"
@@ -79,6 +109,136 @@ static bool a_set_last;
 static double tox_seconds(void)
 {
     return now_iter * (ITERATION_INTERVAL / 1000.0);
+}
+
+typedef enum Item_Way {
+    WAY_CUSTOM_PRIVATE,  /* tox_group_send_custom_private_packet() */
+    WAY_CUSTOM_GROUP,    /* tox_group_send_custom_packet() */
+    WAY_PRIVATE_MESSAGE, /* tox_group_send_private_message() */
+} Item_Way;
+
+typedef struct Item_Spec {
+    const char *name;
+    Item_Way way;
+    size_t length;
+    /* The version and packet id of the header of the Khandaq clients the item starts with; 0, 0 for none. */
+    uint8_t version;
+    uint8_t packet_id;
+    /* Whether it goes again after a new handshake (unsent_packet_goes_again()). */
+    bool goes_again;
+} Item_Spec;
+
+/* Longer than MAX_GC_PACKET_CHUNK_SIZE, toxcore sends a packet in fragments: a custom packet of 1151 bytes in three,
+ * one of MAX_GC_CUSTOM_PACKET_SIZE bytes in 36, and a private message of TOX_GROUP_MAX_MESSAGE_LENGTH - 1 bytes (1373
+ * as a broadcast) in three. One of TOX_GROUP_MAX_MESSAGE_LENGTH bytes does not go again: a peer whose
+ * handle_gc_private_message() counts the message type in that limit refuses it, and takes nothing more from A for
+ * 58 s. */
+static const Item_Spec item_specs[ITEMS] = {
+    {"delivery receipt 1/0x04, custom private, 40 bytes", WAY_CUSTOM_PRIVATE, 40, 0x01, 0x04, true},
+    {"history key announce 2/0x50, custom group, 40 bytes", WAY_CUSTOM_GROUP, 40, 0x02, 0x50, true},
+    {"reaction 1/0x43, custom group, 80 bytes", WAY_CUSTOM_GROUP, 80, 0x01, 0x43, false},
+    {"file chunk 1/0x13, custom private, MAX_GC_CUSTOM_PACKET_SIZE bytes", WAY_CUSTOM_PRIVATE,
+     MAX_GC_CUSTOM_PACKET_SIZE, 0x01, 0x13, true},
+    {"edit 1/0x41, custom group, MAX_GC_PACKET_CHUNK_SIZE + 1 bytes", WAY_CUSTOM_GROUP, MAX_GC_PACKET_CHUNK_SIZE + 1,
+     0x01, 0x41, true},
+    {"custom private packet without the magic, 40 bytes", WAY_CUSTOM_PRIVATE, 40, 0, 0, false},
+    {"private message, TOX_GROUP_MAX_MESSAGE_LENGTH - 1 bytes", WAY_PRIVATE_MESSAGE, TOX_GROUP_MAX_MESSAGE_LENGTH - 1,
+     0, 0, true},
+    {"private message, TOX_GROUP_MAX_MESSAGE_LENGTH bytes", WAY_PRIVATE_MESSAGE, TOX_GROUP_MAX_MESSAGE_LENGTH, 0, 0,
+     false},
+};
+
+/* The header of the Khandaq clients: 6 bytes of magic, the version and the packet id. */
+static const uint8_t khandaq_magic[6] = {0x66, 0x77, 0x88, 0x11, 0x34, 0x35};
+#define KHANDAQ_HEADER_SIZE (sizeof(khandaq_magic) + 2)
+
+/* A's group key, which B checks every item against. */
+static uint8_t item_sender_key[TOX_GROUP_PEER_PUBLIC_KEY_SIZE];
+
+static size_t item_header_size(Item item)
+{
+    return item_specs[item].version != 0 ? KHANDAQ_HEADER_SIZE : 0;
+}
+
+/** Byte `k` of item `item`: the header if it has one, then "KHQ", the item number, then letters. A custom packet
+ * without the header has the version and packet id of a delivery receipt where the header has them, so that only the
+ * magic tells it from one. */
+static uint8_t item_byte(Item item, size_t k)
+{
+    static const char tag[] = "KHQ";
+
+    if (item_specs[item].version != 0 && k < KHANDAQ_HEADER_SIZE) {
+        if (k < sizeof(khandaq_magic)) {
+            return khandaq_magic[k];
+        }
+
+        return k == sizeof(khandaq_magic) ? item_specs[item].version : item_specs[item].packet_id;
+    }
+
+    if (item_specs[item].version == 0 && item_specs[item].way != WAY_PRIVATE_MESSAGE
+            && (k == sizeof(khandaq_magic) || k == sizeof(khandaq_magic) + 1)) {
+        return k == sizeof(khandaq_magic) ? 0x01 : 0x04;
+    }
+
+    k -= item_header_size(item);
+
+    if (k < 3) {
+        return (uint8_t)tag[k];
+    }
+
+    if (k == 3) {
+        return (uint8_t)('0' + item);
+    }
+
+    return (uint8_t)('a' + (k + item) % 26);
+}
+
+static void make_item(Item item, uint8_t *buf)
+{
+    for (size_t k = 0; k < item_specs[item].length; ++k) {
+        buf[k] = item_byte(item, k);
+    }
+}
+
+/** The item that `data`, which came the way `way`, names, or ITEMS if it names none that goes that way. */
+static Item item_named(const uint8_t *data, size_t length, Item_Way way)
+{
+    const size_t header = length >= KHANDAQ_HEADER_SIZE && memcmp(data, khandaq_magic, sizeof(khandaq_magic)) == 0
+                          ? KHANDAQ_HEADER_SIZE : 0;
+
+    if (length < header + 4 || memcmp(data + header, "KHQ", 3) != 0) {
+        return ITEMS;
+    }
+
+    const int item = data[header + 3] - '0';
+    return item >= 0 && item < ITEMS && item_specs[item].way == way ? (Item)item : ITEMS;
+}
+
+/** B takes a copy of `item` from the peer `peer_id`. */
+static void take_item(Tox *tox, State *state, uint32_t group_number, uint32_t peer_id, Item item,
+                      const uint8_t *data, size_t length)
+{
+    bool right = length == item_specs[item].length;
+
+    for (size_t k = 0; right && k < length; ++k) {
+        right = data[k] == item_byte(item, k);
+    }
+
+    uint8_t peer_key[TOX_GROUP_PEER_PUBLIC_KEY_SIZE];
+    Tox_Err_Group_Peer_Query err;
+    tox_group_peer_get_public_key(tox, group_number, peer_id, peer_key, &err);
+    right = right && err == TOX_ERR_GROUP_PEER_QUERY_OK && memcmp(peer_key, item_sender_key, sizeof(peer_key)) == 0;
+
+    if (!right) {
+        ++state->item_wrong[item];
+    }
+
+    if (state->item_callbacks[item]++ == 0) {
+        state->item_arrival[item] = ++state->arrivals;
+    }
+
+    printf("   t=%6.1fs B: item %d (%s) from peer %u, %zu bytes%s\n", tox_seconds(), item, item_specs[item].name,
+           peer_id, length, right ? "" : ", NOT the bytes A sent or not from A");
 }
 
 #ifndef VANILLA_NACL
@@ -141,15 +301,56 @@ static void on_private_message(Tox *tox, uint32_t group_number, uint32_t peer_id
         probe = message[6] - '0';
     }
 
+    const Item item = item_named(message, length, WAY_PRIVATE_MESSAGE);
+
+    if (item != ITEMS) {
+        take_item(tox, state, group_number, peer_id, item, message, length);
+        return;
+    }
+
     if (probe < 0) {
         ++state->other_private;
         return;
     }
 
     state->probe_seen[probe] = true;
-    ++state->probe_callbacks[probe];
+
+    if (state->probe_callbacks[probe]++ == 0) {
+        state->probe_arrival[probe] = ++state->arrivals;
+    }
+
     printf("   t=%6.1fs tox %u: private message callback: probe %d from peer %u\n", tox_seconds(), autotox->index,
            probe, peer_id);
+}
+
+static void on_custom_private_packet(Tox *tox, uint32_t group_number, uint32_t peer_id, const uint8_t *data,
+                                     size_t length, void *user_data)
+{
+    AutoTox *autotox = (AutoTox *)user_data;
+    State *state = (State *)autotox->state;
+    const Item item = item_named(data, length, WAY_CUSTOM_PRIVATE);
+
+    if (item == ITEMS) {
+        ++state->other_custom;
+        return;
+    }
+
+    take_item(tox, state, group_number, peer_id, item, data, length);
+}
+
+static void on_custom_packet(Tox *tox, uint32_t group_number, uint32_t peer_id, const uint8_t *data, size_t length,
+                             void *user_data)
+{
+    AutoTox *autotox = (AutoTox *)user_data;
+    State *state = (State *)autotox->state;
+    const Item item = item_named(data, length, WAY_CUSTOM_GROUP);
+
+    if (item == ITEMS) {
+        ++state->other_custom;
+        return;
+    }
+
+    take_item(tox, state, group_number, peer_id, item, data, length);
 }
 
 static void on_peer_status(Tox *tox, uint32_t group_number, uint32_t peer_id, Tox_User_Status status,
@@ -446,6 +647,52 @@ static bool send_probe(AutoTox *autotoxes, const uint8_t *b_key, const uint8_t *
     return probe->taken;
 }
 
+static bool items_sent;
+
+/** A sends B every item, in their order: B has not acknowledged them when its new handshake comes. */
+static void send_items(const AutoTox *autotoxes, const uint8_t *b_key)
+{
+    const AutoTox *a = &autotoxes[1];
+    const State *state = (const State *)a->state;
+
+    Tox_Err_Group_Peer_Query query_err;
+    const uint32_t peer_id = tox_group_peer_by_public_key(a->tox, state->group_number, b_key, &query_err);
+    ck_assert_msg(query_err == TOX_ERR_GROUP_PEER_QUERY_OK, "A does not hold B: error %d", query_err);
+
+    uint8_t *buf = (uint8_t *)malloc(MAX_GC_CUSTOM_PACKET_SIZE);
+    ck_assert(buf != nullptr);
+
+    for (int k = 0; k < ITEMS; ++k) {
+        const Item item = (Item)k;
+        make_item(item, buf);
+        const size_t length = item_specs[item].length;
+        bool taken = false;
+        int err = 0;
+
+        if (item_specs[item].way == WAY_CUSTOM_PRIVATE) {
+            Tox_Err_Group_Send_Custom_Private_Packet private_err;
+            taken = tox_group_send_custom_private_packet(a->tox, state->group_number, peer_id, true, buf, length,
+                    &private_err);
+            err = private_err;
+        } else if (item_specs[item].way == WAY_CUSTOM_GROUP) {
+            Tox_Err_Group_Send_Custom_Packet group_err;
+            taken = tox_group_send_custom_packet(a->tox, state->group_number, true, buf, length, &group_err);
+            err = group_err;
+        } else {
+            Tox_Err_Group_Send_Private_Message message_err;
+            taken = tox_group_send_private_message(a->tox, state->group_number, peer_id, TOX_MESSAGE_TYPE_NORMAL, buf,
+                                                   length, &message_err);
+            err = message_err;
+        }
+
+        ck_assert_msg(taken, "toxcore did not take item %d (%s): error %d", item, item_specs[item].name, err);
+    }
+
+    free(buf);
+    items_sent = true;
+    printf("   t=%6.1fs tox 1 sent B the %d items after probe 3\n", tox_seconds(), ITEMS);
+}
+
 static void report_probe(const AutoTox *autotoxes, const uint8_t *b_key, int n)
 {
     const State *b_state = (const State *)autotoxes[0].state;
@@ -623,6 +870,9 @@ static void scenario_rehandshake(AutoTox *autotoxes, const uint8_t *b_key, const
 
     /* Probe 3: A still holds B, handshaked and confirmed, and knows nothing of the time out. */
     ck_assert_msg(send_probe(autotoxes, b_key, a_key, 3), "toxcore did not take probe 3 (error %d)", probes[3].err);
+    /* The custom packets and the long private message, which stay in A's send array with probe 3. */
+    memcpy(item_sender_key, a_key, sizeof(item_sender_key));
+    send_items(autotoxes, b_key);
     /* A status and a name B does not acknowledge either: they stay in A's send array with probe 3. */
     set_a_status_and_name(autotoxes, OLD_STATUS, OLD_NAME);
 
@@ -699,6 +949,8 @@ static void group_private_window_test(AutoTox *autotoxes)
         tox_callback_group_private_message(autotoxes[i].tox, on_private_message);
         tox_callback_group_peer_status(autotoxes[i].tox, on_peer_status);
         tox_callback_group_peer_name(autotoxes[i].tox, on_peer_name);
+        tox_callback_group_custom_private_packet(autotoxes[i].tox, on_custom_private_packet);
+        tox_callback_group_custom_packet(autotoxes[i].tox, on_custom_packet);
     }
 
     tox_callback_group_invite(autotoxes[1].tox, on_invite);
@@ -744,7 +996,16 @@ static void group_private_window_test(AutoTox *autotoxes)
     }
 
     const State *b_state = (const State *)autotoxes[0].state;
-    printf("other private messages B got: %u\n", b_state->other_private);
+
+    for (int k = 0; items_sent && k < ITEMS; ++k) {
+        printf("item %d (%s, %s): %s (callbacks: %u, wrong: %u, arrival: %u; probe 3 at %u, probe 4 at %u)\n", k,
+               item_specs[k].name, item_specs[k].goes_again ? "goes again" : "does not go again",
+               b_state->item_callbacks[k] > 0 ? "DELIVERED" : "LOST", b_state->item_callbacks[k],
+               b_state->item_wrong[k], b_state->item_arrival[k], b_state->probe_arrival[3], b_state->probe_arrival[4]);
+    }
+
+    printf("other private messages B got: %u, other custom packets: %u\n", b_state->other_private,
+           b_state->other_custom);
 
     /* Every copy toxcore queued reaches B once: a send refused after its first try failed still goes out. */
     for (int n = 1; n < MAX_PROBES; ++n) {
@@ -756,6 +1017,33 @@ static void group_private_window_test(AutoTox *autotoxes)
     }
 
     ck_assert_msg(b_state->other_private == 0, "B had %u other private message(s)", b_state->other_private);
+    ck_assert_msg(b_state->other_custom == 0, "B had %u other custom packet(s)", b_state->other_custom);
+
+    /* What A sent after probe 3 and goes again reaches B once, as A sent it, after probe 3 and before probe 4, in the
+     * order A sent it: a new handshake dropped it with A's send array. What does not go again never reaches B. */
+    uint32_t before = b_state->probe_arrival[3];
+    const char *before_name = "probe 3";
+
+    for (int k = 0; items_sent && k < ITEMS; ++k) {
+        if (!item_specs[k].goes_again) {
+            ck_assert_msg(b_state->item_callbacks[k] == 0, "item %d (%s) does not go again, and B had it %u time(s)", k,
+                          item_specs[k].name, b_state->item_callbacks[k]);
+            continue;
+        }
+
+        ck_assert_msg(b_state->item_callbacks[k] == 1 && b_state->item_wrong[k] == 0,
+                      "item %d (%s): B had it %u time(s), %u of them not as A sent it", k, item_specs[k].name,
+                      b_state->item_callbacks[k], b_state->item_wrong[k]);
+        ck_assert_msg(before > 0 && b_state->item_arrival[k] > before, "item %d (%s) came at %u, not after %s (at %u)",
+                      k, item_specs[k].name, b_state->item_arrival[k], before_name, before);
+        before = b_state->item_arrival[k];
+        before_name = item_specs[k].name;
+    }
+
+    if (items_sent && probes[4].tried) {
+        ck_assert_msg(b_state->probe_arrival[4] > before, "probe 4 came at %u, before %s (at %u)",
+                      b_state->probe_arrival[4], before_name, before);
+    }
 
     /* A send that went into the send array but not out at once is no failure: toxcore sends it again by itself. */
     if (probes[6].tried) {

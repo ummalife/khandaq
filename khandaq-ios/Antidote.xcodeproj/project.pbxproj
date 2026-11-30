@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		KHCHATMUTET000000000002 /* ChatMuteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHCHATMUTET000000000001 /* ChatMuteTests.swift */; };
+		KHCHATMUTE0000000000002 /* ChatNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHCHATMUTE0000000000001 /* ChatNotifications.swift */; };
 		KHSNDSETT00000000000002 /* SoundSetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHSNDSETT00000000000001 /* SoundSetTests.swift */; };
 		KHSNDSETS00000000000002 /* AirSoundSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHSNDSETS00000000000001 /* AirSoundSettings.swift */; };
 		KHSOUNDBLD00000000000020 /* khandaq_bubbles_notification.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000020 /* khandaq_bubbles_notification.caf */; };
@@ -589,6 +591,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		KHCHATMUTET000000000001 /* ChatMuteTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatMuteTests.swift; sourceTree = "<group>"; };
+		KHCHATMUTE0000000000001 /* ChatNotifications.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatNotifications.swift; sourceTree = "<group>"; };
 		KHSNDSETT00000000000001 /* SoundSetTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SoundSetTests.swift; sourceTree = "<group>"; };
 		KHSNDSETS00000000000001 /* AirSoundSettings.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirSoundSettings.swift; sourceTree = "<group>"; };
 		KHSOUNDREF00000000000020 /* khandaq_bubbles_notification.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = khandaq_bubbles_notification.caf; sourceTree = "<group>"; };
@@ -1394,6 +1398,7 @@
 				1173F06F1BC5D9CA00B88B7B /* ThemeTest.swift */,
 				KHSOUNDTST00000000000001 /* SoundPolicyTests.swift */,
 				KHSNDSETT00000000000001 /* SoundSetTests.swift */,
+				KHCHATMUTET000000000001 /* ChatMuteTests.swift */,
 				113F030D1CAFCCE20009ABE1 /* SnapshotTests */,
 			);
 			path = AntidoteTests;
@@ -1406,6 +1411,7 @@
 				11B2534E1C4AD2550068F47C /* AudioPlayer.swift */,
 				KHSOUNDPOL00000000000001 /* SoundPolicy.swift */,
 				KHSNDSETS00000000000001 /* AirSoundSettings.swift */,
+				KHCHATMUTE0000000000001 /* ChatNotifications.swift */,
 				1156A4881C15FB2B005AC8C6 /* AvatarManager.swift */,
 				115CE3E71EB06F54001C08A0 /* ChatBottomStatusViewManager.swift */,
 				9CDE31E51E489B2700333E0D /* ChatInputViewManager.swift */,
@@ -2549,6 +2555,7 @@
 				4719408187CA26904924A11E /* MediaGalleryViewController.swift in Sources */,
 				01BD534CD91F42115BE7621C /* MediaGalleryCells.swift in Sources */,
 				KHSNDSETS00000000000002 /* AirSoundSettings.swift in Sources */,
+				KHCHATMUTE0000000000002 /* ChatNotifications.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2650,6 +2657,7 @@
 				KHLOCTEST000000000000007 /* ReconnectBackoffCoordinatorTest.swift in Sources */,
 				KHLOCTEST000000000000009 /* ThemeChromeTest.swift in Sources */,
 				KHSNDSETT00000000000002 /* SoundSetTests.swift in Sources */,
+				KHCHATMUTET000000000002 /* ChatMuteTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

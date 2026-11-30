@@ -227,6 +227,8 @@ class NotificationCoordinator: NSObject {
 
         NotificationCenter.default.addObserver(self, selector: #selector(NotificationCoordinator.applicationDidBecomeActive), name: NSNotification.Name.UIApplicationDidBecomeActive, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(NotificationCoordinator.messageReactionReceived(_:)), name: .octMessageReaction, object: nil)
+        // KHANDAQ (mute for a time, 30.11.2026): a chat muted, unmuted or heard again counts on the badges again.
+        NotificationCenter.default.addObserver(self, selector: #selector(NotificationCoordinator.chatNotificationsChanged), name: .chatNotificationsDidChange, object: nil)
     }
 
     deinit {
@@ -290,7 +292,7 @@ class NotificationCoordinator: NSObject {
     /// a system notification while the app is away; its card waits in Requests either way. The
     /// invitation of a muted contact waits there without a sound or a band.
     func notifyGroupInvite(_ invite: AirGroupInvite) {
-        guard !AirLocalStore.shared.isMuted(publicKey: invite.inviterKey),
+        guard !ChatMute.isMuted(AirLocalStore.shared.mutedUntil(contactKey: invite.inviterKey), at: Date()),
               !AirLocalStore.shared.isBlocked(publicKey: invite.inviterKey) else {
             return
         }
@@ -341,6 +343,17 @@ extension NotificationCoordinator {
     @objc func applicationDidBecomeActive() {
         lastBecameActiveDate = Date()
         UIApplication.shared.cancelAllLocalNotifications()
+    }
+
+    @objc func chatNotificationsChanged() {
+        updateBadges()
+    }
+
+    /// KHANDAQ (mute for a time, 30.11.2026): whether an unread chat counts on the tab's and the app icon's badges: a
+    /// chat muted at `now` does not (docs/SOUNDS.md, rule 11). Its row keeps its own counter. unreadChatsPredicate
+    /// already leaves out the groups muted for good.
+    static func countsOnBadges(_ chat: OCTChat, now: Date, store: AirLocalStore = .shared) -> Bool {
+        return !ChatNotifications.isMuted(chat, now: now, store: store)
     }
 
     /// KHANDAQ (0.2.64): a reaction to one of our messages notifies as a message does: a band in another
@@ -534,7 +547,7 @@ private extension NotificationCoordinator {
                 facts.isOwn = message.isOutgoing()
                 facts.isBacklog = message.groupHistorySync || !arrivedJustNow(message)
                 facts.chatIsOpen = isOpenOnScreen(message.chatUniqueIdentifier)
-                facts.chatIsMuted = areNotificationsMuted(for: message)
+                fillMuteFacts(&facts, for: message)
             case .reaction:
                 facts.event = .reaction
             case .friendRequest, .groupInvite:
@@ -636,7 +649,7 @@ private extension NotificationCoordinator {
             // KHANDAQ (sounds, 29.11.2026): in the background the notification rings with its own sound, so that
             // Do Not Disturb, Focus and the system's settings of the app apply (docs/SOUNDS.md, rule 3).
             let sound = ChatSoundPolicy.decision(for: chatSoundFacts(of: notification))
-            if sound.sound != nil {
+            if sound.movesBurstClock {
                 audioPlayer.noteChatSound()
             }
             showLocalNotificationObject(object, eventKey: eventKey(of: notification),
@@ -1007,7 +1020,11 @@ private extension NotificationCoordinator {
     }
 
     func updateBadges() {
-        let chatsCount = chats.count
+        let now = Date()
+        var chatsCount = 0
+        for index in 0..<chats.count where NotificationCoordinator.countsOnBadges(chats[index], now: now) {
+            chatsCount += 1
+        }
         var requestsCount = 0
         for index in 0..<requests.count where !AirLocalStore.shared.isBlocked(publicKey: requests[index].publicKey) {
             requestsCount += 1
@@ -1023,23 +1040,30 @@ private extension NotificationCoordinator {
         }
     }
 
+    /// KHANDAQ (mute for a time, 30.11.2026): whether `message` is held back by a mute now (ChatSoundPolicy.isMuted).
     func areNotificationsMuted(for message: OCTMessageAbstract) -> Bool {
+        var facts = ChatSoundFacts(event: .message)
+        fillMuteFacts(&facts, for: message)
+        return ChatSoundPolicy.isMuted(facts)
+    }
+
+    /// What decides whether the chat of `message` is muted now (docs/SOUNDS.md, rule 11): its muted_until (a contact's
+    /// "Mute" and a group's are kept on this device, ChatNotifications), whether the message mentions us and whether
+    /// the chat is Khandaq Community, and a member muted in a group.
+    func fillMuteFacts(_ facts: inout ChatSoundFacts, for message: OCTMessageAbstract) {
         guard let chat = submanagerObjects.object(withUniqueIdentifier: message.chatUniqueIdentifier, for: .chat) as? OCTChat else {
-            return false
+            return
         }
-
-        // KHANDAQ (redesign stage 2): "Mute" in the contact dossier, kept on this device only.
+        facts.mutedUntil = ChatNotifications.mutedUntil(of: chat)
         guard chat.isGroup else {
-            guard let friend = chat.friends.lastObject() as? OCTFriend else {
-                return false
-            }
-            return AirLocalStore.shared.isMuted(publicKey: friend.publicKey)
+            return
         }
-
+        facts.isCommunity = KhandaqCommunity.isCommunity(chat)
         // KHANDAQ (26.11.2026, DESIGN-group-contacts-private-mentions.md): a message that mentions you notifies in a
-        // group set quiet too, except in Khandaq Community, where everyone can write to everyone.
-        if chat.groupNotificationsSilent && !mentionsSelf(message, in: chat) {
-            return true
+        // group set quiet too, except in Khandaq Community, where everyone can write to everyone. Looked at only for a
+        // muted group: finding our own name in it reads the members.
+        if ChatMute.isMuted(facts.mutedUntil, at: facts.now) {
+            facts.mentionsMe = mentionsSelf(message, in: chat)
         }
 
         if message.groupSenderPeerId > 0 {
@@ -1047,11 +1071,9 @@ private extension NotificationCoordinator {
 
             if let peer = submanagerObjects.object(withUniqueIdentifier: peerKey, for: .groupPeer) as? OCTGroupPeer,
                peer.peerNotificationsSilent {
-                return true
+                facts.chatIsMuted = true
             }
         }
-
-        return false
     }
 
     func mentionsSelf(_ message: OCTMessageAbstract, in chat: OCTChat) -> Bool {

@@ -455,6 +455,7 @@ class ActiveSessionCoordinator: NSObject {
         outgoingInviteSender = nil
         communityFileKeeper?.stop()
         communityFileKeeper = nil
+        ChatNotifications.Clock.shared.stop()
         AirLocalStore.shared.detach()
         ActiveSessionCoordinator.releaseDelegates(user: toxManager?.user, groups: toxManager?.groups, heldBy: self)
         callCoordinator = nil
@@ -542,6 +543,10 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
         // KHANDAQ (0.2.57): Khandaq Community, at once when the node is online already; otherwise when it
         // comes online.
         joinCommunityIfDue()
+        // KHANDAQ (mute for a time, 30.11.2026, docs/SOUNDS.md rule 11): the old switches become muted_until once per
+        // profile, after Community's restoreSound; the screens follow a mute that runs out.
+        ChatNotifications.convertOldMutes(objects: toxManager.objects)
+        ChatNotifications.Clock.shared.start()
 
         if case .iPhone = InterfaceIdiom.current() {
             iPhone.navigationController.view.setNeedsLayout()

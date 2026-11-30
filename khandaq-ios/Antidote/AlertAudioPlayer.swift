@@ -38,10 +38,10 @@ final class AlertAudioPlayer {
     /// Plays the sound of `decision` now, from the file of its set; message_in and notification count for the burst
     /// limit.
     func play(_ decision: ChatSoundDecision) {
-        guard let sound = decision.sound, let name = decision.resourceName else {
+        guard let name = decision.resourceName else {
             return
         }
-        if sound != .messageOut {
+        if decision.movesBurstClock {
             noteChatSound()
         }
         guard let systemSound = systemSound(named: name) else {

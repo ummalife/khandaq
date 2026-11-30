@@ -1299,6 +1299,23 @@
 "sound_set_wood" = "Дерево";
 "sound_set_paper" = "Бумага";
 "sound_set_bubbles" = "Пузырьки";
+/* KHANDAQ (mute for a time, 30.11.2026): docs/SOUNDS.md, rules 11 and 16 */
+"chat_notify_mute" = "Выключить уведомления";
+"chat_notify_unmute" = "Включить уведомления";
+"chat_notify_for_hour" = "На 1 час";
+"chat_notify_for_8_hours" = "На 8 часов";
+"chat_notify_for_12_hours" = "На 12 часов";
+"chat_notify_for_day" = "На 1 день";
+"chat_notify_for_3_days" = "На 3 дня";
+"chat_notify_until_date" = "До даты и времени";
+"chat_notify_forever" = "Навсегда";
+"chat_notify_picker_title" = "Выключить до";
+"chat_notify_picker_mute" = "Выключить";
+"chat_notify_picker_error" = "Выберите время позже текущего";
+"chat_notify_row" = "Уведомления";
+"chat_notify_value_on" = "Включены";
+"chat_notify_value_muted_until_format" = "Выключены до %@";
+"chat_notify_value_muted" = "Выключены";
 "air_settings_transfer_note" = "В файле профиля ваш ID и контакты. История чатов остаётся на этом устройстве.";
 "air_settings_import_message" = "Приложение выйдет из этого профиля и откроет профиль из файла. Этот профиль останется на устройстве, войти снова можно паролем.";
 "air_settings_import_action" = "Выбрать файл";

@@ -415,7 +415,13 @@ extension ChatListTableManager: UITableViewDelegate {
             let favoriteAction = UIAction(title: favoriteTitle, image: UIImage(systemName: isFavorite ? "star.slash" : "star")) { _ in
                 self?.toggleFavorite(chat)
             }
-            return UIMenu(children: [favoriteAction])
+            var children: [UIMenuElement] = [favoriteAction]
+            // KHANDAQ (mute for a time, 30.11.2026): "Mute notifications" (docs/SOUNDS.md, rule 11).
+            if let self = self, let mute = ChatMuteMenu.submenu(for: chat, groups: self.submanagerGroups,
+                                                                present: ChatMuteMenu.presenter(from: tableView)) {
+                children.append(mute)
+            }
+            return UIMenu(children: children)
         }
     }
 

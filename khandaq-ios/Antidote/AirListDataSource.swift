@@ -1277,6 +1277,15 @@ extension AirListDataSource: UITableViewDelegate {
                     self?.confirmRemoveContact(friend)
                 })
             }
+            // KHANDAQ (mute for a time, 30.11.2026): "Mute notifications" (docs/SOUNDS.md, rule 11).
+            if let chat = chat, let mute = ChatMuteMenu.submenu(for: chat, groups: self.submanagerGroups, present: { [weak self] controller in
+                guard let self = self else {
+                    return
+                }
+                self.delegate?.airList(self, present: controller)
+            }) {
+                children.append(mute)
+            }
             return UIMenu(children: children + destructive)
         }
     }

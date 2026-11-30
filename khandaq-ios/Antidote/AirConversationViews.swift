@@ -1451,7 +1451,8 @@ struct AirDossierContent {
     let stripSpoken: String
     let bestHours: String
     let notifications: String
-    let muted: Bool
+    /// KHANDAQ (mute for a time, 30.11.2026): the value of the row Notifications (ChatNotifications.valueText).
+    let notifyValue: String
     let verification: String
     let isVerified: Bool
     let key: String
@@ -1469,7 +1470,6 @@ struct AirDossierContent {
 /// column; the panel scrolls when it is taller than the screen.
 final class AirDossierView: UIView, UIGestureRecognizerDelegate {
     var onClose: (() -> Void)?
-    var onMuteChange: ((Bool) -> Void)?
     var onVerify: (() -> Void)?
     var onUnverify: (() -> Void)?
     var onCopyKey: (() -> Void)?
@@ -1486,7 +1486,9 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
     private let grip = UIView()
     private let reveal = CAShapeLayer()
     private var panelHeight: Constraint?
-    private let muteSwitch = UISwitch()
+    /// KHANDAQ (mute for a time, 30.11.2026): the row Notifications, in place of the switch "Mute"; its owner gives
+    /// the items of its menu (menuProvider).
+    let notifyRow = AirNotifyRow(inset: 0)
     private var isOpen = false
 
     override init(frame: CGRect) {
@@ -1562,9 +1564,7 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
         let gripPan = UIPanGestureRecognizer(target: self, action: #selector(gripPanned(_:)))
         gripArea.addGestureRecognizer(gripPan)
 
-        muteSwitch.onTintColor = KQColor.switchOn
-        muteSwitch.accessibilityIdentifier = "air.chat.dossier.mute"
-        muteSwitch.addTarget(self, action: #selector(muteChanged), for: .valueChanged)
+        notifyRow.accessibilityIdentifier = "air.chat.dossier.notify"
 
         panel.layer.mask = reveal
     }
@@ -1619,21 +1619,10 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
         dayViews.append(noteLabel(String(localized: "air_day_note")))
         content.addArrangedSubview(section(title: String(localized: "air_dossier_day_title"), views: dayViews))
 
-        muteSwitch.isOn = model.muted
-        let muteLabel = airLabel(.body, color: KQColor.ink)
-        muteLabel.text = String(localized: "air_dossier_mute")
-        muteLabel.isAccessibilityElement = false
-        muteSwitch.accessibilityLabel = muteLabel.text
-        let muteRow = UIStackView(arrangedSubviews: [muteLabel, muteSwitch])
-        muteRow.axis = .horizontal
-        muteRow.alignment = .center
-        muteRow.spacing = KQSpace.x12
-        muteRow.snp.makeConstraints {
-            $0.height.greaterThanOrEqualTo(KQSize.targetIos)
-        }
+        notifyRow.setValue(model.notifyValue)
         content.addArrangedSubview(section(title: String(localized: "air_dossier_notifications_title"), views: [
             bodyLabel(model.notifications),
-            muteRow,
+            notifyRow,
         ]))
 
         let verifyButton: UIView
@@ -1693,10 +1682,6 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
         content.addArrangedSubview(buttonRow([block, remove]))
 
         setNeedsLayout()
-    }
-
-    func setMuted(_ muted: Bool) {
-        muteSwitch.setOn(muted, animated: true)
     }
 
     private func headBlock(_ model: AirDossierContent) -> UIView {
@@ -1907,10 +1892,6 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
         return true
-    }
-
-    @objc private func muteChanged() {
-        onMuteChange?(muteSwitch.isOn)
     }
 
     @objc private func verifyTapped() {

@@ -803,7 +803,7 @@ final class ContactIdTests: XCTestCase {
         let content = AirDossierContent(name: "Amina", statusMessage: "", tile: .person(initials: "A", tone: 1), photo: nil,
                                         initials: "A", link: AirLinkState.none, linkText: "",
                                         strip: AirDayStrip.make(hours: [], now: Date()), nowOnline: false, stripSpoken: "",
-                                        bestHours: "", notifications: "", muted: false, verification: "", isVerified: false,
+                                        bestHours: "", notifications: "", notifyValue: "", verification: "", isVerified: false,
                                         key: vectorKey, address: address)
         let dossier = AirDossierView()
         dossier.configure(content)

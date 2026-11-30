@@ -1286,6 +1286,23 @@
 "sound_set_wood" = "خشب";
 "sound_set_paper" = "ورق";
 "sound_set_bubbles" = "فقاعات";
+/* KHANDAQ (mute for a time, 30.11.2026): docs/SOUNDS.md, rules 11 and 16 */
+"chat_notify_mute" = "كتم الإشعارات";
+"chat_notify_unmute" = "إلغاء كتم الإشعارات";
+"chat_notify_for_hour" = "لمدة ساعة واحدة";
+"chat_notify_for_8_hours" = "لمدة 8 ساعات";
+"chat_notify_for_12_hours" = "لمدة 12 ساعة";
+"chat_notify_for_day" = "لمدة يوم واحد";
+"chat_notify_for_3_days" = "لمدة 3 أيام";
+"chat_notify_until_date" = "حتى تاريخ ووقت محددين";
+"chat_notify_forever" = "إلى الأبد";
+"chat_notify_picker_title" = "كتم حتى";
+"chat_notify_picker_mute" = "كتم";
+"chat_notify_picker_error" = "اختر وقتًا بعد الآن";
+"chat_notify_row" = "الإشعارات";
+"chat_notify_value_on" = "مفعّلة";
+"chat_notify_value_muted_until_format" = "مكتومة حتى %@";
+"chat_notify_value_muted" = "مكتومة";
 "air_settings_transfer_note" = "يحمل ملف الملف الشخصي معرّفك وجهات اتصالك. يبقى سجل المحادثات على هذا الجهاز.";
 "air_settings_import_message" = "سيخرج التطبيق من هذا الملف الشخصي ويفتح الملف الشخصي المحفوظ في الملف المختار. يبقى هذا الملف الشخصي على الجهاز، ويمكنك الدخول إليه مجددًا بكلمة مروره.";
 "air_settings_import_action" = "اختيار ملف";

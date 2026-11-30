@@ -158,10 +158,25 @@ final class AirLocalStore {
 
     private struct Contact: Codable {
         var hours: [Int] = []
+        /// The switch "Mute" of version 1 (docs/SOUNDS.md, rule 11): still written, as muted for good.
         var muted: Bool = false
         var verifiedAt: Double?
         /// When the request of a contact made by accepting it came, in seconds since 1970 (askedAt).
         var askedAt: Double?
+    }
+
+    /// KHANDAQ (mute for a time, 30.11.2026): a chat's notifications on this device (docs/SOUNDS.md, rules 10 and
+    /// 11), filed as contacts are, under the hash of the chat's key (a contact's public key, a group's chat id). Only
+    /// a chat whose marks are not the defaults has a record.
+    private struct ChatMarks: Codable, Equatable {
+        /// Absent: never written by this version, and the old switch says.
+        var mutedUntil: Int64?
+        /// "" (or absent) for Default, a set id, "none" for No sound.
+        var sound: String?
+
+        var isDefault: Bool {
+            return (mutedUntil ?? 0) == 0 && (sound ?? "").isEmpty
+        }
     }
 
     private struct FailedRecord: Codable {
@@ -256,9 +271,15 @@ final class AirLocalStore {
         var sealed: String?
         /// Absent in a file of 0.2.56 and older, whose profile then joins Khandaq Community once like a new one.
         var community: CommunityMarks?
+        /// KHANDAQ (mute for a time, 30.11.2026): absent in a file older than the sound sets.
+        var chats: [String: ChatMarks]?
+        /// The old switches were turned into muted_until (convertOldMutes).
+        var mutesConverted: Bool?
     }
 
     private var contacts: [String: Contact] = [:]
+    private var chats: [String: ChatMarks] = [:]
+    private var mutesConverted = false
     private var community = CommunityMarks()
     private var secrets = Secrets()
     private var keyId: String?
@@ -293,6 +314,8 @@ final class AirLocalStore {
         onlineSince = [:]
         invitedAt = [:]
         contacts = [:]
+        chats = [:]
+        mutesConverted = false
         community = CommunityMarks()
         secrets = Secrets()
         keyId = nil
@@ -310,6 +333,8 @@ final class AirLocalStore {
         }
         fileURL = nil
         contacts = [:]
+        chats = [:]
+        mutesConverted = false
         community = CommunityMarks()
         secrets = Secrets()
         keyId = nil
@@ -401,20 +426,112 @@ final class AirLocalStore {
 
     // MARK: Marks from the dossier
 
+    /// The old switch "Mute" of the contact: muted for good (docs/SOUNDS.md, rule 11). What is muted now is
+    /// mutedUntil(contactKey:) read with the clock (ChatMute.isMuted).
     func isMuted(publicKey: String) -> Bool {
         return contacts[AirLocalStore.hashedKey(publicKey)]?.muted ?? false
     }
 
+    /// The old switch, for good or not at all: muted_until FOREVER or 0.
     func setMuted(_ muted: Bool, publicKey: String) {
-        let key = AirLocalStore.hashedKey(publicKey)
-        var contact = contacts[key] ?? Contact()
-        guard contact.muted != muted else {
-            return
+        setMutedUntil(muted ? ChatMute.forever : 0, chatKey: publicKey, isContact: true)
+    }
+
+    // MARK: Notifications of a chat
+
+    /// KHANDAQ (mute for a time, 30.11.2026): the muted_until this version wrote for the chat of `chatKey`; nil when it
+    /// wrote none, and the chat's old switch then says (mutedUntil(contactKey:), ChatNotifications.mutedUntil(of:)).
+    func storedMutedUntil(chatKey: String) -> Int64? {
+        return chats[AirLocalStore.hashedKey(chatKey)]?.mutedUntil
+    }
+
+    /// A contact's muted_until: as stored, else FOREVER for the old switch on and 0 for it off.
+    func mutedUntil(contactKey: String) -> Int64 {
+        if let stored = storedMutedUntil(chatKey: contactKey) {
+            return stored
         }
-        contact.muted = muted
-        contacts[key] = contact
+        return isMuted(publicKey: contactKey) ? ChatMute.forever : 0
+    }
+
+    /// Mutes the chat of `chatKey` until `value` (0 unmutes, FOREVER mutes for good). A contact's old switch is still
+    /// written, as `value >= FOREVER`, so that a downgrade keeps a mute for good; a group's is in Realm, and its caller
+    /// writes it (ChatNotifications.setMutedUntil).
+    func setMutedUntil(_ value: Int64, chatKey: String, isContact: Bool) {
+        let key = AirLocalStore.hashedKey(chatKey)
+        var marks = chats[key] ?? ChatMarks()
+        marks.mutedUntil = max(0, value)
+        var changed = setChatMarks(marks, key: key)
+        if isContact {
+            var contact = contacts[key] ?? Contact()
+            let forever = ChatMute.isForever(value)
+            if contact.muted != forever {
+                contact.muted = forever
+                contacts[key] = contact
+                changed = true
+            }
+        }
+        if changed {
+            save()
+            notify()
+        }
+    }
+
+    /// Every muted_until this version wrote, for the clock that wakes the screens when a mute runs out.
+    var storedMutedUntils: [Int64] {
+        return chats.values.compactMap { $0.mutedUntil }
+    }
+
+    /// Forgets what the chat of `chatKey` had of its own (a group left; a contact removed goes through forget).
+    func forgetChat(chatKey: String) {
+        if chats.removeValue(forKey: AirLocalStore.hashedKey(chatKey)) != nil {
+            save()
+            notify()
+        }
+    }
+
+    /// Whether the old switches were turned into muted_until in this profile (convertOldMutes).
+    var oldMutesConverted: Bool {
+        return mutesConverted
+    }
+
+    /// KHANDAQ (mute for a time, 30.11.2026): the first start of version 2 turns the old switches into muted_until,
+    /// once per profile (docs/SOUNDS.md, rule 11): a contact muted by the old switch, and each group of `silentGroups`
+    /// (the chat ids of groups whose OCTChat.groupNotificationsSilent is on), are muted for good, unless this version
+    /// wrote a muted_until for them already. The old switches stay as they are. True when it ran.
+    @discardableResult
+    func convertOldMutes(silentGroups: [String]) -> Bool {
+        guard !mutesConverted else {
+            return false
+        }
+        for (key, contact) in contacts where contact.muted && chats[key]?.mutedUntil == nil {
+            var marks = chats[key] ?? ChatMarks()
+            marks.mutedUntil = ChatMute.forever
+            chats[key] = marks
+        }
+        for group in silentGroups {
+            let key = AirLocalStore.hashedKey(group)
+            if chats[key]?.mutedUntil == nil {
+                var marks = chats[key] ?? ChatMarks()
+                marks.mutedUntil = ChatMute.forever
+                chats[key] = marks
+            }
+        }
+        mutesConverted = true
         save()
         notify()
+        return true
+    }
+
+    /// Keeps `marks` under `key`, and no record for the defaults. True when that changed anything.
+    private func setChatMarks(_ marks: ChatMarks, key: String) -> Bool {
+        let before = chats[key]
+        if marks.isDefault {
+            chats.removeValue(forKey: key)
+        }
+        else {
+            chats[key] = marks
+        }
+        return chats[key] != before
     }
 
     func verifiedAt(publicKey: String) -> Date? {
@@ -465,7 +582,9 @@ final class AirLocalStore {
         let membersBefore = secrets.inviteMembers.count
         secrets.inviteMembers.removeAll { $0.friendKey == friend }
         let droppedMembers = secrets.inviteMembers.count != membersBefore
-        let hadMarks = contacts.removeValue(forKey: key) != nil
+        // KHANDAQ (mute for a time, 30.11.2026): and the notifications of their chat.
+        let hadChatMarks = chats.removeValue(forKey: key) != nil
+        let hadMarks = contacts.removeValue(forKey: key) != nil || hadChatMarks
         guard hadMarks || droppedInvites || droppedMembers else {
             return
         }
@@ -786,6 +905,8 @@ final class AirLocalStore {
             return
         }
         contacts = file.contacts
+        chats = file.chats ?? [:]
+        mutesConverted = file.mutesConverted ?? false
         community = file.community ?? CommunityMarks()
         keyId = file.keyId
         guard let sealed = file.sealed else {
@@ -843,7 +964,9 @@ final class AirLocalStore {
             keyId = UUID().uuidString
         }
         var file = FileContents(version: 2, contacts: contacts, keyId: keyId, sealed: nil,
-                                community: community.isEmpty ? nil : community)
+                                community: community.isEmpty ? nil : community,
+                                chats: chats.isEmpty ? nil : chats,
+                                mutesConverted: mutesConverted ? true : nil)
         let secretsSnapshot = secrets
         let keep = unreadableSealed
         let sealing = self.sealing

@@ -1286,6 +1286,23 @@
 "sound_set_wood" = "木头";
 "sound_set_paper" = "纸张";
 "sound_set_bubbles" = "气泡";
+/* KHANDAQ (mute for a time, 30.11.2026): docs/SOUNDS.md, rules 11 and 16 */
+"chat_notify_mute" = "关闭通知";
+"chat_notify_unmute" = "开启通知";
+"chat_notify_for_hour" = "1 小时";
+"chat_notify_for_8_hours" = "8 小时";
+"chat_notify_for_12_hours" = "12 小时";
+"chat_notify_for_day" = "1 天";
+"chat_notify_for_3_days" = "3 天";
+"chat_notify_until_date" = "至指定日期和时间";
+"chat_notify_forever" = "永久";
+"chat_notify_picker_title" = "静音至";
+"chat_notify_picker_mute" = "静音";
+"chat_notify_picker_error" = "请选择晚于现在的时间";
+"chat_notify_row" = "通知";
+"chat_notify_value_on" = "已开启";
+"chat_notify_value_muted_until_format" = "已静音至 %@";
+"chat_notify_value_muted" = "已静音";
 "air_settings_transfer_note" = "档案文件包含你的 ID 和联系人。聊天记录留在这台设备上。";
 "air_settings_import_message" = "应用会退出此档案并打开文件中的档案。此档案会留在设备上，之后可以用密码重新登录。";
 "air_settings_import_action" = "选择文件";

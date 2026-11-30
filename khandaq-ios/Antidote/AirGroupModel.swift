@@ -685,6 +685,12 @@ enum AirGroupTranscript {
     static func peerName(of message: OCTMessageAbstract, in chat: OCTChat, groups: OCTSubmanagerGroups) -> String? {
         let key = authorKey(of: message)
         let peerId = message.groupSenderPeerId
+        // KHANDAQ (names, docs/NAMES.md §9, finding X-4): an entry the history brought kept the name its packet gave,
+        // which the member who served it may have written: the members list's name of its key goes first. Rows stored
+        // before objcTox froze them under that name are named so as well.
+        if message.groupHistorySync, key.count == 64, let listed = listedName(key: key, peerId: peerId, in: chat, groups: groups) {
+            return listed
+        }
         if let stored = authorName(of: message) {
             return stored
         }

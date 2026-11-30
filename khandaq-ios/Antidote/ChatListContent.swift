@@ -258,9 +258,16 @@ enum ChatListContent {
         if chat.isGroup {
             memberPhotos.reload(chat: chat, submanagerGroups: submanagerGroups, submanagerObjects: submanagerObjects)
         }
+        // KHANDAQ (names, docs/NAMES.md §9): a quote names its author as this device does, as in the conversation.
+        let replyAuthorNames = chat.isGroup
+            ? ReplyAuthorNames(AirGroupMembers.load(chat: chat, submanagerGroups: submanagerGroups)
+                .map { (key: $0.publicKey, name: $0.name) })
+            : ReplyAuthorNames([(key: (chat.friends.lastObject() as? OCTFriend)?.publicKey,
+                                 name: (chat.friends.lastObject() as? OCTFriend)?.displayName ?? "")])
         let entries = ChatPreviewController.entries(of: recent, in: chat, groups: submanagerGroups,
                                                     memberPhotos: memberPhotos.byMember) { reply, message in
-            deletedReplyTargets.marked(reply, of: message, in: allMessages)
+            MessageReplyHelper.namedLocally(deletedReplyTargets.marked(reply, of: message, in: allMessages),
+                                            by: replyAuthorNames)
         }
 
         return ChatPreviewController(theme: theme,

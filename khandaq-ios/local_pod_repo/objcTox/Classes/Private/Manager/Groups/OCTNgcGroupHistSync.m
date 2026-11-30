@@ -26,6 +26,8 @@ static const size_t kOCTNgcHistSyncMsgHeader = 6 + 1 + 1 + 4 + 32 + 4 + 25;
 static const size_t kOCTNgcHistSyncFileHeader = 6 + 1 + 1 + 32 + 32 + 4 + 25 + 255;
 static const size_t kOCTNgcHistMaxPeerNameBytes = 25;
 static const size_t kOCTNgcHistMaxFilenameBytes = 255;
+
+static size_t OCTNgcHistLengthWithoutCutLetter(const uint8_t *bytes, size_t length);
 static const size_t kOCTNgcHistMagicLength = 6;
 static const size_t kOCTNgcHistMaxFilePayload = 36701;
 static const NSTimeInterval kOCTNgcHistRequestCooldown = 20.0;
@@ -1138,28 +1140,54 @@ static const NSUInteger kOCTNgcHistBudgetMaxBytesPerGroupPerSession = 8 * 1024 *
                       inBuffer:(uint8_t *)bytes
 {
     NSData *data = [string dataUsingEncoding:NSUTF8StringEncoding];
-    size_t length = data.length > maxBytes ? maxBytes : data.length;
+    // KHANDAQ (names, docs/NAMES.md §9, finding X-4): cut on a character's boundary. A raw cut at 25 bytes left the
+    // first bytes of a letter, and the receiver lost the whole name for them.
+    size_t length = data.length > maxBytes ? [OCTTox utf8LengthOfMessage:string fittingLength:maxBytes] : data.length;
 
     if (length > 0) {
         memcpy(bytes + offset, data.bytes, length);
     }
 }
 
+/**
+ * KHANDAQ (names, docs/NAMES.md §9, finding X-4): the name in a field of `length` bytes: up to the first NUL, which is
+ * padding, every byte of a full field; a letter an older sender cut at the end dropped, any other invalid byte U+FFFD
+ * (the app cleans the name before it shows it). A name of one invalid byte came as nil and the row went under "peer".
+ */
 - (NSString *)peerNameFromBytes:(const uint8_t *)bytes length:(size_t)length
 {
-    size_t end = length;
-
-    while (end > 0 && bytes[end - 1] == 0) {
-        end--;
-    }
+    const uint8_t *nul = memchr(bytes, 0, length);
+    size_t end = nul ? (size_t)(nul - bytes) : length;
+    end = OCTNgcHistLengthWithoutCutLetter(bytes, end);
 
     if (end == 0) {
         return @"peer";
     }
 
-    NSString *name = [[NSString alloc] initWithBytes:bytes length:end encoding:NSUTF8StringEncoding];
+    NSString *name = OCTToxStringFromUTF8BytesLossy(bytes, end);
 
     return name.length > 0 ? name : @"peer";
+}
+
+/** `length` less the first bytes of a letter the field ends in: a lead byte whose continuation bytes are cut off. */
+static size_t OCTNgcHistLengthWithoutCutLetter(const uint8_t *bytes, size_t length)
+{
+    size_t start = length;
+    size_t continuations = 0;
+
+    while (start > 0 && continuations < 3 && (bytes[start - 1] & 0xC0) == 0x80) {
+        start--;
+        continuations++;
+    }
+
+    if (start == 0) {
+        return length;
+    }
+
+    uint8_t lead = bytes[start - 1];
+    size_t needed = (lead >= 0xC2 && lead <= 0xDF) ? 1 : (lead >= 0xE0 && lead <= 0xEF) ? 2 : (lead >= 0xF0 && lead <= 0xF4) ? 3 : 0;
+
+    return (needed > continuations) ? start - 1 : length;
 }
 
 @end

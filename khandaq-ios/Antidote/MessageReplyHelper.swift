@@ -540,7 +540,19 @@ enum MessageReplyHelper {
         meta.localMessageId = localId
         meta.senderPubkeyTail = String(parts[1]).trimmingCharacters(in: .whitespaces)
         meta.sortTimestampMs = sortTs
-        meta.senderName = String(parts[3]).trimmingCharacters(in: .whitespaces)
+        // KHANDAQ (names, docs/NAMES.md §9): the replier wrote this name; it is shown only for an author this device
+        // has no name of (namedLocally), and cleaned (§5).
+        meta.senderName = NameDisplay.clean(String(parts[3]).trimmingCharacters(in: .whitespaces))
+        return meta
+    }
+
+    /// KHANDAQ (names, docs/NAMES.md §9): the author over a quote as this device names them: the local name of the key
+    /// tail the header carries (`names`), else the header's own name, cleaned when it was parsed.
+    static func namedLocally(_ meta: ReplyMeta?, by names: ReplyAuthorNames) -> ReplyMeta? {
+        guard var meta = meta, let name = names.name(ofTail: meta.senderPubkeyTail) else {
+            return meta
+        }
+        meta.senderName = name
         return meta
     }
 

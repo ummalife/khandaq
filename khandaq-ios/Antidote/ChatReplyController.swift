@@ -455,6 +455,35 @@ final class ReplyReturnStack {
     }
 }
 
+/// KHANDAQ (names, docs/NAMES.md §9): the names this device gives the authors a chat's replies can quote, by the key tail
+/// a reply's header carries (MessageReplyHelper.pubkeyTail): you and the person, or the members of a group. A tail two
+/// keys share names nobody: the header's own name, cleaned, shows then.
+struct ReplyAuthorNames {
+    private var byTail: [String: (key: String, name: String)] = [:]
+    private var sharedTails: Set<String> = []
+
+    init(_ authors: [(key: String?, name: String)]) {
+        for author in authors {
+            guard let key = author.key?.uppercased(), key.count == 64, !author.name.isEmpty else {
+                continue
+            }
+            let tail = MessageReplyHelper.pubkeyTail(key)
+            if let known = byTail[tail], known.key != key {
+                sharedTails.insert(tail)
+            }
+            byTail[tail] = (key, author.name)
+        }
+    }
+
+    func name(ofTail tail: String) -> String? {
+        let tail = tail.uppercased()
+        guard !tail.isEmpty, !sharedTails.contains(tail) else {
+            return nil
+        }
+        return byTail[tail]?.name
+    }
+}
+
 /// KHANDAQ (inbox #10, 27.11): what the replies of one chat need to know of its deleted messages. A reply carries the
 /// words it quotes, so a deleted message stayed readable in every reply to it; objcTox keeps a mark of each message it
 /// removes (OCTSubmanagerChats.deletedReplyTargets), read here once until the chat's messages change (reset), and a

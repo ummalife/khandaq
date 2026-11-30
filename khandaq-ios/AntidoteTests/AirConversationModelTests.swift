@@ -569,8 +569,11 @@ class AirConversationModelTests: XCTestCase {
                                                                own: ChatReplyController.OwnAuthor(name: "Lucy at fix-ios-1", publicKey: groupKey),
                                                                friend: { _ in nil }))
 
-        let read = try XCTUnwrap(MessageReplyHelper.parse(MessageReplyHelper.encode(meta, bodyText: "I do")).reply)
-        XCTAssertEqual(read.senderName, "Lucy at fix-ios-1")
+        // The header carries the name as you have it; a member reads it cleaned (docs/NAMES.md §5).
+        let wire = MessageReplyHelper.encode(meta, bodyText: "I do")
+        XCTAssertTrue(wire.contains("Lucy at fix-ios-1"), "the header does not carry the name you have there")
+        let read = try XCTUnwrap(MessageReplyHelper.parse(wire).reply)
+        XCTAssertEqual(read.senderName, NameDisplay.clean("Lucy at fix-ios-1"))
         XCTAssertEqual(read.senderPubkeyTail, MessageReplyHelper.pubkeyTail(groupKey))
     }
 

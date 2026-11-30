@@ -117,6 +117,10 @@ class ChatGroupController: PortraitChatController {
     var groupAudioItem: UIBarButtonItem?
     /// What the header, the band and the field were last drawn from.
     var groupMembers: [AirGroupMember] = []
+    /// KHANDAQ (names, docs/NAMES.md §9): who a quote here can name, by the names the members list gives them.
+    var replyAuthorNames: ReplyAuthorNames {
+        return ReplyAuthorNames(groupMembers.map { (key: $0.publicKey, name: $0.name) })
+    }
     /// KHANDAQ (inbox #81): the photos of the members known as contacts, read with the members (refreshGroupAir).
     let groupMemberPhotos = AirMemberPhotos()
     var groupComposeRight: AirGroupComposeRight = .write
@@ -1155,9 +1159,11 @@ extension ChatGroupController: UITableViewDataSource {
         let model = AirEntryTextCellModel()
         let parsed = GroupMentionHelper.parse(message.messageText?.text)
         let body = parsed.bodyText
-        model.mentionHandles = parsed.mentions.map { $0.handle }
-        model.mentions = parsed.mentions
-        let mentions = parsed.mentions
+        // KHANDAQ (names, docs/NAMES.md §4): only a mention whose handle is the one this device makes for that key is
+        // drawn and opens a member; any other "@…" stays plain text.
+        let mentions = parsed.mentions.isEmpty ? [] : GroupMentionHelper.verified(parsed.mentions, handles: groupMentionHandles)
+        model.mentionHandles = mentions.map { $0.handle }
+        model.mentions = mentions
         model.onMentionTap = { [weak self] key, source in
             self?.openMentioned(key: key, mentions: mentions, from: source)
         }
@@ -1175,9 +1181,12 @@ extension ChatGroupController: UITableViewDataSource {
                 body,
                 withholdsName: AirGroupTranscript.withholdsAuthor(of: message, in: chat, groups: submanagerGroups))
         }
-        // KHANDAQ (wave 1, 30.11.2026, inbox #89): a quote of a message of ours names us "You".
+        // KHANDAQ (wave 1, 30.11.2026, inbox #89): a quote of a message of ours names us "You"; another author is named
+        // as this device names them (names, docs/NAMES.md §9).
         model.replyMeta = MessageReplyHelper.namingYou(
-            deletedReplyTargets.marked(parsed.reply, of: message, in: messages), ownTail: ownReplyTail)
+            MessageReplyHelper.namedLocally(deletedReplyTargets.marked(parsed.reply, of: message, in: messages),
+                                            by: replyAuthorNames),
+            ownTail: ownReplyTail)
         attachReplyQuoteHandler(to: model, of: message, messages: messages)
         model.searchHighlight = highlight
         model.dateString = dateText
@@ -1661,11 +1670,14 @@ private extension ChatGroupController {
         }
 
         // KHANDAQ (28.11.2026): a file sent as a reply quotes the message it answers, as a text reply does.
-        // KHANDAQ (wave 1, 30.11.2026, inbox #89): and names us "You" when it quotes a message of ours.
+        // KHANDAQ (wave 1, 30.11.2026, inbox #89): and names us "You" when it quotes a message of ours; another author
+        // as this device names them (names, docs/NAMES.md §9).
         model.replyMeta = MessageReplyHelper.namingYou(
-            deletedReplyTargets.marked(MessageReplyHelper.parse(messageFile.replyHeader).reply,
-                                       of: message,
-                                       in: messages),
+            MessageReplyHelper.namedLocally(
+                deletedReplyTargets.marked(MessageReplyHelper.parse(messageFile.replyHeader).reply,
+                                           of: message,
+                                           in: messages),
+                by: replyAuthorNames),
             ownTail: ownReplyTail)
         attachReplyQuoteHandler(to: model, of: message, messages: messages)
 

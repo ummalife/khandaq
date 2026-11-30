@@ -424,15 +424,25 @@ class ChatPrivateController: PortraitChatController {
         LocationSharingCoordinator.shared.start(for: self, sendImmediately: sendImmediately)
     }
 
+    /// KHANDAQ (names, docs/NAMES.md §9): who a quote here can name, by the names this device gives them: you and the
+    /// person.
+    fileprivate var replyAuthorNames: ReplyAuthorNames {
+        return ReplyAuthorNames([(key: submanagerUser?.publicKey, name: NameDisplay.own(submanagerUser?.userName())),
+                                 (key: friend?.publicKey, name: friend?.displayName ?? "")])
+    }
+
     fileprivate func stopLocationSharing() {
         LocationSharingCoordinator.shared.stop()
     }
 
     fileprivate func populateTextModel(_ model: ChatBaseTextCellModel, text: String, of message: OCTMessageAbstract) {
         let parsed = MessageReplyHelper.parse(text)
-        // KHANDAQ (wave 1, 30.11.2026, inbox #89): a quote of a message of ours names us "You".
+        // KHANDAQ (wave 1, 30.11.2026, inbox #89): a quote of a message of ours names us "You"; the contact is named
+        // as this device names them (names, docs/NAMES.md §9).
         model.replyMeta = MessageReplyHelper.namingYou(
-            deletedReplyTargets.marked(parsed.reply, of: message, in: messages), ownTail: ownReplyTail)
+            MessageReplyHelper.namedLocally(deletedReplyTargets.marked(parsed.reply, of: message, in: messages),
+                                            by: replyAuthorNames),
+            ownTail: ownReplyTail)
         model.searchHighlight = messageSearchQuery.isEmpty ? nil : messageSearchQuery
         let body = parsed.bodyText
 
@@ -2845,11 +2855,14 @@ private extension ChatPrivateController {
         }
 
         // KHANDAQ (28.11.2026): a file sent as a reply quotes the message it answers, as a text reply does.
-        // KHANDAQ (wave 1, 30.11.2026, inbox #89): and names us "You" when it quotes a message of ours.
+        // KHANDAQ (wave 1, 30.11.2026, inbox #89): and names us "You" when it quotes a message of ours; the contact as
+        // this device names them (names, docs/NAMES.md §9).
         model.replyMeta = MessageReplyHelper.namingYou(
-            deletedReplyTargets.marked(MessageReplyHelper.parse(message.messageFile?.replyHeader).reply,
-                                       of: message,
-                                       in: messages),
+            MessageReplyHelper.namedLocally(
+                deletedReplyTargets.marked(MessageReplyHelper.parse(message.messageFile?.replyHeader).reply,
+                                           of: message,
+                                           in: messages),
+                by: replyAuthorNames),
             ownTail: ownReplyTail)
         attachReplyQuoteHandler(to: model, of: message)
 

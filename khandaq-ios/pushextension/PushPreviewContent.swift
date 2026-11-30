@@ -86,12 +86,18 @@ enum PushPreviewCrypto {
             groupId = nil
         }
 
+        // KHANDAQ (names, docs/NAMES.md §9): the names the sender put in are what anyone may choose: cleaned (a name by
+        // §5, a group's name by §8), nil when nothing is left. The extension shows them only for a contact or a group
+        // this device does not know by its key (PushNamesRecord).
+        let senderName = text("n", limit: 256).map(KhandaqNames.sanitizeIncomingName).flatMap { $0.isEmpty ? nil : $0 }
+        let groupName = text("g", limit: 256).map(KhandaqNames.sanitizeDisplayText).flatMap { $0.isEmpty ? nil : String($0.prefix(64)) }
+
         return PushPreview(kind: kind,
                            body: text("b", limit: 200),
                            reactedKind: (fields["rk"] as? String).flatMap { PushPreview.Kind(rawValue: $0) },
                            emoji: text("e", limit: 8),
-                           senderName: text("n", limit: 64),
-                           groupName: text("g", limit: 64),
+                           senderName: senderName,
+                           groupName: groupName,
                            groupId: groupId,
                            groupPeerKey: peerKey(fields["gp"]),
                            sentAt: (fields["ts"] as? NSNumber)?.doubleValue ?? 0,
@@ -325,6 +331,53 @@ extension PushPreviewStore {
     }
 }
 
+// MARK: - Names
+
+/// KHANDAQ (names, docs/NAMES.md §9): the names this device gives its contacts and groups, for the push extension to
+/// title a preview with: a contact by the key that sent it, a group by its id, rather than by the names in the preview,
+/// which the sender chose ("Mom", "Khandaq Security"). The app writes it into the keychain record the two share
+/// (PushPreviewStore.mirror(names:)), as it does the notify record; keys by the same hash (PushNotifyRecord.key(of:)),
+/// so the record holds no key in the clear. The names are cleaned already (OCTFriend.displayName, §8 for a group).
+struct PushNamesRecord: Codable, Equatable {
+    /// By the hash of a contact's public key.
+    var contacts: [String: String]
+    /// By the hash of a group's chat id.
+    var groups: [String: String]
+
+    enum CodingKeys: String, CodingKey {
+        case contacts = "c"
+        case groups = "g"
+    }
+
+    func contactName(_ publicKey: String?) -> String? {
+        return publicKey.flatMap { contacts[PushNotifyRecord.key(of: $0)] }.flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    func groupName(_ chatId: String?) -> String? {
+        return chatId.flatMap { groups[PushNotifyRecord.key(of: $0)] }.flatMap { $0.isEmpty ? nil : $0 }
+    }
+}
+
+extension PushPreviewStore {
+    /// `names`: the PushNamesRecord, as JSON; nil when missing or unreadable (the preview's names, cleaned, then).
+    static func namesRecord() -> PushNamesRecord? {
+        guard let data = read("names") else {
+            return nil
+        }
+        return try? JSONDecoder().decode(PushNamesRecord.self, from: data)
+    }
+
+    /// Called by the app whenever a contact's or a group's name changes. An unchanged record is not written again.
+    static func mirror(names record: PushNamesRecord) {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        guard let data = try? encoder.encode(record) else {
+            return
+        }
+        write("names", data)
+    }
+}
+
 /// KHANDAQ (sounds, 29.11.2026): the sound of a push, by the rules the app keeps for its own notifications
 /// (ChatSoundPolicy): none for a reaction, during a call of the phone or of ours that CallKit has, nor within the burst
 /// limit of the last push that rang. What the app rang itself is not known here: it keeps its own notifications quiet
@@ -547,11 +600,16 @@ enum PushPreviewText {
         return fill(template, emoji: emoji, text: text)
     }
 
-    /// Title and body the extension shows for a preview that opened.
-    static func content(for preview: PushPreview, showsContent: Bool, language: String) -> (title: String, body: String) {
+    /// Title and body the extension shows for a preview that opened. KHANDAQ (names, docs/NAMES.md §9): a contact and a
+    /// group by the names this device gives them (`names`, by the key of `senderKey` and the group's id), the names in
+    /// the preview only for ones it does not know; the sender in a group's body isolated (§6.2).
+    static func content(for preview: PushPreview, showsContent: Bool, language: String,
+                        names: PushNamesRecord? = nil, senderKey: String? = nil) -> (title: String, body: String) {
         let s = strings(language)
         let isGroup = preview.groupId != nil
-        let title = (isGroup ? preview.groupName : preview.senderName) ?? "Khandaq"
+        let senderName = names?.contactName(senderKey) ?? preview.senderName
+        let groupName = names?.groupName(preview.groupId) ?? preview.groupName
+        let title = (isGroup ? groupName : senderName) ?? "Khandaq"
 
         guard showsContent else {
             return (title, preview.kind == .reaction ? s.newReaction : s.newMessage)
@@ -569,8 +627,8 @@ enum PushPreviewText {
         else {
             body = messageBody(kind: preview.kind, text: preview.body, language: language)
         }
-        if isGroup, let sender = preview.senderName {
-            body = sender + ": " + body
+        if isGroup, let sender = senderName {
+            body = KhandaqNames.isolate(sender) + ": " + body
         }
         return (title, body)
     }
@@ -611,6 +669,7 @@ enum PushPreviewPresenter {
                       allowedSenders: Data? = PushPreviewStore.allowedSenders(),
                       showsContent: Bool = PushPreviewStore.showsContent(),
                       language: String = PushPreviewStore.language(),
+                      names: PushNamesRecord? = PushPreviewStore.namesRecord(),
                       now: Date = Date()) -> Bool {
         guard let sealed = userInfo["khq_pv"] as? String,
               let sender = userInfo["sender_pubkey"] as? String,
@@ -623,7 +682,8 @@ enum PushPreviewPresenter {
             return false
         }
 
-        let shown = PushPreviewText.content(for: preview, showsContent: showsContent, language: language)
+        let shown = PushPreviewText.content(for: preview, showsContent: showsContent, language: language, names: names,
+                                            senderKey: sender)
         content.title = shown.title
         content.body = shown.body
         content.threadIdentifier = preview.groupId ?? sender.uppercased()

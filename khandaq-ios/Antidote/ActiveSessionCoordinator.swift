@@ -458,6 +458,7 @@ class ActiveSessionCoordinator: NSObject {
         communityFileKeeper = nil
         ChatNotifications.Clock.shared.stop()
         ChatNotifications.PushMirror.shared.stop()
+        PushNameMirror.shared.stop()
         AirLocalStore.shared.detach()
         ActiveSessionCoordinator.releaseDelegates(user: toxManager?.user, groups: toxManager?.groups, heldBy: self)
         callCoordinator = nil
@@ -551,6 +552,8 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
         ChatNotifications.Clock.shared.start()
         // KHANDAQ (push sounds, 30.11.2026): the push extension plays the chats' sets and keeps muted chats passive.
         ChatNotifications.PushMirror.shared.start()
+        // KHANDAQ (names, docs/NAMES.md §9): and titles a preview with the names this device gives its contacts and groups.
+        PushNameMirror.shared.start(objects: toxManager.objects)
 
         if case .iPhone = InterfaceIdiom.current() {
             iPhone.navigationController.view.setNeedsLayout()

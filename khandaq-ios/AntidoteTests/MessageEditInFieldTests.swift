@@ -154,7 +154,8 @@ final class MessageEditPartsTests: XCTestCase {
     }
 
     /// KHANDAQ (review of PR #283): the block is taken off the words as they stand, so a handle with a joiner after a
-    /// reply's header is kept byte for byte, and the words keep theirs.
+    /// reply's header is kept byte for byte, and the words keep theirs. Read back, the entry is ignored: a handle with a
+    /// joiner is not one a cleaned name gives (docs/NAMES.md §4), so its @ stays plain text.
     func testAGroupReplyKeepsAHandleWithAJoinerByteForByte() {
         let handle = "می\u{200C}خواهم"
         let block = GroupMentionHelper.block(for: [GroupMentionHelper.MentionEntry(pubkey: String(repeating: "C4", count: 32),
@@ -164,7 +165,8 @@ final class MessageEditPartsTests: XCTestCase {
         XCTAssertEqual(Array(parts.markup.utf8), Array((replyHeader + block).utf8), "the block lost its joiner")
         XCTAssertEqual(Array(parts.body.utf8), Array(words.utf8))
         let saved = GroupMentionHelper.parse(parts.markup + "At the gate, @\(handle)")
-        XCTAssertEqual(saved.mentions.map { Array($0.handle.utf8) }, [Array(handle.utf8)])
+        XCTAssertEqual(saved.mentions.map { Array($0.handle.utf8) }, [])
+        XCTAssertEqual(Array(saved.bodyText.utf8), Array("At the gate, @\(handle)".utf8), "the words lost a byte")
     }
 
     func testALegacyBlockOfMentionsStays() {

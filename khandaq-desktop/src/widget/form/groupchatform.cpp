@@ -282,6 +282,17 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
     connect(group, &Group::userJoined, this, &GroupChatForm::onUserJoined);
     connect(group, &Group::userLeft, this, &GroupChatForm::onUserLeft);
     connect(group, &Group::peerNameChanged, this, &GroupChatForm::onPeerNameChanged);
+    // KHANDAQ (names, 30.11.2026, NAMES.md §9, audit X-3): the quote of a reply names a member as
+    // this device does, found by the end of the key its head carries, and no longer by the name
+    // the head carries. A quote of ours says "You" (ChatWidget::quoteNameOf).
+    chatWidget->setReplyAuthorNames([this](const QString& tail) -> QString {
+        for (const Air::GroupMember& member : members) {
+            if (Air::keyTail(member.publicKey) == tail) {
+                return member.name;
+            }
+        }
+        return QString();
+    });
 
     // Who is in the group and what you may do come from toxcore; changes that come together are
     // shown once, and presence, which has no signal, is asked again while the conversation shows.
@@ -560,6 +571,9 @@ void GroupChatForm::refreshMembers()
     }
     // KHANDAQ (names, 30.11.2026): two members of one name are both listed, told apart by key.
     members = Air::sortedRoster(Air::withSharedNamesMarked(roster));
+    // KHANDAQ (names, 30.11.2026, NAMES.md §4, §9): the mentions and the quotes of the transcript
+    // name them so.
+    chatWidget->setMentionMembers(members);
 
     int online = 0;
     for (const Air::GroupMember& member : members) {
@@ -1476,14 +1490,20 @@ GenericChatForm::ReplyAuthor GroupChatForm::replyAuthorOf(const ChatLogItem& ite
                 break;
             }
         }
-        author.name = self.name.trimmed().isEmpty() ? core.getUsername() : self.name;
+        // KHANDAQ (names, 30.11.2026): our name in it, not the name shown, which may be a
+        // fallback label or carry the end of our key (NAMES.md §5.2, §5.5).
+        author.name = self.handleName.isEmpty() ? core.getUsername() : self.handleName;
         return author;
     }
     author.key = item.getSender();
     // Their name in the group, which every member knows, not the one this device gives a contact.
+    // KHANDAQ (names, 30.11.2026): cleaned, and never the fallback label (NAMES.md §5.2).
     const int peerId = peerIdOf(author.key.toString());
-    const QString peerName = peerId >= 0 ? core.getGroupPeerName(groupNumber, peerId) : QString();
-    author.name = peerName.trimmed().isEmpty() ? item.getDisplayName() : peerName;
+    const QString peerName = Names::cleanIncomingName(
+        peerId >= 0 ? core.getGroupPeerName(groupNumber, peerId) : QString());
+    author.name = peerName.isEmpty()
+                      ? Names::keptCleanName(item.getDisplayName(), author.key.toString())
+                      : peerName;
     return author;
 }
 

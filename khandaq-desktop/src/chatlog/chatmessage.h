@@ -22,6 +22,7 @@
 #include "chatline.h"
 #include "src/core/toxfile.h"
 #include "src/model/air/airconversation.h"
+#include "src/model/air/airmention.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/persistence/history.h"
 
@@ -95,6 +96,18 @@ public:
          * to it (AirQuote::setNamed).
          */
         bool quoteNamed = false;
+        /**
+         * KHANDAQ (names, 30.11.2026, NAMES.md §4): the mentions of its block that name a member by
+         * the handle this client gives them (Air::knownMentions); only these stand out as
+         * mentions. None outside a group.
+         */
+        QVector<Air::Mention> mentions;
+        /**
+         * KHANDAQ (names, 30.11.2026, NAMES.md §9, audit X-3): the author of the message its quote
+         * answers as this device names them, found by the end of their key; empty when nobody
+         * here has it, and the quote shows the name its head carries, cleaned.
+         */
+        QString quoteName;
     };
 
     /**
@@ -162,7 +175,8 @@ public:
      * out of one), and the marks. Returns whether the entry may have changed its height.
      */
     bool updateMessage(const QString& rawMessage, MessageType type, const Air::EntryMarks& marks,
-                       SmileyPack& smileyPack);
+                       SmileyPack& smileyPack,
+                       const QVector<Air::Mention>& mentions = QVector<Air::Mention>());
     /** Shows the marks of an entry anew; returns whether it may have changed its height. */
     bool updateMarks(const Air::EntryMarks& marks);
     /**
@@ -193,6 +207,11 @@ public:
     bool setQuoteDeleted(bool deleted);
     /** KHANDAQ (29.11.2026, review): the quote over the entry names its message by its time. */
     void setQuoteNamed(bool named);
+    /**
+     * KHANDAQ (names, 30.11.2026): the name of the author its quote answers as this device has it
+     * now (AirLook::quoteName). Returns whether the entry may have changed its height.
+     */
+    bool setQuoteName(const QString& name);
     /**
      * KHANDAQ (0.2.63): the author over the entry as look has them now: a member a group relayed an
      * entry of before it knew them takes their name once it does (ChatHistory::nameUnnamedAuthors).
@@ -225,8 +244,11 @@ private:
      */
     static ChatLineContent* createBody(const QString& rawMessage, const QString& sender,
                                        MessageType type, bool whole, int& startEnd,
+                                       const QVector<Air::Mention>& mentions,
                                        DocumentCache& documentCache, SmileyPack& smileyPack,
                                        Settings& settings, Style& style);
+    /** Shows the quote of quoteRaw under quoteName (AirLook::quoteName); as setQuote. */
+    bool showQuote();
 
 
     bool action = false;
@@ -242,6 +264,12 @@ private:
     int startEnd = -1;
     /** Read more asked for the whole words: the entry shows them so from then on. */
     bool wholeText = false;
+    /** KHANDAQ (names, 30.11.2026): AirLook::mentions, as the words were drawn with them. */
+    QVector<Air::Mention> mentions;
+    /** KHANDAQ (names, 30.11.2026): AirLook::quoteName. */
+    QString quoteName;
+    /** What the quote is read from: the message, or the reply a file was sent as. */
+    QString quoteRaw;
     DocumentCache& documentCache;
     Settings& settings;
     Style& style;

@@ -115,6 +115,8 @@ private slots:
     void spansCoverWholeHandles();
     void aMentionLinkCarriesTheMemberKeyOnly();
     void everyClientNamesTheMembersAlikeAndReadsTheSameBlock();
+    void aBlockThatCameTakesWholeKeysAndHandlesOnly();
+    void onlyTheHandleOfTheMemberOfAKeyStandsOut();
 };
 
 void TestAirMention::handleKeepsLettersOfAnyScript()
@@ -461,6 +463,77 @@ void TestAirMention::everyClientNamesTheMembersAlikeAndReadsTheSameBlock()
     QCOMPARE(mentionBlock(expected) + body, raw);
     QCOMPARE(readMentions(raw), expected);
     QCOMPARE(plainMessageBody(raw), body);
+}
+
+/**
+ * KHANDAQ (names, 30.11.2026, NAMES.md §4): a pair of a block that came is taken only with a key of
+ * 64 hexadecimal digits and a handle Names::incomingHandle takes (letters, marks, digits and "_",
+ * 1 to 64 of them), in NFC; the block took any key and any handle before.
+ */
+void TestAirMention::aBlockThatCameTakesWholeKeysAndHandlesOnly()
+{
+    const auto block = [](const QString& pairs) {
+        return QStringLiteral("[KQ|m|") + pairs + QStringLiteral("][KQ/m]\n@Bob");
+    };
+    // A short key, a key with a letter past F, a key of 65 digits.
+    QVERIFY(readMentions(block(QStringLiteral("ABCDEF12:Bob"))).isEmpty());
+    QVERIFY(readMentions(block(QString(63, QLatin1Char('A')) + QStringLiteral("G:Bob"))).isEmpty());
+    QVERIFY(readMentions(block(QString(65, QLatin1Char('A')) + QStringLiteral(":Bob"))).isEmpty());
+    // Handles no member can have: markup, a space, a bidi control, 65 letters.
+    QVERIFY(readMentions(block(key('A') + QStringLiteral(":<b>Bob</b>"))).isEmpty());
+    QVERIFY(readMentions(block(key('A') + QStringLiteral(":Bob Admin"))).isEmpty());
+    QVERIFY(readMentions(block(key('A') + QStringLiteral(":Bob") + QChar(0x202E))).isEmpty());
+    QVERIFY(readMentions(block(key('A') + QLatin1Char(':') + QString(65, QLatin1Char('b')))).isEmpty());
+    QCOMPARE(readMentions(block(key('A') + QLatin1Char(':') + QString(64, QLatin1Char('b')))).size(),
+             1);
+    // The good pair of a block stays when another one is refused, and its handle comes in NFC.
+    const QString decomposed = QStringLiteral("Jose") + QChar(0x0301);
+    QCOMPARE(readMentions(block(QStringLiteral("1234:Bob;") + key('a') + QLatin1Char(':')
+                                + decomposed)),
+             QVector<Mention>({mention(key('A'), QStringLiteral("Jos") + QChar(0x00E9))}));
+    QVERIFY(!mentionsKey(block(key('A') + QStringLiteral(":<Bob>")), key('A')));
+}
+
+/**
+ * KHANDAQ (names, 30.11.2026, NAMES.md §4): a mention that came stands out only when its handle is
+ * one this client gives the member of its key: "@Admin" over the key of Bob names nobody, and a key
+ * no member has names nobody either. The handle alone, with 4 or 8 digits of the key, or in another
+ * case, as other clients may write it, is Bob's.
+ */
+void TestAirMention::onlyTheHandleOfTheMemberOfAKeyStandsOut()
+{
+    const QVector<GroupMember> members = group();
+    const QVector<Mention> came = {mention(key('A'), QStringLiteral("Admin")),
+                                   mention(key('A'), QStringLiteral("Bob")),
+                                   mention(key('A'), QStringLiteral("bob")),
+                                   mention(key('A'), QStringLiteral("Bob_AAAA")),
+                                   mention(key('A'), QStringLiteral("Bob_AAAAAAAA")),
+                                   mention(key('A'), QStringLiteral("Bob_BBBB")),
+                                   mention(key('B'), isaHandle),
+                                   mention(key('B'), QStringLiteral("Bob")),
+                                   mention(key('E'), QStringLiteral("Eve")),
+                                   mention(key('F'), QStringLiteral("You"))};
+    const QVector<Mention> known = knownMentions(came, members);
+    QCOMPARE(known, QVector<Mention>({mention(key('A'), QStringLiteral("Bob")),
+                                      mention(key('A'), QStringLiteral("bob")),
+                                      mention(key('A'), QStringLiteral("Bob_AAAA")),
+                                      mention(key('A'), QStringLiteral("Bob_AAAAAAAA")),
+                                      mention(key('B'), isaHandle),
+                                      mention(key('F'), QStringLiteral("You"))}));
+    // Without the members, nobody is known.
+    QVERIFY(knownMentions(came, {}).isEmpty());
+    // A member with no name is "u" and the first 8 digits of their key.
+    QCOMPARE(knownMentions({mention(key('C'), QStringLiteral("uCCCCCCCC"))},
+                           {member(QString(), key('C'))})
+                 .size(),
+             1);
+    // The handle of the name the member gave themselves, not of a name this device gives them.
+    GroupMember aliased = member(QStringLiteral("Mum"), key('D'));
+    aliased.handleName = QStringLiteral("Maryam");
+    QCOMPARE(knownMentions({mention(key('D'), QStringLiteral("Maryam")),
+                            mention(key('D'), QStringLiteral("Mum"))},
+                           {aliased}),
+             QVector<Mention>({mention(key('D'), QStringLiteral("Maryam"))}));
 }
 
 QTEST_GUILESS_MAIN(TestAirMention)

@@ -37,6 +37,7 @@
 #include "src/model/air/airhistorysync.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/groupinvite.h"
+#include "src/model/names/namerules.h"
 #include "src/model/status.h"
 #include "src/model/ibootstraplistgenerator.h"
 #include "src/persistence/profile.h"
@@ -3556,7 +3557,8 @@ void ngcPutMagic(uint8_t* p)
 
 void ngcPutFilename(uint8_t* p, const QString& fileName)
 {
-    const QByteArray nameUtf8 = fileName.toUtf8().left(254);
+    // KHANDAQ (names, 30.11.2026, NAMES.md §9): cut before a code point, never inside one.
+    const QByteArray nameUtf8 = Names::utf8Prefix(fileName, 254);
     memset(p, 0, 255);
     memcpy(p, nameUtf8.constData(), static_cast<size_t>(nameUtf8.size()));
 }

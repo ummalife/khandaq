@@ -325,6 +325,15 @@ ChatForm::ChatForm(Profile& profile_, Friend* chatFriend, IChatLog& chatLog_,
     connect(bodySplitter, &QSplitter::splitterMoved, this, &ChatForm::onSplitterMoved);
 
     connect(f, &Friend::extensionSupportChanged, this, &ChatForm::onExtensionSupportChanged);
+    // KHANDAQ (names, 30.11.2026, NAMES.md §9, audit X-3): the quote of a reply names the person or
+    // us as this device does, found by the end of the key its head carries, and no longer by the
+    // name the head carries.
+    // A quote of ours says "You" (ChatWidget::quoteNameOf).
+    chatWidget->setReplyAuthorNames([this](const QString& tail) -> QString {
+        return tail == Air::keyTail(f->getPublicKey().toString()) ? f->getDisplayedName()
+                                                                  : QString();
+    });
+    connect(f, &Friend::displayedNameChanged, chatWidget, &ChatWidget::refreshNamedParts);
     connect(f, &Friend::displayedNameChanged, this, [this] {
         headWidget->setTile(f->getDisplayedName(), Air::toneIndex(f->getPublicKey().toString()),
                             AirTile::Kind::Person);
@@ -660,7 +669,10 @@ void ChatForm::editQueued(qint64 id)
         if (replied) {
             const bool self = reply.authorKey == Air::keyTail(core.getSelfPublicKey().toString());
             const bool person = reply.authorKey == Air::keyTail(f->getPublicKey().toString());
-            quotePreview->setReply(reply, person ? f->getDisplayedName() : reply.authorName, self);
+            quotePreview->setReply(reply,
+                                   person ? f->getDisplayedName()
+                                          : Names::cleanIncomingName(reply.authorName),
+                                   self);
         }
         const QString draft = msgEdit->toPlainText();
         msgEdit->setPlainText(draft.isEmpty() ? text : draft + QLatin1Char('\n') + text);
@@ -901,10 +913,12 @@ GenericChatForm::ReplyAuthor ChatForm::replyAuthorOf(const ChatLogItem& item) co
         return author;
     }
     // The name the person gave themselves, which the others know too, not the one this device
-    // gives them (iOS sends the same).
+    // gives them (iOS sends the same). KHANDAQ (names, 30.11.2026): cleaned, and never the
+    // fallback label, which is only shown (NAMES.md §5.2): no name goes as none.
     author.key = f->getPublicKey();
-    const QString own = f->getUserName().trimmed();
-    author.name = own.isEmpty() ? f->getDisplayedName() : own;
+    const QString own = Names::sanitizeIncomingName(f->rawNameForStorage());
+    author.name =
+        own.isEmpty() ? Names::keptCleanName(f->getDisplayedName(), author.key.toString()) : own;
     return author;
 }
 

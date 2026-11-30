@@ -1023,6 +1023,7 @@ const Source sources[] = {
     {Text::AuthorUnconfirmed, QT_TRANSLATE_NOOP3("Air", "Author not confirmed", "over a message of a group that a member relayed from its history, in place of the name of the author it names, which nothing proved; as air_group_author_unconfirmed on the phones")},
     {Text::SpokenReply, QT_TRANSLATE_NOOP3("Air", "In reply to %1", "what a screen reader says before the quote of a reply: the name of who wrote the quoted message; as chat_reply_header on the phones")},
     {Text::ReplyToSelf, QT_TRANSLATE_NOOP3("Air", "In reply to yourself", "the title above the message field when the message answers one of your own; as chat_reply_header_self on the phones")},
+    {Text::ReplySelfName, QT_TRANSLATE_NOOP3("Air", "You", "in the quote of a reply, in place of the name, when you wrote the quoted message; as chat_reply_self_name on the phones")},
     {Text::MessageReport, QT_TRANSLATE_NOOP3("Air", "Report", "menu action on a message someone else wrote in a group: opens a mail to support about it, with the message")},
     {Text::MessageReply, QT_TRANSLATE_NOOP3("Air", "Reply", "menu action on a message or a file: the next message answers it, with its quote above the message field; as chat_reply_action on the phones")},
     {Text::ReplyCancel, QT_TRANSLATE_NOOP3("Air", "Cancel reply", "the button that takes away the reply above the message field; as chat_reply_cancel on the phones")},
@@ -1935,7 +1936,12 @@ QString spokenEntry(const QString& author, const QString& time, const QString& w
 
 QString spokenQuote(const QString& name, const QString& preview)
 {
-    return spokenParts({text(Text::SpokenReply).arg(replyName(name)), preview});
+    // KHANDAQ (names, 01.12.2026): a quote of ours is said as the bar above the field says it, "In
+    // reply to yourself" ("In reply to" + "You" puts "You" in the wrong case in Russian, 0.2.59).
+    const QString head = name == text(Text::ReplySelfName)
+                             ? text(Text::ReplyToSelf)
+                             : text(Text::SpokenReply).arg(replyName(name));
+    return spokenParts({head, preview});
 }
 
 QString spokenNotes(bool edited, const QString& reactions)

@@ -32,6 +32,7 @@
 #include "src/model/air/airlongtext.h"
 #include "src/model/air/airmention.h"
 #include "src/model/air/airmodel.h"
+#include "src/model/names/namerules.h"
 #include "src/net/locationmaploader.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
@@ -130,8 +131,21 @@ QFont ChatMessage::bodyFont(Settings& settings)
     return chosen;
 }
 
+namespace {
+/**
+ * KHANDAQ (names, 30.11.2026, NAMES.md §9, audit X-3): whom the quote of a reply names: the author
+ * as this device names them, else the name its head carries, cleaned. The head's name was shown
+ * as it came: anybody could quote anybody under any name.
+ */
+QString quoteNameShown(const QString& localName, const Air::MessageText& read)
+{
+    return localName.isEmpty() ? Names::cleanIncomingName(read.replyName) : localName;
+}
+} // namespace
+
 ChatLineContent* ChatMessage::createBody(const QString& rawMessage, const QString& sender,
                                          MessageType type, bool whole, int& startEnd,
+                                         const QVector<Air::Mention>& mentions,
                                          DocumentCache& documentCache, SmileyPack& smileyPack,
                                          Settings& settings, Style& style)
 {
@@ -153,11 +167,12 @@ ChatLineContent* ChatMessage::createBody(const QString& rawMessage, const QStrin
         head = Air::longTextHead(words);
         startEnd = head.end;
     }
-    // A text that holds the marks itself shows its mentions plain.
+    // A text that holds the marks itself shows its mentions plain. KHANDAQ (names, 30.11.2026,
+    // NAMES.md §4): only the mentions of members by their handles here stand out (AirLook::mentions).
     QVector<Air::MentionSpan> spans =
         words.contains(mentionOpen) || words.contains(mentionClose)
             ? QVector<Air::MentionSpan>()
-            : Air::mentionSpans(words, Air::readMentions(rawMessage));
+            : Air::mentionSpans(words, mentions);
     // The start shows the mentions it holds whole.
     spans.erase(std::remove_if(spans.begin(), spans.end(),
                                [&head](const Air::MentionSpan& span) {
@@ -242,6 +257,9 @@ ChatMessage::Ptr ChatMessage::createChatMessage(const AirLook& look, const QStri
     msg->spokenWho = look.spokenWho;
     msg->mentionsYou = type == ALERT;
     msg->rawText = rawMessage;
+    msg->mentions = look.mentions;
+    msg->quoteName = look.quoteName;
+    msg->quoteRaw = rawMessage;
     msg->senderName = sender;
     msg->messageType = type;
     msg->editable = true;
@@ -252,8 +270,8 @@ ChatMessage::Ptr ChatMessage::createChatMessage(const AirLook& look, const QStri
     const Air::MessageText read = Air::readMessageText(rawMessage);
     msg->setLayout(Layout::AirEntry);
     msg->addColumn(authorLabel(look), ColumnFormat());
-    msg->addColumn(createBody(rawMessage, sender, type, false, msg->startEnd, documentCache,
-                              smileyPack, settings, style),
+    msg->addColumn(createBody(rawMessage, sender, type, false, msg->startEnd, msg->mentions,
+                              documentCache, smileyPack, settings, style),
                    ColumnFormat());
     AirLabel* const time = timeLabel(date);
     time->setLead(editedLead(marks));
@@ -263,7 +281,8 @@ ChatMessage::Ptr ChatMessage::createChatMessage(const AirLook& look, const QStri
     }
     // Every message keeps a place for a quote and notes: an edit or a reaction may come later.
     const int quote = msg->getColumnCount();
-    auto* const quoted = new AirQuote(read.replyName, read.reply ? read.replyPreview : QString());
+    auto* const quoted = new AirQuote(quoteNameShown(look.quoteName, read),
+                                      read.reply ? read.replyPreview : QString());
     quoted->setDeleted(look.quoteDeleted);
     quoted->setNamed(look.quoteNamed);
     msg->addColumn(quoted, ColumnFormat());
@@ -326,8 +345,10 @@ ChatMessage::Ptr ChatMessage::createFileTransferMessage(
     // the reply a file of someone else was sent as may come after the file.
     const int quote = msg->getColumnCount();
     const Air::MessageText reply = Air::readMessageText(file.replyHeader);
-    auto* const quoted =
-        new AirQuote(reply.replyName, reply.reply ? reply.replyPreview : QString());
+    msg->quoteName = look.quoteName;
+    msg->quoteRaw = file.replyHeader;
+    auto* const quoted = new AirQuote(quoteNameShown(look.quoteName, reply),
+                                      reply.reply ? reply.replyPreview : QString());
     quoted->setDeleted(look.quoteDeleted);
     quoted->setNamed(look.quoteNamed);
     msg->addColumn(quoted, ColumnFormat());
@@ -363,8 +384,11 @@ ChatMessage::Ptr ChatMessage::createAlbumMessage(const AirLook& look, QWidget* g
     }
     const int quote = msg->getColumnCount();
     const Air::MessageText reply = Air::readMessageText(replyHeader);
-    auto* const quoted =
-        new AirQuote(reply.replyName, reply.reply ? reply.replyPreview : QString());
+    // KHANDAQ (names, 01.12.2026): the quote names whom it answers as a file's quote does.
+    msg->quoteName = look.quoteName;
+    msg->quoteRaw = replyHeader;
+    auto* const quoted = new AirQuote(quoteNameShown(look.quoteName, reply),
+                                      reply.reply ? reply.replyPreview : QString());
     quoted->setDeleted(look.quoteDeleted);
     quoted->setNamed(look.quoteNamed);
     msg->addColumn(quoted, ColumnFormat());
@@ -480,27 +504,29 @@ bool ChatMessage::setStatus(Air::EntryStatus status)
 }
 
 bool ChatMessage::updateMessage(const QString& rawMessage, MessageType type,
-                                const Air::EntryMarks& marks, SmileyPack& smileyPack)
+                                const Air::EntryMarks& marks, SmileyPack& smileyPack,
+                                const QVector<Air::Mention>& known)
 {
     bool resized = updateMarks(marks);
-    if ((rawMessage == rawText && type == messageType) || getLayout() != Layout::AirEntry) {
+    if ((rawMessage == rawText && type == messageType && known == mentions)
+        || getLayout() != Layout::AirEntry) {
         return resized;
     }
-    // Its author changed the words: the text is drawn again, and so is the quote it opens with.
+    // Its author changed the words, or the members it mentions are known now (KHANDAQ, names,
+    // 30.11.2026): the text is drawn again, and so is the quote it opens with.
     rawText = rawMessage;
+    mentions = known;
+    quoteRaw = rawMessage;
     // As createChatMessage gives them.
     messageType = type;
     action = type == ACTION;
     mentionsYou = type == ALERT;
     replaceContent(1, createBody(rawMessage, senderName, messageType, wholeText, startEnd,
-                                 documentCache, smileyPack, settings, style));
+                                 mentions, documentCache, smileyPack, settings, style));
     if (auto* const more = qobject_cast<AirReadMore*>(morePart())) {
         more->setShown(startEnd >= 0);
     }
-    if (auto* const quote = qobject_cast<AirQuote*>(quotePart())) {
-        const Air::MessageText read = Air::readMessageText(rawMessage);
-        quote->setQuote(read.replyName, read.reply ? read.replyPreview : QString());
-    }
+    showQuote();
     return true;
 }
 
@@ -520,7 +546,7 @@ bool ChatMessage::showWholeText(SmileyPack& smileyPack)
         return false;
     }
     wholeText = true;
-    replaceContent(1, createBody(rawText, senderName, messageType, wholeText, startEnd,
+    replaceContent(1, createBody(rawText, senderName, messageType, wholeText, startEnd, mentions,
                                  documentCache, smileyPack, settings, style));
     if (auto* const more = qobject_cast<AirReadMore*>(morePart())) {
         more->setShown(false);
@@ -541,12 +567,28 @@ bool ChatMessage::updateMarks(const Air::EntryMarks& marks)
 
 bool ChatMessage::updateFileReply(const QString& replyHeader)
 {
+    quoteRaw = replyHeader;
+    return showQuote();
+}
+
+bool ChatMessage::setQuoteName(const QString& name)
+{
+    if (quoteName == name) {
+        return false;
+    }
+    quoteName = name;
+    return showQuote();
+}
+
+bool ChatMessage::showQuote()
+{
     auto* const quote = qobject_cast<AirQuote*>(quotePart());
     if (!quote) {
         return false;
     }
-    const Air::MessageText reply = Air::readMessageText(replyHeader);
-    return quote->setQuote(reply.replyName, reply.reply ? reply.replyPreview : QString());
+    const Air::MessageText read = Air::readMessageText(quoteRaw);
+    return quote->setQuote(quoteNameShown(quoteName, read),
+                           read.reply ? read.replyPreview : QString());
 }
 
 bool ChatMessage::setQuoteDeleted(bool deleted)

@@ -36,6 +36,7 @@
 #include <QObject>
 #include <QtTest/QtTest>
 
+#include <algorithm>
 #include <set>
 #include <deque>
 #include <vector>
@@ -163,6 +164,7 @@ private slots:
     void testSignals();
     void testMessageSending();
     void aTextWaitsWhileNobodyElseIsInTheGroup();
+    void aMentionOfUsNeedsTheHandleOurNameGives();
     void testSelfReceive();
     void testBlacklist();
     void messagesCarryTheIdsToxcoreGaveThem();
@@ -371,6 +373,41 @@ void TestGroupMessageDispatcher::aTextWaitsWhileNobodyElseIsInTheGroup()
 /**
  * @brief Tests that we do not emit any signals if we receive a message from ourself. Toxcore will send us back messages we sent
  */
+/**
+ * KHANDAQ (names, 30.11.2026, NAMES.md §4): a block names us only by the key the group knows us by
+ * and the handle our name in it gives ("me"), in any case or with digits of the key; another
+ * handle, a key cut short or a handle no name gives marks nothing.
+ */
+void TestGroupMessageDispatcher::aMentionOfUsNeedsTheHandleOurNameGives()
+{
+    messageSender->groupSelf = ToxPk(QByteArray(ToxPk::size, '\x5A'));
+    const QString self = messageSender->groupSelf.toString();
+    const ToxPk author(QByteArray(ToxPk::size, '\x11'));
+    const auto said = [this, &author](const QString& pair) {
+        groupMessageDispatcher->onMessageReceived(
+            author, false, QStringLiteral("[KQ|m|") + pair + QStringLiteral("][KQ/m]\n@me look"));
+    };
+    said(self + QStringLiteral(":me"));
+    said(self.toLower() + QStringLiteral(":ME"));
+    said(self + QStringLiteral(":me_5A5A"));
+    said(self + QStringLiteral(":Admin"));
+    said(self.left(8) + QStringLiteral(":me"));
+    said(self + QStringLiteral(":<me>"));
+    QCOMPARE(receivedMessages.size(), size_t{6});
+    const auto mentionsUs = [](const Message& message) {
+        return std::any_of(message.metadata.cbegin(), message.metadata.cend(),
+                           [](const MessageMetadata& metadata) {
+                               return metadata.type == MessageMetadataType::selfMention;
+                           });
+    };
+    QVERIFY(mentionsUs(receivedMessages[0]));
+    QVERIFY(mentionsUs(receivedMessages[1]));
+    QVERIFY(mentionsUs(receivedMessages[2]));
+    QVERIFY(!mentionsUs(receivedMessages[3]));
+    QVERIFY(!mentionsUs(receivedMessages[4]));
+    QVERIFY(!mentionsUs(receivedMessages[5]));
+}
+
 void TestGroupMessageDispatcher::testSelfReceive()
 {
     uint8_t selfId[ToxPk::size] = {0};

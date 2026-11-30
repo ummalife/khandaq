@@ -986,6 +986,8 @@ enum class Text
     AuthorUnconfirmed,
     SpokenReply,
     ReplyToSelf,
+    // KHANDAQ (names, 01.12.2026): the quote of a message of ours names us so, as on the phones.
+    ReplySelfName,
     MessageReport,
     MessageReply,
     ReplyCancel,

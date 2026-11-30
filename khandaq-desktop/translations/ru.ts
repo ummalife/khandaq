@@ -4606,6 +4606,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>В ответ себе</translation>
     </message>
     <message>
+        <source>You</source>
+        <comment>in the quote of a reply, in place of the name, when you wrote the quoted message; as chat_reply_self_name on the phones</comment>
+        <translation>Вы</translation>
+    </message>
+    <message>
         <source>Report</source>
         <comment>menu action on a message someone else wrote in a group: opens a mail to support about it, with the message</comment>
         <translation>Пожаловаться</translation>

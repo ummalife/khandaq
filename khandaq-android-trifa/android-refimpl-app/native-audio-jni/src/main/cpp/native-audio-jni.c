@@ -77,7 +77,6 @@
  */
 static const char *LOGTAG = "trifa.nativeaudio";
 // #define DEBUG_NATIVE_AUDIO_DEEP 1 // define to activate full debug logging
-#define WEBRTC_AEC 1
 // #define WEBRTC_DEBUGGING 1
 /*
  *
@@ -88,18 +87,36 @@ static const char *LOGTAG = "trifa.nativeaudio";
  */
 
 bool filteraudio_used = false;
-#ifdef WEBRTC_AEC
-// webrtc lib for software AEC and NS
-#include "webrtc6/webrtc/modules/audio_processing/ns/noise_suppression_x.h"
-#include "webrtc6/webrtc/modules/audio_processing/aecm/echo_control_mobile.h"
-#include "webrtc6/webrtc/modules/audio_processing/agc/legacy/digital_agc.h"
-#include "webrtc6/webrtc/modules/audio_processing/agc/legacy/gain_control.h"
 
-int16_t *pcm_buf_resampled;
-int16_t *pcm_buf_out_resampled;
-#endif
+// KHANDAQ (calls, 30.11): the echo canceller, the noise suppressors and the gain control of a call run in
+// call_audio_dsp.c, which owns their state and the resamplers. Only the recorder's thread processes with it;
+// the player side only appends what it played to call_far_queue. call_dsp_lock guards the pointer against
+// the engine being set up again or shut down while the recorder is in the middle of a buffer.
+#include "call_audio_dsp.h"
 
-#include "rnnoise1/include/rnnoise.h"
+static CallDsp *call_dsp = NULL;
+static pthread_mutex_t call_dsp_lock = PTHREAD_MUTEX_INITIALIZER;
+static CallFarQueue call_far_queue = {PTHREAD_MUTEX_INITIALIZER};
+
+// KHANDAQ (calls, 30.11): the speaker pulls. What arrives is pushed into call_playout (PushPCM16 from the call,
+// PlayPCM16 from the group paths); the player's own callback takes 10 ms from it each time a buffer has played,
+// so PLAYER_CHUNKS buffers (40 ms) are always queued. Each push used to be enqueued straight into OpenSL: a
+// late frame left the queue empty, an early one was refused by a full queue, and the delay was whatever the
+// timing of the Java thread made it. player_lock guards call_playout, the chunks and player_pulling against
+// the player being set up again, stopped or shut down; it is taken before call_playout's own lock.
+#include "call_audio_playout.h"
+
+#define PLAYER_CHUNKS 4
+static CallPlayout *call_playout = NULL;
+static pthread_mutex_t player_lock = PTHREAD_MUTEX_INITIALIZER;
+static int16_t *player_chunk[PLAYER_CHUNKS];
+static size_t player_chunk_frames = 0;
+static unsigned player_channels = 1;
+static int player_chunk_next = 0;
+static int player_pulling = 0;
+static uint64_t player_chunks_played = 0;
+// the earpiece's gain, with a limiter instead of a clip at full scale; under player_lock
+static CallLimiter speaker_limiter = {1.0f, 0.0f};
 
 int aec_active = 0;
 int gainprocessing_active = 0;
@@ -154,10 +171,7 @@ int audio_aec_delay = 80;
 JavaVM *cachedJVM = NULL;
 __attribute__((unused)) static const int audio_play_buffers_in_queue_max = 4; // BAD: !!! always keep in sync with NavitAudio.java `public static final int n_audio_in_buffer_max_count = 3;` !!!
 uint8_t *audio_play_buffer[4]; // always set to array depth of `audio_play_buffers_in_queue_max` !!!
-__attribute__((unused)) static const uint8_t empty_buffer[20000];
 long audio_play_buffer_size[4]; // always set to array depth of `audio_play_buffers_in_queue_max` !!!
-int empty_play_buffer_size =
-        1920 * 2; // to be changed later, we dont know the incoming audio setup yet
 int audio_play_buffers_in_queue = 0;
 int audio_play_buffers_curbuf_index = 0;
 #define _STOPPED 0
@@ -170,41 +184,6 @@ pthread_mutex_t play_buffer_queued_count_mutex;
 int play_buffer_queued_count_mutex_valid = 0;
 uint64_t t1_prev = 0;
 uint64_t t2_prev = 0;
-
-const int samples_per_frame_for_48000_40ms = 1920;
-
-// --------- AEC ---------
-#ifdef WEBRTC_AEC
-void *webrtc_aecmInst = NULL;
-NsxHandle *nsxInst = NULL;
-// -----------------------
-void *agcInst = NULL;
-// -----------------------
-DenoiseState *RNNoise_sts = NULL;
-RNNModel *RNNoise_model = NULL;
-// -----------------------
-#define MINIAUDIO_IMPLEMENTATION
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wdouble-promotion"
-#pragma GCC diagnostic ignored "-Watomic-implicit-seq-cst"
-#pragma GCC diagnostic ignored "-Watomic-alignment"
-#pragma GCC diagnostic ignored "-Wbad-function-cast"
-#pragma GCC diagnostic ignored "-Wswitch-enum"
-#pragma GCC diagnostic ignored "-Wvector-conversion"
-#pragma GCC diagnostic ignored "-Wtautological-type-limit-compare"
-#pragma GCC diagnostic ignored "-Wextra-semi-stmt"
-#pragma GCC diagnostic ignored "-Wimplicit-fallthrough"
-#pragma GCC diagnostic ignored "-Wpedantic"
-#pragma GCC diagnostic ignored "-Wextra"
-#pragma GCC diagnostic ignored "-Wall"
-#include "miniaudio.h"
-#pragma GCC diagnostic pop
-ma_resampler_config miniaudio_downsample_config;
-ma_resampler miniaudio_downsample_resampler;
-ma_resampler_config miniaudio_upsample_config;
-ma_resampler miniaudio_upsample_resampler;
-#endif
-// --------- AEC ---------
 
 int num_rec_bufs = 3; // BAD: !!! always keep in sync with NavitAudio.java `public static final int n_rec_audio_in_buffer_max_count = 3;` !!!
 uint8_t *audio_rec_buffer[20]; // always set to array depth of at least `num_rec_bufs` !!!
@@ -276,10 +255,6 @@ float audio_vu(const int16_t *pcm_data, uint32_t sample_count);
 
 void set_aec_active(int active);
 
-static int32_t upsample_16000_to_48000_basic(int16_t *in, int16_t *out, int32_t sample_count);
-
-static int32_t downsample_48000_to_16000_basic(int16_t *in, int16_t *out, int32_t sample_count);
-
 // ----- function defs ------
 
 
@@ -328,7 +303,7 @@ int android_find_class_global(char *name, jclass *ret)
 
 
 // gives a counter value that increases every millisecond
-static uint64_t current_time_monotonic_default(void);
+__attribute__((unused)) static uint64_t current_time_monotonic_default(void); // used by DEBUG_NATIVE_AUDIO_DEEP
 
 static uint64_t current_time_monotonic_default()
 {
@@ -431,232 +406,18 @@ void bqRecorderCallback(SLAndroidSimpleBufferQueueItf bq, void *context)
 
             // uint64_t recording_overall_t1 = current_time_monotonic_default();
 
-            if (filteraudio_used)
-            {
-#ifdef WEBRTC_AEC
-                if (aec_active == 1)
-                {
-                    if (audio_rec_buffer_size[rec_buf_pointer_start] ==
-                        (samples_per_frame_for_48000_40ms * 2))
-                    {
-                        const int num_samples_record =
-                                audio_rec_buffer_size[rec_buf_pointer_start] / 2;
-
-                        int16_t *pcm_buf_rec = (int16_t *) audio_rec_buffer[rec_buf_pointer_start];
-                        int16_t *pcm_buf_record_resampled = (int16_t *) calloc(1,
-                                                                               sizeof(int16_t) *
-                                                                               (num_samples_record /
-                                                                                3));
-                        int16_t *pcm_buf_fltrd_resampled = (int16_t *) calloc(1,
-                                                                              sizeof(int16_t) *
-                                                                              (num_samples_record /
-                                                                               3));
-                        // downsample to 16khz
-                        downsample_48000_to_16000_basic(pcm_buf_rec, pcm_buf_record_resampled,
-                                                        num_samples_record);
-                        const int split_factor = 4;
-                        const int sample_count_split = (num_samples_record / split_factor);
-                        const int sample_count_split_downsampled = sample_count_split / 3;
-#ifdef WEBRTC_DEBUGGING
-                        printf("WebRtcAecm_Process:samples=%d split_factor=%d sample_count_split=%d sample_count_split_downsampled=%d\n",
-                               (int32_t) num_samples_record, split_factor, sample_count_split,
-                               sample_count_split_downsampled);
-#endif
-                        for (int x = 0; x < split_factor; x++)
-                        {
-                            short const *const tmp1[] = {
-                                    pcm_buf_record_resampled + (x * sample_count_split_downsampled),
-                                    0};
-                            short *const tmp2[] = {
-                                    pcm_buf_fltrd_resampled + (x * sample_count_split_downsampled),
-                                    0};
-                            WebRtcNsx_Process(nsxInst,
-                                              tmp1,
-                                              1,
-                                              tmp2);
-                            int32_t res = WebRtcAecm_Process(
-                                    webrtc_aecmInst,
-                                    pcm_buf_record_resampled + (x * sample_count_split_downsampled),
-                                    pcm_buf_fltrd_resampled + (x * sample_count_split_downsampled),
-                                    pcm_buf_out_resampled + (x * sample_count_split_downsampled),
-                                    sample_count_split_downsampled,
-                                    (int16_t)audio_aec_delay
-                            );
-                            // suppress unused var
-                            (void) res;
-#ifdef WEBRTC_DEBUGGING
-                            printf("WebRtcAecm_Process:res=%d\n", res);
-#endif
-                        }
-                        // upsample back to 48khz
-                        upsample_16000_to_48000_basic(pcm_buf_out_resampled,
-                                                      pcm_buf_rec,
-                                                      num_samples_record / 3);
-                        free(pcm_buf_record_resampled);
-                        free(pcm_buf_fltrd_resampled);
-                    }
-                }
-#endif
-            }
-
-
-
-            if (rnnoise_active == 1)
-            {
-
-
-                // RNNoise - Noise Reduction -----------
-
-                // uint64_t rn_t1 = current_time_monotonic_default();
-                int samples_count_rnnoise = audio_rec_buffer_size[rec_buf_pointer_start] / 2;
-    #define RNNOISE_FRAME_SIZE 480
-                // __android_log_print(ANDROID_LOG_INFO, LOGTAG, "RNNoise:samples_count_rnnoise=%d", (int)samples_count_rnnoise);
-                if (samples_count_rnnoise == (RNNOISE_FRAME_SIZE) * 4)
-                {
-                    float x[RNNOISE_FRAME_SIZE];
-                    int16_t *input_rnnoise = (int16_t *) audio_rec_buffer[rec_buf_pointer_start];
-
-                    // first 480 samples
-                    for (int i=0;i<RNNOISE_FRAME_SIZE;i++) x[i] = input_rnnoise[i];
-                    rnnoise_process_frame(RNNoise_sts, x, x);
-                    for (int i=0;i<RNNOISE_FRAME_SIZE;i++) input_rnnoise[i] = x[i];
-
-                    // second 480 samples
-                    for (int i=0;i<RNNOISE_FRAME_SIZE;i++) x[i] = input_rnnoise[i + (RNNOISE_FRAME_SIZE)];
-                    rnnoise_process_frame(RNNoise_sts, x, x);
-                    for (int i=0;i<RNNOISE_FRAME_SIZE;i++) input_rnnoise[i + (RNNOISE_FRAME_SIZE)] = x[i];
-
-                    // third 480 samples
-                    for (int i=0;i<RNNOISE_FRAME_SIZE;i++) x[i] = input_rnnoise[i + (2 * RNNOISE_FRAME_SIZE)];
-                    rnnoise_process_frame(RNNoise_sts, x, x);
-                    for (int i=0;i<RNNOISE_FRAME_SIZE;i++) input_rnnoise[i + (2 * RNNOISE_FRAME_SIZE)] = x[i];
-
-                    // fourth 480 samples
-                    for (int i=0;i<RNNOISE_FRAME_SIZE;i++) x[i] = input_rnnoise[i + (3 * RNNOISE_FRAME_SIZE)];
-                    rnnoise_process_frame(RNNoise_sts, x, x);
-                    for (int i=0;i<RNNOISE_FRAME_SIZE;i++) input_rnnoise[i + (3 * RNNOISE_FRAME_SIZE)] = x[i];
-                }
-                // uint64_t rn_t2 = current_time_monotonic_default();
-                // __android_log_print(ANDROID_LOG_INFO, LOGTAG, "RNNoise:delta=%d", (int)(rn_t2-rn_t1));
-
-                // RNNoise - Noise Reduction -----------
-
-            }
-
-
             int16_t *this_buffer_pcm16 = (int16_t *) audio_rec_buffer[rec_buf_pointer_start];
             int this_buffer_size_pcm16 = audio_rec_buffer_size[rec_buf_pointer_start] / 2;
 
-
-            if (gainprocessing_active == 1)
+            pthread_mutex_lock(&call_dsp_lock);
+            if ((filteraudio_used) && (call_dsp != NULL))
             {
+                call_dsp_process_capture(call_dsp, &call_far_queue, this_buffer_pcm16,
+                                         (size_t) this_buffer_size_pcm16, aec_active == 1, rnnoise_active == 1,
+                                         gainprocessing_active == 1, audio_aec_delay);
+            }
+            pthread_mutex_unlock(&call_dsp_lock);
 
-                // KHANDAQ (calls, 27.11): the microphone is no longer tripled before the gain control. Tripled, with
-                // the up to 10 dB the gain control adds, the voice was clipped and the other side's voice from the
-                // speaker came back loud enough to be heard again; the gain control and the platform's voice
-                // processing set the level.
-#if 0
-                // TODO: make this better? faster?
-                // --------------------------------------------------
-                // increase GAIN manually and rather slow:
-                const int gain_manually = 3;
-                int loop = 0;
-                int32_t temp = 0;
-                for (loop = 0; loop < this_buffer_size_pcm16; loop++)
-                {
-                    temp = (int16_t) ((int32_t)(*this_buffer_pcm16) * (int32_t)gain_manually);
-                    if (temp > INT16_MAX)
-                    {
-                        temp = INT16_MAX;
-                    }
-                    else if (temp < INT16_MIN)
-                    {
-                        temp = INT16_MIN;
-                    }
-
-                    // __android_log_print(ANDROID_LOG_INFO, LOGTAG, "gain:old=%d new=%d",
-                    //                     (*this_buffer_pcm16), (int16_t) temp);
-                    *this_buffer_pcm16 = (int16_t) temp;
-                    this_buffer_pcm16++;
-                }
-                // --------------------------------------------------
-#endif
-
-                // Automatic Gain Control --------------
-#ifdef WEBRTC_AEC
-#define USE_AGC 1
-#ifdef USE_AGC
-
-                size_t samplesCount = audio_rec_buffer_size[rec_buf_pointer_start] / 2;
-                // __android_log_print(ANDROID_LOG_INFO, LOGTAG, "AGC:do:mic_samples=%d", (int32_t) samplesCount);
-                const int sampleRate = 48000;
-
-#ifndef MIN__DEF
-#define  MIN__DEF(A, B)        ((A) < (B) ? (A) : (B))
-#endif
-                size_t samples = MIN__DEF(160, sampleRate / 100);
-                // __android_log_print(ANDROID_LOG_INFO, LOGTAG, "AGC:do:samples=%d", (int32_t) samples);
-                size_t nTotal = (samplesCount / samples);
-                // __android_log_print(ANDROID_LOG_INFO, LOGTAG, "AGC:do:nTotal=%d", (int32_t) nTotal);
-
-                int16_t *input = (int16_t *) audio_rec_buffer[rec_buf_pointer_start];
-                size_t num_bands = 1;
-                const int maxSamples = samples * 2;
-                int inMicLevel = -1;
-                int outMicLevel = -1;
-                int16_t out_buffer[maxSamples];
-                int16_t *out16 = out_buffer;
-                uint8_t saturationWarning = 1;
-                int16_t echo = 0;
-
-                // ---------- loop over samples with AGC ----------
-                // ---------- loop over samples with AGC ----------
-                // ---------- loop over samples with AGC ----------
-                for (int i = 0; i < nTotal; i++) {
-                    inMicLevel = 0;
-                    int nAgcRet = WebRtcAgc_Process(agcInst, (const int16_t *const *) &input, num_bands, samples,
-                                                    (int16_t *const *) &out16, inMicLevel, &outMicLevel, echo,
-                                                    &saturationWarning);
-
-                    if (nAgcRet != 0) {
-                        __android_log_print(ANDROID_LOG_INFO, LOGTAG, "AGC:do:failed in WebRtcAgc_Process");
-                    } else {
-                        // __android_log_print(ANDROID_LOG_INFO, LOGTAG, "AGC:do:outMicLevel:1: in=%d out=%d w=%d", inMicLevel, outMicLevel, saturationWarning);
-                        memcpy(input, out_buffer, samples * 2);
-                    }
-                    input += samples;
-                }
-
-                const size_t remainedSamples = samplesCount - nTotal * samples;
-                if (remainedSamples > 0) {
-                    if (nTotal > 0) {
-                        input = input - samples + remainedSamples;
-                    }
-
-                    inMicLevel = 0;
-                    int nAgcRet = WebRtcAgc_Process(agcInst, (const int16_t *const *) &input, num_bands, samples,
-                                                    (int16_t *const *) &out16, inMicLevel, &outMicLevel, echo,
-                                                    &saturationWarning);
-                    // __android_log_print(ANDROID_LOG_INFO, LOGTAG, "AGC:do:outMicLevel:2=%d %d", inMicLevel, outMicLevel);
-
-                    if (nAgcRet != 0) {
-                        __android_log_print(ANDROID_LOG_INFO, LOGTAG, "AGC:do:failed in WebRtcAgc_Process during filtering the last chunk");
-                    } else {
-                        memcpy(&input[samples-remainedSamples], &out_buffer[samples-remainedSamples], remainedSamples * 2);
-                    }
-                    input += samples;
-                }
-                // ---------- loop over samples with AGC ----------
-                // ---------- loop over samples with AGC ----------
-                // ---------- loop over samples with AGC ----------
-
-#endif
-#endif
-                // Automatic Gain Control --------------
-
-            } // END (gainprocessing_active == 1)
-
-            this_buffer_pcm16 = (int16_t *) audio_rec_buffer[rec_buf_pointer_start];
             audio_in_vu_value = audio_vu(this_buffer_pcm16,
                                          (uint32_t) (this_buffer_size_pcm16 / 2));
 
@@ -710,6 +471,79 @@ void bqRecorderCallback(SLAndroidSimpleBufferQueueItf bq, void *context)
 }
 
 // this callback handler is called every time a buffer finishes playing
+// Volume, the earpiece's gain and the echo canceller's reference, for one chunk about to be queued.
+static void prepare_for_speaker(int16_t *pcm, size_t samples)
+{
+    float damping_factor = 1;
+    // ------------ change PCM volume here ------------
+    if((native_audio_play_volume_percent_c < 100) && (native_audio_play_volume_percent_c > 0))
+    {
+        damping_factor = damping_factor / native_audio_volumeMultiplier;
+        if(native_audio_play_volume_percent_c < 30)
+        {
+            damping_factor = damping_factor * 4;
+        }
+        else if(native_audio_play_volume_percent_c < 20)
+        {
+            damping_factor = damping_factor * 7;
+        }
+
+        int16_t *pcm_buf_play_vol = pcm;
+        int32_t tmp;
+        for(size_t j=0;j<samples;j++)
+        {
+            tmp = (int16_t)((int32_t)(*pcm_buf_play_vol) / (int32_t)damping_factor);
+            if (tmp < INT16_MIN)
+            {
+                tmp = INT16_MIN;
+            }
+            else if (tmp > INT16_MAX)
+            {
+                tmp = INT16_MAX;
+            }
+            *pcm_buf_play_vol = tmp;
+            pcm_buf_play_vol++;
+        }
+    }
+    // ------------ change PCM volume here ------------
+
+    // The earpiece's x2 (call_playback_gain_c), and a change of it, glide in; a limiter keeps the peaks at
+    // -1 dBFS. The hard clip at full scale it replaces flattened a fifth of a normally loud voice's frames.
+    call_limiter_apply(&speaker_limiter, pcm, samples / player_channels, player_channels,
+                       (float) call_playback_gain_c);
+
+    audio_out_vu_value = audio_vu(pcm, (uint32_t) samples);
+
+    // The canceller's reference is exactly what is queued for the speaker, of any size; the recorder's thread
+    // takes it from the queue 10 ms at a time. It used to be fed only for a played buffer of exactly 40 ms.
+    // With the canceller off it still tells the gain control that the far end is playing.
+    if ((filteraudio_used) && (player_channels == 1))
+    {
+        call_far_queue_push(&call_far_queue, pcm, samples);
+    }
+}
+
+static void fill_chunk_locked(int16_t *chunk)
+{
+    call_playout_pull(call_playout, chunk, player_chunk_frames);
+    prepare_for_speaker(chunk, player_chunk_frames * player_channels);
+}
+
+static void log_playout_stats_locked(void)
+{
+    CallPlayoutStats stats;
+    call_playout_get_stats(call_playout, &stats);
+    __android_log_print(ANDROID_LOG_INFO, LOGTAG,
+                        "playout:pulled=%llu silent=%llu underruns=%llu dropped=%llu trimmed=%llu flushed=%llu "
+                        "fill=%u target=%u",
+                        (unsigned long long) stats.pulled_frames, (unsigned long long) stats.silent_frames,
+                        (unsigned long long) stats.underruns, (unsigned long long) stats.dropped_frames,
+                        (unsigned long long) stats.trimmed_frames, (unsigned long long) stats.flushed_frames,
+                        (unsigned) stats.fill_frames, (unsigned) stats.target_frames);
+}
+
+// this callback handler is called every time a buffer finishes playing: the chunk that has just played is
+// filled again and queued behind the others
 void bqPlayerCallback(SLAndroidSimpleBufferQueueItf bq, void *context)
 {
 #ifdef DEBUG_NATIVE_AUDIO_DEEP
@@ -723,19 +557,114 @@ void bqPlayerCallback(SLAndroidSimpleBufferQueueItf bq, void *context)
     {
         return;
     }
-    if (bqPlayerBufferQueue == NULL)
+    pthread_mutex_lock(&player_lock);
+    if ((player_pulling) && (call_playout != NULL) && (player_chunk_frames > 0))
     {
-        return;
+        SLAndroidSimpleBufferQueueState state;
+        // a full queue means the player was primed again meanwhile: every chunk is queued already
+        if (((*bq)->GetState(bq, &state) == SL_RESULT_SUCCESS) && (state.count < PLAYER_CHUNKS))
+        {
+            int16_t *chunk = player_chunk[player_chunk_next];
+            fill_chunk_locked(chunk);
+            if ((*bq)->Enqueue(bq, chunk, (SLuint32) (player_chunk_frames * player_channels * 2)) ==
+                SL_RESULT_SUCCESS)
+            {
+                player_chunk_next = (player_chunk_next + 1) % PLAYER_CHUNKS;
+            }
+            player_chunks_played++;
+            if ((player_chunks_played % 1000) == 0)
+            {
+                log_playout_stats_locked();
+            }
+        }
     }
-    SLAndroidSimpleBufferQueueState state5;
-    (*bq)->GetState(bq, &state5);
-    if (state5.count < 1)
+    pthread_mutex_unlock(&player_lock);
+}
+
+// Frees the playout and the chunks. Under player_lock, with nothing queued.
+static void player_release_locked(void)
+{
+    player_pulling = 0;
+    call_playout_destroy(call_playout);
+    call_playout = NULL;
+    for (int i = 0; i < PLAYER_CHUNKS; i++)
     {
-       // (*bq)->Enqueue(bq, empty_buffer, (SLuint32) empty_play_buffer_size);
-       // __android_log_print(ANDROID_LOG_INFO, LOGTAG,
-       //                     "bqPlayerCallback:Enqueue:bq:%d idx=%d empty_play_buffer_size=%d",
-       //                     (int)state5.count, (int)state5.index, empty_play_buffer_size);
+        free(player_chunk[i]);
+        player_chunk[i] = NULL;
     }
+    player_chunk_frames = 0;
+}
+
+// Starts the player when it is not running, and primes it again when its chain of callbacks has broken off
+// (nothing queued any more): with nothing queued OpenSL calls back no more.
+static void player_keep_running(void)
+{
+    SLPlayItf start = NULL;
+    pthread_mutex_lock(&player_lock);
+    if ((call_playout != NULL) && (player_chunk_frames > 0) && (bqPlayerBufferQueue != NULL) && (bqPlayerPlay != NULL))
+    {
+        int prime = !player_pulling;
+        if (!prime)
+        {
+            SLAndroidSimpleBufferQueueState state;
+            if (((*bqPlayerBufferQueue)->GetState(bqPlayerBufferQueue, &state) == SL_RESULT_SUCCESS) &&
+                (state.count == 0))
+            {
+                __android_log_print(ANDROID_LOG_INFO, LOGTAG, "player:queue ran empty:priming again");
+                prime = 1;
+            }
+        }
+        if (prime)
+        {
+            (*bqPlayerBufferQueue)->Clear(bqPlayerBufferQueue);
+            for (int i = 0; i < PLAYER_CHUNKS; i++)
+            {
+                fill_chunk_locked(player_chunk[i]);
+                (*bqPlayerBufferQueue)->Enqueue(bqPlayerBufferQueue, player_chunk[i],
+                                                (SLuint32) (player_chunk_frames * player_channels * 2));
+            }
+            player_chunk_next = 0;
+            player_pulling = 1;
+            start = bqPlayerPlay;
+        }
+    }
+    pthread_mutex_unlock(&player_lock);
+
+    if (start != NULL)
+    {
+        SLuint32 pState = SL_PLAYSTATE_STOPPED;
+        (*start)->GetPlayState(start, &pState);
+        if (pState != SL_PLAYSTATE_PLAYING)
+        {
+            (*start)->SetPlayState(start, SL_PLAYSTATE_PLAYING);
+            __android_log_print(ANDROID_LOG_INFO, LOGTAG, "player:SetPlayState:SL_PLAYSTATE_PLAYING");
+        }
+        player_state_current = _PLAYING;
+    }
+}
+
+// What arrived from the other side, interleaved 16-bit, `bytes` long.
+static jint player_push(const int16_t *pcm, size_t bytes)
+{
+    if (playing_state == _SHUTDOWN)
+    {
+        audio_out_vu_value = 0.0f;
+        return -1;
+    }
+    if ((bqPlayerPlay == NULL) || (bqPlayerBufferQueue == NULL))
+    {
+        audio_out_vu_value = 0.0f;
+        return -2;
+    }
+    pthread_mutex_lock(&player_lock);
+    if (call_playout != NULL)
+    {
+        call_playout_push(call_playout, pcm, bytes / 2 / player_channels);
+    }
+    pthread_mutex_unlock(&player_lock);
+    playing_state = _PLAYING;
+    player_keep_running();
+    return 0;
 }
 
 // create the engine and output mix objects
@@ -980,162 +909,47 @@ void Java_com_zoffcc_applications_nativeaudio_NativeAudio_createBufferQueueAudio
                         (int) result, (int) SL_RESULT_SUCCESS);
     (void) result;
 
-    (*bqPlayerBufferQueue)->Enqueue(bqPlayerBufferQueue, empty_buffer,
-                                    (SLuint32) empty_play_buffer_size);
-    (*bqPlayerBufferQueue)->Enqueue(bqPlayerBufferQueue, empty_buffer,
-                                    (SLuint32) empty_play_buffer_size);
+    // KHANDAQ (calls, 30.11): nothing is queued here any more; the player is primed from call_playout when the
+    // first audio arrives (player_keep_running). 10 ms chunks of the player's own rate and channels.
+    pthread_mutex_lock(&player_lock);
+    player_release_locked();
+    if ((sampleRate >= 8000) && ((channels == 1) || (channels == 2)))
+    {
+        call_playout = call_playout_create((unsigned) sampleRate, (unsigned) channels);
+        player_channels = (unsigned) channels;
+        call_limiter_init(&speaker_limiter, (float) call_playback_gain_c);
+        player_chunk_frames = (size_t) sampleRate / 100;
+        int chunks_ok = (call_playout != NULL);
+        for (int i = 0; i < PLAYER_CHUNKS; i++)
+        {
+            player_chunk[i] = (int16_t *) calloc(player_chunk_frames * player_channels, sizeof(int16_t));
+            chunks_ok = chunks_ok && (player_chunk[i] != NULL);
+        }
+        if (!chunks_ok)
+        {
+            __android_log_print(ANDROID_LOG_INFO, LOGTAG, "ERROR:createBufferQueueAudioPlayer:playout");
+            player_release_locked();
+        }
+    }
+    pthread_mutex_unlock(&player_lock);
 
-    __android_log_print(ANDROID_LOG_INFO, LOGTAG,
-                        "createBufferQueueAudioPlayer:Enqueue:emtpy buffers");
-
+    // KHANDAQ (calls, 30.11): the call's processing works on mono 48 kHz only. A previous instance is
+    // replaced under the lock, so the recorder never runs on one being freed.
+    pthread_mutex_lock(&call_dsp_lock);
+    filteraudio_used = false;
+    call_dsp_destroy(call_dsp);
+    call_dsp = NULL;
+    call_far_queue_clear(&call_far_queue);
     if ((channels == 1) && (sampleRate == 48000))
     {
-#ifdef WEBRTC_AEC
-
-        // ----------------------------------------------------------
-        // Audio Resampling
-        //
-        miniaudio_downsample_config = ma_resampler_config_init(
-            ma_format_s16,
-            1,
-            48000,
-            16000,
-            ma_resample_algorithm_linear);
-
-        ma_result result1 = ma_resampler_init(&miniaudio_downsample_config, NULL, &miniaudio_downsample_resampler);
-        if (result1 != MA_SUCCESS) {
-            __android_log_print(ANDROID_LOG_INFO, LOGTAG, "ma_resampler_init downsample -----> ERROR");
-        }
-        ma_resampler_set_rate(&miniaudio_downsample_resampler, 48000, 16000);
-
-        miniaudio_upsample_config = ma_resampler_config_init(
-            ma_format_s16,
-            1,
-            16000,
-            48000,
-            ma_resample_algorithm_linear);
-
-        ma_result result2 = ma_resampler_init(&miniaudio_upsample_config, NULL, &miniaudio_upsample_resampler);
-        if (result2 != MA_SUCCESS) {
-            __android_log_print(ANDROID_LOG_INFO, LOGTAG, "ma_resampler_init upsample -----> ERROR");
-        }
-        ma_resampler_set_rate(&miniaudio_upsample_resampler, 16000, 48000);
-        //
-        // ----------------------------------------------------------
-
-        pcm_buf_resampled = calloc(1, sizeof(int16_t) * samples_per_frame_for_48000_40ms);
-        pcm_buf_out_resampled = calloc(1, sizeof(int16_t) * samples_per_frame_for_48000_40ms);
-
-        // ----------------------------------------------------------
-        // Noise Suppression
-        //
-        nsxInst = WebRtcNsx_Create();
-        int res1 = WebRtcNsx_Init(nsxInst, sampleRate); // only at 16kHz MONO
-        __android_log_print(ANDROID_LOG_INFO, LOGTAG,
-                            "WebRtcNsx_Init:res=%d",
-                            res1);
-        // ----------------------------------------------------------
-        // mode          : 0: Mild, 1: Medium , 2: Aggressive
-        // ----------------------------------------------------------
-        int res3 = WebRtcNsx_set_policy(nsxInst, 2);
-        __android_log_print(ANDROID_LOG_INFO, LOGTAG,
-                            "WebRtcNsx_set_policy:res=%d",
-                            res3);
-        //
-        // ----------------------------------------------------------
-
-        // ----------------------------------------------------------
-        // Acoustic Echo Cancellation
-        //
-        webrtc_aecmInst = WebRtcAecm_Create();
-        int32_t res2 = WebRtcAecm_Init(webrtc_aecmInst, sampleRate / 3); // only at 16kHz MONO
-        // ----------------------------------------------------------
-        // typedef struct {
-        //     int16_t cngMode;            // AecmFalse, AecmTrue (default)
-        //     int16_t echoMode;           // 0, 1, 2, 3 (default), 4
-        // } AecmConfig;
-        // ----------------------------------------------------------
-        AecmConfig config;
-        config.echoMode = AecmTrue;
-        config.cngMode = 2;
-        WebRtcAecm_set_config(webrtc_aecmInst, config);
-        __android_log_print(ANDROID_LOG_INFO, LOGTAG,
-                            "WebRtcAecm_Init:res=%d sampleRate=%d",
-                            res2, sampleRate);
-
-        // Automatic Gain Control
-        agcInst = WebRtcAgc_Create();
-        if (agcInst == NULL)
+        call_dsp = call_dsp_create();
+        if (call_dsp == NULL)
         {
-            __android_log_print(ANDROID_LOG_INFO, LOGTAG,
-                            "ERROR:WebRtcAgc_Create");
+            __android_log_print(ANDROID_LOG_INFO, LOGTAG, "ERROR:call_dsp_create");
         }
-        else
-        {
-            __android_log_print(ANDROID_LOG_INFO, LOGTAG,
-                            "OK:WebRtcAgc_Create");
-        }
-        int minLevel = 0;
-        int maxLevel = 255;
-        int status = WebRtcAgc_Init(agcInst, minLevel, maxLevel, kAgcModeAdaptiveDigital, sampleRate);
-        if (status != 0)
-        {
-            __android_log_print(ANDROID_LOG_INFO, LOGTAG,
-                            "ERROR:WebRtcAgc_Init:res=%d", status);
-        }
-        else
-        {
-            __android_log_print(ANDROID_LOG_INFO, LOGTAG,
-                            "OK:WebRtcAgc_Init");
-        }
-        WebRtcAgcConfig agcConfig;
-        agcConfig.compressionGaindB = 10; // 9; // default 9 dB
-        agcConfig.limiterEnable = 1; // default kAgcTrue (on)
-        agcConfig.targetLevelDbfs = 3; // 3; // default 3 (-3 dBOv) [0 - 31]
-        status = WebRtcAgc_set_config(agcInst, agcConfig);
-        if (status != 0)
-        {
-            __android_log_print(ANDROID_LOG_INFO, LOGTAG,
-                            "ERROR:WebRtcAgc_set_config:res=%d", status);
-        }
-        else
-        {
-            __android_log_print(ANDROID_LOG_INFO, LOGTAG,
-                            "OK:WebRtcAgc_set_config");
-        }
-
-        //
-        // ----------------------------------------------------------
-#endif
-
-        // ----------------------------------------------------------
-        // RNNoise - Noise Reduction
-        //
-        RNNoise_model = NULL;
-#ifdef USE_WEIGHTS_FILE
-        __android_log_print(ANDROID_LOG_INFO, LOGTAG, "RNNoise:rnnoise_model_from_filename ...");
-        RNNModel *RNNoise_model = rnnoise_model_from_filename("weights_blob.bin");
-#endif
-        RNNoise_sts = rnnoise_create(RNNoise_model);
-        if (RNNoise_sts == NULL)
-        {
-            __android_log_print(ANDROID_LOG_INFO, LOGTAG, "ERROR:RNNoise:rnnoise_create");
-        }
-        else
-        {
-            __android_log_print(ANDROID_LOG_INFO, LOGTAG, "OK:RNNoise:rnnoise_create");
-        }
-        // rnnoise_set_param(RNNoise_sts, RNNOISE_PARAM_MAX_ATTENUATION, RNNoise_max_attenuation);
-        // rnnoise_set_param(RNNoise_sts, RNNOISE_PARAM_SAMPLE_RATE, sampleRate);
-        //
-        // ----------------------------------------------------------
-
-        filteraudio_used = true;
+        filteraudio_used = (call_dsp != NULL);
     }
-    else
-    {
-        filteraudio_used = false;
-    }
+    pthread_mutex_unlock(&call_dsp_lock);
 
     player_state_current = _STOPPED;
     playing_state = _STOPPED;
@@ -1387,26 +1201,11 @@ void Java_com_zoffcc_applications_nativeaudio_NativeAudio_set_1JNI_1audio_1buffe
 
 jint Java_com_zoffcc_applications_nativeaudio_NativeAudio_PlayPCM16(JNIEnv *env, jclass clazz, jint bufnum)
 {
-    if (playing_state == _SHUTDOWN)
+    if ((bufnum < 0) || (bufnum >= audio_play_buffers_in_queue_max) || (audio_play_buffer[bufnum] == NULL))
     {
-        audio_out_vu_value = 0.0f;
-        return -1;
+        return -3;
     }
-
-    if (bqPlayerPlay == NULL)
-    {
-        return -2;
-    }
-
-    if (bqPlayerBufferQueue == NULL)
-    {
-        audio_out_vu_value = 0.0f;
-        return -2;
-    }
-
-    int8_t *nextBuffer = (int8_t *) audio_play_buffer[bufnum];
     int nextSize = audio_play_buffer_size[bufnum];
-    empty_play_buffer_size = nextSize;
 
 #ifdef DEBUG_NATIVE_AUDIO_DEEP
     uint64_t t1 = current_time_monotonic_default();
@@ -1415,138 +1214,31 @@ jint Java_com_zoffcc_applications_nativeaudio_NativeAudio_PlayPCM16(JNIEnv *env,
     t1_prev = t1;
 #endif
 
-    if (nextSize > 0)
-    {
-        float damping_factor = 1;
-        // ------------ change PCM volume here ------------
-        if((native_audio_play_volume_percent_c < 100) && (native_audio_play_volume_percent_c > 0))
-        {
-            damping_factor = damping_factor / native_audio_volumeMultiplier;
-            if(native_audio_play_volume_percent_c < 30)
-            {
-                damping_factor = damping_factor * 4;
-            }
-            else if(native_audio_play_volume_percent_c < 20)
-            {
-                damping_factor = damping_factor * 7;
-            }
-
-            const int num_samples_play_vol = nextSize / 2;
-            int16_t *pcm_buf_play_vol = (int16_t *) nextBuffer;
-            int32_t tmp;
-            for(int j=0;j<num_samples_play_vol;j++)
-            {
-                tmp = (int16_t)((int32_t)(*pcm_buf_play_vol) / (int32_t)damping_factor);
-                if (tmp < INT16_MIN)
-                {
-                    tmp = INT16_MIN;
-                }
-                else if (tmp > INT16_MAX)
-                {
-                    tmp = INT16_MAX;
-                }
-                *pcm_buf_play_vol = tmp;
-                pcm_buf_play_vol++;
-            }
-        }
-        // ------------ change PCM volume here ------------
-
-        if (call_playback_gain_c > 1)
-        {
-            const int num_samples_boost = nextSize / 2;
-            int16_t *pcm_boost = (int16_t *) nextBuffer;
-            for (int j = 0; j < num_samples_boost; j++)
-            {
-                int32_t tmp = (int32_t) pcm_boost[j] * call_playback_gain_c;
-                if (tmp > INT16_MAX)
-                {
-                    tmp = INT16_MAX;
-                }
-                else if (tmp < INT16_MIN)
-                {
-                    tmp = INT16_MIN;
-                }
-                pcm_boost[j] = (int16_t) tmp;
-            }
-        }
-
-        if (player_state_current == _PLAYING)
-        {
-            audio_out_vu_value = audio_vu((int16_t *) nextBuffer, (uint32_t) (nextSize / 2));
-        }
-
-        playing_state = _PLAYING;
-
-        if (player_state_current != _PLAYING)
-        {
-            (*bqPlayerBufferQueue)->Enqueue(bqPlayerBufferQueue, nextBuffer,
-                                            (SLuint32) nextSize);
-            (*bqPlayerBufferQueue)->Enqueue(bqPlayerBufferQueue, nextBuffer,
-                                            (SLuint32) nextSize);
-            __android_log_print(ANDROID_LOG_INFO, LOGTAG,
-                                "PlayPCM16:SetPlayState:A:SL_PLAYSTATE_PLAYING:Enqueue:2 frames");
-            (*bqPlayerPlay)->SetPlayState(bqPlayerPlay, SL_PLAYSTATE_PLAYING);
-            player_state_current = _PLAYING;
-        }
-        else
-        {
-            (*bqPlayerBufferQueue)->Enqueue(bqPlayerBufferQueue, nextBuffer,
-                                            (SLuint32) nextSize);
-            SLuint32 pState;
-            (*bqPlayerPlay)->GetPlayState(bqPlayerPlay, &pState);
-            if (pState != SL_PLAYSTATE_PLAYING)
-            {
-                (*bqPlayerPlay)->SetPlayState(bqPlayerPlay, SL_PLAYSTATE_PLAYING);
-                player_state_current = _PLAYING;
-                __android_log_print(ANDROID_LOG_INFO, LOGTAG,
-                                    "PlayPCM16:SetPlayState:B:SL_PLAYSTATE_PLAYING");
-            }
-        }
-
-        // KHANDAQ (#F2b): feed the AEC far-end reference on EVERY playback callback (not just the
-        // first). It used to live inside the one-time `player_state_current != _PLAYING` branch, so
-        // WebRtcAecm ran the whole call against a stale/empty far-end buffer and cancelled nothing →
-        // the caller heard their own voice echo. Now every played 40ms/48kHz frame updates the
-        // reference, matching the amplified signal actually sent to the speaker.
-        if (filteraudio_used)
-        {
-#ifdef WEBRTC_AEC
-            if (aec_active == 1)
-            {
-                if (nextSize == (samples_per_frame_for_48000_40ms * 2))
-                {
-                    const int num_samples_play = nextSize / 2;
-                    int16_t *pcm_buf_play = (int16_t *) nextBuffer;
-                    int16_t *pcm_buf_play_resampled = (int16_t *) calloc(1,
-                                                                         sizeof(int16_t) *
-                                                                         (num_samples_play / 3));
-                    // downsample to 16khz
-                    downsample_48000_to_16000_basic(pcm_buf_play, pcm_buf_play_resampled,
-                                                    num_samples_play);
-
-                    const int split_factor = 4;
-                    const int sample_count_split = (num_samples_play / split_factor);
-                    const int sample_count_split_downsampled = sample_count_split / 3;
-                    for (int x = 0; x < split_factor; x++)
-                    {
-                        int32_t res = WebRtcAecm_BufferFarend(
-                                webrtc_aecmInst,
-                                (int16_t *) pcm_buf_play_resampled +
-                                (x * sample_count_split_downsampled),
-                                sample_count_split_downsampled);
-                        (void) res;
-                    }
-                    free(pcm_buf_play_resampled);
-                }
-            }
-#endif
-        }
-    }
-    else
+    if (nextSize <= 0)
     {
         __android_log_print(ANDROID_LOG_INFO, LOGTAG,"PlayPCM16:nextSize==0");
+        return 0;
     }
-    return 0;
+    // KHANDAQ (calls, 30.11): the buffer goes into call_playout; the player takes it from there.
+    return player_push((const int16_t *) audio_play_buffer[bufnum], (size_t) nextSize);
+}
+
+// KHANDAQ (calls, 30.11): what a call's pump has just read, `bytes` of the direct buffer, straight into
+// call_playout, 10 ms at a time rather than gathered into a whole player buffer first.
+jint Java_com_zoffcc_applications_nativeaudio_NativeAudio_PushPCM16(JNIEnv *env, jclass clazz, jobject buffer,
+                                                                   jint bytes)
+{
+    if ((buffer == NULL) || (bytes <= 0))
+    {
+        return 0;
+    }
+    const int16_t *pcm = (const int16_t *) (*env)->GetDirectBufferAddress(env, buffer);
+    const jlong capacity = (*env)->GetDirectBufferCapacity(env, buffer);
+    if ((pcm == NULL) || (capacity < (jlong) bytes))
+    {
+        return -3;
+    }
+    return player_push(pcm, (size_t) bytes);
 }
 
 void
@@ -1792,6 +1484,11 @@ jboolean Java_com_zoffcc_applications_nativeaudio_NativeAudio_StopPCM16(JNIEnv *
 {
     playing_state = _STOPPED;
 
+    pthread_mutex_lock(&player_lock);
+    player_pulling = 0;
+    call_playout_reset(call_playout);
+    pthread_mutex_unlock(&player_lock);
+
     audio_out_vu_value = 0.0f;
 
     // set the player's state
@@ -1831,36 +1528,20 @@ void Java_com_zoffcc_applications_nativeaudio_NativeAudio_shutdownEngine(JNIEnv 
 {
     __android_log_print(ANDROID_LOG_INFO, LOGTAG, "shutdownEngine");
 
-    if (filteraudio_used)
-    {
-        // filteraudio
-        filteraudio_used = false;
-        // webrtc
-#ifdef WEBRTC_AEC
-        WebRtcAecm_Free(webrtc_aecmInst);
-        webrtc_aecmInst = NULL;
-        WebRtcNsx_Free(nsxInst);
-        WebRtcAgc_Free(agcInst);
-        nsxInst = NULL;
-        free(pcm_buf_resampled);
-        pcm_buf_resampled = NULL;
-        free(pcm_buf_out_resampled);
-        pcm_buf_out_resampled = NULL;
-        ma_resampler_uninit(&miniaudio_downsample_resampler, NULL);
-        ma_resampler_uninit(&miniaudio_upsample_resampler, NULL);
-#endif
-        rnnoise_destroy(RNNoise_sts);
-
-#ifdef USE_WEIGHTS_FILE
-        if (RNNoise_model != NULL)
-        {
-            rnnoise_model_free(RNNoise_model);
-            RNNoise_model = NULL;
-        }
-#endif
-    }
+    // KHANDAQ (calls, 30.11): under the lock the recorder holds while it processes a buffer, so the state is
+    // never freed under it. RNNoise is freed with the rest only if it was made, which a restart with another
+    // format used to get wrong.
+    pthread_mutex_lock(&call_dsp_lock);
+    filteraudio_used = false;
+    call_dsp_destroy(call_dsp);
+    call_dsp = NULL;
+    call_far_queue_clear(&call_far_queue);
+    pthread_mutex_unlock(&call_dsp_lock);
 
     playing_state = _SHUTDOWN;
+    pthread_mutex_lock(&player_lock);
+    player_pulling = 0;
+    pthread_mutex_unlock(&player_lock);
     __android_log_print(ANDROID_LOG_INFO, LOGTAG, "rec_state:SET:002:_SHUTDOWN");
     rec_state = _SHUTDOWN;
 
@@ -1914,6 +1595,9 @@ void Java_com_zoffcc_applications_nativeaudio_NativeAudio_shutdownEngine(JNIEnv 
         bqPlayerMuteSolo = NULL;
         bqPlayerVolume = NULL;
     }
+    pthread_mutex_lock(&player_lock);
+    player_release_locked();
+    pthread_mutex_unlock(&player_lock);
 
     // destroy output mix object, and invalidate all associated interfaces
     if (outputMixObject != NULL)
@@ -2033,70 +1717,6 @@ jfloat Java_com_zoffcc_applications_nativeaudio_NativeAudio_get_1vu_1in(JNIEnv *
 jfloat Java_com_zoffcc_applications_nativeaudio_NativeAudio_get_1vu_1out(JNIEnv *env, jclass clazz)
 {
     return (jfloat) audio_out_vu_value;
-}
-
-static int32_t upsample_16000_to_48000_basic(int16_t *in, int16_t *out, int32_t sample_count)
-{
-    if (sample_count < 1)
-    {
-        return -1;
-    }
-
-    ma_uint64 frameCountIn  = sample_count;
-    ma_uint64 frameCountOut = sample_count * 3;
-    ma_result result = ma_resampler_process_pcm_frames(&miniaudio_upsample_resampler, in, &frameCountIn, out, &frameCountOut);
-    if (result != MA_SUCCESS) {
-        __android_log_print(ANDROID_LOG_INFO, LOGTAG, "upsample_16000_to_48000_basic::error!!");
-    }
-
-#if 0
-    int16_t tmp1;
-    int16_t tmp2;
-    int16_t v1;
-    int16_t v2;
-    for (int i = 0; i < sample_count; i++)
-    {
-        tmp1 = *(in);
-        tmp2 = *(in + 1);
-        v1 = (int16_t) ((float) (tmp2 - tmp1) / 3.0f);
-        v2 = (int16_t) (((float) (tmp2 - tmp1) * 2.0f) / 3.0f);
-        *out = tmp1;
-        out++;
-        *out = tmp1 + v1;
-        out++;
-        *out = tmp1 + v2;
-        out++;
-        in++;
-    }
-#endif
-
-    return 0;
-}
-
-static int32_t downsample_48000_to_16000_basic(int16_t *in, int16_t *out, int32_t sample_count)
-{
-    if (sample_count < 3)
-    {
-        return -1;
-    }
-
-    ma_uint64 frameCountIn  = sample_count;
-    ma_uint64 frameCountOut = sample_count / 3;
-    ma_result result = ma_resampler_process_pcm_frames(&miniaudio_downsample_resampler, in, &frameCountIn, out, &frameCountOut);
-    if (result != MA_SUCCESS) {
-        __android_log_print(ANDROID_LOG_INFO, LOGTAG, "downsample_48000_to_16000_basic::error!!");
-    }
-
-#if 0
-    for (int i = 0; i < (sample_count / 3); i++)
-    {
-        *out = *(in + 0);
-        out++;
-        in = in + 3;
-    }
-#endif
-
-    return 0;
 }
 
 void

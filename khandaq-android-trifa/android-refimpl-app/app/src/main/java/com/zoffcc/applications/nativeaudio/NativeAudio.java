@@ -24,7 +24,10 @@ import android.util.Log;
 import com.zoffcc.applications.trifa.AudioRecording;
 
 import java.nio.ByteBuffer;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.Semaphore;
+import java.util.concurrent.ThreadFactory;
 
 import static com.zoffcc.applications.trifa.AudioReceiver.reinit_audio_play_buffers;
 import static com.zoffcc.applications.trifa.AudioRecording.microphone_muted;
@@ -53,6 +56,30 @@ public class NativeAudio
 
     public static boolean native_audio_engine_down = false;
     public static Semaphore semaphore_audioprocessing_02 = new Semaphore(1);
+
+    /**
+     * KHANDAQ (calls, 30.11): the recorded buffers go to toxcore on a thread of their own, one at a time and in order.
+     * They used to share AsyncTask's one serial queue with the video call's camera frames, each rotated and VP8-encoded
+     * there. A phone that takes longer than a frame's 33 ms for that fills the queue, and a buffer that waits longer
+     * than the recorder's other two buffers (80 ms) is copied after the recorder has started to write the next audio
+     * into it: what goes out is a later piece, or a mix of two, and in bursts.
+     */
+    static final ExecutorService MIC_SEND_EXECUTOR = Executors.newSingleThreadExecutor(new ThreadFactory()
+    {
+        @Override
+        public Thread newThread(final Runnable runnable)
+        {
+            return new Thread(new Runnable()
+            {
+                @Override
+                public void run()
+                {
+                    android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_AUDIO);
+                    runnable.run();
+                }
+            }, "call_mic_send");
+        }
+    });
 
     /**
      * problem switching to audio only
@@ -189,7 +216,8 @@ public class NativeAudio
         if (!microphone_muted)
         {
             // Log.i(TAG, "rec_buffer_ready:002");
-            new AudioRecording.send_audio_frame_to_toxcore_from_native(rec_buffer_num).execute();
+            new AudioRecording.send_audio_frame_to_toxcore_from_native(rec_buffer_num).executeOnExecutor(
+                    MIC_SEND_EXECUTOR);
         }
     }
 
@@ -229,6 +257,12 @@ public class NativeAudio
     public static native void set_JNI_audio_buffer(ByteBuffer buffer, long buffer_size_in_bytes, int num);
 
     public static native int PlayPCM16(int buf_num);
+
+    /**
+     * KHANDAQ (calls, 30.11): the first {@code bytes} of a direct buffer of 16-bit PCM, in the player's rate and
+     * channels, into the native playout the speaker pulls from.
+     */
+    public static native int PushPCM16(ByteBuffer buffer, int bytes);
 
     public static native boolean StopPCM16();
 

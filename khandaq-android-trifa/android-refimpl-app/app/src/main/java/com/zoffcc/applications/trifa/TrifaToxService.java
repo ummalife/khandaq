@@ -1038,6 +1038,10 @@ public class TrifaToxService extends Service
                 HelperMessageDelete.forgetGroupDeletesRead();
                 // KHANDAQ (inbox #10, 27.11): and what was deleted in its chats that replies quote.
                 HelperReply.REPLY_TARGETS.forgetRead();
+                // KHANDAQ (inbox #74): and the keys it had in its groups and the ledger of the texts it sent there; once
+                // per profile, the history it keeps gives what was sent before the ledger was (OwnSentLedger).
+                OwnSentLedger.forgetRead();
+                OwnSentLedger.backfillLater();
                 tox_session_number.incrementAndGet();
                 // KHANDAQ (wave 2, docs/NETWORK.md rule 20): from now on a pass asked for on another thread waits for
                 // this one (tox_thread_tasks.drain in the loop below) instead of running beside its tox_iterate. Others

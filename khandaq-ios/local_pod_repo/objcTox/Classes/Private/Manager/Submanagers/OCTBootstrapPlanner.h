@@ -112,6 +112,9 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
  *     silently drops an add of a key it still holds. The clock must be toxcore's: one that stops while the device
  *     sleeps.
  *
+ * KHANDAQ (wave 2, C2, rule 17): a relay toxcore dropped for stalling rests 5 minutes, as one that failed 2 passes, and
+ * no pass waits for it (dropped:ofNodes:at:).
+ *
  * Thread safe: a pass may be planned on the tox queue while the main thread forgets failures.
  */
 @interface OCTBootstrapPlanner : NSObject
@@ -173,6 +176,17 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
 - (void)startOverOnNewNetwork:(BOOL)newNetwork;
 
 /**
+ * KHANDAQ (wave 2, C2, docs/NETWORK.md rule 17): the relays toxcore dropped for stalling (OCTTox dropStalledTCPRelays),
+ * by their keys, at `now` on the clock of the passes. The relay of each node of `nodes` among them rests 5 minutes from
+ * then, as one that failed 2 passes, with its failures before forgotten, and no pass waits for it (rule 12): toxcore
+ * holds it no more, so it is neither in its handshake nor connected. Its next add takes its next address (rule 2). A
+ * key of no node, a relay toxcore took from a friend, does not rest: no pass adds it.
+ *
+ * @param nodes The nodes of the pass, as planPassWithNodes: takes them.
+ */
+- (void)dropped:(NSArray<NSString *> *)keys ofNodes:(NSArray<OCTNode *> *)nodes at:(NSTimeInterval)now;
+
+/**
  * KHANDAQ (RU wave 1, C10): every relay of a tox_get_all_tcp_relays() report, once, in the order toxcore gives them,
  * by the tier and fast-set place of the node its address belongs to. toxcore lists a relay under our node's own
  * connections ("FRS:") and again under every group chat that uses it ("GRP:").
@@ -208,6 +222,20 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
                    connected:(NSUInteger)connected
                     settling:(NSUInteger)settling
                      resting:(NSUInteger)resting;
+
+/// KHANDAQ (wave 2, C2): with what the drop of the relays that keep stalling gave (dropped -1: no drop was asked).
+- (instancetype)initWithDate:(NSDate *)date
+                       clock:(NSTimeInterval)clock
+                    fastOnly:(BOOL)fastOnly
+                        took:(NSTimeInterval)took
+                 udpAccepted:(NSUInteger)udpAccepted
+                    udpTotal:(NSUInteger)udpTotal
+                 relaysAdded:(NSUInteger)relaysAdded
+                   connected:(NSUInteger)connected
+                    settling:(NSUInteger)settling
+                     resting:(NSUInteger)resting
+                     dropped:(NSInteger)dropped
+                 droppedKeys:(NSArray<NSString *> *)droppedKeys;
 
 @end
 

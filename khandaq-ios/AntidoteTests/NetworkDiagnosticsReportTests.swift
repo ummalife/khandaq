@@ -111,10 +111,11 @@ final class NetworkDiagnosticsReportTests: XCTestCase {
 
     private func pass(_ time: String, clock: TimeInterval, fastOnly: Bool = false, took: TimeInterval,
                       udp: (Int, Int), added: Int, connected: Int = 0, settling: Int = 0,
-                      resting: Int = 0) -> NetworkDiagnosticsReport.Pass {
+                      resting: Int = 0, dropped: Int = -1, droppedKeys: [String] = []) -> NetworkDiagnosticsReport.Pass {
         return NetworkDiagnosticsReport.Pass(date: date(time), clock: clock, fastOnly: fastOnly, took: took,
                                              udpAccepted: udp.0, udpTotal: udp.1, relaysAdded: added,
-                                             connected: connected, settling: settling, resting: resting)
+                                             connected: connected, settling: settling, resting: resting,
+                                             dropped: dropped, droppedKeys: droppedKeys)
     }
 
     private let zone = TimeZone(secondsFromGMT: 3 * 3600)!
@@ -176,6 +177,26 @@ final class NetworkDiagnosticsReportTests: XCTestCase {
             pass=20:33:13 gap=3m20s kind=fast took_ms=0 udp=0/0 relays_added=2 connected=1 settling=0 resting=4
 
             """)
+    }
+
+    /// KHANDAQ (wave 2, C2): a pass line ends with the relays toxcore dropped for stalling as the pass began, as the
+    /// desktop writes it: how many, then the first 8 digits of each key. An online pass drops none and says nothing.
+    func testAPassLineSaysTheRelaysItDropped() {
+        var snapshot = NetworkDiagnosticsReport.Snapshot()
+        snapshot.passes = [
+            pass("20:29:50", clock: 1000, took: 0.0042, udp: (6, 8), added: 0, connected: 3),
+            pass("20:29:53", clock: 1003, took: 0.0011, udp: (8, 8), added: 2, dropped: 0),
+            pass("20:29:56", clock: 1006, fastOnly: true, took: 0.0011, udp: (2, 2), added: 2, resting: 2, dropped: 2,
+                 droppedKeys: ["1A2B3C4D", "5E6F7A8B"]),
+        ]
+        let lines = NetworkDiagnosticsReport.format(snapshot, timeZone: zone).components(separatedBy: "\n")
+
+        XCTAssertEqual(lines.filter { $0.hasPrefix("pass=") }, [
+            "pass=20:29:50 gap=- kind=full took_ms=4 udp=6/8 relays_added=0 connected=3 settling=0 resting=0",
+            "pass=20:29:53 gap=3s kind=full took_ms=1 udp=8/8 relays_added=2 connected=0 settling=0 resting=0 dropped=0",
+            "pass=20:29:56 gap=3s kind=fast took_ms=1 udp=2/2 relays_added=2 connected=0 settling=0 resting=2 dropped=2"
+                + " dropped_keys=1A2B3C4D,5E6F7A8B",
+        ])
     }
 
     /// Support sees tiers and ports: neither the relays' addresses nor anything of the device's own.

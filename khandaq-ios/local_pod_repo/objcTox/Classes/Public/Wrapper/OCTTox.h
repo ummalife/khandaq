@@ -156,6 +156,24 @@
  */
 - (OCTToxIterateTimes)iterateTimes;
 
+/**
+ * KHANDAQ (wave 2, C2; docs/NETWORK.md rules 16 to 18): toxcore drops each TCP relay of our own connections that stalled
+ * 2 times within 600 s and through which no friend is online, gives each free onion slot to a connected relay that
+ * never stalled, and has every connected relay pinged at the next tox_iterate (tox_khandaq_drop_stalled_tcp_relays).
+ * The relays of group chats are not touched. Call it on the tox_iterate queue (performBlockOnToxQueue:).
+ *
+ * @return The keys of the relays it dropped, in toxcore's order, in upper-case hex as publicKey and nodes.json give
+ *         keys: every one of them, as many as toxcore's report of its relays can list (connectedTCPRelaysReport).
+ */
+- (nonnull NSArray<NSString *> *)dropStalledTCPRelays;
+
+/**
+ * KHANDAQ (wave 2, C2; docs/NETWORK.md rule 19): toxcore forgets the stalls of every relay of our own connections,
+ * counts none for the next 60 s, and has every connected relay pinged at the next tox_iterate
+ * (tox_khandaq_forget_tcp_relay_stalls). Call it on the tox_iterate queue (performBlockOnToxQueue:).
+ */
+- (void)forgetTCPRelayStalls;
+
 #pragma mark -  Methods
 
 /**

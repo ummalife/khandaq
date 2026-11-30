@@ -140,6 +140,11 @@ enum NetworkDiagnosticsReport {
         var connected: Int
         var settling: Int
         var resting: Int
+        /// KHANDAQ (wave 2, C2): the relays toxcore dropped for stalling as the pass began; -1: no drop was asked, our
+        /// node being online.
+        var dropped = -1
+        /// The first 8 digits of the key of each.
+        var droppedKeys: [String] = []
     }
 
     /// What the report says.
@@ -205,7 +210,8 @@ enum NetworkDiagnosticsReport {
             snapshot.passes = passes.map {
                 Pass(date: $0.date, clock: $0.clock, fastOnly: $0.fastOnly, took: $0.took,
                      udpAccepted: Int($0.udpAccepted), udpTotal: Int($0.udpTotal), relaysAdded: Int($0.relaysAdded),
-                     connected: Int($0.connected), settling: Int($0.settling), resting: Int($0.resting))
+                     connected: Int($0.connected), settling: Int($0.settling), resting: Int($0.resting),
+                     dropped: $0.dropped, droppedKeys: $0.droppedKeys)
             }
             snapshot.now = Date()
             completion(format(snapshot))
@@ -250,10 +256,21 @@ enum NetworkDiagnosticsReport {
                 + " relays_added=\(pass.relaysAdded)"
                 + " connected=\(pass.connected)"
                 + " settling=\(pass.settling)"
-                + " resting=\(pass.resting)\n"
+                + " resting=\(pass.resting)"
+                + dropped(pass) + "\n"
             previous = pass.clock
         }
         return out
+    }
+
+    /// KHANDAQ (wave 2, C2): " dropped=N dropped_keys=<8 digits>,…" as the desktop ends a pass line; nothing for a pass
+    /// that asked for no drop, and no keys for a drop of none.
+    static func dropped(_ pass: Pass) -> String {
+        guard pass.dropped >= 0 else {
+            return ""
+        }
+        return " dropped=\(pass.dropped)"
+            + (pass.droppedKeys.isEmpty ? "" : " dropped_keys=" + pass.droppedKeys.joined(separator: ","))
     }
 
     /// "45s", "3m10s", "1h02m", "2d03h"; "unknown" for a negative span. As Android's.

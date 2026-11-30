@@ -51,6 +51,11 @@ NS_ASSUME_NONNULL_BEGIN
 @property (assign, nonatomic, readonly) NSUInteger connected;
 @property (assign, nonatomic, readonly) NSUInteger settling;
 @property (assign, nonatomic, readonly) NSUInteger resting;
+/// KHANDAQ (wave 2, C2, docs/NETWORK.md rule 16): how many relays toxcore dropped for stalling when it began; -1 for a
+/// pass that asked for no drop, our node being online.
+@property (assign, nonatomic, readonly) NSInteger dropped;
+/// The first 8 digits of the key of each relay it dropped, as the logs name keys: never a whole key.
+@property (copy, nonatomic, readonly) NSArray<NSString *> *droppedKeys;
 
 - (instancetype)init NS_UNAVAILABLE;
 
@@ -141,13 +146,15 @@ typedef NS_ENUM(NSInteger, OCTBootstrapPace) {
  * offline, at most once per 5 minutes. The relays that failed before get their chance at once: none rests, and the
  * failed passes count from nothing. Each relay keeps its place in its ports, one still in its handshake stays in it, as
  * toxcore holds its key and would drop another add of it (rule 12), and the passes beside 3 connected relays keep
- * their turn (rule 10).
+ * their turn (rule 10). KHANDAQ (wave 2, C2, rule 19): toxcore forgets the stalls of the relays too, on the tox queue
+ * (OCTTox forgetTCPRelayStalls).
  */
 - (void)forgetRelayFailures;
 
 /**
  * KHANDAQ (RU wave 1, docs/NETWORK.md rule 13): another network, or the user asked to connect again. As
  * forgetRelayFailures, every time, and the passes beside 3 connected relays start their turn at the head of the list.
+ * KHANDAQ (wave 2, C2, rule 19): toxcore forgets the stalls of the relays every time, on the tox queue.
  *
  * @param newNetwork Another network: a relay still in its handshake stays in it, but no longer holds a pass back, and
  *        its end counts no failure.

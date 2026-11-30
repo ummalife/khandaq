@@ -663,6 +663,8 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
                                  online:(BOOL)online;
 - (void)forgetFailures;
 - (void)startOverOnNewNetwork:(BOOL)newNetwork NS_SWIFT_NAME(startOver(onNewNetwork:));
+// Wave 2 (C2): the relays toxcore dropped for stalling, by their keys.
+- (void)dropped:(nonnull NSArray<NSString *> *)keys ofNodes:(nonnull NSArray *)nodes at:(NSTimeInterval)now;
 + (nonnull NSArray *)relayDiagnosticsInReport:(nullable NSString *)report nodes:(nonnull NSArray *)nodes;
 @end
 
@@ -692,6 +694,19 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
 @property (class, nonatomic, readonly) NSUInteger capacity;
 - (void)recordPass:(nonnull OCTBootstrapPassDiagnostics *)pass;
 - (nonnull NSArray *)passes;
+@end
+
+// KHANDAQ (wave 2, C2): objcTox's bootstrap submanager, declared here so the tests can run its passes and start overs
+// on a stand-in for toxcore (its dataSource and nodes set by key), and toxcore's drop as OCTTox makes it
+// (OCTTox+Private.h), so a test can stand in for toxcore under dropStalledTCPRelays. objcTox is unchanged by these
+// declarations.
+@interface OCTSubmanagerBootstrapImpl : NSObject <OCTSubmanagerBootstrap>
+- (void)configure;
+@end
+
+@interface OCTTox (StalledRelaysTesting)
+- (uint32_t)dropStalledTCPRelaysIntoKeys:(nonnull uint8_t *)keys room:(uint32_t)room
+    NS_SWIFT_NAME(dropStalledTCPRelays(intoKeys:room:));
 @end
 
 #undef LOG_INFO

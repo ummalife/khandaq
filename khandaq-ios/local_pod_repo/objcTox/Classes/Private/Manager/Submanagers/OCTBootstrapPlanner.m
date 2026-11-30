@@ -702,6 +702,34 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
     }
 }
 
+- (void)dropped:(NSArray<NSString *> *)keys ofNodes:(NSArray<OCTNode *> *)nodes at:(NSTimeInterval)now
+{
+    NSMutableSet<NSString *> *nodeKeys = [NSMutableSet new];
+
+    for (OCTNode *node in nodes) {
+        if (node.publicKey.length > 0) {
+            [nodeKeys addObject:node.publicKey.uppercaseString];
+        }
+    }
+
+    @synchronized(self) {
+        for (NSString *droppedKey in keys) {
+            NSString *key = droppedKey.uppercaseString;
+
+            if (! [nodeKeys containsObject:key]) {
+                continue;
+            }
+
+            // Out of its handshake, so not waited for (rule 12), and resting as one that failed
+            // kFailedPassesBeforeRest passes; `tries` stays, so its next add takes its next address (rule 2).
+            OCTBootstrapRelayState *state = [self relayStateForKey:key];
+            state.settled = YES;
+            state.failedPasses = 0;
+            state.restUntil = now + kRestTime;
+        }
+    }
+}
+
 #pragma mark -  Private
 
 /// Rule 10: where a pass beside kEnoughRelays connected starts: after the relay of `key`, round the list; at its head
@@ -1038,6 +1066,33 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
                     settling:(NSUInteger)settling
                      resting:(NSUInteger)resting
 {
+    return [self initWithDate:date
+                        clock:clock
+                     fastOnly:fastOnly
+                         took:took
+                  udpAccepted:udpAccepted
+                     udpTotal:udpTotal
+                  relaysAdded:relaysAdded
+                    connected:connected
+                     settling:settling
+                      resting:resting
+                      dropped:-1
+                  droppedKeys:@[]];
+}
+
+- (instancetype)initWithDate:(NSDate *)date
+                       clock:(NSTimeInterval)clock
+                    fastOnly:(BOOL)fastOnly
+                        took:(NSTimeInterval)took
+                 udpAccepted:(NSUInteger)udpAccepted
+                    udpTotal:(NSUInteger)udpTotal
+                 relaysAdded:(NSUInteger)relaysAdded
+                   connected:(NSUInteger)connected
+                    settling:(NSUInteger)settling
+                     resting:(NSUInteger)resting
+                     dropped:(NSInteger)dropped
+                 droppedKeys:(NSArray<NSString *> *)droppedKeys
+{
     self = [super init];
 
     if (! self) {
@@ -1054,6 +1109,8 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
     _connected = connected;
     _settling = settling;
     _resting = resting;
+    _dropped = dropped;
+    _droppedKeys = [droppedKeys copy];
 
     return self;
 }

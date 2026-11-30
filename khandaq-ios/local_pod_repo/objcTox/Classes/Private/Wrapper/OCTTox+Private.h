@@ -58,6 +58,13 @@ tox_group_private_message_cb groupPrivateMessageCallback;
 
 @property (assign, nonatomic) Tox *tox;
 
+/**
+ * KHANDAQ (wave 2, C2): toxcore's drop of the relays that keep stalling (tox_khandaq_drop_stalled_tcp_relays), with
+ * room for `room` keys at `keys`: how many relays it dropped, also more than the room. dropStalledTCPRelays reads the
+ * keys; a test stands in for toxcore here.
+ */
+- (uint32_t)dropStalledTCPRelaysIntoKeys:(uint8_t *)keys room:(uint32_t)room;
+
 - (OCTToxUserStatus)userStatusFromCUserStatus:(TOX_USER_STATUS)cStatus;
 - (OCTToxConnectionStatus)userConnectionStatusFromCUserStatus:(TOX_CONNECTION)cStatus;
 - (OCTToxMessageType)messageTypeFromCMessageType:(TOX_MESSAGE_TYPE)cType;

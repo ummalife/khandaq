@@ -73,6 +73,10 @@ NSData *OCTToxFileNameBytes(NSString *fileName)
 /// (tox_iteration_interval), so only the app suspended or the device asleep holds it up this long.
 static const NSTimeInterval kOCTToxIteratePause = 1.0;
 
+/// KHANDAQ (wave 2, C2): the most relays toxcore's report of its relays lists (max_relay_to_print of
+/// print_all_tcp_relays, which tox.h sizes at 60301 bytes); a drop has room for the keys of as many, 32 KB.
+static const uint32_t kOCTToxReportedRelaysMax = 1000;
+
 /**
  * KHANDAQ (RU wave 1): when tox_iterate runs, and its last pause, for OCTTox iterateTimes. On the tox queue only.
  */
@@ -414,6 +418,42 @@ static long long jittered_offline_rebootstrap_interval_ms(void)
 - (OCTToxIterateTimes)iterateTimes
 {
     return [self.iterateClock timesAt:OCTToxSleepCountingClock()];
+}
+
+- (NSArray<NSString *> *)dropStalledTCPRelays
+{
+    // KHANDAQ (wave 2, C2): room for the key of every relay toxcore's report can list (print_all_tcp_relays lists at
+    // most kOCTToxReportedRelaysMax): toxcore drops them all, and only writes the keys it has room for.
+    uint8_t *keys = malloc((size_t)kOCTToxReportedRelaysMax * TOX_PUBLIC_KEY_SIZE);
+
+    if (! keys) {
+        return @[];
+    }
+
+    const uint32_t dropped = [self dropStalledTCPRelaysIntoKeys:keys room:kOCTToxReportedRelaysMax];
+    const uint32_t known = MIN(dropped, kOCTToxReportedRelaysMax);
+    NSMutableArray<NSString *> *result = [NSMutableArray arrayWithCapacity:known];
+
+    for (uint32_t i = 0; i < known; i++) {
+        [result addObject:[OCTTox binToHexString:keys + (size_t)i * TOX_PUBLIC_KEY_SIZE length:TOX_PUBLIC_KEY_SIZE]];
+    }
+    free(keys);
+
+    if (dropped > known) {
+        OCTLogWarn(@"toxcore dropped %u relays that kept stalling, the keys of %u are known", dropped, known);
+    }
+
+    return [result copy];
+}
+
+- (uint32_t)dropStalledTCPRelaysIntoKeys:(uint8_t *)keys room:(uint32_t)room
+{
+    return tox_khandaq_drop_stalled_tcp_relays(self.tox, keys, room);
+}
+
+- (void)forgetTCPRelayStalls
+{
+    tox_khandaq_forget_tcp_relay_stalls(self.tox);
 }
 
 #pragma mark -  Properties

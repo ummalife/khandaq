@@ -285,11 +285,29 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
 - (void)forgetRelayFailures
 {
     [self.planner forgetFailures];
+    [self forgetRelayStalls];
 }
 
 - (void)startRelaysOverOnNewNetwork:(BOOL)newNetwork
 {
     [self.planner startOverOnNewNetwork:newNetwork];
+    [self forgetRelayStalls];
+}
+
+/**
+ * KHANDAQ (wave 2, C2, docs/NETWORK.md rules 19 and 20): the passes start over (another network and Connect again every
+ * time, the app in front and a push wake at most once per 5 minutes, as ReconnectBackoffCoordinator asks): a new
+ * network or a sleep breaks every socket at once, which says nothing of any relay. toxcore forgets every stall, counts
+ * none for 60 s and pings the connected relays at its next turn, on the tox queue, before the pass that comes with the
+ * start over.
+ */
+- (void)forgetRelayStalls
+{
+    OCTTox *tox = [self.dataSource managerGetTox];
+
+    [tox performBlockOnToxQueue:^{
+        [tox forgetTCPRelayStalls];
+    }];
 }
 
 - (void)collectWakeDiagnostics:(void (^)(NSInteger relays, OCTToxIterateTimes iterate))completion
@@ -529,12 +547,32 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
     }
 
     NSArray<OCTNode *> *nodes = [self passNodes];
+    const NSTimeInterval now = OCTBootstrapUptime();
+    const BOOL online = (tox.connectionStatus != OCTToxConnectionStatusNone);
+    // KHANDAQ (wave 2, C2, docs/NETWORK.md rules 16 and 17): offline, a pass that runs, a slow one of the
+    // restricted-network mode too, first has toxcore drop the relays that keep stalling, and only then reads the report
+    // it is planned on: a dropped relay, which toxcore may still have listed connected, is gone from it, and one of the
+    // list rests and is not waited for. A pass the pace skips is none and drops nothing. Online no pass drops.
+    NSInteger dropped = -1;
+    NSMutableArray<NSString *> *droppedKeys = [NSMutableArray new];
+
+    if (! online) {
+        NSArray<NSString *> *keys = [tox dropStalledTCPRelays];
+
+        dropped = (NSInteger)keys.count;
+        for (NSString *key in keys) {
+            [droppedKeys addObject:[key substringToIndex:MIN((NSUInteger)8, key.length)]];
+        }
+        [self.planner dropped:keys ofNodes:nodes at:now];
+        report = [tox connectedTCPRelaysReport];
+    }
+
     OCTBootstrapPass *pass = [self.planner planPassWithNodes:nodes
                                                 relaysReport:report
-                                                          at:OCTBootstrapUptime()
+                                                          at:now
                                                     fastOnly:fastOnly
                                                     families:[self passFamilies]
-                                                      online:(tox.connectionStatus != OCTToxConnectionStatusNone)];
+                                                      online:online];
     NSUInteger udpSent = 0;
 
     if (sendUDP) {
@@ -570,9 +608,20 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
                                                                    relaysAdded:pass.relayEndpoints.count
                                                                      connected:pass.connectedRelays
                                                                       settling:pass.settlingRelays
-                                                                       resting:pass.restingRelays]];
+                                                                       resting:pass.restingRelays
+                                                                       dropped:dropped
+                                                                   droppedKeys:droppedKeys]];
 
-    OCTLogInfo(@"bootstrap pass (%@%@%@): udp=%lu/%lu relays=[%@] connected=%lu settling=%lu resting=%lu ms=%.0f",
+    NSString *droppedLog = @"";
+
+    if (dropped >= 0) {
+        droppedLog = [NSString stringWithFormat:@" dropped=%ld%@%@",
+                      (long)dropped,
+                      droppedKeys.count > 0 ? @" dropped_keys=" : @"",
+                      [droppedKeys componentsJoinedByString:@","]];
+    }
+
+    OCTLogInfo(@"bootstrap pass (%@%@%@): udp=%lu/%lu relays=[%@] connected=%lu settling=%lu resting=%lu ms=%.0f%@",
                reason,
                fastOnly ? @", fast set" : @"",
                slowPace ? @", restricted network" : @"",
@@ -582,7 +631,8 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
                (unsigned long)pass.connectedRelays,
                (unsigned long)pass.settlingRelays,
                (unsigned long)pass.restingRelays,
-               took * 1000.0);
+               took * 1000.0,
+               droppedLog);
 }
 
 /// The address families a pass uses (rule 7): IPv6 only on a path without an IPv4 route, both while the device has

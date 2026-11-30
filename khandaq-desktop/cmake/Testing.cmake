@@ -63,6 +63,8 @@ auto_test(core fileprogress "" "")
 auto_test(audio echocanceller "" "")
 # KHANDAQ (calls audio, 30.11.2026): the OpenAL backend of calls on a loopback device of OpenAL Soft.
 auto_test(audio openal "" "")
+# KHANDAQ (calls audio, 30.11.2026): the playout buffer of calls, before OpenAL.
+auto_test(audio playoutbuffer "" "")
 auto_test(chatlog textformatter "" "")
 auto_test(net bsu "${${PROJECT_NAME}_RESOURCES}" "") # needs nodes list
 # KHANDAQ (0.2.66): the update, with a manifest signed by a throwaway test key.

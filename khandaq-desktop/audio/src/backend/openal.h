@@ -20,9 +20,10 @@
 
 #pragma once
 
-#include "audio/iaudiocontrol.h"
 #include "alsink.h"
 #include "alsource.h"
+#include "playoutbuffer.h"
+#include "audio/iaudiocontrol.h"
 #include "util/compatiblerecursivemutex.h"
 
 #include <deque>
@@ -36,6 +37,7 @@
 #include <cstdint>
 
 #include <QByteArray>
+#include <QElapsedTimer>
 #include <QMutex>
 #include <QObject>
 #include <QTimer>
@@ -145,6 +147,8 @@ protected:
      */
     virtual int64_t outputLatency();
     void findDeviceClock();
+    /** KHANDAQ (calls audio, 30.11.2026): the clock of the playout buffers of calls, in ms. */
+    virtual int64_t playoutClockMs();
 
 private:
     virtual bool initInput(const QString& deviceName);
@@ -161,6 +165,12 @@ private:
     bool cancelsEcho() const;
     void referenceChatSounds();
     void forgetChatSound(uint sourceId);
+    void queueBuffer(uint sourceId, const int16_t* data, int samples, unsigned channels,
+                     int sampleRate);
+    void playCallBuffer(uint sourceId, const int16_t* data, int samples, unsigned channels,
+                        int sampleRate);
+    int queuedCallMs(uint sourceId, int sampleRate);
+    void releaseHeld(uint sourceId, int64_t nowMs);
 
     qreal getVolume();
 
@@ -231,4 +241,24 @@ protected:
     std::vector<int16_t> chatSoundChunk;
     /** alcGetInteger64vSOFT of the output device, when it has ALC_SOFT_device_clock. */
     LPALCGETINTEGER64VSOFT deviceInteger64 = nullptr;
+
+    /**
+     * KHANDAQ (calls audio, 30.11.2026): what the source of the other side of a call keeps queued
+     * (PlayoutBuffer), and the frames that wait for it to start.
+     */
+    struct CallPlayout
+    {
+        struct Frame
+        {
+            std::vector<int16_t> pcm;
+            int samples;
+            unsigned channels;
+            int sampleRate;
+        };
+        PlayoutBuffer buffer;
+        std::deque<Frame> held;
+        int heldMs = 0;
+    };
+    std::map<uint, CallPlayout> callPlayouts;
+    QElapsedTimer playoutClock;
 };

@@ -32,6 +32,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cmath>
 
 namespace {
 void applyGain(int16_t* buffer, uint32_t bufferSize, qreal gainFactor)
@@ -42,6 +43,19 @@ void applyGain(int16_t* buffer, uint32_t bufferSize, qreal gainFactor)
             qBound<int16_t>(std::numeric_limits<int16_t>::min(), qRound(buffer[i] * gainFactor),
                             std::numeric_limits<int16_t>::max());
     }
+}
+
+/** KHANDAQ (calls audio, 30.11.2026): the RMS of a frame, 1 at full scale. */
+double frameLevel(const int16_t* data, size_t count)
+{
+    if (count == 0) {
+        return 0;
+    }
+    double sum = 0;
+    for (size_t i = 0; i < count; ++i) {
+        sum += static_cast<double>(data[i]) * data[i];
+    }
+    return std::sqrt(sum / static_cast<double>(count)) / 32768.0;
 }
 
 /**
@@ -80,6 +94,7 @@ OpenAL::OpenAL(IAudioSettings& _settings)
     // initialize OpenAL error stack
     alGetError();
     alcGetError(nullptr);
+    playoutClock.start();
 
     echoCancellation = settings.getEchoCancellation();
     settings.connectTo_echoCancellationChanged(this,
@@ -314,6 +329,7 @@ void OpenAL::destroySink(AlSink& sink)
     const uint sid = sink.getSourceId();
     removeCallSource(sid);
     callSinks.erase(sid);
+    callPlayouts.erase(sid);
     forgetChatSound(sid);
 
     if (alIsSource(sid)) {
@@ -566,6 +582,89 @@ void OpenAL::playAudioBuffer(uint sourceId, const int16_t* data, int samples, un
     if (!(alOutDev && outputInitialized))
         return;
 
+    // KHANDAQ (calls audio, 30.11.2026): the other side of a call goes through its playout buffer.
+    if (callSinks.count(sourceId) != 0) {
+        playCallBuffer(sourceId, data, samples, channels, sampleRate);
+        return;
+    }
+    queueBuffer(sourceId, data, samples, channels, sampleRate);
+}
+
+/**
+ * KHANDAQ (calls audio, 30.11.2026): a frame of the other side of a call: queued, held until the
+ * source has enough to start, or dropped, as its PlayoutBuffer says; and what was held starts.
+ */
+void OpenAL::playCallBuffer(uint sourceId, const int16_t* data, int samples, unsigned channels,
+                            int sampleRate)
+{
+    if (!data || samples <= 0 || sampleRate <= 0) {
+        return;
+    }
+    CallPlayout& playout = callPlayouts[sourceId];
+    const int64_t now = playoutClockMs();
+    const int frameMs = static_cast<int>(int64_t{samples} * 1000 / sampleRate);
+    const size_t count = static_cast<size_t>(samples) * channels;
+    const PlayoutBuffer::Decision decision =
+        playout.buffer.arrive(now, frameMs, queuedCallMs(sourceId, sampleRate), playout.heldMs,
+                              frameLevel(data, count));
+    switch (decision) {
+    case PlayoutBuffer::Decision::Queue:
+        queueBuffer(sourceId, data, samples, channels, sampleRate);
+        break;
+    case PlayoutBuffer::Decision::Hold:
+        playout.held.push_back(CallPlayout::Frame{std::vector<int16_t>(data, data + count), samples,
+                                                  channels, sampleRate});
+        playout.heldMs += frameMs;
+        break;
+    case PlayoutBuffer::Decision::Drop:
+        break;
+    }
+    releaseHeld(sourceId, now);
+}
+
+/** KHANDAQ (calls audio, 30.11.2026): what the source of a call has still to play, in ms. */
+int OpenAL::queuedCallMs(uint sourceId, int sampleRate)
+{
+    const auto call = callSources.find(sourceId);
+    if (call == callSources.end()) {
+        return 0;
+    }
+    ALint queued = 0, offset = 0, state = AL_STOPPED;
+    alGetSourcei(sourceId, AL_BUFFERS_QUEUED, &queued);
+    alGetSourcei(sourceId, AL_SAMPLE_OFFSET, &offset);
+    alGetSourcei(sourceId, AL_SOURCE_STATE, &state);
+    alGetError();
+    if (state != AL_PLAYING) {
+        // A source that ran dry stops: what it still lists, it played.
+        return 0;
+    }
+    // The offset counts from the first buffer of the queue, the played ones it still holds too.
+    return static_cast<int>(
+        EchoCanceller::queueDelay(call->second, queued, 0, offset, 0, sampleRate, 1000));
+}
+
+/** KHANDAQ (calls audio, 30.11.2026): the frames held for a source of a call start, if it is time. */
+void OpenAL::releaseHeld(uint sourceId, int64_t nowMs)
+{
+    const auto it = callPlayouts.find(sourceId);
+    if (it == callPlayouts.end()) {
+        return;
+    }
+    CallPlayout& playout = it->second;
+    if (!playout.buffer.release(nowMs, playout.heldMs)) {
+        return;
+    }
+    std::deque<CallPlayout::Frame> held;
+    held.swap(playout.held);
+    playout.heldMs = 0;
+    for (const CallPlayout::Frame& frame : held) {
+        queueBuffer(sourceId, frame.pcm.data(), frame.samples, frame.channels, frame.sampleRate);
+    }
+}
+
+void OpenAL::queueBuffer(uint sourceId, const int16_t* data, int samples, unsigned channels,
+                         int sampleRate)
+{
     ALuint bufids[BUFFER_COUNT];
     ALint processed = 0, queued = 0;
     alGetSourcei(sourceId, AL_BUFFERS_PROCESSED, &processed);
@@ -653,6 +752,8 @@ void OpenAL::cleanupOutput()
 {
     outputInitialized = false;
     deviceInteger64 = nullptr;
+    // KHANDAQ (calls audio, 30.11.2026): what waited to play goes with the device.
+    callPlayouts.clear();
 
     if (alOutDev) {
         if (!alcMakeContextCurrent(nullptr)) {
@@ -752,9 +853,18 @@ void OpenAL::doInput()
     }
 }
 
+/**
+ * KHANDAQ (calls audio, 30.11.2026): what a source of a call held starts once it waited the target,
+ * though no frame comes after it.
+ */
 void OpenAL::doOutput()
 {
-    // Nothing
+    const int64_t now = playoutClockMs();
+    for (auto& entry : callPlayouts) {
+        if (!entry.second.held.empty()) {
+            releaseHeld(entry.first, now);
+        }
+    }
 }
 
 /**
@@ -764,7 +874,10 @@ void OpenAL::doAudio()
 {
     QMutexLocker lock(&audioLock);
 
-    // Output section does nothing
+    // KHANDAQ (calls audio, 30.11.2026): the output section starts what calls held.
+    if (alOutDev && outputInitialized && !callPlayouts.empty()) {
+        doOutput();
+    }
 
     // Input section
     if (alInDev && !sources.empty()) {
@@ -819,6 +932,11 @@ int64_t OpenAL::outputLatency()
 /**
  * @brief Returns true if the output device is open
  */
+int64_t OpenAL::playoutClockMs()
+{
+    return playoutClock.elapsed();
+}
+
 bool OpenAL::isOutputReady() const
 {
     QMutexLocker locker(&audioLock);

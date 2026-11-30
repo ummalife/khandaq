@@ -23,6 +23,7 @@
 // No microphone and no speaker of the machine is opened.
 
 #include "audio/iaudiosettings.h"
+#include "audio/src/backend/alsink.h"
 #include "audio/src/backend/openal.h"
 #include "test/audio/syntheticspeech.h"
 
@@ -226,14 +227,27 @@ public:
         }
     }
 
-    /** What the output device plays next, as many samples as asked. */
+    /** What the output device plays next, as many samples as asked; the clock goes on as long. */
     std::vector<int16_t> render(int samples)
     {
         std::vector<int16_t> out(static_cast<size_t>(samples), 0);
         if (renderSamples && alOutDev) {
             renderSamples(alOutDev, out.data(), samples);
         }
+        rendered += samples;
         return out;
+    }
+
+    /** What a sink has queued in OpenAL and not played yet, in buffers. */
+    int pendingBuffers(const IAudioSink& sink)
+    {
+        QMutexLocker locker(&audioLock);
+        const ALuint sid = static_cast<const AlSink&>(sink).getSourceId();
+        ALint queued = 0;
+        ALint processed = 0;
+        alGetSourcei(sid, AL_BUFFERS_QUEUED, &queued);
+        alGetSourcei(sid, AL_BUFFERS_PROCESSED, &processed);
+        return queued - processed;
     }
 
     /** One tick of the audio thread: the microphone is read when it holds a frame. */
@@ -282,6 +296,12 @@ protected:
     int64_t outputLatency() override
     {
         return reportedLatency >= 0 ? reportedLatency : OpenAL::outputLatency();
+    }
+
+    /** The playout buffers of calls go by what the device rendered. */
+    int64_t playoutClockMs() override
+    {
+        return rendered * 1000 / rate;
     }
 
 private:
@@ -338,6 +358,7 @@ private:
 
     std::deque<int16_t> microphone;
     LPALCRENDERSAMPLESSOFT renderSamples = nullptr;
+    int64_t rendered = 0;
 };
 
 /**
@@ -444,6 +465,7 @@ private slots:
     void aLoopingToneGoesRound();
     void theLatencyOfTheOutputIsRead();
     void theGainOfTheSettingsGoesBeforeTheAgc();
+    void aCallSinkKeepsItsTargetQueued();
 };
 
 void TestOpenAL::initTestCase()
@@ -593,6 +615,65 @@ void TestOpenAL::theGainOfTheSettingsGoesBeforeTheAgc()
     }
     QVERIFY2(std::fabs(loudnessOut[1] - loudnessOut[0]) < 3,
              qPrintable(measured(loudnessOut[1] - loudnessOut[0])));
+}
+
+void TestOpenAL::aCallSinkKeepsItsTargetQueued()
+{
+    // KHANDAQ (calls audio, 30.11.2026): the playout buffer between toxav and OpenAL. A call's
+    // first frame waits for the target (40 ms on a steady network), and starts once it waited that
+    // long, though no frame comes after it. The burst after a stall then leaves 300 ms queued: the
+    // speech plays whole, and the pause after it takes the queue back to the target.
+    FakeAudioSettings settings;
+    LoopbackAudio audio(settings);
+    std::unique_ptr<IAudioSink> sink = audio.makeCallSink();
+    QVERIFY(sink);
+    const std::vector<int16_t> loud = pcm(speech(frame, 41, 4000), 0, frame);
+    const std::vector<int16_t> quiet(static_cast<size_t>(frame), 0);
+
+    sink->playAudioBuffer(loud.data(), frame, 1, rate);
+    QCOMPARE(audio.pendingBuffers(*sink), 0);
+    audio.render(frame);
+    audio.step();
+    QCOMPARE(audio.pendingBuffers(*sink), 0);
+    audio.render(frame);
+    audio.step();
+    QCOMPARE(audio.pendingBuffers(*sink), 1);
+
+    // On time for 8 s, and the source never runs dry; then the network stands still for 300 ms, and
+    // what it held comes at once.
+    int dry = 0;
+    for (int i = 0; i < 400; ++i) {
+        sink->playAudioBuffer(loud.data(), frame, 1, rate);
+        audio.render(frame);
+        audio.step();
+        dry += audio.pendingBuffers(*sink) == 0 ? 1 : 0;
+    }
+    QCOMPARE(dry, 0);
+    for (int i = 0; i < 15; ++i) {
+        audio.render(frame);
+        audio.step();
+    }
+    for (int i = 0; i < 15; ++i) {
+        sink->playAudioBuffer(loud.data(), frame, 1, rate);
+    }
+    int least = 16;
+    for (int i = 0; i < 100; ++i) {
+        sink->playAudioBuffer(loud.data(), frame, 1, rate);
+        audio.render(frame);
+        audio.step();
+        least = std::min(least, audio.pendingBuffers(*sink));
+    }
+    qInfo("queued through the speech after the burst: %d buffers at least", least);
+    QVERIFY2(least >= 12, qPrintable(QString::number(least)));
+    for (int i = 0; i < 150; ++i) {
+        sink->playAudioBuffer(quiet.data(), frame, 1, rate);
+        audio.render(frame);
+        audio.step();
+    }
+    const int left = audio.pendingBuffers(*sink);
+    qInfo("queued after the pause: %d buffers", left);
+    QVERIFY2(left <= 4, qPrintable(QString::number(left)));
+    QVERIFY(left >= 1);
 }
 
 QTEST_GUILESS_MAIN(TestOpenAL)

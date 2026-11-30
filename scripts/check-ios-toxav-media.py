@@ -21,6 +21,16 @@ toxav_video_send_frame does, and checks the encoder's configuration (CBR, buffer
 change and a new size), that only the first frame is forced to be a keyframe, and that every first keyframe (of
 vc_new's encoder and of one made for a new size) stays within a few average frames.
 
+Its receiver decoded every video frame that came, whole or not, and every frame after a lost one, and never asked
+the sender for a keyframe (zoff's toxav, on the desktop and Android, asks with {172, 0} on its comm channel and
+answers the same); the picture stayed broken until the sender's next keyframe of its own. The harness also links
+rtp.m and plays calls between two sessions in this process, the packets going through the real rtp_send_data,
+handle_rtp_packet and comm channel handler: a request is answered with one keyframe and nothing else on the
+channel is; a lost first keyframe, pieces lost from three frames in a row and a frame lost whole each make the
+receiver ask at once ({172, 0}, at most once a second) and hold the last whole picture until the keyframe comes,
+with nothing shown that a receiver given every frame whole would not have shown; and against a sender that does
+not answer, frames are decoded as before 1.5 s after the damage.
+
     python3 scripts/check-ios-toxav-media.py
 
 Requires a C compiler, libopus and libvpx (headers and library; found with pkg-config, or under /opt/homebrew,
@@ -36,7 +46,7 @@ import tempfile
 ROOT = os.environ.get("KHANDAQ_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOXAV = os.path.join(ROOT, "khandaq-ios", "local_pod_repo", "toxcore", "toxcore", "toxav")
 HARNESS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ios_toxav_media_harness.c")
-SOURCES = ("audio.m", "video.m", "ring_buffer.m")
+SOURCES = ("audio.m", "video.m", "ring_buffer.m", "rtp.m")
 LIBRARIES = ("opus", "vpx")
 
 
@@ -111,7 +121,8 @@ def main():
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
-    print("iOS toxav: lost audio frames come back from in-band FEC; VP8 goes out at a constant rate, one capped keyframe first")
+    print("iOS toxav: lost audio frames come back from in-band FEC; VP8 goes out at a constant rate, one capped "
+          "keyframe first; a damaged picture is held until the keyframe asked for comes")
     return 0
 
 

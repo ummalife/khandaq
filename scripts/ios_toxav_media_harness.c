@@ -4,7 +4,8 @@
  * scripts/check-ios-toxav-media.py; see there for why.
  *
  * Only what links the toxav files to the rest of toxcore is stubbed here (the logger, the clock, a mutex
- * helper, byte order); the code under test is compiled unchanged.
+ * helper, byte order, and for rtp.m the Tox packet API and toxav's call lookup, which carry packets between two
+ * sessions in this process); the code under test is compiled unchanged.
  */
 #include <arpa/inet.h>
 #include <math.h>
@@ -17,7 +18,12 @@
 #include <string.h>
 
 #include "audio.h"
+#include "rtp.h"
+#include "toxav_hacks.h"
 #include "video.h"
+
+#include "../toxcore/Messenger.h"
+#include "../toxcore/tox_struct.h"
 
 static int g_failures = 0;
 static uint64_t g_now_ms = 100000;
@@ -68,6 +74,215 @@ int create_recursive_mutex(pthread_mutex_t *mutex)
 uint32_t net_ntohl(uint32_t hostlong)
 {
     return ntohl(hostlong);
+}
+
+size_t net_pack_u16(uint8_t *bytes, uint16_t v)
+{
+    bytes[0] = (uint8_t)(v >> 8);
+    bytes[1] = (uint8_t)v;
+    return 2;
+}
+
+size_t net_pack_u32(uint8_t *bytes, uint32_t v)
+{
+    net_pack_u16(bytes, (uint16_t)(v >> 16));
+    net_pack_u16(bytes + 2, (uint16_t)v);
+    return 4;
+}
+
+size_t net_pack_u64(uint8_t *bytes, uint64_t v)
+{
+    net_pack_u32(bytes, (uint32_t)(v >> 32));
+    net_pack_u32(bytes + 4, (uint32_t)v);
+    return 8;
+}
+
+size_t net_unpack_u16(const uint8_t *bytes, uint16_t *v)
+{
+    *v = (uint16_t)((bytes[0] << 8) | bytes[1]);
+    return 2;
+}
+
+size_t net_unpack_u32(const uint8_t *bytes, uint32_t *v)
+{
+    uint16_t hi;
+    uint16_t lo;
+    net_unpack_u16(bytes, &hi);
+    net_unpack_u16(bytes + 2, &lo);
+    *v = ((uint32_t)hi << 16) | lo;
+    return 4;
+}
+
+size_t net_unpack_u64(const uint8_t *bytes, uint64_t *v)
+{
+    uint32_t hi;
+    uint32_t lo;
+    net_unpack_u32(bytes, &hi);
+    net_unpack_u32(bytes + 4, &lo);
+    *v = ((uint64_t)hi << 32) | lo;
+    return 8;
+}
+
+int net_error(void)
+{
+    return 0;
+}
+
+char *net_new_strerror(int error)
+{
+    (void)error;
+    return NULL;
+}
+
+void net_kill_strerror(char *strerror)
+{
+    (void)strerror;
+}
+
+uint32_t random_u32(const Random *rng)
+{
+    (void)rng;
+    return 12345;
+}
+
+void bwc_add_lost_v3(BWController *bwc, uint32_t bytes, bool dummy)
+{
+    (void)bwc;
+    (void)bytes;
+    (void)dummy;
+}
+
+void bwc_add_recv(BWController *bwc, uint32_t recv_bytes)
+{
+    (void)bwc;
+    (void)recv_bytes;
+}
+
+/* Two peers in one process, A and B, each a Tox with its toxav, one call (friend 0) and its video RTP session.
+ * What one sends is queued for the other; the test hands it over by calling the handler the other registered. */
+typedef struct Peer {
+    struct Tox tox;
+    Messenger m;
+    int av; /* only its address is used, as the ToxAV */
+    int call; /* the same, as the ToxAVCall */
+    pthread_mutex_t endcall;
+    RTPSession *video_rtp;
+} Peer;
+
+#define MAX_WIRE 4096
+
+typedef struct WirePacket {
+    const Peer *to;
+    bool lossless;
+    size_t length;
+    uint8_t data[1400];
+} WirePacket;
+
+static Peer g_peers[2];
+static WirePacket g_wire[MAX_WIRE];
+static int g_wire_count;
+
+static Peer *peer_of_tox(const Tox *tox)
+{
+    for (int i = 0; i < 2; ++i) {
+        if (&g_peers[i].tox == tox) {
+            return &g_peers[i];
+        }
+    }
+
+    return NULL;
+}
+
+static bool wire_send(Tox *tox, uint32_t friend_number, const uint8_t *data, size_t length, bool lossless)
+{
+    const Peer *from = peer_of_tox(tox);
+
+    if (from == NULL || friend_number != 0 || length > sizeof(g_wire[0].data) || g_wire_count == MAX_WIRE) {
+        return false;
+    }
+
+    WirePacket *w = &g_wire[g_wire_count++];
+    w->to = from == &g_peers[0] ? &g_peers[1] : &g_peers[0];
+    w->lossless = lossless;
+    w->length = length;
+    memcpy(w->data, data, length);
+    return true;
+}
+
+bool tox_friend_send_lossy_packet(Tox *tox, uint32_t friend_number, const uint8_t *data, size_t length,
+                                  Tox_Err_Friend_Custom_Packet *error)
+{
+    (void)error;
+    return wire_send(tox, friend_number, data, length, false);
+}
+
+bool tox_friend_send_lossless_packet(Tox *tox, uint32_t friend_number, const uint8_t *data, size_t length,
+                                     Tox_Err_Friend_Custom_Packet *error)
+{
+    (void)error;
+    return wire_send(tox, friend_number, data, length, true);
+}
+
+/* As tox_private.m sets them. */
+void tox_callback_friend_lossy_packet_per_pktid(Tox *tox, tox_friend_lossy_packet_cb *callback, uint8_t pktid)
+{
+    if (pktid >= PACKET_ID_RANGE_LOSSY_START && pktid <= PACKET_ID_RANGE_LOSSY_END) {
+        tox->friend_lossy_packet_callback_per_pktid[pktid] = callback;
+    }
+}
+
+void tox_callback_friend_lossless_packet_per_pktid(Tox *tox, tox_friend_lossless_packet_cb *callback, uint8_t pktid)
+{
+    if ((pktid >= PACKET_ID_RANGE_LOSSLESS_CUSTOM_START && pktid <= PACKET_ID_RANGE_LOSSLESS_CUSTOM_END)
+            || pktid == PACKET_ID_MSI) {
+        tox->friend_lossless_packet_callback_per_pktid[pktid] = callback;
+    }
+}
+
+void *tox_get_av_object(const Tox *tox)
+{
+    Peer *peer = peer_of_tox(tox);
+    return peer == NULL ? NULL : &peer->av;
+}
+
+static Peer *peer_of_av(const void *av)
+{
+    for (int i = 0; i < 2; ++i) {
+        if ((const void *)&g_peers[i].av == av) {
+            return &g_peers[i];
+        }
+    }
+
+    return NULL;
+}
+
+Tox *toxav_get_tox(const ToxAV *av)
+{
+    Peer *peer = peer_of_av(av);
+    return peer == NULL ? NULL : &peer->tox;
+}
+
+pthread_mutex_t *endcall_mutex_get(ToxAV *av)
+{
+    Peer *peer = peer_of_av(av);
+    return peer == NULL ? NULL : &peer->endcall;
+}
+
+ToxAVCall *call_get(ToxAV *av, uint32_t friend_number)
+{
+    Peer *peer = peer_of_av(av);
+    return peer == NULL || friend_number != 0 ? NULL : (ToxAVCall *)&peer->call;
+}
+
+RTPSession *rtp_session_get(ToxAVCall *call, int payload_type)
+{
+    for (int i = 0; i < 2; ++i) {
+        if ((void *)&g_peers[i].call == (void *)call) {
+            return payload_type == RTP_TYPE_VIDEO ? g_peers[i].video_rtp : NULL;
+        }
+    }
+
+    return NULL;
 }
 
 /* ------------------------------------------------------------------ audio */
@@ -545,10 +760,395 @@ static void test_video_sender(void)
     }
 }
 
+/* ------------------------------------------------------------------ video keyframe recovery */
+
+#define RW 320
+#define RH 240
+#define RKBPS 1200 /* a frame is several RTP pieces */
+#define REF_KEEP 16
+
+static uint8_t g_ref_y[REF_KEEP][RW * RH]; /* what a decoder given every frame whole shows, by frame number */
+static int g_ref_frame = -1;
+static int g_shown;
+static int g_shown_exact; /* the same picture as g_ref_y of one of the last REF_KEEP frames */
+static int g_shown_broken_at = -1;
+
+static void on_ref_frame(ToxAV *av, uint32_t friend_number, uint16_t width, uint16_t height, const uint8_t *y,
+                         const uint8_t *u, const uint8_t *v, int32_t ystride, int32_t ustride, int32_t vstride,
+                         void *user_data)
+{
+    (void)av; (void)friend_number; (void)u; (void)v; (void)ustride; (void)vstride; (void)user_data;
+
+    if (width == RW && height == RH && g_ref_frame >= 0) {
+        for (int r = 0; r < RH; ++r) {
+            memcpy(g_ref_y[g_ref_frame % REF_KEEP] + r * RW, y + r * ystride, RW);
+        }
+    }
+}
+
+static void on_shown_frame(ToxAV *av, uint32_t friend_number, uint16_t width, uint16_t height, const uint8_t *y,
+                           const uint8_t *u, const uint8_t *v, int32_t ystride, int32_t ustride, int32_t vstride,
+                           void *user_data)
+{
+    (void)av; (void)friend_number; (void)u; (void)v; (void)ustride; (void)vstride; (void)user_data;
+    ++g_shown;
+
+    for (int back = 0; back < REF_KEEP && back <= g_ref_frame; ++back) {
+        const uint8_t *ref = g_ref_y[(g_ref_frame - back) % REF_KEEP];
+        bool same = width == RW && height == RH;
+
+        for (int r = 0; same && r < RH; ++r) {
+            same = memcmp(ref + r * RW, y + r * ystride, RW) == 0;
+        }
+
+        if (same) {
+            ++g_shown_exact;
+            return;
+        }
+    }
+
+    if (g_shown_broken_at < 0) {
+        g_shown_broken_at = g_ref_frame;
+    }
+}
+
+typedef struct Call {
+    VCSession *sender; /* A's */
+    VCSession *receiver; /* B's */
+    VCSession *reference;
+} Call;
+
+static void call_start(Call *c)
+{
+    memset(g_peers, 0, sizeof(g_peers));
+    g_wire_count = 0;
+    g_ref_frame = -1;
+    g_shown = g_shown_exact = 0;
+    g_shown_broken_at = -1;
+
+    for (int i = 0; i < 2; ++i) {
+        Peer *peer = &g_peers[i];
+        peer->m.mono_time = (Mono_Time *)1;
+        peer->tox.m = &peer->m;
+        pthread_mutex_init(&peer->endcall, NULL);
+    }
+
+    c->sender = vc_new((Mono_Time *)1, NULL, (ToxAV *)&g_peers[0].av, 0, NULL, NULL);
+    c->receiver = vc_new((Mono_Time *)1, NULL, (ToxAV *)&g_peers[1].av, 0, on_shown_frame, NULL);
+    c->reference = vc_new((Mono_Time *)1, NULL, NULL, 0, on_ref_frame, NULL);
+    g_peers[0].video_rtp = rtp_new(RTP_TYPE_VIDEO, &g_peers[0].tox, (ToxAV *)&g_peers[0].av, 0, NULL, c->sender,
+                                   vc_queue_message);
+    g_peers[1].video_rtp = rtp_new(RTP_TYPE_VIDEO, &g_peers[1].tox, (ToxAV *)&g_peers[1].av, 0, NULL, c->receiver,
+                                   vc_queue_message);
+    rtp_allow_receiving(&g_peers[0].tox);
+    rtp_allow_receiving(&g_peers[1].tox);
+}
+
+static void call_end(Call *c)
+{
+    for (int i = 0; i < 2; ++i) {
+        rtp_kill(&g_peers[i].tox, g_peers[i].video_rtp);
+        pthread_mutex_destroy(&g_peers[i].endcall);
+    }
+
+    vc_kill(c->sender);
+    vc_kill(c->receiver);
+    vc_kill(c->reference);
+}
+
+/* Hands what is on the wire to the handler the receiving peer registered for it; a lossy packet is dropped when
+ * drop(index of the packet among this frame's, user) says so. */
+static void deliver(bool (*drop)(int piece, void *user), void *user)
+{
+    int piece = 0;
+
+    for (int i = 0; i < g_wire_count; ++i) {
+        WirePacket *w = &g_wire[i];
+        Tox *tox = (Tox *)&w->to->tox;
+
+        if (w->lossless) {
+            tox_friend_lossless_packet_cb *cb = tox->friend_lossless_packet_callback_per_pktid[w->data[0]];
+
+            if (cb != NULL) {
+                cb(tox, 0, w->data, w->length, NULL);
+            }
+
+            continue;
+        }
+
+        if (drop != NULL && drop(piece++, user)) {
+            continue;
+        }
+
+        tox_friend_lossy_packet_cb *cb = tox->friend_lossy_packet_callback_per_pktid[w->data[0]];
+
+        if (cb != NULL) {
+            cb(tox, 0, w->data, w->length, NULL);
+        }
+    }
+
+    g_wire_count = 0;
+}
+
+/* One frame of the call: A encodes it as toxav_video_send_frame does and sends it with rtp_send_data; the
+ * reference decoder gets it whole; B gets what deliver() lets through and runs its iteration. */
+static bool call_frame(Call *c, int n, bool (*drop)(int piece, void *user), void *user)
+{
+    static uint8_t y[RW * RH], u[RW * RH / 4], v[RW * RH / 4];
+    make_picture(y, u, v, RW, RH, n);
+    vc_reconfigure_encoder(c->sender, RKBPS * 1000, RW, RH, -1);
+
+    vpx_image_t img;
+    vpx_img_wrap(&img, VPX_IMG_FMT_I420, RW, RH, 1, y);
+    img.planes[VPX_PLANE_U] = u;
+    img.planes[VPX_PLANE_V] = v;
+    img.stride[VPX_PLANE_U] = RW / 2;
+    img.stride[VPX_PLANE_V] = RW / 2;
+    vpx_codec_encode(c->sender->encoder, &img, c->sender->frame_counter, 1, vc_encode_flags(c->sender), 1000000 / 40);
+    ++c->sender->frame_counter;
+
+    bool key = false;
+    vpx_codec_iter_t iter = NULL;
+
+    for (const vpx_codec_cx_pkt_t *pkt = vpx_codec_get_cx_data(c->sender->encoder, &iter); pkt != NULL;
+            pkt = vpx_codec_get_cx_data(c->sender->encoder, &iter)) {
+        if (pkt->kind != VPX_CODEC_CX_FRAME_PKT) {
+            continue;
+        }
+
+        key = (pkt->data.frame.flags & VPX_FRAME_IS_KEY) != 0;
+        rtp_send_data(g_peers[0].video_rtp, (const uint8_t *)pkt->data.frame.buf, (uint32_t)pkt->data.frame.sz, key,
+                      NULL);
+
+        struct RTPMessage *whole = (struct RTPMessage *)calloc(1, sizeof(struct RTPMessage) + pkt->data.frame.sz);
+        memcpy(whole->data, pkt->data.frame.buf, pkt->data.frame.sz);
+        whole->header.pt = RTP_TYPE_VIDEO % 128;
+        whole->header.sequnum = (uint16_t)n;
+        whole->header.flags = RTP_LARGE_FRAME | (key ? RTP_KEY_FRAME : 0);
+        whole->header.data_length_full = (uint32_t)pkt->data.frame.sz;
+        whole->header.received_length_full = (uint32_t)pkt->data.frame.sz;
+        vc_queue_message((Mono_Time *)1, c->reference, whole);
+        g_ref_frame = n;
+        vc_iterate(c->reference);
+    }
+
+    deliver(drop, user);
+
+    for (int i = 0; i < 4; ++i) {
+        vc_iterate(c->receiver);
+    }
+
+    return key;
+}
+
+typedef struct Losses {
+    int frame; /* the frame being sent */
+    int lose_piece_of[4]; /* frames that lose their second piece */
+    int lose_all_of[4]; /* frames that lose every piece */
+} Losses;
+
+static bool drop_listed(int piece, void *user)
+{
+    const Losses *l = (const Losses *)user;
+
+    for (int i = 0; i < 4; ++i) {
+        if (l->lose_all_of[i] == l->frame || (l->lose_piece_of[i] == l->frame && piece == 1)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/* Every lossless packet B sent, checked to be a keyframe request in the zoff format; returns how many. */
+static int count_requests(uint64_t *last_ms, int *too_soon)
+{
+    int count = 0;
+
+    for (int i = 0; i < g_wire_count; ++i) {
+        const WirePacket *w = &g_wire[i];
+
+        if (!w->lossless || w->to != &g_peers[0]) {
+            continue;
+        }
+
+        CHECK(w->length == 2 && w->data[0] == 172 && w->data[1] == 0,
+              "B sent a lossless packet of %zu bytes starting {%u, %u}, not the keyframe request {172, 0}",
+              w->length, (unsigned)w->data[0], (unsigned)(w->length > 1 ? w->data[1] : 0));
+        ++count;
+
+        if (*last_ms != 0 && g_now_ms - *last_ms < 1000) {
+            ++*too_soon;
+        }
+
+        *last_ms = g_now_ms;
+    }
+
+    return count;
+}
+
+static void test_keyframe_recovery(void)
+{
+    const int failures_before = g_failures;
+    Call c;
+
+    /* The comm channel is registered with the other packet handlers, and removed with them. */
+    call_start(&c);
+    CHECK(g_peers[1].tox.friend_lossless_packet_callback_per_pktid[172] != NULL,
+          "rtp_allow_receiving did not register a handler for the comm channel (172)");
+
+    /* A request on it makes the next frame a keyframe, once; anything else on it does not. */
+    Losses none = {0, {-1, -1, -1, -1}, {-1, -1, -1, -1}};
+    for (int n = 0; n < 3; ++n) {
+        none.frame = n;
+        call_frame(&c, n, drop_listed, &none);
+    }
+
+    static const uint8_t not_requests[][3] = {{172, 1, 0}, {172, 3, 0}, {172, 4, 0}};
+    for (size_t i = 0; i < sizeof(not_requests) / sizeof(not_requests[0]); ++i) {
+        tox_friend_lossless_packet_cb *cb = g_peers[0].tox.friend_lossless_packet_callback_per_pktid[172];
+        if (cb != NULL) {
+            cb(&g_peers[0].tox, 0, not_requests[i], 2, NULL);
+            cb(&g_peers[0].tox, 0, not_requests[i], 1, NULL);
+        }
+        none.frame = 3 + (int)i;
+        CHECK(!call_frame(&c, 3 + (int)i, drop_listed, &none), "{172, %u} (not a keyframe request) made a keyframe",
+              (unsigned)not_requests[i][1]);
+    }
+
+    static const uint8_t request[2] = {172, 0};
+    tox_friend_lossless_packet_cb *cb = g_peers[0].tox.friend_lossless_packet_callback_per_pktid[172];
+    CHECK(cb != NULL, "no comm channel handler on the sending side");
+    if (cb != NULL) {
+        cb(&g_peers[0].tox, 5, request, sizeof(request), NULL); /* no call with friend 5 */
+        none.frame = 6;
+        CHECK(!call_frame(&c, 6, drop_listed, &none), "a request from a friend not in a call made a keyframe");
+        cb(&g_peers[0].tox, 0, request, sizeof(request), NULL);
+    }
+    none.frame = 7;
+    CHECK(call_frame(&c, 7, drop_listed, &none), "a keyframe request {172, 0} was not answered with a keyframe");
+    none.frame = 8;
+    CHECK(!call_frame(&c, 8, drop_listed, &none), "a keyframe request was answered more than once");
+    rtp_stop_receiving(&g_peers[1].tox);
+    CHECK(g_peers[1].tox.friend_lossless_packet_callback_per_pktid[172] == NULL,
+          "rtp_stop_receiving left the comm channel handler in place");
+    call_end(&c);
+
+    /* The call's first keyframe lost whole: B asks for another with the first frame it gets. */
+    call_start(&c);
+    Losses first_lost = {0, {-1, -1, -1, -1}, {0, -1, -1, -1}};
+    uint64_t last_request = 0;
+    int too_soon = 0;
+    int requests = 0;
+    int first_shown_at = -1;
+
+    for (int n = 0; n < 10; ++n) {
+        g_now_ms += 33;
+        first_lost.frame = n;
+        call_frame(&c, n, drop_listed, &first_lost);
+        requests += count_requests(&last_request, &too_soon);
+
+        if (first_shown_at < 0 && g_shown > 0) {
+            first_shown_at = n;
+        }
+
+        deliver(NULL, NULL);
+    }
+
+    CHECK(requests == 1 && first_shown_at >= 1 && first_shown_at <= 3 && g_shown_broken_at < 0,
+          "with the first keyframe lost, B sent %d requests and showed its first picture at frame %d (broken at %d)",
+          requests, first_shown_at, g_shown_broken_at);
+    call_end(&c);
+
+    /* A piece of frames 20, 21 and 22 lost (rtp.m hands 20 on, incomplete, when 23 needs its slot), then over a
+     * second later frame 60 lost whole: B asks at once, holds the last whole picture, and A answers with a keyframe;
+     * B never shows a picture the whole stream would not have shown. */
+    call_start(&c);
+    Losses losses = {0, {20, 21, 22, -1}, {60, -1, -1, -1}};
+    last_request = 0;
+    too_soon = 0;
+    requests = 0;
+    int answered_at[2] = {-1, -1};
+    int shown_before = 0;
+
+    for (int n = 0; n < 90; ++n) {
+        g_now_ms += 33;
+        losses.frame = n;
+        const bool key = call_frame(&c, n, drop_listed, &losses);
+        const int asked = count_requests(&last_request, &too_soon);
+        requests += asked;
+
+        if (key && n > 20 && n < 60 && answered_at[0] < 0) {
+            answered_at[0] = n;
+        }
+
+        if (key && n > 60 && answered_at[1] < 0) {
+            answered_at[1] = n;
+        }
+
+        if (n == 19) {
+            shown_before = g_shown;
+        }
+
+        deliver(NULL, NULL); /* B's requests reach A before its next frame */
+    }
+
+    CHECK(g_shown_broken_at < 0, "B showed a picture decoded from damaged frames (first at frame %d)",
+          g_shown_broken_at);
+    CHECK(requests == 2 && too_soon == 0, "B sent %d keyframe requests (%d within 1000 ms of the last), not one "
+          "for each of the two losses", requests, too_soon);
+    CHECK(answered_at[0] >= 24 && answered_at[0] <= 25 && answered_at[1] >= 61 && answered_at[1] <= 63,
+          "A answered the requests with keyframes at frames %d and %d, not within two frames of them",
+          answered_at[0], answered_at[1]);
+    CHECK(g_shown >= shown_before + 70 - 6, "B showed %d frames from frame 20 on, of 70", g_shown - shown_before);
+    call_end(&c);
+
+    /* A peer that does not answer (an older toxav): after 1.5 s the frames are decoded as they come. Frames 50 ms
+     * apart, so the sender's own keyframe (every 40 frames) comes after the fuse. */
+    call_start(&c);
+    tox_callback_friend_lossless_packet_per_pktid(&g_peers[0].tox, NULL, 172);
+    Losses fuse = {0, {41, -1, -1, -1}, {-1, -1, -1, -1}};
+    last_request = 0;
+    too_soon = 0;
+    requests = 0;
+    int held_from = -1;
+    int shown_again_at = -1;
+    int shown_at_41 = 0;
+
+    for (int n = 0; n < 80; ++n) {
+        g_now_ms += 50;
+        fuse.frame = n;
+        call_frame(&c, n, drop_listed, &fuse);
+        requests += count_requests(&last_request, &too_soon);
+
+        if (n == 41) {
+            held_from = n;
+            shown_at_41 = g_shown;
+        } else if (held_from >= 0 && shown_again_at < 0 && g_shown > shown_at_41) {
+            shown_again_at = n;
+        }
+
+        deliver(NULL, NULL);
+    }
+
+    CHECK(shown_again_at >= 0 && (shown_again_at - 42) * 50 >= 1450 && (shown_again_at - 42) * 50 <= 1600,
+          "with no answer, frames were shown again %d ms after the damage, not after the 1.5 s fuse",
+          shown_again_at < 0 ? -1 : (shown_again_at - 42) * 50);
+    CHECK(requests == 2 && too_soon == 0, "with no answer, B sent %d requests in 1.9 s (%d too soon), not one a "
+          "second while the picture was held", requests, too_soon);
+    call_end(&c);
+
+    if (g_failures == failures_before) {
+        printf("video: B asks for a keyframe on damage ({172, 0}, at most once a second) and holds the last whole "
+               "picture, A answers within a frame; without an answer the fuse lets frames through after 1.5 s\n");
+    }
+}
+
 int main(void)
 {
     test_audio_fec();
     test_video_sender();
+    test_keyframe_recovery();
 
     if (g_failures != 0) {
         printf("%d check(s) failed\n", g_failures);

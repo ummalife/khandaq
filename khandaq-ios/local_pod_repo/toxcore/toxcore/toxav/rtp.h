@@ -41,6 +41,12 @@ typedef enum RTP_Type {
     RTP_TYPE_VIDEO = 193,
 } RTP_Type;
 
+/* KHANDAQ (calls, 30.11): the comm channel of zoff's toxav (desktop and Android; rtp.h and video.h there), a
+ * lossless custom packet: this id, then the function. Of its functions this toxav uses the keyframe request, both
+ * ways, as the two bytes {PACKET_TOXAV_COMM_CHANNEL, PACKET_TOXAV_COMM_CHANNEL_REQUEST_KEYFRAME}. */
+#define PACKET_TOXAV_COMM_CHANNEL 172
+#define PACKET_TOXAV_COMM_CHANNEL_REQUEST_KEYFRAME 0
+
 /**
  * A bit mask (up to 64 bits) specifying features of the current frame affecting
  * the behaviour of the decoder.
@@ -196,7 +202,7 @@ RTPSession *rtp_new(int payload_type, Tox *tox, ToxAV *toxav, uint32_t friendnum
                     BWController *bwc, void *cs, rtp_m_cb *mcb);
 void rtp_kill(Tox *tox, RTPSession *session);
 /* KHANDAQ (calls, 30.11): the _mark pair pauses and resumes receiving on one session; the other pair takes the Tox
- * instance and registers (or removes) the packet handlers of all calls. */
+ * instance and registers (or removes) the packet handlers of all calls, the comm channel's among them. */
 void rtp_allow_receiving_mark(Tox *tox, RTPSession *session);
 void rtp_stop_receiving_mark(Tox *tox, RTPSession *session);
 void rtp_allow_receiving(Tox *tox);

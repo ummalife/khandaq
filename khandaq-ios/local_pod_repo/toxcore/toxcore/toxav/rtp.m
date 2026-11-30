@@ -11,6 +11,7 @@
 
 #include "bwcontroller.h"
 #include "toxav_hacks.h"
+#include "video.h"
 
 #include "../toxcore/Messenger.h"
 #include "../toxcore/ccompat.h"
@@ -868,16 +869,48 @@ void rtp_stop_receiving_mark(Tox *tox, RTPSession *session)
     }
 }
 
+/* KHANDAQ (calls, 30.11): a packet on zoff's comm channel. A keyframe request (zoff's toxav, and this one, send it
+ * while the picture they receive is damaged) makes the next video frame sent a keyframe; the rest of the channel
+ * is not used here. */
+static void handle_comm_channel_packet(Tox *tox, uint32_t friendnumber, const uint8_t *data, size_t length,
+                                       void *dummy)
+{
+    (void)dummy;
+
+    if (data == nullptr || length < 2 || data[0] != PACKET_TOXAV_COMM_CHANNEL
+            || data[1] != PACKET_TOXAV_COMM_CHANNEL_REQUEST_KEYFRAME) {
+        return;
+    }
+
+    ToxAV *toxav = tox_get_av_object(tox);
+    pthread_mutex_t *endcall_mutex = toxav == nullptr ? nullptr : endcall_mutex_get(toxav);
+
+    if (endcall_mutex == nullptr || pthread_mutex_trylock(endcall_mutex) != 0) {
+        return;
+    }
+
+    ToxAVCall *call = call_get(toxav, friendnumber);
+    const RTPSession *session = call == nullptr ? nullptr : rtp_session_get(call, RTP_TYPE_VIDEO);
+
+    if (session != nullptr && session->cs != nullptr) {
+        vc_keyframe_requested((VCSession *)session->cs);
+    }
+
+    pthread_mutex_unlock(endcall_mutex);
+}
+
 void rtp_allow_receiving(Tox *tox)
 {
     tox_callback_friend_lossy_packet_per_pktid(tox, handle_rtp_packet, RTP_TYPE_AUDIO);
     tox_callback_friend_lossy_packet_per_pktid(tox, handle_rtp_packet, RTP_TYPE_VIDEO);
+    tox_callback_friend_lossless_packet_per_pktid(tox, handle_comm_channel_packet, PACKET_TOXAV_COMM_CHANNEL);
 }
 
 void rtp_stop_receiving(Tox *tox)
 {
     tox_callback_friend_lossy_packet_per_pktid(tox, nullptr, RTP_TYPE_AUDIO);
     tox_callback_friend_lossy_packet_per_pktid(tox, nullptr, RTP_TYPE_VIDEO);
+    tox_callback_friend_lossless_packet_per_pktid(tox, nullptr, PACKET_TOXAV_COMM_CHANNEL);
 }
 
 /**

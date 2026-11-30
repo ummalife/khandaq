@@ -179,6 +179,7 @@ VCSession *vc_new(Mono_Time *mono_time, const Logger *log, ToxAV *av, uint32_t f
         return nullptr;
     }
 
+    vc->mono_time = mono_time;
     const int cpu_used_value = VP8E_SET_CPUUSED_VALUE;
 
     vc->vbuf_raw = rb_new(VIDEO_DECODE_BUFFER_SIZE);
@@ -314,6 +315,73 @@ void vc_kill(VCSession *vc)
     free(vc);
 }
 
+/* KHANDAQ (calls, 30.11): toxav decoded every frame that came, whole or not, and every frame after a lost one.
+ * Such a frame decodes against references the decoder does not have, and the picture stayed broken until the
+ * sender's next keyframe of its own. Now, as zoff's toxav does (video.c), the sender is asked for a keyframe
+ * (PACKET_TOXAV_COMM_CHANNEL_REQUEST_KEYFRAME) at once and then at most once in
+ * VIDEO_MIN_REQUEST_KEYFRAME_INTERVAL_MS_FOR_KF while the picture is damaged; and a frame with pieces missing or a
+ * lost frame before it, and every frame after it until a whole keyframe, is not decoded, so the picture holds the
+ * last whole frame. A peer that does not answer must not freeze the picture: after VIDEO_KEYFRAME_WAIT_FUSE_MS
+ * without a whole keyframe, frames are decoded as before until one comes. */
+#define VIDEO_MIN_REQUEST_KEYFRAME_INTERVAL_MS_FOR_KF 1000
+#define VIDEO_KEYFRAME_WAIT_FUSE_MS 1500
+
+enum {
+    VIDEO_KEYFRAME_WAIT_NONE = 0,
+    VIDEO_KEYFRAME_WAIT_HOLDING = 1,
+    VIDEO_KEYFRAME_WAIT_FUSE_BLOWN = 2,
+};
+
+/* Returns true when p is not to be decoded; the caller frees it. */
+static bool vc_hold_for_keyframe(VCSession *vc, const struct RTPMessage *p, uint32_t full_data_len)
+{
+    const struct RTPHeader *header = &p->header;
+    /* Without RTP_LARGE_FRAME (the old protocol) rtp.m hands on whole frames only. */
+    const bool whole = (header->flags & RTP_LARGE_FRAME) == 0 || header->received_length_full >= full_data_len;
+    const bool first = !vc->have_last_sequnum;
+    const uint16_t step = (uint16_t)(header->sequnum - vc->last_sequnum);
+    vc->have_last_sequnum = true;
+    vc->last_sequnum = header->sequnum;
+
+    /* The VP8 frame tag: bit 0 clear marks a keyframe (RFC 6386, section 9.1). */
+    if (whole && full_data_len > 0 && (p->data[0] & 1) == 0) {
+        vc->keyframe_wait_state = VIDEO_KEYFRAME_WAIT_NONE;
+        return false;
+    }
+
+    const uint64_t now = current_time_monotonic(vc->mono_time);
+    /* A frame lost before this one, or this one out of order (rtp.m hands on an incomplete frame late). */
+    const bool damaged = !whole || first || step != 1;
+
+    if (damaged && vc->keyframe_wait_state == VIDEO_KEYFRAME_WAIT_NONE) {
+        vc->keyframe_wait_state = VIDEO_KEYFRAME_WAIT_HOLDING;
+        vc->keyframe_wait_since_ms = now;
+    }
+
+    if ((damaged || vc->keyframe_wait_state == VIDEO_KEYFRAME_WAIT_HOLDING)
+            && (!vc->keyframe_request_sent
+                || now - vc->keyframe_request_sent_ms >= VIDEO_MIN_REQUEST_KEYFRAME_INTERVAL_MS_FOR_KF)) {
+        const uint8_t request[2] = {PACKET_TOXAV_COMM_CHANNEL, PACKET_TOXAV_COMM_CHANNEL_REQUEST_KEYFRAME};
+        tox_friend_send_lossless_packet(toxav_get_tox(vc->av), vc->friend_number, request, sizeof(request), nullptr);
+        vc->keyframe_request_sent = true;
+        vc->keyframe_request_sent_ms = now;
+        LOGGER_DEBUG(vc->log, "video damaged (whole %d, step %d), keyframe requested", (int)whole, (int)step);
+    }
+
+    if (vc->keyframe_wait_state != VIDEO_KEYFRAME_WAIT_HOLDING) {
+        return false;
+    }
+
+    if (now - vc->keyframe_wait_since_ms >= VIDEO_KEYFRAME_WAIT_FUSE_MS) {
+        LOGGER_WARNING(vc->log, "no whole keyframe %d ms after a damaged frame, decoding as it comes",
+                       (int)(now - vc->keyframe_wait_since_ms));
+        vc->keyframe_wait_state = VIDEO_KEYFRAME_WAIT_FUSE_BLOWN;
+        return false;
+    }
+
+    return true;
+}
+
 void vc_iterate(VCSession *vc)
 {
     if (vc == nullptr) {
@@ -346,6 +414,11 @@ void vc_iterate(VCSession *vc)
 
     LOGGER_DEBUG(vc->log, "vc_iterate: rb_read p->len=%d p->header.xe=%d", (int)full_data_len, p->header.xe);
     LOGGER_DEBUG(vc->log, "vc_iterate: rb_read rb size=%d", (int)log_rb_size);
+    if (vc_hold_for_keyframe(vc, p, full_data_len)) {
+        free(p);
+        return;
+    }
+
     const vpx_codec_err_t rc = vpx_codec_decode(vc->decoder, p->data, full_data_len, nullptr, MAX_DECODE_TIME_US);
     free(p);
 
@@ -417,9 +490,22 @@ int vc_queue_message(Mono_Time *mono_time, void *vcp, struct RTPMessage *msg)
  * frames to be keyframes, a crutch against the first one being lost; seven in a row came to 50 to 200 KB in a
  * quarter of a second (offline, 640x480 and 540x960 at 600 kbit/s), up to seconds of the link in one burst, so the
  * receiver lost pieces of all of them. */
-int vc_encode_flags(const VCSession *vc)
+int vc_encode_flags(VCSession *vc)
 {
-    return vc->frame_counter == 0 ? VPX_EFLAG_FORCE_KF : 0;
+    pthread_mutex_lock(vc->queue_mutex);
+    const bool requested = vc->keyframe_requested;
+    vc->keyframe_requested = false;
+    pthread_mutex_unlock(vc->queue_mutex);
+    return vc->frame_counter == 0 || requested ? VPX_EFLAG_FORCE_KF : 0;
+}
+
+/* KHANDAQ (calls, 30.11): zoff's toxav asks for a keyframe while the picture it receives is damaged, and answers
+ * the same request with one (rtp.c there); this toxav did neither. Called from rtp.m's comm channel handler. */
+void vc_keyframe_requested(VCSession *vc)
+{
+    pthread_mutex_lock(vc->queue_mutex);
+    vc->keyframe_requested = true;
+    pthread_mutex_unlock(vc->queue_mutex);
 }
 
 int vc_reconfigure_encoder(VCSession *vc, uint32_t bit_rate, uint16_t width, uint16_t height, int16_t kf_max_dist)

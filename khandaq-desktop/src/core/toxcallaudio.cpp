@@ -18,11 +18,12 @@
 */
 
 #include "src/core/toxcallaudio.h"
+#include "audio/iaudiocontrol.h"
 #include "audio/iaudiosource.h"
 
-#include <QObject>
+#include <QDebug>
 
-#include <memory>
+#include <utility>
 #include <vector>
 
 QMetaObject::Connection ToxCallAudio::relay(IAudioSource* source, QObject& receiver, Send send)
@@ -48,4 +49,33 @@ QMetaObject::Connection ToxCallAudio::relay(IAudioSource* source, QObject& recei
                 Qt::QueuedConnection);
         },
         Qt::DirectConnection);
+}
+
+ToxCallAudio::Microphone::Microphone(IAudioControl& audio_, Send send_, QObject* call)
+    : QObject(call)
+    , audio(audio_)
+    , send(std::move(send_))
+{
+    open();
+}
+
+ToxCallAudio::Microphone::~Microphone() = default;
+
+IAudioSource* ToxCallAudio::Microphone::source() const
+{
+    return current.get();
+}
+
+void ToxCallAudio::Microphone::open()
+{
+    current.reset();
+    current = audio.makeSource();
+    if (!current) {
+        qWarning() << "A call has no microphone";
+        return;
+    }
+    relay(current.get(), *this, send);
+    // Queued: the source that went is let go on the call's thread, never while it emits.
+    const auto reopen = [this]() { open(); };
+    connect(current.get(), &IAudioSource::invalidated, this, reopen, Qt::QueuedConnection);
 }

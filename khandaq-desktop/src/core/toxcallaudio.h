@@ -20,13 +20,15 @@
 #pragma once
 
 #include <QMetaObject>
+#include <QObject>
 
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <memory>
 
+class IAudioControl;
 class IAudioSource;
-class QObject;
 
 /**
  * KHANDAQ (calls audio, 30.11.2026): how a call takes the frames of its microphone
@@ -37,7 +39,7 @@ class QObject;
  * frame is copied on the audio thread while the signal holds it, and the copy goes to the call.
  */
 namespace ToxCallAudio {
-using Send = std::function<void(const int16_t* pcm, size_t samples, uint8_t channels, uint32_t rate)>;
+using Send = std::function<void(const int16_t*, size_t samples, uint8_t channels, uint32_t rate)>;
 
 /**
  * Connects the frames of source to send, which gets a copy of each on the thread of receiver. The
@@ -46,4 +48,29 @@ using Send = std::function<void(const int16_t* pcm, size_t samples, uint8_t chan
  * microphone) nothing is connected.
  */
 QMetaObject::Connection relay(IAudioSource* source, QObject& receiver, Send send);
+
+/**
+ * KHANDAQ (calls audio, 30.11.2026): the microphone of a call, whose frames go to send on the
+ * thread the call lives on. A source goes with its device (IAudioSource::invalidated: another
+ * microphone was chosen, or this one went): the call then takes a new one from audio and sends its
+ * frames as it sent the first's. Before, a group call went on with the source that went, and its
+ * microphone stayed silent to the end of the call. The call owns it, and is its parent: it goes
+ * to the thread the call is moved to (CoreAV's), and send runs there.
+ */
+class Microphone : public QObject
+{
+public:
+    Microphone(IAudioControl& audio, Send send, QObject* call);
+    ~Microphone() override;
+
+    /** The source the frames come from now; none when audio has no microphone. */
+    IAudioSource* source() const;
+
+private:
+    void open();
+
+    IAudioControl& audio;
+    const Send send;
+    std::unique_ptr<IAudioSource> current;
+};
 } // namespace ToxCallAudio

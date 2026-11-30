@@ -21,6 +21,8 @@
 // (ToxCallAudio::relay). The microphone here is as the backend's: one buffer, written again after
 // each frame, on a thread of its own; the call takes the frames on its thread, later.
 
+#include "audio/iaudiocontrol.h"
+#include "audio/iaudiosink.h"
 #include "audio/iaudiosource.h"
 #include "src/core/toxcallaudio.h"
 
@@ -29,6 +31,7 @@
 #include <QtTest/QtTest>
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <memory>
@@ -109,6 +112,107 @@ public:
     std::vector<int16_t> buffer;
 };
 
+/** A microphone of a device, which goes when another one is chosen (OpenAL::reinitInput). */
+class DeviceMicrophone : public BufferMicrophone
+{
+public:
+    explicit DeviceMicrophone(int& alive_)
+        : alive(alive_)
+    {
+        ++alive;
+    }
+    ~DeviceMicrophone() override
+    {
+        --alive;
+    }
+    void unplug()
+    {
+        emit invalidated();
+    }
+
+private:
+    int& alive;
+};
+
+/** Audio that makes microphones of a device, or none when it has no device. */
+class FakeAudio : public IAudioControl
+{
+public:
+    void setOutputVolume(qreal) override {}
+    qreal maxOutputVolume() const override
+    {
+        return 1;
+    }
+    qreal minOutputVolume() const override
+    {
+        return 0;
+    }
+    qreal minInputGain() const override
+    {
+        return 0;
+    }
+    qreal maxInputGain() const override
+    {
+        return 0;
+    }
+    qreal inputGain() const override
+    {
+        return 0;
+    }
+    void setInputGain(qreal) override {}
+    qreal minInputThreshold() const override
+    {
+        return 0;
+    }
+    qreal maxInputThreshold() const override
+    {
+        return 0;
+    }
+    qreal getInputThreshold() const override
+    {
+        return 0;
+    }
+    void setInputThreshold(qreal) override {}
+    void reinitInput(const QString&) override {}
+    bool reinitOutput(const QString&) override
+    {
+        return true;
+    }
+    bool isOutputReady() const override
+    {
+        return true;
+    }
+    QStringList outDeviceNames() override
+    {
+        return QStringList();
+    }
+    QStringList inDeviceNames() override
+    {
+        return QStringList();
+    }
+    std::unique_ptr<IAudioSink> makeSink() override
+    {
+        return std::unique_ptr<IAudioSink>();
+    }
+    std::unique_ptr<IAudioSink> makeCallSink() override
+    {
+        return std::unique_ptr<IAudioSink>();
+    }
+    std::unique_ptr<IAudioSource> makeSource() override
+    {
+        if (!device) {
+            return std::unique_ptr<IAudioSource>();
+        }
+        made.push_back(new DeviceMicrophone(alive));
+        return std::unique_ptr<IAudioSource>(made.back());
+    }
+
+    bool device = true;
+    /** Every microphone made, the ones gone too: only made.back() may be alive. */
+    std::vector<DeviceMicrophone*> made;
+    int alive = 0;
+};
+
 /** A call: frames are posted to it, its thread is the test's. */
 class Call : public QObject
 {
@@ -169,6 +273,9 @@ private slots:
     void framesTakenWhileTheMicrophoneSpeaks();
     void theFramesGoWithTheCall();
     void noMicrophoneConnectsNothing();
+    void aNewMicrophoneSendsAsTheFirst();
+    void noMicrophoneLeavesTheCallSilent();
+    void theMicrophoneGoesToTheThreadOfItsCall();
 };
 
 void TestToxCallAudio::initTestCase()
@@ -243,6 +350,90 @@ void TestToxCallAudio::noMicrophoneConnectsNothing()
     Call call;
     Taken taken;
     QVERIFY(!ToxCallAudio::relay(nullptr, call, taking(taken)));
+}
+
+void TestToxCallAudio::aNewMicrophoneSendsAsTheFirst()
+{
+    // Another microphone is chosen during a call: the source of the first goes, the call takes a
+    // new one and sends its frames as it sent the first's. Before, a group call went on with the
+    // source that went, and sent nothing more.
+    FakeAudio audio;
+    Taken taken;
+    ToxCallAudio::Microphone microphone(audio, taking(taken), nullptr);
+    QCOMPARE(audio.made.size(), size_t{1});
+    QCOMPARE(microphone.source(), static_cast<IAudioSource*>(audio.made[0]));
+    DeviceMicrophone* const first = audio.made[0];
+    std::thread([first]() { first->say(3, 1); }).join();
+    QCoreApplication::processEvents();
+    QCOMPARE(taken.size(), size_t{3});
+
+    first->unplug();
+    QCoreApplication::processEvents();
+    QCOMPARE(audio.made.size(), size_t{2});
+    QCOMPARE(audio.alive, 1);
+    QCOMPARE(microphone.source(), static_cast<IAudioSource*>(audio.made[1]));
+    DeviceMicrophone* const second = audio.made[1];
+    std::thread([second]() { second->say(4, 1); }).join();
+    QCoreApplication::processEvents();
+    QCOMPARE(taken.size(), size_t{7});
+    for (size_t n = 0; n < 4; ++n) {
+        QVERIFY2(taken.came(3 + n, static_cast<int>(n)),
+                 qPrintable(QStringLiteral("frame %1 of the new microphone").arg(n)));
+    }
+
+    // And again: the new one goes as the first did.
+    second->unplug();
+    QCoreApplication::processEvents();
+    QCOMPARE(audio.made.size(), size_t{3});
+    QCOMPARE(audio.alive, 1);
+    DeviceMicrophone* const third = audio.made[2];
+    std::thread([third]() { third->say(2, 1); }).join();
+    QCoreApplication::processEvents();
+    QCOMPARE(taken.size(), size_t{9});
+}
+
+void TestToxCallAudio::noMicrophoneLeavesTheCallSilent()
+{
+    // Audio without a microphone: the call goes on without one.
+    FakeAudio audio;
+    audio.device = false;
+    Taken taken;
+    ToxCallAudio::Microphone microphone(audio, taking(taken), nullptr);
+    QVERIFY(!microphone.source());
+    QCOMPARE(taken.size(), size_t{0});
+}
+
+void TestToxCallAudio::theMicrophoneGoesToTheThreadOfItsCall()
+{
+    // CoreAV makes a call on one thread and moves it to its own, where the frames are sent: the
+    // microphone of the call goes with it.
+    FakeAudio audio;
+    std::vector<QThread*> threads;
+    std::atomic<int> sent{0};
+    const ToxCallAudio::Send send = [&threads, &sent](const int16_t*, size_t, uint8_t, uint32_t) {
+        threads.push_back(QThread::currentThread());
+        ++sent;
+    };
+    QThread coreavThread;
+    coreavThread.start();
+    std::unique_ptr<QObject> call(new QObject);
+    std::unique_ptr<ToxCallAudio::Microphone> microphone(
+        new ToxCallAudio::Microphone(audio, send, call.get()));
+    // As the microphone, its filter is a child of the call and goes with it.
+    TakingOver* const takingOver = new TakingOver;
+    takingOver->setParent(call.get());
+    microphone->installEventFilter(takingOver);
+    call->moveToThread(&coreavThread);
+    DeviceMicrophone* const first = audio.made[0];
+    std::thread([first]() { first->say(3, 1); }).join();
+    QVERIFY(QTest::qWaitFor([&sent]() { return sent >= 3; }, 5000));
+    coreavThread.quit();
+    coreavThread.wait();
+    microphone.reset();
+    QCOMPARE(threads.size(), size_t{3});
+    for (QThread* const thread : threads) {
+        QCOMPARE(thread, &coreavThread);
+    }
 }
 
 QTEST_GUILESS_MAIN(TestToxCallAudio)

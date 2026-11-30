@@ -541,6 +541,10 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_toxav_ngc_chroma
 # the libvpx CVE backport is applied here rather than committed. Fail-fast: a silent skip means an
 # .so built without the fix while the build reports success.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_audio_length.py toxav/audio.c || exit 1 ; cd "$_s_"
+# KHANDAQ (C1, audio loss concealment): a lost audio packet is decoded from the in-band FEC copy the next one
+# carries, and that packet is played instead of dropped. The desktop copy of toxcore carries the same text
+# (scripts/check-toxav-calls.py). Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_toxav_audio_conceal.py toxav || exit 1 ; cd "$_s_"
 # KHANDAQ (join by ID): a friend's invite can finish a join by group ID — Messenger.c stops dropping it,
 # and gc_accept_invite() replaces the chat no peer has answered. The iOS copy of toxcore carries the
 # same change. Fail-fast, like the patches above.
@@ -1186,6 +1190,10 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_toxav_ngc_chroma
 # the libvpx CVE backport is applied here rather than committed. Fail-fast: a silent skip means an
 # .so built without the fix while the build reports success.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_audio_length.py toxav/audio.c || exit 1 ; cd "$_s_"
+# KHANDAQ (C1, audio loss concealment): a lost audio packet is decoded from the in-band FEC copy the next one
+# carries, and that packet is played instead of dropped. The desktop copy of toxcore carries the same text
+# (scripts/check-toxav-calls.py). Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_toxav_audio_conceal.py toxav || exit 1 ; cd "$_s_"
 # KHANDAQ (join by ID): a friend's invite can finish a join by group ID — Messenger.c stops dropping it,
 # and gc_accept_invite() replaces the chat no peer has answered. The iOS copy of toxcore carries the
 # same change. Fail-fast, like the patches above.
@@ -1832,6 +1840,10 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_toxav_ngc_chroma
 # the libvpx CVE backport is applied here rather than committed. Fail-fast: a silent skip means an
 # .so built without the fix while the build reports success.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_audio_length.py toxav/audio.c || exit 1 ; cd "$_s_"
+# KHANDAQ (C1, audio loss concealment): a lost audio packet is decoded from the in-band FEC copy the next one
+# carries, and that packet is played instead of dropped. The desktop copy of toxcore carries the same text
+# (scripts/check-toxav-calls.py). Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_toxav_audio_conceal.py toxav || exit 1 ; cd "$_s_"
 # KHANDAQ (join by ID): a friend's invite can finish a join by group ID — Messenger.c stops dropping it,
 # and gc_accept_invite() replaces the chat no peer has answered. The iOS copy of toxcore carries the
 # same change. Fail-fast, like the patches above.
@@ -2324,6 +2336,10 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_toxav_ngc_chroma
 # the libvpx CVE backport is applied here rather than committed. Fail-fast: a silent skip means an
 # .so built without the fix while the build reports success.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_audio_length.py toxav/audio.c || exit 1 ; cd "$_s_"
+# KHANDAQ (C1, audio loss concealment): a lost audio packet is decoded from the in-band FEC copy the next one
+# carries, and that packet is played instead of dropped. The desktop copy of toxcore carries the same text
+# (scripts/check-toxav-calls.py). Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_toxav_audio_conceal.py toxav || exit 1 ; cd "$_s_"
 # KHANDAQ (join by ID): a friend's invite can finish a join by group ID — Messenger.c stops dropping it,
 # and gc_accept_invite() replaces the chat no peer has answered. The iOS copy of toxcore carries the
 # same change. Fail-fast, like the patches above.

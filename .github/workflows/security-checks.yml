@@ -424,6 +424,15 @@ jobs:
       # processing with the vendored WebRTC/RNNoise and measures it on a modelled call.
       - name: The Android call's sound processing must cancel echo on a modelled call
         run: python3 scripts/check-android-call-audio.py
+      # KHANDAQ (calls, stage A): the desktop and Android clients share zoff99's toxav, and it threw away what it did
+      # not have to: after a lost audio packet it played one concealed frame and dropped the packet that came next.
+      # Every fix is made in the desktop tree and its amalgamation and, as a patch script, in the Android build of
+      # each ABI; the copies must carry the same text, and each check must catch the mutant made for it.
+      - name: The desktop and Android toxav must carry the same call fixes
+        run: |
+          set -euo pipefail
+          python3 scripts/check-toxav-calls.py
+          python3 scripts/check-toxav-calls.py --self-test
       # KHANDAQ (0.2.57): a group's onion friend walked the DHT toward a random key, so a join by chat
       # id met the members only by chance and never found a lone founder. Every copy of toxcore (and
       # the Android build) must look a group up by its chat id, or the change works on no platform.

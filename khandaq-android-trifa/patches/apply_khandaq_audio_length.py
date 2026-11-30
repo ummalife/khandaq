@@ -22,6 +22,11 @@
 # Context-independent substring replace, same convention as apply_khandaq_media_resend.py. Run during
 # the native build against a freshly-cloned toxcore tree:
 #   python3 apply_khandaq_audio_length.py toxav/audio.c
+#
+# KHANDAQ (C1, 30.11.2026): the guard skips the packet with `continue`, and the loop it is in unlocks
+# the queue at the top of its body while its condition (jbuf_read) expects it locked. The guard did
+# not lock it again, so the queue was unlocked twice and the next read ran unlocked. It now locks it
+# before `continue`, as the decoder reconfiguration branch of ac_iterate always did.
 import sys
 
 path = sys.argv[1] if len(sys.argv) > 1 else "toxav/audio.c"
@@ -47,6 +52,9 @@ GUARD = """            if (msg) {
                 if (msg->len <= 4) {
                     free(msg);
                     msg = nullptr;
+                    /* KHANDAQ (C1): the loop body unlocked the queue, and the loop condition reads it
+                     * locked: lock it again before `continue`, as the decoder branch below does. */
+                    pthread_mutex_lock(ac->queue_mutex);
                     continue;
                 }
 

@@ -721,6 +721,7 @@
 "group_system_peer_kicked" = "تمت إزالة %@ من المجموعة";
 "group_system_group_created" = "تم إنشاء المجموعة";
 "group_system_you_joined" = "انضممت إلى المجموعة";
+"air_system_line_open_member_format" = "فتح القائمة: %@";
 "group_role_founder" = "المؤسس";
 "group_role_moderator" = "مشرف";
 "group_role_user" = "عضو";

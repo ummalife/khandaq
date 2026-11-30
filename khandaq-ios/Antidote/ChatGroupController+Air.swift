@@ -391,20 +391,56 @@ extension ChatGroupController {
     /// the group has now (AirGroupTranscript.author); an author who is not in the group now is said so in a
     /// toast, by `name`, the name over the entry.
     func openAuthor(of message: OCTMessageAbstract, name: String, from source: UIView) {
-        guard !message.isInvalidated, !chat.isInvalidated, tableView?.isEditing != true else {
+        guard !message.isInvalidated else {
+            return
+        }
+        openMember(key: AirGroupTranscript.authorKey(of: message),
+                   peerId: message.groupSenderPeerId,
+                   keptName: AirGroupTranscript.authorName(of: message),
+                   shownAs: name,
+                   from: source,
+                   rect: (source as? AirAuthorLabel)?.nameRect)
+    }
+
+    /// KHANDAQ (owner, 30.11.2026): the one way a name in the log opens a member, the name over an entry, its author's tile
+    /// and a name in a system line alike: the member the group has now with `key` (AirGroupTranscript.author: by the key
+    /// alone when there is one, else by `peerId` while that member still has `keptName`), the sheet of the member's row in
+    /// the dossier with what you may do there, pointing at `rect` of `source`. A member who is not in the group now is said
+    /// so in a toast, by `name`, the name that was tapped.
+    func openMember(key: String, peerId: Int32, keptName: String?, shownAs name: String, from source: UIView, rect: CGRect?) {
+        guard !chat.isInvalidated, tableView?.isEditing != true else {
             return
         }
         let members = AirGroupMembers.load(chat: chat, submanagerGroups: submanagerGroups)
         // An author toxcore does not list now (inbox #50) has no sheet: the toast says so, as before they were kept.
-        guard let member = AirGroupTranscript.author(key: AirGroupTranscript.authorKey(of: message),
-                                                     peerId: message.groupSenderPeerId,
-                                                     name: AirGroupTranscript.authorName(of: message),
-                                                     among: members),
+        guard let member = AirGroupTranscript.author(key: key, peerId: peerId, name: keptName, among: members),
               member.isListed else {
             AirToast.show(String(localized: "air_group_author_not_here_format", name), in: view, above: groupToastAnchor)
             return
         }
-        authorSheet.present(for: member, from: source, rect: (source as? AirAuthorLabel)?.nameRect)
+        authorSheet.present(for: member, from: source, rect: rect)
+    }
+
+    /// KHANDAQ (owner, 30.11.2026): the row of a system line (AirSystemLine): a member it names opens as the name over
+    /// their entries does (openMember), by the key the row kept and by nothing else, never by the name; your own name and a
+    /// name the row kept no key of open nothing.
+    func systemLineCell(for message: OCTMessageAbstract, at indexPath: IndexPath, in tableView: UITableView) -> UITableViewCell {
+        let cell = tableView.dequeueReusableCell(withIdentifier: AirSystemLineCell.reuseIdentifier, for: indexPath) as! AirSystemLineCell
+        cell.show(AirSystemLine.of(message),
+                  selfKey: AirGroupMembers.selfKey(in: groupMembers),
+                  insets: AirSystemLineMetrics.insets,
+                  onOpen: { [weak self] name, source, rect in
+                      self?.openSystemLineMember(name, from: source, rect: rect)
+                  })
+        return cell
+    }
+
+    /// A name of a system line, from a tap on it: the member with the key the line kept.
+    func openSystemLineMember(_ name: AirSystemLine.Name, from source: UIView, rect: CGRect) {
+        guard !name.key.isEmpty else {
+            return
+        }
+        openMember(key: name.key, peerId: 0, keptName: nil, shownAs: name.name, from: source, rect: rect)
     }
 
     /// What a toast of the conversation stands above: the field, or the bar in its place while you may only

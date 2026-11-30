@@ -133,6 +133,10 @@
                                        peerName:(NSString *)peerName
                                       messageId:(OCTToxMessageId)messageId;
 - (void)rememberGroupMembers:(NSArray<NSDictionary *> *)members forChat:(OCTChat *)chat at:(NSTimeInterval)dateInterval;
+// System rows (30.11.2026): a local line of the group, with what it is made of (OCTMessageText.groupSystemPayload).
+- (nullable OCTMessageAbstract *)addGroupSystemMessageWithText:(nonnull NSString *)text
+                                                       payload:(nullable NSString *)payload
+                                                        inChat:(nonnull OCTChat *)chat;
 @end
 
 // 26.11.2026 (DESIGN-group-contacts-private-mentions.md): the builder of the group history sync's packets, which
@@ -478,6 +482,10 @@ void friendLosslessPacketCallback(void *cTox, uint32_t friendNumber, const uint8
 + (BOOL)isGroupLeaveNoticePacket:(NSData *)data;
 + (BOOL)groupExitEndsMembership:(OCTToxGroupExitType)exitType saidItWasLeaving:(BOOL)saidItWasLeaving;
 + (NSString *)groupExitSystemMessageFormatKey:(OCTToxGroupExitType)exitType saidItWasLeaving:(BOOL)saidItWasLeaving;
+// System rows (30.11.2026): what a line that names members keeps of them.
++ (nullable NSString *)groupSystemPayloadWithFormatKey:(nonnull NSString *)formatKey
+                                                 names:(nonnull NSArray<NSString *> *)names
+                                            publicKeys:(nonnull NSArray<NSString *> *)publicKeys;
 - (BOOL)noteGroupLeaveNoticeForChatKey:(NSString *)chatKey peerId:(uint32_t)peerId publicKeyHex:(NSString *)publicKeyHex at:(NSTimeInterval)now;
 - (BOOL)takeGroupLeaveNoticeForChatKey:(NSString *)chatKey peerId:(uint32_t)peerId at:(NSTimeInterval)now publicKeyHex:(NSString **)publicKeyHex;
 - (void)forgetGroupLeaveNoticeForChatKey:(NSString *)chatKey peerId:(uint32_t)peerId;
@@ -499,6 +507,8 @@ partMessage:(NSString *)partMessage;
 - (void)tox:(id)tox groupPeerJoinWithGroupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId;
 // Inbox #74: and a member's name, as toxcore reports it.
 - (void)tox:(id)tox groupPeerNameUpdate:(NSString *)name groupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId;
+// System rows (30.11.2026): and the group's privacy, a line that names nobody.
+- (void)tox:(id)tox groupPrivacyStateUpdate:(OCTToxGroupPrivacyState)privacyState groupNumber:(OCTToxGroupNumber)groupNumber;
 // 29.11.2026 (inbox #77): a member's text and a member's packet to the group, as the callbacks of toxcore hand them over on
 // the main thread.
 - (void)tox:(id)tox groupMessage:(NSString *)message

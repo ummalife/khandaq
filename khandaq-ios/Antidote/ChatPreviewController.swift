@@ -214,7 +214,9 @@ extension ChatPreviewController {
         return messages.indices.map { index -> ChatPreviewEntry in
             let message = messages[index]
             if message.groupSystemMessage {
-                return ChatPreviewEntry(text: content(of: message).text, side: .notice)
+                // KHANDAQ (30.11.2026, system rows): the line as the conversation draws it (AirSystemLine), never read
+                // as a message: a member named like a quote or a place stays words (NAMES.md §6.3).
+                return ChatPreviewEntry(text: AirSystemLine.of(message).text, side: .notice)
             }
             // KHANDAQ (29.11.2026, review of inbox #65): the forward header of an entry the conversation shows as
             // "Author not confirmed" names nobody either.

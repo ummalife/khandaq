@@ -721,6 +721,7 @@
 "group_system_peer_kicked" = "%@ 已被移出群组";
 "group_system_group_created" = "群组已创建";
 "group_system_you_joined" = "你加入了群组";
+"air_system_line_open_member_format" = "打开菜单：%@";
 "group_role_founder" = "创建者";
 "group_role_moderator" = "管理员";
 "group_role_user" = "成员";

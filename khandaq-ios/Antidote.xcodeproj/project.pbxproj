@@ -7,6 +7,11 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		KQSYSL0000000000000000E2 /* GroupSystemLineScreenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSYSL0000000000000000E1 /* GroupSystemLineScreenTests.swift */; };
+		KQSYSL0000000000000000D2 /* GroupSystemPayloadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSYSL0000000000000000D1 /* GroupSystemPayloadTests.swift */; };
+		KQSYSL0000000000000000C2 /* AirSystemLineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSYSL0000000000000000C1 /* AirSystemLineTests.swift */; };
+		KQSYSL0000000000000000B2 /* AirSystemLineCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSYSL0000000000000000B1 /* AirSystemLineCell.swift */; };
+		KQSYSL0000000000000000A2 /* AirSystemLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSYSL0000000000000000A1 /* AirSystemLine.swift */; };
 		KHPUSHSND0000000000005 /* khandaq_bubbles_notification.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000020 /* khandaq_bubbles_notification.caf */; };
 		KHPUSHSND0000000000004 /* khandaq_paper_notification.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000017 /* khandaq_paper_notification.caf */; };
 		KHPUSHSND0000000000003 /* khandaq_wood_notification.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000014 /* khandaq_wood_notification.caf */; };
@@ -600,6 +605,11 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		KQSYSL0000000000000000E1 /* GroupSystemLineScreenTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupSystemLineScreenTests.swift; sourceTree = "<group>"; };
+		KQSYSL0000000000000000D1 /* GroupSystemPayloadTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupSystemPayloadTests.swift; sourceTree = "<group>"; };
+		KQSYSL0000000000000000C1 /* AirSystemLineTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirSystemLineTests.swift; sourceTree = "<group>"; };
+		KQSYSL0000000000000000B1 /* AirSystemLineCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirSystemLineCell.swift; sourceTree = "<group>"; };
+		KQSYSL0000000000000000A1 /* AirSystemLine.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirSystemLine.swift; sourceTree = "<group>"; };
 		KHPUSHNTFT000000000001 /* PushNotifyTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PushNotifyTests.swift; sourceTree = "<group>"; };
 		KHCHATSNDT000000000001 /* ChatSoundTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatSoundTests.swift; sourceTree = "<group>"; };
 		KHCHATMUTET000000000001 /* ChatMuteTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatMuteTests.swift; sourceTree = "<group>"; };
@@ -1193,6 +1203,9 @@
 				KQMEMBERS000000000000002 /* GroupKnownMembersTests.swift */,
 				KQCONTID0000000000000002 /* ContactIdTests.swift */,
 				KQLEAVE00000000000000002 /* GroupLeaveNoticeTests.swift */,
+				KQSYSL0000000000000000C1 /* AirSystemLineTests.swift */,
+				KQSYSL0000000000000000D1 /* GroupSystemPayloadTests.swift */,
+				KQSYSL0000000000000000E1 /* GroupSystemLineScreenTests.swift */,
 				KQPLEAVE0000000000000002 /* GroupPendingLeaveTests.swift */,
 				KQSELFNM0000000000000002 /* GroupSelfNameTests.swift */,
 				KQGRPSAV0000000000000002 /* GroupStateSaveTests.swift */,
@@ -1689,6 +1702,8 @@
 				KQCOMMUN0000000000000002 /* KhandaqCommunity.swift */,
 				B2BAIR031111000000000003 /* AirConversationViews.swift */,
 				B2BAIR031111000000000004 /* AirTranscriptCell.swift */,
+				KQSYSL0000000000000000A1 /* AirSystemLine.swift */,
+				KQSYSL0000000000000000B1 /* AirSystemLineCell.swift */,
 				B2ATTACH00000000000002 /* ChatAttachmentsController.swift */,
 				11A21EFA1C45BDB100E80A89 /* ChatPrivateController.swift */,
 				KHPORTRAIT001A1B2C3D4E5F601 /* PortraitChatController.swift */,
@@ -2579,6 +2594,8 @@
 				01BD534CD91F42115BE7621C /* MediaGalleryCells.swift in Sources */,
 				KHSNDSETS00000000000002 /* AirSoundSettings.swift in Sources */,
 				KHCHATMUTE0000000000002 /* ChatNotifications.swift in Sources */,
+				KQSYSL0000000000000000A2 /* AirSystemLine.swift in Sources */,
+				KQSYSL0000000000000000B2 /* AirSystemLineCell.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2684,6 +2701,9 @@
 				KHCHATMUTET000000000002 /* ChatMuteTests.swift in Sources */,
 				KHCHATSNDT000000000002 /* ChatSoundTests.swift in Sources */,
 				KHPUSHNTFT000000000002 /* PushNotifyTests.swift in Sources */,
+				KQSYSL0000000000000000C2 /* AirSystemLineTests.swift in Sources */,
+				KQSYSL0000000000000000D2 /* GroupSystemPayloadTests.swift in Sources */,
+				KQSYSL0000000000000000E2 /* GroupSystemLineScreenTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

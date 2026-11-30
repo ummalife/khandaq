@@ -733,6 +733,7 @@
 "group_system_peer_kicked" = "%@ исключён(а) из группы";
 "group_system_group_created" = "Группа создана";
 "group_system_you_joined" = "Вы вошли в группу";
+"air_system_line_open_member_format" = "Открыть меню: %@";
 "group_role_founder" = "Основатель";
 "group_role_moderator" = "Модератор";
 "group_role_user" = "Участник";

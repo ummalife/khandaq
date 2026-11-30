@@ -38,6 +38,9 @@ auto_test(friend_request)
 auto_test(friend_request_spam)
 # KHANDAQ (FTV2 stale accept): toxcore leaves an FTV2 offer alone until the receiver accepts it.
 auto_test(ftv2_stale_accept)
+# KHANDAQ (gc held broadcasts, fragment ids): a packet in fragments that does not fit leaves the next message id as
+# it was, past message 65535 too.
+auto_test(group_fragment_ids)
 auto_test(group_general)
 auto_test(group_invite)
 # KHANDAQ (gc IPv6 MTU): every group packet we send fits the IPv6 minimum MTU; older chunks are still accepted.

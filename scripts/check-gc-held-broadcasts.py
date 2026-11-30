@@ -18,6 +18,8 @@ list in every copy: a type is added to it only once its receivers take a copy so
 
 KHANDAQ (gc held broadcasts, private message length): a private message of TOX_GROUP_MAX_MESSAGE_LENGTH bytes was
 refused and never acknowledged, so its sender dropped the peer as stuck 58 s later, with all it had sent it meanwhile.
+KHANDAQ (gc held broadcasts, fragment ids): a packet in fragments that did not fit in the send array set the id of the
+next packet back to its first, kept in 16 bits: past message 65535 the peer dropped every later packet as one it had.
 
 Every client is in groups, so every client has to carry the change:
 - desktop: buildscripts/toxcore/toxcore/group_{common.h,connection.c,chats.c} and both amalgamations;
@@ -79,6 +81,7 @@ TESTS = (
     (f"{TEST_DIR}/group_private_window_test.c", "auto_test(group_private_window)"),
     (f"{TEST_DIR}/group_late_handshake_test.c", "auto_test(group_late_handshake)"),
     (f"{TEST_DIR}/group_message_length_test.c", "auto_test(group_message_length)"),
+    (f"{TEST_DIR}/group_fragment_ids_test.c", "auto_test(group_fragment_ids)"),
 )
 
 # The lines the change works by, each once in every copy: were the Android script ever cut from a desktop file
@@ -151,6 +154,8 @@ ESSENTIALS = (
      "        if (!full && slots + packet_slots <= GC_MAX_UNSENT_SLOTS) {\n"),
     ("a private message of MAX_GC_MESSAGE_SIZE bytes is taken, after its type byte",
      "    if (data == nullptr || length > 1 + MAX_GC_MESSAGE_SIZE || length <= 1) {\n"),
+    ("a packet in fragments that does not fit sets the next id back to all 64 bits of its first",
+     "    const uint64_t start_id = gconn->send_message_id;\n"),
     ("a kept packet goes as the type it went as, while the send array has room for all of it",
      "        if (sent == i && lossless_packet_slots(unsent[i].length) <= free_send_array_slots(gconn)\n"
      "                && send_lossless_group_packet(chat, gconn, unsent[i].data, unsent[i].length, "
@@ -375,6 +380,10 @@ def self_test() -> int:
                 "    if (data == nullptr || length > 1 + MAX_GC_MESSAGE_SIZE || length <= 1) {\n",
                 "    if (data == nullptr || length > MAX_GC_MESSAGE_SIZE || length <= 1) {\n"),
          "iOS:"),
+        ("the amalgamation keeps the id of the first fragment in 16 bits again",
+         mutant(f"{AMALGAMATION_DIR}/toxcore_amalgamation.c", "    const uint64_t start_id = gconn->send_message_id;\n",
+                "    const uint16_t start_id = gconn->send_message_id;\n"),
+         "desktop amalgamation:"),
         ("the desktop does not know the first fragment of a packet sent in fragments",
          mutant(DESKTOP_FILES["group_connection.c"],
                 "    gconn->send_array[gcc_get_array_index(start_id)].first_fragment = true;\n", ""),
@@ -397,6 +406,8 @@ def self_test() -> int:
          mutant(TEST_LIST, TESTS[1][1], ""), "toxcore test:"),
         ("the desktop build drops the message length test",
          mutant(TEST_LIST, TESTS[2][1], ""), "toxcore test:"),
+        ("the desktop build drops the fragment id test",
+         mutant(TEST_LIST, TESTS[3][1], ""), "toxcore test:"),
         ("macOS keeps a toxcore built before the change",
          mutant(MACOS_DEPS, f"+{MACOS_STAMPS[0]}", ""), "macOS:"),
         ("macOS keeps a toxcore built before custom packets went again",

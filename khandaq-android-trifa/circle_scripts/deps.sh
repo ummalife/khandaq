@@ -571,6 +571,7 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_recv_gap.py t
 # receive id back, and a packet held in the send array counts as sent. KHANDAQ (gc held broadcasts, custom packets):
 # the custom packets a new handshake left unacknowledged go again too, of the types whose receivers take a copy as
 # they took the first. KHANDAQ (gc held broadcasts, private message length): a private message of 1372 bytes is taken.
+# KHANDAQ (gc held broadcasts, fragment ids): a packet in fragments that does not fit leaves the next message id whole.
 # Runs right after the receive gap patch, whose text it leaves as it is. The desktop and iOS copies of toxcore carry
 # the same change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_held_broadcasts.py toxcore || exit 1 ; cd "$_s_"
@@ -1215,6 +1216,7 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_recv_gap.py t
 # receive id back, and a packet held in the send array counts as sent. KHANDAQ (gc held broadcasts, custom packets):
 # the custom packets a new handshake left unacknowledged go again too, of the types whose receivers take a copy as
 # they took the first. KHANDAQ (gc held broadcasts, private message length): a private message of 1372 bytes is taken.
+# KHANDAQ (gc held broadcasts, fragment ids): a packet in fragments that does not fit leaves the next message id whole.
 # Runs right after the receive gap patch, whose text it leaves as it is. The desktop and iOS copies of toxcore carry
 # the same change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_held_broadcasts.py toxcore || exit 1 ; cd "$_s_"
@@ -1860,6 +1862,7 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_recv_gap.py t
 # receive id back, and a packet held in the send array counts as sent. KHANDAQ (gc held broadcasts, custom packets):
 # the custom packets a new handshake left unacknowledged go again too, of the types whose receivers take a copy as
 # they took the first. KHANDAQ (gc held broadcasts, private message length): a private message of 1372 bytes is taken.
+# KHANDAQ (gc held broadcasts, fragment ids): a packet in fragments that does not fit leaves the next message id whole.
 # Runs right after the receive gap patch, whose text it leaves as it is. The desktop and iOS copies of toxcore carry
 # the same change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_held_broadcasts.py toxcore || exit 1 ; cd "$_s_"
@@ -2351,6 +2354,7 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_recv_gap.py t
 # receive id back, and a packet held in the send array counts as sent. KHANDAQ (gc held broadcasts, custom packets):
 # the custom packets a new handshake left unacknowledged go again too, of the types whose receivers take a copy as
 # they took the first. KHANDAQ (gc held broadcasts, private message length): a private message of 1372 bytes is taken.
+# KHANDAQ (gc held broadcasts, fragment ids): a packet in fragments that does not fit leaves the next message id whole.
 # Runs right after the receive gap patch, whose text it leaves as it is. The desktop and iOS copies of toxcore carry
 # the same change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_held_broadcasts.py toxcore || exit 1 ; cd "$_s_"

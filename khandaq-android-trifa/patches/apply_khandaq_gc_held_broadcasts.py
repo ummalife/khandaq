@@ -44,6 +44,11 @@
 # reaches its peer. The receiver held it and its type byte to that limit and refused it, so it never acknowledged it:
 # its sender sent it again until it dropped the peer as stuck, 58 s later, with all it had sent the peer meanwhile
 # (auto_tests/group_message_length_test.c). The iOS client sends a long private text in parts of up to 1372 bytes.
+#
+# KHANDAQ (gc held broadcasts, fragment ids): a packet sent in fragments that does not fit in the send array leaves
+# the id of the next packet as it was. It was set back to the id of the first fragment kept in 16 bits, so past
+# message 65535 of a connection the peer took every later packet for one it had had, acknowledged it and dropped it
+# (auto_tests/group_fragment_ids_test.c).
 # Nothing changes on the wire: a peer without the change sends and takes the same packets.
 #
 # Runs after apply_khandaq_gc_recv_gap.py, whose text it leaves as it is (scripts/check-gc-recv-gap.py holds it). The
@@ -142,6 +147,14 @@ REPL_CLEANUP = ("void gcc_peer_cleanup(GC_Connection *gconn)\n"
                 "\n"
                 "    free(gconn->held_broadcasts);\n"
                 "    free(gconn->unsent_broadcasts);\n")
+
+# --- group_connection.c: the id a packet in fragments that does not fit sets back is whole (fragment ids) ---
+ORIG_START_ID = ("    const uint16_t start_id = gconn->send_message_id;\n")
+
+REPL_START_ID = ("    // KHANDAQ (gc held broadcasts, fragment ids): all 64 bits of it, as clear_send_queue_id_range() sets the next id\n"
+                 "    // back to it when a fragment does not fit. Kept in 16, past message 65535 the next id went back by a multiple of\n"
+                 "    // 65536: the peer took every later packet for one it had, acknowledged it and dropped it.\n"
+                 "    const uint64_t start_id = gconn->send_message_id;\n")
 
 # --- group_connection.c: where a packet sent in fragments starts (custom packets) ---
 ORIG_FIRST_FRAGMENT = ("    if (!add_to_send_array(chat->log, chat->mono_time, gconn, chunk, MAX_GC_PACKET_CHUNK_SIZE, GP_FRAGMENT)) {\n"
@@ -941,7 +954,8 @@ REPL_BROADCAST = ("        case GP_BROADCAST: {\n"
 PATCHES = (
     ("group_common.h", ((ORIG_HELD_TYPE, REPL_HELD_TYPE), (ORIG_HELD_FIELDS, REPL_HELD_FIELDS),
                         (ORIG_FIRST_FLAG, REPL_FIRST_FLAG))),
-    ("group_connection.c", ((ORIG_CLEANUP, REPL_CLEANUP), (ORIG_FIRST_FRAGMENT, REPL_FIRST_FRAGMENT))),
+    ("group_connection.c", ((ORIG_CLEANUP, REPL_CLEANUP), (ORIG_START_ID, REPL_START_ID),
+                            (ORIG_FIRST_FRAGMENT, REPL_FIRST_FRAGMENT))),
     ("group_chats.c", ((ORIG_QUEUED_SEND, REPL_QUEUED_SEND), (ORIG_INVITE_FULL, REPL_INVITE_FULL),
                        (ORIG_UNSENT_SEND, REPL_UNSENT_SEND), (ORIG_SELF_UNSENT, REPL_SELF_UNSENT),
                        (ORIG_SELF_AT_ONCE, REPL_SELF_AT_ONCE), (ORIG_HAND_ON, REPL_HAND_ON),

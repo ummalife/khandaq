@@ -38720,7 +38720,10 @@ bool gcc_send_lossless_packet_fragments(const GC_Chat *chat, GC_Connection *gcon
         return false;
     }
 
-    const uint16_t start_id = gconn->send_message_id;
+    // KHANDAQ (gc held broadcasts, fragment ids): all 64 bits of it, as clear_send_queue_id_range() sets the next id
+    // back to it when a fragment does not fit. Kept in 16, past message 65535 the next id went back by a multiple of
+    // 65536: the peer took every later packet for one it had, acknowledged it and dropped it.
+    const uint64_t start_id = gconn->send_message_id;
 
     // First packet segment is comprised of packet type + first chunk of payload
     uint8_t chunk[MAX_GC_PACKET_CHUNK_SIZE];

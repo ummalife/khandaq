@@ -91,6 +91,22 @@ public class CallMediaTest
      * The processing itself is checked on a modelled call by scripts/check-android-call-audio.py.
      */
     @Test
+    public void theMicrophoneIsSentOnItsOwnThreadNotBehindTheVideo() throws IOException
+    {
+        final String nativeAudio = read("src/main/java/com/zoffcc/applications/nativeaudio/NativeAudio.java");
+        final String ready = between(nativeAudio, "public static void rec_buffer_ready(int rec_buffer_num)", "\n    }\n");
+        // AsyncTask.execute() is the one serial queue the camera's frames are rotated and encoded on
+        assertFalse(ready.contains(".execute()"));
+        assertTrue(ready.contains("send_audio_frame_to_toxcore_from_native(rec_buffer_num).executeOnExecutor(\n"
+                                  + "                    MIC_SEND_EXECUTOR);"));
+        // one thread: the buffers go out in the order they were recorded
+        assertTrue(nativeAudio.contains("static final ExecutorService MIC_SEND_EXECUTOR = "
+                                        + "Executors.newSingleThreadExecutor("));
+        assertTrue(nativeAudio.contains("android.os.Process.setThreadPriority(android.os.Process."
+                                        + "THREAD_PRIORITY_URGENT_AUDIO);"));
+    }
+
+    @Test
     public void theEarpieceIsLimitedNotClippedAndTheGainControlHearsTheFarEnd() throws IOException
     {
         final String source = read(NATIVE_AUDIO);

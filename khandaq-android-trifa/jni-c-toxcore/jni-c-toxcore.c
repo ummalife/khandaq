@@ -3568,6 +3568,68 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1get_1all_1udp_1connections(
     return result;
 }
 
+/*
+ * KHANDAQ (wave 2, C2; docs/NETWORK.md rules 15 to 20): the two calls of the TCP relay stall count that
+ * patches/apply_khandaq_tcp_stalls.py adds to toxcore, for the passes of the tox thread (rules 16 and 19).
+ * Exported before any Java calls them, on purpose: the native library is rebuilt by a heavy 4-ABI job,
+ * so a missing symbol would cost a whole build cycle.
+ *
+ * tox_khandaq_drop_stalled_tcp_relays (rule 16): dropped_keys is a direct ByteBuffer with room for whole
+ * TOX_PUBLIC_KEY_SIZE (32) byte keys; the keys of the first capacity / 32 dropped relays are written from
+ * its start. With null, a buffer that is not direct or one with room for no key, nothing is written and
+ * the relays are dropped all the same.
+ *
+ * @return how many relays were dropped, also when that is more than the buffer holds; -1 without a Tox.
+ *         Call it only on the thread that calls tox_iterate (rule 20).
+ */
+JNIEXPORT jlong JNICALL
+Java_com_zoffcc_applications_trifa_MainActivity_tox_1khandaq_1drop_1stalled_1tcp_1relays(JNIEnv *env, jobject thiz,
+        jobject dropped_keys)
+{
+    TRACE_LOGGER();
+
+    if(tox_global == NULL)
+    {
+        return (jlong) - 1;
+    }
+
+    uint8_t *keys_c = NULL;
+    uint32_t max_keys = 0;
+
+    if(dropped_keys != NULL)
+    {
+        uint8_t *address = (uint8_t *)(*env)->GetDirectBufferAddress(env, dropped_keys);
+        const jlong capacity = (*env)->GetDirectBufferCapacity(env, dropped_keys);
+
+        if((address != NULL) && (capacity >= TOX_PUBLIC_KEY_SIZE))
+        {
+            const jlong room = capacity / TOX_PUBLIC_KEY_SIZE;
+            keys_c = address;
+            max_keys = (room > (jlong)UINT32_MAX) ? UINT32_MAX : (uint32_t)room;
+        }
+    }
+
+    return (jlong)tox_khandaq_drop_stalled_tcp_relays(tox_global, keys_c, max_keys);
+}
+
+/*
+ * KHANDAQ (wave 2, C2; docs/NETWORK.md rule 19): whenever the passes start over, every stall count of the
+ * messenger's relays goes to 0, no stall counts for the next 60 s, and every connected relay is pinged at
+ * the next tox_iterate. Without a Tox it does nothing. Call it only on the thread that calls tox_iterate.
+ */
+JNIEXPORT void JNICALL
+Java_com_zoffcc_applications_trifa_MainActivity_tox_1khandaq_1forget_1tcp_1relay_1stalls(JNIEnv *env, jobject thiz)
+{
+    TRACE_LOGGER();
+
+    if(tox_global == NULL)
+    {
+        return;
+    }
+
+    tox_khandaq_forget_tcp_relay_stalls(tox_global);
+}
+
 
 JNIEXPORT jint JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_tox_1callback_1friend_1lossless_1packet_1per_1pktid(JNIEnv *env, jobject thiz, int pktid)

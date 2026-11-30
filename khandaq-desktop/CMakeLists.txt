@@ -298,6 +298,8 @@ set(${PROJECT_NAME}_SOURCES
   src/core/msgv3.h
   src/core/toxcall.cpp
   src/core/toxcall.h
+  src/core/toxcallaudio.cpp
+  src/core/toxcallaudio.h
   src/core/toxencrypt.cpp
   src/core/toxencrypt.h
   src/core/toxfile.cpp

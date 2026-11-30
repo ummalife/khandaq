@@ -20,10 +20,11 @@
 #include "src/core/toxcall.h"
 #include "audio/audio.h"
 #include "src/core/coreav.h"
+#include "src/core/toxcallaudio.h"
+#include "src/model/group.h"
 #include "src/persistence/settings.h"
 #include "src/video/camerasource.h"
 #include "src/video/corevideosource.h"
-#include "src/model/group.h"
 #include <QTimer>
 #include <QtConcurrent/QtConcurrent>
 
@@ -157,10 +158,11 @@ ToxFriendCall::ToxFriendCall(uint32_t friendNum, bool VideoEnabled, CoreAV& av_,
     , friendId{friendNum}
     , cameraSource{cameraSource_}
 {
-    connect(audioSource.get(), &IAudioSource::frameAvailable, this,
-                         [this](const int16_t* pcm, size_t samples, uint8_t chans, uint32_t rate) {
-                             av->sendCallAudio(friendId, pcm, samples, chans, rate);
-                         });
+    // KHANDAQ (calls audio, 30.11.2026): a copy of each frame, not the backend's buffer.
+    ToxCallAudio::relay(audioSource.get(), *this,
+                        [this](const int16_t* pcm, size_t samples, uint8_t chans, uint32_t rate) {
+                            av->sendCallAudio(friendId, pcm, samples, chans, rate);
+                        });
 
     connect(audioSource.get(), &IAudioSource::invalidated, this, &ToxFriendCall::onAudioSourceInvalidated);
 
@@ -197,10 +199,10 @@ ToxFriendCall::~ToxFriendCall()
 void ToxFriendCall::onAudioSourceInvalidated()
 {
     auto newSrc = audio.makeSource();
-    connect(newSrc.get(), &IAudioSource::frameAvailable, this,
-                         [this](const int16_t* pcm, size_t samples, uint8_t chans, uint32_t rate) {
-                             av->sendCallAudio(friendId, pcm, samples, chans, rate);
-                         });
+    ToxCallAudio::relay(newSrc.get(), *this,
+                        [this](const int16_t* pcm, size_t samples, uint8_t chans, uint32_t rate) {
+                            av->sendCallAudio(friendId, pcm, samples, chans, rate);
+                        });
     audioSource = std::move(newSrc);
 
     connect(audioSource.get(), &IAudioSource::invalidated, this, &ToxFriendCall::onAudioSourceInvalidated);
@@ -240,14 +242,15 @@ ToxGroupCall::ToxGroupCall(const Group& group_, CoreAV& av_, IAudioControl& audi
     , group{group_}
 {
     // register audio
-    connect(audioSource.get(), &IAudioSource::frameAvailable, this,
-            [this](const int16_t* pcm, size_t samples, uint8_t chans, uint32_t rate) {
-                if (group.getPeersCount() <= 1) {
-                   return;
-                }
+    // KHANDAQ (calls audio, 30.11.2026): a copy of each frame, not the backend's buffer.
+    ToxCallAudio::relay(audioSource.get(), *this,
+                        [this](const int16_t* pcm, size_t samples, uint8_t chans, uint32_t rate) {
+                            if (group.getPeersCount() <= 1) {
+                                return;
+                            }
 
-                av->sendGroupCallAudio(group.getId(), pcm, samples, chans, rate);
-            });
+                            av->sendGroupCallAudio(group.getId(), pcm, samples, chans, rate);
+                        });
 
     connect(audioSource.get(), &IAudioSource::invalidated, this, &ToxGroupCall::onAudioSourceInvalidated);
 }

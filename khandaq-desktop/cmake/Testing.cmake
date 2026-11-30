@@ -48,6 +48,8 @@ auto_test(core coregrouptitle "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (28.11.2026): a running core and the network the system tells of.
 auto_test(core corenetwork "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(core callvideosetup "" "")
+# KHANDAQ (calls audio, 30.11.2026): how a call takes the frames of its microphone.
+auto_test(core toxcallaudio "" "")
 auto_test(core chatid "" "")
 auto_test(core toxid "" "")
 auto_test(core toxstring "" "")

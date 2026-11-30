@@ -39,11 +39,21 @@ bool within(qint64 sinceMs, qint64 gapMs)
     return sinceMs >= 0 && sinceMs < gapMs;
 }
 
-Sound arrivedSound(const Facts& facts)
+/**
+ * Rule 11: muted at the moment of facts. A mention of us breaks the mute of a group, for a time or
+ * for good, as it does on the phones; not in Khandaq Community, where strangers write
+ * (KhandaqCommunity.mentionBreaksMute).
+ */
+bool mutedNow(const Facts& facts)
+{
+    return mutedAt(facts.mutedUntil, facts.now) && !(facts.mentioned && !facts.community);
+}
+
+Sound arrivedSound(const Facts& facts, bool muted)
 {
     // Rule 1: nothing of ours, nothing fetched, and of what is no message only a request sounds;
     // the notice of a call has its ringtone.
-    if (facts.own || facts.backlog || facts.muted
+    if (facts.own || facts.backlog || muted
         || (facts.kind != Kind::Message && facts.kind != Kind::Request)) {
         return Sound::None;
     }
@@ -53,6 +63,11 @@ Sound arrivedSound(const Facts& facts)
     }
     // Rule 4: one per burst, across all chats.
     if (within(facts.sinceChatSoundMs, chatSoundGapMs)) {
+        return Sound::None;
+    }
+    // Rule 10: No sound, the notification without one and no message_in. It does not count for
+    // the burst either, as nothing plays.
+    if (silentChat(facts.chatSound)) {
         return Sound::None;
     }
     if (facts.inFront) {
@@ -76,15 +91,12 @@ Sound sentSound(const Facts& facts)
     return Sound::MessageOut;
 }
 
-} // namespace
-
-Sound soundFor(const Facts& facts)
+Sound callSound(const Facts& facts)
 {
     switch (facts.event) {
     case Event::Arrived:
-        return arrivedSound(facts);
     case Event::Sent:
-        return sentSound(facts);
+        break;
     // Rule 5: the call sounds keep to no setting.
     case Event::CallRings:
         return facts.inCall ? Sound::CallWaiting : Sound::CallIncoming;
@@ -97,6 +109,91 @@ Sound soundFor(const Facts& facts)
         return facts.connected || facts.outgoing ? Sound::CallEnded : Sound::None;
     }
     return Sound::None;
+}
+
+} // namespace
+
+bool mutedAt(qint64 mutedUntil, qint64 now)
+{
+    return mutedUntil >= mutedForever || now < mutedUntil;
+}
+
+qint64 mutedUntilFor(MuteFor choice, qint64 now)
+{
+    switch (choice) {
+    case MuteFor::Hour:
+        return now + 3600;
+    case MuteFor::EightHours:
+        return now + 28800;
+    case MuteFor::TwelveHours:
+        return now + 43200;
+    case MuteFor::Day:
+        return now + 86400;
+    case MuteFor::ThreeDays:
+        return now + 259200;
+    case MuteFor::Forever:
+        break;
+    }
+    return mutedForever;
+}
+
+qint64 mutedUntilPicked(qint64 picked, qint64 now)
+{
+    if (picked <= now) {
+        return 0;
+    }
+    return picked - now > pickedTimeLimit ? mutedForever : picked;
+}
+
+QStringList sets()
+{
+    return {QString::fromLatin1(defaultSet), QStringLiteral("clicks"), QStringLiteral("wood"),
+            QStringLiteral("paper"), QStringLiteral("bubbles")};
+}
+
+QString knownSet(const QString& id)
+{
+    return sets().contains(id) ? id : QString::fromLatin1(defaultSet);
+}
+
+bool silentChat(const QString& chatSound)
+{
+    return chatSound == QLatin1String(noSound) || chatSound == QLatin1String(vibrateOnly);
+}
+
+bool Decision::movesBurstClock() const
+{
+    return sound == Sound::MessageIn || sound == Sound::Notification;
+}
+
+Decision soundFor(const Facts& facts)
+{
+    Decision decision;
+    switch (facts.event) {
+    case Event::Arrived: {
+        const bool muted = mutedNow(facts);
+        decision.show = facts.notified && !facts.inFront && !muted;
+        decision.sound = arrivedSound(facts, muted);
+        break;
+    }
+    case Event::Sent:
+        decision.sound = sentSound(facts);
+        break;
+    case Event::CallRings:
+    case Event::CallDials:
+    case Event::CallConnected:
+    case Event::CallEnded:
+        decision.sound = callSound(facts);
+        return decision;
+    }
+    // Rule 9: the rules above say when a chat sound plays, the set which file. Rule 10: a chat's
+    // own set gives its notification only; message_in and message_out keep the global one.
+    if (decision.sound == Sound::Notification && !facts.chatSound.isEmpty()) {
+        decision.set = knownSet(facts.chatSound);
+    } else if (decision.sound != Sound::None) {
+        decision.set = knownSet(facts.soundSet);
+    }
+    return decision;
 }
 
 bool waitedInQueue(qint64 writtenAtMs, qint64 connectedAtMs, qint64 arrivedAtMs)

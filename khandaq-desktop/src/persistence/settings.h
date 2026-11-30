@@ -206,6 +206,7 @@ signals:
     void busySoundChanged(bool enabled);
     void notifySoundChanged(bool enabled);
     void inChatSoundsChanged(bool enabled);
+    void soundSetChanged(const QString& set);
     void notifyHideChanged(bool enabled);
     void groupAlwaysNotifyChanged(bool enabled);
     void translationChanged(const QString& translation);
@@ -366,6 +367,13 @@ public:
      */
     bool getInChatSounds() const;
     void setInChatSounds(bool newValue);
+    /**
+     * KHANDAQ (sounds v2, 30.11.2026): Sound set in Settings, Sounds, per device under soundSet
+     * (group General): a set id as stored, drops by default. An id this version does not know is
+     * kept and plays as drops (Air::Sounds::knownSet).
+     */
+    QString getSoundSet() const override;
+    void setSoundSet(const QString& newValue);
 
     bool getGroupAlwaysNotify() const override;
     void setGroupAlwaysNotify(bool newValue) override;
@@ -705,6 +713,7 @@ private:
     bool notifyHide;
     bool busySound;
     bool inChatSounds;
+    QString soundSet;
     bool groupAlwaysNotify;
     bool nameColors;
 

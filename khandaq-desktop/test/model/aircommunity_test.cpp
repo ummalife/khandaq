@@ -20,6 +20,7 @@
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airlocalstore.h"
 #include "src/model/air/airmessagemarks.h"
+#include "src/model/air/airsounds.h"
 
 #include <QDateTime>
 #include <QTemporaryDir>
@@ -53,6 +54,7 @@ private slots:
     void itJoinsOnlyWhenConnectedNeverJoinedNeverLeftAndNotInIt();
     void anAutoJoinKeepsTheSoundAndIsDone();
     void theMuteOfAnEarlierJoinIsLiftedOnce();
+    void aMuteForATimeIsNeverLifted();
     void theSoundOfAGroupLeftIsLeftAsItIs();
     void aGroupHereByAnyWayIsNeverJoinedByItself();
     void aJoinToxcoreRefusedLeavesNothingAndIsTriedAgain();
@@ -287,6 +289,25 @@ void TestAirCommunity::theMuteOfAnEarlierJoinIsLiftedOnce()
     QVERIFY(!Community::restoreSound(other));
     QVERIFY(other.isMuted(QString::fromLatin1(otherGroup.toHex())));
     QVERIFY(other.communitySoundRestored());
+}
+
+void TestAirCommunity::aMuteForATimeIsNeverLifted()
+{
+    // KHANDAQ (sounds v2, 30.11.2026): only the person sets one (docs/SOUNDS.md, rule 11).
+    LocalStore store;
+    QVERIFY(Community::autoJoin(store, true, false, [] { return true; }));
+    const qint64 until = now.toSecsSinceEpoch() + 86400;
+    QVERIFY(store.setMutedUntil(until, communityKey));
+    LocalStore updated = restarted(store);
+    QVERIFY(!Community::restoreSound(updated));
+    QCOMPARE(updated.mutedUntil(communityKey), until);
+    QVERIFY(updated.communitySoundRestored());
+    // The mute for good of an earlier join, stored by version 1 as the switch, is lifted.
+    LocalStore forGood;
+    QVERIFY(Community::autoJoin(forGood, true, false, [] { return true; }));
+    QVERIFY(forGood.setMutedUntil(Air::Sounds::mutedForever + 10, communityKey));
+    QVERIFY(Community::restoreSound(forGood));
+    QCOMPARE(forGood.mutedUntil(communityKey), qint64{0});
 }
 
 void TestAirCommunity::theSoundOfAGroupLeftIsLeftAsItIs()

@@ -40,7 +40,7 @@ public:
     ~AlSink();
 
     void playAudioBuffer(const int16_t* data, int samples, unsigned channels, int sampleRate) const override;
-    void playMono16Sound(const IAudioSink::Sound& sound) override;
+    void playMono16Sound(const IAudioSink::Sound& sound, const QString& set) override;
     void startLoop() override;
     void stopLoop() override;
 

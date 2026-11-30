@@ -181,9 +181,13 @@ public:
                                Air::Sounds::Kind kind = Air::Sounds::Kind::Message,
                                bool backlog = false, QString filename = QString(),
                                size_t filesize = 0);
-    /** backlog: KHANDAQ (sounds, 29.11.2026) it came with the history sync of the group. */
+    /**
+     * backlog: KHANDAQ (sounds, 29.11.2026) it came with the history sync of the group. mentioned:
+     * KHANDAQ (sounds v2, 30.11.2026) it mentions us, which breaks the group's mute but in Khandaq
+     * Community (docs/SOUNDS.md, rule 11).
+     */
     bool newGroupMessageAlert(const GroupId& groupId, const ToxPk& authorPk, const QString& message,
-                              bool notify, bool backlog = false);
+                              bool notify, bool backlog = false, bool mentioned = false);
     bool getIsWindowMinimized();
     void updateIcons();
 
@@ -421,12 +425,15 @@ private:
     void moveEvent(QMoveEvent* event) final;
 
     /**
-     * KHANDAQ (sounds, 29.11.2026): arrival says what came (kind, own, backlog, muted); the sound
-     * of it is message_in in the chat in front, else the notification sound with the
-     * notification, as Air::Sounds::soundFor decides (playChatSound).
+     * KHANDAQ (sounds, 29.11.2026): arrival says what came (kind, own, backlog, muted_until); the
+     * sound of it is message_in in the chat in front, else the notification sound with the
+     * notification, as Air::Sounds::soundFor decides (playChatSound). notify: the settings let it
+     * show. KHANDAQ (sounds v2, 30.11.2026): shows, when given, tells whether it shows (the popup
+     * or the band); a muted chat's does not, nor does the taskbar alert for it (rule 15). Returns
+     * whether it counts as unread: its chat is not the one in front.
      */
     bool newMessageAlert(QWidget* currentWindow, bool isActive, Air::Sounds::Facts arrival,
-                         bool notify = true);
+                         bool notify = true, bool* shows = nullptr);
     /**
      * KHANDAQ (0.2.64): someone reacted to a message or a file of ours
      * (SessionChatLog::EffectResult::reactedToOwn): the sound, the band or the system notification
@@ -583,13 +590,19 @@ private:
     void retranslateUi();
     void focusChatInput();
     void openDialog(GenericChatroomWidget* widget, bool newWindow);
-    void playNotificationSound(IAudioSink::Sound sound);
+    void playNotificationSound(IAudioSink::Sound sound, const QString& set);
+    /**
+     * KHANDAQ (sounds v2, 30.11.2026): the notification of a set, as Sound set and Choose sound
+     * play it when one is picked (docs/SOUNDS.md, rule 9); stopSoundPreview cuts it short.
+     */
+    void previewSoundSet(const QString& set);
+    void stopSoundPreview();
     void cleanupNotificationSound();
     /**
      * KHANDAQ (sounds, 29.11.2026): a chat sound (Event::Arrived or Event::Sent), with how things
      * stand filled in: the settings, Busy, a call that goes on and the time of the last one.
      */
-    void playChatSound(Air::Sounds::Facts facts);
+    Air::Sounds::Decision playChatSound(Air::Sounds::Facts facts);
     /** A call sound that plays once: call_connected or call_ended. */
     void playCallChime(const Air::Sounds::Facts& facts);
     /**
@@ -756,6 +769,8 @@ private:
      */
     std::unique_ptr<IAudioSink> callTone;
     IAudioSink::Sound callToneSound = IAudioSink::Sound::IncomingCall;
+    /** KHANDAQ (sounds v2, 30.11.2026): the set a person picks, heard once (previewSoundSet). */
+    std::unique_ptr<IAudioSink> soundPreview;
     /** The calls that ring now, by person: true for theirs, false for ours. */
     QMap<ToxPk, bool> ringingCalls;
     /** Since the last message_in or notification (Air::Sounds::Facts). */

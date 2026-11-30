@@ -21,6 +21,7 @@
 
 #include "src/model/air/airlocalstore.h"
 #include "src/model/air/airmodel.h"
+#include "src/model/air/airsounds.h"
 
 namespace Air {
 
@@ -115,10 +116,13 @@ bool restoreSound(LocalStore& store)
         return false;
     }
     bool unmuted = false;
-    // The key of a group's mute is its chat id, as the dossier's switch keeps it.
+    // The key of a group's mute is its chat id, as the dossier's switch keeps it. KHANDAQ (sounds
+    // v2, 30.11.2026): only a mute for good is the join's; a mute for a time only the person sets,
+    // and it stays (docs/SOUNDS.md, rule 11).
     const QString key = QString::fromLatin1(chatIdHex);
-    if (store.communityAutoJoinDone() && !store.communityLeft() && store.isMuted(key)) {
-        store.setMuted(false, key);
+    if (store.communityAutoJoinDone() && !store.communityLeft()
+        && store.mutedUntil(key) >= Sounds::mutedForever) {
+        store.setMutedUntil(0, key);
         unmuted = true;
     }
     store.setCommunitySoundRestored();

@@ -225,8 +225,29 @@ public:
     /** Invalid when this device has not seen the contact come online since it started. */
     QDateTime onlineSince(const QString& publicKey) const;
 
+    /**
+     * Muted for good: muted_until at Air::Sounds::mutedForever or over, as the switch Mute of
+     * version 1 kept it (Air::Community::restoreSound). A mute for a time is mutedUntil's.
+     */
     bool isMuted(const QString& publicKey) const;
+    /** Muted for good, or not at all (muted_until 0). */
     bool setMuted(bool muted, const QString& publicKey);
+    /**
+     * KHANDAQ (sounds v2, 30.11.2026): the chat's muted_until (docs/SOUNDS.md, rule 11), in seconds
+     * since 1970: 0 not muted, Air::Sounds::mutedForever and over for good. Kept with the contact
+     * or the group as "mute" was, under mutedUntil; "muted" is still written, true for a mute for
+     * good, for a downgrade. A stored contact of version 1 has only "muted": it reads as
+     * mutedForever, once, since the field is there from the next save on.
+     */
+    qint64 mutedUntil(const QString& publicKey) const;
+    bool setMutedUntil(qint64 until, const QString& publicKey);
+    /**
+     * KHANDAQ (sounds v2, 30.11.2026): the chat's own sound (docs/SOUNDS.md, rule 10), under
+     * "sound": "" Default, a set id, Air::Sounds::noSound or Air::Sounds::vibrateOnly. On this
+     * device only; forget takes it along.
+     */
+    QString chatSound(const QString& publicKey) const;
+    bool setChatSound(const QString& sound, const QString& publicKey);
 
     /**
      * KHANDAQ (parity 28.11.2026): what came unread in the conversation with a contact, or in a
@@ -590,7 +611,10 @@ private:
     struct Contact
     {
         QVector<qint64> hours;
-        bool muted = false;
+        /** KHANDAQ (sounds v2, 30.11.2026): mutedUntil, in seconds since 1970; 0 not muted. */
+        qint64 mutedUntil = 0;
+        /** KHANDAQ (sounds v2, 30.11.2026): chatSound; empty for Default. */
+        QString sound;
         /** Milliseconds since 1970, or -1 when not verified. */
         qint64 verifiedAt = -1;
         /** When their request came, in milliseconds since 1970, or -1 (askedAt). */

@@ -478,10 +478,10 @@ bool OpenAL::initOutput(const QString& deviceName)
 /**
  * @brief Play a 48kHz mono 16bit PCM sound
  */
-void OpenAL::playMono16Sound(AlSink& sink, const IAudioSink::Sound& sound)
+void OpenAL::playMono16Sound(AlSink& sink, const IAudioSink::Sound& sound, const QString& set)
 {
     const uint sourceId = sink.getSourceId();
-    QFile sndFile(IAudioSink::getSound(sound));
+    QFile sndFile(IAudioSink::getSound(sound, set));
     if (!sndFile.exists()) {
         qDebug() << "Trying to open non-existent sound file";
         return;

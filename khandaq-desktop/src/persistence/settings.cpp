@@ -22,6 +22,7 @@
 #include "src/core/core.h"
 #include "src/core/corefile.h"
 #include "src/model/air/airpreferences.h"
+#include "src/model/air/airsounds.h"
 #include "src/nexus.h"
 #include "src/persistence/profile.h"
 #include "src/persistence/profilelocker.h"
@@ -191,6 +192,7 @@ void Settings::loadGlobal()
         notifyHide = s.value("notifyHide", false).toBool();
         busySound = s.value("busySound", false).toBool();
         inChatSounds = s.value("inChatSounds", true).toBool();
+        soundSet = s.value("soundSet", QString::fromLatin1(Air::Sounds::defaultSet)).toString();
         autoSaveEnabled = s.value("autoSaveEnabled", Air::autoSaveDefault).toBool();
         globalAutoAcceptDir = s.value("globalAutoAcceptDir",
                                       QStandardPaths::writableLocation(QStandardPaths::DownloadLocation))
@@ -741,6 +743,7 @@ void Settings::saveGlobal()
         s.setValue("notifyHide", notifyHide);
         s.setValue("busySound", busySound);
         s.setValue("inChatSounds", inChatSounds);
+        s.setValue("soundSet", soundSet);
         s.setValue("autoSaveEnabled", autoSaveEnabled);
         s.setValue("autoAcceptMaxSize", static_cast<qlonglong>(autoAcceptMaxSize));
         s.setValue(autoDownloadAppliedKey, true);
@@ -1265,6 +1268,19 @@ void Settings::setInChatSounds(bool newValue)
 {
     if (setVal(inChatSounds, newValue)) {
         emit inChatSoundsChanged(newValue);
+    }
+}
+
+QString Settings::getSoundSet() const
+{
+    QMutexLocker locker{&bigLock};
+    return soundSet;
+}
+
+void Settings::setSoundSet(const QString& newValue)
+{
+    if (setVal(soundSet, newValue)) {
+        emit soundSetChanged(newValue);
     }
 }
 

@@ -38,6 +38,7 @@
 #include "src/widget/air/airgroupdossier.h"
 #include "src/widget/air/airgroupviews.h"
 #include "src/widget/air/airlocal.h"
+#include "src/widget/air/airmutemenu.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airsource.h"
 #include "src/widget/air/airstrings.h"
@@ -334,6 +335,12 @@ void GroupChatForm::setAir(AirLocal* local, AirSource* source)
 {
     airLocal = local;
     airSource = source;
+    if (airLocal) {
+        // KHANDAQ (sounds v2, 30.11.2026): Mute notifications from the header (rule 15), under the
+        // key the dossier's switch keeps the group's mute.
+        const ToxPk groupKey(group->getPersistentId().getByteArray());
+        AirMuteMenu::attach(*headWidget, AirMuteMenu::Chat{airLocal, groupKey});
+    }
     if (airSource) {
         connect(airSource, &AirSource::networkChanged, &refreshLater, QOverload<>::of(&QTimer::start));
         // KHANDAQ (inbox #81): a contact behind a member has a new photo, or none now.

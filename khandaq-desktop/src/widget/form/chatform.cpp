@@ -45,6 +45,7 @@
 #include "src/widget/air/airdossier.h"
 #include "src/widget/air/airlocal.h"
 #include "src/widget/air/airmediaparts.h"
+#include "src/widget/air/airmutemenu.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airsource.h"
 #include "src/widget/air/airstrings.h"
@@ -379,6 +380,8 @@ void ChatForm::setAir(AirSource* source, AirLocal* local)
         });
     }
     if (airLocal) {
+        // KHANDAQ (sounds v2, 30.11.2026): Mute notifications from the header (rule 15).
+        AirMuteMenu::attach(*headWidget, AirMuteMenu::Chat{airLocal, f->getPublicKey()});
         connect(airLocal, &AirLocal::changed, this, [this](const ToxPk& friendPk) {
             if (friendPk == f->getPublicKey()) {
                 headLater.start();

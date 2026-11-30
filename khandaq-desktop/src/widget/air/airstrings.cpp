@@ -19,6 +19,8 @@
 
 #include "airstrings.h"
 
+#include "src/model/air/airsounds.h"
+
 #include <QCoreApplication>
 
 #include <algorithm>
@@ -753,6 +755,7 @@ const Source sources[] = {
     {Text::SettingsSections, QT_TRANSLATE_NOOP3("Air", "Sections of the settings", "Settings: screen reader name of the column of sections")},
     {Text::SettingsAppearance, QT_TRANSLATE_NOOP3("Air", "Appearance", "Settings: section")},
     {Text::SettingsNotifications, QT_TRANSLATE_NOOP3("Air", "Notifications", "Settings: section")},
+    {Text::SettingsSounds, QT_TRANSLATE_NOOP3("Air", "Sounds", "Settings: section; the set of chat sounds and Sounds in chat")},
     {Text::SettingsPrivacy, QT_TRANSLATE_NOOP3("Air", "Privacy", "Settings: section")},
     {Text::SettingsCalls, QT_TRANSLATE_NOOP3("Air", "Calls", "Settings: section of the call devices")},
     {Text::SettingsTransfer, QT_TRANSLATE_NOOP3("Air", "Profile transfer", "Settings: section of exporting and importing the profile")},
@@ -798,6 +801,30 @@ const Source sources[] = {
     {Text::SettingsBusySound, QT_TRANSLATE_NOOP3("Air", "Sound while Busy", "Settings, Notifications: switch; Busy is the status")},
     {Text::SettingsInChatSounds, QT_TRANSLATE_NOOP3("Air", "Sounds in chat", "Settings, Notifications: switch; the drop when a message is sent, and when one comes into the chat that is open")},
     {Text::SettingsInChatSoundsDetail, QT_TRANSLATE_NOOP3("Air", "A sound when you send or receive a message in an open chat", "Settings, Notifications: under Sounds in chat")},
+    {Text::SettingsSoundSet, QT_TRANSLATE_NOOP3("Air", "Sound set", "Settings, Sounds: row; its value is the chosen set of chat sounds (Drops, Clicks, Wood, Paper, Bubbles), and it opens the list of them")},
+    {Text::SettingsSoundSetNote, QT_TRANSLATE_NOOP3("Air", "Tap a set to hear its notification", "Settings, Sounds: under Sound set; picking a set plays its notification sound once")},
+    {Text::SoundSetDrops, QT_TRANSLATE_NOOP3("Air", "Drops", "name of a set of chat sounds: water drops (the default)")},
+    {Text::SoundSetClicks, QT_TRANSLATE_NOOP3("Air", "Clicks", "name of a set of chat sounds: small plastic clicks")},
+    {Text::SoundSetWood, QT_TRANSLATE_NOOP3("Air", "Wood", "name of a set of chat sounds: knocks on wood")},
+    {Text::SoundSetPaper, QT_TRANSLATE_NOOP3("Air", "Paper", "name of a set of chat sounds: pages flicked")},
+    {Text::SoundSetBubbles, QT_TRANSLATE_NOOP3("Air", "Bubbles", "name of a set of chat sounds: bubbles that pop")},
+    {Text::MuteNotifications, QT_TRANSLATE_NOOP3("Air", "Mute notifications", "a chat's menu (its row in the list and the bell of its header): submenu, and the tooltip of the bell; muting a chat for a time or for good")},
+    {Text::MuteUnmute, QT_TRANSLATE_NOOP3("Air", "Unmute", "a chat's menu, Mute notifications: first item while the chat is muted; turns its notifications on again")},
+    {Text::MuteForHour, QT_TRANSLATE_NOOP3("Air", "For 1 hour", "a chat's menu, Mute notifications: mutes it for an hour")},
+    {Text::MuteForEightHours, QT_TRANSLATE_NOOP3("Air", "For 8 hours", "a chat's menu, Mute notifications: mutes it for 8 hours")},
+    {Text::MuteForTwelveHours, QT_TRANSLATE_NOOP3("Air", "For 12 hours", "a chat's menu, Mute notifications: mutes it for 12 hours")},
+    {Text::MuteForDay, QT_TRANSLATE_NOOP3("Air", "For 1 day", "a chat's menu, Mute notifications: mutes it for a day")},
+    {Text::MuteForThreeDays, QT_TRANSLATE_NOOP3("Air", "For 3 days", "a chat's menu, Mute notifications: mutes it for 3 days")},
+    {Text::MuteUntilPicked, QT_TRANSLATE_NOOP3("Air", "Until a date and time", "a chat's menu, Mute notifications: opens a picker of the date and time the mute ends")},
+    {Text::MuteForever, QT_TRANSLATE_NOOP3("Air", "Forever", "a chat's menu, Mute notifications: mutes it until it is unmuted")},
+    {Text::MutePickerTitle, QT_TRANSLATE_NOOP3("Air", "Mute until", "title of the picker of Until a date and time, over the field of the date and time")},
+    {Text::MutePickerVerb, QT_TRANSLATE_NOOP3("Air", "Mute", "button of the picker of Until a date and time: mutes the chat until the time picked")},
+    {Text::MutePickerTooEarly, QT_TRANSLATE_NOOP3("Air", "Pick a time later than now", "toast: the time picked in Until a date and time is not later than now, so nothing was muted")},
+    {Text::MuteChooseSound, QT_TRANSLATE_NOOP3("Air", "Choose sound", "a chat's menu, Mute notifications: submenu of the chat's own notification sound (Default, a set, No sound)")},
+    {Text::MuteSoundOff, QT_TRANSLATE_NOOP3("Air", "Turn off sound", "a chat's menu, Mute notifications: its notifications keep showing, without a sound")},
+    {Text::MuteSoundOn, QT_TRANSLATE_NOOP3("Air", "Turn on sound", "a chat's menu, Mute notifications: in place of Turn off sound while it is off")},
+    {Text::ChatSoundDefault, QT_TRANSLATE_NOOP3("Air", "Default (%1)", "a chat's menu, Choose sound: the sound set of the settings; %1 is its name (Drops, Clicks, Wood, Paper, Bubbles)")},
+    {Text::ChatSoundNone, QT_TRANSLATE_NOOP3("Air", "No sound", "a chat's menu, Choose sound: the chat's notifications show without a sound")},
     {Text::SettingsGroupsTitle, QT_TRANSLATE_NOOP3("Air", "Groups", "Settings, Notifications: group of the rows about group chats")},
     {Text::SettingsMentionsOnly, QT_TRANSLATE_NOOP3("Air", "Only when someone mentions you", "Settings, Notifications: when a group message notifies")},
     {Text::SettingsMentionsOnlyDetail, QT_TRANSLATE_NOOP3("Air", "Other group messages are counted without a sound or a notification.", "Settings, Notifications: under Only when someone mentions you")},
@@ -2013,6 +2040,24 @@ QString callEntryText(const Air::CallEntry& entry)
 QString groupFileLimitText(const QLocale& locale)
 {
     return text(Text::GroupFileLimit).arg(byteSizeText(Air::fileLimitShownBytes, locale));
+}
+
+QString soundSetName(const QString& id)
+{
+    const QString set = Air::Sounds::knownSet(id);
+    if (set == QLatin1String("clicks")) {
+        return text(Text::SoundSetClicks);
+    }
+    if (set == QLatin1String("wood")) {
+        return text(Text::SoundSetWood);
+    }
+    if (set == QLatin1String("paper")) {
+        return text(Text::SoundSetPaper);
+    }
+    if (set == QLatin1String("bubbles")) {
+        return text(Text::SoundSetBubbles);
+    }
+    return text(Text::SoundSetDrops);
 }
 
 } // namespace AirStrings

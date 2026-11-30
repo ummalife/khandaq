@@ -274,6 +274,15 @@ ChatFormHeader::ChatFormHeader(Settings& settings_, Style& style_, QWidget* pare
     textColumn->addWidget(title);
     textColumn->addLayout(headTextLayout);
 
+    notificationsButton = new AirIconButton(QStringLiteral("bell-off"), this);
+    notificationsButton->setObjectName(QStringLiteral("chatNotifications"));
+    notificationsButton->hide();
+    connect(notificationsButton, &AirIconButton::clicked, this, [this] {
+        const QRect button = notificationsButton->rect();
+        const QPoint start =
+            layoutDirection() == Qt::RightToLeft ? button.bottomRight() : button.bottomLeft();
+        emit notificationsMenuRequested(notificationsButton->mapToGlobal(start));
+    });
     searchButton = new AirIconButton(QStringLiteral("search"), this);
     videoButton = new AirIconButton(QStringLiteral("video"), this);
     callButton = new AirIconButton(QStringLiteral("phone"), this);
@@ -299,6 +308,7 @@ ChatFormHeader::ChatFormHeader(Settings& settings_, Style& style_, QWidget* pare
     actions->setSpacing(Space::s4);
     actions->addWidget(micButton);
     actions->addWidget(volButton);
+    actions->addWidget(notificationsButton);
     actions->addWidget(searchButton);
     actions->addWidget(videoButton);
     actions->addWidget(callButton);
@@ -474,6 +484,11 @@ void ChatFormHeader::setSearchVisible(bool visible)
     searchButton->setVisible(visible);
 }
 
+void ChatFormHeader::setNotificationsVisible(bool visible)
+{
+    notificationsButton->setVisible(visible);
+}
+
 void ChatFormHeader::retranslateUi()
 {
     setToolTipAndName(callButton, AirStrings::text(Text::ChatCall));
@@ -484,6 +499,8 @@ void ChatFormHeader::retranslateUi()
     setToolTipAndName(volButton,
                       AirStrings::text(volState == ToolButtonState::On ? Text::CallSoundUnmute
                                                                        : Text::CallSoundMute));
+    notificationsButton->setToolTip(AirStrings::text(Text::MuteNotifications));
+    notificationsButton->setAccessibleName(notificationsButton->toolTip());
     searchButton->setToolTip(AirStrings::text(Text::ChatSearch));
     searchButton->setAccessibleName(searchButton->toolTip());
     const Text openHint = groupDossier ? Text::GroupDossierHint : Text::ChatDossierHint;

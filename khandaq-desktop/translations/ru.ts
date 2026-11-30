@@ -3235,6 +3235,11 @@
         <translation>Уведомления</translation>
     </message>
     <message>
+        <source>Sounds</source>
+        <comment>Settings: section; the set of chat sounds and Sounds in chat</comment>
+        <translation>Звуки</translation>
+    </message>
+    <message>
         <source>Privacy</source>
         <comment>Settings: section</comment>
         <translation>Приватность</translation>
@@ -3458,6 +3463,126 @@
         <source>A sound when you send or receive a message in an open chat</source>
         <comment>Settings, Notifications: under Sounds in chat</comment>
         <translation>Звук при отправке и получении сообщения в открытом чате</translation>
+    </message>
+    <message>
+        <source>Sound set</source>
+        <comment>Settings, Sounds: row; its value is the chosen set of chat sounds (Drops, Clicks, Wood, Paper, Bubbles), and it opens the list of them</comment>
+        <translation>Набор звуков</translation>
+    </message>
+    <message>
+        <source>Tap a set to hear its notification</source>
+        <comment>Settings, Sounds: under Sound set; picking a set plays its notification sound once</comment>
+        <translation>Нажмите на набор, чтобы услышать его уведомление</translation>
+    </message>
+    <message>
+        <source>Drops</source>
+        <comment>name of a set of chat sounds: water drops (the default)</comment>
+        <translation>Капли</translation>
+    </message>
+    <message>
+        <source>Clicks</source>
+        <comment>name of a set of chat sounds: small plastic clicks</comment>
+        <translation>Щелчки</translation>
+    </message>
+    <message>
+        <source>Wood</source>
+        <comment>name of a set of chat sounds: knocks on wood</comment>
+        <translation>Дерево</translation>
+    </message>
+    <message>
+        <source>Paper</source>
+        <comment>name of a set of chat sounds: pages flicked</comment>
+        <translation>Бумага</translation>
+    </message>
+    <message>
+        <source>Bubbles</source>
+        <comment>name of a set of chat sounds: bubbles that pop</comment>
+        <translation>Пузырьки</translation>
+    </message>
+    <message>
+        <source>Mute notifications</source>
+        <comment>a chat&apos;s menu (its row in the list and the bell of its header): submenu, and the tooltip of the bell; muting a chat for a time or for good</comment>
+        <translation>Выключить уведомления</translation>
+    </message>
+    <message>
+        <source>Unmute</source>
+        <comment>a chat&apos;s menu, Mute notifications: first item while the chat is muted; turns its notifications on again</comment>
+        <translation>Включить уведомления</translation>
+    </message>
+    <message>
+        <source>For 1 hour</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it for an hour</comment>
+        <translation>На 1 час</translation>
+    </message>
+    <message>
+        <source>For 8 hours</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it for 8 hours</comment>
+        <translation>На 8 часов</translation>
+    </message>
+    <message>
+        <source>For 12 hours</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it for 12 hours</comment>
+        <translation>На 12 часов</translation>
+    </message>
+    <message>
+        <source>For 1 day</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it for a day</comment>
+        <translation>На 1 день</translation>
+    </message>
+    <message>
+        <source>For 3 days</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it for 3 days</comment>
+        <translation>На 3 дня</translation>
+    </message>
+    <message>
+        <source>Until a date and time</source>
+        <comment>a chat&apos;s menu, Mute notifications: opens a picker of the date and time the mute ends</comment>
+        <translation>До даты и времени</translation>
+    </message>
+    <message>
+        <source>Forever</source>
+        <comment>a chat&apos;s menu, Mute notifications: mutes it until it is unmuted</comment>
+        <translation>Навсегда</translation>
+    </message>
+    <message>
+        <source>Mute until</source>
+        <comment>title of the picker of Until a date and time, over the field of the date and time</comment>
+        <translation>Выключить до</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <comment>button of the picker of Until a date and time: mutes the chat until the time picked</comment>
+        <translation>Выключить</translation>
+    </message>
+    <message>
+        <source>Pick a time later than now</source>
+        <comment>toast: the time picked in Until a date and time is not later than now, so nothing was muted</comment>
+        <translation>Выберите время позже текущего</translation>
+    </message>
+    <message>
+        <source>Choose sound</source>
+        <comment>a chat&apos;s menu, Mute notifications: submenu of the chat&apos;s own notification sound (Default, a set, No sound)</comment>
+        <translation>Выбрать звук</translation>
+    </message>
+    <message>
+        <source>Turn off sound</source>
+        <comment>a chat&apos;s menu, Mute notifications: its notifications keep showing, without a sound</comment>
+        <translation>Выключить звук</translation>
+    </message>
+    <message>
+        <source>Turn on sound</source>
+        <comment>a chat&apos;s menu, Mute notifications: in place of Turn off sound while it is off</comment>
+        <translation>Включить звук</translation>
+    </message>
+    <message>
+        <source>Default (%1)</source>
+        <comment>a chat&apos;s menu, Choose sound: the sound set of the settings; %1 is its name (Drops, Clicks, Wood, Paper, Bubbles)</comment>
+        <translation>По умолчанию (%1)</translation>
+    </message>
+    <message>
+        <source>No sound</source>
+        <comment>a chat&apos;s menu, Choose sound: the chat&apos;s notifications show without a sound</comment>
+        <translation>Без звука</translation>
     </message>
     <message>
         <source>Groups</source>

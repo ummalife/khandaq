@@ -8,5 +8,17 @@
         <file>khandaq_call_outgoing.s16le.pcm</file>
         <file>khandaq_call_connected.s16le.pcm</file>
         <file>khandaq_call_ended.s16le.pcm</file>
+        <file>khandaq_clicks_message_in.s16le.pcm</file>
+        <file>khandaq_clicks_message_out.s16le.pcm</file>
+        <file>khandaq_clicks_notification.s16le.pcm</file>
+        <file>khandaq_wood_message_in.s16le.pcm</file>
+        <file>khandaq_wood_message_out.s16le.pcm</file>
+        <file>khandaq_wood_notification.s16le.pcm</file>
+        <file>khandaq_paper_message_in.s16le.pcm</file>
+        <file>khandaq_paper_message_out.s16le.pcm</file>
+        <file>khandaq_paper_notification.s16le.pcm</file>
+        <file>khandaq_bubbles_message_in.s16le.pcm</file>
+        <file>khandaq_bubbles_message_out.s16le.pcm</file>
+        <file>khandaq_bubbles_notification.s16le.pcm</file>
     </qresource>
 </RCC>

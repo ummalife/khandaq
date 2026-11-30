@@ -23,6 +23,7 @@
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airgroupcontact.h"
 #include "src/model/air/airmodel.h"
+#include "src/model/air/airsounds.h"
 #include "src/model/friend.h"
 #include "src/model/status.h"
 #include "src/persistence/settings.h"
@@ -113,12 +114,36 @@ QDateTime AirLocal::onlineSince(const ToxPk& publicKey) const
 
 bool AirLocal::isMuted(const ToxPk& publicKey) const
 {
-    return store.isMuted(publicKey.toString());
+    return Air::Sounds::mutedAt(mutedUntil(publicKey), QDateTime::currentSecsSinceEpoch());
 }
 
 void AirLocal::setMuted(const ToxPk& publicKey, bool muted)
 {
     if (store.setMuted(muted, publicKey.toString())) {
+        noteChange(publicKey);
+    }
+}
+
+qint64 AirLocal::mutedUntil(const ToxPk& publicKey) const
+{
+    return store.mutedUntil(publicKey.toString());
+}
+
+void AirLocal::setMutedUntil(const ToxPk& publicKey, qint64 until)
+{
+    if (store.setMutedUntil(until, publicKey.toString())) {
+        noteChange(publicKey);
+    }
+}
+
+QString AirLocal::chatSound(const ToxPk& publicKey) const
+{
+    return store.chatSound(publicKey.toString());
+}
+
+void AirLocal::setChatSound(const ToxPk& publicKey, const QString& sound)
+{
+    if (store.setChatSound(sound, publicKey.toString())) {
         noteChange(publicKey);
     }
 }

@@ -21,6 +21,7 @@
 
 #include "src/core/core.h"
 #include "src/model/air/airpreferences.h"
+#include "src/model/air/airsounds.h"
 #include "src/model/profile/iprofileinfo.h"
 #if UPDATE_CHECK_ENABLED
 #include "src/net/updatecheck.h"
@@ -138,8 +139,8 @@ QString interfaceSizeName(int percent)
 }
 
 /** The names of the sections, in the order of AirSettingsPage::Section. */
-const char* const sectionNames[] = {"appearance", "notifications", "privacy", "calls",
-                                    "transfer",   "network",       "window",  "about"};
+const char* const sectionNames[] = {"appearance", "notifications", "sounds", "privacy", "calls",
+                                    "transfer",   "network",       "window", "about"};
 constexpr int sectionCount = static_cast<int>(sizeof(sectionNames) / sizeof(sectionNames[0]));
 
 /** The file the app writes its log to, as the old Advanced tab read it. */
@@ -991,6 +992,7 @@ AirSettingsPage::AirSettingsPage(Settings& settings_, Profile& profile_, IProfil
 
     buildAppearance();
     buildNotifications();
+    buildSounds();
     buildPrivacy();
     buildCalls(callsForm);
     buildTransfer();
@@ -1533,13 +1535,6 @@ void AirSettingsPage::buildNotifications()
         sound, words(Text::SettingsBusySound), nullptr, [this] { return settings.getBusySound(); },
         [this](bool on) { settings.setBusySound(on); },
         [this] { return settings.getNotify() && settings.getNotifySound(); });
-    // KHANDAQ (sounds, 29.11.2026): message_in and message_out (docs/SOUNDS.md), under Sound as
-    // every chat sound is.
-    switchRow(
-        sound, words(Text::SettingsInChatSounds), words(Text::SettingsInChatSoundsDetail),
-        [this] { return settings.getInChatSounds(); },
-        [this](bool on) { settings.setInChatSounds(on); },
-        [this] { return settings.getNotify() && settings.getNotifySound(); });
 
     QVBoxLayout* const groups =
         group(page, words(Text::SettingsGroupsTitle), QStringLiteral("groups"));
@@ -1549,6 +1544,55 @@ void AirSettingsPage::buildNotifications()
         [this] { return !settings.getGroupAlwaysNotify(); },
         [this](bool on) { settings.setGroupAlwaysNotify(!on); }, notifyOn);
     page.column->addStretch(1);
+}
+
+// ---- Sounds ----
+
+void AirSettingsPage::buildSounds()
+{
+    // KHANDAQ (sounds v2, 30.11.2026): the set of the chat sounds, then Sounds in chat, which moved
+    // here from Notifications with its stored key (docs/SOUNDS.md, rule 9).
+    Page& page = addPage(Section::Sounds, Text::SettingsSounds);
+    QVBoxLayout* const sets = group(page, nullptr, QStringLiteral("soundSet"));
+    menuRow(
+        sets, words(Text::SettingsSoundSet),
+        [this] { return AirStrings::soundSetName(settings.getSoundSet()); },
+        [this](QWidget* anchor) { openSoundSetMenu(anchor); }, words(Text::SettingsSoundSetNote));
+    // KHANDAQ (sounds, 29.11.2026): message_in and message_out (docs/SOUNDS.md), under Sound as
+    // every chat sound is.
+    switchRow(
+        sets, words(Text::SettingsInChatSounds), words(Text::SettingsInChatSoundsDetail),
+        [this] { return settings.getInChatSounds(); },
+        [this](bool on) { settings.setInChatSounds(on); },
+        [this] { return settings.getNotify() && settings.getNotifySound(); });
+    page.column->addStretch(1);
+}
+
+void AirSettingsPage::openSoundSetMenu(QWidget* anchor)
+{
+    QMenu menu(anchor);
+    QActionGroup* const choices = choiceGroup(menu);
+    const QString current = Air::Sounds::knownSet(settings.getSoundSet());
+    for (const QString& set : Air::Sounds::sets()) {
+        QAction* const action = choices->addAction(AirStrings::soundSetName(set));
+        action->setCheckable(true);
+        action->setChecked(set == current);
+        action->setData(set);
+    }
+    menu.addActions(choices->actions());
+    const QPointer<AirSettingsPage> self(this);
+    QAction* const chosen = menu.exec(menuPoint(anchor));
+    if (!self || !chosen) {
+        return;
+    }
+    // The chosen set again plays again; a new one is kept at once, for the next start too.
+    const QString set = chosen->data().toString();
+    if (set != settings.getSoundSet()) {
+        settings.setSoundSet(set);
+        settings.saveGlobal();
+        refresh();
+    }
+    emit soundPreviewRequested(set);
 }
 
 // ---- Privacy ----
@@ -2409,6 +2453,9 @@ bool AirSettingsPage::isShown() const
 void AirSettingsPage::showSection(Section section)
 {
     const QWidget* const before = stack->currentWidget();
+    if (section != currentSection()) {
+        emit soundPreviewStopped();
+    }
     int from = -1;
     int to = -1;
     for (size_t at = 0; at < pages.size(); ++at) {
@@ -2630,6 +2677,13 @@ void AirSettingsPage::showEvent(QShowEvent* event)
     // What changed elsewhere (the tray menu, a group dossier) shows when the page does.
     refresh();
     QWidget::showEvent(event);
+}
+
+void AirSettingsPage::hideEvent(QHideEvent* event)
+{
+    // KHANDAQ (sounds v2, 30.11.2026): leaving the screen stops a preview of a set (rule 9).
+    emit soundPreviewStopped();
+    QWidget::hideEvent(event);
 }
 
 bool AirSettingsPage::eventFilter(QObject* watched, QEvent* event)

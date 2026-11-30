@@ -717,6 +717,8 @@ enum class Text
     SettingsSections,
     SettingsAppearance,
     SettingsNotifications,
+    // KHANDAQ (sounds v2, 30.11.2026): the section Sounds and the sets (docs/SOUNDS.md, rule 16).
+    SettingsSounds,
     SettingsPrivacy,
     SettingsCalls,
     SettingsTransfer,
@@ -762,6 +764,32 @@ enum class Text
     SettingsBusySound,
     SettingsInChatSounds,
     SettingsInChatSoundsDetail,
+    SettingsSoundSet,
+    SettingsSoundSetNote,
+    SoundSetDrops,
+    SoundSetClicks,
+    SoundSetWood,
+    SoundSetPaper,
+    SoundSetBubbles,
+    // KHANDAQ (sounds v2, 30.11.2026): a chat's Mute notifications (docs/SOUNDS.md, rules 11, 16).
+    MuteNotifications,
+    MuteUnmute,
+    MuteForHour,
+    MuteForEightHours,
+    MuteForTwelveHours,
+    MuteForDay,
+    MuteForThreeDays,
+    MuteUntilPicked,
+    MuteForever,
+    MutePickerTitle,
+    MutePickerVerb,
+    MutePickerTooEarly,
+    // KHANDAQ (sounds v2, 30.11.2026): a chat's own sound (docs/SOUNDS.md, rules 10 and 16).
+    MuteChooseSound,
+    MuteSoundOff,
+    MuteSoundOn,
+    ChatSoundDefault,
+    ChatSoundNone,
     SettingsGroupsTitle,
     SettingsMentionsOnly,
     SettingsMentionsOnlyDetail,
@@ -1183,5 +1211,10 @@ QString fileNoteText(const Air::FileEntryState& state, const QString& person, co
 QString callEntryText(const Air::CallEntry& entry);
 /** "A group takes files up to 200 MB": the limit of a group file, said before one is chosen. */
 QString groupFileLimitText(const QLocale& locale);
+
+// ---- sounds (docs/SOUNDS.md, version 2) ----
+
+/** The name of a set of chat sounds: "Drops" for drops and for an id this version does not know. */
+QString soundSetName(const QString& id);
 
 } // namespace AirStrings

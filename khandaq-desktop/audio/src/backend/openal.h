@@ -97,7 +97,7 @@ public:
 
     void startLoop(uint sourceId);
     void stopLoop(uint sourceId);
-    void playMono16Sound(AlSink& sink, const IAudioSink::Sound& sound);
+    void playMono16Sound(AlSink& sink, const IAudioSink::Sound& sound, const QString& set);
     void stopActive();
 
     void playAudioBuffer(uint sourceId, const int16_t* data, int samples, unsigned channels,

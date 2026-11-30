@@ -125,6 +125,7 @@
 #include "src/widget/air/airlistview.h"
 #include "src/widget/air/airlocal.h"
 #include "src/widget/air/airmediaparts.h"
+#include "src/widget/air/airmutemenu.h"
 #include "src/widget/air/airnetworkband.h"
 #include "src/widget/air/airnewcontact.h"
 #include "src/widget/air/airnewgroup.h"
@@ -387,6 +388,11 @@ void Widget::init()
     // Voice notes play through the output of calls, and are recorded from their microphone.
     AirVoicePlayer::instance().setAudio(&audio);
     AirVoiceRecorder::instance().setAudio(&audio);
+    // KHANDAQ (sounds v2, 30.11.2026): Choose sound in a chat's menus names the set of the settings
+    // and plays what is picked (docs/SOUNDS.md, rule 10).
+    AirMuteMenu::setSounds({[this] { return settings.getSoundSet(); },
+                            [this](const QString& set) { previewSoundSet(set); },
+                            [this] { stopSoundPreview(); }});
 
 #ifndef Q_OS_MAC
     // macOS Dock uses CFBundle icns; setWindowIcon() with tray SVGs causes a white frame.
@@ -904,6 +910,7 @@ Widget::~Widget()
     // The output belongs to the session: a note that plays stops with it, one recorded goes.
     AirVoicePlayer::instance().setAudio(nullptr);
     AirVoiceRecorder::instance().setAudio(nullptr);
+    AirMuteMenu::setSounds({});
     ipc.unregisterEventHandler(activateHandlerKey);
     // No window, no New contact: while logged out a link stays with the instance it was given to.
     ipc.unregisterEventHandler(uriHandlerKey);
@@ -1443,6 +1450,8 @@ AirSettingsPage& Widget::settingsScreen()
         connect(settingsPage, &AirSettingsPage::trayIconChanged, this, &Widget::updateIcons);
         connect(settingsPage, &AirSettingsPage::restartRequested, this,
                 &Widget::restartApplication);
+        connect(settingsPage, &AirSettingsPage::soundPreviewRequested, this, &Widget::previewSoundSet);
+        connect(settingsPage, &AirSettingsPage::soundPreviewStopped, this, &Widget::stopSoundPreview);
 #if UPDATE_CHECK_ENABLED
         connect(settingsPage, &AirSettingsPage::updateCheckRequested, this, [this] {
             if (updateBand) {
@@ -1546,11 +1555,12 @@ void Widget::setStatusMessage(const QString& statusMessage)
 /**
  * @brief Plays a sound once via the audioNotification AudioSink
  * @param sound Sound to play
+ * @param set KHANDAQ (sounds v2, 30.11.2026): the set of a chat sound (IAudioSink::getSound)
  *
  * KHANDAQ (sounds, 29.11.2026): the tones that loop while a call rings have a sink of their own
  * (refreshCallTone).
  */
-void Widget::playNotificationSound(IAudioSink::Sound sound)
+void Widget::playNotificationSound(IAudioSink::Sound sound, const QString& set)
 {
     if (!settings.getAudioOutDevEnabled()) {
         // don't try to play sounds if audio is disabled
@@ -1567,7 +1577,7 @@ void Widget::playNotificationSound(IAudioSink::Sound sound)
 
     audioNotification->connectTo_finishedPlaying(this, [this](){ cleanupNotificationSound(); });
 
-    audioNotification->playMono16Sound(sound);
+    audioNotification->playMono16Sound(sound, set);
 }
 
 void Widget::cleanupNotificationSound()
@@ -1575,8 +1585,9 @@ void Widget::cleanupNotificationSound()
     audioNotification.reset();
 }
 
-void Widget::playChatSound(Air::Sounds::Facts facts)
+Air::Sounds::Decision Widget::playChatSound(Air::Sounds::Facts facts)
 {
+    facts.now = QDateTime::currentSecsSinceEpoch();
     facts.inCall = callGoesOn();
     facts.busy = core->getStatus() == Status::Status::Busy;
     facts.notifyOn = settings.getNotify();
@@ -1584,23 +1595,46 @@ void Widget::playChatSound(Air::Sounds::Facts facts)
     facts.busySound = settings.getBusySound();
     facts.inChatSounds = settings.getInChatSounds();
     facts.sinceChatSoundMs = lastChatSound.isValid() ? lastChatSound.elapsed() : -1;
-    const Air::Sounds::Sound sound = Air::Sounds::soundFor(facts);
-    if (sound == Air::Sounds::Sound::None) {
-        return;
+    facts.soundSet = settings.getSoundSet();
+    const Air::Sounds::Decision decision = Air::Sounds::soundFor(facts);
+    if (decision.sound == Air::Sounds::Sound::None) {
+        return decision;
     }
     // The bursts are counted from what played (docs/SOUNDS.md, rule 4), and a send is none.
-    if (sound != Air::Sounds::Sound::MessageOut) {
+    if (decision.movesBurstClock()) {
         lastChatSound.start();
     }
-    playNotificationSound(sinkSound(sound));
+    playNotificationSound(sinkSound(decision.sound), decision.set);
+    return decision;
 }
 
 void Widget::playCallChime(const Air::Sounds::Facts& facts)
 {
-    const Air::Sounds::Sound sound = Air::Sounds::soundFor(facts);
-    if (sound != Air::Sounds::Sound::None) {
-        playNotificationSound(sinkSound(sound));
+    const Air::Sounds::Decision decision = Air::Sounds::soundFor(facts);
+    if (decision.sound != Air::Sounds::Sound::None) {
+        playNotificationSound(sinkSound(decision.sound), decision.set);
     }
+}
+
+void Widget::previewSoundSet(const QString& set)
+{
+    // KHANDAQ (sounds v2, 30.11.2026): the person asked for it, so it plays whatever Sound and
+    // Sounds in chat say, on a sink of its own that leaving the screen stops (rule 9).
+    soundPreview.reset();
+    if (!settings.getAudioOutDevEnabled()) {
+        return;
+    }
+    soundPreview = audio.makeSink();
+    if (soundPreview == nullptr) {
+        qDebug() << "Failed to allocate AudioSink";
+        return;
+    }
+    soundPreview->playMono16Sound(IAudioSink::Sound::NewMessage, Air::Sounds::knownSet(set));
+}
+
+void Widget::stopSoundPreview()
+{
+    soundPreview.reset();
 }
 
 bool Widget::callGoesOn() const
@@ -1656,7 +1690,7 @@ void Widget::refreshCallTone()
     Air::Sounds::Facts facts;
     facts.event = theirs ? Air::Sounds::Event::CallRings : Air::Sounds::Event::CallDials;
     facts.inCall = callConnectedBesides(ringing);
-    const IAudioSink::Sound tone = sinkSound(Air::Sounds::soundFor(facts));
+    const IAudioSink::Sound tone = sinkSound(Air::Sounds::soundFor(facts).sound);
     if (callTone != nullptr && callToneSound == tone) {
         return;
     }
@@ -1670,7 +1704,7 @@ void Widget::refreshCallTone()
         return;
     }
     callToneSound = tone;
-    callTone->playMono16Sound(tone);
+    callTone->playMono16Sound(tone, QString());
     callTone->startLoop();
 }
 
@@ -2478,18 +2512,20 @@ bool Widget::newFriendMessageAlert(const ToxPk& friendId, const QString& text,
         }
     }
 
-    // "Mute" in the dossier: the message still counts as unread, without a sound or an alert.
-    const bool muted = airLocal && airLocal->isMuted(friendId);
+    // Muted, for good or for a time (docs/SOUNDS.md, rule 11): the message still counts as
+    // unread, without a sound, a notification or an alert.
     Air::Sounds::Facts arrival = arrivalOf(kind);
     arrival.backlog = backlog;
-    arrival.muted = muted;
-    if (newMessageAlert(currentWindow, hasActive, arrival, !muted)) {
+    arrival.mutedUntil = airLocal ? airLocal->mutedUntil(friendId) : 0;
+    arrival.chatSound = airLocal ? airLocal->chatSound(friendId) : QString();
+    bool shows = false;
+    if (newMessageAlert(currentWindow, hasActive, arrival, true, &shows)) {
         FriendWidget* widget = friendWidgets[friendId];
         f->setEventFlag(true);
         airSource->noteUnread(AirSource::friendEntryId(friendId));
         widget->updateStatusLight();
         ui->friendList->trackWidget(settings, style, widget);
-        if (!muted) {
+        if (shows) {
             // With the app in front the band says it in the window; behind, the system does.
             if (QWidget* const front = bandWindow(this, settings.getNotify())) {
                 showFriendBand(front, *f, text, filename);
@@ -2517,7 +2553,7 @@ bool Widget::newFriendMessageAlert(const ToxPk& friendId, const QString& text,
 }
 
 bool Widget::newGroupMessageAlert(const GroupId& groupId, const ToxPk& authorPk,
-                                  const QString& message, bool notify, bool backlog)
+                                  const QString& message, bool notify, bool backlog, bool mentioned)
 {
     bool hasActive;
     QWidget* currentWindow;
@@ -2533,18 +2569,24 @@ bool Widget::newGroupMessageAlert(const GroupId& groupId, const ToxPk& authorPk,
         hasActive = widget == activeChatroomWidget;
     }
 
-    // "Mute" in the group dossier, or on the author's row there: the message still counts as
-    // unread, without a sound, an alert or a notification.
-    const bool muted =
-        airLocal && (airLocal->isMuted(ToxPk(groupId.getByteArray())) || airLocal->isMuted(authorPk));
     // KHANDAQ (sounds, 29.11.2026): ours, under the key of the profile or of the group, makes no
     // sound, nor does what the history sync brought.
     Air::Sounds::Facts arrival = arrivalOf(Air::Sounds::Kind::Message);
     arrival.own = authorPk == core->getSelfPublicKey()
                   || authorPk == core->getGroupSelfPublicKey(static_cast<int>(g->getId()));
     arrival.backlog = backlog;
-    arrival.muted = muted;
-    if (!newMessageAlert(currentWindow, hasActive, arrival, notify && !muted)) {
+    // Muted in the group dossier or its menus, or on the author's row there, for good or for a
+    // time: the message still counts as unread, without a sound, an alert or a notification,
+    // unless it mentions us outside Khandaq Community (docs/SOUNDS.md, rule 11).
+    if (airLocal) {
+        arrival.mutedUntil = std::max(airLocal->mutedUntil(ToxPk(groupId.getByteArray())),
+                                      airLocal->mutedUntil(authorPk));
+        arrival.chatSound = airLocal->chatSound(ToxPk(groupId.getByteArray()));
+    }
+    arrival.mentioned = mentioned;
+    arrival.community = Air::Community::isCommunity(groupId.getByteArray());
+    bool shows = false;
+    if (!newMessageAlert(currentWindow, hasActive, arrival, notify, &shows)) {
         return false;
     }
 
@@ -2553,7 +2595,7 @@ bool Widget::newGroupMessageAlert(const GroupId& groupId, const ToxPk& authorPk,
     widget->updateStatusLight();
     // A message that only counts (no mention while Only when someone mentions you is on) makes no
     // notification either, as it makes no sound.
-    if (notify && !muted) {
+    if (shows) {
         if (QWidget* const front = bandWindow(this, settings.getNotify())) {
             showGroupBand(front, *g, authorPk, message);
         } else {
@@ -2738,7 +2780,7 @@ QString Widget::fromDialogType(DialogType type)
 }
 
 bool Widget::newMessageAlert(QWidget* currentWindow, bool isActive, Air::Sounds::Facts arrival,
-                             bool notify)
+                             bool notify, bool* shows)
 {
     bool inactiveWindow = isMinimized() || !currentWindow->isActiveWindow();
 
@@ -2746,13 +2788,18 @@ bool Widget::newMessageAlert(QWidget* currentWindow, bool isActive, Air::Sounds:
     // the notification anywhere else, or nothing (docs/SOUNDS.md, rules 1 and 3).
     arrival.inFront = !inactiveWindow && isActive;
     arrival.notified = notify;
-    playChatSound(arrival);
+    const Air::Sounds::Decision decision = playChatSound(arrival);
+    if (shows != nullptr) {
+        *shows = decision.show;
+    }
 
     if (arrival.inFront) {
         return false;
     }
 
-    if (notify) {
+    // KHANDAQ (sounds v2, 30.11.2026): a muted chat asks for no attention: the window does not
+    // come up, the taskbar does not flash and the tray does not mark it (rule 15).
+    if (decision.show) {
         if (settings.getShowWindow()) {
             currentWindow->show();
         }
@@ -3569,7 +3616,9 @@ void Widget::onGroupPrivateMessageReceived(int groupnumber, const ToxPk& peerPk,
         // in front; nothing notifies of it.
         const QWidget* const front = form->window();
         Air::Sounds::Facts arrival = arrivalOf(Air::Sounds::Kind::Message);
-        arrival.muted = muted;
+        arrival.mutedUntil = std::max(airLocal->mutedUntil(ToxPk(groupId.getByteArray())),
+                                      airLocal->mutedUntil(peerPk));
+        arrival.chatSound = airLocal->chatSound(ToxPk(groupId.getByteArray()));
         arrival.inFront = !front->isMinimized() && front->isActiveWindow();
         arrival.notified = false;
         playChatSound(arrival);
@@ -4775,7 +4824,7 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId)
             newGroupMessageAlert(groupId, author, AirStrings::messageWords(message.content),
                                  Air::groupEntryNotifies(synced, isTargeted,
                                                          settings.getGroupAlwaysNotify()),
-                                 synced);
+                                 synced, isTargeted);
         // The row carries an @ until the group is opened (GroupChatroom::resetEventFlags).
         if (alerted && isTargeted) {
             if (Group* group = groupList->findGroup(groupId)) {
@@ -6135,15 +6184,25 @@ void Widget::showAirEntryMenu(const QString& entryId, const QPoint& globalPos)
         settings.setFavoriteChat(entryId, !favorite);
         settings.savePersonal();
     });
+    // KHANDAQ (sounds v2, 30.11.2026): Mute notifications, a submenu after the favourite
+    // (docs/SOUNDS.md, rules 11 and 15).
+    QMenu muteMenu(AirStrings::text(Text::MuteNotifications));
+    const auto withMute = [this, &favoriteAction, &muteMenu](const ToxPk& key) {
+        AirMuteMenu::fill(muteMenu, AirMuteMenu::Chat{airLocal, key}, this);
+        return muteMenu.isEmpty() ? QList<QAction*>{&favoriteAction}
+                                  : QList<QAction*>{&favoriteAction, muteMenu.menuAction()};
+    };
     // The chat's own menu, as on the old list, with the favourite first.
     if (auto* friendWidget = qobject_cast<FriendWidget*>(widget)) {
-        friendWidget->showContextMenu(globalPos, {&favoriteAction});
+        const ToxPk friendPk = friendWidget->getFriend()->getPublicKey();
+        friendWidget->showContextMenu(globalPos, withMute(friendPk));
     } else if (auto* groupWidget = qobject_cast<GroupWidget*>(widget)) {
         // A group by invitation only shares no key, as its dossier shows none.
         const int groupNumber = static_cast<int>(groupWidget->getGroup()->getId());
         const bool sharesKey =
             core->getGroupPrivacyState(groupNumber) != TOX_GROUP_PRIVACY_STATE_PRIVATE;
-        groupWidget->showContextMenu(globalPos, {&favoriteAction}, sharesKey);
+        const GroupId& groupId = groupWidget->getGroup()->getPersistentId();
+        groupWidget->showContextMenu(globalPos, withMute(ToxPk(groupId.getByteArray())), sharesKey);
     }
 }
 
@@ -6333,7 +6392,8 @@ void Widget::runShotScript(const QString& path)
                 settings.setCompactLayout(rest == QStringLiteral("on"));
             } else if (command == QStringLiteral("settings")) {
                 // settings [section]: the settings page, at a section named as its object names
-                // say it (appearance, notifications, privacy, transfer, network, window, about).
+                // say it (appearance, notifications, sounds, privacy, transfer, network, window,
+                // about).
                 onShowSettings();
                 AirSettingsPage::Section section = AirSettingsPage::Section::Appearance;
                 if (!rest.isEmpty() && !AirSettingsPage::sectionNamed(rest, &section)) {

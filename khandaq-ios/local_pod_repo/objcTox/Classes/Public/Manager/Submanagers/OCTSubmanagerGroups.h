@@ -330,6 +330,8 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
  * name someone else by the time it is used. The member's number now is found by the key and checked against it on
  * the tox queue, in the same block as the send, and nothing leaves when the key is not in the group: the failure
  * carries OCTToxErrorGroupSendPrivateMessagePeerNotFound. The row kept of the message names the key asked for.
+ * KHANDAQ (30.11.2026): a text longer than kOCTToxGroupMaxPrivateMessageLength bytes is refused before anything else,
+ * with OCTToxErrorGroupSendPrivateMessageTooLong.
  */
 - (void)sendPrivateMessage:(NSString *)text
            toPeerPublicKey:(NSString *)peerPublicKeyHex

@@ -30,6 +30,7 @@ const OCTToxGroupNumber kOCTToxGroupNumberFailure = UINT32_MAX;
 const NSUInteger kOCTToxGroupChatIdLength = TOX_GROUP_CHAT_ID_SIZE;
 const NSUInteger kOCTToxGroupChatIdHexLength = 2 * TOX_GROUP_CHAT_ID_SIZE;
 const NSUInteger kOCTToxGroupMaxMessageLength = TOX_GROUP_MAX_MESSAGE_LENGTH;
+const NSUInteger kOCTToxGroupMaxPrivateMessageLength = TOX_GROUP_MAX_MESSAGE_LENGTH - 1;
 const NSUInteger kOCTToxGroupMaxGroupNameLength = TOX_GROUP_MAX_GROUP_NAME_LENGTH;
 const NSUInteger kOCTToxGroupMaxPartLength = TOX_GROUP_MAX_PART_LENGTH;
 // KHANDAQ (#iOS group member limit): default public-group cap raised 100 -> 1000 (tester: "лимит

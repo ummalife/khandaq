@@ -57,6 +57,8 @@ typedef struct ACSession {
     uint8_t ld_channel_count; /* Last decoder channel count */
     uint64_t ldrts; /* Last decoder reconfiguration time stamp */
     void *j_buf;
+    /* KHANDAQ (calls, 30.11): decoded PCM, room for the longest frame (120 ms of 48 kHz stereo); see ac_new. */
+    int16_t *decode_buffer;
 
     pthread_mutex_t queue_mutex[1];
 

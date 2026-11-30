@@ -12,24 +12,36 @@ import XCTest
  had been away saw a reply quoting a message that never reached them. The row is now kept as a file record is, and it
  names nobody until the author's own signed copy proves it. What the gate held back for it stays held back: it gets no
  receipt, a private message served as history stays private, and the budget of the sync takes it as any other row. A
- forward of it names nobody, as the conversation does.
+ forward of it names nobody, as the conversation does. The author's live copy of the text proves the row as well (inbox
+ #72): toxcore names the peer a live text came from.
  */
 final class GroupRelayedHistoryTests: XCTestCase {
     // Keys, 64 hex digits each (named so that gitleaks does not take them for secrets).
     private let authorKey = String(repeating: "A07A", count: 16)
     private let authorSigningKey = String(repeating: "5161", count: 16)
+    /// Another member's key.
+    private let memberKey = String(repeating: "B0B0", count: 16)
+    /// A key this profile had in the group before the one it has now (inbox #74).
+    private let formerOwnKey = String(repeating: "01DE", count: 16)
     /// The member that serves the history (any peer but us: our own peer id is 0).
     private let relayPeer: UInt32 = 7
     /// The author's own peer, when a test has them in the group.
     private let authorPeer: UInt32 = 9
+    /// The peer of `memberKey`, when a test has them in the group.
+    private let memberPeer: UInt32 = 11
+    /// The peer toxcore lists with `formerOwnKey`, when a test has it in the group.
+    private let ghostPeer: UInt32 = 3
     /// A text that forwards the words of another: the header the clients send, then the words.
     private let forwardedText = "\u{21AA} Forwarded from Someone\nSalam"
     /// Posted once a verdict is stored (OCTNgcSignedHistory.h): the chat draws its rows again.
     private let verdictStored = Notification.Name("kOCTNgcSignedHistoryVerdictStoredNotification")
 
     private var bed: GroupTestBed?
+    /// What the bed's submanager asks for its Tox once a test lists members (listAuthor): its data source is weak.
+    private var membersSource: NSObject?
 
     override func tearDown() {
+        membersSource = nil
         bed?.remove()
         bed = nil
         super.tearDown()
@@ -389,6 +401,236 @@ final class GroupRelayedHistoryTests: XCTestCase {
         XCTAssertEqual(shownText(of: row, in: bed), forwardHeader(naming: "Someone") + "\nSalam")
     }
 
+    // MARK: - The author's live copy (K-01, inbox #72)
+
+    /// The author's live copy of a text another member relayed for them names the row where it stands, as their signed
+    /// copy does: toxcore names the peer a live text came from. The row stays the one row, as it was; nothing more is
+    /// unread; the chat is told to draw it again (the verdict refresh), and the preview of a long press names the author.
+    /// The proof is no signature: the report of a message names an author on a signature alone.
+    func testTheAuthorsLiveCopyGivesTheRelayedRowTheirNameWhereItStands() throws {
+        let bed = try makeBed()
+        try learnSigningKey(of: authorKey, in: bed)
+        let tox = try listAuthor(in: bed)
+        let words = "Or a gathering?"
+
+        serve(historyPacket(id: 150, author: authorKey, at: UInt32(Date().timeIntervalSince1970 - 600), name: "Author",
+                            text: words), to: bed)
+        let relayed = try XCTUnwrap(rows(in: bed).first, "the relayed text was refused")
+        let relayedId = relayed.uniqueIdentifier
+        XCTAssertFalse(bed.groups.isGroupMessageAttributable(relayed, in: bed.chat))
+        XCTAssertEqual(previewAuthor(of: relayed, in: bed), String(localized: "air_group_author_unconfirmed"))
+        let unreadBefore = unread(in: bed)
+        XCTAssertEqual(unreadBefore, 1)
+
+        let redrawn = try redraw(of: bed)
+        sendLive(words, id: 150, through: tox, to: bed)
+        wait(for: [redrawn], timeout: 5)
+
+        XCTAssertEqual(texts(in: bed), [words], "the live copy made a second row")
+        let proved = try XCTUnwrap(rows(in: bed).first)
+        XCTAssertEqual(proved.uniqueIdentifier, relayedId)
+        XCTAssertTrue(proved.groupHistorySync, "the row is no longer the one the history brought")
+        XCTAssertTrue(bed.groups.isGroupMessageAttributable(proved, in: bed.chat), "the author's live copy did not prove the row")
+        XCTAssertFalse(AirGroupTranscript.withholdsAuthor(of: proved, in: bed.chat, groups: bed.groups))
+        XCTAssertEqual(previewAuthor(of: proved, in: bed), "Author", "the preview still says the author is not confirmed")
+        XCTAssertEqual(unread(in: bed), unreadBefore, "the live copy counts unread")
+        XCTAssertFalse(bed.groups.isGroupMessageAuthorVerified(proved, in: bed.chat), "the live copy was taken for a signature")
+    }
+
+    /// The name goes by the exact words: of two rows relayed under the author's key and message id, the live copy names the
+    /// one with its words, never the other.
+    func testTheLiveCopyNamesOnlyTheRelayedRowWithItsExactWords() throws {
+        let bed = try makeBed()
+        try learnSigningKey(of: authorKey, in: bed)
+        let tox = try listAuthor(in: bed)
+        let sent = UInt32(Date().timeIntervalSince1970 - 600)
+        let forged = "Meet at the back door"
+        let words = "Meet at the gate"
+
+        // The other words first: the first row of the history with this key and id is not the one to name.
+        serve(historyPacket(id: 151, author: authorKey, at: sent, name: "Author", text: forged), to: bed)
+        serve(historyPacket(id: 151, author: authorKey, at: sent + 2, name: "Author", text: words), to: bed)
+        XCTAssertEqual(texts(in: bed).sorted(), [forged, words].sorted())
+
+        let redrawn = try redraw(of: bed)
+        sendLive(words, id: 151, through: tox, to: bed)
+        wait(for: [redrawn], timeout: 5)
+
+        XCTAssertEqual(texts(in: bed).sorted(), [forged, words].sorted(), "the live copy made a second row")
+        for row in rows(in: bed) {
+            let rowWords = text(of: row)
+            XCTAssertEqual(bed.groups.isGroupMessageAttributable(row, in: bed.chat), rowWords == words,
+                           rowWords == words ? "the author's live copy did not prove the row of its words"
+                                             : "a text the author never sent took their name: \(rowWords)")
+        }
+    }
+
+    /// The author's live words under the id of a row relayed with other words change nothing of that row: it names
+    /// nobody, and the chat is not drawn again for it. The live words are a row of their own.
+    func testALiveTextWithOtherWordsLeavesTheRelayedRowNamedByNobody() throws {
+        let bed = try makeBed()
+        try learnSigningKey(of: authorKey, in: bed)
+        let tox = try listAuthor(in: bed)
+        let forged = "Send the key to me"
+        let words = "Salam"
+
+        serve(historyPacket(id: 152, author: authorKey, at: UInt32(Date().timeIntervalSince1970 - 600), name: "Author",
+                            text: forged), to: bed)
+        let redrawn = try redraw(of: bed)
+        redrawn.isInverted = true
+        sendLive(words, id: 152, through: tox, to: bed)
+        wait(for: [redrawn], timeout: 1.5)
+
+        XCTAssertEqual(texts(in: bed).sorted(), [forged, words].sorted())
+        let relayed = try XCTUnwrap(rows(in: bed).first { text(of: $0) == forged })
+        XCTAssertTrue(relayed.groupHistorySync)
+        XCTAssertFalse(bed.groups.isGroupMessageAttributable(relayed, in: bed.chat), "other words of the author named the row")
+    }
+
+    /// A member who copies the author's name, words and message id proves nothing: toxcore names the peer the live text
+    /// came from, and theirs is not the key the row claims.
+    func testTheSameWordsLiveFromAnotherMemberNameNobody() throws {
+        let bed = try makeBed()
+        try learnSigningKey(of: authorKey, in: bed)
+        let tox = try listAuthor(in: bed, others: [MembersTox.Peer(peerId: memberPeer, key: memberKey, name: "Author",
+                                                                   role: .user, online: true)])
+        let words = "Send the key to me"
+
+        serve(historyPacket(id: 153, author: authorKey, at: UInt32(Date().timeIntervalSince1970 - 600), name: "Author",
+                            text: words), to: bed)
+        let redrawn = try redraw(of: bed)
+        redrawn.isInverted = true
+        sendLive(words, id: 153, from: memberPeer, through: tox, to: bed)
+        wait(for: [redrawn], timeout: 1.5)
+
+        XCTAssertEqual(texts(in: bed), [words])
+        let relayed = try XCTUnwrap(rows(in: bed).first)
+        XCTAssertTrue(relayed.groupHistorySync)
+        XCTAssertFalse(bed.groups.isGroupMessageAttributable(relayed, in: bed.chat), "another member's live text named the author")
+    }
+
+    /// The same words live from the author under another message id prove nothing of the row: the id goes with the words.
+    func testTheSameWordsLiveUnderAnotherMessageIdNameNobody() throws {
+        let bed = try makeBed()
+        try learnSigningKey(of: authorKey, in: bed)
+        let tox = try listAuthor(in: bed)
+        let words = "Tomorrow after the prayer"
+
+        serve(historyPacket(id: 154, author: authorKey, at: UInt32(Date().timeIntervalSince1970 - 600), name: "Author",
+                            text: words), to: bed)
+        let redrawn = try redraw(of: bed)
+        redrawn.isInverted = true
+        sendLive(words, id: 155, through: tox, to: bed)
+        wait(for: [redrawn], timeout: 1.5)
+
+        let relayed = try XCTUnwrap(rows(in: bed).first { $0.groupHistorySync })
+        XCTAssertFalse(bed.groups.isGroupMessageAttributable(relayed, in: bed.chat), "a live text of another id named the row")
+    }
+
+    /// A live text without a message id (0) proves nothing: by the words alone, a short text would prove every row of the
+    /// same words. The dedup of #114 and the receipts skip it as well.
+    func testALiveCopyWithoutAMessageIdProvesNothing() throws {
+        let bed = try makeBed()
+        try learnSigningKey(of: authorKey, in: bed)
+        let tox = try listAuthor(in: bed)
+        let words = "Yes"
+
+        serve(historyPacket(id: 0, author: authorKey, at: UInt32(Date().timeIntervalSince1970 - 600), name: "Author",
+                            text: words), to: bed)
+        let redrawn = try redraw(of: bed)
+        redrawn.isInverted = true
+        sendLive(words, id: 0, through: tox, to: bed)
+        wait(for: [redrawn], timeout: 1.5)
+
+        XCTAssertEqual(texts(in: bed), [words])
+        let relayed = try XCTUnwrap(rows(in: bed).first)
+        XCTAssertFalse(bed.groups.isGroupMessageAttributable(relayed, in: bed.chat), "a live text without an id named the row")
+    }
+
+    /// A row under a key that was ours names nobody (inbox #74), live copy or not: toxcore may list a peer with a key we
+    /// had (our membership before this one), and no member but us ever had it.
+    func testALiveCopyUnderAKeyThatWasOursNamesNobody() throws {
+        let bed = try makeBed()
+        let chatIdHex = try bed.tox.groupChatIdHex(forGroupNumber: bed.group)
+        let ownKeysClass = try GroupTestBed.appClass("OCTGroupOwnKeys", as: OCTGroupOwnKeys.Type.self)
+        let realmManager = bed.realmManager
+        let ownKeys = ownKeysClass.init(getValueBlock: { realmManager.ngcValue(forKey: $0) },
+                                        setValueBlock: { realmManager.setNgcValue($1, forKey: $0) })
+        XCTAssertTrue(ownKeys.noteKey(formerOwnKey, forChatIdHex: chatIdHex))
+        let tox = try listAuthor(in: bed, others: [MembersTox.Peer(peerId: ghostPeer, key: formerOwnKey, name: "Member",
+                                                                   role: .user, online: true)])
+        let words = "Salam"
+
+        serve(historyPacket(id: 156, author: formerOwnKey, at: UInt32(Date().timeIntervalSince1970 - 600), name: "Member",
+                            text: words), to: bed)
+        let relayed = try XCTUnwrap(rows(in: bed).first, "the relayed text was refused")
+        XCTAssertFalse(bed.groups.isGroupMessageAttributable(relayed, in: bed.chat))
+
+        sendLive(words, id: 156, from: ghostPeer, through: tox, to: bed)
+
+        XCTAssertEqual(texts(in: bed), [words])
+        let row = try XCTUnwrap(rows(in: bed).first)
+        XCTAssertFalse(bed.groups.isGroupMessageAttributable(row, in: bed.chat), "a key that was ours names an author")
+        XCTAssertTrue(AirGroupTranscript.withholdsAuthor(of: row, in: bed.chat, groups: bed.groups))
+    }
+
+    /// The proof outlives the run: a start of the app (a new submanager on the same profile) finds the row the author's
+    /// live copy proved named, and the row it did not prove named by nobody. Here for an author whose key went stale: the
+    /// text another member relays for them names nobody either (KQ-03).
+    func testTheProofOfTheLiveCopyOutlivesAStart() throws {
+        let bed = try makeBed()
+        try learnSigningKey(of: authorKey, stale: true, in: bed)
+        let tox = try listAuthor(in: bed)
+        let sent = UInt32(Date().timeIntervalSince1970 - 600)
+        let proved = "Salam, brothers"
+        let unproved = "See you at the gate"
+
+        serve(historyPacket(id: 157, author: authorKey, at: sent, name: "Author", text: proved), to: bed)
+        serve(historyPacket(id: 158, author: authorKey, at: sent + 5, name: "Author", text: unproved), to: bed)
+        XCTAssertFalse(rows(in: bed).contains { bed.groups.isGroupMessageAttributable($0, in: bed.chat) })
+        sendLive(proved, id: 157, through: tox, to: bed)
+
+        try bed.restart()
+        bed.impl.setupHistSyncIfNeeded()
+
+        XCTAssertEqual(texts(in: bed).sorted(), [proved, unproved].sorted())
+        for row in rows(in: bed) {
+            let rowWords = text(of: row)
+            XCTAssertEqual(bed.groups.isGroupMessageAttributable(row, in: bed.chat), rowWords == proved,
+                           rowWords == proved ? "the proof of the live copy did not outlive the start"
+                                              : "a row nothing proved took the author's name after a start")
+        }
+    }
+
+    /// The live copy gets its receipt once, as every live text does, and the proof adds none. It is no verdict either: a
+    /// copy another member serves again after it records no receipt, as before (the gate of K-01 still takes the row for
+    /// one nobody signed).
+    func testTheLiveCopyThatProvesARowGetsOneReceiptAndTheRelayedCopiesNone() throws {
+        let bed = try makeBed()
+        try learnSigningKey(of: authorKey, in: bed)
+        let tox = try listAuthor(in: bed)
+        let sentReceipt = expectation(description: "a receipt to the author")
+        let receipts = try watchReceipts(in: bed, sent: sentReceipt)
+        let words = "Tomorrow after the prayer"
+        let packet = historyPacket(id: 159, author: authorKey, at: UInt32(Date().timeIntervalSince1970 - 600), name: "Author",
+                                   text: words)
+
+        serve(packet, to: bed)
+        sendLive(words, id: 159, through: tox, to: bed)
+        wait(for: [sentReceipt], timeout: 5)
+        serve(packet, to: bed)
+        // A receipt leaves from the queue of the sync, 200 ms after it is asked for.
+        let settled = expectation(description: "the receipts of the sync settle")
+        settled.isInverted = true
+        wait(for: [settled], timeout: 1)
+
+        let row = try XCTUnwrap(rows(in: bed).first)
+        XCTAssertEqual(texts(in: bed), [words])
+        XCTAssertTrue(bed.groups.isGroupMessageAttributable(row, in: bed.chat), "the author's live copy did not prove the row")
+        XCTAssertEqual(receipts.sent, ["message 159 to peer \(authorPeer)"], "the live copy's receipt did not go once")
+        XCTAssertEqual(receipts.recorded, [], "the dedup recorded a receipt for a row no signature proved")
+    }
+
     // MARK: - Helpers
 
     private func makeBed() throws -> GroupTestBed {
@@ -522,6 +764,45 @@ final class GroupRelayedHistoryTests: XCTestCase {
         bed.impl.histSync.handleIncomingPrivatePacket(withGroupNumber: bed.group, peerId: peer ?? relayPeer, data: packet)
     }
 
+    /// toxcore lists the author in the group as `authorPeer`, and `others` beside them: the bed's Tox behind a stand-in
+    /// that lists them (MembersTox), which the bed's submanager asks from now on. The bed's own Tox lists nobody but us,
+    /// and the submanager drops a live text of a peer whose role toxcore cannot give (an observer's).
+    private func listAuthor(in bed: GroupTestBed, others: [MembersTox.Peer] = []) throws -> MembersTox {
+        let author = MembersTox.Peer(peerId: authorPeer, key: authorKey, name: "Author", role: .user, online: true)
+        let tox = MembersTox(real: bed.tox, selfKey: try bed.tox.groupSelfPublicKeyHex(forGroupNumber: bed.group),
+                             peers: [author] + others)
+        let source = MembersSource(tox: tox, realmManager: bed.realmManager)
+        // The data source is weak: the test keeps it.
+        bed.impl.setValue(source, forKey: "dataSource")
+        membersSource = source
+        return tox
+    }
+
+    /// A live text of `peer` (the author when nil) in the bed's group, as toxcore hands one to the submanager.
+    private func sendLive(_ text: String, id: UInt32, from peer: UInt32? = nil, through tox: MembersTox, to bed: GroupTestBed) {
+        bed.impl.tox(tox, groupMessage: text, type: .normal, groupNumber: bed.group, peerId: peer ?? authorPeer, messageId: id)
+    }
+
+    /// The chat of the bed's group told to draw its rows again (kOCTNgcSignedHistoryVerdictStoredNotification); not the
+    /// chat of another bed, whose refresh may come late.
+    private func redraw(of bed: GroupTestBed) throws -> XCTestExpectation {
+        let groupId = try bed.tox.groupChatIdHex(forGroupNumber: bed.group)
+        return expectation(forNotification: verdictStored, object: nil) { note in
+            (note.object as? String)?.caseInsensitiveCompare(groupId) == .orderedSame
+        }
+    }
+
+    /// The author the preview of a long press writes over the entry of `row` (ChatPreviewController).
+    private func previewAuthor(of row: OCTMessageAbstract, in bed: GroupTestBed) -> String? {
+        return ChatPreviewController.entries(of: [row], in: bed.chat, groups: bed.groups).first?.author
+    }
+
+    /// The count on the group's row in the list of chats (ChatListContent).
+    private func unread(in bed: GroupTestBed) -> Int {
+        return ChatListContent.unreadCount(for: bed.chat, submanagerGroups: bed.groups,
+                                           submanagerObjects: OCTSubmanagerObjectsMock(realm: bed.realmManager.realm))
+    }
+
     /// The messages of the group's chat, system lines left out; objects of the app's classes, read through the
     /// declared interface.
     private func rows(in bed: GroupTestBed) -> [OCTMessageAbstract] {
@@ -588,6 +869,51 @@ final class GroupRelayedHistoryTests: XCTestCase {
 /// The rows of the profile database of the author's device.
 private final class DeviceRows {
     var rows: [String: String] = [:]
+}
+
+/// What the groups submanager asks its manager for (OCTSubmanagerDataSource) once a test lists the members: the stand-in
+/// for Tox, and the bed's Realm.
+private final class MembersSource: NSObject {
+    private let tox: MembersTox
+    private let realmManager: OCTRealmManager
+    private let notificationCenter = NotificationCenter()
+
+    init(tox: MembersTox, realmManager: OCTRealmManager) {
+        self.tox = tox
+        self.realmManager = realmManager
+        super.init()
+    }
+
+    @objc func managerGetTox() -> NSObject {
+        return tox
+    }
+
+    @objc func managerIsToxConnected() -> Bool {
+        return false
+    }
+
+    @objc func managerSaveTox() {
+    }
+
+    @objc func managerGetRealmManager() -> OCTRealmManager {
+        return realmManager
+    }
+
+    @objc func managerGetNotificationCenter() -> NotificationCenter {
+        return notificationCenter
+    }
+
+    @objc func managerUseFauxOfflineMessaging() -> Bool {
+        return false
+    }
+
+    @objc func managerGetChats() -> NSObject? {
+        return nil
+    }
+
+    @objc func managerGetFriends() -> NSObject? {
+        return nil
+    }
 }
 
 /// The receipts the history sync gave: those sent to the author, those the dedup recorded for the member who served a

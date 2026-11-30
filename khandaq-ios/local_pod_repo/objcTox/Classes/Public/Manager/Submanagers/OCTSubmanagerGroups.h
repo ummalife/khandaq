@@ -177,6 +177,9 @@ didReceiveInviteFromFriendNumber:(OCTToxFriendNumber)friendNumber
  * proved a row that is probably already on screen wearing the "sender not verified" marker. The
  * verdict is not part of the message object, so no Realm notification fires for it — an open chat
  * has to be told to ask again. Declared here as well so the UI layer can observe it.
+ *
+ * KHANDAQ (inbox #72): posted the same way when the author's live copy has proved such a row
+ * (-isGroupMessageAttributable:inChat:).
  */
 extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
 
@@ -190,6 +193,7 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
  *
  * @return NO whenever the claim is merely unproved, which is every message until both sides run a
  *         client that announces a signing key. "Unproved" is not "forged": the UI says so in words.
+ *         NO too for a row only the author's live copy proved (inbox #72): that is no signature.
  */
 - (BOOL)isGroupMessageAuthorVerified:(nullable OCTMessageAbstract *)message inChat:(nullable OCTChat *)chat;
 
@@ -211,6 +215,10 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
  * passes NO and withholds the name there too. That case is rare — an author present enough to relay
  * has just announced, which refreshes their key and takes them out of the stale window — and
  * withholding a name is never the unsafe answer.
+ *
+ * KHANDAQ (inbox #72, K-01): YES as well once the author's live copy proved the row: a live text
+ * toxcore took from the peer with the key the row claims, with its message id and exact words. A
+ * row under a key that was ours stays NO.
  */
 - (BOOL)isGroupMessageAttributable:(nullable OCTMessageAbstract *)message inChat:(nullable OCTChat *)chat;
 

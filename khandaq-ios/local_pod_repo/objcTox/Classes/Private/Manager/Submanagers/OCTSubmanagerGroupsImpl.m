@@ -1707,6 +1707,23 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
                                                      text:messageText.text];
 }
 
+/// KHANDAQ (inbox #72, K-01): whether the author's live copy proved this relayed text
+/// (-proveRelayedGroupTextInChat:...): by its author, its message id and its exact words. Not a signature, so not
+/// -isGroupMessageAuthorVerified:inChat:, which the report of a message names the author by.
+- (BOOL)isGroupMessageAuthorProvedByLiveCopy:(OCTMessageAbstract *)message inChat:(OCTChat *)chat
+{
+    OCTMessageText *messageText = message.messageText;
+    if (messageText.text.length == 0 || messageText.groupSenderPubkey.length == 0
+        || chat.groupChatIdHex.length == 0 || self.signedHistory == nil) {
+        return NO;
+    }
+
+    return [self.signedHistory isAuthorProvedByLiveCopyForGroupId:chat.groupChatIdHex
+                                                       messageId:(uint32_t)messageText.messageId
+                                                    authorPubHex:messageText.groupSenderPubkey
+                                                            text:messageText.text];
+}
+
 - (BOOL)isGroupMessageAttributable:(OCTMessageAbstract *)message inChat:(OCTChat *)chat
 {
     // A live row and a system message are outside the question, exactly as for verification.
@@ -1758,7 +1775,14 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     // syncerIsAuthor:NO — see the header. iOS does not store which peer relayed the row, so it takes
     // the conservative branch rather than guessing; that withholds a name in a rare case where
     // Android would show it, which is the safe direction to be wrong in.
-    return OCTNgcHistoryDowngradeRendersAsClaimedAuthor(decision, NO);
+    if (OCTNgcHistoryDowngradeRendersAsClaimedAuthor(decision, NO)) {
+        return YES;
+    }
+
+    // KHANDAQ (inbox #72, K-01): a row the rule withholds takes its author's name once the author's live copy proved
+    // it, as the signed copy does above. Asked last, so a row named already costs no read of the store. A key that was
+    // ours never gets here: the check of our keys above comes first.
+    return [self isGroupMessageAuthorProvedByLiveCopy:message inChat:chat];
 }
 
 - (BOOL)isGroupPeerOnlineWithId:(uint32_t)peerId inChat:(OCTChat *)chat
@@ -3307,6 +3331,47 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     }
 }
 
+/// KHANDAQ (inbox #72, K-01): a live text is its author's own copy. toxcore names the peer that delivered it, and
+/// `authorKeyHex` is that peer's key, which no other member can claim. A row another member relayed under that key,
+/// with this message id and these exact words, kept named by nobody (OCTNgcGroupHistSync), takes its author's name where
+/// it stands: the proof is stored apart from the verdicts of signatures (OCTNgcSignedHistory) and the chat draws the
+/// group again. No row is written or changed, so nothing is counted unread or notified, and the receipt stays the one
+/// every live text gets. The time is not compared: a relayed row carries the time the member relaying it received it
+/// (inbox #65).
+- (void)proveRelayedGroupTextInChat:(OCTChat *)chat
+                          messageId:(uint32_t)messageId
+                               text:(NSString *)text
+                       authorKeyHex:(nullable NSString *)authorKeyHex
+{
+    NSString *chatIdHex = chat.groupChatIdHex;
+
+    // An id of 0 is no id: the dedup of #114 and the receipts skip it, and the desktop takes no live text without one
+    // (Core::handleGroupText). The words alone would let a short text prove every row of the same words.
+    if (messageId == 0 || text.length == 0 || authorKeyHex.length == 0 || chatIdHex.length == 0) {
+        return;
+    }
+
+    NSPredicate *predicate = [NSPredicate predicateWithFormat:
+                              @"chatUniqueIdentifier == %@ AND groupHistorySync == YES AND groupSystemMessage == NO"
+                              @" AND groupPrivateMessage == NO AND messageText != nil AND messageText.messageId == %d"
+                              @" AND messageText.text == %@ AND messageText.groupSenderPubkey ==[c] %@",
+                              chat.uniqueIdentifier, (OCTToxMessageId)messageId, text, authorKeyHex];
+    OCTMessageAbstract *relayed = [[[self.dataSource managerGetRealmManager] objectsWithClass:[OCTMessageAbstract class]
+                                                                                   predicate:predicate] firstObject];
+
+    if (! relayed) {
+        return;
+    }
+
+    // The row's own author, id and words, which the query matched to the live copy's.
+    OCTMessageText *relayedText = relayed.messageText;
+    [self setupSignedHistoryIfNeeded];
+    [self.signedHistory recordLiveCopyProofForGroupId:chatIdHex
+                                            messageId:(uint32_t)relayedText.messageId
+                                         authorPubHex:relayedText.groupSenderPubkey
+                                                 text:relayedText.text];
+}
+
 - (void)tox:(OCTTox *)tox groupMessage:(NSString *)message
        type:(OCTToxMessageType)type
 groupNumber:(OCTToxGroupNumber)groupNumber
@@ -3422,6 +3487,11 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                        groupNumber:groupNumber
                                             peerId:peerId
                                               chat:chat];
+    }
+    else {
+        // KHANDAQ (inbox #72, K-01): a row of the history with this id and these words is always a duplicate here
+        // (#114 above finds it whoever relayed it), so its proof is looked for among the duplicates only.
+        [self proveRelayedGroupTextInChat:chat messageId:messageId text:message authorKeyHex:senderPubkeyHex];
     }
 
     if (messageId > 0) {

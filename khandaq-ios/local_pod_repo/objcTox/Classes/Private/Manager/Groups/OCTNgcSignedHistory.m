@@ -9,6 +9,8 @@
 #import "OCTLogging.h"
 
 static NSString *const kVerifiedRowPrefix = @"kqhistver_";
+/** KHANDAQ (inbox #72): what the author's live copy proved; never read as a verdict (see the header). */
+static NSString *const kLiveCopyRowPrefix = @"kqhistlive_";
 
 NSString *const kOCTNgcSignedHistoryVerdictStoredNotification = @"kOCTNgcSignedHistoryVerdictStoredNotification";
 
@@ -331,6 +333,68 @@ static BOOL verdictCoversText(NSString *_Nullable stored, NSData *_Nullable text
     // Re-derived from the row being rendered, never trusted from the store: finding *something*
     // under the key is not evidence, matching what the signature covered is.
     return verdictCoversText(self.getValueBlock(row), [text dataUsingEncoding:NSUTF8StringEncoding]);
+}
+
+#pragma mark - live copy
+
+- (nullable NSString *)liveCopyRowKeyForGroupId:(nullable NSString *)groupId
+                                      messageId:(uint32_t)messageId
+                                   authorPubHex:(nullable NSString *)authorPubHex
+{
+    NSData *authorPub = [OCTNgcHskStore dataFromHex:authorPubHex];
+    if (groupId.length == 0 || authorPub.length != kOCTNgcHistSigPubKeySize) {
+        return nil;
+    }
+    return [NSString stringWithFormat:@"%@%@|%@|%@", kLiveCopyRowPrefix, groupId.lowercaseString,
+            [OCTNgcHskStore hexFromData:msgIdData(messageId)], [OCTNgcHskStore hexFromData:authorPub]];
+}
+
+/**
+ * The SHA-256 of the words, hex: what the live copy proved. No time and no colon, unlike a verdict's
+ * "seconds:hash", so verdictCoversText could never take it for one either.
+ */
+static NSString *_Nullable liveCopyValue(NSString *_Nullable text)
+{
+    NSData *hash = text.length > 0 ? OCTNgcHistSigSha256([text dataUsingEncoding:NSUTF8StringEncoding]) : nil;
+    return hash == nil ? nil : [OCTNgcHskStore hexFromData:hash];
+}
+
+- (BOOL)recordLiveCopyProofForGroupId:(nullable NSString *)groupId
+                            messageId:(uint32_t)messageId
+                         authorPubHex:(nullable NSString *)authorPubHex
+                                 text:(nullable NSString *)text
+{
+    NSString *row = [self liveCopyRowKeyForGroupId:groupId messageId:messageId authorPubHex:authorPubHex];
+    NSString *value = liveCopyValue(text);
+    if (row == nil || value == nil) {
+        return NO;
+    }
+
+    // The author's send retries, and the copies NGC hands over again, prove what is proved already: no
+    // write and no redraw. No budget either, unlike the verdicts: a new row needs a live text from the
+    // author's own peer that matches a row the history kept, and a live text that matches none adds a
+    // whole message instead, so these rows never outgrow the messages.
+    if ([value isEqualToString:self.getValueBlock(row) ?: @""]) {
+        return YES;
+    }
+    if (! self.setValueBlock(row, value)) {
+        return NO;
+    }
+    OCTLogInfo(@"signedHistory: the author's live copy proved a relayed row msgid=%u", messageId);
+    // The row is on screen without its author's name, and nothing in the message object changed.
+    [self scheduleVerdictRefreshForGroupId:groupId];
+    return YES;
+}
+
+- (BOOL)isAuthorProvedByLiveCopyForGroupId:(nullable NSString *)groupId
+                                 messageId:(uint32_t)messageId
+                              authorPubHex:(nullable NSString *)authorPubHex
+                                      text:(nullable NSString *)text
+{
+    NSString *row = [self liveCopyRowKeyForGroupId:groupId messageId:messageId authorPubHex:authorPubHex];
+    NSString *value = liveCopyValue(text);
+    // Re-hashed from the row being rendered, as for a verdict.
+    return row != nil && value != nil && [value isEqualToString:self.getValueBlock(row) ?: @""];
 }
 
 - (OCTNgcDowngradeDecision)downgradeDecisionForGroupNumber:(uint32_t)groupNumber

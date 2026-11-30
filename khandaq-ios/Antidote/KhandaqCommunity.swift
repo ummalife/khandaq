@@ -120,7 +120,8 @@ enum KhandaqCommunity {
 
     /// restoreSound for this session's profile, at every start and connection until it is done.
     @discardableResult
-    static func restoreSoundIfDue(manager: OCTManager, marks: KhandaqCommunityMarks = AirLocalStore.shared) -> Bool {
+    static func restoreSoundIfDue(manager: OCTManager, marks: KhandaqCommunityMarks = AirLocalStore.shared,
+                                  store: AirLocalStore = .shared) -> Bool {
         let unmuted = restoreSound(marks: marks,
                                    chat: { () -> OCTChat? in
                                        let chats = manager.objects.chats(predicate: NSPredicate(format: "isGroup == YES AND groupChatIdHex ==[c] %@", chatIdHex))
@@ -129,12 +130,24 @@ enum KhandaqCommunity {
                                        }
                                        return nil
                                    },
-                                   isSilent: { $0.groupNotificationsSilent },
-                                   unmute: { manager.groups.setGroupNotificationsSilent(false, for: $0) })
+                                   store: store,
+                                   groups: manager.groups)
         if unmuted {
             log("Community: its sound is on again; the join of an earlier version had turned it off")
         }
         return unmuted
+    }
+
+    /// KHANDAQ (mute for a time, 30.11.2026): restoreSound over the group's muted_until (docs/SOUNDS.md, rule 11): it
+    /// lifts only a mute for good (muted_until >= FOREVER, or the old switch where no muted_until was written yet),
+    /// the kind the auto-join of 0.2.57 to 0.2.59 left, and never a mute for a time: only the person sets one.
+    @discardableResult
+    static func restoreSound(marks: KhandaqCommunityMarks, chat: () -> OCTChat?, store: AirLocalStore,
+                             groups: OCTSubmanagerGroups?) -> Bool {
+        return restoreSound(marks: marks,
+                            chat: chat,
+                            isSilent: { ChatMute.isForever(ChatNotifications.mutedUntil(of: $0, store: store)) },
+                            unmute: { ChatNotifications.setMutedUntil(0, for: $0, groups: groups, store: store) })
     }
 
     /// A group was left (item 3): when it is Khandaq Community it is never joined by itself again, however it

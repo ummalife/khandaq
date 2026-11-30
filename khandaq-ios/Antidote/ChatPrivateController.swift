@@ -3486,6 +3486,10 @@ extension ChatPrivateController {
         airObservers.append(center.addObserver(forName: .airLocalStoreDidChange, object: nil, queue: .main) { [weak self] _ in
             self?.localMarksChanged()
         })
+        // KHANDAQ (mute for a time, 30.11.2026): a mute ran out, or the app came back: the row Notifications reads it.
+        airObservers.append(center.addObserver(forName: .chatNotificationsDidChange, object: nil, queue: .main) { [weak self] _ in
+            self?.refreshDossierIfNeeded()
+        })
         airObservers.append(center.addObserver(forName: .airFailedSendsDidChange, object: nil, queue: .main) { [weak self] note in
             guard let self = self, (note.userInfo?["chatId"] as? String) == self.chat.uniqueIdentifier else {
                 return
@@ -4224,12 +4228,11 @@ extension ChatPrivateController {
         dossier.update(content)
     }
 
-    /// Everything the dossier shows that can change while it is open. The mute switch is left out: it
-    /// already shows what was just chosen.
+    /// Everything the dossier shows that can change while it is open.
     fileprivate func signature(of content: AirDossierContent) -> String {
         let strip = content.strip.online.map { $0 ? "1" : "0" }.joined()
         return [content.name, content.statusMessage, content.linkText, strip, String(content.strip.nowHour),
-                String(content.nowOnline), content.bestHours, content.notifications, content.verification,
+                String(content.nowOnline), content.bestHours, content.notifications, content.notifyValue, content.verification,
                 String(content.photo != nil), content.copy.text].joined(separator: "|")
     }
 
@@ -4289,7 +4292,7 @@ extension ChatPrivateController {
                 stripSpoken: strip.spokenText(locale: AppLanguage.locale, nowOnline: reach.isLive),
                 bestHours: AirBestHours.find(hours: hours, now: now).map { String(localized: "air_dossier_best_format", $0.from, $0.to) } ?? "",
                 notifications: hasPush ? String(localized: "air_dossier_push_on_format", shortName) : String(localized: "air_dossier_push_off"),
-                muted: AirLocalStore.shared.isMuted(publicKey: friend.publicKey),
+                notifyValue: ChatNotifications.valueText(ChatNotifications.state(of: chat, now: now), now: now),
                 verification: verification,
                 isVerified: verifiedAt != nil,
                 key: friend.publicKey,
@@ -4300,11 +4303,14 @@ extension ChatPrivateController {
         dossier.onClose = { [weak self] in
             self?.closeDossier()
         }
-        dossier.onMuteChange = { [weak self] muted in
-            guard let friend = self?.friend, !friend.isInvalidated else {
-                return
+        // KHANDAQ (mute for a time, 30.11.2026): the row Notifications opens the items of "Mute notifications".
+        dossier.notifyRow.menuProvider = { [weak self] in
+            guard let self = self, !self.chat.isInvalidated else {
+                return nil
             }
-            AirLocalStore.shared.setMuted(muted, publicKey: friend.publicKey)
+            return ChatMuteMenu.menu(for: self.chat, groups: nil, present: { [weak self] controller in
+                self?.present(controller, animated: true, completion: nil)
+            })
         }
         dossier.onVerify = { [weak self] in
             self?.presentKeyCheck()

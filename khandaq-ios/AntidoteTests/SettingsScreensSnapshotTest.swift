@@ -7,13 +7,13 @@ import XCTest
 
 /**
  Settings (redesign stage 3, E18): the list of sections, Appearance with the theme segment (also dark on
- the narrowest phone, where the segment still fits on one line), Notifications, Profile transfer and
- Network. The stored values the screens show are pinned for the run and put back afterwards.
+ the narrowest phone, where the segment still fits on one line), Notifications (with Sounds since the sound sets),
+ Profile transfer and Network. The stored values the screens show are pinned for the run and put back afterwards.
  */
 class SettingsScreensSnapshotTest: SnapshotBaseTest {
     private var window: UIWindow?
     private var stored: (theme: ThemePreference, groupEvents: Bool, preview: Bool, attachments: UserDefaultsManager.AutodownloadImages,
-                         udp: Bool, longerBackground: Bool, callAudioOff: Bool, chatSounds: Bool)?
+                         udp: Bool, longerBackground: Bool, callAudioOff: Bool, chatSounds: Bool, soundSet: SoundSet)?
     private static let callAudioOffKey = "KhandaqCallAudioVPIODisabled"
     private var languageBefore: String?
 
@@ -22,12 +22,14 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
         let defaults = UserDefaultsManager()
         stored = (defaults.themePreference, defaults.groupShowSystemMessages, defaults.showNotificationPreview,
                   defaults.autodownloadImages, defaults.UDPEnabled, defaults.LongerbgMode,
-                  UserDefaults.standard.bool(forKey: SettingsScreensSnapshotTest.callAudioOffKey), defaults.chatSoundsEnabled)
+                  UserDefaults.standard.bool(forKey: SettingsScreensSnapshotTest.callAudioOffKey), defaults.chatSoundsEnabled,
+                  defaults.soundSet)
         // Written past ThemeAppearance on purpose: its setter would rebuild the app around the tests.
         defaults.themePreference = .system
         defaults.groupShowSystemMessages = false
         defaults.showNotificationPreview = true
         defaults.chatSoundsEnabled = true
+        defaults.soundSet = .drops
         defaults.autodownloadImages = .UsingWiFi
         defaults.UDPEnabled = true
         defaults.LongerbgMode = false
@@ -46,6 +48,7 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
             defaults.groupShowSystemMessages = stored.groupEvents
             defaults.showNotificationPreview = stored.preview
             defaults.chatSoundsEnabled = stored.chatSounds
+            defaults.soundSet = stored.soundSet
             defaults.autodownloadImages = stored.attachments
             defaults.UDPEnabled = stored.udp
             defaults.LongerbgMode = stored.longerBackground
@@ -82,7 +85,7 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
 
     func testNotifications() {
         let controller = AirNotificationsController()
-        host(controller, size: CGSize(width: 390, height: 260), style: .light)
+        host(controller, size: CGSize(width: 390, height: 420), style: .light)
         FBSnapshotVerifyView(controller.view)
     }
 

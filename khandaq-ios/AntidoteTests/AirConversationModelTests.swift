@@ -2408,7 +2408,7 @@ final class AirDossierHeadTests: XCTestCase {
                                  stripSpoken: "",
                                  bestHours: "",
                                  notifications: String(localized: "air_dossier_push_off"),
-                                 muted: false,
+                                 notifyValue: String(localized: "chat_notify_value_on"),
                                  verification: String(localized: "air_dossier_not_verified"),
                                  isVerified: false,
                                  key: String(repeating: "A", count: 64))

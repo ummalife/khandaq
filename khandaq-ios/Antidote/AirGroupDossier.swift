@@ -29,7 +29,9 @@ final class AirGroupDossierController: AirScrollController {
     private var search: AirSearchField?
     /// Whether the screen has offered the search by name (AirGroupRoster.offersSearch).
     private var offersSearch = false
-    private let muteSwitch = UISwitch()
+    /// KHANDAQ (mute for a time, 30.11.2026): the row Notifications, in place of the switch "Mute" (docs/SOUNDS.md,
+    /// rule 11).
+    let notifyRow = AirNotifyRow(inset: KQSpace.x16)
     private let muteNote = AirKit.note("")
     private var memberRows: [AirGroupMemberRow] = []
     /// KHANDAQ (inbox #81): the photos of the members known as contacts, read with the members (reloadMembers).
@@ -100,13 +102,24 @@ final class AirGroupDossierController: AirScrollController {
             $0.edges.equalToSuperview()
         }
         membersHolder.addArrangedSubview(memberPlate)
-        muteSwitch.onTintColor = KQColor.switchOn
-        muteSwitch.accessibilityIdentifier = "air.group.dossier.mute"
-        muteSwitch.accessibilityLabel = String(localized: "air_dossier_mute")
-        muteSwitch.addTarget(self, action: #selector(muteChanged), for: .valueChanged)
+        notifyRow.accessibilityIdentifier = "air.group.dossier.notify"
+        notifyRow.menuProvider = { [weak self] in
+            guard let self = self, !self.chat.isInvalidated else {
+                return nil
+            }
+            return ChatMuteMenu.menu(for: self.chat, groups: self.submanagerGroups, present: { [weak self] controller in
+                self?.present(controller, animated: true, completion: nil)
+            })
+        }
 
         let center = NotificationCenter.default
         let chatId = chat.uniqueIdentifier
+        // KHANDAQ (mute for a time, 30.11.2026): muted or unmuted here or in the list, or a mute ran out.
+        for name in [Notification.Name.airLocalStoreDidChange, .chatNotificationsDidChange] {
+            observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                self?.updateMute()
+            })
+        }
         observers.append(center.addObserver(forName: .octGroupPeersUpdated, object: nil, queue: .main) { [weak self] note in
             if let id = note.userInfo?[kOCTGroupPeersUpdatedChatUniqueIdentifierKey] as? String, id != chatId {
                 return
@@ -252,11 +265,8 @@ final class AirGroupDossierController: AirScrollController {
         }
 
         // Notifications.
-        muteSwitch.isOn = chat.groupNotificationsSilent
-        let mute = AirSettingRow(title: String(localized: "air_dossier_mute"), opens: false)
-        mute.setAccessory(muteSwitch)
-        let notifications = addSection(String(localized: "air_dossier_notifications_title"), rows: [mute])
-        updateMuteNote()
+        let notifications = addSection(String(localized: "air_dossier_notifications_title"), rows: [notifyRow])
+        updateMute()
         notifications.addArrangedSubview(muteNote)
 
         // The history.
@@ -558,13 +568,16 @@ final class AirGroupDossierController: AirScrollController {
 
     // MARK: Actions
 
-    @objc private func muteChanged() {
-        submanagerGroups.setGroupNotificationsSilent(muteSwitch.isOn, for: chat)
-        updateMuteNote()
-    }
-
-    private func updateMuteNote() {
-        muteNote.text = String(localized: muteSwitch.isOn ? "air_group_muted_note" : "air_group_unmuted_note")
+    /// The row's value and the note under it, as the group's muted_until stands now.
+    private func updateMute() {
+        guard !chat.isInvalidated else {
+            return
+        }
+        let now = Date()
+        let state = ChatNotifications.state(of: chat, now: now)
+        notifyRow.setValue(ChatNotifications.valueText(state, now: now))
+        let notified = state == .on || state == .soundOff
+        muteNote.text = String(localized: notified ? "air_group_unmuted_note" : "air_group_muted_note")
     }
 
     @objc private func copyKey() {
@@ -724,6 +737,8 @@ final class AirGroupDossierController: AirScrollController {
         do {
             try submanagerGroups.leaveGroup(withNumber: OCTToxGroupNumber(chat.groupNumber), partMessage: nil)
             KhandaqCommunity.willLeave(chat)
+            // KHANDAQ (mute for a time, 30.11.2026): and its muted_until and sound on this device.
+            ChatNotifications.forget(chat)
             // KHANDAQ (0.2.60): our invitations to it that wait for their contacts go too.
             AirLocalStore.shared.dropOutgoingInvites(groupKey: chat.groupChatIdHex ?? "")
             // KHANDAQ (29.11.2026, inbox #70): and which of its members each contact said they are.

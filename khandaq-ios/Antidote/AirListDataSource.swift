@@ -985,6 +985,8 @@ private extension AirListDataSource {
             guard !chat.isInvalidated else {
                 return
             }
+            // KHANDAQ (a chat's own sound, 30.11.2026): its sound goes with it.
+            ChatNotifications.chatWillBeDeleted(chat)
             self?.submanagerChats.removeAllMessages(in: chat, removeChat: true)
         }
         delegate?.airList(self, present: sheet)
@@ -1276,6 +1278,15 @@ extension AirListDataSource: UITableViewDelegate {
                                             attributes: .destructive) { [weak self] _ in
                     self?.confirmRemoveContact(friend)
                 })
+            }
+            // KHANDAQ (mute for a time, 30.11.2026): "Mute notifications" (docs/SOUNDS.md, rule 11).
+            if let chat = chat, let mute = ChatMuteMenu.submenu(for: chat, groups: self.submanagerGroups, present: { [weak self] controller in
+                guard let self = self else {
+                    return
+                }
+                self.delegate?.airList(self, present: controller)
+            }) {
+                children.append(mute)
             }
             return UIMenu(children: children + destructive)
         }

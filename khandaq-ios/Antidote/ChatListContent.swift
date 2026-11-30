@@ -172,6 +172,8 @@ enum ChatListContent {
                 leaveAndRemove(chat, submanagerGroups: submanagerGroups)
             }
             else {
+                // KHANDAQ (a chat's own sound, 30.11.2026): its sound goes with it.
+                ChatNotifications.chatWillBeDeleted(chat)
                 submanagerChats.removeAllMessages(in: chat, removeChat: true)
             }
         }
@@ -263,6 +265,8 @@ enum ChatListContent {
     private static func leaveAndRemove(_ chat: OCTChat, submanagerGroups: OCTSubmanagerGroups) {
         // Read while the chat is still there: removing it below invalidates it.
         KhandaqCommunity.willLeave(chat)
+        // KHANDAQ (mute for a time, 30.11.2026): and its muted_until and sound on this device.
+        ChatNotifications.forget(chat)
         // KHANDAQ (0.2.60): our invitations to it that wait for their contacts go too.
         AirLocalStore.shared.dropOutgoingInvites(groupKey: chat.groupChatIdHex ?? "")
         // KHANDAQ (29.11.2026, inbox #70): and which of its members each contact said they are.

@@ -262,6 +262,154 @@ enum PushPreviewStore {
     }
 }
 
+// MARK: - Sounds and mutes
+
+/// KHANDAQ (push sounds, 30.11.2026): what the push extension knows of this device's notification settings
+/// (docs/SOUNDS.md, rule 14): the global sound set, and every chat whose sound or muted_until is not the default. The
+/// app writes it into the keychain record the two share (PushPreviewStore.mirror(notify:)): the extension cannot read
+/// the app's UserDefaults, and it is in no App Group. Chats are keyed by the hash the app files them under
+/// (AirLocalStore), of the key the preview names a chat by: a group's chat id, else the sender's public key. The record
+/// holds no key in the clear.
+struct PushNotifyRecord: Codable, Equatable {
+    struct Chat: Codable, Equatable {
+        /// muted_until; absent for 0.
+        var mutedUntil: Int64?
+        /// "" or absent for Default, a set id, "none" for No sound.
+        var sound: String?
+
+        enum CodingKeys: String, CodingKey {
+            case mutedUntil = "u"
+            case sound = "s"
+        }
+    }
+
+    /// The global set's id.
+    var soundSet: String
+    var chats: [String: Chat]
+
+    enum CodingKeys: String, CodingKey {
+        case soundSet = "set"
+        case chats
+    }
+
+    /// The hash a chat is filed under: the first 16 bytes of SHA-256 of its key in upper case, in hex.
+    static func key(of chatKey: String) -> String {
+        let digest = SHA256.hash(data: Data(chatKey.uppercased().utf8))
+        return digest.prefix(16).map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// What the record keeps for the chat of `chatKey`; nil for a chat it does not name, or none.
+    func chat(_ chatKey: String?) -> Chat? {
+        return chatKey.flatMap { chats[PushNotifyRecord.key(of: $0)] }
+    }
+}
+
+extension PushPreviewStore {
+    /// `notify`: the PushNotifyRecord, as JSON. Missing or unreadable means Drops and no chat of its own.
+    static func notifyRecord() -> PushNotifyRecord? {
+        guard let data = read("notify") else {
+            return nil
+        }
+        return try? JSONDecoder().decode(PushNotifyRecord.self, from: data)
+    }
+
+    /// Called by the app whenever the global set or a chat's sound or mute changes. An unchanged record is not written
+    /// again.
+    static func mirror(notify record: PushNotifyRecord) {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        guard let data = try? encoder.encode(record) else {
+            return
+        }
+        write("notify", data)
+    }
+}
+
+/// KHANDAQ (sounds, 29.11.2026): the sound of a push, by the rules the app keeps for its own notifications
+/// (ChatSoundPolicy): none for a reaction, during a call of the phone or of ours that CallKit has, nor within the burst
+/// limit of the last push that rang. What the app rang itself is not known here: it keeps its own notifications quiet
+/// after a push of the same message (WakeBanners.rang(deliveredAt:now:)). KHANDAQ (push sounds, 30.11.2026): the file is
+/// the chat's own set, else the global set, from the shared record (rule 14); a muted chat's push is passive.
+enum PushSound {
+    /// When a push last rang, in the extension's own defaults.
+    static let lastSoundKey = "khandaq-sounds/last-push-sound"
+    /// Marks a push the extension made passive for a muted chat, for the app to remove (rule 14).
+    static let mutedMarkKey = "khq_muted"
+
+    /// The chat a push is for, as its preview names it: the group's chat id, else the sender. Nil when no preview
+    /// opened: the extension cannot tell the chat then (a group's wake names only the member who wrote), and the
+    /// global set plays.
+    static func chatKey(of userInfo: [AnyHashable: Any], previewOpened: Bool) -> String? {
+        guard previewOpened else {
+            return nil
+        }
+        if let group = userInfo["khq_gid"] as? String, !group.isEmpty {
+            return group.uppercased()
+        }
+        guard let sender = userInfo["sender_pubkey"] as? String, !sender.isEmpty else {
+            return nil
+        }
+        return sender.uppercased()
+    }
+
+    /// What decides a push's sound and how it shows (ChatSoundFacts).
+    static func facts(eventKey: String?, chatKey: String?, record: PushNotifyRecord?, inCall: Bool,
+                      lastChatSoundAt: Date?, now: Date) -> ChatSoundFacts {
+        var facts = ChatSoundFacts(event: ChatSoundEvent(pushEventKey: eventKey))
+        facts.appIsActive = false
+        facts.inPushExtension = true
+        facts.inCall = inCall
+        facts.lastChatSoundAt = lastChatSoundAt
+        facts.now = now
+        facts.soundSet = SoundSet(id: record?.soundSet)
+        if let chat = record?.chat(chatKey) {
+            facts.mutedUntil = chat.mutedUntil ?? 0
+            facts.chatSound = ChatSound(stored: chat.sound)
+        }
+        return facts
+    }
+
+    /// Gives `content` what the decision says: a muted chat's push gets no sound, interruptionLevel .passive and the
+    /// mark for the app; any other keeps the relay's wish for a sound or none, with the file of the decision.
+    @discardableResult
+    static func apply(to content: UNMutableNotificationContent, chatKey: String?, record: PushNotifyRecord?, inCall: Bool,
+                      now: Date = Date(), defaults: UserDefaults = .standard) -> ChatSoundDecision {
+        let decision = ChatSoundPolicy.decision(for: facts(eventKey: content.userInfo["khq_ev"] as? String,
+                                                           chatKey: chatKey,
+                                                           record: record,
+                                                           inCall: inCall,
+                                                           lastChatSoundAt: defaults.object(forKey: lastSoundKey) as? Date,
+                                                           now: now))
+        switch decision.presentation {
+            case .passive, .hidden:
+                content.sound = nil
+                content.interruptionLevel = .passive
+                var info = content.userInfo
+                info[mutedMarkKey] = 1
+                content.userInfo = info
+            case .shown:
+                guard content.sound != nil else {
+                    break
+                }
+                if let name = decision.fileName {
+                    content.sound = UNNotificationSound(named: name)
+                }
+                else {
+                    content.sound = nil
+                }
+                if decision.movesBurstClock {
+                    defaults.set(now, forKey: lastSoundKey)
+                }
+        }
+        return decision
+    }
+
+    /// The ids of the delivered notifications the extension made passive for a muted chat.
+    static func mutedIdentifiers(_ delivered: [(identifier: String, userInfo: [AnyHashable: Any])]) -> [String] {
+        return delivered.filter { $0.userInfo[mutedMarkKey] != nil }.map { $0.identifier }
+    }
+}
+
 /// How a preview reads, in the four languages the app ships.
 enum PushPreviewText {
     static let languages = ["en", "ru", "ar", "zh"]

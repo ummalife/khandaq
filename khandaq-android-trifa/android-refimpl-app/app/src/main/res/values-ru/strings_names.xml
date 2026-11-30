@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Names (docs/NAMES.md §3.2, §3.5, §5.2). The ru and en texts are pinned by tools/names/name_vectors.json. -->
+<resources>
+    <string name="name_error_empty">Введите имя.</string>
+    <string name="name_error_too_long">Имя слишком длинное. Сократите его на %1$d зн.</string>
+    <string name="name_error_markup">HTML и код в имени запрещены. Оставьте только буквы.</string>
+    <string name="name_error_digit">Цифры в имени запрещены: «%1$s». Оставьте только буквы.</string>
+    <string name="name_error_punctuation">Знаки препинания в имени запрещены: «%1$s». Оставьте только буквы и пробелы.</string>
+    <string name="name_error_symbol">Символы в имени запрещены: «%1$s». Оставьте только буквы.</string>
+    <string name="name_error_emoji">Эмодзи в имени запрещены. Уберите их.</string>
+    <string name="name_error_space">Между словами можно ставить только обычный пробел — без табуляции и переносов строки.</string>
+    <string name="name_error_double_space">Между словами — только один пробел.</string>
+    <string name="name_error_invisible">В имени есть невидимые символы. Удалите их или наберите имя заново.</string>
+    <string name="name_error_unsupported">В имени есть неподдерживаемый символ. Наберите имя заново.</string>
+    <string name="name_error_mark_without_letter">Знак ударения или огласовки должен стоять после буквы.</string>
+    <string name="name_error_too_many_marks">Над одной буквой слишком много знаков: оставьте не больше %1$d разных.</string>
+    <string name="name_error_compat_char">Используйте обычные буквы вместо стилизованных: «%1$s».</string>
+    <string name="name_error_mixed_script">В слове «%1$s» смешаны алфавиты. Наберите каждое слово одним алфавитом.</string>
+    <string name="name_error_username_space">В имени пользователя не должно быть пробелов.</string>
+    <string name="name_fallback_member">Участник #%1$s</string>
+    <string name="name_fallback_contact">Контакт #%1$s</string>
+    <string name="name_legacy_banner">Ваше имя содержит недопустимые символы</string>
+    <string name="name_legacy_fix">Исправить</string>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Names (docs/NAMES.md §3.2, §3.5, §5.2): the meaning of the ru and en texts. -->
+<resources>
+    <string name="name_error_empty">أدخل اسمًا.</string>
+    <string name="name_error_too_long">الاسم طويل جدًا. احذف منه %1$d من الأحرف.</string>
+    <string name="name_error_markup">لا يُسمح بـ HTML أو الشيفرة في الاسم. استخدم الأحرف فقط.</string>
+    <string name="name_error_digit">لا يُسمح بالأرقام في الاسم: «%1$s». استخدم الأحرف فقط.</string>
+    <string name="name_error_punctuation">لا يُسمح بعلامات الترقيم في الاسم: «%1$s». استخدم الأحرف والمسافات فقط.</string>
+    <string name="name_error_symbol">لا يُسمح بالرموز في الاسم: «%1$s». استخدم الأحرف فقط.</string>
+    <string name="name_error_emoji">لا يُسمح بالرموز التعبيرية في الاسم. احذفها.</string>
+    <string name="name_error_space">افصل بين الكلمات بمسافة عادية فقط — دون علامات جدولة أو أسطر جديدة.</string>
+    <string name="name_error_double_space">ضع مسافة واحدة فقط بين الكلمات.</string>
+    <string name="name_error_invisible">يحتوي الاسم على أحرف غير مرئية. احذفها أو اكتب الاسم من جديد.</string>
+    <string name="name_error_unsupported">يحتوي الاسم على حرف غير مدعوم. اكتب الاسم من جديد.</string>
+    <string name="name_error_mark_without_letter">يجب أن تأتي علامة التشكيل أو النبر بعد حرف.</string>
+    <string name="name_error_too_many_marks">علامات كثيرة جدًا على حرف واحد: أبقِ %1$d علامات مختلفة على الأكثر.</string>
+    <string name="name_error_compat_char">استخدم أحرفًا عادية بدلًا من الأحرف المزخرفة: «%1$s».</string>
+    <string name="name_error_mixed_script">الكلمة «%1$s» تخلط بين أبجديات مختلفة. اكتب كل كلمة بأبجدية واحدة.</string>
+    <string name="name_error_username_space">لا يمكن أن يحتوي اسم المستخدم على مسافات.</string>
+    <string name="name_fallback_member">عضو #%1$s</string>
+    <string name="name_fallback_contact">جهة اتصال #%1$s</string>
+    <string name="name_legacy_banner">يحتوي اسمك على أحرف غير مسموح بها</string>
+    <string name="name_legacy_fix">إصلاح</string>
+</resources>

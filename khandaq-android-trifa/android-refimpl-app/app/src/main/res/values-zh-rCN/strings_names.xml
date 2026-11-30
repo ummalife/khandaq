@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Names (docs/NAMES.md §3.2, §3.5, §5.2): the meaning of the ru and en texts. -->
+<resources>
+    <string name="name_error_empty">请输入名字。</string>
+    <string name="name_error_too_long">名字太长。请删去 %1$d 个字符。</string>
+    <string name="name_error_markup">名字中不能包含 HTML 或代码。请只使用文字。</string>
+    <string name="name_error_digit">名字中不能包含数字：“%1$s”。请只使用文字。</string>
+    <string name="name_error_punctuation">名字中不能包含标点符号：“%1$s”。请只使用文字和空格。</string>
+    <string name="name_error_symbol">名字中不能包含符号：“%1$s”。请只使用文字。</string>
+    <string name="name_error_emoji">名字中不能包含表情符号。请删除它们。</string>
+    <string name="name_error_space">词与词之间只能使用普通空格，不能使用制表符或换行。</string>
+    <string name="name_error_double_space">词与词之间只能有一个空格。</string>
+    <string name="name_error_invisible">名字中含有不可见字符。请删除它们或重新输入名字。</string>
+    <string name="name_error_unsupported">名字中含有不受支持的字符。请重新输入名字。</string>
+    <string name="name_error_mark_without_letter">重音符号或元音符号必须跟在字母后面。</string>
+    <string name="name_error_too_many_marks">一个字母上的符号太多：最多保留 %1$d 个不同的符号。</string>
+    <string name="name_error_compat_char">请使用普通字母，不要使用花体字母：“%1$s”。</string>
+    <string name="name_error_mixed_script">“%1$s”一词混用了不同的文字。每个词请只用一种文字书写。</string>
+    <string name="name_error_username_space">用户名不能包含空格。</string>
+    <string name="name_fallback_member">成员 #%1$s</string>
+    <string name="name_fallback_contact">联系人 #%1$s</string>
+    <string name="name_legacy_banner">你的名字包含不允许的字符</string>
+    <string name="name_legacy_fix">修改</string>
+</resources>

@@ -690,6 +690,21 @@
         <translation>إزالة من المفضلة</translation>
     </message>
     <message>
+        <source>Pin</source>
+        <comment>row action: the chat stands at the top of the list, under Saved Messages</comment>
+        <translation>تثبيت</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <comment>row action: the pinned chat goes back to its place in the list</comment>
+        <translation>إلغاء التثبيت</translation>
+    </message>
+    <message>
+        <source>You can pin no more than 5 chats</source>
+        <comment>toast after Pin when five chats are pinned already; Saved Messages and Khandaq Community do not count</comment>
+        <translation>يمكن تثبيت 5 محادثات على الأكثر</translation>
+    </message>
+    <message>
         <source>Nobody here yet</source>
         <comment>empty list</comment>
         <translation>لا أحد هنا بعد</translation>

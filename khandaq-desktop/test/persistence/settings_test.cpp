@@ -19,6 +19,7 @@
 
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
+#include "src/persistence/settingsserializer.h"
 #include "src/widget/tool/imessageboxmanager.h"
 
 #include <QApplication>
@@ -72,6 +73,7 @@ private slots:
     void echoCancellationIsOnUntilTurnedOff();
     void theSoundSetIsDropsUntilChosen();
     void anUnknownSoundSetIsKept();
+    void pinnedChatsAreKeptWithTheProfile();
 
 private:
     QString iniPath() const;
@@ -231,6 +233,38 @@ void TestSettings::anUnknownSoundSetIsKept()
     writeIni(QStringLiteral("General"), QStringLiteral("soundSet"), QStringLiteral("glass"));
     Settings settings(messages);
     QCOMPARE(settings.getSoundSet(), QStringLiteral("glass"));
+}
+
+void TestSettings::pinnedChatsAreKeptWithTheProfile()
+{
+    // KHANDAQ (wave 1, 30.11.2026): none pinned and Saved Messages pinned, for a new profile.
+    Settings settings(messages);
+    QVERIFY(settings.getPinnedChats().isEmpty());
+    QVERIFY(!settings.getSavedUnpinned());
+
+    QSignalSpy changed(&settings, &Settings::pinnedChatsChanged);
+    const QStringList pins{QStringLiteral("c:0A1B"), QStringLiteral("f:2C3D")};
+    settings.setPinnedChats(pins);
+    settings.setPinnedChats(pins);
+    QCOMPARE(changed.count(), 1);
+    QCOMPARE(settings.getPinnedChats(), pins);
+    settings.setSavedUnpinned(true);
+    settings.setSavedUnpinned(true);
+    QCOMPARE(changed.count(), 2);
+    QVERIFY(settings.getSavedUnpinned());
+
+    // Into the profile's own file, beside the favorites, as savePersonal writes it for a profile
+    // without a password: the next start reads them from there.
+    const QString name = QStringLiteral("pins");
+    QVERIFY(QMetaObject::invokeMethod(&settings, "savePersonal", Qt::DirectConnection,
+                                      Q_ARG(QString, name),
+                                      Q_ARG(const ToxEncrypt*, nullptr)));
+    SettingsSerializer ini(QDir(Paths().getSettingsDirPath()).filePath(name + QStringLiteral(".ini")));
+    ini.load();
+    ini.beginGroup(QStringLiteral("GUI"));
+    QCOMPARE(ini.value(QStringLiteral("pinnedChats")).toString(), QStringLiteral("c:0A1B\nf:2C3D"));
+    QCOMPARE(ini.value(QStringLiteral("savedUnpinned")).toBool(), true);
+    ini.endGroup();
 }
 
 int main(int argc, char* argv[])

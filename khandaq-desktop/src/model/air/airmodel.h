@@ -22,6 +22,7 @@
 #include <QPair>
 #include <QSet>
 #include <QString>
+#include <QStringList>
 #include <QVector>
 
 #include <functional>
@@ -189,7 +190,8 @@ enum class SectionKind
     Requests,
     /**
      * KHANDAQ (0.2.57): the pinned rows (Entry::pinned), first of the conversations and without a
-     * heading, under the request cards only.
+     * heading. KHANDAQ (wave 1, 30.11.2026): first of the whole list, over the request cards too:
+     * Saved Messages, the chats the person pinned, then Khandaq Community (pinnedOrder).
      */
     Pinned,
     Live,
@@ -225,9 +227,16 @@ struct Entry
     /**
      * KHANDAQ (0.2.57): the row stands first of the conversations, whatever its reach or activity:
      * Khandaq Community (Air::Community), pinned for good. Filters and the search keep it or not as
-     * any row, and it is first wherever it is kept; leaving the group is how it goes.
+     * any row, and it is first wherever it is kept; leaving the group is how it goes. KHANDAQ (wave
+     * 1, 30.11.2026): also Saved Messages unless the person unpinned it, and the chats the person
+     * pinned (pinIndex).
      */
     bool pinned = false;
+    /**
+     * KHANDAQ (wave 1, 30.11.2026): where the person pinned the chat among their pins, 0 for the one
+     * pinned last; -1 when they did not pin it (Saved Messages and Khandaq Community included).
+     */
+    int pinIndex = -1;
     /** Someone mentioned us in this group since we last looked. */
     bool mentioned = false;
     /** Whose photo the tile shows (a friend's public key), or empty for none. */
@@ -236,9 +245,58 @@ struct Entry
     int tone = 0;
 
     SectionKind section() const;
+    /**
+     * KHANDAQ (wave 1, 30.11.2026): the row wears the pin among its flags: Saved Messages pinned,
+     * or a chat the person pinned. Khandaq Community, pinned by the product, wears none.
+     */
+    bool showsPin() const;
     bool operator==(const Entry& other) const;
     bool operator!=(const Entry& other) const;
 };
+
+/**
+ * KHANDAQ (wave 1, 30.11.2026): the order of the pinned rows: Saved Messages first, then the chats
+ * the person pinned, the one pinned last first (pinIndex), then the rows pinned by the product
+ * (Khandaq Community) by rowOrder.
+ */
+bool pinnedOrder(const Entry& first, const Entry& second);
+
+/**
+ * KHANDAQ (wave 1, 30.11.2026): how many chats the person may pin, Saved Messages and Khandaq
+ * Community not counted.
+ */
+constexpr int pinnedChatsLimit = 5;
+
+/** KHANDAQ (wave 1, 30.11.2026): what pinChat did. */
+enum class PinChange
+{
+    Pinned,
+    Unpinned,
+    /** Already as asked: nothing changed. */
+    Same,
+    /** pinnedChatsLimit chats are pinned already: nothing changed. */
+    Full,
+};
+
+/**
+ * KHANDAQ (wave 1, 30.11.2026): pins (the one pinned last first) with chatId pinned or unpinned. A
+ * new pin goes first; past pinnedChatsLimit nothing changes and Full says so.
+ */
+PinChange pinChat(QStringList* pins, const QString& chatId, bool pin);
+
+/**
+ * KHANDAQ (wave 1, 30.11.2026): pins without the chats that are gone (present does not hold them):
+ * a removed contact or a group left leaves its place, and it counts no more against the limit.
+ */
+QStringList presentPins(const QStringList& pins, const QSet<QString>& present);
+
+/**
+ * KHANDAQ (wave 1, 30.11.2026): marks the pinned rows of entries: Saved Messages unless the person
+ * unpinned it (savedUnpinned, as Settings keeps it), and each chat among pins (the one pinned last
+ * first) with its pinIndex. A row pinned by the product (Khandaq Community) stays as it is, last of
+ * the pinned, whatever pins say.
+ */
+void applyPins(QVector<Entry>* entries, const QStringList& pins, bool savedUnpinned);
 
 /** KHANDAQ (beta ideas 2026-11-20): the most of a draft a row takes; it elides by its width. */
 constexpr int draftWordsLimit = 200;

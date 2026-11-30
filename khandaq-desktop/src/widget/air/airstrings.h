@@ -121,6 +121,10 @@ enum class Text
     RowActions,
     AddFavorite,
     RemoveFavorite,
+    // KHANDAQ (wave 1, 30.11.2026): pinned chats, Saved Messages first.
+    ChatPin,
+    ChatUnpin,
+    ChatPinLimit,
     EmptyNothingTitle,
     EmptyNothingBody,
     EmptyNoMatchTitle,

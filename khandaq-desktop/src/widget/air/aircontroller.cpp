@@ -90,6 +90,7 @@ AirController::AirController(AirSource& source_, AirBand& band_, AirListView& li
     list.setAvatarProvider([this](const QString& photoKey) { return source.avatar(photoKey); });
     connect(&settings, &Settings::compactLayoutChanged, &list, &AirListView::setCompact);
     connect(&settings, &Settings::favoriteChatsChanged, this, &AirController::refresh);
+    connect(&settings, &Settings::pinnedChatsChanged, this, &AirController::refresh);
 
     // Hints, times and section words are built in the current language.
     Translator::registerHandler([this] { refresh(); }, this);

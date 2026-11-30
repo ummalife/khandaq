@@ -670,6 +670,21 @@
         <translation>取消收藏</translation>
     </message>
     <message>
+        <source>Pin</source>
+        <comment>row action: the chat stands at the top of the list, under Saved Messages</comment>
+        <translation>置顶</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <comment>row action: the pinned chat goes back to its place in the list</comment>
+        <translation>取消置顶</translation>
+    </message>
+    <message>
+        <source>You can pin no more than 5 chats</source>
+        <comment>toast after Pin when five chats are pinned already; Saved Messages and Khandaq Community do not count</comment>
+        <translation>最多只能置顶 5 个聊天</translation>
+    </message>
+    <message>
         <source>Nobody here yet</source>
         <comment>empty list</comment>
         <translation>这里还没有人</translation>

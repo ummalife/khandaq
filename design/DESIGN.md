@@ -1417,6 +1417,23 @@ Deferred and left out on the desktop, stage 5:
 | A conversation form is still made for each contact at a start | making them only when a chat opens changes qTox's main window beyond this stage | a later stage |
 | Only macOS was walked | the Windows build (Qt 5.12, MinGW) and the Linux build come from CI at release; here GCC with the CI warning set and the Qt 5.12 audit stand in for them | release |
 
+### Desktop wave 1: pinned chats and the message menu
+
+Built in the desktop client on 30.11.2026, to the shared contract of wave 1 (iOS, Android and the
+desktop alike).
+
+- **Pinned chats come first of the list**, over the request cards: Saved Messages, then the chats the
+  person pinned (the one pinned last first), then Khandaq Community, pinned by the product; then the
+  requests, Online now, Offline and, only for a Saved Messages the person unpinned, Just for you. The
+  pinned rows keep the list without a heading of their own. Pin or Unpin opens a row's menu, as in
+  Telegram, before Mute notifications and Add to favorites, for a contact and a group alike; Saved
+  Messages has a menu of its own with them; Khandaq Community has neither. At most 5 chats, Saved
+  Messages and Khandaq Community not counted: the sixth Pin says so in a toast. They are kept with the
+  profile (`[GUI] pinnedChats`, by the entry ids of the favorites, and `savedUnpinned`), and a removed
+  contact or a group left leaves them. A pinned row wears the pin at the end of its second line in
+  ink-2, where an unread count takes its place; Khandaq Community wears none, as before. A row pinned
+  or unpinned slides to its place in the layout time, and simply stands there with reduced motion.
+
 ### Block, on every client
 
 Decided 11.11.2026 for all clients; iOS has it, Android and the desktop follow this contract. Tox has

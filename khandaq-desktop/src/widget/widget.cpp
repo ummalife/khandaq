@@ -2995,6 +2995,7 @@ void Widget::forgetFriend(const Friend& f, bool removeHistory)
         settings.setFavoriteChat(entryId, false);
         settings.savePersonal();
     }
+    unpinGoneChat(entryId);
 }
 
 /**
@@ -4712,6 +4713,7 @@ void Widget::discardGroup(Group* g, bool fake, bool historyRemoved)
             // KHANDAQ (0.2.57): Khandaq Community, left, is never joined by itself again.
             airLocal->noteGroupLeft(groupId.getByteArray());
         }
+        unpinGoneChat(AirSource::groupEntryId(groupId));
     }
     // KHANDAQ (0.2.57): the files it held for a tap go with its conversation, and those that came.
     heldGroupFiles.forgetGroup(groupId.getByteArray());
@@ -6173,36 +6175,97 @@ void Widget::followNewContact()
 
 void Widget::showAirEntryMenu(const QString& entryId, const QPoint& globalPos)
 {
+    using AirStrings::Text;
+    if (entryId == AirSource::savedEntryId()) {
+        // KHANDAQ (wave 1, 30.11.2026): Saved Messages has a menu of its own: Pin or Unpin.
+        const bool pinned = !settings.getSavedUnpinned();
+        QMenu menu(this);
+        QAction* const pinAction =
+            menu.addAction(AirStrings::text(pinned ? Text::ChatUnpin : Text::ChatPin));
+        if (menu.exec(globalPos) == pinAction) {
+            setChatPinned(entryId, !pinned);
+        }
+        return;
+    }
     GenericChatroomWidget* widget = chatroomWidgetOf(entryId);
     if (!widget) {
         return;
     }
-    using AirStrings::Text;
     const bool favorite = settings.isFavoriteChat(entryId);
     QAction favoriteAction(AirStrings::text(favorite ? Text::RemoveFavorite : Text::AddFavorite));
     connect(&favoriteAction, &QAction::triggered, this, [this, entryId, favorite] {
         settings.setFavoriteChat(entryId, !favorite);
         settings.savePersonal();
     });
-    // KHANDAQ (sounds v2, 30.11.2026): Mute notifications, a submenu after the favourite
-    // (docs/SOUNDS.md, rules 11 and 15).
+    // KHANDAQ (wave 1, 30.11.2026): Pin or Unpin.
+    const bool pinned = settings.getPinnedChats().contains(entryId);
+    QAction pinAction(AirStrings::text(pinned ? Text::ChatUnpin : Text::ChatPin));
+    connect(&pinAction, &QAction::triggered, this,
+            [this, entryId, pinned] { setChatPinned(entryId, !pinned); });
+    // KHANDAQ (sounds v2, 30.11.2026): Mute notifications, a submenu (docs/SOUNDS.md, rules 11
+    // and 15).
     QMenu muteMenu(AirStrings::text(Text::MuteNotifications));
-    const auto withMute = [this, &favoriteAction, &muteMenu](const ToxPk& key) {
+    // The chat's own menu, as on the old list, after Telegram's first two: Pin, Mute notifications,
+    // then the favourite and the rest.
+    const auto leadingFor = [this, &favoriteAction, &pinAction,
+                             &muteMenu](const ToxPk& key, bool offersPin) -> QList<QAction*> {
         AirMuteMenu::fill(muteMenu, AirMuteMenu::Chat{airLocal, key}, this);
-        return muteMenu.isEmpty() ? QList<QAction*>{&favoriteAction}
-                                  : QList<QAction*>{&favoriteAction, muteMenu.menuAction()};
+        QList<QAction*> leading;
+        if (offersPin) {
+            leading.append(&pinAction);
+        }
+        if (!muteMenu.isEmpty()) {
+            leading.append(muteMenu.menuAction());
+        }
+        leading.append(&favoriteAction);
+        return leading;
     };
-    // The chat's own menu, as on the old list, with the favourite first.
     if (auto* friendWidget = qobject_cast<FriendWidget*>(widget)) {
         const ToxPk friendPk = friendWidget->getFriend()->getPublicKey();
-        friendWidget->showContextMenu(globalPos, withMute(friendPk));
+        friendWidget->showContextMenu(globalPos, leadingFor(friendPk, true));
     } else if (auto* groupWidget = qobject_cast<GroupWidget*>(widget)) {
         // A group by invitation only shares no key, as its dossier shows none.
         const int groupNumber = static_cast<int>(groupWidget->getGroup()->getId());
         const bool sharesKey =
             core->getGroupPrivacyState(groupNumber) != TOX_GROUP_PRIVACY_STATE_PRIVATE;
         const GroupId& groupId = groupWidget->getGroup()->getPersistentId();
-        groupWidget->showContextMenu(globalPos, withMute(ToxPk(groupId.getByteArray())), sharesKey);
+        // Khandaq Community is pinned by the product: no Pin or Unpin for it.
+        const bool community = Air::Community::isCommunity(groupId.getByteArray());
+        groupWidget->showContextMenu(globalPos, leadingFor(ToxPk(groupId.getByteArray()), !community),
+                                     sharesKey);
+    }
+}
+
+void Widget::setChatPinned(const QString& entryId, bool pin)
+{
+    if (entryId == AirSource::savedEntryId()) {
+        settings.setSavedUnpinned(!pin);
+        settings.savePersonal();
+        return;
+    }
+    // A removed contact or a group left counts no more against the limit.
+    QSet<QString> present;
+    for (auto it = friendWidgets.constBegin(); it != friendWidgets.constEnd(); ++it) {
+        present.insert(AirSource::friendEntryId(it.key()));
+    }
+    for (auto it = groupWidgets.constBegin(); it != groupWidgets.constEnd(); ++it) {
+        present.insert(AirSource::groupEntryId(it.key()));
+    }
+    QStringList pins = Air::presentPins(settings.getPinnedChats(), present);
+    if (Air::pinChat(&pins, entryId, pin) == Air::PinChange::Full) {
+        AirToast::post(this, AirStrings::text(AirStrings::Text::ChatPinLimit));
+        return;
+    }
+    settings.setPinnedChats(pins);
+    settings.savePersonal();
+}
+
+void Widget::unpinGoneChat(const QString& entryId)
+{
+    QStringList pins = settings.getPinnedChats();
+    if (pins.removeAll(entryId) > 0) {
+        settings.setPinnedChats(pins);
+        settings.savePersonal();
     }
 }
 

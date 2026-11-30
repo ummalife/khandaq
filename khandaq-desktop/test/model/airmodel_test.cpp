@@ -59,10 +59,30 @@ Entry favorite(const QString& id, Reach reach = Reach::direct())
     return value;
 }
 
+/** KHANDAQ (wave 1, 30.11.2026): Saved Messages as AirSource gives it by default: pinned. */
 Entry saved()
 {
-    return titled(QStringLiteral("saved"), QStringLiteral("Saved"), EntryKind::Saved,
-                  Reach::local(), 1);
+    Entry value =
+        titled(QStringLiteral("saved"), QStringLiteral("Saved"), EntryKind::Saved, Reach::local(), 1);
+    value.pinned = true;
+    return value;
+}
+
+/** KHANDAQ (wave 1, 30.11.2026): Saved Messages the person unpinned: last, as it stood before. */
+Entry unpinnedSaved()
+{
+    Entry value = saved();
+    value.pinned = false;
+    return value;
+}
+
+/** KHANDAQ (wave 1, 30.11.2026): a chat the person pinned, at index among their pins. */
+Entry pinnedBy(const QString& id, int index, Reach reach = Reach::away(3600), qint64 activity = 0)
+{
+    Entry value = entry(id, reach, activity);
+    value.pinned = true;
+    value.pinIndex = index;
+    return value;
 }
 
 /** KHANDAQ (0.2.57): the row of Khandaq Community, pinned as AirSource marks it. */
@@ -318,6 +338,12 @@ private slots:
     void thePinnedRowStandsFirstWhateverItsReachOrActivity();
     void thePinnedRowIsFirstInEveryFilterAndSearchThatKeepsIt();
     void thePinnedRowStaysPutWhileTheListMoves();
+    void savedMessagesStandsFirstUntilUnpinned();
+    void theChatsThePersonPinnedStandBetweenSavedAndCommunity();
+    void aPinGoesFirstAndNoMoreThanFiveChatsArePinned();
+    void thePinsMarkTheRowsTheyName();
+    void aChatThatIsGoneLeavesThePins();
+    void onlyThePersonsPinsWearThePin();
     void messageHitsAreIgnoredWithoutAQuery();
     void highlightsCoverEveryMatchInTheOriginalText();
     void countsIgnoreTheFilterAndTheQuery();
@@ -378,13 +404,15 @@ void TestAirModel::sectionsStandInTheirOrderAndRowsSortByActivity()
 
     const Snapshot snapshot = buildAll(entries, requests);
 
-    QCOMPARE(kinds(snapshot), (QVector<SectionKind>{SectionKind::Requests, SectionKind::Live,
-                                                    SectionKind::Away, SectionKind::Saved}));
+    // KHANDAQ (wave 1, 30.11.2026): Saved Messages, pinned, first of all, over the requests.
+    QCOMPARE(kinds(snapshot), (QVector<SectionKind>{SectionKind::Pinned, SectionKind::Requests,
+                                                    SectionKind::Live, SectionKind::Away}));
+    QCOMPARE(ids(snapshot, SectionKind::Pinned), (QStringList{"saved"}));
     QCOMPARE(ids(snapshot, SectionKind::Requests), (QStringList{"newer", "older"}));
     QCOMPARE(ids(snapshot, SectionKind::Live), (QStringList{"live-new", "relay", "group-live"}));
     QCOMPARE(ids(snapshot, SectionKind::Away),
              (QStringList{"group-empty", "linking", "away-old", "pending"}));
-    QCOMPARE(ids(snapshot, SectionKind::Saved), (QStringList{"saved"}));
+    QVERIFY(snapshot.section(SectionKind::Saved) == nullptr);
     QCOMPARE(snapshot.emptyState, EmptyState::None);
     QCOMPARE(snapshot.itemCount(), 10);
 }
@@ -507,8 +535,12 @@ void TestAirModel::favoritesFilterKeepsStarredRowsAndSavedMessages()
 
     const Snapshot snapshot = buildAll(entries, {}, Filter::Favorites);
 
-    QCOMPARE(kinds(snapshot), (QVector<SectionKind>{SectionKind::Live, SectionKind::Saved}));
+    QCOMPARE(kinds(snapshot), (QVector<SectionKind>{SectionKind::Pinned, SectionKind::Live}));
+    QCOMPARE(ids(snapshot, SectionKind::Pinned), (QStringList{"saved"}));
     QCOMPARE(ids(snapshot, SectionKind::Live), (QStringList{"star"}));
+    // Unpinned, it stands last there as well.
+    QCOMPARE(kinds(buildAll({favorite("star"), unpinnedSaved()}, {}, Filter::Favorites)),
+             (QVector<SectionKind>{SectionKind::Live, SectionKind::Saved}));
     QCOMPARE(snapshot.emptyState, EmptyState::None);
 }
 
@@ -519,7 +551,7 @@ void TestAirModel::favoritesFilterDoesNotMatchEveryRow()
 
     const Snapshot snapshot = buildAll(entries, {}, Filter::Favorites);
 
-    QCOMPARE(kinds(snapshot), (QVector<SectionKind>{SectionKind::Saved}));
+    QCOMPARE(kinds(snapshot), (QVector<SectionKind>{SectionKind::Pinned}));
     QCOMPARE(snapshot.emptyState, EmptyState::NoFavorites);
 }
 
@@ -556,42 +588,50 @@ void TestAirModel::queryMatchesTitlesIgnoringCaseAndMarksAndHidesRequests()
 void TestAirModel::thePinnedRowStandsFirstWhateverItsReachOrActivity()
 {
     // Nobody online in it and its last message the oldest: it still comes first of the
-    // conversations, under the request cards; Saved Messages keeps its place at the end.
+    // conversations. KHANDAQ (wave 1, 30.11.2026): the pinned rows stand over the request cards,
+    // Saved Messages first and Khandaq Community last of them.
     const QVector<Entry> entries{entry("live-new", Reach::direct(), 300),
                                  entry("away-old", Reach::away(7200), 10), community(), saved()};
 
     const Snapshot snapshot = buildAll(entries, {request("r", 1)});
 
     QCOMPARE(kinds(snapshot),
-             (QVector<SectionKind>{SectionKind::Requests, SectionKind::Pinned, SectionKind::Live,
-                                   SectionKind::Away, SectionKind::Saved}));
-    QCOMPARE(ids(snapshot, SectionKind::Pinned), (QStringList{"community"}));
+             (QVector<SectionKind>{SectionKind::Pinned, SectionKind::Requests, SectionKind::Live,
+                                   SectionKind::Away}));
+    QCOMPARE(ids(snapshot, SectionKind::Pinned), (QStringList{"saved", "community"}));
     QCOMPARE(ids(snapshot, SectionKind::Away), (QStringList{"away-old"}));
     QCOMPARE(snapshot.emptyState, EmptyState::None);
 
-    // Drawn: the card, the pinned row with no heading of its own, then the sections, whose
-    // counts leave it out.
+    // Drawn: the pinned rows with no heading of their own, the card, then the sections, whose
+    // counts leave them out.
     const QVector<Row> rows = snapshot.rows();
-    QCOMPARE(rows.size(), 8);
-    QCOMPARE(rows.at(0).type, Row::Type::Request);
+    QCOMPARE(rows.size(), 7);
+    QCOMPARE(rows.at(0).type, Row::Type::Entry);
+    QCOMPARE(rows.at(0).item.entry.id, QStringLiteral("saved"));
     QCOMPARE(rows.at(1).type, Row::Type::Entry);
     QCOMPARE(rows.at(1).item.entry.id, QStringLiteral("community"));
-    QCOMPARE(rows.at(2).type, Row::Type::Header);
-    QCOMPARE(rows.at(2).section, SectionKind::Live);
-    QCOMPARE(rows.at(2).count, 1);
+    QCOMPARE(rows.at(2).type, Row::Type::Request);
+    QCOMPARE(rows.at(3).type, Row::Type::Header);
+    QCOMPARE(rows.at(3).section, SectionKind::Live);
+    QCOMPARE(rows.at(3).count, 1);
     QVERIFY(!sectionHasHeading(SectionKind::Pinned));
 
-    // Online and with the newest message, it is first all the same.
+    // Online and with the newest message, it is first after Saved Messages all the same; with
+    // Saved Messages unpinned, first of all.
     const Snapshot busy = buildAll(
         {entry("live-new", Reach::direct(), 300), community(Reach::group(3), 500), saved()});
-    QCOMPARE(kinds(busy),
+    QCOMPARE(kinds(busy), (QVector<SectionKind>{SectionKind::Pinned, SectionKind::Live}));
+    QCOMPARE(ids(busy, SectionKind::Pinned), (QStringList{"saved", "community"}));
+    const Snapshot unpinned = buildAll({entry("live-new", Reach::direct(), 300),
+                                        community(Reach::group(3), 500), unpinnedSaved()});
+    QCOMPARE(kinds(unpinned),
              (QVector<SectionKind>{SectionKind::Pinned, SectionKind::Live, SectionKind::Saved}));
-    QCOMPARE(busy.rows().first().item.entry.id, QStringLiteral("community"));
+    QCOMPARE(unpinned.rows().first().item.entry.id, QStringLiteral("community"));
 
     // Any other group, and the same one unpinned, sorts as before.
-    Entry unpinned = community();
-    unpinned.pinned = false;
-    QCOMPARE(ids(buildAll({entry("away-old", Reach::away(7200), 10), unpinned}), SectionKind::Away),
+    Entry plain = community();
+    plain.pinned = false;
+    QCOMPARE(ids(buildAll({entry("away-old", Reach::away(7200), 10), plain}), SectionKind::Away),
              (QStringList{"away-old", "community"}));
 }
 
@@ -607,10 +647,11 @@ void TestAirModel::thePinnedRowIsFirstInEveryFilterAndSearchThatKeepsIt()
     // Starred, it heads the favorites; not starred, it is none of them.
     Entry starred = community();
     starred.isFavorite = true;
-    snapshot = buildAll({favorite("star"), starred, saved()}, {}, Filter::Favorites);
+    snapshot = buildAll({favorite("star"), starred, unpinnedSaved()}, {}, Filter::Favorites);
     QCOMPARE(kinds(snapshot),
              (QVector<SectionKind>{SectionKind::Pinned, SectionKind::Live, SectionKind::Saved}));
-    snapshot = buildAll({favorite("star"), community(), saved()}, {}, Filter::Favorites);
+    QCOMPARE(ids(snapshot, SectionKind::Pinned), (QStringList{"community"}));
+    snapshot = buildAll({favorite("star"), community(), unpinnedSaved()}, {}, Filter::Favorites);
     QVERIFY(snapshot.section(SectionKind::Pinned) == nullptr);
 
     // The Requests filter keeps cards and contacts who did not answer: never a group.
@@ -633,8 +674,9 @@ void TestAirModel::thePinnedRowIsFirstInEveryFilterAndSearchThatKeepsIt()
 
 void TestAirModel::thePinnedRowStaysPutWhileTheListMoves()
 {
+    // Saved Messages unpinned, so that Khandaq Community is the pinned section alone.
     const QVector<Entry> before{entry("a", Reach::direct(), 10), entry("b", Reach::away(60), 20),
-                                community(), saved()};
+                                community(), unpinnedSaved()};
     QVector<Entry> after = before;
     after[0].activity = 30;
     after[1].reach = Reach::direct();
@@ -669,6 +711,147 @@ void TestAirModel::thePinnedRowStaysPutWhileTheListMoves()
     QVERIFY(changes.deletedSections.contains(0));
     QVERIFY(replay(changes, oldSnapshot, without, replayed));
     QCOMPARE(replayed, sectionIds(without));
+}
+
+void TestAirModel::savedMessagesStandsFirstUntilUnpinned()
+{
+    const QVector<Entry> entries{entry("live", Reach::direct(), 300),
+                                 entry("away", Reach::away(60), 900), saved()};
+
+    // Pinned (as it is by default): first, before the requests and the busiest chat.
+    Snapshot snapshot = buildAll(entries, {request("r", 1)});
+    QCOMPARE(kinds(snapshot), (QVector<SectionKind>{SectionKind::Pinned, SectionKind::Requests,
+                                                    SectionKind::Live, SectionKind::Away}));
+    QCOMPARE(snapshot.rows().first().item.entry.id, QStringLiteral("saved"));
+
+    // Unpinned: back at its old place, the last section.
+    QVector<Entry> unpinned = entries;
+    unpinned[2] = unpinnedSaved();
+    snapshot = buildAll(unpinned, {request("r", 1)});
+    QCOMPARE(kinds(snapshot), (QVector<SectionKind>{SectionKind::Requests, SectionKind::Live,
+                                                    SectionKind::Away, SectionKind::Saved}));
+    QCOMPARE(snapshot.rows().last().item.entry.id, QStringLiteral("saved"));
+
+    // Pinned again: first again, and the list moves the row rather than drawing it anew.
+    const Snapshot before = buildAll(unpinned);
+    const Snapshot after = buildAll(entries);
+    QCOMPARE(after.rows().first().item.entry.id, QStringLiteral("saved"));
+    Changes changes;
+    QVERIFY(diff(before, after, changes));
+    QVector<QStringList> replayed;
+    QVERIFY(replay(changes, before, after, replayed));
+    QCOMPARE(replayed, sectionIds(after));
+}
+
+void TestAirModel::theChatsThePersonPinnedStandBetweenSavedAndCommunity()
+{
+    // The one pinned last stands first of the person's pins, whatever its reach or activity.
+    const QVector<Entry> entries{entry("busy", Reach::direct(), 900),
+                                 pinnedBy("older-pin", 1, Reach::direct(), 800),
+                                 pinnedBy("newest-pin", 0, Reach::away(7200), 1),
+                                 community(Reach::group(4), 999), saved()};
+
+    const Snapshot snapshot = buildAll(entries, {request("r", 1)});
+    QCOMPARE(kinds(snapshot), (QVector<SectionKind>{SectionKind::Pinned, SectionKind::Requests,
+                                                    SectionKind::Live}));
+    QCOMPARE(ids(snapshot, SectionKind::Pinned),
+             (QStringList{"saved", "newest-pin", "older-pin", "community"}));
+    QCOMPARE(ids(snapshot, SectionKind::Live), (QStringList{"busy"}));
+
+    // A filter keeps the pins it matches, in the same order.
+    QVector<Entry> starred = entries;
+    starred[1].isFavorite = true;
+    QCOMPARE(ids(buildAll(starred, {}, Filter::Favorites), SectionKind::Pinned),
+             (QStringList{"saved", "older-pin"}));
+
+    // Unpinned, the chat goes back among the others by its reach and activity.
+    QVector<Entry> after = entries;
+    after[2].pinned = false;
+    after[2].pinIndex = -1;
+    const Snapshot moved = buildAll(after);
+    QCOMPARE(ids(moved, SectionKind::Pinned), (QStringList{"saved", "older-pin", "community"}));
+    QCOMPARE(ids(moved, SectionKind::Away), (QStringList{"newest-pin"}));
+    Changes changes;
+    QVERIFY(diff(buildAll(entries), moved, changes));
+    QVector<QStringList> replayed;
+    QVERIFY(replay(changes, buildAll(entries), moved, replayed));
+    QCOMPARE(replayed, sectionIds(moved));
+}
+
+void TestAirModel::aPinGoesFirstAndNoMoreThanFiveChatsArePinned()
+{
+    QCOMPARE(pinnedChatsLimit, 5);
+    QStringList pins;
+    for (int index = 1; index <= pinnedChatsLimit; ++index) {
+        QCOMPARE(pinChat(&pins, QStringLiteral("c%1").arg(index), true), PinChange::Pinned);
+    }
+    QCOMPARE(pins, (QStringList{"c5", "c4", "c3", "c2", "c1"}));
+
+    // The sixth is refused and nothing moves; one pinned already is the same.
+    QCOMPARE(pinChat(&pins, QStringLiteral("c6"), true), PinChange::Full);
+    QCOMPARE(pinChat(&pins, QStringLiteral("c3"), true), PinChange::Same);
+    QCOMPARE(pins, (QStringList{"c5", "c4", "c3", "c2", "c1"}));
+
+    // Unpinned, it leaves its place, and there is room for one more, which goes first.
+    QCOMPARE(pinChat(&pins, QStringLiteral("c3"), false), PinChange::Unpinned);
+    QCOMPARE(pinChat(&pins, QStringLiteral("c3"), false), PinChange::Same);
+    QCOMPARE(pins, (QStringList{"c5", "c4", "c2", "c1"}));
+    QCOMPARE(pinChat(&pins, QStringLiteral("c6"), true), PinChange::Pinned);
+    QCOMPARE(pins, (QStringList{"c6", "c5", "c4", "c2", "c1"}));
+}
+
+void TestAirModel::thePinsMarkTheRowsTheyName()
+{
+    QVector<Entry> entries{entry("f:A"), entry("f:B"), entry("c:G"), community(), saved()};
+    // Khandaq Community named among the pins by hand stays where the product put it.
+    applyPins(&entries, {QStringLiteral("c:G"), QStringLiteral("community"), QStringLiteral("f:A")},
+              false);
+    QCOMPARE(entries[0].pinIndex, 2);
+    QVERIFY(entries[0].pinned);
+    QCOMPARE(entries[1].pinIndex, -1);
+    QVERIFY(!entries[1].pinned);
+    QCOMPARE(entries[2].pinIndex, 0);
+    QVERIFY(entries[2].pinned);
+    QCOMPARE(entries[3].pinIndex, -1);
+    QVERIFY(entries[3].pinned);
+    QVERIFY(entries[4].pinned);
+    QCOMPARE(ids(buildAll(entries), SectionKind::Pinned),
+             (QStringList{"saved", "c:G", "f:A", "community"}));
+
+    // Saved Messages unpinned, as Settings keeps the flag; a chat no more among the pins is none.
+    applyPins(&entries, {QStringLiteral("f:A")}, true);
+    QVERIFY(!entries[4].pinned);
+    QVERIFY(!entries[2].pinned);
+    QCOMPARE(entries[0].pinIndex, 0);
+    QCOMPARE(ids(buildAll(entries), SectionKind::Pinned), (QStringList{"f:A", "community"}));
+    QCOMPARE(ids(buildAll(entries), SectionKind::Saved), (QStringList{"saved"}));
+}
+
+void TestAirModel::aChatThatIsGoneLeavesThePins()
+{
+    const QStringList pins{"f:A", "c:Gone", "f:B", "f:A"};
+    QCOMPARE(presentPins(pins, {QStringLiteral("f:A"), QStringLiteral("f:B")}),
+             (QStringList{"f:A", "f:B"}));
+    QCOMPARE(presentPins(pins, {}), QStringList());
+
+    // A pin of a chat that is gone counts no more against the limit.
+    QStringList full{"f:1", "f:2", "f:3", "f:4", "c:Gone"};
+    QCOMPARE(pinChat(&full, QStringLiteral("f:6"), true), PinChange::Full);
+    QStringList kept =
+        presentPins(full, {QStringLiteral("f:1"), QStringLiteral("f:2"), QStringLiteral("f:3"),
+                           QStringLiteral("f:4"), QStringLiteral("f:6")});
+    QCOMPARE(pinChat(&kept, QStringLiteral("f:6"), true), PinChange::Pinned);
+    QCOMPARE(kept, (QStringList{"f:6", "f:1", "f:2", "f:3", "f:4"}));
+}
+
+void TestAirModel::onlyThePersonsPinsWearThePin()
+{
+    QVERIFY(saved().showsPin());
+    QVERIFY(!unpinnedSaved().showsPin());
+    QVERIFY(pinnedBy("f:A", 0).showsPin());
+    // Pinned by the product: the row stands first without the mark.
+    QVERIFY(!community().showsPin());
+    QVERIFY(!entry("f:B").showsPin());
 }
 
 void TestAirModel::messageHitsAreIgnoredWithoutAQuery()
@@ -718,7 +901,8 @@ void TestAirModel::onlySavedMessagesMeansNothingYet()
     const Snapshot snapshot = buildAll({saved()});
 
     QCOMPARE(snapshot.emptyState, EmptyState::NothingYet);
-    QCOMPARE(kinds(snapshot), (QVector<SectionKind>{SectionKind::Saved}));
+    QCOMPARE(kinds(snapshot), (QVector<SectionKind>{SectionKind::Pinned}));
+    QCOMPARE(buildAll({unpinnedSaved()}).emptyState, EmptyState::NothingYet);
     QCOMPARE(buildAll({}).emptyState, EmptyState::NothingYet);
 }
 

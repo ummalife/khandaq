@@ -630,6 +630,9 @@ void Settings::loadPersonal(const Profile& profile, bool newProfile)
         // split() and removeAll() rather than Qt::SkipEmptyParts, which Qt 5.12 lacks.
         favoriteChats = ps.value("favoriteChats", QString()).toString().split('\n');
         favoriteChats.removeAll(QString());
+        pinnedChats = ps.value("pinnedChats", QString()).toString().split('\n');
+        pinnedChats.removeAll(QString());
+        savedUnpinned = ps.value("savedUnpinned", false).toBool();
         airLocalStore = ps.value("airLocalStore", QString()).toString().toUtf8();
         sortingMode = static_cast<FriendListSortingMode>(
             ps.value("friendSortingMethod", static_cast<int>(FriendListSortingMode::Name)).toInt());
@@ -927,6 +930,8 @@ void Settings::savePersonal(QString profileName, const ToxEncrypt* passkey)
     {
         ps.setValue("compactLayout", compactLayout);
         ps.setValue("favoriteChats", favoriteChats.join('\n'));
+        ps.setValue("pinnedChats", pinnedChats.join('\n'));
+        ps.setValue("savedUnpinned", savedUnpinned);
         ps.setValue("airLocalStore", QString::fromUtf8(airLocalStore));
         ps.setValue("friendSortingMethod", static_cast<int>(sortingMode));
     }
@@ -2432,6 +2437,32 @@ void Settings::setFavoriteChat(const QString& chatId, bool favorite)
     }
     if (setVal(favoriteChats, next)) {
         emit favoriteChatsChanged(next);
+    }
+}
+
+QStringList Settings::getPinnedChats() const
+{
+    QMutexLocker locker{&bigLock};
+    return pinnedChats;
+}
+
+void Settings::setPinnedChats(const QStringList& chatIds)
+{
+    if (setVal(pinnedChats, chatIds)) {
+        emit pinnedChatsChanged();
+    }
+}
+
+bool Settings::getSavedUnpinned() const
+{
+    QMutexLocker locker{&bigLock};
+    return savedUnpinned;
+}
+
+void Settings::setSavedUnpinned(bool unpinned)
+{
+    if (setVal(savedUnpinned, unpinned)) {
+        emit pinnedChatsChanged();
     }
 }
 

@@ -567,7 +567,8 @@ public class GroupMessageListHolder_file_incoming_state_cancel extends RecyclerV
                                      is_system_message ? null : new AirTranscript.AuthorTile(
                                              m.id, GroupMessageListHolder_text_incoming_not_read
                                                      .should_show_plain_author_tile(m, author_named),
-                                             tile_name, AirModel.Tone.index(tone_key), open_author));
+                                             tile_name, AirModel.Tone.index(tone_key), open_author,
+                                             author_pubkey));
 
         // --------- peer name (show only if different from previous message) ---------
         // --------- peer name (show only if different from previous message) ---------

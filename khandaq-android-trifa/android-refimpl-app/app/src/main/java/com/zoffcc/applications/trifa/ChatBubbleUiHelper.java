@@ -1075,6 +1075,12 @@ final class ChatBubbleUiHelper
             filename = f;
             updateTs = t;
         }
+
+        /** KHANDAQ (inbox #81): what tells one photo from another, for screens that redraw only on a change. */
+        static String identity(@Nullable final AvatarMeta photo)
+        {
+            return photo == null || !photo.loadable ? "" : photo.path + "/" + photo.filename + "_" + photo.updateTs;
+        }
     }
 
     private static final AvatarMeta AVATAR_META_NONE = new AvatarMeta(false, null, null, 0L);
@@ -1178,6 +1184,30 @@ final class ChatBubbleUiHelper
         }
     }
 
+    /**
+     * KHANDAQ (inbox #81): a member's tile, already bound with their initials: the photo of the contact behind them
+     * over it (AirMemberContacts.photoOf), or else the initials, with no photo left loading into a recycled tile.
+     */
+    static void show_member_photo(@Nullable final AirTileView tile, @Nullable final AvatarMeta photo)
+    {
+        if (tile == null)
+        {
+            return;
+        }
+        final boolean shown = photo != null && photo.loadable;
+        try
+        {
+            load_peer_photo(tile.getContext(), shown ? photo : null, tile.photoView());
+        }
+        catch (Throwable e)
+        {
+            // Glide refuses a screen that is going away: the initials stay.
+            tile.showPhoto(false);
+            return;
+        }
+        tile.showPhoto(shown);
+    }
+
     private static void fill_peer_avatar(final Context context, final String peerPubkey, final String peerName,
                                         final CircleImageView avatar, final int sizePx, final int fontSp,
                                         final boolean resizeLayout)
@@ -1261,6 +1291,13 @@ final class ChatBubbleUiHelper
     static void fill_drawer_peer_icon(final ImageView icon, final String peerPubkey, final String peerName,
                                       final boolean isSelf)
     {
+        fill_drawer_peer_icon(icon, peerPubkey, peerName, isSelf, null);
+    }
+
+    /** KHANDAQ (inbox #81): {@code groupId}, the member's group, for the photo of the contact behind them. */
+    static void fill_drawer_peer_icon(final ImageView icon, final String peerPubkey, final String peerName,
+                                      final boolean isSelf, @Nullable final String groupId)
+    {
         if (icon == null)
         {
             return;
@@ -1329,6 +1366,25 @@ final class ChatBubbleUiHelper
                 final RequestOptions glideOptions = new RequestOptions().fitCenter().circleCrop();
                 GlideApp.with(context).load(avatarFile).diskCacheStrategy(DiskCacheStrategy.RESOURCE).skipMemoryCache(
                         false).apply(glideOptions).into(icon);
+            }
+            catch (Exception ignored)
+            {
+            }
+            return;
+        }
+
+        // KHANDAQ (inbox #81): a member we traded IDs with through the group shows the contact's photo.
+        final AvatarMeta linked = AirMemberContacts.photoOf(groupId, peerPubkey);
+        if (linked != null)
+        {
+            try
+            {
+                final RequestOptions glideOptions = new RequestOptions().fitCenter().circleCrop();
+                GlideApp.with(context).load(new info.guardianproject.iocipher.File(linked.path + "/" + linked.filename))
+                        .diskCacheStrategy(DiskCacheStrategy.RESOURCE).signature(
+                                new com.bumptech.glide.signature.StringSignatureZ(
+                                        "_drawer_avatar_" + AvatarMeta.identity(linked)))
+                        .skipMemoryCache(false).apply(glideOptions).into(icon);
             }
             catch (Exception ignored)
             {

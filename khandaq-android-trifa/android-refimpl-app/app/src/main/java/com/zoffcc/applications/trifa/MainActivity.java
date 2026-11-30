@@ -9945,6 +9945,8 @@ public class MainActivity extends AppCompatActivity
         {
             HelperGroup.schedule_group_auto_reconnect(group_number, conn_group_identifier);
             update_group_in_groupmessagelist(conn_group_identifier, true);
+            // KHANDAQ (inbox #81): the open conversation with a contact online only in this group says so no more.
+            AirRepository.requestChatRefresh();
         }
 
         try

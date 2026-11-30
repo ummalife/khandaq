@@ -99,6 +99,7 @@
     <string name="air_presence_relay">online, via a relay</string>
     <string name="air_presence_relay_since_format">online since %1$s, via a relay</string>
     <string name="air_presence_pending">waiting for a reply to the request</string>
+    <string name="air_presence_in_group_format">online in «%1$s»</string>
     <string name="air_presence_away_just_now">offline for under a minute</string>
     <plurals name="air_presence_away_minutes">
         <item quantity="one">offline for %1$d minute</item>
@@ -133,6 +134,7 @@
     <string name="air_compose_placeholder">Message</string>
     <string name="air_compose_hint_live_format">Goes right away: %1$s is online</string>
     <string name="air_compose_hint_wait_format">Waits in transit: %1$s is offline. It will go on its own</string>
+    <string name="air_compose_hint_wait_link_format">Waits in transit: the direct link with %1$s is not up yet. It will go on its own</string>
     <string name="air_compose_hint_saved">The note stays only on this device</string>
     <plurals name="air_compose_bytes_left">
         <item quantity="one">%1$d byte left</item>

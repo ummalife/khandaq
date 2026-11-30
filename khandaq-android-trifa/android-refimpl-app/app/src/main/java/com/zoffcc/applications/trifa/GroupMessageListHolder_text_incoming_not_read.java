@@ -625,7 +625,7 @@ public class GroupMessageListHolder_text_incoming_not_read extends RecyclerView.
                 entry.privateNote = context.getString(R.string.air_group_private_note_to_you);
             }
             tile = new AirTranscript.AuthorTile(m.id, should_show_plain_author_tile(m, tileName != null), tileName,
-                                                tileTone, openAuthor);
+                                                tileTone, openAuthor, peerPubkey);
         }
 
         textView.setCustomRegex(TOXURL_PATTERN);

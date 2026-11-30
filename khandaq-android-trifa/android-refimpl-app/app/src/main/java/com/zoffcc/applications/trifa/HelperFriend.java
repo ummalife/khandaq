@@ -1095,6 +1095,8 @@ public class HelperFriend
                 // KHANDAQ (29.11.2026, inbox #70): and which member of our groups they are
                 // (DESIGN-group-invite-members.md).
                 GroupInviteMembers.forgetContact(friend_pubkey);
+                // KHANDAQ (inbox #81): a member they were shows their initials again.
+                AirMemberContacts.forgetContact(friend_pubkey);
         //    }
         //};
         //t.start();

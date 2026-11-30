@@ -281,8 +281,9 @@ public class GroupAuthorTileTest
         // The text entry hands the tile the name's own listener, worked out by the name's rule.
         final String entry = bare(body(code("GroupMessageListHolder_text_incoming_not_read.java"),
                                        "private void bindEntry("));
+        // KHANDAQ (inbox #81): with the author's key in the group, for the photo of the contact behind them.
         assertTrue(entry.contains(bare("tile = new AirTranscript.AuthorTile(m.id, should_show_plain_author_tile(m,"
-                                       + " tileName != null), tileName, tileTone, openAuthor);")));
+                                       + " tileName != null), tileName, tileTone, openAuthor, peerPubkey);")));
         // KHANDAQ (owner, 28.11.2026): the entry no longer asks whether relayed history was signed.
         assertFalse(entry.contains("should_mark_unverified_sender"));
         assertFalse(entry.contains("NgcSignedHistory.isAuthorVerified"));
@@ -303,7 +304,7 @@ public class GroupAuthorTileTest
                                       + " this.getAdapterPosition(), is_system_message ? null : new"
                                       + " AirTranscript.AuthorTile( m.id, GroupMessageListHolder_text_incoming_not_read"
                                       + " .should_show_plain_author_tile(m, author_named), tile_name,"
-                                      + " AirModel.Tone.index(tone_key), open_author));")));
+                                      + " AirModel.Tone.index(tone_key), open_author, author_pubkey));")));
     }
 
     // ---- the rows ----

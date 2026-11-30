@@ -99,6 +99,7 @@
     <string name="air_presence_relay">متصل، عبر خادم وسيط</string>
     <string name="air_presence_relay_since_format">متصل منذ %1$s، عبر خادم وسيط</string>
     <string name="air_presence_pending">بانتظار الرد على الطلب</string>
+    <string name="air_presence_in_group_format">متصل في المجموعة «%1$s»</string>
     <string name="air_presence_away_just_now">غير متصل منذ أقل من دقيقة</string>
     <plurals name="air_presence_away_minutes">
         <item quantity="zero">غير متصل منذ %1$d دقيقة</item>
@@ -145,6 +146,7 @@
     <string name="air_compose_placeholder">رسالة</string>
     <string name="air_compose_hint_live_format">ستُرسل فورًا: %1$s متصل</string>
     <string name="air_compose_hint_wait_format">ستنتظر في الطريق: %1$s غير متصل. ستُرسل تلقائيًا</string>
+    <string name="air_compose_hint_wait_link_format">ستنتظر في الطريق: لم يُنشأ الاتصال المباشر مع %1$s بعد. ستُرسل تلقائيًا</string>
     <string name="air_compose_hint_saved">ستبقى الملاحظة على هذا الجهاز فقط</string>
     <plurals name="air_compose_bytes_left">
         <item quantity="zero">المتبقي: %1$d بايت</item>

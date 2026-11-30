@@ -101,17 +101,10 @@ OpenAL::OpenAL(IAudioSettings& _settings)
                                               [this](bool enabled) { setEchoCancellation(enabled); });
 
     audioThread->setObjectName("qTox Audio");
-    QObject::connect(audioThread, &QThread::finished, &voiceTimer, &QTimer::stop);
     QObject::connect(audioThread, &QThread::finished, &captureTimer, &QTimer::stop);
     QObject::connect(audioThread, &QThread::finished, audioThread, &QThread::deleteLater);
 
     moveToThread(audioThread);
-
-    voiceTimer.setSingleShot(true);
-    voiceTimer.moveToThread(audioThread);
-    connect(this, &OpenAL::startActive, &voiceTimer,
-            static_cast<void (QTimer::*)(int)>(&QTimer::start));
-    connect(&voiceTimer, &QTimer::timeout, this, &OpenAL::stopActive);
 
     connect(&captureTimer, &QTimer::timeout, this, &OpenAL::doAudio);
     captureTimer.setInterval(AUDIO_FRAME_DURATION / 2);
@@ -743,6 +736,9 @@ void OpenAL::cleanupInput()
     }
 
     delete[] inputBuffer;
+    // KHANDAQ (calls audio, 30.11.2026): what the threshold held back was of this microphone.
+    voiceGate.reset();
+    heldBack.clear();
 }
 
 /**
@@ -796,14 +792,6 @@ qreal OpenAL::getVolume()
 }
 
 /**
- * @brief Called by voiceTimer's timeout to disable audio broadcasting
- */
-void OpenAL::stopActive()
-{
-    isActive = false;
-}
-
-/**
  * @brief handles recording of audio frames
  */
 void OpenAL::doInput()
@@ -830,10 +818,10 @@ void OpenAL::doInput()
     }
 
     auto volume = getVolume();
-    if (volume >= inputThreshold) {
-        isActive = true;
-        emit startActive(voiceHold);
-    } else if (!isActive) {
+    // KHANDAQ (calls audio, 30.11.2026): what goes of the frame (VoiceGate): nothing while the gate
+    // is closed, this frame while it is open, and the frames held back first when it opens.
+    const int going = voiceGate.frame(volume, inputThreshold);
+    if (!voiceGate.isOpen()) {
         volume = 0;
     }
 
@@ -842,15 +830,46 @@ void OpenAL::doInput()
         emit source->volumeAvailable(volume);
     }
 
+    const size_t first =
+        heldBack.size() - std::min(heldBack.size(), static_cast<size_t>(std::max(0, going - 1)));
     // NOTE(sudden6): this loop probably doesn't scale too well with many sources
     for (auto source : sources) {
-        // KHANDAQ (0.2.60): a voice note hears the quiet frames too (IAudioSource::setEveryFrame).
-        if (!isActive && !source->hearsEveryFrame()) {
-            continue;
+        // KHANDAQ (0.2.60): a voice note hears the quiet frames too (IAudioSource::setEveryFrame),
+        // each once: the frames held back went to it already.
+        if (!source->hearsEveryFrame()) {
+            if (going == 0) {
+                continue;
+            }
+            for (size_t i = first; i < heldBack.size(); ++i) {
+                const int16_t* const held = heldBack[i].data();
+                emit source->frameAvailable(held, AUDIO_FRAME_SAMPLE_COUNT_PER_CHANNEL,
+                                            inputChannels, AUDIO_SAMPLE_RATE);
+            }
         }
         emit source->frameAvailable(inputBuffer, AUDIO_FRAME_SAMPLE_COUNT_PER_CHANNEL, inputChannels,
                                     AUDIO_SAMPLE_RATE);
     }
+    holdBack(going == 0);
+}
+
+/**
+ * KHANDAQ (calls audio, 30.11.2026): keeps the frame just read among the held back ones while the
+ * gate is closed (as many as VoiceGate::lookbackFrames, their buffers used again), and lets them go
+ * once it went.
+ */
+void OpenAL::holdBack(bool closed)
+{
+    if (!closed) {
+        heldBack.clear();
+        return;
+    }
+    std::vector<int16_t> frame;
+    if (heldBack.size() >= static_cast<size_t>(VoiceGate::lookbackFrames)) {
+        frame = std::move(heldBack.front());
+        heldBack.pop_front();
+    }
+    frame.assign(inputBuffer, inputBuffer + AUDIO_FRAME_SAMPLE_COUNT_TOTAL);
+    heldBack.push_back(std::move(frame));
 }
 
 /**

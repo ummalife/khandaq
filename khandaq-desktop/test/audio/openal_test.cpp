@@ -466,6 +466,7 @@ private slots:
     void theLatencyOfTheOutputIsRead();
     void theGainOfTheSettingsGoesBeforeTheAgc();
     void aCallSinkKeepsItsTargetQueued();
+    void theThresholdSendsAWordWhole();
 };
 
 void TestOpenAL::initTestCase()
@@ -674,6 +675,48 @@ void TestOpenAL::aCallSinkKeepsItsTargetQueued()
     qInfo("queued after the pause: %d buffers", left);
     QVERIFY2(left <= 4, qPrintable(QString::number(left)));
     QVERIFY(left >= 1);
+}
+
+void TestOpenAL::theThresholdSendsAWordWhole()
+{
+    // KHANDAQ (calls audio, 30.11.2026): with the threshold of the microphone at 5 %, a word comes
+    // after a second of silence, its first 3 frames under the threshold. A call gets the 5 frames
+    // before its first loud one (its soft start among them) first, then the word, then 300 ms of
+    // what follows; a voice note gets every frame, once. Before, the call lost the start of the
+    // word and got 250 ms after it, by a timer.
+    FakeAudioSettings settings;
+    LoopbackAudio audio(settings);
+    std::unique_ptr<IAudioSource> call = audio.makeSource();
+    std::unique_ptr<IAudioSource> note = audio.makeSource();
+    QVERIFY(call && note);
+    note->setEveryFrame(true);
+    audio.setInputThreshold(0.05);
+    std::vector<int> toCall;
+    std::vector<int> toNote;
+    QObject::connect(
+        call.get(), &IAudioSource::frameAvailable, call.get(),
+        [&toCall](const int16_t* pcm, size_t, uint8_t, uint32_t) { toCall.push_back(pcm[0]); },
+        Qt::DirectConnection);
+    QObject::connect(
+        note.get(), &IAudioSource::frameAvailable, note.get(),
+        [&toNote](const int16_t* pcm, size_t, uint8_t, uint32_t) { toNote.push_back(pcm[0]); },
+        Qt::DirectConnection);
+    const int silent = 0;
+    const int soft = 500;
+    const int loud = 3000;
+    std::vector<int> levels(50, silent);
+    levels.insert(levels.end(), 3, soft);
+    levels.insert(levels.end(), 20, loud);
+    levels.insert(levels.end(), 30, silent);
+    for (const int level : levels) {
+        audio.hear(std::vector<int16_t>(static_cast<size_t>(frame), static_cast<int16_t>(level)));
+        audio.step();
+    }
+    std::vector<int> word{silent, silent, soft, soft, soft};
+    word.insert(word.end(), 20, loud);
+    word.insert(word.end(), 15, silent);
+    QCOMPARE(toCall, word);
+    QCOMPARE(toNote, levels);
 }
 
 QTEST_GUILESS_MAIN(TestOpenAL)

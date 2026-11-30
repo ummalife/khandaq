@@ -23,6 +23,7 @@
 #include "alsink.h"
 #include "alsource.h"
 #include "playoutbuffer.h"
+#include "voicegate.h"
 #include "audio/iaudiocontrol.h"
 #include "util/compatiblerecursivemutex.h"
 
@@ -113,13 +114,9 @@ public:
     void startLoop(uint sourceId);
     void stopLoop(uint sourceId);
     void playMono16Sound(AlSink& sink, const IAudioSink::Sound& sound, const QString& set);
-    void stopActive();
 
     void playAudioBuffer(uint sourceId, const int16_t* data, int samples, unsigned channels,
                          int sampleRate);
-signals:
-    void startActive(qreal msec);
-
 protected:
     static void checkAlError() noexcept;
     static void checkAlcError(ALCdevice* device) noexcept;
@@ -163,6 +160,7 @@ private:
     void setEchoCancellation(bool enabled);
     void restartEchoCanceller();
     bool cancelsEcho() const;
+    void holdBack(bool closed);
     void referenceChatSounds();
     void forgetChatSound(uint sourceId);
     void queueBuffer(uint sourceId, const int16_t* data, int samples, unsigned channels,
@@ -201,9 +199,11 @@ protected:
     static constexpr qreal minInGain = -30;
     static constexpr qreal maxInGain = 30;
     qreal inputThreshold = 0;
-    qreal voiceHold = 250;
-    bool isActive = false;
-    QTimer voiceTimer;
+    // KHANDAQ (calls audio, 30.11.2026): the threshold of the microphone, and the frames it held
+    // back while closed, the oldest first, which go first when it opens. Before, a QTimer of 250 ms
+    // held it open, and what came before the first loud frame of a word never went.
+    VoiceGate voiceGate;
+    std::deque<std::vector<int16_t>> heldBack;
     const qreal minInThreshold = 0.0;
     const qreal maxInThreshold = 0.4;
     int16_t* inputBuffer = nullptr;

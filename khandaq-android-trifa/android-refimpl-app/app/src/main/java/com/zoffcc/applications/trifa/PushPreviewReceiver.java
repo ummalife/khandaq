@@ -359,7 +359,7 @@ public final class PushPreviewReceiver
             @Override
             public String fileNamed(final String name)
             {
-                return context.getString(R.string.push_preview_file_named, name);
+                return context.getString(R.string.push_preview_file_named, NameRules.isolate(name));
             }
 
             @Override

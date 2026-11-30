@@ -851,7 +851,7 @@ public class HelperMessageReaction
             String body = reactionNotificationBody(emoji, PushPreviewSender.messageKind(gm), gm.text);
             if (peername != null && peername.length() > 0)
             {
-                body = peername + ": " + body;
+                body = NameRules.isolate(peername) + ": " + body; // docs/NAMES.md §6.2
             }
             HelperMsgNotification.change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value,
                                                           groupIdentifier, groupname, body, 0L, null,

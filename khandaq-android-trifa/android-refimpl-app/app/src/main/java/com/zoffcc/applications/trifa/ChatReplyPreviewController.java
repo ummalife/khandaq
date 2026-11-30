@@ -478,7 +478,7 @@ final class ChatReplyPreviewController
         }
         applyTheme(context);
         headerView.setText(barRepliesToSelf(meta) ? context.getString(R.string.chat_reply_header_self)
-                                                  : context.getString(R.string.chat_reply_header, barName(meta)));
+                                                  : context.getString(R.string.chat_reply_header, NameRules.isolate(barName(meta))));
         previewView.setText(MessageReplyHelper.quoteForDisplay(context, meta.previewText, 120));
         bar.setVisibility(View.VISIBLE);
         if (inputField != null)

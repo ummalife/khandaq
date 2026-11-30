@@ -604,7 +604,7 @@ public final class AirNewContactActivity extends AirScreenActivity
                 color = R.color.kq_danger;
                 break;
             case CONTACT:
-                words = getString(R.string.air_nc_verdict_contact_format, contactName(verdict.publicKey));
+                words = getString(R.string.air_nc_verdict_contact_format, NameRules.isolate(contactName(verdict.publicKey)));
                 color = R.color.kq_ink_2;
                 link = R.string.air_nc_open_chat;
                 break;
@@ -622,16 +622,16 @@ public final class AirNewContactActivity extends AirScreenActivity
                 // KHANDAQ (29.11.2026): while an offer to them waits, the line says when it goes, with no link.
                 if (verdict.member.waiting)
                 {
-                    words = getString(R.string.air_group_contact_waiting_format, verdict.member.name,
-                                      GroupContactExchange.groupLabel(verdict.member.groupId,
-                                                                      verdict.member.groupName));
+                    words = getString(R.string.air_group_contact_waiting_format, NameRules.isolate(verdict.member.name),
+                                      NameRules.isolate(GroupContactExchange.groupLabel(verdict.member.groupId,
+                                                                          verdict.member.groupName)));
                     color = R.color.kq_ink_2;
                     break;
                 }
                 words = verdict.member.groupName.isEmpty()
-                        ? getString(R.string.air_nc_verdict_member_unnamed_format, verdict.member.name)
-                        : getString(R.string.air_nc_verdict_member_format, verdict.member.name,
-                                    verdict.member.groupName);
+                        ? getString(R.string.air_nc_verdict_member_unnamed_format, NameRules.isolate(verdict.member.name))
+                        : getString(R.string.air_nc_verdict_member_format, NameRules.isolate(verdict.member.name),
+                                    NameRules.isolate(verdict.member.groupName));
                 color = R.color.kq_ink_2;
                 link = R.string.air_nc_send_member_request;
                 break;
@@ -641,7 +641,7 @@ public final class AirNewContactActivity extends AirScreenActivity
                 color = R.color.kq_danger;
                 break;
             case KEY_CONTACT:
-                words = getString(R.string.air_nc_verdict_key_contact_format, contactName(verdict.publicKey));
+                words = getString(R.string.air_nc_verdict_key_contact_format, NameRules.isolate(contactName(verdict.publicKey)));
                 color = R.color.kq_ink_2;
                 link = R.string.air_nc_open_chat;
                 break;
@@ -844,7 +844,7 @@ public final class AirNewContactActivity extends AirScreenActivity
         sentPath = new AirPathView(this);
         sentPath.configure(AirConversationModel.LinkState.NONE, "?", them);
         sentPath.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
-        sentPath.setContentDescription(getString(R.string.air_nc_path_label_format, them));
+        sentPath.setContentDescription(getString(R.string.air_nc_path_label_format, NameRules.isolate(them)));
         sentTitle = AirScreenKit.text(this, R.style.TextAppearance_KQ_Heading, R.color.kq_ink);
         sentTitle.setText(R.string.air_nc_sent_title);
         ViewCompat.setAccessibilityHeading(sentTitle, true);
@@ -889,9 +889,9 @@ public final class AirNewContactActivity extends AirScreenActivity
             sentPath.configure(connection == AirModel.TOX_CONNECTION_UDP
                                ? AirConversationModel.LinkState.DIRECT : AirConversationModel.LinkState.RELAY,
                                AirModel.Initials.from(name), name);
-            sentPath.setContentDescription(getString(R.string.air_nc_path_live_format, name));
+            sentPath.setContentDescription(getString(R.string.air_nc_path_live_format, NameRules.isolate(name)));
             sentTitle.setText(R.string.air_nc_accepted_title);
-            sentText.setText(getString(R.string.air_nc_accepted_text_format, name));
+            sentText.setText(getString(R.string.air_nc_accepted_text_format, NameRules.isolate(name)));
         }
         if (first)
         {

@@ -1540,9 +1540,11 @@ public class HelperGeneric
         }
     }
 
-    private static String guess_mime_type_for_export(String file_name)
+    private static String guess_mime_type_for_export(String raw_file_name)
     {
-        if ((file_name == null) || (file_name.isEmpty()))
+        // KHANDAQ (docs/NAMES.md §8): the type of the name as it is shown.
+        final String file_name = NameRules.sanitizeDisplayText(raw_file_name);
+        if (file_name.isEmpty())
         {
             return "application/octet-stream";
         }
@@ -1579,7 +1581,8 @@ public class HelperGeneric
             return "khandaq_export_" + System.currentTimeMillis();
         }
 
-        String safe = file_name.trim().replaceAll("[\\\\/:*?\"<>|]", "_");
+        // KHANDAQ (docs/NAMES.md §8): the name saved is the display-safe one.
+        String safe = NameRules.sanitizeDisplayText(file_name).replaceAll("[\\\\/:*?\"<>|]", "_");
         if (safe.isEmpty())
         {
             safe = "khandaq_export_" + System.currentTimeMillis();

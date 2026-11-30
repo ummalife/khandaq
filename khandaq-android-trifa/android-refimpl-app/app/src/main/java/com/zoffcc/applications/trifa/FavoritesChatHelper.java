@@ -656,7 +656,7 @@ final class FavoritesChatHelper
         }
         if (sender != null && title != null)
         {
-            return sender + " · " + title;
+            return NameRules.isolate(sender) + " · " + NameRules.isolate(title); // docs/NAMES.md §6.2
         }
         return sender != null ? sender : title;
     }

@@ -103,7 +103,9 @@ public class ConfGroupAudioService extends Service
 
         try
         {
-            final String f_name = HelperConference.get_conference_title_from_confid(conf_id);
+            // KHANDAQ (docs/NAMES.md §6.2, §8): display-safe and isolated.
+            final String f_name = NameRules.isolate(
+                    NameRules.sanitizeDisplayText(HelperConference.get_conference_title_from_confid(conf_id)));
             final long conference_num = tox_conference_by_confid__wrapper(conf_id);
 
             // update the notification text
@@ -720,7 +722,9 @@ public class ConfGroupAudioService extends Service
 
             try
             {
-                final String f_name = HelperConference.get_conference_title_from_confid(conf_id);
+                // KHANDAQ (docs/NAMES.md §6.2, §8): display-safe and isolated.
+                final String f_name = NameRules.isolate(
+                        NameRules.sanitizeDisplayText(HelperConference.get_conference_title_from_confid(conf_id)));
                 final long conference_num = tox_conference_by_confid__wrapper(conf_id);
 
                 // update the notification text

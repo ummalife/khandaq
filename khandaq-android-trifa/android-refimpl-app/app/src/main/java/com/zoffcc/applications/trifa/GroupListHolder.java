@@ -418,7 +418,7 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
         // below with the verb on the button.
         final Context dialog_context = view.getContext();
         AirQuestion.ask(dialog_context,
-                        dialog_context.getString(R.string.air_group_leave_title_format, group_title_for_dialog(f2)),
+                        dialog_context.getString(R.string.air_group_leave_title_format, NameRules.isolate(group_title_for_dialog(f2))),
                         dialog_context.getString(R.string.air_group_leave_message),
                         dialog_context.getString(R.string.air_group_leave), true,
                         () -> leave_group(f2.group_identifier));
@@ -505,7 +505,7 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
         }
         if (title == null || title.trim().isEmpty())
         {
-            title = group.name;
+            title = HelperGroup.group_display_text(group.name); // docs/NAMES.md §8
         }
         if ((title == null || title.trim().isEmpty()) && group.group_identifier != null)
         {
@@ -518,7 +518,7 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
     {
         // KHANDAQ (redesign, E21): asked from below, named, with what deleting does and the verb on the button.
         final Context context = view.getContext();
-        AirQuestion.ask(context, context.getString(R.string.air_group_delete_title_format, group_title_for_dialog(f2)),
+        AirQuestion.ask(context, context.getString(R.string.air_group_delete_title_format, NameRules.isolate(group_title_for_dialog(f2))),
                         context.getString(R.string.air_group_delete_message), context.getString(R.string.layout___delete),
                         true, () -> delete_group_now(f2));
     }

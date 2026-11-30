@@ -590,7 +590,7 @@ public class GroupMessageListHolder_text_incoming_not_read extends RecyclerView.
                 final String name = tileName != null ? tileName : context.getString(R.string.air_group_author_unknown);
                 final int role = entryAuthorRole(m, peerPubkey);
                 entry.author = (role == AirGroupModel.ROLE_FOUNDER || role == AirGroupModel.ROLE_MODERATOR)
-                               ? context.getString(R.string.air_group_author_role_format, name,
+                               ? context.getString(R.string.air_group_author_role_format, NameRules.isolate(name),
                                                    AirGroupPanel.roleName(context, role)) : name;
                 final boolean keyless = (peerPubkey == null) || peerPubkey.isEmpty();
                 tileTone = AirModel.Tone.index(keyless ? name : peerPubkey);

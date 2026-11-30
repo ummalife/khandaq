@@ -304,7 +304,7 @@ public class ConferenceMessageListHolder_text_incoming_not_read extends Recycler
             layout_peer_name_container.setVisibility(View.VISIBLE);
             try
             {
-                peer_name_text.setText(peer_name + " / " +
+                peer_name_text.setText(NameRules.isolate(peer_name) + " / " +
                                        message__tox_peerpubkey.substring((message__tox_peerpubkey.length() - 6),
                                                                          message__tox_peerpubkey.length()));
             }

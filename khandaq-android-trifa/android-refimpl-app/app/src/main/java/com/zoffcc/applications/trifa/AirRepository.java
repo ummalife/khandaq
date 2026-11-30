@@ -654,7 +654,8 @@ final class AirRepository
                                                  invite.receivedMs));
         }
 
-        final String name = TRIFAGlobals.global_my_name == null ? "" : TRIFAGlobals.global_my_name.trim();
+        // KHANDAQ (docs/NAMES.md §7): our own name through the same display path as any other, cleaned.
+        final String name = NameRules.sanitizeIncomingName(TRIFAGlobals.global_my_name);
         return new Data(entries, requests,
                         AirModel.NetworkState.from(TRIFAGlobals.global_self_connection_status,
                                                    TRIFAGlobals.HAVE_INTERNET_CONNECTIVITY,
@@ -1095,7 +1096,7 @@ final class AirRepository
         String title = HelperGroup.get_effective_group_title(groupNumber, groupId);
         if (TextUtils.isEmpty(title))
         {
-            title = TextUtils.isEmpty(group.name) ? groupId.substring(0, Math.min(8, groupId.length())) : group.name;
+            title = HelperGroup.group_list_title(null, group.name, groupId); // docs/NAMES.md §8: display-safe
         }
 
         int online = 0;
@@ -1169,8 +1170,10 @@ final class AirRepository
         if (last != null)
         {
             final String body = ChatListUiHelper.air_message_body(context, last.text, null);
-            preview = last.direction == 1 || TextUtils.isEmpty(last.tox_peername) || "-1".equals(last.tox_peername)
-                      ? body : context.getString(R.string.chat_list_preview_sender, last.tox_peername, body);
+            // KHANDAQ (docs/NAMES.md §5, §6.2): the sender cleaned and isolated.
+            final String sender = "-1".equals(last.tox_peername) ? "" : NameRules.sanitizeIncomingName(last.tox_peername);
+            preview = last.direction == 1 || sender.isEmpty()
+                      ? body : context.getString(R.string.chat_list_preview_sender, NameRules.isolate(sender), body);
         }
 
         final int online = conference.conference_active ? (int) Math.max(0L, conference.peer_count - 1L) : 0;

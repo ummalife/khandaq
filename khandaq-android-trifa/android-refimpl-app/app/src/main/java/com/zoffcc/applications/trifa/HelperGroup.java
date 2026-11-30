@@ -3901,24 +3901,16 @@ public class HelperGroup
         {
             try
             {
-                String topic = tox_group_get_topic(group_num);
+                final String topic = group_display_text(tox_group_get_topic(group_num));
                 if (is_valid_group_title_string(topic))
                 {
-                    final String shown = group_display_text(get_group_display_name(group_identifier, topic));
-                    if (!shown.isEmpty())
-                    {
-                        return shown;
-                    }
+                    return get_group_display_name(group_identifier, topic);
                 }
 
-                String name = tox_group_get_name(group_num);
+                final String name = group_display_text(tox_group_get_name(group_num));
                 if (is_valid_group_title_string(name))
                 {
-                    final String shown = group_display_text(get_group_display_name(group_identifier, name));
-                    if (!shown.isEmpty())
-                    {
-                        return shown;
-                    }
+                    return get_group_display_name(group_identifier, name);
                 }
             }
             catch (Exception ignored)
@@ -3929,13 +3921,13 @@ public class HelperGroup
         try
         {
             GroupDB g = (GroupDB) orma.selectFromGroupDB().group_identifierEq(group_identifier.toLowerCase()).get(0);
-            return group_display_text(get_group_display_name(group_identifier, g.name));
+            return get_group_display_name(group_identifier, group_display_text(g.name));
         }
         catch (Exception ignored)
         {
         }
 
-        return group_display_text(get_group_display_name(group_identifier, ""));
+        return get_group_display_name(group_identifier, "");
     }
 
     /** KHANDAQ (docs/NAMES.md §8): a group name or topic as it is shown, display-safe; stored as it arrived. */

@@ -444,7 +444,7 @@ final class AirFileEntry
                 final int role = authorRole(m);
                 if (role == AirGroupModel.ROLE_FOUNDER || role == AirGroupModel.ROLE_MODERATOR)
                 {
-                    full = context.getString(R.string.air_group_author_role_format, name,
+                    full = context.getString(R.string.air_group_author_role_format, NameRules.isolate(name),
                                              AirGroupPanel.roleName(context, role));
                 }
                 final String key = m.tox_group_peer_pubkey;

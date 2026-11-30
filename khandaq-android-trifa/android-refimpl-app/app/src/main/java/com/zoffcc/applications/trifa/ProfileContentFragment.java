@@ -816,10 +816,12 @@ public class ProfileContentFragment extends Fragment
         @Override
         public void deleteProfile()
         {
-            final String name = TextUtils.isEmpty(global_my_name) ? getString(R.string.air_you) : global_my_name;
+            // KHANDAQ (docs/NAMES.md §7): the own name through the display path, cleaned.
+            final String own = NameRules.sanitizeIncomingName(global_my_name);
+            final String name = own.isEmpty() ? getString(R.string.air_you) : own;
             // E21: asked from below, the verb on the button in the danger colour.
             AirQuestion.ask(requireContext(), getString(R.string.air_you_delete_title),
-                            getString(R.string.air_you_delete_message_format, name),
+                            getString(R.string.air_you_delete_message_format, NameRules.isolate(name)),
                             getString(R.string.air_you_delete_action), true, () -> {
                         final Activity activity = getActivity();
                         if (activity != null)

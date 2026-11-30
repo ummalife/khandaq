@@ -156,7 +156,7 @@ final class GroupContactExchange
         switch (offered)
         {
             case SENT:
-                say.say(context.getString(R.string.air_group_contact_sent_format, name), false);
+                say.say(context.getString(R.string.air_group_contact_sent_format, NameRules.isolate(name)), false);
                 break;
             case WAITING:
                 say.say(context.getString(R.string.air_group_contact_waiting_format, name,
@@ -451,8 +451,9 @@ final class GroupContactExchange
         {
             HelperMsgNotification.notify_incoming_request(
                     publicKey, groupName.isEmpty()
-                               ? context.getString(R.string.air_group_contact_band_unnamed_format, name)
-                               : context.getString(R.string.air_group_contact_band_format, name, groupName));
+                               ? context.getString(R.string.air_group_contact_band_unnamed_format, NameRules.isolate(name))
+                               : context.getString(R.string.air_group_contact_band_format, NameRules.isolate(name),
+                                                   NameRules.isolate(groupName)));
         }
     }
 
@@ -496,7 +497,7 @@ final class GroupContactExchange
         }
         final String words = offer.groupName.isEmpty()
                              ? context.getString(R.string.air_group_contact_request_words)
-                             : context.getString(R.string.air_group_contact_request_words_format, offer.groupName);
+                             : context.getString(R.string.air_group_contact_request_words_format, NameRules.isolate(offer.groupName));
         final boolean asked = HelperFriend.add_friend_real(offer.address,
                                                            GroupContactPackets.requestMessage(offer.nonce, words),
                                                            refusals);
@@ -1216,7 +1217,7 @@ final class GroupContactExchange
         AirRepository.requestRefresh();
         if (MainActivity.context_s != null && !TextUtils.isEmpty(name))
         {
-            HelperGeneric.display_toast(MainActivity.context_s.getString(R.string.air_group_contact_added_format, name),
+            HelperGeneric.display_toast(MainActivity.context_s.getString(R.string.air_group_contact_added_format, NameRules.isolate(name)),
                                         false, 300);
         }
     }

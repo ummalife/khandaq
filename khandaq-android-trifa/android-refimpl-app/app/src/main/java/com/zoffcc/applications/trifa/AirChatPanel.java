@@ -1169,7 +1169,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             case AWAY:
                 return awayText(line.away);
             case IN_GROUP:
-                return activity.getString(R.string.air_presence_in_group_format, line.group);
+                return activity.getString(R.string.air_presence_in_group_format, NameRules.isolate(line.group));
             case EMPTY:
             default:
                 return "";
@@ -1328,13 +1328,13 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                 text = activity.getString(R.string.air_compose_hint_saved);
                 break;
             case LIVE:
-                text = activity.getString(R.string.air_compose_hint_live_format, hintName);
+                text = activity.getString(R.string.air_compose_hint_live_format, NameRules.isolate(hintName));
                 break;
             case WAIT:
-                text = activity.getString(R.string.air_compose_hint_wait_format, hintName);
+                text = activity.getString(R.string.air_compose_hint_wait_format, NameRules.isolate(hintName));
                 break;
             case WAIT_LINK:
-                text = activity.getString(R.string.air_compose_hint_wait_link_format, hintName);
+                text = activity.getString(R.string.air_compose_hint_wait_link_format, NameRules.isolate(hintName));
                 break;
             case EMPTY:
             default:
@@ -2424,7 +2424,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         final int[] best = AirConversationModel.bestHours(s.hours, now, TimeZone.getDefault());
         final String bestText = best == null ? "" : AirUi.localDigits(
                 activity, activity.getString(R.string.air_dossier_best_format, best[0], best[1]));
-        final String notifications = s.hasPush ? activity.getString(R.string.air_dossier_push_on_format, shortName)
+        final String notifications = s.hasPush ? activity.getString(R.string.air_dossier_push_on_format, NameRules.isolate(shortName))
                                                : activity.getString(R.string.air_dossier_push_off);
         final String verification = s.verifiedMs > 0L
                                     ? activity.getString(R.string.air_dossier_verified_format, dayText(s.verifiedMs))
@@ -2672,7 +2672,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             return;
         }
         // E21: asked from below, the verb on the button in the danger colour.
-        AirQuestion.ask(activity, activity.getString(R.string.air_dossier_remove_title_format, s.name),
+        AirQuestion.ask(activity, activity.getString(R.string.air_dossier_remove_title_format, NameRules.isolate(s.name)),
                         activity.getString(R.string.air_dossier_remove_message),
                         activity.getString(R.string.air_dossier_remove), true, () -> removeContact(key));
     }
@@ -2687,7 +2687,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             return;
         }
         // E21: asked from below, the verb on the button in the danger colour.
-        AirQuestion.ask(activity, activity.getString(R.string.air_dossier_block_title_format, s.name),
+        AirQuestion.ask(activity, activity.getString(R.string.air_dossier_block_title_format, NameRules.isolate(s.name)),
                         activity.getString(R.string.air_dossier_block_message),
                         activity.getString(R.string.air_dossier_block), true, () -> {
                     // The key goes on the list first, so a request that lands while the contact is being

@@ -570,8 +570,10 @@ final class AirBand
         else
         {
             final String groupId = group.group_identifier;
-            final String name = !TextUtils.isEmpty(group.name) ? group.name
-                                                                : (!TextUtils.isEmpty(title) ? title : shortId(groupId));
+            // KHANDAQ (docs/NAMES.md §8): display-safe.
+            final String stored = NameRules.sanitizeDisplayText(group.name);
+            final String name = !stored.isEmpty() ? stored
+                                                  : (!TextUtils.isEmpty(title) ? title : shortId(groupId));
             String body = newMessage;
             if (previews)
             {
@@ -588,7 +590,7 @@ final class AirBand
                     }
                 }
                 body = TextUtils.isEmpty(member) ? said
-                                                 : context.getString(R.string.air_band_sender_text_format, member, said);
+                                                 : context.getString(R.string.air_band_sender_text_format, NameRules.isolate(member), said);
             }
             return new Content(name, body, AirTileView.Kind.GROUP, name, AirModel.Tone.index(groupId), null,
                                Content.Opens.GROUP, groupId, R.string.air_band_hint_chat);

@@ -228,7 +228,10 @@ public class HelperFiletransfer
 
     public static String get_incoming_filetransfer_local_filename(String incoming_filename, String friend_pubkey_str)
     {
-        String result = TrifaSetPatternActivity.filter_out_specials_from_filepath(incoming_filename);
+        // KHANDAQ (docs/NAMES.md §8): the name on disk, and so the type and icon taken from it, is the display-safe
+        // one: "invoice<U+202E>fdp.exe" is kept and shown as "invoicefdp.exe", never drawn as "invoiceexe.pdf".
+        String result = TrifaSetPatternActivity.filter_out_specials_from_filepath(
+                NameRules.sanitizeDisplayText(incoming_filename));
         String wanted_full_filename_path = VFS_PREFIX + VFS_FILE_DIR + "/" + friend_pubkey_str;
 
         // Log.i(TAG, "check_auto_accept_incoming_filetransfer:start=" + incoming_filename + " " + result + " " +
@@ -2999,12 +3002,15 @@ public class HelperFiletransfer
         }
         final int newline = text.indexOf('\n');
         final String name = (newline > 0) ? text.substring(0, newline) : text;
-        return name.trim();
+        // KHANDAQ (docs/NAMES.md §8): a file's name as shown: display-safe.
+        return NameRules.sanitizeDisplayText(name);
     }
 
-    static String guess_mime_type_from_filename(String file_name)
+    static String guess_mime_type_from_filename(String raw_file_name)
     {
-        if ((file_name == null) || (file_name.isEmpty()))
+        // KHANDAQ (docs/NAMES.md §8): the type of the name as it is shown.
+        final String file_name = NameRules.sanitizeDisplayText(raw_file_name);
+        if (file_name.isEmpty())
         {
             return "application/octet-stream";
         }
@@ -3727,8 +3733,8 @@ public class HelperFiletransfer
             return name;
         }
 
-        name = basenameFromPath(message.filename_fullpath);
-        if ((name != null) && (!name.isEmpty()) && (!looksLikeInternalFtName(name)))
+        name = NameRules.sanitizeDisplayText(basenameFromPath(message.filename_fullpath));
+        if ((!name.isEmpty()) && (!looksLikeInternalFtName(name)))
         {
             return name;
         }
@@ -3911,14 +3917,15 @@ public class HelperFiletransfer
             return context.getString(R.string.voice_message_label);
         }
 
-        String name = message.file_name;
-        if ((name == null) || name.isEmpty() || looksLikeInternalFtName(name))
+        // KHANDAQ (docs/NAMES.md §8): display-safe whichever it is.
+        String name = NameRules.sanitizeDisplayText(message.file_name);
+        if (name.isEmpty() || looksLikeInternalFtName(name))
         {
             name = display_name_from_message_text(message.text);
         }
         if ((name == null) || name.isEmpty() || looksLikeInternalFtName(name))
         {
-            name = basenameFromPath(message.filename_fullpath);
+            name = NameRules.sanitizeDisplayText(basenameFromPath(message.filename_fullpath));
         }
         if ((name != null) && (!name.isEmpty()) && (!looksLikeInternalFtName(name)))
         {

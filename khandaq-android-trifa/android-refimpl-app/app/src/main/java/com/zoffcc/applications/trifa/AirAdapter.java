@@ -403,7 +403,7 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             message.setVisibility(next.inviterName.isEmpty() ? View.GONE : View.VISIBLE);
             final String line = next.groupName.isEmpty()
                                 ? context.getString(R.string.air_group_contact_from_unnamed)
-                                : context.getString(R.string.air_group_contact_from_format, next.groupName);
+                                : context.getString(R.string.air_group_contact_from_format, NameRules.isolate(next.groupName));
             // The group's name stands out as the inviter's does on an invitation; a span, not the view's
             // colour, so the row recycled for another request keeps the line's own colour.
             final SpannableString styled = new SpannableString(line);
@@ -430,10 +430,10 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             message.setText(next.groupName);
             message.setVisibility(next.groupName.isEmpty() ? View.GONE : View.VISIBLE);
 
-            String line = context.getString(R.string.air_invite_from_format, next.inviterName);
+            String line = context.getString(R.string.air_invite_from_format, NameRules.isolate(next.inviterName));
             if (!next.inviterOnline)
             {
-                line = line + " " + context.getString(R.string.air_invite_wait_format, next.inviterName);
+                line = line + " " + context.getString(R.string.air_invite_wait_format, NameRules.isolate(next.inviterName));
             }
             final SpannableString styled = new SpannableString(line);
             final String name = next.inviterName;

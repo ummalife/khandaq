@@ -122,7 +122,7 @@ public class CallingWaitingActivity extends AppCompatActivity
             }
             call_waiting_friend_name.setText(name);
             ((TextView) findViewById(R.id.call_waiting_text)).setText(
-                    getString(R.string.air_call_waiting_format, AirConversationModel.shortName(name)));
+                    getString(R.string.air_call_waiting_format, NameRules.isolate(AirConversationModel.shortName(name))));
             // What the app did: the thread below sends the wake signal at once when one can go.
             ((TextView) findViewById(R.id.call_waiting_detail)).setText(
                     HelperFriend.can_wake_friend_phone(calling_friend_pk) ? R.string.air_call_waiting_push

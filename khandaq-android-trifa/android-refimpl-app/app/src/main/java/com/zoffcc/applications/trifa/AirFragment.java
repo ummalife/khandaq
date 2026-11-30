@@ -836,12 +836,12 @@ public class AirFragment extends Fragment
         }
         final String title = member.groupName.isEmpty()
                              ? member.name
-                             : getString(R.string.air_cmd_member_format, member.name, member.groupName);
+                             : getString(R.string.air_cmd_member_format, NameRules.isolate(member.name), NameRules.isolate(member.groupName));
         // KHANDAQ (29.11.2026): while an offer of ours waits for them, the row says when it goes
         // (DESIGN-contact-ids.md §3).
         final String note = member.waiting
-                            ? getString(R.string.air_group_contact_waiting_format, member.name,
-                                        GroupContactExchange.groupLabel(member.groupId, member.groupName))
+                            ? getString(R.string.air_group_contact_waiting_format, NameRules.isolate(member.name),
+                                        NameRules.isolate(GroupContactExchange.groupLabel(member.groupId, member.groupName)))
                             : getString(R.string.air_nc_send_member_request);
         memberKeyRow.showPerson(member.memberKey, member.name, title, note);
     }
@@ -1748,7 +1748,7 @@ public class AirFragment extends Fragment
         }
         if (!request.inviterOnline)
         {
-            AirToast.show(root, getString(R.string.air_invite_wait_format, request.inviterName));
+            AirToast.show(root, getString(R.string.air_invite_wait_format, NameRules.isolate(request.inviterName)));
             return;
         }
         final String id = request.id;

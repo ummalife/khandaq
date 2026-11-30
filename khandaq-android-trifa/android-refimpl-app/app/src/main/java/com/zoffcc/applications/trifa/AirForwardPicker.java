@@ -262,7 +262,8 @@ final class AirForwardPicker
     private static void deliver(final Context context, final AirModel.Entry chosen, final String text)
     {
         final Context app = context.getApplicationContext();
-        final String title = chosen.title;
+        // KHANDAQ (docs/NAMES.md §6.2): the chat's name (cleaned, AirRepository) isolated in "Forwarded to X".
+        final String title = NameRules.isolate(chosen.title);
         final boolean sent = send(chosen.id, text, new Sink()
         {
             @Override

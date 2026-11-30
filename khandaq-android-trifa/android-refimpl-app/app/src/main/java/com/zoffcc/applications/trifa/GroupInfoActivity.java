@@ -464,12 +464,17 @@ public class GroupInfoActivity extends AirScreenActivity
         {
             topic = row.topic;
         }
-        s.topic = isKnown(topic) ? topic : "";
+        // KHANDAQ (docs/NAMES.md §8): the topic and the name are shown display-safe.
+        s.topic = isKnown(topic) ? NameRules.sanitizeDisplayText(topic) : "";
         // KHANDAQ (inbox #13, 27.11): and the group's name, as the list falls back to it (get_effective_group_title): a
         // group joined by its ID keeps the invitation's name while toxcore does not know one yet.
         if ((!isKnown(groupName) || groupName.isEmpty()) && row != null)
         {
             groupName = row.name;
+        }
+        if (isKnown(groupName))
+        {
+            groupName = NameRules.sanitizeDisplayText(groupName);
         }
         s.name = isKnown(groupName) ? groupName : "";
         // KHANDAQ (0.2.56): as the dossier says it; toxcore's state of a group it has not synced is not the group's.
@@ -586,7 +591,10 @@ public class GroupInfoActivity extends AirScreenActivity
     {
         // Under the title, not at the trailing side: a name of 128 bytes or a topic of 512 wraps there.
         final String nameTitle = getString(R.string.air_gs_self_name);
-        final AirSettingRow name = new AirSettingRow(this, nameTitle, s.live).detail(s.selfName);
+        // KHANDAQ (docs/NAMES.md §7): your name shown through the same display path as any other, cleaned; its
+        // page edits it as it is.
+        final String shownName = NameRules.sanitizeIncomingName(s.selfName);
+        final AirSettingRow name = new AirSettingRow(this, nameTitle, s.live).detail(shownName);
         name.setId(R.id.air_gs_self_name_row);
         if (s.live)
         {
@@ -594,7 +602,7 @@ public class GroupInfoActivity extends AirScreenActivity
         }
         else
         {
-            staticRow(name, nameTitle, s.selfName);
+            staticRow(name, nameTitle, shownName);
         }
         AirScreenKit.addSection(column, null, getString(R.string.air_gs_self_name_note), AirScreenKit.plateOf(this, name));
 

@@ -139,7 +139,9 @@ public class ChatReplyOwnAuthorTest
                                         + " message.direction == 1 ? MessageReplyHelper.ownPublicKey() : message.tox_friendpubkey);")));
 
         final String show = bare(body(controller, "private static void show("));
-        assertTrue(show.contains(bare("context.getString(R.string.chat_reply_header, barName(meta))")));
+        // KHANDAQ (docs/NAMES.md §6.2): the name in "Reply to X" is isolated.
+        assertTrue(show.contains(bare("context.getString(R.string.chat_reply_header,"
+                                      + " NameRules.isolate(barName(meta)))")));
         assertTrue(show.contains(bare("barRepliesToSelf(meta) ? context.getString(R.string.chat_reply_header_self)")));
 
         // The bar's word never reaches the wire.

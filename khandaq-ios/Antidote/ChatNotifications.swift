@@ -96,6 +96,31 @@ enum ChatNotifications {
         return converted
     }
 
+    /// KHANDAQ (a chat's own sound, 30.11.2026): the chat's sound (docs/SOUNDS.md, rule 10).
+    static func sound(of chat: OCTChat, store: AirLocalStore = .shared) -> ChatSound {
+        guard let key = key(of: chat) else {
+            return .standard
+        }
+        return ChatSound(stored: store.chatSound(chatKey: key))
+    }
+
+    static func setSound(_ sound: ChatSound, for chat: OCTChat, store: AirLocalStore = .shared) {
+        guard let key = key(of: chat) else {
+            return
+        }
+        store.setChatSound(sound.stored, chatKey: key)
+        NotificationCenter.default.post(name: .chatNotificationsDidChange, object: nil)
+    }
+
+    /// A contact's chat is deleted and the contact stays: the chat's own sound goes with it (docs/SOUNDS.md, rule 10).
+    /// Its mute stays with the contact, as the switch "Mute" did. A group's marks go when it is left (forget).
+    static func chatWillBeDeleted(_ chat: OCTChat, store: AirLocalStore = .shared) {
+        guard !chat.isInvalidated, !chat.isGroup, let key = key(of: chat) else {
+            return
+        }
+        store.setChatSound("", chatKey: key)
+    }
+
     /// Forgets what a group had of its own here when the person leaves it (docs/SOUNDS.md, rule 10). A contact's go
     /// with the contact (AirLocalStore.forget).
     static func forget(_ chat: OCTChat, store: AirLocalStore = .shared) {
@@ -110,28 +135,32 @@ enum ChatNotifications {
     /// What the dossier's row Notifications says (docs/SOUNDS.md, rule 11).
     enum State: Equatable {
         case on
+        /// Not muted, with No sound (rule 10).
+        case soundOff
         case mutedUntil(Date)
         case muted
     }
 
-    static func state(mutedUntil: Int64, now: Date) -> State {
+    static func state(mutedUntil: Int64, sound: ChatSound = .standard, now: Date) -> State {
         if ChatMute.isForever(mutedUntil) {
             return .muted
         }
         if ChatMute.isMuted(mutedUntil, at: now) {
             return .mutedUntil(Date(timeIntervalSince1970: TimeInterval(mutedUntil)))
         }
-        return .on
+        return sound == .noSound ? .soundOff : .on
     }
 
     static func state(of chat: OCTChat, now: Date = Date(), store: AirLocalStore = .shared) -> State {
-        return state(mutedUntil: mutedUntil(of: chat, store: store), now: now)
+        return state(mutedUntil: mutedUntil(of: chat, store: store), sound: sound(of: chat, store: store), now: now)
     }
 
     static func valueText(_ state: State, now: Date, locale: Locale = AppLanguage.locale, calendar: Calendar = .current) -> String {
         switch state {
             case .on:
                 return String(localized: "chat_notify_value_on")
+            case .soundOff:
+                return String(localized: "chat_notify_value_sound_off")
             case .muted:
                 return String(localized: "chat_notify_value_muted")
             case .mutedUntil(let date):
@@ -218,20 +247,25 @@ enum ChatNotifications {
 
 /// KHANDAQ (mute for a time, 30.11.2026): "Mute notifications" of a chat's menu (docs/SOUNDS.md, rule 11): the list's
 /// context menu holds it as a submenu, the dossier's row Notifications opens its items. A muted chat shows "Unmute"
-/// first, then the same items.
+/// first, then the same items: "Choose sound", "Turn off sound" (or "Turn on sound"), the times.
 enum ChatMuteMenu {
     enum Entry: Equatable {
         case unmute
+        case chooseSound
+        case soundOff
+        case soundOn
         case duration(ChatMute.Duration)
         case untilDate
         case forever
     }
 
-    static func entries(mutedUntil: Int64, now: Date) -> [Entry] {
+    static func entries(mutedUntil: Int64, sound: ChatSound = .standard, now: Date) -> [Entry] {
         var list: [Entry] = []
         if ChatMute.isMuted(mutedUntil, at: now) {
             list.append(.unmute)
         }
+        list.append(.chooseSound)
+        list.append(sound == .noSound ? .soundOn : .soundOff)
         list += ChatMute.Duration.allCases.map { Entry.duration($0) }
         list += [.untilDate, .forever]
         return list
@@ -241,6 +275,12 @@ enum ChatMuteMenu {
         switch entry {
             case .unmute:
                 return String(localized: "chat_notify_unmute")
+            case .chooseSound:
+                return String(localized: "chat_notify_choose_sound")
+            case .soundOff:
+                return String(localized: "chat_notify_sound_off")
+            case .soundOn:
+                return String(localized: "chat_notify_sound_on")
             case .duration(.hour):
                 return String(localized: "chat_notify_for_hour")
             case .duration(.eightHours):
@@ -262,6 +302,12 @@ enum ChatMuteMenu {
         switch entry {
             case .unmute:
                 return "chat.notify.unmute"
+            case .chooseSound:
+                return "chat.notify.sound"
+            case .soundOff:
+                return "chat.notify.sound.off"
+            case .soundOn:
+                return "chat.notify.sound.on"
             case .duration(let duration):
                 return "chat.notify.for.\(duration.seconds)"
             case .untilDate:
@@ -275,6 +321,12 @@ enum ChatMuteMenu {
         switch entry {
             case .unmute:
                 return UIImage(systemName: "bell")
+            case .chooseSound:
+                return UIImage(systemName: "music.note")
+            case .soundOff:
+                return UIImage(systemName: "speaker.slash")
+            case .soundOn:
+                return UIImage(systemName: "speaker.wave.2")
             case .duration:
                 return AirIcon.image("clock")
             case .untilDate:
@@ -284,13 +336,31 @@ enum ChatMuteMenu {
         }
     }
 
-    /// Does what `entry` says for `chat` at `now`; "Until a date and time" opens the picker through `present`.
+    /// Does what `entry` says for `chat` at `now`; "Choose sound" and "Until a date and time" open their screens
+    /// through `present`. `player` plays the previews of "Choose sound".
     static func perform(_ entry: Entry, chat: OCTChat, groups: OCTSubmanagerGroups?, now: Date = Date(),
-                        store: AirLocalStore = .shared, present: (UIViewController) -> Void) {
+                        store: AirLocalStore = .shared, player: SoundPreviewing = AlertAudioPlayer.shared,
+                        present: (UIViewController) -> Void) {
         guard !chat.isInvalidated else {
             return
         }
         switch entry {
+            case .chooseSound:
+                let list = AirSoundChoiceController.chatSoundList(chosen: ChatNotifications.sound(of: chat, store: store),
+                                                                  globalSet: UserDefaultsManager().soundSet,
+                                                                  player: player) { [weak chat] sound in
+                    guard let chat = chat, !chat.isInvalidated else {
+                        return
+                    }
+                    ChatNotifications.setSound(sound, for: chat, store: store)
+                }
+                list.navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .done, target: list,
+                                                                         action: #selector(AirSoundChoiceController.closeTapped))
+                present(PortraitNavigationController(rootViewController: list))
+            case .soundOff:
+                ChatNotifications.setSound(.noSound, for: chat, store: store)
+            case .soundOn:
+                ChatNotifications.setSound(.standard, for: chat, store: store)
             case .unmute:
                 ChatNotifications.setMutedUntil(0, for: chat, groups: groups, store: store)
             case .duration(let duration):
@@ -315,7 +385,8 @@ enum ChatMuteMenu {
             return []
         }
         let now = Date()
-        return entries(mutedUntil: ChatNotifications.mutedUntil(of: chat), now: now).map { entry in
+        return entries(mutedUntil: ChatNotifications.mutedUntil(of: chat), sound: ChatNotifications.sound(of: chat),
+                       now: now).map { entry in
             let action = UIAction(title: title(of: entry), image: image(of: entry)) { [weak chat, weak groups] _ in
                 guard let chat = chat else {
                     return

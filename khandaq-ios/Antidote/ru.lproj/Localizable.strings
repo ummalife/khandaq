@@ -1316,6 +1316,13 @@
 "chat_notify_value_on" = "Включены";
 "chat_notify_value_muted_until_format" = "Выключены до %@";
 "chat_notify_value_muted" = "Выключены";
+/* KHANDAQ (a chat's own sound, 30.11.2026): docs/SOUNDS.md, rules 10 and 16 */
+"chat_notify_choose_sound" = "Выбрать звук";
+"chat_notify_sound_off" = "Выключить звук";
+"chat_notify_sound_on" = "Включить звук";
+"chat_sound_default_format" = "По умолчанию (%@)";
+"chat_sound_none" = "Без звука";
+"chat_notify_value_sound_off" = "Без звука";
 "air_settings_transfer_note" = "В файле профиля ваш ID и контакты. История чатов остаётся на этом устройстве.";
 "air_settings_import_message" = "Приложение выйдет из этого профиля и откроет профиль из файла. Этот профиль останется на устройстве, войти снова можно паролем.";
 "air_settings_import_action" = "Выбрать файл";

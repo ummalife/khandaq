@@ -91,6 +91,11 @@ final class AirSoundChoiceController: AirScrollController {
         player.stopPreview()
     }
 
+    /// Closes the list where it was presented on its own (a chat's "Choose sound").
+    @objc func closeTapped() {
+        dismiss(animated: true, completion: nil)
+    }
+
     /// Picks the row of `id` and plays it, as a tap on it does.
     func pick(_ id: String) {
         guard let choice = choices.first(where: { $0.id == id }) else {
@@ -132,6 +137,27 @@ extension AirSoundChoiceController {
                                                   player: player)
         controller.onPick = { id in
             userDefaults.soundSet = SoundSet(id: id)
+        }
+        return controller
+    }
+
+    /// KHANDAQ (a chat's own sound, 30.11.2026): a chat's "Choose sound" (docs/SOUNDS.md, rule 10): Default with the
+    /// global set's name, each set by name, then No sound. Default plays the global set, No sound plays nothing; a pick
+    /// is stored at once through `onPick`.
+    static func chatSoundList(chosen: ChatSound, globalSet: SoundSet, player: SoundPreviewing = AlertAudioPlayer.shared,
+                              onPick: @escaping (ChatSound) -> Void) -> AirSoundChoiceController {
+        var choices = [Choice(id: ChatSound.standard.stored,
+                              title: String(localized: "chat_sound_default_format", globalSet.localizedName),
+                              preview: globalSet)]
+        choices += SoundSet.allCases.map { Choice(id: ChatSound.set($0).stored, title: $0.localizedName, preview: $0) }
+        choices.append(Choice(id: ChatSound.noSound.stored, title: String(localized: "chat_sound_none"), preview: nil))
+        let controller = AirSoundChoiceController(title: String(localized: "chat_notify_choose_sound"),
+                                                  choices: choices,
+                                                  chosenId: chosen.stored,
+                                                  note: nil,
+                                                  player: player)
+        controller.onPick = { id in
+            onPick(ChatSound(stored: id))
         }
         return controller
     }

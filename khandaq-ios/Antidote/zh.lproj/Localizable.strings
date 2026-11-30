@@ -1303,6 +1303,13 @@
 "chat_notify_value_on" = "已开启";
 "chat_notify_value_muted_until_format" = "已静音至 %@";
 "chat_notify_value_muted" = "已静音";
+/* KHANDAQ (a chat's own sound, 30.11.2026): docs/SOUNDS.md, rules 10 and 16 */
+"chat_notify_choose_sound" = "选择提示音";
+"chat_notify_sound_off" = "关闭声音";
+"chat_notify_sound_on" = "开启声音";
+"chat_sound_default_format" = "默认（%@）";
+"chat_sound_none" = "无声音";
+"chat_notify_value_sound_off" = "无声音";
 "air_settings_transfer_note" = "档案文件包含你的 ID 和联系人。聊天记录留在这台设备上。";
 "air_settings_import_message" = "应用会退出此档案并打开文件中的档案。此档案会留在设备上，之后可以用密码重新登录。";
 "air_settings_import_action" = "选择文件";

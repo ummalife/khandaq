@@ -576,7 +576,8 @@ final class AirGroupDossierController: AirScrollController {
         let now = Date()
         let state = ChatNotifications.state(of: chat, now: now)
         notifyRow.setValue(ChatNotifications.valueText(state, now: now))
-        muteNote.text = String(localized: state == .on ? "air_group_unmuted_note" : "air_group_muted_note")
+        let notified = state == .on || state == .soundOff
+        muteNote.text = String(localized: notified ? "air_group_unmuted_note" : "air_group_muted_note")
     }
 
     @objc private func copyKey() {

@@ -172,6 +172,8 @@ enum ChatListContent {
                 leaveAndRemove(chat, submanagerGroups: submanagerGroups)
             }
             else {
+                // KHANDAQ (a chat's own sound, 30.11.2026): its sound goes with it.
+                ChatNotifications.chatWillBeDeleted(chat)
                 submanagerChats.removeAllMessages(in: chat, removeChat: true)
             }
         }

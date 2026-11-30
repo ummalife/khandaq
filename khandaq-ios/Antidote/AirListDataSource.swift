@@ -985,6 +985,8 @@ private extension AirListDataSource {
             guard !chat.isInvalidated else {
                 return
             }
+            // KHANDAQ (a chat's own sound, 30.11.2026): its sound goes with it.
+            ChatNotifications.chatWillBeDeleted(chat)
             self?.submanagerChats.removeAllMessages(in: chat, removeChat: true)
         }
         delegate?.airList(self, present: sheet)

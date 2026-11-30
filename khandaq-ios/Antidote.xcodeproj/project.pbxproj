@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		KHCHATSNDT000000000002 /* ChatSoundTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHCHATSNDT000000000001 /* ChatSoundTests.swift */; };
 		KHCHATMUTET000000000002 /* ChatMuteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHCHATMUTET000000000001 /* ChatMuteTests.swift */; };
 		KHCHATMUTE0000000000002 /* ChatNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHCHATMUTE0000000000001 /* ChatNotifications.swift */; };
 		KHSNDSETT00000000000002 /* SoundSetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHSNDSETT00000000000001 /* SoundSetTests.swift */; };
@@ -591,6 +592,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		KHCHATSNDT000000000001 /* ChatSoundTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatSoundTests.swift; sourceTree = "<group>"; };
 		KHCHATMUTET000000000001 /* ChatMuteTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatMuteTests.swift; sourceTree = "<group>"; };
 		KHCHATMUTE0000000000001 /* ChatNotifications.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatNotifications.swift; sourceTree = "<group>"; };
 		KHSNDSETT00000000000001 /* SoundSetTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SoundSetTests.swift; sourceTree = "<group>"; };
@@ -1399,6 +1401,7 @@
 				KHSOUNDTST00000000000001 /* SoundPolicyTests.swift */,
 				KHSNDSETT00000000000001 /* SoundSetTests.swift */,
 				KHCHATMUTET000000000001 /* ChatMuteTests.swift */,
+				KHCHATSNDT000000000001 /* ChatSoundTests.swift */,
 				113F030D1CAFCCE20009ABE1 /* SnapshotTests */,
 			);
 			path = AntidoteTests;
@@ -2658,6 +2661,7 @@
 				KHLOCTEST000000000000009 /* ThemeChromeTest.swift in Sources */,
 				KHSNDSETT00000000000002 /* SoundSetTests.swift in Sources */,
 				KHCHATMUTET000000000002 /* ChatMuteTests.swift in Sources */,
+				KHCHATSNDT000000000002 /* ChatSoundTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

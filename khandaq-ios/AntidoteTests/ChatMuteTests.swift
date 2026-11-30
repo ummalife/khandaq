@@ -352,8 +352,9 @@ final class ChatMuteTests: XCTestCase {
     // MARK: The menu
 
     func testTheMenuOffersTheTimesAndUnmuteFirstWhileMuted() {
-        let times: [ChatMuteMenu.Entry] = [.duration(.hour), .duration(.eightHours), .duration(.twelveHours), .duration(.day),
-                                           .duration(.threeDays), .untilDate, .forever]
+        // The chat's sound comes first (rule 10, ChatSoundTests).
+        let times: [ChatMuteMenu.Entry] = [.chooseSound, .soundOff, .duration(.hour), .duration(.eightHours),
+                                           .duration(.twelveHours), .duration(.day), .duration(.threeDays), .untilDate, .forever]
         XCTAssertEqual(ChatMuteMenu.entries(mutedUntil: 0, now: now), times)
         XCTAssertEqual(ChatMuteMenu.entries(mutedUntil: ChatMute.until(.hour, now: now), now: now), [.unmute] + times)
         XCTAssertEqual(ChatMuteMenu.entries(mutedUntil: ChatMute.forever, now: now), [.unmute] + times)
@@ -386,7 +387,7 @@ final class ChatMuteTests: XCTestCase {
         let menu = try XCTUnwrap(ChatMuteMenu.submenu(for: group, groups: nil, present: { _ in }))
         XCTAssertEqual(menu.title, String(localized: "chat_notify_mute"))
         let ids = menu.children.compactMap { ($0 as? UIAction)?.accessibilityIdentifier }
-        XCTAssertEqual(ids, ["chat.notify.for.3600", "chat.notify.for.28800", "chat.notify.for.43200", "chat.notify.for.86400",
+        XCTAssertEqual(ids, ["chat.notify.sound", "chat.notify.sound.off", "chat.notify.for.3600", "chat.notify.for.28800", "chat.notify.for.43200", "chat.notify.for.86400",
                              "chat.notify.for.259200", "chat.notify.until", "chat.notify.forever"])
         XCTAssertEqual(menu.children.map { $0.title }, ChatMuteMenu.entries(mutedUntil: 0, now: now).map { ChatMuteMenu.title(of: $0) })
 
@@ -474,7 +475,7 @@ final class ChatMuteTests: XCTestCase {
         XCTAssertEqual(dossier.notifyRow.accessibilityIdentifier, "air.group.dossier.notify")
 
         let menu = try XCTUnwrap(dossier.notifyRow.menuProvider?())
-        XCTAssertEqual(menu.children.count, 7)
+        XCTAssertEqual(menu.children.count, 9)
 
         ChatNotifications.setMutedUntil(ChatMute.forever, for: chat, groups: nil)
         spin(0.1)

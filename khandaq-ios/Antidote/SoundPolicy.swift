@@ -117,9 +117,52 @@ struct ChatSoundFacts {
     var mentionsMe = false
     /// The chat is Khandaq Community, where a mention does not break a mute.
     var isCommunity = false
+    /// KHANDAQ (a chat's own sound, 30.11.2026): the chat's sound (rule 10).
+    var chatSound = ChatSound.standard
 
     init(event: ChatSoundEvent) {
         self.event = event
+    }
+}
+
+/// KHANDAQ (a chat's own sound, 30.11.2026): what a chat rings with (docs/SOUNDS.md, rule 10), stored with the chat
+/// on this device as a string: "" for Default (the global set), a set id, "none" for No sound.
+enum ChatSound: Equatable {
+    /// Default: the global set.
+    case standard
+    /// A set of its own, for the chat's notification only.
+    case set(SoundSet)
+    /// No sound: the chat's notifications show without a sound, and message_in does not play in it.
+    case noSound
+
+    static let noSoundId = "none"
+
+    /// A value this version does not know (a set a newer version added) counts as Default.
+    init(stored: String?) {
+        guard let stored = stored, !stored.isEmpty else {
+            self = .standard
+            return
+        }
+        if stored == ChatSound.noSoundId {
+            self = .noSound
+        }
+        else if let set = SoundSet(rawValue: stored) {
+            self = .set(set)
+        }
+        else {
+            self = .standard
+        }
+    }
+
+    var stored: String {
+        switch self {
+            case .standard:
+                return ""
+            case .set(let set):
+                return set.rawValue
+            case .noSound:
+                return ChatSound.noSoundId
+        }
     }
 }
 
@@ -238,6 +281,16 @@ enum ChatSoundPolicy {
                 break
         }
         decision.sound = ruledSound(for: facts)
+        // KHANDAQ (a chat's own sound, 30.11.2026): rule 10. No sound silences the chat's notification and message_in;
+        // a set of its own gives its notification only, and message_in and message_out stay with the global set.
+        switch facts.chatSound {
+            case .noSound where decision.sound == .notification || decision.sound == .messageIn:
+                decision.sound = nil
+            case .set(let set) where decision.sound == .notification:
+                decision.soundSet = set
+            case .standard, .set, .noSound:
+                break
+        }
         return decision
     }
 

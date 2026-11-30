@@ -317,6 +317,8 @@ extension ChatListTableManager: UITableViewDataSource {
 
             alert.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .default, handler: nil))
             alert.addAction(UIAlertAction(title: String(localized: "alert_delete"), style: .destructive) { [unowned self] _ -> Void in
+                // KHANDAQ (a chat's own sound, 30.11.2026): its sound goes with it.
+                ChatNotifications.chatWillBeDeleted(chat)
                 self.submanagerChats.removeAllMessages(in: chat, removeChat: true)
             })
 
@@ -383,6 +385,8 @@ extension ChatListTableManager: UITableViewDelegate {
         let deleteAction = UIContextualAction(style: .destructive, title: String(localized: "alert_delete")) { [unowned self] _, _, completion in
             let alert = UIAlertController(title: String(localized: "alert_delete"), message: nil, preferredStyle: .actionSheet)
             alert.addAction(UIAlertAction(title: String(localized: "alert_delete"), style: .destructive) { [unowned self] _ in
+                // KHANDAQ (a chat's own sound, 30.11.2026): its sound goes with it.
+                ChatNotifications.chatWillBeDeleted(chat)
                 self.submanagerChats.removeAllMessages(in: chat, removeChat: true)
                 self.delegate?.chatListTableManagerWasUpdated(self)
             })

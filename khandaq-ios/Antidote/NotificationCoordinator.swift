@@ -1049,12 +1049,13 @@ private extension NotificationCoordinator {
 
     /// What decides whether the chat of `message` is muted now (docs/SOUNDS.md, rule 11): its muted_until (a contact's
     /// "Mute" and a group's are kept on this device, ChatNotifications), whether the message mentions us and whether
-    /// the chat is Khandaq Community, and a member muted in a group.
+    /// the chat is Khandaq Community, and a member muted in a group; and the chat's own sound (rule 10).
     func fillMuteFacts(_ facts: inout ChatSoundFacts, for message: OCTMessageAbstract) {
         guard let chat = submanagerObjects.object(withUniqueIdentifier: message.chatUniqueIdentifier, for: .chat) as? OCTChat else {
             return
         }
         facts.mutedUntil = ChatNotifications.mutedUntil(of: chat)
+        facts.chatSound = ChatNotifications.sound(of: chat)
         guard chat.isGroup else {
             return
         }

@@ -1314,6 +1314,13 @@
 "chat_notify_value_on" = "On";
 "chat_notify_value_muted_until_format" = "Muted until %@";
 "chat_notify_value_muted" = "Muted";
+/* KHANDAQ (a chat's own sound, 30.11.2026): docs/SOUNDS.md, rules 10 and 16 */
+"chat_notify_choose_sound" = "Choose sound";
+"chat_notify_sound_off" = "Turn off sound";
+"chat_notify_sound_on" = "Turn on sound";
+"chat_sound_default_format" = "Default (%@)";
+"chat_sound_none" = "No sound";
+"chat_notify_value_sound_off" = "Sound off";
 "air_settings_transfer_note" = "The profile file holds your ID and contacts. Chat history stays on this device.";
 "air_settings_import_message" = "The app logs out of this profile and opens the one from the file. This profile stays on the device; you can log in again with its password.";
 "air_settings_import_action" = "Choose a file";

@@ -476,6 +476,22 @@ final class AirLocalStore {
         }
     }
 
+    /// KHANDAQ (a chat's own sound, 30.11.2026): the chat's sound as stored (docs/SOUNDS.md, rule 10): "" for Default,
+    /// a set id, "none" for No sound.
+    func chatSound(chatKey: String) -> String {
+        return chats[AirLocalStore.hashedKey(chatKey)]?.sound ?? ""
+    }
+
+    func setChatSound(_ value: String, chatKey: String) {
+        let key = AirLocalStore.hashedKey(chatKey)
+        var marks = chats[key] ?? ChatMarks()
+        marks.sound = value.isEmpty ? nil : value
+        if setChatMarks(marks, key: key) {
+            save()
+            notify()
+        }
+    }
+
     /// Every muted_until this version wrote, for the clock that wakes the screens when a mute runs out.
     var storedMutedUntils: [Int64] {
         return chats.values.compactMap { $0.mutedUntil }

@@ -23,6 +23,7 @@ public class CallMediaTest
 {
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
     private static final String NATIVE_AUDIO = "../native-audio-jni/src/main/cpp/native-audio-jni.c";
+    private static final String CALL_DSP = "../native-audio-jni/src/main/cpp/call_audio_dsp.c";
 
     private static String read(final String path) throws IOException
     {
@@ -56,12 +57,26 @@ public class CallMediaTest
     @Test
     public void theMicrophoneIsNotTripledBeforeTheGainControl() throws IOException
     {
+        // The disabled x3 block is gone with the rest of the old processing; it must not come back in either file.
+        assertFalse(read(NATIVE_AUDIO).contains("gain_manually"));
+        assertFalse(read(CALL_DSP).contains("gain_manually"));
+    }
+
+    /**
+     * KHANDAQ (calls, 30.11): the echo canceller's reference is what the speaker played, whatever the player's buffer
+     * size. It used to be fed only for a buffer of exactly 40 ms. The processing itself is checked on a modelled
+     * call by scripts/check-android-call-audio.py.
+     */
+    @Test
+    public void theEchoReferenceIsFedFromEveryPlayedBuffer() throws IOException
+    {
         final String source = read(NATIVE_AUDIO);
-        final int gain = source.indexOf("const int gain_manually = 3;");
-        assertTrue(gain > 0);
-        final int conditional = source.lastIndexOf("#if ", gain);
-        assertEquals("#if 0", source.substring(conditional, conditional + 5));
-        assertTrue(source.indexOf("#endif", conditional) > gain);
+        final String play = between(source, "jint Java_com_zoffcc_applications_nativeaudio_NativeAudio_PlayPCM16(",
+                                    "\n}\n");
+        assertTrue(play.contains(
+                "call_far_queue_push(&call_far_queue, (const int16_t *) nextBuffer, (size_t) (nextSize / 2));"));
+        assertFalse(play.contains("samples_per_frame_for_48000_40ms"));
+        assertFalse(source.contains("WebRtcAecm_BufferFarend"));
     }
 
     @Test

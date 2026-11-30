@@ -5,6 +5,7 @@
 #import "OCTAudioEngine+Private.h"
 #import "OCTToxAV+Private.h"
 #import "OCTAudioQueue.h"
+#import "OCTCallAudioPlayout.h"
 #import "OCTCallAudioSender.h"
 #import "OCTCallMediaStats.h"
 #import "OCTLogging.h"
@@ -70,8 +71,8 @@ static int32_t OCTLinearResampleMono(const SInt16 *src, int32_t srcFrames, doubl
 @implementation OCTVoiceUnitIO
 {
     AudioUnit _unit;
-    OCTCallAudioSender *_sender;      // mic (IO thread) → 20 ms chunks to toxav on the sender's queue
-    TPCircularBuffer _speakerBuffer;  // tox thread → speaker render callback
+    OCTCallAudioSender *_sender;      // the mic (IO thread) to toxav, in 20 ms chunks on the sender's queue
+    OCTCallAudioPlayout *_playout;    // toxav's thread to the speaker's render callback, its depth held at a target
     double _unitRate;
     BOOL _unitCreated;
     SInt16 *_renderScratch;           // input-callback pull target
@@ -88,7 +89,8 @@ static const int32_t kOCTVoiceScratchFrames = 8192;
     if (! self) {
         return nil;
     }
-    TPCircularBufferInit(&_speakerBuffer, kBufferLength);
+    // One for the life of the unit IO: the producer (toxav's thread) holds no lock to read it. startUnit resets it.
+    _playout = [[OCTCallAudioPlayout alloc] initWithSampleRate:kDefaultSampleRate stats:[OCTCallMediaStats sharedStats]];
     _renderScratchFrames = kOCTVoiceScratchFrames;
     _renderScratch = malloc(sizeof(SInt16) * kOCTVoiceScratchFrames);
     return self;
@@ -97,7 +99,6 @@ static const int32_t kOCTVoiceScratchFrames = 8192;
 - (void)dealloc
 {
     [self stop];
-    TPCircularBufferCleanup(&_speakerBuffer);
     free(_renderScratch);
 }
 
@@ -110,22 +111,16 @@ static OSStatus OCTVoiceRenderOutput(void *inRefCon,
                                      AudioBufferList *ioData)
 {
     OCTVoiceUnitIO *__unsafe_unretained io = (__bridge OCTVoiceUnitIO *)inRefCon;
+    OCTCallAudioPlayout *__unsafe_unretained playout = io->_playout;
 
     for (UInt32 b = 0; b < ioData->mNumberBuffers; b++) {
         uint8_t *target = ioData->mBuffers[b].mData;
         UInt32 wanted = ioData->mBuffers[b].mDataByteSize;
+        UInt32 frames = wanted / (UInt32)sizeof(SInt16);
 
-        int32_t availableBytes = 0;
-        void *tail = TPCircularBufferTail(&io->_speakerBuffer, &availableBytes);
-
-        UInt32 cpy = 0;
-        if (tail && (availableBytes > 0)) {
-            cpy = MIN((UInt32)availableBytes, wanted);
-            memcpy(target, tail, cpy);
-            TPCircularBufferConsume(&io->_speakerBuffer, (int32_t)cpy);
-        }
-        if (cpy < wanted) {
-            memset(target + cpy, 0, wanted - cpy);
+        OCTCallAudioPlayoutRender(playout, (SInt16 *)target, frames);
+        if (frames * (UInt32)sizeof(SInt16) < wanted) {
+            target[wanted - 1] = 0;
         }
     }
 
@@ -224,6 +219,10 @@ static OSStatus OCTVoiceInputAvailable(void *inRefCon,
     if (_unitRate <= 0) {
         _unitRate = kDefaultSampleRate;
     }
+
+    // KHANDAQ (calls, 30.11): what was queued for the speaker an interruption ago is not played now, and the new unit
+    // may run at another rate.
+    [_playout resetWithSampleRate:_unitRate];
 
     // A new unit gets a new sender: what the old one still held (an interruption ago) is not sent.
     [_sender stop];
@@ -417,15 +416,16 @@ static OSStatus OCTVoiceInputAvailable(void *inRefCon,
         }
     }
 
+    NSTimeInterval now = [NSProcessInfo processInfo].systemUptime;
     if ((double)sampleRate == _unitRate) {
-        TPCircularBufferProduceBytes(&_speakerBuffer, mono, frames * (int32_t)sizeof(SInt16));
+        [_playout enqueuePCM:mono frames:frames at:now];
     }
     else {
         SInt16 resampled[kMaxIncomingFrames];
         int32_t out = OCTLinearResampleMono(mono, frames, (double)sampleRate,
                                             resampled, kMaxIncomingFrames, _unitRate);
         if (out > 0) {
-            TPCircularBufferProduceBytes(&_speakerBuffer, resampled, out * (int32_t)sizeof(SInt16));
+            [_playout enqueuePCM:resampled frames:out at:now];
         }
     }
 }

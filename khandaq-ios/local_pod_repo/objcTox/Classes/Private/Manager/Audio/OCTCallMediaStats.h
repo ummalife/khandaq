@@ -35,7 +35,21 @@ typedef NS_ENUM(NSInteger, OCTCallMediaCounter) {
     OCTCallMediaCounterToxAVIterations = 8,
     /// Audio chunks dropped from the send queue as too old (it fell behind), the oldest first.
     OCTCallMediaCounterAudioDroppedStale = 9,
-    OCTCallMediaCounterCount = 10,
+    /// Audio frames toxav handed over for the speaker.
+    OCTCallMediaCounterAudioReceived = 10,
+    /// Received frames the playout dropped to bring its depth down to the target...
+    OCTCallMediaCounterPlayoutShed = 11,
+    /// ...of those, the frames that were not quiet (the excess stayed too long, or was too much).
+    OCTCallMediaCounterPlayoutForcedShed = 12,
+    /// Quiet frames the playout played twice to bring its depth up to the target.
+    OCTCallMediaCounterPlayoutInserted = 13,
+    /// Times the speaker ran out of received audio during a call.
+    OCTCallMediaCounterPlayoutUnderruns = 14,
+    /// A gauge, not a counter: the playout's target depth when it last took a frame, ms.
+    OCTCallMediaCounterPlayoutTargetMs = 15,
+    /// A gauge, not a counter: the playout's depth when it last took a frame, ms.
+    OCTCallMediaCounterPlayoutDepthMs = 16,
+    OCTCallMediaCounterCount = 17,
 };
 
 /// How one attempt to hand a frame to toxav went. Failed is 0, what a message to a toxav already gone (nil) returns.
@@ -80,5 +94,8 @@ typedef NS_ENUM(NSInteger, OCTCallMediaSendResult) {
 
 /// -add:to: for the audio IO thread: a C call, no Objective-C message.
 void OCTCallMediaStatsAdd(OCTCallMediaStats *__unsafe_unretained stats, OCTCallMediaCounter counter, uint32_t amount);
+
+/// Sets a gauge (OCTCallMediaCounterPlayoutTargetMs, ...) to its current value. Safe on any thread.
+void OCTCallMediaStatsSet(OCTCallMediaStats *__unsafe_unretained stats, OCTCallMediaCounter counter, uint32_t value);
 
 NS_ASSUME_NONNULL_END

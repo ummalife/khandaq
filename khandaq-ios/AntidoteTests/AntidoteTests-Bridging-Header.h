@@ -645,6 +645,13 @@ typedef NS_ENUM(NSInteger, OCTCallMediaCounter) {
     OCTCallMediaCounterVideoFailed = 7,
     OCTCallMediaCounterToxAVIterations = 8,
     OCTCallMediaCounterAudioDroppedStale = 9,
+    OCTCallMediaCounterAudioReceived = 10,
+    OCTCallMediaCounterPlayoutShed = 11,
+    OCTCallMediaCounterPlayoutForcedShed = 12,
+    OCTCallMediaCounterPlayoutInserted = 13,
+    OCTCallMediaCounterPlayoutUnderruns = 14,
+    OCTCallMediaCounterPlayoutTargetMs = 15,
+    OCTCallMediaCounterPlayoutDepthMs = 16,
 };
 
 @interface OCTCallMediaStats : NSObject
@@ -674,6 +681,23 @@ typedef OCTCallMediaSendResult (^OCTCallAudioSendBlock)(const SInt16 *_Nonnull p
 - (void)pushPCM:(const SInt16 *_Nonnull)pcm frames:(UInt32)frames NS_SWIFT_NAME(pushPCM(_:frames:));
 - (void)drainNow;
 - (void)stop;
+@end
+
+// KHANDAQ (calls, 30.11): the speaker side of a call, its depth held at a target (OCTCallAudioPlayout.h), declared
+// here so the tests can play a call into it on a clock of their own. objcTox is unchanged by these declarations.
+@interface OCTCallAudioPlayout : NSObject
+@property (nonatomic, assign, readonly) double sampleRate;
+@property (nonatomic, assign, readonly) double targetMs;
+@property (nonatomic, assign, readonly) NSUInteger shedFrames;
+@property (nonatomic, assign, readonly) NSUInteger forcedShedFrames;
+@property (nonatomic, assign, readonly) NSUInteger insertedFrames;
+@property (nonatomic, assign, readonly) double depthMs;
+@property (nonatomic, assign, readonly) uint32_t underrunEpisodes;
+- (nonnull instancetype)initWithSampleRate:(double)sampleRate stats:(nullable OCTCallMediaStats *)stats;
+- (void)enqueuePCM:(const SInt16 *_Nonnull)pcm frames:(int32_t)frames at:(NSTimeInterval)now
+    NS_SWIFT_NAME(enqueue(_:frames:at:));
+- (UInt32)renderInto:(SInt16 *_Nonnull)output frames:(UInt32)frames NS_SWIFT_NAME(render(into:frames:));
+- (void)resetWithSampleRate:(double)sampleRate NS_SWIFT_NAME(reset(sampleRate:));
 @end
 
 // KHANDAQ (RU wave 1): the bootstrap planner of docs/NETWORK.md and the nodes it takes, declared here so the tests can

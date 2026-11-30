@@ -60,6 +60,14 @@ void OCTCallMediaStatsAdd(OCTCallMediaStats *__unsafe_unretained stats, OCTCallM
     atomic_fetch_add_explicit(&stats->_counters[counter], amount, memory_order_relaxed);
 }
 
+void OCTCallMediaStatsSet(OCTCallMediaStats *__unsafe_unretained stats, OCTCallMediaCounter counter, uint32_t value)
+{
+    if ((stats == nil) || (counter < 0) || (counter >= OCTCallMediaCounterCount)) {
+        return;
+    }
+    atomic_store_explicit(&stats->_counters[counter], value, memory_order_relaxed);
+}
+
 - (NSString *)takeReportAt:(NSTimeInterval)now droppedFrames:(uint32_t *)droppedFrames
 {
     if (droppedFrames) {
@@ -83,7 +91,8 @@ void OCTCallMediaStatsAdd(OCTCallMediaStats *__unsafe_unretained stats, OCTCallM
     uint32_t frames = v[OCTCallMediaCounterAudioSent] + v[OCTCallMediaCounterAudioDroppedBusy] +
                       v[OCTCallMediaCounterAudioFailed] + v[OCTCallMediaCounterAudioDroppedStale] +
                       v[OCTCallMediaCounterVideoSent] +
-                      v[OCTCallMediaCounterVideoDroppedBusy] + v[OCTCallMediaCounterVideoFailed];
+                      v[OCTCallMediaCounterVideoDroppedBusy] + v[OCTCallMediaCounterVideoFailed] +
+                      v[OCTCallMediaCounterAudioReceived];
     if (frames == 0) {
         return nil;
     }
@@ -96,14 +105,19 @@ void OCTCallMediaStatsAdd(OCTCallMediaStats *__unsafe_unretained stats, OCTCallM
     return [NSString stringWithFormat:
             @"call media over %.0f s: audio sent %u (after busy %u), dropped busy %u, failed %u, "
             @"dropped as too old %u; "
-            @"video sent %u (after busy %u), dropped busy %u, failed %u; toxav iterations %u",
+            @"video sent %u (after busy %u), dropped busy %u, failed %u; toxav iterations %u; "
+            @"playout received %u, target %u ms, depth %u ms, shed %u (not quiet %u), inserted %u, underruns %u",
             span,
             v[OCTCallMediaCounterAudioSent], v[OCTCallMediaCounterAudioSentAfterBusy],
             v[OCTCallMediaCounterAudioDroppedBusy], v[OCTCallMediaCounterAudioFailed],
             v[OCTCallMediaCounterAudioDroppedStale],
             v[OCTCallMediaCounterVideoSent], v[OCTCallMediaCounterVideoSentAfterBusy],
             v[OCTCallMediaCounterVideoDroppedBusy], v[OCTCallMediaCounterVideoFailed],
-            v[OCTCallMediaCounterToxAVIterations]];
+            v[OCTCallMediaCounterToxAVIterations],
+            v[OCTCallMediaCounterAudioReceived], v[OCTCallMediaCounterPlayoutTargetMs],
+            v[OCTCallMediaCounterPlayoutDepthMs], v[OCTCallMediaCounterPlayoutShed],
+            v[OCTCallMediaCounterPlayoutForcedShed], v[OCTCallMediaCounterPlayoutInserted],
+            v[OCTCallMediaCounterPlayoutUnderruns]];
 }
 
 @end

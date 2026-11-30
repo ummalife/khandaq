@@ -268,7 +268,15 @@ struct JitterBuffer {
     uint32_t capacity;
     uint16_t bottom;
     uint16_t top;
+    // KHANDAQ (calls, 30.11): a packet was queued since jbuf_new, so `bottom` is a read position.
+    bool primed;
+    // KHANDAQ (calls, 30.11): packets in a row older than the read position (see jbuf_write).
+    uint32_t late_in_row;
 };
+
+// KHANDAQ (calls, 30.11): this many late packets in a row are no longer late ones but a sequence that started over
+// (the other side rebuilt its RTP session): the buffer restarts at it, as it did for any late packet before.
+#define JBUF_LATE_RESTART_COUNT 16
 
 static struct JitterBuffer *jbuf_new(uint32_t capacity)
 {
@@ -319,13 +327,34 @@ static int jbuf_write(const Logger *log, struct JitterBuffer *q, struct RTPMessa
 
     const unsigned int num = sequnum % q->size;
 
-    if ((uint32_t)(sequnum - q->bottom) > q->size) {
+    // KHANDAQ (calls, 30.11): sequence numbers are 16-bit and wrap. The distances were taken in int,
+    // `(uint32_t)(sequnum - q->bottom)`, so a packet one behind the read position (late, reordered) came out as
+    // about four billion, "far ahead", and cleared every packet queued, and so did each wrap of the sequence
+    // (every 65536 packets, 22 minutes of a call). The jitter buffer then started over with concealment frames:
+    // a click and a hole in what the other side hears. Distances are now taken modulo 2^16; a late packet is
+    // dropped on its own, and only a long run of them (a sequence that started over) restarts the buffer.
+    const uint16_t ahead = (uint16_t)(sequnum - q->bottom);
+
+    if (q->primed && ahead >= 0x8000) {
+        ++q->late_in_row;
+
+        if (q->late_in_row <= JBUF_LATE_RESTART_COUNT) {
+            LOGGER_DEBUG(log, "Dropping a late packet, %u behind the read position",
+                         (unsigned int)(uint16_t)(q->bottom - sequnum));
+            return -1;
+        }
+    }
+
+    q->late_in_row = 0;
+
+    if (ahead > q->size) {
         LOGGER_DEBUG(log, "Clearing filled jitter buffer: %p", (void *)q);
 
         jbuf_clear(q);
         q->bottom = sequnum - q->capacity;
         q->queue[num] = m;
         q->top = sequnum + 1;
+        q->primed = true;
         return 0;
     }
 
@@ -334,8 +363,9 @@ static int jbuf_write(const Logger *log, struct JitterBuffer *q, struct RTPMessa
     }
 
     q->queue[num] = m;
+    q->primed = true;
 
-    if ((sequnum - q->bottom) >= (q->top - q->bottom)) {
+    if ((uint16_t)(sequnum - q->bottom) >= (uint16_t)(q->top - q->bottom)) {
         q->top = sequnum + 1;
     }
 
@@ -358,7 +388,9 @@ static struct RTPMessage *jbuf_read(struct JitterBuffer *q, int32_t *success)
         return ret;
     }
 
-    if ((uint32_t)(q->top - q->bottom) > q->capacity) {
+    // KHANDAQ (calls, 30.11): modulo 2^16, as in jbuf_write. Across a wrap the int difference came out negative,
+    // and a slot still waiting for its packet was given up as lost at once.
+    if ((uint16_t)(q->top - q->bottom) > q->capacity) {
         ++q->bottom;
         *success = 2;
         return nullptr;

@@ -571,6 +571,11 @@ jobs:
       # in place by something. This compiles the real function out of the shipped .m and attacks it.
       - name: iOS video-RTP reassembly must refuse the F-01 overflow
         run: python3 scripts/check-ios-rtp-reassembly.py
+      # KHANDAQ (calls, 30.11): the same vendored toxav's audio jitter buffer took a late packet for one far
+      # ahead and threw away everything it held, and did the same at each wrap of the 16-bit sequence. This
+      # compiles the real jitter buffer out of the shipped .m and plays late, wrapped and restarted streams.
+      - name: iOS audio jitter buffer must drop a late packet alone and survive the wrap
+        run: python3 scripts/check-ios-audio-jitter-buffer.py
       # KHANDAQ (RR2-12, 2026-08-23): the case list above pins defects somebody already understood.
       # This drives the same real function with sequences nobody wrote down, under ASan+UBSan. It
       # finds both memory defects the 2026-08-23 review found by hand — verified by restoring the

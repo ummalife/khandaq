@@ -320,3 +320,249 @@ class CallAudioSenderTests: XCTestCase {
         XCTAssertTrue(report?.contains("dropped as too old 5") ?? false, report ?? "")
     }
 }
+
+/**
+ KHANDAQ (calls, 30.11): the speaker side of a call kept every frame toxav handed over in a 4-second ring, so every
+ burst and every concealment frame stayed as delay for the rest of the call. OCTCallAudioPlayout holds the depth at a
+ target set by the jitter (20-300 ms), sheds quiet frames first, crossfades a loud one it has to drop, and starts over
+ when the unit is rebuilt. These tests play calls into the real class on a clock of their own: frames every 20 ms,
+ the speaker taking 256 samples every 5.3 ms, as the VPIO unit does at 48 kHz.
+ */
+class CallAudioPlayoutTests: XCTestCase {
+    private final class Call {
+        let playout: OCTCallAudioPlayout
+        private(set) var now: Double = 0          // ms
+        private var nextRender: Double = 0
+        private var toneSample = 0
+        private var output = [Int16](repeating: 0, count: 256)
+        var captured: [Int16] = []
+        var capture = false
+        var maxDepthAtRenders: Double = 0
+
+        init(stats: OCTCallMediaStats? = nil) {
+            playout = OCTCallAudioPlayout(sampleRate: 48000, stats: stats)
+        }
+
+        /// The speaker plays up to `time`.
+        func advance(to time: Double) {
+            while nextRender <= time {
+                output.withUnsafeMutableBufferPointer { buffer in
+                    _ = playout.render(into: buffer.baseAddress!, frames: 256)
+                }
+                if capture {
+                    captured.append(contentsOf: output)
+                }
+                maxDepthAtRenders = max(maxDepthAtRenders, playout.depthMs)
+                nextRender += 256.0 / 48.0
+            }
+            now = time
+        }
+
+        /// One 20 ms frame arrives: a 440 Hz tone that runs on from frame to frame, or near-silence.
+        func deliver(quiet: Bool) {
+            var frame = [Int16](repeating: 30, count: 960)
+            if !quiet {
+                for i in 0..<960 {
+                    frame[i] = Int16((3000.0 * sin(2 * Double.pi * 440.0 * Double(toneSample + i) / 48000.0)).rounded())
+                }
+            }
+            toneSample += 960
+            frame.withUnsafeBufferPointer { buffer in
+                playout.enqueue(buffer.baseAddress!, frames: 960, at: now / 1000.0)
+            }
+        }
+    }
+
+    /// Talk spurts of a second and pauses of a second.
+    private func speech(_ frame: Int) -> Bool {
+        return (frame / 50) % 2 == 1
+    }
+
+    func testTheDelayDoesNotGrowThroughALongSteadyCall() {
+        let call = Call()
+        var maxFirstMinute: Double = 0
+        for k in 0..<15000 {   // five minutes
+            call.advance(to: Double(k) * 20)
+            call.deliver(quiet: speech(k))
+            if k == 3000 {
+                maxFirstMinute = call.maxDepthAtRenders
+                call.maxDepthAtRenders = 0
+            }
+        }
+
+        XCTAssertEqual(call.playout.targetMs, 20, accuracy: 0.001, "no jitter: the smallest target")
+        XCTAssertLessThanOrEqual(call.maxDepthAtRenders, 60, "the depth after the first minute stays at the target")
+        XCTAssertLessThanOrEqual(call.maxDepthAtRenders, maxFirstMinute + 20)
+        XCTAssertEqual(call.playout.underrunEpisodes, 0)
+        XCTAssertEqual(call.playout.shedFrames, 0, "nothing to shed on a steady stream")
+    }
+
+    func testABurstOfLoudFramesIsBroughtBackWithinThreeSecondsAndCrossfaded() {
+        let call = Call()
+        for k in 0..<1500 {
+            call.advance(to: Double(k) * 20)
+            call.capture = k >= 400
+            call.deliver(quiet: false)
+            if k == 500 {
+                for _ in 0..<15 {   // 300 ms more than the clock: a stall's worth arriving at once
+                    call.deliver(quiet: false)
+                }
+            }
+            if k == 650 {
+                XCTAssertLessThanOrEqual(call.playout.depthMs, 60, "3 s after the burst")
+            }
+        }
+
+        XCTAssertGreaterThanOrEqual(call.playout.forcedShedFrames, 13, "no quiet frame came: loud ones had to go")
+        XCTAssertEqual(call.playout.shedFrames, call.playout.forcedShedFrames)
+        XCTAssertEqual(call.playout.insertedFrames, 0, "a loud frame is never played twice")
+
+        // The tone runs on across every dropped frame: no step bigger than the tone's own (3000 * 2 pi 440 / 48000).
+        var largestStep = 0
+        for i in 1..<call.captured.count {
+            largestStep = max(largestStep, abs(Int(call.captured[i]) - Int(call.captured[i - 1])))
+        }
+        XCTAssertLessThanOrEqual(largestStep, 200, "a click where a loud frame was dropped")
+    }
+
+    func testTheQueueNeverHoldsMoreThanHalfASecond() {
+        let call = Call()
+        for k in 0..<700 {
+            call.advance(to: Double(k) * 20)
+            call.deliver(quiet: false)
+            if k == 500 {
+                for _ in 0..<40 {   // 800 ms at once: more than the ring is let hold
+                    call.deliver(quiet: false)
+                }
+                XCTAssertLessThanOrEqual(call.playout.depthMs, 520, "past 500 ms a frame is dropped whatever it holds")
+            }
+        }
+
+        XCTAssertLessThanOrEqual(call.maxDepthAtRenders, 520)
+        XCTAssertGreaterThanOrEqual(call.playout.forcedShedFrames, 15)
+    }
+
+    func testQuietFramesAreShedFirst() {
+        let call = Call()
+        for k in 0..<1500 {
+            call.advance(to: Double(k) * 20)
+            call.deliver(quiet: (k / 10) % 2 == 1)
+            if k == 500 {
+                for _ in 0..<15 {
+                    call.deliver(quiet: true)
+                }
+            }
+            if k == 650 {
+                XCTAssertLessThanOrEqual(call.playout.depthMs, 60, "3 s after the burst")
+            }
+        }
+
+        XCTAssertGreaterThanOrEqual(call.playout.shedFrames, 14)
+        XCTAssertLessThanOrEqual(call.playout.forcedShedFrames, 3, "quiet frames came every 200 ms: they went first")
+    }
+
+    func testASmallExcessWaitsForAQuietFrameInsteadOfCuttingSpeech() {
+        let call = Call()
+        for k in 0..<1000 {
+            call.advance(to: Double(k) * 20)
+            // Speech-like up to 10 s, then 1.2 s of talk, then quiet.
+            call.deliver(quiet: k < 500 ? (k / 10) % 2 == 1 : k >= 560)
+            if k == 500 {
+                call.deliver(quiet: false)
+                call.deliver(quiet: false)
+            }
+            if k == 559 {
+                XCTAssertEqual(call.playout.shedFrames, 0, "40 ms too deep for 1.2 s of talk: nothing cut from it")
+            }
+        }
+
+        XCTAssertEqual(call.playout.shedFrames, 2, "the excess went with the first quiet frames")
+        XCTAssertEqual(call.playout.forcedShedFrames, 0)
+    }
+
+    func testTheTargetFollowsTheJitterUpTo300msAndComesBackDown() {
+        let call = Call()
+        var k = 0
+        // 30 s of frames arriving 5 at a time every 100 ms.
+        while k < 1500 {
+            call.advance(to: Double(k / 5) * 100 + 0.1 * Double(k % 5))
+            call.deliver(quiet: speech(k))
+            k += 1
+        }
+        XCTAssertEqual(call.playout.targetMs, 90, accuracy: 10, "80 ms late at worst, and a margin")
+
+        // 30 s of 20 at a time every 400 ms: more than the ceiling.
+        var base = call.now
+        for j in 0..<1500 {
+            call.advance(to: base + 400 + Double(j / 20) * 400 + 0.1 * Double(j % 20))
+            call.deliver(quiet: speech(k))
+            k += 1
+        }
+        XCTAssertEqual(call.playout.targetMs, 300, accuracy: 0.001, "the ceiling")
+
+        // A minute of steady arrivals: held 10 s, then let down.
+        base = call.now
+        for j in 0..<3000 {
+            call.advance(to: base + 20 + Double(j) * 20)
+            call.deliver(quiet: speech(k))
+            k += 1
+        }
+        XCTAssertLessThanOrEqual(call.playout.targetMs, 70)
+        XCTAssertLessThanOrEqual(call.playout.depthMs, call.playout.targetMs + 60)
+    }
+
+    func testTheSpeakerGetsSilenceWhenTheRingRunsDryAndEachEpisodeCountsOnce() {
+        let call = Call()
+        call.deliver(quiet: false)
+        var output = [Int16](repeating: 7, count: 2000)
+        let got = output.withUnsafeMutableBufferPointer { call.playout.render(into: $0.baseAddress!, frames: 2000) }
+
+        XCTAssertEqual(got, 960)
+        XCTAssertTrue(output[960...].allSatisfy { $0 == 0 }, "what is missing is silence")
+        XCTAssertEqual(call.playout.underrunEpisodes, 1)
+
+        _ = output.withUnsafeMutableBufferPointer { call.playout.render(into: $0.baseAddress!, frames: 256) }
+        XCTAssertEqual(call.playout.underrunEpisodes, 1, "still the same episode")
+
+        call.deliver(quiet: false)
+        _ = output.withUnsafeMutableBufferPointer { call.playout.render(into: $0.baseAddress!, frames: 256) }
+        _ = output.withUnsafeMutableBufferPointer { call.playout.render(into: $0.baseAddress!, frames: 2000) }
+        XCTAssertEqual(call.playout.underrunEpisodes, 2)
+    }
+
+    func testAResetEmptiesTheRingAndTakesTheNewRate() {
+        let call = Call()
+        for _ in 0..<10 {
+            call.deliver(quiet: false)
+        }
+        XCTAssertEqual(call.playout.depthMs, 200, accuracy: 0.5)
+
+        call.playout.reset(sampleRate: 16000)
+        XCTAssertEqual(call.playout.depthMs, 0)
+
+        var output = [Int16](repeating: 7, count: 256)
+        let got = output.withUnsafeMutableBufferPointer { call.playout.render(into: $0.baseAddress!, frames: 256) }
+        XCTAssertEqual(got, 0)
+        XCTAssertEqual(call.playout.underrunEpisodes, 0, "nothing was playing: not an underrun")
+
+        let frame = [Int16](repeating: 1000, count: 320)
+        frame.withUnsafeBufferPointer { call.playout.enqueue($0.baseAddress!, frames: 320, at: 1) }
+        XCTAssertEqual(call.playout.sampleRate, 16000)
+        XCTAssertEqual(call.playout.depthMs, 20, accuracy: 0.5, "320 samples at 16 kHz")
+        XCTAssertEqual(call.playout.targetMs, 20, accuracy: 0.001)
+    }
+
+    func testThePlayoutIsInTheCallReport() {
+        let stats = OCTCallMediaStats(reportPeriod: 10)
+        _ = stats.takeReport(at: 0, droppedFrames: nil)
+        let call = Call(stats: stats)
+        for k in 0..<100 {
+            call.advance(to: Double(k) * 20)
+            call.deliver(quiet: false)
+        }
+
+        let report = stats.takeReport(at: 10, droppedFrames: nil)
+        XCTAssertTrue(report?.contains("playout received 100, target 20 ms") ?? false, report ?? "")
+        XCTAssertTrue(report?.contains("shed 0 (not quiet 0), inserted 0, underruns 0") ?? false, report ?? "")
+    }
+}

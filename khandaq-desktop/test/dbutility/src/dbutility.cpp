@@ -250,6 +250,32 @@ withNotesEdited(std::vector<DbUtility::SqliteMasterEntry> schema)
 const std::vector<DbUtility::SqliteMasterEntry> DbUtility::schema15 =
     withNotesEdited(DbUtility::schema14);
 
+namespace {
+/**
+ * KHANDAQ (inbox #74): the keys we have had in each group and the ledger of the texts we sent,
+ * kept by schema 16 in tables of their own.
+ */
+std::vector<DbUtility::SqliteMasterEntry>
+withOwnSentTexts(std::vector<DbUtility::SqliteMasterEntry> schema)
+{
+    schema.push_back({"own_group_keys",
+                      "CREATE TABLE own_group_keys (id INTEGER PRIMARY KEY, chat_id BLOB NOT NULL, "
+                      "public_key BLOB NOT NULL, UNIQUE (chat_id, public_key))"});
+    schema.push_back({"own_sent_texts",
+                      "CREATE TABLE own_sent_texts (id INTEGER PRIMARY KEY, chat_id BLOB NOT NULL, "
+                      "message_id INTEGER NOT NULL, author BLOB NOT NULL, sha256 BLOB NOT NULL, "
+                      "sent_at INTEGER NOT NULL, UNIQUE (chat_id, message_id))"});
+    schema.push_back({"own_sent_texts_order",
+                      "CREATE INDEX own_sent_texts_order ON own_sent_texts (chat_id, id)"});
+    schema.push_back({"own_sent_groups", "CREATE TABLE own_sent_groups (chat_id BLOB PRIMARY KEY, "
+                                         "last_entry INTEGER NOT NULL)"});
+    return schema;
+}
+} // namespace
+
+const std::vector<DbUtility::SqliteMasterEntry> DbUtility::schema16 =
+    withOwnSentTexts(DbUtility::schema15);
+
 void DbUtility::createSchemaAtVersion(std::shared_ptr<RawDatabase> db, const std::vector<DbUtility::SqliteMasterEntry>& schema)
 {
     QVector<RawDatabase::Query> queries;

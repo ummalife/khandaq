@@ -72,6 +72,7 @@ private slots:
     void membersKnownFromBeforeAreShownOfflineAfterAStart();
     void membersKnownInAGroupStayOnThisDeviceUntilTheyOrYouLeave();
     void aKnownMemberIsNamedByTheirKeyInTheirGroupOnly();
+    void noKeyWeHadInTheGroupIsOneOfItsMembers();
 
 private:
     void use(const QString& language);
@@ -1153,6 +1154,52 @@ void TestAirGroup::aKnownMemberIsNamedByTheirKeyInTheirGroupOnly()
 
     QVERIFY(store.forgetMember(groupKey, bilal));
     QVERIFY(store.knownMemberName(groupKey, bilal).isEmpty());
+}
+
+/**
+ * KHANDAQ (inbox #74, spec B4): NGC gives us a new key at every join of a group, and the members
+ * keep the one we had until they forget it. None of our keys is a member: not in the roster, not
+ * among those kept as "not in the group now" (who may be offered for a mention), and one kept
+ * before this build goes.
+ */
+void TestAirGroup::noKeyWeHadInTheGroupIsOneOfItsMembers()
+{
+    using Air::GroupRole;
+    const qint64 start = 1800000000000;
+    const QString nowKey(64, QLatin1Char('A'));
+    const QString oldKey(64, QLatin1Char('B'));
+    const QString olderKey(64, QLatin1Char('C'));
+    const QString dana(64, QLatin1Char('D'));
+    const QStringList ownKeys{nowKey, oldKey, olderKey.toLower()};
+
+    // The members listed now: you under the key you have, and a member who still lists the key
+    // you had, as toxcore lists a peer it has not heard leave.
+    const QVector<Air::KnownMember> listed{
+        knownMember(nowKey, QStringLiteral("Amina"), GroupRole::Founder),
+        knownMember(oldKey, QStringLiteral("Amina"), GroupRole::Member),
+        knownMember(dana, QStringLiteral("Dana"), GroupRole::Member)};
+    Air::LocalStore store;
+    // A build before this one kept the key you had, as a member it saw.
+    QVERIFY(store.rememberMembers(groupKey,
+                                  {knownMember(olderKey, QStringLiteral("H"), GroupRole::Member)},
+                                  nowKey, start));
+    QCOMPARE(keysOf(store.knownMembers(groupKey)), QSet<QString>{olderKey});
+    QVERIFY(store.rememberMembers(groupKey, listed, ownKeys, start + 1000));
+    QCOMPARE(keysOf(store.knownMembers(groupKey)), QSet<QString>{dana});
+    // Nothing more to write the next time.
+    QVERIFY(!store.rememberMembers(groupKey, listed, ownKeys, start + 2000));
+
+    QVector<Air::GroupMember> roster{
+        member(0, QStringLiteral("Amina"), GroupRole::Founder, true, true, nowKey),
+        member(3, QStringLiteral("Dana"), GroupRole::Member, true, false, dana)};
+    const QVector<Air::KnownMember> known{
+        knownMember(oldKey, QStringLiteral("Amina"), GroupRole::Member),
+        knownMember(olderKey, QStringLiteral("H"), GroupRole::Member),
+        knownMember(dana, QStringLiteral("Dana"), GroupRole::Member)};
+    const QVector<Air::GroupMember> members = Air::withKnownMembers(roster, known, ownKeys);
+    QCOMPARE(names(members), QStringList({QStringLiteral("Amina"), QStringLiteral("Dana")}));
+    // With the key you have alone, as before: the keys you had show as members gone.
+    QCOMPARE(Air::withKnownMembers(roster, known, nowKey).size(), 4);
 }
 
 QTEST_GUILESS_MAIN(TestAirGroup)

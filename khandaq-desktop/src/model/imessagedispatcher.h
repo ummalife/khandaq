@@ -22,6 +22,7 @@
 #include "src/model/friend.h"
 #include "src/model/message.h"
 #include "src/model/brokenmessagereason.h"
+#include "src/model/air/airownsent.h"
 
 #include <QObject>
 #include <QString>
@@ -115,6 +116,22 @@ signals:
      * (Air::relayProvesAuthor); otherwise it shows "Author not confirmed".
      */
     void messageSynced(const ToxPk& sender, const Message& message, bool authorProved);
+
+    /**
+     * @brief KHANDAQ (inbox #74): a text a member relayed from the history of a group under a key
+     * we had in it before the one we have now (Core::groupSyncedOwnTextReceived), processed, with
+     * the time it names: ours when the ledger of what we sent proves it, nobody's otherwise
+     * (ChatHistory::onOwnTextSynced). words: its bytes as the packet carried them; messageId: the
+     * id the group gave it. Nothing that alerts listens here.
+     */
+    void ownTextSynced(const ToxPk& author, const Message& message, const QByteArray& words,
+                       uint32_t messageId);
+
+    /**
+     * @brief KHANDAQ (inbox #74): toxcore took a text of ours, each part of a long one on its own:
+     * what the ledger of the texts we sent keeps of it (Air::OwnSentText).
+     */
+    void textWent(const Air::OwnSentText& entry);
 
     /**
      * @brief Emitted when a message is processed and sent

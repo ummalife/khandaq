@@ -26,6 +26,7 @@
 
 #include <algorithm>
 #include <limits>
+#include <utility>
 
 namespace Air {
 
@@ -95,14 +96,22 @@ bool KnownMember::operator==(const KnownMember& other) const
 QVector<GroupMember> withKnownMembers(QVector<GroupMember> listed,
                                       const QVector<KnownMember>& known, const QString& selfKey)
 {
+    return withKnownMembers(std::move(listed), known, QStringList{selfKey});
+}
+
+QVector<GroupMember> withKnownMembers(QVector<GroupMember> listed,
+                                      const QVector<KnownMember>& known, const QStringList& ownKeys)
+{
     QSet<QString> keys;
     for (const GroupMember& member : listed) {
         if (!member.publicKey.isEmpty()) {
             keys.insert(member.publicKey.toUpper());
         }
     }
-    if (!selfKey.isEmpty()) {
-        keys.insert(selfKey.toUpper());
+    for (const QString& ownKey : ownKeys) {
+        if (!ownKey.isEmpty()) {
+            keys.insert(ownKey.toUpper());
+        }
     }
     for (const KnownMember& member : known) {
         const QString key = member.key.toUpper();

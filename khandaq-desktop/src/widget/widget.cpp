@@ -93,6 +93,7 @@
 #include "src/model/chatroom/groupchatroom.h"
 #include "src/model/friend.h"
 #include "src/model/group.h"
+#include "src/model/owngroupledger.h"
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airfilesteps.h"
 #include "src/model/air/airgroupcontact.h"
@@ -1037,6 +1038,12 @@ void Widget::onCoreChanged(Core& core_)
     connect(core, &Core::groupMessageReceived, this, &Widget::onGroupMessageReceived);
     connect(core, &Core::groupSyncedMessageReceived, this, &Widget::onGroupSyncedMessageReceived);
     connect(core, &Core::groupSyncedTextProved, this, &Widget::onGroupSyncedTextProved);
+    connect(core, &Core::groupSyncedOwnTextReceived, this, &Widget::onGroupSyncedOwnTextReceived);
+    // KHANDAQ (inbox #74): before Core starts, so that it knows the keys we had in each group
+    // from the first text relayed under one of them.
+    if (!ownGroupLedger) {
+        ownGroupLedger = new OwnGroupLedger(*core, profile.getHistory(), settings, airLocal, this);
+    }
     connect(core, &Core::groupDeliveryReceiptReceived, this,
             &Widget::onGroupDeliveryReceiptReceived);
     connect(core, &Core::friendMessageEffect, this, &Widget::onFriendMessageEffect);
@@ -3372,6 +3379,18 @@ void Widget::onGroupSyncedTextProved(int groupnumber, const ToxPk& author, const
     qDebug() << "A copy from its author named" << named << "entries of a relayed text";
 }
 
+void Widget::onGroupSyncedOwnTextReceived(int groupnumber, const ToxPk& author,
+                                          const QString& message, const QByteArray& words,
+                                          uint32_t messageId, const QDateTime& sentAt)
+{
+    const GroupId& groupId = groupList->id2Key(groupnumber);
+    const auto dispatcher = groupMessageDispatchers.value(groupId);
+    if (!dispatcher) {
+        return;
+    }
+    dispatcher->onSyncedOwnTextReceived(author, message, words, messageId, sentAt);
+}
+
 void Widget::onGroupDeliveryReceiptReceived(int groupnumber, const ToxPk& member,
                                             uint32_t messageId)
 {
@@ -3910,7 +3929,11 @@ AirMemberMatch Widget::keptGroupMember(const ToxPk& memberPk) const
 
 bool Widget::isGroupSelfKey(const Group& group, const ToxPk& key) const
 {
-    return core && core->getGroupSelfPublicKey(static_cast<int>(group.getId())) == key;
+    // KHANDAQ (inbox #74): a key we had in the group before is ours too.
+    const int groupNumber = static_cast<int>(group.getId());
+    return core
+           && (core->getGroupSelfPublicKey(groupNumber) == key
+               || core->isGroupPreviousSelfKey(groupNumber, key));
 }
 
 void Widget::onGroupPeerlistChanged(uint32_t groupnumber)

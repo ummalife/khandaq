@@ -209,6 +209,22 @@ private slots:
      * one the history has already, relayed by its author, proves the entry (confirmRelayedAuthor).
      */
     void onMessageSynced(const ToxPk& sender, const Message& message, bool authorProved);
+    /**
+     * KHANDAQ (inbox #74): a text a member relayed under a key we had in the group before the one
+     * we have now (IMessageDispatcher::ownTextSynced). Ours when the ledger of what we sent holds
+     * this id of the group under that key, with the hash of these very bytes
+     * (Air::classifyRelayedText): one entry on our side, "You", at the time the ledger has, sent,
+     * never queued or sent again, neither unread nor alerting; nothing when the history keeps our
+     * copy of it already. Nobody's otherwise: as onMessageSynced keeps a text whose author
+     * nothing proves, under "Author not confirmed", unless its key is among the hidden members.
+     */
+    void onOwnTextSynced(const ToxPk& author, const Message& message, const QByteArray& words,
+                         uint32_t messageId);
+    /**
+     * KHANDAQ (inbox #74): toxcore took a text of ours (IMessageDispatcher::textWent): the ledger
+     * keeps it, while the history is kept.
+     */
+    void onTextWent(const Air::OwnSentText& entry);
     void onMessageSent(DispatchedMessageId id, const Message& message);
     void onMessageComplete(DispatchedMessageId id);
     void onMessageBroken(DispatchedMessageId id, BrokenMessageReason reason);
@@ -252,6 +268,13 @@ private:
     void eraseUnloaded(const ToxPk& author, const Air::MessageEffect& effect);
     /** KHANDAQ (0.2.57): the msgV3 id the history keeps for a message: one between two people. */
     QByteArray msgV3IdOf(const Message& message) const;
+    /**
+     * KHANDAQ (inbox #74): whether the history keeps our copy of a text of ours, by the id the
+     * group gave it (Message::wireId) among our texts with its words. One whose id the entry
+     * store no longer keeps (LocalStore::wireLimit) is taken for it when it was written within
+     * Air::syncedTextKnownMs of message's time.
+     */
+    bool keepsOwnCopy(const ToxPk& self, const Message& message) const;
     /**
      * KHANDAQ (28.11.2026): the entry store keeps the reply a file was sent as, by its id and
      * whose file it is (Air::fileReplyKey): author is who sent it, an empty key for ours.

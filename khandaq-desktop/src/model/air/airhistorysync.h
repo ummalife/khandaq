@@ -44,6 +44,11 @@ struct SyncedText
     QByteArray author;
     quint32 time = 0;
     QString text;
+    /**
+     * KHANDAQ (inbox #74): the words as the packet carries them, byte for byte: what the ledger of
+     * the texts we sent hashed (classifyRelayedText).
+     */
+    QByteArray words;
 };
 
 /** Whether a private packet of a group is a text of its history, version 1, of any length. */

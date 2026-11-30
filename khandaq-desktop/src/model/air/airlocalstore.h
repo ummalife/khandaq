@@ -427,6 +427,12 @@ public:
      */
     bool rememberMembers(const QString& groupKey, const QVector<KnownMember>& listed,
                          const QString& selfKey, qint64 nowMs);
+    /**
+     * KHANDAQ (inbox #74): the same with every key of ours in the group, the one it knows us by
+     * now and those we had in it before: none of them is kept, and each goes if it was.
+     */
+    bool rememberMembers(const QString& groupKey, const QVector<KnownMember>& listed,
+                         const QStringList& ownKeys, qint64 nowMs);
     /** The member left the group, said so or was removed: not one of its members any more. */
     bool forgetMember(const QString& groupKey, const QString& memberKey);
 

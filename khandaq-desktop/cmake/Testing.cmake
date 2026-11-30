@@ -115,6 +115,8 @@ auto_test(model airlocation "" "")
 auto_test(model airlongtext "" "")
 auto_test(model airmodel "" "")
 auto_test(model airnetwork "" "")
+# KHANDAQ (inbox #74): the ledger of what we sent and the keys we had, which prove our old texts.
+auto_test(model airownsent "" "")
 auto_test(model airmedia "" "")
 auto_test(model airmention "" "")
 auto_test(model airmessagemarks "" "")
@@ -150,7 +152,8 @@ auto_test(model groupmessagedispatcher "" "mock_library")
 auto_test(model messageprocessor "" "")
 auto_test(model sessionchatlog "" "")
 # KHANDAQ (group notify parity, 2026-11-20): which texts relayed from a group's history count unread.
-auto_test(model chathistory "" "mock_library")
+# KHANDAQ (inbox #74): with the resources, for the offline Core of OwnGroupLedger's tests.
+auto_test(model chathistory "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(model notes "" "")
 auto_test(model exiftransform "" "")
 auto_test(model notificationgenerator "" "mock_library")

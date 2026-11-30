@@ -127,6 +127,10 @@ ChatHistory::ChatHistory(Chat& chat_, History* history_, const ICoreIdHandler& c
             &ChatHistory::onMessageReceived);
     connect(&messageDispatcher, &IMessageDispatcher::messageSynced, this,
             &ChatHistory::onMessageSynced);
+    // KHANDAQ (inbox #74): our own texts, as they go and as the members relay them back.
+    connect(&messageDispatcher, &IMessageDispatcher::ownTextSynced, this,
+            &ChatHistory::onOwnTextSynced);
+    connect(&messageDispatcher, &IMessageDispatcher::textWent, this, &ChatHistory::onTextWent);
     connect(&messageDispatcher, &IMessageDispatcher::messageBroken, this,
             &ChatHistory::onMessageBroken);
     connect(&messageDispatcher, &IMessageDispatcher::messageWireIdAssigned, this,
@@ -526,6 +530,75 @@ void ChatHistory::onMessageSynced(const ToxPk& sender, const Message& message, b
 
     sessionChatLog.onRelayedMessageReceived(sender, authorName, message, !authorProved);
     emit syncedMessageAdded(sender, message);
+}
+
+void ChatHistory::onOwnTextSynced(const ToxPk& author, const Message& message,
+                                  const QByteArray& words, uint32_t messageId)
+{
+    if (friendChat) {
+        return;
+    }
+    const QByteArray chatId = chat.getPersistentId().getByteArray();
+    Air::OwnSentText entry;
+    const bool inLedger = canUseHistory() && history->ownSentText(chatId, messageId, &entry);
+    // Core tells of a text relayed under a key we had in this group before only.
+    const Air::RelayedText verdict =
+        Air::classifyRelayedText(true, true, inLedger ? &entry : nullptr, chatId, messageId,
+                                 author.getByteArray(), words);
+    if (verdict != Air::RelayedText::Ours) {
+        // KHANDAQ (K-01): anybody may put the key we had on any words; nothing proves them ours.
+        if (settings.getBlackList().contains(author.toString())) {
+            return;
+        }
+        qDebug() << "A text relayed under a key we had in the group is not in our ledger; its"
+                 << "author is not confirmed";
+        onMessageSynced(author, message, false);
+        return;
+    }
+    const ToxPk self = coreIdHandler.getSelfPublicKey();
+    Message ours = message;
+    ours.timestamp = QDateTime::fromMSecsSinceEpoch(Air::ownSentTimeMs(entry));
+    if (keepsOwnCopy(self, ours)) {
+        qDebug() << "A text of ours relayed under a key we had in the group is kept here already";
+        return;
+    }
+    qDebug() << "A text of ours came back under a key we had in the group";
+    // Sent long ago: delivered, so that no start sends it again, and never handed to the
+    // dispatcher; ours, so that it is neither unread nor alerting (syncedMessageAdded).
+    history->addNewMessage(chat.getPersistentId(), storedText(ours), self, ours.timestamp, true,
+                           ours.extensionSet, coreIdHandler.getUsername(), {}, QByteArray());
+    keepWireId(self, ours);
+    sessionChatLog.onMessageReceived(self, ours);
+}
+
+void ChatHistory::onTextWent(const Air::OwnSentText& entry)
+{
+    if (!friendChat && canUseHistory()) {
+        history->addOwnSentText(entry);
+    }
+}
+
+bool ChatHistory::keepsOwnCopy(const ToxPk& self, const Message& message) const
+{
+    // Our copies of the same words, a few at most: the same words of ours under many ids are few.
+    constexpr int copiesLooked = 16;
+    const QVector<QDateTime> times =
+        history->groupTextTimes(chat.getPersistentId(), self, storedText(message), copiesLooked);
+    const qint64 messageMs = message.timestamp.toMSecsSinceEpoch();
+    for (const QDateTime& time : times) {
+        const QByteArray wireId =
+            entryStore ? entryStore->wireId(Air::textEntryKey(chatKey(), self.toString(),
+                                                              time.toMSecsSinceEpoch()))
+                       : QByteArray();
+        if (wireId == message.wireId) {
+            return true;
+        }
+        if (wireId.isEmpty()
+            && qAbs(time.toMSecsSinceEpoch() - messageMs) <= Air::syncedTextKnownMs) {
+            return true;
+        }
+    }
+    return false;
 }
 
 int ChatHistory::confirmRelayedAuthor(const ToxPk& author, const QByteArray& wireId,

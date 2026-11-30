@@ -329,7 +329,13 @@ QString AirLocal::knownMemberName(const QString& groupKey, const QString& member
 void AirLocal::rememberMembers(const QString& groupKey, const QVector<Air::KnownMember>& listed,
                                const QString& selfKey)
 {
-    if (store.rememberMembers(groupKey, listed, selfKey, QDateTime::currentMSecsSinceEpoch())) {
+    rememberMembers(groupKey, listed, QStringList{selfKey});
+}
+
+void AirLocal::rememberMembers(const QString& groupKey, const QVector<Air::KnownMember>& listed,
+                               const QStringList& ownKeys)
+{
+    if (store.rememberMembers(groupKey, listed, ownKeys, QDateTime::currentMSecsSinceEpoch())) {
         saveLater.start();
     }
 }

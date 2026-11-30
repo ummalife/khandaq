@@ -435,6 +435,10 @@ void GroupChatForm::refreshMembers()
     // Our entries carry the key of the profile or the one the group knows us by; the name over
     // them opens no menu.
     chatWidget->setGroupSelfKey(core.getGroupSelfPublicKey(groupNumber));
+    // KHANDAQ (inbox #74): nor does a key we had in the group before, which is no member either:
+    // not listed, not kept, offered for no mention.
+    const QVector<ToxPk> previousKeys = core.getGroupPreviousSelfKeys(groupNumber);
+    chatWidget->setGroupPreviousKeys(previousKeys);
     selfRole = airRole(core.getGroupSelfRole(groupNumber));
     voice = airVoice(core.getGroupVoiceState(groupNumber));
 
@@ -445,8 +449,9 @@ void GroupChatForm::refreshMembers()
     bool sawSelf = false;
     for (const uint32_t peerId : core.getGroupPeerList(groupNumber)) {
         const ToxPk peerPk = core.getGroupPeerPk(groupNumber, static_cast<int>(peerId));
-        if (peerPk.isEmpty() || seenKeys.contains(peerPk.toString())) {
-            // Gone between the list and the question, or listed twice.
+        if (peerPk.isEmpty() || seenKeys.contains(peerPk.toString())
+            || previousKeys.contains(peerPk)) {
+            // Gone between the list and the question, listed twice, or a key we had.
             continue;
         }
         seenKeys.insert(peerPk.toString());
@@ -488,13 +493,16 @@ void GroupChatForm::refreshMembers()
     // last, not counted online, and with no private message or role to change until they
     // reconnect (Air::GroupMember::listed).
     if (airLocal) {
-        const QString selfKey = core.getGroupSelfPublicKey(groupNumber).toString();
-        airLocal->rememberMembers(groupKey(), listedNow, selfKey);
+        QStringList ownKeys{core.getGroupSelfPublicKey(groupNumber).toString()};
+        for (const ToxPk& previous : previousKeys) {
+            ownKeys.append(previous.toString());
+        }
+        airLocal->rememberMembers(groupKey(), listedNow, ownKeys);
         QVector<Air::KnownMember> known = airLocal->knownMembers(groupKey());
         for (Air::KnownMember& member : known) {
             member.name = friendList.decideNickname(ToxPk(member.key), member.name);
         }
-        roster = Air::withKnownMembers(roster, known, selfKey);
+        roster = Air::withKnownMembers(roster, known, ownKeys);
     }
     // Synced, or still connecting with members reached: a founder's group back from the save
     // stays connecting while the members come to it, and messages go to those online all the
@@ -1440,7 +1448,9 @@ void GroupChatForm::showMemberMenu(const QString& memberKey, const QString& abse
                                    const QPoint& globalPos)
 {
     const ToxPk key(memberKey);
-    if (key.isEmpty() || isSelfKey(key)) {
+    // KHANDAQ (inbox #74): a key we had in the group before is ours too, not a member gone.
+    if (key.isEmpty() || isSelfKey(key)
+        || core.isGroupPreviousSelfKey(static_cast<int>(group->getId()), key)) {
         return;
     }
     Air::GroupMember member;

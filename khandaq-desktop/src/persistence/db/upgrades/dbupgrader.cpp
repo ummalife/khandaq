@@ -29,7 +29,7 @@
 #include <QTranslator>
 
 namespace {
-constexpr int SCHEMA_VERSION = 15;
+constexpr int SCHEMA_VERSION = 16;
 
 /**
  * @brief The tables of schema 12.
@@ -127,6 +127,48 @@ QVector<RawDatabase::Query> notesEditedSchema()
     QVector<RawDatabase::Query> queries;
     queries +=
         RawDatabase::Query(QStringLiteral("ALTER TABLE notes ADD COLUMN edited_at INTEGER;"));
+    return queries;
+}
+
+/**
+ * @brief KHANDAQ (inbox #74): what schema 16 adds to schema 15, for a new database and an upgrade
+ * alike: three tables of their own, nothing else of the database touched.
+ *
+ * NGC gives us a new key pair at every join of a group, and after a leave and a rejoin the members
+ * hand our old texts back under the key we had then. Only what this profile keeps of its own
+ * proves them ours (Air::classifyRelayedText):
+ * - own_group_keys, the keys we have had in each group, by its chat id (Air::OwnGroupKeys), the
+ *   newest Air::ownGroupKeysLimit of a group;
+ * - own_sent_texts, the ledger of the texts we sent: one row per text toxcore took, by the chat id
+ *   and the id toxcore gave it (the UNIQUE constraint gives the index a lookup uses), with our key
+ *   then, the SHA-256 of its bytes as they went and when, in seconds since 1970; never its words.
+ *   The newest Air::ownSentTextsPerGroup of a group (own_sent_texts_order finds the oldest);
+ * - own_sent_groups, when each group with entries was last written to, by the id of its newest
+ *   entry: past Air::ownSentGroupsLimit, the one written to least recently goes.
+ * None of them refers to a chat: a leave, a deletion of the chat and an erase of the history leave
+ * them, and they go with the profile.
+ */
+QVector<RawDatabase::Query> ownSentSchema()
+{
+    QVector<RawDatabase::Query> queries;
+    queries +=
+        RawDatabase::Query(QStringLiteral("CREATE TABLE own_group_keys (id INTEGER PRIMARY KEY, "
+                                          "chat_id BLOB NOT NULL, "
+                                          "public_key BLOB NOT NULL, "
+                                          "UNIQUE (chat_id, public_key));"));
+    queries +=
+        RawDatabase::Query(QStringLiteral("CREATE TABLE own_sent_texts (id INTEGER PRIMARY KEY, "
+                                          "chat_id BLOB NOT NULL, "
+                                          "message_id INTEGER NOT NULL, "
+                                          "author BLOB NOT NULL, "
+                                          "sha256 BLOB NOT NULL, "
+                                          "sent_at INTEGER NOT NULL, "
+                                          "UNIQUE (chat_id, message_id));"));
+    queries += RawDatabase::Query(
+        QStringLiteral("CREATE INDEX own_sent_texts_order ON own_sent_texts (chat_id, id);"));
+    queries += RawDatabase::Query(QStringLiteral("CREATE TABLE own_sent_groups (chat_id BLOB "
+                                                 "PRIMARY KEY, "
+                                                 "last_entry INTEGER NOT NULL);"));
     return queries;
 }
 
@@ -355,7 +397,7 @@ bool DbUpgrader::dbSchemaUpgrade(std::shared_ptr<RawDatabase>& db, IMessageBoxMa
                                                  dbSchema8to9,           dbSchema9to10,
                                                  DbTo11::dbSchema10to11, dbSchema11to12,
                                                  dbSchema12to13,         dbSchema13to14,
-                                                 dbSchema14to15};
+                                                 dbSchema14to15,         dbSchema15to16};
 
     assert(databaseSchemaVersion < static_cast<int>(upgradeFns.size()));
     assert(upgradeFns.size() == SCHEMA_VERSION);
@@ -444,6 +486,7 @@ bool DbUpgrader::createCurrentSchema(RawDatabase& db)
     queries += msgV3Schema();
     queries += deletedMessagesSchema();
     queries += notesEditedSchema();
+    queries += ownSentSchema();
     queries += RawDatabase::Query(QStringLiteral("PRAGMA user_version = %1;").arg(SCHEMA_VERSION));
     return db.execNow(queries);
 }
@@ -768,6 +811,13 @@ bool DbUpgrader::dbSchema14to15(RawDatabase& db)
 {
     QVector<RawDatabase::Query> upgradeQueries = notesEditedSchema();
     upgradeQueries += RawDatabase::Query(QStringLiteral("PRAGMA user_version = 15;"));
+    return db.execNow(upgradeQueries);
+}
+
+bool DbUpgrader::dbSchema15to16(RawDatabase& db)
+{
+    QVector<RawDatabase::Query> upgradeQueries = ownSentSchema();
+    upgradeQueries += RawDatabase::Query(QStringLiteral("PRAGMA user_version = 16;"));
     return db.execNow(upgradeQueries);
 }
 

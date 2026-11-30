@@ -1094,6 +1094,15 @@ void ChatWidget::setGroupSelfKey(const ToxPk& key)
     refreshAuthorNames();
 }
 
+void ChatWidget::setGroupPreviousKeys(const QVector<ToxPk>& keys)
+{
+    if (groupPreviousKeys == keys) {
+        return;
+    }
+    groupPreviousKeys = keys;
+    refreshAuthorNames();
+}
+
 bool ChatWidget::opensAuthorMenu(const ChatLogItem& item) const
 {
     // KHANDAQ (K-01, 29.11.2026, inbox #72): nor the menu of an author nothing proved.
@@ -1103,7 +1112,8 @@ bool ChatWidget::opensAuthorMenu(const ChatLogItem& item) const
     }
     const ToxPk& sender = item.getSender();
     return !sender.isEmpty() && sender != core.getSelfPublicKey()
-           && (groupSelfKey.isEmpty() || sender != groupSelfKey);
+           && (groupSelfKey.isEmpty() || sender != groupSelfKey)
+           && !groupPreviousKeys.contains(sender);
 }
 
 QString ChatWidget::mentionAt(QPointF scenePos) const

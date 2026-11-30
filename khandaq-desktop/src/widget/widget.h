@@ -114,6 +114,7 @@ class AirUpdateBand;
 class Settings;
 class IChatLog;
 class ChatHistory;
+class OwnGroupLedger;
 class SmileyPack;
 class CameraSource;
 class Style;
@@ -283,6 +284,14 @@ public slots:
      */
     void onGroupSyncedTextProved(int groupnumber, const ToxPk& author, const QString& message,
                                  uint32_t messageId);
+    /**
+     * KHANDAQ (inbox #74): a text a member relayed under a key we had in the group before
+     * (Core::groupSyncedOwnTextReceived), for the conversation of the group to tell whether it is
+     * ours (GroupMessageDispatcher::onSyncedOwnTextReceived). Never an alert.
+     */
+    void onGroupSyncedOwnTextReceived(int groupnumber, const ToxPk& author, const QString& message,
+                                      const QByteArray& words, uint32_t messageId,
+                                      const QDateTime& sentAt);
     /**
      * KHANDAQ (30.11.2026): a member got the text the group gave messageId
      * (Core::groupDeliveryReceiptReceived): one of ours shows two checks once a member did.
@@ -883,6 +892,8 @@ private:
     AirSource* airSource = nullptr;
     AirController* airController = nullptr;
     AirLocal* airLocal = nullptr;
+    /** KHANDAQ (inbox #74): our keys in the groups and the ledger of what we sent, kept. */
+    OwnGroupLedger* ownGroupLedger = nullptr;
     /** KHANDAQ (0.2.57): the read receipts we send (reportSeen). */
     Air::SeenReceipts* seenReceipts = nullptr;
     AirNewContact* newContact = nullptr;

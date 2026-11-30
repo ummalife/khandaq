@@ -768,9 +768,13 @@ final class AirTranscript
         final boolean cut = !locationBound && parsed != null && AirLongText.isCut(parsed.bodyText);
 
         final float factor = textFactor();
-        views.text.setTextSize(TypedValue.COMPLEX_UNIT_PX, res.getDimension(R.dimen.kq_text_body) * factor);
+        // KHANDAQ (owner, 30.11.2026): a service line in the label type, a step under the body (serviceLine).
+        final boolean line = entry.system;
+        views.text.setTextSize(TypedValue.COMPLEX_UNIT_PX,
+                               res.getDimension(line ? R.dimen.kq_text_label : R.dimen.kq_text_body) * factor);
         views.text.setLineSpacing(0f, 1f);
-        TextViewCompat.setLineHeight(views.text, Math.round(res.getDimension(R.dimen.kq_line_body) * factor));
+        TextViewCompat.setLineHeight(views.text, Math.round(
+                res.getDimension(line ? R.dimen.kq_line_label : R.dimen.kq_line_body) * factor));
         ChatBubbleUiHelper.configure_message_emoji_size(views.text,
                                                         (parsed != null && parsed.reply == null && !locationBound
                                                          && !cut) ? parsed.bodyText : null,
@@ -805,7 +809,87 @@ final class AirTranscript
             views.retry.setClickable(false);
         }
         views.spokenQuote = spokenQuote(context, parsed == null ? null : parsed.reply);
+        serviceLine(views, m, position, line);
         bindGroupState(views, m, position, selected, entry);
+    }
+
+    /** At most this many lines of a service line; a longer one ends in an ellipsis. */
+    static final int SERVICE_LINE_MAX_LINES = 2;
+
+    /**
+     * KHANDAQ (owner, 30.11.2026): a service line of a group is a quiet line in the middle of the conversation: the
+     * label type in the second ink, at most two lines, no meta (TalkBack still says its time with the line). Beside
+     * another service line of its day it stands 2 from it, so that a few in a row read as one block; beside any other
+     * row it keeps an entry's own space. A row used again for any other entry gets the entry's look back.
+     */
+    private static void serviceLine(final Views views, final GroupMessage m, final int position, final boolean line)
+    {
+        views.text.setTextAlignment(line ? View.TEXT_ALIGNMENT_CENTER : View.TEXT_ALIGNMENT_TEXT_START);
+        views.text.setMaxLines(line ? SERVICE_LINE_MAX_LINES : Integer.MAX_VALUE);
+        views.text.setEllipsize(line ? TextUtils.TruncateAt.END : null);
+        if (line)
+        {
+            views.time.setVisibility(View.GONE);
+            if (views.edited != null)
+            {
+                views.edited.setVisibility(View.GONE);
+            }
+        }
+        if (views.container == null)
+        {
+            return;
+        }
+        final Resources res = views.container.getResources();
+        final int tight = res.getDimensionPixelSize(R.dimen.kq_space_2);
+        final int inset = res.getDimensionPixelSize(R.dimen.air_entry_inset);
+        final GroupMessageListFragment fragment = MainActivity.group_message_list_fragment;
+        final GroupMessagelistAdapter adapter = fragment == null ? null : fragment.adapter;
+        views.container.setPaddingRelative(views.container.getPaddingStart(),
+                                           serviceLineSpace(line, line && serviceLineBeside(adapter, m, position, -1),
+                                                            tight, inset), views.container.getPaddingEnd(),
+                                           serviceLineSpace(line, line && serviceLineBeside(adapter, m, position, 1),
+                                                            tight, inset));
+    }
+
+    /** The space over or under an entry: {@code tight} between two service lines, else the entry's own. */
+    static int serviceLineSpace(final boolean line, final boolean besideLine, final int tight, final int inset)
+    {
+        return line && besideLine ? tight : inset;
+    }
+
+    /**
+     * Whether the row the list shows before ({@code step} -1) or after (+1) the service line at {@code position} is
+     * a service line of the same day: no day mark between them. Rows the list hides are passed over, as the runs do.
+     */
+    private static boolean serviceLineBeside(@Nullable final GroupMessagelistAdapter adapter, final GroupMessage m,
+                                             final int position, final int step)
+    {
+        if (adapter == null || position < 0)
+        {
+            return false;
+        }
+        final GroupMessage current = adapter.get_item(position);
+        if (current == null || current.id != m.id)
+        {
+            return false;
+        }
+        final int count = adapter.getItemCount();
+        for (int i = position + step, looked = 0; i >= 0 && i < count && looked < GROUP_RUN_LOOKBACK;
+             i += step, looked++)
+        {
+            final GroupMessage near = adapter.get_item(i);
+            if (near == null)
+            {
+                return false;
+            }
+            if (!GroupMessageLayoutHelper.isRenderableMessage(null, near))
+            {
+                continue;
+            }
+            return TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(near.tox_group_peer_pubkey)
+                   && !adapter.shouldShowDateHeader(step < 0 ? position : i);
+        }
+        return false;
     }
 
     /**

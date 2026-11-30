@@ -17815,6 +17815,11 @@ typedef struct VCSession_s {
     int32_t video_buf_ms_mean_value_long;
 
     uint8_t send_keyframe_request_received;
+    /* KHANDAQ (C3, video keyframe recovery): see vc_hold_for_keyframe() in video.c */
+    uint8_t keyframe_wait_state;
+    uint8_t keyframe_request_sent;
+    uint64_t keyframe_wait_since_ms;
+    uint64_t keyframe_request_sent_ms;
     uint8_t h264_video_capabilities_received;
 
     int64_t timestamp_difference_to_sender__for_video;
@@ -81631,6 +81636,99 @@ void video_switch_decoder(VCSession *vc, TOXAV_ENCODER_CODEC_USED_VALUE decoder_
     }
 }
 
+/* KHANDAQ (C3, video keyframe recovery): toxav decoded every frame that came, whole or not, and every frame after
+ * a lost one. Such a frame decodes against references the decoder does not have, and the picture stayed broken
+ * until the next keyframe, which the sender makes every 6 s on its own. Now the sender is asked for a keyframe
+ * (PACKET_TOXAV_COMM_CHANNEL_REQUEST_KEYFRAME, which zoff's toxav answers with a forced keyframe) at most once in
+ * VIDEO_MIN_REQUEST_KEYFRAME_INTERVAL_MS_FOR_KF while a frame is damaged; and an H264 frame with fragments
+ * missing or a lost frame before it, and every frame after it until a whole IDR, is not decoded, so the picture
+ * holds the last whole frame. A peer that does not answer must not freeze the picture: after
+ * VIDEO_KEYFRAME_WAIT_FUSE_MS without a whole IDR, frames are decoded as before until one comes. */
+#define VIDEO_KEYFRAME_WAIT_FUSE_MS (1500)
+
+enum {
+    VIDEO_KEYFRAME_WAIT_NONE = 0,
+    VIDEO_KEYFRAME_WAIT_HOLDING = 1,
+    VIDEO_KEYFRAME_WAIT_FUSE_BLOWN = 2,
+};
+
+/* Whether an H264 frame (Annex B) is an IDR, by the type of its first slice. x264 also flags the recovery point of
+ * its intra refresh as a keyframe, and that is a P frame (NAL type 1) that needs the frames before it. A payload
+ * without start codes is taken at its keyframe flag. */
+static bool vc_h264_frame_is_idr(const uint8_t *data, uint32_t length, bool keyframe_flag)
+{
+    bool has_start_code = false;
+
+    for (uint32_t i = 0; i + 3 < length; ++i) {
+        if (data[i] == 0 && data[i + 1] == 0 && data[i + 2] == 1) {
+            has_start_code = true;
+            const uint8_t nal_type = data[i + 3] & 0x1F;
+
+            if (nal_type >= 1 && nal_type <= 5) {
+                return nal_type == 5;
+            }
+
+            i += 2;
+        }
+    }
+
+    return has_start_code ? false : keyframe_flag;
+}
+
+/* Returns true when `p` is not to be decoded; the caller frees it. `frames_lost_before` is the number of frames
+ * missing between the last frame taken and this one. */
+static bool vc_hold_for_keyframe(VCSession *vc, Tox *tox, const struct RTPHeader *header, const struct RTPMessage *p,
+                                 uint32_t full_data_len, bool keyframe_flag, bool h264_frame, int32_t frames_lost_before)
+{
+    if (vc->video_decoder_codec_used == TOXAV_ENCODER_CODEC_USED_H265) {
+        return false;
+    }
+
+    const uint64_t now = current_time_monotonic(vc->av->toxav_mono_time);
+    const bool whole = header->received_length_full >= full_data_len;
+
+    if (whole && keyframe_flag && (!h264_frame || vc_h264_frame_is_idr(p->data, full_data_len, keyframe_flag))) {
+        vc->keyframe_wait_state = VIDEO_KEYFRAME_WAIT_NONE;
+        return false;
+    }
+
+    const bool damaged = !whole || frames_lost_before > 0;
+
+    if (damaged && vc->keyframe_wait_state == VIDEO_KEYFRAME_WAIT_NONE) {
+        vc->keyframe_wait_state = VIDEO_KEYFRAME_WAIT_HOLDING;
+        vc->keyframe_wait_since_ms = now;
+    }
+
+    if ((damaged || vc->keyframe_wait_state == VIDEO_KEYFRAME_WAIT_HOLDING)
+            && (vc->keyframe_request_sent == 0
+                || now - vc->keyframe_request_sent_ms >= VIDEO_MIN_REQUEST_KEYFRAME_INTERVAL_MS_FOR_KF)) {
+        uint8_t request[2];
+        request[0] = PACKET_TOXAV_COMM_CHANNEL;
+        request[1] = PACKET_TOXAV_COMM_CHANNEL_REQUEST_KEYFRAME;
+        const int result = video_send_custom_lossless_packet(tox, vc->friend_number, request, sizeof(request));
+        vc->keyframe_request_sent = 1;
+        vc->keyframe_request_sent_ms = now;
+        LOGGER_API_DEBUG(tox, "video damaged (whole=%d lost_before=%d), keyframe requested: %d", (int)whole,
+                         (int)frames_lost_before, result);
+    }
+
+    /* VP8 is decoded as it comes, as before; only the request is new. Its keyframes are large and at a few
+     * percent of loss seldom arrive whole, and the iOS toxav, the peer VP8 is for, does not answer the
+     * request: on the bench holding VP8 left the picture stale longer than its damaged frames did. */
+    if (!h264_frame || vc->keyframe_wait_state != VIDEO_KEYFRAME_WAIT_HOLDING) {
+        return false;
+    }
+
+    if (now - vc->keyframe_wait_since_ms >= VIDEO_KEYFRAME_WAIT_FUSE_MS) {
+        LOGGER_API_WARNING(tox, "no whole keyframe %d ms after a damaged frame, decoding as it comes",
+                           (int)(now - vc->keyframe_wait_since_ms));
+        vc->keyframe_wait_state = VIDEO_KEYFRAME_WAIT_FUSE_BLOWN;
+        return false;
+    }
+
+    return true;
+}
+
 /* --- VIDEO DECODING happens here --- */
 /* --- VIDEO DECODING happens here --- */
 /* --- VIDEO DECODING happens here --- */
@@ -82009,9 +82107,13 @@ uint8_t vc_iterate(VCSession *vc, Tox *tox, uint8_t skip_video_flag, uint64_t *a
             return 0;
         }
 
+        // KHANDAQ (C3, video keyframe recovery): frames lost before this one; their references are gone.
+        int32_t frames_lost_before = 0;
+
         if ((int32_t)header_v3_0->sequnum != (int32_t)(vc->last_seen_fragment_seqnum + 1)) {
             int32_t missing_frames_count = (int32_t)header_v3_0->sequnum -
                                            (int32_t)(vc->last_seen_fragment_seqnum + 1);
+            frames_lost_before = missing_frames_count;
 
             LOGGER_API_DEBUG(tox, "missing some video frames: missing count=%d", (int)missing_frames_count);
 
@@ -82154,6 +82256,16 @@ uint8_t vc_iterate(VCSession *vc, Tox *tox, uint8_t skip_video_flag, uint64_t *a
 
         //* MID UNLOCK *//
         // pthread_mutex_unlock(vc->queue_mutex);
+
+        // KHANDAQ (C3, video keyframe recovery): a damaged frame, and the frames after it until a whole
+        // keyframe, are not decoded; the picture holds the last whole frame.
+        if (vc_hold_for_keyframe(vc, tox, header_v3, p, full_data_len,
+                                 (int)data_type == (int)video_frame_type_KEYFRAME,
+                                 h264_encoded_video_frame == 1, frames_lost_before)) {
+            free(p);
+            pthread_mutex_unlock(vc->queue_mutex);
+            return 0;
+        }
 
         if ((vc->video_decoder_codec_used != TOXAV_ENCODER_CODEC_USED_H264) && (vc->video_decoder_codec_used != TOXAV_ENCODER_CODEC_USED_H265)) {
             decode_frame_vpx(vc, tox, skip_video_flag, a_r_timestamp,

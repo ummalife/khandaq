@@ -549,6 +549,10 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_toxav_audio_conc
 # control meets the bitrate; Android keeps cpu-used 16. The desktop copy of toxcore carries the same text
 # (scripts/check-toxav-calls.py). Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_toxav_vp8_rate.py toxav || exit 1 ; cd "$_s_"
+# KHANDAQ (C3, video keyframe recovery): a damaged H264 frame is not decoded until a whole IDR (1.5 s at most),
+# and the sender is asked for a keyframe. The desktop copy of toxcore carries the same text
+# (scripts/check-toxav-calls.py). Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_toxav_keyframe_wait.py toxav || exit 1 ; cd "$_s_"
 # KHANDAQ (join by ID): a friend's invite can finish a join by group ID — Messenger.c stops dropping it,
 # and gc_accept_invite() replaces the chat no peer has answered. The iOS copy of toxcore carries the
 # same change. Fail-fast, like the patches above.
@@ -1202,6 +1206,10 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_toxav_audio_conc
 # control meets the bitrate; Android keeps cpu-used 16. The desktop copy of toxcore carries the same text
 # (scripts/check-toxav-calls.py). Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_toxav_vp8_rate.py toxav || exit 1 ; cd "$_s_"
+# KHANDAQ (C3, video keyframe recovery): a damaged H264 frame is not decoded until a whole IDR (1.5 s at most),
+# and the sender is asked for a keyframe. The desktop copy of toxcore carries the same text
+# (scripts/check-toxav-calls.py). Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_toxav_keyframe_wait.py toxav || exit 1 ; cd "$_s_"
 # KHANDAQ (join by ID): a friend's invite can finish a join by group ID — Messenger.c stops dropping it,
 # and gc_accept_invite() replaces the chat no peer has answered. The iOS copy of toxcore carries the
 # same change. Fail-fast, like the patches above.
@@ -1856,6 +1864,10 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_toxav_audio_conc
 # control meets the bitrate; Android keeps cpu-used 16. The desktop copy of toxcore carries the same text
 # (scripts/check-toxav-calls.py). Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_toxav_vp8_rate.py toxav || exit 1 ; cd "$_s_"
+# KHANDAQ (C3, video keyframe recovery): a damaged H264 frame is not decoded until a whole IDR (1.5 s at most),
+# and the sender is asked for a keyframe. The desktop copy of toxcore carries the same text
+# (scripts/check-toxav-calls.py). Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_toxav_keyframe_wait.py toxav || exit 1 ; cd "$_s_"
 # KHANDAQ (join by ID): a friend's invite can finish a join by group ID — Messenger.c stops dropping it,
 # and gc_accept_invite() replaces the chat no peer has answered. The iOS copy of toxcore carries the
 # same change. Fail-fast, like the patches above.
@@ -2356,6 +2368,10 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_toxav_audio_conc
 # control meets the bitrate; Android keeps cpu-used 16. The desktop copy of toxcore carries the same text
 # (scripts/check-toxav-calls.py). Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_toxav_vp8_rate.py toxav || exit 1 ; cd "$_s_"
+# KHANDAQ (C3, video keyframe recovery): a damaged H264 frame is not decoded until a whole IDR (1.5 s at most),
+# and the sender is asked for a keyframe. The desktop copy of toxcore carries the same text
+# (scripts/check-toxav-calls.py). Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_toxav_keyframe_wait.py toxav || exit 1 ; cd "$_s_"
 # KHANDAQ (join by ID): a friend's invite can finish a join by group ID — Messenger.c stops dropping it,
 # and gc_accept_invite() replaces the chat no peer has answered. The iOS copy of toxcore carries the
 # same change. Fail-fast, like the patches above.

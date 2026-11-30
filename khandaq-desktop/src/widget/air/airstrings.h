@@ -1035,6 +1035,13 @@ QString transcriptWords(const QString& raw);
  */
 QString quotedWords(const QString& raw);
 /**
+ * KHANDAQ (inbox #84): the words a reply to a file quotes, as Android quotes them
+ * (ChatMediaHelper.messageMediaDisplayLabel): a voice note, a video or a photo by its kind
+ * (fileKindWords), "Voice message" rather than "voice_E4954286.file.m4a", any other file by its
+ * name. They go out as they are, as Android's do.
+ */
+QString quotedFileWords(const QString& fileName);
+/**
  * KHANDAQ (28.11.2026): a place in one line, its name and coordinates: "Location: 55.75580,
  * 37.61730" (the phones put a middle dot between them, which the desktop's texts do not have).
  */
@@ -1044,6 +1051,12 @@ QString locationWords(const Air::Location& place);
  * locationWords puts it, any other words as they are.
  */
 QString shownWords(const QString& words);
+/**
+ * KHANDAQ (inbox #84): the words the quote of a reply shows, over the entry and in the bar over the
+ * field: shownWords, but the name of a voice note's file (Air::isVoiceNote), which iOS and the
+ * desktop up to 0.2.93 quote a voice note by, is "Voice message" (fileKindWords).
+ */
+QString shownQuote(const QString& words);
 /**
  * KHANDAQ (0.2.60): a file where a person reads of it, in the list, the bands and the
  * notifications: "File: plan.pdf"; a voice note is "Voice message", not the name of its file

@@ -990,7 +990,8 @@ bool GenericChatForm::canReplyTo(ChatLogIdx idx) const
         return !Air::replyQuote(AirStrings::quotedWords(item.getContentAsMessage().message.content))
                     .isEmpty();
     case ChatLogItem::ContentType::fileTransfer:
-        return !Air::replyQuote(item.getContentAsFile().file.fileName).isEmpty();
+        return !Air::replyQuote(AirStrings::quotedFileWords(item.getContentAsFile().file.fileName))
+                    .isEmpty();
     case ChatLogItem::ContentType::systemMessage:
         // A line nobody wrote, a call among them, has nothing to answer.
         return false;
@@ -1006,8 +1007,9 @@ bool GenericChatForm::startReply(ChatLogIdx idx, const QString& words)
     const ChatLogItem& item = chatLog.at(idx);
     QString shown;
     if (item.getContentType() == ChatLogItem::ContentType::fileTransfer) {
-        // A file is quoted by its name, as on the phones.
-        shown = item.getContentAsFile().file.fileName;
+        // KHANDAQ (inbox #84): a file is quoted as Android quotes it, a voice note as "Voice
+        // message" and not by the name of its file; any other file by its name.
+        shown = AirStrings::quotedFileWords(item.getContentAsFile().file.fileName);
     } else {
         // KHANDAQ (28.11.2026): a place is quoted by the words it came as, as the phones quote it;
         // the quote shows it by its name (AirStrings::shownWords). The id stays what it was.

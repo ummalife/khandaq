@@ -18,6 +18,7 @@
 */
 
 #include "src/widget/tool/chatquotepreview.h"
+#include "src/chatlog/content/airlabel.h"
 #include "src/widget/air/aircomposer.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
@@ -90,6 +91,8 @@ private slots:
     void aReplyAndAQuoteTakeEachOthersPlace();
     void anEditSaysEditingAndIsNoQuote();
     void anEditOfAPlaceShowsItByItsName();
+    void aReplyToAFileQuotesItByItsKind();
+    void aQuoteOfAVoiceNoteByItsFileSaysVoiceMessage();
     void screenshots();
 };
 
@@ -372,6 +375,76 @@ void TestChatQuotePreview::anEditOfAPlaceShowsItByItsName()
     QVERIFY(lines.first().contains(QStringLiteral("-123.15003")));
     QCOMPARE(lines.first(), AirStrings::shownWords(place));
     QCOMPARE(column.preview->accessibleDescription(), AirStrings::shownWords(place));
+}
+
+/**
+ * KHANDAQ (inbox #84): a reply to a file quotes it as Android does: a voice note, a video or a
+ * photo by its kind, any other file by its name. The bar showed "voice_E4954286.file.m4a".
+ */
+void TestChatQuotePreview::aReplyToAFileQuotesItByItsKind()
+{
+    using AirStrings::Text;
+    const QString voice = AirStrings::text(Text::VoiceNote);
+    QCOMPARE(voice, QStringLiteral("Voice message"));
+    QCOMPARE(AirStrings::quotedFileWords(QStringLiteral("voice_E4954286.file.m4a")), voice);
+    QCOMPARE(AirStrings::quotedFileWords(QStringLiteral("VOICE_E4954286.FILE.M4A")), voice);
+    QCOMPARE(AirStrings::quotedFileWords(QStringLiteral("IMG_0412.jpg")),
+             AirStrings::text(Text::NotifyPhoto));
+    QCOMPARE(AirStrings::quotedFileWords(QStringLiteral("clip.mp4")),
+             AirStrings::text(Text::NotifyVideo));
+    QCOMPARE(AirStrings::quotedFileWords(QStringLiteral("plan.pdf")), QStringLiteral("plan.pdf"));
+    // Audio that is no voice note, and a name that is nothing but the voice mark, keep their names.
+    QCOMPARE(AirStrings::quotedFileWords(QStringLiteral("song.m4a")), QStringLiteral("song.m4a"));
+    QCOMPARE(AirStrings::quotedFileWords(QStringLiteral(".file.m4a")), QStringLiteral(".file.m4a"));
+
+    // The bar shows the words the reply goes out with, and a screen reader says them.
+    Column column(480);
+    column.preview->setReply(
+        replyTo(QStringLiteral("Isa"),
+                AirStrings::quotedFileWords(QStringLiteral("voice_E4954286.file.m4a"))),
+        QStringLiteral("Isa"));
+    QCOMPARE(column.preview->quoteText(), voice);
+    QCOMPARE(column.preview->shownLines(480), QStringList{voice});
+    QCOMPARE(column.preview->accessibleDescription(), voice);
+    QVERIFY(Air::replyHead(column.preview->reply()).contains(QStringLiteral("\nVoice message\n")));
+}
+
+/**
+ * KHANDAQ (inbox #84): iOS and the desktop up to 0.2.93 quote a voice note by the name of its file.
+ * The bar over the field and the quote over the entry say "Voice message" for it; the words of
+ * the head stay as they came. Words that only end like it, or a name that is nothing but the
+ * mark, are shown as they are.
+ */
+void TestChatQuotePreview::aQuoteOfAVoiceNoteByItsFileSaysVoiceMessage()
+{
+    using AirStrings::Text;
+    const QString voice = AirStrings::text(Text::VoiceNote);
+    const QString name = QStringLiteral("voice_E4954286.file.m4a");
+    QCOMPARE(AirStrings::shownQuote(name), voice);
+    QCOMPARE(AirStrings::shownQuote(QStringLiteral(" voice_E4954286.file.m4a ")), voice);
+    QCOMPARE(AirStrings::shownQuote(QStringLiteral(".file.m4a")), QStringLiteral(".file.m4a"));
+    QCOMPARE(AirStrings::shownQuote(QStringLiteral("listen to voice_1.file.m4a")),
+             QStringLiteral("listen to voice_1.file.m4a"));
+    QCOMPARE(AirStrings::shownQuote(QStringLiteral("IMG_0412.jpg")), QStringLiteral("IMG_0412.jpg"));
+    QCOMPARE(AirStrings::shownQuote(QStringLiteral("at five")), QStringLiteral("at five"));
+    // A place still shows its name and coordinates.
+    const QString place = QStringLiteral("khandaq-location:39.23726,-123.15003");
+    QCOMPARE(AirStrings::shownQuote(place), AirStrings::shownWords(place));
+
+    Column column(480);
+    column.preview->setReply(replyTo(QStringLiteral("Isa"), name), QStringLiteral("Isa"));
+    QCOMPARE(column.preview->shownLines(480), QStringList{voice});
+    QCOMPARE(column.preview->accessibleDescription(), voice);
+    QCOMPARE(column.preview->quoteText(), name);
+
+    // The quote over the entry of a reply says it too.
+    AirQuote quote(QStringLiteral("Isa"), name);
+    quote.setWidth(400);
+    QCOMPARE(quote.getSpokenText(), AirStrings::spokenQuote(QStringLiteral("Isa"), voice));
+
+    // Editing words of one's own that happen to be such a name shows them as they are.
+    column.preview->setEdit(name);
+    QCOMPARE(column.preview->shownLines(480), QStringList{name});
 }
 
 /**

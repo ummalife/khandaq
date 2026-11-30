@@ -226,10 +226,37 @@ final class MessageReplyHelper
      * KHANDAQ (owner, 28.11): the quoted words as the screen shows them (the quote over a reply, the bar over the field,
      * TalkBack): a quoted place is named with its coordinates (HelperLocationMessage.quoteText), not its wire text
      * "khandaq-location:…". Only the screen: encode() keeps the wire text, so each reader names it in its language.
+     * KHANDAQ (inbox #84): iOS and the desktop up to 0.2.93 quote a voice note by the name of its file
+     * ("voice_E4954286.file.m4a"); it reads "Voice message", as a reply from here quotes one.
      */
     static String quoteForDisplay(final Context context, final String text, final int maxLen)
     {
+        if (context != null && isVoiceNoteName(text))
+        {
+            return previewForDisplay(context, context.getString(R.string.voice_message_label), maxLen);
+        }
         return HelperLocationMessage.quoteText(context, previewForDisplay(context, text, maxLen));
+    }
+
+    /**
+     * KHANDAQ (inbox #84): the words are the name of a voice note's file (PushPreviewPayload.fileKind), one word as
+     * every client names one; words that only end like one are not.
+     */
+    static boolean isVoiceNoteName(@Nullable final String text)
+    {
+        final String name = text == null ? "" : text.trim();
+        if (name.length() <= ".file.m4a".length())
+        {
+            return false;
+        }
+        for (int i = 0; i < name.length(); i++)
+        {
+            if (Character.isWhitespace(name.charAt(i)))
+            {
+                return false;
+            }
+        }
+        return PushPreviewPayload.KIND_VOICE.equals(PushPreviewPayload.fileKind(name, null));
     }
 
     /**

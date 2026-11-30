@@ -120,7 +120,7 @@ void ChatQuotePreview::setReply(const Air::ReplyMeta& meta, const QString& name,
     replyName = name;
     replyToSelf = self;
     retranslateUi();
-    setAccessibleDescription(AirStrings::shownWords(quote));
+    setAccessibleDescription(AirStrings::shownQuote(quote));
     setVisible(true);
     updateGeometry();
     update();
@@ -186,7 +186,10 @@ QStringList ChatQuotePreview::shownLines(int width) const
 {
     // KHANDAQ (28.11.2026): a reply to a place shows its name and coordinates; the reply goes out
     // with the words the place came as (replyMeta). So does an edit of words that are a place.
-    const QString shown = replying || editing ? AirStrings::shownWords(quote) : quote;
+    // KHANDAQ (inbox #84): a reply that quotes a voice note by its file's name says "Voice message".
+    const QString shown = replying  ? AirStrings::shownQuote(quote)
+                          : editing ? AirStrings::shownWords(quote)
+                                    : quote;
     return AirPaint::linesOf(shown.left(maxLaidOut), air().font(TextRole::Body),
                              textRect(width).width(), replying || editing ? replyLines : maxLines);
 }

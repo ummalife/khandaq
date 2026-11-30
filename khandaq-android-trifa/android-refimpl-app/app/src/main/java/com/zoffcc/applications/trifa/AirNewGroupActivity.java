@@ -379,7 +379,7 @@ public final class AirNewGroupActivity extends AirScreenActivity
                 String name = HelperFriend.display_name_from_friendlist(friend, key);
                 if (TextUtils.isEmpty(name))
                 {
-                    name = HelperFriend.peer_pubkey_short_id(key);
+                    name = HelperFriend.contact_fallback_label(key);
                 }
                 list.add(new AirGroupModel.InviteCandidate(HelperFriend.tox_friend_by_public_key__wrapper(key), key, name,
                                                            FriendPresenceHelper.is_friend_online(friend), false));

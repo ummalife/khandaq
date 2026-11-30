@@ -489,9 +489,11 @@ public class GroupRelayedHistoryTest
         final GroupMessage relayed = only(TEXT_ID);
         final GroupMessage legacy = only(LEGACY_TEXT_ID);
 
-        assertEquals(AppStrings.value("air_group_author_unconfirmed") + ": " + WORDS,
+        // KHANDAQ (docs/NAMES.md §6.2): the author before ": " is isolated.
+        assertEquals(NameRules.isolate(AppStrings.value("air_group_author_unconfirmed")) + ": " + WORDS,
                      ChatListUiHelper.air_group_preview(context, relayed));
-        assertEquals("Bilal: " + LEGACY_WORDS, ChatListUiHelper.air_group_preview(context, legacy));
+        assertEquals(NameRules.isolate("Bilal") + ": " + LEGACY_WORDS,
+                     ChatListUiHelper.air_group_preview(context, legacy));
 
         // A live text of each a minute before it: the author's run does not take in what nobody proved, so it keeps
         // the header "Author not confirmed"; the text of the author without a key goes on with that author's run.

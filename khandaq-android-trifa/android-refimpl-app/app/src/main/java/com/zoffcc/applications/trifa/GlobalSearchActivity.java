@@ -172,7 +172,7 @@ public class GlobalSearchActivity extends AppCompatActivity
                     {
                         continue;
                     }
-                    groupNames.put(g.group_identifier, safe(g.name));
+                    groupNames.put(g.group_identifier, NameRules.sanitizeDisplayText(g.name));
                     if (safe(g.name).toLowerCase(Locale.ROOT).contains(needle))
                     {
                         chatHits.add(Row.chat(safe(g.name), g.group_identifier, true));
@@ -227,7 +227,7 @@ public class GlobalSearchActivity extends AppCompatActivity
                     String name = groupNames.get(gm.group_identifier);
                     if (name == null || name.isEmpty())
                     {
-                        name = safe(gm.tox_group_peername);
+                        name = HelperGroup.clean_group_peer_name(gm.tox_group_peername, gm.tox_group_peer_pubkey);
                     }
                     messageHits.add(Row.message(name, oneLine(gm.text), gm.group_identifier, true, gm.sent_timestamp));
                     added++;

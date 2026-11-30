@@ -483,7 +483,7 @@ public class HelperMessageReaction
                 {
                     return;
                 }
-                friendname = (f.alias_name != null && f.alias_name.length() > 0) ? f.alias_name : f.name;
+                friendname = HelperFriend.friend_shown_name(f); // KHANDAQ (docs/NAMES.md §5): cleaned
             }
             catch (Exception ignored)
             {

@@ -185,18 +185,10 @@ public class IOBrowser extends ListActivity
                 {
                     try
                     {
-                        display_name = orma.selectFromFriendList().
+                        // KHANDAQ (docs/NAMES.md §5): alias, else name, cleaned.
+                        display_name = HelperFriend.friend_shown_name(orma.selectFromFriendList().
                                 tox_public_key_stringEq(item_name).
-                                toList().get(0).name;
-
-                        String alias_name = orma.selectFromFriendList().
-                                tox_public_key_stringEq(item_name).
-                                toList().get(0).alias_name;
-
-                        if ((alias_name != null) && (alias_name.length() > 0))
-                        {
-                            display_name = alias_name;
-                        }
+                                toList().get(0));
                     }
                     catch (Exception e)
                     {

@@ -840,8 +840,9 @@ final class GroupContactExchange
         String name = knownName(gid, key);
         if (TextUtils.isEmpty(name))
         {
-            name = TextUtils.isEmpty(nameFromHistory) || "-1".equals(nameFromHistory)
-                   ? HelperFriend.peer_pubkey_short_id(key) : nameFromHistory.trim();
+            // KHANDAQ (docs/NAMES.md §5): the name the newest entry kept, cleaned; none: the key's label.
+            final String kept = HelperGroup.clean_group_peer_name(nameFromHistory, key);
+            name = kept.isEmpty() ? HelperFriend.member_fallback_label(key) : kept;
         }
         return new AirNewContactModel.GroupMember(gid, key, name, groupName(gid),
                                                   waitsFor(gid, key, System.currentTimeMillis()));
@@ -1227,6 +1228,12 @@ final class GroupContactExchange
         {
             return;
         }
+        // KHANDAQ (docs/NAMES.md §5.2): a label of the member's key ("Member #A1B2C3") is no name to keep.
+        final String cleaned = NameRules.sanitizeIncomingName(name);
+        if (cleaned.isEmpty() || name.indexOf('#') >= 0)
+        {
+            return;
+        }
         try
         {
             final FriendList friend = HelperFriend.lookup_friendlist_by_pubkey(publicKey);
@@ -1235,7 +1242,7 @@ final class GroupContactExchange
             {
                 return;
             }
-            friend.name = name;
+            friend.name = cleaned;
             HelperFriend.update_friend_in_db_name(friend);
             HelperFriend.update_single_friend_in_friendlist_view(friend);
         }
@@ -1247,11 +1254,11 @@ final class GroupContactExchange
 
     // ---- names ----
 
-    /** The name a member has in the group, else the short id of their key. */
+    /** The name a member has in the group (cleaned), else the label of their key ("Member #A1B2C3"). */
     static String memberName(final String gid, final String member)
     {
         final String name = knownName(gid, member);
-        return TextUtils.isEmpty(name) ? HelperFriend.peer_pubkey_short_id(member) : name;
+        return TextUtils.isEmpty(name) ? HelperFriend.member_fallback_label(member) : name;
     }
 
     /** The name a member has in the group now, or the one kept in its list of members; null for none. */
@@ -1266,10 +1273,11 @@ final class GroupContactExchange
         catch (Exception ignored)
         {
         }
-        if (TextUtils.isEmpty(name) || "-1".equals(name))
+        if (TextUtils.isEmpty(name) || "-1".equals(name) || HelperGroup.is_short_hex_peer_id(name, member))
         {
+            // KHANDAQ (docs/NAMES.md §5): the row keeps the name as it arrived; cleaned here.
             final GroupPeerDB peer = HelperGroup.lookup_group_peer_by_pubkey(gid, member);
-            name = peer == null ? null : peer.peer_name;
+            name = peer == null ? null : HelperGroup.clean_group_peer_name(peer.peer_name, member);
         }
         return TextUtils.isEmpty(name) || "-1".equals(name) ? null : name;
     }
@@ -1292,8 +1300,8 @@ final class GroupContactExchange
         catch (Exception ignored)
         {
         }
-        final String shown = HelperGroup.get_group_display_name(gid, raw);
-        return shown == null ? "" : shown.trim();
+        // KHANDAQ (docs/NAMES.md §8): display-safe.
+        return HelperGroup.group_display_text(HelperGroup.get_group_display_name(gid, raw));
     }
 
     /** What a group is called in the words of a waiting offer: its name, else the start of its id. */

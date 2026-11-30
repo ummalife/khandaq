@@ -328,11 +328,7 @@ public class FriendInfoActivity extends AppCompatActivity
             }
             if (f != null)
             {
-                String displayName = f.name;
-                if (f.alias_name != null && f.alias_name.length() > 0)
-                {
-                    displayName = f.alias_name;
-                }
+                final String displayName = HelperFriend.friend_shown_name(f); // docs/NAMES.md §5: cleaned
                 ChatBubbleUiHelper.fill_profile_peer_avatar(this, friend_pubkey, displayName, profile_icon);
             }
         }

@@ -209,7 +209,7 @@ final class GroupMentionHelper
                 {
                     continue;
                 }
-                final String handle = mentionHandleFromName(member.name);
+                final String handle = mentionHandleFromName(HelperGroup.untagged_member_name(member));
                 base.put(key, handle.isEmpty() ? "u" + head(key, LONG_KEY_DIGITS) : handle);
             }
         }
@@ -244,7 +244,7 @@ final class GroupMentionHelper
         {
             return handle;
         }
-        final String fromName = member == null ? "" : mentionHandleFromName(member.name);
+        final String fromName = member == null ? "" : mentionHandleFromName(HelperGroup.untagged_member_name(member));
         return fromName.isEmpty() ? "user" : fromName;
     }
 

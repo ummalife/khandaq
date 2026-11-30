@@ -816,11 +816,11 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                                 null, 0L, false, 0L, null, false, null);
         }
         final String shownName = displayName(friend, key);
-        String ownName = "";
-        if (!TextUtils.isEmpty(friend.name) && !HelperFriend.is_placeholder_friend_name(friend.name, key)
-            && !friend.name.equals(shownName))
+        // KHANDAQ (docs/NAMES.md §5): the contact's own name beside an alias, cleaned.
+        String ownName = HelperFriend.clean_friend_name(friend.name, key);
+        if (ownName.equals(shownName))
         {
-            ownName = friend.name;
+            ownName = "";
         }
         final AirModel.Reach reach = AirRepository.friendReachNow(friend);
         final boolean live = reach.isLive();
@@ -914,7 +914,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         {
             return fromList;
         }
-        return key == null ? "" : HelperFriend.peer_pubkey_short_id(key);
+        return key == null ? "" : HelperFriend.contact_fallback_label(key);
     }
 
     /** Our texts that wait for the person, oldest first (AirRepository.isWaitingDirectText). */

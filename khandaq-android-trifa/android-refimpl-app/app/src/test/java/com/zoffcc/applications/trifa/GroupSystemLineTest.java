@@ -32,6 +32,8 @@ public class GroupSystemLineTest
 {
     private static final String AMINA = "DFE8032B0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF012379E5";
     private static final String BILAL = "B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2BBBB0002";
+    /** The label of a member's key in English (strings_names.xml). */
+    private static final String LABEL = "Member #%1$s";
     private static final String[] LANGUAGES = {"values", "values-ru", "values-ar", "values-zh-rCN"};
     private static final Map<GroupSystemLine.Kind, String> TEMPLATE_NAMES = new EnumMap<>(GroupSystemLine.Kind.class);
 
@@ -85,11 +87,11 @@ public class GroupSystemLineTest
         final Map<String, String> arabic = strings("values-ar");
         final String template = arabic.get("group_sys_peer_now_observer");
         final GroupSystemLine.Rendered line = GroupSystemLine.render(template,
-                args(GroupSystemLine.Kind.NOW_OBSERVER, AMINA, "Amina 2"), words(arabic));
+                args(GroupSystemLine.Kind.NOW_OBSERVER, AMINA, "Amina Bint Ali"), words(arabic));
         final GroupSystemLine.Name name = line.names.get(0);
         // In the middle of the Arabic words, after the first one: where the template has it, isolated from them.
         assertTrue(name.start > 1);
-        assertEquals("Amina 2", line.text.substring(name.start, name.end));
+        assertEquals("Amina Bint Ali", line.text.substring(name.start, name.end));
         assertEquals(template.substring(template.indexOf("%1$s") + 4), line.text.substring(name.end + 1));
         // An Arabic name in a left-to-right line, the same.
         final GroupSystemLine.Rendered english = GroupSystemLine.render(strings("values").get("group_sys_peer_joined"),
@@ -157,24 +159,33 @@ public class GroupSystemLineTest
     // ---- a name is plain words ----
 
     @Test
-    public void markup_and_message_syntax_in_a_name_are_shown_as_they_are_and_isolated()
+    public void markup_and_message_syntax_in_a_name_are_shown_cleaned_and_isolated()
     {
         final GroupSystemLine.Words words = words(strings("values"));
         final String template = strings("values").get("group_sys_peer_joined");
-        // Audit A-1: an address, a quote's header, a place, markup and the block of a service line itself.
-        for (final String hostile : new String[]{"www.evil.example", "[KQ|1|AAAA|0|Admin]x", "khandaq-location:1,2",
-                                                 "<b>Amina</b>", "<script>alert(1)</script>",
-                                                 "**Amina** [x](https://e.example) &amp;", "[KQ|m|" + BILAL + ":x][KQ/m]",
-                                                 "x][KQ/s][KQ|s|1|joined|m"})
+        // Audit A-1: an address, a quote's header, a place, markup and the block of a service line itself. KHANDAQ
+        // (docs/NAMES.md 5): a name others give themselves is shown cleaned, its letters and marks in words.
+        final String[][] cases = {
+                {"www.evil.example", "www evil example"},
+                {"[KQ|1|AAAA|0|Admin]x", "KQ AAAA Admin x"},
+                {"khandaq-location:1,2", "khandaq location"},
+                {"<b>Amina</b>", "b Amina b"},
+                {"<script>alert(1)</script>", "script alert script"},
+                {"**Amina** [x](https://e.example) &amp;", "Amina x https e example amp"},
+                {"[KQ|m|" + BILAL + ":x][KQ/m]", null},
+                {"x][KQ/s][KQ|s|1|joined|m", "x KQ s KQ s joined m"}};
+        for (final String[] c : cases)
         {
+            final String hostile = c[0];
+            final String shown = c[1] != null ? c[1] : NameRules.sanitizeIncomingName(hostile);
             final GroupSystemLine.Rendered line = GroupSystemLine.render(template,
                     args(GroupSystemLine.Kind.JOINED, AMINA, hostile), words);
             final GroupSystemLine.Name name = line.names.get(0);
-            // As it is, a long one cut as any other name.
-            assertEquals(GroupSystemLine.cutName(hostile), line.text.substring(name.start, name.end));
-            assertTrue(hostile.length() > GroupSystemLine.NAME_MAX_CHARS
-                       || hostile.equals(line.text.substring(name.start, name.end)));
-            assertEquals(hostile, name.fullName);
+            // Cleaned, a long one cut as any other name.
+            assertEquals(GroupSystemLine.cutName(shown), line.text.substring(name.start, name.end));
+            assertEquals(shown, name.fullName);
+            assertTrue(shown, shown.matches("[\\p{L}\\p{M}]+( [\\p{L}\\p{M}]+)*"));
+            assertEquals(AMINA, name.key);
             assertEquals(GroupSystemLine.FSI, line.text.charAt(name.start - 1));
             assertEquals(GroupSystemLine.PDI, line.text.charAt(name.end));
             assertEquals(" joined the group", line.text.substring(name.end + 1));
@@ -183,6 +194,66 @@ public class GroupSystemLineTest
                                                           args(GroupSystemLine.Kind.JOINED, AMINA, hostile));
             assertEquals(hostile, GroupSystemLine.parse(stored).args.get(0).name);
         }
+    }
+
+    @Test
+    public void a_stored_line_shows_a_hostile_name_cleaned_and_a_name_of_nothing_by_its_key()
+    {
+        final GroupSystemLine.Words words = words(strings("values"));
+        // KHANDAQ (docs/NAMES.md 5): the row keeps what toxcore gave, the chat shows what the rules leave of it.
+        final String hostile = "\u202Egnp.exe\u200B<b>";
+        final String stored = GroupSystemLine.compose(words, GroupSystemLine.Kind.JOINED,
+                                                      args(GroupSystemLine.Kind.JOINED, AMINA, hostile));
+        assertEquals(hostile, GroupSystemLine.parse(stored).args.get(0).name);
+        final GroupSystemLine.Rendered line = GroupSystemLine.renderRow(words, systemRow(stored));
+        assertNotNull(line);
+        final GroupSystemLine.Name name = line.names.get(0);
+        assertEquals("gnp exe b", name.fullName);
+        assertEquals("gnp exe b", line.text.substring(name.start, name.end));
+        assertEquals(GroupSystemLine.FSI + "gnp exe b" + GroupSystemLine.PDI + " joined the group", line.text);
+        assertEquals(AMINA, name.key);
+
+        // KHANDAQ (docs/NAMES.md 5.2): nothing left of a name, a label or the bare end of the key an older line
+        // stored: the label of the key the block keeps.
+        for (final String nothing : new String[]{"", "\u202E\u200B\u0007", "-1", "Member #2379E5", "2379E5"})
+        {
+            final GroupSystemLine.Rendered labelled = GroupSystemLine.renderRow(words, systemRow(
+                    GroupSystemLine.compose(words, GroupSystemLine.Kind.LEFT,
+                                            args(GroupSystemLine.Kind.LEFT, AMINA, nothing))));
+            assertNotNull(nothing, labelled);
+            assertEquals(nothing, "Member #2379E5", labelled.names.get(0).fullName);
+            assertEquals(AMINA, labelled.names.get(0).key);
+        }
+        // In the language the line is shown in.
+        final GroupSystemLine.Words english = words(strings("values"));
+        final GroupSystemLine.Words russian = new GroupSystemLine.Words()
+        {
+            @Override
+            public String template(final GroupSystemLine.Kind kind)
+            {
+                return english.template(kind);
+            }
+
+            @Override
+            public String exitWord(final int exitType)
+            {
+                return english.exitWord(exitType);
+            }
+
+            @Override
+            public String memberLabelFormat()
+            {
+                return "\u0423\u0447\u0430\u0441\u0442\u043D\u0438\u043A #%1$s";
+            }
+        };
+        assertEquals("\u0423\u0447\u0430\u0441\u0442\u043D\u0438\u043A #2379E5", GroupSystemLine.renderRow(
+                russian, systemRow(GroupSystemLine.compose(words, GroupSystemLine.Kind.JOINED,
+                                                           args(GroupSystemLine.Kind.JOINED, AMINA, ""))))
+                .names.get(0).fullName);
+        // Without a key there is no label: the cleaned words, or nothing.
+        assertEquals("Peer", GroupSystemLine.shownName("Peer 3", null, LABEL));
+        assertEquals("", GroupSystemLine.shownName("\u202E\u0007", null, LABEL));
+        assertEquals("evil", GroupSystemLine.shownName("\u202Eevil", "-1", LABEL));
     }
 
     @Test
@@ -205,8 +276,10 @@ public class GroupSystemLineTest
         final String stored = GroupSystemLine.compose(words, GroupSystemLine.Kind.JOINED,
                                                       args(GroupSystemLine.Kind.JOINED, AMINA, raw));
         assertEquals(raw, GroupSystemLine.parse(stored).args.get(0).name);
-        // A joiner an emoji or a Persian word needs is not a control.
-        assertEquals("a\u200Db\u200Cc", GroupSystemLine.shownName("a\u200Db\u200Cc"));
+        // KHANDAQ (docs/NAMES.md 2): ZWJ and ZWNJ are invisible characters in a name and leave it; the words a line
+        // shows as they are keep the joiner an emoji or a Persian word needs, it is not a control.
+        assertEquals("abc", GroupSystemLine.shownName("a\u200Db\u200Cc", AMINA, LABEL));
+        assertEquals("a\u200Db\u200Cc", GroupSystemLine.displaySafe("a\u200Db\u200Cc"));
     }
 
     @Test
@@ -252,22 +325,25 @@ public class GroupSystemLineTest
         final GroupSystemLine.Name one = broken.names.get(0);
         assertEquals("Amina Bint Ali", broken.text.substring(one.start, one.end));
 
-        final StringBuilder longName = new StringBuilder();
-        for (int i = 0; i < 20; i++)
+        final StringBuilder longName = new StringBuilder("Abd");
+        for (int i = 1; i < 20; i++)
         {
-            longName.append("Abd").append(i);
+            longName.append(" Abd");
         }
+        // KHANDAQ (docs/NAMES.md 5): what the rules leave of the name, at most 64 characters, is what the line cuts.
+        final String cleaned = NameRules.sanitizeIncomingName(longName.toString());
+        assertTrue(cleaned, cleaned.length() > GroupSystemLine.NAME_MAX_CHARS);
         final GroupSystemLine.Rendered line = GroupSystemLine.render(template,
                 args(GroupSystemLine.Kind.JOINED, AMINA, longName.toString()), words);
         final GroupSystemLine.Name name = line.names.get(0);
         final String shown = line.text.substring(name.start, name.end);
         assertTrue(shown.length() <= GroupSystemLine.NAME_MAX_CHARS);
         assertTrue(shown.endsWith(GroupSystemLine.NAME_CUT));
-        assertTrue(longName.toString().startsWith(shown.substring(0, shown.length() - 1)));
+        assertTrue(cleaned.startsWith(shown.substring(0, shown.length() - 1)));
         // The cut is in the name: the isolate closes after it and the rest of the line is whole.
         assertEquals(" joined the group", line.text.substring(name.end + 1));
         // The full name stays for TalkBack.
-        assertEquals(longName.toString(), name.fullName);
+        assertEquals(cleaned, name.fullName);
         // A cut never splits a character of two code units.
         final StringBuilder faces = new StringBuilder();
         for (int i = 0; i < 40; i++)

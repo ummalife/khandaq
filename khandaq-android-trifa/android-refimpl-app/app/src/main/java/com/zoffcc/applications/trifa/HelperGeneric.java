@@ -4471,18 +4471,8 @@ public class HelperGeneric
                     do_notification = false;
                 }
 
-                if (f.alias_name == null)
-                {
-                    friendname = f.name;
-                }
-                else if (f.alias_name.length() < 1)
-                {
-                    friendname = f.name;
-                }
-                else
-                {
-                    friendname = f.alias_name;
-                }
+                // KHANDAQ (docs/NAMES.md §5): alias, else name, cleaned.
+                friendname = HelperFriend.friend_shown_name(f);
             }
             catch (Exception e)
             {
@@ -4619,18 +4609,8 @@ public class HelperGeneric
                     do_notification = false;
                 }
 
-                if (f.alias_name == null)
-                {
-                    friendname = f.name;
-                }
-                else if (f.alias_name.length() < 1)
-                {
-                    friendname = f.name;
-                }
-                else
-                {
-                    friendname = f.alias_name;
-                }
+                // KHANDAQ (docs/NAMES.md §5): alias, else name, cleaned.
+                friendname = HelperFriend.friend_shown_name(f);
             }
             catch (Exception e)
             {
@@ -4768,18 +4748,8 @@ public class HelperGeneric
                     do_notification = false;
                 }
 
-                if (f.alias_name == null)
-                {
-                    friendname = f.name;
-                }
-                else if (f.alias_name.length() < 1)
-                {
-                    friendname = f.name;
-                }
-                else
-                {
-                    friendname = f.alias_name;
-                }
+                // KHANDAQ (docs/NAMES.md §5): alias, else name, cleaned.
+                friendname = HelperFriend.friend_shown_name(f);
             }
             catch (Exception e)
             {

@@ -632,9 +632,11 @@ final class FavoritesChatHelper
                 // (KQ-03) is forwarded as of nobody, as a reply to it names nobody (ChatReplyPreviewController).
                 sender = (context != null) ? context.getString(R.string.chat_reply_unknown_sender) : null;
             }
-            else if (m.tox_group_peername != null && !m.tox_group_peername.trim().isEmpty())
+            else
             {
-                sender = m.tox_group_peername.trim();
+                // KHANDAQ (docs/NAMES.md §5): the member's name by key, else the one the entry kept, cleaned.
+                sender = HelperGroup.group_entry_author_name(m.group_identifier, m.tox_group_peer_pubkey,
+                                                             m.tox_group_peername);
             }
         }
         catch (Exception ignored)

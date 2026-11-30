@@ -586,7 +586,8 @@ final class AirModel
             this.message = message == null ? "" : message.trim();
             this.timeText = timeText == null ? "" : timeText;
             this.date = date;
-            this.groupName = groupName == null ? "" : groupName.trim();
+            // KHANDAQ (docs/NAMES.md §8): a card shows the group's name display-safe, whoever stored it.
+            this.groupName = NameRules.sanitizeDisplayText(groupName);
             this.inviterName = inviterName == null ? "" : inviterName.trim();
             this.inviterOnline = inviterOnline;
         }
@@ -1222,7 +1223,8 @@ final class AirModel
             int words = 0;
             for (final String word : WHITESPACE.split(title))
             {
-                if (word.isEmpty())
+                // KHANDAQ (docs/NAMES.md §5.2, §5.5): " #A1B2C3" next to a name is the end of the key, not a word.
+                if (word.isEmpty() || word.charAt(0) == '#')
                 {
                     continue;
                 }

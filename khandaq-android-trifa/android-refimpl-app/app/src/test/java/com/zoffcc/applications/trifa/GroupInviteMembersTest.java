@@ -445,8 +445,10 @@ public class GroupInviteMembersTest
 
         assertEquals("Contact one", FriendSelectSingleActivity.contact_name(CONTACT));
         assertEquals("Their alias", FriendSelectSingleActivity.contact_name(OTHER));
-        // A contact the database does not know: the end of their key, as elsewhere.
-        assertEquals(MEMBER.substring(58).toUpperCase(Locale.ROOT), FriendSelectSingleActivity.contact_name(MEMBER));
+        // A contact the database does not know: the label of their key, as elsewhere (docs/NAMES.md §5.2).
+        assertEquals(HelperFriend.contact_fallback_label(MEMBER), FriendSelectSingleActivity.contact_name(MEMBER));
+        assertTrue(FriendSelectSingleActivity.contact_name(MEMBER)
+                                             .endsWith("#" + MEMBER.substring(58).toUpperCase(Locale.ROOT)));
         // The words themselves are pinned on the strings files (GroupInviteMembersWiringTest): unit tests run
         // without the app's resources.
     }

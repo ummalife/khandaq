@@ -740,14 +740,9 @@ public final class AirNewContactActivity extends AirScreenActivity
         {
             return getString(R.string.air_nc_them);
         }
-        final String alias = friend.alias_name == null ? "" : friend.alias_name.trim();
-        if (!alias.isEmpty())
-        {
-            return alias;
-        }
-        final String name = friend.name == null ? "" : friend.name.trim();
-        return name.isEmpty() || HelperFriend.is_placeholder_friend_name(name, publicKey)
-               ? getString(R.string.air_nc_them) : name;
+        // KHANDAQ (docs/NAMES.md §5): the alias, else the name, cleaned.
+        final String shown = HelperFriend.display_name_from_friendlist(friend, publicKey);
+        return TextUtils.isEmpty(shown) ? getString(R.string.air_nc_them) : shown;
     }
 
     private void followVerdict()

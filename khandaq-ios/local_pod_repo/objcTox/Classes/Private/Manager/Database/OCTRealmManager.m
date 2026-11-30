@@ -244,6 +244,75 @@ static const NSUInteger kOCTDeletedReplyTargetsPerChat = 500;
     });
 }
 
+- (BOOL)applyNgcValues:(NSDictionary<NSString *, NSString *> *)values removingKeys:(NSArray<NSString *> *)removedKeys
+{
+    if (values.count == 0 && removedKeys.count == 0) {
+        return YES;
+    }
+
+    __block BOOL ok = NO;
+    dispatch_sync(self.queue, ^{
+        [self.realm beginWriteTransaction];
+
+        for (NSString *key in removedKeys) {
+            if (key.length == 0 || values[key] != nil) {
+                continue;
+            }
+
+            OCTNgcKeyValue *row = [OCTNgcKeyValue objectInRealm:self.realm forPrimaryKey:key];
+
+            if (row) {
+                [self.realm deleteObject:row];
+            }
+        }
+
+        for (NSString *key in values) {
+            if (key.length == 0) {
+                continue;
+            }
+
+            NSString *value = values[key];
+            OCTNgcKeyValue *row = [OCTNgcKeyValue objectInRealm:self.realm forPrimaryKey:key];
+
+            if (row) {
+                if (! [row.value isEqualToString:value]) {
+                    row.value = value;
+                }
+            }
+            else {
+                row = [OCTNgcKeyValue new];
+                row.uniqueIdentifier = key;
+                row.value = value;
+                [self.realm addObject:row];
+            }
+        }
+
+        NSError *commitError = nil;
+
+        if (! [self.realm commitWriteTransaction:&commitError]) {
+            OCTLogWarn(@"key-value rows not written: %@", commitError);
+
+            if (self.realm.inWriteTransaction) {
+                [self.realm cancelWriteTransaction];
+            }
+            return;
+        }
+
+        // Read back, as -setNgcValue:forKey: does.
+        ok = YES;
+
+        for (NSString *key in values) {
+            OCTNgcKeyValue *check = key.length > 0 ? [OCTNgcKeyValue objectInRealm:self.realm forPrimaryKey:key] : nil;
+
+            if (key.length > 0 && (check == nil || ! [check.value isEqualToString:values[key]])) {
+                ok = NO;
+                break;
+            }
+        }
+    });
+    return ok;
+}
+
 - (RLMResults *)objectsWithClass:(Class)class predicate:(NSPredicate *)predicate
 {
     NSParameterAssert(class);
@@ -2028,6 +2097,88 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     }];
 
     return messageAbstract;
+}
+
+- (OCTMessageAbstract *)addGroupOwnRelayedMessageWithText:(NSString *)text
+                                                     type:(OCTToxMessageType)type
+                                                     chat:(OCTChat *)chat
+                                          authorPubkeyHex:(NSString *)authorPubkeyHex
+                                                messageId:(OCTToxMessageId)messageId
+                                             dateInterval:(NSTimeInterval)dateInterval
+{
+    NSParameterAssert(text);
+    NSParameterAssert(chat);
+    NSParameterAssert(authorPubkeyHex);
+    NSAssert(chat.isGroup, @"Chat must be a group chat.");
+
+    OCTLogInfo(@"adding a text of ours the history brought back to chat %@", chat);
+
+    OCTMessageText *messageText = [OCTMessageText new];
+    messageText.text = text;
+    messageText.isDelivered = YES;
+    messageText.type = type;
+    messageText.messageId = messageId;
+    messageText.groupPeerName = nil;
+    messageText.groupSenderPubkey = authorPubkeyHex.uppercaseString;
+
+    OCTMessageAbstract *messageAbstract = [OCTMessageAbstract new];
+    NSTimeInterval nowTimestamp = [[NSDate date] timeIntervalSince1970];
+    NSTimeInterval sentTimestamp = dateInterval > 0 ? dateInterval : nowTimestamp;
+    messageAbstract.dateInterval = MIN(sentTimestamp, nowTimestamp);
+    messageAbstract.sortTimestamp = [self sortTimestampOfSyncedRowAt:messageAbstract.dateInterval inChat:chat];
+    messageAbstract.groupSyncDedupTimestamp = sentTimestamp;
+    messageAbstract.senderUniqueIdentifier = nil;
+    messageAbstract.groupSenderPeerId = 0;
+    messageAbstract.chatUniqueIdentifier = chat.uniqueIdentifier;
+    messageAbstract.groupHistorySync = NO;
+    messageAbstract.groupPendingSend = NO;
+    messageAbstract.groupPrivateMessage = NO;
+    messageAbstract.groupPrivatePeerId = 0;
+    messageAbstract.messageText = messageText;
+
+    [self addObject:messageAbstract];
+
+    [self updateObject:chat withBlock:^(OCTChat *theChat) {
+        if (! theChat.lastMessage || theChat.lastMessage.dateInterval <= messageAbstract.dateInterval) {
+            theChat.lastMessage = messageAbstract;
+            theChat.lastActivityDateInterval = messageAbstract.dateInterval;
+        }
+    }];
+
+    return messageAbstract;
+}
+
+- (void)makeGroupSyncedMessageOwn:(OCTMessageAbstract *)message
+                  authorPubkeyHex:(NSString *)authorPubkeyHex
+                     dateInterval:(NSTimeInterval)dateInterval
+{
+    NSParameterAssert(message);
+    NSParameterAssert(authorPubkeyHex);
+
+    if (message.isInvalidated || ! message.messageText) {
+        return;
+    }
+
+    NSTimeInterval nowTimestamp = [[NSDate date] timeIntervalSince1970];
+    NSTimeInterval sentTimestamp = dateInterval > 0 ? dateInterval : message.dateInterval;
+    NSTimeInterval shownTimestamp = MIN(sentTimestamp, nowTimestamp);
+    OCTChat *chat = [self objectWithUniqueIdentifier:message.chatUniqueIdentifier class:[OCTChat class]];
+    NSTimeInterval sortTimestamp = (chat && floor(shownTimestamp) != floor(message.dateInterval))
+        ? [self sortTimestampOfSyncedRowAt:shownTimestamp inChat:chat]
+        : message.sortTimestamp;
+
+    [self updateObject:message withBlock:^(OCTMessageAbstract *theMessage) {
+        theMessage.groupHistorySync = NO;
+        theMessage.groupPendingSend = NO;
+        theMessage.groupSenderPeerId = 0;
+        theMessage.senderUniqueIdentifier = nil;
+        theMessage.dateInterval = shownTimestamp;
+        theMessage.sortTimestamp = sortTimestamp;
+        theMessage.groupSyncDedupTimestamp = sentTimestamp;
+        theMessage.messageText.isDelivered = YES;
+        theMessage.messageText.groupPeerName = nil;
+        theMessage.messageText.groupSenderPubkey = authorPubkeyHex.uppercaseString;
+    }];
 }
 
 - (OCTMessageAbstract *)addGroupSyncedMessageWithFileName:(NSString *)fileName

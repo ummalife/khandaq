@@ -91,6 +91,15 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
  */
 - (void)removeNgcValueForKey:(NSString *)key;
 
+/**
+ * KHANDAQ (inbox #74): writes `values` and deletes `removedKeys` in ONE write transaction (a key in both is written), so
+ * the rows of an entry of the ledger of our group texts and of the ring that indexes it (OCTGroupOwnSentLedger) are all
+ * there or none is.
+ *
+ * @return YES only when the transaction committed and every row written reads back as written.
+ */
+- (BOOL)applyNgcValues:(NSDictionary<NSString *, NSString *> *)values removingKeys:(NSArray<NSString *> *)removedKeys;
+
 - (RLMResults *)objectsWithClass:(Class)class predicate:(NSPredicate *)predicate;
 
 - (void)addObject:(OCTObject *)object;
@@ -347,6 +356,28 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
                                                   fileUTI:(nullable NSString *)fileUTI
                                        groupMsgIdHashHex:(nullable NSString *)groupMsgIdHashHex
                                              dateInterval:(NSTimeInterval)dateInterval;
+
+/**
+ * KHANDAQ (inbox #74, spec B2): a text of ours that the group's history brought back under a key we had in the group
+ * before, which the ledger of what we sent proves ours (OCTGroupOwnSentLedger). It is stored as our own sent text: no
+ * sender, peer 0, delivered, not of the history, never waiting to go. `dateInterval` is when it went (the ledger's time,
+ * never later than now). `authorPubkeyHex`, the key it went under, stays on messageText.groupSenderPubkey: no other row
+ * of ours keeps one there, and the history sync never serves such a row (OCTNgcGroupHistSync).
+ */
+- (OCTMessageAbstract *)addGroupOwnRelayedMessageWithText:(NSString *)text
+                                                     type:(OCTToxMessageType)type
+                                                     chat:(OCTChat *)chat
+                                          authorPubkeyHex:(NSString *)authorPubkeyHex
+                                                messageId:(OCTToxMessageId)messageId
+                                             dateInterval:(NSTimeInterval)dateInterval;
+
+/**
+ * KHANDAQ (inbox #74, spec B2): a copy of a text of ours that a member's history brought before this device knew it as
+ * ours, stored as that member's, made ours where it is, as -addGroupOwnRelayedMessageWithText:... stores one.
+ */
+- (void)makeGroupSyncedMessageOwn:(OCTMessageAbstract *)message
+                  authorPubkeyHex:(NSString *)authorPubkeyHex
+                     dateInterval:(NSTimeInterval)dateInterval;
 
 - (RLMResults *)groupPeersForChatUniqueIdentifier:(NSString *)chatUniqueIdentifier;
 - (void)upsertGroupPeerForChat:(OCTChat *)chat peerId:(uint32_t)peerId peerName:(nullable NSString *)peerName;

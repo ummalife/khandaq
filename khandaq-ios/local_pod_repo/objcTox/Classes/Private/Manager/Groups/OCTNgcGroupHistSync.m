@@ -536,6 +536,13 @@ static const NSUInteger kOCTNgcHistBudgetMaxBytesPerGroupPerSession = 8 * 1024 *
         return nil;
     }
 
+    // KHANDAQ (inbox #74, spec B2): nor a text of ours that the history brought back under a key we had in the group
+    // before (OCTRealmManager -addGroupOwnRelayedMessageWithText:...): it went once, under that key, and it never goes
+    // again. Served, it would go under the key we have now: a second message of ours, with an old id.
+    if (senderPeerId == 0 && messageText.groupSenderPubkey.length > 0) {
+        return nil;
+    }
+
     // KHANDAQ (0.2.63): a member's text goes under the key frozen on its row when it came live
     // (freezeGroupTextSenderPubkeyOnMessage), as a file goes under its own (#170). The peer number on the row
     // is volatile: NGC gives a freed number to the next member who comes, so resolving it here served the text
@@ -797,6 +804,23 @@ static const NSUInteger kOCTNgcHistBudgetMaxBytesPerGroupPerSession = 8 * 1024 *
         return;
     }
 
+    // KHANDAQ (inbox #74): one of our own texts, under a key we had in the group before this join? Every join gives us
+    // a new key, and the members hand our old texts back under the old one. Only the ledger of what we sent says a text
+    // is ours, never the key (K-01: every member saw it); one of ours is stored as ours there, and the rest of this
+    // handler is not for it. A text under a key of ours that the ledger does not hold goes on unproved: no receipt,
+    // and never shown under that key (isGroupMessageAttributable).
+    BOOL unproved = NO;
+    if (self.ownRelayedTextBlock) {
+        OCTNgcGroupHistSyncOwnText own = self.ownRelayedTextBlock(groupNumber, peerId, senderPubkeyHex, messageId, textData, text);
+
+        if (own == OCTNgcGroupHistSyncOwnTextTaken) {
+            return;
+        }
+        if (own == OCTNgcGroupHistSyncOwnTextUnproved) {
+            unproved = YES;
+        }
+    }
+
     // KHANDAQ (external audit 2026-08-21, K-01) — the anti-downgrade gate.
     //
     // Offsets 12 and 48 of this packet are an author pubkey and a display name nobody signed; the
@@ -822,7 +846,6 @@ static const NSUInteger kOCTNgcHistBudgetMaxBytesPerGroupPerSession = 8 * 1024 *
     // syncerIsAuthor:NO), so it shows as of an author not confirmed until the author's signed copy
     // proves it (the verdict refresh). What the gate kept from such a row it still keeps: neither
     // the dedup's receipt nor the insert's goes out for a row nobody proved.
-    BOOL unproved = NO;
     if (self.signedHistory) {
         OCTNgcDowngradeDecision decision = [self.signedHistory downgradeDecisionForGroupNumber:groupNumber
                                                                                   authorPubHex:senderPubkeyHex

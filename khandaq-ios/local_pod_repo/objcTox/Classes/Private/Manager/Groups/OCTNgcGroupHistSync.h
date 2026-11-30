@@ -58,9 +58,34 @@ typedef OCTMessageAbstract *(^OCTNgcGroupHistSyncInsertSyncedFileBlock)(OCTChat 
 typedef NSString *(^OCTNgcGroupHistSyncIncomingFilesDirectoryBlock)(uint32_t groupNumber);
 typedef NSString *(^OCTNgcGroupHistSyncFileUTIBlock)(NSString *fileName);
 
+/// KHANDAQ (inbox #74): what a relayed text is when its author key may be one we had in the group (ownRelayedTextBlock).
+typedef NS_ENUM(NSInteger, OCTNgcGroupHistSyncOwnText) {
+    /// Not under a key we had in the group before the one we have now: the record goes the usual way (spec B5, B6).
+    OCTNgcGroupHistSyncOwnTextNotOurs = 0,
+    /// Under a key we had before, and the ledger of what we sent does not hold it: it goes the usual way, unproved (no
+    /// receipt, never attributed to the key: spec B3).
+    OCTNgcGroupHistSyncOwnTextUnproved = 1,
+    /// One of ours: it is stored as ours, or a copy here already holds it (spec B1, B2). Nothing more is done with it.
+    OCTNgcGroupHistSyncOwnTextTaken = 2,
+};
+
+typedef OCTNgcGroupHistSyncOwnText (^OCTNgcGroupHistSyncOwnRelayedTextBlock)(uint32_t groupNumber,
+                                                                             uint32_t syncerPeerId,
+                                                                             NSString *authorPubkeyHex,
+                                                                             uint32_t messageId,
+                                                                             NSData *textData,
+                                                                             NSString *text);
+
 @interface OCTNgcGroupHistSync : NSObject
 
 @property (nonatomic, copy, nullable) NSArray<NSData *> *(^historySyncPacketsForGroupBlock)(uint32_t groupNumber);
+
+/**
+ * KHANDAQ (inbox #74): asked first for every text record (0x02), before the anti-downgrade gate (K-01): is it one of our
+ * own texts under a key we had in the group before, as the ledger of what we sent proves (OCTGroupOwnSentLedger)? Nil
+ * leaves every record to the usual way, as before this property existed.
+ */
+@property (nonatomic, copy, nullable) OCTNgcGroupHistSyncOwnRelayedTextBlock ownRelayedTextBlock;
 
 /// KHANDAQ (0.2.57): the names, in lower case, the messages of the group give their files in its folder, gone or
 /// not, for the name of a file the group's history brings (OCTFileTools createNewGroupFilePathInDirectory:...).

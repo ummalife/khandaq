@@ -124,6 +124,15 @@
 - (void)recordGroupSyncConfirmationForOutgoingTextMessageId:(uint32_t)messageId
                                            ackerPubkeyHex:(NSString *)ackerPubkeyHex
                                                    inChat:(OCTChat *)chat;
+// Inbox #74: a text of ours to the group as objcTox stores one toxcore took (peer 0), and the members kept by key
+// (inbox #50) as a build before this one kept them.
+- (OCTMessageAbstract *)addGroupMessageWithText:(NSString *)text
+                                           type:(OCTToxMessageType)type
+                                           chat:(OCTChat *)chat
+                                         peerId:(uint32_t)peerId
+                                       peerName:(NSString *)peerName
+                                      messageId:(OCTToxMessageId)messageId;
+- (void)rememberGroupMembers:(NSArray<NSDictionary *> *)members forChat:(OCTChat *)chat at:(NSTimeInterval)dateInterval;
 @end
 
 // 26.11.2026 (DESIGN-group-contacts-private-mentions.md): the builder of the group history sync's packets, which
@@ -320,6 +329,110 @@ extern const NSUInteger kOCTContactIdPacketLength;
 
 NSString *OCTGroupFileBaseName(NSString *fileName);
 
+// Inbox #74: the keys we have had in each group and the ledger of the texts we sent there, which tell our own old texts
+// when the members hand them back after a leave and a rejoin. objcTox's private headers have the whole of it
+// (OCTGroupOwnKeys.h, OCTGroupOwnSentLedger.h); objcTox is unchanged by these declarations.
+NS_ASSUME_NONNULL_BEGIN
+
+@interface OCTGroupOwnKeys : NSObject
++ (NSUInteger)maxKeysPerGroup;
++ (NSString *)rowPrefix;
++ (nullable NSString *)normalizedKey:(nullable NSString *)key;
++ (nullable NSString *)rowKeyForChatIdHex:(nullable NSString *)chatIdHex;
++ (NSArray<NSString *> *)keysFromStored:(nullable NSString *)stored;
++ (NSString *)storedFromKeys:(NSArray<NSString *> *)keys;
++ (NSArray<NSString *> *)keys:(NSArray<NSString *> *)keys withNewest:(nullable NSString *)key;
++ (BOOL)isPreviousKey:(nullable NSString *)candidate
+              ownKeys:(nullable NSArray<NSString *> *)ownKeys
+           currentKey:(nullable NSString *)currentKey;
+- (instancetype)initWithGetValueBlock:(NSString *_Nullable (^)(NSString *key))getValueBlock
+                        setValueBlock:(BOOL (^)(NSString *key, NSString *value))setValueBlock
+    NS_SWIFT_NAME(init(getValueBlock:setValueBlock:));
+- (NSArray<NSString *> *)keysForChatIdHex:(nullable NSString *)chatIdHex;
+- (BOOL)noteKey:(nullable NSString *)key forChatIdHex:(nullable NSString *)chatIdHex;
+- (BOOL)isOwnKey:(nullable NSString *)candidate inChatIdHex:(nullable NSString *)chatIdHex;
+- (BOOL)isPreviousKey:(nullable NSString *)candidate
+          inChatIdHex:(nullable NSString *)chatIdHex
+           currentKey:(nullable NSString *)currentKey;
+- (NSSet<NSString *> *)previousKeysInChatIdHex:(nullable NSString *)chatIdHex currentKey:(nullable NSString *)currentKey;
+@end
+
+typedef NS_ENUM(NSInteger, OCTGroupOwnSentLedgerVerdict) {
+    OCTGroupOwnSentLedgerVerdictNotOurs = 0,
+    OCTGroupOwnSentLedgerVerdictOurs = 1,
+    OCTGroupOwnSentLedgerVerdictUnproved = 2,
+};
+
+@interface OCTGroupOwnSentLedgerEntry : NSObject
+@property (nonatomic, copy, readonly) NSString *chatIdHex;
+@property (nonatomic, copy, readonly) NSString *messageIdHex;
+@property (nonatomic, assign, readonly) int64_t seq;
+@property (nonatomic, assign, readonly) int64_t sentSeconds;
+@property (nonatomic, copy, readonly) NSString *authorKey;
+@property (nonatomic, copy, readonly) NSString *sha256Hex;
+- (instancetype)initWithChatIdHex:(NSString *)chatIdHex
+                     messageIdHex:(NSString *)messageIdHex
+                              seq:(int64_t)seq
+                      sentSeconds:(int64_t)sentSeconds
+                        authorKey:(NSString *)authorKey
+                        sha256Hex:(NSString *)sha256Hex;
+@end
+
+@interface OCTGroupOwnSentLedgerText : NSObject
+- (instancetype)initWithTextData:(NSData *)textData
+                       messageId:(uint32_t)messageId
+                       authorKey:(NSString *)authorKey
+                     sentSeconds:(int64_t)sentSeconds
+    NS_SWIFT_NAME(init(textData:messageId:authorKey:sentSeconds:));
+@end
+
+@interface OCTGroupOwnSentLedger : NSObject
++ (NSUInteger)maxEntriesPerGroup;
++ (NSUInteger)maxGroups;
++ (OCTGroupOwnSentLedgerVerdict)verdictForRelayed:(BOOL)relayed
+                                   previousOwnKey:(BOOL)previousOwnKey
+                                            entry:(nullable OCTGroupOwnSentLedgerEntry *)entry
+                                        chatIdHex:(nullable NSString *)chatIdHex
+                                        messageId:(uint32_t)messageId
+                                        authorKey:(nullable NSString *)authorKey
+                                         textData:(nullable NSData *)textData
+    NS_SWIFT_NAME(verdict(forRelayed:previousOwnKey:entry:chatIdHex:messageId:authorKey:textData:));
++ (BOOL)entry:(nullable OCTGroupOwnSentLedgerEntry *)entry coversTextData:(nullable NSData *)textData
+    NS_SWIFT_NAME(entry(_:coversTextData:));
++ (nullable NSString *)sha256HexOfData:(nullable NSData *)data NS_SWIFT_NAME(sha256HexOfData(_:));
++ (NSString *)messageIdHexForMessageId:(uint32_t)messageId;
++ (NSString *)entryRowForChatIdHex:(NSString *)chatIdHex messageIdHex:(NSString *)messageIdHex;
++ (NSString *)slotRowForChatIdHex:(NSString *)chatIdHex slot:(NSUInteger)slot;
++ (NSString *)metaRowForChatIdHex:(NSString *)chatIdHex;
++ (NSString *)groupsRow;
++ (NSString *)backfilledRow;
++ (nullable NSString *)entryValueWithSeq:(int64_t)seq
+                             sentSeconds:(int64_t)sentSeconds
+                               authorKey:(nullable NSString *)authorKey
+                               sha256Hex:(nullable NSString *)sha256Hex;
++ (nullable OCTGroupOwnSentLedgerEntry *)entryWithChatIdHex:(nullable NSString *)chatIdHex
+                                               messageIdHex:(nullable NSString *)messageIdHex
+                                                     stored:(nullable NSString *)stored;
++ (NSUInteger)slotOfSeq:(int64_t)seq;
++ (nullable NSString *)leastRecentlyWrittenOf:(NSDictionary<NSString *, NSNumber *> *)lastWriteSecondsByChatIdHex;
+- (instancetype)initWithGetValueBlock:(NSString *_Nullable (^)(NSString *key))getValueBlock
+                           applyBlock:(BOOL (^)(NSDictionary<NSString *, NSString *> *values, NSArray<NSString *> *removedKeys))applyBlock
+    NS_SWIFT_NAME(init(getValueBlock:applyBlock:));
+- (BOOL)recordTextData:(NSData *)textData
+             messageId:(uint32_t)messageId
+             authorKey:(NSString *)authorKey
+             chatIdHex:(NSString *)chatIdHex
+           sentSeconds:(int64_t)sentSeconds
+    NS_SWIFT_NAME(recordTextData(_:messageId:authorKey:chatIdHex:sentSeconds:));
+- (NSUInteger)recordTexts:(NSArray<OCTGroupOwnSentLedgerText *> *)texts chatIdHex:(NSString *)chatIdHex
+    NS_SWIFT_NAME(recordTexts(_:chatIdHex:));
+- (nullable OCTGroupOwnSentLedgerEntry *)entryForChatIdHex:(nullable NSString *)chatIdHex messageId:(uint32_t)messageId;
+- (BOOL)isBackfilled;
+- (BOOL)markBackfilled;
+@end
+
+NS_ASSUME_NONNULL_END
+
 // Redesign stage 3, item 10: the receive paths of the KQ packets (1:1 186, 187, 188 and group 0x41,
 // 0x42, 0x43), declared here so the tests can hand them the bytes Android sends. objcTox is unchanged.
 void friendLosslessPacketCallback(void *cTox, uint32_t friendNumber, const uint8_t *data, size_t length, void *userData);
@@ -381,6 +494,8 @@ partMessage:(NSString *)partMessage;
 - (void)handleGroupLeaveNoticeWithTox:(id)tox groupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId;
 // 29.11.2026 (inbox #50): and a join, which makes a member we removed a member again.
 - (void)tox:(id)tox groupPeerJoinWithGroupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId;
+// Inbox #74: and a member's name, as toxcore reports it.
+- (void)tox:(id)tox groupPeerNameUpdate:(NSString *)name groupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId;
 // 29.11.2026 (inbox #77): a member's text and a member's packet to the group, as the callbacks of toxcore hand them over on
 // the main thread.
 - (void)tox:(id)tox groupMessage:(NSString *)message

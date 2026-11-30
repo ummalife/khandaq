@@ -462,6 +462,7 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
         final View transit;
         final TextView transitText;
         final TextView unread;
+        final ImageView pin;
         private AirModel.Entry entry;
 
         EntryHolder(final View view)
@@ -478,6 +479,7 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             transit = view.findViewById(R.id.air_row_transit);
             transitText = view.findViewById(R.id.air_row_transit_text);
             unread = view.findViewById(R.id.air_row_unread);
+            pin = view.findViewById(R.id.air_row_pin);
             time.setFontFeatureSettings("tnum");
             transitText.setFontFeatureSettings("tnum");
             unread.setFontFeatureSettings("tnum");
@@ -578,6 +580,8 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             {
                 unread.setVisibility(View.GONE);
             }
+            // KHANDAQ (wave 1, 30.11.2026): as in Telegram, the unread count takes the place of the pin.
+            pin.setVisibility(next.pinMarkShows() ? View.VISIBLE : View.GONE);
 
             itemView.setContentDescription(AirUi.rowDescription(context, next));
         }

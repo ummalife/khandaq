@@ -41,6 +41,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -69,12 +70,13 @@ public class AirModelTest
 
         final Snapshot snapshot = build(entries, requests, Filter.ALL, "");
 
-        assertEquals(Arrays.asList(SectionKind.REQUESTS, SectionKind.LIVE, SectionKind.AWAY, SectionKind.SAVED),
+        // KHANDAQ (wave 1): Saved Messages is pinned until the person unpins it, so it stands first, above the cards.
+        assertEquals(Arrays.asList(SectionKind.PINNED, SectionKind.REQUESTS, SectionKind.LIVE, SectionKind.AWAY),
                      kinds(snapshot));
         assertEquals(Arrays.asList("NEWER", "OLDER"), ids(snapshot, SectionKind.REQUESTS));
         assertEquals(Arrays.asList("live-new", "relay", "group-live"), ids(snapshot, SectionKind.LIVE));
         assertEquals(Arrays.asList("group-empty", "linking", "away-old", "pending"), ids(snapshot, SectionKind.AWAY));
-        assertEquals(Collections.singletonList("saved"), ids(snapshot, SectionKind.SAVED));
+        assertEquals(Collections.singletonList("saved"), ids(snapshot, SectionKind.PINNED));
         assertNull(snapshot.emptyState);
         assertEquals(10, snapshot.itemCount());
     }
@@ -200,7 +202,8 @@ public class AirModelTest
 
         final Snapshot snapshot = build(entries, Collections.<Request>emptyList(), Filter.FAVORITES, "");
 
-        assertEquals(Arrays.asList(SectionKind.LIVE, SectionKind.SAVED), kinds(snapshot));
+        assertEquals(Arrays.asList(SectionKind.PINNED, SectionKind.LIVE), kinds(snapshot));
+        assertEquals(Collections.singletonList("saved"), ids(snapshot, SectionKind.PINNED));
         assertEquals(Collections.singletonList("star"), ids(snapshot, SectionKind.LIVE));
         assertNull(snapshot.emptyState);
     }
@@ -213,7 +216,7 @@ public class AirModelTest
 
         final Snapshot snapshot = build(entries, Collections.<Request>emptyList(), Filter.FAVORITES, "");
 
-        assertEquals(Collections.singletonList(SectionKind.SAVED), kinds(snapshot));
+        assertEquals(Collections.singletonList(SectionKind.PINNED), kinds(snapshot));
         assertEquals(EmptyState.NO_FAVORITES, snapshot.emptyState);
     }
 
@@ -300,7 +303,12 @@ public class AirModelTest
                                         Filter.ALL, "");
 
         assertEquals(EmptyState.NOTHING_YET, snapshot.emptyState);
-        assertEquals(Collections.singletonList(SectionKind.SAVED), kinds(snapshot));
+        assertEquals(Collections.singletonList(SectionKind.PINNED), kinds(snapshot));
+        // Unpinned, it is alone at the end, and the list is just as empty.
+        final Snapshot unpinned = build(Collections.singletonList(unpinnedSaved()), Collections.<Request>emptyList(),
+                                        Filter.ALL, "");
+        assertEquals(EmptyState.NOTHING_YET, unpinned.emptyState);
+        assertEquals(Collections.singletonList(SectionKind.SAVED), kinds(unpinned));
     }
 
     @Test
@@ -594,7 +602,7 @@ public class AirModelTest
                 entry("live-new", Reach.DIRECT, 300),
                 entry("away-old", Reach.away(7200), 10),
                 community(false, 1),
-                saved());
+                unpinnedSaved());
 
         final Snapshot snapshot = build(entries, Collections.<Request>emptyList(), Filter.ALL, "");
 
@@ -610,11 +618,16 @@ public class AirModelTest
     }
 
     @Test
-    public void request_cards_stay_above_the_community_row()
+    public void the_pinned_rows_stand_above_the_request_cards()
     {
+        // KHANDAQ (wave 1, 30.11.2026): as in Telegram, the pinned rows are the top of the list; the cards came first.
         final Snapshot snapshot = build(Arrays.asList(entry("live", Reach.DIRECT, 300), community(false, 1)),
                                         Collections.singletonList(request("asking", 1)), Filter.ALL, "");
-        assertEquals(Arrays.asList(SectionKind.REQUESTS, SectionKind.PINNED, SectionKind.LIVE), kinds(snapshot));
+        assertEquals(Arrays.asList(SectionKind.PINNED, SectionKind.REQUESTS, SectionKind.LIVE), kinds(snapshot));
+        assertEquals(Arrays.asList(SectionKind.PINNED, SectionKind.REQUESTS, SectionKind.LIVE, SectionKind.AWAY,
+                                   SectionKind.SAVED, SectionKind.MESSAGES), SectionKind.ORDER);
+        assertEquals(Row.Type.ENTRY, snapshot.rows.get(0).type);
+        assertEquals(Row.Type.REQUEST, snapshot.rows.get(1).type);
     }
 
     @Test
@@ -622,7 +635,8 @@ public class AirModelTest
     {
         final Snapshot snapshot = build(Arrays.asList(entry("live", Reach.DIRECT, 300), community(true, 400), saved()),
                                         Collections.<Request>emptyList(), Filter.ALL, "");
-        assertEquals(Arrays.asList(SectionKind.LIVE, SectionKind.AWAY, SectionKind.SAVED), kinds(snapshot));
+        assertEquals(Arrays.asList(SectionKind.PINNED, SectionKind.LIVE, SectionKind.AWAY), kinds(snapshot));
+        assertEquals(Collections.singletonList("saved"), ids(snapshot, SectionKind.PINNED));
         assertEquals(Collections.singletonList("community"), ids(snapshot, SectionKind.AWAY));
     }
 
@@ -636,8 +650,8 @@ public class AirModelTest
 
         // Favorites: both of them, without a star.
         Snapshot snapshot = build(entries, none, Filter.FAVORITES, "");
-        assertEquals(Arrays.asList(SectionKind.PINNED, SectionKind.LIVE, SectionKind.SAVED), kinds(snapshot));
-        assertEquals(Collections.singletonList("community"), ids(snapshot, SectionKind.PINNED));
+        assertEquals(Arrays.asList(SectionKind.PINNED, SectionKind.LIVE), kinds(snapshot));
+        assertEquals(Arrays.asList("saved", "community"), ids(snapshot, SectionKind.PINNED));
         assertEquals(Collections.singletonList("star"), ids(snapshot, SectionKind.LIVE));
 
         // Requests and in transit: neither of them.
@@ -654,7 +668,8 @@ public class AirModelTest
         snapshot = build(entries, none, Filter.ALL, "KHANDAQ");
         assertEquals(Collections.singletonList("community"), ids(snapshot, SectionKind.PINNED));
         snapshot = build(entries, none, Filter.ALL, "saved");
-        assertEquals(Collections.singletonList(SectionKind.SAVED), kinds(snapshot));
+        assertEquals(Collections.singletonList(SectionKind.PINNED), kinds(snapshot));
+        assertEquals(Collections.singletonList("saved"), ids(snapshot, SectionKind.PINNED));
     }
 
     @Test
@@ -665,14 +680,106 @@ public class AirModelTest
 
         Snapshot snapshot = build(fresh, none, Filter.ALL, "");
         assertEquals(EmptyState.NOTHING_YET, snapshot.emptyState);
-        assertEquals(Arrays.asList(SectionKind.PINNED, SectionKind.SAVED), kinds(snapshot));
+        assertEquals(Collections.singletonList(SectionKind.PINNED), kinds(snapshot));
+        assertEquals(Arrays.asList("saved", "community"), ids(snapshot, SectionKind.PINNED));
 
         snapshot = build(fresh, none, Filter.FAVORITES, "");
         assertEquals(EmptyState.NO_FAVORITES, snapshot.emptyState);
-        assertEquals(Arrays.asList(SectionKind.PINNED, SectionKind.SAVED), kinds(snapshot));
+        assertEquals(Collections.singletonList(SectionKind.PINNED), kinds(snapshot));
 
         // Left, it is a chat like any other.
         assertNull(build(Arrays.asList(community(true, 1), saved()), none, Filter.ALL, "").emptyState);
+    }
+
+    // ---- pinned chats and Saved Messages at the top (KHANDAQ wave 1, 30.11.2026) ----
+
+    @Test
+    public void the_pinned_stand_saved_first_then_the_chats_pinned_last_first_then_the_community()
+    {
+        final List<Entry> entries = Arrays.asList(
+                entry("live-new", Reach.DIRECT, 900),
+                pinnedChat("pinned-first", Reach.away(60), 800, 3),
+                community(false, 1000),
+                pinnedChat("pinned-last", Reach.DIRECT, 10, 1),
+                pinnedGroup("pinned-group", 0, 2),
+                saved());
+
+        final Snapshot snapshot = build(entries, Collections.singletonList(request("asking", 1)), Filter.ALL, "");
+
+        assertEquals(Arrays.asList(SectionKind.PINNED, SectionKind.REQUESTS, SectionKind.LIVE), kinds(snapshot));
+        // Neither the time of the last message nor the reach moves a pinned row: its rank does.
+        assertEquals(Arrays.asList("saved", "pinned-last", "pinned-group", "pinned-first", "community"),
+                     ids(snapshot, SectionKind.PINNED));
+        assertEquals(Collections.singletonList("live-new"), ids(snapshot, SectionKind.LIVE));
+        assertFalse(SectionKind.PINNED.hasHeading());
+    }
+
+    @Test
+    public void saved_messages_unpinned_goes_back_to_its_place_at_the_end_and_pinned_comes_up_again()
+    {
+        final List<Request> none = Collections.emptyList();
+        final Entry live = entry("live", Reach.DIRECT, 5);
+        final Entry away = entry("away", Reach.away(60), 4);
+
+        Snapshot snapshot = build(Arrays.asList(live, away, unpinnedSaved()), none, Filter.ALL, "");
+        assertEquals(Arrays.asList(SectionKind.LIVE, SectionKind.AWAY, SectionKind.SAVED), kinds(snapshot));
+        assertEquals(Collections.singletonList("saved"), ids(snapshot, SectionKind.SAVED));
+        assertTrue(SectionKind.SAVED.hasHeading());
+
+        snapshot = build(Arrays.asList(live, away, unpinnedSaved().withPin(Entry.PIN_SAVED)), none, Filter.ALL, "");
+        assertEquals(Arrays.asList(SectionKind.PINNED, SectionKind.LIVE, SectionKind.AWAY), kinds(snapshot));
+        assertEquals("saved", snapshot.rows.get(0).item.entry.id);
+        // The same row, so the list moves it instead of replacing it; its content changed, so it binds again.
+        assertEquals(itemOf(unpinnedSaved()).id(), itemOf(saved()).id());
+        assertNotEquals(unpinnedSaved(), saved());
+        assertEquals(unpinnedSaved(), saved().withPin(Entry.PIN_NONE));
+    }
+
+    @Test
+    public void a_chat_the_person_pinned_still_needs_a_star_for_the_favorites_filter()
+    {
+        final List<Request> none = Collections.emptyList();
+        final List<Entry> entries = Arrays.asList(pinnedChat("pinned", Reach.DIRECT, 5, 1), saved());
+
+        Snapshot snapshot = build(entries, none, Filter.FAVORITES, "");
+        assertEquals(Collections.singletonList("saved"), ids(snapshot, SectionKind.PINNED));
+        assertEquals(EmptyState.NO_FAVORITES, snapshot.emptyState);
+
+        // A pinned chat is a chat: the list is not empty with it, and the other filters go by their own rule.
+        snapshot = build(entries, none, Filter.ALL, "");
+        assertNull(snapshot.emptyState);
+        assertEquals(Arrays.asList("saved", "pinned"), ids(snapshot, SectionKind.PINNED));
+        snapshot = build(entries, none, Filter.TRANSIT, "");
+        assertEquals(EmptyState.NO_TRANSIT, snapshot.emptyState);
+
+        final Entry starred = new Entry("both", EntryKind.DIRECT, "both", Reach.DIRECT, "", PreviewStyle.MESSAGE, null,
+                                        "", 1, 0, 0, true, null, 0).withPin(1);
+        snapshot = build(Arrays.asList(starred, saved()), none, Filter.FAVORITES, "");
+        assertEquals(Arrays.asList("saved", "both"), ids(snapshot, SectionKind.PINNED));
+        assertNull(snapshot.emptyState);
+    }
+
+    @Test
+    public void the_community_keeps_the_place_the_product_gives_it_and_shows_no_pin()
+    {
+        final Entry community = community(false, 1);
+        assertSame(community, community.withPin(1));
+        assertSame(community, community.withPin(Entry.PIN_NONE));
+        assertEquals(Entry.PIN_PRODUCT, community.pinRank);
+        assertFalse(community.showsPin());
+        assertFalse(community(true, 1).pinned);
+
+        final Entry pinned = pinnedChat("pinned", Reach.DIRECT, 1, 2);
+        assertTrue(pinned.showsPin());
+        assertTrue(pinned.pinMarkShows());
+        assertTrue(saved().showsPin());
+        assertFalse(unpinnedSaved().showsPin());
+        assertFalse(entry("plain", Reach.DIRECT, 1).showsPin());
+        // As in Telegram, the unread count takes the place of the pin.
+        final Entry unread = new Entry("unread", EntryKind.DIRECT, "unread", Reach.DIRECT, "", PreviewStyle.MESSAGE,
+                                       null, "", 1, 0, 3, false, null, 0).withPin(1);
+        assertTrue(unread.showsPin());
+        assertFalse(unread.pinMarkShows());
     }
 
     // ---- fixtures ----
@@ -733,9 +840,31 @@ public class AirModelTest
         return entry(id, id, EntryKind.DIRECT, Reach.DIRECT, 0, 0, true);
     }
 
+    /** Saved Messages as AirRepository builds it: pinned first until the person unpins it (ChatPins). */
     private static Entry saved()
     {
+        return unpinnedSaved().withPin(Entry.PIN_SAVED);
+    }
+
+    private static Entry unpinnedSaved()
+    {
         return entry("saved", "Saved", EntryKind.SAVED, Reach.LOCAL, 1, 0, false);
+    }
+
+    /** A chat the person pinned, {@code rank} 1 for the one pinned last. */
+    private static Entry pinnedChat(final String id, final Reach reach, final long activity, final int rank)
+    {
+        return entry(id, reach, activity).withPin(rank);
+    }
+
+    private static Entry pinnedGroup(final String id, final long activity, final int rank)
+    {
+        return entry(id, EntryKind.GROUP, Reach.group(0), activity).withPin(rank);
+    }
+
+    private static AirModel.Item itemOf(final Entry entry)
+    {
+        return AirModel.Item.of(entry);
     }
 
     private static Request request(final String id, final long date)

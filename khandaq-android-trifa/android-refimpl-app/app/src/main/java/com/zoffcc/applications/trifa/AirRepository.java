@@ -1,6 +1,7 @@
 package com.zoffcc.applications.trifa;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
@@ -569,6 +570,7 @@ final class AirRepository
         }
 
         entries.add(savedEntry(context));
+        pinEntries(context, entries, sources);
 
         // A request from someone who is a contact by now (accepted here or on another path) is answered.
         AirRequestStore.forget(friendKeys);
@@ -607,6 +609,59 @@ final class AirRepository
                                                    NetworkConnectivityMonitor.defaultNetworkLost(),
                                                    RestrictedNetworkMode.MODE.restricted()),
                         name, ProfileTabAvatarHelper.ownPhoto(), photos, sources, true);
+    }
+
+    /**
+     * KHANDAQ (wave 1, 30.11.2026): the rows pinned to the top (ChatPins): Saved Messages until the person unpins it,
+     * then the chats the person pinned, the one pinned last first; Khandaq Community keeps the place the product gives
+     * it. A pinned chat that is no longer among the rows (deleted, or gone from the database) drops out of the store.
+     */
+    private static void pinEntries(final Context context, final List<AirModel.Entry> entries,
+                                   final Map<String, Source> sources)
+    {
+        final SharedPreferences prefs = ChatPins.prefs(context);
+        final Set<String> existing = new HashSet<>();
+        for (final AirModel.Entry entry : entries)
+        {
+            final String key = pinKey(entry.id, sources.get(entry.id));
+            if (key != null)
+            {
+                existing.add(key);
+            }
+        }
+        ChatPins.retain(prefs, existing);
+        final List<String> pinned = ChatPins.pinned(prefs);
+        final boolean savedPinned = ChatPins.savedPinned(prefs);
+        for (int i = 0; i < entries.size(); i++)
+        {
+            final AirModel.Entry entry = entries.get(i);
+            final int rank = entry.kind == AirModel.EntryKind.SAVED
+                             ? (savedPinned ? AirModel.Entry.PIN_SAVED : AirModel.Entry.PIN_NONE)
+                             : ChatPins.rank(pinned, pinKey(entry.id, sources.get(entry.id)));
+            entries.set(i, entry.withPin(rank));
+        }
+    }
+
+    /** The key a chat is pinned and starred by (ChatFavoritesHelper); null for Saved Messages and for no chat. */
+    static String pinKey(final String entryId, final Source source)
+    {
+        if (source == null || SAVED_ID.equals(entryId))
+        {
+            return null;
+        }
+        if (source.friend != null)
+        {
+            return ChatFavoritesHelper.friendKey(source.friend.tox_public_key_string);
+        }
+        if (source.group != null)
+        {
+            return ChatFavoritesHelper.groupKey(source.group.group_identifier);
+        }
+        if (source.conference != null)
+        {
+            return ChatFavoritesHelper.conferenceKey(source.conference.conference_identifier);
+        }
+        return null;
     }
 
     private static AirModel.Entry friendEntry(final Context context, final FriendList friend, final String publicKey,

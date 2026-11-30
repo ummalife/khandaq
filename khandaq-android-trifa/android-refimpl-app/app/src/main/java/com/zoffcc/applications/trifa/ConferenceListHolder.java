@@ -345,6 +345,10 @@ public class ConferenceListHolder extends RecyclerView.ViewHolder implements Vie
                         ChatFavoritesHelper.toggleFavoriteConference(v.getContext(), f2);
                         FriendListHolder.notifyFavoriteChanged(v);
                         break;
+                    case R.id.item_toggle_pin:
+                        // KHANDAQ (wave 1, 30.11.2026): to the top of the list or back to its place.
+                        ChatPins.toggleFromMenu(v, ChatFavoritesHelper.conferenceKey(f2.conference_identifier));
+                        break;
                     case R.id.item_dummy01:
                         break;
                     case R.id.item_delete:
@@ -377,6 +381,8 @@ public class ConferenceListHolder extends RecyclerView.ViewHolder implements Vie
                     ChatFavoritesHelper.conferenceKey(f2.conference_identifier));
             favoriteItem.setTitle(isFavorite ? R.string.chat_filter_remove_favorite : R.string.chat_filter_add_favorite);
         }
+        ChatPins.bindMenuItem(menu.getMenu().findItem(R.id.item_toggle_pin), v.getContext(),
+                              ChatFavoritesHelper.conferenceKey(f2.conference_identifier));
 
         // KHANDAQ (sounds v2, 30.11): Mute notifications, a block of its own (ChatMuteMenu, docs/SOUNDS.md rule 11).
         ChatMuteMenu.add(v.getContext(), menu.getMenu(),

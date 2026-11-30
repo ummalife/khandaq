@@ -463,6 +463,11 @@ final class AirUi
     static String rowDescription(final Context context, final AirModel.Entry entry)
     {
         final StringBuilder text = new StringBuilder(entry.title);
+        // KHANDAQ (wave 1, 30.11.2026): TalkBack says what the pin shows.
+        if (entry.showsPin())
+        {
+            append(text, context.getString(R.string.air_row_pinned));
+        }
         append(text, reachText(context, entry.reach));
         append(text, deliveryWord(context, entry.lastDelivery));
         append(text, entry.preview);

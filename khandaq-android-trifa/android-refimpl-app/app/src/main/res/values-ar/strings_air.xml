@@ -602,4 +602,9 @@
     <string name="air_nc_verdict_own_key">هذا مفتاحك أنت.</string>
     <string name="air_nc_verdict_key_contact_format">«%1$s» ضمن جهات اتصالك.</string>
     <string name="air_nc_verdict_key_only">هذا مفتاح وليس معرّفًا: معرّف Khandaq من 76 حرفًا. اطلب منه معرّفه، أو استخدم «إضافة إلى جهات الاتصال» عليه في مجموعة.</string>
+    <!-- KHANDAQ (wave 1, 30.11.2026): pinned chats (ChatPins). -->
+    <string name="air_chat_pin">تثبيت</string>
+    <string name="air_chat_unpin">إلغاء التثبيت</string>
+    <string name="air_chat_pin_limit">يمكنك تثبيت %1$d محادثات كحد أقصى</string>
+    <string name="air_row_pinned">مثبّتة</string>
 </resources>

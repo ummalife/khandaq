@@ -154,6 +154,17 @@
                 android:paddingEnd="@dimen/kq_space_6"
                 android:textAppearance="@style/TextAppearance.KQ.Air.CaptionStrong"
                 android:textColor="@color/kq_on_ink" />
+
+            <!-- KHANDAQ (wave 1, 30.11.2026): a row the person pinned, where the unread count would stand. -->
+            <ImageView
+                android:id="@+id/air_row_pin"
+                android:layout_width="@dimen/kq_size_icon_small"
+                android:layout_height="@dimen/kq_size_icon_small"
+                android:layout_marginStart="@dimen/kq_space_6"
+                android:importantForAccessibility="no"
+                android:src="@drawable/kq_ic_pin"
+                android:tint="@color/kq_ink_3"
+                android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

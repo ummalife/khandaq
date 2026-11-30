@@ -97,6 +97,7 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/CallAudioService.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/CallingWaitingActivity.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/ChangePasswordActivity.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/ChatPins.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/CheckPasswordActivity.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/ConferenceMessageListHolder_text_incoming_not_read.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/ConferenceMessageListHolder_text_outgoing_read.java
@@ -234,6 +235,7 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/layout/voiceplayerview_main_view.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/menu/menu_chat_header.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/menu/menu_group_chat_header.xml
+  khandaq-android-trifa/android-refimpl-app/app/src/main/res/menu/menu_saved_item.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-ar/air_type.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-ar/kq_type.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-ar/strings_air.xml
@@ -337,6 +339,8 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/AirSheetKeyboardTest.java
   khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/AirUtf8LimitTest.java
   khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/CallEntryTest.java
+  khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/ChatPinsTest.java
+  khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/ChatRowMenuOrderTest.java
   khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/MessagePacketFormatTest.java
   khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/MessageReplyHelperTest.java
   khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/SecureRandomStringTest.java

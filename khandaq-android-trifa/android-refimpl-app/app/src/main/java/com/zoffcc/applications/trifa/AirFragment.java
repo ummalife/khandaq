@@ -16,6 +16,7 @@ import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
+import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.VelocityTracker;
 import android.view.View;
@@ -34,6 +35,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.PopupMenu;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.fragment.app.Fragment;
@@ -1634,6 +1636,10 @@ public class AirFragment extends Fragment
     @Override
     public boolean onMenu(final View anchor, final AirModel.Entry entry)
     {
+        if (entry.kind == AirModel.EntryKind.SAVED)
+        {
+            return showSavedMenu(anchor, entry);
+        }
         final AirRepository.Source source = data.sources.get(entry.id);
         if (source == null)
         {
@@ -1652,6 +1658,28 @@ public class AirFragment extends Fragment
             return ConferenceListHolder.show_row_menu(anchor, source.conference);
         }
         return false;
+    }
+
+    /**
+     * KHANDAQ (wave 1, 30.11.2026): Saved Messages stands first among the pinned until the person unpins it; then it
+     * goes back to its place at the end of the list, and Pin in the same menu brings it up again.
+     */
+    private boolean showSavedMenu(final View anchor, final AirModel.Entry entry)
+    {
+        final PopupMenu menu = new PopupMenu(anchor.getContext(), anchor);
+        menu.inflate(R.menu.menu_saved_item);
+        final MenuItem pin = menu.getMenu().findItem(R.id.item_toggle_pin);
+        pin.setTitle(entry.pinned ? R.string.air_chat_unpin : R.string.air_chat_pin);
+        menu.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == R.id.item_toggle_pin)
+            {
+                ChatPins.toggleSavedFromMenu(anchor);
+                return true;
+            }
+            return false;
+        });
+        menu.show();
+        return true;
     }
 
     @Override

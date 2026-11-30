@@ -553,4 +553,9 @@
     <string name="air_nc_verdict_own_key">This is your own key.</string>
     <string name="air_nc_verdict_key_contact_format">«%1$s» is in your contacts.</string>
     <string name="air_nc_verdict_key_only">This is a key, not an ID: a Khandaq ID has 76 characters. Ask them for their ID, or use Add to contacts on them in a group.</string>
+    <!-- KHANDAQ (wave 1, 30.11.2026): pinned chats (ChatPins). -->
+    <string name="air_chat_pin">Pin</string>
+    <string name="air_chat_unpin">Unpin</string>
+    <string name="air_chat_pin_limit">You can pin up to %1$d chats</string>
+    <string name="air_row_pinned">pinned</string>
 </resources>

@@ -576,4 +576,9 @@
     <string name="air_nc_verdict_own_key">Это ваш собственный ключ.</string>
     <string name="air_nc_verdict_key_contact_format">«%1$s» есть в ваших контактах.</string>
     <string name="air_nc_verdict_key_only">Это ключ, а не ID: в ID Khandaq 76 символов. Попросите у собеседника его ID или нажмите на нём в группе «Добавить в контакты».</string>
+    <!-- KHANDAQ (wave 1, 30.11.2026): pinned chats (ChatPins). -->
+    <string name="air_chat_pin">Закрепить</string>
+    <string name="air_chat_unpin">Открепить</string>
+    <string name="air_chat_pin_limit">Можно закрепить не больше %1$d чатов</string>
+    <string name="air_row_pinned">закреплён</string>
 </resources>

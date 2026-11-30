@@ -14,6 +14,7 @@ import android.net.Uri;
 import androidx.preference.PreferenceManager;
 import androidx.test.core.app.ApplicationProvider;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -22,7 +23,11 @@ import org.khandaq.messenger.R;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.List;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
@@ -49,6 +54,8 @@ public class SoundChannelsTest
     private SharedPreferences prefs;
     private Uri khandaq;
     private Uri phoneDefault;
+    private String setBefore;
+    private boolean vibrateBefore;
 
     /**
      * The app's own strings are not in Robolectric's resources here (the unit tests do not include the Android
@@ -93,6 +100,18 @@ public class SoundChannelsTest
         prefs.edit().clear().commit();
         khandaq = HelperMsgNotification.khandaq_notification_sound_uri(context);
         phoneDefault = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+        setBefore = SoundSet.chosen;
+        SoundSet.chosen = SoundSet.DROPS;
+        // The app's own sound follows the channel that posts: the still one here.
+        vibrateBefore = MainActivity.PREF__notification_vibrate;
+        MainActivity.PREF__notification_vibrate = false;
+    }
+
+    @After
+    public void tearDown()
+    {
+        SoundSet.chosen = setBefore;
+        MainActivity.PREF__notification_vibrate = vibrateBefore;
     }
 
     private void makeChannels()
@@ -295,5 +314,299 @@ public class SoundChannelsTest
         assertEquals("Silent", NotificationRingtoneSettingsActivity.ringtoneSummary(context, prefs));
         prefs.edit().remove(NotificationRingtoneSettingsActivity.PREF_NOTIFICATION_RINGTONE).commit();
         assertEquals(khandaq, HelperMsgNotification.get_message_notification_sound_uri(context));
+    }
+    // ---- version 2, rule 13: a channel per set and variant ----
+
+    private static final EnumSet<SoundPolicy.Variant> VIBRATE = EnumSet.of(SoundPolicy.Variant.VIBRATE);
+    private static final EnumSet<SoundPolicy.Variant> STILL = EnumSet.of(SoundPolicy.Variant.STILL);
+
+    private Uri setSound(final String set)
+    {
+        return Uri.parse("android.resource://" + context.getPackageName() + "/raw/"
+                         + SoundSet.rawName(set, SoundPolicy.Sound.NOTIFICATION));
+    }
+
+    /** The ids of the channels SoundChannels made, by the serial number in them. */
+    private List<String> madeIds()
+    {
+        final List<String> ids = new ArrayList<>();
+        for (final NotificationChannel channel : nm.getNotificationChannels())
+        {
+            if (SoundChannels.parse(channel.getId()) != null)
+            {
+                ids.add(channel.getId());
+            }
+        }
+        ids.sort((a, b) -> Long.compare(SoundChannels.parse(a).serial, SoundChannels.parse(b).serial));
+        return ids;
+    }
+
+    @Test
+    public void until_the_first_change_drops_posts_on_the_channels_of_version_1_and_uses_no_serial()
+    {
+        makeChannels();
+        assertEquals(HelperMsgNotification.CHANNEL_ID_MSG_SOUND_AND_VIBRATE,
+                     SoundChannels.channel(context, nm, SoundChannels.Kind.MESSAGES, "drops",
+                                           SoundPolicy.Variant.VIBRATE));
+        assertEquals(HelperMsgNotification.CHANNEL_ID_MSG_SOUND,
+                     SoundChannels.channel(context, nm, SoundChannels.Kind.MESSAGES, "drops",
+                                           SoundPolicy.Variant.STILL));
+        // Version 1 had one request channel, and it stands for both.
+        assertEquals(HelperMsgNotification.CHANNEL_ID_REQUESTS,
+                     SoundChannels.channel(context, nm, SoundChannels.Kind.REQUESTS, "drops",
+                                           SoundPolicy.Variant.STILL));
+        assertEquals(HelperMsgNotification.CHANNEL_ID_REQUESTS,
+                     SoundChannels.channel(context, nm, SoundChannels.Kind.REQUESTS, "drops",
+                                           SoundPolicy.Variant.VIBRATE));
+        assertFalse(SoundChannels.moved(nm, SoundChannels.Kind.MESSAGES));
+        assertFalse(prefs.contains(SoundChannels.KEY_SERIAL));
+        assertTrue(madeIds().isEmpty());
+        assertEquals(RINGING.length + 2, nm.getNotificationChannels().size());
+    }
+
+    @Test
+    public void the_ids_say_kind_set_variant_and_serial()
+    {
+        assertEquals("khandaq_msg_wood_vibrate_7",
+                     SoundChannels.id(SoundChannels.Kind.MESSAGES, "wood", SoundPolicy.Variant.VIBRATE, 7L));
+        assertEquals("khandaq_requests_paper_still_12",
+                     SoundChannels.id(SoundChannels.Kind.REQUESTS, "paper", SoundPolicy.Variant.STILL, 12L));
+        final SoundChannels.Made made = SoundChannels.parse("khandaq_requests_paper_still_12");
+        assertEquals(SoundChannels.Kind.REQUESTS, made.kind);
+        assertEquals("paper", made.set);
+        assertEquals(SoundPolicy.Variant.STILL, made.variant);
+        assertEquals(12L, made.serial);
+        for (final String other : new String[]{HelperMsgNotification.CHANNEL_ID_MSG_SOUND_AND_VIBRATE,
+                HelperMsgNotification.CHANNEL_ID_REQUESTS, "khandaq_msg_vibrate_v2", "khandaq_msg_silent_v2",
+                KhandaqPush.FCM_WAKE_CHANNEL_ID, "khandaq_msg_wood_loud_3", "khandaq_msg_wood_vibrate_",
+                "khandaq_msg_wood_vibrate_99999999999999999999", null})
+        {
+            assertNull(other, SoundChannels.parse(other));
+        }
+    }
+
+    @Test
+    public void a_set_change_makes_the_new_channels_from_the_old_ones_and_deletes_them()
+    {
+        makeChannels();
+        final NotificationChannel old = nm.getNotificationChannel(HelperMsgNotification.CHANNEL_ID_MSG_SOUND_AND_VIBRATE);
+        old.setImportance(NotificationManager.IMPORTANCE_LOW);
+        old.setLockscreenVisibility(android.app.Notification.VISIBILITY_SECRET);
+        old.setShowBadge(false);
+        old.setVibrationPattern(new long[]{0, 700, 200, 700});
+        final NotificationChannel oldRequests = nm.getNotificationChannel(HelperMsgNotification.CHANNEL_ID_REQUESTS);
+        oldRequests.setImportance(NotificationManager.IMPORTANCE_DEFAULT);
+        oldRequests.setLockscreenVisibility(android.app.Notification.VISIBILITY_PRIVATE);
+
+        SoundChannels.setChanged(context, nm, "wood", VIBRATE);
+
+        assertEquals(Arrays.asList("khandaq_msg_wood_vibrate_1", "khandaq_requests_wood_vibrate_2"), madeIds());
+        final NotificationChannel wood = nm.getNotificationChannel("khandaq_msg_wood_vibrate_1");
+        assertEquals(setSound("wood"), wood.getSound());
+        assertEquals(AudioAttributes.USAGE_NOTIFICATION, wood.getAudioAttributes().getUsage());
+        assertEquals(NotificationManager.IMPORTANCE_LOW, wood.getImportance());
+        assertEquals(android.app.Notification.VISIBILITY_SECRET, wood.getLockscreenVisibility());
+        assertFalse(wood.canShowBadge());
+        assertTrue(wood.shouldVibrate());
+        assertArrayEquals(new long[]{0, 700, 200, 700}, wood.getVibrationPattern());
+        final NotificationChannel requests = nm.getNotificationChannel("khandaq_requests_wood_vibrate_2");
+        assertEquals(setSound("wood"), requests.getSound());
+        assertEquals(NotificationManager.IMPORTANCE_DEFAULT, requests.getImportance());
+        assertEquals(android.app.Notification.VISIBILITY_PRIVATE, requests.getLockscreenVisibility());
+        assertTrue(requests.shouldVibrate());
+
+        // The channels of version 1 went, both variants, and do not come back on the next start.
+        for (final String id : new String[]{HelperMsgNotification.CHANNEL_ID_MSG_SOUND_AND_VIBRATE,
+                HelperMsgNotification.CHANNEL_ID_MSG_SOUND, HelperMsgNotification.CHANNEL_ID_REQUESTS})
+        {
+            assertNull(id, nm.getNotificationChannel(id));
+            assertTrue(id, shadowOf(nm).isChannelDeleted(id));
+        }
+        makeChannels();
+        for (final String id : new String[]{HelperMsgNotification.CHANNEL_ID_MSG_SOUND_AND_VIBRATE,
+                HelperMsgNotification.CHANNEL_ID_MSG_SOUND, HelperMsgNotification.CHANNEL_ID_REQUESTS})
+        {
+            assertNull(id, nm.getNotificationChannel(id));
+        }
+        // The channels without a sound and FCM's stay as they were.
+        assertNull(nm.getNotificationChannel("khandaq_msg_vibrate_v2").getSound());
+        assertNull(nm.getNotificationChannel("khandaq_msg_silent_v2").getSound());
+        assertEquals(khandaq, nm.getNotificationChannel(KhandaqPush.FCM_WAKE_CHANNEL_ID).getSound());
+
+        SoundSet.chosen = "wood";
+        assertEquals("khandaq_msg_wood_vibrate_1", HelperMsgNotification.message_channel_id(context, nm, true, true));
+        assertEquals("khandaq_requests_wood_vibrate_2",
+                     SoundChannels.channel(context, nm, SoundChannels.Kind.REQUESTS, "wood",
+                                           SoundPolicy.Variant.VIBRATE));
+        assertEquals(2, madeIds().size());
+    }
+
+    @Test
+    public void a_set_change_takes_the_vibration_the_person_set_on_the_old_channel()
+    {
+        makeChannels();
+        nm.getNotificationChannel(HelperMsgNotification.CHANNEL_ID_MSG_SOUND_AND_VIBRATE).enableVibration(false);
+
+        SoundChannels.setChanged(context, nm, "clicks", VIBRATE);
+
+        final NotificationChannel clicks = nm.getNotificationChannel(madeIds().get(0));
+        assertEquals("khandaq_msg_clicks_vibrate_1", clicks.getId());
+        assertFalse(clicks.shouldVibrate());
+    }
+
+    @Test
+    public void the_still_variant_is_made_from_the_still_channel()
+    {
+        makeChannels();
+        nm.getNotificationChannel(HelperMsgNotification.CHANNEL_ID_MSG_SOUND).setImportance(
+                NotificationManager.IMPORTANCE_DEFAULT);
+
+        SoundChannels.setChanged(context, nm, "paper", STILL);
+
+        final NotificationChannel paper = nm.getNotificationChannel("khandaq_msg_paper_still_1");
+        assertEquals(NotificationManager.IMPORTANCE_DEFAULT, paper.getImportance());
+        assertFalse(paper.shouldVibrate());
+        assertEquals(setSound("paper"), paper.getSound());
+        // The request channel of version 1 vibrated: the still one is made from it without its vibration.
+        assertFalse(nm.getNotificationChannel("khandaq_requests_paper_still_2").shouldVibrate());
+        assertNull(nm.getNotificationChannel(HelperMsgNotification.CHANNEL_ID_MSG_SOUND_AND_VIBRATE));
+    }
+
+    @Test
+    public void serial_numbers_only_grow_and_no_id_ever_comes_back()
+    {
+        makeChannels();
+        final List<String> seen = new ArrayList<>();
+        for (final String set : new String[]{"wood", "drops", "wood", "bubbles", "drops"})
+        {
+            SoundChannels.setChanged(context, nm, set, VIBRATE);
+            seen.addAll(madeIds());
+        }
+        assertEquals(seen.size(), new HashSet<>(seen).size());
+        assertEquals(10, seen.size());
+        long last = 0L;
+        for (final String id : seen)
+        {
+            final long serial = SoundChannels.parse(id).serial;
+            assertTrue(id, serial > last);
+            last = serial;
+        }
+        assertEquals(10L, prefs.getLong(SoundChannels.KEY_SERIAL, 0L));
+        // Back on Drops: a channel of its own, not the one of version 1 again.
+        assertEquals("khandaq_msg_drops_vibrate_9", madeIds().get(0));
+        assertNull(nm.getNotificationChannel(HelperMsgNotification.CHANNEL_ID_MSG_SOUND_AND_VIBRATE));
+    }
+
+    @Test
+    public void the_next_serial_is_above_the_kept_one_and_above_every_channel_that_exists()
+    {
+        // Preferences cleared, a channel of ours still there.
+        legacy("khandaq_msg_wood_vibrate_7", NotificationManager.IMPORTANCE_HIGH, khandaq);
+        assertEquals(8L, SoundChannels.nextSerial(context, nm));
+        assertEquals(8L, prefs.getLong(SoundChannels.KEY_SERIAL, 0L));
+        // The channel deleted, the kept number still counts.
+        nm.deleteNotificationChannel("khandaq_msg_wood_vibrate_7");
+        assertEquals(9L, SoundChannels.nextSerial(context, nm));
+        prefs.edit().putLong(SoundChannels.KEY_SERIAL, 40L).commit();
+        assertEquals(41L, SoundChannels.nextSerial(context, nm));
+    }
+
+    @Test
+    public void the_other_variant_of_a_set_is_made_when_first_needed_with_the_set_s_sound()
+    {
+        makeChannels();
+        SoundChannels.setChanged(context, nm, "wood", VIBRATE);
+        nm.getNotificationChannel("khandaq_msg_wood_vibrate_1").setImportance(NotificationManager.IMPORTANCE_LOW);
+        SoundSet.chosen = "wood";
+
+        final String still = HelperMsgNotification.message_channel_id(context, nm, true, false);
+
+        assertEquals("khandaq_msg_wood_still_3", still);
+        final NotificationChannel channel = nm.getNotificationChannel(still);
+        assertEquals(setSound("wood"), channel.getSound());
+        assertFalse(channel.shouldVibrate());
+        assertEquals(NotificationManager.IMPORTANCE_LOW, channel.getImportance());
+        // Asked again, the same one.
+        assertEquals(still, HelperMsgNotification.message_channel_id(context, nm, true, false));
+    }
+
+    @Test
+    public void a_sound_set_in_the_phone_settings_is_kept_by_the_set_s_other_variant_and_shown_until_a_set_is_picked()
+    {
+        makeChannels();
+        assertNull(SoundChannels.phoneSound(context, nm, "drops", SoundPolicy.Variant.VIBRATE));
+        nm.getNotificationChannel(HelperMsgNotification.CHANNEL_ID_MSG_SOUND_AND_VIBRATE).setSound(
+                SET_IN_PHONE, HelperMsgNotification.notification_sound_attributes());
+        assertEquals(SET_IN_PHONE, SoundChannels.phoneSound(context, nm, "drops", SoundPolicy.Variant.VIBRATE).sound);
+        assertNull(SoundChannels.phoneSound(context, nm, "drops", SoundPolicy.Variant.STILL));
+
+        SoundChannels.setChanged(context, nm, "wood", VIBRATE);
+        nm.getNotificationChannel("khandaq_msg_wood_vibrate_1").setSound(
+                SET_IN_PHONE, HelperMsgNotification.notification_sound_attributes());
+        // The other variant of the same set keeps it.
+        final String still = SoundChannels.channel(context, nm, SoundChannels.Kind.MESSAGES, "wood",
+                                                   SoundPolicy.Variant.STILL);
+        assertEquals(SET_IN_PHONE, nm.getNotificationChannel(still).getSound());
+        assertEquals(SET_IN_PHONE, SoundChannels.phoneSound(context, nm, "wood", SoundPolicy.Variant.STILL).sound);
+
+        // Picking a set, the same one too, replaces it.
+        SoundChannels.setChanged(context, nm, "wood", VIBRATE);
+        assertNull(SoundChannels.phoneSound(context, nm, "wood", SoundPolicy.Variant.VIBRATE));
+        assertEquals(setSound("wood"), nm.getNotificationChannel(madeIds().get(0)).getSound());
+    }
+
+    @Test
+    public void a_sound_of_the_old_in_app_picker_counts_as_one_of_the_phone_until_a_set_is_picked()
+    {
+        makeChannels();
+        prefs.edit().putString(SoundChannels.KEY_LEGACY_PICK, PICKED.toString()).commit();
+        assertEquals(PICKED, SoundChannels.phoneSound(context, nm, "drops", SoundPolicy.Variant.VIBRATE).sound);
+        assertEquals(PICKED, HelperMsgNotification.app_sound_uri(context));
+
+        SoundChannels.setChanged(context, nm, "bubbles", VIBRATE);
+
+        assertFalse(prefs.contains(SoundChannels.KEY_LEGACY_PICK));
+        assertNull(SoundChannels.phoneSound(context, nm, "bubbles", SoundPolicy.Variant.VIBRATE));
+    }
+
+    @Test
+    public void the_app_plays_the_chosen_set_s_notification_itself()
+    {
+        makeChannels();
+        assertEquals(khandaq, HelperMsgNotification.app_sound_uri(context));
+        SoundSet.chosen = "wood";
+        SoundChannels.setChanged(context, nm, "wood", VIBRATE);
+        assertEquals(setSound("wood"), HelperMsgNotification.app_sound_uri(context));
+        assertTrue(SoundChannels.isKhandaqSound(context, setSound("wood")));
+        assertFalse(SoundChannels.isKhandaqSound(context, SET_IN_PHONE));
+        assertFalse(SoundChannels.isKhandaqSound(context, null));
+    }
+
+    @Test
+    public void an_id_it_does_not_know_posts_on_drops()
+    {
+        makeChannels();
+        assertEquals(HelperMsgNotification.CHANNEL_ID_MSG_SOUND_AND_VIBRATE,
+                     SoundChannels.channel(context, nm, SoundChannels.Kind.MESSAGES, "glass",
+                                           SoundPolicy.Variant.VIBRATE));
+        SoundChannels.setChanged(context, nm, "glass", VIBRATE);
+        assertEquals(Arrays.asList("khandaq_msg_drops_vibrate_1", "khandaq_requests_drops_vibrate_2"), madeIds());
+    }
+
+    @Test
+    public void back_on_drops_the_other_variant_is_made_new_and_never_the_channel_of_version_1_again()
+    {
+        makeChannels();
+        SoundChannels.setChanged(context, nm, "wood", VIBRATE);
+        SoundChannels.setChanged(context, nm, "drops", VIBRATE);
+        assertNull(nm.getNotificationChannel(HelperMsgNotification.CHANNEL_ID_MSG_SOUND));
+
+        final String still = SoundChannels.channel(context, nm, SoundChannels.Kind.MESSAGES, "drops",
+                                                   SoundPolicy.Variant.STILL);
+
+        // A deleted id made again would come back with the settings it had (rule 13).
+        assertEquals("khandaq_msg_drops_still_5", still);
+        assertNull(nm.getNotificationChannel(HelperMsgNotification.CHANNEL_ID_MSG_SOUND));
+        assertEquals(setSound("drops"), nm.getNotificationChannel(still).getSound());
     }
 }

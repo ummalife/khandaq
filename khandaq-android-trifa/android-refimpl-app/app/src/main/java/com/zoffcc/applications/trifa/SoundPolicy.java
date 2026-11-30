@@ -4,6 +4,10 @@ package com.zoffcc.applications.trifa;
  * KHANDAQ (sounds, 29.11): which sound, if any, plays now (docs/SOUNDS.md, the contract of every client). Plain Java:
  * the facts go in, one sound or none comes out, and the unit tests cover every rule. KhandaqSounds gathers the facts
  * on the phone and plays what comes out; CallTones keeps the state of a call.
+ *
+ * <p>KHANDAQ (sounds v2, 30.11): {@link #decision} gives the whole decision of version 2 (the "Tests" of the
+ * contract): the sound, its file in the chosen set, whether the notification vibrates and the channel variant that
+ * posts it. {@link #decide} is its sound.
  */
 final class SoundPolicy
 {
@@ -42,6 +46,29 @@ final class SoundPolicy
     }
 
     /**
+     * KHANDAQ (sounds v2, 30.11): a channel's sound and vibration are fixed when it is made, so each set has two
+     * variants of its channel (docs/SOUNDS.md, rule 13): one that vibrates and one that stays still.
+     */
+    enum Variant
+    {
+        VIBRATE("vibrate"),
+        STILL("still");
+
+        /** The word the channel ids carry. */
+        final String id;
+
+        Variant(final String id)
+        {
+            this.id = id;
+        }
+
+        static Variant of(final boolean vibrates)
+        {
+            return vibrates ? VIBRATE : STILL;
+        }
+    }
+
+    /**
      * What decides. A new one is a message from someone else, as new, in a chat that is not on screen, with the
      * app in the background, no call, the ringer normal, Do Not Disturb off and "Sounds in chat" on.
      */
@@ -74,6 +101,10 @@ final class SoundPolicy
         boolean outgoingCall;
         /** The call connected (for CALL_CONNECTED: before this event). */
         boolean callConnected;
+        /** KHANDAQ (sounds v2, 30.11): the set chosen on this device (rule 9), by its id. */
+        String soundSet = SoundSet.DEFAULT;
+        /** KHANDAQ (sounds v2, 30.11): the vibration setting asks the notification to vibrate. */
+        boolean vibrate = true;
 
         Facts own(final boolean value)
         {
@@ -158,10 +189,49 @@ final class SoundPolicy
             callConnected = value;
             return this;
         }
+
+        Facts soundSet(final String value)
+        {
+            soundSet = value;
+            return this;
+        }
+
+        Facts vibrate(final boolean value)
+        {
+            vibrate = value;
+            return this;
+        }
+    }
+
+    /** KHANDAQ (sounds v2, 30.11): the whole decision for an event. */
+    static final class Decision
+    {
+        final Sound sound;
+        /** The name of the sound's file in res/raw, null for none. */
+        final String file;
+        /** Whether the notification vibrates. */
+        final boolean vibrates;
+        /** The variant of the channel that posts the notification. */
+        final Variant variant;
+
+        Decision(final Sound sound, final String file, final boolean vibrates)
+        {
+            this.sound = sound;
+            this.file = file;
+            this.vibrates = vibrates;
+            this.variant = Variant.of(vibrates);
+        }
     }
 
     private SoundPolicy()
     {
+    }
+
+    /** KHANDAQ (sounds v2, 30.11): the sound, the file of the chosen set that plays it, and the vibration. */
+    static Decision decision(final Event event, final Facts f)
+    {
+        final Sound sound = decide(event, f);
+        return new Decision(sound, file(sound, f.soundSet), f.vibrate);
     }
 
     static Sound decide(final Event event, final Facts f)
@@ -216,6 +286,29 @@ final class SoundPolicy
         // The app plays it itself, with the in-app band or alone: for a message just arrived, the ringer normal and
         // Do Not Disturb off. The backlog of coming back stays quiet, as the band does (AirBandRule).
         return (!f.backlog && !f.ringerQuiet) ? Sound.NOTIFICATION : Sound.NONE;
+    }
+
+    /**
+     * KHANDAQ (sounds v2, 30.11): the file in res/raw a sound plays, null for none. The set gives the chat sounds
+     * (rule 9), an id it does not know counting as Drops; the call tones are the same in every set.
+     */
+    static String file(final Sound sound, final String set)
+    {
+        switch (sound)
+        {
+            case MESSAGE_IN:
+            case MESSAGE_OUT:
+            case NOTIFICATION:
+                return SoundSet.rawName(set, sound);
+            case CALL_OUTGOING:
+                return "khandaq_call_outgoing";
+            case CALL_CONNECTED:
+                return "khandaq_call_connected";
+            case CALL_ENDED:
+                return "khandaq_call_ended";
+            default:
+                return null;
+        }
     }
 
     /** Rule 4: a chat sound played less than BURST_MS before {@code nowMs}. */

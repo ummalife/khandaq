@@ -492,6 +492,16 @@
     <!-- KHANDAQ (sounds, 29.11): docs/SOUNDS.md, rule 8. -->
     <string name="air_settings_chat_sounds">Sounds in chat</string>
     <string name="air_settings_chat_sounds_note">A sound when you send or receive a message in an open chat</string>
+    <!-- KHANDAQ (sounds v2, 30.11): sound sets, docs/SOUNDS.md rules 9 and 16. -->
+    <string name="air_settings_sounds">Sounds</string>
+    <string name="air_sound_set">Sound set</string>
+    <string name="air_sound_set_note">Tap a set to hear its notification</string>
+    <string name="air_sound_set_phone">Set in phone settings: %1$s</string>
+    <string name="air_sound_set_drops">Drops</string>
+    <string name="air_sound_set_clicks">Clicks</string>
+    <string name="air_sound_set_wood">Wood</string>
+    <string name="air_sound_set_paper">Paper</string>
+    <string name="air_sound_set_bubbles">Bubbles</string>
     <!-- KHANDAQ (26.11.2026): a member of a group to contacts, private messages in the feed. -->
     <string name="air_group_private_note_to_format">Privately to %1$s: other members don\'t see this</string>
     <string name="air_group_private_note_to_you">Privately to you: other members don\'t see this</string>

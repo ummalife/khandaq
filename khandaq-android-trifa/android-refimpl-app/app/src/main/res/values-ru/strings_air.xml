@@ -515,6 +515,16 @@
     <!-- KHANDAQ (sounds, 29.11): docs/SOUNDS.md, rule 8. -->
     <string name="air_settings_chat_sounds">Звуки в чате</string>
     <string name="air_settings_chat_sounds_note">Звук при отправке и получении сообщения в открытом чате</string>
+    <!-- KHANDAQ (sounds v2, 30.11): sound sets, docs/SOUNDS.md rules 9 and 16. -->
+    <string name="air_settings_sounds">Звуки</string>
+    <string name="air_sound_set">Набор звуков</string>
+    <string name="air_sound_set_note">Нажмите на набор, чтобы услышать его уведомление</string>
+    <string name="air_sound_set_phone">Из настроек телефона: %1$s</string>
+    <string name="air_sound_set_drops">Капли</string>
+    <string name="air_sound_set_clicks">Щелчки</string>
+    <string name="air_sound_set_wood">Дерево</string>
+    <string name="air_sound_set_paper">Бумага</string>
+    <string name="air_sound_set_bubbles">Пузырьки</string>
     <!-- KHANDAQ (26.11.2026): a member of a group to contacts, private messages in the feed. -->
     <string name="air_group_private_note_to_format">Только вы и %1$s: другие участники этого не видят</string>
     <string name="air_group_private_note_to_you">Лично вам: другие участники этого не видят</string>

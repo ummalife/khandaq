@@ -200,13 +200,12 @@ public class HelperMsgNotification
         {
             ensure_notification_channels(context, nm);
         }
-        if (sound && vibrate)
-        {
-            return MainActivity.channelId_newmessage_sound_and_vibrate;
-        }
         if (sound)
         {
-            return MainActivity.channelId_newmessage_sound;
+            // KHANDAQ (sounds v2, 30.11): the channel of the set chosen on this device in its variant (docs/SOUNDS.md,
+            // rule 13); the channels of version 1 while Drops was never changed.
+            return SoundChannels.channel(context, nm, SoundChannels.Kind.MESSAGES, SoundSet.chosen,
+                                         SoundPolicy.Variant.of(vibrate));
         }
         if (vibrate)
         {
@@ -410,31 +409,12 @@ public class HelperMsgNotification
             return;
         }
 
-        final Uri sound_uri = get_message_notification_sound_uri(context);
-        final AudioAttributes sound_attrs = notification_sound_attributes();
-
-        // KHANDAQ (sounds, 29.11): the two that ring under new ids, with the Khandaq sound unless one was picked.
-        MainActivity.channelId_newmessage_sound_and_vibrate = CHANNEL_ID_MSG_SOUND_AND_VIBRATE;
-        final NotificationChannel sound_and_vibrate = new NotificationChannel(
-                MainActivity.channelId_newmessage_sound_and_vibrate,
-                context.getString(R.string.notification_channel_message_sound_vibrate),
-                NotificationManager.IMPORTANCE_HIGH);
-        sound_and_vibrate.setDescription(context.getString(R.string.notification_channel_message_sound_vibrate));
-        sound_and_vibrate.setSound(sound_uri, sound_attrs);
-        sound_and_vibrate.enableVibration(true);
-        create_replacing_channel(context, nm, sound_and_vibrate, LEGACY_CHANNEL_ID_MSG_SOUND_AND_VIBRATE);
-        MainActivity.notification_channel_newmessage_sound_and_vibrate = sound_and_vibrate;
-
-        MainActivity.channelId_newmessage_sound = CHANNEL_ID_MSG_SOUND;
-        final NotificationChannel sound_only = new NotificationChannel(
-                MainActivity.channelId_newmessage_sound,
-                context.getString(R.string.notification_channel_message_sound),
-                NotificationManager.IMPORTANCE_HIGH);
-        sound_only.setDescription(context.getString(R.string.notification_channel_message_sound));
-        sound_only.setSound(sound_uri, sound_attrs);
-        sound_only.enableVibration(false);
-        create_replacing_channel(context, nm, sound_only, LEGACY_CHANNEL_ID_MSG_SOUND);
-        MainActivity.notification_channel_newmessage_sound = sound_only;
+        // KHANDAQ (sounds v2, 30.11): the two that ring are those of version 1 until the first change of the set or the
+        // vibration; from then on SoundChannels makes and keeps them, and these ids never come back.
+        if (!SoundChannels.moved(nm, SoundChannels.Kind.MESSAGES))
+        {
+            ensure_first_ringing_channels(context, nm);
+        }
 
         MainActivity.channelId_newmessage_vibrate = "khandaq_msg_vibrate_v2";
         final NotificationChannel vibrate_only = new NotificationChannel(
@@ -461,6 +441,36 @@ public class HelperMsgNotification
         ensure_request_channel(context, nm);
     }
 
+    /** KHANDAQ (sounds, 29.11): the two message channels of version 1 that ring, with the Khandaq sound. */
+    private static void ensure_first_ringing_channels(final Context context, final NotificationManager nm)
+    {
+        final Uri sound_uri = get_message_notification_sound_uri(context);
+        final AudioAttributes sound_attrs = notification_sound_attributes();
+
+        // KHANDAQ (sounds, 29.11): the two that ring under new ids, with the Khandaq sound unless one was picked.
+        MainActivity.channelId_newmessage_sound_and_vibrate = CHANNEL_ID_MSG_SOUND_AND_VIBRATE;
+        final NotificationChannel sound_and_vibrate = new NotificationChannel(
+                MainActivity.channelId_newmessage_sound_and_vibrate,
+                context.getString(R.string.notification_channel_message_sound_vibrate),
+                NotificationManager.IMPORTANCE_HIGH);
+        sound_and_vibrate.setDescription(context.getString(R.string.notification_channel_message_sound_vibrate));
+        sound_and_vibrate.setSound(sound_uri, sound_attrs);
+        sound_and_vibrate.enableVibration(true);
+        create_replacing_channel(context, nm, sound_and_vibrate, LEGACY_CHANNEL_ID_MSG_SOUND_AND_VIBRATE);
+        MainActivity.notification_channel_newmessage_sound_and_vibrate = sound_and_vibrate;
+
+        MainActivity.channelId_newmessage_sound = CHANNEL_ID_MSG_SOUND;
+        final NotificationChannel sound_only = new NotificationChannel(
+                MainActivity.channelId_newmessage_sound,
+                context.getString(R.string.notification_channel_message_sound),
+                NotificationManager.IMPORTANCE_HIGH);
+        sound_only.setDescription(context.getString(R.string.notification_channel_message_sound));
+        sound_only.setSound(sound_uri, sound_attrs);
+        sound_only.enableVibration(false);
+        create_replacing_channel(context, nm, sound_only, LEGACY_CHANNEL_ID_MSG_SOUND);
+        MainActivity.notification_channel_newmessage_sound = sound_only;
+    }
+
     /**
      * KHANDAQ (redesign, E22): the channel of requests and invitations, a kind of their own. Since they
      * became cards in Requests (E12) nothing told of them and no channel was theirs, so this ID is new;
@@ -468,7 +478,8 @@ public class HelperMsgNotification
      */
     static void ensure_request_channel(final Context context, final NotificationManager nm)
     {
-        if ((context == null) || (nm == null))
+        // KHANDAQ (sounds v2, 30.11): only until the first change; then SoundChannels keeps the set's channel.
+        if ((context == null) || (nm == null) || SoundChannels.moved(nm, SoundChannels.Kind.REQUESTS))
         {
             return;
         }
@@ -712,7 +723,8 @@ public class HelperMsgNotification
     /**
      * The notification sound, played by the app: with the in-app band, or for a message the app tells without a
      * notification. KHANDAQ (sounds, 29.11): KhandaqSounds.messageArrived decides first (docs/SOUNDS.md), the burst
-     * limit included, which replaced the 1.2 s debounce that was here.
+     * limit included, which replaced the 1.2 s debounce that was here. KHANDAQ (sounds v2, 30.11): it plays the file
+     * of the decision, the set's notification (app_sound_uri), not a fixed khandaq_notification.
      */
     static void play_message_sound_only()
     {
@@ -728,7 +740,7 @@ public class HelperMsgNotification
             {
                 try
                 {
-                    final Uri sound_uri = get_message_notification_sound_uri(context_s);
+                    final Uri sound_uri = app_sound_uri(context_s);
                     if (sound_uri == null)
                     {
                         return;
@@ -769,6 +781,34 @@ public class HelperMsgNotification
         {
             main_handler_s.post(soundRunnable);
         }
+    }
+
+    /**
+     * KHANDAQ (sounds v2, 30.11): the notification sound the app plays itself (docs/SOUNDS.md, rule 13): the sound the
+     * person set in the phone's settings for the message channel that posts now, so that both ring alike, or else the
+     * file of the set chosen on this device. Null for none.
+     */
+    @Nullable
+    static Uri app_sound_uri(final Context context)
+    {
+        try
+        {
+            final NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null)
+            {
+                final SoundChannels.PhoneSound phone = SoundChannels.phoneSound(
+                        context, nm, SoundSet.chosen, SoundPolicy.Variant.of(PREF__notification_vibrate));
+                if (phone != null)
+                {
+                    return phone.sound;
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "app_sound_uri:EE:" + e.getMessage());
+        }
+        return SoundChannels.setSoundUri(context, SoundSet.chosen);
     }
 
     static void show_msg_notification(final String nf_title, final String nf_text, final String nf_key)
@@ -1320,6 +1360,9 @@ public class HelperMsgNotification
             return;
         }
         ensure_request_channel(c, nm);
+        // KHANDAQ (sounds v2, 30.11): requests ring with the set chosen on this device, as messages do (rule 13).
+        final String channel_id = SoundChannels.channel(c, nm, SoundChannels.Kind.REQUESTS, SoundSet.chosen,
+                                                        SoundPolicy.Variant.of(PREF__notification_vibrate));
         final Intent open = new Intent(c, StartMainActivityWrapper.class);
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         // An action of its own per card, so that no two cards share one PendingIntent.
@@ -1328,7 +1371,7 @@ public class HelperMsgNotification
         final PendingIntent tap = PendingIntent.getActivity(c, card.hashCode(), open,
                                                             PendingIntent.FLAG_UPDATE_CURRENT |
                                                             PendingIntent.FLAG_IMMUTABLE);
-        final NotificationCompat.Builder b = new NotificationCompat.Builder(c, CHANNEL_ID_REQUESTS);
+        final NotificationCompat.Builder b = new NotificationCompat.Builder(c, channel_id);
         b.setSmallIcon(R.drawable.ic_stat_khandaq);
         b.setContentTitle(content.title);
         if (!content.body.isEmpty())

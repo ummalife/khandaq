@@ -93,6 +93,8 @@ public class MainApplication extends Application
             VoicePlaybackSpeed.load(sp);
             // KHANDAQ (sounds, 29.11): "Sounds in chat", for every process, as the privacy switches.
             ChatSoundPreference.load(sp);
+            // KHANDAQ (sounds v2, 30.11): the sound set, for every process, the push handler's included.
+            SoundSet.load(sp);
             updateTheme(sp);
             sp.registerOnSharedPreferenceChangeListener(sp_change_listener);
         }
@@ -622,6 +624,10 @@ public class MainApplication extends Application
         if (ChatSoundPreference.concerns(key))
         {
             ChatSoundPreference.load(sharedPreferences);
+        }
+        if (SoundSet.concerns(key))
+        {
+            SoundSet.load(sharedPreferences);
         }
     };
 

@@ -71,6 +71,9 @@ public class SettingsTabFragment extends Fragment
     /** E21: the plate of the notification rows; a system page that does not open is said under it. */
     @Nullable
     private View notificationsPlate;
+    /** KHANDAQ (sounds v2, 30.11): Sound set, whose value follows a choice made on its screen. */
+    @Nullable
+    private AirSettingRow soundSetRow;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState)
@@ -144,7 +147,7 @@ public class SettingsTabFragment extends Fragment
         preview.withSwitch(prefs.getBoolean("notification_show_content", true),
                            (button, checked) -> prefs.edit().putBoolean("notification_show_content", checked).apply());
         // KHANDAQ (sounds, 29.11): message_in and message_out in the chat on screen (docs/SOUNDS.md, rule 7), on by
-        // default; the notification sound stays in the phone's settings of the message channels.
+        // default. KHANDAQ (sounds v2, 30.11): it stands in Sounds, under Sound set (rule 9), with its stored key.
         final AirSettingRow chatSounds = new AirSettingRow(context, getString(R.string.air_settings_chat_sounds), false);
         chatSounds.detail(getString(R.string.air_settings_chat_sounds_note));
         chatSounds.withSwitch(ChatSoundPreference.on, (button, checked) -> ChatSoundPreference.set(prefs, checked));
@@ -158,8 +161,15 @@ public class SettingsTabFragment extends Fragment
                                        this::openBackgroundNotificationSettings);
             background.detail(getString(R.string.air_settings_background_notification_note));
         }
-        notificationsPlate = AirScreenKit.plateOf(context, preview, chatSounds, background);
+        notificationsPlate = AirScreenKit.plateOf(context, preview, background);
         AirScreenKit.addSection(column, getString(R.string.air_settings_notifications), null, notificationsPlate);
+
+        // KHANDAQ (sounds v2, 30.11): Sounds (docs/SOUNDS.md, rule 9): the set this device plays, then Sounds in chat.
+        soundSetRow = navigationRow(context, R.string.air_sound_set,
+                                    () -> startActivity(new Intent(context, AirSoundSetActivity.class)));
+        soundSetRow.setValue(AirSoundSetActivity.summary(context));
+        AirScreenKit.addSection(column, getString(R.string.air_settings_sounds), null,
+                                AirScreenKit.plateOf(context, soundSetRow, chatSounds));
 
         // Privacy: what this phone tells others (PrivacyPreference), then the keys blocked on this device
         // (design/DESIGN.md, "Block, on every client"), whose note closes the section under their plate.
@@ -218,6 +228,11 @@ public class SettingsTabFragment extends Fragment
     {
         super.onResume();
         followConnection(!isHidden());
+        final Context context = getContext();
+        if ((soundSetRow != null) && (context != null))
+        {
+            soundSetRow.setValue(AirSoundSetActivity.summary(context));
+        }
     }
 
     @Override

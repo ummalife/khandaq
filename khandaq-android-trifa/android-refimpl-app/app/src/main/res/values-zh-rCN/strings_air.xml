@@ -476,6 +476,16 @@
     <!-- KHANDAQ (sounds, 29.11): docs/SOUNDS.md, rule 8. -->
     <string name="air_settings_chat_sounds">聊天提示音</string>
     <string name="air_settings_chat_sounds_note">在打开的聊天中发送或接收消息时播放提示音</string>
+    <!-- KHANDAQ (sounds v2, 30.11): sound sets, docs/SOUNDS.md rules 9 and 16. -->
+    <string name="air_settings_sounds">声音</string>
+    <string name="air_sound_set">提示音方案</string>
+    <string name="air_sound_set_note">点按方案即可试听通知音</string>
+    <string name="air_sound_set_phone">手机设置中的提示音：%1$s</string>
+    <string name="air_sound_set_drops">水滴</string>
+    <string name="air_sound_set_clicks">咔嗒</string>
+    <string name="air_sound_set_wood">木头</string>
+    <string name="air_sound_set_paper">纸张</string>
+    <string name="air_sound_set_bubbles">气泡</string>
     <!-- KHANDAQ (26.11.2026): a member of a group to contacts, private messages in the feed. -->
     <string name="air_group_private_note_to_format">私信给 %1$s：其他成员看不到</string>
     <string name="air_group_private_note_to_you">私信给你：其他成员看不到</string>

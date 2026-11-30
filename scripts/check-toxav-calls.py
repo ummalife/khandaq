@@ -8,6 +8,9 @@ loss applied to the A/V packets), the shared toxav of the desktop and Android cl
   that showed the gap; 86 % of speech was heard at 5 % loss and 68-70 % at 15 %. It now decodes the in-band FEC copy
   of the last missing frame that the next packet carries, conceals those before it, and plays the packet. The queue
   lock of the audio length guard is taken again before its `continue` (scripts/check-audio-length-gate.py).
+- C2, VP8 rate control: encode_frame_vpx gave the encoder milliseconds for its 1/10000 s timebase and 41 ms for
+  every frame, so it kept the quantizer at its maximum and sent 744 kbit/s whatever it was set to. The time now
+  goes in timebase units with the mean frame duration; the desktop encodes at cpu-used 8, Android keeps 16.
 
 Both clients build this toxav:
 - desktop: khandaq-desktop/buildscripts/toxcore/toxav and the amalgamation that includes toxav;
@@ -103,6 +106,32 @@ CHANGES = (
             Mutant("the Android script counts one missing frame for any gap",
                    f"{ANDROID_PATCHES}/apply_khandaq_toxav_audio_conceal.py",
                    "ac->lp_missing_frames = (int32_t)(diff - 1);", "ac->lp_missing_frames = 1;", "desktop:"),
+        ),
+    ),
+    Change(
+        name="C2, VP8 rate control",
+        stamp="av-vp8-rate",
+        script="apply_khandaq_toxav_vp8_rate.py",
+        after="python3 /root/work/patches/apply_khandaq_toxav_audio_conceal.py toxav || exit 1",
+        essentials=(
+            ("the encoder is given the record time in its timebase (0.1 ms)",
+             "    int64_t pts = (int64_t)(*video_frame_record_timestamp) * 10;\n"),
+            ("and the mean time between frames as the frame duration",
+             "    vpx_codec_err_t vrc = vpx_codec_encode(vc->encoder, &img, pts, vc->vpx_frame_duration,\n"),
+            ("the pts of an encoded frame goes back into milliseconds",
+             "            *video_frame_record_timestamp = (uint64_t)pkt->data.frame.pts / 10;\n"),
+            ("the desktop encodes at cpu-used 8",
+             "#else\n#define VP8E_SET_CPUUSED_VALUE (8)\n#endif\n"),
+        ),
+        mutants=(
+            Mutant("the desktop gives the encoder milliseconds again", f"{DESKTOP_DIR}/codecs/vpx/codec.c",
+                   "(*video_frame_record_timestamp) * 10;\n", "(*video_frame_record_timestamp);\n", "desktop:"),
+            Mutant("the amalgamation sends the pts in the encoder's timebase", AMALGAMATION,
+                   "(uint64_t)pkt->data.frame.pts / 10;\n", "(uint64_t)pkt->data.frame.pts;\n",
+                   "desktop amalgamation:"),
+            Mutant("the Android script keeps the desktop at cpu-used 16",
+                   f"{ANDROID_PATCHES}/apply_khandaq_toxav_vp8_rate.py",
+                   '"#define VP8E_SET_CPUUSED_VALUE (8)\\n"', '"#define VP8E_SET_CPUUSED_VALUE (16)\\n"', "desktop:"),
         ),
     ),
 )

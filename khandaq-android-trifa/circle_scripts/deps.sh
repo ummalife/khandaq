@@ -545,6 +545,10 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_audio_length.py 
 # carries, and that packet is played instead of dropped. The desktop copy of toxcore carries the same text
 # (scripts/check-toxav-calls.py). Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_toxav_audio_conceal.py toxav || exit 1 ; cd "$_s_"
+# KHANDAQ (C2, VP8 rate control): the VP8 encoder is given its time in its own units (0.1 ms), so its rate
+# control meets the bitrate; Android keeps cpu-used 16. The desktop copy of toxcore carries the same text
+# (scripts/check-toxav-calls.py). Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_toxav_vp8_rate.py toxav || exit 1 ; cd "$_s_"
 # KHANDAQ (join by ID): a friend's invite can finish a join by group ID — Messenger.c stops dropping it,
 # and gc_accept_invite() replaces the chat no peer has answered. The iOS copy of toxcore carries the
 # same change. Fail-fast, like the patches above.
@@ -1194,6 +1198,10 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_audio_length.py 
 # carries, and that packet is played instead of dropped. The desktop copy of toxcore carries the same text
 # (scripts/check-toxav-calls.py). Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_toxav_audio_conceal.py toxav || exit 1 ; cd "$_s_"
+# KHANDAQ (C2, VP8 rate control): the VP8 encoder is given its time in its own units (0.1 ms), so its rate
+# control meets the bitrate; Android keeps cpu-used 16. The desktop copy of toxcore carries the same text
+# (scripts/check-toxav-calls.py). Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_toxav_vp8_rate.py toxav || exit 1 ; cd "$_s_"
 # KHANDAQ (join by ID): a friend's invite can finish a join by group ID — Messenger.c stops dropping it,
 # and gc_accept_invite() replaces the chat no peer has answered. The iOS copy of toxcore carries the
 # same change. Fail-fast, like the patches above.
@@ -1844,6 +1852,10 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_audio_length.py 
 # carries, and that packet is played instead of dropped. The desktop copy of toxcore carries the same text
 # (scripts/check-toxav-calls.py). Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_toxav_audio_conceal.py toxav || exit 1 ; cd "$_s_"
+# KHANDAQ (C2, VP8 rate control): the VP8 encoder is given its time in its own units (0.1 ms), so its rate
+# control meets the bitrate; Android keeps cpu-used 16. The desktop copy of toxcore carries the same text
+# (scripts/check-toxav-calls.py). Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_toxav_vp8_rate.py toxav || exit 1 ; cd "$_s_"
 # KHANDAQ (join by ID): a friend's invite can finish a join by group ID — Messenger.c stops dropping it,
 # and gc_accept_invite() replaces the chat no peer has answered. The iOS copy of toxcore carries the
 # same change. Fail-fast, like the patches above.
@@ -2340,6 +2352,10 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_audio_length.py 
 # carries, and that packet is played instead of dropped. The desktop copy of toxcore carries the same text
 # (scripts/check-toxav-calls.py). Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_toxav_audio_conceal.py toxav || exit 1 ; cd "$_s_"
+# KHANDAQ (C2, VP8 rate control): the VP8 encoder is given its time in its own units (0.1 ms), so its rate
+# control meets the bitrate; Android keeps cpu-used 16. The desktop copy of toxcore carries the same text
+# (scripts/check-toxav-calls.py). Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_toxav_vp8_rate.py toxav || exit 1 ; cd "$_s_"
 # KHANDAQ (join by ID): a friend's invite can finish a join by group ID — Messenger.c stops dropping it,
 # and gc_accept_invite() replaces the chat no peer has answered. The iOS copy of toxcore carries the
 # same change. Fail-fast, like the patches above.

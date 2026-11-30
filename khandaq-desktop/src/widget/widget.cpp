@@ -3366,7 +3366,7 @@ void Widget::onGroupSyncedMessageReceived(int groupnumber, const ToxPk& author,
 }
 
 void Widget::onGroupSyncedTextProved(int groupnumber, const ToxPk& author, const QString& message,
-                                     uint32_t messageId)
+                                     uint32_t messageId, bool live)
 {
     const GroupId groupId = groupList->id2Key(static_cast<uint32_t>(groupnumber));
     const auto chatLog = groupChatLogs.find(groupId);
@@ -3377,6 +3377,14 @@ void Widget::onGroupSyncedTextProved(int groupnumber, const ToxPk& author, const
     const int named = std::static_pointer_cast<ChatHistory>(chatLog.value())
                           ->confirmRelayedAuthor(author, Air::groupWireId(messageId), message);
     qDebug() << "A copy from its author named" << named << "entries of a relayed text";
+    // KHANDAQ (K-01, 30.11.2026, inbox #72): a live copy gets the receipt the relayed one did not,
+    // as a live text does: not one its author deleted (onGroupMessageReceived).
+    const auto dispatcher = groupMessageDispatchers.value(groupId);
+    if (dispatcher
+        && !deletedInGroup(groupId, author, Air::MessageEffect::Anchor::Text,
+                           Air::groupWireId(messageId))) {
+        dispatcher->onSyncedTextProved(author, messageId, live);
+    }
 }
 
 void Widget::onGroupSyncedOwnTextReceived(int groupnumber, const ToxPk& author,

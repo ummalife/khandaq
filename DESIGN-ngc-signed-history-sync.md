@@ -298,8 +298,12 @@ into `Core::groupSyncedTextProved`; after a restart the history's dedup does it
 (`ChatHistory::onMessageSynced`, `authorProved`). The state survives a restart with no schema change:
 an unproved row keeps `"K01U"` and its 4-byte group message id in `text_messages.msgv3_id`, which is NULL
 for every other group text and holds only 32-byte ids of texts between two people; the proof sets it
-back to NULL (`History::confirmGroupTextAuthor`). The delivery receipt still goes for such a row, as
-before; a notification never does. Relayed files (`0x03`) are unchanged. Not done: a relayed row stands
+back to NULL (`History::confirmGroupTextAuthor`). Since 30 Nov 2026 no delivery receipt
+goes for such a row, as on the phones (`GroupMessageDispatcher::onSyncedMessageReceived`),
+and a notification never does. The author's live copy that proves it gets the receipt of
+any live text, as iOS confirms every live text; their relayed copy gets none, as neither
+phone confirms a copy of a row it keeps (`GroupMessageDispatcher::onSyncedTextProved`).
+Relayed files (`0x03`) are unchanged. Not done: a relayed row stands
 where it arrived, not at its time, because the transcript is indexed in arrival order (`ChatLogIdx`)
 and the history pages by row id; placing it, and giving it the time of the author's copy, is a change
 of its own.

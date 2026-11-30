@@ -535,19 +535,23 @@ void TestChatHistory::aRelayedTextTheHistoryKeepsIsNotToldAgain()
  * confirmed", one its author relayed under the author; so after a restart too, by the mark the
  * history keeps, which also keeps the id the group gave it when the entry store let it go. A copy
  * the author relays after the restart proves the entry: it takes the name, for good, and nothing
- * shows or is told. Matched by author, id and words.
+ * shows or is told. Matched by author, id and words. KHANDAQ (K-01, 30.11.2026): only the copies
+ * the author relayed are confirmed to her, the one that proves the entry after the restart once.
  */
 void TestChatHistory::aRelayedTextNamesNobodyUntilItsAuthorsCopyAfterARestartToo()
 {
+    const int receipts = groupSender.receipts;
     const QDateTime written = QDateTime::currentDateTime().addSecs(-10 * 60);
     dispatcher->onSyncedMessageReceived(maryam, QStringLiteral("Salam"), 0x0A0B0C0D, written);
     const ChatLogIdx salam{chatHistory->getNextIdx().get() - 1};
     QVERIFY(chatHistory->at(salam).isAuthorUnconfirmed());
+    QCOMPARE(groupSender.receipts, receipts);
     dispatcher->onSyncedMessageReceived(maryam, QStringLiteral("Her own"), 0x0A0B0C0E,
                                         written.addSecs(1), true);
     const ChatLogIdx own{chatHistory->getNextIdx().get() - 1};
     QVERIFY(!chatHistory->at(own).isAuthorUnconfirmed());
     QCOMPARE(told.size(), size_t{2});
+    QCOMPARE(groupSender.receipts, receipts + 1);
 
     history->sync();
     entryStore.forgetWireIds();
@@ -575,13 +579,17 @@ void TestChatHistory::aRelayedTextNamesNobodyUntilItsAuthorsCopyAfterARestartToo
     told.clear();
     const size_t withOtherWords = chatHistory->getNextIdx().get();
     QCOMPARE(withOtherWords, count + 1);
+    // The words she relayed are a text of hers, confirmed; another member's copy is not.
+    QCOMPARE(groupSender.receipts, receipts + 2);
 
-    // Her own copy, relayed by her after the restart: the entry takes her name, nothing else.
+    // Her own copy, relayed by her after the restart: the entry takes her name, nothing else; the
+    // dispatcher confirms it, once, and the history's proof sends nothing more.
     dispatcher->onSyncedMessageReceived(maryam, QStringLiteral("Salam"), 0x0A0B0C0D, written,
                                         true);
     QVERIFY(!chatHistory->at(salam).isAuthorUnconfirmed());
     QVERIFY(told.empty());
     QCOMPARE(chatHistory->getNextIdx().get(), withOtherWords);
+    QCOMPARE(groupSender.receipts, receipts + 3);
 
     // And keeps it.
     open();

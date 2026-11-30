@@ -587,9 +587,11 @@ signals:
      * KHANDAQ (K-01, 29.11.2026, inbox #72): the author's own copy of a text told before with its
      * author unproved came, live or relayed by them: the entry of author with that id and these
      * words takes the author's name. Nothing new is shown, and nothing alerts.
+     * KHANDAQ (K-01, 30.11.2026, inbox #72): live when it came live (handleGroupText): only that
+     * copy is confirmed to the author (GroupMessageDispatcher::onSyncedTextProved).
      */
     void groupSyncedTextProved(int groupnumber, const ToxPk& author, const QString& message,
-                               uint32_t messageId);
+                               uint32_t messageId, bool live);
     /**
      * KHANDAQ (inbox #74): a text a member relayed from the history of the group under author, a
      * key we had in it before the one we have now (handleSyncedGroupText): words are its bytes as

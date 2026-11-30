@@ -349,8 +349,26 @@ void GroupMessageDispatcher::onSyncedMessageReceived(const ToxPk& author, const 
     markMentionOfUs(message);
     message.timestamp = sentAt;
     message.wireId = Air::groupWireId(wireId);
-    messageSender.sendGroupDeliveryReceipt(static_cast<int>(group.getId()), author, wireId);
+    // KHANDAQ (K-01, 30.11.2026, inbox #72): as on the phones, no receipt for a copy nobody
+    // proved: any words can come under the author's key and the id of a real text of theirs, and
+    // the receipt would give that text two checks on the author's side.
+    if (authorProved) {
+        messageSender.sendGroupDeliveryReceipt(static_cast<int>(group.getId()), author, wireId);
+    }
     emit messageSynced(author, message, authorProved);
+}
+
+void GroupMessageDispatcher::onSyncedTextProved(const ToxPk& author, uint32_t wireId, bool live)
+{
+    // KHANDAQ (K-01, 30.11.2026, inbox #72): Core proves a text once (Air::SyncedTextLedger), and
+    // its relayed copy went without a receipt. The author's relayed copy gets none either, as
+    // neither phone confirms a copy of a row it keeps already; the live one gets the receipt of
+    // any live text (onMessageReceived), as iOS confirms every live text, kept or not.
+    if (!live || wireId == 0 || author == idHandler.getSelfPublicKey()
+        || groupSettings.getBlackList().contains(author.toString())) {
+        return;
+    }
+    messageSender.sendGroupDeliveryReceipt(static_cast<int>(group.getId()), author, wireId);
 }
 
 void GroupMessageDispatcher::onSyncedOwnTextReceived(const ToxPk& author, const QString& content,

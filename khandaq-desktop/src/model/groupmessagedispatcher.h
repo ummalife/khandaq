@@ -108,9 +108,17 @@ public:
      * phone stops relaying it here.
      * KHANDAQ (K-01, 29.11.2026, inbox #72): authorProved when the author relayed it themselves
      * (Core::groupSyncedMessageReceived); otherwise its entry shows "Author not confirmed".
+     * KHANDAQ (K-01, 30.11.2026, inbox #72): and only then does the receipt go, as on the phones.
      */
     void onSyncedMessageReceived(const ToxPk& author, const QString& content, uint32_t wireId,
                                  const QDateTime& sentAt, bool authorProved = false);
+    /**
+     * KHANDAQ (K-01, 30.11.2026, inbox #72): the author's own copy of a text relayed with its
+     * author unproved came (Core::groupSyncedTextProved), which went without a receipt. A live
+     * copy is confirmed to the author as any live text is; one the author relayed is not, as on
+     * Android and iOS. None goes to us, to a hidden member, or for no id.
+     */
+    void onSyncedTextProved(const ToxPk& author, uint32_t wireId, bool live);
     /**
      * KHANDAQ (inbox #74): a text a member relayed from the history of the group under a key we
      * had in it before the one we have now (Core::groupSyncedOwnTextReceived), its bytes as the

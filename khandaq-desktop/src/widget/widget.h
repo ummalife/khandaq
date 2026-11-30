@@ -280,10 +280,11 @@ public slots:
     /**
      * KHANDAQ (K-01, 29.11.2026, inbox #72): the author's own copy of a text relayed with its
      * author unproved came (Core::groupSyncedTextProved): its entry takes the author's name, here
-     * and in the history. Nothing new shows, and nothing alerts.
+     * and in the history. Nothing new shows, and nothing alerts. A live copy is confirmed to the
+     * author as a live text is (GroupMessageDispatcher::onSyncedTextProved).
      */
     void onGroupSyncedTextProved(int groupnumber, const ToxPk& author, const QString& message,
-                                 uint32_t messageId);
+                                 uint32_t messageId, bool live);
     /**
      * KHANDAQ (inbox #74): a text a member relayed under a key we had in the group before
      * (Core::groupSyncedOwnTextReceived), for the conversation of the group to tell whether it is

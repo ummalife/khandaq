@@ -67,6 +67,7 @@ private slots:
     void nameIsOneLineAndFitsInFortyEightBytes();
     void aGroupHasOneNameThatChangesLater();
     void counterShowsTheLastTenthOfAGroupMessage();
+    void aPrivateMessageHoldsOneByteLessThanAGroupMessage();
     void groupKeyIsCleanedLikeAnIdOfItsOwnLength();
     void privateMessagesStayOnThisDeviceUntilTheGroupIsLeft();
     void membersKnownFromBeforeAreShownOfflineAfterAStart();
@@ -827,6 +828,26 @@ void TestAirGroup::counterShowsTheLastTenthOfAGroupMessage()
              QStringLiteral("28 bytes over the limit of a group message"));
     QCOMPARE(AirStrings::groupCounterText(-1),
              QStringLiteral("1 byte over the limit of a group message"));
+}
+
+/**
+ * KHANDAQ (30.11.2026): every released toxcore counts the byte of the type of a private message
+ * when one arrives, and refuses 1 + 1372 (handle_gc_private_message). A private message to a
+ * member holds 1371 bytes; a message to the group still holds 1372.
+ */
+void TestAirGroup::aPrivateMessageHoldsOneByteLessThanAGroupMessage()
+{
+    QCOMPARE(Air::groupPrivateMessageLimitBytes, 1371);
+    QCOMPARE(Air::groupMessageLimitBytes, 1372);
+    QCOMPARE(Air::composeRoom(1371, Air::groupPrivateMessageLimitBytes).left, 0);
+    QCOMPARE(Air::composeRoom(1372, Air::groupPrivateMessageLimitBytes).left, -1);
+    QVERIFY(Air::composeRoom(1372, Air::groupPrivateMessageLimitBytes).shown);
+    // Its counter shows the last tenth of it, as the group's does of 1372.
+    QVERIFY(!Air::composeRoom(1233, Air::groupPrivateMessageLimitBytes).shown);
+    QVERIFY(Air::composeRoom(1234, Air::groupPrivateMessageLimitBytes).shown);
+    QCOMPARE(Air::composeRoom(1234, Air::groupPrivateMessageLimitBytes).left, 137);
+    // The same 1372 bytes go to the whole group in one message.
+    QCOMPARE(Air::composeRoom(1372, Air::groupMessageLimitBytes).left, 0);
 }
 
 void TestAirGroup::groupKeyIsCleanedLikeAnIdOfItsOwnLength()

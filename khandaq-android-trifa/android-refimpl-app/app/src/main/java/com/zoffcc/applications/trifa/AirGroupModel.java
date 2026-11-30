@@ -36,6 +36,15 @@ final class AirGroupModel
      * remains, and a longer text goes as several messages (textParts).
      */
     static final int COMPOSE_LIMIT_BYTES = 1372;
+    /**
+     * KHANDAQ (30.11.2026): a private message to a member holds 1371 bytes, not 1372. toxcore sends the byte
+     * of its type before the text, and every released toxcore counts that byte too when the message arrives
+     * (handle_gc_private_message: 1 + 1372 > TOX_GROUP_MAX_MESSAGE_LENGTH). The sender takes 1372 bytes, but
+     * the member never takes them: nothing is confirmed, the packet goes again and holds back all that follows
+     * it, and about 58 s later the sender drops the member with all it sent them since. Nothing longer is
+     * sent (privateOverflow, GroupMemberActions.sendPrivateGroupMessage).
+     */
+    static final int PRIVATE_LIMIT_BYTES = COMPOSE_LIMIT_BYTES - 1;
 
     private AirGroupModel()
     {
@@ -698,6 +707,16 @@ final class AirGroupModel
     static Integer composeRemaining(final int byteCount)
     {
         return AirConversationModel.composeRemaining(byteCount, COMPOSE_LIMIT_BYTES);
+    }
+
+    /**
+     * 0 while the text goes as one private message; otherwise the bytes over PRIVATE_LIMIT_BYTES, counted as
+     * the native layer hands the text to toxcore (AirUtf8Limit.nativeLength).
+     */
+    static int privateOverflow(final String text)
+    {
+        final int bytes = text == null ? 0 : AirUtf8Limit.nativeLength(text);
+        return bytes > PRIVATE_LIMIT_BYTES ? bytes - PRIVATE_LIMIT_BYTES : 0;
     }
 
     /**

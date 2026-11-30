@@ -1080,7 +1080,8 @@ void AirPrivateThread::refreshSend()
 {
     const QString text = field->text();
     const int bytes = text.toUtf8().size();
-    const Air::ComposeRoom room = Air::composeRoom(bytes, Air::groupMessageLimitBytes);
+    // KHANDAQ (30.11.2026): a byte less than a group message (Air::groupPrivateMessageLimitBytes).
+    const Air::ComposeRoom room = Air::composeRoom(bytes, Air::groupPrivateMessageLimitBytes);
     counter->setText(room.shown ? AirStrings::groupCounterText(room.left) : QString());
     counter->setVisible(room.shown && writable);
     sendButton->setEnabled(writable && !text.trimmed().isEmpty() && room.left >= 0 && !key.isEmpty());

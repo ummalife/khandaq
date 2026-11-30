@@ -28,6 +28,7 @@
 #include <tox/tox.h>
 
 #include <cstdint>
+#include <functional>
 #include <limits>
 #include <utility>
 #include <vector>
@@ -49,6 +50,7 @@ private slots:
     void aCopyFromItsAuthorProvesARelayedTextWithoutShowingIt();
     void aPrivateMessageRelayedAsTheHistoryIsDropped();
     void aPrivateMessageGoesOnlyToAKeyInTheGroup();
+    void aPrivateMessageOverItsLimitIsRefusedBeforeToxcore();
     void aContactPacketOfNoMemberIsDropped();
     void aContactPacketGoesOnlyToAMemberOnline();
     void aDeliveryReceiptIsToldWithTheKeyOfTheMemberWhoSentIt();
@@ -126,6 +128,28 @@ void handText(Core& core, int group, const QByteArray& packet, const ToxPk& rela
     core.handleSyncedGroupText(static_cast<uint32_t>(group), relayer,
                                reinterpret_cast<const uint8_t*>(packet.constData()),
                                static_cast<size_t>(packet.size()));
+}
+
+/** The warnings given while call runs; the test's own handler gets them as well. */
+QStringList warningsOf(const std::function<void()>& call)
+{
+    static QStringList* given = nullptr;
+    static QtMessageHandler next = nullptr;
+    QStringList warnings;
+    given = &warnings;
+    next = qInstallMessageHandler(
+        [](QtMsgType type, const QMessageLogContext& context, const QString& text) {
+            if (type == QtWarningMsg && given) {
+                given->append(text);
+            }
+            if (next) {
+                next(type, context, text);
+            }
+        });
+    call();
+    qInstallMessageHandler(next);
+    given = nullptr;
+    return warnings;
 }
 } // namespace
 
@@ -456,6 +480,48 @@ void TestCoreGroupText::aPrivateMessageGoesOnlyToAKeyInTheGroup()
     QVERIFY(!core->sendGroupPrivateMessage(group, ToxPk(), QStringLiteral("Only for you")));
     QVERIFY(!core->sendGroupPrivateMessage(group + 1, ToxPk(QByteArray(ToxPk::size, 'm')),
                                            QStringLiteral("Only for you")));
+}
+
+/**
+ * KHANDAQ (30.11.2026): a private message holds 1371 bytes, one less than a group message. Every
+ * released toxcore counts the byte of its type too when one arrives (handle_gc_private_message) and
+ * refuses 1 + 1372: such a message is never taken, and its sender drops the member about a minute
+ * later. Core refuses one over 1371 for its length, before it looks for the member; one of 1371
+ * goes on to that, and finds nobody here (the cores are never started), so neither is sent.
+ */
+void TestCoreGroupText::aPrivateMessageOverItsLimitIsRefusedBeforeToxcore()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const int group = core->createGroup(QStringLiteral("Private"), TOX_GROUP_PRIVACY_STATE_PRIVATE);
+    QVERIFY(group >= 0);
+    const ToxPk member(QByteArray(ToxPk::size, 'm'));
+    // Bytes of UTF-8, not letters: 685 Cyrillic letters and a full stop are 1371 bytes.
+    const QString fits = QString(685, QChar(0x0436)) + QLatin1Char('.');
+    const QString over = QString(686, QChar(0x0436));
+    QCOMPARE(fits.toUtf8().size(), 1371);
+    QCOMPARE(over.toUtf8().size(), 1372);
+
+    bool sent = true;
+    const QStringList fitting =
+        warningsOf([&] { sent = core->sendGroupPrivateMessage(group, member, fits); });
+    QVERIFY(!sent);
+    // Its length let it on: Core looked for the member, who is not there.
+    QVERIFY(fitting.join(QLatin1Char('\n'))
+                .contains(QStringLiteral("the member is not in the group now")));
+
+    sent = true;
+    const QStringList refused =
+        warningsOf([&] { sent = core->sendGroupPrivateMessage(group, member, over); });
+    QVERIFY(!sent);
+    // Refused for its length alone: no member was looked for.
+    QCOMPARE(refused.size(), 1);
+    QVERIFY(refused.first().contains(QStringLiteral("1372 bytes, over the limit of 1371")));
+
+    // A message to the whole group still holds 1372 bytes: it waits for a member, not refused.
+    uint32_t wireId = 1;
+    QCOMPARE(core->sendGroupMessage(group, QString(1372, QLatin1Char('a')), wireId),
+             SendResult::NotReady);
 }
 
 /**

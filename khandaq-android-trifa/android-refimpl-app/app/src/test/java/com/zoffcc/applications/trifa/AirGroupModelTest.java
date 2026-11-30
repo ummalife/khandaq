@@ -406,6 +406,40 @@ public class AirGroupModelTest
         assertEquals(Integer.valueOf(-8), AirGroupModel.composeRemaining(1380));
     }
 
+    /**
+     * KHANDAQ (30.11.2026): every released toxcore counts the byte of the type of a private message when one
+     * arrives, and refuses 1 + 1372 (handle_gc_private_message). A private message holds 1371 bytes, a message
+     * to the group still 1372.
+     */
+    @Test
+    public void a_private_message_holds_1371_bytes_one_less_than_a_group_message()
+    {
+        assertEquals(1372, AirGroupModel.COMPOSE_LIMIT_BYTES);
+        assertEquals(1371, AirGroupModel.PRIVATE_LIMIT_BYTES);
+        assertEquals(0, AirGroupModel.privateOverflow(repeat("a", 1371)));
+        assertEquals(1, AirGroupModel.privateOverflow(repeat("a", 1372)));
+        assertEquals(29, AirGroupModel.privateOverflow(repeat("a", 1400)));
+        // Bytes, not letters: 685 Cyrillic letters and a full stop are 1371 bytes, and an emoji is four.
+        assertEquals(0, AirGroupModel.privateOverflow(repeat("ж", 685) + "."));
+        assertEquals(1, AirGroupModel.privateOverflow(repeat("ж", 686)));
+        assertEquals(0, AirGroupModel.privateOverflow(repeat("a", 1367) + "😀"));
+        assertEquals(1, AirGroupModel.privateOverflow(repeat("a", 1368) + "😀"));
+        // Counted as the native layer hands the text to toxcore, where U+0000 takes two bytes.
+        assertEquals(1, AirGroupModel.privateOverflow(repeat("a", 1370) + "\u0000"));
+        assertEquals(0, AirGroupModel.privateOverflow(""));
+        assertEquals(0, AirGroupModel.privateOverflow(null));
+    }
+
+    private static String repeat(final String text, final int times)
+    {
+        final StringBuilder out = new StringBuilder(text.length() * times);
+        for (int i = 0; i < times; i++)
+        {
+            out.append(text);
+        }
+        return out.toString();
+    }
+
     // ---- who can join (0.2.56) ----
 
     private static final int PUBLIC = AirGroupModel.PRIVACY_PUBLIC;

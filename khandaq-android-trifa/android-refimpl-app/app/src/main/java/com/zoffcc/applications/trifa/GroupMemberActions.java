@@ -436,12 +436,22 @@ final class GroupMemberActions
 
     /**
      * Sends a private message to one member and keeps it in the group's history here; false when
-     * toxcore did not take it. The caller says how it went where it was sent from.
+     * toxcore did not take it, or when the text is longer than a private message holds
+     * (AirGroupModel.PRIVATE_LIMIT_BYTES), and then nothing is sent. The caller says how it went where it
+     * was sent from.
      */
     static boolean sendPrivateGroupMessage(final String group_id, final String peer_pubkey, final String text)
     {
         if (group_id == null || peer_pubkey == null || text == null || text.isEmpty())
         {
+            return false;
+        }
+        // KHANDAQ (30.11.2026): nothing over 1371 bytes goes (AirGroupModel.PRIVATE_LIMIT_BYTES). toxcore here
+        // refuses more than 1372 itself, but would send 1372, which every released toxcore refuses on arrival.
+        final int over = AirGroupModel.privateOverflow(text);
+        if (over > 0)
+        {
+            Log.i(TAG, "send_private_message:not sent, bytes over the limit=" + over);
             return false;
         }
 

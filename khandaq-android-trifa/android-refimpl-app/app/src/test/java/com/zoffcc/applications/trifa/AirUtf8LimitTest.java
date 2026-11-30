@@ -23,6 +23,25 @@ public class AirUtf8LimitTest
         }
     }
 
+    /**
+     * KHANDAQ (30.11.2026): jni-c-toxcore.c hands a text to toxcore with GetStringUTFChars and strlen, and
+     * ART writes it as UTF-8 with a surrogate pair as four bytes, as getBytes does; but U+0000 as two bytes
+     * (C0 80) and a lone surrogate as three, where getBytes puts one byte.
+     */
+    @Test
+    public void toxcore_gets_u0000_as_two_bytes_and_a_lone_surrogate_as_three_from_the_phone()
+    {
+        for (String text : new String[]{"Bilal", "Билал", "بلال", "比拉尔", "Bilal 😀", ""})
+        {
+            assertEquals(text, text.getBytes(StandardCharsets.UTF_8).length, AirUtf8Limit.nativeLength(text));
+        }
+        assertEquals(4, AirUtf8Limit.nativeLength("a\u0000b"));
+        assertEquals(5, AirUtf8Limit.nativeLength("a\uD83Db"));
+        assertEquals(5, AirUtf8Limit.nativeLength("a\uDE00b"));
+        // A low surrogate before a high one makes no pair: two lone ones.
+        assertEquals(6, AirUtf8Limit.nativeLength("\uDE00\uD83D"));
+    }
+
     @Test
     public void typing_within_the_limit_is_taken_as_it_is()
     {

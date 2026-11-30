@@ -644,6 +644,7 @@ typedef NS_ENUM(NSInteger, OCTCallMediaCounter) {
     OCTCallMediaCounterVideoDroppedBusy = 6,
     OCTCallMediaCounterVideoFailed = 7,
     OCTCallMediaCounterToxAVIterations = 8,
+    OCTCallMediaCounterAudioDroppedStale = 9,
 };
 
 @interface OCTCallMediaStats : NSObject
@@ -652,6 +653,27 @@ typedef NS_ENUM(NSInteger, OCTCallMediaCounter) {
 - (uint32_t)valueOf:(OCTCallMediaCounter)counter NS_SWIFT_NAME(valueOf(_:));
 - (nullable NSString *)takeReportAt:(NSTimeInterval)now droppedFrames:(nullable uint32_t *)droppedFrames
     NS_SWIFT_NAME(takeReport(at:droppedFrames:));
+@end
+
+// KHANDAQ (calls, 30.11): the microphone side of a call, off the audio IO thread (OCTCallAudioSender.h), declared here
+// so the tests can push samples into it and see what it sends. objcTox is unchanged by these declarations.
+typedef NS_ENUM(NSInteger, OCTCallMediaSendResult) {
+    OCTCallMediaSendResultFailed = 0,
+    OCTCallMediaSendResultSent = 1,
+    OCTCallMediaSendResultBusy = 2,
+    OCTCallMediaSendResultSkipped = 3,
+};
+typedef OCTCallMediaSendResult (^OCTCallAudioSendBlock)(const SInt16 *_Nonnull pcm, int32_t frames, double sampleRate);
+
+@interface OCTCallAudioSender : NSObject
+@property (nonatomic, assign, readonly) int32_t chunkFrames;
+@property (nonatomic, assign, readonly) NSUInteger maxPendingChunks;
+- (nonnull instancetype)initWithSampleRate:(double)sampleRate
+                                     stats:(nullable OCTCallMediaStats *)stats
+                                 sendBlock:(nonnull OCTCallAudioSendBlock)sendBlock;
+- (void)pushPCM:(const SInt16 *_Nonnull)pcm frames:(UInt32)frames NS_SWIFT_NAME(pushPCM(_:frames:));
+- (void)drainNow;
+- (void)stop;
 @end
 
 // KHANDAQ (RU wave 1): the bootstrap planner of docs/NETWORK.md and the nodes it takes, declared here so the tests can

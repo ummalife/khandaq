@@ -141,3 +141,182 @@ class CallMediaStatsTests: XCTestCase {
         XCTAssertEqual(stats.valueOf(.audioSent), 8000)
     }
 }
+
+/**
+ KHANDAQ (calls, 30.11): the VPIO input callback encoded Opus and sent the packet itself, waiting on toxav's and
+ tox_iterate's locks on the real-time thread of the audio unit. Now it only pushes the samples; a serial queue cuts
+ 20 ms chunks, sends them, waits for a busy toxav, and never keeps more than 200 ms.
+ */
+class CallAudioSenderTests: XCTestCase {
+    /// What a send block saw, filled on the sender's queue.
+    private final class SentLog {
+        private let lock = NSLock()
+        private var chunks: [[Int16]] = []
+        private var mainThread: [Bool] = []
+
+        func record(_ pcm: UnsafePointer<Int16>, _ frames: Int32) {
+            let chunk = Array(UnsafeBufferPointer(start: pcm, count: Int(frames)))
+            lock.lock()
+            chunks.append(chunk)
+            mainThread.append(Thread.isMainThread)
+            lock.unlock()
+        }
+
+        var all: [[Int16]] {
+            lock.lock()
+            defer { lock.unlock() }
+            return chunks
+        }
+
+        var sentOnMainThread: [Bool] {
+            lock.lock()
+            defer { lock.unlock() }
+            return mainThread
+        }
+    }
+
+    private func push(_ sender: OCTCallAudioSender, _ samples: [Int16]) {
+        samples.withUnsafeBufferPointer { buffer in
+            sender.pushPCM(buffer.baseAddress!, frames: UInt32(buffer.count))
+        }
+    }
+
+    private func chunk(of value: Int16, frames: Int = 960) -> [Int16] {
+        return [Int16](repeating: value, count: frames)
+    }
+
+    func testAChunkIsSentOnTheSendersQueueAndThePushDoesNotWaitForIt() {
+        let log = SentLog()
+        let sent = expectation(description: "the chunk was sent")
+        let sender = OCTCallAudioSender(sampleRate: 48000, stats: nil) { pcm, frames, _ in
+            // toxav (or tox_iterate's lock) holds the send up for a while.
+            Thread.sleep(forTimeInterval: 1.0)
+            log.record(pcm, frames)
+            sent.fulfill()
+            return .sent
+        }
+
+        let start = Date()
+        push(sender, chunk(of: 7))
+        let pushTook = Date().timeIntervalSince(start)
+
+        XCTAssertLessThan(pushTook, 0.5, "the push waited for the send: it would hold up the audio IO thread")
+        wait(for: [sent], timeout: 10)
+        XCTAssertEqual(log.all, [chunk(of: 7)])
+        XCTAssertEqual(log.sentOnMainThread, [false], "sent on the thread that pushed")
+    }
+
+    func testThePushedSamplesGoOutIn20msChunksInOrder() {
+        let log = SentLog()
+        let sender = OCTCallAudioSender(sampleRate: 48000, stats: nil) { pcm, frames, rate in
+            XCTAssertEqual(rate, 48000)
+            log.record(pcm, frames)
+            return .sent
+        }
+        XCTAssertEqual(sender.chunkFrames, 960)
+
+        let samples = (0..<(5 * 960 + 100)).map { Int16($0 % 30000) }
+        var offset = 0
+        for slice in [256, 300, 77, 1000, 3167, 100] {
+            push(sender, Array(samples[offset..<(offset + slice)]))
+            offset += slice
+        }
+        sender.drainNow()
+
+        XCTAssertEqual(log.all.count, 5, "the last 100 samples wait for the rest of their chunk")
+        XCTAssertEqual(log.all.flatMap { $0 }, Array(samples[0..<(5 * 960)]))
+
+        let rest = (0..<860).map { Int16((5 * 960 + 100 + $0) % 30000) }
+        push(sender, rest)
+        sender.drainNow()
+        XCTAssertEqual(log.all.count, 6)
+        XCTAssertEqual(log.all[5], Array(samples[(5 * 960)..<(5 * 960 + 100)]) + rest)
+    }
+
+    func testAQueueThatFellBehindSendsTheNewest200msAndCountsTheOldestAsDropped() {
+        let log = SentLog()
+        let stats = OCTCallMediaStats(reportPeriod: 10)
+        let entered = expectation(description: "the first send started")
+        let release = DispatchSemaphore(value: 0)
+        var first = true
+        let sender = OCTCallAudioSender(sampleRate: 48000, stats: stats) { pcm, frames, _ in
+            if first {
+                first = false
+                entered.fulfill()
+                _ = release.wait(timeout: .now() + 10)
+            }
+            log.record(pcm, frames)
+            return .sent
+        }
+        XCTAssertEqual(sender.maxPendingChunks, 10)
+
+        push(sender, chunk(of: 0))
+        wait(for: [entered], timeout: 10)
+        for value in 1...29 {
+            push(sender, chunk(of: Int16(value)))
+        }
+        release.signal()
+        sender.drainNow()
+
+        XCTAssertEqual(log.all.map { $0[0] }, [0] + (20...29).map { Int16($0) },
+                       "the chunk in flight, then the newest 10 of the 29 that waited")
+        XCTAssertEqual(stats.valueOf(.audioDroppedStale), 19)
+        XCTAssertEqual(stats.valueOf(.audioSent), 11)
+    }
+
+    func testAChunkToxavIsBusyForIsSentLaterAndNotLost() {
+        let log = SentLog()
+        let stats = OCTCallMediaStats(reportPeriod: 10)
+        let lock = NSLock()
+        var calls = 0
+        let bothSent = expectation(description: "both chunks were sent")
+        bothSent.expectedFulfillmentCount = 2
+        let sender = OCTCallAudioSender(sampleRate: 48000, stats: stats) { pcm, frames, _ in
+            lock.lock()
+            calls += 1
+            let busy = calls <= 6
+            lock.unlock()
+            if busy {
+                return .busy
+            }
+            log.record(pcm, frames)
+            bothSent.fulfill()
+            return .sent
+        }
+
+        push(sender, chunk(of: 1))
+        push(sender, chunk(of: 2))
+        wait(for: [bothSent], timeout: 10)
+
+        XCTAssertEqual(log.all, [chunk(of: 1), chunk(of: 2)], "nothing lost, nothing out of order")
+        XCTAssertEqual(stats.valueOf(.audioSent), 2)
+        XCTAssertEqual(stats.valueOf(.audioSentAfterBusy), 1)
+        XCTAssertEqual(stats.valueOf(.audioDroppedBusy), 0)
+        XCTAssertEqual(stats.valueOf(.audioDroppedStale), 0)
+    }
+
+    func testAStoppedSenderSendsNothingMore() {
+        let log = SentLog()
+        let sender = OCTCallAudioSender(sampleRate: 16000, stats: nil) { pcm, frames, _ in
+            log.record(pcm, frames)
+            return .sent
+        }
+        XCTAssertEqual(sender.chunkFrames, 320)
+        sender.stop()
+        push(sender, chunk(of: 3, frames: 640))
+        sender.drainNow()
+        XCTAssertEqual(log.all.count, 0)
+    }
+
+    func testChunksDroppedAsTooOldAreReportedAsDropped() {
+        let stats = OCTCallMediaStats(reportPeriod: 10)
+        _ = stats.takeReport(at: 0, droppedFrames: nil)
+        stats.add(40, to: .audioSent)
+        stats.add(5, to: .audioDroppedStale)
+
+        var dropped: UInt32 = 0
+        let report = stats.takeReport(at: 10, droppedFrames: &dropped)
+        XCTAssertEqual(dropped, 5)
+        XCTAssertTrue(report?.contains("dropped as too old 5") ?? false, report ?? "")
+    }
+}

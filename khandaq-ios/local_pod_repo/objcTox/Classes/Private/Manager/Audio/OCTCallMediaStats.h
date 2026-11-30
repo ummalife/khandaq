@@ -33,7 +33,9 @@ typedef NS_ENUM(NSInteger, OCTCallMediaCounter) {
     OCTCallMediaCounterVideoFailed = 7,
     /// toxav_iterate runs.
     OCTCallMediaCounterToxAVIterations = 8,
-    OCTCallMediaCounterCount = 9,
+    /// Audio chunks dropped from the send queue as too old (it fell behind), the oldest first.
+    OCTCallMediaCounterAudioDroppedStale = 9,
+    OCTCallMediaCounterCount = 10,
 };
 
 /// How one attempt to hand a frame to toxav went. Failed is 0, what a message to a toxav already gone (nil) returns.

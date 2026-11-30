@@ -81,22 +81,26 @@ void OCTCallMediaStatsAdd(OCTCallMediaStats *__unsafe_unretained stats, OCTCallM
     }
 
     uint32_t frames = v[OCTCallMediaCounterAudioSent] + v[OCTCallMediaCounterAudioDroppedBusy] +
-                      v[OCTCallMediaCounterAudioFailed] + v[OCTCallMediaCounterVideoSent] +
+                      v[OCTCallMediaCounterAudioFailed] + v[OCTCallMediaCounterAudioDroppedStale] +
+                      v[OCTCallMediaCounterVideoSent] +
                       v[OCTCallMediaCounterVideoDroppedBusy] + v[OCTCallMediaCounterVideoFailed];
     if (frames == 0) {
         return nil;
     }
 
     if (droppedFrames) {
-        *droppedFrames = v[OCTCallMediaCounterAudioDroppedBusy] + v[OCTCallMediaCounterVideoDroppedBusy];
+        *droppedFrames = v[OCTCallMediaCounterAudioDroppedBusy] + v[OCTCallMediaCounterAudioDroppedStale] +
+                         v[OCTCallMediaCounterVideoDroppedBusy];
     }
 
     return [NSString stringWithFormat:
-            @"call media over %.0f s: audio sent %u (after busy %u), dropped busy %u, failed %u; "
+            @"call media over %.0f s: audio sent %u (after busy %u), dropped busy %u, failed %u, "
+            @"dropped as too old %u; "
             @"video sent %u (after busy %u), dropped busy %u, failed %u; toxav iterations %u",
             span,
             v[OCTCallMediaCounterAudioSent], v[OCTCallMediaCounterAudioSentAfterBusy],
             v[OCTCallMediaCounterAudioDroppedBusy], v[OCTCallMediaCounterAudioFailed],
+            v[OCTCallMediaCounterAudioDroppedStale],
             v[OCTCallMediaCounterVideoSent], v[OCTCallMediaCounterVideoSentAfterBusy],
             v[OCTCallMediaCounterVideoDroppedBusy], v[OCTCallMediaCounterVideoFailed],
             v[OCTCallMediaCounterToxAVIterations]];

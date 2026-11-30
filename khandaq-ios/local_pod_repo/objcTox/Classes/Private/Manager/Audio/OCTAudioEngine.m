@@ -5,6 +5,7 @@
 #import "OCTAudioEngine+Private.h"
 #import "OCTToxAV+Private.h"
 #import "OCTAudioQueue.h"
+#import "OCTCallAudioSender.h"
 #import "OCTCallMediaStats.h"
 #import "OCTLogging.h"
 
@@ -50,13 +51,11 @@ static int32_t OCTLinearResampleMono(const SInt16 *src, int32_t srcFrames, doubl
     return dstFrames;
 }
 
-// KHANDAQ (calls, 30.11): how the attempt to hand one 20 ms chunk to toxav went. A busy toxav keeps the chunk in the
-// mic buffer, and the next input callback, about 5 ms on, tries it again: the IO thread never waits for the lock.
-typedef OCTCallMediaSendResult (^OCTVoiceSendBlock)(void *, OCTToxAVSampleCount, OCTToxAVSampleRate, OCTToxAVChannels);
-
 @interface OCTVoiceUnitIO : NSObject
 
-@property (copy, nonatomic) OCTVoiceSendBlock sendDataBlock;
+// KHANDAQ (calls, 30.11): hands one 20 ms chunk of the microphone to toxav. Called on the queue of the
+// OCTCallAudioSender, never on the audio IO thread, at a toxav-legal rate.
+@property (copy, nonatomic) OCTCallAudioSendBlock sendDataBlock;
 @property (assign, nonatomic, readonly) BOOL running;
 
 - (BOOL)begin:(NSError **)error;
@@ -71,15 +70,12 @@ typedef OCTCallMediaSendResult (^OCTVoiceSendBlock)(void *, OCTToxAVSampleCount,
 @implementation OCTVoiceUnitIO
 {
     AudioUnit _unit;
-    TPCircularBuffer _micBuffer;      // mic (render thread) → tox chunks
+    OCTCallAudioSender *_sender;      // mic (IO thread) → 20 ms chunks to toxav on the sender's queue
     TPCircularBuffer _speakerBuffer;  // tox thread → speaker render callback
     double _unitRate;
     BOOL _unitCreated;
     SInt16 *_renderScratch;           // input-callback pull target
-    SInt16 *_chunkScratch;            // 20ms chunk + resample staging
     int32_t _renderScratchFrames;
-    OCTCallMediaStats *__unsafe_unretained _stats;  // the shared stats live as long as the process
-    BOOL _headChunkWasBusy;           // IO thread only: toxav was busy for the chunk at the head of _micBuffer
 }
 
 @synthesize running = _running;
@@ -92,22 +88,17 @@ static const int32_t kOCTVoiceScratchFrames = 8192;
     if (! self) {
         return nil;
     }
-    TPCircularBufferInit(&_micBuffer, kBufferLength);
     TPCircularBufferInit(&_speakerBuffer, kBufferLength);
     _renderScratchFrames = kOCTVoiceScratchFrames;
     _renderScratch = malloc(sizeof(SInt16) * kOCTVoiceScratchFrames);
-    _chunkScratch = malloc(sizeof(SInt16) * kOCTVoiceScratchFrames);
-    _stats = [OCTCallMediaStats sharedStats];
     return self;
 }
 
 - (void)dealloc
 {
     [self stop];
-    TPCircularBufferCleanup(&_micBuffer);
     TPCircularBufferCleanup(&_speakerBuffer);
     free(_renderScratch);
-    free(_chunkScratch);
 }
 
 // Speaker: pull PCM queued by provideIncomingPCM; zero-fill on underrun (silence, not garbage).
@@ -141,8 +132,8 @@ static OSStatus OCTVoiceRenderOutput(void *inRefCon,
     return noErr;
 }
 
-// Mic: render the hardware input into scratch, buffer it, then hand 20ms chunks to toxav
-// (resampled to 48 kHz when the unit runs at a rate toxav does not accept).
+// Mic: render the hardware input into scratch and push it to the sender. KHANDAQ (calls, 30.11): that is all the
+// real-time thread does; the 20 ms chunks, the Opus encoding and toxav's locks are on the sender's queue.
 static OSStatus OCTVoiceInputAvailable(void *inRefCon,
                                        AudioUnitRenderActionFlags *ioActionFlags,
                                        const AudioTimeStamp *inTimeStamp,
@@ -167,64 +158,9 @@ static OSStatus OCTVoiceInputAvailable(void *inRefCon,
         return status;
     }
 
-    double rate = io->_unitRate;
-    int32_t chunkFrames = (int32_t)(rate / 50.0);   // 20ms — a toxav-legal frame duration
-    int32_t chunkBytes = chunkFrames * (int32_t)sizeof(SInt16);
-    if (chunkBytes <= 0) {
-        return noErr;
-    }
-
-    if (! TPCircularBufferProduceBytes(&io->_micBuffer, abl.mBuffers[0].mData, abl.mBuffers[0].mDataByteSize)) {
-        // The buffer is full only when toxav stayed busy for seconds: this audio is lost, and counted.
-        OCTCallMediaStatsAdd(io->_stats, OCTCallMediaCounterAudioDroppedBusy,
-                             MAX((uint32_t)1, (uint32_t)(abl.mBuffers[0].mDataByteSize / chunkBytes)));
-    }
-
-    int32_t availableBytes = 0;
-    SInt16 *tail = TPCircularBufferTail(&io->_micBuffer, &availableBytes);
-
-    while (tail && (availableBytes >= chunkBytes)) {
-        OCTVoiceSendBlock send = io->_sendDataBlock;
-        if (send) {
-            OCTCallMediaSendResult result = OCTCallMediaSendResultSkipped;
-            if (OCTIsToxLegalRate(rate)) {
-                result = send(tail, (OCTToxAVSampleCount)chunkFrames, (OCTToxAVSampleRate)rate, 1);
-            }
-            else {
-                int32_t out = OCTLinearResampleMono(tail, chunkFrames, rate,
-                                                    io->_chunkScratch, kOCTVoiceScratchFrames, 48000.0);
-                if (out == 960) {
-                    result = send(io->_chunkScratch, 960, 48000, 1);
-                }
-                else if (out > 0) {
-                    // Rounded resample output — pad to the exact 20ms frame toxav expects.
-                    while (out < 960) {
-                        io->_chunkScratch[out] = io->_chunkScratch[out - 1];
-                        out++;
-                    }
-                    result = send(io->_chunkScratch, 960, 48000, 1);
-                }
-            }
-
-            if (result == OCTCallMediaSendResultBusy) {
-                // Keep the chunk: the next callback tries it again.
-                io->_headChunkWasBusy = YES;
-                break;
-            }
-            if (result == OCTCallMediaSendResultSent) {
-                OCTCallMediaStatsAdd(io->_stats, OCTCallMediaCounterAudioSent, 1);
-                if (io->_headChunkWasBusy) {
-                    OCTCallMediaStatsAdd(io->_stats, OCTCallMediaCounterAudioSentAfterBusy, 1);
-                }
-            }
-            else if (result == OCTCallMediaSendResultFailed) {
-                OCTCallMediaStatsAdd(io->_stats, OCTCallMediaCounterAudioFailed, 1);
-            }
-            io->_headChunkWasBusy = NO;
-        }
-        TPCircularBufferConsume(&io->_micBuffer, chunkBytes);
-        tail = TPCircularBufferTail(&io->_micBuffer, &availableBytes);
-    }
+    // The sender is replaced only while the unit is stopped, so no reference is taken here (no retain on this thread).
+    OCTCallAudioSender *__unsafe_unretained sender = io->_sender;
+    OCTCallAudioSenderPush(sender, abl.mBuffers[0].mData, abl.mBuffers[0].mDataByteSize / (UInt32)sizeof(SInt16));
 
     return noErr;
 }
@@ -288,6 +224,12 @@ static OSStatus OCTVoiceInputAvailable(void *inRefCon,
     if (_unitRate <= 0) {
         _unitRate = kDefaultSampleRate;
     }
+
+    // A new unit gets a new sender: what the old one still held (an interruption ago) is not sent.
+    [_sender stop];
+    _sender = [[OCTCallAudioSender alloc] initWithSampleRate:_unitRate
+                                                       stats:[OCTCallMediaStats sharedStats]
+                                                   sendBlock:[OCTVoiceUnitIO legalRateSendBlock:self.sendDataBlock]];
 
     AudioStreamBasicDescription fmt;
     memset(&fmt, 0, sizeof(fmt));
@@ -373,7 +315,34 @@ static OSStatus OCTVoiceInputAvailable(void *inRefCon,
     // Unregister first so no interruption/reset notification can restart the unit during teardown.
     [[NSNotificationCenter defaultCenter] removeObserver:self];
     [self disposeUnit];
+    [_sender stop];
+    _sender = nil;
     _running = NO;
+}
+
+// The send of the sender's chunks: as they are at a toxav-legal rate, else resampled to 48 kHz (the unit runs at the
+// session rate, which may be 44.1 kHz). On the sender's queue.
++ (OCTCallAudioSendBlock)legalRateSendBlock:(OCTCallAudioSendBlock)send
+{
+    return ^OCTCallMediaSendResult (const SInt16 *pcm, int32_t frames, double rate) {
+        if (! send) {
+            return OCTCallMediaSendResultSkipped;
+        }
+        if (OCTIsToxLegalRate(rate)) {
+            return send(pcm, frames, rate);
+        }
+        SInt16 resampled[960];
+        int32_t out = OCTLinearResampleMono(pcm, frames, rate, resampled, 960, 48000.0);
+        if (out <= 0) {
+            return OCTCallMediaSendResultSkipped;
+        }
+        // Rounded resample output — pad to the exact 20ms frame toxav expects.
+        while (out < 960) {
+            resampled[out] = resampled[out - 1];
+            out++;
+        }
+        return send(resampled, 960, 48000.0);
+    };
 }
 
 // Tears down the AudioUnit but keeps the object + ring buffers alive (used by stop and restartUnit).
@@ -654,17 +623,17 @@ static const useconds_t kOCTAudioQueueSendRetryPauseUs = 500;
         OCTVoiceUnitIO *voiceIO = [[OCTVoiceUnitIO alloc] init];
 
         OCTAudioEngine *__weak welfVoice = self;
-        voiceIO.sendDataBlock = ^OCTCallMediaSendResult (void *data, OCTToxAVSampleCount samples, OCTToxAVSampleRate rate, OCTToxAVChannels channelCount) {
+        voiceIO.sendDataBlock = ^OCTCallMediaSendResult (const SInt16 *pcm, int32_t frames, double rate) {
             OCTAudioEngine *aoi = welfVoice;
 
             if (! aoi.enableMicrophone) {
                 return OCTCallMediaSendResultSkipped;
             }
-            // No NSError here: this runs on the audio IO thread, and the outcome is counted by the caller.
-            return [aoi.toxav trySendAudioFrame:data
-                                    sampleCount:samples
-                                       channels:channelCount
-                                     sampleRate:rate
+            // On the sender's queue; the sender retries a busy toxav and counts the outcome.
+            return [aoi.toxav trySendAudioFrame:pcm
+                                    sampleCount:(OCTToxAVSampleCount)frames
+                                       channels:1
+                                     sampleRate:(OCTToxAVSampleRate)rate
                                        toFriend:aoi.friendNumber];
         };
 

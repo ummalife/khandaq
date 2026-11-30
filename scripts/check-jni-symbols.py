@@ -51,8 +51,10 @@ ABIS = ("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
 
 # Declarations to police. Deliberately narrow: these are the ones this project added and the ones a
 # stale prebuilt library silently drops. Upstream toxcore natives come from the same library and are
-# covered by it being the right library at all.
-WATCHED = re.compile(r"^\s*public\s+static\s+native\s+\w[\w\[\]<>., ]*\s+(khandaq_\w+)\s*\(", re.M)
+# covered by it being the right library at all. tox_khandaq_* are the project's own toxcore calls
+# (C2: the TCP relay stall count), declared before any Java calls them: a library without them must
+# fail here, not with UnsatisfiedLinkError at the first call.
+WATCHED = re.compile(r"^\s*public\s+static\s+native\s+\w[\w\[\]<>., ]*\s+((?:tox_)?khandaq_\w+)\s*\(", re.M)
 
 
 def die(msg):
@@ -102,10 +104,10 @@ def exported(nm, path):
 def main():
     natives = declared_natives()
     if not natives:
-        die("no `public static native khandaq_*` declarations found — either they were removed (in "
+        die("no `public static native (tox_)khandaq_*` declarations found — either they were removed (in "
             "which case delete this check deliberately) or the pattern has drifted. A check that "
             "finds nothing to protect must not report success.")
-    print("Java declares %d khandaq_* native method(s): %s" % (len(natives), ", ".join(natives)))
+    print("Java declares %d (tox_)khandaq_* native method(s): %s" % (len(natives), ", ".join(natives)))
 
     nm = find_nm()
     if nm is None:
@@ -140,7 +142,7 @@ def main():
             for n in missing:
                 print("      %s  ->  %s" % (n, mangle(n)), file=sys.stderr)
         else:
-            print("  ok  %-12s %d JNI symbols, all %d khandaq_* present"
+            print("  ok  %-12s %d JNI symbols, all %d (tox_)khandaq_* present"
                   % (abi, total_jni, len(natives)))
 
     if missing_any:
@@ -148,7 +150,7 @@ def main():
             "throws UnsatisfiedLinkError at runtime — which is what shipped, thirty-three times a "
             "second, in the build users are running.")
 
-    print("every declared khandaq_* native is exported by every packaged ABI")
+    print("every declared (tox_)khandaq_* native is exported by every packaged ABI")
     return 0
 
 

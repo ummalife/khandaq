@@ -25,6 +25,7 @@
 #include "content/filetransferwidget.h"
 #include "content/text.h"
 #include "src/model/air/airmention.h"
+#include "src/model/sessionchatlog.h"
 #include "src/widget/air/airaccessible.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstrings.h"
@@ -209,29 +210,6 @@ void forEachLineIn(ChatLine::Ptr first, ChatLine::Ptr last, ChatLineStorage& sto
     }
 }
 
-/**
- * @brief Helper function to add an offset ot a ChatLogIdx without going
- * outside the bounds of the associated chatlog
- */
-ChatLogIdx clampedAdd(ChatLogIdx idx, int val, IChatLog& chatLog)
-{
-    if (val < 0) {
-        auto distToEnd = idx - chatLog.getFirstIdx();
-        if (static_cast<size_t>(std::abs(val)) > distToEnd) {
-            return chatLog.getFirstIdx();
-        }
-
-        return idx - std::abs(val);
-    } else {
-        auto distToEnd = chatLog.getNextIdx() - idx;
-        if (static_cast<size_t>(val) > distToEnd) {
-            return chatLog.getNextIdx();
-        }
-
-        return idx + val;
-    }
-}
-
 /** A text or a file of ours, under either of our keys; groupSelf may be empty. */
 bool isOwnEntry(const ChatLogItem& item, const ToxPk& self, const ToxPk& groupSelf)
 {
@@ -362,7 +340,8 @@ ChatWidget::ChatWidget(IChatLog& chatLog_, const Core& core_, DocumentCache& doc
     , selectionRectColor{style_.getColor(Style::ColorPalette::SelectText)}
     , chatLog(chatLog_)
     , core(core_)
-    , chatLineStorage(new ChatLineStorage())
+    , chatLineStorage(new ChatLineStorage(kind == Kind::Group))
+    , displayOrder(new DisplayOrder(chatLog_, kind == Kind::Group))
     , documentCache(documentCache_)
     , smileyPack{smileyPack_}
     , settings(settings_)
@@ -491,8 +470,9 @@ ChatWidget::ChatWidget(IChatLog& chatLog_, const Core& core_, DocumentCache& doc
         }
     });
 
-    auto firstChatLogIdx = clampedAdd(chatLog_.getNextIdx(), -100, chatLog_);
-    renderMessages(firstChatLogIdx, chatLog_.getNextIdx());
+    // KHANDAQ (30.11.2026, inbox #72): the last 100 places of the transcript (DisplayOrder).
+    const DisplayPos end = displayOrder->end();
+    renderMessages(displayOrder->clampedAdd(end, -100), end);
 }
 
 ChatWidget::~ChatWidget()
@@ -811,11 +791,32 @@ qreal ChatWidget::useableWidth() const
 
 void ChatWidget::insertChatlines(std::map<ChatLogIdx, ChatLine::Ptr> chatLines)
 {
+    insertChatlines(std::move(chatLines), false);
+}
+
+void ChatWidget::insertChatlines(std::map<ChatLogIdx, ChatLine::Ptr> chatLines, bool keepView)
+{
     if (chatLines.empty())
         return;
 
-    bool allLinesAtEnd = !chatLineStorage->hasIndexedMessage() || chatLines.begin()->first > chatLineStorage->lastIdx();
+    // KHANDAQ (30.11.2026, inbox #72): at the end by where the lines stand, not by their indexes: a
+    // row a member of a group relays comes last and stands among the lines drawn, at its time.
+    bool allLinesAtEnd = true;
+    for (auto const& chatLine : chatLines) {
+        const QDateTime time = chatLog.at(chatLine.first).getTimestamp();
+        if (!chatLineStorage->standsLast(chatLine.first, time)) {
+            allLinesAtEnd = false;
+            break;
+        }
+    }
     auto startLineSize = chatLineStorage->size();
+    // What the view shows, to keep it where it is (keepView): the line at its top, where it stood
+    // and where the bar was.
+    const bool stickToBtm = stickToBottom();
+    const int valueBefore = verticalScrollBar()->value();
+    const ChatLine::Ptr anchorLine = findLineByPosY(mapToScene(0, 0).y());
+    const qreal anchorTopBefore = anchorLine ? anchorLine->sceneBoundingRect().top() : 0.0;
+    std::vector<ChatLine::Ptr> added;
 
     QGraphicsScene::ItemIndexMethod oldIndexMeth = scene->itemIndexMethod();
     scene->setItemIndexMethod(QGraphicsScene::NoIndex);
@@ -825,6 +826,7 @@ void ChatWidget::insertChatlines(std::map<ChatLogIdx, ChatLine::Ptr> chatLines)
         auto const& l = chatLine.second;
 
         chatLineStorage->insertChatMessage(idx, chatLog.at(idx).getTimestamp(), l);
+        added.push_back(l);
 
 #if (QT_VERSION >= QT_VERSION_CHECK(5, 15, 0))
         auto date = chatLog.at(idx).getTimestamp().date().startOfDay();
@@ -839,6 +841,7 @@ void ChatWidget::insertChatlines(std::map<ChatLogIdx, ChatLine::Ptr> chatLines)
             chatLineStorage->insertDateLine(date, dateLine);
             dateLine->addToScene(scene);
             dateLine->visibilityChanged(false);
+            added.push_back(dateLine);
         }
 
         l->addToScene(scene);
@@ -865,14 +868,40 @@ void ChatWidget::insertChatlines(std::map<ChatLogIdx, ChatLine::Ptr> chatLines)
     // have to rely on the onRenderFinished callback to continue doing any work,
     // even if all rendering is done synchronously
     if (allLinesAtEnd) {
-        bool stickToBtm = stickToBottom();
-
         // partial refresh
         layout(startLineSize, chatLineStorage->size(), useableWidth());
         updateSceneRect();
 
         if (stickToBtm)
             scrollToBottom();
+
+        checkVisibility();
+        updateTypingNotification();
+        updateMultiSelectionRect();
+
+        emit renderFinished();
+    } else if (keepView && !workerTimer->isActive()) {
+        // KHANDAQ (30.11.2026, inbox #72): an entry the log just told of that stands among the
+        // lines drawn: laid out from where it stands on, at once; the view keeps what it showed
+        // where it was, the foot stays at the foot, and a view that rests on "Unread messages"
+        // stays on it.
+        for (const ChatLine::Ptr& line : added) {
+            const auto found = chatLineStorage->find(line);
+            const auto linePos = std::distance(chatLineStorage->begin(), found);
+            startLineSize = std::min(startLineSize, static_cast<size_t>(linePos));
+        }
+        layout(static_cast<int>(startLineSize), static_cast<int>(chatLineStorage->size()),
+               useableWidth());
+        updateSceneRect();
+
+        if (restsOnUnread) {
+            restOnUnread();
+        } else if (stickToBtm) {
+            scrollToBottom();
+        } else if (anchorLine) {
+            verticalScrollBar()->setValue(
+                valueBefore + qRound(anchorLine->sceneBoundingRect().top() - anchorTopBefore));
+        }
 
         checkVisibility();
         updateTypingNotification();
@@ -1069,8 +1098,28 @@ bool ChatWidget::selectedRange(ChatLogIdx& first, ChatLogIdx& last) const
     if (!idxOfLine(selFirstRow, first) || !idxOfLine(selLastRow, last)) {
         return false;
     }
-    if (last < first) {
+    // KHANDAQ (30.11.2026, inbox #72): the one whose line stands first, first.
+    if (chatLineStorage->find(selLastRow) < chatLineStorage->find(selFirstRow)) {
         std::swap(first, last);
+    }
+    return true;
+}
+
+bool ChatWidget::selectedEntries(std::vector<ChatLogIdx>* entries) const
+{
+    ChatLogIdx first{0};
+    ChatLogIdx last{0};
+    if (!entries || !selectedRange(first, last)) {
+        return false;
+    }
+    entries->clear();
+    const auto from = chatLineStorage->find(first);
+    const auto to = std::next(chatLineStorage->find(last));
+    for (auto it = from; it != to; ++it) {
+        ChatLogIdx idx{0};
+        if (idxOfLine(*it, idx)) {
+            entries->push_back(idx);
+        }
     }
     return true;
 }
@@ -1189,6 +1238,7 @@ void ChatWidget::clear()
     // KHANDAQ (29.11.2026, inbox #66): and what it showed stays away until a jump asks for it
     // (windowFloor).
     clearedEnd = chatLog.getNextIdx();
+    displayOrder->setFloor(clearedEnd);
 
     QVector<ChatLine::Ptr> savedLines;
 
@@ -1333,14 +1383,114 @@ void ChatWidget::startSearch(const QString& phrase, const ParameterSearch& param
 
 void ChatWidget::onSearchUp(const QString& phrase, const ParameterSearch& parameter)
 {
-    auto result = chatLog.searchBackward(searchPos, phrase, parameter);
+    // KHANDAQ (30.11.2026, inbox #72): a group's up its transcript as it shows the entries.
+    auto result = displayOrder->byTime() ? searchInOrder(phrase, parameter, false)
+                                         : chatLog.searchBackward(searchPos, phrase, parameter);
     handleSearchResult(result, SearchDirection::Up);
 }
 
 void ChatWidget::onSearchDown(const QString& phrase, const ParameterSearch& parameter)
 {
-    auto result = chatLog.searchForward(searchPos, phrase, parameter);
+    auto result = displayOrder->byTime() ? searchInOrder(phrase, parameter, true)
+                                         : chatLog.searchForward(searchPos, phrase, parameter);
     handleSearchResult(result, SearchDirection::Down);
+}
+
+const DisplayOrder& ChatWidget::wholeOrder()
+{
+    if (clearedEnd == ChatLogIdx(0)) {
+        searchOrder.reset();
+        return *displayOrder;
+    }
+    if (!searchOrder) {
+        searchOrder.reset(new DisplayOrder(chatLog, displayOrder->byTime()));
+    }
+    return *searchOrder;
+}
+
+SearchResult ChatWidget::searchInOrder(const QString& phrase, const ParameterSearch& parameter,
+                                       bool forward)
+{
+    SearchResult none;
+    none.found = false;
+    const DisplayOrder& order = wholeOrder();
+    const DisplayPos begin = order.begin();
+    const DisplayPos end = order.end();
+    if (begin >= end) {
+        return none;
+    }
+    const QRegularExpression regexp = SessionChatLog::searchRegexp(phrase, parameter.filter);
+    size_t numMatches = searchPos.numMatches;
+    DisplayPos at = end - 1;
+    if (searchPos.logIdx < chatLog.getFirstIdx() || searchPos.logIdx >= chatLog.getNextIdx()) {
+        // From the end of the chat, as the log searches from an index it does not hold.
+        if (forward) {
+            return none;
+        }
+        numMatches = 0;
+    } else {
+        at = order.posOf(searchPos.logIdx);
+    }
+    // The entry at a place, looked into as the log looks into it; the next ones whole.
+    SearchResult found;
+    const auto matchAt = [&](DisplayPos place) -> bool {
+        const ChatLogIdx idx = order.idxAt(place);
+        found.found = false;
+        if (chatLog.isShown(idx)) {
+            found = SessionChatLog::searchIn(chatLog.at(idx), regexp, numMatches, forward);
+            found.pos.logIdx = idx;
+        }
+        numMatches = 0;
+        return found.found;
+    };
+
+    if (forward) {
+        for (; at < end; ++at) {
+            if (matchAt(at)) {
+                return found;
+            }
+        }
+        return none;
+    }
+    for (;;) {
+        for (const DisplayPos placed = order.placedBegin(); at >= placed; at = at - 1) {
+            if (matchAt(at)) {
+                return found;
+            }
+            if (at == begin) {
+                return none;
+            }
+        }
+        // Before the places found: a match the log finds before the entries the order has read,
+        // reading a history for it, or one among those that wait for a place. The order reaches
+        // back to it, and every entry that stands after it is placed then.
+        bool any = false;
+        ChatLogIdx candidate{0};
+        const ChatLogIdx readFrom = order.readFrom();
+        if (readFrom.get() > begin.get()) {
+            std::ignore = chatLog.at(readFrom - 1);
+            const SearchResult earlier =
+                chatLog.searchBackward(SearchPos{readFrom - 1, 0}, phrase, parameter);
+            if (earlier.found && earlier.pos.logIdx < readFrom) {
+                candidate = earlier.pos.logIdx;
+                any = true;
+            }
+        }
+        for (const ChatLogIdx idx : order.waiting()) {
+            if (!chatLog.isShown(idx)
+                || !SessionChatLog::searchIn(chatLog.at(idx), regexp, 0, false).found) {
+                continue;
+            }
+            if (!any || order.standsBefore(candidate, idx)) {
+                candidate = idx;
+                any = true;
+            }
+        }
+        if (!any) {
+            return none;
+        }
+        std::ignore = order.posOf(candidate);
+    }
 }
 
 void ChatWidget::handleSearchResult(SearchResult result, SearchDirection direction)
@@ -1527,7 +1677,7 @@ ChatLine::Ptr ChatWidget::findLineByPosY(qreal yPos) const
     return ChatLine::Ptr();
 }
 
-void ChatWidget::removeLines(ChatLogIdx begin, ChatLogIdx end)
+void ChatWidget::removeLines(DisplayPos begin, DisplayPos end)
 {
     if (!chatLineStorage->hasIndexedMessage()) {
         // No indexed lines to remove
@@ -1538,15 +1688,22 @@ void ChatWidget::removeLines(ChatLogIdx begin, ChatLogIdx end)
     // last line and one past it, a window moved up that kept its end (setRenderedWindowStart)
     // lost its newest entry: a jump to an entry not drawn, a quote's among them, left the newest
     // message out of the transcript until it was opened again.
-    const ChatLogIdx pastLast = chatLineStorage->lastIdx() + 1;
-    begin = clamp<ChatLogIdx>(begin, chatLineStorage->firstIdx(), pastLast);
-    end = clamp<ChatLogIdx>(end, chatLineStorage->firstIdx(), pastLast);
+    const DisplayPos pastLast = windowEnd();
+    begin = clamp<DisplayPos>(begin, windowBegin(), pastLast);
+    end = clamp<DisplayPos>(end, windowBegin(), pastLast);
 
-    // NOTE: Optimization potential if this find proves to be too expensive.
-    // Batching all our erases into one call would be more efficient
-    for (auto it = chatLineStorage->find(begin); it != chatLineStorage->find(end);) {
+    // KHANDAQ (30.11.2026, inbox #72): the entries whose places fall there, one by one: a day mark
+    // goes with the last entry of its day (ChatLineStorage::erase), and the mark of the day after
+    // stays. Every line from the first of them to the last went before, the mark of a day whose
+    // first entries stayed among them.
+    for (const ChatLogIdx idx : chatLineStorage->entries()) {
+        const DisplayPos pos = displayOrder->posOf(idx);
+        if (pos < begin || pos >= end) {
+            continue;
+        }
+        const auto it = chatLineStorage->find(idx);
         (*it)->removeFromScene();
-        it = chatLineStorage->erase(it);
+        chatLineStorage->erase(it);
     }
     // KHANDAQ (beta ideas 2026-11-20): "Unread messages" goes out of sight with its entry, until
     // the entry is drawn again.
@@ -1557,7 +1714,7 @@ void ChatWidget::removeLines(ChatLogIdx begin, ChatLogIdx end)
     // We need to re-layout anything that is after any line we removed. We could
     // probably be smarter and try to only re-render anything under what we
     // removed, but with the sliding window there doesn't seem to be much need
-    if (chatLineStorage->hasIndexedMessage() && begin <= chatLineStorage->lastIdx()) {
+    if (chatLineStorage->hasIndexedMessage() && begin < windowEnd()) {
         layout(0, chatLineStorage->size(), useableWidth());
     }
 }
@@ -1664,33 +1821,57 @@ void ChatWidget::onMessageUpdated(ChatLogIdx idx)
         closeTrail();
     }
     if (shouldRenderMessage(idx)) {
-        renderMessage(idx);
+        // KHANDAQ (30.11.2026, inbox #72): a row a member relays may stand among the lines drawn:
+        // the view keeps what it shows.
+        renderEntries({idx}, true);
         if (ours) {
             scrollToBottom();
         }
     } else if (ours) {
         // The lines drawn are far up the conversation: they move to its end first.
         renderCompletionFns.push_back([this] { scrollToBottom(); });
-        setRenderedWindowEnd(chatLog.getNextIdx());
+        setRenderedWindowEnd(displayOrder->end());
     }
 }
 
 void ChatWidget::renderMessage(ChatLogIdx idx)
 {
-    renderMessages(idx, idx + 1);
+    renderEntries({idx}, false);
 }
 
-void ChatWidget::renderMessages(ChatLogIdx begin, ChatLogIdx end)
+void ChatWidget::renderMessages(DisplayPos begin, DisplayPos end)
+{
+    std::vector<ChatLogIdx> entries;
+    for (auto pos = begin; pos < end; ++pos) {
+        entries.push_back(displayOrder->idxAt(pos));
+    }
+    renderEntries(entries, false);
+}
+
+void ChatWidget::renderEntries(const std::vector<ChatLogIdx>& entries, bool keepView)
 {
     auto linesToRender = std::map<ChatLogIdx, ChatLine::Ptr>();
 
     bool updated = false;
-    for (auto i = begin; i < end; ++i) {
+    for (size_t k = 0; k < entries.size(); ++k) {
+        const ChatLogIdx i = entries[k];
         bool alreadyRendered = chatLineStorage->contains(i);
-        bool prevIdxRendered = i != begin || chatLineStorage->contains(i - 1);
+        // KHANDAQ (30.11.2026, inbox #72): the entry shown right before it, in the order of the
+        // transcript.
+        ChatLogIdx previous = i;
+        bool prevIdxRendered = k > 0;
+        if (prevIdxRendered) {
+            previous = entries[k - 1];
+        } else {
+            const DisplayPos pos = displayOrder->posOf(i);
+            if (pos > displayOrder->begin()) {
+                previous = displayOrder->idxAt(pos - 1);
+                prevIdxRendered = chatLineStorage->contains(previous);
+            }
+        }
 
         auto chatMessage = alreadyRendered ? (*chatLineStorage)[i] : ChatLine::Ptr();
-        renderItem(i, chatLog.at(i), needsToHideName(i, prevIdxRendered), colorizeNames,
+        renderItem(i, chatLog.at(i), needsToHideName(i, previous, prevIdxRendered), colorizeNames,
                    chatMessage);
 
         if (!alreadyRendered) {
@@ -1700,30 +1881,31 @@ void ChatWidget::renderMessages(ChatLogIdx begin, ChatLogIdx end)
         }
     }
 
-    insertChatlines(linesToRender);
+    insertChatlines(linesToRender, keepView);
     // A line that changed in place may have left the log (cancelled, failed, waiting in the tray).
     if (updated && linesToRender.empty()) {
         refreshEntries();
     }
 }
 
-void ChatWidget::setRenderedWindowStart(ChatLogIdx begin)
+void ChatWidget::setRenderedWindowStart(DisplayPos begin)
 {
     // KHANDAQ (29.11.2026, inbox #66): no window reaches back over what the view was cleared of.
-    begin = std::max(begin, windowFloor());
+    // KHANDAQ (30.11.2026, inbox #72): by places in the order the transcript shows (DisplayOrder).
+    begin = std::max(begin, displayOrder->begin());
 
     // End of the window is pre-determined as a hardcoded window size relative
     // to the start
-    auto end = clampedAdd(begin, maxWindowSize, chatLog);
+    auto end = displayOrder->clampedAdd(begin, maxWindowSize);
 
-    // Use invalid + equal ChatLogIdx to force a full re-render if we do not
+    // Use invalid + equal DisplayPos to force a full re-render if we do not
     // have an indexed message to compare to
-    ChatLogIdx currentStart = ChatLogIdx(-1);
-    ChatLogIdx currentEnd = ChatLogIdx(-1);
+    DisplayPos currentStart = DisplayPos(-1);
+    DisplayPos currentEnd = DisplayPos(-1);
 
     if (chatLineStorage->hasIndexedMessage()) {
-        currentStart = chatLineStorage->firstIdx();
-        currentEnd = chatLineStorage->lastIdx() + 1;
+        currentStart = windowBegin();
+        currentEnd = windowEnd();
     }
 
     // If the window is already where we have no work to do
@@ -1753,10 +1935,10 @@ void ChatWidget::setRenderedWindowStart(ChatLogIdx begin)
     }
 }
 
-void ChatWidget::setRenderedWindowEnd(ChatLogIdx end)
+void ChatWidget::setRenderedWindowEnd(DisplayPos end)
 {
     // Off by 1 since the maxWindowSize is not inclusive
-    auto start = clampedAdd(end, -maxWindowSize + 1, chatLog);
+    auto start = displayOrder->clampedAdd(end, -maxWindowSize + 1);
 
     setRenderedWindowStart(start);
 }
@@ -1812,12 +1994,13 @@ void ChatWidget::onScrollValueChanged(int value)
         // clear. The bar comes to it by itself whenever the lines or the view change height, as
         // when the person comes online and the tray of waiting messages goes; a line kept by the
         // clear (an active file) may stand before it.
-        auto idx = std::max(clampedAdd(chatLineStorage->firstIdx(),
-                                       -static_cast<int>(windowChunkSize), chatLog),
-                            windowFloor());
+        // KHANDAQ (30.11.2026, inbox #72): by places in the order the transcript shows.
+        const DisplayPos top = windowBegin();
+        auto idx = std::max(displayOrder->clampedAdd(top, -static_cast<int>(windowChunkSize)),
+                            displayOrder->begin());
 
-        if (idx < chatLineStorage->firstIdx()) {
-            auto currentTop = (*chatLineStorage)[chatLineStorage->firstIdx()];
+        if (idx < top) {
+            auto currentTop = (*chatLineStorage)[chatLineStorage->frontIdx()];
 
             renderCompletionFns.push_back([this, currentTop] {
                 scrollToLine(currentTop);
@@ -1831,11 +2014,12 @@ void ChatWidget::onScrollValueChanged(int value)
     }
     else if (value == verticalScrollBar()->maximum())
     {
-        auto idx = clampedAdd(chatLineStorage->lastIdx(), static_cast<int>(windowChunkSize), chatLog);
+        const DisplayPos pastBottom = windowEnd();
+        auto idx = displayOrder->clampedAdd(pastBottom - 1, static_cast<int>(windowChunkSize));
 
-        if (idx != chatLineStorage->lastIdx() + 1) {
+        if (idx != pastBottom) {
             // FIXME: This should be the top line
-            auto currentBottomIdx = chatLineStorage->lastIdx();
+            auto currentBottomIdx = chatLineStorage->backIdx();
             auto currentTopPx = mapToScene(0, 0).y();
             auto currentBottomPx = (*chatLineStorage)[currentBottomIdx]->sceneBoundingRect().bottom();
             auto bottomOffset = currentBottomPx - currentTopPx;
@@ -1909,7 +2093,7 @@ void ChatWidget::hideEvent(QHideEvent* event)
         : 0;
 
     if (numLinesToRemove > 0) {
-        removeLines(chatLineStorage->firstIdx(), chatLineStorage->firstIdx() + numLinesToRemove);
+        removeLines(windowBegin(), windowBegin() + numLinesToRemove);
         startResizeWorker();
     }
 }
@@ -2478,7 +2662,7 @@ void ChatWidget::renderFile(const ChatMessage::AirLook& look, ToxFile file, QDat
  * all. If the previous line is not rendered we always show the name
  * @return True if the name should be hidden, false otherwise
  */
-bool ChatWidget::needsToHideName(ChatLogIdx idx, bool prevIdxRendered) const
+bool ChatWidget::needsToHideName(ChatLogIdx idx, ChatLogIdx previous, bool prevIdxRendered) const
 {
     // If the previous message is not rendered we should show the name
     // regardless of other constraints
@@ -2487,13 +2671,13 @@ bool ChatWidget::needsToHideName(ChatLogIdx idx, bool prevIdxRendered) const
         return false;
     }
 
-    const auto& prevItem = chatLog.at(idx - 1);
+    const auto& prevItem = chatLog.at(previous);
     const auto& currentItem = chatLog.at(idx);
 
     // The run rule of the redesign: the same author on the same day, at most five minutes apart.
     // KHANDAQ (inbox #44): and the caption of a photo, in the photo's run.
-    const Air::RunKey previous = runKeyOf(prevItem);
-    return !Air::startsRun(runKeyOf(currentItem), &previous) || isCaptionOf(idx - 1, idx);
+    const Air::RunKey previousKey = runKeyOf(prevItem);
+    return !Air::startsRun(runKeyOf(currentItem), &previousKey) || isCaptionOf(previous, idx);
 }
 
 Air::RunKey ChatWidget::runKeyOf(const ChatLogItem& item) const
@@ -2529,15 +2713,53 @@ bool ChatWidget::shouldRenderMessage(ChatLogIdx idx) const
 {
     // KHANDAQ (29.11.2026, inbox #66): an entry the view was cleared of is not drawn by a change to
     // it (a receipt, an edit, a reaction), into an empty view either.
-    return chatLineStorage->contains(idx)
-           || (idx >= windowFloor()
-               && ((chatLineStorage->contains(idx - 1) && idx + 1 == chatLog.getNextIdx())
-                   || chatLineStorage->empty()));
+    if (chatLineStorage->contains(idx)) {
+        return true;
+    }
+    if (idx < windowFloor()) {
+        return false;
+    }
+    if (chatLineStorage->empty()) {
+        return true;
+    }
+    if (!displayOrder->byTime()) {
+        return chatLineStorage->contains(idx - 1) && idx + 1 == chatLog.getNextIdx();
+    }
+    // KHANDAQ (30.11.2026, inbox #72): in a group, where it stands: right after the lines drawn at
+    // the end of the chat, or among them (a row a member relays, at its time). One older than every
+    // entry the order has placed stands before the lines drawn: it is drawn once they reach it.
+    if (!displayOrder->placed(idx)) {
+        return false;
+    }
+    const DisplayPos pos = displayOrder->posOf(idx);
+    const DisplayPos end = displayOrder->end();
+    const bool last = pos + 1 == end;
+    const bool afterDrawn =
+        pos > displayOrder->begin() && chatLineStorage->contains(displayOrder->idxAt(pos - 1));
+    const bool beforeDrawn = !last && chatLineStorage->contains(displayOrder->idxAt(pos + 1));
+    return (afterDrawn && (last || beforeDrawn)) || (pos == displayOrder->begin() && beforeDrawn);
 }
 
 ChatLogIdx ChatWidget::windowFloor() const
 {
     return std::max(chatLog.getFirstIdx(), clearedEnd);
+}
+
+bool ChatWidget::standsBefore(ChatLogIdx idx, ChatLogIdx other) const
+{
+    return displayOrder->standsBefore(idx, other);
+}
+
+DisplayPos ChatWidget::windowBegin() const
+{
+    // A line the clear kept (an active file) stands before the order, at its index.
+    return std::min(displayOrder->posOf(chatLineStorage->frontIdx()),
+                    displayOrder->posOf(chatLineStorage->firstIdx()));
+}
+
+DisplayPos ChatWidget::windowEnd() const
+{
+    return displayOrder->posOf(chatLineStorage->backIdx()) + 1;
 }
 
 void ChatWidget::disableSearchText()
@@ -2565,8 +2787,10 @@ void ChatWidget::jumpToDate(QDate date) {
 
 void ChatWidget::jumpToIdx(ChatLogIdx idx)
 {
+    // KHANDAQ (30.11.2026, inbox #72): the end of the chat is its last entry as the transcript
+    // shows it.
     if (idx == chatLog.getNextIdx()) {
-        idx = chatLog.getNextIdx() - 1;
+        idx = displayOrder->idxAt(displayOrder->end() - 1);
     }
     reachIdx(idx, [this](const ChatLine::Ptr& line) { scrollToLine(line); });
 }
@@ -2582,6 +2806,7 @@ void ChatWidget::reachIdx(ChatLogIdx idx, const std::function<void(const ChatLin
     // date, a quote) brings the history back: the view is a whole transcript again.
     if (idx < clearedEnd) {
         clearedEnd = ChatLogIdx(0);
+        displayOrder->setFloor(clearedEnd);
     }
 
     // If the requested idx is not currently rendered we need to request a
@@ -2590,12 +2815,13 @@ void ChatWidget::reachIdx(ChatLogIdx idx, const std::function<void(const ChatLin
 
     // If the chatlog is empty it's likely the user has just cleared. In this
     // case it makes more sense to present the jump as if we're coming from the
-    // bottom
-    if (chatLineStorage->hasIndexedMessage() && idx > chatLineStorage->lastIdx()) {
-        setRenderedWindowEnd(clampedAdd(idx, windowChunkSize, chatLog));
+    // bottom. KHANDAQ (30.11.2026, inbox #72): by its place in the order the transcript shows.
+    const DisplayPos pos = displayOrder->posOf(idx);
+    if (chatLineStorage->hasIndexedMessage() && pos >= windowEnd()) {
+        setRenderedWindowEnd(displayOrder->clampedAdd(pos, windowChunkSize));
     }
     else {
-        setRenderedWindowStart(clampedAdd(idx, -windowChunkSize, chatLog));
+        setRenderedWindowStart(displayOrder->clampedAdd(pos, -windowChunkSize));
     }
 }
 
@@ -2626,17 +2852,17 @@ void ChatWidget::showEntry(ChatLogIdx idx)
     // first.
     updateSceneRect();
     const qreal middle = middleOf(*(*chatLineStorage)[idx]);
-    if (middle < verticalScrollBar()->minimum() && chatLineStorage->firstIdx() > windowFloor()) {
+    // KHANDAQ (30.11.2026, inbox #72): by places in the order the transcript shows.
+    if (middle < verticalScrollBar()->minimum() && windowBegin() > displayOrder->begin()) {
         afterRender(idx, show);
-        setRenderedWindowStart(clampedAdd(chatLineStorage->firstIdx(),
-                                          -static_cast<int>(windowChunkSize), chatLog));
+        setRenderedWindowStart(
+            displayOrder->clampedAdd(windowBegin(), -static_cast<int>(windowChunkSize)));
         return;
     }
-    if (middle > verticalScrollBar()->maximum()
-        && chatLineStorage->lastIdx() + 1 < chatLog.getNextIdx()) {
+    if (middle > verticalScrollBar()->maximum() && windowEnd() < displayOrder->end()) {
         afterRender(idx, show);
         setRenderedWindowEnd(
-            clampedAdd(chatLineStorage->lastIdx(), static_cast<int>(windowChunkSize), chatLog));
+            displayOrder->clampedAdd(windowEnd() - 1, static_cast<int>(windowChunkSize)));
         return;
     }
     show((*chatLineStorage)[idx]);
@@ -2869,22 +3095,21 @@ void ChatWidget::placeTrailButton()
 bool ChatWidget::atTheEnd(int position) const
 {
     // The foot of the lines drawn is not the end of the chat while its newest entries are not.
+    // KHANDAQ (30.11.2026, inbox #72): the newest entry as the transcript shows it.
     return position >= verticalScrollBar()->maximum()
-           && (!chatLineStorage->hasIndexedMessage()
-               || chatLineStorage->lastIdx() + 1 >= chatLog.getNextIdx());
+           && (!chatLineStorage->hasIndexedMessage() || windowEnd() >= displayOrder->end());
 }
 
 void ChatWidget::toTheEnd()
 {
-    if (!chatLineStorage->hasIndexedMessage()
-        || chatLineStorage->lastIdx() + 1 >= chatLog.getNextIdx()) {
+    if (!chatLineStorage->hasIndexedMessage() || windowEnd() >= displayOrder->end()) {
         scrollToBottom();
         return;
     }
     // The lines drawn are far up the conversation: they move to its end first, as for a message
     // sent from here (onMessageUpdated).
     renderCompletionFns.push_back([this] { scrollToBottom(); });
-    setRenderedWindowEnd(chatLog.getNextIdx());
+    setRenderedWindowEnd(displayOrder->end());
 }
 
 void ChatWidget::onTargetDeleted()
@@ -3086,7 +3311,8 @@ void ChatWidget::markUnread(int count, const QDateTime& since)
 {
     dropUnreadMark();
     ChatLogIdx idx{0};
-    if (!firstUnreadIdx(chatLog, core.getSelfPublicKey(), groupSelfKey, count, since, &idx)) {
+    if (!firstUnreadIdx(chatLog, core.getSelfPublicKey(), groupSelfKey, count, since, &idx,
+                        displayOrder->byTime())) {
         return;
     }
     // KHANDAQ (29.11.2026, inbox #66): no mark over an entry the view was cleared of: it would draw
@@ -3110,10 +3336,11 @@ void ChatWidget::markUnread(int count, const QDateTime& since)
     // Drawn first, as a jump to an entry is (jumpToIdx); layout() sets the line over it.
     unreadMark->setVisible(false);
     renderCompletionFns.push_back([this] { restOnUnread(); });
-    if (chatLineStorage->hasIndexedMessage() && idx > chatLineStorage->lastIdx()) {
-        setRenderedWindowEnd(clampedAdd(idx, windowChunkSize, chatLog));
+    const DisplayPos pos = displayOrder->posOf(idx);
+    if (chatLineStorage->hasIndexedMessage() && pos >= windowEnd()) {
+        setRenderedWindowEnd(displayOrder->clampedAdd(pos, windowChunkSize));
     } else {
-        setRenderedWindowStart(clampedAdd(idx, -windowChunkSize, chatLog));
+        setRenderedWindowStart(displayOrder->clampedAdd(pos, -windowChunkSize));
     }
 }
 
@@ -3136,7 +3363,7 @@ bool ChatWidget::sentFromHere(const IChatLog& log, ChatLogIdx idx, ChatLogIdx kn
 }
 
 bool ChatWidget::firstUnreadIdx(const IChatLog& log, const ToxPk& self, const ToxPk& groupSelf,
-                                int count, const QDateTime& since, ChatLogIdx* idx)
+                                int count, const QDateTime& since, ChatLogIdx* idx, bool byTime)
 {
     const QDateTime from = since.isValid() ? since.addSecs(-unreadSlackSecs) : QDateTime();
     const ChatLogIdx first = log.getFirstIdx();
@@ -3145,6 +3372,7 @@ bool ChatWidget::firstUnreadIdx(const IChatLog& log, const ToxPk& self, const To
     // ahead in steps rather than one entry at a time.
     ChatLogIdx readFrom = at;
     bool found = false;
+    qint64 foundMs = 0;
     for (size_t looked = 0; count > 0 && at > first && looked < unreadLookBack; ++looked) {
         at = at - 1;
         if (at < readFrom) {
@@ -3165,7 +3393,13 @@ bool ChatWidget::firstUnreadIdx(const IChatLog& log, const ToxPk& self, const To
         if (!countsAsUnread(item, self, groupSelf)) {
             continue;
         }
-        *idx = at;
+        // KHANDAQ (30.11.2026, inbox #72): the line stands over the one of them shown first: by
+        // time in a group, where one relayed among them stands at its own.
+        const qint64 timeMs = IChatLog::timeMsOf(item.getTimestamp());
+        if (!found || !byTime || timeMs <= foundMs) {
+            *idx = at;
+            foundMs = timeMs;
+        }
         found = true;
         --count;
     }
@@ -3221,10 +3455,8 @@ std::vector<std::pair<ChatLogIdx, QRect>> ChatWidget::shownEntries() const
         return shown;
     }
     const QRect seen = viewport()->rect();
-    for (auto i = chatLineStorage->firstIdx(); i <= chatLineStorage->lastIdx(); ++i) {
-        if (!chatLineStorage->contains(i)) {
-            continue;
-        }
+    // KHANDAQ (30.11.2026, inbox #72): in the order the lines stand, by time in a group.
+    for (const ChatLogIdx i : chatLineStorage->entries()) {
         const ChatLine::Ptr& line = (*chatLineStorage)[i];
         if (!line || line->isCollapsed()) {
             continue;

@@ -1544,10 +1544,11 @@ void GenericChatForm::quoteSelectedText()
         replyElsewhere(idx);
         return;
     }
-    ChatLogIdx first{0};
-    ChatLogIdx last{0};
-    if (!oneEntry && chatWidget->selectedRange(first, last)) {
-        for (ChatLogIdx i = first; i <= last; ++i) {
+    // KHANDAQ (30.11.2026, inbox #72): the entries the transcript shows between the ends of the
+    // choice: a row a member of a group relays stands at its time, not at its index.
+    std::vector<ChatLogIdx> chosen;
+    if (!oneEntry && chatWidget->selectedEntries(&chosen)) {
+        for (const ChatLogIdx i : chosen) {
             if (repliesElsewhere(i)) {
                 return;
             }

@@ -71,6 +71,8 @@ auto_test(net updatecheck "test/net/update/fixtures.qrc" "")
 auto_test(chatlog chatlinestorage "" "")
 # KHANDAQ (wave 1, 30.11.2026): the messages chosen in a conversation.
 auto_test(chatlog chatselection "" "")
+# KHANDAQ (30.11.2026, inbox #72, K-01 rule f): the order a transcript shows its entries in.
+auto_test(chatlog displayorder "" "")
 auto_test(chatlog chatlinecontentproxy "" "")
 auto_test(chatlog airentrynotes "res/air.qrc" "") # the Plex faces
 # KHANDAQ (owner, 28.11.2026): the compact transcript; the Plex faces, the themes, and the files of
@@ -183,6 +185,8 @@ auto_test(widget notesform "${${PROJECT_NAME}_RESOURCES}" "mock_library") # the 
 auto_test(widget chatquotejump "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (voice knob, 29.11.2026): the knob of a voice note in the transcript drags, not selects.
 auto_test(widget chatvoiceknob "${${PROJECT_NAME}_RESOURCES}" "mock_library")
+# KHANDAQ (30.11.2026, inbox #72, K-01 rule f): a group shows a relayed row at its time.
+auto_test(widget chatdisplayorder "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 
 auto_test(platform interfacescale "" "")
 # KHANDAQ (beta ideas 2026-11-20): the tox: links and profile files macOS asks the app to open.

@@ -87,6 +87,11 @@ public:
     /** KHANDAQ (29.11.2026, review): one not held is counted for in the history. */
     ChatLogIdx idxOf(const DatedPlace& place) const override;
     /**
+     * KHANDAQ (30.11.2026, inbox #72): the entries not held yet are read in the history
+     * (History::getNewestTimeAmongFirst), which loads none of them.
+     */
+    qint64 newestTimeIn(ChatLogIdx first, ChatLogIdx end) const override;
+    /**
      * KHANDAQ (29.11.2026, owner item 2): the first entry the conversation holds; at() loads those
      * before it from the history, entriesDated reads them without.
      */

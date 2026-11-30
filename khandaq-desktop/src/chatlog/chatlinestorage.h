@@ -58,9 +58,24 @@ class ChatLineStorage
         size_t linePos;
         QDateTime timestamp;
     };
+    /**
+     * KHANDAQ (30.11.2026, inbox #72, K-01 rule f): where the line of an entry stands: by its time,
+     * then by its index, in the transcript of a group (byTime); by its index alone in any other,
+     * whose places all carry the time 0.
+     */
+    struct Place
+    {
+        qint64 timeMs;
+        ChatLogIdx idx;
+
+        bool operator<(const Place& other) const
+        {
+            return timeMs != other.timeMs ? timeMs < other.timeMs : idx < other.idx;
+        }
+    };
     using Lines_t = std::vector<ChatLine::Ptr>;
     using DateLineMap_t = std::map<ChatLine::Ptr, QDateTime>;
-    using IdxInfoMap_t = std::map<ChatLogIdx, IdxInfo>;
+    using IdxInfoMap_t = std::map<Place, IdxInfo>;
 
 public:
     // Types to conform with other containers
@@ -72,14 +87,40 @@ public:
 
 
 public:
+    /**
+     * KHANDAQ (30.11.2026, inbox #72): byTime stands the lines of the entries by their time, as
+     * the transcript of a group shows them (DisplayOrder); otherwise by their index.
+     */
+    explicit ChatLineStorage(bool byTime = false);
+
     iterator insertChatMessage(ChatLogIdx idx, QDateTime timestamp, ChatLine::Ptr line);
     iterator insertDateLine(QDateTime timestamp, ChatLine::Ptr line);
 
-    ChatLogIdx firstIdx() const { return idxInfoMap.begin()->first; }
+    /** The lowest index of the entries drawn. */
+    ChatLogIdx firstIdx() const { return placeTimes.begin()->first; }
 
-    ChatLogIdx lastIdx() const { return idxInfoMap.rbegin()->first; }
+    /** The highest index of the entries drawn. */
+    ChatLogIdx lastIdx() const { return placeTimes.rbegin()->first; }
 
-    bool contains(ChatLogIdx idx) const { return idxInfoMap.find(idx) != idxInfoMap.end(); }
+    /**
+     * KHANDAQ (30.11.2026, inbox #72): the entry whose line stands first; firstIdx() but in the
+     * storage of a group, where a row relayed after newer ones stands at its time.
+     */
+    ChatLogIdx frontIdx() const { return idxInfoMap.begin()->first.idx; }
+
+    /** KHANDAQ (30.11.2026, inbox #72): the entry whose line stands last. */
+    ChatLogIdx backIdx() const { return idxInfoMap.rbegin()->first.idx; }
+
+    /**
+     * KHANDAQ (30.11.2026, inbox #72): whether the line of the entry at idx, dated timestamp,
+     * would stand after every line of an entry drawn; true while there is none.
+     */
+    bool standsLast(ChatLogIdx idx, const QDateTime& timestamp) const;
+
+    /** KHANDAQ (30.11.2026, inbox #72): the entries drawn, in the order their lines stand. */
+    std::vector<ChatLogIdx> entries() const;
+
+    bool contains(ChatLogIdx idx) const { return placeTimes.find(idx) != placeTimes.end(); }
 
     bool contains(QDateTime timestamp) const;
 
@@ -94,7 +135,10 @@ public:
 
     const_reference operator[](size_type idx) const { return lines[idx]; }
 
-    const_reference operator[](ChatLogIdx idx) const { return lines[idxInfoMap.at(idx).linePos]; }
+    const_reference operator[](ChatLogIdx idx) const
+    {
+        return lines[idxInfoMap.at(Place{placeTimes.at(idx), idx}).linePos];
+    }
 
     size_type size() const { return lines.size(); }
 
@@ -108,6 +152,7 @@ public:
     void clear()
     {
         idxInfoMap.clear();
+        placeTimes.clear();
         dateMap.clear();
         return lines.clear();
     }
@@ -127,6 +172,9 @@ private:
 
     iterator adjustItForDate(iterator it, QDateTime timestamp);
 
+    /** The place the line of the entry at idx, dated timestamp, takes. */
+    Place placeFor(ChatLogIdx idx, const QDateTime& timestamp) const;
+
     void incrementLinePosAfter(IdxInfoMap_t::iterator it);
     void decrementLinePosAfter(IdxInfoMap_t::iterator it);
     bool shouldRemovePreviousLine(iterator prevIt, iterator it);
@@ -134,4 +182,7 @@ private:
     std::vector<ChatLine::Ptr> lines;
     std::map<ChatLine::Ptr, QDateTime> dateMap;
     IdxInfoMap_t idxInfoMap;
+    /** KHANDAQ (30.11.2026, inbox #72): the time of the place of each entry drawn, by its index. */
+    std::map<ChatLogIdx, qint64> placeTimes;
+    bool byTime = false;
 };

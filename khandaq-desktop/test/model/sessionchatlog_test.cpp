@@ -183,6 +183,14 @@ void TestSessionChatLog::testSanity()
     QVERIFY(searchResult.len == 4);
     QVERIFY(searchResult.pos.logIdx == ChatLogIdx(1));
     QVERIFY(searchResult.start == 5);
+
+    // KHANDAQ (30.11.2026, inbox #72): a place past the matches of the entry (one of another
+    // phrase) takes its last match, as before the look into one entry became
+    // SessionChatLog::searchIn.
+    searchResult = chatLog->searchBackward(SearchPos{ChatLogIdx(1), 3}, "test", ParameterSearch());
+    QVERIFY(searchResult.found);
+    QVERIFY(searchResult.pos.logIdx == ChatLogIdx(1));
+    QVERIFY(searchResult.start == 5);
 }
 
 /**

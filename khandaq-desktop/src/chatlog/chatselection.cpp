@@ -95,6 +95,14 @@ std::vector<ChatLogIdx> ChatSelection::inOrder() const
     return std::vector<ChatLogIdx>(chosen.begin(), chosen.end());
 }
 
+std::vector<ChatLogIdx>
+ChatSelection::inOrder(const std::function<bool(ChatLogIdx, ChatLogIdx)>& standsBefore) const
+{
+    std::vector<ChatLogIdx> ordered = inOrder();
+    std::stable_sort(ordered.begin(), ordered.end(), standsBefore);
+    return ordered;
+}
+
 ChatSelection::Offer ChatSelection::offerFor(const QVector<Air::MessageFacts>& chosenFacts)
 {
     Offer offer;

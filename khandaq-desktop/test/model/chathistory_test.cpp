@@ -19,6 +19,7 @@
 
 #include "src/model/chathistory.h"
 #include "src/chatlog/chatwidget.h"
+#include "src/chatlog/displayorder.h"
 #include "src/core/core.h"
 #include "src/core/groupid.h"
 #include "src/core/icoregroupmessagesender.h"
@@ -395,6 +396,7 @@ private slots:
     void aTextUnderAKeyWeHadThatTheLedgerDoesNotHoldNamesNobody();
     void theLedgerTakesOurTextsFromTheHistoryOnce();
     void theKeysWeHadComeBackAtTheNextStart();
+    void aRelayedTextStandsAtItsTimeAfterARestart();
 
 private:
     /** The conversation of the group as a start of the app makes it, on the same database. */
@@ -1772,6 +1774,64 @@ void TestChatHistory::theKeysWeHadComeBackAtTheNextStart()
         settings->setEnableLogging(true);
         QVERIFY(!history->ownGroupKeys().contains(
             other->getGroupPersistentId(static_cast<uint32_t>(elsewhere)).getByteArray()));
+    }
+}
+
+/**
+ * KHANDAQ (30.11.2026, inbox #72, K-01 rule f): a text relayed after newer ones stands by its row
+ * in the history after them; the transcript of the group shows it at its time, after a restart
+ * too.
+ * The newest time of the rows the conversation does not hold is read in the history, which loads
+ * none of them; the order loads only the rows it reaches back to.
+ */
+void TestChatHistory::aRelayedTextStandsAtItsTimeAfterARestart()
+{
+    const QDateTime start = QDateTime::currentDateTime().addSecs(-180 * 60);
+    const size_t rows = 250;
+    for (size_t i = 0; i < rows; ++i) {
+        dispatcher->onSyncedMessageReceived(i % 2 == 0 ? maryam : yusuf,
+                                            QStringLiteral("Row %1").arg(i),
+                                            static_cast<uint32_t>(0x1000 + i),
+                                            start.addSecs(60 * static_cast<qint64>(i)));
+    }
+    dispatcher->onSyncedMessageReceived(maryam, QStringLiteral("Late"), 0x2000,
+                                        start.addSecs(60 * 20 + 30));
+    const ChatLogIdx late{chatHistory->getNextIdx().get() - 1};
+    QCOMPARE(late.get(), rows);
+    const auto timeOf = [this](size_t idx) {
+        return chatHistory->at(ChatLogIdx(idx)).getTimestamp().toMSecsSinceEpoch();
+    };
+    const qint64 newest = timeOf(rows - 1);
+    const qint64 lateMs = timeOf(late.get());
+    const qint64 before = timeOf(20);
+    QVERIFY(lateMs < timeOf(21));
+    QVERIFY(lateMs > before);
+
+    history->sync();
+    open();
+    QCOMPARE(chatHistory->getNextIdx().get(), rows + 1);
+    const size_t heldAtStart = chatHistory->firstHeldIdx().get();
+    QVERIFY(heldAtStart > 21);
+    QCOMPARE(chatHistory->newestTimeIn(ChatLogIdx(0), late + 1), newest);
+    QCOMPARE(chatHistory->newestTimeIn(ChatLogIdx(0), ChatLogIdx(21)), before);
+    QCOMPARE(chatHistory->firstHeldIdx().get(), heldAtStart);
+
+    DisplayOrder order(*chatHistory, true);
+    QCOMPARE(order.idxAt(order.end() - 1), ChatLogIdx(rows - 1));
+    QVERIFY(!order.placed(late));
+    QVERIFY(chatHistory->firstHeldIdx().get()
+            >= std::min(heldAtStart, rows - 2 * DisplayOrder::readAhead));
+    // Held in part, the history still tells of the rest.
+    QCOMPARE(chatHistory->newestTimeIn(ChatLogIdx(0), late + 1), newest);
+    QCOMPARE(order.posOf(late), DisplayPos(21));
+    QCOMPARE(order.idxAt(DisplayPos(20)), ChatLogIdx(20));
+    QCOMPARE(order.idxAt(DisplayPos(22)), ChatLogIdx(21));
+    QCOMPARE(order.idxAt(order.end() - 1), ChatLogIdx(rows - 1));
+    for (size_t pos = 0; pos <= rows; ++pos) {
+        const ChatLogIdx expected = pos < 21 ? ChatLogIdx(pos)
+                                    : pos == 21 ? late
+                                                : ChatLogIdx(pos - 1);
+        QCOMPARE(order.idxAt(DisplayPos(pos)), expected);
     }
 }
 

@@ -48,6 +48,19 @@ public:
                                const ParameterSearch& parameter) const override;
     SearchResult searchBackward(SearchPos startPos, const QString& phrase,
                                 const ParameterSearch& parameter) const override;
+    /**
+     * KHANDAQ (30.11.2026, inbox #72): what a search looks for phrase with (searchForward,
+     * searchBackward).
+     */
+    static QRegularExpression searchRegexp(const QString& phrase, FilterSearch filter);
+    /**
+     * KHANDAQ (30.11.2026, inbox #72): the match of regexp in the words the entry item shows that a
+     * search meets first there, as searchForward and searchBackward look into each entry: forward,
+     * the first after the numMatches-th; backward, the last before it, or the last for 0. Its
+     * place in the log is the caller's (pos.logIdx); not found in an entry that is no message.
+     */
+    static SearchResult searchIn(const ChatLogItem& item, const QRegularExpression& regexp,
+                                 size_t numMatches, bool forward);
     ChatLogIdx getFirstIdx() const override;
     ChatLogIdx getNextIdx() const override;
     std::vector<DateChatLogIdxPair> getDateIdxs(const QDate& startDate, size_t maxDates) const override;

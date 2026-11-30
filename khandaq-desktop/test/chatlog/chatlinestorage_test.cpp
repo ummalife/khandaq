@@ -82,6 +82,10 @@ private slots:
     void testContainsIdx();
     void testEndOfStorageDateRemoval();
     void testConsecutiveDateLineRemoval();
+    void testDateLineRemovalKeepsTheNextEntry();
+    void testByTimeAnOlderEntryStandsAtItsTime();
+    void testByTimeAnOlderEntryStandsUnderItsDay();
+    void testByIndexEntriesStandAsTheyCame();
 private:
     ChatLineStorage storage;
 
@@ -347,6 +351,146 @@ void TestChatLineStorage::testConsecutiveDateLineRemoval()
     QCOMPARE(storage.size(), initialEndIdx - initialStartIdx + 2);
     QCOMPARE(timestampFromChatLine(storage[newItemIdxStart]), todayPlus2);
     QCOMPARE(idxFromChatLine(storage[newItemIdxStart + 1]).get(), todayPlus2Idx.get());
+}
+
+/**
+ * KHANDAQ (30.11.2026, inbox #72): a day mark erased by itself (ChatWidget::removeLines) leaves the
+ * entry under it drawn, found by its index.
+ */
+void TestChatLineStorage::testDateLineRemovalKeepsTheNextEntry()
+{
+    const auto tomorrow = initialTimestamp.addDays(1);
+    const auto next = ChatLogIdx(initialEndIdx);
+    storage.insertDateLine(tomorrow, std::make_shared<TimestampChatLine>(tomorrow));
+    storage.insertChatMessage(next, tomorrow, std::make_shared<IdxChatLine>(next));
+
+    auto mark = storage.begin() + (initialEndIdx - initialStartIdx);
+    QCOMPARE(timestampFromChatLine(*mark), tomorrow);
+    storage.erase(mark);
+
+    QCOMPARE(storage.size(), initialEndIdx - initialStartIdx + 1);
+    QVERIFY(!storage.contains(tomorrow));
+    QVERIFY(storage.contains(next));
+    QCOMPARE(idxFromChatLine(storage[next]).get(), next.get());
+    QVERIFY(storage.find(next) != storage.end());
+    QCOMPARE(idxFromChatLine(*storage.find(next)).get(), next.get());
+    for (auto idx = ChatLogIdx(initialStartIdx); idx < ChatLogIdx(initialEndIdx); ++idx) {
+        QCOMPARE(idxFromChatLine(storage[idx]).get(), idx.get());
+    }
+
+    storage.erase(next);
+    QCOMPARE(storage.size(), initialEndIdx - initialStartIdx);
+    QVERIFY(!storage.contains(next));
+    QCOMPARE(idxFromChatLine(storage.back()).get(), initialEndIdx - 1);
+}
+
+/**
+ * KHANDAQ (30.11.2026, inbox #72, K-01 rule f): in the storage of a group an entry that comes after
+ * newer ones stands among those of its time; at one time, by its index.
+ */
+void TestChatLineStorage::testByTimeAnOlderEntryStandsAtItsTime()
+{
+    ChatLineStorage group(true);
+    const auto at = [](int minutes) { return initialTimestamp.addSecs(60 * minutes); };
+    for (auto idx = ChatLogIdx(0); idx < ChatLogIdx(10); ++idx) {
+        group.insertChatMessage(idx, at(static_cast<int>(idx.get())),
+                                std::make_shared<IdxChatLine>(idx));
+    }
+    const auto relayed = ChatLogIdx(10);
+    QVERIFY(!group.standsLast(relayed, at(4)));
+    QVERIFY(group.standsLast(relayed, at(9)));
+    group.insertChatMessage(relayed, at(4), std::make_shared<IdxChatLine>(relayed));
+
+    const std::vector<size_t> expected{0, 1, 2, 3, 4, 10, 5, 6, 7, 8, 9};
+    QCOMPARE(group.size(), expected.size());
+    for (size_t i = 0; i < expected.size(); ++i) {
+        QCOMPARE(idxFromChatLine(group[i]).get(), expected[i]);
+    }
+    std::vector<ChatLogIdx> drawn = group.entries();
+    QCOMPARE(drawn.size(), expected.size());
+    for (size_t i = 0; i < expected.size(); ++i) {
+        QCOMPARE(drawn[i].get(), expected[i]);
+    }
+    QCOMPARE(group.firstIdx().get(), size_t{0});
+    QCOMPARE(group.lastIdx().get(), size_t{10});
+    QCOMPARE(group.frontIdx().get(), size_t{0});
+    QCOMPARE(group.backIdx().get(), size_t{9});
+    QCOMPARE(idxFromChatLine(group[relayed]).get(), relayed.get());
+    QVERIFY(group.find(relayed) == group.begin() + 5);
+    // Not drawn: found nowhere, whatever its index.
+    QVERIFY(group.find(ChatLogIdx(11)) == group.end());
+    QVERIFY(group.find(ChatLogIdx(3) + 100) == group.end());
+
+    // One older than all of them stands first: the first line, not the lowest index.
+    const auto oldest = ChatLogIdx(11);
+    group.insertChatMessage(oldest, at(-1), std::make_shared<IdxChatLine>(oldest));
+    QCOMPARE(group.frontIdx().get(), oldest.get());
+    QCOMPARE(group.firstIdx().get(), size_t{0});
+    QCOMPARE(group.lastIdx().get(), oldest.get());
+    QCOMPARE(group.backIdx().get(), size_t{9});
+    QVERIFY(group.find(oldest) == group.begin());
+    group.erase(oldest);
+    QCOMPARE(group.frontIdx().get(), size_t{0});
+
+    group.erase(ChatLogIdx(4));
+    QVERIFY(group.find(relayed) == group.begin() + 4);
+    QVERIFY(group.find(ChatLogIdx(5)) == group.begin() + 5);
+    group.erase(relayed);
+    QVERIFY(!group.contains(relayed));
+    QCOMPARE(group.lastIdx().get(), size_t{9});
+    for (size_t i = 0; i < group.size(); ++i) {
+        QCOMPARE(idxFromChatLine(group[i]).get(), i < 4 ? i : i + 1);
+    }
+}
+
+/**
+ * KHANDAQ (30.11.2026, inbox #72): an entry of the day before stands under that day's mark, before
+ * the mark of the day after.
+ */
+void TestChatLineStorage::testByTimeAnOlderEntryStandsUnderItsDay()
+{
+    ChatLineStorage group(true);
+    const auto tomorrow = initialTimestamp.addDays(1);
+    group.insertDateLine(initialTimestamp, std::make_shared<TimestampChatLine>(initialTimestamp));
+    group.insertChatMessage(ChatLogIdx(0), initialTimestamp.addSecs(3600),
+                            std::make_shared<IdxChatLine>(ChatLogIdx(0)));
+    group.insertDateLine(tomorrow, std::make_shared<TimestampChatLine>(tomorrow));
+    group.insertChatMessage(ChatLogIdx(1), tomorrow.addSecs(3600),
+                            std::make_shared<IdxChatLine>(ChatLogIdx(1)));
+
+    group.insertChatMessage(ChatLogIdx(2), initialTimestamp.addSecs(7200),
+                            std::make_shared<IdxChatLine>(ChatLogIdx(2)));
+
+    QCOMPARE(group.size(), size_t{5});
+    QCOMPARE(timestampFromChatLine(group[0]), initialTimestamp);
+    QCOMPARE(idxFromChatLine(group[1]).get(), size_t{0});
+    QCOMPARE(idxFromChatLine(group[2]).get(), size_t{2});
+    QCOMPARE(timestampFromChatLine(group[3]), tomorrow);
+    QCOMPARE(idxFromChatLine(group[4]).get(), size_t{1});
+    QVERIFY(group.find(ChatLogIdx(1)) == group.begin() + 4);
+}
+
+/**
+ * KHANDAQ (30.11.2026, inbox #72): any other storage stands the entries by their index, whatever
+ * their time.
+ */
+void TestChatLineStorage::testByIndexEntriesStandAsTheyCame()
+{
+    const auto older = ChatLogIdx(initialEndIdx);
+    QVERIFY(storage.standsLast(older, initialTimestamp.addDays(-1)));
+    storage.insertChatMessage(older, initialTimestamp.addDays(-1),
+                              std::make_shared<IdxChatLine>(older));
+    QCOMPARE(idxFromChatLine(storage.back()).get(), older.get());
+    QCOMPARE(storage.backIdx().get(), older.get());
+    QCOMPARE(storage.frontIdx().get(), initialStartIdx);
+    const std::vector<ChatLogIdx> drawn = storage.entries();
+    QCOMPARE(drawn.size(), initialEndIdx - initialStartIdx + 1);
+    for (size_t i = 0; i < drawn.size(); ++i) {
+        QCOMPARE(drawn[i].get(), initialStartIdx + i);
+    }
+    // One not drawn is found at the first drawn after it, as ever.
+    storage.erase(ChatLogIdx(initialStartIdx + 3));
+    QVERIFY(storage.find(ChatLogIdx(initialStartIdx + 3)) == storage.begin() + 3);
 }
 
 QTEST_GUILESS_MAIN(TestChatLineStorage)

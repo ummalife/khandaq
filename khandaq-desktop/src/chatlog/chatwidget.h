@@ -32,6 +32,7 @@
 
 #include "chatline.h"
 #include "chatmessage.h"
+#include "displayorder.h"
 #include "src/model/ichatlog.h"
 
 class QAbstractButton;
@@ -100,9 +101,15 @@ public:
     bool selectedEntry(ChatLogIdx& idx) const;
     /**
      * KHANDAQ (26.11.2026): the first and the last entry a selection across entries takes; false
-     * without one.
+     * without one. KHANDAQ (30.11.2026, inbox #72): first and last as the transcript shows them.
      */
     bool selectedRange(ChatLogIdx& first, ChatLogIdx& last) const;
+    /**
+     * KHANDAQ (30.11.2026, inbox #72): every entry a selection across entries takes, in the order
+     * the transcript shows them (a row a member of a group relays stands at its time); false
+     * without one, as selectedRange.
+     */
+    bool selectedEntries(std::vector<ChatLogIdx>* entries) const;
     /**
      * KHANDAQ (0.2.58): the key a group knows us by besides the key of our profile; our entries
      * carry either, and the name over them opens no menu.
@@ -212,11 +219,14 @@ public:
      * invalid since leaves none out); the oldest of them when the log holds fewer. A row a member
      * of a group relays from its history keeps the time it was sent, so it is left out, wherever it
      * stands. Our entries carry self or, in a group, groupSelf: one of ours older than since ends
-     * the search, as does the start of the log or unreadLookBack entries read.
+     * the search, as does the start of the log or unreadLookBack entries read. KHANDAQ (30.11.2026,
+     * inbox #72): byTime, for a transcript that shows its entries by their time (a group,
+     * DisplayOrder), the one of those counted that stands first there.
      * @return Whether there is one; false for a count of none
      */
     static bool firstUnreadIdx(const IChatLog& log, const ToxPk& self, const ToxPk& groupSelf,
-                               int count, const QDateTime& since, ChatLogIdx* idx);
+                               int count, const QDateTime& since, ChatLogIdx* idx,
+                               bool byTime = false);
     static constexpr size_t unreadLookBack = 1000;
     /** An entry is written a moment before the alert that counts it notes the time. */
     static constexpr int unreadSlackSecs = 2;
@@ -247,11 +257,16 @@ public:
     /** Where a line stands, in the coordinates of the viewport. */
     QRect viewportRectOf(const ChatLine& line) const;
     /**
-     * KHANDAQ (wave 1, 30.11.2026): the entries the viewport shows now, in the order of the log,
-     * each with where it stands in the viewport (viewportRectOf): the marks of chosen messages go
-     * beside them (AirSelectionGutter).
+     * KHANDAQ (wave 1, 30.11.2026): the entries the viewport shows now, in the order they stand
+     * (standsBefore), each with where it stands in the viewport (viewportRectOf): the marks of
+     * chosen messages go beside them (AirSelectionGutter).
      */
     std::vector<std::pair<ChatLogIdx, QRect>> shownEntries() const;
+    /**
+     * KHANDAQ (30.11.2026, inbox #72, K-01 rule f): whether the entry at idx stands before the one
+     * at other in the transcript: by time in a group (DisplayOrder), by index in any other chat.
+     */
+    bool standsBefore(ChatLogIdx idx, ChatLogIdx other) const;
 
 signals:
     void selectionChanged();
@@ -288,10 +303,11 @@ private slots:
 
     void onMessageUpdated(ChatLogIdx idx);
     void renderMessage(ChatLogIdx idx);
-    void renderMessages(ChatLogIdx begin, ChatLogIdx end);
+    /** KHANDAQ (30.11.2026, inbox #72): the entries at the places [begin, end) (DisplayOrder). */
+    void renderMessages(DisplayPos begin, DisplayPos end);
 
-    void setRenderedWindowStart(ChatLogIdx begin);
-    void setRenderedWindowEnd(ChatLogIdx end);
+    void setRenderedWindowStart(DisplayPos begin);
+    void setRenderedWindowEnd(DisplayPos end);
 
     void onRenderFinished();
     void onScrollValueChanged(int value);
@@ -341,7 +357,11 @@ protected:
 
     ChatLine::Ptr findLineByPosY(qreal yPos) const;
 
-    void removeLines(ChatLogIdx begin, ChatLogIdx end);
+    /**
+     * The lines of the entries at the places [begin, end). KHANDAQ (30.11.2026, inbox #72): entry
+     * by entry; a day mark goes with the last entry of its day (ChatLineStorage::erase).
+     */
+    void removeLines(DisplayPos begin, DisplayPos end);
 
 private:
     void retranslateUi();
@@ -355,11 +375,22 @@ private:
     void moveMultiSelectionDown(int offset);
     void setTypingNotification();
 
+    /**
+     * KHANDAQ (30.11.2026, inbox #72): draws the entries, given in the order the transcript shows
+     * them. keepView, for an entry the log just told of: one that stands among the lines drawn (a
+     * row a member of a group relays) leaves what the view shows where it is (insertChatlines).
+     */
+    void renderEntries(const std::vector<ChatLogIdx>& entries, bool keepView);
+    void insertChatlines(std::map<ChatLogIdx, ChatLine::Ptr> chatLines, bool keepView);
     void renderItem(ChatLogIdx idx, const ChatLogItem& item, bool hideName, bool colorizeNames_,
                     ChatLine::Ptr& chatMessage);
     void renderFile(const ChatMessage::AirLook& look, ToxFile file, QDateTime timestamp,
                     const Air::EntryMarks& marks, ChatLine::Ptr& chatMessage);
-    bool needsToHideName(ChatLogIdx idx, bool prevIdxRendered) const;
+    /**
+     * KHANDAQ (30.11.2026, inbox #72): previous is the entry shown right before the one at idx, in
+     * the order of the transcript.
+     */
+    bool needsToHideName(ChatLogIdx idx, ChatLogIdx previous, bool prevIdxRendered) const;
     /** The run rule of the redesign looks at the author, the time and the kind of an entry. */
     Air::RunKey runKeyOf(const ChatLogItem& item) const;
     /**
@@ -389,6 +420,21 @@ private:
      * log, or the first after the clear that cleared the view (clearedEnd).
      */
     ChatLogIdx windowFloor() const;
+    /**
+     * KHANDAQ (30.11.2026, inbox #72): the first place the lines drawn take in the order of the
+     * transcript (DisplayOrder), and one past the last; valid while an entry is drawn.
+     */
+    DisplayPos windowBegin() const;
+    DisplayPos windowEnd() const;
+    /**
+     * KHANDAQ (30.11.2026, inbox #72): the next match from searchPos, up or down the transcript of
+     * a group as it shows its entries (DisplayOrder), the entries it was cleared of among them, as
+     * IChatLog::searchBackward and searchForward find them in the order of the log.
+     */
+    SearchResult searchInOrder(const QString& phrase, const ParameterSearch& parameter,
+                               bool forward);
+    /** The order of the whole log, whatever the view was cleared of. */
+    const DisplayOrder& wholeOrder();
     void disableSearchText();
     /** The index of the entry a rendered line shows; false for a line of no entry (a day mark). */
     bool idxOfLine(const ChatLine::Ptr& line, ChatLogIdx& idx) const;
@@ -595,6 +641,10 @@ private:
     bool scrollMonitoringEnabled = true;
 
     std::unique_ptr<ChatLineStorage> chatLineStorage;
+    /** KHANDAQ (30.11.2026, inbox #72): the places of the entries, by time in a group. */
+    std::unique_ptr<DisplayOrder> displayOrder;
+    /** The order of the whole log for a search after a clear (wholeOrder); made on demand. */
+    std::unique_ptr<DisplayOrder> searchOrder;
 
     std::vector<std::function<void(void)>> renderCompletionFns;
     DocumentCache& documentCache;

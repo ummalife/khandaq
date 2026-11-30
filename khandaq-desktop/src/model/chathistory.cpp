@@ -1026,6 +1026,22 @@ ChatLogIdx ChatHistory::idxOf(const DatedPlace& place) const
     return ChatLogIdx(history->getIndexInChat(chat.getPersistentId(), RowId{place.row}));
 }
 
+qint64 ChatHistory::newestTimeIn(ChatLogIdx first, ChatLogIdx end) const
+{
+    const ChatLogIdx held = sessionChatLog.getFirstIdx();
+    // The history counts its rows from the first of the chat: a start past it is held already
+    // (the transcript asks from the first entry, or from a clear, which came after what it held).
+    if (!canUseHistory() || first != ChatLogIdx(0) || held <= first || end <= first) {
+        return IChatLog::newestTimeIn(first, end);
+    }
+    const ChatLogIdx unheldEnd = std::min(end, held);
+    qint64 newest = history->getNewestTimeAmongFirst(chat.getPersistentId(), unheldEnd.get());
+    if (end > held) {
+        newest = std::max(newest, IChatLog::newestTimeIn(held, end));
+    }
+    return newest;
+}
+
 ChatLogIdx ChatHistory::firstHeldIdx() const
 {
     return sessionChatLog.getFirstIdx();

@@ -508,7 +508,7 @@ public class GroupRelayedHistoryTest
     // ---- K-01, inbox #72: the delivery receipt (GroupTextReceipts) ----
 
     @Test
-    public void the_live_copy_of_a_text_the_history_brought_unproved_gets_one_receipt_and_nothing_else()
+    public void the_live_copy_of_a_text_the_history_brought_unproved_gets_one_receipt_and_names_the_row()
             throws Exception
     {
         handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
@@ -525,16 +525,20 @@ public class GroupRelayedHistoryTest
         assertEquals(1, receipts.size());
         assertEquals(AUTHOR, receipts.get(0).peer);
         assertEquals(hexId(TEXT_ID), receipts.get(0).messageId());
-        // The row the history brought stays the one row of the text: nothing stored again, nothing notified.
+        // The row the history brought stays the one row of the text: nothing stored again, nothing notified. The live
+        // copy proved it, so it takes the author's name (task #53).
         final GroupMessage row = only(TEXT_ID);
         assertEquals(kept.id, row.id);
         assertTrue(row.was_synced);
+        assertEquals(ATTRIBUTED, row.TRIFA_SYNC_TYPE);
+        assertEquals(AUTHOR_KEY, row.tox_group_peer_pubkey);
         assertEquals(1, db.groupMessages.all().size());
         assertFalse(HelperMsgNotification.global_active_notifications.contains(group));
     }
 
     @Test
-    public void the_live_copy_of_a_text_a_member_relayed_seconds_before_gets_one_receipt() throws Exception
+    public void the_live_copy_of_a_text_a_member_relayed_seconds_before_gets_one_receipt_and_names_the_row()
+            throws Exception
     {
         // Relayed within the minute the live dedup looks back by author; a row half an hour old only its lookup by id
         // and words (#89) finds.
@@ -551,6 +555,65 @@ public class GroupRelayedHistoryTest
         assertEquals(AUTHOR, receipts.get(0).peer);
         assertEquals(hexId(TEXT_ID), receipts.get(0).messageId());
         assertEquals(kept.id, only(TEXT_ID).id);
+        assertEquals(ATTRIBUTED, only(TEXT_ID).TRIFA_SYNC_TYPE);
+    }
+
+    @Test
+    public void the_live_copy_of_another_member_with_other_words_leaves_the_row_unnamed() throws Exception
+    {
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, System.currentTimeMillis() / 1000L - 5L, "Amina", WORDS);
+        assertEquals(UNATTRIBUTED, only(TEXT_ID).TRIFA_SYNC_TYPE);
+
+        // The author says something else under that id, and another member says the very words under another id:
+        // neither is the row's text, so neither proves it.
+        comesLive(AUTHOR, TEXT_ID, WORDS + "!");
+        comesLive(LEGACY, TEXT_ID + 1, WORDS);
+
+        final GroupMessage row = rowWithText(TEXT_ID, WORDS);
+        assertEquals(UNATTRIBUTED, row.TRIFA_SYNC_TYPE);
+        assertEquals(AUTHOR_KEY, row.tox_group_peer_pubkey);
+    }
+
+    @Test
+    public void the_live_copy_of_a_text_kept_unnamed_under_another_key_takes_the_row_and_names_it() throws Exception
+    {
+        // A member relays the text under the author's key, whose key is fresh: the row names nobody. Its words and id
+        // then come live from another member, whom toxcore names: the row is theirs (#89), and it takes their name.
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
+        assertEquals(UNATTRIBUTED, only(TEXT_ID).TRIFA_SYNC_TYPE);
+
+        comesLive(LEGACY, TEXT_ID, WORDS);
+
+        final GroupMessage row = only(TEXT_ID);
+        assertEquals(LEGACY_KEY, row.tox_group_peer_pubkey);
+        assertEquals(ATTRIBUTED, row.TRIFA_SYNC_TYPE);
+        assertEquals(1, db.groupMessages.all().size());
+    }
+
+    @Test
+    public void the_live_copy_under_a_key_that_was_ours_leaves_the_row_unnamed() throws Exception
+    {
+        // A text under a key we had in the group before, which the ledger of what we sent does not cover: the history
+        // keeps it as nobody's (inbox #74). A peer that has that key now is no other member, so its live copy names
+        // nobody either, as on iOS (task #53).
+        OwnGroupKeys.note(group, SELF_KEY, true);
+        OwnGroupKeys.note(group, LEGACY_KEY, false);
+        try
+        {
+            handOver(RELAY, LEGACY_KEY, TEXT_ID, ts, "Bilal", WORDS);
+            assertEquals(UNATTRIBUTED, only(TEXT_ID).TRIFA_SYNC_TYPE);
+
+            comesLive(LEGACY, TEXT_ID, WORDS);
+
+            final GroupMessage row = only(TEXT_ID);
+            assertEquals(UNATTRIBUTED, row.TRIFA_SYNC_TYPE);
+            assertEquals(LEGACY_KEY, row.tox_group_peer_pubkey);
+            assertEquals(1, db.groupMessages.all().size());
+        }
+        finally
+        {
+            OwnGroupKeys.forgetRead();
+        }
     }
 
     @Test
@@ -799,6 +862,21 @@ public class GroupRelayedHistoryTest
         final List<GroupMessage> rows = rows(msgId);
         assertEquals("rows of " + hexId(msgId), 1, rows.size());
         return rows.get(0);
+    }
+
+    /** The one row of this id with these very words. */
+    private GroupMessage rowWithText(final int msgId, final String text)
+    {
+        final List<GroupMessage> out = new ArrayList<>();
+        for (final GroupMessage row : rows(msgId))
+        {
+            if (text.equals(row.text))
+            {
+                out.add(row);
+            }
+        }
+        assertEquals("rows of " + hexId(msgId) + " with these words", 1, out.size());
+        return out.get(0);
     }
 
     /** The highest message id the gap detection heard of in this group, or null. */

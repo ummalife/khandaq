@@ -26,6 +26,8 @@ import java.util.Locale;
  * <li>A copy that proves such a row without coming live, the author's signed copy (NgcSignedHistory) or the author
  * relaying it (HelperGroup.attribute_synced_text_row), gives it the name and nothing else, as on iOS: a signed copy
  * records a verdict there, the dedup a sync confirmation.</li>
+ * <li>The author's live copy proves it too, as on the desktop and iOS ({@link #liveCopyNamesRow}, task #53): the row
+ * takes the name, and the receipt goes as above.</li>
  * </ul>
  */
 final class GroupTextReceipts
@@ -88,6 +90,65 @@ final class GroupTextReceipts
             }
         }
         return true;
+    }
+
+    /**
+     * KHANDAQ (K-01, inbox #72, 30.11.2026, task #53): whether a live copy of a group's text proves a row the history
+     * brought without its author's name ("Author not confirmed", TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED), so that the
+     * row takes the name (HelperGroup.attribute_synced_text_row), as the desktop names it (Core::groupSyncedTextProved)
+     * and iOS (proveRelayedGroupTextInChat). toxcore names the sender of a live copy, so a live copy under the row's
+     * key, with the row's id and its very words, is the author's own: the proof the author relaying the row or a
+     * signature over it gives. Not its time: a row a member relayed carries the time that member received it. Only a
+     * member's text kept unnamed takes it: never one of ours, a file, or a row already named. As on iOS, a key that was
+     * ours names nobody, and it is asked first: the history keeps a text under one of our earlier keys as nobody's when
+     * the ledger of what we sent does not cover it (inbox #74), and a peer that has that key now is no other member.
+     * Nor does an id of 0, which is no message's own.
+     *
+     * @param row          the row the dedup of the live path found
+     * @param senderKey    the member toxcore names as the sender of the live copy
+     * @param messageIdTox the id the live copy carries
+     * @param text         the words of the live copy
+     * @param senderIsOurs whether the sender's key is one we have had in the group, now or before
+     *                     (OwnGroupKeys.isOwnKey)
+     */
+    static boolean liveCopyNamesRow(final GroupMessage row, final String senderKey, final String messageIdTox,
+                                    final String text, final boolean senderIsOurs)
+    {
+        if (senderIsOurs)
+        {
+            return false;
+        }
+        if ((row == null) || (senderKey == null) || !hasMessageId(messageIdTox) || (text == null))
+        {
+            return false;
+        }
+        if ((row.direction != 0) || (row.TRIFA_MESSAGE_TYPE != TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value)
+            || (row.TRIFA_SYNC_TYPE != TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value))
+        {
+            return false;
+        }
+        return senderKey.equalsIgnoreCase(row.tox_group_peer_pubkey) && messageIdTox.equalsIgnoreCase(
+                row.message_id_tox) && text.equals(row.text);
+    }
+
+    /**
+     * Whether a message id, as a row keeps it (HelperGeneric.fourbytes_of_long_to_hex), is one: none, or 0
+     * ("00000000"), names no message of its own.
+     */
+    static boolean hasMessageId(final String messageIdTox)
+    {
+        if (messageIdTox == null)
+        {
+            return false;
+        }
+        for (int i = 0; i < messageIdTox.length(); i++)
+        {
+            if (messageIdTox.charAt(i) != '0')
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** A run that confirmed no live copy yet, for the tests. */

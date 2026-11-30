@@ -6313,7 +6313,8 @@ public class HelperGroup
         // only the history-sync path had dedup, so the live path produced ~Nx copies. Match by the stable
         // (group + sender pubkey + tox message id + text) within a recent window.
         // KHANDAQ (K-01, inbox #72): a row found here may be one the history brought before the text came live; its
-        // author gets the receipt of a live text all the same (confirm_live_copy_of_kept_text).
+        // author gets the receipt of a live text all the same (confirm_live_copy_of_kept_text), and a row kept as
+        // "Author not confirmed" takes the author's name (name_kept_text_by_live_copy, task #53).
         if (!is_private_message)
         {
             GroupMessage existing_dup = get_last_group_message_in_this_group_within_n_seconds_from_sender_pubkey(
@@ -6322,6 +6323,7 @@ public class HelperGroup
             {
                 HelperGeneric.logI(TAG, "group_message_cb: skip duplicate incoming group message msg_id=" + m.message_id_tox);
                 confirm_live_copy_of_kept_text(group_number, peer_id, m, existing_dup);
+                name_kept_text_by_live_copy(m, existing_dup);
                 return;
             }
 
@@ -6341,6 +6343,10 @@ public class HelperGroup
                                 tox_group_peer_pubkey(m.tox_group_peer_pubkey).
                                 tox_group_peername(m.tox_group_peername).
                                 execute();
+                        // KHANDAQ (task #53): the row in hand says what the database says now, so that it is named
+                        // and redrawn as the live sender's (name_kept_text_by_live_copy).
+                        cross_author.tox_group_peer_pubkey = m.tox_group_peer_pubkey;
+                        cross_author.tox_group_peername = m.tox_group_peername;
                         HelperFriend.refresh_chat_list_group_row_wrapper(group_id);
                     }
                     catch (Exception ignored)
@@ -6349,6 +6355,8 @@ public class HelperGroup
                 }
                 HelperGeneric.logI(TAG, "group_message_cb: collapse cross-author duplicate msg_id=" + m.message_id_tox);
                 confirm_live_copy_of_kept_text(group_number, peer_id, m, cross_author);
+                // A row whose key could not be changed keeps another key than the live sender's: it is not named.
+                name_kept_text_by_live_copy(m, cross_author);
                 return;
             }
         }
@@ -6424,6 +6432,30 @@ public class HelperGroup
             HelperGeneric.logI(TAG, "group_message_cb: the live copy of a text the history brought, receipt msg_id="
                                     + live.message_id_tox);
             send_ngch_delivery_receipt(group_number, peer_id, live.message_id_tox);
+        }
+    }
+
+    /**
+     * KHANDAQ (K-01, inbox #72, 30.11.2026, task #53): a live text whose row the history brought without the author's
+     * name ("Author not confirmed"): the live copy, from the sender toxcore names, under the row's key, with its id and
+     * its very words, proves it (GroupTextReceipts.liveCopyNamesRow), and the row takes the name
+     * (attribute_synced_text_row), as the author relaying it or a signature over it gives it, and as the desktop and
+     * iOS name it. Before, only those named it, so a row a member relayed before its text came live stayed unnamed for
+     * good on Android. Nothing is stored again but the name, and nothing is notified. A key that was ours names nobody
+     * (OwnGroupKeys), as on iOS.
+     *
+     * @param live the live copy as the callback made it: the sender toxcore names, the id, the words
+     * @param kept the row the dedup found, with the key the database keeps for it now
+     */
+    private static void name_kept_text_by_live_copy(final GroupMessage live, final GroupMessage kept)
+    {
+        if (GroupTextReceipts.liveCopyNamesRow(kept, live.tox_group_peer_pubkey, live.message_id_tox, live.text,
+                                               OwnGroupKeys.isOwnKey(live.group_identifier,
+                                                                     live.tox_group_peer_pubkey)))
+        {
+            HelperGeneric.logI(TAG, "group_message_cb: the live copy names a text the history kept unnamed, msg_id="
+                                    + live.message_id_tox);
+            attribute_synced_text_row(kept);
         }
     }
 

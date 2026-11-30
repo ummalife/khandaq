@@ -274,10 +274,15 @@ live copy gets it as any live text does, also when the history brought the row f
 (`HelperGroup.confirm_live_copy_of_kept_text`): the live dedup returned before the receipt, so a member
 who relayed a text before it came live took away the receipt of that live text. It goes once in a run
 for each group, sender and message id (`GroupTextReceipts.forLiveCopy`, a bounded ledger), not each
-time NGC hands the live copy over again, and nothing is stored, shown or notified again. A proof that
+time NGC hands the live copy over again, and nothing is stored or notified again. A proof that
 does not come live, the author's signed copy or the author's own copy of a row already kept, names the
 row and sends nothing, as on iOS (a signed copy records a verdict, the dedup a sync confirmation); the
-live copy brings the receipt. Unchanged: iOS sends a receipt for every live copy it gets. Since 30 Nov
+live copy brings the receipt. Since task #53 (30 Nov 2026) the live copy also names a row kept as
+"Author not confirmed", as the desktop does since #415 (`GroupTextReceipts.liveCopyNamesRow`,
+`HelperGroup.name_kept_text_by_live_copy`): toxcore names its sender, so a live copy under the row's
+key, with its message id and its exact words, is the author's own. Before, a row a member relayed
+before its text came live stayed unnamed on Android for good. A row the live path re-keys to the live
+sender (#89) is named only once its new key is stored. Unchanged: iOS sends a receipt for every live copy it gets. Since 30 Nov
 2026 iOS sends none for an `ACCEPT_KEY_STALE` row another member relays either, neither to the author
 nor as the dedup's sync confirmation (`OCTNgcGroupHistSync`); the author's own relayed copy keeps both.
 

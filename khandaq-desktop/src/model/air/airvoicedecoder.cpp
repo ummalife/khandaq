@@ -56,6 +56,101 @@ constexpr int mostChannels = 8;
 constexpr qint64 largestFileBytes = 32LL * 1024 * 1024;
 constexpr int ioBufferSize = 32 * 1024;
 
+/**
+ * KHANDAQ (media seek, 30.11.2026): an audio file is read a piece at a time, so its size and length
+ * are free; its rate stays one an output plays.
+ */
+constexpr int highestFileSampleRate = 192000;
+constexpr int mostFileStreams = 8;
+/**
+ * How far before the frame asked for a seek starts the decoder, in ms: an AAC frame is shaped by
+ * the one before it, so a frame decoded right after a seek is not what a reading from the start
+ * gives.
+ */
+constexpr qint64 prerollMs = 100;
+/** A seek forward by no more than this reads on to the frame rather than seeking, in ms. */
+constexpr qint64 readOnMs = 3000;
+
+/** The voice notes of the phones: M4A with AAC. */
+const char* const voiceFormats = "mov,mp4,m4a,3gp,3g2,mj2";
+const char* const voiceCodecs = "aac";
+
+/**
+ * KHANDAQ (media seek, 30.11.2026): an audio file by its extension: the demuxer that reads it, the
+ * formats and the codecs FFmpeg may open in it, and the codecs one of which it carries.
+ */
+struct AudioKind
+{
+    const char* extension;
+    const char* demuxer;
+    const char* formats;
+    const char* codecs;
+    AVCodecID ids[4];
+};
+
+const AudioKind audioKinds[] = {
+    {"m4a", "mov", voiceFormats, "aac,alac", {AV_CODEC_ID_AAC, AV_CODEC_ID_ALAC, AV_CODEC_ID_NONE}},
+    {"m4b", "mov", voiceFormats, "aac,alac", {AV_CODEC_ID_AAC, AV_CODEC_ID_ALAC, AV_CODEC_ID_NONE}},
+    {"aac", "aac", "aac", "aac", {AV_CODEC_ID_AAC, AV_CODEC_ID_NONE}},
+    {"mp3", "mp3", "mp3", "mp3,mp3float", {AV_CODEC_ID_MP3, AV_CODEC_ID_NONE}},
+    {"wav",
+     "wav",
+     "wav",
+     "pcm_s16le,pcm_s24le,pcm_f32le,pcm_u8",
+     {AV_CODEC_ID_PCM_S16LE, AV_CODEC_ID_PCM_S24LE, AV_CODEC_ID_PCM_F32LE, AV_CODEC_ID_PCM_U8}},
+    {"aif",
+     "aiff",
+     "aiff",
+     "pcm_s16be,pcm_s24be",
+     {AV_CODEC_ID_PCM_S16BE, AV_CODEC_ID_PCM_S24BE, AV_CODEC_ID_NONE}},
+    {"aiff",
+     "aiff",
+     "aiff",
+     "pcm_s16be,pcm_s24be",
+     {AV_CODEC_ID_PCM_S16BE, AV_CODEC_ID_PCM_S24BE, AV_CODEC_ID_NONE}},
+    {"aifc",
+     "aiff",
+     "aiff",
+     "pcm_s16be,pcm_s24be",
+     {AV_CODEC_ID_PCM_S16BE, AV_CODEC_ID_PCM_S24BE, AV_CODEC_ID_NONE}},
+    {"caf",
+     "caf",
+     "caf",
+     "aac,alac,pcm_s16le,pcm_s16be",
+     {AV_CODEC_ID_AAC, AV_CODEC_ID_ALAC, AV_CODEC_ID_PCM_S16LE, AV_CODEC_ID_PCM_S16BE}},
+    {"flac", "flac", "flac", "flac", {AV_CODEC_ID_FLAC, AV_CODEC_ID_NONE}},
+    {"ogg", "ogg", "ogg", "opus,vorbis", {AV_CODEC_ID_OPUS, AV_CODEC_ID_VORBIS, AV_CODEC_ID_NONE}},
+    {"oga", "ogg", "ogg", "opus,vorbis", {AV_CODEC_ID_OPUS, AV_CODEC_ID_VORBIS, AV_CODEC_ID_NONE}},
+    {"opus", "ogg", "ogg", "opus", {AV_CODEC_ID_OPUS, AV_CODEC_ID_NONE}},
+};
+
+/** The kind of an audio file by the extension of fileName, in any case; null for none. */
+const AudioKind* audioKindOf(const QString& fileName)
+{
+    const int dot = fileName.lastIndexOf(QLatin1Char('.'));
+    if (dot <= 0) {
+        return nullptr;
+    }
+    const QString extension = fileName.mid(dot + 1).toLower();
+    for (const AudioKind& kind : audioKinds) {
+        if (extension == QLatin1String(kind.extension)) {
+            return &kind;
+        }
+    }
+    return nullptr;
+}
+
+/** Whether ids holds id. */
+bool carries(const AudioKind& kind, AVCodecID id)
+{
+    for (const AVCodecID one : kind.ids) {
+        if (one != AV_CODEC_ID_NONE && one == id) {
+            return true;
+        }
+    }
+    return false;
+}
+
 double sampleAt(const uint8_t* where, SampleKind kind)
 {
     switch (kind) {
@@ -124,8 +219,25 @@ bool kindOf(AVSampleFormat format, SampleKind* kind)
     }
 }
 
+/** The sample at index of a frame of planes, as appendMono lays them out. */
+const uint8_t* sampleOf(const uint8_t* const* planes, bool planar, int channels, int channel,
+                        int index, int bytes)
+{
+    return planar ? planes[channel] + static_cast<size_t>(index) * static_cast<size_t>(bytes)
+                  : planes[0]
+                        + (static_cast<size_t>(index) * static_cast<size_t>(channels)
+                           + static_cast<size_t>(channel))
+                              * static_cast<size_t>(bytes);
+}
+
+int16_t sixteenBits(double value)
+{
+    return static_cast<int16_t>(std::lround(qBound(-1.0, value, 1.0) * 32767.0));
+}
+} // namespace
+
 /** Everything FFmpeg allocates for one file, freed in one place. */
-struct Session
+struct Stream::Session
 {
     QFile file;
     AVIOContext* io = nullptr;
@@ -133,6 +245,9 @@ struct Session
     AVCodecContext* codec = nullptr;
     AVPacket* packet = nullptr;
     AVFrame* frame = nullptr;
+    int index = -1;
+    /** The decoder was told that no packet comes any more. */
+    bool flushed = false;
 
     explicit Session(const QString& path)
         : file(path)
@@ -154,48 +269,6 @@ struct Session
     Session(const Session&) = delete;
     Session& operator=(const Session&) = delete;
 };
-
-/** Takes every frame the decoder has ready; false when one cannot be read. */
-bool drain(Session& session, Pcm* out)
-{
-    while (true) {
-        const int got = avcodec_receive_frame(session.codec, session.frame);
-        if (got == AVERROR(EAGAIN) || got == endOfFile) {
-            return true;
-        }
-        if (got < 0) {
-            return false;
-        }
-        AVFrame* const frame = session.frame;
-        SampleKind kind;
-        if (!kindOf(static_cast<AVSampleFormat>(frame->format), &kind)) {
-            av_frame_unref(frame);
-            return false;
-        }
-#if LIBAVUTIL_VERSION_INT >= AV_VERSION_INT(57, 24, 100)
-        const int channels = frame->ch_layout.nb_channels;
-#else
-        const int channels = frame->channels;
-#endif
-        if (out->sampleRate == 0) {
-            out->sampleRate = frame->sample_rate;
-        }
-        // One rate for the whole note, as the phones record it.
-        if (channels <= 0 || channels > mostChannels || frame->sample_rate != out->sampleRate
-            || out->sampleRate > highestSampleRate) {
-            av_frame_unref(frame);
-            return false;
-        }
-        const bool planar = av_sample_fmt_is_planar(static_cast<AVSampleFormat>(frame->format)) != 0;
-        appendMono(frame->extended_data, kind, planar, channels, frame->nb_samples, &out->samples);
-        av_frame_unref(frame);
-        if (out->sampleRate <= 0
-            || static_cast<qint64>(out->samples.size()) > longestSeconds * out->sampleRate) {
-            return false;
-        }
-    }
-}
-} // namespace
 
 qint64 Pcm::lengthMs() const
 {
@@ -242,6 +315,20 @@ bool canDecode()
     return av_find_input_format("mov") != nullptr && avcodec_find_decoder(AV_CODEC_ID_AAC) != nullptr;
 }
 
+bool canReadAudioFile(const QString& fileName)
+{
+    const AudioKind* const kind = audioKindOf(fileName);
+    if (!kind || !av_find_input_format(kind->demuxer)) {
+        return false;
+    }
+    for (const AVCodecID id : kind->ids) {
+        if (id != AV_CODEC_ID_NONE && avcodec_find_decoder(id)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool decode(const QString& path, Pcm* out)
 {
     out->samples.clear();
@@ -249,82 +336,381 @@ bool decode(const QString& path, Pcm* out)
     if (!canDecode()) {
         return false;
     }
+    Stream stream;
+    if (!stream.open(path, Source::VoiceNote)) {
+        return false;
+    }
+    std::vector<int16_t> samples;
+    bool ended = false;
+    // One frame past the longest note: a longer one fails the read.
+    const qint64 most = longestSeconds * stream.sampleRate() + 1;
+    if (!stream.read(most, &samples, &ended) || !ended || samples.empty()) {
+        qDebug() << "A voice note could not be decoded";
+        return false;
+    }
+    out->samples = std::move(samples);
+    out->sampleRate = stream.sampleRate();
+    return true;
+}
 
-    Session session(path);
-    if (!session.file.open(QIODevice::ReadOnly) || session.file.size() > largestFileBytes) {
+qint64 probeLengthMs(const QString& path)
+{
+    Stream stream;
+    return stream.open(path, Source::AudioFile) ? stream.lengthMs() : -1;
+}
+
+// ---- Stream ----
+
+Stream::Stream() = default;
+Stream::~Stream() = default;
+
+bool Stream::open(const QString& path_, Source source_)
+{
+    session.reset();
+    path = path_;
+    source = source_;
+    rate = 0;
+    outChannels = 1;
+    length = -1;
+    originSample = 0;
+    if (source == Source::VoiceNote ? !canDecode() : !canReadAudioFile(path)) {
+        return false;
+    }
+    if (!start()) {
+        session.reset();
+        return false;
+    }
+    // The first frame of the file sets the rate and the time the frames are counted from.
+    std::vector<int16_t> first;
+    qint64 firstSample = -1;
+    bool ended = false;
+    while (first.empty()) {
+        if (!decodeNext(&first, &firstSample, &ended) || (ended && first.empty())) {
+            session.reset();
+            return false;
+        }
+    }
+    originSample = firstSample >= 0 ? firstSample : 0;
+    carry = std::move(first);
+    next = 0;
+    drained = false;
+    const AVFormatContext* const format = session->format;
+    const AVStream* const stream = format->streams[session->index];
+    if (format->duration > 0) {
+        length = av_rescale(format->duration, 1000, AV_TIME_BASE);
+    } else if (stream->duration > 0) {
+        length = av_rescale_q(stream->duration, stream->time_base, AVRational{1, 1000});
+    }
+    return true;
+}
+
+bool Stream::start()
+{
+    session.reset(new Session(path));
+    Session& now = *session;
+    const AudioKind* const kind = source == Source::AudioFile ? audioKindOf(path) : nullptr;
+    if (source == Source::AudioFile && !kind) {
+        return false;
+    }
+    if (!now.file.open(QIODevice::ReadOnly)
+        || (source == Source::VoiceNote && now.file.size() > largestFileBytes)) {
         return false;
     }
     auto* const buffer = static_cast<unsigned char*>(av_malloc(ioBufferSize));
     if (!buffer) {
         return false;
     }
-    session.io =
-        avio_alloc_context(buffer, ioBufferSize, 0, &session.file, &readFile, nullptr, &seekFile);
-    if (!session.io) {
+    now.io = avio_alloc_context(buffer, ioBufferSize, 0, &now.file, &readFile, nullptr, &seekFile);
+    if (!now.io) {
         av_free(buffer);
         return false;
     }
-    session.format = avformat_alloc_context();
-    if (!session.format) {
+    now.format = avformat_alloc_context();
+    if (!now.format) {
         return false;
     }
-    session.format->pb = session.io;
-    session.format->flags |= AVFMT_FLAG_CUSTOM_IO;
-    // The file is read as M4A and nothing else: no guessing at other formats, AAC as the only
-    // decoder, no other file or protocol opened from inside it, a handful of streams at most.
-    session.format->format_whitelist = av_strdup("mov,mp4,m4a,3gp,3g2,mj2");
-    session.format->codec_whitelist = av_strdup("aac");
-    session.format->protocol_whitelist = av_strdup("none");
-    session.format->max_streams = 4;
-    if (!session.format->format_whitelist || !session.format->codec_whitelist
-        || !session.format->protocol_whitelist) {
+    now.format->pb = now.io;
+    now.format->flags |= AVFMT_FLAG_CUSTOM_IO;
+    // The file is read as what its kind says and nothing else: no guessing at other formats, its
+    // codecs as the only decoders, no other file or protocol opened from inside it, a handful of
+    // streams at most.
+    now.format->format_whitelist = av_strdup(kind ? kind->formats : voiceFormats);
+    now.format->codec_whitelist = av_strdup(kind ? kind->codecs : voiceCodecs);
+    now.format->protocol_whitelist = av_strdup("none");
+    now.format->max_streams = kind ? mostFileStreams : 4;
+    if (!now.format->format_whitelist || !now.format->codec_whitelist
+        || !now.format->protocol_whitelist) {
         return false;
     }
-    const auto m4a = av_find_input_format("mov");
+    const auto demuxer = av_find_input_format(kind ? kind->demuxer : "mov");
     // On failure avformat_open_input frees the context and clears the pointer.
-    if (avformat_open_input(&session.format, nullptr, m4a, nullptr) < 0
-        || avformat_find_stream_info(session.format, nullptr) < 0) {
+    if (!demuxer || avformat_open_input(&now.format, nullptr, demuxer, nullptr) < 0
+        || avformat_find_stream_info(now.format, nullptr) < 0) {
         return false;
     }
-    const int index = av_find_best_stream(session.format, AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0);
-    if (index < 0) {
+    now.index = av_find_best_stream(now.format, AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0);
+    if (now.index < 0) {
         return false;
     }
-    const AVCodecParameters* const parameters = session.format->streams[index]->codecpar;
-    if (parameters->codec_id != AV_CODEC_ID_AAC) {
+    const AVCodecParameters* const parameters = now.format->streams[now.index]->codecpar;
+    if (kind ? !carries(*kind, parameters->codec_id) : parameters->codec_id != AV_CODEC_ID_AAC) {
         return false;
     }
-    const AVCodec* const decoder = avcodec_find_decoder(AV_CODEC_ID_AAC);
+    const AVCodec* const decoder = avcodec_find_decoder(parameters->codec_id);
     if (!decoder) {
         return false;
     }
-    session.codec = avcodec_alloc_context3(decoder);
-    session.packet = av_packet_alloc();
-    session.frame = av_frame_alloc();
-    if (!session.codec || !session.packet || !session.frame
-        || avcodec_parameters_to_context(session.codec, parameters) < 0
-        || avcodec_open2(session.codec, decoder, nullptr) < 0) {
-        return false;
-    }
-
-    bool fine = true;
-    while (fine && av_read_frame(session.format, session.packet) >= 0) {
-        if (session.packet->stream_index == index) {
-            fine = avcodec_send_packet(session.codec, session.packet) >= 0 && drain(session, out);
-        }
-        av_packet_unref(session.packet);
-    }
-    // What the decoder still holds.
-    if (fine && avcodec_send_packet(session.codec, nullptr) >= 0) {
-        fine = drain(session, out);
-    }
-    if (!fine || out->samples.empty() || out->sampleRate <= 0) {
-        qDebug() << "A voice note could not be decoded";
-        out->samples.clear();
-        out->sampleRate = 0;
+    now.codec = avcodec_alloc_context3(decoder);
+    now.packet = av_packet_alloc();
+    now.frame = av_frame_alloc();
+    if (!now.codec || !now.packet || !now.frame
+        || avcodec_parameters_to_context(now.codec, parameters) < 0
+        || avcodec_open2(now.codec, decoder, nullptr) < 0) {
         return false;
     }
     return true;
+}
+
+bool Stream::decodeNext(std::vector<int16_t>* out, qint64* startSample, bool* ended)
+{
+    *ended = false;
+    *startSample = -1;
+    Session& now = *session;
+    while (true) {
+        const int got = avcodec_receive_frame(now.codec, now.frame);
+        if (got == endOfFile) {
+            *ended = true;
+            return true;
+        }
+        if (got == AVERROR(EAGAIN)) {
+            if (now.flushed) {
+                *ended = true;
+                return true;
+            }
+            if (av_read_frame(now.format, now.packet) < 0) {
+                // What the decoder still holds.
+                now.flushed = true;
+                if (avcodec_send_packet(now.codec, nullptr) < 0) {
+                    *ended = true;
+                    return true;
+                }
+                continue;
+            }
+            const bool ours = now.packet->stream_index == now.index;
+            const bool sent = !ours || avcodec_send_packet(now.codec, now.packet) >= 0;
+            av_packet_unref(now.packet);
+            if (!sent) {
+                return false;
+            }
+            continue;
+        }
+        if (got < 0) {
+            return false;
+        }
+        AVFrame* const frame = now.frame;
+        SampleKind kind;
+        if (!kindOf(static_cast<AVSampleFormat>(frame->format), &kind)) {
+            av_frame_unref(frame);
+            return false;
+        }
+#if LIBAVUTIL_VERSION_INT >= AV_VERSION_INT(57, 24, 100)
+        const int channels = frame->ch_layout.nb_channels;
+#else
+        const int channels = frame->channels;
+#endif
+        if (rate == 0) {
+            rate = frame->sample_rate;
+            outChannels = source == Source::AudioFile && channels == 2 ? 2 : 1;
+        }
+        // One rate and one layout for the whole file, as the phones record a note.
+        const int highest = source == Source::VoiceNote ? highestSampleRate : highestFileSampleRate;
+        if (channels <= 0 || channels > mostChannels || frame->sample_rate != rate || rate <= 0
+            || rate > highest || (outChannels == 2 && channels != 2)) {
+            av_frame_unref(frame);
+            return false;
+        }
+        const int64_t best = frame->best_effort_timestamp;
+        const int64_t time = best != AV_NOPTS_VALUE ? best : frame->pts;
+        if (time != AV_NOPTS_VALUE) {
+            *startSample =
+                av_rescale_q(time, now.format->streams[now.index]->time_base, AVRational{1, rate});
+        }
+        const AVSampleFormat format = static_cast<AVSampleFormat>(frame->format);
+        const bool planar = av_sample_fmt_is_planar(format) != 0;
+        if (outChannels == 2) {
+            appendStereo(frame->extended_data, kind, planar, frame->nb_samples, out);
+        } else {
+            appendMono(frame->extended_data, kind, planar, channels, frame->nb_samples, out);
+        }
+        av_frame_unref(frame);
+        return true;
+    }
+}
+
+int Stream::sampleRate() const
+{
+    return rate;
+}
+
+int Stream::channels() const
+{
+    return outChannels;
+}
+
+qint64 Stream::lengthMs() const
+{
+    return length;
+}
+
+qint64 Stream::position() const
+{
+    return next;
+}
+
+bool Stream::read(qint64 frames, std::vector<int16_t>* out, bool* ended)
+{
+    *ended = false;
+    if (!session || frames < 0) {
+        return false;
+    }
+    const size_t width = static_cast<size_t>(outChannels);
+    qint64 given = 0;
+    while (given < frames) {
+        if (!carry.empty()) {
+            const qint64 held = static_cast<qint64>(carry.size() / width);
+            const qint64 count = qMin(held, frames - given);
+            const auto until = carry.begin() + static_cast<std::ptrdiff_t>(count * outChannels);
+            out->insert(out->end(), carry.begin(), until);
+            carry.erase(carry.begin(), until);
+            given += count;
+            next += count;
+            continue;
+        }
+        if (drained) {
+            *ended = true;
+            return true;
+        }
+        qint64 startSample = -1;
+        bool end = false;
+        if (!decodeNext(&carry, &startSample, &end)) {
+            return false;
+        }
+        if (end && carry.empty()) {
+            drained = true;
+        }
+        // A voice note longer than the phones send is none.
+        if (source == Source::VoiceNote
+            && next + static_cast<qint64>(carry.size() / width) > longestSeconds * rate) {
+            return false;
+        }
+    }
+    *ended = drained && carry.empty();
+    return true;
+}
+
+bool Stream::rewind()
+{
+    session.reset();
+    carry.clear();
+    drained = false;
+    next = 0;
+    const int keptRate = rate;
+    const int keptChannels = outChannels;
+    if (!start()) {
+        session.reset();
+        return false;
+    }
+    rate = keptRate;
+    outChannels = keptChannels;
+    qint64 startSample = -1;
+    bool end = false;
+    while (carry.empty() && !end) {
+        if (!decodeNext(&carry, &startSample, &end)) {
+            return false;
+        }
+    }
+    drained = end && carry.empty();
+    return true;
+}
+
+bool Stream::skipTo(qint64 frame)
+{
+    std::vector<int16_t> dropped;
+    while (next < frame) {
+        dropped.clear();
+        bool ended = false;
+        const qint64 piece = qMin<qint64>(frame - next, rate > 0 ? rate : 4096);
+        if (!read(piece, &dropped, &ended)) {
+            return false;
+        }
+        if (ended && next < frame) {
+            // Past the end: the next read gives nothing.
+            return true;
+        }
+    }
+    return true;
+}
+
+bool Stream::seek(qint64 frame)
+{
+    if (!session || rate <= 0) {
+        return false;
+    }
+    frame = qMax<qint64>(0, frame);
+    if (frame == next) {
+        return true;
+    }
+    const qint64 preroll = prerollMs * rate / 1000;
+    if (frame > next && frame - next <= readOnMs * rate / 1000) {
+        return skipTo(frame);
+    }
+    if (frame < preroll + 1) {
+        return rewind() && skipTo(frame);
+    }
+    // To a little before it by the time of the file, then on to it frame by frame.
+    Session& now = *session;
+    const AVStream* const stream = now.format->streams[now.index];
+    const int64_t time =
+        av_rescale_q(frame - preroll + originSample, AVRational{1, rate}, stream->time_base);
+    bool landed = false;
+    if (av_seek_frame(now.format, now.index, time, AVSEEK_FLAG_BACKWARD) >= 0) {
+        avcodec_flush_buffers(now.codec);
+        now.flushed = false;
+        carry.clear();
+        drained = false;
+        std::vector<int16_t> piece;
+        while (true) {
+            piece.clear();
+            qint64 startSample = -1;
+            bool ended = false;
+            if (!decodeNext(&piece, &startSample, &ended)) {
+                break;
+            }
+            if (piece.empty()) {
+                if (ended) {
+                    // Past the end: where the file ends is found from the start.
+                    break;
+                }
+                continue;
+            }
+            const qint64 at = startSample - originSample;
+            const qint64 count = static_cast<qint64>(piece.size()) / outChannels;
+            if (startSample < 0 || at > frame) {
+                // No time to go by, or it landed past the frame.
+                break;
+            }
+            if (at + count <= frame) {
+                continue;
+            }
+            carry.assign(piece.begin() + static_cast<std::ptrdiff_t>((frame - at) * outChannels),
+                         piece.end());
+            next = frame;
+            landed = true;
+            break;
+        }
+    }
+    // A file that cannot be sought in this way is read from the start to the frame.
+    return landed || (rewind() && skipTo(frame));
 }
 
 void appendMono(const uint8_t* const* planes, SampleKind kind, bool planar, int channels,
@@ -338,16 +724,25 @@ void appendMono(const uint8_t* const* planes, SampleKind kind, bool planar, int 
     for (int i = 0; i < frames; ++i) {
         double sum = 0.0;
         for (int channel = 0; channel < channels; ++channel) {
-            const uint8_t* const where =
-                planar ? planes[channel] + static_cast<size_t>(i) * static_cast<size_t>(bytes)
-                       : planes[0]
-                             + (static_cast<size_t>(i) * static_cast<size_t>(channels)
-                                + static_cast<size_t>(channel))
-                                   * static_cast<size_t>(bytes);
-            sum += sampleAt(where, kind);
+            sum += sampleAt(sampleOf(planes, planar, channels, channel, i, bytes), kind);
         }
-        const double mixed = qBound(-1.0, sum / channels, 1.0);
-        out->push_back(static_cast<int16_t>(std::lround(mixed * 32767.0)));
+        out->push_back(sixteenBits(sum / channels));
+    }
+}
+
+void appendStereo(const uint8_t* const* planes, SampleKind kind, bool planar, int frames,
+                  std::vector<int16_t>* out)
+{
+    if (!planes || frames <= 0) {
+        return;
+    }
+    const int bytes = bytesOf(kind);
+    out->reserve(out->size() + 2 * static_cast<size_t>(frames));
+    for (int i = 0; i < frames; ++i) {
+        for (int channel = 0; channel < 2; ++channel) {
+            const uint8_t* const at = sampleOf(planes, planar, 2, channel, i, bytes);
+            out->push_back(sixteenBits(sampleAt(at, kind)));
+        }
     }
 }
 

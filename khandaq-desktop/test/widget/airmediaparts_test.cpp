@@ -20,6 +20,7 @@
 #include "audio/iaudiocontrol.h"
 #include "audio/iaudiosink.h"
 #include "audio/iaudiosource.h"
+#include "src/model/air/airmedia.h"
 #include "src/model/air/airvoicedecoder.h"
 #include "src/model/air/airvoiceencoder.h"
 #include "src/model/air/airvoiceseek.h"
@@ -60,7 +61,13 @@ public:
         --alive;
     }
 
-    void playAudioBuffer(const int16_t*, int, unsigned, int) const override {}
+    void playAudioBuffer(const int16_t* data, int samples, unsigned channels, int) const override
+    {
+        // KHANDAQ (media speed, 30.11.2026): what one channel would have sounded, to be checked.
+        if (data && samples > 0 && channels == 1) {
+            heard.insert(heard.end(), data, data + samples);
+        }
+    }
     void playMono16Sound(const IAudioSink::Sound&, const QString&) override {}
     void startLoop() override {}
     void stopLoop() override {}
@@ -74,9 +81,12 @@ public:
 
     /** How many there are: the player holds one while a note plays, none once it is silenced. */
     static int alive;
+    /** The sound handed to any of them, one channel, in its order. */
+    static std::vector<int16_t> heard;
 };
 
 int SilentSink::alive = 0;
+std::vector<int16_t> SilentSink::heard;
 
 class SilentAudio : public IAudioControl
 {
@@ -251,6 +261,50 @@ QStringList shownButtons(AirCallBand& band)
     return names;
 }
 
+/** Seconds of a tone, one channel at 48 kHz. */
+std::vector<int16_t> toneOf(int seconds)
+{
+    constexpr double pi = 3.14159265358979323846;
+    std::vector<int16_t> samples(static_cast<size_t>(48000 * seconds));
+    for (size_t index = 0; index < samples.size(); ++index) {
+        const double phase = 2.0 * pi * 440.0 * static_cast<double>(index) / 48000.0;
+        samples[index] = static_cast<int16_t>(8000.0 * std::sin(phase));
+    }
+    return samples;
+}
+
+/** KHANDAQ (media speed, 30.11.2026): seconds of a tone that rises 40 Hz a second from 200 Hz. */
+std::vector<int16_t> chirpOf(int seconds)
+{
+    constexpr double pi = 3.14159265358979323846;
+    std::vector<int16_t> samples(static_cast<size_t>(48000 * seconds));
+    for (size_t index = 0; index < samples.size(); ++index) {
+        const double time = static_cast<double>(index) / 48000.0;
+        const double phase = 2.0 * pi * (200.0 * time + 20.0 * time * time);
+        samples[index] = static_cast<int16_t>(8000.0 * std::sin(phase));
+    }
+    return samples;
+}
+
+/** The pitch of the chirp at ms of it. */
+double chirpHertzAt(qint64 ms)
+{
+    return 200.0 + 40.0 * static_cast<double>(ms) / 1000.0;
+}
+
+/** The frequency of a tenth of a second of sound at 48 kHz from from, by its rising crossings. */
+double hertzOf(const std::vector<int16_t>& sound, size_t from)
+{
+    const size_t count = 4800;
+    int crossings = 0;
+    for (size_t index = from + 1; index < from + count && index < sound.size(); ++index) {
+        if (sound[index - 1] < 0 && sound[index] >= 0) {
+            ++crossings;
+        }
+    }
+    return crossings * 48000.0 / static_cast<double>(count);
+}
+
 QStringList shownTexts(QWidget& widget)
 {
     QStringList texts;
@@ -278,6 +332,8 @@ private slots:
     void aScreenReaderHearsWhereTheKnobStandsOfTheLength();
     void inATranscriptTheWaveTakesThePointer();
     void theKnobGoesWithTheSoundAndANoteThatPlaysPlaysOnFromTheKnob();
+    void anAudioFilePlaysInItsEntryFromAnyPoint();
+    void anAudioFileSaysItsNameAndWhereItIsOfItsLength();
     void aNoteThatIsNotHereShowsItsSizeAndWaits();
     void aNoteThatCanBeFetchedIsAskedForByListen();
     void aNoteThatIsHereShowsItsLength();
@@ -424,22 +480,23 @@ void TestAirMediaParts::draggingTheKnobShowsItsTimeAndAPausedNoteStaysThere()
     QCOMPARE(wave->played(), 0.0);
     QVERIFY(shownTexts(note).contains(QStringLiteral("0:40")));
 
-    // The press takes the knob there and the time says where it is: 0.31 of 40 s is 0:12.
+    // The press takes the knob there and the time says where it is of the length: 0.31 of 40 s
+    // is 0:12. KHANDAQ (media seek, 30.11.2026): "0:12 / 0:40", as the owner asked.
     sendMouse(wave, QEvent::MouseButtonPress, pointAt(*wave, 0.31));
     QVERIFY(note.isSeeking());
     QCOMPARE(wave->knobDiameter(), 18);
-    QVERIFY(shownTexts(note).contains(QStringLiteral("0:12")));
+    QVERIFY(shownTexts(note).contains(QStringLiteral("0:12 / 0:40")));
     // The arrows leave a knob the pointer holds.
     QTest::keyClick(wave, Qt::Key_Right);
-    QVERIFY(shownTexts(note).contains(QStringLiteral("0:12")));
+    QVERIFY(shownTexts(note).contains(QStringLiteral("0:12 / 0:40")));
     QCOMPARE(player.positionMs(path), qint64{0});
     // It follows the pointer; the note does not move before the knob is let go.
     sendMouse(wave, QEvent::MouseMove, pointAt(*wave, 0.5));
-    QVERIFY(shownTexts(note).contains(QStringLiteral("0:20")));
+    QVERIFY(shownTexts(note).contains(QStringLiteral("0:20 / 0:40")));
     QVERIFY(!player.isPlaying(path));
     QCOMPARE(player.positionMs(path), qint64{0});
 
-    // Let go: the note did not play, so it stands there, paused, and the time says its length.
+    // Let go: the note did not play, so it stands there, paused, and the time says where.
     sendMouse(wave, QEvent::MouseButtonRelease, pointAt(*wave, 0.5));
     QVERIFY(!note.isSeeking());
     QCOMPARE(wave->knobDiameter(), 12);
@@ -447,14 +504,17 @@ void TestAirMediaParts::draggingTheKnobShowsItsTimeAndAPausedNoteStaysThere()
     const qint64 position = Air::VoiceSeek::positionAt(wave->played(), 40000);
     QVERIFY(position >= 20000 && position < 21000);
     QCOMPARE(player.positionMs(path), position);
-    QVERIFY(shownTexts(note).contains(QStringLiteral("0:40")));
-    QVERIFY(!shownTexts(note).contains(QStringLiteral("0:20")));
+    QVERIFY(shownTexts(note).contains(QStringLiteral("0:20 / 0:40")));
 
     // A click jumps there, and the note stays paused.
     QTest::mouseClick(wave, Qt::LeftButton, Qt::NoModifier, pointAt(*wave, 0.75));
     QVERIFY(!player.isPlaying(path));
     QVERIFY(player.positionMs(path) >= 30000 && player.positionMs(path) < 31000);
     QCOMPARE(wave->played(), Air::VoiceSeek::shareOf(player.positionMs(path), 40000));
+    QVERIFY(shownTexts(note).contains(QStringLiteral("0:30 / 0:40")));
+    // Back at its start it says its length again.
+    AirVoicePlayer::instance().stop();
+    QVERIFY(shownTexts(note).contains(QStringLiteral("0:40")));
 }
 
 void TestAirMediaParts::theArrowsMoveTheNoteByFiveSeconds()
@@ -741,6 +801,117 @@ void TestAirMediaParts::theKnobGoesWithTheSoundAndANoteThatPlaysPlaysOnFromTheKn
     QVERIFY(!player.isPlaying(path));
     QCOMPARE(player.positionMs(path), qint64{2000});
     QCOMPARE(SilentSink::alive, 0);
+}
+
+/**
+ * KHANDAQ (media seek, 30.11.2026): an audio file plays from the player of voice notes, a piece at
+ * a time: a seek past what is read waits there (the pointer busy), with the knob where it was put,
+ * and plays from there once the piece is read.
+ */
+void TestAirMediaParts::anAudioFilePlaysInItsEntryFromAnyPoint()
+{
+    if (!AirVoiceEncoder::canEncode()
+        || !AirVoiceDecoder::canReadAudioFile(QStringLiteral("a.m4a"))) {
+        QSKIP("This FFmpeg cannot write or read an M4A file: the system's player plays them");
+    }
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("Lecture.m4a"));
+    QVERIFY(AirVoiceEncoder::encode(toneOf(60), 48000, path));
+    const qint64 probed = AirVoiceDecoder::probeLengthMs(path);
+    QVERIFY(qAbs(probed - 60000) < 100);
+
+    SilentAudio audio;
+    PlayerReset reset;
+    AirVoicePlayer& player = AirVoicePlayer::instance();
+    player.setAudio(&audio);
+    AirVoiceNote note;
+    note.setTitle(QStringLiteral("Lecture.m4a"));
+    note.setNote(path, probed, true, QStringLiteral("480 KB"));
+    note.resize(480, 40);
+    note.show();
+    AirVoiceWave* const wave = waveOf(note);
+    AirPlayButton* const listen = playButtonOf(note);
+    QVERIFY(wave && listen);
+    const QString lengthText = Air::clockText(probed / 1000);
+    QVERIFY(shownTexts(note).contains(lengthText));
+
+    // Not started yet, a click prepares it where it was put, paused.
+    QTest::mouseClick(wave, Qt::LeftButton, Qt::NoModifier, pointAt(*wave, 0.5));
+    QVERIFY(!player.isPlaying(path));
+    const qint64 placed = player.positionMs(path);
+    QVERIFY(placed >= 30000 && placed < 31000);
+    QVERIFY(shownTexts(note).contains(
+        QStringLiteral("%1 / %2").arg(Air::clockText(placed / 1000), lengthText)));
+
+    // Listen reads the piece from there and plays it.
+    QTest::mouseClick(listen, Qt::LeftButton);
+    QVERIFY(player.isPlaying(path));
+    QTRY_VERIFY(!player.isWaiting(path));
+    QVERIFY(player.positionMs(path) >= placed && player.positionMs(path) < placed + 1000);
+    QCOMPARE(SilentSink::alive, 1);
+    QCOMPARE(wave->cursor().shape(), Qt::PointingHandCursor);
+
+    // Back to its start, which this piece does not hold: it waits there, and the knob does not
+    // jump back to where it was.
+    const qint64 start = std::llround(0.05 * static_cast<double>(player.lengthMs(path)));
+    QVERIFY(qAbs(start - 3000) <= 5);
+    player.seek(path, 0.05);
+    QVERIFY(player.isWaiting(path));
+    QCOMPARE(wave->cursor().shape(), Qt::BusyCursor);
+    QCOMPARE(SilentSink::alive, 0);
+    QCOMPARE(player.positionMs(path), start);
+    QCOMPARE(wave->played(), Air::VoiceSeek::shareOf(start, player.lengthMs(path)));
+    QTRY_VERIFY(!player.isWaiting(path));
+    QVERIFY(player.isPlaying(path));
+    QVERIFY(player.positionMs(path) >= start && player.positionMs(path) < start + 1000);
+    QCOMPARE(wave->cursor().shape(), Qt::PointingHandCursor);
+
+    // Near its end, and it plays to its end and goes back to its start.
+    player.seek(path, 0.99);
+    QTRY_VERIFY(!player.isWaiting(path));
+    QTRY_VERIFY_WITH_TIMEOUT(!player.isPlaying(path), 5000);
+    QCOMPARE(player.positionMs(path), qint64{0});
+    QVERIFY(qAbs(player.lengthMs(path) - 60000) < 100);
+    QVERIFY(shownTexts(note).contains(Air::clockText(player.lengthMs(path) / 1000)));
+}
+
+/** KHANDAQ (media seek, 30.11.2026): an audio file is said by its name, not as a voice message. */
+void TestAirMediaParts::anAudioFileSaysItsNameAndWhereItIsOfItsLength()
+{
+    PlayerReset reset;
+    AirVoiceNote note;
+    note.setTitle(QStringLiteral("talk.m4a"));
+    note.setNote(QStringLiteral("/nowhere/talk.m4a"), 195000, true, QStringLiteral("3 MB"));
+    note.resize(480, 40);
+    note.show();
+    AirVoiceWave* const wave = waveOf(note);
+    QVERIFY(wave);
+    QVERIFY(shownTexts(note).contains(QStringLiteral("3:15")));
+    QCOMPARE(note.spokenText(), QStringLiteral("talk.m4a, 3:15"));
+    QAccessibleInterface* const spoken = QAccessible::queryAccessibleInterface(wave);
+    QVERIFY(spoken);
+    QCOMPARE(spoken->text(QAccessible::Name), QStringLiteral("talk.m4a"));
+
+    AirVoicePlayer::instance().place(QStringLiteral("/nowhere/talk.m4a"), 42000);
+    QVERIFY(shownTexts(note).contains(QStringLiteral("0:42 / 3:15")));
+    QCOMPARE(note.spokenText(), QStringLiteral("talk.m4a, 0:42 / 3:15"));
+    // The time keeps the width of its widest, so the wave does not move as it plays.
+    QLabel* const time = note.findChild<QLabel*>();
+    QVERIFY(time);
+    const int widest = time->fontMetrics().horizontalAdvance(QStringLiteral("3:15 / 3:15"));
+    QVERIFY(time->minimumWidth() >= widest);
+
+    // A file here whose length is not known yet says so, not 0:00; one not here, its size.
+    note.setNote(QStringLiteral("/nowhere/other.m4a"), -1, true, QStringLiteral("3 MB"));
+    QVERIFY(shownTexts(note).contains(QStringLiteral("--:--")));
+    QVERIFY(!shownTexts(note).contains(QStringLiteral("0:00")));
+    note.setNote(QStringLiteral("/nowhere/other.m4a"), -1, false, QStringLiteral("3 MB"));
+    QVERIFY(shownTexts(note).contains(QStringLiteral("3 MB")));
+
+    // Without a title it is a voice message again.
+    note.setTitle(QString());
+    QCOMPARE(spoken->text(QAccessible::Name), QStringLiteral("Voice message"));
 }
 
 void TestAirMediaParts::aNoteThatIsNotHereShowsItsSizeAndWaits()

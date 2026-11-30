@@ -591,6 +591,32 @@ public class GroupRelayedHistoryTest
     }
 
     @Test
+    public void the_live_copy_under_a_key_that_was_ours_leaves_the_row_unnamed() throws Exception
+    {
+        // A text under a key we had in the group before, which the ledger of what we sent does not cover: the history
+        // keeps it as nobody's (inbox #74). A peer that has that key now is no other member, so its live copy names
+        // nobody either, as on iOS (task #53).
+        OwnGroupKeys.note(group, SELF_KEY, true);
+        OwnGroupKeys.note(group, LEGACY_KEY, false);
+        try
+        {
+            handOver(RELAY, LEGACY_KEY, TEXT_ID, ts, "Bilal", WORDS);
+            assertEquals(UNATTRIBUTED, only(TEXT_ID).TRIFA_SYNC_TYPE);
+
+            comesLive(LEGACY, TEXT_ID, WORDS);
+
+            final GroupMessage row = only(TEXT_ID);
+            assertEquals(UNATTRIBUTED, row.TRIFA_SYNC_TYPE);
+            assertEquals(LEGACY_KEY, row.tox_group_peer_pubkey);
+            assertEquals(1, db.groupMessages.all().size());
+        }
+        finally
+        {
+            OwnGroupKeys.forgetRead();
+        }
+    }
+
+    @Test
     public void the_live_copy_of_a_text_the_history_brought_under_its_authors_name_gets_the_receipt_of_a_live_text()
             throws Exception
     {

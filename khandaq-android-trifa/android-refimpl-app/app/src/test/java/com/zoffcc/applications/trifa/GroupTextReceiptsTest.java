@@ -107,20 +107,20 @@ public class GroupTextReceiptsTest
     @Test
     public void the_authors_live_copy_names_a_text_the_history_kept_unnamed()
     {
-        assertTrue(GroupTextReceipts.liveCopyNamesRow(unnamed(), AUTHOR, ID, WORDS));
+        assertTrue(GroupTextReceipts.liveCopyNamesRow(unnamed(), AUTHOR, ID, WORDS, false));
         // The keys and the id whatever their case.
         assertTrue(GroupTextReceipts.liveCopyNamesRow(unnamed(), AUTHOR.toLowerCase(Locale.ROOT),
-                                                      ID.toUpperCase(Locale.ROOT), WORDS));
+                                                      ID.toUpperCase(Locale.ROOT), WORDS, false));
     }
 
     @Test
     public void a_live_copy_of_another_sender_another_id_or_other_words_names_nothing()
     {
-        assertFalse(GroupTextReceipts.liveCopyNamesRow(unnamed(), OTHER_AUTHOR, ID, WORDS));
-        assertFalse(GroupTextReceipts.liveCopyNamesRow(unnamed(), AUTHOR, "0a000021", WORDS));
+        assertFalse(GroupTextReceipts.liveCopyNamesRow(unnamed(), OTHER_AUTHOR, ID, WORDS, false));
+        assertFalse(GroupTextReceipts.liveCopyNamesRow(unnamed(), AUTHOR, "0a000021", WORDS, false));
         // The words exactly: not their case, not a space more.
-        assertFalse(GroupTextReceipts.liveCopyNamesRow(unnamed(), AUTHOR, ID, WORDS.toLowerCase(Locale.ROOT)));
-        assertFalse(GroupTextReceipts.liveCopyNamesRow(unnamed(), AUTHOR, ID, WORDS + " "));
+        assertFalse(GroupTextReceipts.liveCopyNamesRow(unnamed(), AUTHOR, ID, WORDS.toLowerCase(Locale.ROOT), false));
+        assertFalse(GroupTextReceipts.liveCopyNamesRow(unnamed(), AUTHOR, ID, WORDS + " ", false));
     }
 
     @Test
@@ -128,31 +128,55 @@ public class GroupTextReceiptsTest
     {
         final GroupMessage named = unnamed();
         named.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS.value;
-        assertFalse(GroupTextReceipts.liveCopyNamesRow(named, AUTHOR, ID, WORDS));
+        assertFalse(GroupTextReceipts.liveCopyNamesRow(named, AUTHOR, ID, WORDS, false));
 
         final GroupMessage cameLive = unnamed();
         cameLive.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NONE.value;
-        assertFalse(GroupTextReceipts.liveCopyNamesRow(cameLive, AUTHOR, ID, WORDS));
+        assertFalse(GroupTextReceipts.liveCopyNamesRow(cameLive, AUTHOR, ID, WORDS, false));
 
         final GroupMessage ours = unnamed();
         ours.direction = 1;
-        assertFalse(GroupTextReceipts.liveCopyNamesRow(ours, AUTHOR, ID, WORDS));
+        assertFalse(GroupTextReceipts.liveCopyNamesRow(ours, AUTHOR, ID, WORDS, false));
 
         final GroupMessage file = unnamed();
         file.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value;
-        assertFalse(GroupTextReceipts.liveCopyNamesRow(file, AUTHOR, ID, WORDS));
+        assertFalse(GroupTextReceipts.liveCopyNamesRow(file, AUTHOR, ID, WORDS, false));
     }
 
     @Test
     public void without_a_row_a_sender_an_id_or_words_nothing_is_named()
     {
-        assertFalse(GroupTextReceipts.liveCopyNamesRow(null, AUTHOR, ID, WORDS));
-        assertFalse(GroupTextReceipts.liveCopyNamesRow(unnamed(), null, ID, WORDS));
-        assertFalse(GroupTextReceipts.liveCopyNamesRow(unnamed(), AUTHOR, null, WORDS));
-        assertFalse(GroupTextReceipts.liveCopyNamesRow(unnamed(), AUTHOR, ID, null));
+        assertFalse(GroupTextReceipts.liveCopyNamesRow(null, AUTHOR, ID, WORDS, false));
+        assertFalse(GroupTextReceipts.liveCopyNamesRow(unnamed(), null, ID, WORDS, false));
+        assertFalse(GroupTextReceipts.liveCopyNamesRow(unnamed(), AUTHOR, null, WORDS, false));
+        assertFalse(GroupTextReceipts.liveCopyNamesRow(unnamed(), AUTHOR, ID, null, false));
         final GroupMessage keyless = unnamed();
         keyless.tox_group_peer_pubkey = null;
-        assertFalse(GroupTextReceipts.liveCopyNamesRow(keyless, AUTHOR, ID, WORDS));
+        assertFalse(GroupTextReceipts.liveCopyNamesRow(keyless, AUTHOR, ID, WORDS, false));
+    }
+
+    @Test
+    public void a_live_copy_under_a_key_that_was_ours_names_nothing()
+    {
+        // As on iOS: a peer with a key we have had in the group, now or before, is no other member. Asked first, so it
+        // holds for a copy that would name the row otherwise.
+        assertTrue(GroupTextReceipts.liveCopyNamesRow(unnamed(), AUTHOR, ID, WORDS, false));
+        assertFalse(GroupTextReceipts.liveCopyNamesRow(unnamed(), AUTHOR, ID, WORDS, true));
+    }
+
+    @Test
+    public void a_live_copy_with_the_id_0_names_nothing()
+    {
+        // 0 is no message's own id (iOS: never 0): two texts with the same words and the id 0 are not one text.
+        final GroupMessage zero = unnamed();
+        zero.message_id_tox = "00000000";
+        assertFalse(GroupTextReceipts.liveCopyNamesRow(zero, AUTHOR, "00000000", WORDS, false));
+
+        assertFalse(GroupTextReceipts.hasMessageId(null));
+        assertFalse(GroupTextReceipts.hasMessageId(""));
+        assertFalse(GroupTextReceipts.hasMessageId("00000000"));
+        assertTrue(GroupTextReceipts.hasMessageId("00000001"));
+        assertTrue(GroupTextReceipts.hasMessageId(ID));
     }
 
     /** A member's text the history brought and kept without its author's name. */

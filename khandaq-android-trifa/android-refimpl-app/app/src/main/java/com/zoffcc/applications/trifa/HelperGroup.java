@@ -6439,16 +6439,19 @@ public class HelperGroup
      * KHANDAQ (K-01, inbox #72, 30.11.2026, task #53): a live text whose row the history brought without the author's
      * name ("Author not confirmed"): the live copy, from the sender toxcore names, under the row's key, with its id and
      * its very words, proves it (GroupTextReceipts.liveCopyNamesRow), and the row takes the name
-     * (attribute_synced_text_row), as the author relaying it or a signature over it gives it, and as the desktop names
-     * it. Before, only those named it, so a row a member relayed before its text came live stayed unnamed for good on
-     * Android. Nothing is stored again but the name, and nothing is notified.
+     * (attribute_synced_text_row), as the author relaying it or a signature over it gives it, and as the desktop and
+     * iOS name it. Before, only those named it, so a row a member relayed before its text came live stayed unnamed for
+     * good on Android. Nothing is stored again but the name, and nothing is notified. A key that was ours names nobody
+     * (OwnGroupKeys), as on iOS.
      *
      * @param live the live copy as the callback made it: the sender toxcore names, the id, the words
      * @param kept the row the dedup found, with the key the database keeps for it now
      */
     private static void name_kept_text_by_live_copy(final GroupMessage live, final GroupMessage kept)
     {
-        if (GroupTextReceipts.liveCopyNamesRow(kept, live.tox_group_peer_pubkey, live.message_id_tox, live.text))
+        if (GroupTextReceipts.liveCopyNamesRow(kept, live.tox_group_peer_pubkey, live.message_id_tox, live.text,
+                                               OwnGroupKeys.isOwnKey(live.group_identifier,
+                                                                     live.tox_group_peer_pubkey)))
         {
             HelperGeneric.logI(TAG, "group_message_cb: the live copy names a text the history kept unnamed, msg_id="
                                     + live.message_id_tox);

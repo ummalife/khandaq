@@ -277,12 +277,8 @@ for each group, sender and message id (`GroupTextReceipts.forLiveCopy`, a bounde
 time NGC hands the live copy over again, and nothing is stored or notified again. A proof that
 does not come live, the author's signed copy or the author's own copy of a row already kept, names the
 row and sends nothing, as on iOS (a signed copy records a verdict, the dedup a sync confirmation); the
-live copy brings the receipt. Since task #53 (30 Nov 2026) the live copy also names a row kept as
-"Author not confirmed", as the desktop does since #415 (`GroupTextReceipts.liveCopyNamesRow`,
-`HelperGroup.name_kept_text_by_live_copy`): toxcore names its sender, so a live copy under the row's
-key, with its message id and its exact words, is the author's own. Before, a row a member relayed
-before its text came live stayed unnamed on Android for good. A row the live path re-keys to the live
-sender (#89) is named only once its new key is stored. Unchanged: iOS sends a receipt for every live copy it gets. Since 30 Nov
+live copy brings the receipt, and since task #53 it names such a row too (below, "Android too").
+Unchanged: iOS sends a receipt for every live copy it gets. Since 30 Nov
 2026 iOS sends none for an `ACCEPT_KEY_STALE` row another member relays either, neither to the author
 nor as the dedup's sync confirmation (`OCTNgcGroupHistSync`); the author's own relayed copy keeps both.
 
@@ -341,6 +337,29 @@ names the author of a relayed row on a signature alone. Not
 done: the author relaying their own unsigned copy (`syncerIsAuthor`) still names nobody on iOS, which
 keeps no record of the relaying peer; the same proof could be stored from there, and the author's
 live text covers the common case meanwhile. Relayed files (`0x03`) are unchanged.
+
+**Android too (task #53, 30 Nov 2026).** The author's live copy names the row there on the same terms
+(`GroupTextReceipts.liveCopyNamesRow`, `HelperGroup.name_kept_text_by_live_copy`). The row is the one
+the live dedup found: by author within the minute, or by message id and words whoever relayed it
+(#89, where the row first takes the live sender's key). It must be under the key toxcore names, with
+its message id (never 0) and its exact words; the time is not compared. A key that was ours, now or
+before (`OwnGroupKeys.isOwnKey`), is asked first and names nobody: the history keeps a text under one of
+our earlier keys as nobody's when the ledger of what we sent does not cover it (inbox #74). No second
+row, no unread count, no notification; the row is redrawn, and the receipt stays the one of the live
+copy (`GroupTextReceipts.forLiveCopy`).
+
+Android keeps the name in the row (`TRIFA_SYNC_TYPE_NGC_PEERS`, `attribute_synced_text_row`), as it has
+since #65 for the author relaying the text and for a signature over it. Unlike iOS it needs no store of
+its own, because only the display reads that field:
+- **Receipts.** The receipt of a history copy goes only for a copy stored now as a named row
+  (`GroupTextReceipts.forHistoryCopy`), and a later copy of a kept row is never stored
+  (`find_group_message_by_msgid_and_text`). So the gate cannot change.
+- **The report.** It names the author of a relayed row on a signature alone (`GroupReportMail.reportedAuthorKey`,
+  `NgcSignedHistory.isAuthorVerified`).
+- **Serving.** Android serves no row that came through the history (`NgcHistoryServePolicy`, F-6 round 5),
+  so the name goes no further than this phone.
+
+Unlike iOS, the author's own relayed copy names the row on Android as well.
 
 **Что не задето.** Живые сообщения не идут через этот путь. Автор, никогда не объявлявший ключ,
 не задет вообще (`ACCEPT_LEGACY`) — сегодня это подавляющее большинство. Переустановка обычно даёт

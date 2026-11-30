@@ -50,6 +50,12 @@ final class MediaGalleryViewController: UIViewController {
     // KHANDAQ (#207): tap a photo to hide the top bar + action row for an edge-to-edge view.
     private var chromeHidden = false
 
+    /// KHANDAQ (inbox #83): the player of the video page shown, playing in that page; nil on a photo, on a video
+    /// that is not on this device, and once its page or the gallery is left. One at a time.
+    private var inlinePlayer: InlineVideoPlayer?
+    /// The page `inlinePlayer` is in.
+    private weak var inlinePlayerPage: MediaPageCell?
+
     init(items: [GalleryItem], startIndex: Int) {
         self.items = items
         self.currentIndex = max(0, min(startIndex, max(0, items.count - 1)))
@@ -86,7 +92,28 @@ final class MediaGalleryViewController: UIViewController {
                                              at: .centeredHorizontally, animated: false)
             self.updateOverlayForCurrentItem()
             self.syncThumbStrip()
+            // The page shown is laid out now: its video starts.
+            self.collectionView.layoutIfNeeded()
+            self.syncInlinePlayer()
         }
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        syncInlinePlayer()
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        // Only when the gallery goes: the full screen of the player is presented over it too.
+        if isBeingDismissed || isMovingFromParentViewController || presentingViewController?.isBeingDismissed == true {
+            stopInlinePlayer()
+        }
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        inlinePlayerPage?.playerInsets = inlinePlayerInsets()
     }
 
     override var prefersStatusBarHidden: Bool { true }
@@ -254,23 +281,65 @@ final class MediaGalleryViewController: UIViewController {
         return sheet
     }
 
-    /// KHANDAQ (tester 8263): a video plays in the player screen of the app, with its controls (pause, the
-    /// time bar, the sound, picture in picture); the page had played it with none, not even a pause. Its
-    /// close comes back here.
-    private func playVideo(at url: URL) {
-        let player = AVPlayer(url: url)
-        let controller = AVPlayerViewController()
-        controller.player = player
-        controller.modalPresentationStyle = .fullScreen
-        present(controller, animated: true) {
-            player.play()
+    /// KHANDAQ (inbox #83): the video of the page shown plays in that page at once, with the controls of the system
+    /// (pause, the time bar, the sound, full screen), as Android's viewer plays one; the page with a play button
+    /// and the player screen presented over it were a step too many. The player of a page that is no longer shown
+    /// stops and goes, so however fast the pages turn there is one. A video not on this device has none. During a
+    /// call the video does not start by itself: its player stands paused under the play button of the page.
+    private func syncInlinePlayer() {
+        let page = collectionView.cellForItem(at: IndexPath(item: currentIndex, section: 0)) as? MediaPageCell
+        if inlinePlayer != nil, let page = page, page === inlinePlayerPage {
+            return
         }
+        stopInlinePlayer()
+        guard items.indices.contains(currentIndex), items[currentIndex].isVideo, let videoPage = page,
+              let player = InlineVideoPlayer(url: items[currentIndex].url) else {
+            return
+        }
+        // A tap on the video shows and hides the player's controls, not the bars: they come back for it.
+        setChromeHidden(false)
+        videoPage.playerInsets = inlinePlayerInsets()
+        let waitsForTap = InlineVideoPlayer.isCallActive()
+        videoPage.inlinePlayerWaits = waitsForTap
+        videoPage.showsInlinePlayer = true
+        player.attach(to: self, in: videoPage.playerContainer, playing: !waitsForTap)
+        inlinePlayer = player
+        inlinePlayerPage = videoPage
+    }
+
+    private func stopInlinePlayer() {
+        inlinePlayer?.detach()
+        inlinePlayerPage?.inlinePlayerWaits = false
+        inlinePlayerPage?.showsInlinePlayer = false
+        inlinePlayer = nil
+        inlinePlayerPage = nil
+    }
+
+    /// KHANDAQ (inbox #83): the room of the player in its page, under the top bar and over the thumbnails, so the
+    /// controls of the player and the buttons of the gallery never cover each other.
+    private func inlinePlayerInsets() -> UIEdgeInsets {
+        let top = topBar.frame.maxY
+        let bottom = thumbsCollection.isHidden
+            ? view.bounds.maxY - view.safeAreaInsets.bottom
+            : thumbsCollection.frame.minY - 8
+        return UIEdgeInsets(top: top, left: 0, bottom: max(0, view.bounds.maxY - bottom), right: 0)
     }
 
     // KHANDAQ (#207): fade the chrome in/out. Alpha (not isHidden) so already-hidden controls
     // (forward/delete when no delegate action, single-item thumb strip) stay hidden.
     private func toggleChrome() {
-        chromeHidden.toggle()
+        // KHANDAQ (inbox #83): a tap by a playing video keeps the bars; the player has its own controls to show.
+        guard inlinePlayer == nil else {
+            return
+        }
+        setChromeHidden(!chromeHidden)
+    }
+
+    private func setChromeHidden(_ hidden: Bool) {
+        guard hidden != chromeHidden else {
+            return
+        }
+        chromeHidden = hidden
         let a: CGFloat = chromeHidden ? 0 : 1
         UIView.animate(withDuration: 0.22) {
             self.topBar.alpha = a
@@ -311,8 +380,29 @@ extension MediaGalleryViewController: UICollectionViewDataSource, UICollectionVi
                                                       for: indexPath) as! MediaPageCell
         cell.configure(with: items[indexPath.item])
         cell.onSingleTap = { [weak self] in self?.toggleChrome() }
-        cell.onPlayVideo = { [weak self] url in self?.playVideo(at: url) }
+        // KHANDAQ (inbox #83): the play button, shown while the page has no player yet or while its player waits
+        // (a call), plays the video in the page: a tap plays it during a call too.
+        cell.onPlayVideo = { [weak self, weak cell] _ in
+            guard let self = self else {
+                return
+            }
+            self.syncInlinePlayer()
+            guard let player = self.inlinePlayer, let page = cell, page === self.inlinePlayerPage else {
+                return
+            }
+            page.inlinePlayerWaits = false
+            player.play()
+        }
         return cell
+    }
+
+    func collectionView(_ collectionView: UICollectionView,
+                        didEndDisplaying cell: UICollectionViewCell,
+                        forItemAt indexPath: IndexPath) {
+        // KHANDAQ (inbox #83): a page that leaves the screen takes its player with it, before it is used again.
+        if collectionView == self.collectionView, cell === inlinePlayerPage {
+            stopInlinePlayer()
+        }
     }
 
     func collectionView(_ collectionView: UICollectionView,
@@ -332,6 +422,8 @@ extension MediaGalleryViewController: UICollectionViewDataSource, UICollectionVi
         currentIndex = indexPath.item
         updateOverlayForCurrentItem()
         syncThumbStrip()
+        // The video of the page left stops at once; that of the page chosen starts once it is there.
+        syncInlinePlayer()
     }
 
     // Telegram-style: the strip follows the page: selection ring + keep the
@@ -358,6 +450,74 @@ extension MediaGalleryViewController: UICollectionViewDataSource, UICollectionVi
         for case let cell as MediaPageCell in collectionView.visibleCells where cell.isVideoCell {
             if collectionView.indexPath(for: cell)?.item != currentIndex { cell.pauseVideo() }
         }
+        // KHANDAQ (inbox #83): the video of the page left stops and goes; that of the page shown starts.
+        syncInlinePlayer()
+    }
+
+    /// KHANDAQ (inbox #83): the pages turned by a tap on a thumbnail.
+    func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) {
+        guard scrollView == collectionView else { return }
+        syncInlinePlayer()
+    }
+}
+
+/**
+ KHANDAQ (inbox #83): a video played in place, in the screen that shows it, as Android's viewer plays one in its
+ PlayerView: the player of the system, AVPlayerViewController, as a child of that screen, with its controls (pause,
+ the time bar, the sound, full screen) and its VoiceOver names. Picture in picture is off: the player stops and goes
+ with its page and its screen, and a picture that died with them would be a trap. The audio session is the app's as
+ it is: a video takes no category of its own, so the calls and the voice notes keep theirs.
+ */
+final class InlineVideoPlayer {
+    /// A call is on: ours (CallCoordinator, with CallKit or without) or one of the phone (CXCallObserver), as the
+    /// chat sounds see it. A video does not start by itself over a call. A var so that the tests can stand in for one.
+    static var isCallActive: () -> Bool = {
+        return AlertAudioPlayer.shared.isInCall
+    }
+
+    let controller: AVPlayerViewController
+
+    /// Nil while the file is not on this device (not received yet, or removed): there is nothing to play.
+    init?(url: URL) {
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            return nil
+        }
+        controller = AVPlayerViewController()
+        controller.allowsPictureInPicturePlayback = false
+        controller.player = AVPlayer(url: url)
+    }
+
+    /// The player as a child of `parent`, filling `container`, started at once when `playing`. Else it stands paused
+    /// with its controls off until `play()`: the system shows no controls over a video never played, so the play
+    /// button of the page stands for them.
+    func attach(to parent: UIViewController, in container: UIView, playing: Bool) {
+        controller.showsPlaybackControls = playing
+        parent.addChildViewController(controller)
+        container.addSubview(controller.view)
+        controller.view.snp.makeConstraints { make in
+            make.edges.equalToSuperview()
+        }
+        controller.didMove(toParentViewController: parent)
+        if playing {
+            controller.player?.play()
+        }
+    }
+
+    /// Plays the video, with the controls of the system.
+    func play() {
+        controller.showsPlaybackControls = true
+        controller.player?.play()
+    }
+
+    /// Stops the video and takes the player out of its screen. The item goes with it, and so the file it read and
+    /// its decoder.
+    func detach() {
+        controller.player?.pause()
+        controller.player?.replaceCurrentItem(with: nil)
+        controller.player = nil
+        controller.willMove(toParentViewController: nil)
+        controller.view.removeFromSuperview()
+        controller.removeFromParentViewController()
     }
 }
 

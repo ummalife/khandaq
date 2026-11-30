@@ -21,7 +21,36 @@ final class MediaPageCell: UICollectionViewCell, UIScrollViewDelegate {
 
     private(set) var isVideoCell = false
     private var videoURL: URL?
+    /// The video is on this device: the play button is shown while the page has no player.
+    private var videoAvailable = false
     private var currentPhotoURL: URL?   // KHANDAQ (audit #14): drop stale async photo loads on reuse
+
+    /// KHANDAQ (inbox #83): where the gallery puts the player of this page, inside `playerInsets`, clear of the
+    /// gallery's bars. The page around it is black: the first frame of the video does not stand out above and
+    /// below the playing video.
+    let playerContainer = UIView()
+    private let playerBackdrop = UIView()
+    var playerInsets: UIEdgeInsets = .zero {
+        didSet {
+            if playerInsets != oldValue {
+                setNeedsLayout()
+            }
+        }
+    }
+    /// The gallery's player is in this page: the play button gives way to it, unless the player waits for a tap.
+    var showsInlinePlayer = false {
+        didSet {
+            playerBackdrop.isHidden = !showsInlinePlayer
+            updatePlayButton()
+        }
+    }
+    /// The player of this page stands paused, its controls off, until the play button over it is tapped (during a
+    /// call the video does not start by itself).
+    var inlinePlayerWaits = false {
+        didSet {
+            updatePlayButton()
+        }
+    }
 
     // KHANDAQ (#207): single tap toggles the gallery chrome (top bar + action row) so a photo
     // can be viewed edge-to-edge; the owning gallery VC supplies the toggle.
@@ -60,6 +89,11 @@ final class MediaPageCell: UICollectionViewCell, UIScrollViewDelegate {
         singleTap.require(toFail: doubleTap)
         scrollView.addGestureRecognizer(singleTap)
 
+        playerBackdrop.backgroundColor = .black
+        playerBackdrop.isHidden = true
+        playerBackdrop.addSubview(playerContainer)
+        contentView.addSubview(playerBackdrop)
+
         // An icon, not a typed triangle (redesign stage 3), with a name for VoiceOver.
         playButton.setImage(UIImage(systemName: "play.fill",
                                     withConfiguration: UIImage.SymbolConfiguration(pointSize: 30, weight: .bold)), for: .normal)
@@ -94,6 +128,8 @@ final class MediaPageCell: UICollectionViewCell, UIScrollViewDelegate {
     override func layoutSubviews() {
         super.layoutSubviews()
         playerLayer?.frame = contentView.bounds
+        playerBackdrop.frame = contentView.bounds
+        playerContainer.frame = UIEdgeInsetsInsetRect(playerBackdrop.bounds, playerInsets)
     }
 
     override func prepareForReuse() {
@@ -103,7 +139,12 @@ final class MediaPageCell: UICollectionViewCell, UIScrollViewDelegate {
         scrollView.zoomScale = 1
         isVideoCell = false
         videoURL = nil
+        videoAvailable = false
         currentPhotoURL = nil
+        // The gallery takes its player out when the page leaves the screen; nothing of it is kept for another page.
+        playerContainer.subviews.forEach { $0.removeFromSuperview() }
+        inlinePlayerWaits = false
+        showsInlinePlayer = false
         playButton.isHidden = true
         unavailableLabel.isHidden = true
     }
@@ -116,7 +157,8 @@ final class MediaPageCell: UICollectionViewCell, UIScrollViewDelegate {
             let frame = Self.videoFrame(for: item.url)
             imageView.image = frame
             let missing = (frame == nil) && !FileManager.default.fileExists(atPath: item.url.path)
-            playButton.isHidden = missing
+            videoAvailable = !missing
+            updatePlayButton()
             unavailableLabel.isHidden = !missing
             scrollView.maximumZoomScale = 1
         } else {
@@ -135,6 +177,10 @@ final class MediaPageCell: UICollectionViewCell, UIScrollViewDelegate {
                 }
             }
         }
+    }
+
+    private func updatePlayButton() {
+        playButton.isHidden = !(isVideoCell && videoAvailable) || (showsInlinePlayer && !inlinePlayerWaits)
     }
 
     @objc private func playTapped() {

@@ -23,9 +23,11 @@ package com.zoffcc.applications.trifa;
  *
  * <p>It is left at once (the caller cuts the sleep short, {@link IterateSleeper}) on a push ({@link #PUSH_HOLD_MS}),
  * an incoming call, a network change, the screen coming on, the app coming to the front or a reconnect the user
- * asked for ({@link #HOLD_MS} each). A message, a file offer or a receipt, in or out, writes the message tables, which
- * holds full mode {@link #HOLD_MS} from the next tick; a call is full mode for as long as it lasts. It does not depend
- * on push: without push, friends see us online all the same.
+ * asked for ({@link #HOLD_MS} each). A message, a file offer or a receipt with a friend, in or out, writes the Message
+ * table, which holds full mode {@link #HOLD_MS} from the next tick; a call is full mode for as long as it lasts. A
+ * group's message holds it only by {@link #groupMessageHolds}: the messages of public groups (Khandaq Community and the
+ * others) come at the economy cadence all the same, with their notification as always. It does not depend on push:
+ * without push, friends see us online all the same.
  *
  * <p>The setters and {@link #wake} are safe from any thread; {@link #sleepMs} is for the tox thread.
  */
@@ -45,7 +47,7 @@ final class IteratePacer
 
     enum Wake
     {
-        PUSH, CALL, NETWORK, USER
+        PUSH, CALL, NETWORK, USER, GROUP_MESSAGE
     }
 
     enum Mode
@@ -66,10 +68,19 @@ final class IteratePacer
         long sinceIncomingFileMs = -1L;
         /** Something of ours is still on its way (OutboxPollGate.sendingUntilMs). */
         boolean sending;
-        /** Message or GroupMessage were written since the last tick. */
+        /** Message was written since the last tick (OrmaDatabase.direct_message_writes). */
         boolean messagesWritten;
         /** The full mode's idle sleep: max(TOX_MIN_NORMAL_ITERATE_DELTA_MS, tox_iteration_interval()). */
         long toxIntervalMs;
+    }
+
+    /**
+     * Whether an incoming group message holds full mode: a message of a private group, one addressed to us (a mention,
+     * or a private message to us in the group), or a reply to our message. Not any other message of a public group.
+     */
+    static boolean groupMessageHolds(final boolean privateGroup, final boolean addressedToUs, final boolean repliesToUs)
+    {
+        return privateGroup || addressedToUs || repliesToUs;
     }
 
     private volatile boolean enabled = true;

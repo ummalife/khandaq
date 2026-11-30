@@ -6335,6 +6335,17 @@ public class HelperGroup
         final String peer_pubkey = HelperGroup.tox_group_peer_get_public_key__wrapper(group_number, peer_id);
         on_group_message_received_from_peer(group_id, group_number, peer_pubkey);
 
+        final boolean self_mentioned = GroupMentionHelper.isSelfMentioned(message_, group_id);
+        // KHANDAQ (power, task 10, P1): the tox loop stays at full speed for a while only for a message of a private
+        // group, one addressed to us or a reply to ours; any other message of a public group does not hold it.
+        if (IteratePacer.groupMessageHolds(MainActivity.tox_group_get_privacy_state(group_number)
+                                           != ToxVars.TOX_GROUP_PRIVACY_STATE.TOX_GROUP_PRIVACY_STATE_PUBLIC.value,
+                                           is_private_message || self_mentioned,
+                                           MessageReplyHelper.repliesTo(message_, self_pubkey_for_echo)))
+        {
+            PowerSignals.wake(IteratePacer.Wake.GROUP_MESSAGE);
+        }
+
         String groupname = null;
         try
         {
@@ -6348,7 +6359,7 @@ public class HelperGroup
             }
             // KHANDAQ (0.2.57, SPEC-community): a mention breaks through the mute of a group, but not of Khandaq
             // Community, where strangers write.
-            if (GroupMentionHelper.isSelfMentioned(message_, group_id)
+            if (self_mentioned
                 && KhandaqCommunity.mentionBreaksMute(group_id, ChatMute.isMutedNow(group_temp.muted_until)))
             {
                 do_notification = true;

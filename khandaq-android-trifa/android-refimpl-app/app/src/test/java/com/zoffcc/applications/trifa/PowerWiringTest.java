@@ -317,8 +317,9 @@ public class PowerWiringTest
         assertTrue(signals.contains("f.sinceOutgoingFileMs=since(global_last_activity_outgoung_ft_ts,now);"));
         assertTrue(signals.contains("f.sinceIncomingFileMs=since(global_last_activity_incoming_ft_ts,now);"));
         assertTrue(signals.contains("f.sending=now<TrifaToxService.outbox_gate.sendingUntilMs();"));
-        assertTrue(signals.contains("f.messagesWritten=writes!=seen_message_writes;seen_message_writes=writes;"));
-        assertTrue(signals.contains("finallongwrites=OrmaDatabase.message_writes.get();"));
+        assertTrue(signals.contains("f.messagesWritten=writes!=seen_direct_message_writes;"
+                                    + "seen_direct_message_writes=writes;"));
+        assertTrue(signals.contains("finallongwrites=OrmaDatabase.direct_message_writes.get();"));
         assertTrue(signals.contains("f.toxIntervalMs=Math.max(TOX_MIN_NORMAL_ITERATE_DELTA_MS,"
                                     + "MainActivity.tox_iteration_interval());"));
         assertTrue(signals.endsWith("returnpacer.sleepMs(f,SystemClock.elapsedRealtime());"));
@@ -386,6 +387,36 @@ public class PowerWiringTest
         assertTrue(pass.indexOf("fast_group_iterate.observe(") < pass.indexOf("if(!is_public){"));
         assertTrue(pass.contains("Log.w(TAG,\"maintain_all_groups:EE:\"+e.getMessage());}"
                                  + "finally{fast_group_iterate.endPass();}}"));
+    }
+
+    @Test
+    public void messages_with_friends_hold_full_mode_and_group_messages_only_by_the_rule()
+    {
+        // every write of Message (and of raw SQL) counts; a write of GroupMessage does not
+        final String message = code("sorm/Message.java");
+        assertTrue(bare(body(message, "public long insert()")).contains(
+                "OrmaDatabase.message_writes.incrementAndGet();OrmaDatabase.direct_message_writes.incrementAndGet();"));
+        assertTrue(bare(body(message, "public void execute()")).contains(
+                "OrmaDatabase.message_writes.incrementAndGet();OrmaDatabase.direct_message_writes.incrementAndGet();"));
+        assertFalse(code("sorm/GroupMessage.java").contains("direct_message_writes"));
+        assertTrue(bare(body(code("sorm/OrmaDatabase.java"), "public static void run_multi_sql(")).contains(
+                "message_writes.incrementAndGet();direct_message_writes.incrementAndGet();"));
+
+        // an incoming group message: a private group, addressed to us, or a reply to ours
+        final String group = bare(body(code("trifa/HelperGroup.java"),
+                                       "static void android_tox_callback_group_message_cb_method_wrapper("));
+        final String hold = "if(IteratePacer.groupMessageHolds(MainActivity.tox_group_get_privacy_state(group_number)"
+                            + "!=ToxVars.TOX_GROUP_PRIVACY_STATE.TOX_GROUP_PRIVACY_STATE_PUBLIC.value,"
+                            + "is_private_message||self_mentioned,"
+                            + "MessageReplyHelper.repliesTo(message_,self_pubkey_for_echo)))"
+                            + "{PowerSignals.wake(IteratePacer.Wake.GROUP_MESSAGE);}";
+        assertEquals(1, count(group, hold));
+        assertTrue(group.indexOf("finalbooleanself_mentioned=GroupMentionHelper.isSelfMentioned(message_,group_id);")
+                   < group.indexOf(hold));
+        // after the drops: our own echo, an empty text, a group with no row
+        assertTrue(group.indexOf(hold) > group.indexOf("on_group_message_received_from_peer(group_id,group_number,"
+                                                       + "peer_pubkey);"));
+        assertEquals(1, count(code("trifa/HelperGroup.java"), "PowerSignals.wake("));
     }
 
     // ------------------------------------------------------------------ helpers

@@ -3,6 +3,7 @@ package com.zoffcc.applications.trifa;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -226,6 +227,21 @@ public class IteratePacerTest
         final IteratePacer.Facts written = quiet();
         written.messagesWritten = true;
         assertEquals(TOX, pacer.sleepMs(written, T));
+        assertEquals(TOX, pacer.sleepMs(quiet(), T + IteratePacer.HOLD_MS - 1L));
+        assertEquals(IteratePacer.ECO_MS, pacer.sleepMs(quiet(), T + IteratePacer.HOLD_MS));
+    }
+
+    @Test
+    public void a_group_message_holds_full_mode_only_in_a_private_group_addressed_to_us_or_replying_to_us()
+    {
+        assertFalse("any other message of a public group", IteratePacer.groupMessageHolds(false, false, false));
+        assertTrue("a private group", IteratePacer.groupMessageHolds(true, false, false));
+        assertTrue("a mention or a private message to us", IteratePacer.groupMessageHolds(false, true, false));
+        assertTrue("a reply to our message", IteratePacer.groupMessageHolds(false, false, true));
+        assertTrue(IteratePacer.groupMessageHolds(true, true, true));
+
+        final IteratePacer pacer = background();
+        pacer.wake(IteratePacer.Wake.GROUP_MESSAGE, T);
         assertEquals(TOX, pacer.sleepMs(quiet(), T + IteratePacer.HOLD_MS - 1L));
         assertEquals(IteratePacer.ECO_MS, pacer.sleepMs(quiet(), T + IteratePacer.HOLD_MS));
     }

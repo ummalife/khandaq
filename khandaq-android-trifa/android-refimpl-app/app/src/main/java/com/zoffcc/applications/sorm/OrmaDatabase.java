@@ -39,6 +39,13 @@ public class OrmaDatabase
      * thread's outbox passes can tell nothing was written since they last found nothing to do (OutboxPollGate).
      */
     public static final java.util.concurrent.atomic.AtomicLong message_writes = new java.util.concurrent.atomic.AtomicLong();
+    /**
+     * KHANDAQ (power, task 10, P1): bumped after every write of Message (texts, files and receipts with friends) and of
+     * any raw SQL: such a write holds the tox loop's full mode for a while (IteratePacer). GroupMessage writes do not;
+     * an incoming group message holds it only by the rule of IteratePacer.groupMessageHolds.
+     */
+    public static final java.util.concurrent.atomic.AtomicLong direct_message_writes =
+            new java.util.concurrent.atomic.AtomicLong();
     static int THIS_DB_SCHEMA_VERSION = 1; // HINT: this is the version the database schema should be upgraded to
     static int current_db_schema_version = 0; // HINT: this is current database schema version,
                                               // if its lower than THIS_DB_SCHEMA_VERSION some upgrade steps have to be made
@@ -989,6 +996,7 @@ public class OrmaDatabase
                     statement.executeUpdate(query);
                     group_db_writes.incrementAndGet(); // KHANDAQ (power, task 10): raw SQL may touch any table
                     message_writes.incrementAndGet();
+                    direct_message_writes.incrementAndGet();
                 }
                 catch (Exception e)
                 {

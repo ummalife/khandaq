@@ -35,8 +35,8 @@ final class PowerSignals
 
     /** Our screens that are started; main thread only. */
     private static int started = 0;
-    /** The message tables' write count at the last tick; tox thread only. */
-    private static long seen_message_writes = -1L;
+    /** The Message table's write count at the last tick; tox thread only. */
+    private static long seen_direct_message_writes = -1L;
 
     private PowerSignals()
     {
@@ -152,9 +152,9 @@ final class PowerSignals
         f.sinceOutgoingFileMs = since(global_last_activity_outgoung_ft_ts, now);
         f.sinceIncomingFileMs = since(global_last_activity_incoming_ft_ts, now);
         f.sending = now < TrifaToxService.outbox_gate.sendingUntilMs();
-        final long writes = OrmaDatabase.message_writes.get();
-        f.messagesWritten = writes != seen_message_writes;
-        seen_message_writes = writes;
+        final long writes = OrmaDatabase.direct_message_writes.get();
+        f.messagesWritten = writes != seen_direct_message_writes;
+        seen_direct_message_writes = writes;
         f.toxIntervalMs = Math.max(TOX_MIN_NORMAL_ITERATE_DELTA_MS, MainActivity.tox_iteration_interval());
         return pacer.sleepMs(f, SystemClock.elapsedRealtime());
     }

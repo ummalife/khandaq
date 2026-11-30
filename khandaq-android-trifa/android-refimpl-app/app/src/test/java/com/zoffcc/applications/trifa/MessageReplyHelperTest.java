@@ -3,8 +3,10 @@ package com.zoffcc.applications.trifa;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 /**
  * Markup this build cannot read (redesign stage 3, item 10; design/DESIGN.md, "Unknown markup, on every
@@ -47,6 +49,25 @@ public class MessageReplyHelperTest
         assertEquals("Hello [KQ|x] there", MessageReplyHelper.parse("Hello [KQ|x] there").bodyText);
         final String mention = "[KQ|m|ABCD1234:bilal][KQ/m]\n@bilal hi";
         assertEquals(mention, MessageReplyHelper.parse(mention).bodyText);
+    }
+
+    @Test
+    public void a_reply_to_our_message_is_told_by_the_tail_of_our_key()
+    {
+        // KHANDAQ (power, task 10, P1): such a reply in a public group holds the tox loop's full mode (IteratePacer).
+        final String ours = "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF12";
+        final String reply = "[KQ|7|ABCDEF12|1731370000000|Khandaq Demo]\nHello\n[KQ/end]\nAnswer";
+        assertTrue(MessageReplyHelper.repliesTo(reply, ours));
+        assertTrue(MessageReplyHelper.repliesTo(reply, ours.toLowerCase(java.util.Locale.ROOT)));
+        assertTrue(MessageReplyHelper.repliesTo(reply, " " + ours + " "));
+        assertFalse(MessageReplyHelper.repliesTo(reply, ours.substring(0, ours.length() - 1) + "3"));
+        assertFalse(MessageReplyHelper.repliesTo("Answer", ours));
+        assertFalse(MessageReplyHelper.repliesTo("[KQ|7||1731370000000|Somebody]\nHello\n[KQ/end]\nAnswer", ours));
+        assertFalse(MessageReplyHelper.repliesTo(reply, null));
+        assertFalse(MessageReplyHelper.repliesTo(reply, "  "));
+        assertFalse(MessageReplyHelper.repliesTo(null, ours));
+        // a mention block names a member, it is not a reply
+        assertFalse(MessageReplyHelper.repliesTo("[KQ|m|ABCDEF12:bilal][KQ/m]\n@bilal hi", ours));
     }
 
     @Test

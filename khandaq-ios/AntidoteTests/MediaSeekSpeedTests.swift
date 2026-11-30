@@ -276,22 +276,171 @@ final class MediaSeekTests: XCTestCase {
 }
 
 /**
+ KHANDAQ (owner, 30.11.2026, task 7): the speeds of voice notes and audio files go 1x, 1.25x, 1.5x, 2x and back to 1x.
+ Each kind keeps its own speed for the app, as the voice notes kept theirs; a new speed takes the file where it is,
+ and the voice keeps its pitch. The video of the gallery offers 1.25x among the speeds of the system.
+ */
+final class MediaSpeedTests: XCTestCase {
+    private let voiceKey = "user-info/voice-playback-speed"
+    private let audioKey = "user-info/audio-file-playback-speed"
+    private var saved: [String: Any?] = [:]
+    private var savedLanguage: Any?
+    private var savedAppleLanguages: Any?
+    private var files: [URL] = []
+
+    override func setUp() {
+        super.setUp()
+        for key in [voiceKey, audioKey] {
+            saved[key] = UserDefaults.standard.object(forKey: key)
+            UserDefaults.standard.removeObject(forKey: key)
+        }
+        savedLanguage = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
+        savedAppleLanguages = UserDefaults.standard.object(forKey: "AppleLanguages")
+        AppLanguage.set("en")
+    }
+
+    override func tearDown() {
+        ChatVoiceMessagePlayer.shared.stop()
+        files.forEach { try? FileManager.default.removeItem(at: $0) }
+        files = []
+        for (key, value) in saved {
+            UserDefaults.standard.set(value, forKey: key)
+        }
+        UserDefaults.standard.set(savedLanguage, forKey: AppLanguage.storageKey)
+        UserDefaults.standard.set(savedAppleLanguages, forKey: "AppleLanguages")
+        AppLanguage.applyAtLaunch()
+        super.tearDown()
+    }
+
+    func testTheSpeedsGoOneOneAndAQuarterOneAndAHalfTwoAndBack() {
+        XCTAssertEqual(VoicePlaybackSpeed.steps, [1, 1.25, 1.5, 2])
+        XCTAssertEqual(VoicePlaybackSpeed.next(after: 1), 1.25)
+        XCTAssertEqual(VoicePlaybackSpeed.next(after: 1.25), 1.5)
+        XCTAssertEqual(VoicePlaybackSpeed.next(after: 1.5), 2)
+        XCTAssertEqual(VoicePlaybackSpeed.next(after: 2), 1)
+        XCTAssertEqual(VoicePlaybackSpeed.valid(1.25), 1.25)
+        XCTAssertEqual(VoicePlaybackSpeed.text(for: 1.25, locale: Locale(identifier: "en_US")), "1.25x")
+        XCTAssertEqual(VoicePlaybackSpeed.text(for: 1.25, locale: Locale(identifier: "ru_RU")), "1,25x",
+                       "1.25x is not written as the other speeds are in Russian")
+        XCTAssertEqual(VoicePlaybackSpeed.text(for: 1.5, locale: Locale(identifier: "en_US")), "1.5x")
+        XCTAssertEqual(VoicePlaybackSpeed.text(for: 2, locale: Locale(identifier: "en_US")), "2x")
+    }
+
+    /// An audio file has a speed of its own, kept for the app as the speed of the voice notes is: a tap on the speed of a
+    /// playing audio file changes it, not the voice notes', and the next audio file starts at it.
+    func testAnAudioFileHasASpeedOfItsOwnKeptForTheApp() throws {
+        let player = ChatVoiceMessagePlayer.shared
+        let song = try silentAudio(seconds: 8, name: "Song.m4a")
+        XCTAssertTrue(player.togglePlayback(messageId: "song", filePath: song.path, atOwnSpeed: true))
+        XCTAssertEqual(player.activeRate, 1)
+        XCTAssertEqual(player.speedShown(for: "song"), 1, "an audio file shows no speed")
+
+        player.cycleSpeed()
+        XCTAssertEqual(player.activeRate, 1.25, "the playing audio file did not take 1.25x")
+        XCTAssertEqual(player.speedShown(for: "song"), 1.25)
+        XCTAssertEqual(UserDefaultsManager().audioFilePlaybackSpeed, 1.25, "the speed of audio files is not kept")
+        XCTAssertEqual(player.speed, 1, "the speed of an audio file changed the voice notes'")
+
+        let note = try silentAudio(seconds: 4, name: VoiceMessageHelper.makeOutgoingFileName())
+        XCTAssertTrue(player.togglePlayback(messageId: "note", filePath: note.path))
+        XCTAssertEqual(player.activeRate, 1, "a voice note took the speed of the audio files")
+        player.cycleSpeed()
+        XCTAssertEqual(player.speed, 1.25)
+        XCTAssertEqual(UserDefaultsManager().audioFilePlaybackSpeed, 1.25)
+
+        let other = try silentAudio(seconds: 4, name: "Other.m4a")
+        XCTAssertTrue(player.togglePlayback(messageId: "other", filePath: other.path, atOwnSpeed: true))
+        XCTAssertEqual(player.activeRate, 1.25, "the next audio file did not start at the kept speed")
+    }
+
+    /// A new speed takes the file where it is, playing or paused: no jump, no start over.
+    func testANewSpeedTakesTheFileWhereItIs() throws {
+        let player = ChatVoiceMessagePlayer.shared
+        let song = try silentAudio(seconds: 60, name: "Speech.m4a")
+        XCTAssertTrue(player.togglePlayback(messageId: "speech", filePath: song.path, atOwnSpeed: true))
+        player.seek(messageId: "speech", filePath: song.path, fraction: 0.5)
+        run(for: 0.2)
+        for _ in 0..<4 {
+            let before = try XCTUnwrap(player.state(for: "speech")).currentTime
+            player.cycleSpeed()
+            let after = try XCTUnwrap(player.state(for: "speech")).currentTime
+            XCTAssertEqual(after, before, accuracy: 0.1, "the speed \(player.activeRate ?? -1) moved the file")
+            XCTAssertGreaterThan(after, 29, "a new speed started the file over")
+        }
+
+        player.togglePlayback(messageId: "speech", filePath: song.path, atOwnSpeed: true)
+        let paused = try XCTUnwrap(player.state(for: "speech"))
+        XCTAssertFalse(paused.isPlaying)
+        player.cycleSpeed()
+        let afterPaused = try XCTUnwrap(player.state(for: "speech"))
+        XCTAssertFalse(afterPaused.isPlaying, "a new speed played the paused file")
+        XCTAssertEqual(afterPaused.currentTime, paused.currentTime, accuracy: 0.001)
+    }
+
+    /// The voice keeps its pitch at every speed: AVAudioPlayer stretches time only with enableRate, which it takes before
+    /// it is prepared; a video's item stretches time with an algorithm that keeps the pitch.
+    func testThePitchIsKept() throws {
+        let player = ChatVoiceMessagePlayer.shared
+        let note = try silentAudio(seconds: 4, name: VoiceMessageHelper.makeOutgoingFileName())
+        XCTAssertTrue(player.togglePlayback(messageId: "note", filePath: note.path))
+        XCTAssertEqual(player.activeKeepsPitch, true)
+        player.cycleSpeed()
+        XCTAssertEqual(player.activeKeepsPitch, true)
+
+        XCTAssertEqual(VoicePlaybackSpeed.pitchAlgorithm, AVAudioTimePitchAlgorithm.timeDomain)
+        let clip = try silentVideo(seconds: 2)
+        let inline = try XCTUnwrap(InlineVideoPlayer(url: clip))
+        XCTAssertEqual(inline.controller.player?.currentItem?.audioTimePitchAlgorithm, AVAudioTimePitchAlgorithm.timeDomain)
+    }
+
+    /// The player of the system offers its speeds over a video; 1.25x is among them, and the speeds of the system keep
+    /// their places.
+    func testTheVideoOffersOneAndAQuarter() throws {
+        guard #available(iOS 16.0, *) else {
+            throw XCTSkip("the player of the system offers speeds from iOS 16 on")
+        }
+        let clip = try silentVideo(seconds: 2)
+        let inline = try XCTUnwrap(InlineVideoPlayer(url: clip))
+        let rates = inline.controller.speeds.map { $0.rate }
+        XCTAssertTrue(rates.contains(1.25), "no 1.25x for a video: \(rates)")
+        XCTAssertTrue(rates.contains(1))
+        let systemRates = AVPlaybackSpeed.systemDefaultSpeeds.map { $0.rate }
+        XCTAssertEqual(rates.filter { systemRates.contains($0) }, systemRates, "the speeds of the system moved or went")
+
+        // Speeds without 1.25x get it in their own order: fastest first as the system lists them, or slowest first.
+        func speeds(_ rates: [Float]) -> [AVPlaybackSpeed] {
+            rates.map { AVPlaybackSpeed(rate: $0, localizedName: "\($0)x") }
+        }
+        XCTAssertEqual(VoicePlaybackSpeed.videoSpeeds(from: speeds([2, 1.5, 1, 0.5])).map { $0.rate }, [2, 1.5, 1.25, 1, 0.5],
+                       "1.25x is not added where the system has none")
+        XCTAssertEqual(VoicePlaybackSpeed.videoSpeeds(from: speeds([1])).map { $0.rate }, [1, 1.25])
+        XCTAssertEqual(VoicePlaybackSpeed.videoSpeeds(from: speeds([0.5, 1, 2])).map { $0.rate }, [0.5, 1, 1.25, 2])
+        let added = VoicePlaybackSpeed.videoSpeeds(from: speeds([2, 1]))
+        XCTAssertEqual(added.first { $0.rate == 1.25 }?.localizedName, VoicePlaybackSpeed.text(for: 1.25))
+    }
+}
+
+/**
  KHANDAQ (owner, 30.11.2026, task 7): the files of the matrix of the task (scratchpad of the agent, made with ffmpeg):
  AAC in M4A, MP3 (and MP3 of a variable bitrate, with and without its table of contents), Opus in Ogg and WAV of
  2 seconds, 3 minutes and an hour, the voice notes as the phones and the desktop write them, and a file cut in half as
  one still on its way. Without KQ_MEDIA_DIR the matrix is skipped.
  */
 final class MediaFormatMatrixTests: XCTestCase {
+    private let audioSpeedKey = "user-info/audio-file-playback-speed"
+    private var savedAudioSpeed: Any?
     private var directory: String?
 
     override func setUpWithError() throws {
         try super.setUpWithError()
+        savedAudioSpeed = UserDefaults.standard.object(forKey: audioSpeedKey)
         directory = ProcessInfo.processInfo.environment["KQ_MEDIA_DIR"].flatMap { $0.isEmpty ? nil : $0 }
         try XCTSkipIf(directory == nil, "KQ_MEDIA_DIR does not name the files of the matrix")
     }
 
     override func tearDown() {
         ChatVoiceMessagePlayer.shared.stop()
+        UserDefaults.standard.set(savedAudioSpeed, forKey: audioSpeedKey)
         super.tearDown()
     }
 
@@ -300,7 +449,7 @@ final class MediaFormatMatrixTests: XCTestCase {
     }
 
     /// Every format the entry plays, at every length: moved before it plays it starts there, moved paused it stays
-    /// paused there, moved playing it plays on from there.
+    /// paused there, moved playing it plays on from there, and a new speed takes it where it is.
     func testEveryFormatTheEntryPlaysMoves() throws {
         let player = ChatVoiceMessagePlayer.shared
         let lengths: [String: TimeInterval] = ["2": 2, "180": 180, "3600": 3600]
@@ -321,12 +470,14 @@ final class MediaFormatMatrixTests: XCTestCase {
                 var state = try XCTUnwrap(player.state(for: name))
                 XCTAssertFalse(state.isPlaying, name)
                 XCTAssertEqual(state.currentTime, length * 0.25, accuracy: max(0.05, length * 0.002), name)
-                // Playing, moved near the end: it plays on from there.
+                // Playing, moved near the end: it plays on from there, and a new speed does not move it.
                 player.togglePlayback(messageId: name, filePath: path, atOwnSpeed: true)
                 player.seek(messageId: name, filePath: path, fraction: 0.9)
                 state = try XCTUnwrap(player.state(for: name))
                 XCTAssertTrue(state.isPlaying, name)
                 XCTAssertEqual(state.currentTime, length * 0.9, accuracy: max(0.3, length * 0.002), name)
+                player.cycleSpeed()
+                XCTAssertEqual(try XCTUnwrap(player.state(for: name)).currentTime, state.currentTime, accuracy: 0.3, "\(name): the speed moved it")
                 player.stop()
             }
         }
@@ -383,7 +534,8 @@ final class MediaFormatMatrixTests: XCTestCase {
         }
     }
 
-    /// The voice notes of Android and the desktop (44.1 kHz, 64 kbit/s) and of iOS (48 kHz) play and move.
+    /// The voice notes of Android and the desktop (44.1 kHz, 64 kbit/s) and of iOS (48 kHz) play and move, and keep
+    /// their pitch at another speed.
     func testTheVoiceNotesOfEveryClientMove() throws {
         let player = ChatVoiceMessagePlayer.shared
         for name in ["voice_a1b2c3d4.file.m4a", "voice_e5f6a7b8.file.m4a"] {
@@ -393,6 +545,7 @@ final class MediaFormatMatrixTests: XCTestCase {
             XCTAssertEqual(try XCTUnwrap(player.state(for: name)).duration, 40, accuracy: 0.1, name)
             player.seek(messageId: name, filePath: path, fraction: 0.5)
             XCTAssertEqual(try XCTUnwrap(player.state(for: name)).currentTime, 20, accuracy: 0.3, name)
+            XCTAssertEqual(player.activeKeepsPitch, true, name)
             player.stop()
         }
     }

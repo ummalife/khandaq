@@ -470,7 +470,8 @@ extension MediaGalleryViewController: UICollectionViewDataSource, UICollectionVi
 
  KHANDAQ (owner, 30.11.2026, task 7): a finger moves the video on the time bar of the system, which follows it, shows the
  time and the length, waits for what is not read yet, and leaves a paused video paused. VoiceOver has besides the scale
- of a voice note (positionElement): 5 seconds a swipe, by the scrub of every player of the app (MediaSeek).
+ of a voice note (positionElement): 5 seconds a swipe, by the scrub of every player of the app (MediaSeek). The speeds of
+ the system (iOS 16 on) have 1.25x among them, and the voice keeps its pitch at each (VoicePlaybackSpeed).
  */
 final class InlineVideoPlayer {
     /// A call is on: ours (CallCoordinator, with CallKit or without) or one of the phone (CXCallObserver), as the
@@ -490,7 +491,12 @@ final class InlineVideoPlayer {
         }
         controller = AVPlayerViewController()
         controller.allowsPictureInPicturePlayback = false
-        controller.player = AVPlayer(url: url)
+        let item = AVPlayerItem(url: url)
+        item.audioTimePitchAlgorithm = VoicePlaybackSpeed.pitchAlgorithm
+        controller.player = AVPlayer(playerItem: item)
+        if #available(iOS 16.0, *) {
+            controller.speeds = VoicePlaybackSpeed.videoSpeeds(from: controller.speeds)
+        }
         positionElement.player = controller.player
     }
 

@@ -192,7 +192,7 @@ class UserDefaultsManager {
         }
     }
 
-    /// KHANDAQ (ideas 1): how fast voice notes play, 1, 1.5 or 2 times (VoicePlaybackSpeed); one choice for
+    /// KHANDAQ (ideas 1): how fast voice notes play, 1, 1.25, 1.5 or 2 times (VoicePlaybackSpeed); one choice for
     /// the whole app, changed with a tap on the speed of the note that plays.
     var voicePlaybackSpeed: Float {
         get {
@@ -200,6 +200,17 @@ class UserDefaultsManager {
         }
         set {
             setObject(NSNumber(value: newValue), forKey: Keys.VoicePlaybackSpeed)
+        }
+    }
+
+    /// KHANDAQ (task 7): how fast audio files play, as voice notes do (VoicePlaybackSpeed); one choice for every audio
+    /// file of the app, apart from that of the voice notes.
+    var audioFilePlaybackSpeed: Float {
+        get {
+            return (UserDefaults.standard.object(forKey: Keys.AudioFilePlaybackSpeed) as? NSNumber)?.floatValue ?? 1
+        }
+        set {
+            setObject(NSNumber(value: newValue), forKey: Keys.AudioFilePlaybackSpeed)
         }
     }
 
@@ -320,6 +331,7 @@ private extension UserDefaultsManager {
         static let ChatSounds = "user-info/chat-sounds"
         static let SoundSet = "user-info/sound-set"
         static let VoicePlaybackSpeed = "user-info/voice-playback-speed"
+        static let AudioFilePlaybackSpeed = "user-info/audio-file-playback-speed"
         static let DarkModeEnabled = "user-info/dark-mode-enabled"
         static let ThemePreference = "user-info/theme-preference"
         static let ChatListFilterTab = "user-info/chat-list-filter-tab"

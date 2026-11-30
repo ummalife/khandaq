@@ -135,11 +135,15 @@ final class AirPlayButtonTests: XCTestCase {
 /**
  KHANDAQ (ideas 1): the speed of voice notes, 1x, 1.5x and 2x in turn from a tap on the speed of the note
  that plays; the app keeps one speed for every note, and the note that plays takes a new one at once.
+ KHANDAQ (task 7): 1.25x comes between 1x and 1.5x; an audio file has the same speeds with a choice of its own
+ (MediaSpeedTests).
  */
 final class VoicePlaybackSpeedTests: XCTestCase {
-    /// Where UserDefaultsManager keeps the speed.
+    /// Where UserDefaultsManager keeps the speed, and that of the audio files.
     private let speedKey = "user-info/voice-playback-speed"
+    private let audioSpeedKey = "user-info/audio-file-playback-speed"
     private var savedSpeed: Any?
+    private var savedAudioSpeed: Any?
     private var savedLanguage: Any?
     private var savedAppleLanguages: Any?
     private var files: [URL] = []
@@ -147,10 +151,12 @@ final class VoicePlaybackSpeedTests: XCTestCase {
     override func setUp() {
         super.setUp()
         savedSpeed = UserDefaults.standard.object(forKey: speedKey)
+        savedAudioSpeed = UserDefaults.standard.object(forKey: audioSpeedKey)
         savedLanguage = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
         savedAppleLanguages = UserDefaults.standard.object(forKey: "AppleLanguages")
         AppLanguage.set("en")
         UserDefaults.standard.removeObject(forKey: speedKey)
+        UserDefaults.standard.removeObject(forKey: audioSpeedKey)
     }
 
     override func tearDown() {
@@ -158,14 +164,16 @@ final class VoicePlaybackSpeedTests: XCTestCase {
         files.forEach { try? FileManager.default.removeItem(at: $0) }
         files = []
         UserDefaults.standard.set(savedSpeed, forKey: speedKey)
+        UserDefaults.standard.set(savedAudioSpeed, forKey: audioSpeedKey)
         UserDefaults.standard.set(savedLanguage, forKey: AppLanguage.storageKey)
         UserDefaults.standard.set(savedAppleLanguages, forKey: "AppleLanguages")
         AppLanguage.applyAtLaunch()
         super.tearDown()
     }
 
-    func testTheSpeedGoesOneOneAndAHalfTwoAndBack() {
-        XCTAssertEqual(VoicePlaybackSpeed.next(after: 1), 1.5)
+    func testTheSpeedGoesOneOneAndAQuarterOneAndAHalfTwoAndBack() {
+        XCTAssertEqual(VoicePlaybackSpeed.next(after: 1), 1.25)
+        XCTAssertEqual(VoicePlaybackSpeed.next(after: 1.25), 1.5)
         XCTAssertEqual(VoicePlaybackSpeed.next(after: 1.5), 2)
         XCTAssertEqual(VoicePlaybackSpeed.next(after: 2), 1)
         // A value that is not a step starts over.
@@ -193,8 +201,10 @@ final class VoicePlaybackSpeedTests: XCTestCase {
         let player = ChatVoiceMessagePlayer.shared
         XCTAssertEqual(player.speed, 1, "a first speed other than 1x")
         player.cycleSpeed()
+        XCTAssertEqual(player.speed, 1.25)
+        XCTAssertEqual(UserDefaultsManager().voicePlaybackSpeed, 1.25, "the speed is not kept")
+        player.cycleSpeed()
         XCTAssertEqual(player.speed, 1.5)
-        XCTAssertEqual(UserDefaultsManager().voicePlaybackSpeed, 1.5, "the speed is not kept")
         player.cycleSpeed()
         player.cycleSpeed()
         XCTAssertEqual(player.speed, 1)
@@ -213,6 +223,7 @@ final class VoicePlaybackSpeedTests: XCTestCase {
         XCTAssertEqual(player.speedShown(for: "first"), 1)
         XCTAssertNil(player.speedShown(for: "second"), "a note that does not play shows a speed")
 
+        player.cycleSpeed()
         player.cycleSpeed()
         player.cycleSpeed()
         XCTAssertEqual(player.activeRate, 2, "the note that plays kept its speed")
@@ -288,8 +299,8 @@ final class VoicePlaybackSpeedTests: XCTestCase {
         // A tap on the speed reaches the player, and the entry shows the new one when it is drawn again.
         playingCell.voiceMessageView.onSpeedTapped?()
         playingCell.refreshVoicePlaybackState(theme: theme)
-        XCTAssertEqual(playingCell.voiceMessageView.shownSpeedText, VoicePlaybackSpeed.text(for: 1.5))
-        XCTAssertEqual(ChatVoiceMessagePlayer.shared.activeRate, 1.5)
+        XCTAssertEqual(playingCell.voiceMessageView.shownSpeedText, VoicePlaybackSpeed.text(for: 1.25))
+        XCTAssertEqual(ChatVoiceMessagePlayer.shared.activeRate, 1.25)
     }
 
     /// KHANDAQ (tester 8263): the files that play in their entry: the formats the player reads, never a voice note.
@@ -305,25 +316,27 @@ final class VoicePlaybackSpeedTests: XCTestCase {
         XCTAssertFalse(VoiceMessageHelper.isInlineAudioFile(fileName: nil, filePath: nil))
     }
 
-    /// KHANDAQ (tester 8263): an audio file plays at 1x whatever the speed of the notes, and shows no speed;
-    /// the next voice note plays at the notes' speed again.
-    func testAnAudioFilePlaysAtItsOwnSpeed() throws {
+    /// KHANDAQ (tester 8263): an audio file does not play at the speed of the voice notes. KHANDAQ (task 7): it plays
+    /// at the speed of the audio files and shows it; a tap on it changes that one, and the next voice note plays at the
+    /// notes' speed again.
+    func testAnAudioFilePlaysAtTheSpeedOfTheAudioFiles() throws {
         let player = ChatVoiceMessagePlayer.shared
         player.cycleSpeed()
-        XCTAssertEqual(player.speed, 1.5)
+        XCTAssertEqual(player.speed, 1.25)
 
         let song = try silentNote(seconds: 4)
         XCTAssertTrue(player.togglePlayback(messageId: "song", filePath: song.path, atOwnSpeed: true))
         XCTAssertEqual(player.activeRate, 1, "an audio file plays at the speed of the voice notes")
-        XCTAssertNil(player.speedShown(for: "song"))
+        XCTAssertEqual(player.speedShown(for: "song"), 1, "an audio file shows no speed")
         player.cycleSpeed()
-        XCTAssertEqual(player.activeRate, 1, "a new speed of the notes reached the audio file")
-        XCTAssertEqual(player.speed, 2)
+        XCTAssertEqual(player.activeRate, 1.25, "the audio file did not take its new speed")
+        XCTAssertEqual(player.audioFileSpeed, 1.25)
+        XCTAssertEqual(player.speed, 1.25, "a tap on an audio file changed the speed of the notes")
 
         let note = try silentNote(seconds: 2)
         XCTAssertTrue(player.togglePlayback(messageId: "note", filePath: note.path))
-        XCTAssertEqual(player.activeRate, 2)
-        XCTAssertEqual(player.speedShown(for: "note"), 2)
+        XCTAssertEqual(player.activeRate, 1.25)
+        XCTAssertEqual(player.speedShown(for: "note"), 1.25)
     }
 
     /// KHANDAQ (tester 8263): a file the player does not read, or one that is gone, is not played; the entry
@@ -340,8 +353,8 @@ final class VoicePlaybackSpeedTests: XCTestCase {
         XCTAssertNil(player.activeMessageId)
     }
 
-    /// KHANDAQ (tester 8263): the entry of an audio file: the player over its name row, no speed while it plays,
-    /// and a tap on the name row opens the file (QuickLook: share, save, another app).
+    /// KHANDAQ (tester 8263): the entry of an audio file: the player over its name row, and a tap on the name row
+    /// opens the file (QuickLook: share, save, another app). KHANDAQ (task 7): its speed shows while it plays.
     func testAnAudioFileEntryHasThePlayerOverItsNameRow() throws {
         let song = try silentNote(seconds: 4)
         let theme = try Theme(yamlString: String(contentsOfFile: try XCTUnwrap(Bundle.main.path(forResource: "default-theme", ofType: "yaml")),
@@ -371,7 +384,7 @@ final class VoicePlaybackSpeedTests: XCTestCase {
         cell.voicePlayTogglePressed()
         cell.refreshVoicePlaybackState(theme: theme)
         XCTAssertEqual(ChatVoiceMessagePlayer.shared.activeMessageId, "song")
-        XCTAssertNil(cell.voiceMessageView.shownSpeedText, "an audio file shows the speed of the voice notes")
+        XCTAssertEqual(cell.voiceMessageView.shownSpeedText, VoicePlaybackSpeed.text(for: 1), "a playing audio file shows no speed")
 
         cell.fileRowTapped()
         XCTAssertEqual(opened, 1, "a tap on the name row did not open the file")

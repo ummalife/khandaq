@@ -101,6 +101,8 @@ accepts font files only.
 | Component | License | Copies |
 |-----------|---------|--------|
 | Interface Sounds 1.0 by Kenney (www.kenney.nl): `drop_003`, `drop_004` | CC0-1.0 | `brand/sounds/source/kenney/`, made into `message_in`, `message_out` and `notification` in `brand/sounds/` and each app's copies (`docs/SOUNDS.md`) |
+| UI Audio by Kenney (www.kenney.nl): `click4`, `click5`, `switch12` | CC0-1.0 | `brand/sounds/source/kenney-ui-audio/`, made into the Clicks set in `brand/sounds/clicks/` and each app's copies |
+| RPG Audio by Kenney (www.kenney.nl): `bookFlip1`, `bookFlip2`, `bookFlip3`, `bookPlace1`, `chop` | CC0-1.0 | `brand/sounds/source/kenney-rpg-audio/`, made into the Wood and Paper sets in `brand/sounds/wood/` and `brand/sounds/paper/` and each app's copies |
 
 ---
 

@@ -112,6 +112,15 @@ public final class HelperLocationMessage
         return bind(itemView, textView, rawText, true);
     }
 
+    /**
+     * KHANDAQ (owner, 30.11.2026): no map on a row whose text is never a place (a group's service line, NAMES.md 6),
+     * also when the row showed one before it was used again; its text is not read.
+     */
+    public static void hide(View itemView)
+    {
+        hideMap(itemView, findBubbleContainer(itemView));
+    }
+
     public static boolean bind(View itemView, TextView textView, String rawText, boolean autoLoadMap)
     {
         final double[] coordinates = parse(rawText);

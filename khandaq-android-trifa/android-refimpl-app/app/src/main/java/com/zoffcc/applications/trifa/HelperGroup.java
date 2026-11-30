@@ -5727,7 +5727,11 @@ public class HelperGroup
         }
         try
         {
-            return groupNotifyContext().getString(words, resolveGroupPeerLabel(group_number, peer_id));
+            // KHANDAQ (owner, 30.11.2026): with the member's key, so that a tap on the name opens them.
+            final GroupSystemLine.Kind kind = GroupSystemLine.Kind.ofWords(words);
+            final String label = resolveGroupPeerLabel(group_number, peer_id);
+            return kind == null ? groupNotifyContext().getString(words, label)
+                                : group_member_line(kind, resolveGroupPeerKey(group_number, peer_id), label, 0);
         }
         catch (Exception e)
         {
@@ -5862,17 +5866,48 @@ public class HelperGroup
         return reason;
     }
 
-    private static String formatGroupPeerJoinedMessage(final long group_number, final long peer_id)
+    /** How a member left the group, in the app's words (toxcore's name of the exit for one it has none for). */
+    static String group_exit_word(final Context context, final int exit_type)
+    {
+        return humanizeExitReason(context, ToxVars.Tox_Group_Exit_Type.value_str(exit_type));
+    }
+
+    /**
+     * KHANDAQ (owner, 30.11.2026): a service line naming one member, stored with the member's key in the group
+     * (GroupSystemLine), so that a tap on the name opens the member as a tap on an author does. Without the key the
+     * name stays words. The plain line as before if the template of the language cannot be drawn.
+     */
+    private static String group_member_line(final GroupSystemLine.Kind kind, @Nullable final String peer_pubkey,
+                                            final String label, final int exit_type)
     {
         final Context ctx = groupNotifyContext();
-        return ctx.getString(R.string.group_sys_peer_joined, resolveGroupPeerLabel(group_number, peer_id));
+        final List<GroupSystemLine.Arg> args = new ArrayList<>(2);
+        args.add(GroupSystemLine.Arg.member(peer_pubkey, label));
+        if (kind == GroupSystemLine.Kind.LEFT)
+        {
+            args.add(GroupSystemLine.Arg.exit(exit_type));
+        }
+        final String stored = GroupSystemLine.compose(GroupSystemLine.words(ctx), kind, args);
+        return stored != null ? stored : ctx.getString(kind.words, label, group_exit_word(ctx, exit_type));
+    }
+
+    /** The key of a member by the peer number toxcore gives now, for the line it is named in; null for none. */
+    @Nullable
+    private static String resolveGroupPeerKey(final long group_number, final long peer_id)
+    {
+        return GroupSystemLine.memberKey(tox_group_peer_get_public_key__wrapper(group_number, peer_id));
+    }
+
+    private static String formatGroupPeerJoinedMessage(final long group_number, final long peer_id)
+    {
+        return group_member_line(GroupSystemLine.Kind.JOINED, resolveGroupPeerKey(group_number, peer_id),
+                                 resolveGroupPeerLabel(group_number, peer_id), 0);
     }
 
     private static String formatGroupPeerLeftMessage(final long group_number, final String group_identifier,
                                                      final long peer_id, final int exit_type,
                                                      final String exit_peer_pubkey)
     {
-        final Context ctx = groupNotifyContext();
         // KHANDAQ (QA live, F11): toxcore has dropped the peer by now, so its name is found by the key it had.
         String label = null;
         if (is_valid_group_peer_pubkey(exit_peer_pubkey))
@@ -5890,14 +5925,16 @@ public class HelperGroup
         {
             label = resolveGroupPeerLabel(group_number, peer_id);
         }
-        return ctx.getString(R.string.group_sys_peer_left, label,
-                humanizeExitReason(ctx, ToxVars.Tox_Group_Exit_Type.value_str(exit_type)));
+        // The key toxcore gave with the exit names the member; the peer's number may stand for another one by now,
+        // so without that key the name stays words.
+        return group_member_line(GroupSystemLine.Kind.LEFT, GroupSystemLine.memberKey(exit_peer_pubkey), label,
+                                 exit_type);
     }
 
     private static String formatGroupPeerRenamedMessage(final long group_number, final long peer_id)
     {
-        final Context ctx = groupNotifyContext();
-        return ctx.getString(R.string.group_sys_peer_renamed, resolveGroupPeerLabel(group_number, peer_id));
+        return group_member_line(GroupSystemLine.Kind.RENAMED, resolveGroupPeerKey(group_number, peer_id),
+                                 resolveGroupPeerLabel(group_number, peer_id), 0);
     }
 
     private static String resolveGroupPeerLabel(final long group_number, final long peer_id)

@@ -591,7 +591,12 @@ final class ChatListUiHelper
         }
 
         final String displayText = GroupMessageLayoutHelper.displayTextForMessage(context, message);
-        final String body = format_message_body(context, displayText, message.filename_fullpath);
+        // KHANDAQ (owner, 30.11.2026): a service line in its words, through no parser of a message: a member's name in
+        // it is not taken for a place, a file or a quote (NAMES.md 6.1).
+        final boolean serviceLine = TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(message.tox_group_peer_pubkey);
+        final String body = serviceLine && !displayText.isEmpty()
+                            ? truncate_preview(displayText)
+                            : format_message_body(context, displayText, message.filename_fullpath);
         final boolean outgoing = message.direction == 1;
 
         if (outgoing)

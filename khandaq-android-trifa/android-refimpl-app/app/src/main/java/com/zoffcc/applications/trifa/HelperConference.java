@@ -132,16 +132,17 @@ public class HelperConference
                 {
                     try
                     {
+                        // KHANDAQ (owner, 30.11.2026): a service line is copied as it is shown, not as it is stored.
                         if (first)
                         {
                             first = false;
-                            copy_text = new StringBuilder(GroupMentionHelper.cleanForClipboard(
-                                    orma.selectFromGroupMessage().idEq((Long) i.next()).get(0).text));
+                            copy_text = new StringBuilder(GroupMessageLayoutHelper.plainTextForMessage(c,
+                                    orma.selectFromGroupMessage().idEq((Long) i.next()).get(0)));
                         }
                         else
                         {
-                            copy_text.append("\n").append(GroupMentionHelper.cleanForClipboard(
-                                    orma.selectFromGroupMessage().idEq((Long) i.next()).get(0).text));
+                            copy_text.append("\n").append(GroupMessageLayoutHelper.plainTextForMessage(c,
+                                    orma.selectFromGroupMessage().idEq((Long) i.next()).get(0)));
                         }
                     }
                     catch (Exception e)

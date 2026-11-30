@@ -1075,8 +1075,10 @@ final class AirTranscript
             views.container.setContentDescription(spokenText.toString());
         }
         final CharSequence shown = views.text.getText();
-        final boolean links = shown instanceof Spanned
-                              && ((Spanned) shown).getSpans(0, shown.length(), ClickableSpan.class).length > 0;
+        // KHANDAQ (owner, 30.11.2026): the names of a service line are buttons of their own over the text, not links.
+        final boolean links = (shown instanceof Spanned
+                               && ((Spanned) shown).getSpans(0, shown.length(), ClickableSpan.class).length > 0)
+                              || AirSystemLine.buttonsOf(views.text) != null;
         views.text.setImportantForAccessibility(links ? View.IMPORTANT_FOR_ACCESSIBILITY_YES
                                                       : View.IMPORTANT_FOR_ACCESSIBILITY_NO);
     }

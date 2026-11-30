@@ -707,6 +707,7 @@
     <string name="group_sys_peer_joined">%1$s加入了群组</string>
     <string name="group_sys_peer_left">%1$s退出了群组（%2$s）</string>
     <string name="group_sys_peer_renamed">%1$s修改了名称</string>
+    <string name="group_sys_open_member_menu">打开%1$s的菜单</string>
     <string name="group_sys_peer_number">成员%1$d</string>
     <string name="group_sys_privacy_changed">隐私设置已改为：</string>
     <string name="group_sys_exit_quit">主动退出</string>

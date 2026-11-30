@@ -683,6 +683,7 @@
     <string name="group_sys_peer_joined">انضم %1$s إلى المجموعة</string>
     <string name="group_sys_peer_left">غادر %1$s المجموعة (%2$s)</string>
     <string name="group_sys_peer_renamed">غير %1$s اسمه</string>
+    <string name="group_sys_open_member_menu">فتح قائمة %1$s</string>
     <string name="group_sys_peer_number">عضو %1$d</string>
     <string name="group_sys_privacy_changed">تم تغيير الخصوصية إلى:</string>
     <string name="group_sys_exit_quit">غادر باختياره</string>

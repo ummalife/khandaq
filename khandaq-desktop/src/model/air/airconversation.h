@@ -182,6 +182,27 @@ enum class LinkState
 
 LinkState linkState(const Reach& reach);
 
+/**
+ * KHANDAQ (inbox #81): one of our groups in which a contact was met as a member (the exchange of
+ * IDs through the group, #221), as groupSeenIn weighs it: whether we are connected to the group
+ * now, and whether that member is online in it now.
+ */
+struct GroupSighting
+{
+    QString name;
+    bool connected = false;
+    bool memberOnline = false;
+};
+
+/**
+ * KHANDAQ (inbox #81): where a contact with no link of their own is online. groups come in the
+ * order of the chat list; the index of the first one we are connected to in which the member
+ * behind the contact is online, -1 while the contact is linked to us (reach.isLive()) or when no
+ * group shows them. The header then says "online in «name»", the line under the field that the
+ * message waits for the direct link (ComposeHint::Kind::WaitLink).
+ */
+int groupSeenIn(const Reach& reach, const QVector<GroupSighting>& groups);
+
 /** The line under the message field: what happens to a message sent now. */
 struct ComposeHint
 {
@@ -193,6 +214,11 @@ struct ComposeHint
         Live,
         /** The person is offline: it waits in transit and goes on its own. */
         Wait,
+        /**
+         * KHANDAQ (inbox #81): no link of the person's own yet, but they are online in one of
+         * our groups: it waits in transit for the direct link and goes on its own.
+         */
+        WaitLink,
         /** Our own node looks for the network: it waits in transit, whoever the person is. */
         SelfConnecting,
         /** This computer has no network: it waits in transit. */
@@ -214,10 +240,11 @@ struct ComposeHint
     /**
      * contactExists is false once the contact was removed. While our own node is not linked
      * (self), the line speaks for it, whatever the other side's state (DESIGN.md, "Network state
-     * on the phone").
+     * on the phone"). inGroup (inbox #81): the person, not linked, is online in one of our
+     * groups (groupSeenIn).
      */
     static ComposeHint make(bool isSaved, bool contactExists, const Reach& reach,
-                            NetworkState self = NetworkState::Direct);
+                            NetworkState self = NetworkState::Direct, bool inGroup = false);
 
     bool operator==(const ComposeHint& other) const;
 };

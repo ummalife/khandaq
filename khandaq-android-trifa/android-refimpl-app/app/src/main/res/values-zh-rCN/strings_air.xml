@@ -99,6 +99,7 @@
     <string name="air_presence_relay">在线，经中继</string>
     <string name="air_presence_relay_since_format">%1$s 起在线，经中继</string>
     <string name="air_presence_pending">等待对方回应请求</string>
+    <string name="air_presence_in_group_format">在群组「%1$s」中在线</string>
     <string name="air_presence_away_just_now">刚刚离线</string>
     <plurals name="air_presence_away_minutes">
         <item quantity="other">已离线 %1$d 分钟</item>
@@ -130,6 +131,7 @@
     <string name="air_compose_placeholder">消息</string>
     <string name="air_compose_hint_live_format">会立即发出：%1$s 在线</string>
     <string name="air_compose_hint_wait_format">将在传送中等待：%1$s 不在线，之后会自动发出</string>
+    <string name="air_compose_hint_wait_link_format">将在传送中等待：与 %1$s 的直连尚未建立，之后会自动发出</string>
     <string name="air_compose_hint_saved">笔记只保存在此设备上</string>
     <plurals name="air_compose_bytes_left">
         <item quantity="other">还剩 %1$d 字节</item>

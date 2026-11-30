@@ -24,6 +24,8 @@
 
 #include <QtTest/QtTest>
 
+#include <tuple>
+
 using namespace Air;
 
 namespace {
@@ -109,6 +111,7 @@ private slots:
     void ownOffersWaitForTheirAccept();
     void anOfferIsTakenOnceAndOnlyByItsMember();
     void membersBehindContactsAreKept();
+    void theContactBehindAMemberIsLookedUpOnceAndGoesWithTheContact();
     void privateEntriesAreMarkedOnThisDevice();
     void privateEntriesStayWhileTheirHistoryMay();
     void everyClientBuildsAndReadsTheSameBytes();
@@ -406,6 +409,18 @@ void TestAirGroupContact::membersBehindContactsAreKept()
     QCOMPARE(reloaded(store).memberOfContact(member.contactKey).memberName, QStringLiteral("Maryam"));
     QVERIFY(store.memberContact(otherGroupKey, memberKey).isNull());
 
+    // Inbox #81: met as a member of a second group too, the contact has both members, the newest
+    // first; a key that is no contact has none.
+    LocalStore::MemberContact second = member;
+    second.groupKey = otherGroupKey;
+    QVERIFY(store.keepMemberContact(second));
+    const QVector<LocalStore::MemberContact> both =
+        reloaded(store).membersOfContact(member.contactKey.toLower());
+    QCOMPARE(both.size(), 2);
+    QCOMPARE(both.at(0).groupKey, otherGroupKey);
+    QCOMPARE(both.at(1).groupKey, groupKey);
+    QVERIFY(store.membersOfContact(memberKey).isEmpty());
+
     // An address of another key, or a broken one, is not kept.
     LocalStore::MemberContact wrong = member;
     wrong.address = hexOf(address(''));
@@ -416,9 +431,69 @@ void TestAirGroupContact::membersBehindContactsAreKept()
     // A removed contact takes the member along, and so does a left group.
     QVERIFY(store.forget(member.contactKey));
     QVERIFY(store.memberContact(groupKey, memberKey).isNull());
+    QVERIFY(store.membersOfContact(member.contactKey).isEmpty());
     QVERIFY(store.keepMemberContact(member));
     QVERIFY(store.forgetGroup(groupKey));
     QVERIFY(store.memberOfContact(member.contactKey).isNull());
+}
+
+/**
+ * Inbox #81: a group screen shows the photo of the contact behind a member, so it looks each
+ * member up once, not at every redraw of a big group. A member we traded no IDs with has no
+ * contact; the member whose contact is removed has none either once the screen, told of a change
+ * to a contact it keeps, starts again.
+ */
+void TestAirGroupContact::theContactBehindAMemberIsLookedUpOnceAndGoesWithTheContact()
+{
+    LocalStore store;
+    LocalStore::MemberContact traded;
+    traded.groupKey = groupKey;
+    traded.memberKey = memberKey;
+    traded.contactKey = hexOf(address()).left(64);
+    traded.memberName = QStringLiteral("Maryam");
+    QVERIFY(store.keepMemberContact(traded));
+    const QString stranger = QString(64, QLatin1Char('9'));
+    int asked = 0;
+    const MemberContactCache::Find find = [&store, &asked](const QString& member) {
+        ++asked;
+        return store.memberContact(groupKey, member).contactKey;
+    };
+
+    MemberContactCache cache;
+    QCOMPARE(cache.contactOf(memberKey, find), traded.contactKey);
+    QVERIFY(cache.contactOf(stranger, find).isEmpty());
+    QCOMPARE(asked, 2);
+    // Drawn again, nobody is looked up again.
+    QCOMPARE(cache.contactOf(memberKey, find), traded.contactKey);
+    QVERIFY(cache.contactOf(stranger, find).isEmpty());
+    QCOMPARE(asked, 2);
+    QVERIFY(cache.keeps(traded.contactKey));
+    QVERIFY(!cache.keeps(stranger));
+
+    // The contact is removed: the member goes with them (AirLocal::forget), and the screen hears
+    // of a change to a contact it keeps.
+    QVERIFY(store.forget(traded.contactKey));
+    QVERIFY(cache.keeps(traded.contactKey));
+    cache.clear();
+    QVERIFY(cache.contactOf(memberKey, find).isEmpty());
+    QCOMPARE(asked, 3);
+    QVERIFY(!cache.keeps(traded.contactKey));
+
+    // Traded again: an exchange clears the cache too (memberContactsChanged).
+    QVERIFY(store.keepMemberContact(traded));
+    cache.clear();
+    QCOMPARE(cache.contactOf(memberKey, find), traded.contactKey);
+    QCOMPARE(asked, 4);
+
+    // The members of a big group come and go: past its limit the cache starts again.
+    for (int member = 0; member < 5000; ++member) {
+        std::ignore = cache.contactOf(QString::number(member), find);
+    }
+    QCOMPARE(asked, 5004);
+    QCOMPARE(cache.contactOf(QStringLiteral("0"), find), QString());
+    QCOMPARE(asked, 5005);
+    QCOMPARE(cache.contactOf(QString::number(4999), find), QString());
+    QCOMPARE(asked, 5005);
 }
 
 void TestAirGroupContact::privateEntriesAreMarkedOnThisDevice()

@@ -2967,6 +2967,20 @@ bool Core::isGroupPeerOnline(int groupId, int peerId) const
            && Air::groupPeerReachable(static_cast<int>(connection), lastGroupRelays);
 }
 
+bool Core::isGroupMemberOnline(int groupId, const ToxPk& memberPk) const
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    if (memberPk.isEmpty()) {
+        return false;
+    }
+    Tox_Err_Group_Peer_Query error;
+    const uint32_t peerId = tox_group_peer_by_public_key(tox.get(), static_cast<uint32_t>(groupId),
+                                                         memberPk.getData(), &error);
+    return error == TOX_ERR_GROUP_PEER_QUERY_OK
+           && isGroupPeerOnline(groupId, static_cast<int>(peerId));
+}
+
 int Core::getGroupConnection(int groupId) const
 {
     QMutexLocker ml{&coreLoopLock};

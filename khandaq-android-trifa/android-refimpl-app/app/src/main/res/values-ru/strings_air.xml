@@ -99,6 +99,7 @@
     <string name="air_presence_relay">в сети, через ретранслятор</string>
     <string name="air_presence_relay_since_format">в сети с %1$s, через ретранслятор</string>
     <string name="air_presence_pending">ждёт ответа на запрос</string>
+    <string name="air_presence_in_group_format">в сети в группе «%1$s»</string>
     <string name="air_presence_away_just_now">не в сети меньше минуты</string>
     <plurals name="air_presence_away_minutes">
         <item quantity="one">не в сети %1$d минуту</item>
@@ -139,6 +140,7 @@
     <string name="air_compose_placeholder">Сообщение</string>
     <string name="air_compose_hint_live_format">Уйдёт сразу: %1$s в сети</string>
     <string name="air_compose_hint_wait_format">Подождёт в пути: %1$s не в сети. Уйдёт само</string>
+    <string name="air_compose_hint_wait_link_format">Подождёт в пути: личная связь с %1$s ещё не установлена. Уйдёт само</string>
     <string name="air_compose_hint_saved">Заметка останется только на этом устройстве</string>
     <plurals name="air_compose_bytes_left">
         <item quantity="one">остался %1$d байт</item>

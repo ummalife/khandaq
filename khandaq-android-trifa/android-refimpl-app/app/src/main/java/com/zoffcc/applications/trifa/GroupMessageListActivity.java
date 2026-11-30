@@ -245,6 +245,8 @@ public class GroupMessageListActivity extends AppCompatActivity
     TextView ml_maintext = null;
     /** KHANDAQ (redesign, E13): the header, the band, the line under the field and the read-only bar. */
     AirGroupPanel airPanel = null;
+    /** KHANDAQ (inbox #81): the photos of the contacts behind members came in or changed (AirMemberContacts). */
+    private final Runnable member_photos_changed = this::redraw_member_photos;
     ViewGroup rootView = null;
     //
     private static Thread NGC_Group_video_check_incoming_thread = null;
@@ -1343,6 +1345,35 @@ public class GroupMessageListActivity extends AppCompatActivity
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
     }
 
+    /**
+     * KHANDAQ (inbox #81): every member tile this screen shows, with the photo of the contact behind the member now:
+     * the authors in the feed, who gets a message now, the member list. Main thread.
+     */
+    private void redraw_member_photos()
+    {
+        redraw_feed_member_photos();
+        set_peer_count_header();
+        try
+        {
+            if (group_message_drawer != null && group_message_drawer.getAdapter() != null)
+            {
+                group_message_drawer.getAdapter().notifyDataSetChanged();
+            }
+        }
+        catch (Exception ignored)
+        {
+        }
+    }
+
+    private static void redraw_feed_member_photos()
+    {
+        final GroupMessageListFragment fragment = MainActivity.group_message_list_fragment;
+        if (fragment != null && fragment.adapter != null)
+        {
+            fragment.adapter.redraw_member_photos();
+        }
+    }
+
     synchronized void set_peer_count_header()
     {
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
@@ -1600,6 +1631,7 @@ public class GroupMessageListActivity extends AppCompatActivity
             groupMentionInputController.dismiss();
         }
         stop_group_connect_header_refresh();
+        AirMemberContacts.removeListener(member_photos_changed);
 
         ChatInputBarHelper.resetMicSendIcon(ml_button_recaudio, AirChatPanel.micIcon(this));
         stop_group_voice_recording_ui();
@@ -1775,6 +1807,9 @@ public class GroupMessageListActivity extends AppCompatActivity
         catch (Exception e)
         {
         }
+        // KHANDAQ (inbox #81): photos that came in while another screen was in front.
+        AirMemberContacts.addListener(member_photos_changed);
+        redraw_feed_member_photos();
 
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
         NGC_Group_video_check_incoming_thread = new Thread()

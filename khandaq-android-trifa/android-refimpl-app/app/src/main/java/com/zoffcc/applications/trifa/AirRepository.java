@@ -274,6 +274,15 @@ final class AirRepository
     }
 
     /**
+     * KHANDAQ (inbox #81): only the open conversation reads again: something it shows changed and the list's rows
+     * did not (a group's connection went, a member behind the contact was kept). Safe from any thread.
+     */
+    static void requestChatRefresh()
+    {
+        notifyChatWatcher();
+    }
+
+    /**
      * For changes that come in a stream, such as file transfer progress: at most one refresh every
      * {@link #LOW_PRIORITY_DELAY_MS}, so a long transfer does not rebuild the list several times a second.
      * Safe from any thread.
@@ -942,7 +951,8 @@ final class AirRepository
         return lower == null ? 0 : lower;
     }
 
-    private static AirModel.Entry groupEntry(final Context context, final GroupDB group, final int transitCount)
+    /** The row of a group in the list. KHANDAQ (inbox #81): the conversation's too, to name groups in its order. */
+    static AirModel.Entry groupEntry(final Context context, final GroupDB group, final int transitCount)
     {
         final String groupId = group.group_identifier;
         final long groupNumber = HelperGroup.tox_group_by_groupid__wrapper(groupId);

@@ -36,6 +36,7 @@ import com.zoffcc.applications.sorm.GroupDB;
 import com.zoffcc.applications.sorm.GroupMessage;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -76,6 +77,18 @@ public final class AirGroupDossierActivity extends AirScreenActivity
     private static volatile WeakReference<AirGroupDossierActivity> onScreen = new WeakReference<>(null);
 
     private final Handler main = new Handler(Looper.getMainLooper());
+    /** KHANDAQ (inbox #81): the photos of the contacts behind members came in or changed (AirMemberContacts). */
+    private final Runnable memberPhotosChanged = new Runnable()
+    {
+        @Override
+        public void run()
+        {
+            if (!destroyed && !isFinishing())
+            {
+                refresh();
+            }
+        }
+    };
     private final Runnable poll = new Runnable()
     {
         @Override
@@ -225,6 +238,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         onScreen = new WeakReference<>(this);
         main.removeCallbacks(poll);
         main.postDelayed(poll, POLL_MS);
+        AirMemberContacts.addListener(memberPhotosChanged);
         if (shown != null)
         {
             // KHANDAQ (0.2.56): back from the group settings, where the founder may have opened the group to
@@ -243,6 +257,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
             onScreen = new WeakReference<>(null);
         }
         main.removeCallbacks(poll);
+        AirMemberContacts.removeListener(memberPhotosChanged);
         super.onPause();
     }
 
@@ -592,10 +607,16 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         final long now = System.currentTimeMillis();
         final StringBuilder print = new StringBuilder();
         print.append(s.inTox).append('\n');
+        // KHANDAQ (inbox #81): a member behind whom a contact of ours is shows the contact's photo.
+        final List<ChatBubbleUiHelper.AvatarMeta> photos = new ArrayList<>();
         for (final AirGroupModel.Member member : found)
         {
+            final ChatBubbleUiHelper.AvatarMeta photo =
+                    member.self ? null : AirMemberContacts.photoOf(groupId, member.publicKey);
+            photos.add(photo);
             print.append(member.publicKey).append('|').append(member.name).append('|').append(member.self)
-                 .append('|').append(AirGroupPanel.statusLine(this, member, now)).append('\n');
+                 .append('|').append(AirGroupPanel.statusLine(this, member, now))
+                 .append('|').append(ChatBubbleUiHelper.AvatarMeta.identity(photo)).append('\n');
         }
         final String next = print.toString();
         if (next.equals(membersShown))
@@ -609,16 +630,19 @@ public final class AirGroupDossierActivity extends AirScreenActivity
             return;
         }
         final LinearLayout plate = AirScreenKit.plate(this);
-        for (final AirGroupModel.Member member : found)
+        for (int i = 0; i < found.size(); i++)
         {
-            plate.addView(memberRow(member, now, s.inTox && !member.self && !member.publicKey.isEmpty()),
+            final AirGroupModel.Member member = found.get(i);
+            plate.addView(memberRow(member, photos.get(i), now,
+                                    s.inTox && !member.self && !member.publicKey.isEmpty()),
                           AirScreenKit.matchWidth());
         }
         membersHolder.addView(plate, AirScreenKit.matchWidth());
     }
 
     /** A member: tile, name and the role with presence. Yours only says who you are; any other opens the actions. */
-    private View memberRow(final AirGroupModel.Member member, final long now, final boolean opens)
+    private View memberRow(final AirGroupModel.Member member, @Nullable final ChatBubbleUiHelper.AvatarMeta photo,
+                           final long now, final boolean opens)
     {
         final Resources res = getResources();
         final LinearLayout row = new LinearLayout(this);
@@ -634,6 +658,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         final AirTileView tile = new AirTileView(this);
         tile.bind(member.self ? AirTileView.Kind.ME : AirTileView.Kind.PERSON, member.name,
                   AirModel.Tone.index(member.toneKey()));
+        ChatBubbleUiHelper.show_member_photo(tile, photo);
         tile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         final int tileSize = res.getDimensionPixelSize(R.dimen.kq_size_tile_phone);
         row.addView(tile, new LinearLayout.LayoutParams(tileSize, tileSize));

@@ -57,6 +57,8 @@ private slots:
     void presenceLineNamesTheLinkAndWhenThePersonCameOnline();
     void awayTextCountsInWordsThatAgreeWithTheNumber();
     void hintSaysWhatHappensToAMessageSentNow();
+    void aContactNotLinkedIsSeenInTheFirstGroupThatShowsThem();
+    void headerAndHintNameTheGroupWhileOnlyItShowsThePerson();
     void counterAppearsInTheLastTenthOfTheRoom();
     void theCounterCountsTheBytesAMessageEncodesTo();
     void trayHeadCountsTheMessages();
@@ -450,6 +452,99 @@ void TestAirConversation::hintSaysWhatHappensToAMessageSentNow()
              QStringLiteral("会立即发出：Isa Windows 在线"));
     QCOMPARE(AirStrings::composeHintText(waiting, isaMac),
              QStringLiteral("将在传送中等待：Isa MacOS 不在线，之后会自动发出"));
+}
+
+/**
+ * Inbox #81: a contact met in a group as a member, with no link of their own yet, is seen in the
+ * first group of the chat list we are connected to in which that member is online.
+ */
+void TestAirConversation::aContactNotLinkedIsSeenInTheFirstGroupThatShowsThem()
+{
+    using Sighting = Air::GroupSighting;
+    const auto group = [](const char* name, bool connected, bool memberOnline) {
+        Sighting sighting;
+        sighting.name = QString::fromLatin1(name);
+        sighting.connected = connected;
+        sighting.memberOnline = memberOnline;
+        return sighting;
+    };
+    const QVector<Sighting> groups{group("Not connected", false, true),
+                                   group("Member offline", true, false),
+                                   group("Family", true, true), group("Work", true, true)};
+
+    // Not linked: away, never answered, or still connecting.
+    QCOMPARE(Air::groupSeenIn(Air::Reach::away(600), groups), 2);
+    QCOMPARE(Air::groupSeenIn(Air::Reach::pending(), groups), 2);
+    QCOMPARE(Air::groupSeenIn(Air::Reach::connecting(), groups), 2);
+    QCOMPARE(Air::groupSeenIn(Air::Reach::awayLongAgo(), groups.mid(3)), 0);
+    // A link of their own, direct or through a relay: no group.
+    QCOMPARE(Air::groupSeenIn(Air::Reach::direct(), groups), -1);
+    QCOMPARE(Air::groupSeenIn(Air::Reach::relay(), groups), -1);
+    // A group we are not connected to, or in which the member is offline, does not show them.
+    QCOMPARE(Air::groupSeenIn(Air::Reach::away(600), groups.mid(0, 2)), -1);
+    QCOMPARE(Air::groupSeenIn(Air::Reach::away(600), {group("Off", false, false)}), -1);
+    // Met in no group.
+    QCOMPARE(Air::groupSeenIn(Air::Reach::away(600), {}), -1);
+
+    // The line under the field: the message waits for the direct link, with the dot of waiting.
+    using Hint = Air::ComposeHint;
+    const Hint link =
+        Hint::make(false, true, Air::Reach::away(600), Air::NetworkState::Direct, true);
+    QCOMPARE(link.kind, Hint::Kind::WaitLink);
+    QCOMPARE(link.dot, Hint::make(false, true, Air::Reach::away(600)).dot);
+    QCOMPARE(link.dot, Hint::Dot::Transit);
+    QCOMPARE(Hint::make(false, true, Air::Reach::away(600)).kind, Hint::Kind::Wait);
+    // A link of their own, our own node off the network, a removed contact, notes: as before.
+    QCOMPARE(Hint::make(false, true, Air::Reach::direct(), Air::NetworkState::Direct, true).kind,
+             Hint::Kind::Live);
+    QCOMPARE(Hint::make(false, true, Air::Reach::away(600), Air::NetworkState::Offline, true).kind,
+             Hint::Kind::SelfOffline);
+    QCOMPARE(Hint::make(false, false, Air::Reach::away(600), Air::NetworkState::Direct, true).kind,
+             Hint::Kind::Empty);
+    QCOMPARE(Hint::make(true, true, Air::Reach::local(), Air::NetworkState::Direct, true).kind,
+             Hint::Kind::Saved);
+}
+
+/** Inbox #81: the words of the header and of the line under the field, in every language. */
+void TestAirConversation::headerAndHintNameTheGroupWhileOnlyItShowsThePerson()
+{
+    using Hint = Air::ComposeHint;
+    const Hint link =
+        Hint::make(false, true, Air::Reach::away(600), Air::NetworkState::Direct, true);
+    const QString family = QStringLiteral("Family");
+    const QString isa = Air::hintName(QStringLiteral("Isa Windows"));
+    QCOMPARE(AirStrings::presenceText(Air::Reach::away(600), QString(), false, family),
+             QStringLiteral("online in «Family»"));
+    QCOMPARE(AirStrings::presenceText(Air::Reach::pending(), QString(), false, family),
+             QStringLiteral("online in «Family»"));
+    // Linked: the link and the time, typing, as before; no group, as before.
+    QCOMPARE(AirStrings::presenceText(Air::Reach::direct(), QStringLiteral("9:40"), false, family),
+             QStringLiteral("online since 9:40, direct link"));
+    QCOMPARE(AirStrings::presenceText(Air::Reach::relay(), QString(), true, family),
+             QStringLiteral("typing"));
+    QCOMPARE(AirStrings::presenceText(Air::Reach::away(25 * 60), QString(), false, QString()),
+             QStringLiteral("offline for 25 minutes"));
+    QCOMPARE(AirStrings::composeHintText(link, isa),
+             QStringLiteral("Waits in transit: the direct link with Isa Windows is not up yet. "
+                            "It will go on its own"));
+
+    use(QStringLiteral("ru"));
+    QCOMPARE(AirStrings::presenceText(Air::Reach::away(600), QString(), false, family),
+             QStringLiteral("в сети в группе «Family»"));
+    QCOMPARE(AirStrings::composeHintText(link, isa),
+             QStringLiteral("Подождёт в пути: личная связь с Isa Windows ещё не установлена. "
+                            "Уйдёт само"));
+    use(QStringLiteral("ar"));
+    QCOMPARE(AirStrings::presenceText(Air::Reach::away(600), QString(), false, family),
+             QStringLiteral("متصل في المجموعة «Family»"));
+    QCOMPARE(AirStrings::composeHintText(link, isa),
+             QStringLiteral("ستنتظر في الطريق: لم يُنشأ الاتصال المباشر مع Isa Windows بعد. "
+                            "ستُرسل تلقائيًا"));
+    use(QStringLiteral("zh_CN"));
+    QCOMPARE(AirStrings::presenceText(Air::Reach::away(600), QString(), false, family),
+             QStringLiteral("在群组「Family」中在线"));
+    QCOMPARE(AirStrings::composeHintText(link, isa),
+             QStringLiteral("将在传送中等待：与 Isa Windows 的直连尚未建立，之后会自动发出"));
 }
 
 void TestAirConversation::counterAppearsInTheLastTenthOfTheRoom()

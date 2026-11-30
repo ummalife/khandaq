@@ -342,6 +342,11 @@ public:
     /** The member behind a contact, the newest kept; a null one for a contact made otherwise. */
     MemberContact memberOfContact(const QString& contactKey) const;
     /**
+     * KHANDAQ (inbox #81): every member behind a contact, one for each group they were met in,
+     * the newest kept first; none for a contact made otherwise.
+     */
+    QVector<MemberContact> membersOfContact(const QString& contactKey) const;
+    /**
      * Keeps who a member is, in place of what was kept of the member; an address that comes later
      * fills one kept without it. False for keys that are not keys, an address that is not 76
      * hexadecimal characters of the contact's key, or nothing new.

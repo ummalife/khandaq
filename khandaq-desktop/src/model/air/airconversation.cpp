@@ -230,7 +230,21 @@ LinkState linkState(const Reach& reach)
     return LinkState::None;
 }
 
-ComposeHint ComposeHint::make(bool isSaved, bool contactExists, const Reach& reach, NetworkState self)
+int groupSeenIn(const Reach& reach, const QVector<GroupSighting>& groups)
+{
+    if (reach.isLive()) {
+        return -1;
+    }
+    for (int i = 0; i < groups.size(); ++i) {
+        if (groups.at(i).connected && groups.at(i).memberOnline) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+ComposeHint ComposeHint::make(bool isSaved, bool contactExists, const Reach& reach,
+                              NetworkState self, bool inGroup)
 {
     ComposeHint hint;
     if (isSaved) {
@@ -246,7 +260,7 @@ ComposeHint ComposeHint::make(bool isSaved, bool contactExists, const Reach& rea
         hint.kind = Kind::Live;
         hint.dot = Dot::Live;
     } else {
-        hint.kind = Kind::Wait;
+        hint.kind = inGroup ? Kind::WaitLink : Kind::Wait;
         hint.dot = Dot::Transit;
     }
     return hint;

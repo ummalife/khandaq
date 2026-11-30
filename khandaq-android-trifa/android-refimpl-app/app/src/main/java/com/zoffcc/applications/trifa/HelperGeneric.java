@@ -1155,6 +1155,8 @@ public class HelperGeneric
         //       or in chat view (if visible)
         HelperFriend.update_single_friend_in_friendlist_view(
                 main_get_friend(tox_friend_by_public_key__wrapper(friend_pubkey)));
+        // KHANDAQ (inbox #81): a member of our groups behind this contact shows the new photo, or none.
+        AirMemberContacts.forgetContact(friend_pubkey);
     }
 
     static void move_tmp_file_to_real_file(String src_path_name, String src_file_name, String dst_path_name, String dst_file_name)

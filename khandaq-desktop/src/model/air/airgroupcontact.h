@@ -21,10 +21,12 @@
 
 #include <QByteArray>
 #include <QHash>
+#include <QSet>
 #include <QString>
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 
 namespace Air {
 
@@ -119,6 +121,33 @@ private:
     static constexpr int memberLimit = 1024;
 
     QHash<QString, qint64> lastTaken;
+};
+
+/**
+ * KHANDAQ (inbox #81): the contact behind each member of one group, whose photo the member's tiles
+ * show (the exchange of IDs through the group, LocalStore::memberContact). A group screen draws
+ * its members again every few seconds, so each member is looked up once; the screen clears what is
+ * kept when a link may have changed: an exchange, or a change to one of the contacts kept, their
+ * removal among them.
+ */
+class MemberContactCache
+{
+public:
+    /** The key of the contact behind a member, empty for none. */
+    using Find = std::function<QString(const QString& memberKey)>;
+
+    /** The contact behind memberKey: from find the first time, as kept after that. */
+    QString contactOf(const QString& memberKey, const Find& find);
+    /** Whether contactKey stands behind a member kept: a change to that contact matters. */
+    bool keeps(const QString& contactKey) const;
+    void clear();
+
+private:
+    /** The most members kept; past it the cache starts again, as members come and go. */
+    static constexpr int memberLimit = 4096;
+
+    QHash<QString, QString> contactByMember;
+    QSet<QString> contacts;
 };
 
 } // namespace Air

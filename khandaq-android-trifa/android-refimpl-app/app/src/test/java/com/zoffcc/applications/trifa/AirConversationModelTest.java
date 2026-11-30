@@ -2,12 +2,15 @@ package com.zoffcc.applications.trifa;
 
 import org.junit.Test;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
 
@@ -16,6 +19,7 @@ import static com.zoffcc.applications.trifa.AirConversationModel.DayHint;
 import static com.zoffcc.applications.trifa.AirConversationModel.DayKind;
 import static com.zoffcc.applications.trifa.AirConversationModel.DayStrip;
 import static com.zoffcc.applications.trifa.AirConversationModel.EntryStatus;
+import static com.zoffcc.applications.trifa.AirConversationModel.GroupSighting;
 import static com.zoffcc.applications.trifa.AirConversationModel.LinkState;
 import static com.zoffcc.applications.trifa.AirConversationModel.PresenceLine;
 import static com.zoffcc.applications.trifa.AirConversationModel.RunKey;
@@ -246,6 +250,102 @@ public class AirConversationModelTest
         assertHint(ComposeHint.Kind.WAIT, ComposeHint.Dot.TRANSIT, ComposeHint.make(false, true, Reach.CONNECTING));
         assertEquals(ComposeHint.make(false, true, Reach.DIRECT), ComposeHint.make(false, true, Reach.RELAY));
         assertFalse(ComposeHint.make(false, true, Reach.DIRECT).equals(ComposeHint.make(false, true, Reach.PENDING)));
+    }
+
+    /**
+     * Inbox #81: a contact met in a group as a member, with no link of their own yet, is seen in the first group of
+     * the chat list we are connected to in which that member is online.
+     */
+    @Test
+    public void a_contact_not_linked_is_seen_in_the_first_group_that_shows_them()
+    {
+        final List<GroupSighting> groups = Arrays.asList(new GroupSighting("Not connected", false, true),
+                                                         new GroupSighting("Member offline", true, false),
+                                                         new GroupSighting("Family", true, true),
+                                                         new GroupSighting("Work", true, true));
+        // Not linked: away, never answered, or still connecting.
+        assertEquals(2, AirConversationModel.groupSeenIn(Reach.away(600), groups));
+        assertEquals(2, AirConversationModel.groupSeenIn(Reach.PENDING, groups));
+        assertEquals(2, AirConversationModel.groupSeenIn(Reach.CONNECTING, groups));
+        assertEquals(0, AirConversationModel.groupSeenIn(Reach.AWAY_LONG_AGO, groups.subList(3, 4)));
+        // A link of their own, direct or through a relay: no group.
+        assertEquals(-1, AirConversationModel.groupSeenIn(Reach.DIRECT, groups));
+        assertEquals(-1, AirConversationModel.groupSeenIn(Reach.RELAY, groups));
+        // A group we are not connected to, or in which the member is offline, does not show them.
+        assertEquals(-1, AirConversationModel.groupSeenIn(Reach.away(600), groups.subList(0, 2)));
+        // Met in no group.
+        assertEquals(-1, AirConversationModel.groupSeenIn(Reach.away(600), Collections.<GroupSighting>emptyList()));
+        assertEquals(-1, AirConversationModel.groupSeenIn(Reach.away(600), null));
+
+        // The line under the field: the message waits for the direct link, with the dot of waiting.
+        assertHint(ComposeHint.Kind.WAIT_LINK, ComposeHint.Dot.TRANSIT,
+                   ComposeHint.make(false, true, Reach.away(600), true));
+        assertHint(ComposeHint.Kind.WAIT_LINK, ComposeHint.Dot.TRANSIT,
+                   ComposeHint.make(false, true, Reach.PENDING, true));
+        assertHint(ComposeHint.Kind.WAIT, ComposeHint.Dot.TRANSIT,
+                   ComposeHint.make(false, true, Reach.away(600), false));
+        // A link of their own, a removed contact, notes: as before.
+        assertHint(ComposeHint.Kind.LIVE, ComposeHint.Dot.LIVE, ComposeHint.make(false, true, Reach.DIRECT, true));
+        assertHint(ComposeHint.Kind.EMPTY, ComposeHint.Dot.NONE, ComposeHint.make(false, false, Reach.away(600), true));
+        assertHint(ComposeHint.Kind.SAVED, ComposeHint.Dot.NONE, ComposeHint.make(true, true, Reach.LOCAL, true));
+
+        // The header: "online in «Family»" while not linked; as before once linked, or with no group.
+        final PresenceLine inGroup = PresenceLine.of(Reach.away(600), null, false, "Family");
+        assertEquals(PresenceLine.Kind.IN_GROUP, inGroup.kind);
+        assertEquals("Family", inGroup.group);
+        assertEquals(PresenceLine.Kind.IN_GROUP, PresenceLine.of(Reach.PENDING, null, false, "Family").kind);
+        assertEquals(PresenceLine.Kind.IN_GROUP, PresenceLine.of(Reach.CONNECTING, null, true, "Family").kind);
+        assertEquals(PresenceLine.Kind.DIRECT_SINCE, PresenceLine.of(Reach.DIRECT, 1000L, false, "Family").kind);
+        assertEquals(PresenceLine.Kind.TYPING, PresenceLine.of(Reach.RELAY, null, true, "Family").kind);
+        assertEquals(PresenceLine.Kind.AWAY, PresenceLine.of(Reach.away(600), null, false, "").kind);
+        assertEquals(PresenceLine.Kind.AWAY, PresenceLine.of(Reach.away(600), null, false).kind);
+        assertEquals(PresenceLine.Kind.EMPTY, PresenceLine.of(Reach.LOCAL, null, false, "Family").kind);
+        assertEquals("", PresenceLine.of(Reach.away(600), null, false).group);
+    }
+
+    @Test
+    public void the_groups_that_show_a_contact_are_taken_in_the_order_of_the_chat_list()
+    {
+        // As the list stands them: the pinned row, the live groups by their last activity, then the others.
+        final List<AirModel.Entry> groups = Arrays.asList(groupRow("g:quiet", "Quiet", Reach.group(0), 900L, false),
+                                                          groupRow("g:work", "Work", Reach.group(3), 100L, false),
+                                                          groupRow("g:family", "Family", Reach.group(2), 300L, false),
+                                                          groupRow("g:hall", "Hall", Reach.group(1), 100L, false),
+                                                          groupRow("g:pinned", "Pinned", Reach.group(5), 0L, true));
+        final Map<String, GroupSighting> sightings = new HashMap<>();
+        sightings.put("g:quiet", new GroupSighting("Quiet", true, false));
+        sightings.put("g:work", new GroupSighting("Work", true, true));
+        sightings.put("g:family", new GroupSighting("Family", true, true));
+        sightings.put("g:hall", new GroupSighting("Hall", true, true));
+        sightings.put("g:pinned", new GroupSighting("Pinned", false, true));
+        final List<GroupSighting> ordered = AirConversationModel.inListOrder(groups, sightings);
+        assertEquals(Arrays.asList("Pinned", "Family", "Hall", "Work", "Quiet"), names(ordered));
+        // The pinned group is not connected: the next in the list shows them.
+        assertEquals("Family", ordered.get(AirConversationModel.groupSeenIn(Reach.away(600), ordered)).name);
+
+        // A row without a sighting is left out; rows of the same activity go by name ("Hall" before "Work").
+        sightings.remove("g:family");
+        final List<GroupSighting> without = AirConversationModel.inListOrder(groups, sightings);
+        assertEquals(Arrays.asList("Pinned", "Hall", "Work", "Quiet"), names(without));
+        assertEquals("Hall", without.get(AirConversationModel.groupSeenIn(Reach.PENDING, without)).name);
+        assertTrue(AirConversationModel.inListOrder(Collections.<AirModel.Entry>emptyList(), sightings).isEmpty());
+    }
+
+    private static AirModel.Entry groupRow(final String id, final String title, final Reach reach,
+                                           final long activity, final boolean pinned)
+    {
+        return new AirModel.Entry(id, AirModel.EntryKind.GROUP, title, reach, "", AirModel.PreviewStyle.MESSAGE, null,
+                                  "", activity, 0, 0, false, null, 0, pinned);
+    }
+
+    private static List<String> names(final List<GroupSighting> groups)
+    {
+        final List<String> names = new ArrayList<>();
+        for (final GroupSighting group : groups)
+        {
+            names.add(group.name);
+        }
+        return names;
     }
 
     private static void assertHint(final ComposeHint.Kind kind, final ComposeHint.Dot dot, final ComposeHint hint)

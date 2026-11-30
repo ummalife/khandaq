@@ -27,10 +27,12 @@
 #include "src/core/core.h"
 #include "src/core/coreav.h"
 #include "src/core/corefile.h"
+#include "src/grouplist.h"
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/chathistory.h"
 #include "src/model/friend.h"
+#include "src/model/group.h"
 #include "src/model/status.h"
 #include "src/nexus.h"
 #include "src/persistence/history.h"
@@ -382,6 +384,17 @@ void ChatForm::setAir(AirSource* source, AirLocal* local)
                 headLater.start();
             }
         });
+        // KHANDAQ (inbox #81): a member behind the person was kept: the group they are online in.
+        connect(airLocal, &AirLocal::memberContactsChanged, &headLater,
+                QOverload<>::of(&QTimer::start));
+        // A member came or went, the group connected, or a while passed (Core polls each group
+        // every 30 s, so a group that lost its connection is seen too): the open conversation says
+        // where the person is online.
+        connect(&core, &Core::groupPeerlistChanged, this, [this] {
+            if (isVisible()) {
+                headLater.start();
+            }
+        });
         // KHANDAQ (0.2.57): the person's read receipts turn our messages seen as they come.
         connect(airLocal, &AirLocal::seenChanged, this, [this](const ToxPk& friendPk) {
             if (friendPk == f->getPublicKey()) {
@@ -408,10 +421,12 @@ void ChatForm::refreshHead()
                              : online  ? Air::Reach::direct()
                                        : Air::Reach::awayLongAgo();
     const QDateTime since = airLocal ? airLocal->onlineSince(friendPk) : QDateTime();
+    // KHANDAQ (inbox #81): not linked to us, but online in one of our groups.
+    const QString seenIn = groupSeen(reach);
     headWidget->setPresence(Air::linkState(reach),
                             AirStrings::presenceText(reach,
                                                      since.isValid() ? clockText(since) : QString(),
-                                                     friendTyping));
+                                                     friendTyping, seenIn));
     if (netcam) {
         // KHANDAQ (calls stage, 26.11): the head of the stage in full screen shows the link too.
         netcam->setLink(Air::linkState(reach));
@@ -428,13 +443,60 @@ void ChatForm::refreshHead()
     // The line under the field: what happens to a message sent now.
     const Air::ComposeHint hint =
         Air::ComposeHint::make(false, true, reach,
-                               airSource ? airSource->networkState() : Air::NetworkState::Direct);
+                               airSource ? airSource->networkState() : Air::NetworkState::Direct,
+                               !seenIn.isEmpty());
     composer->setHint(AirStrings::composeHintText(hint, Air::hintName(f->getDisplayedName())),
                       hint.dot);
 
     if (dossier->isOpen()) {
         dossier->setInfo(dossierInfo());
     }
+}
+
+QString ChatForm::groupSeen(const Air::Reach& reach)
+{
+    if (!airLocal || !airSource || reach.isLive()) {
+        return QString();
+    }
+    const QVector<Air::LocalStore::MemberContact> links =
+        airLocal->membersOfContact(f->getPublicKey());
+    QVector<GroupId> groups;
+    QHash<QString, Air::GroupSighting> sightings;
+    bool seenAnywhere = false;
+    for (const Air::LocalStore::MemberContact& link : links) {
+        const GroupId groupId(QByteArray::fromHex(link.groupKey.toLatin1()));
+        const Group* const group = groupList.findGroup(groupId);
+        if (!group) {
+            // A group we left, or one not in the list yet.
+            continue;
+        }
+        const int groupNumber = static_cast<int>(group->getId());
+        const bool memberOnline = core.isGroupMemberOnline(groupNumber, ToxPk(link.memberKey));
+        const int connection = core.getGroupConnection(groupNumber);
+        // As the group's own screen has it: synced, or still connecting with someone reached.
+        const bool connected = connection == 1 || (connection == 0 && memberOnline);
+        const QString id = AirSource::groupEntryId(groupId);
+        if (!sightings.contains(id)) {
+            groups.append(groupId);
+        }
+        // Two members of one group behind the person (they joined it again): either shows them.
+        Air::GroupSighting& sighting = sightings[id];
+        sighting.connected = sighting.connected || connected;
+        sighting.memberOnline = sighting.memberOnline || memberOnline;
+        seenAnywhere = seenAnywhere || (connected && memberOnline);
+    }
+    if (!seenAnywhere) {
+        // No group shows them now: the list need not be ordered.
+        return QString();
+    }
+    QVector<Air::GroupSighting> inOrder;
+    for (const Air::Entry& row : airSource->groupsInListOrder(groups)) {
+        Air::GroupSighting sighting = sightings.value(row.id);
+        sighting.name = row.title;
+        inOrder.append(sighting);
+    }
+    const int seen = Air::groupSeenIn(reach, inOrder);
+    return seen < 0 ? QString() : inOrder.at(seen).name;
 }
 
 void ChatForm::refreshQueue()
@@ -1445,6 +1507,8 @@ void ChatForm::reloadTheme()
 void ChatForm::showEvent(QShowEvent* event)
 {
     GenericChatForm::showEvent(event);
+    // KHANDAQ (inbox #81): the groups were not followed while the conversation was hidden.
+    headLater.start();
 }
 
 void ChatForm::hideEvent(QHideEvent* event)

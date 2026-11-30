@@ -46,6 +46,8 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
         ChatDateSeparatorHelper.DateHeaderSource
 {
     private static final String TAG = "trifa.GrpMesgelistAdptr";
+    /** KHANDAQ (inbox #81): the authors' tiles only, for the photos of the contacts behind members. */
+    static final Object PAYLOAD_MEMBER_PHOTO = new Object();
 
     private final List<com.zoffcc.applications.sorm.GroupMessage> messagelistitems;
     private Context context;
@@ -451,6 +453,15 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
     }
 
     /**
+     * KHANDAQ (inbox #81): the authors' tiles only: the photos of the contacts behind members came in or changed
+     * (AirMemberContacts). The rest of every row, its media first, stays as drawn.
+     */
+    synchronized public void redraw_member_photos()
+    {
+        this.notifyItemRangeChanged(0, getItemCount(), PAYLOAD_MEMBER_PHOTO);
+    }
+
+    /**
      * The row of items that is candidate: the same row (its id), or the same message of the same group (its id hash);
      * null when none is.
      */
@@ -526,6 +537,7 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
         boolean progress = false;
         boolean selection = false;
         boolean caption = false;
+        boolean memberPhoto = false;
         boolean partial = !payloads.isEmpty();
         for (Object p : payloads)
         {
@@ -540,6 +552,10 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
             else if (p == MessagelistAdapter.PAYLOAD_CAPTION)
             {
                 caption = true;
+            }
+            else if (p == PAYLOAD_MEMBER_PHOTO)
+            {
+                memberPhoto = true;
             }
             else
             {
@@ -585,6 +601,12 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
                     ChatCaptionHelper.apply_group_caption_state(context, this.messagelistitems, position, holder);
                     // A file entry: its author over a run follows its neighbours (no-op for a text).
                     AirFileEntry.bindGroup(holder.itemView, m, position);
+                }
+                if (memberPhoto)
+                {
+                    // A text entry's tile, or a file entry's.
+                    AirTranscript.bindAuthorPhoto(holder.itemView.findViewById(R.id.air_entry_tile), m);
+                    AirTranscript.bindAuthorPhoto(holder.itemView.findViewById(R.id.air_file_tile), m);
                 }
                 return;
             }

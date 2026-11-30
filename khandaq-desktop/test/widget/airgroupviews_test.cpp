@@ -221,6 +221,18 @@ bool showsText(const QWidget* parent, const QString& text)
     return false;
 }
 
+/**
+ * KHANDAQ (inbox #81): whether the tile shows a photo of this one colour: the middle of a tile
+ * with initials has the tone or the letters.
+ */
+bool wearsPhoto(AirTile* tile, const QColor& colour)
+{
+    const QImage image = tile->grab().toImage();
+    const QColor middle = image.pixelColor(image.width() / 2, image.height() / 2);
+    return qAbs(middle.red() - colour.red()) <= 2 && qAbs(middle.green() - colour.green()) <= 2
+           && qAbs(middle.blue() - colour.blue()) <= 2;
+}
+
 /** Whether the widget paints anything by itself, its children and background left out. */
 bool paintsOnItsOwn(QWidget* widget)
 {
@@ -298,6 +310,7 @@ private slots:
     void aGroupByInvitationOnlySharesNoKeyAndItsFounderOpensIt();
     void privateThreadTellsAnObserverWhyItCannotAnswer();
     void getNowBandShowsWhoFitsAndCountsTheRest();
+    void aMemberWithAContactWearsTheirPhotoOnEveryTile();
     void mentionListTakesTheKeysOfTheFieldWhileItShows();
     void aChangeOfPresenceLeavesTheDossierWhereItWasScrolled();
     void aMemberWhoComesAboveTheScreenMovesNoRowOnIt();
@@ -1563,6 +1576,98 @@ void TestAirGroupViews::getNowBandShowsWhoFitsAndCountsTheRest()
  * break or a tab in the field, Escape closes the list; once it is closed the keys are the field's
  * again. A click takes a row; the choice stays on its member while what is offered changes.
  */
+/**
+ * KHANDAQ (inbox #81): the member we traded IDs with through the group wears the photo of their
+ * contact wherever the group draws a tile of them: who gets a message now, the rows of the
+ * dossier and the mention list, under the name they have in the group. A member we traded nothing
+ * with keeps the initials, and so does that member again once their contact is removed
+ * (GroupChatForm::memberPhotos leaves them out).
+ */
+void TestAirGroupViews::aMemberWithAContactWearsTheirPhotoOnEveryTile()
+{
+    const QColor colour(20, 180, 90);
+    QPixmap photo(64, 64);
+    photo.fill(colour);
+    const Air::GroupMember traded =
+        member(2, QStringLiteral("Maryam"), Air::GroupRole::Member, true);
+    const Air::GroupMember stranger =
+        member(3, QStringLiteral("Yusuf"), Air::GroupRole::Member, true);
+    const QHash<QString, QPixmap> photos{{traded.publicKey, photo}};
+
+    // Who gets it now: a tile each, in the order of the strip.
+    QWidget host;
+    host.resize(1000, 600);
+    auto* const band = new AirGetNowBand(&host);
+    band->setMembers({traded, stranger}, photos);
+    band->setGeometry(0, 0, 900, band->sizeHint().height());
+    auto* const field = new QTextEdit(&host);
+    field->setGeometry(0, 540, 600, 60);
+    auto* const mentions = new AirMentionList(field, &host);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    const QList<AirTile*> strip = band->findChildren<AirTile*>();
+    QCOMPARE(strip.size(), 2);
+    QVERIFY(wearsPhoto(strip.at(0), colour));
+    QVERIFY(!wearsPhoto(strip.at(1), colour));
+    QCOMPARE(strip.at(0)->toolTip(), traded.name);
+    band->setMembers({traded, stranger});
+    QVERIFY(!wearsPhoto(strip.at(0), colour));
+
+    // The mention list.
+    QVector<Air::MentionChoice> choices;
+    for (const Air::GroupMember& one : {traded, stranger}) {
+        Air::MentionChoice choice;
+        choice.member = one;
+        choice.handle = one.name;
+        choices.append(choice);
+    }
+    mentions->setChoices(choices, photos);
+    mentions->setGeometry(0, 0, 360, mentions->sizeHint().height());
+    const QList<AirTile*> offered = mentions->findChildren<AirTile*>();
+    QCOMPARE(offered.size(), 2);
+    QVERIFY(wearsPhoto(offered.at(0), colour));
+    QVERIFY(!wearsPhoto(offered.at(1), colour));
+    mentions->setChoices(choices);
+    QVERIFY(!wearsPhoto(offered.at(0), colour));
+
+    // The rows of the dossier, made once and kept while the members stay as they were.
+    CrowdedDossier dossier(3);
+    QVERIFY(QTest::qWaitForWindowExposed(&dossier.host));
+    const auto rowOf = [&dossier](const QString& key) -> AirMemberRow* {
+        for (AirMemberRow* const row : dossier.dossier->findChildren<AirMemberRow*>()) {
+            if (row->member().publicKey == key) {
+                return row;
+            }
+        }
+        return nullptr;
+    };
+    const auto tileOf = [&rowOf](const QString& key) -> AirTile* {
+        AirMemberRow* const row = rowOf(key);
+        return row ? row->findChild<AirTile*>() : nullptr;
+    };
+    QVERIFY(tileOf(keyOf(2)));
+    QVERIFY(!wearsPhoto(tileOf(keyOf(2)), colour));
+    AirMemberRow* const before = rowOf(keyOf(2));
+    dossier.info.memberPhotos.insert(keyOf(2), photo);
+    dossier.refresh();
+    QCOMPARE(rowOf(keyOf(2)), before);
+    QVERIFY(wearsPhoto(tileOf(keyOf(2)), colour));
+    QVERIFY(!wearsPhoto(tileOf(keyOf(3)), colour));
+    QVERIFY(!wearsPhoto(tileOf(keyOf(1)), colour));
+    // A member who comes makes the rows again: the photo stays with its member.
+    Air::GroupMember newcomer = member(4, QStringLiteral("Zaynab"), Air::GroupRole::Member, true);
+    newcomer.publicKey = keyOf(4);
+    dossier.info.members.append(newcomer);
+    dossier.refresh();
+    QVERIFY(rowOf(keyOf(4)));
+    QVERIFY(wearsPhoto(tileOf(keyOf(2)), colour));
+    QVERIFY(!wearsPhoto(tileOf(keyOf(4)), colour));
+    // The contact is removed: the initials again, in the row kept.
+    dossier.info.memberPhotos.clear();
+    dossier.refresh();
+    QVERIFY(!wearsPhoto(tileOf(keyOf(2)), colour));
+}
+
 void TestAirGroupViews::mentionListTakesTheKeysOfTheFieldWhileItShows()
 {
     QWidget host;

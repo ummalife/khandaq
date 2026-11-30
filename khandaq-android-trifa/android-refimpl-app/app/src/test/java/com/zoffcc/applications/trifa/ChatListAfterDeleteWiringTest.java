@@ -80,7 +80,8 @@ public class ChatListAfterDeleteWiringTest
         final String friend = bare(body(repository, "private static AirModel.Entry friendEntry("));
         assertInOrder(friend, "finalMessagelast=lastDirectMessage(publicKey);",
                       "finallongactivity=last==null?0L:effectiveTimeMs(last);");
-        final String group = bare(body(repository, "private static AirModel.Entry groupEntry("));
+        // Inbox #81: the open conversation reads a group's row too.
+        final String group = bare(body(repository, "static AirModel.Entry groupEntry("));
         assertInOrder(group, "finalGroupMessagelast=ChatListUiHelper.group_last_message(groupId);",
                       "finallongactivity=last==null?0L:ChatListUiHelper.normalize_message_timestamp_ms("
                       + "GroupMessageLayoutHelper.effectiveSortTimestampMs(last));");

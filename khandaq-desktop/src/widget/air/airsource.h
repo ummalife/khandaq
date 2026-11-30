@@ -93,6 +93,12 @@ public:
     void setLocal(AirLocal* local);
     QVector<Air::Entry> entries();
     /**
+     * KHANDAQ (inbox #81): the rows of these groups, in the order the list stands them (Air::build:
+     * the pinned row, the live ones, the others, each by its last activity); a group not in the
+     * list is left out. The conversation with a person names the first of them that shows them.
+     */
+    QVector<Air::Entry> groupsInListOrder(const QVector<GroupId>& groups);
+    /**
      * The friend requests and group invitations waiting for an answer, as their cards: everything
      * the local store keeps but the ones being answered right now.
      */

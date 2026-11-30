@@ -135,7 +135,7 @@ public class ConferenceCustomDrawerPeerItem extends AbstractBadgeableDrawerItem<
             parameter.setMargins(parameter.leftMargin, (int) dp2px(6), (int) dp2px(10), (int) dp2px(0));
             icon.setLayoutParams(parameter);
             icon.setBackground(null);
-            ChatBubbleUiHelper.fill_drawer_peer_icon(icon, peer_pubkey, peer_display_name, is_self_peer);
+            ChatBubbleUiHelper.fill_drawer_peer_icon(icon, peer_pubkey, peer_display_name, is_self_peer, group_id);
         }
     }
 }

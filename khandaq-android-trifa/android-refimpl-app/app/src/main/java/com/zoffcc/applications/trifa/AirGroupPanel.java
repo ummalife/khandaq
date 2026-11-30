@@ -285,6 +285,9 @@ final class AirGroupPanel
             Log.i(TAG, "read:members:EE:" + e.getMessage());
         }
 
+        // KHANDAQ (inbox #81): the contacts behind members, read here so that the first look has their photos.
+        AirMemberContacts.readNow(groupId);
+
         final long[] counted = HelperGroup.count_authoritative_group_members(groupId);
         // toxcore's count includes us; online counts the others.
         final AirGroupModel.Reach reach = new AirGroupModel.Reach(
@@ -448,7 +451,7 @@ final class AirGroupPanel
         final boolean writes = s.right == AirGroupModel.ComposeRight.WRITE;
         final List<AirGroupModel.Member> reachable = s.reach.connected ? AirGroupModel.reachableNow(s.members)
                                                                        : new ArrayList<AirGroupModel.Member>();
-        showTiles(reachable);
+        showTiles(s.groupId, reachable);
         final boolean showsReach = writes && !reachable.isEmpty();
         reachRow.setVisibility(showsReach ? View.VISIBLE : View.GONE);
         final StringBuilder spoken = new StringBuilder(s.title);
@@ -619,13 +622,21 @@ final class AirGroupPanel
         hintDot.setVisibility(View.VISIBLE);
     }
 
-    /** The tiles of who gets a message now; rebuilt only when the people change. */
-    private void showTiles(final List<AirGroupModel.Member> reachable)
+    /**
+     * The tiles of who gets a message now; rebuilt only when the people change. KHANDAQ (inbox #81): or the photo of
+     * the contact behind one of them (AirMemberContacts).
+     */
+    private void showTiles(final String groupId, final List<AirGroupModel.Member> reachable)
     {
         final StringBuilder keys = new StringBuilder();
+        final List<ChatBubbleUiHelper.AvatarMeta> photos = new ArrayList<>();
         for (final AirGroupModel.Member member : reachable)
         {
-            keys.append(member.toneKey()).append('|').append(member.name).append(';');
+            final ChatBubbleUiHelper.AvatarMeta photo =
+                    member.self ? null : AirMemberContacts.photoOf(groupId, member.publicKey);
+            photos.add(photo);
+            keys.append(member.toneKey()).append('|').append(member.name).append('|')
+                .append(ChatBubbleUiHelper.AvatarMeta.identity(photo)).append(';');
         }
         final int hash = keys.toString().hashCode();
         if (hash == tileKeysHash && tiles.getChildCount() == reachable.size())
@@ -643,6 +654,7 @@ final class AirGroupPanel
             final AirGroupModel.Member member = reachable.get(i);
             final AirTileView view = new AirTileView(activity);
             view.bind(AirTileView.Kind.PERSON, member.name, AirModel.Tone.index(member.toneKey()));
+            ChatBubbleUiHelper.show_member_photo(view, photos.get(i));
             final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(side, side);
             if (i > 0)
             {

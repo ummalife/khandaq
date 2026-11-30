@@ -1708,6 +1708,18 @@ LocalStore::MemberContact LocalStore::memberOfContact(const QString& contactKey)
     return MemberContact();
 }
 
+QVector<LocalStore::MemberContact> LocalStore::membersOfContact(const QString& contactKey) const
+{
+    const QString key = normalizedKey(contactKey);
+    QVector<MemberContact> members;
+    for (auto it = memberContacts.crbegin(); it != memberContacts.crend(); ++it) {
+        if (it->contactKey == key) {
+            members.append(*it);
+        }
+    }
+    return members;
+}
+
 bool LocalStore::keepMemberContact(const MemberContact& member)
 {
     MemberContact kept = member;

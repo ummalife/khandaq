@@ -884,15 +884,28 @@ final class AirTranscript
         /** What a tap does, the same as a tap on the name; null leaves the tile a picture. */
         @Nullable
         final View.OnClickListener open;
+        /**
+         * KHANDAQ (inbox #81): the author's key in the group, for the photo of the contact behind them
+         * ({@link #bindAuthorPhoto}); null for none.
+         */
+        @Nullable
+        final String memberKey;
 
         AuthorTile(final long messageId, final boolean plain, @Nullable final String name, final int tone,
                    @Nullable final View.OnClickListener open)
+        {
+            this(messageId, plain, name, tone, open, null);
+        }
+
+        AuthorTile(final long messageId, final boolean plain, @Nullable final String name, final int tone,
+                   @Nullable final View.OnClickListener open, @Nullable final String memberKey)
         {
             this.messageId = messageId;
             this.plain = plain;
             this.name = name == null ? "" : name;
             this.tone = tone;
             this.open = open;
+            this.memberKey = memberKey;
         }
     }
 
@@ -925,6 +938,7 @@ final class AirTranscript
         {
             tile.bind(model.plain ? AirTileView.Kind.UNCONFIRMED : AirTileView.Kind.PERSON, model.plain ? "" : model.name,
                       model.tone);
+            bindAuthorPhoto(tile, m);
         }
         final View.OnClickListener open = (model == null || model.plain) ? null : model.open;
         tile.setOnClickListener(open);
@@ -936,6 +950,29 @@ final class AirTranscript
         tile.setClickable(open != null);
         tile.setLongClickable(open != null && row != null);
         placeAuthorTile(tile, body, m, position);
+    }
+
+    /**
+     * KHANDAQ (inbox #81): over the author's initials, the photo of the contact behind them when we traded IDs with
+     * them through this group (AirMemberContacts); again when the group's links come in
+     * (GroupMessagelistAdapter.redraw_member_photos). The plain tile of an author the group could not confirm never
+     * shows one, and a tile worked out for another message is left alone.
+     */
+    static void bindAuthorPhoto(@Nullable final AirTileView tile, @Nullable final GroupMessage m)
+    {
+        if (tile == null || m == null)
+        {
+            return;
+        }
+        final Object tag = tile.getTag(R.id.air_entry_tile_model);
+        if (!(tag instanceof AuthorTile) || ((AuthorTile) tag).messageId != m.id)
+        {
+            return;
+        }
+        final AuthorTile model = (AuthorTile) tag;
+        ChatBubbleUiHelper.show_member_photo(tile, model.plain ? null
+                                                               : AirMemberContacts.photoOf(m.group_identifier,
+                                                                                           model.memberKey));
     }
 
     /**

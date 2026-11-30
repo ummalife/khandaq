@@ -253,7 +253,9 @@ ChatFormHeader::ChatFormHeader(Settings& settings_, Style& style_, QWidget* pare
     presenceLine->setContentsMargins(0, 0, 0, 0);
     presenceLine->setSpacing(Space::s8);
     presenceMark = new AirLinkMark(title);
-    presenceLabel = new QLabel(title);
+    // KHANDAQ (inbox #81): the line may name a group, up to 48 bytes long: it ends in an ellipsis,
+    // with the whole line in its tooltip, rather than widening the column.
+    presenceLabel = new CroppingLabel(title);
     presenceLabel->setTextFormat(Qt::PlainText);
     presenceLine->addWidget(presenceMark, 0, Qt::AlignVCenter);
     presenceLine->addWidget(presenceLabel, 1);

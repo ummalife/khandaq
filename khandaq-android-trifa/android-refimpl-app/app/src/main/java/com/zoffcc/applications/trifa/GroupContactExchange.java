@@ -657,6 +657,73 @@ final class GroupContactExchange
         return contacts;
     }
 
+    /** KHANDAQ (inbox #81): a member of a group behind a contact: the group's id, lower case, and their key in it. */
+    static final class MemberOfContact
+    {
+        final String groupId;
+        final String memberKey;
+
+        MemberOfContact(final String groupId, final String memberKey)
+        {
+            this.groupId = groupId;
+            this.memberKey = memberKey;
+        }
+    }
+
+    /**
+     * KHANDAQ (inbox #81): every member behind this contact, one for each group the exchange was made in ({group id,
+     * group key} -> contact key, the other way round from contactOfMember); none for a contact made otherwise.
+     * Whether the contact is still one is the caller's to know. Reads the database.
+     */
+    static List<MemberOfContact> membersOfContact(@Nullable final String contactKey)
+    {
+        final List<MemberOfContact> members = new ArrayList<>();
+        final String contact = ContactIds.cleanKey(contactKey);
+        if (contact == null || orma == null)
+        {
+            return members;
+        }
+        try
+        {
+            final List<TRIFADatabaseGlobalsNew> rows =
+                    orma.selectFromTRIFADatabaseGlobalsNew().keyLike(MEMBER_LIKE).toList();
+            if (rows == null)
+            {
+                return members;
+            }
+            for (final TRIFADatabaseGlobalsNew row : rows)
+            {
+                final MemberOfContact member = memberOfRow(row == null ? null : row.key);
+                final JsonObject known = row == null ? null : parse(row.value);
+                final String key = ContactIds.cleanKey(known == null ? null : string(known, FIELD_KEY));
+                if (member != null && contact.equals(key))
+                {
+                    members.add(member);
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "membersOfContact:EE:" + e.getMessage());
+        }
+        return members;
+    }
+
+    /** The group and the member a row of MEMBER_KEY is kept for: "kq_group_contact_member:<group id>:<KEY>". */
+    @Nullable
+    static MemberOfContact memberOfRow(@Nullable final String rowKey)
+    {
+        if (rowKey == null || !rowKey.startsWith(MEMBER_KEY))
+        {
+            return null;
+        }
+        final String rest = rowKey.substring(MEMBER_KEY.length());
+        final int colon = rest.lastIndexOf(':');
+        final String gid = colon > 0 ? GroupInviteMembers.cleanGroupId(rest.substring(0, colon)) : null;
+        final String member = colon > 0 ? ContactIds.cleanKey(rest.substring(colon + 1)) : null;
+        return gid == null || member == null ? null : new MemberOfContact(gid, member);
+    }
+
     /**
      * The whole IDs the exchange kept for the members behind contacts before contacts' own IDs were kept
      * (29.11.2026) become those contacts' IDs, where none is kept yet: once per run. Reads the database.
@@ -1097,6 +1164,10 @@ final class GroupContactExchange
         }
         next.addProperty(FIELD_ADDRESS, keep == null ? "" : keep.toUpperCase(Locale.ROOT));
         ROWS.put(slot, next.toString());
+        // KHANDAQ (inbox #81): the member shows the contact's photo from now on, and the conversation with the
+        // contact says when they are online in the group only.
+        AirMemberContacts.forgetGroup(gid);
+        AirRepository.requestChatRefresh();
     }
 
     @Nullable

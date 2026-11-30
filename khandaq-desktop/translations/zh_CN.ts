@@ -825,6 +825,11 @@
         <translation>等待对方回应请求</translation>
     </message>
     <message>
+        <source>online in «%1»</source>
+        <comment>line under the name: no link of their own yet, but online in one of our groups; %1 is the group&apos;s name</comment>
+        <translation>在群组「%1」中在线</translation>
+    </message>
+    <message>
         <source>offline for under a minute</source>
         <comment>line under the name</comment>
         <translation>刚刚离线</translation>
@@ -1009,6 +1014,11 @@
         <source>Waits in transit: %1 is offline. It will go on its own</source>
         <comment>line under the message field; %1 is the whole name</comment>
         <translation>将在传送中等待：%1 不在线，之后会自动发出</translation>
+    </message>
+    <message>
+        <source>Waits in transit: the direct link with %1 is not up yet. It will go on its own</source>
+        <comment>line under the message field: no link of their own yet, but online in one of our groups; %1 is the whole name</comment>
+        <translation>将在传送中等待：与 %1 的直连尚未建立，之后会自动发出</translation>
     </message>
     <message>
         <source>The note stays only on this device</source>

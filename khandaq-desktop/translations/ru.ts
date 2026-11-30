@@ -833,6 +833,11 @@
         <translation>ждёт ответа на запрос</translation>
     </message>
     <message>
+        <source>online in «%1»</source>
+        <comment>line under the name: no link of their own yet, but online in one of our groups; %1 is the group&apos;s name</comment>
+        <translation>в сети в группе «%1»</translation>
+    </message>
+    <message>
         <source>offline for under a minute</source>
         <comment>line under the name</comment>
         <translation>не в сети меньше минуты</translation>
@@ -1023,6 +1028,11 @@
         <source>Waits in transit: %1 is offline. It will go on its own</source>
         <comment>line under the message field; %1 is the whole name</comment>
         <translation>Подождёт в пути: %1 не в сети. Уйдёт само</translation>
+    </message>
+    <message>
+        <source>Waits in transit: the direct link with %1 is not up yet. It will go on its own</source>
+        <comment>line under the message field: no link of their own yet, but online in one of our groups; %1 is the whole name</comment>
+        <translation>Подождёт в пути: личная связь с %1 ещё не установлена. Уйдёт само</translation>
     </message>
     <message>
         <source>The note stays only on this device</source>

@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
 
@@ -212,6 +213,76 @@ final class AirConversationModel
         return name == null ? "" : trimSpace(name);
     }
 
+    // ---- a contact seen in a group ----
+
+    /**
+     * KHANDAQ (inbox #81): one of our groups in which a contact was met as a member (the exchange of IDs through
+     * the group, #221), as {@link #groupSeenIn} weighs it: whether we are connected to the group now, and whether
+     * that member is online in it now.
+     */
+    static final class GroupSighting
+    {
+        final String name;
+        final boolean connected;
+        final boolean memberOnline;
+
+        GroupSighting(final String name, final boolean connected, final boolean memberOnline)
+        {
+            this.name = name == null ? "" : name;
+            this.connected = connected;
+            this.memberOnline = memberOnline;
+        }
+    }
+
+    /**
+     * KHANDAQ (inbox #81): where a contact with no link of their own is online. {@code groups} come in the order
+     * of the chat list; the index of the first one we are connected to in which the member behind the contact is
+     * online, -1 while the contact is linked to us ({@code reach.isLive()}) or when no group shows them. The header
+     * then says "online in «name»", the line under the field that the message waits for the direct link
+     * ({@link ComposeHint.Kind#WAIT_LINK}).
+     */
+    static int groupSeenIn(final AirModel.Reach reach, final List<GroupSighting> groups)
+    {
+        if ((reach != null && reach.isLive()) || groups == null)
+        {
+            return -1;
+        }
+        for (int i = 0; i < groups.size(); i++)
+        {
+            final GroupSighting group = groups.get(i);
+            if (group != null && group.connected && group.memberOnline)
+            {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * KHANDAQ (inbox #81): the groups in the order of the chat list (AirModel.ListBuilder: the pinned row, the
+     * live ones, the others, each by its last activity), each with what {@link #groupSeenIn} weighs of it:
+     * {@code sightings} by the id of the group's row. A row without a sighting is left out.
+     */
+    static List<GroupSighting> inListOrder(final List<AirModel.Entry> groups,
+                                           final Map<String, GroupSighting> sightings)
+    {
+        final List<GroupSighting> ordered = new ArrayList<>();
+        final AirModel.Snapshot list = AirModel.ListBuilder.build(groups, Collections.<AirModel.Request>emptyList(),
+                                                                  null, AirModel.Filter.ALL, "");
+        for (final AirModel.Section section : list.sections)
+        {
+            for (final AirModel.Item item : section.items)
+            {
+                final GroupSighting sighting = item.entry == null ? null : sightings.get(item.entry.id);
+                if (sighting != null)
+                {
+                    ordered.add(sighting);
+                }
+            }
+        }
+        return ordered;
+    }
+
     // ---- day marks ----
 
     /** Which words the day mark above the first entry of a day uses. */
@@ -299,6 +370,11 @@ final class AirConversationModel
             PENDING,
             CONNECTING,
             AWAY,
+            /**
+             * KHANDAQ (inbox #81): "online in «Family»": no link of their own yet, but online in one of our groups
+             * ({@link AirConversationModel#groupSeenIn}).
+             */
+            IN_GROUP,
             /** Groups and notes to yourself: no line. */
             EMPTY
         }
@@ -307,15 +383,33 @@ final class AirConversationModel
         final long sinceMs;
         /** For {@link Kind#AWAY}: the unit and the number, at the thresholds of the list rows. */
         final AirModel.AwayWords away;
+        /** For {@link Kind#IN_GROUP}: the group's name; empty otherwise. */
+        final String group;
 
         private PresenceLine(final Kind kind, final long sinceMs, final AirModel.AwayWords away)
+        {
+            this(kind, sinceMs, away, "");
+        }
+
+        private PresenceLine(final Kind kind, final long sinceMs, final AirModel.AwayWords away, final String group)
         {
             this.kind = kind;
             this.sinceMs = sinceMs;
             this.away = away;
+            this.group = group;
         }
 
         static PresenceLine of(final AirModel.Reach reach, final Long onlineSinceMs, final boolean isTyping)
+        {
+            return of(reach, onlineSinceMs, isTyping, "");
+        }
+
+        /**
+         * {@code groupName} (inbox #81): the group the person is online in while not linked to us
+         * ({@link AirConversationModel#groupSeenIn}); empty when there is none.
+         */
+        static PresenceLine of(final AirModel.Reach reach, final Long onlineSinceMs, final boolean isTyping,
+                               final String groupName)
         {
             if (reach == null)
             {
@@ -324,6 +418,13 @@ final class AirConversationModel
             if (isTyping && reach.isLive())
             {
                 return new PresenceLine(Kind.TYPING, 0L, null);
+            }
+            // A person not linked to us: away, not answered yet, or still connecting.
+            if (groupName != null && !groupName.isEmpty()
+                && (reach.kind == AirModel.Reach.Kind.AWAY || reach.kind == AirModel.Reach.Kind.PENDING
+                    || reach.kind == AirModel.Reach.Kind.CONNECTING))
+            {
+                return new PresenceLine(Kind.IN_GROUP, 0L, null, groupName);
             }
             switch (reach.kind)
             {
@@ -360,6 +461,11 @@ final class AirConversationModel
             LIVE,
             /** "Waits in transit: Yusuf is offline. It will go on its own". */
             WAIT,
+            /**
+             * KHANDAQ (inbox #81): "Waits in transit: the direct link with Yusuf is not up yet. It will go on its
+             * own": no link of their own yet, but online in one of our groups.
+             */
+            WAIT_LINK,
             /** The contact was removed: no line. */
             EMPTY
         }
@@ -383,6 +489,16 @@ final class AirConversationModel
         /** {@code contactExists} is false once the contact was removed. */
         static ComposeHint make(final boolean isSaved, final boolean contactExists, final AirModel.Reach reach)
         {
+            return make(isSaved, contactExists, reach, false);
+        }
+
+        /**
+         * {@code inGroup} (inbox #81): the person, not linked to us, is online in one of our groups
+         * ({@link AirConversationModel#groupSeenIn}).
+         */
+        static ComposeHint make(final boolean isSaved, final boolean contactExists, final AirModel.Reach reach,
+                                final boolean inGroup)
+        {
             if (isSaved)
             {
                 return new ComposeHint(Kind.SAVED, Dot.NONE);
@@ -395,7 +511,7 @@ final class AirConversationModel
             {
                 return new ComposeHint(Kind.LIVE, Dot.LIVE);
             }
-            return new ComposeHint(Kind.WAIT, Dot.TRANSIT);
+            return new ComposeHint(inGroup ? Kind.WAIT_LINK : Kind.WAIT, Dot.TRANSIT);
         }
 
         @Override

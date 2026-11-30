@@ -186,6 +186,8 @@ public:
     Air::LocalStore::MemberContact memberContact(const QString& groupKey,
                                                  const QString& memberKey) const;
     Air::LocalStore::MemberContact memberOfContact(const ToxPk& contactKey) const;
+    /** KHANDAQ (inbox #81): every member behind a contact, the newest first. */
+    QVector<Air::LocalStore::MemberContact> membersOfContact(const ToxPk& contactKey) const;
     void keepMemberContact(const Air::LocalStore::MemberContact& member);
     /**
      * KHANDAQ (29.11.2026, inbox #70): the key a contact told us they have in a group (packet 162),

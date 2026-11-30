@@ -67,6 +67,7 @@ import androidx.core.widget.TextViewCompat;
 import androidx.fragment.app.Fragment;
 
 import com.zoffcc.applications.sorm.FriendList;
+import com.zoffcc.applications.sorm.GroupDB;
 import com.zoffcc.applications.sorm.Message;
 
 import org.khandaq.messenger.R;
@@ -202,6 +203,11 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         final List<TrayItem> tray;
         /** KHANDAQ (29.11.2026): their whole ID, 76 characters, what Copy puts; empty while only the key is known. */
         final String address;
+        /**
+         * KHANDAQ (inbox #81): the group they are online in while not linked to us (AirConversationModel.groupSeenIn);
+         * empty when there is none.
+         */
+        final String groupSeen;
 
         Snapshot(final boolean exists, final String name, final String ownName, final String status,
                  final String alias, final AirModel.Reach reach, final Long onlineSince, final Set<Long> hours,
@@ -218,6 +224,16 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                  final ChatBubbleUiHelper.AvatarMeta photo, final boolean canChunk, final List<TrayItem> tray,
                  final String address)
         {
+            this(exists, name, ownName, status, alias, reach, onlineSince, hours, verifiedMs, hasPush, muted, photo,
+                 canChunk, tray, address, null);
+        }
+
+        Snapshot(final boolean exists, final String name, final String ownName, final String status,
+                 final String alias, final AirModel.Reach reach, final Long onlineSince, final Set<Long> hours,
+                 final long verifiedMs, final boolean hasPush, final boolean muted,
+                 final ChatBubbleUiHelper.AvatarMeta photo, final boolean canChunk, final List<TrayItem> tray,
+                 final String address, final String groupSeen)
+        {
             this.exists = exists;
             this.name = name == null ? "" : name;
             this.ownName = ownName == null ? "" : ownName;
@@ -233,6 +249,14 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             this.canChunk = canChunk;
             this.tray = tray == null ? Collections.<TrayItem>emptyList() : tray;
             this.address = address == null ? "" : address;
+            this.groupSeen = groupSeen == null ? "" : groupSeen;
+        }
+
+        /** This look, with the group they are online in while not linked to us (empty for none). */
+        Snapshot seenIn(final String group)
+        {
+            return new Snapshot(exists, name, ownName, status, alias, reach, onlineSince, hours, verifiedMs, hasPush,
+                                muted, photo, canChunk, tray, address, group);
         }
 
         boolean sameAs(final Snapshot other)
@@ -242,7 +266,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                    && reach.equals(other.reach) && Objects.equals(onlineSince, other.onlineSince)
                    && hours.equals(other.hours) && verifiedMs == other.verifiedMs && hasPush == other.hasPush
                    && muted == other.muted && canChunk == other.canChunk && samePhoto(photo, other.photo)
-                   && tray.equals(other.tray) && address.equals(other.address);
+                   && tray.equals(other.tray) && address.equals(other.address) && groupSeen.equals(other.groupSeen);
         }
 
         private static boolean samePhoto(final ChatBubbleUiHelper.AvatarMeta a, final ChatBubbleUiHelper.AvatarMeta b)
@@ -749,7 +773,10 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                 // here and not in the first read, which runs on the main thread.
                 GroupContactExchange.adoptExchangedIds();
             }
-            next = read(activity, publicKey, saved);
+            final Snapshot look = read(activity, publicKey, saved);
+            // KHANDAQ (inbox #81): where they are online while not linked to us, here and not in the first read,
+            // which runs on the main thread.
+            next = saved || !look.exists ? look : look.seenIn(readGroupSeen(activity, publicKey, look.reach));
         }
         catch (Throwable e)
         {
@@ -793,6 +820,76 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                             AirContactMarks.verifiedMs(key), !TextUtils.isEmpty(friend.push_url),
                             friend.notification_silent, ChatBubbleUiHelper.peer_avatar_meta(friend), canChunk,
                             live ? null : readTray(key), ContactIds.addressOf(key));
+    }
+
+    /**
+     * KHANDAQ (inbox #81): the group the person is online in while they are not linked to us, the first such in the
+     * order of the chat list (AirConversationModel.groupSeenIn); empty when there is none. Only a member behind the
+     * contact (the exchange of IDs through a group) counts: a contact made by ID or QR has none, and costs one read.
+     * It asks toxcore and the database, so it runs on the worker only.
+     */
+    private static String readGroupSeen(final Context context, final String key, final AirModel.Reach reach)
+    {
+        // The profile closed: toxcore has no groups to ask (the screen goes with it).
+        if (reach.isLive() || !TrifaToxService.is_tox_started || TrifaToxService.orma == null)
+        {
+            return "";
+        }
+        try
+        {
+            final List<AirModel.Entry> groups = new ArrayList<>();
+            final Map<String, AirConversationModel.GroupSighting> sightings = new HashMap<>();
+            final Map<String, String> entryOf = new HashMap<>();
+            for (final GroupContactExchange.MemberOfContact member : GroupContactExchange.membersOfContact(key))
+            {
+                final long groupNum = HelperGroup.tox_group_by_groupid__wrapper(member.groupId);
+                if (groupNum < 0)
+                {
+                    // A group we left, or one toxcore does not have.
+                    continue;
+                }
+                final boolean connected = MainActivity.tox_group_is_connected(groupNum)
+                        == TRIFAGlobals.TOX_GROUP_CONNECTION_STATUS.TOX_GROUP_CONNECTION_STATUS_CONNECTED.value;
+                boolean online = false;
+                if (connected)
+                {
+                    final long peerId = MainActivity.tox_group_peer_by_public_key(groupNum, member.memberKey);
+                    online = peerId >= 0 && HelperGroup.is_group_peer_online(
+                            MainActivity.tox_group_peer_get_connection_status(groupNum, peerId));
+                }
+                final String id = entryOf.get(member.groupId);
+                if (id != null)
+                {
+                    // Another member of the same group behind the contact (they joined it again).
+                    final AirConversationModel.GroupSighting known = sightings.get(id);
+                    if (online && known != null && !known.memberOnline)
+                    {
+                        sightings.put(id, new AirConversationModel.GroupSighting(known.name, connected, true));
+                    }
+                    continue;
+                }
+                final List<GroupDB> rows =
+                        TrifaToxService.orma.selectFromGroupDB().group_identifierEq(member.groupId).toList();
+                if (rows == null || rows.isEmpty())
+                {
+                    continue;
+                }
+                final AirModel.Entry entry = AirRepository.groupEntry(context, rows.get(0), 0);
+                groups.add(entry);
+                entryOf.put(member.groupId, entry.id);
+                sightings.put(entry.id, new AirConversationModel.GroupSighting(entry.title, connected, online));
+            }
+            final List<AirConversationModel.GroupSighting> inOrder =
+                    AirConversationModel.inListOrder(groups, sightings);
+            final int seen = AirConversationModel.groupSeenIn(reach, inOrder);
+            return seen < 0 ? "" : inOrder.get(seen).name;
+        }
+        catch (Throwable e)
+        {
+            // A group gone from toxcore while it was read: the header says what it said without one.
+            Log.i(TAG, "readGroupSeen:EE:" + e.getMessage());
+            return "";
+        }
     }
 
     private static String displayName(final FriendList friend, final String key)
@@ -1009,7 +1106,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         // Online, the presence line already names the link ("online since 9:40, direct link"); TalkBack
         // said it twice.
         final AirConversationModel.PresenceLine.Kind presenceKind = AirConversationModel.PresenceLine.of(
-                s.reach, s.onlineSince, MessageListActivity.friend_is_typing).kind;
+                s.reach, s.onlineSince, MessageListActivity.friend_is_typing, s.groupSeen).kind;
         if (presenceKind != AirConversationModel.PresenceLine.Kind.DIRECT
             && presenceKind != AirConversationModel.PresenceLine.Kind.DIRECT_SINCE
             && presenceKind != AirConversationModel.PresenceLine.Kind.RELAY
@@ -1035,7 +1132,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             return "";
         }
         final AirConversationModel.PresenceLine line = AirConversationModel.PresenceLine.of(
-                s.reach, s.onlineSince, MessageListActivity.friend_is_typing);
+                s.reach, s.onlineSince, MessageListActivity.friend_is_typing, s.groupSeen);
         switch (line.kind)
         {
             case TYPING:
@@ -1056,6 +1153,8 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                 return activity.getString(R.string.air_reach_connecting);
             case AWAY:
                 return awayText(line.away);
+            case IN_GROUP:
+                return activity.getString(R.string.air_presence_in_group_format, line.group);
             case EMPTY:
             default:
                 return "";
@@ -1204,8 +1303,8 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             // The notice has the line until it ends; it draws the hint again then.
             return;
         }
-        final AirConversationModel.ComposeHint composeHint = AirConversationModel.ComposeHint.make(saved, s.exists,
-                                                                                                  s.reach);
+        final AirConversationModel.ComposeHint composeHint = AirConversationModel.ComposeHint.make(
+                saved, s.exists, s.reach, !s.groupSeen.isEmpty());
         final String hintName = AirConversationModel.hintName(s.name);
         final String text;
         switch (composeHint.kind)
@@ -1218,6 +1317,9 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                 break;
             case WAIT:
                 text = activity.getString(R.string.air_compose_hint_wait_format, hintName);
+                break;
+            case WAIT_LINK:
+                text = activity.getString(R.string.air_compose_hint_wait_link_format, hintName);
                 break;
             case EMPTY:
             default:

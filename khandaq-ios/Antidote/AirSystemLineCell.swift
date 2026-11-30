@@ -7,7 +7,8 @@ import UIKit
 // KHANDAQ (owner, 30.11.2026, system rows): the row of a system line in a group's log (AirSystemLine). The words are in
 // the service ink, centred; a member it names is in that member's tone and a step bolder, as the name over their entries,
 // and a tap on the name, or VoiceOver's button for it, opens that member as the name over their entries does
-// (ChatGroupController.openMember).
+// (ChatGroupController.openMember). The owner found three such lines in a row an empty screen apart: the row is as tall as
+// its words with the room of an entry above and below, and two lines in a row stand close.
 
 /// How a name of a system line is drawn and whether it opens the member.
 enum AirSystemLineNameStyle: Equatable {
@@ -40,14 +41,14 @@ enum AirSystemLineNameStyle: Equatable {
 
 /// The type, the inks and the room of the system lines.
 enum AirSystemLineMetrics {
-    /// The words of the line, as before.
+    /// The words of the line: 14 points at the default text size (the label role, regular), scaled with the person's.
     static func font() -> UIFont {
-        return KQFont.font(.caption)
+        return KQFont.font(.label, weight: 400)
     }
 
     /// A name, a step bolder than the words around it, as the name over an entry.
     static func nameFont() -> UIFont {
-        return KQFont.font(.caption, weight: 600)
+        return KQFont.font(.label, weight: 600)
     }
 
     /// The ink of the words: the service ink of the log, as before (5.8:1 on the log in both themes).
@@ -68,12 +69,24 @@ enum AirSystemLineMetrics {
     /// The margin at each side, as the entries of the log have it.
     static let side: CGFloat = AirEntryMetrics.logStart
 
-    /// The room above and below a line.
-    static let insets = UIEdgeInsets(top: KQSpace.x12, left: side, bottom: KQSpace.x12, right: side)
+    /// The room of a line toward an entry of the log or its end: an entry's own (AirEntryMetrics.entryInset), so an entry
+    /// and a line stand as far apart as two entries do.
+    static let entryGap: CGFloat = AirEntryMetrics.entryInset
+    /// The room of a line toward another system line: two lines in a row stand KQSpace.x4 apart.
+    static let lineGap: CGFloat = KQSpace.x2
 
-    /// How many lines the words may take before the names are shortened; 0: as many as they need, as before.
+    /// The room above and below a line, by what stands next to it on the screen.
+    static func insets(systemAbove: Bool, systemBelow: Bool) -> UIEdgeInsets {
+        return UIEdgeInsets(top: systemAbove ? lineGap : entryGap,
+                            left: side,
+                            bottom: systemBelow ? lineGap : entryGap,
+                            right: side)
+    }
+
+    /// How many lines the words may take before the names are shortened: two; as many as they need at the
+    /// accessibility text sizes (0), where two lines hold a few words and the names would be cut to nothing.
     static func maximumLines(_ category: UIContentSizeCategory = UIApplication.shared.preferredContentSizeCategory) -> Int {
-        return 0
+        return category.isAccessibilityCategory ? 0 : 2
     }
 }
 
@@ -286,7 +299,7 @@ final class AirSystemLineCell: UITableViewCell {
     let lineView = AirSystemLineView()
     /// What a tap on a name opens: the name, the view it is drawn in and where in it.
     private var onOpen: ((AirSystemLine.Name, UIView, CGRect) -> Void)?
-    private var insets = AirSystemLineMetrics.insets
+    private var insets = AirSystemLineMetrics.insets(systemAbove: false, systemBelow: false)
     private let tap = UITapGestureRecognizer()
     private lazy var lineElement = UIAccessibilityElement(accessibilityContainer: self)
     private var nameElements: [AirSystemLineNameElement] = []

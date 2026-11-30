@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		KQSYSL0000000000000000F2 /* AirSystemLineCellSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSYSL0000000000000000F1 /* AirSystemLineCellSnapshotTest.swift */; };
 		KQSYSL0000000000000000E2 /* GroupSystemLineScreenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSYSL0000000000000000E1 /* GroupSystemLineScreenTests.swift */; };
 		KQSYSL0000000000000000D2 /* GroupSystemPayloadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSYSL0000000000000000D1 /* GroupSystemPayloadTests.swift */; };
 		KQSYSL0000000000000000C2 /* AirSystemLineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSYSL0000000000000000C1 /* AirSystemLineTests.swift */; };
@@ -605,6 +606,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		KQSYSL0000000000000000F1 /* AirSystemLineCellSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirSystemLineCellSnapshotTest.swift; sourceTree = "<group>"; };
 		KQSYSL0000000000000000E1 /* GroupSystemLineScreenTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupSystemLineScreenTests.swift; sourceTree = "<group>"; };
 		KQSYSL0000000000000000D1 /* GroupSystemPayloadTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupSystemPayloadTests.swift; sourceTree = "<group>"; };
 		KQSYSL0000000000000000C1 /* AirSystemLineTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirSystemLineTests.swift; sourceTree = "<group>"; };
@@ -1225,6 +1227,7 @@
 				KQREPORU0000000000000002 /* GroupReportTests.swift */,
 				KQCOMMUT0000000000000002 /* KhandaqCommunityTests.swift */,
 				B2BAIR051111000000000002 /* AirEntryTextCellSnapshotTest.swift */,
+				KQSYSL0000000000000000F1 /* AirSystemLineCellSnapshotTest.swift */,
 				KQLOCROW0000000000000002 /* ChatLocationRowLayoutTest.swift */,
 				KQLOCFIX0000000000000002 /* LocationSharingTests.swift */,
 				KQMSGV3ACK00000000000002 /* MsgV3ReceiptTests.swift */,
@@ -2704,6 +2707,7 @@
 				KQSYSL0000000000000000C2 /* AirSystemLineTests.swift in Sources */,
 				KQSYSL0000000000000000D2 /* GroupSystemPayloadTests.swift in Sources */,
 				KQSYSL0000000000000000E2 /* GroupSystemLineScreenTests.swift in Sources */,
+				KQSYSL0000000000000000F2 /* AirSystemLineCellSnapshotTest.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

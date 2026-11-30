@@ -8,8 +8,8 @@ import XCTest
 /**
  KHANDAQ (owner, 30.11.2026, system rows): a line of a group's log that names a member is made from its template and
  the names objcTox kept with the row (OCTMessageText.groupSystemPayload), each name where its placeholder stands, in
- an isolate of its own, opening that member by the key the row kept; the name is drawn in the member's tone a step
- bolder.
+ an isolate of its own, opening that member by the key the row kept; and it is drawn in 14 points, the name in the
+ member's tone a step bolder, two lines at most with an ellipsis inside a long name, close to the line next to it.
  */
 final class AirSystemLineTests: XCTestCase {
     private let amina = String(repeating: "A1", count: 32)
@@ -327,7 +327,7 @@ final class AirSystemLineTests: XCTestCase {
         var opened: [String] = []
         let line = try XCTUnwrap(AirSystemLine.make(template: "%1$@ added %2$@", members: [member("Amina", amina), member("Bilal", bilal)]))
         let cell = AirSystemLineCell(style: .default, reuseIdentifier: nil)
-        cell.show(line, selfKey: you, insets: AirSystemLineMetrics.insets) { name, _, _ in
+        cell.show(line, selfKey: you, insets: AirSystemLineMetrics.insets(systemAbove: false, systemBelow: false)) { name, _, _ in
             opened.append(name.key)
         }
         layOut(cell)
@@ -352,6 +352,86 @@ final class AirSystemLineTests: XCTestCase {
         }
     }
 
+    // MARK: - The look
+
+    /// The words are in 14 points at the default text size, a name in the same size a step bolder.
+    func testTheWordsAre14PointsAndANameAStepBolder() {
+        let words = AirSystemLineMetrics.font()
+        let name = AirSystemLineMetrics.nameFont()
+        if UIApplication.shared.preferredContentSizeCategory == .large {
+            XCTAssertTrue((13...14).contains(words.pointSize), "\(words.pointSize)")
+        }
+        XCTAssertEqual(name.pointSize, words.pointSize)
+        XCTAssertNotEqual(name.fontName, words.fontName)
+        XCTAssertEqual(AirSystemLineMetrics.maximumLines(.large), 2)
+        XCTAssertEqual(AirSystemLineMetrics.maximumLines(.extraExtraExtraLarge), 2)
+        XCTAssertEqual(AirSystemLineMetrics.maximumLines(.accessibilityLarge), 0)
+    }
+
+    /// A line has 5 points above and below toward an entry, so an entry and a line stand as far apart as two entries;
+    /// two lines in a row stand 4 points apart.
+    func testALineStandsCloseToAnotherAndAsFarFromAnEntryAsTwoEntriesDo() {
+        let alone = AirSystemLineMetrics.insets(systemAbove: false, systemBelow: false)
+        XCTAssertTrue((4...6).contains(alone.top))
+        XCTAssertTrue((4...6).contains(alone.bottom))
+        XCTAssertEqual(alone.top + AirEntryMetrics.entryInset, 2 * AirEntryMetrics.entryInset)
+        let between = AirSystemLineMetrics.insets(systemAbove: true, systemBelow: true)
+        let gap = between.top + between.bottom
+        XCTAssertTrue((2...4).contains(gap), "\(gap)")
+        let first = AirSystemLineMetrics.insets(systemAbove: false, systemBelow: true)
+        XCTAssertEqual(first.top, alone.top)
+        XCTAssertEqual(first.bottom, between.bottom)
+        XCTAssertEqual(alone.left, AirEntryMetrics.logStart)
+        XCTAssertEqual(alone.right, AirEntryMetrics.logStart)
+    }
+
+    /// The words and every name read at AA (4.5:1) on the log in both themes.
+    func testTheWordsAndEveryNameReadAtAAOnTheLogInBothThemes() {
+        let inks = [AirSystemLineMetrics.ink, AirSystemLineMetrics.ink(.you)] + (0..<AirTone.colors.count).map { AirSystemLineMetrics.ink(.member(tone: $0)) }
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let traits = UITraitCollection(userInterfaceStyle: style)
+            for ground in [KQColor.surface, KQColor.bg] {
+                for ink in inks {
+                    let ratio = contrast(ink.resolvedColor(with: traits), ground.resolvedColor(with: traits))
+                    XCTAssertGreaterThanOrEqual(ratio, 4.5, "\(ink) on \(ground) in \(style.rawValue)")
+                }
+            }
+        }
+    }
+
+    /// A line too long for two lines has its long name cut inside the name, as little as it takes; the end of the line
+    /// stays, and VoiceOver and the member's sheet have the whole name. An older row is never cut.
+    func testALongNameIsCutInsideItselfAndTheLineKeepsItsEnd() throws {
+        let long = "Abdurrahman ibn Abdullah al-Harithi of the Old City Library Reading Circle and Study Group of Tuesdays"
+        let line = AirSystemLine.make(text: "", payload: payload("group_system_peer_joined", [(long, amina)]), bundle: try lproj("en"))
+        let styles: [AirSystemLineNameStyle] = [.member(tone: 1)]
+        let width: CGFloat = 200
+        let whole = AirSystemLineLayout.attributed(line, styles: styles)
+        XCTAssertGreaterThan(AirSystemLineLayout.lineCount(whole, width: width), 2, "the name fits whole: make it longer")
+
+        let fitted = AirSystemLineLayout.fit(line, styles: styles, width: width, maximumLines: 2)
+        XCTAssertLessThanOrEqual(AirSystemLineLayout.lineCount(fitted.text, width: width), 2)
+        XCTAssertTrue(fitted.line.text.hasSuffix(" joined the group"))
+        let name = try XCTUnwrap(fitted.line.names.first, "the line names nobody")
+        let shown = (fitted.line.text as NSString).substring(with: name.range)
+        XCTAssertTrue(shown.hasSuffix("\u{2026}\u{2069}"), shown)
+        XCTAssertEqual(name.name, long)
+        XCTAssertEqual(name.key, amina)
+        XCTAssertTrue(fitted.line.spokenText.contains(long))
+        // As little as it takes: the longest cut that fits.
+        let longest = (1..<long.count).last { limit in
+            AirSystemLineLayout.lineCount(AirSystemLineLayout.attributed(line.shortened(toCharacters: limit), styles: styles), width: width) <= 2
+        }
+        XCTAssertEqual(fitted.line.text, line.shortened(toCharacters: try XCTUnwrap(longest)).text)
+
+        let short = AirSystemLine.make(text: "", payload: payload("group_system_peer_joined", [("Amina", amina)]), bundle: try lproj("en"))
+        XCTAssertEqual(AirSystemLineLayout.fit(short, styles: styles, width: width, maximumLines: 2).line, short)
+        XCTAssertEqual(AirSystemLineLayout.fit(line, styles: styles, width: width, maximumLines: 0).line, line)
+
+        let older = AirSystemLine.plain(long + " joined the group")
+        XCTAssertEqual(AirSystemLineLayout.fit(older, styles: [], width: width, maximumLines: 2).text.string, older.text)
+    }
+
     // MARK: - Helpers
 
     private func lproj(_ language: String) throws -> Bundle {
@@ -373,7 +453,7 @@ final class AirSystemLineTests: XCTestCase {
     private func cellOf(_ payload: String?, text: String = "", onOpen: @escaping (AirSystemLine.Name) -> Void) throws -> AirSystemLineCell {
         let line = AirSystemLine.make(text: text, payload: payload, bundle: try lproj("en"))
         let cell = AirSystemLineCell(style: .default, reuseIdentifier: nil)
-        cell.show(line, selfKey: you, insets: AirSystemLineMetrics.insets) { name, _, _ in
+        cell.show(line, selfKey: you, insets: AirSystemLineMetrics.insets(systemAbove: false, systemBelow: false)) { name, _, _ in
             onOpen(name)
         }
         layOut(cell)
@@ -411,5 +491,23 @@ final class AirSystemLineTests: XCTestCase {
             }
         }
         return depth == 0
+    }
+
+    private func contrast(_ first: UIColor, _ second: UIColor) -> CGFloat {
+        let one = luminance(first)
+        let two = luminance(second)
+        return (max(one, two) + 0.05) / (min(one, two) + 0.05)
+    }
+
+    private func luminance(_ color: UIColor) -> CGFloat {
+        var red: CGFloat = 0
+        var green: CGFloat = 0
+        var blue: CGFloat = 0
+        var alpha: CGFloat = 0
+        color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        func linear(_ channel: CGFloat) -> CGFloat {
+            return channel <= 0.03928 ? channel / 12.92 : pow((channel + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
     }
 }

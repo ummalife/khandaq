@@ -423,12 +423,16 @@ extension ChatGroupController {
 
     /// KHANDAQ (owner, 30.11.2026): the row of a system line (AirSystemLine): a member it names opens as the name over
     /// their entries does (openMember), by the key the row kept and by nothing else, never by the name; your own name and a
-    /// name the row kept no key of open nothing.
+    /// name the row kept no key of open nothing. Two system lines in a row stand closer than the entries around them.
     func systemLineCell(for message: OCTMessageAbstract, at indexPath: IndexPath, in tableView: UITableView) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: AirSystemLineCell.reuseIdentifier, for: indexPath) as! AirSystemLineCell
+        let row = indexPath.row
+        // The log is flipped: the row above on the screen is the next one in the list.
+        let insets = AirSystemLineMetrics.insets(systemAbove: isSystemLine(atDisplayIndex: row + 1),
+                                                 systemBelow: isSystemLine(atDisplayIndex: row - 1))
         cell.show(AirSystemLine.of(message),
                   selfKey: AirGroupMembers.selfKey(in: groupMembers),
-                  insets: AirSystemLineMetrics.insets,
+                  insets: insets,
                   onOpen: { [weak self] name, source, rect in
                       self?.openSystemLineMember(name, from: source, rect: rect)
                   })
@@ -441,6 +445,14 @@ extension ChatGroupController {
             return
         }
         openMember(key: name.key, peerId: 0, keptName: nil, shownAs: name.name, from: source, rect: rect)
+    }
+
+    /// Whether the row at `row` of the log is a system line drawn as one.
+    private func isSystemLine(atDisplayIndex row: Int) -> Bool {
+        guard row >= 0, row < displayableRowCount() else {
+            return false
+        }
+        return messageEntry(atDisplayIndex: row).message.groupSystemMessage
     }
 
     /// What a toast of the conversation stands above: the field, or the bar in its place while you may only

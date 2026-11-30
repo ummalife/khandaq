@@ -9,7 +9,7 @@ import XCTest
  KHANDAQ (owner, 30.11.2026, system rows): on the group's screen a member a system line names opens as the name over
  their entries does, through the same way (ChatGroupController.openMember): the same sheet with the same actions. By the
  key the row kept and nothing else: a member of the same name with another key is not opened, an older row and your own
- name are no buttons.
+ name are no buttons. Lines in a row stand close, and as far from an entry as two entries do.
  */
 final class GroupSystemLineScreenTests: XCTestCase {
     private let lastRead = Date().timeIntervalSince1970
@@ -97,6 +97,25 @@ final class GroupSystemLineScreenTests: XCTestCase {
         XCTAssertFalse(yours.open(nameAt: 0))
         settle(for: 0.3)
         XCTAssertNil(screen.presentedViewController)
+    }
+
+    /// The lines in a row stand 4 points apart; the first is as far from the entry above it, and the last from the end of
+    /// the log, as an entry's room.
+    func testLinesInARowStandCloseAndAsFarFromAnEntryAsAnEntry() throws {
+        let screen = try openGroup()
+        // Top to bottom on the screen: Amina's entry, then the four lines.
+        let lines = systemLines(in: screen).sorted { $0.convert($0.bounds, to: nil).minY < $1.convert($1.bounds, to: nil).minY }
+        XCTAssertEqual(lines.count, 4)
+        let entry = AirSystemLineMetrics.entryGap
+        let line = AirSystemLineMetrics.lineGap
+        let rooms = lines.map { cell -> (CGFloat, CGFloat) in
+            (cell.lineView.frame.minY, cell.contentView.bounds.height - cell.lineView.frame.maxY)
+        }
+        XCTAssertEqual(rooms.map { $0.0 }, [entry, line, line, line], "the room above each line")
+        XCTAssertEqual(rooms.map { $0.1 }, [line, line, line, entry], "the room below each line")
+        for (cell, room) in zip(lines, rooms) {
+            XCTAssertEqual(cell.contentView.bounds.height, room.0 + cell.lineView.height(forWidth: cell.lineView.bounds.width) + room.1, accuracy: 1)
+        }
     }
 
     // MARK: - The group

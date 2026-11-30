@@ -707,8 +707,12 @@ public class HelperGroup
      */
     static String history_sync_author_name(final GroupMessage m)
     {
-        return pick_history_sync_author_name(tox_group_peer_get_name__wrapper(m.group_identifier, m.tox_group_peer_pubkey),
-                                             m.tox_group_peername, m.tox_group_peer_pubkey);
+        // KHANDAQ (docs/NAMES.md §5.2, §9): the member's own name by key (toxcore's now, else its row), cleaned; never
+        // the alias a contact has on this device only (the display wrapper's fallback), nor a label of the key.
+        final String own = group_peer_name_to_keep(m.group_identifier, m.tox_group_peer_pubkey, -1);
+        final String clean = clean_group_peer_name(own, m.tox_group_peer_pubkey);
+        return pick_history_sync_author_name(clean.isEmpty() ? own : clean, m.tox_group_peername,
+                                             m.tox_group_peer_pubkey);
     }
 
     /** The name now, unless it is empty or the end of the key only; then the name the entry kept, if that is a name. */
@@ -12749,14 +12753,7 @@ public class HelperGroup
             try
             {
                 final String peer_name = history_sync_author_name(m);
-                if (peer_name.getBytes(StandardCharsets.UTF_8).length > TOX_NGC_HISTORY_SYNC_MAX_PEERNAME_BYTES)
-                {
-                    fn = Arrays.copyOfRange(peer_name.getBytes(StandardCharsets.UTF_8),0,TOX_NGC_HISTORY_SYNC_MAX_PEERNAME_BYTES);
-                }
-                else
-                {
-                    fn = peer_name.getBytes(StandardCharsets.UTF_8);
-                }
+                fn = history_sync_name_field(peer_name);
             }
             catch(Exception e)
             {
@@ -12907,14 +12904,7 @@ public class HelperGroup
             try
             {
                 final String peer_name = history_sync_author_name(m);
-                if (peer_name.getBytes(StandardCharsets.UTF_8).length > TOX_NGC_HISTORY_SYNC_MAX_PEERNAME_BYTES)
-                {
-                    fn = Arrays.copyOfRange(peer_name.getBytes(StandardCharsets.UTF_8),0,TOX_NGC_HISTORY_SYNC_MAX_PEERNAME_BYTES);
-                }
-                else
-                {
-                    fn = peer_name.getBytes(StandardCharsets.UTF_8);
-                }
+                fn = history_sync_name_field(peer_name);
             }
             catch(Exception e)
             {
@@ -13004,24 +12994,42 @@ public class HelperGroup
     }
 
     /**
-     * Display name for a peer whose message reached us through history sync. The name in the packet is
-     * unsigned and attacker-chosen, so a name we know locally (live from toxcore, else GroupPeerDB) wins;
-     * the synced one is only a fallback for when we have no real name and would show a hex id instead.
-     * Callers with no name on the wire at all (toxproxy relay sync) pass null for name_from_packet.
+     * KHANDAQ (docs/NAMES.md §9): the bytes of the 25-byte name field of a history packet (0x02, 0x03, signed v2):
+     * the name cut on a code point boundary, never in the middle of a character; padded with NULs by the caller.
+     */
+    static byte[] history_sync_name_field(@Nullable final String name)
+    {
+        return HelperGeneric.truncate_utf8_to_max_bytes(name, TOX_NGC_HISTORY_SYNC_MAX_PEERNAME_BYTES)
+                            .getBytes(StandardCharsets.UTF_8);
+    }
+
+    /**
+     * The name an entry that reached us through history sync keeps. The name in the packet is unsigned and
+     * attacker-chosen, so the name the author has here by key wins (docs/NAMES.md §9): the member's now, else its row
+     * in the member table, else the contact's own name; all as they arrived, shown cleaned. The packet's name only for
+     * an author this phone does not know. Callers with no name on the wire at all (toxproxy relay sync) pass null for
+     * name_from_packet.
      */
     static String resolve_synced_peer_name(final String group_identifier, final String sender_pubkey,
                                            final long sender_peer_num, final String name_from_packet)
     {
-        // the wrapper never returns null for a real pubkey: when it knows nothing it hands back the short
-        // hex id, so that (not a null check) is the test for "we actually have a name for this pubkey"
-        final String local_name = tox_group_peer_get_name__wrapper(group_identifier, sender_pubkey, sender_peer_num);
-        if (!TextUtils.isEmpty(local_name) && !is_short_hex_peer_id(local_name, sender_pubkey))
+        final String member = group_peer_name_to_keep(group_identifier, sender_pubkey, sender_peer_num);
+        if (!clean_group_peer_name(member, sender_pubkey).isEmpty())
         {
-            return local_name;
+            return member;
         }
-
-        final String from_packet = pick_non_hex_group_peer_name(name_from_packet, sender_pubkey);
-        return (from_packet != null) ? from_packet : name_from_packet;
+        try
+        {
+            final FriendList friend = HelperFriend.lookup_friendlist_by_pubkey(sender_pubkey);
+            if (friend != null && !HelperFriend.clean_friend_name(friend.name, sender_pubkey).isEmpty())
+            {
+                return friend.name;
+            }
+        }
+        catch (Exception ignored)
+        {
+        }
+        return name_from_packet;
     }
 
     // KHANDAQ (audit F-6): a per-syncer rate limit on incoming history sync was tried here and removed
@@ -13126,9 +13134,9 @@ public class HelperGroup
             {
                 ByteBuffer name_buffer = ByteBuffer.allocateDirect(TOX_NGC_HISTORY_SYNC_MAX_PEERNAME_BYTES);
                 name_buffer.put(data, 8 + 4 + 32 + 4, TOX_NGC_HISTORY_SYNC_MAX_PEERNAME_BYTES);
-                String peer_name = utf8_string_from_bytes_with_padding(name_buffer,
-                                                                             TOX_NGC_HISTORY_SYNC_MAX_PEERNAME_BYTES,
-                                                                             "peer");
+                // KHANDAQ (docs/NAMES.md §9): the whole field, up to its first NUL (the padding).
+                String peer_name = HelperGeneric.name_field_from_bytes(name_buffer,
+                                                                       TOX_NGC_HISTORY_SYNC_MAX_PEERNAME_BYTES);
                 // HelperGeneric.logI(TAG,"handle_incoming_sync_group_message:peer_name str=" + peer_name);
 
 
@@ -13503,9 +13511,9 @@ public class HelperGroup
             {
                 ByteBuffer name_buffer = ByteBuffer.allocateDirect(TOX_NGC_HISTORY_SYNC_MAX_PEERNAME_BYTES);
                 name_buffer.put(data, 8 + 32 + 32 + 4, TOX_NGC_HISTORY_SYNC_MAX_PEERNAME_BYTES);
-                String peer_name = utf8_string_from_bytes_with_padding(name_buffer,
-                                                                             TOX_NGC_HISTORY_SYNC_MAX_PEERNAME_BYTES,
-                                                                             "peer");
+                // KHANDAQ (docs/NAMES.md §9): the whole field, up to its first NUL (the padding).
+                String peer_name = HelperGeneric.name_field_from_bytes(name_buffer,
+                                                                       TOX_NGC_HISTORY_SYNC_MAX_PEERNAME_BYTES);
                 HelperGeneric.logI(TAG,"handle_incoming_sync_group_file:peer_name str=" + peer_name);
                 //
                 //

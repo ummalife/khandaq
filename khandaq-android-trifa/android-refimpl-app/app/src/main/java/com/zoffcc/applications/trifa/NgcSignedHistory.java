@@ -95,7 +95,7 @@ final class NgcSignedHistory
             }
 
             return NgcHistSigParser.buildSignedText(msgId, authorPub, ts,
-                                                    peerNameField(groupIdentifier, m.tox_group_peer_pubkey),
+                                                    peerNameField(m),
                                                     textUtf8, sig);
         }
         catch (Exception e)
@@ -123,18 +123,18 @@ final class NgcSignedHistory
         return out;
     }
 
-    /** Exactly 25 bytes: the display name truncated or null-padded, as the wire format fixes it. */
-    private static byte[] peerNameField(final String groupIdentifier, final String authorPubHex)
+    /**
+     * Exactly 25 bytes: the name null-padded, as the wire format fixes it. KHANDAQ (docs/NAMES.md §5.2, §9): the
+     * name the unsigned history goes out under (HelperGroup.history_sync_author_name: never a label of the key), cut
+     * on a code point boundary.
+     */
+    private static byte[] peerNameField(final GroupMessage m)
     {
         final byte[] out = new byte[NgcHistSigParser.PEERNAME_SIZE];
         try
         {
-            final String name = HelperGroup.tox_group_peer_get_name__wrapper(groupIdentifier, authorPubHex);
-            if (name != null)
-            {
-                final byte[] raw = name.getBytes(StandardCharsets.UTF_8);
-                System.arraycopy(raw, 0, out, 0, Math.min(raw.length, out.length));
-            }
+            final byte[] raw = HelperGroup.history_sync_name_field(HelperGroup.history_sync_author_name(m));
+            System.arraycopy(raw, 0, out, 0, Math.min(raw.length, out.length));
         }
         catch (Exception ignored)
         {

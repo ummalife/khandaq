@@ -92,7 +92,10 @@ final class HelperReply
         }
     }
 
-    /** The reply in the row m says so when the message it quotes was deleted here. To be called before it is shown. */
+    /**
+     * The reply in the row m says so when the message it quotes was deleted here, and names the quoted author as this
+     * device knows them (nameQuotedAuthor). To be called before it is shown.
+     */
     static void markDeletedTarget(@Nullable final MessageReplyHelper.ReplyMeta reply, @Nullable final Message m)
     {
         if ((reply == null) || (m == null))
@@ -102,6 +105,7 @@ final class HelperReply
         final String friend = m.tox_friendpubkey;
         reply.targetDeleted = isDeleted(ReplyTargetTombstones.direct(friend), reply, m.id,
                                         date -> nearDirect(friend, date));
+        nameQuotedAuthor(reply, m);
     }
 
     static void markDeletedTarget(@Nullable final MessageReplyHelper.ReplyMeta reply, @Nullable final GroupMessage m)
@@ -113,6 +117,122 @@ final class HelperReply
         final String group = m.group_identifier;
         reply.targetDeleted = isDeleted(ReplyTargetTombstones.group(group), reply, m.id,
                                         date -> nearGroup(group, date));
+        nameQuotedAuthor(reply, m);
+    }
+
+    /**
+     * KHANDAQ (docs/NAMES.md §9, X-3): the name over a quote in a chat with one person. The header's name is chosen by
+     * whoever wrote the reply; the author is one of the two, found by the key tail the header carries: us (our own
+     * name) or the person (the name this device has for them). The header's name, cleaned, only when neither has a
+     * name here.
+     */
+    static void nameQuotedAuthor(@Nullable final MessageReplyHelper.ReplyMeta reply, @Nullable final Message m)
+    {
+        if ((reply == null) || (m == null))
+        {
+            return;
+        }
+        String local = null;
+        try
+        {
+            if (tailOf(MessageReplyHelper.ownPublicKey(), reply.senderPubkeyTail))
+            {
+                local = NameRules.sanitizeIncomingName(TRIFAGlobals.global_my_name);
+            }
+            else if (tailOf(m.tox_friendpubkey, reply.senderPubkeyTail))
+            {
+                local = HelperFriend.display_name_from_friendlist(
+                        HelperFriend.lookup_friendlist_by_pubkey(m.tox_friendpubkey), m.tox_friendpubkey);
+            }
+        }
+        catch (Throwable e)
+        {
+            // No toxcore or database at hand: the header's name, cleaned.
+            Log.i(TAG, "nameQuotedAuthor:EE:" + e.getMessage());
+        }
+        reply.senderName = quotedAuthorName(local, reply.senderName);
+    }
+
+    /**
+     * KHANDAQ (docs/NAMES.md §9, X-3): the name over a quote in a group: the member whose key ends in the header's
+     * tail, by the name the group has for them here (us by our name in the group); the header's name, cleaned, only
+     * for an author this device does not know.
+     */
+    static void nameQuotedAuthor(@Nullable final MessageReplyHelper.ReplyMeta reply, @Nullable final GroupMessage m)
+    {
+        if ((reply == null) || (m == null) || (m.group_identifier == null))
+        {
+            return;
+        }
+        String local = null;
+        try
+        {
+            final String gid = m.group_identifier;
+            final long groupNumber = HelperGroup.tox_group_by_groupid__wrapper(gid);
+            if (tailOf(HelperGroup.resolve_group_self_pubkey(groupNumber), reply.senderPubkeyTail))
+            {
+                local = NameRules.sanitizeIncomingName(HelperGroup.resolve_group_self_raw_name(groupNumber));
+            }
+            else
+            {
+                final String key = memberKeyByTail(gid, reply.senderPubkeyTail);
+                local = (key == null) ? null : HelperGroup.group_entry_author_name(gid, key, null);
+            }
+        }
+        catch (Throwable e)
+        {
+            // No toxcore or database at hand: the header's name, cleaned.
+            Log.i(TAG, "nameQuotedAuthor:EE:" + e.getMessage());
+        }
+        reply.senderName = quotedAuthorName(local, reply.senderName);
+    }
+
+    /** The local name when it is one, else the header's name cleaned; "" for neither (the bubble says "Unknown"). */
+    static String quotedAuthorName(@Nullable final String local, @Nullable final String fromHeader)
+    {
+        if ((local != null) && !local.trim().isEmpty())
+        {
+            return local;
+        }
+        return NameRules.sanitizeIncomingName(fromHeader);
+    }
+
+    /** Whether the key ends in the tail a reply's header carries (8 hex digits, any case). */
+    static boolean tailOf(@Nullable final String key, @Nullable final String tail)
+    {
+        return (key != null) && (tail != null) && (tail.length() >= 8) && (key.length() >= tail.length())
+               && key.regionMatches(true, key.length() - tail.length(), tail, 0, tail.length());
+    }
+
+    /** The one member of the group whose key ends in tail; null for none or for two. */
+    @Nullable
+    private static String memberKeyByTail(final String groupIdentifier, @Nullable final String tail)
+    {
+        if ((orma == null) || (tail == null) || (tail.length() < 8))
+        {
+            return null;
+        }
+        String found = null;
+        // The rows keep the group's id as their writer had it: either case.
+        final java.util.Set<String> ids = new java.util.LinkedHashSet<>(java.util.Arrays.asList(
+                groupIdentifier, groupIdentifier.toLowerCase(java.util.Locale.ROOT),
+                groupIdentifier.toUpperCase(java.util.Locale.ROOT)));
+        for (final String id : ids)
+        {
+            for (final com.zoffcc.applications.sorm.GroupPeerDB row : orma.selectFromGroupPeerDB()
+                    .group_identifierEq(id).toList())
+            {
+                if ((row != null) && tailOf(row.tox_group_peer_pubkey, tail))
+                {
+                    if ((found != null) && !found.equalsIgnoreCase(row.tox_group_peer_pubkey))
+                    {
+                        return null;
+                    }
+                    found = row.tox_group_peer_pubkey;
+                }
+            }
+        }
+        return found;
     }
 
     private static boolean isDeleted(@Nullable final String chatKey, final MessageReplyHelper.ReplyMeta reply,

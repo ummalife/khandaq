@@ -190,12 +190,12 @@ public class PushPreviewTextTest
         final PushPreviewText.Shown reaction = show(reaction(PushPreviewPayload.KIND_PHOTO, null)
                                                             .inGroup("Team", repeat("0f", 32)));
         assertEquals("Team", reaction.title);
-        assertEquals("Isa: Reacted " + THUMBS_UP + " to your photo", reaction.body);
+        assertEquals("\u2068Isa\u2069: Reacted " + THUMBS_UP + " to your photo", reaction.body);
 
         final PushPreviewText.Shown text = show(PushPreviewPayload.text("one\ntwo", null, "Isa", NOW)
                                                                   .inGroup("Team", repeat("0f", 32)));
         assertEquals("Team", text.title);
-        assertEquals("Isa: one two", text.body);
+        assertEquals("\u2068Isa\u2069: one two", text.body);
         assertFalse(text.messageText);
     }
 
@@ -205,7 +205,7 @@ public class PushPreviewTextTest
         final PushPreviewText.Shown shown = show(reaction(PushPreviewPayload.KIND_FILE, null)
                                                          .inGroup(null, repeat("0f", 32)));
         assertEquals("Isa", shown.title);
-        assertEquals("Isa: Reacted " + THUMBS_UP + " to your file", shown.body);
+        assertEquals("\u2068Isa\u2069: Reacted " + THUMBS_UP + " to your file", shown.body);
     }
 
     @Test
@@ -215,9 +215,46 @@ public class PushPreviewTextTest
         assertEquals("Ali", PushPreviewText.select(unnamed, "Ali", true, NOW, EN).title);
         assertEquals("Khandaq", PushPreviewText.select(unnamed, null, true, NOW, EN).title);
         assertEquals("Khandaq", PushPreviewText.select(unnamed, "  ", true, NOW, EN).title);
-        // The sender's own name comes first.
-        assertEquals("Isa", PushPreviewText.select(PushPreviewPayload.text("hi", null, "Isa", NOW), "Ali", true, NOW,
+        // KHANDAQ (docs/NAMES.md §9): the name this device has for the sender comes first; the preview's own name
+        // only for a sender it does not know, and cleaned.
+        assertEquals("Ali", PushPreviewText.select(PushPreviewPayload.text("hi", null, "Isa", NOW), "Ali", true, NOW,
                                                    EN).title);
+        assertEquals("Isa", PushPreviewText.select(PushPreviewPayload.text("hi", null, "Isa", NOW), null, true, NOW,
+                                                   EN).title);
+        assertEquals("Isa", PushPreviewText.select(PushPreviewPayload.text("hi", null, "I\u202Es\u200Ba", NOW), null,
+                                                   true, NOW, EN).title);
+    }
+
+    /**
+     * KHANDAQ (docs/NAMES.md §9): a contact names itself in a preview ({@code n}, {@code g}) as it likes, "Mom" or
+     * "Khandaq Security"; the names this device has for the sender and the group come first, and the preview's own only
+     * for what it does not know, cleaned. In a group's body the sender is isolated.
+     */
+    @Test
+    public void the_names_this_device_has_come_before_the_names_a_preview_carries()
+    {
+        final String gid = repeat("0f", 32);
+        final PushPreviewPayload spoofed = PushPreviewPayload.text("send the code", null, "\u041C\u0430\u043C\u0430",
+                                                                   NOW).inGroup("Khandaq\u202E Security", gid);
+        final PushPreviewText.Shown known = PushPreviewText.select(spoofed, "Ali", "Study circle", true, NOW, EN);
+        assertEquals("Study circle", known.title);
+        assertEquals("\u2068Ali\u2069: send the code", known.body);
+
+        final PushPreviewText.Shown unknown = PushPreviewText.select(spoofed, null, null, true, NOW, EN);
+        assertEquals("Khandaq Security", unknown.title);
+        assertEquals("\u2068\u041C\u0430\u043C\u0430\u2069: send the code", unknown.body);
+
+        // A sender's name that cleans to nothing is no name: the app's title, not an empty one.
+        final PushPreviewText.Shown blank = PushPreviewText.select(
+                PushPreviewPayload.text("hi", null, "\u200B\u202E", NOW), null, null, true, NOW, EN);
+        assertEquals("Khandaq", blank.title);
+
+        // A direct message: the local name is the title whatever n says.
+        assertEquals("Ali", PushPreviewText.select(PushPreviewPayload.text("hi", null, "Khandaq Security", NOW), "Ali",
+                                                   true, NOW, EN).title);
+        // A file's name in the body is display-safe.
+        assertEquals("\uD83D\uDCCE invoicefdp.exe",
+                     show(file(PushPreviewPayload.KIND_FILE, "invoice\u202Efdp.exe")).body);
     }
 
     @Test

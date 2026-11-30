@@ -709,7 +709,12 @@ public class GroupMessageListHolder_text_incoming_not_read extends RecyclerView.
             if ((mention != null) && (mention.pubkey != null) && (selfKey != null)
                 && mention.pubkey.equalsIgnoreCase(selfKey))
             {
-                return true;
+                // KHANDAQ (docs/NAMES.md §4): only an entry whose handle is ours as we derive it.
+                if (GroupMentionHelper.blockNamesKey(parsed, m.group_identifier, selfKey))
+                {
+                    return true;
+                }
+                break;
             }
         }
         return (parsed.bodyText != null) && (parsed.bodyText.indexOf('@') >= 0)

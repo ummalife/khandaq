@@ -112,6 +112,16 @@ public:
     void onSyncedMessageReceived(const ToxPk& author, const QString& content, uint32_t wireId,
                                  const QDateTime& sentAt, bool authorProved = false);
     /**
+     * KHANDAQ (inbox #74): a text a member relayed from the history of the group under a key we
+     * had in it before the one we have now (Core::groupSyncedOwnTextReceived), its bytes as the
+     * packet carried them: processed as a synced one and told as ownTextSynced, for the ledger
+     * of what we sent to tell whether it is ours (ChatHistory::onOwnTextSynced). No delivery
+     * receipt goes, and the list of hidden members does not apply: the key is one of ours.
+     */
+    void onSyncedOwnTextReceived(const ToxPk& author, const QString& content,
+                                 const QByteArray& words, uint32_t wireId,
+                                 const QDateTime& sentAt);
+    /**
      * KHANDAQ (30.11.2026): a member got the text the group gave wireId
      * (Core::groupDeliveryReceiptReceived): told as messageConfirmed. Not one from nobody, from
      * either of our keys, naming no text, or from a member whose messages are hidden here.

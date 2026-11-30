@@ -43,6 +43,7 @@
 #include "src/model/air/airgroupselfname.h"
 #include "src/model/air/airhistorysync.h"
 #include "src/model/air/airinvitemembers.h"
+#include "src/model/air/airownsent.h"
 #include "src/model/status.h"
 #include <tox/tox.h>
 
@@ -144,6 +145,14 @@ public:
     /** Our own key in a group, which the members know us by; empty when the group is unknown. */
     ToxPk getGroupSelfPublicKey(int groupId) const override;
     /**
+     * KHANDAQ (inbox #74): the keys we had in the group before the one we have now (NGC gives us a
+     * new one at every join), the oldest first: ours, never a member of it. Every key we had in it
+     * when the group is unknown.
+     */
+    QVector<ToxPk> getGroupPreviousSelfKeys(int groupId) const;
+    /** KHANDAQ (inbox #74): whether key is one we had in the group before the one we have now. */
+    bool isGroupPreviousSelfKey(int groupId, const ToxPk& key) const;
+    /**
      * KHANDAQ (beta feedback 2026-11-22): our name in the group, as its members see it
      * (tox_group_self_get_name); empty when the group is unknown.
      */
@@ -220,6 +229,15 @@ public:
     /** What the profile keeps of the groups with a name of our own (Air::GroupSelfNames::store). */
     QString getGroupSelfNames() const;
     /**
+     * KHANDAQ (inbox #74): the keys we had in each group, by its chat id, the oldest first, as the
+     * history kept them (History::ownGroupKeys, ownGroupKeyNoted). Called before start(), so that a
+     * text relayed under one of them is known for ours from the first one. Returns the keys noted
+     * before, by the joins of rejoinStoredGroups, that kept does not have: nobody was told of them
+     * (OwnGroupLedger keeps them).
+     */
+    QHash<QByteArray, QVector<QByteArray>>
+    restoreOwnGroupKeys(const QHash<QByteArray, QVector<QByteArray>>& kept);
+    /**
      * QA live F11: every leave that waits for its notice is done now, and toxcore lets go of the
      * groups: the profile closes. Returns once that is done on the thread of the node.
      */
@@ -252,6 +270,12 @@ public:
      * the packet, read in onGroupCustomPrivatePacket; empty when it gave none. It is told with its
      * author proved only when relayer is that author (Air::relayProvesAuthor); one the author
      * relays of a text told unproved before proves it (groupSyncedTextProved).
+     *
+     * KHANDAQ (inbox #74): a text under a key we had in the group before the one we have now
+     * (Air::OwnGroupKeys) is one of our old texts come back after a leave and a rejoin, or words
+     * anybody put our old key on. Before the gate of K-01 it is told as such
+     * (groupSyncedOwnTextReceived), with its bytes, for the ledger of what we sent to tell which
+     * (Air::classifyRelayedText); never as a member's text.
      */
     void handleSyncedGroupText(uint32_t groupId, const ToxPk& relayer, const uint8_t* data,
                                size_t length);
@@ -287,6 +311,7 @@ public:
      * onGroupCustomPrivatePacket while the peer number is still theirs. Told as
      * groupDeliveryReceiptReceived; dropped for another shape, no member, either of our keys, or a
      * group that is not there. Public so that the tests can hand packets over without a network.
+     * KHANDAQ (inbox #74): a key we had in the group before is one of ours too.
      */
     void handleGroupDeliveryReceipt(uint32_t groupId, const ToxPk& member, const uint8_t* data,
                                     size_t length);
@@ -558,6 +583,23 @@ signals:
      */
     void groupSyncedTextProved(int groupnumber, const ToxPk& author, const QString& message,
                                uint32_t messageId);
+    /**
+     * KHANDAQ (inbox #74): a text a member relayed from the history of the group under author, a
+     * key we had in it before the one we have now (handleSyncedGroupText): words are its bytes as
+     * the packet carried them, sentAt the time it names (Air::syncedTextTimeMs). Ours when the
+     * ledger of what we sent proves it, nobody's otherwise (Air::classifyRelayedText); never a
+     * member's, and never an alert or a receipt.
+     */
+    void groupSyncedOwnTextReceived(int groupnumber, const ToxPk& author, const QString& message,
+                                    const QByteArray& words, uint32_t messageId,
+                                    const QDateTime& sentAt);
+    /**
+     * KHANDAQ (inbox #74): the key toxcore gave us in the group of chatId, noted the first time
+     * this run learns it (Air::OwnGroupKeys): at a create, a join, a join again, a start and a
+     * send. firstOfGroup when no key of the group was kept before: the history keeps it
+     * (History::noteOwnGroupKey), and fills the ledger of the group once (OwnGroupLedger).
+     */
+    void ownGroupKeyNoted(const QByteArray& chatId, const ToxPk& key, bool firstOfGroup);
     /**
      * KHANDAQ (30.11.2026): the member of the group whose key is member got the text toxcore gave
      * the id messageId (handleGroupDeliveryReceipt): one of ours, if any of ours has that id.
@@ -884,6 +926,11 @@ private:
     std::vector<uint32_t> heldGroupNumbers() const;
     QString groupSelfNameFor(const QByteArray& chatId) const;
     bool applyGroupSelfName(uint32_t groupNumber);
+    /**
+     * KHANDAQ (inbox #74): our key in the group now, among the keys we have had in it
+     * (ownGroupKeys); told when new (ownGroupKeyNoted). Called with coreLoopLock held.
+     */
+    void noteGroupSelfKey(uint32_t groupNumber);
     void resendPendingGroupInviteRequests(uint32_t friendId);
     void handleGroupInviteRequestPacket(uint32_t friendId, const uint8_t* data, size_t length);
     /** KHANDAQ (29.11.2026): our whole ID to a friend, lossless packet 161. */
@@ -1038,6 +1085,8 @@ private:
     // KHANDAQ (29.11.2026, P0): the private messages members sent us (notePrivateGroupText). Under
     // coreLoopLock.
     Air::PrivateTextLedger privateGroupTexts;
+    // KHANDAQ (inbox #74): the keys we had in each group (noteGroupSelfKey). Under coreLoopLock.
+    Air::OwnGroupKeys ownGroupKeys;
     Air::HistoryRequestPace groupHistoryRequests;
     // KHANDAQ (26.11.2026): when the offer of each member to contacts was last taken, by the chat
     // id of the group and the member's key. Under coreLoopLock.

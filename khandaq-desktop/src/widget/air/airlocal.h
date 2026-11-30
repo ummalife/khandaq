@@ -149,6 +149,12 @@ public:
     /** Keeps the members toxcore lists in the group now (Air::LocalStore::rememberMembers). */
     void rememberMembers(const QString& groupKey, const QVector<Air::KnownMember>& listed,
                          const QString& selfKey);
+    /**
+     * KHANDAQ (inbox #74): the same with every key of ours in the group
+     * (Air::LocalStore::rememberMembers).
+     */
+    void rememberMembers(const QString& groupKey, const QVector<Air::KnownMember>& listed,
+                         const QStringList& ownKeys);
     /** The member left the group, said so or was removed: not one of its members any more. */
     void forgetMember(const QString& groupKey, const QString& memberKey);
 

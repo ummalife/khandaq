@@ -1576,6 +1576,166 @@ void History::confirmGroupTextAuthor(const ChatId& chatId, const ToxPk& author,
     db->execLater(RawDatabase::Query(queryString, boundParams));
 }
 
+namespace {
+/** KHANDAQ (inbox #74): the newest Air::ownGroupKeysLimit keys of the group stay. */
+RawDatabase::Query pruneOwnGroupKeys(const QByteArray& chatId)
+{
+    return RawDatabase::Query(
+        QStringLiteral("DELETE FROM own_group_keys WHERE chat_id = ? AND id <= (SELECT id FROM "
+                       "own_group_keys WHERE chat_id = ? ORDER BY id DESC LIMIT 1 OFFSET %1);")
+            .arg(Air::ownGroupKeysLimit),
+        {chatId, chatId});
+}
+
+/**
+ * KHANDAQ (inbox #74): after entries of the group were written, the newest
+ * Air::ownSentTextsPerGroup of it stay, the group counts as the one written to last, and past
+ * Air::ownSentGroupsLimit groups those written to least recently go, their entries first.
+ */
+QVector<RawDatabase::Query> boundOwnSentTexts(const QByteArray& chatId)
+{
+    QVector<RawDatabase::Query> queries;
+    queries += RawDatabase::Query(
+        QStringLiteral("DELETE FROM own_sent_texts WHERE chat_id = ? AND id <= (SELECT id FROM "
+                       "own_sent_texts WHERE chat_id = ? ORDER BY id DESC LIMIT 1 OFFSET %1);")
+            .arg(Air::ownSentTextsPerGroup),
+        {chatId, chatId});
+    queries += RawDatabase::Query(
+        QStringLiteral("INSERT OR REPLACE INTO own_sent_groups (chat_id, last_entry) SELECT ?, "
+                       "(SELECT MAX(id) FROM own_sent_texts WHERE chat_id = ?) WHERE EXISTS "
+                       "(SELECT 1 FROM own_sent_texts WHERE chat_id = ?);"),
+        {chatId, chatId, chatId});
+    const QString leastRecent =
+        QStringLiteral("SELECT chat_id FROM own_sent_groups ORDER BY last_entry ASC LIMIT "
+                       "max(0, (SELECT COUNT(*) FROM own_sent_groups) - %1)")
+            .arg(Air::ownSentGroupsLimit);
+    queries += RawDatabase::Query(
+        QStringLiteral("DELETE FROM own_sent_texts WHERE chat_id IN (%1);").arg(leastRecent));
+    queries += RawDatabase::Query(
+        QStringLiteral("DELETE FROM own_sent_groups WHERE chat_id IN (%1);").arg(leastRecent));
+    return queries;
+}
+
+/** KHANDAQ (inbox #74): an entry of the ledger, as a row of own_sent_texts. */
+RawDatabase::Query ownSentRow(const Air::OwnSentText& entry, const QString& conflict)
+{
+    return RawDatabase::Query(
+        QStringLiteral("INSERT OR %1 INTO own_sent_texts (chat_id, message_id, author, sha256, "
+                       "sent_at) VALUES (?, %2, ?, ?, %3);")
+            .arg(conflict)
+            .arg(entry.messageId)
+            .arg(entry.sentSecs),
+        {entry.chatId, entry.author, entry.sha256});
+}
+} // namespace
+
+void History::noteOwnGroupKey(const QByteArray& chatId, const ToxPk& key)
+{
+    if (historyAccessBlocked() || !Air::isGroupIdBytes(chatId)
+        || !Air::isGroupIdBytes(key.getByteArray())) {
+        return;
+    }
+    QVector<RawDatabase::Query> queries;
+    queries += RawDatabase::Query(
+        QStringLiteral("INSERT OR IGNORE INTO own_group_keys (chat_id, public_key) VALUES (?, ?);"),
+        {chatId, key.getByteArray()});
+    queries += pruneOwnGroupKeys(chatId);
+    db->execLater(queries);
+}
+
+QHash<QByteArray, QVector<QByteArray>> History::ownGroupKeys()
+{
+    QHash<QByteArray, QVector<QByteArray>> keys;
+    if (historyAccessBlocked()) {
+        return keys;
+    }
+    db->execNow(RawDatabase::Query(
+        QStringLiteral("SELECT chat_id, public_key FROM own_group_keys ORDER BY id;"),
+        [&keys](const QVector<QVariant>& row) {
+            keys[row[0].toByteArray()].append(row[1].toByteArray());
+        }));
+    return keys;
+}
+
+void History::addOwnSentText(const Air::OwnSentText& entry)
+{
+    if (historyAccessBlocked() || !entry.isValid()) {
+        return;
+    }
+    QVector<RawDatabase::Query> queries;
+    queries += ownSentRow(entry, QStringLiteral("REPLACE"));
+    queries += boundOwnSentTexts(entry.chatId);
+    db->execLater(queries);
+}
+
+void History::fillOwnSentTexts(const QByteArray& chatId, const QVector<Air::OwnSentText>& entries,
+                               const ToxPk& key)
+{
+    if (historyAccessBlocked() || !Air::isGroupIdBytes(chatId)
+        || !Air::isGroupIdBytes(key.getByteArray())) {
+        return;
+    }
+    QVector<RawDatabase::Query> queries;
+    for (const Air::OwnSentText& entry : entries) {
+        if (entry.isValid() && entry.chatId == chatId) {
+            queries += ownSentRow(entry, QStringLiteral("IGNORE"));
+        }
+    }
+    if (!queries.isEmpty()) {
+        queries += boundOwnSentTexts(chatId);
+    }
+    // Last: the key tells that the group was filled (OwnGroupLedger).
+    queries += RawDatabase::Query(
+        QStringLiteral("INSERT OR IGNORE INTO own_group_keys (chat_id, public_key) VALUES (?, ?);"),
+        {chatId, key.getByteArray()});
+    queries += pruneOwnGroupKeys(chatId);
+    db->execLater(queries);
+}
+
+bool History::ownSentText(const QByteArray& chatId, quint32 messageId, Air::OwnSentText* entry)
+{
+    if (historyAccessBlocked() || messageId == 0 || entry == nullptr) {
+        return false;
+    }
+    bool found = false;
+    db->execNow(RawDatabase::Query(
+        QStringLiteral("SELECT author, sha256, sent_at FROM own_sent_texts WHERE chat_id = ? AND "
+                       "message_id = %1 LIMIT 1;")
+            .arg(messageId),
+        {chatId}, [&](const QVector<QVariant>& row) {
+            entry->chatId = chatId;
+            entry->messageId = messageId;
+            entry->author = row[0].toByteArray();
+            entry->sha256 = row[1].toByteArray();
+            entry->sentSecs = row[2].toLongLong();
+            found = true;
+        }));
+    return found;
+}
+
+QVector<QDateTime> History::groupTextTimes(const ChatId& chatId, const ToxPk& author,
+                                           const QString& text, int limit)
+{
+    QVector<QDateTime> times;
+    if (historyAccessBlocked() || text.isEmpty() || limit <= 0) {
+        return times;
+    }
+    // The words as generateNewTextMessageQueries writes them: a blob, which no text equals.
+    QVector<QByteArray> boundParams{text.toUtf8()};
+    QString queryString = QStringLiteral("SELECT history.timestamp FROM text_messages "
+                                         "JOIN history ON history.id = text_messages.id "
+                                         "JOIN aliases ON aliases.id = text_messages.sender_alias "
+                                         "WHERE text_messages.message = ? AND history.chat_id = ");
+    addChatIdSubQuery(queryString, boundParams, chatId);
+    queryString += QStringLiteral(" AND aliases.owner = ");
+    addAuthorIdSubQuery(queryString, boundParams, author);
+    queryString += QStringLiteral(" ORDER BY history.id DESC LIMIT %1;").arg(limit);
+    db->execNow({queryString, boundParams, [&times](const QVector<QVariant>& row) {
+                     times.append(QDateTime::fromMSecsSinceEpoch(row[0].toLongLong()));
+                 }});
+    return times;
+}
+
 QString History::lastAuthorName(const ToxPk& author)
 {
     if (historyAccessBlocked()) {

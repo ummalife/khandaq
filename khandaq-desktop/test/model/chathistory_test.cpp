@@ -19,6 +19,7 @@
 
 #include "src/model/chathistory.h"
 #include "src/chatlog/chatwidget.h"
+#include "src/core/core.h"
 #include "src/core/groupid.h"
 #include "src/core/icoregroupmessagesender.h"
 #include "src/core/toxpk.h"
@@ -31,12 +32,15 @@
 #include "src/model/group.h"
 #include "src/model/groupmessagedispatcher.h"
 #include "src/model/message.h"
+#include "src/model/owngroupledger.h"
 #include "src/persistence/db/rawdatabase.h"
 #include "src/persistence/history.h"
 #include "src/persistence/settings.h"
 #include "src/widget/tool/imessageboxmanager.h"
 
+#include "mock/mockbootstraplistgenerator.h"
 #include "mock/mockcoreidhandler.h"
+#include "mock/mockcoresettings.h"
 #include "mock/mockgroupquery.h"
 
 #include <QApplication>
@@ -64,6 +68,9 @@ const ToxPk maryam{QByteArray(ToxPk::size, 'm')};
 const ToxPk yusuf{QByteArray(ToxPk::size, 'y')};
 /** Our key in the group, as Core::getGroupSelfPublicKey gives it. */
 const ToxPk groupSelf{QByteArray(ToxPk::size, 's')};
+/** KHANDAQ (inbox #74): the key a group gave us before a leave, and the one after a join again. */
+const ToxPk oldSelf{QByteArray(ToxPk::size, 'o')};
+const ToxPk newSelf{QByteArray(ToxPk::size, 'n')};
 const QByteArray fileId{"0123456789abcdef0123456789abcdef"};
 
 using Anchor = Air::MessageEffect::Anchor;
@@ -290,10 +297,17 @@ public:
         std::ignore = messageId;
         ++receipts;
     }
+    ToxPk getGroupSelfPublicKey(int groupId) const override
+    {
+        std::ignore = groupId;
+        return selfKeyInGroup;
+    }
 
     /** The texts the group was given, and how many receipts went to it. */
     QStringList sent;
     int receipts = 0;
+    /** KHANDAQ (inbox #74): the key the group knows us by; none unless a test gives one. */
+    ToxPk selfKeyInGroup;
 
 private:
     uint32_t lastWireId = 0;
@@ -376,6 +390,11 @@ private slots:
     void anEntryThatGoesTellsItsTime();
     void aMemberConfirmsOurTextOnceAfterARestartToo();
     void aConversationWithoutItsHistoryKeepsNoConfirmer();
+    void ourTextRelayedBackAfterALeaveIsOursSentAndSilent();
+    void ourTextKeptHereIsShownOnceUnderAKeyWeHad();
+    void aTextUnderAKeyWeHadThatTheLedgerDoesNotHoldNamesNobody();
+    void theLedgerTakesOurTextsFromTheHistoryOnce();
+    void theKeysWeHadComeBackAtTheNextStart();
 
 private:
     /** The conversation of the group as a start of the app makes it, on the same database. */
@@ -404,6 +423,8 @@ void TestChatHistory::initTestCase()
 {
     // As Nexus does at start: the rows the database put in reach the history through a queue.
     qRegisterMetaType<RowId>("RowId");
+    // KHANDAQ (inbox #74): and the keys Core notes reach OwnGroupLedger through one.
+    qRegisterMetaType<ToxPk>("ToxPk");
     settings.reset(new Settings(messageBoxes));
     settings->setEnableLogging(true);
     processorParams.reset(
@@ -420,6 +441,9 @@ void TestChatHistory::init()
     QVERIFY(history->isValid());
     group.reset(new Group(0, family, QStringLiteral("Family"), false, QStringLiteral("me"),
                           groupQuery, idHandler, friendList));
+    groupSender.selfKeyInGroup = ToxPk();
+    // KHANDAQ (inbox #74): kept, whatever a test that turned it off left.
+    settings->setEnableLogging(true);
     open();
 }
 
@@ -1465,6 +1489,282 @@ void TestChatHistory::aConversationWithoutItsHistoryKeepsNoConfirmer()
                                           idHandler.getSelfPublicKey().toString(),
                                           item.getTimestamp().toMSecsSinceEpoch());
     QVERIFY(entryStore.confirmers(key).isEmpty());
+}
+
+/**
+ * KHANDAQ (inbox #74, spec B2, D3): after a leave, which takes the history of the group with it,
+ * and a join again, a member relays our text back under the key we had: the ledger of what we
+ * sent, which the leave left, proves it ours. One entry on our side, "You", at the time the ledger
+ * has, sent: never handed to the group again, after a restart either, neither told (unread, an
+ * alert) nor confirmed to anyone. Relayed again, it is not shown twice.
+ */
+void TestChatHistory::ourTextRelayedBackAfterALeaveIsOursSentAndSilent()
+{
+    groupSender.selfKeyInGroup = oldSelf;
+    const QString words = replyHeadTo(QStringLiteral("Amina")) + QStringLiteral("Test");
+    dispatcher->sendMessage(false, words);
+    const ChatLogIdx sent{chatHistory->getNextIdx().get() - 1};
+    const QByteArray wireId = chatHistory->at(sent).getContentAsMessage().message.wireId;
+    QCOMPARE(wireId.size(), 4);
+    const uint32_t id = wireNumber(wireId);
+    history->sync();
+    Air::OwnSentText entry;
+    QVERIFY(history->ownSentText(family.getByteArray(), id, &entry));
+    QCOMPARE(entry.author, oldSelf.getByteArray());
+    QCOMPARE(entry.sha256, Air::ownSentHash(words.toUtf8()));
+    const QDateTime sentAt = QDateTime::fromMSecsSinceEpoch(Air::ownSentTimeMs(entry));
+
+    // The leave and the join again: no history of the group here, and a new key.
+    history->removeChatHistory(family);
+    entryStore.forgetWireIds();
+    groupSender.selfKeyInGroup = newSelf;
+    open();
+    const int sentBefore = groupSender.sent.size();
+    const int receiptsBefore = groupSender.receipts;
+    const size_t start = chatHistory->getNextIdx().get();
+    // The time in the packet is what the member writes there.
+    const QDateTime relayedAt = sentAt.addSecs(-90);
+    dispatcher->onSyncedOwnTextReceived(oldSelf, words, words.toUtf8(), id, relayedAt);
+    QCOMPARE(chatHistory->getNextIdx().get(), start + 1);
+    const ChatLogIdx ours{start};
+    QCOMPARE(chatHistory->at(ours).getSender(), idHandler.getSelfPublicKey());
+    QVERIFY(!chatHistory->at(ours).isAuthorUnconfirmed());
+    QVERIFY(chatHistory->at(ours).getContentAsMessage().state == MessageState::complete);
+    QCOMPARE(chatHistory->at(ours).getContentAsMessage().message.content, words);
+    QCOMPARE(chatHistory->at(ours).getContentAsMessage().message.wireId, wireId);
+    QCOMPARE(chatHistory->at(ours).getTimestamp(), sentAt);
+    QVERIFY(told.empty());
+    QCOMPARE(groupSender.sent.size(), sentBefore);
+    QCOMPARE(groupSender.receipts, receiptsBefore);
+
+    // After a restart: ours and sent, and nothing goes. Relayed again: nothing new.
+    history->sync();
+    open();
+    QCOMPARE(chatHistory->getNextIdx().get(), start + 1);
+    QCOMPARE(chatHistory->at(ours).getSender(), idHandler.getSelfPublicKey());
+    QVERIFY(chatHistory->at(ours).getContentAsMessage().state == MessageState::complete);
+    QCOMPARE(chatHistory->at(ours).getTimestamp(), sentAt);
+    QCOMPARE(groupSender.sent.size(), sentBefore);
+    dispatcher->onSyncedOwnTextReceived(oldSelf, words, words.toUtf8(), id, relayedAt);
+    QCOMPARE(chatHistory->getNextIdx().get(), start + 1);
+    QVERIFY(told.empty());
+    QCOMPARE(groupSender.sent.size(), sentBefore);
+}
+
+/**
+ * KHANDAQ (inbox #74, spec B1, B2): our text the history keeps stays ours when the group gives us
+ * a new key, and its copy relayed back under the key we had shows nothing more: by the id the
+ * group gave it, or, once the entry store let the id go, by its time.
+ */
+void TestChatHistory::ourTextKeptHereIsShownOnceUnderAKeyWeHad()
+{
+    groupSender.selfKeyInGroup = oldSelf;
+    dispatcher->sendMessage(false, QStringLiteral("Kept words"));
+    const ChatLogIdx sent{chatHistory->getNextIdx().get() - 1};
+    const uint32_t id = wireNumber(chatHistory->at(sent).getContentAsMessage().message.wireId);
+    QVERIFY(id != 0);
+    history->sync();
+
+    groupSender.selfKeyInGroup = newSelf;
+    open();
+    const size_t count = chatHistory->getNextIdx().get();
+    QCOMPARE(chatHistory->at(sent).getSender(), idHandler.getSelfPublicKey());
+    const QDateTime relayedAt = chatHistory->at(sent).getTimestamp();
+    dispatcher->onSyncedOwnTextReceived(oldSelf, QStringLiteral("Kept words"),
+                                        QByteArrayLiteral("Kept words"), id, relayedAt);
+    QCOMPARE(chatHistory->getNextIdx().get(), count);
+
+    history->sync();
+    entryStore.forgetWireIds();
+    open();
+    dispatcher->onSyncedOwnTextReceived(oldSelf, QStringLiteral("Kept words"),
+                                        QByteArrayLiteral("Kept words"), id, relayedAt);
+    QCOMPARE(chatHistory->getNextIdx().get(), count);
+    QCOMPARE(chatHistory->at(sent).getSender(), idHandler.getSelfPublicKey());
+    QVERIFY(told.empty());
+}
+
+/**
+ * KHANDAQ (inbox #74, spec B3): a text under a key we had that the ledger does not hold is
+ * nobody's: under "Author not confirmed", as K-01 keeps a text whose author nothing proves, never
+ * ours. No entry at all (one sent before this build), other words under the id of ours, or our
+ * words under another key we had. Relayed, it alerts nobody (Air::groupEntryNotifies).
+ */
+void TestChatHistory::aTextUnderAKeyWeHadThatTheLedgerDoesNotHoldNamesNobody()
+{
+    groupSender.selfKeyInGroup = oldSelf;
+    dispatcher->sendMessage(false, QStringLiteral("Salam"));
+    const ChatLogIdx sent{chatHistory->getNextIdx().get() - 1};
+    const uint32_t id = wireNumber(chatHistory->at(sent).getContentAsMessage().message.wireId);
+    history->sync();
+    history->removeChatHistory(family);
+    groupSender.selfKeyInGroup = newSelf;
+    open();
+    const int sentBefore = groupSender.sent.size();
+    const size_t start = chatHistory->getNextIdx().get();
+    const QDateTime written = QDateTime::currentDateTime().addSecs(-10 * 60);
+    const ToxPk olderSelf{QByteArray(ToxPk::size, 'p')};
+
+    dispatcher->onSyncedOwnTextReceived(oldSelf, QStringLiteral("Before the ledger"),
+                                        QByteArrayLiteral("Before the ledger"), 0x7F000001,
+                                        written);
+    dispatcher->onSyncedOwnTextReceived(oldSelf, QStringLiteral("Salam!"),
+                                        QByteArrayLiteral("Salam!"), id, written.addSecs(1));
+    dispatcher->onSyncedOwnTextReceived(olderSelf, QStringLiteral("Salam"),
+                                        QByteArrayLiteral("Salam"), id, written.addSecs(2));
+    QCOMPARE(chatHistory->getNextIdx().get(), start + 3);
+    for (size_t at = start; at < start + 3; ++at) {
+        const ChatLogItem& item = chatHistory->at(ChatLogIdx{at});
+        QVERIFY(item.getSender() != idHandler.getSelfPublicKey());
+        QVERIFY(item.isAuthorUnconfirmed());
+    }
+    QCOMPARE(chatHistory->at(ChatLogIdx{start}).getSender(), oldSelf);
+    QCOMPARE(chatHistory->at(ChatLogIdx{start + 2}).getSender(), olderSelf);
+    // Told as relayed texts are, which count unread and never sound (Widget::alertGroupText).
+    QCOMPARE(told.size(), size_t{3});
+    QCOMPARE(groupSender.sent.size(), sentBefore);
+
+    // After a restart: still nobody's.
+    history->sync();
+    open();
+    QVERIFY(chatHistory->at(ChatLogIdx{start}).isAuthorUnconfirmed());
+    QVERIFY(chatHistory->at(ChatLogIdx{start + 1}).isAuthorUnconfirmed());
+    QCOMPARE(groupSender.sent.size(), sentBefore);
+}
+
+namespace {
+/** KHANDAQ (inbox #74): a core of a profile of its own that is never started: nothing goes out. */
+ToxCorePtr offlineCore(MockSettings& coreSettings, MockBootstrapListGenerator& noNodes)
+{
+    coreSettings.setProxyAddr(QString());
+    coreSettings.setProxyPort(0);
+    coreSettings.setProxyType(MockSettings::ProxyType::ptNone);
+    Core::ToxCoreErrors error = Core::ToxCoreErrors::FAILED_TO_START;
+    return Core::makeToxCore(QByteArray(), coreSettings, noNodes, &error);
+}
+
+/** The group left and joined again by its chat id: toxcore gives us a new key in it. */
+int joinedAgain(Core& core, int group)
+{
+    const QByteArray chatId =
+        core.getGroupPersistentId(static_cast<uint32_t>(group)).getByteArray();
+    int joined = -1;
+    const QMetaObject::Connection connection = QObject::connect(
+        &core, &Core::groupJoined, [&joined](int number, GroupId) { joined = number; });
+    core.removeGroup(group);
+    core.joinGroupByChatId(chatId);
+    core.leavePendingGroupsNow();
+    QObject::disconnect(connection);
+    return joined;
+}
+} // namespace
+
+/**
+ * KHANDAQ (inbox #74, spec D1, D2): from the first key a group gives us with this build
+ * (OwnGroupLedger), the texts of ours the history keeps from before go into the ledger once, under
+ * that key, by the ids the entry store keeps: not one without an id, a private message, or
+ * another member's text; an action as it went, without its prefix. The key is kept with them, and
+ * a later key fills nothing again.
+ */
+void TestChatHistory::theLedgerTakesOurTextsFromTheHistoryOnce()
+{
+    MockSettings coreSettings;
+    MockBootstrapListGenerator noNodes;
+    const ToxCorePtr core = offlineCore(coreSettings, noNodes);
+    QVERIFY(core);
+    OwnGroupLedger ledger(*core, history.get(), *settings, &entryStore);
+    const int founded = core->createGroup(QStringLiteral("Kept"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(founded >= 0);
+    const ToxPk key = core->getGroupSelfPublicKey(founded);
+    const GroupId kept = core->getGroupPersistentId(static_cast<uint32_t>(founded));
+    const QByteArray chatId = kept.getByteArray();
+    const ToxPk me = core->getSelfPublicKey();
+    const QDateTime start = QDateTime::currentDateTime().addDays(-1);
+    const auto keep = [&](const QString& text, const ToxPk& author, int second, uint32_t id) {
+        const QDateTime time = start.addSecs(second);
+        history->addNewMessage(kept, text, author, time, true, ExtensionSet(),
+                               QStringLiteral("Me"));
+        if (id != 0) {
+            entryStore.setWireId(Air::textEntryKey(kept.toString(), author.toString(),
+                                                   time.toMSecsSinceEpoch()),
+                                 Air::groupWireId(id));
+        }
+        return Air::textEntryKey(kept.toString(), author.toString(), time.toMSecsSinceEpoch());
+    };
+    keep(QStringLiteral("Salam"), me, 0, 0x01020304);
+    keep(QStringLiteral("/me waves"), me, 1, 0x01020305);
+    keep(QStringLiteral("No id"), me, 2, 0);
+    Air::PrivateEntry toMaryam;
+    toMaryam.peerKey = maryam.toString();
+    toMaryam.peerName = QStringLiteral("Maryam");
+    toMaryam.ours = true;
+    entryStore.markPrivateEntry(keep(QStringLiteral("Private"), me, 3, 0x01020306), toMaryam);
+    keep(QStringLiteral("Hers"), maryam, 4, 0x01020307);
+
+    // The key noted at the create reaches the ledger through the queue.
+    QTRY_VERIFY_WITH_TIMEOUT(history->ownGroupKeys().contains(chatId), 5000);
+    QCOMPARE(history->ownGroupKeys().value(chatId), QVector<QByteArray>{key.getByteArray()});
+    Air::OwnSentText entry;
+    QVERIFY(history->ownSentText(chatId, 0x01020304, &entry));
+    QCOMPARE(entry, Air::ownSentText(chatId, 0x01020304, key.getByteArray(),
+                                     QByteArrayLiteral("Salam"), start.toSecsSinceEpoch()));
+    QVERIFY(history->ownSentText(chatId, 0x01020305, &entry));
+    QCOMPARE(entry.sha256, Air::ownSentHash(QByteArrayLiteral("waves")));
+    QVERIFY(!history->ownSentText(chatId, 0x01020306, &entry));
+    QVERIFY(!history->ownSentText(chatId, 0x01020307, &entry));
+
+    // The join again gives another key: kept, and nothing more is taken from the history.
+    keep(QStringLiteral("Later"), me, 5, 0x01020308);
+    const int rejoined = joinedAgain(*core, founded);
+    QVERIFY(rejoined >= 0);
+    const ToxPk newKey = core->getGroupSelfPublicKey(rejoined);
+    QTRY_COMPARE_WITH_TIMEOUT(history->ownGroupKeys().value(chatId).size(), 2, 5000);
+    QCOMPARE(history->ownGroupKeys().value(chatId),
+             (QVector<QByteArray>{key.getByteArray(), newKey.getByteArray()}));
+    QVERIFY(!history->ownSentText(chatId, 0x01020308, &entry));
+}
+
+/**
+ * KHANDAQ (inbox #74, spec D1): at the next start Core takes the keys the history kept, and a key
+ * noted before the ledger listened (a join of a group the profile keeps to join again) is kept
+ * then. While no history is kept, nothing is.
+ */
+void TestChatHistory::theKeysWeHadComeBackAtTheNextStart()
+{
+    MockSettings coreSettings;
+    MockBootstrapListGenerator noNodes;
+    const ToxCorePtr core = offlineCore(coreSettings, noNodes);
+    QVERIFY(core);
+    // Noted before anybody listens, as at the start.
+    const int founded = core->createGroup(QStringLiteral("Kept"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(founded >= 0);
+    const ToxPk now = core->getGroupSelfPublicKey(founded);
+    const QByteArray chatId =
+        core->getGroupPersistentId(static_cast<uint32_t>(founded)).getByteArray();
+    history->noteOwnGroupKey(chatId, oldSelf);
+    QVERIFY(core->getGroupPreviousSelfKeys(founded).isEmpty());
+
+    OwnGroupLedger ledger(*core, history.get(), *settings, &entryStore);
+    QCOMPARE(core->getGroupPreviousSelfKeys(founded), QVector<ToxPk>{oldSelf});
+    QVERIFY(core->isGroupPreviousSelfKey(founded, oldSelf));
+    QCOMPARE(history->ownGroupKeys().value(chatId),
+             (QVector<QByteArray>{oldSelf.getByteArray(), now.getByteArray()}));
+
+    // No history kept: no key either.
+    MockSettings otherSettings;
+    const ToxCorePtr other = offlineCore(otherSettings, noNodes);
+    QVERIFY(other);
+    settings->setEnableLogging(false);
+    {
+        OwnGroupLedger unkept(*other, history.get(), *settings, &entryStore);
+        const int elsewhere =
+            other->createGroup(QStringLiteral("Unkept"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+        QVERIFY(elsewhere >= 0);
+        QCoreApplication::processEvents();
+        settings->setEnableLogging(true);
+        QVERIFY(!history->ownGroupKeys().contains(
+            other->getGroupPersistentId(static_cast<uint32_t>(elsewhere)).getByteArray()));
+    }
 }
 
 int main(int argc, char* argv[])

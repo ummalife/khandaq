@@ -118,6 +118,13 @@ private slots:
     void aChatKeepsItsNewestDeletedMessagesHoweverOld();
     void aFileNotLoadedIsErasedForItsSenderOnly();
     void theTextsOfAnAuthorThatHaveWordsComeNewestFirst();
+    void theLedgerFindsWhatWeSentByItsGroupAndId();
+    void theLedgerKeepsTheNewestTextsOfAGroup();
+    void theLedgerKeepsTheGroupsWrittenToLast();
+    void theLedgerAndOurKeysOutliveALeaveTheChatAndAnErase();
+    void aGroupKeepsItsNewestKeysAfterARestart();
+    void aFillLeavesWhatTheLedgerHasAndEndsWithTheKey();
+    void ourTextsWithTheseWordsComeNewestFirst();
 
 private:
     /** The one file of the chat, as a later start reads it. */
@@ -912,6 +919,219 @@ void TestHistory::theTextsOfAnAuthorThatHaveWordsComeNewestFirst()
     QCOMPARE(newest[0].text, QStringLiteral("/me waves"));
     QVERIFY(history->textsOf(family, maryam, 0).isEmpty());
     QVERIFY(history->textsOf(family, ToxPk(QByteArray(ToxPk::size, 'y')), 10).isEmpty());
+}
+
+namespace {
+const QByteArray oldKey(ToxPk::size, 'o');
+const QByteArray newKey(ToxPk::size, 'n');
+
+/** The chat id of the n-th group: 32 bytes no other n gives. */
+QByteArray groupNumbered(int n)
+{
+    QByteArray chatId(GroupId::size, 'q');
+    chatId[0] = static_cast<char>(n & 0xFF);
+    chatId[1] = static_cast<char>((n >> 8) & 0xFF);
+    return chatId;
+}
+
+/** Our text with that id in the group, sent under oldKey. */
+Air::OwnSentText sentText(const QByteArray& chatId, quint32 id, const QByteArray& words = "Salam")
+{
+    return Air::ownSentText(chatId, id, oldKey, words, 1795867200 + id);
+}
+
+bool inLedger(History& history, const QByteArray& chatId, quint32 id)
+{
+    Air::OwnSentText found;
+    return history.ownSentText(chatId, id, &found);
+}
+} // namespace
+
+/**
+ * @brief KHANDAQ (inbox #74): an entry of the ledger is found by its group and its id, one row;
+ * a text sent again with an id of one before takes its place.
+ */
+void TestHistory::theLedgerFindsWhatWeSentByItsGroupAndId()
+{
+    const QByteArray chatId = family.getByteArray();
+    const Air::OwnSentText entry = sentText(chatId, 0x0A0B0C0D, "Salam");
+    history->addOwnSentText(entry);
+    // Nothing that is not an entry.
+    history->addOwnSentText(Air::OwnSentText());
+
+    Air::OwnSentText found;
+    QVERIFY(history->ownSentText(chatId, 0x0A0B0C0D, &found));
+    QCOMPARE(found, entry);
+    QVERIFY(!history->ownSentText(chatId, 0x0A0B0C0E, &found));
+    QVERIFY(!history->ownSentText(groupNumbered(1), 0x0A0B0C0D, &found));
+    QVERIFY(!history->ownSentText(chatId, 0, &found));
+
+    const Air::OwnSentText again = sentText(chatId, 0x0A0B0C0D, "Other words");
+    history->addOwnSentText(again);
+    QVERIFY(history->ownSentText(chatId, 0x0A0B0C0D, &found));
+    QCOMPARE(found, again);
+
+    restart();
+    QVERIFY(history->ownSentText(chatId, 0x0A0B0C0D, &found));
+    QCOMPARE(found, again);
+}
+
+/** @brief KHANDAQ (inbox #74, spec D2): the newest Air::ownSentTextsPerGroup of a group stay. */
+void TestHistory::theLedgerKeepsTheNewestTextsOfAGroup()
+{
+    const QByteArray chatId = family.getByteArray();
+    QVector<Air::OwnSentText> entries;
+    for (quint32 id = 1; id <= static_cast<quint32>(Air::ownSentTextsPerGroup); ++id) {
+        entries.append(sentText(chatId, id));
+    }
+    history->fillOwnSentTexts(chatId, entries, ToxPk(oldKey));
+    const QByteArray other = groupNumbered(1);
+    history->addOwnSentText(sentText(other, 1));
+    QVERIFY(inLedger(*history, chatId, 1));
+    QVERIFY(inLedger(*history, chatId, Air::ownSentTextsPerGroup));
+
+    // One more: the oldest goes, and only it; another group keeps its own.
+    history->addOwnSentText(sentText(chatId, 50000));
+    QVERIFY(!inLedger(*history, chatId, 1));
+    QVERIFY(inLedger(*history, chatId, 2));
+    QVERIFY(inLedger(*history, chatId, Air::ownSentTextsPerGroup));
+    QVERIFY(inLedger(*history, chatId, 50000));
+    QVERIFY(inLedger(*history, other, 1));
+    history->addOwnSentText(sentText(chatId, 50001));
+    QVERIFY(!inLedger(*history, chatId, 2));
+    QVERIFY(inLedger(*history, chatId, 3));
+}
+
+/**
+ * @brief KHANDAQ (inbox #74, spec D2): at most Air::ownSentGroupsLimit groups have entries; a new
+ * one past them drops the group written to least recently, with all its entries.
+ */
+void TestHistory::theLedgerKeepsTheGroupsWrittenToLast()
+{
+    for (int n = 0; n < Air::ownSentGroupsLimit; ++n) {
+        history->addOwnSentText(sentText(groupNumbered(n), 1));
+    }
+    history->addOwnSentText(sentText(groupNumbered(0), 2));
+    QVERIFY(inLedger(*history, groupNumbered(1), 1));
+
+    // The first group was written to again: the second is the one written to least recently.
+    history->addOwnSentText(sentText(groupNumbered(Air::ownSentGroupsLimit), 1));
+    QVERIFY(inLedger(*history, groupNumbered(Air::ownSentGroupsLimit), 1));
+    QVERIFY(!inLedger(*history, groupNumbered(1), 1));
+    QVERIFY(inLedger(*history, groupNumbered(0), 1));
+    QVERIFY(inLedger(*history, groupNumbered(0), 2));
+    QVERIFY(inLedger(*history, groupNumbered(2), 1));
+
+    restart();
+    history->addOwnSentText(sentText(groupNumbered(Air::ownSentGroupsLimit + 1), 1));
+    QVERIFY(!inLedger(*history, groupNumbered(2), 1));
+    QVERIFY(inLedger(*history, groupNumbered(3), 1));
+    QVERIFY(inLedger(*history, groupNumbered(Air::ownSentGroupsLimit + 1), 1));
+}
+
+/**
+ * @brief KHANDAQ (inbox #74, spec D3): the ledger and our keys go with the profile only: a leave,
+ * which takes the history of the group, a deletion of the chat and an erase of the history leave
+ * them, after a restart too.
+ */
+void TestHistory::theLedgerAndOurKeysOutliveALeaveTheChatAndAnErase()
+{
+    const QByteArray chatId = family.getByteArray();
+    history->addNewMessage(family, QStringLiteral("Salam"), self, QDateTime::currentDateTime(),
+                           true, ExtensionSet(), QStringLiteral("Me"));
+    history->addOwnSentText(sentText(chatId, 7));
+    history->noteOwnGroupKey(chatId, ToxPk(oldKey));
+    history->noteOwnGroupKey(chatId, ToxPk(newKey));
+
+    history->removeChatHistory(family);
+    QVERIFY(!history->historyExists(family));
+    QVERIFY(inLedger(*history, chatId, 7));
+    QCOMPARE(history->ownGroupKeys().value(chatId), (QVector<QByteArray>{oldKey, newKey}));
+
+    history->eraseHistory();
+    QVERIFY(inLedger(*history, chatId, 7));
+    QCOMPARE(history->ownGroupKeys().value(chatId), (QVector<QByteArray>{oldKey, newKey}));
+
+    restart();
+    QVERIFY(inLedger(*history, chatId, 7));
+    QCOMPARE(history->ownGroupKeys().value(chatId), (QVector<QByteArray>{oldKey, newKey}));
+}
+
+/** @brief KHANDAQ (inbox #74, spec D1): the newest Air::ownGroupKeysLimit keys of a group stay. */
+void TestHistory::aGroupKeepsItsNewestKeysAfterARestart()
+{
+    const QByteArray chatId = family.getByteArray();
+    const QByteArray other = groupNumbered(1);
+    QVector<QByteArray> keys;
+    for (int n = 0; n < Air::ownGroupKeysLimit + 3; ++n) {
+        QByteArray key(ToxPk::size, 'k');
+        key[0] = static_cast<char>(n);
+        keys.append(key);
+        history->noteOwnGroupKey(chatId, ToxPk(key));
+    }
+    // Once each; nothing that is not a chat id and a key.
+    history->noteOwnGroupKey(chatId, ToxPk(keys.last()));
+    history->noteOwnGroupKey(other, ToxPk(oldKey));
+    history->noteOwnGroupKey(QByteArray(3, 'x'), ToxPk(oldKey));
+    history->noteOwnGroupKey(chatId, ToxPk());
+
+    restart();
+    const QHash<QByteArray, QVector<QByteArray>> kept = history->ownGroupKeys();
+    QCOMPARE(kept.size(), 2);
+    QCOMPARE(kept.value(chatId), keys.mid(3));
+    QCOMPARE(kept.value(other), QVector<QByteArray>{oldKey});
+}
+
+/**
+ * @brief KHANDAQ (inbox #74): the ledger filled from the history keeps an entry it has already,
+ * and keeps the key of ours last; a fill of nothing keeps the key all the same.
+ */
+void TestHistory::aFillLeavesWhatTheLedgerHasAndEndsWithTheKey()
+{
+    const QByteArray chatId = family.getByteArray();
+    const Air::OwnSentText live = sentText(chatId, 1, "Live");
+    history->addOwnSentText(live);
+    history->fillOwnSentTexts(chatId,
+                              {sentText(chatId, 1, "From the history"), sentText(chatId, 2),
+                               sentText(groupNumbered(1), 3), Air::OwnSentText()},
+                              ToxPk(newKey));
+    Air::OwnSentText found;
+    QVERIFY(history->ownSentText(chatId, 1, &found));
+    QCOMPARE(found, live);
+    QVERIFY(inLedger(*history, chatId, 2));
+    // Another group's entry is not this group's to fill.
+    QVERIFY(!inLedger(*history, groupNumbered(1), 3));
+    QCOMPARE(history->ownGroupKeys().value(chatId), QVector<QByteArray>{newKey});
+
+    history->fillOwnSentTexts(groupNumbered(2), {}, ToxPk(oldKey));
+    QCOMPARE(history->ownGroupKeys().value(groupNumbered(2)), QVector<QByteArray>{oldKey});
+}
+
+/**
+ * @brief KHANDAQ (inbox #74): when our texts with these words were written, the newest first:
+ * not another author's, another chat's, or other words.
+ */
+void TestHistory::ourTextsWithTheseWordsComeNewestFirst()
+{
+    const QDateTime start = QDateTime::fromMSecsSinceEpoch(1795867200000);
+    const QString words = QStringLiteral("Salam");
+    history->addNewMessage(family, words, self, start, true, ExtensionSet(), QStringLiteral("Me"));
+    history->addNewMessage(family, words, maryam, start.addSecs(1), true, ExtensionSet(),
+                           QStringLiteral("Maryam"));
+    history->addNewMessage(family, QStringLiteral("Salam!"), self, start.addSecs(2), true,
+                           ExtensionSet(), QStringLiteral("Me"));
+    const GroupId elsewhere{QByteArray(GroupId::size, 'h')};
+    history->addNewMessage(elsewhere, words, self, start.addSecs(3), true, ExtensionSet(),
+                           QStringLiteral("Me"));
+    history->addNewMessage(family, words, self, start.addSecs(4), true, ExtensionSet(),
+                           QStringLiteral("Me"));
+
+    QCOMPARE(history->groupTextTimes(family, self, words, 10),
+             (QVector<QDateTime>{start.addSecs(4), start}));
+    QCOMPARE(history->groupTextTimes(family, self, words, 1), QVector<QDateTime>{start.addSecs(4)});
+    QVERIFY(history->groupTextTimes(family, self, words, 0).isEmpty());
+    QVERIFY(history->groupTextTimes(family, self, QString(), 10).isEmpty());
+    QVERIFY(history->groupTextTimes(family, self, QStringLiteral("Other"), 10).isEmpty());
 }
 
 int main(int argc, char* argv[])

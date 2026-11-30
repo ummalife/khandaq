@@ -22,6 +22,8 @@
 #include "src/model/group.h"
 #include "src/model/groupmessagedispatcher.h"
 #include "src/model/message.h"
+#include "src/model/air/airmodel.h"
+#include "src/model/air/airownsent.h"
 #include "src/persistence/settings.h"
 #include "src/persistence/igroupsettings.h"
 #include "src/friendlist.h"
@@ -185,6 +187,9 @@ private slots:
     void aCaptionWaitsNoLongerThanTheLongestTime();
     void aCaptionTheGroupDoesNotTakeWaitsInTurn();
     void aHeldCaptionFailsWhenTheGroupIsLeft();
+    void eachPartThatGoesIsKeptForTheLedgerAsItWent();
+    void aTextThatWaitsIsKeptForTheLedgerOnceItGoes();
+    void aTextRelayedUnderAKeyWeHadIsToldForTheLedgerToTell();
 
     void onMessageSent(DispatchedMessageId id, Message message)
     {
@@ -970,6 +975,161 @@ void TestGroupMessageDispatcher::aHeldCaptionFailsWhenTheGroupIsLeft()
     QCOMPARE(groupMessageDispatcher->heldCaptions(), size_t{0});
     groupMessageDispatcher->fileOffered(QByteArrayLiteral("file-1"));
     QVERIFY(messageSender->sentTexts.empty());
+}
+
+/**
+ * KHANDAQ (inbox #74, spec D2): each text toxcore takes is told for the ledger of what we sent
+ * (textWent), each part of a long one on its own: the chat id of the group, the id toxcore gave
+ * it, the key the group knows us by and the SHA-256 of the bytes as they went, the head of a reply
+ * and the mentions in them; when, in seconds. Not without that key or a chat id.
+ */
+void TestGroupMessageDispatcher::eachPartThatGoesIsKeptForTheLedgerAsItWent()
+{
+    const GroupId chatId{QByteArray(GroupId::size, 'g')};
+    Group family(1, chatId, QStringLiteral("Family"), false, QStringLiteral("me"), *groupQuery,
+                 *coreIdHandler, *friendList);
+    MessageProcessor::SharedParams groupParams(Core::getMaxGroupMessageSize(), 10 * 1024 * 1024);
+    MessageProcessor groupProcessor(groupParams);
+    GroupMessageDispatcher dispatcher(family, groupProcessor, *coreIdHandler, *messageSender,
+                                      *groupSettings, testGraceMs);
+    messageSender->groupSelf = ToxPk(QByteArray(ToxPk::size, 's'));
+    std::vector<Air::OwnSentText> went;
+    connect(&dispatcher, &GroupMessageDispatcher::textWent, this,
+            [&went](const Air::OwnSentText& entry) { went.push_back(entry); });
+
+    Air::ReplyMeta meta;
+    meta.localId = 42;
+    meta.authorKey = QString(64, QLatin1Char('A'));
+    meta.timeMs = 1795867200000;
+    meta.authorName = QStringLiteral("Amina");
+    meta.words = QStringLiteral("See you at five");
+    const QString head = Air::replyHead(meta);
+    QString text = head + QStringLiteral("@Maryam ");
+    for (int i = 0; i < 300; ++i) {
+        text += QStringLiteral("Word %1 \u0441\u043B\u043E\u0432\u043E \U0001F600\n").arg(i);
+    }
+    const qint64 start = QDateTime::currentSecsSinceEpoch();
+    const uint32_t firstId = messageSender->nextWireId;
+    dispatcher.sendMessage(false, text);
+    // A copy: the texts sent below come after them.
+    const std::vector<QString> parts = messageSender->sentTexts;
+    QVERIFY(parts.size() > 1);
+    QVERIFY(parts[0].startsWith(head));
+    QCOMPARE(went.size(), parts.size());
+    for (size_t i = 0; i < parts.size(); ++i) {
+        const Air::OwnSentText& entry = went[i];
+        QCOMPARE(entry.chatId, chatId.getByteArray());
+        QCOMPARE(entry.messageId, static_cast<quint32>(firstId + i));
+        QCOMPARE(entry.author, messageSender->groupSelf.getByteArray());
+        QCOMPARE(entry.sha256, Air::ownSentHash(parts[i].toUtf8()));
+        QVERIFY(entry.sentSecs >= start);
+        QVERIFY(entry.sentSecs <= QDateTime::currentSecsSinceEpoch());
+    }
+    // The words alone are not what went.
+    QVERIFY(went[0].sha256 != Air::ownSentHash(parts[0].mid(head.size()).toUtf8()));
+
+    // An action goes as its words (Core::sendGroupAction).
+    dispatcher.sendMessage(true, QStringLiteral("waves"));
+    QCOMPARE(went.size(), parts.size() + 1);
+    QCOMPARE(went.back().sha256, Air::ownSentHash(QByteArrayLiteral("waves")));
+
+    // Nothing without the key the group knows us by, or without a chat id.
+    messageSender->groupSelf = ToxPk();
+    dispatcher.sendMessage(false, QStringLiteral("No key yet"));
+    messageSender->groupSelf = ToxPk(QByteArray(ToxPk::size, 's'));
+    connect(groupMessageDispatcher.get(), &GroupMessageDispatcher::textWent, this,
+            [&went](const Air::OwnSentText& entry) { went.push_back(entry); });
+    groupMessageDispatcher->sendMessage(false, QStringLiteral("No chat id"));
+    QCOMPARE(went.size(), parts.size() + 1);
+}
+
+/**
+ * KHANDAQ (inbox #74, spec D2): a text that waits is told for the ledger when it goes, with the id
+ * toxcore gave it then; one that never goes, never.
+ */
+void TestGroupMessageDispatcher::aTextThatWaitsIsKeptForTheLedgerOnceItGoes()
+{
+    const GroupId chatId{QByteArray(GroupId::size, 'g')};
+    Group family(1, chatId, QStringLiteral("Family"), false, QStringLiteral("me"), *groupQuery,
+                 *coreIdHandler, *friendList);
+    GroupMessageDispatcher dispatcher(family, *messageProcessor, *coreIdHandler, *messageSender,
+                                      *groupSettings, testGraceMs);
+    messageSender->groupSelf = ToxPk(QByteArray(ToxPk::size, 's'));
+    std::vector<Air::OwnSentText> went;
+    connect(&dispatcher, &GroupMessageDispatcher::textWent, this,
+            [&went](const Air::OwnSentText& entry) { went.push_back(entry); });
+
+    messageSender->ready = false;
+    dispatcher.sendMessage(false, QStringLiteral("Waits"));
+    QVERIFY(went.empty());
+    messageSender->refused = QStringList{QStringLiteral("Refused")};
+    dispatcher.sendMessage(false, QStringLiteral("Refused"));
+    QVERIFY(went.empty());
+
+    const uint32_t id = messageSender->nextWireId;
+    messageSender->ready = true;
+    family.regeneratePeerList();
+    QTRY_COMPARE_WITH_TIMEOUT(went.size(), size_t{1}, waitMs);
+    QCOMPARE(went[0].messageId, id);
+    QCOMPARE(went[0].sha256, Air::ownSentHash(QByteArrayLiteral("Waits")));
+    QCOMPARE(messageSender->sentTexts, texts({"Waits"}));
+}
+
+/**
+ * KHANDAQ (inbox #74): a text relayed under a key we had in the group is told as ownTextSynced
+ * with the words it came with, the id and the time it names, for the ledger to tell whether it is
+ * ours (ChatHistory). Never as a member's text, never alerting, and no receipt goes: nobody holds
+ * that key any more. The hidden members do not count: the key is one of ours. One with no author,
+ * id, time or words is nothing.
+ */
+void TestGroupMessageDispatcher::aTextRelayedUnderAKeyWeHadIsToldForTheLedgerToTell()
+{
+    struct Told
+    {
+        ToxPk author;
+        Message message;
+        QByteArray words;
+        uint32_t id;
+    };
+    std::vector<Told> ours;
+    connect(groupMessageDispatcher.get(), &GroupMessageDispatcher::ownTextSynced, this,
+            [&ours](const ToxPk& author, const Message& message, const QByteArray& words,
+                    uint32_t messageId) { ours.push_back({author, message, words, messageId}); });
+    size_t synced = 0;
+    connect(groupMessageDispatcher.get(), &GroupMessageDispatcher::messageSynced, this,
+            [&synced](const ToxPk&, const Message&) { ++synced; });
+    const ToxPk oldKey(QByteArray(ToxPk::size, 'o'));
+    const QDateTime written = QDateTime::fromMSecsSinceEpoch(1795867200123);
+    const QByteArray words = QByteArrayLiteral("Salam");
+
+    groupMessageDispatcher->onSyncedOwnTextReceived(oldKey, QStringLiteral("Salam"), words,
+                                                    0xDEADBEEF, written);
+    QCOMPARE(ours.size(), size_t{1});
+    QCOMPARE(ours[0].author, oldKey);
+    QCOMPARE(ours[0].message.content, QStringLiteral("Salam"));
+    QVERIFY(!ours[0].message.isAction);
+    QCOMPARE(ours[0].message.timestamp, written);
+    QCOMPARE(ours[0].message.wireId, QByteArray::fromHex("deadbeef"));
+    QCOMPARE(ours[0].words, words);
+    QCOMPARE(ours[0].id, uint32_t{0xDEADBEEF});
+
+    groupSettings->setBlackList({oldKey.toString()});
+    groupMessageDispatcher->onSyncedOwnTextReceived(oldKey, QStringLiteral("Salam"), words, 7,
+                                                    written);
+    QCOMPARE(ours.size(), size_t{2});
+
+    groupMessageDispatcher->onSyncedOwnTextReceived(ToxPk(), QStringLiteral("Salam"), words, 8,
+                                                    written);
+    groupMessageDispatcher->onSyncedOwnTextReceived(oldKey, QStringLiteral("Salam"), words, 0,
+                                                    written);
+    groupMessageDispatcher->onSyncedOwnTextReceived(oldKey, QStringLiteral("Salam"), words, 9,
+                                                    QDateTime());
+    groupMessageDispatcher->onSyncedOwnTextReceived(oldKey, QStringLiteral("Salam"), QByteArray(),
+                                                    10, written);
+    QCOMPARE(ours.size(), size_t{2});
+    QCOMPARE(synced, size_t{0});
+    QVERIFY(receivedMessages.empty());
+    QVERIFY(messageSender->receipts.empty());
 }
 
 // Cannot be guiless due to a settings instance in GroupMessageDispatcher

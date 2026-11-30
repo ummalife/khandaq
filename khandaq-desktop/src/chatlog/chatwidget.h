@@ -107,6 +107,12 @@ public:
      * carry either, and the name over them opens no menu.
      */
     void setGroupSelfKey(const ToxPk& key);
+    /**
+     * KHANDAQ (inbox #74): the keys we had in the group before the one it knows us by now
+     * (Core::getGroupPreviousSelfKeys): ours, never a member, so the name over an entry that
+     * carries one opens no menu either.
+     */
+    void setGroupPreviousKeys(const QVector<ToxPk>& keys);
     const uint repNameAfter = 5 * 60;
 
     void setColorizedNames(bool enable) { colorizeNames = enable; };
@@ -515,6 +521,8 @@ private:
     bool groupChat = false;
     bool notesChat = false;
     ToxPk groupSelfKey;
+    /** KHANDAQ (inbox #74): setGroupPreviousKeys. */
+    QVector<ToxPk> groupPreviousKeys;
     /** The end of the log as the transcript heard of it: an entry told of past it is new. */
     ChatLogIdx seenEnd{0};
     /**

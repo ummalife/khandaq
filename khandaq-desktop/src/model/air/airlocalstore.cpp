@@ -1258,12 +1258,21 @@ QString LocalStore::knownMemberName(const QString& groupKey, const QString& memb
 bool LocalStore::rememberMembers(const QString& groupKey, const QVector<KnownMember>& listed,
                                  const QString& selfKey, qint64 nowMs)
 {
+    return rememberMembers(groupKey, listed, QStringList{selfKey}, nowMs);
+}
+
+bool LocalStore::rememberMembers(const QString& groupKey, const QVector<KnownMember>& listed,
+                                 const QStringList& ownKeys, qint64 nowMs)
+{
     const QString group = hashedKey(groupKey);
-    const QString self = normalizedKey(selfKey);
+    QSet<QString> own;
+    for (const QString& ownKey : ownKeys) {
+        own.insert(normalizedKey(ownKey));
+    }
     const QVector<KnownMember> before = knownGroups.value(group);
     QVector<KnownMember> kept;
     for (const KnownMember& member : before) {
-        if (member.key != self) {
+        if (!own.contains(member.key)) {
             kept.append(member);
         }
     }
@@ -1279,7 +1288,7 @@ bool LocalStore::rememberMembers(const QString& groupKey, const QVector<KnownMem
     QVector<int> rank(kept.size(), unlisted);
     for (const KnownMember& one : listed) {
         const QString key = normalizedKey(one.key);
-        if (!isPublicKey(key) || key == self) {
+        if (!isPublicKey(key) || own.contains(key)) {
             continue;
         }
         const auto found = at.constFind(key);

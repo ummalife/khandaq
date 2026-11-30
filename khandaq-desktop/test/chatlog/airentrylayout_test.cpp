@@ -256,6 +256,7 @@ private slots:
     void theListNamesWhoWroteLastInAGroupAndAPhotoByItsKind();
     void anEntryWhoseAuthorNothingProvedNamesNobody();
     void anEntryShownTakesTheNameItsAuthorHasNow();
+    void theNameOfAKeyWeHadInTheGroupOpensNoMenu();
     void ourTextInAGroupHasOneCheckOnceItWentAndTwoOnceConfirmed();
     void aVideoShowsItsFirstPictureWithAPlayMark();
     void aLongTextShowsItsStartAndReadMoreTheRest();
@@ -1217,6 +1218,76 @@ void TestAirEntryLayout::anEntryShownTakesTheNameItsAuthorHasNow()
  * the phones; our private message to a member has one check, whoever confirms what. The row of the
  * group in the list says the same (AirSource::ownTextDelivery).
  */
+/**
+ * @brief KHANDAQ (inbox #74, spec B4): an entry kept under a key we had in the group before (an
+ * older build showed our old texts relayed back so) is no member's: the name over it opens no menu
+ * once the transcript knows the key for ours (ChatWidget::setGroupPreviousKeys). A member's still
+ * does.
+ */
+void TestAirEntryLayout::theNameOfAKeyWeHadInTheGroupOpensNoMenu()
+{
+    MockSettings coreSettings;
+    MockBootstrapListGenerator noNodes;
+    const ToxCorePtr core = Core::makeToxCore({}, coreSettings, noNodes);
+    if (!core) {
+        QSKIP("No core for the transcript");
+    }
+    const ToxPk oldKey(QByteArray(ToxPk::size, '\x44'));
+    const ToxPk dana(QByteArray(ToxPk::size, '\x55'));
+    FriendList friends;
+    GroupList groups;
+    SessionChatLog log(*core, friends, groups);
+    const QDateTime noon(QDate(2026, 11, 28), QTime(12, 0));
+    Message test;
+    test.content = QStringLiteral("Test");
+    test.isAction = false;
+    test.timestamp = noon;
+    log.onRelayedMessageReceived(oldKey, QStringLiteral("H"), test, false);
+    Message hers;
+    hers.content = QStringLiteral("Salam");
+    hers.isAction = false;
+    hers.timestamp = noon.addSecs(600);
+    log.onRelayedMessageReceived(dana, QStringLiteral("Dana"), hers, false);
+
+    ChatWidget transcript(log, *core, *documents, *smileys, *settings, style, messages, nullptr,
+                          ChatWidget::Kind::Group);
+    transcript.resize(560, 600);
+    transcript.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&transcript));
+    QGraphicsScene* const stage = transcript.QGraphicsView::scene();
+    const auto labelWith = [stage](const QString& text) -> QPointer<AirLabel> {
+        for (QGraphicsItem* const item : stage->items()) {
+            if (item->type() != ChatLineContent::ChatLineContentType || !item->isVisible()) {
+                continue;
+            }
+            auto* const label = qobject_cast<AirLabel*>(static_cast<ChatLineContent*>(item));
+            if (label && label->getText() == text) {
+                return label;
+            }
+        }
+        return nullptr;
+    };
+    QTRY_VERIFY_WITH_TIMEOUT(!labelWith(QStringLiteral("H")).isNull(), 5000);
+    QTRY_VERIFY_WITH_TIMEOUT(!labelWith(QStringLiteral("Dana")).isNull(), 5000);
+    // Read once each time, and checked: see anEntryWhoseAuthorNothingProvedNamesNobody.
+    AirLabel* ours = labelWith(QStringLiteral("H")).data();
+    AirLabel* member = labelWith(QStringLiteral("Dana")).data();
+    if (ours == nullptr || member == nullptr) {
+        QFAIL("The entries show no author");
+    }
+    QVERIFY(ours->opensMenu());
+    QVERIFY(member->opensMenu());
+
+    transcript.setGroupPreviousKeys({oldKey});
+    ours = labelWith(QStringLiteral("H")).data();
+    member = labelWith(QStringLiteral("Dana")).data();
+    if (ours == nullptr || member == nullptr) {
+        QFAIL("The keys we had replaced the labels of the authors");
+    }
+    QVERIFY(!ours->opensMenu());
+    QVERIFY(member->opensMenu());
+}
+
 void TestAirEntryLayout::ourTextInAGroupHasOneCheckOnceItWentAndTwoOnceConfirmed()
 {
     MockSettings coreSettings;

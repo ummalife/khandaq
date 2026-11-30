@@ -22,6 +22,7 @@
 #include "src/model/air/airconversation.h"
 
 #include <QString>
+#include <QStringList>
 #include <QVector>
 
 /**
@@ -116,6 +117,13 @@ struct KnownMember
  */
 QVector<GroupMember> withKnownMembers(QVector<GroupMember> listed,
                                       const QVector<KnownMember>& known, const QString& selfKey);
+/**
+ * KHANDAQ (inbox #74): the same with every key of ours in the group, the one it knows us by now
+ * and those we had in it before (Core::getGroupPreviousSelfKeys): none of them is a member.
+ */
+QVector<GroupMember> withKnownMembers(QVector<GroupMember> listed,
+                                      const QVector<KnownMember>& known,
+                                      const QStringList& ownKeys);
 
 /** From this many members on, the dossier offers a search by name. */
 constexpr int groupSearchFrom = 20;

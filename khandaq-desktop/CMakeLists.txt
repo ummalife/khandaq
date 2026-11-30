@@ -355,6 +355,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airmodel.h
   src/model/air/airnetwork.cpp
   src/model/air/airnetwork.h
+  src/model/air/airownsent.cpp
+  src/model/air/airownsent.h
   src/model/air/airpreferences.cpp
   src/model/air/airpreferences.h
   src/model/air/airreplytarget.cpp
@@ -417,6 +419,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/notes.h
   src/model/notificationgenerator.cpp
   src/model/notificationgenerator.h
+  src/model/owngroupledger.cpp
+  src/model/owngroupledger.h
   src/model/profile/iprofileinfo.cpp
   src/model/profile/iprofileinfo.h
   src/model/profile/profileinfo.cpp

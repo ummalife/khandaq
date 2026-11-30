@@ -142,6 +142,8 @@ private slots:
     void test12to13();
     void test13to14();
     void test14to15();
+    void test15to16();
+    void aDatabaseOfSchema15IsUpgradedTo16();
     // test suite
 
 private:
@@ -167,7 +169,12 @@ void TestDbSchema::testCreation()
     QVector<RawDatabase::Query> queries;
     auto db = std::shared_ptr<RawDatabase>{new RawDatabase{testDatabaseFile->fileName(), {}, {}}};
     QVERIFY(DbUpgrader::createCurrentSchema(*db));
-    DbUtility::verifyDb(db, DbUtility::schema15);
+    DbUtility::verifyDb(db, DbUtility::schema16);
+    size_t entries = 0;
+    QVERIFY(db->execNow(
+        RawDatabase::Query("SELECT COUNT(*) FROM sqlite_master WHERE sql IS NOT NULL;",
+                           [&](const QVector<QVariant>& row) { entries = row[0].toULongLong(); })));
+    QCOMPARE(entries, DbUtility::schema16.size());
 }
 
 void TestDbSchema::testIsNewDb()
@@ -655,6 +662,118 @@ void TestDbSchema::test14to15()
     const auto readVersion = [&](const QVector<QVariant>& row) { version = row[0].toInt(); };
     QVERIFY(db->execNow(RawDatabase::Query("PRAGMA user_version;", readVersion)));
     QCOMPARE(version, 15);
+}
+
+namespace {
+/** A database of schema 15 as 0.2.91 leaves it: a chat, a text in it and a saved message. */
+void fillSchema15(RawDatabase& db)
+{
+    QVector<RawDatabase::Query> setup;
+    setup +=
+        RawDatabase::Query("INSERT INTO chats (id, uuid) VALUES (1, ?);", {QByteArray(32, 'c')});
+    setup += RawDatabase::Query("INSERT INTO authors (id, public_key) VALUES (1, ?);",
+                                {QByteArray(32, 'a')});
+    setup += RawDatabase::Query("INSERT INTO aliases (id, owner, display_name) VALUES (1, 1, ?);",
+                                {QByteArray("Amina")});
+    setup += RawDatabase::Query(
+        "INSERT INTO history (id, message_type, timestamp, chat_id) VALUES (1, 'T', 1000, 1);");
+    setup += RawDatabase::Query("INSERT INTO text_messages (id, message_type, sender_alias, "
+                                "message) VALUES (1, 'T', 1, ?);",
+                                {QByteArray("from 0.2.91")});
+    setup += RawDatabase::Query("INSERT INTO notes (id, timestamp, message) VALUES (1, 1000, ?);",
+                                {QByteArray("Buy dates")});
+    QVERIFY(db.execNow(setup));
+}
+
+/** What a database of schema 15 held, still there after the upgrade; nothing in the new tables. */
+void verifyKeptFrom15(RawDatabase& db)
+{
+    QByteArray text;
+    QVERIFY(db.execNow(
+        RawDatabase::Query("SELECT message FROM text_messages WHERE id = 1;",
+                           [&](const QVector<QVariant>& row) { text = row[0].toByteArray(); })));
+    QCOMPARE(text, QByteArray("from 0.2.91"));
+    QByteArray note;
+    QVERIFY(db.execNow(
+        RawDatabase::Query("SELECT message FROM notes WHERE id = 1;",
+                           [&](const QVector<QVariant>& row) { note = row[0].toByteArray(); })));
+    QCOMPARE(note, QByteArray("Buy dates"));
+    for (const QString& table : {QStringLiteral("own_group_keys"), QStringLiteral("own_sent_texts"),
+                                 QStringLiteral("own_sent_groups")}) {
+        int rows = -1;
+        QVERIFY(db.execNow(
+            RawDatabase::Query(QStringLiteral("SELECT COUNT(*) FROM %1;").arg(table),
+                               [&](const QVector<QVariant>& row) { rows = row[0].toInt(); })));
+        QCOMPARE(rows, 0);
+    }
+}
+
+int userVersion(RawDatabase& db)
+{
+    int version = 0;
+    const auto readVersion = [&](const QVector<QVariant>& row) { version = row[0].toInt(); };
+    if (!db.execNow(RawDatabase::Query("PRAGMA user_version;", readVersion))) {
+        return -1;
+    }
+    return version;
+}
+} // namespace
+
+/**
+ * @brief KHANDAQ (inbox #74): a database of schema 15 gets the tables of our keys in the groups
+ * and of the ledger of the texts we sent, empty; what it holds stays as it was. A text of a group
+ * is in the ledger once, by its group and its id.
+ */
+void TestDbSchema::test15to16()
+{
+    auto db = std::shared_ptr<RawDatabase>{new RawDatabase{testDatabaseFile->fileName(), {}, {}}};
+    createSchemaAtVersion(db, DbUtility::schema15);
+    fillSchema15(*db);
+
+    QVERIFY(DbUpgrader::dbSchema15to16(*db));
+    verifyDb(db, DbUtility::schema16);
+    size_t entries = 0;
+    QVERIFY(db->execNow(
+        RawDatabase::Query("SELECT COUNT(*) FROM sqlite_master WHERE sql IS NOT NULL;",
+                           [&](const QVector<QVariant>& row) { entries = row[0].toULongLong(); })));
+    QCOMPARE(entries, DbUtility::schema16.size());
+    verifyKeptFrom15(*db);
+
+    const QByteArray chat(32, 'c');
+    const auto entry = RawDatabase::Query(
+        "INSERT OR IGNORE INTO own_sent_texts (chat_id, message_id, author, sha256, sent_at) "
+        "VALUES (?, 168496141, ?, ?, 1795867200);",
+        {chat, QByteArray(32, 'o'), QByteArray(32, 'h')});
+    QVERIFY(db->execNow(entry));
+    QVERIFY(db->execNow(entry));
+    int rows = -1;
+    QVERIFY(db->execNow(RawDatabase::Query(
+        "SELECT COUNT(*) FROM own_sent_texts WHERE chat_id = ? AND message_id = 168496141;", {chat},
+        [&](const QVector<QVariant>& row) { rows = row[0].toInt(); })));
+    QCOMPARE(rows, 1);
+    QCOMPARE(userVersion(*db), 16);
+}
+
+/**
+ * @brief KHANDAQ (inbox #74): the database of 0.2.91 (schema 15) opened by this build goes through
+ * the upgrade as History opens it, and lands at schema 16 with what it held.
+ */
+void TestDbSchema::aDatabaseOfSchema15IsUpgradedTo16()
+{
+    auto db = std::shared_ptr<RawDatabase>{new RawDatabase{testDatabaseFile->fileName(), {}, {}}};
+    createSchemaAtVersion(db, DbUtility::schema15);
+    fillSchema15(*db);
+    QVERIFY(db->execNow(RawDatabase::Query(QStringLiteral("PRAGMA user_version = 15;"))));
+
+    MockMessageBoxManager messageBoxManager;
+    QVERIFY(DbUpgrader::dbSchemaUpgrade(db, messageBoxManager));
+    QCOMPARE(messageBoxManager.getErrorsShown(), 0);
+    verifyDb(db, DbUtility::schema16);
+    verifyKeptFrom15(*db);
+    QCOMPARE(userVersion(*db), 16);
+    // Opened again, nothing more to do.
+    QVERIFY(DbUpgrader::dbSchemaUpgrade(db, messageBoxManager));
+    QCOMPARE(userVersion(*db), 16);
 }
 
 QTEST_GUILESS_MAIN(TestDbSchema)

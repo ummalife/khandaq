@@ -34,6 +34,7 @@
 #include "src/core/toxfile.h"
 #include "src/core/toxpk.h"
 #include "src/model/air/airmessagemarks.h"
+#include "src/model/air/airownsent.h"
 #include "src/model/air/airreplytarget.h"
 #include "src/model/brokenmessagereason.h"
 #include "src/model/systemmessage.h"
@@ -458,6 +459,42 @@ public:
      * group knew their author. The others keep the name they were kept with.
      */
     void nameUnnamedEntries(const ChatId& chatId, const ToxPk& author, const QString& name);
+
+    /**
+     * KHANDAQ (inbox #74): a key toxcore gave us in the group of chatId (Core::ownGroupKeyNoted),
+     * kept with the profile (schema 16) through a leave, a deletion of the chat and an erase of
+     * the history: the newest Air::ownGroupKeysLimit of a group. Written off this thread.
+     */
+    void noteOwnGroupKey(const QByteArray& chatId, const ToxPk& key);
+    /** KHANDAQ (inbox #74): the keys noteOwnGroupKey kept, by chat id, the oldest first. */
+    QHash<QByteArray, QVector<QByteArray>> ownGroupKeys();
+    /**
+     * KHANDAQ (inbox #74): an entry of the ledger of the texts we sent (Air::OwnSentText), in place
+     * of the one of the group with its message id, if any. The newest Air::ownSentTextsPerGroup of
+     * a group are kept, in Air::ownSentGroupsLimit groups: past it, the group written to least
+     * recently goes. A few small rows, written off this thread; nothing is rewritten whole.
+     */
+    void addOwnSentText(const Air::OwnSentText& entry);
+    /**
+     * KHANDAQ (inbox #74): the ledger of a group filled once from what the history keeps of our
+     * texts (OwnGroupLedger): the entries, the oldest first, those of an id the ledger has already
+     * left out; then key, as a key of ours in the group, which tells that it was filled. One
+     * transaction, off this thread: a stop midway fills it again at the next start.
+     */
+    void fillOwnSentTexts(const QByteArray& chatId, const QVector<Air::OwnSentText>& entries,
+                          const ToxPk& key);
+    /**
+     * KHANDAQ (inbox #74): the ledger's entry for the text of the group with that message id, one
+     * row found by its index; false when the ledger has none.
+     */
+    bool ownSentText(const QByteArray& chatId, quint32 messageId, Air::OwnSentText* entry);
+    /**
+     * KHANDAQ (inbox #74): when author's texts in the chat with these words were written, the
+     * newest first, at most limit: where a text of ours a member relays is looked for by the id
+     * the group gave it (ChatHistory::onOwnTextSynced). The words as hasGroupText compares them.
+     */
+    QVector<QDateTime> groupTextTimes(const ChatId& chatId, const ToxPk& author,
+                                      const QString& text, int limit);
 
 signals:
     void fileInserted(RowId dbId, QByteArray fileId);

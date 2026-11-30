@@ -52,6 +52,11 @@ private slots:
     void aContactPacketOfNoMemberIsDropped();
     void aContactPacketGoesOnlyToAMemberOnline();
     void aDeliveryReceiptIsToldWithTheKeyOfTheMemberWhoSentIt();
+    void aTextRelayedUnderAKeyWeHadIsNoMembersText();
+    void aTextRelayedUnderAKeyWeHadIsToldWithItsBytesOnce();
+    void aReceiptFromAKeyWeHadCountsForNothing();
+    void eachKeyAGroupGivesUsIsNotedOnce();
+    void aStartTakesTheKeysTheHistoryKept();
 
 private:
     ToxCorePtr makeCore(const QByteArray& savedata = QByteArray());
@@ -121,6 +126,27 @@ void handText(Core& core, int group, const QByteArray& packet, const ToxPk& rela
     core.handleSyncedGroupText(static_cast<uint32_t>(group), relayer,
                                reinterpret_cast<const uint8_t*>(packet.constData()),
                                static_cast<size_t>(packet.size()));
+}
+} // namespace
+
+namespace {
+/**
+ * KHANDAQ (inbox #74): the group left and joined again by its chat id, as a leave and a join
+ * through the dossier do: toxcore lets go of it first (Core::leavePendingGroupsNow), and gives us
+ * a new key in it. The number of the group then.
+ */
+int joinedAgain(Core& core, int group)
+{
+    const QByteArray chatId =
+        core.getGroupPersistentId(static_cast<uint32_t>(group)).getByteArray();
+    int joined = -1;
+    const QMetaObject::Connection connection = QObject::connect(
+        &core, &Core::groupJoined, [&joined](int number, GroupId) { joined = number; });
+    core.removeGroup(group);
+    core.joinGroupByChatId(chatId);
+    core.leavePendingGroupsNow();
+    QObject::disconnect(connection);
+    return joined;
 }
 } // namespace
 
@@ -526,6 +552,238 @@ void TestCoreGroupText::aDeliveryReceiptIsToldWithTheKeyOfTheMemberWhoSentIt()
     handReceipt(*core, group, receipt, core->getSelfPublicKey());
     handReceipt(*core, group + 1, receipt, maryam);
     QCOMPARE(told.size(), size_t{1});
+}
+
+/**
+ * KHANDAQ (inbox #74): after a leave and a join again, NGC knows us by a new key, and the members
+ * relay our old texts under the one we had. Such a text is never told as a member's text (it
+ * showed under a stranger, "not in the group now"), relayed by anyone; nor is one under the key we
+ * have now (B6). A text of another member is told as before (B5).
+ */
+void TestCoreGroupText::aTextRelayedUnderAKeyWeHadIsNoMembersText()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const int founded = core->createGroup(QStringLiteral("Again"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(founded >= 0);
+    const ToxPk oldKey = core->getGroupSelfPublicKey(founded);
+    QVERIFY(!oldKey.isEmpty());
+    const int group = joinedAgain(*core, founded);
+    QVERIFY(group >= 0);
+    const ToxPk newKey = core->getGroupSelfPublicKey(group);
+    QVERIFY(!newKey.isEmpty());
+    QVERIFY(newKey != oldKey);
+    std::vector<std::pair<ToxPk, QString>> members;
+    connect(core.get(), &Core::groupSyncedMessageReceived,
+            [&members](int, const ToxPk& author, const QString& message) {
+                members.emplace_back(author, message);
+            });
+
+    const ToxPk maryam(QByteArray(ToxPk::size, 'm'));
+    const quint32 now = static_cast<quint32>(QDateTime::currentSecsSinceEpoch());
+    handText(*core, group, syncText(oldKey.getByteArray(), now, QStringLiteral("Test")), maryam);
+    handText(*core, group,
+             syncText(oldKey.getByteArray(), now, QStringLiteral("Forged"), '\x01', 0x0A0B0C0E));
+    handText(*core, group,
+             syncText(oldKey.getByteArray(), now, QStringLiteral("By itself"), '\x01', 0x0A0B0C0F),
+             oldKey);
+    handText(*core, group, syncText(newKey.getByteArray(), now, QStringLiteral("Now")), maryam);
+    QVERIFY(members.empty());
+
+    handText(*core, group,
+             syncText(maryam.getByteArray(), now, QStringLiteral("Hers"), '\x01', 0x0A0B0C10),
+             maryam);
+    QCOMPARE(members.size(), size_t{1});
+    QCOMPARE(members[0].first, maryam);
+    QCOMPARE(members[0].second, QStringLiteral("Hers"));
+}
+
+/**
+ * KHANDAQ (inbox #74): such a text is told as one under a key we had (groupSyncedOwnTextReceived)
+ * with the bytes the packet carried, the id and the time it names, for the ledger of what we sent
+ * to tell whether it is ours; once, whoever relays it again, and only within the window of time.
+ */
+void TestCoreGroupText::aTextRelayedUnderAKeyWeHadIsToldWithItsBytesOnce()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const int founded = core->createGroup(QStringLiteral("Again"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(founded >= 0);
+    const ToxPk oldKey = core->getGroupSelfPublicKey(founded);
+    const int group = joinedAgain(*core, founded);
+    QVERIFY(group >= 0);
+    QCOMPARE(core->getGroupPreviousSelfKeys(group), QVector<ToxPk>{oldKey});
+    QVERIFY(core->isGroupPreviousSelfKey(group, oldKey));
+    QVERIFY(!core->isGroupPreviousSelfKey(group, core->getGroupSelfPublicKey(group)));
+    QVERIFY(!core->isGroupPreviousSelfKey(group, ToxPk(QByteArray(ToxPk::size, 'm'))));
+    QVERIFY(core->getGroupPreviousSelfKeys(group + 1).isEmpty());
+    struct Told
+    {
+        int group;
+        ToxPk author;
+        QString text;
+        QByteArray words;
+        uint32_t id;
+        QDateTime sentAt;
+    };
+    std::vector<Told> told;
+    connect(core.get(), &Core::groupSyncedOwnTextReceived,
+            [&told](int groupnumber, const ToxPk& author, const QString& message,
+                    const QByteArray& words, uint32_t messageId, const QDateTime& sentAt) {
+                told.push_back({groupnumber, author, message, words, messageId, sentAt});
+            });
+
+    const ToxPk maryam(QByteArray(ToxPk::size, 'm'));
+    const quint32 now = static_cast<quint32>(QDateTime::currentSecsSinceEpoch());
+    const QString words = QStringLiteral("Test \U0001F600 \u0441\u043B\u043E\u0432\u043E");
+    const QByteArray packet = syncText(oldKey.getByteArray(), now, words);
+    handText(*core, group, packet, maryam);
+    QCOMPARE(told.size(), size_t{1});
+    QCOMPARE(told[0].group, group);
+    QCOMPARE(told[0].author, oldKey);
+    QCOMPARE(told[0].text, words);
+    QCOMPARE(told[0].words, words.toUtf8());
+    QCOMPARE(told[0].id, uint32_t{0x0A0B0C0D});
+    QCOMPARE(told[0].sentAt.toMSecsSinceEpoch(), qint64{now} * 1000 + 0x0A0B0C0D % 1000);
+
+    handText(*core, group, packet, maryam);
+    handText(*core, group, packet, ToxPk(QByteArray(ToxPk::size, 'y')));
+    handText(*core, group, packet);
+    handText(*core, group,
+             syncText(oldKey.getByteArray(), now - 200 * 60 - 60, QStringLiteral("Too old"), '\x01',
+                      0x0A0B0C0E),
+             maryam);
+    QCOMPARE(told.size(), size_t{1});
+    // Other words under the same id are another text: the ledger tells which is ours.
+    handText(*core, group, syncText(oldKey.getByteArray(), now, QStringLiteral("Other")), maryam);
+    QCOMPARE(told.size(), size_t{2});
+    QCOMPARE(told[1].words, QByteArray("Other"));
+}
+
+/**
+ * KHANDAQ (inbox #74): a delivery receipt from a key we had in the group is ours, as one from the
+ * key we have now: nobody to show in "who got it". A member's is told as before.
+ */
+void TestCoreGroupText::aReceiptFromAKeyWeHadCountsForNothing()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const int founded =
+        core->createGroup(QStringLiteral("Receipts"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(founded >= 0);
+    const ToxPk oldKey = core->getGroupSelfPublicKey(founded);
+    const int group = joinedAgain(*core, founded);
+    QVERIFY(group >= 0);
+    std::vector<ToxPk> told;
+    connect(core.get(), &Core::groupDeliveryReceiptReceived,
+            [&told](int, const ToxPk& member, uint32_t) { told.push_back(member); });
+    const QByteArray receipt = QByteArray::fromHex("667788113435010401020304");
+
+    handReceipt(*core, group, receipt, oldKey);
+    QVERIFY(told.empty());
+    const ToxPk maryam(QByteArray(ToxPk::size, 'm'));
+    handReceipt(*core, group, receipt, maryam);
+    QCOMPARE(told, std::vector<ToxPk>{maryam});
+}
+
+/**
+ * KHANDAQ (inbox #74, spec D1): the key toxcore gives us in a group is told once (ownGroupKeyNoted)
+ * by the chat id of the group: at the create, the first of the group; at a join again, a new one;
+ * at a join of a group founded elsewhere, the first of that group.
+ */
+void TestCoreGroupText::eachKeyAGroupGivesUsIsNotedOnce()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    struct Noted
+    {
+        QByteArray chatId;
+        ToxPk key;
+        bool first;
+    };
+    std::vector<Noted> noted;
+    connect(core.get(), &Core::ownGroupKeyNoted,
+            [&noted](const QByteArray& chatId, const ToxPk& key, bool firstOfGroup) {
+                noted.push_back({chatId, key, firstOfGroup});
+            });
+
+    const int founded = core->createGroup(QStringLiteral("Keys"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(founded >= 0);
+    const QByteArray chatId = core->getGroupPersistentId(founded).getByteArray();
+    QCOMPARE(noted.size(), size_t{1});
+    QCOMPARE(noted[0].chatId, chatId);
+    QCOMPARE(noted[0].key, core->getGroupSelfPublicKey(founded));
+    QVERIFY(noted[0].first);
+    const ToxPk oldKey = noted[0].key;
+
+    const int group = joinedAgain(*core, founded);
+    QVERIFY(group >= 0);
+    QCOMPARE(noted.size(), size_t{2});
+    QCOMPARE(noted[1].chatId, chatId);
+    QCOMPARE(noted[1].key, core->getGroupSelfPublicKey(group));
+    QVERIFY(noted[1].key != oldKey);
+    QVERIFY(!noted[1].first);
+    // Joined while we are in it: the key we have, told already.
+    core->joinGroupByChatId(chatId);
+    QCOMPARE(noted.size(), size_t{2});
+
+    ToxCorePtr founder = makeCore();
+    QVERIFY(founder);
+    const int elsewhere =
+        founder->createGroup(QStringLiteral("Elsewhere"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(elsewhere >= 0);
+    const QByteArray otherChatId = founder->getGroupPersistentId(elsewhere).getByteArray();
+    const uint32_t joined = core->joinGroupByChatId(otherChatId);
+    QVERIFY(joined != std::numeric_limits<uint32_t>::max());
+    QCOMPARE(noted.size(), size_t{3});
+    QCOMPARE(noted[2].chatId, otherChatId);
+    QCOMPARE(noted[2].key, core->getGroupSelfPublicKey(static_cast<int>(joined)));
+    QVERIFY(noted[2].first);
+}
+
+/**
+ * KHANDAQ (inbox #74, spec D1): the keys the history kept come first, the oldest first; a start
+ * joins the groups the profile keeps to join again before the history is read, and the keys
+ * those joins gave are told back for the history to keep.
+ */
+void TestCoreGroupText::aStartTakesTheKeysTheHistoryKept()
+{
+    ToxCorePtr founder = makeCore();
+    QVERIFY(founder);
+    const int founded =
+        founder->createGroup(QStringLiteral("Kept"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(founded >= 0);
+    const QByteArray chatId = founder->getGroupPersistentId(founded).getByteArray();
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    QVERIFY(core->joinGroupByChatId(chatId) != std::numeric_limits<uint32_t>::max());
+    const QString stored = core->getUnsyncedGroupJoins();
+    const QByteArray save = core->getToxSaveData();
+    core.reset();
+
+    ToxCorePtr next = makeCore(save);
+    QVERIFY(next);
+    next->rejoinStoredGroups(stored);
+    int group = -1;
+    for (int number = 0; number < 4 && group < 0; ++number) {
+        if (next->getGroupPersistentId(static_cast<uint32_t>(number)).getByteArray() == chatId) {
+            group = number;
+        }
+    }
+    QVERIFY(group >= 0);
+    const ToxPk now = next->getGroupSelfPublicKey(group);
+    QVERIFY(!now.isEmpty());
+    const QByteArray older(ToxPk::size, 'o');
+    const QByteArray old(ToxPk::size, 'p');
+    QHash<QByteArray, QVector<QByteArray>> kept;
+    kept.insert(chatId, {older, old});
+
+    const QHash<QByteArray, QVector<QByteArray>> notKept = next->restoreOwnGroupKeys(kept);
+    QCOMPARE(notKept.size(), 1);
+    QCOMPARE(notKept.value(chatId), QVector<QByteArray>{now.getByteArray()});
+    QCOMPARE(next->getGroupPreviousSelfKeys(group), (QVector<ToxPk>{ToxPk(older), ToxPk(old)}));
+    QVERIFY(next->isGroupPreviousSelfKey(group, ToxPk(old)));
+    QVERIFY(!next->isGroupPreviousSelfKey(group, now));
 }
 
 QTEST_GUILESS_MAIN(TestCoreGroupText)

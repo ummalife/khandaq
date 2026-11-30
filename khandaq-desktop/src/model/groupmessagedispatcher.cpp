@@ -130,6 +130,16 @@ ICoreGroupMessageSender::SendResult GroupMessageDispatcher::send(Message& messag
     // What the members' reactions to it will point at.
     if (result == ICoreGroupMessageSender::SendResult::Sent && wireId != 0) {
         message.wireId = Air::groupWireId(wireId);
+        // KHANDAQ (inbox #74): what proves it ours when, after a leave and a rejoin, a member
+        // relays it back under the key it went under: its bytes as they went, the reply header
+        // and the mentions in them.
+        const Air::OwnSentText entry =
+            Air::ownSentText(group.getPersistentId().getByteArray(), wireId,
+                             messageSender.getGroupSelfPublicKey(groupId).getByteArray(),
+                             message.content.toUtf8(), QDateTime::currentSecsSinceEpoch());
+        if (entry.isValid()) {
+            emit textWent(entry);
+        }
     }
     return result;
 }
@@ -341,6 +351,21 @@ void GroupMessageDispatcher::onSyncedMessageReceived(const ToxPk& author, const 
     message.wireId = Air::groupWireId(wireId);
     messageSender.sendGroupDeliveryReceipt(static_cast<int>(group.getId()), author, wireId);
     emit messageSynced(author, message, authorProved);
+}
+
+void GroupMessageDispatcher::onSyncedOwnTextReceived(const ToxPk& author, const QString& content,
+                                                     const QByteArray& words, uint32_t wireId,
+                                                     const QDateTime& sentAt)
+{
+    if (author.isEmpty() || wireId == 0 || !sentAt.isValid() || words.isEmpty()) {
+        return;
+    }
+    Message message = processor.processIncomingCoreMessage(false, content);
+    markMentionOfUs(message);
+    message.timestamp = sentAt;
+    message.wireId = Air::groupWireId(wireId);
+    // No receipt: nobody holds the key it names any more, and the text is ours or nobody's.
+    emit ownTextSynced(author, message, words, wireId);
 }
 
 void GroupMessageDispatcher::onDeliveryReceipt(const ToxPk& member, uint32_t wireId)

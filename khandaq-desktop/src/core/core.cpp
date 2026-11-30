@@ -1336,6 +1336,8 @@ void Core::onGroupSelfJoin(Tox* tox, uint32_t groupId, void* vCore)
     // KHANDAQ (beta feedback 2026-11-22): a group joined again, or one that kept a name the
     // profile had before, takes the name we should have there; the save below keeps it.
     core->applyGroupSelfName(groupId);
+    // KHANDAQ (inbox #74): the key toxcore gave us at this join.
+    core->noteGroupSelfKey(groupId);
     emit core->saveRequest();
     // 0.2.56: a group joined by its ID is in that save once it has its shared state, whose name is
     // never empty; the next start loads it. A member that had none to give leaves it for then.
@@ -1927,6 +1929,8 @@ Core::SendResult Core::sendGroupMessageWithType(int groupId, const QString& mess
         return SendResult::Failed;
     }
     wireId = messageId;
+    // KHANDAQ (inbox #74): the key the text went under is ours in the group.
+    noteGroupSelfKey(groupNumber);
     return SendResult::Sent;
 }
 
@@ -2218,6 +2222,8 @@ void Core::rejoinStoredGroups(const QString& stored)
         if (error != TOX_ERR_GROUP_JOIN_OK || groupNumber == std::numeric_limits<uint32_t>::max()) {
             continue;
         }
+        // KHANDAQ (inbox #74): the key this join gave us.
+        noteGroupSelfKey(groupNumber);
         unsyncedGroupJoins.append(chatId);
         // Friends come online later: their invite is asked for then as well.
         requestGroupInviteFromFriends(chatId);
@@ -2259,6 +2265,27 @@ QString Core::getGroupSelfNames() const
     QMutexLocker ml{&coreLoopLock};
 
     return groupSelfNames.store();
+}
+
+QHash<QByteArray, QVector<QByteArray>>
+Core::restoreOwnGroupKeys(const QHash<QByteArray, QVector<QByteArray>>& kept)
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    return ownGroupKeys.restore(kept);
+}
+
+void Core::noteGroupSelfKey(uint32_t groupNumber)
+{
+    const QByteArray chatId = groupChatId(tox.get(), groupNumber);
+    const ToxPk key = getGroupSelfPublicKey(static_cast<int>(groupNumber));
+    const Air::OwnGroupKeys::Noted noted = ownGroupKeys.note(chatId, key.getByteArray());
+    if (noted == Air::OwnGroupKeys::Noted::Nothing) {
+        return;
+    }
+    qDebug() << "Group" << groupNumber << "gave us a key of ours we did not know yet"
+             << key.toString().left(8);
+    emit ownGroupKeyNoted(chatId, key, noted == Air::OwnGroupKeys::Noted::FirstOfGroup);
 }
 
 /**
@@ -2584,6 +2611,8 @@ void Core::loadGroups()
         // takes the one we should have there. A group we founded hears of no join of ours
         // (onGroupSelfJoin), so it is given here, before any member connects.
         named = applyGroupSelfName(groupNumber) || named;
+        // KHANDAQ (inbox #74): our key in each group we are in at a start.
+        noteGroupSelfKey(groupNumber);
         Tox_Err_Group_State_Queries error;
         QString name;
         const GroupId persistentId = getGroupPersistentId(groupNumber);
@@ -2788,6 +2817,28 @@ ToxPk Core::getGroupSelfPublicKey(int groupId) const
         return ToxPk{};
     }
     return ToxPk(selfPk);
+}
+
+QVector<ToxPk> Core::getGroupPreviousSelfKeys(int groupId) const
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    QVector<ToxPk> keys;
+    const QByteArray chatId = groupChatId(tox.get(), static_cast<uint32_t>(groupId));
+    const QByteArray current = getGroupSelfPublicKey(groupId).getByteArray();
+    for (const QByteArray& key : ownGroupKeys.previous(chatId, current)) {
+        keys.append(ToxPk(key));
+    }
+    return keys;
+}
+
+bool Core::isGroupPreviousSelfKey(int groupId, const ToxPk& key) const
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    const QByteArray chatId = groupChatId(tox.get(), static_cast<uint32_t>(groupId));
+    return ownGroupKeys.isPrevious(chatId, key.getByteArray(),
+                                   getGroupSelfPublicKey(groupId).getByteArray());
 }
 
 QString Core::getGroupSelfName(int groupId) const
@@ -3188,6 +3239,8 @@ uint32_t Core::joinGroupchat(const GroupInvite& inviteInfo)
         return std::numeric_limits<uint32_t>::max();
     }
 
+    // KHANDAQ (inbox #74): the key this join gave us, made before the accept returned.
+    noteGroupSelfKey(groupNum);
     // Fresh invite accept: toxcore is already handshaking with the inviter,
     // forcing a reconnect here would abort that handshake.
     emit saveRequest();
@@ -3264,6 +3317,7 @@ uint32_t Core::joinGroupByChatId(const QByteArray& chatId)
             kickstartGroupConnection(existingNum);
             requestGroupInviteFromFriends(chatId);
         }
+        noteGroupSelfKey(existingNum);
         emit saveRequest();
         emit groupJoined(existingNum, getGroupPersistentId(existingNum));
         return existingNum;
@@ -3280,6 +3334,8 @@ uint32_t Core::joinGroupByChatId(const QByteArray& chatId)
         return std::numeric_limits<uint32_t>::max();
     }
 
+    // KHANDAQ (inbox #74): the key this join gave us.
+    noteGroupSelfKey(groupNum);
     // Fresh tox_group_join already starts the DHT announce lookup; in parallel
     // ask friends that may be group members to invite us in instantly.
     requestGroupInviteFromFriends(chatId);
@@ -3949,6 +4005,32 @@ void Core::handleSyncedGroupText(uint32_t groupId, const ToxPk& relayer, const u
         qDebug() << "Group" << groupId << "relayed a private message to us as its history; dropped";
         return;
     }
+    // KHANDAQ (inbox #74): under a key we had in this group before the one we have now: one of our
+    // old texts the members hand back after a leave and a rejoin, or words anybody put our old key
+    // on, since every member saw it. Before the gate of K-01: what relays it proves nothing either
+    // way, the ledger of what we sent tells which (Air::classifyRelayedText). Neither is a
+    // member's.
+    if (ownGroupKeys.isPrevious(chatId, synced.author,
+                                getGroupSelfPublicKey(static_cast<int>(groupId)).getByteArray())) {
+        if (syncedGroupTexts.take(chatId, synced.author, synced.messageId, synced.text, false)
+            != Air::SyncedTextLedger::Copy::New) {
+            return;
+        }
+        if (!syncedGroupBudget.take(chatId, synced.words.size())) {
+            if (syncedGroupBudget.refused(chatId) == 1) {
+                qWarning() << "Group" << groupId
+                           << "relayed more of its history than one run takes; the rest is dropped";
+            }
+            return;
+        }
+        qDebug() << "NGC sync text received: group" << groupId << "under a key we had there"
+                 << author.toString().left(8) << "via peer" << relayer.toString().left(8);
+        emit groupSyncedOwnTextReceived(static_cast<int>(groupId), author, synced.text,
+                                        synced.words, synced.messageId,
+                                        QDateTime::fromMSecsSinceEpoch(
+                                            Air::syncedTextTimeMs(synced)));
+        return;
+    }
     // KHANDAQ (K-01, 29.11.2026, inbox #72): a record proves its author only when the author
     // relays it; another member's copy is shown under "Author not confirmed". The author's own
     // copy of one shown so proves it, and shows nothing new.
@@ -3996,8 +4078,10 @@ void Core::handleGroupDeliveryReceipt(uint32_t groupId, const ToxPk& member, con
         return;
     }
     // Nobody toxcore knows, or one of our keys: a receipt counts only from another member.
+    // KHANDAQ (inbox #74): a key we had in the group before is one of ours too.
     if (member.isEmpty() || member == getSelfPublicKey()
-        || member == getGroupSelfPublicKey(static_cast<int>(groupId))) {
+        || member == getGroupSelfPublicKey(static_cast<int>(groupId))
+        || isGroupPreviousSelfKey(static_cast<int>(groupId), member)) {
         return;
     }
     if (groupChatId(tox.get(), groupId).isEmpty()) {
@@ -5593,6 +5677,8 @@ int Core::createGroup(const QString& groupName, Tox_Group_Privacy_State privacyS
         return -1;
     }
 
+    // KHANDAQ (inbox #74): the key of ours in the group we founded.
+    noteGroupSelfKey(groupId);
     emit saveRequest();
     reconnectGroupIfDisconnected(static_cast<uint32_t>(groupId));
     emit emptyGroupCreated(groupId, getGroupPersistentId(groupId), groupName);

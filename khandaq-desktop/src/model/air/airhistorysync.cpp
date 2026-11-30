@@ -87,7 +87,8 @@ bool readSyncText(const QByteArray& packet, SyncedText* text)
     read.time = bigEndian(bytes + timeAt);
     // The name at timeAt + 4 is not read: who wrote it is told by the key, and the name it shows
     // by the members of the group as this device knows them.
-    read.text = QString::fromUtf8(packet.constData() + syncTextHeader, length - syncTextHeader);
+    read.words = packet.mid(syncTextHeader);
+    read.text = QString::fromUtf8(read.words.constData(), read.words.size());
     if (read.messageId == 0 || read.author.count('\0') == keyLength || read.text.isEmpty()) {
         return false;
     }

@@ -591,6 +591,8 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq libopus-dev libvpx-dev pkg-config >/dev/null
           python3 scripts/check-ios-toxav-media.py
+      - name: iOS toxav must not pass a pointer of one type where another is taken
+        run: python3 scripts/check-ios-toxav-pointer-types.py
       # KHANDAQ (RR2-12, 2026-08-23): the case list above pins defects somebody already understood.
       # This drives the same real function with sequences nobody wrote down, under ASan+UBSan. It
       # finds both memory defects the 2026-08-23 review found by hand — verified by restoring the

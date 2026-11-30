@@ -195,6 +195,8 @@ size_t rtp_header_unpack(const uint8_t *data, struct RTPHeader *header);
 RTPSession *rtp_new(int payload_type, Tox *tox, ToxAV *toxav, uint32_t friendnumber,
                     BWController *bwc, void *cs, rtp_m_cb *mcb);
 void rtp_kill(Tox *tox, RTPSession *session);
+/* KHANDAQ (calls, 30.11): the _mark pair pauses and resumes receiving on one session; the other pair takes the Tox
+ * instance and registers (or removes) the packet handlers of all calls. */
 void rtp_allow_receiving_mark(Tox *tox, RTPSession *session);
 void rtp_stop_receiving_mark(Tox *tox, RTPSession *session);
 void rtp_allow_receiving(Tox *tox);

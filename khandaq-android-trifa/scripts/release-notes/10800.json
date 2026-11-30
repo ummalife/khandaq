@@ -1,0 +1,4 @@
+{
+  "en-US": "In groups, edits, deletes, receipts and files are no longer lost when a member reconnects, and a private message of exactly 1372 bytes no longer stalls the link. A member you traded IDs with shows your contact's photo, and a contact with no direct link yet says in which group they are online. The line under the message field names the whole name. While offline, the app sets aside relays that keep stalling.",
+  "ru-RU": "В группах правки, удаления, отметки о доставке и файлы больше не теряются, когда участник переподключается, а личное сообщение ровно в 1372 байта больше не подвешивает связь. Участник, с которым вы обменялись ID, показывается с фото вашего контакта, а контакт без прямой связи показывает, в какой группе он в сети. Строка под полем ввода называет имя целиком. Без сети приложение откладывает ретрансляторы, которые зависают."
+}

@@ -27,6 +27,7 @@
 #include "src/friendlist.h"
 #include "src/grouplist.h"
 #include "src/model/air/airlocalstore.h"
+#include "src/model/air/airmedia.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/friend.h"
@@ -383,6 +384,7 @@ private slots:
     void aPrivateMessageNeverGoesToTheGroup();
     void aFileReplyGoesToTheFileOfItsSenderAndStays();
     void aFileReplyBeforeItsFileWaitsForIt();
+    void aFileOfAMemberStandsWhereItsOfferCame();
     void ourFileSentAsAReplyKeepsIt();
     void aFileWithTheIdOfOursKeepsItsOwnReply();
     void aReplyKeptByTheFirstBuildsStillReads();
@@ -1178,6 +1180,62 @@ void TestChatHistory::aFileReplyBeforeItsFileWaitsForIt()
     QVERIFY(chatHistory->at(ChatLogIdx(chatHistory->getNextIdx().get() - 1))
                 .getContentAsFile()
                 .file.replyHeader.isEmpty());
+}
+
+/**
+ * KHANDAQ (30.11.2026, DESIGN-media-albums.md §0.3.1): Widget makes the entry of a member's file
+ * as its offer comes (Widget::startGroupFileEntry) and ends it once the file is written
+ * (Widget::groupFileWritten), after what came meanwhile. The caption the apps send right after a
+ * photo's offer stands after the photo and is its caption, the end of the file makes no entry or
+ * history row of its own, and the history keeps that order after a restart. Before, the entry
+ * was made once the file was written, and the caption stood above the photo, on its own.
+ */
+void TestChatHistory::aFileOfAMemberStandsWhereItsOfferCame()
+{
+    const size_t before = chatHistory->getNextIdx().get();
+    // The offer: the entry, under way, its bytes all here until it is written.
+    ToxFile offered(7, 0, QStringLiteral("photo.jpg"), QString(), 1234, ToxFile::RECEIVING);
+    offered.resumeFileId = fileId;
+    offered.status = ToxFile::INITIALIZING;
+    chatHistory->onFileUpdated(maryam, offered);
+    offered.status = ToxFile::TRANSMITTING;
+    offered.progress.addSample(offered.progress.getFileSize(), QTime::currentTime());
+    chatHistory->onFileUpdated(maryam, offered);
+
+    // Her caption, while the photo is written.
+    dispatcher->onMessageReceived(maryam, false, QStringLiteral("Our new house"), 11);
+
+    // Written: its entry is made again and ends, as Widget::dispatchGroupFileToChatLog does.
+    ToxFile written(7, 0, QStringLiteral("photo.jpg"), QString(), 1234, ToxFile::RECEIVING);
+    written.resumeFileId = fileId;
+    written.setFilePath(QStringLiteral("/files/photo.jpg"));
+    written.status = ToxFile::INITIALIZING;
+    chatHistory->onFileUpdated(maryam, written);
+    written.status = ToxFile::FINISHED;
+    chatHistory->onFileUpdated(maryam, written);
+
+    for (const bool restarted : {false, true}) {
+        if (restarted) {
+            // The row of the file goes in on the thread of the database, and History ends it once
+            // told so (History::onFileInserted), as the app's event loop does at once.
+            history->sync();
+            QCoreApplication::processEvents();
+            open();
+        }
+        QCOMPARE(chatHistory->getNextIdx().get(), before + 2);
+        const ChatLogItem& photo = chatHistory->at(ChatLogIdx(before));
+        QVERIFY(photo.getContentType() == ChatLogItem::ContentType::fileTransfer);
+        const ToxFile& shown = photo.getContentAsFile().file;
+        QCOMPARE(shown.status, ToxFile::FINISHED);
+        QCOMPARE(shown.filePath, QStringLiteral("/files/photo.jpg"));
+        const ChatLogItem& caption = chatHistory->at(ChatLogIdx(before + 1));
+        QVERIFY(caption.getContentType() == ChatLogItem::ContentType::message);
+        const QString words = caption.getContentAsMessage().message.content;
+        QCOMPARE(words, QStringLiteral("Our new house"));
+        QVERIFY(Air::isCaption(Air::RunKey(maryam.toString(), photo.getTimestamp(), false),
+                               shown.fileName,
+                               Air::RunKey(maryam.toString(), caption.getTimestamp()), words));
+    }
 }
 
 /**

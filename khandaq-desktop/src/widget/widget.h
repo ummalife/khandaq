@@ -846,6 +846,17 @@ private:
     /** 0.2.57: the files that stopped coming this run: one that comes again has its entry back. */
     QSet<QByteArray> stoppedGroupFileArrivals;
     void stopGroupFileArrival(const QByteArray& fileId);
+    /**
+     * KHANDAQ (30.11.2026, DESIGN-media-albums.md §0.3.1): the entry of a member's file, made as
+     * its offer comes (its BEGIN, or the file whole in one packet or relayed from the history),
+     * as an arrival: its place and its time are those of the offer, not of the write that waits
+     * in groupFiles, so a text that comes meanwhile, as the caption the apps send right after the
+     * offer, stands after it. onGroupFileReceived ends it, or it ends as not come.
+     * @param whole All of the file is here: its bar is full, and it takes no entry of before.
+     * @param relayed A member relayed it from the history of the group: it alerts nobody (K-01).
+     */
+    void startGroupFileEntry(int groupnumber, const ToxPk& sender, const QString& fileName,
+                             qint64 fileSize, const QByteArray& fileId, bool whole, bool relayed);
     /** KHANDAQ (0.2.57): the files of Khandaq Community that wait for Accept. */
     Air::Community::HeldFiles heldGroupFiles;
     /**

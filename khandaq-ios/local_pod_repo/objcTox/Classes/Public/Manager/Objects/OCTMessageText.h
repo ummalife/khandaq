@@ -57,6 +57,10 @@
  * lookup can legitimately answer with a different person. On a history-synced row this is an
  * UNSIGNED claim made by the peer that relayed it — it is what the signature check is checked
  * AGAINST, never evidence on its own.
+ *
+ * KHANDAQ (inbox #74): one row of ours has it too, a text of ours the group's history brought back under a key we had
+ * in the group before, as the ledger of what we sent proves (OCTRealmManager -addGroupOwnRelayedMessageWithText:...):
+ * the key it went under. Our rows sent from here keep none.
  */
 @property (nullable) NSString *groupSenderPubkey;
 

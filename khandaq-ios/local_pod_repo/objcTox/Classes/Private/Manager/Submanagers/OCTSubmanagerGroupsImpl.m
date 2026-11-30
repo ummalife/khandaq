@@ -29,6 +29,8 @@
 #import "OCTNgcGroupLiveVideo.h"
 #import "OCTGroupPendingLeaves.h"
 #import "OCTGroupMessageTombstones.h"
+#import "OCTGroupOwnKeys.h"
+#import "OCTGroupOwnSentLedger.h"
 #import "OCTGroupContactExchange.h"
 #import "OCTGroupContactStore.h"
 #import "OCTFriendRequest.h"
@@ -125,6 +127,12 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 @property (nonatomic, strong) OCTNgcSignedHistory *signedHistory;
 // KHANDAQ (tester 21.11, 8256/8261): what was deleted here, so that history sync and resends do not bring it back.
 @property (nonatomic, strong) OCTGroupMessageTombstones *messageTombstones;
+// KHANDAQ (inbox #74): the keys this profile has had in each group, and the ledger of the texts it sent there, to know
+// our own old texts when the members hand them back after a leave and a rejoin. Made when first asked for.
+@property (nonatomic, strong) OCTGroupOwnKeys *ownKeys;
+@property (nonatomic, strong) OCTGroupOwnSentLedger *ownSentLedger;
+// KHANDAQ (inbox #74): the ledger takes in the texts of ours this device keeps once per profile; asked once per run.
+@property (nonatomic, assign) BOOL ownSentBackfillStarted;
 @property (nonatomic, strong) NSMutableSet<NSString *> *groupJoinRetryRunning;
 @property (nonatomic, strong) NSMutableSet<NSString *> *groupJoinRetryCancelled;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *groupJoinAttemptByKey;
@@ -648,6 +656,8 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     __block BOOL sent = NO;
     __block uint32_t localMessageId = 0;
     __block NSError *localError = nil;
+    __block NSString *selfKeyHex = nil;
+    __block NSString *chatIdHex = nil;
 
     [self performSyncOnToxQueue:^(OCTTox *tox) {
         sent = [tox groupSendMessage:message
@@ -655,7 +665,17 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
                          groupNumber:groupNumber
                            messageId:&localMessageId
                                error:&localError];
+
+        if (sent) {
+            selfKeyHex = [tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil];
+            chatIdHex = [tox groupChatIdHexForGroupNumber:groupNumber error:nil];
+        }
     }];
+
+    // KHANDAQ (inbox #74): a text toxcore took goes into the ledger of what we sent.
+    if (sent) {
+        [self recordOwnGroupText:message messageId:(OCTToxMessageId)localMessageId selfKeyHex:selfKeyHex chatIdHex:chatIdHex];
+    }
 
     if (messageId) {
         *messageId = localMessageId;
@@ -719,7 +739,14 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 - (RLMResults *)knownMembersForChat:(OCTChat *)chat
 {
     NSParameterAssert(chat);
-    return [[self.dataSource managerGetRealmManager] groupMembersForChatUniqueIdentifier:chat.uniqueIdentifier];
+    RLMResults *members = [[self.dataSource managerGetRealmManager] groupMembersForChatUniqueIdentifier:chat.uniqueIdentifier];
+
+    // KHANDAQ (inbox #74, spec B4): a key we have had in the group is no member of it, not even one away.
+    NSArray<NSString *> *ownKeys = chat.groupChatIdHex.length > 0 ? [[self groupOwnKeys] keysForChatIdHex:chat.groupChatIdHex] : @[];
+
+    return ownKeys.count > 0
+        ? [members objectsWithPredicate:[NSPredicate predicateWithFormat:@"NOT (publicKeyHex IN %@)", ownKeys]]
+        : members;
 }
 
 // KHANDAQ (#9): saved members currently offline, straight from toxcore's NGC-synced state. Total real
@@ -765,6 +792,9 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     // nobody is kept.
     __block uint32_t selfPeerId = 0;
     __block BOOL knowsSelfPeerId = NO;
+    // KHANDAQ (inbox #74): our key in the group now, and the group's chat id.
+    __block NSString *selfKeyHex = nil;
+    __block NSString *chatIdHex = nil;
 
     [self performSyncOnToxQueue:^(OCTTox *tox) {
         peers = [tox groupPeersForGroupNumber:groupNumber error:nil];
@@ -772,6 +802,8 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
         NSError *selfPeerIdError = nil;
         selfPeerId = [tox groupSelfPeerIdForGroupNumber:groupNumber error:&selfPeerIdError];
         knowsSelfPeerId = selfPeerIdError == nil;
+        selfKeyHex = [tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil];
+        chatIdHex = [tox groupChatIdHexForGroupNumber:groupNumber error:nil];
 
         for (NSDictionary *entry in peers) {
             uint32_t peerId = [entry[@"peerId"] unsignedIntValue];
@@ -803,6 +835,16 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     uint32_t leavingCount = 0;
     NSMutableArray<NSDictionary *> *members = [NSMutableArray arrayWithCapacity:peerUpdates.count];
 
+    // KHANDAQ (inbox #74, spec D1): the key we have in the group now is one of ours: a create, a join, a rejoin and
+    // every start come here. The keys we had before are no member of the group (spec B4): neither listed, kept nor
+    // counted, should toxcore list one. While toxcore cannot say which key is ours now, no key is taken for one of them.
+    OCTGroupOwnKeys *ownKeys = [self groupOwnKeys];
+    [ownKeys noteKey:selfKeyHex forChatIdHex:chatIdHex];
+    NSSet<NSString *> *previousOwnKeys = selfKeyHex.length > 0
+        ? [ownKeys previousKeysInChatIdHex:chatIdHex currentKey:selfKeyHex]
+        : [NSSet set];
+    uint32_t previousOwnKeyCount = 0;
+
     for (NSDictionary *entry in peerUpdates) {
         uint32_t peerId = [entry[@"peerId"] unsignedIntValue];
 
@@ -810,6 +852,11 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
         // no exit, and an exit on its id after that is of the next peer toxcore gives the id to.
         if (! (anyLeaving && [self isGroupPeerRemovedForChatKey:chatKey publicKeyHex:entry[@"peerPublicKeyHex"]])) {
             [self noteListedGroupPeerKey:entry[@"peerPublicKeyHex"] forChatKey:chatKey peerId:peerId];
+        }
+
+        if (previousOwnKeys.count > 0 && [previousOwnKeys containsObject:[entry[@"peerPublicKeyHex"] lowercaseString]]) {
+            previousOwnKeyCount++;
+            continue;
         }
 
         if (anyLeaving && [self isGroupPeerLeavingForChatKey:chatKey
@@ -856,7 +903,9 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     // have reconnected; the members it lists are kept by key as well, so the others stay, offline (knownMembersForChat:).
     [realmManager rememberGroupMembers:members forChat:chat at:now];
 
-    // toxcore's count has the leaving members in it too: it counts the same confirmed peers it lists.
+    // toxcore's count has the leaving members in it too: it counts the same confirmed peers it lists. So with a key we
+    // had in the group before (inbox #74).
+    leavingCount += previousOwnKeyCount;
     peerCount = peerCount > leavingCount ? peerCount - leavingCount : 0;
 
     if (peerCount == 0 && peerIds.count > 0) {
@@ -969,6 +1018,9 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     }
 
     [self maintainAllGroups];
+
+    // KHANDAQ (inbox #74): once per profile, the texts of ours this device keeps go into the ledger of what we sent.
+    [self scheduleOwnSentLedgerBackfillIfNeeded];
 
     self.groupsSyncInProgress = NO;
 
@@ -1211,6 +1263,9 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     OCTToxGroupNumber groupNumber = (OCTToxGroupNumber)chat.groupNumber;
     __block BOOL sent = NO;
     BOOL waitsForConnection = NO;
+    // KHANDAQ (inbox #74): our key in the group and its chat id as toxcore took the text, for the ledger of what we sent.
+    __block NSString *sentSelfKeyHex = nil;
+    __block NSString *sentChatIdHex = nil;
 
     for (NSUInteger attempt = 0; attempt < 4; attempt++) {
         if (attempt > 0) {
@@ -1244,6 +1299,11 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
                                  groupNumber:groupNumber
                                    messageId:&localMessageId
                                        error:&localError];
+
+                if (sent) {
+                    sentSelfKeyHex = [tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil];
+                    sentChatIdHex = [tox groupChatIdHexForGroupNumber:groupNumber error:nil];
+                }
             }
             else if (connectionStatus < 0 && firstAttempt) {
                 // Disconnected: reconnect it, as the retries below did, and wait for the connection.
@@ -1295,6 +1355,8 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 
         return;
     }
+
+    [self recordOwnGroupText:text messageId:(OCTToxMessageId)messageId selfKeyHex:sentSelfKeyHex chatIdHex:sentChatIdHex];
 
     OCTMessageAbstract *message = [realmManager addGroupMessageWithText:text
                                                                    type:type
@@ -1646,6 +1708,17 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     // A live row and a system message are outside the question, exactly as for verification.
     if (message == nil || chat == nil || ! message.groupHistorySync || message.groupSystemMessage) {
         return YES;
+    }
+
+    // KHANDAQ (inbox #74, spec B3): a relayed row under a key we have had in the group names no member: no member but us
+    // ever had that key, and every member saw it, so anybody can put it on a record. Ours are only the texts the ledger
+    // of what we sent proves, and those are our own rows, not rows of the history (OCTRealmManager
+    // -addGroupOwnRelayedMessageWithText:...). Every other key goes on below as before.
+    NSString *claimedAuthorHex = message.messageText.groupSenderPubkey.length > 0
+        ? message.messageText.groupSenderPubkey
+        : message.messageFile.groupSenderPubkey;
+    if ([self isOwnGroupKeyHex:claimedAuthorHex inChat:chat]) {
+        return NO;
     }
 
     if ([self isGroupMessageAuthorVerified:message inChat:chat]) {
@@ -2922,6 +2995,10 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     if (selfKey.length == 64 && [selfKey caseInsensitiveCompare:memberKey] == NSOrderedSame) {
         return nil;
     }
+    // KHANDAQ (inbox #74, spec B4): nor for a key we had in the group before: that is you as well.
+    if ([self isOwnGroupKeyHex:memberKey inChat:chat]) {
+        return nil;
+    }
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
 
     // The members toxcore lists now, then the group's members this device keeps by key (inbox #50: the ones it does not
@@ -3406,7 +3483,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         // toxcore on its side drops what we broadcast.
         [self schedulePendingGroupMessagesFlushForChatUniqueIdentifier:chat.uniqueIdentifier];
 
-        if (selfPeerId == 0 || peerId != selfPeerId) {
+        // KHANDAQ (inbox #74, spec B4): a key we had in the group before is no member who joins.
+        if ((selfPeerId == 0 || peerId != selfPeerId) && ! [self isPreviousOwnGroupKeyHex:joinPubkey groupNumber:groupNumber inChat:chat]) {
             // Announce a peer's FIRST-ever join only: not already known from a prior session (persistent),
             // and not already announced this session (in-memory). Fall back to the timed exit-suppression
             // when the pubkey can't be resolved.
@@ -3470,6 +3548,14 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                 OCTLogInfo(@"NGC group peer name of a leaving member group=%u peer=%u", groupNumber, peerId);
                 return;
             }
+        }
+
+        // KHANDAQ (inbox #74, spec B4): nor is a key we had in the group before a member with a name.
+        if ([self isPreviousOwnGroupKeyHex:[tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:peerId error:nil]
+                               groupNumber:groupNumber
+                                    inChat:chat]) {
+            OCTLogInfo(@"NGC group peer name of a key we had in the group group=%u peer=%u", groupNumber, peerId);
+            return;
         }
 
         NSString *previousName = [[self.dataSource managerGetRealmManager] groupPeerForChat:chat peerId:peerId].peerName;
@@ -3644,6 +3730,13 @@ partMessage:(NSString *)partMessage
         NSString *exitPubkey = leavingPubkey.length > 0
             ? leavingPubkey
             : [self listedGroupPeerKeyForChatKey:chat.uniqueIdentifier peerId:peerId];
+
+        // KHANDAQ (inbox #74, spec B4): a key we had in the group before is no member who leaves.
+        if ([self isPreviousOwnGroupKeyHex:exitPubkey groupNumber:groupNumber inChat:chat]) {
+            [self refreshPeersForChat:chat];
+            OCTLogInfo(@"NGC group peer exit of a key we had in the group group=%u peer=%u", groupNumber, peerId);
+            return;
+        }
 
         if (! [OCTSubmanagerGroupsImpl groupExitEndsMembership:exitType saidItWasLeaving:saidItWasLeaving]) {
             // Still a member (its app closed, it timed out or lost the connection): offline, seen until now.
@@ -4064,7 +4157,9 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         }
 
         NSString *selfHex = [tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil];
-        if (selfHex.length > 0 && [selfHex caseInsensitiveCompare:authorHex] == NSOrderedSame) {
+        // KHANDAQ (inbox #74): or a key we had in the group before: a text of ours the history brought back.
+        if ((selfHex.length > 0 && [selfHex caseInsensitiveCompare:authorHex] == NSOrderedSame)
+            || [self isOwnGroupKeyHex:authorHex inChat:chat]) {
             // reaction targets an OWN (outgoing) message
             NSPredicate *predicate = [NSPredicate predicateWithFormat:
                                       @"chatUniqueIdentifier == %@ AND messageText.messageId == %d AND groupSenderPeerId == 0",
@@ -4761,6 +4856,377 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
                                                               now:[[NSDate date] timeIntervalSince1970]];
 }
 
+#pragma mark - Our own old texts (inbox #74)
+
+/// KHANDAQ (inbox #74): the keys this profile has had in each group (OCTGroupOwnKeys), made when first asked for.
+- (OCTGroupOwnKeys *)groupOwnKeys
+{
+    @synchronized(self) {
+        if (! self.ownKeys) {
+            __weak typeof(self) weakSelf = self;
+
+            self.ownKeys = [[OCTGroupOwnKeys alloc] initWithGetValueBlock:^NSString *(NSString *key) {
+                return [[weakSelf.dataSource managerGetRealmManager] ngcValueForKey:key];
+            } setValueBlock:^BOOL (NSString *key, NSString *value) {
+                return [[weakSelf.dataSource managerGetRealmManager] setNgcValue:value forKey:key];
+            }];
+        }
+
+        return self.ownKeys;
+    }
+}
+
+/// KHANDAQ (inbox #74): the ledger of the texts this profile sent in each group (OCTGroupOwnSentLedger), made when first
+/// asked for. An entry and the rows of its ring go in one write transaction.
+- (OCTGroupOwnSentLedger *)groupOwnSentLedger
+{
+    @synchronized(self) {
+        if (! self.ownSentLedger) {
+            __weak typeof(self) weakSelf = self;
+
+            self.ownSentLedger = [[OCTGroupOwnSentLedger alloc] initWithGetValueBlock:^NSString *(NSString *key) {
+                return [[weakSelf.dataSource managerGetRealmManager] ngcValueForKey:key];
+            } applyBlock:^BOOL (NSDictionary<NSString *, NSString *> *values, NSArray<NSString *> *removedKeys) {
+                return [[weakSelf.dataSource managerGetRealmManager] applyNgcValues:values removingKeys:removedKeys];
+            }];
+        }
+
+        return self.ownSentLedger;
+    }
+}
+
+/// KHANDAQ (inbox #74): whether `keyHex` is one of the keys this profile has had in the group of `chat`, the one it has
+/// now among them: no member of the group but us. Read from the keys kept in memory; a chat that does not know its chat
+/// id has none.
+- (BOOL)isOwnGroupKeyHex:(nullable NSString *)keyHex inChat:(OCTChat *)chat
+{
+    NSString *chatIdHex = (chat == nil || chat.isInvalidated) ? nil : chat.groupChatIdHex;
+
+    return keyHex.length > 0 && chatIdHex.length > 0 && [[self groupOwnKeys] isOwnKey:keyHex inChatIdHex:chatIdHex];
+}
+
+/// KHANDAQ (inbox #74, spec B4): whether a key toxcore names in the group is one we had there before the one we have
+/// now: no member. NO while toxcore cannot say which key is ours now.
+- (BOOL)isPreviousOwnGroupKeyHex:(nullable NSString *)keyHex groupNumber:(OCTToxGroupNumber)groupNumber inChat:(OCTChat *)chat
+{
+    if (! [self isOwnGroupKeyHex:keyHex inChat:chat]) {
+        return NO;
+    }
+
+    NSString *currentKeyHex = [[self.dataSource managerGetTox] groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil];
+
+    return currentKeyHex.length > 0
+        && [[self groupOwnKeys] isPreviousKey:keyHex inChatIdHex:chat.groupChatIdHex currentKey:currentKeyHex];
+}
+
+/// KHANDAQ (inbox #74, spec D1 and D2): a text toxcore took in the group, with the id it gave it. Our key in the group is
+/// one of ours, and the text goes into the ledger of what we sent: its bytes as they went, under that key, now. Main
+/// thread, as every Realm write of this client.
+- (void)recordOwnGroupText:(NSString *)text
+                 messageId:(OCTToxMessageId)messageId
+                selfKeyHex:(nullable NSString *)selfKeyHex
+                 chatIdHex:(nullable NSString *)chatIdHex
+{
+    if (selfKeyHex.length == 0 || chatIdHex.length == 0) {
+        return;
+    }
+
+    [[self groupOwnKeys] noteKey:selfKeyHex forChatIdHex:chatIdHex];
+
+    NSData *textData = [text dataUsingEncoding:NSUTF8StringEncoding];
+
+    if (textData.length == 0 || messageId == 0) {
+        return;
+    }
+
+    [[self groupOwnSentLedger] recordTextData:textData
+                                    messageId:(uint32_t)messageId
+                                    authorKey:selfKeyHex
+                                    chatIdHex:chatIdHex
+                                  sentSeconds:(int64_t)[[NSDate date] timeIntervalSince1970]];
+}
+
+/// KHANDAQ (inbox #74): our own text of the group with this message id, sent from here or brought back as ours
+/// (-ownRelayedTextInGroupNumber:...); nil for none.
+- (nullable OCTMessageAbstract *)ownGroupTextRowInChat:(OCTChat *)chat messageId:(uint32_t)messageId
+{
+    NSPredicate *predicate = [NSPredicate predicateWithFormat:
+                              @"chatUniqueIdentifier == %@ AND messageText != nil AND messageText.messageId == %d"
+                              @" AND groupSenderPeerId == 0 AND groupHistorySync == NO AND groupSystemMessage == NO"
+                              @" AND groupPrivateMessage == NO AND senderUniqueIdentifier == nil",
+                              chat.uniqueIdentifier, (OCTToxMessageId)messageId];
+
+    return [[[self.dataSource managerGetRealmManager] objectsWithClass:[OCTMessageAbstract class] predicate:predicate] firstObject];
+}
+
+/**
+ * KHANDAQ (inbox #74): a text of the group's history (OCTNgcGroupHistSync ownRelayedTextBlock) under one of the keys we
+ * have had in the group (OCTGroupOwnKeys). Every join gives us a new key, and after a leave and a rejoin the members
+ * hand our old texts back under the key we had: they were stored as the texts of a member who is not in the group. The
+ * ledger of what we sent says which are ours (OCTGroupOwnSentLedger +verdictForRelayed:...), never the key alone (K-01):
+ * - ours (spec B2): stored once, as our own sent text, at the time it went (-addGroupOwnRelayedMessageWithText:...): no
+ *   notification, not unread, never served or sent again. A copy of ours here already is it (an edited one too), and a
+ *   copy stored as a member's under that key before this device knew it as ours becomes ours where it is; one deleted
+ *   here stays deleted.
+ * - not in the ledger (spec B3): the usual way, unproved: no receipt, and shown with its author not confirmed
+ *   (-isGroupMessageAttributable:inChat:), never as ours and never as a member's.
+ * - a copy of ours with these very words is here (spec B1), or the key is not one we had before the one we have now
+ *   (spec B5, B6): the usual way, as before.
+ */
+- (OCTNgcGroupHistSyncOwnText)ownRelayedTextInGroupNumber:(uint32_t)groupNumber
+                                             syncerPeerId:(uint32_t)syncerPeerId
+                                          authorPubkeyHex:(NSString *)authorPubkeyHex
+                                                messageId:(uint32_t)messageId
+                                                 textData:(NSData *)textData
+                                                     text:(NSString *)text
+{
+    OCTTox *tox = [self.dataSource managerGetTox];
+    NSString *chatIdHex = [tox groupChatIdHexForGroupNumber:groupNumber error:nil];
+    OCTGroupOwnKeys *ownKeys = [self groupOwnKeys];
+
+    // A member's text, which nearly every one is, costs a look into the keys kept in memory, nothing more.
+    if (! [ownKeys isOwnKey:authorPubkeyHex inChatIdHex:chatIdHex]) {
+        return OCTNgcGroupHistSyncOwnTextNotOurs;
+    }
+
+    NSString *currentKeyHex = [tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil];
+    const BOOL previousOwnKey = [ownKeys isPreviousKey:authorPubkeyHex inChatIdHex:chatIdHex currentKey:currentKeyHex];
+    OCTGroupOwnSentLedgerEntry *entry = previousOwnKey
+        ? [[self groupOwnSentLedger] entryForChatIdHex:chatIdHex messageId:messageId]
+        : nil;
+    const OCTGroupOwnSentLedgerVerdict verdict = [OCTGroupOwnSentLedger verdictForRelayed:YES
+                                                                           previousOwnKey:previousOwnKey
+                                                                                    entry:entry
+                                                                                chatIdHex:chatIdHex
+                                                                                messageId:messageId
+                                                                                authorKey:authorPubkeyHex
+                                                                                 textData:textData];
+
+    if (verdict == OCTGroupOwnSentLedgerVerdictNotOurs) {
+        return OCTNgcGroupHistSyncOwnTextNotOurs;
+    }
+
+    OCTChat *chat = [self chatForGroupNumber:groupNumber createIfNeeded:YES];
+
+    if (! chat) {
+        return verdict == OCTGroupOwnSentLedgerVerdictOurs ? OCTNgcGroupHistSyncOwnTextTaken : OCTNgcGroupHistSyncOwnTextUnproved;
+    }
+
+    OCTMessageAbstract *ownCopy = [self ownGroupTextRowInChat:chat messageId:messageId];
+
+    // Our own copy, sent from here with these very words: the usual way finds it, and its receipt counts the member who
+    // handed it over, as ever.
+    if (ownCopy && ownCopy.messageText.groupSenderPubkey.length == 0 && [ownCopy.messageText.text isEqualToString:text]) {
+        return OCTNgcGroupHistSyncOwnTextNotOurs;
+    }
+
+    if (verdict == OCTGroupOwnSentLedgerVerdictUnproved) {
+        OCTLogInfo(@"NGC history text under a key we had in the group, not in the ledger of what we sent: kept "
+                   @"without its author msgid=%u", messageId);
+        return OCTNgcGroupHistSyncOwnTextUnproved;
+    }
+
+    if (ownCopy) {
+        return OCTNgcGroupHistSyncOwnTextTaken;
+    }
+
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    const NSTimeInterval sentAt = (NSTimeInterval)entry.sentSeconds;
+
+    if ([self isDeletedGroupTextInChat:chat
+                             messageId:messageId
+                                  text:text
+                             authorKey:authorPubkeyHex
+                            authorName:nil
+                          dateInterval:sentAt
+                         windowSeconds:120.0]) {
+        OCTLogInfo(@"NGC history text of ours deleted here skipped msgid=%u", messageId);
+        return OCTNgcGroupHistSyncOwnTextTaken;
+    }
+
+    NSPredicate *memberCopyPredicate = [NSPredicate predicateWithFormat:
+                                        @"chatUniqueIdentifier == %@ AND messageText.messageId == %d AND groupHistorySync == YES"
+                                        @" AND groupSystemMessage == NO AND groupPrivateMessage == NO AND messageText.text == %@"
+                                        @" AND messageText.groupSenderPubkey ==[c] %@",
+                                        chat.uniqueIdentifier, (OCTToxMessageId)messageId, text, authorPubkeyHex];
+    OCTMessageAbstract *memberCopy = [[realmManager objectsWithClass:[OCTMessageAbstract class] predicate:memberCopyPredicate] firstObject];
+
+    if (memberCopy) {
+        [realmManager makeGroupSyncedMessageOwn:memberCopy authorPubkeyHex:authorPubkeyHex dateInterval:sentAt];
+        OCTLogInfo(@"NGC history text of ours, kept as a member's, is ours msgid=%u", messageId);
+        return OCTNgcGroupHistSyncOwnTextTaken;
+    }
+
+    // A copy under another author with this id and these words: one message, as the history dedup takes it (#114).
+    if ([realmManager groupTextMessageExistsInChat:chat messageId:messageId text:text]) {
+        return OCTNgcGroupHistSyncOwnTextTaken;
+    }
+
+    [realmManager addGroupOwnRelayedMessageWithText:text
+                                               type:OCTToxMessageTypeNormal
+                                               chat:chat
+                                    authorPubkeyHex:authorPubkeyHex
+                                          messageId:(OCTToxMessageId)messageId
+                                       dateInterval:sentAt];
+    OCTLogInfo(@"NGC history text of ours, as the ledger of what we sent has it msgid=%u", messageId);
+    return OCTNgcGroupHistSyncOwnTextTaken;
+}
+
+/**
+ * KHANDAQ (inbox #74, spec D2): once per profile, the texts of ours this device keeps go into the ledger of what we sent,
+ * which began with this build: the newest +[OCTGroupOwnSentLedger maxEntriesPerGroup] of each group toxcore has now, the
+ * oldest first, under our key there now (or, for a text the history brought back as ours, the key it went under). One
+ * group per turn of the main queue, a few hundred texts per write; the mark that it is done goes last, so a stop before
+ * it starts it over, and a text in the ledger already is not taken again.
+ *
+ * Our own rows keep no key, and a leave deletes the chat with its texts: what we sent in a group before the join we
+ * have now cannot be told apart here, and goes under the key we have now. A text of ours that comes back under an
+ * older key then is not in the ledger under that key, and is shown with its author not confirmed: never as ours on the
+ * strength of an entry that does not hold its key.
+ */
+- (void)scheduleOwnSentLedgerBackfillIfNeeded
+{
+    if (self.ownSentBackfillStarted) {
+        return;
+    }
+
+    self.ownSentBackfillStarted = YES;
+
+    if ([[self groupOwnSentLedger] isBackfilled]) {
+        return;
+    }
+
+    __block NSMutableArray<NSArray<NSString *> *> *groups = [NSMutableArray array];
+
+    [self performSyncOnToxQueue:^(OCTTox *tox) {
+        for (NSNumber *number in [tox groupNumbers]) {
+            OCTToxGroupNumber groupNumber = (OCTToxGroupNumber)number.unsignedIntValue;
+
+            if ([self.pendingGroupLeaves containsGroupNumber:groupNumber]) {
+                continue;
+            }
+
+            NSString *chatIdHex = [OCTGroupOwnKeys normalizedKey:[tox groupChatIdHexForGroupNumber:groupNumber error:nil]];
+            NSString *selfKeyHex = [OCTGroupOwnKeys normalizedKey:[tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil]];
+
+            if (chatIdHex && selfKeyHex) {
+                [groups addObject:@[ chatIdHex, selfKeyHex ]];
+            }
+        }
+    }];
+
+    [self backfillOwnSentLedgerGroups:groups index:0];
+}
+
+/// One group per turn of the main queue, and one write of its texts per turn after that (-recordOwnSentLedgerTexts:...).
+- (void)backfillOwnSentLedgerGroups:(NSArray<NSArray<NSString *> *> *)groups index:(NSUInteger)index
+{
+    __weak typeof(self) weakSelf = self;
+
+    dispatch_async(dispatch_get_main_queue(), ^{
+        __strong typeof(weakSelf) self = weakSelf;
+
+        if (! self) {
+            return;
+        }
+
+        if (index >= groups.count) {
+            if ([[self groupOwnSentLedger] markBackfilled]) {
+                OCTLogInfo(@"the ledger of our group texts took in the texts this device keeps");
+            }
+            return;
+        }
+
+        NSString *chatIdHex = groups[index][0];
+        NSArray<OCTGroupOwnSentLedgerText *> *texts = [self ownSentLedgerBackfillTextsWithChatIdHex:chatIdHex
+                                                                                        selfKeyHex:groups[index][1]];
+
+        [self recordOwnSentLedgerTexts:texts chatIdHex:chatIdHex from:0 then:^{
+            [weakSelf backfillOwnSentLedgerGroups:groups index:index + 1];
+        }];
+    });
+}
+
+/// The texts of ours in the group that the ledger does not have, the oldest first, of the newest it keeps.
+- (NSArray<OCTGroupOwnSentLedgerText *> *)ownSentLedgerBackfillTextsWithChatIdHex:(NSString *)chatIdHex
+                                                                       selfKeyHex:(NSString *)selfKeyHex
+{
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    OCTChat *chat = [realmManager chatWithGroupChatIdHex:chatIdHex];
+    OCTGroupOwnSentLedger *ledger = [self groupOwnSentLedger];
+
+    [[self groupOwnKeys] noteKey:selfKeyHex forChatIdHex:chatIdHex];
+
+    if (! chat || chat.isInvalidated) {
+        return @[];
+    }
+
+    NSPredicate *predicate = [NSPredicate predicateWithFormat:
+                              @"chatUniqueIdentifier == %@ AND messageText != nil AND messageText.messageId != 0"
+                              @" AND groupSenderPeerId == 0 AND groupHistorySync == NO AND groupSystemMessage == NO"
+                              @" AND groupPrivateMessage == NO AND groupPendingSend == NO AND senderUniqueIdentifier == nil",
+                              chat.uniqueIdentifier];
+    RLMResults<OCTMessageAbstract *> *rows = [[realmManager objectsWithClass:[OCTMessageAbstract class] predicate:predicate]
+                                              sortedResultsUsingKeyPath:@"dateInterval" ascending:NO];
+    const NSUInteger count = MIN(rows.count, [OCTGroupOwnSentLedger maxEntriesPerGroup]);
+    NSMutableArray<OCTGroupOwnSentLedgerText *> *texts = [NSMutableArray arrayWithCapacity:count];
+    NSMutableSet<NSNumber *> *messageIds = [NSMutableSet setWithCapacity:count];
+
+    // The oldest first, so that the ring keeps the newest.
+    for (NSUInteger i = count; i > 0; i--) {
+        OCTMessageAbstract *row = rows[i - 1];
+        const uint32_t messageId = (uint32_t)row.messageText.messageId;
+        NSData *textData = [row.messageText.text dataUsingEncoding:NSUTF8StringEncoding];
+
+        if (textData.length == 0 || [messageIds containsObject:@(messageId)] || [ledger entryForChatIdHex:chatIdHex messageId:messageId]) {
+            continue;
+        }
+
+        [messageIds addObject:@(messageId)];
+        // A text the history brought back as ours went under the key it keeps.
+        NSString *authorKey = [OCTGroupOwnKeys normalizedKey:row.messageText.groupSenderPubkey] ?: selfKeyHex;
+        const NSTimeInterval sentAt = row.groupSyncDedupTimestamp > 0 ? row.groupSyncDedupTimestamp : row.dateInterval;
+        [texts addObject:[[OCTGroupOwnSentLedgerText alloc] initWithTextData:textData
+                                                                   messageId:messageId
+                                                                   authorKey:authorKey
+                                                                 sentSeconds:(int64_t)MAX(0.0, sentAt)]];
+    }
+
+    return texts;
+}
+
+/// The texts from `from` on, a few hundred per write and per turn of the main queue; `then` once they are written.
+- (void)recordOwnSentLedgerTexts:(NSArray<OCTGroupOwnSentLedgerText *> *)texts
+                       chatIdHex:(NSString *)chatIdHex
+                            from:(NSUInteger)from
+                            then:(dispatch_block_t)then
+{
+    static const NSUInteger kTextsPerWrite = 250;
+
+    if (from >= texts.count) {
+        then();
+        return;
+    }
+
+    const NSRange range = NSMakeRange(from, MIN(kTextsPerWrite, texts.count - from));
+    const NSUInteger recorded = [[self groupOwnSentLedger] recordTexts:[texts subarrayWithRange:range] chatIdHex:chatIdHex];
+
+    if (recorded == 0) {
+        // The write did not hold (the texts are all entries): the next start takes the backfill up again.
+        OCTLogWarn(@"the ledger of our group texts did not take in the texts this device keeps; next start again");
+        return;
+    }
+
+    OCTLogInfo(@"the ledger of our group texts took in %lu texts of a group", (unsigned long)recorded);
+
+    __weak typeof(self) weakSelf = self;
+
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [weakSelf recordOwnSentLedgerTexts:texts chatIdHex:chatIdHex from:NSMaxRange(range) then:then];
+    });
+}
+
+
 // KHANDAQ (#193/#179): SEND side of group delete-for-both (the RECEIVE side already exists at
 // handleIncomingGroupDeletePacketWithGroupNumber). Broadcasts the 16-byte 0x42 packet, byte-compatible
 // with Android's HelperMessageDelete.buildGroupDeletePacket. TEXT-only + own message (a file variant
@@ -5431,6 +5897,11 @@ groupNumber:(OCTToxGroupNumber)groupNumber
 
     if (selfPubkeyHex.length > 0 &&
         [ackerPubkeyHex.uppercaseString isEqualToString:selfPubkeyHex.uppercaseString]) {
+        return;
+    }
+
+    // KHANDAQ (inbox #74, spec B4): nor a key we had in the group before: no member who has read it.
+    if ([self isOwnGroupKeyHex:ackerPubkeyHex inChat:chat]) {
         return;
     }
 
@@ -6807,6 +7278,27 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         return self ? [self groupFileNamesInUseForGroupNumber:groupNumber] : [NSSet set];
     };
 
+    // KHANDAQ (inbox #74): our own old texts, which the members hand back under a key we had in the group before.
+    self.histSync.ownRelayedTextBlock = ^OCTNgcGroupHistSyncOwnText (uint32_t groupNumber,
+                                                                      uint32_t syncerPeerId,
+                                                                      NSString *authorPubkeyHex,
+                                                                      uint32_t messageId,
+                                                                      NSData *textData,
+                                                                      NSString *text) {
+        __strong typeof(weakSelf) self = weakSelf;
+
+        if (! self) {
+            return OCTNgcGroupHistSyncOwnTextNotOurs;
+        }
+
+        return [self ownRelayedTextInGroupNumber:groupNumber
+                                    syncerPeerId:syncerPeerId
+                                 authorPubkeyHex:authorPubkeyHex
+                                       messageId:messageId
+                                        textData:textData
+                                            text:text];
+    };
+
     self.histSync.historySyncPacketsForGroupBlock = ^NSArray<NSData *> *(uint32_t groupNumber) {
         __strong typeof(weakSelf) self = weakSelf;
 
@@ -7578,6 +8070,9 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     __block BOOL sent = NO;
     __block uint32_t messageId = 0;
     __block NSError *error = nil;
+    // KHANDAQ (inbox #74): our key in the group and its chat id as toxcore took the text, for the ledger of what we sent.
+    __block NSString *selfKeyHex = nil;
+    __block NSString *chatIdHex = nil;
 
     // KHANDAQ (review 0.2.56): on the tox queue, as every other call into toxcore here, and in one pass
     // with the check that somebody can get it: the last peer can time out between a check and a send.
@@ -7591,6 +8086,11 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
                              groupNumber:groupNumber
                                messageId:&messageId
                                    error:&error];
+
+            if (sent) {
+                selfKeyHex = [tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil];
+                chatIdHex = [tox groupChatIdHexForGroupNumber:groupNumber error:nil];
+            }
         }
     }];
 
@@ -7607,6 +8107,7 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
         return YES;
     }
 
+    [self recordOwnGroupText:text messageId:(OCTToxMessageId)messageId selfKeyHex:selfKeyHex chatIdHex:chatIdHex];
     [realmManager markGroupPendingMessageSent:pendingMessage messageId:messageId];
     [self scheduleHistSyncBroadcastForGroupNumber:groupNumber];
     // KHANDAQ (0.2.69, group message wakes): nobody is woken now. The text woke the away contacts when it began to

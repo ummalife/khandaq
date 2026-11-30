@@ -354,6 +354,8 @@
 		KQPRIVRC0000000000000001 /* GroupPrivateRecipientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPRIVRC0000000000000002 /* GroupPrivateRecipientTests.swift */; };
 		KQTOMB000000000000000001 /* GroupMessageTombstoneTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQTOMB000000000000000002 /* GroupMessageTombstoneTests.swift */; };
 		KQRELAYH0000000000000001 /* GroupRelayedHistoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQRELAYH0000000000000002 /* GroupRelayedHistoryTests.swift */; };
+		KQOWNOLD0000000000000001 /* GroupOwnOldTextsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQOWNOLD0000000000000002 /* GroupOwnOldTextsTests.swift */; };
+		KQOWNLED0000000000000001 /* OwnSentLedgerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQOWNLED0000000000000002 /* OwnSentLedgerTests.swift */; };
 		B3C344111661920000000003 /* AirRequestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344111661920000000002 /* AirRequestTests.swift */; };
 		C2611260FB0000000000A006 /* GroupContactsMentionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2611260FB0000000000A005 /* GroupContactsMentionsTests.swift */; };
 		B3C343706707940000000003 /* AirNewContactModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C343706707940000000002 /* AirNewContactModelTests.swift */; };
@@ -921,6 +923,8 @@
 		KQPRIVRC0000000000000002 /* GroupPrivateRecipientTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupPrivateRecipientTests.swift; sourceTree = "<group>"; };
 		KQTOMB000000000000000002 /* GroupMessageTombstoneTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupMessageTombstoneTests.swift; sourceTree = "<group>"; };
 		KQRELAYH0000000000000002 /* GroupRelayedHistoryTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupRelayedHistoryTests.swift; sourceTree = "<group>"; };
+		KQOWNOLD0000000000000002 /* GroupOwnOldTextsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupOwnOldTextsTests.swift; sourceTree = "<group>"; };
+		KQOWNLED0000000000000002 /* OwnSentLedgerTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OwnSentLedgerTests.swift; sourceTree = "<group>"; };
 		B3C344111661920000000002 /* AirRequestTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirRequestTests.swift; sourceTree = "<group>"; };
 		C2611260FB0000000000A005 /* GroupContactsMentionsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupContactsMentionsTests.swift; sourceTree = "<group>"; };
 		B3C343706707940000000002 /* AirNewContactModelTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirNewContactModelTests.swift; sourceTree = "<group>"; };
@@ -1141,6 +1145,8 @@
 				KQTOMB000000000000000002 /* GroupMessageTombstoneTests.swift */,
 				KQPRIVRC0000000000000002 /* GroupPrivateRecipientTests.swift */,
 				KQRELAYH0000000000000002 /* GroupRelayedHistoryTests.swift */,
+				KQOWNOLD0000000000000002 /* GroupOwnOldTextsTests.swift */,
+				KQOWNLED0000000000000002 /* OwnSentLedgerTests.swift */,
 				B3C344111661920000000002 /* AirRequestTests.swift */,
 				C2611260FB0000000000A005 /* GroupContactsMentionsTests.swift */,
 				B3C343706707940000000002 /* AirNewContactModelTests.swift */,
@@ -2553,6 +2559,8 @@
 				KQTOMB000000000000000001 /* GroupMessageTombstoneTests.swift in Sources */,
 				KQPRIVRC0000000000000001 /* GroupPrivateRecipientTests.swift in Sources */,
 				KQRELAYH0000000000000001 /* GroupRelayedHistoryTests.swift in Sources */,
+				KQOWNOLD0000000000000001 /* GroupOwnOldTextsTests.swift in Sources */,
+				KQOWNLED0000000000000001 /* OwnSentLedgerTests.swift in Sources */,
 				B3C344111661920000000003 /* AirRequestTests.swift in Sources */,
 				C2611260FB0000000000A006 /* GroupContactsMentionsTests.swift in Sources */,
 				B3C343706707940000000003 /* AirNewContactModelTests.swift in Sources */,

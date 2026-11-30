@@ -213,6 +213,9 @@ public class HelperGroup
 
     static void new_or_updated_group(long group_num, String who_invited_public_key, String group_identifier, int privacy_state)
     {
+        // KHANDAQ (inbox #74): our key in the group, among the keys we have had in it (OwnGroupKeys): a group created,
+        // joined, joined again, or loaded at a start, all of which come here.
+        note_own_group_key(group_num, group_identifier);
         try
         {
             // HelperGeneric.logI(TAG, "new_or_updated_group:" + "group_num=" + group_identifier);
@@ -1729,6 +1732,9 @@ public class HelperGroup
                         + " peers=" + tox_group_peer_count(group_num) + " attempt=" + attempt
                         + " conn=" + tox_group_is_connected(group_num) + " msg_id=" + message_id);
                 schedule_group_message_resync(group_num);
+                // KHANDAQ (inbox #74): into the ledger of what we sent, with our key in the group now: when the
+                // members hand the text back after a leave and a rejoin, it is ours by the ledger (OwnSentLedger).
+                note_own_group_text_sent(group_identifier, group_num, message, message_id);
                 // KHANDAQ (0.2.69, group message wakes): the text went, now that toxcore gave it its id: the members
                 // away who are our contacts wake. Not for a text that waited: it woke them when it began to wait.
                 if (wakes)
@@ -2996,6 +3002,8 @@ public class HelperGroup
             // KHANDAQ (QA live, F11): members that said they are leaving, out of the list while toxcore still has them;
             // KHANDAQ (inbox #50): and members we removed, which toxcore lists until its next iteration.
             final java.util.Set<String> gone = GroupPeerKeys.goneKeys(group_identifier, System.currentTimeMillis());
+            // KHANDAQ (inbox #74): and the keys we had in the group before this one: ours, never a member of it.
+            final java.util.Set<String> own_previous = OwnGroupKeys.previousKeys(group_identifier, self_pubkey);
             final long num_peers = tox_group_peer_count(group_num);
             if (num_peers > 0)
             {
@@ -3020,7 +3028,7 @@ public class HelperGroup
                             final boolean is_self = (self_pubkey != null && self_pubkey.equalsIgnoreCase(pubkey))
                                     || (self_peer_id >= 0 && peer == self_peer_id);
                             // Seen above, so that no row of the member can bring it back either.
-                            if (!is_self && gone.contains(key))
+                            if (!is_self && (gone.contains(key) || own_previous.contains(key)))
                             {
                                 continue;
                             }
@@ -3405,6 +3413,9 @@ public class HelperGroup
             // until the roster was read again (up to 8 s): a member who closed the app looked as if they had left.
             // A member seen online after the roster was read is not judged by it.
             final Long roster_read_ms = saved_peer_roster_cache_ts.get(group_identifier.toLowerCase(Locale.ENGLISH));
+            // KHANDAQ (inbox #74): a key we had in the group before the one we have now is ours: no member, away or
+            // gone. With the group not in toxcore, every key we had in it.
+            final java.util.Set<String> own_previous = OwnGroupKeys.previousKeys(group_identifier, self_pubkey);
 
             final List<GroupPeerDB> db_peers = orma.selectFromGroupPeerDB().
                     group_identifierEq(group_identifier.toLowerCase()).
@@ -3423,6 +3434,11 @@ public class HelperGroup
                 final String key = pubkey.toLowerCase(Locale.ENGLISH);
                 if (seen_pubkeys.contains(key))
                 {
+                    continue;
+                }
+                if (own_previous.contains(key))
+                {
+                    seen_pubkeys.add(key);
                     continue;
                 }
                 // Skip stale DB rows that toxcore no longer tracks (keeps counts consistent across
@@ -6564,6 +6580,166 @@ public class HelperGroup
         return attributed;
     }
 
+    /** KHANDAQ (inbox #74): our key in the group now, among the keys we have had in it (OwnGroupKeys). */
+    static void note_own_group_key(final long group_num, final String group_identifier)
+    {
+        try
+        {
+            OwnGroupKeys.noteLater(group_identifier, resolve_group_self_pubkey(group_num));
+        }
+        catch (Throwable e)
+        {
+            HelperGeneric.logI(TAG, "note_own_group_key:EE:" + e.getMessage());
+        }
+    }
+
+    /**
+     * KHANDAQ (inbox #74): a text toxcore took, with the id it gave it: into the ledger of what we sent, as its bytes
+     * went (a part of a long text, a reply header and the mentions included), with our key in the group now. On the
+     * ledger's own thread (OwnSentLedger.later): the send waits for no database.
+     */
+    static void note_own_group_text_sent(final String group_identifier, final long group_num, final String message,
+                                         final long message_id)
+    {
+        try
+        {
+            final String self_pubkey = resolve_group_self_pubkey(group_num);
+            if (self_pubkey == null)
+            {
+                return;
+            }
+            OwnGroupKeys.noteLater(group_identifier, self_pubkey);
+            OwnSentLedger.recordLater(group_identifier, fourbytes_of_long_to_hex(message_id), self_pubkey,
+                                      message.getBytes(StandardCharsets.UTF_8), System.currentTimeMillis() / 1000L);
+        }
+        catch (Throwable e)
+        {
+            HelperGeneric.logI(TAG, "note_own_group_text_sent:EE:" + e.getMessage());
+        }
+    }
+
+    /**
+     * KHANDAQ (inbox #74): a text relayed to us (by the history sync or the relay) under one of the keys we had in the
+     * group before the one we have now (OwnGroupKeys). It is one of our own old texts, which the members hand back after
+     * a leave and a rejoin, or words anybody put our old key on, since every member saw it. The ledger of what we sent
+     * tells which (OwnSentLedger.classify):
+     * <ul>
+     * <li>ours: shown as ours, once, with the time we sent it, as sent and read, without a notification
+     * (take_own_relayed_text);</li>
+     * <li>nobody's: kept as a row the history brought without proof of its author is (K-01, inbox #65), never ours and
+     * never a member's, with no notification.</li>
+     * </ul>
+     * Neither goes out again, confirms a row, steers the gap detection or gets a receipt.
+     *
+     * @return whether the text was taken care of here; false for a text of any other key, which goes on as before
+     */
+    static boolean take_relayed_text_of_own_previous_key(final String group_identifier, final long group_num,
+                                                        final String syncer_pubkey, final String author_pubkey,
+                                                        final String message_id_tox, final String text,
+                                                        final byte[] text_utf8, final long relayed_sent_ms,
+                                                        final String peer_name, final int sync_type)
+    {
+        // A member's text, which nearly every one is, costs a look into the keys this run read, nothing more.
+        if (!OwnGroupKeys.isOwnKey(group_identifier, author_pubkey))
+        {
+            return false;
+        }
+        final boolean previous_own_key = OwnGroupKeys.isPreviousKey(group_identifier,
+                                                                    resolve_group_self_pubkey(group_num),
+                                                                    author_pubkey);
+        final OwnSentLedger.Entry entry = previous_own_key ? OwnSentLedger.lookup(group_identifier, message_id_tox)
+                                                           : null;
+        final OwnSentLedger.Verdict verdict = OwnSentLedger.classify(true, previous_own_key, entry, group_identifier,
+                                                                     message_id_tox, author_pubkey, text_utf8);
+        if (verdict == OwnSentLedger.Verdict.NOT_OURS)
+        {
+            return false;
+        }
+        if (verdict == OwnSentLedger.Verdict.OURS)
+        {
+            take_own_relayed_text(group_identifier, author_pubkey, text, entry, sync_type);
+            return true;
+        }
+        HelperGeneric.logI(TAG, "relayed text under a key we had in the group, not in the ledger of what we sent: "
+                + "kept without its author, msgid=" + message_id_tox);
+        group_message_add_from_sync(group_identifier, syncer_pubkey, -1, author_pubkey, TRIFA_MSG_TYPE_TEXT.value, text,
+                                    text.length(), relayed_sent_ms, message_id_tox,
+                                    TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value,
+                                    peer_name);
+        return true;
+    }
+
+    /**
+     * KHANDAQ (inbox #74, spec B2): one of our old texts, as the ledger proves it. One row of ours: the time the ledger
+     * has, sent, read, nothing to notify and nothing to send again; not served by us either (was_synced,
+     * NgcHistoryServePolicy), the members who handed it over have it. The copy this phone kept is that row already; a
+     * copy kept as a member's before this build knew our old keys becomes ours where it is.
+     */
+    private static void take_own_relayed_text(final String group_identifier, final String author_pubkey,
+                                              final String text, final OwnSentLedger.Entry entry, final int sync_type)
+    {
+        final String gid = group_identifier.toLowerCase(Locale.ROOT);
+        if (HelperMessageDelete.isDeletedGroupText(gid, author_pubkey, entry.messageId, text))
+        {
+            HelperGeneric.logI(TAG, "take_own_relayed_text: deleted here, not stored again msg_id=" + entry.messageId);
+            return;
+        }
+        final long sent_ms = entry.sentSeconds * 1000L;
+        GroupMessage member_copy = null;
+        for (final GroupMessage row : orma.selectFromGroupMessage().group_identifierEq(gid).
+                message_id_toxEq(entry.messageId).toList())
+        {
+            if (row == null)
+            {
+                continue;
+            }
+            if (row.direction == 1)
+            {
+                return;
+            }
+            if ((member_copy == null) && (row.private_message == 0)
+                && author_pubkey.equalsIgnoreCase(row.tox_group_peer_pubkey) && text.equals(row.text))
+            {
+                member_copy = row;
+            }
+        }
+
+        if (member_copy != null)
+        {
+            orma.updateGroupMessage().idEq(member_copy.id).direction(1).read(true).is_new(false).
+                    sent_timestamp(sent_ms).rcvd_timestamp(sent_ms).TRIFA_SYNC_TYPE(sync_type).
+                    sync_confirmations(0).execute();
+            HelperGeneric.logI(TAG, "take_own_relayed_text: a copy kept as a member's is ours msg_id=" + entry.messageId);
+            final List<GroupMessage> updated = orma.selectFromGroupMessage().idEq(member_copy.id).toList();
+            if ((updated != null) && !updated.isEmpty())
+            {
+                update_group_message_in_list(updated.get(0));
+            }
+            HelperFriend.refresh_chat_list_group_row_wrapper(gid);
+            return;
+        }
+
+        final GroupMessage m = new GroupMessage();
+        m.is_new = false;
+        m.tox_group_peer_pubkey = author_pubkey.trim().toUpperCase(Locale.ROOT);
+        m.direction = 1;
+        m.TOX_MESSAGE_TYPE = 0;
+        m.read = true;
+        m.tox_group_peername = null;
+        m.private_message = 0;
+        m.group_identifier = gid;
+        m.TRIFA_MESSAGE_TYPE = TRIFA_MSG_TYPE_TEXT.value;
+        m.sent_timestamp = sent_ms;
+        m.rcvd_timestamp = sent_ms;
+        m.text = text;
+        m.message_id_tox = entry.messageId;
+        m.was_synced = true;
+        m.TRIFA_SYNC_TYPE = sync_type;
+        insert_into_group_message_db(m, false);
+        HelperGeneric.logI(TAG, "take_own_relayed_text: ours, as the ledger has it msg_id=" + entry.messageId);
+        HelperFriend.refresh_chat_list_group_row_wrapper(gid);
+    }
+
     static void group_message_add_from_sync(final String group_identifier, final String syncer_pubkey,
                                             long peer_number2, String peer_pubkey, int a_TOX_MESSAGE_TYPE,
                                             String message, long length, long sent_timestamp_in_ms,
@@ -6583,6 +6759,19 @@ public class HelperGroup
         if (HelperMessageDelete.isDeletedGroupText(group_identifier, peer_pubkey, message_id, message))
         {
             HelperGeneric.logI(TAG, "group_message_add_from_sync: deleted here, not stored again msg_id=" + message_id);
+            return;
+        }
+
+        // KHANDAQ (inbox #74): the relay's copy of a text under a key we had in the group before the one we have now,
+        // as the group's own path asks it (handle_incoming_sync_group_message). What it keeps as nobody's comes back
+        // here as such.
+        if ((sync_type != TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value)
+            && OwnGroupKeys.isOwnKey(group_identifier, peer_pubkey)
+            && take_relayed_text_of_own_previous_key(group_identifier, tox_group_by_groupid__wrapper(group_identifier),
+                                                     syncer_pubkey, peer_pubkey, message_id, message,
+                                                     message.getBytes(StandardCharsets.UTF_8), sent_timestamp_in_ms,
+                                                     peer_name, sync_type))
+        {
             return;
         }
 
@@ -9244,6 +9433,8 @@ public class HelperGroup
         {
             return;
         }
+        // KHANDAQ (inbox #74): the key toxcore gave us at this join (OwnGroupKeys).
+        note_own_group_key(group_num, group_identifier);
         apply_group_self_display_name(group_num);
         TrifaToxService.wakeup_tox_thread();
         sync_group_peers_from_tox_to_db(group_num);
@@ -12808,6 +12999,17 @@ public class HelperGroup
                 byte[] text_byte_buf = Arrays.copyOfRange(data, header, (int)length);
                 String message_str = new String(text_byte_buf, StandardCharsets.UTF_8);
                 // HelperGeneric.logI(TAG,"handle_incoming_sync_group_message:message str=" + message_str);
+
+                // KHANDAQ (inbox #74): a text under a key we had in this group before the one we have now is ours, as
+                // the ledger of what we sent proves it, or nobody's; never a member's. Above the gate of K-01: neither
+                // confirms a row, steers the gap detection or gets a receipt.
+                if (take_relayed_text_of_own_previous_key(group_identifier, group_number, syncer_pubkey,
+                                                          original_sender_peerpubkey, message_id_tox, message_str,
+                                                          text_byte_buf, timestamp * 1000L, peer_name,
+                                                          TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS.value))
+                {
+                    return;
+                }
 
                 // KHANDAQ (audit 2026-08-21, K-01) — the anti-downgrade gate.
                 //

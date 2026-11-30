@@ -1,7 +1,10 @@
 package com.zoffcc.applications.trifa;
 
 import android.app.Application;
+import android.content.Context;
 import android.os.Looper;
+
+import androidx.test.core.app.ApplicationProvider;
 
 import org.junit.After;
 import org.junit.Test;
@@ -23,8 +26,9 @@ import static org.robolectric.Shadows.shadowOf;
 
 /**
  * KHANDAQ (owner, 30.11): the one player of voice notes and audio files (ChatVoicePlaybackManager) moved within a
- * file: on a paused file and on one that plays, before the file ever played, and past its ends. The player is
- * Robolectric's MediaPlayer, which plays nothing out loud; the lengths are those of the test files (2 s, 3 min, 1 h).
+ * file: on a paused file and on one that plays, before the file ever played, and past its ends; and a change of speed,
+ * which keeps the place. The player is Robolectric's MediaPlayer, which plays nothing out loud; the lengths are those
+ * of the test files (2 s, 3 min, 1 h).
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class)
@@ -45,6 +49,7 @@ public class ChatVoicePlaybackManagerTest
         }
         ChatVoicePlaybackManager.releaseAll();
         idle();
+        VoicePlaybackSpeed.current = VoicePlaybackSpeed.NORMAL;
     }
 
     @Test
@@ -123,6 +128,40 @@ public class ChatVoicePlaybackManagerTest
         assertEquals(SONG_MS, ChatVoicePlaybackManager.positionMs(song));
         ChatVoicePlaybackManager.seekTo(song, -50);
         assertEquals(0, ChatVoicePlaybackManager.positionMs(song));
+    }
+
+    @Test
+    public void a_change_of_speed_keeps_the_place_and_plays_on()
+    {
+        final Context context = ApplicationProvider.getApplicationContext();
+        VoicePlaybackSpeed.current = VoicePlaybackSpeed.NORMAL;
+        final String song = file("song.mp3", SONG_MS);
+        ChatVoicePlaybackManager.play(song, false);
+        idle();
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(42));
+        final int at = ChatVoicePlaybackManager.positionMs(song);
+        assertEquals(42_000, at);
+
+        // 1x to 1.25x to 1.5x to 2x and back: the player is neither reset nor sought, the file plays on from there
+        for (final float speed : new float[]{1.25f, 1.5f, 2f, 1f})
+        {
+            assertEquals(speed, ChatVoicePlaybackManager.cycleSpeed(context), 0f);
+            idle();
+            assertTrue(ChatVoicePlaybackManager.isPlaying());
+            assertTrue(ChatVoicePlaybackManager.isActivePath(song));
+            assertEquals(speed + "x", at, ChatVoicePlaybackManager.positionMs(song));
+        }
+
+        // on a paused file the new speed waits for the next start, which it does not make itself
+        ChatVoicePlaybackManager.pause();
+        assertEquals(1.25f, ChatVoicePlaybackManager.cycleSpeed(context), 0f);
+        idle();
+        assertFalse(ChatVoicePlaybackManager.isPlaying());
+        assertEquals(at, ChatVoicePlaybackManager.positionMs(song));
+        ChatVoicePlaybackManager.play(song, false);
+        idle();
+        assertTrue(ChatVoicePlaybackManager.isPlaying());
+        assertEquals(at, ChatVoicePlaybackManager.positionMs(song));
     }
 
     // ------------------------------------------------------------------------------------------------ helpers

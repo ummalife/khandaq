@@ -251,6 +251,25 @@ public class PlayerVisualizerSeekbarTest
         assertEquals(INSET + PATH * 0.3f, draw().knob()[0], 0.01f);
     }
 
+    @Test
+    public void a_change_of_speed_keeps_the_knob_where_it_is_and_it_moves_on_at_the_new_one()
+    {
+        // KHANDAQ (owner, 30.11): 1x to 1.25x on a note that plays: the tap's tick says where the player is
+        bar.showPlayback(4_000, LENGTH_MS, true, 1f);
+        ShadowSystemClock.advanceBy(Duration.ofMillis(300));
+        assertEquals(4_300, bar.shownPlaybackMs());
+        bar.showPlayback(4_300, LENGTH_MS, true, 1.25f);
+        assertEquals("no jump at the change", 4_300, bar.shownPlaybackMs());
+        assertEquals(x(4_300), draw().knob()[0], 0.01f);
+        ShadowSystemClock.advanceBy(Duration.ofMillis(400));
+        // 400 ms at 1.25x is 500 ms of the note
+        assertEquals(4_800, bar.shownPlaybackMs());
+
+        // a player a little behind the knob at the change leaves it waiting there, not going back
+        bar.showPlayback(4_700, LENGTH_MS, true, 1.5f);
+        assertEquals(4_800, bar.shownPlaybackMs());
+    }
+
     // ---- inbox #82: the knob went back and forth after a seek ----
 
     @Test

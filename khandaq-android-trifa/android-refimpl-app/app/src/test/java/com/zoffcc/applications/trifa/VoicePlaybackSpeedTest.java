@@ -17,7 +17,8 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * KHANDAQ (testers' ideas, 0.2.67): voice notes play at 1x, 1.5x or 2x. The pill on the note that plays goes to
- * the next speed; the speed is one for the whole app, kept across restarts, and the pitch stays.
+ * the next speed; the speed is one for the whole app, kept across restarts, and the pitch stays. KHANDAQ (owner,
+ * 30.11): and 1.25x between 1x and 1.5x, for audio files too (the same bubble player).
  */
 public class VoicePlaybackSpeedTest
 {
@@ -35,13 +36,16 @@ public class VoicePlaybackSpeedTest
     }
 
     @Test
-    public void a_tap_goes_from_one_to_one_and_a_half_to_two_and_back()
+    public void a_tap_goes_from_one_to_one_and_a_quarter_to_one_and_a_half_to_two_and_back()
     {
-        assertEquals(1.5f, VoicePlaybackSpeed.next(1f), 0f);
+        assertEquals(1.25f, VoicePlaybackSpeed.next(1f), 0f);
+        assertEquals(1.5f, VoicePlaybackSpeed.next(1.25f), 0f);
         assertEquals(2f, VoicePlaybackSpeed.next(1.5f), 0f);
         assertEquals(1f, VoicePlaybackSpeed.next(2f), 0f);
+        assertEquals(4, VoicePlaybackSpeed.STEPS.length);
         // A speed that is not a step (a later version's, a broken value) goes back to normal.
-        assertEquals(1f, VoicePlaybackSpeed.next(1.25f), 0f);
+        assertEquals(1f, VoicePlaybackSpeed.next(0.5f), 0f);
+        assertEquals(1f, VoicePlaybackSpeed.next(1.75f), 0f);
         assertEquals(1f, VoicePlaybackSpeed.next(Float.NaN), 0f);
     }
 
@@ -52,15 +56,16 @@ public class VoicePlaybackSpeedTest
         VoicePlaybackSpeed.load(settings);
         assertEquals(1f, VoicePlaybackSpeed.current, 0f);
 
-        assertEquals(1.5f, VoicePlaybackSpeed.cycle(settings), 0f);
-        assertEquals(1.5f, VoicePlaybackSpeed.current, 0f);
-        assertEquals(1.5f, (Float) settings.values.get(VoicePlaybackSpeed.KEY), 0f);
+        assertEquals(1.25f, VoicePlaybackSpeed.cycle(settings), 0f);
+        assertEquals(1.25f, VoicePlaybackSpeed.current, 0f);
+        assertEquals(1.25f, (Float) settings.values.get(VoicePlaybackSpeed.KEY), 0f);
 
         // The next start reads what was kept.
         VoicePlaybackSpeed.current = VoicePlaybackSpeed.NORMAL;
         VoicePlaybackSpeed.load(settings);
-        assertEquals(1.5f, VoicePlaybackSpeed.current, 0f);
+        assertEquals(1.25f, VoicePlaybackSpeed.current, 0f);
 
+        assertEquals(1.5f, VoicePlaybackSpeed.cycle(settings), 0f);
         assertEquals(2f, VoicePlaybackSpeed.cycle(settings), 0f);
         assertEquals(1f, VoicePlaybackSpeed.cycle(settings), 0f);
         assertEquals(1f, (Float) settings.values.get(VoicePlaybackSpeed.KEY), 0f);
@@ -78,15 +83,24 @@ public class VoicePlaybackSpeedTest
         VoicePlaybackSpeed.current = 2f;
         VoicePlaybackSpeed.load(settings);
         assertEquals(1f, VoicePlaybackSpeed.current, 0f);
+
+        // 1.25x kept by this version is read back as it is
+        settings.values.put(VoicePlaybackSpeed.KEY, 1.25f);
+        VoicePlaybackSpeed.load(settings);
+        assertEquals(1.25f, VoicePlaybackSpeed.current, 0f);
     }
 
     @Test
     public void the_pill_writes_the_number_in_the_language_of_the_app()
     {
         assertEquals("1", VoicePlaybackSpeed.number(Locale.US, 1f));
+        assertEquals("1.25", VoicePlaybackSpeed.number(Locale.US, 1.25f));
         assertEquals("1.5", VoicePlaybackSpeed.number(Locale.US, 1.5f));
         assertEquals("2", VoicePlaybackSpeed.number(Locale.US, 2f));
+        // the decimal sign of the language, as for 1.5 before: "1,25x" in Russian
+        assertEquals("1,25", VoicePlaybackSpeed.number(new Locale("ru"), 1.25f));
         assertEquals("1,5", VoicePlaybackSpeed.number(new Locale("ru"), 1.5f));
+        assertEquals("1.25", VoicePlaybackSpeed.number(Locale.SIMPLIFIED_CHINESE, 1.25f));
         assertEquals("1.5", VoicePlaybackSpeed.number(Locale.SIMPLIFIED_CHINESE, 1.5f));
     }
 
@@ -105,9 +119,10 @@ public class VoicePlaybackSpeedTest
         assertEquals(2, occurrences(manager, "mp.start();"));
         // Only on a playing player: setPlaybackParams with a speed would start a paused one.
         assertTrue(manager.contains("if (mp != null && prepared && mp.isPlaying())\n            {\n"
-                                    + "                mp.setPlaybackParams(new PlaybackParams().allowDefaults()"));
-        assertTrue(manager.contains(".setSpeed(VoicePlaybackSpeed.current)"));
-        assertTrue(manager.contains(".setPitch(1f));"));
+                                    + "                mp.setPlaybackParams(VoicePlaybackSpeed.params(VoicePlaybackSpeed.current));"));
+        // the pitch stays: VoicePlaybackSpeed.params (ChatVoicePlaybackManagerTest builds them)
+        assertTrue(read(TRIFA + "VoicePlaybackSpeed.java").contains(
+                "return new PlaybackParams().allowDefaults().setSpeed(speed).setPitch(1f);"));
         // A tap counts at once on the note that plays.
         final int cycle = manager.indexOf("public static float cycleSpeed(final Context context)");
         assertTrue(cycle > 0);

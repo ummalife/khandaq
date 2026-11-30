@@ -59,7 +59,7 @@ final class VoiceKnob
 
     /**
      * Where the playback is at nowMs, a tick having said positionMs at tickAtMs: while the note plays, on by the time
-     * since at its speed (the time stretched by 1.5x or 2x), at most AHEAD_MS of it, and never past the end.
+     * since at its speed (the time stretched by 1.25x, 1.5x or 2x), at most AHEAD_MS of it, and never past the end.
      */
     static long playedAt(final long positionMs, final long tickAtMs, final long nowMs, final float speed,
                          final long durationMs, final boolean playing)

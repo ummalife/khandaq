@@ -76,7 +76,7 @@
             android:textAppearance="@style/TextAppearance.KQ.Caption"
             android:textColor="@color/kq_ink_3" />
 
-        <!-- Testers' ideas (0.2.67): the speed of voice notes, 1x, 1.5x or 2x, on the note that plays or waits
+        <!-- Testers' ideas (0.2.67): the speed of voice notes, 1x, 1.25x, 1.5x or 2x, on the note that plays or waits
              paused midway; a tap goes to the next one for every note (VoicePlaybackSpeed). A raised pill with a
              line, drawn 28dp high in the 48dp target, growing with the text size. -->
         <TextView

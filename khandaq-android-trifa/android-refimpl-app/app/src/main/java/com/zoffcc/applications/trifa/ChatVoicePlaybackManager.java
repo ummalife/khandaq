@@ -3,7 +3,6 @@ package com.zoffcc.applications.trifa;
 import android.content.Context;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
-import android.media.PlaybackParams;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -299,7 +298,8 @@ public final class ChatVoicePlaybackManager
     // ---------------------------------------------------------------- speed
 
     // KHANDAQ (testers' ideas, 0.2.67): voice notes play at 1x, 1.5x or 2x (VoicePlaybackSpeed), the pill on
-    // the note that plays goes to the next; the bubbles of both directions call these.
+    // the note that plays goes to the next; the bubbles of both directions call these. KHANDAQ (owner, 30.11): and
+    // 1.25x, for audio files too; a change of speed keeps the place, the player is neither reset nor sought.
 
     /** A tap on the speed pill: the next speed, kept, and at once on the note that plays. */
     public static float cycleSpeed(final Context context)
@@ -346,9 +346,7 @@ public final class ChatVoicePlaybackManager
         {
             if (mp != null && prepared && mp.isPlaying())
             {
-                mp.setPlaybackParams(new PlaybackParams().allowDefaults()
-                                                         .setSpeed(VoicePlaybackSpeed.current)
-                                                         .setPitch(1f));
+                mp.setPlaybackParams(VoicePlaybackSpeed.params(VoicePlaybackSpeed.current));
             }
         }
         catch (Exception e)

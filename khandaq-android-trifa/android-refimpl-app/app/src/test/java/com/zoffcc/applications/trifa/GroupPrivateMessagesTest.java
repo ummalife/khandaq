@@ -74,7 +74,7 @@ public class GroupPrivateMessagesTest
 
         // The sync asks before it stores anything.
         final String helper = read("HelperGroup.java");
-        final int sync = helper.indexOf("static void group_message_add_from_sync(");
+        final int sync = helper.indexOf("static boolean group_message_add_from_sync(");
         final int ask = helper.indexOf("if (has_private_group_message_by_author_and_text(group_identifier, peer_pubkey, message))", sync);
         final int insert = helper.indexOf("insert_into_group_message_db(", sync);
         assertTrue(sync >= 0 && ask > sync && insert > ask);

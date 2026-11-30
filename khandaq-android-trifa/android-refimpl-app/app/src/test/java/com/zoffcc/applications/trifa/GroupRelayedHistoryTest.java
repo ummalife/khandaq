@@ -84,14 +84,18 @@ public class GroupRelayedHistoryTest
     /** The members who hand the history over. */
     private static final long RELAY = 7L;
     private static final long RELAY_TWO = 8L;
+    /** Signs its rows, but announced its key last more than a day ago (ACCEPT_KEY_STALE). A member in one test only. */
+    private static final long STALE = 9L;
 
     private static final String SELF_KEY = key("0E");
     private static final String AUTHOR_KEY = key("A1");
     private static final String LEGACY_KEY = key("B2");
     private static final String RELAY_KEY = key("C3");
     private static final String RELAY_TWO_KEY = key("D4");
+    private static final String STALE_KEY = key("E5");
 
     private static final byte[] AUTHOR_HSK = filled(32, 0x7A);
+    private static final byte[] STALE_HSK = filled(32, 0x6B);
     private static final byte[] GOOD_SIGNATURE = filled(64, 0x5A);
     private static final byte[] BAD_SIGNATURE = filled(64, 0x33);
 
@@ -100,9 +104,12 @@ public class GroupRelayedHistoryTest
     private static final int LEGACY_TEXT_ID = 0x0A000010;
     private static final int OTHER_ID = 0x0A000030;
     private static final int SECRET_ID = 0x0A000040;
+    private static final int STALE_TEXT_ID = 0x0A000050;
 
     private static final String WORDS = "Is the lesson at five?";
     private static final String LEGACY_WORDS = "Five, in sha Allah";
+
+    private static final long HOUR_MS = 3_600_000L;
 
     private static final int ATTRIBUTED = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS.value;
     private static final int UNATTRIBUTED = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value;
@@ -498,6 +505,180 @@ public class GroupRelayedHistoryTest
                                                                              false), noonAt(legacyAt)));
     }
 
+    // ---- K-01, inbox #72: the delivery receipt (GroupTextReceipts) ----
+
+    @Test
+    public void the_live_copy_of_a_text_the_history_brought_unproved_gets_one_receipt_and_nothing_else()
+            throws Exception
+    {
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
+        final GroupMessage kept = only(TEXT_ID);
+        assertEquals(UNATTRIBUTED, kept.TRIFA_SYNC_TYPE);
+        assertTrue(Tox.receipts(0).isEmpty());
+        HelperMsgNotification.global_active_notifications.remove(group);
+
+        // The author's own copy comes live, and NGC hands it over once more.
+        comesLive(AUTHOR, TEXT_ID, WORDS);
+        comesLive(AUTHOR, TEXT_ID, WORDS);
+
+        final List<Tox.Sent> receipts = Tox.receipts(1);
+        assertEquals(1, receipts.size());
+        assertEquals(AUTHOR, receipts.get(0).peer);
+        assertEquals(hexId(TEXT_ID), receipts.get(0).messageId());
+        // The row the history brought stays the one row of the text: nothing stored again, nothing notified.
+        final GroupMessage row = only(TEXT_ID);
+        assertEquals(kept.id, row.id);
+        assertTrue(row.was_synced);
+        assertEquals(1, db.groupMessages.all().size());
+        assertFalse(HelperMsgNotification.global_active_notifications.contains(group));
+    }
+
+    @Test
+    public void the_live_copy_of_a_text_a_member_relayed_seconds_before_gets_one_receipt() throws Exception
+    {
+        // Relayed within the minute the live dedup looks back by author; a row half an hour old only its lookup by id
+        // and words (#89) finds.
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, System.currentTimeMillis() / 1000L - 5L, "Amina", WORDS);
+        final GroupMessage kept = only(TEXT_ID);
+        assertEquals(UNATTRIBUTED, kept.TRIFA_SYNC_TYPE);
+        assertTrue(Tox.receipts(0).isEmpty());
+
+        comesLive(AUTHOR, TEXT_ID, WORDS);
+        comesLive(AUTHOR, TEXT_ID, WORDS);
+
+        final List<Tox.Sent> receipts = Tox.receipts(1);
+        assertEquals(1, receipts.size());
+        assertEquals(AUTHOR, receipts.get(0).peer);
+        assertEquals(hexId(TEXT_ID), receipts.get(0).messageId());
+        assertEquals(kept.id, only(TEXT_ID).id);
+    }
+
+    @Test
+    public void the_live_copy_of_a_text_the_history_brought_under_its_authors_name_gets_the_receipt_of_a_live_text()
+            throws Exception
+    {
+        // The author without a key: the history's row is theirs by name, and the history's receipt went.
+        handOver(RELAY, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Bilal", LEGACY_WORDS);
+        assertEquals(ATTRIBUTED, only(LEGACY_TEXT_ID).TRIFA_SYNC_TYPE);
+        assertEquals(1, Tox.receipts(1).size());
+
+        comesLive(LEGACY, LEGACY_TEXT_ID, LEGACY_WORDS);
+        comesLive(LEGACY, LEGACY_TEXT_ID, LEGACY_WORDS);
+
+        // One more, for the live copy, as iOS sends it; not one more each time NGC hands it over.
+        final List<Tox.Sent> receipts = Tox.receipts(2);
+        assertEquals(2, receipts.size());
+        for (final Tox.Sent receipt : receipts)
+        {
+            assertEquals(LEGACY, receipt.peer);
+            assertEquals(hexId(LEGACY_TEXT_ID), receipt.messageId());
+        }
+        assertEquals(1, rows(LEGACY_TEXT_ID).size());
+    }
+
+    @Test
+    public void the_live_copy_of_a_text_the_history_brought_under_another_key_takes_the_row_and_gets_one_receipt()
+            throws Exception
+    {
+        // A member relays the text under the key of a member who never announced a history key: the row names that
+        // member (ACCEPT_LEGACY), who gets the history's receipt.
+        handOver(RELAY, LEGACY_KEY, TEXT_ID, ts, "Bilal", WORDS);
+        assertEquals(LEGACY_KEY, only(TEXT_ID).tox_group_peer_pubkey);
+        assertEquals(1, Tox.receipts(1).size());
+
+        // The live copy of its author takes the row (#89) and gets the receipt of a live text, once.
+        comesLive(AUTHOR, TEXT_ID, WORDS);
+        comesLive(AUTHOR, TEXT_ID, WORDS);
+
+        final List<Tox.Sent> receipts = Tox.receipts(2);
+        assertEquals(2, receipts.size());
+        assertEquals(LEGACY, receipts.get(0).peer);
+        assertEquals(AUTHOR, receipts.get(1).peer);
+        assertEquals(hexId(TEXT_ID), receipts.get(1).messageId());
+        assertEquals(AUTHOR_KEY, only(TEXT_ID).tox_group_peer_pubkey);
+    }
+
+    @Test
+    public void a_text_that_came_live_first_keeps_its_one_receipt_whatever_the_history_brings_of_it()
+            throws Exception
+    {
+        comesLive(AUTHOR, TEXT_ID, WORDS);
+        final GroupMessage live = only(TEXT_ID);
+        assertFalse(live.was_synced);
+        assertTrue(HelperMsgNotification.global_active_notifications.contains(group));
+        HelperMsgNotification.global_active_notifications.remove(group);
+
+        // A member and the author hand it over, NGC hands it over once more, and a member relays its id and words
+        // under the key of another member, a copy kept already under another key (#89).
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
+        handOver(AUTHOR, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
+        comesLive(AUTHOR, TEXT_ID, WORDS);
+        handOver(RELAY, LEGACY_KEY, TEXT_ID, ts, "Bilal", WORDS);
+
+        final List<Tox.Sent> receipts = Tox.receipts(1);
+        assertEquals(1, receipts.size());
+        assertEquals(AUTHOR, receipts.get(0).peer);
+        assertEquals(hexId(TEXT_ID), receipts.get(0).messageId());
+        assertEquals(live.id, only(TEXT_ID).id);
+        assertFalse(HelperMsgNotification.global_active_notifications.contains(group));
+    }
+
+    @Test
+    public void a_text_only_the_history_brought_and_nobody_proved_gets_no_receipt() throws Exception
+    {
+        // An author who signs, and one whose key went stale: it was announced last a day and an hour ago.
+        Tox.member(STALE, STALE_KEY, "Stale");
+        final long now = System.currentTimeMillis();
+        HelperGeneric.set_g_opts(NgcHskDirectory.rowKey(group, STALE_KEY),
+                                 NgcHskDirectory.encode(new NgcHskDirectory.Record(STALE_HSK, now - 26 * HOUR_MS,
+                                                                                   now - 25 * HOUR_MS)));
+        final String staleWords = "Who keeps the key of the hall?";
+
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
+        handOver(RELAY_TWO, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
+        handOver(RELAY, STALE_KEY, STALE_TEXT_ID, ts, "Stale", staleWords);
+        handOver(RELAY_TWO, STALE_KEY, STALE_TEXT_ID, ts, "Stale", staleWords);
+
+        // Each row names nobody ("Author not confirmed"), the stale key's by KQ-03, and neither gets a receipt.
+        assertEquals(UNATTRIBUTED, only(TEXT_ID).TRIFA_SYNC_TYPE);
+        assertEquals(UNATTRIBUTED, only(STALE_TEXT_ID).TRIFA_SYNC_TYPE);
+        assertTrue(GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, only(STALE_TEXT_ID)));
+        assertTrue(Tox.receipts(0).isEmpty());
+    }
+
+    @Test
+    public void a_row_its_author_proves_without_coming_live_gets_no_receipt_until_the_live_copy_comes()
+            throws Exception
+    {
+        // Proved by the author's signed copy; the member relayed it a second after it was sent.
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts + 1L, "Amina", WORDS);
+        signedCopy(AUTHOR, TEXT_ID, ts, WORDS, GOOD_SIGNATURE);
+        assertEquals(ATTRIBUTED, only(TEXT_ID).TRIFA_SYNC_TYPE);
+        // Proved by the author handing its own copy over.
+        final String other = "Bring the books along";
+        handOver(RELAY, AUTHOR_KEY, OTHER_ID, ts, "Amina", other);
+        handOver(AUTHOR, AUTHOR_KEY, OTHER_ID, ts, "Amina", other);
+        assertEquals(ATTRIBUTED, only(OTHER_ID).TRIFA_SYNC_TYPE);
+        // The name, and no receipt, as on iOS: a signed copy records a verdict, the dedup a sync confirmation.
+        assertTrue(Tox.receipts(0).isEmpty());
+
+        comesLive(AUTHOR, TEXT_ID, WORDS);
+        comesLive(AUTHOR, OTHER_ID, other);
+
+        final List<Tox.Sent> receipts = Tox.receipts(2);
+        assertEquals(2, receipts.size());
+        final List<String> ids = new ArrayList<>();
+        for (final Tox.Sent receipt : receipts)
+        {
+            assertEquals(AUTHOR, receipt.peer);
+            ids.add(receipt.messageId());
+        }
+        Collections.sort(ids);
+        assertEquals(Arrays.asList(hexId(TEXT_ID), hexId(OTHER_ID)), ids);
+        assertEquals(1, rows(TEXT_ID).size());
+        assertEquals(1, rows(OTHER_ID).size());
+    }
+
     // ---- what the members send ----
 
     /** A text of the history, unsigned (0x01 0x02), as HelperGroup.send_ngch_syncmsg puts it together. */
@@ -527,6 +708,13 @@ public class GroupRelayedHistoryTest
                                                                text.getBytes(StandardCharsets.UTF_8), signature);
         assertNotNull(packet);
         NgcSignedHistory.handleIncomingSignedText(Tox.group, fromPeer, packet, packet.length);
+    }
+
+    /** A text that comes live (toxcore's group message callback) from the member toxcore names, with the id NGC gave it. */
+    private static void comesLive(final long fromPeer, final int msgId, final String text)
+    {
+        HelperGroup.android_tox_callback_group_message_cb_method_wrapper(Tox.group, fromPeer, 0, text, text.length(),
+                                                                         msgId & 0xffffffffL, false);
     }
 
     // ---- what we do with a row ----

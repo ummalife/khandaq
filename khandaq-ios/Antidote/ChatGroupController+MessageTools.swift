@@ -131,7 +131,8 @@ extension ChatGroupController {
     var ownReplyAuthor: ChatReplyController.OwnAuthor {
         let groupName = ((try? submanagerGroups.groupSelfPeerName(for: chat)) ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        return ChatReplyController.OwnAuthor(name: groupName.isEmpty ? submanagerUser?.userName() : groupName,
+        // KHANDAQ (names, docs/NAMES.md §3.5): the reply header travels with the name toxcore announces.
+        return ChatReplyController.OwnAuthor(name: groupName.isEmpty ? submanagerUser?.userName() : groupName, // names: raw
                                              publicKey: submanagerGroups?.groupSelfPublicKey(for: chat))
     }
 

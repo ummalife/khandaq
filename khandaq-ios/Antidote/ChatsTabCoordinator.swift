@@ -180,7 +180,8 @@ extension ChatsTabCoordinator: ChatPrivateControllerDelegate {
         // (PDF, doc...) has no gallery index, so fall through to QuickLook, which previews everything.
         if let fp = dataSource as? FilePreviewControllerDataSource,
            let start = fp.galleryStartIndex(forMessageIndex: selectedIndex) {
-            let items = fp.galleryItems(myName: submanagerUser.userName() ?? "")
+            // KHANDAQ (names, docs/NAMES.md §7): your name as others see it.
+            let items = fp.galleryItems(myName: NameDisplay.clean(submanagerUser.userName()))
             if !items.isEmpty {
                 let gallery = MediaGalleryViewController(items: items, startIndex: start)
                 navigationController.present(gallery, animated: true, completion: nil)
@@ -333,7 +334,7 @@ private extension ChatsTabCoordinator {
         // username), in which case we used to publish the literal app name "Khandaq" as our NGC peer
         // name, so every group member saw "Khandaq" and messages were attributed to "Khandaq"
         // instead of the real profile. Fall back to the active profile name before the app name.
-        return GroupJoinHelper.peerName(userName: submanagerUser.userName(),
+        return GroupJoinHelper.peerName(userName: submanagerUser.userName(), // names: raw (the name toxcore announces, §3.5)
                                         profileName: UserDefaultsManager().lastActiveProfile)
     }
 

@@ -184,7 +184,7 @@ enum KhandaqCommunity {
     @discardableResult
     static func autoJoinIfDue(manager: OCTManager, marks: KhandaqCommunityMarks = AirLocalStore.shared) -> OCTChat? {
         let groups = manager.groups
-        let peerName = GroupJoinHelper.peerName(userName: manager.user.userName(),
+        let peerName = GroupJoinHelper.peerName(userName: manager.user.userName(), // names: raw (announced as is, §3.5)
                                                 profileName: UserDefaultsManager().lastActiveProfile)
         let joined = autoJoin(marks: marks,
                               connected: manager.user.connectionStatus != .none,

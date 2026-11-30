@@ -1561,7 +1561,8 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
         }
         let message = messageEntry(atDisplayIndex: indexPath.row).message
         // KHANDAQ (0.2.56): your friend knows you by your profile name and your key.
-        let own = ChatReplyController.OwnAuthor(name: submanagerUser?.userName(), publicKey: submanagerUser?.publicKey)
+        // The reply header travels with the name toxcore announces (docs/NAMES.md §3.5).
+        let own = ChatReplyController.OwnAuthor(name: submanagerUser?.userName(), publicKey: submanagerUser?.publicKey) // names: raw
         replyController.startReply(to: message, submanagerObjects: submanagerObjects, own: own, theme: theme)
         // The reply header travels in the same message, so it counts against the length limit.
         updateComposeLimit()

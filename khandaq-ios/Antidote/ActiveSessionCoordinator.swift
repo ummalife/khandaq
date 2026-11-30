@@ -1181,7 +1181,8 @@ extension ActiveSessionCoordinator: ChatPrivateControllerDelegate {
         // (PDF, doc...) has no gallery index, so fall through to QuickLook, which previews everything.
         if let fp = dataSource as? FilePreviewControllerDataSource,
            let start = fp.galleryStartIndex(forMessageIndex: selectedIndex) {
-            let items = fp.galleryItems(myName: toxManager?.user.userName() ?? "")
+            // KHANDAQ (names, docs/NAMES.md §7): your name as others see it.
+            let items = fp.galleryItems(myName: NameDisplay.clean(toxManager?.user.userName()))
             if !items.isEmpty {
                 let gallery = MediaGalleryViewController(items: items, startIndex: start)
                 iPad.splitController.present(gallery, animated: true, completion: nil)

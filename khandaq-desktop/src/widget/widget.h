@@ -49,6 +49,8 @@
 #include "src/platform/traynotify.h"
 #endif
 
+#include <functional>
+
 #define PIXELS_TO_ACT 7
 
 namespace Ui {
@@ -371,6 +373,11 @@ signals:
     void windowStateChanged(Qt::WindowStates states);
 
 private slots:
+    /**
+     * KHANDAQ (inbox #91): the person clicked the system notification: the window comes forward,
+     * as from the tray, and shows what the notification spoke of (showSystemNotification).
+     */
+    void openNotified();
     void onAddClicked();
     void onGroupClicked();
     void onTransferClicked();
@@ -462,6 +469,11 @@ private:
     void showInviteBand(QWidget* front, const Friend& inviter, const QString& groupName);
     /** Whether a system notification shows for news now; the window is not alerted when it does. */
     bool systemNotificationShows() const;
+    /**
+     * KHANDAQ (inbox #91): shows the system notification, and keeps opens, what a click on it
+     * opens: the chat, the private messages or Requests, as the band in the window opens them.
+     */
+    void showSystemNotification(const NotificationData& notification, std::function<void()> opens);
     /**
      * KHANDAQ (0.2.57): whether the person reads the chat with friendPk right now: it is shown in a
      * window that is active, visible and not minimized, with the app in front (read receipts).
@@ -896,6 +908,8 @@ private:
 #else
     TrayNotify notifier;
 #endif
+    /** What a click on the newest system notification opens (showSystemNotification). */
+    std::function<void()> notificationOpens;
 
 #ifdef Q_OS_MAC
     QAction* fileMenu;

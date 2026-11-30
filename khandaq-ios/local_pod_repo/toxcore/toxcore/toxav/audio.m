@@ -19,6 +19,7 @@ static void jbuf_clear(struct JitterBuffer *q);
 static void jbuf_free(struct JitterBuffer *q);
 static int jbuf_write(const Logger *log, struct JitterBuffer *q, struct RTPMessage *m);
 static struct RTPMessage *jbuf_read(struct JitterBuffer *q, int32_t *success);
+static uint32_t jbuf_copy_next(const struct JitterBuffer *q, uint8_t *dest, uint32_t capacity);
 static OpusEncoder *create_audio_encoder(const Logger *log, uint32_t bit_rate, uint32_t sampling_rate,
         uint8_t channel_count);
 static bool reconfigure_audio_encoder(const Logger *log, OpusEncoder **e, uint32_t new_br, uint32_t new_sr,
@@ -41,6 +42,15 @@ ACSession *ac_new(Mono_Time *mono_time, const Logger *log, ToxAV *av, uint32_t f
         LOGGER_WARNING(log, "Failed to create recursive mutex!");
         free(ac);
         return nullptr;
+    }
+
+    /* KHANDAQ (calls, 30.11): allocated once for the session. ac_iterate allocated and freed these 23 KB on every
+     * call, also when nothing had come, as often as toxav iterates. */
+    ac->decode_buffer = (int16_t *)malloc(AUDIO_MAX_BUFFER_SIZE_PCM16 * AUDIO_MAX_CHANNEL_COUNT * sizeof(int16_t));
+
+    if (ac->decode_buffer == nullptr) {
+        LOGGER_ERROR(log, "Failed to allocate memory for audio buffer");
+        goto BASE_CLEANUP;
     }
 
     int status;
@@ -94,6 +104,7 @@ DECODER_CLEANUP:
     opus_decoder_destroy(ac->decoder);
     jbuf_free((struct JitterBuffer *)ac->j_buf);
 BASE_CLEANUP:
+    free(ac->decode_buffer);
     pthread_mutex_destroy(ac->queue_mutex);
     free(ac);
     return nullptr;
@@ -108,6 +119,7 @@ void ac_kill(ACSession *ac)
     opus_encoder_destroy(ac->encoder);
     opus_decoder_destroy(ac->decoder);
     jbuf_free((struct JitterBuffer *)ac->j_buf);
+    free(ac->decode_buffer);
 
     pthread_mutex_destroy(ac->queue_mutex);
 
@@ -124,25 +136,55 @@ void ac_iterate(ACSession *ac)
     /* TODO: fix this and jitter buffering */
 
     /* Enough space for the maximum frame size (120 ms 48 KHz stereo audio) */
-    int16_t *temp_audio_buffer = (int16_t *)malloc(AUDIO_MAX_BUFFER_SIZE_PCM16 * AUDIO_MAX_CHANNEL_COUNT * sizeof(int16_t));
-
-    if (temp_audio_buffer == nullptr) {
-        LOGGER_ERROR(ac->log, "Failed to allocate memory for audio buffer");
-        return;
-    }
+    int16_t *const temp_audio_buffer = ac->decode_buffer;
 
     pthread_mutex_lock(ac->queue_mutex);
     struct JitterBuffer *const j_buf = (struct JitterBuffer *)ac->j_buf;
 
     int rc = 0;
 
+    // KHANDAQ (calls, 30.11): the payload of the packet after a lost one, for its in-band FEC (see below).
+    uint8_t fec_payload[AUDIO_FEC_MAX_PAYLOAD];
+
     for (struct RTPMessage *msg = jbuf_read(j_buf, &rc); msg != nullptr || rc == 2; msg = jbuf_read(j_buf, &rc)) {
+        const uint32_t fec_length = rc == 2 ? jbuf_copy_next(j_buf, fec_payload, sizeof(fec_payload)) : 0;
         pthread_mutex_unlock(ac->queue_mutex);
 
         if (rc == 2) {
-            LOGGER_DEBUG(ac->log, "OPUS correction");
-            const int fs = (ac->lp_sampling_rate * ac->lp_frame_duration) / 1000;
-            rc = opus_decode(ac->decoder, nullptr, 0, temp_audio_buffer, fs, 1);
+            // KHANDAQ (calls, 30.11): the sender's encoder puts a low-rate copy of each frame into the next packet
+            // (OPUS_SET_INBAND_FEC, paid for in every packet), and a lost frame was always made up by PLC, as if
+            // that copy were not there. When the packet after the lost frame is already queued, the lost frame is
+            // decoded from that copy instead; the packet itself is decoded as usual on the next read. Only from a
+            // packet the decoder takes as it is (same rate and channels): otherwise, and for every lost frame but
+            // the last of a run, PLC as before.
+            rc = -1;
+
+            if (fec_length > 4) {
+                uint32_t fec_sampling_rate;
+                memcpy(&fec_sampling_rate, fec_payload, 4);
+                fec_sampling_rate = net_ntohl(fec_sampling_rate);
+                const uint8_t *const fec_packet = fec_payload + 4;
+                const int32_t fec_packet_length = (int32_t)(fec_length - 4);
+
+                if (fec_sampling_rate == ac->ld_sample_rate && fec_sampling_rate == ac->lp_sampling_rate
+                        && opus_packet_get_nb_channels(fec_packet) == ac->ld_channel_count
+                        && ac->ld_channel_count == ac->lp_channel_count) {
+                    const int fec_frame_size = opus_packet_get_nb_samples(fec_packet, fec_packet_length,
+                                               (opus_int32)ac->ld_sample_rate);
+
+                    if (fec_frame_size > 0 && fec_frame_size <= AUDIO_MAX_BUFFER_SIZE_PCM16) {
+                        rc = opus_decode(ac->decoder, fec_packet, fec_packet_length, temp_audio_buffer, fec_frame_size, 1);
+                    }
+                }
+            }
+
+            if (rc >= 0) {
+                LOGGER_DEBUG(ac->log, "OPUS FEC: a lost frame decoded from the next packet");
+            } else {
+                LOGGER_DEBUG(ac->log, "OPUS correction");
+                const int fs = (ac->lp_sampling_rate * ac->lp_frame_duration) / 1000;
+                rc = opus_decode(ac->decoder, nullptr, 0, temp_audio_buffer, fs, 1);
+            }
         } else {
             // KHANDAQ (2026-08-23): a real length check, not an assert.
             //
@@ -202,14 +244,10 @@ void ac_iterate(ACSession *ac)
                     ac->lp_sampling_rate, ac->acb_user_data);
         }
 
-        free(temp_audio_buffer);
-
         return;
     }
 
     pthread_mutex_unlock(ac->queue_mutex);
-
-    free(temp_audio_buffer);
 }
 
 int ac_queue_message(Mono_Time *mono_time, void *acp, struct RTPMessage *msg)
@@ -398,6 +436,23 @@ static struct RTPMessage *jbuf_read(struct JitterBuffer *q, int32_t *success)
 
     *success = 0;
     return nullptr;
+}
+// KHANDAQ (calls, 30.11): the packet at the read position, which after jbuf_read has given a frame up as lost is
+// the one that followed it. Copied, not lent: once the queue is unlocked the network thread may free it.
+static uint32_t jbuf_copy_next(const struct JitterBuffer *q, uint8_t *dest, uint32_t capacity)
+{
+    if (q->top == q->bottom) {
+        return 0;
+    }
+
+    const struct RTPMessage *next = q->queue[q->bottom % q->size];
+
+    if (next == nullptr || next->header.sequnum != q->bottom || next->len > capacity) {
+        return 0;
+    }
+
+    memcpy(dest, next->data, next->len);
+    return next->len;
 }
 static OpusEncoder *create_audio_encoder(const Logger *log, uint32_t bit_rate, uint32_t sampling_rate,
         uint8_t channel_count)

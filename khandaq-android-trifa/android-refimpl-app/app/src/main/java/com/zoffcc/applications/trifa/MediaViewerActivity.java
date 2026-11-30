@@ -89,6 +89,10 @@ public class MediaViewerActivity extends AppCompatActivity
 
         ChatMediaHelper.bindMediaOverlay(this);
         bindTimeBar();
+        // KHANDAQ (inbox #92): a drag up or down closes the viewer, not while the photo is zoomed in or from the
+        // seek bar of a video.
+        MediaSwipeDismissLayout.attach(this, findViewById(R.id.media_swipe_dismiss), findViewById(R.id.media_overlay_bar),
+                                       photoView, playerView);
 
         final String mode = getIntent().getStringExtra(ChatMediaHelper.EXTRA_MODE);
         final String vfsPath = getIntent().getStringExtra(ChatMediaHelper.EXTRA_VFS_PATH);

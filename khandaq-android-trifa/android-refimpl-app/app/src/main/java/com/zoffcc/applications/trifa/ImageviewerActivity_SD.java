@@ -45,6 +45,9 @@ public class ImageviewerActivity_SD extends AppCompatActivity
         ViewUtil.fitRootToSystemBars(this); // KHANDAQ (inbox #3, 27.11): Android 16 draws this screen edge to edge.
 
         ChatMediaHelper.bindMediaOverlay(this);
+        // KHANDAQ (inbox #92): a drag up or down closes the viewer, not while the photo is zoomed in.
+        MediaSwipeDismissLayout.attach(this, findViewById(R.id.media_swipe_dismiss), findViewById(R.id.media_overlay_bar),
+                                       findViewById(R.id.big_image), null);
 
         String image_filename = getIntent().getStringExtra("image_filename");
         String storage_frame_work = getIntent().getStringExtra("storage_frame_work");

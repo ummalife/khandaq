@@ -341,12 +341,13 @@
         </activity>
         <activity
             android:name="com.zoffcc.applications.trifa.ImageviewerActivity_SD"
-            android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden">
+            android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"
+            android:theme="@style/AppTheme.Viewer">
         </activity>
         <activity
             android:name="com.zoffcc.applications.trifa.MediaViewerActivity"
             android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"
-            android:theme="@style/KhandaqMediaTheme">
+            android:theme="@style/KhandaqMediaTheme.Viewer">
         </activity>
         <!-- KHANDAQ (Khandaq Testers 8263): the PDF of a chat, shown in the app. -->
         <activity

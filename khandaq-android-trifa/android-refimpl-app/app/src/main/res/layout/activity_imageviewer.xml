@@ -8,10 +8,17 @@
     android:background="@android:color/black"
     tools:context="com.zoffcc.applications.trifa.ImageviewerActivity">
 
-    <com.github.chrisbanes.photoview.PhotoView
-        android:id="@+id/big_image"
+    <!-- KHANDAQ (inbox #92): the photo follows a finger dragged up or down, and closes the viewer. -->
+    <com.zoffcc.applications.trifa.MediaSwipeDismissLayout
+        android:id="@+id/media_swipe_dismiss"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"/>
+        android:layout_height="match_parent">
+
+        <com.github.chrisbanes.photoview.PhotoView
+            android:id="@+id/big_image"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"/>
+    </com.zoffcc.applications.trifa.MediaSwipeDismissLayout>
 
     <!-- KHANDAQ (Figma): top overlay bar with back + sender name + date -->
     <LinearLayout

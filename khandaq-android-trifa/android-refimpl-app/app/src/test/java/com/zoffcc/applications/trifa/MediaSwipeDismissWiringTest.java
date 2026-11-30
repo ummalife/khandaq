@@ -1,0 +1,231 @@
+package com.zoffcc.applications.trifa;
+
+import org.junit.Test;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.Node;
+import org.w3c.dom.NodeList;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+import javax.xml.parsers.DocumentBuilderFactory;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+
+/**
+ * KHANDAQ (inbox #92): how the photo viewer and the video viewer take the swipe that closes them. The media sit in a
+ * MediaSwipeDismissLayout, which moves them; the top bar stays out of it, above it, and fades; the root keeps the
+ * black, which lies under the system bars too and fades; the windows are see-through, so the chat shows behind; and
+ * each viewer attaches the layout with its photo and its player. Views cannot be built from the app's resources in a
+ * JVM test here, so this reads the resources and the sources, as the other audit tests do.
+ */
+public class MediaSwipeDismissWiringTest
+{
+    private static final String MAIN = "src/main/";
+    private static final String SWIPE = "com.zoffcc.applications.trifa.MediaSwipeDismissLayout";
+
+    @Test
+    public void the_photo_viewer_moves_its_photo_and_not_its_bar()
+    {
+        final Document layout = xml("res/layout/activity_imageviewer.xml");
+        final Element swipe = mediaUnderABar(layout);
+        assertEquals(Arrays.asList("@+id/big_image"), childIds(swipe));
+    }
+
+    @Test
+    public void the_video_viewer_moves_its_photo_its_player_and_its_spinner_and_not_its_bar()
+    {
+        final Document layout = xml("res/layout/activity_media_viewer.xml");
+        final Element swipe = mediaUnderABar(layout);
+        assertEquals(Arrays.asList("@+id/media_photo_view", "@+id/media_player_view", "@+id/media_loading"),
+                     childIds(swipe));
+    }
+
+    @Test
+    public void both_viewers_are_see_through_windows()
+    {
+        final Document manifest = xml("AndroidManifest.xml");
+        final Element photo = activity(manifest, "com.zoffcc.applications.trifa.ImageviewerActivity_SD");
+        final Element video = activity(manifest, "com.zoffcc.applications.trifa.MediaViewerActivity");
+        // Each keeps the theme it had (the photo viewer the app's), only see-through.
+        assertEquals("@style/AppTheme.Viewer", photo.getAttribute("android:theme"));
+        assertEquals("@style/KhandaqMediaTheme.Viewer", video.getAttribute("android:theme"));
+        // A see-through activity may not ask for an orientation: Android 8.0 throws.
+        assertFalse(photo.hasAttribute("android:screenOrientation"));
+        assertFalse(video.hasAttribute("android:screenOrientation"));
+
+        final Document styles = xml("res/values/styles.xml");
+        for (final String name : new String[]{"AppTheme.Viewer", "KhandaqMediaTheme.Viewer"})
+        {
+            final Element style = style(styles, name);
+            assertFalse("the parent comes from the name", style.hasAttribute("parent"));
+            assertEquals("true", item(style, "android:windowIsTranslucent"));
+            assertEquals("@android:color/transparent", item(style, "android:windowBackground"));
+        }
+        assertNotNull("the photo viewer's own theme is still there", style(styles, "AppTheme"));
+        assertNotNull(style(styles, "KhandaqMediaTheme"));
+    }
+
+    @Test
+    public void both_viewers_attach_the_layout_with_their_photo_and_player()
+    {
+        final String photo = squeeze(source("ImageviewerActivity_SD.java"));
+        assertTrue(photo.contains("MediaSwipeDismissLayout.attach(this, findViewById(R.id.media_swipe_dismiss), "
+                                  + "findViewById(R.id.media_overlay_bar), findViewById(R.id.big_image), null);"));
+        assertTrue("attached once the layout is set",
+                   photo.indexOf("setContentView(R.layout.activity_imageviewer);")
+                   < photo.indexOf("MediaSwipeDismissLayout.attach("));
+        final String video = squeeze(source("MediaViewerActivity.java"));
+        assertTrue(video.contains("photoView = findViewById(R.id.media_photo_view); "
+                                  + "playerView = findViewById(R.id.media_player_view);"));
+        assertTrue(video.contains("MediaSwipeDismissLayout.attach(this, findViewById(R.id.media_swipe_dismiss), "
+                                  + "findViewById(R.id.media_overlay_bar), photoView, playerView);"));
+        assertTrue("attached after the views are found",
+                   video.indexOf("playerView = findViewById") < video.indexOf("MediaSwipeDismissLayout.attach("));
+    }
+
+    @Test
+    public void the_seek_bar_is_the_one_of_the_player_controls()
+    {
+        // The controls of media3 1.4 name their seek bar exo_progress; a drag does not start on it, nor near it.
+        final String layout = squeeze(source("MediaSwipeDismissLayout.java"));
+        assertTrue(layout.contains("!isOver(layout, player.findViewById(androidx.media3.ui.R.id.exo_progress), x, y, "
+                                   + "layout.touchSlop);"));
+        assertTrue(layout.contains("player.hideController();"));
+    }
+
+    // ---- helpers ----
+
+    /**
+     * The layout's root keeps the black, holds a MediaSwipeDismissLayout filling it first, and the top bar after it,
+     * above; returns the swipe layout.
+     */
+    private static Element mediaUnderABar(final Document layout)
+    {
+        final Element root = layout.getDocumentElement();
+        assertEquals("@android:color/black", root.getAttribute("android:background"));
+        final List<Element> children = children(root);
+        assertEquals(2, children.size());
+        final Element swipe = children.get(0);
+        assertEquals(SWIPE, swipe.getTagName());
+        assertEquals("@+id/media_swipe_dismiss", swipe.getAttribute("android:id"));
+        assertEquals("match_parent", swipe.getAttribute("android:layout_width"));
+        assertEquals("match_parent", swipe.getAttribute("android:layout_height"));
+        assertFalse("the black is the root's, under the system bars", swipe.hasAttribute("android:background"));
+        final Element bar = children.get(1);
+        assertEquals("@+id/media_overlay_bar", bar.getAttribute("android:id"));
+        assertSame(root, bar.getParentNode());
+        return swipe;
+    }
+
+    private static List<String> childIds(final Element parent)
+    {
+        final List<String> ids = new ArrayList<>();
+        for (final Element child : children(parent))
+        {
+            ids.add(child.getAttribute("android:id"));
+        }
+        return ids;
+    }
+
+    private static List<Element> children(final Element parent)
+    {
+        final List<Element> elements = new ArrayList<>();
+        final NodeList nodes = parent.getChildNodes();
+        for (int i = 0; i < nodes.getLength(); i++)
+        {
+            if (nodes.item(i).getNodeType() == Node.ELEMENT_NODE)
+            {
+                elements.add((Element) nodes.item(i));
+            }
+        }
+        return elements;
+    }
+
+    private static Element activity(final Document manifest, final String name)
+    {
+        final NodeList activities = manifest.getElementsByTagName("activity");
+        for (int i = 0; i < activities.getLength(); i++)
+        {
+            final Element activity = (Element) activities.item(i);
+            if (name.equals(activity.getAttribute("android:name")))
+            {
+                return activity;
+            }
+        }
+        fail("no activity " + name);
+        return null;
+    }
+
+    private static Element style(final Document styles, final String name)
+    {
+        final NodeList all = styles.getElementsByTagName("style");
+        for (int i = 0; i < all.getLength(); i++)
+        {
+            final Element style = (Element) all.item(i);
+            if (name.equals(style.getAttribute("name")))
+            {
+                return style;
+            }
+        }
+        fail("no style " + name);
+        return null;
+    }
+
+    private static String item(final Element style, final String name)
+    {
+        for (final Element item : children(style))
+        {
+            if (name.equals(item.getAttribute("name")))
+            {
+                return item.getTextContent().trim();
+            }
+        }
+        fail("no " + name + " in " + style.getAttribute("name"));
+        return null;
+    }
+
+    private static Document xml(final String path)
+    {
+        try
+        {
+            final DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+            return factory.newDocumentBuilder().parse(new File(MAIN + path));
+        }
+        catch (Exception e)
+        {
+            throw new AssertionError("cannot read " + path, e);
+        }
+    }
+
+    private static String source(final String name)
+    {
+        try
+        {
+            return new String(Files.readAllBytes(new File(MAIN + "java/com/zoffcc/applications/trifa/" + name).toPath()),
+                              StandardCharsets.UTF_8);
+        }
+        catch (IOException e)
+        {
+            throw new AssertionError("cannot read " + name, e);
+        }
+    }
+
+    /** The source with every run of white space as one space. */
+    private static String squeeze(final String source)
+    {
+        return source.replaceAll("\\s+", " ");
+    }
+}

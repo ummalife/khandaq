@@ -27,6 +27,7 @@
 #include <functional>
 #include <memory>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "chatline.h"
@@ -245,6 +246,12 @@ public:
     std::vector<ChatLine::Ptr> spokenLines() const;
     /** Where a line stands, in the coordinates of the viewport. */
     QRect viewportRectOf(const ChatLine& line) const;
+    /**
+     * KHANDAQ (wave 1, 30.11.2026): the entries the viewport shows now, in the order of the log,
+     * each with where it stands in the viewport (viewportRectOf): the marks of chosen messages go
+     * beside them (AirSelectionGutter).
+     */
+    std::vector<std::pair<ChatLogIdx, QRect>> shownEntries() const;
 
 signals:
     void selectionChanged();

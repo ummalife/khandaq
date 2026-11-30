@@ -146,6 +146,13 @@ public:
      */
     EffectResult applyEffect(const ToxPk& sender, const Air::MessageEffect& effect,
                              const ToxPk& selfKey);
+    /**
+     * KHANDAQ (wave 1, 30.11.2026): deletes the message or the file at idx on this device, whoever
+     * wrote it, as a deletion by its author does (applyEffect): Change::Deleted with the item as it
+     * was, None for an item that is no message or file shown.
+     */
+    EffectResult removeEntry(ChatLogIdx idx);
+    bool deleteEntry(ChatLogIdx idx) override;
 
     void insertCompleteMessageAtIdx(ChatLogIdx idx, const ToxPk& sender, QString senderName,
                                     const ChatLogMessage& message);
@@ -229,6 +236,8 @@ private:
     std::set<ChatLogIdx> hiddenItems;
     /** The messages applyEffect deleted, the newest Air::replyDeletedLimit of them. */
     QVector<Air::DeletedTarget> deletedMarks;
+    /** A reply to the message author wrote at timestamp says it was deleted (deletedMarks). */
+    void noteDeleted(const ToxPk& author, const QDateTime& timestamp);
 
     struct CurrentFileTransfer
     {

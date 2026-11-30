@@ -219,6 +219,8 @@ set(${PROJECT_NAME}_SOURCES
   src/chatlog/chatline.h
   src/chatlog/chatlinestorage.cpp
   src/chatlog/chatlinestorage.h
+  src/chatlog/chatselection.cpp
+  src/chatlog/chatselection.h
   src/chatlog/chatwidget.cpp
   src/chatlog/chatwidget.h
   src/chatlog/chatmessage.cpp
@@ -347,6 +349,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airlongtext.h
   src/model/air/airmessagemarks.cpp
   src/model/air/airmessagemarks.h
+  src/model/air/airmessagemenu.cpp
+  src/model/air/airmessagemenu.h
   src/model/air/airmedia.cpp
   src/model/air/airmedia.h
   src/model/air/airmention.cpp
@@ -518,6 +522,8 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/air/aircallparts.h
   src/widget/air/airchatparts.cpp
   src/widget/air/airchatparts.h
+  src/widget/air/airchatpicker.cpp
+  src/widget/air/airchatpicker.h
   src/widget/air/aircomposer.cpp
   src/widget/air/aircomposer.h
   src/widget/air/aircontroller.cpp
@@ -538,6 +544,8 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/air/airmutemenu.h
   src/widget/air/airmediaparts.cpp
   src/widget/air/airmediaparts.h
+  src/widget/air/airmessagepopup.cpp
+  src/widget/air/airmessagepopup.h
   src/widget/air/airnetworkband.cpp
   src/widget/air/airnetworkband.h
   src/widget/air/airupdateband.cpp
@@ -550,6 +558,8 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/air/airoverlay.h
   src/widget/air/airpanels.cpp
   src/widget/air/airpanels.h
+  src/widget/air/airpinnedbar.cpp
+  src/widget/air/airpinnedbar.h
   src/widget/air/airsettings.cpp
   src/widget/air/airsettings.h
   src/widget/air/airsettingspage.cpp
@@ -605,6 +615,7 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/form/filesform.h
   src/widget/form/genericchatform.cpp
   src/widget/form/genericchatform.h
+  src/widget/form/genericchatformmenu.cpp
   src/widget/form/groupchatform.cpp
   src/widget/form/groupchatform.h
   src/widget/form/groupinviteform.cpp

@@ -194,6 +194,18 @@ protected:
      */
     bool repliesElsewhere(ChatLogIdx idx) const override;
     void replyElsewhere(ChatLogIdx idx) override;
+    /**
+     * KHANDAQ (wave 1, 30.11.2026): the menu of a message in a group (spec-wave1 B, item 11):
+     * Report on someone else's (prepareReport); Delete for Everyone on a text or a file of ours
+     * with its id, while we are more than an observer, as packet 0x42 (Air::groupDeletePacket) to
+     * every member, waiting as an edit does while nobody would get it (sendPendingEdits). A private
+     * message of the feed is deleted here only. Forward says why the group takes no message now.
+     */
+    bool canReportEntry(ChatLogIdx idx) override;
+    void reportEntry(ChatLogIdx idx) override;
+    Air::DeleteFacts deleteFacts(ChatLogIdx idx) const override;
+    void deleteEntries(const std::vector<ChatLogIdx>& entries, bool everyone) override;
+    QString forwardRefusal() const override;
 
 private:
     void retranslateUi();

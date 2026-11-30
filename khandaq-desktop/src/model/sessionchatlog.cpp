@@ -461,19 +461,57 @@ SessionChatLog::EffectResult SessionChatLog::applyEffect(const ToxPk& sender,
         result.marks = *marks;
         emit itemUpdated(it->first);
         if (result.change == Change::Deleted) {
-            // KHANDAQ (28.11.2026, inbox #10): a reply to it says it was deleted.
-            Air::DeletedTarget target;
-            target.authorTail = Air::keyTail(author.toString());
-            target.timeMs = result.timestamp.toMSecsSinceEpoch();
-            deletedMarks.append(target);
-            if (deletedMarks.size() > Air::replyDeletedLimit) {
-                deletedMarks.removeFirst();
-            }
-            emit targetDeleted();
+            noteDeleted(author, result.timestamp);
         }
         return result;
     }
     return result;
+}
+
+SessionChatLog::EffectResult SessionChatLog::removeEntry(ChatLogIdx idx)
+{
+    EffectResult result;
+    const auto it = items.find(idx);
+    if (it == items.end() || hiddenItems.count(idx) != 0) {
+        return result;
+    }
+    ChatLogItem& item = it->second;
+    switch (item.getContentType()) {
+    case ChatLogItem::ContentType::message:
+        result.before = item.getContentAsMessage().message;
+        break;
+    case ChatLogItem::ContentType::fileTransfer:
+        result.file = item.getContentAsFile().file;
+        break;
+    case ChatLogItem::ContentType::systemMessage:
+        return result;
+    }
+    result.change = EffectResult::Change::Deleted;
+    result.idx = idx;
+    result.author = item.getSender();
+    result.timestamp = item.getTimestamp();
+    hiddenItems.insert(idx);
+    emit itemUpdated(idx);
+    noteDeleted(result.author, result.timestamp);
+    return result;
+}
+
+bool SessionChatLog::deleteEntry(ChatLogIdx idx)
+{
+    return removeEntry(idx).change == EffectResult::Change::Deleted;
+}
+
+void SessionChatLog::noteDeleted(const ToxPk& author, const QDateTime& timestamp)
+{
+    // KHANDAQ (28.11.2026, inbox #10): a reply to it says it was deleted.
+    Air::DeletedTarget target;
+    target.authorTail = Air::keyTail(author.toString());
+    target.timeMs = timestamp.toMSecsSinceEpoch();
+    deletedMarks.append(target);
+    if (deletedMarks.size() > Air::replyDeletedLimit) {
+        deletedMarks.removeFirst();
+    }
+    emit targetDeleted();
 }
 
 QVector<Air::DeletedTarget> SessionChatLog::deletedTargets() const

@@ -113,6 +113,11 @@ public:
      * not loaded erases it in the history: a text by the id the entry store keeps for it, among
      * the last texts of its author, a file by its id, if the author sent it.
      */
+    /**
+     * KHANDAQ (wave 1, 30.11.2026): deletes the message or the file at idx on this device
+     * (SessionChatLog::removeEntry) and keeps it so, as applyEffect keeps a deletion by its author.
+     */
+    bool deleteEntry(ChatLogIdx idx) override;
     SessionChatLog::EffectResult applyEffect(const ToxPk& sender, const Air::MessageEffect& effect,
                                              const ToxPk& selfKey);
     /**
@@ -266,6 +271,12 @@ private:
      * deletion by author points at, which the conversation has not loaded (applyEffect).
      */
     void eraseUnloaded(const ToxPk& author, const Air::MessageEffect& effect);
+    /**
+     * KHANDAQ (wave 1, 30.11.2026): the history forgets a message or a file the session log
+     * deleted (result): the history erases it, a reply to it says it was deleted after a restart
+     * too, and the entry store drops its marks and its id.
+     */
+    void keepDeletion(const SessionChatLog::EffectResult& result, bool isFile);
     /** KHANDAQ (0.2.57): the msgV3 id the history keeps for a message: one between two people. */
     QByteArray msgV3IdOf(const Message& message) const;
     /**

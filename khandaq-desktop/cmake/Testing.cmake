@@ -69,6 +69,8 @@ auto_test(net updatemanifest "test/net/update/fixtures.qrc" "")
 auto_test(net updateplatform "" "")
 auto_test(net updatecheck "test/net/update/fixtures.qrc" "")
 auto_test(chatlog chatlinestorage "" "")
+# KHANDAQ (wave 1, 30.11.2026): the messages chosen in a conversation.
+auto_test(chatlog chatselection "" "")
 auto_test(chatlog chatlinecontentproxy "" "")
 auto_test(chatlog airentrynotes "res/air.qrc" "") # the Plex faces
 # KHANDAQ (owner, 28.11.2026): the compact transcript; the Plex faces, the themes, and the files of
@@ -120,6 +122,8 @@ auto_test(model airownsent "" "")
 auto_test(model airmedia "" "")
 auto_test(model airmention "" "")
 auto_test(model airmessagemarks "" "")
+# KHANDAQ (wave 1, 30.11.2026): the menu of a message, its footer, pins and forwards.
+auto_test(model airmessagemenu "" "")
 auto_test(model airpreferences "" "")
 auto_test(model airreply "" "")
 # KHANDAQ (28.11.2026): the message the quote of a reply names, as on the phones.

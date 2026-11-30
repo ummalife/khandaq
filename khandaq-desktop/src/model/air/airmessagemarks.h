@@ -35,7 +35,8 @@ namespace Air {
  * 0x43 in a group, byte for byte as khandaq-android-trifa HelperMessageEdit, HelperMessageDelete
  * and HelperMessageReaction build them (MessagePacketFormatTest). KHANDAQ (0.2.63): reactions are
  * sent from here too (friendReactionPacket, groupReactionPacket). KHANDAQ (28.11.2026): and edits
- * (friendEditPacket, groupEditPacket); deletions only come.
+ * (friendEditPacket, groupEditPacket). KHANDAQ (wave 1, 30.11.2026): and deletions
+ * (friendDeletePacket, groupDeletePacket).
  */
 struct MessageEffect
 {
@@ -121,6 +122,24 @@ QByteArray friendEditPacket(const QByteArray& msgV3Id, quint32 time, const QStri
  * still on its way), and for a text readGroupPacket would drop.
  */
 QByteArray groupEditPacket(const QByteArray& messageId, quint32 time, const QString& text);
+
+/**
+ * KHANDAQ (wave 1, 30.11.2026): our deletion for everyone of a message between two people (spec
+ * wave 1 B, item 9), packet 187 byte for byte as HelperMessageDelete.buildFriendDeletePacket and
+ * buildFriendDeleteFilePacket build it and readFriendPacket reads it: 187, 'K', 'Q', the version,
+ * for a file the anchor type 2, the 32-byte msgV3 id of the text or the Tox file id of the file,
+ * then the time (seconds since 1970, big-endian). Empty when the id is not 32 bytes.
+ */
+QByteArray friendDeletePacket(MessageEffect::Anchor anchor, const QByteArray& anchorId,
+                              quint32 time);
+/**
+ * KHANDAQ (wave 1, 30.11.2026): the same in a group, packet 0x42 to every member
+ * (HelperMessageDelete.buildGroupDeletePacket and buildGroupDeleteFilePacket): the NGC header, for
+ * a file the anchor type 2 and its 32-byte id, for a text the 4-byte id toxcore gave it
+ * (groupWireId), then the time. Empty for other lengths and for a text id 0 (still on its way).
+ */
+QByteArray groupDeletePacket(MessageEffect::Anchor anchor, const QByteArray& anchorId,
+                             quint32 time);
 
 /**
  * KHANDAQ (28.11.2026): a file sent as a reply (SPEC 28.11, item 2, protocol v1). Between two

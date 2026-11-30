@@ -194,6 +194,22 @@
             <numerusform>%n more files</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>Delete %n message(s)?</source>
+        <comment>title of the confirmation before chosen messages are deleted</comment>
+        <translation>
+            <numerusform>Delete %n message?</numerusform>
+            <numerusform>Delete %n messages?</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n selected</source>
+        <comment>the bar of chosen messages, in place of the message field: how many are chosen</comment>
+        <translation>
+            <numerusform>%n selected</numerusform>
+            <numerusform>%n selected</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>GroupWidget</name>

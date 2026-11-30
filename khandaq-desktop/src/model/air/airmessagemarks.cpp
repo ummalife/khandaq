@@ -416,6 +416,46 @@ QByteArray groupEditPacket(const QByteArray& messageId, quint32 time, const QStr
     return packet;
 }
 
+QByteArray friendDeletePacket(MessageEffect::Anchor anchor, const QByteArray& anchorId,
+                              quint32 time)
+{
+    if (anchorId.size() != anchorLength) {
+        return QByteArray();
+    }
+    QByteArray packet;
+    packet.reserve(friendBase + 1);
+    packet.append(static_cast<char>(friendDeleteId));
+    packet.append('K');
+    packet.append('Q');
+    packet.append(static_cast<char>(kqVersion));
+    if (anchor == MessageEffect::Anchor::File) {
+        packet.append(static_cast<char>(anchorFile));
+    }
+    packet.append(anchorId);
+    packet.append(groupWireId(time));
+    return packet;
+}
+
+QByteArray groupDeletePacket(MessageEffect::Anchor anchor, const QByteArray& anchorId,
+                             quint32 time)
+{
+    const bool text = anchor == MessageEffect::Anchor::Text;
+    if (anchorId.size() != (text ? messageIdLength : anchorLength)
+        || (text && !isNamedMessage(anchorId))) {
+        return QByteArray();
+    }
+    QByteArray packet(reinterpret_cast<const char*>(ngcMagic), static_cast<int>(sizeof(ngcMagic)));
+    packet.reserve(groupFileDelete);
+    packet.append(static_cast<char>(ngcVersion));
+    packet.append(static_cast<char>(groupDeleteId));
+    if (!text) {
+        packet.append(static_cast<char>(anchorFile));
+    }
+    packet.append(anchorId);
+    packet.append(groupWireId(time));
+    return packet;
+}
+
 int editRetryMs(double uniform)
 {
     const double share = std::min(1.0, std::max(0.0, uniform));

@@ -73,6 +73,12 @@ const QString idField = QStringLiteral("id");
 // KHANDAQ (0.2.57): read receipts. Optional fields of a contact: a store without them reads as
 // before, and a desktop of 0.2.56 skips them.
 const QString seenUpToField = QStringLiteral("seenUpTo");
+// KHANDAQ (wave 1, 30.11.2026): readAt, deliveredAt and the pinned messages.
+const QString seenStepsField = QStringLiteral("seenSteps");
+const QString seenFloorField = QStringLiteral("seenFloor");
+const QString deliveredField = QStringLiteral("delivered");
+const QString atField = QStringLiteral("at");
+const QString pinsField = QStringLiteral("pins");
 const QString readField = QStringLiteral("read");
 const QString anchorField = QStringLiteral("anchor");
 const QString pendingField = QStringLiteral("pending");
@@ -164,21 +170,30 @@ GroupRole roleOfWord(const QString& word)
     return GroupRole::Member;
 }
 
-/** The msgV3 hash an edit 186 changes the text of; empty for any other packet. */
+/**
+ * Whether a change waits for the contact or the group to come back: an edit, or since wave 1
+ * (30.11.2026) a deletion for everyone, which takes the place of an edit of the same message.
+ */
+bool waits(const MessageEffect& effect)
+{
+    return effect.kind == MessageEffect::Kind::Edit || effect.kind == MessageEffect::Kind::Delete;
+}
+
+/** The msgV3 hash (or file id) an edit 186 or a deletion 187 names; empty for any other packet. */
 QByteArray friendEditTarget(const QByteArray& packet)
 {
     MessageEffect effect;
-    if (!readFriendPacket(packet, &effect) || effect.kind != MessageEffect::Kind::Edit) {
+    if (!readFriendPacket(packet, &effect) || !waits(effect)) {
         return QByteArray();
     }
     return effect.anchorId;
 }
 
-/** The id of the group's text an edit 0x41 changes; empty for any other packet. */
+/** The id (or file id) an edit 0x41 or a deletion 0x42 of a group names; empty for any other. */
 QByteArray groupEditTarget(const QByteArray& packet)
 {
     MessageEffect effect;
-    if (!readGroupPacket(packet, &effect) || effect.kind != MessageEffect::Kind::Edit) {
+    if (!readGroupPacket(packet, &effect) || !waits(effect)) {
         return QByteArray();
     }
     return effect.anchorId;
@@ -326,6 +341,8 @@ constexpr int LocalStore::memberContactLimit;
 constexpr int LocalStore::contactGroupKeyLimit;
 constexpr int LocalStore::fileReplyLimit;
 constexpr int LocalStore::pendingEditLimit;
+constexpr int LocalStore::seenStepLimit;
+constexpr int LocalStore::deliveredLimit;
 constexpr int LocalStore::knownMemberLimit;
 constexpr int LocalStore::knownMemberTotalLimit;
 constexpr qint64 LocalStore::knownSeenStepMs;
@@ -399,7 +416,23 @@ bool LocalStore::Contact::isEmpty() const
 {
     return hours.isEmpty() && mutedUntil <= 0 && sound.isEmpty() && verifiedAt < 0 && askedAt < 0
            && seenUpTo < 0 && readAnchor.isEmpty() && pendingEdits.isEmpty() && unread <= 0
-           && idTail.isEmpty();
+           && idTail.isEmpty() && delivered.isEmpty();
+}
+
+PinnedMessage::PinnedMessage(qint64 timeMs_, const QString& authorKey_)
+    : timeMs{timeMs_}
+    , authorKey{authorKey_}
+{
+}
+
+bool PinnedMessage::isPinned() const
+{
+    return timeMs >= 0;
+}
+
+bool PinnedMessage::operator==(const PinnedMessage& other) const
+{
+    return timeMs == other.timeMs && authorKey == other.authorKey;
 }
 
 QString LocalStore::hashedKey(const QString& publicKey)
@@ -435,6 +468,7 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
     confirmedOrder.clear();
     groupEdits.clear();
     knownGroups.clear();
+    pins.clear();
     communityJoined = false;
     communityGone = false;
     communitySoundOn = false;
@@ -467,6 +501,30 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
         contact.verifiedAt = static_cast<qint64>(fields.value(verifiedField).toDouble(-1));
         contact.askedAt = static_cast<qint64>(fields.value(askedField).toDouble(-1));
         contact.seenUpTo = static_cast<qint64>(fields.value(seenUpToField).toDouble(-1));
+        // KHANDAQ (wave 1, 30.11.2026): a store of an older version has no floor: all it read
+        // stays read, without a time.
+        contact.seenFloor = fields.contains(seenFloorField)
+                                ? static_cast<qint64>(fields.value(seenFloorField).toDouble(-1))
+                                : contact.seenUpTo;
+        for (const QJsonValue value : fields.value(seenStepsField).toArray()) {
+            SeenStep step;
+            step.upTo = static_cast<qint64>(value.toObject().value(dateField).toDouble(-1));
+            step.atMs = static_cast<qint64>(value.toObject().value(atField).toDouble(-1));
+            // Through the door they came by: ever later, above the floor, up to seenUpTo.
+            const qint64 last =
+                contact.seenSteps.isEmpty() ? contact.seenFloor : contact.seenSteps.last().upTo;
+            if (step.upTo > last && step.upTo <= contact.seenUpTo
+                && contact.seenSteps.size() < seenStepLimit) {
+                contact.seenSteps.append(step);
+            }
+        }
+        for (const QJsonValue value : fields.value(deliveredField).toArray()) {
+            const qint64 timeMs = static_cast<qint64>(value.toObject().value(dateField).toDouble(-1));
+            const qint64 atMs = static_cast<qint64>(value.toObject().value(atField).toDouble(-1));
+            if (timeMs >= 0 && atMs >= 0 && contact.delivered.size() < deliveredLimit) {
+                contact.delivered.insert(timeMs, atMs);
+            }
+        }
         const QJsonObject read = fields.value(readField).toObject();
         const int anchor = read.value(anchorField).toInt();
         const QByteArray readId = QByteArray::fromHex(read.value(idField).toString().toLatin1());
@@ -647,6 +705,15 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
         }
     }
     limitKnownMembers(QString());
+    const QJsonObject keptPins = root.value(pinsField).toObject();
+    for (auto it = keptPins.constBegin(); it != keptPins.constEnd(); ++it) {
+        PinnedMessage pin;
+        pin.timeMs = static_cast<qint64>(it.value().toObject().value(dateField).toDouble(-1));
+        pin.authorKey = it.value().toObject().value(keyField).toString().toUpper();
+        if (pin.isPinned()) {
+            pins.insert(it.key(), pin);
+        }
+    }
     pruneHours(now);
 }
 
@@ -676,6 +743,30 @@ QByteArray LocalStore::save() const
         }
         if (it.value().seenUpTo >= 0) {
             fields.insert(seenUpToField, static_cast<double>(it.value().seenUpTo));
+            // KHANDAQ (wave 1, 30.11.2026): readAt. The floor goes always, an older version's
+            // store being the one without it.
+            fields.insert(seenFloorField, static_cast<double>(it.value().seenFloor));
+            if (!it.value().seenSteps.isEmpty()) {
+                QJsonArray steps;
+                for (const SeenStep& step : it.value().seenSteps) {
+                    QJsonObject kept;
+                    kept.insert(dateField, static_cast<double>(step.upTo));
+                    kept.insert(atField, static_cast<double>(step.atMs));
+                    steps.append(kept);
+                }
+                fields.insert(seenStepsField, steps);
+            }
+        }
+        if (!it.value().delivered.isEmpty()) {
+            QJsonArray delivered;
+            for (auto at = it.value().delivered.constBegin(); at != it.value().delivered.constEnd();
+                 ++at) {
+                QJsonObject kept;
+                kept.insert(dateField, static_cast<double>(at.key()));
+                kept.insert(atField, static_cast<double>(at.value()));
+                delivered.append(kept);
+            }
+            fields.insert(deliveredField, delivered);
         }
         const SeenAnchor& anchor = it.value().readAnchor;
         if (!anchor.isEmpty()) {
@@ -905,6 +996,16 @@ QByteArray LocalStore::save() const
             kept.insert(it.key(), members);
         }
         root.insert(knownMembersField, kept);
+    }
+    if (!pins.isEmpty()) {
+        QJsonObject kept;
+        for (auto it = pins.constBegin(); it != pins.constEnd(); ++it) {
+            QJsonObject fields;
+            fields.insert(dateField, static_cast<double>(it.value().timeMs));
+            fields.insert(keyField, it.value().authorKey);
+            kept.insert(it.key(), fields);
+        }
+        root.insert(pinsField, kept);
     }
     if (communityJoined || communityGone || communitySoundOn) {
         QJsonObject community;
@@ -1162,6 +1263,9 @@ bool LocalStore::forget(const QString& publicKey)
     changed = dropPrefix(fileReplies, fileReplyOrder, conversation) || changed;
     changed = dropPrefix(confirmed, confirmedOrder, conversation) || changed;
     changed = groupEdits.remove(key) > 0 || changed;
+    // KHANDAQ (wave 1, 30.11.2026): the pin of its chat, a contact's or a group's.
+    changed = pins.remove(hashedKey(QStringLiteral("f:") + publicKey)) > 0 || changed;
+    changed = pins.remove(hashedKey(QStringLiteral("c:") + publicKey)) > 0 || changed;
     for (const QString& entryKey : relayedOrder.take(key)) {
         changed = relayedKeys.remove(entryKey) || changed;
     }
@@ -1173,7 +1277,7 @@ qint64 LocalStore::seenUpTo(const QString& publicKey) const
     return contacts.value(hashedKey(publicKey)).seenUpTo;
 }
 
-bool LocalStore::raiseSeenUpTo(const QString& publicKey, qint64 timeMs)
+bool LocalStore::raiseSeenUpTo(const QString& publicKey, qint64 timeMs, qint64 atMs)
 {
     const QString key = hashedKey(publicKey);
     Contact contact = contacts.value(key);
@@ -1181,8 +1285,81 @@ bool LocalStore::raiseSeenUpTo(const QString& publicKey, qint64 timeMs)
         return false;
     }
     contact.seenUpTo = timeMs;
+    SeenStep step;
+    step.upTo = timeMs;
+    step.atMs = atMs < 0 ? -1 : atMs;
+    contact.seenSteps.append(step);
+    if (contact.seenSteps.size() > seenStepLimit) {
+        // What the oldest receipts covered stays read, without its time.
+        const int gone = contact.seenSteps.size() - seenStepLimit;
+        contact.seenFloor = contact.seenSteps.at(gone - 1).upTo;
+        contact.seenSteps.remove(0, gone);
+    }
+    // A message read says so: its delivery is not needed any more.
+    while (!contact.delivered.isEmpty() && contact.delivered.firstKey() <= timeMs) {
+        contact.delivered.erase(contact.delivered.begin());
+    }
     store(key, contact);
     return true;
+}
+
+qint64 LocalStore::readAt(const QString& publicKey, qint64 timeMs) const
+{
+    const auto found = contacts.constFind(hashedKey(publicKey));
+    if (found == contacts.constEnd() || timeMs > found->seenUpTo || timeMs <= found->seenFloor) {
+        return -1;
+    }
+    for (const SeenStep& step : found->seenSteps) {
+        if (timeMs <= step.upTo) {
+            return step.atMs;
+        }
+    }
+    return -1;
+}
+
+bool LocalStore::noteDelivered(const QString& publicKey, qint64 timeMs, qint64 atMs)
+{
+    const QString key = hashedKey(publicKey);
+    Contact contact = contacts.value(key);
+    if (timeMs < 0 || atMs < 0 || contact.delivered.contains(timeMs)) {
+        return false;
+    }
+    contact.delivered.insert(timeMs, atMs);
+    while (contact.delivered.size() > deliveredLimit) {
+        contact.delivered.erase(contact.delivered.begin());
+    }
+    store(key, contact);
+    return true;
+}
+
+qint64 LocalStore::deliveredAt(const QString& publicKey, qint64 timeMs) const
+{
+    return contacts.value(hashedKey(publicKey)).delivered.value(timeMs, -1);
+}
+
+bool LocalStore::pinMessage(const QString& chatId, const PinnedMessage& pin)
+{
+    if (chatId.isEmpty() || !pin.isPinned()) {
+        return false;
+    }
+    PinnedMessage kept = pin;
+    kept.authorKey = pin.authorKey.toUpper();
+    const QString key = hashedKey(chatId);
+    if (pins.value(key) == kept) {
+        return false;
+    }
+    pins.insert(key, kept);
+    return true;
+}
+
+PinnedMessage LocalStore::pinnedMessage(const QString& chatId) const
+{
+    return chatId.isEmpty() ? PinnedMessage() : pins.value(hashedKey(chatId));
+}
+
+bool LocalStore::unpinMessage(const QString& chatId)
+{
+    return !chatId.isEmpty() && pins.remove(hashedKey(chatId)) > 0;
 }
 
 SeenAnchor LocalStore::readAnchor(const QString& publicKey) const

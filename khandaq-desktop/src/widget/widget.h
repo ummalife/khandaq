@@ -57,6 +57,7 @@ class MainWindow;
 
 namespace Air {
 struct CommandOffer;
+struct ForwardItem;
 class FileSteps;
 struct OfferPlan;
 class SeenReceipts;
@@ -93,6 +94,7 @@ class Group;
 class NotesChat;
 class NotesDispatcher;
 class NotesForm;
+class GenericChatForm;
 class SessionChatLog;
 class GroupChatForm;
 class GroupChatroom;
@@ -701,6 +703,16 @@ private:
     void setChatPinned(const QString& entryId, bool pin);
     /** KHANDAQ (wave 1, 30.11.2026): a chat that is gone leaves the pins. */
     void unpinGoneChat(const QString& entryId);
+    /**
+     * KHANDAQ (wave 1, 30.11.2026): Forward on messages of the form from (spec-wave1 B, item 6):
+     * the chat they go to is chosen (AirChatPicker, Air::forwardTargets), each text and file goes
+     * there (Air::forwardTo), and the chat opens. withFiles: Saved Messages, which keeps text, is
+     * not offered.
+     */
+    void forwardMessages(GenericChatForm* from, const QVector<Air::ForwardItem>& items,
+                         bool withFiles);
+    /** KHANDAQ (wave 1, 30.11.2026): the form of the chat of a row of the list; null for none. */
+    GenericChatForm* formOfEntry(const QString& entryId) const;
     void showAirBackgroundMenu(const QPoint& globalPos);
     void showStatusMenu(const QPoint& globalPos);
 #ifdef KHANDAQ_SCREENSHOT_HOOK

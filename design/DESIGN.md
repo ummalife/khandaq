@@ -1433,6 +1433,33 @@ desktop alike).
   contact or a group left leaves them. A pinned row wears the pin at the end of its second line in
   ink-2, where an unread count takes its place; Khandaq Community wears none, as before. A row pinned
   or unpinned slides to its place in the layout time, and simply stands there with reduced motion.
+- **The menu of a message** opens on a right click on a message or a file; a right click elsewhere in
+  the transcript keeps the menu of the chat. Its actions, in this order: Reply, Edit (a text of ours
+  that may still change), Pin or Unpin, Copy Text (Copy Photo for a picture without words), Forward,
+  Delete, Report (someone else's message in a group) and Select. The desktop has no translator, so
+  Translate is left out. Quote Selected Text and Copy Link Address, when they apply, stand after a
+  separator. The quick reactions stand over the menu, as before. The panel is a sheet (radius 14) on
+  the elevation shadow, an icon at the start of each row, Delete in the danger colour. It appears
+  from a scale of 0.96 with its opacity in the state time and ease out, and fades in the tap time;
+  with reduced motion it only fades.
+- **Pin** keeps one message per chat, on this device (the local store, by the chat and the message's
+  time and author). A bar "Pinned Message" over the transcript shows its words; a click brings the
+  message into view and lights it, the cross unpins it. A message deleted here takes its pin with it.
+- **Copy Text** copies the words selected in the message, or all of them.
+- **Forward** asks for the chat in a picker (Saved Messages first, then the contacts and groups by
+  their latest activity) and sends each message there, a text under the line "Forwarded from …", a
+  file as a file; the chat opens. A group that takes no message now says why in a toast.
+- **Delete** asks once. On messages all ours, each with the id the others know it by, it offers
+  Delete for Everyone and Delete for Me: for everyone it sends packet 187 to a person and 0x42 to a
+  group, as the phones do, and while nobody would get it the deletion waits as an edit does, across
+  a restart too. On any other message it deletes on this device only.
+- **Select** starts a choice of messages: a mark at the start of each message, a bar under the
+  transcript in place of the composer with Forward, Delete and Copy for what every chosen message
+  allows; Esc ends it, and so does taking the last one away.
+- **The line under the menu**, only on our own messages between two people: "✓✓ today at 15:32",
+  "yesterday at …" or "12 Nov at …" once read, the time being when the read receipt came to us; else
+  "✓ delivered at …", else "sending". A message read before this version says "read" without a time.
+  A group and Saved Messages have no line.
 
 ### Block, on every client
 

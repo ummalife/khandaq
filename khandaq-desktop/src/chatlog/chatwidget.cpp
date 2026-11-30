@@ -3213,3 +3213,26 @@ void ChatWidget::relayoutFromEntry(ChatLogIdx idx)
     updateTypingNotification();
     updateMultiSelectionRect();
 }
+
+std::vector<std::pair<ChatLogIdx, QRect>> ChatWidget::shownEntries() const
+{
+    std::vector<std::pair<ChatLogIdx, QRect>> shown;
+    if (!chatLineStorage->hasIndexedMessage()) {
+        return shown;
+    }
+    const QRect seen = viewport()->rect();
+    for (auto i = chatLineStorage->firstIdx(); i <= chatLineStorage->lastIdx(); ++i) {
+        if (!chatLineStorage->contains(i)) {
+            continue;
+        }
+        const ChatLine::Ptr& line = (*chatLineStorage)[i];
+        if (!line || line->isCollapsed()) {
+            continue;
+        }
+        const QRect at = viewportRectOf(*line);
+        if (at.intersects(seen)) {
+            shown.emplace_back(i, at);
+        }
+    }
+    return shown;
+}

@@ -21,6 +21,7 @@
 
 #include "src/chatlog/chatmessage.h"
 #include "src/core/toxpk.h"
+#include "src/model/air/airmessagemenu.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/ichatlog.h"
 #include "src/widget/searchtypes.h"
@@ -49,6 +50,14 @@ class ImagePreviewButton;
 class MaskablePixmapWidget;
 class SearchForm;
 class Widget;
+// KHANDAQ (wave 1, 30.11.2026): the menu of a message, the pinned message and the choice of
+// messages (genericchatformmenu.cpp).
+class AirLocal;
+class AirPinnedBar;
+class AirSelectionBar;
+class AirSelectionGutter;
+class ChatSelection;
+class QShortcut;
 
 class QLabel;
 class QPushButton;
@@ -110,8 +119,29 @@ public:
      */
     void startEdit(ChatLogIdx idx);
 
+    /**
+     * KHANDAQ (wave 1, 30.11.2026): where the pinned message of this chat is kept (AirLocal), and
+     * the id of its row in the list ("f:<key>", "c:<group id>", "saved"); the bar over the
+     * transcript shows it from then on.
+     */
+    void setPinStore(AirLocal* store, const QString& chatEntryId);
+    /**
+     * KHANDAQ (wave 1, 30.11.2026): a forward to this chat (Air::forwardTo): the text goes as a
+     * message of the person, the file as a file. Why the chat takes no message now
+     * (forwardRefusal) is said instead.
+     */
+    void sendForwardedText(const QString& text);
+    void sendForwardedFile(const QString& path);
+    /** Why the chat takes no message now, in the words of its field; empty when it does. */
+    virtual QString forwardRefusal() const;
+
 signals:
     void messageInserted();
+    /**
+     * KHANDAQ (wave 1, 30.11.2026): Forward on a message or on the chosen ones: the chat they go to
+     * is chosen in the window (Widget), Saved Messages not offered when a file is among them.
+     */
+    void forwardRequested(const QVector<Air::ForwardItem>& items, bool withFiles);
     /**
      * KHANDAQ (sounds, 29.11.2026): the person sent from this conversation: words, files or a voice
      * note, once for what one send took, a picture and its words too (personSent; message_out of
@@ -176,6 +206,20 @@ protected:
      * the entry there.
      */
     virtual void prepareChatMenu(QPoint globalPos);
+    /**
+     * KHANDAQ (wave 1, 30.11.2026): what the menu of a message offers in this chat (spec-wave1 B):
+     * Edit (canEdit by default), Report, whether a deletion may go to everyone and how it goes,
+     * the notice of its confirmation, and the line under the menu of a message of ours.
+     */
+    virtual bool editsFromMenu(ChatLogIdx idx) const;
+    virtual bool canReportEntry(ChatLogIdx idx);
+    virtual void reportEntry(ChatLogIdx idx);
+    virtual Air::DeleteFacts deleteFacts(ChatLogIdx idx) const;
+    /** Deletes the entries here (IChatLog::deleteEntry); everyone: the others delete them too. */
+    virtual void deleteEntries(const std::vector<ChatLogIdx>& entries, bool everyone);
+    virtual QString deleteNotice() const;
+    /** The line under the menu and its icon (Air::messageFooter); empty for none. */
+    virtual QString menuFooter(ChatLogIdx idx, QString* iconName) const;
     /**
      * What Send would hand over now: the quote or the reply's header and the field, without the
      * action prefix.
@@ -407,6 +451,38 @@ private:
     void sendVoiceNote(bool atLimit);
     void cancelVoiceNote();
     void explainVoiceMicrophone();
+    /** KHANDAQ (0.2.63): the emoji we reacted with to a message or a file; empty for none. */
+    static QString ownReactionOn(const ChatLogItem& item);
+
+    /** KHANDAQ (wave 1, 30.11.2026): genericchatformmenu.cpp. */
+    void setUpMessageMenu();
+    /** A message or a file shown: its own menu opens on it, and it may be chosen. */
+    bool opensMessageMenu(ChatLogIdx idx) const;
+    Air::MessageFacts messageFacts(ChatLogIdx idx) const;
+    void showMessageMenu(ChatLogIdx idx, const QPoint& globalPos, const QString& link);
+    void copyEntryText(ChatLogIdx idx);
+    void copyEntryPhoto(ChatLogIdx idx);
+    void togglePin(ChatLogIdx idx);
+    void unpinMessage();
+    void refreshPinnedBar();
+    bool isPinnedEntry(ChatLogIdx idx) const;
+    void forwardEntries(const std::vector<ChatLogIdx>& entries);
+    void askToDeleteEntries(const std::vector<ChatLogIdx>& entries);
+    void refreshSelection();
+    void placeSelectionMarks();
+
+    ChatSelection* selection = nullptr;
+    AirPinnedBar* pinnedBar = nullptr;
+    AirSelectionGutter* selectionGutter = nullptr;
+    AirSelectionBar* selectionBar = nullptr;
+    QShortcut* selectionEscape = nullptr;
+    QObject* selectionClicks = nullptr;
+    /** The store of the pinned message and the id of the row of this chat (setPinStore). */
+    AirLocal* pinStore = nullptr;
+    QString pinChatId;
+    /** The bar shows the pinned message, found at pinnedPlace (Air::findPinned). */
+    bool pinShown = false;
+    IChatLog::DatedPlace pinnedPlace{ChatLogIdx(0)};
 
     /** Notes take no replies: they have no author to answer. */
     bool takesReplies = true;

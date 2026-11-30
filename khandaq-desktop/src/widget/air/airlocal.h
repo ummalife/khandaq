@@ -270,8 +270,26 @@ public:
      * the person has seen our messages, and the newest of theirs we have seen.
      */
     qint64 seenUpTo(const ToxPk& publicKey) const;
-    /** Moves seenUpTo forward and says so (seenChanged); a time not after it changes nothing. */
-    void raiseSeenUpTo(const ToxPk& publicKey, qint64 timeMs);
+    /**
+     * Moves seenUpTo forward and says so (seenChanged); a time not after it changes nothing.
+     * KHANDAQ (wave 1, 30.11.2026): the receipt came at atMs, which readAt keeps.
+     */
+    void raiseSeenUpTo(const ToxPk& publicKey, qint64 timeMs, qint64 atMs = -1);
+    /**
+     * KHANDAQ (wave 1, 30.11.2026): the line under the menu of a message of ours (spec-wave1 B,
+     * item 9): when the receipt that read it came, and when it was delivered
+     * (Air::LocalStore::readAt, deliveredAt); -1 when not known.
+     */
+    qint64 readAt(const ToxPk& publicKey, qint64 timeMs) const;
+    qint64 deliveredAt(const ToxPk& publicKey, qint64 timeMs) const;
+    void noteDelivered(const ToxPk& publicKey, qint64 timeMs, qint64 atMs);
+    /**
+     * KHANDAQ (wave 1, 30.11.2026): the message pinned in the chat of a row of the list, on this
+     * device (Air::LocalStore::pinMessage); a contact removed or a group left takes it along.
+     */
+    Air::PinnedMessage pinnedMessage(const QString& chatId) const;
+    void pinMessage(const QString& chatId, const Air::PinnedMessage& pin);
+    void unpinMessage(const QString& chatId);
     Air::SeenAnchor readAnchor(const ToxPk& publicKey) const override;
     bool isReadPending(const ToxPk& publicKey) const override;
     /** False when anchor is not newer than readAnchor (Air::LocalStore::noteRead). */

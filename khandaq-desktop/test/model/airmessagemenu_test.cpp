@@ -1,0 +1,667 @@
+/*
+    Copyright © 2026 by The Khandaq Project
+
+    This file is part of Khandaq, a Qt-based graphical interface for Tox.
+
+    Khandaq is libre software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Khandaq is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+// KHANDAQ (wave 1, 30.11.2026): the menu of a message as Telegram's (spec-wave1 B): which actions a
+// message offers and in what order, the line under them, the pinned message of a chat, a forward
+// and the deletion for everyone, which goes as the phones send theirs.
+
+#include "src/model/air/airlocalstore.h"
+#include "src/model/air/airmessagemarks.h"
+#include "src/model/air/airmessagemenu.h"
+#include "src/widget/air/airstrings.h"
+
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QTranslator>
+#include <QtTest/QtTest>
+
+#include <initializer_list>
+#include <memory>
+
+using namespace Air;
+using Action = MessageAction;
+
+namespace {
+// The vectors of khandaq-android-trifa MessagePacketFormatTest.java, which builds the packets
+// (friend_delete_187_is_forty_bytes_for_a_text_and_forty_one_for_a_file and
+// group_delete_0x42_is_sixteen_bytes_for_a_text_and_forty_five_for_a_file).
+const QByteArray anchorHash =
+    QByteArray::fromHex("00112233445566778899AABBCCDDEEFF0123456789ABCDEFFEDCBA9876543210");
+const QByteArray wireMessageId = QByteArray::fromHex("0A0B0C0D");
+constexpr quint32 stamp = 1700000000;
+const QByteArray stampBytes = QByteArray::fromHex("6553F100");
+const QByteArray ngcMagic = QByteArray::fromHex("667788113435");
+const QByteArray kq = QByteArray("KQ\x01", 3);
+
+const QString maryam = QStringLiteral("11111111111111111111111111111111111111111111111111111111111111AA");
+const QString bilal = QStringLiteral("22222222222222222222222222222222222222222222222222222222222222BB");
+
+QByteArray bytes(std::initializer_list<int> values)
+{
+    QByteArray out;
+    for (const int value : values) {
+        out.append(static_cast<char>(value));
+    }
+    return out;
+}
+
+MessageFacts ownText()
+{
+    MessageFacts facts;
+    facts.ours = true;
+    facts.kind = MessageKind::Text;
+    facts.hasWords = true;
+    facts.editable = true;
+    facts.canReply = true;
+    return facts;
+}
+
+MessageFacts theirText()
+{
+    MessageFacts facts = ownText();
+    facts.ours = false;
+    facts.editable = false;
+    return facts;
+}
+
+FooterFacts ownSentAt(qint64 timeMs)
+{
+    FooterFacts facts;
+    facts.ours = true;
+    facts.personal = true;
+    facts.timeMs = timeMs;
+    return facts;
+}
+
+Entry entryOf(const QString& id, EntryKind kind, const QString& title, qint64 activity)
+{
+    Entry entry;
+    entry.id = id;
+    entry.kind = kind;
+    entry.title = title;
+    entry.activity = activity;
+    return entry;
+}
+
+QStringList idsOf(const QVector<Entry>& entries)
+{
+    QStringList ids;
+    for (const Entry& entry : entries) {
+        ids.append(entry.id);
+    }
+    return ids;
+}
+} // namespace
+
+class TestAirMessageMenu : public QObject
+{
+    Q_OBJECT
+private slots:
+    void initTestCase();
+    void init();
+    void cleanup();
+
+    void ourTextOffersTheActionsOfTelegramInTheirOrder();
+    void someoneElsesTextHasNoEdit();
+    void translateIsOfferedOnlyWhereTheDeviceTranslates();
+    void aGroupReportsSomeoneElsesMessageBeforeSelect();
+    void aPinnedMessageOffersUnpin();
+    void aPhotoWithoutWordsIsCopiedAsAPhoto();
+    void aFileOnItsWayIsNeitherForwardedNorDeleted();
+    void onlyOursWithTheirIdsGoForEveryone();
+
+    void theFooterSaysReadThenDeliveredThenSending();
+    void theFooterIsOnlyOnOursBetweenTwoPeople();
+    void theFooterSaysTheDayAndTheTime();
+    void theFooterSpeaksRussian();
+
+    void theTimeOfReadingIsTheFirstReceiptThatCoversTheMessage();
+    void messagesReadBeforeThisVersionAreReadWithoutATime();
+    void theOldestReceiptsGoPastTheirLimit();
+    void theTimeOfDeliveryIsKeptForEachMessage();
+    void oneMessageIsPinnedInAChatAndItSurvivesARestart();
+
+    void aDeletionForEveryoneGoesAsThePhonesSendIt();
+    void aDeletionWaitsAsAnEditDoesAndTakesItsPlace();
+
+    void aForwardGoesToTheChosenChatWithItsHeader();
+    void aForwardToSavedMessagesKeepsTheWordsOnly();
+    void anIdThatNamesNoChatTakesNoForward();
+    void theChatsOfAForwardStartWithSavedMessages();
+
+private:
+    void use(const QString& language);
+    std::unique_ptr<QTranslator> translator;
+};
+
+void TestAirMessageMenu::initTestCase()
+{
+    Q_INIT_RESOURCE(translations);
+}
+
+void TestAirMessageMenu::init()
+{
+    use(QStringLiteral("en"));
+}
+
+void TestAirMessageMenu::cleanup()
+{
+    if (translator) {
+        QCoreApplication::removeTranslator(translator.get());
+        translator.reset();
+    }
+}
+
+void TestAirMessageMenu::use(const QString& language)
+{
+    cleanup();
+    translator.reset(new QTranslator);
+    QVERIFY2(translator->load(language, QStringLiteral(":translations/")), qPrintable(language));
+    QCoreApplication::installTranslator(translator.get());
+}
+
+void TestAirMessageMenu::ourTextOffersTheActionsOfTelegramInTheirOrder()
+{
+    const QVector<Action> expected{Action::Reply,   Action::Edit,   Action::Pin, Action::CopyText,
+                                   Action::Forward, Action::Delete, Action::Select};
+    QCOMPARE(messageActions(ownText()), expected);
+}
+
+void TestAirMessageMenu::someoneElsesTextHasNoEdit()
+{
+    const QVector<Action> expected{Action::Reply,   Action::Pin,    Action::CopyText,
+                                   Action::Forward, Action::Delete, Action::Select};
+    QCOMPARE(messageActions(theirText()), expected);
+    // Even one that says it may change: only our own words change.
+    MessageFacts editable = theirText();
+    editable.editable = true;
+    QCOMPARE(messageActions(editable), expected);
+    // A text of ours past its time (48 hours) or without its id is not edited either.
+    MessageFacts old = ownText();
+    old.editable = false;
+    QVERIFY(!messageActions(old).contains(Action::Edit));
+    // Nor is a file of ours.
+    MessageFacts file = ownText();
+    file.kind = MessageKind::File;
+    QVERIFY(!messageActions(file).contains(Action::Edit));
+    // A message nobody can reply to here offers no Reply.
+    MessageFacts noReply = theirText();
+    noReply.canReply = false;
+    QCOMPARE(messageActions(noReply).first(), Action::Pin);
+}
+
+void TestAirMessageMenu::translateIsOfferedOnlyWhereTheDeviceTranslates()
+{
+    MessageFacts facts = theirText();
+    QVERIFY(!messageActions(facts).contains(Action::Translate));
+    facts.canTranslate = true;
+    const QVector<Action> phone{Action::Reply,   Action::Pin,    Action::CopyText, Action::Translate,
+                                Action::Forward, Action::Delete, Action::Select};
+    QCOMPARE(messageActions(facts), phone);
+    // Only words are translated.
+    facts.kind = MessageKind::Photo;
+    facts.hasWords = false;
+    QVERIFY(!messageActions(facts).contains(Action::Translate));
+}
+
+void TestAirMessageMenu::aGroupReportsSomeoneElsesMessageBeforeSelect()
+{
+    MessageFacts theirs = theirText();
+    theirs.inGroup = true;
+    theirs.canReport = true;
+    const QVector<Action> expected{Action::Reply,  Action::Pin,    Action::CopyText, Action::Forward,
+                                   Action::Delete, Action::Report, Action::Select};
+    QCOMPARE(messageActions(theirs), expected);
+    // Not between two people, and never on our own.
+    theirs.inGroup = false;
+    QVERIFY(!messageActions(theirs).contains(Action::Report));
+    MessageFacts ours = ownText();
+    ours.inGroup = true;
+    ours.canReport = true;
+    QVERIFY(!messageActions(ours).contains(Action::Report));
+    // Nor where Report has nobody to tell.
+    MessageFacts quiet = theirText();
+    quiet.inGroup = true;
+    QVERIFY(!messageActions(quiet).contains(Action::Report));
+}
+
+void TestAirMessageMenu::aPinnedMessageOffersUnpin()
+{
+    MessageFacts facts = ownText();
+    facts.pinned = true;
+    const QVector<Action> actions = messageActions(facts);
+    QVERIFY(actions.contains(Action::Unpin));
+    QVERIFY(!actions.contains(Action::Pin));
+    QCOMPARE(actions.indexOf(Action::Unpin), 2);
+}
+
+void TestAirMessageMenu::aPhotoWithoutWordsIsCopiedAsAPhoto()
+{
+    MessageFacts photo = theirText();
+    photo.kind = MessageKind::Photo;
+    photo.hasWords = false;
+    const QVector<Action> expected{Action::Reply,   Action::Pin,    Action::CopyPhoto,
+                                   Action::Forward, Action::Delete, Action::Select};
+    QCOMPARE(messageActions(photo), expected);
+    // With words under it, the words are copied.
+    photo.hasWords = true;
+    QVERIFY(messageActions(photo).contains(Action::CopyText));
+    QVERIFY(!messageActions(photo).contains(Action::CopyPhoto));
+    // Another file has nothing to copy.
+    MessageFacts file = theirText();
+    file.kind = MessageKind::File;
+    file.hasWords = false;
+    QVERIFY(!messageActions(file).contains(Action::CopyText));
+    QVERIFY(!messageActions(file).contains(Action::CopyPhoto));
+    QVERIFY(messageActions(file).contains(Action::Forward));
+}
+
+void TestAirMessageMenu::aFileOnItsWayIsNeitherForwardedNorDeleted()
+{
+    MessageFacts file = ownText();
+    file.kind = MessageKind::Photo;
+    file.hasWords = false;
+    file.ready = false;
+    const QVector<Action> expected{Action::Reply, Action::Pin, Action::Select};
+    QCOMPARE(messageActions(file), expected);
+    // A text of ours that has not gone yet is forwarded, not deleted: it would go still.
+    MessageFacts waiting = ownText();
+    waiting.ready = false;
+    QVERIFY(messageActions(waiting).contains(Action::Forward));
+    QVERIFY(!messageActions(waiting).contains(Action::Delete));
+}
+
+void TestAirMessageMenu::onlyOursWithTheirIdsGoForEveryone()
+{
+    const DeleteFacts ours{true, true};
+    const DeleteFacts theirs{false, true};
+    const DeleteFacts unanchored{true, false};
+    QCOMPARE(deleteReach({ours}), DeleteReach::ForEveryone);
+    QCOMPARE(deleteReach({ours, ours}), DeleteReach::ForEveryone);
+    QCOMPARE(deleteReach({ours, theirs}), DeleteReach::ForMe);
+    QCOMPARE(deleteReach({theirs}), DeleteReach::ForMe);
+    QCOMPARE(deleteReach({ours, unanchored}), DeleteReach::ForMe);
+    QCOMPARE(deleteReach({}), DeleteReach::ForMe);
+}
+
+void TestAirMessageMenu::theFooterSaysReadThenDeliveredThenSending()
+{
+    FooterFacts facts = ownSentAt(1000);
+    QCOMPARE(messageFooter(facts), (MessageFooter{FooterState::Sending, -1}));
+
+    facts.delivered = true;
+    QCOMPARE(messageFooter(facts), (MessageFooter{FooterState::Delivered, -1}));
+    facts.deliveredAtMs = 1500;
+    QCOMPARE(messageFooter(facts), (MessageFooter{FooterState::Delivered, 1500}));
+
+    // Read up to an earlier message: still delivered.
+    facts.seenUpTo = 999;
+    facts.readAtMs = 4000;
+    QCOMPARE(messageFooter(facts), (MessageFooter{FooterState::Delivered, 1500}));
+    // Read up to it: read, at the time the receipt came.
+    facts.seenUpTo = 1000;
+    QCOMPARE(messageFooter(facts), (MessageFooter{FooterState::Read, 4000}));
+    // Read before this version: read, without a time.
+    facts.readAtMs = -1;
+    QCOMPARE(messageFooter(facts), (MessageFooter{FooterState::Read, -1}));
+    // A receipt says it was read even when its delivery was not seen here.
+    facts.delivered = false;
+    QCOMPARE(messageFooter(facts).state, FooterState::Read);
+}
+
+void TestAirMessageMenu::theFooterIsOnlyOnOursBetweenTwoPeople()
+{
+    FooterFacts facts = ownSentAt(1000);
+    facts.delivered = true;
+    facts.seenUpTo = 2000;
+    QCOMPARE(messageFooter(facts).state, FooterState::Read);
+    FooterFacts theirs = facts;
+    theirs.ours = false;
+    QCOMPARE(messageFooter(theirs).state, FooterState::None);
+    FooterFacts group = facts;
+    group.personal = false;
+    QCOMPARE(messageFooter(group).state, FooterState::None);
+    FooterFacts failed = facts;
+    failed.failed = true;
+    QCOMPARE(messageFooter(failed).state, FooterState::None);
+}
+
+void TestAirMessageMenu::theFooterSaysTheDayAndTheTime()
+{
+    const QDateTime now(QDate(2026, 11, 30), QTime(18, 0));
+    const QLocale english(QStringLiteral("en_US"));
+    const QString hours = QStringLiteral("HH:mm");
+    const auto at = [](int year, int month, int day, int hour, int minute) {
+        return QDateTime(QDate(year, month, day), QTime(hour, minute)).toMSecsSinceEpoch();
+    };
+    const auto footer = [&](FooterState state, qint64 atMs) {
+        return AirStrings::messageFooterText(MessageFooter{state, atMs}, now, english, hours);
+    };
+    QCOMPARE(footer(FooterState::Read, at(2026, 11, 30, 15, 32)), QStringLiteral("today at 15:32"));
+    QCOMPARE(footer(FooterState::Read, at(2026, 11, 29, 9, 5)), QStringLiteral("yesterday at 09:05"));
+    QCOMPARE(footer(FooterState::Read, at(2026, 11, 12, 15, 32)), QStringLiteral("Nov 12 at 15:32"));
+    QCOMPARE(footer(FooterState::Read, at(2025, 3, 2, 8, 0)), QStringLiteral("Mar 2, 2025 at 08:00"));
+    QCOMPARE(footer(FooterState::Read, -1), QStringLiteral("read"));
+    QCOMPARE(footer(FooterState::Delivered, at(2026, 11, 30, 15, 31)),
+             QStringLiteral("delivered at 15:31"));
+    QCOMPARE(footer(FooterState::Delivered, at(2026, 11, 29, 23, 59)),
+             QStringLiteral("delivered yesterday at 23:59"));
+    QCOMPARE(footer(FooterState::Delivered, -1), QStringLiteral("delivered"));
+    QCOMPARE(footer(FooterState::Sending, -1), QStringLiteral("sending"));
+    QCOMPARE(footer(FooterState::None, -1), QString());
+    // Two ticks for read, one for delivered, the clock while it goes.
+    QCOMPARE(AirStrings::messageFooterIcon(FooterState::Read), QStringLiteral("check-double"));
+    QCOMPARE(AirStrings::messageFooterIcon(FooterState::Delivered), QStringLiteral("check"));
+    QCOMPARE(AirStrings::messageFooterIcon(FooterState::Sending), QStringLiteral("clock"));
+}
+
+void TestAirMessageMenu::theFooterSpeaksRussian()
+{
+    use(QStringLiteral("ru"));
+    const QDateTime now(QDate(2026, 11, 30), QTime(18, 0));
+    const QLocale russian(QStringLiteral("ru"));
+    const QString hours = QStringLiteral("HH:mm");
+    const auto at = [](int month, int day, int hour, int minute) {
+        return QDateTime(QDate(2026, month, day), QTime(hour, minute)).toMSecsSinceEpoch();
+    };
+    const auto footer = [&](FooterState state, qint64 atMs) {
+        return AirStrings::messageFooterText(MessageFooter{state, atMs}, now, russian, hours);
+    };
+    QCOMPARE(footer(FooterState::Read, at(11, 30, 15, 32)), QStringLiteral("сегодня в 15:32"));
+    QCOMPARE(footer(FooterState::Read, at(11, 29, 15, 32)), QStringLiteral("вчера в 15:32"));
+    QCOMPARE(footer(FooterState::Read, at(11, 12, 15, 32)), QStringLiteral("12 нояб. в 15:32"));
+    QCOMPARE(footer(FooterState::Read, -1), QStringLiteral("прочитано"));
+    QCOMPARE(footer(FooterState::Delivered, at(11, 30, 15, 32)), QStringLiteral("доставлено в 15:32"));
+    QCOMPARE(footer(FooterState::Delivered, at(11, 12, 15, 32)),
+             QStringLiteral("доставлено 12 нояб. в 15:32"));
+    QCOMPARE(footer(FooterState::Sending, -1), QStringLiteral("отправляется"));
+}
+
+void TestAirMessageMenu::theTimeOfReadingIsTheFirstReceiptThatCoversTheMessage()
+{
+    LocalStore store;
+    store.load(QByteArray(), QDateTime::currentDateTime());
+    QCOMPARE(store.readAt(maryam, 500), -1LL);
+    QVERIFY(store.raiseSeenUpTo(maryam, 1000, 5000));
+    QVERIFY(store.raiseSeenUpTo(maryam, 3000, 9000));
+    // Never back, and no receipt for what was read already.
+    QVERIFY(!store.raiseSeenUpTo(maryam, 2000, 9500));
+    QCOMPARE(store.readAt(maryam, 500), 5000LL);
+    QCOMPARE(store.readAt(maryam, 1000), 5000LL);
+    QCOMPARE(store.readAt(maryam, 1001), 9000LL);
+    QCOMPARE(store.readAt(maryam, 3000), 9000LL);
+    QCOMPARE(store.readAt(maryam, 3001), -1LL);
+    QCOMPARE(store.readAt(bilal, 500), -1LL);
+
+    // After a restart too.
+    LocalStore again;
+    again.load(store.save(), QDateTime::currentDateTime());
+    QCOMPARE(again.seenUpTo(maryam), 3000LL);
+    QCOMPARE(again.readAt(maryam, 500), 5000LL);
+    QCOMPARE(again.readAt(maryam, 2000), 9000LL);
+}
+
+void TestAirMessageMenu::messagesReadBeforeThisVersionAreReadWithoutATime()
+{
+    // A store of the version before: seenUpTo alone, as raiseSeenUpTo kept it without a time.
+    LocalStore before;
+    before.load(QByteArray(), QDateTime::currentDateTime());
+    QVERIFY(before.raiseSeenUpTo(maryam, 1000));
+    QJsonObject root = QJsonDocument::fromJson(before.save()).object();
+    QJsonObject contacts = root.value(QStringLiteral("contacts")).toObject();
+    QCOMPARE(contacts.size(), 1);
+    QJsonObject fields = contacts.begin().value().toObject();
+    fields.remove(QStringLiteral("seenSteps"));
+    fields.remove(QStringLiteral("seenFloor"));
+    contacts.insert(contacts.begin().key(), fields);
+    root.insert(QStringLiteral("contacts"), contacts);
+
+    LocalStore store;
+    store.load(QJsonDocument(root).toJson(), QDateTime::currentDateTime());
+    QCOMPARE(store.seenUpTo(maryam), 1000LL);
+    QVERIFY(store.raiseSeenUpTo(maryam, 2000, 7000));
+    QCOMPARE(store.readAt(maryam, 900), -1LL);
+    QCOMPARE(store.readAt(maryam, 1000), -1LL);
+    QCOMPARE(store.readAt(maryam, 1500), 7000LL);
+    // Its line says read, without a time.
+    FooterFacts facts = ownSentAt(900);
+    facts.seenUpTo = store.seenUpTo(maryam);
+    facts.readAtMs = store.readAt(maryam, 900);
+    QCOMPARE(messageFooter(facts), (MessageFooter{FooterState::Read, -1}));
+}
+
+void TestAirMessageMenu::theOldestReceiptsGoPastTheirLimit()
+{
+    LocalStore store;
+    store.load(QByteArray(), QDateTime::currentDateTime());
+    const int receipts = LocalStore::seenStepLimit + 6;
+    for (int i = 1; i <= receipts; ++i) {
+        QVERIFY(store.raiseSeenUpTo(maryam, i * 100, 100000 + i));
+    }
+    // The six oldest went: what they covered is read without a time.
+    QCOMPARE(store.readAt(maryam, 100), -1LL);
+    QCOMPARE(store.readAt(maryam, 600), -1LL);
+    QCOMPARE(store.readAt(maryam, 601), 100007LL);
+    QCOMPARE(store.readAt(maryam, receipts * 100), static_cast<qint64>(100000 + receipts));
+}
+
+void TestAirMessageMenu::theTimeOfDeliveryIsKeptForEachMessage()
+{
+    LocalStore store;
+    store.load(QByteArray(), QDateTime::currentDateTime());
+    QCOMPARE(store.deliveredAt(maryam, 1000), -1LL);
+    QVERIFY(store.noteDelivered(maryam, 1000, 4000));
+    QVERIFY(store.noteDelivered(maryam, 2000, 4500));
+    // The first delivery stays.
+    QVERIFY(!store.noteDelivered(maryam, 1000, 8000));
+    QCOMPARE(store.deliveredAt(maryam, 1000), 4000LL);
+    QCOMPARE(store.deliveredAt(maryam, 2000), 4500LL);
+    QCOMPARE(store.deliveredAt(maryam, 1500), -1LL);
+    QCOMPARE(store.deliveredAt(bilal, 1000), -1LL);
+    LocalStore again;
+    again.load(store.save(), QDateTime::currentDateTime());
+    QCOMPARE(again.deliveredAt(maryam, 2000), 4500LL);
+    // Past the limit the oldest message goes.
+    for (int i = 0; i < LocalStore::deliveredLimit; ++i) {
+        again.noteDelivered(maryam, 10000 + i, 20000 + i);
+    }
+    QCOMPARE(again.deliveredAt(maryam, 1000), -1LL);
+    QCOMPARE(again.deliveredAt(maryam, 10000), 20000LL);
+    // A contact forgotten takes them along.
+    QVERIFY(again.forget(maryam));
+    QCOMPARE(again.deliveredAt(maryam, 10000), -1LL);
+}
+
+void TestAirMessageMenu::oneMessageIsPinnedInAChatAndItSurvivesARestart()
+{
+    LocalStore store;
+    store.load(QByteArray(), QDateTime::currentDateTime());
+    const QString chat = QStringLiteral("f:") + maryam;
+    const QString group = QStringLiteral("c:ABCDEF");
+    QVERIFY(!store.pinnedMessage(chat).isPinned());
+    QVERIFY(store.pinMessage(chat, PinnedMessage{1000, maryam}));
+    QVERIFY(!store.pinMessage(chat, PinnedMessage{1000, maryam}));
+    // A second pin takes the place of the first: one message per chat.
+    QVERIFY(store.pinMessage(chat, PinnedMessage{2000, bilal}));
+    QCOMPARE(store.pinnedMessage(chat), (PinnedMessage{2000, bilal}));
+    QVERIFY(store.pinMessage(group, PinnedMessage{3000, maryam}));
+    QCOMPARE(store.pinnedMessage(chat), (PinnedMessage{2000, bilal}));
+
+    LocalStore again;
+    again.load(store.save(), QDateTime::currentDateTime());
+    QCOMPARE(again.pinnedMessage(chat), (PinnedMessage{2000, bilal}));
+    QCOMPARE(again.pinnedMessage(group), (PinnedMessage{3000, maryam}));
+    QVERIFY(again.unpinMessage(chat));
+    QVERIFY(!again.unpinMessage(chat));
+    QVERIFY(!again.pinnedMessage(chat).isPinned());
+    QVERIFY(again.pinnedMessage(group).isPinned());
+    // No time names no message.
+    QVERIFY(!again.pinMessage(chat, PinnedMessage{}));
+}
+
+void TestAirMessageMenu::aDeletionForEveryoneGoesAsThePhonesSendIt()
+{
+    using Anchor = MessageEffect::Anchor;
+    // HelperMessageDelete.buildFriendDeletePacket and buildFriendDeleteFilePacket.
+    QCOMPARE(friendDeletePacket(Anchor::Text, anchorHash, stamp),
+             bytes({187}) + kq + anchorHash + stampBytes);
+    QCOMPARE(friendDeletePacket(Anchor::File, anchorHash, stamp),
+             bytes({187}) + kq + bytes({2}) + anchorHash + stampBytes);
+    QVERIFY(friendDeletePacket(Anchor::Text, anchorHash.mid(1), stamp).isEmpty());
+    QVERIFY(friendDeletePacket(Anchor::File, anchorHash + bytes({0}), stamp).isEmpty());
+    // HelperMessageDelete.buildGroupDeletePacket and buildGroupDeleteFilePacket.
+    QCOMPARE(groupDeletePacket(Anchor::Text, wireMessageId, stamp),
+             ngcMagic + bytes({1, 0x42}) + wireMessageId + stampBytes);
+    QCOMPARE(groupDeletePacket(Anchor::File, anchorHash, stamp),
+             ngcMagic + bytes({1, 0x42, 2}) + anchorHash + stampBytes);
+    QVERIFY(groupDeletePacket(Anchor::Text, anchorHash, stamp).isEmpty());
+    QVERIFY(groupDeletePacket(Anchor::File, wireMessageId, stamp).isEmpty());
+    // A text still on its way has no id: nothing names it.
+    QVERIFY(groupDeletePacket(Anchor::Text, QByteArray(4, '\0'), stamp).isEmpty());
+
+    // And every client reads them back as the deletion of that message.
+    MessageEffect effect;
+    QVERIFY(readFriendPacket(friendDeletePacket(Anchor::File, anchorHash, stamp), &effect));
+    QCOMPARE(effect.kind, MessageEffect::Kind::Delete);
+    QCOMPARE(effect.anchor, Anchor::File);
+    QCOMPARE(effect.anchorId, anchorHash);
+    QCOMPARE(effect.time, stamp);
+    QVERIFY(readGroupPacket(groupDeletePacket(Anchor::Text, wireMessageId, stamp), &effect));
+    QCOMPARE(effect.kind, MessageEffect::Kind::Delete);
+    QCOMPARE(effect.anchor, Anchor::Text);
+    QCOMPARE(effect.anchorId, wireMessageId);
+}
+
+void TestAirMessageMenu::aDeletionWaitsAsAnEditDoesAndTakesItsPlace()
+{
+    using Anchor = MessageEffect::Anchor;
+    LocalStore store;
+    store.load(QByteArray(), QDateTime::currentDateTime());
+    const QByteArray edit = friendEditPacket(anchorHash, stamp, QStringLiteral("Changed"));
+    const QByteArray deletion = friendDeletePacket(Anchor::Text, anchorHash, stamp + 1);
+    QVERIFY(store.keepPendingEdit(maryam, edit));
+    QVERIFY(store.keepPendingEdit(maryam, deletion));
+    QCOMPARE(store.pendingEdits(maryam).size(), 1);
+    QCOMPARE(store.pendingEdits(maryam).first().packet, deletion);
+    QCOMPARE(store.pendingEdits(maryam).first().wireId, anchorHash);
+    LocalStore again;
+    again.load(store.save(), QDateTime::currentDateTime());
+    QCOMPARE(again.pendingEdits(maryam).size(), 1);
+    QCOMPARE(again.pendingEdits(maryam).first().packet, deletion);
+
+    const QString groupKey = QStringLiteral("ABCDEF");
+    const QByteArray groupDeletion = groupDeletePacket(Anchor::File, anchorHash, stamp);
+    QVERIFY(store.keepPendingGroupEdit(groupKey, groupDeletion));
+    QCOMPARE(store.pendingGroupEdits(groupKey).first().wireId, anchorHash);
+    // A reaction still does not wait there.
+    QVERIFY(!store.keepPendingEdit(maryam, friendReactionPacket(Anchor::Text, anchorHash, stamp,
+                                                                QStringLiteral("👍"), true)));
+}
+
+void TestAirMessageMenu::aForwardGoesToTheChosenChatWithItsHeader()
+{
+    QVector<QPair<ForwardRoute::Kind, QString>> texts;
+    QStringList textKeys;
+    QStringList files;
+    ForwardSinks sinks;
+    sinks.text = [&](const ForwardRoute& route, const QString& text) {
+        texts.append({route.kind, text});
+        textKeys.append(route.key);
+    };
+    sinks.file = [&](const ForwardRoute& route, const QString& path) {
+        files.append(route.key + QLatin1Char('|') + path);
+    };
+    const QString mark = QString(QChar(0x21AA)) + QLatin1Char(' ');
+    const QVector<ForwardItem> items{
+        {QStringLiteral("Forwarded from Bilal"),
+         mark + QStringLiteral("Forwarded from Maryam\nSee you at five"), QString()},
+        {QStringLiteral("Forwarded from You"), QString(), QStringLiteral("/tmp/plan.pdf")},
+    };
+    QVERIFY(forwardTo(QStringLiteral("f:") + maryam, items, sinks));
+    QCOMPARE(texts.size(), 1);
+    QCOMPARE(texts.first().first, ForwardRoute::Kind::Friend);
+    QCOMPARE(textKeys.first(), maryam);
+    // One header: the one of an earlier forward goes.
+    QCOMPARE(texts.first().second, mark + QStringLiteral("Forwarded from Bilal\nSee you at five"));
+    QCOMPARE(files, QStringList{maryam + QStringLiteral("|/tmp/plan.pdf")});
+
+    texts.clear();
+    textKeys.clear();
+    files.clear();
+    QVERIFY(forwardTo(QStringLiteral("c:ABCDEF"), items, sinks));
+    QCOMPARE(texts.first().first, ForwardRoute::Kind::Group);
+    QCOMPARE(textKeys.first(), QStringLiteral("ABCDEF"));
+    QCOMPARE(files, QStringList{QStringLiteral("ABCDEF|/tmp/plan.pdf")});
+}
+
+void TestAirMessageMenu::aForwardToSavedMessagesKeepsTheWordsOnly()
+{
+    QStringList texts;
+    int filesSent = 0;
+    ForwardSinks sinks;
+    sinks.text = [&](const ForwardRoute& route, const QString& text) {
+        QCOMPARE(route.kind, ForwardRoute::Kind::Saved);
+        texts.append(text);
+    };
+    sinks.file = [&](const ForwardRoute&, const QString&) { ++filesSent; };
+    const QVector<ForwardItem> items{
+        {QStringLiteral("Forwarded from Bilal"), QStringLiteral("See you at five"), QString()},
+        {QStringLiteral("Forwarded from Bilal"), QString(), QStringLiteral("/tmp/plan.pdf")},
+    };
+    QVERIFY(forwardTo(QStringLiteral("saved"), items, sinks));
+    QCOMPARE(texts, QStringList{QStringLiteral("See you at five")});
+    // Saved Messages keeps text.
+    QCOMPARE(filesSent, 0);
+}
+
+void TestAirMessageMenu::anIdThatNamesNoChatTakesNoForward()
+{
+    int sent = 0;
+    ForwardSinks sinks;
+    sinks.text = [&](const ForwardRoute&, const QString&) { ++sent; };
+    sinks.file = [&](const ForwardRoute&, const QString&) { ++sent; };
+    const QVector<ForwardItem> items{{QStringLiteral("Forwarded from Bilal"), QStringLiteral("Hi"), {}}};
+    QVERIFY(!forwardTo(QStringLiteral("x:1"), items, sinks));
+    QVERIFY(!forwardTo(QStringLiteral("f:"), items, sinks));
+    QVERIFY(!forwardTo(QString(), items, sinks));
+    QCOMPARE(sent, 0);
+    QCOMPARE(forwardRoute(QStringLiteral("saved")).kind, ForwardRoute::Kind::Saved);
+    QCOMPARE(forwardRoute(QStringLiteral("f:") + bilal).key, bilal);
+    QCOMPARE(forwardRoute(QStringLiteral("c:ABCDEF")).kind, ForwardRoute::Kind::Group);
+}
+
+void TestAirMessageMenu::theChatsOfAForwardStartWithSavedMessages()
+{
+    const QVector<Entry> entries{
+        entryOf(QStringLiteral("f:") + maryam, EntryKind::Direct, QStringLiteral("Maryam"), 100),
+        entryOf(QStringLiteral("c:ABCDEF"), EntryKind::Group, QStringLiteral("Family"), 300),
+        entryOf(QStringLiteral("saved"), EntryKind::Saved, QStringLiteral("Saved Messages"), 0),
+        entryOf(QStringLiteral("f:") + bilal, EntryKind::Contact, QStringLiteral("Bilal"), 0),
+    };
+    QCOMPARE(idsOf(forwardTargets(entries, false)),
+             (QStringList{QStringLiteral("saved"), QStringLiteral("c:ABCDEF"),
+                          QStringLiteral("f:") + maryam, QStringLiteral("f:") + bilal}));
+    // A file does not go to Saved Messages, which keeps text.
+    QCOMPARE(idsOf(forwardTargets(entries, true)),
+             (QStringList{QStringLiteral("c:ABCDEF"), QStringLiteral("f:") + maryam,
+                          QStringLiteral("f:") + bilal}));
+}
+
+QTEST_GUILESS_MAIN(TestAirMessageMenu)
+#include "airmessagemenu_test.moc"

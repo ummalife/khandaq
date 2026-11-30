@@ -230,6 +230,21 @@ public:
         return {};
     }
 
+    /**
+     * @brief KHANDAQ (wave 1, 30.11.2026): the message or the file at idx, ours or someone else's,
+     * is deleted on this device (spec-wave1 B, item 7): it is shown no more (itemUpdated), a reply
+     * to it says it was deleted (targetDeleted), and a log that keeps its entries erases it as a
+     * deletion by its author does
+     * @param[in] idx index of an item of this log
+     * @return False, and nothing changes, for an item that is no message or file shown, or a log
+     * that deletes nothing
+     */
+    virtual bool deleteEntry(ChatLogIdx idx)
+    {
+        std::ignore = idx;
+        return false;
+    }
+
     /** Which of the entries dated in its while entriesDated gives. */
     using EntryFilter = std::function<bool(const ChatLogItem& item)>;
     /**

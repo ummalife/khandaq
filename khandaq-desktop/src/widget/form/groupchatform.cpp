@@ -386,6 +386,8 @@ void GroupChatForm::setAir(AirLocal* local, AirSource* source)
         for (const Air::LocalStore::PendingEdit& edit : airLocal->pendingGroupEdits(groupKey())) {
             pendingEdits.insert(edit.wireId, edit.packet);
         }
+        // KHANDAQ (wave 1, 30.11.2026): the pinned message of the group, on this device.
+        setPinStore(local, AirSource::groupEntryId(group->getPersistentId()));
     }
     refreshMembers();
 }
@@ -1473,6 +1475,72 @@ void GroupChatForm::sendPendingEdits()
         }
         it = pendingEdits.erase(it);
     }
+}
+
+bool GroupChatForm::canReportEntry(ChatLogIdx idx)
+{
+    return prepareReport(idx);
+}
+
+void GroupChatForm::reportEntry(ChatLogIdx idx)
+{
+    if (prepareReport(idx)) {
+        report();
+    }
+}
+
+Air::DeleteFacts GroupChatForm::deleteFacts(ChatLogIdx idx) const
+{
+    // A text by the 4-byte id toxcore gave it, a file by its 32-byte id, as 0x42 names them.
+    constexpr int textIdBytes = 4;
+    constexpr int fileIdBytes = 32;
+    Air::DeleteFacts facts = GenericChatForm::deleteFacts(idx);
+    Air::MessageEffect::Anchor anchor = Air::MessageEffect::Anchor::Text;
+    QByteArray id;
+    facts.anchored =
+        selfRole != Air::GroupRole::Observer && chatLog.privateEntry(idx).isNull()
+        && reactionAnchorOf(idx, &anchor, &id)
+        && id.size() == (anchor == Air::MessageEffect::Anchor::Text ? textIdBytes : fileIdBytes);
+    return facts;
+}
+
+void GroupChatForm::deleteEntries(const std::vector<ChatLogIdx>& entries, bool everyone)
+{
+    if (everyone) {
+        const quint32 now = static_cast<quint32>(QDateTime::currentSecsSinceEpoch());
+        QVector<QByteArray> ids;
+        for (const ChatLogIdx idx : entries) {
+            Air::MessageEffect::Anchor anchor = Air::MessageEffect::Anchor::Text;
+            QByteArray id;
+            const Air::DeleteFacts facts = deleteFacts(idx);
+            if (!facts.ours || !facts.anchored || !reactionAnchorOf(idx, &anchor, &id)) {
+                continue;
+            }
+            const QByteArray packet = Air::groupDeletePacket(anchor, id, now);
+            if (!packet.isEmpty()) {
+                // It takes the place of an edit of the same text that waits.
+                pendingEdits.insert(id, packet);
+                ids.append(id);
+            }
+        }
+        sendPendingEdits();
+        // One that waits for the group waits across a restart too, as an edit does.
+        for (const QByteArray& id : ids) {
+            if (pendingEdits.contains(id) && airLocal) {
+                airLocal->keepPendingGroupEdit(groupKey(), pendingEdits.value(id));
+            }
+        }
+    }
+    GenericChatForm::deleteEntries(entries, everyone);
+}
+
+QString GroupChatForm::forwardRefusal() const
+{
+    if (right != Air::ComposeRight::Write) {
+        return AirStrings::groupReadOnlyText(right);
+    }
+    const Air::GroupHint hint = Air::GroupHint::make(reach, selfNetwork);
+    return hint.sendWaits() ? AirStrings::groupHintText(hint, reach) : QString();
 }
 
 void GroupChatForm::showAuthorMenu(ChatLogIdx idx, const QPoint& globalPos)

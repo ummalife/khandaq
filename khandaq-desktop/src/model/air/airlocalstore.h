@@ -25,12 +25,32 @@
 #include <QByteArray>
 #include <QDateTime>
 #include <QHash>
+#include <QMap>
 #include <QSet>
 #include <QString>
 #include <QStringList>
 #include <QVector>
 
 namespace Air {
+
+/**
+ * KHANDAQ (wave 1, 30.11.2026): the message pinned in a conversation (spec-wave1 B, item 6), on
+ * this device only: the time its history keeps for it and the key of its author, which find it in
+ * the transcript again (findPinned). One per conversation.
+ */
+struct PinnedMessage
+{
+    PinnedMessage() = default;
+    PinnedMessage(qint64 timeMs_, const QString& authorKey_);
+
+    /** In milliseconds since 1970; -1 for none. */
+    qint64 timeMs = -1;
+    /** The public key of its author, in upper case. */
+    QString authorKey;
+
+    bool isPinned() const;
+    bool operator==(const PinnedMessage& other) const;
+};
 
 /**
  * What the conversation remembers that the Tox profile and its history do not: the hours a
@@ -541,8 +561,31 @@ public:
      * up to that time counts as seen.
      */
     qint64 seenUpTo(const QString& publicKey) const;
-    /** Moves seenUpTo to timeMs; false, and nothing changed, for a time not after it: never back. */
-    bool raiseSeenUpTo(const QString& publicKey, qint64 timeMs);
+    /**
+     * Moves seenUpTo to timeMs; false, and nothing changed, for a time not after it: never back.
+     * KHANDAQ (wave 1, 30.11.2026): atMs is when the receipt came (-1 when not known): readAt says
+     * it for every message of ours it covered first.
+     */
+    bool raiseSeenUpTo(const QString& publicKey, qint64 timeMs, qint64 atMs = -1);
+    /** At most so many receipts keep their time for one contact; past them the oldest goes. */
+    static constexpr int seenStepLimit = 64;
+    /**
+     * KHANDAQ (wave 1, 30.11.2026): when the person read our message sent at timeMs: the time the
+     * first receipt that covered it came, in milliseconds since 1970. -1 when it is not read, or
+     * was read before the time was kept: by an older version, or by a receipt past seenStepLimit.
+     */
+    qint64 readAt(const QString& publicKey, qint64 timeMs) const;
+    /** At most so many messages keep the time they were delivered for one contact. */
+    static constexpr int deliveredLimit = 64;
+    /**
+     * KHANDAQ (wave 1, 30.11.2026): our message sent at timeMs reached the contact at atMs (its
+     * receipt came while the app ran); the first time stays. Past deliveredLimit the oldest
+     * message goes, and a message read leaves (raiseSeenUpTo): it says read then. False, and
+     * nothing kept, for a negative time or a message kept already.
+     */
+    bool noteDelivered(const QString& publicKey, qint64 timeMs, qint64 atMs);
+    /** When our message sent at timeMs reached the contact (noteDelivered); -1 when not known. */
+    qint64 deliveredAt(const QString& publicKey, qint64 timeMs) const;
     /**
      * The newest of the contact's messages we have seen and told them about, or still owe them
      * telling (isReadPending); empty before the first.
@@ -607,7 +650,26 @@ public:
     bool communitySoundRestored() const;
     bool setCommunitySoundRestored();
 
+    /**
+     * KHANDAQ (wave 1, 30.11.2026): the message pinned in the chat of the list row chatId
+     * ("f:<key>", "c:<group id>", "saved"), filed under a hash of chatId; a pin takes the place of
+     * the one before. A contact forgotten or a group left takes its pin along (forget). False for
+     * an empty chat id, a pin without a time, or the same pin again.
+     */
+    bool pinMessage(const QString& chatId, const PinnedMessage& pin);
+    /** The pinned message of the chat; isPinned false for none. */
+    PinnedMessage pinnedMessage(const QString& chatId) const;
+    /** The chat has no pinned message any more; false when it had none. */
+    bool unpinMessage(const QString& chatId);
+
 private:
+    /** KHANDAQ (wave 1, 30.11.2026): a receipt: our messages up to upTo were read at atMs. */
+    struct SeenStep
+    {
+        qint64 upTo = -1;
+        qint64 atMs = -1;
+    };
+
     struct Contact
     {
         QVector<qint64> hours;
@@ -621,6 +683,15 @@ private:
         qint64 askedAt = -1;
         /** KHANDAQ (0.2.57): seenUpTo, readAnchor and isReadPending. */
         qint64 seenUpTo = -1;
+        /**
+         * KHANDAQ (wave 1, 30.11.2026): readAt. The receipts with their times, oldest first, and the
+         * time up to which messages were read without one known: before this version, or by the
+         * receipts past seenStepLimit.
+         */
+        QVector<SeenStep> seenSteps;
+        qint64 seenFloor = -1;
+        /** KHANDAQ (wave 1, 30.11.2026): deliveredAt, by the time of the message. */
+        QMap<qint64, qint64> delivered;
         SeenAnchor readAnchor;
         bool readPending = false;
         /** KHANDAQ (28.11.2026): pendingEdits. */
@@ -678,6 +749,8 @@ private:
     QHash<QString, QVector<PendingEdit>> groupEdits;
     /** KHANDAQ (inbox #50): knownMembers, by the hash of their group. */
     QHash<QString, QVector<KnownMember>> knownGroups;
+    /** KHANDAQ (wave 1, 30.11.2026): pinnedMessage, by the hash of the chat id. */
+    QHash<QString, PinnedMessage> pins;
     bool communityJoined = false;
     bool communityGone = false;
     bool communitySoundOn = false;

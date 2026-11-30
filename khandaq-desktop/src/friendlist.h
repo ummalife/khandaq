@@ -41,6 +41,11 @@ public:
     void removeFriend(const ToxPk& friendPk, Settings& settings, bool fake = false);
     void clear();
     QString decideNickname(const ToxPk& friendPk, const QString& origName);
+    /**
+     * KHANDAQ (names, 30.11.2026): gives each contact who shows the same name as another the key
+     * suffix (Friend::setNameShared); after any contact is added or removed or shows a new name.
+     */
+    void markSharedNames();
 
 private:
     QHash<ToxPk, Friend*> friendList;

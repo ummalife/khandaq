@@ -42,12 +42,14 @@ SystemRowArg words(const QString& text)
     return arg;
 }
 
-SystemRowArg name(const QString& text, const QString& key)
+SystemRowArg name(const QString& text, const QString& key,
+                  Names::Role role = Names::Role::Member)
 {
     SystemRowArg arg;
     arg.kind = SystemRowPart::Kind::Name;
     arg.text = text;
     arg.key = key;
+    arg.role = role;
     return arg;
 }
 
@@ -115,39 +117,26 @@ QVector<SystemRowName> SystemRow::names() const
 
 QString isolated(const QString& words)
 {
-    return QChar(isolateOpen) + words + QChar(isolateClose);
+    return Names::isolate(words);
 }
 
 QString systemRowWords(const QString& words)
 {
-    QString safe;
-    safe.reserve(words.size());
-    for (const QChar c : words) {
-        const ushort code = c.unicode();
-        // The controls of direction (docs/NAMES.md §8): ALM, LRM, RLM, LRE to RLO, LRI to PDI.
-        const bool direction = code == 0x061C || code == 0x200E || code == 0x200F
-                               || (code >= 0x202A && code <= 0x202E)
-                               || (code >= 0x2066 && code <= 0x2069);
-        // A line break or a tab ends a word, as a space does; the other controls go.
-        const bool breaks = code == '\t' || code == '\n' || code == 0x0B || code == 0x0C
-                            || code == '\r' || code == 0x85 || code == 0x2028 || code == 0x2029;
-        if (breaks) {
-            safe += QLatin1Char(' ');
-        } else if (!direction && c.category() != QChar::Other_Control) {
-            safe += c;
-        }
+    return Names::sanitizeDisplayText(words);
+}
+
+QString systemRowNameText(const QString& name, const QString& key, Names::Role role)
+{
+    // A row of before: no fallback label without the key it is made of.
+    if (key.isEmpty()) {
+        return Names::cleanIncomingName(name);
     }
-    return safe;
+    return Names::keptName(name, key, role);
 }
 
-QString systemRowNameText(const QString& name)
+QString systemRowName(const QString& name, const QString& key, Names::Role role)
 {
-    return systemRowWords(name);
-}
-
-QString systemRowName(const QString& name)
-{
-    return isolated(systemRowNameText(name));
+    return isolated(systemRowNameText(name, key, role));
 }
 
 SystemRow fillSystemRow(const QString& pattern, const QVector<SystemRowArg>& args)
@@ -173,8 +162,8 @@ SystemRow fillSystemRow(const QString& pattern, const QVector<SystemRowArg>& arg
         } else if (arg.kind == SystemRowPart::Kind::Name) {
             SystemRowPart part;
             part.kind = arg.kind;
-            part.text = systemRowName(arg.text);
-            part.plain = systemRowNameText(arg.text);
+            part.plain = systemRowNameText(arg.text, arg.key, arg.role);
+            part.text = isolated(part.plain);
             part.key = arg.key;
             row.parts.append(part);
         } else {
@@ -248,7 +237,8 @@ SystemRow systemRow(const SystemMessage& message)
         filled = {name(args[0], key), value(args[1])};
         break;
     case SystemMessageType::peerStateChange:
-        filled = {name(args[0], key), value(args[1])};
+        // KHANDAQ (names, 01.12.2026): the row of a person names a contact (ChatForm).
+        filled = {name(args[0], key, Names::Role::Contact), value(args[1])};
         break;
     // The name of a file is words someone chose, isolated as a title is (docs/NAMES.md §6.2).
     case SystemMessageType::fileSendFailed:

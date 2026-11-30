@@ -19,6 +19,8 @@
 
 #include "airconversation.h"
 
+#include "src/model/names/namerules.h"
+
 #include <QTime>
 #include <QTimeZone>
 
@@ -172,6 +174,11 @@ bool startsRun(const RunKey& entry, const RunKey* previous)
 QString shortName(const QString& name)
 {
     const QString trimmed = name.trimmed();
+    // KHANDAQ (names, 30.11.2026): a fallback label or a name told apart by its key suffix
+    // ("Member #A1B2C3", "Isa #A1B2C3") is whole or nothing: "#" never occurs in a name.
+    if (trimmed.contains(QLatin1Char('#'))) {
+        return trimmed;
+    }
     int end = 0;
     while (end < trimmed.size() && !trimmed.at(end).isSpace()) {
         ++end;
@@ -191,15 +198,14 @@ QString authorName(const QString& name, bool personChat)
 
 bool authorUnnamed(const QString& name, const QString& key)
 {
-    const QString trimmed = name.trimmed();
-    return trimmed.isEmpty() || trimmed.compare(key, Qt::CaseInsensitive) == 0;
+    // KHANDAQ (names, 30.11.2026): no name is also one that cleans to nothing, a placeholder, a
+    // label older versions kept for none, or the fallback label (NAMES.md §5.2).
+    return Names::keptNameIsNone(name, key);
 }
 
 QString unnamedAuthorName(const QString& key)
 {
-    // As the logs write a member: eight characters tell the members of a group apart.
-    constexpr int shownKeyLength = 8;
-    return key.left(shownKeyLength).toUpper();
+    return Names::fallbackLabel(key, Names::Role::Member);
 }
 
 DayMarkKind dayMarkKind(const QDate& date, const QDate& today)

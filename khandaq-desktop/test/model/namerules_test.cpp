@@ -62,6 +62,11 @@ private slots:
     void classesComeFromTheTableNotFromQt();
     void cutsNeverSplitACodePoint();
     void isolationWrapsTheValue();
+    void keptNamesShowAsTheyWouldNow();
+    void standInsOfOtherClientsAreNoName();
+    void aFallbackLabelShowsInTheLanguageOfNow_data();
+    void aFallbackLabelShowsInTheLanguageOfNow();
+    void sharedNamesTakeTheKeySuffix();
 
 private:
     QJsonObject vectors;
@@ -431,6 +436,147 @@ void TestNameRules::isolationWrapsTheValue()
     QCOMPARE(isolated.at(0).unicode(), Names::firstStrongIsolate);
     QCOMPARE(isolated.at(4).unicode(), Names::popDirectionalIsolate);
     QCOMPARE(isolated.mid(1, 3), QStringLiteral("Eve"));
+}
+
+/**
+ * KHANDAQ (names, 30.11.2026): a name kept on this device by this or an older version (the history,
+ * the local store) shows as a name that comes now; the labels older versions kept for no name show
+ * as the fallback label, and a shown name shown again stays (NAMES.md §5.3, §5.4).
+ */
+void TestNameRules::keptNamesShowAsTheyWouldNow()
+{
+    const QString key = QStringLiteral("7F3A91C05D2E8B4416A9C3E07D5F2B8164E0A3C9D7B25F1E8A4C6D0B3F9E2A71");
+    const QString member = QStringLiteral("Member #9E2A71");
+    const QString contact = QStringLiteral("Contact #9E2A71");
+    using Names::Role;
+    // Cleaned as any name.
+    QCOMPARE(Names::keptName(QStringLiteral("<b>Иса</b>"), key, Role::Member), QStringLiteral("b Иса b"));
+    QCOMPARE(Names::keptName(QStringLiteral("Maryam B."), key, Role::Member), QStringLiteral("Maryam B"));
+    // No name: empty, nothing left, a placeholder, the key and the labels made of it.
+    const QString invisible = QString(QChar(0x200B)) + QChar(0x202E);
+    for (const QString& none :
+         {QString(), QStringLiteral(" "), invisible, QStringLiteral("Khandaq"),
+          QStringLiteral("TRIfA 1"), key, key.toLower(), key.left(8), key.left(12), key.right(6)}) {
+        QVERIFY2(Names::keptNameIsNone(none, key), qPrintable(none));
+        QCOMPARE(Names::keptCleanName(none, key), QString());
+        QCOMPARE(Names::keptName(none, key, Role::Member), member);
+        QCOMPARE(Names::keptName(none, key, Role::Contact), contact);
+    }
+    // A shown name shown again stays: a fallback label of either role, a name with its suffix.
+    for (const QString& shown : {member, contact, QStringLiteral("Isa #9E2A71")}) {
+        QCOMPARE(Names::keptName(shown, key, Role::Member), shown);
+        QCOMPARE(Names::keptName(shown, key, Role::Contact), shown);
+        QCOMPARE(Names::keptName(Names::keptName(shown, key, Role::Member), key, Role::Member), shown);
+    }
+    QVERIFY(Names::keptNameIsNone(member, key));
+    QVERIFY(!Names::keptNameIsNone(QStringLiteral("Isa #9E2A71"), key));
+    QCOMPARE(Names::keptCleanName(QStringLiteral("Isa #9E2A71"), key), QStringLiteral("Isa"));
+    // The suffix of another key is a part of the name, cleaned with it.
+    QCOMPARE(Names::keptName(QStringLiteral("Member #000000"), key, Role::Member), QStringLiteral("Member"));
+    QCOMPARE(Names::keptName(QStringLiteral("Isa #ABCDEF"), key, Role::Member), QStringLiteral("Isa ABCDEF"));
+    QCOMPARE(Names::withoutKeySuffix(QStringLiteral("Isa #9E2A71"), key), QStringLiteral("Isa"));
+    QCOMPARE(Names::withoutKeySuffix(QStringLiteral("Isa #ABCDEF"), key), QStringLiteral("Isa #ABCDEF"));
+    // Without a key, nothing stands for a key.
+    QCOMPARE(Names::keptName(QString(), QString(), Role::Member), QString());
+    QCOMPARE(Names::keptName(QStringLiteral("Isa"), QString(), Role::Member), QStringLiteral("Isa"));
+}
+
+/**
+ * KHANDAQ (names, 01.12.2026): the stand-ins the other clients put in for no name are no name, as
+ * on the phones: objcTox's "Peer 7" (iOS), and TRIfA's "-1" (Android), which the rules empty.
+ */
+void TestNameRules::standInsOfOtherClientsAreNoName()
+{
+    const QString key = QStringLiteral("7F3A91C05D2E8B4416A9C3E07D5F2B8164E0A3C9D7B25F1E8A4C6D0B3F9E2A71");
+    const QString member = QStringLiteral("Member #9E2A71");
+    using Names::Role;
+    for (const QString& standIn : {QStringLiteral("Peer 7"), QStringLiteral("Peer 1234"),
+                                   QStringLiteral(" Peer 0 ")}) {
+        QVERIFY2(Names::isStandInName(standIn), qPrintable(standIn));
+        QCOMPARE(Names::cleanIncomingName(standIn), QString());
+        QCOMPARE(Names::shownName(standIn, key, Role::Member), member);
+        QCOMPARE(Names::displayName(standIn, key, Role::Contact), QStringLiteral("Contact #9E2A71"));
+        QVERIFY(Names::keptNameIsNone(standIn, key));
+        QCOMPARE(Names::keptName(standIn, key, Role::Member), member);
+    }
+    QCOMPARE(Names::cleanIncomingName(QStringLiteral("-1")), QString());
+    QCOMPARE(Names::shownName(QStringLiteral("-1"), key, Role::Member), member);
+    QVERIFY(Names::keptNameIsNone(QStringLiteral("-1"), key));
+    // A name that only starts so is a name: the rules clean it as any other.
+    const QString arabicSeven = QStringLiteral("Peer ") + QChar(0x0667);
+    for (const QString& name : {QStringLiteral("Peer"), QStringLiteral("Peer7"),
+                                QStringLiteral("peer 7"), QStringLiteral("Peer 7a"),
+                                QStringLiteral("Peer Gynt"), arabicSeven}) {
+        QVERIFY2(!Names::isStandInName(name), qPrintable(name));
+        QCOMPARE(Names::cleanIncomingName(name), Names::sanitizeIncomingName(name));
+    }
+    QCOMPARE(Names::shownName(QStringLiteral("Peer Gynt"), key, Role::Member),
+             QStringLiteral("Peer Gynt"));
+}
+
+void TestNameRules::aFallbackLabelShowsInTheLanguageOfNow_data()
+{
+    QTest::addColumn<QString>("language");
+    QTest::newRow("ru") << QStringLiteral("ru");
+    QTest::newRow("ar") << QStringLiteral("ar");
+    QTest::newRow("zh_CN") << QStringLiteral("zh_CN");
+}
+
+/**
+ * KHANDAQ (names, 01.12.2026): the fallback label is made from the key in the language of the row
+ * it stands in, as on the phones: one kept in another language (the history keeps the names it
+ * showed) shows in the language of now, of the role it was made for.
+ */
+void TestNameRules::aFallbackLabelShowsInTheLanguageOfNow()
+{
+    QFETCH(QString, language);
+    const QString key = QStringLiteral("7F3A91C05D2E8B4416A9C3E07D5F2B8164E0A3C9D7B25F1E8A4C6D0B3F9E2A71");
+    const QString member = QStringLiteral("Member #9E2A71");
+    const QString contact = QStringLiteral("Contact #9E2A71");
+    using Names::Role;
+    QTranslator translator;
+    QVERIFY(translator.load(language, QStringLiteral(":translations/")));
+    QCoreApplication::installTranslator(&translator);
+    const QString keptMember = Names::fallbackLabel(key, Role::Member);
+    const QString keptContact = Names::fallbackLabel(key, Role::Contact);
+    // Kept in the language, shown in it.
+    const bool translated = keptMember != member && keptContact != contact;
+    const QString keptAgain = Names::keptName(keptMember, key, Role::Member);
+    const QString englishThere = Names::keptName(member, key, Role::Member);
+    const QString englishContactThere = Names::keptName(contact, key, Role::Member);
+    QCoreApplication::removeTranslator(&translator);
+    QVERIFY2(translated, qPrintable(keptMember));
+    QCOMPARE(keptAgain, keptMember);
+    QCOMPARE(englishThere, keptMember);
+    QCOMPARE(englishContactThere, keptContact);
+    // Kept in the language, shown in English: no name, the label of now, of its role.
+    QVERIFY(Names::keptNameIsNone(keptMember, key));
+    QVERIFY(Names::keptNameIsNone(keptContact, key));
+    QCOMPARE(Names::keptCleanName(keptContact, key), QString());
+    QCOMPARE(Names::keptName(keptMember, key, Role::Member), member);
+    QCOMPARE(Names::keptName(keptContact, key, Role::Member), contact);
+    QCOMPARE(Names::keptName(keptMember, key, Role::Contact), member);
+    // The label of another key is a name with the end of that key, cleaned.
+    const QString other = QString(64, QLatin1Char('B'));
+    QVERIFY(!Names::keptNameIsNone(Names::fallbackLabel(other, Role::Member), key));
+}
+
+/** NAMES.md §5.5: two who show one name each show the end of their key; nobody else does. */
+void TestNameRules::sharedNamesTakeTheKeySuffix()
+{
+    const QStringList keys{QString(64, QLatin1Char('1')), QString(64, QLatin1Char('2')),
+                           QString(64, QLatin1Char('3')), QString(64, QLatin1Char('4'))};
+    const QStringList names{QStringLiteral("Isa"), QStringLiteral("Yusuf"), QStringLiteral("isa"),
+                            QStringLiteral("Isa Musa")};
+    QCOMPARE(Names::withSharedNamesMarked(names, keys),
+             QStringList({QStringLiteral("Isa #111111"), QStringLiteral("Yusuf"),
+                          QStringLiteral("isa #333333"), QStringLiteral("Isa Musa")}));
+    QCOMPARE(Names::withSharedNamesMarked(QStringList{QStringLiteral("Isa")}, keys.mid(0, 1)),
+             QStringList{QStringLiteral("Isa")});
+    // A member without a key has no suffix to tell them apart by.
+    QCOMPARE(Names::withSharedNamesMarked(QStringList{QStringLiteral("Isa"), QStringLiteral("Isa")},
+                                          QStringList{QString(), keys.at(1)}),
+             QStringList({QStringLiteral("Isa"), QStringLiteral("Isa #222222")}));
 }
 
 QTEST_GUILESS_MAIN(TestNameRules)

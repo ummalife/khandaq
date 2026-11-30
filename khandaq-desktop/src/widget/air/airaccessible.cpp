@@ -495,9 +495,10 @@ public:
         if (t != QAccessible::Name || !current(&name)) {
             return QString();
         }
-        // The name goes in as into the row: by the one way a name goes into words, isolated.
-        return AirStrings::text(AirStrings::Text::SystemRowNameOpens)
-            .arg(Air::systemRowName(name.name));
+        // The name goes in as into the row, isolated. KHANDAQ (names, 01.12.2026): as the row
+        // shows it (Air::systemRowNameText made it), not cleaned again: a fallback label
+        // ("Member #A1B2C3") is no name to clean.
+        return AirStrings::text(AirStrings::Text::SystemRowNameOpens).arg(Air::isolated(name.name));
     }
     void setText(QAccessible::Text, const QString&) override {}
     QRect rect() const override

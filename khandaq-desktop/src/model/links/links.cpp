@@ -19,6 +19,8 @@
 
 #include "links.h"
 
+#include "src/model/names/namerules.h"
+
 #include <QByteArray>
 #include <QCryptographicHash>
 
@@ -538,41 +540,6 @@ QString schemeOf(const QString& text)
     return text.left(colon).toLower();
 }
 
-/** Whether a code point turns the text around it, breaks its line or hides itself. */
-bool isUnsafeInName(uint u)
-{
-    return u < 0x20 || (u >= 0x7F && u <= 0x9F) || u == 0x061C || u == 0x200B || u == 0x200E
-           || u == 0x200F || (u >= 0x2028 && u <= 0x202E) || (u >= 0x2060 && u <= 0x2069)
-           || u == 0xFEFF || (u >= 0xFFF9 && u <= 0xFFFB) || u == 0xFFFD;
-}
-
-/**
- * A name from a link while the rules of docs/NAMES.md are not on the desktop: what would break the
- * line, turn the text around it or hide itself goes, a run of white space becomes one space.
- */
-QString cleanAsPlainText(const QString& raw)
-{
-    QString out;
-    bool space = false;
-    const QVector<uint> codePoints = raw.toUcs4();
-    for (const uint u : codePoints) {
-        const bool white = u < 0x10000 && isWhiteSpace(static_cast<ushort>(u));
-        if (white || (u < 0x20)) {
-            space = !out.isEmpty();
-            continue;
-        }
-        if (isUnsafeInName(u)) {
-            continue;
-        }
-        if (space) {
-            out.append(QLatin1Char(' '));
-            space = false;
-        }
-        out.append(QString::fromUcs4(&u, 1));
-    }
-    return out;
-}
-
 int utf8Length(const QString& text)
 {
     return text.toUtf8().size();
@@ -597,17 +564,18 @@ bool Link::isGroup() const
 
 QString cleanPersonName(const QString& raw)
 {
-    return cleanAsPlainText(raw);
+    // KHANDAQ (names, 01.12.2026): the name rules of the desktop (feat/desktop-names-safe).
+    return Names::sanitizeIncomingName(raw);
 }
 
 QString cleanGroupName(const QString& raw)
 {
-    return cleanAsPlainText(raw);
+    return Names::sanitizeDisplayText(raw);
 }
 
 bool namesContractPorted()
 {
-    return false;
+    return true;
 }
 
 bool toxChecksumOk(const QString& toxIdHex)

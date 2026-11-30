@@ -87,7 +87,8 @@ private slots:
     void aNameIsFoundByItsPlaceholderNotByItsWords();
     void eachLanguagePutsTheNameWhereItsPatternDoes_data();
     void eachLanguagePutsTheNameWhereItsPatternDoes();
-    void markupStaysWordsAndControlsGoFromAName();
+    void markupAndControlsGoFromAName();
+    void aHostileNameShowsCleanedOrTheLabelOfItsKey();
     void onlyARowThatNamesAMemberKeepsAKey();
     void aRowOfBeforeNamesItsMemberWithoutAKey();
     void aTitleAndAStatusAreIsolatedButAreNotNames();
@@ -158,13 +159,19 @@ void TestAirSystemRow::aNameIsFoundByItsPlaceholderNotByItsWords()
     QCOMPARE(joined.names().size(), 1);
     QCOMPARE(joined.names().at(0).start, 0);
 
-    // A %2 in the first name is a part of it: the second argument does not go into it.
+    // KHANDAQ (names, 01.12.2026): a %2 in a name goes with the rest the rules take from a name
+    // (docs/NAMES.md §5.1), and the second argument does not go into the first.
     const SystemRow renamed = systemRow(
         row(SystemMessageType::peerNameChanged,
             withMemberKey({QStringLiteral("%2 Bilal"), QStringLiteral("Rahman")}, bilal)));
-    QCOMPARE(renamed.plainText(), QStringLiteral("%2 Bilal is now known as Rahman"));
-    QCOMPARE(shownName(renamed, 0), open + QStringLiteral("%2 Bilal") + close);
+    QCOMPARE(renamed.plainText(), QStringLiteral("Bilal is now known as Rahman"));
+    QCOMPARE(shownName(renamed, 0), open + QStringLiteral("Bilal") + close);
     QCOMPARE(shownName(renamed, 1), open + QStringLiteral("Rahman") + close);
+    // A %1 in a title stays in it: the arguments go in at once.
+    const SystemRow titled = systemRow(
+        row(SystemMessageType::titleChanged,
+            withMemberKey({QStringLiteral("Amina"), QStringLiteral("%1 circle")}, bilal)));
+    QCOMPARE(titled.plainText(), QStringLiteral("Amina renamed the group to %1 circle"));
 
     // Two members of one name: each range is its own placeholder's.
     const SystemRow same = systemRow(
@@ -178,17 +185,23 @@ void TestAirSystemRow::eachLanguagePutsTheNameWhereItsPatternDoes_data()
 {
     QTest::addColumn<QString>("language");
     QTest::addColumn<QString>("joined");
-    QTest::newRow("en") << QString() << QStringLiteral("%1 has joined the group");
-    QTest::newRow("ru") << QStringLiteral("ru") << QStringLiteral("%1 вошёл(а) в группу");
+    QTest::addColumn<QString>("label");
+    QTest::newRow("en") << QString() << QStringLiteral("%1 has joined the group")
+                        << QStringLiteral("Member #222222");
+    QTest::newRow("ru") << QStringLiteral("ru") << QStringLiteral("%1 вошёл(а) в группу")
+                        << QStringLiteral("Участник #222222");
     // Arabic says the verb first: the name stands after it, right to left.
-    QTest::newRow("ar") << QStringLiteral("ar") << QStringLiteral("انضم %1 إلى المجموعة");
-    QTest::newRow("zh_CN") << QStringLiteral("zh_CN") << QStringLiteral("%1 加入了群组");
+    QTest::newRow("ar") << QStringLiteral("ar") << QStringLiteral("انضم %1 إلى المجموعة")
+                        << QStringLiteral("عضو #222222");
+    QTest::newRow("zh_CN") << QStringLiteral("zh_CN") << QStringLiteral("%1 加入了群组")
+                           << QStringLiteral("成员 #222222");
 }
 
 void TestAirSystemRow::eachLanguagePutsTheNameWhereItsPatternDoes()
 {
     QFETCH(QString, language);
     QFETCH(QString, joined);
+    QFETCH(QString, label);
     std::unique_ptr<QTranslator> translator;
     if (!language.isEmpty()) {
         translator.reset(new QTranslator);
@@ -205,6 +218,16 @@ void TestAirSystemRow::eachLanguagePutsTheNameWhereItsPatternDoes()
     QCOMPARE(joinRow.names().size(), 1);
     QCOMPARE(joinRow.names().at(0).start, joined.indexOf(QStringLiteral("%1")));
     QCOMPARE(shownName(joinRow, 0), open + amina + close);
+    // KHANDAQ (names, 01.12.2026): a member with no name is the label of their key in the language
+    // of the row, as on the phones; a label kept in English too (the history keeps what it showed).
+    for (const QString& nobody :
+         {QString(), QStringLiteral("Peer 7"), QStringLiteral("Member #222222")}) {
+        const SystemRow unnamed =
+            systemRow(row(SystemMessageType::userJoinedGroup, withMemberKey({nobody}, bilal)));
+        QVERIFY2(unnamed.plainText() == joined.arg(label),
+                 qPrintable(language + QLatin1Char(' ') + unnamed.plainText()));
+        QCOMPARE(unnamed.names().at(0).name, label);
+    }
 
     // Every row that names a member, with a Latin and an Arabic name: its words are what the row
     // of before said, and each name is where its placeholder was.
@@ -253,18 +276,25 @@ void TestAirSystemRow::eachLanguagePutsTheNameWhereItsPatternDoes()
     }
 }
 
-void TestAirSystemRow::markupStaysWordsAndControlsGoFromAName()
+/**
+ * KHANDAQ (names, 01.12.2026): a name in a row is the name the rules leave of it (docs/NAMES.md
+ * §5.1): the letters of tags stay words, their marks go, and so do the controls.
+ */
+void TestAirSystemRow::markupAndControlsGoFromAName()
 {
-    const QString bold = QStringLiteral("<b>Bilal</b>");
-    const QString script = QStringLiteral("<script>alert(1)</script>");
-    for (const QString& name : {bold, script}) {
+    const QVector<QPair<QString, QString>> tagged{
+        {QStringLiteral("<b>Bilal</b>"), QStringLiteral("b Bilal b")},
+        {QStringLiteral("<script>alert(1)</script>"), QStringLiteral("script alert script")}};
+    for (const auto& name : tagged) {
         const SystemRow filled =
-            systemRow(row(SystemMessageType::userJoinedGroup, withMemberKey({name}, bilal)));
-        QCOMPARE(filled.plainText(), name + QStringLiteral(" has joined the group"));
-        QCOMPARE(filled.text(), open + name + close + QStringLiteral(" has joined the group"));
-        QCOMPARE(filled.names().at(0).name, name);
-        QCOMPARE(filled.names().at(0).length, name.size() + 2);
-        // Nothing of it was read as markup or escaped: the words are the name's, as they came.
+            systemRow(row(SystemMessageType::userJoinedGroup, withMemberKey({name.first}, bilal)));
+        QCOMPARE(filled.plainText(), name.second + QStringLiteral(" has joined the group"));
+        QCOMPARE(filled.text(),
+                 open + name.second + close + QStringLiteral(" has joined the group"));
+        QCOMPARE(filled.names().at(0).name, name.second);
+        QCOMPARE(filled.names().at(0).length, name.second.size() + 2);
+        // Nothing of it is markup, and nothing was escaped.
+        QVERIFY(!filled.text().contains(QLatin1Char('<')));
         QVERIFY(!filled.text().contains(QStringLiteral("&lt;")));
     }
 
@@ -282,34 +312,94 @@ void TestAirSystemRow::markupStaysWordsAndControlsGoFromAName()
         QCOMPARE(filled.plainText(), QStringLiteral("Bilal has left the group"));
         QCOMPARE(filled.names().at(0).name, QStringLiteral("Bilal"));
     }
-    // A name stays on one line: a line break or a tab is a space; other control characters go.
+    // A name stays on one line: a line break or a tab is a space, spaces one; controls go.
     QCOMPARE(systemRowNameText(QStringLiteral("Bi\nlal\r\nRahman\tX") + QChar(0x2028)
                                + QStringLiteral("Y")),
-             QStringLiteral("Bi lal  Rahman X Y"));
+             QStringLiteral("Bi lal Rahman X Y"));
     QCOMPARE(systemRowNameText(QStringLiteral("Bi") + QChar(0x0007) + QChar(0x0000) + QChar(0x009B)
                                + QStringLiteral("lal")),
              QStringLiteral("Bilal"));
-    // Joiners and the rest of what a name is made of stay.
+    // The letters of a name stay, a joiner between them goes, as the rules have it.
     const QString persian = QStringLiteral("می") + QChar(0x200C) + QStringLiteral("خواهم");
-    QCOMPARE(systemRowNameText(persian), persian);
+    QCOMPARE(systemRowNameText(persian), QStringLiteral("میخواهم"));
     QCOMPARE(systemRowName(QStringLiteral("Amina")), open + QStringLiteral("Amina") + close);
 
-    // The name of the owner's audit (docs/NAMES.md, task 8): a %1 and tags are words of it, the
-    // override goes, and the second name does not go into the first.
+    // The name of the owner's audit (docs/NAMES.md, task 8): its %1 and the marks of its tags go,
+    // the override goes, and the second name does not go into the first.
     const QString eve = QStringLiteral("Eve%1<b>x</b>") + override;
     const SystemRow renamed = systemRow(
         row(SystemMessageType::peerNameChanged, withMemberKey({eve, QStringLiteral("Y")}, bilal)));
-    QCOMPARE(renamed.plainText(), QStringLiteral("Eve%1<b>x</b> is now known as Y"));
-    QCOMPARE(renamed.text(), open + QStringLiteral("Eve%1<b>x</b>") + close
+    QCOMPARE(renamed.plainText(), QStringLiteral("Eve b x b is now known as Y"));
+    QCOMPARE(renamed.text(), open + QStringLiteral("Eve b x b") + close
                                  + QStringLiteral(" is now known as ") + open + QStringLiteral("Y")
                                  + close);
     QCOMPARE(renamed.names().size(), 2);
-    QCOMPARE(renamed.names().at(0).name, QStringLiteral("Eve%1<b>x</b>"));
+    QCOMPARE(renamed.names().at(0).name, QStringLiteral("Eve b x b"));
     QCOMPARE(renamed.names().at(1).name, QStringLiteral("Y"));
     // The words of before put both in at once too.
     QCOMPARE(row(SystemMessageType::peerNameChanged, {QStringLiteral("Eve%1"), QStringLiteral("Y")})
                  .toString(),
              QStringLiteral("Eve%1 is now known as Y"));
+}
+
+/**
+ * KHANDAQ (names, 01.12.2026, owner task 8): a system row shows the name of a member as the rules
+ * clean it, whatever bytes the row kept (docs/NAMES.md §5.1); a name that cleans to nothing, or to
+ * the placeholder of a client, as the fallback label of the key the row keeps (§5.2), "Member" in a
+ * group and "Contact" in a conversation; a name kept with the end of its key beside another member
+ * of its name, with it (§5.5). Every name is isolated once (§6.2). A row of before, which keeps no
+ * key, shows its name cleaned and no label.
+ */
+void TestAirSystemRow::aHostileNameShowsCleanedOrTheLabelOfItsKey()
+{
+    const QString label = QStringLiteral("Member #222222");
+    // Bidi overrides, a zero width space, a tag, a line break, digits and a zero byte.
+    const QString hostile = QStringLiteral("Ad") + QChar(0x200B) + QStringLiteral("min")
+                            + QChar(0x202E) + QStringLiteral("<img src=x>\n2")
+                            + QChar(0x0000) + QStringLiteral("Bilal");
+    const SystemRow joined =
+        systemRow(row(SystemMessageType::userJoinedGroup, withMemberKey({hostile}, bilal)));
+    QCOMPARE(joined.names().at(0).name, QStringLiteral("Admin img src x Bilal"));
+    QCOMPARE(joined.text(), open + QStringLiteral("Admin img src x Bilal") + close
+                                + QStringLiteral(" has joined the group"));
+    QCOMPARE(joined.names().at(0).key, bilal.toString());
+
+    // Nothing left of it: the label of the key, isolated once.
+    for (const QString& nothing :
+         {QString(), QStringLiteral("  "),
+          QChar(0x202E) + QString(QChar(0x200B)) + QStringLiteral("123"), QStringLiteral("Khandaq"),
+          QStringLiteral("<>"), QStringLiteral("Peer 7"), QStringLiteral("-1")}) {
+        const SystemRow left =
+            systemRow(row(SystemMessageType::userLeftGroup, withMemberKey({nothing}, bilal)));
+        QCOMPARE(left.names().at(0).name, label);
+        QCOMPARE(left.text(), open + label + close + QStringLiteral(" has left the group"));
+        QCOMPARE(left.text().count(open), 1);
+    }
+    // The label a row shows again stays as it was, and so does the end of the key it was kept with.
+    QCOMPARE(systemRowNameText(label, bilal.toString()), label);
+    QCOMPARE(systemRowNameText(QStringLiteral("Amina #222222"), bilal.toString()),
+             QStringLiteral("Amina #222222"));
+    // Both names of a rename are the member's: each cleaned on its own.
+    const SystemRow renamed = systemRow(row(
+        SystemMessageType::peerNameChanged,
+        withMemberKey({QChar(0x202E) + QStringLiteral("Bilal"), QStringLiteral("\n")}, bilal)));
+    QCOMPARE(renamed.plainText(), QStringLiteral("Bilal is now known as ") + label);
+
+    // A contact in a conversation.
+    const SystemMessage::Args nameless = withMemberKey({QString(), QStringLiteral("online")}, bilal);
+    const SystemRow status = systemRow(row(SystemMessageType::peerStateChange, nameless));
+    QCOMPARE(status.names().at(0).name, QStringLiteral("Contact #222222"));
+
+    // A row of before: its name cleaned, and no label of a key it does not have.
+    QCOMPARE(systemRow(row(SystemMessageType::userJoinedGroup, {hostile})).names().at(0).name,
+             QStringLiteral("Admin img src x Bilal"));
+    QCOMPARE(systemRow(row(SystemMessageType::userJoinedGroup, {QStringLiteral("123")}))
+                 .names()
+                 .at(0)
+                 .name,
+             QString());
+    // The stand-in objcTox writes for a member it has no name for is no name there either.
+    QCOMPARE(systemRowNameText(QStringLiteral("Peer 4")), QString());
 }
 
 void TestAirSystemRow::onlyARowThatNamesAMemberKeepsAKey()

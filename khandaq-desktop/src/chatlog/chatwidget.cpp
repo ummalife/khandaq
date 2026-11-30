@@ -19,6 +19,7 @@
 
 #include "chatwidget.h"
 #include "chatalbums.h"
+#include "src/model/names/namerules.h"
 #include "chatlinecontent.h"
 #include "chatlinecontentproxy.h"
 #include "chatmessage.h"
@@ -2475,9 +2476,9 @@ ChatMessage::AirLook ChatWidget::lookOf(ChatLogIdx idx, const ChatLogItem& item)
         entry = chatLog.privateEntry(idx);
         if (!entry.isNull()) {
             look.privateNote = entry.ours ? AirStrings::text(AirStrings::Text::PrivateNoteTo)
-                                                .arg(entry.peerName.trimmed().isEmpty()
-                                                         ? Air::unnamedAuthorName(entry.peerKey)
-                                                         : entry.peerName)
+                                                .arg(Names::keptName(entry.peerName,
+                                                                     entry.peerKey,
+                                                                     Names::Role::Member))
                                           : AirStrings::text(AirStrings::Text::PrivateNoteToYou);
         }
         look.mentionsYou = !groupSelfKey.isEmpty()

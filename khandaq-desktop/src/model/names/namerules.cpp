@@ -26,6 +26,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QPair>
 #include <QSet>
 #include <QStringList>
 #include <QVector>
@@ -922,9 +923,29 @@ QString fallbackLabel(const QString& publicKeyHex, Role role)
     return label.arg(publicKeyHex.right(fallbackKeyHexChars).toUpper());
 }
 
+bool isStandInName(const QString& raw)
+{
+    const QString trimmed = raw.trimmed();
+    const QLatin1String peer("Peer ");
+    if (!trimmed.startsWith(peer) || trimmed.size() == peer.size()) {
+        return false;
+    }
+    for (int i = peer.size(); i < trimmed.size(); ++i) {
+        if (trimmed.at(i) < QLatin1Char('0') || trimmed.at(i) > QLatin1Char('9')) {
+            return false;
+        }
+    }
+    return true;
+}
+
+QString cleanIncomingName(const QString& raw)
+{
+    return isStandInName(raw) ? QString() : sanitizeIncomingName(raw);
+}
+
 QString displayName(const QString& raw, const QString& publicKeyHex, Role role)
 {
-    const QString cleaned = sanitizeIncomingName(raw);
+    const QString cleaned = cleanIncomingName(raw);
     return cleaned.isEmpty() ? fallbackLabel(publicKeyHex, role) : cleaned;
 }
 
@@ -941,9 +962,149 @@ bool isPlaceholderName(const QString& cleanName)
 
 QString shownName(const QString& raw, const QString& publicKeyHex, Role role)
 {
-    const QString cleaned = sanitizeIncomingName(raw);
+    const QString cleaned = cleanIncomingName(raw);
     return cleaned.isEmpty() || isPlaceholderName(cleaned) ? fallbackLabel(publicKeyHex, role)
                                                            : cleaned;
+}
+
+namespace {
+/** A label older versions kept or showed for a person with no name: digits of their key. */
+bool isKeyLabel(const QString& trimmed, const QString& publicKeyHex)
+{
+    if (publicKeyHex.isEmpty()) {
+        return false;
+    }
+    // KHANDAQ: the whole key (SessionChatLog), its first 8 (Air::unnamedAuthorName) or 12, and
+    // its last 6 (the friend label, shortPublicKeyLabel).
+    const QStringList labels{publicKeyHex, publicKeyHex.left(8), publicKeyHex.left(12),
+                             publicKeyHex.right(fallbackKeyHexChars)};
+    for (const QString& label : labels) {
+        if (trimmed.compare(label, Qt::CaseInsensitive) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * KHANDAQ (names, 01.12.2026): the words of the fallback labels in the languages that translate
+ * them (translations/ru.ts, ar.ts, zh_CN.ts), so that a label kept in one of them shows in the
+ * language of the row it stands in now. TestNameRules checks them against the translations.
+ */
+const QVector<QPair<Role, QString>>& translatedLabelWords()
+{
+    static const QVector<QPair<Role, QString>> words = {
+        {Role::Member, QStringLiteral("\u0423\u0447\u0430\u0441\u0442\u043D\u0438\u043A")},
+        {Role::Contact, QStringLiteral("\u041A\u043E\u043D\u0442\u0430\u043A\u0442")},
+        {Role::Member, QStringLiteral("\u0639\u0636\u0648")},
+        {Role::Contact, QStringLiteral("\u062C\u0647\u0629 \u0627\u062A\u0635\u0627\u0644")},
+        {Role::Member, QStringLiteral("\u6210\u5458")},
+        {Role::Contact, QStringLiteral("\u8054\u7CFB\u4EBA")},
+    };
+    return words;
+}
+
+/**
+ * Whether word is the word of a fallback label ("Member" of "Member #%1"): in English, as
+ * translated now, or in a language that translates it. *role is the role of its label.
+ */
+bool isFallbackWord(const QString& word, Role* role)
+{
+    const QString marker = QStringLiteral(" #%1");
+    for (const Role made : {Role::Member, Role::Contact}) {
+        const TextSource& label = made == Role::Member ? memberLabel : contactLabel;
+        for (const QString& text : {QString::fromUtf8(label.source), translated(label)}) {
+            const int at = text.indexOf(marker);
+            if (at > 0 && word == text.left(at)) {
+                *role = made;
+                return true;
+            }
+        }
+    }
+    for (const auto& kept : translatedLabelWords()) {
+        if (word == kept.second) {
+            *role = kept.first;
+            return true;
+        }
+    }
+    return false;
+}
+
+/** Splits off the suffix of this key; true when kept ends with it. */
+bool splitKeySuffix(const QString& kept, const QString& publicKeyHex, QString* base)
+{
+    if (publicKeyHex.size() < fallbackKeyHexChars) {
+        *base = kept;
+        return false;
+    }
+    const QString suffix = keySuffix(publicKeyHex);
+    if (!kept.endsWith(suffix, Qt::CaseInsensitive)) {
+        *base = kept;
+        return false;
+    }
+    *base = kept.left(kept.size() - suffix.size());
+    return true;
+}
+} // namespace
+
+QString keptCleanName(const QString& kept, const QString& publicKeyHex)
+{
+    const QString trimmed = kept.trimmed();
+    if (trimmed.isEmpty() || isKeyLabel(trimmed, publicKeyHex)) {
+        return QString();
+    }
+    QString base;
+    Role made = Role::Member;
+    if (splitKeySuffix(kept, publicKeyHex, &base) && isFallbackWord(base.trimmed(), &made)) {
+        return QString();
+    }
+    const QString clean = cleanIncomingName(base);
+    return isPlaceholderName(clean) ? QString() : clean;
+}
+
+bool keptNameIsNone(const QString& kept, const QString& publicKeyHex)
+{
+    return keptCleanName(kept, publicKeyHex).isEmpty();
+}
+
+QString keptName(const QString& kept, const QString& publicKeyHex, Role role)
+{
+    const QString clean = keptCleanName(kept, publicKeyHex);
+    QString base;
+    const bool suffixed = splitKeySuffix(kept, publicKeyHex, &base);
+    if (!clean.isEmpty()) {
+        return suffixed ? clean + keySuffix(publicKeyHex) : clean;
+    }
+    // KHANDAQ (names, 01.12.2026): a fallback label shown before is made again from the key, in
+    // the language of now, as on the phones; of the role it was made for ("Contact #A1B2C3" in a
+    // conversation, whatever role the reader asks for). Showing a shown name again changes nothing.
+    Role made = role;
+    if (suffixed && isFallbackWord(base.trimmed(), &made)) {
+        return fallbackLabel(publicKeyHex, made);
+    }
+    return publicKeyHex.isEmpty() ? QString() : fallbackLabel(publicKeyHex, role);
+}
+
+QString withoutKeySuffix(const QString& name, const QString& publicKeyHex)
+{
+    QString base;
+    return splitKeySuffix(name, publicKeyHex, &base) ? base : name;
+}
+
+QStringList withSharedNamesMarked(const QStringList& names, const QStringList& keys)
+{
+    QHash<QString, int> count;
+    for (const QString& name : names) {
+        ++count[name.toCaseFolded()];
+    }
+    QStringList shown = names;
+    for (int i = 0; i < shown.size() && i < keys.size(); ++i) {
+        if (count.value(shown.at(i).toCaseFolded()) > 1
+            && keys.at(i).size() >= fallbackKeyHexChars) {
+            shown[i] += keySuffix(keys.at(i));
+        }
+    }
+    return shown;
 }
 
 QString mentionHandle(const QString& cleanName, const QString& publicKeyHex)

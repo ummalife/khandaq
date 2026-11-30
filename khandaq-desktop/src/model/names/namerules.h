@@ -21,6 +21,7 @@
 
 #include <QByteArray>
 #include <QString>
+#include <QStringList>
 #include <QVariantMap>
 
 /**
@@ -101,6 +102,14 @@ QString decodeWire(const QByteArray& raw);
 /** NAMES.md §5.1: a name from somebody else. Never fails; "" means the fallback label is shown. */
 QString sanitizeIncomingName(const QString& raw);
 QString sanitizeIncomingName(const QByteArray& raw);
+/**
+ * KHANDAQ (names, 01.12.2026): whether raw is the stand-in objcTox (iOS) puts in for a member it has
+ * no name for, "Peer 7": no name, as on the phones; the number is not theirs. TRIfA's "-1"
+ * (Android) needs nothing of its own: the rules leave nothing of it.
+ */
+bool isStandInName(const QString& raw);
+/** sanitizeIncomingName(raw), or "" for a stand-in (isStandInName). */
+QString cleanIncomingName(const QString& raw);
 
 enum class Role
 {
@@ -112,19 +121,45 @@ enum class Role
 
 /** NAMES.md §5.2: shown, never stored or sent, for a name that cleans to nothing. */
 QString fallbackLabel(const QString& publicKeyHex, Role role);
-/** sanitizeIncomingName(raw), or the fallback label when that is empty. */
+/** cleanIncomingName(raw), or the fallback label when that is empty. */
 QString displayName(const QString& raw, const QString& publicKeyHex, Role role);
 /** The " #A1B2C3" a name gets beside another member or contact of the same name (§5.5). */
 QString keySuffix(const QString& publicKeyHex);
 
 /**
- * The name the desktop shows for somebody else: cleaned, and the fallback label for a name that
- * cleans to nothing or to a placeholder of a client that was never given a name ("Khandaq",
- * "TRIfA..."), as the short key label stood for those before (NAMES.md §5.2).
+ * The name the desktop shows for somebody else: cleaned, and the fallback label for a stand-in
+ * (isStandInName) and a name that cleans to nothing or to a placeholder of a client that was never
+ * given a name ("Khandaq", "TRIfA..."), as the short key label stood for those before (§5.2).
  */
 QString shownName(const QString& raw, const QString& publicKeyHex, Role role);
 /** A cleaned name some client puts in until the person names themselves. */
 bool isPlaceholderName(const QString& cleanName);
+
+/**
+ * A name kept on this device by this or an older version (the history, the local store, a
+ * settings file): the cleaned name it shows, "" when it stands for no name. No name is: an empty
+ * one, a stand-in (isStandInName), one that cleans to nothing or to a placeholder
+ * (isPlaceholderName), the key or a label older versions kept made of its digits (the first 8 or
+ * 12, the last 6), and a fallback label of this key in any language that translates it. A name
+ * kept with this key's suffix (keySuffix, §5.5) is cleaned without it.
+ */
+QString keptCleanName(const QString& kept, const QString& publicKeyHex);
+/** Whether a kept name stands for no name (keptCleanName gives ""). */
+bool keptNameIsNone(const QString& kept, const QString& publicKeyHex);
+/**
+ * What a kept name shows: the fallback label when it stands for no name, else the cleaned name,
+ * with the key suffix it was kept with. A fallback label kept in any language shows in the
+ * language of now, of the role it was made for. Showing a shown name again changes nothing.
+ */
+QString keptName(const QString& kept, const QString& publicKeyHex, Role role);
+/** name without the suffix of this key, if it ends with it. */
+QString withoutKeySuffix(const QString& name, const QString& publicKeyHex);
+/**
+ * NAMES.md §5.5: the names of one list (the members of a group, the contacts) as they are shown
+ * together. names[i] is the shown name of the person with keys[i]; each of two or more with the
+ * same name (letter case aside) gets keySuffix of their key. Nobody is told apart by name.
+ */
+QStringList withSharedNamesMarked(const QStringList& names, const QStringList& keys);
 
 /** NAMES.md §4: the @handle of a cleaned name, or "u" and the first 8 hex digits of the key. */
 QString mentionHandle(const QString& cleanName, const QString& publicKeyHex);

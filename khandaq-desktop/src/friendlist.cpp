@@ -22,42 +22,11 @@
 #include "src/persistence/settings.h"
 #include "src/core/chatid.h"
 #include "src/core/toxpk.h"
+#include "src/model/names/namerules.h"
+
 #include <QDebug>
 #include <QHash>
 #include <QMenu>
-
-namespace {
-
-bool isGenericDefaultUsername(const QString& name)
-{
-    const auto trimmed = name.trimmed();
-    if (trimmed.isEmpty()) {
-        return true;
-    }
-
-    if (trimmed.compare(QLatin1String("Khandaq"), Qt::CaseInsensitive) == 0) {
-        return true;
-    }
-
-    if (trimmed.length() >= 5
-        && trimmed.left(5).compare(QLatin1String("TRIfA"), Qt::CaseInsensitive) == 0) {
-        return true;
-    }
-
-    return false;
-}
-
-QString shortPublicKeyLabel(const ToxPk& friendPk)
-{
-    const QString full = friendPk.toString();
-    if (full.length() < 6) {
-        return full.toUpper();
-    }
-
-    return full.right(6).toUpper();
-}
-
-} // namespace
 
 Friend* FriendList::addFriend(uint32_t friendId, const ToxPk& friendPk, Settings& settings)
 {
@@ -113,12 +82,28 @@ QList<Friend*> FriendList::getAllFriends()
 
 QString FriendList::decideNickname(const ToxPk& friendPk, const QString& origName)
 {
+    // KHANDAQ (names, 30.11.2026): a contact by the name this device shows them by, anybody else
+    // by their own name, cleaned, or "Member #A1B2C3" (NAMES.md §5.2). Without the key suffix of
+    // a name another contact shows too: the list it goes into tells its own names apart.
     Friend* f = FriendList::findFriend(friendPk);
     if (f != nullptr) {
-        return f->getDisplayedName();
-    } else if (!origName.isEmpty() && !isGenericDefaultUsername(origName)) {
-        return origName;
-    } else {
-        return shortPublicKeyLabel(friendPk);
+        return f->getNameWithoutSuffix();
+    }
+    return Names::shownName(origName, friendPk.toString(), Names::Role::Member);
+}
+
+void FriendList::markSharedNames()
+{
+    // NAMES.md §5.5: two contacts who show the same name each show the end of their key too.
+    const QList<Friend*> all = friendList.values();
+    QStringList names;
+    QStringList keys;
+    for (const Friend* f : all) {
+        names.append(f->getNameWithoutSuffix());
+        keys.append(f->getPublicKey().toString());
+    }
+    const QStringList shown = Names::withSharedNamesMarked(names, keys);
+    for (int i = 0; i < all.size(); ++i) {
+        all.at(i)->setNameShared(shown.at(i) != names.at(i));
     }
 }

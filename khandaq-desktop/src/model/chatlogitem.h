@@ -86,6 +86,7 @@ public:
 
 private:
     ChatLogItem(ToxPk sender, const QString &displayName_, ContentType contentType, ContentPtr content);
+    QString shownAuthorName(const QString& name) const;
 
     ToxPk sender;
     QString displayName;

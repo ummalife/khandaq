@@ -19,6 +19,7 @@
 
 #pragma once
 
+#include "src/model/names/namerules.h"
 #include "src/model/systemmessage.h"
 
 #include <QString>
@@ -102,32 +103,43 @@ struct SystemRowArg
     QString text;
     /** A name: the member's key, as SystemRowPart::key; empty when it is not known. */
     QString key;
+    /** A name: whose key it is, a member's or a contact's, for the fallback label of the key. */
+    Names::Role role = Names::Role::Member;
 };
 
 /** The first strong isolate (U+2068) and the pop directional isolate (U+2069) around a name. */
 constexpr ushort isolateOpen = 0x2068;
 constexpr ushort isolateClose = 0x2069;
 
-/** Words between the marks of a first strong isolate: they take their own direction and keep it. */
+/**
+ * Words between the marks of a first strong isolate: they take their own direction and keep it.
+ * KHANDAQ (names, 01.12.2026): Names::isolate, the one isolation of every name and value put into
+ * words (docs/NAMES.md §6.2).
+ */
 QString isolated(const QString& words);
 
 /**
- * Words someone chose (a title, a file name) as a system row shows them: on one line, without the
- * controls of direction and the other control characters, which isolated alone would not end.
- * Line breaks and tabs become spaces (docs/NAMES.md §8).
+ * Words someone chose (a title, a file name) as a system row shows them. KHANDAQ (names,
+ * 01.12.2026): Names::sanitizeDisplayText (docs/NAMES.md §8): on one line, without the controls of
+ * direction, the other control characters and the invisible ones.
  */
 QString systemRowWords(const QString& words);
 
 /**
  * The one point a name of a member passes before a system row shows it: the words of the name,
- * without the marks of its isolation. KHANDAQ (owner task 8): the cleaning of names
- * (sanitize_incoming_name, docs/NAMES.md §5) joins here; until then the name is made safe as
- * systemRowWords makes words.
+ * without the marks of its isolation. KHANDAQ (names, 01.12.2026): as this device shows a name it
+ * keeps (Names::keptName, docs/NAMES.md §5): cleaned (Names::cleanIncomingName), the fallback
+ * label of key in the language of the row ("Member #A1B2C3", or "Contact #A1B2C3" for role
+ * Contact) for a name that cleans to nothing or is a stand-in ("Peer 7"), and with the end of key a
+ * name was kept with beside another member of its name. A row of before keeps no key: its name
+ * cleaned, and no label of a key it does not have.
  */
-QString systemRowNameText(const QString& name);
+QString systemRowNameText(const QString& name, const QString& key = QString(),
+                          Names::Role role = Names::Role::Member);
 
 /** The one way a name of a member goes into a system row: systemRowNameText, isolated. */
-QString systemRowName(const QString& name);
+QString systemRowName(const QString& name, const QString& key = QString(),
+                      Names::Role role = Names::Role::Member);
 
 /**
  * The pattern with %1 to %9 replaced by args, each where its placeholder stands and as many times as

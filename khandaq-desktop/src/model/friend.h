@@ -41,7 +41,17 @@ public:
     QString getDisplayedName() const override;
     QString getDisplayedName(const ToxPk& contact) const override;
     bool hasAlias() const;
+    /** The name they gave themselves, cleaned; "Contact #A1B2C3" for none (NAMES.md §5.2). */
     QString getUserName() const;
+    /** The name as it came, for storage and diagnostics only: never shown (NAMES.md §5.4). */
+    QString rawNameForStorage() const;
+    /** The shown name without the key suffix of a name another contact shows too. */
+    QString getNameWithoutSuffix() const;
+    /**
+     * KHANDAQ (names, 30.11.2026): another contact shows the same name, so the shown one gets
+     * " #A1B2C3", the end of the key (NAMES.md §5.5; FriendList::markSharedNames).
+     */
+    void setNameShared(bool shared);
     void setStatusMessage(const QString& message);
     QString getStatusMessage() const;
 
@@ -77,6 +87,7 @@ private:
     ToxPk friendPk;
     uint32_t friendId;
     bool hasNewEvents;
+    bool nameShared = false;
     Status::Status friendStatus;
     bool isNegotiating;
     ExtensionSet supportedExtensions;

@@ -1457,7 +1457,7 @@ void TestAirModel::markupThisBuildCannotReadIsShownInWords()
 /**
  * KHANDAQ (parity 28.11.2026): the row of a group says who wrote its last entry, before its words,
  * as the phones' lists do (Android ChatListUiHelper.air_group_preview): the name the transcript
- * shows over the entry, the start of the key for an author the group did not know yet.
+ * shows over the entry, the fallback label for an author the group did not know yet.
  */
 void TestAirModel::aGroupRowNamesWhoWroteItsLastEntry()
 {
@@ -1470,12 +1470,13 @@ void TestAirModel::aGroupRowNamesWhoWroteItsLastEntry()
     QCOMPARE(AirStrings::groupRowWords(AirStrings::messageWords(mention), QStringLiteral("Bilal"),
                                        bilalKey),
              QStringLiteral("Bilal: Салам"));
-    // No name, or the key kept as the name: the start of the key, as over the entry.
+    // No name, or the key kept as the name: the fallback label (NAMES.md §5.2), as over the
+    // entry.
     QCOMPARE(AirStrings::groupRowWords(QStringLiteral("See you at five"), QString(), bilalKey),
-             QStringLiteral("F2BBA2E9: See you at five"));
+             QStringLiteral("Member #BA4E3A: See you at five"));
     QCOMPARE(AirStrings::groupRowWords(QStringLiteral("See you at five"), bilalKey.toUpper(),
                                        bilalKey),
-             QStringLiteral("F2BBA2E9: See you at five"));
+             QStringLiteral("Member #BA4E3A: See you at five"));
     // Nothing to name them by: the words alone.
     QCOMPARE(AirStrings::groupRowWords(QStringLiteral("See you at five"), QString(), QString()),
              QStringLiteral("See you at five"));

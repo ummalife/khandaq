@@ -28,6 +28,7 @@
 #include "src/model/friend.h"
 #include "src/friendlist.h"
 #include "src/model/group.h"
+#include "src/model/names/namerules.h"
 #include "src/model/status.h"
 #include "src/model/air/airalbum.h"
 #include "src/model/air/airconversation.h"
@@ -490,8 +491,12 @@ void GroupChatForm::refreshMembers()
         sawSelf = sawSelf || member.isSelf;
         member.publicKey = peerPk.toString();
         const QString name = core.getGroupPeerName(groupNumber, static_cast<int>(peerId));
-        member.name = member.isSelf ? (name.isEmpty() ? core.getUsername() : name)
-                                    : friendList.decideNickname(peerPk, name);
+        // KHANDAQ (names, 30.11.2026): shown cleaned, ours too (NAMES.md §5, §7).
+        const QString ownName = name.isEmpty() && member.isSelf ? core.getUsername() : name;
+        member.name = member.isSelf
+                          ? Names::displayName(ownName, member.publicKey, Names::Role::Member)
+                          : friendList.decideNickname(peerPk, name);
+        member.handleName = Names::sanitizeIncomingName(ownName);
         member.role = member.isSelf
                           ? selfRole
                           : airRole(core.getGroupPeerRole(groupNumber, static_cast<int>(peerId)));
@@ -511,7 +516,10 @@ void GroupChatForm::refreshMembers()
         Air::GroupMember self;
         self.peerId = selfPeer;
         self.isSelf = true;
-        self.name = core.getUsername();
+        self.name = Names::displayName(core.getUsername(),
+                                       core.getGroupSelfPublicKey(groupNumber).toString(),
+                                       Names::Role::Member);
+        self.handleName = Names::sanitizeIncomingName(core.getUsername());
         self.role = selfRole;
         self.online = true;
         roster.append(self);
@@ -527,11 +535,17 @@ void GroupChatForm::refreshMembers()
             ownKeys.append(previous.toString());
         }
         airLocal->rememberMembers(groupKey(), listedNow, ownKeys);
-        QVector<Air::KnownMember> known = airLocal->knownMembers(groupKey());
-        for (Air::KnownMember& member : known) {
-            member.name = friendList.decideNickname(ToxPk(member.key), member.name);
-        }
+        const QVector<Air::KnownMember> known = airLocal->knownMembers(groupKey());
+        // KHANDAQ (names, 30.11.2026): kept as they came, shown cleaned (withKnownMembers), a
+        // contact as the contacts show them.
         roster = Air::withKnownMembers(roster, known, ownKeys);
+        for (Air::GroupMember& member : roster) {
+            const Friend* const contact =
+                member.listed ? nullptr : friendList.findFriend(ToxPk(member.publicKey));
+            if (contact) {
+                member.name = contact->getNameWithoutSuffix();
+            }
+        }
     }
     // Synced, or still connecting with members reached: a founder's group back from the save
     // stays connecting while the members come to it, and messages go to those online all the
@@ -544,7 +558,8 @@ void GroupChatForm::refreshMembers()
     for (Air::GroupMember& member : roster) {
         member.online = connected && member.online;
     }
-    members = Air::sortedRoster(roster);
+    // KHANDAQ (names, 30.11.2026): two members of one name are both listed, told apart by key.
+    members = Air::sortedRoster(Air::withSharedNamesMarked(roster));
 
     int online = 0;
     for (const Air::GroupMember& member : members) {
@@ -1668,8 +1683,7 @@ void GroupChatForm::showMemberMenu(const QString& memberKey, const QString& abse
     if (!present) {
         // Gone from the group, or not listed yet: the key still takes a mute and a hide.
         member.publicKey = key.toString();
-        member.name = absentName.trimmed().isEmpty() ? Air::unnamedAuthorName(member.publicKey)
-                                                     : absentName;
+        member.name = Names::keptName(absentName, member.publicKey, Names::Role::Member);
         if (airLocal && airLocal->isMuted(key)) {
             info.mutedMembers.insert(member.publicKey);
         }

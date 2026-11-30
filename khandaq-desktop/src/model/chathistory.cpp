@@ -18,6 +18,7 @@
 */
 
 #include "chathistory.h"
+#include "src/model/names/namerules.h"
 #include "src/persistence/settings.h"
 #include "src/core/chatid.h"
 #include "src/friendlist.h"
@@ -91,17 +92,19 @@ QString storedText(const Message& message)
  * (loadHistoryIntoSessionChatLog), for ChatHistory::entriesDated: its author, its time and its
  * words or file.
  */
-ChatLogItem datedItem(const History::DatedEntry& dated)
+ChatLogItem datedItem(const History::DatedEntry& dated, Names::Role role)
 {
+    // KHANDAQ (names, 30.11.2026): an author with no name, as the conversation shows them.
+    const QString name = Names::keptName(dated.dispName, dated.sender.toString(), role);
     if (dated.file) {
         const ToxFile file(0, 0, dated.fileName, dated.filePath, 0, dated.direction);
-        return ChatLogItem(dated.sender, dated.dispName,
+        return ChatLogItem(dated.sender, name,
                            ChatLogFile{dated.timestamp, file, Air::EntryMarks()});
     }
     QString content = dated.text;
     const bool isAction = handleActionPrefix(content);
     const Message message{isAction, content, dated.timestamp, {}, {}, {}};
-    return ChatLogItem(dated.sender, dated.dispName,
+    return ChatLogItem(dated.sender, name,
                        ChatLogMessage{MessageState::complete, message, Air::EntryMarks(), {}});
 }
 } // namespace
@@ -693,8 +696,13 @@ QString ChatHistory::loadedAuthorName(const ToxPk& author, const QString& keptNa
                                       QHash<ToxPk, QString>& namesNow) const
 {
     // Our own entries are signed "You" whatever name they were kept with.
-    if (friendChat || author == coreIdHandler.getSelfPublicKey()) {
+    if (author == coreIdHandler.getSelfPublicKey()) {
         return keptName;
+    }
+    if (friendChat) {
+        // KHANDAQ (names, 30.11.2026): the contact with no name shows as the contacts list shows
+        // them, "Contact #A1B2C3" (the item cleans every other name, ChatLogItem).
+        return Names::keptName(keptName, author.toString(), Names::Role::Contact);
     }
     if (Air::authorUnnamed(keptName, author.toString())) {
         // Remembered even when the group names them now: nameUnnamedAuthors then names the rows
@@ -1018,7 +1026,8 @@ void ChatHistory::entriesDated(qint64 fromMs, qint64 toMs, const EntryFilter& ke
             if (erased || !rowShown(dated.id)) {
                 continue;
             }
-            const ChatLogItem item = datedItem(dated);
+            const ChatLogItem item =
+                datedItem(dated, friendChat ? Names::Role::Contact : Names::Role::Member);
             if (keep(item)) {
                 // KHANDAQ (29.11.2026, review): by its row: its index costs a count of the
                 // history, which idxOf makes for the one a search settles on.

@@ -126,30 +126,30 @@ void TestNotificationGenerator::init()
 void TestNotificationGenerator::testSingleFriendMessage()
 {
     Friend f(0, ToxPk());
-    f.setName("friendName");
+    f.setName("Friend name");
     auto notificationData = notificationGenerator->friendMessageNotification(&f, "test");
-    QVERIFY(notificationData.title == "friendName");
+    QVERIFY(notificationData.title == "Friend name");
     QVERIFY(notificationData.message == "test");
 }
 
 void TestNotificationGenerator::testMultipleFriendMessages()
 {
     Friend f(0, ToxPk());
-    f.setName("friendName");
+    f.setName("Friend name");
     notificationGenerator->friendMessageNotification(&f, "test");
     auto notificationData = notificationGenerator->friendMessageNotification(&f, "test2");
-    QVERIFY(notificationData.title == "2 message(s) from friendName");
+    QVERIFY(notificationData.title == "2 message(s) from Friend name");
     QVERIFY(notificationData.message == "test2");
 
     notificationData = notificationGenerator->friendMessageNotification(&f, "test3");
-    QVERIFY(notificationData.title == "3 message(s) from friendName");
+    QVERIFY(notificationData.title == "3 message(s) from Friend name");
     QVERIFY(notificationData.message == "test3");
 }
 
 void TestNotificationGenerator::testNotificationClear()
 {
     Friend f(0, ToxPk());
-    f.setName("friendName");
+    f.setName("Friend name");
 
     notificationGenerator->friendMessageNotification(&f, "test");
 
@@ -157,19 +157,20 @@ void TestNotificationGenerator::testNotificationClear()
     notificationGenerator->onNotificationActivated();
 
     auto notificationData = notificationGenerator->friendMessageNotification(&f, "test2");
-    QVERIFY(notificationData.title == "friendName");
+    QVERIFY(notificationData.title == "Friend name");
     QVERIFY(notificationData.message == "test2");
 }
 
 void TestNotificationGenerator::testGroupMessage()
 {
     Group g(0, GroupId(0), "groupName", false, "selfName", *groupQuery, *coreIdHandler, *friendList);
-    auto sender = groupQuery->getGroupPeerPk(0, 0);
-    g.updateUsername(sender, "sender1");
+    // A member other than us: the mocks give us the key of peer 0, which shows our own name.
+    auto sender = groupQuery->getGroupPeerPk(0, 1);
+    g.updateUsername(sender, "Sender");
 
     auto notificationData = notificationGenerator->groupMessageNotification(&g, sender, "test");
     QVERIFY(notificationData.title == "groupName");
-    QVERIFY(notificationData.message == "sender1: test");
+    QVERIFY(notificationData.message == "Sender: test");
 }
 
 /**
@@ -181,9 +182,9 @@ void TestNotificationGenerator::testGroupMessageOfMemberWhoLeft()
     Group g(0, GroupId(0), "groupName", false, "selfName", *groupQuery, *coreIdHandler, *friendList);
     g.regeneratePeerList();
     const ToxPk sender = groupQuery->getGroupPeerPk(0, 1);
-    g.updateUsername(sender, "sender1");
+    g.updateUsername(sender, "Sender");
     QCOMPARE(notificationGenerator->groupMessageNotification(&g, sender, "test").message,
-             QStringLiteral("sender1: test"));
+             QStringLiteral("Sender: test"));
 
     // Only we are in the group now.
     groupQuery->setAsEmptyGroup();
@@ -199,31 +200,31 @@ void TestNotificationGenerator::testMultipleGroupMessages()
     Group g(0, GroupId(0), "groupName", false, "selfName", *groupQuery, *coreIdHandler, *friendList);
 
     auto sender = groupQuery->getGroupPeerPk(0, 0);
-    g.updateUsername(sender, "sender1");
+    g.updateUsername(sender, "Sender");
 
     auto sender2 = groupQuery->getGroupPeerPk(0, 1);
-    g.updateUsername(sender2, "sender2");
+    g.updateUsername(sender2, "Second sender");
 
     notificationGenerator->groupMessageNotification(&g, sender, "test1");
 
     auto notificationData = notificationGenerator->groupMessageNotification(&g, sender2, "test2");
     QVERIFY(notificationData.title == "2 message(s) from groupName");
-    QVERIFY(notificationData.message == "sender2: test2");
+    QVERIFY(notificationData.message == "Second sender: test2");
 }
 
 void TestNotificationGenerator::testMultipleFriendSourceMessages()
 {
     Friend f(0, ToxPk());
-    f.setName("friend1");
+    f.setName("Amina");
 
     Friend f2(1, ToxPk());
-    f2.setName("friend2");
+    f2.setName("Yusuf");
 
     notificationGenerator->friendMessageNotification(&f, "test1");
     auto notificationData = notificationGenerator->friendMessageNotification(&f2, "test2");
 
     QCOMPARE(notificationData.title, QStringLiteral("2 new message(s)"));
-    QVERIFY(notificationData.message == "friend1, friend2");
+    QVERIFY(notificationData.message == "Amina, Yusuf");
 }
 
 void TestNotificationGenerator::testMultipleGroupSourceMessages()
@@ -232,7 +233,7 @@ void TestNotificationGenerator::testMultipleGroupSourceMessages()
     Group g2(1, GroupId(QByteArray(32, 1)), "groupName2", false, "selfName", *groupQuery, *coreIdHandler, *friendList);
 
     auto sender = groupQuery->getGroupPeerPk(0, 0);
-    g.updateUsername(sender, "sender1");
+    g.updateUsername(sender, "Sender");
 
     notificationGenerator->groupMessageNotification(&g, sender, "test1");
     auto notificationData = notificationGenerator->groupMessageNotification(&g2, sender, "test1");
@@ -249,7 +250,7 @@ void TestNotificationGenerator::testMixedSourceMessages()
     Group g(0, GroupId(QByteArray(32, 0)), "group", false, "selfName", *groupQuery, *coreIdHandler, *friendList);
 
     auto sender = groupQuery->getGroupPeerPk(0, 0);
-    g.updateUsername(sender, "sender1");
+    g.updateUsername(sender, "Sender");
 
     notificationGenerator->friendMessageNotification(&f, "test1");
     auto notificationData = notificationGenerator->groupMessageNotification(&g, sender, "test2");
@@ -385,7 +386,7 @@ void TestNotificationGenerator::testSimpleGroupMessage()
 {
     Group g(0, GroupId(0), "groupName", false, "selfName", *groupQuery, *coreIdHandler, *friendList);
     auto sender = groupQuery->getGroupPeerPk(0, 0);
-    g.updateUsername(sender, "sender1");
+    g.updateUsername(sender, "Sender");
 
     notificationSettings->setNotifyHide(true);
 
@@ -484,15 +485,16 @@ void TestNotificationGenerator::testGroupReaction()
 {
     Group g(0, GroupId(0), "groupName", false, "selfName", *groupQuery, *coreIdHandler,
             *friendList);
-    auto sender = groupQuery->getGroupPeerPk(0, 0);
-    g.updateUsername(sender, "sender1");
+    // A member other than us: the mocks give us the key of peer 0, which shows our own name.
+    auto sender = groupQuery->getGroupPeerPk(0, 1);
+    g.updateUsername(sender, "Sender");
 
     const QString words = AirStrings::reactionWords(
         QStringLiteral("👍"), Air::MessageEffect::Anchor::File, QStringLiteral("IMG_0042.HEIC"));
     QCOMPARE(words, QStringLiteral("Reacted 👍 to your photo"));
     auto notificationData = notificationGenerator->groupReactionNotification(&g, sender, words);
     QCOMPARE(notificationData.title, QStringLiteral("groupName"));
-    QCOMPARE(notificationData.message, QStringLiteral("sender1: Reacted 👍 to your photo"));
+    QCOMPARE(notificationData.message, QStringLiteral("Sender: Reacted 👍 to your photo"));
 
     // A member the group has no name for: the words alone.
     notificationData =
@@ -509,7 +511,7 @@ void TestNotificationGenerator::testReactionUncounted()
     Group g(0, GroupId(0), "groupName", false, "selfName", *groupQuery, *coreIdHandler,
             *friendList);
     auto sender = groupQuery->getGroupPeerPk(0, 0);
-    g.updateUsername(sender, "sender1");
+    g.updateUsername(sender, "Sender");
     const QString words = QStringLiteral("Reacted 👍 to your file");
 
     notificationGenerator->friendMessageNotification(&f, "test");
@@ -531,7 +533,7 @@ void TestNotificationGenerator::testSimpleReaction()
     Group g(0, GroupId(0), "groupName", false, "selfName", *groupQuery, *coreIdHandler,
             *friendList);
     auto sender = groupQuery->getGroupPeerPk(0, 0);
-    g.updateUsername(sender, "sender1");
+    g.updateUsername(sender, "Sender");
     const QString words = QStringLiteral("Reacted 👍 to “secret”");
 
     notificationSettings->setNotifyHide(true);

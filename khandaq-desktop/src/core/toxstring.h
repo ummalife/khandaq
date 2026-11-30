@@ -34,6 +34,7 @@ public:
     const uint8_t* data() const;
     size_t size() const;
     QString getQString() const;
+    QString getMessageText() const;
     QByteArray getBytes() const;
 
 private:

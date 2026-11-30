@@ -989,7 +989,7 @@ void TestAirEntryLayout::theListNamesWhoWroteLastInAGroupAndAPhotoByItsKind()
                           AirStrings::messageWords(QStringLiteral("The tent is in the car")), 3000,
                           5);
     ours.lastDelivery = Air::Delivery::Delivered;
-    // An author the group did not know yet: the start of the key, as over the entry.
+    // An author the group did not know yet: the fallback label, as over the entry.
     const QString unknownKey =
         QStringLiteral("9C41D7E2A0B35F68C1D24E7A9B03F5C6D8E1A2B4C6D8E0F1A3B5C7D9E1F3A5B7");
     const Air::Entry unnamed = row(
@@ -1001,7 +1001,7 @@ void TestAirEntryLayout::theListNamesWhoWroteLastInAGroupAndAPhotoByItsKind()
     QCOMPARE(photo.preview, QStringLiteral("Bilal Rahman: Photo"));
     QCOMPARE(video.preview, QStringLiteral("Video"));
     QCOMPARE(ours.preview, QStringLiteral("The tent is in the car"));
-    QCOMPARE(unnamed.preview, QStringLiteral("9C41D7E2: Chapter four next"));
+    QCOMPARE(unnamed.preview, QStringLiteral("Member #F3A5B7: Chapter four next"));
 
     const QString folder = qEnvironmentVariable("KHANDAQ_TRANSCRIPT_SHOTS");
     if (folder.isEmpty()) {
@@ -1162,6 +1162,8 @@ void TestAirEntryLayout::anEntryShownTakesTheNameItsAuthorHasNow()
     std::fill(std::begin(bytes), std::end(bytes), uint8_t{0x22});
     const ToxPk bilal(bytes);
     const QString link = QStringLiteral("t.me/bilal");
+    // KHANDAQ (names, 30.11.2026): shown cleaned (NAMES.md §5).
+    const QString linkShown = QStringLiteral("t me bilal");
     const QString bilalName = QStringLiteral("Bilal Rahman");
     const QString nobody = QStringLiteral("Author not confirmed");
     FriendList friends;
@@ -1203,7 +1205,7 @@ void TestAirEntryLayout::anEntryShownTakesTheNameItsAuthorHasNow()
         }
         return found;
     };
-    QTRY_COMPARE_WITH_TIMEOUT(labelsWith(link).size(), size_t{1}, 5000);
+    QTRY_COMPARE_WITH_TIMEOUT(labelsWith(linkShown).size(), size_t{1}, 5000);
     QCOMPARE(labelsWith(nobody).size(), size_t{1});
 
     // He renames himself while the conversation is open.
@@ -1212,7 +1214,7 @@ void TestAirEntryLayout::anEntryShownTakesTheNameItsAuthorHasNow()
     };
     QCOMPARE(log.renameAuthors(nameNow), 3);
     QTRY_COMPARE_WITH_TIMEOUT(labelsWith(bilalName).size(), size_t{1}, 5000);
-    QVERIFY(labelsWith(link).empty());
+    QVERIFY(labelsWith(linkShown).empty());
     QCOMPARE(labelsWith(nobody).size(), size_t{1});
     QCOMPARE(AirSource::rowWords(log.at(ChatLogIdx{1}), true,
                                  AirStrings::messageWords(second.content)),
@@ -2117,23 +2119,41 @@ void TestAirEntryLayout::aSystemRowStandsCompactInTheMiddleAndSetsItsNamesApart(
     }
     QCOMPARE(lines[8]->sceneBoundingRect().top(), lines[7]->sceneBoundingRect().bottom() + gap);
 
-    // A long name is cut, and the words of the row stay whole on two lines; the menu and a copy
-    // keep the whole name.
-    AirSystemLine* const cut = rowOf(6);
-    QCOMPARE(cut->lineCount(), 2);
-    QVERIFY(cut->shownText().endsWith(QStringLiteral(" has joined the group")));
-    QVERIFY(cut->shownText().contains(QChar(0x2026)));
-    QVERIFY(cut->shownText().size() < cut->getText().size());
-    QCOMPARE(cut->names().at(0).name, longName);
-    QCOMPARE(cut->getText(), longName + QStringLiteral(" has joined the group"));
-    cut->selectionTripleClick(QPointF());
-    QCOMPARE(cut->getSelectedText(), longName + QStringLiteral(" has joined the group"));
-    cut->selectionCleared();
-    QVERIFY(!cut->nameRect(0).isEmpty());
-    AirSystemLine* const twoCut = rowOf(7);
-    QVERIFY(twoCut->lineCount() <= 2);
-    QVERIFY(twoCut->shownText().contains(QStringLiteral(" is now known as ")));
-    QCOMPARE(twoCut->shownText().count(QChar(0x2026)), 2);
+    // KHANDAQ (names, 01.12.2026): a name comes cleaned and no longer than the rules keep one
+    // (docs/NAMES.md §5.1, 64 code points): the row of a name of 144 letters names what the rules
+    // keep of it, whole, and the column holds it.
+    const QString kept = Names::sanitizeIncomingName(longName);
+    QVERIFY(!kept.isEmpty());
+    QVERIFY(kept.size() < longName.size());
+    const QString joinedWords = kept + QStringLiteral(" has joined the group");
+    AirSystemLine* const capped = rowOf(6);
+    QCOMPARE(capped->names().at(0).name, kept);
+    QCOMPARE(capped->getText(), joinedWords);
+    QVERIFY(capped->lineCount() <= AirSystemLine::maxLines);
+    QVERIFY(rowOf(7)->lineCount() <= AirSystemLine::maxLines);
+
+    // A long name is cut in a column too narrow for its row, and the words of the row stay whole
+    // on two lines; the menu and a copy keep the whole name. Two lines of this column hold 80 % of
+    // the words: the name has to give.
+    const QFontMetricsF label(AirStyle::instance().font(AirTokens::TextRole::Label));
+    const qreal narrow = label.horizontalAdvance(joinedWords) * 0.4;
+    AirSystemLine cut(capped->getRow());
+    cut.setWidth(narrow);
+    QCOMPARE(cut.lineCount(), 2);
+    QVERIFY(cut.shownText().endsWith(QStringLiteral(" has joined the group")));
+    QVERIFY(cut.shownText().contains(QChar(0x2026)));
+    QVERIFY(cut.shownText().size() < cut.getText().size());
+    QCOMPARE(cut.names().at(0).name, kept);
+    QCOMPARE(cut.getText(), joinedWords);
+    cut.selectionTripleClick(QPointF());
+    QCOMPARE(cut.getSelectedText(), joinedWords);
+    cut.selectionCleared();
+    QVERIFY(!cut.nameRect(0).isEmpty());
+    AirSystemLine twoCut(rowOf(7)->getRow());
+    twoCut.setWidth(narrow);
+    QVERIFY(twoCut.lineCount() <= 2);
+    QVERIFY(twoCut.shownText().contains(QStringLiteral(" is now known as ")));
+    QCOMPARE(twoCut.shownText().count(QChar(0x2026)), 2);
 
     // The inks: the scene drawn at twice its size, the inkiest pixel of a part of a row.
     const QColor ground = AirStyle::instance().color(Color::Bg);

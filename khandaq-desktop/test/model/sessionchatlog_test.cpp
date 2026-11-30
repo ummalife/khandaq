@@ -843,7 +843,8 @@ void TestSessionChatLog::aRelayedAuthorTakesTheNameTheGroupGivesThem()
     /* ChatLogIdx(2) */ chatLog->onRelayedMessageReceived(author, QStringLiteral("Maryam"),
                                                           createMessage("named already"));
     /* ChatLogIdx(3) */ chatLog->onRelayedMessageReceived(other, QString(), createMessage("other"));
-    QCOMPARE(chatLog->at(ChatLogIdx(0)).getDisplayName(), QString());
+    // KHANDAQ (names, 30.11.2026): shown under the fallback label meanwhile (NAMES.md §5.2).
+    QCOMPARE(chatLog->at(ChatLogIdx(0)).getDisplayName(), QStringLiteral("Member #2F2F2F"));
     QCOMPARE(chatLog->at(ChatLogIdx(0)).getSender(), author);
 
     QSignalSpy updated(chatLog.get(), &SessionChatLog::itemUpdated);
@@ -859,7 +860,7 @@ void TestSessionChatLog::aRelayedAuthorTakesTheNameTheGroupGivesThem()
     QCOMPARE(chatLog->at(ChatLogIdx(0)).getDisplayName(), QStringLiteral("Maryam B"));
     QCOMPARE(chatLog->at(ChatLogIdx(1)).getDisplayName(), QStringLiteral("Maryam B"));
     QCOMPARE(chatLog->at(ChatLogIdx(2)).getDisplayName(), QStringLiteral("Maryam"));
-    QCOMPARE(chatLog->at(ChatLogIdx(3)).getDisplayName(), QString());
+    QCOMPARE(chatLog->at(ChatLogIdx(3)).getDisplayName(), QStringLiteral("Member #3A3A3A"));
     // Named once, they keep it.
     QCOMPARE(chatLog->nameAuthor(author, QStringLiteral("Maryam C")), 0);
     QCOMPARE(chatLog->at(ChatLogIdx(0)).getDisplayName(), QStringLiteral("Maryam B"));

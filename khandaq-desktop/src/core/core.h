@@ -774,6 +774,10 @@ signals:
     void failedToRemoveFriend(uint32_t friendId);
 
 private:
+    // KHANDAQ (names, 30.11.2026): the test that feeds raw bytes into the callbacks toxcore calls
+    // (NAMES.md §12.2), test/core/namesbypass_test.cpp.
+    friend class TestNamesBypass;
+
     Core(QThread* coreThread_, IBootstrapListGenerator& bootstrapListGenerator_, const ICoreSettings& settings_);
 
     static void onFriendRequest(Tox* tox, const uint8_t* cFriendPk, const uint8_t* cMessage,

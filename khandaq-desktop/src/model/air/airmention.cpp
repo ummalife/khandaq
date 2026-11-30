@@ -19,6 +19,8 @@
 
 #include "airmention.h"
 
+#include "src/model/names/namerules.h"
+
 #include "src/model/air/airmodel.h"
 
 #include <QRegularExpression>
@@ -127,10 +129,18 @@ const QRegularExpression& tokenPattern()
     return pattern;
 }
 
-/** The handle of a name, or "u" and 8 hex digits of the key when the name gives none. */
-QString baseHandle(const QString& name, const QString& key)
+/**
+ * The handle of a member, or "u" and 8 hex digits of the key when the name gives none. KHANDAQ
+ * (names, 30.11.2026): of the cleaned name the member gave themselves, which every client derives
+ * it from (NAMES.md §4), not of an alias this device gives them; a member made without it, of the
+ * shown name without the key suffix of a name another member shows too, and none for a fallback
+ * label.
+ */
+QString baseHandle(const GroupMember& member, const QString& key)
 {
-    const QString handle = mentionHandle(name);
+    const QString clean = member.handleName.isEmpty() ? Names::keptCleanName(member.name, key)
+                                                      : member.handleName;
+    const QString handle = mentionHandle(clean);
     return handle.isEmpty() ? QStringLiteral("u") + key.left(longKeyDigits) : handle;
 }
 
@@ -234,7 +244,7 @@ QHash<QString, QString> mentionHandles(const QVector<GroupMember>& members)
             continue;
         }
         seen.insert(key);
-        const QString base = baseHandle(member.name, key);
+        const QString base = baseHandle(member, key);
         named.append(Named{key, base, base});
     }
 
@@ -352,7 +362,7 @@ QVector<Mention> collectMentions(const QString& words, const QVector<GroupMember
         if (member.isSelf) {
             continue;
         }
-        const QString base = baseHandle(member.name, key);
+        const QString base = baseHandle(member, key);
         byHandle[handles.value(key).toCaseFolded()].append(key);
         byBase[base.toCaseFolded()].append(key);
         for (const int digits : {shortKeyDigits, longKeyDigits}) {

@@ -138,14 +138,15 @@ bool toxChecksumOk(const QString& toxIdHex);
 /** True when the bytes are UTF-8 as RFC 3629 has it: no overlong form, surrogate or > U+10FFFF. */
 bool isStrictUtf8(const QByteArray& bytes);
 
-/** docs/NAMES.md §5.1 for a person's name in a link, §8 for a group's. */
+/**
+ * docs/NAMES.md §5.1 for a person's name in a link (Names::sanitizeIncomingName), §8 for a group's
+ * (Names::sanitizeDisplayText).
+ */
 QString cleanPersonName(const QString& raw);
 QString cleanGroupName(const QString& raw);
 /**
- * Whether cleanPersonName and cleanGroupName are the functions of docs/NAMES.md. They are not
- * while the name rules are not on the desktop (feat/desktop-names-safe): then a name is cleaned only
- * of what would break the line or turn the text around it, and the vector test leaves the
- * display_name of the vectors aside, as LINKS.md §14.1 allows.
+ * Whether cleanPersonName and cleanGroupName are the functions of docs/NAMES.md: they are, so the
+ * vector test compares display_name too (LINKS.md §14.1).
  */
 bool namesContractPorted();
 

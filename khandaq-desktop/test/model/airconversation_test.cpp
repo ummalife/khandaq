@@ -281,7 +281,10 @@ void TestAirConversation::aGroupNamesTheAuthorInFull()
 
 /**
  * @brief 0.2.63: a member relays a text of an author the group does not know yet: no name, or the
- * key as the name of a member who set none, is none, and the start of the key stands for them.
+ * key as the name of a member who set none, is none, and the fallback label stands for them.
+ * KHANDAQ (names, 30.11.2026): so are a name that shows nothing, a placeholder, the labels older
+ * versions kept for none and the fallback label itself; "Member #A1B2C3", the end of the key,
+ * replaces the start of it (NAMES.md §5.2).
  */
 void TestAirConversation::anAuthorWithoutANameIsShownByTheStartOfTheirKey()
 {
@@ -292,9 +295,17 @@ void TestAirConversation::anAuthorWithoutANameIsShownByTheStartOfTheirKey()
     QVERIFY(Air::authorUnnamed(key, key));
     QVERIFY(Air::authorUnnamed(key.toLower(), key));
     QVERIFY(!Air::authorUnnamed(QStringLiteral("QA Droid B"), key));
-    QVERIFY(!Air::authorUnnamed(key.left(8), key));
-    QCOMPARE(Air::unnamedAuthorName(key), QStringLiteral("7F3A91C0"));
-    QCOMPARE(Air::unnamedAuthorName(key.toLower()), QStringLiteral("7F3A91C0"));
+    QVERIFY(Air::authorUnnamed(key.left(8), key));
+    QVERIFY(Air::authorUnnamed(key.right(6), key));
+    QVERIFY(Air::authorUnnamed(QStringLiteral("\u200B\u200B\u202E"), key));
+    QVERIFY(Air::authorUnnamed(QStringLiteral("Khandaq"), key));
+    QVERIFY(Air::authorUnnamed(QStringLiteral("Member #9E2A71"), key));
+    QVERIFY(Air::authorUnnamed(QStringLiteral("Contact #9E2A71"), key));
+    // The suffix of another key is no label of this one.
+    QVERIFY(!Air::authorUnnamed(QStringLiteral("Member #000000"), key));
+    QVERIFY(!Air::authorUnnamed(QStringLiteral("Isa #9E2A71"), key));
+    QCOMPARE(Air::unnamedAuthorName(key), QStringLiteral("Member #9E2A71"));
+    QCOMPARE(Air::unnamedAuthorName(key.toLower()), QStringLiteral("Member #9E2A71"));
 }
 
 void TestAirConversation::dayMarksSayTodayAndYesterdayThenTheDate()

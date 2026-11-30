@@ -95,6 +95,7 @@
 #include "src/model/chatroom/friendchatroom.h"
 #include "src/model/chatroom/groupchatroom.h"
 #include "src/model/friend.h"
+#include "src/model/names/namerules.h"
 #include "src/model/group.h"
 #include "src/model/owngroupledger.h"
 #include "src/model/air/aircommunity.h"
@@ -2045,6 +2046,8 @@ void Widget::addFriend(uint32_t friendId, const ToxPk& friendPk)
     connect(newfriend, &Friend::aliasChanged, this, &Widget::onFriendAliasChanged);
     connect(newfriend, &Friend::displayedNameChanged, this, &Widget::onFriendDisplayedNameChanged);
     connect(newfriend, &Friend::statusChanged, this, &Widget::onFriendStatusChanged);
+    // KHANDAQ (names, 30.11.2026): an alias may be a name another contact shows (§5.5).
+    friendList->markSharedNames();
 
     connect(friendForm, &ChatForm::incomingNotification, this, &Widget::incomingNotification);
     connect(friendForm, &ChatForm::outgoingNotification, this,
@@ -2089,7 +2092,8 @@ void Widget::addFriend(uint32_t friendId, const ToxPk& friendPk)
     } else if (airLocal) {
         // KHANDAQ (26.11.2026): a member of a group who became a contact goes by their name in the
         // group until their own name comes.
-        const QString memberName = airLocal->memberOfContact(friendPk).memberName.trimmed();
+        const Air::LocalStore::MemberContact member = airLocal->memberOfContact(friendPk);
+        const QString memberName = Names::keptCleanName(member.memberName, member.memberKey);
         if (!memberName.isEmpty()) {
             newfriend->setName(memberName);
         }
@@ -2234,6 +2238,9 @@ void Widget::onFriendDisplayedNameChanged(const QString& displayed)
 {
     Friend* f = qobject_cast<Friend*>(sender());
     const auto& friendPk = f->getPublicKey();
+    // KHANDAQ (names, 30.11.2026): the name may now be another contact's, or no longer (§5.5);
+    // a contact whose suffix comes or goes is told here again, with the same names.
+    friendList->markSharedNames();
     for (Group* g : groupList->getAllGroups()) {
         if (g->getPeerList().contains(friendPk)) {
             g->updateUsername(friendPk, displayed);
@@ -2257,13 +2264,19 @@ void Widget::onFriendUsernameChanged(int friendId, const QString& username)
         return;
     }
 
-    QString str = username;
-    str.replace('\n', ' ').remove('\r').remove(QChar('\0'));
+    // KHANDAQ (names, 30.11.2026): the name as it came; the Friend shows it cleaned (NAMES.md
+    // §5.4). The line breaks, returns and zero bytes taken out here were a part of what a name
+    // must not show, and the rest of it reached every view.
+    QString name = username;
     // KHANDAQ (26.11.2026): no name of their own yet: a member of a group keeps their name there.
-    if (str.trimmed().isEmpty() && airLocal) {
-        str = airLocal->memberOfContact(friendPk).memberName.trimmed();
+    if (Names::keptNameIsNone(name, friendPk.toString()) && airLocal) {
+        const Air::LocalStore::MemberContact member = airLocal->memberOfContact(friendPk);
+        const QString memberName = Names::keptCleanName(member.memberName, member.memberKey);
+        if (!memberName.isEmpty()) {
+            name = memberName;
+        }
     }
-    f->setName(str);
+    f->setName(name);
 }
 
 void Widget::onFriendAliasChanged(const ToxPk& friendId, const QString& alias)
@@ -3180,12 +3193,13 @@ void Widget::dropFriend(Friend* f, bool fake)
     }
 
     friendList->removeFriend(friendPk, settings, fake);
+    friendList->markSharedNames();
     if (!fake) {
         core->removeFriend(f->getId());
         // aliases aren't supported for non-friend peers in groups, revert to basic username
         for (Group* g : groupList->getAllGroups()) {
             if (g->getPeerList().contains(friendPk)) {
-                g->updateUsername(friendPk, f->getUserName());
+                g->updateUsername(friendPk, f->rawNameForStorage());
             }
         }
     }
@@ -3881,8 +3895,7 @@ void Widget::onGroupContactPacket(int groupnumber, const ToxPk& member, bool acc
     newMessageAlert(window(), isActiveWindow(), arrivalOf(Air::Sounds::Kind::Request), true);
     const QString words =
         AirStrings::text(AirStrings::Text::GroupContactBand)
-            .arg(memberName.trimmed().isEmpty() ? Air::unnamedAuthorName(memberKey) : memberName,
-                 offer.groupName);
+            .arg(Names::keptName(memberName, memberKey, Names::Role::Member), offer.groupName);
     if (QWidget* const front = bandWindow(this, settings.getNotify())) {
         showRequestBand(front, words);
         return;
@@ -3903,8 +3916,9 @@ bool Widget::offerGroupContact(const GroupId& groupId, const ToxPk& member, QWid
     if (name.isEmpty()) {
         // KHANDAQ (29.11.2026): not in the group now: the name kept with them there.
         const AirMemberMatch kept = keptGroupMember(member);
-        name = kept.groupKey == groupId.toString() ? kept.memberName
-                                                   : Air::unnamedAuthorName(memberKey);
+        name = kept.groupKey == groupId.toString()
+                   ? Names::keptName(kept.memberName, memberKey, Names::Role::Member)
+                   : Air::unnamedAuthorName(memberKey);
     }
     // A member who is a contact already: their conversation.
     const Air::LocalStore::MemberContact known =
@@ -4016,9 +4030,8 @@ void Widget::finishContactOffer(const QString& groupKey, const QString& memberKe
         emit friendRequestAccepted(contactPk);
     }
     AirToast::post(airList, AirStrings::text(AirStrings::Text::GroupContactAdded)
-                                .arg(memberName.trimmed().isEmpty()
-                                         ? Air::unnamedAuthorName(memberKey)
-                                         : memberName));
+                                .arg(Names::keptName(memberName, memberKey,
+                                                     Names::Role::Member)));
 }
 
 AirMemberMatch Widget::groupMemberWithKey(const QString& key) const
@@ -4041,8 +4054,7 @@ AirMemberMatch Widget::groupMemberWithKey(const QString& key) const
         match.groupKey = group->getPersistentId().toString();
         match.groupName = group->getDisplayedName();
         match.memberKey = memberPk.toString();
-        match.memberName = peer.value().trimmed().isEmpty() ? Air::unnamedAuthorName(match.memberKey)
-                                                            : peer.value();
+        match.memberName = Names::keptName(peer.value(), match.memberKey, Names::Role::Member);
         break;
     }
     if (match.isNull()) {
@@ -4125,7 +4137,7 @@ AirMemberMatch Widget::keptGroupMember(const ToxPk& memberPk) const
         match.groupKey = group->getPersistentId().toString();
         match.groupName = group->getDisplayedName();
         match.memberKey = memberKey;
-        match.memberName = name.trimmed().isEmpty() ? Air::unnamedAuthorName(memberKey) : name;
+        match.memberName = Names::keptName(name, memberKey, Names::Role::Member);
         return match;
     }
     return AirMemberMatch();
@@ -4776,7 +4788,7 @@ void Widget::onGroupPeerNameChanged(uint32_t groupnumber, const ToxPk& peerPk, c
         return;
     }
 
-    const QString setName = friendList->decideNickname(peerPk, newName);
+    // The name as it came: the group shows it cleaned (Group::updateUsername).
     g->updateUsername(peerPk, newName);
 }
 
@@ -6476,9 +6488,9 @@ void Widget::followNewContact()
     if (!reach.isLive()) {
         return;
     }
-    // Until their own name comes, the list calls them by the end of their key: not a name yet.
+    // Until their own name comes, the list calls them "Contact #A1B2C3": not a name yet.
     QString name = frnd->getDisplayedName();
-    if (name == key.right(6)) {
+    if (Names::keptNameIsNone(name, key)) {
         name.clear();
     }
     newContact->personAccepted(name, Air::linkState(reach));

@@ -78,12 +78,29 @@ size_t ToxString::size() const
 }
 
 /**
- * @brief Gets the string as QString.
+ * @brief Gets the string as QString: every byte, a zero byte too, invalid UTF-8 as U+FFFD.
  * @return QString representation of the string.
+ *
+ * KHANDAQ (names, 30.11.2026): QString::fromUtf8(QByteArray) stops at the first zero byte, so a
+ * name "Alice\0<b>..." was "Alice" here and the whole string on the phones (NAMES.md §5.1).
+ * Names, group names, topics and file names are decoded whole and cleaned where they are shown.
  */
 QString ToxString::getQString() const
 {
-    return QString::fromUtf8(string);
+    return QString::fromUtf8(string.constData(), string.size());
+}
+
+/**
+ * @brief Gets the text of a message: up to the first zero byte, as clients have always read one.
+ * @return QString representation of the text before any zero byte.
+ *
+ * A message may carry bytes of its own after a zero byte (MsgV3::textOf takes off the one trailer
+ * it knows); what comes after the first zero byte is not words to show.
+ */
+QString ToxString::getMessageText() const
+{
+    const uint length = qstrnlen(string.constData(), static_cast<uint>(string.size()));
+    return QString::fromUtf8(string.constData(), static_cast<int>(length));
 }
 
 /**

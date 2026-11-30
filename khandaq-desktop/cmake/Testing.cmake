@@ -45,6 +45,8 @@ auto_test(core coregroupjoin "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(core coregroupselfname "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(core coregrouptext "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(core coregrouptitle "${${PROJECT_NAME}_RESOURCES}" "mock_library")
+# KHANDAQ (names, 30.11.2026): raw name bytes through the Tox callbacks into the models.
+auto_test(core namesbypass "${${PROJECT_NAME}_RESOURCES};test/model/fixtures/namevectors.qrc" "mock_library")
 # KHANDAQ (28.11.2026): a running core and the network the system tells of.
 auto_test(core corenetwork "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(core callvideosetup "" "")

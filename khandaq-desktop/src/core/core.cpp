@@ -1070,7 +1070,7 @@ void Core::onFriendRequest(Tox* tox, const uint8_t* cFriendPk, const uint8_t* cM
     }
     // Nothing is accepted without the person: the interface drops a blocked key as it lands and
     // shows any other request, with its message, until it is answered.
-    const QString message = ToxString(cMessage, cMessageSize).getQString();
+    const QString message = ToxString(cMessage, cMessageSize).getMessageText();
     emit corePtr->friendRequestReceived(friendPk, message);
 }
 
@@ -1108,8 +1108,8 @@ void Core::onFriendMessage(Tox* tox, uint32_t friendId, Tox_Message_Type type, c
         corePtr->sendHighLevelAck(friendId, msgV3Id);
     }
     const bool isAction = (type == TOX_MESSAGE_TYPE_ACTION);
-    emit corePtr->friendMessageReceived(friendId, ToxString(text).getQString(), isAction, msgV3Id,
-                                        msgV3Time);
+    emit corePtr->friendMessageReceived(friendId, ToxString(text).getMessageText(), isAction,
+                                        msgV3Id, msgV3Time);
 }
 
 void Core::onFriendNameChange(Tox* tox, uint32_t friendId, const uint8_t* cName, size_t cNameSize, void* core)
@@ -1130,7 +1130,7 @@ void Core::onStatusMessageChanged(Tox* tox, uint32_t friendId, const uint8_t* cM
                                   size_t cMessageSize, void* core)
 {
     std::ignore = tox;
-    QString message = ToxString(cMessage, cMessageSize).getQString();
+    QString message = ToxString(cMessage, cMessageSize).getMessageText();
     // no saveRequest, this callback is called on every connection, not just on name change
     emit static_cast<Core*>(core)->friendStatusMessageChanged(friendId, message);
 }
@@ -1237,7 +1237,7 @@ void Core::onGroupMessage(Tox* tox, uint32_t groupId, uint32_t peerId, Tox_Messa
         return;
     }
     bool isAction = type == TOX_MESSAGE_TYPE_ACTION;
-    QString message = ToxString(cMessage, length).getQString();
+    QString message = ToxString(cMessage, length).getMessageText();
     // KHANDAQ (0.2.57): the author's key is read here, while the peer number is still theirs.
     // toxcore gives a member's number to the next one who joins once they left, and the main
     // window reads the signal later: a lookup there could name the newcomer, in the transcript and
@@ -1429,7 +1429,7 @@ void Core::onGroupPrivateMessage(Tox* tox, uint32_t groupId, uint32_t peerId, To
     if (peerPk.isEmpty()) {
         return;
     }
-    const QString text = ToxString(message, length).getQString();
+    const QString text = ToxString(message, length).getMessageText();
     // KHANDAQ (29.11.2026, P0): a copy of it a member relays as the group's history is dropped.
     core->notePrivateGroupText(groupChatId(tox, groupId), peerPk, text);
     emit core->groupPrivateMessageReceived(static_cast<int>(groupId), peerPk, text,
@@ -2492,7 +2492,7 @@ QString Core::getStatusMessage() const
     }
     std::vector<uint8_t> nameBuf(size);
     tox_self_get_status_message(tox.get(), nameBuf.data());
-    return ToxString(nameBuf.data(), size).getQString();
+    return ToxString(nameBuf.data(), size).getMessageText();
 }
 
 /**
@@ -2592,7 +2592,7 @@ void Core::loadFriends()
         if (PARSE_ERR(queryError) && statusMessageSize) {
             std::vector<uint8_t> messageData(statusMessageSize);
             tox_friend_get_status_message(tox.get(), ids[i], messageData.data(), &queryError);
-            QString friendStatusMessage = ToxString(messageData.data(), statusMessageSize).getQString();
+            QString friendStatusMessage = ToxString(messageData.data(), statusMessageSize).getMessageText();
             emit friendStatusMessageChanged(ids[i], friendStatusMessage);
         }
         checkLastOnline(ids[i]);

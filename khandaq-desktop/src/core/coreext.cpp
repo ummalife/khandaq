@@ -175,7 +175,7 @@ void CoreExt::onFriendStatusChanged(uint32_t friendId, Status::Status status)
 
 void CoreExt::onExtendedMessageReceived(uint32_t friendId, const uint8_t* data, size_t size, void* userData)
 {
-    QString msg = ToxString(data, size).getQString();
+    QString msg = ToxString(data, size).getMessageText();
     emit static_cast<CoreExt*>(userData)->extendedMessageReceived(friendId, msg);
 }
 

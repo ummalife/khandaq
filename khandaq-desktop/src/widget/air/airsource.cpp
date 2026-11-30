@@ -19,6 +19,7 @@
 
 #include "airsource.h"
 
+#include "src/model/names/namerules.h"
 #include "src/core/core.h"
 #include "src/core/groupid.h"
 #include "src/core/networkdiagnostics.h"
@@ -601,9 +602,9 @@ QVector<Air::Request> AirSource::requests() const
         // KHANDAQ (26.11.2026): an offer of a member of a group says who they are there, and where.
         cards.append(waiting.fromGroup()
                          ? Air::Request::fromMember(waiting.publicKey,
-                                                    waiting.memberName.trimmed().isEmpty()
-                                                        ? Air::unnamedAuthorName(waiting.memberKey)
-                                                        : waiting.memberName,
+                                                    Names::keptName(waiting.memberName,
+                                                                    waiting.memberKey,
+                                                                    Names::Role::Member),
                                                     waiting.groupName.trimmed().isEmpty()
                                                         ? Air::groupedKey(waiting.groupKey)
                                                         : waiting.groupName,

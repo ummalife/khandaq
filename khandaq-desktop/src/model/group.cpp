@@ -24,6 +24,7 @@
 #include "src/core/toxpk.h"
 #include "src/friendlist.h"
 #include "src/model/air/aircommunity.h"
+#include "src/model/names/namerules.h"
 
 #include <cassert>
 
@@ -101,9 +102,7 @@ QString Group::getDisplayedName(const ToxPk& contact) const
 void Group::regeneratePeerList()
 {
     const QVector<uint32_t> peerIds = groupQuery.getGroupPeerList(toxGroupNum);
-    const auto oldPeerNames = peerDisplayNames;
-    QMap<ToxPk, QString> newPeerNames;
-    QMap<QString, QPair<uint32_t, ToxPk>> bestByName;
+    QMap<ToxPk, QString> rawNames;
 
     for (uint32_t peerId : peerIds) {
         const auto pk = groupQuery.getGroupPeerPk(toxGroupNum, static_cast<int>(peerId));
@@ -112,74 +111,87 @@ void Group::regeneratePeerList()
             // counting it would show a phantom user
             continue;
         }
-        if (newPeerNames.contains(pk)) {
+        // KHANDAQ (names, 30.11.2026, audit D-3): a member is one key, never one name. Two
+        // members of one name were taken for one, and the one listed last stayed: anybody who
+        // took the name of a member hid them from the list (NAMES.md §5.5). Both are listed now,
+        // each with the end of their key (shownNames).
+        if (rawNames.contains(pk)) {
             continue;
         }
+        rawNames[pk] = groupQuery.getGroupPeerName(toxGroupNum, static_cast<int>(peerId));
+    }
 
-        const QString peerNameRaw = groupQuery.getGroupPeerName(toxGroupNum, static_cast<int>(peerId));
-        QString peerName;
-        if (pk == idHandler.getSelfPublicKey()) {
-            peerName = idHandler.getUsername();
-        } else {
-            peerName = friendList.decideNickname(pk, peerNameRaw);
-        }
+    peerRawNames = rawNames;
+    showNames(true);
+}
 
-        const QString nameKey = peerName.trimmed().toLower();
-        if (!nameKey.isEmpty()) {
-            const auto nameIt = bestByName.find(nameKey);
-            if (nameIt != bestByName.end()) {
-                if (peerId <= nameIt.value().first) {
-                    continue;
-                }
-                newPeerNames.remove(nameIt.value().second);
+QMap<ToxPk, QString> Group::shownNames() const
+{
+    QList<ToxPk> keys;
+    QStringList hexKeys;
+    QStringList names;
+    for (auto it = peerRawNames.cbegin(); it != peerRawNames.cend(); ++it) {
+        const ToxPk& pk = it.key();
+        keys.append(pk);
+        hexKeys.append(pk.toString());
+        // KHANDAQ (names, 30.11.2026): every name cleaned (NAMES.md §5, §7): ours too, as the
+        // members see it; another member's as FriendList::decideNickname shows it.
+        names.append(pk == idHandler.getSelfPublicKey()
+                         ? Names::displayName(idHandler.getUsername(), pk.toString(),
+                                              Names::Role::Member)
+                         : friendList.decideNickname(pk, it.value()));
+    }
+    const QStringList shown = Names::withSharedNamesMarked(names, hexKeys);
+    QMap<ToxPk, QString> shownByKey;
+    for (int i = 0; i < keys.size(); ++i) {
+        shownByKey.insert(keys.at(i), shown.at(i));
+    }
+    return shownByKey;
+}
+
+void Group::showNames(bool listRead)
+{
+    const QMap<ToxPk, QString> oldPeerNames = peerDisplayNames;
+    peerDisplayNames = shownNames();
+
+    if (listRead) {
+        for (auto it = oldPeerNames.cbegin(); it != oldPeerNames.cend(); ++it) {
+            if (!peerDisplayNames.contains(it.key())) {
+                emit userLeft(it.key(), it.value());
             }
-            bestByName[nameKey] = qMakePair(peerId, pk);
         }
-
-        newPeerNames[pk] = peerName;
-    }
-
-    peerDisplayNames = newPeerNames;
-
-    for (const auto& pk : oldPeerNames.keys()) {
-        if (!peerDisplayNames.contains(pk)) {
-            emit userLeft(pk, oldPeerNames.value(pk));
+        for (auto it = peerDisplayNames.cbegin(); it != peerDisplayNames.cend(); ++it) {
+            if (!oldPeerNames.contains(it.key())) {
+                emit userJoined(it.key(), it.value());
+            }
         }
     }
-    for (const auto& pk : peerDisplayNames.keys()) {
-        if (!oldPeerNames.contains(pk)) {
-            emit userJoined(pk, peerDisplayNames.value(pk));
-        }
-    }
-    for (const auto& pk : peerDisplayNames.keys()) {
-        if (oldPeerNames.contains(pk) && oldPeerNames.value(pk) != peerDisplayNames.value(pk)) {
-            emit peerNameChanged(pk, oldPeerNames.value(pk), peerDisplayNames.value(pk));
+    for (auto it = peerDisplayNames.cbegin(); it != peerDisplayNames.cend(); ++it) {
+        // there could be no actual change even if their username changed due to an alias being set
+        const auto old = oldPeerNames.constFind(it.key());
+        if (old != oldPeerNames.cend() && old.value() != it.value()) {
+            emit peerNameChanged(it.key(), old.value(), it.value());
         }
     }
     // the user count must reflect the deduplicated peer map, not the raw
     // peerlist vector (rejoins/races could otherwise inflate the number)
-    if (oldPeerNames.size() != peerDisplayNames.size() || oldPeerNames != peerDisplayNames) {
+    if (oldPeerNames.size() != peerDisplayNames.size()
+        || (listRead && oldPeerNames != peerDisplayNames)) {
         emit numPeersChanged(getPeersCount());
     }
-    emit peerListRefreshed();
+    if (listRead) {
+        emit peerListRefreshed();
+    }
 }
 
 void Group::updateUsername(ToxPk pk, const QString newName)
 {
-    const QString displayName = friendList.decideNickname(pk, newName);
-    if (!peerDisplayNames.contains(pk)) {
-        // name change for a peer we haven't regenerated yet — add it instead
-        // of asserting; the next peerlist refresh will reconcile
-        peerDisplayNames[pk] = displayName;
-        emit numPeersChanged(getPeersCount());
-        return;
-    }
-    if (peerDisplayNames[pk] != displayName) {
-        // there could be no actual change even if their username changed due to an alias being set
-        const auto oldName = peerDisplayNames[pk];
-        peerDisplayNames[pk] = displayName;
-        emit peerNameChanged(pk, oldName, displayName);
-    }
+    // KHANDAQ (names, 30.11.2026): kept as it came and shown cleaned; one new name may make two
+    // members share a name, or no longer, so every name is shown again (NAMES.md §5.4, §5.5).
+    // A name change for a peer we haven't regenerated yet adds it; the next peerlist refresh will
+    // reconcile.
+    peerRawNames[pk] = newName;
+    showNames(false);
 }
 
 bool Group::isAvGroupchat() const

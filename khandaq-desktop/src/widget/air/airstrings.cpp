@@ -19,6 +19,7 @@
 
 #include "airstrings.h"
 
+#include "src/model/names/namerules.h"
 #include "src/model/air/airmessagemenu.h"
 #include "src/model/air/airsounds.h"
 
@@ -1769,9 +1770,7 @@ QString fileWords(const QString& fileName)
 
 QString groupRowWords(const QString& words, const QString& authorName, const QString& authorKey)
 {
-    const QString name = Air::authorUnnamed(authorName, authorKey)
-                             ? Air::unnamedAuthorName(authorKey)
-                             : authorName.trimmed();
+    const QString name = Names::keptName(authorName, authorKey, Names::Role::Member);
     // Joined as the notification and the band of a group join them (Widget::showGroupBand).
     return name.isEmpty() ? words : name + QStringLiteral(": ") + words;
 }

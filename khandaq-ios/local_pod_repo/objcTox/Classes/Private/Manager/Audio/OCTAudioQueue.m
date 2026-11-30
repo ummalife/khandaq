@@ -25,6 +25,10 @@ const int kBytesPerSample = sizeof(SInt16);
 const int kNumberOfAudioQueueBuffers = 8;
 // Tox PCM is often quiet; boost playback without clipping.
 const float kCallOutputGain = 2.5f;
+// KHANDAQ (calls, 30.11): the boost stops short of full scale (see OCTApplyCallOutputGain).
+static const float kCallOutputCeiling = 32000.0f;
+// ...and comes back by at most 1 dB a buffer (10 ms) after a loud one.
+static const float kCallOutputGainRecovery = 1.122f;
 
 OSStatus (*_AudioQueueAllocateBuffer)(AudioQueueRef inAQ,
                                       UInt32 inBufferByteSize,
@@ -129,16 +133,17 @@ static NSString *OCTGetSystemAudioDevice(AudioObjectPropertySelector sel, NSErro
 @implementation OCTAudioQueue
 {
     AudioQueueBufferRef _AQBuffers[kNumberOfAudioQueueBuffers];
+    float _outputGain;  // the output queue's callback thread only
 }
 
 - (instancetype)initWithDeviceID:(NSString *)devID isOutput:(BOOL)output error:(NSError **)error
 {
-#if TARGET_OS_IPHONE
-    AVAudioSession *session = [AVAudioSession sharedInstance];
-    _streamFmt.mSampleRate = session.sampleRate;
-#else
+    // KHANDAQ (calls, 30.11): 48 kHz on iOS too, whatever the hardware runs at; the queue converts. The queue ran at the
+    // session rate, and the microphone's frames went to toxav at it: at 44.1 kHz opus_encoder_create refuses the rate,
+    // toxav_audio_send_frame failed every frame, and the other side heard nothing. An output queue follows the rate of
+    // the stream it plays (updateSampleRate:numberOfChannels:error:).
     _streamFmt.mSampleRate = kDefaultSampleRate;
-#endif
+    _outputGain = kCallOutputGain;
     _streamFmt.mFormatID = kAudioFormatLinearPCM;
     _streamFmt.mFormatFlags = kLinearPCMFormatFlagIsSignedInteger | kLinearPCMFormatFlagIsPacked;
     _streamFmt.mChannelsPerFrame = kNumberOfChannels;
@@ -403,18 +408,30 @@ static void InputAvailable(OCTAudioQueue *__unsafe_unretained context,
     _AudioQueueEnqueueBuffer(inAQ, inBuffer, 0, NULL);
 }
 
-static void OCTApplyCallOutputGain(SInt16 *samples, int32_t sampleCount)
+// KHANDAQ (calls, 30.11): the boost was applied and then clamped, so every peak above -8 dBFS of a normal stream was
+// cut flat: crackle, and without VoiceProcessingIO's echo canceller (this engine is the fallback) the other side heard
+// it too. Now the gain of a buffer is at most what its loudest sample allows under full scale: lowered at once, raised
+// back slowly. The waveform keeps its shape. Returns the gain to carry to the next buffer.
+static float OCTApplyCallOutputGain(SInt16 *samples, int32_t sampleCount, float gain)
 {
+    int32_t peak = 0;
     for (int32_t i = 0; i < sampleCount; ++i) {
-        float amplified = (float)samples[i] * kCallOutputGain;
-        if (amplified > 32767.0f) {
-            amplified = 32767.0f;
-        }
-        else if (amplified < -32768.0f) {
-            amplified = -32768.0f;
-        }
-        samples[i] = (SInt16)amplified;
+        peak = MAX(peak, abs((int32_t)samples[i]));
     }
+    float allowed = kCallOutputGain;
+    if (peak > 0) {
+        allowed = MIN(kCallOutputGain, kCallOutputCeiling / (float)peak);
+    }
+    gain = MIN(gain * kCallOutputGainRecovery, allowed);
+    for (int32_t i = 0; i < sampleCount; ++i) {
+        samples[i] = (SInt16)lrintf((float)samples[i] * gain);
+    }
+    return gain;
+}
+
++ (float)applyCallOutputGain:(SInt16 *)samples count:(int32_t)sampleCount gain:(float)gain
+{
+    return OCTApplyCallOutputGain(samples, sampleCount, gain);
 }
 
 static void FillOutputBuffer(OCTAudioQueue *__unsafe_unretained context,
@@ -434,7 +451,7 @@ static void FillOutputBuffer(OCTAudioQueue *__unsafe_unretained context,
 
         int32_t sampleCount = (int32_t)(cpy / (int32_t)sizeof(SInt16));
         if (sampleCount > 0) {
-            OCTApplyCallOutputGain(targetBuffer, sampleCount);
+            context->_outputGain = OCTApplyCallOutputGain(targetBuffer, sampleCount, context->_outputGain);
         }
 
         if (cpy != targetBufferSize) {

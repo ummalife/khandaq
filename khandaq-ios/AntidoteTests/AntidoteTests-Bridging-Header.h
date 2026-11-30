@@ -621,6 +621,126 @@ void friendMessageCallback(void *cTox, uint32_t friendNumber, uint32_t cType, co
 + (nonnull NSArray<NSString *> *)capturePresetsInOrder;
 @end
 
+// KHANDAQ (calls, 30.11): the floor of the toxav timer and the retry of a frame toxav was too busy to take
+// (OCTToxAV+Private.h), and the counters the call log reports (OCTCallMediaStats.h), declared here so the tests can run
+// them. objcTox is unchanged by these declarations.
+#import <objcTox/OCTToxAV.h>
+@interface OCTToxAV (CallMediaTesting)
++ (uint32_t)timerIntervalForIterationInterval:(uint32_t)iterationInterval
+    NS_SWIFT_NAME(timerInterval(forIterationInterval:));
++ (NSUInteger)attemptWhileBusy:(BOOL (^_Nonnull)(void))attempt
+                   maxAttempts:(NSUInteger)maxAttempts
+             pauseMicroseconds:(useconds_t)pauseMicroseconds
+    NS_SWIFT_NAME(attemptWhileBusy(_:maxAttempts:pauseMicroseconds:));
+@end
+
+typedef NS_ENUM(NSInteger, OCTCallMediaCounter) {
+    OCTCallMediaCounterAudioSent = 0,
+    OCTCallMediaCounterAudioSentAfterBusy = 1,
+    OCTCallMediaCounterAudioDroppedBusy = 2,
+    OCTCallMediaCounterAudioFailed = 3,
+    OCTCallMediaCounterVideoSent = 4,
+    OCTCallMediaCounterVideoSentAfterBusy = 5,
+    OCTCallMediaCounterVideoDroppedBusy = 6,
+    OCTCallMediaCounterVideoFailed = 7,
+    OCTCallMediaCounterToxAVIterations = 8,
+    OCTCallMediaCounterAudioDroppedStale = 9,
+    OCTCallMediaCounterAudioReceived = 10,
+    OCTCallMediaCounterPlayoutShed = 11,
+    OCTCallMediaCounterPlayoutForcedShed = 12,
+    OCTCallMediaCounterPlayoutInserted = 13,
+    OCTCallMediaCounterPlayoutUnderruns = 14,
+    OCTCallMediaCounterPlayoutTargetMs = 15,
+    OCTCallMediaCounterPlayoutDepthMs = 16,
+};
+
+@interface OCTCallMediaStats : NSObject
+- (nonnull instancetype)initWithReportPeriod:(NSTimeInterval)reportPeriod;
+- (void)add:(uint32_t)amount to:(OCTCallMediaCounter)counter NS_SWIFT_NAME(add(_:to:));
+- (uint32_t)valueOf:(OCTCallMediaCounter)counter NS_SWIFT_NAME(valueOf(_:));
+- (nullable NSString *)takeReportAt:(NSTimeInterval)now droppedFrames:(nullable uint32_t *)droppedFrames
+    NS_SWIFT_NAME(takeReport(at:droppedFrames:));
+@end
+
+// KHANDAQ (calls, 30.11): the microphone side of a call, off the audio IO thread (OCTCallAudioSender.h), declared here
+// so the tests can push samples into it and see what it sends. objcTox is unchanged by these declarations.
+typedef NS_ENUM(NSInteger, OCTCallMediaSendResult) {
+    OCTCallMediaSendResultFailed = 0,
+    OCTCallMediaSendResultSent = 1,
+    OCTCallMediaSendResultBusy = 2,
+    OCTCallMediaSendResultSkipped = 3,
+};
+typedef OCTCallMediaSendResult (^OCTCallAudioSendBlock)(const SInt16 *_Nonnull pcm, int32_t frames, double sampleRate);
+
+@interface OCTCallAudioSender : NSObject
+@property (nonatomic, assign, readonly) int32_t chunkFrames;
+@property (nonatomic, assign, readonly) NSUInteger maxPendingChunks;
+- (nonnull instancetype)initWithSampleRate:(double)sampleRate
+                                     stats:(nullable OCTCallMediaStats *)stats
+                                 sendBlock:(nonnull OCTCallAudioSendBlock)sendBlock;
+- (void)pushPCM:(const SInt16 *_Nonnull)pcm frames:(UInt32)frames NS_SWIFT_NAME(pushPCM(_:frames:));
+- (void)drainNow;
+- (void)stop;
+@end
+
+// KHANDAQ (calls, 30.11): the speaker side of a call, its depth held at a target (OCTCallAudioPlayout.h), declared
+// here so the tests can play a call into it on a clock of their own. objcTox is unchanged by these declarations.
+@interface OCTCallAudioPlayout : NSObject
+@property (nonatomic, assign, readonly) double sampleRate;
+@property (nonatomic, assign, readonly) double targetMs;
+@property (nonatomic, assign, readonly) NSUInteger shedFrames;
+@property (nonatomic, assign, readonly) NSUInteger forcedShedFrames;
+@property (nonatomic, assign, readonly) NSUInteger insertedFrames;
+@property (nonatomic, assign, readonly) double depthMs;
+@property (nonatomic, assign, readonly) uint32_t underrunEpisodes;
+- (nonnull instancetype)initWithSampleRate:(double)sampleRate stats:(nullable OCTCallMediaStats *)stats;
+- (void)enqueuePCM:(const SInt16 *_Nonnull)pcm frames:(int32_t)frames at:(NSTimeInterval)now
+    NS_SWIFT_NAME(enqueue(_:frames:at:));
+- (UInt32)renderInto:(SInt16 *_Nonnull)output frames:(UInt32)frames NS_SWIFT_NAME(render(into:frames:));
+- (void)resetWithSampleRate:(double)sampleRate NS_SWIFT_NAME(reset(sampleRate:));
+@end
+
+// KHANDAQ (calls, 30.11): the client rate of the VoiceProcessingIO unit and its resampling of a stream at another rate
+// (OCTAudioEngine.m, OCTCallAudioRateConverter.h), declared here so the tests can run them without starting a unit.
+// objcTox is unchanged by these declarations.
+@interface OCTVoiceUnitIO : NSObject
+@property (nonatomic, strong, readonly, nonnull) OCTCallAudioPlayout *playout;
++ (double)clientRateForSessionRate:(double)sessionRate tryingEach:(OSStatus (^_Nonnull)(double rate))trySet
+    NS_SWIFT_NAME(clientRate(forSessionRate:tryingEach:));
+- (void)provideIncomingPCM:(const SInt16 *_Nonnull)pcm
+               sampleCount:(OCTToxAVSampleCount)sampleCount
+                  channels:(OCTToxAVChannels)channels
+                sampleRate:(OCTToxAVSampleRate)sampleRate;
+@end
+
+@interface OCTCallAudioRateConverter : NSObject
+@property (nonatomic, assign, readonly) double inputRate;
+@property (nonatomic, assign, readonly) double outputRate;
+- (nullable instancetype)initWithInputRate:(double)inputRate outputRate:(double)outputRate;
+- (int32_t)outputCapacityForFrames:(int32_t)frames;
+- (int32_t)convert:(const SInt16 *_Nonnull)input
+            frames:(int32_t)frames
+              into:(SInt16 *_Nonnull)output
+          capacity:(int32_t)capacity NS_SWIFT_NAME(convert(_:frames:into:capacity:));
+@end
+
+// KHANDAQ (calls, 30.11): the AudioQueue fallback engine (OCTAudioQueue.h): its playback boost, and the hook that
+// creates its microphone queue (objcTox's own tests replace it, so no queue is made), declared here so the tests can
+// run them without audio hardware. objcTox is unchanged by these declarations.
+#import <AudioToolbox/AudioToolbox.h>
+extern OSStatus (*_Nonnull _AudioQueueNewInput)(const AudioStreamBasicDescription *_Nonnull inFormat,
+                                                AudioQueueInputCallback _Nonnull inCallbackProc,
+                                                void *_Nullable inUserData,
+                                                CFRunLoopRef _Nullable inCallbackRunLoop,
+                                                CFStringRef _Nullable inCallbackRunLoopMode,
+                                                UInt32 inFlags,
+                                                AudioQueueRef _Nullable *_Nonnull outAQ);
+@interface OCTAudioQueue : NSObject
+- (nullable instancetype)initWithInputDeviceID:(nullable NSString *)devID error:(NSError *_Nullable *_Nullable)error;
++ (float)applyCallOutputGain:(SInt16 *_Nonnull)samples count:(int32_t)sampleCount gain:(float)gain
+    NS_SWIFT_NAME(applyCallOutputGain(_:count:gain:));
+@end
+
 // KHANDAQ (RU wave 1): the bootstrap planner of docs/NETWORK.md and the nodes it takes, declared here so the tests can
 // run its passes on a clock of their own. Its arrays are untyped, as those of the pending leaves above: the tests read
 // their objects by key. objcTox is unchanged by these declarations.

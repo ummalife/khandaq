@@ -1,0 +1,295 @@
+/* KHANDAQ (calls, 30.11): harness for scripts/check-ios-audio-jitter-buffer.py.
+ *
+ * The script pastes the REAL struct JitterBuffer and jbuf_new / jbuf_clear / jbuf_write / jbuf_read out of
+ * khandaq-ios .../toxav/audio.m in place of the marker below, and this file drives them the way ac_queue_message
+ * (writes, a rejected packet freed by the caller) and ac_iterate (reads until nothing is ready, rc 2 = a frame to
+ * conceal) do. Each case prints PASS or FAIL; the exit code is the number of failures.
+ */
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define nullptr NULL
+
+typedef struct Logger Logger;
+#define LOGGER_DEBUG(log, ...) ((void)(log))
+
+struct RTPHeader {
+    uint16_t sequnum;
+};
+
+struct RTPMessage {
+    uint32_t len;
+    struct RTPHeader header;
+};
+
+@@CODE@@
+
+#define CAPACITY 3 /* AUDIO_JITTERBUFFER_COUNT */
+#define MAX_OUT 4096
+
+static struct JitterBuffer *q;
+static long out_seq[MAX_OUT]; /* what the reader got, in order: a sequence number, or -1 for a concealed frame */
+static int out_count;
+static int rejected;
+
+static void start(void)
+{
+    if (q != NULL) {
+        jbuf_free(q);
+    }
+    q = jbuf_new(CAPACITY);
+    out_count = 0;
+    rejected = 0;
+}
+
+static int put(uint16_t seq)
+{
+    struct RTPMessage *m = (struct RTPMessage *)calloc(1, sizeof(struct RTPMessage));
+    m->len = 64;
+    m->header.sequnum = seq;
+    const int rc = jbuf_write(NULL, q, m);
+    if (rc == -1) {
+        free(m);
+        rejected++;
+    }
+    return rc;
+}
+
+/* ac_iterate: read until nothing is ready. */
+static void drain(void)
+{
+    int32_t rc = 0;
+    for (struct RTPMessage *m = jbuf_read(q, &rc); m != NULL || rc == 2; m = jbuf_read(q, &rc)) {
+        if (out_count < MAX_OUT) {
+            out_seq[out_count++] = (m != NULL) ? (long)m->header.sequnum : -1;
+        }
+        free(m);
+    }
+}
+
+static int concealed_since(int from)
+{
+    int n = 0;
+    for (int i = from; i < out_count; i++) {
+        n += out_seq[i] == -1;
+    }
+    return n;
+}
+
+/* The reads from `from` on are exactly first, first + 1, ... (mod 2^16), `count` of them. */
+static bool reads_are(int from, uint16_t first, int count)
+{
+    if (out_count - from != count) {
+        return false;
+    }
+    for (int i = 0; i < count; i++) {
+        if (out_seq[from + i] != (long)(uint16_t)(first + i)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static void dump(int from)
+{
+    fprintf(stderr, "      reads:");
+    for (int i = from; i < out_count && i < from + 40; i++) {
+        fprintf(stderr, " %ld", out_seq[i]);
+    }
+    fprintf(stderr, "%s\n", out_count - from > 40 ? " ..." : "");
+}
+
+static int failures;
+
+static void verdict(const char *name, bool ok, int from)
+{
+    printf("%s  %s\n", ok ? "PASS" : "FAIL", name);
+    if (!ok) {
+        failures++;
+        dump(from);
+    }
+}
+
+int main(void)
+{
+    /* 1. In order: every packet is read once, in order, nothing concealed. */
+    start();
+    for (int s = 0; s < 300; s++) {
+        put((uint16_t)s);
+        drain();
+    }
+    verdict("an in-order stream is read in order, nothing concealed", reads_are(0, 0, 300) && rejected == 0, 0);
+
+    /* 2. Reordered inside the window: waited for, read in order. */
+    start();
+    static const uint16_t reordered[] = {0, 1, 3, 2, 4, 6, 5, 7, 8};
+    for (size_t i = 0; i < sizeof(reordered) / sizeof(reordered[0]); i++) {
+        put(reordered[i]);
+        drain();
+    }
+    verdict("a packet reordered inside the window is waited for", reads_are(0, 0, 9) && concealed_since(0) == 0, 0);
+
+    /* 3. Late: 5 never came in time, was concealed, then arrives. It is dropped alone; what follows plays on. */
+    start();
+    for (int s = 0; s <= 9; s++) {
+        if (s != 5) {
+            put((uint16_t)s);
+        }
+        drain();
+    }
+    const int before_late = out_count;
+    const int late_rc = put(5);
+    drain();
+    const int mark = out_count;
+    for (int s = 10; s < 60; s++) {
+        put((uint16_t)s);
+        drain();
+    }
+    verdict("a packet later than the read position is dropped on its own, the buffer is kept",
+            late_rc == -1 && before_late == mark && reads_are(mark, 10, 50), before_late);
+
+    /* 4. Late packets now and then (one in 20) through a long call: no extra concealment, no replays. */
+    start();
+    for (int s = 0; s < 2000; s++) {
+        if (s % 20 == 7) {
+            continue; /* held back: arrives 5 packets later */
+        }
+        put((uint16_t)s);
+        if (s % 20 == 12) {
+            put((uint16_t)(s - 5));
+        }
+        drain();
+    }
+    bool monotonic = true;
+    long last = -2;
+    for (int i = 0; i < out_count; i++) {
+        if (out_seq[i] >= 0) {
+            if (out_seq[i] <= last) {
+                monotonic = false;
+            }
+            last = out_seq[i];
+        }
+    }
+    verdict("late packets through a call cost one concealed frame each, nothing is played twice",
+            monotonic && concealed_since(0) == 100 && rejected == 100, 0);
+
+    /* 5. The 16-bit sequence wraps while the reader is two packets behind: nothing is lost or concealed. */
+    start();
+    for (int s = 65400; s < 65410; s++) {
+        put((uint16_t)s);
+        drain();
+    }
+    const int warm = out_count;
+    for (int s = 65410; s < 65536 + 200; s++) {
+        put((uint16_t)s);
+        if (s >= 65412) {
+            /* the reader lags two packets behind the writer */
+            int32_t rc = 0;
+            struct RTPMessage *m = jbuf_read(q, &rc);
+            if (m != NULL || rc == 2) {
+                out_seq[out_count++] = (m != NULL) ? (long)m->header.sequnum : -1;
+            }
+            free(m);
+        }
+    }
+    const int after_warm_concealed = concealed_since(warm);
+    bool wrap_in_order = true;
+    for (int i = warm + 1; i < out_count; i++) {
+        if (out_seq[i] != (long)(uint16_t)(out_seq[i - 1] + 1)) {
+            wrap_in_order = false;
+        }
+    }
+    verdict("the sequence wraps (65535 -> 0) without a clear, a loss or a concealed frame",
+            wrap_in_order && after_warm_concealed == 0 && rejected == 0 && out_count - warm > 300, warm);
+
+    /* 6. The other side starts its sequence over (a rebuilt RTP session): the buffer follows it. */
+    start();
+    for (int s = 1000; s < 1100; s++) {
+        put((uint16_t)s);
+        drain();
+    }
+    const int restart_mark = out_count;
+    for (int s = 0; s < 60; s++) {
+        put((uint16_t)s);
+        drain();
+    }
+    int first_new = -1;
+    for (int i = restart_mark; i < out_count; i++) {
+        if (out_seq[i] >= 0 && out_seq[i] < 1000) {
+            first_new = (int)out_seq[i];
+            break;
+        }
+    }
+    bool tail_in_order = out_count - restart_mark >= 30;
+    for (int i = out_count - 30; tail_in_order && i < out_count; i++) {
+        tail_in_order = out_seq[i] == (long)(60 - (out_count - i));
+    }
+    verdict("a sequence that starts over is followed within 20 packets",
+            first_new >= 0 && first_new <= 20 && tail_in_order, restart_mark);
+
+    /* 7. A stream that starts high (not at 0) is not taken for late packets. */
+    start();
+    for (int s = 40000; s < 40100; s++) {
+        put((uint16_t)s);
+        drain();
+    }
+    bool high_tail = true;
+    for (int i = out_count - 90; i < out_count; i++) {
+        high_tail = high_tail && out_seq[i] == (long)(40100 - (out_count - i));
+    }
+    verdict("a stream that starts at a high sequence number plays", rejected == 0 && high_tail, 0);
+
+    /* 8. A duplicate is refused and the original plays once. */
+    start();
+    put(0);
+    put(1);
+    const int dup_rc = put(1);
+    put(2);
+    drain();
+    verdict("a duplicate packet is refused", dup_rc == -1 && reads_are(0, 0, 3), 0);
+
+    /* 9. A short run of late packets (three in a row, a burst reordered on the way): each is dropped on its own. */
+    start();
+    for (int s = 0; s <= 9; s++) {
+        if (s < 4 || s > 6) {
+            put((uint16_t)s);
+        }
+        drain();
+    }
+    const int before_run = out_count;
+    const int run_rc = put(4) + put(5) + put(6);
+    drain();
+    const int run_mark = out_count;
+    for (int s = 10; s < 60; s++) {
+        put((uint16_t)s);
+        drain();
+    }
+    verdict("a run of three late packets is dropped one by one, the buffer is kept",
+            run_rc == -3 && before_run == run_mark && reads_are(run_mark, 10, 50), before_run);
+
+    /* 10. Reordered across the wrap: 0 comes before 65535. Once 65535 is there, both are read at once. */
+    start();
+    for (int s = 65530; s < 65535; s++) {
+        put((uint16_t)s);
+        drain();
+    }
+    const int wrap_mark = out_count;
+    put(0);
+    drain();
+    put(65535);
+    drain();
+    const bool both_read = reads_are(wrap_mark, 65535, 2);
+    for (int s = 1; s < 50; s++) {
+        put((uint16_t)s);
+        drain();
+    }
+    verdict("a packet reordered across the wrap is read in its place, without waiting for the next one",
+            both_read && reads_are(wrap_mark, 65535, 51) && rejected == 0, wrap_mark);
+
+    jbuf_free(q);
+    printf("%d failure(s)\n", failures);
+    return failures;
+}

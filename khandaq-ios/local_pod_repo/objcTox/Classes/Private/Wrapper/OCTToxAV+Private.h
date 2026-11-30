@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 #import "OCTToxAV.h"
+#import "OCTCallMediaStats.h"
 #import <toxcore/toxav/toxav.h>
 
 /**
@@ -37,6 +38,31 @@ toxav_video_receive_frame_cb receiveVideoFrameCallback;
 @interface OCTToxAV (Private)
 
 @property (assign, nonatomic) ToxAV *toxAV;
+
+/**
+ * KHANDAQ (calls, 30.11): the interval the toxav timer is armed with for the interval toxav asks for, in ms.
+ * Never under 5 ms: toxav asks for 0 whenever two video frames completed in one tox_iterate batch.
+ */
++ (uint32_t)timerIntervalForIterationInterval:(uint32_t)iterationInterval;
+
+/**
+ * KHANDAQ (calls, 30.11): runs `attempt` until it reports that toxav was not busy (it returns NO), at most
+ * `maxAttempts` times, sleeping `pauseMicroseconds` between two attempts. Returns the number of attempts made.
+ * Only for threads that may wait that long: never the audio IO thread.
+ */
++ (NSUInteger)attemptWhileBusy:(BOOL (^)(void))attempt
+                   maxAttempts:(NSUInteger)maxAttempts
+             pauseMicroseconds:(useconds_t)pauseMicroseconds;
+
+/**
+ * KHANDAQ (calls, 30.11): -sendAudioFrame:... for the call audio path: one attempt, how it went, and no NSError
+ * (nothing allocated).
+ */
+- (OCTCallMediaSendResult)trySendAudioFrame:(OCTToxAVPCMData *)pcm
+                                sampleCount:(OCTToxAVSampleCount)sampleCount
+                                   channels:(OCTToxAVChannels)channels
+                                 sampleRate:(OCTToxAVSampleRate)sampleRate
+                                   toFriend:(OCTToxFriendNumber)friendNumber;
 
 - (BOOL)fillError:(NSError **)error withCErrorInit:(TOXAV_ERR_NEW)cError;
 - (BOOL)fillError:(NSError **)error withCErrorCall:(TOXAV_ERR_CALL)cError;

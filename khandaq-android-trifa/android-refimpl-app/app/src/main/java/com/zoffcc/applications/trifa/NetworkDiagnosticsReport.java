@@ -3,6 +3,7 @@ package com.zoffcc.applications.trifa;
 import java.text.SimpleDateFormat;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.Deque;
 import java.util.LinkedHashMap;
@@ -16,8 +17,8 @@ import java.util.TimeZone;
  * support. How the network looks from here: the transport, the relays connected with their tier and port, the last
  * bootstrap passes and how long they took, the restricted-network mode (C5), the proxy, the app and its libraries.
  * Sections of key=value lines, as the desktop's NetworkDiagnostics::supportReport. Nothing is sent anywhere: the
- * person copies it and passes it on. As on the desktop it holds states and counts, never an address, a key, a name or
- * a message.
+ * person copies it and passes it on. As on the desktop it holds states and counts, never an address, a whole key, a
+ * name or a message: a relay a pass dropped goes by the first 8 digits of its key, as the logs name keys (C2).
  */
 final class NetworkDiagnosticsReport
 {
@@ -46,9 +47,24 @@ final class NetworkDiagnosticsReport
         final int connected;
         final int settling;
         final int resting;
+        /**
+         * KHANDAQ (wave 2, C2, docs/NETWORK.md rule 16): how many relays toxcore dropped for stalling when the pass
+         * began, and the first 8 digits of the key of each it named (TcpRelayStalls.Dropped); -1 for a pass that asked
+         * for no drop: the node was online, or C2 is off.
+         */
+        final int dropped;
+        final List<String> droppedKeys;
 
         Pass(final long wallMs, final boolean fastOnly, final long tookMs, final int udpAccepted, final int udpTotal,
              final int relaysAdded, final int connected, final int settling, final int resting)
+        {
+            this(wallMs, fastOnly, tookMs, udpAccepted, udpTotal, relaysAdded, connected, settling, resting, -1,
+                 Collections.<String>emptyList());
+        }
+
+        Pass(final long wallMs, final boolean fastOnly, final long tookMs, final int udpAccepted, final int udpTotal,
+             final int relaysAdded, final int connected, final int settling, final int resting, final int dropped,
+             final List<String> droppedKeys)
         {
             this.wallMs = wallMs;
             this.fastOnly = fastOnly;
@@ -59,6 +75,8 @@ final class NetworkDiagnosticsReport
             this.connected = connected;
             this.settling = settling;
             this.resting = resting;
+            this.dropped = dropped;
+            this.droppedKeys = Collections.unmodifiableList(new ArrayList<>(droppedKeys));
         }
     }
 
@@ -273,10 +291,26 @@ final class NetworkDiagnosticsReport
                .append(" connected=").append(p.connected)
                .append(" settling=").append(p.settling)
                .append(" resting=").append(p.resting)
+               .append(droppedOf(p))
                .append('\n');
             previous = p.wallMs;
         }
         return out.toString();
+    }
+
+    /**
+     * KHANDAQ (wave 2, C2): what a pass dropped, as its line here and its bootstrap_pass line in the log end, as on the
+     * desktop: " dropped=2 dropped_keys=1A2B3C4D,5E6F7A8B", " dropped=0", and nothing for a pass that asked for no
+     * drop.
+     */
+    static String droppedOf(final Pass pass)
+    {
+        if (pass.dropped < 0)
+        {
+            return "";
+        }
+        final String said = " dropped=" + pass.dropped;
+        return pass.droppedKeys.isEmpty() ? said : said + " dropped_keys=" + String.join(",", pass.droppedKeys);
     }
 
     /** "45s", "3m10s", "1h02m", "2d03h"; "unknown" for a negative span. */

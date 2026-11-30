@@ -616,7 +616,7 @@ public class ToxThreadTasksTest
     }
 
     /** How often {@code what} stands in {@code text}. */
-    private static int count(final String text, final String what)
+    static int count(final String text, final String what)
     {
         int n = 0;
         for (int at = text.indexOf(what); at >= 0; at = text.indexOf(what, at + what.length()))
@@ -627,7 +627,7 @@ public class ToxThreadTasksTest
     }
 
     /** Per main source, comments left out, how often {@code call} matches; {@code declaring} holds the declaration. */
-    private static Map<String, Integer> callsIn(final Pattern call, final String declaring) throws IOException
+    static Map<String, Integer> callsIn(final Pattern call, final String declaring) throws IOException
     {
         File dir = null;
         for (final String root : new String[]{"src/main/java", "app/src/main/java"})

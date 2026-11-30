@@ -3,6 +3,7 @@ package com.zoffcc.applications.trifa;
 import com.google.common.net.InetAddresses;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -29,7 +30,8 @@ import java.util.regex.Pattern;
  * Relays still in their handshake ({@link #SETTLE_MS}) count against both, so passes close together (a group join
  * right after a reconnect) never have more than 6 handshakes going.</li>
  * <li>±30 % jitter on pass timing: {@link #jitter}, used by every timer that starts a pass.</li>
- * <li>A relay that failed 2 passes rests 5 minutes.</li>
+ * <li>A relay that failed 2 passes rests 5 minutes, and so does one toxcore dropped for stalling (wave 2, C2), which no
+ * pass waits for ({@link #dropped}).</li>
  * <li>UDP bootstrap to ru and other nodes first, and to at most 2 hosting nodes a pass, in turn.</li>
  * <li>Both address families for ru and other nodes (and the user's own): UDP to both, and a relay's families
  * alternate from one add to the next, so that its addresses and ports all come in turn. On an IPv6-only network
@@ -258,6 +260,26 @@ final class BootstrapPlanner
      * for as long as the slots stay frozen. Null until one is taken and after {@link #startOver}; a wake keeps it.
      */
     private String spareTurnKey;
+    /**
+     * KHANDAQ (wave 2, C2, docs/NETWORK.md rule 19): run each time the passes start over, after the planner did:
+     * toxcore is to forget the stalls of every relay then (TcpRelayStalls#forgetSoon). It runs under the planner's
+     * lock, so it must not block.
+     */
+    private final Runnable onStartOver;
+    /** C2: how many times the passes started over, so that a drop from before the last one rests nothing. */
+    private long startOvers;
+
+    BootstrapPlanner()
+    {
+        this(() -> {
+        });
+    }
+
+    /** @param onStartOver run each time the passes start over ({@link #clear}) */
+    BootstrapPlanner(final Runnable onStartOver)
+    {
+        this.onStartOver = onStartOver;
+    }
 
     // =============================================================================================
     // the nodes
@@ -830,10 +852,40 @@ final class BootstrapPlanner
         return true;
     }
 
+    /** KHANDAQ (wave 2, C2): how many times the passes started over so far; a drop names it ({@link #dropped}). */
+    synchronized long startOvers()
+    {
+        return startOvers;
+    }
+
+    /**
+     * KHANDAQ (wave 2, C2, docs/NETWORK.md rule 17): the relays of the list toxcore dropped for stalling, by their
+     * keys, at nowMs. Each rests REST_MS from then on, as one that failed FAILED_PASSES_BEFORE_REST passes, so its
+     * failures before are forgotten; and no pass waits for it under rule 12: toxcore holds it no more, so it is neither
+     * in its handshake nor connected. Its next add takes its next endpoint (rule 2).
+     *
+     * @param startOversBefore {@link #startOvers} before toxcore was asked to drop them: should the passes have started
+     *                         over since, on another thread, none of them rests, as that start over lifted every rest
+     */
+    synchronized void dropped(final Collection<String> keys, final long nowMs, final long startOversBefore)
+    {
+        if (startOversBefore != startOvers)
+        {
+            return;
+        }
+        for (final String key : keys)
+        {
+            final RelayState s = state(upper(key));
+            s.settled = true;
+            s.failedPasses = 0;
+            s.restUntilMs = nowMs + REST_MS;
+        }
+    }
+
     /**
      * A start over: what failed before may work now, so nothing rests and no failed pass counts. A relay added less
      * than SETTLE_MS ago stays in its handshake (rule 12): toxcore still holds it and would drop it if it came again.
-     * Each relay keeps its place in its endpoints.
+     * Each relay keeps its place in its endpoints. toxcore forgets the stalls too ({@link #onStartOver}, C2).
      */
     private void clear(final long nowMs, final boolean newNetwork)
     {
@@ -849,6 +901,8 @@ final class BootstrapPlanner
         }
         startedOver = true;
         startedOverAtMs = nowMs;
+        startOvers++;
+        onStartOver.run();
     }
 
     // =============================================================================================

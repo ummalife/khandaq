@@ -146,6 +146,42 @@ public class NetworkDiagnosticsReportTest
     }
 
     @Test
+    public void a_pass_says_the_relays_it_dropped_by_the_first_eight_digits_of_their_keys()
+    {
+        // KHANDAQ (wave 2, C2, docs/NETWORK.md rule 16): an offline pass first has toxcore drop the relays that keep
+        // stalling. Its line says how many it dropped, and names them by the first 8 digits of their keys, as the logs
+        // and the desktop do; a pass of a node online asks for no drop, and says none.
+        final NetworkDiagnosticsReport.Pass online = new NetworkDiagnosticsReport.Pass(NOW - 45000L, false, 7L, 2, 2, 0,
+                                                                                       3, 0, 0);
+        final NetworkDiagnosticsReport.Pass none = new NetworkDiagnosticsReport.Pass(
+                NOW - 30000L, false, 8L, 0, 2, 1, 0, 0, 0, 0, Collections.<String>emptyList());
+        final NetworkDiagnosticsReport.Pass two = new NetworkDiagnosticsReport.Pass(
+                NOW - 15000L, true, 9L, 0, 2, 0, 0, 1, 2, 2, Arrays.asList("1A2B3C4D", "5E6F7A8B"));
+        // toxcore dropped 3, and the pass knew the key of 1 of them.
+        final NetworkDiagnosticsReport.Pass beyond = new NetworkDiagnosticsReport.Pass(
+                NOW - 5000L, true, 9L, 0, 2, 0, 0, 0, 1, 3, Collections.singletonList("90ABCDEF"));
+        final NetworkDiagnosticsReport.Snapshot s = snapshot();
+        s.passes = Arrays.asList(online, none, two, beyond);
+        final String said = NetworkDiagnosticsReport.format(s, UTC);
+        assertTrue(said, said.contains("\n--- passes, the last 4 ---\n"
+                                       + "pass=16:43:15 gap=- kind=full took_ms=7 udp=2/2 relays_added=0 connected=3"
+                                       + " settling=0 resting=0\n"
+                                       + "pass=16:43:30 gap=15s kind=full took_ms=8 udp=0/2 relays_added=1 connected=0"
+                                       + " settling=0 resting=0 dropped=0\n"
+                                       + "pass=16:43:45 gap=15s kind=fast took_ms=9 udp=0/2 relays_added=0 connected=0"
+                                       + " settling=1 resting=2 dropped=2 dropped_keys=1A2B3C4D,5E6F7A8B\n"
+                                       + "pass=16:43:55 gap=10s kind=fast took_ms=9 udp=0/2 relays_added=0 connected=0"
+                                       + " settling=0 resting=1 dropped=3 dropped_keys=90ABCDEF\n"));
+        assertFalse(said, Pattern.compile("[0-9A-Fa-f]{32}").matcher(said).find());
+        // The bootstrap_pass line of the log ends as the line of the pass here does.
+        assertEquals(" dropped=2 dropped_keys=1A2B3C4D,5E6F7A8B", NetworkDiagnosticsReport.droppedOf(two));
+        assertEquals(" dropped=0", NetworkDiagnosticsReport.droppedOf(none));
+        assertEquals("", NetworkDiagnosticsReport.droppedOf(online));
+        assertEquals(-1, online.dropped);
+        assertTrue(online.droppedKeys.isEmpty());
+    }
+
+    @Test
     public void offline_it_says_since_when_or_since_the_start()
     {
         final NetworkDiagnosticsReport.Snapshot s = snapshot();

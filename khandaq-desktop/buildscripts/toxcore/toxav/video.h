@@ -231,6 +231,11 @@ typedef struct VCSession_s {
     int32_t video_buf_ms_mean_value_long;
 
     uint8_t send_keyframe_request_received;
+    /* KHANDAQ (C3, video keyframe recovery): see vc_hold_for_keyframe() in video.c */
+    uint8_t keyframe_wait_state;
+    uint8_t keyframe_request_sent;
+    uint64_t keyframe_wait_since_ms;
+    uint64_t keyframe_request_sent_ms;
     uint8_t h264_video_capabilities_received;
 
     int64_t timestamp_difference_to_sender__for_video;

@@ -11,6 +11,10 @@ loss applied to the A/V packets), the shared toxav of the desktop and Android cl
 - C2, VP8 rate control: encode_frame_vpx gave the encoder milliseconds for its 1/10000 s timebase and 41 ms for
   every frame, so it kept the quantizer at its maximum and sent 744 kbit/s whatever it was set to. The time now
   goes in timebase units with the mean frame duration; the desktop encodes at cpu-used 8, Android keeps 16.
+- C3, video keyframe recovery: every frame was decoded, whole or not, and every frame after a lost one, so the
+  picture stayed broken until the sender's own keyframe. The receiver now asks for a keyframe while a frame is
+  damaged (at most once a second), and a damaged H264 frame and those after it are not decoded until a whole
+  IDR, 1.5 s at most; VP8 is decoded as before.
 
 Both clients build this toxav:
 - desktop: khandaq-desktop/buildscripts/toxcore/toxav and the amalgamation that includes toxav;
@@ -132,6 +136,43 @@ CHANGES = (
             Mutant("the Android script keeps the desktop at cpu-used 16",
                    f"{ANDROID_PATCHES}/apply_khandaq_toxav_vp8_rate.py",
                    '"#define VP8E_SET_CPUUSED_VALUE (8)\\n"', '"#define VP8E_SET_CPUUSED_VALUE (16)\\n"', "desktop:"),
+        ),
+    ),
+    Change(
+        name="C3, video keyframe recovery",
+        stamp="av-keyframe-wait",
+        script="apply_khandaq_toxav_keyframe_wait.py",
+        after="python3 /root/work/patches/apply_khandaq_toxav_vp8_rate.py toxav || exit 1",
+        essentials=(
+            ("vc_iterate counts the frames lost before a frame",
+             "            frames_lost_before = missing_frames_count;\n"),
+            ("a damaged frame is not decoded",
+             "        if (vc_hold_for_keyframe(vc, tox, header_v3, p, full_data_len,\n"),
+            ("the frame held is freed and the queue unlocked",
+             "            free(p);\n            pthread_mutex_unlock(vc->queue_mutex);\n            return 0;\n"),
+            ("the sender is asked for a keyframe",
+             "        request[1] = PACKET_TOXAV_COMM_CHANNEL_REQUEST_KEYFRAME;\n"),
+            ("a peer that does not answer freezes the picture for 1.5 s at most",
+             "#define VIDEO_KEYFRAME_WAIT_FUSE_MS (1500)\n"),
+            ("the wait ends at that time",
+             "    if (now - vc->keyframe_wait_since_ms >= VIDEO_KEYFRAME_WAIT_FUSE_MS) {\n"),
+            ("an H264 keyframe ends the wait only when it is an IDR", "                return nal_type == 5;\n"),
+            ("VP8 is decoded as it comes, only asking for a keyframe",
+             "    if (!h264_frame || vc->keyframe_wait_state != VIDEO_KEYFRAME_WAIT_HOLDING) {\n"),
+        ),
+        mutants=(
+            Mutant("the desktop never stops waiting for a keyframe", f"{DESKTOP_DIR}/video.c",
+                   "#define VIDEO_KEYFRAME_WAIT_FUSE_MS (1500)\n", "#define VIDEO_KEYFRAME_WAIT_FUSE_MS (150000)\n",
+                   "desktop:"),
+            Mutant("the amalgamation does not ask for a keyframe", AMALGAMATION,
+                   "        request[1] = PACKET_TOXAV_COMM_CHANNEL_REQUEST_KEYFRAME;\n",
+                   "        request[1] = 0;\n", "desktop amalgamation:"),
+            Mutant("the desktop holds VP8 too", f"{DESKTOP_DIR}/video.c",
+                   "    if (!h264_frame || vc->keyframe_wait_state != VIDEO_KEYFRAME_WAIT_HOLDING) {\n",
+                   "    if (vc->keyframe_wait_state != VIDEO_KEYFRAME_WAIT_HOLDING) {\n", "desktop:"),
+            Mutant("the Android script takes the intra refresh recovery point for an IDR",
+                   f"{ANDROID_PATCHES}/apply_khandaq_toxav_keyframe_wait.py",
+                   "return nal_type == 5;", "return true;", "desktop:"),
         ),
     ),
 )

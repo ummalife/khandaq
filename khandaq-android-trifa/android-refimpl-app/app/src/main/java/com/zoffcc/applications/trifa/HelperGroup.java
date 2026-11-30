@@ -6312,6 +6312,8 @@ public class HelperGroup
         // (mesh relay + lossless retransmit), firing this LIVE callback many times for the SAME message;
         // only the history-sync path had dedup, so the live path produced ~Nx copies. Match by the stable
         // (group + sender pubkey + tox message id + text) within a recent window.
+        // KHANDAQ (K-01, inbox #72): a row found here may be one the history brought before the text came live; its
+        // author gets the receipt of a live text all the same (confirm_live_copy_of_kept_text).
         if (!is_private_message)
         {
             GroupMessage existing_dup = get_last_group_message_in_this_group_within_n_seconds_from_sender_pubkey(
@@ -6319,6 +6321,7 @@ public class HelperGroup
             if (existing_dup != null)
             {
                 HelperGeneric.logI(TAG, "group_message_cb: skip duplicate incoming group message msg_id=" + m.message_id_tox);
+                confirm_live_copy_of_kept_text(group_number, peer_id, m, existing_dup);
                 return;
             }
 
@@ -6345,6 +6348,7 @@ public class HelperGroup
                     }
                 }
                 HelperGeneric.logI(TAG, "group_message_cb: collapse cross-author duplicate msg_id=" + m.message_id_tox);
+                confirm_live_copy_of_kept_text(group_number, peer_id, m, cross_author);
                 return;
             }
         }
@@ -6399,6 +6403,27 @@ public class HelperGroup
                                                                                m.text);
             change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value, m.group_identifier, groupname, notificationText,
                                     m.sent_timestamp, peer_pubkey, event);
+        }
+    }
+
+    /**
+     * KHANDAQ (K-01, inbox #72, 30.11.2026): a live text whose row this phone keeps already (the dedup of the live path
+     * found it). When the history brought that row, its author gets the receipt of a live text now, once in a run
+     * (GroupTextReceipts.forLiveCopy), as iOS sends it: the dedup returned before the receipt, so a member who relayed
+     * the text before it came live took that receipt away. Nothing is stored, shown or notified again.
+     *
+     * @param live the live copy as the callback made it: the sender toxcore names, the id, the words
+     * @param kept the row the dedup found
+     */
+    private static void confirm_live_copy_of_kept_text(final long group_number, final long peer_id,
+                                                       final GroupMessage live, final GroupMessage kept)
+    {
+        if (GroupTextReceipts.forLiveCopy(kept, live.group_identifier, live.tox_group_peer_pubkey,
+                                          live.message_id_tox))
+        {
+            HelperGeneric.logI(TAG, "group_message_cb: the live copy of a text the history brought, receipt msg_id="
+                                    + live.message_id_tox);
+            send_ngch_delivery_receipt(group_number, peer_id, live.message_id_tox);
         }
     }
 
@@ -6740,10 +6765,15 @@ public class HelperGroup
         HelperFriend.refresh_chat_list_group_row_wrapper(gid);
     }
 
-    static void group_message_add_from_sync(final String group_identifier, final String syncer_pubkey,
-                                            long peer_number2, String peer_pubkey, int a_TOX_MESSAGE_TYPE,
-                                            String message, long length, long sent_timestamp_in_ms,
-                                            String message_id, int sync_type, final String peer_name)
+    /**
+     * KHANDAQ (K-01, inbox #72, 30.11.2026): returns whether the text was stored now as a row of its own, which alone
+     * may get a delivery receipt (GroupTextReceipts.forHistoryCopy): a copy kept already, deleted here, dropped or past
+     * the budget is none.
+     */
+    static boolean group_message_add_from_sync(final String group_identifier, final String syncer_pubkey,
+                                               long peer_number2, String peer_pubkey, int a_TOX_MESSAGE_TYPE,
+                                               String message, long length, long sent_timestamp_in_ms,
+                                               String message_id, int sync_type, final String peer_name)
     {
         // HelperGeneric.logI(TAG,
         //       "group_message_add_from_sync:cf_num=" + group_identifier + " pnum=" + peer_number2 + " msg=" + message);
@@ -6751,7 +6781,7 @@ public class HelperGroup
         if (!GroupMessageLayoutHelper.hasNonBlankText(message))
         {
             HelperGeneric.logI(TAG, "group_message_add_from_sync: ignoring empty message");
-            return;
+            return false;
         }
 
         // KHANDAQ (tester 21.11, 8256/8261): a message deleted here stays deleted when a member serves it again (the
@@ -6759,7 +6789,7 @@ public class HelperGroup
         if (HelperMessageDelete.isDeletedGroupText(group_identifier, peer_pubkey, message_id, message))
         {
             HelperGeneric.logI(TAG, "group_message_add_from_sync: deleted here, not stored again msg_id=" + message_id);
-            return;
+            return false;
         }
 
         // KHANDAQ (inbox #74): the relay's copy of a text under a key we had in the group before the one we have now,
@@ -6772,7 +6802,7 @@ public class HelperGroup
                                                      message.getBytes(StandardCharsets.UTF_8), sent_timestamp_in_ms,
                                                      peer_name, sync_type))
         {
-            return;
+            return false;
         }
 
         // KHANDAQ (#89): if we already have this exact message (stable msg id + text) from ANY peer — e.g.
@@ -6782,7 +6812,7 @@ public class HelperGroup
         if (find_group_message_by_msgid_and_text(group_identifier, message_id, message) != null)
         {
             HelperGeneric.logI(TAG, "group_message_add_from_sync: skip cross-peer duplicate msg_id=" + message_id);
-            return;
+            return false;
         }
 
         // KHANDAQ (29.11.2026, P0): a private message of this author with these very words is that private message,
@@ -6791,7 +6821,7 @@ public class HelperGroup
         if (has_private_group_message_by_author_and_text(group_identifier, peer_pubkey, message))
         {
             HelperGeneric.logI(TAG, "group_message_add_from_sync: a private message served as history, not stored");
-            return;
+            return false;
         }
 
         long group_num_ = tox_group_by_groupid__wrapper(group_identifier);
@@ -6801,7 +6831,7 @@ public class HelperGroup
                 (group_num_ >= 0) ? tox_group_self_get_public_key__wrapper(group_num_) : null, peer_pubkey))
         {
             HelperGeneric.logI(TAG, "group_message_add_from_sync: dropping a record that names our own key");
-            return;
+            return false;
         }
         int res = -1;
         if (peer_number2 == -1)
@@ -6825,7 +6855,7 @@ public class HelperGroup
         {
             // HINT: do not add our own messages, they are already in the DB!
             // HelperGeneric.logI(TAG, "conference_message_add_from_sync:own peer");
-            return;
+            return false;
         }
 
         boolean do_notification = true;
@@ -6846,7 +6876,7 @@ public class HelperGroup
         {
             HelperGeneric.logI(TAG, "group_message_add_from_sync:cf_num=" + group_identifier + " pnum=" + peer_number2 + " msg=" +
                        message + " we dont have the group anymore????");
-            return;
+            return false;
         }
 
         // KHANDAQ (audit2 #1, storage half): history sync had no bound of its own — a peer could keep
@@ -6875,7 +6905,7 @@ public class HelperGroup
         if (!NgcHistorySyncBudget.fits(sync_budget, synced_text_bytes))
         {
             HelperGeneric.logI(TAG, "group_message_add_from_sync: history budget exhausted for group, dropping synced msg");
-            return;
+            return false;
         }
 
         String groupname = null;
@@ -6957,20 +6987,21 @@ public class HelperGroup
             }
         }
 
+        final long new_msg_id;
         if (group_message_list_activity != null)
         {
             if (group_message_list_activity.get_current_group_id().equalsIgnoreCase(group_identifier))
             {
-                insert_into_group_message_db(m, true);
+                new_msg_id = insert_into_group_message_db(m, true);
             }
             else
             {
-                insert_into_group_message_db(m, false);
+                new_msg_id = insert_into_group_message_db(m, false);
             }
         }
         else
         {
-            long new_msg_id = insert_into_group_message_db(m, false);
+            new_msg_id = insert_into_group_message_db(m, false);
             // HelperGeneric.logI(TAG, "conference_message_add_from_sync:new_msg_id=" + new_msg_id);
         }
 
@@ -7046,6 +7077,7 @@ public class HelperGroup
                                     PushPreviewSeen.forGroupText(m.message_id_tox, m.tox_group_peer_pubkey,
                                                                  PushPreviewSender.previewText(m.text), m.text));
         }
+        return new_msg_id != -1;
     }
 
     static void send_group_image(final GroupMessage g)
@@ -13183,14 +13215,20 @@ public class HelperGroup
                             + "peer), msgid=" + message_id_tox);
                 }
 
-                group_message_add_from_sync(group_identifier, syncer_pubkey, sender_peer_num, original_sender_peerpubkey,
-                                            TRIFA_MSG_TYPE_TEXT.value, message_str, message_str.length(),
-                                            (timestamp * 1000), message_id_tox,
-                                            sync_type_for_row,
-                                            peer_name);
+                final boolean stored = group_message_add_from_sync(group_identifier, syncer_pubkey, sender_peer_num,
+                                                                   original_sender_peerpubkey,
+                                                                   TRIFA_MSG_TYPE_TEXT.value, message_str,
+                                                                   message_str.length(), (timestamp * 1000),
+                                                                   message_id_tox, sync_type_for_row, peer_name);
 
                 // KHANDAQ (inbox #65): no receipt for a row nobody proved: it would tell a forger it landed.
-                if (!unproved && message_id_tox != null && message_id_tox.length() >= 4)
+                // KHANDAQ (K-01, inbox #72, 30.11.2026): nor for any row named by nobody, a key gone stale relayed by
+                // another member included, nor for a copy that stored nothing (GroupTextReceipts.forHistoryCopy): one
+                // kept already under another key, deleted here, past the budget. The receipt went to the member the
+                // packet names for each of them.
+                if (GroupTextReceipts.forHistoryCopy(stored, sync_type_for_row
+                                                             == TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS.value)
+                    && message_id_tox != null && message_id_tox.length() >= 4)
                 {
                     send_ngch_delivery_receipt(group_number, sender_peer_num, message_id_tox);
                 }

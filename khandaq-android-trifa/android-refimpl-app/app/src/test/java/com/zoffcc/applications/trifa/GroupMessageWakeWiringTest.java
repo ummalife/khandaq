@@ -177,7 +177,7 @@ public class GroupMessageWakeWiringTest
                                  + "PushPreviewSender.previewText(m.text),m.text);"));
         assertTrue(live.contains("m.sent_timestamp,peer_pubkey,event);"));
         // A row from history sync notifies while it is fresh (AirBandRule.LATE_DELIVERY_MS), so it asks too.
-        assertTrue(bare(body(group, "static void group_message_add_from_sync(")).contains(
+        assertTrue(bare(body(group, "static boolean group_message_add_from_sync(")).contains(
                 "PushPreviewSeen.forGroupText(m.message_id_tox,m.tox_group_peer_pubkey,"
                 + "PushPreviewSender.previewText(m.text),m.text));"));
         for (final String head : new String[]{"private static void notify_incoming_group_file(",

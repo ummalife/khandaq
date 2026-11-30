@@ -263,6 +263,23 @@ relayed a record, so an author relaying their own unsigned row keeps their name 
 store the relaying peer and withholds the name in that case as well. Unchanged: the toxproxy relay
 channel on Android (`friend_sync_message_v2_cb`) still refuses such rows.
 
+**Revised 30 Nov 2026 (inbox #72): the receipt of a text on Android.** A delivery receipt tells the
+author that a text landed, so Android sends one only for a row that names its author. The history's
+copy gets it when it is stored now under the author's name (`GroupTextReceipts.forHistoryCopy`):
+relayed by the author, covered by a signature, or of an author who never announced a key. Before, a
+row named by nobody because the author's key went stale (`ACCEPT_KEY_STALE` relayed by another member,
+KQ-03) got one too, and so did a copy that stored nothing (kept already under another key, deleted
+here, a private twin, past the budget), each sent to whatever member the packet named. The author's
+live copy gets it as any live text does, also when the history brought the row first
+(`HelperGroup.confirm_live_copy_of_kept_text`): the live dedup returned before the receipt, so a member
+who relayed a text before it came live took away the receipt of that live text. It goes once in a run
+for each group, sender and message id (`GroupTextReceipts.forLiveCopy`, a bounded ledger), not each
+time NGC hands the live copy over again, and nothing is stored, shown or notified again. A proof that
+does not come live, the author's signed copy or the author's own copy of a row already kept, names the
+row and sends nothing, as on iOS (a signed copy records a verdict, the dedup a sync confirmation); the
+live copy brings the receipt. Unchanged: iOS sends a receipt for an `ACCEPT_KEY_STALE` row another
+member relays, and one for every live copy it gets.
+
 **Revised 29 Nov 2026 (inbox #72): the desktop follows.** It verifies no signature and keeps no key
 directory, so it cannot tell a legacy author from one who signs: every text another member relays
 (`0x02` v1, `Core::handleSyncedGroupText`) is unproved until the author's own copy comes. That copy is

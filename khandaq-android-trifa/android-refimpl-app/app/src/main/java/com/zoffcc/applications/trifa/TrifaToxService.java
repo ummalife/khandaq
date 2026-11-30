@@ -2157,8 +2157,9 @@ public class TrifaToxService extends Service
     }
 
     // KHANDAQ (RU 2026-11): bootstrap by the contract in docs/NETWORK.md, "Bootstrap list, tiers and the fast set".
-    // BootstrapPlanner decides what each pass hands to toxcore; bootstrap_pass() feeds it and makes the calls.
-    static final BootstrapPlanner bootstrap_planner = new BootstrapPlanner();
+    // BootstrapPlanner decides what each pass hands to toxcore; bootstrap_pass() feeds it and makes the calls. Each
+    // time it starts over, toxcore forgets the stalls of the relays (wave 2, C2, rule 19).
+    static final BootstrapPlanner bootstrap_planner = new BootstrapPlanner(TrifaToxService::forget_tcp_relay_stalls);
     // C10: the nodes of the last pass, for the tiers of the relays in "Copy diagnostics" (NetworkDiagnosticsReport).
     static volatile List<BootstrapPlanner.Node> last_bootstrap_nodes = Collections.emptyList();
     // Rule 8: a node given by name is looked up on this thread, never on the tox thread.
@@ -2202,6 +2203,13 @@ public class TrifaToxService extends Service
         final long started_wall_ms = System.currentTimeMillis();
         final List<BootstrapPlanner.Node> nodes = bootstrap_nodes(started_ms);
         last_bootstrap_nodes = nodes;
+        // Rules 10 and 11 ask whether the node itself is online; a connected relay alone proves nothing, and the
+        // restricted-network clock restarts only when the node connects (rule 14, check_if_need_bootstrap_again).
+        final boolean online = global_self_connection_status != TOX_CONNECTION_NONE.value;
+        // KHANDAQ (wave 2, C2, docs/NETWORK.md rules 16 and 17): offline, every pass, a slow one of the restricted mode
+        // too, first has toxcore drop the relays that keep stalling, and only then reads the report: what toxcore
+        // dropped is gone from it, and the pass is planned with those of the list resting.
+        final TcpRelayStalls.Dropped dropped = tcp_relay_stalls.drop(online, nodes, started_ms);
         String report = null;
         try
         {
@@ -2211,12 +2219,8 @@ public class TrifaToxService extends Service
         {
             HelperGeneric.logI(TAG, "bootstrap_pass:relays:EE:" + t.getMessage());
         }
-        // Rules 10 and 11 ask whether the node itself is online; a connected relay alone proves nothing, and the
-        // restricted-network clock restarts only when the node connects (rule 14, check_if_need_bootstrap_again).
         final BootstrapPlanner.Pass pass = bootstrap_planner.plan(nodes, report, started_ms, fast_only,
-                                                                  !direct_connections_only(),
-                                                                  global_self_connection_status
-                                                                  != TOX_CONNECTION_NONE.value);
+                                                                  !direct_connections_only(), online);
         int udp_ok = 0;
         for (final BootstrapPlanner.Endpoint e : pass.udp)
         {
@@ -2244,13 +2248,17 @@ public class TrifaToxService extends Service
             }
         }
         final long took_ms = SystemClock.elapsedRealtime() - started_ms;
+        final NetworkDiagnosticsReport.Pass record =
+                new NetworkDiagnosticsReport.Pass(started_wall_ms, fast_only, took_ms, udp_ok, pass.udp.size(),
+                                                  pass.relays.size(), pass.connected, pass.settling, pass.resting,
+                                                  dropped.count, dropped.keys);
+        // A dropped relay goes by the first 8 digits of its key, as the logs name keys, and no address.
         NetworkDiagnosticsLog.log("bootstrap_pass",
                                   (fast_only ? "fast" : "full") + " udp=" + udp_ok + "/" + pass.udp.size() + " relays=" +
                                   BootstrapPlanner.describe(pass.relays, nodes) + " connected=" + pass.connected +
-                                  " settling=" + pass.settling + " resting=" + pass.resting + " ms=" + took_ms);
-        NetworkDiagnosticsReport.recordPass(
-                new NetworkDiagnosticsReport.Pass(started_wall_ms, fast_only, took_ms, udp_ok, pass.udp.size(),
-                                                  pass.relays.size(), pass.connected, pass.settling, pass.resting));
+                                  " settling=" + pass.settling + " resting=" + pass.resting + " ms=" + took_ms +
+                                  NetworkDiagnosticsReport.droppedOf(record));
+        NetworkDiagnosticsReport.recordPass(record);
     }
 
     /** The nodes of a pass: the user's own, then the two tables; a name stands for its addresses once looked up. */
@@ -2399,6 +2407,30 @@ public class TrifaToxService extends Service
     static final ToxThreadTasks tox_thread_tasks = new ToxThreadTasks(
             () -> Looper.myLooper() == Looper.getMainLooper(), bootstrap_executor, TrifaToxService::wakeup_tox_thread,
             (what, t) -> HelperGeneric.logI(TAG, what + ":EE:" + t.getMessage()));
+
+    // KHANDAQ (wave 2, C2, docs/NETWORK.md rules 16 to 20): toxcore's calls on the relays that stall, the natives of
+    // MainActivity behind the load check of TcpRelayStalls. An offline pass makes the drop, on the tox thread as every
+    // pass; a start over of bootstrap_planner has the forget made there too, through tox_thread_tasks.
+    static final TcpRelayStalls tcp_relay_stalls = new TcpRelayStalls(bootstrap_planner, new TcpRelayStalls.Natives()
+    {
+        @Override
+        public long drop(final ByteBuffer droppedKeys)
+        {
+            return MainActivity.tox_khandaq_drop_stalled_tcp_relays(droppedKeys);
+        }
+
+        @Override
+        public void forget()
+        {
+            MainActivity.tox_khandaq_forget_tcp_relay_stalls();
+        }
+    }, tox_thread_tasks, what -> NetworkDiagnosticsLog.log("tcp_relay_stalls", what));
+
+    /** KHANDAQ (wave 2, C2, docs/NETWORK.md rule 19): bootstrap_planner started over. */
+    private static void forget_tcp_relay_stalls()
+    {
+        tcp_relay_stalls.forgetSoon();
+    }
 
     static void bootstrap_me(boolean force)
     {

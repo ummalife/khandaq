@@ -223,9 +223,9 @@ public class RestrictedNetworkModeTest
         assertTrue(pass, pass.contains(
                 "finalbooleanfast_only=fast_only_asked||pace==RestrictedNetworkMode.Pace.SLOW;"));
         // Rules 10 and 11 go by the node's own status; "Direct connections only" counts only without a proxy.
+        assertTrue(pass, pass.contains("finalbooleanonline=global_self_connection_status!=TOX_CONNECTION_NONE.value;"));
         assertTrue(pass, pass.contains("bootstrap_planner.plan(nodes,report,started_ms,fast_only,"
-                                       + "!direct_connections_only(),"
-                                       + "global_self_connection_status!=TOX_CONNECTION_NONE.value);"));
+                                       + "!direct_connections_only(),online);"));
         // The log names relays by tier, ASN and port only.
         assertTrue(pass, pass.contains("BootstrapPlanner.describe(pass.relays,nodes)"));
         assertFalse(pass, pass.contains("+pass.relays+"));

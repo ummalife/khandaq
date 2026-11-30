@@ -10,6 +10,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 
 import static com.zoffcc.applications.trifa.BootstrapPlanner.Ip.DUAL;
@@ -700,6 +701,150 @@ public class BootstrapPlannerTest
         assertTrue(planner.wake(moved + BootstrapPlanner.WAKE_START_OVER_MS));
     }
 
+    // =============================================================================================
+    // relays that stall (wave 2, C2: rules 17 and 19)
+    // =============================================================================================
+
+    @Test
+    public void a_dropped_relay_rests_five_minutes_is_not_waited_for_and_comes_back_on_its_next_address()
+    {
+        // KHANDAQ (wave 2, C2, docs/NETWORK.md rule 17): toxcore dropped two relays that kept stalling, one the last
+        // pass found connected and one still in its handshake as far as a pass knows. Each rests 5 minutes from then,
+        // as one that failed 2 passes, and no pass waits for either: toxcore holds them no more. Then each comes back
+        // on its next address.
+        final List<BootstrapPlanner.Node> nodes = threeRelays();
+        final BootstrapPlanner planner = new BootstrapPlanner();
+        assertEquals(Arrays.asList("198.51.100.1:443", "198.51.100.2:443", "198.51.100.3:443"),
+                     strings(planner.plan(nodes, null, 0L, false, true, false).relays));
+        final BootstrapPlanner.Pass before = planner.plan(nodes, report("198.51.100.1 443"), 1_000L, false, true,
+                                                          false);
+        assertEquals(2, before.settling);
+        assertTrue(before.relays.isEmpty());
+
+        final long droppedAtMs = 2_000L;
+        planner.dropped(Arrays.asList(key(0), key(1)), droppedAtMs, planner.startOvers());
+        // The report read after the drop names neither: the first is not added again at once, the second is not
+        // waited for, and the third, still in its handshake, is.
+        final BootstrapPlanner.Pass next = planner.plan(nodes, null, droppedAtMs, false, true, false);
+        assertEquals(1, next.settling);
+        assertEquals(2, next.resting);
+        assertTrue(next.relays.isEmpty());
+
+        // From then on the node is online through the third: no pass takes a resting relay early (rule 11 is for a
+        // node offline).
+        final String third = report("198.51.100.3 443");
+        final long restEndMs = droppedAtMs + BootstrapPlanner.REST_MS;
+        final BootstrapPlanner.Pass resting = planner.plan(nodes, third, restEndMs - 1L, false, true, true);
+        assertTrue(resting.relays.isEmpty());
+        assertEquals(2, resting.resting);
+        final BootstrapPlanner.Pass rested = planner.plan(nodes, third, restEndMs, false, true, true);
+        assertEquals(0, rested.resting);
+        assertEquals(Arrays.asList("198.51.100.1:3389", "198.51.100.2:443"), strings(rested.relays));
+    }
+
+    @Test
+    public void a_dropped_relay_fails_two_passes_anew_before_it_rests_again()
+    {
+        // KHANDAQ (wave 2, C2, docs/NETWORK.md rule 17): the rest of a dropped relay is that of one that failed 2
+        // passes, so a failure before it is forgotten: after the rest the relay rests again only once it failed 2
+        // passes anew.
+        final List<BootstrapPlanner.Node> nodes = threeRelays();
+        // The second and third are connected all along, and the node online through them: no pass takes a resting
+        // relay (rule 11 is for a node offline).
+        final String links = report("198.51.100.2 443", "198.51.100.3 443");
+        final long settle = BootstrapPlanner.SETTLE_MS;
+        final BootstrapPlanner planner = new BootstrapPlanner();
+        long now = 0L;
+        assertEquals(Collections.singletonList("198.51.100.1:443"),
+                     strings(planner.plan(nodes, links, now, false, true, true).relays));
+        // It failed a pass, and is added again on its next port.
+        now += settle;
+        assertEquals(Collections.singletonList("198.51.100.1:3389"),
+                     strings(planner.plan(nodes, links, now, false, true, true).relays));
+        // toxcore connected it meanwhile, and dropped it for stalling.
+        now += 10_000L;
+        planner.dropped(Collections.singletonList(key(0)), now, planner.startOvers());
+        now += BootstrapPlanner.REST_MS;
+        assertEquals(Collections.singletonList("198.51.100.1:443"),
+                     strings(planner.plan(nodes, links, now, false, true, true).relays));
+        // One failure after the rest is not two: it goes on to its next port.
+        now += settle;
+        final BootstrapPlanner.Pass once = planner.plan(nodes, links, now, false, true, true);
+        assertEquals(0, once.resting);
+        assertEquals(Collections.singletonList("198.51.100.1:3389"), strings(once.relays));
+        now += settle;
+        final BootstrapPlanner.Pass twice = planner.plan(nodes, links, now, false, true, true);
+        assertEquals(1, twice.resting);
+        assertTrue(twice.relays.isEmpty());
+    }
+
+    @Test
+    public void every_start_over_has_toxcore_forget_the_stalls_a_wake_at_most_once_per_five_minutes()
+    {
+        // KHANDAQ (wave 2, C2, docs/NETWORK.md rule 19): another network and "Reconnect" start over every time, the app
+        // in front and a push wake at most once per 5 minutes (rule 13), and each start over has toxcore forget the
+        // stalls of every relay: a new network breaks every socket at once, which says nothing of any relay.
+        final AtomicInteger forgets = new AtomicInteger();
+        final BootstrapPlanner planner = new BootstrapPlanner(forgets::incrementAndGet);
+        planner.startOver(0L, true);
+        assertEquals(1, forgets.get());
+        planner.startOver(21_000L, false);
+        assertEquals(2, forgets.get());
+        // Wakes every 21 s while a message waits: none within 5 minutes of the last start over starts over.
+        for (long t = 42_000L; t < 21_000L + BootstrapPlanner.WAKE_START_OVER_MS; t += 21_000L)
+        {
+            assertFalse(planner.wake(t));
+        }
+        assertEquals(2, forgets.get());
+        final long due = 21_000L + BootstrapPlanner.WAKE_START_OVER_MS;
+        assertTrue(planner.wake(due));
+        assertEquals(3, forgets.get());
+        assertFalse(planner.wake(due + 21_000L));
+        // Passes, their judgements and a drop are no start over.
+        final List<BootstrapPlanner.Node> nodes = threeRelays();
+        planner.plan(nodes, null, due + 30_000L, false, true, false);
+        planner.plan(nodes, report("198.51.100.1 443"), due + 60_000L, false, true, false);
+        planner.dropped(Collections.singletonList(key(0)), due + 61_000L, planner.startOvers());
+        assertEquals(3, forgets.get());
+        // Another network within those 5 minutes still starts over, and forgets.
+        planner.startOver(due + 62_000L, true);
+        assertEquals(4, forgets.get());
+
+        // The first wake of a planner that never started over starts over.
+        final AtomicInteger first = new AtomicInteger();
+        assertTrue(new BootstrapPlanner(first::incrementAndGet).wake(0L));
+        assertEquals(1, first.get());
+    }
+
+    @Test
+    public void a_drop_asked_for_before_a_start_over_rests_nothing()
+    {
+        // KHANDAQ (wave 2, C2, docs/NETWORK.md rules 13 and 19): a start over on the main thread may come while the tox
+        // thread has toxcore drop relays. It lifts every rest, so the relays of that drop do not rest either: the first
+        // pass that rule 12 lets take them takes them again. Only a drop asked for after it rests its relays.
+        final List<BootstrapPlanner.Node> nodes = threeRelays();
+        final BootstrapPlanner planner = new BootstrapPlanner();
+        planner.plan(nodes, null, 0L, false, true, false);
+        final long asked = planner.startOvers();
+        planner.startOver(1_000L, true);
+        assertEquals(asked + 1, planner.startOvers());
+        planner.dropped(Arrays.asList(key(0), key(1)), 1_000L, asked);
+        final String third = report("198.51.100.3 443");
+        final long settled = BootstrapPlanner.SETTLE_MS;
+        final BootstrapPlanner.Pass tried = planner.plan(nodes, third, settled, false, true, true);
+        assertEquals(0, tried.resting);
+        assertEquals(Arrays.asList("198.51.100.1:3389", "198.51.100.2:443"), strings(tried.relays));
+
+        planner.dropped(Arrays.asList(key(0), key(1)), settled + 1_000L, planner.startOvers());
+        final BootstrapPlanner.Pass after = planner.plan(nodes, third, settled + 2_000L, false, true, true);
+        assertEquals(2, after.resting);
+        assertTrue(after.relays.isEmpty());
+        // A wake that does not start over leaves a drop asked for before it as it is.
+        final long before = planner.startOvers();
+        assertFalse(planner.wake(settled + 3_000L));
+        assertEquals(before, planner.startOvers());
+    }
+
     @Test
     public void two_nodes_on_one_address_are_told_apart_by_their_ports()
     {
@@ -963,6 +1108,22 @@ public class BootstrapPlannerTest
                 tcp.add(new BootstrapPlanner.Row("198.51.100." + (i + 1), port, key(i)));
             }
         }
+        return BootstrapPlanner.nodes(info, null, NONE, tcp, NONE, NONE, V4);
+    }
+
+    /**
+     * Three nodes of an ASN each in list order: key(0) a relay on 198.51.100.1 at 443 then 3389, key(1) on
+     * 198.51.100.2:443, key(2) on 198.51.100.3:443.
+     */
+    private static List<BootstrapPlanner.Node> threeRelays()
+    {
+        final String[][] info = {{key(0), BootstrapPlanner.TIER_OTHER, "100"},
+                                 {key(1), BootstrapPlanner.TIER_OTHER, "101"},
+                                 {key(2), BootstrapPlanner.TIER_OTHER, "102"}};
+        final List<BootstrapPlanner.Row> tcp = rows(new BootstrapPlanner.Row("198.51.100.1", 443, key(0)),
+                                                    new BootstrapPlanner.Row("198.51.100.1", 3389, key(0)),
+                                                    new BootstrapPlanner.Row("198.51.100.2", 443, key(1)),
+                                                    new BootstrapPlanner.Row("198.51.100.3", 443, key(2)));
         return BootstrapPlanner.nodes(info, null, NONE, tcp, NONE, NONE, V4);
     }
 

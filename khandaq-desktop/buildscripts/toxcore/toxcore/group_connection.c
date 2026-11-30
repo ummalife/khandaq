@@ -195,6 +195,9 @@ bool gcc_send_lossless_packet_fragments(const GC_Chat *chat, GC_Connection *gcon
         return false;
     }
 
+    // KHANDAQ (gc held broadcasts, custom packets): where the packet starts, for keep_unsent_broadcasts().
+    gconn->send_array[gcc_get_array_index(start_id)].first_fragment = true;
+
     uint16_t processed = MAX_GC_PACKET_CHUNK_SIZE - 1;
 
     // The rest of the segments are added in chunks

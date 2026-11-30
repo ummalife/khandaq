@@ -537,7 +537,9 @@ final class GroupCaptionAfterOfferTests: XCTestCase {
     }
 
     /// toxcore refuses a chunk of the photo for want of permission (we are an observer now): the screen says so, in
-    /// toxcore's words for its custom packet, as before the fix.
+    /// toxcore's words for its custom packet, as before the fix, and the photo is marked as not sent. The refusal is
+    /// code 4 of toxcore's domain, the number of the person's cancel in the transfer's: read without its domain, it was
+    /// taken for a cancel, and the photo stayed "loading" for good, neither marked as not sent nor queued.
     func testAPhotoToxcoreRefusesForWantOfPermissionSaysSo() throws {
         let (screen, tox) = try start()
         tox.heldFile = 1
@@ -552,6 +554,10 @@ final class GroupCaptionAfterOfferTests: XCTestCase {
         let alert = try XCTUnwrap(newAlert())
         XCTAssertEqual(alert.title, String(localized: "error_title"))
         XCTAssertEqual(alert.message, String(localized: "group_error_permissions"))
+        try waitUntil("the photo toxcore refused is still loading", timeout: 5) {
+            try self.rows().contains { $0.fileType == .canceled }
+        }
+        finishUploads()
     }
 
     /// A moderator made us an observer while the photo was being picked: the screen says the file did not go, and why.

@@ -77,7 +77,7 @@ public:
     }
     qreal getAudioInGainDecibel() const override
     {
-        return 0;
+        return gainDb;
     }
     void setAudioInGainDecibel(qreal dB) override
     {
@@ -183,6 +183,7 @@ public:
     }
 
     qreal threshold = 0;
+    qreal gainDb = 0;
     QString soundSet;
 };
 
@@ -369,6 +370,9 @@ public:
         return sink && source;
     }
 
+    /** The near end, which the microphone hears over the room, from the next run on. */
+    std::vector<double> near;
+
     void run(const std::vector<double>& far, const std::function<void(int)>& before)
     {
         const int frames = static_cast<int>(far.size()) / frame;
@@ -388,6 +392,9 @@ public:
             for (int i = 0; i < frame; ++i) {
                 const size_t at = static_cast<size_t>(index * frame + i);
                 double value = 20 * 1.732 * noise.next();
+                if (at < near.size()) {
+                    value += near[at];
+                }
                 for (const auto& tap : taps) {
                     if (at >= static_cast<size_t>(tap.first)) {
                         value += tap.second * played[at - static_cast<size_t>(tap.first)];
@@ -436,6 +443,7 @@ private slots:
     void aChatSoundDuringACallIsTakenOut();
     void aLoopingToneGoesRound();
     void theLatencyOfTheOutputIsRead();
+    void theGainOfTheSettingsGoesBeforeTheAgc();
 };
 
 void TestOpenAL::initTestCase()
@@ -560,6 +568,31 @@ void TestOpenAL::theLatencyOfTheOutputIsRead()
     qInfo("the loopback device says %lld samples", static_cast<long long>(latency));
     QVERIFY(latency >= 0);
     QVERIFY(latency < rate);
+}
+
+void TestOpenAL::theGainOfTheSettingsGoesBeforeTheAgc()
+{
+    // KHANDAQ (calls audio, 30.11.2026): the near end speaks into a call while the other side is
+    // still, with the gain of the settings at 0 and at +12 dB. The AGC brings both to its loudness;
+    // the gain went after it before, and took the call 12 dB over.
+    std::vector<double> loudnessOut;
+    for (const qreal gainDb : {0.0, 12.0}) {
+        FakeAudioSettings settings;
+        settings.gainDb = gainDb;
+        LoopbackAudio audio(settings);
+        audio.reportedLatency = 40 * rate / 1000;
+        Call call(audio, 60, 0.5);
+        QVERIFY(call.ready());
+        call.near = speech(10 * rate, 51, 1000);
+        std::fill(call.near.begin(), call.near.begin() + rate, 0.0);
+        call.run(std::vector<double>(10 * rate, 0.0), [](int) {});
+        loudnessOut.push_back(loudness(call.out(), 5 * rate, 10 * rate - frame));
+        qInfo("gain %s dB: the call goes out at %s LUFS (%s in)", qPrintable(measured(gainDb)),
+              qPrintable(measured(loudnessOut.back())),
+              qPrintable(measured(loudness(call.microphone, 5 * rate, 10 * rate - frame))));
+    }
+    QVERIFY2(std::fabs(loudnessOut[1] - loudnessOut[0]) < 3,
+             qPrintable(measured(loudnessOut[1] - loudnessOut[0])));
 }
 
 QTEST_GUILESS_MAIN(TestOpenAL)

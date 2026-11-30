@@ -24,6 +24,7 @@
 #include <speex/speex_resampler.h>
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 
 namespace {
@@ -45,12 +46,44 @@ constexpr spx_int32_t echoSuppressActiveDb = -15;
  * takes it 1 dB further with more of the warble a deep suppression leaves.
  */
 constexpr spx_int32_t noiseSuppressDb = -20;
+/**
+ * KHANDAQ (calls audio, 30.11.2026): the loudness the preprocessor's AGC brings speech to, and the
+ * most it raises it by. Before, a call went out as loud as the microphone gave it: -38 LUFS from a
+ * quiet one, -18 from a loud one. agc_bench (avq/desktop-fix) brings microphones at -42 to -10 dBFS
+ * to -24 to -21 LUFS, the -23 to -20 the phones send at, with no sample clipped. The level is
+ * SpeexDSP's own (SPEEX_PREPROCESS_SET_AGC_LEVEL, a loudness of its weighting on the scale of
+ * 32768, 8000 by default); 20 dB of gain at most keeps a microphone left far from the mouth from
+ * bringing the room up with it.
+ */
+constexpr float agcLevel = 27000.0f;
+constexpr spx_int32_t agcMaxGainDb = 20;
+/**
+ * KHANDAQ (calls audio, 30.11.2026): the AGC raises its gain only on a frame that comes after the
+ * dips of speech: the loudest frame of the last 500 ms at least speechSwingDb over the quietest of
+ * the last 240 ms. SpeexDSP takes a noise it has not learnt yet for speech: a fan at -43 dBFS from
+ * the start of a call went out 15 dB louder than without the AGC, and one that started during a
+ * call 20 dB louder, until the next word. A steady noise has no such dips; syllables have them
+ * several times a second. The AGC takes its gain down, and holds it, as it would.
+ */
+constexpr double speechSwingDb = 10;
+constexpr int swingWindowMs = 500;
+constexpr int dipWindowMs = 240;
 
 int16_t sample(int32_t value)
 {
     return static_cast<int16_t>(
         std::max<int32_t>(std::numeric_limits<int16_t>::min(),
                           std::min<int32_t>(std::numeric_limits<int16_t>::max(), value)));
+}
+
+/** The power of a frame, in dB over one square unit of a sample. */
+double frameDb(const std::vector<int16_t>& data)
+{
+    double sum = 1;
+    for (const int16_t value : data) {
+        sum += static_cast<double>(value) * value;
+    }
+    return 10 * std::log10(sum / static_cast<double>(std::max<size_t>(1, data.size())));
 }
 
 /** The frames of data, channels interleaved, mixed down to one channel into mono. */
@@ -102,6 +135,7 @@ EchoCanceller::~EchoCanceller() = default;
 void EchoCanceller::makeStates()
 {
     preprocess.reset();
+    levels.clear();
     echo.reset(speex_echo_state_init(frame, tail));
     if (!echo) {
         return;
@@ -114,7 +148,7 @@ void EchoCanceller::makeStates()
         return;
     }
     // The preprocessor applies its gains only with its noise suppression on: they take out the
-    // noise down to noiseSuppressDb, and the echo the filter left.
+    // noise down to noiseSuppressDb, and the echo the filter left; its AGC brings speech to agcLevel.
     spx_int32_t on = 1;
     spx_int32_t off = 0;
     spx_int32_t noiseDb = noiseSuppressDb;
@@ -122,7 +156,11 @@ void EchoCanceller::makeStates()
     spx_int32_t echoActiveDb = echoSuppressActiveDb;
     speex_preprocess_ctl(preprocess.get(), SPEEX_PREPROCESS_SET_DENOISE, &on);
     speex_preprocess_ctl(preprocess.get(), SPEEX_PREPROCESS_SET_NOISE_SUPPRESS, &noiseDb);
-    speex_preprocess_ctl(preprocess.get(), SPEEX_PREPROCESS_SET_AGC, &off);
+    float level = agcLevel;
+    spx_int32_t maxGain = agcMaxGainDb;
+    speex_preprocess_ctl(preprocess.get(), SPEEX_PREPROCESS_SET_AGC, &on);
+    speex_preprocess_ctl(preprocess.get(), SPEEX_PREPROCESS_SET_AGC_LEVEL, &level);
+    speex_preprocess_ctl(preprocess.get(), SPEEX_PREPROCESS_SET_AGC_MAX_GAIN, &maxGain);
     speex_preprocess_ctl(preprocess.get(), SPEEX_PREPROCESS_SET_DEREVERB, &off);
     speex_preprocess_ctl(preprocess.get(), SPEEX_PREPROCESS_SET_ECHO_SUPPRESS, &echoDb);
     speex_preprocess_ctl(preprocess.get(), SPEEX_PREPROCESS_SET_ECHO_SUPPRESS_ACTIVE,
@@ -262,12 +300,40 @@ void EchoCanceller::capture(int16_t* data, unsigned channels)
 
     mixDown(data, frame, channels, mono);
     speex_echo_cancellation(echo.get(), mono.data(), far.data(), cleaned.data());
+    holdAgcOutsideSpeech();
     speex_preprocess_run(preprocess.get(), cleaned.data());
     for (int i = 0; i < frame; ++i) {
         for (unsigned c = 0; c < channels; ++c) {
             data[static_cast<size_t>(i) * channels + c] = cleaned[static_cast<size_t>(i)];
         }
     }
+}
+
+/**
+ * KHANDAQ (calls audio, 30.11.2026): lets the AGC raise its gain on this frame only when the frames
+ * before it dip as speech does (speechSwingDb); else it may go no higher than it is.
+ */
+void EchoCanceller::holdAgcOutsideSpeech()
+{
+    const size_t swingFrames = static_cast<size_t>(std::max(1, swingWindowMs * rate / 1000 / frame));
+    const size_t dipFrames = static_cast<size_t>(std::max(1, dipWindowMs * rate / 1000 / frame));
+    levels.push_back(frameDb(cleaned));
+    while (levels.size() > swingFrames) {
+        levels.pop_front();
+    }
+    const double loudest = *std::max_element(levels.begin(), levels.end());
+    const double quietest =
+        *std::min_element(levels.end()
+                              - static_cast<std::ptrdiff_t>(std::min(dipFrames, levels.size())),
+                          levels.end());
+    const bool speech = levels.size() == swingFrames && loudest - quietest >= speechSwingDb;
+    spx_int32_t most = agcMaxGainDb;
+    if (!speech) {
+        spx_int32_t now = 0;
+        speex_preprocess_ctl(preprocess.get(), SPEEX_PREPROCESS_GET_AGC_GAIN, &now);
+        most = std::min(most, now);
+    }
+    speex_preprocess_ctl(preprocess.get(), SPEEX_PREPROCESS_SET_AGC_MAX_GAIN, &most);
 }
 
 void EchoCanceller::reset()

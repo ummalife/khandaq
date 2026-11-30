@@ -131,6 +131,9 @@ private slots:
     void aSkipReadFromTheQueueIsFollowed();
     void aStereoMicrophoneIsMixedDown();
     void aSteadyNoiseGoesDown();
+    void aNoiseThatStartsIsNotRaised();
+    void everyMicrophoneGoesOutAlike_data();
+    void everyMicrophoneGoesOutAlike();
 };
 
 void TestEchoCanceller::theEchoGoesAndTheNearEndStays()
@@ -162,13 +165,16 @@ void TestEchoCanceller::theEchoGoesAndTheNearEndStays()
           qPrintable(measured(decibels(power(mic, 0, 2 * rate) / power(out, 0, 2 * rate)))));
     QVERIFY2(echoDown > 25, qPrintable(measured(echoDown)));
 
-    // The near end alone comes out as it went in.
+    // The near end alone comes out alike, at the loudness of the AGC (KHANDAQ, calls audio,
+    // 30.11.2026: before the AGC, as loud as it went in). The AGC weighs this synthetic speech some
+    // 3.5 LU under real speech, which agc_bench has go out at -22 to -21 LUFS.
     const int alone = 10 * rate + rate / 2;
-    const double nearGain = decibels(power(out, alone, 13 * rate) / power(mic, alone, 13 * rate));
+    const double nearLoudness = loudness(out, alone, 13 * rate);
     const double nearAlike = correlation(out, near, alone, 13 * rate);
-    qInfo("near end alone: %s dB, correlation %s", qPrintable(measured(nearGain)),
+    qInfo("near end alone: %s LUFS (%s in), correlation %s", qPrintable(measured(nearLoudness)),
+          qPrintable(measured(loudness(mic, alone, 13 * rate))),
           qPrintable(QString::number(nearAlike, 'f', 4)));
-    QVERIFY2(std::fabs(nearGain) < 1, qPrintable(measured(nearGain)));
+    QVERIFY2(nearLoudness > -27 && nearLoudness < -22, qPrintable(measured(nearLoudness)));
     QVERIFY2(nearAlike > 0.95, qPrintable(QString::number(nearAlike, 'f', 4)));
 
     // Both talking: what comes out is the near end, more than what went in.
@@ -607,7 +613,7 @@ void TestEchoCanceller::aSteadyNoiseGoesDown()
 {
     // KHANDAQ (calls audio, 30.11.2026): a fan at about -45 dBFS by the microphone while the other
     // side is still; the near end speaks from 6 s on. The fan goes down by more than 10 dB (about
-    // 18; 0.4 at 0 dB), the near end within 1.5 dB of what it was.
+    // 18; 0.4 at 0 dB), and the AGC raises it none before the speech.
     const int samples = 10 * rate;
     std::vector<double> near = speech(samples, 77, 3000);
     std::fill(near.begin(), near.begin() + 6 * rate, 0.0);
@@ -629,17 +635,95 @@ void TestEchoCanceller::aSteadyNoiseGoesDown()
           qPrintable(measured(fanDown)));
     QVERIFY2(fanDown > 10, qPrintable(measured(fanDown)));
 
-    double speechIn = 0;
-    double speechOut = 0;
-    for (int at = 6 * rate; at + frame <= samples; at += frame) {
-        if (power(near, at, at + frame) > 300.0 * 300.0) {
-            speechIn += power(mic, at, at + frame);
-            speechOut += power(out, at, at + frame);
-        }
+    // The near end over it goes out at the loudness of the AGC, and further over the fan than it came.
+    const double speechOverFanIn = loudness(mic, 6 * rate, samples) - fanIn;
+    const double speechOverFanOut = loudness(out, 6 * rate, samples)
+                                    - decibels(power(out, 3 * rate, 6 * rate) / (32768.0 * 32768.0));
+    qInfo("the near end %s LU over the fan in, %s out", qPrintable(measured(speechOverFanIn)),
+          qPrintable(measured(speechOverFanOut)));
+    QVERIFY2(speechOverFanOut > speechOverFanIn + 5, qPrintable(measured(speechOverFanOut)));
+}
+
+void TestEchoCanceller::aNoiseThatStartsIsNotRaised()
+{
+    // KHANDAQ (calls audio, 30.11.2026): a fan at about -43 dBFS that starts 3 s into a still call.
+    // SpeexDSP takes it for speech until it learns it, and its AGC raised it by up to 20 dB, to
+    // -26 dBFS; it goes out no louder than it came, give or take what the noise suppression has not
+    // learnt yet.
+    const int samples = 8 * rate;
+    Random random(9);
+    std::vector<double> mic(static_cast<size_t>(samples));
+    double hum = 0;
+    for (size_t i = 0; i < mic.size(); ++i) {
+        hum = 0.9 * hum + 0.1 * random.next();
+        mic[i] = (static_cast<int>(i) < 3 * rate ? 30 : 1700) * hum;
     }
-    const double nearGain = decibels(speechOut / speechIn);
-    qInfo("the near end over it: %s dB", qPrintable(measured(nearGain)));
-    QVERIFY2(std::fabs(nearGain) < 1.5, qPrintable(measured(nearGain)));
+    const std::vector<double> silence(mic.size(), 0.0);
+
+    EchoCanceller canceller(rate, frame, tailMs);
+    const std::vector<double> out = cancel(canceller, mic, 1, buffers(canceller, silence, 0));
+    const double fanIn = decibels(power(mic, 4 * rate, 8 * rate - frame) / (32768.0 * 32768.0));
+    double loudest = -200;
+    for (int at = 3 * rate; at + rate / 2 <= samples - frame; at += rate / 2) {
+        loudest = std::max(loudest, decibels(power(out, at, at + rate / 2) / (32768.0 * 32768.0)));
+    }
+    qInfo("the fan at %s dBFS goes out at %s dBFS at most (in 500 ms)", qPrintable(measured(fanIn)),
+          qPrintable(measured(loudest)));
+    QVERIFY2(loudest < fanIn + 5, qPrintable(measured(loudest)));
+}
+
+void TestEchoCanceller::everyMicrophoneGoesOutAlike_data()
+{
+    // A microphone the near end speaks into at 2 to 64 times the level of another, each over a fan
+    // 30 dB under the speech, as agc_bench has them (avq/desktop-fix).
+    QTest::addColumn<double>("rms");
+    QTest::newRow("-42 dBFS") << 260.0;
+    QTest::newRow("-36 dBFS") << 520.0;
+    QTest::newRow("-26 dBFS") << 1640.0;
+    QTest::newRow("-16 dBFS") << 5200.0;
+    QTest::newRow("-10 dBFS") << 10400.0;
+}
+
+void TestEchoCanceller::everyMicrophoneGoesOutAlike()
+{
+    // KHANDAQ (calls audio, 30.11.2026): the AGC brings a call to the same loudness from any of them
+    // (-27 to -22 LUFS for this synthetic speech, which it weighs some 3.5 LU under real speech; from
+    // -42 to -9 LUFS in), clips no sample, and the fan in a pause after the speech stands no nearer
+    // the speech than it came.
+    QFETCH(double, rms);
+    const int samples = 14 * rate;
+    std::vector<double> near = speech(samples, 41, rms);
+    std::fill(near.begin(), near.begin() + rate, 0.0);
+    std::fill(near.begin() + 12 * rate, near.end(), 0.0);
+    Random random(13);
+    std::vector<double> mic(near.size());
+    double hum = 0;
+    // The fan of the hum below is 0.132 of its amplitude, RMS.
+    const double fan = rms / 31.6 / 0.132;
+    for (size_t i = 0; i < mic.size(); ++i) {
+        hum = 0.9 * hum + 0.1 * random.next();
+        mic[i] = near[i] + fan * hum;
+    }
+    const std::vector<double> silence(near.size(), 0.0);
+
+    EchoCanceller canceller(rate, frame, tailMs);
+    const std::vector<double> out = cancel(canceller, mic, 2, buffers(canceller, silence, 0));
+    const double in = loudness(mic, 6 * rate, 12 * rate);
+    const double speechOut = loudness(out, 6 * rate, 12 * rate);
+    int clipped = 0;
+    for (const double value : out) {
+        clipped += std::fabs(value) >= 32767 ? 1 : 0;
+    }
+    const int pause = 12 * rate + rate / 2;
+    const double fanUnderIn = in - decibels(power(mic, pause, samples - frame) / (32768.0 * 32768.0));
+    const double fanUnderOut =
+        speechOut - decibels(power(out, pause, samples - frame) / (32768.0 * 32768.0) + 1e-12);
+    qInfo("%s LUFS in, %s out; %d clipped; the fan in the pause %s LU under the speech in, %s out",
+          qPrintable(measured(in)), qPrintable(measured(speechOut)), clipped,
+          qPrintable(measured(fanUnderIn)), qPrintable(measured(fanUnderOut)));
+    QVERIFY2(speechOut > -27 && speechOut < -22, qPrintable(measured(speechOut)));
+    QCOMPARE(clipped, 0);
+    QVERIFY2(fanUnderOut > fanUnderIn, qPrintable(measured(fanUnderOut)));
 }
 
 QTEST_GUILESS_MAIN(TestEchoCanceller)

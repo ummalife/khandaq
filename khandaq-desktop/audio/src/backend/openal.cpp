@@ -717,14 +717,16 @@ void OpenAL::doInput()
 
     captureSamples(alInDev, inputBuffer, AUDIO_FRAME_SAMPLE_COUNT_PER_CHANNEL);
 
+    // KHANDAQ (calls audio, 30.11.2026): the gain of the settings goes before the echo canceller,
+    // whose AGC then brings a call to its loudness; after it, the gain took a call off that again.
+    applyGain(inputBuffer, AUDIO_FRAME_SAMPLE_COUNT_TOTAL, gainFactor);
+
     // KHANDAQ (parity 28.11.2026, calls #240): while a call plays, the microphone goes without what
     // the speakers play of it; outside a call, and while one only rings, the test of the microphone
     // and a voice note get it as it is.
     if (cancelsEcho()) {
         echoCanceller->capture(inputBuffer, static_cast<unsigned>(inputChannels));
     }
-
-    applyGain(inputBuffer, AUDIO_FRAME_SAMPLE_COUNT_TOTAL, gainFactor);
 
     auto volume = getVolume();
     if (volume >= inputThreshold) {

@@ -196,4 +196,55 @@ inline double decibels(double ratio)
     return 10 * std::log10(ratio);
 }
 
+/**
+ * The integrated loudness of values[from, to) in LUFS (ITU-R BS.1770-4, as ffmpeg's ebur128 and
+ * agc_bench measure it): K-weighted, in blocks of 400 ms every 100 ms, gated at -70 LUFS and 10 LU
+ * under the loudness of the blocks over that. The scale is 16-bit: 32768 is full scale.
+ */
+inline double loudness(const std::vector<double>& values, int from, int to)
+{
+    // The K-weighting at 48 kHz: a high shelf, then a high pass (the standard's coefficients).
+    const double shelfB[3] = {1.53512485958697, -2.69169618940638, 1.19839281085285};
+    const double shelfA[3] = {1.0, -1.69065929318241, 0.73248077421585};
+    const double passB[3] = {1.0, -2.0, 1.0};
+    const double passA[3] = {1.0, -1.99004745483398, 0.99007225036621};
+    std::vector<double> weighted(static_cast<size_t>(std::max(0, to - from)));
+    double x1 = 0, x2 = 0, y1 = 0, y2 = 0, z1 = 0, z2 = 0;
+    for (int i = from; i < to; ++i) {
+        const double x = values[static_cast<size_t>(i)] / 32768.0;
+        const double y =
+            shelfB[0] * x + shelfB[1] * x1 + shelfB[2] * x2 - shelfA[1] * y1 - shelfA[2] * y2;
+        const double z = passB[0] * y + passB[1] * y1 + passB[2] * y2 - passA[1] * z1 - passA[2] * z2;
+        x2 = x1;
+        x1 = x;
+        z2 = z1;
+        z1 = z;
+        y2 = y1;
+        y1 = y;
+        weighted[static_cast<size_t>(i - from)] = z;
+    }
+    const int block = rate * 4 / 10;
+    const int step = rate / 10;
+    std::vector<double> blocks;
+    for (int at = 0; at + block <= static_cast<int>(weighted.size()); at += step) {
+        double sum = 0;
+        for (int i = at; i < at + block; ++i) {
+            sum += weighted[static_cast<size_t>(i)] * weighted[static_cast<size_t>(i)];
+        }
+        blocks.push_back(sum / block);
+    }
+    const auto gated = [&blocks](double least) {
+        double sum = 0;
+        int count = 0;
+        for (const double z : blocks) {
+            if (-0.691 + 10 * std::log10(z + 1e-20) > least) {
+                sum += z;
+                ++count;
+            }
+        }
+        return count == 0 ? -200.0 : -0.691 + 10 * std::log10(sum / count);
+    };
+    return gated(gated(-70) - 10);
+}
+
 } // namespace SyntheticSpeech

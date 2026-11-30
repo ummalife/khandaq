@@ -140,6 +140,9 @@ auto_test(model airseenreceipts "" "")
 auto_test(model airsounds "" "")
 auto_test(audio audiosounds "" "")
 auto_test(model airstart "" "")
+# KHANDAQ (media speed, 30.11.2026): the speeds of a note, and its sound played faster at its pitch.
+auto_test(model airplaybackspeed "" "")
+auto_test(model airtimestretch "" "")
 # KHANDAQ (parity 28.11.2026): two tiny H.264 videos, the first pictures of which an entry shows.
 auto_test(model airvideoframe "test/model/fixtures/videos.qrc" "")
 auto_test(model airvoicedecoder "" "")

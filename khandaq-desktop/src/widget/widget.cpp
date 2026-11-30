@@ -391,8 +391,16 @@ void Widget::init()
 {
     ui->setupUi(this);
     // Voice notes play through the output of calls, and are recorded from their microphone.
-    AirVoicePlayer::instance().setAudio(&audio);
+    AirVoicePlayer& voicePlayer = AirVoicePlayer::instance();
+    voicePlayer.setAudio(&audio);
     AirVoiceRecorder::instance().setAudio(&audio);
+    // KHANDAQ (media speed, 30.11.2026): the speed of the notes is the app's, kept for the next
+    // start.
+    voicePlayer.setSpeed(settings.getVoiceSpeed());
+    connect(&voicePlayer, &AirVoicePlayer::speedChanged, this, [this](int percent) {
+        settings.setVoiceSpeed(percent);
+        settings.saveGlobal();
+    });
     // KHANDAQ (sounds v2, 30.11.2026): Choose sound in a chat's menus names the set of the settings
     // and plays what is picked (docs/SOUNDS.md, rule 10).
     AirMuteMenu::setSounds({[this] { return settings.getSoundSet(); },

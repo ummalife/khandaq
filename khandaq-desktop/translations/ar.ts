@@ -2721,6 +2721,11 @@
         <translation>%1 من %2</translation>
     </message>
     <message>
+        <source>Playback speed</source>
+        <comment>voice note or audio file: what a screen reader says for the button of its speed, and its tooltip</comment>
+        <translation>سرعة التشغيل</translation>
+    </message>
+    <message>
         <source>Couldn&apos;t play the voice message</source>
         <comment>title of the dialog when a voice note can be played neither here nor by the system</comment>
         <translation>تعذّر تشغيل الرسالة الصوتية</translation>

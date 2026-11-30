@@ -19,6 +19,8 @@
 
 #pragma once
 
+#include "src/model/air/airplaybackspeed.h"
+#include "src/model/air/airtimestretch.h"
 #include "src/model/air/airvoicedecoder.h"
 
 #include <QElapsedTimer>
@@ -138,6 +140,9 @@ private:
  * canReadAudioFile), read a piece at a time from where it plays (AirVoiceDecoder::Stream), so an
  * hour of it takes a few seconds of memory. A point not read yet waits for its piece with the knob
  * already there; the sound goes on from it once the piece is here.
+ *
+ * KHANDAQ (media speed, 30.11.2026): it plays at the speed of the app (Air::PlaybackSpeed), the
+ * pitch kept (Air::TimeStretch); a new speed goes on from where the note is.
  */
 class AirVoicePlayer : public QObject
 {
@@ -177,11 +182,22 @@ public:
      */
     qint64 lengthMs(const QString& path) const;
 
+    /**
+     * KHANDAQ (media speed, 30.11.2026): the speed every note plays at, in percent
+     * (Air::PlaybackSpeed); a note that plays goes on at it from where it is.
+     */
+    void setSpeed(int percent);
+    int speed() const;
+    /** The next speed of Air::PlaybackSpeed, as a press on the speed of a note asks. */
+    void cycleSpeed();
+
 signals:
     /** The note at path started, paused, ended or went on. */
     void changed(const QString& path);
     /** The note at path can be played neither here nor by the system. */
     void failed(const QString& path);
+    /** KHANDAQ (media speed, 30.11.2026): the speed changed, to be kept for the next start. */
+    void speedChanged(int percent);
 
 private:
     /** KHANDAQ (media seek, 30.11.2026): a piece of the file read off the main thread. */
@@ -240,9 +256,12 @@ private:
     qint64 offsetMs = 0;
     /** A seek that waits for the note to be read, 0 to 1; negative for none. */
     double pendingShare = -1;
-    /** The next frame of the file to hand the output, and the frames handed it since the start. */
+    /** The next frame of the file to hand the stretch, and the frames handed the output. */
     qint64 nextFrame = 0;
     qint64 handedFrames = 0;
+    bool stretchFinished = false;
+    Air::TimeStretch stretch;
+    int speedPercent = Air::PlaybackSpeed::normal;
     QElapsedTimer clock;
     QTimer ticker;
 };
@@ -257,6 +276,10 @@ private:
  * name, with the same knob, arrows and pauses (setTitle). Once the note has been heard part of the
  * way, the time says where it is of its length, "0:42 / 3:15"; "--:--" stands for a length not
  * known yet.
+ *
+ * KHANDAQ (media speed, 30.11.2026): while it plays or stands part of the way through, a button
+ * beside the time says the speed, "1.25x", and a press on it goes to the next one
+ * (AirVoicePlayer::cycleSpeed). Its place is kept while it is hidden, so the wave never moves.
  */
 class AirVoiceNote : public QWidget
 {
@@ -296,6 +319,8 @@ protected:
 private:
     void restyle();
     void retranslate();
+    /** KHANDAQ (media speed, 30.11.2026): the speed button as wide as its widest words. */
+    void keepSpeedWidth();
     void refresh();
     void refresh(const QString& changedPath);
     void showFailure(const QString& failedPath);
@@ -314,6 +339,7 @@ private:
 
     AirPlayButton* button = nullptr;
     AirVoiceWave* wave = nullptr;
+    AirButton* speedButton = nullptr;
     QLabel* time = nullptr;
     QTimer* frames = nullptr;
     QString path;

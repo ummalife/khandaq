@@ -21,6 +21,7 @@
 #include "audio/iaudiosink.h"
 #include "audio/iaudiosource.h"
 #include "src/model/air/airmedia.h"
+#include "src/model/air/airplaybackspeed.h"
 #include "src/model/air/airvoicedecoder.h"
 #include "src/model/air/airvoiceencoder.h"
 #include "src/model/air/airvoiceseek.h"
@@ -30,6 +31,7 @@
 
 #include <QAccessible>
 #include <QApplication>
+#include <QElapsedTimer>
 #include <QGraphicsProxyWidget>
 #include <QGraphicsScene>
 #include <QGraphicsView>
@@ -166,13 +168,14 @@ namespace {
 /** The half of the knob held that the track of the knob keeps off each edge of the wave. */
 constexpr qreal knobInset = Air::VoiceSeek::heldKnobPx / 2.0;
 
-/** Puts the player back as the other tests find it: nothing plays, through no output. */
+/** Puts the player back as the other tests find it: nothing plays, through no output, at 1x. */
 struct PlayerReset
 {
     ~PlayerReset()
     {
         AirVoicePlayer::instance().stop();
         AirVoicePlayer::instance().setAudio(nullptr);
+        AirVoicePlayer::instance().setSpeed(Air::PlaybackSpeed::normal);
     }
 };
 
@@ -305,6 +308,11 @@ double hertzOf(const std::vector<int16_t>& sound, size_t from)
     return crossings * 48000.0 / static_cast<double>(count);
 }
 
+AirButton* speedButtonOf(AirVoiceNote& note)
+{
+    return note.findChild<AirButton*>(QStringLiteral("voiceSpeed"));
+}
+
 QStringList shownTexts(QWidget& widget)
 {
     QStringList texts;
@@ -332,6 +340,7 @@ private slots:
     void aScreenReaderHearsWhereTheKnobStandsOfTheLength();
     void inATranscriptTheWaveTakesThePointer();
     void theKnobGoesWithTheSoundAndANoteThatPlaysPlaysOnFromTheKnob();
+    void theSpeedGoesOnFromWhereTheNoteIsAndTheNoteMovesAtIt();
     void anAudioFilePlaysInItsEntryFromAnyPoint();
     void anAudioFileSaysItsNameAndWhereItIsOfItsLength();
     void aNoteThatIsNotHereShowsItsSizeAndWaits();
@@ -505,6 +514,10 @@ void TestAirMediaParts::draggingTheKnobShowsItsTimeAndAPausedNoteStaysThere()
     QVERIFY(position >= 20000 && position < 21000);
     QCOMPARE(player.positionMs(path), position);
     QVERIFY(shownTexts(note).contains(QStringLiteral("0:20 / 0:40")));
+    // Begun, it shows its speed beside the time.
+    AirButton* const speed = speedButtonOf(note);
+    QVERIFY(speed && speed->isVisibleTo(&note));
+    QCOMPARE(speed->text(), QStringLiteral("1x"));
 
     // A click jumps there, and the note stays paused.
     QTest::mouseClick(wave, Qt::LeftButton, Qt::NoModifier, pointAt(*wave, 0.75));
@@ -512,9 +525,10 @@ void TestAirMediaParts::draggingTheKnobShowsItsTimeAndAPausedNoteStaysThere()
     QVERIFY(player.positionMs(path) >= 30000 && player.positionMs(path) < 31000);
     QCOMPARE(wave->played(), Air::VoiceSeek::shareOf(player.positionMs(path), 40000));
     QVERIFY(shownTexts(note).contains(QStringLiteral("0:30 / 0:40")));
-    // Back at its start it says its length again.
+    // Back at its start it says its length again, and the speed goes until it starts.
     AirVoicePlayer::instance().stop();
     QVERIFY(shownTexts(note).contains(QStringLiteral("0:40")));
+    QVERIFY(!speed->isVisibleTo(&note));
 }
 
 void TestAirMediaParts::theArrowsMoveTheNoteByFiveSeconds()
@@ -553,8 +567,14 @@ void TestAirMediaParts::theArrowsMoveTheNoteByFiveSeconds()
     QTest::keyClick(wave, Qt::Key_Down);
     QCOMPARE(player.positionMs(path), qint64{5000});
 
-    // With the focus on the play button they move the note as well.
+    // With the focus on the play button they move the note as well, and on its speed.
     QTest::keyClick(listen, Qt::Key_Right);
+    QCOMPARE(player.positionMs(path), qint64{10000});
+    AirButton* const speed = speedButtonOf(note);
+    QVERIFY(speed);
+    QTest::keyClick(speed, Qt::Key_Left);
+    QCOMPARE(player.positionMs(path), qint64{5000});
+    QTest::keyClick(speed, Qt::Key_Right);
     QCOMPARE(player.positionMs(path), qint64{10000});
 
     // In Arabic the note runs leftwards, and Left moves it on.
@@ -801,6 +821,127 @@ void TestAirMediaParts::theKnobGoesWithTheSoundAndANoteThatPlaysPlaysOnFromTheKn
     QVERIFY(!player.isPlaying(path));
     QCOMPARE(player.positionMs(path), qint64{2000});
     QCOMPARE(SilentSink::alive, 0);
+}
+
+/**
+ * KHANDAQ (media speed, 30.11.2026): a press on the speed goes 1x, 1.25x, 1.5x, 2x and back; the
+ * note goes on from where it is, with no jump and no start again, and moves at the speed.
+ */
+void TestAirMediaParts::theSpeedGoesOnFromWhereTheNoteIsAndTheNoteMovesAtIt()
+{
+    if (!AirVoiceEncoder::canEncode() || !AirVoiceDecoder::canDecode()) {
+        QSKIP("This FFmpeg cannot write or read a note: the system's player plays them");
+    }
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("voice_5beed001.file.m4a"));
+    QVERIFY(AirVoiceEncoder::encode(chirpOf(20), 48000, path));
+
+    SilentAudio audio;
+    PlayerReset reset;
+    AirVoicePlayer& player = AirVoicePlayer::instance();
+    player.setAudio(&audio);
+    QSignalSpy kept(&player, &AirVoicePlayer::speedChanged);
+    AirVoiceNote note;
+    note.setNote(path, -1, true, QStringLiteral("160 KB"));
+    note.resize(480, 40);
+    note.show();
+    AirPlayButton* const listen = playButtonOf(note);
+    AirButton* const speed = speedButtonOf(note);
+    QVERIFY(listen && speed);
+    // Before it starts there is no speed to change.
+    QVERIFY(!speed->isVisibleTo(&note));
+    QCOMPARE(speed->toolTip(), QStringLiteral("Playback speed"));
+    QCOMPARE(speed->accessibleName(), QStringLiteral("Playback speed"));
+
+    QTest::mouseClick(listen, Qt::LeftButton);
+    QTRY_VERIFY(player.lengthMs(path) > 0);
+    QVERIFY(player.isPlaying(path));
+    QVERIFY(speed->isVisibleTo(&note));
+    QCOMPARE(speed->text(), QStringLiteral("1x"));
+    // The button keeps the width of its widest words: a press does not move the wave.
+    const int width = speed->minimumWidth();
+    QVERIFY(width >= speed->sizeHint().width());
+
+    player.place(path, 6000);
+    QTest::mouseClick(listen, Qt::LeftButton);
+    QVERIFY(player.isPlaying(path));
+    // It has played a while at 1x before the first press: a new speed counted from its start
+    // would jump.
+    QTest::qWait(800);
+    const QStringList expected{QStringLiteral("1.25x"), QStringLiteral("1.5x"),
+                               QStringLiteral("2x"), QStringLiteral("1x")};
+    const QList<int> percents{125, 150, 200, 100};
+    int was = 100;
+    for (int press = 0; press < expected.size(); ++press) {
+        QElapsedTimer during;
+        const qint64 before = player.positionMs(path);
+        during.start();
+        QTest::mouseClick(speed, Qt::LeftButton);
+        const qint64 after = player.positionMs(path);
+        // While the press is handled the note plays on, at most at the faster of the two speeds:
+        // under Wine and a busy machine that is a tenth of a second and more.
+        const qint64 played = during.elapsed() * qMax(was, percents.at(press)) / 100 + 20;
+        was = percents.at(press);
+        QCOMPARE(player.speed(), percents.at(press));
+        QCOMPARE(speed->text(), expected.at(press));
+        QCOMPARE(speed->minimumWidth(), width);
+        QVERIFY(player.isPlaying(path));
+        // No jump and no start again: it goes on where it was.
+        QVERIFY2(after >= before && after <= before + played,
+                 qPrintable(QStringLiteral("%1 then %2, at most %3 on")
+                                .arg(before)
+                                .arg(after)
+                                .arg(played)));
+        QCOMPARE(kept.count(), press + 1);
+        QCOMPARE(kept.at(press).at(0).toInt(), percents.at(press));
+    }
+
+    // At 2x the note moves twice as fast as the clock, and so does its sound, at its pitch: what
+    // the output is handed a second after the press is the chirp two seconds on, not one, and not
+    // an octave up.
+    QTest::mouseClick(speed, Qt::LeftButton);
+    QTest::mouseClick(speed, Qt::LeftButton);
+    SilentSink::heard.clear();
+    QTest::mouseClick(speed, Qt::LeftButton);
+    QCOMPARE(player.speed(), 200);
+    QElapsedTimer clock;
+    const qint64 from = player.positionMs(path);
+    QVERIFY(SilentSink::heard.size() >= 2 * 48000);
+    for (const qint64 outMs : {qint64{250}, qint64{750}, qint64{1250}, qint64{1700}}) {
+        const size_t at = static_cast<size_t>((outMs - 50) * 48);
+        const double sounded = hertzOf(SilentSink::heard, at);
+        const double chirp = chirpHertzAt(from + 2 * outMs);
+        QVERIFY2(qAbs(sounded - chirp) <= 15.0,
+                 qPrintable(QStringLiteral("%1 ms out: %2 Hz, the chirp at 2x %3 Hz")
+                                .arg(outMs)
+                                .arg(sounded)
+                                .arg(chirp)));
+    }
+    clock.start();
+    QTest::qWait(300);
+    const qint64 moved = player.positionMs(path) - from;
+    const qint64 elapsed = clock.elapsed();
+    QVERIFY2(moved >= elapsed * 2 - 120 && moved <= elapsed * 2 + 20,
+             qPrintable(QStringLiteral("%1 ms in %2 ms").arg(moved).arg(elapsed)));
+
+    // Paused, a change of speed leaves it paused where it is, and it plays on at it.
+    QTest::mouseClick(listen, Qt::LeftButton);
+    QVERIFY(!player.isPlaying(path));
+    const qint64 paused = player.positionMs(path);
+    QTest::mouseClick(speed, Qt::LeftButton);
+    QCOMPARE(player.speed(), 100);
+    QVERIFY(!player.isPlaying(path));
+    QCOMPARE(player.positionMs(path), paused);
+    // The speed is the app's: a note that starts next starts at it.
+    player.setSpeed(125);
+    QCOMPARE(speed->text(), QStringLiteral("1.25x"));
+    QTest::mouseClick(listen, Qt::LeftButton);
+    QVERIFY(player.isPlaying(path));
+    QVERIFY(player.positionMs(path) >= paused && player.positionMs(path) < paused + 100);
+    // A value that is no speed is the normal one.
+    player.setSpeed(175);
+    QCOMPARE(player.speed(), 100);
 }
 
 /**

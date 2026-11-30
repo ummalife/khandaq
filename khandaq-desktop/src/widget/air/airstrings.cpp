@@ -567,6 +567,7 @@ const Source sources[] = {
     {Text::VoiceListen, QT_TRANSLATE_NOOP3("Air", "Listen", "voice note: plays it")},
     {Text::VoicePause, QT_TRANSLATE_NOOP3("Air", "Pause", "voice note: pauses it")},
     {Text::VoicePositionOfLength, QT_TRANSLATE_NOOP3("Air", "%1 of %2", "voice note: what a screen reader says of the knob on the wave; %1 is where it stands, %2 the length of the note, both as 0:12")},
+    {Text::VoiceSpeedName, QT_TRANSLATE_NOOP3("Air", "Playback speed", "voice note or audio file: what a screen reader says for the button of its speed, and its tooltip")},
     {Text::VoiceFailedTitle, QT_TRANSLATE_NOOP3("Air", "Couldn't play the voice message", "title of the dialog when a voice note can be played neither here nor by the system")},
     {Text::TryAgain, QT_TRANSLATE_NOOP3("Air", "Try again.", "what to do after an error that has no other advice")},
     {Text::Ok, QT_TRANSLATE_NOOP3("Air", "OK", "button that closes an error dialog")},

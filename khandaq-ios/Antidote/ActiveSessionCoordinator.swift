@@ -456,6 +456,7 @@ class ActiveSessionCoordinator: NSObject {
         communityFileKeeper?.stop()
         communityFileKeeper = nil
         ChatNotifications.Clock.shared.stop()
+        ChatNotifications.PushMirror.shared.stop()
         AirLocalStore.shared.detach()
         ActiveSessionCoordinator.releaseDelegates(user: toxManager?.user, groups: toxManager?.groups, heldBy: self)
         callCoordinator = nil
@@ -547,6 +548,8 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
         // profile, after Community's restoreSound; the screens follow a mute that runs out.
         ChatNotifications.convertOldMutes(objects: toxManager.objects)
         ChatNotifications.Clock.shared.start()
+        // KHANDAQ (push sounds, 30.11.2026): the push extension plays the chats' sets and keeps muted chats passive.
+        ChatNotifications.PushMirror.shared.start()
 
         if case .iPhone = InterfaceIdiom.current() {
             iPhone.navigationController.view.setNeedsLayout()

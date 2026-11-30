@@ -4,11 +4,14 @@
 
 import SnapKit
 import UIKit
+import UserNotifications
 
 extension Notification.Name {
     /// KHANDAQ (mute for a time, 30.11.2026): a chat was muted or unmuted, or a mute ran out (ChatNotifications.Clock),
     /// or the app came back to the front: what shows whether a chat is muted reads it again.
     static let chatNotificationsDidChange = Notification.Name("KhandaqChatNotificationsDidChange")
+    /// KHANDAQ (push sounds, 30.11.2026): Settings > Notifications > Sound set changed.
+    static let soundSetDidChange = Notification.Name("KhandaqSoundSetDidChange")
 }
 
 /**
@@ -239,6 +242,54 @@ enum ChatNotifications {
             }
             RunLoop.main.add(timer, forMode: .commonModes)
             self.timer = timer
+        }
+    }
+}
+
+// MARK: - The push extension
+
+extension ChatNotifications {
+    /// KHANDAQ (push sounds, 30.11.2026): the record the push extension reads (docs/SOUNDS.md, rule 14): the global set
+    /// and the chats of `store` whose sound or muted_until is not the default.
+    static func pushRecord(store: AirLocalStore, soundSet: SoundSet) -> PushNotifyRecord {
+        return PushNotifyRecord(soundSet: soundSet.rawValue, chats: store.pushNotifyChats)
+    }
+
+    /// The pushes of muted chats the extension delivered passive go when the app runs (rule 14).
+    static func removeMutedPushes(center: UNUserNotificationCenter = .current()) {
+        center.getDeliveredNotifications { notifications in
+            let ids = PushSound.mutedIdentifiers(notifications.map { (identifier: $0.request.identifier, userInfo: $0.request.content.userInfo) })
+            if !ids.isEmpty {
+                center.removeDeliveredNotifications(withIdentifiers: ids)
+            }
+        }
+    }
+
+    /// Keeps the push extension's record in step with the profile's chats and the global set, from the session's start
+    /// to its end.
+    final class PushMirror {
+        static let shared = PushMirror()
+
+        private var observers: [NSObjectProtocol] = []
+
+        func start(store: AirLocalStore = .shared, userDefaults: UserDefaultsManager = UserDefaultsManager()) {
+            stop()
+            let write = {
+                PushPreviewStore.mirror(notify: ChatNotifications.pushRecord(store: store, soundSet: userDefaults.soundSet))
+            }
+            let center = NotificationCenter.default
+            observers.append(center.addObserver(forName: .airLocalStoreDidChange, object: store, queue: .main) { _ in
+                write()
+            })
+            observers.append(center.addObserver(forName: .soundSetDidChange, object: nil, queue: .main) { _ in
+                write()
+            })
+            write()
+        }
+
+        func stop() {
+            observers.forEach { NotificationCenter.default.removeObserver($0) }
+            observers = []
         }
     }
 }

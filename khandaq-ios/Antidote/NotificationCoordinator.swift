@@ -343,6 +343,8 @@ extension NotificationCoordinator {
     @objc func applicationDidBecomeActive() {
         lastBecameActiveDate = Date()
         UIApplication.shared.cancelAllLocalNotifications()
+        // KHANDAQ (push sounds, 30.11.2026): and the passive pushes of muted chats (docs/SOUNDS.md, rule 14).
+        ChatNotifications.removeMutedPushes()
     }
 
     @objc func chatNotificationsChanged() {

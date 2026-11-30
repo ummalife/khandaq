@@ -119,6 +119,9 @@ struct ChatSoundFacts {
     var isCommunity = false
     /// KHANDAQ (a chat's own sound, 30.11.2026): the chat's sound (rule 10).
     var chatSound = ChatSound.standard
+    /// KHANDAQ (push sounds, 30.11.2026): the decision is made in the push extension (rule 14), which cannot withdraw a
+    /// notification: a muted chat's push is made passive there.
+    var inPushExtension = false
 
     init(event: ChatSoundEvent) {
         self.event = event
@@ -240,6 +243,9 @@ struct ChatSoundDecision: Equatable {
         case shown
         /// The chat is muted: no notification, no band, no sound.
         case hidden
+        /// The chat is muted and the push extension has its notification (rule 14): delivered with no sound and
+        /// interruptionLevel .passive (no banner, the screen stays dark), for the app to remove when it next runs.
+        case passive
     }
 
     var presentation = Presentation.shown
@@ -274,7 +280,7 @@ enum ChatSoundPolicy {
         switch facts.event {
             case .message, .request, .reaction:
                 if isMuted(facts) {
-                    decision.presentation = .hidden
+                    decision.presentation = facts.inPushExtension ? .passive : .hidden
                     return decision
                 }
             case .sent, .resent, .systemLine, .edit, .deletion:

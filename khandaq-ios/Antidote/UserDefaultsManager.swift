@@ -187,6 +187,8 @@ class UserDefaultsManager {
         }
         set {
             setObject(newValue.rawValue as AnyObject, forKey: Keys.SoundSet)
+            // KHANDAQ (push sounds, 30.11.2026): and into the push extension's record (ChatNotifications.PushMirror).
+            NotificationCenter.default.post(name: .soundSetDidChange, object: nil)
         }
     }
 

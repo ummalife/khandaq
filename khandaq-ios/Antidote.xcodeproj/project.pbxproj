@@ -7,6 +7,12 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		KHPUSHSND0000000000005 /* khandaq_bubbles_notification.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000020 /* khandaq_bubbles_notification.caf */; };
+		KHPUSHSND0000000000004 /* khandaq_paper_notification.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000017 /* khandaq_paper_notification.caf */; };
+		KHPUSHSND0000000000003 /* khandaq_wood_notification.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000014 /* khandaq_wood_notification.caf */; };
+		KHPUSHSND0000000000002 /* khandaq_clicks_notification.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000011 /* khandaq_clicks_notification.caf */; };
+		KHPUSHSND0000000000001 /* khandaq_notification.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000008 /* khandaq_notification.caf */; };
+		KHPUSHNTFT000000000002 /* PushNotifyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHPUSHNTFT000000000001 /* PushNotifyTests.swift */; };
 		KHCHATSNDT000000000002 /* ChatSoundTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHCHATSNDT000000000001 /* ChatSoundTests.swift */; };
 		KHCHATMUTET000000000002 /* ChatMuteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHCHATMUTET000000000001 /* ChatMuteTests.swift */; };
 		KHCHATMUTE0000000000002 /* ChatNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHCHATMUTE0000000000001 /* ChatNotifications.swift */; };
@@ -592,6 +598,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		KHPUSHNTFT000000000001 /* PushNotifyTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PushNotifyTests.swift; sourceTree = "<group>"; };
 		KHCHATSNDT000000000001 /* ChatSoundTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatSoundTests.swift; sourceTree = "<group>"; };
 		KHCHATMUTET000000000001 /* ChatMuteTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatMuteTests.swift; sourceTree = "<group>"; };
 		KHCHATMUTE0000000000001 /* ChatNotifications.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatNotifications.swift; sourceTree = "<group>"; };
@@ -1402,6 +1409,7 @@
 				KHSNDSETT00000000000001 /* SoundSetTests.swift */,
 				KHCHATMUTET000000000001 /* ChatMuteTests.swift */,
 				KHCHATSNDT000000000001 /* ChatSoundTests.swift */,
+				KHPUSHNTFT000000000001 /* PushNotifyTests.swift */,
 				113F030D1CAFCCE20009ABE1 /* SnapshotTests */,
 			);
 			path = AntidoteTests;
@@ -2115,6 +2123,11 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				KHPUSHSND0000000000001 /* khandaq_notification.caf in Resources */,
+				KHPUSHSND0000000000002 /* khandaq_clicks_notification.caf in Resources */,
+				KHPUSHSND0000000000003 /* khandaq_wood_notification.caf in Resources */,
+				KHPUSHSND0000000000004 /* khandaq_paper_notification.caf in Resources */,
+				KHPUSHSND0000000000005 /* khandaq_bubbles_notification.caf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2662,6 +2675,7 @@
 				KHSNDSETT00000000000002 /* SoundSetTests.swift in Sources */,
 				KHCHATMUTET000000000002 /* ChatMuteTests.swift in Sources */,
 				KHCHATSNDT000000000002 /* ChatSoundTests.swift in Sources */,
+				KHPUSHNTFT000000000002 /* PushNotifyTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

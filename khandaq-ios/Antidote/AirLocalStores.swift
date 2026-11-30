@@ -377,8 +377,8 @@ final class AirLocalStore {
 
     /// The file never names a contact: 16 bytes of SHA-256 over the upper-cased key.
     static func hashedKey(_ publicKey: String) -> String {
-        let digest = SHA256.hash(data: Data(publicKey.uppercased().utf8))
-        return digest.prefix(16).map { String(format: "%02x", $0) }.joined()
+        // KHANDAQ (push sounds, 30.11.2026): the push extension files the chats of its record by the same hash.
+        return PushNotifyRecord.key(of: publicKey)
     }
 
     // MARK: Presence
@@ -490,6 +490,12 @@ final class AirLocalStore {
             save()
             notify()
         }
+    }
+
+    /// KHANDAQ (push sounds, 30.11.2026): the chats whose sound or muted_until is not the default, by their hashed key,
+    /// for the push extension's record (docs/SOUNDS.md, rule 14).
+    var pushNotifyChats: [String: PushNotifyRecord.Chat] {
+        return chats.mapValues { PushNotifyRecord.Chat(mutedUntil: $0.mutedUntil, sound: $0.sound) }
     }
 
     /// Every muted_until this version wrote, for the clock that wakes the screens when a mute runs out.

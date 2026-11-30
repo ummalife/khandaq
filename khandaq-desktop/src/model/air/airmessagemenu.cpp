@@ -115,7 +115,7 @@ MessageFooter messageFooter(const FooterFacts& facts)
 
 QString forwardMark()
 {
-    // "↪ ": iOS MessageReplyHelper.forwardMark; it travels and the other clients look for it.
+    // U+21AA and a space: iOS MessageReplyHelper.forwardMark; it travels and the other clients look for it.
     return QString(QChar(0x21AA)) + QLatin1Char(' ');
 }
 

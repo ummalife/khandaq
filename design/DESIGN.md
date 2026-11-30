@@ -1447,7 +1447,7 @@ desktop alike).
   message into view and lights it, the cross unpins it. A message deleted here takes its pin with it.
 - **Copy Text** copies the words selected in the message, or all of them.
 - **Forward** asks for the chat in a picker (Saved Messages first, then the contacts and groups by
-  their latest activity) and sends each message there, a text under the line "Forwarded from …", a
+  their latest activity) and sends each message there, a text under the line "Forwarded from" and its author, a
   file as a file; the chat opens. A group that takes no message now says why in a toast.
 - **Delete** asks once. On messages all ours, each with the id the others know it by, it offers
   Delete for Everyone and Delete for Me: for everyone it sends packet 187 to a person and 0x42 to a
@@ -1456,9 +1456,9 @@ desktop alike).
 - **Select** starts a choice of messages: a mark at the start of each message, a bar under the
   transcript in place of the composer with Forward, Delete and Copy for what every chosen message
   allows; Esc ends it, and so does taking the last one away.
-- **The line under the menu**, only on our own messages between two people: "✓✓ today at 15:32",
-  "yesterday at …" or "12 Nov at …" once read, the time being when the read receipt came to us; else
-  "✓ delivered at …", else "sending". A message read before this version says "read" without a time.
+- **The line under the menu**, only on our own messages between two people: two ticks and
+  "today at 15:32", "yesterday at 15:32" or "12 Nov at 15:32" once read, the time being when the read
+  receipt came to us; else a tick and "delivered at 15:32", else a clock and "sending". A message read before this version says "read" without a time.
   A group and Saved Messages have no line.
 
 ### Block, on every client

@@ -69,7 +69,7 @@ public:
     ~AirChatPicker() override;
 
     void setTargets(const QVector<Air::Entry>& chats);
-    /** The id of the chosen row ("saved", "f:…", "c:…"); empty when none is shown. */
+    /** The id of the chosen row: "saved", "f:" and a public key, or "c:" and a conference id; empty when none is shown. */
     QString chosenId() const;
     /** Chooses the row with this id, when it is shown. */
     void choose(const QString& entryId);

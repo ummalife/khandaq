@@ -128,6 +128,7 @@
 		1160B67E1D5F9993002DF75B /* KeychainManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1160B67D1D5F9993002DF75B /* KeychainManager.swift */; };
 		1160B6821D5FC7CC002DF75B /* KeychainManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1160B6801D5FC7CC002DF75B /* KeychainManagerTests.swift */; };
 		KQCAPORDER00000000000001 /* OwnCaptionOrderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQCAPORDER00000000000002 /* OwnCaptionOrderTests.swift */; };
+		KQW1BATCHT00000000000001 /* GroupMediaBatchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQW1BATCHT00000000000002 /* GroupMediaBatchTests.swift */; };
 		KQSAVEDEDIT0000000000001 /* SavedNoteEditTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSAVEDEDIT0000000000002 /* SavedNoteEditTests.swift */; };
 		KQFILEREPLY0000000000001 /* FileReplyPacketTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQFILEREPLY0000000000002 /* FileReplyPacketTests.swift */; };
 		KQDESKFILES0000000000001 /* GroupFileFromDesktopTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQDESKFILES0000000000002 /* GroupFileFromDesktopTests.swift */; };
@@ -426,6 +427,7 @@
 		B2BAIR041111000000000004 /* AirTranscriptCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BAIR031111000000000004 /* AirTranscriptCell.swift */; };
 		B27VGR020608000000000001 /* GroupVoiceMessageRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = B27VGR010608000000000001 /* GroupVoiceMessageRecorder.swift */; };
 		B27VID020608000000000001 /* VideoSendPreprocessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = B27VID010608000000000001 /* VideoSendPreprocessor.swift */; };
+		KQW1BATCH000000000000001 /* GroupMediaBatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQW1BATCH000000000000002 /* GroupMediaBatch.swift */; };
 		B27VVD020608000000000001 /* GroupNgcVideoOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B27VVD010608000000000001 /* GroupNgcVideoOverlayView.swift */; };
 		B28PRS020608000000000001 /* FriendPresenceFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B28PRS010608000000000001 /* FriendPresenceFormatter.swift */; };
 		D4F896D05F7EAA7C321A2AA8 /* libPods-Antidote.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 034E57B3AE56E352BBAA0487 /* libPods-Antidote.a */; };
@@ -723,6 +725,7 @@
 		1160B67D1D5F9993002DF75B /* KeychainManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KeychainManager.swift; sourceTree = "<group>"; };
 		1160B6801D5FC7CC002DF75B /* KeychainManagerTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KeychainManagerTests.swift; sourceTree = "<group>"; };
 		KQCAPORDER00000000000002 /* OwnCaptionOrderTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OwnCaptionOrderTests.swift; sourceTree = "<group>"; };
+		KQW1BATCHT00000000000002 /* GroupMediaBatchTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupMediaBatchTests.swift; sourceTree = "<group>"; };
 		KQSAVEDEDIT0000000000002 /* SavedNoteEditTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SavedNoteEditTests.swift; sourceTree = "<group>"; };
 		KQFILEREPLY0000000000002 /* FileReplyPacketTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = FileReplyPacketTests.swift; sourceTree = "<group>"; };
 		KQDESKFILES0000000000002 /* GroupFileFromDesktopTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupFileFromDesktopTests.swift; sourceTree = "<group>"; };
@@ -1027,6 +1030,7 @@
 		B2BAIR031111000000000004 /* AirTranscriptCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirTranscriptCell.swift; sourceTree = "<group>"; };
 		B27VGR010608000000000001 /* GroupVoiceMessageRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupVoiceMessageRecorder.swift; sourceTree = "<group>"; };
 		B27VID010608000000000001 /* VideoSendPreprocessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoSendPreprocessor.swift; sourceTree = "<group>"; };
+		KQW1BATCH000000000000002 /* GroupMediaBatch.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupMediaBatch.swift; sourceTree = "<group>"; };
 		B27VVD010608000000000001 /* GroupNgcVideoOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupNgcVideoOverlayView.swift; sourceTree = "<group>"; };
 		B28PRS010608000000000001 /* FriendPresenceFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendPresenceFormatter.swift; sourceTree = "<group>"; };
 		B3C17AF8CE3B4AD1B68F2B5B /* Pods-Antidote.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Antidote.release.xcconfig"; path = "Pods/Target Support Files/Pods-Antidote/Pods-Antidote.release.xcconfig"; sourceTree = "<group>"; };
@@ -1416,6 +1420,7 @@
 				9CDC09241C34083100DC0D63 /* FriendListDataSourceTest.swift */,
 				1160B6801D5FC7CC002DF75B /* KeychainManagerTests.swift */,
 				KQCAPORDER00000000000002 /* OwnCaptionOrderTests.swift */,
+				KQW1BATCHT00000000000002 /* GroupMediaBatchTests.swift */,
 				KQSAVEDEDIT0000000000002 /* SavedNoteEditTests.swift */,
 				KQFILEREPLY0000000000002 /* FileReplyPacketTests.swift */,
 				KQDESKFILES0000000000002 /* GroupFileFromDesktopTests.swift */,
@@ -1453,6 +1458,7 @@
 				115CE3E71EB06F54001C08A0 /* ChatBottomStatusViewManager.swift */,
 				9CDE31E51E489B2700333E0D /* ChatInputViewManager.swift */,
 				B27VID010608000000000001 /* VideoSendPreprocessor.swift */,
+				KQW1BATCH000000000000002 /* GroupMediaBatch.swift */,
 				B27VGR010608000000000001 /* GroupVoiceMessageRecorder.swift */,
 				B27THM010608000000000001 /* ThemeChrome.swift */,
 				B2BAIR010611000000000001 /* DesignTokens.swift */,
@@ -2382,6 +2388,7 @@
 				112E4ED61C668C02004312CF /* CallIncomingController.swift in Sources */,
 				4E3D0F9527C9751300D5A068 /* LinearProgressBar.swift in Sources */,
 				B27VID020608000000000001 /* VideoSendPreprocessor.swift in Sources */,
+				KQW1BATCH000000000000001 /* GroupMediaBatch.swift in Sources */,
 				B27VGR020608000000000001 /* GroupVoiceMessageRecorder.swift in Sources */,
 				B27THM020608000000000001 /* ThemeChrome.swift in Sources */,
 				B2BAIR020611000000000001 /* DesignTokens.swift in Sources */,
@@ -2630,6 +2637,7 @@
 				KHSOUNDTST00000000000002 /* SoundPolicyTests.swift in Sources */,
 				1160B6821D5FC7CC002DF75B /* KeychainManagerTests.swift in Sources */,
 				KQCAPORDER00000000000001 /* OwnCaptionOrderTests.swift in Sources */,
+				KQW1BATCHT00000000000001 /* GroupMediaBatchTests.swift in Sources */,
 				KQSAVEDEDIT0000000000001 /* SavedNoteEditTests.swift in Sources */,
 				KQFILEREPLY0000000000001 /* FileReplyPacketTests.swift in Sources */,
 				KQDESKFILES0000000000001 /* GroupFileFromDesktopTests.swift in Sources */,

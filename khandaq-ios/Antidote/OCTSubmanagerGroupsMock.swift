@@ -370,6 +370,14 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         sendFile(atPath: filePath, to: chat, moveToUploads: moveToUploads, replyHeader: replyHeader, successBlock: successBlock, failureBlock: failureBlock)
     }
 
+    func addHeldGroupCaption(withParts parts: [String]!, to chat: OCTChat!) -> [String]? {
+        return nil
+    }
+
+    func releaseHeldGroupMessages(withIdentifiers identifiers: [String]!, in chat: OCTChat!) {
+        // nop
+    }
+
     func removeAllMessages(in chat: OCTChat!, removeChat: Bool, leaveGroup: Bool) {
         // nop
     }

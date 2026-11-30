@@ -457,6 +457,43 @@ final class GroupCaptionAfterOfferTests: XCTestCase {
         try assertTheFeedShowsTheCaption(underPhotos: 2, photoType: .ready)
     }
 
+    /// KHANDAQ (wave 1, 30.11.2026): three photos with one caption from the preview, the first in chunks that wait. The
+    /// other two are written in the feed after it, in the order picked, and the caption under the last of them at once,
+    /// waiting, as Android writes it (GroupCaptionHold); it goes to the members only right after the last photo's offer.
+    /// Before the fix the caption stood nowhere until that offer, often for minutes over a relay.
+    func testTheCaptionOfThreePhotosStandsUnderTheLastAtOnceAndGoesAfterItsOffer() throws {
+        let (screen, tox) = try start()
+        tox.heldFile = 1
+        tox.holdEndsWithText = false
+        tox.holdLimit = 30
+
+        screen.sendConfirmedPreviewItems([.image(try Self.noisePhoto(side: 400, seed: 21), fileName: nil),
+                                          .image(Self.plainPhoto(side: 64), fileName: nil),
+                                          .image(try Self.noisePhoto(side: 300, seed: 22), fileName: nil)],
+                                         caption: Self.caption)
+        try waitUntil("the photos and their caption stand in the feed, the first photo offered") {
+            try self.rows().count == 4 && tox.wire.contains("offer 1")
+        }
+
+        XCTAssertEqual(tox.wire, ["offer 1"], "more than the first photo's offer went while its chunks waited")
+        try assertTheFeedShowsTheCaption(underPhotos: 3, photoType: .loading, captionPending: true)
+
+        // What waits for the group goes when a member comes, the group connects again or a text is written: the
+        // caption is not among it while it waits for its photo's offer.
+        XCTAssertTrue(try XCTUnwrap(groups).flushPendingGroupMessages(for: try XCTUnwrap(bed).chat))
+        XCTAssertEqual(tox.wire, ["offer 1"], "a flush of the queue sent the caption before its photo's offer")
+        try assertTheFeedShowsTheCaption(underPhotos: 3, photoType: .loading, captionPending: true)
+
+        tox.endHold()
+        try waitUntil("the three photos went whole") {
+            try self.rows().filter { $0.fileType == .ready }.count == 3 && tox.wire.contains(Self.caption)
+        }
+        let offers = tox.wire.filter { !$0.hasPrefix("chunk") }
+        XCTAssertEqual(offers, ["offer 1", "file 2", "offer 3", Self.caption],
+                       "the photos did not go in the order picked, the caption right after the last: \(tox.wire)")
+        try assertTheFeedShowsTheCaption(underPhotos: 3, photoType: .ready)
+    }
+
     /// The person calls the photo off once its offer went. The caption went with the offer, as from Android and the
     /// desktop: the members have it under a photo that never comes whole. The sender's own feed shows the photo called
     /// off (Send again) with its caption. Before the fix the caption never went.

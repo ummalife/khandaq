@@ -58,10 +58,11 @@ class ChatGroupInputViewManager: NSObject {
         inputView.text = chat.enteredText ?? ""
         inputView.cameraButtonEnabled = true
         inputView.voiceButtonEnabled = true
-        // KHANDAQ (0.2.60): a pasted photo goes through the preview, as one from the library: one at a time, as
-        // the library gives a group.
+        // KHANDAQ (0.2.60): a pasted photo goes through the preview, as one from the library; up to as many as one
+        // send takes (wave 1, 30.11.2026).
         inputView.onPasteImages = { [weak self] images in
-            self?.presentMediaPreview(items: images.prefix(1).map { .image($0, fileName: nil) })
+            let pasted = images.prefix(ChatInputViewManager.mediaPerSendLimit)
+            self?.presentMediaPreview(items: pasted.map { .image($0, fileName: nil) })
         }
     }
 }
@@ -291,14 +292,15 @@ extension ChatGroupInputViewManager: PHPickerViewControllerDelegate {
     func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
         picker.dismiss(animated: true, completion: nil)
 
-        guard let result = results.first else {
+        guard !results.isEmpty else {
             return
         }
 
         // KHANDAQ (large media): the banner while it loads, unless a video is being prepared and its
         // banner is up. The picker's temporary URL is only valid until the provider's completion
         // returns, so the loader copies a video into app storage inside it (PickedMediaLoader).
-        PickedMediaLoader.load([result],
+        // KHANDAQ (wave 1, 30.11.2026): all that was picked, up to as many as one send takes.
+        PickedMediaLoader.load(Array(results.prefix(ChatInputViewManager.mediaPerSendLimit)),
                                movieTypes: movieTypeIdentifiers(),
                                bannerHost: isVideoSendInProgress ? nil : presentingViewController,
                                message: String(localized: "media_pick_loading")) { [weak self] loaded in
@@ -330,33 +332,64 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
 
     func presentMediaPreview(items: [MediaSendPreviewItem]) {
         presentingViewController.view.endEditing(true)
-        let controller = MediaSendPreviewController(items: items)
+        // KHANDAQ (wave 1, 30.11.2026): the send preview of the group takes as many photos and videos as a chat with
+        // a person does, and "Add" picks more up to that.
+        let controller = MediaSendPreviewController(items: Array(items.prefix(ChatInputViewManager.mediaPerSendLimit)),
+                                                    maxItemCount: ChatInputViewManager.mediaPerSendLimit)
         controller.delegate = self
         presentingViewController.present(controller, animated: true, completion: nil)
     }
 
+    /// KHANDAQ (wave 1, 30.11.2026): the items go one after another in their order, with one message_out and the
+    /// caption under the last file that went (GroupMediaBatch, as Android's OutgoingAttachmentQueue.stageGroupBatch).
     func sendConfirmedPreviewItems(_ items: [MediaSendPreviewItem], caption: String) {
-        // KHANDAQ (sounds, 29.11.2026): one message_out for the send, as it goes (ChatInputViewManager).
-        if !items.isEmpty {
-            AlertAudioPlayer.shared.playMessageSent()
+        guard !items.isEmpty else {
+            return
         }
-        let trimmedCaption = caption.trimmingCharacters(in: .whitespacesAndNewlines)
         // KHANDAQ (28.11.2026): with the reply bar open the first file of the send answers that message.
-        let replyHeader = items.isEmpty ? nil : fileReplyHeaderTaker?()
-
-        // The caption rides along with the LAST media item and goes right after that file's offer, or
-        // behind it when it waits for the group (sendFileAtPath), so it always lands right after the file
-        // message — reliable even for async video. Android and the desktop take the last file too.
-        for (index, item) in items.enumerated() {
-            let itemCaption = (index == items.count - 1) ? trimmedCaption : ""
-            let itemReply = index == 0 ? replyHeader : nil
-            switch item {
-            case .image(let image, _):
-                sendImageData(image, caption: itemCaption, replyHeader: itemReply)
-            case .video(let url, _):
-                enqueueVideoSend(from: url, caption: itemCaption, replyHeader: itemReply)
+        let replyHeader = fileReplyHeaderTaker?()
+        let groups: OCTSubmanagerGroups? = submanagerGroups
+        let chat = self.chat
+        let steps = GroupMediaBatch.Steps(stage: { [self] index, replyHeader, staged, settled in
+            stageBatchItem(items[index], replyHeader: replyHeader, staged: staged, settled: settled)
+        }, holdCaption: { [self] caption in
+            holdCaptionRows(caption)
+        }, releaseCaption: { identifiers in
+            // The screen may be gone by the time the last file's offer goes: the core and the group are not.
+            guard let groups = groups, let chat = chat, !chat.isInvalidated else {
+                return
             }
+            groups.releaseHeldGroupMessages(withIdentifiers: identifiers, in: chat)
+        }, sendCaption: { [self] caption in
+            sendCaptionMessage(caption)
+        }, playSent: {
+            AlertAudioPlayer.shared.playMessageSent()
+        })
+        GroupMediaBatch(count: items.count, caption: caption, replyHeader: replyHeader, steps: steps).start()
+    }
+
+    /// One item of a GroupMediaBatch: a photo encoded for the group, a video prepared, then handed to the core.
+    private func stageBatchItem(_ item: MediaSendPreviewItem,
+                                replyHeader: String?,
+                                staged: @escaping (GroupMediaBatch.Staged) -> Void,
+                                settled: @escaping () -> Void) {
+        switch item {
+        case .image(let image, _):
+            sendImageData(image, replyHeader: replyHeader, settled: settled, staged: staged)
+        case .video(let url, _):
+            enqueueVideoSend(from: url, replyHeader: replyHeader, settled: settled, staged: staged)
         }
+    }
+
+    /// The caption's rows under the last file, written now and held for its offer: their identifiers, nil when the
+    /// core could not write them (the caption then goes once that file settles).
+    private func holdCaptionRows(_ text: String) -> [String]? {
+        guard submanagerGroups != nil, let chat = chat, !chat.isInvalidated else {
+            return nil
+        }
+        let outgoing = captionTextComposer?(text) ?? text
+        let parts = AirComposeLimit.parts(ofComposed: outgoing, body: text, maxBytes: AirGroupComposeLimit.bytes)
+        return submanagerGroups.addHeldGroupCaption(withParts: parts, to: chat)
     }
 
     // Sends the caption text right after the media and flags it so it renders merged into the bubble.
@@ -391,16 +424,10 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
 private extension ChatGroupInputViewManager {
     func presentPhotoLibraryPicker() {
         if #available(iOS 14.0, *) {
-            var configuration = PHPickerConfiguration()
-            configuration.filter = .any(of: [.images, .videos])
-            configuration.selectionLimit = 1
-            // KHANDAQ (large media): the file as it is in the library, as in a chat with a person: the
-            // app transcodes a large video itself (VideoSendPreprocessor) and prepares every photo for
-            // the group (GroupImagePreparer), so a transcode by the system first is only a long wait.
-            configuration.preferredAssetRepresentationMode = .current
-
-            let picker = PHPickerViewController(configuration: configuration)
-            picker.delegate = self
+            // KHANDAQ (wave 1, 30.11.2026): the picker of a chat with a person, up to as many photos and videos as one
+            // send takes; the files as they are in the library (the app prepares every photo and a large video itself).
+            let picker = PickedMediaLoader.libraryPicker(selectionLimit: ChatInputViewManager.mediaPerSendLimit,
+                                                         delegate: self)
             presentingViewController.present(picker, animated: true, completion: nil)
             return
         }
@@ -420,19 +447,23 @@ private extension ChatGroupInputViewManager {
         presentingViewController.present(controller, animated: true, completion: nil)
     }
 
-    func sendFileData(_ data: Data, fileName: String, caption: String = "", replyHeader: String? = nil) {
+    /// True once the core took the file (sendFileAtPath).
+    func sendFileData(_ data: Data, fileName: String, replyHeader: String? = nil, settled: (() -> Void)? = nil) -> Bool {
         let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent(fileName)
 
         do {
             try data.write(to: tempURL)
-            sendFileAtPath(tempURL.path, caption: caption, replyHeader: replyHeader)
+            return sendFileAtPath(tempURL.path, replyHeader: replyHeader, settled: settled)
         }
         catch {
             handleErrorWithType(.sendFileToFriend, error: error as NSError)
+            return false
         }
     }
 
-    func sendImageData(_ image: UIImage, caption: String = "", replyHeader: String? = nil) {
+    /// `staged` and `settled`: as GroupMediaBatch.Steps.stage says.
+    func sendImageData(_ image: UIImage, replyHeader: String? = nil, settled: (() -> Void)? = nil,
+                       staged: ((GroupMediaBatch.Staged) -> Void)? = nil) {
         // KHANDAQ (large media): scaling and encoding a full-size photo takes a noticeable moment; it
         // runs off the main queue, and the file goes out from the main queue as before.
         groupImageEncodeQueue.async {
@@ -441,17 +472,23 @@ private extension ChatGroupInputViewManager {
             }
             DispatchQueue.main.async {
                 guard self.submanagerGroups != nil, !self.chat.isInvalidated else {
+                    staged?(.stopped)
                     return
                 }
                 guard let data = data else {
                     UIAlertController.showErrorWithMessage(String(localized: "group_file_send_failed"), retryBlock: nil)
+                    staged?(.skipped)
                     return
                 }
 
                 // KHANDAQ (#47): unique per-send name. A fixed "photo.jpg" collided across sends (the temp
                 // write path, and any name-keyed bookkeeping), which let a later photo appear in an earlier
                 // photo's message. Videos already use a unique name and never swapped — mirror that.
-                self.sendFileData(data, fileName: "photo_\(UUID().uuidString.prefix(8)).jpg", caption: caption, replyHeader: replyHeader)
+                let taken = self.sendFileData(data, fileName: "photo_\(UUID().uuidString.prefix(8)).jpg",
+                                              replyHeader: replyHeader, settled: settled)
+                // A file the core refused on the spot was refused for the group (we may not send, it is gone): the
+                // next one would be too.
+                staged?(taken ? .staged : .stopped)
             }
         }
     }
@@ -510,20 +547,27 @@ private extension ChatGroupInputViewManager {
         }
     }
 
-    /// `completion` runs on the main queue once the video went, failed or was cancelled (true). `replyHeader`: the
-    /// reply the video answers (KHANDAQ 28.11.2026, fileReplyHeaderTaker).
-    func enqueueVideoSend(from sourceURL: URL, caption: String = "", replyHeader: String? = nil,
-                          completion: ((_ cancelled: Bool) -> Void)? = nil) {
+    /// `replyHeader`: the reply the video answers (KHANDAQ 28.11.2026, fileReplyHeaderTaker). `staged` and `settled`:
+    /// as GroupMediaBatch.Steps.stage says; a video that could not be prepared, or waits for another one of the group,
+    /// is skipped, and one the person called off stops the batch.
+    func enqueueVideoSend(from sourceURL: URL, replyHeader: String? = nil, settled: (() -> Void)? = nil,
+                          staged: ((GroupMediaBatch.Staged) -> Void)? = nil) {
         guard !isVideoSendInProgress else {
             showVideoSendError(VideoSendError.busy, retryURL: sourceURL, replyHeader: replyHeader)
-            completion?(false)
+            staged?(.skipped)
+            return
+        }
+        // KHANDAQ (wave 1, 30.11.2026): a video of a batch comes after the files before it, and the screen that showed
+        // its banner may be gone by then.
+        guard let host = presentingViewController else {
+            staged?(.skipped)
             return
         }
 
         // Read only after show() returned, by Cancel, the progress and the end of the job: by then it
         // holds the banner's number.
         var banner = 0
-        banner = VideoSendProgressOverlay.shared.show(on: presentingViewController,
+        banner = VideoSendProgressOverlay.shared.show(on: host,
                                                       message: String(localized: "video_send_preparing"),
                                                       onCancel: { [weak self] in
             self?.cancelVideoSend(banner: banner)
@@ -542,23 +586,23 @@ private extension ChatGroupInputViewManager {
                 // KHANDAQ (large media): a cancelled preparation has nothing to send, and a cancelled
                 // video ends its sequence.
                 if case .failure(let error) = result, VideoSendError.isCancellation(error) {
-                    completion?(true)
+                    staged?(.stopped)
                     return
                 }
 
                 guard let self = self else {
-                    completion?(false)
+                    staged?(.stopped)
                     return
                 }
 
                 switch result {
                 case .success(let preparedURL):
-                    self.sendPreparedVideo(at: preparedURL, caption: caption, replyHeader: replyHeader)
+                    let taken = self.sendFileAtPath(preparedURL.path, replyHeader: replyHeader, settled: settled)
+                    staged?(taken ? .staged : .stopped)
                 case .failure(let error):
                     self.showVideoSendError(error, retryURL: sourceURL, replyHeader: replyHeader)
+                    staged?(.skipped)
                 }
-
-                completion?(false)
             }
         })
         videoSend = (banner: banner, preparation: preparation)
@@ -575,10 +619,6 @@ private extension ChatGroupInputViewManager {
         VideoSendProgressOverlay.shared.hide(banner: videoSend.banner)
     }
 
-    func sendPreparedVideo(at url: URL, caption: String = "", replyHeader: String? = nil) {
-        sendFileAtPath(url.path, caption: caption, replyHeader: replyHeader)
-    }
-
     /// `replyHeader`: the reply of the video, which goes with it again on Retry.
     func showVideoSendError(_ error: Error, retryURL: URL?, replyHeader: String? = nil) {
         let message = (error as? LocalizedError)?.errorDescription ?? String(localized: "video_send_preparation_failed")
@@ -592,32 +632,33 @@ private extension ChatGroupInputViewManager {
     }
 
     /// True unless the core refused the file on the spot (KHANDAQ sounds, 29.11.2026: it takes it, or refuses it
-    /// inside the call).
+    /// inside the call). `settled` runs once, on the main queue: when the file's offer went, it waits for the group, or
+    /// it failed.
     @discardableResult
-    func sendFileAtPath(_ filePath: String, caption: String = "", replyHeader: String? = nil) -> Bool {
+    func sendFileAtPath(_ filePath: String, replyHeader: String? = nil, settled: (() -> Void)? = nil) -> Bool {
         var refused = false
-        // KHANDAQ (inbox #77): the caption goes right after the file's offer, as from Android and the desktop: a member
+        // KHANDAQ (inbox #77): a caption goes right after the file's offer, as from Android and the desktop: a member
         // takes a text of the file's author 0 to 5 s after the offer for its caption, and once the whole file had gone,
         // over a slow relay, it came as a message of its own. A file that waits for the group has no offer yet: its
-        // caption goes from the success block, at once, and waits behind it, as before. Once, either way; on the main
-        // queue, where both blocks run.
-        let trimmed = caption.trimmingCharacters(in: .whitespacesAndNewlines)
-        var captionSent = trimmed.isEmpty
-        let sendCaption = { [weak self] in
-            guard !captionSent else {
+        // caption goes from the success block, at once, and waits behind it, as before. A caption is the batch's
+        // (GroupMediaBatch), which this tells once; on the main queue, where the blocks run.
+        var settledOnce = false
+        let settle = {
+            guard !settledOnce else {
                 return
             }
-            captionSent = true
-            self?.sendCaptionMessage(trimmed)
+            settledOnce = true
+            settled?()
         }
         submanagerGroups.sendFile(atPath: filePath, to: chat, moveToUploads: true, replyHeader: replyHeader, offeredBlock: { _ in
-            sendCaption()
+            settle()
         }, successBlock: { _ in
-            // The file message now exists, so the caption sent here lands right after it and merges into its bubble.
-            DispatchQueue.main.async { sendCaption() }
+            // The file message now exists, so a caption sent now lands right after it and merges into its bubble.
+            DispatchQueue.main.async { settle() }
         }, failureBlock: { error in
             refused = true
             DispatchQueue.main.async {
+                settle()
                 guard let error = error as NSError? else {
                     UIAlertController.showErrorWithMessage(String(localized: "group_file_send_failed"), retryBlock: nil)
                     return

@@ -2432,3 +2432,110 @@ final class AirDossierHeadTests: XCTestCase {
         return nil
     }
 }
+
+/**
+ KHANDAQ (inbox #80): the line under the field of a conversation names the person whole, as the header does. A tester
+ wrote to "Isa Windows" and the line said "Will go now: Isa is online": the first word alone left two devices of one
+ person, "Isa Windows" and "Isa MacOS", the same "Isa".
+ */
+final class ConversationHintNameTests: XCTestCase {
+    private var directories: [URL] = []
+    private var kept: [AnyObject] = []
+    private var screen: ChatPrivateController?
+    private var ownNode: AirNetworkState = .connecting
+
+    override func setUp() {
+        super.setUp()
+        // While our own node is not online the line speaks of it instead of the person.
+        ownNode = AirSelfNetwork.state
+        AirSelfNetwork.update(.direct)
+    }
+
+    override func tearDown() {
+        // The screen goes first: as it goes, its field ends the typing through the submanagers it holds weakly.
+        screen = nil
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        AirSelfNetwork.update(ownNode)
+        kept = []
+        directories.forEach { try? FileManager.default.removeItem(at: $0) }
+        directories = []
+        super.tearDown()
+    }
+
+    func testTheLineNamesAPersonOnlineWhole() throws {
+        let hint = try hint(ofAConversationWith: "Isa Windows", connection: .UDP)
+        XCTAssertEqual(hint.text, String(localized: "air_compose_hint_live_format", "Isa Windows"))
+        XCTAssertEqual(hint.dot, .live)
+    }
+
+    func testTheLineNamesAPersonOfflineWhole() throws {
+        let hint = try hint(ofAConversationWith: "Isa MacOS", connection: .none)
+        XCTAssertEqual(hint.text, String(localized: "air_compose_hint_wait_format", "Isa MacOS"))
+        XCTAssertEqual(hint.dot, .transit)
+    }
+
+    // MARK: - Helpers
+
+    /// The line under the field of a conversation with one contact, in a profile of the test's own made from the
+    /// app's classes (OwnCaptionOrderTests), once the screen has loaded.
+    private func hint(ofAConversationWith name: String, connection: OCTToxConnectionStatus) throws -> AirComposeHint {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("conversation-hint-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                                encryptionKey: nil))
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.nickname = name
+        friend.publicKey = String(repeating: "1A5A", count: 16)
+        friend.capabilities2 = ""
+        friend.connectionStatus = connection
+        friend.isConnected = connection != .none
+        // Seen two days ago: past the day in which a contact only reads as connecting while our own links settle.
+        friend.lastSeenOnlineInterval = Date().timeIntervalSince1970 - 2 * 86400
+        realmManager.add(friend)
+        let chat = try XCTUnwrap(realmManager.getOrCreateChat(with: friend))
+        let realm: RLMRealm = realmManager.realm
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let files = OCTSubmanagerFilesMock()
+        let user = OCTSubmanagerUserMock()
+        let delegate = QuietConversationDelegate()
+        let screen = ChatPrivateController(theme: ThemeAppearance.resolvedTheme(),
+                                           chat: chat,
+                                           submanagerChats: chats,
+                                           submanagerObjects: objects,
+                                           submanagerFiles: files,
+                                           submanagerUser: user,
+                                           delegate: delegate)
+        kept += [realmManager, chats, objects, files, user, delegate]
+        self.screen = screen
+        screen.loadViewIfNeeded()
+        screen.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        screen.view.layoutIfNeeded()
+        let field = try XCTUnwrap(firstView(ChatInputView.self, in: screen.view), "the conversation has no field")
+        return try XCTUnwrap(field.hintView, "the field has no line under it").hint
+    }
+
+    private func firstView<T: UIView>(_ type: T.Type, in view: UIView) -> T? {
+        for subview in view.subviews {
+            if let match = subview as? T ?? firstView(type, in: subview) {
+                return match
+            }
+        }
+        return nil
+    }
+}
+
+private final class QuietConversationDelegate: ChatPrivateControllerDelegate {
+    func chatPrivateControllerWillAppear(_ controller: ChatPrivateController) {}
+    func chatPrivateControllerWillDisappear(_ controller: ChatPrivateController) {}
+    func chatPrivateControllerCallToChat(_ controller: ChatPrivateController, enableVideo: Bool) {}
+    func chatPrivateControllerShowQuickLookController(_ controller: ChatPrivateController,
+                                                      dataSource: QuickLookPreviewControllerDataSource,
+                                                      selectedIndex: Int) {}
+    func chatPrivateControllerShowFriendProfile(_ controller: ChatPrivateController, forFriend friend: OCTFriend) {}
+    func chatPrivateControllerShowAttachments(_ controller: ChatPrivateController, forChat chat: OCTChat) {}
+    func chatPrivateControllerRemoveContact(_ controller: ChatPrivateController, friend: OCTFriend) {}
+}

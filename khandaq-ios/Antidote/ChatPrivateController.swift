@@ -4014,7 +4014,9 @@ extension ChatPrivateController {
 
     // MARK: Composer
 
-    /// The line under the field: "Will go now: Amina is online" or "Will wait on its way: Yusuf is offline".
+    /// The line under the field: "Will go now: Amina Safina is online" or "Will wait on its way: Yusuf Aliev is offline".
+    /// KHANDAQ (inbox #80): it names the person whole, as the header does. The line speaks of this one person, and the
+    /// first word alone left two devices of one person ("Isa Windows", "Isa MacOS") the same "Isa".
     fileprivate func refreshComposeState(animated: Bool) {
         guard let hintView = chatInputView?.hintView else {
             return
@@ -4023,7 +4025,7 @@ extension ChatPrivateController {
         if let friend = friend, !friend.isInvalidated {
             hint = AirComposeHint.make(isSaved: false,
                                        contactExists: true,
-                                       name: AirTranscript.shortName(personName(friend)),
+                                       name: personName(friend),
                                        reach: currentReach(for: friend))
         }
         else {

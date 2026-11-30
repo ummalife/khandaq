@@ -589,7 +589,7 @@ jobs:
       # decoded from the FEC copy the next packet carries, and that packet is played after it.
       - name: iOS toxav media path must use what the packets carry
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq libopus-dev pkg-config >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq libopus-dev libvpx-dev pkg-config >/dev/null
           python3 scripts/check-ios-toxav-media.py
       # KHANDAQ (RR2-12, 2026-08-23): the case list above pins defects somebody already understood.
       # This drives the same real function with sequences nobody wrote down, under ASan+UBSan. It

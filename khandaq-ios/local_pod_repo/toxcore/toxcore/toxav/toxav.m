@@ -27,7 +27,7 @@
 #define WANTED_MAX_ENCODER_FPS 40
 #define MAX_ENCODE_TIME_US (1000000 / WANTED_MAX_ENCODER_FPS) // to allow x fps
 
-#define VIDEO_SEND_X_KEYFRAMES_FIRST 7 // force the first n frames to be keyframes!
+#define VIDEO_SEND_X_KEYFRAMES_FIRST 7 // the RTP ssrc of video counts this many first frames (see toxav_video_send_frame)
 
 /*
  * VPX_DL_REALTIME       (1)       deadline parameter analogous to VPx REALTIME mode.
@@ -992,19 +992,14 @@ bool toxav_video_send_frame(ToxAV *av, uint32_t friend_number, uint16_t width, u
         goto RETURN;
     }
 
-    if (call->video_rtp->ssrc < VIDEO_SEND_X_KEYFRAMES_FIRST) {
-        // Key frame flag for first frames
-        vpx_encode_flags = VPX_EFLAG_FORCE_KF;
-        LOGGER_DEBUG(av->m->log, "I_FRAME_FLAG:%d only-i-frame mode", call->video_rtp->ssrc);
-
-        ++call->video_rtp->ssrc;
-    } else if (call->video_rtp->ssrc == VIDEO_SEND_X_KEYFRAMES_FIRST) {
-        // normal keyframe placement
-        vpx_encode_flags = 0;
-        LOGGER_DEBUG(av->m->log, "I_FRAME_FLAG:%d normal mode", call->video_rtp->ssrc);
-
+    // KHANDAQ (calls, 30.11): the ssrc still counts the first frames as before, since it goes out in every RTP
+    // header; which frames are keyframes is now vc_encode_flags' to say.
+    if (call->video_rtp->ssrc <= VIDEO_SEND_X_KEYFRAMES_FIRST) {
         ++call->video_rtp->ssrc;
     }
+
+    vpx_encode_flags = vc_encode_flags(call->video);
+    LOGGER_DEBUG(av->m->log, "I_FRAME_FLAG:%d", vpx_encode_flags);
 
     // we start with I-frames (full frames) and then switch to normal mode later
 

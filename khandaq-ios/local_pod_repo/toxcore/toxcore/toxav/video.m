@@ -56,6 +56,16 @@
 #define VIDEO_BITRATE_INITIAL_VALUE 5000
 #define VIDEO_DECODE_BUFFER_SIZE 5 // this buffer has normally max. 1 entry
 
+/* KHANDAQ (calls, 30.11): the rate control buffers, in milliseconds of the target rate (see vc_init_encoder_cfg). */
+#define VIDEO_RC_BUFFER_INITIAL_MS 500
+#define VIDEO_RC_BUFFER_OPTIMAL_MS 600
+#define VIDEO_RC_BUFFER_MS 1000
+
+/* KHANDAQ (calls, 30.11): a keyframe may take at most this share of the bits of an average frame, in percent, as
+ * the desktop and Android toxav set it. Without a cap a keyframe of a busy picture came to ten to forty average
+ * frames (offline), up to 40 packets sent back to back, and with a few percent of loss it seldom arrived whole. */
+#define VIDEO_MAX_INTRA_BITRATE_PCT 200
+
 static vpx_codec_iface_t *video_codec_decoder_interface(void)
 {
     return vpx_codec_vp8_dx();
@@ -104,7 +114,16 @@ static void vc_init_encoder_cfg(const Logger *log, vpx_codec_enc_cfg_t *cfg, int
      */
     cfg->kf_min_dist = 0;
     cfg->kf_mode = VPX_KF_AUTO; // Encoder determines optimal placement automatically
-    cfg->rc_end_usage = VPX_VBR; // what quality mode?
+
+    /* KHANDAQ (calls, 30.11): constant bit rate with buffers of half a second to a second, as zoff's toxav sets VP8.
+     * Under VBR with libvpx's default buffers of four to six seconds the encoder may run seconds ahead of the rate
+     * asked for, in bursts a call's link cannot carry, so the other side gets frames in pieces. */
+    cfg->rc_end_usage = VPX_CBR;
+    cfg->rc_buf_initial_sz = VIDEO_RC_BUFFER_INITIAL_MS;
+    cfg->rc_buf_optimal_sz = VIDEO_RC_BUFFER_OPTIMAL_MS;
+    cfg->rc_buf_sz = VIDEO_RC_BUFFER_MS;
+    cfg->rc_undershoot_pct = 100;
+    cfg->rc_overshoot_pct = 15;
 
     /*
      * VPX_VBR    Variable Bit Rate (VBR) mode
@@ -228,6 +247,14 @@ VCSession *vc_new(Mono_Time *mono_time, const Logger *log, ToxAV *av, uint32_t f
     }
 
     rc = vpx_codec_control(vc->encoder, VP8E_SET_CPUUSED, cpu_used_value);
+
+    if (rc != VPX_CODEC_OK) {
+        LOGGER_ERROR(log, "Failed to set encoder control setting: %s", vpx_codec_err_to_string(rc));
+        vpx_codec_destroy(vc->encoder);
+        goto BASE_CLEANUP_1;
+    }
+
+    rc = vpx_codec_control(vc->encoder, VP8E_SET_MAX_INTRA_BITRATE_PCT, VIDEO_MAX_INTRA_BITRATE_PCT);
 
     if (rc != VPX_CODEC_OK) {
         LOGGER_ERROR(log, "Failed to set encoder control setting: %s", vpx_codec_err_to_string(rc));
@@ -386,6 +413,15 @@ int vc_queue_message(Mono_Time *mono_time, void *vcp, struct RTPMessage *msg)
     return 0;
 }
 
+/* KHANDAQ (calls, 30.11): a call starts with one keyframe, as with zoff's toxav. toxav forced the first seven
+ * frames to be keyframes, a crutch against the first one being lost; seven in a row came to 50 to 200 KB in a
+ * quarter of a second (offline, 640x480 and 540x960 at 600 kbit/s), up to seconds of the link in one burst, so the
+ * receiver lost pieces of all of them. */
+int vc_encode_flags(const VCSession *vc)
+{
+    return vc->frame_counter == 0 ? VPX_EFLAG_FORCE_KF : 0;
+}
+
 int vc_reconfigure_encoder(VCSession *vc, uint32_t bit_rate, uint16_t width, uint16_t height, int16_t kf_max_dist)
 {
     if (vc == nullptr) {
@@ -439,6 +475,14 @@ int vc_reconfigure_encoder(VCSession *vc, uint32_t bit_rate, uint16_t width, uin
         const int cpu_used_value = VP8E_SET_CPUUSED_VALUE;
 
         rc = vpx_codec_control(&new_c, VP8E_SET_CPUUSED, cpu_used_value);
+
+        if (rc != VPX_CODEC_OK) {
+            LOGGER_ERROR(vc->log, "Failed to set encoder control setting: %s", vpx_codec_err_to_string(rc));
+            vpx_codec_destroy(&new_c);
+            return -1;
+        }
+
+        rc = vpx_codec_control(&new_c, VP8E_SET_MAX_INTRA_BITRATE_PCT, VIDEO_MAX_INTRA_BITRATE_PCT);
 
         if (rc != VPX_CODEC_OK) {
             LOGGER_ERROR(vc->log, "Failed to set encoder control setting: %s", vpx_codec_err_to_string(rc));

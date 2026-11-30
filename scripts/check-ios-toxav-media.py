@@ -14,11 +14,18 @@ the real receiving session with packets lost, and compares every frame played, s
 receiver should have decoded at that position: FEC for a lost frame whose next packet is queued, then that packet
 itself, PLC where there is nothing to recover from.
 
+Its VP8 sender ran VBR with libvpx's default buffers of four to six seconds, forced the first seven frames to be
+keyframes and did not cap a keyframe's size: a call opened with seconds of the link's rate in one burst, and each
+keyframe was some forty average frames. The harness encodes busy pictures through the real session, as
+toxav_video_send_frame does, and checks the encoder's configuration (CBR, buffers 0.5/0.6/1 s, also after a rate
+change and a new size), that only the first frame is forced to be a keyframe, and that every first keyframe (of
+vc_new's encoder and of one made for a new size) stays within a few average frames.
+
     python3 scripts/check-ios-toxav-media.py
 
-Requires a C compiler and libopus (headers and library; found with pkg-config, or under /opt/homebrew,
-/usr/local or /usr). Exits 2 - not 0 - when either is missing: a check that skips itself silently checks nothing.
-The host's libopus may be newer than the 1.3.1 the app ships; the decoder API used here is the same.
+Requires a C compiler, libopus and libvpx (headers and library; found with pkg-config, or under /opt/homebrew,
+/usr/local or /usr). Exits 2 - not 0 - when one is missing: a check that skips itself silently checks nothing.
+The host's libopus and libvpx may be newer than the 1.3.1 and 1.4.0 the app ships; the API used here is the same.
 """
 import os
 import shutil
@@ -29,8 +36,8 @@ import tempfile
 ROOT = os.environ.get("KHANDAQ_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOXAV = os.path.join(ROOT, "khandaq-ios", "local_pod_repo", "toxcore", "toxcore", "toxav")
 HARNESS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ios_toxav_media_harness.c")
-SOURCES = ("audio.m",)
-LIBRARIES = ("opus",)
+SOURCES = ("audio.m", "video.m", "ring_buffer.m")
+LIBRARIES = ("opus", "vpx")
 
 
 def die(msg, code=1):
@@ -104,7 +111,7 @@ def main():
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
-    print("iOS toxav: lost audio frames come back from in-band FEC")
+    print("iOS toxav: lost audio frames come back from in-band FEC; VP8 goes out at a constant rate, one capped keyframe first")
     return 0
 
 

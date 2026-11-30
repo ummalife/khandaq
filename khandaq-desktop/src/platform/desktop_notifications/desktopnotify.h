@@ -41,6 +41,8 @@ public slots:
 
 signals:
     void notificationClosed();
+    /** KHANDAQ (inbox #91): the person clicked the notification, as TrayNotify::activated. */
+    void activated();
 
 private slots:
     void onNotificationClose(Snore::Notification notification);

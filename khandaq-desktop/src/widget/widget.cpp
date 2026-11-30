@@ -50,6 +50,9 @@
 #include <QMenuBar>
 #include <QWindow>
 #endif
+#ifdef Q_OS_WIN
+#include <QtPlatformHeaders/QWindowsWindowFunctions>
+#endif
 #ifdef KHANDAQ_SCREENSHOT_HOOK
 #include "src/chatlog/chatwidget.h"
 #include "src/chatlog/content/text.h"
@@ -565,14 +568,16 @@ void Widget::init()
 #endif
 
     notificationGenerator.reset(new NotificationGenerator(settings, &profile));
+    // A click on the notification brings the window forward, as a click on the icon does, and
+    // opens what it spoke of, as a click on the band in the window does (inbox #91).
 #if DESKTOP_NOTIFICATIONS
     connect(&notifier, &DesktopNotify::notificationClosed, notificationGenerator.get(),
             &NotificationGenerator::onNotificationActivated);
+    connect(&notifier, &DesktopNotify::activated, this, &Widget::openNotified);
 #else
     connect(&notifier, &TrayNotify::notificationClosed, notificationGenerator.get(),
             &NotificationGenerator::onNotificationActivated);
-    // A click on the notification brings the window forward, as a click on the icon does.
-    connect(&notifier, &TrayNotify::activated, this, &Widget::forceShow);
+    connect(&notifier, &TrayNotify::activated, this, &Widget::openNotified);
 #endif
 
     // connect logout tray menu action
@@ -2560,7 +2565,9 @@ bool Widget::newFriendMessageAlert(const ToxPk& friendId, const QString& text,
                     filename.isEmpty()
                         ? notificationGenerator->friendMessageNotification(f, text)
                         : notificationGenerator->fileTransferNotification(f, filename, filesize);
-                notifier.notifyMessage(notificationData);
+                showSystemNotification(notificationData, [this, friendId] {
+                    openAirEntry(AirSource::friendEntryId(friendId));
+                });
             }
         }
 
@@ -2627,7 +2634,9 @@ bool Widget::newGroupMessageAlert(const GroupId& groupId, const ToxPk& authorPk,
         } else {
             auto notificationData =
                 notificationGenerator->groupMessageNotification(g, authorPk, message);
-            notifier.notifyMessage(notificationData);
+            showSystemNotification(notificationData, [this, groupId] {
+                openAirEntry(AirSource::groupEntryId(groupId));
+            });
         }
     }
 
@@ -2665,7 +2674,10 @@ bool Widget::friendReactionAlert(const ToxPk& friendPk, const QString& words)
     if (QWidget* const front = bandWindow(this, settings.getNotify())) {
         showFriendBand(front, *f, words, QString(), true);
     } else {
-        notifier.notifyMessage(notificationGenerator->friendReactionNotification(f, words));
+        showSystemNotification(notificationGenerator->friendReactionNotification(f, words),
+                               [this, friendPk] {
+                                   openAirEntry(AirSource::friendEntryId(friendPk));
+                               });
     }
     return true;
 }
@@ -2693,7 +2705,10 @@ bool Widget::groupReactionAlert(const GroupId& groupId, const ToxPk& reactor, co
     if (QWidget* const front = bandWindow(this, settings.getNotify())) {
         showGroupBand(front, *g, reactor, words, true);
     } else {
-        notifier.notifyMessage(notificationGenerator->groupReactionNotification(g, reactor, words));
+        showSystemNotification(notificationGenerator->groupReactionNotification(g, reactor, words),
+                               [this, groupId] {
+                                   openAirEntry(AirSource::groupEntryId(groupId));
+                               });
     }
     return true;
 }
@@ -2851,6 +2866,34 @@ bool Widget::systemNotificationShows() const
 #endif
 }
 
+void Widget::showSystemNotification(const NotificationData& notification,
+                                    std::function<void()> opens)
+{
+    // One notification is up at a time, the newest: DesktopNotify replaces the one before it, and
+    // the tray says only that one was clicked. A click opens what the newest spoke of.
+    notificationOpens = std::move(opens);
+    notifier.notifyMessage(notification);
+}
+
+void Widget::openNotified()
+{
+#ifdef Q_OS_WIN
+    // The click went to the toast, and Windows lets an app behind it only flash its button in the
+    // taskbar: the window the person asked for takes the front.
+    QWindowsWindowFunctions::setWindowActivationBehavior(
+        QWindowsWindowFunctions::AlwaysActivateWindow);
+#endif
+    forceShow();
+    // Nothing opens behind the start window while it holds this one.
+    if (!heldByStart && notificationOpens) {
+        notificationOpens();
+    }
+#ifdef Q_OS_WIN
+    QWindowsWindowFunctions::setWindowActivationBehavior(
+        QWindowsWindowFunctions::DefaultActivateWindow);
+#endif
+}
+
 bool Widget::isFriendChatInFront(const ToxPk& friendPk) const
 {
     const ChatForm* const form = chatForms.value(friendPk);
@@ -2936,7 +2979,7 @@ void Widget::onFriendRequestReceived(const ToxPk& friendPk, const QString& messa
         return;
     }
     auto notificationData = notificationGenerator->friendRequestNotification(friendPk, shown);
-    notifier.notifyMessage(notificationData);
+    showSystemNotification(notificationData, [this] { airController->revealRequests(); });
 }
 
 void Widget::onFileReceiveRequested(const ToxFile& file)
@@ -3304,7 +3347,7 @@ void Widget::onGroupInviteReceived(const GroupInvite& inviteInfo)
     }
     auto notificationData =
         notificationGenerator->groupInvitationNotification(f, inviteInfo.getGroupName());
-    notifier.notifyMessage(notificationData);
+    showSystemNotification(notificationData, [this] { airController->revealRequests(); });
 }
 
 void Widget::onGroupInviteAccepted(const GroupInvite& inviteInfo)
@@ -3662,11 +3705,20 @@ void Widget::onGroupPrivateMessageReceived(int groupnumber, const ToxPk& peerPk,
     }
     QWidget* const front = bandWindow(this, settings.getNotify());
     const QString words = AirStrings::messageWords(text);
+    // A click on the band, or on the system notification, opens the private messages.
+    const auto opens = [this, groupId, key] {
+        openAirEntry(AirSource::groupEntryId(groupId));
+        const QSharedPointer<GroupChatForm> shown = groupChatForms.value(groupId);
+        if (shown) {
+            shown->openPrivate(key);
+        }
+    };
     if (!front) {
-        notifier.notifyMessage(notificationGenerator->groupMessageNotification(group, peerPk, words));
+        showSystemNotification(
+            notificationGenerator->groupMessageNotification(group, peerPk, words), opens);
         return;
     }
-    // The band names who wrote, under the group's tile; a click opens the private messages.
+    // The band names who wrote, under the group's tile.
     using AirStrings::Text;
     AirBanner::Content band;
     band.title = AirStrings::text(Text::PrivateReceived).arg(name);
@@ -3676,13 +3728,7 @@ void Widget::onGroupPrivateMessageReceived(int groupnumber, const ToxPk& peerPk,
     band.tileName = group->getDisplayedName();
     band.tone = Air::toneIndex(groupId.toString());
     band.hint = AirStrings::text(Text::BandOpensChat);
-    AirBanner::post(front, band, [this, groupId, key] {
-        openAirEntry(AirSource::groupEntryId(groupId));
-        const QSharedPointer<GroupChatForm> shown = groupChatForms.value(groupId);
-        if (shown) {
-            shown->openPrivate(key);
-        }
-    });
+    AirBanner::post(front, band, opens);
 }
 
 void Widget::addPrivateFeedEntry(const GroupId& groupId, const ToxPk& author, const QString& text,
@@ -3773,7 +3819,8 @@ void Widget::onGroupContactPacket(int groupnumber, const ToxPk& member, bool acc
         showRequestBand(front, words);
         return;
     }
-    notifier.notifyMessage(notificationGenerator->friendRequestNotification(contactPk, words));
+    showSystemNotification(notificationGenerator->friendRequestNotification(contactPk, words),
+                           [this] { airController->revealRequests(); });
 }
 
 bool Widget::offerGroupContact(const GroupId& groupId, const ToxPk& member, QWidget* anchor)

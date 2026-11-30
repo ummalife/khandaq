@@ -89,6 +89,11 @@ void DesktopNotify::onNotificationClose(Snore::Notification notification)
     if (notification.id() == latestId) {
         lastNotification = {};
         emit notificationClosed();
+        // KHANDAQ (inbox #91): a toast the person clicked closes as Activated (SnoreToast ends
+        // with 0); one that timed out, was dismissed or gave way to the next does not.
+        if (notification.closeReason() == Snore::Notification::Activated) {
+            emit activated();
+        }
     }
 }
 #endif

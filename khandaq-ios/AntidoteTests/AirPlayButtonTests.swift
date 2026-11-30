@@ -472,19 +472,21 @@ final class ChatVoiceKnobTests: XCTestCase {
         XCTAssertLessThanOrEqual(Geometry.draggedDiameter, KQSize.controlSmall, "the grown knob is taller than the wave")
     }
 
+    /// KHANDAQ (task 7): the share under the finger, the time at a share and the VoiceOver step are those of every
+    /// scale of the app (MediaSeek), an audio file's and a video's too.
     func testTheShareUnderTheFinger() {
-        XCTAssertEqual(Geometry.fraction(atX: 0, width: 200, isRightToLeft: false), 0)
-        XCTAssertEqual(Geometry.fraction(atX: 50, width: 200, isRightToLeft: false), 0.25)
-        XCTAssertEqual(Geometry.fraction(atX: 200, width: 200, isRightToLeft: false), 1)
+        XCTAssertEqual(MediaSeek.fraction(atX: 0, width: 200, isRightToLeft: false), 0)
+        XCTAssertEqual(MediaSeek.fraction(atX: 50, width: 200, isRightToLeft: false), 0.25)
+        XCTAssertEqual(MediaSeek.fraction(atX: 200, width: 200, isRightToLeft: false), 1)
         // A finger past an end is at that end.
-        XCTAssertEqual(Geometry.fraction(atX: -30, width: 200, isRightToLeft: false), 0)
-        XCTAssertEqual(Geometry.fraction(atX: 260, width: 200, isRightToLeft: false), 1)
+        XCTAssertEqual(MediaSeek.fraction(atX: -30, width: 200, isRightToLeft: false), 0)
+        XCTAssertEqual(MediaSeek.fraction(atX: 260, width: 200, isRightToLeft: false), 1)
         // Right to left the note starts at the right edge.
-        XCTAssertEqual(Geometry.fraction(atX: 50, width: 200, isRightToLeft: true), 0.75)
-        XCTAssertEqual(Geometry.fraction(atX: 200, width: 200, isRightToLeft: true), 0)
+        XCTAssertEqual(MediaSeek.fraction(atX: 50, width: 200, isRightToLeft: true), 0.75)
+        XCTAssertEqual(MediaSeek.fraction(atX: 200, width: 200, isRightToLeft: true), 0)
         // A wave not laid out yet.
-        XCTAssertEqual(Geometry.fraction(atX: 10, width: 0, isRightToLeft: false), 0)
-        XCTAssertEqual(Geometry.clamped(.nan), 0)
+        XCTAssertEqual(MediaSeek.fraction(atX: 10, width: 0, isRightToLeft: false), 0)
+        XCTAssertEqual(MediaSeek.clamped(.nan), 0)
     }
 
     func testTheKnobStandsOnTheEdgeOfThePartPlayedAndWholeOnTheWave() {
@@ -508,35 +510,35 @@ final class ChatVoiceKnobTests: XCTestCase {
     }
 
     func testTheTimeUnderTheFinger() {
-        XCTAssertEqual(Geometry.time(atFraction: 0.3, duration: 40), 12, accuracy: 0.0001)
-        XCTAssertEqual(Geometry.time(atFraction: 1.5, duration: 40), 40)
-        XCTAssertEqual(Geometry.time(atFraction: -1, duration: 40), 0)
-        XCTAssertEqual(Geometry.time(atFraction: 0.5, duration: 0), 0)
+        XCTAssertEqual(MediaSeek.time(atFraction: 0.3, duration: 40), 12, accuracy: 0.0001)
+        XCTAssertEqual(MediaSeek.time(atFraction: 1.5, duration: 40), 40)
+        XCTAssertEqual(MediaSeek.time(atFraction: -1, duration: 40), 0)
+        XCTAssertEqual(MediaSeek.time(atFraction: 0.5, duration: 0), 0)
     }
 
     func testVoiceOverMovesTheNoteFiveSecondsASwipe() {
-        XCTAssertEqual(Geometry.voiceOverStep, 5)
-        XCTAssertEqual(Geometry.fraction(steppingFrom: 12, steps: 1, duration: 40), 17 / 40, accuracy: 0.0001)
-        XCTAssertEqual(Geometry.fraction(steppingFrom: 12, steps: -1, duration: 40), 7 / 40, accuracy: 0.0001)
+        XCTAssertEqual(MediaSeek.voiceOverStep, 5)
+        XCTAssertEqual(MediaSeek.fraction(steppingFrom: 12, steps: 1, duration: 40), 17 / 40, accuracy: 0.0001)
+        XCTAssertEqual(MediaSeek.fraction(steppingFrom: 12, steps: -1, duration: 40), 7 / 40, accuracy: 0.0001)
         // Never past either end.
-        XCTAssertEqual(Geometry.fraction(steppingFrom: 38, steps: 1, duration: 40), 1)
-        XCTAssertEqual(Geometry.fraction(steppingFrom: 3, steps: -1, duration: 40), 0)
-        XCTAssertEqual(Geometry.fraction(steppingFrom: 3, steps: 1, duration: 0), 0)
+        XCTAssertEqual(MediaSeek.fraction(steppingFrom: 38, steps: 1, duration: 40), 1)
+        XCTAssertEqual(MediaSeek.fraction(steppingFrom: 3, steps: -1, duration: 40), 0)
+        XCTAssertEqual(MediaSeek.fraction(steppingFrom: 3, steps: 1, duration: 0), 0)
         // 7 / 40 as a Float is a hair short of 7 seconds: the step does not stop there and say 0:06.
         for (start, steps) in [(12.0, -1), (2.0, 1), (17.0, 1), (40.0, -3)] {
-            let target = start + Double(steps) * Geometry.voiceOverStep
-            let time = Geometry.time(atFraction: Geometry.fraction(steppingFrom: start, steps: steps, duration: 40), duration: 40)
+            let target = start + Double(steps) * MediaSeek.voiceOverStep
+            let time = MediaSeek.time(atFraction: MediaSeek.fraction(steppingFrom: start, steps: steps, duration: 40), duration: 40)
             XCTAssertGreaterThanOrEqual(time, target, "from \(start) by \(steps)")
             XCTAssertEqual(time, target, accuracy: 0.0001, "from \(start) by \(steps)")
         }
     }
 
     func testOnlyASidewaysDragScrubs() {
-        XCTAssertTrue(Geometry.beginsScrub(movement: CGPoint(x: 12, y: 3)))
-        XCTAssertTrue(Geometry.beginsScrub(movement: CGPoint(x: -12, y: -3)))
-        XCTAssertFalse(Geometry.beginsScrub(movement: CGPoint(x: 4, y: 9)), "a scroll of the conversation scrubs")
-        XCTAssertFalse(Geometry.beginsScrub(movement: CGPoint(x: 6, y: -6)))
-        XCTAssertFalse(Geometry.beginsScrub(movement: .zero))
+        XCTAssertTrue(MediaSeek.beginsScrub(movement: CGPoint(x: 12, y: 3)))
+        XCTAssertTrue(MediaSeek.beginsScrub(movement: CGPoint(x: -12, y: -3)))
+        XCTAssertFalse(MediaSeek.beginsScrub(movement: CGPoint(x: 4, y: 9)), "a scroll of the conversation scrubs")
+        XCTAssertFalse(MediaSeek.beginsScrub(movement: CGPoint(x: 6, y: -6)))
+        XCTAssertFalse(MediaSeek.beginsScrub(movement: .zero))
     }
 
     func testTheKnobStandsWhereThePlayerHasTheNote() throws {

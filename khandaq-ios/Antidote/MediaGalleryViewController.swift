@@ -467,6 +467,10 @@ extension MediaGalleryViewController: UICollectionViewDataSource, UICollectionVi
  the time bar, the sound, full screen) and its VoiceOver names. Picture in picture is off: the player stops and goes
  with its page and its screen, and a picture that died with them would be a trap. The audio session is the app's as
  it is: a video takes no category of its own, so the calls and the voice notes keep theirs.
+
+ KHANDAQ (owner, 30.11.2026, task 7): a finger moves the video on the time bar of the system, which follows it, shows the
+ time and the length, waits for what is not read yet, and leaves a paused video paused. VoiceOver has besides the scale
+ of a voice note (positionElement): 5 seconds a swipe, by the scrub of every player of the app (MediaSeek).
  */
 final class InlineVideoPlayer {
     /// A call is on: ours (CallCoordinator, with CallKit or without) or one of the phone (CXCallObserver), as the
@@ -476,6 +480,8 @@ final class InlineVideoPlayer {
     }
 
     let controller: AVPlayerViewController
+    /// KHANDAQ (task 7): VoiceOver's scale of the video, on the screen of the player while it is there.
+    let positionElement = MediaPositionView()
 
     /// Nil while the file is not on this device (not received yet, or removed): there is nothing to play.
     init?(url: URL) {
@@ -485,6 +491,7 @@ final class InlineVideoPlayer {
         controller = AVPlayerViewController()
         controller.allowsPictureInPicturePlayback = false
         controller.player = AVPlayer(url: url)
+        positionElement.player = controller.player
     }
 
     /// The player as a child of `parent`, filling `container`, started at once when `playing`. Else it stands paused
@@ -496,6 +503,12 @@ final class InlineVideoPlayer {
         container.addSubview(controller.view)
         controller.view.snp.makeConstraints { make in
             make.edges.equalToSuperview()
+        }
+        // After the player, so VoiceOver comes to it after the controls of the system.
+        container.addSubview(positionElement)
+        positionElement.snp.makeConstraints { make in
+            make.leading.trailing.bottom.equalToSuperview()
+            make.height.equalTo(MediaPositionView.height)
         }
         controller.didMove(toParentViewController: parent)
         if playing {
@@ -515,9 +528,75 @@ final class InlineVideoPlayer {
         controller.player?.pause()
         controller.player?.replaceCurrentItem(with: nil)
         controller.player = nil
+        positionElement.player = nil
+        positionElement.removeFromSuperview()
         controller.willMove(toParentViewController: nil)
         controller.view.removeFromSuperview()
         controller.removeFromParentViewController()
+    }
+}
+
+/**
+ KHANDAQ (owner, 30.11.2026, task 7): VoiceOver's scale of a video, as the wave of a voice note is one: "Playback
+ position", "0:12 of 3:15", and a swipe up or down moves the video 5 seconds on or back (MediaSeek.step); a video that
+ waits waits at the new place, one that plays plays on. The new place is said at once, before the player gets there. It
+ is a line along the bottom edge of the player that takes no touch, so a finger and the controls of the system meet as
+ before; VoiceOver comes to it after them.
+ */
+final class MediaPositionView: UIView {
+    static let height: CGFloat = 1
+
+    weak var player: AVPlayer?
+    /// Where VoiceOver last moved the video, for the second the player takes to get there.
+    private var stepped: (time: TimeInterval, at: Date)?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        backgroundColor = .clear
+        isAccessibilityElement = true
+        accessibilityTraits = UIAccessibilityTraitAdjustable
+        accessibilityLabel = String(localized: "air_voice_position")
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    /// Where the video is: where VoiceOver moved it, until the player is there.
+    private var shownTime: TimeInterval {
+        if let stepped = stepped, Date().timeIntervalSince(stepped.at) < 1 {
+            return stepped.time
+        }
+        return player?.mediaPosition ?? 0
+    }
+
+    override var accessibilityValue: String? {
+        get {
+            let length = player?.mediaDuration.map { MediaSeek.timeText($0) } ?? MediaSeek.unknownTimeText
+            return String(localized: "air_voice_position_format", MediaSeek.timeText(shownTime), length)
+        }
+        set {}
+    }
+
+    override func accessibilityIncrement() {
+        step(1)
+    }
+
+    override func accessibilityDecrement() {
+        step(-1)
+    }
+
+    /// The swipes move the video; a double tap does nothing here.
+    override func accessibilityActivate() -> Bool {
+        return true
+    }
+
+    private func step(_ steps: Int) {
+        guard let player = player, let time = MediaSeek.step(player, by: steps, from: shownTime) else {
+            return
+        }
+        stepped = (time, Date())
     }
 }
 

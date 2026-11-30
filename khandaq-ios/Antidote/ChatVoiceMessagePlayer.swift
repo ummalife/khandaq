@@ -71,6 +71,12 @@ final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
         super.init()
     }
 
+    /// The UI tests, and the unit tests, hear nothing: they run on a Mac someone uses.
+    private static let playsSilently: Bool = {
+        let process = ProcessInfo.processInfo
+        return process.arguments.contains("UI_TESTING") || process.environment["XCTestConfigurationFilePath"] != nil
+    }()
+
     /// KHANDAQ (ideas 1): the speed every note plays at, the app's one choice (VoicePlaybackSpeed).
     var speed: Float {
         return VoicePlaybackSpeed.valid(UserDefaultsManager().voicePlaybackSpeed)
@@ -176,15 +182,17 @@ final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
         audioPlayer.enableRate = true
         audioPlayer.prepareToPlay()
         audioPlayer.rate = atOwnSpeed ? 1 : speed
-        // UI tests play the notes of the demo world without a sound: the walks run on a Mac someone uses.
-        if ProcessInfo.processInfo.arguments.contains("UI_TESTING") {
+        // UI tests play the notes of the demo world without a sound: the walks run on a Mac someone uses. So do the
+        // unit tests, which play files of silence besides.
+        if Self.playsSilently {
             audioPlayer.volume = 0
         }
 
-        // KHANDAQ (Android parity): resume from the remembered spot (unless it is right at the end)
+        // KHANDAQ (Android parity): resume from the remembered spot (unless it is right at the end). KHANDAQ (task 7):
+        // the end of a short file is its last tenth, not its last second, which was the half of a file of 2 seconds
+        // moved before it played (MediaSeek.resumes).
         knownDurations[messageId] = audioPlayer.duration
-        if let resume = savedPositions[messageId], resume > 0,
-           audioPlayer.duration > 0, resume < audioPlayer.duration - 1 {
+        if let resume = savedPositions[messageId], MediaSeek.resumes(from: resume, duration: audioPlayer.duration) {
             audioPlayer.currentTime = resume
         }
 
@@ -241,11 +249,18 @@ final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
 
     /// KHANDAQ (Android parity): scrub. Seeks the active note live; for a non-active note the
     /// position is staged so the next play starts there (duration probed from the file if unknown).
+    /// KHANDAQ (task 7): the move is that of every player of the app (MediaSeek): held between the ends, and the
+    /// note that plays plays on while the one that waits waits.
     func seek(messageId: String, filePath: String, fraction: Float) {
-        let clamped = TimeInterval(max(0, min(1, fraction)))
-
         if activeMessageId == messageId, let player = player {
-            player.currentTime = clamped * player.duration
+            // KHANDAQ (task 7): moved to its very end while it plays, a file ends there as when it plays to it. An MP3
+            // or a WAV set at its end started over and played on (AVAudioPlayer); only an M4A ended.
+            if player.isPlaying, MediaSeek.clamped(fraction) >= 1 {
+                player.pause()
+                audioPlayerDidFinishPlaying(player, successfully: true)
+                return
+            }
+            MediaSeek.seek(player, toFraction: fraction)
             savedPositions[messageId] = player.currentTime
             postState(for: messageId, player: player)
             return
@@ -260,7 +275,7 @@ final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
         guard let total = duration, total > 0 else {
             return
         }
-        let target = clamped * total
+        let target = MediaSeek.time(atFraction: fraction, duration: total)
         savedPositions[messageId] = target
         NotificationCenter.default.post(
             name: .chatVoiceMessagePlayerStateDidChange,

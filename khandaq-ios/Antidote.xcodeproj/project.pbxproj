@@ -366,6 +366,7 @@
 		C0A17E5D3011000000000002 /* CallMediaPipelineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A17E5D3011000000000001 /* CallMediaPipelineTests.swift */; };
 		B3C344185621760000000003 /* AirFileEntryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344185621760000000002 /* AirFileEntryTests.swift */; };
 		B2VPLAYT0000000000000001 /* AirPlayButtonTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2VPLAYT0000000000000002 /* AirPlayButtonTests.swift */; };
+		KHMEDSEEK000000000000003 /* MediaSeekSpeedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHMEDSEEK000000000000004 /* MediaSeekSpeedTests.swift */; };
 		B3C344153578340000000003 /* AirGroupModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344153578340000000002 /* AirGroupModelTests.swift */; };
 		KQDOSSNAP000000000000001 /* AirGroupDossierSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQDOSSNAP000000000000002 /* AirGroupDossierSnapshotTest.swift */; };
 		KQONLINE0000000000000001 /* GroupOnlineCountTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQONLINE0000000000000002 /* GroupOnlineCountTests.swift */; };
@@ -487,6 +488,7 @@
 		KHVOICE014A1B2C3D4E5F601 /* SessionAutoLogin.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHVOICE004A1B2C3D4E5F601 /* SessionAutoLogin.swift */; };
 		KHVOICE021A1B2C3D4E5F601 /* VoiceMessageHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHVOICE001A1B2C3D4E5F601 /* VoiceMessageHelper.swift */; };
 		KHVOICE022A1B2C3D4E5F601 /* ChatVoiceMessagePlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHVOICE002A1B2C3D4E5F601 /* ChatVoiceMessagePlayer.swift */; };
+		KHMEDSEEK000000000000001 /* MediaSeek.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHMEDSEEK000000000000002 /* MediaSeek.swift */; };
 		KHVOICE023A1B2C3D4E5F601 /* ChatVoiceMessageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHVOICE003A1B2C3D4E5F601 /* ChatVoiceMessageView.swift */; };
 		KHVOICE024A1B2C3D4E5F601 /* SessionAutoLogin.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHVOICE004A1B2C3D4E5F601 /* SessionAutoLogin.swift */; };
 		KHVOICE031A1B2C3D4E5F601 /* VoiceMessageHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHVOICE001A1B2C3D4E5F601 /* VoiceMessageHelper.swift */; };
@@ -957,6 +959,7 @@
 		C0A17E5D3011000000000001 /* CallMediaPipelineTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CallMediaPipelineTests.swift; sourceTree = "<group>"; };
 		B3C344185621760000000002 /* AirFileEntryTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirFileEntryTests.swift; sourceTree = "<group>"; };
 		B2VPLAYT0000000000000002 /* AirPlayButtonTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirPlayButtonTests.swift; sourceTree = "<group>"; };
+		KHMEDSEEK000000000000004 /* MediaSeekSpeedTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaSeekSpeedTests.swift; sourceTree = "<group>"; };
 		B3C344153578340000000002 /* AirGroupModelTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirGroupModelTests.swift; sourceTree = "<group>"; };
 		KQDOSSNAP000000000000002 /* AirGroupDossierSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirGroupDossierSnapshotTest.swift; sourceTree = "<group>"; };
 		KQONLINE0000000000000002 /* GroupOnlineCountTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupOnlineCountTests.swift; sourceTree = "<group>"; };
@@ -1042,6 +1045,7 @@
 		KHSHRINBOX001A1B2C3D4E5F6 /* ShareInboxStorage.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ShareInboxStorage.swift; sourceTree = "<group>"; };
 		KHVOICE001A1B2C3D4E5F601 /* VoiceMessageHelper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VoiceMessageHelper.swift; sourceTree = "<group>"; };
 		KHVOICE002A1B2C3D4E5F601 /* ChatVoiceMessagePlayer.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatVoiceMessagePlayer.swift; sourceTree = "<group>"; };
+		KHMEDSEEK000000000000002 /* MediaSeek.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaSeek.swift; sourceTree = "<group>"; };
 		KHVOICE003A1B2C3D4E5F601 /* ChatVoiceMessageView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatVoiceMessageView.swift; sourceTree = "<group>"; };
 		KHVOICE004A1B2C3D4E5F601 /* SessionAutoLogin.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SessionAutoLogin.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -1182,6 +1186,7 @@
 				C0A17E5D3011000000000001 /* CallMediaPipelineTests.swift */,
 				B3C344185621760000000002 /* AirFileEntryTests.swift */,
 				B2VPLAYT0000000000000002 /* AirPlayButtonTests.swift */,
+				KHMEDSEEK000000000000004 /* MediaSeekSpeedTests.swift */,
 				B3C344153578340000000002 /* AirGroupModelTests.swift */,
 				KQDOSSNAP000000000000002 /* AirGroupDossierSnapshotTest.swift */,
 				KQONLINE0000000000000002 /* GroupOnlineCountTests.swift */,
@@ -1703,6 +1708,7 @@
 				KHMENTION001A1B2C3D4E5F601 /* GroupMentionHelper.swift */,
 				KHVOICE001A1B2C3D4E5F601 /* VoiceMessageHelper.swift */,
 				KHVOICE002A1B2C3D4E5F601 /* ChatVoiceMessagePlayer.swift */,
+				KHMEDSEEK000000000000002 /* MediaSeek.swift */,
 				KHVOICE003A1B2C3D4E5F601 /* ChatVoiceMessageView.swift */,
 				KHVOICE004A1B2C3D4E5F601 /* SessionAutoLogin.swift */,
 				KHREPLY002A1B2C3D4E5F601 /* ChatReplyPreviewView.swift */,
@@ -2537,6 +2543,7 @@
 				KHMENTION021A1B2C3D4E5F601 /* GroupMentionHelper.swift in Sources */,
 				KHVOICE021A1B2C3D4E5F601 /* VoiceMessageHelper.swift in Sources */,
 				KHVOICE022A1B2C3D4E5F601 /* ChatVoiceMessagePlayer.swift in Sources */,
+				KHMEDSEEK000000000000001 /* MediaSeek.swift in Sources */,
 				KHVOICE023A1B2C3D4E5F601 /* ChatVoiceMessageView.swift in Sources */,
 				KHVOICE024A1B2C3D4E5F601 /* SessionAutoLogin.swift in Sources */,
 				KHREPLY022A1B2C3D4E5F601 /* ChatReplyPreviewView.swift in Sources */,
@@ -2638,6 +2645,7 @@
 				C0A17E5D3011000000000002 /* CallMediaPipelineTests.swift in Sources */,
 				B3C344185621760000000003 /* AirFileEntryTests.swift in Sources */,
 				B2VPLAYT0000000000000001 /* AirPlayButtonTests.swift in Sources */,
+				KHMEDSEEK000000000000003 /* MediaSeekSpeedTests.swift in Sources */,
 				B3C344153578340000000003 /* AirGroupModelTests.swift in Sources */,
 				KQDOSSNAP000000000000001 /* AirGroupDossierSnapshotTest.swift in Sources */,
 				KQONLINE0000000000000001 /* GroupOnlineCountTests.swift in Sources */,

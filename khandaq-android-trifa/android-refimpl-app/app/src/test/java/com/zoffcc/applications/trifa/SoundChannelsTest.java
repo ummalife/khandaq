@@ -8,6 +8,7 @@ import android.content.ContextWrapper;
 import android.content.SharedPreferences;
 import android.content.res.Resources;
 import android.media.AudioAttributes;
+import android.media.AudioManager;
 import android.media.RingtoneManager;
 import android.net.Uri;
 
@@ -57,6 +58,7 @@ public class SoundChannelsTest
     private Uri phoneDefault;
     private String setBefore;
     private boolean vibrateBefore;
+    private String vibrationBefore;
 
     /**
      * The app's own strings are not in Robolectric's resources here (the unit tests do not include the Android
@@ -103,9 +105,11 @@ public class SoundChannelsTest
         phoneDefault = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
         setBefore = SoundSet.chosen;
         SoundSet.chosen = SoundSet.DROPS;
-        // The app's own sound follows the channel that posts: the still one here.
+        // The app's own sound follows the channel that posts: the still one here (vibration Never, rule 12).
         vibrateBefore = MainActivity.PREF__notification_vibrate;
         MainActivity.PREF__notification_vibrate = false;
+        vibrationBefore = KhandaqVibration.setting;
+        KhandaqVibration.setting = KhandaqVibration.NEVER;
     }
 
     @After
@@ -113,6 +117,7 @@ public class SoundChannelsTest
     {
         SoundSet.chosen = setBefore;
         MainActivity.PREF__notification_vibrate = vibrateBefore;
+        KhandaqVibration.setting = vibrationBefore;
     }
 
     private void makeChannels()
@@ -696,7 +701,8 @@ public class SoundChannelsTest
         assertEquals("khandaq_chat_" + part + "_paper_still_2", paper);
         assertNull(nm.getNotificationChannel(wood));
         assertTrue(shadowOf(nm).isChannelDeleted(wood));
-        // The other variant: a new id again.
+        // The other variant (vibration Always now, rule 12): a new id again.
+        KhandaqVibration.setting = KhandaqVibration.ALWAYS;
         final String vibrating = post(true, true, FRIEND, "A", "paper");
         assertEquals("khandaq_chat_" + part + "_paper_vibrate_3", vibrating);
         assertNull(nm.getNotificationChannel(paper));
@@ -757,5 +763,104 @@ public class SoundChannelsTest
         assertEquals(HelperMsgNotification.app_sound_uri(context), HelperMsgNotification.app_sound_uri(context, ""));
         assertEquals(HelperMsgNotification.app_sound_uri(context),
                      HelperMsgNotification.app_sound_uri(context, "drums"));
+    }
+
+    // ---- version 2, rules 12 and 13: the vibration (KHANDAQ, sounds v2, 30.11) ----
+
+    private static final EnumSet<SoundPolicy.Variant> BOTH = EnumSet.of(SoundPolicy.Variant.VIBRATE,
+                                                                        SoundPolicy.Variant.STILL);
+
+    @Test
+    public void a_vibration_change_carries_the_phone_s_sound_and_the_channel_s_settings_and_deletes_the_old_one()
+    {
+        makeChannels();
+        // Always: the vibrating channel of version 1 posts, with a sound set in the phone's settings.
+        final NotificationChannel old = nm.getNotificationChannel(HelperMsgNotification.CHANNEL_ID_MSG_SOUND_AND_VIBRATE);
+        old.setSound(SET_IN_PHONE, HelperMsgNotification.notification_sound_attributes());
+        old.setImportance(NotificationManager.IMPORTANCE_LOW);
+        old.setLockscreenVisibility(android.app.Notification.VISIBILITY_SECRET);
+        old.setShowBadge(false);
+
+        SoundChannels.vibrationChanged(context, nm, "drops", STILL, VIBRATE);
+
+        assertEquals(Arrays.asList("khandaq_msg_drops_still_1", "khandaq_requests_drops_still_2"), madeIds());
+        final NotificationChannel still = nm.getNotificationChannel("khandaq_msg_drops_still_1");
+        assertEquals(SET_IN_PHONE, still.getSound());
+        assertEquals(NotificationManager.IMPORTANCE_LOW, still.getImportance());
+        assertEquals(android.app.Notification.VISIBILITY_SECRET, still.getLockscreenVisibility());
+        assertFalse(still.canShowBadge());
+        assertFalse(still.shouldVibrate());
+        for (final String id : new String[]{HelperMsgNotification.CHANNEL_ID_MSG_SOUND_AND_VIBRATE,
+                HelperMsgNotification.CHANNEL_ID_MSG_SOUND, HelperMsgNotification.CHANNEL_ID_REQUESTS})
+        {
+            assertNull(id, nm.getNotificationChannel(id));
+        }
+        // And back: a new id, the sound still the phone's, vibrating; the still one goes.
+        SoundChannels.vibrationChanged(context, nm, "drops", VIBRATE, STILL);
+        assertEquals(Arrays.asList("khandaq_msg_drops_vibrate_3", "khandaq_requests_drops_vibrate_4"), madeIds());
+        final NotificationChannel vibrating = nm.getNotificationChannel("khandaq_msg_drops_vibrate_3");
+        assertEquals(SET_IN_PHONE, vibrating.getSound());
+        assertTrue(vibrating.shouldVibrate());
+        assertEquals(NotificationManager.IMPORTANCE_LOW, vibrating.getImportance());
+    }
+
+    @Test
+    public void only_in_silent_mode_keeps_both_variants_and_each_notification_picks_one_by_the_ringer()
+    {
+        makeChannels();
+        SoundChannels.setChanged(context, nm, "wood", VIBRATE);
+        KhandaqVibration.setting = KhandaqVibration.SILENT;
+        SoundChannels.vibrationChanged(context, nm, "wood", BOTH, VIBRATE);
+        // The vibrating channel it used stays; the still one is new, from it, with its sound.
+        assertEquals(Arrays.asList("khandaq_msg_wood_vibrate_1", "khandaq_requests_wood_vibrate_2",
+                                   "khandaq_msg_wood_still_3", "khandaq_requests_wood_still_4"), madeIds());
+        assertEquals(setSound("wood"), nm.getNotificationChannel("khandaq_msg_wood_still_3").getSound());
+
+        SoundSet.chosen = "wood";
+        final AudioManager audio = context.getSystemService(AudioManager.class);
+        audio.setRingerMode(AudioManager.RINGER_MODE_VIBRATE);
+        assertTrue(KhandaqVibration.vibratesNow(context));
+        assertEquals("khandaq_msg_wood_vibrate_1", HelperMsgNotification.message_channel_id(
+                context, nm, true, KhandaqVibration.vibratesNow(context)));
+        audio.setRingerMode(AudioManager.RINGER_MODE_NORMAL);
+        assertFalse(KhandaqVibration.vibratesNow(context));
+        assertEquals("khandaq_msg_wood_still_3", HelperMsgNotification.message_channel_id(
+                context, nm, true, KhandaqVibration.vibratesNow(context)));
+        audio.setRingerMode(AudioManager.RINGER_MODE_SILENT);
+        assertEquals("khandaq_msg_wood_still_3", HelperMsgNotification.message_channel_id(
+                context, nm, true, KhandaqVibration.vibratesNow(context)));
+        // No channel was made for a notification: both were there.
+        assertEquals(4, madeIds().size());
+        // A chat's own set keeps both of its variants too.
+        final String chatStill = post(true, false, FRIEND, "A", "paper");
+        final String chatVibrate = post(true, true, FRIEND, "A", "paper");
+        assertNotNull(nm.getNotificationChannel(chatStill));
+        assertNotNull(nm.getNotificationChannel(chatVibrate));
+
+        // Never: the vibrating channels go, the chat's included.
+        KhandaqVibration.setting = KhandaqVibration.NEVER;
+        SoundChannels.vibrationChanged(context, nm, "wood", STILL, BOTH);
+        assertEquals(Arrays.asList("khandaq_msg_wood_still_3", "khandaq_requests_wood_still_4"), madeIds());
+        assertNull(nm.getNotificationChannel(chatVibrate));
+        assertNotNull(nm.getNotificationChannel(chatStill));
+    }
+
+    @Test
+    public void a_vibration_change_of_a_set_made_at_first_need_does_not_keep_a_channel_it_did_not_use()
+    {
+        makeChannels();
+        SoundChannels.setChanged(context, nm, "paper", STILL);
+        // The vibrating variant made once at first need, then a sound set in the phone's settings on the still one.
+        SoundChannels.channel(context, nm, SoundChannels.Kind.MESSAGES, "paper", SoundPolicy.Variant.VIBRATE);
+        nm.getNotificationChannel("khandaq_msg_paper_still_1").setSound(SET_IN_PHONE,
+                                                                        HelperMsgNotification.notification_sound_attributes());
+        SoundChannels.vibrationChanged(context, nm, "paper", VIBRATE, STILL);
+        final List<String> ids = madeIds();
+        assertEquals(2, ids.size());
+        final NotificationChannel vibrating = nm.getNotificationChannel(ids.get(0));
+        assertEquals("paper", SoundChannels.parse(ids.get(0)).set);
+        assertEquals(SoundPolicy.Variant.VIBRATE, SoundChannels.parse(ids.get(0)).variant);
+        assertFalse("not the one made at first need", "khandaq_msg_paper_vibrate_3".equals(ids.get(0)));
+        assertEquals(SET_IN_PHONE, vibrating.getSound());
     }
 }

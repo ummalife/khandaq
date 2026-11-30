@@ -237,7 +237,8 @@ public class SoundWiringTest
         assertTrue(settings.contains("soundSetRow = navigationRow(context, R.string.air_sound_set, () -> "
                                      + "startActivity(new Intent(context, AirSoundSetActivity.class)));"));
         assertTrue(settings.contains("AirScreenKit.addSection(column, getString(R.string.air_settings_sounds), null, "
-                                     + "AirScreenKit.plateOf(context, soundSetRow, chatSounds));"));
+                                     + "AirScreenKit.plateOf(context, soundSetRow, vibrationRow(context, prefs), "
+                                     + "chatSounds));"));
         // Sounds in chat moved there: the notifications keep the rest.
         assertTrue(settings.contains("notificationsPlate = AirScreenKit.plateOf(context, preview, background);"));
         assertEquals(1, count(settings, "chatSounds)"));
@@ -269,9 +270,10 @@ public class SoundWiringTest
                 "return SoundChannels.channel(context, nm, SoundChannels.Kind.MESSAGES, SoundSet.chosen, "
                 + "SoundPolicy.Variant.of(vibrate));"));
         final String request = flat(notifications);
+        // KHANDAQ (sounds v2, 30.11): the variant by the vibration setting and the ringer of the moment (rule 12).
         assertTrue(request.contains("final String channel_id = SoundChannels.channel(c, nm, "
                                     + "SoundChannels.Kind.REQUESTS, SoundSet.chosen, "
-                                    + "SoundPolicy.Variant.of(PREF__notification_vibrate));"));
+                                    + "SoundPolicy.Variant.of(KhandaqVibration.vibratesNow(c)));"));
         assertTrue(request.contains("new NotificationCompat.Builder(c, channel_id);"));
         assertFalse(request.contains("new NotificationCompat.Builder(c, CHANNEL_ID_REQUESTS)"));
         assertTrue(body(notifications, "static void play_message_sound_only(@Nullable final String chat_sound)")

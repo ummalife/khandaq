@@ -403,6 +403,64 @@ final class SoundChannels
         }
     }
 
+    /**
+     * Rule 13: the vibration setting changed from {@code previous} to {@code variants} (both with Only in silent mode).
+     * Each kind keeps the channel of a variant it used and still uses, gets one for a variant it did not use, and
+     * loses the others, those of version 1 included. A new one is made from the channel that posted before and keeps
+     * its sound, which may be one the person set in the phone's settings; it takes the importance, the lock-screen
+     * visibility and the badge, and its vibration from a channel of the same variant. A chat's own channel of a
+     * variant no longer used goes too; the next notification of the chat makes the new one.
+     */
+    static void vibrationChanged(final Context context, final NotificationManager nm, final String set,
+                                 final Set<SoundPolicy.Variant> variants, final Set<SoundPolicy.Variant> previous)
+    {
+        final String wanted = SoundSet.of(set);
+        synchronized (LOCK)
+        {
+            for (final Kind kind : Kind.values())
+            {
+                final List<Made> before = made(nm, kind);
+                final Set<String> keep = new HashSet<>();
+                for (final SoundPolicy.Variant variant : variants)
+                {
+                    final boolean used = previous.contains(variant);
+                    String existing = null;
+                    for (final Made m : before)
+                    {
+                        if (used && m.set.equals(wanted) && (m.variant == variant)
+                            && (nm.getNotificationChannel(m.id) != null))
+                        {
+                            existing = m.id;
+                            break;
+                        }
+                    }
+                    if (existing != null)
+                    {
+                        keep.add(existing);
+                        continue;
+                    }
+                    // From the channel that posted this variant, or else the one that posted before.
+                    final Source source = source(nm, kind, before, (used || previous.isEmpty())
+                                                                   ? variant : previous.iterator().next());
+                    final Uri sound = ((source != null) && wanted.equals(source.set)) ? source.channel.getSound()
+                                                                                       : setSoundUri(context, wanted);
+                    keep.add(make(context, nm, kind, wanted, variant, sound, source,
+                                  (source != null) && (source.variant == variant)));
+                }
+                deleteAllBut(nm, kind, keep);
+            }
+            for (final NotificationChannel channel : new ArrayList<>(nm.getNotificationChannels()))
+            {
+                final ChatMade chat = parseChat(channel.getId());
+                if ((chat != null) && !variants.contains(chat.variant))
+                {
+                    nm.deleteNotificationChannel(chat.id);
+                    Log.i(TAG, "deleted " + chat.id);
+                }
+            }
+        }
+    }
+
     /** Deletes every channel of a kind, those of version 1 included, but {@code keep}. */
     private static void deleteAllBut(final NotificationManager nm, final Kind kind, final Set<String> keep)
     {

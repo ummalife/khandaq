@@ -95,6 +95,8 @@ public class MainApplication extends Application
             ChatSoundPreference.load(sp);
             // KHANDAQ (sounds v2, 30.11): the sound set, for every process, the push handler's included.
             SoundSet.load(sp);
+            // KHANDAQ (sounds v2, 30.11): the vibration, for every process, made once from the old switch.
+            KhandaqVibration.load(sp);
             updateTheme(sp);
             sp.registerOnSharedPreferenceChangeListener(sp_change_listener);
         }
@@ -628,6 +630,10 @@ public class MainApplication extends Application
         if (SoundSet.concerns(key))
         {
             SoundSet.load(sharedPreferences);
+        }
+        if (KhandaqVibration.concerns(key))
+        {
+            KhandaqVibration.load(sharedPreferences);
         }
     };
 

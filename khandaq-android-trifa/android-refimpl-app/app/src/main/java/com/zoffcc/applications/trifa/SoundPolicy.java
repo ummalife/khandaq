@@ -89,6 +89,12 @@ final class SoundPolicy
         /** KHANDAQ (sounds v2, 30.11): the chat's muted_until (rule 11) and the clock it is read with, in seconds. */
         long mutedUntil;
         long nowSec;
+        /** Rule 12: the setting with the ringer mode of this moment. */
+        boolean vibrates()
+        {
+            return KhandaqVibration.vibrates(vibration, ringerMode);
+        }
+
         /** KHANDAQ (sounds v2, 30.11): the chat's own sound (rule 10): "", a set id, "none" or "vibrate". */
         String chatSound = ChatSound.DEFAULT;
         /** KHANDAQ (sounds v2, 30.11): the message mentions us, and the chat is Khandaq Community. */
@@ -111,8 +117,9 @@ final class SoundPolicy
         boolean callConnected;
         /** KHANDAQ (sounds v2, 30.11): the set chosen on this device (rule 9), by its id. */
         String soundSet = SoundSet.DEFAULT;
-        /** KHANDAQ (sounds v2, 30.11): the vibration setting asks the notification to vibrate. */
-        boolean vibrate = true;
+        /** KHANDAQ (sounds v2, 30.11): the vibration setting (rule 12) and the ringer mode it reads. */
+        String vibration = KhandaqVibration.ALWAYS;
+        int ringerMode = android.media.AudioManager.RINGER_MODE_NORMAL;
 
         Facts own(final boolean value)
         {
@@ -243,9 +250,22 @@ final class SoundPolicy
             return this;
         }
 
+        Facts vibration(final String value)
+        {
+            vibration = KhandaqVibration.of(value);
+            return this;
+        }
+
+        Facts ringerMode(final int value)
+        {
+            ringerMode = value;
+            return this;
+        }
+
+        /** Always or Never, as the switch of version 1 had it. */
         Facts vibrate(final boolean value)
         {
-            vibrate = value;
+            vibration = value ? KhandaqVibration.ALWAYS : KhandaqVibration.NEVER;
             return this;
         }
     }
@@ -285,7 +305,7 @@ final class SoundPolicy
         final boolean held = (event == Event.MESSAGE_ARRIVED) && f.heldBack();
         if (event != Event.MESSAGE_ARRIVED)
         {
-            return new Decision(true, sound, file(sound, f.soundSet), f.vibrate);
+            return new Decision(true, sound, file(sound, f.soundSet), f.vibrates());
         }
         // Rule 10: a set of the chat's own gives its notification only; No sound and Vibrate only give no file.
         // Rule 12: Vibrate only vibrates whatever the global row says, No sound never does.
@@ -295,7 +315,7 @@ final class SoundPolicy
                                                                                                       f.soundSet)
                                                                           : f.soundSet);
         final boolean vibrates = !held && (ChatSound.VIBRATE.equals(f.chatSound)
-                                           || (f.vibrate && !ChatSound.NONE.equals(f.chatSound)));
+                                           || (f.vibrates() && !ChatSound.NONE.equals(f.chatSound)));
         return new Decision(!held, sound, file, vibrates);
     }
 

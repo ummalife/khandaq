@@ -75,7 +75,7 @@ public final class AirSoundSetActivity extends AirScreenActivity
     /** The variants of the message channel the vibration setting posts with now. */
     static EnumSet<SoundPolicy.Variant> variantsNow()
     {
-        return EnumSet.of(SoundPolicy.Variant.of(MainActivity.PREF__notification_vibrate));
+        return KhandaqVibration.variants(KhandaqVibration.setting);
     }
 
     /** What the Sound set row of Settings says: the sound set in the phone's settings, or the chosen set. */
@@ -98,7 +98,7 @@ public final class AirSoundSetActivity extends AirScreenActivity
             return null;
         }
         return SoundChannels.phoneSound(context, nm, SoundSet.chosen,
-                                        SoundPolicy.Variant.of(MainActivity.PREF__notification_vibrate));
+                                        SoundPolicy.Variant.of(KhandaqVibration.vibratesNow(context)));
     }
 
     /** The name the phone gives a sound; Silent for none. */

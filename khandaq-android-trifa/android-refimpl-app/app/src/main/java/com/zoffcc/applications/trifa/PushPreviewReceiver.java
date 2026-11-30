@@ -267,9 +267,10 @@ public final class PushPreviewReceiver
                              final String chatKey, final PushPreviewText.Shown shown,
                              final PushPreviewSeen.Event event, final ArrayList<String> held)
     {
-        // The defaults the running app ends up with (MainActivity.onResume); the vibration has no switch of its own.
+        // The defaults the running app ends up with (MainActivity.onResume). KHANDAQ (sounds v2, 30.11): the vibration
+        // setting with the ringer mode of this moment (docs/SOUNDS.md, rule 12), as MainApplication loaded it.
         final boolean sound = settings.getBoolean("notifications_new_message_sound", true);
-        final boolean vibrate = settings.getBoolean("notifications_new_message_vibrate", true);
+        final boolean vibrate = KhandaqVibration.vibratesNow(context);
 
         // KHANDAQ (sounds v2, 30.11): the chat's own sound, as the app last copied it (docs/SOUNDS.md, rule 10).
         final String chatSound = PushPreviewStore.chatSound(context, chatKey);

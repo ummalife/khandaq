@@ -551,6 +551,11 @@
     <string name="air_sound_set_wood">خشب</string>
     <string name="air_sound_set_paper">ورق</string>
     <string name="air_sound_set_bubbles">فقاعات</string>
+    <!-- KHANDAQ (sounds v2, 30.11): vibration, docs/SOUNDS.md rules 12 and 16. -->
+    <string name="air_vibration">الاهتزاز</string>
+    <string name="air_vibration_always">دائمًا</string>
+    <string name="air_vibration_silent">في الوضع الصامت فقط</string>
+    <string name="air_vibration_never">أبدًا</string>
     <!-- KHANDAQ (sounds v2, 30.11): muting a chat, docs/SOUNDS.md rules 11 and 16. -->
     <string name="air_mute_menu">كتم الإشعارات</string>
     <string name="air_mute_unmute">إلغاء كتم الإشعارات</string>

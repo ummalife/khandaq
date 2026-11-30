@@ -525,6 +525,11 @@
     <string name="air_sound_set_wood">Дерево</string>
     <string name="air_sound_set_paper">Бумага</string>
     <string name="air_sound_set_bubbles">Пузырьки</string>
+    <!-- KHANDAQ (sounds v2, 30.11): vibration, docs/SOUNDS.md rules 12 and 16. -->
+    <string name="air_vibration">Вибрация</string>
+    <string name="air_vibration_always">Всегда</string>
+    <string name="air_vibration_silent">Только в беззвучном режиме</string>
+    <string name="air_vibration_never">Никогда</string>
     <!-- KHANDAQ (sounds v2, 30.11): muting a chat, docs/SOUNDS.md rules 11 and 16. -->
     <string name="air_mute_menu">Выключить уведомления</string>
     <string name="air_mute_unmute">Включить уведомления</string>

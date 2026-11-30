@@ -486,6 +486,11 @@
     <string name="air_sound_set_wood">木头</string>
     <string name="air_sound_set_paper">纸张</string>
     <string name="air_sound_set_bubbles">气泡</string>
+    <!-- KHANDAQ (sounds v2, 30.11): vibration, docs/SOUNDS.md rules 12 and 16. -->
+    <string name="air_vibration">振动</string>
+    <string name="air_vibration_always">始终</string>
+    <string name="air_vibration_silent">仅在静音模式下</string>
+    <string name="air_vibration_never">从不</string>
     <!-- KHANDAQ (sounds v2, 30.11): muting a chat, docs/SOUNDS.md rules 11 and 16. -->
     <string name="air_mute_menu">关闭通知</string>
     <string name="air_mute_unmute">开启通知</string>

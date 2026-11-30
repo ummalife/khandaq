@@ -47,7 +47,6 @@ import com.zoffcc.applications.sorm.FriendList;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -61,7 +60,6 @@ import static com.zoffcc.applications.trifa.MainActivity.Notification_new_messag
 import static com.zoffcc.applications.trifa.MainActivity.PREF__notification;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__notification_show_content;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__notification_sound;
-import static com.zoffcc.applications.trifa.MainActivity.PREF__notification_vibrate;
 import static com.zoffcc.applications.trifa.HelperFriend.get_friend_name_from_pubkey;
 import static com.zoffcc.applications.trifa.HelperFriend.tox_friend_by_public_key__wrapper;
 import static com.zoffcc.applications.trifa.HelperGeneric.get_friend_notification_large_icon;
@@ -226,7 +224,7 @@ public class HelperMsgNotification
         {
             final SoundPolicy.Variant variant = SoundPolicy.Variant.of(vibrate);
             final String chat = SoundChannels.chatChannel(context, nm, chat_key, chat_name, own, variant,
-                                                          EnumSet.of(variant));
+                                                          KhandaqVibration.variants(KhandaqVibration.setting));
             if (chat != null)
             {
                 return chat;
@@ -848,7 +846,7 @@ public class HelperMsgNotification
             if (nm != null)
             {
                 final SoundChannels.PhoneSound phone = SoundChannels.phoneSound(
-                        context, nm, SoundSet.chosen, SoundPolicy.Variant.of(PREF__notification_vibrate));
+                        context, nm, SoundSet.chosen, SoundPolicy.Variant.of(KhandaqVibration.vibratesNow(context)));
                 if (phone != null)
                 {
                     return phone.sound;
@@ -1023,11 +1021,14 @@ public class HelperMsgNotification
                             last_shown_by_key.put(rl_key, System.currentTimeMillis());
                             Notification_new_message_last_shown_timestamp = System.currentTimeMillis();
                             PendingIntent pendingIntent = open_chat_pending_intent(context_s, nf_key);
+                            // KHANDAQ (sounds v2, 30.11): the vibration setting with the ringer mode of this moment
+                            // (rule 12); with Only in silent mode it picks the channel variant (rule 13).
+                            final boolean vibrate_now = KhandaqVibration.vibratesNow(context_s);
                             // -- notification ------------------
                             // -- notification -----------------
                             NotificationCompat.Builder b = new NotificationCompat.Builder(context_s,
                                     message_channel_id(context_s, nm, PREF__notification_sound,
-                                                       PREF__notification_vibrate, nf_key, nf_title, chat_sound));
+                                                       vibrate_now, nf_key, nf_title, chat_sound));
 
                             b.setContentIntent(pendingIntent);
                             b.setSmallIcon(R.drawable.circle_orange);
@@ -1037,7 +1038,7 @@ public class HelperMsgNotification
 
                             // KHANDAQ (sounds v2, 30.11): Vibrate only vibrates, No sound does not (rule 12).
                             if (ChatSound.VIBRATE.equals(chat_sound)
-                                || (PREF__notification_vibrate && !ChatSound.NONE.equals(chat_sound)))
+                                || (vibrate_now && !ChatSound.NONE.equals(chat_sound)))
                             {
                                 long[] vibrate_pattern = {100, 300};
                                 b.setVibrate(vibrate_pattern);
@@ -1417,7 +1418,7 @@ public class HelperMsgNotification
         ensure_request_channel(c, nm);
         // KHANDAQ (sounds v2, 30.11): requests ring with the set chosen on this device, as messages do (rule 13).
         final String channel_id = SoundChannels.channel(c, nm, SoundChannels.Kind.REQUESTS, SoundSet.chosen,
-                                                        SoundPolicy.Variant.of(PREF__notification_vibrate));
+                                                        SoundPolicy.Variant.of(KhandaqVibration.vibratesNow(c)));
         final Intent open = new Intent(c, StartMainActivityWrapper.class);
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         // An action of its own per card, so that no two cards share one PendingIntent.

@@ -998,7 +998,8 @@ public class MainActivity extends AppCompatActivity
         // prefs ----------
         PREF__UV_reversed = settings.getBoolean("video_uv_reversed", true);
         PREF__notification_sound = settings.getBoolean("notifications_new_message_sound", true);
-        PREF__notification_vibrate = settings.getBoolean("notifications_new_message_vibrate", false);
+        // KHANDAQ (sounds v2, 30.11): khandaq_vibration, made once from this old switch (docs/SOUNDS.md, rule 12).
+        KhandaqVibration.load(settings);
         PREF__notification_show_content = settings.getBoolean("notification_show_content", true);
         PREF__hide_living_being_emoji = settings.getBoolean("hide_living_being_emoji", false);
         PREF__notification = settings.getBoolean("notifications_new_message", true);
@@ -3902,7 +3903,7 @@ public class MainActivity extends AppCompatActivity
         SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(this);
         PREF__UV_reversed = settings.getBoolean("video_uv_reversed", true);
         PREF__notification_sound = settings.getBoolean("notifications_new_message_sound", true);
-        PREF__notification_vibrate = settings.getBoolean("notifications_new_message_vibrate", true);
+        KhandaqVibration.load(settings);
         PREF__notification_show_content = settings.getBoolean("notification_show_content", true);
         PREF__hide_living_being_emoji = settings.getBoolean("hide_living_being_emoji", false);
         PREF__notification = settings.getBoolean("notifications_new_message", true);

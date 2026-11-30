@@ -34,9 +34,11 @@
 #include "src/widget/searchtypes.h"
 #include "util/strongtype.h"
 
+#include <algorithm>
 #include <cassert>
 #include <cstdint>
 #include <functional>
+#include <limits>
 #include <tuple>
 #include <vector>
 
@@ -284,6 +286,28 @@ public:
     virtual ChatLogIdx idxOf(const DatedPlace& place) const
     {
         return place.idx;
+    }
+
+    /** KHANDAQ (30.11.2026, inbox #72): the time an entry stands by, in ms; 0 for none. */
+    static qint64 timeMsOf(const QDateTime& time)
+    {
+        return time.isValid() ? time.toMSecsSinceEpoch() : 0;
+    }
+
+    /**
+     * @brief KHANDAQ (30.11.2026, inbox #72, K-01 rule f): the newest time (timeMsOf) of the
+     * entries from first up to end, std::numeric_limits<qint64>::min() for none. The transcript of
+     * a group stands its entries by their time (DisplayOrder), and learns so where the entries it
+     * has not read yet stand; a log backed by a history reads that there, and loads nothing
+     * (ChatHistory)
+     */
+    virtual qint64 newestTimeIn(ChatLogIdx first, ChatLogIdx end) const
+    {
+        qint64 newest = std::numeric_limits<qint64>::min();
+        for (ChatLogIdx i = first; i < end; ++i) {
+            newest = std::max(newest, timeMsOf(at(i).getTimestamp()));
+        }
+        return newest;
     }
 
 protected:

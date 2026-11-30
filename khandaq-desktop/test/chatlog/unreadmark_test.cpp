@@ -115,6 +115,7 @@ private slots:
     void rowsRelayedFromTheHistoryKeepTheirTimeAndAreLeftOut();
     void oneOfOursFromBeforeEndsTheSearch();
     void looksBackNoFurtherThanItsLimit();
+    void inAGroupItStandsOverTheFirstCountedByTime();
     void theLineTakesTheRoomOfItsWordsAtTheTextColumn();
     void onlyWhatWeSendFromHereTakesTheTranscriptToItsFoot();
 
@@ -335,6 +336,39 @@ void TestUnreadMark::looksBackNoFurtherThanItsLimit()
     }
     QVERIFY(firstUnread(1, &idx));
     QCOMPARE(idx, near);
+}
+
+/**
+ * @brief KHANDAQ (30.11.2026, inbox #72): a group shows its entries by their time (DisplayOrder):
+ * the line stands over the one of those counted that stands first there, a row relayed among them
+ * with its own time, and a row relayed from before them is still not counted.
+ */
+void TestUnreadMark::inAGroupItStandsOverTheFirstCountedByTime()
+{
+    const QDateTime since = QDateTime::currentDateTime();
+    received(yusuf, QStringLiteral("Read before"), since.addSecs(-3600));
+    const ChatLogIdx first = received(maryam, QStringLiteral("We leave at six"), since.addSecs(60));
+    const ChatLogIdx second =
+        received(yusuf, QStringLiteral("I bring the tent"), since.addSecs(120));
+    const ChatLogIdx relayed = received(yusuf, QStringLiteral("Relayed among them"),
+                                       since.addSecs(90));
+    received(maryam, QStringLiteral("Relayed from before"), since.addSecs(-7200));
+
+    ChatLogIdx idx{0};
+    QVERIFY(ChatWidget::firstUnreadIdx(*log, idHandler.getSelfPublicKey(), ToxPk(), 3, since,
+                                       &idx, true));
+    QCOMPARE(idx, first);
+    // Of the two newest counted the relayed one stands first, between them.
+    QVERIFY(ChatWidget::firstUnreadIdx(*log, idHandler.getSelfPublicKey(), ToxPk(), 2, since,
+                                       &idx, true));
+    QCOMPARE(idx, relayed);
+    // By their index, as a chat with one person shows them, the one that came first.
+    QVERIFY(firstUnread(2, &idx, since));
+    QCOMPARE(idx, second);
+    // One at a time the newest counted, whatever its time.
+    QVERIFY(ChatWidget::firstUnreadIdx(*log, idHandler.getSelfPublicKey(), ToxPk(), 1, since,
+                                       &idx, true));
+    QCOMPARE(idx, relayed);
 }
 
 /**

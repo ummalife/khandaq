@@ -55,8 +55,15 @@ public:
 
     bool contains(ChatLogIdx idx) const;
     int count() const;
-    /** The messages chosen, in the order of the conversation. */
+    /** The messages chosen, by their index: the order of the log. */
     std::vector<ChatLogIdx> inOrder() const;
+    /**
+     * KHANDAQ (30.11.2026, inbox #72, K-01 rule f): the messages chosen in the order standsBefore
+     * gives, the one the transcript shows them in (ChatWidget::standsBefore): in a group a row
+     * relayed after newer ones goes at its time.
+     */
+    std::vector<ChatLogIdx>
+    inOrder(const std::function<bool(ChatLogIdx, ChatLogIdx)>& standsBefore) const;
 
     /** What the bar under a choice offers. */
     struct Offer

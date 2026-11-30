@@ -180,6 +180,61 @@ const ChatLogItem& SessionChatLog::at(ChatLogIdx idx) const
     return item->second;
 }
 
+QRegularExpression SessionChatLog::searchRegexp(const QString& phrase, FilterSearch filter)
+{
+    return getRegexpForPhrase(phrase, filter);
+}
+
+SearchResult SessionChatLog::searchIn(const ChatLogItem& item, const QRegularExpression& regexp,
+                                      size_t numMatches, bool forward)
+{
+    SearchResult res;
+    res.found = false;
+    if (item.getContentType() != ChatLogItem::ContentType::message) {
+        return res;
+    }
+
+    // The words the entry shows: a reply without its quote, a mention without its markup.
+    const QString shown = Air::entryWords(item.getContentAsMessage().message.content);
+    auto match = regexp.globalMatch(shown, 0);
+
+    if (forward) {
+        auto matchesSoFar = 0;
+        QRegularExpressionMatch lastMatch;
+        while (match.isValid() && matchesSoFar <= static_cast<int>(numMatches) && match.hasNext()) {
+            lastMatch = match.next();
+            matchesSoFar++;
+        }
+
+        if (matchesSoFar > static_cast<int>(numMatches)) {
+            res.found = true;
+            res.pos.numMatches = matchesSoFar;
+            res.start = lastMatch.capturedStart();
+            res.len = lastMatch.capturedLength();
+        }
+        return res;
+    }
+
+    auto numMatchesBeforePos = 0;
+    QRegularExpressionMatch lastMatch;
+    while (match.isValid() && match.hasNext()) {
+        auto currentMatch = match.next();
+        if (numMatches == 0 || static_cast<int>(numMatches) > numMatchesBeforePos) {
+            lastMatch = currentMatch;
+            numMatchesBeforePos++;
+        }
+    }
+
+    if ((numMatchesBeforePos < static_cast<int>(numMatches) || numMatches == 0)
+        && numMatchesBeforePos > 0) {
+        res.found = true;
+        res.pos.numMatches = numMatchesBeforePos;
+        res.start = lastMatch.capturedStart();
+        res.len = lastMatch.capturedLength();
+    }
+    return res;
+}
+
 SearchResult SessionChatLog::searchForward(SearchPos startPos, const QString& phrase,
                                            const ParameterSearch& parameter) const
 {
@@ -201,24 +256,10 @@ SearchResult SessionChatLog::searchForward(SearchPos startPos, const QString& ph
             continue;
         }
 
-        // The words the entry shows: a reply without its quote, a mention without its markup.
-        const QString shown = Air::entryWords(item.getContentAsMessage().message.content);
-        auto match = regexp.globalMatch(shown, 0);
-
-        auto numMatches = 0;
-        QRegularExpressionMatch lastMatch;
-        while (match.isValid() && numMatches <= static_cast<int>(currentPos.numMatches) && match.hasNext()) {
-            lastMatch = match.next();
-            numMatches++;
-        }
-
-        if (numMatches > static_cast<int>(currentPos.numMatches)) {
-            SearchResult res;
-            res.found = true;
+        // KHANDAQ (30.11.2026, inbox #72): as a group's transcript looks into each entry.
+        SearchResult res = searchIn(item, regexp, currentPos.numMatches, true);
+        if (res.found) {
             res.pos.logIdx = key;
-            res.pos.numMatches = numMatches;
-            res.start = lastMatch.capturedStart();
-            res.len = lastMatch.capturedLength();
             return res;
         }
 
@@ -263,29 +304,9 @@ SearchResult SessionChatLog::searchBackward(SearchPos startPos, const QString& p
             continue;
         }
 
-        const QString shown = Air::entryWords(item.getContentAsMessage().message.content);
-        auto match = regexp.globalMatch(shown, 0);
-
-        auto totalMatches = 0;
-        auto numMatchesBeforePos = 0;
-        QRegularExpressionMatch lastMatch;
-        while (match.isValid() && match.hasNext()) {
-            auto currentMatch = match.next();
-            totalMatches++;
-            if (currentPos.numMatches == 0 || static_cast<int>(currentPos.numMatches) > numMatchesBeforePos) {
-                lastMatch = currentMatch;
-                numMatchesBeforePos++;
-            }
-        }
-
-        if ((numMatchesBeforePos < static_cast<int>(currentPos.numMatches) || currentPos.numMatches == 0)
-            && numMatchesBeforePos > 0) {
-            SearchResult res;
-            res.found = true;
+        SearchResult res = searchIn(item, regexp, currentPos.numMatches, false);
+        if (res.found) {
             res.pos.logIdx = key;
-            res.pos.numMatches = numMatchesBeforePos;
-            res.start = lastMatch.capturedStart();
-            res.len = lastMatch.capturedLength();
             return res;
         }
 

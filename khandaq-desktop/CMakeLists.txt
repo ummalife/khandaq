@@ -221,6 +221,8 @@ set(${PROJECT_NAME}_SOURCES
   src/chatlog/chatlinestorage.h
   src/chatlog/chatselection.cpp
   src/chatlog/chatselection.h
+  src/chatlog/displayorder.cpp
+  src/chatlog/displayorder.h
   src/chatlog/chatwidget.cpp
   src/chatlog/chatwidget.h
   src/chatlog/chatmessage.cpp

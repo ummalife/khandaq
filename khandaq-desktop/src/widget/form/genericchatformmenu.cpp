@@ -159,13 +159,20 @@ void GenericChatForm::setUpMessageMenu()
 
     connect(selection, &ChatSelection::changed, this, &GenericChatForm::refreshSelection);
     connect(selectionGutter, &AirSelectionGutter::toggled, selection, &ChatSelection::toggle);
+    // KHANDAQ (30.11.2026, inbox #72, K-01 rule f): the chosen messages go in the order the
+    // transcript shows them; in a group a row relayed after newer ones stands at its time.
+    const auto chosenAsShown = [this] {
+        return selection->inOrder([this](ChatLogIdx idx, ChatLogIdx other) {
+            return chatWidget->standsBefore(idx, other);
+        });
+    };
     connect(selectionBar, &AirSelectionBar::forwardRequested, this,
-            [this] { forwardEntries(selection->inOrder()); });
+            [this, chosenAsShown] { forwardEntries(chosenAsShown()); });
     connect(selectionBar, &AirSelectionBar::deleteRequested, this,
-            [this] { askToDeleteEntries(selection->inOrder()); });
-    connect(selectionBar, &AirSelectionBar::copyRequested, this, [this] {
+            [this, chosenAsShown] { askToDeleteEntries(chosenAsShown()); });
+    connect(selectionBar, &AirSelectionBar::copyRequested, this, [this, chosenAsShown] {
         QStringList words;
-        for (const ChatLogIdx idx : selection->inOrder()) {
+        for (const ChatLogIdx idx : chosenAsShown()) {
             const ChatLogItem& item = chatLog.at(idx);
             if (item.getContentType() == ChatLogItem::ContentType::message) {
                 words.append(AirStrings::transcriptWords(item.getContentAsMessage().message.content));

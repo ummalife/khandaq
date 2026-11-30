@@ -21,14 +21,21 @@
 
 #include <QDebug>
 
+ChatLineStorage::ChatLineStorage(bool byTime_)
+    : byTime{byTime_}
+{
+}
+
 ChatLineStorage::iterator ChatLineStorage::insertChatMessage(ChatLogIdx idx, QDateTime timestamp, ChatLine::Ptr line)
 {
-    if (idxInfoMap.find(idx) != idxInfoMap.end()) {
+    if (contains(idx)) {
         qWarning() << "Index is already rendered, not updating";
         return lines.end();
     }
 
-    auto linePosIncrementIt = infoIteratorForIdx(idx);
+    // KHANDAQ (30.11.2026, inbox #72): before the first line that stands after it.
+    const Place place = placeFor(idx, timestamp);
+    auto linePosIncrementIt = idxInfoMap.lower_bound(place);
 
     auto insertionPoint = equivalentLineIterator(linePosIncrementIt);
     insertionPoint = adjustItForDate(insertionPoint, timestamp);
@@ -42,7 +49,8 @@ ChatLineStorage::iterator ChatLineStorage::insertChatMessage(ChatLogIdx idx, QDa
     IdxInfo info;
     info.linePos = std::distance(lines.begin(), insertionPoint);
     info.timestamp = timestamp;
-    idxInfoMap[idx] = info;
+    idxInfoMap[place] = info;
+    placeTimes[idx] = place.timeMs;
 
     return insertionPoint;
 }
@@ -76,6 +84,21 @@ ChatLineStorage::iterator ChatLineStorage::insertDateLine(QDateTime timestamp, C
     return insertionPoint;
 }
 
+bool ChatLineStorage::standsLast(ChatLogIdx idx, const QDateTime& timestamp) const
+{
+    return idxInfoMap.empty() || idxInfoMap.rbegin()->first < placeFor(idx, timestamp);
+}
+
+std::vector<ChatLogIdx> ChatLineStorage::entries() const
+{
+    std::vector<ChatLogIdx> drawn;
+    drawn.reserve(idxInfoMap.size());
+    for (const auto& entry : idxInfoMap) {
+        drawn.push_back(entry.first.idx);
+    }
+    return drawn;
+}
+
 bool ChatLineStorage::contains(QDateTime timestamp) const
 {
     auto it =  std::find_if(dateMap.begin(), dateMap.end(), [&] (DateLineMap_t::value_type v) {
@@ -105,6 +128,9 @@ void ChatLineStorage::erase(ChatLogIdx idx)
 {
     auto linePosDecrementIt = infoIteratorForIdx(idx);
     auto lineIt = equivalentLineIterator(linePosDecrementIt);
+    if (lineIt == lines.end()) {
+        return;
+    }
 
     erase(lineIt);
 }
@@ -123,8 +149,15 @@ ChatLineStorage::iterator ChatLineStorage::erase(iterator it)
             dateMap.erase(dateMapIt);
         }
 
+        // KHANDAQ (30.11.2026, inbox #72): the line of an entry takes its index with it; a day mark
+        // has none, and the entry after it keeps its own (it went with the mark, and that entry was
+        // drawn without an index: a window moved past the end of a day lost the lines after it).
         if (infoIterator != idxInfoMap.end()) {
-            infoIterator = idxInfoMap.erase(infoIterator);
+            const auto linePos = static_cast<size_t>(std::distance(lines.begin(), it));
+            if (infoIterator->second.linePos == linePos) {
+                placeTimes.erase(infoIterator->first.idx);
+                infoIterator = idxInfoMap.erase(infoIterator);
+            }
             decrementLinePosAfter(infoIterator);
         }
 
@@ -161,17 +194,24 @@ ChatLineStorage::IdxInfoMap_t::iterator ChatLineStorage::equivalentInfoIterator(
 
 ChatLineStorage::IdxInfoMap_t::iterator ChatLineStorage::infoIteratorForIdx(ChatLogIdx idx_)
 {
-    // If lower_bound proves to be expensive for appending we can try
-    // special casing when idx > idxToLineMap.rbegin()->first
+    const auto drawn = placeTimes.find(idx_);
+    if (drawn != placeTimes.end()) {
+        return idxInfoMap.find(Place{drawn->second, idx_});
+    }
 
     // If we find an exact match we return that index, otherwise we return
     // the first item after it. It's up to the caller to check if there's an
-    // exact match first
-    auto it = std::lower_bound(idxInfoMap.begin(), idxInfoMap.end(), idx_, [](const IdxInfoMap_t::value_type& v, ChatLogIdx idx) {
-        return v.first < idx;
-    });
+    // exact match first. KHANDAQ (30.11.2026, inbox #72): in the storage of a group the place of an
+    // entry not drawn goes by its time, which it does not know: none.
+    if (byTime) {
+        return idxInfoMap.end();
+    }
+    return idxInfoMap.lower_bound(Place{0, idx_});
+}
 
-    return it;
+ChatLineStorage::Place ChatLineStorage::placeFor(ChatLogIdx idx, const QDateTime& timestamp) const
+{
+    return Place{byTime ? IChatLog::timeMsOf(timestamp) : 0, idx};
 }
 
 ChatLineStorage::iterator ChatLineStorage::adjustItForDate(iterator it, QDateTime timestamp)

@@ -304,10 +304,16 @@ goes for such a row, as on the phones (`GroupMessageDispatcher::onSyncedMessageR
 and a notification never does. The author's live copy that proves it gets the receipt of
 any live text, as iOS confirms every live text; their relayed copy gets none, as neither
 phone confirms a copy of a row it keeps (`GroupMessageDispatcher::onSyncedTextProved`).
-Relayed files (`0x03`) are unchanged. Not done: a relayed row stands
-where it arrived, not at its time, because the transcript is indexed in arrival order (`ChatLogIdx`)
-and the history pages by row id; placing it, and giving it the time of the author's copy, is a change
-of its own.
+Relayed files (`0x03`) are unchanged. Since 30 Nov 2026 (rule f) a relayed row stands at its time in
+the transcript of a group, as on the phones, though its row id and its `ChatLogIdx` come after the
+live rows that arrived since: `DisplayOrder` orders the entries by (time, index), found from the end
+back only as far as the transcript draws, the newest time of the rows not loaded read in the history
+(`History::getNewestTimeAmongFirst`, which loads none); `ChatLineStorage` stands the lines by the same
+key, and day marks, runs of authors, "Unread messages", selection, search and quote jumps follow that
+order; the view keeps what it shows when such a row comes above it, and the foot stays at the foot.
+A row older than the rows not read yet waits until the transcript reaches back to its time. A chat
+with one person keeps the order of arrival, and so does the export of a chat. Not done: the author's
+copy does not give the row another time, so a proved row does not move.
 
 **Revised 30 Nov 2026 (inbox #72, #65): the author's live copy proves a relayed text on iOS.** A text
 another member relays for an author with a fresh key (`REJECT`) or a stale one (`ACCEPT_KEY_STALE`) is

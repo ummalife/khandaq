@@ -26,6 +26,8 @@
 #include <QSignalSpy>
 #include <QtTest/QtTest>
 
+#include <map>
+
 namespace {
 Air::MessageFacts text(bool ours)
 {
@@ -59,6 +61,7 @@ private slots:
     void selectStartsTheChoiceWithTheMessage();
     void aClickAddsOrTakesAwayAndTheLastOneEndsIt();
     void theChoiceIsInTheOrderOfTheConversation();
+    void theChoiceGoesInTheOrderTheTranscriptShows();
     void aDeletedMessageLeavesTheChoice();
     void theBarOffersWhatEveryChosenMessageAllows();
     void copyJoinsTheWordsWithABlankLine();
@@ -113,6 +116,32 @@ void TestChatSelection::theChoiceIsInTheOrderOfTheConversation()
     selection.toggle(ChatLogIdx(5));
     const std::vector<ChatLogIdx> expected{ChatLogIdx(1), ChatLogIdx(5), ChatLogIdx(9)};
     QVERIFY(selection.inOrder() == expected);
+}
+
+/**
+ * KHANDAQ (30.11.2026, inbox #72, K-01 rule f): in a group a row relayed after newer ones stands
+ * at its time (ChatWidget::standsBefore); the choice goes in that order, ties as by index.
+ */
+void TestChatSelection::theChoiceGoesInTheOrderTheTranscriptShows()
+{
+    ChatSelection selection;
+    selection.start(ChatLogIdx(12));
+    selection.toggle(ChatLogIdx(3));
+    selection.toggle(ChatLogIdx(7));
+    selection.toggle(ChatLogIdx(9));
+    // Row 12 came last and stands between 3 and 7; 7 and 9 stand at one place.
+    const std::map<ChatLogIdx, int> place{
+        {ChatLogIdx(3), 0}, {ChatLogIdx(12), 1}, {ChatLogIdx(7), 2}, {ChatLogIdx(9), 2}};
+    const auto shown = selection.inOrder([&place](ChatLogIdx idx, ChatLogIdx other) {
+        return place.at(idx) < place.at(other);
+    });
+    const std::vector<ChatLogIdx> expected{ChatLogIdx(3), ChatLogIdx(12), ChatLogIdx(7),
+                                           ChatLogIdx(9)};
+    QVERIFY(shown == expected);
+    // The order of the log stays what it was.
+    const std::vector<ChatLogIdx> byIndex{ChatLogIdx(3), ChatLogIdx(7), ChatLogIdx(9),
+                                          ChatLogIdx(12)};
+    QVERIFY(selection.inOrder() == byIndex);
 }
 
 void TestChatSelection::aDeletedMessageLeavesTheChoice()

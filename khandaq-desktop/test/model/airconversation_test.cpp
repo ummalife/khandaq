@@ -1339,7 +1339,7 @@ void TestAirConversation::everyPluralTextAgreesWithItsNumberInEveryLanguage()
             plurals.append(text);
         }
     }
-    QCOMPARE(plurals.size(), 22);
+    QCOMPARE(plurals.size(), 24);
 
     using Pairs = QVector<QPair<int, int>>;
     struct Language
@@ -1372,6 +1372,12 @@ void TestAirConversation::everyPluralTextAgreesWithItsNumberInEveryLanguage()
         if (language.code == QStringLiteral("ru")
             && (text == Text::CmdIdLeft || text == Text::GroupHintSome)) {
             return Pairs{{1, 2}};
+        }
+        // KHANDAQ (30.11.2026): the Russian words for photo and video do not change with their
+        // number, as on the phones.
+        if (language.code == QStringLiteral("ru")
+            && (text == Text::AlbumPhotos || text == Text::AlbumVideos)) {
+            return Pairs{};
         }
         if (language.code == QStringLiteral("ar")) {
             if (text == Text::GroupHintSome) {

@@ -317,6 +317,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/about/aboutfriend.h
   src/model/about/iaboutfriend.cpp
   src/model/about/iaboutfriend.h
+  src/model/air/airalbum.cpp
+  src/model/air/airalbum.h
   src/model/air/aircallstage.cpp
   src/model/air/aircallstage.h
   src/model/air/aircommunity.cpp

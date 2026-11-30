@@ -1684,14 +1684,17 @@ void TestAirModel::everyAirStringExistsInEveryLanguageWithTheSameArguments()
             QVERIFY2(!numerus || translated.contains(QLatin1Char('5')), qPrintable(where));
             QVERIFY2(!translated.contains(QStringLiteral("%n")), qPrintable(where));
             // Chinese writes the units of size the Latin way, as the phones do; Russian joins
-            // two parts of a line with the same comma as English.
+            // two parts of a line with the same comma as English (KHANDAQ, 30.11.2026: what an
+            // album holds and its size too).
             const bool sameByConvention =
                 (language == QStringLiteral("zh_CN")
                  && (text == AirStrings::Text::SizeKilobytes || text == AirStrings::Text::SizeMegabytes
                      || text == AirStrings::Text::SizeGigabytes))
                 || (language == QStringLiteral("ru")
                     && (text == AirStrings::Text::GroupMemberStatus
-                        || text == AirStrings::Text::FileNameAndSize));
+                        || text == AirStrings::Text::FileNameAndSize
+                        || text == AirStrings::Text::AlbumPhotosVideos
+                        || text == AirStrings::Text::AlbumAndSize));
             QVERIFY2(sameByConvention || translated != english, qPrintable(where));
             QCOMPARE(formatArguments(translated), formatArguments(english));
             QVERIFY2(!hasForbiddenGlyph(translated), qPrintable(where));

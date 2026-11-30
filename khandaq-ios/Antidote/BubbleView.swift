@@ -941,6 +941,26 @@ struct ChatContextMenuAction {
 /// shows its beginning and fades out at the bottom of its plate, never narrower and never scaled. In a room too short
 /// for the whole card (a small phone, the keyboard of any emoji) the card gives way and scrolls, so the message keeps
 /// two lines. Pure geometry, so the tests check it without a screen (ChatContextMenuLayoutTest).
+/// KHANDAQ (wave 1, 30.11.2026): how the long-press menu comes and goes, on the motion tokens: it comes from 0.96 of its
+/// size and transparent in the state time, the message rising from where the log shows it, and goes by fading in the
+/// tap time. With Reduce Motion it only fades, within 120 ms, and the message does not move.
+struct ChatMenuMotion: Equatable {
+    let duration: TimeInterval
+    let startScale: CGFloat
+    let movesMessage: Bool
+
+    static func appearing(reduceMotion: Bool) -> ChatMenuMotion {
+        if reduceMotion {
+            return ChatMenuMotion(duration: min(KQMotion.state, KQMotion.tap), startScale: 1, movesMessage: false)
+        }
+        return ChatMenuMotion(duration: KQMotion.state, startScale: 0.96, movesMessage: true)
+    }
+
+    static func going(reduceMotion: Bool) -> ChatMenuMotion {
+        return ChatMenuMotion(duration: KQMotion.tap, startScale: 1, movesMessage: !reduceMotion)
+    }
+}
+
 struct ChatContextMenuLayout {
     /// Between the room and the safe area, the bottom of the log and the keyboard.
     static let margin = KQSpace.x8
@@ -1088,13 +1108,35 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
         if y < topSafe { y = rect.maxY + 8 }
         bar.frame = CGRect(x: x, y: y, width: barW, height: barH)
 
-        bar.alpha = 0
-        bar.transform = CGAffineTransform(scaleX: 0.6, y: 0.6)
-        UIView.animate(withDuration: 0.28, delay: 0, usingSpringWithDamping: 0.7,
-                       initialSpringVelocity: 0.5, options: [], animations: {
-            bar.alpha = 1
-            bar.transform = .identity
-        }, completion: nil)
+        ChatReactionPopup.appear([bar], plate: nil, plateFrom: .identity, completion: nil)
+    }
+
+    /// KHANDAQ (wave 1, 30.11.2026): the parts of the menu come as ChatMenuMotion says, on the out curve of the tokens;
+    /// a message shown whole rises from where the log shows it (`plateFrom`). It replaces a spring of its own.
+    private static func appear(_ views: [UIView], plate: UIView?, plateFrom: CGAffineTransform, completion: (() -> Void)?) {
+        let motion = ChatMenuMotion.appearing(reduceMotion: UIAccessibilityIsReduceMotionEnabled())
+        let start = CGAffineTransform(scaleX: motion.startScale, y: motion.startScale)
+        for view in views {
+            view.alpha = 0
+            view.transform = start
+        }
+        if let plate = plate, motion.movesMessage {
+            plate.transform = plateFrom
+        }
+        let animator = UIViewPropertyAnimator(duration: motion.duration, timingParameters: KQMotion.easeOut)
+        animator.isUserInteractionEnabled = true
+        animator.addAnimations {
+            for view in views {
+                view.alpha = 1
+                view.transform = .identity
+            }
+            plate?.alpha = 1
+            plate?.transform = .identity
+        }
+        animator.addCompletion { _ in
+            completion?()
+        }
+        animator.startAnimation()
     }
 
     /// KHANDAQ (#G5 reaction-row): full Telegram-style context popup — the reaction bar ABOVE the
@@ -1109,6 +1151,7 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
                      actions: [ChatContextMenuAction], bubbleSnapshot: UIView? = nil,
                      keepingAbove bottomLimit: CGFloat? = nil,
                      showsReactions: Bool = true,
+                     footer: ChatMessageMenuFooter? = nil,
                      onPick: @escaping (String) -> Void,
                      onDismiss: (() -> Void)? = nil) {
         dismiss(animated: false)
@@ -1160,7 +1203,7 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
         self.bar = bar
 
         // --- action menu card (below) ---
-        let card = buildMenuCard(actions: actions, dark: dark)
+        let card = buildMenuCard(actions: actions, dark: dark, footer: footer)
         backdrop.addSubview(card)
         self.menuCard = card
         menuCardSize = card.bounds.size
@@ -1172,32 +1215,16 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
         menuBottomLimit = bottomLimit
         let layout = placeMenu(in: host, bottomLimit: bottomLimit)
 
-        var appearing: [(UIView, CGAffineTransform)] = [(card, CGAffineTransform(translationX: 0, y: -12))]
-        if let bar = bar {
-            appearing.insert((bar, CGAffineTransform(scaleX: 0.6, y: 0.6)), at: 0)
-        }
-        for (v, t) in appearing {
-            v.alpha = 0
-            v.transform = t
-        }
         // A message shown whole rises from where the log shows it; the beginning of a long one fades in.
         let plate = self.plate
-        if layout.isClipped {
+        if layout.isClipped || UIAccessibilityIsReduceMotionEnabled() {
             plate?.alpha = 0
         }
-        else {
-            plate?.transform = CGAffineTransform(translationX: 0, y: rect.minY - layout.contentFrame.minY)
-        }
         let rows = menuRows
-        UIView.animate(withDuration: 0.28, delay: 0, usingSpringWithDamping: 0.78,
-                       initialSpringVelocity: 0.5, options: [], animations: {
-            for (v, _) in appearing {
-                v.alpha = 1
-                v.transform = .identity
-            }
-            plate?.alpha = 1
-            plate?.transform = .identity
-        }, completion: { _ in
+        ChatReactionPopup.appear([bar, card].compactMap { $0 },
+                                 plate: plate,
+                                 plateFrom: layout.isClipped ? .identity : CGAffineTransform(translationX: 0, y: rect.minY - layout.contentFrame.minY),
+                                 completion: {
             if rows?.isScrollEnabled == true {
                 rows?.flashScrollIndicators()
             }
@@ -1352,6 +1379,15 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
         "trash": "msg-action-delete",
     ]
 
+    /// KHANDAQ (wave 1, 30.11.2026): the height of a row of the card, and of its footer.
+    static let menuRowHeight: CGFloat = 48
+    static let menuFooterHeight: CGFloat = 40
+
+    /// The danger colour of the tokens on a light or a dark card: Delete, as Telegram draws Leave.
+    static func dangerColor(dark: Bool) -> UIColor {
+        return KQColor.danger.resolvedColor(with: UITraitCollection(userInterfaceStyle: dark ? .dark : .light))
+    }
+
     static func sharedGlyph(for systemImageName: String) -> UIImage? {
         guard let assetName = sharedGlyphNames[systemImageName] else {
             return nil
@@ -1359,17 +1395,29 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
         return UIImage(named: assetName)?.withRenderingMode(.alwaysTemplate)
     }
 
-    private func buildMenuCard(actions: [ChatContextMenuAction], dark: Bool) -> UIView {
+    /// KHANDAQ (wave 1, 30.11.2026): as Telegram draws it: the icon before the words, the card at the sheet radius of
+    /// the tokens with the lift of the tokens under it, Delete in the danger colour, and under the rows, past a rule,
+    /// the footer of your own message (ChatMessageMenuFooter).
+    private func buildMenuCard(actions: [ChatContextMenuAction], dark: Bool, footer: ChatMessageMenuFooter? = nil) -> UIView {
         let cardW: CGFloat = 250
-        let rowH: CGFloat = 48
+        let rowH = ChatReactionPopup.menuRowHeight
+        let footerH: CGFloat = footer == nil ? 0 : ChatReactionPopup.menuFooterHeight
+        let contentH = rowH * CGFloat(actions.count) + footerH
         let container = UIView()
+        container.accessibilityIdentifier = "chat.menu.card"
         container.backgroundColor = dark ? UIColor(white: 0.16, alpha: 0.98) : UIColor(white: 0.98, alpha: 0.98)
-        container.layer.cornerRadius = 14
-        container.layer.masksToBounds = true
+        container.layer.cornerRadius = KQRadius.sheet
+        container.layer.masksToBounds = false
+        container.layer.shadowColor = KQColor.shadow.resolvedColor(with: UITraitCollection(userInterfaceStyle: dark ? .dark : .light)).cgColor
+        container.layer.shadowOpacity = 1
+        container.layer.shadowOffset = CGSize(width: KQElevation.lift.x, height: KQElevation.lift.y)
+        container.layer.shadowRadius = KQElevation.lift.blur / 2
 
         // KHANDAQ (inbox #56, 29.11.2026): the rows scroll in a card lower than they are, in a room too short for all of
         // them (ChatContextMenuLayout); the card holds them all otherwise, as before.
-        let rows = UIScrollView(frame: CGRect(x: 0, y: 0, width: cardW, height: rowH * CGFloat(actions.count)))
+        let rows = UIScrollView(frame: CGRect(x: 0, y: 0, width: cardW, height: contentH))
+        rows.layer.cornerRadius = KQRadius.sheet
+        rows.clipsToBounds = true
         rows.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         rows.contentInsetAdjustmentBehavior = .never
         rows.showsHorizontalScrollIndicator = false
@@ -1401,8 +1449,7 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
             // is one element named by its action; the label and the icon inside are not read on their own.
             row.accessibilityLabel = action.title
 
-            let tint = action.destructive ? UIColor(red: 1.0, green: 0.23, blue: 0.19, alpha: 1.0)
-                                          : (dark ? UIColor.white : UIColor.black)
+            let tint = action.destructive ? ChatReactionPopup.dangerColor(dark: dark) : (dark ? UIColor.white : UIColor.black)
             let label = UILabel()
             label.text = action.title
             label.font = UIFont.systemFont(ofSize: 16)
@@ -1421,13 +1468,15 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
             row.addSubview(label); row.addSubview(icon)
             label.translatesAutoresizingMaskIntoConstraints = false
             icon.translatesAutoresizingMaskIntoConstraints = false
+            // KHANDAQ (wave 1, 30.11.2026): the icon before the words, as Telegram has them.
             NSLayoutConstraint.activate([
-                label.leadingAnchor.constraint(equalTo: row.leadingAnchor, constant: 16),
-                label.centerYAnchor.constraint(equalTo: row.centerYAnchor),
-                icon.trailingAnchor.constraint(equalTo: row.trailingAnchor, constant: -16),
+                icon.leadingAnchor.constraint(equalTo: row.leadingAnchor, constant: KQSpace.x16),
                 icon.centerYAnchor.constraint(equalTo: row.centerYAnchor),
                 icon.widthAnchor.constraint(equalToConstant: 22),
                 icon.heightAnchor.constraint(equalToConstant: 22),
+                label.leadingAnchor.constraint(equalTo: icon.trailingAnchor, constant: KQSpace.x16),
+                label.trailingAnchor.constraint(lessThanOrEqualTo: row.trailingAnchor, constant: -KQSpace.x16),
+                label.centerYAnchor.constraint(equalTo: row.centerYAnchor),
             ])
             row.translatesAutoresizingMaskIntoConstraints = false
             row.heightAnchor.constraint(equalToConstant: rowH).isActive = true
@@ -1439,8 +1488,49 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
                 sep.frame = CGRect(x: 0, y: rowH * CGFloat(i + 1) - 0.5, width: cardW, height: 0.5)
             }
         }
-        container.frame = CGRect(x: 0, y: 0, width: cardW, height: rowH * CGFloat(actions.count))
+        if let footer = footer {
+            let rule = UIView()
+            rule.backgroundColor = (dark ? UIColor.white : UIColor.black).withAlphaComponent(0.16)
+            rows.addSubview(rule)
+            rule.frame = CGRect(x: 0, y: rowH * CGFloat(actions.count), width: cardW, height: 1)
+            stack.addArrangedSubview(ChatReactionPopup.footerRow(footer, dark: dark, height: footerH))
+        }
+        container.frame = CGRect(x: 0, y: 0, width: cardW, height: contentH)
         return container
+    }
+
+    /// The footer of the card: the conversation's mark of the message and when it was read or delivered, quiet.
+    private static func footerRow(_ footer: ChatMessageMenuFooter, dark: Bool, height: CGFloat) -> UIView {
+        let row = UIView()
+        row.isAccessibilityElement = true
+        row.accessibilityLabel = [footer.status.spokenText, footer.text].compactMap { $0 }.joined(separator: ", ")
+        row.accessibilityIdentifier = "chat.menu.footer"
+        let tint = (dark ? UIColor.white : UIColor.black).withAlphaComponent(0.55)
+        let mark = UIImageView(image: footer.status.iconName.flatMap { AirIcon.image($0) })
+        mark.tintColor = footer.status == .seen ? AirStatusMarkView.color(for: .seen, takesReadReceipts: true) : tint
+        mark.contentMode = .scaleAspectFit
+        let label = UILabel()
+        label.text = footer.text
+        label.font = KQFont.font(.caption)
+        label.textColor = tint
+        label.adjustsFontSizeToFitWidth = true
+        label.minimumScaleFactor = 0.8
+        row.addSubview(mark)
+        row.addSubview(label)
+        mark.translatesAutoresizingMaskIntoConstraints = false
+        label.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            mark.leadingAnchor.constraint(equalTo: row.leadingAnchor, constant: KQSpace.x16),
+            mark.centerYAnchor.constraint(equalTo: row.centerYAnchor),
+            mark.widthAnchor.constraint(equalToConstant: 16),
+            mark.heightAnchor.constraint(equalToConstant: 16),
+            label.leadingAnchor.constraint(equalTo: mark.trailingAnchor, constant: KQSpace.x8),
+            label.trailingAnchor.constraint(lessThanOrEqualTo: row.trailingAnchor, constant: -KQSpace.x16),
+            label.centerYAnchor.constraint(equalTo: row.centerYAnchor),
+        ])
+        row.translatesAutoresizingMaskIntoConstraints = false
+        row.heightAnchor.constraint(equalToConstant: height).isActive = true
+        return row
     }
 
     @objc private func menuRowTapped(_ sender: UIButton) {
@@ -1519,17 +1609,19 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
         menuBottomLimit = nil
         // A menu without the bar (a private entry of a group) fades its card out the same way.
         guard animated, b != nil || card != nil else { bd?.removeFromSuperview(); return }
-        UIView.animate(withDuration: 0.18, animations: {
+        // KHANDAQ (wave 1, 30.11.2026): the menu fades out as ChatMenuMotion says; with Reduce Motion the message does
+        // not go back down either.
+        let motion = ChatMenuMotion.going(reduceMotion: UIAccessibilityIsReduceMotionEnabled())
+        UIView.animate(withDuration: motion.duration, delay: 0, options: [.curveEaseOut], animations: {
             b?.alpha = 0
-            b?.transform = CGAffineTransform(scaleX: 0.6, y: 0.6)
             card?.alpha = 0
-            card?.transform = CGAffineTransform(translationX: 0, y: -12)
-            if let home = home {
+            if let home = home, motion.movesMessage {
                 lifted?.transform = home
             }
             else {
                 lifted?.alpha = 0
             }
+            bd?.backgroundColor = .clear
         }, completion: { _ in bd?.removeFromSuperview() })
     }
 }

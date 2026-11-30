@@ -209,6 +209,23 @@ NS_ASSUME_NONNULL_END
 - (void)setSendsSeenReceipts:(BOOL)sends;
 
 /**
+ * KHANDAQ (wave 1, 30.11.2026): when this device learned that the friend had seen our own `message` of a 1:1 chat:
+ * the moment the first read receipt that reached past it came (the footer of the menu of a message).
+ *
+ * nil for a message of the friend, of a group or of the Saved chat, one not seen yet, and one seen before this
+ * device kept those moments: the chat shows it read without a time. Kept in the app's defaults per chat, the
+ * newest 300 receipts of each; removing the chat forgets them.
+ */
+- (NSDate *)seenDateOfMessage:(OCTMessageAbstract *)message;
+
+/**
+ * KHANDAQ (wave 1, 30.11.2026): when the friend's device confirmed our own text `message` of a 1:1 chat. nil for a
+ * text not delivered yet, a file, and a text delivered before this device kept those moments. Kept as the moments of
+ * seenDateOfMessage:, the newest 300 of each chat.
+ */
+- (NSDate *)deliveredDateOfMessage:(OCTMessageAbstract *)message;
+
+/**
  * Retry stale undelivered direct messages (watchdog tick, ~5s cadence).
  */
 - (void)tickDeliveryWatchdog;

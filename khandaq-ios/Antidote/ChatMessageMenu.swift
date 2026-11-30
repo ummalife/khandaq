@@ -1,0 +1,309 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import MobileCoreServices
+import SwiftUI
+import Translation
+import UIKit
+
+/// KHANDAQ (wave 1, 30.11.2026): the long-press menu of a message, as Telegram shows it (owner's screenshots), the same
+/// in a chat with a person and in a group: Reply, Edit, Pin, Copy Text, Translate, Forward, Delete, Report, Select. An
+/// item a message or the device has no use for is left out. Pure, so the tests check it without a screen.
+enum ChatMessageMenuItem: Equatable {
+    case reply
+    case edit
+    case pin
+    case unpin
+    case copyText
+    case copyPhoto
+    case translate
+    case forward
+    case delete
+    case report
+    case select
+
+    var title: String {
+        switch self {
+            case .reply:
+                return String(localized: "chat_reply_action")
+            case .edit:
+                return String(localized: "chat_edit_action")
+            case .pin:
+                return String(localized: "chat_pin_action")
+            case .unpin:
+                return String(localized: "air_pin_remove")
+            case .copyText:
+                return String(localized: "chat_copy_text_action")
+            case .copyPhoto:
+                return String(localized: "chat_copy_photo_action")
+            case .translate:
+                return String(localized: "chat_translate_action")
+            case .forward:
+                return String(localized: "chat_forward_action")
+            case .delete:
+                return String(localized: "alert_delete")
+            case .report:
+                return String(localized: "chat_report_action")
+            case .select:
+                return String(localized: "chat_select_action")
+        }
+    }
+
+    /// The SF Symbol of the item; ChatReactionPopup draws the shared glyph of the same name where there is one.
+    var glyph: String {
+        switch self {
+            case .reply:
+                return "arrowshape.turn.up.left"
+            case .edit:
+                return "pencil"
+            case .pin:
+                return "pin"
+            case .unpin:
+                return "pin.slash"
+            case .copyText:
+                return "doc.on.doc"
+            case .copyPhoto:
+                return "photo.on.rectangle"
+            case .translate:
+                return "character.bubble"
+            case .forward:
+                return "arrowshape.turn.up.right"
+            case .delete:
+                return "trash"
+            case .report:
+                return "exclamationmark.bubble"
+            case .select:
+                return "checkmark.circle"
+        }
+    }
+
+    var isDestructive: Bool {
+        return self == .delete
+    }
+}
+
+/// What the menu of one message knows of it, of its chat and of the device.
+struct ChatMessageMenuFacts: Equatable {
+    var canReply = true
+    /// Your own text within the rules of editing (ChatMovableDateCell.canBeEdited).
+    var canEdit = false
+    var isPinned = false
+    /// What Copy takes from the message: its words give Copy Text (and Translate), a photo without words Copy Photo.
+    var copied = ChatMessageCopy.nothing
+    /// The device translates in place (ChatMessageTranslation.isAvailable).
+    var canTranslate = false
+    var canForward = true
+    /// Someone else's message in a group.
+    var canReport = false
+}
+
+enum ChatMessageMenu {
+    static func items(for facts: ChatMessageMenuFacts) -> [ChatMessageMenuItem] {
+        var items: [ChatMessageMenuItem] = []
+        if facts.canReply {
+            items.append(.reply)
+        }
+        if facts.canEdit {
+            items.append(.edit)
+        }
+        items.append(facts.isPinned ? .unpin : .pin)
+        switch facts.copied {
+            case .text:
+                items.append(.copyText)
+                if facts.canTranslate {
+                    items.append(.translate)
+                }
+            case .photo:
+                items.append(.copyPhoto)
+            case .nothing:
+                break
+        }
+        if facts.canForward {
+            items.append(.forward)
+        }
+        items.append(.delete)
+        if facts.canReport {
+            items.append(.report)
+        }
+        items.append(.select)
+        return items
+    }
+
+    /// The rows of the card for `items`, each calling `perform` with its item.
+    static func actions(for items: [ChatMessageMenuItem], perform: @escaping (ChatMessageMenuItem) -> Void) -> [ChatContextMenuAction] {
+        return items.map { item in
+            ChatContextMenuAction(title: item.title, systemImageName: item.glyph, destructive: item.isDestructive) {
+                perform(item)
+            }
+        }
+    }
+}
+
+/// KHANDAQ (wave 1, 30.11.2026): what Copy takes from a message, the same in a chat with a person and in a group: the
+/// visible words of a text (no reply header, no mention markup, #38), the caption of a media bubble (#154), else the
+/// photo itself; nothing for a call, a voice message or a file without words.
+enum ChatMessageCopy: Equatable {
+    case text(String)
+    case photo(path: String)
+    case nothing
+
+    /// `caption` is the caption row of the file `message` shows (captionMessage(forFileAtStorageIndex:)), `fileUTI` its
+    /// type as the log infers it.
+    static func of(_ message: OCTMessageAbstract, caption: OCTMessageAbstract?, fileUTI: String?) -> ChatMessageCopy {
+        if message.messageText != nil {
+            let words = (MessageReplyHelper.plainBody(for: message) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            return words.isEmpty ? .nothing : .text(words)
+        }
+        guard let file = message.messageFile else {
+            return .nothing
+        }
+        if let caption = caption, caption.messageText != nil,
+           let words = MessageReplyHelper.plainBody(for: caption)?.trimmingCharacters(in: .whitespacesAndNewlines), !words.isEmpty {
+            return .text(words)
+        }
+        if let fileUTI = fileUTI, UTTypeConformsTo(fileUTI as CFString, kUTTypeImage),
+           let path = file.filePath(), FileManager.default.fileExists(atPath: path) {
+            return .photo(path: path)
+        }
+        return .nothing
+    }
+
+    /// Puts it on the general pasteboard; a photo that no longer opens puts nothing.
+    func copyToPasteboard() {
+        switch self {
+            case .text(let words):
+                UIPasteboard.general.string = words
+            case .photo(let path):
+                if let image = UIImage(contentsOfFile: path) {
+                    UIPasteboard.general.image = image
+                }
+            case .nothing:
+                break
+        }
+    }
+}
+
+/// KHANDAQ (wave 1, 30.11.2026): the line under the menu of your own message in a chat with a person, under a rule: when
+/// the person read it (two checks, "today at 15:32"), else when it reached them (one check, "delivered at 15:32"), else
+/// that it is on its way. A message read before the time of a read receipt was kept says "read" without one.
+struct ChatMessageMenuFooter: Equatable {
+    /// The mark at the start of the line: the icon of the conversation's mark of the same name.
+    let status: AirEntryStatus
+    let text: String
+
+    /// The footer for a message with the conversation's mark `status`; nil for a mark that says nothing to add (no
+    /// mark at all, or a send that failed and offers Retry).
+    static func make(status: AirEntryStatus,
+                     seenAt: Date?,
+                     deliveredAt: Date?,
+                     now: Date = Date(),
+                     calendar: Calendar = Calendar.current,
+                     locale: Locale = AppLanguage.locale) -> ChatMessageMenuFooter? {
+        switch status {
+            case .seen:
+                guard let seenAt = seenAt else {
+                    return ChatMessageMenuFooter(status: .seen, text: String(localized: "chat_menu_read"))
+                }
+                return ChatMessageMenuFooter(status: .seen, text: moment(seenAt, now: now, calendar: calendar, locale: locale))
+            case .delivered:
+                guard let deliveredAt = deliveredAt else {
+                    return ChatMessageMenuFooter(status: .delivered, text: String(localized: "chat_menu_delivered"))
+                }
+                let time = clock(deliveredAt, calendar: calendar, locale: locale)
+                if calendar.isDate(deliveredAt, inSameDayAs: now) {
+                    return ChatMessageMenuFooter(status: .delivered, text: String(localized: "chat_menu_delivered_at", time))
+                }
+                return ChatMessageMenuFooter(status: .delivered,
+                                             text: String(localized: "chat_menu_delivered_on",
+                                                          moment(deliveredAt, now: now, calendar: calendar, locale: locale)))
+            case .sent:
+                return ChatMessageMenuFooter(status: .sent, text: String(localized: "chat_menu_sent"))
+            case .transit, .sending:
+                return ChatMessageMenuFooter(status: .sending, text: String(localized: "chat_menu_sending"))
+            case .none, .failed:
+                return nil
+        }
+    }
+
+    /// "today at 15:32", "yesterday at 15:32", "12 Nov at 15:32", "12 Nov 2025 at 15:32".
+    static func moment(_ date: Date, now: Date, calendar: Calendar, locale: Locale) -> String {
+        let time = clock(date, calendar: calendar, locale: locale)
+        if calendar.isDate(date, inSameDayAs: now) {
+            return String(localized: "chat_menu_today_at", time)
+        }
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: yesterday) {
+            return String(localized: "chat_menu_yesterday_at", time)
+        }
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        let sameYear = calendar.component(.year, from: date) == calendar.component(.year, from: now)
+        formatter.setLocalizedDateFormatFromTemplate(sameYear ? "dMMM" : "dMMMy")
+        return String(localized: "chat_menu_day_at", formatter.string(from: date), time)
+    }
+
+    private static func clock(_ date: Date, calendar: Calendar, locale: Locale) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.setLocalizedDateFormatFromTemplate("jmm")
+        return formatter.string(from: date)
+    }
+}
+
+/// KHANDAQ (wave 1, 30.11.2026): Translate in the menu of a message: the system's own translation, iOS 17.4 and later
+/// (Translation). The words go to the system's sheet and nowhere else; on an older system the item is not offered.
+enum ChatMessageTranslation {
+    static var isAvailable: Bool {
+        if #available(iOS 17.4, *) {
+            return true
+        }
+        return false
+    }
+
+    /// Shows the system's translation of `text` over `controller`.
+    static func present(_ text: String, from controller: UIViewController) {
+        guard #available(iOS 17.4, *) else {
+            return
+        }
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else {
+            return
+        }
+        final class HostBox {
+            weak var host: UIViewController?
+        }
+        let box = HostBox()
+        let host = UIHostingController(rootView: ChatTranslationSheet(text: text, onClose: {
+            box.host?.dismiss(animated: false, completion: nil)
+        }))
+        box.host = host
+        host.modalPresentationStyle = .overFullScreen
+        host.view.backgroundColor = .clear
+        controller.present(host, animated: false, completion: nil)
+    }
+}
+
+/// A clear screen that shows the system's translation sheet at once and goes when the sheet goes.
+@available(iOS 17.4, *)
+private struct ChatTranslationSheet: View {
+    let text: String
+    let onClose: () -> Void
+    @State private var isPresented = false
+
+    var body: some View {
+        Color.clear
+            .translationPresentation(isPresented: $isPresented, text: text)
+            .onAppear {
+                isPresented = true
+            }
+            .onChange(of: isPresented) { _, shown in
+                if !shown {
+                    onClose()
+                }
+            }
+    }
+}

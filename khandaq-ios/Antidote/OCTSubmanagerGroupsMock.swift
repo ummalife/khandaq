@@ -80,12 +80,18 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         // nop
     }
 
+    /// The ids of the messages the screen deleted for everyone and only from this phone (GroupMessageMenuTests).
+    private(set) var deletedForEveryone: [String] = []
+    private(set) var deletedHere: [String] = []
+
     func deleteGroupMessage(forBoth message: OCTMessageAbstract!, in chat: OCTChat!) {
-        // nop
+        if let id = message?.uniqueIdentifier {
+            deletedForEveryone.append(id)
+        }
     }
 
     func removeGroupMessages(_ messages: [OCTMessageAbstract]!, in chat: OCTChat!) {
-        // nop
+        deletedHere += (messages ?? []).compactMap { $0.uniqueIdentifier }
     }
 
     func editGroupMessage(_ message: OCTMessageAbstract!, in chat: OCTChat!, newText: String!) {

@@ -226,6 +226,78 @@ static const NSTimeInterval kOCTSeenReportedMaxLeadSec = 300.0;
 
 @end
 
+// KHANDAQ (wave 1, 30.11.2026): the moments receipts came, for the footer of the menu of a message ("read today at
+// 15:32", "delivered at 15:30"). They live in the app's defaults by chat, not on the rows of the profile's Realm: no
+// schema change and migration (other branches change the schema too), and no write to a message when a receipt
+// comes. A read receipt moves the friend's watermark; each move is kept as the range of send times it covered and
+// when it came. A delivery is kept by the message's id. The newest kKQMomentsPerChat of each.
+static NSString *const kKQSeenMomentsKey = @"KQSeenMoments";
+static NSString *const kKQDeliveredMomentsKey = @"KQDeliveredMoments";
+static const NSUInteger kKQMomentsPerChat = 300;
+
+static void KQForgetMoments(NSString *key, NSString *chatId)
+{
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    NSMutableDictionary *all = [[defaults dictionaryForKey:key] mutableCopy];
+    if (all[chatId] == nil) {
+        return;
+    }
+    [all removeObjectForKey:chatId];
+    [defaults setObject:all forKey:key];
+}
+
+/// The receipt that moved the watermark of the chat from `from` to `to` came at `at`.
+static void KQRecordSeenRange(NSString *chatId, NSTimeInterval from, NSTimeInterval to, NSTimeInterval at)
+{
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    NSMutableDictionary *all = [[defaults dictionaryForKey:kKQSeenMomentsKey] mutableCopy] ?: [NSMutableDictionary new];
+    NSMutableArray *ranges = [all[chatId] isKindOfClass:[NSArray class]] ? [all[chatId] mutableCopy] : [NSMutableArray new];
+    [ranges addObject:@[@(from), @(to), @(at)]];
+    if (ranges.count > kKQMomentsPerChat) {
+        [ranges removeObjectsInRange:NSMakeRange(0, ranges.count - kKQMomentsPerChat)];
+    }
+    all[chatId] = ranges;
+    [defaults setObject:all forKey:kKQSeenMomentsKey];
+}
+
+static NSDate *KQSeenMoment(NSString *chatId, NSTimeInterval sentTime)
+{
+    NSArray *ranges = [[NSUserDefaults standardUserDefaults] dictionaryForKey:kKQSeenMomentsKey][chatId];
+    if (! [ranges isKindOfClass:[NSArray class]]) {
+        return nil;
+    }
+    for (NSArray *range in ranges) {
+        if (! [range isKindOfClass:[NSArray class]] || range.count != 3) {
+            continue;
+        }
+        if ([range[0] doubleValue] < sentTime && sentTime <= [range[1] doubleValue]) {
+            return [NSDate dateWithTimeIntervalSince1970:[range[2] doubleValue]];
+        }
+    }
+    return nil;
+}
+
+/// The friend's device confirmed the message with id `messageId` at `at`; the first confirmation counts.
+static void KQRecordDelivery(NSString *chatId, NSString *messageId, NSTimeInterval at)
+{
+    if (chatId.length == 0 || messageId.length == 0) {
+        return;
+    }
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    NSMutableDictionary *all = [[defaults dictionaryForKey:kKQDeliveredMomentsKey] mutableCopy] ?: [NSMutableDictionary new];
+    NSMutableDictionary *moments = [all[chatId] isKindOfClass:[NSDictionary class]] ? [all[chatId] mutableCopy] : [NSMutableDictionary new];
+    if (moments[messageId] != nil) {
+        return;
+    }
+    moments[messageId] = @(at);
+    if (moments.count > kKQMomentsPerChat) {
+        NSArray *oldestFirst = [moments keysSortedByValueUsingSelector:@selector(compare:)];
+        [moments removeObjectsForKeys:[oldestFirst subarrayWithRange:NSMakeRange(0, moments.count - kKQMomentsPerChat)]];
+    }
+    all[chatId] = moments;
+    [defaults setObject:all forKey:kKQDeliveredMomentsKey];
+}
+
 @implementation OCTSubmanagerChatsImpl
 @synthesize dataSource = _dataSource;
 
@@ -313,6 +385,10 @@ static const NSTimeInterval kOCTSeenReportedMaxLeadSec = 300.0;
 
 - (void)removeAllMessagesInChat:(OCTChat *)chat removeChat:(BOOL)removeChat
 {
+    if (chat.uniqueIdentifier.length > 0) {
+        KQForgetMoments(kKQSeenMomentsKey, chat.uniqueIdentifier);
+        KQForgetMoments(kKQDeliveredMomentsKey, chat.uniqueIdentifier);
+    }
     [[self.dataSource managerGetRealmManager] removeAllMessagesInChat:chat removeChat:removeChat];
     [self.dataSource.managerGetNotificationCenter postNotificationName:kOCTScheduleFileTransferCleanupNotification object:nil];
 }
@@ -1527,6 +1603,24 @@ static void triggerPushWithPreview(NSString *used_pushToken,
     [self removeMessages:@[found]];
 }
 
+- (NSDate *)seenDateOfMessage:(OCTMessageAbstract *)message
+{
+    if (message.isInvalidated || message.senderUniqueIdentifier != nil || message.chatUniqueIdentifier.length == 0) {
+        return nil;
+    }
+    return KQSeenMoment(message.chatUniqueIdentifier, [message outgoingSentDateInterval]);
+}
+
+- (NSDate *)deliveredDateOfMessage:(OCTMessageAbstract *)message
+{
+    if (message.isInvalidated || message.senderUniqueIdentifier != nil || message.uniqueIdentifier.length == 0) {
+        return nil;
+    }
+    NSDictionary *moments = [[NSUserDefaults standardUserDefaults] dictionaryForKey:kKQDeliveredMomentsKey][message.chatUniqueIdentifier];
+    NSNumber *at = [moments isKindOfClass:[NSDictionary class]] ? moments[message.uniqueIdentifier] : nil;
+    return [at isKindOfClass:[NSNumber class]] ? [NSDate dateWithTimeIntervalSince1970:at.doubleValue] : nil;
+}
+
 // KHANDAQ (#179): retract an OWN 1:1 text message on the peer too, then delete it locally.
 // The retraction is NOT fire-and-forget anymore: if the peer's tox link is down (the common
 // real-phone case — testers saw "deleted locally, peer keeps it"), the delete is stashed per
@@ -2225,6 +2319,8 @@ serialize:
         return;
     }
 
+    // KHANDAQ (wave 1, 30.11.2026): everything sent after the old watermark up to this one was seen now.
+    KQRecordSeenRange(chat.uniqueIdentifier, friend.seenWatermark, sentTime, [[NSDate date] timeIntervalSince1970]);
     [realmManager updateObject:friend withBlock:^(OCTFriend *theFriend) {
         theFriend.seenWatermark = sentTime;
     }];
@@ -2257,7 +2353,11 @@ serialize:
     // KHANDAQ (dup fix): mark ALL rows carrying this hash as delivered — with a same-hash pair
     // (e.g. after a resend) marking only the first left a permanent ✓/✓✓ split and made the
     // delivery watchdog resend the "undelivered" twin every few seconds.
+    NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
     for (OCTMessageAbstract *message_found in results) {
+        if (! message_found.messageText.isDelivered) {
+            KQRecordDelivery(chat.uniqueIdentifier, message_found.uniqueIdentifier, now);
+        }
         [realmManager updateObject:message_found withBlock:^(OCTMessageAbstract *theMessage) {
             theMessage.messageText.isDelivered = YES;
         }];
@@ -2294,6 +2394,9 @@ serialize:
         return;
     }
 
+    if (! message.messageText.isDelivered) {
+        KQRecordDelivery(chat.uniqueIdentifier, message.uniqueIdentifier, [[NSDate date] timeIntervalSince1970]);
+    }
     [realmManager updateObject:message withBlock:^(OCTMessageAbstract *theMessage) {
         theMessage.messageText.isDelivered = YES;
     }];

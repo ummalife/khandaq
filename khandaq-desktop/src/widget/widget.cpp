@@ -1778,7 +1778,11 @@ void Widget::dispatchFileInTurn(ToxFile file, const ToxPk& cameFrom, const Air::
                                   static_cast<qint64>(file.progress.getFileSize()));
         // KHANDAQ (0.2.57): files come by themselves by default now. A voice note keeps its own
         // place, the folder of the app where Listen takes it too, not the downloads.
-        if (!facts.acceptFolder.isEmpty() && Air::isVoiceNote(file.fileName)) {
+        // KHANDAQ (inbox #86): and one comes by itself whatever Download attachments says, as on
+        // the phones (Air::voiceNoteComesByItself).
+        if (Air::isVoiceNote(file.fileName)
+            && (!facts.acceptFolder.isEmpty()
+                || Air::voiceNoteComesByItself(file.fileName, facts.size))) {
             facts.acceptFolder = Air::voiceNoteFolder(settings.getPaths().getAppDataDirPath());
             facts.makeFolder = true;
         }

@@ -178,6 +178,11 @@ bool isVoiceNote(const QString& fileName)
     return fileName.size() > suffix.size() && fileName.endsWith(suffix, Qt::CaseInsensitive);
 }
 
+bool voiceNoteComesByItself(const QString& fileName, qint64 size)
+{
+    return isVoiceNote(fileName) && size > 0 && size <= voiceNoteByItselfBytes;
+}
+
 FileKind fileKindOf(const QString& fileName)
 {
     if (isVoiceNote(fileName)) {
@@ -325,9 +330,14 @@ FileEntryState fileEntryState(const FileFacts& facts)
     case ToxFile::INITIALIZING:
         if (facts.incoming) {
             // The size is on the line above; Accept is the whole question.
+            // KHANDAQ (inbox #86): but not for a voice note: its Listen takes it (AirVoiceNote,
+            // FileTransferWidget::acceptVoiceNote), and an Accept beside it was one button too
+            // many. A voice note of the person can still be declined.
             if (controls) {
-                state.actions = {FileAction::Accept, FileAction::Decline};
-            } else if (facts.held) {
+                state.actions = facts.voiceNote
+                                    ? QVector<FileAction>{FileAction::Decline}
+                                    : QVector<FileAction>{FileAction::Accept, FileAction::Decline};
+            } else if (facts.held && !facts.voiceNote) {
                 // Here already, in memory: there is nothing to decline from the sender.
                 state.actions = {FileAction::Accept};
             }

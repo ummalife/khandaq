@@ -227,6 +227,7 @@ private slots:
     void aPhotoComesInItsBoxOnceItsEntryIsDrawn();
     void aFileThatIsGoneLosesItsActionsOnceRead();
     void aFileTheSystemHoldsHoldsNeitherTheWindowNorItsEnd();
+    void aVoiceNoteThatWaitsOffersListenAndNoAccept();
 
 private:
     /**
@@ -427,6 +428,38 @@ void TestFileTransferWidget::aFileTheSystemHoldsHoldsNeitherTheWindowNorItsEnd()
     QVERIFY2(letReaderGo(path, 5000), "No read of the file waited in open()");
     QTest::qWait(200);
 #endif
+}
+
+/**
+ * @brief KHANDAQ (inbox #86): a voice note of the person that waits offers Listen, which takes it,
+ * and Decline, but no Accept beside them: on Windows an Accept showed with it and went once the note
+ * was played. Any other file that waits keeps Accept and Decline.
+ */
+void TestFileTransferWidget::aVoiceNoteThatWaitsOffersListenAndNoAccept()
+{
+    ToxFile note(3, 0, QStringLiteral("voice_3F9A2C71.file.m4a"), QString(), 41000,
+                 ToxFile::RECEIVING);
+    QCOMPARE(note.status, ToxFile::INITIALIZING);
+    const ChatMessage::Ptr noteLine = entryOf(note);
+    const FileTransferWidget* const noteCard = cardOf(*noteLine);
+    if (!noteCard) {
+        QFAIL("The voice note has no entry");
+    }
+    QVERIFY(!actionOf(*noteCard, Air::FileAction::Accept));
+    QVERIFY(actionOf(*noteCard, Air::FileAction::Decline));
+    const auto* const listen = noteCard->findChild<QWidget*>(QStringLiteral("voiceListen"));
+    QVERIFY(listen);
+    QVERIFY(listen->isEnabled());
+
+    ToxFile file(4, 0, QStringLiteral("route-to-the-camp.pdf"), QString(), 284000,
+                 ToxFile::RECEIVING);
+    const ChatMessage::Ptr fileLine = entryOf(file);
+    const FileTransferWidget* const fileCard = cardOf(*fileLine);
+    if (!fileCard) {
+        QFAIL("The file has no entry");
+    }
+    QVERIFY(actionOf(*fileCard, Air::FileAction::Accept));
+    QVERIFY(actionOf(*fileCard, Air::FileAction::Decline));
 }
 
 int main(int argc, char* argv[])

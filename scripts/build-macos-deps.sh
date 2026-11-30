@@ -126,7 +126,17 @@ prepare() {
     tar -xf "$archive" -C "$SRC_DIR" --strip-components 1
 }
 
-stamp_of() { printf '%s\n' "$STAMPS/$1-$2-macos$TARGET"; }
+# stamp_of NAME VERSION -> the stamp of NAME at VERSION for $TARGET. A file name holds at most 255
+# bytes (APFS, HFS+), and toxcore's version names each of its changes: a name too long keeps the
+# start of the version and ends with a hash of all of it, so a new change still makes a new stamp.
+# Every other stamp keeps its name, and a kept prefix skips what it has built.
+stamp_of() {
+    local stamp="$1-$2-macos$TARGET"
+    if [ "${#stamp}" -gt 255 ]; then
+        stamp="$1-${2:0:160}+$(printf '%s' "$2" | shasum -a 256 | cut -c1-16)-macos$TARGET"
+    fi
+    printf '%s\n' "$STAMPS/$stamp"
+}
 
 # sdk_newer_than_target NAME... -> the NAMEs the SDK declares only for a macOS newer than $TARGET.
 # Configure-time function checks link a dummy prototype against the SDK, which lists every symbol

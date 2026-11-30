@@ -1292,7 +1292,7 @@ public class HelperMsgNotification
             return;
         }
         final FriendList inviter = HelperFriend.lookup_friendlist_by_pubkey(invite.inviterKey);
-        if ((inviter != null) && inviter.notification_silent)
+        if ((inviter != null) && ChatMute.isMutedNow(inviter.muted_until))
         {
             return;
         }

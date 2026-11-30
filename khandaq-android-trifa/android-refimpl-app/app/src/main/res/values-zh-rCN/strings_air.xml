@@ -486,6 +486,22 @@
     <string name="air_sound_set_wood">木头</string>
     <string name="air_sound_set_paper">纸张</string>
     <string name="air_sound_set_bubbles">气泡</string>
+    <!-- KHANDAQ (sounds v2, 30.11): muting a chat, docs/SOUNDS.md rules 11 and 16. -->
+    <string name="air_mute_menu">关闭通知</string>
+    <string name="air_mute_unmute">开启通知</string>
+    <string name="air_mute_for_1h">1 小时</string>
+    <string name="air_mute_for_8h">8 小时</string>
+    <string name="air_mute_for_12h">12 小时</string>
+    <string name="air_mute_for_1d">1 天</string>
+    <string name="air_mute_for_3d">3 天</string>
+    <string name="air_mute_until_date">至指定日期和时间</string>
+    <string name="air_mute_forever">永久</string>
+    <string name="air_mute_picker_title">静音至</string>
+    <string name="air_mute_picker_button">静音</string>
+    <string name="air_mute_picker_error">请选择晚于现在的时间</string>
+    <string name="air_mute_state_on">已开启</string>
+    <string name="air_mute_state_until">已静音至 %1$s</string>
+    <string name="air_mute_state_muted">已静音</string>
     <!-- KHANDAQ (26.11.2026): a member of a group to contacts, private messages in the feed. -->
     <string name="air_group_private_note_to_format">私信给 %1$s：其他成员看不到</string>
     <string name="air_group_private_note_to_you">私信给你：其他成员看不到</string>

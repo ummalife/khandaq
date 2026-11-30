@@ -147,30 +147,34 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/kq_space_8"
+                android:background="?attr/selectableItemBackground"
+                android:focusable="true"
                 android:gravity="center_vertical"
                 android:minHeight="@dimen/kq_size_target_android"
                 android:orientation="horizontal">
 
+                <!-- KHANDAQ (sounds v2, 30.11): the row Notifications and its value, which opens Mute
+                     notifications (docs/SOUNDS.md, rule 11). -->
                 <TextView
                     android:id="@+id/air_dossier_mute_label"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:importantForAccessibility="no"
-                    android:text="@string/air_dossier_mute"
+                    android:text="@string/air_dossier_notifications_title"
                     android:textAlignment="viewStart"
                     android:textAppearance="@style/TextAppearance.KQ.Body"
                     android:textColor="@color/kq_ink" />
 
-                <androidx.appcompat.widget.SwitchCompat
+                <TextView
                     android:id="@+id/air_dossier_mute"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/kq_space_12"
-                    android:contentDescription="@string/air_dossier_mute"
-                    android:minHeight="@dimen/kq_size_target_android"
-                    app:thumbTint="@color/air_switch_thumb"
-                    app:trackTint="@color/air_switch_track" />
+                    android:importantForAccessibility="no"
+                    android:textAlignment="viewEnd"
+                    android:textAppearance="@style/TextAppearance.KQ.Body"
+                    android:textColor="@color/kq_ink_2" />
             </LinearLayout>
 
             <!-- The key check: when it was checked, or the button to check it. -->

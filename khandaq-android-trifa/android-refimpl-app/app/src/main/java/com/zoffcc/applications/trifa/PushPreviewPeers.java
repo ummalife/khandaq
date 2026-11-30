@@ -435,24 +435,26 @@ final class PushPreviewPeers
         }
         try
         {
-            final Set<String> muted = new HashSet<>();
-            final List<FriendList> friends = orma.selectFromFriendList().notification_silentEq(true).toList();
+            // KHANDAQ (sounds v2, 30.11): each muted chat with its muted_until (docs/SOUNDS.md, rule 13), so that a
+            // push for a chat muted for a time is held back until the time passes.
+            final Map<String, Long> muted = new HashMap<>();
+            final List<FriendList> friends = orma.selectFromFriendList().muted_untilNotEq(0L).toList();
             if (friends != null)
             {
                 for (final FriendList f : friends)
                 {
-                    muted.add(f.tox_public_key_string);
+                    muted.put(f.tox_public_key_string, f.muted_until);
                 }
             }
-            final List<GroupDB> groups = orma.selectFromGroupDB().notification_silentEq(true).toList();
+            final List<GroupDB> groups = orma.selectFromGroupDB().muted_untilNotEq(0L).toList();
             if (groups != null)
             {
                 for (final GroupDB g : groups)
                 {
-                    muted.add(g.group_identifier);
+                    muted.put(g.group_identifier, g.muted_until);
                 }
             }
-            PushPreviewStore.storeMutedChats(context, muted);
+            PushPreviewStore.storeMutedUntil(context, muted);
         }
         catch (RuntimeException e)
         {

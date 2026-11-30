@@ -25,6 +25,7 @@ final class ChatListRefreshHelper
         return left.group_active == right.group_active
                 && left.group_we_left == right.group_we_left
                 && left.notification_silent == right.notification_silent
+                && left.muted_until == right.muted_until
                 && left.privacy_state == right.privacy_state
                 && left.peer_count == right.peer_count
                 && left.tox_group_number == right.tox_group_number
@@ -48,6 +49,7 @@ final class ChatListRefreshHelper
                 && left.TOX_CONNECTION_on_off == right.TOX_CONNECTION_on_off
                 && left.TOX_CONNECTION_real == right.TOX_CONNECTION_real
                 && left.notification_silent == right.notification_silent
+                && left.muted_until == right.muted_until
                 && left.is_relay == right.is_relay
                 && left.last_online_timestamp == right.last_online_timestamp
                 && left.last_online_timestamp_real == right.last_online_timestamp_real

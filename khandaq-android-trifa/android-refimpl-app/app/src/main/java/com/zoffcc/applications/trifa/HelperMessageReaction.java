@@ -479,7 +479,7 @@ public class HelperMessageReaction
             {
                 final FriendList f = (FriendList) orma.selectFromFriendList().
                         tox_public_key_stringEq(senderPubkey).toList().get(0);
-                if (f.notification_silent)
+                if (ChatMute.isMutedNow(f.muted_until))
                 {
                     return;
                 }
@@ -824,7 +824,7 @@ public class HelperMessageReaction
             {
                 final GroupDB group_temp = (GroupDB) orma.selectFromGroupDB().
                         group_identifierEq(groupIdentifier.toLowerCase(Locale.ENGLISH)).toList().get(0);
-                if (group_temp.notification_silent)
+                if (ChatMute.isMutedNow(group_temp.muted_until))
                 {
                     return;
                 }

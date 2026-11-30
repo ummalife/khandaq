@@ -502,6 +502,22 @@
     <string name="air_sound_set_wood">Wood</string>
     <string name="air_sound_set_paper">Paper</string>
     <string name="air_sound_set_bubbles">Bubbles</string>
+    <!-- KHANDAQ (sounds v2, 30.11): muting a chat, docs/SOUNDS.md rules 11 and 16. -->
+    <string name="air_mute_menu">Mute notifications</string>
+    <string name="air_mute_unmute">Unmute</string>
+    <string name="air_mute_for_1h">For 1 hour</string>
+    <string name="air_mute_for_8h">For 8 hours</string>
+    <string name="air_mute_for_12h">For 12 hours</string>
+    <string name="air_mute_for_1d">For 1 day</string>
+    <string name="air_mute_for_3d">For 3 days</string>
+    <string name="air_mute_until_date">Until a date and time</string>
+    <string name="air_mute_forever">Forever</string>
+    <string name="air_mute_picker_title">Mute until</string>
+    <string name="air_mute_picker_button">Mute</string>
+    <string name="air_mute_picker_error">Pick a time later than now</string>
+    <string name="air_mute_state_on">On</string>
+    <string name="air_mute_state_until">Muted until %1$s</string>
+    <string name="air_mute_state_muted">Muted</string>
     <!-- KHANDAQ (26.11.2026): a member of a group to contacts, private messages in the feed. -->
     <string name="air_group_private_note_to_format">Privately to %1$s: other members don\'t see this</string>
     <string name="air_group_private_note_to_you">Privately to you: other members don\'t see this</string>

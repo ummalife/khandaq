@@ -37,7 +37,14 @@ final class PushPreviewStore
      * out of the database for the push handler, which must not open it.
      */
     static final String PREFS_MUTED = "khandaq_push_preview_muted";
+    /** The chats muted for good, as version 1 kept them: written still, for a downgrade. */
     static final String KEY_MUTED = "chats";
+    /**
+     * KHANDAQ (sounds v2, 30.11): every muted chat with its muted_until, "KEY:until" (docs/SOUNDS.md, rule 13), so that
+     * a push for a chat muted for a time is held back until the time passes. Until it is first written, the set of
+     * version 1 says which chats are muted for good.
+     */
+    static final String KEY_MUTED_UNTIL = "chats_until";
     /**
      * The contacts this device handed its K to and still has: the only senders whose previews it shows. Someone
      * deleted or blocked keeps the K they were given (and the wake URL), and without this list their wakes would
@@ -440,23 +447,85 @@ final class PushPreviewStore
         }
     }
 
+    /** Chats muted for good, as version 1 named them. */
     static void storeMutedChats(final SharedPreferences prefs, final Collection<String> chatKeys)
     {
-        final Set<String> keys = new HashSet<>();
+        final Map<String, Long> forever = new HashMap<>();
         for (final String key : chatKeys)
         {
-            if (key != null && !key.isEmpty())
-            {
-                keys.add(key.toUpperCase(Locale.ROOT));
-            }
+            forever.put(key, ChatMute.FOREVER);
         }
-        if (!keys.equals(prefs.getStringSet(KEY_MUTED, Collections.<String>emptySet())))
+        storeMutedUntil(prefs, forever);
+    }
+
+    /** KHANDAQ (sounds v2, 30.11): every muted chat (friend key or group id) with its muted_until. */
+    static void storeMutedUntil(final Context context, final Map<String, Long> mutedUntil)
+    {
+        if (context != null)
         {
-            prefs.edit().putStringSet(KEY_MUTED, keys).apply();
+            storeMutedUntil(prefs(context, PREFS_MUTED), mutedUntil);
         }
     }
 
-    /** True when the chat of this friend key or group id is muted on this device, as last copied. */
+    static void storeMutedUntil(final SharedPreferences prefs, final Map<String, Long> mutedUntil)
+    {
+        final Set<String> forever = new HashSet<>();
+        final Set<String> entries = new HashSet<>();
+        for (final Map.Entry<String, Long> chat : mutedUntil.entrySet())
+        {
+            final String key = chat.getKey();
+            final long until = (chat.getValue() == null) ? 0L : chat.getValue();
+            if ((key == null) || key.isEmpty() || (until <= 0L))
+            {
+                continue;
+            }
+            final String upper = key.toUpperCase(Locale.ROOT);
+            entries.add(upper + ":" + until);
+            if (ChatMute.isForever(until))
+            {
+                forever.add(upper);
+            }
+        }
+        if (!forever.equals(prefs.getStringSet(KEY_MUTED, Collections.<String>emptySet()))
+            || !entries.equals(prefs.getStringSet(KEY_MUTED_UNTIL, null)))
+        {
+            prefs.edit().putStringSet(KEY_MUTED, forever).putStringSet(KEY_MUTED_UNTIL, entries).apply();
+        }
+    }
+
+    /** KHANDAQ (sounds v2, 30.11): the muted_until of a chat as last copied, 0 when it is not muted. */
+    static long mutedUntil(final SharedPreferences prefs, final String chatKey)
+    {
+        if (chatKey == null)
+        {
+            return 0L;
+        }
+        final String upper = chatKey.toUpperCase(Locale.ROOT);
+        final Set<String> entries = prefs.getStringSet(KEY_MUTED_UNTIL, null);
+        if (entries == null)
+        {
+            return prefs.getStringSet(KEY_MUTED, Collections.<String>emptySet()).contains(upper) ? ChatMute.FOREVER
+                                                                                                    : 0L;
+        }
+        final String prefix = upper + ":";
+        for (final String entry : entries)
+        {
+            if (entry.startsWith(prefix))
+            {
+                try
+                {
+                    return Long.parseLong(entry.substring(prefix.length()));
+                }
+                catch (NumberFormatException e)
+                {
+                    return 0L;
+                }
+            }
+        }
+        return 0L;
+    }
+
+    /** True when the chat of this friend key or group id is muted on this device now, as last copied. */
     static boolean isMuted(final Context context, final String chatKey)
     {
         return context != null && isMuted(prefs(context, PREFS_MUTED), chatKey);
@@ -464,7 +533,12 @@ final class PushPreviewStore
 
     static boolean isMuted(final SharedPreferences prefs, final String chatKey)
     {
-        return chatKey != null
-               && prefs.getStringSet(KEY_MUTED, Collections.<String>emptySet()).contains(chatKey.toUpperCase(Locale.ROOT));
+        return isMuted(prefs, chatKey, ChatMute.nowSec());
+    }
+
+    /** KHANDAQ (sounds v2, 30.11): muted at {@code nowSec}: for good, or for a time not over yet. */
+    static boolean isMuted(final SharedPreferences prefs, final String chatKey, final long nowSec)
+    {
+        return ChatMute.isMuted(mutedUntil(prefs, chatKey), nowSec);
     }
 }

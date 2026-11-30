@@ -3568,6 +3568,14 @@ public class MessageListActivity extends AppCompatActivity
         return true;
     }
 
+    /** KHANDAQ (sounds v2, 30.11): Mute notifications, with the chat's mute of the moment it opens (rule 11). */
+    @Override
+    public boolean onPrepareOptionsMenu(Menu menu)
+    {
+        ChatMuteMenu.refresh(this, menu, ChatMuteStore.Kind.CONTACT, get_friend_pubkey());
+        return super.onPrepareOptionsMenu(menu);
+    }
+
     /**
      * KHANDAQ (redesign, stage 3): the call icons of the header. None in Saved messages; the video call
      * only from 400dp up (values-w400dp), below that it is in the overflow.

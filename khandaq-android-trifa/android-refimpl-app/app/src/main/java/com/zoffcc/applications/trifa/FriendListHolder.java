@@ -208,7 +208,7 @@ public class FriendListHolder extends RecyclerView.ViewHolder implements View.On
 
         // KHANDAQ (#22): reuse one cached icon-font drawable per state instead of rebuilding it on
         // every row bind (expensive on older phones while scrolling).
-        f_notification.setImageDrawable(cachedNotificationIcon(context, fl.notification_silent));
+        f_notification.setImageDrawable(cachedNotificationIcon(context, ChatMute.isMutedNow(fl.muted_until)));
         f_notification.setOnClickListener(this);
 
         String name_prefix = "";
@@ -366,13 +366,12 @@ public class FriendListHolder extends RecyclerView.ViewHolder implements View.On
 
     public void friend_toggle_notification_silent()
     {
-        if (!this.friendlist.notification_silent)
+        // KHANDAQ (sounds v2, 30.11): the switch mutes for good and unmutes, through ChatMuteStore (rule 11).
+        if (!ChatMute.isMutedNow(this.friendlist.muted_until))
         {
             this.friendlist.notification_silent = true;
-            orma.updateFriendList().tox_public_key_stringEq(this.friendlist.tox_public_key_string).
-                    notification_silent(this.friendlist.notification_silent).execute();
-            // KHANDAQ (0.2.64): and the copy of it the push preview handler reads.
-            PushPreviewPeers.refreshMutedChats();
+            this.friendlist.muted_until = ChatMute.FOREVER;
+            ChatMuteStore.set(ChatMuteStore.Kind.CONTACT, this.friendlist.tox_public_key_string, ChatMute.FOREVER);
 
             final Drawable d_notification = new IconicsDrawable(context).
                     icon(GoogleMaterial.Icon.gmd_notifications_off).
@@ -408,10 +407,8 @@ public class FriendListHolder extends RecyclerView.ViewHolder implements View.On
         else
         {
             this.friendlist.notification_silent = false;
-            orma.updateFriendList().tox_public_key_stringEq(this.friendlist.tox_public_key_string).
-                    notification_silent(this.friendlist.notification_silent).execute();
-            // KHANDAQ (0.2.64): and the copy of it the push preview handler reads.
-            PushPreviewPeers.refreshMutedChats();
+            this.friendlist.muted_until = 0L;
+            ChatMuteStore.set(ChatMuteStore.Kind.CONTACT, this.friendlist.tox_public_key_string, 0L);
 
             final Drawable d_notification = new IconicsDrawable(context).
                     icon(GoogleMaterial.Icon.gmd_notifications_active).
@@ -898,6 +895,9 @@ public class FriendListHolder extends RecyclerView.ViewHolder implements View.On
                     ChatFavoritesHelper.friendKey(f2.tox_public_key_string));
             favoriteItem.setTitle(isFavorite ? R.string.chat_filter_remove_favorite : R.string.chat_filter_add_favorite);
         }
+        // KHANDAQ (sounds v2, 30.11): Mute notifications, a block of its own (ChatMuteMenu, docs/SOUNDS.md rule 11).
+        ChatMuteMenu.add(v.getContext(), menu.getMenu(),
+                new ChatMuteMenu.Chat(ChatMuteStore.Kind.CONTACT, f2.tox_public_key_string, f2.muted_until), null);
         menu.show();
 
         return true;

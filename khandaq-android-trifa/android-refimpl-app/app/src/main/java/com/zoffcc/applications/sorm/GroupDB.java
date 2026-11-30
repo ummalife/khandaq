@@ -52,6 +52,10 @@ public class GroupDB
     @Column(indexed = true, helpers = Column.Helpers.ALL)
     public boolean notification_silent;
 
+    // KHANDAQ (sounds v2, 30.11): muted until this Unix time in seconds, docs/SOUNDS.md rule 11.
+    @Column(indexed = true, helpers = Column.Helpers.ALL)
+    public long muted_until = 0;
+
     public static GroupDB deep_copy(GroupDB in)
     {
         GroupDB out = new GroupDB();
@@ -66,6 +70,7 @@ public class GroupDB
         out.group_active = in.group_active;
         out.group_we_left = in.group_we_left;
         out.notification_silent = in.notification_silent;
+        out.muted_until = in.muted_until;
 
         return out;
     }
@@ -73,7 +78,7 @@ public class GroupDB
     @Override
     public String toString()
     {
-        return "group_identifier=" + group_identifier + ", who_invited__tox_public_key_string=" + who_invited__tox_public_key_string + ", name=" + name + ", topic=" + topic + ", peer_count=" + peer_count + ", own_peer_number=" + own_peer_number + ", privacy_state=" + privacy_state + ", tox_group_number=" + tox_group_number + ", group_active=" + group_active + ", group_we_left=" + group_we_left + ", notification_silent=" + notification_silent;
+        return "group_identifier=" + group_identifier + ", who_invited__tox_public_key_string=" + who_invited__tox_public_key_string + ", name=" + name + ", topic=" + topic + ", peer_count=" + peer_count + ", own_peer_number=" + own_peer_number + ", privacy_state=" + privacy_state + ", tox_group_number=" + tox_group_number + ", group_active=" + group_active + ", group_we_left=" + group_we_left + ", notification_silent=" + notification_silent + ", muted_until=" + muted_until;
     }
 
 
@@ -132,6 +137,7 @@ public class GroupDB
                 out.group_active = rs.getBoolean("group_active");
                 out.group_we_left = rs.getBoolean("group_we_left");
                 out.notification_silent = rs.getBoolean("notification_silent");
+                out.muted_until = rs.getLong("muted_until");
 
                 list.add(out);
             }
@@ -184,6 +190,7 @@ public class GroupDB
                     + ",group_active"
                     + ",group_we_left"
                     + ",notification_silent"
+                    + ",muted_until"
                     + ")" +
                     "values" +
                     "("
@@ -198,6 +205,7 @@ public class GroupDB
                     + ",?9"
                     + ",?10"
                     + ",?11"
+                    + ",?12"
                     + ")";
 
             insert_pstmt = sqldb.prepareStatement(insert_pstmt_sql);
@@ -214,6 +222,7 @@ public class GroupDB
             insert_pstmt.setBoolean(9, this.group_active);
             insert_pstmt.setBoolean(10, this.group_we_left);
             insert_pstmt.setBoolean(11, this.notification_silent);
+            insert_pstmt.setLong(12, this.muted_until);
             // @formatter:on
 
             if (ORMA_TRACE)
@@ -534,6 +543,22 @@ public class GroupDB
         }
         this.sql_set = this.sql_set + " group_we_left=?" + (BINDVAR_OFFSET_SET + bind_set_count) + " ";
         bind_set_vars.add(new OrmaBindvar(BINDVAR_TYPE_Boolean, group_we_left));
+        bind_set_count++;
+        return this;
+    }
+
+    public GroupDB muted_until(long muted_until)
+    {
+        if (this.sql_set.equals(""))
+        {
+            this.sql_set = " set ";
+        }
+        else
+        {
+            this.sql_set = this.sql_set + " , ";
+        }
+        this.sql_set = this.sql_set + " muted_until=?" + (BINDVAR_OFFSET_SET + bind_set_count) + " ";
+        bind_set_vars.add(new OrmaBindvar(BINDVAR_TYPE_Long, muted_until));
         bind_set_count++;
         return this;
     }
@@ -1065,6 +1090,38 @@ public class GroupDB
     public GroupDB group_we_leftIsNotNull()
     {
         this.sql_where = this.sql_where + " and group_we_left IS NOT NULL ";
+        return this;
+    }
+
+    public GroupDB muted_untilEq(long muted_until)
+    {
+        this.sql_where = this.sql_where + " and muted_until=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_Long, muted_until));
+        bind_where_count++;
+        return this;
+    }
+
+    public GroupDB muted_untilNotEq(long muted_until)
+    {
+        this.sql_where = this.sql_where + " and muted_until<>?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_Long, muted_until));
+        bind_where_count++;
+        return this;
+    }
+
+    public GroupDB muted_untilLt(long muted_until)
+    {
+        this.sql_where = this.sql_where + " and muted_until<?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_Long, muted_until));
+        bind_where_count++;
+        return this;
+    }
+
+    public GroupDB muted_untilGe(long muted_until)
+    {
+        this.sql_where = this.sql_where + " and muted_until>=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_Long, muted_until));
+        bind_where_count++;
         return this;
     }
 

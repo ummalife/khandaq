@@ -86,6 +86,12 @@ final class SoundPolicy
         boolean appInForeground;
         /** The message's chat is muted. */
         boolean muted;
+        /** KHANDAQ (sounds v2, 30.11): the chat's muted_until (rule 11) and the clock it is read with, in seconds. */
+        long mutedUntil;
+        long nowSec;
+        /** KHANDAQ (sounds v2, 30.11): the message mentions us, and the chat is Khandaq Community. */
+        boolean mentionsUs;
+        boolean community;
         /** A call goes on: ours, a group's or the phone's. */
         boolean inCall;
         /** The ringer is not normal, or Do Not Disturb is on (interruption filter other than ALL). */
@@ -140,6 +146,39 @@ final class SoundPolicy
         {
             muted = value;
             return this;
+        }
+
+        Facts mutedUntil(final long value)
+        {
+            mutedUntil = value;
+            return this;
+        }
+
+        Facts nowSec(final long value)
+        {
+            nowSec = value;
+            return this;
+        }
+
+        Facts mentionsUs(final boolean value)
+        {
+            mentionsUs = value;
+            return this;
+        }
+
+        Facts community(final boolean value)
+        {
+            community = value;
+            return this;
+        }
+
+        /**
+         * KHANDAQ (sounds v2, 30.11): the chat holds this message back: muted, by the old flag or for good or for a
+         * time not over yet, and not broken by a mention of us (which Khandaq Community does not let through).
+         */
+        boolean heldBack()
+        {
+            return muted || ChatMute.holdsBack(mutedUntil, nowSec, mentionsUs, community);
         }
 
         Facts inCall(final boolean value)
@@ -206,6 +245,8 @@ final class SoundPolicy
     /** KHANDAQ (sounds v2, 30.11): the whole decision for an event. */
     static final class Decision
     {
+        /** Whether a message is told at all: a notification, a band, a sound. */
+        final boolean show;
         final Sound sound;
         /** The name of the sound's file in res/raw, null for none. */
         final String file;
@@ -214,8 +255,9 @@ final class SoundPolicy
         /** The variant of the channel that posts the notification. */
         final Variant variant;
 
-        Decision(final Sound sound, final String file, final boolean vibrates)
+        Decision(final boolean show, final Sound sound, final String file, final boolean vibrates)
         {
+            this.show = show;
             this.sound = sound;
             this.file = file;
             this.vibrates = vibrates;
@@ -231,7 +273,9 @@ final class SoundPolicy
     static Decision decision(final Event event, final Facts f)
     {
         final Sound sound = decide(event, f);
-        return new Decision(sound, file(sound, f.soundSet), f.vibrate);
+        // Rule 11: a chat muted now shows nothing and neither sounds nor vibrates.
+        final boolean held = (event == Event.MESSAGE_ARRIVED) && f.heldBack();
+        return new Decision(!held, sound, file(sound, f.soundSet), f.vibrate && !held);
     }
 
     static Sound decide(final Event event, final Facts f)
@@ -260,8 +304,9 @@ final class SoundPolicy
 
     private static Sound arrived(final Facts f)
     {
-        // Rule 1: never our own messages, system lines, edits, reactions or deletions, nor a muted chat.
-        if (f.own || f.systemLine || f.muted)
+        // Rule 1: never our own messages, system lines, edits, reactions or deletions, nor a muted chat (rule 11: for
+        // good or for a time not over yet, unless a mention of us breaks it). It does not move the burst clock.
+        if (f.own || f.systemLine || f.heldBack())
         {
             return Sound.NONE;
         }

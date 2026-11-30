@@ -551,6 +551,22 @@
     <string name="air_sound_set_wood">خشب</string>
     <string name="air_sound_set_paper">ورق</string>
     <string name="air_sound_set_bubbles">فقاعات</string>
+    <!-- KHANDAQ (sounds v2, 30.11): muting a chat, docs/SOUNDS.md rules 11 and 16. -->
+    <string name="air_mute_menu">كتم الإشعارات</string>
+    <string name="air_mute_unmute">إلغاء كتم الإشعارات</string>
+    <string name="air_mute_for_1h">لمدة ساعة واحدة</string>
+    <string name="air_mute_for_8h">لمدة 8 ساعات</string>
+    <string name="air_mute_for_12h">لمدة 12 ساعة</string>
+    <string name="air_mute_for_1d">لمدة يوم واحد</string>
+    <string name="air_mute_for_3d">لمدة 3 أيام</string>
+    <string name="air_mute_until_date">حتى تاريخ ووقت محددين</string>
+    <string name="air_mute_forever">إلى الأبد</string>
+    <string name="air_mute_picker_title">كتم حتى</string>
+    <string name="air_mute_picker_button">كتم</string>
+    <string name="air_mute_picker_error">اختر وقتًا بعد الآن</string>
+    <string name="air_mute_state_on">مفعّلة</string>
+    <string name="air_mute_state_until">مكتومة حتى %1$s</string>
+    <string name="air_mute_state_muted">مكتومة</string>
     <!-- KHANDAQ (26.11.2026): a member of a group to contacts, private messages in the feed. -->
     <string name="air_group_private_note_to_format">خاصة إلى %1$s: لا يراها الأعضاء الآخرون</string>
     <string name="air_group_private_note_to_you">خاصة إليك: لا يراها الأعضاء الآخرون</string>

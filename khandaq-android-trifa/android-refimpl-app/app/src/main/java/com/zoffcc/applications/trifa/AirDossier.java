@@ -17,7 +17,6 @@ import android.view.animation.Interpolator;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 
@@ -38,7 +37,8 @@ final class AirDossier
     {
         void onDossierCloseRequested();
 
-        void onDossierMute(boolean muted);
+        /** KHANDAQ (sounds v2, 30.11): the row Notifications was tapped (rule 11). */
+        void onDossierNotifications(View anchor);
 
         void onDossierVerify();
 
@@ -75,7 +75,8 @@ final class AirDossier
         /** Empty when there is no best time yet. */
         final String best;
         final String notifications;
-        final boolean muted;
+        /** KHANDAQ (sounds v2, 30.11): the contact's muted_until. */
+        final long mutedUntil;
         final String verification;
         final boolean verified;
         final String key;
@@ -87,7 +88,7 @@ final class AirDossier
         Content(final String name, final String statusLines, final int tone, final ChatBubbleUiHelper.AvatarMeta photo,
                 final AirConversationModel.LinkState link, final String linkText,
                 final AirConversationModel.DayStrip strip, final boolean nowOnline, final String stripSpoken,
-                final String best, final String notifications, final boolean muted, final String verification,
+                final String best, final String notifications, final long mutedUntil, final String verification,
                 final boolean verified, final String key, final String copyLabel, final boolean idLater)
         {
             this.name = name == null ? "" : name;
@@ -102,7 +103,7 @@ final class AirDossier
             this.stripSpoken = stripSpoken;
             this.best = best == null ? "" : best;
             this.notifications = notifications;
-            this.muted = muted;
+            this.mutedUntil = mutedUntil;
             this.verification = verification;
             this.verified = verified;
             this.key = key == null ? "" : key;
@@ -136,7 +137,12 @@ final class AirDossier
     private final AirDayStripView strip;
     private final TextView best;
     private final TextView push;
-    private final SwitchCompat mute;
+    /** KHANDAQ (sounds v2, 30.11): the value of the row Notifications, and its row. */
+    private final TextView mute;
+    private final View muteRow;
+    /** The muted_until the row shows, read again when the time passes. */
+    private long shownMutedUntil = 0L;
+    private final Runnable muteTick = this::showMute;
     private final TextView verifyText;
     private final View verify;
     private final View unverify;
@@ -154,7 +160,6 @@ final class AirDossier
     private final Interpolator easeOut;
     private ValueAnimator reveal = null;
     private boolean open = false;
-    private boolean bindingMute = false;
     private String photoKey = null;
     private String tileTitle = null;
     private boolean stacked = false;
@@ -184,6 +189,7 @@ final class AirDossier
         best = activity.findViewById(R.id.air_dossier_best);
         push = activity.findViewById(R.id.air_dossier_push);
         mute = activity.findViewById(R.id.air_dossier_mute);
+        muteRow = activity.findViewById(R.id.air_dossier_mute_row);
         verifyText = activity.findViewById(R.id.air_dossier_verify_text);
         verify = activity.findViewById(R.id.air_dossier_verify);
         unverify = activity.findViewById(R.id.air_dossier_unverify);
@@ -215,14 +221,8 @@ final class AirDossier
         block.setOnClickListener(v -> listener.onDossierBlock());
         remove.setOnClickListener(v -> listener.onDossierRemove());
 
-        mute.setOnCheckedChangeListener((button, checked) -> {
-            if (!bindingMute)
-            {
-                listener.onDossierMute(checked);
-            }
-        });
-        // The row reads as one switch: its label is the switch's name.
-        activity.findViewById(R.id.air_dossier_mute_row).setOnClickListener(v -> mute.toggle());
+        // KHANDAQ (sounds v2, 30.11): the row Notifications says how things stand and opens Mute notifications.
+        muteRow.setOnClickListener(v -> listener.onDossierNotifications(muteRow));
 
         scrim.setOnClickListener(v -> listener.onDossierCloseRequested());
         scroll.setOnSwipeUpAtEnd(listener::onDossierCloseRequested);
@@ -292,12 +292,8 @@ final class AirDossier
         best.setVisibility(content.best.isEmpty() ? View.GONE : View.VISIBLE);
 
         push.setText(content.notifications);
-        if (mute.isChecked() != content.muted)
-        {
-            bindingMute = true;
-            mute.setChecked(content.muted);
-            bindingMute = false;
-        }
+        shownMutedUntil = content.mutedUntil;
+        showMute();
 
         verifyText.setText(content.verification);
         verify.setVisibility(content.verified ? View.GONE : View.VISIBLE);
@@ -647,6 +643,25 @@ final class AirDossier
         {
             gripTracker.recycle();
             gripTracker = null;
+        }
+    }
+
+    /**
+     * KHANDAQ (sounds v2, 30.11): the value of the row Notifications ("On", "Muted until 18:30", "Muted"), shown
+     * again at the earliest muted_until still ahead while the dossier is there (docs/SOUNDS.md, rule 11).
+     */
+    private void showMute()
+    {
+        mute.removeCallbacks(muteTick);
+        final long now = ChatMute.nowSec();
+        final String state = ChatMuteMenu.stateText(mute.getContext(), shownMutedUntil, now);
+        mute.setText(state);
+        muteRow.setContentDescription(mute.getContext().getString(R.string.air_dossier_notifications_title) + ", "
+                                      + state);
+        final long next = ChatMute.nextChange(now, java.util.Collections.singletonList(shownMutedUntil));
+        if (next > 0L)
+        {
+            mute.postDelayed(muteTick, (next - now) * 1000L + 500L);
         }
     }
 }

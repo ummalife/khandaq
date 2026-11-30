@@ -140,7 +140,7 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
         // KHANDAQ (#22): these icon-font drawables were rebuilt from scratch on every row bind (3 per
         // row) — expensive on older phones while scrolling. There are only 4 distinct variants, so
         // build each once and reuse it.
-        f_notification.setImageDrawable(cachedNotificationIcon(context, fl.notification_silent));
+        f_notification.setImageDrawable(cachedNotificationIcon(context, ChatMute.isMutedNow(fl.muted_until)));
         f_notification.setOnClickListener(this);
 
         // KHANDAQ (Figma): letter-avatar on a hash-colored disc (like contact rows / iOS), instead of
@@ -280,16 +280,13 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
         {
             if (v.equals(f_notification))
             {
-                if (!this.group.notification_silent)
+                // KHANDAQ (sounds v2, 30.11): the switch mutes for good and unmutes, through ChatMuteStore, which
+                // keeps Khandaq Community's choice and the wake sets too (rule 11).
+                if (!ChatMute.isMutedNow(this.group.muted_until))
                 {
                     this.group.notification_silent = true;
-                    orma.updateGroupDB().group_identifierEq(this.group.group_identifier.toLowerCase()).
-                            notification_silent(this.group.notification_silent).execute();
-                    CommunityAutoJoin.noteSoundChoice(this.group.group_identifier, true);
-                    // KHANDAQ (0.2.64): and the copy of it the push preview handler reads.
-                    PushPreviewPeers.refreshMutedChats();
-                    // KHANDAQ (0.2.69, group message wakes): and our 190/03 sets, which leave a muted group out.
-                    PushPreviewPeers.wakeSetsChanged();
+                    this.group.muted_until = ChatMute.FOREVER;
+                    ChatMuteStore.set(ChatMuteStore.Kind.GROUP, this.group.group_identifier, ChatMute.FOREVER);
 
                     final Drawable d_notification = new IconicsDrawable(context).
                             icon(GoogleMaterial.Icon.gmd_notifications_off).
@@ -302,14 +299,8 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
                 else
                 {
                     this.group.notification_silent = false;
-                    orma.updateGroupDB().group_identifierEq(this.group.group_identifier.toLowerCase()).
-                            notification_silent(this.group.notification_silent).execute();
-                    // KHANDAQ (0.2.57, review): as the dossier keeps it (AirGroupDossierActivity.setMuted).
-                    CommunityAutoJoin.noteSoundChoice(this.group.group_identifier, false);
-                    // KHANDAQ (0.2.64): and the copy of it the push preview handler reads.
-                    PushPreviewPeers.refreshMutedChats();
-                    // KHANDAQ (0.2.69, group message wakes): and our 190/03 sets, which leave a muted group out.
-                    PushPreviewPeers.wakeSetsChanged();
+                    this.group.muted_until = 0L;
+                    ChatMuteStore.set(ChatMuteStore.Kind.GROUP, this.group.group_identifier, 0L);
 
                     final Drawable d_notification = new IconicsDrawable(context).
                             icon(GoogleMaterial.Icon.gmd_notifications_active).
@@ -403,6 +394,9 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
             favoriteItem.setTitle(isFavorite ? R.string.chat_filter_remove_favorite : R.string.chat_filter_add_favorite);
         }
 
+        // KHANDAQ (sounds v2, 30.11): Mute notifications, a block of its own (ChatMuteMenu, docs/SOUNDS.md rule 11).
+        ChatMuteMenu.add(v.getContext(), menu.getMenu(),
+                new ChatMuteMenu.Chat(ChatMuteStore.Kind.GROUP, f2.group_identifier, f2.muted_until), null);
         menu.show();
 
         return true;

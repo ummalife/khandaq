@@ -709,7 +709,7 @@ public class HelperGeneric
 
         try
         {
-            if (conf_temp.notification_silent)
+            if (ChatMute.isMutedNow(conf_temp.muted_until))
             {
                 do_notification = false;
             }
@@ -4466,7 +4466,7 @@ public class HelperGeneric
                 // HelperFriend.update_single_friend_in_friendlist_view(f);
                 HelperFriend.add_all_friends_clear_wrapper(0);
 
-                if (f.notification_silent)
+                if (ChatMute.isMutedNow(f.muted_until))
                 {
                     do_notification = false;
                 }
@@ -4614,7 +4614,7 @@ public class HelperGeneric
                 // HelperFriend.update_single_friend_in_friendlist_view(f);
                 HelperFriend.add_all_friends_clear_wrapper(0);
 
-                if (f.notification_silent)
+                if (ChatMute.isMutedNow(f.muted_until))
                 {
                     do_notification = false;
                 }
@@ -4763,7 +4763,7 @@ public class HelperGeneric
                 // HelperFriend.update_single_friend_in_friendlist_view(f);
                 HelperFriend.add_all_friends_clear_wrapper(0);
 
-                if (f.notification_silent)
+                if (ChatMute.isMutedNow(f.muted_until))
                 {
                     do_notification = false;
                 }

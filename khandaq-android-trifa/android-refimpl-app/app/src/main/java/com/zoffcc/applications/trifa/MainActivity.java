@@ -355,7 +355,7 @@ public class MainActivity extends AppCompatActivity
     final static boolean NDK_STDOUT_LOGGING = false; // set "false" for release builds
     final static boolean DEBUG_BATTERY_OPTIMIZATION_LOGGING = false;  // set "false" for release builds
     final static boolean INSANE_TRACE_LOGGING = false; // set "false" for release builds
-    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10248; // increase for database schema changes
+    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10249; // increase for database schema changes
     final static boolean DB_ENCRYPT = true; // set "true" always!
     final static boolean VFS_ENCRYPT = true; // set "true" always!
     final static boolean AEC_DEBUG_DUMP = false; // set "false" for release builds
@@ -2884,6 +2884,17 @@ public class MainActivity extends AppCompatActivity
         if (new_version == 10248) {
             run_multi_sql("ALTER TABLE Message ADD COLUMN reply_header TEXT");
             run_multi_sql("ALTER TABLE GroupMessage ADD COLUMN reply_header TEXT");
+        }
+        // KHANDAQ (sounds v2, 30.11): a chat muted for a time (docs/SOUNDS.md, rule 11): muted_until, a Unix time in
+        // seconds, 0 for not muted and 2147483647 (ChatMute.FOREVER) for good. The old switch muted for good, so it
+        // turns into FOREVER here, once; notification_silent stays and is written beside it from now on.
+        if (new_version == 10249) {
+            run_multi_sql("ALTER TABLE FriendList ADD COLUMN muted_until INTEGER NOT NULL DEFAULT 0");
+            run_multi_sql("ALTER TABLE GroupDB ADD COLUMN muted_until INTEGER NOT NULL DEFAULT 0");
+            run_multi_sql("ALTER TABLE ConferenceDB ADD COLUMN muted_until INTEGER NOT NULL DEFAULT 0");
+            run_multi_sql("UPDATE FriendList SET muted_until = 2147483647 WHERE notification_silent IN (1, 'true')");
+            run_multi_sql("UPDATE GroupDB SET muted_until = 2147483647 WHERE notification_silent IN (1, 'true')");
+            run_multi_sql("UPDATE ConferenceDB SET muted_until = 2147483647 WHERE notification_silent IN (1, 'true')");
         }
     }
 
@@ -8357,7 +8368,7 @@ public class MainActivity extends AppCompatActivity
                 // HelperFriend.update_single_friend_in_friendlist_view(f2);
                 HelperFriend.add_all_friends_clear_wrapper(0);
 
-                if (f2.notification_silent)
+                if (ChatMute.isMutedNow(f2.muted_until))
                 {
                     do_notification = false;
                 }
@@ -8517,7 +8528,7 @@ public class MainActivity extends AppCompatActivity
                 // HelperFriend.update_single_friend_in_friendlist_view(f2);
                 HelperFriend.add_all_friends_clear_wrapper(0);
 
-                if (f2.notification_silent)
+                if (ChatMute.isMutedNow(f2.muted_until))
                 {
                     do_notification = false;
                 }
@@ -8992,7 +9003,7 @@ public class MainActivity extends AppCompatActivity
         String conferencename = null;
         try
         {
-            if (conf_temp.notification_silent)
+            if (ChatMute.isMutedNow(conf_temp.muted_until))
             {
                 do_notification = false;
             }

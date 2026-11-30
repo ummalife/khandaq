@@ -68,16 +68,24 @@ final class KhandaqCommunity
 
         void setLeft();
 
-        boolean keptMuted();
+        /**
+         * KHANDAQ (sounds v2, 30.11): the group's muted_until the profile keeps (MARK_MUTED), 0 for none. A mark of
+         * an earlier version (MARK_SET) is FOREVER.
+         */
+        long keptMutedUntil();
 
-        void keepMuted(boolean muted);
+        /** Keeps a muted_until; 0 forgets it. FOREVER is kept as MARK_SET, which earlier versions read. */
+        void keepMutedUntil(long mutedUntil);
 
         /** KHANDAQ (0.2.60): whether restoreSoundOnce ran for the profile (MARK_SOUND_RESTORED). */
         boolean soundRestored();
 
         void setSoundRestored();
 
-        /** KHANDAQ (0.2.60): turns the notifications of the group with this chat id on, as its own switch does. */
+        /**
+         * KHANDAQ (0.2.60): turns the notifications of the group with this chat id on, as its own switch does.
+         * KHANDAQ (sounds v2, 30.11): only a mute for good; a mute for a time only the person sets and lifts.
+         */
         void unmute(String chatId);
     }
 
@@ -218,10 +226,11 @@ final class KhandaqCommunity
             return false;
         }
         boolean unmuted = false;
-        if (!store.left() && store.keptMuted())
+        // KHANDAQ (sounds v2, 30.11): only a mute for good, the kind the auto-join left; never one for a time.
+        if (!store.left() && ChatMute.isForever(store.keptMutedUntil()))
         {
             store.unmute(CHAT_ID);
-            store.keepMuted(false);
+            store.keepMutedUntil(0L);
             unmuted = true;
         }
         store.setSoundRestored();
@@ -263,11 +272,11 @@ final class KhandaqCommunity
      */
     static boolean noteRowDeleted(final Store store, final String groupId)
     {
-        if (!isCommunity(groupId) || !store.keptMuted())
+        if (!isCommunity(groupId) || (store.keptMutedUntil() == 0L))
         {
             return false;
         }
-        store.keepMuted(false);
+        store.keepMutedUntil(0L);
         return true;
     }
 
@@ -279,22 +288,29 @@ final class KhandaqCommunity
      * and the person may have turned either since. A row made after the person deleted the group starts as every
      * group does: the delete forgets the switch (noteRowDeleted).
      */
-    static boolean mutesNewRow(final String groupId, final Store store)
+    static long mutesNewRow(final String groupId, final Store store, final long nowSec)
     {
-        return isCommunity(groupId) && store.keptMuted();
+        if (!isCommunity(groupId))
+        {
+            return 0L;
+        }
+        // KHANDAQ (sounds v2, 30.11): the row takes the kept muted_until; one that has run out applies nothing.
+        final long kept = store.keptMutedUntil();
+        return ChatMute.isMuted(kept, nowSec) ? kept : 0L;
     }
 
     /**
      * The person turned the notifications of a group off or on ({@code muted}): for Khandaq Community the profile
      * keeps it (mutesNewRow). True when that changed the store.
      */
-    static boolean noteSoundChoice(final Store store, final String groupId, final boolean muted)
+    static boolean noteSoundChoice(final Store store, final String groupId, final long mutedUntil)
     {
-        if (!isCommunity(groupId) || (store.keptMuted() == muted))
+        final long kept = Math.max(0L, mutedUntil);
+        if (!isCommunity(groupId) || (store.keptMutedUntil() == kept))
         {
             return false;
         }
-        store.keepMuted(muted);
+        store.keepMutedUntil(kept);
         return true;
     }
 

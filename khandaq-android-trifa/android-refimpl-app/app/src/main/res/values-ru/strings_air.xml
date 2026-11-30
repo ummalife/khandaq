@@ -525,6 +525,22 @@
     <string name="air_sound_set_wood">Дерево</string>
     <string name="air_sound_set_paper">Бумага</string>
     <string name="air_sound_set_bubbles">Пузырьки</string>
+    <!-- KHANDAQ (sounds v2, 30.11): muting a chat, docs/SOUNDS.md rules 11 and 16. -->
+    <string name="air_mute_menu">Выключить уведомления</string>
+    <string name="air_mute_unmute">Включить уведомления</string>
+    <string name="air_mute_for_1h">На 1 час</string>
+    <string name="air_mute_for_8h">На 8 часов</string>
+    <string name="air_mute_for_12h">На 12 часов</string>
+    <string name="air_mute_for_1d">На 1 день</string>
+    <string name="air_mute_for_3d">На 3 дня</string>
+    <string name="air_mute_until_date">До даты и времени</string>
+    <string name="air_mute_forever">Навсегда</string>
+    <string name="air_mute_picker_title">Выключить до</string>
+    <string name="air_mute_picker_button">Выключить</string>
+    <string name="air_mute_picker_error">Выберите время позже текущего</string>
+    <string name="air_mute_state_on">Включены</string>
+    <string name="air_mute_state_until">Выключены до %1$s</string>
+    <string name="air_mute_state_muted">Выключены</string>
     <!-- KHANDAQ (26.11.2026): a member of a group to contacts, private messages in the feed. -->
     <string name="air_group_private_note_to_format">Только вы и %1$s: другие участники этого не видят</string>
     <string name="air_group_private_note_to_you">Лично вам: другие участники этого не видят</string>

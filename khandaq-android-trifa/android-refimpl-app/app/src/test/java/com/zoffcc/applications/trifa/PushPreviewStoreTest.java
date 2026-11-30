@@ -211,4 +211,41 @@ public class PushPreviewStoreTest
         PushPreviewStore.storeMutedChats(prefs, Collections.<String>emptyList());
         assertFalse(PushPreviewStore.isMuted(prefs, FRIEND));
     }
+
+    /** KHANDAQ (sounds v2, 30.11): a chat muted for a time is held back until the time passes (rule 13). */
+    @Test
+    public void the_copy_keeps_each_chat_with_its_muted_until()
+    {
+        final MemoryPreferences prefs = new MemoryPreferences();
+        final String group = repeat("0f", 32);
+        final long now = 1_800_000_000L;
+        final java.util.Map<String, Long> muted = new java.util.HashMap<>();
+        muted.put(FRIEND, now + 3600L);
+        muted.put(group.toLowerCase(java.util.Locale.ROOT), ChatMute.FOREVER);
+        muted.put(OTHER, 0L);
+        PushPreviewStore.storeMutedUntil(prefs, muted);
+
+        assertEquals(now + 3600L, PushPreviewStore.mutedUntil(prefs, FRIEND.toLowerCase(java.util.Locale.ROOT)));
+        assertTrue(PushPreviewStore.isMuted(prefs, FRIEND, now));
+        assertTrue(PushPreviewStore.isMuted(prefs, FRIEND, now + 3599L));
+        assertFalse(PushPreviewStore.isMuted(prefs, FRIEND, now + 3600L));
+        assertTrue(PushPreviewStore.isMuted(prefs, group, now + 999_999L));
+        assertFalse(PushPreviewStore.isMuted(prefs, OTHER, now));
+        // The set of version 1 still names the chats muted for good, for a downgrade.
+        assertEquals(java.util.Collections.singleton(group.toUpperCase(java.util.Locale.ROOT)),
+                     prefs.getStringSet(PushPreviewStore.KEY_MUTED, null));
+        final int commits = prefs.commits;
+        PushPreviewStore.storeMutedUntil(prefs, muted);
+        assertEquals("the same copy is not written again", commits, prefs.commits);
+    }
+
+    @Test
+    public void a_copy_of_version_1_counts_its_chats_as_muted_for_good()
+    {
+        final MemoryPreferences prefs = new MemoryPreferences();
+        prefs.values.put(PushPreviewStore.KEY_MUTED, new java.util.HashSet<>(java.util.Collections.singleton(FRIEND)));
+        assertEquals(ChatMute.FOREVER, PushPreviewStore.mutedUntil(prefs, FRIEND));
+        assertTrue(PushPreviewStore.isMuted(prefs, FRIEND, 4_000_000_000L));
+        assertFalse(PushPreviewStore.isMuted(prefs, OTHER, 0L));
+    }
 }

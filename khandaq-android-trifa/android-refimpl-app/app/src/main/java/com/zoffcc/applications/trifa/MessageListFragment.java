@@ -67,6 +67,8 @@ public class MessageListFragment extends Fragment
     static int count_messages_full = 0;
     static boolean faded_in = false;
     TextView scrollDateHeader = null;
+    // KHANDAQ (wave 1, 30.11.2026): the plate of the pinned message over the log looks again after a burst of changes.
+    private final Runnable pinned_refresh = this::refresh_pinned_bar;
 
     private String query_friend_pubkey()
     {
@@ -501,6 +503,8 @@ public class MessageListFragment extends Fragment
 
         listingsView.addOnScrollListener(mScrollListener);
         listingsView.setAdapter(adapter);
+        // KHANDAQ (wave 1, 30.11.2026): a message deleted or edited changes what the pinned plate shows.
+        adapter.registerAdapterDataObserver(AirPinnedMessageBar.watcher(pinned_refresh));
         // --------------
         // --------------
 
@@ -665,6 +669,7 @@ public class MessageListFragment extends Fragment
         MainActivity.message_list_fragment = null;
         // KHANDAQ (inbox #46, under a search): a chat that is left looks for no quote, not even when its log comes.
         reply_target_search.cancel();
+        AirPinnedMessageBar.forget(pinned_refresh);
     }
 
     void stopVisibleVoicePlayback()
@@ -1283,5 +1288,69 @@ public class MessageListFragment extends Fragment
     void on_log_loaded()
     {
         reply_target_search.loaded(search_filters_log(), this::scrollToReplyTarget);
+        // The pinned plate looks at the log loaded, on the main thread.
+        AirPinnedMessageBar.soon(pinned_refresh);
+    }
+
+    /**
+     * KHANDAQ (wave 1, 30.11.2026): the plate over the log shows the message the conversation has pinned
+     * (AirPinnedMessageBar), from the log or, when a page or a search leaves it out, from the database; a message that
+     * is gone takes its pin with it. Main thread.
+     */
+    void refresh_pinned_bar()
+    {
+        final MessagelistAdapter shown = adapter;
+        AirPinnedMessageBar.bind(getView(), listingsView, MessagePins.directKey(query_friend_pubkey()),
+                                 new AirPinnedMessageBar.Log()
+                                 {
+                                     @Override
+                                     public int count()
+                                     {
+                                         return (shown == null) ? 0 : shown.getItemCount();
+                                     }
+
+                                     @Override
+                                     public long idAt(final int position)
+                                     {
+                                         final Message m = (shown == null) ? null : shown.getMessageAtPosition(position);
+                                         return (m == null) ? MessagePins.NONE : m.id;
+                                     }
+
+                                     @Override
+                                     public String wordsOf(final long id)
+                                     {
+                                         final Message m = pinned_message(shown, id);
+                                         if (m == null)
+                                         {
+                                             return null;
+                                         }
+                                         final String words = (m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
+                                                              ? ChatMediaHelper.messageMediaDisplayLabel(getContext(), m)
+                                                              : GroupMentionHelper.cleanForClipboard(m.text);
+                                         return (words == null) ? "" : words;
+                                     }
+                                 });
+    }
+
+    /** The message {@code id}, from the log when it holds it, else from the database; null when it is gone. */
+    private static Message pinned_message(final MessagelistAdapter shown, final long id)
+    {
+        for (int i = 0; (shown != null) && (i < shown.getItemCount()); i++)
+        {
+            final Message m = shown.getMessageAtPosition(i);
+            if ((m != null) && (m.id == id))
+            {
+                return m;
+            }
+        }
+        if (orma == null)
+        {
+            // The database is not open: nothing is known to be gone.
+            final Message unknown = new Message();
+            unknown.id = id;
+            return unknown;
+        }
+        final List<Message> rows = orma.selectFromMessage().idEq(id).toList();
+        return (rows == null || rows.isEmpty()) ? null : rows.get(0);
     }
 }

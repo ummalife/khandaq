@@ -434,11 +434,58 @@ final class FavoritesChatHelper
             return;
         }
 
-        final long rowId = sendTextMessage(text, false);
+        // KHANDAQ (wave 1, 30.11.2026): a forward from Saved Messages to itself shows in the chat on screen.
+        final long rowId = sendTextMessage(text, shouldRefreshFavoritesMessageView());
         if (rowId > 0)
         {
             display_toast(context.getString(R.string.forward_to_favorites_done), false, 300);
         }
+    }
+
+    /**
+     * KHANDAQ (wave 1, 30.11.2026): the texts of the messages {@code ids} as a forward sends them (AirForwardPicker),
+     * oldest first, each under the line that says whose it was (an arrow and the name), as Forward to Saved
+     * Messages writes them. Files are left out. Empty when none is a text.
+     */
+    static String forwardText(final Context context, final List<Long> ids, final boolean direct)
+    {
+        if (ids == null || ids.isEmpty() || orma == null)
+        {
+            return "";
+        }
+        final ArrayList<Long> sorted = new ArrayList<>(ids);
+        Collections.sort(sorted);
+        final StringBuilder sb = new StringBuilder();
+        for (final Long id : sorted)
+        {
+            try
+            {
+                if (direct)
+                {
+                    final Message message = orma.selectFromMessage().idEq(id).get(0);
+                    if (message.TRIFA_MESSAGE_TYPE != TRIFA_MSG_FILE.value)
+                    {
+                        appendForwardText(sb, GroupMentionHelper.cleanForClipboard(message.text),
+                                sourceLabelForDirect(context, message));
+                    }
+                }
+                else
+                {
+                    final GroupMessage groupMessage = orma.selectFromGroupMessage().idEq(id).get(0);
+                    if (groupMessage.TRIFA_MESSAGE_TYPE != TRIFA_MSG_FILE.value)
+                    {
+                        // A service line as it is shown, as Forward to Saved Messages sends it (#450).
+                        appendForwardText(sb, GroupMessageLayoutHelper.plainTextForMessage(context, groupMessage),
+                                          sourceLabelForGroup(context, groupMessage));
+                    }
+                }
+            }
+            catch (Exception ignored)
+            {
+                // A message deleted meanwhile is left out.
+            }
+        }
+        return sb.toString();
     }
 
     static void forwardSelectedDirectMessages(final Context context)

@@ -581,4 +581,22 @@
     <string name="air_chat_unpin">Открепить</string>
     <string name="air_chat_pin_limit">Можно закрепить не больше %1$d чатов</string>
     <string name="air_row_pinned">закреплён</string>
+    <!-- KHANDAQ (wave 1, 30.11.2026): the menu of a message, its footer, the pinned message, Forward. -->
+    <string name="air_msg_menu_title">Действия с сообщением</string>
+    <string name="air_msg_copy_text">Копировать текст</string>
+    <string name="air_msg_translate">Перевести</string>
+    <string name="air_msg_forward">Переслать</string>
+    <string name="air_msg_select">Выделить</string>
+    <string name="air_msg_pinned_title">Закреплённое сообщение</string>
+    <string name="air_msg_pinned_not_loaded">Закреплённого сообщения нет в загруженной части чата</string>
+    <string name="air_msg_read_today">сегодня в %1$s</string>
+    <string name="air_msg_read_yesterday">вчера в %1$s</string>
+    <string name="air_msg_read_on">%1$s в %2$s</string>
+    <string name="air_msg_delivered_today">доставлено в %1$s</string>
+    <string name="air_msg_delivered_yesterday">доставлено вчера в %1$s</string>
+    <string name="air_msg_delivered_on">доставлено %1$s в %2$s</string>
+    <string name="air_forward_title">Переслать в</string>
+    <string name="air_forward_search">Поиск чатов</string>
+    <string name="air_forward_none">Нет чата с таким названием</string>
+    <string name="air_forward_done">Переслано: %1$s</string>
 </resources>

@@ -374,6 +374,24 @@ and Chinese. Only what differs from iOS, or is particular to Android, is listed 
   takes its keyboard down as it closes and is not closed by a tap outside, as an alert on iOS.
 - **For yourself:** no band, no tray, no dossier and no marks; the hint says the note stays on this
   device.
+- **Menu of a message** (wave 1, 30.11.2026). A long press opens a menu beside the message, under it
+  or above it where there is no room, as in Telegram: the seven quick reactions on top, then the
+  items with their icons on a `raised` card of radius `sheet` with the `lift` shadow, Delete in
+  `danger`. The items that apply, in this order: Reply, Edit (our own text), Pin or Unpin, Copy Text
+  (a photo's caption too), Translate (when the phone can: its translate action, else a chosen app that
+  acts on text), Forward (texts, to any chat chosen from the list of Air with a search), Delete (ours:
+  for me or for everyone, as before), Report (theirs, in a group), Select (the selection bar the long
+  press opened before). Under a line, on our own message to one person: "today at 15:32", "yesterday
+  at", or a date, when it was read; "delivered at" when it was not; "sending" before that. The time of
+  reading is when the first seen that covered the message reached us, kept next to the seen
+  watermark; a message read before this version says it was seen, without a time. In with a scale
+  from 0.96 and a fade in the `state` time on the `out` curve, out with a fade in the `tap` time; with
+  reduced motion only the fade, at most 120 ms. The press gives the system's own haptic. Message Info
+  stays for a debug build with trace logging; the selection of a group offers no Export, each file
+  has its own on its row.
+- **Pinned message** (wave 1). One per chat, on this device. A plate over the log says "Pinned
+  Message" with the start of the text; a tap brings the message to the middle of the log and makes it
+  glow as a tap on a quote does, the cross unpins it, and a deleted message takes its pin with it.
 
 Deferred on Android:
 

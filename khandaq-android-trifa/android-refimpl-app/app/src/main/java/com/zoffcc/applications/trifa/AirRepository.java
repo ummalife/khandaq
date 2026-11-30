@@ -91,7 +91,7 @@ final class AirRepository
         final GroupDB group;
         final ConferenceDB conference;
 
-        private Source(final FriendList friend, final GroupDB group, final ConferenceDB conference)
+        Source(final FriendList friend, final GroupDB group, final ConferenceDB conference)
         {
             this.friend = friend;
             this.group = group;
@@ -257,6 +257,37 @@ final class AirRepository
             listener = null;
             uiContext = null;
         }
+    }
+
+    /** KHANDAQ (wave 1, 30.11.2026): the list Air built last; not loaded before the first build of this process. */
+    static Data snapshot()
+    {
+        return latest;
+    }
+
+    /**
+     * KHANDAQ (wave 1, 30.11.2026): the chats for a screen other than Air (the choice of a chat to forward to) when Air
+     * has not built them in this process yet: built once on Air's worker, as a refresh is, and handed to {@code then}
+     * on the main thread. {@code context} carries the language the user picked.
+     */
+    static void buildThen(final Context context, final java.util.function.Consumer<Data> then)
+    {
+        worker().post(() -> {
+            Data data = Data.EMPTY;
+            if (TrifaToxService.orma != null)
+            {
+                try
+                {
+                    data = build(context, System.currentTimeMillis());
+                }
+                catch (Throwable e)
+                {
+                    Log.i(TAG, "buildThen:EE:" + e);
+                }
+            }
+            final Data built = data;
+            MAIN.post(() -> then.accept(built));
+        });
     }
 
     /** Something changed somewhere: friends, groups, messages, our node. Safe from any thread. */

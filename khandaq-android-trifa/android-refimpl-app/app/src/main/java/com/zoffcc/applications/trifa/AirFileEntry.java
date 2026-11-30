@@ -357,6 +357,20 @@ final class AirFileEntry
     }
 
     /**
+     * KHANDAQ (wave 1, 30.11.2026): the mark of our own file to one person, as its entry draws it: for the footer of
+     * the file's menu (AirMessagePopup). NONE for a file of theirs and in Saved Messages.
+     */
+    static AirConversationModel.EntryStatus outgoingDirectStatus(@Nullable final Message m, final boolean online)
+    {
+        if (m == null || m.direction != 1 || FavoritesChatHelper.isFavoritesChat(m.tox_friendpubkey))
+        {
+            return AirConversationModel.EntryStatus.NONE;
+        }
+        return directStatus(directState(m, true, HelperFiletransfer.is_message_file_complete(m)), online)
+                .seenIf(HelperMessageSeen.coveredBySeen(m));
+    }
+
+    /**
      * A finished transfer is a cancelled one with the whole file: ours once their side holds it all
      * (filedb_id), theirs once it is complete here. A paused one not accepted yet waits for an answer.
      */

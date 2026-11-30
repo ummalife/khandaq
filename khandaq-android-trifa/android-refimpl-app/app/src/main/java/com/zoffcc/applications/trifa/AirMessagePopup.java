@@ -1,0 +1,792 @@
+package com.zoffcc.applications.trifa;
+
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
+import android.content.res.Resources;
+import android.graphics.Rect;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.text.TextUtils;
+import android.util.Log;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
+import android.view.animation.AnimationUtils;
+import android.view.animation.Interpolator;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.PopupWindow;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.DrawableRes;
+import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
+import androidx.core.view.ViewCompat;
+
+import com.zoffcc.applications.sorm.GroupMessage;
+import com.zoffcc.applications.sorm.Message;
+
+import org.khandaq.messenger.R;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.TimeZone;
+
+import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE;
+import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT;
+
+/**
+ * KHANDAQ (wave 1, 30.11.2026): a message held down in a conversation or a group opens its menu next to it, as in
+ * Telegram, instead of the selection bar: the quick reactions on top, then the items with their icons (AirMessageMenu
+ * decides which), Delete in the danger colour, and under a line, on our own message to one person, when it was read
+ * or delivered. Select starts the selection of many (ToolbarActionMode), as the long press did before.
+ * <p>
+ * The message held down is put in the selection while the menu is up, so the items do what the same items of the
+ * selection bar do (ToolbarActionMode.perform), and its row shows the selection plate. Closing the menu without an
+ * item ends that selection. The menu stands on the screen's dimmed scrim, under the message or above it where there
+ * is no room, on the side the message stands. It comes in scaled from 0.96 and faded (the state time, the out curve)
+ * and goes faded (the tap time); with reduced motion it only fades, at most in the reduced time.
+ */
+final class AirMessagePopup
+{
+    private static final String TAG = "trifa.AirMessagePopup";
+
+    /** The menu up, if any: one at a time. Main thread only. */
+    @Nullable
+    private static AirMessagePopup shown = null;
+
+    private final Activity activity;
+    private final Held held;
+    private final PopupWindow window;
+    private final FrameLayout root;
+    private final LinearLayout column;
+    private final AirMessageMenu.Motion motion;
+    private final View decor;
+    private final View.OnAttachStateChangeListener decorGone;
+    /** An item was picked: it ends the selection itself, or keeps it (Select, the question of Delete). */
+    private boolean handled = false;
+    private boolean closing = false;
+
+    /** The message held down, as the menu needs it. */
+    private static final class Held
+    {
+        long id;
+        boolean group;
+        String chatKey;
+        /** The words of the message (its caption for a photo); null when it has none. */
+        String text;
+        boolean canReact;
+        AirMessageMenu.Facts facts;
+        AirMessageMenu.Footer footer = AirMessageMenu.Footer.NONE;
+        AirConversationModel.EntryStatus status = AirConversationModel.EntryStatus.NONE;
+        View row;
+    }
+
+    // ---- opening ----
+
+    /**
+     * Opens the menu of {@code m}, a message of the conversation on screen held down at {@code row}; the message is in
+     * the selection already. False when there is no window for it: the caller starts the selection bar instead.
+     */
+    static boolean openDirect(final Context context, final View row, final Message m)
+    {
+        final Activity activity = AirSheet.activityOf(context);
+        if (!canShow(activity, row) || m == null)
+        {
+            return false;
+        }
+        final boolean saved = FavoritesChatHelper.isFavoritesChat(m.tox_friendpubkey);
+        final boolean callRow = HelperMessageEdit.isLocalCallLogRow(m);
+        final boolean isText = !callRow && m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_TYPE_TEXT.value;
+        final boolean isFile = m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value;
+
+        final Held held = new Held();
+        held.id = m.id;
+        held.group = false;
+        held.row = row;
+        held.chatKey = MessagePins.directKey(m.tox_friendpubkey);
+        if (isText)
+        {
+            held.text = GroupMentionHelper.cleanForClipboard(m.text);
+        }
+        else if (isFile && !callRow)
+        {
+            held.text = directCaption(context, m);
+        }
+        held.canReact = HelperMessageReaction.canReactToCurrentSelection();
+        held.facts = facts(context, m.direction == 1, false, isText, !callRow, held);
+        held.facts.canReply = HelperReply.canReplyToCurrentSelection();
+        held.facts.canEdit = HelperMessageEdit.isOwnSingleTextSelection();
+        held.status = isFile ? AirFileEntry.outgoingDirectStatus(m, AirTranscript.personOnline)
+                             : AirTranscript.statusOf(m);
+        held.footer = AirMessageMenu.footer(m.direction == 1, false, saved, held.status, HelperMessageSeen.seenAt(m),
+                                            isText && m.read
+                                            ? ChatListUiHelper.normalize_message_timestamp_ms(m.rcvd_timestamp) : 0L);
+        return open(activity, held);
+    }
+
+    /** Opens the menu of {@code m}, a message of the group on screen; as {@link #openDirect}. No footer in a group. */
+    static boolean openGroup(final Context context, final View row, final GroupMessage m)
+    {
+        final Activity activity = AirSheet.activityOf(context);
+        if (!canShow(activity, row) || m == null)
+        {
+            return false;
+        }
+        final boolean isText = m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_TYPE_TEXT.value;
+        final boolean isFile = m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value;
+
+        final Held held = new Held();
+        held.id = m.id;
+        held.group = true;
+        held.row = row;
+        held.chatKey = MessagePins.groupKey(m.group_identifier);
+        if (isText)
+        {
+            // A service line in its words as the chat shows it, through no parser (#450, NAMES.md 6.1); a member's
+            // text without its quote's header and mentions, as before.
+            held.text = GroupMessageLayoutHelper.plainTextForMessage(context, m);
+        }
+        else if (isFile)
+        {
+            held.text = groupCaption(context, m);
+        }
+        held.canReact = HelperMessageReaction.canReactToCurrentSelection();
+        held.facts = facts(context, m.direction == 1, true, isText, true, held);
+        held.facts.canReply = HelperReply.canReplyToCurrentSelection();
+        held.facts.canEdit = HelperMessageEdit.isOwnSingleTextSelection();
+        held.facts.canReport = HelperMessageReport.canReportCurrentSelection();
+        return open(activity, held);
+    }
+
+    private static AirMessageMenu.Facts facts(final Context context, final boolean own, final boolean group,
+                                              final boolean isText, final boolean pinnable, final Held held)
+    {
+        final AirMessageMenu.Facts facts = new AirMessageMenu.Facts();
+        facts.own = own;
+        facts.group = group;
+        facts.isText = isText;
+        facts.hasText = held.text != null && !held.text.trim().isEmpty();
+        facts.canPin = pinnable && held.chatKey != null && held.id > 0L;
+        facts.pinned = facts.canPin && MessagePins.isPinned(MessagePins.prefs(context), held.chatKey, held.id);
+        facts.canTranslate = facts.hasText && translateIntent(context, held.text) != null;
+        return facts;
+    }
+
+    private static boolean canShow(@Nullable final Activity activity, @Nullable final View row)
+    {
+        return activity != null && !activity.isFinishing() && !activity.isDestroyed() && row != null
+               && row.isAttachedToWindow() && row.getWindowToken() != null;
+    }
+
+    private static boolean open(final Activity activity, final Held held)
+    {
+        final AirMessagePopup previous = shown;
+        shown = null;
+        if (previous != null)
+        {
+            // Its closing must not let go of the selection the new message is in already.
+            previous.handled = true;
+            previous.dismissNow();
+        }
+        try
+        {
+            final AirMessagePopup popup = new AirMessagePopup(activity, held);
+            shown = popup;
+            popup.show();
+            return true;
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "open:EE:" + e.getMessage());
+            shown = null;
+            return false;
+        }
+    }
+
+    /** The menu goes at once, if one is up (its screen goes). */
+    static void dismissShown()
+    {
+        final AirMessagePopup popup = shown;
+        shown = null;
+        if (popup != null)
+        {
+            popup.dismissNow();
+        }
+    }
+
+    // ---- the window ----
+
+    @SuppressLint("ClickableViewAccessibility")
+    private AirMessagePopup(final Activity activity, final Held held)
+    {
+        this.activity = activity;
+        this.held = held;
+        final Resources res = activity.getResources();
+        motion = AirMessageMenu.motion(AirUi.reducedMotion(), res.getInteger(R.integer.kq_dur_state),
+                                       res.getInteger(R.integer.kq_dur_tap),
+                                       res.getInteger(R.integer.kq_dur_reduced_max));
+
+        root = new FrameLayout(activity);
+        root.setBackgroundColor(AirUi.color(activity, R.color.kq_scrim));
+        root.setAlpha(0f);
+        root.setOnClickListener(v -> close());
+        root.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+
+        column = new LinearLayout(activity);
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.setGravity(held.facts.own ? Gravity.END : Gravity.START);
+        column.setClickable(true);
+        ViewCompat.setAccessibilityPaneTitle(column, activity.getString(R.string.air_msg_menu_title));
+        final int side = res.getDimensionPixelSize(R.dimen.kq_space_16);
+        final FrameLayout.LayoutParams columnParams = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP | (held.facts.own ? Gravity.END : Gravity.START));
+        columnParams.setMarginStart(side);
+        columnParams.setMarginEnd(side);
+        root.addView(column, columnParams);
+
+        if (held.canReact)
+        {
+            final int target = res.getDimensionPixelSize(R.dimen.kq_size_target_android);
+            final int padding = res.getDimensionPixelSize(R.dimen.kq_space_4);
+            final LinearLayout reactions = AirReactionBar.pill(activity,
+                                                               HelperMessageReaction.ownEmojiOf(held.group, held.id),
+                                                               this::react);
+            final int room = res.getDisplayMetrics().widthPixels - 2 * side;
+            final LinearLayout.LayoutParams reactionParams = new LinearLayout.LayoutParams(
+                    AirReactionBar.width(HelperMessageReaction.QUICK_REACTIONS.length, target, padding, room),
+                    target + 2 * padding);
+            reactionParams.bottomMargin = res.getDimensionPixelSize(R.dimen.kq_space_8);
+            column.addView(reactions, reactionParams);
+        }
+        column.addView(card(), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                             ViewGroup.LayoutParams.WRAP_CONTENT));
+        column.setVisibility(View.INVISIBLE);
+
+        window = new PopupWindow(root, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, true);
+        window.setBackgroundDrawable(new ColorDrawable(android.graphics.Color.TRANSPARENT));
+        window.setOutsideTouchable(true);
+        window.setAnimationStyle(0);
+        window.setOnDismissListener(this::onDismissed);
+
+        decor = activity.getWindow().getDecorView();
+        decorGone = new View.OnAttachStateChangeListener()
+        {
+            @Override
+            public void onViewAttachedToWindow(final View v)
+            {
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(final View v)
+            {
+                dismissNow();
+            }
+        };
+    }
+
+    private void show()
+    {
+        decor.addOnAttachStateChangeListener(decorGone);
+        window.showAtLocation(decor, Gravity.NO_GRAVITY, 0, 0);
+        root.post(this::placeAndEnter);
+    }
+
+    /** Once the column has its size: under or above the message, then in, as the motion tokens say. */
+    private void placeAndEnter()
+    {
+        if (closing || !window.isShowing())
+        {
+            return;
+        }
+        final Resources res = activity.getResources();
+        final int gap = res.getDimensionPixelSize(R.dimen.kq_space_8);
+        final int[] rootAt = new int[2];
+        root.getLocationOnScreen(rootAt);
+        final Rect room = new Rect();
+        decor.getWindowVisibleDisplayFrame(room);
+        final int roomTop = room.top - rootAt[1] + gap;
+        final int roomBottom = room.bottom - rootAt[1] - gap;
+        int rowTop = roomTop;
+        int rowBottom = roomTop;
+        if (held.row != null && held.row.isAttachedToWindow())
+        {
+            final int[] rowAt = new int[2];
+            held.row.getLocationOnScreen(rowAt);
+            rowTop = rowAt[1] - rootAt[1];
+            rowBottom = rowTop + held.row.getHeight();
+        }
+        final int top = AirMessageMenu.top(rowTop, rowBottom, column.getHeight(), gap, roomTop, roomBottom);
+        column.setTranslationY(top);
+
+        final Interpolator out = AnimationUtils.loadInterpolator(activity, R.interpolator.kq_ease_out);
+        column.setPivotX(held.facts.own ? column.getWidth() : 0f);
+        column.setPivotY(top >= rowBottom ? 0f : column.getHeight());
+        column.setScaleX(motion.fromScale);
+        column.setScaleY(motion.fromScale);
+        column.setAlpha(0f);
+        column.setVisibility(View.VISIBLE);
+        column.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(motion.inMs).setInterpolator(out).start();
+        root.animate().alpha(1f).setDuration(motion.inMs).setInterpolator(out).start();
+        column.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED);
+    }
+
+    /** The menu goes, faded in the tap time (at most the reduced time with reduced motion). */
+    private void close()
+    {
+        if (closing)
+        {
+            return;
+        }
+        closing = true;
+        column.animate().cancel();
+        root.animate().cancel();
+        root.animate().alpha(0f).setDuration(motion.outMs).withEndAction(this::dismissNow).start();
+    }
+
+    private void dismissNow()
+    {
+        closing = true;
+        try
+        {
+            if (window.isShowing())
+            {
+                window.dismiss();
+            }
+        }
+        catch (Exception e)
+        {
+            // The activity went first.
+            Log.i(TAG, "dismiss:EE:" + e.getMessage());
+        }
+    }
+
+    private void onDismissed()
+    {
+        decor.removeOnAttachStateChangeListener(decorGone);
+        if (shown == this)
+        {
+            shown = null;
+        }
+        if (!handled)
+        {
+            // Back, a tap beside the menu: nothing was done, the message is let go.
+            ToolbarActionMode.clear_selection();
+        }
+    }
+
+    // ---- what it shows ----
+
+    private LinearLayout card()
+    {
+        final Resources res = activity.getResources();
+        final LinearLayout card = new LinearLayout(activity);
+        card.setOrientation(LinearLayout.VERTICAL);
+        final GradientDrawable ground = new GradientDrawable();
+        ground.setColor(AirUi.color(activity, R.color.kq_raised));
+        ground.setCornerRadius(res.getDimension(R.dimen.kq_radius_sheet));
+        card.setBackground(ground);
+        card.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
+        card.setClipToOutline(true);
+        // The elevation token "lift": an overlay, so it casts the shadow of the design.
+        card.setElevation(res.getDimension(R.dimen.air_message_menu_elevation));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
+        {
+            card.setOutlineSpotShadowColor(AirUi.color(activity, R.color.kq_shadow));
+            card.setOutlineAmbientShadowColor(AirUi.color(activity, R.color.kq_shadow));
+        }
+        card.setMinimumWidth(res.getDimensionPixelSize(R.dimen.air_message_menu_width));
+        final int padding = res.getDimensionPixelSize(R.dimen.kq_space_4);
+        card.setPadding(0, padding, 0, padding);
+
+        for (final AirMessageMenu.Item item : AirMessageMenu.items(held.facts))
+        {
+            card.addView(itemRow(item), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                                      ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        final String footer = footerText();
+        if (!footer.isEmpty())
+        {
+            final View line = new View(activity);
+            line.setBackgroundColor(AirUi.color(activity, R.color.kq_line));
+            final LinearLayout.LayoutParams lineParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, res.getDimensionPixelSize(R.dimen.kq_stroke_hairline));
+            lineParams.topMargin = padding;
+            lineParams.bottomMargin = padding;
+            card.addView(line, lineParams);
+            card.addView(footerRow(footer), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                                          ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        return card;
+    }
+
+    private View itemRow(final AirMessageMenu.Item item)
+    {
+        final Resources res = activity.getResources();
+        final boolean danger = item == AirMessageMenu.Item.DELETE;
+        final LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setBackgroundResource(R.drawable.air_bg_row);
+        final int side = res.getDimensionPixelSize(R.dimen.kq_space_16);
+        final int vertical = res.getDimensionPixelSize(R.dimen.kq_space_10);
+        row.setPaddingRelative(side, vertical, side, vertical);
+        row.setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_target_android));
+        row.setClickable(true);
+        row.setFocusable(true);
+
+        final ImageView icon = new ImageView(activity);
+        icon.setImageResource(iconOf(item));
+        final int tint = danger ? R.color.kq_danger : R.color.kq_ink_2;
+        icon.setImageTintList(ColorStateList.valueOf(AirUi.color(activity, tint)));
+        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        final int iconSize = res.getDimensionPixelSize(R.dimen.kq_size_icon);
+        final LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(iconSize, iconSize);
+        iconParams.setMarginEnd(side);
+        row.addView(icon, iconParams);
+
+        final TextView label = AirScreenKit.text(activity, R.style.TextAppearance_KQ_Body,
+                                                 danger ? R.color.kq_danger : R.color.kq_ink);
+        label.setText(labelOf(item));
+        row.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        AirUi.markAsButton(row);
+        row.setContentDescription(activity.getString(labelOf(item)));
+        row.setOnClickListener(v -> pick(item));
+        return row;
+    }
+
+    private View footerRow(final String words)
+    {
+        final Resources res = activity.getResources();
+        final LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        final int side = res.getDimensionPixelSize(R.dimen.kq_space_16);
+        final int vertical = res.getDimensionPixelSize(R.dimen.kq_space_8);
+        row.setPaddingRelative(side, vertical, side, vertical);
+
+        final ImageView mark = new ImageView(activity);
+        // The mark the message's own row draws: seen in brand teal, delivered and sending in the muted ink.
+        AirTranscript.setMarkIcon(mark, held.status, true);
+        mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        final int size = res.getDimensionPixelSize(R.dimen.kq_size_icon_small);
+        final LinearLayout.LayoutParams markParams = new LinearLayout.LayoutParams(size, size);
+        markParams.setMarginEnd(res.getDimensionPixelSize(R.dimen.kq_space_8));
+        row.addView(mark, markParams);
+
+        final TextView text = AirScreenKit.text(activity, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_3);
+        text.setText(words);
+        row.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        return row;
+    }
+
+    private String footerText()
+    {
+        final AirMessageMenu.Words words = new AirMessageMenu.Words();
+        words.readToday = activity.getString(R.string.air_msg_read_today);
+        words.readYesterday = activity.getString(R.string.air_msg_read_yesterday);
+        words.readOn = activity.getString(R.string.air_msg_read_on);
+        words.readNoTime = activity.getString(R.string.air_delivery_seen);
+        words.deliveredToday = activity.getString(R.string.air_msg_delivered_today);
+        words.deliveredYesterday = activity.getString(R.string.air_msg_delivered_yesterday);
+        words.deliveredOn = activity.getString(R.string.air_msg_delivered_on);
+        words.deliveredNoTime = activity.getString(R.string.air_delivery_delivered);
+        words.sending = activity.getString(R.string.air_delivery_sending);
+        return AirMessageMenu.footerText(held.footer, System.currentTimeMillis(), TimeZone.getDefault(),
+                                         AirUi.locale(activity), words);
+    }
+
+    @DrawableRes
+    static int iconOf(final AirMessageMenu.Item item)
+    {
+        switch (item)
+        {
+            case REPLY:
+                return R.drawable.ic_msg_action_reply;
+            case EDIT:
+                return R.drawable.ic_msg_action_edit;
+            case PIN:
+            case UNPIN:
+                return R.drawable.ic_msg_action_pin;
+            case COPY_TEXT:
+                return R.drawable.ic_msg_action_copy;
+            case TRANSLATE:
+                return R.drawable.ic_msg_action_translate;
+            case FORWARD:
+                return R.drawable.ic_msg_action_forward;
+            case DELETE:
+                return R.drawable.ic_msg_action_delete;
+            case REPORT:
+                return R.drawable.ic_msg_action_report;
+            case SELECT:
+            default:
+                return R.drawable.ic_msg_action_select;
+        }
+    }
+
+    @StringRes
+    static int labelOf(final AirMessageMenu.Item item)
+    {
+        switch (item)
+        {
+            case REPLY:
+                return R.string.chat_reply_action;
+            case EDIT:
+                return R.string.chat_edit_action;
+            case PIN:
+                return R.string.air_chat_pin;
+            case UNPIN:
+                return R.string.air_chat_unpin;
+            case COPY_TEXT:
+                return R.string.air_msg_copy_text;
+            case TRANSLATE:
+                return R.string.air_msg_translate;
+            case FORWARD:
+                return R.string.air_msg_forward;
+            case DELETE:
+                return R.string.layout___delete;
+            case REPORT:
+                return R.string.chat_report_action;
+            case SELECT:
+            default:
+                return R.string.air_msg_select;
+        }
+    }
+
+    // ---- what it does ----
+
+    private void pick(final AirMessageMenu.Item item)
+    {
+        if (closing)
+        {
+            return;
+        }
+        handled = true;
+        try
+        {
+            act(item);
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "pick:" + item + ":EE:" + e.getMessage());
+            ToolbarActionMode.clear_selection();
+        }
+        close();
+    }
+
+    private void act(final AirMessageMenu.Item item)
+    {
+        final Runnable end = ToolbarActionMode::clear_selection;
+        switch (item)
+        {
+            case REPLY:
+                // The quote is built as the selection bar's Reply builds it (HelperReply, ChatReplyPreviewController).
+                ToolbarActionMode.perform(activity, R.id.action_reply, end, end);
+                break;
+            case EDIT:
+                ToolbarActionMode.perform(activity, R.id.action_edit, end, end);
+                break;
+            case DELETE:
+                // The 1:1 question (for me, for everyone) ends the selection when it is answered or let go.
+                ToolbarActionMode.perform(activity, R.id.action_delete, end, end);
+                break;
+            case REPORT:
+                // The mail is built from the selection before it ends, as the selection bar's Report does.
+                HelperMessageReport.reportSelectedGroupMessage(activity);
+                end.run();
+                break;
+            case PIN:
+                MessagePins.pin(MessagePins.prefs(activity), held.chatKey, held.id);
+                end.run();
+                AirPinnedMessageBar.refreshShown();
+                break;
+            case UNPIN:
+                MessagePins.unpin(MessagePins.prefs(activity), held.chatKey);
+                end.run();
+                AirPinnedMessageBar.refreshShown();
+                break;
+            case COPY_TEXT:
+                copy(activity, held.text);
+                end.run();
+                break;
+            case TRANSLATE:
+                translate(activity, held.text);
+                end.run();
+                break;
+            case FORWARD:
+            {
+                // The line of origin is taken from the message while it is still selected.
+                final String text = FavoritesChatHelper.forwardText(activity, Collections.singletonList(held.id),
+                                                                    !held.group);
+                end.run();
+                AirForwardPicker.open(activity, text);
+                break;
+            }
+            case SELECT:
+            default:
+                // The message stays selected: the bar of the selection takes it, and taps add more.
+                if (held.group)
+                {
+                    GroupMessageListActivity.start_selection(activity);
+                }
+                else
+                {
+                    MessageListActivity.start_selection(activity);
+                }
+                break;
+        }
+    }
+
+    private void react(final String emoji)
+    {
+        if (closing)
+        {
+            return;
+        }
+        handled = true;
+        HelperMessageReaction.toggleOwnReaction(held.group, held.id, emoji);
+        ToolbarActionMode.clear_selection();
+        close();
+    }
+
+    /** The whole text, without the reply's header or the mention block, as Copy of the selection copies. */
+    private static void copy(final Context context, final String text)
+    {
+        if (TextUtils.isEmpty(text) || MainActivity.clipboard == null)
+        {
+            return;
+        }
+        MainActivity.clipboard.setPrimaryClip(ClipData.newPlainText("", text));
+        Toast.makeText(context, R.string.text_copied_to_clipboard, Toast.LENGTH_SHORT).show();
+    }
+
+    /** The device translates the text; the app sends it nowhere itself. */
+    private static void translate(final Context context, final String text)
+    {
+        final Intent intent = translateIntent(context, text);
+        if (intent == null)
+        {
+            return;
+        }
+        try
+        {
+            context.startActivity(intent);
+        }
+        catch (ActivityNotFoundException | SecurityException e)
+        {
+            Log.i(TAG, "translate:EE:" + e.getMessage());
+        }
+    }
+
+    /**
+     * How this device translates {@code text}: Intent.ACTION_TRANSLATE when something takes it (API 29+), else
+     * ACTION_PROCESS_TEXT in a chooser of the apps that act on text; null when nothing does (no Translate item).
+     */
+    @Nullable
+    static Intent translateIntent(final Context context, final String text)
+    {
+        if (context == null || TextUtils.isEmpty(text))
+        {
+            return null;
+        }
+        final PackageManager packages = context.getPackageManager();
+        Intent translate = null;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+        {
+            translate = new Intent(Intent.ACTION_TRANSLATE).putExtra(Intent.EXTRA_TEXT, text);
+        }
+        final Intent process = new Intent(Intent.ACTION_PROCESS_TEXT).setType("text/plain");
+        process.putExtra(Intent.EXTRA_PROCESS_TEXT, text);
+        process.putExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, true);
+        switch (AirMessageMenu.translation(Build.VERSION.SDK_INT, handled(packages, translate),
+                                           handled(packages, process)))
+        {
+            case TRANSLATE:
+                return translate;
+            case PROCESS_TEXT:
+                return Intent.createChooser(process, context.getString(R.string.air_msg_translate));
+            case NONE:
+            default:
+                return null;
+        }
+    }
+
+    private static boolean handled(final PackageManager packages, @Nullable final Intent intent)
+    {
+        if (intent == null)
+        {
+            return false;
+        }
+        try
+        {
+            return !packages.queryIntentActivities(intent, 0).isEmpty();
+        }
+        catch (Exception e)
+        {
+            return false;
+        }
+    }
+
+    // ---- captions ----
+
+    /** The caption of a photo or video of the conversation on screen, from the row after it; null when none. */
+    @Nullable
+    private static String directCaption(final Context context, final Message file)
+    {
+        final MessageListFragment log = MainActivity.message_list_fragment;
+        if (log == null || log.adapter == null)
+        {
+            return null;
+        }
+        final MessagelistAdapter adapter = log.adapter;
+        for (int i = 0; i < adapter.getItemCount(); i++)
+        {
+            final Message m = adapter.getMessageAtPosition(i);
+            if (m != null && m.id == file.id)
+            {
+                final Message next = i + 1 < adapter.getItemCount() ? adapter.getMessageAtPosition(i + 1) : null;
+                final String caption = (next == null) ? null
+                                                      : ChatCaptionHelper.caption_for_file(context,
+                                                                                           Arrays.asList(m, next), 0);
+                return caption == null ? null : GroupMentionHelper.cleanForClipboard(caption);
+            }
+        }
+        return null;
+    }
+
+    /** The caption of a photo or video of the group on screen; null when none. */
+    @Nullable
+    private static String groupCaption(final Context context, final GroupMessage file)
+    {
+        final GroupMessageListFragment log = MainActivity.group_message_list_fragment;
+        if (log == null || log.adapter == null)
+        {
+            return null;
+        }
+        final GroupMessagelistAdapter adapter = log.adapter;
+        for (int i = 0; i < adapter.getItemCount(); i++)
+        {
+            final GroupMessage m = adapter.getMessageAtPosition(i);
+            if (m != null && m.id == file.id)
+            {
+                final GroupMessage next = i + 1 < adapter.getItemCount() ? adapter.getMessageAtPosition(i + 1) : null;
+                final String caption = (next == null) ? null
+                                                      : ChatCaptionHelper.group_caption_for_file(
+                                                              context, Arrays.asList(m, next), 0);
+                return caption == null ? null : GroupMentionHelper.cleanForClipboard(caption);
+            }
+        }
+        return null;
+    }
+}

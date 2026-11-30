@@ -44,15 +44,18 @@ public class SoundWiringTest
             }
         }
         // No retry, resend, delivery watchdog or service loop is among them.
-        assertEquals(new TreeSet<>(Arrays.asList("ConferenceMessageListActivity.java", "FavoritesChatHelper.java",
-                                                 "GroupMessageListActivity.java", "MediaSendPreviewHelper.java",
-                                                 "MessageListActivity.java", "ShareActivity.java")), found);
+        assertEquals(new TreeSet<>(Arrays.asList("AirForwardPicker.java", "ConferenceMessageListActivity.java",
+                                                 "FavoritesChatHelper.java", "GroupMessageListActivity.java",
+                                                 "MediaSendPreviewHelper.java", "MessageListActivity.java",
+                                                 "ShareActivity.java")), found);
         assertEquals(4, count(code("MessageListActivity.java"), SENT));
         assertEquals(5, count(code("GroupMessageListActivity.java"), SENT));
         assertEquals(2, count(code("MediaSendPreviewHelper.java"), SENT));
         assertEquals(1, count(code("ConferenceMessageListActivity.java"), SENT));
         assertEquals(3, count(code("ShareActivity.java"), SENT));
         assertEquals(1, count(code("FavoritesChatHelper.java"), SENT));
+        // KHANDAQ (wave 1, 30.11.2026): a forward to the chat chosen plays once, whatever it carries.
+        assertEquals(1, count(code("AirForwardPicker.java"), SENT));
     }
 
     @Test

@@ -607,4 +607,22 @@
     <string name="air_chat_unpin">إلغاء التثبيت</string>
     <string name="air_chat_pin_limit">يمكنك تثبيت %1$d محادثات كحد أقصى</string>
     <string name="air_row_pinned">مثبّتة</string>
+    <!-- KHANDAQ (wave 1, 30.11.2026): the menu of a message, its footer, the pinned message, Forward. -->
+    <string name="air_msg_menu_title">إجراءات الرسالة</string>
+    <string name="air_msg_copy_text">نسخ النص</string>
+    <string name="air_msg_translate">ترجمة</string>
+    <string name="air_msg_forward">إعادة توجيه</string>
+    <string name="air_msg_select">تحديد</string>
+    <string name="air_msg_pinned_title">رسالة مثبتة</string>
+    <string name="air_msg_pinned_not_loaded">الرسالة المثبتة ليست في الجزء المحمّل من الدردشة</string>
+    <string name="air_msg_read_today">اليوم في %1$s</string>
+    <string name="air_msg_read_yesterday">أمس في %1$s</string>
+    <string name="air_msg_read_on">%1$s في %2$s</string>
+    <string name="air_msg_delivered_today">وصلت في %1$s</string>
+    <string name="air_msg_delivered_yesterday">وصلت أمس في %1$s</string>
+    <string name="air_msg_delivered_on">وصلت %1$s في %2$s</string>
+    <string name="air_forward_title">إعادة توجيه إلى</string>
+    <string name="air_forward_search">البحث في الدردشات</string>
+    <string name="air_forward_none">لا توجد دردشة بهذا الاسم</string>
+    <string name="air_forward_done">تمت إعادة التوجيه إلى %1$s</string>
 </resources>

@@ -821,7 +821,7 @@ public class ConferenceMessageListActivity extends AppCompatActivity
                 selected_conference_messages.remove(message_.id);
                 if (selected_conference_messages.size() == 1)
                 {
-                    amode_info_menu_item.setVisible(true);
+                    amode_info_menu_item.setVisible(ToolbarActionMode.MESSAGE_INFO);
                 }
                 else
                 {
@@ -851,7 +851,7 @@ public class ConferenceMessageListActivity extends AppCompatActivity
 
                     if (selected_conference_messages.size() == 1)
                     {
-                        amode_info_menu_item.setVisible(true);
+                        amode_info_menu_item.setVisible(ToolbarActionMode.MESSAGE_INFO);
                     }
                     else
                     {
@@ -903,7 +903,7 @@ public class ConferenceMessageListActivity extends AppCompatActivity
 
                         if (selected_conference_messages.size() == 1)
                         {
-                            amode_info_menu_item.setVisible(true);
+                            amode_info_menu_item.setVisible(ToolbarActionMode.MESSAGE_INFO);
                         }
                         else
                         {

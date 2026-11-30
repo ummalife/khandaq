@@ -39,6 +39,11 @@
 # any other type, of another client or of a type yet to come does not. A packet sent in fragments, a message too, is
 # made whole again from them; one with a fragment the peer acknowledged is not kept. What is kept takes up to
 # GC_MAX_UNSENT_SLOTS slots of the new send array, and goes while that array has room for all of it, in order.
+#
+# KHANDAQ (gc held broadcasts, private message length): a private message of TOX_GROUP_MAX_MESSAGE_LENGTH (1372) bytes
+# reaches its peer. The receiver held it and its type byte to that limit and refused it, so it never acknowledged it:
+# its sender sent it again until it dropped the peer as stuck, 58 s later, with all it had sent the peer meanwhile
+# (auto_tests/group_message_length_test.c). The iOS client sends a long private text in parts of up to 1372 bytes.
 # Nothing changes on the wire: a peer without the change sends and takes the same packets.
 #
 # Runs after apply_khandaq_gc_recv_gap.py, whose text it leaves as it is (scripts/check-gc-recv-gap.py holds it). The
@@ -846,6 +851,15 @@ REPL_NEW_SESSION = ("            LOGGER_DEBUG(chat->log, \"Handshaked peer sent 
                     "            // peers sent handshake request at same time so the closer peer becomes the requestor\n"
                     "            // and ignores the request packet while further peer continues on with the response\n")
 
+# --- group_chats.c: a private message of MAX_GC_MESSAGE_SIZE bytes is taken (private message length) ---
+ORIG_PRIVATE_LENGTH = ("    if (data == nullptr || length > MAX_GC_MESSAGE_SIZE || length <= 1) {\n")
+
+REPL_PRIVATE_LENGTH = ("    // KHANDAQ (gc held broadcasts, private message length): the message type, then up to MAX_GC_MESSAGE_SIZE bytes of\n"
+                       "    // message, as gc_send_private_message() sends it. A message of MAX_GC_MESSAGE_SIZE bytes was refused here, and so\n"
+                       "    // never acknowledged: its sender sent it again until it dropped us as stuck (GC_CONFIRMED_PEER_TIMEOUT), with all\n"
+                       "    // it had sent us since.\n"
+                       "    if (data == nullptr || length > 1 + MAX_GC_MESSAGE_SIZE || length <= 1) {\n")
+
 # --- group_chats.c: a broadcast from a peer we have not confirmed is kept, not refused ---
 ORIG_HOLD = ("bool handle_gc_lossless_helper(const GC_Session *c, GC_Chat *chat, uint32_t peer_number, const uint8_t *data,\n"
              "                               uint16_t length, uint8_t packet_type, void *userdata)\n"
@@ -936,7 +950,7 @@ PATCHES = (
                        (ORIG_LATE_RESPONSE, REPL_LATE_RESPONSE), (ORIG_RESPONSE_SELF, REPL_RESPONSE_SELF),
                        (ORIG_HELPERS, REPL_HELPERS), (ORIG_LATE_REQUEST, REPL_LATE_REQUEST),
                        (ORIG_NEW_SESSION, REPL_NEW_SESSION), (ORIG_HOLD, REPL_HOLD),
-                       (ORIG_BROADCAST, REPL_BROADCAST))),
+                       (ORIG_BROADCAST, REPL_BROADCAST), (ORIG_PRIVATE_LENGTH, REPL_PRIVATE_LENGTH))),
 )
 
 

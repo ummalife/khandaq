@@ -31717,7 +31717,11 @@ non_null(1, 2, 3, 4) nullable(6)
 static int handle_gc_private_message(const GC_Session *c, const GC_Chat *chat, const GC_Peer *peer, const uint8_t *data,
                                      uint16_t length, void *userdata)
 {
-    if (data == nullptr || length > MAX_GC_MESSAGE_SIZE || length <= 1) {
+    // KHANDAQ (gc held broadcasts, private message length): the message type, then up to MAX_GC_MESSAGE_SIZE bytes of
+    // message, as gc_send_private_message() sends it. A message of MAX_GC_MESSAGE_SIZE bytes was refused here, and so
+    // never acknowledged: its sender sent it again until it dropped us as stuck (GC_CONFIRMED_PEER_TIMEOUT), with all
+    // it had sent us since.
+    if (data == nullptr || length > 1 + MAX_GC_MESSAGE_SIZE || length <= 1) {
         return -1;
     }
 

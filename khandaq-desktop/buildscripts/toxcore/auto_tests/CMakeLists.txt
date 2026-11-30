@@ -45,6 +45,9 @@ auto_test(group_ipv6_mtu)
 # KHANDAQ (gc held broadcasts, inbox #78): late copies of handshake datagrams no longer hold up a member that joins.
 auto_test(group_late_handshake)
 auto_test(group_message)
+# KHANDAQ (gc held broadcasts, private message length): a message of TOX_GROUP_MAX_MESSAGE_LENGTH bytes reaches its
+# peer, private or to the group.
+auto_test(group_message_length)
 auto_test(group_moderation)
 # KHANDAQ (gc held broadcasts): a private message sent to a member around a new handshake reaches it, once.
 auto_test(group_private_window)

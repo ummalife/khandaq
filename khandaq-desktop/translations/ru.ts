@@ -678,6 +678,21 @@
         <translation>Убрать из избранного</translation>
     </message>
     <message>
+        <source>Pin</source>
+        <comment>row action: the chat stands at the top of the list, under Saved Messages</comment>
+        <translation>Закрепить</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <comment>row action: the pinned chat goes back to its place in the list</comment>
+        <translation>Открепить</translation>
+    </message>
+    <message>
+        <source>You can pin no more than 5 chats</source>
+        <comment>toast after Pin when five chats are pinned already; Saved Messages and Khandaq Community do not count</comment>
+        <translation>Можно закрепить не больше 5 чатов</translation>
+    </message>
+    <message>
         <source>Nobody here yet</source>
         <comment>empty list</comment>
         <translation>Пока никого нет</translation>

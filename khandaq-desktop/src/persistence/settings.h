@@ -235,6 +235,8 @@ signals:
     void themeModeChanged(int mode);
     void interfaceScaleChanged(int percent);
     void favoriteChatsChanged(const QStringList& chatIds);
+    /** KHANDAQ (wave 1, 30.11.2026): the chats the person pinned, or the pin of Saved Messages. */
+    void pinnedChatsChanged();
     void compactLayoutChanged(bool enabled);
     void sortingModeChanged(FriendListSortingMode mode);
     void showIdenticonsChanged(bool enabled);
@@ -474,6 +476,17 @@ public:
     QStringList getFavoriteChats() const;
     bool isFavoriteChat(const QString& chatId) const;
     void setFavoriteChat(const QString& chatId, bool favorite);
+
+    /**
+     * KHANDAQ (wave 1, 30.11.2026): the chats the person pinned at the top of the list, by the
+     * same Air entry ids as the favorites, the one pinned last first (Air::pinChat). Saved
+     * Messages is never among them: it is pinned unless getSavedUnpinned says otherwise.
+     */
+    QStringList getPinnedChats() const;
+    void setPinnedChats(const QStringList& chatIds);
+    /** KHANDAQ (wave 1, 30.11.2026): the person unpinned Saved Messages; it stands last then. */
+    bool getSavedUnpinned() const;
+    void setSavedUnpinned(bool unpinned);
 
     /**
      * What the conversation screens remember about contacts on this device (Air::LocalStore): the
@@ -819,6 +832,8 @@ private:
     ThemeMode themeMode = ThemeMode::System;
     int interfaceScale = 100;
     QStringList favoriteChats;
+    QStringList pinnedChats;
+    bool savedUnpinned = false;
     QByteArray airLocalStore;
     QString pendingGroupLeaves;
     QString unsyncedGroupJoins;

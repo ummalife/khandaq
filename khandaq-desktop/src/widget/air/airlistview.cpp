@@ -1417,7 +1417,8 @@ void AirListView::paintTile(QPainter& painter, const QRect& tile, const QString&
 
 int AirListView::paintFlags(QPainter& painter, const Air::Entry& entry, const QRect& area) const
 {
-    // Laid out from the end of the line backwards: unread at the very end, then @, then transit.
+    // Laid out from the end of the line backwards: unread (or the pin) at the very end, then @,
+    // then transit.
     int end = area.right() + 1;
     const int centre = area.top() + area.height() / 2;
     const int badge = Size::badge;
@@ -1432,6 +1433,14 @@ int AirListView::paintFlags(QPainter& painter, const Air::Entry& entry, const QR
         return visual(logical);
     };
 
+    // KHANDAQ (wave 1, 30.11.2026): a chat the person pinned, and Saved Messages pinned, wear the
+    // pin at the very end, in the secondary ink, where the count of unread takes its place.
+    if (entry.showsPin() && entry.unreadCount <= 0 && !entry.mentioned) {
+        const QRect rect = place(Size::iconSmall);
+        painter.drawPixmap(QPoint(rect.left(), rect.top() + (rect.height() - Size::iconSmall) / 2),
+                           air().icon(QStringLiteral("pin"), air().color(Color::Ink2),
+                                      Size::iconSmall, devicePixelRatioF()));
+    }
     if (entry.unreadCount > 0) {
         const QString text = AirPaint::countText(entry.unreadCount);
         const QRect rect = place(std::max(badge, metrics.horizontalAdvance(text) + 2 * Space::s6));

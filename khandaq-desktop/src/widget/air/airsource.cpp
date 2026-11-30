@@ -245,6 +245,8 @@ QVector<Air::Entry> AirSource::entries()
         result.append(groupEntry(*group, log, favorites));
     }
     result.append(savedEntry(favorites));
+    // KHANDAQ (wave 1, 30.11.2026): Saved Messages and the chats the person pinned stand first.
+    Air::applyPins(&result, settings.getPinnedChats(), settings.getSavedUnpinned());
     return result;
 }
 
@@ -260,6 +262,8 @@ QVector<Air::Entry> AirSource::groupsInListOrder(const QVector<GroupId>& groups)
         // The stars change no place in the list.
         rows.append(groupEntry(*group, it != watched.constEnd() ? it->log.get() : nullptr, {}));
     }
+    // KHANDAQ (wave 1, 30.11.2026): the pins do, as the list stands them.
+    Air::applyPins(&rows, settings.getPinnedChats(), true);
     QVector<Air::Entry> ordered;
     const Air::Snapshot list = Air::build(rows, {}, {}, Air::Filter::All, QString());
     for (const Air::Section& section : list.sections) {

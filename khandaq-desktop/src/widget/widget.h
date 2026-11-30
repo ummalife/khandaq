@@ -694,6 +694,13 @@ private:
      */
     bool acceptGroupInvite(const GroupInvite& inviteInfo, const QString& inviteId);
     void showAirEntryMenu(const QString& entryId, const QPoint& globalPos);
+    /**
+     * KHANDAQ (wave 1, 30.11.2026): Pin or Unpin of a row's menu: Saved Messages by its flag, any
+     * other chat among the person's pins (Air::pinChat), a toast when pinnedChatsLimit are pinned.
+     */
+    void setChatPinned(const QString& entryId, bool pin);
+    /** KHANDAQ (wave 1, 30.11.2026): a chat that is gone leaves the pins. */
+    void unpinGoneChat(const QString& entryId);
     void showAirBackgroundMenu(const QPoint& globalPos);
     void showStatusMenu(const QPoint& globalPos);
 #ifdef KHANDAQ_SCREENSHOT_HOOK

@@ -358,6 +358,11 @@ SectionKind Entry::section() const
     return reach.isLive() ? SectionKind::Live : SectionKind::Away;
 }
 
+bool Entry::showsPin() const
+{
+    return pinned && (kind == EntryKind::Saved || pinIndex >= 0);
+}
+
 bool Entry::operator==(const Entry& other) const
 {
     return id == other.id && kind == other.kind && title == other.title && reach == other.reach
@@ -365,7 +370,7 @@ bool Entry::operator==(const Entry& other) const
            && lastDelivery == other.lastDelivery && timeText == other.timeText
            && activity == other.activity && transitCount == other.transitCount
            && unreadCount == other.unreadCount && isFavorite == other.isFavorite
-           && pinned == other.pinned && mentioned == other.mentioned
+           && pinned == other.pinned && pinIndex == other.pinIndex && mentioned == other.mentioned
            && photoKey == other.photoKey && tone == other.tone;
 }
 
@@ -587,6 +592,74 @@ bool rowOrder(const Entry& first, const Entry& second)
     return first.id < second.id;
 }
 
+namespace {
+/** Saved Messages first, then the person's pins, then the product's. */
+int pinRank(const Entry& entry)
+{
+    if (entry.kind == EntryKind::Saved) {
+        return 0;
+    }
+    return entry.pinIndex >= 0 ? 1 : 2;
+}
+} // namespace
+
+bool pinnedOrder(const Entry& first, const Entry& second)
+{
+    const int firstRank = pinRank(first);
+    const int secondRank = pinRank(second);
+    if (firstRank != secondRank) {
+        return firstRank < secondRank;
+    }
+    if (firstRank == 1 && first.pinIndex != second.pinIndex) {
+        return first.pinIndex < second.pinIndex;
+    }
+    return rowOrder(first, second);
+}
+
+PinChange pinChat(QStringList* pins, const QString& chatId, bool pin)
+{
+    if (pins->contains(chatId) == pin) {
+        return PinChange::Same;
+    }
+    if (!pin) {
+        pins->removeAll(chatId);
+        return PinChange::Unpinned;
+    }
+    if (pins->size() >= pinnedChatsLimit) {
+        return PinChange::Full;
+    }
+    pins->prepend(chatId);
+    return PinChange::Pinned;
+}
+
+QStringList presentPins(const QStringList& pins, const QSet<QString>& present)
+{
+    QStringList kept;
+    for (const QString& chatId : pins) {
+        if (present.contains(chatId) && !kept.contains(chatId)) {
+            kept.append(chatId);
+        }
+    }
+    return kept;
+}
+
+void applyPins(QVector<Entry>* entries, const QStringList& pins, bool savedUnpinned)
+{
+    for (Entry& entry : *entries) {
+        if (entry.kind == EntryKind::Saved) {
+            entry.pinned = !savedUnpinned;
+            entry.pinIndex = -1;
+            continue;
+        }
+        if (entry.pinned && entry.pinIndex < 0) {
+            // Pinned by the product: no pin of the person moves it.
+            continue;
+        }
+        entry.pinIndex = static_cast<int>(pins.indexOf(entry.id));
+        entry.pinned = entry.pinIndex >= 0;
+    }
+}
+
 qint64 activityAfterRemoval(qint64 activityMs, qint64 goneMs, qint64 latestMs)
 {
     const qint64 latest = std::max<qint64>(0, latestMs);
@@ -659,6 +732,25 @@ Snapshot build(const QVector<Entry>& entries, const QVector<Request>& requests,
         visible.append(entry);
     }
 
+    // KHANDAQ (wave 1, 30.11.2026): the pinned rows come first of all, over the request cards:
+    // Saved Messages, the person's pins, then Khandaq Community; a filter or the search that keeps
+    // one shows it first.
+    QVector<Entry> pinnedRows;
+    for (const Entry& entry : visible) {
+        if (entry.section() == SectionKind::Pinned) {
+            pinnedRows.append(entry);
+        }
+    }
+    if (!pinnedRows.isEmpty()) {
+        std::stable_sort(pinnedRows.begin(), pinnedRows.end(), pinnedOrder);
+        Section block;
+        block.kind = SectionKind::Pinned;
+        for (const Entry& entry : pinnedRows) {
+            block.items.append(Item::of(entry));
+        }
+        snapshot.sections.append(block);
+    }
+
     if (!searching && (filter == Filter::All || filter == Filter::Requests) && !requests.isEmpty()) {
         QVector<Request> newestFirst = requests;
         std::stable_sort(newestFirst.begin(), newestFirst.end(),
@@ -676,10 +768,7 @@ Snapshot build(const QVector<Entry>& entries, const QVector<Request>& requests,
         snapshot.sections.append(block);
     }
 
-    // KHANDAQ (0.2.57): a pinned row comes before every other conversation, under the request
-    // cards: the list, a filter or the search that keeps it shows it first.
-    for (SectionKind kind :
-         {SectionKind::Pinned, SectionKind::Live, SectionKind::Away, SectionKind::Saved}) {
+    for (SectionKind kind : {SectionKind::Live, SectionKind::Away, SectionKind::Saved}) {
         QVector<Entry> inSection;
         for (const Entry& entry : visible) {
             if (entry.section() == kind) {

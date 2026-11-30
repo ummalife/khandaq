@@ -16,6 +16,7 @@
 #import <net/if.h>
 #import <netdb.h>
 #import <netinet/in.h>
+#import <stdatomic.h>
 #import <time.h>
 
 static const NSTimeInterval kDidConnectDelay = 1.0; // in seconds (KHANDAQ #iOS slow-connect: was 2.0)
@@ -141,7 +142,11 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
 
 @end
 
-@implementation OCTSubmanagerBootstrapImpl
+@implementation OCTSubmanagerBootstrapImpl {
+    /// KHANDAQ (wave 2, C2, docs/NETWORK.md rule 19): a start over asked toxcore to forget the stalls, and no forget was
+    /// made since. The forget block it queued makes it, or the next offline pass if that comes first.
+    atomic_bool _stallsForgetDue;
+}
 @synthesize dataSource = _dataSource;
 @synthesize passPace = _passPace;
 
@@ -170,6 +175,7 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
     _nodesLock = [NSObject new];
     _planner = [OCTBootstrapPlanner new];
     _passLog = [OCTBootstrapPassLog new];
+    atomic_init(&_stallsForgetDue, false);
     _resolverQueue = dispatch_queue_create("me.dvor.objcTox.OCTBootstrapResolverQueue", DISPATCH_QUEUE_SERIAL);
     _bootstrappingLock = [NSObject new];
 
@@ -284,14 +290,15 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
 
 - (void)forgetRelayFailures
 {
-    [self.planner forgetFailures];
+    // KHANDAQ (wave 2, C2): the forget is due before the planner counts the start over (forgetRelayStalls).
     [self forgetRelayStalls];
+    [self.planner forgetFailures];
 }
 
 - (void)startRelaysOverOnNewNetwork:(BOOL)newNetwork
 {
-    [self.planner startOverOnNewNetwork:newNetwork];
     [self forgetRelayStalls];
+    [self.planner startOverOnNewNetwork:newNetwork];
 }
 
 /**
@@ -300,14 +307,30 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
  * network or a sleep breaks every socket at once, which says nothing of any relay. toxcore forgets every stall, counts
  * none for 60 s and pings the connected relays at its next turn, on the tox queue, before the pass that comes with the
  * start over.
+ *
+ * The forget is due before its block is queued, and before the planner counts the start over: a pass on the tox queue
+ * that reads that count after the start over, one queued before the block among them, finds the forget due and makes
+ * it first, so it drops nothing by the stalls of the old network; one that read it before rests nothing it drops
+ * (OCTBootstrapPlanner dropped:ofNodes:at:startOversBefore:). The block finds the forget made then: one per start over.
  */
 - (void)forgetRelayStalls
 {
     OCTTox *tox = [self.dataSource managerGetTox];
+    __weak OCTSubmanagerBootstrapImpl *weakSelf = self;
 
+    atomic_store(&_stallsForgetDue, true);
     [tox performBlockOnToxQueue:^{
-        [tox forgetTCPRelayStalls];
+        [weakSelf forgetRelayStallsIfDueOnTox:tox];
     }];
+}
+
+/// KHANDAQ (wave 2, C2, docs/NETWORK.md rules 19 and 20): on the tox queue, the forget a start over asked for, unless
+/// one was made since.
+- (void)forgetRelayStallsIfDueOnTox:(OCTTox *)tox
+{
+    if (atomic_exchange(&_stallsForgetDue, false)) {
+        [tox forgetTCPRelayStalls];
+    }
 }
 
 - (void)collectWakeDiagnostics:(void (^)(NSInteger relays, OCTToxIterateTimes iterate))completion
@@ -557,13 +580,20 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
     NSMutableArray<NSString *> *droppedKeys = [NSMutableArray new];
 
     if (! online) {
+        // Rule 19: the start overs are counted before the forget and the drop. One on the main thread before this read
+        // has its forget due or made, and a due one is made first (an online pass leaves it to its block, or to the
+        // next offline pass); one after this read rests nothing of this drop.
+        const NSUInteger startOvers = [self.planner startOvers];
+
+        [self forgetRelayStallsIfDueOnTox:tox];
+
         NSArray<NSString *> *keys = [tox dropStalledTCPRelays];
 
         dropped = (NSInteger)keys.count;
         for (NSString *key in keys) {
             [droppedKeys addObject:[key substringToIndex:MIN((NSUInteger)8, key.length)]];
         }
-        [self.planner dropped:keys ofNodes:nodes at:now];
+        [self.planner dropped:keys ofNodes:nodes at:now startOversBefore:startOvers];
         report = [tox connectedTCPRelaysReport];
     }
 

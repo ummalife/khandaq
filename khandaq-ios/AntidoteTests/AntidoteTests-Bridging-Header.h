@@ -663,8 +663,12 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
                                  online:(BOOL)online;
 - (void)forgetFailures;
 - (void)startOverOnNewNetwork:(BOOL)newNetwork NS_SWIFT_NAME(startOver(onNewNetwork:));
-// Wave 2 (C2): the relays toxcore dropped for stalling, by their keys.
-- (void)dropped:(nonnull NSArray<NSString *> *)keys ofNodes:(nonnull NSArray *)nodes at:(NSTimeInterval)now;
+// Wave 2 (C2): the relays toxcore dropped for stalling, by their keys, unless the passes started over meanwhile.
+- (NSUInteger)startOvers;
+- (void)dropped:(nonnull NSArray<NSString *> *)keys
+             ofNodes:(nonnull NSArray *)nodes
+                  at:(NSTimeInterval)now
+    startOversBefore:(NSUInteger)startOversBefore;
 + (nonnull NSArray *)relayDiagnosticsInReport:(nullable NSString *)report nodes:(nonnull NSArray *)nodes;
 @end
 

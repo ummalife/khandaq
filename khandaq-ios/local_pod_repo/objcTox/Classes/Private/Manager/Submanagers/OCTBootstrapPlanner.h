@@ -113,7 +113,7 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
  *     sleeps.
  *
  * KHANDAQ (wave 2, C2, rule 17): a relay toxcore dropped for stalling rests 5 minutes, as one that failed 2 passes, and
- * no pass waits for it (dropped:ofNodes:at:).
+ * no pass waits for it (dropped:ofNodes:at:startOversBefore:), unless the passes started over meanwhile.
  *
  * Thread safe: a pass may be planned on the tox queue while the main thread forgets failures.
  */
@@ -162,7 +162,7 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
  * The app in front, a push wake or a background fetch (docs/NETWORK.md rule 13, at most once per 5 minutes): what
  * failed before may work now, so nothing rests and the failed passes count from nothing. Each relay keeps its place in
  * its ports, a relay in its handshake stays in it, as toxcore still holds its key and would drop an add of it
- * (rule 12), and the passes of rule 10 keep their turn.
+ * (rule 12), and the passes of rule 10 keep their turn. KHANDAQ (wave 2, C2): it counts a start over (startOvers).
  */
 - (void)forgetFailures;
 
@@ -176,6 +176,12 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
 - (void)startOverOnNewNetwork:(BOOL)newNetwork;
 
 /**
+ * KHANDAQ (wave 2, C2, docs/NETWORK.md rule 19): how many times the passes started over so far, by forgetFailures and
+ * by startOverOnNewNetwork:, which runs it. A pass reads it before toxcore drops (dropped:ofNodes:at:startOversBefore:).
+ */
+- (NSUInteger)startOvers;
+
+/**
  * KHANDAQ (wave 2, C2, docs/NETWORK.md rule 17): the relays toxcore dropped for stalling (OCTTox dropStalledTCPRelays),
  * by their keys, at `now` on the clock of the passes. The relay of each node of `nodes` among them rests 5 minutes from
  * then, as one that failed 2 passes, with its failures before forgotten, and no pass waits for it (rule 12): toxcore
@@ -183,8 +189,13 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
  * key of no node, a relay toxcore took from a friend, does not rest: no pass adds it.
  *
  * @param nodes The nodes of the pass, as planPassWithNodes: takes them.
+ * @param startOversBefore startOvers before toxcore was asked to drop them: should the passes have started over since,
+ *        on another thread, none of them rests, as that start over lifted every rest.
  */
-- (void)dropped:(NSArray<NSString *> *)keys ofNodes:(NSArray<OCTNode *> *)nodes at:(NSTimeInterval)now;
+- (void)dropped:(NSArray<NSString *> *)keys
+             ofNodes:(NSArray<OCTNode *> *)nodes
+                  at:(NSTimeInterval)now
+    startOversBefore:(NSUInteger)startOversBefore;
 
 /**
  * KHANDAQ (RU wave 1, C10): every relay of a tox_get_all_tcp_relays() report, once, in the order toxcore gives them,

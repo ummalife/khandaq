@@ -332,6 +332,8 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
 /// Rule 10: the key of the relay the last pass beside kEnoughRelays connected took last; the next such pass starts
 /// after it. Nil: at the head of the list.
 @property (copy, nonatomic, nullable) NSString *turnKey;
+/// KHANDAQ (wave 2, C2): the start overs so far (startOvers).
+@property (assign, nonatomic) NSUInteger startOverCount;
 
 @end
 
@@ -681,6 +683,7 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
             state.failedPasses = 0;
             state.restUntil = 0;
         }
+        self.startOverCount += 1;
     }
 }
 
@@ -702,7 +705,17 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
     }
 }
 
-- (void)dropped:(NSArray<NSString *> *)keys ofNodes:(NSArray<OCTNode *> *)nodes at:(NSTimeInterval)now
+- (NSUInteger)startOvers
+{
+    @synchronized(self) {
+        return self.startOverCount;
+    }
+}
+
+- (void)dropped:(NSArray<NSString *> *)keys
+             ofNodes:(NSArray<OCTNode *> *)nodes
+                  at:(NSTimeInterval)now
+    startOversBefore:(NSUInteger)startOversBefore
 {
     NSMutableSet<NSString *> *nodeKeys = [NSMutableSet new];
 
@@ -713,6 +726,12 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
     }
 
     @synchronized(self) {
+        // The passes started over on another thread while toxcore dropped them: that start over lifted every rest,
+        // those of this drop too.
+        if (self.startOverCount != startOversBefore) {
+            return;
+        }
+
         for (NSString *droppedKey in keys) {
             NSString *key = droppedKey.uppercaseString;
 

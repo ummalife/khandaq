@@ -275,7 +275,7 @@ relays through `nc_get_tcp_c`.
   turns the unpatched desktop files into exactly the patched ones, the test is in the desktop build,
   the macOS version names the change; each check catches the mutant made for it.
 - Planners (`test/core/bootstrapplanner_test.cpp`, `AntidoteTests/BootstrapPlannerTests.swift` and
-  `objcTox/Tests/OCTSubmanagerBootstrapImplTests.m`, `BootstrapPlannerTest.java`): a dropped relay
+  `AntidoteTests/BootstrapStalledRelaysTests.swift`, `BootstrapPlannerTest.java`): a dropped relay
   rests 5 minutes, is not waited for, and comes back on its next address; online, no pass makes the
   call; starting over calls the forget.
 - Android: no tox call of `bootstrap_pass` runs off the tox thread (a test with the tox thread's

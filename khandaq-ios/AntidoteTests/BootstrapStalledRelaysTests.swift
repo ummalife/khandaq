@@ -9,7 +9,8 @@ import XCTest
  KHANDAQ (wave 2, C2, docs/NETWORK.md rules 15 to 20): relays that stall. Offline, every pass that runs, a slow one of
  the restricted-network mode too, has toxcore drop the relays that keep stalling, and only then reads the report it is
  planned on; online no pass drops. Every start over has toxcore forget the stalls: another network and Connect again
- every time, the app in front and a push wake at most once per 5 minutes. Every call to toxcore is made on the tox
+ every time, the app in front and a push wake at most once per 5 minutes; a pass on the tox queue that meets a start
+ over on the main thread makes the forget first, or rests nothing it drops. Every call to toxcore is made on the tox
  queue. objcTox's bootstrap submanager runs on a stand-in for toxcore; OCTTox reads the keys of a drop.
  */
 final class BootstrapStalledRelaysTests: XCTestCase {
@@ -33,6 +34,10 @@ final class BootstrapStalledRelaysTests: XCTestCase {
         bootstrap.setValue(true, forKey: "predefinedNodesRead")
         bootstrap.setValue(nodes(count), forKey: "predefinedNodes")
         return bootstrap
+    }
+
+    private func forgets(_ toxcore: StallingToxcore) -> Int {
+        return toxcore.calls.filter { $0 == "forget" }.count
     }
 
     /// The last pass "Copy diagnostics" keeps, by key: the test bundle has a copy of objcTox of its own.
@@ -164,6 +169,143 @@ final class BootstrapStalledRelaysTests: XCTestCase {
         XCTAssertEqual(toxcore.offQueue, [])
     }
 
+    // MARK: - Rule 19: a start over and a pass that meet
+
+    /// A start over on the main thread while toxcore drops on the tox queue, after the pass read the count of start
+    /// overs: that start over lifted every rest, those of this drop too, so the dropped relay is tried again with the
+    /// others. Its forget is made by its block, after the pass.
+    func testAStartOverWhileToxcoreDropsRestsNothingOfThatDrop() {
+        let toxcore = StallingToxcore()
+        let bootstrap = makeBootstrap(toxcore)
+        toxcore.connectedHosts = ["203.0.113.1"]
+        toxcore.stalled = [(key(1), "203.0.113.1")]
+        toxcore.meanwhile = { bootstrap.startRelaysOver(onNewNetwork: true) }
+
+        bootstrap.performKhandaqBootstrapBurst()
+
+        XCTAssertEqual(lastPass(bootstrap, "dropped") as? Int, 1)
+        XCTAssertEqual(lastPass(bootstrap, "resting") as? Int, 0, "the start over lifted its rest")
+        XCTAssertTrue(toxcore.calls.contains("relay 203.0.113.1:443"), "\(toxcore.calls)")
+        XCTAssertEqual(forgets(toxcore), 1)
+        XCTAssertEqual(toxcore.calls.last, "forget", "the block of the start over, after the pass")
+        XCTAssertEqual(toxcore.offQueue, [])
+    }
+
+    /// A pass that waits on the serial tox queue when the passes start over runs before the forget block: it finds the
+    /// forget due and makes it first, so it drops nothing by the stalls of the old network (toxcore counts no stall for
+    /// 60 s after a forget). The block finds the forget made: one per start over, of either kind.
+    func testAPassQueuedBeforeTheForgetOfAStartOverMakesItFirstAndDropsNothing() {
+        let startOvers: [(String, (OCTSubmanagerBootstrapImpl) -> Void)] = [
+            ("another network", { $0.startRelaysOver(onNewNetwork: true) }),
+            ("a wake", { $0.forgetRelayFailures() }),
+        ]
+
+        for (name, startOver) in startOvers {
+            let toxcore = StallingToxcore()
+            let bootstrap = makeBootstrap(toxcore)
+            toxcore.connectedHosts = ["203.0.113.1"]
+            toxcore.stalled = [(key(1), "203.0.113.1")]
+            toxcore.held = true
+
+            bootstrap.performKhandaqBootstrapBurst()
+            startOver(bootstrap)
+            XCTAssertEqual(toxcore.calls, [], name)
+
+            toxcore.runNext()
+            XCTAssertEqual(Array(toxcore.calls.prefix(4)), ["report", "forget", "drop", "report"],
+                           "\(name): \(toxcore.calls)")
+            XCTAssertEqual(lastPass(bootstrap, "dropped") as? Int, 0, name)
+            XCTAssertEqual(lastPass(bootstrap, "resting") as? Int, 0, name)
+
+            toxcore.drain()
+            XCTAssertEqual(forgets(toxcore), 1, "\(name): the block finds the forget made")
+            XCTAssertEqual(toxcore.offQueue, [], name)
+        }
+    }
+
+    /// The forget is due before the planner counts the start over: a pass the tox queue runs right after that count,
+    /// one queued before the forget block, makes the forget first and drops nothing by the stalls of the old network.
+    func testAPassRightAfterThePlannerCountedAStartOverFindsTheForgetDue() {
+        let startOvers: [(String, (OCTSubmanagerBootstrapImpl) -> Void)] = [
+            ("another network", { $0.startRelaysOver(onNewNetwork: true) }),
+            ("Reconnect", { $0.startRelaysOver(onNewNetwork: false) }),
+            ("a wake", { $0.forgetRelayFailures() }),
+        ]
+
+        for (name, startOver) in startOvers {
+            let toxcore = StallingToxcore()
+            let bootstrap = makeBootstrap(toxcore)
+            let planner = MeetingPlanner()
+            bootstrap.setValue(planner, forKey: "planner")
+            toxcore.connectedHosts = ["203.0.113.1"]
+            toxcore.stalled = [(key(1), "203.0.113.1")]
+            toxcore.held = true
+            bootstrap.performKhandaqBootstrapBurst()
+            planner.afterStartOver = { toxcore.runNext() }
+
+            startOver(bootstrap)
+
+            XCTAssertEqual(Array(toxcore.calls.prefix(3)), ["report", "forget", "drop"], "\(name): \(toxcore.calls)")
+            XCTAssertEqual(lastPass(bootstrap, "dropped") as? Int, 0, name)
+            XCTAssertEqual(lastPass(bootstrap, "resting") as? Int, 0, name)
+            toxcore.drain()
+            XCTAssertEqual(forgets(toxcore), 1, name)
+        }
+    }
+
+    /// A pass reads the count of start overs before it makes a due forget: a start over on the main thread right as it
+    /// reads it has its forget made first in that pass, which drops nothing by the stalls of the old network.
+    func testAStartOverRightAsAPassReadsTheCountIsForgottenFirst() {
+        let toxcore = StallingToxcore()
+        let bootstrap = makeBootstrap(toxcore)
+        let planner = MeetingPlanner()
+        bootstrap.setValue(planner, forKey: "planner")
+        toxcore.connectedHosts = ["203.0.113.1"]
+        toxcore.stalled = [(key(1), "203.0.113.1")]
+        planner.beforeCount = { bootstrap.startRelaysOver(onNewNetwork: true) }
+
+        bootstrap.performKhandaqBootstrapBurst()
+
+        XCTAssertEqual(Array(toxcore.calls.prefix(3)), ["report", "forget", "drop"], "\(toxcore.calls)")
+        XCTAssertEqual(lastPass(bootstrap, "dropped") as? Int, 0)
+        XCTAssertEqual(lastPass(bootstrap, "resting") as? Int, 0)
+        XCTAssertEqual(forgets(toxcore), 1, "the block finds it made")
+    }
+
+    /// Online a pass neither drops nor makes a due forget: friends ride on those relays. The forget stays due for its
+    /// block, or for the next offline pass should that come first.
+    func testAnOnlinePassNeitherDropsNorForgets() {
+        let toxcore = StallingToxcore()
+        let bootstrap = makeBootstrap(toxcore)
+        toxcore.connectedHosts = ["203.0.113.1"]
+        toxcore.stalled = [(key(1), "203.0.113.1")]
+        toxcore.connectionStatus = .TCP
+        toxcore.held = true
+
+        bootstrap.performKhandaqBootstrapBurst()
+        bootstrap.startRelaysOver(onNewNetwork: false)
+        toxcore.runNext()
+        XCTAssertFalse(toxcore.calls.contains("forget"), "\(toxcore.calls)")
+        XCTAssertFalse(toxcore.calls.contains("drop"))
+        toxcore.runNext()
+        XCTAssertEqual(forgets(toxcore), 1, "its block")
+
+        toxcore.stalled = [(key(2), "203.0.113.2")]
+        bootstrap.performKhandaqBootstrapBurst()
+        bootstrap.performKhandaqBootstrapBurst()
+        bootstrap.forgetRelayFailures()
+        toxcore.runNext()
+        XCTAssertEqual(forgets(toxcore), 1, "online the forget stays due")
+        toxcore.connectionStatus = .none
+        toxcore.runNext()
+        XCTAssertEqual(forgets(toxcore), 2, "the next offline pass")
+        XCTAssertEqual(lastPass(bootstrap, "dropped") as? Int, 0, "after the forget")
+        toxcore.drain()
+        XCTAssertEqual(forgets(toxcore), 2, "the block finds it made")
+        XCTAssertEqual(toxcore.calls.filter { $0 == "drop" }.count, 1)
+        XCTAssertEqual(toxcore.offQueue, [])
+    }
+
     // MARK: - The keys of a drop
 
     /// OCTTox has room for the key of every relay toxcore's report of its relays can list, 1000, and reads each in
@@ -206,15 +348,43 @@ private final class StallingToxcore: NSObject {
     var stalled: [(key: String, host: String)] = []
     @objc var connectionStatus: OCTToxConnectionStatus = .none
     @objc var offlineRebootstrapHandler: (() -> Void)?
+    /// What the main thread does while toxcore drops, once.
+    var meanwhile: (() -> Void)?
+    /// The tox queue is busy: what is queued on it waits for runNext() or drain().
+    var held = false
     private(set) lazy var profile = StallingProfile(tox: self)
     private var onQueue = false
+    /// The blocks that wait for the tox queue, in order: a serial queue runs one after the other.
+    private var waiting: [() -> Void] = []
 
-    /// Runs `block` as OCTTox runs one on its tox queue.
+    /// Runs `block` as OCTTox runs one on its tox queue; what it queues there runs after it, unless the queue is held.
     func onToxQueue(_ block: () -> Void) {
         let was = onQueue
         onQueue = true
         block()
         onQueue = was
+        if !was && !held {
+            drain()
+        }
+    }
+
+    /// Runs the block that waited longest on the tox queue.
+    func runNext() {
+        guard !waiting.isEmpty else {
+            return
+        }
+        let block = waiting.removeFirst()
+        let was = onQueue
+        onQueue = true
+        block()
+        onQueue = was
+    }
+
+    /// Runs every block that waits on the tox queue, those queued meanwhile too.
+    func drain() {
+        while !waiting.isEmpty {
+            runNext()
+        }
     }
 
     private func record(_ call: String) {
@@ -226,7 +396,10 @@ private final class StallingToxcore: NSObject {
 
     @objc(performBlockOnToxQueue:)
     func performBlock(onToxQueue block: @escaping () -> Void) {
-        onToxQueue(block)
+        waiting.append(block)
+        if !held && !onQueue {
+            drain()
+        }
     }
 
     @objc func resetOfflineRebootstrapTimer() {}
@@ -243,11 +416,16 @@ private final class StallingToxcore: NSObject {
         let dropped = stalled
         stalled = []
         connectedHosts.removeAll { host in dropped.contains { $0.host == host } }
+        let then = meanwhile
+        meanwhile = nil
+        then?()
         return dropped.map { $0.key }
     }
 
+    /// toxcore counts no stall for 60 s after a forget: the next drop drops none of those it counted before.
     @objc func forgetTCPRelayStalls() {
         record("forget")
+        stalled = []
     }
 
     @objc(bootstrapFromHost:port:publicKey:error:)
@@ -283,6 +461,28 @@ private final class StallingProfile: NSObject {
 
     @objc func managerGetNotificationCenter() -> NotificationCenter {
         return center
+    }
+}
+
+/// The planner of the passes, with what the main thread and the tox queue do where a start over and a pass meet.
+private final class MeetingPlanner: OCTBootstrapPlanner {
+    /// Once, right after the planner counted a start over (forgetFailures, which startOver(onNewNetwork:) runs).
+    var afterStartOver: (() -> Void)?
+    /// Once, right before a pass reads the count of start overs.
+    var beforeCount: (() -> Void)?
+
+    override func forgetFailures() {
+        super.forgetFailures()
+        let then = afterStartOver
+        afterStartOver = nil
+        then?()
+    }
+
+    override func startOvers() -> UInt {
+        let then = beforeCount
+        beforeCount = nil
+        then?()
+        return super.startOvers()
     }
 }
 

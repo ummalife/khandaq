@@ -735,12 +735,23 @@ public class ProfileContentFragment extends Fragment
         @Override
         public void commitName(final String text)
         {
-            final String name = text.trim();
+            // KHANDAQ (docs/NAMES.md §3.3): kept as validate_own_name normalizes it.
+            final NameRules.Verdict verdict = NameRules.validateOwnName(text, NameRules.Kind.DISPLAY);
+            final String name = verdict.valid ? verdict.normalized : text.trim();
             final String current = global_my_name == null ? "" : global_my_name;
             // A name cannot be emptied: the field takes the name back, as on iOS.
             if (name.isEmpty() || name.equals(current) || !canSaveProfile())
             {
                 showSavedProfile();
+                return;
+            }
+            if (!verdict.valid)
+            {
+                // Not kept: the field keeps what was typed and its error says why.
+                if (you != null)
+                {
+                    you.showNameError();
+                }
                 return;
             }
             mynick_edittext.setText(name);
@@ -1664,6 +1675,38 @@ sayPhotoFailure(R.string.profile_avatar_error_generic);
         }
     }
 
+    /**
+     * The profile name to Tox, the sign-in page and the groups that follow it. KHANDAQ (docs/NAMES.md §3.3, §3.5): a
+     * changed name only when validate_own_name accepts it, normalized; the stored one (a legacy one too) is set again
+     * as it is, since nothing changes silently. False when nothing was set. The caller saves the profile.
+     */
+    static boolean set_own_profile_name(final Context context, @Nullable final String typed)
+    {
+        String nick = typed == null ? "" : typed.trim();
+        if (!is_tox_started || nick.isEmpty())
+        {
+            return false;
+        }
+        final String stored = global_my_name == null ? "" : global_my_name.trim();
+        if (!nick.equals(stored))
+        {
+            final String valid = HelperGroup.own_name_to_set(nick);
+            if (valid == null)
+            {
+                return false;
+            }
+            nick = valid;
+        }
+        // KHANDAQ (audit #23): TOX_MAX_*_LENGTH are UTF-8 BYTE limits — truncate on bytes, not chars,
+        // so an Arabic/Persian name isn't rejected by tox after the local UI already persisted it.
+        global_my_name = truncateUtf8(nick, TOX_MAX_NAME_LENGTH);
+        tox_self_set_name(global_my_name);
+        DbSecretKeyStorage.rememberProfileName(context, global_my_name);
+        HelperGroup.sync_self_display_name_to_all_groups(global_my_name);
+        OwnNameLegacy.ownNameSaved();
+        return true;
+    }
+
     void saveProfileChanges(boolean showToast)
     {
         if (!is_tox_started)
@@ -1673,21 +1716,13 @@ sayPhotoFailure(R.string.profile_avatar_error_generic);
 
         try
         {
-            String nick = mynick_edittext.getText().toString().trim();
-            if (nick.isEmpty())
+            if (!set_own_profile_name(requireContext(), mynick_edittext.getText().toString()))
             {
                 return;
             }
-
-            // KHANDAQ (audit #23): TOX_MAX_*_LENGTH are UTF-8 BYTE limits — truncate on bytes, not chars,
-            // so an Arabic/Persian name isn't rejected by tox after the local UI already persisted it.
-            global_my_name = truncateUtf8(nick, TOX_MAX_NAME_LENGTH);
             global_my_status_message = truncateUtf8(mystatus_message_edittext.getText().toString(),
                     TOX_MAX_STATUS_MESSAGE_LENGTH);
-            tox_self_set_name(global_my_name);
-            DbSecretKeyStorage.rememberProfileName(requireContext(), global_my_name);
             tox_self_set_status_message(global_my_status_message);
-            HelperGroup.sync_self_display_name_to_all_groups(global_my_name);
             update_savedata_file_wrapper();
             MainActivity.update_main_profile_bar();
             profileDirty = false;

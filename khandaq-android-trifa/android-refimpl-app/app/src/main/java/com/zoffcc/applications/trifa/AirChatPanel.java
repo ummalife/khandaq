@@ -2623,14 +2623,27 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         final EditText input = dialogField(activity, s.alias, false);
         // The name an empty field brings back: theirs, under the nickname or in its place.
         input.setHint(s.alias.isEmpty() ? s.name : s.ownName);
+        // KHANDAQ (docs/NAMES.md §3.3): a nickname follows the rules of an own name; its error stands under the field.
+        final TextView error = AirScreenKit.text(activity, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_2);
+        error.setVisibility(View.GONE);
+        final LinearLayout fieldAndError = new LinearLayout(activity);
+        fieldAndError.setOrientation(LinearLayout.VERTICAL);
+        fieldAndError.addView(input, AirScreenKit.matchWidth());
+        final LinearLayout.LayoutParams errorParams = AirScreenKit.matchWidth();
+        errorParams.topMargin = activity.getResources().getDimensionPixelSize(R.dimen.kq_space_6);
+        fieldAndError.addView(error, errorParams);
         final AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setTitle(R.string.air_dossier_rename_title)
-                .setView(dialogBox(activity, input))
+                .setView(dialogBox(activity, fieldAndError))
                 .setNegativeButton(R.string.cancel, (d, which) -> hideKeyboardFrom(activity, input))
                 .setPositiveButton(R.string.air_tray_save, (d, which) -> {
                     hideKeyboardFrom(activity, input);
-                    // An empty nickname brings their own name back.
-                    final String alias = String.valueOf(input.getText()).trim();
+                    // An empty nickname brings their own name back; any other is kept only when valid, normalized.
+                    final String alias = OwnNameField.nameToKeep(String.valueOf(input.getText()), true);
+                    if (alias == null)
+                    {
+                        return;
+                    }
                     worker().post(() -> {
                         try
                         {
@@ -2652,8 +2665,32 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                 .create();
         showKeyboardWith(dialog);
         AirUi.showDialog(activity, dialog, false);
+        final OwnNameField check = OwnNameField.watchAlias(input, new OwnNameField.Listener()
+        {
+            @Override
+            public void onValid(final boolean valid)
+            {
+                final Button save = dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE);
+                if (save != null)
+                {
+                    save.setEnabled(valid);
+                    save.setAlpha(valid ? 1f : DISABLED_ALPHA);
+                }
+            }
+
+            @Override
+            public void onError(@androidx.annotation.Nullable final CharSequence text)
+            {
+                error.setText(text);
+                error.setVisibility(text == null ? View.GONE : View.VISIBLE);
+            }
+        });
+        dialog.setOnDismissListener(d -> check.stop());
         input.requestFocus();
     }
+
+    /** KHANDAQ (docs/NAMES.md §3.3): a Save that waits for a valid name, as the system draws a disabled button. */
+    private static final float DISABLED_ALPHA = 0.38f;
 
     @Override
     public void onDossierFiles()

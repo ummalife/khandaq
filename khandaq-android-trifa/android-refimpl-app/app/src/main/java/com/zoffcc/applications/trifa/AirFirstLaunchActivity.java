@@ -96,6 +96,9 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
     private View[] pages;
 
     private AirStepKit.LineField nameField;
+    /** KHANDAQ (docs/NAMES.md §3.3): the name's error, under its field; the check of what is typed. */
+    private TextView nameError;
+    private OwnNameField nameCheck;
     private FrameLayout photoButton;
     private AirTileView photoTile;
     private TextView photoNote;
@@ -290,6 +293,32 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
         nameParams.setMarginStart(getResources().getDimensionPixelSize(R.dimen.kq_space_12));
         nameRow.addView(nameField, nameParams);
         page.addView(nameRow, spaced(R.dimen.kq_space_24));
+        nameError = AirScreenKit.note(this, "");
+        nameError.setVisibility(View.GONE);
+        page.addView(nameError, spaced(R.dimen.kq_space_6));
+        nameCheck = OwnNameField.watch(nameField.edit, new OwnNameField.Listener()
+        {
+            @Override
+            public void onValid(final boolean valid)
+            {
+                updateWaiting();
+            }
+
+            @Override
+            public void onError(@Nullable final CharSequence error)
+            {
+                // An empty field is said by the bar ("first a name"); the error of a name under its field.
+                if (error == null || nameField.text().trim().isEmpty())
+                {
+                    AirUi.endLine(nameError);
+                    nameError.setVisibility(View.GONE);
+                }
+                else
+                {
+                    AirUi.sayOnLine(nameError, error, false);
+                }
+            }
+        });
         // E21: a photo that could not be taken is said under it, until the next try.
         photoNote = AirScreenKit.note(this, "");
         photoNote.setVisibility(View.GONE);
@@ -304,9 +333,11 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
         return page;
     }
 
+    /** KHANDAQ (docs/NAMES.md §3.3): the name as it is kept, normalized; "" while it is empty or breaks a rule. */
     private String cleanName()
     {
-        return nameField.text().trim();
+        final String valid = OwnNameField.nameToKeep(nameField.text(), false);
+        return valid == null ? "" : valid;
     }
 
     // ---- the photo with the name ----
@@ -817,6 +848,10 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
         {
             if (cleanName().isEmpty())
             {
+                if (nameCheck != null)
+                {
+                    nameCheck.showError();
+                }
                 updateWaiting();
                 return;
             }
@@ -1040,7 +1075,9 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
         }
         if (page == PAGE_NAME)
         {
-            bar.setWaiting(cleanName().isEmpty() ? getString(R.string.air_first_name_first) : null);
+            // A name that breaks a rule is said under its field; the bar only waits for it.
+            bar.setWaiting(nameField.text().trim().isEmpty() ? getString(R.string.air_first_name_first)
+                           : cleanName().isEmpty() ? "" : null);
         }
         else if (page == PAGE_PASSWORD)
         {

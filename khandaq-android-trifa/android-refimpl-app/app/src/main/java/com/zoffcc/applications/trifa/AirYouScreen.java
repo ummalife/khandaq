@@ -85,6 +85,9 @@ final class AirYouScreen
     private final AirTileView photo;
     private final TextView photoNote;
     private final EditText nameField;
+    /** KHANDAQ (docs/NAMES.md §3.3): the error of the name, under its field; the check of what is typed. */
+    private final TextView nameError;
+    private final OwnNameField nameCheck;
     private final EditText statusField;
     private final TextView keyPart;
     private final TextView antispamPart;
@@ -168,7 +171,30 @@ final class AirYouScreen
         // E21: a photo that could not be set is said here, under it, until the next try.
         photoNote = AirScreenKit.note(context, "");
         photoNote.setVisibility(View.GONE);
-        AirScreenKit.addSection(column, null, null, nameRow, photoNote,
+        nameError = AirScreenKit.note(context, "");
+        nameError.setVisibility(View.GONE);
+        nameCheck = OwnNameField.watch(nameField, new OwnNameField.Listener()
+        {
+            @Override
+            public void onValid(final boolean valid)
+            {
+            }
+
+            @Override
+            public void onError(@Nullable final CharSequence error)
+            {
+                // An emptied field takes the name back when the editing ends: no error for it.
+                if (error == null || nameField.getText().toString().trim().isEmpty())
+                {
+                    AirUi.endLine(nameError);
+                }
+                else
+                {
+                    AirUi.sayOnLine(nameError, error, false);
+                }
+            }
+        });
+        AirScreenKit.addSection(column, null, null, nameRow, nameError, photoNote,
                                 labelled(R.string.air_you_status, statusField));
 
         // 3. Details: the ID in its parts, the antispam and the protection of the profile.
@@ -294,6 +320,12 @@ final class AirYouScreen
         hasPhoto = own != null;
         shownPhoto = own;
         shownPhotoName = title;
+    }
+
+    /** KHANDAQ (docs/NAMES.md §3.3): a name that was not kept says why, at once. */
+    void showNameError()
+    {
+        nameCheck.showError();
     }
 
     /**

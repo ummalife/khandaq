@@ -103,6 +103,20 @@ public class FriendInfoActivity extends AppCompatActivity
         mynick = (TextView) findViewById(R.id.fi_nick_text);
         mystatus_message = (TextView) findViewById(R.id.fi_status_message_text);
         alias_text = (EditText) findViewById(R.id.fi_alias_text);
+        // KHANDAQ (docs/NAMES.md §3.3): a nickname follows the rules of an own name; empty brings theirs back.
+        OwnNameField.watchAlias(alias_text, new OwnNameField.Listener()
+        {
+            @Override
+            public void onValid(final boolean valid)
+            {
+            }
+
+            @Override
+            public void onError(@androidx.annotation.Nullable final CharSequence error)
+            {
+                alias_text.setError(error);
+            }
+        });
         fi_relay_pubkey_textview = (TextView) findViewById(R.id.fi_relay_pubkey_textview);
         fi_relay_text = (TextView) findViewById(R.id.fi_relay_text);
         remove_friend_relay_button = (Button) findViewById(R.id.remove_friend_relay_button);
@@ -506,32 +520,16 @@ public class FriendInfoActivity extends AppCompatActivity
 
         try
         {
-            String alias_name = alias_text.getText().toString();
-            if (friend_pubkey == null)
+            // KHANDAQ (docs/NAMES.md §3.3): only a valid nickname (normalized) or none is kept; another leaves the
+            // nickname as it was.
+            final String alias_name = OwnNameField.nameToKeep(alias_text.getText().toString(), true);
+            if (friend_pubkey == null || alias_name == null)
             {
                 return;
             }
-            if (alias_name != null)
-            {
-                if (alias_name.length() > 0)
-                {
-                    orma.updateFriendList().
-                            tox_public_key_stringEq(friend_pubkey).
-                            alias_name(alias_name).execute();
-                }
-                else
-                {
-                    orma.updateFriendList().
-                            tox_public_key_stringEq(friend_pubkey).
-                            alias_name("").execute();
-                }
-            }
-            else
-            {
-                orma.updateFriendList().
-                        tox_public_key_stringEq(friend_pubkey).
-                        alias_name("").execute();
-            }
+            orma.updateFriendList().
+                    tox_public_key_stringEq(friend_pubkey).
+                    alias_name(alias_name).execute();
         }
         catch (Exception e)
         {

@@ -1287,9 +1287,10 @@ public class TrifaToxService extends Service
                             android.preference.PreferenceManager.getDefaultSharedPreferences(context_s);
                     final String onboarding_name = onb_prefs.getString(
                             CreateProfileActivity.PREF_ONBOARDING_DISPLAY_NAME, "");
-                    final String new_name = (onboarding_name != null && onboarding_name.trim().length() > 0)
-                            ? onboarding_name.trim()
-                            : default_self_display_name(my_tox_id_local);
+                    // KHANDAQ (docs/NAMES.md §3.3): the typed name only when validate_own_name accepts it, normalized.
+                    final String typed_name = HelperGroup.own_name_to_set(onboarding_name);
+                    final String new_name = (typed_name != null) ? typed_name
+                                                                 : default_self_display_name(my_tox_id_local);
                     tox_self_set_name(new_name);
                     global_my_name = new_name;
                     onb_prefs.edit().remove(CreateProfileActivity.PREF_ONBOARDING_DISPLAY_NAME).apply();

@@ -2813,6 +2813,29 @@ public class HelperGroup
         return get_group_peer_join_name();
     }
 
+    /**
+     * KHANDAQ (docs/NAMES.md §3.3): the core side of a name the person sets (the profile's, a group's own): only a
+     * name validate_own_name accepts goes to toxcore, and as it normalizes it; null for any other, and nothing is
+     * sent. The UI never offers one; this refuses it on every path that would.
+     */
+    @Nullable
+    static String own_name_to_set(@Nullable final String typed)
+    {
+        return OwnNameField.nameToKeep(typed, false);
+    }
+
+    /**
+     * KHANDAQ (docs/NAMES.md §3.3, §3.5): the stored own name as it goes out by itself (a join, a new group, the
+     * groups that follow the profile): normalized when it is valid; a legacy name that breaks the rules goes out as
+     * today (trimmed, one line, cut to the group limit) until the person saves another, which the banner asks for.
+     * Nothing changes silently.
+     */
+    static String own_name_to_announce(@Nullable final String stored)
+    {
+        final String valid = own_name_to_set(stored);
+        return (valid != null) ? valid : sanitize_group_peer_name(stored);
+    }
+
     /** Push profile nick into every active NGC group so member lists and messages stay in sync. */
     static void sync_self_display_name_to_all_groups(@Nullable final String name)
     {
@@ -2823,7 +2846,7 @@ public class HelperGroup
 
         try
         {
-            final String sanitized = sanitize_group_peer_name(name);
+            final String sanitized = own_name_to_announce(name);
             if (TextUtils.isEmpty(sanitized))
             {
                 return;
@@ -2875,7 +2898,7 @@ public class HelperGroup
             final String nick = (own != null) ? own : resolve_group_self_raw_name(group_num);
             if (!TextUtils.isEmpty(nick))
             {
-                tox_group_self_set_name(group_num, nick);
+                tox_group_self_set_name(group_num, own_name_to_announce(nick));
             }
         }
         catch (Exception ignored)
@@ -9423,7 +9446,8 @@ public class HelperGroup
             peer_name = global_my_toxid.substring(global_my_toxid.length() - 6).toUpperCase(Locale.ENGLISH);
         }
 
-        return sanitize_group_peer_name(peer_name);
+        // KHANDAQ (docs/NAMES.md §3.3, §3.5): the profile name normalized when valid, a legacy one as today.
+        return own_name_to_announce(peer_name);
     }
 
     private static int group_maintain_tick = 0;

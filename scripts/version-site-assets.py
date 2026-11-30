@@ -47,6 +47,9 @@ VERSIONED = {
     "/style.css": WEB / "style.css",
     # KHANDAQ (visit statistics, 2026-11-13): the consent notice and the loader of the counters.
     "/assets/visit-stats.js": WEB / "assets" / "visit-stats.js",
+    # KHANDAQ (links, task 11): the invitation page's parser and its own few styles (web/link.html).
+    "/assets/link.js": WEB / "assets" / "link.js",
+    "/assets/link.css": WEB / "assets" / "link.css",
 }
 
 # src="..." and href="..." in either quote style. The leading whitespace keeps data-src and

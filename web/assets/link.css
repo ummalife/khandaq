@@ -1,0 +1,145 @@
+/* khandaq.org invitation page (web/link.html, docs/LINKS.md section 11): what it adds to /style.css.
+
+   Kept out of /style.css on purpose: a change here moves only this file's ?v= stamp, so the other
+   pages are not restamped for a page they never load. Same rules as /style.css: colour, spacing,
+   radius and type come from /assets/tokens.css and the site layer of /style.css; only transform
+   and opacity move. */
+
+.inv {
+  display: grid;
+  gap: var(--kq-space-32);
+  max-width: calc(var(--site-measure) + 2 * var(--site-gutter));
+  padding-block: var(--site-top) var(--site-band);
+}
+
+.inv-card {
+  display: grid;
+  gap: var(--kq-space-16);
+  padding: var(--kq-space-40);
+  border-radius: var(--kq-radius-sheet);
+  background: var(--kq-surface);
+  box-shadow: var(--kq-elevation-lift);
+}
+
+.inv-card .kq-hint {
+  font: var(--site-small);
+}
+
+.inv-title {
+  font: var(--site-page-title);
+}
+
+/* The key label: six hex digits, for recognition only (LINKS.md section 7), never a check. */
+.inv-label {
+  justify-self: start;
+  padding: var(--kq-space-4) var(--kq-space-12);
+  border-radius: var(--kq-radius-control);
+  background: var(--kq-sunken);
+  font: var(--site-id);
+}
+
+.inv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kq-space-12);
+  margin-top: var(--kq-space-8);
+}
+
+.inv-status:empty {
+  display: none;
+}
+
+/* A browser inside another app: say so first, with the way out. */
+.inv-inapp {
+  display: grid;
+  gap: var(--kq-space-12);
+  justify-items: start;
+  padding: var(--kq-space-16) var(--kq-space-20);
+  border-radius: var(--kq-radius-card);
+  background: var(--kq-transit-soft);
+}
+
+.inv-field {
+  display: grid;
+  gap: var(--kq-space-8);
+}
+
+.inv-field-row {
+  display: flex;
+  gap: var(--kq-space-8);
+}
+
+.inv-field input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--kq-size-target-android);
+  padding: var(--kq-space-8) var(--kq-space-12);
+  border: var(--kq-stroke-hairline) solid var(--kq-line-strong);
+  border-radius: var(--kq-radius-field);
+  background: var(--kq-raised);
+  color: var(--kq-ink);
+  font: var(--kq-type-mono-entry);
+}
+
+.inv-steps {
+  padding-top: var(--kq-space-16);
+  border-top: var(--kq-stroke-hairline) solid var(--kq-line);
+  padding-inline-start: var(--kq-space-24);
+}
+
+.inv-more .dl-list {
+  margin-top: var(--kq-space-4);
+}
+
+.inv-private {
+  max-width: var(--site-measure);
+}
+
+/* The copy that runs inside a press: selectable, never seen, never moves the page. */
+.inv-offscreen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: var(--kq-stroke-hairline);
+  height: var(--kq-stroke-hairline);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The language switch is a button here (one page holds both languages), dressed as the home page's
+   link to the other language. */
+.nav button.nav-lang {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--kq-size-target-ios);
+  padding-inline: var(--kq-space-10);
+  border: var(--kq-stroke-hairline) solid var(--kq-line-strong);
+  border-radius: var(--kq-radius-control);
+  background: none;
+  color: var(--kq-ink);
+  font: var(--site-control);
+  cursor: pointer;
+}
+
+.nav button.nav-lang:hover {
+  background: var(--kq-sunken);
+}
+
+@media (max-width: 760px) {
+  .inv {
+    gap: var(--kq-space-24);
+  }
+
+  .inv-card {
+    padding: var(--kq-space-24) var(--kq-space-16);
+    border-radius: var(--kq-radius-card);
+  }
+
+  .inv-actions {
+    display: grid;
+  }
+
+  .inv-field-row {
+    flex-direction: column;
+  }
+}

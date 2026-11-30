@@ -171,6 +171,12 @@ private slots:
     void theFixedTimesAddTheirSeconds();
     void aPickedTimeNotLaterThanNowIsRefused();
     void aPickedTimeMoreThanAYearAheadIsForever();
+    // Version 2 (30.11.2026): a chat's own sound (rule 10).
+    void aChatsOwnSetGivesItsNotificationOnly();
+    void defaultIsTheSetOfTheSettings();
+    void aChatsUnknownSetIsDrops();
+    void noSoundShowsWithoutASound_data();
+    void noSoundShowsWithoutASound();
 };
 
 void TestAirSounds::messageInPlaysInTheChatInFront()
@@ -736,6 +742,74 @@ void TestAirSounds::aPickedTimeMoreThanAYearAheadIsForever()
     QCOMPARE(Air::Sounds::mutedUntilPicked(now + year, now), now + year);
     QCOMPARE(Air::Sounds::mutedUntilPicked(now + year + 1, now), mutedForever);
     QCOMPARE(Air::Sounds::mutedUntilPicked(now + 10 * year, now), mutedForever);
+}
+
+void TestAirSounds::aChatsOwnSetGivesItsNotificationOnly()
+{
+    Facts behind = elsewhere();
+    behind.soundSet = QStringLiteral("wood");
+    behind.chatSound = QStringLiteral("paper");
+    QCOMPARE(soundFor(behind).sound, Sound::Notification);
+    QCOMPARE(soundFor(behind).set, QStringLiteral("paper"));
+    // message_in and message_out keep the global set.
+    Facts front = inFront();
+    front.soundSet = QStringLiteral("wood");
+    front.chatSound = QStringLiteral("paper");
+    QCOMPARE(soundFor(front).sound, Sound::MessageIn);
+    QCOMPARE(soundFor(front).set, QStringLiteral("wood"));
+    Facts send = sent();
+    send.soundSet = QStringLiteral("wood");
+    send.chatSound = QStringLiteral("paper");
+    QCOMPARE(soundFor(send).sound, Sound::MessageOut);
+    QCOMPARE(soundFor(send).set, QStringLiteral("wood"));
+}
+
+void TestAirSounds::defaultIsTheSetOfTheSettings()
+{
+    Facts behind = elsewhere();
+    behind.soundSet = QStringLiteral("bubbles");
+    behind.chatSound = QString();
+    QCOMPARE(soundFor(behind).set, QStringLiteral("bubbles"));
+}
+
+void TestAirSounds::aChatsUnknownSetIsDrops()
+{
+    // A set a newer version added, kept with the chat, plays as Drops (rule 9).
+    Facts behind = elsewhere();
+    behind.soundSet = QStringLiteral("wood");
+    behind.chatSound = QStringLiteral("glass");
+    QCOMPARE(soundFor(behind).sound, Sound::Notification);
+    QCOMPARE(soundFor(behind).set, QStringLiteral("drops"));
+}
+
+void TestAirSounds::noSoundShowsWithoutASound_data()
+{
+    QTest::addColumn<QString>("chatSound");
+    QTest::newRow("No sound") << QStringLiteral("none");
+    // Android's Vibrate only: the desktop has no vibration, so it is No sound here.
+    QTest::newRow("Vibrate only") << QStringLiteral("vibrate");
+}
+
+void TestAirSounds::noSoundShowsWithoutASound()
+{
+    QFETCH(QString, chatSound);
+    QVERIFY(Air::Sounds::silentChat(chatSound));
+    Facts behind = elsewhere();
+    behind.chatSound = chatSound;
+    const Air::Sounds::Decision decision = soundFor(behind);
+    QVERIFY(decision.show);
+    QCOMPARE(decision.sound, Sound::None);
+    QVERIFY(!decision.movesBurstClock());
+    Facts front = inFront();
+    front.chatSound = chatSound;
+    QCOMPARE(soundFor(front).sound, Sound::None);
+    // What we send there plays, from the global set.
+    Facts send = sent();
+    send.chatSound = chatSound;
+    QCOMPARE(soundFor(send).sound, Sound::MessageOut);
+    // A set id or Default is no silence.
+    QVERIFY(!Air::Sounds::silentChat(QString()));
+    QVERIFY(!Air::Sounds::silentChat(QStringLiteral("wood")));
 }
 
 QTEST_GUILESS_MAIN(TestAirSounds)

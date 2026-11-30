@@ -42,6 +42,8 @@ const QString mutedField = QStringLiteral("muted");
 // KHANDAQ (sounds v2, 30.11.2026): muted_until of docs/SOUNDS.md, rule 11. Optional: a contact of
 // version 1 has only "muted", and an older desktop skips it and reads "muted".
 const QString mutedUntilField = QStringLiteral("mutedUntil");
+// KHANDAQ (sounds v2, 30.11.2026): a chat's own sound of rule 10; written only when not Default.
+const QString soundField = QStringLiteral("sound");
 const QString verifiedField = QStringLiteral("verifiedAt");
 const QString askedField = QStringLiteral("askedAt");
 const QString blockedField = QStringLiteral("blocked");
@@ -395,8 +397,9 @@ bool LocalStore::WaitingInvite::operator==(const WaitingInvite& other) const
 
 bool LocalStore::Contact::isEmpty() const
 {
-    return hours.isEmpty() && mutedUntil <= 0 && verifiedAt < 0 && askedAt < 0 && seenUpTo < 0
-           && readAnchor.isEmpty() && pendingEdits.isEmpty() && unread <= 0 && idTail.isEmpty();
+    return hours.isEmpty() && mutedUntil <= 0 && sound.isEmpty() && verifiedAt < 0 && askedAt < 0
+           && seenUpTo < 0 && readAnchor.isEmpty() && pendingEdits.isEmpty() && unread <= 0
+           && idTail.isEmpty();
 }
 
 QString LocalStore::hashedKey(const QString& publicKey)
@@ -460,6 +463,7 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
         } else if (fields.value(mutedField).toBool()) {
             contact.mutedUntil = Sounds::mutedForever;
         }
+        contact.sound = fields.value(soundField).toString();
         contact.verifiedAt = static_cast<qint64>(fields.value(verifiedField).toDouble(-1));
         contact.askedAt = static_cast<qint64>(fields.value(askedField).toDouble(-1));
         contact.seenUpTo = static_cast<qint64>(fields.value(seenUpToField).toDouble(-1));
@@ -660,6 +664,9 @@ QByteArray LocalStore::save() const
         fields.insert(mutedField, it.value().mutedUntil >= Sounds::mutedForever);
         if (it.value().mutedUntil > 0) {
             fields.insert(mutedUntilField, static_cast<double>(it.value().mutedUntil));
+        }
+        if (!it.value().sound.isEmpty()) {
+            fields.insert(soundField, it.value().sound);
         }
         if (it.value().verifiedAt >= 0) {
             fields.insert(verifiedField, static_cast<double>(it.value().verifiedAt));
@@ -982,6 +989,23 @@ bool LocalStore::setMuted(bool muted, const QString& publicKey)
 qint64 LocalStore::mutedUntil(const QString& publicKey) const
 {
     return contacts.value(hashedKey(publicKey)).mutedUntil;
+}
+
+QString LocalStore::chatSound(const QString& publicKey) const
+{
+    return contacts.value(hashedKey(publicKey)).sound;
+}
+
+bool LocalStore::setChatSound(const QString& sound, const QString& publicKey)
+{
+    const QString key = hashedKey(publicKey);
+    Contact contact = contacts.value(key);
+    if (contact.sound == sound) {
+        return false;
+    }
+    contact.sound = sound;
+    store(key, contact);
+    return true;
 }
 
 bool LocalStore::setMutedUntil(qint64 until, const QString& publicKey)

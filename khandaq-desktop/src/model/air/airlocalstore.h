@@ -241,6 +241,13 @@ public:
      */
     qint64 mutedUntil(const QString& publicKey) const;
     bool setMutedUntil(qint64 until, const QString& publicKey);
+    /**
+     * KHANDAQ (sounds v2, 30.11.2026): the chat's own sound (docs/SOUNDS.md, rule 10), under
+     * "sound": "" Default, a set id, Air::Sounds::noSound or Air::Sounds::vibrateOnly. On this
+     * device only; forget takes it along.
+     */
+    QString chatSound(const QString& publicKey) const;
+    bool setChatSound(const QString& sound, const QString& publicKey);
 
     /**
      * KHANDAQ (parity 28.11.2026): what came unread in the conversation with a contact, or in a
@@ -606,6 +613,8 @@ private:
         QVector<qint64> hours;
         /** KHANDAQ (sounds v2, 30.11.2026): mutedUntil, in seconds since 1970; 0 not muted. */
         qint64 mutedUntil = 0;
+        /** KHANDAQ (sounds v2, 30.11.2026): chatSound; empty for Default. */
+        QString sound;
         /** Milliseconds since 1970, or -1 when not verified. */
         qint64 verifiedAt = -1;
         /** When their request came, in milliseconds since 1970, or -1 (askedAt). */

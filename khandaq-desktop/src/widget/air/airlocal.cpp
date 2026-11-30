@@ -136,6 +136,18 @@ void AirLocal::setMutedUntil(const ToxPk& publicKey, qint64 until)
     }
 }
 
+QString AirLocal::chatSound(const ToxPk& publicKey) const
+{
+    return store.chatSound(publicKey.toString());
+}
+
+void AirLocal::setChatSound(const ToxPk& publicKey, const QString& sound)
+{
+    if (store.setChatSound(sound, publicKey.toString())) {
+        noteChange(publicKey);
+    }
+}
+
 int AirLocal::unreadCount(const QString& key) const
 {
     return store.unreadCount(key);

@@ -26,6 +26,7 @@
 #include "src/widget/chatformheader.h"
 
 #include <QAction>
+#include <QActionGroup>
 #include <QDateTime>
 #include <QDateTimeEdit>
 #include <QLocale>
@@ -36,6 +37,39 @@ namespace AirMuteMenu {
 namespace {
 using Air::Sounds::MuteFor;
 using AirStrings::Text;
+
+Sounds app;
+
+/** Plays a chat's own sound as it would sound: Default the set of the settings, No sound none. */
+void preview(const QString& chatSound)
+{
+    if (Air::Sounds::silentChat(chatSound)) {
+        if (app.stop) {
+            app.stop();
+        }
+        return;
+    }
+    if (!app.play) {
+        return;
+    }
+    app.play(chatSound.isEmpty() && app.globalSet ? app.globalSet() : chatSound);
+}
+
+/** A row of Choose sound, checked when chosen: picking it keeps sound and plays it. */
+void addSound(QMenu& menu, QActionGroup& choices, const Chat& chat, const QString& words,
+              const QString& sound, bool chosen)
+{
+    QAction* const action = menu.addAction(words);
+    action->setCheckable(true);
+    action->setChecked(chosen);
+    choices.addAction(action);
+    QObject::connect(action, &QAction::triggered, action, [chat, sound] {
+        if (chat.local) {
+            chat.local->setChatSound(chat.key, sound);
+        }
+        preview(sound);
+    });
+}
 
 /** The item words, which mutes chat for choice from the moment it is picked. */
 void addChoice(QMenu& menu, const Chat& chat, Text words, MuteFor choice)
@@ -66,6 +100,33 @@ void muteUntilPicked(const Chat& chat, const QDateTime& picked, QWidget* asker)
 }
 } // namespace
 
+void setSounds(const Sounds& sounds)
+{
+    app = sounds;
+}
+
+void fillSounds(QMenu& menu, const Chat& chat)
+{
+    if (!chat.local) {
+        return;
+    }
+    const QString current = chat.local->chatSound(chat.key);
+    const bool silent = Air::Sounds::silentChat(current);
+    auto* const choices = new QActionGroup(&menu);
+    choices->setExclusive(true);
+    const QString globalSet = app.globalSet ? app.globalSet() : QString();
+    addSound(menu, *choices, chat,
+             AirStrings::text(Text::ChatSoundDefault).arg(AirStrings::soundSetName(globalSet)),
+             QString(), current.isEmpty());
+    // A set this version does not know plays as Drops, so Drops is the one checked.
+    for (const QString& set : Air::Sounds::sets()) {
+        addSound(menu, *choices, chat, AirStrings::soundSetName(set), set,
+                 !current.isEmpty() && !silent && Air::Sounds::knownSet(current) == set);
+    }
+    addSound(menu, *choices, chat, AirStrings::text(Text::ChatSoundNone),
+             QString::fromLatin1(Air::Sounds::noSound), silent);
+}
+
 void fill(QMenu& menu, const Chat& chat, QWidget* anchor)
 {
     if (!chat.local) {
@@ -81,6 +142,18 @@ void fill(QMenu& menu, const Chat& chat, QWidget* anchor)
         });
         menu.addSeparator();
     }
+    // Rule 10: the chat's own sound, and the switch of No sound.
+    fillSounds(*menu.addMenu(AirStrings::text(Text::MuteChooseSound)), chat);
+    const bool silent = Air::Sounds::silentChat(chat.local->chatSound(chat.key));
+    QAction* const sound =
+        menu.addAction(AirStrings::text(silent ? Text::MuteSoundOn : Text::MuteSoundOff));
+    QObject::connect(sound, &QAction::triggered, sound, [chat, silent] {
+        if (chat.local) {
+            chat.local->setChatSound(chat.key, silent ? QString()
+                                                      : QString::fromLatin1(Air::Sounds::noSound));
+        }
+    });
+    menu.addSeparator();
     addChoice(menu, chat, Text::MuteForHour, MuteFor::Hour);
     addChoice(menu, chat, Text::MuteForEightHours, MuteFor::EightHours);
     addChoice(menu, chat, Text::MuteForTwelveHours, MuteFor::TwelveHours);

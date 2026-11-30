@@ -74,6 +74,7 @@ private slots:
     void localStoreDropsHoursOlderThanAWeek();
     void localStoreTurnsTheOldMuteIntoForeverOnce();
     void localStoreKeepsAMuteForATime();
+    void localStoreKeepsAChatsOwnSound();
     void blockListTakesKeysOnlyAndKeepsThemAcrossLaunches();
     void requestsFromABlockedKeyAreDroppedAndOthersStay();
     void removingAContactKeepsItsKeyBlocked();
@@ -867,6 +868,37 @@ void TestAirConversation::localStoreKeepsAMuteForATime()
     // Removing the contact takes its mute along.
     QVERIFY(store.forget(key));
     QCOMPARE(store.mutedUntil(key), qint64{0});
+}
+
+void TestAirConversation::localStoreKeepsAChatsOwnSound()
+{
+    // KHANDAQ (sounds v2, 30.11.2026): rule 10, kept with the chat on this device only.
+    const QString key =
+        QStringLiteral("7F3A91C05D2E8B4416A9C3E07D5F2B8164E0A3C9D7B25F1E8A4C6D0B3F9E2A71");
+    const QDateTime now = QDateTime::currentDateTime();
+    Air::LocalStore store;
+    store.load(QByteArray(), now);
+    QVERIFY(store.chatSound(key).isEmpty());
+    QVERIFY(store.setChatSound(QStringLiteral("paper"), key));
+    QVERIFY(!store.setChatSound(QStringLiteral("paper"), key));
+    Air::LocalStore again;
+    again.load(store.save(), now);
+    QCOMPARE(again.chatSound(key), QStringLiteral("paper"));
+    // No sound, and Default, which is not written.
+    QVERIFY(again.setChatSound(QString::fromLatin1(Air::Sounds::noSound), key));
+    Air::LocalStore next;
+    next.load(again.save(), now);
+    QCOMPARE(next.chatSound(key), QStringLiteral("none"));
+    QVERIFY(next.setChatSound(QString(), key));
+    QVERIFY(!next.save().contains(Air::LocalStore::hashedKey(key).toUtf8()));
+    // It does not touch the mute, nor the mute it.
+    QVERIFY(store.setMutedUntil(Air::Sounds::mutedForever, key));
+    QCOMPARE(store.chatSound(key), QStringLiteral("paper"));
+    QVERIFY(store.setMutedUntil(0, key));
+    QCOMPARE(store.chatSound(key), QStringLiteral("paper"));
+    // Deleting the chat deletes it.
+    QVERIFY(store.forget(key));
+    QVERIFY(store.chatSound(key).isEmpty());
 }
 
 void TestAirConversation::localStoreDropsHoursOlderThanAWeek()

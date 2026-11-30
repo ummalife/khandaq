@@ -118,9 +118,16 @@ private slots:
     void aTimeThatRanOutOffersNoUnmute();
     void aPickedTimeMutesUntilThen();
     void aPickedTimeNotLaterThanNowIsRefused();
+    // Rule 10: a chat's own sound.
+    void chooseSoundListsDefaultTheSetsAndNoSound();
+    void aPickedSoundIsKeptAndPlayed();
+    void defaultPlaysTheSetOfTheSettings();
+    void noSoundStopsThePreview();
+    void turnOffSoundIsNoSoundAndBack();
 
 private:
     QMenu& menuFor();
+    QMenu* chooseSound();
 
     const QString home;
     QuietMessages messages;
@@ -128,6 +135,8 @@ private:
     std::unique_ptr<AirLocal> local;
     std::unique_ptr<QMenu> menu;
     std::unique_ptr<QWidget> window;
+    /** What the menus asked Widget to play (a set), "stop", in order. */
+    QStringList played;
 };
 
 void TestAirMuteMenu::initTestCase()
@@ -148,10 +157,15 @@ void TestAirMuteMenu::init()
     window.reset(new QWidget());
     window->resize(480, 640);
     window->show();
+    played.clear();
+    AirMuteMenu::setSounds({[] { return QStringLiteral("wood"); },
+                            [this](const QString& set) { played.append(set); },
+                            [this] { played.append(QStringLiteral("stop")); }});
 }
 
 void TestAirMuteMenu::cleanup()
 {
+    AirMuteMenu::setSounds({});
     menu.reset();
     window.reset();
     local.reset();
@@ -165,13 +179,23 @@ QMenu& TestAirMuteMenu::menuFor()
     return *menu;
 }
 
+QMenu* TestAirMuteMenu::chooseSound()
+{
+    for (const QAction* const action : menuFor().actions()) {
+        if (action->menu() != nullptr && action->text() == QStringLiteral("Choose sound")) {
+            return action->menu();
+        }
+    }
+    return nullptr;
+}
+
 void TestAirMuteMenu::aChatHeardOffersTheTimesAndForever()
 {
     QCOMPARE(itemsOf(menuFor()),
-             QStringList({QStringLiteral("For 1 hour"), QStringLiteral("For 8 hours"),
-                          QStringLiteral("For 12 hours"), QStringLiteral("For 1 day"),
-                          QStringLiteral("For 3 days"), QStringLiteral("Until a date and time"),
-                          QStringLiteral("Forever")}));
+             QStringList({QStringLiteral("Turn off sound"), QStringLiteral("For 1 hour"),
+                          QStringLiteral("For 8 hours"), QStringLiteral("For 12 hours"),
+                          QStringLiteral("For 1 day"), QStringLiteral("For 3 days"),
+                          QStringLiteral("Until a date and time"), QStringLiteral("Forever")}));
     // Nothing is muted until an item is picked.
     QCOMPARE(local->mutedUntil(chatKey), qint64{0});
 }
@@ -215,7 +239,7 @@ void TestAirMuteMenu::aMutedChatOffersUnmuteFirst()
     local->setMutedUntil(chatKey, QDateTime::currentSecsSinceEpoch() + 3600);
     const QStringList items = itemsOf(menuFor());
     QCOMPARE(items.value(0), QStringLiteral("Unmute"));
-    QCOMPARE(items.mid(1).size(), 7);
+    QCOMPARE(items.mid(1).size(), 8);
     itemOf(*menu, QStringLiteral("Unmute"))->trigger();
     QCOMPARE(local->mutedUntil(chatKey), qint64{0});
     QVERIFY(!local->isMuted(chatKey));
@@ -263,6 +287,71 @@ void TestAirMuteMenu::aPickedTimeNotLaterThanNowIsRefused()
         said = said || label->text() == QStringLiteral("Pick a time later than now");
     }
     QVERIFY(said);
+}
+
+void TestAirMuteMenu::chooseSoundListsDefaultTheSetsAndNoSound()
+{
+    // Choose sound comes before the times, after Unmute.
+    QCOMPARE(menuFor().actions().value(0)->text(), QStringLiteral("Choose sound"));
+    QMenu* const sounds = chooseSound();
+    QVERIFY(sounds != nullptr);
+    QCOMPARE(itemsOf(*sounds),
+             QStringList({QStringLiteral("Default (Wood)"), QStringLiteral("Drops"),
+                          QStringLiteral("Clicks"), QStringLiteral("Wood"), QStringLiteral("Paper"),
+                          QStringLiteral("Bubbles"), QStringLiteral("No sound")}));
+    QStringList checked;
+    for (const QAction* const action : sounds->actions()) {
+        if (action->isChecked()) {
+            checked.append(action->text());
+        }
+    }
+    QCOMPARE(checked, QStringList({QStringLiteral("Default (Wood)")}));
+    // A set of a newer version kept with the chat plays as Drops, which is checked.
+    local->setChatSound(chatKey, QStringLiteral("glass"));
+    QVERIFY(itemOf(*chooseSound(), QStringLiteral("Drops"))->isChecked());
+    local->setChatSound(chatKey, QStringLiteral("none"));
+    QVERIFY(itemOf(*chooseSound(), QStringLiteral("No sound"))->isChecked());
+}
+
+void TestAirMuteMenu::aPickedSoundIsKeptAndPlayed()
+{
+    itemOf(*chooseSound(), QStringLiteral("Paper"))->trigger();
+    QCOMPARE(local->chatSound(chatKey), QStringLiteral("paper"));
+    QCOMPARE(played, QStringList({QStringLiteral("paper")}));
+    // The one chosen plays again.
+    QVERIFY(itemOf(*chooseSound(), QStringLiteral("Paper"))->isChecked());
+    itemOf(*chooseSound(), QStringLiteral("Paper"))->trigger();
+    QCOMPARE(played.size(), 2);
+    // It changes nothing of the mute.
+    QCOMPARE(local->mutedUntil(chatKey), qint64{0});
+}
+
+void TestAirMuteMenu::defaultPlaysTheSetOfTheSettings()
+{
+    local->setChatSound(chatKey, QStringLiteral("clicks"));
+    itemOf(*chooseSound(), QStringLiteral("Default (Wood)"))->trigger();
+    QVERIFY(local->chatSound(chatKey).isEmpty());
+    QCOMPARE(played, QStringList({QStringLiteral("wood")}));
+}
+
+void TestAirMuteMenu::noSoundStopsThePreview()
+{
+    itemOf(*chooseSound(), QStringLiteral("No sound"))->trigger();
+    QCOMPARE(local->chatSound(chatKey), QStringLiteral("none"));
+    QCOMPARE(played, QStringList({QStringLiteral("stop")}));
+}
+
+void TestAirMuteMenu::turnOffSoundIsNoSoundAndBack()
+{
+    local->setChatSound(chatKey, QStringLiteral("bubbles"));
+    itemOf(menuFor(), QStringLiteral("Turn off sound"))->trigger();
+    QCOMPARE(local->chatSound(chatKey), QStringLiteral("none"));
+    QVERIFY(!itemsOf(menuFor()).contains(QStringLiteral("Turn off sound")));
+    itemOf(*menu, QStringLiteral("Turn on sound"))->trigger();
+    QVERIFY(local->chatSound(chatKey).isEmpty());
+    // Neither plays anything, nor mutes.
+    QVERIFY(played.isEmpty());
+    QVERIFY(!local->isMuted(chatKey));
 }
 
 int main(int argc, char* argv[])

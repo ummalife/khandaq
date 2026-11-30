@@ -65,6 +65,11 @@ Sound arrivedSound(const Facts& facts, bool muted)
     if (within(facts.sinceChatSoundMs, chatSoundGapMs)) {
         return Sound::None;
     }
+    // Rule 10: No sound, the notification without one and no message_in. It does not count for
+    // the burst either, as nothing plays.
+    if (silentChat(facts.chatSound)) {
+        return Sound::None;
+    }
     if (facts.inFront) {
         // A request has no chat to read it in, and the window in front says it (rule 1).
         if (facts.kind == Kind::Request || !facts.inChatSounds) {
@@ -151,6 +156,11 @@ QString knownSet(const QString& id)
     return sets().contains(id) ? id : QString::fromLatin1(defaultSet);
 }
 
+bool silentChat(const QString& chatSound)
+{
+    return chatSound == QLatin1String(noSound) || chatSound == QLatin1String(vibrateOnly);
+}
+
 bool Decision::movesBurstClock() const
 {
     return sound == Sound::MessageIn || sound == Sound::Notification;
@@ -176,8 +186,11 @@ Decision soundFor(const Facts& facts)
         decision.sound = callSound(facts);
         return decision;
     }
-    // Rule 9: the rules above say when a chat sound plays, the set which file.
-    if (decision.sound != Sound::None) {
+    // Rule 9: the rules above say when a chat sound plays, the set which file. Rule 10: a chat's
+    // own set gives its notification only; message_in and message_out keep the global one.
+    if (decision.sound == Sound::Notification && !facts.chatSound.isEmpty()) {
+        decision.set = knownSet(facts.chatSound);
+    } else if (decision.sound != Sound::None) {
         decision.set = knownSet(facts.soundSet);
     }
     return decision;

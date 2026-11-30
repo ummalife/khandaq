@@ -70,6 +70,9 @@ public:
     /** muted_until, in seconds since 1970 (Air::LocalStore::mutedUntil). */
     qint64 mutedUntil(const ToxPk& publicKey) const;
     void setMutedUntil(const ToxPk& publicKey, qint64 until);
+    /** The chat's own sound (Air::LocalStore::chatSound). */
+    QString chatSound(const ToxPk& publicKey) const;
+    void setChatSound(const ToxPk& publicKey, const QString& sound);
 
     /**
      * KHANDAQ (parity 28.11.2026): what came unread in a conversation and when the first of it

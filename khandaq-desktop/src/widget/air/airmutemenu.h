@@ -22,6 +22,9 @@
 #include "src/core/toxpk.h"
 
 #include <QPointer>
+#include <QString>
+
+#include <functional>
 
 class AirLocal;
 class ChatFormHeader;
@@ -31,9 +34,10 @@ class QWidget;
 /**
  * KHANDAQ (sounds v2, 30.11.2026): Mute notifications of docs/SOUNDS.md, rule 11, as the desktop
  * shows it in a chat's menus (rule 15): the context menu of its row in the list and the bell in its
- * header. Unmute comes first while the chat is muted, then For 1 hour, 8 hours, 12 hours, 1 day and
- * 3 days, Until a date and time, and Forever. A choice is kept on this device at once
- * (AirLocal::setMutedUntil); nothing is sent to anyone.
+ * header. Unmute comes first while the chat is muted, then Choose sound and Turn off sound (rule
+ * 10), For 1 hour, 8 hours, 12 hours, 1 day and 3 days, Until a date and time, and Forever. A
+ * choice is kept on this device at once (AirLocal::setMutedUntil, AirLocal::setChatSound); nothing
+ * is sent to anyone.
  */
 namespace AirMuteMenu {
 
@@ -44,6 +48,26 @@ struct Chat
     /** A contact's key, or a group's chat id, as AirLocal keeps a mute under. */
     ToxPk key;
 };
+
+/** What the menus need of the app, which the main window gives them (Widget::init). */
+struct Sounds
+{
+    /** Sound set of the settings, which Default plays and names. */
+    std::function<QString()> globalSet;
+    /** Plays the notification of a set once, as Sound set does (Widget::previewSoundSet). */
+    std::function<void(const QString& set)> play;
+    /** Stops what play started. */
+    std::function<void()> stop;
+};
+
+/** Gives the menus what they need of the app; empty ones (the window is gone) play nothing. */
+void setSounds(const Sounds& sounds);
+
+/**
+ * Choose sound (rule 10): Default (with the set of the settings), each set, No sound, the chat's
+ * own checked. Picking one keeps it and plays it, as Sound set does; No sound stops a preview.
+ */
+void fillSounds(QMenu& menu, const Chat& chat);
 
 /** Fills menu for chat; Until a date and time asks over the window of anchor. */
 void fill(QMenu& menu, const Chat& chat, QWidget* anchor);

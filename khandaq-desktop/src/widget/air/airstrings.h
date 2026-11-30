@@ -784,6 +784,12 @@ enum class Text
     MutePickerTitle,
     MutePickerVerb,
     MutePickerTooEarly,
+    // KHANDAQ (sounds v2, 30.11.2026): a chat's own sound (docs/SOUNDS.md, rules 10 and 16).
+    MuteChooseSound,
+    MuteSoundOff,
+    MuteSoundOn,
+    ChatSoundDefault,
+    ChatSoundNone,
     SettingsGroupsTitle,
     SettingsMentionsOnly,
     SettingsMentionsOnlyDetail,

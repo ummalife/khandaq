@@ -29,7 +29,7 @@
  * by the rules of the contract, and the tests check every rule without a sound card.
  *
  * KHANDAQ (sounds v2, 30.11.2026): and in which set (rules 9 and 15), and whether what came shows
- * at all: a chat is muted for a time or for good (rule 11).
+ * at all: a chat is muted for a time or for good (rule 11); and a chat's own sound (rule 10).
  */
 namespace Air {
 namespace Sounds {
@@ -147,6 +147,14 @@ QStringList sets();
 /** id when it names a set of sets(), else defaultSet: a set of a newer version plays as Drops. */
 QString knownSet(const QString& id);
 
+/** A chat's own sound that is no set: No sound, the same as Turn off sound (rule 10). */
+constexpr char noSound[] = "none";
+/** Vibrate only, which Android keeps (rule 12): the desktop does not vibrate, so it is No sound. */
+constexpr char vibrateOnly[] = "vibrate";
+
+/** A chat's own sound plays nothing: No sound, or Vibrate only. */
+bool silentChat(const QString& chatSound);
+
 /** How things stand when something happens. */
 struct Facts
 {
@@ -198,6 +206,12 @@ struct Facts
     qint64 sinceChatSoundMs = -1;
     /** Sounds, Sound set (soundSet): the set id as stored, known or not (rule 9). */
     QString soundSet;
+    /**
+     * KHANDAQ (sounds v2, 30.11.2026): its chat's own sound (rule 10), as stored: "" Default, a set
+     * id (the notification only, known or not), noSound or vibrateOnly. A group's own, not that
+     * of the member who wrote.
+     */
+    QString chatSound;
 };
 
 /** What soundFor decides. */
@@ -213,7 +227,8 @@ struct Decision
     Sound sound = Sound::None;
     /**
      * The set whose file plays it, a set of sets() (IAudioSink::getSound): for message_in,
-     * message_out and the notification; empty for a call sound and for none.
+     * message_out and the notification; empty for a call sound and for none. The notification's is
+     * the chat's own set when it has one.
      */
     QString set;
 
@@ -230,6 +245,7 @@ struct Decision
  * message_out. A chat sound plays in the set of Sound set (knownSet). A chat is muted at
  * Facts::now by its Facts::mutedUntil (mutedAt), unless the message mentions us outside Khandaq
  * Community; a muted chat shows nothing and sounds nothing, so it does not move the burst clock.
+ * A chat's own set gives its notification; No sound shows it without one and plays no message_in.
  */
 Decision soundFor(const Facts& facts);
 

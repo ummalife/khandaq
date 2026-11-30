@@ -388,6 +388,11 @@ void Widget::init()
     // Voice notes play through the output of calls, and are recorded from their microphone.
     AirVoicePlayer::instance().setAudio(&audio);
     AirVoiceRecorder::instance().setAudio(&audio);
+    // KHANDAQ (sounds v2, 30.11.2026): Choose sound in a chat's menus names the set of the settings
+    // and plays what is picked (docs/SOUNDS.md, rule 10).
+    AirMuteMenu::setSounds({[this] { return settings.getSoundSet(); },
+                            [this](const QString& set) { previewSoundSet(set); },
+                            [this] { stopSoundPreview(); }});
 
 #ifndef Q_OS_MAC
     // macOS Dock uses CFBundle icns; setWindowIcon() with tray SVGs causes a white frame.
@@ -905,6 +910,7 @@ Widget::~Widget()
     // The output belongs to the session: a note that plays stops with it, one recorded goes.
     AirVoicePlayer::instance().setAudio(nullptr);
     AirVoiceRecorder::instance().setAudio(nullptr);
+    AirMuteMenu::setSounds({});
     ipc.unregisterEventHandler(activateHandlerKey);
     // No window, no New contact: while logged out a link stays with the instance it was given to.
     ipc.unregisterEventHandler(uriHandlerKey);
@@ -2511,6 +2517,7 @@ bool Widget::newFriendMessageAlert(const ToxPk& friendId, const QString& text,
     Air::Sounds::Facts arrival = arrivalOf(kind);
     arrival.backlog = backlog;
     arrival.mutedUntil = airLocal ? airLocal->mutedUntil(friendId) : 0;
+    arrival.chatSound = airLocal ? airLocal->chatSound(friendId) : QString();
     bool shows = false;
     if (newMessageAlert(currentWindow, hasActive, arrival, true, &shows)) {
         FriendWidget* widget = friendWidgets[friendId];
@@ -2574,6 +2581,7 @@ bool Widget::newGroupMessageAlert(const GroupId& groupId, const ToxPk& authorPk,
     if (airLocal) {
         arrival.mutedUntil = std::max(airLocal->mutedUntil(ToxPk(groupId.getByteArray())),
                                       airLocal->mutedUntil(authorPk));
+        arrival.chatSound = airLocal->chatSound(ToxPk(groupId.getByteArray()));
     }
     arrival.mentioned = mentioned;
     arrival.community = Air::Community::isCommunity(groupId.getByteArray());
@@ -3610,6 +3618,7 @@ void Widget::onGroupPrivateMessageReceived(int groupnumber, const ToxPk& peerPk,
         Air::Sounds::Facts arrival = arrivalOf(Air::Sounds::Kind::Message);
         arrival.mutedUntil = std::max(airLocal->mutedUntil(ToxPk(groupId.getByteArray())),
                                       airLocal->mutedUntil(peerPk));
+        arrival.chatSound = airLocal->chatSound(ToxPk(groupId.getByteArray()));
         arrival.inFront = !front->isMinimized() && front->isActiveWindow();
         arrival.notified = false;
         playChatSound(arrival);

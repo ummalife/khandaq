@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T21:48:32Z",
+  "generated_at": "2026-11-30T02:37:30Z",
   "repo": "ummalife/khandaq",
   "github_url": "https://github.com/ummalife/khandaq",
   "severities": [
@@ -25,6 +25,74 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.92",
+      "date": "2026-11-30",
+      "title": "Your old group texts stay yours, and the desktop gets past relays that stall",
+      "summary": "On Android and the desktop your own old texts that come back from a group's history after a leave, a deleted chat and a new join are shown as yours, and your previous key is no longer among the members. In groups a private message to a member who reconnects is no longer lost, and late copies of a handshake no longer hold up a join. The desktop sets aside the TCP relays that keep stalling while it is offline and connects through others, connects again at once after a wake, shows two checks on a group text once a member confirmed it, and no longer crashes when it closes while previews are drawn. Android and the desktop get 0.2.92; the iPhone stays at TestFlight build 143025 (1.4.34), which has the group fixes already.",
+      "commits": [],
+      "changes": [
+        {
+          "severity": "important",
+          "title": "Android and desktop: your old texts in a group come back as yours",
+          "description": "A group gives a member a new key at every join. After you left a group, deleted its chat and joined again, the members handed back the group's history with your own old texts under the key you had then, and the app stored them as a member's: under your name, and unread. The app now keeps the keys you had in each group and a record of what it sent (a hash of each text, never the text), and shows such a text as yours, at the time you sent it, with no notification and without sending it again. A text under one of your old keys that the record does not hold shows as \"Author not confirmed\". Your old key no longer shows among the members, in the mention suggestions or as an author. On the desktop the history moves to schema 16: 0.2.91 and older open such a profile without its history (inbox #74).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "important",
+          "title": "Groups: a private message to a member who reconnects is no longer lost",
+          "description": "A private message in a group sent to a member around a new handshake was taken by toxcore and shown as sent, and the member never got it. toxcore now keeps such a message over the new handshake and sends it again (inbox #75).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "important",
+          "title": "Groups: late copies of a handshake no longer hold up a join",
+          "description": "Right after a join to a group of two, a member's messages waited on its phone for minutes, and the other member could not connect to the group: late copies of the handshake's datagrams held the join up. toxcore no longer lets them (inbox #78).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "important",
+          "title": "Desktop: relays that keep stalling are set aside while it is offline",
+          "description": "A TCP relay behind a filter that freezes a connection after its first 15 to 20 KB was reconnected again and again and kept its place, and three such relays could keep the desktop offline for good. toxcore now counts the stalls of each relay. While the desktop is offline, every pass first drops the relays that keep stalling, and they rest 5 minutes before they are tried again; a change of network, \"Connect again\" and a wake forget the stalls. \"Copy diagnostics\" tells how many relays were dropped.",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Desktop: a wake of the computer connects again at once",
+          "description": "toxcore's clock does not count a sleep on Linux and macOS, and a laptop often wakes on another network. The desktop noticed a wake only once its window came to the front, only while it was offline, and at most once in 5 minutes. A wake now starts the connection over as another network does, every time, the window in front or not.",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Desktop: a group text of yours gets two checks once a member confirmed it",
+          "description": "A member who gets your text in a group sends you a receipt. The desktop sent these but dropped the ones that came, so its group texts never showed the second check. It now reads them, not from a member you blocked, and shows two checks once a member confirmed the text, as the phones do. Who confirmed is kept, so the checks stay after a restart.",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Desktop: closing the app while previews are drawn no longer crashes",
+          "description": "Previews and file steps run off the window's thread. As the app closed it dropped only the reads still queued, so one that was running could go on into the end of the process and crash it. The app now waits up to 2 s for the reads that run before it closes.",
+          "platforms": [
+            "desktop"
+          ]
+        }
+      ]
+    },
     {
       "version": "0.2.91",
       "date": "2026-11-30",

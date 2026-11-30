@@ -1,0 +1,4 @@
+{
+  "en-US": "Your old texts in a group stay yours: after you leave a group, delete its chat and join again, they come back from the group's history as yours, with no notification and not sent again, and your previous key is no longer among the members. A private message to a member who is reconnecting is no longer lost, and right after a join messages no longer wait for minutes.",
+  "ru-RU": "Ваши старые сообщения в группе остаются вашими: после выхода, удаления чата и повторного входа они приходят из истории группы как ваши, без уведомления и без повторной отправки, а ваш прежний ключ не виден среди участников. Личное сообщение участнику, который переподключается, больше не теряется, а сразу после входа в группу сообщения больше не висят минутами «в пути»."
+}

@@ -20,8 +20,16 @@ engines is one, and a hash for it would only add a source to script-src that not
 still has to be the data it claims to be, so a block that does not parse as JSON fails here.
 scripts/verify-site-deploy.py makes the same exemption when it checks the served pages.
 
-    scripts/generate-security-headers.py           # write infra/nginx/khandaq-security-headers.conf
-    scripts/generate-security-headers.py --check   # fail if the committed file is stale
+KHANDAQ (links, task 11). The invitation page, web/link.html, gets a snippet of its own,
+infra/nginx/khandaq-link-security-headers.conf (docs/LINKS.md section 11.3). The link it reads is the
+address of a person or a group, so the page loads no statistics and its policy has no third-party
+host at all: script-src is 'self' and the page's own inline hash, connect-src 'self'. Trusted Types
+are required, so no string can become markup or code there even by mistake. Referrer-Policy is
+no-referrer, X-Robots-Tag noindex. The rest of the baseline is the site's. The page is hashed only
+into its own snippet, since it is served with no other.
+
+    scripts/generate-security-headers.py           # write both snippets
+    scripts/generate-security-headers.py --check   # fail if either committed file is stale
 """
 from __future__ import annotations
 
@@ -36,6 +44,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 OUT = ROOT / "infra" / "nginx" / "khandaq-security-headers.conf"
+LINK_OUT = ROOT / "infra" / "nginx" / "khandaq-link-security-headers.conf"
+LINK_PAGE = WEB / "link.html"
 
 # Script types that only carry data. Kept to the one the site uses: any other type is still hashed,
 # which costs nothing if it turns out to be data too.
@@ -92,8 +102,16 @@ def sha256_csp(text: str) -> str:
     return "'sha256-" + base64.b64encode(hashlib.sha256(text.encode("utf-8")).digest()).decode() + "'"
 
 
-def inline_hashes() -> tuple[list[str], list[str], list[str], list[str]]:
-    """Hash every inline <script> and <style> across the published pages.
+def site_pages() -> list[Path]:
+    # KHANDAQ (redesign E23, 2026-11-11): the Russian pages under web/ru/ are served with the same
+    # header and carry the same kinds of inline block, so they are hashed exactly like the top level.
+    # KHANDAQ (links, task 11): the invitation page is not among them; it has a snippet of its own.
+    return [page for page in sorted(WEB.glob("*.html")) + sorted((WEB / "ru").glob("*.html"))
+            if page != LINK_PAGE]
+
+
+def inline_hashes(pages: list[Path]) -> tuple[list[str], list[str], list[str], list[str]]:
+    """Hash every inline <script> and <style> across the given pages.
 
     Returns (script hashes, style hashes, provenance lines for the file header, data blocks that
     were left unhashed).
@@ -102,9 +120,7 @@ def inline_hashes() -> tuple[list[str], list[str], list[str], list[str]]:
     styles: list[str] = []
     notes: list[str] = []
     data_blocks: list[str] = []
-    # KHANDAQ (redesign E23, 2026-11-11): the Russian pages under web/ru/ are served with the same
-    # header and carry the same kinds of inline block, so they are hashed exactly like the top level.
-    for page in sorted(WEB.glob("*.html")) + sorted((WEB / "ru").glob("*.html")):
+    for page in pages:
         name = page.relative_to(WEB).as_posix()
         html = page.read_text(encoding="utf-8")
         for tag, bucket in (("script", scripts), ("style", styles)):
@@ -143,7 +159,7 @@ def inline_hashes() -> tuple[list[str], list[str], list[str], list[str]]:
 
 
 def render() -> str:
-    scripts, styles, notes, data_blocks = inline_hashes()
+    scripts, styles, notes, data_blocks = inline_hashes(site_pages())
     csp = "; ".join([
         "default-src 'none'",
         "script-src 'self' " + " ".join([*STATS_SCRIPT_SRC, *scripts]),
@@ -192,29 +208,85 @@ def render() -> str:
     return "\n".join(body)
 
 
+def render_link() -> str:
+    """The headers of the invitation page (docs/LINKS.md section 11.3)."""
+    scripts, styles, notes, data_blocks = inline_hashes([LINK_PAGE])
+    if data_blocks:
+        raise SystemExit("ERROR: web/link.html carries a data <script>; the invitation page has no use for one")
+    csp = "; ".join([
+        "default-src 'none'",
+        "script-src 'self' " + " ".join(scripts),
+        "style-src 'self' " + " ".join(styles),
+        "img-src 'self'",
+        "font-src 'self'",
+        "connect-src 'self'",
+        "base-uri 'none'",
+        "form-action 'none'",
+        "frame-ancestors 'none'",
+        "object-src 'none'",
+        # No string becomes markup or script on this page: link.js writes text only (textContent),
+        # and with these two a slip that did otherwise throws instead of running. Browsers without
+        # Trusted Types ignore them; scripts/check-link-page.py holds the script to the same rule.
+        "require-trusted-types-for 'script'",
+        "trusted-types 'none'",
+        "upgrade-insecure-requests",
+    ])
+    body = [
+        "# Generated by scripts/generate-security-headers.py: do not edit by hand.",
+        "# The invitation page, web/link.html, served at every /<one letter> (docs/LINKS.md section 11).",
+        "# Included from that location instead of khandaq-security-headers.conf: nginx's add_header does",
+        "# not merge, and this page needs a stricter policy, not a second one beside the site's.",
+        "#",
+        "# The link the page reads is somebody's address, so nothing third-party runs or loads here: no",
+        "# statistics, no host but this one. No referrer goes with any press, and search engines are",
+        "# asked not to index it. clipboard-read is off: the page writes the link on a press and never",
+        "# reads the clipboard.",
+        "#",
+        "# Hashed inline blocks:",
+        *notes,
+        "",
+        f'add_header Content-Security-Policy "{csp}" always;',
+        f'add_header Strict-Transport-Security "{HSTS}" always;',
+        "add_header X-Content-Type-Options nosniff always;",
+        "add_header X-Frame-Options DENY always;",
+        'add_header Referrer-Policy "no-referrer" always;',
+        f'add_header Permissions-Policy "{PERMISSIONS_POLICY}, clipboard-read=()" always;',
+        "add_header Cross-Origin-Opener-Policy same-origin always;",
+        "add_header Cross-Origin-Resource-Policy same-origin always;",
+        'add_header X-Robots-Tag "noindex" always;',
+        "",
+    ]
+    return "\n".join(body)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
     args = ap.parse_args()
 
-    want = render()
+    outputs = [(OUT, render(), "web/*.html"), (LINK_OUT, render_link(), "web/link.html")]
     if args.check:
-        if not OUT.is_file():
-            print(f"ОШИБКА: {OUT.relative_to(ROOT)} отсутствует — запустите генератор", file=sys.stderr)
-            return 1
-        have = OUT.read_text(encoding="utf-8")
-        if have != want:
-            print(f"ОШИБКА: {OUT.relative_to(ROOT)} устарел относительно web/*.html.", file=sys.stderr)
-            print("Инлайновый скрипт или стиль изменился, а CSP-хеш — нет; после деплоя браузер", file=sys.stderr)
-            print("заблокировал бы его. Перегенерируйте: scripts/generate-security-headers.py", file=sys.stderr)
-            return 1
-        print(f"ок: {OUT.relative_to(ROOT)} соответствует страницам")
-        return 0
+        stale = False
+        for out, want, source in outputs:
+            if not out.is_file():
+                print(f"ОШИБКА: {out.relative_to(ROOT)} отсутствует — запустите генератор", file=sys.stderr)
+                stale = True
+                continue
+            have = out.read_text(encoding="utf-8")
+            if have != want:
+                print(f"ОШИБКА: {out.relative_to(ROOT)} устарел относительно {source}.", file=sys.stderr)
+                print("Инлайновый скрипт или стиль изменился, а CSP-хеш — нет; после деплоя браузер", file=sys.stderr)
+                print("заблокировал бы его. Перегенерируйте: scripts/generate-security-headers.py", file=sys.stderr)
+                stale = True
+                continue
+            print(f"ок: {out.relative_to(ROOT)} соответствует страницам")
+        return 1 if stale else 0
 
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    changed = (not OUT.is_file()) or OUT.read_text(encoding="utf-8") != want
-    OUT.write_text(want, encoding="utf-8")
-    print(f"{'обновлён' if changed else 'без изменений'}: {OUT.relative_to(ROOT)}")
+    for out, want, _ in outputs:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        changed = (not out.is_file()) or out.read_text(encoding="utf-8") != want
+        out.write_text(want, encoding="utf-8")
+        print(f"{'обновлён' if changed else 'без изменений'}: {out.relative_to(ROOT)}")
     return 0
 
 

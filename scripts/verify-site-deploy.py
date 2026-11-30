@@ -19,6 +19,10 @@ So this runs against the public HTTPS endpoint, never against localhost, and fai
     the committed bytes;
   * the IndexNow key file at the site root is 200, text/plain, with no redirect and the committed
     bytes;
+  * the invitation page answers at /u and /g with the committed bytes and its own stricter headers,
+    and /U, /u/x and /link.html do not serve it; the files iOS and Android read to open those links
+    in the app are 200, one Content-Type of application/json, no redirect, valid JSON, the committed
+    bytes;
   * the desktop update manifest verifies against the release key from this repository, in its own
     namespace, and every SHA-256 and size it gives is the one published for that download;
   * TLS 1.0/1.1 are refused and 1.2/1.3 negotiate.
@@ -92,6 +96,21 @@ OWNERSHIP_FILE = re.compile(r"(?:google[0-9a-f]+|yandex_[0-9a-f]+)\.html")
 # KHANDAQ (SEO, 2026-11-16): the IndexNow key file, web/<32 hex digits>.txt (scripts/indexnow-submit.py).
 # Every IndexNow engine fetches it to check a submission, so it is held to the same rule.
 INDEXNOW_KEY_FILE = re.compile(r"[0-9a-f]{32}\.txt")
+# KHANDAQ (links, task 11): the invitation page (web/link.html, docs/LINKS.md section 11) is served at
+# every /<one lower-case letter> and nowhere else; /ru is the Russian site's folder and redirects to /ru/.
+LINK_PAGE_PATHS = ("/u", "/g")
+NOT_LINK_PAGE = {"/U": 404, "/u/x": 404, "/link.html": 404, "/ru": 301}
+# Its headers differ from the site's (khandaq-link-security-headers.conf): these exact values.
+LINK_PAGE_HEADERS = {
+    "referrer-policy": "no-referrer",
+    "x-robots-tag": "noindex",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY",
+}
+LINK_CSP_MUST_CONTAIN = CSP_MUST_CONTAIN + ("connect-src 'self'", "form-action 'none'")
+# The files the operating systems read before they let the app open khandaq.org links
+# (scripts/generate-app-links.py, which holds their content to the contract before a deploy).
+APP_LINK_FILES = ("web/.well-known/apple-app-site-association", "web/.well-known/assetlinks.json")
 
 
 def is_data_script(attrs: str) -> bool:
@@ -287,6 +306,136 @@ def check_ownership_files(base: str, published: str | None, pattern: re.Pattern[
             fail(f"/{name} sends {len(body)} B that differ from the {len(want)} B of web/{name}")
         else:
             ok(f"/{name}: 200, {ctype}, no redirect, the {len(body)} committed bytes")
+
+
+def committed_bytes(published: str | None, rel: str) -> bytes | None:
+    """The bytes of rel in the published commit, or None when that commit is known and lacks it.
+
+    The same rule as check_ownership_files: without a known published commit the checkout's file is
+    what the site must serve; a commit from before the file (a rollback) is reported, not failed.
+    """
+    want = (ROOT / rel).read_bytes() if (ROOT / rel).is_file() else None
+    if published:
+        shown = subprocess.run(["git", "-C", str(ROOT), "show", f"{published}:{rel}"], capture_output=True)
+        if shown.returncode == 0:
+            return shown.stdout
+        if subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", f"{published}^{{commit}}"],
+                          capture_output=True).returncode == 0:
+            return None
+    if want is None:
+        fail(f"{rel} is not in this checkout: the check would pass vacuously")
+    return want
+
+
+def content_types(url: str) -> list[str] | None:
+    """Every Content-Type header of the response as sent: get() keeps only the last of repeats."""
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *a, **k):  # noqa: D102
+            return None
+
+    req = urllib.request.Request(url, headers={"User-Agent": "khandaq-deploy-verify/1"})
+    try:
+        with urllib.request.build_opener(NoRedirect).open(req, timeout=30) as resp:
+            return resp.headers.get_all("content-type") or []
+    except urllib.error.HTTPError as exc:
+        return exc.headers.get_all("content-type") or []
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        fail(f"{url}: запрос не выполнен ({exc})")
+        return None
+
+
+def check_link_page(base: str, published: str | None) -> None:
+    """KHANDAQ (links, task 11): is the invitation page served where links point, as committed,
+    with its own headers (no statistics hosts, no referrer, noindex), and only there?"""
+    want = committed_bytes(published, "web/link.html")
+    if want is None:
+        checks_bump()
+        print(f"  note: web/link.html is not in the published commit {published[:12]}, not checked")
+        return
+    for path in LINK_PAGE_PATHS:
+        status, headers, body = get(f"{base}{path}")
+        if status is None:
+            continue
+        if status != 200:
+            where = f" (a redirect to {headers.get('location')})" if 300 <= status < 400 else ""
+            fail(f"{path} answers {status}{where}: every link of this kind would open no page")
+            continue
+        ctype = headers.get("content-type", "")
+        if ctype.split(";", 1)[0].strip().lower() != "text/html":
+            fail(f"{path} is served as {ctype!r}, not text/html")
+            continue
+        if "gzip" in headers.get("content-encoding", ""):
+            body = gzip.decompress(body)
+        if body != want:
+            fail(f"{path} sends {len(body)} B that differ from the {len(want)} B of web/link.html")
+            continue
+        wrong = [f"{h} = {headers.get(h)!r}" for h, v in LINK_PAGE_HEADERS.items()
+                 if headers.get(h, "").strip().lower() != v.lower()]
+        if "includesubdomains" not in headers.get("strict-transport-security", "").lower():
+            wrong.append(f"strict-transport-security = {headers.get('strict-transport-security')!r}")
+        csp = headers.get("content-security-policy", "")
+        wrong += [f"CSP without {token!r}" for token in LINK_CSP_MUST_CONTAIN if token not in csp]
+        script_src = re.search(r"(?:^|;)\s*script-src\s+([^;]*)", csp)
+        extra = [t for t in (script_src.group(1).split() if script_src else ["(none)"])
+                 if t != "'self'" and not re.fullmatch(r"'sha256-[A-Za-z0-9+/=]+'", t)]
+        if extra:
+            wrong.append(f"script-src allows {' '.join(extra)}: the page runs its own scripts and nothing else")
+        if "unsafe-inline" in csp or "unsafe-eval" in csp:
+            wrong.append("CSP with unsafe-inline/unsafe-eval")
+        if wrong:
+            fail(f"{path}: the invitation page's headers are not its own: " + "; ".join(wrong))
+        else:
+            ok(f"{path}: 200, the committed web/link.html, no-referrer, noindex, script-src 'self' and its hash")
+    check_csp_covers_inline(base, LINK_PAGE_PATHS[0])
+    for path, expect in NOT_LINK_PAGE.items():
+        status, headers, body = get(f"{base}{path}")
+        if status is None:
+            continue
+        if "gzip" in headers.get("content-encoding", ""):
+            body = gzip.decompress(body)
+        if status != expect or body == want:
+            fail(f"{path} answers {status}, expected {expect} and not the invitation page "
+                 f"(nginx serves it at ^/[a-z]$ only)")
+        else:
+            ok(f"{path}: {status}, not the invitation page")
+
+
+def check_app_link_files(base: str, published: str | None) -> None:
+    """KHANDAQ (links, task 11): the files iOS and Android fetch before they let the app open
+    khandaq.org links. Apple and Google want 200 at this exact path with no redirect and JSON; one
+    Content-Type, since a second one (as security.txt sends) is a response some readers refuse."""
+    for rel in APP_LINK_FILES:
+        path = "/" + rel[len("web/"):]
+        want = committed_bytes(published, rel)
+        if want is None:
+            checks_bump()
+            print(f"  note: {rel} is not in the published commit {published[:12]}, not checked")
+            continue
+        status, headers, body = get(f"{base}{path}")
+        if status is None:
+            continue
+        if status != 200:
+            where = f" (a redirect to {headers.get('location')})" if 300 <= status < 400 else ""
+            fail(f"{path} answers {status}{where}: the system needs 200 at this exact path, no redirect")
+            continue
+        types = content_types(f"{base}{path}")
+        if types is None:
+            continue
+        if [t.split(";", 1)[0].strip().lower() for t in types] != ["application/json"]:
+            fail(f"{path} is served with Content-Type {types!r}, not one application/json")
+            continue
+        if "gzip" in headers.get("content-encoding", ""):
+            body = gzip.decompress(body)
+        try:
+            json.loads(body)
+        except ValueError as exc:
+            fail(f"{path} is not JSON ({exc})")
+            continue
+        if body != want:
+            fail(f"{path} sends {len(body)} B that differ from the {len(want)} B of {rel}")
+            continue
+        ok(f"{path}: 200, {types[0]}, no redirect, JSON, the {len(body)} committed bytes")
+        check_headers(f"{base}{path}", path)
 
 
 def check_update_manifest(base: str, sums_body: bytes | None, exact: bool, kept: bool = False) -> None:
@@ -515,6 +664,10 @@ def main() -> int:
     check_ownership_files(base, published_sha)
     print("-- IndexNow key file")
     check_ownership_files(base, published_sha, INDEXNOW_KEY_FILE, "text/plain", "IndexNow key file")
+    print("-- invitation page (docs/LINKS.md section 11)")
+    check_link_page(base, published_sha)
+    print("-- app link files (docs/LINKS.md section 3)")
+    check_app_link_files(base, published_sha)
 
     # 5. every published artifact must have a published signature beside it
     print("-- подписи артефактов")

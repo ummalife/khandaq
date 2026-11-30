@@ -56,6 +56,12 @@ if [[ "${1:-}" == "--rollback" ]]; then
     else
       echo '    WARNING: snapshot predates nginx snapshotting - CSP hashes NOT rolled back' >&2
     fi
+    # KHANDAQ (links, task 11): the invitation page's own headers. A snapshot from before that page
+    # has none, and its vhost does not include it either, so the file left in place is unused.
+    if [ -f '$PREV/_nginx/khandaq-link-security-headers.conf' ]; then
+      cp -a '$PREV/_nginx/khandaq-link-security-headers.conf' /etc/nginx/snippets/khandaq-link-security-headers.conf
+      echo '    restored: khandaq-link-security-headers.conf'
+    fi
     if [ -f '$PREV/_nginx/site.conf' ]; then
       cp -a '$PREV/_nginx/site.conf' '$NGINX_SITE'
       echo '    restored: nginx site'
@@ -111,6 +117,14 @@ python3 "$ROOT/scripts/vendor-webfonts.py" --check
 # whose ?v= stamp does not match the file it links would meet the visitor's cached copy, so the deploy
 # refuses instead of restamping on its own; scripts/version-site-assets.py restamps on purpose.
 python3 "$ROOT/scripts/version-site-assets.py" --check
+# KHANDAQ (links, task 11): the invitation page at /<one letter> (docs/LINKS.md section 11). Its
+# download list must be the home page's, its link.js must answer every link vector under Node (node
+# is needed here for that), and the file iOS reads to open those links in the app must name the app
+# as the project does, and assetlinks.json exactly the app's package and its two certificates. Any of
+# them stale or wrong stops the deploy.
+python3 "$ROOT/scripts/generate-link-page.py" --check
+python3 "$ROOT/scripts/check-link-page.py"
+python3 "$ROOT/scripts/generate-app-links.py" --check
 
 # KHANDAQ: Android is now distributed via Google Play (official), so the website no longer hosts a
 # sideload/debug APK. (This also closes KHQ-01: a debug-signed APK could previously be published here
@@ -377,6 +391,7 @@ ssh "$REMOTE" "set -e
     # worked and the page is simply broken.
     mkdir -p '$SNAP_ROOT/$STAMP/_nginx'
     cp -a /etc/nginx/snippets/khandaq-security-headers.conf '$SNAP_ROOT/$STAMP/_nginx/' 2>/dev/null || true
+    cp -a /etc/nginx/snippets/khandaq-link-security-headers.conf '$SNAP_ROOT/$STAMP/_nginx/' 2>/dev/null || true
     cp -a '$NGINX_SITE' '$SNAP_ROOT/$STAMP/_nginx/site.conf' 2>/dev/null || true
     echo \"    snapshot: $SNAP_ROOT/$STAMP (+ nginx)\"
   else
@@ -429,6 +444,9 @@ INDEXNOW_KEY="$(python3 "$ROOT/scripts/indexnow-submit.py" key)"
 INCOMING="$REMOTE_SITE_DIR.incoming"
 ssh "$REMOTE" "rm -rf '$INCOMING' && mkdir -p '$INCOMING/downloads' '$INCOMING/.well-known'"
 scp -p "$WEB/index.html" "$WEB/changelog.html" "$WEB/changelog.json" "$WEB/404.html" "$WEB/privacy.html" "$WEB/robots.txt" "$WEB/llms.txt" "$WEB/sitemap.xml" "$REMOTE:$INCOMING/"
+# KHANDAQ (links, task 11): the invitation page. nginx serves it at every /<one letter>, never at
+# /link.html; verify-site-deploy.py fetches it at /u and /g.
+scp -p "$WEB/link.html" "$REMOTE:$INCOMING/"
 # KHANDAQ (SEO, 2026-11-13): the files that prove ownership of the site to Google Search Console and
 # Yandex Webmaster. Both services fetch them from the site root again from time to time and drop the
 # verification once they are gone, so they stay for good, byte for byte as the services issued them.
@@ -446,6 +464,12 @@ scp -pr "$PUBLISHED"/* "$REMOTE:$INCOMING/"
 # verify-site-deploy.py checks the /ru/ pages and fails the deploy if this line goes missing.
 scp -pr "$WEB/ru" "$REMOTE:$INCOMING/"
 scp -p "$WEB/.well-known/security.txt" "$REMOTE:$INCOMING/.well-known/security.txt"
+# KHANDAQ (links, task 11): what iOS reads before it opens khandaq.org links in the app
+# (scripts/generate-app-links.py); verify-site-deploy.py checks it is served 200, application/json,
+# with no redirect and the committed bytes.
+scp -p "$WEB/.well-known/apple-app-site-association" "$REMOTE:$INCOMING/.well-known/apple-app-site-association"
+# The same for Android: the package and the certificates its App Links are verified against.
+scp -p "$WEB/.well-known/assetlinks.json" "$REMOTE:$INCOMING/.well-known/assetlinks.json"
 # KHANDAQ (0.2.65, review of the desktop update): a download that fails to go up stops the deploy;
 # this line used to end in 2>/dev/null || true, and a manifest naming bytes that never arrived would
 # have gone live. The update manifest and its signature are not among these: they go up last, below.
@@ -485,6 +509,8 @@ scp -p "$ROOT/infra/nginx/khandaq-static-site.locations.conf" "$REMOTE:/tmp/khan
 # fails closed and the site keeps serving the previous config.
 ssh "$REMOTE" "mkdir -p /etc/nginx/snippets"
 scp -p "$ROOT/infra/nginx/khandaq-security-headers.conf" "$REMOTE:/etc/nginx/snippets/khandaq-security-headers.conf"
+# KHANDAQ (links, task 11): the invitation page's location includes this one instead.
+scp -p "$ROOT/infra/nginx/khandaq-link-security-headers.conf" "$REMOTE:/etc/nginx/snippets/khandaq-link-security-headers.conf"
 
 echo "==> Patch nginx (static UI only; Matrix API unchanged)"
 ssh "$REMOTE" "python3 <<'PY'

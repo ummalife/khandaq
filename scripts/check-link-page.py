@@ -1,0 +1,342 @@
+#!/usr/bin/env python3
+"""Hold the invitation page to the link contract: every vector, under Node, in the bytes served.
+
+KHANDAQ (links, task 11). web/link.html is what every https://khandaq.org/<kind>#<body> link opens
+when the app does not, and web/assets/link.js reads the link there (docs/LINKS.md section 11). The
+contract says the page MUST pass tools/links/link_vectors.json under Node, so this checks:
+
+  1. web/assets/link.js answers every vector of tools/links/link_vectors.json, read from the
+     repository (no copy to drift): parse_link, find_link, the builders (web, scheme, Play with the
+     referrer, the Android intent), route and pending_decision, plus the constants and the two
+     messages the page shows. Twice: the source, and the minified bytes deploy-site.sh publishes
+     (scripts/site_minify.py), so a minifier slip cannot ship a page that reads links differently.
+     display_name is not compared: it needs docs/NAMES.md, which the page does not carry because it
+     never shows the name. A builder vector whose name only a NAMES cleaning turns into the hint is
+     checked with the hint its expected link carries.
+  2. The page helpers that read the visitor's browser: in-app browsers, the iOS version, the language.
+  3. The page and the script stay inside what section 11.3 allows: one inline script (the shared
+     theme bootstrap), the two deferred scripts, no statistics, noindex, no referrer, the shared
+     preview, and no way in the published script to write markup, run text as code or navigate on
+     its own.
+
+    scripts/check-link-page.py              # the checks above
+    scripts/check-link-page.py --js PATH    # part 1 and 2 against another copy of link.js (mutants)
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import site_minify  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+WEB = ROOT / "web"
+PAGE = WEB / "link.html"
+SCRIPT = WEB / "assets" / "link.js"
+VECTORS = ROOT / "tools" / "links" / "link_vectors.json"
+
+THEME_BOOTSTRAP = ("try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement"
+                   ".setAttribute('data-theme',t);}catch(e){}")
+SHARED_TITLE = "Вас пригласили в Khandaq"
+# In the published script: no markup from strings, no strings run as code, no navigation of its own.
+FORBIDDEN_IN_SCRIPT = {
+    r"\.innerHTML\b": "writes markup",
+    r"\.outerHTML\b": "writes markup",
+    r"insertAdjacentHTML": "writes markup",
+    r"document\.write": "writes markup",
+    r"\bDOMParser\b": "parses markup",
+    r"\beval\s*\(": "runs text as code",
+    r"\bnew\s+Function\b": "runs text as code",
+    r"\bset(?:Timeout|Interval)\s*\(\s*['\"]": "runs text as code",
+    r"\blocation\s*\.\s*(?:assign|replace)\b": "navigates by itself",
+    r"\blocation\s*(?:\.\s*href\s*)?=(?!=)": "navigates by itself",
+    r"\bwindow\s*\.\s*open\b": "opens windows by itself",
+    r"\.click\s*\(\s*\)": "presses a button by itself",
+    r"\.submit\s*\(": "submits by itself",
+}
+
+PROBE = r"""
+'use strict';
+const fs = require('fs');
+const util = require('util');
+
+const api = require(process.argv[2]);
+const vectors = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
+const failures = [];
+const counts = { parse: 0, find: 0, build: 0, build_hint_from_link: 0, route: 0, pending: 0,
+                 page: 0, display_name_skipped: 0 };
+
+function same(a, b) {
+  return util.isDeepStrictEqual(a, b);
+}
+
+function withoutName(expect) {
+  if (expect && typeof expect === 'object' && Object.prototype.hasOwnProperty.call(expect, 'display_name')) {
+    const copy = Object.assign({}, expect);
+    delete copy.display_name;
+    counts.display_name_skipped += 1;
+    return copy;
+  }
+  return expect;
+}
+
+function show(value) {
+  return JSON.stringify(value);
+}
+
+async function rejection(promise) {
+  try {
+    await promise;
+    return null;
+  } catch (err) {
+    return err.message;
+  }
+}
+
+async function main() {
+  const c = vectors.constants;
+  const mine = api.constants;
+  for (const key of ['host', 'app_scheme', 'legacy_scheme', 'android_package', 'max_input_chars',
+                     'check_hex_chars', 'pending_ttl_seconds', 'kinds']) {
+    if (!same(mine[key], c[key])) {
+      failures.push(`constant ${key}: ${show(mine[key])}, the vectors say ${show(c[key])}`);
+    }
+  }
+  for (const letter of c.reserved_kinds) {
+    if (Object.prototype.hasOwnProperty.call(mine.kinds, letter)) {
+      failures.push(`reserved kind ${letter} has a handler on the page`);
+    }
+  }
+  if (vectors.contract_version !== 1) {
+    failures.push(`contract_version ${vectors.contract_version}: this port is of version 1`);
+  }
+
+  for (const v of vectors.parse_cases) {
+    const got = await api.parseLink(v.input);
+    if (!same(got, withoutName(v.expect))) {
+      failures.push(`parse ${v.id}: ${show(got)}`);
+    }
+    counts.parse += 1;
+  }
+
+  for (const v of vectors.find_cases) {
+    const got = await api.findLink(v.text);
+    if (!same(got, withoutName(v.expect))) {
+      failures.push(`find ${v.id}: ${show(got)}`);
+    }
+    counts.find += 1;
+  }
+
+  for (const v of vectors.build_cases) {
+    const e = v.expect;
+    if (e.error !== undefined) {
+      const builders = [
+        api.buildLink(v.kind, v.ident, null, 'web'), api.buildLink(v.kind, v.ident, null, 'scheme'),
+        api.playStoreUrl(v.kind, v.ident), api.androidIntentUrl(v.kind, v.ident, null),
+      ];
+      for (const [i, made] of builders.entries()) {
+        const message = await rejection(made);
+        if (message !== e.error) {
+          failures.push(`build ${v.id} [${i}]: refused with ${show(message)}, the vectors say ${show(e.error)}`);
+        }
+      }
+      counts.build += 1;
+      continue;
+    }
+    // The hint the expected link carries: the name itself when no cleaning changes it.
+    const parsed = await api.parseLink(e.web);
+    if (!parsed.ok) {
+      failures.push(`build ${v.id}: its expected web link does not parse (${show(parsed)})`);
+      continue;
+    }
+    const hint = parsed.target.name_hint;
+    if ((v.name || null) !== hint) {
+      counts.build_hint_from_link += 1;
+    }
+    const got = {
+      web: await api.buildLink(v.kind, v.ident, hint, 'web'),
+      scheme: await api.buildLink(v.kind, v.ident, hint, 'scheme'),
+      play_store: await api.playStoreUrl(v.kind, v.ident),
+      android_intent: await api.androidIntentUrl(v.kind, v.ident, hint),
+    };
+    for (const key of Object.keys(got)) {
+      if (got[key] !== e[key]) {
+        failures.push(`build ${v.id} ${key}: ${got[key]}`);
+      }
+    }
+    counts.build += 1;
+  }
+
+  for (const v of vectors.route_cases) {
+    const got = await api.route(v.link, v.state);
+    if (!same(got, v.expect)) {
+      failures.push(`route ${v.id}: ${show(got)}`);
+    }
+    counts.route += 1;
+  }
+
+  for (const v of vectors.pending_cases) {
+    const got = api.pendingDecision(v.stored_at, v.now);
+    if (got !== v.expect) {
+      failures.push(`pending ${v.id}: ${got}`);
+    }
+    counts.pending += 1;
+  }
+
+  // What the page tells the visitor for a link it cannot open: the contract's own words.
+  for (const lang of ['ru', 'en']) {
+    if (api.text[lang].leadDamaged !== vectors.messages.damaged[lang]) {
+      failures.push(`the page's ${lang} text for a damaged link is not the contract's message`);
+    }
+    if (api.text[lang].leadUpdate !== vectors.messages.update[lang]) {
+      failures.push(`the page's ${lang} text for a link of a newer version is not the contract's message`);
+    }
+    counts.page += 2;
+  }
+
+  const agents = [
+    ['Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 330.0.0.0', 'instagram', 17],
+    ['Mozilla/5.0 (iPhone; CPU iPhone OS 16_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBAV/450.0.0]', 'facebook', 16],
+    ['Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/126.0 Mobile Safari/537.36 musical_ly_2023', 'tiktok', 0],
+    ['Mozilla/5.0 (Linux; Android 13; SM-S911B Build/TP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/125.0 Mobile Safari/537.36 Telegram-Android/11.0.0', 'telegram', 0],
+    ['Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/126.0 Mobile Safari/537.36', 'webview', 0],
+    ['Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36', null, 0],
+    ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1', null, 18],
+    ['Mozilla/5.0 (iPad; CPU OS 15_8 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.6 Mobile/15E148 Safari/604.1', null, 15],
+    ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15', null, 0],
+    ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36', null, 0],
+  ];
+  for (const [ua, app, ios] of agents) {
+    if (api.inAppBrowser(ua) !== app) {
+      failures.push(`inAppBrowser(${ua}) = ${api.inAppBrowser(ua)}, expected ${app}`);
+    }
+    if (api.iosMajor(ua) !== ios) {
+      failures.push(`iosMajor(${ua}) = ${api.iosMajor(ua)}, expected ${ios}`);
+    }
+    counts.page += 2;
+  }
+  const languages = [
+    [{ languages: ['ru-RU', 'en'] }, 'ru'], [{ languages: ['uk-UA', 'ru-RU'] }, 'ru'],
+    [{ languages: ['de-DE', 'en-GB'] }, 'en'], [{ languages: ['ar'] }, 'en'], [{ language: 'ru' }, 'ru'],
+    [{}, 'en'],
+  ];
+  for (const [nav, want] of languages) {
+    if (api.pickLanguage(nav) !== want) {
+      failures.push(`pickLanguage(${show(nav)}) = ${api.pickLanguage(nav)}, expected ${want}`);
+    }
+    counts.page += 1;
+  }
+
+  process.stdout.write(JSON.stringify({ counts, failures }));
+}
+
+main().catch((err) => {
+  process.stdout.write(JSON.stringify({ counts, failures: failures.concat([`probe crashed: ${err.stack}`]) }));
+});
+"""
+
+
+def run_probe(node: str, script: Path, work: Path) -> tuple[dict, list[str]]:
+    probe = work / "probe.cjs"
+    probe.write_text(PROBE, encoding="utf-8")
+    done = subprocess.run([node, str(probe), str(script.resolve()), str(VECTORS)],
+                          capture_output=True, text=True, timeout=120)
+    try:
+        report = json.loads(done.stdout)
+    except ValueError:
+        return {}, [f"the Node probe gave no report (exit {done.returncode}): {done.stderr.strip()[:2000]}"]
+    return report["counts"], report["failures"]
+
+
+def page_failures(script_published: str) -> list[str]:
+    failures: list[str] = []
+    page = PAGE.read_text(encoding="utf-8")
+    inline = [m.group(2) for m in re.finditer(r"<script\b([^>]*)>(.*?)</script>", page, re.S | re.I)
+              if not re.search(r"\bsrc\s*=", m.group(1), re.I)]
+    if inline != [THEME_BOOTSTRAP]:
+        failures.append(f"web/link.html: the only inline script must be the shared theme bootstrap, "
+                        f"found {len(inline)}")
+    sources = re.findall(r"<script\b[^>]*\bsrc=\"([^\"?]+)(?:\?v=[0-9a-f]+)?\"([^>]*)>", page)
+    if [src for src, _ in sources] != ["/assets/site.js", "/assets/link.js"] \
+            or not all(re.search(r"\bdefer\b", rest) for _, rest in sources):
+        failures.append("web/link.html: the scripts must be /assets/site.js then /assets/link.js, both "
+                        "deferred (link.js reads the row site.js marks)")
+    for pattern, what in ((r'<meta name="robots" content="noindex">', "noindex"),
+                          (r'<meta name="referrer" content="no-referrer">', "no-referrer"),
+                          (rf'<meta property="og:title" content="{SHARED_TITLE}">', "the shared preview title"),
+                          (rf"<title>{SHARED_TITLE}</title>", "the shared title")):
+        if not re.search(pattern, page):
+            failures.append(f"web/link.html: {what} is missing")
+    if "visit-stats" in page:
+        failures.append("web/link.html loads visit statistics; the invitation page stays without them")
+    for m in re.finditer(r"\s(?:src|href)=\"([^\"]+)\"", page):
+        url = m.group(1)
+        allowed = (url.startswith("/") and not url.startswith("//")) or url in (
+            "https://khandaq.org/", "https://1sa.me/") or re.fullmatch(
+            r"https://play\.google\.com/store/apps/details\?id=com\.khandaq\.messenger|"
+            r"https://testflight\.apple\.com/join/[A-Za-z0-9]+|"
+            r"https://github\.com/ummalife/khandaq/releases/download/v[0-9.]+/[A-Za-z0-9._-]+", url)
+        if not allowed:
+            failures.append(f"web/link.html links {url}, which is none of the addresses it may carry")
+    for pattern, what in FORBIDDEN_IN_SCRIPT.items():
+        m = re.search(pattern, script_published)
+        if m:
+            failures.append(f"web/assets/link.js {what}: {m.group(0)!r} in the published script")
+    return failures
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
+    ap.add_argument("--js", type=Path, help="check this copy of link.js instead (vectors and helpers only)")
+    args = ap.parse_args()
+    node = shutil.which("node")
+    if not node:
+        print("FAIL: node is needed to run web/assets/link.js against the link vectors", file=sys.stderr)
+        return 1
+    script = args.js or SCRIPT
+    try:
+        published = site_minify.minify_file(script).text
+    except site_minify.MinifyError as exc:
+        print(f"FAIL: cannot minify {exc}", file=sys.stderr)
+        return 1
+
+    failures: list[str] = []
+    summary = ""
+    with tempfile.TemporaryDirectory(prefix="khandaq-link-page-") as tmp:
+        work = Path(tmp)
+        minified = work / "link.min.js"
+        minified.write_text(published, encoding="utf-8")
+        for label, path in (("source", script), ("published", minified)):
+            counts, found = run_probe(node, path, work)
+            failures.extend(f"{label}: {line}" for line in found)
+            if label == "source":
+                summary = counts
+    if args.js is None:
+        failures.extend(page_failures(published))
+
+    if failures:
+        print("FAIL: the invitation page does not keep the link contract:", file=sys.stderr)
+        for line in failures[:60]:
+            print(f"  - {line}", file=sys.stderr)
+        if len(failures) > 60:
+            print(f"  ... and {len(failures) - 60} more", file=sys.stderr)
+        return 1
+    c = summary
+    total = c["parse"] + c["find"] + c["build"] + c["route"] + c["pending"]
+    print(f"ok: link.js answers all {total} link vectors, as written and as published ({c['parse']} parse, "
+          f"{c['find']} find, {c['build']} build ({c['build_hint_from_link']} with the hint of the expected "
+          f"link), {c['route']} route, {c['pending']} pending; display_name skipped "
+          f"{c['display_name_skipped']} times, the page never shows a name); {c['page']} page-helper cases"
+          + ("" if args.js else "; link.html keeps to section 11.3"))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

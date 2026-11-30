@@ -142,10 +142,16 @@ parse as `unsupported_form`.
 - **Android** one verified filter (`android:autoVerify="true"`, VIEW, DEFAULT, BROWSABLE,
   `scheme="https" host="khandaq.org" pathPattern="/."`); `assetlinks.json` names
   `com.khandaq.messenger` (the applicationId: Play and every APK install under it; `org.khandaq.messenger`
-  is only the code namespace, app/build.gradle:288, :368) with the SHA-256 of the **Play App Signing**
-  certificate. The site hosts no APK (scripts/deploy-site.sh:115-119), so no other certificate is
-  needed; testers' APKs (`build-tester-apk.sh`) are signed with another key and fall back to the
-  `khandaq://` filter, which needs no verification.
+  is only the code namespace, app/build.gradle:288, :368) with the SHA-256 of two certificates, in
+  this order: (1) the **Play App Signing** key, which Google signs every install from Play with;
+  (2) the **upload key**, which signs the release builds installed without Play (the release
+  session's emulator): without it their `https://khandaq.org` filter stays unverified and those links
+  open the browser instead of the app. Both are written by `scripts/generate-app-links.py`; its
+  `--check` (CI, `deploy-site.sh`) accepts exactly these two values in this order, each 32 bytes of
+  upper-case hex joined by colons, and the package of `web/release-manifest.json`. The site hosts no
+  APK (scripts/deploy-site.sh:129-133), so no third certificate is needed; testers' APKs
+  (`build-tester-apk.sh`) are signed with another key and fall back to the `khandaq://` filter,
+  which needs no verification.
 - **Schemes** `khandaq` and `tox`, registered by: iOS `Antidote-Info.plist:59-77` (both, already);
   Android `AndroidManifest.xml:494-509` (both, already, on `ShareActivity`); desktop: Linux
   `khandaq.desktop:12`, macOS `osx/info.plist:78-92`, Windows NSIS `windows/qtox64.nsi:373-376` — `tox`
@@ -352,13 +358,27 @@ Invariants every client MUST keep (and test):
 ### 9.2 iOS and desktop: clipboard on the person's tap
 
 - The page copies the **web** link (with the name) inside the click handler of the install or
-  download button (`navigator.clipboard.writeText`, falling back to a hidden `<textarea>` +
-  `execCommand('copy')`), then follows the button's own link. Never on load, never on a timer.
+  download button, then follows the button's own link. Never on load, never on a timer. On this
+  press the hidden `<textarea>` + `execCommand('copy')` goes first, because it finishes before the
+  browser leaves for the store or the download; `navigator.clipboard.writeText` is the fallback. The
+  page's own "Copy link" button tries `writeText` first, then the textarea, then shows the link in a
+  field to copy by hand.
 - First screen after the profile (iOS `AirIdReadyController`, Android `AirIdReadyActivity`,
   desktop the login screen's "ID ready" page, loginscreen.cpp:971): «Есть ссылка-приглашение?» /
   “Have an invitation link?” with Paste. iOS 16+: `UIPasteControl` (no system prompt); iOS 15 (the
   deployment target, project.pbxproj:2784): a plain button reading `UIPasteboard.general.string` in
   its action. The text goes through `find_link`.
+- **Names the page uses.** The invitation page tells people where to go by name, so every client
+  MUST use these words verbatim: the screen above is «Есть ссылка-приглашение?» / “Have an
+  invitation link?”, and the page's button is «Открыть в Khandaq» / “Open in Khandaq”. The page's
+  steps quote both: iOS and desktop «Вставьте ссылку на экране «Есть ссылка-приглашение?» или
+  вернитесь сюда и нажмите «Открыть в Khandaq».» / “Paste the link on the “Have an invitation
+  link?” screen, or come back here and press “Open in Khandaq”.”; Android «Khandaq сам покажет
+  приглашение. Если нет, вернитесь сюда и нажмите «Открыть в Khandaq».» / “Khandaq shows the
+  invitation by itself. If it does not, come back here and tap “Open in Khandaq”.” The button reads
+  exactly «Открыть в Khandaq» / “Open in Khandaq” on Android (the intent falls back to Play by
+  itself) and «Уже установили? Открыть в Khandaq» / “Installed already? Open in Khandaq” on iOS and
+  desktop (below).
 - **The clipboard is never read without a tap.** Checking only `hasStrings` / `hasURLs` (iOS) or
   `getPrimaryClipDescription` (Android, as AirFragment.java:585 does) to decide whether to show the
   row is allowed: it does not read the content.
@@ -388,7 +408,8 @@ A name change needs nothing: the name in a link is only a hint.
 ### 11.1 Address and files
 
 - nginx serves every `^/[a-z]$` (exactly one letter) with one page, `web/link.html`, so a kind added
-  later already has a page. `/U`, `/ru`, `/u/x` stay 404.
+  later already has a page. `/U` and `/u/x` stay 404; `/ru` keeps its 301 to `/ru/` (the Russian
+  site's folder) and never reaches the invitation page; `/link.html` itself answers 404.
 - The page parses `location.href` with a JavaScript port of `parse_link` (`web/assets/link.js`,
   `crypto.subtle.digest('SHA-256')` for the check) that MUST pass `link_vectors.json` under Node in
   the site checks. It reacts to `hashchange`.
@@ -422,9 +443,10 @@ from the raw fragment. A download or a store opens only when a button is pressed
 
 ### 11.4 Previews in messengers
 
-A crawler never sees the fragment: the preview is the same for every link, «Приглашение в Khandaq» /
-“Khandaq invitation”, the app icon, one line of description. That is the price of a server that
-knows nothing.
+A crawler never sees the fragment and runs no script: the preview is the same for every link, the
+title «Вас пригласили в Khandaq» (`og:title`, `twitter:title` and `<title>`), the app icon, one line
+of description in Russian and English. On the page itself «Приглашение в Khandaq» / “Khandaq
+invitation” is the caption above the heading. That is the price of a server that knows nothing.
 
 ### 11.5 Browsers inside other apps
 

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- KHANDAQ (links, task 11): the invitation page, docs/LINKS.md section 11. nginx serves it at
+       every /<one letter> (infra/nginx/khandaq-static-site.locations.conf) with its own, stricter
+       headers: no statistics, no referrer, noindex. A crawler never sees the part after #, so the
+       preview below is the same for every link and names nobody. The download list is written by
+       scripts/generate-link-page.py from the home page; web/assets/link.js reads the link. -->
+  <title>Вас пригласили в Khandaq</title>
+  <meta name="description" content="Откройте ссылку, чтобы установить Khandaq: мессенджер без номера телефона и сервера сообщений. Open the link to install Khandaq, a messenger with no phone number.">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Вас пригласили в Khandaq">
+  <meta property="og:description" content="Откройте ссылку, чтобы установить Khandaq: мессенджер без номера телефона и сервера сообщений. Open the link to install Khandaq, a messenger with no phone number.">
+  <meta property="og:image" content="https://khandaq.org/assets/pwa-512.png">
+  <meta property="og:image:width" content="512">
+  <meta property="og:image:height" content="512">
+  <meta property="og:image:alt" content="Значок приложения Khandaq">
+  <meta property="og:site_name" content="Khandaq Messenger">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Вас пригласили в Khandaq">
+  <meta name="twitter:description" content="Откройте ссылку, чтобы установить Khandaq. Open the link to install Khandaq.">
+  <meta name="twitter:image" content="https://khandaq.org/assets/pwa-512.png">
+
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="/assets/favicon-48.png" sizes="48x48" type="image/png">
+  <link rel="icon" href="/assets/favicon-16.png" sizes="16x16" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="preload" href="/assets/fonts/ibm-plex-sans-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
+  <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+  <link rel="stylesheet" href="/assets/tokens.css?v=7232b4383e">
+  <link rel="stylesheet" href="/style.css?v=b9d4630bea">
+  <link rel="stylesheet" href="/assets/link.css?v=6ec4d320b6">
+  <script src="/assets/site.js?v=09ab272947" defer></script>
+  <script src="/assets/link.js?v=2c29f81a2b" defer></script>
+</head>
+<body>
+  <header class="site-head">
+    <div class="wrap">
+      <a class="brand" href="/">
+        <img src="/assets/app-icon-64.png" srcset="/assets/app-icon-64.png 2x, /assets/app-icon-96.png 3x" width="32" height="32" alt="Khandaq" aria-hidden="true">
+        <span>Khandaq</span>
+      </a>
+      <nav class="nav" aria-label="Язык" data-en-label="Language">
+        <button class="nav-lang" type="button" data-lang-switch hidden>English</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="wrap inv">
+    <section class="inv-card" aria-labelledby="inv-title">
+      <p class="kq-hint"><svg class="kq-lm" viewBox="0 0 30 10" aria-hidden="true"><circle cx="4" cy="5" r="3"/><path d="M10 5h10"/><circle cx="26" cy="5" r="3"/></svg><span data-en="Khandaq invitation">Приглашение в Khandaq</span></p>
+      <h1 class="inv-title" id="inv-title" data-inv-title>Вас пригласили в Khandaq</h1>
+      <p class="inv-label" data-inv-label hidden></p>
+      <p class="lead" data-inv-lead>Установите Khandaq, чтобы открыть приглашение.</p>
+
+      <div class="inv-inapp" data-inv-inapp hidden>
+        <p data-inv-inapp-text></p>
+        <a class="btn btn-plain" data-inv-browser hidden><span data-en="Open in your browser">Открыть в браузере</span></a>
+      </div>
+
+      <div class="inv-actions">
+        <a class="btn btn-ink" href="/#download" data-inv-main hidden></a>
+        <button class="btn btn-ink" type="button" data-inv-choose hidden></button>
+        <a class="btn btn-plain" data-inv-open hidden></a>
+        <button class="btn btn-plain" type="button" data-inv-copy hidden><span data-en="Copy link">Скопировать ссылку</span></button>
+      </div>
+      <p class="small inv-status" data-inv-status role="status" aria-live="polite"></p>
+
+      <div class="inv-field" data-inv-field hidden>
+        <label class="small" for="inv-link"><span data-en="Your invitation link">Ваша ссылка-приглашение</span></label>
+        <div class="inv-field-row">
+          <input id="inv-link" type="text" readonly autocomplete="off" spellcheck="false" data-inv-field-input>
+          <button class="btn btn-plain" type="button" data-inv-field-copy><span data-en="Copy">Скопировать</span></button>
+        </div>
+      </div>
+
+      <ol class="steps inv-steps" data-inv-steps hidden></ol>
+    </section>
+
+    <details class="qa inv-more" data-inv-more>
+      <summary><span data-en="All platforms">Все платформы</span></summary>
+      <div class="qa-body">
+        <!-- KHANDAQ-LINK-DOWNLOADS-BEGIN: written by scripts/generate-link-page.py, do not edit -->
+        <ul class="dl-list" data-dl-list>
+          <li class="dl-row" data-platform="android" data-cta="Установить из&nbsp;Google Play" data-cta-en="Install from Google Play">
+            <div class="dl-info">
+              <p class="dl-yours" hidden data-en="Your device">Ваше устройство</p>
+              <h3 data-en="Android">Android</h3>
+              <p data-en="From Google Play, which also keeps it up to date. Android 8+. Package com.khandaq.messenger.">Из&nbsp;Google Play, который и&nbsp;обновляет приложение. Android 8+. Пакет com.khandaq.messenger.</p>
+              <span class="meta" data-en="v0.2.95, GPL-3.0">v0.2.95, GPL-3.0</span>
+            </div>
+            <div class="dl-actions">
+              <a class="btn btn-ink" href="https://play.google.com/store/apps/details?id=com.khandaq.messenger" data-primary data-store="play" data-en="Open Google Play">Открыть Google Play</a>
+            </div>
+          </li>
+          <li class="dl-row" data-platform="ios" data-cta="Установить через TestFlight" data-cta-en="Install with TestFlight">
+            <div class="dl-info">
+              <p class="dl-yours" hidden data-en="Your device">Ваше устройство</p>
+              <h3 data-en="iPhone and iPad">iPhone и&nbsp;iPad</h3>
+              <p data-en="A public beta through Apple TestFlight. Install TestFlight from the App Store, then open the invitation on your phone. iOS 15 or later.">Открытая бета через Apple TestFlight. Поставьте TestFlight из&nbsp;App Store, затем откройте приглашение на&nbsp;телефоне. iOS&nbsp;15 или новее.</p>
+              <span class="meta" data-en="1.4.34, TestFlight build 143028, MPL-2.0">1.4.34, сборка TestFlight 143028, MPL-2.0</span>
+            </div>
+            <div class="dl-actions">
+              <a class="btn btn-ink" href="https://testflight.apple.com/join/4ppS8ZN5" data-primary data-install data-en="Open TestFlight">Открыть TestFlight</a>
+            </div>
+          </li>
+          <li class="dl-row" data-platform="windows" data-cta="Скачать для Windows" data-cta-en="Download for Windows">
+            <div class="dl-info">
+              <p class="dl-yours" hidden data-en="Your device">Ваше устройство</p>
+              <h3 data-en="Windows">Windows</h3>
+              <p data-en="Windows 10 and 11, x64. The installer puts Khandaq in the Start menu, and Settings &gt; Apps removes it. The portable zip installs nothing: unzip it and run Khandaq.exe.">Windows 10 и&nbsp;11, x64. Установщик добавляет Khandaq в&nbsp;меню «Пуск», а&nbsp;удалить его можно в&nbsp;разделе «Параметры &gt; Приложения». Переносимый zip ничего не&nbsp;устанавливает: распакуйте его и&nbsp;запустите Khandaq.exe.</p>
+              <span class="meta" data-en="v0.2.95 release on GitHub, GPL-3.0">Релиз v0.2.95 на&nbsp;GitHub, GPL-3.0</span>
+            </div>
+            <div class="dl-actions">
+              <a class="btn btn-ink" href="https://github.com/ummalife/khandaq/releases/download/v0.2.95/khandaq-windows-installer.exe" data-primary data-install data-en="Download installer (.exe)">Скачать установщик (.exe)</a>
+              <a class="btn btn-plain" href="https://github.com/ummalife/khandaq/releases/download/v0.2.95/khandaq-windows-x86_64.zip" data-install data-en="Portable .zip">Переносимый .zip</a>
+              <a class="btn-quiet" href="/downloads/" data-en="Mirror on khandaq.org">Зеркало на&nbsp;khandaq.org</a>
+            </div>
+          </li>
+          <li class="dl-row" data-platform="macos" data-cta="Скачать для macOS" data-cta-en="Download for macOS">
+            <div class="dl-info">
+              <p class="dl-yours" hidden data-en="Your device">Ваше устройство</p>
+              <h3 data-en="macOS">macOS</h3>
+              <p data-en="khandaq.app in a zip archive, for Macs with Apple Silicon and macOS 11 or later. Tested on macOS 26.">khandaq.app в&nbsp;zip-архиве, для Mac с&nbsp;Apple Silicon и&nbsp;macOS 11 или новее. Проверено на&nbsp;macOS 26.</p>
+              <span class="meta" data-en="v0.2.95 release on GitHub, GPL-3.0">Релиз v0.2.95 на&nbsp;GitHub, GPL-3.0</span>
+            </div>
+            <div class="dl-actions">
+              <a class="btn btn-ink" href="https://github.com/ummalife/khandaq/releases/download/v0.2.95/khandaq-macos.zip" data-primary data-install data-en="Download .zip">Скачать .zip</a>
+              <a class="btn-quiet" href="/downloads/khandaq-macos.zip" data-install data-en="Mirror on khandaq.org">Зеркало на&nbsp;khandaq.org</a>
+            </div>
+          </li>
+          <li class="dl-row" data-platform="linux" data-cta="Скачать для Linux" data-cta-en="Download for Linux" data-choose>
+            <div class="dl-info">
+              <p class="dl-yours" hidden data-en="Your device">Ваше устройство</p>
+              <h3 data-en="Linux">Linux</h3>
+              <p data-en="Debian 13 and Ubuntu 24.04 or newer: a .deb package. Other distributions with glibc 2.38 or newer: a portable archive with its own libraries. amd64.">Debian 13 и&nbsp;Ubuntu 24.04 или новее: пакет .deb. Другие дистрибутивы с&nbsp;glibc 2.38 или новее: переносимый архив со&nbsp;своими библиотеками. amd64.</p>
+              <span class="meta" data-en="v0.2.95 release on GitHub, GPL-3.0">Релиз v0.2.95 на&nbsp;GitHub, GPL-3.0</span>
+            </div>
+            <div class="dl-actions">
+              <a class="btn btn-ink" href="https://github.com/ummalife/khandaq/releases/download/v0.2.95/khandaq-messenger_amd64.deb" data-primary data-install data-en="Download .deb">Скачать .deb</a>
+              <a class="btn btn-plain" href="https://github.com/ummalife/khandaq/releases/download/v0.2.95/khandaq-linux-x86_64-portable.tar.gz" data-install data-en="Portable .tar.gz">Переносимый .tar.gz</a>
+              <a class="btn-quiet" href="/downloads/" data-en="Mirror on khandaq.org">Зеркало на&nbsp;khandaq.org</a>
+            </div>
+          </li>
+        </ul>
+        <!-- KHANDAQ-LINK-DOWNLOADS-END -->
+        <p class="small inv-verify"><a href="/ru/#verify" data-en-href="/#verify"><span data-en="How to check a download before you run it">Как проверить скачанный файл перед запуском</span></a></p>
+      </div>
+    </details>
+
+    <p class="small inv-private"><span data-en="This page does not know who invited you: the part of the link after # stays in your browser, which checks it here and sends it nowhere.">Эта страница не знает, кто вас пригласил: часть ссылки после знака # остаётся в&nbsp;вашем браузере, проверяется здесь и&nbsp;никуда не&nbsp;отправляется.</span></p>
+  </main>
+
+  <footer class="site-foot inv-foot">
+    <div class="wrap">
+      <div class="foot-base">
+        <!-- KHANDAQ (18.08): the owner and developer credit lives on the copyright strip, the one line every page shares, so attribution stays identical site-wide. -->
+        <p class="copyright">© Khandaq, <a href="https://khandaq.org/">khandaq.org</a>. <span data-en="Open source, Tox-compatible.">Открытый код, совместим с&nbsp;Tox.</span> <span class="credit"><span data-en="Owner and developer:">Владелец и&nbsp;разработчик:</span> <a href="https://1sa.me/" target="_blank" rel="noopener">Isa Dagestani</a></span></p>
+        <fieldset class="seg" data-theme-control hidden>
+          <legend><span data-en="Theme">Тема</span></legend>
+          <span class="seg-options">
+            <label><input type="radio" name="theme" value="system"><span data-en="Match system">Как в&nbsp;системе</span></label>
+            <label><input type="radio" name="theme" value="light"><span data-en="Light">Светлая</span></label>
+            <label><input type="radio" name="theme" value="dark"><span data-en="Dark">Тёмная</span></label>
+          </span>
+        </fieldset>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

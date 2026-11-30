@@ -1,0 +1,17 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "DQRPWB97AB.org.khandaq.messenger"
+        ],
+        "components": [
+          {
+            "/": "/?",
+            "comment": "Khandaq links: /<kind>#<body>, docs/LINKS.md"
+          }
+        ]
+      }
+    ]
+  }
+}

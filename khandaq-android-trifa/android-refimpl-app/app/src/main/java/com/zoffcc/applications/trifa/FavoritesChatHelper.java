@@ -502,8 +502,9 @@ final class FavoritesChatHelper
                         }
                         continue;
                     }
-                    appendForwardText(sb, GroupMentionHelper.cleanForClipboard(groupMessage.text),
-                            sourceLabelForGroup(context, groupMessage));
+                    // KHANDAQ (owner, 30.11.2026): a service line goes as it is shown, not as it is stored.
+                    appendForwardText(sb, GroupMessageLayoutHelper.plainTextForMessage(context, groupMessage),
+                                      sourceLabelForGroup(context, groupMessage));
                 }
             }
             catch (Exception ignored)

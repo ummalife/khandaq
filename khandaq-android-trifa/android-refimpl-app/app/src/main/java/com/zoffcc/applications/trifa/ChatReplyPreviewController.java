@@ -540,7 +540,8 @@ final class ChatReplyPreviewController
         final String displayText = GroupMessageLayoutHelper.displayTextForMessage(context, message);
         // KHANDAQ (#T5): strip BOTH the reply header and the @mention block so the reply quote never
         // leaks raw [KQ|m|…] markers — locally in the reply bar AND over the wire to recipients.
-        final String body = GroupMentionHelper.parse(displayText).bodyText;
+        // KHANDAQ (owner, 30.11.2026): a service line in its words, through no parser (NAMES.md 6.1).
+        final String body = GroupMessageLayoutHelper.plainTextForMessage(context, message);
         if (body != null && !body.trim().isEmpty())
         {
             return body.trim();

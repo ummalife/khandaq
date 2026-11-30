@@ -584,6 +584,7 @@
     <string name="group_sys_peer_joined">%1$s joined the group</string>
     <string name="group_sys_peer_left">%1$s left the group (%2$s)</string>
     <string name="group_sys_peer_renamed">%1$s changed their name</string>
+    <string name="group_sys_open_member_menu">Open menu for %1$s</string>
     <string name="group_sys_peer_number">Peer %1$d</string>
     <string name="group_sys_privacy_changed">Privacy changed to:</string>
     <string name="group_sys_exit_quit">left voluntarily</string>

@@ -289,10 +289,41 @@ public final class GroupMessageLayoutHelper
 
         if (TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(message.tox_group_peer_pubkey))
         {
-            return HelperGroup.formatSystemMessageForDisplay(context, message.text);
+            return systemLineForDisplay(context, message).text;
         }
 
         return message.text == null ? "" : message.text;
+    }
+
+    /**
+     * KHANDAQ (owner, 30.11.2026): a service line of a group as it is shown: a line that names members by their keys
+     * in the words shown now (GroupSystemLine), any other in the app's words as before, display-safe. Never read as a
+     * message (NAMES.md 6, audit A-1): what it says is words, whatever a member's name in it looks like.
+     */
+    static GroupSystemLine.Rendered systemLineForDisplay(final Context context, final GroupMessage message)
+    {
+        if (HelperGroup.isReconnectNoiseSystemMessage(message.text))
+        {
+            return GroupSystemLine.Rendered.plain("");
+        }
+        final GroupSystemLine.Rendered line =
+                GroupSystemLine.renderRow(context == null ? null : GroupSystemLine.words(context), message);
+        return line != null ? line : GroupSystemLine.Rendered.plain(
+                GroupSystemLine.displaySafe(HelperGroup.formatSystemMessageForDisplay(context, message.text)));
+    }
+
+    /**
+     * KHANDAQ (owner, 30.11.2026): the words of a group row where it is copied, forwarded, quoted or previewed: a
+     * service line as it is shown, through no message parser (NAMES.md 6.1); any other row without its reply header
+     * and mentions, as before.
+     */
+    static String plainTextForMessage(final Context context, final GroupMessage message)
+    {
+        if (message != null && TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(message.tox_group_peer_pubkey))
+        {
+            return systemLineForDisplay(context, message).text;
+        }
+        return GroupMentionHelper.cleanForClipboard(displayTextForMessage(context, message));
     }
 
     private static boolean sameSenderGroup(final GroupMessage current, final GroupMessage previous)

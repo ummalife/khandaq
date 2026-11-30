@@ -628,17 +628,43 @@ public class GroupMessageListHolder_text_incoming_not_read extends RecyclerView.
                                                 tileTone, openAuthor, peerPubkey);
         }
 
-        textView.setCustomRegex(TOXURL_PATTERN);
-        final String displayText = GroupMessageLayoutHelper.displayTextForMessage(context, m);
-        final GroupMentionHelper.ParsedGroupText parsedGroup = GroupMentionHelper.parse(displayText);
+        // KHANDAQ (owner, 30.11.2026; audit A-1): a service line is never read as a message, whatever a member's name
+        // in it looks like: no quote, mention, link or place in it (NAMES.md 6).
+        final GroupSystemLine.Rendered systemLine =
+                is_system_message ? GroupMessageLayoutHelper.systemLineForDisplay(context, m) : null;
+        final String displayText = systemLine != null ? systemLine.text
+                                                      : GroupMessageLayoutHelper.displayTextForMessage(context, m);
+        final GroupMentionHelper.ParsedGroupText parsedGroup =
+                systemLine != null ? wordsOnly(displayText) : GroupMentionHelper.parse(displayText);
         // KHANDAQ (inbox #10, 27.11): the quote of a message deleted here says so.
         HelperReply.markDeletedTarget(parsedGroup.reply, m);
         entry.mentionsYou = !is_system_message && mentionsSelf(parsedGroup, m);
-        final boolean locationBound = HelperLocationMessage.bind(itemView, textView, parsedGroup.bodyText, true);
-        if (!locationBound)
+        final boolean locationBound =
+                systemLine == null && HelperLocationMessage.bind(itemView, textView, parsedGroup.bodyText, true);
+        if (systemLine != null)
         {
-            GroupMessageBubbleTextHelper.bind(textView, parsedGroup, m.group_identifier, context,
-                                              group_search_messages_text);
+            HelperLocationMessage.hide(itemView);
+            // A member the line names opens as the author of an entry does, by the key the line was written with; a
+            // line stored before, and our own name, stay words.
+            final AirSystemLine.MemberTap openMember = (from, key) -> {
+                if (!is_selected)
+                {
+                    GroupMessageListActivity.open_group_peer_info_activity(from.getContext(), key,
+                                                                           m.group_identifier);
+                }
+            };
+            AirSystemLine.bind(textView, systemLine, selfKeyOf(m.group_identifier), AirSystemLine.style(context),
+                               openMember, group_search_messages_text);
+        }
+        else
+        {
+            AirSystemLine.clear(textView);
+            textView.setCustomRegex(TOXURL_PATTERN);
+            if (!locationBound)
+            {
+                GroupMessageBubbleTextHelper.bind(textView, parsedGroup, m.group_identifier, context,
+                                                  group_search_messages_text);
+            }
         }
         final View quoteHolder = itemView.findViewById(R.id.text_block_group);
         if (quoteHolder != null)
@@ -719,28 +745,46 @@ public class GroupMessageListHolder_text_incoming_not_read extends RecyclerView.
         {
             return false;
         }
-        try
+        // No key for this group now: only the handle check below.
+        final String selfKey = selfKeyOf(m.group_identifier);
+        for (final GroupMentionHelper.MentionEntry mention : parsed.mentions)
         {
-            final AirLiveOverride.Source standIn = AirLiveOverride.group(m.group_identifier);
-            final String selfKey = standIn != null
-                                   ? standIn.groupSelfPublicKey(m.group_identifier)
-                                   : MainActivity.tox_group_self_get_public_key(
-                                           tox_group_by_groupid__wrapper(m.group_identifier));
-            for (final GroupMentionHelper.MentionEntry mention : parsed.mentions)
+            if ((mention != null) && (mention.pubkey != null) && (selfKey != null)
+                && mention.pubkey.equalsIgnoreCase(selfKey))
             {
-                if ((mention != null) && (mention.pubkey != null) && (selfKey != null)
-                    && mention.pubkey.equalsIgnoreCase(selfKey))
-                {
-                    return true;
-                }
+                return true;
             }
-        }
-        catch (Throwable ignored)
-        {
-            // No key for this group now: only the handle check below.
         }
         return (parsed.bodyText != null) && (parsed.bodyText.indexOf('@') >= 0)
                && GroupMentionHelper.isSelfMentioned(m.text, m.group_identifier);
+    }
+
+    /** A text taken as its words only: no quote, mentions or anything else a message may carry. */
+    private static GroupMentionHelper.ParsedGroupText wordsOnly(final String text)
+    {
+        final GroupMentionHelper.ParsedGroupText words = new GroupMentionHelper.ParsedGroupText();
+        words.bodyText = text == null ? "" : text;
+        return words;
+    }
+
+    /** Our own key in the group (a debug build's stand-in's too); null when the group gives none now. */
+    private static String selfKeyOf(final String group_identifier)
+    {
+        if (group_identifier == null)
+        {
+            return null;
+        }
+        try
+        {
+            final AirLiveOverride.Source standIn = AirLiveOverride.group(group_identifier);
+            return standIn != null ? standIn.groupSelfPublicKey(group_identifier)
+                                   : MainActivity.tox_group_self_get_public_key(
+                                           tox_group_by_groupid__wrapper(group_identifier));
+        }
+        catch (Throwable ignored)
+        {
+            return null;
+        }
     }
 
     /**

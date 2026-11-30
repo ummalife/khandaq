@@ -949,6 +949,7 @@
     <string name="group_sys_peer_joined">%1$s вошёл(а) в группу</string>
     <string name="group_sys_peer_left">%1$s вышел(а) из группы (%2$s)</string>
     <string name="group_sys_peer_renamed">%1$s сменил(а) имя</string>
+    <string name="group_sys_open_member_menu">Открыть меню: %1$s</string>
     <string name="group_sys_peer_number">Участник %1$d</string>
     <string name="group_sys_privacy_changed">Приватность изменена:</string>
     <string name="group_sys_exit_quit">вышел(а) сам(а)</string>

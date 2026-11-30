@@ -50,6 +50,8 @@ auto_test(core corenetwork "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(core callvideosetup "" "")
 # KHANDAQ (calls audio, 30.11.2026): how a call takes the frames of its microphone.
 auto_test(core toxcallaudio "" "")
+# KHANDAQ (calls video, 30.11.2026): the size of the camera in a call.
+auto_test(video callvideomode "" "")
 auto_test(core chatid "" "")
 auto_test(core toxid "" "")
 auto_test(core toxstring "" "")

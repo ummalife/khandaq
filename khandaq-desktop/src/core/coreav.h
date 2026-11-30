@@ -20,6 +20,7 @@
 
 #pragma once
 
+#include "src/core/callvideosetup.h"
 #include "src/core/toxcall.h"
 #include "util/compatiblerecursivemutex.h"
 
@@ -131,6 +132,8 @@ private slots:
                                 void* self);
     static void audioBitrateCallback(ToxAV* toxAV, uint32_t friendNum, uint32_t rate, void* self);
     static void videoBitrateCallback(ToxAV* toxAV, uint32_t friendNum, uint32_t rate, void* self);
+    static void callCommCallback(ToxAV* toxAV, uint32_t friendNum, TOXAV_CALL_COMM_INFO info,
+                                 int64_t number, void* self);
 
 private:
     struct ToxAVDeleter
@@ -169,6 +172,8 @@ private:
      * @note Need to use STL container here, because Qt containers need a copy constructor.
      */
     std::map<uint32_t, ToxFriendCallPtr> calls;
+    // KHANDAQ (calls video, 30.11.2026): the calls whose video toxav switched to H.264.
+    CallVideoSetup::EncoderSwitches encoderSwitches;
 
 
     using ToxGroupCallPtr = std::unique_ptr<ToxGroupCall>;

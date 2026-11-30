@@ -1070,10 +1070,21 @@ void Widget::onCoreChanged(Core& core_)
     // KHANDAQ (0.2.91): what comes of the files of groups, each in its turn (groupFiles): a file
     // is written off this thread, and what comes after it waits for it. What came under a number
     // another group has taken by its turn is no more of a group here.
+    // KHANDAQ (30.11.2026, DESIGN-media-albums.md §0.3.1): but the entry of a member's file is made
+    // at once, as its offer comes (startGroupFileEntry): a text does not wait in groupFiles, and
+    // the caption the apps send right after a photo's offer stood above the photo, on its own,
+    // whenever the photo waited for its write or for the write of an earlier file of a group.
     connect(core, &Core::groupFileReceived, this,
             [this](int groupnumber, const ToxPk& sender, const QString& fileName,
                    const QByteArray& fileData, const QDateTime& timestamp, bool wasSynced,
                    const QByteArray& fileId) {
+                // One that came with no BEGIN, whole in one packet or relayed from the history.
+                // One that is coming already (its BEGIN made its entry) goes on in that entry.
+                if (!groupFileArrivals.contains(fileId)) {
+                    startGroupFileEntry(groupnumber, sender, fileName,
+                                        static_cast<qint64>(fileData.size()), fileId, true,
+                                        wasSynced);
+                }
                 const GroupId cameIn = groupList->id2Key(groupnumber);
                 groupFiles->then([=]() {
                     if (groupList->id2Key(groupnumber) == cameIn) {
@@ -1092,6 +1103,15 @@ void Widget::onCoreChanged(Core& core_)
     connect(core, &Core::groupFileArrivalStarted, this,
             [this](int groupnumber, const ToxPk& sender, const QString& fileName, qint64 fileSize,
                    const QByteArray& fileId) {
+                // KHANDAQ (30.11.2026, DESIGN-media-albums.md §0.3.1): a file not coming yet shows
+                // at once, at the place and the time of its BEGIN. One coming already, by its
+                // BEGIN again or by another member's under its id, goes in its turn, after what
+                // came of it before (onGroupFileArrivalStarted).
+                if (!groupFileArrivals.contains(fileId)) {
+                    startGroupFileEntry(groupnumber, sender, fileName, fileSize, fileId, false,
+                                        false);
+                    return;
+                }
                 const GroupId cameIn = groupList->id2Key(groupnumber);
                 groupFiles->then([=]() {
                     if (groupList->id2Key(groupnumber) == cameIn) {
@@ -4108,8 +4128,8 @@ void Widget::onGroupFileReceived(int groupnumber, const ToxPk& sender, const QSt
 {
     std::ignore = timestamp;
     const GroupId& groupId = groupList->id2Key(groupnumber);
-    // 0.2.57: the entry its BEGIN made goes on as this file's; where no entry of the file is made
-    // below, it ends as not come (stopGroupFileArrival).
+    // 0.2.57: the entry its offer made (startGroupFileEntry) goes on as this file's; where no
+    // entry of the file is made below, it ends as not come (stopGroupFileArrival).
     const auto arrival = groupFileArrivals.constFind(fileId);
     const bool arrived = arrival != groupFileArrivals.constEnd() && arrival->groupId == groupId
                          && arrival->sender == sender;
@@ -4173,7 +4193,7 @@ void Widget::onGroupFileReceived(int groupnumber, const ToxPk& sender, const QSt
         qDebug() << "onGroupFileReceived: a file of Khandaq Community waits for Accept,"
                  << fileData.size() << "bytes;" << heldGroupFiles.count() << "held,"
                  << heldGroupFiles.bytes() << "bytes";
-        // As below: a synced row alerts nobody and counts nothing, and a file whose BEGIN made its
+        // As below: a synced row alerts nobody and counts nothing, and a file whose offer made its
         // entry alerted then, not again for Accept.
         if (!arrived && !wasSynced) {
             newGroupMessageAlert(groupId, sender, groupFileWords(fileName),
@@ -4239,7 +4259,7 @@ void Widget::groupFileWritten(const GroupId& groupId, const ToxPk& sender,
 {
     const QByteArray fileId = file.resumeFileId;
     // As on its way in: one not written, or whose group went or whose sender deleted it
-    // meanwhile, makes no entry, and the entry its BEGIN made ends as not come.
+    // meanwhile, makes no entry, and the entry its offer made ends as not come.
     if (filePath.isEmpty() || !groupList->findGroup(groupId)
         || deletedInGroup(groupId, sender, Air::MessageEffect::Anchor::File, fileId)) {
         stopGroupFileArrival(fileId);
@@ -4271,8 +4291,8 @@ void Widget::groupFileWritten(const GroupId& groupId, const ToxPk& sender,
     //
     // Live rows are unaffected: toxcore authenticates their sender.
     //
-    // KHANDAQ (group notify parity, 2026-11-20): a file whose BEGIN made its entry alerted then
-    // (onGroupFileArrivalStarted), and not again. A synced file, unlike a relayed text, does not
+    // KHANDAQ (group notify parity, 2026-11-20): a file whose offer made its entry alerted then
+    // (startGroupFileEntry), and not again. A synced file, unlike a relayed text, does not
     // count as unread either: the ids of the files that came are kept in memory only
     // (ngcFileMsgIdSeen), so after a restart the history sync can bring a small file of the last
     // hours again, and each such copy would count once more.
@@ -4503,6 +4523,14 @@ void Widget::onGroupFileArrivalStarted(int groupnumber, const ToxPk& sender,
         stopGroupFileArrival(fileId);
         stoppedGroupFileArrivals.remove(fileId);
     }
+    startGroupFileEntry(groupnumber, sender, fileName, fileSize, fileId, false, false);
+}
+
+void Widget::startGroupFileEntry(int groupnumber, const ToxPk& sender, const QString& fileName,
+                                 qint64 fileSize, const QByteArray& fileId, bool whole,
+                                 bool relayed)
+{
+    const GroupId& groupId = groupList->id2Key(groupnumber);
     // No entry for a file whose sender toxcore cannot name yet, nor one of a member whose
     // messages are hidden, nor one its sender deleted: onGroupFileReceived makes its entry, or
     // drops it, once it is here.
@@ -4520,22 +4548,37 @@ void Widget::onGroupFileArrivalStarted(int groupnumber, const ToxPk& sender,
                  sanitizeGroupFileName(fileName), QString(), static_cast<uint64_t>(fileSize),
                  ToxFile::RECEIVING);
     file.resumeFileId = fileId;
-    // One that stopped coming before has its entry of then back.
-    const bool entryOfBefore = stoppedGroupFileArrivals.remove(fileId);
+    // KHANDAQ (0.2.57): who sent a relayed file is what the member who relayed it says (Report).
+    file.relayed = relayed;
+    // One that stopped coming before has its entry of then back, as its BEGIN comes again. A whole
+    // one makes its own, as it did once written: a member's copy relayed from the history never
+    // takes the entry of the live file of its id.
+    const bool entryOfBefore = !whole && stoppedGroupFileArrivals.remove(fileId);
     file.continued = entryOfBefore;
-    // INITIALIZING creates the history record; TRANSMITTING shows the bar, which the chunks move.
+    // INITIALIZING creates the history record; TRANSMITTING shows the bar, which the chunks move,
+    // and which is full for one whose bytes are all here until it is written.
     file.status = ToxFile::INITIALIZING;
     updateGroupFileInChatLog(groupId, sender, file);
     file.continued = false;
     file.status = ToxFile::TRANSMITTING;
-    file.progress.addSample(0, QTime::currentTime());
+    file.progress.addSample(whole ? file.progress.getFileSize() : 0, QTime::currentTime());
     updateGroupFileInChatLog(groupId, sender, file);
     groupFileArrivals.insert(fileId, GroupFileArrival{groupId, sender, file});
+    // KHANDAQ (0.2.57, review): once the entry of a relayed file is made, the local store marks
+    // it, so a Report on it names nobody in a later launch too (GroupChatForm::prepareReport),
+    // one that ends as not come included.
+    if (relayed) {
+        if (airLocal) {
+            airLocal->markRelayed(Air::fileEntryKey(groupId.toString(), fileId));
+        }
+        // KHANDAQ (K-01): a synced row alerts nobody and counts nothing (groupFileWritten).
+        return;
+    }
     // KHANDAQ (group notify parity, 2026-11-20): a file of a member alerts once, as its entry
     // shows, as a file of a person does once it is offered (onFileReceiveRequested), not when the
     // last of its chunks came, minutes later for a large one: onGroupFileReceived says nothing of
-    // a file whose entry its BEGIN made. One that goes on in its entry of before is no news, as
-    // between two people. Chunks come only live, from the member toxcore vouches for.
+    // a file whose entry its offer made. One that goes on in its entry of before is no news, as
+    // between two people. A live file comes only from the member toxcore vouches for.
     if (!entryOfBefore) {
         newGroupMessageAlert(groupId, sender, groupFileWords(fileName),
                              settings.getGroupAlwaysNotify());

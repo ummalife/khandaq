@@ -211,7 +211,8 @@ dedup already take this id as it is.
   nothing between the offer and the caption.
   For that rule every client dates a member's file row when its offer comes (`0x11` or BEGIN), not
   when the file is written: Android does (`HelperGroup.java:8616-8617, 12018-12019`), iOS since #382
-  (`OCTSubmanagerGroupsImpl.m:7514-7527`), the desktop must (§0.3, item 1).
+  (`OCTSubmanagerGroupsImpl.m:7514-7527`), the desktop since 0.2.95 (`Widget::startGroupFileEntry`,
+  which ends §0.3, item 1).
 - **For an old client** the caption is in both cases an ordinary text after the photos, sent when it
   is sent today.
 - The caption carries no reply header: an album sent as a reply carries the reply on item 0 (§5.1).

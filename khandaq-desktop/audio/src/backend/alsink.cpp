@@ -50,14 +50,14 @@ void AlSink::playAudioBuffer(const int16_t* data, int samples, unsigned channels
     }
 }
 
-void AlSink::playMono16Sound(const IAudioSink::Sound& sound)
+void AlSink::playMono16Sound(const IAudioSink::Sound& sound, const QString& set)
 {
     QMutexLocker locker{&killLock};
 
     if (killed) {
         qCritical() << "Trying to play sound on an invalid sink";
     } else {
-        audio.playMono16Sound(*this, sound);
+        audio.playMono16Sound(*this, sound, set);
     }
 }
 

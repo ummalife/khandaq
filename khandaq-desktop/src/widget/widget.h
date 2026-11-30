@@ -583,7 +583,13 @@ private:
     void retranslateUi();
     void focusChatInput();
     void openDialog(GenericChatroomWidget* widget, bool newWindow);
-    void playNotificationSound(IAudioSink::Sound sound);
+    void playNotificationSound(IAudioSink::Sound sound, const QString& set);
+    /**
+     * KHANDAQ (sounds v2, 30.11.2026): the notification of a set, as Sound set and Choose sound
+     * play it when one is picked (docs/SOUNDS.md, rule 9); stopSoundPreview cuts it short.
+     */
+    void previewSoundSet(const QString& set);
+    void stopSoundPreview();
     void cleanupNotificationSound();
     /**
      * KHANDAQ (sounds, 29.11.2026): a chat sound (Event::Arrived or Event::Sent), with how things
@@ -756,6 +762,8 @@ private:
      */
     std::unique_ptr<IAudioSink> callTone;
     IAudioSink::Sound callToneSound = IAudioSink::Sound::IncomingCall;
+    /** KHANDAQ (sounds v2, 30.11.2026): the set a person picks, heard once (previewSoundSet). */
+    std::unique_ptr<IAudioSink> soundPreview;
     /** The calls that ring now, by person: true for theirs, false for ours. */
     QMap<ToxPk, bool> ringingCalls;
     /** Since the last message_in or notification (Air::Sounds::Facts). */

@@ -76,15 +76,12 @@ Sound sentSound(const Facts& facts)
     return Sound::MessageOut;
 }
 
-} // namespace
-
-Sound soundFor(const Facts& facts)
+Sound callSound(const Facts& facts)
 {
     switch (facts.event) {
     case Event::Arrived:
-        return arrivedSound(facts);
     case Event::Sent:
-        return sentSound(facts);
+        break;
     // Rule 5: the call sounds keep to no setting.
     case Event::CallRings:
         return facts.inCall ? Sound::CallWaiting : Sound::CallIncoming;
@@ -97,6 +94,48 @@ Sound soundFor(const Facts& facts)
         return facts.connected || facts.outgoing ? Sound::CallEnded : Sound::None;
     }
     return Sound::None;
+}
+
+} // namespace
+
+QStringList sets()
+{
+    return {QString::fromLatin1(defaultSet), QStringLiteral("clicks"), QStringLiteral("wood"),
+            QStringLiteral("paper"), QStringLiteral("bubbles")};
+}
+
+QString knownSet(const QString& id)
+{
+    return sets().contains(id) ? id : QString::fromLatin1(defaultSet);
+}
+
+bool Decision::movesBurstClock() const
+{
+    return sound == Sound::MessageIn || sound == Sound::Notification;
+}
+
+Decision soundFor(const Facts& facts)
+{
+    Decision decision;
+    switch (facts.event) {
+    case Event::Arrived:
+        decision.sound = arrivedSound(facts);
+        break;
+    case Event::Sent:
+        decision.sound = sentSound(facts);
+        break;
+    case Event::CallRings:
+    case Event::CallDials:
+    case Event::CallConnected:
+    case Event::CallEnded:
+        decision.sound = callSound(facts);
+        return decision;
+    }
+    // Rule 9: the rules above say when a chat sound plays, the set which file.
+    if (decision.sound != Sound::None) {
+        decision.set = knownSet(facts.soundSet);
+    }
+    return decision;
 }
 
 bool waitedInQueue(qint64 writtenAtMs, qint64 connectedAtMs, qint64 arrivedAtMs)

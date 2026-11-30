@@ -70,6 +70,8 @@ private slots:
     void soundsInChatStartOn();
     void soundsInChatOffIsKept();
     void echoCancellationIsOnUntilTurnedOff();
+    void theSoundSetIsDropsUntilChosen();
+    void anUnknownSoundSetIsKept();
 
 private:
     QString iniPath() const;
@@ -196,6 +198,39 @@ void TestSettings::echoCancellationIsOnUntilTurnedOff()
     }
     Settings again(messages);
     QVERIFY(!again.getEchoCancellation());
+}
+
+void TestSettings::theSoundSetIsDropsUntilChosen()
+{
+    // KHANDAQ (sounds v2, 30.11.2026): per device, under General/soundSet (docs/SOUNDS.md, rule 9).
+    {
+        Settings settings(messages);
+        QCOMPARE(settings.getSoundSet(), QStringLiteral("drops"));
+        QSignalSpy changed(&settings, &Settings::soundSetChanged);
+        settings.setSoundSet(QStringLiteral("wood"));
+        settings.setSoundSet(QStringLiteral("wood"));
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(changed.at(0).at(0).toString(), QStringLiteral("wood"));
+        settings.saveGlobal();
+    }
+    {
+        const QSettings ini(iniPath(), QSettings::IniFormat);
+        QCOMPARE(ini.value(QStringLiteral("General/soundSet")).toString(), QStringLiteral("wood"));
+    }
+    Settings again(messages);
+    QCOMPARE(again.getSoundSet(), QStringLiteral("wood"));
+    // The test sound of Settings, Calls reads it through the audio settings.
+    const IAudioSettings& audio = again;
+    QCOMPARE(audio.getSoundSet(), QStringLiteral("wood"));
+}
+
+void TestSettings::anUnknownSoundSetIsKept()
+{
+    // A set a newer version added stays as stored, so a downgrade and back keeps it; it plays as
+    // Drops here (Air::Sounds::knownSet).
+    writeIni(QStringLiteral("General"), QStringLiteral("soundSet"), QStringLiteral("glass"));
+    Settings settings(messages);
+    QCOMPARE(settings.getSoundSet(), QStringLiteral("glass"));
 }
 
 int main(int argc, char* argv[])

@@ -11,7 +11,9 @@ The audio backend plays PCM with signed 16-bit integers, little endian, at a sam
 # Making them
 
 `scripts/build-sounds.py` builds the masters and writes these copies from them, named
-`khandaq_<sound>.s16le.pcm`:
+`khandaq_<sound>.s16le.pcm` for the calls and the chat sounds of the default set (Drops), and
+`khandaq_<set>_<sound>.s16le.pcm` for the chat sounds of the other sets (`docs/SOUNDS.md`, "Sound
+sets"). Each one is listed in `audio_res.qrc`.
 ```
 python3 scripts/build-sounds.py export desktop
 ```

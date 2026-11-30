@@ -65,6 +65,10 @@ public:
     virtual bool getEchoCancellation() const = 0;
     virtual void setEchoCancellation(bool enabled) = 0;
 
+    // KHANDAQ (sounds v2, 30.11.2026): the set of chat sounds (docs/SOUNDS.md, rule 9), which the
+    // test sound plays in (IAudioSink::getSound).
+    virtual QString getSoundSet() const = 0;
+
     DECLARE_SIGNAL(inDevChanged, const QString& device);
     DECLARE_SIGNAL(audioInDevEnabledChanged, bool enabled);
 

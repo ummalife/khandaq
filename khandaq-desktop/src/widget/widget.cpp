@@ -1443,6 +1443,8 @@ AirSettingsPage& Widget::settingsScreen()
         connect(settingsPage, &AirSettingsPage::trayIconChanged, this, &Widget::updateIcons);
         connect(settingsPage, &AirSettingsPage::restartRequested, this,
                 &Widget::restartApplication);
+        connect(settingsPage, &AirSettingsPage::soundPreviewRequested, this, &Widget::previewSoundSet);
+        connect(settingsPage, &AirSettingsPage::soundPreviewStopped, this, &Widget::stopSoundPreview);
 #if UPDATE_CHECK_ENABLED
         connect(settingsPage, &AirSettingsPage::updateCheckRequested, this, [this] {
             if (updateBand) {
@@ -1546,11 +1548,12 @@ void Widget::setStatusMessage(const QString& statusMessage)
 /**
  * @brief Plays a sound once via the audioNotification AudioSink
  * @param sound Sound to play
+ * @param set KHANDAQ (sounds v2, 30.11.2026): the set of a chat sound (IAudioSink::getSound)
  *
  * KHANDAQ (sounds, 29.11.2026): the tones that loop while a call rings have a sink of their own
  * (refreshCallTone).
  */
-void Widget::playNotificationSound(IAudioSink::Sound sound)
+void Widget::playNotificationSound(IAudioSink::Sound sound, const QString& set)
 {
     if (!settings.getAudioOutDevEnabled()) {
         // don't try to play sounds if audio is disabled
@@ -1567,7 +1570,7 @@ void Widget::playNotificationSound(IAudioSink::Sound sound)
 
     audioNotification->connectTo_finishedPlaying(this, [this](){ cleanupNotificationSound(); });
 
-    audioNotification->playMono16Sound(sound);
+    audioNotification->playMono16Sound(sound, set);
 }
 
 void Widget::cleanupNotificationSound()
@@ -1584,23 +1587,45 @@ void Widget::playChatSound(Air::Sounds::Facts facts)
     facts.busySound = settings.getBusySound();
     facts.inChatSounds = settings.getInChatSounds();
     facts.sinceChatSoundMs = lastChatSound.isValid() ? lastChatSound.elapsed() : -1;
-    const Air::Sounds::Sound sound = Air::Sounds::soundFor(facts);
-    if (sound == Air::Sounds::Sound::None) {
+    facts.soundSet = settings.getSoundSet();
+    const Air::Sounds::Decision decision = Air::Sounds::soundFor(facts);
+    if (decision.sound == Air::Sounds::Sound::None) {
         return;
     }
     // The bursts are counted from what played (docs/SOUNDS.md, rule 4), and a send is none.
-    if (sound != Air::Sounds::Sound::MessageOut) {
+    if (decision.movesBurstClock()) {
         lastChatSound.start();
     }
-    playNotificationSound(sinkSound(sound));
+    playNotificationSound(sinkSound(decision.sound), decision.set);
 }
 
 void Widget::playCallChime(const Air::Sounds::Facts& facts)
 {
-    const Air::Sounds::Sound sound = Air::Sounds::soundFor(facts);
-    if (sound != Air::Sounds::Sound::None) {
-        playNotificationSound(sinkSound(sound));
+    const Air::Sounds::Decision decision = Air::Sounds::soundFor(facts);
+    if (decision.sound != Air::Sounds::Sound::None) {
+        playNotificationSound(sinkSound(decision.sound), decision.set);
     }
+}
+
+void Widget::previewSoundSet(const QString& set)
+{
+    // KHANDAQ (sounds v2, 30.11.2026): the person asked for it, so it plays whatever Sound and
+    // Sounds in chat say, on a sink of its own that leaving the screen stops (rule 9).
+    soundPreview.reset();
+    if (!settings.getAudioOutDevEnabled()) {
+        return;
+    }
+    soundPreview = audio.makeSink();
+    if (soundPreview == nullptr) {
+        qDebug() << "Failed to allocate AudioSink";
+        return;
+    }
+    soundPreview->playMono16Sound(IAudioSink::Sound::NewMessage, Air::Sounds::knownSet(set));
+}
+
+void Widget::stopSoundPreview()
+{
+    soundPreview.reset();
 }
 
 bool Widget::callGoesOn() const
@@ -1656,7 +1681,7 @@ void Widget::refreshCallTone()
     Air::Sounds::Facts facts;
     facts.event = theirs ? Air::Sounds::Event::CallRings : Air::Sounds::Event::CallDials;
     facts.inCall = callConnectedBesides(ringing);
-    const IAudioSink::Sound tone = sinkSound(Air::Sounds::soundFor(facts));
+    const IAudioSink::Sound tone = sinkSound(Air::Sounds::soundFor(facts).sound);
     if (callTone != nullptr && callToneSound == tone) {
         return;
     }
@@ -1670,7 +1695,7 @@ void Widget::refreshCallTone()
         return;
     }
     callToneSound = tone;
-    callTone->playMono16Sound(tone);
+    callTone->playMono16Sound(tone, QString());
     callTone->startLoop();
 }
 
@@ -6333,7 +6358,8 @@ void Widget::runShotScript(const QString& path)
                 settings.setCompactLayout(rest == QStringLiteral("on"));
             } else if (command == QStringLiteral("settings")) {
                 // settings [section]: the settings page, at a section named as its object names
-                // say it (appearance, notifications, privacy, transfer, network, window, about).
+                // say it (appearance, notifications, sounds, privacy, transfer, network, window,
+                // about).
                 onShowSettings();
                 AirSettingsPage::Section section = AirSettingsPage::Section::Appearance;
                 if (!rest.isEmpty() && !AirSettingsPage::sectionNamed(rest, &section)) {

@@ -19,12 +19,16 @@
 
 #pragma once
 
+#include <QString>
+#include <QStringList>
 #include <QtGlobal>
 
 /**
  * KHANDAQ (sounds, 29.11.2026): which of the sounds of docs/SOUNDS.md plays now, if any, apart from
  * any widget. The main window tells what happened and how things stand (Facts), soundFor answers
  * by the rules of the contract, and the tests check every rule without a sound card.
+ *
+ * KHANDAQ (sounds v2, 30.11.2026): and in which set (rules 9 and 15).
  */
 namespace Air {
 namespace Sounds {
@@ -92,6 +96,19 @@ constexpr qint64 queuedBeforeMs = 60 * 1000;
  */
 constexpr qint64 queueFlushMs = 2 * 60 * 1000;
 
+/** The set of chat sounds a device starts with, and the one an id it does not know plays as. */
+constexpr char defaultSet[] = "drops";
+
+/**
+ * The sets of chat sounds, in the order Settings, Sounds lists them (docs/SOUNDS.md, "Sound
+ * sets"): drops, clicks, wood, paper, bubbles. A set gives message_in, message_out and the
+ * notification; the call sounds are the same in every set.
+ */
+QStringList sets();
+
+/** id when it names a set of sets(), else defaultSet: a set of a newer version plays as Drops. */
+QString knownSet(const QString& id);
+
 /** How things stand when something happens. */
 struct Facts
 {
@@ -128,16 +145,34 @@ struct Facts
     bool inChatSounds = true;
     /** Since the last message_in or notification, in ms; negative before the first. */
     qint64 sinceChatSoundMs = -1;
+    /** Sounds, Sound set (soundSet): the set id as stored, known or not (rule 9). */
+    QString soundSet;
+};
+
+/** What soundFor decides. */
+struct Decision
+{
+    /** The sound that plays, or Sound::None. */
+    Sound sound = Sound::None;
+    /**
+     * The set whose file plays it, a set of sets() (IAudioSink::getSound): for message_in,
+     * message_out and the notification; empty for a call sound and for none.
+     */
+    QString set;
+
+    /** It counts for the burst clock of rule 4: message_in or the notification plays. */
+    bool movesBurstClock() const;
 };
 
 /**
- * The sound that plays for facts, or Sound::None. A call sound always plays: Busy, the settings
- * and the chat sounds do not hold it back. message_in and notification never play for what is
- * ours, fetched, muted or no message, nor during a call; one of them plays at most once per
- * chatSoundGapMs. message_in plays in the chat in front, notification anywhere else, with the
- * notification. Sounds in chat governs message_in and message_out.
+ * The sound that plays for facts, or Sound::None, and its set. A call sound always plays: Busy,
+ * the settings and the chat sounds do not hold it back. message_in and notification never play for
+ * what is ours, fetched, muted or no message, nor during a call; one of them plays at most once
+ * per chatSoundGapMs. message_in plays in the chat in front, notification anywhere else, with the
+ * notification. Sounds in chat governs message_in and message_out. A chat sound plays in the set
+ * of Sound set (knownSet).
  */
-Sound soundFor(const Facts& facts);
+Decision soundFor(const Facts& facts);
 
 /**
  * Whether a text of a contact that came at arrivedAtMs waited in their queue until we were

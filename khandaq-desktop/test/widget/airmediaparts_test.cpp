@@ -61,7 +61,7 @@ public:
     }
 
     void playAudioBuffer(const int16_t*, int, unsigned, int) const override {}
-    void playMono16Sound(const IAudioSink::Sound&) override {}
+    void playMono16Sound(const IAudioSink::Sound&, const QString&) override {}
     void startLoop() override {}
     void stopLoop() override {}
     operator bool() const override

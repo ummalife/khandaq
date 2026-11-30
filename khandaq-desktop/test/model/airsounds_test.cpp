@@ -145,16 +145,24 @@ private slots:
     void newTextIsNotQueued();
     void textWithoutStampIsNew();
     void lateTextIsNew();
+    // Version 2 (30.11.2026): the sets (rules 9 and 15).
+    void theSetsAreFiveInTheirOrder();
+    void anUnknownOrEmptySetIsDrops();
+    void eachChatSoundPlaysInTheChosenSet();
+    void anUnknownSetPlaysAsDrops();
+    void callSoundsHaveNoSet();
+    void silenceHasNoSet();
+    void onlyMessageInAndTheNotificationMoveTheBurstClock();
 };
 
 void TestAirSounds::messageInPlaysInTheChatInFront()
 {
-    QCOMPARE(soundFor(inFront()), Sound::MessageIn);
+    QCOMPARE(soundFor(inFront()).sound, Sound::MessageIn);
 }
 
 void TestAirSounds::notificationPlaysAnywhereElse()
 {
-    QCOMPARE(soundFor(elsewhere()), Sound::Notification);
+    QCOMPARE(soundFor(elsewhere()).sound, Sound::Notification);
 }
 
 void TestAirSounds::neverBothForOneMessage()
@@ -162,9 +170,9 @@ void TestAirSounds::neverBothForOneMessage()
     // In front a message never makes the notification sound, even when it would notify.
     Facts facts = inFront();
     facts.notified = true;
-    QCOMPARE(soundFor(facts), Sound::MessageIn);
+    QCOMPARE(soundFor(facts).sound, Sound::MessageIn);
     facts.inChatSounds = false;
-    QCOMPARE(soundFor(facts), Sound::None);
+    QCOMPARE(soundFor(facts).sound, Sound::None);
 }
 
 void TestAirSounds::ownMessagesAreSilent()
@@ -172,10 +180,10 @@ void TestAirSounds::ownMessagesAreSilent()
     // Ours from another device, or back from a relay or a sync.
     Facts front = inFront();
     front.own = true;
-    QCOMPARE(soundFor(front), Sound::None);
+    QCOMPARE(soundFor(front).sound, Sound::None);
     Facts behind = elsewhere();
     behind.own = true;
-    QCOMPARE(soundFor(behind), Sound::None);
+    QCOMPARE(soundFor(behind).sound, Sound::None);
 }
 
 void TestAirSounds::backlogIsSilent()
@@ -183,10 +191,10 @@ void TestAirSounds::backlogIsSilent()
     // A group's history sync, a relay's backlog, a contact's queue.
     Facts front = inFront();
     front.backlog = true;
-    QCOMPARE(soundFor(front), Sound::None);
+    QCOMPARE(soundFor(front).sound, Sound::None);
     Facts behind = elsewhere();
     behind.backlog = true;
-    QCOMPARE(soundFor(behind), Sound::None);
+    QCOMPARE(soundFor(behind).sound, Sound::None);
 }
 
 void TestAirSounds::onlyMessagesAndRequestsSound_data()
@@ -205,21 +213,21 @@ void TestAirSounds::onlyMessagesAndRequestsSound()
     QFETCH(Kind, kind);
     Facts front = inFront();
     front.kind = kind;
-    QCOMPARE(soundFor(front), Sound::None);
+    QCOMPARE(soundFor(front).sound, Sound::None);
     Facts behind = elsewhere();
     behind.kind = kind;
-    QCOMPARE(soundFor(behind), Sound::None);
+    QCOMPARE(soundFor(behind).sound, Sound::None);
 }
 
 void TestAirSounds::mutedChatIsSilent()
 {
     Facts front = inFront();
     front.muted = true;
-    QCOMPARE(soundFor(front), Sound::None);
+    QCOMPARE(soundFor(front).sound, Sound::None);
     // Muted counts whether or not the caller also held the notification back.
     Facts behind = elsewhere();
     behind.muted = true;
-    QCOMPARE(soundFor(behind), Sound::None);
+    QCOMPARE(soundFor(behind).sound, Sound::None);
 }
 
 void TestAirSounds::heldBackNotificationIsSilent()
@@ -227,11 +235,11 @@ void TestAirSounds::heldBackNotificationIsSilent()
     // Only when someone mentions you: another message of a group is counted without a sound.
     Facts behind = elsewhere();
     behind.notified = false;
-    QCOMPARE(soundFor(behind), Sound::None);
+    QCOMPARE(soundFor(behind).sound, Sound::None);
     // In the open chat it is read where it lands.
     Facts front = inFront();
     front.notified = false;
-    QCOMPARE(soundFor(front), Sound::MessageIn);
+    QCOMPARE(soundFor(front).sound, Sound::MessageIn);
 }
 
 void TestAirSounds::requestSoundsOnlyBehind()
@@ -239,15 +247,15 @@ void TestAirSounds::requestSoundsOnlyBehind()
     // A contact request, an invitation, a member's offer of a contact: no chat to be in front.
     Facts front = inFront();
     front.kind = Kind::Request;
-    QCOMPARE(soundFor(front), Sound::None);
+    QCOMPARE(soundFor(front).sound, Sound::None);
     Facts behind = elsewhere();
     behind.kind = Kind::Request;
-    QCOMPARE(soundFor(behind), Sound::Notification);
+    QCOMPARE(soundFor(behind).sound, Sound::Notification);
 }
 
 void TestAirSounds::messageOutPlaysOnEverySend()
 {
-    QCOMPARE(soundFor(sent()), Sound::MessageOut);
+    QCOMPARE(soundFor(sent()).sound, Sound::MessageOut);
 }
 
 void TestAirSounds::messageOutPlaysInAMutedChat()
@@ -255,7 +263,7 @@ void TestAirSounds::messageOutPlaysInAMutedChat()
     // Mute is about what comes in.
     Facts facts = sent();
     facts.muted = true;
-    QCOMPARE(soundFor(facts), Sound::MessageOut);
+    QCOMPARE(soundFor(facts).sound, Sound::MessageOut);
 }
 
 void TestAirSounds::messageOutIsNotThrottled()
@@ -263,7 +271,7 @@ void TestAirSounds::messageOutIsNotThrottled()
     // A chat sound a moment ago does not hold a send back.
     Facts facts = sent();
     facts.sinceChatSoundMs = 0;
-    QCOMPARE(soundFor(facts), Sound::MessageOut);
+    QCOMPARE(soundFor(facts).sound, Sound::MessageOut);
 }
 
 void TestAirSounds::burstsPlayOneChatSound()
@@ -271,14 +279,14 @@ void TestAirSounds::burstsPlayOneChatSound()
     for (const Facts& base : {inFront(), elsewhere()}) {
         Facts facts = base;
         facts.sinceChatSoundMs = 0;
-        QCOMPARE(soundFor(facts), Sound::None);
+        QCOMPARE(soundFor(facts).sound, Sound::None);
         facts.sinceChatSoundMs = Air::Sounds::chatSoundGapMs - 1;
-        QCOMPARE(soundFor(facts), Sound::None);
+        QCOMPARE(soundFor(facts).sound, Sound::None);
         facts.sinceChatSoundMs = Air::Sounds::chatSoundGapMs;
-        QVERIFY(soundFor(facts) != Sound::None);
+        QVERIFY(soundFor(facts).sound != Sound::None);
         // Before the first chat sound.
         facts.sinceChatSoundMs = -1;
-        QVERIFY(soundFor(facts) != Sound::None);
+        QVERIFY(soundFor(facts).sound != Sound::None);
     }
     QCOMPARE(Air::Sounds::chatSoundGapMs, static_cast<qint64>(1500));
 }
@@ -289,17 +297,17 @@ void TestAirSounds::burstGapIsAcrossAllChats()
     // notification a moment ago holds a message_in back, and the other way round.
     Facts front = inFront();
     front.sinceChatSoundMs = 200;
-    QCOMPARE(soundFor(front), Sound::None);
+    QCOMPARE(soundFor(front).sound, Sound::None);
     Facts behind = elsewhere();
     behind.sinceChatSoundMs = 200;
-    QCOMPARE(soundFor(behind), Sound::None);
+    QCOMPARE(soundFor(behind).sound, Sound::None);
 }
 
 void TestAirSounds::noChatSoundDuringACall()
 {
     for (Facts facts : {inFront(), elsewhere(), sent()}) {
         facts.inCall = true;
-        QCOMPARE(soundFor(facts), Sound::None);
+        QCOMPARE(soundFor(facts).sound, Sound::None);
     }
 }
 
@@ -307,7 +315,7 @@ void TestAirSounds::chatSoundsObeySound()
 {
     for (Facts facts : {inFront(), elsewhere(), sent()}) {
         facts.notifySound = false;
-        QCOMPARE(soundFor(facts), Sound::None);
+        QCOMPARE(soundFor(facts).sound, Sound::None);
     }
 }
 
@@ -316,7 +324,7 @@ void TestAirSounds::chatSoundsObeyNotify()
     // Sound is a row under Notify about new messages, off with it.
     for (Facts facts : {inFront(), elsewhere(), sent()}) {
         facts.notifyOn = false;
-        QCOMPARE(soundFor(facts), Sound::None);
+        QCOMPARE(soundFor(facts).sound, Sound::None);
     }
 }
 
@@ -326,12 +334,12 @@ void TestAirSounds::chatSoundsObeyBusy()
         Facts facts = base;
         facts.busy = true;
         facts.busySound = false;
-        QCOMPARE(soundFor(facts), Sound::None);
+        QCOMPARE(soundFor(facts).sound, Sound::None);
         facts.busySound = true;
-        QCOMPARE(soundFor(facts), soundFor(base));
+        QCOMPARE(soundFor(facts).sound, soundFor(base).sound);
         // Sound while Busy plays nothing while we are not Busy.
         facts.busy = false;
-        QCOMPARE(soundFor(facts), soundFor(base));
+        QCOMPARE(soundFor(facts).sound, soundFor(base).sound);
     }
 }
 
@@ -339,43 +347,43 @@ void TestAirSounds::soundsInChatGovernsInAndOut()
 {
     Facts front = inFront();
     front.inChatSounds = false;
-    QCOMPARE(soundFor(front), Sound::None);
+    QCOMPARE(soundFor(front).sound, Sound::None);
     Facts out = sent();
     out.inChatSounds = false;
-    QCOMPARE(soundFor(out), Sound::None);
+    QCOMPARE(soundFor(out).sound, Sound::None);
 }
 
 void TestAirSounds::soundsInChatLeavesTheNotification()
 {
     Facts behind = elsewhere();
     behind.inChatSounds = false;
-    QCOMPARE(soundFor(behind), Sound::Notification);
+    QCOMPARE(soundFor(behind).sound, Sound::Notification);
 }
 
 void TestAirSounds::incomingCallRings()
 {
-    QCOMPARE(soundFor(call(Event::CallRings)), Sound::CallIncoming);
+    QCOMPARE(soundFor(call(Event::CallRings)).sound, Sound::CallIncoming);
 }
 
 void TestAirSounds::callWaitingRingsDuringACall()
 {
     Facts facts = call(Event::CallRings);
     facts.inCall = true;
-    QCOMPARE(soundFor(facts), Sound::CallWaiting);
+    QCOMPARE(soundFor(facts).sound, Sound::CallWaiting);
 }
 
 void TestAirSounds::outgoingCallRingsBack()
 {
-    QCOMPARE(soundFor(call(Event::CallDials)), Sound::CallOutgoing);
+    QCOMPARE(soundFor(call(Event::CallDials)).sound, Sound::CallOutgoing);
     // Another call that goes on does not change the ringback.
     Facts facts = call(Event::CallDials);
     facts.inCall = true;
-    QCOMPARE(soundFor(facts), Sound::CallOutgoing);
+    QCOMPARE(soundFor(facts).sound, Sound::CallOutgoing);
 }
 
 void TestAirSounds::connectedCallChimes()
 {
-    QCOMPARE(soundFor(call(Event::CallConnected)), Sound::CallConnected);
+    QCOMPARE(soundFor(call(Event::CallConnected)).sound, Sound::CallConnected);
 }
 
 void TestAirSounds::endedCallChimesWhenConnected()
@@ -384,9 +392,9 @@ void TestAirSounds::endedCallChimesWhenConnected()
     Facts facts = call(Event::CallEnded);
     facts.connected = true;
     facts.outgoing = false;
-    QCOMPARE(soundFor(facts), Sound::CallEnded);
+    QCOMPARE(soundFor(facts).sound, Sound::CallEnded);
     facts.outgoing = true;
-    QCOMPARE(soundFor(facts), Sound::CallEnded);
+    QCOMPARE(soundFor(facts).sound, Sound::CallEnded);
 }
 
 void TestAirSounds::declinedOutgoingCallChimes()
@@ -395,7 +403,7 @@ void TestAirSounds::declinedOutgoingCallChimes()
     Facts facts = call(Event::CallEnded);
     facts.connected = false;
     facts.outgoing = true;
-    QCOMPARE(soundFor(facts), Sound::CallEnded);
+    QCOMPARE(soundFor(facts).sound, Sound::CallEnded);
 }
 
 void TestAirSounds::missedIncomingCallIsSilent()
@@ -404,21 +412,21 @@ void TestAirSounds::missedIncomingCallIsSilent()
     Facts facts = call(Event::CallEnded);
     facts.connected = false;
     facts.outgoing = false;
-    QCOMPARE(soundFor(facts), Sound::None);
+    QCOMPARE(soundFor(facts).sound, Sound::None);
 }
 
 void TestAirSounds::callSoundsKeepToNoSetting()
 {
-    QCOMPARE(soundFor(allHeldBack(call(Event::CallRings))), Sound::CallIncoming);
-    QCOMPARE(soundFor(allHeldBack(call(Event::CallDials))), Sound::CallOutgoing);
-    QCOMPARE(soundFor(allHeldBack(call(Event::CallConnected))), Sound::CallConnected);
+    QCOMPARE(soundFor(allHeldBack(call(Event::CallRings))).sound, Sound::CallIncoming);
+    QCOMPARE(soundFor(allHeldBack(call(Event::CallDials))).sound, Sound::CallOutgoing);
+    QCOMPARE(soundFor(allHeldBack(call(Event::CallConnected))).sound, Sound::CallConnected);
     Facts ended = allHeldBack(call(Event::CallEnded));
     ended.connected = true;
-    QCOMPARE(soundFor(ended), Sound::CallEnded);
+    QCOMPARE(soundFor(ended).sound, Sound::CallEnded);
     // What holds a call sound back holds every chat sound back.
-    QCOMPARE(soundFor(allHeldBack(inFront())), Sound::None);
-    QCOMPARE(soundFor(allHeldBack(elsewhere())), Sound::None);
-    QCOMPARE(soundFor(allHeldBack(sent())), Sound::None);
+    QCOMPARE(soundFor(allHeldBack(inFront())).sound, Sound::None);
+    QCOMPARE(soundFor(allHeldBack(elsewhere())).sound, Sound::None);
+    QCOMPARE(soundFor(allHeldBack(sent())).sound, Sound::None);
 }
 
 void TestAirSounds::queuedTextWaitedBeforeTheConnection()
@@ -458,6 +466,83 @@ void TestAirSounds::lateTextIsNew()
     const qint64 connectedAt = 1700000000000;
     QVERIFY(!Air::Sounds::waitedInQueue(connectedAt - 3600 * 1000, connectedAt,
                                         connectedAt + Air::Sounds::queueFlushMs + 1));
+}
+
+void TestAirSounds::theSetsAreFiveInTheirOrder()
+{
+    // docs/SOUNDS.md, "Sound sets": the order Settings, Sounds lists them in.
+    QCOMPARE(Air::Sounds::sets(),
+             QStringList({QStringLiteral("drops"), QStringLiteral("clicks"), QStringLiteral("wood"),
+                          QStringLiteral("paper"), QStringLiteral("bubbles")}));
+    QCOMPARE(QString::fromLatin1(Air::Sounds::defaultSet), QStringLiteral("drops"));
+}
+
+void TestAirSounds::anUnknownOrEmptySetIsDrops()
+{
+    for (const QString& set : Air::Sounds::sets()) {
+        QCOMPARE(Air::Sounds::knownSet(set), set);
+    }
+    // A set of a newer version, a stored id that is not one, and none stored.
+    QCOMPARE(Air::Sounds::knownSet(QStringLiteral("glass")), QStringLiteral("drops"));
+    QCOMPARE(Air::Sounds::knownSet(QStringLiteral("Wood")), QStringLiteral("drops"));
+    QCOMPARE(Air::Sounds::knownSet(QString()), QStringLiteral("drops"));
+}
+
+void TestAirSounds::eachChatSoundPlaysInTheChosenSet()
+{
+    for (const QString& set : Air::Sounds::sets()) {
+        for (Facts facts : {inFront(), elsewhere(), sent()}) {
+            facts.soundSet = set;
+            const Air::Sounds::Decision decision = soundFor(facts);
+            QVERIFY(decision.sound != Sound::None);
+            QCOMPARE(decision.set, set);
+        }
+    }
+}
+
+void TestAirSounds::anUnknownSetPlaysAsDrops()
+{
+    for (const QString& stored : {QStringLiteral("glass"), QString()}) {
+        for (Facts facts : {inFront(), elsewhere(), sent()}) {
+            facts.soundSet = stored;
+            QCOMPARE(soundFor(facts).set, QStringLiteral("drops"));
+        }
+    }
+}
+
+void TestAirSounds::callSoundsHaveNoSet()
+{
+    // The call sounds are the same in every set.
+    for (const Event event : {Event::CallRings, Event::CallDials, Event::CallConnected}) {
+        Facts facts = call(event);
+        facts.soundSet = QStringLiteral("wood");
+        QVERIFY(soundFor(facts).sound != Sound::None);
+        QVERIFY(soundFor(facts).set.isEmpty());
+    }
+}
+
+void TestAirSounds::silenceHasNoSet()
+{
+    Facts facts = allHeldBack(elsewhere());
+    facts.soundSet = QStringLiteral("paper");
+    QCOMPARE(soundFor(facts).sound, Sound::None);
+    QVERIFY(soundFor(facts).set.isEmpty());
+}
+
+void TestAirSounds::onlyMessageInAndTheNotificationMoveTheBurstClock()
+{
+    const auto moves = [](Sound sound) {
+        Air::Sounds::Decision decision;
+        decision.sound = sound;
+        return decision.movesBurstClock();
+    };
+    QVERIFY(moves(Sound::MessageIn));
+    QVERIFY(moves(Sound::Notification));
+    // A send is not throttled and counts for nothing; nor does silence or a call.
+    QVERIFY(!moves(Sound::MessageOut));
+    QVERIFY(!moves(Sound::None));
+    QVERIFY(!moves(Sound::CallIncoming));
+    QVERIFY(!moves(Sound::CallEnded));
 }
 
 QTEST_GUILESS_MAIN(TestAirSounds)

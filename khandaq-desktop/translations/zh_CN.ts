@@ -3191,6 +3191,11 @@
         <translation>通知</translation>
     </message>
     <message>
+        <source>Sounds</source>
+        <comment>Settings: section; the set of chat sounds and Sounds in chat</comment>
+        <translation>声音</translation>
+    </message>
+    <message>
         <source>Privacy</source>
         <comment>Settings: section</comment>
         <translation>隐私</translation>
@@ -3414,6 +3419,41 @@
         <source>A sound when you send or receive a message in an open chat</source>
         <comment>Settings, Notifications: under Sounds in chat</comment>
         <translation>在已打开的聊天中发送或收到消息时播放声音</translation>
+    </message>
+    <message>
+        <source>Sound set</source>
+        <comment>Settings, Sounds: row; its value is the chosen set of chat sounds (Drops, Clicks, Wood, Paper, Bubbles), and it opens the list of them</comment>
+        <translation>提示音方案</translation>
+    </message>
+    <message>
+        <source>Tap a set to hear its notification</source>
+        <comment>Settings, Sounds: under Sound set; picking a set plays its notification sound once</comment>
+        <translation>点按方案即可试听通知音</translation>
+    </message>
+    <message>
+        <source>Drops</source>
+        <comment>name of a set of chat sounds: water drops (the default)</comment>
+        <translation>水滴</translation>
+    </message>
+    <message>
+        <source>Clicks</source>
+        <comment>name of a set of chat sounds: small plastic clicks</comment>
+        <translation>咔嗒</translation>
+    </message>
+    <message>
+        <source>Wood</source>
+        <comment>name of a set of chat sounds: knocks on wood</comment>
+        <translation>木头</translation>
+    </message>
+    <message>
+        <source>Paper</source>
+        <comment>name of a set of chat sounds: pages flicked</comment>
+        <translation>纸张</translation>
+    </message>
+    <message>
+        <source>Bubbles</source>
+        <comment>name of a set of chat sounds: bubbles that pop</comment>
+        <translation>气泡</translation>
     </message>
     <message>
         <source>Groups</source>

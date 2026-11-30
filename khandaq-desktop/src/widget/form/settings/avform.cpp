@@ -607,7 +607,7 @@ void AVForm::on_playbackSlider_valueChanged(int sliderSteps)
         audio.setOutputVolume(volume);
 
         if (cbEnableTestSound->isChecked() && audioSink) {
-            audioSink->playMono16Sound(IAudioSink::Sound::Test);
+            audioSink->playMono16Sound(IAudioSink::Sound::Test, audioSettings->getSoundSet());
         }
     }
 }
@@ -617,7 +617,8 @@ void AVForm::on_cbEnableTestSound_stateChanged()
     audioSettings->setEnableTestSound(cbEnableTestSound->isChecked());
 
     if (cbEnableTestSound->isChecked() && audio.isOutputReady() && audioSink) {
-        audioSink->playMono16Sound(IAudioSink::Sound::Test);
+        // KHANDAQ (sounds v2, 30.11.2026): the notification of the chosen set (rule 15).
+        audioSink->playMono16Sound(IAudioSink::Sound::Test, audioSettings->getSoundSet());
     }
 }
 

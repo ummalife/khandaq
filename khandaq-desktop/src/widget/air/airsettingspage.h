@@ -49,8 +49,8 @@ class UpdateCheck;
  * Settings (E18), in the content column with the list of chats beside it: the sections on the start
  * side, what the chosen one holds beside them (design/redesign/02-plan.md, E18, desktop). The
  * sections go by task, as on the phones (DESIGN.md, "Settings on the phone"): Appearance,
- * Notifications, Privacy, Calls, Profile transfer, Network, then Startup and window, which only a
- * computer has, and About. Rows have their value at the end; a consequence is said under a row only
+ * Notifications, Sounds, Privacy, Calls, Profile transfer, Network, then Startup and window, which
+ * only a computer has, and About. Rows have their value at the end; a consequence is said under a row only
  * where there is one. A question is asked over the window and an outcome is said in a toast.
  */
 class AirSettingsPage : public QWidget
@@ -61,6 +61,8 @@ public:
     {
         Appearance,
         Notifications,
+        /** KHANDAQ (sounds v2, 30.11.2026): Sound set and Sounds in chat (docs/SOUNDS.md, rule 9). */
+        Sounds,
         Privacy,
         Calls,
         Transfer,
@@ -85,8 +87,8 @@ public:
     void showSection(Section section);
     Section currentSection() const;
     /**
-     * The section a name gives: appearance, notifications, privacy, calls, transfer, network,
-     * window or about, as the walk and the object names of the sections say them.
+     * The section a name gives: appearance, notifications, sounds, privacy, calls, transfer,
+     * network, window or about, as the walk and the object names of the sections say them.
      */
     static bool sectionNamed(const QString& name, Section* section);
     /**
@@ -114,11 +116,19 @@ signals:
     void updateCheckRequested();
     /** Update in About: the newer version the check found is downloaded and put in place. */
     void updateInstallRequested();
+    /**
+     * KHANDAQ (sounds v2, 30.11.2026): a set was picked in Sound set: its notification plays once,
+     * whatever Sound and Sounds in chat say (docs/SOUNDS.md, rule 9).
+     */
+    void soundPreviewRequested(const QString& set);
+    /** The page or the section Sounds went off screen: a preview that still plays stops. */
+    void soundPreviewStopped();
 
 protected:
     void paintEvent(QPaintEvent* event) override;
     void changeEvent(QEvent* event) override;
     void showEvent(QShowEvent* event) override;
+    void hideEvent(QHideEvent* event) override;
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
@@ -163,6 +173,7 @@ private:
 
     void buildAppearance();
     void buildNotifications();
+    void buildSounds();
     void buildPrivacy();
     void buildCalls(QWidget* form);
     void buildTransfer();
@@ -194,6 +205,8 @@ private:
     void openInterfaceSizeMenu(QWidget* anchor);
     void openFontMenu(QWidget* anchor);
     void openSmileyMenu(QWidget* anchor);
+    /** The sets of chat sounds, the chosen one marked: a pick is kept and heard once. */
+    void openSoundSetMenu(QWidget* anchor);
     void chooseChatFont();
     void chooseDownloadFolder();
     void askHistoryErase();

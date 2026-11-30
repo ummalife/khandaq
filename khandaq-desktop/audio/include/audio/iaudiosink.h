@@ -22,6 +22,7 @@
 #include <cassert>
 
 #include <QObject>
+#include <QString>
 
 #include "util/interface.h"
 
@@ -45,10 +46,16 @@
  * @value CallWaiting Returns call_waiting: a call rings while another one goes on.
  * @value CallConnected Returns call_connected.
  *
- * @fn QString IAudioSink::getSound(Sound s)
+ * @fn QString IAudioSink::getSound(Sound s, const QString& set)
  * @brief Function to get the path of the requested sound.
  *
+ * KHANDAQ (sounds v2, 30.11.2026): a chat sound (NewMessage, Test, MessageIn, MessageOut) comes
+ * in the set of docs/SOUNDS.md, rule 15: khandaq_<set>_<sound> for a set other than drops, the
+ * names of version 1 (khandaq_<sound>) for drops, for a set the resources do not have and for
+ * the calls, which are the same in every set.
+ *
  * @param s Name of the sound to get the path of.
+ * @param set The id of the set of chat sounds: drops, clicks, wood, paper, bubbles; empty for drops.
  * @return The path of the requested sound.
  *
  * @fn void IAudioSink::playAudioBuffer(const int16_t* data, int samples,
@@ -61,10 +68,11 @@
  * @param[in] channels number of channels, currently 1 or 2 is supported
  * @param[in] sampleRate sample rate in Hertz
  *
- * @fn void IAudioSink::playMono16Sound(const Sound& sound)
+ * @fn void IAudioSink::playMono16Sound(const Sound& sound, const QString& set)
  * @brief Play a 48kHz mono 16bit PCM sound from the builtin sounds.
  *
  * @param[in] sound The sound to play
+ * @param[in] set The set of a chat sound, as getSound takes it
  *
  * @fn void IAudioSink::startLoop()
  * @brief starts looping the sound played with playMono16Sound(...)
@@ -90,31 +98,7 @@ public:
         CallConnected
     };
 
-    inline static QString getSound(Sound s)
-    {
-        switch (s) {
-        case Sound::Test:
-            return QStringLiteral(":/audio/khandaq_notification.s16le.pcm");
-        case Sound::NewMessage:
-            return QStringLiteral(":/audio/khandaq_notification.s16le.pcm");
-        case Sound::IncomingCall:
-            return QStringLiteral(":/audio/khandaq_call_incoming.s16le.pcm");
-        case Sound::OutgoingCall:
-            return QStringLiteral(":/audio/khandaq_call_outgoing.s16le.pcm");
-        case Sound::CallEnd:
-            return QStringLiteral(":/audio/khandaq_call_ended.s16le.pcm");
-        case Sound::MessageIn:
-            return QStringLiteral(":/audio/khandaq_message_in.s16le.pcm");
-        case Sound::MessageOut:
-            return QStringLiteral(":/audio/khandaq_message_out.s16le.pcm");
-        case Sound::CallWaiting:
-            return QStringLiteral(":/audio/khandaq_call_waiting.s16le.pcm");
-        case Sound::CallConnected:
-            return QStringLiteral(":/audio/khandaq_call_connected.s16le.pcm");
-        }
-        assert(false);
-        return {};
-    }
+    static QString getSound(Sound s, const QString& set);
 
     IAudioSink() = default;
     virtual ~IAudioSink();
@@ -125,7 +109,7 @@ public:
 
     virtual void playAudioBuffer(const int16_t* data, int samples, unsigned channels,
                                  int sampleRate) const = 0;
-    virtual void playMono16Sound(const Sound& sound) = 0;
+    virtual void playMono16Sound(const Sound& sound, const QString& set) = 0;
     virtual void startLoop() = 0;
     virtual void stopLoop() = 0;
 

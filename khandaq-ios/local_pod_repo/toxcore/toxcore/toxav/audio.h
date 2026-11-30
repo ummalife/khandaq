@@ -29,6 +29,10 @@
 
 #define AUDIO_MAX_FRAME_DURATION_MS 120
 
+// KHANDAQ (calls, 30.11): the largest audio payload (four bytes of sampling rate and an Opus packet) whose in-band FEC
+// is decoded. A tox packet carries 1373 bytes, so one audio packet holds less; a larger one is concealed by PLC.
+#define AUDIO_FEC_MAX_PAYLOAD 1500
+
 // ((sampling_rate_in_hz * frame_duration_in_ms) / 1000) * 2 // because PCM16 needs 2 bytes for 1 sample
 // These are per frame and per channel.
 #define AUDIO_MAX_BUFFER_SIZE_PCM16 ((AUDIO_MAX_SAMPLE_RATE * AUDIO_MAX_FRAME_DURATION_MS) / 1000)

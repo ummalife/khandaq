@@ -42,7 +42,8 @@ namespace ToxCallAudio {
 using Send = std::function<void(const int16_t*, size_t samples, uint8_t channels, uint32_t rate)>;
 
 /**
- * Connects the frames of source to send, which gets a copy of each on the thread of receiver. The
+ * Connects the frames of source to send, which gets a copy of each on the thread of receiver, in
+ * one channel (KHANDAQ, calls audio, 30.11.2026: the mean of the channels of the capture). The
  * connection goes with receiver or source; posted copies go with receiver. receiver owns source,
  * or outlives it: the audio thread may emit until the source is destroyed. Without a source (no
  * microphone) nothing is connected.

@@ -26,6 +26,25 @@
 #include <utility>
 #include <vector>
 
+namespace {
+/**
+ * KHANDAQ (calls audio, 30.11.2026): a frame in one channel, each sample the mean of its channels.
+ * The capture is stereo and its two channels are the same: a microphone is one, and the echo
+ * canceller writes what it cleaned to both. Sent as two, they took half the bit rate of a call from
+ * the voice; Android and iOS send one and take one as well as two.
+ */
+void mixDown(const int16_t* pcm, size_t samples, uint8_t channels, std::vector<int16_t>& mono)
+{
+    for (size_t i = 0; i < samples; ++i) {
+        int32_t sum = 0;
+        for (uint8_t c = 0; c < channels; ++c) {
+            sum += pcm[i * channels + c];
+        }
+        mono[i] = static_cast<int16_t>(sum / channels);
+    }
+}
+} // namespace
+
 QMetaObject::Connection ToxCallAudio::relay(IAudioSource* source, QObject& receiver, Send send)
 {
     if (!source) {
@@ -40,12 +59,10 @@ QMetaObject::Connection ToxCallAudio::relay(IAudioSource* source, QObject& recei
             if (!pcm || samples == 0 || channels == 0) {
                 return;
             }
-            auto frame = std::make_shared<std::vector<int16_t>>(pcm, pcm + samples * channels);
+            auto frame = std::make_shared<std::vector<int16_t>>(samples);
+            mixDown(pcm, samples, channels, *frame);
             QMetaObject::invokeMethod(
-                target,
-                [send, frame, samples, channels, rate]() {
-                    send(frame->data(), samples, channels, rate);
-                },
+                target, [send, frame, samples, rate]() { send(frame->data(), samples, 1, rate); },
                 Qt::QueuedConnection);
         },
         Qt::DirectConnection);

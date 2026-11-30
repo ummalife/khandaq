@@ -245,6 +245,7 @@ struct Taken
     std::vector<int> firsts;
     std::vector<bool> whole;
     std::vector<size_t> samples;
+    std::vector<uint8_t> channels;
     std::vector<QThread*> threads;
 };
 
@@ -259,6 +260,7 @@ ToxCallAudio::Send taking(Taken& taken)
         taken.firsts.push_back(pcm[0]);
         taken.whole.push_back(whole);
         taken.samples.push_back(count);
+        taken.channels.push_back(channels);
         taken.threads.push_back(QThread::currentThread());
     };
 }
@@ -273,6 +275,7 @@ private slots:
     void framesTakenWhileTheMicrophoneSpeaks();
     void theFramesGoWithTheCall();
     void noMicrophoneConnectsNothing();
+    void aStereoFrameGoesInOneChannel();
     void aNewMicrophoneSendsAsTheFirst();
     void noMicrophoneLeavesTheCallSilent();
     void theMicrophoneGoesToTheThreadOfItsCall();
@@ -302,7 +305,8 @@ void TestToxCallAudio::eachFrameComesWhole()
     QCOMPARE(taken.size(), size_t{50});
     for (size_t n = 0; n < taken.size(); ++n) {
         QVERIFY2(taken.came(n, static_cast<int>(n)), qPrintable(QStringLiteral("frame %1").arg(n)));
-        QCOMPARE(taken.samples[n], frameSamples * 2);
+        QCOMPARE(taken.samples[n], frameSamples);
+        QCOMPARE(taken.channels[n], uint8_t{1});
         QCOMPARE(taken.threads[n], QThread::currentThread());
     }
 }
@@ -350,6 +354,26 @@ void TestToxCallAudio::noMicrophoneConnectsNothing()
     Call call;
     Taken taken;
     QVERIFY(!ToxCallAudio::relay(nullptr, call, taking(taken)));
+}
+
+void TestToxCallAudio::aStereoFrameGoesInOneChannel()
+{
+    // The capture is stereo: the call sends one channel, the mean of the two, sample by sample.
+    Call call;
+    BufferMicrophone microphone;
+    std::vector<int16_t> mono;
+    std::vector<uint8_t> channels;
+    QVERIFY(ToxCallAudio::relay(&microphone, call,
+                                [&mono, &channels](const int16_t* pcm, size_t samples,
+                                                   uint8_t chans, uint32_t) {
+                                    mono.assign(pcm, pcm + samples * chans);
+                                    channels.push_back(chans);
+                                }));
+    const std::vector<int16_t> stereo{1000, 3000, -3, -4, 32767, 32767, -32768, -32768, 0, 5};
+    emit microphone.frameAvailable(stereo.data(), stereo.size() / 2, 2, 48000);
+    QCoreApplication::processEvents();
+    QCOMPARE(channels, std::vector<uint8_t>{1});
+    QCOMPARE(mono, (std::vector<int16_t>{2000, -3, 32767, -32768, 2}));
 }
 
 void TestToxCallAudio::aNewMicrophoneSendsAsTheFirst()

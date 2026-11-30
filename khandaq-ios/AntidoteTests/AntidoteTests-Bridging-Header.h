@@ -621,6 +621,39 @@ void friendMessageCallback(void *cTox, uint32_t friendNumber, uint32_t cType, co
 + (nonnull NSArray<NSString *> *)capturePresetsInOrder;
 @end
 
+// KHANDAQ (calls, 30.11): the floor of the toxav timer and the retry of a frame toxav was too busy to take
+// (OCTToxAV+Private.h), and the counters the call log reports (OCTCallMediaStats.h), declared here so the tests can run
+// them. objcTox is unchanged by these declarations.
+#import <objcTox/OCTToxAV.h>
+@interface OCTToxAV (CallMediaTesting)
++ (uint32_t)timerIntervalForIterationInterval:(uint32_t)iterationInterval
+    NS_SWIFT_NAME(timerInterval(forIterationInterval:));
++ (NSUInteger)attemptWhileBusy:(BOOL (^_Nonnull)(void))attempt
+                   maxAttempts:(NSUInteger)maxAttempts
+             pauseMicroseconds:(useconds_t)pauseMicroseconds
+    NS_SWIFT_NAME(attemptWhileBusy(_:maxAttempts:pauseMicroseconds:));
+@end
+
+typedef NS_ENUM(NSInteger, OCTCallMediaCounter) {
+    OCTCallMediaCounterAudioSent = 0,
+    OCTCallMediaCounterAudioSentAfterBusy = 1,
+    OCTCallMediaCounterAudioDroppedBusy = 2,
+    OCTCallMediaCounterAudioFailed = 3,
+    OCTCallMediaCounterVideoSent = 4,
+    OCTCallMediaCounterVideoSentAfterBusy = 5,
+    OCTCallMediaCounterVideoDroppedBusy = 6,
+    OCTCallMediaCounterVideoFailed = 7,
+    OCTCallMediaCounterToxAVIterations = 8,
+};
+
+@interface OCTCallMediaStats : NSObject
+- (nonnull instancetype)initWithReportPeriod:(NSTimeInterval)reportPeriod;
+- (void)add:(uint32_t)amount to:(OCTCallMediaCounter)counter NS_SWIFT_NAME(add(_:to:));
+- (uint32_t)valueOf:(OCTCallMediaCounter)counter NS_SWIFT_NAME(valueOf(_:));
+- (nullable NSString *)takeReportAt:(NSTimeInterval)now droppedFrames:(nullable uint32_t *)droppedFrames
+    NS_SWIFT_NAME(takeReport(at:droppedFrames:));
+@end
+
 // KHANDAQ (RU wave 1): the bootstrap planner of docs/NETWORK.md and the nodes it takes, declared here so the tests can
 // run its passes on a clock of their own. Its arrays are untyped, as those of the pending leaves above: the tests read
 // their objects by key. objcTox is unchanged by these declarations.

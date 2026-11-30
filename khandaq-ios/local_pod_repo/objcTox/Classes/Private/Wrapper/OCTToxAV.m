@@ -21,6 +21,18 @@ bool (*_toxav_video_set_bit_rate)(ToxAV *av, uint32_t friend_number, uint32_t bi
 bool (*_toxav_audio_send_frame)(ToxAV *toxAV, uint32_t friend_number, const int16_t *pcm, size_t sample_count, uint8_t channels, uint32_t sampling_rate, TOXAV_ERR_SEND_FRAME *error);
 bool (*_toxav_video_send_frame)(ToxAV *toxAV, uint32_t friend_number, uint16_t width, uint16_t height, const uint8_t *y, const uint8_t *u, const uint8_t *v, TOXAV_ERR_SEND_FRAME *error);
 
+// KHANDAQ (calls, 30.11): toxav asks for an iteration interval of 0 whenever two video frames completed in one
+// tox_iterate batch (the gap between them, lcfd, is then 0 and under the decode average: toxav.m calc_interval). A GCD
+// timer armed with 0 fires about 100 000 times a second, and every fire takes av->mutex, which
+// toxav_audio_send_frame and toxav_video_send_frame only trylock: during a video call about half of our outgoing
+// frames were given up ("I see them, they do not see me"). 5 ms is a quarter of an audio frame.
+static const uint32_t kOCTToxAVMinTimerIntervalMs = 5;
+
+// A video frame toxav was too busy to take is tried again this many times in all, this far apart, before it is given
+// up: av->mutex is only ever held for a moment, and the camera has the next frame ready in about 33 ms.
+static const NSUInteger kOCTToxAVVideoSendAttempts = 4;
+static const useconds_t kOCTToxAVSendRetryPauseUs = 500;
+
 
 @interface OCTToxAV ()
 
@@ -80,8 +92,10 @@ bool (*_toxav_video_send_frame)(ToxAV *toxAV, uint32_t friend_number, uint16_t w
             }
 
             _toxav_iterate(strongSelf.toxAV);
+            OCTCallMediaStatsAdd([OCTCallMediaStats sharedStats], OCTCallMediaCounterToxAVIterations, 1);
 
             [strongSelf updateTimerIntervalIfNeeded];
+            [strongSelf logCallMediaStatsIfDue];
         });
 
         dispatch_resume(self.timer);
@@ -215,18 +229,74 @@ bool (*_toxav_video_send_frame)(ToxAV *toxAV, uint32_t friend_number, uint16_t w
     return status;
 }
 
+- (OCTCallMediaSendResult)trySendAudioFrame:(OCTToxAVPCMData *)pcm
+                                sampleCount:(OCTToxAVSampleCount)sampleCount
+                                   channels:(OCTToxAVChannels)channels
+                                 sampleRate:(OCTToxAVSampleRate)sampleRate
+                                   toFriend:(OCTToxFriendNumber)friendNumber
+{
+    TOXAV_ERR_SEND_FRAME cError = TOXAV_ERR_SEND_FRAME_OK;
+    if (_toxav_audio_send_frame(self.toxAV, friendNumber, pcm, sampleCount, channels, sampleRate, &cError)) {
+        return OCTCallMediaSendResultSent;
+    }
+    return (cError == TOXAV_ERR_SEND_FRAME_SYNC) ? OCTCallMediaSendResultBusy : OCTCallMediaSendResultFailed;
+}
+
 - (BOOL)sendVideoFrametoFriend:(OCTToxFriendNumber)friendNumber
                          width:(OCTToxAVVideoWidth)width height:(OCTToxAVVideoHeight)height
                         yPlane:(OCTToxAVPlaneData *)yPlane uPlane:(OCTToxAVPlaneData *)uPlane
                         vPlane:(OCTToxAVPlaneData *)vPlane
                          error:(NSError **)error
 {
-    TOXAV_ERR_SEND_FRAME cError;
-    BOOL status = _toxav_video_send_frame(self.toxAV, friendNumber, width, height, yPlane, uPlane, vPlane, &cError);
+    // KHANDAQ (calls, 30.11): a frame toxav was too busy to take is tried again (the camera's queue may wait a
+    // moment) instead of being lost without a word; what still fails is counted for the call log.
+    __block TOXAV_ERR_SEND_FRAME cError = TOXAV_ERR_SEND_FRAME_OK;
+    __block BOOL status = NO;
+    ToxAV *toxAV = self.toxAV;
+    NSUInteger attempts = [OCTToxAV attemptWhileBusy:^BOOL {
+        status = _toxav_video_send_frame(toxAV, friendNumber, width, height, yPlane, uPlane, vPlane, &cError);
+        return (! status) && (cError == TOXAV_ERR_SEND_FRAME_SYNC);
+    } maxAttempts:kOCTToxAVVideoSendAttempts pauseMicroseconds:kOCTToxAVSendRetryPauseUs];
+
+    OCTCallMediaStats *stats = [OCTCallMediaStats sharedStats];
+    if (status) {
+        OCTCallMediaStatsAdd(stats, OCTCallMediaCounterVideoSent, 1);
+        if (attempts > 1) {
+            OCTCallMediaStatsAdd(stats, OCTCallMediaCounterVideoSentAfterBusy, 1);
+        }
+    }
+    else if (cError == TOXAV_ERR_SEND_FRAME_SYNC) {
+        OCTCallMediaStatsAdd(stats, OCTCallMediaCounterVideoDroppedBusy, 1);
+    }
+    else {
+        OCTCallMediaStatsAdd(stats, OCTCallMediaCounterVideoFailed, 1);
+    }
 
     [self fillError:error withCErrorSendFrame:cError];
 
     return status;
+}
+
++ (NSUInteger)attemptWhileBusy:(BOOL (^)(void))attempt
+                   maxAttempts:(NSUInteger)maxAttempts
+             pauseMicroseconds:(useconds_t)pauseMicroseconds
+{
+    NSUInteger attempts = 0;
+    while (attempts < MAX(maxAttempts, (NSUInteger)1)) {
+        attempts++;
+        if (! attempt()) {
+            break;
+        }
+        if ((attempts < maxAttempts) && (pauseMicroseconds > 0)) {
+            usleep(pauseMicroseconds);
+        }
+    }
+    return attempts;
+}
+
++ (uint32_t)timerIntervalForIterationInterval:(uint32_t)iterationInterval
+{
+    return MAX(iterationInterval, kOCTToxAVMinTimerIntervalMs);
 }
 
 #pragma mark - Private
@@ -511,9 +581,27 @@ bool (*_toxav_video_send_frame)(ToxAV *toxAV, uint32_t friend_number, uint16_t w
     return [NSError errorWithDomain:kOCTToxAVErrorDomain code:code userInfo:userInfo];
 }
 
+- (void)logCallMediaStatsIfDue
+{
+    uint32_t dropped = 0;
+    NSString *report = [[OCTCallMediaStats sharedStats] takeReportAt:[NSProcessInfo processInfo].systemUptime
+                                                       droppedFrames:&dropped];
+    if (! report) {
+        return;
+    }
+    // Release builds keep warnings only: a period that lost frames is one.
+    if (dropped > 0) {
+        OCTLogWarn(@"%@", report);
+    }
+    else {
+        OCTLogInfo(@"%@", report);
+    }
+}
+
 - (void)updateTimerIntervalIfNeeded
 {
-    uint64_t nextIterate = _toxav_iteration_interval(self.toxAV) * (NSEC_PER_SEC / 1000);
+    uint32_t intervalMs = [OCTToxAV timerIntervalForIterationInterval:_toxav_iteration_interval(self.toxAV)];
+    uint64_t nextIterate = (uint64_t)intervalMs * (NSEC_PER_SEC / 1000);
 
     if (self.previousIterate == nextIterate) {
         return;

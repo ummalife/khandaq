@@ -846,11 +846,24 @@ static const NSUInteger kOCTNgcHistBudgetMaxBytesPerGroupPerSession = 8 * 1024 *
     // syncerIsAuthor:NO), so it shows as of an author not confirmed until the author's signed copy
     // proves it (the verdict refresh). What the gate kept from such a row it still keeps: neither
     // the dedup's receipt nor the insert's goes out for a row nobody proved.
+    //
+    // KHANDAQ (K-01, inbox #72, 30.11.2026): nor for a row of an author whose key went stale
+    // (AcceptKeyStale) that another member relays. The author may have lost the key, so the row is
+    // kept, and it renders as of an author not confirmed (KQ-03): only a signature over the row or
+    // the author relaying it proves the author, and the receipt told the author that a copy anybody
+    // could have made had landed. Which member relayed it counts only once the author's peer is
+    // known, so that half of the gate is asked below. The author's own relayed copy keeps both
+    // receipts, as the transport proved who sent it, although iOS keeps no record of the relaying
+    // peer and still draws the row with care (isGroupMessageAttributable). Android sends none for
+    // such a copy either (#411, GroupTextReceipts.forHistoryCopy).
+    BOOL hasDowngradeDecision = NO;
+    OCTNgcDowngradeDecision decision = OCTNgcDowngradeDecisionAcceptLegacy;
     if (self.signedHistory) {
-        OCTNgcDowngradeDecision decision = [self.signedHistory downgradeDecisionForGroupNumber:groupNumber
-                                                                                  authorPubHex:senderPubkeyHex
-                                                                                     messageId:messageId
-                                                                                          text:text];
+        decision = [self.signedHistory downgradeDecisionForGroupNumber:groupNumber
+                                                          authorPubHex:senderPubkeyHex
+                                                             messageId:messageId
+                                                                  text:text];
+        hasDowngradeDecision = YES;
         if (decision == OCTNgcDowngradeDecisionReject) {
             OCTLogInfo(@"histSync: unsigned history for an author that signs will not be attributed, "
                        @"group %u msgid %u", groupNumber, messageId);
@@ -862,6 +875,18 @@ static const NSUInteger kOCTNgcHistBudgetMaxBytesPerGroupPerSession = 8 * 1024 *
 
     if (senderPeerId > 0 && self.isBlockedPeerBlock(groupNumber, senderPeerId)) {
         return;
+    }
+
+    // The second half of the gate (K-01, inbox #72): this copy is the author's own only when the
+    // member who served it is the author's peer. An author not in the group (0) relayed nothing, and
+    // toxcore's peer ids are arbitrary values, 0 among them. A rejected row stayed unproved above,
+    // whoever relayed it.
+    if (hasDowngradeDecision) {
+        BOOL syncerIsAuthor = senderPeerId > 0 && senderPeerId == peerId;
+
+        if (! OCTNgcHistoryDowngradeRendersAsClaimedAuthor(decision, syncerIsAuthor)) {
+            unproved = YES;
+        }
     }
 
     OCTChat *chat = self.chatForGroupBlock(groupNumber, YES);

@@ -277,8 +277,9 @@ for each group, sender and message id (`GroupTextReceipts.forLiveCopy`, a bounde
 time NGC hands the live copy over again, and nothing is stored, shown or notified again. A proof that
 does not come live, the author's signed copy or the author's own copy of a row already kept, names the
 row and sends nothing, as on iOS (a signed copy records a verdict, the dedup a sync confirmation); the
-live copy brings the receipt. Unchanged: iOS sends a receipt for an `ACCEPT_KEY_STALE` row another
-member relays, and one for every live copy it gets.
+live copy brings the receipt. Unchanged: iOS sends a receipt for every live copy it gets. Since 30 Nov
+2026 iOS sends none for an `ACCEPT_KEY_STALE` row another member relays either, neither to the author
+nor as the dedup's sync confirmation (`OCTNgcGroupHistSync`); the author's own relayed copy keeps both.
 
 **Revised 29 Nov 2026 (inbox #72): the desktop follows.** It verifies no signature and keeps no key
 directory, so it cannot tell a legacy author from one who signs: every text another member relays

@@ -139,6 +139,19 @@ public class AirConversationModelTest
         assertEquals("بلال", AirConversationModel.shortName("بلال الحبشي"));
     }
 
+    /** Inbox #80: one person as two contacts, "Isa Windows" and "Isa MacOS", told apart under the field. */
+    @Test
+    public void hint_name_is_the_whole_name()
+    {
+        assertEquals("Isa Windows", AirConversationModel.hintName("Isa Windows"));
+        assertEquals("Isa MacOS", AirConversationModel.hintName("  Isa MacOS \n"));
+        assertEquals("Amina", AirConversationModel.hintName("Amina"));
+        assertEquals("بلال الحبشي", AirConversationModel.hintName(" بلال الحبشي "));
+        assertEquals("", AirConversationModel.hintName("   "));
+        assertEquals("", AirConversationModel.hintName(""));
+        assertEquals("", AirConversationModel.hintName(null));
+    }
+
     // ---- day marks ----
 
     @Test

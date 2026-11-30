@@ -41,6 +41,7 @@
 #include <QScrollBar>
 #include <QSignalSpy>
 #include <QTextEdit>
+#include <QVBoxLayout>
 #include <QtTest/QtTest>
 
 #include <functional>
@@ -289,6 +290,7 @@ private slots:
     void composerSendSaysSaveWhileANoteIsEdited();
     void composerRecordsAVoiceNoteInPlaceOfTheField();
     void composerPausesAVoiceNoteAndLetsItGoOn();
+    void composerWrapsALongHintWithoutWideningTheColumn();
     void dossierSaysTheRoleAndListsTheMembers();
     void dossierSetsYourNameInTheGroup();
     void dossierOffersRenameWhereTheRoleMayButNotForTheCommunity();
@@ -925,6 +927,71 @@ void TestAirGroupViews::composerPausesAVoiceNoteAndLetsItGoOn()
     QVERIFY(pause->isPlaying());
     QCOMPARE(pause->accessibleName(), AirStrings::text(Text::ComposeVoicePause));
     composer->setRecording(false);
+}
+
+/**
+ * KHANDAQ (inbox #80): the line under the field names the person in full, so it may not fit the
+ * narrowest chat column (beside the list, 775 - 352 px). It wraps, as on the phones, and breaks a
+ * name without spaces too long for the line as well: a long name neither widens the composer nor
+ * cuts off the words after it. One line, or none, keeps the height it had; more lift the field.
+ */
+void TestAirGroupViews::composerWrapsALongHintWithoutWideningTheColumn()
+{
+    QWidget host;
+    auto* const column = new QVBoxLayout(&host);
+    column->setContentsMargins(0, 0, 0, 0);
+    // The transcript over the composer takes the height the composer leaves.
+    column->addStretch(1);
+    auto* const field = new QTextEdit();
+    auto* const composer = new AirComposer(field, &host);
+    column->addWidget(composer);
+    host.resize(420, 300);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    auto* const hint = part<QLabel>(composer, "composerHint");
+    QVERIFY(hint);
+    const auto settle = [] {
+        // Each layout between the label and the window asks the next one up in an event of its own.
+        for (int pass = 0; pass < 8; ++pass) {
+            QCoreApplication::processEvents();
+        }
+    };
+    const auto say = [&](const Air::ComposeHint& kind, const QString& name) {
+        composer->setHint(AirStrings::composeHintText(kind, Air::hintName(name)), kind.dot);
+        settle();
+    };
+    const auto fieldTop = [&] { return field->mapTo(&host, QPoint()).y(); };
+    const Air::ComposeHint live = Air::ComposeHint::make(false, true, Air::Reach::direct());
+    const Air::ComposeHint waiting = Air::ComposeHint::make(false, true, Air::Reach::away(1500));
+
+    say(live, QStringLiteral("Isa Windows"));
+    const int oneLine = composer->height();
+    const int top = fieldTop();
+    const int narrowest = composer->minimumSizeHint().width();
+    composer->setHint(QString(), Air::ComposeHint::Dot::None);
+    settle();
+    QCOMPARE(composer->height(), oneLine);
+
+    // 64 characters each, the second a single word wider than the line.
+    const QString spaced =
+        QStringLiteral("Isa ibn Abdurrahman al-Hashimi, Windows desktop, the home office");
+    const QString oneWord =
+        QStringLiteral("IsaAbdurrahmanAlHashimiWindowsDesktopAtTheHomeOfficeNearTheDoors");
+    QVERIFY(hint->fontMetrics().horizontalAdvance(oneWord) > hint->width());
+    for (const QString& name : {spaced, oneWord}) {
+        say(waiting, name);
+        QVERIFY2(hint->text().contains(name), qPrintable(hint->text()));
+        QVERIFY2(composer->height() > oneLine, qPrintable(name));
+        // Every line shows, the words after the name too, and the column stays as wide.
+        QVERIFY2(hint->height() >= hint->heightForWidth(hint->width()), qPrintable(name));
+        QCOMPARE(composer->minimumSizeHint().width(), narrowest);
+        QCOMPARE(host.width(), 420);
+        QCOMPARE(fieldTop(), top - (composer->height() - oneLine));
+    }
+
+    say(live, QStringLiteral("Isa MacOS"));
+    QCOMPARE(composer->height(), oneLine);
+    QCOMPARE(fieldTop(), top);
 }
 
 /** The dossier says your role in words and lists everyone, you included, by role. */

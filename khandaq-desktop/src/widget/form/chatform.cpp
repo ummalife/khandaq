@@ -429,7 +429,7 @@ void ChatForm::refreshHead()
     const Air::ComposeHint hint =
         Air::ComposeHint::make(false, true, reach,
                                airSource ? airSource->networkState() : Air::NetworkState::Direct);
-    composer->setHint(AirStrings::composeHintText(hint, Air::shortName(f->getDisplayedName())),
+    composer->setHint(AirStrings::composeHintText(hint, Air::hintName(f->getDisplayedName())),
                       hint.dot);
 
     if (dossier->isOpen()) {

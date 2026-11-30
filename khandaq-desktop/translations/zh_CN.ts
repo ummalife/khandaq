@@ -1002,12 +1002,12 @@
     </message>
     <message>
         <source>Goes right away: %1 is online</source>
-        <comment>line under the message field; %1 is the first name</comment>
+        <comment>line under the message field; %1 is the whole name</comment>
         <translation>会立即发出：%1 在线</translation>
     </message>
     <message>
         <source>Waits in transit: %1 is offline. It will go on its own</source>
-        <comment>line under the message field; %1 is the first name</comment>
+        <comment>line under the message field; %1 is the whole name</comment>
         <translation>将在传送中等待：%1 不在线，之后会自动发出</translation>
     </message>
     <message>

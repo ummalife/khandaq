@@ -1206,7 +1206,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         }
         final AirConversationModel.ComposeHint composeHint = AirConversationModel.ComposeHint.make(saved, s.exists,
                                                                                                   s.reach);
-        final String shortName = AirConversationModel.shortName(s.name);
+        final String hintName = AirConversationModel.hintName(s.name);
         final String text;
         switch (composeHint.kind)
         {
@@ -1214,10 +1214,10 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                 text = activity.getString(R.string.air_compose_hint_saved);
                 break;
             case LIVE:
-                text = activity.getString(R.string.air_compose_hint_live_format, shortName);
+                text = activity.getString(R.string.air_compose_hint_live_format, hintName);
                 break;
             case WAIT:
-                text = activity.getString(R.string.air_compose_hint_wait_format, shortName);
+                text = activity.getString(R.string.air_compose_hint_wait_format, hintName);
                 break;
             case EMPTY:
             default:

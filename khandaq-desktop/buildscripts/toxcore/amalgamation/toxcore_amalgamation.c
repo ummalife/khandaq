@@ -4128,6 +4128,20 @@ typedef struct GC_Connection {
 
     bool        pending_delete;  /* true if this peer has been marked for deletion */
     GC_Exit_Info exit_info;
+
+    /* KHANDAQ (gc deferred invite): the invite request the peer sent before we had the group's shared state, kept
+     * to be answered once we have it unless the peer pings us first (do_deferred_invite_requests()): its data, its
+     * length and when it came. One per peer; dropped with the peer, by a ping of the peer, and after
+     * GC_DEFERRED_INVITE_REQUEST_TIMEOUT. */
+    bool        deferred_invite_request;
+    uint16_t    deferred_invite_request_length;
+    uint64_t    deferred_invite_request_time;
+    uint8_t     deferred_invite_request_data[sizeof(uint16_t) + MAX_GC_PASSWORD_SIZE];
+
+    /* KHANDAQ (gc deferred invite): the peer has not answered our invite request of this session, and whether it
+     * went again (send_gc_invite_request_again()). */
+    bool        invite_request_unanswered;
+    bool        invite_request_sent_again;
 } GC_Connection;
 
 /***
@@ -30847,6 +30861,7 @@ non_null() static bool send_peer_shared_state(const GC_Chat *chat, GC_Connection
 non_null() static bool send_peer_mod_list(const GC_Chat *chat, GC_Connection *gconn);
 non_null() static bool send_peer_sanctions_list(const GC_Chat *chat, GC_Connection *gconn);
 non_null() static bool send_peer_topic(const GC_Chat *chat, GC_Connection *gconn);
+non_null() static void send_gc_invite_request_again(const GC_Chat *chat, GC_Connection *gconn);
 
 
 /** @brief Creates a sync announce for peer designated by `gconn` and puts it in `announce`, which
@@ -31056,6 +31071,11 @@ static int handle_gc_sync_request(GC_Chat *chat, uint32_t peer_number, const uin
         return -3;
     }
 
+    // KHANDAQ (gc deferred invite): see send_gc_invite_request_again().
+    if ((sync_flags & GF_STATE) > 0) {
+        send_gc_invite_request_again(chat, gconn);
+    }
+
     return 0;
 }
 
@@ -31160,7 +31180,14 @@ static bool send_gc_invite_request(const GC_Chat *chat, GC_Connection *gconn)
         length += MAX_GC_PASSWORD_SIZE;
     }
 
-    return send_lossless_group_packet(chat, gconn, data, length, GP_INVITE_REQUEST);
+    if (!send_lossless_group_packet(chat, gconn, data, length, GP_INVITE_REQUEST)) {
+        return false;
+    }
+
+    // KHANDAQ (gc deferred invite): see send_gc_invite_request_again().
+    gconn->invite_request_unanswered = true;
+    gconn->invite_request_sent_again = false;
+    return true;
 }
 
 non_null()
@@ -31177,6 +31204,9 @@ static bool send_gc_invite_response(const GC_Chat *chat, GC_Connection *gconn)
 non_null()
 static int handle_gc_invite_response(GC_Chat *chat, GC_Connection *gconn)
 {
+    // KHANDAQ (gc deferred invite): see send_gc_invite_request_again().
+    gconn->invite_request_unanswered = false;
+
     const uint16_t flags = GF_PEERS | GF_TOPIC | GF_STATE;
 
     if (!send_gc_sync_request(chat, gconn, flags)) {
@@ -31184,6 +31214,29 @@ static int handle_gc_invite_response(GC_Chat *chat, GC_Connection *gconn)
     }
 
     return 0;
+}
+
+/** @brief KHANDAQ (gc deferred invite): sends our invite request to the peer of `gconn` once more, right after the
+ * shared state we sent it in a sync response (handle_gc_sync_request()), while we are still connecting and the
+ * peer has not answered our request of this session.
+ *
+ * A member restored from its save (a founder that restarted, say) has the group's state, and connects only through
+ * the sync an invite response starts. A member that has just joined answers no invite request until it has the
+ * shared state, and a toxcore without do_deferred_invite_requests() dropped ours: the newcomer synced from us, and
+ * we stayed connecting. Sent after our state, the request comes to the peer when it has it.
+ */
+non_null()
+static void send_gc_invite_request_again(const GC_Chat *chat, GC_Connection *gconn)
+{
+    if (chat->connection_state == CS_CONNECTED || !gconn->invite_request_unanswered
+            || gconn->invite_request_sent_again) {
+        return;
+    }
+
+    if (send_gc_invite_request(chat, gconn)) {
+        gconn->invite_request_sent_again = true;
+        LOGGER_DEBUG(chat->log, "Sent our unanswered invite request again, after our shared state");
+    }
 }
 
 /**
@@ -31241,6 +31294,37 @@ static bool send_gc_invite_response_reject(const GC_Chat *chat, GC_Connection *g
     return send_lossy_group_packet(chat, gconn, data, length, GP_INVITE_RESPONSE_REJECT);
 }
 
+/** KHANDAQ (gc deferred invite): how long an invite request that came before we had the group's shared state is
+ * kept: as long as we wait for a confirmed peer that sends nothing. */
+#define GC_DEFERRED_INVITE_REQUEST_TIMEOUT GC_CONFIRMED_PEER_TIMEOUT
+
+/** KHANDAQ (gc deferred invite): how long a kept invite request waits for a ping of its peer before it is answered.
+ * Only a connected member pings, and it pings a member it has just added within 13 s: peer_add() puts the first ping
+ * 6 to 11 s off, and do_gc_ping_and_key_rotation() looks every GC_DO_PINGS_INTERVAL (2 s). */
+#define GC_DEFERRED_INVITE_REQUEST_WAIT (GC_PING_TIMEOUT + 3)
+
+/** @brief KHANDAQ (gc deferred invite): keeps the invite request of the peer, which came before we had the group's
+ * shared state, to be answered once we have it unless the peer pings us first (do_deferred_invite_requests()). A
+ * newer request of the peer takes the place of an older one.
+ */
+non_null()
+static void defer_gc_invite_request(const GC_Chat *chat, uint32_t peer_number, const uint8_t *data, uint16_t length)
+{
+    GC_Connection *gconn = get_gc_connection(chat, peer_number);
+
+    if (gconn == nullptr) {
+        return;
+    }
+
+    const uint16_t kept = min_u16(length, (uint16_t)sizeof(gconn->deferred_invite_request_data));
+
+    memcpy(gconn->deferred_invite_request_data, data, kept);
+    gconn->deferred_invite_request_length = kept;
+    gconn->deferred_invite_request_time = mono_time_get(chat->mono_time);
+    gconn->deferred_invite_request = true;
+    LOGGER_DEBUG(chat->log, "Kept an invite request until we have the shared state");
+}
+
 /** @brief Handles an invite request and verifies that the correct password has been supplied
  * if the group is password protected.
  *
@@ -31253,7 +31337,12 @@ static bool send_gc_invite_response_reject(const GC_Chat *chat, GC_Connection *g
 non_null()
 static int handle_gc_invite_request(GC_Chat *chat, uint32_t peer_number, const uint8_t *data, uint16_t length)
 {
-    if (chat->shared_state.version == 0) {  // we aren't synced yet; ignore request
+    // KHANDAQ (gc deferred invite): we aren't synced yet, so the request is kept, and answered once we are unless
+    // the peer pings us first (do_deferred_invite_requests()). It was dropped: a member restored from its save (a
+    // founder that restarted, say) sends its invite request to a member that has just joined, and connects only
+    // through the sync the answer starts, so it stayed connecting while the newcomer synced from it.
+    if (chat->shared_state.version == 0) {
+        defer_gc_invite_request(chat, peer_number, data, length);
         return 0;
     }
 
@@ -31262,6 +31351,9 @@ static int handle_gc_invite_request(GC_Chat *chat, uint32_t peer_number, const u
     if (gconn == nullptr) {
         return -4;
     }
+
+    // KHANDAQ (gc deferred invite): a request answered now makes one we kept of the peer moot.
+    gconn->deferred_invite_request = false;
 
     int ret = -1;
 
@@ -31499,6 +31591,13 @@ static int handle_gc_ping(GC_Chat *chat, GC_Connection *gconn, const uint8_t *da
 
     if (!gconn->confirmed) {
         return -1;
+    }
+
+    // KHANDAQ (gc deferred invite): only a connected member pings (do_gc_ping_and_key_rotation()), and it needs no
+    // answer to the invite request we kept of it: see do_deferred_invite_requests().
+    if (gconn->deferred_invite_request) {
+        gconn->deferred_invite_request = false;
+        LOGGER_DEBUG(chat->log, "Dropped a kept invite request: the peer pings, so it is connected");
     }
 
     do_gc_peer_state_sync(chat, gconn, data, length);
@@ -37019,6 +37118,57 @@ static void do_timed_out_reconn(GC_Chat *chat)
     chat->last_timed_out_reconn_try = curr_time;
 }
 
+/** @brief KHANDAQ (gc deferred invite): answers the invite requests we kept (handle_gc_invite_request()), as if
+ * they came then, once we have the group's shared state and GC_DEFERRED_INVITE_REQUEST_WAIT has passed since each
+ * came; drops one kept for GC_DEFERRED_INVITE_REQUEST_TIMEOUT without the state. A ping of the peer drops its
+ * request before that (handle_gc_ping()): a connected member needs no answer, and a join to it goes as before.
+ * Only a peer still in the group, on a connection still handshaked, is answered.
+ */
+non_null()
+static void do_deferred_invite_requests(GC_Chat *chat)
+{
+    for (uint32_t i = 1; i < chat->numpeers; ++i) {
+        GC_Connection *gconn = get_gc_connection(chat, i);
+        assert(gconn != nullptr);
+
+        if (!gconn->deferred_invite_request) {
+            continue;
+        }
+
+        if (gconn->pending_delete || !gconn->handshaked) {
+            gconn->deferred_invite_request = false;
+            continue;
+        }
+
+        if (chat->shared_state.version == 0) {
+            if (mono_time_is_timeout(chat->mono_time, gconn->deferred_invite_request_time,
+                                     GC_DEFERRED_INVITE_REQUEST_TIMEOUT)) {
+                LOGGER_DEBUG(chat->log, "Dropped an invite request kept %d s without the shared state",
+                             GC_DEFERRED_INVITE_REQUEST_TIMEOUT);
+                gconn->deferred_invite_request = false;
+            }
+
+            continue;
+        }
+
+        // A connected peer pings us within the wait, and its ping has dropped the request.
+        if (!mono_time_is_timeout(chat->mono_time, gconn->deferred_invite_request_time,
+                                  GC_DEFERRED_INVITE_REQUEST_WAIT)) {
+            continue;
+        }
+
+        uint8_t data[sizeof(gconn->deferred_invite_request_data)];
+        const uint16_t length = gconn->deferred_invite_request_length;
+        memcpy(data, gconn->deferred_invite_request_data, length);
+        gconn->deferred_invite_request = false;
+
+        // Handled as it would be had it come now. A full group or a wrong password refuses the peer, which only
+        // marks it for deletion: the peer numbers stay as they are.
+        const int ret = handle_gc_invite_request(chat, i, data, length);
+        LOGGER_DEBUG(chat->log, "Answered a kept invite request of a peer that does not ping: %d", ret);
+    }
+}
+
 void do_gc(GC_Session *c, void *userdata)
 {
     if (c == nullptr) {
@@ -37036,6 +37186,7 @@ void do_gc(GC_Session *c, void *userdata)
 
         if (state != CS_DISCONNECTED) {
             do_peer_connections(c, chat, userdata);
+            do_deferred_invite_requests(chat);  // KHANDAQ (gc deferred invite)
             do_gc_tcp(c, chat, userdata);
             do_handshakes(chat);
             do_self_connection(c, chat);

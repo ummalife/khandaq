@@ -96,6 +96,10 @@ jobs:
           stall_sites=$(grep -c apply_khandaq_tcp_stalls.py /root/work/circle_scripts/deps.sh)
           echo "wired at $stall_sites site(s)"
           [ "$stall_sites" -eq 4 ]
+          echo "=== confirm the gc deferred invite patch is wired into deps.sh (4 ABIs) ==="
+          invite_sites=$(grep -c apply_khandaq_gc_deferred_invite.py /root/work/circle_scripts/deps.sh)
+          echo "wired at $invite_sites site(s)"
+          [ "$invite_sites" -eq 4 ]
 
       - name: build native deps + patched toxcore + libjni-c-toxcore.so (deps.sh)
         id: build
@@ -196,6 +200,14 @@ jobs:
                 echo "TCP relay stall count present in $tree/$g"
               else
                 echo "ERROR: TCP relay stall count MISSING in $tree/$g -- relays that freeze would keep the onion slots for good"
+                rc=1
+              fi
+            done
+            for g in toxcore/group_common.h toxcore/group_chats.c; do
+              if grep -q 'KHANDAQ (gc deferred invite)' "$tree/$g"; then
+                echo "gc deferred invite present in $tree/$g"
+              else
+                echo "ERROR: gc deferred invite MISSING in $tree/$g -- a group member restored from its save would stay connecting with a member that has just joined"
                 rc=1
               fi
             done

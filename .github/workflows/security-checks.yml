@@ -524,6 +524,15 @@ jobs:
           set -euo pipefail
           python3 scripts/check-tcp-stalls.py
           python3 scripts/check-tcp-stalls.py --self-test
+      # KHANDAQ (gc deferred invite): a group founder restored from its save stayed connecting for good (60 to 90 s
+      # before 0.2.60) with a member that had just joined, which dropped the founder's invite request. Every copy of
+      # toxcore (and the Android build) must keep such a request until the peer pings or 15 s pass, and send a
+      # restored member's request again after its state; each check must catch the mutant made for it.
+      - name: Every toxcore copy must connect a restored group member with one that has just joined
+        run: |
+          set -euo pipefail
+          python3 scripts/check-gc-deferred-invite.py
+          python3 scripts/check-gc-deferred-invite.py --self-test
       # KHANDAQ (0.2.59): a desktop that joined a group by its key stayed out of it while a friend inside sent it
       # an invite every 30 s: the desktop copy of toxcore dropped the invite as "already added". Android and iOS
       # carried the fix; every copy of toxcore (and the Android build) must let a friend's invite finish a join

@@ -436,10 +436,12 @@ final class MediaAlbumListTests: XCTestCase {
                     try storedRow(fileId: plan.itemIds[2], at: t + 2),
                     try storedRow(textId: plan.captionId, text: "Trip", at: t + 3),
                     try storedRow(textId: String(repeating: "AB", count: 32), text: "Hello", at: t + 4)]
-        XCTAssertEqual(MediaAlbumLog.unreadCount(of: rows, isGroup: false, countsAsUnread: { _ in true }), 2)
-        XCTAssertEqual(MediaAlbumLog.unreadCount(of: Array(rows[3...]), isGroup: false, countsAsUnread: { _ in true }), 2,
+        XCTAssertEqual(MediaAlbumLog.unreadCount(of: rows, isGroup: false, countsAsUnread: { _ in true }, withheld: { _ in false }), 2)
+        XCTAssertEqual(MediaAlbumLog.unreadCount(of: Array(rows[3...]), isGroup: false, countsAsUnread: { _ in true },
+                                                 withheld: { _ in false }), 2,
                        "a caption whose items have not come counted as nothing")
-        XCTAssertEqual(MediaAlbumLog.unreadCount(of: rows, isGroup: false, countsAsUnread: { !$0.isOutgoing() && $0.messageFile == nil }), 2)
+        XCTAssertEqual(MediaAlbumLog.unreadCount(of: rows, isGroup: false, countsAsUnread: { !$0.isOutgoing() && $0.messageFile == nil },
+                                                 withheld: { _ in false }), 2)
     }
 
     func testTheListNamesAnAlbumByWhatItHolds() throws {

@@ -58,11 +58,13 @@ public class NotificationGroupTest
     {
         static StatusBarNotification[] listed;
         static boolean unreadable;
+        static int asked;
 
         @Implementation
         @Override
         public StatusBarNotification[] getActiveNotifications()
         {
+            asked++;
             if (unreadable)
             {
                 throw new SecurityException("no list");
@@ -89,8 +91,8 @@ public class NotificationGroupTest
         sdkBefore = Build.VERSION.SDK_INT;
         Shade.listed = null;
         Shade.unreadable = false;
-        ReflectionHelpers.setStaticField(NotificationGroup.class, "posted_ms", -NotificationGroup.SETTLE_MS);
-        ReflectionHelpers.<Map<String, Long>>getStaticField(NotificationGroup.class, "taken_ms").clear();
+        Shade.asked = 0;
+        newProcess();
         context = context();
         nm = context.getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel(LOUD, LOUD, NotificationManager.IMPORTANCE_HIGH));
@@ -109,6 +111,15 @@ public class NotificationGroupTest
         android(sdkBefore);
         MainActivity.context_s = contextBefore;
         MainActivity.main_handler_s = handlerBefore;
+    }
+
+    /** What the app remembers of its notifications is gone; those on the phone stay. */
+    private static void newProcess()
+    {
+        ReflectionHelpers.<Map<String, Long>>getStaticField(NotificationGroup.class, "posted_ms").clear();
+        ReflectionHelpers.<Map<String, Long>>getStaticField(NotificationGroup.class, "taken_ms").clear();
+        ReflectionHelpers.<Handler>getStaticField(NotificationGroup.class, "HANDLER")
+                         .removeCallbacksAndMessages(null);
     }
 
     private static void android(final int sdk)
@@ -154,6 +165,18 @@ public class NotificationGroupTest
         return (n.flags & Notification.FLAG_GROUP_SUMMARY) != 0;
     }
 
+    /** The phone is asked for its list once, on an occasion that takes nothing away. */
+    private void isLookedAt()
+    {
+        NotificationGroup.cancel(nm, "none", 1);
+    }
+
+    /** The person swipes it away: the app does not hear of it. */
+    private void isSwipedAway(final String key)
+    {
+        nm.cancel(HelperMsgNotification.msg_notification_tag(key), HelperMsgNotification.MSG_NOTIFICATION_ID);
+    }
+
     // ---- who joins ----
 
     @Test
@@ -171,10 +194,27 @@ public class NotificationGroupTest
             isRead(PERSON_A);
             assertNull(shown(PERSON_A));
             assertNotNull(shown(PERSON_B));
-            isRead(null);
+            Shade.asked = 0;
+            NotificationGroup.cancel(nm, HelperMsgNotification.msg_notification_tag(PERSON_B),
+                                     HelperMsgNotification.MSG_NOTIFICATION_ID);
+            passes(5 * NotificationGroup.SETTLE_MS);
+            assertEquals(0, Shade.asked);
             assertEquals(0, shadowOf(nm).getAllNotifications().size());
-            passes(NotificationGroup.SETTLE_MS);
         }
+    }
+
+    @Test
+    public void before_android_16_the_list_of_the_phone_is_not_read()
+    {
+        android(35);
+        NotificationGroup.start(context);
+        NotificationGroup.post(context, nm, "a", 1, on(LOUD));
+        NotificationGroup.post(context, nm, "b", 1, on(QUIET));
+        NotificationGroup.cancel(nm, "a", 1);
+        NotificationGroup.cancel(nm, "b", 1);
+        passes(5 * NotificationGroup.SETTLE_MS);
+        assertEquals(0, Shade.asked);
+        assertEquals(0, shadowOf(nm).getAllNotifications().size());
     }
 
     @Test
@@ -293,6 +333,21 @@ public class NotificationGroupTest
     }
 
     @Test
+    public void notifications_are_told_apart_by_the_tag_and_by_the_number()
+    {
+        NotificationGroup.post(context, nm, "request", 1, on(LOUD));
+        NotificationGroup.post(context, nm, "request", 2, on(LOUD));
+        NotificationGroup.post(context, nm, "chat", 2, on(LOUD));
+        Shade.listed = nm.getActiveNotifications();
+        NotificationGroup.cancel(nm, "request", 1);
+        assertNotNull(summary());
+        NotificationGroup.cancel(nm, "request", 2);
+        assertNotNull(summary());
+        NotificationGroup.cancel(nm, "chat", 2);
+        assertNull(summary());
+    }
+
+    @Test
     public void one_without_a_chat_stands_in_the_group_too()
     {
         comes(null, LOUD);
@@ -329,25 +384,62 @@ public class NotificationGroupTest
     {
         comes(PERSON_A, LOUD);
         comes(PERSON_B, LOUD);
-        passes(NotificationGroup.SETTLE_MS);
-        ReflectionHelpers.setStaticField(NotificationGroup.class, "posted_ms", -NotificationGroup.SETTLE_MS);
+        newProcess();
         isRead(PERSON_A);
         assertNotNull(summary());
         isRead(PERSON_B);
         assertNull(summary());
     }
 
+    @Test
+    public void a_summary_left_alone_by_an_earlier_process_goes_at_the_start()
+    {
+        comes(PERSON_A, LOUD);
+        newProcess();
+        isSwipedAway(PERSON_A);
+        NotificationGroup.start(context);
+        passes(NotificationGroup.SETTLE_MS - 1);
+        assertNotNull(summary());
+        passes(1);
+        assertNull(summary());
+    }
+
+    @Test
+    public void a_summary_over_what_an_earlier_process_posted_stays_at_the_start()
+    {
+        comes(PERSON_A, LOUD);
+        newProcess();
+        NotificationGroup.start(context);
+        passes(NotificationGroup.TRUST_MS);
+        assertNotNull(summary());
+        assertNotNull(shown(PERSON_A));
+        // Once is enough: nothing is behind.
+        assertEquals(1, Shade.asked);
+    }
+
+    @Test
+    public void the_app_looks_at_its_start() throws Exception
+    {
+        final String app = code("MainApplication.java");
+        assertEquals(1, count(app, "NotificationGroup.start(this);"));
+        final int start = app.indexOf("NotificationGroup.start(this);");
+        assertTrue(app.indexOf("public void onCreate()") < start);
+        assertTrue(start < app.indexOf("public void onConfigurationChanged("));
+    }
+
     // ---- the list of the phone lags ----
 
     @Test
-    public void the_summary_waits_while_one_just_posted_may_not_be_listed()
+    public void the_summary_stays_while_one_just_posted_may_not_be_listed()
     {
         comes(PERSON_A, LOUD);
-        passes(NotificationGroup.SETTLE_MS);
+        isLookedAt();
         Shade.listed = nm.getActiveNotifications();
         comes(PERSON_B, LOUD);
         // The phone does not list B yet, and with the summary it would take B away.
         isRead(PERSON_A);
+        assertNotNull(summary());
+        passes(3 * NotificationGroup.SETTLE_MS);
         assertNotNull(summary());
         Shade.listed = null;
         passes(NotificationGroup.SETTLE_MS);
@@ -358,30 +450,54 @@ public class NotificationGroupTest
     }
 
     @Test
-    public void one_taken_away_at_once_takes_the_summary_a_moment_later()
+    public void one_posted_and_never_listed_stands_for_a_while()
     {
         comes(PERSON_A, LOUD);
+        comes(PERSON_B, LOUD);
+        passes(NotificationGroup.SETTLE_MS);
+        // The person was quicker than the first look.
+        isSwipedAway(PERSON_B);
         isRead(PERSON_A);
-        assertNotNull(summary());
-        passes(NotificationGroup.SETTLE_MS - 1);
+        passes(NotificationGroup.TRUST_MS - NotificationGroup.SETTLE_MS - 1);
         assertNotNull(summary());
         passes(1);
         assertNull(summary());
+        // And then it is left at that.
+        Shade.asked = 0;
+        passes(5 * NotificationGroup.TRUST_MS);
+        assertEquals(0, Shade.asked);
     }
 
     @Test
-    public void one_posted_while_waiting_keeps_the_summary()
+    public void one_taken_away_at_once_takes_the_summary_with_it()
     {
         comes(PERSON_A, LOUD);
+        // The phone lists nothing yet.
+        Shade.listed = new StatusBarNotification[0];
+        isRead(PERSON_A);
+        assertNull(summary());
+        assertEquals(0, shadowOf(nm).getAllNotifications().size());
+    }
+
+    @Test
+    public void one_posted_while_the_list_is_behind_keeps_the_summary()
+    {
+        comes(PERSON_A, LOUD);
+        isLookedAt();
+        Shade.listed = nm.getActiveNotifications();
+        comes(PERSON_B, LOUD);
         isRead(PERSON_A);
         passes(NotificationGroup.SETTLE_MS / 2);
+        isRead(PERSON_B);
+        assertNull(summary());
         comes(PERSON_B, LOUD);
         Shade.listed = new StatusBarNotification[0];
-        passes(NotificationGroup.SETTLE_MS / 2);
+        passes(5 * NotificationGroup.SETTLE_MS);
         assertNotNull(summary());
         Shade.listed = null;
         passes(5 * NotificationGroup.SETTLE_MS);
         assertNotNull(summary());
+        assertNotNull(shown(PERSON_B));
         isRead(PERSON_B);
         assertNull(summary());
     }
@@ -400,29 +516,48 @@ public class NotificationGroupTest
     }
 
     @Test
+    public void one_taken_away_is_trusted_for_a_while_and_then_the_list_is()
+    {
+        for (final boolean trusted : new boolean[]{true, false})
+        {
+            comes(PERSON_A, LOUD);
+            comes(PERSON_B, LOUD);
+            isLookedAt();
+            final StatusBarNotification[] both = nm.getActiveNotifications();
+            isRead(PERSON_A);
+            passes(trusted ? NotificationGroup.TRUST_MS - 1 : NotificationGroup.TRUST_MS);
+            Shade.listed = both;
+            isRead(PERSON_B);
+            assertEquals(trusted, summary() == null);
+            Shade.listed = null;
+            newProcess();
+        }
+    }
+
+    @Test
     public void one_that_came_again_after_it_was_taken_away_counts()
     {
         comes(PERSON_A, LOUD);
         comes(PERSON_B, LOUD);
-        passes(NotificationGroup.SETTLE_MS);
+        isLookedAt();
         isRead(PERSON_A);
         comes(PERSON_A, LOUD);
-        ReflectionHelpers.setStaticField(NotificationGroup.class, "posted_ms", -NotificationGroup.SETTLE_MS);
         isRead(PERSON_B);
         assertNotNull(summary());
         assertNotNull(shown(PERSON_A));
     }
 
     @Test
-    public void what_the_person_put_away_is_looked_at_again_once_the_list_has_settled()
+    public void what_the_person_put_away_is_found_once_the_list_has_settled()
     {
         comes(PERSON_A, LOUD);
         comes(PERSON_B, LOUD);
-        passes(NotificationGroup.SETTLE_MS);
+        isLookedAt();
         Shade.listed = nm.getActiveNotifications();
-        // The person swiped B away, and the phone still lists it.
-        nm.cancel(HelperMsgNotification.msg_notification_tag(PERSON_B), HelperMsgNotification.MSG_NOTIFICATION_ID);
+        isSwipedAway(PERSON_B);
         isRead(PERSON_A);
+        // The phone still lists both, and it takes its time.
+        passes(3 * NotificationGroup.SETTLE_MS);
         assertNotNull(summary());
         Shade.listed = null;
         passes(NotificationGroup.SETTLE_MS);
@@ -430,16 +565,25 @@ public class NotificationGroupTest
     }
 
     @Test
-    public void taken_away_long_ago_and_listed_is_one_that_stands()
+    public void one_look_follows_however_many_are_taken_away()
     {
         comes(PERSON_A, LOUD);
         comes(PERSON_B, LOUD);
-        passes(NotificationGroup.SETTLE_MS);
-        final StatusBarNotification[] both = nm.getActiveNotifications();
+        comes(null, LOUD);
+        isLookedAt();
+        Shade.listed = nm.getActiveNotifications();
+        Shade.asked = 0;
         isRead(PERSON_A);
-        passes(NotificationGroup.SETTLE_MS);
-        Shade.listed = both;
         isRead(PERSON_B);
+        assertEquals(2, Shade.asked);
+        passes(NotificationGroup.SETTLE_MS);
+        assertEquals(3, Shade.asked);
+        Shade.listed = null;
+        passes(NotificationGroup.SETTLE_MS);
+        assertEquals(4, Shade.asked);
+        // The list has settled.
+        passes(5 * NotificationGroup.SETTLE_MS);
+        assertEquals(4, Shade.asked);
         assertNotNull(summary());
     }
 
@@ -447,11 +591,14 @@ public class NotificationGroupTest
     public void a_list_that_does_not_come_keeps_the_summary()
     {
         comes(PERSON_A, LOUD);
-        passes(NotificationGroup.SETTLE_MS);
         Shade.unreadable = true;
         isRead(PERSON_A);
-        passes(5 * NotificationGroup.SETTLE_MS);
+        passes(5 * NotificationGroup.TRUST_MS);
         assertNotNull(summary());
+        // The next occasion takes it.
+        Shade.unreadable = false;
+        isLookedAt();
+        assertNull(summary());
     }
 
     // ---- the others that come through the group ----

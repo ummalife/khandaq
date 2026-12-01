@@ -87,6 +87,7 @@ and `?`.
 | NOT-01 | Sound sets, a sound per chat, mute for a time | yes | yes | yes | yes | yes | |
 | NOT-02 | Hide the text of a notification | yes | yes | yes | yes | yes | |
 | NOT-03 | Wake the phone of someone offline | yes | yes | no | no | no | Wave 3, with a security review of its own. |
+| NOT-04 | A call and a message sound while another notification of Khandaq is shown | yes | n/a | n/a | n/a | n/a | Android 16 gathers the notifications of an app and mutes the one that joins; the other systems do not. |
 | SEC-01 | Lock the app: PIN, password, biometrics | yes | yes | no | no | no | Wave 2. |
 | SEC-02 | Keep the window out of screenshots | yes | n/a | no | no | n/a | Wave 2. iOS and Linux offer no such switch to a program. |
 | NET-01 | State of the network, diagnostics | yes | yes | yes | yes | yes | |

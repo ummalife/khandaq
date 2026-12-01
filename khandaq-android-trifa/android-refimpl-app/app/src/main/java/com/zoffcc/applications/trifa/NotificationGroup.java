@@ -18,8 +18,11 @@ import androidx.core.app.NotificationCompat;
 
 import org.khandaq.messenger.R;
 
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * KHANDAQ (02.12.2026): one group of the app's own for its messages, requests and invitations. Android 16 gathers the
@@ -35,13 +38,16 @@ final class NotificationGroup
     static final String KEY = "khandaq_alerts";
     static final String SUMMARY_TAG = "khandaq_alerts_summary";
     static final int SUMMARY_ID = 20101;
-    /** The system takes its time to list what was posted and to strike out what was taken away. */
+    /** The list of the phone follows what the app does with a delay: it is looked at again after this time. */
     static final long SETTLE_MS = 1000L;
+    /** For this long what this process did itself counts for more than that list. */
+    static final long TRUST_MS = 10_000L;
 
     private static final Object LOCK = new Object();
     private static final Handler HANDLER = new Handler(Looper.getMainLooper());
-    /** When the group last got a notification, and when others were taken away lately (elapsed time). */
-    private static long posted_ms = -SETTLE_MS;
+    /** What this process put into the group and the phone was not seen to list yet, with the elapsed time. */
+    private static final Map<String, Long> posted_ms = new HashMap<>();
+    /** What this process took out of the group, with the elapsed time: the phone may still list it. */
     private static final Map<String, Long> taken_ms = new HashMap<>();
 
     private NotificationGroup()
@@ -51,6 +57,16 @@ final class NotificationGroup
     private static boolean needed()
     {
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA;
+    }
+
+    /** At the start of the app: a process may have ended after it took the last one away and before the summary. */
+    static void start(final Context context)
+    {
+        final NotificationManager nm = context.getSystemService(NotificationManager.class);
+        if (needed() && (nm != null))
+        {
+            HANDLER.postDelayed(() -> look(nm), SETTLE_MS);
+        }
     }
 
     /** A builder on the channel, in the group unless the person made the channel one that never alerts. */
@@ -78,16 +94,17 @@ final class NotificationGroup
             {
                 return;
             }
-            taken_ms.remove(slot(tag, id));
+            final String slot = slot(tag, id);
             if (KEY.equals(n.getGroup()))
             {
-                posted_ms = SystemClock.elapsedRealtime();
+                taken_ms.remove(slot);
+                posted_ms.put(slot, SystemClock.elapsedRealtime());
                 nm.notify(SUMMARY_TAG, SUMMARY_ID, summary(context, n.getChannelId()));
             }
             else
             {
                 // One of the group may have stood there.
-                tidy(nm, true);
+                taken(nm, slot);
             }
         }
     }
@@ -98,12 +115,10 @@ final class NotificationGroup
         synchronized (LOCK)
         {
             nm.cancel(tag, id);
-            if (!needed())
+            if (needed())
             {
-                return;
+                taken(nm, slot(tag, id));
             }
-            taken_ms.put(slot(tag, id), SystemClock.elapsedRealtime());
-            tidy(nm, true);
         }
     }
 
@@ -120,7 +135,6 @@ final class NotificationGroup
         return new NotificationCompat.Builder(context, channel_id)
                 .setSmallIcon(R.drawable.ic_stat_khandaq)
                 .setContentTitle(context.getString(R.string.notification_app_title))
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_MESSAGE)
                 .setGroup(KEY)
                 .setGroupSummary(true)
@@ -130,52 +144,67 @@ final class NotificationGroup
                 .build();
     }
 
-    /**
-     * Takes the summary away when nothing of the group stands. With it the system would take whatever it finds in the
-     * group, so nothing is done while something just posted may not be listed yet; then, and when something does stand,
-     * one more look follows once the list has settled.
-     */
-    private static void tidy(final NotificationManager nm, final boolean look_again)
+    private static void taken(final NotificationManager nm, final String slot)
     {
-        HANDLER.removeCallbacksAndMessages(null);
-        final long now = SystemClock.elapsedRealtime();
-        if (((now - posted_ms) >= SETTLE_MS) && !stands(nm, now))
+        posted_ms.remove(slot);
+        taken_ms.put(slot, SystemClock.elapsedRealtime());
+        tidy(nm);
+    }
+
+    private static void look(final NotificationManager nm)
+    {
+        synchronized (LOCK)
         {
-            nm.cancel(SUMMARY_TAG, SUMMARY_ID);
-        }
-        else if (look_again)
-        {
-            HANDLER.postDelayed(() -> {
-                synchronized (LOCK)
-                {
-                    tidy(nm, false);
-                }
-            }, SETTLE_MS);
+            tidy(nm);
         }
     }
 
-    /** Whether the phone shows a notification of the group, posted by this process or by an earlier one. */
-    private static boolean stands(final NotificationManager nm, final long now)
+    /**
+     * Takes the summary away when nothing of the group stands. With it the system would take whatever it finds in the
+     * group, so what this process has just posted stands though the phone does not list it yet, and what it has just
+     * taken away does not though the phone lists it still. As long as the list is behind, it is looked at again: what
+     * the person put away may be in it too.
+     */
+    private static void tidy(final NotificationManager nm)
     {
-        taken_ms.values().removeIf(taken -> (now - taken) >= SETTLE_MS);
+        HANDLER.removeCallbacksAndMessages(null);
+        final Set<String> listed;
         try
         {
-            for (final StatusBarNotification shown : nm.getActiveNotifications())
-            {
-                final Notification n = shown.getNotification();
-                if (KEY.equals(n.getGroup()) && ((n.flags & Notification.FLAG_GROUP_SUMMARY) == 0)
-                    && !taken_ms.containsKey(slot(shown.getTag(), shown.getId())))
-                {
-                    return true;
-                }
-            }
-            return false;
+            listed = listed(nm);
         }
         catch (Exception e)
         {
-            Log.i(TAG, "stands:EE:" + e.getMessage());
-            return true;
+            Log.i(TAG, "tidy:EE:" + e.getMessage());
+            return;
         }
+        final long now = SystemClock.elapsedRealtime();
+        posted_ms.keySet().removeAll(listed);
+        posted_ms.values().removeIf(posted -> (now - posted) >= TRUST_MS);
+        taken_ms.values().removeIf(taken -> (now - taken) >= TRUST_MS);
+        if (posted_ms.isEmpty() && taken_ms.keySet().containsAll(listed))
+        {
+            nm.cancel(SUMMARY_TAG, SUMMARY_ID);
+        }
+        else if (!posted_ms.isEmpty() || !Collections.disjoint(listed, taken_ms.keySet()))
+        {
+            HANDLER.postDelayed(() -> look(nm), SETTLE_MS);
+        }
+    }
+
+    /** What the phone lists of the group, without the summary: posted by this process or by an earlier one. */
+    private static Set<String> listed(final NotificationManager nm)
+    {
+        final Set<String> slots = new HashSet<>();
+        for (final StatusBarNotification shown : nm.getActiveNotifications())
+        {
+            final Notification n = shown.getNotification();
+            if (KEY.equals(n.getGroup()) && ((n.flags & Notification.FLAG_GROUP_SUMMARY) == 0))
+            {
+                slots.add(slot(shown.getTag(), shown.getId()));
+            }
+        }
+        return slots;
     }
 
     private static String slot(@Nullable final String tag, final int id)

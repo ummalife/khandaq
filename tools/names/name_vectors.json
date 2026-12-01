@@ -868,6 +868,24 @@
    }
   },
   {
+   "id": "digits-only-typed",
+   "input": "1234",
+   "own": {
+    "valid": false,
+    "code": "no_letter",
+    "params": {},
+    "message_ru": "В имени должна быть хотя бы одна буква.",
+    "message_en": "A name needs at least one letter."
+   },
+   "incoming": {
+    "name": "",
+    "fallback": true,
+    "display_en": "Member #456789",
+    "display_ru": "Участник #456789"
+   },
+   "note": "not digit: the digits are not what is wrong"
+  },
+  {
    "id": "digits-only-words",
    "input": "12 34",
    "own": {
@@ -1150,19 +1168,18 @@
    "input": "1٣",
    "own": {
     "valid": false,
-    "code": "mixed_digits",
-    "params": {
-     "char": "٣"
-    },
-    "message_ru": "В имени смешаны цифры разных письменностей: «\u2068٣\u2069». Наберите все цифры одинаково.",
-    "message_en": "The name mixes digits of different writing systems: “\u2068٣\u2069”. Type all digits the same way."
+    "code": "no_letter",
+    "params": {},
+    "message_ru": "В имени должна быть хотя бы одна буква.",
+    "message_en": "A name needs at least one letter."
    },
    "incoming": {
     "name": "",
     "fallback": true,
     "display_en": "Member #456789",
     "display_ru": "Участник #456789"
-   }
+   },
+   "note": "the plainer reason comes first"
   },
   {
    "id": "digit-after-digit-mark",

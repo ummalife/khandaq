@@ -816,7 +816,7 @@ def validate_own_name(text: str, kind: str = "display") -> dict:
          a mark not after a letter or mark -> mark_without_letter;
          a 5th mark, or the same mark twice in a row -> too_many_marks;
          then every connector takes its ASCII form;
-      5. the whole name: digits of two systems -> mixed_digits; no letter at all -> no_letter;
+      5. the whole name: no letter at all -> no_letter; digits of two systems -> mixed_digits;
       6. each word (split on U+0020): a part between connectors that has letters, but none of a
          real script -> symbol; scripts of its letters, marks and digits outside one allowed set
          -> mixed_script;
@@ -872,12 +872,12 @@ def validate_own_name(text: str, kind: str = "display") -> dict:
 
     s = "".join(CONNECTORS.get(ord(ch), ch) for ch in s)
 
+    if not any(classify(ord(ch)) == LETTER for ch in s):
+        return _verdict("no_letter")
     digits = [ch for ch in s if classify(ord(ch)) == DIGIT]
     for ch in digits:
         if digit_system(ord(ch)) != digit_system(ord(digits[0])):
             return _verdict("mixed_digits", char=ch)
-    if not any(classify(ord(ch)) == LETTER for ch in s):
-        return _verdict("no_letter")
     for word in s.split(" "):
         for part in re.split("[-']", word):
             letters = [ch for ch in part if classify(ord(ch)) == LETTER]

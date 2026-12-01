@@ -8,7 +8,7 @@ implementation live in [`tools/names/`](../tools/names/):
 | File | What |
 |---|---|
 | `docs/NAMES.md` | this document |
-| `tools/names/name_vectors.json` | 251 vectors: 223 names (10 of them raw Tox bytes, 1 as UTF-16 units), 12 group/file display texts, 16 mention handles |
+| `tools/names/name_vectors.json` | 252 vectors: 224 names (10 of them raw Tox bytes, 1 as UTF-16 units), 12 group/file display texts, 16 mention handles |
 | `tools/names/name_vectors_check.py` | the reference implementation (Python 3.13, `unicodedata` + `re`, Unicode 15.1.0 tables embedded); `python3 -I tools/names/name_vectors_check.py` checks every vector, `--show TEXT` prints what each function returns |
 | `tools/names/name_char_classes.json` | 2 458 ranges: class (and script) of every code point, from `--emit-table`; every client embeds it (§2) |
 | `tools/names/build_name_vectors.py` | writes `name_vectors.json` from hand-written expectations; refuses to write while the reference disagrees |
@@ -165,8 +165,9 @@ stable for the code points the vectors use. Iterate by code points (Java `codePo
      same mark twice in a row → `too_many_marks`.
 
    Then every connector takes its ASCII form.
-5. The whole name: two digit systems → `mixed_digits` (param: the first digit that is not of the first
-   digit's system); no class-`L` code point at all → `no_letter`.
+5. The whole name: no class-`L` code point at all → `no_letter` (so "1234" is told that a letter is
+   missing, whatever else its digits are); two digit systems → `mixed_digits` (param: the first
+   digit that is not of the first digit's system).
 6. Each word (split on U+0020), in order: a part (split on connectors) that has letters, none of a
    non-neutral script → `symbol` (param: its first letter); scripts of the word's letters, marks and
    digits outside one allowed set → `mixed_script` (param: the word).
@@ -529,8 +530,13 @@ receive through the same callbacks §5 already covers.
 - Old clients keep sending anything; updated receivers clean. Nothing on the wire changes; no packet
   version bump.
 - A v1 client shows a v2 name as v1 did: "Ali92" as "Ali", "Анна-Мария" as "Анна Мария". A handle made of
-  a name with digits differs between v1 and v2, so a mention of it across the two stays plain text; a
-  handle of a name with a hyphen or an apostrophe is the same on both.
+  a name with digits differs between v1 and v2 ("Ali92": `Ali` and `Ali92`), so a mention of it across
+  the two stays plain text: the block is taken off, the @text is readable, the message is stored, shown
+  and notified as any message of the group. What is lost is what only a mention does: it stands out,
+  and it breaks the mute of a group (Android and the desktop ask for the derived handle here; iOS
+  breaks the mute by the key alone). A handle of a name with a hyphen or an apostrophe is the same on
+  both. No alternative handle of v1 is accepted: that would let a sender mention someone by a name
+  they do not have.
 - An updated client never sends an invalid new name, but keeps a legacy one until the person fixes it
   (§3.5).
 - Names stored by older versions are cleaned on read (§5.4); no database migration.

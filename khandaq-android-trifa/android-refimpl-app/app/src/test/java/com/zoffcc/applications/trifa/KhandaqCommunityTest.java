@@ -416,7 +416,8 @@ public class KhandaqCommunityTest
         // The mention is the only thing that turns a notification back on after the group's mute, and it asks.
         final String group = read(JAVA + "HelperGroup.java");
         assertEquals(1, count(bare(group), "do_notification=true;}"));
-        assertTrue(bare(group).contains("if(GroupMentionHelper.isSelfMentioned(message_,group_id)"
+        assertTrue(bare(group).contains("finalbooleanself_mentioned=GroupMentionHelper.isSelfMentioned(message_,group_id);"));
+        assertTrue(bare(group).contains("if(self_mentioned"
                                         + "&&KhandaqCommunity.mentionBreaksMute(group_id,ChatMute.isMutedNow(group_temp.muted_until)))"
                                         + "{do_notification=true;}"));
         // Sounds and the launcher's badge come only with a notification: the app sets no badge count of its own.

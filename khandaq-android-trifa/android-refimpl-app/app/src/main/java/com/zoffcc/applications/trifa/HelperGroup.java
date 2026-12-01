@@ -986,15 +986,27 @@ public class HelperGroup
         }
     }
 
+    // KHANDAQ (power, task 10, P2): both answers from memory while GroupDB has not been written (GroupStateCache).
+    private static final GroupStateCache group_state_cache = new GroupStateCache();
+
+    private static GroupStateCache.State group_state(final String group_identifier) throws Exception
+    {
+        final com.zoffcc.applications.sorm.OrmaDatabase db = orma;
+        final long writes = com.zoffcc.applications.sorm.OrmaDatabase.group_db_writes.get();
+        return group_state_cache.get(db, writes, group_identifier, key -> {
+            final java.util.List<GroupDB> rows = db.selectFromGroupDB().
+                    group_identifierEq(key).
+                    limit(1).
+                    toList();
+            return rows.isEmpty() ? null : new GroupStateCache.State(rows.get(0).group_we_left, rows.get(0).group_active);
+        });
+    }
+
     static boolean is_group_we_left(String group_identifier)
     {
         try
         {
-            final java.util.List<GroupDB> rows = orma.selectFromGroupDB().
-                    group_identifierEq(group_identifier.toLowerCase()).
-                    limit(1).
-                    toList();
-            return !rows.isEmpty() && rows.get(0).group_we_left;
+            return group_state(group_identifier).weLeft;
         }
         catch (Exception e)
         {
@@ -1044,11 +1056,7 @@ public class HelperGroup
     {
         try
         {
-            final java.util.List<GroupDB> rows = orma.selectFromGroupDB().
-                    group_identifierEq(group_identifier.toLowerCase()).
-                    limit(1).
-                    toList();
-            return !rows.isEmpty() && rows.get(0).group_active;
+            return group_state(group_identifier).active;
         }
         catch (Exception e)
         {
@@ -5155,6 +5163,12 @@ public class HelperGroup
             {
                 return;
             }
+            // KHANDAQ (power, task 10, P2): no row read for a list nobody sees; it reloads every row when it resumes.
+            if (!FriendListFragment.rows_resumed())
+            {
+                AirRepository.requestRefresh();
+                return;
+            }
 
             final GroupDB conf3 = (GroupDB) orma.selectFromGroupDB().
                     group_identifierEq(group_identifier.toLowerCase()).toList().get(0);
@@ -5310,6 +5324,8 @@ public class HelperGroup
             return;
         }
         final String key = group_identifier.toLowerCase(Locale.ROOT);
+        request_group_maintenance(); // KHANDAQ (power, task 10, P2)
+        TrifaToxService.outbox_gate.wake(); // KHANDAQ (power, task 10, P3): its waiting texts may go now
         ngc_member_count_cache_ts.remove(key);
         ngc_member_count_cache.remove(key);
         AirGroupDossierActivity.membersChanged(group_identifier);
@@ -6319,6 +6335,17 @@ public class HelperGroup
         final String peer_pubkey = HelperGroup.tox_group_peer_get_public_key__wrapper(group_number, peer_id);
         on_group_message_received_from_peer(group_id, group_number, peer_pubkey);
 
+        final boolean self_mentioned = GroupMentionHelper.isSelfMentioned(message_, group_id);
+        // KHANDAQ (power, task 10, P1): the tox loop stays at full speed for a while only for a message of a private
+        // group, one addressed to us or a reply to ours; any other message of a public group does not hold it.
+        if (IteratePacer.groupMessageHolds(MainActivity.tox_group_get_privacy_state(group_number)
+                                           != ToxVars.TOX_GROUP_PRIVACY_STATE.TOX_GROUP_PRIVACY_STATE_PUBLIC.value,
+                                           is_private_message || self_mentioned,
+                                           MessageReplyHelper.repliesTo(message_, self_pubkey_for_echo)))
+        {
+            PowerSignals.wake(IteratePacer.Wake.GROUP_MESSAGE);
+        }
+
         String groupname = null;
         try
         {
@@ -6332,7 +6359,7 @@ public class HelperGroup
             }
             // KHANDAQ (0.2.57, SPEC-community): a mention breaks through the mute of a group, but not of Khandaq
             // Community, where strangers write.
-            if (GroupMentionHelper.isSelfMentioned(message_, group_id)
+            if (self_mentioned
                 && KhandaqCommunity.mentionBreaksMute(group_id, ChatMute.isMutedNow(group_temp.muted_until)))
             {
                 do_notification = true;
@@ -9491,7 +9518,17 @@ public class HelperGroup
         return own_name_to_announce(peer_name);
     }
 
-    private static int group_maintain_tick = 0;
+    // KHANDAQ (power, task 10, P2): maintain_all_groups once a second and on the next tick after a group event.
+    static final long GROUP_MAINTENANCE_INTERVAL_MS = 1_000L;
+    private static final MaintenanceSchedule group_maintenance = new MaintenanceSchedule(GROUP_MAINTENANCE_INTERVAL_MS);
+    /** KHANDAQ (power, task 10, P1): which groups have trouble, from the maintenance pass, for the 20 ms loop. */
+    private static final FastGroupIterate fast_group_iterate = new FastGroupIterate();
+
+    /** A member came or went, we joined, a group connected, its chat came to the front: maintain on the next tick. */
+    static void request_group_maintenance()
+    {
+        group_maintenance.request();
+    }
     private static final ConcurrentHashMap<String, Long> group_last_peer_sync_ms = new ConcurrentHashMap<>();
     private static final long GROUP_PEER_SYNC_INTERVAL_MS = 30_000L;
     private static final long GROUP_KICKSTART_MIN_INTERVAL_MS = 20_000L;
@@ -9650,6 +9687,7 @@ public class HelperGroup
         {
             return;
         }
+        request_group_maintenance(); // KHANDAQ (power, task 10, P2)
         // KHANDAQ (inbox #74): the key toxcore gave us at this join (OwnGroupKeys).
         note_own_group_key(group_num, group_identifier);
         apply_group_self_display_name(group_num);
@@ -9698,6 +9736,7 @@ public class HelperGroup
         {
             return;
         }
+        request_group_maintenance(); // KHANDAQ (power, task 10, P2)
         final String group_identifier = tox_group_by_groupnum__wrapper(group_num);
         if (group_identifier == null || is_group_we_left(group_identifier) || !is_group_active(group_identifier))
         {
@@ -10066,69 +10105,19 @@ public class HelperGroup
         }
     }
 
-    /** Faster tox_iterate while groups are connecting or peer discovery is active. */
+    /**
+     * Faster tox_iterate while a group's chat is open, a join discovers its members, or a group connects or mends its
+     * mesh. KHANDAQ (power, task 10, P1): it was also true for any active public group and for any private group with a
+     * member, connected and healthy or not, so with Khandaq Community joined the loop ran at 20 ms for the life of the
+     * process. Now a group's trouble counts in its first minute (FastGroupIterate), from the maintenance pass.
+     */
     static boolean needs_fast_group_iterate()
     {
         if (!is_tox_started)
         {
             return false;
         }
-        if (global_showing_anygroupview)
-        {
-            return true;
-        }
-        try
-        {
-            if (!group_post_join_discovery_until_ms.isEmpty())
-            {
-                return true;
-            }
-            final long[] group_numbers = MainActivity.tox_group_get_grouplist();
-            if (group_numbers == null)
-            {
-                return false;
-            }
-            for (long group_num : group_numbers)
-            {
-                if (group_num < 0)
-                {
-                    continue;
-                }
-                final String group_identifier = tox_group_by_groupnum__wrapper(group_num);
-                if (group_identifier == null || is_group_we_left(group_identifier) || !is_group_active(group_identifier))
-                {
-                    continue;
-                }
-                if (MainActivity.tox_group_get_privacy_state(group_num) !=
-                    ToxVars.TOX_GROUP_PRIVACY_STATE.TOX_GROUP_PRIVACY_STATE_PUBLIC.value)
-                {
-                    if (Math.max(0L, tox_group_peer_count(group_num)) > 1L)
-                    {
-                        return true;
-                    }
-                    continue;
-                }
-                final int conn = tox_group_is_connected(group_num);
-                if (conn != TRIFAGlobals.TOX_GROUP_CONNECTION_STATUS.TOX_GROUP_CONNECTION_STATUS_CONNECTED.value)
-                {
-                    return true;
-                }
-                if (Math.max(0L, tox_group_peer_count(group_num)) <= 1L)
-                {
-                    return true;
-                }
-                if (is_group_mesh_degraded(group_identifier))
-                {
-                    return true;
-                }
-                // Populated groups: iterate at 20ms to speed up mesh reconnect.
-                return true;
-            }
-        }
-        catch (Exception ignored)
-        {
-        }
-        return false;
+        return group_dht_nudge_watched() || fast_group_iterate.needsFast(SystemClock.elapsedRealtime());
     }
 
     static void on_group_chat_foreground(@NonNull final String group_identifier)
@@ -10137,6 +10126,7 @@ public class HelperGroup
         {
             return;
         }
+        request_group_maintenance(); // KHANDAQ (power, task 10, P2)
         TrifaToxService.wakeup_tox_thread();
         long group_num = tox_group_by_groupid__wrapper(group_identifier);
         if (group_num < 0)
@@ -11122,7 +11112,10 @@ public class HelperGroup
         {
             return;
         }
-        final GroupMeshSnapshot snap = compute_group_mesh_snapshot(group_num);
+        // KHANDAQ (power, task 10, P2): the snapshot maintain_group_mesh_health took just before in this pass, not a
+        // second walk of the peer list over JNI.
+        final GroupMeshSnapshot cached = group_mesh_snapshot_cache.get(group_identifier.toLowerCase(Locale.ENGLISH));
+        final GroupMeshSnapshot snap = (cached != null) ? cached : compute_group_mesh_snapshot(group_num);
         if (snap.listed <= 0)
         {
             return;
@@ -11322,7 +11315,34 @@ public class HelperGroup
 
     private static volatile long last_nudge_bootstrap_ms = 0L;
     // KHANDAQ (RU 2026-11, docs/NETWORK.md rule 4): 20 s with ±30 % jitter, drawn again after each nudge.
+    // KHANDAQ (power, task 10, P4): and doubled after each nudge while nobody looks, up to 10 minutes (NudgeBackoff).
     private static volatile long nudge_bootstrap_interval_ms = 20_000L;
+    private static final NudgeBackoff nudge_backoff = new NudgeBackoff();
+
+    /** KHANDAQ (power, task 10, P4): back in the app, another network, a group found its members: 20 s again. */
+    static void reset_group_dht_nudge_backoff()
+    {
+        nudge_backoff.reset();
+        nudge_bootstrap_interval_ms = BootstrapPlanner.jitter(NudgeBackoff.BASE_MS, Math.random());
+    }
+
+    /** Someone looks: a group's chat is open, or a join still discovers its members. */
+    private static boolean group_dht_nudge_watched()
+    {
+        if (global_showing_anygroupview)
+        {
+            return true;
+        }
+        final long now = System.currentTimeMillis();
+        for (final Long until : group_post_join_discovery_until_ms.values())
+        {
+            if ((until != null) && (until > now))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
 
     static void nudge_public_group_dht(final long group_num, @NonNull final String group_identifier)
     {
@@ -11347,7 +11367,7 @@ public class HelperGroup
         if (now - last_nudge_bootstrap_ms >= nudge_bootstrap_interval_ms)
         {
             last_nudge_bootstrap_ms = now;
-            nudge_bootstrap_interval_ms = BootstrapPlanner.jitter(20_000L, Math.random());
+            nudge_bootstrap_interval_ms = nudge_backoff.afterNudge(group_dht_nudge_watched(), Math.random());
             // KHANDAQ: native bootstrap calls never run on the caller's thread (several call sites are the UI
             // thread → ANR). The pass takes the fast set first (RU 2026-11), so no burst comes before it.
             new Thread(() -> {
@@ -11366,12 +11386,55 @@ public class HelperGroup
                 + " peers=" + tox_group_peer_count(group_num) + " conn=" + tox_group_is_connected(group_num));
     }
 
+    /**
+     * KHANDAQ (power, task 10, P3): whether the delivery watchdog has group work it can do: a text of ours waiting, or
+     * not confirmed yet, in a group where someone else is. Read with the watchdog's own queries
+     * (MessageDeliveryWatchdog); member changes wake the outbox gate, so a group alone now is looked at again then.
+     */
+    static boolean outbox_group_work_pending()
+    {
+        final java.util.HashSet<String> groups = new java.util.HashSet<>();
+        for (final GroupMessage gm : orma.selectFromGroupMessage().
+                directionEq(1).
+                message_id_toxEq(PENDING_GROUP_MESSAGE_ID_TOX).
+                orderBySent_timestampAsc().
+                limit(20).
+                toList())
+        {
+            groups.add(gm.group_identifier);
+        }
+        for (final GroupMessage gm : orma.selectFromGroupMessage().
+                directionEq(1).
+                TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value).
+                sync_confirmationsEq(0).
+                orderBySent_timestampAsc().
+                limit(40).
+                toList())
+        {
+            groups.add(gm.group_identifier);
+        }
+        for (final String group_identifier : groups)
+        {
+            if (group_identifier == null)
+            {
+                continue;
+            }
+            final long group_num = tox_group_by_groupid__wrapper(group_identifier);
+            if ((group_num >= 0) && (Math.max(0L, tox_group_peer_count(group_num)) > 1L))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     static void maintain_all_groups()
     {
-        if (!is_tox_started)
+        if (!is_tox_started || !group_maintenance.due(SystemClock.elapsedRealtime()))
         {
             return;
         }
+        fast_group_iterate.startPass();
         try
         {
             final long num_groups = MainActivity.tox_group_get_number_groups();
@@ -11420,6 +11483,10 @@ public class HelperGroup
                 final long peer_count = Math.max(0L, tox_group_peer_count(group_num));
                 final boolean is_public = MainActivity.tox_group_get_privacy_state(group_num) ==
                         ToxVars.TOX_GROUP_PRIVACY_STATE.TOX_GROUP_PRIVACY_STATE_PUBLIC.value;
+                fast_group_iterate.observe(group_identifier,
+                        conn == TRIFAGlobals.TOX_GROUP_CONNECTION_STATUS.TOX_GROUP_CONNECTION_STATUS_CONNECTED.value,
+                        peer_count, is_public, is_group_mesh_degraded(group_identifier),
+                        SystemClock.elapsedRealtime());
 
                 // KHANDAQ (audit #2 finding 1, step 3): periodic re-announcement, before the
                 // public/private split so both kinds get it. A peer that joins after us can only
@@ -11445,7 +11512,10 @@ public class HelperGroup
 
                 if (peer_count > 1L)
                 {
-                    group_alone_since_ms.remove(group_identifier);
+                    if (group_alone_since_ms.remove(group_identifier) != null)
+                    {
+                        reset_group_dht_nudge_backoff(); // KHANDAQ (power, task 10, P4): it found its members
+                    }
                     group_udp_hint_shown.remove(group_identifier); // recovered -> re-arm the hint
                     group_udp_hint_suppress_logged.remove(group_identifier);
                 }
@@ -11511,37 +11581,16 @@ public class HelperGroup
                 maybe_log_group_mesh_periodic(group_num, group_identifier);
             }
 
-            if (++group_maintain_tick >= 40)
-            {
-                group_maintain_tick = 0;
-                for (long group_num : group_numbers)
-                {
-                    if (group_num < 0 || is_group_leave_pending(group_num))
-                    {
-                        continue;
-                    }
-                    final String group_identifier = tox_group_by_groupnum__wrapper(group_num);
-                    if (group_identifier == null || is_group_we_left(group_identifier))
-                    {
-                        continue;
-                    }
-                    if (!is_group_active(group_identifier))
-                    {
-                        continue;
-                    }
-                    if (MainActivity.tox_group_get_privacy_state(group_num) !=
-                        ToxVars.TOX_GROUP_PRIVACY_STATE.TOX_GROUP_PRIVACY_STATE_PUBLIC.value)
-                    {
-                        continue;
-                    }
-                    sync_group_peers_from_tox_to_db(group_num);
-                    update_group_in_friendlist(group_identifier);
-                }
-            }
+            // KHANDAQ (power, task 10, P2): public groups were synced again every 40 ticks (0.8 s at 20 ms). The
+            // member callbacks sync at once (join, exit, name) and the pass above every GROUP_PEER_SYNC_INTERVAL_MS.
         }
         catch (Exception e)
         {
             Log.w(TAG, "maintain_all_groups:EE:" + e.getMessage());
+        }
+        finally
+        {
+            fast_group_iterate.endPass();
         }
     }
 

@@ -29,6 +29,23 @@ public class OrmaDatabase
     final static long ORMA_LONG_RUNNING_MS = 180;
 
     public static Connection sqldb = null;
+    /**
+     * KHANDAQ (power, task 10): bumped after every write of GroupDB (insert, update, delete) and of any raw SQL, so a
+     * cache of its rows can tell it is still current without reading the table (HelperGroup's GroupStateCache).
+     */
+    public static final java.util.concurrent.atomic.AtomicLong group_db_writes = new java.util.concurrent.atomic.AtomicLong();
+    /**
+     * KHANDAQ (power, task 10): bumped after every write of Message and GroupMessage and of any raw SQL, so the tox
+     * thread's outbox passes can tell nothing was written since they last found nothing to do (OutboxPollGate).
+     */
+    public static final java.util.concurrent.atomic.AtomicLong message_writes = new java.util.concurrent.atomic.AtomicLong();
+    /**
+     * KHANDAQ (power, task 10, P1): bumped after every write of Message (texts, files and receipts with friends) and of
+     * any raw SQL: such a write holds the tox loop's full mode for a while (IteratePacer). GroupMessage writes do not;
+     * an incoming group message holds it only by the rule of IteratePacer.groupMessageHolds.
+     */
+    public static final java.util.concurrent.atomic.AtomicLong direct_message_writes =
+            new java.util.concurrent.atomic.AtomicLong();
     static int THIS_DB_SCHEMA_VERSION = 1; // HINT: this is the version the database schema should be upgraded to
     static int current_db_schema_version = 0; // HINT: this is current database schema version,
                                               // if its lower than THIS_DB_SCHEMA_VERSION some upgrade steps have to be made
@@ -977,6 +994,9 @@ public class OrmaDatabase
                         Log.i(TAG, "sql=" + query);
                     }
                     statement.executeUpdate(query);
+                    group_db_writes.incrementAndGet(); // KHANDAQ (power, task 10): raw SQL may touch any table
+                    message_writes.incrementAndGet();
+                    direct_message_writes.incrementAndGet();
                 }
                 catch (Exception e)
                 {

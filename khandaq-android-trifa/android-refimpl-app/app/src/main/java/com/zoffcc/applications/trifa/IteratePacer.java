@@ -1,0 +1,221 @@
+package com.zoffcc.applications.trifa;
+
+/**
+ * KHANDAQ (power, task 10, P1): how long the tox thread sleeps before the next tox_iterate.
+ *
+ * <p>Full mode is the loop as it was: 5 ms in a group audio call, 10 ms in a call, 20 ms while a group connects or
+ * mends its mesh, 5 ms right after file data moved, else what toxcore asks for (about 50 ms). That was 20 to 50
+ * wake-ups a second for as long as the process lived, in the background and with the screen off too.
+ *
+ * <p>Economy mode sleeps {@link #ECO_MS}, in the background and with the screen off alike. The timers that keep our
+ * own links are seconds long (friend ping 8 s and timeout 32 s, group peer ping 12 s, onion 15 s, TCP relay ping
+ * 30 s), so friends still see us online and send directly, and a packet waits in the socket buffer at most one sleep.
+ * What bounds the sleep is what the network asks of us: with UDP on (always but under Orbot) every phone is a DHT node
+ * and an onion relay of others, so each Khandaq phone on an onion path adds its sleep. A request passes three relays,
+ * then the node it is for, and the answer the same three back to us, who read it: 8 sleeps when all of them are
+ * phones in economy mode (6 relays, the node asked and our own read). toxcore gives a new path up when it has no answer
+ * in ONION_PATH_FIRST_TIMEOUT, 4 s. At 250 ms that worst case is 2 s and the average 1 s; at a second it was 8 s.
+ *
+ * <p>It is entered only with the app in the background or the screen off, and only with no call, no file data
+ * moving either way in the last {@link #HOLD_MS}, nothing of ours still being sent, and none of the events below in
+ * their hold. A group that connects or mends its mesh does not keep it off: its handshakes repeat every few seconds,
+ * so a quarter of a second between iterations costs it little while nobody looks; in full mode it gets its 20 ms.
+ *
+ * <p>It is left at once (the caller cuts the sleep short, {@link IterateSleeper}) on a push ({@link #PUSH_HOLD_MS}),
+ * an incoming call, a network change, the screen coming on, the app coming to the front or a reconnect the user
+ * asked for ({@link #HOLD_MS} each). A message, a file offer or a receipt with a friend, in or out, writes the Message
+ * table, which holds full mode {@link #HOLD_MS} from the next tick; a call is full mode for as long as it lasts. A
+ * group's message holds it only by {@link #groupMessageHolds}: the messages of public groups (Khandaq Community and the
+ * others) come at the economy cadence all the same, with their notification as always. It does not depend on push:
+ * without push, friends see us online all the same.
+ *
+ * <p>The setters and {@link #wake} are safe from any thread; {@link #sleepMs} is for the tox thread.
+ */
+final class IteratePacer
+{
+    /** The economy sleep, whatever the screen does: see the class comment. */
+    static final long ECO_MS = 250L;
+    static final long HOLD_MS = 30_000L;
+    static final long PUSH_HOLD_MS = 60_000L;
+
+    static final long GROUP_AUDIO_MS = 5L;
+    static final long CALL_MS = 10L;
+    static final long FAST_GROUP_MS = 20L;
+    static final long FILE_BURST_MS = 5L;
+    /** File data moved this recently: 5 ms, as before. */
+    static final long FILE_BURST_WINDOW_MS = 200L;
+
+    enum Wake
+    {
+        PUSH, CALL, NETWORK, USER, GROUP_MESSAGE
+    }
+
+    enum Mode
+    {
+        FULL, ECONOMY
+    }
+
+    /** What the tox thread knows at a tick. */
+    static final class Facts
+    {
+        boolean callActive;
+        boolean groupAudio;
+        /** A group connects or mends its mesh (needs_fast_group_iterate). */
+        boolean fastGroups;
+        /** Milliseconds since our file data last moved out, negative when it never did. */
+        long sinceOutgoingFileMs = -1L;
+        /** Milliseconds since file data last came in, negative when it never did. */
+        long sinceIncomingFileMs = -1L;
+        /** Something of ours is still on its way (OutboxPollGate.sendingUntilMs). */
+        boolean sending;
+        /** Message was written since the last tick (OrmaDatabase.direct_message_writes). */
+        boolean messagesWritten;
+        /** The full mode's idle sleep: max(TOX_MIN_NORMAL_ITERATE_DELTA_MS, tox_iteration_interval()). */
+        long toxIntervalMs;
+    }
+
+    /**
+     * Whether an incoming group message holds full mode: a message of a private group, one addressed to us (a mention,
+     * or a private message to us in the group), or a reply to our message. Not any other message of a public group.
+     */
+    static boolean groupMessageHolds(final boolean privateGroup, final boolean addressedToUs, final boolean repliesToUs)
+    {
+        return privateGroup || addressedToUs || repliesToUs;
+    }
+
+    private volatile boolean enabled = true;
+    private volatile boolean uiVisible = false;
+    private volatile boolean screenOn = true;
+    private long holdUntilMs = 0L;
+    private volatile Mode lastMode = Mode.FULL;
+    private volatile long lastSleepMs = 0L;
+
+    /** The owner's switch (hidden, on the network log screen): off is the full mode always. */
+    void setEnabled(final boolean on)
+    {
+        enabled = on;
+    }
+
+    boolean isEnabled()
+    {
+        return enabled;
+    }
+
+    /** Whether one of our screens is started. Coming to the front holds full mode. */
+    void setUiVisible(final boolean visible, final long nowMs)
+    {
+        uiVisible = visible;
+        if (visible)
+        {
+            hold(nowMs, HOLD_MS);
+        }
+    }
+
+    /** The screen came on or went off. Coming on holds full mode. */
+    void setScreenOn(final boolean on, final long nowMs)
+    {
+        screenOn = on;
+        if (on)
+        {
+            hold(nowMs, HOLD_MS);
+        }
+    }
+
+    /** An event that wants full speed now. */
+    void wake(final Wake why, final long nowMs)
+    {
+        hold(nowMs, (why == Wake.PUSH) ? PUSH_HOLD_MS : HOLD_MS);
+    }
+
+    private synchronized void hold(final long nowMs, final long forMs)
+    {
+        holdUntilMs = Math.max(holdUntilMs, nowMs + forMs);
+    }
+
+    private synchronized boolean holding(final long nowMs)
+    {
+        return nowMs < holdUntilMs;
+    }
+
+    /**
+     * The sleep before the next tox_iterate.
+     *
+     * @param nowMs a monotonic clock (SystemClock.elapsedRealtime), the clock of the holds
+     */
+    long sleepMs(final Facts f, final long nowMs)
+    {
+        if (f.messagesWritten)
+        {
+            hold(nowMs, HOLD_MS);
+        }
+        final long ms;
+        Mode mode = Mode.FULL;
+        if (economyAllowed(f, nowMs))
+        {
+            mode = Mode.ECONOMY;
+            ms = ECO_MS;
+        }
+        else if (f.callActive)
+        {
+            ms = f.groupAudio ? GROUP_AUDIO_MS : CALL_MS;
+        }
+        else if (f.fastGroups)
+        {
+            ms = FAST_GROUP_MS;
+        }
+        else if (fileBurst(f))
+        {
+            ms = FILE_BURST_MS;
+        }
+        else
+        {
+            ms = f.toxIntervalMs;
+        }
+        lastMode = mode;
+        lastSleepMs = ms;
+        return ms;
+    }
+
+    /**
+     * As the loop chose before: the outgoing timestamp, once there is one, decides alone; only without any outgoing
+     * file data does the incoming one count.
+     */
+    private static boolean fileBurst(final Facts f)
+    {
+        if (f.sinceOutgoingFileMs >= 0L)
+        {
+            return f.sinceOutgoingFileMs < FILE_BURST_WINDOW_MS;
+        }
+        return (f.sinceIncomingFileMs >= 0L) && (f.sinceIncomingFileMs < FILE_BURST_WINDOW_MS);
+    }
+
+    private boolean economyAllowed(final Facts f, final long nowMs)
+    {
+        if (!enabled || (uiVisible && screenOn))
+        {
+            return false;
+        }
+        if (f.callActive || f.groupAudio || f.sending)
+        {
+            return false;
+        }
+        if (((f.sinceOutgoingFileMs >= 0L) && (f.sinceOutgoingFileMs < HOLD_MS))
+            || ((f.sinceIncomingFileMs >= 0L) && (f.sinceIncomingFileMs < HOLD_MS)))
+        {
+            return false;
+        }
+        return !holding(nowMs);
+    }
+
+    /** For the network log: the switch, the mode and the sleep of the last tick. */
+    String describe()
+    {
+        return "economy_loop=" + (enabled ? "on" : "off") + " mode=" + lastMode + " sleep_ms=" + lastSleepMs
+               + " ui_visible=" + uiVisible + " screen_on=" + screenOn;
+    }
+
+    Mode lastMode()
+    {
+        return lastMode;
+    }
+}

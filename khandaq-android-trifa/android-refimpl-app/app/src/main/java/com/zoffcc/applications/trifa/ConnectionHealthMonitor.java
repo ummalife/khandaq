@@ -59,6 +59,8 @@ public final class ConnectionHealthMonitor
 
     static void onFriendConnectionChanged(final long friendNumber, final int connectionStatus)
     {
+        // KHANDAQ (power, task 10, P3): what waits for this friend can go now, or waits from now on.
+        TrifaToxService.outbox_gate.wake();
         final Integer prev = friendLastLoggedConn.put(friendNumber, connectionStatus);
         if (prev == null || prev != connectionStatus)
         {

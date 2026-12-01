@@ -35,6 +35,13 @@ public class NetworkDiagnosticsActivity extends AppCompatActivity
         final Button share = findViewById(R.id.network_diag_share);
 
         refresh.setOnClickListener(v -> refreshContent());
+        // KHANDAQ (power, task 10, P1): the owner's hidden switch of the tox loop's economy mode, to compare on his
+        // phone; the snapshot shows it ("economy_loop=").
+        refresh.setOnLongClickListener(v -> {
+            PowerSignals.toggle_economy_loop(this);
+            refreshContent();
+            return true;
+        });
         share.setOnClickListener(v -> {
             final android.content.Intent intent = NetworkDiagnosticsLog.createShareIntent(this);
             if (intent != null)

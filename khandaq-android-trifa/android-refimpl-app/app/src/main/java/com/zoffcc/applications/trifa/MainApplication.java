@@ -158,6 +158,8 @@ public class MainApplication extends Application
         AppLockHelper.register(this);
         // KHANDAQ (redesign, E22): the in-app band follows the screens; after the lock, so it sees the gate.
         AirBand.register(this);
+        // KHANDAQ (power, task 10, P1): the screen, our screens and the switch, for the tox loop's economy mode.
+        PowerSignals.register(this);
         // KHANDAQ (redesign stage 5): the open screens are drawn again when the language moves under them.
         AppLocaleHelper.registerRedraw(this);
         ensureFcmNotificationChannel(this);

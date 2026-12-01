@@ -290,6 +290,8 @@ final class NetworkConnectivityMonitor
         {
             return;
         }
+        // KHANDAQ (power, task 10, P1): another network, or back online: the tox loop at full speed now.
+        PowerSignals.wake(IteratePacer.Wake.NETWORK);
 
         // tox already connected and same network: skip churn unless enough time passed
         final long now = android.os.SystemClock.elapsedRealtime();

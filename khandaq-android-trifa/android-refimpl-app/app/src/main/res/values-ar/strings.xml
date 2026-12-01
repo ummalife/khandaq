@@ -600,6 +600,7 @@
     <string name="chat_reply_header">ردا على %1$s</string>
     <string name="chat_reply_self_name">أنت</string>
     <string name="chat_reply_header_self">ردا على نفسك</string>
+    <string name="chat_reply_header_message">رد على رسالة</string>
     <string name="chat_reply_unknown_sender">غير معروف</string>
     <string name="chat_reply_deleted">رسالة محذوفة</string>
     <string name="chat_reply_target_missing">الرسالة المقتبسة غير موجودة في هذه الدردشة</string>

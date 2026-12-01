@@ -85,7 +85,11 @@ final class ChatDraftHelper
         }
     }
 
-    /** KHANDAQ (inbox #99): the reply encode_reply kept; null for none, and for a value that is not one. */
+    /**
+     * KHANDAQ (inbox #99): the reply encode_reply kept; null for none, and for a value that is not one. One that a
+     * version up to 0.2.98 kept with a word in place of a name names nobody (inbox #115): its tail may be of an author
+     * nobody confirmed, and stays only in a reply to a message of ours.
+     */
     @Nullable
     static MessageReplyHelper.ReplyMeta decode_reply(@Nullable final String kept)
     {
@@ -100,9 +104,14 @@ final class ChatDraftHelper
             reply.localMessageId = value.getLong("id");
             reply.senderPubkeyTail = value.getString("tail");
             reply.sortTimestampMs = value.getLong("ts");
-            reply.senderName = value.getString("name");
+            final String name = value.getString("name");
+            reply.senderName = ReplyHeads.carried(name);
             reply.previewText = value.getString("preview");
             reply.localSenderName = value.has("self") ? value.getString("self") : null;
+            if (ReplyHeads.isUnknownWord(name) && !ChatReplyPreviewController.barRepliesToSelf(reply))
+            {
+                reply.senderPubkeyTail = "";
+            }
             return has_quote(reply.previewText) ? reply : null;
         }
         catch (JSONException e)

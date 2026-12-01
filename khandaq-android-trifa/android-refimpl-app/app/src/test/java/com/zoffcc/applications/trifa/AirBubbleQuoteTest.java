@@ -102,8 +102,10 @@ public class AirBubbleQuoteTest
         assertTrue(bare(code("AirFileEntry.java")).contains(bare("AirTranscript.styleQuote(itemRoot, reply, fill);")));
         // Whose it is never goes out with a reply.
         final String encode = ChatPinsTest.body(code("MessageReplyHelper.java"), "static String encode(");
-        assertFalse(encode.contains("authorKey"));
-        assertFalse(encode.contains("authorIsSelf"));
+        for (final String shown : new String[]{"authorKey", "authorIsSelf", "authorUnconfirmed", "shownName"})
+        {
+            assertFalse(shown, encode.contains(shown));
+        }
         assertEquals(R.color.kq_bubble_own_plate, AirBubbleFill.OWN.plate);
         assertEquals(R.color.kq_bubble_other_plate, AirBubbleFill.OTHER.plate);
     }

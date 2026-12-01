@@ -35,7 +35,7 @@ import static org.junit.Assert.assertTrue;
  * packet's only for an author unknown here.</li>
  * <li>Reply headers: the quote names its author by the key tail, as this device knows them; the header's name only
  * cleaned, for an author it does not know. A reply goes out under the author's own name by key, cleaned, never the
- * alias a contact has on this device.</li>
+ * alias a contact has on this device. Every case of the heads: ReplyHeadsTest.</li>
  * <li>Mentions: an entry of a received block counts only with a key of 64 hex and the handle this device derives for
  * that key; handles come from cleaned names, and a member without a name has "u" and 8 hex of its key.</li>
  * </ul>
@@ -53,6 +53,8 @@ public class NamesPacketsTest
     private static final String ISA_NAME = "\u0418\u0441\u0430";
     private static final String MOM = "\u041c\u0430\u043c\u0430";
     private static final String RLO = "\u202e";
+    private static final String QUOTED = "Salam";
+    private static final long QUOTED_MS = 1_795_000_000_000L;
     /** "Ali " and twelve Cyrillic letters: 28 bytes; byte 25 is the first of the eleventh letter. */
     private static final String LONG_NAME = "Ali \u0414\u0430\u0433\u0435\u0441\u0442\u0430\u043d\u043e\u0432\u0438"
                                             + "\u0447";
@@ -176,7 +178,16 @@ public class NamesPacketsTest
         m.tox_friendpubkey = BILAL;
 
         assertEquals("Bilal", quoted(m, BILAL, MOM));
-        assertEquals("Isa", quoted(m, OWN, MOM));
+        // KHANDAQ (inbox #115): ours only over a message that we sent.
+        assertEquals(MOM, quoted(m, OWN, MOM));
+        assertFalse(quote(m, OWN).authorIsSelf);
+        final Message ours = new Message();
+        ours.tox_friendpubkey = BILAL;
+        ours.direction = 1;
+        ours.sent_timestamp = QUOTED_MS;
+        ours.text = QUOTED;
+        db.insertIntoMessage(ours);
+        assertEquals("", quoted(m, OWN, MOM));
         // Neither of the two: the header's name, cleaned.
         assertEquals("Isa", quoted(m, STRANGER, "I" + RLO + "sa"));
         assertEquals("", quoted(m, STRANGER, "\u200b"));
@@ -222,7 +233,6 @@ public class NamesPacketsTest
     {
         final android.content.Context context =
                 new GroupRelayedHistoryTest.AppStrings(org.robolectric.RuntimeEnvironment.getApplication());
-        final String unknown = GroupRelayedHistoryTest.AppStrings.value("chat_reply_unknown_sender");
         final String gid = group(94L, (byte) 0x94);
         NamesIncomingBypassTest.Tox.member(3L, ISA, ISA_NAME + "\u200b");
         friend(ISA, "Isa", MOM);
@@ -232,12 +242,13 @@ public class NamesPacketsTest
         // A group: the header travels to every member.
         assertEquals(ISA_NAME, groupReplyName(context, gid, ISA, MOM));
         assertEquals("Bilal", groupReplyName(context, gid, BILAL, "Bi" + RLO + "lal"));
-        assertEquals(HelperFriend.peer_pubkey_short_id(OMAR), groupReplyName(context, gid, OMAR, null));
+        // KHANDAQ (inbox #115): no name: neither the end of the key nor a word of our language.
+        assertEquals("", groupReplyName(context, gid, OMAR, null));
 
         // A chat with one person: the name they gave themselves, cleaned.
         assertEquals("Isa", directReplyName(context, ISA));
         assertEquals("Bilal", directReplyName(context, BILAL));
-        assertEquals(unknown, directReplyName(context, OMAR));
+        assertEquals("", directReplyName(context, OMAR));
     }
 
     @Test
@@ -360,7 +371,7 @@ public class NamesPacketsTest
     {
         final MessageReplyHelper.ReplyMeta meta = meta(author, headerName);
         HelperReply.nameQuotedAuthor(meta, m);
-        return meta.senderName;
+        return meta.shownName;
     }
 
     private static MessageReplyHelper.ReplyMeta quote(final Message m, final String author)
@@ -374,7 +385,7 @@ public class NamesPacketsTest
     {
         final MessageReplyHelper.ReplyMeta meta = meta(author, headerName);
         HelperReply.nameQuotedAuthor(meta, m);
-        return meta.senderName;
+        return meta.shownName;
     }
 
     private static MessageReplyHelper.ReplyMeta meta(final String author, final String headerName)
@@ -382,6 +393,8 @@ public class NamesPacketsTest
         final MessageReplyHelper.ReplyMeta meta = new MessageReplyHelper.ReplyMeta();
         meta.senderPubkeyTail = MessageReplyHelper.pubkeyTail(author);
         meta.senderName = headerName;
+        meta.sortTimestampMs = QUOTED_MS;
+        meta.previewText = QUOTED;
         return meta;
     }
 

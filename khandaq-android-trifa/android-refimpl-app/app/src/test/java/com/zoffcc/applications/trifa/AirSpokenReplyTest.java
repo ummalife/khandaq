@@ -25,7 +25,7 @@ public class AirSpokenReplyTest
 {
     /**
      * The app's own strings are not in Robolectric's resources here (the unit tests do not include the Android
-     * resources), so the two the sentence takes are given as values/strings.xml has them.
+     * resources), so those the sentence takes are given as values/strings.xml has them.
      */
     private static Context context()
     {
@@ -39,6 +39,18 @@ public class AirSpokenReplyTest
                 if (id == R.string.chat_reply_unknown_sender)
                 {
                     return "Unknown";
+                }
+                if (id == R.string.air_group_author_unconfirmed)
+                {
+                    return "Author not confirmed";
+                }
+                if (id == R.string.chat_reply_header_self)
+                {
+                    return "In reply to yourself";
+                }
+                if (id == R.string.chat_reply_header_message)
+                {
+                    return "Reply to a message";
                 }
                 if (id == R.string.chat_reply_deleted)
                 {
@@ -88,8 +100,33 @@ public class AirSpokenReplyTest
     {
         assertEquals("In reply to QA A, hello from Windows",
                      AirTranscript.spokenQuote(context(), reply("QA A", "hello\nfrom Windows ")));
-        assertEquals("In reply to Unknown, hello", AirTranscript.spokenQuote(context(), reply("", "hello")));
-        assertEquals("In reply to Unknown, hello", AirTranscript.spokenQuote(context(), reply(null, "hello")));
+    }
+
+    /** KHANDAQ (inbox #115): a quote that says no name is heard with what it says instead (ReplyHeads). */
+    @Test
+    public void aQuoteThatNamesNobodyIsSpokenAsItIsShown()
+    {
+        assertEquals("Reply to a message, Unknown, hello", AirTranscript.spokenQuote(context(), reply("", "hello")));
+        assertEquals("Reply to a message, Unknown, hello", AirTranscript.spokenQuote(context(), reply(null, "hello")));
+        assertEquals("Reply to a message, Unknown, hello",
+                     AirTranscript.spokenQuote(context(), reply("Unknown", "hello")));
+
+        final MessageReplyHelper.ReplyMeta unconfirmed = reply("", "hello");
+        unconfirmed.shownName = "";
+        unconfirmed.authorUnconfirmed = true;
+        assertEquals("Reply to a message, Author not confirmed, hello",
+                     AirTranscript.spokenQuote(context(), unconfirmed));
+
+        // Ours, whatever name came with it; the bar above the field says the same.
+        final MessageReplyHelper.ReplyMeta ours = reply("QA A", "hello");
+        ours.shownName = "";
+        ours.authorIsSelf = true;
+        assertEquals("In reply to yourself, hello", AirTranscript.spokenQuote(context(), ours));
+
+        // As this device knows them, not by the name that came.
+        final MessageReplyHelper.ReplyMeta known = reply("QA A", "hello");
+        known.shownName = "Amina";
+        assertEquals("In reply to Amina, hello", AirTranscript.spokenQuote(context(), known));
     }
 
     @Test

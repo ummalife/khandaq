@@ -126,8 +126,12 @@ public class ReplyTargetDeletedWiringTest
             assertTrue(adapter, removed >= 0);
             assertTrue(adapter, remove.indexOf("notify_reply_rows();") > removed);
             final String redraw = bare(body(code, "private void notify_reply_rows()"));
-            assertTrue(adapter, redraw.contains("row.text.startsWith(MessageReplyHelper.HEADER_PREFIX)"));
+            assertTrue(adapter, redraw.contains("finalStringhead=(row==null)?null:replyHead(row);"));
+            assertTrue(adapter, redraw.contains("head.startsWith(MessageReplyHelper.HEADER_PREFIX)"));
             assertTrue(adapter, redraw.contains("this.notifyItemChanged(i);"));
+            // A file answers a message too.
+            assertTrue(adapter, bare(body(code, "private static String replyHead(")).contains(
+                    "return(row.TRIFA_MESSAGE_TYPE==TRIFA_MSG_FILE.value)?row.reply_header:row.text;"));
         }
     }
 

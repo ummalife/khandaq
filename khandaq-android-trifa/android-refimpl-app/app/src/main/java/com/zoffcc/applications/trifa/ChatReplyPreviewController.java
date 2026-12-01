@@ -301,17 +301,16 @@ final class ChatReplyPreviewController
         if (message.direction == 1)
         {
             // KHANDAQ (0.2.58): the person knows you by your profile name.
-            nameOwnAuthor(meta, context.getString(R.string.chat_reply_self_name),
-                          context.getString(R.string.chat_reply_unknown_sender), TRIFAGlobals.global_my_name);
+            nameOwnAuthor(meta, context.getString(R.string.chat_reply_self_name), TRIFAGlobals.global_my_name);
         }
         else
         {
             // KHANDAQ #198, docs/NAMES.md §5.2, §9: the header names the person by the name they gave themselves,
             // cleaned; never the nickname they have on this device only, nor a hex fallback or a label of the key.
+            // KHANDAQ (inbox #115): nor a word of our language: without a name it has the tail of the key alone.
             final FriendList friend = HelperFriend.main_get_friend(message.tox_friendpubkey);
-            final String own = (friend == null) ? ""
-                               : HelperFriend.clean_friend_name(friend.name, message.tox_friendpubkey);
-            meta.senderName = own.isEmpty() ? context.getString(R.string.chat_reply_unknown_sender) : own;
+            meta.senderName = (friend == null) ? "" : ReplyHeads.carried(
+                    HelperFriend.clean_friend_name(friend.name, message.tox_friendpubkey));
         }
         meta.previewText = previewText;
         show(context, meta, true);
@@ -343,25 +342,24 @@ final class ChatReplyPreviewController
             // KHANDAQ (0.2.58): the group knows you by the name you have in it, else by your profile name.
             // Our own row has no name frozen on it (tox_group_peername is null on what we send).
             nameOwnAuthor(meta, context.getString(R.string.chat_reply_self_name),
-                          context.getString(R.string.chat_reply_unknown_sender),
                           groupSelfName(message.group_identifier), TRIFAGlobals.global_my_name);
         }
-        else if (GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, message))
+        else if (TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(message.tox_group_peer_pubkey)
+                 || GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, message))
         {
-            // KHANDAQ (inbox #65, 29.11.2026; iOS #342): the chat shows this entry as of an author not confirmed
-            // (KQ-03), and its reply named the author it claims: the header travels to every member, and every
-            // client shows the name it carries. It names nobody now. The tail of the key stays: it only finds the
-            // quoted message.
-            meta.senderName = context.getString(R.string.chat_reply_unknown_sender);
+            // KHANDAQ (inbox #65, 29.11.2026; inbox #115): the header travels to every member, so it names nobody, by
+            // name or by key, for an entry that the chat shows as of an author not confirmed (KQ-03), nor for a line
+            // of the group itself.
+            meta.senderPubkeyTail = "";
+            meta.senderName = "";
         }
         else
         {
             // KHANDAQ #198, docs/NAMES.md §5.2, §9: the header travels to every member, so it names the author by
             // the member's own name by key (toxcore's now, else its row), else the nickname frozen on the row,
             // cleaned; never the alias a contact has on this device only, nor a label of the key.
-            final String author = HelperGroup.history_sync_author_name(message);
-            meta.senderName = (author == null || author.trim().isEmpty())
-                              ? context.getString(R.string.chat_reply_unknown_sender) : author.trim();
+            // KHANDAQ (inbox #115): nor a word of our language: without a name it has the tail of the key alone.
+            meta.senderName = ReplyHeads.carried(HelperGroup.own_author_name(message));
         }
         meta.previewText = previewText;
         show(context, meta, true);
@@ -392,30 +390,31 @@ final class ChatReplyPreviewController
         }
         final MessageReplyHelper.ReplyMeta meta = new MessageReplyHelper.ReplyMeta();
         meta.previewText = quoteText;
-        meta.senderName = context.getString(R.string.chat_reply_unknown_sender);
+        meta.senderName = "";
         show(context, meta, true);
     }
 
     /**
      * KHANDAQ (0.2.58, as iOS 0.2.56 in ChatReplyController.replyMeta): a reply to our own message. The
      * header travels, and every client shows the name it carries, so it names us as the others in the chat
-     * know us: the first of {@code knownAs} that is a name, else {@code unknownWord}. "You" there named the
+     * know us: the first of {@code knownAs} that is a name, else by no name (inbox #115). "You" there named the
      * reader on the other side. Only the bar above the field says {@code selfWord} (barName). Pure, so it
      * can be unit tested.
      */
     static void nameOwnAuthor(final MessageReplyHelper.ReplyMeta meta, final String selfWord,
-                              final String unknownWord, @Nullable final String... knownAs)
+                              @Nullable final String... knownAs)
     {
-        meta.senderName = unknownWord;
+        meta.senderName = "";
         if (knownAs != null)
         {
             for (final String name : knownAs)
             {
                 final String trimmed = name == null ? "" : name.trim();
                 // "-1" is what the old name lookups give for none.
-                if (!trimmed.isEmpty() && !"-1".equals(trimmed))
+                final String carried = "-1".equals(trimmed) ? "" : ReplyHeads.carried(trimmed);
+                if (!carried.isEmpty())
                 {
-                    meta.senderName = trimmed;
+                    meta.senderName = carried;
                     break;
                 }
             }
@@ -438,6 +437,19 @@ final class ChatReplyPreviewController
     {
         final String local = meta.localSenderName;
         return local != null && !local.isEmpty();
+    }
+
+    /** What the bar above the field says of the message it answers: ours, of the one the header names, or just one. */
+    static String barTitle(final Context context, final MessageReplyHelper.ReplyMeta meta)
+    {
+        if (barRepliesToSelf(meta))
+        {
+            return context.getString(R.string.chat_reply_header_self);
+        }
+        final String name = barName(meta);
+        return ((name == null) || name.isEmpty())
+               ? context.getString(R.string.chat_reply_header_message)
+               : context.getString(R.string.chat_reply_header, NameRules.isolate(name));
     }
 
     /** Our name in this group as its members see it; null while toxcore has none for us or the group is not there. */
@@ -466,8 +478,7 @@ final class ChatReplyPreviewController
             return;
         }
         applyTheme(context);
-        headerView.setText(barRepliesToSelf(meta) ? context.getString(R.string.chat_reply_header_self)
-                                                  : context.getString(R.string.chat_reply_header, NameRules.isolate(barName(meta))));
+        headerView.setText(barTitle(context, meta));
         previewView.setText(MessageReplyHelper.quoteForDisplay(context, meta.previewText, 120));
         bar.setVisibility(View.VISIBLE);
         if (focus && (inputField != null))

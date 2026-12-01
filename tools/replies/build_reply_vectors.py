@@ -58,7 +58,7 @@ ELLIPSIS = "…"
 ROOT = Path(__file__).resolve().parents[2]
 ANDROID_TESTS = "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/"
 TEST_FILES = {
-    "android": [ANDROID_TESTS + "ReplyCaptionTest.java"],
+    "android": [ANDROID_TESTS + "ReplyCaptionTest.java", ANDROID_TESTS + "ReplyHeadsTest.java"],
     "desktop": ["khandaq-desktop/test/widget/chatreplycaption_test.cpp"],
     "ios": [],
 }
@@ -734,6 +734,19 @@ def glues():
     yield glue("light",
                "The tap brings the picture and its caption to the middle together and lights the whole bubble.",
                android=["the_tap_lights_the_bubble_that_shows_the_message"], desktop=["theWholeBubbleIsLit"])
+    yield glue("heads",
+               "Every case of the heads: a reply begun, what stands over the field, and what the quote shows, in a chat "
+               "that shows all of its messages and in one whose message is not among those it shows.",
+               android=["every_case_of_the_heads"])
+    yield glue("drafts", "Every draft of a reply, those of older versions with them.",
+               android=["every_draft_of_the_heads"])
+    yield glue("wire", "A head is written and read as it travels, and the words and the labels are the same.",
+               android=["every_head_travels_as_it_is_written", "the_words_and_the_labels_of_the_heads"])
+    yield glue("again",
+               "A quote says its author anew when the message it quotes comes, changes or has its author confirmed; its "
+               "head stays as it came.",
+               android=["a_quote_keeps_its_head_and_says_the_same_when_it_is_asked_again",
+                        "a_quote_is_drawn_again_when_the_message_it_quotes_comes_or_changes"])
 
 
 def wrong_cases(all_cases):

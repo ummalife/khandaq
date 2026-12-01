@@ -97,19 +97,9 @@ final class ReplyTargetMatcher
             return words;
         }
 
-        /** How far this message is dated from {@code timeMs} here: by its sending or its arrival, the nearer. */
         long distanceTo(final long timeMs)
         {
-            long nearest = Long.MAX_VALUE;
-            if (sentMs > 0L)
-            {
-                nearest = Math.abs(sentMs - timeMs);
-            }
-            if (receivedMs > 0L)
-            {
-                nearest = Math.min(nearest, Math.abs(receivedMs - timeMs));
-            }
-            return nearest;
+            return distance(sentMs, receivedMs, timeMs);
         }
     }
 
@@ -191,6 +181,21 @@ final class ReplyTargetMatcher
             }
         }
         return best;
+    }
+
+    /** How far a message is dated here from {@code timeMs}: by its sending or its arrival, the nearer. */
+    static long distance(final long sentMs, final long receivedMs, final long timeMs)
+    {
+        long nearest = Long.MAX_VALUE;
+        if (sentMs > 0L)
+        {
+            nearest = Math.abs(sentMs - timeMs);
+        }
+        if (receivedMs > 0L)
+        {
+            nearest = Math.min(nearest, Math.abs(receivedMs - timeMs));
+        }
+        return nearest;
     }
 
     /** True when a message with these {@code words} says what {@code quoted} quotes. */

@@ -230,13 +230,17 @@ public class ReplyTargetMatcherTest
     public void both_chats_find_the_message_here_and_show_it()
     {
         final String direct = body(source("MessagelistAdapter.java"), "public int findPositionForReply(");
-        assertTrue(direct.contains("ReplyTargetMatcher.directRow(message, ownTail, () -> {"));
+        assertTrue(direct.contains("replyRow(message, ownTail, i, ofAlbums)"));
+        assertTrue(body(source("MessagelistAdapter.java"), "private ReplyTargetMatcher.Row replyRow(")
+                           .contains("ReplyTargetMatcher.directRow(message, ownTail, () -> {"));
         assertTrue(direct.contains("MessageReplyHelper.pubkeyTail(MessageReplyHelper.ownPublicKey())"));
         assertTrue(direct.contains("final int found = ReplyTargetMatcher.find(rows, replyMeta);"));
         assertFalse(direct.contains("tox_friendpubkey).equals(replyMeta.senderPubkeyTail)"));
 
         final String group = body(source("GroupMessagelistAdapter.java"), "public int findPositionForReply(");
-        assertTrue(group.contains("ReplyTargetMatcher.groupRow(message, () -> {"));
+        assertTrue(group.contains("replyRow(message, i, ofAlbums)"));
+        assertTrue(body(source("GroupMessagelistAdapter.java"), "private ReplyTargetMatcher.Row replyRow(")
+                           .contains("ReplyTargetMatcher.groupRow(message, () -> {"));
         assertTrue(group.contains("final int found = ReplyTargetMatcher.find(rows, replyMeta);"));
         assertFalse(group.contains("5000L"));
 

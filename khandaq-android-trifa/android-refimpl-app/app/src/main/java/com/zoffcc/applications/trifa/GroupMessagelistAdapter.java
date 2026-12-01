@@ -419,8 +419,8 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
 
     // is_new is deliberately ignored: it is reset in the DB on every resume and never rendered
     // inside a chat row, so including it would defeat the skip on every re-entry.
-    private static boolean same_rendered_state(final List<com.zoffcc.applications.sorm.GroupMessage> old_items,
-                                               final List<com.zoffcc.applications.sorm.GroupMessage> new_items)
+    static boolean same_rendered_state(final List<com.zoffcc.applications.sorm.GroupMessage> old_items,
+                                       final List<com.zoffcc.applications.sorm.GroupMessage> new_items)
     {
         if (old_items == null || new_items == null || old_items.size() != new_items.size())
         {
@@ -439,7 +439,7 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
                 a.TRIFA_MESSAGE_TYPE != b.TRIFA_MESSAGE_TYPE || a.private_message != b.private_message ||
                 a.sent_timestamp != b.sent_timestamp || a.rcvd_timestamp != b.rcvd_timestamp ||
                 a.read != b.read || a.edited != b.edited || a.was_synced != b.was_synced ||
-                a.filesize != b.filesize ||
+                a.TRIFA_SYNC_TYPE != b.TRIFA_SYNC_TYPE || a.filesize != b.filesize ||
                 !java.util.Objects.equals(a.text, b.text) ||
                 !java.util.Objects.equals(a.tox_group_peername, b.tox_group_peername) ||
                 !java.util.Objects.equals(a.tox_group_peer_pubkey, b.tox_group_peer_pubkey) ||
@@ -533,6 +533,7 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
             notify_caption_state(insertPos + 1);
             // KHANDAQ (01.12.2026, #102): and its run.
             AirBubbles.neighboursChanged(this, context, insertPos - 1, insertPos + 1);
+            notify_replies_near(new_item);
             // HelperGeneric.logI(TAG, "add_item:002:" + this.messagelistitems.size());
         }
         catch (Exception e)
@@ -619,23 +620,49 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
         super.onBindViewHolder(holder, position, payloads);
     }
 
-    /** Same as MessagelistAdapter.notify_caption_state: a media row and its caption depend on each other. */
     /**
      * KHANDAQ (inbox #10, 27.11): the replies draw their quotes again, as one of them may quote the row just removed,
-     * which a delete remembered first (HelperReply.rememberDeletedReplyTarget). Only rows that open with a reply.
+     * which a delete remembered first (HelperReply.rememberDeletedReplyTarget). Only rows that open with a reply, and
+     * files that came with one.
      */
     private void notify_reply_rows()
     {
         for (int i = 0; i < this.messagelistitems.size(); i++)
         {
             final com.zoffcc.applications.sorm.GroupMessage row = this.messagelistitems.get(i);
-            if ((row != null) && (row.text != null) && row.text.startsWith(MessageReplyHelper.HEADER_PREFIX))
+            final String head = (row == null) ? null : replyHead(row);
+            if ((head != null) && head.startsWith(MessageReplyHelper.HEADER_PREFIX))
             {
                 this.notifyItemChanged(i);
             }
         }
     }
 
+    /**
+     * KHANDAQ (inbox #115): the replies whose heads are dated near the row that came or changed draw their quotes
+     * again: it may be the one they quote, and whose message that is (ReplyHeads) may be known now.
+     */
+    private void notify_replies_near(final GroupMessage changed)
+    {
+        for (int i = 0; i < this.messagelistitems.size(); i++)
+        {
+            final GroupMessage row = this.messagelistitems.get(i);
+            final long headMs = (row == null) ? 0L : MessageReplyHelper.headTimeMs(replyHead(row));
+            if ((headMs > 0L) && isNear(changed, headMs))
+            {
+                this.notifyItemChanged(i);
+            }
+        }
+    }
+
+    /** What the head of a reply opens, when the row is one. */
+    @Nullable
+    private static String replyHead(final GroupMessage row)
+    {
+        return (row.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value) ? row.reply_header : row.text;
+    }
+
+    /** Same as MessagelistAdapter.notify_caption_state: a media row and its caption depend on each other. */
     private void notify_caption_state(final int pos)
     {
         if ((pos >= 0) && (pos < this.messagelistitems.size()))
@@ -711,6 +738,7 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
                         notify_caption_state(pos + 1);
                         // KHANDAQ (01.12.2026, #102): and where its run starts and ends.
                         AirBubbles.neighboursChanged(this, context, pos - 1, pos + 1);
+                        notify_replies_near(new_item);
                     }
                     break;
                 }
@@ -891,18 +919,61 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
         for (int i = 0; i < messagelistitems.size(); i++)
         {
             final GroupMessage message = messagelistitems.get(i);
-            final int at = i;
-            rows.add(message == null ? null : ReplyTargetMatcher.groupRow(message, () -> {
-                final GroupMessage caption = ofAlbums.containsKey(message.id)
-                                             ? (GroupMessage) ofAlbums.get(message.id)
-                                             : ChatCaptionHelper.group_caption_row(context, messagelistitems, at,
-                                                                                   album_index);
-                return (caption == null) ? null : caption.text;
-            }));
+            rows.add(message == null ? null : replyRow(message, i, ofAlbums));
         }
         final int found = ReplyTargetMatcher.find(rows, replyMeta);
         return ChatCaptionHelper.is_merged_group_caption(context, messagelistitems, found, album_index)
                ? found - 1 : album_index.shownAt(found);
+    }
+
+    /**
+     * A message as a reply's header can name it; ofAlbums are the captions of the albums (album_index), which only a
+     * file asks for.
+     */
+    private ReplyTargetMatcher.Row replyRow(final GroupMessage message, final int at,
+                                            @Nullable final Map<Long, Object> ofAlbums)
+    {
+        return ReplyTargetMatcher.groupRow(message, () -> {
+            final GroupMessage caption = ofAlbums.containsKey(message.id)
+                                         ? (GroupMessage) ofAlbums.get(message.id)
+                                         : ChatCaptionHelper.group_caption_row(context, messagelistitems, at,
+                                                                               album_index);
+            return (caption == null) ? null : caption.text;
+        });
+    }
+
+    /** KHANDAQ (inbox #115): whether the list is of this group. */
+    boolean isOf(@Nullable final String groupIdentifier)
+    {
+        final GroupMessage first = get_item(0);
+        return (first != null) && (groupIdentifier != null) && groupIdentifier.equalsIgnoreCase(first.group_identifier);
+    }
+
+    /** KHANDAQ (inbox #115): the messages dated near the time of a head, without the reply it is of (ReplyHeads). */
+    List<ReplyHeads.Near> near(final long headMs, final long replyId)
+    {
+        final List<ReplyHeads.Near> near = new java.util.ArrayList<>();
+        Map<Long, Object> ofAlbums = null;
+        for (int i = 0; i < messagelistitems.size(); i++)
+        {
+            final GroupMessage message = messagelistitems.get(i);
+            if ((message == null) || (message.id == replyId) || !isNear(message, headMs))
+            {
+                continue;
+            }
+            if ((ofAlbums == null) && (message.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value))
+            {
+                ofAlbums = album_index.captions();
+            }
+            near.add(ReplyHeads.Near.of(message, replyRow(message, i, ofAlbums)));
+        }
+        return near;
+    }
+
+    private static boolean isNear(final GroupMessage message, final long headMs)
+    {
+        return ReplyTargetMatcher.distance(message.sent_timestamp, message.rcvd_timestamp, headMs)
+               <= ReplyTargetMatcher.SAME_TIME_MS;
     }
 
     /** KHANDAQ (inbox #109): the text the group shows as the caption of the photo or the video {@code file}, or null. */

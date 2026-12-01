@@ -853,9 +853,9 @@ final class AirTranscript
 
     /**
      * What TalkBack says of the quote over a reply, "In reply to Amina, the quoted words", as
-     * {@link ChatBubbleUiHelper#bind_reply_quote} shows it; "" for an entry that shows none. The container speaks
-     * for the entry and TalkBack does not reach the quote under it, so a reply was heard as a message of its own
-     * (QA live 0.2.61).
+     * {@link ChatBubbleUiHelper#bind_reply_quote} shows it, one that names nobody as "Reply to a message, Unknown, the
+     * quoted words"; "" for an entry that shows none. The container speaks for the entry and TalkBack does not reach
+     * the quote under it, so a reply was heard as a message of its own (QA live 0.2.61).
      */
     static String spokenQuote(final Context context, @Nullable final MessageReplyHelper.ReplyMeta reply)
     {
@@ -863,12 +863,25 @@ final class AirTranscript
         {
             return "";
         }
-        final String name = reply.senderName == null || reply.senderName.isEmpty()
-                            ? context.getString(R.string.chat_reply_unknown_sender) : reply.senderName;
+        // KHANDAQ (inbox #115): as the quote names its author.
+        final String name = MessageReplyHelper.shownName(reply);
+        final String author;
+        if (reply.authorIsSelf)
+        {
+            author = context.getString(R.string.chat_reply_header_self);
+        }
+        else if (!name.isEmpty())
+        {
+            author = context.getString(R.string.chat_reply_header, name);
+        }
+        else
+        {
+            author = context.getString(R.string.chat_reply_header_message) + ", "
+                     + MessageReplyHelper.shownAuthor(context, reply);
+        }
         // KHANDAQ (inbox #10, 27.11): as the quote shows it, of a message deleted here.
-        return context.getString(R.string.chat_reply_header, name) + ", "
-               + (reply.targetDeleted ? context.getString(R.string.chat_reply_deleted)
-                  : MessageReplyHelper.quoteForDisplay(context, reply.previewText, 160));
+        return author + ", " + (reply.targetDeleted ? context.getString(R.string.chat_reply_deleted)
+                                : MessageReplyHelper.quoteForDisplay(context, reply.previewText, 160));
     }
 
     private static void append(final StringBuilder sentence, final String part)

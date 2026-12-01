@@ -500,11 +500,10 @@ public class GroupRelayedHistoryTest
         final Context context = new AppStrings(RuntimeEnvironment.getApplication());
         final String unknown = AppStrings.value("chat_reply_unknown_sender");
 
-        // The header of a reply travels to every member, and every client shows the name it carries.
+        // The header of a reply travels to every member, and every client shows the name and the author it carries.
         final MessageReplyHelper.ReplyMeta reply = replyTo(context, only(TEXT_ID));
-        assertEquals(unknown, reply.senderName);
-        // The tail of the key stays: it only finds the quoted message.
-        assertEquals(MessageReplyHelper.pubkeyTail(AUTHOR_KEY), reply.senderPubkeyTail);
+        assertEquals("", reply.senderName);
+        assertEquals("", reply.senderPubkeyTail);
         assertEquals(WORDS, reply.previewText);
         assertEquals("Bilal", replyTo(context, only(LEGACY_TEXT_ID)).senderName);
 

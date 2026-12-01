@@ -117,6 +117,7 @@
     <string name="chat_reply_header">В ответ %1$s</string>
     <string name="chat_reply_self_name">Вы</string>
     <string name="chat_reply_header_self">В ответ себе</string>
+    <string name="chat_reply_header_message">Ответ на сообщение</string>
     <string name="chat_reply_unknown_sender">Неизвестно</string>
     <string name="chat_reply_deleted">Удалённое сообщение</string>
     <string name="chat_reply_target_missing">Исходного сообщения нет в этом чате</string>

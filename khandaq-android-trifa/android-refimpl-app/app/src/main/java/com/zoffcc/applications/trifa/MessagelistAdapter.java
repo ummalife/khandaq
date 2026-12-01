@@ -720,6 +720,48 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
     }
 
     /**
+     * KHANDAQ (inbox #10, 27.11): the replies draw their quotes again, as one of them may quote the row just removed,
+     * which a delete remembered first (HelperReply.rememberDeletedReplyTarget). Only rows that open with a reply, and
+     * files that came with one.
+     */
+    private void notify_reply_rows()
+    {
+        for (int i = 0; i < this.messagelistitems.size(); i++)
+        {
+            final com.zoffcc.applications.sorm.Message row = this.messagelistitems.get(i);
+            final String head = (row == null) ? null : replyHead(row);
+            if ((head != null) && head.startsWith(MessageReplyHelper.HEADER_PREFIX))
+            {
+                this.notifyItemChanged(i);
+            }
+        }
+    }
+
+    /**
+     * KHANDAQ (inbox #115): the replies whose heads are dated near the row that changed draw their quotes again: it may
+     * be the one they quote, and whose message that is (ReplyHeads) may be known now.
+     */
+    private void notify_replies_near(final Message changed)
+    {
+        for (int i = 0; i < this.messagelistitems.size(); i++)
+        {
+            final Message row = this.messagelistitems.get(i);
+            final long headMs = (row == null) ? 0L : MessageReplyHelper.headTimeMs(replyHead(row));
+            if ((headMs > 0L) && isNear(changed, headMs))
+            {
+                this.notifyItemChanged(i);
+            }
+        }
+    }
+
+    /** What the head of a reply opens, when the row is one. */
+    @Nullable
+    private static String replyHead(final Message row)
+    {
+        return (row.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value) ? row.reply_header : row.text;
+    }
+
+    /**
      * KHANDAQ (QA 02.10): a FILE row and the TEXT right after it can render as ONE bubble (the text
      * becomes the media caption, see ChatCaptionHelper), so each of the two rows depends on the other.
      * Whenever a row changes or disappears, its neighbours re-apply just that merge. Before this only
@@ -727,22 +769,6 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
      * deleting either row left the other one rendered against the old state (the same text shown
      * twice, or a caption that vanished until the chat was reopened).
      */
-    /**
-     * KHANDAQ (inbox #10, 27.11): the replies draw their quotes again, as one of them may quote the row just removed,
-     * which a delete remembered first (HelperReply.rememberDeletedReplyTarget). Only rows that open with a reply.
-     */
-    private void notify_reply_rows()
-    {
-        for (int i = 0; i < this.messagelistitems.size(); i++)
-        {
-            final com.zoffcc.applications.sorm.Message row = this.messagelistitems.get(i);
-            if ((row != null) && (row.text != null) && row.text.startsWith(MessageReplyHelper.HEADER_PREFIX))
-            {
-                this.notifyItemChanged(i);
-            }
-        }
-    }
-
     private void notify_caption_state(final int pos)
     {
         if ((pos >= 0) && (pos < this.messagelistitems.size()))
@@ -887,6 +913,7 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
                         notify_caption_state(pos + 1);
                         // KHANDAQ (01.12.2026, #102): and where its run starts and ends.
                         AirBubbles.neighboursChanged(this, context, pos - 1, pos + 1);
+                        notify_replies_near(new_item);
                     }
                     break;
                 }
@@ -1034,17 +1061,61 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
         for (int i = 0; i < messagelistitems.size(); i++)
         {
             final Message message = messagelistitems.get(i);
-            final int at = i;
-            rows.add(message == null ? null : ReplyTargetMatcher.directRow(message, ownTail, () -> {
-                final Message caption = ofAlbums.containsKey(message.id)
-                                        ? (Message) ofAlbums.get(message.id)
-                                        : ChatCaptionHelper.caption_row(context, messagelistitems, at, album_index);
-                return (caption == null) ? null : caption.text;
-            }));
+            rows.add(message == null ? null : replyRow(message, ownTail, i, ofAlbums));
         }
         final int found = ReplyTargetMatcher.find(rows, replyMeta);
         return ChatCaptionHelper.is_merged_caption(context, messagelistitems, found, album_index)
                ? found - 1 : album_index.shownAt(found);
+    }
+
+    /**
+     * A message as a reply's header can name it; ofAlbums are the captions of the albums (album_index), which only a
+     * file asks for.
+     */
+    private ReplyTargetMatcher.Row replyRow(final Message message, final String ownTail, final int at,
+                                            @Nullable final Map<Long, Object> ofAlbums)
+    {
+        return ReplyTargetMatcher.directRow(message, ownTail, () -> {
+            final Message caption = ofAlbums.containsKey(message.id)
+                                    ? (Message) ofAlbums.get(message.id)
+                                    : ChatCaptionHelper.caption_row(context, messagelistitems, at, album_index);
+            return (caption == null) ? null : caption.text;
+        });
+    }
+
+    /** KHANDAQ (inbox #115): whether the list is of the chat with this person, or of Saved Messages. */
+    boolean isOf(@Nullable final String friendPubkey)
+    {
+        final Message first = getMessageAtPosition(0);
+        return (first != null) && (friendPubkey != null) && friendPubkey.equalsIgnoreCase(first.tox_friendpubkey);
+    }
+
+    /** KHANDAQ (inbox #115): the messages dated near the time of a head, without the reply it is of (ReplyHeads). */
+    List<ReplyHeads.Near> near(final long headMs, final long replyId)
+    {
+        final String ownTail = MessageReplyHelper.pubkeyTail(MessageReplyHelper.ownPublicKey());
+        final List<ReplyHeads.Near> near = new java.util.ArrayList<>();
+        Map<Long, Object> ofAlbums = null;
+        for (int i = 0; i < messagelistitems.size(); i++)
+        {
+            final Message message = messagelistitems.get(i);
+            if ((message == null) || (message.id == replyId) || !isNear(message, headMs))
+            {
+                continue;
+            }
+            if ((ofAlbums == null) && (message.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value))
+            {
+                ofAlbums = album_index.captions();
+            }
+            near.add(ReplyHeads.Near.of(message, replyRow(message, ownTail, i, ofAlbums)));
+        }
+        return near;
+    }
+
+    private static boolean isNear(final Message message, final long headMs)
+    {
+        return ReplyTargetMatcher.distance(message.sent_timestamp, message.rcvd_timestamp, headMs)
+               <= ReplyTargetMatcher.SAME_TIME_MS;
     }
 
     /** KHANDAQ (inbox #109): the text the chat shows as the caption of the photo or the video {@code file}, or null. */

@@ -62,11 +62,19 @@ public class ReplyDraftKeepsTargetTest
     {
         // A message of the other person's, with what the reply header itself cannot carry: | ] quotes, line breaks.
         final MessageReplyHelper.ReplyMeta theirs =
-                reply("Amina | \"A\" ]", "line one\nline two | [KQ/end] السلام 👋", null);
+                reply("Amina", "line one\nline two | \"A\" ] [KQ/end] السلام 👋", null);
         assertSameReply(theirs, ChatDraftHelper.decode_reply(ChatDraftHelper.encode_reply(theirs)));
         // One of ours: the bar says "You", the header names us as the others know us.
         final MessageReplyHelper.ReplyMeta ours = reply("Musa", "see you at five", "You");
         assertSameReply(ours, ChatDraftHelper.decode_reply(ChatDraftHelper.encode_reply(ours)));
+    }
+
+    @Test
+    public void a_name_kept_by_an_older_version_goes_out_cleaned()
+    {
+        // KHANDAQ (inbox #115): as every name in a header; a word in place of one is none (ReplyHeadsTest).
+        assertEquals("Amina A", ChatDraftHelper.decode_reply(
+                ChatDraftHelper.encode_reply(reply("Amina\n| \"A\" ]", "line one", null))).senderName);
     }
 
     @Test

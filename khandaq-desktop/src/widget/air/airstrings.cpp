@@ -487,6 +487,17 @@ const Source sources[] = {
     {Text::JoinKeyBad, QT_TRANSLATE_NOOP3("Air", "A group key has 64 characters: 0 to 9 and A to F.", "join by key: why Join waits")},
     {Text::JoinAlready, QT_TRANSLATE_NOOP3("Air", "You are in this group already.", "join by key: the key is of a group in the list")},
     {Text::JoinOpen, QT_TRANSLATE_NOOP3("Air", "Open the group", "join by key: opens the group that is in the list already")},
+    // KHANDAQ (parity CNT-03): in the words of Android.
+    {Text::QrRead, QT_TRANSLATE_NOOP3("Air", "Scan QR", "New contact and joining a group by its key: button; opens the menu of where the code is")},
+    {Text::QrFromPicture, QT_TRANSLATE_NOOP3("Air", "QR from a picture", "QR menu, and the title of the file dialog")},
+    {Text::QrFromClipboard, QT_TRANSLATE_NOOP3("Air", "QR from the clipboard", "QR menu")},
+    {Text::QrFromScreen, QT_TRANSLATE_NOOP3("Air", "QR from the screen", "QR menu: a part of the screen is selected")},
+    {Text::QrReading, QT_TRANSLATE_NOOP3("Air", "Reading the picture", "under the field while a picture is searched for a QR code")},
+    {Text::QrNoId, QT_TRANSLATE_NOOP3("Air", "There is no ID in this QR code.", "the QR code of the picture is not of Khandaq")},
+    {Text::QrNone, QT_TRANSLATE_NOOP3("Air", "No QR code found in this image.", "the picture has no QR code")},
+    {Text::QrNoPicture, QT_TRANSLATE_NOOP3("Air", "There is no picture in the clipboard.", "QR from the clipboard")},
+    {Text::QrUnreadable, QT_TRANSLATE_NOOP3("Air", "The picture could not be read.", "QR from a picture")},
+    {Text::QrTooLarge, QT_TRANSLATE_NOOP3("Air", "The picture is too large.", "QR from a picture: it has too many pixels, or the file is too long")},
     // KHANDAQ (parity GRP-06): in the words of Android.
     {Text::GroupHistory, QT_TRANSLATE_NOOP3("Air", "History", "group dossier section: the history of the group on this device")},
     {Text::GroupRemoveSystem, QT_TRANSLATE_NOOP3("Air", "Remove service messages: %1", "group dossier button; %1 is how many there are")},

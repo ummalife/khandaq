@@ -137,6 +137,10 @@ auto_test(model airgroupsettings "" "")
 target_compile_definitions(test_airgroupsettings PRIVATE
   KHANDAQ_GROUP_SETTINGS_VECTORS="${CMAKE_SOURCE_DIR}/../tools/groups/group_settings_vectors.json")
 auto_test(model airhistorysync "" "")
+# KHANDAQ (parity CNT-03): the codes of a picture against tools/links/qr_vectors.json.
+auto_test(model airqr "" "")
+target_compile_definitions(test_airqr PRIVATE
+  KHANDAQ_QR_VECTORS="${CMAKE_SOURCE_DIR}/../tools/links/qr_vectors.json")
 # KHANDAQ (29.11.2026, inbox #70): which contacts are already in a group (packet 162).
 auto_test(model airinvitemembers "" "")
 auto_test(model airlocation "" "")

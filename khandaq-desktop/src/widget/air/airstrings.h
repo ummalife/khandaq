@@ -452,6 +452,17 @@ enum class Text
     JoinKeyBad,
     JoinAlready,
     JoinOpen,
+    // KHANDAQ (parity CNT-03): a QR code read from a picture.
+    QrRead,
+    QrFromPicture,
+    QrFromClipboard,
+    QrFromScreen,
+    QrReading,
+    QrNoId,
+    QrNone,
+    QrNoPicture,
+    QrUnreadable,
+    QrTooLarge,
     // KHANDAQ (parity GRP-06): the history of a group on this device.
     GroupHistory,
     GroupRemoveSystem,

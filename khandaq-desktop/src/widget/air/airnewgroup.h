@@ -20,12 +20,14 @@
 #pragma once
 
 #include "src/model/air/airgroup.h"
+#include "src/model/air/airqr.h"
 #include "src/widget/air/airpanels.h"
 
 #include <functional>
 
 class AirButton;
 class AirInviteList;
+class AirQrButton;
 class AirRadioRow;
 class AirSecretField;
 class AirTextField;
@@ -56,7 +58,8 @@ public:
         std::function<bool(const QString& groupKey)> asksPassword;
     };
 
-    AirNewGroup(Lookup lookup, QWidget* column, QWidget* parent);
+    AirNewGroup(Lookup lookup, QWidget* column, QWidget* parent,
+                Air::QrDecode qrDecode = Air::qrDecode());
     ~AirNewGroup() override;
 
     /** Opens on a fresh New group; a contact's key chooses them for the invitations. */
@@ -79,6 +82,11 @@ signals:
     /** The password is cleaned, and empty for none. */
     void joinRequested(const QString& groupKey, const QString& password);
     void openGroupRequested(const QString& groupKey);
+    /** KHANDAQ (parity CNT-03): a QR code of a person, a link or an ID: not for the form. */
+    void personCodeFound(const Air::QrOutcome& outcome);
+
+protected:
+    void aboutToFold() override;
 
 private:
     enum class Page
@@ -96,6 +104,9 @@ private:
     void refreshJoin();
     void create();
     void join();
+    /** KHANDAQ (parity CNT-03): a group goes into the key field, as if pasted. */
+    void takeCode(const Air::QrOutcome& outcome);
+    void letGoOfCode();
     QString groupKey() const;
     /** KHANDAQ (parity GRP-05): whether the key in the field is of a group that asks a password. */
     bool asksPassword() const;
@@ -122,6 +133,9 @@ private:
     QWidget* joinPage = nullptr;
     QLabel* keyLabel = nullptr;
     AirTextField* keyField = nullptr;
+    AirQrButton* qrButton = nullptr;
+    /** KHANDAQ (parity CNT-03): that a picture is being read, or what it did not give. */
+    QLabel* qrNote = nullptr;
     QLabel* keyNote = nullptr;
     QLabel* alreadyLabel = nullptr;
     AirButton* openButton = nullptr;

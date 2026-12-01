@@ -23,6 +23,7 @@
 #include "src/model/air/airmodel.h"
 #include "src/widget/air/airgroupviews.h"
 #include "src/widget/air/airnewcontact.h"
+#include "src/widget/air/airqrbutton.h"
 #include "src/widget/air/airstartparts.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
@@ -34,6 +35,8 @@
 #include <QStyle>
 #include <QTextEdit>
 #include <QVBoxLayout>
+
+#include <utility>
 
 using AirStrings::Text;
 using AirTokens::Color;
@@ -65,7 +68,8 @@ QVBoxLayout* block(int spacing)
 }
 } // namespace
 
-AirNewGroup::AirNewGroup(Lookup lookup_, QWidget* column_, QWidget* parent)
+AirNewGroup::AirNewGroup(Lookup lookup_, QWidget* column_, QWidget* parent,
+                         Air::QrDecode qrDecode)
     : AirDropPanel(column_, parent)
     , lookup{std::move(lookup_)}
 {
@@ -142,12 +146,19 @@ AirNewGroup::AirNewGroup(Lookup lookup_, QWidget* column_, QWidget* parent)
     keyLabel = makeLabel(TextRole::Label, Color::Ink2, joinPage);
     keyField = new AirTextField(AirTextField::Kind::Key, joinPage);
     keyField->setObjectName(QStringLiteral("joinGroupKey"));
+    qrButton = new AirQrButton(joinPage, std::move(qrDecode));
+    qrButton->setObjectName(QStringLiteral("joinGroupQr"));
+    qrNote = makeLabel(TextRole::Caption, Color::Ink2, joinPage);
+    qrNote->setObjectName(QStringLiteral("joinGroupQrNote"));
+    qrNote->hide();
     keyNote = makeLabel(TextRole::Caption, Color::Ink3, joinPage);
     alreadyLabel = makeLabel(TextRole::Caption, Color::Ink2, joinPage);
     openButton = new AirButton(AirButton::Kind::Quiet, joinPage);
     openButton->setObjectName(QStringLiteral("joinGroupOpen"));
     box->addWidget(keyLabel);
     box->addWidget(keyField);
+    box->addWidget(qrButton, 0, Qt::AlignTrailing);
+    box->addWidget(qrNote);
     box->addWidget(keyNote);
     box->addWidget(alreadyLabel);
     box->addWidget(openButton, 0, Qt::AlignLeading);
@@ -196,9 +207,15 @@ AirNewGroup::AirNewGroup(Lookup lookup_, QWidget* column_, QWidget* parent)
         focusFirst();
     });
     connect(keyField, &AirTextField::changed, this, [this] {
+        letGoOfCode();
         joinError->hide();
         refreshJoin();
     });
+    connect(qrButton, &AirQrButton::started, this, [this] {
+        qrNote->setText(AirStrings::text(Text::QrReading));
+        qrNote->show();
+    });
+    connect(qrButton, &AirQrButton::done, this, &AirNewGroup::takeCode);
     connect(keyField, &AirTextField::submitted, this, &AirNewGroup::join);
     connect(passwordField, &AirSecretField::changed, this, [this] {
         joinError->hide();
@@ -252,6 +269,7 @@ void AirNewGroup::openJoin(const QString& text)
     }
     showPage(Page::Join);
     if (!text.isEmpty()) {
+        letGoOfCode();
         keyField->setText(text);
         refreshJoin();
     }
@@ -281,8 +299,42 @@ void AirNewGroup::joinFailed()
     place();
 }
 
+void AirNewGroup::aboutToFold()
+{
+    letGoOfCode();
+}
+
+void AirNewGroup::letGoOfCode()
+{
+    qrButton->cancel();
+    qrNote->hide();
+}
+
+void AirNewGroup::takeCode(const Air::QrOutcome& outcome)
+{
+    using Kind = Air::QrOutcome::Kind;
+    if (outcome.kind == Kind::Id || (outcome.kind == Kind::Link && outcome.link.isPerson())) {
+        qrNote->hide();
+        emit personCodeFound(outcome);
+        return;
+    }
+    if (outcome.found()) {
+        qrNote->hide();
+        joinError->hide();
+        keyField->setText(outcome.kind == Kind::Link ? outcome.link.groupKey : outcome.value);
+        refreshJoin();
+        focusFirst();
+        return;
+    }
+    qrNote->setText(AirQrButton::wordsFor(outcome.kind));
+    qrNote->show();
+}
+
 void AirNewGroup::showPage(Page page_)
 {
+    if (page_ != Page::Join) {
+        letGoOfCode();
+    }
     page = page_;
     createPage->setVisible(page == Page::Create);
     joinPage->setVisible(page == Page::Join);
@@ -307,6 +359,7 @@ void AirNewGroup::resetCreate()
 
 void AirNewGroup::resetJoin()
 {
+    letGoOfCode();
     keyField->setText(QString());
     passwordField->clear();
     joinError->hide();
@@ -372,6 +425,7 @@ void AirNewGroup::restyle()
         {createError, TextRole::Caption, Color::Danger},
         {createWhy, TextRole::Caption, Color::Ink3},
         {keyLabel, TextRole::Label, Color::Ink2},
+        {qrNote, TextRole::Caption, Color::Ink2},
         {keyNote, TextRole::Caption, Color::Ink3},
         {alreadyLabel, TextRole::Caption, Color::Ink2},
         {passwordLabel, TextRole::Label, Color::Ink2},

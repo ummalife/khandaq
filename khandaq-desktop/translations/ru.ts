@@ -5531,6 +5531,56 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>title of the error when the history of a group could not be cleared</comment>
         <translation>Не удалось очистить историю</translation>
     </message>
+    <message>
+        <source>Scan QR</source>
+        <comment>New contact and joining a group by its key: button; opens the menu of where the code is</comment>
+        <translation>Сканировать QR</translation>
+    </message>
+    <message>
+        <source>QR from a picture</source>
+        <comment>QR menu, and the title of the file dialog</comment>
+        <translation>QR из картинки</translation>
+    </message>
+    <message>
+        <source>QR from the clipboard</source>
+        <comment>QR menu</comment>
+        <translation>QR из буфера обмена</translation>
+    </message>
+    <message>
+        <source>QR from the screen</source>
+        <comment>QR menu: a part of the screen is selected</comment>
+        <translation>QR с экрана</translation>
+    </message>
+    <message>
+        <source>Reading the picture</source>
+        <comment>under the field while a picture is searched for a QR code</comment>
+        <translation>Читаем картинку</translation>
+    </message>
+    <message>
+        <source>There is no ID in this QR code.</source>
+        <comment>the QR code of the picture is not of Khandaq</comment>
+        <translation>В этом QR-коде нет ID.</translation>
+    </message>
+    <message>
+        <source>No QR code found in this image.</source>
+        <comment>the picture has no QR code</comment>
+        <translation>QR-код на этом изображении не найден.</translation>
+    </message>
+    <message>
+        <source>There is no picture in the clipboard.</source>
+        <comment>QR from the clipboard</comment>
+        <translation>В буфере обмена нет картинки.</translation>
+    </message>
+    <message>
+        <source>The picture could not be read.</source>
+        <comment>QR from a picture</comment>
+        <translation>Не удалось прочитать картинку.</translation>
+    </message>
+    <message>
+        <source>The picture is too large.</source>
+        <comment>QR from a picture: it has too many pixels, or the file is too long</comment>
+        <translation>Картинка слишком большая.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>
@@ -6602,6 +6652,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>Enter</source>
         <comment>[Enter] key on the keyboard</comment>
         <translation>Ввод</translation>
+    </message>
+    <message>
+        <source>Press %1 to read the QR code of the selection, %2 to hide/show Khandaq window, or %3 to cancel.</source>
+        <comment>Help text shown when a region with a QR code has been selected</comment>
+        <translation>Нажмите %1, чтобы прочитать QR-код в выбранной области, %2, чтобы скрыть/показать окно Khandaq, или клавишу %3 для отмены.</translation>
     </message>
 </context>
 <context>

@@ -35,9 +35,10 @@
 #include "toolboxgraphicsitem.h"
 #include "src/widget/widget.h"
 
-ScreenshotGrabber::ScreenshotGrabber()
+ScreenshotGrabber::ScreenshotGrabber(Purpose purpose_)
     : QObject()
     , mKeysBlocked(false)
+    , purpose(purpose_)
     , scene(nullptr)
     , mQToxVisible(true)
 {
@@ -178,11 +179,16 @@ void ScreenshotGrabber::useNothingSelectedTooltip()
 
 void ScreenshotGrabber::useRegionSelectedTooltip()
 {
+    const QString words =
+        purpose == Purpose::QrCode
+            ? tr("Press %1 to read the QR code of the selection, "
+                 "%2 to hide/show Khandaq window, or %3 to cancel.",
+                 "Help text shown when a region with a QR code has been selected")
+            : tr("Press %1 to send a screenshot of the selection, "
+                 "%2 to hide/show Khandaq window, or %3 to cancel.",
+                 "Help text shown when a region has been selected");
     helperTooltip->setHtml(
-        tr("Press %1 to send a screenshot of the selection, "
-           "%2 to hide/show Khandaq window, or %3 to cancel.",
-           "Help text shown when a region has been selected")
-            .arg(QString("<b>%1</b>").arg(tr("Enter", "[Enter] key on the keyboard")),
+        words.arg(QString("<b>%1</b>").arg(tr("Enter", "[Enter] key on the keyboard")),
                  QString("<b>%1</b>").arg(tr("Space", "[Space] key on the keyboard")),
                  QString("<b>%1</b>").arg(tr("Escape", "[Escape] key on the keyboard"))));
     adjustTooltipPosition();

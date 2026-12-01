@@ -382,6 +382,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airplaybackspeed.h
   src/model/air/airpreferences.cpp
   src/model/air/airpreferences.h
+  src/model/air/airqr.cpp
+  src/model/air/airqr.h
   src/model/air/airreplytarget.cpp
   src/model/air/airreplytarget.h
   src/model/air/airseenreceipts.cpp
@@ -599,6 +601,8 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/air/airownname.h
   src/widget/air/airpanels.cpp
   src/widget/air/airpanels.h
+  src/widget/air/airqrbutton.cpp
+  src/widget/air/airqrbutton.h
   src/widget/air/airpinnedbar.cpp
   src/widget/air/airpinnedbar.h
   src/widget/air/airsettings.cpp
@@ -941,6 +945,7 @@ add_subdirectory(util)
 add_subdirectory(audio)
 add_subdirectory(translations)
 add_subdirectory(cmake/warnings)
+add_subdirectory(third_party/quirc)
 
 add_library(${PROJECT_NAME}_static
   STATIC
@@ -955,6 +960,7 @@ target_link_libraries(${PROJECT_NAME}_static qtox::warnings)
 target_link_libraries(${PROJECT_NAME}_static util_library)
 target_link_libraries(${PROJECT_NAME}_static audio_library)
 target_link_libraries(${PROJECT_NAME}_static translations_library)
+target_link_libraries(${PROJECT_NAME}_static quirc)
 
 if(APPLE)
   find_library(KHANDAQ_SECURITY_FRAMEWORK Security REQUIRED)

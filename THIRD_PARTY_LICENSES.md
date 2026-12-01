@@ -28,6 +28,7 @@
 | libsodium | ISC | Via toxcore |
 | OpenSSL | Apache-2.0 | Built directly by `buildscripts/build_openssl.sh` for Windows and macOS — not "via toxcore" |
 | libqrencode | LGPL-2.1+ | QR codes |
+| quirc | ISC | Reading QR codes; sources in `khandaq-desktop/third_party/quirc` |
 | libexif | LGPL-2.1+ | EXIF metadata |
 | Hunspell | LGPL-2.1+ / GPL-2+ | Optional spell check |
 | SnoreToast / libsnore | LGPL-2.1+ | Windows notifications (optional) |

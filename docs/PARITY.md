@@ -76,7 +76,7 @@ and `?`.
 | GRP-11 | How many are in the group, the same words on every client (MEMBERS.md) | part | part | part | part | part | 0.2.99 (#105), all clients. Until then each one counts what it remembers itself. |
 | CNT-01 | Personal links and invitations | yes | yes | yes | yes | yes | iOS: first in TestFlight 143030. |
 | CNT-02 | Show a QR code of the link | yes | yes | yes | yes | yes | |
-| CNT-03 | Read a QR code: the camera, a picture | yes | yes | no | no | no | Wave 1 for a picture and the screen, wave 3 for the camera. |
+| CNT-03 | Read a QR code: the camera, a picture | yes | yes | part | part | part | The desktop reads a picture file, the clipboard and the screen. Wave 3: the camera. |
 | CNT-04 | Key check, block, rename | yes | yes | yes | yes | yes | |
 | CNT-05 | Change antispam, reset the link | yes | yes | yes | yes | yes | |
 | CNT-06 | Pinned chats, favourites, requests, folders by kind | yes | yes | yes | yes | yes | |

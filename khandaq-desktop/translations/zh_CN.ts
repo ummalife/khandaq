@@ -5475,6 +5475,56 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>title of the error when the history of a group could not be cleared</comment>
         <translation>无法清空历史</translation>
     </message>
+    <message>
+        <source>Scan QR</source>
+        <comment>New contact and joining a group by its key: button; opens the menu of where the code is</comment>
+        <translation>扫描二维码</translation>
+    </message>
+    <message>
+        <source>QR from a picture</source>
+        <comment>QR menu, and the title of the file dialog</comment>
+        <translation>从图片识别二维码</translation>
+    </message>
+    <message>
+        <source>QR from the clipboard</source>
+        <comment>QR menu</comment>
+        <translation>从剪贴板识别二维码</translation>
+    </message>
+    <message>
+        <source>QR from the screen</source>
+        <comment>QR menu: a part of the screen is selected</comment>
+        <translation>从屏幕识别二维码</translation>
+    </message>
+    <message>
+        <source>Reading the picture</source>
+        <comment>under the field while a picture is searched for a QR code</comment>
+        <translation>正在读取图片</translation>
+    </message>
+    <message>
+        <source>There is no ID in this QR code.</source>
+        <comment>the QR code of the picture is not of Khandaq</comment>
+        <translation>此二维码中没有 ID。</translation>
+    </message>
+    <message>
+        <source>No QR code found in this image.</source>
+        <comment>the picture has no QR code</comment>
+        <translation>图片中未找到 QR 码。</translation>
+    </message>
+    <message>
+        <source>There is no picture in the clipboard.</source>
+        <comment>QR from the clipboard</comment>
+        <translation>剪贴板中没有图片。</translation>
+    </message>
+    <message>
+        <source>The picture could not be read.</source>
+        <comment>QR from a picture</comment>
+        <translation>无法读取图片。</translation>
+    </message>
+    <message>
+        <source>The picture is too large.</source>
+        <comment>QR from a picture: it has too many pixels, or the file is too long</comment>
+        <translation>图片太大。</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>
@@ -6541,6 +6591,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>Enter</source>
         <comment>[Enter] key on the keyboard</comment>
         <translation>回车</translation>
+    </message>
+    <message>
+        <source>Press %1 to read the QR code of the selection, %2 to hide/show Khandaq window, or %3 to cancel.</source>
+        <comment>Help text shown when a region with a QR code has been selected</comment>
+        <translation>按 %1 识别所选区域中的二维码，按 %2 隐藏/显示 Khandaq 窗口，或按 %3 取消。</translation>
     </message>
 </context>
 <context>

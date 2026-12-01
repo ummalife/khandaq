@@ -10,6 +10,8 @@ reference implementation live in [`tools/links/`](../tools/links/):
 | `docs/LINKS.md` | this document |
 | `tools/links/link_vectors.json` | 216 vectors: 157 `parse_link`, 15 `find_link`, 14 builder, 25 router, 5 pending-link cases |
 | `tools/links/link_vectors_check.py` | the reference (Python 3.13, standard library + the name contract); `python3 -I tools/links/link_vectors_check.py` checks every vector, `--show TEXT` parses one, `--build KIND ID [NAME]` prints every form of a link |
+| `tools/links/qr_vectors.json` | 33 vectors of what the QR codes of one picture give (§7) |
+| `tools/links/qr_vectors_check.py` | their reference, on top of `link_vectors_check.py`; `python3 -I tools/links/qr_vectors_check.py` checks every vector |
 | `tools/links/build_link_vectors.py` | writes `link_vectors.json` from hand-written expectations, computing links, checks and Tox IDs with code of its own; refuses to write while the reference disagrees |
 | `tools/links/build_url_end_vectors.py`, `tools/links/url_end_vectors.json` | where a web address in the words of a message ends (§16): the reference with its cases, and the vectors |
 
@@ -280,6 +282,13 @@ paste button; the QR scanner. `route(text, state)` (reference) decides:
 | refusal | ready | error screen (§4.1) |
 | ok, `u` | ready | contact card, by the relation below |
 | ok, `g` | ready | group card |
+
+A picture may hold several codes. `tools/links/qr_vectors.json` says what one gives: the first code
+that says something, which is a link (`find_link`), or a text of nothing but a whole Tox ID whose
+checksum holds, or of nothing but a 64-hex key; else why the first link of ours was refused; else that
+no code is Khandaq's, or that there is none. An ID inside other words, another site's address or a
+link that was refused is not taken out of it. A bare ID or key goes into the field of the open form,
+as if pasted, and is not routed.
 
 Contact card (the relation the client knows, first that holds: own key — compared on the 64-hex
 public key, so any nospam — then blocked, friend, request sent, request received, none):

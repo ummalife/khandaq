@@ -22,6 +22,7 @@
 #include "src/model/names/namerules.h"
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/airoverlay.h"
+#include "src/widget/air/airqrbutton.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airwidgets.h"
@@ -49,6 +50,7 @@
 #include <QtMath>
 
 #include <algorithm>
+#include <utility>
 
 using AirStrings::Text;
 using AirTokens::Color;
@@ -866,7 +868,8 @@ void AirCommandIdRow::paintEvent(QPaintEvent*)
 
 // ---- AirNewContact ----
 
-AirNewContact::AirNewContact(Lookup lookup_, QWidget* column_, QWidget* parent)
+AirNewContact::AirNewContact(Lookup lookup_, QWidget* column_, QWidget* parent,
+                             Air::QrDecode qrDecode)
     : AirDropPanel(column_, parent)
     , lookup{std::move(lookup_)}
 {
@@ -895,8 +898,14 @@ AirNewContact::AirNewContact(Lookup lookup_, QWidget* column_, QWidget* parent)
     pasteButton->setObjectName(QStringLiteral("newContactPaste"));
     clearButton = new AirButton(AirButton::Kind::Quiet, formPage);
     clearButton->setObjectName(QStringLiteral("newContactClear"));
+    qrButton = new AirQrButton(formPage, std::move(qrDecode));
+    qrButton->setObjectName(QStringLiteral("newContactQr"));
+    fieldActions->addWidget(qrButton);
     fieldActions->addWidget(pasteButton);
     fieldActions->addWidget(clearButton);
+    qrNote = makeLabel(TextRole::Caption, Color::Ink2, formPage);
+    qrNote->setObjectName(QStringLiteral("newContactQrNote"));
+    qrNote->hide();
     ruler = new AirIdRuler(formPage);
     ruler->setObjectName(QStringLiteral("newContactRuler"));
     verdictLabel = makeLabel(TextRole::Caption, Color::Ink2, formPage);
@@ -906,6 +915,7 @@ AirNewContact::AirNewContact(Lookup lookup_, QWidget* column_, QWidget* parent)
     idBox->addWidget(idLabel);
     idBox->addWidget(idField);
     idBox->addLayout(fieldActions);
+    idBox->addWidget(qrNote);
     idBox->addWidget(ruler);
     idBox->addWidget(verdictLabel);
     idBox->addWidget(verdictLink, 0, Qt::AlignLeading);
@@ -996,6 +1006,11 @@ AirNewContact::AirNewContact(Lookup lookup_, QWidget* column_, QWidget* parent)
         }
         idField->edit()->setFocus(Qt::OtherFocusReason);
     });
+    connect(qrButton, &AirQrButton::started, this, [this] {
+        qrNote->setText(AirStrings::text(Text::QrReading));
+        qrNote->show();
+    });
+    connect(qrButton, &AirQrButton::done, this, &AirNewContact::takeCode);
     connect(clearButton, &AirButton::clicked, this, [this] {
         setId(QString(), false);
         idField->edit()->setFocus(Qt::OtherFocusReason);
@@ -1063,6 +1078,8 @@ void AirNewContact::open(const QString& text)
 
 void AirNewContact::aboutToFold()
 {
+    qrButton->cancel();
+    qrNote->hide();
     path->setRunning(false);
 }
 
@@ -1217,6 +1234,7 @@ void AirNewContact::restyle()
         Color color;
     } texts[] = {
         {idLabel, TextRole::Label, Color::Ink2},
+        {qrNote, TextRole::Caption, Color::Ink2},
         {messageLabel, TextRole::Label, Color::Ink2},
         {messageError, TextRole::Caption, Color::Danger},
         {messageNote, TextRole::Caption, Color::Ink3},
@@ -1247,6 +1265,8 @@ void AirNewContact::resetForm()
     path->setRunning(false);
     sentPage->hide();
     formPage->show();
+    qrButton->cancel();
+    qrNote->hide();
     idField->setText(QString());
     messageField->setText(QString());
     sendError->hide();
@@ -1262,6 +1282,24 @@ void AirNewContact::setId(const QString& raw, bool fromUser)
     refresh(fromUser);
 }
 
+void AirNewContact::takeCode(const Air::QrOutcome& outcome)
+{
+    using Kind = Air::QrOutcome::Kind;
+    if (outcome.kind == Kind::Link && outcome.link.isGroup()) {
+        qrNote->hide();
+        emit groupCodeFound(outcome.link);
+        return;
+    }
+    if (outcome.found()) {
+        setId(outcome.kind == Kind::Link ? outcome.link.toxId : outcome.value, true);
+        idField->edit()->setFocus(Qt::OtherFocusReason);
+        return;
+    }
+    qrNote->setText(AirQrButton::wordsFor(outcome.kind));
+    qrNote->show();
+    alert(qrNote);
+}
+
 void AirNewContact::refresh(bool fromUser)
 {
     using Kind = Air::IdVerdict::Kind;
@@ -1270,6 +1308,12 @@ void AirNewContact::refresh(bool fromUser)
     verdict = Air::IdVerdict::of(hex, lookup.ownAddress ? lookup.ownAddress() : QString(),
                                  lookup.isContact, lookup.hasRequest, lookup.isBlocked);
 
+    if (fromUser) {
+        // What is typed or pasted is what the person wants now.
+        qrButton->cancel();
+        qrNote->hide();
+    }
+    qrButton->setVisible(hex.isEmpty() && qrButton->isAvailable());
     pasteButton->setVisible(hex.isEmpty());
     clearButton->setVisible(!hex.isEmpty());
     ruler->setState(hex.size(), verdict.check(), isVisible());

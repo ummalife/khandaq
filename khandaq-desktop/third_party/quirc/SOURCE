@@ -1,0 +1,5 @@
+# Where the files SHA256SUMS lists come from, unchanged; CMakeLists.txt checks them.
+# khandaq-desktop/buildscripts/bundled-deps.json reads the commit from here.
+QUIRC_URL=https://github.com/dlbeer/quirc
+QUIRC_COMMIT=f2e4271ae43a15d9263704e07bc86cba5697d74d
+QUIRC_LICENSE=ISC

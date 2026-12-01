@@ -6094,6 +6094,8 @@ void Widget::setupAir()
     connect(newContact, &AirNewContact::openRequestsRequested, this,
             [this] { airController->setFilter(Air::Filter::Requests); });
     connect(newContact, &AirNewContact::importRequested, this, &Widget::openImportContacts);
+    // KHANDAQ (parity CNT-03): a code that is not for the form that read it.
+    connect(newContact, &AirNewContact::groupCodeFound, this, &Widget::showLink);
     connect(newContact, &AirNewContact::openChanged, this, [this](bool open) {
         // Folded away, the panel hands the keyboard back to the command line it came from.
         if (!open) {
@@ -6115,6 +6117,13 @@ void Widget::setupAir()
     newGroup = new AirNewGroup(std::move(groupLookup), ui->statusPanel, ui->centralwidget);
     connect(newGroup, &AirNewGroup::createRequested, this, &Widget::createAirGroup);
     connect(newGroup, &AirNewGroup::joinRequested, this, &Widget::joinAirGroup);
+    connect(newGroup, &AirNewGroup::personCodeFound, this, [this](const Air::QrOutcome& outcome) {
+        if (outcome.kind == Air::QrOutcome::Kind::Link) {
+            showLink(outcome.link);
+        } else {
+            openNewContact(outcome.value);
+        }
+    });
     connect(newGroup, &AirNewGroup::openGroupRequested, this, [this](const QString& key) {
         newGroup->close();
         openAirEntry(AirSource::groupEntryId(GroupId(QByteArray::fromHex(key.toLatin1()))));

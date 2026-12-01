@@ -23,6 +23,7 @@
 #include "src/core/toxid.h"
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airmodel.h"
+#include "src/model/links/links.h"
 #include "src/model/profile/iprofileinfo.h"
 #include "src/widget/air/airnewcontact.h"
 #include "src/widget/air/airoverlay.h"
@@ -33,7 +34,9 @@
 #include "src/widget/form/setpassworddialog.h"
 #include "src/widget/translator.h"
 
+#include <QApplication>
 #include <QBoxLayout>
+#include <QClipboard>
 #include <QDesktopServices>
 #include <QDir>
 #include <QFileDialog>
@@ -71,7 +74,10 @@ const AirStyle& air()
     return AirStyle::instance();
 }
 
-/** An ID with "tox:" takes version 5 at level M: 37 modules a side, and the quiet zone round them. */
+/**
+ * An ID with "tox:" takes version 5 at level M: 37 modules a side, and the quiet zone round them.
+ * The card keeps that size; your link (KHANDAQ, links, task 11) takes more modules, each smaller.
+ */
 constexpr int qrCardModules = 37 + 2 * Air::qrQuietModules;
 /** Pixels a module takes on screen, so the card is 270 a side. */
 constexpr int qrModuleSide = Space::s6;
@@ -133,6 +139,16 @@ void fitRow(QBoxLayout* row, int width)
     }
     needed += std::max(0, shown - 1) * row->spacing();
     row->setDirection(needed <= width ? QBoxLayout::LeftToRight : QBoxLayout::TopToBottom);
+}
+
+/** KHANDAQ (links, task 11): text on the clipboard, and on the selection where there is one. */
+void copyText(const QString& text)
+{
+    QClipboard* const clipboard = QApplication::clipboard();
+    clipboard->setText(text, QClipboard::Clipboard);
+    if (clipboard->supportsSelection()) {
+        clipboard->setText(text, QClipboard::Selection);
+    }
 }
 
 /** A row of buttons at the start edge, Copy ID and Copy QR code say. */
@@ -364,11 +380,13 @@ AirYouPage::AirYouPage(IProfileInfo& profileInfo_, QWidget* parent)
     qrBox->addWidget(qrHint);
     // The buttons of the code stand under the code; Copy ID stands under the ID it copies (0.2.60:
     // under the code, far from the ID, the eye did not find it).
-    copyQrButton = new AirButton(AirButton::Kind::Plain, qrColumn);
-    copyQrButton->setObjectName(QStringLiteral("youCopyQr"));
-    saveQrButton = new AirButton(AirButton::Kind::Quiet, qrColumn);
-    saveQrButton->setObjectName(QStringLiteral("youSaveQr"));
-    qrActions = buttonRow({copyQrButton, saveQrButton});
+    // KHANDAQ (links, task 11): the code holds your link: Copy link, and Share profile with the
+    // rest (the invitation, the code, Reset link). The desktop has no share sheet of its own.
+    copyLinkButton = new AirButton(AirButton::Kind::Plain, qrColumn);
+    copyLinkButton->setObjectName(QStringLiteral("youCopyLink"));
+    shareButton = new AirButton(AirButton::Kind::Quiet, qrColumn);
+    shareButton->setObjectName(QStringLiteral("youShare"));
+    qrActions = buttonRow({copyLinkButton, shareButton});
     qrBox->addLayout(qrActions);
     columns->addWidget(qrColumn, 0, Qt::AlignLeading | Qt::AlignTop);
 
@@ -478,11 +496,11 @@ AirYouPage::AirYouPage(IProfileInfo& profileInfo_, QWidget* parent)
         profileInfo.copyId();
         say(AirStrings::text(Text::YouIdCopied));
     });
-    connect(copyQrButton, &AirButton::clicked, this, [this] {
-        profileInfo.copyQr(qrPicture());
-        say(AirStrings::text(Text::YouQrCopied));
+    connect(copyLinkButton, &AirButton::clicked, this, [this] {
+        copyText(ownLink());
+        say(AirStrings::text(Text::YouLinkCopied));
     });
-    connect(saveQrButton, &AirButton::clicked, this, &AirYouPage::saveQr);
+    connect(shareButton, &AirButton::clicked, this, &AirYouPage::showShareMenu);
     connect(photoButton, &AirYouPhoto::clicked, this, &AirYouPage::showPhotoMenu);
     connect(nameField, &AirTextField::changed, this, [this] { keepWithin(Field::Name); });
     connect(nameField, &AirTextField::submitted, this, [this] { commit(Field::Name); });
@@ -502,7 +520,11 @@ AirYouPage::AirYouPage(IProfileInfo& profileInfo_, QWidget* parent)
     connect(deleteButton, &AirButton::clicked, this, &AirYouPage::askDelete);
 
     profileInfo.connectTo_idChanged(this, [this](const ToxId&) { refreshId(); });
-    profileInfo.connectTo_usernameChanged(this, [this](const QString&) { refreshFields(); });
+    // KHANDAQ (links, task 11): the link holds the name too.
+    profileInfo.connectTo_usernameChanged(this, [this](const QString&) {
+        refreshFields();
+        refreshId();
+    });
     profileInfo.connectTo_statusMessageChanged(this, [this](const QString&) { refreshFields(); });
     connect(&AirStyle::instance(), &AirStyle::changed, this, &AirYouPage::restyle);
     Translator::registerHandler(std::bind(&AirYouPage::retranslate, this), this);
@@ -639,8 +661,8 @@ void AirYouPage::retranslate()
     qrCard->setAccessibleDescription(AirStrings::text(Text::YouQrHint));
     qrHint->setText(AirStrings::text(Text::YouQrHint));
     copyIdButton->setText(AirStrings::text(Text::YouCopyId));
-    copyQrButton->setText(AirStrings::text(Text::YouCopyQr));
-    saveQrButton->setText(AirStrings::text(Text::YouSaveQr));
+    copyLinkButton->setText(AirStrings::text(Text::YouCopyLink));
+    shareButton->setText(AirStrings::text(Text::YouShare));
     photoButton->setAccessibleName(AirStrings::text(Text::YouPhoto));
     photoButton->setAccessibleDescription(AirStrings::text(Text::YouPhotoHint));
     photoButton->setToolTip(AirStrings::text(Text::YouPhotoHint));
@@ -690,8 +712,8 @@ void AirYouPage::restyle()
 void AirYouPage::refreshId()
 {
     const QString id = profileInfo.getSelfId().toString();
-    // The ID as a Tox link, as the profile form put it in the code before: the phones read both.
-    qrCard->setCode(Air::qrModules(QStringLiteral("tox:") + id));
+    // KHANDAQ (links, task 11): your link, which a camera opens; the phones read the ID in it too.
+    qrCard->setCode(Air::qrModules(ownLink()));
     const Air::IdParts parts = Air::idParts(id);
     const QString values[3] = {parts.key, parts.antispam, parts.check};
     for (int i = 0; i < 3; ++i) {
@@ -1010,18 +1032,68 @@ void AirYouPage::askRemovePassword()
 
 void AirYouPage::askAntispam()
 {
+    changeAntispam(AirStrings::text(Text::YouAntispamTitle),
+                   AirStrings::text(Text::YouAntispamMessage),
+                   AirStrings::text(Text::YouAntispamAction), AirStrings::text(Text::YouAntispamDone));
+}
+
+void AirYouPage::askResetLink()
+{
+    changeAntispam(AirStrings::text(Text::YouResetLinkTitle),
+                   AirStrings::text(Text::YouResetLinkMessage),
+                   AirStrings::text(Text::YouResetLinkAction), AirStrings::text(Text::YouLinkReset));
+}
+
+void AirYouPage::changeAntispam(const QString& title, const QString& message, const QString& verb,
+                                const QString& done)
+{
     const QPointer<AirYouPage> self(this);
-    AirDialog::confirm(this, AirStrings::text(Text::YouAntispamTitle),
-                       AirStrings::text(Text::YouAntispamMessage),
-                       AirStrings::text(Text::YouAntispamAction), AirDialog::Verb::Ink, [self] {
-                           AirYouPage* const you = self.data();
-                           if (!you) {
-                               return;
-                           }
-                           you->profileInfo.changeNospam();
-                           you->refreshId();
-                           you->say(AirStrings::text(Text::YouAntispamDone));
-                       });
+    AirDialog::confirm(this, title, message, verb, AirDialog::Verb::Ink, [self, done] {
+        AirYouPage* const you = self.data();
+        if (!you) {
+            return;
+        }
+        you->profileInfo.changeNospam();
+        you->refreshId();
+        you->say(done);
+    });
+}
+
+QString AirYouPage::ownLink() const
+{
+    const QString id = profileInfo.getSelfId().toString();
+    const QString link =
+        Links::buildLink(QLatin1String(Links::personKind), id, profileInfo.getUsername());
+    return link.isEmpty() ? QStringLiteral("tox:") + id : link;
+}
+
+void AirYouPage::showShareMenu()
+{
+    auto* const menu = new QMenu(this);
+    menu->setAttribute(Qt::WA_DeleteOnClose);
+    menu->setObjectName(QStringLiteral("youShareMenu"));
+    const auto add = [menu](const char* name, Text words) {
+        QAction* const action = menu->addAction(AirStrings::text(words));
+        action->setObjectName(QLatin1String(name));
+        return action;
+    };
+    connect(add("youCopyInvitation", Text::YouCopyInvitation), &QAction::triggered, this, [this] {
+        copyText(AirStrings::text(Text::YouInvitationText).arg(ownLink()));
+        say(AirStrings::text(Text::YouInvitationCopied));
+    });
+    connect(add("youCopyQr", Text::YouCopyQr), &QAction::triggered, this, [this] {
+        profileInfo.copyQr(qrPicture());
+        say(AirStrings::text(Text::YouQrCopied));
+    });
+    connect(add("youSaveQr", Text::YouSaveQr), &QAction::triggered, this, &AirYouPage::saveQr);
+    menu->addSeparator();
+    connect(add("youResetLink", Text::YouResetLink), &QAction::triggered, this,
+            &AirYouPage::askResetLink);
+    // Under the button, from its start edge.
+    const QRect button = shareButton->rect();
+    const QPoint start =
+        layoutDirection() == Qt::RightToLeft ? button.bottomRight() : button.bottomLeft();
+    menu->popup(shareButton->mapToGlobal(start + QPoint(0, Space::s4)));
 }
 
 void AirYouPage::askLogout()

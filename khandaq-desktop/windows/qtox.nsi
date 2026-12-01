@@ -370,6 +370,10 @@ Section "Install"
   ${WriteRegStr} HKCR "tox" "" "URL:tox Protocol"
   ${WriteRegStr} HKCR "tox" "URL Protocol" ""
   ${WriteRegStr} HKCR "tox\shell\open\command" "" "$INSTDIR\${MAIN_APP_EXE} %1"
+  ; KHANDAQ (links, task 11): khandaq:// links (docs/LINKS.md §3), beside tox:.
+  ${WriteRegStr} HKCR "khandaq" "" "URL:khandaq Protocol"
+  ${WriteRegStr} HKCR "khandaq" "URL Protocol" ""
+  ${WriteRegStr} HKCR "khandaq\shell\open\command" "" "$\"$INSTDIR\${MAIN_APP_EXE}$\" $\"%1$\""
 
   # Register the .tox file associations
   ${WriteRegStr} "HKCR" "Applications\Khandaq.exe\SupportedTypes" ".tox" ""
@@ -444,5 +448,6 @@ Section Uninstall
   DeleteRegKey HKCR "Applications\Khandaq.exe"
   DeleteRegKey HKCR ".tox"
   DeleteRegKey HKCR "tox"
+  DeleteRegKey HKCR "khandaq"
   DeleteRegKey HKCR "toxsave"
 SectionEnd

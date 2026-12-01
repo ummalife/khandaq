@@ -18,6 +18,7 @@
 */
 
 #include "src/ipc.h"
+#include <QByteArray>
 #include <QCoreApplication>
 #include <QDebug>
 #include <QThread>
@@ -140,7 +141,8 @@ time_t IPC::postEvent(const QString& name, const QByteArray& data, uint32_t dest
         return 0;
     }
 
-    if (data.length() > static_cast<int32_t>(sizeof(IPCEvent::data))) {
+    // KHANDAQ (links, task 11): one byte is left for the NUL the data is read up to.
+    if (data.length() >= static_cast<int32_t>(sizeof(IPCEvent::data))) {
         return 0;
     }
 
@@ -321,7 +323,8 @@ void IPC::processEvents()
         QString name = QString::fromUtf8(evt->name);
         auto it = eventHandlers.find(name);
         if (it != eventHandlers.end()) {
-            evt->accepted = runEventHandler(it.value().handler, evt->data, it.value().userData);
+            const QByteArray data(evt->data, static_cast<int>(qstrnlen(evt->data, sizeof(evt->data))));
+            evt->accepted = runEventHandler(it.value().handler, data, it.value().userData);
             qDebug() << "Processed event:" << name << "posted:" << evt->posted
                      << "accepted:" << evt->accepted;
             if (evt->dest == 0) {

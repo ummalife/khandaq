@@ -21,6 +21,7 @@
 
 #include "src/core/toxid.h"
 #include "src/model/air/airconversation.h"
+#include "src/model/links/links.h"
 #include "src/model/profile/iprofileinfo.h"
 #include "src/widget/air/airnewcontact.h"
 #include "src/widget/air/airoverlay.h"
@@ -28,8 +29,11 @@
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airwidgets.h"
 
+#include <QAction>
 #include <QApplication>
+#include <QClipboard>
 #include <QLabel>
+#include <QMenu>
 #include <QTextEdit>
 #include <QtTest/QtTest>
 
@@ -67,7 +71,10 @@ public:
     }
     ToxId getSelfId() const override
     {
-        return ToxId(key + antispam + QStringLiteral("5908"));
+        // The check of the ID goes with its antispam, as Tox makes it.
+        return ToxId(key + antispam
+                     + (antispam == QStringLiteral("12345678") ? QStringLiteral("077D")
+                                                               : QStringLiteral("5908")));
     }
     void changeNospam() override
     {
@@ -228,6 +235,37 @@ void press(AirDialog* dialog, const char* button)
     dialog->findChild<AirButton*>(QLatin1String(button))->click();
 }
 
+/** KHANDAQ (links, task 11): your link as the page builds it, with your name. */
+QString linkOf(const FakeProfileInfo& info)
+{
+    return Links::buildLink(QStringLiteral("u"), info.getSelfId().toString(), info.username);
+}
+
+/** Opens Share profile and takes one of its items, as a click on it does. */
+bool share(QWidget* page, const char* item)
+{
+    page->findChild<AirButton*>(QStringLiteral("youShare"))->click();
+    QMenu* const menu = page->findChild<QMenu*>(QStringLiteral("youShareMenu"));
+    if (!menu) {
+        return false;
+    }
+    QAction* const action = menu->findChild<QAction*>(QLatin1String(item));
+    if (!action) {
+        return false;
+    }
+    action->trigger();
+    menu->close();
+    // The menu goes with its close: the next one is found, not this one.
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    return true;
+}
+
+/** The clipboard of the test's own platform only, never the one of the computer. */
+bool clipboardIsOurs()
+{
+    return QGuiApplication::platformName() == QLatin1String("offscreen");
+}
+
 /** Types into a field as a person: all of it replaced by text, then Enter. */
 void typeAndEnter(AirTextField* field, const QString& text)
 {
@@ -244,6 +282,8 @@ class TestAirYouPage : public QObject
 private slots:
     void showsTheIdAndItsParts();
     void copiesTheIdAndTheQrCode();
+    void copiesTheLinkAndTheInvitation();
+    void resetLinkIsTheAntispamChange();
     void nameIsSavedWhenEditingEnds();
     void anEmptiedNameTakesTheNameBack();
     void aRefusedNameIsNotCalledSaved();
@@ -270,8 +310,14 @@ void TestAirYouPage::showsTheIdAndItsParts()
     QCOMPARE(named<QLabel>(&page, "youKey")->text(), Air::keyLines(key));
     QCOMPARE(named<QLabel>(&page, "youAntispamPart")->text(), QStringLiteral("297A 3343"));
     QCOMPARE(named<QLabel>(&page, "youCheck")->text(), QStringLiteral("5908"));
-    // "tox:" and the 76 characters: version 5 of the code, 37 modules a side.
-    QCOMPARE(named<AirQrCard>(&page, "youQr")->code().side, 37);
+    // KHANDAQ (links, task 11): the code holds your link, with your name, not "tox:" and the ID.
+    const QString link = linkOf(info);
+    QVERIFY(Links::parseLink(link).ok);
+    QCOMPARE(Links::parseLink(link).toxId, info.getSelfId().toString());
+    const Air::QrModules code = named<AirQrCard>(&page, "youQr")->code();
+    QCOMPARE(code.side, Air::qrModules(link).side);
+    QVERIFY(code.dark == Air::qrModules(link).dark);
+    QVERIFY(code.side > 37);
     QCOMPARE(named<AirTextField>(&page, "youName")->text(), info.username);
     QCOMPARE(named<AirTextField>(&page, "youStatus")->text(), info.status);
     QCOMPARE(named<QLabel>(&page, "youFileName")->text(), QStringLiteral("amina.tox"));
@@ -287,7 +333,7 @@ void TestAirYouPage::copiesTheIdAndTheQrCode()
     QWidget* const id = named<QWidget>(&page, "youId");
     QWidget* const copyId = named<QWidget>(&page, "youCopyId");
     QWidget* const qr = named<QWidget>(&page, "youQr");
-    QWidget* const copyQr = named<QWidget>(&page, "youCopyQr");
+    QWidget* const copyQr = named<QWidget>(&page, "youCopyLink");
     QCoreApplication::processEvents();
     const auto at = [&page](QWidget* widget) { return widget->mapTo(&page, QPoint(0, 0)); };
     QVERIFY(at(copyId).y() >= at(id).y() + id->height());
@@ -298,10 +344,64 @@ void TestAirYouPage::copiesTheIdAndTheQrCode()
     named<AirButton>(&page, "youCopyId")->click();
     QCOMPARE(info.idCopies, 1);
     QVERIFY(toasts(&page).contains(AirStrings::text(Text::YouIdCopied)));
-    named<AirButton>(&page, "youCopyQr")->click();
+    // KHANDAQ (links, task 11): Copy QR code is in Share profile, with the rest.
+    QVERIFY(share(&page, "youCopyQr"));
     // Twelve pixels a module with the quiet zone: a picture that prints and scans well.
-    QCOMPARE(info.copiedQr.size(), QSize(45 * 12, 45 * 12));
+    const int side = named<AirQrCard>(&page, "youQr")->code().side + 8;
+    QCOMPARE(info.copiedQr.size(), QSize(side * 12, side * 12));
     QVERIFY(toasts(&page).contains(AirStrings::text(Text::YouQrCopied)));
+}
+
+void TestAirYouPage::copiesTheLinkAndTheInvitation()
+{
+    if (!clipboardIsOurs()) {
+        QSKIP("The clipboard here would be the computer's");
+    }
+    FakeProfileInfo info;
+    AirYouPage page(info);
+    page.resize(1100, 900);
+    page.show();
+    named<AirButton>(&page, "youCopyLink")->click();
+    QCOMPARE(QApplication::clipboard()->text(), linkOf(info));
+    QVERIFY(toasts(&page).contains(AirStrings::text(Text::YouLinkCopied)));
+    QVERIFY(share(&page, "youCopyInvitation"));
+    QCOMPARE(QApplication::clipboard()->text(),
+             AirStrings::text(Text::YouInvitationText).arg(linkOf(info)));
+    QVERIFY(toasts(&page).contains(AirStrings::text(Text::YouInvitationCopied)));
+    // Copy ID is still there and still copies the ID.
+    named<AirButton>(&page, "youCopyId")->click();
+    QCOMPARE(info.idCopies, 1);
+    // The link follows the name.
+    info.setUsername(QStringLiteral("Amina"));
+    named<AirButton>(&page, "youCopyLink")->click();
+    QCOMPARE(QApplication::clipboard()->text(), linkOf(info));
+    QCOMPARE(Links::parseLink(QApplication::clipboard()->text()).nameHint, QStringLiteral("Amina"));
+}
+
+void TestAirYouPage::resetLinkIsTheAntispamChange()
+{
+    FakeProfileInfo info;
+    AirYouPage page(info);
+    page.resize(1100, 900);
+    page.show();
+    QApplication::setActiveWindow(&page);
+    const QString before = linkOf(info);
+    QVERIFY(share(&page, "youResetLink"));
+    AirDialog* const question = openDialog(&page);
+    QVERIFY(question);
+    QVERIFY(dialogSays(question, AirStrings::text(Text::YouResetLinkMessage)));
+    press(question, "dialogCancel");
+    QCOMPARE(info.antispam, QStringLiteral("297A3343"));
+
+    QVERIFY(share(&page, "youResetLink"));
+    press(openDialog(&page), "dialogConfirm");
+    QCOMPARE(info.antispam, QStringLiteral("12345678"));
+    QVERIFY(toasts(&page).contains(AirStrings::text(Text::YouLinkReset)));
+    // The code holds the new link; the old one names the old antispam.
+    const QString after = linkOf(info);
+    QVERIFY(after != before);
+    QVERIFY(named<AirQrCard>(&page, "youQr")->code().dark == Air::qrModules(after).dark);
+    QCOMPARE(Links::parseLink(after).nospam, QStringLiteral("12345678"));
 }
 
 void TestAirYouPage::nameIsSavedWhenEditingEnds()
@@ -509,7 +609,9 @@ void TestAirYouPage::exportAndSaveSayWhatHappened()
     QCOMPARE(info.exportedTo, QStringLiteral("/copies/amina.tox"));
     QVERIFY(toasts(&page).contains(AirStrings::text(Text::YouExported)));
     page.applySaveQr(QStringLiteral("/copies/amina.png"));
-    QCOMPARE(info.savedQr.size(), QSize(45 * 12, 45 * 12));
+    // KHANDAQ (links, task 11): the code of your link, twelve pixels a module with the quiet zone.
+    const int side = named<AirQrCard>(&page, "youQr")->code().side + 8;
+    QCOMPARE(info.savedQr.size(), QSize(side * 12, side * 12));
     QVERIFY(toasts(&page).contains(AirStrings::text(Text::YouQrSaved)));
 
     info.saveResult = IProfileInfo::SaveResult::NoWritePermission;

@@ -22,6 +22,7 @@
 
 #include "audio/iaudiocontrol.h"
 #include "src/model/air/airstart.h"
+#include "src/model/links/linkrouter.h"
 
 #include <QObject>
 #include <QStringList>
@@ -67,14 +68,22 @@ public:
     Profile* getProfile();
     void registerIpcHandlers();
     bool handleToxSave(const QString& path);
-    bool handleToxUri(const QString& uri);
     /**
-     * KHANDAQ (beta ideas 2026-11-20): a tox: link or a profile file macOS asked the app to open
-     * (FileOpenRouter). The main window takes either as it takes one given at start; while the
-     * start window is up, it moves a profile file in. False while neither can take it yet: it
-     * waits for openRequestsReady.
+     * KHANDAQ (links, task 11): a link from any entry point (docs/LINKS.md §7): the start argument,
+     * another instance (the IPC event linkEventKey), macOS, the paste of first launch, the QA
+     * command line. The card opens once the main window is up with nothing in front of it; until
+     * then the link waits on disk (§8). Nothing is sent, joined, accepted or unblocked here.
+     */
+    void openLink(const QString& text);
+    /**
+     * KHANDAQ (beta ideas 2026-11-20): a link or a profile file macOS asked the app to open
+     * (FileOpenRouter). A link is always taken (openLink). A profile file goes to the main window as
+     * one given at start does, or is moved in from the start window. False while neither can take
+     * it yet: it waits for openRequestsReady.
      */
     bool takeOpenRequest(bool profileFile, const QString& target);
+    /** KHANDAQ (links, task 11): the IPC event that hands a link to the instance that runs. */
+    static const QString linkEventKey;
 
 #ifdef Q_OS_MAC
 public:
@@ -121,6 +130,8 @@ public slots:
 
 private:
     void connectLoginScreen(const LoginScreen& loginScreen);
+    /** KHANDAQ (links, task 11): the main window is up and nothing is in front of it. */
+    bool linksReady() const;
     /** created: the profile was made just now, at first launch. */
     void setProfile(Profile* p, const Air::OpenFailure& failure, bool created);
     void clearLoggedOut();
@@ -146,4 +157,7 @@ private:
     LoginScreen* startWindow = nullptr;
     /** The main window is made and its core started: it takes links and files. */
     bool windowReady = false;
+    /** KHANDAQ (links, task 11): the one pending link and the one router (docs/LINKS.md §7, §8). */
+    Links::PendingLinkStore pendingLinks;
+    Links::Router linkRouter;
 };

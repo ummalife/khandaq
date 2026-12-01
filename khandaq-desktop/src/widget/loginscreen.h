@@ -104,6 +104,11 @@ signals:
      * after the last step of first launch. addFirstPerson opens New contact there.
      */
     void readyToOpen(bool addFirstPerson);
+    /**
+     * KHANDAQ (links, task 11): a link pasted on the last step of first launch (docs/LINKS.md
+     * §9.2), for the main window, which opens right after it with the link's card.
+     */
+    void invitationPasted(const QString& link);
 
 public slots:
     void onProfileLoaded();
@@ -175,6 +180,10 @@ private:
     void showImportProblem(const ProfileFile::Contents& contents);
     void confirmMoveIn();
     void finishFirstLaunch(bool addFirstPerson);
+    /** KHANDAQ (links, task 11): reads the clipboard, on the tap only, for an invitation link. */
+    void pasteInvitation();
+    /** Your link with the name chosen at first launch; a tox: link if it cannot be built. */
+    QString createdLink() const;
 
     void restyle();
     void retranslateUi();
@@ -216,6 +225,10 @@ private:
     AirQrCard* qrCard = nullptr;
     AirIdParts* idParts = nullptr;
     AirButton* shareButton = nullptr;
+    /** KHANDAQ (links, task 11): "Have an invitation link?", Paste, and why a paste did not do. */
+    QLabel* inviteQuestion = nullptr;
+    AirButton* pasteInviteButton = nullptr;
+    QLabel* inviteError = nullptr;
     QString createdId;
     QString createdName;
     /** The name of the files of the profile made, for the picture of its QR code. */

@@ -30,7 +30,9 @@
 
 using IPCEventHandler = std::function<bool(const QByteArray&, void*)>;
 
-#define IPC_PROTOCOL_VERSION "2"
+// KHANDAQ (links, task 11): 3 since an event carries a whole link (EVENT_DATA_SIZE). The memory
+// of another version is laid out differently: its instances do not see these, nor these them.
+#define IPC_PROTOCOL_VERSION "3"
 
 class IPC : public QObject
 {
@@ -43,6 +45,12 @@ protected:
     static const int OWNERSHIP_TIMEOUT_S = 5;
 
 public:
+    /**
+     * KHANDAQ (links, task 11): the bytes of an event's data, its closing NUL included: a link of
+     * up to 2048 characters (docs/LINKS.md §2) and more. It was 128, less than a Khandaq link.
+     */
+    static const int EVENT_DATA_SIZE = 4096;
+
     explicit IPC(uint32_t profileId_);
     ~IPC();
 
@@ -51,7 +59,7 @@ public:
         uint32_t dest;
         int32_t sender;
         char name[16];
-        char data[128];
+        char data[EVENT_DATA_SIZE];
         time_t posted;
         time_t processed;
         uint32_t flags;

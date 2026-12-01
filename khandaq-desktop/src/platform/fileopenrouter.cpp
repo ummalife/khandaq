@@ -19,6 +19,8 @@
 
 #include "fileopenrouter.h"
 
+#include "src/model/links/links.h"
+
 #include <QDebug>
 #include <QFileOpenEvent>
 #include <QUrl>
@@ -33,9 +35,12 @@ FileOpenRouter::FileOpenRouter(QObject* parent)
 bool FileOpenRouter::requestOf(const QFileOpenEvent& event, Request* request)
 {
     const QUrl url = event.url();
-    if (url.scheme().compare(QLatin1String("tox"), Qt::CaseInsensitive) == 0) {
+    // KHANDAQ (links, task 11): every link parse_link calls ours, khandaq: and tox: (the schemes
+    // the app registers) and the web form, in its encoded form, never the decoded one (§4).
+    const QString text = url.toString(QUrl::FullyEncoded);
+    if (!url.isEmpty() && !url.isLocalFile() && Links::isOurs(text)) {
         request->profileFile = false;
-        request->target = url.toString();
+        request->target = text;
         return true;
     }
     // A file comes with its path, and with a file: URL as well.
@@ -81,11 +86,11 @@ bool FileOpenRouter::eventFilter(QObject* watched, QEvent* event)
     }
     Request request;
     if (!requestOf(*static_cast<QFileOpenEvent*>(event), &request)) {
-        qDebug() << "The system asked to open something that is neither a tox: link nor a profile";
+        qDebug() << "The system asked to open something that is neither a link nor a profile";
         return QObject::eventFilter(watched, event);
     }
     qDebug() << "The system asked to open"
-             << (request.profileFile ? "a profile file" : "a tox: link");
+             << (request.profileFile ? "a profile file" : "a link");
     waiting.append(request);
     deliver();
     return true;

@@ -36,7 +36,9 @@
 
 #include <QApplication>
 #include <QCommandLineParser>
+#include <QDateTime>
 #include <QDebug>
+#include <QDir>
 #include <QThread>
 
 #include <vpx/vpx_image.h>
@@ -59,6 +61,8 @@
 
 Q_DECLARE_OPAQUE_POINTER(ToxAV*)
 
+const QString Nexus::linkEventKey = QStringLiteral("uri");
+
 Nexus::Nexus(Settings& settings_, IMessageBoxManager& messageBoxManager_,
     CameraSource& cameraSource_, IPC& ipc_, QObject* parent)
     : QObject(parent)
@@ -69,12 +73,34 @@ Nexus::Nexus(Settings& settings_, IMessageBoxManager& messageBoxManager_,
     , style{new Style()}
     , messageBoxManager{messageBoxManager_}
     , ipc{ipc_}
+    // KHANDAQ (links, task 11): beside the global settings, the place of the app's own state.
+    , pendingLinks{QDir(settings_.getPaths().getSettingsDirPath())
+                       .filePath(QStringLiteral("pending-link.json"))}
+    , linkRouter{pendingLinks, [this] { return linksReady(); },
+                 [] { return QDateTime::currentMSecsSinceEpoch() / 1000; }}
 {
     QObject::connect(this, &Nexus::saveGlobal, &settings, &Settings::saveGlobal);
+
+    // KHANDAQ (links, task 11): both kinds open a card in the main window, which raises itself.
+    const auto showLink = [this](const Links::Link& link) { widget->showLink(link); };
+    linkRouter.setHandler(QLatin1String(Links::personKind), showLink);
+    linkRouter.setHandler(QLatin1String(Links::groupKind), showLink);
+    linkRouter.setErrorHandler(
+        [this](const QString& message, const QString&) { widget->showLinkError(message); });
+    // The pending link goes once the main window that came up is shown and nothing is before it:
+    // queued, after what the window does by itself at its start (New contact, at first launch).
+    connect(this, &Nexus::openRequestsReady, this, [this] { linkRouter.deliverPending(); },
+            Qt::QueuedConnection);
+    // From the start, the start window included: a link another instance was given waits here
+    // instead of being dropped after IPC::EVENT_GC_TIMEOUT.
+    if (ipc.isAttached()) {
+        ipc.registerEventHandler(linkEventKey, &Links::Router::takeEvent, &linkRouter);
+    }
 }
 
 Nexus::~Nexus()
 {
+    ipc.unregisterEventHandler(linkEventKey);
     delete widget;
     widget = nullptr;
     delete profile;
@@ -291,6 +317,8 @@ void Nexus::connectLoginScreen(const LoginScreen& loginScreen)
     // LoginScreen -> Nexus
     QObject::connect(&loginScreen, &LoginScreen::createNewProfile, this, &Nexus::onCreateNewProfile);
     QObject::connect(&loginScreen, &LoginScreen::loadProfile, this, &Nexus::onLoadProfile);
+    // KHANDAQ (links, task 11): a pasted invitation waits for the main window like any link.
+    QObject::connect(&loginScreen, &LoginScreen::invitationPasted, this, &Nexus::openLink);
     // LoginScreen -> Settings
     QObject::connect(&loginScreen, &LoginScreen::autoLoginChanged, &settings, &Settings::setAutoLogin);
     QObject::connect(&loginScreen, &LoginScreen::autoLoginChanged, &settings, &Settings::saveGlobal);
@@ -329,7 +357,7 @@ void Nexus::showMainGUI()
 
     widget->setEnabled(true);
 
-    // Other instances hand their tox: links and files over from now on (Widget::handleToxUri).
+    // Other instances hand their files over from now on (their links, from the start: Nexus).
     // KHANDAQ: after Log out the main window is made again, and takes them again.
     if (ipc.isAttached()) {
         registerIpcHandlers();
@@ -450,21 +478,25 @@ bool Nexus::handleToxSave(const QString& path)
     return widget->handleToxSave(path);
 }
 
-bool Nexus::handleToxUri(const QString& uri)
+void Nexus::openLink(const QString& text)
 {
-    assert(widget);
-    return widget->handleToxUri(uri);
+    linkRouter.open(text);
+}
+
+bool Nexus::linksReady() const
+{
+    return widget && windowReady && !holdWindow;
 }
 
 bool Nexus::takeOpenRequest(bool profileFile, const QString& target)
 {
+    if (!profileFile) {
+        openLink(target);
+        return true;
+    }
     if (widget && windowReady && !holdWindow) {
         // Taken, whatever comes of it: a file that holds no profile says so, as at start.
-        if (profileFile) {
-            widget->handleToxSave(target);
-        } else {
-            widget->handleToxUri(target);
-        }
+        widget->handleToxSave(target);
         return true;
     }
     if (startWindow && !widget && profileFile) {

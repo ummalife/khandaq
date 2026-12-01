@@ -132,6 +132,7 @@
 #include "src/widget/air/airmediaparts.h"
 #include "src/widget/air/airmutemenu.h"
 #include "src/widget/air/airnetworkband.h"
+#include "src/widget/air/airlinkcard.h"
 #include "src/widget/air/airnewcontact.h"
 #include "src/widget/air/airnewgroup.h"
 #include "src/widget/air/airoverlay.h"
@@ -221,8 +222,6 @@ constexpr qint64 authorPlaceMemoMs = 2000;
 
 const QString activateHandlerKey("activate");
 const QString saveHandlerKey("save");
-/** The event another instance posts with a tox: link it was started with (AppManager::run). */
-const QString uriHandlerKey("uri");
 
 /**
  * The window of the app in front, which news comes over as the band (E22): the main window or a
@@ -347,11 +346,6 @@ bool Widget::toxActivateEventHandler(const QByteArray& data, void* userData)
     qDebug() << "Handling" << activateHandlerKey << "event from other instance";
     static_cast<Widget*>(userData)->forceShow();
     return true;
-}
-
-bool Widget::toxUriEventHandler(const QByteArray& data, void* userData)
-{
-    return static_cast<Widget*>(userData)->handleToxUri(QString::fromUtf8(data));
 }
 
 Widget* Widget::instance{nullptr};
@@ -927,8 +921,6 @@ Widget::~Widget()
     AirVoiceRecorder::instance().setAudio(nullptr);
     AirMuteMenu::setSounds({});
     ipc.unregisterEventHandler(activateHandlerKey);
-    // No window, no New contact: while logged out a link stays with the instance it was given to.
-    ipc.unregisterEventHandler(uriHandlerKey);
 
     QWidgetList windowList = QApplication::topLevelWidgets();
 
@@ -1369,7 +1361,8 @@ void Widget::showFromStart(const QRect& frame, bool addFirstPerson)
     QTimer::singleShot(0, this, [this, addFirstPerson] {
         raise();
         activateWindow();
-        if (addFirstPerson) {
+        // KHANDAQ (links, task 11): a link that came meanwhile has its card up: it stays on top.
+        if (addFirstPerson && !(linkCard && linkCard->isOpen())) {
             openNewContact(QString());
         }
 #ifdef KHANDAQ_SCREENSHOT_HOOK
@@ -2108,6 +2101,14 @@ void Widget::addFriendFailed(const ToxPk& userId, const QString& errorInfo)
     // A request from New contact is answered there, in its words (E21).
     if (newContact && newContact->awaitedKey() == userId.toString()) {
         newContact->requestFailed(userId.toString());
+        return;
+    }
+    // KHANDAQ (links, task 11): so is one from the card of a link, Add or Accept.
+    if (linkCard && linkCard->awaitedKey() == userId.toString()) {
+        if (airLocal && airLocal->hasRequest(userId)) {
+            airSource->setRequestHidden(userId.toString(), false);
+        }
+        linkCard->requestFailed(userId.toString());
         return;
     }
     using AirStrings::Text;
@@ -5728,7 +5729,6 @@ void Widget::registerIpcHandlers()
 {
     ipc.registerEventHandler(activateHandlerKey, &toxActivateEventHandler, this);
     ipc.registerEventHandler(saveHandlerKey, &ToxSave::toxSaveEventHandler, toxSave.get());
-    ipc.registerEventHandler(uriHandlerKey, &toxUriEventHandler, this);
 }
 
 bool Widget::handleToxSave(const QString& path)
@@ -5736,16 +5736,96 @@ bool Widget::handleToxSave(const QString& path)
     return toxSave->handleToxSave(path);
 }
 
-bool Widget::handleToxUri(const QString& uri)
+void Widget::showLink(const Links::Link& link)
 {
-    if (!uri.startsWith(QStringLiteral("tox:"), Qt::CaseInsensitive)) {
-        return false;
-    }
-    // qTox asked in a window of its own, with no parent and its own words for the ID and the
-    // request; New contact checks the ID as it is pasted and says what is wrong next to it.
     forceShow();
-    openNewContact(uri);
-    return true;
+    if (newContact) {
+        newContact->close();
+    }
+    if (newGroup) {
+        newGroup->close();
+    }
+    linkCard->showLink(link);
+}
+
+void Widget::showLinkError(const QString& message)
+{
+    forceShow();
+    if (newContact) {
+        newContact->close();
+    }
+    if (newGroup) {
+        newGroup->close();
+    }
+    linkCard->showError(message);
+}
+
+void Widget::setupLinkCard()
+{
+    using Links::Relation;
+    AirLinkCard::Lookup lookup;
+    lookup.ownPublicKey = [this] { return core->getSelfPublicKey().toString(); };
+    lookup.ownName = [this] { return core->getUsername(); };
+    // The first that holds (docs/LINKS.md §7): blocked, a contact, our request, theirs.
+    lookup.personRelation = [this](const QString& key) {
+        return AirLinkCard::personRelationOf(ToxPk(key), *airLocal, *friendList,
+                                             [this](const Friend& frnd) {
+                                                 return airSource->reachOf(frnd).kind
+                                                        == Air::Reach::Kind::Pending;
+                                             });
+    };
+    lookup.groupRelation = [this](const QString& key) {
+        return groupList->findGroup(GroupId(QByteArray::fromHex(key.toLatin1()))) ? Relation::Member
+                                                                                  : Relation::None;
+    };
+    lookup.localName = [this](const QString& key) {
+        if (key.size() != Air::toxKeyHexLength) {
+            return QString();
+        }
+        if (const Friend* const frnd = friendList->findFriend(ToxPk(key))) {
+            // Until their own name comes, the list calls them by the end of their key: no name.
+            const QString name = frnd->getDisplayedName();
+            return name == key.right(6) ? QString() : name;
+        }
+        const Group* const group = groupList->findGroup(GroupId(QByteArray::fromHex(key.toLatin1())));
+        return group ? group->getDisplayedName() : QString();
+    };
+    linkCard = new AirLinkCard(std::move(lookup), ui->statusPanel, ui->centralwidget);
+    // Add goes the way of New contact, with its greeting (Core::requestFriendship).
+    connect(linkCard, &AirLinkCard::addRequested, this, [this](const QString& toxId) {
+        emit friendRequested(ToxId(toxId), AirStrings::text(AirStrings::Text::NcGreeting));
+    });
+    connect(linkCard, &AirLinkCard::unblockRequested, this,
+            [this](const QString& key) { airLocal->unblock(key); });
+    connect(linkCard, &AirLinkCard::acceptRequested, this, &Widget::acceptAirRequest);
+    connect(linkCard, &AirLinkCard::openChatRequested, this,
+            [this](const QString& key) { openAirEntry(AirSource::friendEntryId(ToxPk(key))); });
+    connect(linkCard, &AirLinkCard::openGroupRequested, this, [this](const QString& key) {
+        openAirEntry(AirSource::groupEntryId(GroupId(QByteArray::fromHex(key.toLatin1()))));
+    });
+    // Join goes the way of New group's join by key (joinAirGroup).
+    connect(linkCard, &AirLinkCard::joinRequested, this, [this](const QString& groupKey) {
+        if (core->joinGroupByChatIdHex(groupKey) == std::numeric_limits<uint32_t>::max()) {
+            linkCard->joinFailed();
+            return;
+        }
+        linkCard->close();
+        openJoinedGroup(GroupId(QByteArray::fromHex(groupKey.toLatin1())));
+    });
+    connect(linkCard, &AirLinkCard::enterIdRequested, this, [this] { openNewContact(QString()); });
+    connect(linkCard, &AirLinkCard::updateRequested, this,
+            [] { QDesktopServices::openUrl(QUrl(QStringLiteral("https://khandaq.org/#download"))); });
+    connect(linkCard, &AirLinkCard::openChanged, this, [this](bool open) {
+        if (!open) {
+            airBand->focusCommandLine();
+        }
+    });
+    // A request that went or came, a block lifted, a group joined: the card says so.
+    connect(airSource, &AirSource::changed, linkCard, [this] {
+        if (linkCard->isOpen()) {
+            linkCard->refresh();
+        }
+    });
 }
 
 void Widget::setupAir()
@@ -5889,6 +5969,7 @@ void Widget::setupAir()
             airBand->focusCommandLine();
         }
     });
+    setupLinkCard();
 
     // The start of an ID in the command line (E3): a row over the list offers New contact, and a
     // whole group key one more that joins the group, or opens it once it is in the list.
@@ -6284,6 +6365,10 @@ void Widget::onRequestSent(const ToxPk& friendPk, const QString& message)
     }
     if (newContact) {
         newContact->requestSent(friendPk.toString());
+    }
+    // KHANDAQ (links, task 11): the card the request went from turns to "Request sent".
+    if (linkCard) {
+        linkCard->requestSent(friendPk.toString());
     }
 }
 
@@ -6767,10 +6852,8 @@ void Widget::runShotScript(const QString& path)
                 // newcontact [text]: New contact, with text in its ID field as if pasted.
                 openNewContact(rest);
             } else if (command == QStringLiteral("toxlink")) {
-                // toxlink <tox:...>: a tox: link as another instance hands it over.
-                if (!handleToxUri(rest)) {
-                    qWarning() << "Not a tox: link:" << rest;
-                }
+                // toxlink <link>: a link as another instance hands it over (KHANDAQ, links, task 11).
+                nexus.openLink(rest);
             } else if (command == QStringLiteral("toxsave")) {
                 // toxsave <path>: a profile file opened with the app while a profile is open.
                 askImportProfile(rest);

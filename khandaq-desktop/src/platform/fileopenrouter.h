@@ -51,7 +51,10 @@ public:
 
     explicit FileOpenRouter(QObject* parent = nullptr);
 
-    /** What an open event asks: a tox: link or a .tox file; false for anything else. */
+    /**
+     * What an open event asks: a link of ours (KHANDAQ, links, task 11: khandaq:, tox: or
+     * https://khandaq.org/u#...) or a .tox file; false for anything else.
+     */
     static bool requestOf(const QFileOpenEvent& event, Request* request);
 
     void setTaker(Taker taker_);

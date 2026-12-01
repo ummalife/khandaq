@@ -161,6 +161,13 @@ private:
     void askPassword();
     void askRemovePassword();
     void askAntispam();
+    /** KHANDAQ (links, task 11): your link (docs/LINKS.md §4.1); a tox: link if it cannot be built. */
+    QString ownLink() const;
+    void showShareMenu();
+    /** The same change of the antispam as askAntispam, asked as what it does to links (§10). */
+    void askResetLink();
+    void changeAntispam(const QString& title, const QString& message, const QString& verb,
+                        const QString& done);
     void askDelete();
     QString logoutMessage() const;
 
@@ -177,8 +184,9 @@ private:
     /** Copy ID and Change the antispam part, under the ID. */
     QBoxLayout* idActions = nullptr;
     AirButton* copyIdButton = nullptr;
-    AirButton* copyQrButton = nullptr;
-    AirButton* saveQrButton = nullptr;
+    /** KHANDAQ (links, task 11): Copy link, and Share profile, whose menu has the code's own. */
+    AirButton* copyLinkButton = nullptr;
+    AirButton* shareButton = nullptr;
     AirYouPhoto* photoButton = nullptr;
     QLabel* nameTitle = nullptr;
     AirTextField* nameField = nullptr;

@@ -22,6 +22,7 @@
 
 #include "src/core/core.h"
 #include "src/model/air/airyou.h"
+#include "src/model/links/links.h"
 #include "src/model/profile/profileinfo.h"
 #include "src/persistence/credentialstore.h"
 #include "src/persistence/paths.h"
@@ -531,6 +532,24 @@ void LoginScreen::buildIdPage()
     shareButton->setObjectName(QStringLiteral("startShare"));
     idPage->column->addWidget(shareButton, 0, Qt::AlignLeading);
     connect(shareButton, &AirButton::clicked, this, &LoginScreen::share);
+
+    // KHANDAQ (links, task 11): a link someone sent, which the download page may have copied.
+    auto* const invite = new QVBoxLayout;
+    invite->setSpacing(Space::s6);
+    // The name the download page gives this place, word for word (docs/LINKS.md §9.2).
+    inviteQuestion = makeLabel(TextRole::Label, Color::Ink, holder);
+    inviteQuestion->setObjectName(QStringLiteral("startInviteQuestion"));
+    pasteInviteButton = new AirButton(AirButton::Kind::Plain, holder);
+    pasteInviteButton->setObjectName(QStringLiteral("startPasteInvite"));
+    inviteError = makeLabel(TextRole::Caption, Color::Danger, holder);
+    inviteError->setObjectName(QStringLiteral("startInviteError"));
+    inviteError->hide();
+    invite->addWidget(inviteQuestion);
+    invite->addWidget(pasteInviteButton, 0, Qt::AlignLeading);
+    invite->addWidget(inviteError);
+    idPage->column->addSpacing(Space::s12);
+    idPage->column->addLayout(invite);
+    connect(pasteInviteButton, &AirButton::clicked, this, &LoginScreen::pasteInvitation);
     idPage->onMain = [this] { finishFirstLaunch(true); };
 }
 
@@ -968,7 +987,9 @@ void LoginScreen::onProfileCreated(const QString& id)
         return;
     }
 #endif
-    qrCard->setCode(Air::qrModules(QStringLiteral("tox:") + id));
+    // KHANDAQ (links, task 11): the code holds your link, as You's does.
+    qrCard->setCode(Air::qrModules(createdLink()));
+    inviteError->hide();
     idParts->setId(id);
     idRevealed = false;
     // The groups come in one after another once the page is in; with less motion they are there.
@@ -983,6 +1004,12 @@ void LoginScreen::share()
     auto* const menu = new QMenu(this);
     menu->setAttribute(Qt::WA_DeleteOnClose);
     menu->setObjectName(QStringLiteral("startShareMenu"));
+    // KHANDAQ (links, task 11): your link first, the way to be added in one tap.
+    QAction* const copyLink = menu->addAction(words(Text::YouCopyLink));
+    connect(copyLink, &QAction::triggered, this, [this] {
+        QApplication::clipboard()->setText(createdLink(), QClipboard::Clipboard);
+        AirToast::post(this, words(Text::YouLinkCopied));
+    });
     QAction* const copyId = menu->addAction(words(Text::YouCopyId));
     connect(copyId, &QAction::triggered, this, [this] {
         QClipboard* const clipboard = QApplication::clipboard();
@@ -1032,6 +1059,33 @@ void LoginScreen::finishFirstLaunch(bool addFirstPerson)
         return;
     }
     emit readyToOpen(addFirstPerson);
+}
+
+QString LoginScreen::createdLink() const
+{
+    const QString link = Links::buildLink(QLatin1String(Links::personKind), createdId, createdName);
+    return link.isEmpty() ? QStringLiteral("tox:") + createdId : link;
+}
+
+void LoginScreen::pasteInvitation()
+{
+    if (growing) {
+        return;
+    }
+    // The clipboard is read here, on the tap, and nowhere else (docs/LINKS.md §9.2).
+    const Links::Link link = Links::findLink(QApplication::clipboard()->text());
+    if (link.ok) {
+        inviteError->hide();
+        emit invitationPasted(link.canonical);
+        // The card opens in the main window: New contact does not open over it.
+        finishFirstLaunch(false);
+        return;
+    }
+    const QString message = Links::messageOf(link.code);
+    inviteError->setText(words(message == QLatin1String("damaged")  ? Text::LinkDamaged
+                               : message == QLatin1String("update") ? Text::LinkUpdate
+                                                                    : Text::LinkNotKhandaq));
+    inviteError->show();
 }
 
 // ---- Sign-in ----
@@ -1584,6 +1638,8 @@ void LoginScreen::retranslateUi()
     idPage->body->setText(words(Text::StartIdBody));
     idPage->mainText = words(Text::StartAddPerson);
     shareButton->setText(words(Text::StartShare));
+    inviteQuestion->setText(words(Text::StartInviteQuestion));
+    pasteInviteButton->setText(words(Text::StartInvitePaste));
     qrCard->setAccessibleName(words(Text::YouQr));
     for (AirIdParts* const parts : {idParts, previewId}) {
         parts->setTitles(words(Text::YouPartKey), words(Text::YouPartAntispam),

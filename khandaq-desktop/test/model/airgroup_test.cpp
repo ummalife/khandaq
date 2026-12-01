@@ -24,11 +24,19 @@
 #include "src/model/systemmessage.h"
 #include "src/widget/air/airstrings.h"
 
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QTranslator>
 #include <QtTest/QtTest>
 
 #include <limits>
 #include <memory>
+
+#ifndef KHANDAQ_MEMBER_VECTORS
+#error "KHANDAQ_MEMBER_VECTORS names tools/members/member_vectors.json (cmake/Testing.cmake)"
+#endif
 
 /**
  * The group screens as plain values (E13 to E15), with the vectors of
@@ -36,7 +44,8 @@
  * of the members, who gets a message now and what the header and the hint say about it, who may
  * write, what the founder and a moderator may change, the invitation list, the name of a new
  * group, the length counter, the group key, the private messages kept on this device and the
- * members known on it.
+ * members known on it. KHANDAQ (inbox #105): and how many are in a group, against the cases the
+ * clients share, read where the repository keeps them (tools/members/member_vectors.json).
  */
 class TestAirGroup : public QObject
 {
@@ -55,6 +64,10 @@ private slots:
     void headerAndHintCountTheMembersAndTheOnesOnline();
     void everyoneOnlineNobodyOnlineAloneAndNotConnected();
     void countsNeverContradictEachOther();
+    void aMemberIsRecentForAsLongAsTheRuleSays();
+    void countsOfTheClients_data();
+    void countsOfTheClients();
+    void anOpenGroupSaysWhoIsOnlineAndNoTotal();
     void aTextGoesOnlyOnceTheGroupConfirmedSomeoneElse();
     void aMemberIsReachableDirectlyOrThroughARelayOfTheGroups();
     void observersAndTheVoiceStateDecideWhoWrites();
@@ -101,12 +114,14 @@ QString numberedKey(int number)
     return QStringLiteral("%1").arg(number, 64, 16, QLatin1Char('0')).toUpper();
 }
 
-Air::KnownMember knownMember(const QString& key, const QString& name, Air::GroupRole role)
+Air::KnownMember knownMember(const QString& key, const QString& name, Air::GroupRole role,
+                             qint64 seenMs = 0)
 {
     Air::KnownMember member;
     member.key = key;
     member.name = name;
     member.role = role;
+    member.seenMs = seenMs;
     return member;
 }
 
@@ -128,6 +143,122 @@ QSet<QString> keysOf(const QVector<Air::KnownMember>& members)
         keys.insert(member.key);
     }
     return keys;
+}
+
+QJsonObject memberVectors()
+{
+    QFile file(QStringLiteral(KHANDAQ_MEMBER_VECTORS));
+    if (!file.open(QIODevice::ReadOnly)) {
+        return QJsonObject();
+    }
+    return QJsonDocument::fromJson(file.readAll()).object();
+}
+
+QString wordIn(const QJsonObject& object, const QString& name)
+{
+    return object.value(name).toString();
+}
+
+int numberIn(const QJsonObject& object, const QString& name)
+{
+    return object.value(name).toInt();
+}
+
+qint64 timeIn(const QJsonObject& object, const QString& name)
+{
+    return static_cast<qint64>(object.value(name).toDouble());
+}
+
+QString keyIn(const QJsonObject& object)
+{
+    return wordIn(object, QStringLiteral("key")).toUpper();
+}
+
+QStringList keysIn(const QJsonObject& object, const QString& name)
+{
+    QStringList keys;
+    for (const QJsonValue& value : object.value(name).toArray()) {
+        keys.append(value.toString().toUpper());
+    }
+    return keys;
+}
+
+Air::GroupRole roleIn(const QJsonObject& object)
+{
+    const QString word = wordIn(object, QStringLiteral("role"));
+    return word == QStringLiteral("founder")     ? Air::GroupRole::Founder
+           : word == QStringLiteral("moderator") ? Air::GroupRole::Moderator
+           : word == QStringLiteral("observer")  ? Air::GroupRole::Observer
+                                                 : Air::GroupRole::Member;
+}
+
+Air::GroupPrivacy privacyIn(const QJsonObject& object)
+{
+    const QString word = wordIn(object, QStringLiteral("privacy"));
+    return word == QStringLiteral("private")  ? Air::GroupPrivacy::InviteOnly
+           : word == QStringLiteral("public") ? Air::GroupPrivacy::Open
+                                              : Air::GroupPrivacy::Unknown;
+}
+
+/** What the header says of the numbers of a case, in English. */
+QString headerSaying(const QJsonObject& header)
+{
+    const QString kind = wordIn(header, QStringLiteral("kind"));
+    const int count = numberIn(header, QStringLiteral("members"));
+    const QString online = QString::number(numberIn(header, QStringLiteral("online")));
+    const QString members = count == 1 ? QStringLiteral("1 member")
+                                       : QString::number(count) + QStringLiteral(" members");
+    if (kind == QStringLiteral("offline")) {
+        return QStringLiteral("not connected to the group");
+    }
+    if (kind == QStringLiteral("only_you")) {
+        return QStringLiteral("only you online now");
+    }
+    if (kind == QStringLiteral("online")) {
+        return online + QStringLiteral(" online");
+    }
+    if (kind == QStringLiteral("members_offline")) {
+        return members + QStringLiteral(", not connected to the group");
+    }
+    if (kind == QStringLiteral("members_only_you")) {
+        return members + QStringLiteral(", only you online now");
+    }
+    return kind == QStringLiteral("members_online")
+               ? members + QStringLiteral(", ") + online + QStringLiteral(" online now")
+               : kind;
+}
+
+/** What the line under the field says of the numbers of a case, in English. */
+QString hintSaying(const QJsonObject& hint)
+{
+    const QString kind = wordIn(hint, QStringLiteral("kind"));
+    const int count = numberIn(hint, QStringLiteral("online"));
+    const QString online = QString::number(count);
+    const QString get = count == 1 ? QStringLiteral(" gets it now, the rest when they come online")
+                                   : QStringLiteral(" get it now, the rest when they come online");
+    if (kind == QStringLiteral("offline")) {
+        return QStringLiteral("No connection to the group: you can send once it connects");
+    }
+    if (kind == QStringLiteral("alone")) {
+        return QStringLiteral(
+            "Only you are in the group so far: invite people from the group dossier");
+    }
+    if (kind == QStringLiteral("nobody")) {
+        return QStringLiteral("Nobody else is online: you can send once someone comes online");
+    }
+    if (kind == QStringLiteral("one_other")) {
+        return QStringLiteral("The other member is online and gets it now");
+    }
+    if (kind == QStringLiteral("all")) {
+        return QStringLiteral("All ") + online + QStringLiteral(" get it now: everyone is online");
+    }
+    if (kind == QStringLiteral("open")) {
+        return online + get;
+    }
+    return kind == QStringLiteral("some")
+               ? online + QStringLiteral(" of ")
+                     + QString::number(numberIn(hint, QStringLiteral("of"))) + get
+               : kind;
 }
 } // namespace
 
@@ -202,7 +333,7 @@ void TestAirGroup::membersGoByRoleThenOnlineThenName()
         member(7, QStringLiteral("Hamza"), GroupRole::Member),
         member(8, QStringLiteral("Aisha"), GroupRole::Member, true),
     };
-    // The desktop learns nothing of when a member was last seen: the offline go by name.
+    // The offline go by when they were last seen (countsOfTheClients), and of one date by name.
     QCOMPARE(names(Air::sortedRoster(members)),
              QStringList({"Samir", "Amina", "Aisha", "Bilal", "Hamza", "Yusuf", "Zaynab", "Ibrahim"}));
     // Everyone online but you, in the order of the dossier.
@@ -429,6 +560,180 @@ void TestAirGroup::countsNeverContradictEachOther()
     QCOMPARE(AirStrings::groupHintText(Air::GroupHint::make(capped), capped),
              QStringLiteral("All 3 get it now: everyone is online"));
     QCOMPARE(Air::GroupReach::make(4, 4, -2, true).online, 0);
+}
+
+void TestAirGroup::aMemberIsRecentForAsLongAsTheRuleSays()
+{
+    const QJsonObject doc = memberVectors();
+    QVERIFY2(!doc.value(QStringLiteral("cases")).toArray().isEmpty(),
+             "tools/members/member_vectors.json was not read: " KHANDAQ_MEMBER_VECTORS);
+    QCOMPARE(Air::groupRecentMs, timeIn(doc, QStringLiteral("recentMs")));
+}
+
+void TestAirGroup::countsOfTheClients_data()
+{
+    QTest::addColumn<QJsonObject>("item");
+    for (const QJsonValue& value : memberVectors().value(QStringLiteral("cases")).toArray()) {
+        const QJsonObject item = value.toObject();
+        QTest::newRow(qPrintable(wordIn(item, QStringLiteral("name")))) << item;
+    }
+}
+
+/**
+ * KHANDAQ (inbox #105, docs/MEMBERS.md): what the header, the hint, the heading and the note of a
+ * group say, and the list of its members in order, put together as GroupChatForm::refreshMembers
+ * does: the keys that are gone, which Core lists and counts no more, and those that were ours are
+ * no members, whatever toxcore lists.
+ */
+void TestAirGroup::countsOfTheClients()
+{
+    QFETCH(QJsonObject, item);
+    const qint64 now = timeIn(item, QStringLiteral("now"));
+    const bool connected = item.value(QStringLiteral("connected")).toBool();
+    const QJsonObject self = item.value(QStringLiteral("self")).toObject();
+    const QJsonArray live = item.value(QStringLiteral("live")).toArray();
+    const QStringList gone = keysIn(item, QStringLiteral("gone"));
+    const QStringList previous = keysIn(item, QStringLiteral("ownPrevious"));
+
+    QVector<Air::GroupMember> roster{member(0, wordIn(self, QStringLiteral("name")), roleIn(self),
+                                            true, true, keyIn(self))};
+    int leftOut = 0;
+    for (const QJsonValue& value : live) {
+        const QJsonObject one = value.toObject();
+        if (gone.contains(keyIn(one)) || previous.contains(keyIn(one))) {
+            ++leftOut;
+            continue;
+        }
+        roster.append(member(static_cast<quint32>(roster.size()),
+                             wordIn(one, QStringLiteral("name")), roleIn(one),
+                             one.value(QStringLiteral("online")).toBool(), false, keyIn(one)));
+    }
+    QVector<Air::KnownMember> known;
+    for (const QJsonValue& value : item.value(QStringLiteral("known")).toArray()) {
+        const QJsonObject one = value.toObject();
+        if (!gone.contains(keyIn(one))) {
+            known.append(knownMember(wordIn(one, QStringLiteral("key")),
+                                     wordIn(one, QStringLiteral("name")), roleIn(one),
+                                     timeIn(one, QStringLiteral("lastSeen"))));
+        }
+    }
+    roster = Air::withKnownMembers(roster, known, previous + QStringList{keyIn(self)}, now);
+    for (Air::GroupMember& one : roster) {
+        one.online = connected && one.online;
+    }
+    const QVector<Air::GroupMember> members = Air::sortedRoster(roster);
+    int online = 0;
+    QStringList listed;
+    QStringList current;
+    QStringList old;
+    for (const Air::GroupMember& one : members) {
+        online += one.online && !one.isSelf;
+        listed.append(one.publicKey);
+        (one.old ? old : current).append(one.publicKey);
+    }
+    const int peerCount = item.contains(QStringLiteral("peerCount"))
+                              ? numberIn(item, QStringLiteral("peerCount"))
+                              : 1 + live.size();
+    const Air::GroupReach reach =
+        Air::GroupReach::make(peerCount - leftOut, current.size(), online, connected,
+                              privacyIn(item), !old.isEmpty());
+    const Air::GroupHint hint = Air::GroupHint::make(reach);
+
+    const QJsonObject expect = item.value(QStringLiteral("expect")).toObject();
+    QCOMPARE(AirStrings::groupHeaderText(reach),
+             headerSaying(expect.value(QStringLiteral("header")).toObject()));
+    const QJsonObject line = expect.value(QStringLiteral("hint")).toObject();
+    QCOMPARE(AirStrings::groupHintText(hint, reach), hintSaying(line));
+    // Send waits while nobody would get the message, as before the rule.
+    const QStringList waits{QStringLiteral("offline"), QStringLiteral("alone"),
+                            QStringLiteral("nobody")};
+    QCOMPARE(hint.sendWaits(), waits.contains(wordIn(line, QStringLiteral("kind"))));
+
+    const QJsonObject heading = expect.value(QStringLiteral("heading")).toObject();
+    const QString rows = QStringLiteral("Members this device has seen: ")
+                         + QString::number(numberIn(heading, QStringLiteral("count")));
+    const bool seen = wordIn(heading, QStringLiteral("kind")) == QStringLiteral("seen");
+    QCOMPARE(AirStrings::groupMembersTitle(reach, members.size(), true),
+             seen ? rows : QStringLiteral("Who gets a message now"));
+    QCOMPARE(AirStrings::groupMembersTitle(reach, members.size(), false),
+             seen ? rows : QStringLiteral("Members"));
+
+    const QJsonObject note = expect.value(QStringLiteral("note")).toObject();
+    const QString noteKind = wordIn(note, QStringLiteral("kind"));
+    QString count = QString::number(numberIn(note, QStringLiteral("online")));
+    if (noteKind == QStringLiteral("online_of")) {
+        count += QStringLiteral(" of ") + QString::number(numberIn(note, QStringLiteral("of")));
+    }
+    QCOMPARE(AirStrings::groupMembersNote(reach),
+             noteKind == QStringLiteral("hint")
+                 ? hintSaying(line)
+                 : QStringLiteral("Online now: ") + count
+                       + QStringLiteral(", not counting you. The others get messages when they "
+                                        "come online."));
+
+    QCOMPARE(current, keysIn(expect, QStringLiteral("current")));
+    QCOMPARE(old, keysIn(expect, QStringLiteral("old")));
+    // The old ones come last.
+    QCOMPARE(listed, current + old);
+}
+
+/**
+ * KHANDAQ (inbox #105): of a group that is not known to be by invitation only, who is online and
+ * how many rows the list has, all this device has seen; no total, nor "of N", however many there
+ * are. Our own node is the reason of no connection there too.
+ */
+void TestAirGroup::anOpenGroupSaysWhoIsOnlineAndNoTotal()
+{
+    using Kind = Air::GroupHint::Kind;
+    const auto open = [](int online, bool connected) {
+        return Air::GroupReach::make(60, 120, online, connected, Air::GroupPrivacy::Open, true);
+    };
+    const Air::GroupReach busy = open(52, true);
+    const Air::GroupHint hint = Air::GroupHint::make(busy);
+    QCOMPARE(AirStrings::groupHeaderText(busy), QStringLiteral("52 online"));
+    QCOMPARE(hint.kind, Kind::Open);
+    QCOMPARE(hint.dot, Air::ComposeHint::Dot::Live);
+    QVERIFY(!hint.sendWaits());
+    QCOMPARE(AirStrings::groupHintText(hint, busy),
+             QStringLiteral("52 get it now, the rest when they come online"));
+    const Air::GroupReach one = open(1, true);
+    QCOMPARE(AirStrings::groupHeaderText(one), QStringLiteral("1 online"));
+    QCOMPARE(AirStrings::groupHintText(Air::GroupHint::make(one), one),
+             QStringLiteral("1 gets it now, the rest when they come online"));
+
+    const Air::GroupReach nobody = open(0, true);
+    QCOMPARE(AirStrings::groupHeaderText(nobody), QStringLiteral("only you online now"));
+    QCOMPARE(Air::GroupHint::make(nobody).kind, Kind::Nobody);
+    QCOMPARE(Air::GroupHint::make(nobody).dot, Air::ComposeHint::Dot::None);
+    const Air::GroupReach offline = open(52, false);
+    QCOMPARE(AirStrings::groupHeaderText(offline), QStringLiteral("not connected to the group"));
+    QCOMPARE(Air::GroupHint::make(offline).kind, Kind::Offline);
+    QCOMPARE(Air::GroupHint::make(offline, Air::NetworkState::Connecting).kind,
+             Kind::SelfConnecting);
+    QCOMPARE(Air::GroupHint::make(offline, Air::NetworkState::Offline).kind, Kind::SelfOffline);
+    // The same numbers by invitation only, and whether anybody is old: each is a change to show. A
+    // privacy not known yet is open.
+    using Air::GroupPrivacy;
+    QVERIFY(!(busy == Air::GroupReach::make(60, 120, 52, true, GroupPrivacy::InviteOnly, true)));
+    QVERIFY(!(busy == Air::GroupReach::make(60, 120, 52, true, GroupPrivacy::Open, false)));
+    QVERIFY(busy == Air::GroupReach::make(60, 120, 52, true, GroupPrivacy::Unknown, true));
+
+    use(QStringLiteral("ru"));
+    QCOMPARE(AirStrings::groupHeaderText(busy), QStringLiteral("52 в сети"));
+    QCOMPARE(AirStrings::groupHeaderText(nobody), QStringLiteral("сейчас в сети только вы"));
+    QCOMPARE(AirStrings::groupHeaderText(offline), QStringLiteral("нет связи с группой"));
+    QCOMPARE(AirStrings::groupHintText(hint, busy),
+             QStringLiteral("Сразу получат 52, остальные, когда появятся в сети"));
+    const Air::GroupReach twentyOne = open(21, true);
+    QCOMPARE(AirStrings::groupHintText(Air::GroupHint::make(twentyOne), twentyOne),
+             QStringLiteral("Сразу получит 21, остальные, когда появятся в сети"));
+    QCOMPARE(AirStrings::groupMembersTitle(busy, 194, true),
+             QStringLiteral("Участники, которых видело это устройство: 194"));
+    QCOMPARE(AirStrings::groupMembersNote(busy),
+             QStringLiteral("В сети сейчас 52, не считая вас. Остальные получат сообщения, когда "
+                            "появятся."));
+    QCOMPARE(AirStrings::text(AirStrings::Text::GroupMembersOld),
+             QStringLiteral("Давно не были в сети"));
 }
 
 /**
@@ -963,15 +1268,16 @@ void TestAirGroup::membersKnownFromBeforeAreShownOfflineAfterAStart()
                true, true),
         member(4, QStringLiteral("Bilal"), GroupRole::Member, true, false, bilal)};
     // An older desktop may have kept you.
+    const qint64 now = 1800000000000;
     const QVector<Air::KnownMember> known{
-        knownMember(bilal, QStringLiteral("Bilal"), GroupRole::Member),
-        knownMember(chen, QStringLiteral("Chen"), GroupRole::Member),
-        knownMember(dana.toLower(), QStringLiteral("Dana"), GroupRole::Moderator),
-        knownMember(selfKey, QStringLiteral("Amina"), GroupRole::Founder),
-        knownMember(unnamed, QString(), GroupRole::Member)};
+        knownMember(bilal, QStringLiteral("Bilal"), GroupRole::Member, now - 1000),
+        knownMember(chen, QStringLiteral("Chen"), GroupRole::Member, now - 1000),
+        knownMember(dana.toLower(), QStringLiteral("Dana"), GroupRole::Moderator, now - 1000),
+        knownMember(selfKey, QStringLiteral("Amina"), GroupRole::Founder, now - 1000),
+        knownMember(unnamed, QString(), GroupRole::Member, now - 1000)};
 
     const QVector<Air::GroupMember> members =
-        Air::sortedRoster(Air::withKnownMembers(listed, known, selfKey));
+        Air::sortedRoster(Air::withKnownMembers(listed, known, selfKey, now));
     QCOMPARE(names(members), QStringList({QStringLiteral("Amina"), QStringLiteral("Dana"),
                                           QStringLiteral("Bilal"), QStringLiteral("Chen"),
                                           Air::unnamedAuthorName(unnamed)}));
@@ -1001,7 +1307,7 @@ void TestAirGroup::membersKnownFromBeforeAreShownOfflineAfterAStart()
     // Dana reconnects, on a peer number of her own: online, and still once.
     listed.append(member(7, QStringLiteral("Dana"), GroupRole::Moderator, true, false, dana));
     const QVector<Air::GroupMember> again =
-        Air::sortedRoster(Air::withKnownMembers(listed, known, selfKey));
+        Air::sortedRoster(Air::withKnownMembers(listed, known, selfKey, now));
     QCOMPARE(names(again), names(members));
     QCOMPARE(again.at(1).peerId, 7u);
     QVERIFY(again.at(1).listed);
@@ -1222,10 +1528,10 @@ void TestAirGroup::noKeyWeHadInTheGroupIsOneOfItsMembers()
         knownMember(oldKey, QStringLiteral("Amina"), GroupRole::Member),
         knownMember(olderKey, QStringLiteral("H"), GroupRole::Member),
         knownMember(dana, QStringLiteral("Dana"), GroupRole::Member)};
-    const QVector<Air::GroupMember> members = Air::withKnownMembers(roster, known, ownKeys);
+    const QVector<Air::GroupMember> members = Air::withKnownMembers(roster, known, ownKeys, start);
     QCOMPARE(names(members), QStringList({QStringLiteral("Amina"), QStringLiteral("Dana")}));
     // With the key you have alone, as before: the keys you had show as members gone.
-    QCOMPARE(Air::withKnownMembers(roster, known, nowKey).size(), 4);
+    QCOMPARE(Air::withKnownMembers(roster, known, nowKey, start).size(), 4);
 }
 
 QTEST_GUILESS_MAIN(TestAirGroup)

@@ -133,7 +133,11 @@ auto_test(model aircontactid "" "")
 auto_test(model airconversation "" "")
 # KHANDAQ (0.2.91): the files of the user off the thread of the window, in the order it asks.
 auto_test(model airfilesteps "" "")
+# KHANDAQ (01.12.2026, inbox #105): how many are in a group too, against the cases every client reads, where the
+# repository keeps them (docs/MEMBERS.md).
+set(KHANDAQ_MEMBER_VECTORS "${CMAKE_SOURCE_DIR}/../tools/members/member_vectors.json")
 auto_test(model airgroup "" "")
+target_compile_definitions(test_airgroup PRIVATE KHANDAQ_MEMBER_VECTORS="${KHANDAQ_MEMBER_VECTORS}")
 auto_test(model airgroupcontact "" "")
 auto_test(model airgroupfilequeue "" "")
 auto_test(model airgroupfilerepair "" "")

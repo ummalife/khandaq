@@ -1825,6 +1825,16 @@
         <translation>%1, нет связи с группой</translation>
     </message>
     <message>
+        <source>only you online now</source>
+        <comment>group header of a group open to anyone, which says no member count</comment>
+        <translation>сейчас в сети только вы</translation>
+    </message>
+    <message>
+        <source>not connected to the group</source>
+        <comment>group header of a group open to anyone, which says no member count</comment>
+        <translation>нет связи с группой</translation>
+    </message>
+    <message>
         <source>Only you are in the group so far: invite people from the group dossier</source>
         <comment>line under the field of a group</comment>
         <translation>В группе пока только вы: пригласите людей из досье группы</translation>
@@ -1930,9 +1940,24 @@
         <translation>В сети сейчас %1 из %2, не считая вас. Остальные получат сообщения, когда появятся.</translation>
     </message>
     <message>
+        <source>Online now: %1, not counting you. The others get messages when they come online.</source>
+        <comment>group dossier of a group open to anyone: %1 others online</comment>
+        <translation>В сети сейчас %1, не считая вас. Остальные получат сообщения, когда появятся.</translation>
+    </message>
+    <message>
         <source>Members</source>
         <comment>group dossier section</comment>
         <translation>Участники</translation>
+    </message>
+    <message>
+        <source>Members this device has seen: %1</source>
+        <comment>group dossier section of a group open to anyone: %1 is how many are on the list, you included</comment>
+        <translation>Участники, которых видело это устройство: %1</translation>
+    </message>
+    <message>
+        <source>Not seen for a long time</source>
+        <comment>group dossier: over the members at the end of the list</comment>
+        <translation>Давно не были в сети</translation>
     </message>
     <message>
         <source>Find a member</source>
@@ -2424,6 +2449,15 @@
             <numerusform>Сразу получит %n из %1, остальные, когда появятся в сети</numerusform>
             <numerusform>Сразу получат %n из %1, остальные, когда появятся в сети</numerusform>
             <numerusform>Сразу получат %n из %1, остальные, когда появятся в сети</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n get it now, the rest when they come online</source>
+        <comment>line under the field of a group: %n online, of how many is not said</comment>
+        <translation>
+            <numerusform>Сразу получит %n, остальные, когда появятся в сети</numerusform>
+            <numerusform>Сразу получат %n, остальные, когда появятся в сети</numerusform>
+            <numerusform>Сразу получат %n, остальные, когда появятся в сети</numerusform>
         </translation>
     </message>
     <message numerus="yes">

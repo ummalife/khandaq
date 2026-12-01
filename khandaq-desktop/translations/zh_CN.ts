@@ -1796,6 +1796,16 @@
         <translation>%1，未连接到群组</translation>
     </message>
     <message>
+        <source>only you online now</source>
+        <comment>group header of a group open to anyone, which says no member count</comment>
+        <translation>当前仅你在线</translation>
+    </message>
+    <message>
+        <source>not connected to the group</source>
+        <comment>group header of a group open to anyone, which says no member count</comment>
+        <translation>未连接到群组</translation>
+    </message>
+    <message>
         <source>Only you are in the group so far: invite people from the group dossier</source>
         <comment>line under the field of a group</comment>
         <translation>群组里目前只有你：可在群组资料中邀请他人</translation>
@@ -1901,9 +1911,24 @@
         <translation>当前在线 %1 人（除你之外共 %2 人），其他人上线后会收到消息。</translation>
     </message>
     <message>
+        <source>Online now: %1, not counting you. The others get messages when they come online.</source>
+        <comment>group dossier of a group open to anyone: %1 others online</comment>
+        <translation>当前在线 %1 人（不含你），其他人上线后会收到消息。</translation>
+    </message>
+    <message>
         <source>Members</source>
         <comment>group dossier section</comment>
         <translation>成员</translation>
+    </message>
+    <message>
+        <source>Members this device has seen: %1</source>
+        <comment>group dossier section of a group open to anyone: %1 is how many are on the list, you included</comment>
+        <translation>此设备见过的成员：%1</translation>
+    </message>
+    <message>
+        <source>Not seen for a long time</source>
+        <comment>group dossier: over the members at the end of the list</comment>
+        <translation>很久未上线</translation>
     </message>
     <message>
         <source>Find a member</source>
@@ -2389,6 +2414,13 @@
         <comment>line under the field of a group: %n online of %1 others</comment>
         <translation>
             <numerusform>现在有 %n 人（共 %1 人）会收到，其他人上线后收到</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n get it now, the rest when they come online</source>
+        <comment>line under the field of a group: %n online, of how many is not said</comment>
+        <translation>
+            <numerusform>现在有 %n 人会收到，其他人上线后收到</numerusform>
         </translation>
     </message>
     <message numerus="yes">

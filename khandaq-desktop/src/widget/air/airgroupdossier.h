@@ -96,6 +96,8 @@ struct AirGroupInfo
  * a message now (or the members, while you may not write), by role and online first, with a search
  * from 20 members; the group key with Copy, Invite and QR and who can join; notifications; Leave
  * the group with its consequence. A member's row opens what may be done to them, each asked once.
+ * KHANDAQ (inbox #105): of an open group the members are all this device has seen; in every group
+ * the ones not seen for long stand at the end, under a heading of their own.
  * A group by invitation only shows no key, only that members join by invitation, and Invite; the
  * founder alone has the switch that opens it to anyone with the key (asked once) or closes it.
  * KHANDAQ (parity GRP-05): under it, who can write, who renames the group, its password and its
@@ -182,8 +184,8 @@ private:
     /**
      * KHANDAQ (inbox #52, parity with iOS 29.11): where the list of the members stands on the
      * screen once it starts above it: the first row on the screen whose member keeps their place
-     * in the order (in next too, with the same role and presence), and the top of that row on the
-     * screen. Without one the list stays scrolled as far as it was.
+     * in the order (in next too, with the same role and presence, and old as before or not), and
+     * the top of that row on the screen. Without one the list stays scrolled as far as it was.
      */
     struct ListPlace
     {
@@ -237,6 +239,8 @@ private:
     AirTextField* search = nullptr;
     QWidget* membersHolder = nullptr;
     QVBoxLayout* membersList = nullptr;
+    /** KHANDAQ (inbox #105): over the old ones among the rows and made with them; null without. */
+    QLabel* oldTitle = nullptr;
     /** The roster the rows show now, so a refresh that changes nothing keeps them. */
     QVector<Air::GroupMember> shownMembers;
 

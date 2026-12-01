@@ -154,6 +154,8 @@ AirGroupDossier::AirGroupDossier(QWidget* parent)
 
     // Who gets a message now, or the members: by role, online first.
     body = section(left, &membersTitle);
+    // KHANDAQ (inbox #105): of an open group it is a sentence with a number.
+    membersTitle->setWordWrap(true);
     membersNote = makeLabel(TextRole::Caption, Color::Ink2, pageWidget);
     body->addWidget(membersNote);
     search = new AirTextField(AirTextField::Kind::Line, pageWidget);
@@ -527,6 +529,7 @@ void AirGroupDossier::restyle()
         {roleText, TextRole::Body, Color::Ink2},
         {membersTitle, TextRole::Label, Color::Ink3},
         {membersNote, TextRole::Caption, Color::Ink2},
+        {oldTitle, TextRole::Label, Color::Ink3},
         {keyTitle, TextRole::Label, Color::Ink3},
         {keyText, TextRole::Mono, Color::Ink},
         {keyHidden, TextRole::Body, Color::Ink2},
@@ -544,6 +547,10 @@ void AirGroupDossier::restyle()
         {leaveNote, TextRole::Caption, Color::Ink2},
     };
     for (const auto& text : texts) {
+        if (!text.label) {
+            // The heading of the old members, with none of them shown.
+            continue;
+        }
         text.label->setFont(air().font(text.role));
         AirPaint::textColor(text.label, air().color(text.color));
     }
@@ -557,7 +564,7 @@ void AirGroupDossier::refreshMembers()
 {
     const Air::ComposeRight right = Air::composeRight(info.selfRole, info.voice);
     const bool writes = right == Air::ComposeRight::Write;
-    membersTitle->setText(AirStrings::text(writes ? Text::GroupWhoGetsNow : Text::GroupMembers));
+    membersTitle->setText(AirStrings::groupMembersTitle(info.reach, info.members.size(), writes));
     // KHANDAQ (inbox #55, parity with iOS 29.11): the search comes from 20 members on and stays
     // while the dossier is open: a member who goes takes it away neither before a search nor from
     // under one, whose query went on filtering the list with no field to clear it. A search not
@@ -574,11 +581,7 @@ void AirGroupDossier::refreshMembers()
     if (shown.isEmpty()) {
         note = AirStrings::text(Text::GroupNobodyFound);
     } else if (writes) {
-        note = info.reach.connected && info.reach.recipients() > 0
-                   ? AirStrings::text(Text::GroupWhoGetsNowNote)
-                         .arg(info.reach.online)
-                         .arg(info.reach.recipients())
-                   : AirStrings::groupHintText(Air::GroupHint::make(info.reach), info.reach);
+        note = AirStrings::groupMembersNote(info.reach);
     }
     membersNote->setText(note);
     membersNote->setVisible(!note.isEmpty());
@@ -605,7 +608,19 @@ void AirGroupDossier::refreshMembers()
         delete item->widget();
         delete item;
     }
+    oldTitle = nullptr;
     for (const Air::GroupMember& member : shown) {
+        if (member.old && !oldTitle) {
+            // KHANDAQ (inbox #105): the old ones stand at the end of the list (sortedRoster).
+            oldTitle = makeLabel(TextRole::Label, Color::Ink3, membersHolder, false);
+            oldTitle->setObjectName(QStringLiteral("groupMembersOld"));
+            oldTitle->setText(AirStrings::text(Text::GroupMembersOld));
+            oldTitle->setAlignment(
+                QStyle::visualAlignment(layoutDirection(), Qt::AlignLeft | Qt::AlignVCenter));
+            oldTitle->setContentsMargins(0, Space::s12, 0, Space::s4);
+            membersList->addWidget(oldTitle);
+            oldTitle->show();
+        }
         auto* const row = new AirMemberRow(member, membersHolder);
         if (!member.isSelf) {
             connect(row, &AirMemberRow::clicked, this, [this, row] {
@@ -658,14 +673,19 @@ AirGroupDossier::ListPlace AirGroupDossier::listPlace(const QVector<Air::GroupMe
         }
     }
     for (int i = 0; i < membersList->count(); ++i) {
-        const auto* const row = static_cast<const AirMemberRow*>(membersList->itemAt(i)->widget());
+        const auto* const row = qobject_cast<const AirMemberRow*>(membersList->itemAt(i)->widget());
+        if (!row) {
+            // The heading of the old members (inbox #105).
+            continue;
+        }
         const int top = topOf(row);
         if (top + row->height() <= 0 || top >= screen->height()) {
             continue;
         }
         const Air::GroupMember& member = row->member();
         const Air::GroupMember* const updated = after.value(memberIdentity(member));
-        if (updated && updated->role == member.role && updated->online == member.online) {
+        if (updated && updated->role == member.role && updated->online == member.online
+            && updated->old == member.old) {
             place.held = true;
             place.member = member;
             place.top = top;
@@ -692,8 +712,8 @@ void AirGroupDossier::keepListPlace(const ListPlace& place)
     }
     const QString identity = memberIdentity(place.member);
     for (int i = 0; i < membersList->count(); ++i) {
-        const auto* const row = static_cast<const AirMemberRow*>(membersList->itemAt(i)->widget());
-        if (memberIdentity(row->member()) == identity) {
+        const auto* const row = qobject_cast<const AirMemberRow*>(membersList->itemAt(i)->widget());
+        if (row && memberIdentity(row->member()) == identity) {
             QScrollBar* const bar = area->verticalScrollBar();
             bar->setValue(bar->value() + row->mapTo(screen, QPoint(0, 0)).y() - place.top);
             return;

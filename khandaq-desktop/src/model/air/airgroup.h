@@ -56,6 +56,11 @@ enum class GroupPrivacy
 {
     InviteOnly,
     Open,
+    /**
+     * KHANDAQ (inbox #105): the group's state has not come. The counts take it as open, better no
+     * number than a wrong one (docs/MEMBERS.md). toxcore itself says open until then (GI_PUBLIC).
+     */
+    Unknown,
 };
 
 /** Founder 0, moderator 1, member 2, observer 3. */
@@ -93,6 +98,13 @@ struct GroupMember
      * others are members this device knew (KnownMember), offline until they reconnect.
      */
     bool listed = true;
+    /**
+     * KHANDAQ (inbox #105): when this device saw the member in the group last (KnownMember), 0 for
+     * never: the order of those offline. No row says it, so operator== leaves it out.
+     */
+    qint64 seenMs = 0;
+    /** KHANDAQ (inbox #105): not listed and not seen recently (seenRecently): in no count. */
+    bool old = false;
 
     /** Where the tone and the initials come from: the key when it is known, else the name. */
     QString toneKey() const;
@@ -118,19 +130,33 @@ struct KnownMember
 };
 
 /**
+ * KHANDAQ (inbox #105, docs/MEMBERS.md): how long a member toxcore does not list any more still
+ * counts as one of the group.
+ */
+constexpr qint64 groupRecentMs = 30LL * 24 * 60 * 60 * 1000;
+
+/**
+ * Whether a member seen last at seenMs was seen within groupRecentMs, its last millisecond
+ * included, or in the future (a clock moved back). One never seen (0) was not.
+ */
+bool seenRecently(qint64 seenMs, qint64 nowMs);
+
+/**
  * KHANDAQ (inbox #50): the members toxcore lists now, and after them each known member it does not
  * list: offline, with no peer number (listed false), under the name they had last, else the start
- * of their key. A key listed now, or selfKey, is not added again, so you count once.
+ * of their key. A key listed now, or selfKey, is not added again, so you count once. KHANDAQ (inbox
+ * #105): each has the date they are known with, and one not listed is old unless seen recently.
  */
 QVector<GroupMember> withKnownMembers(QVector<GroupMember> listed,
-                                      const QVector<KnownMember>& known, const QString& selfKey);
+                                      const QVector<KnownMember>& known, const QString& selfKey,
+                                      qint64 nowMs);
 /**
  * KHANDAQ (inbox #74): the same with every key of ours in the group, the one it knows us by now
  * and those we had in it before (Core::getGroupPreviousSelfKeys): none of them is a member.
  */
 QVector<GroupMember> withKnownMembers(QVector<GroupMember> listed,
                                       const QVector<KnownMember>& known,
-                                      const QStringList& ownKeys);
+                                      const QStringList& ownKeys, qint64 nowMs);
 
 /** From this many members on, the dossier offers a search by name. */
 constexpr int groupSearchFrom = 20;
@@ -142,7 +168,10 @@ constexpr int groupSearchFrom = 20;
  */
 QVector<GroupMember> withSharedNamesMarked(QVector<GroupMember> members);
 
-/** By role, then the ones online now, then by name, then by peer number. */
+/**
+ * The old ones after all the others (KHANDAQ, inbox #105); in both parts by role, then the ones
+ * online now, then, offline, the most recently seen, then by name, by key, by peer number.
+ */
 QVector<GroupMember> sortedRoster(QVector<GroupMember> members);
 
 /** The members whose name holds the query, ignoring case and marks; all of them for no query. */
@@ -167,16 +196,23 @@ QVector<GroupMember> askable(const QVector<GroupMember>& members, bool founderOn
 /**
  * How many are in the group and how many get a message now: the line under the header and the
  * hint under the field. The count is toxcore's peer count, which includes you, or the members
- * listed when that is larger; online counts the others, and nobody is online while the group is not
- * connected.
+ * counted here when that is larger; online counts the others, and nobody is online while the group
+ * is not connected. KHANDAQ (inbox #105, docs/MEMBERS.md): the old ones (GroupMember::old) are in
+ * no count, and of a group that is open no count of its members is said: there is none two devices
+ * would agree on.
  */
 struct GroupReach
 {
     int total = 1;
     int online = 0;
     bool connected = false;
+    /** Not known to be by invitation only. */
+    bool open = false;
+    /** Some of the members are old. */
+    bool anyOld = false;
 
-    static GroupReach make(int peerCount, int knownMembers, int online, bool connected);
+    static GroupReach make(int peerCount, int countedMembers, int online, bool connected,
+                           GroupPrivacy privacy = GroupPrivacy::InviteOnly, bool anyOld = false);
     /** Everyone a message is for: the members but you. */
     int recipients() const;
     bool operator==(const GroupReach& other) const;
@@ -227,6 +263,11 @@ struct GroupHint
         All,
         /** Some of the others are online. */
         Some,
+        /**
+         * KHANDAQ (inbox #105): some are online, and of how many is not said: the group is open, or
+         * everyone counted is online and there are old members.
+         */
+        Open,
     };
 
     Kind kind = Kind::Offline;

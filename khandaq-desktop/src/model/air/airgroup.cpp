@@ -22,6 +22,7 @@
 #include "src/model/air/airmodel.h"
 #include "src/model/names/namerules.h"
 
+#include <QHash>
 #include <QRegularExpression>
 #include <QSet>
 
@@ -86,7 +87,7 @@ bool GroupMember::operator==(const GroupMember& other) const
 {
     return peerId == other.peerId && name == other.name && handleName == other.handleName
            && publicKey == other.publicKey && role == other.role && online == other.online
-           && isSelf == other.isSelf && listed == other.listed;
+           && isSelf == other.isSelf && listed == other.listed && old == other.old;
 }
 
 bool KnownMember::operator==(const KnownMember& other) const
@@ -94,19 +95,32 @@ bool KnownMember::operator==(const KnownMember& other) const
     return key == other.key && name == other.name && role == other.role && seenMs == other.seenMs;
 }
 
-QVector<GroupMember> withKnownMembers(QVector<GroupMember> listed,
-                                      const QVector<KnownMember>& known, const QString& selfKey)
+bool seenRecently(qint64 seenMs, qint64 nowMs)
 {
-    return withKnownMembers(std::move(listed), known, QStringList{selfKey});
+    return seenMs > 0 && nowMs - seenMs <= groupRecentMs;
 }
 
 QVector<GroupMember> withKnownMembers(QVector<GroupMember> listed,
-                                      const QVector<KnownMember>& known, const QStringList& ownKeys)
+                                      const QVector<KnownMember>& known, const QString& selfKey,
+                                      qint64 nowMs)
 {
+    return withKnownMembers(std::move(listed), known, QStringList{selfKey}, nowMs);
+}
+
+QVector<GroupMember> withKnownMembers(QVector<GroupMember> listed,
+                                      const QVector<KnownMember>& known, const QStringList& ownKeys,
+                                      qint64 nowMs)
+{
+    QHash<QString, qint64> seen;
+    for (const KnownMember& member : known) {
+        seen.insert(member.key.toUpper(), member.seenMs);
+    }
     QSet<QString> keys;
-    for (const GroupMember& member : listed) {
+    for (GroupMember& member : listed) {
         if (!member.publicKey.isEmpty()) {
-            keys.insert(member.publicKey.toUpper());
+            const QString key = member.publicKey.toUpper();
+            keys.insert(key);
+            member.seenMs = member.isSelf ? 0 : seen.value(key);
         }
     }
     for (const QString& ownKey : ownKeys) {
@@ -129,6 +143,8 @@ QVector<GroupMember> withKnownMembers(QVector<GroupMember> listed,
         unlisted.role = member.role;
         unlisted.online = false;
         unlisted.listed = false;
+        unlisted.seenMs = member.seenMs;
+        unlisted.old = !seenRecently(member.seenMs, nowMs);
         listed.append(unlisted);
     }
     return listed;
@@ -153,6 +169,9 @@ QVector<GroupMember> sortedRoster(QVector<GroupMember> members)
 {
     std::stable_sort(members.begin(), members.end(),
                      [](const GroupMember& left, const GroupMember& right) {
+                         if (left.old != right.old) {
+                             return right.old;
+                         }
                          const int leftRank = roleRank(left.role);
                          const int rightRank = roleRank(right.role);
                          if (leftRank != rightRank) {
@@ -161,9 +180,15 @@ QVector<GroupMember> sortedRoster(QVector<GroupMember> members)
                          if (left.online != right.online) {
                              return left.online;
                          }
+                         if (!left.online && left.seenMs != right.seenMs) {
+                             return left.seenMs > right.seenMs;
+                         }
                          const int order = compareTitles(left.name, right.name);
                          if (order != 0) {
                              return order < 0;
+                         }
+                         if (left.publicKey != right.publicKey) {
+                             return left.publicKey < right.publicKey;
                          }
                          return left.peerId < right.peerId;
                      });
@@ -231,12 +256,15 @@ QVector<GroupMember> askable(const QVector<GroupMember>& members, bool founderOn
     return kept;
 }
 
-GroupReach GroupReach::make(int peerCount, int knownMembers, int online, bool connected)
+GroupReach GroupReach::make(int peerCount, int countedMembers, int online, bool connected,
+                            GroupPrivacy privacy, bool anyOld)
 {
     GroupReach reach;
-    reach.total = std::max({peerCount, knownMembers, 1});
+    reach.total = std::max({peerCount, countedMembers, 1});
     reach.connected = connected;
     reach.online = connected ? std::min(std::max(online, 0), reach.total - 1) : 0;
+    reach.open = privacy != GroupPrivacy::InviteOnly;
+    reach.anyOld = anyOld;
     return reach;
 }
 
@@ -247,7 +275,8 @@ int GroupReach::recipients() const
 
 bool GroupReach::operator==(const GroupReach& other) const
 {
-    return total == other.total && online == other.online && connected == other.connected;
+    return total == other.total && online == other.online && connected == other.connected
+           && open == other.open && anyOld == other.anyOld;
 }
 
 bool groupTakesText(int connection, quint32 peerCount)
@@ -275,12 +304,16 @@ GroupHint GroupHint::make(const GroupReach& reach, NetworkState self)
                     : self == NetworkState::Offline    ? Kind::SelfOffline
                                                        : Kind::Offline;
         hint.dot = ComposeHint::Dot::None;
-    } else if (reach.recipients() == 0) {
+    } else if (!reach.open && reach.recipients() == 0 && !reach.anyOld) {
+        // Never in an open group: this device may not have seen the others yet.
         hint.kind = Kind::Alone;
         hint.dot = ComposeHint::Dot::None;
     } else if (reach.online == 0) {
         hint.kind = Kind::Nobody;
         hint.dot = ComposeHint::Dot::None;
+    } else if (reach.open || (reach.online == reach.recipients() && reach.anyOld)) {
+        hint.kind = Kind::Open;
+        hint.dot = ComposeHint::Dot::Live;
     } else if (reach.online == reach.recipients()) {
         // One other member is a case of its own, not a plural form: Russian takes 21 as "one" too.
         hint.kind = reach.recipients() == 1 ? Kind::OneOther : Kind::All;

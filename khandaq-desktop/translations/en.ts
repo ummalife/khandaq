@@ -123,6 +123,14 @@
         </translation>
     </message>
     <message numerus="yes">
+        <source>%n get it now, the rest when they come online</source>
+        <comment>line under the field of a group: %n online, of how many is not said</comment>
+        <translation>
+            <numerusform>%n gets it now, the rest when they come online</numerusform>
+            <numerusform>%n get it now, the rest when they come online</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>%n byte(s) over the limit of a group message</source>
         <comment>length counter of a group: Send waits until the text is shorter</comment>
         <translation>

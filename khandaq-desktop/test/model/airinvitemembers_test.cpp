@@ -316,8 +316,11 @@ void TestAirInviteMembers::theRosterHoldsTheMembersKnownHereOfflineToo()
     online.online = true;
     KnownMember known;
     known.key = knownKey;
-    const QVector<GroupMember> members = withKnownMembers({self, online}, {known}, selfKey);
+    // Nor does it matter how long ago they were seen (inbox #105).
+    const QVector<GroupMember> members =
+        withKnownMembers({self, online}, {known}, selfKey, groupRecentMs);
     QCOMPARE(members.size(), 3);
+    QVERIFY(members.last().old);
     QVERIFY(!members.last().listed);
 
     const QString contact = QString(64, QLatin1Char('C'));

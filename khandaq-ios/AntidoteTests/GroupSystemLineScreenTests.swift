@@ -16,6 +16,7 @@ final class GroupSystemLineScreenTests: XCTestCase {
     private let amina = String(repeating: "A1", count: 32)
     private let ghost = String(repeating: "C3", count: 32)
     private let you = String(repeating: "5E", count: 32)
+    private let relayedWords = "Meet after the maghrib"
 
     private var directories: [URL] = []
     private var window: UIWindow?
@@ -118,11 +119,43 @@ final class GroupSystemLineScreenTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (inbox #88, after the system lines): an entry the history brought that nobody confirmed (KQ-03), which
+    /// claims Amina's key, still opens nobody: the words over it are no button, and its tile says the author is not
+    /// confirmed and opens no sheet. The line that names Amina opens her by the key toxcore gave when she joined (a system
+    /// line is written by each client for itself and never comes through the history), not by anything of the entry.
+    func testAnEntryNobodyConfirmedOpensNobodyAndTheLineOfItsKeyOpensOnlyTheMember() throws {
+        let screen = try openGroup(withUnconfirmedEntry: true)
+        let unconfirmed = String(localized: "air_group_author_unconfirmed")
+
+        let words = try XCTUnwrap(views(of: AirAuthorLabel.self, in: screen.view).first { $0.text == unconfirmed },
+                                  "the relayed entry is not shown as of an author nobody confirmed")
+        XCTAssertFalse(words.opensMember, "the words over an unconfirmed entry open a member")
+        XCTAssertFalse(words.accessibilityActivate())
+        var cell: UIView? = words
+        while let view = cell, !(view is AirEntryTextCell) {
+            cell = view.superview
+        }
+        let tile = try XCTUnwrap((cell as? AirEntryTextCell)?.authorTile, "no cell under the unconfirmed author")
+        XCTAssertEqual(tile.style, .unconfirmed)
+        tile.perform(Selector(("tapped")))
+        settle(for: 0.4)
+        XCTAssertNil(screen.presentedViewController, "the tile of an unconfirmed entry opened a member")
+        XCTAssertTrue(toastTexts(in: screen.view).contains(String(localized: "group_msg_sender_unverified")),
+                      "the tile of an unconfirmed entry did not say so")
+
+        let line = try systemLine(namedKey: amina, in: screen)
+        let button = try XCTUnwrap(line.accessibilityElements?.compactMap { $0 as? UIAccessibilityElement }.dropFirst().first)
+        XCTAssertTrue(button.accessibilityActivate())
+        let sheet = try XCTUnwrap(presentedSheet(of: screen), "the line naming Amina opened nothing")
+        XCTAssertEqual(sheet.title, "Amina")
+    }
+
     // MARK: - The group
 
     /// A group with Amina and you, an entry of Amina's, and four lines: Amina joined (by her key), Bilal joined (an older
-    /// row, no key), Amina joined (another key, which the group has no member of), you renamed yourself.
-    private func openGroup() throws -> ChatGroupController {
+    /// row, no key), Amina joined (another key, which the group has no member of), you renamed yourself. With
+    /// `withUnconfirmedEntry`, last, an entry the history brought under Amina's key that nobody confirmed.
+    private func openGroup(withUnconfirmedEntry: Bool = false) throws -> ChatGroupController {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("system-lines-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
@@ -153,9 +186,15 @@ final class GroupSystemLineScreenTests: XCTestCase {
                   payload: payload("group_system_peer_joined", "Amina", ghost))
         try store("AZ iOS changed their name", at: lastRead - 10, in: chat, realm, notice: true,
                   payload: payload("group_system_peer_renamed", "AZ iOS", you))
+        if withUnconfirmedEntry {
+            let relayed = try store(relayedWords, at: lastRead - 5, in: chat, realm)
+            relayed.groupHistorySync = true
+            relayed.messageText?.groupSenderPubkey = amina
+            relayed.messageText?.groupPeerName = "Amina"
+        }
         try realm.commitWriteTransaction()
 
-        let groups = OCTSubmanagerGroupsMock()
+        let groups = withUnconfirmedEntry ? UnconfirmingGroups(unconfirmed: relayedWords) : OCTSubmanagerGroupsMock()
         groups.realm = realm
         groups.selfPublicKey = you
         groups.onlinePeers[chat.groupNumber] = [7]
@@ -275,6 +314,20 @@ final class GroupSystemLineScreenTests: XCTestCase {
             settled.fulfill()
         }
         wait(for: [settled], timeout: seconds + 30)
+    }
+}
+
+/// The groups of a world where the entry of `unconfirmed` words is one nobody confirmed (KQ-03), and every other is.
+private final class UnconfirmingGroups: OCTSubmanagerGroupsMock {
+    private let unconfirmed: String
+
+    init(unconfirmed: String) {
+        self.unconfirmed = unconfirmed
+        super.init()
+    }
+
+    override func isGroupMessageAttributable(_ message: OCTMessageAbstract?, in chat: OCTChat?) -> Bool {
+        return message?.messageText?.text != unconfirmed
     }
 }
 

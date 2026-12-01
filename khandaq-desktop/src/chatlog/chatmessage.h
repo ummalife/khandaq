@@ -248,6 +248,12 @@ protected:
     static QString wrapDiv(const QString& str, const QString& div);
     /** KHANDAQ (#102): the bubble of the entry (setBubble) from what it is now. */
     bool updateBubble(bool ours);
+    /**
+     * KHANDAQ (#102): whether the entry stands without a bubble (setLargeEmoji): a message of one
+     * to three emoji and nothing else, which answers none. A private one keeps the bubble that
+     * says so.
+     */
+    void updateLargeEmoji();
 
 private:
     /**

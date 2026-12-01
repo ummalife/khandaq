@@ -3029,7 +3029,8 @@ AirBubble::RunEntry ChatWidget::runEntryOf(const ChatLine& line, const ChatLogIt
         // With a person there is one other, and the row of a call names nobody.
         entry.key.author = QStringLiteral("person");
     }
-    entry.alone = line.privatePart() || (!call && !entry.own && item.isAuthorUnconfirmed());
+    entry.alone = line.privatePart() || line.isLargeEmoji()
+                  || (!call && !entry.own && item.isAuthorUnconfirmed());
     return entry;
 }
 

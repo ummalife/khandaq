@@ -68,6 +68,12 @@ public:
      * runs; the words of a message have them so since the time column before them went.
      */
     void setOwnDirection(bool ownDirection);
+    /**
+     * KHANDAQ (01.12.2026, #102): the words are emoji and nothing else, set side px big (a message
+     * that stands without a bubble), or as big as the settings have emoji when that is more; 0 for
+     * words.
+     */
+    void setEmojiSide(int side);
 
     void selectionMouseMove(QPointF scenePos) final;
     void selectionStarted(QPointF scenePos) final;
@@ -124,6 +130,8 @@ protected:
     void wordsChanged();
     /** The same when the interface turned or its emoji grew since the document was filled. */
     void followInterface();
+    /** How big the emoji of the document are. */
+    int shownEmojiSide() const;
     int cursorFromPos(QPointF scenePos, bool fuzzy = true) const;
     int getSelectionEnd() const;
     int getSelectionStart() const;
@@ -181,6 +189,7 @@ private:
     /** Off: each paragraph stands by its own direction, as QTextOption has it. */
     bool startAligned = false;
     bool ownDirection = false;
+    int emojiSide = 0;
     QFont defFont;
     TextType textType;
     QColor color;

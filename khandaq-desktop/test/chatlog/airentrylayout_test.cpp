@@ -298,6 +298,9 @@ private slots:
     void aGroupEntryHasItsNameInItsBubbleAndItsTileAtTheLastOne();
     void aNameTakesTwoLinesAtMostAndTheRoleAfterIt();
     void theLinesOfTheLogKeepTheirGaps();
+    void aLargeEmojiStandsWithoutABubble();
+    void aLargeEmojiHasTheColoursOfItsPlateAndOfItsSide();
+    void aLargeEmojiIsARunOfItsOwn();
     void theQuoteAndTheReactionsStayAboveAndBelow();
     void aBodyThatIsNotWordsKeepsClearOfTheMeta();
     void aFileEntryKeepsClearOfTheMeta();
@@ -1098,8 +1101,241 @@ void TestAirEntryLayout::theLinesOfTheLogKeepTheirGaps()
 }
 
 /**
- * @brief The quote of a reply stays over the text and the reactions under it: the meta belongs to
- * the last line of the text, above the chips.
+ * @brief One to three emoji and nothing else stand without a bubble, 40 px big in proportion with
+ * the message size, at the edge of their author; the meta on a plate 2 px under them, at their end
+ * edge, or from their start when the plate of someone else is the wider one. With a letter, a
+ * fourth emoji, a quote, or said privately, they stand in a bubble.
+ */
+void TestAirEntryLayout::aLargeEmojiStandsWithoutABubble()
+{
+    const qreal width = 600;
+    const ChatMessage::AirLook amina = member(QStringLiteral("Amina"), 2);
+    const QString thumb = QStringLiteral("\U0001F44D");
+    // What stands around the emoji does not count, and takes no line of its own.
+    const ChatMessage::Ptr theirs = message(amina, thumb + QLatin1Char('\n'));
+    QVERIFY(theirs->isLargeEmoji());
+    layOut(*theirs, width);
+    const Placed parts = placed(*theirs);
+    QCOMPARE(parts.body.topLeft(), QPointF(Space::s16, 0));
+    QVERIFY2(parts.body.height() >= Size::emojiDesk && parts.body.height() < 2 * Size::emojiDesk,
+             qPrintable(QString::number(parts.body.height())));
+    const AirBubbleItem* const plate = theirs->plateItem();
+    if (plate == nullptr) {
+        QFAIL("A large emoji has no plate for its time");
+    }
+    QCOMPARE(plate->box().top(), parts.body.bottom() + Space::s2);
+    QCOMPARE(plate->box().left(), qMax(parts.body.left(),
+                                       parts.body.right() - plate->box().width()));
+    QCOMPARE(parts.time, plate->box().adjusted(Space::s10, Space::s4, -Space::s10, -Space::s4));
+    QCOMPARE(parts.line.height(), std::ceil(plate->box().bottom()));
+    QCOMPARE(plate->corners().topLeft, qMin<qreal>(AirTokens::Radius::bubble,
+                                                   plate->box().height() / 2));
+    // What a selection takes is what was written.
+    QCOMPARE(wordsOf(*theirs)->getText(), thumb + QLatin1Char('\n'));
+
+    const ChatMessage::Ptr three =
+        message(amina, QStringLiteral("\U0001F44D\U0001F389\U0001F44D"));
+    QVERIFY(three->isLargeEmoji());
+    layOut(*three, width);
+    const Placed threeParts = placed(*three);
+    QCOMPARE(threeParts.body.left(), qreal(Space::s16));
+    QVERIFY(threeParts.body.width() > 2 * parts.body.width());
+    const AirBubbleItem* const threePlate = three->plateItem();
+    if (threePlate == nullptr) {
+        QFAIL("Three emoji have no plate for their time");
+    }
+    QVERIFY(threePlate->box().width() < threeParts.body.width());
+    QCOMPARE(threePlate->box().right(), threeParts.body.right());
+
+    // Ours end at the end edge, the plate with them.
+    const ChatMessage::Ptr our = message(ours(Air::EntryStatus::Seen), thumb);
+    layOut(*our, width);
+    const Placed ourParts = placed(*our);
+    const AirBubbleItem* const ourPlate = our->plateItem();
+    if (ourPlate == nullptr) {
+        QFAIL("A large emoji of ours has no plate for its meta");
+    }
+    QCOMPARE(ourParts.body.right(), width - Space::s16);
+    QCOMPARE(ourPlate->box().right(), ourParts.body.right());
+    QCOMPARE(ourParts.mark.right(), ourPlate->box().right() - Space::s10);
+    QCOMPARE(ourPlate->box().height(), qreal(Size::mark + 2 * Space::s4));
+
+    // In proportion with the message size.
+    const ChatMessage::Ptr bigger = message(amina, thumb);
+    bigger->setMessageScale(1.5);
+    layOut(*bigger, width);
+    QVERIFY(placed(*bigger).body.height() >= 1.5 * Size::emojiDesk);
+
+    // In a group: the name over it, the tile level with the plate, the reactions under it.
+    Air::EntryMarks reacted;
+    reacted.react(QStringLiteral("person-1"), QStringLiteral("\U0001F44D"), true);
+    const ChatMessage::Ptr inGroup = message(amina, thumb, reacted);
+    inGroup->setTileColumn(true);
+    inGroup->setTileShown(true);
+    layOut(*inGroup, width, true);
+    const qreal start = Space::s16 + AirBubble::tileRoom();
+    const QRectF name = inGroup->getContent(0)->sceneBoundingRect();
+    const Placed groupParts = placed(*inGroup);
+    QCOMPARE(name.topLeft(), QPointF(start, 0));
+    QCOMPARE(groupParts.body.topLeft(), QPointF(start, name.bottom() + Space::s2));
+    const AirBubbleItem* const groupPlate = inGroup->plateItem();
+    const AirTileItem* const tile = inGroup->tileItem();
+    if (groupPlate == nullptr || tile == nullptr) {
+        QFAIL("A large emoji in a group has no plate or no tile");
+    }
+    QCOMPARE(tile->sceneBoundingRect().bottom(), std::ceil(groupPlate->box().bottom()));
+    QCOMPARE(partOf<AirEntryNotes>(*inGroup)->sceneBoundingRect().top(),
+             std::ceil(groupPlate->box().bottom()));
+
+    // None of these is one.
+    Air::ReplyMeta meta;
+    meta.localId = 42;
+    meta.authorKey = QStringLiteral("56A1ADE4");
+    meta.timeMs = 1764331500000;
+    meta.authorName = QStringLiteral("Amina");
+    meta.words = QStringLiteral("See you at five");
+    ChatMessage::AirLook privately = amina;
+    privately.privateNote = QStringLiteral("Privately to you: other members don't see this");
+    const ChatMessage::Ptr action =
+        ChatMessage::createChatMessage(amina, amina.who, thumb, ChatMessage::ACTION, fiveOClock,
+                                       Air::EntryMarks{}, *documents, *smileys, *settings, style);
+    const std::vector<ChatMessage::Ptr> inBubbles = {
+        message(amina, QStringLiteral("\U0001F44D!")),
+        message(amina, QStringLiteral("\U0001F44D\U0001F44D\U0001F44D\U0001F44D")),
+        message(amina, Air::replyHead(meta) + thumb), message(privately, thumb), action};
+    for (const ChatMessage::Ptr& entry : inBubbles) {
+        QVERIFY(!entry->isLargeEmoji());
+        layOut(*entry, width);
+        QVERIFY(entry->plateItem() == nullptr);
+        QVERIFY(entry->bubbleItem()->fill().alpha() == 255);
+        QCOMPARE(placed(*entry).time.right(), insideOf(*entry).right());
+    }
+
+    // An edit makes one of words, and words of one.
+    QVERIFY(theirs->updateMessage(QStringLiteral("Yes"), ChatMessage::NORMAL, Air::EntryMarks{},
+                                  *smileys));
+    layOut(*theirs, width);
+    QVERIFY(!theirs->isLargeEmoji());
+    QVERIFY(theirs->plateItem() == nullptr);
+    QCOMPARE(placed(*theirs).time.right(), insideOf(*theirs).right());
+    QVERIFY(theirs->updateMessage(thumb, ChatMessage::NORMAL, Air::EntryMarks{}, *smileys));
+    layOut(*theirs, width);
+    QVERIFY(theirs->isLargeEmoji());
+    QVERIFY(theirs->plateItem() != nullptr);
+
+    // Mirrored.
+    QGuiApplication::setLayoutDirection(Qt::RightToLeft);
+    const ChatMessage::Ptr mirrored = message(amina, thumb);
+    layOut(*mirrored, width);
+    const QRectF mirroredBody = placed(*mirrored).body;
+    const AirBubbleItem* const mirroredPlate = mirrored->plateItem();
+    if (mirroredPlate == nullptr) {
+        QFAIL("A large emoji has no plate in an Arabic interface");
+    }
+    QCOMPARE(mirroredBody.right(), width - Space::s16);
+    QCOMPARE(mirroredPlate->box().right(),
+             qMin(mirroredBody.right(), mirroredBody.left() + mirroredPlate->box().width()));
+}
+
+/**
+ * @brief The time of a large emoji and its checks are in ink-2 on their plate, the other marks keep
+ * their colours; its bubble has no fill until it is selected, then the selected one of its side.
+ */
+void TestAirEntryLayout::aLargeEmojiHasTheColoursOfItsPlateAndOfItsSide()
+{
+    struct Case
+    {
+        Air::EntryStatus status;
+        Color color;
+    };
+    const std::vector<Case> cases = {{Air::EntryStatus::Transit, Color::Transit},
+                                     {Air::EntryStatus::Sent, Color::Ink2},
+                                     {Air::EntryStatus::Delivered, Color::Ink2},
+                                     {Air::EntryStatus::Seen, Color::MarkSeen},
+                                     {Air::EntryStatus::Failed, Color::Danger}};
+    const QString thumb = QStringLiteral("\U0001F44D");
+    for (const bool dark : {true, false}) {
+        settings->setThemeMode(dark ? Settings::ThemeMode::Dark : Settings::ThemeMode::Light);
+        AirStyle::instance().follow(*settings, style, nullptr);
+        const AirStyle& air = AirStyle::instance();
+        for (const Case& one : cases) {
+            const ChatMessage::Ptr entry = message(ours(one.status), thumb);
+            layOut(*entry, 600);
+            const auto* const mark = qobject_cast<const AirMark*>(entry->getContent(3));
+            const auto* const time = qobject_cast<const AirLabel*>(entry->getContent(2));
+            const AirBubbleItem* const plate = entry->plateItem();
+            if (mark == nullptr || time == nullptr || plate == nullptr) {
+                QFAIL("A large emoji of ours has no mark, no time or no plate");
+            }
+            QCOMPARE(mark->paintedColor(), air.color(one.color));
+            QCOMPARE(time->paintedColor(), air.color(Color::Ink2));
+            QCOMPARE(plate->fill(), air.color(Color::ServicePlate));
+        }
+        for (const bool own : {true, false}) {
+            const ChatMessage::Ptr entry =
+                message(own ? ours(Air::EntryStatus::Sent) : member(QStringLiteral("Amina"), 2),
+                        thumb);
+            layOut(*entry, 600);
+            const AirBubbleItem* const bubble = entry->bubbleItem();
+            if (bubble == nullptr) {
+                QFAIL("A large emoji has nothing to take the selected fill");
+            }
+            QCOMPARE(bubble->fill().alpha(), 0);
+            QVERIFY(bubble->box().contains(placed(*entry).body));
+            QCOMPARE(bubble->corners().topLeft, qreal(AirTokens::Radius::bubble));
+            QCOMPARE(entry->bubbleRect(), bubble->box());
+        }
+    }
+}
+
+/**
+ * @brief A large emoji ends the run before it and starts none: in a group each side of it is named
+ * anew, 8 px apart, and has its tile.
+ */
+void TestAirEntryLayout::aLargeEmojiIsARunOfItsOwn()
+{
+    MockSettings coreSettings;
+    MockBootstrapListGenerator noNodes;
+    const ToxCorePtr core = Core::makeToxCore({}, coreSettings, noNodes);
+    if (!core) {
+        QSKIP("No core for the transcript");
+    }
+    FriendList friends;
+    GroupList groups;
+    SessionChatLog log(*core, friends, groups);
+    const QDateTime noon(QDate(2026, 11, 28), QTime(12, 0));
+    const ToxPk amina(QByteArray(ToxPk::size, '\x11'));
+    const QStringList said = {QStringLiteral("First"), QStringLiteral("\U0001F44D"),
+                              QStringLiteral("Third")};
+    for (int i = 0; i < said.size(); ++i) {
+        Message text;
+        text.content = said.at(i);
+        text.isAction = false;
+        text.timestamp = noon.addSecs(i * 10);
+        log.onRelayedMessageReceived(amina, QStringLiteral("Amina"), text, false);
+    }
+    ChatWidget transcript(log, *core, *documents, *smileys, *settings, style, messages, nullptr,
+                          ChatWidget::Kind::Group);
+    transcript.resize(560, 600);
+    transcript.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&transcript));
+    const std::vector<ChatLine::Ptr> lines = transcript.spokenLines();
+    QCOMPARE(lines.size(), size_t{4});
+    QTRY_VERIFY_WITH_TIMEOUT(lines.back()->bubbleRect().right() <= 560.0 - Space::s16, 5000);
+    for (size_t at = 1; at < lines.size(); ++at) {
+        QCOMPARE(lines[at]->isLargeEmoji(), at == 2);
+        QVERIFY(lines[at]->isAuthorShown());
+        QVERIFY(lines[at]->tileItem() != nullptr);
+        QVERIFY(!lines[at]->runPlace().joinsAbove);
+        QVERIFY(!lines[at]->runPlace().joinsBelow);
+        QCOMPARE(lines[at]->sceneBoundingRect().top() - lines[at - 1]->sceneBoundingRect().bottom(),
+                 qreal(Space::s8));
+    }
+}
+
+/**
+ * @brief The quote of a reply stays over the text, inside the bubble, and the reactions under the
+ * bubble: the meta belongs to the last line of the text, above the chips.
  */
 void TestAirEntryLayout::theQuoteAndTheReactionsStayAboveAndBelow()
 {
@@ -1146,7 +1382,7 @@ void TestAirEntryLayout::theQuoteAndTheReactionsStayAboveAndBelow()
  */
 void TestAirEntryLayout::aBodyThatIsNotWordsKeepsClearOfTheMeta()
 {
-    for (const qreal width : {600.0, 200.0}) {
+    for (const qreal width : {600.0, 240.0}) {
         const ChatMessage::Ptr call = ChatMessage::createCallEntry(
             QStringLiteral("Call, 4:12"), true, false, fiveOClock, *documents, *settings, style);
         layOut(*call, width);

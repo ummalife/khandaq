@@ -18,6 +18,7 @@
 */
 
 #include "text.h"
+#include "../customtextdocument.h"
 #include "../documentcache.h"
 #include "src/model/air/airmention.h"
 #include "src/widget/air/airoverlay.h"
@@ -34,6 +35,8 @@
 #include <QPalette>
 #include <QStyle>
 #include <QTextBlock>
+#include <QTextCharFormat>
+#include <QTextCursor>
 #include <QTextFragment>
 #include <QTextLayout>
 #include <QUrl>
@@ -217,10 +220,16 @@ void Text::wordsChanged()
 
 void Text::followInterface()
 {
-    if (filledEmoji != settings.getEmojiFontPointSize()
+    if (filledEmoji != shownEmojiSide()
         || filledDirection != QGuiApplication::layoutDirection()) {
         wordsChanged();
     }
+}
+
+int Text::shownEmojiSide() const
+{
+    // An emoji alone is never smaller than one among words.
+    return qMax(emojiSide, settings.getEmojiFontPointSize());
 }
 
 void Text::setDocumentMargin(qreal margin)
@@ -239,6 +248,15 @@ void Text::setStartAligned(bool startAligned_)
 void Text::setOwnDirection(bool ownDirection_)
 {
     ownDirection = ownDirection_;
+    wordsChanged();
+}
+
+void Text::setEmojiSide(int side)
+{
+    if (emojiSide == side) {
+        return;
+    }
+    emojiSide = side;
     wordsChanged();
 }
 
@@ -596,6 +614,9 @@ void Text::fillDocument(qreal at)
         doc->setPageSize(QSizeF(0.0, 0.0));
         doc->setDocumentMargin(documentMargin);
         doc->setDefaultFont(defFont);
+        if (auto* const pictures = qobject_cast<CustomTextDocument*>(doc)) {
+            pictures->setEmojiSide(emojiSide > 0 ? shownEmojiSide() : 0);
+        }
 
         if (elide) {
             QFontMetrics metrics = QFontMetrics(defFont);
@@ -605,6 +626,15 @@ void Text::fillDocument(qreal at)
         } else {
             doc->setDefaultStyleSheet(inBubble ? defStyleSheet + bubbleRules() : defStyleSheet);
             doc->setHtml(text);
+        }
+
+        if (emojiSide > 0) {
+            // The emoji a font draws are as big as the pictures.
+            QTextCharFormat big;
+            big.setProperty(QTextFormat::FontPixelSize, shownEmojiSide());
+            QTextCursor all(doc);
+            all.select(QTextCursor::Document);
+            all.mergeCharFormat(big);
         }
 
         // KHANDAQ (owner, 28.11.2026): Qt sets a paragraph without a letter of either direction
@@ -638,7 +668,7 @@ void Text::fillDocument(qreal at)
             leftAligned = block.textDirection() == Qt::LeftToRight;
         }
 
-        filledEmoji = settings.getEmojiFontPointSize();
+        filledEmoji = shownEmojiSide();
         filledDirection = QGuiApplication::layoutDirection();
         dirty = false;
         documentWidth = -1.0;

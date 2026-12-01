@@ -18,6 +18,7 @@
 */
 
 #include "chatmessage.h"
+#include "airbubble.h"
 #include "chatlinecontentproxy.h"
 #include "textformatter.h"
 #include "content/filetransferwidget.h"
@@ -181,6 +182,10 @@ ChatLineContent* ChatMessage::createBody(const QString& rawMessage, const QStrin
                                }),
                 spans.end());
     QString text = markMentions(words.left(head.end), spans).toHtmlEscaped();
+    if (type == NORMAL && AirBubble::largeEmojiCount(words) > 0) {
+        // KHANDAQ (#102): emoji and nothing else: no line before them or after.
+        text = text.trimmed();
+    }
 
     // Avoid UI freeze on pathological markdown from untrusted contacts (#11). KHANDAQ (parity
     // 28.11.2026): longer words show without the markdown, no longer cut where it would stop: the
@@ -299,6 +304,7 @@ ChatMessage::Ptr ChatMessage::createChatMessage(const AirLook& look, const QStri
         msg->setPrivatePart(msg->getColumnCount() - 1);
     }
     msg->updateBubble(look.own);
+    msg->updateLargeEmoji();
     return msg;
 }
 
@@ -527,6 +533,7 @@ bool ChatMessage::updateMessage(const QString& rawMessage, MessageType type,
     action = type == ACTION;
     mentionsYou = type == ALERT;
     updateBubble(isOwn());
+    updateLargeEmoji();
     replaceContent(1, createBody(rawMessage, senderName, messageType, wholeText, startEnd,
                                  mentions, documentCache, smileyPack, settings, style));
     if (auto* const more = qobject_cast<AirReadMore*>(morePart())) {
@@ -641,6 +648,14 @@ bool ChatMessage::updateBubble(bool ours)
                         : ours                 ? Fill::Own
                                                : Fill::Other;
     return setBubble(filled, ours);
+}
+
+void ChatMessage::updateLargeEmoji()
+{
+    const Air::MessageText read = Air::readMessageText(rawText);
+    const bool quoted = read.reply && !read.replyPreview.isEmpty();
+    setLargeEmoji(messageType == NORMAL && !privatePart() && !quoted
+                  && AirBubble::largeEmojiCount(AirStrings::transcriptWords(rawText)) > 0);
 }
 
 QString ChatMessage::spokenText() const

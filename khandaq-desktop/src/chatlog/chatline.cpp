@@ -41,6 +41,11 @@
 namespace {
 /** What a line stands on, behind the selection (-1) and the contents. */
 constexpr qreal bubbleZ = -2.0;
+/** How far the selected fill of a large emoji goes around it: as a bubble over its words. */
+constexpr qreal emojiEdge = AirTokens::Space::s6;
+/** The room between the edges of a service plate and its words. */
+constexpr qreal platePadding = AirTokens::Space::s10;
+constexpr qreal plateEdge = AirTokens::Space::s4;
 /** The tile beside a bubble, among the contents. */
 constexpr qreal tileZ = 0.0;
 
@@ -61,6 +66,17 @@ AirBubble::Stands standsOf(ChatLine::Layout layout)
 }
 } // namespace
 
+struct ChatLine::Meta
+{
+    AirLabel* time = nullptr;
+    /** Null while it shows no glyph. */
+    AirMark* mark = nullptr;
+    qreal timeWidth = 0;
+    qreal timeHeight = 0;
+    qreal width = 0;
+    qreal height = 0;
+};
+
 ChatLine::ChatLine()
 {
 }
@@ -74,19 +90,21 @@ ChatLine::~ChatLine()
         delete c;
     }
     for (QGraphicsItem* const item : ownItems()) {
-        if (!item) {
-            continue;
-        }
-        if (item->scene()) {
-            item->scene()->removeItem(item);
-        }
-        delete item;
+        dropItem(item);
     }
 }
 
-std::array<QGraphicsItem*, 2> ChatLine::ownItems() const
+std::array<QGraphicsItem*, 3> ChatLine::ownItems() const
 {
-    return {{bubble, tile}};
+    return {{bubble, plate, tile}};
+}
+
+void ChatLine::dropItem(QGraphicsItem* item)
+{
+    if (item && item->scene()) {
+        item->scene()->removeItem(item);
+    }
+    delete item;
 }
 
 void ChatLine::joinScene(QGraphicsItem* item) const
@@ -274,12 +292,65 @@ bool ChatLine::setBubble(AirBubble::Fill fill_, bool own_)
         bubble->setVisible(!collapsed);
         joinScene(bubble);
     }
+    inkBubble();
+    return true;
+}
+
+void ChatLine::inkBubble()
+{
     const AirBubble::Inks inks = AirBubble::inksOf(fill);
-    bubble->setFill(inks.fill, inks.selected);
+    // A large emoji stands on nothing until it is selected.
+    bubble->setFill(inks.fill, inks.selected, !largeEmoji);
     for (ChatLineContent* const part : content) {
         part->setBubbleInks(inks);
     }
-    return true;
+    inkMeta();
+}
+
+void ChatLine::inkMeta()
+{
+    const AirBubble::Inks inks = metaGround == MetaGround::Bubble ? AirBubble::inksOf(fill)
+                                                                  : AirBubble::serviceInks();
+    for (ChatLineContent* const part : {getContent(2), getContent(3)}) {
+        if (qobject_cast<AirLabel*>(part) || qobject_cast<AirMark*>(part)) {
+            part->setBubbleInks(inks);
+        }
+    }
+}
+
+void ChatLine::setMetaGround(MetaGround ground)
+{
+    if (metaGround == ground) {
+        return;
+    }
+    metaGround = ground;
+    inkMeta();
+    if (ground == MetaGround::Bubble) {
+        dropItem(plate);
+        plate = nullptr;
+    } else if (!plate) {
+        plate = new AirBubbleItem(bubbleZ);
+        const AirBubble::Inks inks = AirBubble::serviceInks();
+        // It keeps its colour while the entry is selected.
+        plate->setFill(inks.fill, inks.selected);
+        joinScene(plate);
+    }
+}
+
+void ChatLine::setLargeEmoji(bool large)
+{
+    if (largeEmoji == large) {
+        return;
+    }
+    largeEmoji = large;
+    if (bubble) {
+        inkBubble();
+    }
+}
+
+bool ChatLine::isLargeEmoji() const
+{
+    return largeEmoji;
 }
 
 AirBubble::Fill ChatLine::bubbleFill() const
@@ -334,10 +405,7 @@ bool ChatLine::setTileShown(bool shown)
         tile->setVisible(!collapsed);
         joinScene(tile);
     } else {
-        if (tile->scene()) {
-            tile->scene()->removeItem(tile);
-        }
-        delete tile;
+        dropItem(tile);
         tile = nullptr;
     }
     return true;
@@ -356,6 +424,11 @@ QRectF ChatLine::bubbleRect() const
 const AirBubbleItem* ChatLine::bubbleItem() const
 {
     return bubble;
+}
+
+const AirBubbleItem* ChatLine::plateItem() const
+{
+    return plate;
 }
 
 void ChatLine::setLight(qreal level)
@@ -402,6 +475,7 @@ void ChatLine::replaceContent(int col, ChatLineContent* lineContent)
         lineContent->setIndex(row, col);
         if (bubble) {
             lineContent->setBubbleInks(AirBubble::inksOf(fill));
+            inkMeta();
         }
 
         if (scene)
@@ -520,6 +594,38 @@ void ChatLine::layoutWords(int column)
                              qMax(0.0, logColumn.width - 2 * edge)));
 }
 
+ChatLine::Meta ChatLine::measureMeta() const
+{
+    Meta meta;
+    meta.time = qobject_cast<AirLabel*>(content[2]);
+    if (meta.time) {
+        meta.timeWidth = std::ceil(meta.time->naturalWidth());
+        meta.timeHeight = meta.time->boundingRect().height();
+    }
+    auto* const mark = qobject_cast<AirMark*>(getContent(3));
+    meta.mark = mark && mark->isShown() ? mark : nullptr;
+    const qreal markWidth = meta.mark ? AirTokens::Size::mark : 0.0;
+    const qreal gap = meta.timeWidth > 0 && meta.mark ? AirTokens::Space::s4 : 0.0;
+    meta.width = meta.timeWidth + gap + markWidth;
+    meta.height = qMax(meta.timeHeight, markWidth);
+    return meta;
+}
+
+void ChatLine::placeMeta(const Meta& meta, qreal start, qreal top)
+{
+    // The time and the mark stand in the middle of the meta's height.
+    if (meta.time) {
+        placePart(meta.time, start, top + (meta.height - meta.timeHeight) / 2, meta.timeWidth);
+    }
+    const qreal markSide = AirTokens::Size::mark;
+    if (meta.mark) {
+        placePart(meta.mark, start + meta.width - markSide, top + (meta.height - markSide) / 2,
+                  markSide);
+    } else if (auto* const mark = qobject_cast<AirMark*>(getContent(3))) {
+        mark->setVisible(false);
+    }
+}
+
 /**
  * @brief Places an entry in its bubble (DESIGN.md, "Bubbles"): in the column of the log, ours at
  * its end edge, theirs at its start edge, after the column of the tile in a group; as wide as what
@@ -532,6 +638,9 @@ void ChatLine::layoutWords(int column)
  * baseline, when that line leaves 8 px and the meta free within the widest bubble; else on a line
  * of its own right under the text. Read more shares its line with it by the same rule. A body that
  * is not words (a file, a call, a place) keeps 8 px clear of the meta, which stands at its foot.
+ *
+ * KHANDAQ (#102): a large emoji stands without a bubble, the author over it, the meta on a plate
+ * 2 px under it, at its end edge; a plate wider than the emoji of someone else starts with it.
  */
 void ChatLine::layoutEntry()
 {
@@ -540,36 +649,37 @@ void ChatLine::layoutEntry()
     const AirBubble::Column column = AirBubble::columnOf(width);
     const qreal tileRoom = tileColumn ? AirBubble::tileRoom() : 0.0;
     const qreal widest = AirBubble::widestOf(column.width, messageScale, tileRoom);
-    const qreal side = Space::s12;
+    const Meta meta = measureMeta();
+    const qreal metaRoom = meta.width > 0 ? Space::s8 + meta.width : 0.0;
+
+    ChatLineContent* const body = content[1];
+    auto* const text = qobject_cast<Text*>(body);
+    const bool emoji = largeEmoji && text;
+    if (text) {
+        text->setEmojiSide(emoji ? qRound(Size::emojiDesk * messageScale) : 0);
+    }
+    setMetaGround(emoji && meta.width > 0 ? MetaGround::ServicePlate : MetaGround::Bubble);
+    const qreal side = emoji ? 0 : Space::s12;
+    const qreal edge = emoji ? 0 : Space::s6;
     const qreal innerMost = qMax(0.0, widest - 2 * side);
 
-    // The meta: the time with "edited" before it, then the mark of ours while it shows a glyph.
-    auto* const time = qobject_cast<AirLabel*>(content[2]);
-    auto* const mark = qobject_cast<AirMark*>(getContent(3));
-    const bool markShown = mark && mark->isShown();
-    const qreal timeWidth = time ? std::ceil(time->naturalWidth()) : 0.0;
-    const qreal timeHeight = time ? time->boundingRect().height() : 0.0;
-    const qreal markGap = timeWidth > 0 && markShown ? Space::s4 : 0.0;
-    const qreal metaWidth = timeWidth + markGap + (markShown ? Size::mark : 0);
-    const qreal metaHeight = qMax<qreal>(timeHeight, markShown ? Size::mark : 0);
-    const qreal metaRoom = metaWidth > 0 ? Space::s8 + metaWidth : 0.0;
-
     // How wide the bubble is inside: as wide as any part of it needs, at most innerMost.
-    ChatLineContent* const body = content[1];
-    const Text* const text = qobject_cast<const Text*>(body);
     auto* const more = qobject_cast<AirReadMore*>(morePart());
     const bool moreShown = text && more && more->isShown();
     const ChatLineContent::Measure words = body->measureWithin(innerMost);
     AirBubble::Fit fit;
-    if (moreShown) {
+    if (emoji) {
+        fit.inner = words.width;
+        fit.metaShares = false;
+    } else if (moreShown) {
         const qreal moreWidth = more->measureWithin(innerMost).width;
-        fit = AirBubble::fitText(qMax(words.width, moreWidth), moreWidth, true, metaWidth,
+        fit = AirBubble::fitText(qMax(words.width, moreWidth), moreWidth, true, meta.width,
                                  innerMost);
     } else if (text) {
-        fit = AirBubble::fitText(words.width, words.lastLine, words.runsWithInterface, metaWidth,
+        fit = AirBubble::fitText(words.width, words.lastLine, words.runsWithInterface, meta.width,
                                  innerMost);
     } else {
-        fit = AirBubble::fitBody(words.width, metaWidth, innerMost);
+        fit = AirBubble::fitBody(words.width, meta.width, innerMost);
     }
     qreal inner = fit.inner;
     // What stands over the body, with the room under each.
@@ -595,7 +705,7 @@ void ChatLine::layoutEntry()
                                   : column.start + Space::s16 + tileRoom;
     const qreal innerStart = bubbleStart + side;
 
-    qreal y = Space::s6;
+    qreal y = edge;
     for (const Head& head : heads) {
         const qreal height = head.part ? placePart(head.part, innerStart, y, inner) : 0.0;
         // A part that takes no room is left out, with its gap.
@@ -603,27 +713,45 @@ void ChatLine::layoutEntry()
     }
 
     const qreal bodyTop = y;
-    y += placePart(body, innerStart, y, text ? inner : words.width);
+    y += placePart(body, innerStart, y, text && !emoji ? inner : words.width);
     const qreal bodyWidth = body->boundingRect().width();
+    const QRectF bodyBox(leftOf(innerStart, bodyWidth), bbox.top() + bodyTop, bodyWidth,
+                         y - bodyTop);
 
-    // The top of the meta's own box, metaHeight tall: the time and the mark stand in its middle.
-    bool metaOnItsLine = metaWidth > 0;
+    // The top of the meta's own box, meta.height tall.
+    bool metaOnItsLine = meta.width > 0;
+    qreal metaStart = innerStart + inner - meta.width;
     qreal metaTop = y;
     const auto onBaseline = [&](qreal baseline) {
         metaOnItsLine = false;
-        metaTop = baseline - time->baseline() - (metaHeight - timeHeight) / 2;
+        metaTop = baseline - meta.time->baseline() - (meta.height - meta.timeHeight) / 2;
     };
-    if (moreShown) {
+    if (emoji) {
+        metaOnItsLine = false;
+        if (plate) {
+            const QSizeF size(meta.width + 2 * platePadding, meta.height + 2 * plateEdge);
+            const qreal plateStart =
+                innerStart + (own ? inner - size.width() : qMax(0.0, words.width - size.width()));
+            const qreal plateTop = y + Space::s2;
+            plate->setBox(QRectF(QPointF(leftOf(plateStart, size.width()), bbox.top() + plateTop),
+                                 size),
+                          AirBubble::sameCorners(Radius::bubble));
+            plate->setVisible(true);
+            metaStart = plateStart + platePadding;
+            metaTop = plateTop + plateEdge;
+            y = plateTop + size.height();
+        }
+    } else if (moreShown) {
         const qreal moreTop = y;
         y += placePart(more, innerStart, y, inner);
         metaTop = y;
-        if (fit.metaShares && time) {
+        if (fit.metaShares && meta.time) {
             onBaseline(moreTop + more->baseline());
         }
     } else if (text) {
         QRectF lastLine;
         qreal lastBaseline = 0.0;
-        if (fit.metaShares && time && text->lastTextLine(&lastLine, &lastBaseline)) {
+        if (fit.metaShares && meta.time && text->lastTextLine(&lastLine, &lastBaseline)) {
             // The room the last line leaves at the end edge, the right one in a left-to-right
             // interface and the left one in a right-to-left one: the item is not mirrored.
             const qreal room = rightToLeft ? lastLine.left() - (bodyWidth - inner)
@@ -640,44 +768,34 @@ void ChatLine::layoutEntry()
                                ? qMin(y, bodyTop + card->getWidget()->height())
                                : y;
         metaOnItsLine = false;
-        metaTop = qMax(bodyTop, foot - metaHeight);
-        y = qMax(y, metaTop + metaHeight);
+        metaTop = qMax(bodyTop, foot - meta.height);
+        y = qMax(y, metaTop + meta.height);
     }
     if (more && !moreShown) {
         more->setVisible(false);
     }
     if (metaOnItsLine) {
-        y += metaHeight;
+        y += meta.height;
     }
-
-    const qreal metaStart = innerStart + inner - metaWidth;
-    if (time) {
-        placePart(time, metaStart, metaTop + (metaHeight - timeHeight) / 2, timeWidth);
-    }
-    if (markShown) {
-        placePart(mark, metaStart + timeWidth + markGap, metaTop + (metaHeight - Size::mark) / 2,
-                  Size::mark);
-    } else if (mark) {
-        mark->setVisible(false);
-    }
+    placeMeta(meta, metaStart, metaTop);
 
     // Whole pixels, whatever the lines of the text come to.
-    const qreal bubbleHeight = std::ceil(y + Space::s6);
+    const qreal foot = std::ceil(y + edge);
     if (bubble) {
-        bubble->setBox(QRectF(leftOf(bubbleStart, bubbleWidth), bbox.top(), bubbleWidth,
-                              bubbleHeight),
-                       run.corners);
+        bubble->setBox(emoji ? bodyBox.adjusted(-emojiEdge, -emojiEdge, emojiEdge, emojiEdge)
+                             : QRectF(leftOf(bubbleStart, bubbleWidth), bbox.top(), bubbleWidth,
+                                      foot),
+                       emoji ? AirBubble::sameCorners(Radius::bubble) : run.corners);
         bubble->setVisible(true);
     }
     if (tile) {
         // Level with the bottom of the bubble, whatever stands under it.
         const qreal tileSide = tile->boundingRect().width();
-        tile->setPos(leftOf(column.start + Space::s16, tileSide),
-                     bbox.top() + bubbleHeight - tileSide);
+        tile->setPos(leftOf(column.start + Space::s16, tileSide), bbox.top() + foot - tileSide);
         tile->setVisible(true);
     }
 
-    qreal bottom = bubbleHeight;
+    qreal bottom = foot;
     ChatLineContent* const notes = notesPart();
     if (notes) {
         // From the start edge of the bubble of theirs, to the end edge of ours.

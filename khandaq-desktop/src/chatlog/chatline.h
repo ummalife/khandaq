@@ -144,10 +144,20 @@ public:
     bool setTileShown(bool shown);
     /** Null while it shows none. */
     AirTileItem* tileItem() const;
-    /** What the entry stands on, in the coordinates of the scene; empty for a line without it. */
+    /**
+     * KHANDAQ (#102): one to three emoji and nothing else: they stand without a bubble, large,
+     * their meta on a plate under them.
+     */
+    bool isLargeEmoji() const;
+    /**
+     * What the entry stands on, in the coordinates of the scene; empty for a line without it. Of a
+     * large emoji, what its selected fill covers.
+     */
     QRectF bubbleRect() const;
     /** The item that draws it; null for a line without it. */
     const AirBubbleItem* bubbleItem() const;
+    /** The plate of the meta that stands out of its bubble; null while it stands in it. */
+    const AirBubbleItem* plateItem() const;
     void moveBy(qreal deltaY);
     void removeFromScene();
     void addToScene(QGraphicsScene* scene);
@@ -197,6 +207,7 @@ protected:
      * Returns whether anything changed.
      */
     bool setBubble(AirBubble::Fill fill, bool own);
+    void setLargeEmoji(bool large);
     /**
      * KHANDAQ (28.11.2026, owner item 2): the light on an entry that the tap on a quote brought to
      * the middle (ChatWidget::showEntry). KHANDAQ (#102): its bubble in the selected fill at level,
@@ -225,10 +236,30 @@ protected:
     void visibilityChanged(bool visible);
 
 private:
+    /** What the meta of an entry stands on: its bubble, or a plate of its own. */
+    enum class MetaGround
+    {
+        Bubble,
+        ServicePlate,
+    };
+    /** "edited" and the time, then the mark of ours while it shows a glyph, as laid out. */
+    struct Meta;
+
     /** The items of the line besides its contents, null for those it does not have. */
-    std::array<QGraphicsItem*, 2> ownItems() const;
+    std::array<QGraphicsItem*, 3> ownItems() const;
     /** Adds an item of the line to the scene its contents are in. */
     void joinScene(QGraphicsItem* item) const;
+    /** Takes an item of the line out of its scene and deletes it. */
+    static void dropItem(QGraphicsItem* item);
+    /** The bubble's fill, and the inks of what stands in it, from what the entry is now. */
+    void inkBubble();
+    /** The time and the mark in the inks of what they stand on. */
+    void inkMeta();
+    /** Where the meta stands; its plate comes with it and goes. */
+    void setMetaGround(MetaGround ground);
+    Meta measureMeta() const;
+    /** Places the meta, start from the start edge of the line and top from its top. */
+    void placeMeta(const Meta& meta, qreal start, qreal top);
     /** An entry in its bubble (Layout::AirEntry). */
     void layoutEntry();
     /** A line nobody wrote: the words of one content, the others hidden. */
@@ -259,6 +290,10 @@ private:
     AirBubbleItem* bubble = nullptr;
     AirBubble::Fill fill = AirBubble::Fill::Other;
     bool own = false;
+    bool largeEmoji = false;
+    MetaGround metaGround = MetaGround::Bubble;
+    /** What the meta stands on while it is not the bubble; null otherwise. */
+    AirBubbleItem* plate = nullptr;
     AirBubble::Place run;
     qreal messageScale = 1.0;
     bool tileColumn = false;

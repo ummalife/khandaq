@@ -891,20 +891,7 @@ void Widget::updateIcons()
     if (!hasThemeIconBug && QIcon::hasThemeIcon("khandaq-" + assetSuffix)) {
         ico = QIcon::fromTheme("khandaq-" + assetSuffix);
     } else {
-        QString color = settings.getLightTrayIcon() ? QStringLiteral("light") : QStringLiteral("dark");
-        QString path = ":/img/taskbar/" + color + "/taskbar_" + assetSuffix + ".svg";
-        QSvgRenderer renderer(path);
-
-        ico = QIcon();
-        const QList<int> trayIconSizes = {16, 20, 24, 32, 48, 64};
-        for (const int size : trayIconSizes) {
-            QImage image(size, size, QImage::Format_ARGB32_Premultiplied);
-            image.fill(Qt::transparent);
-            QPainter painter(&image);
-            renderer.render(&painter);
-            painter.end();
-            ico.addPixmap(QPixmap::fromImage(image));
-        }
+        ico = trayIcons.icon(assetSuffix, settings.getLightTrayIcon());
     }
 
     if (icon) {

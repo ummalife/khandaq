@@ -741,6 +741,8 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/tool/toolboxgraphicsitem.h
   src/widget/translator.cpp
   src/widget/translator.h
+  src/widget/trayicons.cpp
+  src/widget/trayicons.h
   src/widget/windowticker.cpp
   src/widget/windowticker.h
   src/widget/widget.cpp

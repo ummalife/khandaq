@@ -49,6 +49,7 @@
 #include "src/platform/desktop_notifications/desktopnotify.h"
 #else
 #include "src/platform/traynotify.h"
+#include "src/widget/trayicons.h"
 #endif
 
 #include <functional>
@@ -761,6 +762,7 @@ private:
 private:
     Profile& profile;
     std::unique_ptr<QSystemTrayIcon> icon;
+    TrayIcons trayIcons;
     QMenu* trayMenu;
     QAction* statusOnline;
     QAction* statusAway;

@@ -236,6 +236,7 @@ auto_test(widget notesform "${${PROJECT_NAME}_RESOURCES}" "mock_library") # the 
 auto_test(widget chatselectionscroll "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (power, 01.12.2026): what a window shows is looked up at its pace only while it shows.
 auto_test(widget windowticker "" "")
+auto_test(widget trayicons "${${PROJECT_NAME}_RESOURCES}" "")
 # KHANDAQ (30.11.2026, owner task 9): a name in a system row of a group opens the member's menu; the
 # Plex faces, and a core that never goes online.
 auto_test(widget groupsystemrows "${${PROJECT_NAME}_RESOURCES}" "mock_library")

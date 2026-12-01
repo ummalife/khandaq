@@ -67,6 +67,9 @@ private slots:
     void aFallbackLabelShowsInTheLanguageOfNow_data();
     void aFallbackLabelShowsInTheLanguageOfNow();
     void sharedNamesTakeTheKeySuffix();
+    void sharedName_data();
+    void sharedName();
+    void sharedNamesAreComparedNoStricterThanByLetterCase();
 
 private:
     QJsonObject vectors;
@@ -203,10 +206,11 @@ void TestNameRules::tableAndVectorsAreOneVersion()
     QCOMPARE(limits.value(QStringLiteral("max_code_points")).toInt(), Names::maxCodePoints);
     QCOMPARE(limits.value(QStringLiteral("max_utf8_bytes")).toInt(), Names::maxUtf8Bytes);
     QCOMPARE(limits.value(QStringLiteral("max_marks_per_letter")).toInt(), Names::maxMarksPerLetter);
-    // 224 names, 12 display texts, 16 handles: none of them may go missing from a copy.
+    // 224 names, 12 display texts, 16 handles, 49 pairs of names: none may go missing from a copy.
     QCOMPARE(vectors.value(QStringLiteral("cases")).toArray().size(), 224);
     QCOMPARE(vectors.value(QStringLiteral("display_text_cases")).toArray().size(), 12);
     QCOMPARE(vectors.value(QStringLiteral("handle_cases")).toArray().size(), 16);
+    QCOMPARE(vectors.value(QStringLiteral("shared_name_cases")).toArray().size(), 49);
 }
 
 QJsonObject TestNameRules::paramsOf(const Names::Verdict& verdict)
@@ -597,6 +601,49 @@ void TestNameRules::sharedNamesTakeTheKeySuffix()
     QCOMPARE(Names::withSharedNamesMarked(QStringList{QStringLiteral("Isa"), QStringLiteral("Isa")},
                                           QStringList{QString(), keys.at(1)}),
              QStringList({QStringLiteral("Isa"), QStringLiteral("Isa #222222")}));
+}
+
+void TestNameRules::sharedName_data()
+{
+    QTest::addColumn<QJsonObject>("item");
+    for (const QJsonValue& value : vectors.value(QStringLiteral("shared_name_cases")).toArray()) {
+        const QJsonObject item = value.toObject();
+        QTest::newRow(item.value(QStringLiteral("id")).toString().toUtf8().constData()) << item;
+    }
+}
+
+/** The pairs of NAMES.md §5.5, as a list of members or contacts shows them: both marked, or none. */
+void TestNameRules::sharedName()
+{
+    QFETCH(QJsonObject, item);
+    const QJsonArray pair = item.value(QStringLiteral("names")).toArray();
+    const QStringList names{pair.at(0).toString(), pair.at(1).toString()};
+    const QStringList keys{QString(64, QLatin1Char('1')), QString(64, QLatin1Char('2'))};
+    const bool same = item.value(QStringLiteral("same")).toBool();
+    QStringList want = names;
+    if (same) {
+        want[0] += QStringLiteral(" #111111");
+        want[1] += QStringLiteral(" #222222");
+    }
+    QCOMPARE(Names::withSharedNamesMarked(names, keys), want);
+    QCOMPARE(Names::sharedNameKey(names.at(0)) == Names::sharedNameKey(names.at(1)), same);
+    for (const QString& name : names) {
+        QCOMPARE(printable(Names::sanitizeIncomingName(name)), printable(name));
+    }
+}
+
+/** Whoever was marked while only the letter case was put aside (QString::toCaseFolded) still is. */
+void TestNameRules::sharedNamesAreComparedNoStricterThanByLetterCase()
+{
+    for (uint codePoint = 0x20; codePoint <= 0x10FFFF; codePoint += codePoint < 0x10000 ? 1 : 7) {
+        if (QChar::isSurrogate(codePoint)) {
+            continue;
+        }
+        const QString name = QStringLiteral("a") + QString::fromUcs4(&codePoint, 1)
+                             + QStringLiteral("b");
+        QVERIFY2(Names::sharedNameKey(name) == Names::sharedNameKey(name.toCaseFolded()),
+                 qPrintable(printable(name)));
+    }
 }
 
 QTEST_GUILESS_MAIN(TestNameRules)

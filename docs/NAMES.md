@@ -8,7 +8,7 @@ implementation live in [`tools/names/`](../tools/names/):
 | File | What |
 |---|---|
 | `docs/NAMES.md` | this document |
-| `tools/names/name_vectors.json` | 252 vectors: 224 names (10 of them raw Tox bytes, 1 as UTF-16 units), 12 group/file display texts, 16 mention handles |
+| `tools/names/name_vectors.json` | 301 vectors: 224 names (10 of them raw Tox bytes, 1 as UTF-16 units), 12 group/file display texts, 16 mention handles, 49 pairs of names told apart (§5.5) |
 | `tools/names/name_vectors_check.py` | the reference implementation (Python 3.13, `unicodedata` + `re`, Unicode 15.1.0 tables embedded); `python3 -I tools/names/name_vectors_check.py` checks every vector, `--show TEXT` prints what each function returns |
 | `tools/names/name_char_classes.json` | 2 458 ranges: class (and script) of every code point, from `--emit-table`; every client embeds it (§2) |
 | `tools/names/build_name_vectors.py` | writes `name_vectors.json` from hand-written expectations; refuses to write while the reference disagrees |
@@ -39,6 +39,8 @@ reference plus the vectors win and the contract gets fixed.
   to it (§5.5). v1 showed both as "Анна Мария".
 - **Styled digits fold like styled letters**: full-width, mathematical and segmented digits are class
   `C`, an error when typed and the ordinary digit in a name from someone else.
+- **Names are compared by what they look like, not letter by letter** (§5.5), since digits made a new
+  kind of twin: "0leg" beside "Oleg", "3ахра" beside "Захра". Only the comparison changes.
 
 ### Decisions taken for v1
 
@@ -383,8 +385,42 @@ call themselves "Иса". A client MUST therefore never identify a person by nam
 - desktop `Group::regeneratePeerList` (group.cpp:127-137) drops a member whose name equals another's
   (`trimmed().toLower()`): the real member vanishes and the impostor takes the name (reproduced).
   Members MUST be keyed by public key only.
-- When two members of one group (or two contacts) have the same cleaned name, each SHOULD be shown
+- When two members of one group (or two contacts) have the same `shared_name_key`, each MUST be shown
   with ` #A1B2C3` (the fallback key suffix) next to the name.
+
+`shared_name_key(clean_name)` is only compared. It is never shown, stored or sent, and the name, its
+handle and its check do not depend on it. A match too many only adds the end of a key to a name.
+
+1. Fold the case of each code point on its own: **simple** case folding (CaseFolding.txt, status C or
+   S), without a locale, so the length stays. U+0130 (İ) and U+0131 (ı) are their own forms, ẞ is ß,
+   ß is not "ss", a final sigma is a sigma. Platform calls that fold a whole string, or go through
+   upper case, differ: Java's `toLowerCase(toUpperCase(cp))` and Swift's mappings take İ and ı to i.
+2. NFC.
+3. Letters that look like a digit become the digit, whatever their script; a digit becomes the ASCII
+   digit it is or looks like. Never a letter to a letter: "Oleg" in Latin and in Cyrillic letters are
+   two names, as before.
+
+   | Becomes | From |
+   |---|---|
+   | `0` | o, Cyrillic о |
+   | `1` | i, l, Cyrillic і (U+0456) and ӏ (U+04CF), Arabic ا (U+0627), أ (U+0623), إ (U+0625), آ (U+0622), ٱ (U+0671) |
+   | `3` | Cyrillic з |
+   | `5` | Arabic ه (U+0647) |
+   | `6` | Cyrillic б |
+   | the ASCII digit of its value | U+0660–U+0669, U+06F0–U+06F9 (the two are drawn alike) |
+
+4. A connector (§2) becomes a space: "Анна-Мария" and "Анна Мария" are one key.
+
+Pairs of a digit and a letter the Unicode confusables list too, left out on purpose (rare as a name,
+or only alike in some fonts): Greek Ο `0` and Ι `1`; Armenian Օ `0` and Յ `3`; Hebrew ו and ן `1`;
+Arabic ہ, ە and ھ `5`; Tamil ௧ க, ௨ உ, ௪ ச, ௭ எ, ௮ அ; Malayalam ൪ ർ, ൯ ൻ; Sinhala ෪ ජ, ෫ ද; Gujarati
+૨ ર, ૫ પ; Myanmar ၀ ဝ, ၁ ၥ; Balinese, Cham, New Tai Lue and Osmanya pairs; the rare Latin Ƨ `2`,
+Ʒ and Ȝ `3`, Ƽ `5`, ȣ `8`; the zeros of other scripts that look like o. Dotless ı and the letters
+of other pairs (rn and m) are not digits and are left out as well.
+
+Where the suffix shows: the list of contacts and the members of a group, in every client. The desktop
+shows it wherever a contact or a member is named; over a message in a group Android and iOS show the
+name alone for now.
 
 ## 6. Showing a name
 

@@ -818,6 +818,64 @@ enum KhandaqNames {
         return cleaned.isEmpty ? fallbackLabel(publicKey: publicKey, role: role, language: language) : cleaned
     }
 
+    // MARK: - The same name, another person (§5.5)
+
+    /// What two shown names are compared by: letter case folded, what looks like a digit as that digit, a hyphen and an
+    /// apostrophe as a space ("0leg" and "Oleg" have one key). Only compared; never shown, kept or sent.
+    static func sharedNameKey(_ cleanName: String) -> String {
+        let folded = nfc(scalars(cleanName).map { foldCase($0) })
+        return string(folded.map { connector($0) != nil ? " " : lookAlikeDigit($0) })
+    }
+
+    /// Simple case folding of one scalar, without a locale: a mapping to several scalars is not taken. By way of upper
+    /// case, so that both forms of a letter with three (final sigma, long s) meet; U+0130 and U+0131 would become "i"
+    /// that way, and are their own forms.
+    private static func foldCase(_ scalar: Unicode.Scalar) -> Unicode.Scalar {
+        if scalar.value < 0x80 {
+            return (0x41...0x5A).contains(scalar.value) ? Unicode.Scalar(scalar.value + 0x20) ?? scalar : scalar
+        }
+        if scalar.value == 0x0130 || scalar.value == 0x0131 {
+            return scalar
+        }
+        let upper = single(scalar.properties.uppercaseMapping) ?? scalar
+        return single(upper.properties.lowercaseMapping) ?? upper
+    }
+
+    private static func single(_ mapping: String) -> Unicode.Scalar? {
+        return mapping.unicodeScalars.count == 1 ? mapping.unicodeScalars.first : nil
+    }
+
+    /// The ASCII digit a case-folded scalar is or looks like, whatever its script: the Arabic and the Persian digits,
+    /// which are drawn alike, and the letters that pass for a digit. Anything else as it is: a letter never becomes a
+    /// letter.
+    private static func lookAlikeDigit(_ scalar: Unicode.Scalar) -> Unicode.Scalar {
+        switch scalar.value {
+            case 0x0660...0x0669: return Unicode.Scalar(scalar.value - 0x0660 + 0x30) ?? scalar
+            case 0x06F0...0x06F9: return Unicode.Scalar(scalar.value - 0x06F0 + 0x30) ?? scalar
+            case 0x006F, // o
+                 0x043E: // Cyrillic o
+                return "0"
+            case 0x0069, // i
+                 0x006C, // l
+                 0x0456, // Cyrillic Byelorussian-Ukrainian i
+                 0x04CF, // Cyrillic palochka
+                 0x0627, // alef
+                 0x0623, // alef with hamza above
+                 0x0625, // alef with hamza below
+                 0x0622, // alef with madda
+                 0x0671: // alef wasla
+                return "1"
+            case 0x0437: // Cyrillic ze
+                return "3"
+            case 0x0647: // Arabic heh
+                return "5"
+            case 0x0431: // Cyrillic be
+                return "6"
+            default:
+                return scalar
+        }
+    }
+
     // MARK: - Mentions (§4)
 
     /// The @handle of a member, from a CLEANED name: "_" for a space, a hyphen and an apostrophe; empty → "u" + the first 8 hex of the key.

@@ -158,9 +158,14 @@ QString keptName(const QString& kept, const QString& publicKeyHex, Role role);
 /** name without the suffix of this key, if it ends with it. */
 QString withoutKeySuffix(const QString& name, const QString& publicKeyHex);
 /**
+ * NAMES.md §5.5: what two shown names are compared by: case folded, and what looks like a digit as
+ * that digit ("0leg" and "Oleg" have one key). Only compared; never shown, kept or sent.
+ */
+QString sharedNameKey(const QString& name);
+/**
  * NAMES.md §5.5: the names of one list (the members of a group, the contacts) as they are shown
  * together. names[i] is the shown name of the person with keys[i]; each of two or more with the
- * same name (letter case aside) gets keySuffix of their key. Nobody is told apart by name.
+ * same sharedNameKey gets keySuffix of their key. Nobody is told apart by name.
  */
 QStringList withSharedNamesMarked(const QStringList& names, const QStringList& keys);
 

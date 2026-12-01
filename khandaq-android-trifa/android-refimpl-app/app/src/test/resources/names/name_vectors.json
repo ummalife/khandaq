@@ -14,6 +14,7 @@
   "username": "validate_own_name(input, 'username') where given",
   "incoming.name": "sanitize_incoming_name(input); '' means the fallback label is shown",
   "incoming.handle": "mention_handle(incoming.name, fallback_public_key)",
+  "shared_name_cases": "two cleaned names of one list: 'same' is whether their shared_name_key is one (§5.5)",
   "messages": "inserted values are wrapped in U+2068 ... U+2069 (bidi isolation)"
  },
  "cases": [
@@ -3835,6 +3836,400 @@
    "id": "handle-too-long",
    "handle": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
    "result": null
+  }
+ ],
+ "shared_name_cases": [
+  {
+   "id": "shared-equal",
+   "names": [
+    "Иса",
+    "Иса"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-different",
+   "names": [
+    "Иса",
+    "Муса"
+   ],
+   "same": false
+  },
+  {
+   "id": "shared-letter-case",
+   "names": [
+    "Isa Musa",
+    "isa MUSA"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-letter-case-cyrillic",
+   "names": [
+    "ИСА",
+    "иса"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-zero-for-o",
+   "names": [
+    "0leg",
+    "Oleg"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-zero-for-cyrillic-o",
+   "names": [
+    "0лег",
+    "Олег"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-zero-inside",
+   "names": [
+    "Anton",
+    "Ant0n"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-one-for-l",
+   "names": [
+    "A1i",
+    "Ali"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-capital-i-for-l",
+   "names": [
+    "AIi",
+    "Ali"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-one-for-i",
+   "names": [
+    "B1lal",
+    "Bilal"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-one-for-cyrillic-i",
+   "names": [
+    "1лля",
+    "Ілля"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-one-for-palochka",
+   "names": [
+    "Г1алиб",
+    "Гӏалиб"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-capital-palochka",
+   "names": [
+    "ГӀалиб",
+    "Гӏалиб"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-three-for-ze",
+   "names": [
+    "3ахра",
+    "Захра"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-three-for-ze-inside",
+   "names": [
+    "Ми3рох",
+    "Мизрох"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-six-for-be",
+   "names": [
+    "А6дулла",
+    "Абдулла"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-arabic-one-for-alef",
+   "names": [
+    "١حمد",
+    "احمد"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-arabic-one-for-alef-hamza",
+   "names": [
+    "١حمد",
+    "أحمد"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-persian-one-for-alef",
+   "names": [
+    "۱حمد",
+    "احمد"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-alef-forms",
+   "names": [
+    "إسلام",
+    "اسلام"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-alef-madda-and-wasla",
+   "names": [
+    "آدم",
+    "ٱدم"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-arabic-five-for-heh",
+   "names": [
+    "ن٥ى",
+    "نهى"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-persian-five-for-heh",
+   "names": [
+    "ن۵ى",
+    "نهى"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-arabic-and-persian-digits",
+   "names": [
+    "علي٢",
+    "علي۲"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-arabic-and-ascii-digits",
+   "names": [
+    "علي٢",
+    "علي2"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-every-arabic-digit",
+   "names": [
+    "علي٠١٢٣٤٥٦٧٨٩",
+    "علي0123456789"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-every-persian-digit",
+   "names": [
+    "علي۰۱۲۳۴۵۶۷۸۹",
+    "علي0123456789"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-hyphen-as-space",
+   "names": [
+    "Анна-Мария",
+    "Анна Мария"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-apostrophe-as-space",
+   "names": [
+    "O'Brien",
+    "o brien"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-hyphen-and-apostrophe",
+   "names": [
+    "Abd-Allah",
+    "Abd'Allah"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-several-at-once",
+   "names": [
+    "Al1 01eg",
+    "aii OLEG"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-digits-of-a-year",
+   "names": [
+    "Ali 2026",
+    "Ali 2027"
+   ],
+   "same": false
+  },
+  {
+   "id": "shared-other-digits",
+   "names": [
+    "Ali 2",
+    "Ali 7"
+   ],
+   "same": false
+  },
+  {
+   "id": "shared-latin-and-cyrillic",
+   "names": [
+    "Oleg",
+    "Олег"
+   ],
+   "same": false
+  },
+  {
+   "id": "shared-two-for-z",
+   "names": [
+    "2ara",
+    "Zara"
+   ],
+   "same": false
+  },
+  {
+   "id": "shared-four-for-che",
+   "names": [
+    "4ингиз",
+    "Чингиз"
+   ],
+   "same": false
+  },
+  {
+   "id": "shared-arabic-and-persian-five-not-six",
+   "names": [
+    "علي٥",
+    "علي۶"
+   ],
+   "same": false
+  },
+  {
+   "id": "shared-teh-marbuta-is-not-heh",
+   "names": [
+    "فاطمة",
+    "فاطمه"
+   ],
+   "same": false
+  },
+  {
+   "id": "shared-space-is-a-letter-apart",
+   "names": [
+    "Анна Мария",
+    "Аннамария"
+   ],
+   "same": false
+  },
+  {
+   "id": "shared-hyphen-is-not-nothing",
+   "names": [
+    "Анна-Мария",
+    "Аннамария"
+   ],
+   "same": false
+  },
+  {
+   "id": "shared-mark-differs",
+   "names": [
+    "Алена",
+    "Алёна"
+   ],
+   "same": false
+  },
+  {
+   "id": "shared-short-i-is-not-i",
+   "names": [
+    "Айша",
+    "Аиша"
+   ],
+   "same": false
+  },
+  {
+   "id": "shared-dotted-capital-i",
+   "names": [
+    "İsa",
+    "isa"
+   ],
+   "same": false
+  },
+  {
+   "id": "shared-dotless-i",
+   "names": [
+    "ısa",
+    "isa"
+   ],
+   "same": false
+  },
+  {
+   "id": "shared-dotted-and-dotless",
+   "names": [
+    "İsa",
+    "ısa"
+   ],
+   "same": false
+  },
+  {
+   "id": "shared-capital-sharp-s",
+   "names": [
+    "STRAẞE",
+    "straße"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-sharp-s-is-not-ss",
+   "names": [
+    "straße",
+    "STRASSE"
+   ],
+   "same": false
+  },
+  {
+   "id": "shared-final-sigma",
+   "names": [
+    "Θωμάς",
+    "ΘΩΜΆΣ"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-caron-composes-in-one-case",
+   "names": [
+    "J̌an",
+    "ǰan"
+   ],
+   "same": true
   }
  ]
 }

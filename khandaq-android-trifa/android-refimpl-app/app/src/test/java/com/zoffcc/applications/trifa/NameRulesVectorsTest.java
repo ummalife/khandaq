@@ -152,7 +152,17 @@ public class NameRulesVectorsTest
                    NameRules.incomingHandle(c.get("handle").getAsString()));
         }
 
-        assertEquals(252, total);
+        for (final JsonElement e : doc.getAsJsonArray("shared_name_cases"))
+        {
+            total++;
+            final JsonObject c = e.getAsJsonObject();
+            final String one = c.getAsJsonArray("names").get(0).getAsString();
+            final String other = c.getAsJsonArray("names").get(1).getAsString();
+            expect(failures, c.get("id").getAsString() + ": one key", c.get("same").getAsBoolean(),
+                   NameRules.sharedNameKey(one).equals(NameRules.sharedNameKey(other)));
+        }
+
+        assertEquals(301, total);
         assertTrue(failures.size() + " of " + total + " vectors fail:\n" + String.join("\n", failures),
                    failures.isEmpty());
         System.out.println("NameRulesVectorsTest: " + total + " vectors, 0 failures");

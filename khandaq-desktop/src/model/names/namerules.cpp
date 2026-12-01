@@ -312,6 +312,43 @@ uint connectorForm(uint codePoint)
 }
 
 /**
+ * §5.5: the ASCII digit a case-folded code point is or looks like, whatever its script: the Arabic
+ * and the Persian digits, which are drawn alike, and the letters that pass for a digit. Anything
+ * else as it is: a letter never becomes a letter.
+ */
+uint lookAlikeDigit(uint codePoint)
+{
+    for (const uint zero : {0x0660u, 0x06F0u}) {
+        if (codePoint >= zero && codePoint < zero + 10) {
+            return '0' + (codePoint - zero);
+        }
+    }
+    switch (codePoint) {
+    case 0x006F: // o
+    case 0x043E: // Cyrillic o
+        return '0';
+    case 0x0069: // i
+    case 0x006C: // l
+    case 0x0456: // Cyrillic Byelorussian-Ukrainian i
+    case 0x04CF: // Cyrillic palochka
+    case 0x0627: // alef
+    case 0x0623: // alef with hamza above
+    case 0x0625: // alef with hamza below
+    case 0x0622: // alef with madda
+    case 0x0671: // alef wasla
+        return '1';
+    case 0x0437: // Cyrillic ze
+        return '3';
+    case 0x0647: // Arabic heh
+        return '5';
+    case 0x0431: // Cyrillic be
+        return '6';
+    default:
+        return codePoint;
+    }
+}
+
+/**
  * A word as [letter + its marks, ...]; a mark with nothing before it, a digit, a connector and a
  * space are clusters of their own.
  */
@@ -1259,16 +1296,31 @@ QString withoutKeySuffix(const QString& name, const QString& publicKeyHex)
     return splitKeySuffix(name, publicKeyHex, &base) ? base : name;
 }
 
+QString sharedNameKey(const QString& name)
+{
+    CodePoints folded = toCodePoints(name);
+    for (uint& codePoint : folded) {
+        // Simple folding of one code point, without a locale; U+0130 and U+0131 stay.
+        codePoint = QChar::toCaseFolded(codePoint);
+    }
+    folded = nfc(folded);
+    for (uint& codePoint : folded) {
+        codePoint = connectorForm(codePoint) ? ' ' : lookAlikeDigit(codePoint);
+    }
+    return fromCodePoints(folded);
+}
+
 QStringList withSharedNamesMarked(const QStringList& names, const QStringList& keys)
 {
+    QStringList nameKeys;
     QHash<QString, int> count;
     for (const QString& name : names) {
-        ++count[name.toCaseFolded()];
+        nameKeys.append(sharedNameKey(name));
+        ++count[nameKeys.last()];
     }
     QStringList shown = names;
     for (int i = 0; i < shown.size() && i < keys.size(); ++i) {
-        if (count.value(shown.at(i).toCaseFolded()) > 1
-            && keys.at(i).size() >= fallbackKeyHexChars) {
+        if (count.value(nameKeys.at(i)) > 1 && keys.at(i).size() >= fallbackKeyHexChars) {
             shown[i] += keySuffix(keys.at(i));
         }
     }

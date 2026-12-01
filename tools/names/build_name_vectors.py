@@ -374,6 +374,60 @@ def expect_verdict(spec, text, kind):
     }
 
 
+# §5.5: two cleaned names of one list, and whether each is shown with the end of its key.
+SHARED_NAMES = [
+    ("shared-equal", "Иса", "Иса", True),
+    ("shared-different", "Иса", "Муса", False),
+    ("shared-letter-case", "Isa Musa", "isa MUSA", True),
+    ("shared-letter-case-cyrillic", "ИСА", "иса", True),
+    ("shared-zero-for-o", "0leg", "Oleg", True),
+    ("shared-zero-for-cyrillic-o", "0лег", "Олег", True),
+    ("shared-zero-inside", "Anton", "Ant0n", True),
+    ("shared-one-for-l", "A1i", "Ali", True),
+    ("shared-capital-i-for-l", "AIi", "Ali", True),
+    ("shared-one-for-i", "B1lal", "Bilal", True),
+    ("shared-one-for-cyrillic-i", "1лля", "Ілля", True),
+    ("shared-one-for-palochka", "Г1алиб", "Гӏалиб", True),
+    ("shared-capital-palochka", "ГӀалиб", "Гӏалиб", True),
+    ("shared-three-for-ze", "3ахра", "Захра", True),
+    ("shared-three-for-ze-inside", "Ми3рох", "Мизрох", True),
+    ("shared-six-for-be", "А6дулла", "Абдулла", True),
+    ("shared-arabic-one-for-alef", "\u0661حمد", "احمد", True),
+    ("shared-arabic-one-for-alef-hamza", "\u0661حمد", "أحمد", True),
+    ("shared-persian-one-for-alef", "\u06f1حمد", "احمد", True),
+    ("shared-alef-forms", "إسلام", "اسلام", True),
+    ("shared-alef-madda-and-wasla", "آدم", "ٱدم", True),
+    ("shared-arabic-five-for-heh", "ن\u0665ى", "نهى", True),
+    ("shared-persian-five-for-heh", "ن\u06f5ى", "نهى", True),
+    ("shared-arabic-and-persian-digits", "علي\u0662", "علي\u06f2", True),
+    ("shared-arabic-and-ascii-digits", "علي\u0662", "علي2", True),
+    ("shared-every-arabic-digit", "علي\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669", "علي0123456789", True),
+    ("shared-every-persian-digit", "علي\u06f0\u06f1\u06f2\u06f3\u06f4\u06f5\u06f6\u06f7\u06f8\u06f9", "علي0123456789", True),
+    ("shared-hyphen-as-space", "Анна-Мария", "Анна Мария", True),
+    ("shared-apostrophe-as-space", "O'Brien", "o brien", True),
+    ("shared-hyphen-and-apostrophe", "Abd-Allah", "Abd'Allah", True),
+    ("shared-several-at-once", "Al1 01eg", "aii OLEG", True),
+    ("shared-digits-of-a-year", "Ali 2026", "Ali 2027", False),
+    ("shared-other-digits", "Ali 2", "Ali 7", False),
+    ("shared-latin-and-cyrillic", "Oleg", "Олег", False),
+    ("shared-two-for-z", "2ara", "Zara", False),
+    ("shared-four-for-che", "4ингиз", "Чингиз", False),
+    ("shared-arabic-and-persian-five-not-six", "علي\u0665", "علي\u06f6", False),
+    ("shared-teh-marbuta-is-not-heh", "فاطمة", "فاطمه", False),
+    ("shared-space-is-a-letter-apart", "Анна Мария", "Аннамария", False),
+    ("shared-hyphen-is-not-nothing", "Анна-Мария", "Аннамария", False),
+    ("shared-mark-differs", "Алена", "Алёна", False),
+    ("shared-short-i-is-not-i", "Айша", "Аиша", False),
+    ("shared-dotted-capital-i", "İsa", "isa", False),
+    ("shared-dotless-i", "ısa", "isa", False),
+    ("shared-dotted-and-dotless", "İsa", "ısa", False),
+    ("shared-capital-sharp-s", "STRAẞE", "straße", True),
+    ("shared-sharp-s-is-not-ss", "straße", "STRASSE", False),
+    ("shared-final-sigma", "Θωμάς", "ΘΩΜΆΣ", True),
+    ("shared-caron-composes-in-one-case", "J\u030can", "ǰan", True),
+]
+
+
 def build():
     errors = []
     out_cases = []
@@ -433,6 +487,15 @@ def build():
         if ref.incoming_handle(text) != want:
             errors.append(f"{cid}: handle {ref.incoming_handle(text)!r} != {want!r}")
         handles.append({"id": cid, "handle": text, "result": want})
+    shared = []
+    for cid, one, other, same in SHARED_NAMES:
+        for name in (one, other):
+            if ref.sanitize_incoming_name(name) != name:
+                errors.append(f"{cid}: {name!r} is not a cleaned name")
+        if (ref.shared_name_key(one) == ref.shared_name_key(other)) != same:
+            errors.append(f"{cid}: {ref.shared_name_key(one)!r} and {ref.shared_name_key(other)!r}, expected "
+                          f"{'one key' if same else 'two keys'}")
+        shared.append({"id": cid, "names": [one, other], "same": same})
     return errors, {
         "contract_version": ref.CONTRACT_VERSION,
         "unicode_version": ref.UNICODE_VERSION,
@@ -447,11 +510,13 @@ def build():
             "username": "validate_own_name(input, 'username') where given",
             "incoming.name": "sanitize_incoming_name(input); '' means the fallback label is shown",
             "incoming.handle": "mention_handle(incoming.name, fallback_public_key)",
+            "shared_name_cases": "two cleaned names of one list: 'same' is whether their shared_name_key is one (§5.5)",
             "messages": "inserted values are wrapped in U+2068 ... U+2069 (bidi isolation)",
         },
         "cases": out_cases,
         "display_text_cases": display,
         "handle_cases": handles,
+        "shared_name_cases": shared,
     }
 
 
@@ -490,9 +555,8 @@ def main():
         print("escaping changed the document")
         return 1
     target.write_text(text, encoding="utf-8", errors="surrogatepass")
-    n = len(doc["cases"]) + len(doc["display_text_cases"]) + len(doc["handle_cases"])
-    print(f"{len(doc['cases'])} name cases, {len(doc['display_text_cases'])} display-text cases, "
-          f"{len(doc['handle_cases'])} handle cases ({n} total) -> {target}")
+    counts = {kind: len(doc[kind]) for kind in ("cases", "display_text_cases", "handle_cases", "shared_name_cases")}
+    print(", ".join(f"{count} {kind}" for kind, count in counts.items()) + f" ({sum(counts.values())} total) -> {target}")
     return 0
 
 

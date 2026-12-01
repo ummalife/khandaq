@@ -1099,6 +1099,42 @@ def mention_handle(clean_name: str, public_key_hex: str) -> str:
     return re.sub("[ '-]", "_", clean_name) if clean_name else "u" + public_key_hex[:8].upper()
 
 
+# §5.5: letters that look like a digit, whatever their script, after case folding. Letter to digit, never letter
+# to letter: "Oleg" in Latin and in Cyrillic letters stay two names.
+LOOK_ALIKES = {cp: digit for digit, letters in {
+    "0": (0x006F, 0x043E),                          # o, Cyrillic o
+    "1": (0x0069, 0x006C, 0x0456, 0x04CF,           # i, l, Cyrillic Byelorussian-Ukrainian i, palochka
+          0x0627, 0x0623, 0x0625, 0x0622, 0x0671),  # alef: bare, hamza above, hamza below, madda, wasla
+    "3": (0x0437,),                                 # Cyrillic ze
+    "5": (0x0647,),                                 # Arabic heh
+    "6": (0x0431,),                                 # Cyrillic be
+}.items() for cp in letters}
+# The Arabic and the Persian digits, which are drawn alike, as the ASCII digit of their value.
+LOOK_ALIKES.update({zero + value: str(value) for zero in (0x0660, 0x06F0) for value in range(10)})
+
+
+def fold_case(cp: int) -> int:
+    """Simple case folding of one code point (CaseFolding.txt, status C or S), no locale.
+
+    U+0130 and U+0131 are their own forms (they only have a full and a Turkic folding), U+1E9E is U+00DF, and
+    U+00DF is not "ss".
+    """
+    full = chr(cp).casefold()
+    if len(full) == 1:
+        return ord(full)
+    lower = chr(cp).lower()
+    return ord(lower) if len(lower) == 1 and lower.casefold() == full else cp
+
+
+def shared_name_key(clean_name: str) -> str:
+    """What two shown names are compared by (§5.5): equal keys mean each is shown with the end of its key.
+
+    Only compared, never shown, stored or sent.
+    """
+    s = nfc("".join(chr(fold_case(ord(ch))) for ch in clean_name))
+    return "".join(" " if ord(ch) in CONNECTORS else LOOK_ALIKES.get(ord(ch), ch) for ch in s)
+
+
 HANDLE_RE_TEXT = r"^[\p{L}\p{M}\p{Nd}_]{1,64}$"   # for clients with \p{}; Python checks below
 
 
@@ -1240,7 +1276,16 @@ def check(vectors_path: Path) -> int:
         got = incoming_handle(case["handle"])
         if got != case["result"]:
             failures.append(f"{case['id']}: incoming_handle = {got!r}, want {case['result']!r}")
-    total = len(doc["cases"]) + len(doc.get("display_text_cases", [])) + len(doc.get("handle_cases", []))
+    for case in doc.get("shared_name_cases", []):
+        one, other = case["names"]
+        if (shared_name_key(one) == shared_name_key(other)) != case["same"]:
+            failures.append(f"{case['id']}: {one!r} and {other!r}: keys {shared_name_key(one)!r} and "
+                            f"{shared_name_key(other)!r}, want {'one key' if case['same'] else 'two keys'}")
+        for name in case["names"]:
+            if sanitize_incoming_name(name) != name:
+                failures.append(f"{case['id']}: {name!r} is not a cleaned name")
+    total = sum(len(doc.get(kind, ())) for kind in
+                ("cases", "display_text_cases", "handle_cases", "shared_name_cases"))
     for line in failures:
         print("FAIL", line)
     print(f"{total} vectors, {len(failures)} failures (Unicode {UNICODE_VERSION}, contract v{CONTRACT_VERSION})")

@@ -16,6 +16,7 @@ final class NameRulesTests: XCTestCase {
         let cases: [NameCase]
         let displayTextCases: [DisplayTextCase]
         let handleCases: [HandleCase]
+        let sharedNameCases: [SharedNameCase]
 
         enum CodingKeys: String, CodingKey {
             case contractVersion = "contract_version"
@@ -23,6 +24,7 @@ final class NameRulesTests: XCTestCase {
             case cases
             case displayTextCases = "display_text_cases"
             case handleCases = "handle_cases"
+            case sharedNameCases = "shared_name_cases"
         }
     }
 
@@ -96,6 +98,12 @@ final class NameRulesTests: XCTestCase {
             case id, input, display
             case inputHex = "input_hex"
         }
+    }
+
+    private struct SharedNameCase: Decodable {
+        let id: String
+        let names: [String]
+        let same: Bool
     }
 
     private struct HandleCase: Decodable {
@@ -209,9 +217,23 @@ final class NameRulesTests: XCTestCase {
             checked += 1
             XCTAssertEqual(Self.scalars(KhandaqNames.incomingHandle(item.handle)), Self.scalars(item.result), item.id)
         }
-        // 252 vectors less the lone surrogate.
-        XCTAssertEqual(checked, 251)
-        XCTAssertEqual(checked, vectors.cases.count + vectors.displayTextCases.count + vectors.handleCases.count - 1)
+        // §5.5, as a list of contacts or members shows the pair: both with the end of their key, or none.
+        let keys = [String(repeating: "A1", count: 32), String(repeating: "B2", count: 32)]
+        for item in vectors.sharedNameCases {
+            checked += 1
+            let names = Dictionary(uniqueKeysWithValues: zip(keys, item.names))
+            let shown = NameDisplay.disambiguated(names)
+            for (key, suffix) in zip(keys, [" #A1A1A1", " #B2B2B2"]) {
+                let name = names[key] ?? ""
+                XCTAssertEqual(shown[key], item.same ? name + suffix : name, item.id)
+                XCTAssertEqual(Self.scalars(KhandaqNames.sanitizeIncomingName(name)), Self.scalars(name), item.id)
+            }
+            XCTAssertEqual(KhandaqNames.sharedNameKey(item.names[0]) == KhandaqNames.sharedNameKey(item.names[1]), item.same, item.id)
+        }
+        // 301 vectors less the lone surrogate.
+        XCTAssertEqual(checked, 300)
+        XCTAssertEqual(checked, vectors.cases.count + vectors.displayTextCases.count + vectors.handleCases.count
+                                + vectors.sharedNameCases.count - 1)
     }
 
     // MARK: - The copies

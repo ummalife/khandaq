@@ -4,6 +4,10 @@ import android.content.Context;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.zoffcc.applications.sorm.GroupDB;
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.GroupPeerDB;
@@ -135,6 +139,45 @@ public class NamesDisplayTest
         // Once per list: a second pass does not tag again.
         HelperGroup.tag_same_name_members(list);
         assertEquals("\u0418\u0441\u0430 #A1A1A1", list.get(0).name);
+    }
+
+    /** The pairs of §5.5, in the list of contacts and among the members of a group: both tagged, or none. */
+    @Test
+    public void names_that_look_alike_are_told_apart_by_key() throws Exception
+    {
+        final JsonArray pairs = JsonParser.parseString(
+                new String(NameRulesVectorsTest.resourceBytes(), StandardCharsets.UTF_8))
+                                          .getAsJsonObject().getAsJsonArray("shared_name_cases");
+        assertEquals(49, pairs.size());
+        for (final JsonElement e : pairs)
+        {
+            final JsonObject pair = e.getAsJsonObject();
+            final String id = pair.get("id").getAsString();
+            final String one = pair.getAsJsonArray("names").get(0).getAsString();
+            final String other = pair.getAsJsonArray("names").get(1).getAsString();
+            final boolean same = pair.get("same").getAsBoolean();
+            final String oneShown = same ? one + " #A1A1A1" : one;
+            final String otherShown = same ? other + " #B2B2B2" : other;
+
+            final Map<String, Integer> nameUses = new TreeMap<>();
+            AirRepository.countName(nameUses, one);
+            AirRepository.countName(nameUses, other);
+            AirRepository.countName(nameUses, "Omar");
+            assertEquals(id, oneShown, AirRepository.sameNameTagged(one, ISA_A, nameUses));
+            assertEquals(id, otherShown, AirRepository.sameNameTagged(other, ISA_B, nameUses));
+            assertEquals(id, "Omar", AirRepository.sameNameTagged("Omar", OMAR, nameUses));
+
+            final List<HelperGroup.GroupMemberDisplay> members = new ArrayList<>();
+            members.add(member(ISA_A, one));
+            members.add(member(ISA_B, other));
+            members.add(member(OMAR, "Omar"));
+            HelperGroup.tag_same_name_members(members);
+            assertEquals(id, oneShown, members.get(0).name);
+            assertEquals(id, otherShown, members.get(1).name);
+            assertEquals(id, "Omar", members.get(2).name);
+            // Only the comparison folds: the name a handle is made of is as it was.
+            assertEquals(id, other, HelperGroup.untagged_member_name(members.get(1)));
+        }
     }
 
     @Test

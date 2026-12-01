@@ -1100,6 +1100,82 @@ final class NameRules
         return t.equalsIgnoreCase(tag) || t.toUpperCase(Locale.ROOT).endsWith("#" + tag);
     }
 
+    // ---- the same name, another person (§5.5) ------------------------------------------------------------------------
+
+    /**
+     * What two shown names are compared by: letter case folded, what looks like a digit as that digit, a hyphen and an
+     * apostrophe as a space ("0leg" and "Oleg" have one key). Only compared; never shown, kept or sent.
+     */
+    static String sharedNameKey(final String cleanName)
+    {
+        final StringBuilder folded = new StringBuilder(cleanName.length());
+        for (int i = 0; i < cleanName.length(); )
+        {
+            final int ch = cleanName.codePointAt(i);
+            i += Character.charCount(ch);
+            folded.appendCodePoint(foldCase(ch));
+        }
+        final String s = nfc(folded.toString());
+        final StringBuilder key = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); )
+        {
+            final int ch = s.codePointAt(i);
+            i += Character.charCount(ch);
+            key.appendCodePoint(connector(ch) != 0 ? ' ' : lookAlikeDigit(ch));
+        }
+        return key.toString();
+    }
+
+    /**
+     * Simple case folding of one code point, without a locale. By way of upper case, so that both forms of a letter
+     * with three (final sigma, long s) meet; U+0130 and U+0131 would become "i" that way, and are their own forms.
+     */
+    private static int foldCase(final int cp)
+    {
+        return cp == 0x0130 || cp == 0x0131 ? cp : Character.toLowerCase(Character.toUpperCase(cp));
+    }
+
+    /**
+     * The ASCII digit a case-folded code point is or looks like, whatever its script: the Arabic and the Persian
+     * digits, which are drawn alike, and the letters that pass for a digit. Anything else as it is: a letter never
+     * becomes a letter.
+     */
+    private static int lookAlikeDigit(final int cp)
+    {
+        if (cp >= 0x0660 && cp <= 0x0669)
+        {
+            return '0' + (cp - 0x0660);
+        }
+        if (cp >= 0x06F0 && cp <= 0x06F9)
+        {
+            return '0' + (cp - 0x06F0);
+        }
+        switch (cp)
+        {
+            case 0x006F: // o
+            case 0x043E: // Cyrillic o
+                return '0';
+            case 0x0069: // i
+            case 0x006C: // l
+            case 0x0456: // Cyrillic Byelorussian-Ukrainian i
+            case 0x04CF: // Cyrillic palochka
+            case 0x0627: // alef
+            case 0x0623: // alef with hamza above
+            case 0x0625: // alef with hamza below
+            case 0x0622: // alef with madda
+            case 0x0671: // alef wasla
+                return '1';
+            case 0x0437: // Cyrillic ze
+                return '3';
+            case 0x0647: // Arabic heh
+                return '5';
+            case 0x0431: // Cyrillic be
+                return '6';
+            default:
+                return cp;
+        }
+    }
+
     // ---- mentions (§4) --------------------------------------------------------------------------------------------
 
     /** The @handle derived from a CLEANED name; empty -> "u" + the first 8 hex of the key, upper case. */

@@ -365,6 +365,7 @@ private extension AirListDataSource {
         }
 
         let transit = transitCounts(chats: nextChats)
+        let names = contactNames()
         var entries: [AirEntry] = []
 
         for index in 0..<chats.count {
@@ -384,6 +385,7 @@ private extension AirListDataSource {
                 }
                 entry = directEntry(for: chat,
                                     friend: friend,
+                                    names: names,
                                     transitCount: transit[chat.uniqueIdentifier] ?? 0,
                                     isFavorite: favorite,
                                     now: now,
@@ -407,7 +409,7 @@ private extension AirListDataSource {
                                         askedAt: AirLocalStore.shared.askedAt(publicKey: friend.publicKey))
             entries.append(AirEntry(id: friend.publicKey,
                                     kind: .contact,
-                                    title: friend.displayName,
+                                    title: names[friend.publicKey] ?? friend.displayName,
                                     reach: reach,
                                     preview: String(localized: reach == .pending ? "air_hint_request_sent" : "air_hint_no_messages"),
                                     previewStyle: .hint,
@@ -491,8 +493,23 @@ private extension AirListDataSource {
         return counts
     }
 
+    /// The contacts by key, each with a name of their own as the list shows it: one whose name is another's, or looks
+    /// like it, with the end of their key (docs/NAMES.md §5.5).
+    private func contactNames() -> [String: String] {
+        var names: [String: String] = [:]
+        for index in 0..<friends.count {
+            let friend = friends[index]
+            let name = friend.cleanName
+            if !name.isEmpty {
+                names[friend.publicKey] = name
+            }
+        }
+        return NameDisplay.disambiguated(names)
+    }
+
     func directEntry(for chat: OCTChat,
                      friend: OCTFriend?,
+                     names: [String: String],
                      transitCount: Int,
                      isFavorite: Bool,
                      now: TimeInterval,
@@ -505,7 +522,7 @@ private extension AirListDataSource {
                                     now: now,
                                     selfLinkSettling: linkSettling,
                                     askedAt: AirLocalStore.shared.askedAt(publicKey: friend.publicKey))
-            title = friend.displayName
+            title = names[friend.publicKey] ?? friend.displayName
         }
         else {
             // The contact was removed and only the conversation is left: nobody to reach.

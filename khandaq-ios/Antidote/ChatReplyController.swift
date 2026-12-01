@@ -360,11 +360,10 @@ final class ChatReplyController {
         return true
     }
 
-    /// The contact's own name first, as before (the header travels to others: not the alias you gave them while they
-    /// have a name), then the alias; cleaned (docs/NAMES.md §5), else "Contact #A1B2C3".
+    /// The contact's own name, cleaned (docs/NAMES.md §5), else "Contact #A1B2C3": the header travels to others, and the
+    /// alias you gave them stays on this device (§1).
     private static func friendDisplayName(_ friend: OCTFriend) -> String {
-        let own = NameDisplay.contactCleanName(nickname: nil, name: friend.name, publicKey: friend.publicKey)
-        return own.isEmpty ? friend.displayName : own
+        return NameDisplay.contact(nickname: nil, name: friend.name, publicKey: friend.publicKey)
     }
 }
 

@@ -4256,7 +4256,6 @@ public class HelperGroup
                     orma.updateGroupPeerDB().group_identifierEq(group_identifier.toLowerCase()).
                             tox_group_peer_pubkeyEq(existing.tox_group_peer_pubkey).
                             peer_name(resolved_name).
-                            last_update_timestamp(System.currentTimeMillis()).
                             execute();
                 }
                 return;
@@ -4287,7 +4286,9 @@ public class HelperGroup
             p.group_identifier = group_identifier;
             p.tox_group_peer_pubkey = peer_pubkey;
             p.peer_name = resolved_name;
-            p.last_update_timestamp = System.currentTimeMillis();
+            // KHANDAQ (inbox #105): when this device last saw the member in the group, so none for one that toxcore
+            // does not list: a saved peer, whom this device may never have seen.
+            p.last_update_timestamp = peer_num >= 0 ? System.currentTimeMillis() : 0L;
             p.first_join_timestamp = System.currentTimeMillis();
             p.Tox_Group_Role = role;
             orma.insertIntoGroupPeerDB(p);
@@ -5378,7 +5379,8 @@ public class HelperGroup
                     tox_group_peer_pubkeyEq(existing.tox_group_peer_pubkey).
                     peer_name(peer_name).
                     Tox_Group_Role(role).
-                    last_update_timestamp(System.currentTimeMillis()).
+                    // KHANDAQ (inbox #105): a member toxcore lists (it comes with its peer id) is seen now.
+                    last_update_timestamp(peerid >= 0 ? System.currentTimeMillis() : existing.last_update_timestamp).
                     execute();
         }
         catch (Exception ignored)
@@ -5482,7 +5484,7 @@ public class HelperGroup
                 return;
             }
 
-            final long now = System.currentTimeMillis();
+            // KHANDAQ (inbox #105): a mute is no sight of the member, so it moves no date (docs/MEMBERS.md).
             final GroupPeerDB existing = lookup_group_peer_by_pubkey(group_identifier, group_peer_pubkey);
 
             if (existing != null)
@@ -5490,7 +5492,6 @@ public class HelperGroup
                 orma.updateGroupPeerDB().group_identifierEq(group_identifier).
                         tox_group_peer_pubkeyEq(existing.tox_group_peer_pubkey).
                         notification_silent(silent).
-                        last_update_timestamp(now).
                         execute();
                 return;
             }
@@ -5517,8 +5518,8 @@ public class HelperGroup
             p.tox_group_peer_pubkey = group_peer_pubkey;
             // KHANDAQ (docs/NAMES.md §5.2, §5.4): the name as it arrived, never a label of the key.
             p.peer_name = tox_group_peer_get_raw_name(group_identifier, group_peer_pubkey, -1L);
-            p.last_update_timestamp = now;
-            p.first_join_timestamp = now;
+            p.last_update_timestamp = 0L;
+            p.first_join_timestamp = System.currentTimeMillis();
             p.Tox_Group_Role = role;
             p.notification_silent = silent;
 
@@ -5531,7 +5532,6 @@ public class HelperGroup
                 orma.updateGroupPeerDB().group_identifierEq(group_identifier).
                         tox_group_peer_pubkeyEq(group_peer_pubkey).
                         notification_silent(silent).
-                        last_update_timestamp(now).
                         execute();
             }
         }

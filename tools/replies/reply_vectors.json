@@ -3162,6 +3162,12 @@
    "غير معروف",
    "未知"
   ],
+  "selfWords": [
+   "You",
+   "Вы",
+   "أنت",
+   "你"
+  ],
   "fileLabels": {
    "files": [
     "Photo",
@@ -6250,6 +6256,1569 @@
     ]
    },
    {
+    "says": "A word that a client shows for whoever uses it is no name: with a key this device does not know, without a key, and with ours over nothing that we said here, nobody known. The key next to it is taken as it is.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     },
+     {
+      "row": 3,
+      "kind": "text",
+      "author": "C",
+      "confirmed": true,
+      "ms": 120000,
+      "words": "Thank you"
+     },
+     {
+      "row": 4,
+      "kind": "text",
+      "author": "A",
+      "confirmed": false,
+      "ms": 180000,
+      "words": "Bring your books"
+     },
+     {
+      "row": 5,
+      "kind": "text",
+      "author": "me",
+      "confirmed": false,
+      "ms": 240000,
+      "words": "I will be late"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "X",
+      "name": "You",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "You",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 300000,
+      "author": "me",
+      "name": "You",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "You",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "You",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     },
+     {
+      "id": 0,
+      "ms": 120000,
+      "author": "C",
+      "name": "You",
+      "words": "Thank you",
+      "reply": null,
+      "shows": "label",
+      "of": "C",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "X",
+      "name": "Вы",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "Вы",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 300000,
+      "author": "me",
+      "name": "Вы",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "Вы",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "Вы",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     },
+     {
+      "id": 0,
+      "ms": 120000,
+      "author": "C",
+      "name": "Вы",
+      "words": "Thank you",
+      "reply": null,
+      "shows": "label",
+      "of": "C",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "X",
+      "name": "أنت",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "أنت",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 300000,
+      "author": "me",
+      "name": "أنت",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "أنت",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "أنت",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     },
+     {
+      "id": 0,
+      "ms": 120000,
+      "author": "C",
+      "name": "أنت",
+      "words": "Thank you",
+      "reply": null,
+      "shows": "label",
+      "of": "C",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "X",
+      "name": "你",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "你",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 300000,
+      "author": "me",
+      "name": "你",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "你",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "你",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     },
+     {
+      "id": 0,
+      "ms": 120000,
+      "author": "C",
+      "name": "你",
+      "words": "Thank you",
+      "reply": null,
+      "shows": "label",
+      "of": "C",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "X",
+      "name": "YOU",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "YOU",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 300000,
+      "author": "me",
+      "name": "YOU",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "YOU",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "YOU",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     },
+     {
+      "id": 0,
+      "ms": 120000,
+      "author": "C",
+      "name": "YOU",
+      "words": "Thank you",
+      "reply": null,
+      "shows": "label",
+      "of": "C",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "X",
+      "name": "Y0u",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "Y0u",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 300000,
+      "author": "me",
+      "name": "Y0u",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "Y0u",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "Y0u",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     },
+     {
+      "id": 0,
+      "ms": 120000,
+      "author": "C",
+      "name": "Y0u",
+      "words": "Thank you",
+      "reply": null,
+      "shows": "label",
+      "of": "C",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "X",
+      "name": "ВЫ",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "ВЫ",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 300000,
+      "author": "me",
+      "name": "ВЫ",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "ВЫ",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "ВЫ",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     },
+     {
+      "id": 0,
+      "ms": 120000,
+      "author": "C",
+      "name": "ВЫ",
+      "words": "Thank you",
+      "reply": null,
+      "shows": "label",
+      "of": "C",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "X",
+      "name": "В​ы",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "В​ы",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 300000,
+      "author": "me",
+      "name": "В​ы",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "В​ы",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "В​ы",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     },
+     {
+      "id": 0,
+      "ms": 120000,
+      "author": "C",
+      "name": "В​ы",
+      "words": "Thank you",
+      "reply": null,
+      "shows": "label",
+      "of": "C",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "X",
+      "name": "انت",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "انت",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 300000,
+      "author": "me",
+      "name": "انت",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "انت",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "انت",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     },
+     {
+      "id": 0,
+      "ms": 120000,
+      "author": "C",
+      "name": "انت",
+      "words": "Thank you",
+      "reply": null,
+      "shows": "label",
+      "of": "C",
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "A name that only starts with such a word is a name.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     },
+     {
+      "row": 3,
+      "kind": "text",
+      "author": "C",
+      "confirmed": true,
+      "ms": 120000,
+      "words": "Thank you"
+     },
+     {
+      "row": 4,
+      "kind": "text",
+      "author": "A",
+      "confirmed": false,
+      "ms": 180000,
+      "words": "Bring your books"
+     },
+     {
+      "row": 5,
+      "kind": "text",
+      "author": "me",
+      "confirmed": false,
+      "ms": 240000,
+      "words": "I will be late"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "X",
+      "name": "Youssef",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Youssef"
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "X",
+      "name": "Выше",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Выше"
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "X",
+      "name": "You and I",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "You and I"
+     }
+    ]
+   },
+   {
+    "says": "A member, and we, whose own name is such a word, \"You\": the head has the key alone, and the quote names the member by the label of the key.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "You"
+     },
+     "A": {
+      "name": "You"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "",
+      "over": "message"
+     },
+     {
+      "row": 2,
+      "author": "me",
+      "name": "",
+      "over": "you"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "You",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "A member, and we, whose own name is such a word, \"Вы\": the head has the key alone, and the quote names the member by the label of the key.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Вы"
+     },
+     "A": {
+      "name": "Вы"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "",
+      "over": "message"
+     },
+     {
+      "row": 2,
+      "author": "me",
+      "name": "",
+      "over": "you"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "Вы",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "A member, and we, whose own name is such a word, \"أنت\": the head has the key alone, and the quote names the member by the label of the key.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "أنت"
+     },
+     "A": {
+      "name": "أنت"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "",
+      "over": "message"
+     },
+     {
+      "row": 2,
+      "author": "me",
+      "name": "",
+      "over": "you"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "أنت",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "A member, and we, whose own name is such a word, \"你\": the head has the key alone, and the quote names the member by the label of the key.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "你"
+     },
+     "A": {
+      "name": "你"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "",
+      "over": "message"
+     },
+     {
+      "row": 2,
+      "author": "me",
+      "name": "",
+      "over": "you"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "你",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "A member, and we, whose own name is such a word, \"YOU\": the head has the key alone, and the quote names the member by the label of the key.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "YOU"
+     },
+     "A": {
+      "name": "YOU"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "",
+      "over": "message"
+     },
+     {
+      "row": 2,
+      "author": "me",
+      "name": "",
+      "over": "you"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "YOU",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "A member, and we, whose own name is such a word, \"Y0u\": the head has the key alone, and the quote names the member by the label of the key.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Y0u"
+     },
+     "A": {
+      "name": "Y0u"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "",
+      "over": "message"
+     },
+     {
+      "row": 2,
+      "author": "me",
+      "name": "",
+      "over": "you"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "Y0u",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "A member, and we, whose own name is such a word, \"ВЫ\": the head has the key alone, and the quote names the member by the label of the key.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "ВЫ"
+     },
+     "A": {
+      "name": "ВЫ"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "",
+      "over": "message"
+     },
+     {
+      "row": 2,
+      "author": "me",
+      "name": "",
+      "over": "you"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "ВЫ",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "A member, and we, whose own name is such a word, \"В​ы\": the head has the key alone, and the quote names the member by the label of the key.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "В​ы"
+     },
+     "A": {
+      "name": "В​ы"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "",
+      "over": "message"
+     },
+     {
+      "row": 2,
+      "author": "me",
+      "name": "",
+      "over": "you"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "В​ы",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "A member, and we, whose own name is such a word, \"انت\": the head has the key alone, and the quote names the member by the label of the key.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "انت"
+     },
+     "A": {
+      "name": "انت"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "",
+      "over": "message"
+     },
+     {
+      "row": 2,
+      "author": "me",
+      "name": "",
+      "over": "you"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "انت",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     }
+    ]
+   },
+   {
     "says": "We have no name.",
     "group": true,
     "known": {
@@ -6543,6 +8112,205 @@
     ]
    },
    {
+    "says": "Between two people, a contact whose own name is a word for whoever uses a client.",
+    "group": false,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "You"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "",
+      "over": "message"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "You",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "And that has a name of this device's own.",
+    "group": false,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "You",
+      "alias": "Mum"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "",
+      "over": "message"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Mum"
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Mum"
+     }
+    ]
+   },
+   {
+    "says": "A name of this device's own may be such a word.",
+    "group": false,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina",
+      "alias": "You"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "Amina",
+      "over": "name"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "Amina",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "You"
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "You"
+     }
+    ]
+   },
+   {
     "says": "Between two people, a contact without a name.",
     "group": false,
     "known": {
@@ -6752,6 +8520,149 @@
      "name": ""
     },
     "over": "you"
+   },
+   {
+    "says": "A reply kept with the word \"You\" in place of a name: the key next to it stays.",
+    "kept": {
+     "author": "A",
+     "name": "You",
+     "ours": false
+    },
+    "goesOut": {
+     "author": "A",
+     "name": ""
+    },
+    "over": "message"
+   },
+   {
+    "says": "A reply kept with the word \"Вы\" in place of a name: the key next to it stays.",
+    "kept": {
+     "author": "A",
+     "name": "Вы",
+     "ours": false
+    },
+    "goesOut": {
+     "author": "A",
+     "name": ""
+    },
+    "over": "message"
+   },
+   {
+    "says": "A reply kept with the word \"أنت\" in place of a name: the key next to it stays.",
+    "kept": {
+     "author": "A",
+     "name": "أنت",
+     "ours": false
+    },
+    "goesOut": {
+     "author": "A",
+     "name": ""
+    },
+    "over": "message"
+   },
+   {
+    "says": "A reply kept with the word \"你\" in place of a name: the key next to it stays.",
+    "kept": {
+     "author": "A",
+     "name": "你",
+     "ours": false
+    },
+    "goesOut": {
+     "author": "A",
+     "name": ""
+    },
+    "over": "message"
+   },
+   {
+    "says": "A reply kept with the word \"YOU\" in place of a name: the key next to it stays.",
+    "kept": {
+     "author": "A",
+     "name": "YOU",
+     "ours": false
+    },
+    "goesOut": {
+     "author": "A",
+     "name": ""
+    },
+    "over": "message"
+   },
+   {
+    "says": "A reply kept with the word \"Y0u\" in place of a name: the key next to it stays.",
+    "kept": {
+     "author": "A",
+     "name": "Y0u",
+     "ours": false
+    },
+    "goesOut": {
+     "author": "A",
+     "name": ""
+    },
+    "over": "message"
+   },
+   {
+    "says": "A reply kept with the word \"ВЫ\" in place of a name: the key next to it stays.",
+    "kept": {
+     "author": "A",
+     "name": "ВЫ",
+     "ours": false
+    },
+    "goesOut": {
+     "author": "A",
+     "name": ""
+    },
+    "over": "message"
+   },
+   {
+    "says": "A reply kept with the word \"В​ы\" in place of a name: the key next to it stays.",
+    "kept": {
+     "author": "A",
+     "name": "В​ы",
+     "ours": false
+    },
+    "goesOut": {
+     "author": "A",
+     "name": ""
+    },
+    "over": "message"
+   },
+   {
+    "says": "A reply kept with the word \"انت\" in place of a name: the key next to it stays.",
+    "kept": {
+     "author": "A",
+     "name": "انت",
+     "ours": false
+    },
+    "goesOut": {
+     "author": "A",
+     "name": ""
+    },
+    "over": "message"
+   },
+   {
+    "says": "Such a word, over a message of ours.",
+    "kept": {
+     "author": "me",
+     "name": "You",
+     "ours": true
+    },
+    "goesOut": {
+     "author": "me",
+     "name": ""
+    },
+    "over": "you"
+   },
+   {
+    "says": "Such a word and no tail.",
+    "kept": {
+     "author": null,
+     "name": "You",
+     "ours": false
+    },
+    "goesOut": {
+     "author": null,
+     "name": ""
+    },
+    "over": "message"
    }
   ],
   "wires": [

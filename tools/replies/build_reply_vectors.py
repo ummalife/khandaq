@@ -20,17 +20,18 @@ quote brings to the middle and lights, all of its bubble: "leadsTo", null when t
 is where the tap leads in a client from before this rule, when that is another row.
 
 "heads" is whom a head names, as it goes out and as the line over the quote shows it. "unknownWords" are the words that
-the clients up to 0.2.98 wrote in place of a name, in their four languages. "fileLabels" are the words a client quotes a
-file by that shows no caption: "files" the labels of any file, "albums" those of an album, with any number in them, and
-"words" are no labels. A case there has a "log" as above and what this device knows of the people by their key, "known":
-the "name" they gave themselves and the "alias" they have here; "X" is somebody it does not know. "writes" are replies
-begun to a row: the "author" whose key the tail of the head is of (null for none), the "name" in it, and what stands
-"over" the field: "you", the "name", or "message" for no name. "reads" are heads over a quote: the "id" in them, "ms",
-the "author" of the tail, "name", "words", the "reply" that has the head when it is a row of the log, and what the quote
-"shows": "you", the "name" ("said") or the "label" of the key "of" somebody known, the "header" for the name that came
-("said"), "unconfirmed" or "unknown". The name has the tone of the author it is "of", and none for the last three. An id
-is of a row here in a reply of ours alone; a head that is of no row of the log and has an id is of one of ours. "drafts"
-are replies that a chat kept with the words in its field: "kept" as it was written, "ours" when it answers a message of
+the clients up to 0.2.98 wrote in place of a name, in their four languages, and "selfWords" the ones that a client shows
+in place of the name of whoever uses it. "fileLabels" are the words a client quotes a file by that shows no caption:
+"files" the labels of any file, "albums" those of an album, with any number in them, and "words" are no labels. A case
+there has a "log" as above and what this device knows of the people by their key, "known": the "name" they gave
+themselves and the "alias" they have here; "X" is somebody it does not know. "writes" are replies begun to a row: the
+"author" whose key the tail of the head is of (null for none), the "name" in it, and what stands "over" the field:
+"you", the "name", or "message" for no name. "reads" are heads over a quote: the "id" in them, "ms", the "author" of the
+tail, "name", "words", the "reply" that has the head when it is a row of the log, and what the quote "shows": "you", the
+"name" ("said") or the "label" of the key "of" somebody known, the "header" for the name that came ("said"),
+"unconfirmed" or "unknown". The name has the tone of the author it is "of", and none for the last three. An id is of a
+row here in a reply of ours alone; a head that is of no row of the log and has an id is of one of ours. "drafts" are
+replies that a chat kept with the words in its field: "kept" as it was written, "ours" when it answers a message of
 ours, and what goes out. "wires" are heads as they travel: the text that is written, and read as these fields.
 
 "glue" is what a client does round the functions, in words, with the tests that hold each client to it: none in a
@@ -40,10 +41,12 @@ and a test that is named must be in a file of its client.
 import json
 import re
 import sys
-import unicodedata
 from itertools import product
 from pathlib import Path
 from xml.etree import ElementTree
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "names"))
+import name_vectors_check as rules  # noqa: E402
 
 SECOND = 1_000
 MINUTE = 60 * SECOND
@@ -64,6 +67,8 @@ TEST_FILES = {
 }
 # What the clients up to 0.2.98 wrote in place of a name they did not have: English, Russian, Arabic, Chinese.
 UNKNOWN_WORDS = ["Unknown", "Неизвестно", "غير معروف", "未知"]
+# What a client shows in place of the name of whoever uses it, in these languages.
+SELF_WORDS = ["You", "Вы", "أنت", "你"]
 # What the clients write for a photo, a video, a sound, a voice message and a file without a name, in these languages.
 FILE_LABELS = ["Photo", "Video", "Audio", "Voice message", "File",
                "Фото", "Видео", "Аудио", "Голосовое сообщение", "Файл",
@@ -207,18 +212,29 @@ def leads_to(one, head, words=words_of):
 
 
 def clean(name):
-    """What the rules of names (docs/NAMES.md 5) leave of the names here: no invisible characters, one line."""
-    return " ".join("".join(c for c in name if unicodedata.category(c) not in ("Cc", "Cf")).split())
+    """A name as the rules of names leave it (docs/NAMES.md 5.2)."""
+    return rules.sanitize_incoming_name(name)
 
 
 def is_unknown_word(name):
+    """Whether a name is the word that an older version wrote for nobody known."""
     return clean(name).casefold() in [word.casefold() for word in UNKNOWN_WORDS]
 
 
+def is_self_word(name):
+    """Whether a name, as it looks (docs/NAMES.md 5.5), is the word that a client shows for whoever uses it."""
+    return rules.shared_name_key(clean(name)) in [rules.shared_name_key(word) for word in SELF_WORDS]
+
+
+def shown_name(name):
+    """The name that came from its owner as the lines of a reply show it: no word for whoever uses the device."""
+    return "" if is_self_word(name) else clean(name)
+
+
 def own_name(one, author):
-    """The name an author gave themselves, as a head carries it; a word for nobody is no name."""
-    name = clean(one["known"].get(author, {}).get("name", ""))
-    return "" if is_unknown_word(name) else name
+    """The name an author gave themselves, as a head carries it: a word for nobody, or for us, is no name."""
+    name = one["known"].get(author, {}).get("name", "")
+    return "" if is_unknown_word(name) else shown_name(name)
 
 
 def head_of(one, row):
@@ -233,11 +249,12 @@ def over_field(one, row):
 
 
 def person(one, author):
-    """Somebody this device knows, as it shows them: (what it shows, of whom, the name)."""
+    """Somebody this device knows, as it shows them: (what it shows, of whom, the name). The alias is the choice of
+    whoever uses the device, and may be any word."""
     if author == "me":
         return "you", "me", None
     known = one["known"][author]
-    name = clean(known.get("alias", "")) or clean(known["name"])
+    name = clean(known.get("alias", "")) or shown_name(known["name"])
     return ("name", author, name) if name else ("label", author, None)
 
 
@@ -290,14 +307,14 @@ def is_named(head, file):
 
 def over_quote(one, head):
     """Whom the line over a quote names: (what it shows, of whom, the name)."""
-    name = clean(head["name"])
-    if is_unknown_word(name):
+    if is_unknown_word(head["name"]):
         return "unknown", None, None
-    if head["author"] is None and not name:
+    if head["author"] is None and not clean(head["name"]):
         row = quoted_here(one, head)
         return person(one, row["author"]) if row else ("unconfirmed", None, None)
     if head["author"] in one["known"] and (head["author"] != "me" or quotes_ours(one, head)):
         return person(one, head["author"])
+    name = shown_name(head["name"])
     return ("header", None, name) if name else ("unknown", None, None)
 
 
@@ -305,7 +322,7 @@ def sent_draft(draft):
     """Whom a reply kept with a draft names when it goes out: a word of an older version names nobody, and the tail next
     to it may be of an author nobody confirmed; that of a message of ours is ours."""
     if not is_unknown_word(draft["name"]):
-        return draft["author"], clean(draft["name"])
+        return draft["author"], shown_name(draft["name"])
     return (draft["author"] if draft["ours"] else None), ""
 
 
@@ -511,6 +528,8 @@ BOOKS = "Bring your books"
 LATE = "I will be late"
 YES = "Yes"
 OTHER = "Somebody Else"
+# As the words for us look: in capitals, with a digit for a letter, without a mark, with a character that is not seen.
+LIKE_SELF_WORDS = ["YOU", "Y0u", "ВЫ", "В\u200bы", "انت"]
 PEOPLE = {"me": {"name": "Yusuf"}, "A": {"name": "Amina"}, "B": {"name": "Bilal"}, "C": {"name": ""}}
 
 
@@ -671,6 +690,25 @@ def head_cases():
                         [text(1, "A", 0, LESSON), text(2, "me", MINUTE, TEN)],
                         writes=[write(1, "A", "", "message"), write(2, "me", "", "you")],
                         reads=[read(0, "A", "", LESSON, "name", "A", word), read(MINUTE, "me", "", TEN, "you", "me")])
+    yield head_case("A word that a client shows for whoever uses it is no name: with a key this device does not know, "
+                    "without a key, and with ours over nothing that we said here, nobody known. The key next to it is "
+                    "taken as it is.", PEOPLE, day(),
+                    reads=[one for word in SELF_WORDS + LIKE_SELF_WORDS
+                           for one in (read(0, "X", word, SEA, "unknown"), read(0, None, word, LESSON, "unknown"),
+                                       read(5 * MINUTE, "me", word, SEA, "unknown"),
+                                       read(MINUTE, "me", word, TEN, "you", "me"),
+                                       read(0, "A", word, LESSON, "name", "A", "Amina"),
+                                       read(2 * MINUTE, "C", word, THANKS, "label", "C"))])
+    yield head_case("A name that only starts with such a word is a name.", PEOPLE, day(),
+                    reads=[read(0, "X", name, SEA, "header", said=name) for name in ("Youssef", "Выше", "You and I")])
+    for word in SELF_WORDS + LIKE_SELF_WORDS:
+        yield head_case("A member, and we, whose own name is such a word, %s: the head has the key alone, and the "
+                        "quote names the member by the label of the key." % json.dumps(word, ensure_ascii=False),
+                        {"me": {"name": word}, "A": {"name": word}},
+                        [text(1, "A", 0, LESSON), text(2, "me", MINUTE, TEN)],
+                        writes=[write(1, "A", "", "message"), write(2, "me", "", "you")],
+                        reads=[read(0, "A", "", LESSON, "label", "A"), read(0, "A", word, LESSON, "label", "A"),
+                               read(0, None, "", LESSON, "label", "A"), read(MINUTE, "me", "", TEN, "you", "me")])
     yield head_case("We have no name.", {"me": {"name": ""}, "A": {"name": "Amina"}},
                     [text(1, "A", 0, LESSON), text(2, "me", MINUTE, TEN)], writes=[write(2, "me", "", "you")],
                     reads=[read(MINUTE, "me", "", TEN, "you", "me"), read(MINUTE, None, "", TEN, "you", "me")])
@@ -693,6 +731,20 @@ def head_cases():
                     {"me": {"name": "Yusuf"}, "A": {"name": "", "alias": "Mum"}}, two,
                     writes=[write(1, "A", "", "message")], reads=[read(0, "A", "", LESSON, "name", "A", "Mum")],
                     group=False)
+    yield head_case("Between two people, a contact whose own name is a word for whoever uses a client.",
+                    {"me": {"name": "Yusuf"}, "A": {"name": "You"}}, two, writes=[write(1, "A", "", "message")],
+                    reads=[read(0, "A", "", LESSON, "label", "A"), read(0, "A", "You", LESSON, "label", "A"),
+                           read(0, None, "", LESSON, "label", "A")], group=False)
+    yield head_case("And that has a name of this device's own.",
+                    {"me": {"name": "Yusuf"}, "A": {"name": "You", "alias": "Mum"}}, two,
+                    writes=[write(1, "A", "", "message")],
+                    reads=[read(0, "A", "", LESSON, "name", "A", "Mum"), read(0, None, "", LESSON, "name", "A", "Mum")],
+                    group=False)
+    yield head_case("A name of this device's own may be such a word.",
+                    {"me": {"name": "Yusuf"}, "A": {"name": "Amina", "alias": "You"}}, two,
+                    writes=[write(1, "A", "Amina", "name")],
+                    reads=[read(0, "A", "Amina", LESSON, "name", "A", "You"),
+                           read(0, None, "", LESSON, "name", "A", "You")], group=False)
     yield head_case("Between two people, a contact without a name.", {"me": {"name": ""}, "A": {"name": ""}}, two,
                     writes=[write(1, "A", "", "message"), write(2, "me", "", "you")],
                     reads=[read(0, "A", "", LESSON, "label", "A"), read(0, "A", OTHER, LESSON, "label", "A"),
@@ -710,6 +762,11 @@ def drafts():
     yield draft("Such a word and no tail.", None, "Unknown", None, "", "message")
     yield draft("A reply of an older version to a message of ours, when we had no name.", "me", "Unknown", "me", "",
                 "you", ours=True)
+    for word in SELF_WORDS + LIKE_SELF_WORDS:
+        yield draft("A reply kept with the word %s in place of a name: the key next to it stays."
+                    % json.dumps(word, ensure_ascii=False), "A", word, "A", "", "message")
+    yield draft("Such a word, over a message of ours.", "me", "You", "me", "", "you", ours=True)
+    yield draft("Such a word and no tail.", None, "You", None, "", "message")
 
 
 def wires():
@@ -735,16 +792,16 @@ def glues():
                "The tap brings the picture and its caption to the middle together and lights the whole bubble.",
                android=["the_tap_lights_the_bubble_that_shows_the_message"], desktop=["theWholeBubbleIsLit"])
     yield glue("heads",
-               "Every case of the heads: a reply begun, what stands over the field, and what the quote shows, in a chat "
-               "that shows all of its messages and in one whose message is not among those it shows.",
+               "Every case of the heads: a reply begun, what stands over the field, and what the quote shows, in a "
+               "chat that shows all of its messages and in one whose message is not among those it shows.",
                android=["every_case_of_the_heads"])
     yield glue("drafts", "Every draft of a reply, those of older versions with them.",
                android=["every_draft_of_the_heads"])
     yield glue("wire", "A head is written and read as it travels, and the words and the labels are the same.",
                android=["every_head_travels_as_it_is_written", "the_words_and_the_labels_of_the_heads"])
     yield glue("again",
-               "A quote says its author anew when the message it quotes comes, changes or has its author confirmed; its "
-               "head stays as it came.",
+               "A quote says its author anew when the message it quotes comes, changes or has its author confirmed; "
+               "its head stays as it came.",
                android=["a_quote_keeps_its_head_and_says_the_same_when_it_is_asked_again",
                         "a_quote_is_drawn_again_when_the_message_it_quotes_comes_or_changes"])
 
@@ -832,6 +889,28 @@ def labels_of_the_desktop():
             yield is_album_label, opens.replace("%1", holds)
 
 
+def self_words_of_the_clients():
+    """What each client shows for whoever uses it now: Android, iOS, the desktop."""
+    res = ROOT / "khandaq-android-trifa/android-refimpl-app/app/src/main/res"
+    for folder in ("values", "values-ru", "values-ar", "values-zh-rCN"):
+        root = ElementTree.parse(res / folder / "strings.xml").getroot()
+        yield next(word.text for word in root if word.get("name") == "chat_reply_self_name")
+    for language in ("en", "ru", "ar", "zh"):
+        body = (ROOT / "khandaq-ios/Antidote" / (language + ".lproj") / "Localizable.strings").read_text("utf-8")
+        yield re.search('^"chat_reply_self_name" = "(.*)";$', body, re.MULTILINE).group(1)
+    for language in ("ru", "ar", "zh_CN"):
+        tree = ElementTree.parse(ROOT / "khandaq-desktop/translations" / (language + ".ts"))
+        air = next(context for context in tree.getroot() if context.findtext("name") == "Air")
+        yield next(one.findtext("translation") for one in air.findall("message") if one.findtext("source") == "You"
+                   and one.findtext("comment", "").startswith("in the quote of a reply"))
+
+
+def wrong_self_words():
+    for word in self_words_of_the_clients():
+        if word not in SELF_WORDS:
+            yield "a client shows %s for whoever uses it: no such word in the list" % word
+
+
 def wrong_labels():
     """Labels that the clients write now and the lists do not have, and words that are no label to us and are one."""
     for client in (labels_of_android, labels_of_ios, labels_of_the_desktop):
@@ -857,7 +936,7 @@ def main(argv):
     files = [a for a in argv[1:] if not a.startswith("--")] or [str(Path(__file__).with_name("reply_vectors.json"))]
     all_cases, all_heads, all_drafts, all_glue = list(cases()), list(head_cases()), list(drafts()), list(glues())
     wrong = (list(wrong_cases(all_cases)) + list(wrong_heads(all_heads, all_drafts)) + list(wrong_labels())
-             + list(missing_tests(all_glue)))
+             + list(wrong_self_words()) + list(missing_tests(all_glue)))
     if wrong:
         print("\n".join(wrong), file=sys.stderr)
         return 1
@@ -867,8 +946,8 @@ def main(argv):
               "words": NO_LABELS}
     body = json.dumps({"rule": "design/DESIGN.md, \"Replies, forwards, reactions\"", "captionMs": CAPTION_MS,
                        "sameTimeMs": SAME_TIME_MS, "sameWordsMs": SAME_WORDS_MS, "cases": all_cases,
-                       "heads": {"unknownWords": UNKNOWN_WORDS, "fileLabels": labels, "cases": all_heads,
-                                 "drafts": all_drafts, "wires": list(wires())},
+                       "heads": {"unknownWords": UNKNOWN_WORDS, "selfWords": SELF_WORDS, "fileLabels": labels,
+                                 "cases": all_heads, "drafts": all_drafts, "wires": list(wires())},
                        "glue": all_glue, "testFiles": TEST_FILES}, ensure_ascii=False, indent=1) + "\n"
     for path in files:
         if check:

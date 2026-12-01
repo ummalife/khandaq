@@ -187,6 +187,16 @@ public class ReplyHeadsTest
         }
         assertFalse(ReplyHeads.isUnknownWord(null));
         assertFalse(ReplyHeads.isUnknownWord(""));
+        final JsonArray ours = heads.getAsJsonArray("selfWords");
+        assertTrue(ours.size() > 0);
+        for (final JsonElement word : ours)
+        {
+            assertTrue(word.getAsString(), ReplyHeads.isSelfWord(" " + word.getAsString() + "\u200B"));
+            assertFalse(word.getAsString(), ReplyHeads.isUnknownWord(word.getAsString()));
+            assertEquals("", ReplyHeads.carried(word.getAsString()));
+        }
+        assertFalse(ReplyHeads.isSelfWord(null));
+        assertFalse(ReplyHeads.isSelfWord(""));
         assertEquals("", ReplyHeads.carried(null));
         assertEquals("Amina", ReplyHeads.carried(" Amina "));
         final JsonObject labels = heads.getAsJsonObject("fileLabels");

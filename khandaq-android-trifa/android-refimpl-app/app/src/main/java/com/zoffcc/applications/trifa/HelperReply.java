@@ -5,6 +5,7 @@ import org.khandaq.messenger.R;
 import android.content.Context;
 import android.util.Log;
 
+import com.zoffcc.applications.sorm.FriendList;
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.Message;
 
@@ -160,6 +161,20 @@ final class HelperReply
         }
     }
 
+    /**
+     * How the line over a quote shows whoever has the key: by the name that the chat has for them, else by the label. A
+     * word for whoever uses a client (ReplyHeads.isSelfWord) is no name, unless they gave it here themselves: an alias.
+     */
+    private static String shownAs(final String key, @Nullable final String name, final String label)
+    {
+        if ((name != null) && ReplyHeads.isSelfWord(name))
+        {
+            final FriendList friend = HelperFriend.lookup_friendlist_by_pubkey(key);
+            return ((friend != null) && name.equals(NameRules.sanitizeIncomingName(friend.alias_name))) ? name : label;
+        }
+        return (name != null) ? name : label;
+    }
+
     /** The chat with one person, or Saved Messages, that the reply m stands in. */
     private static final class DirectChat implements ReplyHeads.Chat
     {
@@ -194,7 +209,7 @@ final class HelperReply
             }
             final String name = HelperFriend.display_name_from_friendlist(HelperFriend.lookup_friendlist_by_pubkey(key),
                                                                           key);
-            return (name != null) ? name : HelperFriend.contact_fallback_label(key);
+            return shownAs(key, name, HelperFriend.contact_fallback_label(key));
         }
 
         @Override
@@ -244,7 +259,7 @@ final class HelperReply
         public String shown(final String key, @Nullable final String keptName)
         {
             final String name = HelperGroup.group_entry_author_name(m.group_identifier, key, keptName);
-            return (name != null) ? name : HelperFriend.member_fallback_label(key);
+            return shownAs(key, name, HelperFriend.member_fallback_label(key));
         }
 
         @Override

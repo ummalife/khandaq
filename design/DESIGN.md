@@ -401,8 +401,9 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
   to the bubble of both, which comes to the middle and is lit whole (01.12.2026, inbox #109). The cases, and
   the tests that hold each client to them: `tools/replies/reply_vectors.json`.
 - **Whom a quote names** is the author as this device knows them (`docs/NAMES.md` 9), "You" only over a message
-  of ours for certain. One whose author nobody confirmed says "Author not confirmed", and one of nobody known
-  here the name that came with it, or "Unknown" without one, all three in meta. Over the field a reply says
+  of ours for certain: a name that looks like that word is no name. One whose author nobody confirmed says
+  "Author not confirmed", and one of nobody known here the name that came with it, or "Unknown" without one,
+  all three in meta. Over the field a reply says
   "In reply to yourself", "In reply to" and the name it carries, or "Reply to a message" when it carries none
   (01.12.2026, inbox #115; the cases are the "heads" of the same file).
 - **A forwarded message** says "Forwarded from" and the name, isolated, as a line of its own in meta, `label`.

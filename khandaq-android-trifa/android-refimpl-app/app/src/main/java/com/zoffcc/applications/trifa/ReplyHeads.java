@@ -23,6 +23,8 @@ final class ReplyHeads
 {
     /** What the clients up to 0.2.98 wrote in place of a name they did not have. */
     private static final String[] UNKNOWN_WORDS = {"Unknown", "Неизвестно", "غير معروف", "未知"};
+    /** What a client shows in place of the name of whoever uses it, as names are compared by their look. */
+    private static final Set<String> SELF_WORDS = lookOf("You", "Вы", "أنت", "你");
     /** What the clients write for a photo, a video, a sound, a voice message and a file without a name. */
     private static final Set<String> FILE_LABELS = new HashSet<>(Arrays.asList(
             "Photo", "Video", "Audio", "Voice message", "File",
@@ -184,10 +186,29 @@ final class ReplyHeads
         return false;
     }
 
+    /**
+     * Whether a name looks like the word that a client shows for whoever uses it (docs/NAMES.md §5.5): over a quote it
+     * would be read as "You", which is said of ours alone.
+     */
+    static boolean isSelfWord(@Nullable final String name)
+    {
+        return SELF_WORDS.contains(NameRules.sharedNameKey(NameRules.sanitizeIncomingName(name)));
+    }
+
+    private static Set<String> lookOf(final String... words)
+    {
+        final Set<String> looks = new HashSet<>();
+        for (final String word : words)
+        {
+            looks.add(NameRules.sharedNameKey(word));
+        }
+        return looks;
+    }
+
     /** The name an author gave themselves, as a head carries it; "" for none. */
     static String carried(@Nullable final String name)
     {
-        return isUnknownWord(name) ? "" : NameRules.sanitizeIncomingName(name);
+        return (isUnknownWord(name) || isSelfWord(name)) ? "" : NameRules.sanitizeIncomingName(name);
     }
 
     static boolean isFileLabel(@Nullable final String words)
@@ -223,11 +244,10 @@ final class ReplyHeads
         {
             return;
         }
-        final String name = NameRules.sanitizeIncomingName(reply.senderName);
         final String tail = MessageReplyHelper.authorTail(reply);
         // So it stays when the chat knows no more of the author, or cannot be asked.
-        reply.shownName = name;
-        reply.authorUnconfirmed = tail.isEmpty() && name.isEmpty();
+        reply.shownName = carried(reply.senderName);
+        reply.authorUnconfirmed = tail.isEmpty() && NameRules.sanitizeIncomingName(reply.senderName).isEmpty();
         if (reply.authorUnconfirmed)
         {
             final Near row = quoted(chat.near(reply.sortTimestampMs), reply);

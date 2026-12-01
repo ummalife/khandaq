@@ -418,6 +418,11 @@ Arabic ہ, ە and ھ `5`; Tamil ௧ க, ௨ உ, ௪ ச, ௭ எ, ௮ அ; Mal
 Ʒ and Ȝ `3`, Ƽ `5`, ȣ `8`; the zeros of other scripts that look like o. Dotless ı and the letters
 of other pairs (rn and m) are not digits and are left out as well.
 
+A name that a person gave themselves and that has the key of a word a client shows for whoever uses it
+("You", «Вы», «أنت», «你») is the same as the name of the reader: it MUST always be shown with the end of
+the key, as if somebody else in the list had it. From 0.3.0; in the line over a quote such a name is no name
+(§9).
+
 Where the suffix shows: the list of contacts and the members of a group, in every client. The desktop
 shows it wherever a contact or a member is named; over a message in a group Android and iOS show the
 name alone for now.
@@ -509,7 +514,11 @@ control/bidi removal MUST run on every OS.
   the same words to all then; else "Author not confirmed". A private message is not quoted to the group,
   so it names nobody and proves nothing, and it is no second author of the words. Versions up to 0.2.98
   wrote "Unknown", «Неизвестно», «غير معروف» or «未知» for no name: such a word is no name, and the quote
-  under it names nobody. Cases and labels: "heads" in `tools/replies/reply_vectors.json` (inbox #115).
+  under it names nobody. A name that looks like the word a client shows for whoever uses it ("You", «Вы»,
+  «أنت», «你»; compared by `shared_name_key`, §5.5) is no name either: it is not written, a header with it
+  shows as one without a name, and an author who gave it to themselves shows as one without a name, by the
+  label of the key. The alias a contact has here may be any word. Cases, words and labels: "heads" in
+  `tools/replies/reply_vectors.json` (inbox #115).
 - **Contact offers (0x61/0x62, group contact exchange):** no name on the wire; the local member name
   is used — keep it so.
 

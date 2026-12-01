@@ -21,6 +21,7 @@
 #include "../customtextdocument.h"
 #include "../documentcache.h"
 #include "src/model/air/airmention.h"
+#include "src/persistence/settings.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"

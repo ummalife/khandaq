@@ -325,6 +325,15 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
                            messageId:(uint32_t)messageId
                                 text:(NSString *)text;
 
+/**
+ * KHANDAQ (#48 packet copies): the public texts of the group kept under this message id that name `authorKeyHex` as
+ * their author, whatever their words: on the text as the history brought it (messageText.groupSenderPubkey), or on
+ * the row as toxcore gave it to a live one (groupPrivatePeerPubkey). Empty for an id of 0 or a key not of 64 digits.
+ */
+- (RLMResults *)groupPublicTextRowsInChat:(OCTChat *)chat
+                                messageId:(uint32_t)messageId
+                             authorKeyHex:(NSString *)authorKeyHex;
+
 // KHANDAQ (#42): persistent dedup that survives an app restart. History-sync re-delivers a message
 // with its ORIGINAL timestamp; matching chat + identical text + (near) the same dateInterval catches
 // a re-synced copy whose volatile messageId no longer matches the stored one. The tight window keeps

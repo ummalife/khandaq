@@ -16,6 +16,10 @@ NS_ASSUME_NONNULL_BEGIN
 /// is kept as long from when it was made (DESIGN-contact-ids.md §3).
 FOUNDATION_EXPORT const NSTimeInterval kOCTGroupContactOfferLifetime;
 
+/// KHANDAQ (#48 packet copies): how many offers answered here are kept (-markOfferAnsweredFromMember:...), as many as the
+/// desktop and Android keep: the oldest answer goes first.
+FOUNDATION_EXPORT const NSUInteger kOCTGroupContactAnsweredOffersMax;
+
 /// Sends the packet of `kind` with our own address and `nonceHex` to that member, lossless over the group's private
 /// channel. NO when our address does not hold or toxcore refused the packet.
 FOUNDATION_EXPORT BOOL OCTGroupContactSendPacket(OCTTox *tox,
@@ -155,6 +159,24 @@ FOUNDATION_EXPORT NSString *OCTGroupContactLocalizedString(NSString *key, NSStri
 - (void)saveIncomingOffer:(OCTGroupContactIncomingOffer *)offer;
 - (nullable OCTGroupContactIncomingOffer *)incomingOfferFromContact:(NSString *)contactPublicKeyHex;
 - (void)removeIncomingOfferFromContact:(NSString *)contactPublicKeyHex;
+
+#pragma mark - Offers we answered
+
+// KHANDAQ (#48 packet copies): toxcore may hand an offer over again later, also after a restart. An offer a member sent
+// us that was declined or accepted here, or answered at once because they were a contact already, is kept by group,
+// member and nonce, so that its copy asks nothing again, also once the contact is removed. Only the
+// kOCTGroupContactAnsweredOffersMax answered last are kept.
+
+/// The offer of that member of that group with that nonce is answered (`now` orders the answers).
+- (void)markOfferAnsweredFromMember:(NSString *)memberPublicKeyHex
+                            inGroup:(NSString *)groupChatIdHex
+                           nonceHex:(NSString *)nonceHex
+                                 at:(NSTimeInterval)now;
+- (BOOL)isOfferAnsweredFromMember:(NSString *)memberPublicKeyHex
+                          inGroup:(NSString *)groupChatIdHex
+                         nonceHex:(NSString *)nonceHex;
+/// The offer that contact sent us, which waits as a request, is answered: kept as answered and dropped.
+- (void)answerIncomingOfferFromContact:(NSString *)contactPublicKeyHex at:(NSTimeInterval)now;
 
 #pragma mark - Members known as contacts
 

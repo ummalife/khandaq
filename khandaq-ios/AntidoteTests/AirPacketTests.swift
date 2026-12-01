@@ -396,7 +396,8 @@ class AirPacketTests: XCTestCase {
         }
         var reactions: [String: [String]] = [:]
         for entry in entries {
-            if let emoji = entry["e"] as? String, let actors = entry["p"] as? [String] {
+            // KHANDAQ (#48 packet copies): the entry of the members' times has no emoji: no reaction, as no chip shows it.
+            if let emoji = entry["e"] as? String, !emoji.isEmpty, let actors = entry["p"] as? [String] {
                 reactions[emoji] = actors
             }
         }

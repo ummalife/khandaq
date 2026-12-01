@@ -165,6 +165,22 @@ final class MediaAlbum
         return hex(id, 0, TAG_BYTES);
     }
 
+    /**
+     * The length of a video as its badge says it: "0:04", "12:34", "1:02:03"; null when not known. A cell of an album
+     * shows it over itself (QA 01.12); a video on its own draws it on its picture (ChatMediaHelper).
+     */
+    static String videoLength(final long durationMs)
+    {
+        if (durationMs <= 0)
+        {
+            return null;
+        }
+        final long totalSec = durationMs / 1000;
+        return (totalSec >= 3600)
+               ? String.format(Locale.US, "%d:%02d:%02d", totalSec / 3600, (totalSec % 3600) / 60, totalSec % 60)
+               : String.format(Locale.US, "%d:%02d", totalSec / 60, totalSec % 60);
+    }
+
     /** A new album id: 8 random bytes, not all zero, as 16 lowercase hex. */
     static String newAlbumId(final Random random)
     {

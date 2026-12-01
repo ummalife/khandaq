@@ -411,4 +411,17 @@ public class MediaAlbumTest
         assertEquals("0505050505050505", MediaAlbum.newAlbumId(zeros));
         assertNotEquals(MediaAlbum.newAlbumId(new Random(1)), MediaAlbum.newAlbumId(new Random(2)));
     }
+
+    @Test
+    public void a_videos_cell_says_its_length_whole()
+    {
+        // QA 01.12: the length a cell shows over itself, whatever the share of the grid it is cropped to.
+        assertEquals("0:04", MediaAlbum.videoLength(4_000));
+        assertEquals("0:04", MediaAlbum.videoLength(4_999));
+        assertEquals("12:34", MediaAlbum.videoLength(754_000));
+        assertEquals("1:02:03", MediaAlbum.videoLength(3_723_000));
+        assertNull(MediaAlbum.videoLength(0));
+        assertNull(MediaAlbum.videoLength(-1));
+    }
+
 }

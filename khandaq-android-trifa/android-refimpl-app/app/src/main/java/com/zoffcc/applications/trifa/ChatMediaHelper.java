@@ -14,6 +14,8 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.widget.ImageView;
 
+import androidx.annotation.Nullable;
+
 import com.bumptech.glide.Priority;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
@@ -627,11 +629,30 @@ public final class ChatMediaHelper
     private static final android.util.LruCache<String, Bitmap> video_thumb_cache =
             new android.util.LruCache<>(24);
 
-    static void bindVideoPreview(final Context context, final String vfsPath, final long messageId,
-                                 final String exportPath, final ImageView previewImage)
+    /** Told the length of a video, on the main thread; -1 when it is not known. */
+    interface VideoLengthShown
     {
-        final String previewSig = "vid:" + messageId + ":" + vfsPath;
-        final RequestOptions glideOptions = new RequestOptions().
+        void onLength(long durationMs);
+    }
+
+    // KHANDAQ (owner task 4, QA 01.12): the lengths found for the pictures above, for a cell bound again.
+    private static final android.util.LruCache<String, Long> video_length_cache = new android.util.LruCache<>(48);
+
+    /**
+     * A video's picture: its frame, a play button and its length (#172, #173). With {@code onLength}, for a cell of an
+     * album (MediaAlbumUi.CellView): the picture is the frame and
+     * its play button only, square-cornered, and the length goes to {@code onLength} to show over the cell. Cropped
+     * to its share of the grid, a badge drawn on the frame lost its start or the whole of itself, and the rounded
+     * corners showed inside the grid.
+     */
+    static void bindVideoPreview(final Context context, final String vfsPath, final long messageId,
+                                 final String exportPath, final ImageView previewImage,
+                                 @Nullable final VideoLengthShown onLength)
+    {
+        final boolean cell = (onLength != null);
+        final String cacheKey = cell ? ("cell:" + vfsPath) : vfsPath;
+        final String previewSig = (cell ? "cell:" : "vid:") + messageId + ":" + vfsPath;
+        final RequestOptions glideOptions = cell ? new RequestOptions().centerCrop() : new RequestOptions().
                 centerCrop().
                 optionalTransform(new RoundedCorners(ChatBubbleUiHelper.media_corner_radius_px(context)));
 
@@ -641,9 +662,14 @@ public final class ChatMediaHelper
         // (hideMediaPreview), so it stood blank for a few frames each time a row was drawn whole, and a video being
         // sent to a group blinked with its progress (Khandaq Testers, Android, 8240). The model is the cached bitmap
         // itself, so the memory holds one rounded copy of it at the size of the box.
-        final Bitmap cached = video_thumb_cache.get(vfsPath);
+        final Bitmap cached = video_thumb_cache.get(cacheKey);
         if (cached != null)
         {
+            if (cell)
+            {
+                final Long length = video_length_cache.get(vfsPath);
+                onLength.onLength((length != null) ? length : -1);
+            }
             previewImage.setTag(R.id.ft_preview_image, previewSig);
             GlideApp.with(context).load(cached).
                     diskCacheStrategy(DiskCacheStrategy.NONE).
@@ -700,20 +726,24 @@ public final class ChatMediaHelper
                 // KHANDAQ (#173): make a video look like a video — Telegram-style centered play
                 // button + duration badge composed onto the thumbnail itself.
                 Bitmap composed = null;
+                // A cell shows the length itself; its picture draws none.
+                final long drawnMs = cell ? -1 : durationMs;
                 if (frame != null)
                 {
-                    composed = composeVideoThumb(frame, durationMs);
-                    video_thumb_cache.put(vfsPath, composed);
+                    composed = composeVideoThumb(frame, drawnMs);
+                    video_thumb_cache.put(cacheKey, composed);
+                    video_length_cache.put(vfsPath, durationMs);
                 }
                 else
                 {
                     // KHANDAQ (QA 02.10): no decodable frame (a codec this device cannot decode, a
                     // damaged file) — still draw a video tile, not the bare white glyph that was
                     // invisible on the light wallpaper. Not cached: the next bind tries the file again.
-                    composed = composeVideoThumb(videoPlaceholderFrame(), durationMs);
+                    composed = composeVideoThumb(videoPlaceholderFrame(), drawnMs);
                 }
 
                 final Bitmap frameFinal = composed;
+                final long lengthFinal = durationMs;
                 new Handler(Looper.getMainLooper()).post(new Runnable()
                 {
                     @Override
@@ -723,6 +753,10 @@ public final class ChatMediaHelper
                         if (! previewSig.equals(previewImage.getTag(R.id.ft_preview_image)))
                         {
                             return;
+                        }
+                        if (cell)
+                        {
+                            onLength.onLength(lengthFinal);
                         }
 
                         if (frameFinal != null)
@@ -750,6 +784,13 @@ public final class ChatMediaHelper
                 });
             }
         }.start();
+    }
+
+    /** As above, for a video on its own: its picture draws its length and has rounded corners. */
+    static void bindVideoPreview(final Context context, final String vfsPath, final long messageId,
+                                 final String exportPath, final ImageView previewImage)
+    {
+        bindVideoPreview(context, vfsPath, messageId, exportPath, previewImage, null);
     }
 
     static long extractVideoDurationMs(final String localPath)
@@ -817,10 +858,7 @@ public final class ChatMediaHelper
             // duration badge, top-left
             if (durationMs > 0)
             {
-                final long totalSec = durationMs / 1000;
-                final String label = (totalSec >= 3600)
-                        ? String.format(java.util.Locale.US, "%d:%02d:%02d", totalSec / 3600, (totalSec % 3600) / 60, totalSec % 60)
-                        : String.format(java.util.Locale.US, "%d:%02d", totalSec / 60, totalSec % 60);
+                final String label = MediaAlbum.videoLength(durationMs);
 
                 final android.graphics.Paint textPaint = new android.graphics.Paint(
                         android.graphics.Paint.ANTI_ALIAS_FLAG);

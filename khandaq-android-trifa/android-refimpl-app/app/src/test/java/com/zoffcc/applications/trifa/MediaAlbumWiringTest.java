@@ -158,6 +158,18 @@ public class MediaAlbumWiringTest
         assertInOrder(java("MediaAlbumUi.java"),
                       "finalbooleanmirrored=itemView.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL;",
                       "MediaAlbum.drawnCells(cells.size(),width,mirrored);");
+        // QA 01.12: a video's cell shows its length over itself, at its start, inside it; its picture, cropped to
+        // the cell, draws no badge (which lost its start or all of it) and has no rounded corners inside the grid.
+        final String ui = java("MediaAlbumUi.java");
+        assertTrue(ui.contains("ChatMediaHelper.bindVideoPreview(context,cell.path,cell.id,cell.exportPath,picture,"
+                               + "durationMs->showLength(key,durationMs));"));
+        assertTrue(ui.contains("newLayoutParams(LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT,"
+                               + "Gravity.TOP|Gravity.START);"));
+        assertTrue(ui.contains("finalStringlabel=MediaAlbum.videoLength(durationMs);"));
+        final String media = java("ChatMediaHelper.java");
+        assertTrue(media.contains("finallongdrawnMs=cell?-1:durationMs;"));
+        assertTrue(media.contains("finalRequestOptionsglideOptions=cell?newRequestOptions().centerCrop():"));
+        assertTrue(media.contains("composeVideoThumb(frame,drawnMs);"));
     }
 
     @Test

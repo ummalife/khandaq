@@ -273,6 +273,7 @@ public class NotificationGroupTest
         assertEquals(NotificationGroup.KEY, n.getGroup());
         assertEquals(Notification.GROUP_ALERT_CHILDREN, n.getGroupAlertBehavior());
         assertEquals(channel, n.getChannelId());
+        assertEquals(Notification.CATEGORY_MESSAGE, n.category);
         assertTrue((n.flags & Notification.FLAG_AUTO_CANCEL) != 0);
     }
 
@@ -339,11 +340,11 @@ public class NotificationGroupTest
         NotificationGroup.post(context, nm, "request", 2, on(LOUD));
         NotificationGroup.post(context, nm, "chat", 2, on(LOUD));
         Shade.listed = nm.getActiveNotifications();
+        NotificationGroup.cancel(nm, "chat", 2);
+        assertNotNull(summary());
         NotificationGroup.cancel(nm, "request", 1);
         assertNotNull(summary());
         NotificationGroup.cancel(nm, "request", 2);
-        assertNotNull(summary());
-        NotificationGroup.cancel(nm, "chat", 2);
         assertNull(summary());
     }
 

@@ -18,6 +18,8 @@ class ChatListCell: BaseCell {
 
         static let NicknameToDateMinOffset = 5.0
         static let DateToArrowOffset = 5.0
+        // KHANDAQ (01.12.2026): the space before the pin of a pinned chat; none when there is no pin.
+        static let PinLeadingOffset = 4.0
 
         static let RightOffset = -16.0
         static let VerticalOffset = 8.0
@@ -32,6 +34,7 @@ class ChatListCell: BaseCell {
     // KHANDAQ (#iOS favorite-marker): star shown after the name for favorited chats.
     fileprivate var favoriteImageView: UIImageView!
     fileprivate var pinImageView: UIImageView!
+    fileprivate var pinLeadingConstraint: Constraint?
     // KHANDAQ (#30): numeric unread-count badge (Telegram-style pill) on the message row.
     fileprivate var unreadBadge: PaddedLabel!
     // KHANDAQ design: collapses to 0 height for chat rows (name + message only).
@@ -66,6 +69,9 @@ class ChatListCell: BaseCell {
         // KHANDAQ (wave 1, 30.11.2026): a pin after the name of a pinned chat (ChatPinsStore), in the secondary colour.
         pinImageView.image = chatModel.isPinned ? AirIcon.image("pin", side: 14.0) : nil
         pinImageView.tintColor = KQColor.ink2
+        // KHANDAQ (01.12.2026): without a pin its space goes too, so the name keeps the width it had before pins
+        // (4 pt more cut "dolor..." to "dolo...").
+        pinLeadingConstraint?.update(offset: chatModel.isPinned ? Constants.PinLeadingOffset : 0.0)
 
         // KHANDAQ design (Figma): a chat row is exactly two lines — name + last message. The online /
         // last-seen presence is shown in Контакты, not here, so the presence line is always collapsed.
@@ -186,7 +192,7 @@ class ChatListCell: BaseCell {
         }
 
         pinImageView.snp.makeConstraints {
-            $0.leading.equalTo(favoriteImageView.snp.trailing).offset(4.0)
+            pinLeadingConstraint = $0.leading.equalTo(favoriteImageView.snp.trailing).offset(0.0).constraint
             $0.centerY.equalTo(nicknameLabel)
         }
 

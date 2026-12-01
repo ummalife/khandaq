@@ -323,8 +323,8 @@ Invariants every client MUST keep (and test):
   Delivery clears the slot before the card opens; no action is taken.
 - Stored where the app keeps other local state (iOS: the app's own `UserDefaults` or a file under
   Application Support, never the shared app group; Android: private `SharedPreferences`; desktop:
-  process memory — a link that arrives at the login screen waits there, and is lost if the app quits
-  before sign-in).
+  `pending-link.json` next to the settings, readable by the owner only — a link that arrives at the
+  login screen waits there and survives a restart until sign-in).
 - Where it is consumed: iOS `AppCoordinator.deliverPendingContactLink` (AppCoordinator.swift:212-226,
   run on `activeCoordinator` change and on `.khandaqLockScreenDidHide`, :9-14, :83-98) — extended to
   all kinds; Android after `orma` exists **and** `!AppLockHelper.isGateUp` (AppLockHelper.java:233),
@@ -490,7 +490,8 @@ clients released now already say "update" for it.
   anything else exits with "Invalid argument", appmanager.cpp:351-366); `FileOpenRouter` takes
   `khandaq` too (fileopenrouter.cpp:33-49); the IPC "uri" handler moves from `Widget`
   (widget.cpp:5609-5614, unregistered at the login screen, events dropped after 5 s, ipc.cpp:262-266)
-  to `Nexus`, which holds the pending link until sign-in.
+  to `Nexus`, which holds the pending link until sign-in. The IPC event grows from 128 to 4096 bytes
+  (IPC protocol 3), so an older running build and a newer one do not hand links to each other.
 
 ## 14. Tests every implementation MUST add
 

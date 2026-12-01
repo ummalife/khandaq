@@ -34,6 +34,7 @@
 #include "src/model/air/airalbum.h"
 #include "src/model/air/airfilesteps.h"
 #include "src/model/air/airmedia.h"
+#include "src/model/air/airmessagelinks.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmessagemenu.h"
 #include "src/model/imessagedispatcher.h"
@@ -363,6 +364,14 @@ void GenericChatForm::showMessageMenu(ChatLogIdx idx, const QPoint& globalPos, c
     const ChatLogItem& item = chatLog.at(idx);
     Air::MessageFacts facts = messageFacts(idx);
     facts.canReport = canReportEntry(idx);
+    // KHANDAQ (parity MSG-06): of the visible words, so never one of the head of a reply.
+    QVector<Air::MessageLink> wordLinks;
+    if (item.getContentType() == ChatLogItem::ContentType::message) {
+        wordLinks = Air::messageLinks(
+            AirStrings::transcriptWords(item.getContentAsMessage().message.content));
+    }
+    facts.link = Air::linkToCopy(wordLinks, link);
+    const QString copiedLink = facts.link;
     auto* const popup = new AirMessagePopup(this);
     if (canReactTo(idx)) {
         popup->setReactions(Air::quickReactions(), ownReactionOn(item),
@@ -395,6 +404,13 @@ void GenericChatForm::showMessageMenu(ChatLogIdx idx, const QPoint& globalPos, c
             actions.append({QStringLiteral("copy"), 0, AirStrings::text(AirText::MessageCopyText),
                             false, false, [this, idx] { copyEntryText(idx); }});
             break;
+        case Air::MessageAction::CopyLink:
+            actions.append({QStringLiteral("copy"), 0, AirStrings::text(AirText::MessageCopyLink),
+                            false, false, [this, copiedLink] {
+                                QGuiApplication::clipboard()->setText(copiedLink);
+                                AirToast::post(this, AirStrings::text(AirText::YouLinkCopied));
+                            }});
+            break;
         case Air::MessageAction::CopyPhoto:
             actions.append({QStringLiteral("copy"), 0, AirStrings::text(AirText::MessageCopyPhoto),
                             false, false, [this, idx] { copyEntryPhoto(idx); }});
@@ -420,13 +436,14 @@ void GenericChatForm::showMessageMenu(ChatLogIdx idx, const QPoint& globalPos, c
             break;
         }
     }
-    // Quote and Copy link address, when they apply, stand apart under the actions.
+    // Quote and Copy link address, when they apply, stand apart under the actions; the address of
+    // a link that is not of the words, as they have Copy Link.
     bool apart = true;
     if (!chatWidget->getSelectedText().isEmpty()) {
         actions.append({arrow, -90, quoteAction->text(), false, apart, [this] { quoteSelectedText(); }});
         apart = false;
     }
-    if (!link.isEmpty()) {
+    if (!link.isEmpty() && !Air::pressedLink(wordLinks, link)) {
         actions.append({QStringLiteral("copy"), 0, copyLinkAction->text(), false, apart,
                         [this] { copyLink(); }});
     }

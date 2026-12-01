@@ -1060,6 +1060,7 @@ enum class Text
     MessagePin,
     MessageUnpin,
     MessageCopyText,
+    MessageCopyLink,
     MessageCopyPhoto,
     MessageForward,
     MessageDelete,

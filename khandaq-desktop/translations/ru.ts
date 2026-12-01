@@ -4686,6 +4686,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>Копировать текст</translation>
     </message>
     <message>
+        <source>Copy Link</source>
+        <comment>menu action on a message: copies the link pressed, or the first link of its words</comment>
+        <translation>Копировать ссылку</translation>
+    </message>
+    <message>
         <source>Copy Photo</source>
         <comment>menu action on a photo without words: copies the picture</comment>
         <translation>Копировать фото</translation>

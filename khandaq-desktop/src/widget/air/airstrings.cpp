@@ -1087,6 +1087,7 @@ const Source sources[] = {
     {Text::MessagePin, QT_TRANSLATE_NOOP3("Air", "Pin", "menu action on a message: it stands in a bar over the chat, on this device only; one per chat")},
     {Text::MessageUnpin, QT_TRANSLATE_NOOP3("Air", "Unpin", "menu action on the pinned message, and the cross of its bar over the chat: the bar goes")},
     {Text::MessageCopyText, QT_TRANSLATE_NOOP3("Air", "Copy Text", "menu action on a message: copies all its words, or the words chosen in it")},
+    {Text::MessageCopyLink, QT_TRANSLATE_NOOP3("Air", "Copy Link", "menu action on a message: copies the link pressed, or the first link of its words")},
     {Text::MessageCopyPhoto, QT_TRANSLATE_NOOP3("Air", "Copy Photo", "menu action on a photo without words: copies the picture")},
     {Text::MessageForward, QT_TRANSLATE_NOOP3("Air", "Forward", "menu action on a message, and a button of the bar of chosen messages: sends them on to a chat you choose")},
     {Text::MessageDelete, QT_TRANSLATE_NOOP3("Air", "Delete", "menu action on a message, and a button of the bar of chosen messages; asks first")},

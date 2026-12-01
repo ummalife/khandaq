@@ -154,6 +154,10 @@ auto_test(model airmedia "" "")
 auto_test(model airmention "" "")
 auto_test(model airmessagemarks "" "")
 # KHANDAQ (wave 1, 30.11.2026): the menu of a message, its footer, pins and forwards.
+# KHANDAQ (parity MSG-06): the links Copy Link takes against tools/messages/message_links.json.
+auto_test(model airmessagelinks "" "")
+target_compile_definitions(test_airmessagelinks PRIVATE
+  KHANDAQ_MESSAGE_LINKS="${CMAKE_SOURCE_DIR}/../tools/messages/message_links.json")
 auto_test(model airmessagemenu "" "")
 auto_test(model airpreferences "" "")
 auto_test(model airreply "" "")
@@ -200,6 +204,12 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME test_group_settings_vectors
     COMMAND ${Python3_EXECUTABLE} -I
             ${CMAKE_SOURCE_DIR}/../tools/groups/group_settings_vectors_check.py)
+  # KHANDAQ (parity CNT-03, MSG-06): those of the codes of a picture and of Copy Link.
+  add_test(NAME test_qr_vectors
+    COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/../tools/links/qr_vectors_check.py)
+  add_test(NAME test_message_links_vectors
+    COMMAND ${Python3_EXECUTABLE} -I
+            ${CMAKE_SOURCE_DIR}/../tools/messages/message_links_check.py)
 endif()
 # KHANDAQ (links, task 11): the link contract against the vectors every client reads, where the
 # repository keeps them (docs/LINKS.md §14.1); the router and the pending link.

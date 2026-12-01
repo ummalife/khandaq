@@ -37,7 +37,7 @@ and `?`.
 | MSG-03 | Edit a sent message | yes | yes | yes | yes | yes | |
 | MSG-04 | Delete for me, delete for everyone | yes | yes | yes | yes | yes | |
 | MSG-05 | Forward, Saved Messages | yes | yes | yes | yes | yes | |
-| MSG-06 | Copy text, photo, link | part | yes | part | part | part | Android: Copy Link is there, Copy Photo (iOS) is not. Wave 1: the desktop copies a link only under the pointer, the phones also the first link of a message pressed elsewhere. |
+| MSG-06 | Copy text, photo, link | part | yes | yes | yes | yes | Android: Copy Link is there, Copy Photo (iOS) is not. The desktop copies the link under the pointer, the one a press opens, or the first of a message pressed elsewhere; its bubble draws no Markdown, so a link in a label is its own. |
 | MSG-07 | Reactions | yes | yes | yes | yes | yes | |
 | MSG-08 | Pin a message | yes | yes | yes | yes | yes | |
 | MSG-09 | Select several messages | yes | yes | yes | yes | yes | |

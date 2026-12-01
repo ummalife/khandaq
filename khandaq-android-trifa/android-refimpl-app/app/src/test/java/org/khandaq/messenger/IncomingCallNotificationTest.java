@@ -285,10 +285,17 @@ public class IncomingCallNotificationTest
                 return "string " + id;
             }
 
+            // What the form of a call looks up for its buttons.
             @Override
             public int getColor(final int id, final Theme theme)
             {
                 return 0;
+            }
+
+            @Override
+            public String getResourceName(final int id)
+            {
+                return "org.khandaq.messenger:drawable/icon_" + id;
             }
         };
         return new ContextWrapper(base)

@@ -948,6 +948,41 @@ final class MediaAlbumPreviewTests: XCTestCase {
         XCTAssertTrue(send.isEnabled)
     }
 
+    /// Each key typed in the caption had every photo encoded again until the first count was done.
+    func testTheSizeOfEachItemIsCountedOnceWhileTheCaptionIsTyped() throws {
+        let preview = MediaSendPreviewController(items: (0..<3).map { .image(photo(), fileName: "\($0).jpg") },
+                                                 maxItemCount: 10, offersAlbum: true)
+        let lock = NSLock()
+        var counts = 0
+        preview.imageByteCount = { _ in
+            Thread.sleep(forTimeInterval: 0.02)
+            lock.lock()
+            counts += 1
+            lock.unlock()
+            return 1_000
+        }
+        preview.loadViewIfNeeded()
+        let field = try XCTUnwrap(textView(in: preview.view))
+        for length in 1...20 {
+            field.text = String(repeating: "a", count: length)
+            preview.textViewDidChange(field)
+            preview.refreshAlbumControls()
+        }
+
+        let size = AirByteSize.text(3_000)
+        let counted = expectation(for: NSPredicate { _, _ in preview.albumSummary?.contains(size) == true }, evaluatedWith: nil)
+        wait(for: [counted], timeout: 10)
+        // What was queued before the first count was done has run too.
+        let queued = expectation(description: "queued")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            queued.fulfill()
+        }
+        wait(for: [queued], timeout: 5)
+        lock.lock()
+        XCTAssertEqual(counts, 3)
+        lock.unlock()
+    }
+
     private func make(_ names: [String]) -> MediaSendPreviewController {
         let preview = MediaSendPreviewController(items: names.map { .image(photo(), fileName: $0) }, maxItemCount: 10, offersAlbum: true)
         preview.imageByteCount = { _ in 1_000 }

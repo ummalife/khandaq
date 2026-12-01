@@ -273,7 +273,11 @@ extension ChatGroupController {
             return
         }
 
-        let toRemove = selectedRows.map { messageEntry(atDisplayIndex: $0.row).message }
+        // KHANDAQ (media albums, DESIGN-media-albums.md 5.3): an album picked goes whole.
+        let toRemove = selectedRows.flatMap { indexPath -> [OCTMessageAbstract] in
+            let message = messageEntry(atDisplayIndex: indexPath.row).message
+            return messageSearchQuery.isEmpty ? albumLog.rows(pickedWith: message) : [message]
+        }
         // KHANDAQ (#193): own group TEXT messages retract for everyone; the rest delete locally.
         // KHANDAQ (tester 21.11, 8256/8261): locally through the groups submanager, which keeps them deleted when the
         // history sync brings them again.
@@ -296,10 +300,14 @@ extension ChatGroupController {
 
         let parts = selectedRows.compactMap { indexPath -> String? in
             let message = messageEntry(atDisplayIndex: indexPath.row).message
+            // KHANDAQ (media albums): an album says its caption, else what it holds.
+            if messageSearchQuery.isEmpty, let album = albumLog.album(anchoredAt: message) {
+                return MediaAlbumActions.quote(of: album)
+            }
             return quoteText(for: message)
         }
 
-        UIPasteboard.general.string = parts.joined(separator: "\n")
+        menuPasteboard.string = parts.joined(separator: "\n")
         toggleTableViewEditing(false, animated: true)
     }
 

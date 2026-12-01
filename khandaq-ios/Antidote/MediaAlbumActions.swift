@@ -71,11 +71,9 @@ extension MessageForwarder {
         guard let manager = toxManager else {
             return
         }
-        let items = forwardableItems(of: album, manager: manager)
-        guard !items.isEmpty else {
+        guard !forwardableItems(of: album, manager: manager).isEmpty else {
             return
         }
-        let caption = album.captionText
         let chats = manager.objects.chats().sortedResultsUsingProperty("lastActivityDateInterval", ascending: false)
         let alert = UIAlertController(title: String(localized: "chat_forward_action"), message: nil, preferredStyle: .actionSheet)
         alert.popoverPresentationController?.sourceView = sourceView
@@ -83,11 +81,7 @@ extension MessageForwarder {
 
         alert.addAction(UIAlertAction(title: String(localized: "saved_messages_title"), style: .default) { _ in
             guard let saved = manager.objects.getOrCreateSavedMessagesChat() else { return }
-            var handed = false
-            for row in items + (album.caption.map { [$0] } ?? []) where !row.isInvalidated {
-                handed = forward(row, to: saved, manager: manager) || handed
-            }
-            if handed {
+            if forward(album, to: saved, manager: manager) {
                 AlertAudioPlayer.shared.playMessageSent()
             }
         })
@@ -100,13 +94,31 @@ extension MessageForwarder {
                 continue
             }
             alert.addAction(UIAlertAction(title: displayName(for: chat), style: .default) { _ in
-                if forwardAlbum(items, caption: caption, to: chat, manager: manager) {
+                if forward(album, to: chat, manager: manager) {
                     AlertAudioPlayer.shared.playMessageSent()
                 }
             })
         }
         alert.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
         controller.present(alert, animated: true, completion: nil)
+    }
+
+    /// Forwards `album` to `chat`: as a new album, or as its files and its caption to Saved Messages. True when anything
+    /// went.
+    @discardableResult
+    static func forward(_ album: MediaAlbumLog.Album, to chat: OCTChat, manager: OCTManager) -> Bool {
+        let items = forwardableItems(of: album, manager: manager)
+        guard !items.isEmpty else {
+            return false
+        }
+        guard chat.isSavedMessages else {
+            return forwardAlbum(items, caption: album.captionText, to: chat, manager: manager)
+        }
+        var handed = false
+        for row in items + (album.caption.map { [$0] } ?? []) where !row.isInvalidated {
+            handed = forward(row, to: chat, manager: manager) || handed
+        }
+        return handed
     }
 
     /// The items of `album` that can go: here, on the disk, and not waiting for Accept in Khandaq Community.

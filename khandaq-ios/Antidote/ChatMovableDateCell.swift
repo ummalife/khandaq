@@ -794,10 +794,27 @@ enum MessageForwarder {
 
     /// KHANDAQ (#G3): bulk forward — pick one destination, forward every selected message into it
     /// (caller passes them in chronological order). Same chat picker as the single-message path.
-    static func presentForwardPicker(forMessages messages: [OCTMessageAbstract], from controller: UIViewController, sourceView: UIView) {
-        guard let manager = toxManager, !messages.isEmpty else {
+    /// One picked entry: a message, or an album, which goes whole (DESIGN-media-albums.md 5.2).
+    enum Picked {
+        case message(OCTMessageAbstract)
+        case album(MediaAlbumLog.Album)
+
+        /// The rows it stands for.
+        var rows: [OCTMessageAbstract] {
+            switch self {
+                case .message(let message):
+                    return [message]
+                case .album(let album):
+                    return album.allRows
+            }
+        }
+    }
+
+    static func presentForwardPicker(forPicked picked: [Picked], from controller: UIViewController, sourceView: UIView) {
+        guard let manager = toxManager, !picked.isEmpty else {
             return
         }
+        let messages = picked.flatMap { $0.rows }
         let chats = manager.objects.chats().sortedResultsUsingProperty("lastActivityDateInterval", ascending: false)
         let alert = UIAlertController(title: String(localized: "chat_forward_action"), message: nil, preferredStyle: .actionSheet)
         alert.popoverPresentationController?.sourceView = sourceView
@@ -806,8 +823,13 @@ enum MessageForwarder {
         // KHANDAQ (sounds, 29.11.2026): many messages forwarded at once play one message_out (docs/SOUNDS.md, rule 2).
         let send: (OCTChat) -> Void = { chat in
             var handed = false
-            for message in messages {
-                handed = forward(message, to: chat, manager: manager) || handed
+            for entry in picked {
+                switch entry {
+                    case .message(let message):
+                        handed = forward(message, to: chat, manager: manager) || handed
+                    case .album(let album):
+                        handed = forward(album, to: chat, manager: manager) || handed
+                }
             }
             if handed {
                 AlertAudioPlayer.shared.playMessageSent()

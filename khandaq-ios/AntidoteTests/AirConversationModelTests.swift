@@ -2877,6 +2877,39 @@ final class GroupAlbumScreenTests: XCTestCase, GroupScreenTesting {
         XCTAssertEqual(pasteboard.string, "https://example.com/old")
     }
 
+    /// An album is one entry, so picking it picks all of it: Delete took the row the entry stands at alone, one photo.
+    func testAnAlbumPickedIsDeletedAndCopiedWhole() throws {
+        let (chat, realmManager) = try group()
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 3, videos: 0, hasCaption: true))
+        var expected: Set<String> = []
+        for (index, id) in plan.itemIds.enumerated() {
+            expected.insert(try storeItem(id, at: lastRead - 20 + TimeInterval(index), in: chat, realmManager, peer: 7).uniqueIdentifier)
+        }
+        let caption = try store("The garden", at: lastRead - 17, in: chat, realmManager, peer: 7, messageId: 41)
+        expected.insert(caption.uniqueIdentifier)
+        let after = try store("Nice", at: lastRead - 5, in: chat, realmManager, peer: 8, messageId: 42)
+        let groups = OCTSubmanagerGroupsMock()
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.6)
+        let pasteboard = try XCTUnwrap(UIPasteboard(name: UIPasteboard.Name("khandaq.tests.album-pick.\(UUID().uuidString)"), create: true))
+        defer {
+            UIPasteboard.remove(withName: pasteboard.name)
+        }
+        screen.menuPasteboard = pasteboard
+        let (table, row) = try albumRow(in: screen)
+
+        screen.toggleTableViewEditing(true, animated: false)
+        table.selectRow(at: IndexPath(row: row, section: 0), animated: false, scrollPosition: .none)
+        screen.editMessagesCopyButtonPressed()
+        XCTAssertEqual(pasteboard.string, "The garden")
+
+        screen.toggleTableViewEditing(true, animated: false)
+        table.selectRow(at: IndexPath(row: row, section: 0), animated: false, scrollPosition: .none)
+        screen.editMessagesDeleteButtonPressed()
+        XCTAssertEqual(Set(groups.deletedHere + groups.deletedForEveryone), expected, "an album picked was not deleted whole")
+        XCTAssertFalse(groups.deletedHere.contains(after.uniqueIdentifier))
+    }
+
     func testAGroupThatEndsWithAnAlbumIsAtItsEnd() throws {
         let (chat, realmManager) = try group()
         let plan = try XCTUnwrap(MediaAlbum.plan(count: 4, videos: 0, hasCaption: false))
@@ -2948,6 +2981,116 @@ final class GroupAlbumScreenTests: XCTestCase, GroupScreenTesting {
             return view.subviews.lazy.compactMap { find($0) }.first
         }
         return try XCTUnwrap(find(screen.view), "the group has no button down")
+    }
+}
+
+/// An album picked in a chat with one person: Delete and Forward take all of it.
+final class PersonAlbumPickTests: XCTestCase {
+    private var directories: [URL] = []
+    private var screen: ChatPrivateController?
+    private var kept: [AnyObject] = []
+
+    override func tearDown() {
+        screen = nil
+        kept = []
+        for directory in directories {
+            try? FileManager.default.removeItem(at: directory)
+        }
+        directories = []
+        super.tearDown()
+    }
+
+    func testAnAlbumPickedIsTakenWhole() throws {
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 3, videos: 0, hasCaption: true))
+        let captionId = try XCTUnwrap(plan.captionId)
+        let (screen, rows) = try conversation(itemIds: plan.itemIds, captionId: captionId, words: "The garden")
+        let table = try XCTUnwrap(find(UITableView.self, in: screen.view))
+        let album = try XCTUnwrap((0..<table.numberOfRows(inSection: 0)).first {
+            screen.tableView(table, cellForRowAt: IndexPath(row: $0, section: 0)) is ChatAlbumCell
+        }, "the chat has no album")
+
+        let picked = screen.picked(at: [IndexPath(row: album, section: 0)])
+        XCTAssertEqual(picked.count, 1)
+        guard case .album(let taken)? = picked.first else {
+            return XCTFail("an album picked was taken as one photo")
+        }
+        XCTAssertEqual(taken.captionText, "The garden")
+        XCTAssertEqual(Set(picked.flatMap { $0.rows }.map { $0.uniqueIdentifier }), Set(rows))
+
+        // Any other entry stands for itself.
+        let newest = screen.picked(at: [IndexPath(row: 0, section: 0)])
+        guard case .message(let message)? = newest.first else {
+            return XCTFail("a text picked was taken as an album")
+        }
+        XCTAssertEqual(message.messageText?.text, "After it")
+    }
+
+    /// A chat with Amina: an album of hers with its caption, then a text of hers; the rows of the album.
+    private func conversation(itemIds: [String], captionId: String, words: String) throws -> (ChatPrivateController, [String]) {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("person-album-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                                encryptionKey: nil))
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.nickname = "Amina"
+        friend.publicKey = String(repeating: "1A5A", count: 16)
+        friend.capabilities2 = ""
+        realmManager.add(friend)
+        let chat = try XCTUnwrap(realmManager.getOrCreateChat(with: friend))
+        let start = Date().timeIntervalSince1970 - 60
+        var rows: [String] = []
+
+        func add(at date: TimeInterval, file: OCTMessageFile? = nil, text: OCTMessageText? = nil) throws -> String {
+            let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+            message.chatUniqueIdentifier = chat.uniqueIdentifier
+            message.senderUniqueIdentifier = friend.uniqueIdentifier
+            message.dateInterval = date
+            message.sortTimestamp = date
+            message.messageFile = file
+            message.messageText = text
+            realmManager.add(message)
+            return message.uniqueIdentifier
+        }
+        for (index, id) in itemIds.enumerated() {
+            let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+            file.fileName = "photo_\(index).jpg"
+            file.fileIdHex = id
+            rows.append(try add(at: start + TimeInterval(index), file: file))
+        }
+        let caption = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        caption.text = words
+        caption.msgv3HashHex = captionId
+        rows.append(try add(at: start + 4, text: caption))
+        let after = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        after.text = "After it"
+        _ = try add(at: start + 30, text: after)
+
+        let realm: RLMRealm = realmManager.realm
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let files = OCTSubmanagerFilesMock()
+        let user = OCTSubmanagerUserMock()
+        let delegate = QuietConversationDelegate()
+        let screen = ChatPrivateController(theme: ThemeAppearance.resolvedTheme(),
+                                           chat: chat,
+                                           submanagerChats: chats,
+                                           submanagerObjects: objects,
+                                           submanagerFiles: files,
+                                           submanagerUser: user,
+                                           delegate: delegate)
+        kept += [realmManager, chats, objects, files, user, delegate]
+        self.screen = screen
+        screen.loadViewIfNeeded()
+        screen.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        screen.view.layoutIfNeeded()
+        return (screen, rows)
+    }
+
+    private func find<T: UIView>(_ type: T.Type, in view: UIView) -> T? {
+        return (view as? T) ?? view.subviews.lazy.compactMap { self.find(type, in: $0) }.first
     }
 }
 

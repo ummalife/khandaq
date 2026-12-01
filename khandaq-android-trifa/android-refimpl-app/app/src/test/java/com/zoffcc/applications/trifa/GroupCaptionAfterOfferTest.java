@@ -176,6 +176,26 @@ public class GroupCaptionAfterOfferTest
         assertTrue(is_group_caption_pair(ourPhoto, ourWords));
     }
 
+    @Test
+    public void a_private_message_is_no_caption_of_what_went_to_all()
+    {
+        final GroupMessage photo = row(TRIFA_MSG_FILE.value, 0, MEMBER, T0, T0, "photo.jpg");
+        final GroupMessage words = row(TRIFA_MSG_TYPE_TEXT.value, 0, MEMBER, T0 + 300, T0 + 300, "words");
+        assertTrue(is_group_caption_pair(photo, words));
+        words.private_message = 1;
+        assertFalse(is_group_caption_pair(photo, words));
+        photo.private_message = 1;
+        assertFalse(is_group_caption_pair(photo, words));
+        words.private_message = 0;
+        assertFalse(is_group_caption_pair(photo, words));
+        // Ours to a member is none of our own photo either.
+        final GroupMessage ourPhoto = ourPhoto(T0);
+        final GroupMessage ourWords = ourText(T0 + 300, "words");
+        assertTrue(is_group_caption_pair(ourPhoto, ourWords));
+        ourWords.private_message = 1;
+        assertFalse(is_group_caption_pair(ourPhoto, ourWords));
+    }
+
     // ---------------------------------- wiring (the senders call toxcore) ----------------------------------
 
     @Test

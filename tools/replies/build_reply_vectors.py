@@ -8,9 +8,9 @@ implementation, the cases, and reply_vectors.json, which the tests of the client
 A case is a "log", its messages in the order it shows them, and what is asked of it; "group" tells the log of a group
 from that of two people. A message has its "row", its "kind" (text, photo, video or file), its "author" ("A", "B", or
 "me" for ours), whether that author is "confirmed", its date "ms" from the start of the case, the "words" of a text,
-and its part of an "album" (DESIGN-media-albums.md): the index of an item, -1 for the caption to a person, how many
-items the album has, which album, and whether its items say that it has a caption. Every file is here and shows its
-picture.
+"private" when it is a text to one member of the group, and its part of an "album" (DESIGN-media-albums.md): the index
+of an item, -1 for the caption to a person, how many items the album has, which album, and whether its items say that
+it has a caption. Every file is here and shows its picture.
 
 "shownBy" names for each row the row that shows it: itself, the picture whose caption it is, or the anchor of its album.
 "quotes" are replies begun to a row: the row whose words the reply quotes, or null for the label of the file or of the
@@ -66,9 +66,10 @@ def is_picture(row):
 
 
 def fits(file, text):
-    """Whether a text is within the while of a caption after a file of the same confirmed author."""
-    return (text["kind"] == "text" and text["words"].strip() != "" and text["author"] == file["author"]
-            and text["confirmed"] and file["confirmed"] and 0 <= text["ms"] - file["ms"] <= CAPTION_MS)
+    """Whether a text to all is within the while of a caption after a file of the same confirmed author."""
+    return (text["kind"] == "text" and text["words"].strip() != "" and not text.get("private")
+            and text["author"] == file["author"] and text["confirmed"] and file["confirmed"]
+            and 0 <= text["ms"] - file["ms"] <= CAPTION_MS)
 
 
 def albums(one):
@@ -238,6 +239,10 @@ def text(row, author, ms, words, confirmed=True):
     return {"row": row, "kind": "text", "author": author, "confirmed": confirmed, "ms": ms, "words": words}
 
 
+def private(row, author, ms, words):
+    return dict(text(row, author, ms, words), private=True)
+
+
 def photo(row, author, ms, confirmed=True, kind="photo"):
     return {"row": row, "kind": kind, "author": author, "confirmed": confirmed, "ms": ms}
 
@@ -401,6 +406,23 @@ def cases():
     yield case("The caption of an album whose last item did not come is a message by itself.",
                [item(2, "A", 0, 0, count=3), item(3, "A", 700, 1, count=3), text(4, "A", 1200, SEA)], {3: 2},
                [quote(2, None), quote(4, 4)], [tap(0, "A", SEA, 4)])
+
+    for author, to in (("A", "us"), ("me", "a member")):
+        yield case("A private message to %s right after a photo is no caption of it: a reply to the photo quotes the "
+                   "label, and a tap on a quote of the message leads to the message." % to,
+                   [photo(2, author, 0), private(3, author, 300, SEA)], {}, [quote(2, None)],
+                   [tap(0, author, "Photo", 2), tap(300, author, SEA, 3)])
+        yield case("A private message to %s between a photo and the words to all: they are no caption either, as the "
+                   "words of another member between the two are none." % to,
+                   [photo(2, author, 0), private(3, author, 100, LOOK), text(4, author, 300, SEA)], {},
+                   [quote(2, None), quote(4, 4)], [tap(0, author, "Photo", 2), tap(300, author, SEA, 4)])
+        yield case("A private message to %s after an album is no caption of it." % to,
+                   [item(2, author, 0, 0), item(3, author, 700, 1), private(4, author, 1200, SEA)], {3: 2},
+                   [quote(2, None)], [tap(0, author, "Album: 2 photos", 2), tap(1200, author, SEA, 4)])
+        yield case("A private message to %s between an album and its caption changes nothing." % to,
+                   [item(2, author, 0, 0), item(3, author, 700, 1), private(4, author, 900, LOOK),
+                    text(5, author, 1200, SEA)], {3: 2, 5: 2}, [quote(2, 5)],
+                   [tap(0, author, SEA, 2), tap(900, author, LOOK, 4)])
 
 
 LESSON = "Is the lesson at nine?"

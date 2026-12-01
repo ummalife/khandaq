@@ -113,7 +113,9 @@ client has one. In the feed it is drawn so that it cannot be taken for a message
 - served by the group history sync (packets `01 02` / `02 02`) or any other relay of group history;
 - counted or forwarded as a message to the group (no push "wake" to the other members, no delivery
   receipt to the group);
-- quoted into the group by Forward without the user choosing to.
+- quoted into the group by Forward without the user choosing to;
+- the caption of a picture that went to the group, whose words a reply to the picture quotes
+  (`tools/replies/reply_vectors.json`).
 
 Each client checks its own history-sync serving code for this and has a test that a stored private
 message is not in what it serves.

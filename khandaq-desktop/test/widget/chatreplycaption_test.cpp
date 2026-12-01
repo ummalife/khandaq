@@ -147,6 +147,21 @@ QString textIn(const QJsonObject& object, const QString& name)
     return object.value(name).toString();
 }
 
+/** A log that knows which of its texts are for one member of the group. */
+class CaseLog : public SessionChatLog
+{
+public:
+    using SessionChatLog::SessionChatLog;
+
+    Air::PrivateEntry privateEntry(ChatLogIdx idx) const override
+    {
+        const auto found = privates.find(idx);
+        return found == privates.end() ? Air::PrivateEntry() : found->second;
+    }
+
+    std::map<ChatLogIdx, Air::PrivateEntry> privates;
+};
+
 const QString seaWords = QStringLiteral("The sea this morning");
 constexpr qint64 minute = 60000;
 } // namespace
@@ -226,7 +241,7 @@ private:
     FriendList friendList;
     GroupList groupList;
     QTemporaryDir files;
-    std::unique_ptr<SessionChatLog> log;
+    std::unique_ptr<CaseLog> log;
     std::unique_ptr<QWidget> host;
     ChatWidget* view = nullptr;
     const ToxPk maryam = keyOf(0x22);
@@ -286,8 +301,7 @@ void TestChatReplyCaption::cleanup()
 
 void TestChatReplyCaption::makeLog(int count)
 {
-    log.reset(new SessionChatLog(ChatLogIdx(static_cast<size_t>(count)), *core, friendList,
-                                 groupList));
+    log.reset(new CaseLog(ChatLogIdx(static_cast<size_t>(count)), *core, friendList, groupList));
 }
 
 void TestChatReplyCaption::putText(int place, const ToxPk& author, qint64 timeMs,
@@ -359,6 +373,13 @@ void TestChatReplyCaption::putRow(int place, const QJsonObject& row, bool group)
     }
     if (!row.value(QStringLiteral("confirmed")).toBool()) {
         log->markAuthorUnconfirmed(ChatLogIdx(static_cast<size_t>(place)));
+    }
+    if (row.value(QStringLiteral("private")).toBool()) {
+        Air::PrivateEntry entry;
+        entry.ours = textIn(row, QStringLiteral("author")) == QStringLiteral("me");
+        entry.peerKey = (entry.ours ? maryam : author).toString();
+        entry.peerName = QStringLiteral("Maryam");
+        log->privates[ChatLogIdx(static_cast<size_t>(place))] = entry;
     }
 }
 

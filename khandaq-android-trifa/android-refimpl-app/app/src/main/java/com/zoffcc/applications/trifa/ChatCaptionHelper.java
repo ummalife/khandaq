@@ -257,6 +257,11 @@ public class ChatCaptionHelper
         {
             return false;
         }
+        // KHANDAQ (01.12.2026): a private message is for one member: no caption of what went to all.
+        if ((file_msg.private_message != 0) || (text_msg.private_message != 0))
+        {
+            return false;
+        }
         // groups have many senders — a caption must come from the SAME peer as the file
         if ((file_msg.tox_group_peer_pubkey == null) || (text_msg.tox_group_peer_pubkey == null)
             || (!file_msg.tox_group_peer_pubkey.equalsIgnoreCase(text_msg.tox_group_peer_pubkey)))

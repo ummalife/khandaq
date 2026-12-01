@@ -2645,6 +2645,514 @@
      "leadsTo": 4
     }
    ]
+  },
+  {
+   "says": "A private message to us right after a photo is no caption of it: a reply to the photo quotes the label, and a tap on a quote of the message leads to the message.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning",
+     "private": true
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 300,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "A private message to us between a photo and the words to all: they are no caption either, as the words of another member between the two are none.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 100,
+     "words": "Look",
+     "private": true
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3,
+    "4": 4
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 4,
+     "quotes": 4
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 300,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 4
+    }
+   ]
+  },
+  {
+   "says": "A private message to us after an album is no caption of it.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 700,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1200,
+     "words": "The sea this morning",
+     "private": true
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2,
+    "4": 4
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Album: 2 photos",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 1200,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 4
+    }
+   ]
+  },
+  {
+   "says": "A private message to us between an album and its caption changes nothing.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 700,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 900,
+     "words": "Look",
+     "private": true
+    },
+    {
+     "row": 5,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1200,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2,
+    "4": 4,
+    "5": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 5
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 900,
+     "author": "A",
+     "words": "Look",
+     "leadsTo": 4
+    }
+   ]
+  },
+  {
+   "says": "A private message to a member right after a photo is no caption of it: a reply to the photo quotes the label, and a tap on a quote of the message leads to the message.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "me",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "me",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning",
+     "private": true
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "me",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 300,
+     "author": "me",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "A private message to a member between a photo and the words to all: they are no caption either, as the words of another member between the two are none.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "me",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "me",
+     "confirmed": true,
+     "ms": 100,
+     "words": "Look",
+     "private": true
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "me",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3,
+    "4": 4
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 4,
+     "quotes": 4
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "me",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 300,
+     "author": "me",
+     "words": "The sea this morning",
+     "leadsTo": 4
+    }
+   ]
+  },
+  {
+   "says": "A private message to a member after an album is no caption of it.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "me",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "me",
+     "confirmed": true,
+     "ms": 700,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "me",
+     "confirmed": true,
+     "ms": 1200,
+     "words": "The sea this morning",
+     "private": true
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2,
+    "4": 4
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "me",
+     "words": "Album: 2 photos",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 1200,
+     "author": "me",
+     "words": "The sea this morning",
+     "leadsTo": 4
+    }
+   ]
+  },
+  {
+   "says": "A private message to a member between an album and its caption changes nothing.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "me",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "me",
+     "confirmed": true,
+     "ms": 700,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "me",
+     "confirmed": true,
+     "ms": 900,
+     "words": "Look",
+     "private": true
+    },
+    {
+     "row": 5,
+     "kind": "text",
+     "author": "me",
+     "confirmed": true,
+     "ms": 1200,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2,
+    "4": 4,
+    "5": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 5
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "me",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 900,
+     "author": "me",
+     "words": "Look",
+     "leadsTo": 4
+    }
+   ]
   }
  ],
  "heads": {

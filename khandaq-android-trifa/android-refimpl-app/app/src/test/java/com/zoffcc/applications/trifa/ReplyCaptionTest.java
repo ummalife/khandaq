@@ -514,6 +514,7 @@ public class ReplyCaptionTest
         {
             m.msg_id_hash = tagOf(row);
         }
+        m.private_message = (row.has("private") && row.get("private").getAsBoolean()) ? 1 : 0;
         return m;
     }
 

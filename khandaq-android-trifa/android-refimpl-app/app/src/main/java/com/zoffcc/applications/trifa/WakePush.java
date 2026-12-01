@@ -92,7 +92,7 @@ public final class WakePush
                     Context.NOTIFICATION_SERVICE);
             if (nm != null)
             {
-                nm.cancel(WAITING_NOTIFICATION_TAG, WAITING_NOTIFICATION_ID);
+                NotificationGroup.cancel(nm, WAITING_NOTIFICATION_TAG, WAITING_NOTIFICATION_ID);
             }
         }
         catch (Exception e)
@@ -133,8 +133,8 @@ public final class WakePush
                                                                 PendingIntent.FLAG_UPDATE_CURRENT |
                                                                 PendingIntent.FLAG_IMMUTABLE);
             // The channel the relay's own notification uses (MainApplication.ensureFcmNotificationChannel).
-            final NotificationCompat.Builder b = new NotificationCompat.Builder(context,
-                                                                                KhandaqPush.FCM_WAKE_CHANNEL_ID);
+            final NotificationCompat.Builder b = NotificationGroup.builder(context, nm,
+                                                                           KhandaqPush.FCM_WAKE_CHANNEL_ID);
             b.setSmallIcon(R.drawable.ic_stat_khandaq);
             b.setContentTitle(context.getString(R.string.notification_app_title));
             b.setContentText(context.getString(R.string.notification_fcm_wake_waiting));
@@ -150,7 +150,7 @@ public final class WakePush
                 b.setSilent(true);
             }
             b.setContentIntent(tap);
-            nm.notify(WAITING_NOTIFICATION_TAG, WAITING_NOTIFICATION_ID, b.build());
+            NotificationGroup.post(context, nm, WAITING_NOTIFICATION_TAG, WAITING_NOTIFICATION_ID, b.build());
         }
         catch (Exception e)
         {

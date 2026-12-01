@@ -208,6 +208,34 @@ final class ChatReplyPreviewController
     }
 
     /**
+     * KHANDAQ (inbox #99): the reply pending over this chat screen's field, for the chat's draft. Null with none, while
+     * an edit holds the bar, and when the bar serves another chat screen now: that reply is not this chat's.
+     */
+    @Nullable
+    static MessageReplyHelper.ReplyMeta pendingReplyFor(@Nullable final EmojiEditText messageField)
+    {
+        if ((messageField == null) || (messageField != inputField) || isEditActive())
+        {
+            return null;
+        }
+        return pendingReply;
+    }
+
+    /**
+     * KHANDAQ (inbox #99): a chat screen opens with the reply its draft keeps, the bar over the field as the user left
+     * it, so the draft's words go out as that reply again. With none, no reply is pending: one begun over another
+     * chat's field never goes out with this chat's words. The field does not take the focus, as with the words.
+     */
+    static void restoreReply(final Context context, @Nullable final MessageReplyHelper.ReplyMeta meta)
+    {
+        pendingReply = null;
+        if (meta != null)
+        {
+            show(context, meta, false);
+        }
+    }
+
+    /**
      * KHANDAQ (owner, 28.11): a file sent with the reply bar open answers what the bar quotes. The first file of the
      * send takes the reply: the header a text reply carries, with an empty body (HelperFileReply), and the bar closes
      * as after a text reply, so the files after it and a caption go without it. Null when the bar holds no reply or
@@ -286,7 +314,7 @@ final class ChatReplyPreviewController
             meta.senderName = own.isEmpty() ? context.getString(R.string.chat_reply_unknown_sender) : own;
         }
         meta.previewText = previewText;
-        show(context, meta);
+        show(context, meta, true);
     }
 
     static void startReplyToGroupMessage(final Context context, final GroupMessage message)
@@ -336,7 +364,7 @@ final class ChatReplyPreviewController
                               ? context.getString(R.string.chat_reply_unknown_sender) : author.trim();
         }
         meta.previewText = previewText;
-        show(context, meta);
+        show(context, meta, true);
     }
 
     /**
@@ -365,7 +393,7 @@ final class ChatReplyPreviewController
         final MessageReplyHelper.ReplyMeta meta = new MessageReplyHelper.ReplyMeta();
         meta.previewText = quoteText;
         meta.senderName = context.getString(R.string.chat_reply_unknown_sender);
-        show(context, meta);
+        show(context, meta, true);
     }
 
     /**
@@ -430,7 +458,7 @@ final class ChatReplyPreviewController
         }
     }
 
-    private static void show(final Context context, final MessageReplyHelper.ReplyMeta meta)
+    private static void show(final Context context, final MessageReplyHelper.ReplyMeta meta, final boolean focus)
     {
         pendingReply = meta;
         if (bar == null || headerView == null || previewView == null)
@@ -442,7 +470,7 @@ final class ChatReplyPreviewController
                                                   : context.getString(R.string.chat_reply_header, NameRules.isolate(barName(meta))));
         previewView.setText(MessageReplyHelper.quoteForDisplay(context, meta.previewText, 120));
         bar.setVisibility(View.VISIBLE);
-        if (inputField != null)
+        if (focus && (inputField != null))
         {
             inputField.requestFocus();
         }

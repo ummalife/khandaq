@@ -753,6 +753,9 @@ public class MessageListActivity extends AppCompatActivity
         {
         }
 
+        // KHANDAQ (inbox #99): the message the draft answers comes back with its words, the bar over the field.
+        // Shared text takes the draft's place and its reply's; a reply begun over another chat never stays pending.
+        MessageReplyHelper.ReplyMeta draft_reply = null;
         if (!restored_shared_text)
         {
             try
@@ -765,11 +768,19 @@ public class MessageListActivity extends AppCompatActivity
                         ml_new_message.setText(draft);
                         ml_new_message.setSelection(draft.length());
                     }
+                    draft_reply = ChatDraftHelper.load_friend_reply(friend_pubkey);
                 }
             }
             catch (Exception ignored)
             {
             }
+        }
+        try
+        {
+            ChatReplyPreviewController.restoreReply(this, draft_reply);
+        }
+        catch (Exception ignored)
+        {
         }
 
         ChatInputBarHelper.bindMicSendTextWatcher(ml_new_message, ml_button_recaudio, mic_icon, send_message_icon);
@@ -1161,6 +1172,8 @@ public class MessageListActivity extends AppCompatActivity
             if (pk != null)
             {
                 ChatDraftHelper.save_friend_draft(pk, ml_new_message.getText().toString());
+                // KHANDAQ (inbox #99): and the message the draft answers.
+                ChatDraftHelper.save_friend_reply(pk, ChatReplyPreviewController.pendingReplyFor(ml_new_message));
             }
         }
         catch (Exception ignored)
@@ -4653,6 +4666,9 @@ public class MessageListActivity extends AppCompatActivity
             if ((friend_pubkey != null) && (ml_new_message != null))
             {
                 ChatDraftHelper.save_friend_draft(friend_pubkey, ml_new_message.getText().toString());
+                // KHANDAQ (inbox #99): and the message the draft answers.
+                ChatDraftHelper.save_friend_reply(friend_pubkey,
+                                                  ChatReplyPreviewController.pendingReplyFor(ml_new_message));
             }
         }
         catch (Exception ignored)

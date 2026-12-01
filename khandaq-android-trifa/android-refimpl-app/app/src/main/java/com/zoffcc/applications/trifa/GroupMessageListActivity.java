@@ -592,6 +592,9 @@ public class GroupMessageListActivity extends AppCompatActivity
         catch (Exception ignored)
         {
         }
+        // KHANDAQ (inbox #99): the message the draft answers comes back with its words, the bar over the field.
+        // Shared text takes the draft's place and its reply's; a reply begun over another chat never stays pending.
+        MessageReplyHelper.ReplyMeta draft_reply = null;
         try
         {
             if (!restored_shared_text && (group_id != null) && (!group_id.equals("-1")))
@@ -602,7 +605,15 @@ public class GroupMessageListActivity extends AppCompatActivity
                     ml_new_group_message.setText(draft);
                     ml_new_group_message.setSelection(draft.length());
                 }
+                draft_reply = ChatDraftHelper.load_group_reply(group_id);
             }
+        }
+        catch (Exception ignored)
+        {
+        }
+        try
+        {
+            ChatReplyPreviewController.restoreReply(this, draft_reply);
         }
         catch (Exception ignored)
         {
@@ -1664,6 +1675,9 @@ public class GroupMessageListActivity extends AppCompatActivity
             if ((group_id != null) && (!group_id.equals("-1")))
             {
                 ChatDraftHelper.save_group_draft(group_id, ml_new_group_message.getText().toString());
+                // KHANDAQ (inbox #99): and the message the draft answers.
+                ChatDraftHelper.save_group_reply(group_id,
+                                                 ChatReplyPreviewController.pendingReplyFor(ml_new_group_message));
             }
         }
         catch (Exception ignored)
@@ -5891,6 +5905,9 @@ public class GroupMessageListActivity extends AppCompatActivity
             if ((group_id != null) && (ml_new_group_message != null))
             {
                 ChatDraftHelper.save_group_draft(group_id, ml_new_group_message.getText().toString());
+                // KHANDAQ (inbox #99): and the message the draft answers.
+                ChatDraftHelper.save_group_reply(group_id,
+                                                 ChatReplyPreviewController.pendingReplyFor(ml_new_group_message));
             }
         }
         catch (Exception ignored)

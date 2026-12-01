@@ -2751,6 +2751,8 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         closeDossier(false);
         // Leaving with an empty field, so onPause stores no draft for a contact that is gone.
         HelperGeneric.clear_chat_input_field(field);
+        // KHANDAQ (inbox #99): nor the message a draft answered.
+        ChatReplyPreviewController.clear();
         ChatDraftHelper.clear_friend_draft(key);
         if (LOG_FRIEND_TOXID != null && key.equalsIgnoreCase(LOG_FRIEND_TOXID))
         {

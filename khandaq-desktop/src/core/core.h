@@ -882,6 +882,12 @@ private:
                                            const uint8_t* data, size_t length, void* vCore);
     bool sendGroupLeaveNotice(int groupId) const;
     /**
+     * KHANDAQ (inbox #105): a live text of the member with this key came, to the group or to us
+     * alone: one that was gone may be back by it (Air::GroupLeaveNotices). Called with coreLoopLock
+     * held.
+     */
+    void noteLiveGroupText(uint32_t groupId, const ToxPk& author);
+    /**
      * KHANDAQ (0.2.63): asks the member with this key for the history of a public group (0x01),
      * at the pace of Air::HistoryRequestPace; the phones serve it as texts (0x02) and files
      * (0x03). Not while we, or they, only observe: toxcore carries no custom packet of an

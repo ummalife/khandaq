@@ -1305,6 +1305,7 @@ void Core::handleGroupText(uint32_t groupId, const ToxPk& author, const QString&
 {
     QMutexLocker ml{&coreLoopLock};
 
+    noteLiveGroupText(groupId, author);
     // KHANDAQ (0.2.63): a text a member relayed to us from the history before it came live is
     // shown once; and a relayed copy of this one, later, is not shown (handleSyncedGroupText).
     // KHANDAQ (K-01, 29.11.2026, inbox #72): toxcore vouches for the member a live text comes
@@ -1327,6 +1328,16 @@ void Core::handleGroupText(uint32_t groupId, const ToxPk& author, const QString&
         }
     }
     emit groupMessageReceived(static_cast<int>(groupId), author, message, isAction, messageId);
+}
+
+void Core::noteLiveGroupText(uint32_t groupId, const ToxPk& author)
+{
+    const int group = static_cast<int>(groupId);
+    if (!author.isEmpty()
+        && groupLeaveNotices.liveText(group, author.getByteArray(),
+                                      QDateTime::currentMSecsSinceEpoch())) {
+        emit groupPeerlistChanged(group);
+    }
 }
 
 void Core::onGroupPeerJoin(Tox* tox, uint32_t groupId, uint32_t peerId, void* vCore)
@@ -1508,6 +1519,7 @@ void Core::onGroupPrivateMessage(Tox* tox, uint32_t groupId, uint32_t peerId, To
     if (peerPk.isEmpty()) {
         return;
     }
+    core->noteLiveGroupText(groupId, peerPk);
     const QString text = ToxString(message, length).getMessageText();
     // KHANDAQ (29.11.2026, P0): a copy of it a member relays as the group's history is dropped.
     core->notePrivateGroupText(groupChatId(tox, groupId), peerPk, text);
@@ -2849,12 +2861,14 @@ QVector<uint32_t> Core::getGroupPeerList(int groupId) const
         return peers;
     }
     // QA live F11: a member that said it is leaving is not listed (Air::GroupLeaveNotices).
+    // KHANDAQ (inbox #105): toxcore lists the confirmed alone: one it lists after its exit is back.
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
     QVector<uint32_t> listed;
     listed.reserve(peers.size());
     for (const uint32_t peerId : peers) {
         const ToxPk peerPk = getGroupPeerPk(groupId, static_cast<int>(peerId));
-        if (!peerPk.isEmpty() && groupLeaveNotices.hides(groupId, peerPk.getByteArray(), now)) {
+        if (!peerPk.isEmpty()
+            && groupLeaveNotices.hidesListed(groupId, peerPk.getByteArray(), now)) {
             continue;
         }
         listed.append(peerId);
@@ -3221,7 +3235,8 @@ bool Core::kickGroupPeer(int groupId, int peerId)
     // no exit and no moderation event) and lists the member until its next iteration. They are
     // gone at once (Air::GroupLeaveNotices), and from the members known on this device.
     if (!removed.isEmpty()) {
-        groupLeaveNotices.removed(groupId, removed.getByteArray());
+        groupLeaveNotices.removed(groupId, removed.getByteArray(),
+                                  QDateTime::currentMSecsSinceEpoch());
         emit groupMemberLeft(groupId, removed);
     }
     emit saveRequest();

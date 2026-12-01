@@ -9,6 +9,8 @@ import android.widget.ImageView;
 import androidx.preference.PreferenceManager;
 
 import com.zoffcc.applications.sorm.FileDB;
+import com.zoffcc.applications.sorm.FriendList;
+import com.zoffcc.applications.sorm.GroupDB;
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.Message;
 
@@ -17,9 +19,11 @@ import org.khandaq.messenger.R;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 import static com.zoffcc.applications.trifa.CombinedFriendsAndConferences.COMBINED_IS_FAVORITES;
 import static com.zoffcc.applications.trifa.HelperFiletransfer.buildOutgoingFileMessageText;
@@ -52,6 +56,35 @@ final class FavoritesChatHelper
     static final String CHAT_ID = "__KHANDAQ_FAVORITES__";
 
     private static final String PREF_SELF_MIGRATED = "favorites_self_contact_migrated_v1";
+
+    /** Opens the line that says whose a forwarded text was. */
+    private static final String ORIGIN_MARK = "\u21AA ";
+    /** Between the name and the title of the group in that line; in Saved Messages only. */
+    private static final String ORIGIN_GROUP = " \u00B7 ";
+
+    /**
+     * The texts of a forward (inbox #113), oldest first, each under the line that says whose it was: an arrow and the
+     * name. Saved Messages stay on this device, and there the line names the group too; to a person or a group it never
+     * does, for it says which groups one is in.
+     */
+    static final class ForwardText
+    {
+        static final ForwardText NONE = new ForwardText("", "");
+
+        final String toSaved;
+        final String toPeople;
+
+        ForwardText(final String toSaved, final String toPeople)
+        {
+            this.toSaved = toSaved;
+            this.toPeople = toPeople;
+        }
+
+        boolean isEmpty()
+        {
+            return toSaved.trim().isEmpty() || toPeople.trim().isEmpty();
+        }
+    }
 
     private FavoritesChatHelper()
     {
@@ -455,18 +488,18 @@ final class FavoritesChatHelper
 
     /**
      * KHANDAQ (wave 1, 30.11.2026): the texts of the messages {@code ids} as a forward sends them (AirForwardPicker),
-     * oldest first, each under the line that says whose it was (an arrow and the name), as Forward to Saved
-     * Messages writes them. Files are left out. Empty when none is a text.
+     * oldest first, each under the line that says whose it was. Files are left out. Empty when none is a text.
      */
-    static String forwardText(final Context context, final List<Long> ids, final boolean direct)
+    static ForwardText forwardText(final Context context, final List<Long> ids, final boolean direct)
     {
         if (ids == null || ids.isEmpty() || orma == null)
         {
-            return "";
+            return ForwardText.NONE;
         }
         final ArrayList<Long> sorted = new ArrayList<>(ids);
         Collections.sort(sorted);
-        final StringBuilder sb = new StringBuilder();
+        final StringBuilder toSaved = new StringBuilder();
+        final StringBuilder toPeople = new StringBuilder();
         for (final Long id : sorted)
         {
             try
@@ -476,8 +509,11 @@ final class FavoritesChatHelper
                     final Message message = orma.selectFromMessage().idEq(id).get(0);
                     if (message.TRIFA_MESSAGE_TYPE != TRIFA_MSG_FILE.value)
                     {
-                        appendForwardText(sb, GroupMentionHelper.cleanForClipboard(message.text),
-                                sourceLabelForDirect(context, message));
+                        final String words = GroupMentionHelper.cleanForClipboard(message.text);
+                        final String origin = sourceLabelForDirect(context, message);
+                        appendForwardText(toSaved, words, origin);
+                        appendForwardText(toPeople, isFavoritesChat(message.tox_friendpubkey)
+                                                    ? withoutGroupTitles(words) : words, origin);
                     }
                 }
                 else
@@ -486,8 +522,10 @@ final class FavoritesChatHelper
                     if (groupMessage.TRIFA_MESSAGE_TYPE != TRIFA_MSG_FILE.value)
                     {
                         // A service line as it is shown, as Forward to Saved Messages sends it (#450).
-                        appendForwardText(sb, GroupMessageLayoutHelper.plainTextForMessage(context, groupMessage),
-                                          sourceLabelForGroup(context, groupMessage));
+                        final String words = GroupMessageLayoutHelper.plainTextForMessage(context, groupMessage);
+                        final String sender = senderForGroup(context, groupMessage);
+                        appendForwardText(toSaved, words, withGroupTitle(sender, groupMessage));
+                        appendForwardText(toPeople, words, sender);
                     }
                 }
             }
@@ -496,7 +534,7 @@ final class FavoritesChatHelper
                 // A message deleted meanwhile is left out.
             }
         }
-        return sb.toString();
+        return new ForwardText(toSaved.toString(), toPeople.toString());
     }
 
     static void forwardSelectedDirectMessages(final Context context)
@@ -562,7 +600,7 @@ final class FavoritesChatHelper
                     }
                     // KHANDAQ (owner, 30.11.2026): a service line goes as it is shown, not as it is stored.
                     appendForwardText(sb, GroupMessageLayoutHelper.plainTextForMessage(context, groupMessage),
-                                      sourceLabelForGroup(context, groupMessage));
+                                      withGroupTitle(senderForGroup(context, groupMessage), groupMessage));
                 }
             }
             catch (Exception ignored)
@@ -600,7 +638,7 @@ final class FavoritesChatHelper
         // KHANDAQ (#T6): Telegram-style source attribution so Saved shows WHO wrote it and from WHERE.
         if (!TextUtils.isEmpty(sourceLabel))
         {
-            sb.append("↪ ").append(sourceLabel).append('\n');
+            sb.append(ORIGIN_MARK).append(sourceLabel).append('\n');
         }
         sb.append(text);
     }
@@ -622,8 +660,12 @@ final class FavoritesChatHelper
             {
                 return context != null ? context.getString(R.string.forward_source_you) : null;
             }
-            final String name = HelperFriend.get_friend_name_from_pubkey(m.tox_friendpubkey);
-            return (name != null && !name.trim().isEmpty()) ? name.trim() : null;
+            // KHANDAQ (docs/NAMES.md §1): the name they gave themselves, cleaned, as the header of a reply has it
+            // (ChatReplyPreviewController); never the nickname they have on this device only, nor a label of the key.
+            final FriendList friend = HelperFriend.main_get_friend(m.tox_friendpubkey);
+            final String name = (friend == null) ? ""
+                                : HelperFriend.clean_friend_name(friend.name, m.tox_friendpubkey);
+            return name.isEmpty() ? null : name;
         }
         catch (Exception ignored)
         {
@@ -631,45 +673,123 @@ final class FavoritesChatHelper
         }
     }
 
-    /** KHANDAQ (#T6): "who · which group" label for a forwarded group message. */
-    private static String sourceLabelForGroup(final Context context, final GroupMessage m)
+    /** KHANDAQ (#T6): whose a message of a group is, as its forward says it; null for an author without a name. */
+    private static String senderForGroup(final Context context, final GroupMessage m)
     {
-        String sender = null;
         try
         {
             if (GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, m))
             {
                 // KHANDAQ (inbox #65, 29.11.2026; iOS #342): an entry the chat shows as of an author not confirmed
                 // (KQ-03) is forwarded as of nobody, as a reply to it names nobody (ChatReplyPreviewController).
-                sender = (context != null) ? context.getString(R.string.chat_reply_unknown_sender) : null;
+                return (context != null) ? context.getString(R.string.chat_reply_unknown_sender) : null;
             }
-            else
+            if (m.direction == 1)
             {
-                // KHANDAQ (docs/NAMES.md §5): the member's name by key, else the one the entry kept, cleaned.
-                sender = HelperGroup.group_entry_author_name(m.group_identifier, m.tox_group_peer_pubkey,
-                                                             m.tox_group_peername);
+                return HelperGroup.group_entry_author_name(m.group_identifier, m.tox_group_peer_pubkey,
+                                                           m.tox_group_peername);
             }
+            // KHANDAQ (docs/NAMES.md §5): the member's own name by key, else the one the entry kept, cleaned.
+            final String name = HelperGroup.own_author_name(m);
+            return name.isEmpty() ? null : name;
         }
         catch (Exception ignored)
         {
+            return null;
         }
-        String title = null;
-        try
-        {
-            final String t = HelperGroup.get_effective_group_title(-1, m.group_identifier);
-            if (t != null && !t.trim().isEmpty())
-            {
-                title = t.trim();
-            }
-        }
-        catch (Exception ignored)
-        {
-        }
+    }
+
+    /** KHANDAQ (#T6): "who · which group", the line of a forward to Saved Messages; it goes to nobody else. */
+    private static String withGroupTitle(final String sender, final GroupMessage m)
+    {
+        final String title = groupTitle(m.group_identifier);
         if (sender != null && title != null)
         {
-            return NameRules.isolate(sender) + " · " + NameRules.isolate(title); // docs/NAMES.md §6.2
+            return NameRules.isolate(sender) + ORIGIN_GROUP + NameRules.isolate(title); // docs/NAMES.md §6.2
         }
         return sender != null ? sender : title;
+    }
+
+    private static String groupTitle(final String groupIdentifier)
+    {
+        try
+        {
+            final String title = HelperGroup.get_effective_group_title(-1, groupIdentifier);
+            return (title == null || title.trim().isEmpty()) ? null : title.trim();
+        }
+        catch (Exception ignored)
+        {
+            return null;
+        }
+    }
+
+    /** The words of a message of Saved Messages as they go to people: no line of origin in them names a group. */
+    private static String withoutGroupTitles(final String words)
+    {
+        if (words == null || !words.contains(ORIGIN_MARK))
+        {
+            return words;
+        }
+        final Set<String> titles = new HashSet<>();
+        for (final GroupDB group : orma.selectFromGroupDB().toList())
+        {
+            final String title = groupTitle(group.group_identifier);
+            if (title != null)
+            {
+                titles.add(title);
+            }
+        }
+        return withoutGroupTitles(words, titles);
+    }
+
+    /**
+     * As above. A line of origin opens the text, stands under another one, or comes after the empty line between two
+     * messages of one forward, and has words under it; any other line is what the person wrote. A line that names one
+     * of {@code titles} only is left out.
+     */
+    static String withoutGroupTitles(final String words, final Set<String> titles)
+    {
+        final String[] lines = words.split("\n", -1);
+        final StringBuilder kept = new StringBuilder(words.length());
+        boolean originComes = true;
+        for (int i = 0; i < lines.length; i++)
+        {
+            String line = lines[i];
+            final boolean origin = originComes && line.startsWith(ORIGIN_MARK) && wordsFollow(lines, i + 1);
+            originComes = origin || line.trim().isEmpty();
+            if (origin)
+            {
+                final int group = line.indexOf(ORIGIN_GROUP);
+                line = group < 0 ? line : line.substring(0, group);
+                if (titles.contains(withoutIsolates(line.substring(ORIGIN_MARK.length())).trim()))
+                {
+                    continue;
+                }
+            }
+            kept.append(line);
+            if (i + 1 < lines.length)
+            {
+                kept.append('\n');
+            }
+        }
+        return kept.toString();
+    }
+
+    private static boolean wordsFollow(final String[] lines, final int from)
+    {
+        for (int i = from; i < lines.length; i++)
+        {
+            if (!lines[i].trim().isEmpty())
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String withoutIsolates(final String text)
+    {
+        return text.replace(String.valueOf(NameRules.FSI), "").replace(String.valueOf(NameRules.PDI), "");
     }
 
     static boolean forwardDirectMessageFileToFavorites(final Context context, final Message message,

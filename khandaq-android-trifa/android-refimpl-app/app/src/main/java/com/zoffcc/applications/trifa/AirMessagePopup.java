@@ -937,8 +937,8 @@ final class AirMessagePopup
                     break;
                 }
                 // The line of origin is taken from the message while it is still selected.
-                final String text = FavoritesChatHelper.forwardText(activity, Collections.singletonList(held.id),
-                                                                    !held.group);
+                final FavoritesChatHelper.ForwardText text = FavoritesChatHelper.forwardText(
+                        activity, Collections.singletonList(held.id), !held.group);
                 end.run();
                 AirForwardPicker.open(activity, text);
                 break;

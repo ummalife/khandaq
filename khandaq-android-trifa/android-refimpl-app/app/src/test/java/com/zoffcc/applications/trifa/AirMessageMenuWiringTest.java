@@ -142,7 +142,7 @@ public class AirMessageMenuWiringTest
                 "forwardVisItem.setVisible(selected_conference_messages.isEmpty()"
                 + "&&MainActivity.conference_message_list_activity==null);"));
         final String popup = bare(read(JAVA + "AirMessagePopup.java"));
-        assertTrue(popup.contains("finalStringtext=FavoritesChatHelper.forwardText(activity,"
+        assertTrue(popup.contains("finalFavoritesChatHelper.ForwardTexttext=FavoritesChatHelper.forwardText(activity,"
                                   + "Collections.singletonList(held.id),!held.group);end.run();"
                                   + "AirForwardPicker.open(activity,text);"));
 

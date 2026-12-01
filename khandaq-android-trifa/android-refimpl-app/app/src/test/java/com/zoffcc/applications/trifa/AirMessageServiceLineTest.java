@@ -61,8 +61,10 @@ public class AirMessageServiceLineTest
             final String stored = hostile + " joined the group";
             parserWouldChangeOne |= !stored.equals(GroupMentionHelper.cleanForClipboard(stored));
             final long id = db.insertIntoGroupMessage(GroupSystemLineTest.systemRow(stored));
-            assertEquals(stored, lastLine(FavoritesChatHelper.forwardText(context, Collections.singletonList(id),
-                                                                          false)));
+            final FavoritesChatHelper.ForwardText text =
+                    FavoritesChatHelper.forwardText(context, Collections.singletonList(id), false);
+            assertEquals(stored, lastLine(text.toPeople));
+            assertEquals(stored, lastLine(text.toSaved));
         }
         // The test tells the two apart: a parser of a message reads one of these lines as something else.
         assertTrue(parserWouldChangeOne);
@@ -77,7 +79,8 @@ public class AirMessageServiceLineTest
         message.tox_group_peer_pubkey = BILAL;
         message.tox_group_peername = "Bilal";
         final long id = db.insertIntoGroupMessage(message);
-        final String forwarded = FavoritesChatHelper.forwardText(context, Collections.singletonList(id), false);
+        final String forwarded =
+                FavoritesChatHelper.forwardText(context, Collections.singletonList(id), false).toPeople;
         assertEquals("salam", lastLine(forwarded));
         assertTrue(forwarded, forwarded.contains("Bilal"));
     }
@@ -92,9 +95,10 @@ public class AirMessageServiceLineTest
         assertFalse(popup.contains(bare("cleanForClipboard(m.text)")));
         // Forward to any chat.
         final String forward = bare(ChatPinsTest.body(ChatPinsTest.read(JAVA + "FavoritesChatHelper.java"),
-                                                      "static String forwardText("));
-        assertTrue(forward.contains(bare("appendForwardText(sb, GroupMessageLayoutHelper.plainTextForMessage(context,"
-                                         + " groupMessage),")));
+                                                      "static ForwardText forwardText("));
+        assertTrue(forward.contains(bare("final String words = GroupMessageLayoutHelper.plainTextForMessage(context,"
+                                         + " groupMessage);")));
+        assertTrue(forward.contains(bare("appendForwardText(toPeople, words, sender);")));
         assertFalse(forward.contains(bare("cleanForClipboard(groupMessage.text)")));
         // The plate of a pinned message.
         final String plate = bare(ChatPinsTest.body(ChatPinsTest.read(JAVA + "GroupMessageListFragment.java"),

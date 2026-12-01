@@ -37,9 +37,10 @@ import static com.zoffcc.applications.trifa.HelperGeneric.display_toast;
 /**
  * KHANDAQ (wave 1, 30.11.2026): Forward goes to any chat, chosen from the chats of Air with a search over their names:
  * Saved Messages first, then the rows in the order of the list. It sends the text of the messages as Forward to Saved
- * Messages did, each under the line that says whose it was (an arrow and the name), and as a message of this device's own: to a
- * person as a text from the field, to a group as a caption goes. Files are not sent again (as before): the menu offers
- * Forward on texts only. Conferences, the old groups, and the groups left are not among the chats.
+ * Messages did, each under the line that says whose it was (an arrow and the name; the group as well in Saved Messages
+ * only), and as a message of this device's own: to a person as a text from the field, to a group as a caption goes.
+ * Files are not sent again (as before): the menu offers Forward on texts only. Conferences, the old groups, and the
+ * groups left are not among the chats.
  */
 final class AirForwardPicker
 {
@@ -63,26 +64,26 @@ final class AirForwardPicker
      * Sends {@code text} to the chat of the row {@code entryId} of Air ({@link AirRepository#SAVED_ID}, "f:" + public
      * key, "g:" + group id). False, with nothing sent, for no text or a row that is no chat a forward goes to.
      */
-    static boolean send(final String entryId, final String text, final Sink sink)
+    static boolean send(final String entryId, final FavoritesChatHelper.ForwardText text, final Sink sink)
     {
-        if (entryId == null || text == null || text.trim().isEmpty())
+        if (entryId == null || text == null || text.isEmpty())
         {
             return false;
         }
         if (AirRepository.SAVED_ID.equals(entryId))
         {
-            sink.toSaved(text);
+            sink.toSaved(text.toSaved);
             return true;
         }
         if (entryId.startsWith(AirRepository.FRIEND_PREFIX)
             && entryId.length() > AirRepository.FRIEND_PREFIX.length())
         {
-            sink.toFriend(entryId.substring(AirRepository.FRIEND_PREFIX.length()), text);
+            sink.toFriend(entryId.substring(AirRepository.FRIEND_PREFIX.length()), text.toPeople);
             return true;
         }
         if (entryId.startsWith(AirRepository.GROUP_PREFIX) && entryId.length() > AirRepository.GROUP_PREFIX.length())
         {
-            sink.toGroup(entryId.substring(AirRepository.GROUP_PREFIX.length()), text);
+            sink.toGroup(entryId.substring(AirRepository.GROUP_PREFIX.length()), text.toPeople);
             return true;
         }
         return false;
@@ -162,9 +163,9 @@ final class AirForwardPicker
     // ---- the sheet ----
 
     /** Opens the choice of a chat for {@code text}, the messages to forward with their lines of origin. Main thread. */
-    static void open(final Context context, final String text)
+    static void open(final Context context, final FavoritesChatHelper.ForwardText text)
     {
-        if (context == null || TextUtils.isEmpty(text))
+        if (context == null || text == null || text.isEmpty())
         {
             return;
         }
@@ -259,7 +260,8 @@ final class AirForwardPicker
     }
 
     /** The text goes to the chosen chat, with the sound of a message sent and a word that it went. */
-    private static void deliver(final Context context, final AirModel.Entry chosen, final String text)
+    private static void deliver(final Context context, final AirModel.Entry chosen,
+                                final FavoritesChatHelper.ForwardText text)
     {
         final Context app = context.getApplicationContext();
         // KHANDAQ (docs/NAMES.md §6.2): the chat's name (cleaned, AirRepository) isolated in "Forwarded to X".

@@ -715,6 +715,24 @@ public class HelperGroup
                                              m.tox_group_peer_pubkey);
     }
 
+    /**
+     * KHANDAQ (docs/NAMES.md §1): the name the author of a group entry gave themselves, cleaned, for a text that goes
+     * to people; never the alias a contact has on this device only, nor a label of the key. "" when there is none.
+     */
+    static String own_author_name(final GroupMessage m)
+    {
+        String own = null;
+        try
+        {
+            own = history_sync_author_name(m);
+        }
+        catch (Throwable ignored)
+        {
+            // No toxcore to ask (a unit test without the native library): the name the entry kept.
+        }
+        return clean_group_peer_name(own != null ? own : m.tox_group_peername, m.tox_group_peer_pubkey);
+    }
+
     /** The name now, unless it is empty or the end of the key only; then the name the entry kept, if that is a name. */
     static String pick_history_sync_author_name(final String now, final String kept, final String peer_pubkey)
     {

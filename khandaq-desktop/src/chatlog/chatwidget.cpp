@@ -32,6 +32,7 @@
 #include "src/model/air/airsystemrow.h"
 #include "src/model/sessionchatlog.h"
 #include "src/widget/air/airaccessible.h"
+#include "src/widget/air/airmessagepopup.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
@@ -1405,6 +1406,8 @@ void ChatWidget::clear()
     // (29.11.2026, owner) as does the way back from a quote, and what the quotes were found.
     dropUnreadMark();
     closeTrail();
+    // KHANDAQ (01.12.2026, inbox #102): and the menu of a message.
+    dropMenu();
     quotesDeleted.clear();
     // KHANDAQ (29.11.2026, inbox #66): and what it showed stays away until a jump asks for it
     // (windowFloor).
@@ -2245,6 +2248,8 @@ void ChatWidget::hideEvent(QHideEvent* event)
     if (!event->spontaneous()) {
         dropUnreadMark();
         closeTrail();
+        // KHANDAQ (01.12.2026, inbox #102): and the menu of a message, a window of its own.
+        dropMenu();
     }
     // Purge accumulated lines from the chatlog. We do not purge messages while
     // the chatlog is open because it causes flickers. When a user leaves the
@@ -2709,6 +2714,9 @@ size_t ChatWidget::applyEntryFlags()
         hasPrevious = true;
     }
     closeDay();
+    // KHANDAQ (01.12.2026, inbox #102): the message of the open menu may be drawn by another line
+    // now, or be gone.
+    refreshMenuTint();
     return firstMoved;
 }
 
@@ -3160,6 +3168,79 @@ void ChatWidget::endGlow()
         glowing->setGlow(0);
     }
     glowLine.reset();
+}
+
+void ChatWidget::tintForMenu(ChatLogIdx idx, AirMessagePopup* menu)
+{
+    endMenuTint();
+    if (!menu || !menu->isVisible()) {
+        return;
+    }
+    tintMenu = menu;
+    tintIdx = idx;
+    const auto menuGone = [this, menu] {
+        // Not a menu whose place another one took.
+        if (!tintMenu || tintMenu.data() == menu) {
+            endMenuTint();
+        }
+    };
+    connect(menu, &AirMessagePopup::closed, this, menuGone);
+    connect(menu, &QObject::destroyed, this, menuGone);
+    refreshMenuTint();
+    // The glow of a jump to the same message gives way to the tint.
+    const ChatLine::Ptr line = tintLine.lock();
+    if (line && line == glowLine.lock()) {
+        endGlow();
+    }
+}
+
+void ChatWidget::refreshMenuTint()
+{
+    if (!tintMenu) {
+        return;
+    }
+    // Deleted or retracted: its menu goes with it.
+    if (tintIdx < chatLog.getFirstIdx() || tintIdx >= chatLog.getNextIdx()
+        || !chatLog.isShown(tintIdx)) {
+        dropMenu();
+        return;
+    }
+    // The line of its anchor draws the whole album.
+    const ChatLogIdx drawnAt = albums->anchorOf(tintIdx);
+    const ChatLine::Ptr line =
+        chatLineStorage->contains(drawnAt) ? (*chatLineStorage)[drawnAt] : ChatLine::Ptr();
+    const ChatLine::Ptr tinted = tintLine.lock();
+    if (tinted && tinted != line) {
+        tinted->setMenuTint(false);
+    }
+    tintLine = line;
+    if (!line) {
+        return;
+    }
+    // A selection the tint would hide stays visible instead.
+    const bool hidesSelection =
+        std::any_of(line->content.cbegin(), line->content.cend(),
+                    [](const ChatLineContent* part) { return part->menuTintHidesSelection(); });
+    line->setMenuTint(!hidesSelection);
+}
+
+void ChatWidget::endMenuTint()
+{
+    tintMenu = nullptr;
+    if (const ChatLine::Ptr tinted = tintLine.lock()) {
+        tinted->setMenuTint(false);
+    }
+    tintLine.reset();
+}
+
+void ChatWidget::dropMenu()
+{
+    AirMessagePopup* const menu = tintMenu.data();
+    endMenuTint();
+    if (menu) {
+        // Once what took the message away is done: a menu gives the focus back as it closes.
+        QTimer::singleShot(0, menu, [menu] { menu->dismiss(); });
+    }
 }
 
 bool ChatWidget::quoteLeads(const ChatLine& line) const

@@ -75,6 +75,11 @@ QString ChatLineContent::getSelectedText() const
     return QString();
 }
 
+bool ChatLineContent::menuTintHidesSelection() const
+{
+    return !getSelectedText().isEmpty();
+}
+
 void ChatLineContent::fontChanged(const QFont& font)
 {
     std::ignore = font;

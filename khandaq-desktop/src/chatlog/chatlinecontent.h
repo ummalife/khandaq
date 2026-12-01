@@ -47,6 +47,11 @@ public:
     virtual void selectionFocusChanged(bool focusIn);
     virtual bool isOverSelection(QPointF scenePos) const;
     virtual QString getSelectedText() const;
+    /**
+     * KHANDAQ (01.12.2026, inbox #102): whether the tint of an entry whose menu is open
+     * (ChatLine::setMenuTint) would hide what is selected here: it has the colour of the tint.
+     */
+    virtual bool menuTintHidesSelection() const;
     virtual void fontChanged(const QFont& font);
 
     virtual QString getText() const;

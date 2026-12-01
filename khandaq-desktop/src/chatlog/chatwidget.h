@@ -36,6 +36,7 @@
 #include "src/model/ichatlog.h"
 
 class AirAlbumGrid;
+class AirMessagePopup;
 class ChatAlbums;
 namespace Air {
 namespace Album {
@@ -298,6 +299,13 @@ public:
     const Air::Album::Grid* albumOf(ChatLogIdx idx) const;
     /** KHANDAQ (30.11.2026): the grid drawn for the album at its anchor idx; null for none. */
     AirAlbumGrid* albumGridAt(ChatLogIdx idx) const;
+    /**
+     * KHANDAQ (01.12.2026, inbox #102): while menu, the menu of the message at idx, is open, the
+     * message stands in the selected tint (ChatLine::setMenuTint), the whole album for a part of
+     * one. The tint goes as the menu closes, whatever closes it, and another menu moves it; a menu
+     * whose message goes, or whose chat is left, closes.
+     */
+    void tintForMenu(ChatLogIdx idx, AirMessagePopup* menu);
     /** KHANDAQ (30.11.2026, owner task 9): a name in a system row that opens its member's menu. */
     struct SystemName
     {
@@ -546,6 +554,14 @@ private:
     /** Makes line glow (showEntry), taking the glow of another line away. */
     void glowOver(const ChatLine::Ptr& line);
     void endGlow();
+    /**
+     * KHANDAQ (01.12.2026, inbox #102): puts the tint of the open menu (tintForMenu) on the line
+     * that draws its message now; a menu whose message went closes.
+     */
+    void refreshMenuTint();
+    void endMenuTint();
+    /** Ends the tint and closes its menu. */
+    void dropMenu();
     /** KHANDAQ (29.11.2026, owner): a click on the quote of the reply at idx leaves it. */
     void leaveReply(ChatLogIdx idx);
     /** Forgets the way back (replyTrail), and the round button goes. */
@@ -681,6 +697,10 @@ private:
     /** KHANDAQ (28.11.2026): the line that glows (showEntry), and the glow's animation. */
     std::weak_ptr<ChatLine> glowLine;
     QPointer<QVariantAnimation> glowFade;
+    /** KHANDAQ (01.12.2026, inbox #102): tintForMenu: the menu, its message and the line tinted. */
+    QPointer<AirMessagePopup> tintMenu;
+    ChatLogIdx tintIdx{0};
+    std::weak_ptr<ChatLine> tintLine;
     /** KHANDAQ (29.11.2026, owner): the way back (replyTrail), and the round button for it. */
     std::vector<ChatLogIdx> trail;
     /** From a click on a quote until the way back is done or forgotten. */

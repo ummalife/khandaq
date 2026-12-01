@@ -274,6 +274,12 @@ QString Text::getSelectedText() const
     return selectedText;
 }
 
+bool Text::menuTintHidesSelection() const
+{
+    // Without the focus, which an open menu takes, it is drawn lighter than the tint (paint).
+    return selectionHasFocus && !selectedText.isEmpty();
+}
+
 void Text::fontChanged(const QFont& font)
 {
     defFont = font;

@@ -171,6 +171,17 @@ protected:
     void setGlow(int alpha);
     int glowAlpha() const;
     /**
+     * KHANDAQ (01.12.2026, inbox #102): the tint of an entry whose menu is open
+     * (ChatWidget::tintForMenu): the selected colour over menuTintRect, behind the contents, the
+     * selection and the glow and over the ground of a private entry; false takes it away.
+     */
+    void setMenuTint(bool tinted);
+    /**
+     * KHANDAQ (01.12.2026, inbox #102): what the tint covers, in the coordinates of the scene: the
+     * whole entry, from margin to margin.
+     */
+    QRectF menuTintRect() const;
+    /**
      * KHANDAQ (parity 28.11.2026, Android #247): Read more under the text and its meta, above the
      * notes, while the text shows only its start (AirReadMore); -1 for an entry without it.
      */
@@ -200,4 +211,6 @@ private:
     QGraphicsRectItem* ground = nullptr;
     /** The glow of setGlow; null while it has none. */
     QGraphicsRectItem* glow = nullptr;
+    /** The tint of setMenuTint; null while it has none. */
+    QGraphicsRectItem* tint = nullptr;
 };

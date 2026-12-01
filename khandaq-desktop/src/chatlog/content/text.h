@@ -76,6 +76,7 @@ public:
     void selectionFocusChanged(bool focusIn) final;
     bool isOverSelection(QPointF scenePos) const final;
     QString getSelectedText() const final;
+    bool menuTintHidesSelection() const final;
     void fontChanged(const QFont& font) final;
 
     QRectF boundingRect() const final;

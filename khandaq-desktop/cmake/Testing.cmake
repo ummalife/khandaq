@@ -236,6 +236,8 @@ auto_test(widget chatquotejump "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(widget chatvoiceknob "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (30.11.2026, inbox #72, K-01 rule f): a group shows a relayed row at its time.
 auto_test(widget chatdisplayorder "${${PROJECT_NAME}_RESOURCES}" "mock_library")
+# KHANDAQ (01.12.2026, inbox #102): a message stands in the selected tint while its menu is open.
+auto_test(widget chatmenutint "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 
 auto_test(platform interfacescale "" "")
 # KHANDAQ (beta ideas 2026-11-20): the tox: links and profile files macOS asks the app to open.

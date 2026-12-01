@@ -433,6 +433,8 @@ void GenericChatForm::showMessageMenu(ChatLogIdx idx, const QPoint& globalPos, c
     const QString footer = menuFooter(idx, &footerIcon);
     popup->setFooter(footerIcon, footer);
     popup->popup(globalPos);
+    // KHANDAQ (01.12.2026, inbox #102): the message stands in the selected tint until it closes.
+    chatWidget->tintForMenu(idx, popup);
 }
 
 void GenericChatForm::copyEntryText(ChatLogIdx idx)
@@ -785,6 +787,8 @@ void GenericChatForm::showAlbumMenu(ChatLogIdx idx, const QPoint& globalPos)
     const QString footer = menuFooter(first, &footerIcon);
     popup->setFooter(footerIcon, footer);
     popup->popup(globalPos);
+    // KHANDAQ (01.12.2026, inbox #102): the whole album stands in the selected tint.
+    chatWidget->tintForMenu(anchor, popup);
 }
 
 void GenericChatForm::saveAlbum(const QStringList& paths)

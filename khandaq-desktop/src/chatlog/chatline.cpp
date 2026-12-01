@@ -50,7 +50,7 @@ ChatLine::~ChatLine()
 
         delete c;
     }
-    for (QGraphicsRectItem* const under : {ground, glow}) {
+    for (QGraphicsRectItem* const under : {ground, tint, glow}) {
         if (!under) {
             continue;
         }
@@ -95,7 +95,7 @@ void ChatLine::removeFromScene()
         if (c->scene())
             c->scene()->removeItem(c);
     }
-    for (QGraphicsRectItem* const under : {ground, glow}) {
+    for (QGraphicsRectItem* const under : {ground, tint, glow}) {
         if (under && under->scene()) {
             under->scene()->removeItem(under);
         }
@@ -109,7 +109,7 @@ void ChatLine::addToScene(QGraphicsScene* scene)
 
     for (ChatLineContent* c : content)
         scene->addItem(c);
-    for (QGraphicsRectItem* const under : {ground, glow}) {
+    for (QGraphicsRectItem* const under : {ground, tint, glow}) {
         if (under) {
             scene->addItem(under);
         }
@@ -120,7 +120,7 @@ void ChatLine::setVisible(bool visible)
 {
     for (ChatLineContent* c : content)
         c->setVisible(visible);
-    for (QGraphicsRectItem* const under : {ground, glow}) {
+    for (QGraphicsRectItem* const under : {ground, tint, glow}) {
         if (under) {
             under->setVisible(visible && !collapsed);
         }
@@ -152,6 +152,9 @@ void ChatLine::reloadTheme()
     }
     if (ground) {
         ground->setBrush(AirStyle::instance().color(AirTokens::Color::PrivateSoft));
+    }
+    if (tint) {
+        tint->setBrush(AirStyle::instance().color(AirTokens::Color::Selected));
     }
     if (glow) {
         setGlow(glowAlpha());
@@ -274,6 +277,41 @@ int ChatLine::glowAlpha() const
     return glow ? glow->brush().color().alpha() : 0;
 }
 
+void ChatLine::setMenuTint(bool tinted)
+{
+    if (!tinted) {
+        if (tint) {
+            if (tint->scene()) {
+                tint->scene()->removeItem(tint);
+            }
+            delete tint;
+            tint = nullptr;
+        }
+        return;
+    }
+    if (tint) {
+        return;
+    }
+    // Over the ground of a private entry (-2), under the glow (-1.5), the selection (-1) and the
+    // contents.
+    tint = new QGraphicsRectItem();
+    tint->setPen(Qt::NoPen);
+    tint->setBrush(AirStyle::instance().color(AirTokens::Color::Selected));
+    tint->setZValue(-1.75);
+    tint->setAcceptedMouseButtons(Qt::NoButton);
+    tint->setAcceptHoverEvents(false);
+    tint->setRect(menuTintRect());
+    tint->setVisible(!collapsed);
+    if (!content.isEmpty() && content.first()->scene()) {
+        content.first()->scene()->addItem(tint);
+    }
+}
+
+QRectF ChatLine::menuTintRect() const
+{
+    return bbox;
+}
+
 void ChatLine::setMorePart(int more)
 {
     moreColumn = more;
@@ -372,7 +410,7 @@ void ChatLine::layoutAir(QPointF scenePos)
             c->setVisible(false);
             c->setPos(scenePos);
         }
-        for (QGraphicsRectItem* const under : {ground, glow}) {
+        for (QGraphicsRectItem* const under : {ground, tint, glow}) {
             if (under) {
                 under->setVisible(false);
             }
@@ -426,10 +464,10 @@ void ChatLine::layoutAir(QPointF scenePos)
             }
         }
         bbox.setHeight(over + content[1]->boundingRect().height() + Space::s4);
-        for (QGraphicsRectItem* const under : {ground, glow}) {
+        for (QGraphicsRectItem* const under : {ground, tint, glow}) {
             if (under) {
                 under->setPos(0, 0);
-                under->setRect(bbox);
+                under->setRect(under == tint ? menuTintRect() : bbox);
                 under->setVisible(true);
             }
         }
@@ -547,11 +585,11 @@ void ChatLine::layoutAir(QPointF scenePos)
     }
 
     bbox.setHeight(y + Space::s4);
-    for (QGraphicsRectItem* const under : {ground, glow}) {
+    for (QGraphicsRectItem* const under : {ground, tint, glow}) {
         if (under) {
             // The scene's own coordinates: the item stays at the origin and takes the entry's box.
             under->setPos(0, 0);
-            under->setRect(bbox);
+            under->setRect(under == tint ? menuTintRect() : bbox);
             under->setVisible(true);
         }
     }
@@ -638,7 +676,7 @@ void ChatLine::moveBy(qreal deltaY)
     // reposition only
     for (ChatLineContent* c : content)
         c->moveBy(0, deltaY);
-    for (QGraphicsRectItem* const under : {ground, glow}) {
+    for (QGraphicsRectItem* const under : {ground, tint, glow}) {
         if (under) {
             under->moveBy(0, deltaY);
         }

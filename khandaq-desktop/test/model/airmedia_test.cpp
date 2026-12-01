@@ -17,8 +17,10 @@
     along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include "src/model/air/airconversation.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airsystemrow.h"
+#include "src/model/names/namerules.h"
 #include "src/widget/air/airstrings.h"
 
 #include <QBuffer>
@@ -384,6 +386,16 @@ void TestAirMedia::ourFileWaitsForTheOtherSide()
     const Air::FileEntryState state = Air::fileEntryState(facts(ToxFile::INITIALIZING, false));
     QCOMPARE(state.note, FileNote::WaitsAccept);
     QCOMPARE(state.actions, QVector<FileAction>{FileAction::Cancel});
+
+    // The line names the person: one without a name by the label of the key, whole.
+    const QString label = Air::shortName(
+        Names::shownName(QString(), QString(58, QLatin1Char('0')) + QStringLiteral("A1B2C3"),
+                         Names::Role::Contact));
+    QVERIFY(label.endsWith(QStringLiteral("#A1B2C3")));
+    const QString words = AirStrings::fileNoteText(state, label, QLocale::c());
+    QVERIFY(words.contains(label));
+    // One that names nobody is not shown.
+    QVERIFY(AirStrings::fileNoteText(state, QString(), QLocale::c()).isEmpty());
 }
 
 void TestAirMedia::aMovingFileSaysWhatIsLeft()

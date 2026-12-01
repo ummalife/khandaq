@@ -2266,7 +2266,10 @@ QString fileNoteText(const Air::FileEntryState& state, const QString& person, co
     case Air::FileNote::PausedThere:
         return text(Text::FilePausedThere);
     case Air::FileNote::WaitsAccept:
-        return text(Text::FileWaitsAccept).arg(Names::isolate(person));
+        // KHANDAQ (0.2.99): a person always has a name or the label of their key (docs/NAMES.md 5.2);
+        // where none was given, no line is shown rather than one that names nobody.
+        return person.isEmpty() ? QString()
+                                : text(Text::FileWaitsAccept).arg(Names::isolate(person));
     case Air::FileNote::WaitsMembers:
         return text(Text::FileWaitsMembers);
     case Air::FileNote::DownloadStopped:

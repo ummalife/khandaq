@@ -1,0 +1,57 @@
+{
+  "_comment": [
+    "KHANDAQ (re-review v2 2026-08-22, RR2-01/RR2-02) — the state of the production push",
+    "relay at the moment this release was cut. Written by",
+    "scripts/record-push-release-evidence.py from the relay's own /health/detail.",
+    "Not a plan and not a design statement: a measurement. Immutable once committed —",
+    "a later release gets a new file, it never edits this one."
+  ],
+  "measured_at": "2026-12-01T08:55:26+00:00",
+  "commit": "70798df2a29548af8eaaefaf4321b63e96ce2ae4",
+  "base_commit": "70798df2a29548af8eaaefaf4321b63e96ce2ae4",
+  "release": {
+    "android": {
+      "versionName": "0.2.97",
+      "versionCode": 10830
+    },
+    "ios": {
+      "marketingVersion": "1.4.34",
+      "buildNumber": "143029"
+    }
+  },
+  "relay": {
+    "auth_mode": "soft",
+    "enforce_by": "2027-02-19",
+    "enforce_overdue": false,
+    "fcm_mode": "v1",
+    "break_glass": null
+  },
+  "capabilities": {
+    "mode": "off",
+    "devices_registered": 118,
+    "capabilities_registered": 178,
+    "grace_days": 14,
+    "grace_still_used": 497
+  },
+  "emission": {
+    "legacy_mode": "serve",
+    "legacy_pct": 2.72,
+    "retire_target": "2026-11-20 (step to 410); see docs/PUSH-COMPATIBILITY.md",
+    "counts": {
+      "json_post": 2077,
+      "legacy_get": 58
+    }
+  },
+  "auth_adoption": {
+    "window_signed_pct": 65.17,
+    "window_outcomes": {
+      "badmac": 1,
+      "malformed_ts": 0,
+      "missing": 805,
+      "ok": 2167,
+      "replay": 352,
+      "stale": 0,
+      "store_error": 0
+    }
+  }
+}

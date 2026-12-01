@@ -28,6 +28,7 @@
 #include "src/friendlist.h"
 #include "src/grouplist.h"
 #include "src/model/air/airalbum.h"
+#include "src/model/air/airattachments.h"
 #include "src/model/air/airlocalstore.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airmessagemarks.h"
@@ -424,6 +425,7 @@ private slots:
     void whatAMemberCouldRelayStaysCleared();
     void aFileUnderWayStaysWhenTheConversationIsCleared();
     void theSystemMessagesGoAndTheLaterOnesStay();
+    void itsFilesAreThoseOfItsHistoryLoadedOrNot();
 
 private:
     /** The conversation of the group as a start of the app makes it, on the same database. */
@@ -2299,6 +2301,31 @@ void TestChatHistory::theSystemMessagesGoAndTheLaterOnesStay()
     QVERIFY(chatHistory->at(ChatLogIdx(120)).getContentType()
             == ChatLogItem::ContentType::systemMessage);
     QVERIFY(chatHistory->isShown(ChatLogIdx(120)));
+}
+
+/** KHANDAQ (parity MSG-14): the files of a conversation are those of its history, loaded or not. */
+void TestChatHistory::itsFilesAreThoseOfItsHistoryLoadedOrNot()
+{
+    ToxFile photo(1, 0, QStringLiteral("photo.jpg"), QStringLiteral("/files/photo.jpg"), 1234,
+                  ToxFile::RECEIVING);
+    photo.resumeFileId = fileId;
+    photo.status = ToxFile::INITIALIZING;
+    chatHistory->onFileUpdated(maryam, photo);
+    photo.status = ToxFile::FINISHED;
+    chatHistory->onFileUpdated(maryam, photo);
+    for (uint32_t id = 100; id < 220; ++id) {
+        dispatcher->onMessageReceived(yusuf, false, QStringLiteral("Later %1").arg(id), id);
+    }
+    history->sync();
+    QCoreApplication::processEvents();
+
+    // A start of the app loads the latest texts alone; the photo before them comes all the same.
+    open();
+    const QVector<Air::Attachment> files =
+        chatHistory->attachments(Air::AttachmentPlace(), 10, true);
+    QCOMPARE(files.size(), 1);
+    QCOMPARE(files.first().name, QStringLiteral("photo.jpg"));
+    QCOMPARE(files.first().path, QStringLiteral("/files/photo.jpg"));
 }
 
 int main(int argc, char* argv[])

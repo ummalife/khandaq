@@ -1255,6 +1255,56 @@ QList<History::DatedEntry> History::getEntriesForChatDated(const ChatId& chatId,
     return entries;
 }
 
+QVector<Air::Attachment> History::getAttachments(const ChatId& chatId,
+                                                 const Air::AttachmentPlace& place, int count,
+                                                 bool byTime)
+{
+    if (historyAccessBlocked() || count <= 0) {
+        return {};
+    }
+
+    QVector<Air::Attachment> attachments;
+    auto rowCallback = [&attachments](const QVector<QVariant>& row) {
+        const auto nameOf = [](const QVariant& value) {
+            return QString::fromUtf8(value.toByteArray().replace('\0', ""));
+        };
+        ToxFile file(0, 0, nameOf(row[2]), nameOf(row[3]), row[4].toULongLong(),
+                     static_cast<ToxFile::FileDirection>(row[5].toLongLong()));
+        file.status = static_cast<ToxFile::FileStatus>(row[6].toLongLong());
+        attachments.append(Air::attachmentOf(row[0].toLongLong(), row[1].toLongLong(),
+                                             ToxPk{row[7].toByteArray()}.toString(), file));
+    };
+
+    QVector<QByteArray> boundParams;
+    QString queryString = QStringLiteral(
+        "SELECT history.id, history.timestamp, file_transfers.file_name, "
+        "    file_transfers.file_path, file_transfers.file_size, file_transfers.direction, "
+        "    file_transfers.file_state, authors.public_key "
+        "FROM history "
+        "JOIN file_transfers ON file_transfers.id = history.id "
+        "JOIN aliases ON aliases.id = file_transfers.sender_alias "
+        "JOIN authors ON authors.id = aliases.owner "
+        "WHERE history.chat_id = ");
+    addChatIdSubQuery(queryString, boundParams, chatId);
+    // An erased file keeps its row without a name (eraseFileEntry).
+    queryString += QStringLiteral(" AND length(file_transfers.file_name) > 0 ");
+    if (byTime) {
+        queryString += QStringLiteral("AND (history.timestamp < %1 "
+                                      "OR (history.timestamp = %1 AND history.id < %2)) "
+                                      "ORDER BY history.timestamp DESC, history.id DESC LIMIT %3;")
+                           .arg(place.timeMs)
+                           .arg(place.order)
+                           .arg(count);
+    } else {
+        queryString += QStringLiteral("AND history.id < %1 ORDER BY history.id DESC LIMIT %2;")
+                           .arg(place.order)
+                           .arg(count);
+    }
+    db->execNow({queryString, boundParams, rowCallback});
+
+    return attachments;
+}
+
 size_t History::getIndexInChat(const ChatId& chatId, RowId id)
 {
     if (historyAccessBlocked()) {

@@ -87,6 +87,8 @@ public:
     void hideAll();
     int systemMessageCount() const override;
     void removeSystemMessages() override;
+    QVector<Air::Attachment> attachments(const Air::AttachmentPlace& place, int count,
+                                         bool byTime) const override;
     /** Leaves out an item as it is loaded, one the history keeps erased; nothing is signalled. */
     void markHidden(ChatLogIdx idx);
     /**

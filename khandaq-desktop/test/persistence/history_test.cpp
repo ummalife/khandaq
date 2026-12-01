@@ -132,6 +132,7 @@ private slots:
     void clearingAChatLeavesNothingOfItAndTheOthersAsTheyAre();
     void aFileThatEndsAfterItsChatWasClearedEndsNoOtherFile();
     void erasedSystemMessagesGoAtTheNextStart();
+    void theFilesOfAChatComeNewestFirstAndOnce();
 
 private:
     /** The one file of the chat, as a later start reads it. */
@@ -1367,6 +1368,78 @@ void TestHistory::erasedSystemMessagesGoAtTheNextStart()
     const auto rows = history->getMessagesForChat(family, 0, 2);
     QCOMPARE(rows.first().content.asMessage(), QStringLiteral("Between"));
     QCOMPARE(rows.last().content.asSystemMessage().args[0], QStringLiteral("Maryam"));
+}
+
+/**
+ * @brief KHANDAQ (parity MSG-14): the files of one chat, the newest first, by how they came or by
+ * their time, a page at a time: none twice, though another comes in between. One deleted is none;
+ * of theirs only a whole one has a path, of ours any.
+ */
+void TestHistory::theFilesOfAChatComeNewestFirstAndOnce()
+{
+    const QDateTime day = QDateTime::fromMSecsSinceEpoch(1764583200000);
+    const auto add = [this](const ChatId& chat, int number, const QDateTime& time,
+                            ToxFile::FileDirection direction) {
+        const QString name = QStringLiteral("file%1.pdf").arg(number);
+        const bool ours = direction == ToxFile::SENDING;
+        history->addNewFileMessage(chat, fileId.left(31) + char('0' + number), name,
+                                   QStringLiteral("/files/") + name, 100 + number,
+                                   ours ? self : maryam, time, QStringLiteral("Name"), direction);
+    };
+    // The third came late: a member relayed it.
+    add(family, 1, day, ToxFile::RECEIVING);
+    add(family, 2, day.addSecs(200), ToxFile::SENDING);
+    add(family, 3, day.addSecs(100), ToxFile::RECEIVING);
+    add(family, 4, day.addSecs(200), ToxFile::RECEIVING);
+    add(family, 5, day.addSecs(300), ToxFile::RECEIVING);
+    add(maryam, 6, day.addSecs(400), ToxFile::RECEIVING);
+    history->addNewMessage(family, QStringLiteral("words"), maryam, day.addSecs(400), true,
+                           ExtensionSet(), QStringLiteral("Name"));
+    letRowsIn();
+    history->setFileFinished(fileId.left(31) + '1', true, QStringLiteral("/files/file1.pdf"),
+                             QByteArray("hash"));
+    history->eraseFileEntry(family, fileId.left(31) + '5');
+    history->sync();
+
+    const auto names = [](const QVector<Air::Attachment>& attachments) {
+        QStringList all;
+        for (const Air::Attachment& one : attachments) {
+            all.append(one.name.mid(4, 1));
+        }
+        return all.join(QString());
+    };
+    const Air::AttachmentPlace newest;
+    QCOMPARE(names(history->getAttachments(family, newest, 10, false)), QStringLiteral("4321"));
+    QCOMPARE(names(history->getAttachments(family, newest, 10, true)), QStringLiteral("4231"));
+    QCOMPARE(names(history->getAttachments(maryam, newest, 10, false)), QStringLiteral("6"));
+    QVERIFY(history->getAttachments(family, newest, 0, true).isEmpty());
+
+    for (const bool byTime : {false, true}) {
+        const QVector<Air::Attachment> first = history->getAttachments(family, newest, 2, byTime);
+        QCOMPARE(first.size(), 2);
+        // One more comes before the second page is asked for.
+        add(family, byTime ? 8 : 7, day.addSecs(byTime ? 600 : 500), ToxFile::RECEIVING);
+        letRowsIn();
+        const QVector<Air::Attachment> second =
+            history->getAttachments(family, Air::AttachmentPlace(first.last()), 2, byTime);
+        QCOMPARE(names(first) + names(second),
+                 byTime ? QStringLiteral("7423") : QStringLiteral("4321"));
+    }
+
+    const QVector<Air::Attachment> all = history->getAttachments(family, newest, 10, false);
+    QCOMPARE(names(all), QStringLiteral("874321"));
+    QCOMPARE(all.last().path, QStringLiteral("/files/file1.pdf"));
+    QCOMPARE(all.last().size, qint64(101));
+    QCOMPARE(all.last().timeMs, day.toMSecsSinceEpoch());
+    QCOMPARE(all.last().author, maryam.toString());
+    QVERIFY(!all.last().ours);
+    // The second is ours, which did not go; the third did not come whole.
+    QCOMPARE(all.at(4).path, QStringLiteral("/files/file2.pdf"));
+    QVERIFY(all.at(4).ours);
+    QVERIFY(all.at(3).path.isEmpty());
+
+    QVERIFY(history->clearChatMessages(family));
+    QVERIFY(history->getAttachments(family, newest, 10, false).isEmpty());
 }
 
 int main(int argc, char* argv[])

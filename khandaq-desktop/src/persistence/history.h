@@ -33,6 +33,7 @@
 #include "src/core/extension.h"
 #include "src/core/toxfile.h"
 #include "src/core/toxpk.h"
+#include "src/model/air/airattachments.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airownsent.h"
 #include "src/model/air/airreplytarget.h"
@@ -362,6 +363,12 @@ public:
      */
     QList<DatedEntry> getEntriesForChatDated(const ChatId& chatId, const QDateTime& from,
                                              const QDateTime& to, size_t count);
+    /**
+     * KHANDAQ (parity MSG-14): the files of the chat before place, count at most, the newest first
+     * (Air::standsBefore); one its sender deleted, or the person did, is none.
+     */
+    QVector<Air::Attachment> getAttachments(const ChatId& chatId, const Air::AttachmentPlace& place,
+                                            int count, bool byTime);
     /** KHANDAQ (29.11.2026, owner item 2): where the row stands among the messages of the chat. */
     size_t getIndexInChat(const ChatId& chatId, RowId id);
     /**

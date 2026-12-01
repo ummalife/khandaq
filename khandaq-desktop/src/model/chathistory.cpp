@@ -1080,6 +1080,13 @@ void ChatHistory::removeSystemMessages()
     sessionChatLog.removeSystemMessages();
 }
 
+QVector<Air::Attachment> ChatHistory::attachments(const Air::AttachmentPlace& place, int count,
+                                                  bool byTime) const
+{
+    return canUseHistory() ? history->getAttachments(chat.getPersistentId(), place, count, byTime)
+                           : sessionChatLog.attachments(place, count, byTime);
+}
+
 QVector<Air::DeletedTarget> ChatHistory::deletedTargets() const
 {
     QVector<Air::DeletedTarget> targets;

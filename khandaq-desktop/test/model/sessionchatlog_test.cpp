@@ -117,6 +117,7 @@ private slots:
     void aMessageDeletedHereIsGoneAndItsPinWithIt();
     void everyEntryGoesButTheFilesUnderWay();
     void theSystemMessagesAreCountedAndGo();
+    void theFilesOfTheSessionComeNewestFirst();
 
 private:
     MockCoreIdHandler idHandler;
@@ -1076,6 +1077,42 @@ void TestSessionChatLog::theSystemMessagesAreCountedAndGo()
     QVERIFY(!chatLog->isShown(ChatLogIdx(2)));
     /* ChatLogIdx(3) */ chatLog->addSystemMessage(joined);
     QCOMPARE(chatLog->systemMessageCount(), 1);
+}
+
+/**
+ * @brief KHANDAQ (parity MSG-14): the files of a conversation no history keeps, the newest first,
+ * without one deleted.
+ */
+void TestSessionChatLog::theFilesOfTheSessionComeNewestFirst()
+{
+    const ToxPk maryam = keyOf(7);
+    chatLog->onMessageReceived(maryam, createMessage("words"));
+    for (const QString& name : {QStringLiteral("1.pdf"), QStringLiteral("2.mp3"),
+                                QStringLiteral("3.file.m4a")}) {
+        ToxFile file(0, 0, name, QStringLiteral("/files/") + name, 100, ToxFile::RECEIVING);
+        file.fileNum = static_cast<uint32_t>(name.left(1).toInt());
+        file.resumeFileId = QByteArray(32, name.at(0).toLatin1());
+        file.status = ToxFile::INITIALIZING;
+        chatLog->onFileUpdated(maryam, file);
+        file.status = ToxFile::FINISHED;
+        chatLog->onFileUpdated(maryam, file);
+    }
+    const auto names = [](const QVector<Air::Attachment>& attachments) {
+        QStringList all;
+        for (const Air::Attachment& one : attachments) {
+            all.append(one.name);
+        }
+        return all;
+    };
+    const QVector<Air::Attachment> first = chatLog->attachments(Air::AttachmentPlace(), 2, false);
+    QCOMPARE(names(first), (QStringList{QStringLiteral("3.file.m4a"), QStringLiteral("2.mp3")}));
+    QCOMPARE(first.first().path, QStringLiteral("/files/3.file.m4a"));
+    QCOMPARE(first.first().author, maryam.toString());
+    QCOMPARE(names(chatLog->attachments(Air::AttachmentPlace(first.last()), 2, false)),
+             QStringList{QStringLiteral("1.pdf")});
+    QVERIFY(chatLog->deleteEntry(ChatLogIdx(2)));
+    QCOMPARE(names(chatLog->attachments(Air::AttachmentPlace(), 9, true)),
+             (QStringList{QStringLiteral("3.file.m4a"), QStringLiteral("1.pdf")}));
 }
 
 QTEST_GUILESS_MAIN(TestSessionChatLog)

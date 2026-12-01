@@ -2119,7 +2119,7 @@ void Core::quitGroupChat(int groupId) const
  *
  * toxcore's QUIT that follows is the same one tox_kill sends when the app closes, and Android and iOS
  * read a QUIT without this notice as an app that closed. Not for the rejoin of a stuck instance
- * (autoAcceptRequestedGroupInvite), where we stay. Called with coreLoopLock held.
+ * (joinGroupchat), where we stay. Called with coreLoopLock held.
  * @return Whether toxcore queued the notice.
  */
 bool Core::sendGroupLeaveNotice(int groupId) const
@@ -6065,18 +6065,10 @@ bool Core::autoAcceptRequestedGroupInvite(const GroupInvite& inviteInfo)
             return true;
         }
         // A peerless instance from tox_group_join would clash with the invite
-        // accept (which creates a fresh instance) — drop it first. toxcore
-        // reuses the freed slot, so the accept normally gets the same number.
+        // accept (which creates a fresh instance): joinGroupchat leaves it, unless
+        // the inviter is away, and accepts the invite once toxcore let go of it.
+        // toxcore reuses the freed slot, so the accept normally gets the same number.
         qDebug() << "autoAcceptRequestedGroupInvite: replacing stuck group instance" << existingNum;
-        // QA live F11: an instance whose leave waits for its notice is left by joinGroupchat, which
-        // accepts the invite once toxcore let go of it.
-        const QByteArray inviteChatId(invite.constData(), TOX_GROUP_CHAT_ID_SIZE);
-        if (pendingGroupLeaves.groupOf(inviteChatId) < 0) {
-            Tox_Err_Group_Leave leaveError;
-            tox_group_leave(tox.get(), existingNum, nullptr, 0, &leaveError);
-            PARSE_ERR(leaveError);
-        }
-
         const uint32_t newGroupNum = joinGroupchat(inviteInfo);
         if (newGroupNum == std::numeric_limits<uint32_t>::max()) {
             qWarning() << "autoAcceptRequestedGroupInvite: invite accept failed";

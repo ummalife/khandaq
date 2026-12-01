@@ -832,6 +832,9 @@ private:
     // KHANDAQ (names, 30.11.2026): the test that feeds raw bytes into the callbacks toxcore calls
     // (NAMES.md §12.2), test/core/namesbypass_test.cpp.
     friend class TestNamesBypass;
+    // KHANDAQ (inbox #105): the one that feeds an invitation we asked for into them,
+    // test/core/coregroupjoin_test.cpp.
+    friend class TestCoreGroupJoin;
 
     Core(QThread* coreThread_, IBootstrapListGenerator& bootstrapListGenerator_, const ICoreSettings& settings_);
 

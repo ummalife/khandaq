@@ -1491,10 +1491,24 @@ void GroupChatForm::reactTo(ChatLogIdx idx, const QString& emoji)
     if (!chatLog.toggleOwnReaction(idx, emoji, &own)) {
         return;
     }
+    // KHANDAQ (01.12.2026): each of ours on a message goes after the one before it, two quick taps
+    // in one second too: the members keep the newest of each member by its time. Only a time not
+    // older than now still counts, so the others go once there are a few.
+    constexpr int reactionsSentLimit = 64;
+    const quint32 now = static_cast<quint32>(QDateTime::currentSecsSinceEpoch());
+    const quint32 time = Air::nextReactionTime(reactionsSentAt.value(id), now);
+    if (reactionsSentAt.size() >= reactionsSentLimit) {
+        for (auto it = reactionsSentAt.begin(); it != reactionsSentAt.end();) {
+            if (it.value() < now) {
+                it = reactionsSentAt.erase(it);
+            } else {
+                ++it;
+            }
+        }
+    }
+    reactionsSentAt.insert(id, time);
     const QByteArray packet =
-        Air::groupReactionPacket(anchor, id, author,
-                                 static_cast<quint32>(QDateTime::currentSecsSinceEpoch()), own,
-                                 !own.isEmpty());
+        Air::groupReactionPacket(anchor, id, author, time, own, !own.isEmpty());
     if (packet.isEmpty() || !core.sendGroupCustomPacket(static_cast<int>(group->getId()), packet)) {
         qDebug() << "Our reaction did not go to group" << group->getId();
     }

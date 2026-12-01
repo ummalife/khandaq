@@ -48,6 +48,9 @@ const QString verifiedField = QStringLiteral("verifiedAt");
 const QString askedField = QStringLiteral("askedAt");
 const QString blockedField = QStringLiteral("blocked");
 const QString requestsField = QStringLiteral("requests");
+// KHANDAQ (01.12.2026): LocalStore::answeredOffers. Optional: a store without it reads as before,
+// and an older desktop skips it.
+const QString answeredOffersField = QStringLiteral("answeredOffers");
 const QString invitesField = QStringLiteral("invites");
 // KHANDAQ (0.2.60): our invitations waiting for an offline contact. Optional: a store without them
 // reads as before, and a desktop of 0.2.59 skips them.
@@ -68,6 +71,9 @@ const QString editedField = QStringLiteral("edited");
 const QString reactionsField = QStringLiteral("reactions");
 const QString emojiField = QStringLiteral("emoji");
 const QString actorsField = QStringLiteral("actors");
+// KHANDAQ (01.12.2026): the time of each member's newest reaction in a group
+// (EntryMarks::reactedAt), an optional field of an entry that a build before it skips.
+const QString reactedAtField = QStringLiteral("reactedAt");
 const QString wiresField = QStringLiteral("wires");
 const QString idField = QStringLiteral("id");
 // KHANDAQ (0.2.57): read receipts. Optional fields of a contact: a store without them reads as
@@ -324,6 +330,13 @@ bool dropPrefix(QHash<QString, Value>& values, QStringList& order, const QString
     }
     return order.size() != before;
 }
+
+/** KHANDAQ (01.12.2026): an offer of a member of a group in LocalStore::answeredOffers. */
+QString answeredOfferKey(const LocalStore::WaitingRequest& offer)
+{
+    return offer.groupKey + QLatin1Char(':') + offer.memberKey + QLatin1Char(':')
+           + QString::fromLatin1(offer.nonce.toHex().toUpper());
+}
 } // namespace
 
 // The initialisers in the class declare these; C++11 also wants a definition once a reference binds
@@ -337,6 +350,7 @@ constexpr int LocalStore::relayedLimit;
 constexpr qint64 LocalStore::outgoingInviteKeepMs;
 constexpr int LocalStore::outgoingInviteLimit;
 constexpr int LocalStore::contactOfferLimit;
+constexpr int LocalStore::answeredOfferLimit;
 constexpr int LocalStore::memberContactLimit;
 constexpr int LocalStore::contactGroupKeyLimit;
 constexpr int LocalStore::fileReplyLimit;
@@ -448,6 +462,7 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
     since.clear();
     blocked.clear();
     waitingRequests.clear();
+    answeredOffers.clear();
     waitingInvites.clear();
     outgoingQueue.clear();
     privateMessages.clear();
@@ -553,6 +568,15 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
     for (const QJsonValue key : root.value(blockedField).toArray()) {
         block(key.toString());
     }
+    for (const QJsonValue value : root.value(answeredOffersField).toArray()) {
+        const QString offer = value.toString();
+        if (!offer.isEmpty() && !answeredOffers.contains(offer)) {
+            answeredOffers.append(offer);
+        }
+    }
+    while (answeredOffers.size() > answeredOfferLimit) {
+        answeredOffers.removeFirst();
+    }
     // Through the same doors as when they came: a key that is not one, or is blocked, stays out.
     for (const QJsonValue value : root.value(requestsField).toArray()) {
         const QJsonObject fields = value.toObject();
@@ -612,6 +636,14 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
                 if (!emoji.isEmpty() && !actor.toString().isEmpty()) {
                     marks.react(actor.toString(), emoji, true);
                 }
+            }
+        }
+        const QJsonObject times = fields.value(reactedAtField).toObject();
+        for (auto it = times.constBegin(); it != times.constEnd(); ++it) {
+            const double time = it.value().toDouble();
+            if (!it.key().isEmpty() && time >= 1 && time <= 4294967295.0
+                && marks.reactedAt.size() < EntryMarks::maxReactionTimes) {
+                marks.reactedAt.insert(it.key(), static_cast<quint32>(time));
             }
         }
         setEntryMarks(fields.value(keyField).toString(), marks);
@@ -817,6 +849,9 @@ QByteArray LocalStore::save() const
         }
         root.insert(requestsField, requests);
     }
+    if (!answeredOffers.isEmpty()) {
+        root.insert(answeredOffersField, QJsonArray::fromStringList(answeredOffers));
+    }
     if (!waitingInvites.isEmpty()) {
         QJsonArray invites;
         for (const WaitingInvite& invite : waitingInvites) {
@@ -871,6 +906,14 @@ QByteArray LocalStore::save() const
                     reactions.append(parts);
                 }
                 fields.insert(reactionsField, reactions);
+            }
+            if (!marks.reactedAt.isEmpty()) {
+                QJsonObject times;
+                for (auto it = marks.reactedAt.constBegin(); it != marks.reactedAt.constEnd();
+                     ++it) {
+                    times.insert(it.key(), static_cast<double>(it.value()));
+                }
+                fields.insert(reactedAtField, times);
             }
             entryList.append(fields);
         }
@@ -1754,6 +1797,11 @@ bool LocalStore::acceptRequest(const QString& publicKey)
     Contact contact = contacts.value(hashed);
     contact.askedAt = waiting->date;
     store(hashed, contact);
+    // KHANDAQ (01.12.2026): a copy of an offer accepted shows no request again, also once the
+    // contact is removed.
+    if (waiting->fromGroup()) {
+        keepAnsweredOffer(*waiting);
+    }
     return removeRequest(key);
 }
 
@@ -1801,6 +1849,11 @@ bool LocalStore::addGroupRequest(const WaitingRequest& offer, const QDateTime& a
         || !isPublicKey(request.memberKey)
         || request.nonce.size() != static_cast<int>(groupContactNonceSize)
         || blocked.contains(request.publicKey)) {
+        return false;
+    }
+    // KHANDAQ (01.12.2026): an offer answered here, declined or accepted, waits for no answer
+    // again: toxcore may hand a copy of it over later, after a restart too.
+    if (answeredOffers.contains(answeredOfferKey(request))) {
         return false;
     }
     const auto same = std::find_if(waitingRequests.begin(), waitingRequests.end(),
@@ -2030,6 +2083,25 @@ bool LocalStore::keepContactGroupKey(const QString& groupKey, const QString& con
         contactGroupKeys.removeFirst();
     }
     return true;
+}
+
+bool LocalStore::declineRequest(const QString& publicKey)
+{
+    const WaitingRequest waiting = request(publicKey);
+    if (waiting.fromGroup()) {
+        keepAnsweredOffer(waiting);
+    }
+    return removeRequest(publicKey);
+}
+
+void LocalStore::keepAnsweredOffer(const WaitingRequest& offer)
+{
+    const QString key = answeredOfferKey(offer);
+    answeredOffers.removeAll(key);
+    answeredOffers.append(key);
+    while (answeredOffers.size() > answeredOfferLimit) {
+        answeredOffers.removeFirst();
+    }
 }
 
 bool LocalStore::removeRequest(const QString& publicKey)

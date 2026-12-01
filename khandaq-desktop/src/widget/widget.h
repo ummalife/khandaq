@@ -586,6 +586,14 @@ private:
      */
     bool deletedInGroup(const GroupId& groupId, const ToxPk& author,
                         Air::MessageEffect::Anchor anchor, const QByteArray& anchorId) const;
+    /**
+     * KHANDAQ (01.12.2026): whether a file of sender with this id, which is not coming already, is
+     * a copy of one the group showed before, in an earlier run too
+     * (ChatHistory::keepsReceivedFile): it shows, writes and alerts nothing again, and one that
+     * finished, was cancelled or declined does not start over; toxcore may hand its offer over
+     * again. One that stopped coming in this run goes on in its entry, as before.
+     */
+    bool groupFileShownBefore(int groupnumber, const ToxPk& sender, const QByteArray& fileId) const;
     void saveWindowGeometry();
     void saveSplitterGeometry();
     /**

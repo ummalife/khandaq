@@ -508,6 +508,17 @@ void ChatHistory::onMessageSynced(const ToxPk& sender, const Message& message, b
             return;
         }
     }
+    // KHANDAQ (01.12.2026): one with words the history does not keep (above), of a text it keeps
+    // under its author and id, live, proved or edited since (an edit changes the words kept), is
+    // not taken again: old words never come back beside an edit, no second entry is made, and
+    // nothing is told or counted as unread. Core knows no copy of it after a restart
+    // (Air::SyncedTextLedger), and toxcore may hand it over again.
+    if (canUseHistory()
+        && holdsGroupText(sender, message.wireId,
+                          QDateTime::currentMSecsSinceEpoch() - Air::syncedTextKnownMs)) {
+        qDebug() << "A text relayed from the history of a group is kept here under its id already";
+        return;
+    }
     // The member who relays it is often not its author, and the author may join after them.
     const QString authorName = relayedAuthorName(sender);
     if (canUseHistory()) {
@@ -871,7 +882,8 @@ SessionChatLog::EffectResult ChatHistory::applyEffect(const ToxPk& sender,
                                                       const ToxPk& selfKey)
 {
     using Change = SessionChatLog::EffectResult::Change;
-    const SessionChatLog::EffectResult result = sessionChatLog.applyEffect(sender, effect, selfKey);
+    const SessionChatLog::EffectResult result =
+        sessionChatLog.applyEffect(sender, effect, selfKey, !friendChat);
     if (result.change == Change::Deleted) {
         emit entryGone(result.timestamp);
     }
@@ -1065,6 +1077,38 @@ bool ChatHistory::isDeleted(const ToxPk& author, Air::MessageEffect::Anchor anch
 {
     return !friendChat && canUseHistory()
            && history->isDeleted(chat.getPersistentId(), author, anchor, anchorId);
+}
+
+bool ChatHistory::keepsReceivedFile(const ToxPk& sender, const QByteArray& fileId) const
+{
+    return !friendChat && canUseHistory() && !sender.isEmpty() && !fileId.isEmpty()
+           && history->hasReceivedFile(chat.getPersistentId(), sender, fileId);
+}
+
+bool ChatHistory::holdsGroupText(const ToxPk& author, const QByteArray& wireId,
+                                 qint64 sinceMs) const
+{
+    if (friendChat || !canUseHistory() || wireId.isEmpty()) {
+        return false;
+    }
+    // The entry store keeps the id of the last texts of the groups (LocalStore::wireLimit), and
+    // the mark of an author nothing proved keeps it too.
+    const QVector<History::KeptText> texts =
+        history->textsOf(chat.getPersistentId(), author, Air::LocalStore::wireLimit, sinceMs);
+    for (const History::KeptText& kept : texts) {
+        const QString key =
+            Air::textEntryKey(chatKey(), author.toString(), kept.time.toMSecsSinceEpoch());
+        QByteArray stampedWireId;
+        const bool unconfirmed = Air::readUnconfirmedAuthorStamp(kept.stamp, &stampedWireId);
+        const QByteArray keptWireId = entryStore ? entryStore->wireId(key) : QByteArray();
+        if ((keptWireId.isEmpty() ? stampedWireId : keptWireId) != wireId) {
+            continue;
+        }
+        if (!unconfirmed || (entryStore && entryStore->entryMarks(key).edited)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void ChatHistory::eraseUnloaded(const ToxPk& author, const Air::MessageEffect& effect)

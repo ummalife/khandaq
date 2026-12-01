@@ -459,6 +459,13 @@ public slots:
     /** KHANDAQ (0.2.60): the history keeps no file of ours with that id that can go again. */
     void sentGroupFileUnknown(const QByteArray& fileId);
     /**
+     * KHANDAQ (01.12.2026): the group with that number showed the file whose BEGIN came again
+     * (groupFileArrivalStarted) before, in an earlier run too: what came of it goes with its
+     * scratch file, no chunk of it is asked for, and what comes of it again in this run is
+     * dropped, as of a file that came.
+     */
+    void dropGroupFileArrival(int groupnumber, const QByteArray& fileId);
+    /**
      * KHANDAQ (inbox #13, 27.11): sets the topic, which the group goes by (getGroupTitle):
      * groupTitleChanged under our name in the group once toxcore took it, groupTitleChangeFailed
      * when it refused.

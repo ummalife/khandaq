@@ -156,9 +156,11 @@ public:
      * of ours coming back, changes nothing. Of two items that answer, the newer takes it.
      * @param selfKey Our key as the others here know it: the profile's key between two people, our
      * key in the group in a group, which a reaction on one of our messages names.
+     * @param inGroup KHANDAQ (01.12.2026): a group's reaction (0x43) is ordered by the time it
+     * carries (Air::EntryMarks::reactAt): one older than the newest of its sender changes nothing.
      */
     EffectResult applyEffect(const ToxPk& sender, const Air::MessageEffect& effect,
-                             const ToxPk& selfKey);
+                             const ToxPk& selfKey, bool inGroup = false);
     /**
      * KHANDAQ (wave 1, 30.11.2026): deletes the message or the file at idx on this device, whoever
      * wrote it, as a deletion by its author does (applyEffect): Change::Deleted with the item as it

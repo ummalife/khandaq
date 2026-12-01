@@ -139,6 +139,7 @@ private slots:
     void theFilesSeenGoWithTheCore();
     void aChunkedFileShowsFromItsBegin();
     void aBeginThatComesAgainChangesNothing();
+    void aBeginOfAFileShownBeforeIsDroppedWithWhatCameOfIt();
     void aFileWhoseSenderStaysAwayIsGivenUpUntilItComesAgain();
     void aRequestForAFileThatIsNotOursIsDropped();
     void aFileSentAsAReplyKeepsItsReply();
@@ -623,6 +624,46 @@ void TestCoreGroupFile::aBeginThatComesAgainChangesNothing()
     hand(*core, group, peer, begin, false);
     QCOMPARE(started.count(), 1);
     QCOMPARE(received.count(), 1);
+    QCOMPARE(failed.count(), 0);
+    QVERIFY(!QFile::exists(scratchPath(msgId)));
+}
+
+/**
+ * KHANDAQ (01.12.2026): after a restart the core knows no file that came before, so a BEGIN of one
+ * that comes again opens it. The window drops it, as the group showed it already
+ * (Widget::groupFileShownBefore), and the core with it: what came of it goes with its scratch
+ * file, no chunk of it is asked for or given up, and its BEGIN and chunks that come again in this
+ * run open nothing.
+ */
+void TestCoreGroupFile::aBeginOfAFileShownBeforeIsDroppedWithWhatCameOfIt()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const int group = core->createGroup(QStringLiteral("Files"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(group >= 0);
+    Tox_Err_Group_Self_Query selfError;
+    const uint32_t peer =
+        tox_group_self_get_peer_id(core->getTox(), static_cast<uint32_t>(group), &selfError) + 1;
+    const QByteArray msgId(32, 'z');
+    const QByteArray file = fileBytes(3 * payload);
+    const QByteArray begin = beginPacket(msgId, QStringLiteral("song.mp3"), file.size());
+    QSignalSpy started(core.get(), &Core::groupFileArrivalStarted);
+    QSignalSpy failed(core.get(), &Core::groupFileArrivalFailed);
+    QSignalSpy received(core.get(), &Core::groupFileReceived);
+    hand(*core, group, peer, begin, true);
+    hand(*core, group, peer, chunkPacket(msgId, file, 0), true);
+    QCOMPARE(started.count(), 1);
+    QVERIFY(QFile::exists(scratchPath(msgId)));
+
+    core->dropGroupFileArrival(group, msgId);
+    QVERIFY(!QFile::exists(scratchPath(msgId)));
+    hand(*core, group, peer, begin, true);
+    for (int chunk = 0; chunk < 3; ++chunk) {
+        hand(*core, group, peer, chunkPacket(msgId, file, chunk), true);
+    }
+    core->checkGroupFileArrivals(steadyNowMs() + 3 * 60 * 1000);
+    QCOMPARE(started.count(), 1);
+    QCOMPARE(received.count(), 0);
     QCOMPARE(failed.count(), 0);
     QVERIFY(!QFile::exists(scratchPath(msgId)));
 }

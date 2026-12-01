@@ -1095,6 +1095,9 @@ void Widget::onCoreChanged(Core& core_)
                 // One that came with no BEGIN, whole in one packet or relayed from the history.
                 // One that is coming already (its BEGIN made its entry) goes on in that entry.
                 if (!groupFileArrivals.contains(fileId)) {
+                    if (groupFileShownBefore(groupnumber, sender, fileId)) {
+                        return;
+                    }
                     startGroupFileEntry(groupnumber, sender, fileName,
                                         static_cast<qint64>(fileData.size()), fileId, true,
                                         wasSynced);
@@ -1122,8 +1125,12 @@ void Widget::onCoreChanged(Core& core_)
                 // BEGIN again or by another member's under its id, goes in its turn, after what
                 // came of it before (onGroupFileArrivalStarted).
                 if (!groupFileArrivals.contains(fileId)) {
-                    startGroupFileEntry(groupnumber, sender, fileName, fileSize, fileId, false,
-                                        false);
+                    if (groupFileShownBefore(groupnumber, sender, fileId)) {
+                        core->dropGroupFileArrival(groupnumber, fileId);
+                    } else {
+                        startGroupFileEntry(groupnumber, sender, fileName, fileSize, fileId, false,
+                                            false);
+                    }
                     return;
                 }
                 const GroupId cameIn = groupList->id2Key(groupnumber);
@@ -4219,6 +4226,25 @@ bool Widget::deletedInGroup(const GroupId& groupId, const ToxPk& author,
     return chatHistory->isDeleted(author, anchor, anchorId);
 }
 
+bool Widget::groupFileShownBefore(int groupnumber, const ToxPk& sender,
+                                  const QByteArray& fileId) const
+{
+    // One that stopped coming in this run goes on in its entry (startGroupFileEntry).
+    if (stoppedGroupFileArrivals.contains(fileId)) {
+        return false;
+    }
+    const auto chatLog = groupChatLogs.constFind(groupList->id2Key(groupnumber));
+    if (chatLog == groupChatLogs.constEnd()) {
+        return false;
+    }
+    const auto chatHistory = std::static_pointer_cast<ChatHistory>(chatLog.value());
+    if (!chatHistory->keepsReceivedFile(sender, fileId)) {
+        return false;
+    }
+    qDebug() << "A file of a member came again, one the group showed before; dropped";
+    return true;
+}
+
 void Widget::updateGroupFileInChatLog(const GroupId& groupId, const ToxPk& sender,
                                       const ToxFile& file)
 {
@@ -6312,7 +6338,7 @@ void Widget::declineAirRequest(const QString& requestId)
                 if (invitation) {
                     local->removeInvite(inviteId);
                 } else {
-                    local->removeRequest(ToxPk(requestId));
+                    local->declineRequest(ToxPk(requestId));
                 }
             }
             if (source) {

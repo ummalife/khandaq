@@ -109,6 +109,7 @@ private slots:
     void aLaterFileOfAPersonThatGoesToThePathIsKnown();
     void aFileOfOursKeepsWhatItWasWhenItWentAfterARestart();
     void aFileWeSentTheGroupIsFoundAfterARestart();
+    void aFileAMemberSentTheGroupIsKnownByItsIdAfterARestart();
     void aRelayedGroupTextIsKnownByItsAuthorAndWords();
     void entriesKeptWithoutANameTakeTheNameTheGroupGivesTheirAuthor();
     void whereAnAuthorLastWroteIsKnownByTheirKey();
@@ -573,6 +574,42 @@ void TestHistory::aFileWeSentTheGroupIsFoundAfterARestart()
     QVERIFY(history->sentFile(family, fileId).filePath.isEmpty());
     restart();
     QVERIFY(history->sentFile(family, fileId).filePath.isEmpty());
+}
+
+/**
+ * @brief KHANDAQ (01.12.2026): a file a member sent the group is known by its sender and its id
+ * after a restart, whatever became of it: one that came, one that did not, and one that waits for
+ * Accept alike, so that a copy of its offer that comes again shows nothing again
+ * (ChatHistory::keepsReceivedFile). Not a file of ours, nor one of another member or another chat.
+ */
+void TestHistory::aFileAMemberSentTheGroupIsKnownByItsIdAfterARestart()
+{
+    const QByteArray stopped(32, 'b');
+    const QByteArray waiting(32, 'w');
+    const QByteArray ours(32, 'o');
+    QVERIFY(!history->hasReceivedFile(family, maryam, fileId));
+    const QDateTime at = QDateTime::currentDateTime();
+    history->addNewFileMessage(family, fileId, QStringLiteral("photo.jpg"), filePath, 1234, maryam,
+                               at, QStringLiteral("Maryam"), ToxFile::RECEIVING);
+    history->addNewFileMessage(family, stopped, QStringLiteral("clip.mp4"), filePath, 5000, maryam,
+                               at, QStringLiteral("Maryam"), ToxFile::RECEIVING);
+    history->addNewFileMessage(family, waiting, QStringLiteral("scan.pdf"), filePath, 99, maryam,
+                               at, QStringLiteral("Maryam"), ToxFile::RECEIVING);
+    history->addNewFileMessage(family, ours, QStringLiteral("talk.m4a"), filePath, 77, self, at,
+                               QStringLiteral("Me"), ToxFile::SENDING);
+    letRowsIn();
+    history->setFileFinished(fileId, true, filePath, QByteArray("hash"));
+    history->setFileFinished(stopped, false, filePath, QByteArray());
+    restart();
+
+    QVERIFY(history->hasReceivedFile(family, maryam, fileId));
+    QVERIFY(history->hasReceivedFile(family, maryam, stopped));
+    QVERIFY(history->hasReceivedFile(family, maryam, waiting));
+    QVERIFY(!history->hasReceivedFile(family, self, ours));
+    QVERIFY(!history->hasReceivedFile(family, ToxPk(QByteArray(ToxPk::size, 'y')), fileId));
+    QVERIFY(!history->hasReceivedFile(GroupId(QByteArray(GroupId::size, 'o')), maryam, fileId));
+    QVERIFY(!history->hasReceivedFile(family, maryam, QByteArray(32, 'x')));
+    QVERIFY(!history->hasReceivedFile(family, ToxPk(), fileId));
 }
 
 /**

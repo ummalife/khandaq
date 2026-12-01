@@ -391,7 +391,7 @@ void SessionChatLog::markAuthorUnconfirmed(ChatLogIdx idx)
 
 SessionChatLog::EffectResult SessionChatLog::applyEffect(const ToxPk& sender,
                                                          const Air::MessageEffect& effect,
-                                                         const ToxPk& selfKey)
+                                                         const ToxPk& selfKey, bool inGroup)
 {
     using Anchor = Air::MessageEffect::Anchor;
     using Change = EffectResult::Change;
@@ -465,7 +465,13 @@ SessionChatLog::EffectResult SessionChatLog::applyEffect(const ToxPk& sender,
         case Kind::Reaction: {
             const QString actor = Air::LocalStore::hashedKey(sender.toString());
             const QString emojiBefore = marks->emojiOf(actor);
-            if (!marks->react(actor, effect.emoji, effect.add)) {
+            // KHANDAQ (01.12.2026): in a group the newest of each member by the time its packet
+            // carries wins, after a restart too (the times are kept with the marks); a copy, or
+            // an older one, changes nothing.
+            const bool changed = inGroup
+                                     ? marks->reactAt(actor, effect.emoji, effect.add, effect.time)
+                                     : marks->react(actor, effect.emoji, effect.add);
+            if (!changed) {
                 return result;
             }
             result.change = Change::Reacted;

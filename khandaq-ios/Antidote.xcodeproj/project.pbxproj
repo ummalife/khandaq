@@ -91,6 +91,7 @@
 		113F031B1CAFDBF70009ABE1 /* ChatListCellSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 113F031A1CAFDBF70009ABE1 /* ChatListCellSnapshotTest.swift */; };
 		B2SWIPET000000000000001 /* ChatListSwipeNavigationTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2SWIPET000000000000002 /* ChatListSwipeNavigationTest.swift */; };
 		B2RSWIPET000000000000001 /* ChatReplySwipeGeometryTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2RSWIPET000000000000002 /* ChatReplySwipeGeometryTest.swift */; };
+		B2MDSWIPET00000000000001 /* MediaGallerySwipeDismissTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2MDSWIPET00000000000002 /* MediaGallerySwipeDismissTests.swift */; };
 		KQ10RTDT0000000000000001 /* ReplyTargetDeletionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQ10RTDT0000000000000002 /* ReplyTargetDeletionTests.swift */; };
 		B2FLICKBT000000000000001 /* ChatFlickBackTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2FLICKBT000000000000002 /* ChatFlickBackTest.swift */; };
 		B2PINSTT0000000000000001 /* ChatPinStoreTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2PINSTT0000000000000002 /* ChatPinStoreTest.swift */; };
@@ -231,6 +232,7 @@
 		11B252FE1C4A615E0068F47C /* ChatOutgoingTextCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B252FD1C4A615E0068F47C /* ChatOutgoingTextCell.swift */; };
 		11B253021C4A61D00068F47C /* ChatMovableDateCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B253011C4A61D00068F47C /* ChatMovableDateCell.swift */; };
 		B2RSWIPE0000000000000001 /* ChatReplySwipeGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2RSWIPE0000000000000002 /* ChatReplySwipeGeometry.swift */; };
+		B2MDSWIPE000000000000001 /* MediaDismissSwipe.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2MDSWIPE000000000000002 /* MediaDismissSwipe.swift */; };
 		KHSEARCHSTEP291100000001 /* ChatSearchStepper.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHSEARCHSTEP291100000002 /* ChatSearchStepper.swift */; };
 		B2FLICKB0000000000000001 /* ChatFlickBack.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2FLICKB0000000000000002 /* ChatFlickBack.swift */; };
 		11B253041C4A61D50068F47C /* ChatMovableDateCellModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B253031C4A61D50068F47C /* ChatMovableDateCellModel.swift */; };
@@ -685,6 +687,7 @@
 		113F031A1CAFDBF70009ABE1 /* ChatListCellSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatListCellSnapshotTest.swift; sourceTree = "<group>"; };
 		B2SWIPET000000000000002 /* ChatListSwipeNavigationTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatListSwipeNavigationTest.swift; sourceTree = "<group>"; };
 		B2RSWIPET000000000000002 /* ChatReplySwipeGeometryTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatReplySwipeGeometryTest.swift; sourceTree = "<group>"; };
+		B2MDSWIPET00000000000002 /* MediaGallerySwipeDismissTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaGallerySwipeDismissTests.swift; sourceTree = "<group>"; };
 		KQ10RTDT0000000000000002 /* ReplyTargetDeletionTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReplyTargetDeletionTests.swift; sourceTree = "<group>"; };
 		B2FLICKBT000000000000002 /* ChatFlickBackTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatFlickBackTest.swift; sourceTree = "<group>"; };
 		B2PINSTT0000000000000002 /* ChatPinStoreTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatPinStoreTest.swift; sourceTree = "<group>"; };
@@ -820,6 +823,7 @@
 		11B252FD1C4A615E0068F47C /* ChatOutgoingTextCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatOutgoingTextCell.swift; sourceTree = "<group>"; };
 		11B253011C4A61D00068F47C /* ChatMovableDateCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatMovableDateCell.swift; sourceTree = "<group>"; };
 		B2RSWIPE0000000000000002 /* ChatReplySwipeGeometry.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatReplySwipeGeometry.swift; sourceTree = "<group>"; };
+		B2MDSWIPE000000000000002 /* MediaDismissSwipe.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaDismissSwipe.swift; sourceTree = "<group>"; };
 		KHSEARCHSTEP291100000002 /* ChatSearchStepper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatSearchStepper.swift; sourceTree = "<group>"; };
 		B2FLICKB0000000000000002 /* ChatFlickBack.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatFlickBack.swift; sourceTree = "<group>"; };
 		11B253031C4A61D50068F47C /* ChatMovableDateCellModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatMovableDateCellModel.swift; sourceTree = "<group>"; };
@@ -1172,6 +1176,7 @@
 				113F031A1CAFDBF70009ABE1 /* ChatListCellSnapshotTest.swift */,
 				B2SWIPET000000000000002 /* ChatListSwipeNavigationTest.swift */,
 				B2RSWIPET000000000000002 /* ChatReplySwipeGeometryTest.swift */,
+				B2MDSWIPET00000000000002 /* MediaGallerySwipeDismissTests.swift */,
 				KQ10RTDT0000000000000002 /* ReplyTargetDeletionTests.swift */,
 				B2FLICKBT000000000000002 /* ChatFlickBackTest.swift */,
 				B2PINSTT0000000000000002 /* ChatPinStoreTest.swift */,
@@ -1505,6 +1510,7 @@
 				9CE0BDF21C4522C800DCE357 /* ChatListCellModel.swift */,
 				11B253011C4A61D00068F47C /* ChatMovableDateCell.swift */,
 				B2RSWIPE0000000000000002 /* ChatReplySwipeGeometry.swift */,
+				B2MDSWIPE000000000000002 /* MediaDismissSwipe.swift */,
 				KHSEARCHSTEP291100000002 /* ChatSearchStepper.swift */,
 				B2FLICKB0000000000000002 /* ChatFlickBack.swift */,
 				11B253031C4A61D50068F47C /* ChatMovableDateCellModel.swift */,
@@ -2450,6 +2456,7 @@
 				11CFCD0B1C2745230046BD94 /* UserStatus.swift in Sources */,
 				11B253021C4A61D00068F47C /* ChatMovableDateCell.swift in Sources */,
 				B2RSWIPE0000000000000001 /* ChatReplySwipeGeometry.swift in Sources */,
+				B2MDSWIPE000000000000001 /* MediaDismissSwipe.swift in Sources */,
 				KHSEARCHSTEP291100000001 /* ChatSearchStepper.swift in Sources */,
 				B2FLICKB0000000000000001 /* ChatFlickBack.swift in Sources */,
 				11B253041C4A61D50068F47C /* ChatMovableDateCellModel.swift in Sources */,
@@ -2639,6 +2646,7 @@
 				113F031B1CAFDBF70009ABE1 /* ChatListCellSnapshotTest.swift in Sources */,
 				B2SWIPET000000000000001 /* ChatListSwipeNavigationTest.swift in Sources */,
 				B2RSWIPET000000000000001 /* ChatReplySwipeGeometryTest.swift in Sources */,
+				B2MDSWIPET00000000000001 /* MediaGallerySwipeDismissTests.swift in Sources */,
 				KQ10RTDT0000000000000001 /* ReplyTargetDeletionTests.swift in Sources */,
 				B2FLICKBT000000000000001 /* ChatFlickBackTest.swift in Sources */,
 				B2PINSTT0000000000000001 /* ChatPinStoreTest.swift in Sources */,

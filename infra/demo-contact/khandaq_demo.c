@@ -2265,6 +2265,30 @@ static void on_group_message(Tox *tox, uint32_t gn, uint32_t peer, TOX_MESSAGE_T
 
 typedef enum { DONE, RETRY } Outcome;
 
+/* Whether a text for one member of the demo group may go while toxcore still calls the group "connecting".
+ *
+ * A group restored from the save file stays "connecting" until it syncs with a member that is synced itself. After
+ * our restart that is often nobody: a member who joins then is not synced yet when our invite request reaches it,
+ * so it ignores the request, and since the 0.2.60 group roaming probe answers our silence with a peer info request
+ * no timeout brings a new handshake either. Members heard nothing from the bot in the group for as long as that
+ * lasted. As its founder we hold the group's state and need no sync to speak in it, and toxcore sends a group
+ * message to the members it confirmed whatever the state: the text goes once the member it is for is connected to
+ * us (a joined member is a confirmed one). */
+static bool founder_may_speak(const Action *a)
+{
+    if (a->group_number != g_demo_group) {
+        return false;
+    }
+    Tox_Err_Group_Self_Query serr;
+    if (tox_group_self_get_role(g_tox, a->group_number, &serr) != TOX_GROUP_ROLE_FOUNDER
+            || serr != TOX_ERR_GROUP_SELF_QUERY_OK) {
+        return false;
+    }
+    Tox_Err_Group_Peer_Query perr;
+    const Tox_Connection conn = tox_group_peer_get_connection_status(g_tox, a->group_number, a->peer_id, &perr);
+    return perr == TOX_ERR_GROUP_PEER_QUERY_OK && conn != TOX_CONNECTION_NONE;
+}
+
 static Outcome perform(Action *a, uint64_t now)
 {
     if (a->kind == ACT_GROUP_TEXT || a->kind == ACT_GROUP_WELCOME) {
@@ -2272,7 +2296,8 @@ static Outcome perform(Action *a, uint64_t now)
             return DONE;
         }
         Tox_Err_Group_Is_Connected err;
-        if (tox_group_is_connected(g_tox, a->group_number, &err) != 1) {
+        const int32_t connected = tox_group_is_connected(g_tox, a->group_number, &err);
+        if (connected != 1 && !(connected == 0 && founder_may_speak(a))) {
             return RETRY;
         }
         /* A member's name is chosen by them and reaches every member of the public Demo Group:

@@ -241,7 +241,7 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
         MediaAlbumUi.afterBind(context, album_index, position, holder);
         // KHANDAQ (01.12.2026, #102): its place in its run, its author and their tile with it, and whether it is chosen.
         AirBubbles.boundGroup(this, holder.itemView, m2, position);
-        // KHANDAQ (01.12.2026, inbox #102): last, so the tint of an open menu is over the ground the bind gave.
+        // KHANDAQ (01.12.2026, inbox #102): last, once the row says which message its bubble is.
         menu_highlight.bound(holder, position);
     }
 

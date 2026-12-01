@@ -317,6 +317,33 @@ public class AirBubbleRowTest
     }
 
     @Test
+    public void in_select_a_tap_anywhere_in_the_row_chooses_its_message()
+    {
+        // No link, quote, reaction or Play in the row takes the tap there: it is the row's own listener that chooses.
+        final String path = "src/main/java/com/zoffcc/applications/trifa/";
+        final String row = AntispamOnRequestTest.code(BubbleTokens.read(path + "AirBubbleRow.java"));
+        assertEquals("{returnAirBubbles.choosing(getContext())||super.onInterceptTouchEvent(event);}",
+                     ChatPinsTest.body(row, "public boolean onInterceptTouchEvent(final MotionEvent event)")
+                             .replaceAll("\\s+", ""));
+        for (final String holder : new String[]{
+                "MessageListHolder_text_incoming_not_read", "MessageListHolder_text_outgoing_not_read",
+                "MessageListHolder_text_outgoing_read", "MessageListHolder_file_incoming_state_cancel",
+                "MessageListHolder_file_outgoing_state_cancel", "GroupMessageListHolder_text_incoming_not_read",
+                "GroupMessageListHolder_text_outgoing_read", "GroupMessageListHolder_file_incoming_state_cancel",
+                "GroupMessageListHolder_file_outgoing_state_cancel"})
+        {
+            final String code = AntispamOnRequestTest.code(BubbleTokens.read(path + holder + ".java"));
+            assertTrue(holder, code.contains("layout_message_container.setOnClickListener(onclick_listener);"));
+        }
+        // Outside Select each takes its own.
+        final Row r = row(100, 1f, false);
+        layOut(r, LOG);
+        final MotionEvent down = MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_DOWN, 20f, 20f, 0);
+        assertFalse(r.row.onInterceptTouchEvent(down));
+        down.recycle();
+    }
+
+    @Test
     public void the_row_of_a_message_is_found_by_its_container()
     {
         final Row r = row(100, 1f, false);

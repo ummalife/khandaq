@@ -1,15 +1,10 @@
 package com.zoffcc.applications.trifa;
 
-import android.animation.Animator;
-import android.animation.AnimatorListenerAdapter;
-import android.animation.ValueAnimator;
 import android.content.Context;
-import android.graphics.drawable.ColorDrawable;
 import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.LinearSmoothScroller;
 import androidx.recyclerview.widget.OrientationHelper;
@@ -18,25 +13,24 @@ import androidx.recyclerview.widget.RecyclerView;
 import org.khandaq.messenger.R;
 
 /**
- * KHANDAQ (inbox #46): the tap on a reply's quote brings the quoted message to the middle of the chat and flashes it,
+ * KHANDAQ (inbox #46): the tap on a reply's quote brings the quoted message to the middle of the chat and lights it,
  * as Telegram does and iOS (ChatReplyController.scrollToReplyTarget). smoothScrollToPosition moved the list only until
  * the message touched its edge, and not at all when the message was on screen already, with nothing to show which one
- * it was: the tap seemed to do nothing. A quote whose message the chat does not hold says so under the field.
+ * it was: the tap seemed to do nothing. A quote whose message the chat does not hold says so under the field. Since the
+ * bubbles (01.12.2026, #102) the light is the bubble's own selected fill (AirBubbleLayout.light).
  */
 final class ReplyTargetJump
 {
     /** Further than this many rows away, the list first jumps near the message and glides the rest of the way. */
     static final int GLIDE_ROWS = 12;
-    /** How long the message glows. */
+    /** How long the message is lit. */
     static final long FLASH_MS = 1200L;
-    /** The glow at its brightest, out of 255: the accent of the quote's bar, faint enough to read through. */
-    static final int FLASH_ALPHA = 72;
 
     private ReplyTargetJump()
     {
     }
 
-    /** Brings the row at {@code position} of {@code list} to its middle and flashes it. */
+    /** Brings the row at {@code position} of {@code list} to its middle and lights it. */
     static void show(@Nullable final RecyclerView list, final int position)
     {
         if ((list == null) || !(list.getLayoutManager() instanceof LinearLayoutManager)
@@ -172,7 +166,7 @@ final class ReplyTargetJump
     /**
      * The shift {@code dt} (positive: the messages move down) cut to what the list can do: a message among the last
      * (or the first) ones of a chat cannot come to the middle, and a scroll asked past the list's end runs into it and
-     * the list springs back (the stretch of Android 12 and later) before the message glows.
+     * the list springs back (the stretch of Android 12 and later) before the message is lit.
      */
     static int withinReach(@Nullable final RecyclerView.LayoutManager manager, final int dt)
     {
@@ -193,63 +187,22 @@ final class ReplyTargetJump
                 first)));
     }
 
+    /**
+     * The message there is lit in the shape of its bubble; one that is folded into the row before it (a caption, an
+     * item of an album) in that row's, which shows it. A row scrolled away is used again for another message: its bubble
+     * lets go of the light as it goes, so it never falls onto that message.
+     */
     private static void flash(final RecyclerView list, final int position)
     {
-        final RecyclerView.ViewHolder holder = list.findViewHolderForAdapterPosition(position);
-        if (holder == null)
+        RecyclerView.ViewHolder holder = list.findViewHolderForAdapterPosition(position);
+        for (int at = position - 1; (holder != null) && (holder.itemView.getHeight() <= 0); at--)
         {
-            return;
+            holder = list.findViewHolderForAdapterPosition(at);
         }
-        final View row = holder.itemView;
-        if ((row.getWidth() <= 0) || (row.getHeight() <= 0))
+        final AirBubbleLayout bubble = (holder == null) ? null : AirMenuHighlightUi.shape(holder.itemView);
+        if ((bubble != null) && (bubble.getWidth() > 0) && (bubble.getHeight() > 0))
         {
-            return;
+            bubble.light(FLASH_MS);
         }
-        final ColorDrawable glow = new ColorDrawable(ContextCompat.getColor(row.getContext(),
-                                                                            R.color.tg_reply_quote_accent));
-        glow.setBounds(0, 0, row.getWidth(), row.getHeight());
-        glow.setAlpha(0);
-        row.getOverlay().add(glow);
-
-        final ValueAnimator animator = ValueAnimator.ofInt(0, FLASH_ALPHA, FLASH_ALPHA, 0);
-        final View.OnAttachStateChangeListener[] recycled = new View.OnAttachStateChangeListener[1];
-        final Runnable end = () -> {
-            row.removeOnAttachStateChangeListener(recycled[0]);
-            row.getOverlay().remove(glow);
-        };
-        // A row scrolled away is reused for another message: the glow goes with it, not onto that message.
-        recycled[0] = new View.OnAttachStateChangeListener()
-        {
-            @Override
-            public void onViewAttachedToWindow(final View v)
-            {
-            }
-
-            @Override
-            public void onViewDetachedFromWindow(final View v)
-            {
-                animator.cancel();
-                end.run();
-            }
-        };
-        row.addOnAttachStateChangeListener(recycled[0]);
-        if (!ValueAnimator.areAnimatorsEnabled())
-        {
-            // Animations are off: the glow stands still for the same while.
-            glow.setAlpha(FLASH_ALPHA);
-            row.postDelayed(end, FLASH_MS);
-            return;
-        }
-        animator.setDuration(FLASH_MS);
-        animator.addUpdateListener(a -> glow.setAlpha((Integer) a.getAnimatedValue()));
-        animator.addListener(new AnimatorListenerAdapter()
-        {
-            @Override
-            public void onAnimationEnd(final Animator animation)
-            {
-                end.run();
-            }
-        });
-        animator.start();
     }
 }

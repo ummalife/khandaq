@@ -10,6 +10,8 @@ import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
@@ -66,9 +68,9 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MS
  * It comes in scaled from 0.96 and faded (the state time, the out curve) and goes faded (the tap time); with reduced
  * motion it only fades, at most in the reduced time.
  * <p>
- * KHANDAQ (01.12.2026, inbox #102): the message stands in the selected tint from the menu's coming to the moment it
- * begins to go, however it goes; an album whole (AirMenuHighlightUi). The scrim leaves the message out, so the tint is
- * not dimmed with the rest. A message that leaves the log takes its menu with it.
+ * KHANDAQ (01.12.2026, inbox #102): the bubble of the message stands in its selected fill from the menu's coming to the
+ * moment it begins to go, however it goes; an album whole (AirMenuHighlightUi). The scrim leaves the bubble out, in its
+ * own shape, so it is not dimmed with the rest. A message that leaves the log takes its menu with it.
  */
 final class AirMessagePopup
 {
@@ -90,7 +92,7 @@ final class AirMessagePopup
     @Nullable
     private final RecyclerView list;
     private final Scrim scrim;
-    /** The lit rows of the log while the message stands in the tint; null before and after. */
+    /** The lit rows of the log while the message stands in the selected fill; null before and after. */
     @Nullable
     private AirMenuHighlightUi.Rows lit = null;
     /** The scrim follows the message on every frame of the screen and of the menu. */
@@ -134,6 +136,8 @@ final class AirMessagePopup
         /** The words of the message (its caption for a photo); null when it has none. */
         String text;
         boolean canReact;
+        /** KHANDAQ (01.12.2026, #102): its bubble stands at the end edge, as ours and whatever counts as ours do. */
+        boolean atEnd;
         AirMessageMenu.Facts facts;
         AirMessageMenu.Footer footer = AirMessageMenu.Footer.NONE;
         AirConversationModel.EntryStatus status = AirConversationModel.EntryStatus.NONE;
@@ -170,6 +174,7 @@ final class AirMessagePopup
         held.id = m.id;
         held.group = false;
         held.row = row;
+        held.atEnd = AirTranscript.ours(m);
         held.chatKey = MessagePins.directKey(m.tox_friendpubkey);
         if (isText)
         {
@@ -207,6 +212,7 @@ final class AirMessagePopup
         held.id = m.id;
         held.group = true;
         held.row = row;
+        held.atEnd = AirTranscript.ours(m);
         held.chatKey = MessagePins.groupKey(m.group_identifier);
         if (isText)
         {
@@ -306,13 +312,13 @@ final class AirMessagePopup
 
         column = new LinearLayout(activity);
         column.setOrientation(LinearLayout.VERTICAL);
-        column.setGravity(held.facts.own ? Gravity.END : Gravity.START);
+        column.setGravity(held.atEnd ? Gravity.END : Gravity.START);
         column.setClickable(true);
         ViewCompat.setAccessibilityPaneTitle(column, activity.getString(R.string.air_msg_menu_title));
         final int side = res.getDimensionPixelSize(R.dimen.kq_space_16);
         final FrameLayout.LayoutParams columnParams = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.TOP | (held.facts.own ? Gravity.END : Gravity.START));
+                Gravity.TOP | (held.atEnd ? Gravity.END : Gravity.START));
         columnParams.setMarginStart(side);
         columnParams.setMarginEnd(side);
         root.addView(column, columnParams);
@@ -393,7 +399,7 @@ final class AirMessagePopup
         column.setTranslationY(top);
 
         final Interpolator out = AnimationUtils.loadInterpolator(activity, R.interpolator.kq_ease_out);
-        column.setPivotX(held.facts.own ? column.getWidth() : 0f);
+        column.setPivotX(held.atEnd ? column.getWidth() : 0f);
         column.setPivotY(top >= rowBottom ? 0f : column.getHeight());
         column.setScaleX(motion.fromScale);
         column.setScaleY(motion.fromScale);
@@ -448,8 +454,8 @@ final class AirMessagePopup
 
     /**
      * KHANDAQ (01.12.2026, inbox #102): the menu begins to go, in whichever way: its message is let go at once, without
-     * waiting for the fade, out of the tint and, when nothing was done, out of the selection, whose plate would show in
-     * the tint's place until then. Back, and a screen that goes, close the window without a fade and come here too.
+     * waiting for the fade, out of the selected fill and, when nothing was done, out of the selection. Back, and a
+     * screen that goes, close the window without a fade and come here too.
      */
     private void letGo()
     {
@@ -462,7 +468,7 @@ final class AirMessagePopup
         handled = true;
     }
 
-    // ---- the message in the selected tint (inbox #102) ----
+    // ---- the message in the selected fill (inbox #102) ----
 
     /** The list the row stands in, or null. */
     @Nullable
@@ -476,7 +482,7 @@ final class AirMessagePopup
         return (RecyclerView) parent;
     }
 
-    /** The message stands in the tint and out of the scrim. The menu is up already, so nothing of it may throw. */
+    /** The message stands in its selected fill and out of the scrim. The menu is up already, so nothing may throw. */
     private void light()
     {
         try
@@ -496,7 +502,7 @@ final class AirMessagePopup
         }
     }
 
-    /** The rows on their own grounds again. What the scrim leaves out stays as it is for the fade. */
+    /** The bubbles in their own fills again. What the scrim leaves out stays as it is for the fade. */
     private void unlight()
     {
         final AirMenuHighlightUi.Rows rows = lit;
@@ -559,35 +565,42 @@ final class AirMessagePopup
         root.getLocationOnScreen(rootAt);
         final int[] decorAt = new int[2];
         decor.getLocationOnScreen(decorAt);
-        final List<Rect> lights = new ArrayList<>();
+        final List<AirMenuHighlightUi.Cutout> lights = new ArrayList<>();
         for (int i = 0; i < list.getChildCount(); i++)
         {
-            final Rect light = new Rect();
-            if (AirMenuHighlightUi.seen(list.getChildAt(i), light))
+            final AirMenuHighlightUi.Cutout light = AirMenuHighlightUi.seen(list.getChildAt(i));
+            if (light != null)
             {
-                light.offset(decorAt[0] - rootAt[0], decorAt[1] - rootAt[1]);
-                lights.add(light);
+                lights.add(light.offset(decorAt[0] - rootAt[0], decorAt[1] - rootAt[1]));
             }
         }
         scrim.leaveOut(lights);
     }
 
-    /** The scrim under the menu, all of the screen but what the message lights. */
+    /** The scrim under the menu, all of the screen but the bubbles the message lights, up to the round of their corners. */
     private static final class Scrim extends ColorDrawable
     {
-        private List<Rect> left = Collections.emptyList();
+        private final Paint tipPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path tips = new Path();
+        private List<AirMenuHighlightUi.Cutout> left = Collections.emptyList();
 
         Scrim(@ColorInt final int color)
         {
             super(color);
+            tipPaint.setColor(color);
         }
 
         /** {@code lights}, in the scrim's own coordinates, stay undimmed, and nothing else. */
-        void leaveOut(final List<Rect> lights)
+        void leaveOut(final List<AirMenuHighlightUi.Cutout> lights)
         {
             if (!left.equals(lights))
             {
                 left = lights;
+                tips.reset();
+                for (final AirMenuHighlightUi.Cutout light : lights)
+                {
+                    light.addTips(tips);
+                }
                 invalidateSelf();
             }
         }
@@ -596,12 +609,20 @@ final class AirMessagePopup
         public void draw(@NonNull final Canvas canvas)
         {
             final int saved = canvas.save();
-            for (final Rect light : left)
+            for (final AirMenuHighlightUi.Cutout light : left)
             {
-                canvas.clipOutRect(light);
+                canvas.clipOutRect(light.shown());
             }
             super.draw(canvas);
             canvas.restoreToCount(saved);
+            // What of each box its bubble does not cover: an edge cut out has no smooth round, one drawn has.
+            for (final AirMenuHighlightUi.Cutout light : left)
+            {
+                final int kept = canvas.save();
+                canvas.clipRect(light.shown());
+                canvas.drawPath(tips, tipPaint);
+                canvas.restoreToCount(kept);
+            }
         }
     }
 

@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.res.Configuration;
 import android.content.res.Resources;
+import android.content.res.XmlResourceParser;
 
 import org.khandaq.messenger.R;
 
@@ -145,6 +146,14 @@ final class BubbleTokens
                 final String name = name(R.integer.class, id);
                 return name == null ? super.getInteger(id)
                                     : Integer.parseInt(values("values/kq_dimens.xml").get(name));
+            }
+
+            @Override
+            public XmlResourceParser getAnimation(final int id)
+            {
+                // One of the platform's curves stands for the app's.
+                return super.getAnimation(name(R.interpolator.class, id) == null
+                                          ? id : android.R.interpolator.decelerate_cubic);
             }
 
             @Override

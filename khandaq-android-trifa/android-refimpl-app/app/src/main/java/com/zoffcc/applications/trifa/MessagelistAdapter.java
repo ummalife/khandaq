@@ -468,7 +468,7 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
                 Log.i(TAG, "onBindViewHolder:EE22:" + e.getMessage());
             }
         }
-        // KHANDAQ (01.12.2026, inbox #102): last, so the tint of an open menu is over the ground the bind gave.
+        // KHANDAQ (01.12.2026, inbox #102): last, once the row says which message its bubble is.
         menu_highlight.bound(holder, position);
     }
 

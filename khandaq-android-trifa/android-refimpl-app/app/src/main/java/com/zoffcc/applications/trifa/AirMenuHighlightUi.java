@@ -1,11 +1,11 @@
 package com.zoffcc.applications.trifa;
 
+import android.graphics.Path;
+import android.graphics.Point;
 import android.graphics.Rect;
-import android.graphics.drawable.Drawable;
 import android.view.View;
 
-import org.khandaq.messenger.R;
-
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 
@@ -13,11 +13,12 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
 /**
- * KHANDAQ (01.12.2026, inbox #102): a message stands in the selected tint while its menu is up (AirMessagePopup), as
- * in Telegram. The adapters of both chats keep {@link Rows}, which of their rows are lit (AirMenuHighlight), and a row
- * gets its ground each time it is bound, so it is the message that is lit and never the view that happens to draw it.
- * The tint comes and goes at once: there is no motion to leave out with reduced motion. It is a ground, behind the
- * words, as every row of the design that is selected has it; nothing of the row moves for it.
+ * KHANDAQ (01.12.2026, inbox #102): a message stands in the selected fill of its bubble while its menu is up
+ * (AirMessagePopup), as in Telegram. The adapters of both chats keep {@link Rows}, which of their rows are lit
+ * (AirMenuHighlight), and a row is told each time it is bound, so it is the message that is lit and never the view that
+ * happens to draw it. The bubble takes the fill in the tap time and gives it back as the menu closes, at once with
+ * reduced motion (AirBubbleLayout.setMenuOpen); its ink, its plates and its shape stay, its reactions, its tile and the
+ * rest of the row too, and nothing moves for it.
  */
 final class AirMenuHighlightUi
 {
@@ -26,15 +27,15 @@ final class AirMenuHighlightUi
     }
 
     /**
-     * The rectangle a row lights while its menu is up: that of the view returned, null for a row with nothing to light.
-     * Now it is the whole entry, from edge to edge of the log and from its top to its bottom, whatever the entry holds
-     * (an album's entry holds the album), without the day over it. Both the ground and what the scrim of the menu
-     * leaves out ask here and nowhere else, so a bubble takes the entry's place with this one line.
+     * What of a row its menu lights: the bubble of its message, whatever it holds (an album's bubble holds the album);
+     * null for a row without one. Both the fill and what the scrim of the menu leaves out ask here and nowhere else, so
+     * they are the same shape: the bubble's, that of the picture which fills it, or the plate under a large emoji.
      */
     @Nullable
-    static View rectangle(final View itemView)
+    static AirBubbleLayout shape(final View itemView)
     {
-        return itemView.findViewById(R.id.layout_message_container);
+        final AirBubbleRow row = AirBubbleRow.of(itemView);
+        return (row == null) ? null : row.bubble();
     }
 
     /** The lit rows of the log {@code list} shows; null when it shows no chat. */
@@ -50,13 +51,74 @@ final class AirMenuHighlightUi
     }
 
     /**
-     * Where a row is lit on screen now, in the coordinates of its window: what shows of its rectangle. False for a row
+     * Where a row is lit on screen now, in the coordinates of its window: its shape and what of it shows. Null for a row
      * that is not lit, or that shows nothing (the rows of an album which another one draws).
      */
-    static boolean seen(final View itemView, final Rect out)
+    @Nullable
+    static Cutout seen(final View itemView)
     {
-        final View view = (itemView.getTag(R.id.air_menu_ground) instanceof Ground) ? rectangle(itemView) : null;
-        return (view != null) && view.getGlobalVisibleRect(out);
+        final AirBubbleLayout bubble = shape(itemView);
+        if ((bubble == null) || !bubble.isMenuOpen())
+        {
+            return null;
+        }
+        final Rect shown = new Rect();
+        final Point at = new Point();
+        if (!bubble.getGlobalVisibleRect(shown, at))
+        {
+            return null;
+        }
+        final Rect box = new Rect(bubble.groundBox());
+        box.offset(at.x, at.y);
+        return shown.intersect(box) ? new Cutout(box, shown, bubble.ground().radii()) : null;
+    }
+
+    /** What the scrim of a menu leaves out for one bubble: its shape, as much of it as shows. */
+    static final class Cutout
+    {
+        private final Rect box;
+        private final Rect shown;
+        private final float[] radii;
+
+        Cutout(final Rect box, final Rect shown, final float[] radii)
+        {
+            this.box = box;
+            this.shown = shown;
+            this.radii = radii;
+        }
+
+        /** The box of the shape, and what of it shows. Read only. */
+        Rect shown()
+        {
+            return shown;
+        }
+
+        /** The same in the coordinates of another window. */
+        Cutout offset(final int dx, final int dy)
+        {
+            box.offset(dx, dy);
+            shown.offset(dx, dy);
+            return this;
+        }
+
+        /** Adds to {@code out} what of its box lies beside its shape: the tips of its corners. */
+        void addTips(final Path out)
+        {
+            AirBubbleDrawable.addTips(out, box.left, box.top, box.right, box.bottom, radii);
+        }
+
+        @Override
+        public boolean equals(@Nullable final Object other)
+        {
+            return (other instanceof Cutout) && box.equals(((Cutout) other).box)
+                   && shown.equals(((Cutout) other).shown) && Arrays.equals(radii, ((Cutout) other).radii);
+        }
+
+        @Override
+        public int hashCode()
+        {
+            return 31 * (31 * box.hashCode() + shown.hashCode()) + Arrays.hashCode(radii);
+        }
     }
 
     /** The lit rows of one adapter. Main thread. */
@@ -100,14 +162,18 @@ final class AirMenuHighlightUi
             adapter.unregisterAdapterDataObserver(changes);
         }
 
-        /** After the row at {@code position} is bound, whole or in part: the tint over its ground, or that ground. */
+        /** After the row at {@code position} is bound, whole or in part: its bubble is lit, or it is not. */
         void bound(final RecyclerView.ViewHolder holder, final int position)
         {
             final boolean here = (position >= 0) && (position < list.size());
-            ground(holder.itemView, here && highlight.covers(MediaAlbumUi.idOf(list.get(position))));
+            final AirBubbleLayout bubble = shape(holder.itemView);
+            if (bubble != null)
+            {
+                bubble.setMenuOpen(here && highlight.covers(MediaAlbumUi.idOf(list.get(position))));
+            }
         }
 
-        /** The selection's payload: each row says again what ground is its own, and nothing loads its picture again. */
+        /** The selection's payload: each row says again whether it is lit, and nothing loads its picture again. */
         private void redraw(final Collection<Long> rows)
         {
             for (final long id : rows)
@@ -117,53 +183,6 @@ final class AirMenuHighlightUi
                 {
                     adapter.notifyItemChanged(at, MessagelistAdapter.PAYLOAD_SELECTION);
                 }
-            }
-        }
-    }
-
-    // ---- the ground ----
-
-    /** The tint on a row, and the row's own ground that it stands in place of. */
-    private static final class Ground
-    {
-        final Drawable tint;
-        @Nullable
-        final Drawable own;
-
-        Ground(final Drawable tint, @Nullable final Drawable own)
-        {
-            this.tint = tint;
-            this.own = own;
-        }
-    }
-
-    /**
-     * The tint on the row, or its own ground again: the one its bind just gave it, and for a holder whose bind gives
-     * none (a file that moves) the one it had before, also when the holder draws another message by now.
-     */
-    private static void ground(final View itemView, final boolean lit)
-    {
-        final Object tag = itemView.getTag(R.id.air_menu_ground);
-        final Ground put = (tag instanceof Ground) ? (Ground) tag : null;
-        final View view = (lit || (put != null)) ? rectangle(itemView) : null;
-        if (view == null)
-        {
-            return;
-        }
-        final boolean stands = (put != null) && (view.getBackground() == put.tint);
-        if (lit && !stands)
-        {
-            final Drawable own = view.getBackground();
-            // A drawable, not a plain colour: setBackgroundColor of a bind recolours a plain colour in place.
-            view.setBackgroundResource(R.drawable.air_bg_entry_menu);
-            itemView.setTag(R.id.air_menu_ground, new Ground(view.getBackground(), own));
-        }
-        else if (!lit)
-        {
-            itemView.setTag(R.id.air_menu_ground, null);
-            if (stands)
-            {
-                view.setBackground(put.own);
             }
         }
     }

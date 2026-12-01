@@ -145,11 +145,43 @@ final class AirBubbleDrawable extends Drawable
         radii[at + 1] = radius;
     }
 
-    /** The radii it draws with, as Path takes them; for the tests. */
+    /** The radii it draws with, as Path takes them. */
     float[] radii()
     {
         shapeUp();
         return radii.clone();
+    }
+
+    /**
+     * Adds to {@code out} what of the box between the four edges lies beside a shape of {@code radii}: the tips of its
+     * corners. A round rectangle of four different corners neither clips nor leaves out with a smooth edge, so its tips
+     * are drawn over.
+     */
+    static void addTips(final Path out, final float left, final float top, final float right, final float bottom,
+                        final float[] radii)
+    {
+        tip(out, left, top, radii[0], 1f, 1f);
+        tip(out, right, top, radii[2], -1f, 1f);
+        tip(out, right, bottom, radii[4], -1f, -1f);
+        tip(out, left, bottom, radii[6], 1f, -1f);
+    }
+
+    /** The corner at x, y, the shape lying {@code right} and {@code down} of it, between its tip and the round of it. */
+    private static void tip(final Path out, final float x, final float y, final float radius, final float right,
+                            final float down)
+    {
+        if (radius <= 0f)
+        {
+            return;
+        }
+        final float farX = x + right * 2f * radius;
+        final float farY = y + down * 2f * radius;
+        out.moveTo(x, y);
+        out.lineTo(x + right * radius, y);
+        // From the point on the horizontal side to the one on the vertical side.
+        out.arcTo(Math.min(x, farX), Math.min(y, farY), Math.max(x, farX), Math.max(y, farY), down > 0f ? 270f : 90f,
+                  right * down > 0f ? -90f : 90f, false);
+        out.close();
     }
 
     @Override

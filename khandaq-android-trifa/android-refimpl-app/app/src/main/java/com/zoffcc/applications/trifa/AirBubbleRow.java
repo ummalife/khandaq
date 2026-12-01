@@ -24,10 +24,10 @@ import androidx.core.graphics.drawable.DrawableCompat;
  * theirs, in a column at most the text measure wide and centred past it, the author's tile before it in a group, level
  * with the bottom of the bubble, and the gap above it its run says. It has no ground.
  *
- * <p>In Select a chosen message has its check mark at the start edge of the row, theirs after it. Outside Select a press
- * acts on the bubble alone; a swipe to reply, which the list takes, on the whole row. It is the layout_message_container
- * the holders hang their listeners and the spoken sentence on, so it extends LinearLayout; it measures and places its
- * two children, the tile and the body, itself.
+ * <p>In Select a tap anywhere in the row chooses its message, and a chosen one has its check mark at the start edge of
+ * the row, theirs after it. Outside Select a press acts on the bubble alone; a swipe to reply, which the list takes, on
+ * the whole row. It is the layout_message_container the holders hang their listeners and the spoken sentence on, so it
+ * extends LinearLayout; it measures and places its two children, the tile and the body, itself.
  */
 public class AirBubbleRow extends LinearLayout
 {
@@ -365,6 +365,13 @@ public class AirBubbleRow extends LinearLayout
     }
 
     // ---- the press ----
+
+    /** In Select a tap anywhere in the row chooses its message: no link, quote, reaction or Play in it takes the tap. */
+    @Override
+    public boolean onInterceptTouchEvent(final MotionEvent event)
+    {
+        return AirBubbles.choosing(getContext()) || super.onInterceptTouchEvent(event);
+    }
 
     @Override
     public boolean onTouchEvent(final MotionEvent event)

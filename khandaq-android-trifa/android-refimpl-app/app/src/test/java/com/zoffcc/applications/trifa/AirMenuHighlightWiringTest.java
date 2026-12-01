@@ -2,9 +2,6 @@ package com.zoffcc.applications.trifa;
 
 import org.junit.Test;
 
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-
 import static com.zoffcc.applications.trifa.ChatPinsTest.assertInOrder;
 import static com.zoffcc.applications.trifa.ChatPinsTest.bare;
 import static com.zoffcc.applications.trifa.ChatPinsTest.body;
@@ -15,9 +12,9 @@ import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
 /**
- * KHANDAQ (01.12.2026, inbox #102): the message whose menu is up in the selected tint, in the sources: the menu lights
- * it when its window is up and lets it go in every way the menu goes, both chats give a row its ground each time they
- * bind it, one function says how much of a row lights, and the colour is the design's token.
+ * KHANDAQ (01.12.2026, inbox #102): the message whose menu is up in the selected fill of its bubble, in the sources: the
+ * menu lights it when its window is up and lets it go in every way the menu goes, both chats tell a row each time they
+ * bind it, one function says what of a row lights, and the fill and the scrim are the design's tokens.
  */
 public class AirMenuHighlightWiringTest
 {
@@ -71,14 +68,14 @@ public class AirMenuHighlightWiringTest
         assertTrue(bare(popup).contains("window.setOnDismissListener(this::onDismissed);"));
         assertTrue(bare(body(popup, "private void onDismissed()")).endsWith("letGo();}"));
 
-        // The tint first, then the selection of a message nothing was done with; a second time does nothing.
+        // The fill first, then the selection of a message nothing was done with; a second time does nothing.
         assertEquals("{unlight();if(!handled){ToolbarActionMode.clear_selection();}handled=true;}",
                      bare(body(popup, "private void letGo()")));
         final String unlight = bare(body(popup, "private void unlight()"));
         assertInOrder(unlight, "finalAirMenuHighlightUi.Rowsrows=lit;lit=null;if(rows==null){return;}", "rows.clear();",
                       "rows.unwatch(changes);", "decor.getViewTreeObserver().removeOnPreDrawListener(follow);",
                       "root.getViewTreeObserver().removeOnPreDrawListener(follow);");
-        // Select keeps the message in the selection, which shows it in its own look once the tint is gone.
+        // Select keeps the message in the selection, whose fill is the same one.
         assertInOrder(bare(body(popup, "private void act(")), "caseSELECT:", "start_selection(activity);");
         assertFalse(bare(body(popup, "private void act(")).contains("light("));
     }
@@ -102,7 +99,7 @@ public class AirMenuHighlightWiringTest
     }
 
     @Test
-    public void both_chats_give_a_row_its_ground_each_time_they_bind_it()
+    public void both_chats_tell_a_row_whether_it_is_lit_each_time_they_bind_it()
     {
         for (final String name : ADAPTERS)
         {
@@ -110,7 +107,7 @@ public class AirMenuHighlightWiringTest
             // Whole: after everything else the bind does, also when it failed.
             assertTrue(name, bare(body(java(name), "public void onBindViewHolder(RecyclerView.ViewHolder holder,"))
                     .endsWith("menu_highlight.bound(holder,position);}"));
-            // In part: the selection's payload gives the row its own ground first.
+            // In part: the selection's payload says first whether the row is chosen.
             final String part = "public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder,";
             assertTrue(name, bare(body(java(name), part))
                     .contains("MediaAlbumUi.afterBind(context,album_index,position,holder);"
@@ -126,56 +123,96 @@ public class AirMenuHighlightWiringTest
     public void one_function_says_what_of_a_row_lights()
     {
         final String ui = java("AirMenuHighlightUi.java");
-        assertEquals("{returnitemView.findViewById(R.id.layout_message_container);}",
-                     bare(body(ui, "static View rectangle(final View itemView)")));
-        assertEquals("and no other names the view", 1, count(bare(ui), "layout_message_container"));
-        // The tint and what the scrim of the menu leaves out.
-        assertTrue(bare(body(ui, "private static void ground(")).contains("rectangle(itemView)"));
-        assertTrue(bare(body(ui, "static boolean seen(")).contains("rectangle(itemView)"));
+        assertEquals("{finalAirBubbleRowrow=AirBubbleRow.of(itemView);return(row==null)?null:row.bubble();}",
+                     bare(body(ui, "static AirBubbleLayout shape(final View itemView)")));
+        assertEquals("and no other names the row", 1, count(bare(ui), "AirBubbleRow.of("));
+        // The fill and what the scrim of the menu leaves out.
+        assertTrue(bare(body(ui, "void bound(final RecyclerView.ViewHolder holder, final int position)")).contains(
+                "finalAirBubbleLayoutbubble=shape(holder.itemView);if(bubble!=null){bubble.setMenuOpen(here&&"
+                + "highlight.covers(MediaAlbumUi.idOf(list.get(position))));}"));
+        final String seen = bare(body(ui, "static Cutout seen(final View itemView)"));
+        assertTrue(seen.contains("finalAirBubbleLayoutbubble=shape(itemView);"));
+        // Its place and its corners are the ground's own, so a large emoji leaves out the plate under it alone.
+        assertTrue(seen.contains("newRect(bubble.groundBox())"));
+        assertTrue(seen.contains("bubble.ground().radii()"));
         final String popup = java("AirMessagePopup.java");
         assertTrue(bare(body(popup, "private void cutScrim()")).contains(
-                "AirMenuHighlightUi.seen(list.getChildAt(i),light)"));
+                "AirMenuHighlightUi.seen(list.getChildAt(i))"));
+        assertFalse(bare(ui).contains("layout_message_container"));
         assertFalse(bare(popup).contains("layout_message_container"));
+        assertFalse("a row has no ground", bare(ui).contains("setBackground"));
 
-        // Now it is the entry, which spans the log from edge to edge in each row.
+        // Every message held down has its bubble in a row that spans the log.
         for (final String entry : ENTRIES)
         {
             final String xml = read(RES + "layout/" + entry + ".xml");
             final int at = xml.indexOf("android:id=\"@+id/layout_message_container\"");
             assertTrue(entry, at >= 0);
+            assertTrue(entry, xml.substring(0, at).trim().endsWith("<com.zoffcc.applications.trifa.AirBubbleRow"));
             final String attributes = xml.substring(at, xml.indexOf('>', at));
             assertTrue(entry, attributes.contains("android:layout_width=\"match_parent\""));
             assertFalse(entry, attributes.contains("android:layout_margin"));
+            assertEquals(entry, 1, count(xml, "<com.zoffcc.applications.trifa.AirBubbleLayout"));
         }
     }
 
     @Test
-    public void the_tint_is_the_selected_token_in_the_light_and_the_dark_and_has_no_motion()
+    public void the_bubble_fades_into_its_selected_fill_in_the_tap_time()
     {
-        final String ui = java("AirMenuHighlightUi.java");
-        assertTrue(bare(ui).contains("view.setBackgroundResource(R.drawable.air_bg_entry_menu);"));
-        final String ground = read(RES + "drawable/air_bg_entry_menu.xml").replaceAll("(?s)<!--.*?-->", "");
-        assertTrue(ground.contains("<solid android:color=\"@color/kq_selected\" />"));
-        assertFalse("no colour of its own", ground.contains("#"));
-        assertFalse("from edge to edge", ground.contains("corners"));
-        assertFalse("nothing moves", ground.contains("padding"));
-        assertNotEquals(selected("values"), selected("values-night"));
+        // KHANDAQ (01.12.2026, #102): on the out curve, at once with reduced motion (AirMenuHighlightRowsTest).
+        final String menu = bare(body(java("AirBubbleLayout.java"), "void setMenuOpen(final boolean open)"));
+        assertTrue(menu.contains("fade.setDuration(getResources().getInteger(R.integer.kq_dur_tap));"));
+        assertTrue(menu.contains("AnimationUtils.loadInterpolator(getContext(),R.interpolator.kq_ease_out)"));
+        assertInOrder(menu, "if(AirUi.reducedMotion()||!isAttachedToWindow()){menu=target;remark();return;}",
+                      "ValueAnimator.ofFloat(menu,target)");
+        for (final String values : new String[]{"values", "values-night"})
+        {
+            for (final AirBubbleFill fill : AirBubbleFill.values())
+            {
+                final boolean dark = values.endsWith("night");
+                assertNotEquals(fill + " " + values, BubbleTokens.color(BubbleTokens.colorName(fill.fill), dark),
+                                BubbleTokens.color(BubbleTokens.colorName(fill.selected), dark));
+            }
+        }
+        // The bubble alone: nothing of the row moves or fades for it.
+        final String ui = bare(java("AirMenuHighlightUi.java"));
+        assertFalse(ui.contains("animate("));
+        assertFalse(ui.contains("Animator"));
+    }
 
-        // The scrim is the token's too, and the same one as before.
+    @Test
+    public void the_scrim_is_the_token_and_leaves_out_the_shape_of_the_bubble()
+    {
+        // The scrim is the same one as before, all of the screen.
         final String popup = bare(java("AirMessagePopup.java"));
         assertTrue(popup.contains("scrim=newScrim(AirUi.color(activity,R.color.kq_scrim));"));
         assertTrue(popup.contains("root.setBackground(scrim);"));
-        assertFalse(bare(ui).contains("animate("));
-        assertFalse(bare(ui).contains("Animator"));
+        final String scrim = body(java("AirMessagePopup.java"), "private static final class Scrim extends ColorDrawable");
+        assertInOrder(bare(body(scrim, "public void draw(@NonNull final Canvas canvas)")),
+                      "canvas.clipOutRect(light.shown());", "super.draw(canvas);",
+                      "canvas.clipRect(light.shown());canvas.drawPath(tips,tipPaint);");
+        // Worked out when the message moves, not while it is drawn.
+        assertInOrder(bare(body(scrim, "void leaveOut(final List<AirMenuHighlightUi.Cutout> lights)")),
+                      "if(!left.equals(lights)){", "light.addTips(tips);", "invalidateSelf();");
+        assertTrue(bare(scrim).contains("tipPaint=newPaint(Paint.ANTI_ALIAS_FLAG);"));
+        // The bubble's own round: one function cuts the corners of a picture and those of the scrim.
+        assertTrue(bare(java("AirBubbleLayout.java")).contains("AirBubbleDrawable.addTips(corners,"));
+        assertTrue(bare(body(java("AirMenuHighlightUi.java"), "void addTips(final Path out)")).contains(
+                "AirBubbleDrawable.addTips(out,"));
     }
 
-    /** The colour of the selected token, as the theme of {@code values} has it. */
-    private static String selected(final String values)
+    @Test
+    public void the_menu_stands_on_the_side_of_the_bubble()
     {
-        final Matcher m = Pattern.compile("<color name=\"kq_selected\">(#[0-9A-Fa-f]{6})</color>")
-                .matcher(read(RES + values + "/kq_colors.xml"));
-        assertTrue(values, m.find());
-        return m.group(1);
+        // KHANDAQ (01.12.2026, #102): a call and a saved message are ours or theirs as their bubbles are.
+        final String popup = java("AirMessagePopup.java");
+        for (final String open : new String[]{"static boolean openDirect(", "static boolean openGroup("})
+        {
+            assertTrue(open, bare(body(popup, open)).contains("held.atEnd=AirTranscript.ours(m);"));
+        }
+        assertTrue(bare(popup).contains("column.setGravity(held.atEnd?Gravity.END:Gravity.START);"));
+        assertTrue(bare(popup).contains("Gravity.TOP|(held.atEnd?Gravity.END:Gravity.START));"));
+        assertTrue(bare(popup).contains("column.setPivotX(held.atEnd?column.getWidth():0f);"));
     }
 
     private static String java(final String name)

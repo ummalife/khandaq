@@ -7,7 +7,6 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
-import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
 import android.view.View;
@@ -64,7 +63,6 @@ public class AirBubbleLayout extends LinearLayout
     private final AirBubbleDrawable ground = new AirBubbleDrawable();
     private final Rect groundBox = new Rect();
     private final Path corners = new Path();
-    private final RectF arc = new RectF();
     private final Paint cornerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private boolean cornersShaped;
 
@@ -211,6 +209,12 @@ public class AirBubbleLayout extends LinearLayout
         return chosen;
     }
 
+    /** Its menu is up. */
+    boolean isMenuOpen()
+    {
+        return menuOpen;
+    }
+
     /** Its menu opens or closes: the selected fill comes and goes in the tap time, at once with reduced motion. */
     void setMenuOpen(final boolean open)
     {
@@ -242,7 +246,10 @@ public class AirBubbleLayout extends LinearLayout
         fade.start();
     }
 
-    /** The light on a message that was brought into view: the selected fill in and out again over {@code duration}. */
+    /**
+     * The light on a message that was brought into view: the selected fill in, for a while and out again over
+     * {@code duration}; with reduced motion it stands still for as long.
+     */
     void light(final long duration)
     {
         stopLight();
@@ -252,7 +259,7 @@ public class AirBubbleLayout extends LinearLayout
             postDelayed(lightOut, duration);
             return;
         }
-        final ValueAnimator fade = ValueAnimator.ofFloat(0f, 1f, 0f);
+        final ValueAnimator fade = ValueAnimator.ofFloat(0f, 1f, 1f, 0f);
         fade.setDuration(duration);
         fade.addUpdateListener(at -> setLight((float) at.getAnimatedValue()));
         lightFade = fade;
@@ -518,29 +525,7 @@ public class AirBubbleLayout extends LinearLayout
         }
         cornersShaped = true;
         corners.reset();
-        final float width = getWidth();
-        final float height = getHeight();
-        final float[] radii = ground.radii();
-        corner(0f, 0f, radii[0], 1f, 1f);
-        corner(width, 0f, radii[2], -1f, 1f);
-        corner(width, height, radii[4], -1f, -1f);
-        corner(0f, height, radii[6], 1f, -1f);
-    }
-
-    /** The corner at x, y, the bubble lying {@code right} and {@code down} of it, between its tip and the round of it. */
-    private void corner(final float x, final float y, final float radius, final float right, final float down)
-    {
-        if (radius <= 0f)
-        {
-            return;
-        }
-        arc.set(Math.min(x, x + right * 2f * radius), Math.min(y, y + down * 2f * radius),
-                Math.max(x, x + right * 2f * radius), Math.max(y, y + down * 2f * radius));
-        corners.moveTo(x, y);
-        corners.lineTo(x + right * radius, y);
-        // From the point on the horizontal side to the one on the vertical side.
-        corners.arcTo(arc, down > 0f ? 270f : 90f, right * down > 0f ? -90f : 90f);
-        corners.close();
+        AirBubbleDrawable.addTips(corners, 0f, 0f, getWidth(), getHeight(), ground.radii());
     }
 
     // ---- what the old bubbles gave their views ----

@@ -166,10 +166,11 @@ ANDROID_CATCH_UP = "vectors_n_o_and_p_what_was_missed_comes_under_the_mark"
 
 def glues():
     yield glue("leaving",
-               "The conversation in front is left when it goes off the screen: its window minimised, hidden in the "
-               "tray, on another desktop or all covered where the system tells so, the app hidden or in the "
-               "background, the screen off, another screen over it. Two of these at once are one absence. What the "
-               "log holds, the time and whether the view stands at the end of the log are noted then.",
+               "The conversation in front is left when it goes off the screen. On a computer its window is minimised "
+               "or hidden in the tray, the app is hidden or, where the system tells so, the window is on another "
+               "desktop or covered whole; on a phone the app is in the background, the screen is off or another "
+               "screen stands over the conversation. Two of these at once are one absence. What the log holds, the "
+               "time and whether the view stands at the end of the log are noted then.",
                android=[ANDROID_WIRING],
                desktop=["absenceA_theWindowIsBackAtTheFirstThatCame", "leaving_theAppHiddenAndSeenAgain",
                         "leaving_coveredAndMinimizedIsOneAbsence", "leaving_onlyTheWindowTheChatIsInCounts",

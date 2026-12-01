@@ -102,6 +102,7 @@ OpenAL::OpenAL(IAudioSettings& _settings)
 
     audioThread->setObjectName("qTox Audio");
     QObject::connect(audioThread, &QThread::finished, &captureTimer, &QTimer::stop);
+    QObject::connect(audioThread, &QThread::finished, &cleanupTimer, &QTimer::stop);
     QObject::connect(audioThread, &QThread::finished, audioThread, &QThread::deleteLater);
 
     moveToThread(audioThread);
@@ -110,16 +111,11 @@ OpenAL::OpenAL(IAudioSettings& _settings)
     captureTimer.setInterval(AUDIO_FRAME_DURATION / 2);
     captureTimer.setSingleShot(false);
     captureTimer.moveToThread(audioThread);
-    // TODO for Qt 5.6+: use qOverload
-    connect(audioThread, &QThread::started, &captureTimer,
-            static_cast<void (QTimer::*)(void)>(&QTimer::start));
 
     cleanupTimer.setInterval(1000);
     cleanupTimer.setSingleShot(false);
     connect(&cleanupTimer, &QTimer::timeout, this, &OpenAL::cleanupSound);
-    // TODO for Qt 5.6+: use qOverload
-    connect(audioThread, &QThread::started, &cleanupTimer,
-            static_cast<void (QTimer::*)(void)>(&QTimer::start));
+    cleanupTimer.moveToThread(audioThread);
 
     audioThread->start();
 }
@@ -218,6 +214,7 @@ void OpenAL::reinitInput(const QString& inDevDesc)
     if (!callSources.empty()) {
         restartEchoCanceller();
     }
+    updateTicks();
 
     locker.unlock();
     // this must happen outside `audioLock`, to avoid a deadlock when
@@ -246,6 +243,7 @@ bool OpenAL::reinitOutput(const QString& outDevDesc)
 
     cleanupOutput();
     const bool result = initOutput(outDevDesc);
+    updateTicks();
 
     locker.unlock();
     // this must happen outside `audioLock`, to avoid a deadlock when
@@ -337,6 +335,7 @@ void OpenAL::destroySink(AlSink& sink)
     if (sinks.empty() && soundSinks.empty()) {
         cleanupOutput();
     }
+    updateTicks();
 }
 
 /**
@@ -359,6 +358,7 @@ std::unique_ptr<IAudioSource> OpenAL::makeSource()
     }
 
     sources.insert(source);
+    updateTicks();
 
     qDebug() << "Subscribed to audio input device [" << sources.size() << "subscriptions ]";
 
@@ -387,6 +387,7 @@ void OpenAL::destroySource(AlSource& source)
     if (sources.empty()) {
         cleanupInput();
     }
+    updateTicks();
 }
 
 /**
@@ -538,6 +539,7 @@ void OpenAL::playMono16Sound(AlSink& sink, const IAudioSink::Sound& sound, const
     alSourcei(sourceId, AL_BUFFER, bufid);
     alSourcePlay(sourceId);
     soundSinks.insert(&sink);
+    updateTicks();
 
     // KHANDAQ (calls audio, 30.11.2026): the sound it played before stopped; a call hears this one,
     // as read from the file of its set.
@@ -564,6 +566,41 @@ void OpenAL::cleanupSound()
             ++sinkIt;
         }
     }
+    updateTicks();
+}
+
+/**
+ * KHANDAQ (power, 01.12.2026): the audio thread ticks only for something: every 10 ms while the
+ * microphone has a listener or a call plays (doAudio, which starts what a call held too), and every
+ * second while a chat sound plays (cleanupSound). Both ticked from the start of the app to its end,
+ * a hundred times a second with nothing to do. Called with audioLock held, on any thread, after a
+ * change of what it reads; the timers are the audio thread's, so they change there.
+ */
+void OpenAL::updateTicks()
+{
+    const bool capture = (alInDev && !sources.empty())
+                         || (alOutDev && outputInitialized && !callPlayouts.empty());
+    const bool sounds = !soundSinks.empty();
+    if (capture == captureTicks && sounds == soundTicks) {
+        return;
+    }
+    captureTicks = capture;
+    soundTicks = sounds;
+    QMetaObject::invokeMethod(this, &OpenAL::applyTicks, Qt::QueuedConnection);
+}
+
+void OpenAL::applyTicks()
+{
+    QMutexLocker locker(&audioLock);
+    const auto apply = [](QTimer& timer, bool run) {
+        if (run && !timer.isActive()) {
+            timer.start();
+        } else if (!run) {
+            timer.stop();
+        }
+    };
+    apply(captureTimer, captureTicks && timersRun);
+    apply(cleanupTimer, soundTicks && timersRun);
 }
 
 void OpenAL::playAudioBuffer(uint sourceId, const int16_t* data, int samples, unsigned channels,
@@ -594,6 +631,7 @@ void OpenAL::playCallBuffer(uint sourceId, const int16_t* data, int samples, uns
         return;
     }
     CallPlayout& playout = callPlayouts[sourceId];
+    updateTicks();
     const int64_t now = playoutClockMs();
     const int frameMs = static_cast<int>(int64_t{samples} * 1000 / sampleRate);
     const size_t count = static_cast<size_t>(samples) * channels;

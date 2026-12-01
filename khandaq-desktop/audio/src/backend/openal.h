@@ -131,6 +131,11 @@ protected:
     bool initInput(const QString& deviceName, uint32_t channels);
 
     void doAudio();
+    void cleanupSound();
+    /**
+     * Both timers tick only for something; called with audioLock held (updateTicks, applyTicks).
+     */
+    void updateTicks();
 
     virtual void doInput();
     virtual void doOutput();
@@ -152,7 +157,7 @@ private:
     virtual bool initOutput(const QString& deviceName);
 
     void cleanupBuffers(uint sourceId);
-    void cleanupSound();
+    void applyTicks();
 
     std::unique_ptr<IAudioSink> newSink(bool call);
     void addCallSource(uint sourceId);
@@ -182,6 +187,11 @@ protected:
     ALCdevice* alInDev = nullptr;
     QTimer captureTimer;
     QTimer cleanupTimer;
+    /** What the timers should do now, as last asked of the audio thread. */
+    bool captureTicks = false;
+    bool soundTicks = false;
+    /** A test that ticks by itself keeps the timers still. */
+    bool timersRun = true;
 
     ALCdevice* alOutDev = nullptr;
     ALCcontext* alOutContext = nullptr;

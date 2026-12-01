@@ -299,6 +299,11 @@ final class MediaAlbumUi
                     if (payload == null)
                     {
                         adapter.notifyItemChanged(at);
+                        if (at + 1 < list.size())
+                        {
+                            // The text after it may be its caption now, or a message by itself again (draws).
+                            adapter.notifyItemChanged(at + 1, MessagelistAdapter.PAYLOAD_CAPTION);
+                        }
                     }
                     else
                     {
@@ -306,6 +311,15 @@ final class MediaAlbumUi
                     }
                 }
             });
+        }
+
+        /**
+         * KHANDAQ (01.12.2026): whether an album draws the row {@code id}. Such a photo takes no caption of its own
+         * (ChatCaptionHelper): the album draws the one of the album.
+         */
+        boolean draws(final long id)
+        {
+            return current().gridOf(id) != null;
         }
 
         /** The album standing at, or including, the row {@code id}; null for none. */

@@ -149,6 +149,9 @@ public class MediaAlbumWiringTest
             assertTrue(name, code.contains("MediaAlbumUi.afterBind(context,album_index,position,holder);"));
             assertTrue(name, code.contains("elseif(p!=MediaAlbumUi.PAYLOAD_ALBUM)"));
             assertTrue(name, code.contains("newMediaAlbumUi.Index(this,items,"));
+            // A text after an album is no caption of its last photo, however the row is bound.
+            assertEquals(name, 2, code.split("caption_state\\(context,this\\.messagelistitems,position,holder,"
+                                             + "album_index\\);", -1).length - 1);
         }
         // The full bind restores what an album hid before the holder binds the row.
         final String direct = java("MessagelistAdapter.java");

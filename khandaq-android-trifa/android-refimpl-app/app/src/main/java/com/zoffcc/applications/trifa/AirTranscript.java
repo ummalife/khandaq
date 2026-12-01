@@ -1311,7 +1311,8 @@ final class AirTranscript
         final GroupMessage file = adapter.get_item(position - 1);
         final GroupMessage text = adapter.get_item(position);
         return file != null && text != null
-               && ChatCaptionHelper.is_merged_group_caption(context, Arrays.asList(file, text), 1);
+               && ChatCaptionHelper.is_merged_group_caption(context, Arrays.asList(file, text), 1,
+                                                            adapter.album_index);
     }
 
     /** Hidden rows skipped while looking for the entry before or after; past this many the author, or the tile, shows. */
@@ -1360,7 +1361,9 @@ final class AirTranscript
         final boolean previousIsText = previous.TRIFA_MESSAGE_TYPE == TRIFA_MSG_TYPE_TEXT.value
                                        && !HelperMessageEdit.isLocalCallLogRow(previous)
                                        && !TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(previous.tox_friendpubkey)
-                                       && !ChatCaptionHelper.is_merged_caption(context, items, position - 1);
+                                       && (fragment.adapter == null
+                                           || !ChatCaptionHelper.is_merged_caption(context, items, position - 1,
+                                                                                   fragment.adapter.album_index));
         return AirConversationModel.startsRun(runKey(m, true), runKey(previous, previousIsText), TimeZone.getDefault());
     }
 

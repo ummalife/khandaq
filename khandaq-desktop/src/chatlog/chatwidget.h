@@ -38,6 +38,7 @@
 #include "chatline.h"
 #include "chatmessage.h"
 #include "displayorder.h"
+#include "src/model/air/airabsence.h"
 #include "src/model/air/airreplyheads.h"
 #include "src/model/ichatlog.h"
 
@@ -715,6 +716,18 @@ private:
     void dropUnreadMark();
     /** Lays out again from the entry at idx on, as its line "Unread messages" comes or goes. */
     void relayoutFromEntry(ChatLogIdx idx);
+    /** Puts "Unread messages" over the entry at idx; the view goes there only if it moves. */
+    void placeUnreadMark(ChatLogIdx idx, bool moves);
+    /**
+     * KHANDAQ (01.12.2026, inbox #104): notes how the log stands as its window goes off the screen
+     * (minimized, hidden in the tray) with the chat in it; one left for another chat is no absence.
+     */
+    void noteAbsence();
+    /**
+     * KHANDAQ (01.12.2026, inbox #104): its window is back on the screen: "Unread messages" goes
+     * over the first entry that came meanwhile (Air::absenceLineOf), once for each absence.
+     */
+    void markAbsence();
 
 private:
     enum class SelectionMode
@@ -869,6 +882,9 @@ private:
     ChatLogIdx unreadIdx{0};
     /** The view starts at unreadMark until something else moves it; a layout goes back there. */
     bool restsOnUnread = false;
+    /** KHANDAQ (01.12.2026, inbox #104): its window is off the screen, and how the log stood. */
+    bool away = false;
+    Air::Absence absence;
     /** Lines whose file entry changed its height: laid out again on the next turn of the loop. */
     std::vector<std::weak_ptr<ChatLine>> resizedLines;
     QTimer* resizedLater = nullptr;

@@ -120,6 +120,8 @@ auto_test(persistence settings "" "")
 if(NOT "${SMILEYS}" STREQUAL "DISABLED")
   auto_test(persistence smileypack "${SMILEY_RESOURCES}" "") # needs emojione
 endif()
+# KHANDAQ (01.12.2026, inbox #104): "Unread messages" as the window of a chat is back on the screen.
+auto_test(model airabsence "" "")
 # KHANDAQ (30.11.2026): media albums, on the vectors of media_album_vectors.py.
 auto_test(model airalbum "" "")
 auto_test(model aircallstage "" "")

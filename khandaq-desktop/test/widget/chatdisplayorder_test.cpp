@@ -23,6 +23,8 @@
 // and the runs of authors round it, the view kept on what it showed, "Unread messages" where it
 // was, the search and a quote finding it there, and the pages of the history coming in that order
 // whole. A chat with one person shows its entries as they came, whatever their time.
+// KHANDAQ (01.12.2026, inbox #104): and where the transcript stands as its window is back on the
+// screen (ChatWidget::markAbsence): the letters are those of airabsence_test.
 
 #include "src/chatlog/chatline.h"
 #include "src/chatlog/chatselection.h"
@@ -51,6 +53,7 @@
 #include <QHash>
 #include <QRegularExpression>
 #include <QScrollBar>
+#include <QShowEvent>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -124,6 +127,24 @@ private slots:
     void itsDayMarkAndTheRunsOfAuthorsStandRoundIt();
     void theViewKeepsWhatItShowsWhenItComesAbove();
     void unreadMessagesStaysOverTheFirstUnread();
+    void absenceA_theWindowIsBackAtTheFirstThatCame_data();
+    void absenceA_theWindowIsBackAtTheFirstThatCame();
+    void absenceA_whatFitsInTheViewStandsAtItsFoot();
+    void absenceB_thePersonWhoReadsFurtherUpStaysThere();
+    void absenceC_aWindowOnlyInactiveDoesNotMove();
+    void absenceD_oursFromAnotherDeviceMakeNoLine();
+    void absenceF_theSecondAbsenceTakesTheLine();
+    void absenceF_theViewStaysAsTheLineGoesFromAboveIt();
+    void absenceG_whatWeSendTakesTheViewToTheEnd();
+    void absenceH_nothingCame();
+    void absenceI_aSearchOrAJumpKeepsTheView_data();
+    void absenceI_aSearchOrAJumpKeepsTheView();
+    void absenceJ_aChatOpenedFromTheListIsNoAbsence();
+    void absenceK_backTwiceWithNothingBetween();
+    void absenceL_aRowDatedBeforeItCarriesNoLine();
+    void absenceM_onlyRowsDatedBeforeItMakeNoLine();
+    void absenceN_whatComesOnceBackMakesNoLine();
+    void aWindowShownMinimizedIsNotBackYet();
     void aSelectionTakesTheEntriesInTheOrderShown();
     void theEntriesShownAndTheChoiceGoAsTheyStand();
     void theSearchGoesUpAndDownTheTranscriptAsShown();
@@ -138,6 +159,10 @@ private:
     void fill(int count);
     ChatLogIdx said(const ToxPk& sender, const QString& words, qint64 timeMs);
     ChatLogIdx relayed(const ToxPk& sender, const QString& words, qint64 timeMs);
+    /** count entries said live now, by maryam and yusuf by turns: "Entry first." and on. */
+    void comes(int first, int count);
+    /** "Unread messages", when its entry is drawn. */
+    ChatLine::Ptr unreadLine() const;
     static qint64 timeOf(int i);
     /** The transcript of log, at its foot. */
     void open(ChatWidget::Kind kind = ChatWidget::Kind::Group);
@@ -252,6 +277,24 @@ ChatLogIdx TestChatDisplayOrder::relayed(const ToxPk& sender, const QString& wor
     days.insert(nameOfLine.match(words).captured(0), QDateTime::fromMSecsSinceEpoch(timeMs).date());
     log->onRelayedMessageReceived(sender, QStringLiteral("Bilal"), textAt(words, timeMs));
     return idx;
+}
+
+void TestChatDisplayOrder::comes(int first, int count)
+{
+    for (int i = first; i < first + count; ++i) {
+        said(i % 2 == 0 ? maryam : yusuf, QStringLiteral("Entry %1.").arg(i),
+             QDateTime::currentMSecsSinceEpoch());
+    }
+}
+
+ChatLine::Ptr TestChatDisplayOrder::unreadLine() const
+{
+    for (const ChatLine::Ptr& line : view->spokenLines()) {
+        if (line->getLayout() == ChatLine::Layout::AirUnread) {
+            return line;
+        }
+    }
+    return ChatLine::Ptr();
 }
 
 void TestChatDisplayOrder::open(ChatWidget::Kind kind)
@@ -596,6 +639,451 @@ void TestChatDisplayOrder::unreadMessagesStaysOverTheFirstUnread()
     const ChatLine::Ptr again = markLine();
     QVERIFY(again);
     QCOMPARE(view->viewportRectOf(*again).top(), AirTokens::Space::s8);
+}
+
+void TestChatDisplayOrder::absenceA_theWindowIsBackAtTheFirstThatCame_data()
+{
+    QTest::addColumn<bool>("minimized");
+    QTest::addColumn<bool>("hidden");
+    QTest::newRow("minimized") << true << false;
+    QTest::newRow("in the tray") << false << true;
+    QTest::newRow("minimized into the tray") << true << true;
+}
+
+/** At the end as the window went: the view starts at the line, over the first that came. */
+void TestChatDisplayOrder::absenceA_theWindowIsBackAtTheFirstThatCame()
+{
+    QFETCH(bool, minimized);
+    QFETCH(bool, hidden);
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    fill(60);
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    if (minimized) {
+        host->showMinimized();
+    }
+    if (hidden) {
+        host->hide();
+    }
+    comes(60, 40);
+    settle();
+    QVERIFY(!unreadLine());
+    QCOMPARE(view->verticalScrollBar()->value(), view->verticalScrollBar()->maximum());
+
+    if (minimized) {
+        host->showNormal();
+    } else {
+        host->show();
+    }
+    settle();
+    QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 60.")) - 1);
+    const ChatLine::Ptr mark = unreadLine();
+    QVERIFY(mark);
+    QCOMPARE(view->viewportRectOf(*mark).top(), 0);
+}
+
+void TestChatDisplayOrder::absenceA_whatFitsInTheViewStandsAtItsFoot()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    fill(60);
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    host->showMinimized();
+    comes(60, 3);
+    settle();
+    host->showNormal();
+    settle();
+    QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 60.")) - 1);
+    const ChatLine::Ptr mark = unreadLine();
+    QVERIFY(mark);
+    QVERIFY(view->viewportRectOf(*mark).top() > 0);
+    QCOMPARE(view->verticalScrollBar()->value(), view->verticalScrollBar()->maximum());
+}
+
+/** The line stands below, out of the view, which keeps what it showed to the pixel. */
+void TestChatDisplayOrder::absenceB_thePersonWhoReadsFurtherUpStaysThere()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    fill(120);
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    const ChatLine::Ptr held = lineSaying(QStringLiteral("Entry 70."));
+    QVERIFY(held);
+    scrollTo(qRound(held->sceneBoundingRect().top()) + 7);
+    const QRect heldBefore = view->viewportRectOf(*held);
+    QCOMPARE(heldBefore.top(), -7);
+
+    host->showMinimized();
+    comes(120, 3);
+    settle();
+    host->showNormal();
+    settle();
+    QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 120.")) - 1);
+    QCOMPARE(view->viewportRectOf(*held), heldBefore);
+
+    // Away again: the line that stood goes to the first of what came since, the view stays.
+    host->showMinimized();
+    comes(123, 2);
+    settle();
+    host->showNormal();
+    settle();
+    QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 123.")) - 1);
+    QCOMPARE(view->viewportRectOf(*held), heldBefore);
+}
+
+/** Shown all along, behind another window: what came was there to be seen. */
+void TestChatDisplayOrder::absenceC_aWindowOnlyInactiveDoesNotMove()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    fill(60);
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    QEvent deactivated(QEvent::WindowDeactivate);
+    QCoreApplication::sendEvent(host.get(), &deactivated);
+    comes(60, 3);
+    settle();
+    QEvent activated(QEvent::WindowActivate);
+    QCoreApplication::sendEvent(host.get(), &activated);
+    settle();
+    QVERIFY(!unreadLine());
+    QCOMPARE(view->verticalScrollBar()->value(), view->verticalScrollBar()->maximum());
+}
+
+void TestChatDisplayOrder::absenceD_oursFromAnotherDeviceMakeNoLine()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    fill(60);
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    host->showMinimized();
+    relayed(core->getSelfPublicKey(), QStringLiteral("Relayed 1."),
+            QDateTime::currentMSecsSinceEpoch());
+    settle();
+    host->showNormal();
+    settle();
+    QVERIFY(placeOf(QStringLiteral("Relayed 1.")) > 0);
+    QVERIFY(!unreadLine());
+    QCOMPARE(view->verticalScrollBar()->value(), view->verticalScrollBar()->maximum());
+}
+
+void TestChatDisplayOrder::absenceF_theSecondAbsenceTakesTheLine()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    fill(60);
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    host->showMinimized();
+    comes(60, 1);
+    settle();
+    host->showNormal();
+    settle();
+    QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 60.")) - 1);
+
+    host->showMinimized();
+    comes(61, 2);
+    settle();
+    host->showNormal();
+    settle();
+    QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 61.")) - 1);
+    QCOMPARE(view->verticalScrollBar()->value(), view->verticalScrollBar()->maximum());
+}
+
+/** Read on from the line but not to the end: the line goes, and the lines under it close up. */
+void TestChatDisplayOrder::absenceF_theViewStaysAsTheLineGoesFromAboveIt()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    fill(60);
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    host->showMinimized();
+    comes(60, 40);
+    settle();
+    host->showNormal();
+    settle();
+    QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 60.")) - 1);
+    const ChatLine::Ptr held = lineSaying(QStringLiteral("Entry 75."));
+    QVERIFY(held);
+    scrollTo(qRound(held->sceneBoundingRect().top()) + 7);
+    const QRect heldBefore = view->viewportRectOf(*held);
+    QCOMPARE(heldBefore.top(), -7);
+
+    host->showMinimized();
+    comes(100, 2);
+    settle();
+    host->showNormal();
+    settle();
+    QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 100.")) - 1);
+    QCOMPARE(view->viewportRectOf(*held), heldBefore);
+}
+
+/** The line stays while the conversation is open, as after a chat opened from the list. */
+void TestChatDisplayOrder::absenceG_whatWeSendTakesTheViewToTheEnd()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    fill(60);
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    host->showMinimized();
+    comes(60, 40);
+    settle();
+    host->showNormal();
+    settle();
+    QVERIFY(view->verticalScrollBar()->value() < view->verticalScrollBar()->maximum());
+
+    said(core->getSelfPublicKey(), QStringLiteral("Entry 100."),
+         QDateTime::currentMSecsSinceEpoch());
+    settle();
+    QCOMPARE(view->verticalScrollBar()->value(), view->verticalScrollBar()->maximum());
+    QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 60.")) - 1);
+}
+
+void TestChatDisplayOrder::absenceH_nothingCame()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    fill(120);
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    host->showMinimized();
+    settle();
+    host->showNormal();
+    settle();
+    QVERIFY(!unreadLine());
+    QCOMPARE(view->verticalScrollBar()->value(), view->verticalScrollBar()->maximum());
+
+    const ChatLine::Ptr held = lineSaying(QStringLiteral("Entry 70."));
+    QVERIFY(held);
+    scrollTo(qRound(held->sceneBoundingRect().top()) + 7);
+    host->showMinimized();
+    settle();
+    host->showNormal();
+    settle();
+    QVERIFY(!unreadLine());
+    QCOMPARE(view->viewportRectOf(*held).top(), -7);
+}
+
+void TestChatDisplayOrder::absenceI_aSearchOrAJumpKeepsTheView_data()
+{
+    QTest::addColumn<bool>("search");
+    QTest::newRow("a search") << true;
+    QTest::newRow("a jump and its light") << false;
+}
+
+/** Either took the view off the end of the log: the line stands below, the view stays. */
+void TestChatDisplayOrder::absenceI_aSearchOrAJumpKeepsTheView()
+{
+    QFETCH(bool, search);
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    fill(120);
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    if (search) {
+        view->startSearch(QStringLiteral("Entry 70."), ParameterSearch());
+    } else {
+        view->showEntry(ChatLogIdx(70));
+    }
+    settle();
+    const ChatLine::Ptr held = lineSaying(QStringLiteral("Entry 70."));
+    QVERIFY(held);
+    const QRect heldBefore = view->viewportRectOf(*held);
+    QVERIFY(view->viewport()->rect().intersects(heldBefore));
+
+    host->showMinimized();
+    comes(120, 3);
+    settle();
+    host->showNormal();
+    settle();
+    QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 120.")) - 1);
+    QCOMPARE(view->viewportRectOf(*held), heldBefore);
+}
+
+/** Left for another chat, also while the window is away: the list's count decides as it opens. */
+void TestChatDisplayOrder::absenceJ_aChatOpenedFromTheListIsNoAbsence()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    fill(60);
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    host->showMinimized();
+    view->hide();
+    comes(60, 3);
+    host->showNormal();
+    view->show();
+    settle();
+    QVERIFY(!unreadLine());
+
+    view->markUnread(2, QDateTime());
+    settle();
+    QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 61.")) - 1);
+}
+
+void TestChatDisplayOrder::absenceK_backTwiceWithNothingBetween()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    fill(120);
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    host->showMinimized();
+    comes(120, 3);
+    settle();
+    host->showNormal();
+    settle();
+    const ChatLine::Ptr mark = unreadLine();
+    QVERIFY(mark);
+
+    const ChatLine::Ptr held = lineSaying(QStringLiteral("Entry 70."));
+    QVERIFY(held);
+    scrollTo(qRound(held->sceneBoundingRect().top()) + 7);
+    host->showMinimized();
+    settle();
+    host->showNormal();
+    settle();
+    QCOMPARE(unreadLine(), mark);
+    QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 120.")) - 1);
+    QCOMPARE(view->viewportRectOf(*held).top(), -7);
+}
+
+void TestChatDisplayOrder::absenceL_aRowDatedBeforeItCarriesNoLine()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    fill(60);
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    host->showMinimized();
+    relayed(bilal, QStringLiteral("Relayed 1."), timeOf(50) + 20000);
+    comes(60, 1);
+    settle();
+    host->showNormal();
+    settle();
+    QCOMPARE(placeOf(QStringLiteral("Relayed 1.")), placeOf(QStringLiteral("Entry 50.")) + 1);
+    QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 60.")) - 1);
+    QCOMPARE(view->verticalScrollBar()->value(), view->verticalScrollBar()->maximum());
+}
+
+void TestChatDisplayOrder::absenceM_onlyRowsDatedBeforeItMakeNoLine()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    fill(60);
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    host->showMinimized();
+    relayed(bilal, QStringLiteral("Relayed 1."), timeOf(50) + 20000);
+    settle();
+    host->showNormal();
+    settle();
+    QCOMPARE(placeOf(QStringLiteral("Relayed 1.")), placeOf(QStringLiteral("Entry 50.")) + 1);
+    QVERIFY(!unreadLine());
+    QCOMPARE(view->verticalScrollBar()->value(), view->verticalScrollBar()->maximum());
+}
+
+/** The app goes on while its window is away: what comes after that is seen as it comes. */
+void TestChatDisplayOrder::absenceN_whatComesOnceBackMakesNoLine()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    fill(60);
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    host->showMinimized();
+    settle();
+    host->showNormal();
+    comes(60, 2);
+    settle();
+    QVERIFY(!unreadLine());
+
+    host->showMinimized();
+    comes(62, 1);
+    settle();
+    host->showNormal();
+    comes(63, 2);
+    settle();
+    QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 62.")) - 1);
+    QCOMPARE(view->verticalScrollBar()->value(), view->verticalScrollBar()->maximum());
+}
+
+/** Widget::forceShow() hides and shows a window that may still be minimized. */
+void TestChatDisplayOrder::aWindowShownMinimizedIsNotBackYet()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    fill(60);
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    host->showMinimized();
+    QVERIFY(host->isMinimized());
+    comes(60, 1);
+    settle();
+    QShowEvent shownMinimized;
+    QCoreApplication::sendEvent(view, &shownMinimized);
+    settle();
+    QVERIFY(!unreadLine());
+
+    comes(61, 1);
+    settle();
+    host->showNormal();
+    settle();
+    QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 60.")) - 1);
 }
 
 /** A selection of all copies the words in the order they stand. */

@@ -2456,16 +2456,20 @@ bool ChatWidget::event(QEvent* ev)
 
 void ChatWidget::showEvent(QShowEvent* event)
 {
-    std::ignore = event;
-    // Empty.
     // The default implementation calls centerOn - for some reason - causing
     // the scrollbar to move.
+    // KHANDAQ (01.12.2026, inbox #104): back on the screen, but not in a window shown while it is
+    // minimized: the system shows it (a spontaneous event) once it is restored.
+    if (event->spontaneous() || !window()->isMinimized()) {
+        markAbsence();
+    }
 }
 
 void ChatWidget::hideEvent(QHideEvent* event)
 {
     // KHANDAQ (power, 01.12.2026): the release of a button held as the chat went may never come.
     setSelectionScroll(AutoScrollDirection::NoDirection);
+    noteAbsence();
     // KHANDAQ (beta ideas 2026-11-20): "Unread messages" stays while the conversation is open:
     // another one opening takes it away; a window minimized is hidden by the system and keeps it.
     // KHANDAQ (29.11.2026, owner): so does the way back from a quote.
@@ -4335,6 +4339,11 @@ void ChatWidget::markUnread(int count, const QDateTime& since)
                         [this](ChatLogIdx entry) { return albums->anchorOf(entry); })) {
         return;
     }
+    placeUnreadMark(idx, true);
+}
+
+void ChatWidget::placeUnreadMark(ChatLogIdx idx, bool moves)
+{
     // KHANDAQ (29.11.2026, inbox #66): no mark over an entry the view was cleared of: it would draw
     // the entries before the clear again.
     if (idx < windowFloor()) {
@@ -4345,22 +4354,86 @@ void ChatWidget::markUnread(int count, const QDateTime& since)
                                                documentCache, settings, style);
     unreadMark->addToScene(scene);
     unreadMark->visibilityChanged(true);
-    restsOnUnread = true;
+    restsOnUnread = moves;
 
     if (chatLineStorage->contains(idx)) {
         relayoutFromEntry(idx);
-        restOnUnread();
+        if (moves) {
+            restOnUnread();
+        }
         return;
     }
 
     // Drawn first, as a jump to an entry is (jumpToIdx); layout() sets the line over it.
     unreadMark->setVisible(false);
+    if (!moves) {
+        return;
+    }
     renderCompletionFns.push_back([this] { restOnUnread(); });
     const DisplayPos pos = displayOrder->posOf(idx);
     if (chatLineStorage->hasIndexedMessage() && pos >= windowEnd()) {
         setRenderedWindowEnd(displayOrder->clampedAdd(pos, windowChunkSize));
     } else {
         setRenderedWindowStart(displayOrder->clampedAdd(pos, -windowChunkSize));
+    }
+}
+
+static_assert(Air::absenceSlackMs == qint64{1000} * ChatWidget::unreadSlackSecs,
+              "Unread entries are dated alike as a chat opens and as its window is back");
+
+void ChatWidget::noteAbsence()
+{
+    if (!isVisibleTo(window())) {
+        // Hidden in its window: another chat opens there, and this one is left.
+        away = false;
+        return;
+    }
+    if (away) {
+        return;
+    }
+    away = true;
+    absence.nextArrival = static_cast<qint64>(chatLog.getNextIdx().get());
+    absence.leftMs = QDateTime::currentMSecsSinceEpoch();
+    absence.atEnd = atTheEnd(verticalScrollBar()->value());
+}
+
+void ChatWidget::markAbsence()
+{
+    if (!away) {
+        return;
+    }
+    away = false;
+    std::vector<ChatLogIdx> came;
+    for (ChatLogIdx idx(static_cast<size_t>(absence.nextArrival)); idx < chatLog.getNextIdx();
+         ++idx) {
+        came.push_back(idx);
+    }
+    std::sort(came.begin(), came.end(),
+              [this](ChatLogIdx idx, ChatLogIdx other) { return standsBefore(idx, other); });
+    QVector<Air::AbsenceEntry> shown;
+    for (const ChatLogIdx idx : came) {
+        const ChatLogItem& item = chatLog.at(idx);
+        Air::AbsenceEntry entry;
+        entry.arrival = static_cast<qint64>(idx.get());
+        entry.dateMs = IChatLog::timeMsOf(item.getTimestamp());
+        entry.counts = chatLog.isShown(idx)
+                       && countsAsUnread(item, core.getSelfPublicKey(), groupSelfKey);
+        entry.entry = static_cast<qint64>(albums->anchorOf(idx).get());
+        shown.append(entry);
+    }
+    const Air::AbsenceLine line = Air::absenceLineOf(shown, absence);
+    if (line.count == 0) {
+        return;
+    }
+
+    const int valueBefore = verticalScrollBar()->value();
+    const ChatLine::Ptr anchorLine = findLineByPosY(mapToScene(0, 0).y());
+    const qreal anchorTopBefore = anchorLine ? anchorLine->sceneBoundingRect().top() : 0.0;
+    dropUnreadMark();
+    placeUnreadMark(ChatLogIdx(static_cast<size_t>(line.entry)), line.moves);
+    if (!line.moves && anchorLine) {
+        verticalScrollBar()->setValue(
+            valueBefore + qRound(anchorLine->sceneBoundingRect().top() - anchorTopBefore));
     }
 }
 

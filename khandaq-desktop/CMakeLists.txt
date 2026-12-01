@@ -335,6 +335,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/about/aboutfriend.h
   src/model/about/iaboutfriend.cpp
   src/model/about/iaboutfriend.h
+  src/model/air/airabsence.cpp
+  src/model/air/airabsence.h
   src/model/air/airalbum.cpp
   src/model/air/airalbum.h
   src/model/air/airautoaway.h

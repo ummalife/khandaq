@@ -209,8 +209,11 @@ public class EmojiTextViewLinks extends com.vanniktech.emoji.EmojiTextView
         for (final AutoLinkItem autoLinkItem : autoLinkItems)
         {
             int currentColor = getColorByMode(autoLinkItem.getAutoLinkMode());
+            // KHANDAQ (01.12.2026, #102): a link is underlined, a mention is not.
+            final boolean underlined =
+                    isUnderLineEnabled && autoLinkItem.getAutoLinkMode() != AutoLinkMode.MODE_MENTION;
 
-            TouchableSpan clickableSpan = new TouchableSpan(currentColor, defaultSelectedColor, isUnderLineEnabled)
+            TouchableSpan clickableSpan = new TouchableSpan(currentColor, defaultSelectedColor, underlined)
             {
                 @Override
                 public void onClick(View widget)

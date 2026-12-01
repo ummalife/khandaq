@@ -482,9 +482,9 @@ void TestAirGroupContact::theContactBehindAMemberIsLookedUpOnceAndStaysAfterARem
     QVERIFY(!cache.keeps(stranger));
 
     // The contact is removed: the member stays theirs, as on iOS and Android. The screen asks at
-    // each draw whether that key is a contact now (GroupChatForm::memberPhotos), so the member shows
-    // as a member only, and as the contact again once the same key is added back. Told of a change
-    // to a contact it keeps, the screen looks the member up again and finds the same link.
+    // each draw whether that key is a contact now (GroupChatForm::memberPhotos), so the member
+    // shows as a member only, and as the contact again once the same key is added back. Told of a
+    // change to a contact it keeps, the screen looks the member up again and finds the same link.
     QVERIFY(!store.forget(traded.contactKey));
     QVERIFY(cache.keeps(traded.contactKey));
     cache.clear();

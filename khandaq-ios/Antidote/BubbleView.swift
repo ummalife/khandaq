@@ -781,6 +781,8 @@ class BubbleView: UIView {
         textView.isScrollEnabled = false
         textView.dataDetectorTypes = .all
         textView.font = UIFont.systemFont(ofSize: 16.0)
+        // KHANDAQ (inbox #96, 01.12.2026): the text view's links and its room for the meta take no long press.
+        textView.delegate = self
 
         privateNoteLabel.font = KQFont.font(.caption)
         privateNoteLabel.adjustsFontForContentSizeCategory = true
@@ -843,6 +845,45 @@ extension BubbleView: UIGestureRecognizerDelegate {
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
         return gestureRecognizer === mentionTapRecognizer
+    }
+}
+
+/// KHANDAQ (inbox #96, 01.12.2026): a long press on a message with a link opened the menu of the system, "Copy Image /
+/// Save to Photos", over a white block, not the menu of the message (ChatMessageMenu). The text view makes its links
+/// and attachments items with a menu of their own: a link gets the preview and the actions of the system, and the room
+/// kept for the time at the end of the text (showTrailingMeta, an attachment with an empty image) the menu of an image,
+/// with that empty image lifted as its preview. The menu of a message opens on a long press of the log's own (ChatPrivate
+/// Controller, ChatGroupController), so no text item has a menu here; a tap on a link still opens it, and a tap on the
+/// room does nothing.
+extension BubbleView: UITextViewDelegate {
+    @available(iOS 17.0, *)
+    func textView(_ textView: UITextView,
+                  menuConfigurationFor textItem: UITextItem,
+                  defaultMenu: UIMenu) -> UITextItem.MenuConfiguration? {
+        return nil
+    }
+
+    @available(iOS 17.0, *)
+    func textView(_ textView: UITextView, primaryActionFor textItem: UITextItem, defaultAction: UIAction) -> UIAction? {
+        if case .link = textItem.content {
+            return defaultAction
+        }
+        return nil
+    }
+
+    /// Before iOS 17: a tap opens a link; its preview and its actions are not shown.
+    func textView(_ textView: UITextView,
+                  shouldInteractWith URL: URL,
+                  in characterRange: NSRange,
+                  interaction: UITextItemInteraction) -> Bool {
+        return interaction == .invokeDefaultAction
+    }
+
+    func textView(_ textView: UITextView,
+                  shouldInteractWith textAttachment: NSTextAttachment,
+                  in characterRange: NSRange,
+                  interaction: UITextItemInteraction) -> Bool {
+        return false
     }
 }
 

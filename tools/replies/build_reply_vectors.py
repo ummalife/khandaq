@@ -24,12 +24,13 @@ the clients up to 0.2.98 wrote in place of a name, in their four languages. A ca
 this device knows of the people by their key, "known": the "name" they gave themselves and the "alias" they have here;
 "X" is somebody it does not know. "writes" are replies begun to a row: the "author" whose key the tail of the head is of
 (null for none), the "name" in it, and what stands "over" the field: "you", the "name", or "message" for no name.
-"reads" are heads that came: the "id" of the row on this device, 0 when they were written on another, "ms", the
-"author" of the tail, "name", "words", the "reply" row of the log when it is there, and what the quote "shows": "you",
-the "name" ("said") or the "label" of the key "of" somebody known, the "header" for the name that came ("said"),
-"unconfirmed" or "unknown". The name has the tone of the author it is "of", and none for the last three. "drafts" are
-replies that a chat kept with the words in its field: "kept" as it was written, "ours" when it answers a message of
-ours, and what goes out. "wires" are heads as they travel: the text that is written, and read as these fields.
+"reads" are heads over a quote: the "id" in them, "ms", the "author" of the tail, "name", "words", the "reply" that has
+the head when it is a row of the log, and what the quote "shows": "you", the "name" ("said") or the "label" of the key
+"of" somebody known, the "header" for the name that came ("said"), "unconfirmed" or "unknown". The name has the tone of
+the author it is "of", and none for the last three. An id is of a row here in a reply of ours alone; a head that is of
+no row of the log and has an id is of one of ours. "drafts" are replies that a chat kept with the words in its field:
+"kept" as it was written, "ours" when it answers a message of ours, and what goes out. "wires" are heads as they travel:
+the text that is written, and read as these fields.
 
 "glue" is what a client does round the functions, in words, with the tests that hold each client to it: none in a
 client that has no port of the rule yet. What a case comes to is written by hand and must be what the reference says,
@@ -139,10 +140,10 @@ def says(quoted, words):
     return said == whole or (cut and said.startswith(whole[:-1].strip()))
 
 
-def found(one, head, words):
+def found(one, head, words, rows=None):
     """The message a head names: by its id here when the time agrees, else by words, then author, then time."""
     best, best_rank, best_distance = None, -1, None
-    for row in one["log"]:
+    for row in one["log"] if rows is None else rows:
         distance = abs(row["ms"] - head["ms"])
         if head["id"] and row["row"] == head["id"] and distance <= SAME_TIME_MS:
             return row
@@ -198,16 +199,45 @@ def person(one, author):
     return ("name", author, name) if name else ("label", author, None)
 
 
+def near(one, head):
+    """The messages of the while of a head's time, without the reply itself."""
+    return [row for row in one["log"] if row["row"] != head["reply"] and abs(row["ms"] - head["ms"]) <= SAME_TIME_MS]
+
+
+def says_it(one, head, row):
+    return says(head["words"], (words_of(one, row) or {}).get("words"))
+
+
+def target(one, head):
+    """The message of that while that a head quotes; None for none, for one of an author nobody confirmed, and for a
+    private one, which is not quoted to the group."""
+    row = found(one, head, words_of, near(one, head))
+    return row if row and row["confirmed"] and not row.get("private") else None
+
+
 def quoted_here(one, head):
-    """The message of a confirmed author that a head without an author quotes: the one its tap leads to, when it says
-    the words at that time, and nobody else said them then; or None."""
-    others = dict(one, log=[row for row in one["log"] if row["row"] != head["reply"]])
-    near = [row for row in others["log"] if abs(row["ms"] - head["ms"]) <= SAME_TIME_MS
-            and says(head["words"], (words_of(others, row) or {}).get("words"))]
-    row = found(others, head, words_of)
-    if row not in near or not row["confirmed"] or any(other["author"] != row["author"] for other in near):
+    """The message that a head without an author quotes: it says the words, and nobody else said them to all then."""
+    row = target(one, head)
+    if not row or not says_it(one, head, row):
         return None
-    return row
+    said = [other for other in near(one, head) if not other.get("private") and says_it(one, head, other)]
+    return row if all(other["author"] == row["author"] for other in said) else None
+
+
+def is_our_reply(one, head):
+    """Whether the reply that has the head is ours: an id in another is of a row on the device of its author."""
+    row = next((row for row in one["log"] if row["row"] == head["reply"]), None)
+    return row is None or (row["author"] == "me" and row["confirmed"])
+
+
+def quotes_ours(one, head):
+    """Whether a head with our key is of a message of ours for certain: it is named by more than its time, by its id in
+    a reply of ours, by its words, or, being a file, whose label is in the language of the reply, by its author."""
+    row = target(one, head)
+    if not row or row["author"] != "me":
+        return False
+    by_id = head["id"] == row["row"] and is_our_reply(one, head)
+    return by_id or row["kind"] != "text" or says_it(one, head, row)
 
 
 def over_quote(one, head):
@@ -218,7 +248,7 @@ def over_quote(one, head):
     if head["author"] is None and not name:
         row = quoted_here(one, head)
         return person(one, row["author"]) if row else ("unconfirmed", None, None)
-    if head["author"] in one["known"]:
+    if head["author"] in one["known"] and (head["author"] != "me" or quotes_ours(one, head)):
         return person(one, head["author"])
     return ("header", None, name) if name else ("unknown", None, None)
 
@@ -461,6 +491,45 @@ def head_cases():
                     "head of an older version may have a name and no key.", PEOPLE, day(),
                     reads=[read(0, "X", "Zaynab", SEA, "header", said="Zaynab"), read(0, "X", "", SEA, "unknown"),
                            read(0, None, "Zaynab", SEA, "header", said="Zaynab")])
+    yield head_case("Our key in a head, over nothing that we said here: the name that came, and no tone; without one, "
+                    "nobody known. The words are of no message, are of another time, or are not what we said then.",
+                    PEOPLE, day(),
+                    reads=[read(5 * MINUTE, "me", "Yusuf", SEA, "header", said="Yusuf"),
+                           read(5 * MINUTE, "me", "", SEA, "unknown"),
+                           read(MINUTE + SAME_TIME_MS, "me", "Yusuf", TEN, "you", "me"),
+                           read(MINUTE + SAME_TIME_MS + 1, "me", "Yusuf", TEN, "header", said="Yusuf"),
+                           read(MINUTE - SAME_TIME_MS - 1, "me", "", TEN, "unknown"),
+                           read(MINUTE, "me", OTHER, "At eleven", "header", said=OTHER)])
+    yield head_case("Our key in a head, over a message under our key that is not confirmed.", PEOPLE, day(),
+                    reads=[read(4 * MINUTE, "me", "Yusuf", LATE, "header", said="Yusuf"),
+                           read(4 * MINUTE, "me", "", LATE, "unknown")])
+    yield head_case("Our key in a head, over the words of another member.", PEOPLE, day(),
+                    reads=[read(0, "me", "Yusuf", LESSON, "header", said="Yusuf"),
+                           read(2 * MINUTE, "me", "", THANKS, "unknown")])
+    yield head_case("Another member said what we did: the key tells which of the two is quoted.", PEOPLE,
+                    [text(1, "A", 0, YES), text(2, "me", 2 * SECOND, YES)],
+                    reads=[read(0, "me", "Yusuf", YES, "you", "me"), read(2 * SECOND, "A", "Amina", YES, "name", "A",
+                                                                          "Amina")])
+    yield head_case("A reply of ours to a message of ours, edited since: its head has the id.", PEOPLE,
+                    [text(1, "me", 0, TEN + " and a half")],
+                    reads=[read(0, "me", "Yusuf", TEN, "you", "me", row_id=1),
+                           read(0, "me", "Yusuf", TEN, "header", said="Yusuf")])
+    yield head_case("An id in the head of a reply that is not ours for certain is of a row of another device.", PEOPLE,
+                    [text(1, "me", 0, TEN), text(2, "B", MINUTE, "Then I will come"), text(3, "me", MINUTE, YES),
+                     text(4, "me", MINUTE, LATE, confirmed=False)],
+                    reads=[read(0, "me", "Yusuf", "At eleven", "header", said="Yusuf", row_id=1, reply=2),
+                           read(0, "me", "Yusuf", TEN, "you", "me", row_id=1, reply=2),
+                           read(0, "me", "Yusuf", "At eleven", "you", "me", row_id=1, reply=3),
+                           read(0, "me", "Yusuf", "At eleven", "header", said="Yusuf", row_id=1, reply=4)])
+    yield head_case("A picture of ours is named by its author and its time, as its label is in the language of the one "
+                    "who replied.", PEOPLE,
+                    [photo(1, "me", 0), photo(2, "me", MINUTE, confirmed=False), photo(3, "A", 2 * MINUTE),
+                     photo(4, "me", 3 * MINUTE), text(5, "me", 3 * MINUTE + 300, SEA)],
+                    reads=[read(0, "me", "Yusuf", "Photo", "you", "me"), read(0, "me", "", "Фото", "you", "me"),
+                           read(MINUTE, "me", "Yusuf", "Photo", "header", said="Yusuf"),
+                           read(2 * MINUTE, "me", "Yusuf", "Photo", "header", said="Yusuf"),
+                           read(3 * MINUTE, "me", "Yusuf", SEA, "you", "me"),
+                           read(3 * MINUTE + 300, "me", "Yusuf", SEA, "you", "me")])
     yield head_case("A head that names nobody, of a message whose author is confirmed here: the quote names them, as "
                     "the tap leads to what they said.", PEOPLE, day(),
                     reads=[read(0, None, "", LESSON, "name", "A", "Amina"), read(MINUTE, None, "", TEN, "you", "me"),
@@ -499,6 +568,15 @@ def head_cases():
     yield head_case("The message was edited since: it says other words. Another member says the old ones a little "
                     "later.", PEOPLE, [text(1, "A", 0, BOOKS + " and a pen"), text(2, "B", 2 * SECOND, BOOKS)],
                     reads=[read(0, None, "", BOOKS, "unconfirmed", row_id=1)])
+    yield head_case("A private message is not quoted to the group: it names nobody.", PEOPLE,
+                    [private(1, "A", 0, YES), private(2, "me", MINUTE, TEN)],
+                    reads=[read(0, None, "", YES, "unconfirmed"), read(MINUTE, None, "", TEN, "unconfirmed"),
+                           read(MINUTE, "me", "Yusuf", TEN, "header", said="Yusuf"),
+                           read(0, "A", "Amina", YES, "name", "A", "Amina")])
+    yield head_case("Nor does it count when a member said the same words to all, unless the quote is nearer to it.",
+                    PEOPLE, [text(1, "A", 0, YES), private(2, "B", 2 * SECOND, YES)],
+                    reads=[read(0, None, "", YES, "name", "A", "Amina"),
+                           read(2 * SECOND, None, "", YES, "unconfirmed")])
     yield head_case("The label of a picture names nobody.", PEOPLE, [photo(1, "A", 0)],
                     reads=[read(0, None, "", "Photo", "unconfirmed")])
     yield head_case("A photo of a member and its caption.", PEOPLE, [photo(1, "A", 0), text(2, "A", 300, SEA)],
@@ -536,7 +614,9 @@ def head_cases():
                            read(MINUTE, "me", "Yusuf", TEN, "you", "me"),
                            read(0, "X", "Zaynab", SEA, "header", said="Zaynab"),
                            read(0, None, "", LESSON, "name", "A", "Mum"),
-                           read(5 * MINUTE, None, "", SEA, "unconfirmed")]
+                           read(5 * MINUTE, None, "", SEA, "unconfirmed"),
+                           read(5 * MINUTE, "me", "Yusuf", SEA, "header", said="Yusuf"),
+                           read(0, "me", "Yusuf", LESSON, "header", said="Yusuf")]
                     + [read(0, "A", word, LESSON, "unknown") for word in UNKNOWN_WORDS], group=False)
     yield head_case("Between two people, a contact that has only a name of this device's own: it does not travel.",
                     {"me": {"name": "Yusuf"}, "A": {"name": "", "alias": "Mum"}}, two,

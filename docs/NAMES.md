@@ -500,9 +500,14 @@ control/bidi removal MUST run on every OS.
 - **Reply headers `[KQ|id|tail|ts|name]`:** `tail` is of the author's key and `name` is the one they gave
   themselves, cleaned (§5.2): never an alias, a label of the key or a word of ours. Both are empty when
   the author of the message is not confirmed. The quote shows the local name of the author of the tail,
-  and, when the tail is of nobody known here, the header's name, cleaned. A header without either shows
-  the author of the message it quotes when the log holds that message, its author is confirmed and
-  nobody else said the same words then; else "Author not confirmed". Versions up to 0.2.98 wrote
+  and, when the tail is of nobody known here, the header's name, cleaned. "You" it shows only over a
+  message of ours for certain, which the tail of our key is not enough for: ours and confirmed in the
+  log, within five seconds of the header's time, and named by more than that time, by its row here in a
+  reply of ours, by its words, or, for a file, by its author; else the header's name, cleaned, and
+  "Unknown" without one. A header without either shows the author of the message it quotes when the log
+  holds that message, its author is confirmed and nobody else said the same words to all then; else
+  "Author not confirmed". A private message is not quoted to the group, so it names nobody and proves
+  nothing, and it is no second author of the words. Versions up to 0.2.98 wrote
   "Unknown", «Неизвестно», «غير معروف» or «未知» for no name: such a word is no name, and the quote under
   it names nobody. Cases: "heads" in `tools/replies/reply_vectors.json` (inbox #115).
 - **Contact offers (0x61/0x62, group contact exchange):** no name on the wire; the local member name

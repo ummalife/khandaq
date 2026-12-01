@@ -3504,6 +3504,643 @@
     ]
    },
    {
+    "says": "Our key in a head, over nothing that we said here: the name that came, and no tone; without one, nobody known. The words are of no message, are of another time, or are not what we said then.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     },
+     {
+      "row": 3,
+      "kind": "text",
+      "author": "C",
+      "confirmed": true,
+      "ms": 120000,
+      "words": "Thank you"
+     },
+     {
+      "row": 4,
+      "kind": "text",
+      "author": "A",
+      "confirmed": false,
+      "ms": 180000,
+      "words": "Bring your books"
+     },
+     {
+      "row": 5,
+      "kind": "text",
+      "author": "me",
+      "confirmed": false,
+      "ms": 240000,
+      "words": "I will be late"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 300000,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     },
+     {
+      "id": 0,
+      "ms": 300000,
+      "author": "me",
+      "name": "",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 65000,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 65001,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "At ten",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     },
+     {
+      "id": 0,
+      "ms": 54999,
+      "author": "me",
+      "name": "",
+      "words": "At ten",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "Somebody Else",
+      "words": "At eleven",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Somebody Else"
+     }
+    ]
+   },
+   {
+    "says": "Our key in a head, over a message under our key that is not confirmed.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     },
+     {
+      "row": 3,
+      "kind": "text",
+      "author": "C",
+      "confirmed": true,
+      "ms": 120000,
+      "words": "Thank you"
+     },
+     {
+      "row": 4,
+      "kind": "text",
+      "author": "A",
+      "confirmed": false,
+      "ms": 180000,
+      "words": "Bring your books"
+     },
+     {
+      "row": 5,
+      "kind": "text",
+      "author": "me",
+      "confirmed": false,
+      "ms": 240000,
+      "words": "I will be late"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 240000,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "I will be late",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     },
+     {
+      "id": 0,
+      "ms": 240000,
+      "author": "me",
+      "name": "",
+      "words": "I will be late",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "Our key in a head, over the words of another member.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     },
+     {
+      "row": 3,
+      "kind": "text",
+      "author": "C",
+      "confirmed": true,
+      "ms": 120000,
+      "words": "Thank you"
+     },
+     {
+      "row": 4,
+      "kind": "text",
+      "author": "A",
+      "confirmed": false,
+      "ms": 180000,
+      "words": "Bring your books"
+     },
+     {
+      "row": 5,
+      "kind": "text",
+      "author": "me",
+      "confirmed": false,
+      "ms": 240000,
+      "words": "I will be late"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     },
+     {
+      "id": 0,
+      "ms": 120000,
+      "author": "me",
+      "name": "",
+      "words": "Thank you",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "Another member said what we did: the key tells which of the two is quoted.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Yes"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 2000,
+      "words": "Yes"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "Yes",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 2000,
+      "author": "A",
+      "name": "Amina",
+      "words": "Yes",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     }
+    ]
+   },
+   {
+    "says": "A reply of ours to a message of ours, edited since: its head has the id.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 0,
+      "words": "At ten and a half"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 1,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "At ten",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     }
+    ]
+   },
+   {
+    "says": "An id in the head of a reply that is not ours for certain is of a row of another device.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 0,
+      "words": "At ten"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "B",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "Then I will come"
+     },
+     {
+      "row": 3,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "Yes"
+     },
+     {
+      "row": 4,
+      "kind": "text",
+      "author": "me",
+      "confirmed": false,
+      "ms": 60000,
+      "words": "I will be late"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 1,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "At eleven",
+      "reply": 2,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     },
+     {
+      "id": 1,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "At ten",
+      "reply": 2,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 1,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "At eleven",
+      "reply": 3,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 1,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "At eleven",
+      "reply": 4,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     }
+    ]
+   },
+   {
+    "says": "A picture of ours is named by its author and its time, as its label is in the language of the one who replied.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "photo",
+      "author": "me",
+      "confirmed": true,
+      "ms": 0
+     },
+     {
+      "row": 2,
+      "kind": "photo",
+      "author": "me",
+      "confirmed": false,
+      "ms": 60000
+     },
+     {
+      "row": 3,
+      "kind": "photo",
+      "author": "A",
+      "confirmed": true,
+      "ms": 120000
+     },
+     {
+      "row": 4,
+      "kind": "photo",
+      "author": "me",
+      "confirmed": true,
+      "ms": 180000
+     },
+     {
+      "row": 5,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 180300,
+      "words": "The sea this morning"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "Photo",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "",
+      "words": "Фото",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "Photo",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     },
+     {
+      "id": 0,
+      "ms": 120000,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "Photo",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     },
+     {
+      "id": 0,
+      "ms": 180000,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 180300,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     }
+    ]
+   },
+   {
     "says": "A head that names nobody, of a message whose author is confirmed here: the quote names them, as the tap leads to what they said.",
     "group": true,
     "known": {
@@ -4160,6 +4797,153 @@
       "author": null,
       "name": "",
       "words": "Bring your books",
+      "reply": null,
+      "shows": "unconfirmed",
+      "of": null,
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "A private message is not quoted to the group: it names nobody.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Yes",
+      "private": true
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten",
+      "private": true
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Yes",
+      "reply": null,
+      "shows": "unconfirmed",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": null,
+      "name": "",
+      "words": "At ten",
+      "reply": null,
+      "shows": "unconfirmed",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "At ten",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "Amina",
+      "words": "Yes",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     }
+    ]
+   },
+   {
+    "says": "Nor does it count when a member said the same words to all, unless the quote is nearer to it.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Yes"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "B",
+      "confirmed": true,
+      "ms": 2000,
+      "words": "Yes",
+      "private": true
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Yes",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     },
+     {
+      "id": 0,
+      "ms": 2000,
+      "author": null,
+      "name": "",
+      "words": "Yes",
       "reply": null,
       "shows": "unconfirmed",
       "of": null,
@@ -5225,6 +6009,28 @@
       "shows": "unconfirmed",
       "of": null,
       "said": null
+     },
+     {
+      "id": 0,
+      "ms": 300000,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
      },
      {
       "id": 0,

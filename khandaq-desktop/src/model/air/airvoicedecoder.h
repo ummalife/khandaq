@@ -22,12 +22,16 @@
 #include <QString>
 
 #include <cstdint>
+#include <memory>
 #include <vector>
 
 /**
  * The sound of a voice note (an M4A file of the phones) as one channel of 16-bit samples, read with
  * the FFmpeg the client already links for video. Builds whose FFmpeg has no MP4 demuxer or no AAC
  * decoder (Windows before v0.2.50) cannot read it; canDecode() says so before anything is tried.
+ *
+ * KHANDAQ (media seek, 30.11.2026): an audio file someone sent is read the same way, from any
+ * point and a piece at a time (Stream), so that an hour of it is never held in memory.
  */
 namespace AirVoiceDecoder {
 
@@ -50,6 +54,21 @@ enum class SampleKind
     Double,
 };
 
+/** KHANDAQ (media seek, 30.11.2026): what a file is read as. */
+enum class Source
+{
+    /**
+     * A voice note of the phones: M4A with AAC only, up to 32 MB, 15 minutes and 48 kHz, as one
+     * channel.
+     */
+    VoiceNote,
+    /**
+     * An audio file someone sent: the container and the codecs its extension names
+     * (canReadAudioFile), of any size and length, as one channel, or two when it has two.
+     */
+    AudioFile,
+};
+
 /**
  * How FFmpeg reads a file opened as the QFile opaque (avio_alloc_context): the builds carry no
  * FFmpeg protocol, the file one included. KHANDAQ (parity 28.11.2026): AirVideoFrame reads the
@@ -62,10 +81,84 @@ int64_t seekFile(void* opaque, int64_t offset, int whence);
 bool canDecode();
 
 /**
+ * KHANDAQ (media seek, 30.11.2026): whether fileName is an audio file the transcript plays in its
+ * entry, as iOS plays one (VoiceMessageHelper.inlineAudioExtensions, and Ogg and Opus), and this
+ * build of FFmpeg has the container its extension names and a decoder of it: m4a, m4b, aac, mp3,
+ * wav, aif, aiff, aifc, caf, flac, ogg, oga or opus, in any case. The builds of the desktop carry
+ * the MP4 demuxer and AAC only, so there it is M4A and M4B; any other plays in the system's player.
+ * Only the name says so; nothing about the file is trusted from it.
+ */
+bool canReadAudioFile(const QString& fileName);
+
+/**
  * The whole file as one channel; false, with out left empty, when it cannot be read or is not the
  * kind of note the phones send: M4A with AAC only, up to 32 MB, 15 minutes and 48 kHz.
  */
 bool decode(const QString& path, Pcm* out);
+
+/**
+ * KHANDAQ (media seek, 30.11.2026): the length an audio file says it has, in milliseconds, from
+ * its header and its first frame; -1 when it says none or cannot be read. Reads the file: off the
+ * main thread.
+ */
+qint64 probeLengthMs(const QString& path);
+
+/**
+ * KHANDAQ (media seek, 30.11.2026): a file read from any frame on, a piece at a time. A seek lands
+ * on the frame asked for, sample for sample: the decoder starts a little before it, so the frame
+ * comes out as a reading from the start would give it. Not shared between threads: one at a time
+ * uses it.
+ */
+class Stream
+{
+public:
+    Stream();
+    ~Stream();
+    Stream(const Stream&) = delete;
+    Stream& operator=(const Stream&) = delete;
+
+    /** Opens the file at path as source; false when it cannot be read as one. */
+    bool open(const QString& path, Source source);
+    /** The frames a second, once open. */
+    int sampleRate() const;
+    /** The samples of a frame it gives, interleaved: 1, or 2 for an audio file of two channels. */
+    int channels() const;
+    /** The length the file says it has, in milliseconds; -1 when it says none. */
+    qint64 lengthMs() const;
+    /** The frame the next read starts at, counted from the first frame of the file. */
+    qint64 position() const;
+    /** The next read starts at frame; false when the file cannot be read from there. */
+    bool seek(qint64 frame);
+    /**
+     * Appends up to frames frames to out; ended says that the file has no more after them. False
+     * when the file cannot be read on, or a voice note goes past its limits.
+     */
+    bool read(qint64 frames, std::vector<int16_t>* out, bool* ended);
+
+private:
+    struct Session;
+
+    bool start();
+    /** The next frame of the decoder appended to out, and the sample it starts at (-1: none). */
+    bool decodeNext(std::vector<int16_t>* out, qint64* startSample, bool* ended);
+    /** Reads on and drops what comes until frame; false when it cannot. */
+    bool skipTo(qint64 frame);
+    /** Back to the first frame, as when the file was opened. */
+    bool rewind();
+
+    std::unique_ptr<Session> session;
+    QString path;
+    Source source = Source::VoiceNote;
+    int rate = 0;
+    int outChannels = 1;
+    qint64 length = -1;
+    /** The time of the first frame, in samples: the frames are counted from it. */
+    qint64 originSample = 0;
+    qint64 next = 0;
+    /** What the decoder gave from next on that no read has taken yet. */
+    std::vector<int16_t> carry;
+    bool drained = false;
+};
 
 /**
  * Appends frames of the decoder to one channel: the channels are averaged, floats clipped to the
@@ -73,6 +166,13 @@ bool decode(const QString& path, Pcm* out);
  */
 void appendMono(const uint8_t* const* planes, SampleKind kind, bool planar, int channels,
                 int frames, std::vector<int16_t>* out);
+
+/**
+ * KHANDAQ (media seek, 30.11.2026): appends frames of two channels as they are, interleaved,
+ * floats clipped to the 16-bit range; as appendMono for the layout of planes.
+ */
+void appendStereo(const uint8_t* const* planes, SampleKind kind, bool planar, int frames,
+                  std::vector<int16_t>* out);
 
 /**
  * AVERROR_EOF without the C cast inside its macro, which the warnings of the CI builds reject;

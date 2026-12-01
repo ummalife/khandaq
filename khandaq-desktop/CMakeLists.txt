@@ -369,6 +369,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airnetwork.h
   src/model/air/airownsent.cpp
   src/model/air/airownsent.h
+  src/model/air/airplaybackspeed.cpp
+  src/model/air/airplaybackspeed.h
   src/model/air/airpreferences.cpp
   src/model/air/airpreferences.h
   src/model/air/airreplytarget.cpp
@@ -379,6 +381,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airsounds.h
   src/model/air/airstart.cpp
   src/model/air/airstart.h
+  src/model/air/airtimestretch.cpp
+  src/model/air/airtimestretch.h
   src/model/air/airvideoframe.cpp
   src/model/air/airvideoframe.h
   src/model/air/airvoicedecoder.cpp

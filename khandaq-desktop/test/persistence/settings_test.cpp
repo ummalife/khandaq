@@ -74,6 +74,7 @@ private slots:
     void theSoundSetIsDropsUntilChosen();
     void anUnknownSoundSetIsKept();
     void pinnedChatsAreKeptWithTheProfile();
+    void theSpeedOfNotesIsKeptAndAnUnknownOneIsTheNormal();
 
 private:
     QString iniPath() const;
@@ -265,6 +266,33 @@ void TestSettings::pinnedChatsAreKeptWithTheProfile()
     QCOMPARE(ini.value(QStringLiteral("pinnedChats")).toString(), QStringLiteral("c:0A1B\nf:2C3D"));
     QCOMPARE(ini.value(QStringLiteral("savedUnpinned")).toBool(), true);
     ini.endGroup();
+}
+
+/** KHANDAQ (media speed, 30.11.2026): the speed of voice notes and audio files, for the app. */
+void TestSettings::theSpeedOfNotesIsKeptAndAnUnknownOneIsTheNormal()
+{
+    {
+        Settings settings(messages);
+        QCOMPARE(settings.getVoiceSpeed(), 100);
+        settings.setVoiceSpeed(125);
+        QCOMPARE(settings.getVoiceSpeed(), 125);
+        settings.saveGlobal();
+    }
+    {
+        const QSettings ini(iniPath(), QSettings::IniFormat);
+        QCOMPARE(ini.value(QStringLiteral("GUI/voiceSpeed")).toInt(), 125);
+    }
+    {
+        Settings again(messages);
+        QCOMPARE(again.getVoiceSpeed(), 125);
+        // A speed that is no step of the button is the normal one.
+        again.setVoiceSpeed(175);
+        QCOMPARE(again.getVoiceSpeed(), 100);
+    }
+    QFile::remove(iniPath());
+    writeIni(QStringLiteral("GUI"), QStringLiteral("voiceSpeed"), 30);
+    Settings stored(messages);
+    QCOMPARE(stored.getVoiceSpeed(), 100);
 }
 
 int main(int argc, char* argv[])

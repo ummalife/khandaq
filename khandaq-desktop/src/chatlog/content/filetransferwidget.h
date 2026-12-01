@@ -58,7 +58,10 @@ struct Look
     bool onDisk = false;
     /** The picture of a photo or the first one of a video, in the pixels of its box, or none. */
     QImage picture;
-    /** The length of a voice note from its header, in milliseconds; -1 when not known. */
+    /**
+     * The length of a voice note from its header, in milliseconds; -1 when not known. KHANDAQ
+     * (media seek, 30.11.2026): of an audio file that plays in its entry too.
+     */
     qint64 voiceLengthMs = -1;
 };
 } // namespace FileEntryParts

@@ -472,6 +472,13 @@ public:
     int getInterfaceScale() const;
     void setInterfaceScale(int percent);
 
+    /**
+     * KHANDAQ (media speed, 30.11.2026): the speed voice notes and audio files play at, in percent
+     * (Air::PlaybackSpeed), global as on iOS: one choice of the app for every note after it.
+     */
+    int getVoiceSpeed() const;
+    void setVoiceSpeed(int percent);
+
     /** Chats starred for the Favorites filter, by Air entry id ("f:" + key, "c:" + group id). */
     QStringList getFavoriteChats() const;
     bool isFavoriteChat(const QString& chatId) const;
@@ -831,6 +838,7 @@ private:
     int themeColor;
     ThemeMode themeMode = ThemeMode::System;
     int interfaceScale = 100;
+    int voiceSpeed = 100;
     QStringList favoriteChats;
     QStringList pinnedChats;
     bool savedUnpinned = false;

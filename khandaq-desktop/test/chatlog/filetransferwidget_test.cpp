@@ -32,9 +32,12 @@
 #include "src/core/core.h"
 #include "src/core/toxfile.h"
 #include "src/model/air/airmedia.h"
+#include "src/model/air/airvoicedecoder.h"
+#include "src/model/air/airvoiceencoder.h"
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
 #include "src/persistence/smileypack.h"
+#include "src/widget/air/airmediaparts.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/style.h"
 #include "src/widget/tool/imessageboxmanager.h"
@@ -56,8 +59,10 @@
 #include <QThreadPool>
 #include <QtTest/QtTest>
 
+#include <cmath>
 #include <memory>
 #include <tuple>
+#include <vector>
 
 #ifdef Q_OS_UNIX
 #include <cerrno>
@@ -231,6 +236,7 @@ private slots:
     void aFileTheSystemHoldsHoldsNeitherTheWindowNorItsEnd();
     void aVoiceNoteThatWaitsOffersListenAndNoAccept();
     void anAlbumDrawsEachItemAsACellOfItsGrid();
+    void anAudioFileThatIsHerePlaysUnderItsLine();
 
 private:
     /**
@@ -547,6 +553,71 @@ void TestFileTransferWidget::anAlbumDrawsEachItemAsACellOfItsGrid()
         QVERIFY(after.contains(entry));
     }
     QCOMPARE(grid->heightForWidth(AirAlbumGrid::gridWidth), height);
+}
+
+/**
+ * @brief KHANDAQ (media seek, 30.11.2026): an audio file that is here plays in its entry, under the
+ * line with its name, with the player and the knob of voice notes: before, the desktop showed
+ * only the line and the bar of the transfer, and handed the file to the system's player. Its
+ * length comes with the read of the file; until then it says "--:--". One on its way, or one this
+ * build cannot read, stays the line of a file.
+ */
+void TestFileTransferWidget::anAudioFileThatIsHerePlaysUnderItsLine()
+{
+    if (!AirVoiceEncoder::canEncode()
+        || !AirVoiceDecoder::canReadAudioFile(QStringLiteral("a.m4a"))) {
+        QSKIP("This FFmpeg cannot write or read an M4A file");
+    }
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("Lecture.m4a"));
+    constexpr double pi = 3.14159265358979323846;
+    std::vector<int16_t> tone(48000 * 75);
+    for (size_t index = 0; index < tone.size(); ++index) {
+        const double time = static_cast<double>(index) / 48000.0;
+        tone[index] = static_cast<int16_t>(6000.0 * std::sin(2.0 * pi * 330.0 * time));
+    }
+    QVERIFY(AirVoiceEncoder::encode(tone, 48000, path));
+    ToxFile file(5, 0, QStringLiteral("Lecture.m4a"), path,
+                 static_cast<uint64_t>(QFileInfo(path).size()), ToxFile::RECEIVING);
+    file.status = ToxFile::FINISHED;
+
+    const ChatMessage::Ptr line = entryOf(file);
+    FileTransferWidget* const card = cardOf(*line);
+    AirVoiceNote* const player = card ? card->findChild<AirVoiceNote*>() : nullptr;
+    if (!card || !player) {
+        QFAIL("The audio file has no entry with a player");
+    }
+    QVERIFY(player->isVisibleTo(card));
+    QVERIFY(player->spokenText().startsWith(QStringLiteral("Lecture.m4a, ")));
+    // Its line, with its name, stays above it, with Open and Show in folder.
+    QVERIFY(player->y() > 0);
+    QVERIFY(actionOf(*card, Air::FileAction::Open));
+    // Drawn, the file is read and its length shows.
+    card->grab();
+    QTRY_COMPARE_WITH_TIMEOUT(player->spokenText(), QStringLiteral("Lecture.m4a, 1:15"), 5000);
+
+    // One on its way is the line of a file, with its bar.
+    const QString talk = QStringLiteral("Talk.m4a");
+    ToxFile coming(6, 0, talk, dir.filePath(talk), 900000, ToxFile::RECEIVING);
+    coming.status = ToxFile::TRANSMITTING;
+    const ChatMessage::Ptr comingLine = entryOf(coming);
+    FileTransferWidget* const comingCard = cardOf(*comingLine);
+    AirVoiceNote* const comingPlayer =
+        comingCard ? comingCard->findChild<AirVoiceNote*>() : nullptr;
+    QVERIFY(comingPlayer);
+    QVERIFY(!comingPlayer->isVisibleTo(comingCard));
+
+    // One this build reads nothing of, as an MP3 where FFmpeg has no MP3, is the line of a file
+    // that opens in the system's player.
+    const QString song = QStringLiteral("Song.mp3");
+    ToxFile other(7, 0, song, dir.filePath(song), 4000, ToxFile::RECEIVING);
+    other.status = ToxFile::FINISHED;
+    const ChatMessage::Ptr otherLine = entryOf(other);
+    FileTransferWidget* const otherCard = cardOf(*otherLine);
+    AirVoiceNote* const otherPlayer = otherCard ? otherCard->findChild<AirVoiceNote*>() : nullptr;
+    QVERIFY(otherPlayer);
+    QCOMPARE(otherPlayer->isVisibleTo(otherCard), AirVoiceDecoder::canReadAudioFile(song));
 }
 
 int main(int argc, char* argv[])

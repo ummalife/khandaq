@@ -21,6 +21,7 @@
 #include "settings.h"
 #include "src/core/core.h"
 #include "src/core/corefile.h"
+#include "src/model/air/airplaybackspeed.h"
 #include "src/model/air/airpreferences.h"
 #include "src/model/air/airsounds.h"
 #include "src/nexus.h"
@@ -286,6 +287,8 @@ void Settings::loadGlobal()
         }
         nameColors = s.value("nameColors", false).toBool();
         interfaceScale = InterfaceScale::normalized(s.value("interfaceScale", 100).toInt());
+        voiceSpeed = Air::PlaybackSpeed::valid(
+            s.value("voiceSpeed", Air::PlaybackSpeed::normal).toInt());
     }
     s.endGroup();
 
@@ -805,6 +808,7 @@ void Settings::saveGlobal()
         s.setValue("themeColor", themeColor);
         s.setValue("themeMode", static_cast<int>(themeMode));
         s.setValue("interfaceScale", interfaceScale);
+        s.setValue("voiceSpeed", voiceSpeed);
         s.setValue("style", style);
         s.setValue("nameColors", nameColors);
         s.setValue("statusChangeNotificationEnabled", statusChangeNotificationEnabled);
@@ -2410,6 +2414,17 @@ void Settings::setInterfaceScale(int percent)
     if (setVal(interfaceScale, InterfaceScale::normalized(percent))) {
         emit interfaceScaleChanged(InterfaceScale::normalized(percent));
     }
+}
+
+int Settings::getVoiceSpeed() const
+{
+    QMutexLocker locker{&bigLock};
+    return voiceSpeed;
+}
+
+void Settings::setVoiceSpeed(int percent)
+{
+    setVal(voiceSpeed, Air::PlaybackSpeed::valid(percent));
 }
 
 QStringList Settings::getFavoriteChats() const

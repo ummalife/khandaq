@@ -2655,6 +2655,11 @@
         <translation>%1 из %2</translation>
     </message>
     <message>
+        <source>Playback speed</source>
+        <comment>voice note or audio file: what a screen reader says for the button of its speed, and its tooltip</comment>
+        <translation>Скорость воспроизведения</translation>
+    </message>
+    <message>
         <source>Couldn&apos;t play the voice message</source>
         <comment>title of the dialog when a voice note can be played neither here nor by the system</comment>
         <translation>Не удалось воспроизвести голосовое сообщение</translation>

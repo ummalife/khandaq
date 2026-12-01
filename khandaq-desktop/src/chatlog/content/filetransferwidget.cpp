@@ -25,6 +25,7 @@
 #include "src/model/air/airfilesteps.h"
 #include "src/model/air/airpreferences.h"
 #include "src/model/air/airvideoframe.h"
+#include "src/model/air/airvoicedecoder.h"
 #include "src/persistence/settings.h"
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/airmediaparts.h"
@@ -121,12 +122,26 @@ enum class Shows
     Photo,
     Video,
     VoiceNote,
+    /** KHANDAQ (media seek, 30.11.2026): an audio file that plays in its entry once it is here. */
+    AudioFile,
 };
+
+/**
+ * KHANDAQ (media seek, 30.11.2026): an audio file that plays in its entry as a voice note does,
+ * under its line (AirVoiceDecoder::canReadAudioFile); any other opens in the system's player.
+ */
+bool playsHere(const ToxFile& file)
+{
+    return !Air::isVoiceNote(file.fileName) && AirVoiceDecoder::canReadAudioFile(file.fileName);
+}
 
 Shows showsOf(const ToxFile& file)
 {
     if (Air::isVoiceNote(file.fileName)) {
         return Shows::VoiceNote;
+    }
+    if (playsHere(file)) {
+        return Shows::AudioFile;
     }
     if (previewFormat(file.filePath)) {
         return Shows::Photo;
@@ -315,8 +330,9 @@ QImage boxPicture(const QString& path, const QFileInfo& info, bool video, qreal 
 /**
  * KHANDAQ (0.2.91): what an entry finds of its file, as it shows it: whether the file is there;
  * the picture of a photo or a video of ours, which shows while it goes, or of the person's once it
- * is here; the length of a voice note once it is here. Reads the file: off the main thread, on
- * Air::fileReads, as the system may hold the read for as long as it likes.
+ * is here; the length of a voice note, or of an audio file that plays in its entry, once it is
+ * here. Reads the file: off the main thread, on Air::fileReads, as the system may hold the read
+ * for as long as it likes.
  */
 FileEntryParts::Look readLook(const QString& path, Shows shows, bool incoming, bool finished,
                               qreal ratio)
@@ -336,6 +352,11 @@ FileEntryParts::Look readLook(const QString& path, Shows shows, bool incoming, b
         if (here) {
             QFile file(path);
             look.voiceLengthMs = file.open(QIODevice::ReadOnly) ? Air::mp4DurationMs(file) : -1;
+        }
+        break;
+    case Shows::AudioFile:
+        if (here) {
+            look.voiceLengthMs = AirVoiceDecoder::probeLengthMs(path);
         }
         break;
     case Shows::Line:
@@ -632,7 +653,6 @@ FileTransferWidget::FileTransferWidget(QWidget* parent, CoreFile& _coreFile, Tox
     voice = new AirVoiceNote(this);
     voice->hide();
     connect(voice, &AirVoiceNote::listenRequested, this, [this] { acceptVoiceNote(true); });
-    column->addWidget(voice);
 
     // The glyph, the name and the size on one line.
     head = new QWidget(this);
@@ -649,6 +669,8 @@ FileTransferWidget::FileTransferWidget(QWidget* parent, CoreFile& _coreFile, Tox
     headLayout->addWidget(name, 1, Qt::AlignVCenter);
     headLayout->addWidget(size, 0, Qt::AlignVCenter);
     column->addWidget(head);
+    // KHANDAQ (media seek, 30.11.2026): under the line of an audio file; a voice note has none.
+    column->addWidget(voice);
 
     bar = new AirProgressBar(this);
     bar->hide();
@@ -925,7 +947,15 @@ void FileTransferWidget::refresh()
         return;
     }
 
-    voice->setVisible(now.voiceNote);
+    // KHANDAQ (media seek, 30.11.2026): an audio file that is here plays under its line, from the
+    // player of voice notes, with its length from the read of the file.
+    const bool audioFile = !now.voiceNote && now.here && playsHere(fileInfo);
+    voice->setVisible(now.voiceNote || audioFile);
+    if (audioFile) {
+        voice->setTitle(fileInfo.fileName);
+        voice->setNote(fileInfo.filePath, diskPath == fileInfo.filePath ? voiceLengthMs : -1, true,
+                       sizeText());
+    }
     if (now.voiceNote) {
         // KHANDAQ (0.2.91): the length of the note comes from its header with the read of the file.
         const qint64 lengthMs = diskPath == fileInfo.filePath ? voiceLengthMs : -1;

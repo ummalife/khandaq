@@ -19,6 +19,8 @@
 
 #pragma once
 
+#include "src/model/air/airplaybackspeed.h"
+#include "src/model/air/airtimestretch.h"
 #include "src/model/air/airvoicedecoder.h"
 
 #include <QElapsedTimer>
@@ -133,6 +135,14 @@ private:
  * (AirVoiceDecoder) and played through the audio output of calls. Where this build cannot read a
  * note (an FFmpeg without the M4A demuxer or the AAC decoder), or there is no audio output, the
  * note opens in the system's player instead.
+ *
+ * KHANDAQ (media seek, 30.11.2026): an audio file plays here too (AirVoiceDecoder::
+ * canReadAudioFile), read a piece at a time from where it plays (AirVoiceDecoder::Stream), so an
+ * hour of it takes a few seconds of memory. A point not read yet waits for its piece with the knob
+ * already there; the sound goes on from it once the piece is here.
+ *
+ * KHANDAQ (media speed, 30.11.2026): it plays at the speed of the app (Air::PlaybackSpeed), the
+ * pitch kept (Air::TimeStretch); a new speed goes on from where the note is.
  */
 class AirVoicePlayer : public QObject
 {
@@ -158,22 +168,60 @@ public:
 
     /** The note at path plays, or is about to once it is read. */
     bool isPlaying(const QString& path) const;
+    /**
+     * KHANDAQ (media seek, 30.11.2026): the note at path should play and waits for the piece of
+     * the file where it stands to be read.
+     */
+    bool isWaiting(const QString& path) const;
     /** How far the note at path has played, in milliseconds; 0 for any other. */
     qint64 positionMs(const QString& path) const;
-    /** The length of the note at path once it has been read, in milliseconds; -1 before. */
+    /**
+     * The length of the note at path once it has been read, in milliseconds; -1 before. KHANDAQ
+     * (media seek, 30.11.2026): for an audio file, the length its header says until its end has
+     * been read, and -1 while neither is known.
+     */
     qint64 lengthMs(const QString& path) const;
+
+    /**
+     * KHANDAQ (media speed, 30.11.2026): the speed every note plays at, in percent
+     * (Air::PlaybackSpeed); a note that plays goes on at it from where it is.
+     */
+    void setSpeed(int percent);
+    int speed() const;
+    /** The next speed of Air::PlaybackSpeed, as a press on the speed of a note asks. */
+    void cycleSpeed();
 
 signals:
     /** The note at path started, paused, ended or went on. */
     void changed(const QString& path);
     /** The note at path can be played neither here nor by the system. */
     void failed(const QString& path);
+    /** KHANDAQ (media speed, 30.11.2026): the speed changed, to be kept for the next start. */
+    void speedChanged(int percent);
 
 private:
+    /** KHANDAQ (media seek, 30.11.2026): a piece of the file read off the main thread. */
+    struct Piece
+    {
+        std::shared_ptr<AirVoiceDecoder::Stream> stream;
+        bool fine = false;
+        int sampleRate = 0;
+        int channels = 1;
+        qint64 lengthMs = -1;
+        /** The frame of the file its first frame is. */
+        qint64 from = 0;
+        std::vector<int16_t> samples;
+        bool ended = false;
+    };
+
     AirVoicePlayer();
     void select(const QString& path);
-    void read(const QString& path);
+    /** Asks for the piece the note needs next, if it needs one and none is read now. */
+    void readOn();
+    /** Reads from fromFrame, or from fromMs once the file is open (0 or more). */
+    void readFrom(qint64 fromFrame, qint64 fromMs);
     void onRead();
+    /** Starts the sound at ms, or waits for its piece. */
     void playFrom(qint64 ms);
     /** Hands the output the sound of the next seconds, a short piece at a time. */
     void feed();
@@ -181,12 +229,26 @@ private:
     void silence();
     void handOver(const QString& path);
     qint64 currentPositionMs() const;
+    bool opened() const;
+    /** Whether the frame is read, or past the end of the file. */
+    bool holds(qint64 frame) const;
+    qint64 bufferEnd() const;
+    qint64 frameOf(qint64 ms) const;
+    qint64 msOf(qint64 frame) const;
 
     IAudioControl* audio = nullptr;
     std::unique_ptr<IAudioSink> sink;
     QString current;
-    std::shared_ptr<AirVoiceDecoder::Pcm> pcm;
-    QFutureWatcher<std::shared_ptr<AirVoiceDecoder::Pcm>> reading;
+    /** The file at current, once open, and what is read of it from bufferStart on. */
+    std::shared_ptr<AirVoiceDecoder::Stream> stream;
+    int sampleRate = 0;
+    int channels = 1;
+    qint64 noteLengthMs = -1;
+    std::vector<int16_t> buffer;
+    qint64 bufferStart = 0;
+    /** The file ends where the buffer does. */
+    bool bufferEnds = false;
+    QFutureWatcher<Piece> reading;
     QString readingPath;
     /** The note should play: it does, or it will once read. */
     bool wanted = false;
@@ -194,9 +256,12 @@ private:
     qint64 offsetMs = 0;
     /** A seek that waits for the note to be read, 0 to 1; negative for none. */
     double pendingShare = -1;
-    /** The first sample handed to the output since the sound started, and the next one to hand. */
-    size_t startSample = 0;
-    size_t nextSample = 0;
+    /** The next frame of the file to hand the stretch, and the frames handed the output. */
+    qint64 nextFrame = 0;
+    qint64 handedFrames = 0;
+    bool stretchFinished = false;
+    Air::TimeStretch stretch;
+    int speedPercent = Air::PlaybackSpeed::normal;
     QElapsedTimer clock;
     QTimer ticker;
 };
@@ -206,6 +271,15 @@ private:
  * length in tabular figures (the time played while it plays). A note that is not here yet shows its
  * size. Its button waits, unless the note can be fetched now: then Listen asks for it
  * (listenRequested).
+ *
+ * KHANDAQ (media seek, 30.11.2026): an audio file that is here plays from the same player under its
+ * name, with the same knob, arrows and pauses (setTitle). Once the note has been heard part of the
+ * way, the time says where it is of its length, "0:42 / 3:15"; "--:--" stands for a length not
+ * known yet.
+ *
+ * KHANDAQ (media speed, 30.11.2026): while it plays or stands part of the way through, a button
+ * beside the time says the speed, "1.25x", and a press on it goes to the next one
+ * (AirVoicePlayer::cycleSpeed). Its place is kept while it is hidden, so the wave never moves.
  */
 class AirVoiceNote : public QWidget
 {
@@ -220,6 +294,12 @@ public:
      */
     void setNote(const QString& path, qint64 lengthMs, bool here, const QString& sizeText,
                  bool fetchable = false);
+
+    /**
+     * KHANDAQ (media seek, 30.11.2026): what it is called, for a screen reader: the name of an
+     * audio file; empty for a voice note, which is "Voice message".
+     */
+    void setTitle(const QString& title);
 
     /** What a screen reader says for it: "Voice message, 0:42". */
     QString spokenText() const;
@@ -239,6 +319,8 @@ protected:
 private:
     void restyle();
     void retranslate();
+    /** KHANDAQ (media speed, 30.11.2026): the speed button as wide as its widest words. */
+    void keepSpeedWidth();
     void refresh();
     void refresh(const QString& changedPath);
     void showFailure(const QString& failedPath);
@@ -252,11 +334,16 @@ private:
     /** While the note plays, the knob moves with the sound at every frame. */
     void followSound();
 
+    /** The name a screen reader says: the title, or "Voice message". */
+    QString name() const;
+
     AirPlayButton* button = nullptr;
     AirVoiceWave* wave = nullptr;
+    AirButton* speedButton = nullptr;
     QLabel* time = nullptr;
     QTimer* frames = nullptr;
     QString path;
+    QString title;
     QString sizeText;
     qint64 headerLengthMs = -1;
     bool here = false;

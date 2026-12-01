@@ -34,6 +34,8 @@
 #include <QAccessibleWidget>
 #include <QDebug>
 #include <QDesktopServices>
+#include <QFontMetrics>
+#include <QFileInfo>
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
@@ -45,6 +47,7 @@
 #include <QtConcurrent/QtConcurrentRun>
 
 #include <cmath>
+#include <limits>
 
 using AirStrings::Text;
 using AirTokens::Color;
@@ -87,7 +90,36 @@ double barHeight(int index)
     return 0.25 + 0.7 * std::fabs(a * 0.6 + b * 0.4);
 }
 
-using DecodedPcm = std::shared_ptr<AirVoiceDecoder::Pcm>;
+/**
+ * KHANDAQ (media seek, 30.11.2026): an audio file is read in pieces this long; the next one is read
+ * once less than readAheadMs is left of what was read, and keptBehindMs of what was heard stays
+ * for the arrows.
+ */
+constexpr qint64 pieceOfFileMs = 20000;
+constexpr qint64 readAheadMs = 8000;
+constexpr qint64 keptBehindMs = 6000;
+
+/** KHANDAQ (media seek, 30.11.2026): what a note whose length is not known yet says instead. */
+const char unknownLength[] = "--:--";
+
+/** "0:42 / 3:15": where a note is of its length, in Latin digits as its times are. */
+QString positionOfLength(qint64 positionMs, qint64 lengthMs)
+{
+    return QStringLiteral("%1 / %2").arg(Air::clockText(positionMs / 1000),
+                                         Air::clockText(lengthMs / 1000));
+}
+
+/** KHANDAQ (media speed, 30.11.2026): "1.25x", as the speed button says it. */
+QString speedText(int percent)
+{
+    return Air::PlaybackSpeed::label(percent);
+}
+
+/** Whether the file at path is a voice note, read whole, rather than an audio file. */
+bool isVoiceFile(const QString& path)
+{
+    return Air::isVoiceNote(QFileInfo(path).fileName());
+}
 
 /** Whole seconds of ms, as a slider of a screen reader counts the note. */
 int secondsOf(qint64 ms)
@@ -454,7 +486,7 @@ AirVoicePlayer::AirVoicePlayer()
 {
     ticker.setInterval(tickMs);
     connect(&ticker, &QTimer::timeout, this, &AirVoicePlayer::tick);
-    connect(&reading, &QFutureWatcher<DecodedPcm>::finished, this, &AirVoicePlayer::onRead);
+    connect(&reading, &QFutureWatcher<Piece>::finished, this, &AirVoicePlayer::onRead);
 }
 
 AirVoicePlayer::~AirVoicePlayer()
@@ -486,10 +518,10 @@ void AirVoicePlayer::toggle(const QString& path)
     }
     select(path);
     wanted = true;
-    if (pcm) {
+    if (opened()) {
         playFrom(offsetMs);
     } else {
-        read(path);
+        readOn();
     }
     emit changed(path);
 }
@@ -499,13 +531,12 @@ void AirVoicePlayer::seek(const QString& path, double share)
     select(path);
     const double clamped = std::isfinite(share) ? qBound(0.0, share, 1.0) : 0.0;
     wanted = true;
-    const qint64 length = pcm ? pcm->lengthMs() : 0;
-    if (length > 0) {
-        playFrom(static_cast<qint64>(std::llround(clamped * static_cast<double>(length))));
+    if (noteLengthMs > 0) {
+        playFrom(static_cast<qint64>(std::llround(clamped * static_cast<double>(noteLengthMs))));
     } else {
         // The share becomes a time once the note is read and its length known.
         pendingShare = clamped;
-        read(path);
+        readOn();
     }
     emit changed(path);
 }
@@ -517,8 +548,7 @@ void AirVoicePlayer::place(const QString& path, qint64 ms)
     wanted = false;
     pendingShare = -1;
     silence();
-    const qint64 length = pcm ? pcm->lengthMs() : -1;
-    offsetMs = qMax<qint64>(0, length > 0 ? qMin(ms, length) : ms);
+    offsetMs = qMax<qint64>(0, noteLengthMs > 0 ? qMin(ms, noteLengthMs) : ms);
     emit changed(path);
 }
 
@@ -539,6 +569,11 @@ bool AirVoicePlayer::isPlaying(const QString& path) const
     return wanted && path == current;
 }
 
+bool AirVoicePlayer::isWaiting(const QString& path) const
+{
+    return wanted && path == current && !sink;
+}
+
 qint64 AirVoicePlayer::positionMs(const QString& path) const
 {
     return path == current ? currentPositionMs() : 0;
@@ -546,7 +581,36 @@ qint64 AirVoicePlayer::positionMs(const QString& path) const
 
 qint64 AirVoicePlayer::lengthMs(const QString& path) const
 {
-    return path == current && pcm ? pcm->lengthMs() : -1;
+    return path == current && opened() ? noteLengthMs : -1;
+}
+
+void AirVoicePlayer::setSpeed(int percent)
+{
+    const int value = Air::PlaybackSpeed::valid(percent);
+    if (value == speedPercent) {
+        return;
+    }
+    // The sound that plays goes on from where it is, at the new speed, with no jump.
+    const bool sounding = wanted && sink && clock.isValid();
+    const qint64 at = currentPositionMs();
+    speedPercent = value;
+    if (sounding) {
+        playFrom(at);
+    }
+    emit speedChanged(speedPercent);
+    if (!current.isEmpty()) {
+        emit changed(current);
+    }
+}
+
+int AirVoicePlayer::speed() const
+{
+    return speedPercent;
+}
+
+void AirVoicePlayer::cycleSpeed()
+{
+    setSpeed(Air::PlaybackSpeed::next(speedPercent));
 }
 
 void AirVoicePlayer::select(const QString& path)
@@ -560,114 +624,269 @@ void AirVoicePlayer::select(const QString& path)
     wanted = false;
     offsetMs = 0;
     pendingShare = -1;
-    pcm.reset();
+    stream.reset();
+    sampleRate = 0;
+    channels = 1;
+    noteLengthMs = -1;
+    buffer.clear();
+    bufferStart = 0;
+    bufferEnds = false;
     current = path;
     if (!before.isEmpty()) {
         emit changed(before);
     }
 }
 
-void AirVoicePlayer::read(const QString& path)
+bool AirVoicePlayer::opened() const
 {
-    if (reading.isRunning() && readingPath == path) {
+    return stream != nullptr && sampleRate > 0;
+}
+
+qint64 AirVoicePlayer::bufferEnd() const
+{
+    return bufferStart + static_cast<qint64>(buffer.size()) / channels;
+}
+
+bool AirVoicePlayer::holds(qint64 frame) const
+{
+    const qint64 end = bufferEnd();
+    return (frame >= bufferStart && frame < end) || (bufferEnds && frame >= end);
+}
+
+qint64 AirVoicePlayer::frameOf(qint64 ms) const
+{
+    return sampleRate > 0 ? ms * sampleRate / 1000 : 0;
+}
+
+qint64 AirVoicePlayer::msOf(qint64 frame) const
+{
+    return sampleRate > 0 ? frame * 1000 / sampleRate : 0;
+}
+
+void AirVoicePlayer::readOn()
+{
+    if (current.isEmpty() || (reading.isRunning() && readingPath == current)) {
         return;
     }
-    if (!audio || !AirVoiceDecoder::canDecode()) {
-        handOver(path);
-        return;
-    }
-    readingPath = path;
-    reading.setFuture(QtConcurrent::run([path]() {
-        auto decoded = std::make_shared<AirVoiceDecoder::Pcm>();
-        if (!AirVoiceDecoder::decode(path, decoded.get())) {
-            decoded.reset();
+    if (!opened()) {
+        // A note is read once it should play: one only placed is not.
+        if (!wanted) {
+            return;
         }
-        return decoded;
+        if (!audio || (isVoiceFile(current) ? !AirVoiceDecoder::canDecode()
+                                              : !AirVoiceDecoder::canReadAudioFile(current))) {
+            handOver(current);
+            return;
+        }
+        // A voice note is read whole from its start; an audio file from where it stands.
+        readFrom(0, pendingShare >= 0 || isVoiceFile(current) ? 0 : offsetMs);
+        return;
+    }
+    if (!wanted || reading.isRunning()) {
+        return;
+    }
+    const qint64 target = sink ? nextFrame : frameOf(offsetMs);
+    if (!holds(target)) {
+        readFrom(target, -1);
+    } else if (!bufferEnds && bufferEnd() - target < frameOf(readAheadMs)) {
+        readFrom(bufferEnd(), -1);
+    }
+}
+
+void AirVoicePlayer::readFrom(qint64 fromFrame, qint64 fromMs)
+{
+    if (reading.isRunning()) {
+        return;
+    }
+    const QString path = current;
+    const bool voice = isVoiceFile(path);
+    const std::shared_ptr<AirVoiceDecoder::Stream> open = stream;
+    // A voice note is read whole, as before; an audio file a piece at a time.
+    const qint64 pieceMs = voice ? -1 : pieceOfFileMs;
+    readingPath = path;
+    reading.setFuture(QtConcurrent::run([path, voice, open, fromFrame, fromMs, pieceMs]() {
+        Piece piece;
+        std::shared_ptr<AirVoiceDecoder::Stream> file = open;
+        if (!file) {
+            file = std::make_shared<AirVoiceDecoder::Stream>();
+            const auto source = voice ? AirVoiceDecoder::Source::VoiceNote
+                                      : AirVoiceDecoder::Source::AudioFile;
+            if (!file->open(path, source)) {
+                return piece;
+            }
+        }
+        const qint64 rate = file->sampleRate();
+        const qint64 from = fromMs >= 0 ? fromMs * rate / 1000 : fromFrame;
+        if (!file->seek(from)) {
+            return piece;
+        }
+        piece.stream = file;
+        piece.sampleRate = file->sampleRate();
+        piece.channels = file->channels();
+        piece.lengthMs = file->lengthMs();
+        piece.from = file->position();
+        const qint64 frames =
+            pieceMs < 0 ? std::numeric_limits<qint64>::max() : pieceMs * rate / 1000;
+        piece.fine = file->read(frames, &piece.samples, &piece.ended);
+        return piece;
     }));
 }
 
 void AirVoicePlayer::onRead()
 {
     const QString path = readingPath;
-    const DecodedPcm decoded = reading.result();
     readingPath.clear();
+    Piece piece = reading.result();
     if (path != current) {
-        // Another note was chosen while this one was read.
+        // Another note was chosen while this one was read: what it needs is read now.
+        readOn();
         return;
     }
-    if (!decoded) {
-        handOver(path);
-        return;
+    if (!opened()) {
+        if (!piece.fine || piece.sampleRate <= 0) {
+            handOver(path);
+            return;
+        }
+        stream = piece.stream;
+        sampleRate = piece.sampleRate;
+        channels = piece.channels;
+        noteLengthMs = piece.lengthMs;
+    } else if (!piece.fine) {
+        // A piece that cannot be read ends the file where it is read up to.
+        bufferEnds = true;
     }
-    pcm = decoded;
+    if (piece.fine) {
+        const qint64 frames = static_cast<qint64>(piece.samples.size()) / channels;
+        const qint64 target = sink ? nextFrame : frameOf(offsetMs);
+        if (piece.from == bufferEnd() && !buffer.empty()) {
+            buffer.insert(buffer.end(), piece.samples.begin(), piece.samples.end());
+        } else if (buffer.empty() || !holds(target)) {
+            buffer = std::move(piece.samples);
+            bufferStart = piece.from;
+            bufferEnds = false;
+        }
+        if (piece.ended && piece.from + frames == bufferEnd()) {
+            bufferEnds = true;
+            // Now the length is the one of the sound itself.
+            noteLengthMs = msOf(bufferEnd());
+        }
+        // What has been heard goes, a little kept for the arrows; a voice note stays whole.
+        const qint64 keep = frameOf(keptBehindMs);
+        if (!isVoiceFile(path) && target - bufferStart > keep && holds(target)) {
+            const qint64 drop = qMin(target - keep, bufferEnd()) - bufferStart;
+            const auto dropped = static_cast<std::ptrdiff_t>(drop * channels);
+            buffer.erase(buffer.begin(), buffer.begin() + dropped);
+            bufferStart += drop;
+        }
+    }
     if (pendingShare >= 0) {
-        offsetMs =
-            static_cast<qint64>(std::llround(pendingShare * static_cast<double>(pcm->lengthMs())));
+        offsetMs = static_cast<qint64>(
+            std::llround(pendingShare * static_cast<double>(qMax<qint64>(0, noteLengthMs))));
         pendingShare = -1;
     }
-    if (wanted) {
+    if (wanted && !sink) {
         playFrom(offsetMs);
+    } else if (wanted) {
+        feed();
     }
+    readOn();
     emit changed(path);
 }
 
 void AirVoicePlayer::playFrom(qint64 ms)
 {
-    const qint64 length = pcm ? pcm->lengthMs() : 0;
-    if (length <= 0) {
+    if (!opened()) {
         return;
     }
-    offsetMs = qBound<qint64>(0, ms, length);
-    if (offsetMs >= length) {
+    const qint64 length = noteLengthMs;
+    offsetMs = qMax<qint64>(0, length > 0 ? qMin(ms, length) : ms);
+    if (length > 0 && offsetMs >= length) {
         // From the end means from the start again.
         offsetMs = 0;
     }
     silence();
+    if (!holds(frameOf(offsetMs))) {
+        // KHANDAQ (media seek, 30.11.2026): the knob waits where it is for its piece (onRead).
+        readOn();
+        return;
+    }
     sink = audio ? audio->makeSink() : nullptr;
     if (!sink) {
         handOver(current);
         return;
     }
-    startSample = static_cast<size_t>(offsetMs * pcm->sampleRate / 1000);
-    nextSample = startSample;
+    nextFrame = frameOf(offsetMs);
+    handedFrames = 0;
+    stretchFinished = false;
+    stretch.reset(sampleRate, channels, Air::PlaybackSpeed::factor(speedPercent));
     clock.start();
     feed();
     ticker.start();
+    readOn();
 }
 
 void AirVoicePlayer::feed()
 {
-    if (!sink || !pcm || pcm->sampleRate <= 0 || !clock.isValid()) {
+    if (!sink || !opened() || !clock.isValid()) {
         return;
     }
     // A little ahead of what is heard, in pieces of half a second: the output never runs dry and
     // never holds more than a few pieces, so a seek or a pause costs nothing.
-    const size_t total = pcm->samples.size();
-    const size_t rate = static_cast<size_t>(pcm->sampleRate);
-    const size_t ahead = static_cast<size_t>(clock.elapsed() + leadMs) * rate / 1000;
-    const size_t until = qMin(total, startSample + ahead);
-    const size_t piece = rate / 2;
-    while (nextSample < until) {
-        const size_t count = qMin(piece, total - nextSample);
-        sink->playAudioBuffer(pcm->samples.data() + nextSample, static_cast<int>(count), 1,
-                              pcm->sampleRate);
-        nextSample += count;
+    const qint64 rate = sampleRate;
+    const qint64 until = (clock.elapsed() + leadMs) * rate / 1000;
+    const size_t piece = static_cast<size_t>(rate / 2);
+    std::vector<int16_t> out;
+    while (handedFrames < until) {
+        while (stretch.available() == 0) {
+            const qint64 end = bufferEnd();
+            if (nextFrame < end && nextFrame >= bufferStart) {
+                const qint64 count = qMin<qint64>(end - nextFrame, rate / 4);
+                stretch.put(buffer.data() + (nextFrame - bufferStart) * channels,
+                            static_cast<size_t>(count));
+                nextFrame += count;
+            } else if (bufferEnds && !stretchFinished) {
+                stretch.finish();
+                stretchFinished = true;
+            } else {
+                break;
+            }
+        }
+        const size_t most = static_cast<size_t>(qMin<qint64>(until - handedFrames, piece));
+        out.clear();
+        const size_t count = stretch.take(&out, most);
+        if (count == 0) {
+            break;
+        }
+        sink->playAudioBuffer(out.data(), static_cast<int>(count), static_cast<unsigned>(channels),
+                              sampleRate);
+        handedFrames += static_cast<qint64>(count);
     }
 }
 
 void AirVoicePlayer::tick()
 {
-    if (!wanted || !pcm) {
+    if (!wanted || !opened() || !sink) {
         ticker.stop();
         return;
     }
-    if (currentPositionMs() >= pcm->lengthMs()) {
+    const qint64 position = currentPositionMs();
+    const qint64 length = noteLengthMs > 0 ? noteLengthMs : -1;
+    if ((length > 0 && position >= length)
+        || (bufferEnds && nextFrame >= bufferEnd() && stretch.available() == 0
+            && position >= msOf(bufferEnd()))) {
         // The end: the note goes back to its start, ready to be heard again.
         wanted = false;
         offsetMs = 0;
         silence();
+    } else if (!bufferEnds && position >= msOf(nextFrame)) {
+        // KHANDAQ (media seek, 30.11.2026): what was read has been heard and the next piece is not
+        // here: the note waits where it is, and goes on once it comes (onRead).
+        offsetMs = position;
+        silence();
+        readOn();
     } else {
         feed();
+        readOn();
     }
     emit changed(current);
 }
@@ -704,8 +923,14 @@ qint64 AirVoicePlayer::currentPositionMs() const
     if (!wanted || !sink || !clock.isValid()) {
         return offsetMs;
     }
-    const qint64 length = pcm ? pcm->lengthMs() : 0;
-    return qMin(length, offsetMs + clock.elapsed());
+    // KHANDAQ (media speed, 30.11.2026): the note moves speed times as fast as the clock, and
+    // never past the sound handed so far.
+    const qint64 moved = Air::PlaybackSpeed::sourceMs(clock.elapsed(), speedPercent);
+    qint64 position = qMin(offsetMs + moved, msOf(nextFrame));
+    if (noteLengthMs > 0) {
+        position = qMin(position, noteLengthMs);
+    }
+    return qMax(offsetMs, position);
 }
 
 // ---- AirVoiceNote ----
@@ -718,15 +943,26 @@ AirVoiceNote::AirVoiceNote(QWidget* parent)
     button = new AirPlayButton(this);
     button->setObjectName(QStringLiteral("voiceListen"));
     wave = new AirVoiceWave(this);
+    // KHANDAQ (media speed, 30.11.2026): the speed, shown while the note has begun; its place is
+    // kept while it is hidden, so the wave keeps its width when the note starts.
+    speedButton = new AirButton(AirButton::Kind::Quiet, this);
+    speedButton->setObjectName(QStringLiteral("voiceSpeed"));
+    QSizePolicy speedPolicy = speedButton->sizePolicy();
+    speedPolicy.setRetainSizeWhenHidden(true);
+    speedButton->setSizePolicy(speedPolicy);
+    speedButton->hide();
     time = new QLabel(this);
     time->setTextFormat(Qt::PlainText);
     time->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);
+    // KHANDAQ (media seek, 30.11.2026): it keeps the width of "3:15 / 3:15", its words at its end.
+    time->setAlignment(Qt::AlignTrailing | Qt::AlignVCenter);
 
     auto* const layout = new QHBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(Space::s10);
     layout->addWidget(button);
     layout->addWidget(wave, 1);
+    layout->addWidget(speedButton);
     layout->addWidget(time);
 
     connect(button, &AirPlayButton::clicked, this, [this] {
@@ -741,8 +977,11 @@ AirVoiceNote::AirVoiceNote(QWidget* parent)
     connect(wave, &AirVoiceWave::scrubbed, this,
             static_cast<void (AirVoiceNote::*)()>(&AirVoiceNote::refresh));
     connect(wave, &AirVoiceWave::seekRequested, this, &AirVoiceNote::seekTo);
-    // With the focus on the play button the arrows move the note too.
+    connect(speedButton, &AirButton::clicked, this,
+            [] { AirVoicePlayer::instance().cycleSpeed(); });
+    // With the focus on the play button, or on the speed, the arrows move the note too.
     button->installEventFilter(this);
+    speedButton->installEventFilter(this);
     frames = new QTimer(this);
     frames->setInterval(frameMs);
     connect(frames, &QTimer::timeout, this, &AirVoiceNote::followSound);
@@ -772,9 +1011,24 @@ void AirVoiceNote::setNote(const QString& path_, qint64 lengthMs, bool here_, co
     refresh();
 }
 
+void AirVoiceNote::setTitle(const QString& title_)
+{
+    if (title == title_) {
+        return;
+    }
+    title = title_;
+    wave->setAccessibleName(name());
+    refresh();
+}
+
+QString AirVoiceNote::name() const
+{
+    return title.isEmpty() ? AirStrings::text(Text::VoiceNote) : title;
+}
+
 QString AirVoiceNote::spokenText() const
 {
-    return AirStrings::text(Text::FileNameAndSize).arg(AirStrings::text(Text::VoiceNote), time->text());
+    return AirStrings::text(Text::FileNameAndSize).arg(name(), time->text());
 }
 
 bool AirVoiceNote::isSeeking() const
@@ -784,7 +1038,7 @@ bool AirVoiceNote::isSeeking() const
 
 bool AirVoiceNote::eventFilter(QObject* watched, QEvent* event)
 {
-    if (watched == button && event->type() == QEvent::KeyPress) {
+    if ((watched == button || watched == speedButton) && event->type() == QEvent::KeyPress) {
         const auto* const key = static_cast<QKeyEvent*>(event);
         if (wave->takeArrow(key->key(), key->modifiers())) {
             return true;
@@ -829,13 +1083,29 @@ void AirVoiceNote::restyle()
     time->setFont(air().font(TextRole::Caption));
     AirPaint::textColor(time, air().color(Color::Ink3));
     wave->update();
+    keepSpeedWidth();
 }
 
 void AirVoiceNote::retranslate()
 {
     // KHANDAQ (voice knob, 29.11.2026): a screen reader hears the wave as the slider of the note.
-    wave->setAccessibleName(AirStrings::text(Text::VoiceNote));
+    wave->setAccessibleName(name());
+    speedButton->setToolTip(AirStrings::text(Text::VoiceSpeedName));
+    speedButton->setAccessibleName(AirStrings::text(Text::VoiceSpeedName));
+    keepSpeedWidth();
     refresh();
+}
+
+void AirVoiceNote::keepSpeedWidth()
+{
+    // As wide as the widest speed, so that a press on it never moves the wave.
+    int widest = 0;
+    for (const int step : Air::PlaybackSpeed::steps) {
+        speedButton->setText(speedText(step));
+        widest = qMax(widest, speedButton->sizeHint().width());
+    }
+    speedButton->setMinimumWidth(widest);
+    speedButton->setText(speedText(AirVoicePlayer::instance().speed()));
 }
 
 void AirVoiceNote::refresh(const QString& changedPath)
@@ -868,20 +1138,39 @@ void AirVoiceNote::refresh()
     } else if (!playing) {
         frames->stop();
     }
-    // At rest the length of the note, while it plays the time played so far, and while the knob
-    // is dragged the time where it is. A note whose length is not known yet, as one not here, says
-    // its size instead of "0:00".
+    // At rest the length of the note; KHANDAQ (media seek, 30.11.2026): once it has begun, where
+    // it is of its length, "0:42 / 3:15", and while the knob is dragged where the knob is. A note
+    // that is not here says its size, and one whose length is not known yet "--:--", not "0:00".
     QString words;
     if (wave->isHeld() && length > 0) {
-        words = Air::clockText(Air::VoiceSeek::positionAt(wave->played(), length) / 1000);
-    } else if (playing) {
-        words = Air::clockText(position / 1000);
-    } else if (length > 0 || sizeText.isEmpty()) {
-        words = Air::clockText(qMax<qint64>(0, length) / 1000);
-    } else {
+        words = positionOfLength(Air::VoiceSeek::positionAt(wave->played(), length), length);
+    } else if (playing || (here && position > 0)) {
+        words = length > 0 ? positionOfLength(position, length) : Air::clockText(position / 1000);
+    } else if (length > 0) {
+        words = Air::clockText(length / 1000);
+    } else if (!here && !sizeText.isEmpty()) {
         words = sizeText;
+    } else {
+        words = QString::fromLatin1(unknownLength);
     }
     time->setText(words);
+    // As wide as the widest it gets for this length, so that the wave does not move as it plays,
+    // and two pixels more for figures not all of one width.
+    const QString widest = length > 0 ? positionOfLength(length, length) : words;
+    time->setMinimumWidth(QFontMetrics(time->font()).horizontalAdvance(widest) + 2);
+    // KHANDAQ (media speed, 30.11.2026): the speed, while the note has begun.
+    speedButton->setText(speedText(player.speed()));
+    speedButton->setAccessibleDescription(speedButton->text());
+    speedButton->setVisible(here && (playing || position > 0));
+    // KHANDAQ (media seek, 30.11.2026): while the piece of the file where the knob is is read, the
+    // pointer over the wave says the note is busy.
+    if (here) {
+        const Qt::CursorShape shape =
+            player.isWaiting(path) ? Qt::BusyCursor : Qt::PointingHandCursor;
+        if (wave->cursor().shape() != shape) {
+            wave->setCursor(shape);
+        }
+    }
     button->setAccessibleDescription(words);
     setAccessibleName(spokenText());
 }

@@ -1,0 +1,65 @@
+{
+  "version": "0.2.96",
+  "date": "2026-12-01",
+  "title": "Khandaq links and cleaned names on the desktop, calls with less echo and fewer clicks",
+  "summary": "On the desktop, a Khandaq link opens a card for the person or group, your own link and QR are in You, and the names others choose are shown cleaned and told apart. Calls get an echo canceller that keeps up with the speaker, an even voice level and fewer clicks; audio files seek and play faster. The desktop gets 0.2.96; Android stays at 0.2.95 and the iPhone at TestFlight build 143028 (1.4.34).",
+  "commits": [],
+  "changes": [
+    {
+      "severity": "important",
+      "title": "Desktop: names others choose are shown cleaned and told apart",
+      "description": "A name, a group name or a file name somebody else chose is kept as it came and shown cleaned: no markup, no invisible characters, no text turned around by a direction mark. Two members of one name are both listed, each with \" #\" and the end of their key, so a member who takes another's name no longer hides them. Your own name is checked when you save it. A direction mark in a file name no longer disguises its extension, and the warning before a program opens checks the name you see (#473).",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "important",
+      "title": "Desktop calls: less echo, an even level, fewer clicks",
+      "description": "The echo canceller now knows how late the speaker plays and hears the chat's own sounds, so the other side no longer gets its voice back when the output is slow. Noise suppression and a gain control keep the voice at one level without clipping, a playout buffer stands before the speaker, the start of a word is no longer cut by the microphone gate, and the microphone stays when the device changes in a group call. The camera sends 640x480 or 720p at 30 frames a second. On a model of a lossy Wi-Fi link, clicks fell from 5.0 to 2.7 a minute and the echo is cut by 29 to 30 dB whatever the output delay (#471).",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Desktop: Khandaq links",
+      "description": "A khandaq: link or a khandaq.org/u link, from a browser, Finder or the command line, opens a card for the person or the group; a contact request goes only when you press it. Your own link and its QR code are in You, with Copy Link, Share and Reset Link. A link that comes before you sign in waits up to seven days, and the first start asks whether you have an invitation link to paste. The Windows installer, the .deb package and the macOS app register the links; the portable Windows and Linux archives take a pasted link (#469).",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Desktop groups: a copy of a message changes nothing twice",
+      "description": "A copy of a reaction no longer brings back an older one, an invitation to swap IDs you answered is not asked again, a message from history already shown is not added a second time, and a file you already have is not shown twice after a restart (#464).",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Desktop: audio files seek in their entry, voice notes and audio play faster",
+      "description": "An audio file plays and seeks in its own entry, as a voice note does, and both play at 1.25x, 1.5x and 2x with the pitch kept (#457).",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Desktop groups: a name in a service line opens the member's menu",
+      "description": "A member's name in a group's service line, such as a join or a new name, opens the member's menu, and service lines stand compact (#460).",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Desktop: a contact added back is the contact behind their group members again",
+      "description": "A contact you remove and add back by ID shows again with their photo and name where they are a group member, as on iOS and Android. Their full ID still goes with the contact (#463).",
+      "platforms": [
+        "desktop"
+      ]
+    }
+  ]
+}

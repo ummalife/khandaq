@@ -16,6 +16,18 @@ namespace AirTokens {
 enum class Color : int
 {
     Bg,
+    BubbleOther,
+    BubbleOtherInk,
+    BubbleOtherLink,
+    BubbleOtherMeta,
+    BubbleOtherPlate,
+    BubbleOtherSelected,
+    BubbleOwn,
+    BubbleOwnInk,
+    BubbleOwnLink,
+    BubbleOwnMeta,
+    BubbleOwnPlate,
+    BubbleOwnSelected,
     Danger,
     DangerFill,
     DangerSoft,
@@ -36,14 +48,19 @@ enum class Color : int
     LiveSoft,
     LockBottom,
     LockTop,
+    MarkSeen,
     MediaControl,
+    MediaDanger,
+    MediaSeen,
     MediaShade,
+    MediaTransit,
     OnInk,
     Private,
     PrivateSoft,
     Raised,
     Scrim,
     Selected,
+    ServicePlate,
     Shadow,
     Sunken,
     Surface,
@@ -59,10 +76,22 @@ enum class Color : int
     TransitTray,
 };
 
-constexpr int colorCount = 42;
+constexpr int colorCount = 59;
 
 constexpr QRgb lightColors[colorCount] = {
     0xfff3f4f6, // bg
+    0xffffffff, // bubble-other
+    0xff0f1218, // bubble-other-ink
+    0xff0f1218, // bubble-other-link
+    0xff59606f, // bubble-other-meta
+    0xffeceef2, // bubble-other-plate
+    0xffdde2e9, // bubble-other-selected
+    0xffd9efea, // bubble-own
+    0xff0f1218, // bubble-own-ink
+    0xff0f1218, // bubble-own-link
+    0xff4a6560, // bubble-own-meta
+    0xffe9f6f3, // bubble-own-plate
+    0xffc3e3db, // bubble-own-selected
     0xffbf3329, // danger
     0xffbf3329, // danger-fill
     0xfffbe4e1, // danger-soft
@@ -83,14 +112,19 @@ constexpr QRgb lightColors[colorCount] = {
     0xffe9f7ee, // live-soft
     0xff1c222a, // lock-bottom
     0xff0f1218, // lock-top
+    0xff017d65, // mark-seen
     0x33ffffff, // media-control
+    0xffff8b7e, // media-danger
+    0xff10b98f, // media-seen
     0xeb0f1218, // media-shade
+    0xfff0aa40, // media-transit
     0xffffffff, // on-ink
     0xff5a3fb4, // private
     0xfff0ecfb, // private-soft
     0xffffffff, // raised
     0x420a0c10, // scrim
     0xffe8ebf0, // selected
+    0xffe3e7ec, // service-plate
     0x470f1218, // shadow
     0xffeceef2, // sunken
     0xffffffff, // surface
@@ -108,6 +142,18 @@ constexpr QRgb lightColors[colorCount] = {
 
 constexpr QRgb darkColors[colorCount] = {
     0xff0c0f13, // bg
+    0xff1c222a, // bubble-other
+    0xffe7eaef, // bubble-other-ink
+    0xffe7eaef, // bubble-other-link
+    0xff959dab, // bubble-other-meta
+    0xff12161b, // bubble-other-plate
+    0xff2c3541, // bubble-other-selected
+    0xff163836, // bubble-own
+    0xffe7eaef, // bubble-own-ink
+    0xffe7eaef, // bubble-own-link
+    0xff9fbdb6, // bubble-own-meta
+    0xff0f2a28, // bubble-own-plate
+    0xff1d4843, // bubble-own-selected
     0xffff8b7e, // danger
     0xffb8352b, // danger-fill
     0xff3a1714, // danger-soft
@@ -128,14 +174,19 @@ constexpr QRgb darkColors[colorCount] = {
     0xff10301f, // live-soft
     0xff171c22, // lock-bottom
     0xff0c0f13, // lock-top
+    0xff10b98f, // mark-seen
     0x33ffffff, // media-control
+    0xffff8b7e, // media-danger
+    0xff10b98f, // media-seen
     0xeb05070a, // media-shade
+    0xfff0aa40, // media-transit
     0xff12161b, // on-ink
     0xffb9a6ff, // private
     0xff211b38, // private-soft
     0xff171c22, // raised
     0x73000000, // scrim
     0xff222a34, // selected
+    0xff171c22, // service-plate
     0x99000000, // shadow
     0xff1c222a, // sunken
     0xff12161b, // surface
@@ -179,6 +230,8 @@ constexpr int s64 = 64;
 } // namespace Space
 
 namespace Radius {
+constexpr int bubble = 16;
+constexpr int bubbleInner = 6;
 constexpr int card = 10;
 constexpr int control = 7;
 constexpr int field = 8;
@@ -191,12 +244,16 @@ constexpr int tick = 2;
 namespace Size {
 constexpr int badge = 20;
 constexpr int bar = 6;
+constexpr int bubbleMeasure = 520;
+constexpr int bubbleMin = 120;
 constexpr int chip = 32;
 constexpr int composeMax = 132;
 constexpr int control = 36;
 constexpr int controlSmall = 28;
 constexpr int dialog = 420;
 constexpr int dot = 8;
+constexpr int emojiDesk = 40;
+constexpr int emojiPhone = 48;
 constexpr int field = 40;
 constexpr int gripHeight = 5;
 constexpr int gripWidth = 36;

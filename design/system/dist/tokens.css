@@ -43,6 +43,23 @@
   --kq-ink-badge: #44464b;
   --kq-live-cell: #89bca7;
   --kq-transit-tray: #fdf5e8;
+  --kq-bubble-own: #d9efea;
+  --kq-bubble-own-ink: #0f1218;
+  --kq-bubble-own-meta: #4a6560;
+  --kq-bubble-own-link: #0f1218;
+  --kq-bubble-own-plate: #e9f6f3;
+  --kq-bubble-own-selected: #c3e3db;
+  --kq-bubble-other: #ffffff;
+  --kq-bubble-other-ink: #0f1218;
+  --kq-bubble-other-meta: #59606f;
+  --kq-bubble-other-link: #0f1218;
+  --kq-bubble-other-plate: #eceef2;
+  --kq-bubble-other-selected: #dde2e9;
+  --kq-service-plate: #e3e7ec;
+  --kq-mark-seen: #017d65;
+  --kq-media-seen: #10b98f;
+  --kq-media-transit: #f0aa40;
+  --kq-media-danger: #ff8b7e;
   --kq-shadow: #0f121847;
   --kq-space-2: 2px;
   --kq-space-4: 4px;
@@ -63,6 +80,8 @@
   --kq-radius-field: 8px;
   --kq-radius-card: 10px;
   --kq-radius-sheet: 14px;
+  --kq-radius-bubble: 16px;
+  --kq-radius-bubble-inner: 6px;
   --kq-radius-round: 999px;
   --kq-stroke-hairline: 1px;
   --kq-stroke-strong: 1.5px;
@@ -76,6 +95,8 @@
   --kq-size-row-desk-compact: 44px;
   --kq-size-list-column: 352px;
   --kq-size-text-measure: 760px;
+  --kq-size-bubble-measure: 520px;
+  --kq-size-bubble-min: 120px;
   --kq-size-icon: 20px;
   --kq-size-tile-phone: 40px;
   --kq-size-tile-desk: 32px;
@@ -101,6 +122,8 @@
   --kq-size-grip-width: 36px;
   --kq-size-grip-height: 5px;
   --kq-size-link-mark: 30px;
+  --kq-size-emoji-phone: 48px;
+  --kq-size-emoji-desk: 40px;
   --kq-size-hours: 168px;
   --kq-size-hour-cell: 12px;
   --kq-size-hour-cell-tall: 28px;
@@ -184,6 +207,23 @@
     --kq-ink-badge: #b8bbc0;
     --kq-live-cell: #2c7052;
     --kq-transit-tray: #261f14;
+    --kq-bubble-own: #163836;
+    --kq-bubble-own-ink: #e7eaef;
+    --kq-bubble-own-meta: #9fbdb6;
+    --kq-bubble-own-link: #e7eaef;
+    --kq-bubble-own-plate: #0f2a28;
+    --kq-bubble-own-selected: #1d4843;
+    --kq-bubble-other: #1c222a;
+    --kq-bubble-other-ink: #e7eaef;
+    --kq-bubble-other-meta: #959dab;
+    --kq-bubble-other-link: #e7eaef;
+    --kq-bubble-other-plate: #12161b;
+    --kq-bubble-other-selected: #2c3541;
+    --kq-service-plate: #171c22;
+    --kq-mark-seen: #10b98f;
+    --kq-media-seen: #10b98f;
+    --kq-media-transit: #f0aa40;
+    --kq-media-danger: #ff8b7e;
     --kq-shadow: #00000099;
   }
 }
@@ -231,6 +271,23 @@
   --kq-ink-badge: #b8bbc0;
   --kq-live-cell: #2c7052;
   --kq-transit-tray: #261f14;
+  --kq-bubble-own: #163836;
+  --kq-bubble-own-ink: #e7eaef;
+  --kq-bubble-own-meta: #9fbdb6;
+  --kq-bubble-own-link: #e7eaef;
+  --kq-bubble-own-plate: #0f2a28;
+  --kq-bubble-own-selected: #1d4843;
+  --kq-bubble-other: #1c222a;
+  --kq-bubble-other-ink: #e7eaef;
+  --kq-bubble-other-meta: #959dab;
+  --kq-bubble-other-link: #e7eaef;
+  --kq-bubble-other-plate: #12161b;
+  --kq-bubble-other-selected: #2c3541;
+  --kq-service-plate: #171c22;
+  --kq-mark-seen: #10b98f;
+  --kq-media-seen: #10b98f;
+  --kq-media-transit: #f0aa40;
+  --kq-media-danger: #ff8b7e;
   --kq-shadow: #00000099;
 }
 

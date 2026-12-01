@@ -20,6 +20,8 @@
     <dimen name="kq_radius_field">8dp</dimen>
     <dimen name="kq_radius_card">10dp</dimen>
     <dimen name="kq_radius_sheet">14dp</dimen>
+    <dimen name="kq_radius_bubble">16dp</dimen>
+    <dimen name="kq_radius_bubble_inner">6dp</dimen>
     <dimen name="kq_radius_round">999dp</dimen>
     <dimen name="kq_stroke_hairline">1dp</dimen>
     <dimen name="kq_stroke_strong">1.5dp</dimen>
@@ -33,6 +35,8 @@
     <dimen name="kq_size_row_desk_compact">44dp</dimen>
     <dimen name="kq_size_list_column">352dp</dimen>
     <dimen name="kq_size_text_measure">760dp</dimen>
+    <dimen name="kq_size_bubble_measure">520dp</dimen>
+    <dimen name="kq_size_bubble_min">120dp</dimen>
     <dimen name="kq_size_icon">20dp</dimen>
     <dimen name="kq_size_tile_phone">40dp</dimen>
     <dimen name="kq_size_tile_desk">32dp</dimen>
@@ -58,6 +62,8 @@
     <dimen name="kq_size_grip_width">36dp</dimen>
     <dimen name="kq_size_grip_height">5dp</dimen>
     <dimen name="kq_size_link_mark">30dp</dimen>
+    <dimen name="kq_size_emoji_phone">48dp</dimen>
+    <dimen name="kq_size_emoji_desk">40dp</dimen>
     <dimen name="kq_size_hours">168dp</dimen>
     <dimen name="kq_size_hour_cell">12dp</dimen>
     <dimen name="kq_size_hour_cell_tall">28dp</dimen>

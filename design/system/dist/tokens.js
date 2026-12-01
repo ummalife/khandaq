@@ -25,7 +25,7 @@ window.KQ_TOKENS = {
     "selected": {
       "light": "#e8ebf0",
       "dark": "#222a34",
-      "use": "selected row, own message tint"
+      "use": "selected row, ground of a message that mentions you"
     },
     "ink": {
       "light": "#0f1218",
@@ -206,6 +206,91 @@ window.KQ_TOKENS = {
       "light": "#fdf5e8",
       "dark": "#261f14",
       "use": "ground of the On its way tray"
+    },
+    "bubble-own": {
+      "light": "#d9efea",
+      "dark": "#163836",
+      "use": "own bubble, tinted from the brand teal"
+    },
+    "bubble-own-ink": {
+      "light": "#0f1218",
+      "dark": "#e7eaef",
+      "use": "text in an own bubble"
+    },
+    "bubble-own-meta": {
+      "light": "#4a6560",
+      "dark": "#9fbdb6",
+      "use": "time, edited, sending, sent and delivered marks, sizes and other secondary text in an own bubble"
+    },
+    "bubble-own-link": {
+      "light": "#0f1218",
+      "dark": "#e7eaef",
+      "use": "link in an own bubble, underlined"
+    },
+    "bubble-own-plate": {
+      "light": "#e9f6f3",
+      "dark": "#0f2a28",
+      "use": "plate inside an own bubble: reply quote, file glyph, Play, call glyph"
+    },
+    "bubble-own-selected": {
+      "light": "#c3e3db",
+      "dark": "#1d4843",
+      "use": "own bubble while its menu is open, chosen in a selection, or glowing"
+    },
+    "bubble-other": {
+      "light": "#ffffff",
+      "dark": "#1c222a",
+      "use": "bubble of another person"
+    },
+    "bubble-other-ink": {
+      "light": "#0f1218",
+      "dark": "#e7eaef",
+      "use": "text in another person's bubble"
+    },
+    "bubble-other-meta": {
+      "light": "#59606f",
+      "dark": "#959dab",
+      "use": "time, edited, sizes and other secondary text in another person's bubble, and in a private one"
+    },
+    "bubble-other-link": {
+      "light": "#0f1218",
+      "dark": "#e7eaef",
+      "use": "link in another person's bubble, underlined"
+    },
+    "bubble-other-plate": {
+      "light": "#eceef2",
+      "dark": "#12161b",
+      "use": "plate inside another person's bubble: reply quote, file glyph, Play, call glyph"
+    },
+    "bubble-other-selected": {
+      "light": "#dde2e9",
+      "dark": "#2c3541",
+      "use": "another person's bubble while its menu is open, chosen in a selection, or glowing"
+    },
+    "service-plate": {
+      "light": "#e3e7ec",
+      "dark": "#171c22",
+      "use": "plate under a day, the unread mark, a service line, the time of a large emoji"
+    },
+    "mark-seen": {
+      "light": "#017d65",
+      "dark": "#10b98f",
+      "use": "two checks of a message that was seen"
+    },
+    "media-seen": {
+      "light": "#10b98f",
+      "dark": "#10b98f",
+      "use": "two checks of a seen message over a picture, on media-shade"
+    },
+    "media-transit": {
+      "light": "#f0aa40",
+      "dark": "#f0aa40",
+      "use": "clock of a waiting message over a picture, on media-shade"
+    },
+    "media-danger": {
+      "light": "#ff8b7e",
+      "dark": "#ff8b7e",
+      "use": "mark of a message not sent over a picture, on media-shade"
     },
     "shadow": {
       "light": "#0f121847",
@@ -423,6 +508,237 @@ window.KQ_TOKENS = {
       "min": 4.5
     },
     {
+      "fg": "bubble-own-ink",
+      "on": [
+        "bubble-own",
+        "bubble-own-plate",
+        "bubble-own-selected"
+      ],
+      "min": 7.0
+    },
+    {
+      "fg": "bubble-own-meta",
+      "on": [
+        "bubble-own",
+        "bubble-own-plate",
+        "bubble-own-selected"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "bubble-own-link",
+      "on": [
+        "bubble-own",
+        "bubble-own-plate",
+        "bubble-own-selected"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "bubble-other-ink",
+      "on": [
+        "bubble-other",
+        "bubble-other-plate",
+        "bubble-other-selected",
+        "selected",
+        "private-soft"
+      ],
+      "min": 7.0
+    },
+    {
+      "fg": "bubble-other-meta",
+      "on": [
+        "bubble-other",
+        "bubble-other-plate",
+        "bubble-other-selected",
+        "selected",
+        "private-soft"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "bubble-other-link",
+      "on": [
+        "bubble-other",
+        "bubble-other-plate",
+        "bubble-other-selected",
+        "selected",
+        "private-soft"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "tone-1",
+      "on": [
+        "bubble-own-plate",
+        "bubble-other",
+        "bubble-other-plate",
+        "bubble-other-selected",
+        "selected",
+        "private-soft",
+        "service-plate"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "tone-2",
+      "on": [
+        "bubble-own-plate",
+        "bubble-other",
+        "bubble-other-plate",
+        "bubble-other-selected",
+        "selected",
+        "private-soft",
+        "service-plate"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "tone-3",
+      "on": [
+        "bubble-own-plate",
+        "bubble-other",
+        "bubble-other-plate",
+        "bubble-other-selected",
+        "selected",
+        "private-soft",
+        "service-plate"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "tone-4",
+      "on": [
+        "bubble-own-plate",
+        "bubble-other",
+        "bubble-other-plate",
+        "bubble-other-selected",
+        "selected",
+        "private-soft",
+        "service-plate"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "tone-5",
+      "on": [
+        "bubble-own-plate",
+        "bubble-other",
+        "bubble-other-plate",
+        "bubble-other-selected",
+        "selected",
+        "private-soft",
+        "service-plate"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "tone-6",
+      "on": [
+        "bubble-own-plate",
+        "bubble-other",
+        "bubble-other-plate",
+        "bubble-other-selected",
+        "selected",
+        "private-soft",
+        "service-plate"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "danger",
+      "on": [
+        "bubble-own",
+        "bubble-own-plate",
+        "bubble-other",
+        "bubble-other-plate"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "danger",
+      "on": [
+        "bubble-own-selected",
+        "bubble-other-selected",
+        "service-plate"
+      ],
+      "min": 3.0
+    },
+    {
+      "fg": "transit",
+      "on": [
+        "bubble-own",
+        "bubble-own-plate",
+        "bubble-other",
+        "bubble-other-plate"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "transit",
+      "on": [
+        "bubble-own-selected",
+        "bubble-other-selected",
+        "service-plate"
+      ],
+      "min": 3.0
+    },
+    {
+      "fg": "private",
+      "on": [
+        "bubble-other-selected"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "mark-seen",
+      "on": [
+        "bg",
+        "surface",
+        "raised",
+        "selected",
+        "bubble-own",
+        "bubble-own-selected",
+        "service-plate"
+      ],
+      "min": 3.0
+    },
+    {
+      "fg": "ink",
+      "on": [
+        "service-plate"
+      ],
+      "min": 7.0
+    },
+    {
+      "fg": "ink-2",
+      "on": [
+        "service-plate"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "media-seen",
+      "on": [
+        "media-shade"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "media-transit",
+      "on": [
+        "media-shade"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "media-danger",
+      "on": [
+        "media-shade"
+      ],
+      "min": 4.5
+    },
+    {
       "fg": "switch-on",
       "on": [
         "bg",
@@ -467,6 +783,8 @@ window.KQ_TOKENS = {
     "field": 8,
     "card": 10,
     "sheet": 14,
+    "bubble": 16,
+    "bubble-inner": 6,
     "round": 999
   },
   "stroke": {
@@ -510,6 +828,8 @@ window.KQ_TOKENS = {
     "row-desk-compact": 44,
     "list-column": 352,
     "text-measure": 760,
+    "bubble-measure": 520,
+    "bubble-min": 120,
     "icon": 20,
     "tile-phone": 40,
     "tile-desk": 32,
@@ -535,6 +855,8 @@ window.KQ_TOKENS = {
     "grip-width": 36,
     "grip-height": 5,
     "link-mark": 30,
+    "emoji-phone": 48,
+    "emoji-desk": 40,
     "hours": 168,
     "hour-cell": 12,
     "hour-cell-tall": 28,

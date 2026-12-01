@@ -1608,12 +1608,7 @@ button {
 
 /* ---- conversation pieces ---- */
 
-.kq-log {
-  display: grid;
-  gap: var(--kq-space-2);
-  padding: var(--kq-space-12) var(--kq-space-16);
-}
-
+/* A row of the On its way tray: the time, the text, the mark. */
 .kq-entry {
   display: grid;
   grid-template-columns: var(--kq-size-time-column) minmax(0, 1fr) var(--kq-size-mark);
@@ -1636,21 +1631,183 @@ button {
   font-weight: 600;
 }
 
-.kq-entry.is-me .kq-entry-who {
-  color: var(--kq-tone-5);
-}
-
 .kq-entry-text {
   overflow-wrap: anywhere;
 }
 
-/* The day heads its own messages, set where their text starts; no rules on either side. */
-.kq-day {
-  margin: var(--kq-space-12) 0 var(--kq-space-4);
-  padding-inline-start: calc(var(--kq-size-time-column) + var(--kq-space-10));
-  color: var(--kq-ink-3);
+/* The conversation: bubbles on the ground. The float lets the meta end the last line when it fits there
+   and takes the next line when it does not; the clients ask their text system the same question. */
+.kq-log {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: var(--kq-space-12) var(--kq-space-16);
+  background: var(--kq-bg);
+}
+
+.kq-log .kq-entry {
+  position: relative;
+  display: flow-root;
+  max-width: min(80%, var(--kq-size-bubble-measure));
+  margin-top: var(--kq-space-8);
+  padding: var(--kq-space-6) var(--kq-space-12);
+  border-radius: var(--kq-radius-bubble);
+  background: var(--kq-bubble-other);
+  color: var(--kq-bubble-other-ink);
+  --kq-entry-meta: var(--kq-bubble-other-meta);
+  --kq-entry-plate: var(--kq-bubble-other-plate);
+}
+
+.kq-log .kq-entry.is-run {
+  margin-top: var(--kq-space-2);
+  border-start-start-radius: var(--kq-radius-bubble-inner);
+}
+
+.kq-log .kq-entry.has-next {
+  border-end-start-radius: var(--kq-radius-bubble-inner);
+}
+
+.kq-log .kq-entry.is-selected {
+  background: var(--kq-bubble-other-selected);
+}
+
+.kq-log .kq-entry.is-mention {
+  background: var(--kq-selected);
+  --kq-entry-plate: var(--kq-bubble-other);
+}
+
+.kq-log .kq-entry.is-me {
+  align-self: flex-end;
+  background: var(--kq-bubble-own);
+  color: var(--kq-bubble-own-ink);
+  --kq-entry-meta: var(--kq-bubble-own-meta);
+  --kq-entry-plate: var(--kq-bubble-own-plate);
+}
+
+.kq-log .kq-entry.is-me.is-run {
+  border-start-start-radius: var(--kq-radius-bubble);
+  border-start-end-radius: var(--kq-radius-bubble-inner);
+}
+
+.kq-log .kq-entry.is-me.has-next {
+  border-end-start-radius: var(--kq-radius-bubble);
+  border-end-end-radius: var(--kq-radius-bubble-inner);
+}
+
+.kq-log .kq-entry.is-me.is-selected {
+  background: var(--kq-bubble-own-selected);
+}
+
+/* In a group the others leave room for a tile; it stands level with the bottom of the last bubble of a run. */
+.kq-log-group .kq-entry:not(.is-me) {
+  margin-inline-start: calc(var(--kq-size-tile-compact) + var(--kq-space-8));
+}
+
+.kq-log .kq-entry .kq-tile {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: calc(-1 * (var(--kq-size-tile-compact) + var(--kq-space-8)));
+  width: var(--kq-size-tile-compact);
+  height: var(--kq-size-tile-compact);
+}
+
+.kq-entry-meta {
+  display: inline-flex;
+  float: inline-end;
+  align-items: center;
+  gap: var(--kq-space-4);
+  margin-inline-start: var(--kq-space-8);
+  padding-top: var(--kq-space-4);
+}
+
+.kq-log .kq-entry-time {
+  padding: 0;
+  color: var(--kq-entry-meta);
+}
+
+.kq-log .kq-st {
+  color: var(--kq-entry-meta);
+}
+
+.kq-log .kq-st-seen {
+  color: var(--kq-mark-seen);
+}
+
+.kq-log .kq-st-wait {
+  color: var(--kq-transit);
+}
+
+.kq-log .kq-st-fail {
+  color: var(--kq-danger);
+}
+
+.kq-log .kq-entry .kq-btn {
+  height: var(--kq-size-control-small);
+  padding: 0;
+  color: var(--kq-danger);
+}
+
+/* A reply quote: the plate of the bubble, the name in the tone of the quoted person. */
+.kq-quote {
+  display: block;
+  margin-bottom: var(--kq-space-4);
+  padding: var(--kq-space-4) var(--kq-space-8);
+  border-radius: var(--kq-radius-small);
+  background: var(--kq-entry-plate);
   font: var(--kq-type-caption);
+}
+
+.kq-quote b {
+  display: block;
+  color: var(--who);
+  font-weight: 600;
+}
+
+/* Days, the unread mark and service lines: centred words on a plate, no bubble. */
+.kq-day,
+.kq-service {
+  align-self: center;
+  max-width: 80%;
+  padding: var(--kq-space-4) var(--kq-space-10);
+  border-radius: var(--kq-radius-bubble);
+  background: var(--kq-service-plate);
+  color: var(--kq-ink-2);
+  font: var(--kq-type-caption);
+  text-align: center;
+}
+
+.kq-day {
+  margin: var(--kq-space-8) 0 0;
   font-weight: 500;
+}
+
+.kq-service {
+  margin-top: var(--kq-space-8);
+}
+
+.kq-service + .kq-service {
+  margin-top: var(--kq-space-2);
+}
+
+.kq-reacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kq-space-4);
+  margin-top: var(--kq-space-4);
+}
+
+.kq-react {
+  padding: var(--kq-space-4) var(--kq-space-8);
+  border-radius: var(--kq-radius-round);
+  background: var(--kq-bubble-other);
+  color: var(--kq-bubble-other-ink);
+  font: var(--kq-type-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.kq-react.is-me {
+  background: var(--kq-bubble-own);
+  color: var(--kq-bubble-own-ink);
 }
 
 .kq-queue {
@@ -2104,11 +2261,6 @@ button {
   margin: 0;
   color: var(--kq-ink-2);
   font: var(--kq-type-caption);
-}
-
-.sg-dossier-log {
-  padding: var(--kq-space-16);
-  color: var(--kq-ink-3);
 }
 
 /* ---- reduced motion ----

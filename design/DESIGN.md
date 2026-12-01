@@ -29,11 +29,14 @@ delivery, and each colour has one meaning:
 - red `danger`: broken, blocked, not sent;
 - blue `focus`: the keyboard focus ring and nothing else.
 
+One colour reports nothing: the tint of your own bubbles (`bubble-own`, 01.12.2026), thinned from the
+brand teal. The teal itself, `mark-seen`, is the two checks of a message that was seen and nothing else.
+
 Six `tone-*` colours tint author names in groups and the initials on tiles (on `sunken`). The tone is
 fixed by a key, the same on every client: FNV-1a over the key in upper case, UTF-8, modulo 6; the key
 is the person's public key, or the chat id for a group. Test vectors live in
 `khandaq-ios/AntidoteTests/AirListModelTests.swift`. Everything else is `ink` on `bg`, `surface` and
-`sunken`.
+`sunken`, and on the bubbles of a conversation.
 
 ### The owner's choice
 
@@ -82,8 +85,8 @@ Rules on top of the generated palette below:
 - iOS scales every role with the person's text size (`UIFontMetrics`, see `KQFont` in
   `DesignTokens.swift`); the system face stands in until the Plex files are in the app bundle.
 - At the accessibility text sizes on iOS nothing is cut: a button's words wrap whole and the button
-  grows taller, a note takes as many lines as its words need, and the time of an entry stands above
-  its text (see the conversation on the phone).
+  grows taller, a note takes as many lines as its words need, and a bubble takes the whole width between
+  its margins (see Bubbles).
 - Glyphs and the header keep their size while the text grows. At the accessibility text sizes on iOS a
   long press shows such a control large in the middle of the screen with its name (the Large Content
   Viewer, as the system does for its own bar items): the icon buttons of Air, the paperclip, the
@@ -103,22 +106,22 @@ Rules on top of the generated palette below:
   network) with Settings and Create, the command line "Find a chat or paste an ID", the pills
   All, Requests, In transit, Favorites with their counts (All has a pill of its own since 0.2.65:
   without one, the list a swipe led to was a folder nobody could see). The list: Requests, Online now, Offline, Just
-  for you; while searching, Messages. The conversation is a transcript without bubbles: the time and
-  the delivery mark end each entry at the far edge, the On its way tray above the composer. New
+  for you; while searching, Messages. The conversation is bubbles on the ground (see Bubbles): ours at the
+  end edge, tinted, the time and the delivery mark inside, the On its way tray above the composer. New
   contact is a bottom sheet with the ID field and its ruler. Touch targets are at least 44 pt; small
   marks (filter pills, inline Retry) keep their drawn size and get a 44 pt touch area around them.
-- **Desktop.** The list column is `list-column` wide, conversation text stops at `text-measure`. The
-  dossier opens from the conversation header over the transcript; the list stays. The command line
-  takes `/`.
-- **Radius shows the level of an element:** control 7, field 8, card 10, sheet 14, `round` for
-  counters, badges and switches.
+- **Desktop.** The list column is `list-column` wide, the column of a conversation stops at `text-measure`
+  and a bubble in it at `bubble-measure`. The dossier opens from the conversation header over the log; the
+  list stays. The command line takes `/`.
+- **Radius shows the level of an element:** control 7, field 8, card 10, sheet 14, `bubble` 16 (a message
+  and the plates of days and service lines, 6 inside a run), `round` for counters, badges and switches.
 
 ## Motion
 
 - Only transform, opacity and clip-path move. Durations and curves are tokens; script-built keyframes
   read them at run time (`token()` in `design/system/site/system.js`).
 - **Signature gesture, once per event: the person came online.** Their row moves from Offline to Online
-  now (`layout`, FLIP) and the tray unloads into the transcript one message at a time (`stagger`).
+  now (`layout`, FLIP) and the tray unloads into the log one message at a time (`stagger`).
   In code: `momentMove` and `momentTray` in `design/system/site/system.js`; the request accepted
   moment is `momentAccept`, the dossier is `toggleDossier`.
 - **Reduced motion:** nothing travels; states change with a fade of at most 120 ms. Nothing in the
@@ -140,7 +143,8 @@ All live on the design system page, in both themes:
 | Segmented control, switch, check box, radio | `kq-seg`, `kq-switch`, `kq-check`, `kq-radio` | |
 | Filter pills, list rows, section heads, tiles | `kq-pill`, `kq-row`, `kq-sec-head`, `kq-tile` | initials in Plex Sans |
 | Link mark, day strip, message states | `kq-lm`, `kq-cells`, `kq-state` | |
-| Transcript, day head, tray | `kq-entry`, `kq-day`, `kq-queue` | |
+| Bubble, run, meta, tile of its author | `kq-log`, `kq-log-group`, `kq-entry`, `kq-entry-meta` | `is-me`, `is-run`, `has-next`, `is-selected`, `is-mention` |
+| Quote, reactions, day and service plates, tray | `kq-quote`, `kq-reacts`, `kq-day`, `kq-service`, `kq-queue` | a row of the tray is `kq-entry` outside `kq-log` |
 | Incoming request, group invitation, read-only notice | `kq-req`, `kq-readonly` | |
 | Skeleton, progress | `kq-skel`, `kq-bar` | skeletons stand still |
 | Toast, dialog, sheet | `kq-toast`, `kq-dialog`, `kq-sheet` | the only elements with a shadow |
@@ -154,7 +158,7 @@ the frame, is done; screen decisions are added here as each screen lands in the 
 | --- | --- | --- |
 | Theme choice on iOS | System, light or dark in Settings; colours resolve per trait collection | in the iOS client |
 | Main screen Air (E1, E2) | One screen instead of four tabs, sections by reachability | in the iOS client; next Android, then desktop |
-| Conversation with one person (E5, E6, E7, E10, E16) | A transcript with the time at the end of each entry (a time column until 28.11.2026), the In transit tray, the composer with its delivery hint, the dossier from the header | in the iOS and Android clients; next desktop |
+| Conversation with one person (E5, E6, E7, E10, E16) | Bubbles since 01.12.2026 (a transcript before; see Bubbles), the In transit tray, the composer with its delivery hint, the dossier from the header | the transcript in every client; bubbles for 0.2.99 in all three |
 | Block (contract for every client) | A local block list of public keys: Block in the dossier, the list in Settings > Privacy > Blocked | in the iOS client; next Android, then desktop |
 | New contact and the command line (E11, E3) | The ID ruler with a real check, Send request above the keyboard, the start of an ID in the command line | in the iOS client; next Android, then desktop |
 | Requests and group invitations (E12) | Cards above the sections until answered; Decline is taken back from a toast, not asked about | in the iOS client; next Android, then desktop |
@@ -232,33 +236,248 @@ Deferred, with the screens they belong to:
 | A flag for messages that mention you | the list would need a count of unread mentions per chat, which nothing keeps yet | stage 3, groups (E13) |
 | "Paste ID" button for the clipboard | a programmatic clipboard read makes iOS ask for permission; pasting into the command line already works | stage 3, new contact (E11) |
 
+### Bubbles: the conversation on every client
+
+The owner, 01.12.2026, for 0.2.99: «да, пузыри, в 0.2.99 на всех трёх платформах» ("yes, bubbles, in 0.2.99,
+on all three platforms"; #102). It takes the place of the transcript of 11.11.2026 in every conversation:
+with a person, in a group, the private messages with a member of a group, Saved Messages, the preview of a
+chat. One contract for iOS, Android and the desktop. A number is a point on iOS, a dp on Android, a
+device-independent pixel on the desktop. Start and end are the interface's: in a right-to-left interface
+everything below is mirrored, the corners too. Nothing here changes what goes over the wire, what is stored
+or what a message can do.
+
+#### Sides and width
+
+- **Ground.** The log stands on `bg` with no wallpaper. The header, the band, the tray and the field keep
+  their grounds. A bubble has no border and no shadow: it separates by its colour, as a card does.
+- **Ours** stand at the end edge on `bubble-own`, **theirs** at the start edge on `bubble-other`. The side
+  and the tint say whose it is, so with one person no name and no tile is drawn, and "You" is drawn nowhere;
+  a screen reader still says the author of every message first. In Saved Messages everything is ours.
+- **Margin** from a bubble to the edge of its column: 8 on a phone, 16 on a tablet and the desktop.
+- **The column** is the width of the log inside the safe area, at most `text-measure` (760) and centred on
+  the ground past that (a tablet, a wide window), so both sides of a conversation stay in one glance.
+- **Widest bubble:** the smaller of 0.8 of the column, rounded down, and `bubble-measure` (520 at the default
+  message size, in proportion with a larger or smaller one), the tile beside it not counted. At the
+  accessibility text sizes (iOS from AX1, Android from font scale 1.3) the whole column between its margins.
+  A bubble is as wide as its content needs up to that, never stretched to it.
+- **In a group** another member's bubble starts after their tile: the margin, `tile-compact` (28), 8. The
+  tile stands once in a run, at its last bubble, its bottom level with the bottom of the bubble (never with
+  the reactions under it); the other bubbles of the run leave the column empty. A tap on it opens the member,
+  as today. At the accessibility text sizes there is no column, as today. Ours have neither tile nor column.
+- **The author's name** in a group is the first line inside the first bubble of a run: `label` at weight
+  600 in the author's tone, with the role of the founder and the moderators as today, at most two lines, whole
+  at the accessibility sizes; it opens the member, as today. The name is cleaned and isolated
+  (`docs/NAMES.md`, 5.3 and 6.2); a group name, a topic or a file name is display-safe text (section 8
+  there). "Author not confirmed" takes its place in the bubble's meta colour and begins a run of its own.
+
+#### Shape
+
+- **Radius** `bubble` (16), at most half of the bubble's height.
+- **A run** is messages one after another with the same author, on the same day, each less than five minutes
+  after the one before, with nothing between them: a day, the unread mark and a service line end it. Every
+  kind of message takes part (until now a file ended a run), ours and theirs, with a person and in a group.
+  A private message in the group feed, a message without a confirmed author and a large emoji each stand as a
+  run of one.
+- **Inside a run** the corners on the author's side that face a neighbour take `bubble-inner` (6): the top one
+  when a bubble of the run stands above, the bottom one when one stands below. The other two stay 16. So a
+  run reads as one shape that opens and closes round. Reactions between two bubbles change no corner.
+- **Gaps:** 2 between the bubbles of a run, 8 between runs, 8 around a day, an unread mark and a service
+  line; 4 from a bubble to its reactions.
+- **Padding:** 12 at the sides, 8 above and below on a phone, 6 on the desktop. Between the parts inside: 2
+  after the name, 4 after a quote, a note or a forwarded line.
+- **No tail.** The side, the tint and the rounded end of a run already say whose a bubble is and where the run
+  ends, and the tile stands exactly there in a group. The owner turned the tail down when it was the sign of
+  a direction (B Tail, above); a drawn one would need its own path in three clients, in the mask of every
+  picture, in the mirror and in the lifted bubble of the menu, while four corner radii are native in all
+  three.
+
+#### Colours
+
+A bubble holds two inks, its ink and its meta; `ink-2` and `ink-3` are not used inside one. Lowest contrast
+of each pair, light / dark, rounded down (`build.py` holds every pair to its rule in `tokens.json`):
+
+| Fill | Light, dark | Ink, link | Meta | Lowest tone | `danger` | `transit` | `mark-seen` | Stands on |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `bubble-own` | `#d9efea`, `#163836` | 15.61 / 10.53 | 5.26 / 6.30 | none on it | 4.69 / 5.59 | 4.50 / 6.36 | 4.24 / 5.05 | `bg` 1.09 / 1.51 |
+| `bubble-own-plate` | `#e9f6f3`, `#0f2a28` | 16.91 / 12.59 | 5.70 / 7.54 | 5.58 / 6.67 | 5.09 / 6.68 | 4.88 / 7.61 | none on it | `bubble-own` 1.08 / 1.19 |
+| `bubble-own-selected` | `#c3e3db`, `#1d4843` | 13.68 / 8.45 | 4.61 / 5.06 | none on it | 4.12 / 4.48 | 3.95 / 5.11 | 3.71 / 4.05 | `bubble-own` 1.14 / 1.24 |
+| `bubble-other` | `#ffffff`, `#1c222a` | 18.74 / 13.27 | 6.31 / 5.86 | 6.18 / 7.02 | 5.64 / 7.04 | 5.41 / 8.02 | none on it | `bg` 1.10 / 1.19 |
+| `bubble-other-plate` | `#eceef2`, `#12161b` | 16.14 / 15.05 | 5.43 / 6.64 | 5.32 / 7.97 | 4.85 / 7.99 | 4.66 / 9.10 | none on it | `bubble-other` 1.16 / 1.13 |
+| `bubble-other-selected` | `#dde2e9`, `#2c3541` | 14.40 / 10.28 | 4.84 / 4.54 | 4.75 / 5.44 | 4.33 / 5.46 | 4.15 / 6.22 | none on it | `bubble-other` 1.30 / 1.29 |
+| `selected` | `#e8ebf0`, `#222a34` | 15.68 / 12.01 | 5.28 / 5.30 | 5.17 / 6.36 | 4.72 / 6.38 | 4.53 / 7.26 | none on it | `bg` 1.08 / 1.32 |
+| `private-soft` | `#f0ecfb`, `#211b38` | 16.15 / 13.61 | 5.43 / 6.01 | 5.33 / 7.21 | 4.86 / 7.23 | 4.66 / 8.23 | none on it | `bg` 1.05 / 1.16 |
+| `service-plate` | `#e3e7ec`, `#171c22` | 15.09 / 14.20 | 6.41 / 7.32 | 4.98 / 7.52 | 4.54 / 7.54 | 4.35 / 8.59 | 4.10 / 6.81 | `bg` 1.12 / 1.12 |
+
+- **Rules:** ink 7:1; meta, links, tones and `private` (6.45 / 7.79 on `private-soft`, 5.75 / 5.88 on
+  `bubble-other-selected`) 4.5:1; `danger` and `transit` 4.5:1 on a fill and a plate, 3:1 on a selected fill,
+  which lasts as long as the menu or the choice (as `live` on `selected`) and where the words and the mark
+  carry the meaning, and on the service plate, where they are marks; `mark-seen` 3:1, a mark. The last column is
+  how far a fill stands from what lies under it, and a selected one from the same bubble at rest.
+- **The tint** comes from the brand teal (`mark-seen`), thinned until every ink on it holds its rule. It is the
+  one colour in the log that reports nothing: it says "ours". Green, amber and red keep their meaning.
+- **The other side:** white on the grey ground in the light theme, as every card; a step lighter than the
+  ground in the dark one.
+- **A plate** is cut into its bubble, a step towards the ground: the quote, the file and call glyphs, Play,
+  the track of a transfer. It keeps its colour while the bubble is selected. On the two fills below it is
+  `bubble-other`.
+- **A link** is `bubble-own-link` or `bubble-other-link`, underlined: today the same value as the ink, as the
+  clients draw it. A mention is the bubble's ink at weight 600 or more, not underlined.
+- **A message that mentions you** keeps the `selected` ground it has today, now as its fill, with the inks of
+  the other side.
+- **A private message in the group feed** has the `private-soft` fill on either side, its lock and note in
+  `private` as the first line (after the name), and the inks of the other side. A mention of you in it changes
+  nothing: it is yours anyway.
+- **Marks** at the end of ours, the same in every conversation: amber clock in transit (`transit`); faint
+  clock while leaving (meta at the 0.45 it has today); one check when sent and two when delivered in
+  `bubble-own-meta`; two checks in `mark-seen` when it was seen, where the client marks that; red when refused
+  (`danger`). `mark-seen` replaces the brand teal each client had as a literal, in the list and in the
+  line under the menu too; in the light theme it is a step darker (#029b7d stands 2.9:1 on an own bubble). The
+  literals: on iOS `KQColor.seen` in `AirConversationViews.swift` (`AirStatusMarkView`, `AirRowCell`,
+  `ChatReactionPopup`, and the tests that pin it), on Android `AirTranscript.setMarkIcon` (which
+  `AirMessagePopup` draws with) and `AirAdapter`, and `msg_status_read` behind `MessageStatusHelper`, on the
+  desktop `AirStyle::seenColor` (`airlabel.cpp`, `airlistview.cpp`). `khandaq_teal` itself stays: buttons, PIN
+  dots and badges use it. Saved Messages carry none.
+
+#### Text and its meta
+
+- **Order inside a bubble:** the name; the private note; the forwarded line; the quote; a picture; the text;
+  Read more and Retry; the meta. Reactions stand under the bubble.
+- **Meta** is "edited" when it was, the time (caption, tabular figures, the digits of the app's language) and
+  our mark, 4 between them, in the bubble's meta colour, at the end edge of the bubble's bottom.
+- **It ends the last line of the text** when that line leaves 8 and the meta free within the widest bubble: a
+  bubble narrower than that grows for it. Their baselines agree. Otherwise it takes a line of its own under
+  the text, at the same edge. A last paragraph that runs against the interface (a right-to-left one in a
+  left-to-right interface, and the reverse) ends at the far edge, so its meta always takes the next line. The
+  text system's own layout of the last line decides, not a count of characters.
+- **Each paragraph** stands at the side of the bubble's text its own direction starts from (an Arabic one at
+  the right in an English interface, an English one at the left in an Arabic one); a paragraph of figures
+  without a letter runs left to right; one of emoji or signs runs as the interface does. The bubble itself
+  stays on its author's side whatever its text.
+- **Read more** and **"Not sent. Retry"** are inside, under the text, at the start edge; the meta shares
+  their line when 8 is left between, else it takes the next one. In "Not sent. Retry" the word and the mark
+  carry the meaning, the colour only repeats it: the mark of a message not sent has a shape of its own, and
+  VoiceOver, TalkBack and the desktop's screen readers say it in words.
+- **A large emoji:** a text of one to three emoji (grapheme clusters, each an emoji) and nothing else, with
+  no quote and no forwarded line, has no bubble: the emoji at `emoji-phone` (48) or `emoji-desk` (40), in
+  proportion with the message size (on Android the sizes it has for each step), on its author's side, the
+  name above it in a group. Its meta is a service plate (below) 2 under it, at the end edge of the emoji;
+  marks on the plate keep their colours, the checks are `ink-2`. Android draws these larger already
+  (`is_sticker_style_emoji_message`); iOS and the desktop take the same rule. There are no stickers on the
+  wire; if they come, they follow this rule.
+
+#### Pictures, files, voice, calls, places
+
+- **A photo, a video, an album, a map** fill the bubble from edge to edge and are cut by its corners, in a run
+  as well; the gaps inside an album grid stay 2. Where a name, a quote or a forwarded line stands above, it
+  keeps the padding and the picture's top corners are square; the same at the bottom over a caption. The box
+  of a picture is what each client gives it today, at most as wide as the widest bubble and at least
+  `bubble-min` (120): a narrower picture is centred on the plate. The bubble is as wide as the picture.
+- **Meta over a picture** with nothing under it: a plate of `media-shade` with radius `round`, 6 from the
+  bottom and the end edge of the picture, 2 and 6 of padding, the words and checks in `fixed-white` (15.37 /
+  17.40), `media-seen` (6.11 / 6.92), `media-transit` (7.70 / 8.72) and `media-danger` (6.76 / 7.66). An album
+  has one plate, over the bottom end corner of its grid. The length of a video moves to its top start corner,
+  on the same plate.
+- **A caption** stands under the picture in the same bubble, as wide as the picture, and the meta ends the
+  caption by the rule of the text. So does a caption the client pairs with its picture today from a message
+  of its own.
+- **A file:** its glyph on the bubble's plate with radius `control`, the name in ink, the size, the state and
+  what is left in meta, the actions as words (the first in ink, the rest in meta), the track of a transfer on
+  the plate with ink over it. **A voice note:** Play on a round plate with an ink glyph, the played part of
+  the wave in ink, the rest in meta, the length in meta, the speed on the plate. **A call:** the phone glyph
+  on the plate and the words in ink. Each keeps its words and its states. Their meta stands at the end edge
+  level with the bottom of the body, on a line of its own when the body leaves less than 8; a body never runs
+  under it. A call stands on the side of who called.
+
+#### Replies, forwards, reactions
+
+- **The quote** stands after the name, the note and the forwarded line: a plate of the bubble with radius
+  `small`, padding 4 and 8, the name (`label`, 600) in the tone of the quoted person ("You" in `tone-5`; meta
+  when nobody is known), the words in the bubble's ink, caption, two lines at most, the picture as today. A
+  tap brings the quoted message and lights it.
+- **A forwarded message** says "Forwarded from" and the name, isolated, as a line of its own in meta, `label`.
+  The text on the wire keeps its header line.
+- **Reactions** are chips under the bubble, 4 below, starting at its start edge for theirs and ending at its
+  end edge for ours, 4 apart, wrapping within the widest bubble. A chip is a pill (`round`, padding 4 and 8,
+  caption, tabular count) on `bubble-other`; one that holds our own reaction is on `bubble-own`.
+
+#### Days, the unread mark, service lines
+
+- All three are centred words on a plate: `service-plate`, radius `bubble` (at most half the height), padding
+  4 and 10, caption, `ink-2`, no bubble, no tail, no side, at most as wide as the widest bubble, then they
+  wrap. The day is in weight 500; the unread mark is in `ink`, weight 500; the names in a service line keep
+  their tones and open the member, as today. The floating day over a scrolled log is the same plate.
+- Until now the day and the unread mark stood at the margin without a plate, and a service line was centred
+  without one (`ink-3` on iOS, `ink-2` on Android and the desktop).
+- Service lines one after another stand 2 apart, each on its own plate.
+
+#### The menu, the choice, the light on a message
+
+- **While its menu is open** (a long press, a right click) the bubble has the fill `bubble-own-selected` or
+  `bubble-other-selected`, a mention and a private message of either side the second; it takes it in the `tap`
+  time and gives it back as the menu closes. Its ink, its plates and its shape stay. A bubble that is all
+  picture takes `scrim` over the picture; a large emoji takes the selected fill of its side under it, with
+  radius `bubble`. Reactions, tile and the rest of the row stay as they are.
+- **On iOS** the menu is the app's own (`ChatReactionPopup`), because the system one has no room for the row of
+  reactions: the lifted copy is the bubble in its own shape with the selected fill, with no plate under it,
+  and the dim and the motion stay. If a screen shows the system menu, its preview (`UITargetedPreview`) is
+  cut to the same path.
+- **In Select** a chosen bubble has the selected fill and its check mark at the start edge of the row; the row
+  has no ground. A tap anywhere in the row chooses it. Outside Select the press and the right click act on the
+  bubble, a swipe to reply on the whole row; plates of days and service lines do not move with it.
+- **The light** of a tapped quote, a pinned message and a message found is the selected fill in the bubble's
+  shape (a picture and a large emoji as in the menu), over the 1.2 s it has today, in and out; with reduced
+  motion it stands still for that time. No translucent layer over the row.
+
+#### Motion
+
+- **Theirs** rises 8 and fades in, `state` on `out`. **Ours comes out of the field:** it starts lower by its own
+  height and the gap to the field, at most 64, cut by the bottom of the log, and fades in as it rises,
+  `layout` on `out`; the log moves up with it on the same curve.
+- Only what arrives while the conversation is open and its end in view moves. The history, a page of it and
+  the first frame never do. The tray still unloads one by one (`stagger`).
+- A bubble above that joins a run changes its corner, and the tile goes to the new last bubble, in the same
+  frame without motion.
+- **Reduced motion:** a fade only, at most 120 ms.
+
+#### What changes against the transcript
+
+Shared, done with this contract: the tokens and their generated files, the component on the design system
+page (`kq-log`, `kq-entry`, `kq-quote`, `kq-service`, `kq-react`). No client draws differently until its own
+change.
+
+| | iOS (`khandaq-ios/Antidote`) | Android (`com.zoffcc.applications.trifa`) | Desktop (`khandaq-desktop/src`) |
+| --- | --- | --- | --- |
+| Ground, sides, width | `ChatPrivateController`, `ChatGroupController`, `GroupPeerPrivateController`, `ChatPreviewController` (0.78 and radius 12 go); the cells read `KQColor` and the chat roles in `design/system/ios-theme-roles.json` stay as they are: `AttachmentMenuController`, `ChatReplyPreviewView` and `StaticTableController` share them | `MessageListActivity`, `GroupMessageListActivity`, `MessagelistAdapter`, `GroupMessagelistAdapter`, `air_entry_text.xml`, `message_list_*.xml`, `group_message_list_layout.xml` | `chatlog/chatwidget.cpp` (ground, column), `chatlog/chatline.cpp` (`layoutAir`) |
+| Shape, runs, name, tile | `AirTranscriptCell.swift` (`AirEntryMetrics`, `AirAuthorLabel`, `AirAuthorTileView`, `AirEntryFrame`), `BubbleView.swift`, the old grounds of `ChatIncomingTextCell.swift` and `ChatOutgoingTextCell.swift` | `AirTranscript` (`bindText`, `bindGroupText`, `AuthorTile`), `GroupMessageLayoutHelper` (`RowLayout`: whose name, whose tile), `ChatBubbleUiHelper`, `air_dimens.xml`. The `tg_bubble_*` values go only together with their other users: `chat_bubble_text_with_meta.xml`, `message_list_entry_read.xml`, `message_list_entry_read_compact.xml`, `message_list_self_entry_read_compact.xml`, `values/colors.xml`, `rounded_blue_bg.xml`, `rounded_orange_bg.xml` and the two with a border; the rest of `tg_chat_bubbles.xml` (header, field, recording, date, reply) is not part of this | `chatlog/chatmessage.cpp`, `chatwidget.cpp` (`applyEntryFlags`, `runKeyOf`); the 28 tile is new here |
+| Text, meta, marks | `BubbleView.swift` (trailing meta, `alignParagraphs`), `AirEntryTextCell`, `ChatBaseTextCell.swift`, `AirStatusMarkView` in `AirConversationViews.swift`, `AirRowCell.swift` (the mark in the list) | `AirEntryMetaLayout`, `ChatBubbleMetaLayout`, `AirLongText`, `GroupMessageBubbleTextHelper`, `AirTranscript` (marks), `AirAdapter` (the mark in the list) | `chatlog/content/airlabel` (`AirMark`, `AirReadMore`, `AirEntryNotes`), `chatlog/content/text.cpp`, `airstyle.cpp` (`seenColor`), `airlistview.cpp` (the mark in the list) |
+| Large emoji | new, in `AirEntryTextCell` | `ChatBubbleUiHelper.is_sticker_style_emoji_message` | new, in `chatmessage.cpp` |
+| Pictures, albums, places | `ChatGenericFileCell.swift`, `ChatIncomingFileCell.swift`, `ChatOutgoingFileCell.swift`, `LoadingImageView.swift` with `ProgressCircleView.swift`, the map tile in `BubbleView.swift` (`setLocationMapImage`), the album grid from `feat/ios-media-albums` (`MediaAlbumGridView` in `ChatAlbumCell.swift`) | `MessageListHolder_file_*`, `GroupMessageListHolder_file_*`, `MediaAlbum`, `MediaAlbumUi`, `ChatMediaHelper`, `ChatFileBubbleHelper`, `ChatTransferProgressHelper`, `ChatCaptionHelper`, `chat_media_play_overlay.xml`, `chat_media_transfer_overlay.xml`; places: `HelperLocationMessage` | `chatlog/content/filetransferwidget.cpp`, `airalbumgrid.cpp`, `airlocationcard.cpp` |
+| Files, voice, calls | `AirFileEntry.swift` (`AirFileRowView`, `AirProgressBar`), `ChatVoiceMessageView.swift` (the wave, the speed), `ChatIncomingCallCell.swift`, `ChatOutgoingCallCell.swift` | `AirFileEntry`, the call and voice binds of the same holders | `filetransferwidget.cpp`, `AirVoiceNote`, `AirVoiceWave` and `AirProgressBar` in `widget/air/airmediaparts` (the bar of a recording in the field keeps its look), `AirCallLine` in `airlabel` |
+| Quote, forward, reactions | `ChatReplyQuoteView.swift`, `MessageReplyHelper.swift`, `AirReactionChipsView` in `BubbleView.swift` | `AirTranscript` (`styleQuote`, `styleReactionChip`), `chat_message_reply_quote.xml`, `chat_reactions_row.xml`, `air_bg_quote`, `air_bg_reaction`, `air_bg_reaction_own` | `AirQuote` in `airlabel`, the reactions of `AirEntryNotes` |
+| Days, unread, service | `ChatMovableDateCell.swift` (`setupTranscriptMarks` and the reserved heights, for the day and for the unread mark `AirUnreadBand` picks), `AirSystemLineCell.swift`, the floating day of `ChatPrivateController` (`createFloatingDateView`; a group has none) | `AirSystemLine`, `AirTranscript.serviceLine`, `ChatDateSeparatorHelper` (the day in the log and the floating one; `air_bg_day_float`, `rounded_date_bg`, `tg_date_separator_*`, which `ReplySwipeCallback` takes for its badge too), `AirUnreadMark`, `air_unread_mark.xml` | `AirDay`, `AirUnread`, `AirSystem` in `chatline.cpp`, `airsystemline.cpp` |
+| Menu, choice, light | `ChatReactionPopup` in `BubbleView.swift`; the choice: `multipleSelectionBackgroundView` and the check mark in `ChatMovableDateCell.swift`, `ChatGroupController+MessageTools.swift`; the light: `ReplyTargetGlow` in `ChatReplyController.swift` (a quote and the way back, `ReplyReturnStack`), new after a tap on `AirPinnedStripView`, which scrolls without it | `AirMessageMenu`, `AirMessagePopup`; the choice: `AirTranscript.selectionPlate` (`SELECTED_BG`, `air_bg_entry_selected`), and `bg_message_selection` in `GroupMessageListActivity`, `GroupMessagelistAdapter`, `GroupMessageListHolder_text_*`, `GroupMessageListHolder_file_*` and the old `ConferenceMessageList*`; the light: `ReplyTargetJump` (`FLASH_MS`, `FLASH_ALPHA`: its translucent layer over the row goes), called by `MessageListFragment`, `GroupMessageListFragment` (the way back of `ReplyReturn` too) and `AirPinnedMessageBar` | `widget/air/airmessagepopup`; the choice: `AirSelectionGutter` in `widget/air/airpinnedbar`, `chatwidget.cpp`; the light in `chatwidget.cpp` and `chatline.cpp` |
+| Private message, mention | `BubbleView.swift` (`bindPrivateNote`), `ChatGroupController.swift` (the grounds of `contentView`) | `AirTranscript` (`air_bg_entry_private`), `GroupMentionHelper` | `AirPrivateNote` in `airlabel`, the ground in `chatline.cpp`, the mention in `themes/default/chatArea/innerStyle.css` and `themes/dark/chatArea/innerStyle.css` |
+| Motion | `AirEntryTextCell.animateArrival` in `ChatPrivateController`; new in a group and for the other cells | `AirTranscript` (`applyArrival`) | new here, in `chatwidget.cpp` |
+| Stays | the tray and its rows (`AirTrayView`), the refused messages above it, the header, the band, the field and its hint, the plate of a reply over the field (`ChatReplyPreviewView`); typing is a word of the presence line, the old `ChatTypingHeaderView` stays hidden | the tray (`AirChatPanel`), a refused message in the log, the header, the band, the field; typing is a word of the presence line; the old conference screen takes the fills and the radius only | the tray (`airtray.cpp`), the header, the field and its hint; the typing line (`createTypingNotification`, an 18 icon) and "Reformatting text" (`createBusyNotification`) stay as they are, without a bubble |
+
+Tests that pin the old drawing change with it: on iOS `AirEntryTextCellSnapshotTest`,
+`AirSystemLineCellSnapshotTest`, `ChatMovableDateCellSnapshotTest`, `ChatPreviewSnapshotTest`, the snapshot
+tests of the file and call cells and the two of the menu (`ChatContextMenuLayoutTest`,
+`ChatContextMenuSnapshotTest`); on Android `AirEntryMetaLayoutTest`, `AirTranscriptCompactTest` and
+`BubbleTextSetOnceTest`; on the desktop `airentrylayout_test` and `airentrynotes_test`. Each client shows its
+screens in both themes, left to right and right to left, at the default and the largest text.
+
 ### The conversation on the phone
 
 Decided while building it in the iOS client (11.11.2026); Android and desktop follow the same rules.
 
-- **A transcript, not bubbles.** Each entry starts at the 16 margin (in a group, another member's entry
-  after the column of their 28 tile and an 8 gap) and its text runs to the far margin. The entry ends
-  with its meta: "edited" when it was, the time in caption type, `ink-3`, tabular figures, and for our
-  own texts the mark. The meta stands at the trailing edge of the text's last line when that line
-  leaves 8 and the meta free there, and on a line of its own under the text, at the same edge, when it
-  does not; a right-to-left paragraph in a left-to-right interface (and the reverse) ends at the far
-  edge, so its meta always takes the next line. The text system's own layout of the last line
-  decides, not a count of characters. Each paragraph stands at the side its own direction starts
-  from (an Arabic one at the right of an English row, an English one at the left of an Arabic row);
-  a paragraph of figures without a letter runs left to right, as figures are read in every language,
-  so a phone number or the coordinates of a place keep their order; one of emoji or signs runs as the
-  interface does. A file, a voice note, a photo or a call has its meta at the
-  trailing edge, level with the bottom of its body, which never runs under it. Reactions, Retry and
-  Read more stay under the text, under its meta. Until 28.11.2026 the time stood in a 38 pt column at
-  the start of every entry and the mark in a column of its own at the far end; the owner found the
-  column took too much of the row. The author shows
-  only where a run starts (same author, same day, under five minutes apart), a step above the text: "You"
-  in `tone-5` (0.2.60: in `ink-2` it read as a line of the text), the other person by first name in
-  their tone. The day ("Today", "Yesterday", a date) heads its first
-  entry at the margin. No wallpaper. A new entry rises 8 pt and fades in; with reduced motion it
-  only fades.
+- **Bubbles, not a transcript** (owner, 01.12.2026): how a message is drawn, its text, its meta and marks, its
+  quote, its reactions, the days and the service lines, is the section above, the same for every client.
+  Before that the log was a transcript: no bubbles, every entry at the 16 margin, the meta at the far edge, the
+  author over a run, "You" in `tone-5`; and until 28.11.2026 the time stood in a 38 pt column at the start of
+  every entry, which the owner found took too much of the row.
 - **Marks:** amber clock in transit, faint clock while leaving, a check when sent, two checks when
-  delivered, red when the network refused it. Notes for yourself carry none.
+  delivered, two in teal (`mark-seen`) when seen, red when the network refused it. Notes for yourself carry none.
 - **Header:** the name with a chevron opens the dossier; search, video and call sit beside it. While
   the person is offline a call says why it will not get through and offers to wait (see Files, voice
   and calls). Attachments moved into the dossier. Under the bar a band
@@ -297,9 +516,9 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   wave 1, 30.11.2026) until the person picks Unpin in its row menu; then it is last again, under its
   heading, and Pin in the same menu brings it back up. No marks, no tray, no dossier, the hint says
   the note stays on this device, and the header keeps search and files.
-- **At the accessibility text sizes** (stage 5) the time leaves its column for the line above the
-  text, and at the start of a run the time and the author are one line that wraps at its words, so a
-  long first name goes whole to the next line. The band keeps the presence line, whole, and leaves
+- **At the accessibility text sizes** (stage 5) a bubble takes the whole width between its margins and
+  the name in a group goes whole to the next lines (see Bubbles); a row of the tray puts its time on a
+  line above its text. The band keeps the presence line, whole, and leaves
   the day strip and its hours to Last day in the dossier, a tap away (VoiceOver still reads them on
   the band): beside the strip the hours were cut. The tray's title and the words of the link picture
   in the dossier wrap instead of being cut. The log keeps room to read in: the band folds away while
@@ -338,17 +557,17 @@ and Chinese. Only what differs from iOS, or is particular to Android, is listed 
 
 - **Where it lives.** `MessageListActivity` keeps the old log and everything on it: replies, edits,
   reactions, forwarding, files, voice, location, calls, search. `AirChatPanel` adds the band under the
-  bar, the tray, the hint and counter under the field and the dossier; `AirTranscript` draws text
-  entries as a transcript; `AirConversationModel` and `AirContactMarks` are ports of the iOS model and
-  marks, with the same unit cases.
+  bar, the tray, the hint and counter under the field and the dossier; `AirTranscript` draws the
+  entries of the log (as a transcript then, as bubbles since 01.12.2026); `AirConversationModel` and
+  `AirContactMarks` are ports of the iOS model and marks, with the same unit cases.
 - **Header** (stage 3): search and call are icons, as on iOS, and video is one too from 400 dp of
   width. Below that, at 360 dp, video stays in the overflow menu so that the name keeps ten
   characters ("Khandaq De..." at 360x640); the overflow keeps the log filters and "All messages". The
   name opens the dossier, and so does Information in the menu of a contact in the list.
 - **Typing** is the word "typing" in the presence line. The three moving dots are gone: the brief
   bans endless animation.
-- **Time:** an entry has no time column since 28.11.2026: its time ends it (see The conversation on
-  the phone). The rows of the In transit tray keep `size-time-column-phone` (38 dp), measured again
+- **Time:** an entry has no time column since 28.11.2026: its time ends it (see Bubbles). The
+  rows of the In transit tray keep `size-time-column-phone` (38 dp), measured again
   for the system text size and the digits of the language so that "23:59" stays whole, at most twice
   as wide; at the accessibility text sizes on iOS a row of the tray puts its time on a line above its
   text, which then takes the whole width, so no word breaks inside a narrow column.
@@ -366,8 +585,8 @@ and Chinese. Only what differs from iOS, or is particular to Android, is listed 
   the edited text as a new message; a text that left once and came back to the queue is corrected
   with the edit packet. Cancel deletes the row, and sends the delete packet when the text had left
   once. While the person is online the same texts stand in the log with their marks.
-- **Refused messages** keep their place in the log with the red mark and "Not sent. Retry" under the
-  text, instead of a block above the tray: on Android a refused text is a stored history row (the
+- **Refused messages** keep their place in the log with the red mark and "Not sent. Retry" inside
+  the bubble, instead of a block above the tray: on Android a refused text is a stored history row (the
   delivery watchdog gave up on it), it may have reached the person already, and Retry resends it
   through the same path as the field.
 - **Composer:** the field and the plates beside it are `size-field` (40 dp) tall; each button is a
@@ -393,7 +612,8 @@ and Chinese. Only what differs from iOS, or is particular to Android, is listed 
   reading is when the first seen that covered the message reached us, kept next to the seen
   watermark; a message read before this version says it was seen, without a time. In with a scale
   from 0.96 and a fade in the `state` time on the `out` curve, out with a fade in the `tap` time; with
-  reduced motion only the fade, at most 120 ms. The press gives the system's own haptic. Message Info
+  reduced motion only the fade, at most 120 ms. While it is open the bubble has its selected fill (see
+  Bubbles). The press gives the system's own haptic. Message Info
   stays for a debug build with trace logging; the selection of a group offers no Export, each file
   has its own on its row.
 - **Pinned message** (wave 1). One per chat, on this device. A plate over the log says "Pinned
@@ -481,14 +701,14 @@ shows.
   The bar takes at most 40% of the conversation under the header and past that its text scrolls
   inside it, the scroll indicator flashing once: at AX5 the two lines of an observer had left the log
   5 points in Russian; held to that share, the log keeps a third of the screen.
-- **Authors** are named in full over each run, in their tone, with the role of the founder and the
-  moderators ("Amina Safina, moderator"); a relayed message whose signature does not check out reads
-  "Author not confirmed" instead of a name. A message the history brought without any signature over
+- **Authors** are named in full inside the first bubble of each run, in their tone, with the role of the
+  founder and the moderators ("Amina Safina, moderator"); a relayed message whose signature does not
+  check out reads "Author not confirmed" instead of a name. A message the history brought without any signature over
   it (every message of a client that does not sign, the desktop) is drawn as any other message of its
   author, with their tile, which opens them; it still never notifies. The line "Relayed from history,
   sender not verified" under such a message and its dashed tile are gone (owner, 28.11.2026: they
   only annoyed people). A message that mentions you, by your key in this group or
-  by your name from an older client, has the `selected` ground and tells VoiceOver "Mentions you".
+  by your name from an older client, has the `selected` fill and tells VoiceOver "Mentions you".
 - **Our message** has the transit mark while the group is not connected, one check once it left, two
   once a member's device confirmed it. A private message to one member keeps one check: toxcore gives
   it no ID, and no client confirms one. The desktop (30.11.2026) showed no mark on a text that left
@@ -519,14 +739,14 @@ shows.
   the group". The choice goes by public key.
 - **Write privately** opens the member's private messages drawn as the conversation with one person:
   the member's tile and name in the header, under it the role and whether they are online, at the
-  start a note that only the two of you see these messages, then the transcript entries and the field
+  start a note that only the two of you see these messages, then the bubbles and the field
   without paperclip or microphone (an NGC private message carries text only, within the same 1372
   bytes). It leaves only while the member is online in the group: the line under the field says so
   before anything is typed ("Hamza is offline: write when they are back") and Send waits. A failure
   stays under the field with the text kept; a private message that did not leave is never stored, so
   there is no transit mark.
 - **A private message in the group feed** is there for its sender and its recipient only, in its
-  place among the messages, on the `private-soft` ground with a lock and the note in `private`:
+  place among the messages, a bubble of `private-soft` with a lock and the note in `private`:
   "Privately to Hamza: other members don't see this", or "Privately to you: ...". No history sync
   serves it and no reply quotes it into the group.
 - **Group settings** are drawn as the screens of Settings: your name in this group and the topic, each
@@ -552,9 +772,9 @@ shows.
 Decided while building them in the iOS client (11.11.2026); Android and desktop follow the same rules.
 Transfers stay Tox file transfers, and a voice note keeps the `.file.m4a` name the clients share.
 
-- **A file is an entry of the transcript:** the author as for a text, then the file glyph, the
-  name, the size and one line of state in words, and the time at the far edge, level with the bottom of
-  the file. Theirs waits for Accept (with Decline) when automatic
+- **A file is a message of the log:** the author as for a text, then the file glyph, the
+  name, the size and one line of state in words, and its meta at the end edge, level with the bottom of
+  the file (see Bubbles). Theirs waits for Accept (with Decline) when automatic
   download is off; ours says what it waits for: "Waits for Yusuf to accept it", or "Goes when Yusuf is
   online" while he is offline. While it moves, a 6 pt bar and "1.2 MB left", with Pause and Resume; a
   stopped transfer says which way it went ("The download stopped" with Download again, "Not sent"
@@ -562,7 +782,7 @@ Transfers stay Tox file transfers, and a voice note keeps the `.file.m4a` name t
 - **Sizes** count in thousands, as the Files app does, in the language chosen in the app: whole bytes
   and KB, MB with one decimal, GB with two; an amount that rounds up to 1000 takes the next unit.
 - **Photos and videos** show inline in a box that takes its size before the image loads, so the row
-  sizes itself once; a caption sent with the photo stands under it in the same entry.
+  sizes itself once; a caption sent with the photo stands under it in the same bubble.
 - **A voice note** is a player: a round Play button, Pause while it plays, as in Telegram (the screen
   reader says Listen and Pause), the wave, and the length in tabular figures (the time played while it
   plays). One not fetched yet shows its size and waits for Accept like any file.
@@ -579,7 +799,7 @@ Transfers stay Tox file transfers, and a voice note keeps the `.file.m4a` name t
 - **In transit:** a file of ours that waits for a person who is offline lies in the tray with the
   texts ("trip-photos.zip, 8.4 MB") and can be cancelled there; it leaves once the person is back, when
   objcTox sends it again.
-- **Calls in the transcript** are entries too: the phone glyph and "Call, 4:12" in tabular figures,
+- **Calls in the log** are messages too: the phone glyph and "Call, 4:12" in tabular figures,
   "Missed call" for theirs that nobody answered, "No answer" for ours.
 - **Calling someone offline** no longer starts a call that cannot get through. Both call buttons stay
   on; a tap says "Yusuf is offline: the call will not get through", whether a wake signal (with no
@@ -828,7 +1048,8 @@ particular to Android, is listed here.
   only the founder and the moderators see the role actions. Leave and Delete in the list ask in the
   app's language with the verb on the button ("Leave QA roles?" with Leave the group; Delete). Since
   3b the conversation is drawn as the one with a person: the time at the end of each entry (a time
-  column until 28.11.2026), the sender's name in the accent, no bubbles and no wallpaper. The header says how many members there are and how many are
+  column until 28.11.2026), the sender's name in the accent, no wallpaper; bubbles since
+  01.12.2026. The header says how many members there are and how many are
   online now, and the line under the field says who gets the message now ("1 of 2 gets it now, the
   rest when they come online"). The group dossier (`AirGroupDossierActivity`) is drawn as the dossier
   of a person: the members with presence and roles (your own row without the old "(you)" suffix),
@@ -851,13 +1072,13 @@ particular to Android, is listed here.
   yet"); your own role stays. iOS reads toxcore's role at that moment (`AirGroupMembers`), so it can
   show a moderator as a member until the sync.
 - **Files and calls:** sizes count in thousands in the app's language and the attach sheet of a group
-  says its 200 MB limit. Calls are entries of the transcript with the phone glyph: "Call, 0:47" from
+  says its 200 MB limit. Calls are messages of the log with the phone glyph: "Call, 0:47" from
   the moment toxav says the call is answered, "No answer" for ours, "Missed call" for theirs. The
   history keeps an entry in the words of the language the app had when the call ended; shown, in the
   transcript and in the list, the entry is read back from those words and said in the app's language
   now (build s3-20 on), and words of older builds stay as written. Calling someone offline offers
   Wait and call and the still waiting screen; without the microphone a call does not start and a
-  dialog offers the app's settings. Since 3b files, voice messages and photos are transcript entries
+  dialog offers the app's settings. Since 3b files, voice messages and photos are entries of the log
   too: the file row with its name, size and state, the voice player, the photo in its frame. The
   transfers, the protocol and the database are unchanged, and declining or saving a file asks from
   below. Since stage 5 the call screens (waiting, outgoing, incoming, in call) stand on the flat lock
@@ -1477,7 +1698,7 @@ desktop alike).
   separator. The quick reactions stand over the menu, as before. The panel is a sheet (radius 14) on
   the elevation shadow, an icon at the start of each row, Delete in the danger colour. It appears
   from a scale of 0.96 with its opacity in the state time and ease out, and fades in the tap time;
-  with reduced motion it only fades.
+  with reduced motion it only fades. While it is open the bubble has its selected fill (see Bubbles).
 - **Pin** keeps one message per chat, on this device (the local store, by the chat and the message's
   time and author). A bar "Pinned Message" over the transcript shows its words; a click brings the
   message into view and lights it, the cross unpins it. A message deleted here takes its pin with it.
@@ -1596,7 +1817,7 @@ in 0.2.67 on the clients named in each rule.
 | Amber stripe on the left of the tray | plain `transit-tray` ground | brief bans coloured left stripes; owner's option |
 | Small caps labels | normal case | brief; owner's option |
 | Hairline frames around status cards, request card, dialog, boards | separation by ground colour | brief bans 1 px frames around cards |
-| Rules on both sides of the day label | the day heads its messages, set at the text column | brief bans decorative separators |
+| Rules on both sides of the day label | the day is centred words on `service-plate` (until 01.12.2026 words at the text column) | brief bans decorative separators |
 | Translucent focus halo in fields | the same 2 px focus ring as everywhere | one focus style; no glow |
 | Literal sizes and colour mixes in CSS | tokens only | brief: no colour, size or spacing outside tokens |
 | Phone buttons and fields 40 px, pills 32 px | 44 pt targets | brief: touch targets from 44 px |
@@ -1641,9 +1862,9 @@ Lowest contrast is the worst pair from the contrast rules in each theme; `build.
 | `surface` | `#ffffff` | `#12161b` | main surface: list, conversation | ground for text |
 | `raised` | `#ffffff` | `#171c22` | buttons, sheets, popovers | ground for text |
 | `sunken` | `#eceef2` | `#1c222a` | fields, tiles, command line | ground for text |
-| `selected` | `#e8ebf0` | `#222a34` | selected row, own message tint | ground for text |
-| `ink` | `#0f1218` | `#e7eaef` | primary text, primary button | 15.69:1 on `selected` / 12.02:1 on `selected` |
-| `ink-2` | `#4a5160` | `#a3aab6` | secondary text | 6.66:1 on `selected` / 6.20:1 on `selected` |
+| `selected` | `#e8ebf0` | `#222a34` | selected row, ground of a message that mentions you | ground for text |
+| `ink` | `#0f1218` | `#e7eaef` | primary text, primary button | 15.10:1 on `service-plate` / 12.02:1 on `selected` |
+| `ink-2` | `#4a5160` | `#a3aab6` | secondary text | 6.41:1 on `service-plate` / 6.20:1 on `selected` |
 | `ink-3` | `#5f6676` | `#8a92a0` | service text: time, captions | 4.82:1 on `selected` / 4.62:1 on `selected` |
 | `on-ink` | `#ffffff` | `#12161b` | text on an ink button | 7.58:1 on `ink-pressed` / 8.24:1 on `ink-pressed` |
 | `switch-on` | `#0f1218` | `#6b7686` | switch track when on, under a white knob | 16.14:1 on `sunken` / 3.48:1 on `sunken` |
@@ -1651,20 +1872,20 @@ Lowest contrast is the worst pair from the contrast rules in each theme; `build.
 | `line-strong` | `#c3c8d1` | `#353e4a` | button and field borders | not used for text |
 | `live` | `#11804b` | `#3fcf82` | reachable now, leaves at once | 4.17:1 on `selected` / 7.14:1 on `live-soft` |
 | `live-soft` | `#e9f7ee` | `#10301f` | ground under live | ground for text |
-| `transit` | `#9c5a06` | `#f0aa40` | on its way | 4.69:1 on `transit-soft` / 7.24:1 on `transit-soft` |
+| `transit` | `#9c5a06` | `#f0aa40` | on its way | 3.95:1 on `bubble-own-selected` / 5.11:1 on `bubble-own-selected` |
 | `transit-soft` | `#fbedd6` | `#36270e` | ground under transit | ground for text |
-| `danger` | `#bf3329` | `#ff8b7e` | broken, blocked, not sent | 4.65:1 on `danger-soft` / 7.04:1 on `danger-soft` |
+| `danger` | `#bf3329` | `#ff8b7e` | broken, blocked, not sent | 4.12:1 on `bubble-own-selected` / 4.49:1 on `bubble-own-selected` |
 | `danger-soft` | `#fbe4e1` | `#3a1714` | ground under danger | ground for text |
-| `private` | `#5a3fb4` | `#b9a6ff` | a private message in a group: its lock and the words who sees it | 6.45:1 on `private-soft` / 7.79:1 on `private-soft` |
+| `private` | `#5a3fb4` | `#b9a6ff` | a private message in a group: its lock and the words who sees it | 5.75:1 on `bubble-other-selected` / 5.89:1 on `bubble-other-selected` |
 | `private-soft` | `#f0ecfb` | `#211b38` | ground under a private message in a group | ground for text |
 | `focus` | `#2456d6` | `#86a8ff` | keyboard focus ring only | 5.65:1 on `bg` / 7.39:1 on `raised` |
 | `scrim` | `#0a0c1042` | `#00000073` | dimmed background under sheets | not used for text |
-| `tone-1` | `#0b6e4f` | `#5ccf9e` | author name in groups, initials on a tile | 5.38:1 on `sunken` / 8.29:1 on `sunken` |
-| `tone-2` | `#3446a8` | `#9aa7f5` | author name in groups, initials on a tile | 6.99:1 on `sunken` / 7.03:1 on `sunken` |
-| `tone-3` | `#8b3a7f` | `#df98d3` | author name in groups, initials on a tile | 6.01:1 on `sunken` / 7.30:1 on `sunken` |
-| `tone-4` | `#7f530e` | `#e0b36a` | author name in groups, initials on a tile | 5.75:1 on `sunken` / 8.25:1 on `sunken` |
-| `tone-5` | `#0e6b78` | `#6dccd8` | author name in groups, initials on a tile | 5.33:1 on `sunken` / 8.60:1 on `sunken` |
-| `tone-6` | `#9b3b2b` | `#ef9a86` | author name in groups, initials on a tile | 5.92:1 on `sunken` / 7.35:1 on `sunken` |
+| `tone-1` | `#0b6e4f` | `#5ccf9e` | author name in groups, initials on a tile | 4.80:1 on `bubble-other-selected` / 6.42:1 on `bubble-other-selected` |
+| `tone-2` | `#3446a8` | `#9aa7f5` | author name in groups, initials on a tile | 6.23:1 on `bubble-other-selected` / 5.45:1 on `bubble-other-selected` |
+| `tone-3` | `#8b3a7f` | `#df98d3` | author name in groups, initials on a tile | 5.36:1 on `bubble-other-selected` / 5.65:1 on `bubble-other-selected` |
+| `tone-4` | `#7f530e` | `#e0b36a` | author name in groups, initials on a tile | 5.13:1 on `bubble-other-selected` / 6.40:1 on `bubble-other-selected` |
+| `tone-5` | `#0e6b78` | `#6dccd8` | author name in groups, initials on a tile | 4.75:1 on `bubble-other-selected` / 6.66:1 on `bubble-other-selected` |
+| `tone-6` | `#9b3b2b` | `#ef9a86` | author name in groups, initials on a tile | 5.28:1 on `bubble-other-selected` / 5.69:1 on `bubble-other-selected` |
 | `fixed-white` | `#ffffff` | `#ffffff` | text and icons on media and call screens | 4.98:1 on `live-fill` / 4.60:1 on `switch-on` |
 | `fixed-black` | `#000000` | `#000000` | video background | not used for text |
 | `live-fill` | `#11804b` | `#15784a` | filled green button with a white icon (answer a call) | ground for text |
@@ -1678,6 +1899,23 @@ Lowest contrast is the worst pair from the contrast rules in each theme; `build.
 | `ink-badge` | `#44464b` | `#b8bbc0` | counter ground inside a pressed ink pill | ground for text |
 | `live-cell` | `#89bca7` | `#2c7052` | hour the contact was online, in the day strip | not used for text |
 | `transit-tray` | `#fdf5e8` | `#261f14` | ground of the On its way tray | ground for text |
+| `bubble-own` | `#d9efea` | `#163836` | own bubble, tinted from the brand teal | ground for text |
+| `bubble-own-ink` | `#0f1218` | `#e7eaef` | text in an own bubble | 13.69:1 on `bubble-own-selected` / 8.45:1 on `bubble-own-selected` |
+| `bubble-own-meta` | `#4a6560` | `#9fbdb6` | time, edited, sending, sent and delivered marks, sizes and other secondary text in an own bubble | 4.62:1 on `bubble-own-selected` / 5.06:1 on `bubble-own-selected` |
+| `bubble-own-link` | `#0f1218` | `#e7eaef` | link in an own bubble, underlined | 13.69:1 on `bubble-own-selected` / 8.45:1 on `bubble-own-selected` |
+| `bubble-own-plate` | `#e9f6f3` | `#0f2a28` | plate inside an own bubble: reply quote, file glyph, Play, call glyph | ground for text |
+| `bubble-own-selected` | `#c3e3db` | `#1d4843` | own bubble while its menu is open, chosen in a selection, or glowing | ground for text |
+| `bubble-other` | `#ffffff` | `#1c222a` | bubble of another person | ground for text |
+| `bubble-other-ink` | `#0f1218` | `#e7eaef` | text in another person's bubble | 14.40:1 on `bubble-other-selected` / 10.29:1 on `bubble-other-selected` |
+| `bubble-other-meta` | `#59606f` | `#959dab` | time, edited, sizes and other secondary text in another person's bubble, and in a private one | 4.85:1 on `bubble-other-selected` / 4.54:1 on `bubble-other-selected` |
+| `bubble-other-link` | `#0f1218` | `#e7eaef` | link in another person's bubble, underlined | 14.40:1 on `bubble-other-selected` / 10.29:1 on `bubble-other-selected` |
+| `bubble-other-plate` | `#eceef2` | `#12161b` | plate inside another person's bubble: reply quote, file glyph, Play, call glyph | ground for text |
+| `bubble-other-selected` | `#dde2e9` | `#2c3541` | another person's bubble while its menu is open, chosen in a selection, or glowing | ground for text |
+| `service-plate` | `#e3e7ec` | `#171c22` | plate under a day, the unread mark, a service line, the time of a large emoji | ground for text |
+| `mark-seen` | `#017d65` | `#10b98f` | two checks of a message that was seen | 3.72:1 on `bubble-own-selected` / 4.06:1 on `bubble-own-selected` |
+| `media-seen` | `#10b98f` | `#10b98f` | two checks of a seen message over a picture, on media-shade | 6.12:1 on `media-shade` / 6.93:1 on `media-shade` |
+| `media-transit` | `#f0aa40` | `#f0aa40` | clock of a waiting message over a picture, on media-shade | 7.71:1 on `media-shade` / 8.72:1 on `media-shade` |
+| `media-danger` | `#ff8b7e` | `#ff8b7e` | mark of a message not sent over a picture, on media-shade | 6.77:1 on `media-shade` / 7.66:1 on `media-shade` |
 | `shadow` | `#0f121847` | `#00000099` | shadow under overlays only (toast, dialog, sheet, a row being moved), never under resting elements | not used for text |
 
 ### Type roles
@@ -1719,6 +1957,8 @@ Spacing scale, px (`--kq-space-N`, `KQSpace.xN`): 2, 4, 6, 8, 10, 12, 16, 20, 24
 | `field` | 8 |
 | `card` | 10 |
 | `sheet` | 14 |
+| `bubble` | 16 |
+| `bubble-inner` | 6 |
 | `round` | 999 |
 
 | Stroke | px |
@@ -1751,6 +1991,8 @@ Overlays only, drawn in `shadow`; resting elements have no shadow.
 | `row-desk-compact` | 44 |
 | `list-column` | 352 |
 | `text-measure` | 760 |
+| `bubble-measure` | 520 |
+| `bubble-min` | 120 |
 | `icon` | 20 |
 | `tile-phone` | 40 |
 | `tile-desk` | 32 |
@@ -1776,6 +2018,8 @@ Overlays only, drawn in `shadow`; resting elements have no shadow.
 | `grip-width` | 36 |
 | `grip-height` | 5 |
 | `link-mark` | 30 |
+| `emoji-phone` | 48 |
+| `emoji-desk` | 40 |
 | `hours` | 168 |
 | `hour-cell` | 12 |
 | `hour-cell-tall` | 28 |

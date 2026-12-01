@@ -16,7 +16,7 @@ enum KQColor {
     static let raised = dynamic(light: 0xFFFFFFFF, dark: 0x171C22FF)
     /// fields, tiles, command line
     static let sunken = dynamic(light: 0xECEEF2FF, dark: 0x1C222AFF)
-    /// selected row, own message tint
+    /// selected row, ground of a message that mentions you
     static let selected = dynamic(light: 0xE8EBF0FF, dark: 0x222A34FF)
     /// primary text, primary button
     static let ink = dynamic(light: 0x0F1218FF, dark: 0xE7EAEFFF)
@@ -90,6 +90,40 @@ enum KQColor {
     static let liveCell = dynamic(light: 0x89BCA7FF, dark: 0x2C7052FF)
     /// ground of the On its way tray
     static let transitTray = dynamic(light: 0xFDF5E8FF, dark: 0x261F14FF)
+    /// own bubble, tinted from the brand teal
+    static let bubbleOwn = dynamic(light: 0xD9EFEAFF, dark: 0x163836FF)
+    /// text in an own bubble
+    static let bubbleOwnInk = dynamic(light: 0x0F1218FF, dark: 0xE7EAEFFF)
+    /// time, edited, sending, sent and delivered marks, sizes and other secondary text in an own bubble
+    static let bubbleOwnMeta = dynamic(light: 0x4A6560FF, dark: 0x9FBDB6FF)
+    /// link in an own bubble, underlined
+    static let bubbleOwnLink = dynamic(light: 0x0F1218FF, dark: 0xE7EAEFFF)
+    /// plate inside an own bubble: reply quote, file glyph, Play, call glyph
+    static let bubbleOwnPlate = dynamic(light: 0xE9F6F3FF, dark: 0x0F2A28FF)
+    /// own bubble while its menu is open, chosen in a selection, or glowing
+    static let bubbleOwnSelected = dynamic(light: 0xC3E3DBFF, dark: 0x1D4843FF)
+    /// bubble of another person
+    static let bubbleOther = dynamic(light: 0xFFFFFFFF, dark: 0x1C222AFF)
+    /// text in another person's bubble
+    static let bubbleOtherInk = dynamic(light: 0x0F1218FF, dark: 0xE7EAEFFF)
+    /// time, edited, sizes and other secondary text in another person's bubble, and in a private one
+    static let bubbleOtherMeta = dynamic(light: 0x59606FFF, dark: 0x959DABFF)
+    /// link in another person's bubble, underlined
+    static let bubbleOtherLink = dynamic(light: 0x0F1218FF, dark: 0xE7EAEFFF)
+    /// plate inside another person's bubble: reply quote, file glyph, Play, call glyph
+    static let bubbleOtherPlate = dynamic(light: 0xECEEF2FF, dark: 0x12161BFF)
+    /// another person's bubble while its menu is open, chosen in a selection, or glowing
+    static let bubbleOtherSelected = dynamic(light: 0xDDE2E9FF, dark: 0x2C3541FF)
+    /// plate under a day, the unread mark, a service line, the time of a large emoji
+    static let servicePlate = dynamic(light: 0xE3E7ECFF, dark: 0x171C22FF)
+    /// two checks of a message that was seen
+    static let markSeen = dynamic(light: 0x017D65FF, dark: 0x10B98FFF)
+    /// two checks of a seen message over a picture, on media-shade
+    static let mediaSeen = dynamic(light: 0x10B98FFF, dark: 0x10B98FFF)
+    /// clock of a waiting message over a picture, on media-shade
+    static let mediaTransit = dynamic(light: 0xF0AA40FF, dark: 0xF0AA40FF)
+    /// mark of a message not sent over a picture, on media-shade
+    static let mediaDanger = dynamic(light: 0xFF8B7EFF, dark: 0xFF8B7EFF)
     /// shadow under overlays only (toast, dialog, sheet, a row being moved), never under resting elements
     static let shadow = dynamic(light: 0x0F121847, dark: 0x00000099)
 
@@ -130,6 +164,8 @@ enum KQRadius {
     static let field: CGFloat = 8
     static let card: CGFloat = 10
     static let sheet: CGFloat = 14
+    static let bubble: CGFloat = 16
+    static let bubbleInner: CGFloat = 6
     static let round: CGFloat = 999
 }
 
@@ -149,6 +185,8 @@ enum KQSize {
     static let rowDeskCompact: CGFloat = 44
     static let listColumn: CGFloat = 352
     static let textMeasure: CGFloat = 760
+    static let bubbleMeasure: CGFloat = 520
+    static let bubbleMin: CGFloat = 120
     static let icon: CGFloat = 20
     static let tilePhone: CGFloat = 40
     static let tileDesk: CGFloat = 32
@@ -174,6 +212,8 @@ enum KQSize {
     static let gripWidth: CGFloat = 36
     static let gripHeight: CGFloat = 5
     static let linkMark: CGFloat = 30
+    static let emojiPhone: CGFloat = 48
+    static let emojiDesk: CGFloat = 40
     static let hours: CGFloat = 168
     static let hourCell: CGFloat = 12
     static let hourCellTall: CGFloat = 28

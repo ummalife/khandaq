@@ -90,7 +90,8 @@ public class GroupPrivateMessagesTest
         final String reply = read("ChatReplyPreviewController.java");
         final int start = reply.indexOf("static void startReplyToGroupMessage(");
         final int guard = reply.indexOf("if (message.private_message != 0)", start);
-        final int quote = reply.indexOf("show(context, meta);", start);
+        // KHANDAQ (inbox #99): show takes whether the field takes the focus too.
+        final int quote = reply.indexOf("show(context, meta", start);
         assertTrue(start >= 0 && guard > start && quote > guard);
         final String branch = reply.substring(guard, reply.indexOf('}', guard));
         assertTrue(branch.contains("answerPrivately(context, message);"));

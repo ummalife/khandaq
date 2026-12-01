@@ -20,6 +20,8 @@
 package com.luseen.autolinklibrary;
 
 
+import com.zoffcc.applications.trifa.WebAddress;
+
 import org.khandaq.messenger.R;
 
 import android.content.Context;
@@ -243,6 +245,17 @@ public class EmojiTextViewLinks extends com.vanniktech.emoji.EmojiTextView
 
         for (AutoLinkMode anAutoLinkMode : autoLinkModes)
         {
+            if (anAutoLinkMode == AutoLinkMode.MODE_URL)
+            {
+                // KHANDAQ (links in the words, 0.2.99): the address alone, without the space or the sign before it,
+                // which opened with it, and with all of it up to the signs of the sentence (WebAddress).
+                for (final int[] address : WebAddress.find(text))
+                {
+                    autoLinkItems.add(new AutoLinkItem(address[0], address[1],
+                                                       text.substring(address[0], address[1]), anAutoLinkMode));
+                }
+                continue;
+            }
             String regex = Utils.getRegexByAutoLinkMode(anAutoLinkMode, customRegex);
             Pattern pattern = Pattern.compile(regex);
             Matcher matcher = pattern.matcher(text);

@@ -48,6 +48,7 @@ and `?`.
 | MSG-14 | Files, audio and voice notes of one conversation | yes | yes | part | part | part | Wave 1. The desktop lists only the latest files of a person, with no kinds and no dates, and nothing for a group. |
 | MSG-15 | Bubbles, mine and theirs on their own side | no | no | no | no | no | 0.2.99, all clients (#494). |
 | MSG-16 | The unread line over what came while an open conversation was out of sight | ? | no | no | no | no | Wave 1 (#104). iOS and the desktop draw the line only when the conversation is opened. Android is being read. |
+| MSG-17 | A web address in the words ends where the sentence goes on | part | part | part | part | part | One rule and its vectors, [LINKS.md](LINKS.md) section 16. Android keeps to it in texts. Not done: a caption on Android, which the system links (`Linkify`, `android:autoLink="web"`). At the end of a caption the address takes a `.`, `,`, `!` or `)` with it; in the middle of one it loses a bracket it opened (`Halal_(food`) and a `=` at its end. The view of a caption is the system's, so keeping it to the rule is a change of its own. Next: iOS and the desktop, what they find today is in the vectors. |
 | MED-01 | Albums of up to ten photos and videos | yes | yes | yes | yes | yes | |
 | MED-02 | Crop, rotate, draw and write on a photo before sending | yes | yes | no | no | no | Wave 2. |
 | MED-03 | Photo viewer | yes | yes | yes | yes | yes | |

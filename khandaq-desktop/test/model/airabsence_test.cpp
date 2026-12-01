@@ -18,75 +18,76 @@
 */
 
 // KHANDAQ (01.12.2026, inbox #104): where "Unread messages" goes as the window of a chat is back on
-// the screen (Air::absenceLineOf). The letters are those of the cases the clients share, as in
-// AirAbsenceTest of Android; the cases of the view itself are in chatdisplayorder_test.
+// the screen (Air::absenceLineOf), against the cases the clients share, read where the repository
+// keeps them (tools/absence/absence_vectors.json), then what those do not say. What the view makes
+// of it is in chatdisplayorder_test.
 
 #include "src/model/air/airabsence.h"
 
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QtTest/QtTest>
+
+#ifndef KHANDAQ_ABSENCE_VECTORS
+#error "KHANDAQ_ABSENCE_VECTORS names tools/absence/absence_vectors.json (cmake/Testing.cmake)"
+#endif
 
 using namespace Air;
 
 namespace {
 
 constexpr qint64 second = 1000;
-/** When the window went off the screen: the entries 0 to 9 were in the log. */
+/** When the window went off the screen. */
 constexpr qint64 leaving = 1700000000000;
-constexpr qint64 firstToCome = 10;
 /** When the window was back. */
 constexpr qint64 back = leaving + 3600 * second;
 
-Absence absenceOf(bool atEnd)
+QJsonObject vectors()
 {
-    Absence absence;
-    absence.nextArrival = firstToCome;
-    absence.leftMs = leaving;
-    absence.atEnd = atEnd;
-    absence.backMs = back;
-    return absence;
+    QFile file(QStringLiteral(KHANDAQ_ABSENCE_VECTORS));
+    if (!file.open(QIODevice::ReadOnly)) {
+        return QJsonObject();
+    }
+    return QJsonDocument::fromJson(file.readAll()).object();
 }
 
-/** The same, of a client that was cut off as the window was back. */
-Absence cutOffAbsence()
+qint64 numberIn(const QJsonObject& object, const QString& name)
 {
-    Absence absence = absenceOf(true);
-    absence.catchesUp = true;
-    return absence;
+    return static_cast<qint64>(object.value(name).toDouble());
 }
 
-AbsenceEntry theirs(qint64 arrival, qint64 dateMs)
+bool flagIn(const QJsonObject& object, const QString& name)
 {
-    AbsenceEntry entry;
-    entry.arrival = arrival;
-    entry.dateMs = dateMs;
-    entry.counts = true;
-    entry.entry = arrival;
-    return entry;
+    return object.value(name).toBool();
 }
 
-/** Ours, a service row, or one the log does not show. */
-AbsenceEntry notCounted(qint64 arrival, qint64 dateMs)
-{
-    AbsenceEntry entry = theirs(arrival, dateMs);
-    entry.counts = false;
-    return entry;
-}
-
-AbsenceEntry albumItem(qint64 arrival, qint64 dateMs, qint64 album)
-{
-    AbsenceEntry entry = theirs(arrival, dateMs);
-    entry.entry = album;
-    return entry;
-}
-
-/** Entries of others, a second apart from a second after the leaving. */
-QVector<AbsenceEntry> came(int count)
+QVector<AbsenceEntry> entriesOf(const QJsonArray& rows)
 {
     QVector<AbsenceEntry> shown;
-    for (int i = 0; i < count; ++i) {
-        shown.append(theirs(firstToCome + i, leaving + (i + 1) * second));
+    for (const QJsonValue& row : rows) {
+        const QJsonObject came = row.toObject();
+        AbsenceEntry entry;
+        entry.arrival = numberIn(came, QStringLiteral("arrival"));
+        entry.dateMs = numberIn(came, QStringLiteral("dateMs"));
+        entry.counts = flagIn(came, QStringLiteral("counts"));
+        entry.entry = numberIn(came, QStringLiteral("entry"));
+        shown.append(entry);
     }
     return shown;
+}
+
+Absence absenceOf(const QJsonObject& how)
+{
+    Absence absence;
+    absence.nextArrival = numberIn(how, QStringLiteral("nextArrival"));
+    absence.leftMs = numberIn(how, QStringLiteral("leftMs"));
+    absence.atEnd = flagIn(how, QStringLiteral("atEnd"));
+    absence.backMs = numberIn(how, QStringLiteral("backMs"));
+    absence.catchesUp = flagIn(how, QStringLiteral("catchesUp"));
+    absence.touched = flagIn(how, QStringLiteral("touched"));
+    return absence;
 }
 
 } // namespace
@@ -96,250 +97,90 @@ class TestAirAbsence : public QObject
     Q_OBJECT
 
 private slots:
-    void vectorA_atTheEndTheViewGoesToTheFirstThatCame();
-    void vectorB_furtherUpTheLineStandsAndTheViewStays();
-    void vectorD_oursFromAnotherDeviceMakeNoLine();
-    void vectorE_anAlbumCountsOnce();
-    void vectorE_anAlbumBegunBeforeTheLeavingCarriesTheLine();
-    void vectorF_aSecondAbsenceCountsFromItsOwnLeaving();
-    void vectorH_nothingCame();
+    void initTestCase();
+    void theTimesAreThoseOfTheRule();
+    void casesOfTheClients_data();
+    void casesOfTheClients();
     void vectorK_backTwiceWithNothingBetween();
-    void vectorL_aRowDatedBeforeTheLeavingCarriesNoLine();
-    void vectorM_onlyRowsDatedBeforeTheLeavingMakeNoLine();
-    void vectorN_whatWasMissedComesOnceTheWindowIsBack();
-    void vectorO_halfAMinuteLaterItIsSeenAsItComes();
-    void vectorP_soItIsOnceThePersonIsAtWork();
-    void whatComesToAClientNeverCutOffIsSeenAsItComes();
-    void vectorQ_aClockBehindOfTheSenderCountsByTheReceipt();
-    void vectorR1_aRelayedRowWrittenBeforeTheLeavingMakesNoLine();
-    void vectorR2_aPrivateMessageWrittenBeforeTheLeavingMakesTheLine();
-    void theFirstAsShownCarriesTheLineWhateverCameFirst();
-    void whatIsNotCountedCarriesNoLine();
-    void anEntryIsWrittenAMomentBeforeTheLeavingIsNoted();
+    void aLogNeverLeftIsInNoAbsence();
 };
 
-void TestAirAbsence::vectorA_atTheEndTheViewGoesToTheFirstThatCame()
+void TestAirAbsence::initTestCase()
 {
-    const AbsenceLine line = absenceLineOf(came(3), absenceOf(true), back);
-    QCOMPARE(line.count, 3);
-    QCOMPARE(line.entry, firstToCome);
-    QVERIFY(line.moves);
+    const QJsonObject doc = vectors();
+    QVERIFY2(!doc.value(QStringLiteral("cases")).toArray().isEmpty(),
+             "tools/absence/absence_vectors.json was not read: " KHANDAQ_ABSENCE_VECTORS);
 }
 
-void TestAirAbsence::vectorB_furtherUpTheLineStandsAndTheViewStays()
+void TestAirAbsence::theTimesAreThoseOfTheRule()
 {
-    const AbsenceLine line = absenceLineOf(came(3), absenceOf(false), back);
-    QCOMPARE(line.count, 3);
-    QCOMPARE(line.entry, firstToCome);
-    QVERIFY(!line.moves);
+    const QJsonObject doc = vectors();
+    QCOMPARE(absenceSlackMs, numberIn(doc, QStringLiteral("slackMs")));
+    QCOMPARE(absenceCatchUpMs, numberIn(doc, QStringLiteral("catchUpMs")));
 }
 
-void TestAirAbsence::vectorD_oursFromAnotherDeviceMakeNoLine()
+void TestAirAbsence::casesOfTheClients_data()
 {
-    const QVector<AbsenceEntry> shown{notCounted(firstToCome, leaving + second)};
-    const AbsenceLine line = absenceLineOf(shown, absenceOf(true), back);
-    QCOMPARE(line.count, 0);
-    QVERIFY(!line.moves);
-}
-
-void TestAirAbsence::vectorE_anAlbumCountsOnce()
-{
-    QVector<AbsenceEntry> shown = came(3);
-    const qint64 album = firstToCome + 3;
-    for (int i = 0; i < 4; ++i) {
-        shown.append(albumItem(album + i, leaving + (4 + i) * second, album));
+    QTest::addColumn<QJsonObject>("item");
+    for (const QJsonValue& value : vectors().value(QStringLiteral("cases")).toArray()) {
+        const QJsonObject item = value.toObject();
+        const QString tag = item.value(QStringLiteral("letter")).toString() + QStringLiteral(": ")
+                            + item.value(QStringLiteral("says")).toString();
+        QTest::newRow(qPrintable(tag)) << item;
     }
-    const AbsenceLine line = absenceLineOf(shown, absenceOf(true), back);
-    QCOMPARE(line.count, 4);
-    QCOMPARE(line.entry, firstToCome);
-
-    // The album first: the line stands over it, whole.
-    const QVector<AbsenceEntry> albumFirst{
-        albumItem(firstToCome, leaving + second, firstToCome),
-        albumItem(firstToCome + 1, leaving + second, firstToCome),
-        theirs(firstToCome + 2, leaving + 2 * second),
-    };
-    const AbsenceLine over = absenceLineOf(albumFirst, absenceOf(true), back);
-    QCOMPARE(over.count, 2);
-    QCOMPARE(over.entry, firstToCome);
 }
 
-/** Its first items were seen, the rest came meanwhile: as a chat that opens, over the album. */
-void TestAirAbsence::vectorE_anAlbumBegunBeforeTheLeavingCarriesTheLine()
+void TestAirAbsence::casesOfTheClients()
 {
-    const qint64 album = firstToCome - 1;
-    const QVector<AbsenceEntry> shown{
-        albumItem(album, leaving - second, album),
-        albumItem(firstToCome, leaving + second, album),
-        theirs(firstToCome + 1, leaving + 2 * second),
-    };
-    const AbsenceLine line = absenceLineOf(shown, absenceOf(true), back);
-    QCOMPARE(line.count, 2);
-    QCOMPARE(line.entry, album);
-}
+    QFETCH(QJsonObject, item);
+    const Absence absence = absenceOf(item.value(QStringLiteral("absence")).toObject());
+    const qint64 nowMs = numberIn(item, QStringLiteral("nowMs"));
+    const QJsonObject expect = item.value(QStringLiteral("expect")).toObject();
 
-void TestAirAbsence::vectorF_aSecondAbsenceCountsFromItsOwnLeaving()
-{
-    const QVector<AbsenceEntry> shown = came(3);
-    Absence again = absenceOf(true);
-    again.nextArrival = firstToCome + 1;
-    again.leftMs = shown[0].dateMs + 1;
-    const AbsenceLine line = absenceLineOf(shown, again, back);
-    QCOMPARE(line.count, 2);
-    QCOMPARE(line.entry, firstToCome + 1);
-    QVERIFY(line.moves);
-}
-
-void TestAirAbsence::vectorH_nothingCame()
-{
-    const AbsenceLine line = absenceLineOf(QVector<AbsenceEntry>(), absenceOf(true), back);
-    QCOMPARE(line.count, 0);
-    QVERIFY(!line.moves);
+    const AbsenceLine line =
+        absenceLineOf(entriesOf(item.value(QStringLiteral("shown")).toArray()), absence, nowMs);
+    QCOMPARE(static_cast<qint64>(line.count), numberIn(expect, QStringLiteral("count")));
+    QCOMPARE(line.entry, numberIn(expect, QStringLiteral("entry")));
+    QCOMPARE(line.moves, flagIn(expect, QStringLiteral("moves")));
+    QCOMPARE(absenceGoesOn(absence, nowMs), flagIn(expect, QStringLiteral("goesOn")));
 }
 
 void TestAirAbsence::vectorK_backTwiceWithNothingBetween()
 {
-    const QVector<AbsenceEntry> shown = came(3);
-    Absence again = absenceOf(true);
-    again.nextArrival = firstToCome + 3;
-    again.leftMs = shown[2].dateMs + 1;
-    const AbsenceLine line = absenceLineOf(shown, again, back);
-    QCOMPARE(line.count, 0);
-    QVERIFY(!line.moves);
+    QVector<AbsenceEntry> shown;
+    for (int i = 10; i < 13; ++i) {
+        AbsenceEntry entry;
+        entry.arrival = i;
+        entry.dateMs = leaving + i * second;
+        entry.counts = true;
+        entry.entry = i;
+        shown.append(entry);
+    }
+    Absence absence;
+    absence.nextArrival = 10;
+    absence.leftMs = leaving;
+    absence.atEnd = true;
+    absence.backMs = back;
+    QCOMPARE(absenceLineOf(shown, absence, back).count, 3);
+
+    absence.nextArrival = 13;
+    absence.leftMs = back + second;
+    absence.backMs = back + 2 * second;
+    const AbsenceLine again = absenceLineOf(shown, absence, absence.backMs);
+    QCOMPARE(again.count, 0);
+    QVERIFY(!again.moves);
 }
 
-void TestAirAbsence::vectorL_aRowDatedBeforeTheLeavingCarriesNoLine()
+/** What comes to it is seen as it comes. */
+void TestAirAbsence::aLogNeverLeftIsInNoAbsence()
 {
-    const QVector<AbsenceEntry> shown{
-        theirs(firstToCome + 1, leaving - 3600 * second),
-        theirs(firstToCome, leaving + second),
-    };
-    const AbsenceLine line = absenceLineOf(shown, absenceOf(true), back);
-    QCOMPARE(line.count, 1);
-    QCOMPARE(line.entry, firstToCome);
-    QVERIFY(line.moves);
-}
-
-void TestAirAbsence::vectorM_onlyRowsDatedBeforeTheLeavingMakeNoLine()
-{
-    const QVector<AbsenceEntry> shown{
-        theirs(firstToCome, leaving - 3600 * second),
-        theirs(firstToCome + 1, leaving - 1800 * second),
-    };
-    const AbsenceLine line = absenceLineOf(shown, absenceOf(true), back);
-    QCOMPARE(line.count, 0);
-    QVERIFY(!line.moves);
-}
-
-void TestAirAbsence::vectorN_whatWasMissedComesOnceTheWindowIsBack()
-{
-    const qint64 now = back + 29 * second;
-    const Absence absence = cutOffAbsence();
-    QVERIFY(absenceGoesOn(absence, now));
-    const AbsenceLine line =
-        absenceLineOf(QVector<AbsenceEntry>{theirs(firstToCome, now)}, absence, now);
-    QCOMPARE(line.count, 1);
-    QCOMPARE(line.entry, firstToCome);
-    QVERIFY(line.moves);
-
-    // Of a row relayed then, its own time decides, as at the return.
-    const QVector<AbsenceEntry> relayed{theirs(firstToCome, leaving - 600 * second)};
-    QCOMPARE(absenceLineOf(relayed, absence, now).count, 0);
-}
-
-void TestAirAbsence::vectorO_halfAMinuteLaterItIsSeenAsItComes()
-{
-    const qint64 now = back + 31 * second;
-    const Absence absence = cutOffAbsence();
-    QVERIFY(absenceGoesOn(absence, back + absenceCatchUpMs));
-    QVERIFY(!absenceGoesOn(absence, now));
-    const QVector<AbsenceEntry> shown{theirs(firstToCome, now)};
-    QCOMPARE(absenceLineOf(shown, absence, now).count, 0);
-}
-
-void TestAirAbsence::vectorP_soItIsOnceThePersonIsAtWork()
-{
-    const qint64 now = back + 10 * second;
-    Absence absence = cutOffAbsence();
-    const QVector<AbsenceEntry> shown{theirs(firstToCome, now)};
-    QCOMPARE(absenceLineOf(shown, absence, now).count, 1);
-    absence.touched = true;
-    QVERIFY(!absenceGoesOn(absence, now));
-    QCOMPARE(absenceLineOf(shown, absence, now).count, 0);
-}
-
-/** Online all along, it has missed nothing: what comes now was written now. */
-void TestAirAbsence::whatComesToAClientNeverCutOffIsSeenAsItComes()
-{
-    const qint64 now = back + second;
-    const QVector<AbsenceEntry> shown{theirs(firstToCome, now)};
-    QVERIFY(!absenceGoesOn(absenceOf(true), now));
-    QCOMPARE(absenceLineOf(shown, absenceOf(true), now).count, 0);
-}
-
-/** The date is the receipt (MessageProcessor), in a group and with one person. */
-void TestAirAbsence::vectorQ_aClockBehindOfTheSenderCountsByTheReceipt()
-{
-    const qint64 writtenByTheirClock = leaving + 10 * second - 300 * second;
-    const qint64 receipt = leaving + 10 * second;
-    QVERIFY(writtenByTheirClock < leaving);
-    const AbsenceLine line =
-        absenceLineOf(QVector<AbsenceEntry>{theirs(firstToCome, receipt)}, absenceOf(true), back);
-    QCOMPARE(line.count, 1);
-    QCOMPARE(line.entry, firstToCome);
-    QVERIFY(line.moves);
-}
-
-/** Connected again while the window was away: the history of the group keeps its times. */
-void TestAirAbsence::vectorR1_aRelayedRowWrittenBeforeTheLeavingMakesNoLine()
-{
-    const QVector<AbsenceEntry> shown{theirs(firstToCome, leaving - 600 * second)};
-    const AbsenceLine line = absenceLineOf(shown, absenceOf(true), back);
-    QCOMPARE(line.count, 0);
-    QVERIFY(!line.moves);
-}
-
-/** Written while we were offline, received while the window was away: nobody has seen it. */
-void TestAirAbsence::vectorR2_aPrivateMessageWrittenBeforeTheLeavingMakesTheLine()
-{
-    const qint64 receipt = leaving + 5 * second;
-    const AbsenceLine line =
-        absenceLineOf(QVector<AbsenceEntry>{theirs(firstToCome, receipt)}, absenceOf(true), back);
-    QCOMPARE(line.count, 1);
-    QCOMPARE(line.entry, firstToCome);
-}
-
-/** A row relayed after a live one, written since the leaving and before it, stands first. */
-void TestAirAbsence::theFirstAsShownCarriesTheLineWhateverCameFirst()
-{
-    const QVector<AbsenceEntry> shown{
-        theirs(firstToCome + 1, leaving + 5 * second),
-        theirs(firstToCome, leaving + 20 * second),
-    };
-    const AbsenceLine line = absenceLineOf(shown, absenceOf(true), back);
-    QCOMPARE(line.count, 2);
-    QCOMPARE(line.entry, firstToCome + 1);
-}
-
-void TestAirAbsence::whatIsNotCountedCarriesNoLine()
-{
-    const QVector<AbsenceEntry> shown{
-        theirs(firstToCome - 1, leaving + second),
-        notCounted(firstToCome, leaving + second),
-        theirs(firstToCome + 1, leaving + 2 * second),
-        notCounted(firstToCome + 2, leaving + 3 * second),
-    };
-    const AbsenceLine line = absenceLineOf(shown, absenceOf(true), back);
-    QCOMPARE(line.count, 1);
-    QCOMPARE(line.entry, firstToCome + 1);
-}
-
-void TestAirAbsence::anEntryIsWrittenAMomentBeforeTheLeavingIsNoted()
-{
-    const QVector<AbsenceEntry> within{theirs(firstToCome, leaving - absenceSlackMs)};
-    QCOMPARE(absenceLineOf(within, absenceOf(true), back).count, 1);
-    const QVector<AbsenceEntry> before{theirs(firstToCome, leaving - absenceSlackMs - 1)};
-    QCOMPARE(absenceLineOf(before, absenceOf(true), back).count, 0);
+    QVERIFY(!absenceGoesOn(Absence(), back));
+    AbsenceEntry entry;
+    entry.arrival = 10;
+    entry.dateMs = back;
+    entry.counts = true;
+    entry.entry = 10;
+    QCOMPARE(absenceLineOf(QVector<AbsenceEntry>{entry}, Absence(), back).count, 0);
 }
 
 QTEST_GUILESS_MAIN(TestAirAbsence)

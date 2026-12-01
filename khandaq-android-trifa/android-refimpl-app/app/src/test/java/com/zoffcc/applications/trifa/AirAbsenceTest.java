@@ -1,10 +1,16 @@
 package com.zoffcc.applications.trifa;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import org.junit.BeforeClass;
 import org.junit.Test;
 
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
@@ -12,12 +18,13 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
- * KHANDAQ (01.12.2026, inbox #104): where "Unread messages" goes as a chat that was left is back (AirAbsence.lineOf).
- * The letters are those of the cases the clients share, as in airabsence_test of the desktop; what AirUnreadMark
- * makes of it is in AirUnreadMarkTest.
+ * KHANDAQ (01.12.2026, inbox #104): where "Unread messages" goes as a chat that was left is back (AirAbsence.lineOf),
+ * against the cases the clients share, read from the repository (tools/absence/absence_vectors.json), never from a
+ * copy; then what those do not say. What AirUnreadMark makes of it is in AirUnreadMarkTest.
  */
 public class AirAbsenceTest
 {
+    private static final String VECTORS = "../../../tools/absence/absence_vectors.json";
     private static final long SECOND = 1_000L;
     private static final long HOUR = 3_600L * SECOND;
     /** When the chat was left: the rows 1 to 9 were in its log. */
@@ -28,163 +35,84 @@ public class AirAbsenceTest
     /** How long the phone had slept by the leaving. */
     private static final long SLEPT = 7L * HOUR;
 
-    private static AirAbsence absenceOf(final boolean atEnd)
+    private static JsonObject doc;
+
+    @BeforeClass
+    public static void load() throws Exception
     {
-        final AirAbsence absence = new AirAbsence(LAST_ROW, LEAVING, SLEPT, atEnd);
-        absence.back(BACK, SLEPT, false);
-        return absence;
+        final File file = new File(VECTORS);
+        assertTrue("the vectors are read from the repository: " + file.getAbsolutePath(), file.isFile());
+        doc = JsonParser.parseString(new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8))
+                        .getAsJsonObject();
     }
 
-    /** The same, of a phone that had no connection as the chat was back. */
-    private static AirAbsence cutOffAbsence()
-    {
-        final AirAbsence absence = absenceOf(true);
-        absence.back(BACK, SLEPT, true);
-        return absence;
-    }
-
-    private static AirAbsence.Row theirs(final long id, final long dateMs)
-    {
-        return new AirAbsence.Row(id, dateMs, true, id);
-    }
-
-    /** Ours, or a line of the app. */
-    private static AirAbsence.Row notCounted(final long id, final long dateMs)
-    {
-        return new AirAbsence.Row(id, dateMs, false, id);
-    }
-
-    private static AirAbsence.Row albumItem(final long id, final long dateMs, final long album)
-    {
-        return new AirAbsence.Row(id, dateMs, true, album);
-    }
-
-    /** Rows of others, a second apart from a second after the leaving. */
-    private static List<AirAbsence.Row> came(final int count)
+    private static List<AirAbsence.Row> rowsOf(final JsonObject vector)
     {
         final List<AirAbsence.Row> shown = new ArrayList<>();
-        for (int i = 0; i < count; i++)
+        for (final JsonElement e : vector.getAsJsonArray("shown"))
         {
-            shown.add(theirs(FIRST_TO_COME + i, LEAVING + (i + 1) * SECOND));
+            final JsonObject row = e.getAsJsonObject();
+            shown.add(new AirAbsence.Row(row.get("arrival").getAsLong(), row.get("dateMs").getAsLong(),
+                                         row.get("counts").getAsBoolean(), row.get("entry").getAsLong()));
         }
         return shown;
     }
 
-    private static void assertLine(final int count, final long entry, final boolean moves, final AirAbsence.Line line)
+    private static AirAbsence absenceOf(final JsonObject how)
     {
-        assertEquals("entries that came", count, line.count);
-        assertEquals("the entry it stands over", entry, line.entry);
-        assertEquals("the log goes to it", moves, line.moves);
-    }
-
-    private static void assertNoLine(final AirAbsence.Line line)
-    {
-        assertLine(0, AirUnreadMark.NONE, false, line);
-    }
-
-    @Test
-    public void vector_a_at_the_end_the_log_goes_to_the_first_that_came()
-    {
-        assertLine(3, FIRST_TO_COME, true, AirAbsence.lineOf(came(3), absenceOf(true), BACK));
+        final long lastRow = how.get("nextArrival").getAsLong() - 1L;
+        final AirAbsence absence = new AirAbsence(lastRow, how.get("leftMs").getAsLong(), SLEPT,
+                                                  how.get("atEnd").getAsBoolean());
+        absence.back(how.get("backMs").getAsLong(), SLEPT, how.get("catchesUp").getAsBoolean());
+        absence.touched = how.get("touched").getAsBoolean();
+        return absence;
     }
 
     @Test
-    public void vector_b_further_up_the_line_stands_and_the_log_stays()
+    public void the_times_are_those_of_the_rule()
     {
-        assertLine(3, FIRST_TO_COME, false, AirAbsence.lineOf(came(3), absenceOf(false), BACK));
+        assertEquals(doc.get("slackMs").getAsLong(), AirAbsence.SLACK_MS);
+        assertEquals(doc.get("catchUpMs").getAsLong(), AirAbsence.CATCH_UP_MS);
     }
 
     @Test
-    public void vector_d_ours_from_another_device_make_no_line()
+    public void every_case_of_the_clients()
     {
-        final List<AirAbsence.Row> shown = Collections.singletonList(notCounted(FIRST_TO_COME, LEAVING + SECOND));
-        assertNoLine(AirAbsence.lineOf(shown, absenceOf(true), BACK));
-    }
-
-    @Test
-    public void vector_e_an_album_counts_once()
-    {
-        final List<AirAbsence.Row> shown = came(3);
-        final long album = FIRST_TO_COME + 3;
-        for (int i = 0; i < 4; i++)
+        assertTrue(doc.getAsJsonArray("cases").size() > 0);
+        for (final JsonElement e : doc.getAsJsonArray("cases"))
         {
-            shown.add(albumItem(album + i, LEAVING + (4 + i) * SECOND, album));
+            final JsonObject vector = e.getAsJsonObject();
+            final String says = vector.get("letter").getAsString() + ": " + vector.get("says").getAsString();
+            final AirAbsence absence = absenceOf(vector.getAsJsonObject("absence"));
+            final long nowMs = vector.get("nowMs").getAsLong();
+            final JsonObject expect = vector.getAsJsonObject("expect");
+
+            final AirAbsence.Line line = AirAbsence.lineOf(rowsOf(vector), absence, nowMs);
+            assertEquals(says, expect.get("count").getAsInt(), line.count);
+            assertEquals(says, expect.get("entry").getAsLong(), line.entry);
+            assertEquals(says, expect.get("moves").getAsBoolean(), line.moves);
+            assertEquals(says, expect.get("goesOn").getAsBoolean(), absence.goesOn(nowMs));
         }
-        assertLine(4, FIRST_TO_COME, true, AirAbsence.lineOf(shown, absenceOf(true), BACK));
-
-        // The album first: the line stands over it, whole.
-        final List<AirAbsence.Row> albumFirst = Arrays.asList(
-                albumItem(FIRST_TO_COME, LEAVING + SECOND, FIRST_TO_COME),
-                albumItem(FIRST_TO_COME + 1, LEAVING + SECOND, FIRST_TO_COME),
-                theirs(FIRST_TO_COME + 2, LEAVING + 2 * SECOND));
-        assertLine(2, FIRST_TO_COME, true, AirAbsence.lineOf(albumFirst, absenceOf(true), BACK));
-    }
-
-    /** Its first items were seen, the rest came meanwhile: as in a chat that opens, over the album. */
-    @Test
-    public void vector_e_an_album_begun_before_the_leaving_carries_the_line()
-    {
-        final List<AirAbsence.Row> shown = Arrays.asList(
-                albumItem(LAST_ROW, LEAVING - SECOND, LAST_ROW),
-                albumItem(FIRST_TO_COME, LEAVING + SECOND, LAST_ROW),
-                theirs(FIRST_TO_COME + 1, LEAVING + 2 * SECOND));
-        assertLine(2, LAST_ROW, true, AirAbsence.lineOf(shown, absenceOf(true), BACK));
-    }
-
-    @Test
-    public void vector_f_a_second_absence_counts_from_its_own_leaving()
-    {
-        final List<AirAbsence.Row> shown = came(3);
-        final AirAbsence again = new AirAbsence(FIRST_TO_COME, shown.get(0).dateMs + 1, SLEPT, true);
-        again.back(BACK, SLEPT, false);
-        assertLine(2, FIRST_TO_COME + 1, true, AirAbsence.lineOf(shown, again, BACK));
-    }
-
-    @Test
-    public void vector_h_nothing_came()
-    {
-        assertNoLine(AirAbsence.lineOf(Collections.<AirAbsence.Row>emptyList(), absenceOf(true), BACK));
     }
 
     @Test
     public void vector_k_back_twice_with_nothing_between()
     {
-        final List<AirAbsence.Row> shown = came(3);
-        final AirAbsence again = new AirAbsence(FIRST_TO_COME + 2, shown.get(2).dateMs + 1, SLEPT, true);
-        again.back(BACK, SLEPT, false);
-        assertNoLine(AirAbsence.lineOf(shown, again, BACK));
-    }
+        final List<AirAbsence.Row> shown = new ArrayList<>();
+        for (long id = FIRST_TO_COME; id < FIRST_TO_COME + 3; id++)
+        {
+            shown.add(new AirAbsence.Row(id, LEAVING + id * SECOND, true, id));
+        }
+        final AirAbsence once = new AirAbsence(LAST_ROW, LEAVING, SLEPT, true);
+        once.back(BACK, SLEPT, false);
+        assertEquals(3, AirAbsence.lineOf(shown, once, BACK).count);
 
-    @Test
-    public void vector_l_a_row_dated_before_the_leaving_carries_no_line()
-    {
-        final List<AirAbsence.Row> shown = Arrays.asList(
-                theirs(FIRST_TO_COME + 1, LEAVING - HOUR),
-                theirs(FIRST_TO_COME, LEAVING + SECOND));
-        assertLine(1, FIRST_TO_COME, true, AirAbsence.lineOf(shown, absenceOf(true), BACK));
-    }
-
-    @Test
-    public void vector_m_only_rows_dated_before_the_leaving_make_no_line()
-    {
-        final List<AirAbsence.Row> shown = Arrays.asList(
-                theirs(FIRST_TO_COME, LEAVING - HOUR),
-                theirs(FIRST_TO_COME + 1, LEAVING - HOUR / 2));
-        assertNoLine(AirAbsence.lineOf(shown, absenceOf(true), BACK));
-    }
-
-    @Test
-    public void vector_n_what_was_missed_comes_once_the_chat_is_back()
-    {
-        final long now = BACK + 29 * SECOND;
-        final AirAbsence absence = cutOffAbsence();
-        assertTrue(absence.goesOn(now));
-        final List<AirAbsence.Row> shown = Collections.singletonList(theirs(FIRST_TO_COME, now));
-        assertLine(1, FIRST_TO_COME, true, AirAbsence.lineOf(shown, absence, now));
-
-        // Of a row dated then, its own date decides, as at the return.
-        final List<AirAbsence.Row> relayed = Collections.singletonList(theirs(FIRST_TO_COME, LEAVING - HOUR));
-        assertNoLine(AirAbsence.lineOf(relayed, absence, now));
+        final AirAbsence again = new AirAbsence(FIRST_TO_COME + 2, BACK + SECOND, SLEPT, true);
+        again.back(BACK + 2 * SECOND, SLEPT, false);
+        final AirAbsence.Line line = AirAbsence.lineOf(shown, again, BACK + 2 * SECOND);
+        assertEquals(0, line.count);
+        assertEquals(AirUnreadMark.NONE, line.entry);
+        assertFalse(line.moves);
     }
 
     @Test
@@ -200,91 +128,13 @@ public class AirAbsenceTest
     }
 
     @Test
-    public void vector_o_half_a_minute_later_it_is_seen_as_it_comes()
+    public void a_chat_that_is_still_away_has_nothing_to_catch_up()
     {
-        final long now = BACK + 31 * SECOND;
-        final AirAbsence absence = cutOffAbsence();
-        assertTrue(absence.goesOn(BACK + AirAbsence.CATCH_UP_MS));
-        assertFalse(absence.goesOn(now));
-        assertNoLine(AirAbsence.lineOf(Collections.singletonList(theirs(FIRST_TO_COME, now)), absence, now));
-    }
-
-    @Test
-    public void vector_p_so_it_is_once_the_person_is_at_work()
-    {
-        final long now = BACK + 10 * SECOND;
-        final AirAbsence absence = cutOffAbsence();
-        final List<AirAbsence.Row> shown = Collections.singletonList(theirs(FIRST_TO_COME, now));
-        assertLine(1, FIRST_TO_COME, true, AirAbsence.lineOf(shown, absence, now));
-        absence.touched = true;
-        assertFalse(absence.goesOn(now));
-        assertNoLine(AirAbsence.lineOf(shown, absence, now));
-    }
-
-    /** Online all along, it has missed nothing: what comes now was written now. */
-    @Test
-    public void what_comes_to_a_phone_never_cut_off_is_seen_as_it_comes()
-    {
-        final long now = BACK + SECOND;
-        assertFalse(absenceOf(true).goesOn(now));
-        assertNoLine(AirAbsence.lineOf(Collections.singletonList(theirs(FIRST_TO_COME, now)), absenceOf(true), now));
-    }
-
-    /** The date is the receipt, in a group and with one person. */
-    @Test
-    public void vector_q_a_clock_behind_of_the_sender_counts_by_the_receipt()
-    {
-        final long receipt = LEAVING + 10 * SECOND;
-        assertTrue("written by their clock before the leaving", receipt - 300 * SECOND < LEAVING);
-        final List<AirAbsence.Row> shown = Collections.singletonList(theirs(FIRST_TO_COME, receipt));
-        assertLine(1, FIRST_TO_COME, true, AirAbsence.lineOf(shown, absenceOf(true), BACK));
-    }
-
-    /** A row of the history of a group with a date of its own; Android dates it by its receipt (rows_after). */
-    @Test
-    public void vector_r1_a_row_of_a_groups_history_dated_before_the_leaving_makes_no_line()
-    {
-        final List<AirAbsence.Row> shown = Collections.singletonList(theirs(FIRST_TO_COME, LEAVING - 600 * SECOND));
-        assertNoLine(AirAbsence.lineOf(shown, absenceOf(true), BACK));
-    }
-
-    /** Written while the phone was offline, received while the chat was away: nobody has seen it. */
-    @Test
-    public void vector_r2_a_private_message_written_before_the_leaving_makes_the_line()
-    {
-        final List<AirAbsence.Row> shown = Collections.singletonList(theirs(FIRST_TO_COME, LEAVING + 5 * SECOND));
-        assertLine(1, FIRST_TO_COME, true, AirAbsence.lineOf(shown, absenceOf(true), BACK));
-    }
-
-    /** A row written later than another may stand over it. */
-    @Test
-    public void the_first_as_shown_carries_the_line_whatever_came_first()
-    {
-        final List<AirAbsence.Row> shown = Arrays.asList(
-                theirs(FIRST_TO_COME + 1, LEAVING + 5 * SECOND),
-                theirs(FIRST_TO_COME, LEAVING + 20 * SECOND));
-        assertLine(2, FIRST_TO_COME + 1, true, AirAbsence.lineOf(shown, absenceOf(true), BACK));
-    }
-
-    @Test
-    public void what_is_not_counted_carries_no_line()
-    {
-        final List<AirAbsence.Row> shown = Arrays.asList(
-                theirs(LAST_ROW, LEAVING + SECOND),
-                notCounted(FIRST_TO_COME, LEAVING + SECOND),
-                theirs(FIRST_TO_COME + 1, LEAVING + 2 * SECOND),
-                notCounted(FIRST_TO_COME + 2, LEAVING + 3 * SECOND));
-        assertLine(1, FIRST_TO_COME + 1, true, AirAbsence.lineOf(shown, absenceOf(true), BACK));
-    }
-
-    @Test
-    public void a_row_is_written_a_moment_before_the_leaving_is_noted()
-    {
-        final List<AirAbsence.Row> within =
-                Collections.singletonList(theirs(FIRST_TO_COME, LEAVING - AirAbsence.SLACK_MS));
-        assertLine(1, FIRST_TO_COME, true, AirAbsence.lineOf(within, absenceOf(true), BACK));
-        final List<AirAbsence.Row> before =
-                Collections.singletonList(theirs(FIRST_TO_COME, LEAVING - AirAbsence.SLACK_MS - 1));
-        assertNoLine(AirAbsence.lineOf(before, absenceOf(true), BACK));
+        final AirAbsence away = new AirAbsence(LAST_ROW, LEAVING, SLEPT, true);
+        assertFalse(away.isBack());
+        assertFalse(away.goesOn(LEAVING + SECOND));
+        away.back(BACK, SLEPT, true);
+        assertTrue(away.isBack());
+        assertTrue(away.goesOn(BACK + SECOND));
     }
 }

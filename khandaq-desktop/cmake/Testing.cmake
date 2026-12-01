@@ -120,8 +120,11 @@ auto_test(persistence settings "" "")
 if(NOT "${SMILEYS}" STREQUAL "DISABLED")
   auto_test(persistence smileypack "${SMILEY_RESOURCES}" "") # needs emojione
 endif()
-# KHANDAQ (01.12.2026, inbox #104): "Unread messages" as the window of a chat is back on the screen.
+# KHANDAQ (01.12.2026, inbox #104): "Unread messages" as the window of a chat is back on the screen, against the
+# cases every client reads, where the repository keeps them (design/DESIGN.md).
+set(KHANDAQ_ABSENCE_VECTORS "${CMAKE_SOURCE_DIR}/../tools/absence/absence_vectors.json")
 auto_test(model airabsence "" "")
+target_compile_definitions(test_airabsence PRIVATE KHANDAQ_ABSENCE_VECTORS="${KHANDAQ_ABSENCE_VECTORS}")
 # KHANDAQ (30.11.2026): media albums, on the vectors of media_album_vectors.py.
 auto_test(model airalbum "" "")
 auto_test(model aircallstage "" "")

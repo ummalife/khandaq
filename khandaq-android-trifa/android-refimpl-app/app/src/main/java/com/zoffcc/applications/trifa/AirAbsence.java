@@ -8,8 +8,8 @@ import java.util.Set;
  * KHANDAQ (01.12.2026, inbox #104): the chat in front was left (the app in the background, the screen off, another
  * screen over it) and is back: "Unread messages" (AirUnreadMark) stands over the first, as the log shows them, of the
  * rows that came meanwhile, count as unread and are not dated before the leaving. The log goes there when it stood at
- * its end; of a person who reads further up it stays. The same rule as on the desktop (Air::absenceLineOf), with the
- * same lettered cases in the tests of both.
+ * its end; of a person who reads further up it stays. The rule of every client (design/DESIGN.md, "Unread messages."),
+ * with its cases in tools/absence/absence_vectors.json.
  *
  * A phone that was asleep or offline gets what it missed after the return: for a while, and until the person is at
  * work in the chat, that is of the absence as well.

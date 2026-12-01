@@ -74,8 +74,8 @@ struct AbsenceLine
  * meanwhile, count as unread and are not dated before the leaving. One dated before it, which a
  * group relays from its history, stands at its own time and carries no line. The view goes there
  * when it stood at the end; of a person who reads further up it stays. Told at the return, and as
- * an entry comes while the absence goes on (absenceGoesOn). The same rule as on Android
- * (AirAbsence), with the same lettered cases in the tests of both.
+ * an entry comes while the absence goes on (absenceGoesOn). The rule of every client
+ * (design/DESIGN.md, "Unread messages."), with its cases in tools/absence/absence_vectors.json.
  * @param shown Entries of the log in the order the transcript shows them; those from before the
  * leaving may be among them
  */

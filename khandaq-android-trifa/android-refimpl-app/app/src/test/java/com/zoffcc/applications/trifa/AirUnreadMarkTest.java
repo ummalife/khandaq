@@ -21,7 +21,8 @@ import static org.junit.Assert.assertTrue;
  * KHANDAQ (testers' ideas, 0.2.67): a chat or a group opened with unread messages opens at the first of them,
  * under "Unread messages" (AirUnreadMark). What was unread is read before the chat clears it, the first row of
  * the log among it carries the mark, and the mark stays there until the chat is left. Back in the chat, the mark is
- * over the first message that came meanwhile (01.12.2026, inbox #104); the letters are those of AirAbsenceTest.
+ * over the first message that came meanwhile (01.12.2026, inbox #104); the letters are those of
+ * tools/absence/absence_vectors.json, which names these tests.
  */
 public class AirUnreadMarkTest
 {

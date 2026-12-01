@@ -32,6 +32,13 @@ public final class HelperCall
     public static final int REQUEST_CALL_PERMISSIONS = 4401;
     // Marks the local call-log lines ("Missed call", ...) that logCallEvent writes as our own text rows.
     static final int LOCAL_CALL_LOG_RESEND_COUNT = 99;
+    /**
+     * KHANDAQ (01.12.2026, #102): who called, which such a line keeps since 0.2.99 in filetransfer_kind. Only the rows
+     * of files set that column, and nothing selects, sorts or decides by it; a file has none of these values in it
+     * (ToxVars.TOX_FILE_KIND). The lines of older builds have 0 there: not known.
+     */
+    static final int CALLED_BY_US = 101;
+    static final int CALLED_BY_THEM = 102;
 
     private HelperCall()
     {
@@ -233,7 +240,7 @@ public final class HelperCall
             return;
         }
         logCallEntry(pubkey, callEntryText(context_s, incoming, Callstate.call_start_timestamp,
-                                           System.currentTimeMillis()));
+                                           System.currentTimeMillis()), incoming);
     }
 
     static String callEntryText(final Context context, final boolean incoming, final long answeredAtMs,
@@ -312,18 +319,19 @@ public final class HelperCall
     }
 
     /**
-     * KHANDAQ (01.12.2026, #102): a call entry stands on the side of who called. The history keeps every entry as ours
-     * (logCallEntry) and says nothing else of who called, so only its words tell: a call nobody answered here was
-     * theirs, one nobody answered there was ours, and one that was answered may have been either.
+     * KHANDAQ (01.12.2026, #102): a call entry stands on the side of who called (design/DESIGN.md, "Bubbles: the
+     * conversation on every client"). An entry of an older build does not keep it, so its words tell: a call nobody
+     * answered here was theirs, one nobody answered there was ours, and one that was answered is not known to be ours.
+     * Words that are none of these (a call of ours that did not begin) leave it ours, as its row is.
      */
-    static boolean wasMissed(final Message m)
+    static boolean weCalled(final Message m)
     {
-        if ((m == null) || (context_s == null) || !HelperMessageEdit.isLocalCallLogRow(m))
+        if ((m.filetransfer_kind == CALLED_BY_US) || (m.filetransfer_kind == CALLED_BY_THEM))
         {
-            return false;
+            return m.filetransfer_kind == CALLED_BY_US;
         }
-        final StoredCall call = readStoredCall(m.text, callWords(context_s));
-        return (call != null) && (call.kind == StoredCall.MISSED);
+        final StoredCall call = context_s == null ? null : readStoredCall(m.text, callWords(context_s));
+        return (call == null) || (call.kind == StoredCall.NO_ANSWER);
     }
 
     /**
@@ -418,16 +426,17 @@ public final class HelperCall
         }
     }
 
+    /** The entry of a call of ours that did not begin. */
     public static void logCallEvent(final String friend_pubkey, final int string_id)
     {
         if (context_s == null)
         {
             return;
         }
-        logCallEntry(friend_pubkey, context_s.getString(string_id));
+        logCallEntry(friend_pubkey, context_s.getString(string_id), false);
     }
 
-    private static void logCallEntry(final String friend_pubkey, final String text)
+    private static void logCallEntry(final String friend_pubkey, final String text, final boolean incoming)
     {
         if ((friend_pubkey == null) || friend_pubkey.equals("-1") || (context_s == null))
         {
@@ -436,24 +445,31 @@ public final class HelperCall
 
         try
         {
-            final Message m = new Message();
-            m.tox_friendpubkey = friend_pubkey;
-            m.direction = 1;
-            m.TOX_MESSAGE_TYPE = 0;
-            m.TRIFA_MESSAGE_TYPE = TRIFA_MSG_TYPE_TEXT.value;
-            m.message_id = -1;
-            m.resend_count = LOCAL_CALL_LOG_RESEND_COUNT;
-            m.sent_timestamp = System.currentTimeMillis();
-            m.sent_timestamp_ms = m.sent_timestamp;
-            m.text = text;
-            m.read = true;
-            m.is_new = false;
-            m.sent_push = 0;
-            insert_into_message_db(m, true);
+            insert_into_message_db(callEntry(friend_pubkey, text, incoming, System.currentTimeMillis()), true);
         }
         catch (Exception e)
         {
             android.util.Log.w("trifa.HelperCall", "logCallEvent:EE:" + e.getMessage());
         }
+    }
+
+    /** The row of an entry: ours whoever called, read and not new, as ever, and with it who called. */
+    static Message callEntry(final String friend_pubkey, final String text, final boolean incoming, final long nowMs)
+    {
+        final Message m = new Message();
+        m.tox_friendpubkey = friend_pubkey;
+        m.direction = 1;
+        m.TOX_MESSAGE_TYPE = 0;
+        m.TRIFA_MESSAGE_TYPE = TRIFA_MSG_TYPE_TEXT.value;
+        m.message_id = -1;
+        m.resend_count = LOCAL_CALL_LOG_RESEND_COUNT;
+        m.sent_timestamp = nowMs;
+        m.sent_timestamp_ms = m.sent_timestamp;
+        m.text = text;
+        m.read = true;
+        m.is_new = false;
+        m.sent_push = 0;
+        m.filetransfer_kind = incoming ? CALLED_BY_THEM : CALLED_BY_US;
+        return m;
     }
 }

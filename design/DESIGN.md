@@ -386,7 +386,8 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
   the wave in ink, the rest in meta, the length in meta, the speed on the plate. **A call:** the phone glyph
   on the plate and the words in ink. Each keeps its words and its states. Their meta stands at the end edge
   level with the bottom of the body, on a line of its own when the body leaves less than 8; a body never runs
-  under it. A call stands on the side of who called.
+  under it. A call stands on the side of who called. An answered call of an older history, which does not say
+  who called, stands at the start edge.
 
 #### Replies, forwards, reactions
 

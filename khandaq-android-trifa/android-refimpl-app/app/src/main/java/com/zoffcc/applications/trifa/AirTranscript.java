@@ -328,12 +328,12 @@ final class AirTranscript
 
     // ---- whose it is ----
 
-    /** Ours stand at the end edge: what we wrote, the calls that were not theirs, and everything in Saved Messages. */
+    /** Ours stand at the end edge: what we wrote, the calls that are known to be ours, all of Saved Messages. */
     static boolean ours(final Message m)
     {
         if (HelperMessageEdit.isLocalCallLogRow(m))
         {
-            return !HelperCall.wasMissed(m);
+            return HelperCall.weCalled(m);
         }
         return m.direction == 1 || FavoritesChatHelper.isFavoritesChat(m.tox_friendpubkey);
     }

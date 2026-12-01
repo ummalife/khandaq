@@ -197,6 +197,16 @@ public class ChatCaptionHelper
 
     // ---------------------------------- NGC groups ----------------------------------
 
+    /**
+     * KHANDAQ (01.12.2026): whether the row names its author for certain. Ours does; a row whose author is not confirmed
+     * (KQ-03) is nobody's caption, and takes none.
+     */
+    static boolean author_confirmed(final GroupMessage m)
+    {
+        return (m.direction == 1)
+               || !GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, m);
+    }
+
     static boolean is_group_caption_pair(final GroupMessage file_msg, final GroupMessage text_msg)
     {
         if ((file_msg == null) || (text_msg == null))
@@ -226,6 +236,10 @@ public class ChatCaptionHelper
         // groups have many senders — a caption must come from the SAME peer as the file
         if ((file_msg.tox_group_peer_pubkey == null) || (text_msg.tox_group_peer_pubkey == null)
             || (!file_msg.tox_group_peer_pubkey.equalsIgnoreCase(text_msg.tox_group_peer_pubkey)))
+        {
+            return false;
+        }
+        if (!author_confirmed(file_msg) || !author_confirmed(text_msg))
         {
             return false;
         }

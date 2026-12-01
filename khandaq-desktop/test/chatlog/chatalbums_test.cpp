@@ -136,6 +136,7 @@ private slots:
     void itemsOfAPersonJoinAtTheEarliest();
     void theCaptionOfAPersonComesByItsTag();
     void theGroupCaptionIsThePlainTextAfterTheLastItem();
+    void theGroupCaptionIsOfAConfirmedAuthor();
     void aMovingAlbumWaitsThenShowsWhatIsHere();
     void anEntryTheLogLeavesOutIsNoItem();
     void whatChangedIsWhatTheTranscriptDrawsAgain();
@@ -214,6 +215,54 @@ void TestChatAlbums::theGroupCaptionIsThePlainTextAfterTheLastItem()
     QVERIFY(noCaption.gridAt(ChatLogIdx(0)));
     QCOMPARE(noCaption.gridAt(ChatLogIdx(0))->caption, qint64(-1));
     QVERIFY(!noCaption.hides(ChatLogIdx(2)));
+}
+
+/**
+ * KHANDAQ (01.12.2026): a text whose author is not confirmed (K-01) is nobody's caption until its
+ * author confirms it, and a photo like that is in no album of the member it names.
+ */
+void TestChatAlbums::theGroupCaptionIsOfAConfirmedAuthor()
+{
+    RowsLog log;
+    log.file(them, itemId(0, 2, true), t0);
+    log.file(them, itemId(1, 2, true), t0 + 1000);
+    log.text(them, QStringLiteral("At the sea"), t0 + 3000);
+    log.items.back().setAuthorUnconfirmed(true);
+    ChatAlbums albums(log, false);
+    albums.refresh(ChatLogIdx(0), log.getNextIdx(), t0 + 4000);
+    const Air::Album::Grid* grid = albums.gridAt(ChatLogIdx(0));
+    QVERIFY(grid);
+    QCOMPARE(grid->caption, qint64(-1));
+    QVERIFY(!albums.hides(ChatLogIdx(2)));
+
+    // Its author confirms it: the next reading takes it under the album.
+    log.items.back().setAuthorUnconfirmed(false);
+    albums.refresh(ChatLogIdx(0), log.getNextIdx(), t0 + 5000);
+    grid = albums.gridAt(ChatLogIdx(0));
+    QVERIFY(grid);
+    QCOMPARE(grid->caption, qint64(2));
+    QVERIFY(albums.hides(ChatLogIdx(2)));
+
+    // A photo nobody confirms stands apart from theirs.
+    const qint64 quiet = t0 + 600000;
+    RowsLog mixed;
+    mixed.file(them, itemId(0, 2, true), t0);
+    mixed.file(them, itemId(1, 2, true), t0 + 1000);
+    mixed.items.back().setAuthorUnconfirmed(true);
+    mixed.text(them, QStringLiteral("At the sea"), t0 + 3000);
+    ChatAlbums apart(mixed, false);
+    apart.refresh(ChatLogIdx(0), mixed.getNextIdx(), quiet);
+    QVERIFY(!apart.hides(ChatLogIdx(1)));
+    QVERIFY(!apart.hides(ChatLogIdx(2)));
+
+    // Two like that are one album of nobody, without a caption.
+    mixed.items.front().setAuthorUnconfirmed(true);
+    apart.refresh(ChatLogIdx(0), mixed.getNextIdx(), quiet);
+    grid = apart.gridAt(ChatLogIdx(0));
+    QVERIFY(grid);
+    QCOMPARE(grid->caption, qint64(-1));
+    QVERIFY(apart.hides(ChatLogIdx(1)));
+    QVERIFY(!apart.hides(ChatLogIdx(2)));
 }
 
 /**

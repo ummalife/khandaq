@@ -57,6 +57,8 @@ final class MediaAlbumUi
     private static final String TAG = "trifa.MediaAlbumUi";
     /** The author of our own rows between two people. */
     static final String SELF = "self";
+    /** Before the key of an author who is not confirmed (ChatCaptionHelper.author_confirmed). */
+    static final String UNCONFIRMED = "unconfirmed:";
     /** Redraws the grid of an anchor only: an item of it changed (MessagelistAdapter, GroupMessagelistAdapter). */
     static final Object PAYLOAD_ALBUM = new Object();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -392,7 +394,8 @@ final class MediaAlbumUi
                 {
                     final GroupMessage g = (GroupMessage) o;
                     final boolean tagged = (g.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value) && mayBeTag(g.msg_id_hash);
-                    sig = sig * 31 + g.id * (tagged ? 17 : 3) + (tagged ? g.msg_id_hash.hashCode() : 0);
+                    sig = sig * 31 + g.id * (tagged ? 17 : 3) + (tagged ? g.msg_id_hash.hashCode() : 0)
+                          + (ChatCaptionHelper.author_confirmed(g) ? 0 : 7);
                 }
             }
             return sig;
@@ -431,11 +434,15 @@ final class MediaAlbumUi
             final boolean own = g.direction == 1;
             // A member's row is written when it comes: its time is that.
             final long t = (!own && (g.rcvd_timestamp > 0)) ? g.rcvd_timestamp : g.sent_timestamp;
-            final boolean plain = !file && (g.private_message == 0) && (g.text != null)
+            // KHANDAQ (01.12.2026): a text whose author is not confirmed (KQ-03) is nobody's caption, and a file like
+            // that is in an album only with others like it, never in one of the member it names.
+            final boolean confirmed = ChatCaptionHelper.author_confirmed(g);
+            final boolean plain = !file && confirmed && (g.private_message == 0) && (g.text != null)
                                   && !TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(g.tox_group_peer_pubkey)
                                   && (HelperLocationMessage.parse(g.text) == null);
-            return new MediaAlbum.Row(g.id, file, upper(g.tox_group_peer_pubkey), file ? g.msg_id_hash : null, t,
-                                      plain, (!own && file) ? t : -1L);
+            final String author = (confirmed ? "" : UNCONFIRMED) + upper(g.tox_group_peer_pubkey);
+            return new MediaAlbum.Row(g.id, file, author, file ? g.msg_id_hash : null, t, plain,
+                                      (!own && file) ? t : -1L);
         }
         return null;
     }

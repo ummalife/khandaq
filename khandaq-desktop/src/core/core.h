@@ -354,6 +354,11 @@ public:
 
     QString getUsername() const override;
     Status::Status getStatus() const;
+    /**
+     * KHANDAQ (01.12.2026, inbox #104): what was sent to us may still be on its way: our node is
+     * offline, or the computer woke a moment ago.
+     */
+    bool cutOff() const;
     QString getStatusMessage() const;
     ToxId getSelfId() const override;
     ToxPk getSelfPublicKey() const override;

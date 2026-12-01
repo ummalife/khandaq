@@ -143,7 +143,10 @@ private slots:
     void absenceK_backTwiceWithNothingBetween();
     void absenceL_aRowDatedBeforeItCarriesNoLine();
     void absenceM_onlyRowsDatedBeforeItMakeNoLine();
-    void absenceN_whatComesOnceBackMakesNoLine();
+    void absenceN_whatWasMissedTakesTheLineAsItComes();
+    void absenceN_theLineOfTheReturnStaysInView();
+    void absenceP_thePersonAtWorkSeesItAsItComes_data();
+    void absenceP_thePersonAtWorkSeesItAsItComes();
     void aWindowShownMinimizedIsNotBackYet();
     void aSelectionTakesTheEntriesInTheOrderShown();
     void theEntriesShownAndTheChoiceGoAsTheyStand();
@@ -1031,9 +1034,76 @@ void TestChatDisplayOrder::absenceM_onlyRowsDatedBeforeItMakeNoLine()
     QCOMPARE(view->verticalScrollBar()->value(), view->verticalScrollBar()->maximum());
 }
 
-/** The app goes on while its window is away: what comes after that is seen as it comes. */
-void TestChatDisplayOrder::absenceN_whatComesOnceBackMakesNoLine()
+/** The core of these tests is offline: what was missed may come once the window is back. */
+void TestChatDisplayOrder::absenceN_whatWasMissedTakesTheLineAsItComes()
 {
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    fill(60);
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    QVERIFY(core->cutOff());
+    host->showMinimized();
+    settle();
+    host->showNormal();
+    settle();
+    QVERIFY(!unreadLine());
+
+    comes(60, 1);
+    settle();
+    QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 60.")) - 1);
+    QCOMPARE(view->verticalScrollBar()->value(), view->verticalScrollBar()->maximum());
+
+    // One after another, they take the line up to the top of the view and no further.
+    comes(61, 40);
+    settle();
+    QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 60.")) - 1);
+    const ChatLine::Ptr mark = unreadLine();
+    QVERIFY(mark);
+    QCOMPARE(view->viewportRectOf(*mark).top(), 0);
+}
+
+void TestChatDisplayOrder::absenceN_theLineOfTheReturnStaysInView()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    fill(60);
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    host->showMinimized();
+    comes(60, 2);
+    settle();
+    host->showNormal();
+    settle();
+    QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 60.")) - 1);
+    QCOMPARE(view->verticalScrollBar()->value(), view->verticalScrollBar()->maximum());
+
+    comes(62, 40);
+    settle();
+    QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 60.")) - 1);
+    const ChatLine::Ptr mark = unreadLine();
+    QVERIFY(mark);
+    QCOMPARE(view->viewportRectOf(*mark).top(), 0);
+}
+
+void TestChatDisplayOrder::absenceP_thePersonAtWorkSeesItAsItComes_data()
+{
+    QTest::addColumn<QString>("work");
+    QTest::newRow("scrolled") << QStringLiteral("scrolled");
+    QTest::newRow("pressed a row") << QStringLiteral("pressed");
+    QTest::newRow("typed") << QStringLiteral("typed");
+    QTest::newRow("sent") << QStringLiteral("sent");
+}
+
+void TestChatDisplayOrder::absenceP_thePersonAtWorkSeesItAsItComes()
+{
+    QFETCH(QString, work);
     if (!core) {
         QSKIP("No home of the test's own, or no core, for a transcript");
     }
@@ -1045,17 +1115,22 @@ void TestChatDisplayOrder::absenceN_whatComesOnceBackMakesNoLine()
     host->showMinimized();
     settle();
     host->showNormal();
-    comes(60, 2);
+    settle();
+    if (work == QStringLiteral("scrolled")) {
+        view->verticalScrollBar()->triggerAction(QAbstractSlider::SliderToMaximum);
+    } else if (work == QStringLiteral("pressed")) {
+        QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                          QPoint(view->viewport()->width() - 4, 4));
+    } else if (work == QStringLiteral("typed")) {
+        // As the form tells it when its field changes.
+        view->noteTouch();
+    } else {
+        said(core->getSelfPublicKey(), QStringLiteral("Entry 60."),
+             QDateTime::currentMSecsSinceEpoch());
+    }
+    comes(61, 2);
     settle();
     QVERIFY(!unreadLine());
-
-    host->showMinimized();
-    comes(62, 1);
-    settle();
-    host->showNormal();
-    comes(63, 2);
-    settle();
-    QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 62.")) - 1);
     QCOMPARE(view->verticalScrollBar()->value(), view->verticalScrollBar()->maximum());
 }
 

@@ -266,6 +266,8 @@ public:
      * opening takes it away (hideEvent), as does a count of none.
      */
     void markUnread(int count, const QDateTime& since);
+    /** KHANDAQ (01.12.2026, inbox #104): the person is at work in the chat (Air::Absence). */
+    void noteTouch();
     /**
      * KHANDAQ (beta ideas 2026-11-20): the entry "Unread messages" stands over: the count-th one
      * back from the newest of the entries the log shows that count as unread, a text or a file of
@@ -723,11 +725,18 @@ private:
      * (minimized, hidden in the tray) with the chat in it; one left for another chat is no absence.
      */
     void noteAbsence();
+    /** KHANDAQ (01.12.2026, inbox #104): its window is back on the screen. */
+    void endAbsence();
     /**
-     * KHANDAQ (01.12.2026, inbox #104): its window is back on the screen: "Unread messages" goes
-     * over the first entry that came meanwhile (Air::absenceLineOf), once for each absence.
+     * An entry came once the window is back: one of the absence still (Air::absenceGoesOn) takes
+     * the line, or leaves the view at it; inPlace says whether the view was there as it came.
      */
-    void markAbsence();
+    void catchUp(bool inPlace);
+    /**
+     * "Unread messages" goes over the first entry of the absence (Air::absenceLineOf), once for
+     * each absence.
+     */
+    void markAbsence(qint64 nowMs);
 
 private:
     enum class SelectionMode
@@ -882,9 +891,13 @@ private:
     ChatLogIdx unreadIdx{0};
     /** The view starts at unreadMark until something else moves it; a layout goes back there. */
     bool restsOnUnread = false;
-    /** KHANDAQ (01.12.2026, inbox #104): its window is off the screen, and how the log stood. */
+    /**
+     * KHANDAQ (01.12.2026, inbox #104): its window is off the screen; the last absence, and
+     * whether it has its line.
+     */
     bool away = false;
     Air::Absence absence;
+    bool absenceMarked = false;
     /** Lines whose file entry changed its height: laid out again on the next turn of the loop. */
     std::vector<std::weak_ptr<ChatLine>> resizedLines;
     QTimer* resizedLater = nullptr;

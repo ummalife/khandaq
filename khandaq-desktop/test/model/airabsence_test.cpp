@@ -33,6 +33,8 @@ constexpr qint64 second = 1000;
 /** When the window went off the screen: the entries 0 to 9 were in the log. */
 constexpr qint64 leaving = 1700000000000;
 constexpr qint64 firstToCome = 10;
+/** When the window was back. */
+constexpr qint64 back = leaving + 3600 * second;
 
 Absence absenceOf(bool atEnd)
 {
@@ -40,6 +42,15 @@ Absence absenceOf(bool atEnd)
     absence.nextArrival = firstToCome;
     absence.leftMs = leaving;
     absence.atEnd = atEnd;
+    absence.backMs = back;
+    return absence;
+}
+
+/** The same, of a client that was cut off as the window was back. */
+Absence cutOffAbsence()
+{
+    Absence absence = absenceOf(true);
+    absence.catchesUp = true;
     return absence;
 }
 
@@ -95,6 +106,10 @@ private slots:
     void vectorK_backTwiceWithNothingBetween();
     void vectorL_aRowDatedBeforeTheLeavingCarriesNoLine();
     void vectorM_onlyRowsDatedBeforeTheLeavingMakeNoLine();
+    void vectorN_whatWasMissedComesOnceTheWindowIsBack();
+    void vectorO_halfAMinuteLaterItIsSeenAsItComes();
+    void vectorP_soItIsOnceThePersonIsAtWork();
+    void whatComesToAClientNeverCutOffIsSeenAsItComes();
     void vectorQ_aClockBehindOfTheSenderCountsByTheReceipt();
     void vectorR1_aRelayedRowWrittenBeforeTheLeavingMakesNoLine();
     void vectorR2_aPrivateMessageWrittenBeforeTheLeavingMakesTheLine();
@@ -105,7 +120,7 @@ private slots:
 
 void TestAirAbsence::vectorA_atTheEndTheViewGoesToTheFirstThatCame()
 {
-    const AbsenceLine line = absenceLineOf(came(3), absenceOf(true));
+    const AbsenceLine line = absenceLineOf(came(3), absenceOf(true), back);
     QCOMPARE(line.count, 3);
     QCOMPARE(line.entry, firstToCome);
     QVERIFY(line.moves);
@@ -113,7 +128,7 @@ void TestAirAbsence::vectorA_atTheEndTheViewGoesToTheFirstThatCame()
 
 void TestAirAbsence::vectorB_furtherUpTheLineStandsAndTheViewStays()
 {
-    const AbsenceLine line = absenceLineOf(came(3), absenceOf(false));
+    const AbsenceLine line = absenceLineOf(came(3), absenceOf(false), back);
     QCOMPARE(line.count, 3);
     QCOMPARE(line.entry, firstToCome);
     QVERIFY(!line.moves);
@@ -122,7 +137,7 @@ void TestAirAbsence::vectorB_furtherUpTheLineStandsAndTheViewStays()
 void TestAirAbsence::vectorD_oursFromAnotherDeviceMakeNoLine()
 {
     const QVector<AbsenceEntry> shown{notCounted(firstToCome, leaving + second)};
-    const AbsenceLine line = absenceLineOf(shown, absenceOf(true));
+    const AbsenceLine line = absenceLineOf(shown, absenceOf(true), back);
     QCOMPARE(line.count, 0);
     QVERIFY(!line.moves);
 }
@@ -134,7 +149,7 @@ void TestAirAbsence::vectorE_anAlbumCountsOnce()
     for (int i = 0; i < 4; ++i) {
         shown.append(albumItem(album + i, leaving + (4 + i) * second, album));
     }
-    const AbsenceLine line = absenceLineOf(shown, absenceOf(true));
+    const AbsenceLine line = absenceLineOf(shown, absenceOf(true), back);
     QCOMPARE(line.count, 4);
     QCOMPARE(line.entry, firstToCome);
 
@@ -144,7 +159,7 @@ void TestAirAbsence::vectorE_anAlbumCountsOnce()
         albumItem(firstToCome + 1, leaving + second, firstToCome),
         theirs(firstToCome + 2, leaving + 2 * second),
     };
-    const AbsenceLine over = absenceLineOf(albumFirst, absenceOf(true));
+    const AbsenceLine over = absenceLineOf(albumFirst, absenceOf(true), back);
     QCOMPARE(over.count, 2);
     QCOMPARE(over.entry, firstToCome);
 }
@@ -158,7 +173,7 @@ void TestAirAbsence::vectorE_anAlbumBegunBeforeTheLeavingCarriesTheLine()
         albumItem(firstToCome, leaving + second, album),
         theirs(firstToCome + 1, leaving + 2 * second),
     };
-    const AbsenceLine line = absenceLineOf(shown, absenceOf(true));
+    const AbsenceLine line = absenceLineOf(shown, absenceOf(true), back);
     QCOMPARE(line.count, 2);
     QCOMPARE(line.entry, album);
 }
@@ -169,7 +184,7 @@ void TestAirAbsence::vectorF_aSecondAbsenceCountsFromItsOwnLeaving()
     Absence again = absenceOf(true);
     again.nextArrival = firstToCome + 1;
     again.leftMs = shown[0].dateMs + 1;
-    const AbsenceLine line = absenceLineOf(shown, again);
+    const AbsenceLine line = absenceLineOf(shown, again, back);
     QCOMPARE(line.count, 2);
     QCOMPARE(line.entry, firstToCome + 1);
     QVERIFY(line.moves);
@@ -177,7 +192,7 @@ void TestAirAbsence::vectorF_aSecondAbsenceCountsFromItsOwnLeaving()
 
 void TestAirAbsence::vectorH_nothingCame()
 {
-    const AbsenceLine line = absenceLineOf(QVector<AbsenceEntry>(), absenceOf(true));
+    const AbsenceLine line = absenceLineOf(QVector<AbsenceEntry>(), absenceOf(true), back);
     QCOMPARE(line.count, 0);
     QVERIFY(!line.moves);
 }
@@ -188,7 +203,7 @@ void TestAirAbsence::vectorK_backTwiceWithNothingBetween()
     Absence again = absenceOf(true);
     again.nextArrival = firstToCome + 3;
     again.leftMs = shown[2].dateMs + 1;
-    const AbsenceLine line = absenceLineOf(shown, again);
+    const AbsenceLine line = absenceLineOf(shown, again, back);
     QCOMPARE(line.count, 0);
     QVERIFY(!line.moves);
 }
@@ -199,7 +214,7 @@ void TestAirAbsence::vectorL_aRowDatedBeforeTheLeavingCarriesNoLine()
         theirs(firstToCome + 1, leaving - 3600 * second),
         theirs(firstToCome, leaving + second),
     };
-    const AbsenceLine line = absenceLineOf(shown, absenceOf(true));
+    const AbsenceLine line = absenceLineOf(shown, absenceOf(true), back);
     QCOMPARE(line.count, 1);
     QCOMPARE(line.entry, firstToCome);
     QVERIFY(line.moves);
@@ -211,9 +226,55 @@ void TestAirAbsence::vectorM_onlyRowsDatedBeforeTheLeavingMakeNoLine()
         theirs(firstToCome, leaving - 3600 * second),
         theirs(firstToCome + 1, leaving - 1800 * second),
     };
-    const AbsenceLine line = absenceLineOf(shown, absenceOf(true));
+    const AbsenceLine line = absenceLineOf(shown, absenceOf(true), back);
     QCOMPARE(line.count, 0);
     QVERIFY(!line.moves);
+}
+
+void TestAirAbsence::vectorN_whatWasMissedComesOnceTheWindowIsBack()
+{
+    const qint64 now = back + 29 * second;
+    const Absence absence = cutOffAbsence();
+    QVERIFY(absenceGoesOn(absence, now));
+    const AbsenceLine line =
+        absenceLineOf(QVector<AbsenceEntry>{theirs(firstToCome, now)}, absence, now);
+    QCOMPARE(line.count, 1);
+    QCOMPARE(line.entry, firstToCome);
+    QVERIFY(line.moves);
+
+    // Of a row relayed then, its own time decides, as at the return.
+    const QVector<AbsenceEntry> relayed{theirs(firstToCome, leaving - 600 * second)};
+    QCOMPARE(absenceLineOf(relayed, absence, now).count, 0);
+}
+
+void TestAirAbsence::vectorO_halfAMinuteLaterItIsSeenAsItComes()
+{
+    const qint64 now = back + 31 * second;
+    const Absence absence = cutOffAbsence();
+    QVERIFY(absenceGoesOn(absence, back + absenceCatchUpMs));
+    QVERIFY(!absenceGoesOn(absence, now));
+    const QVector<AbsenceEntry> shown{theirs(firstToCome, now)};
+    QCOMPARE(absenceLineOf(shown, absence, now).count, 0);
+}
+
+void TestAirAbsence::vectorP_soItIsOnceThePersonIsAtWork()
+{
+    const qint64 now = back + 10 * second;
+    Absence absence = cutOffAbsence();
+    const QVector<AbsenceEntry> shown{theirs(firstToCome, now)};
+    QCOMPARE(absenceLineOf(shown, absence, now).count, 1);
+    absence.touched = true;
+    QVERIFY(!absenceGoesOn(absence, now));
+    QCOMPARE(absenceLineOf(shown, absence, now).count, 0);
+}
+
+/** Online all along, it has missed nothing: what comes now was written now. */
+void TestAirAbsence::whatComesToAClientNeverCutOffIsSeenAsItComes()
+{
+    const qint64 now = back + second;
+    const QVector<AbsenceEntry> shown{theirs(firstToCome, now)};
+    QVERIFY(!absenceGoesOn(absenceOf(true), now));
+    QCOMPARE(absenceLineOf(shown, absenceOf(true), now).count, 0);
 }
 
 /** The date is the receipt (MessageProcessor), in a group and with one person. */
@@ -223,7 +284,7 @@ void TestAirAbsence::vectorQ_aClockBehindOfTheSenderCountsByTheReceipt()
     const qint64 receipt = leaving + 10 * second;
     QVERIFY(writtenByTheirClock < leaving);
     const AbsenceLine line =
-        absenceLineOf(QVector<AbsenceEntry>{theirs(firstToCome, receipt)}, absenceOf(true));
+        absenceLineOf(QVector<AbsenceEntry>{theirs(firstToCome, receipt)}, absenceOf(true), back);
     QCOMPARE(line.count, 1);
     QCOMPARE(line.entry, firstToCome);
     QVERIFY(line.moves);
@@ -233,7 +294,7 @@ void TestAirAbsence::vectorQ_aClockBehindOfTheSenderCountsByTheReceipt()
 void TestAirAbsence::vectorR1_aRelayedRowWrittenBeforeTheLeavingMakesNoLine()
 {
     const QVector<AbsenceEntry> shown{theirs(firstToCome, leaving - 600 * second)};
-    const AbsenceLine line = absenceLineOf(shown, absenceOf(true));
+    const AbsenceLine line = absenceLineOf(shown, absenceOf(true), back);
     QCOMPARE(line.count, 0);
     QVERIFY(!line.moves);
 }
@@ -243,7 +304,7 @@ void TestAirAbsence::vectorR2_aPrivateMessageWrittenBeforeTheLeavingMakesTheLine
 {
     const qint64 receipt = leaving + 5 * second;
     const AbsenceLine line =
-        absenceLineOf(QVector<AbsenceEntry>{theirs(firstToCome, receipt)}, absenceOf(true));
+        absenceLineOf(QVector<AbsenceEntry>{theirs(firstToCome, receipt)}, absenceOf(true), back);
     QCOMPARE(line.count, 1);
     QCOMPARE(line.entry, firstToCome);
 }
@@ -255,7 +316,7 @@ void TestAirAbsence::theFirstAsShownCarriesTheLineWhateverCameFirst()
         theirs(firstToCome + 1, leaving + 5 * second),
         theirs(firstToCome, leaving + 20 * second),
     };
-    const AbsenceLine line = absenceLineOf(shown, absenceOf(true));
+    const AbsenceLine line = absenceLineOf(shown, absenceOf(true), back);
     QCOMPARE(line.count, 2);
     QCOMPARE(line.entry, firstToCome + 1);
 }
@@ -268,7 +329,7 @@ void TestAirAbsence::whatIsNotCountedCarriesNoLine()
         theirs(firstToCome + 1, leaving + 2 * second),
         notCounted(firstToCome + 2, leaving + 3 * second),
     };
-    const AbsenceLine line = absenceLineOf(shown, absenceOf(true));
+    const AbsenceLine line = absenceLineOf(shown, absenceOf(true), back);
     QCOMPARE(line.count, 1);
     QCOMPARE(line.entry, firstToCome + 1);
 }
@@ -276,9 +337,9 @@ void TestAirAbsence::whatIsNotCountedCarriesNoLine()
 void TestAirAbsence::anEntryIsWrittenAMomentBeforeTheLeavingIsNoted()
 {
     const QVector<AbsenceEntry> within{theirs(firstToCome, leaving - absenceSlackMs)};
-    QCOMPARE(absenceLineOf(within, absenceOf(true)).count, 1);
+    QCOMPARE(absenceLineOf(within, absenceOf(true), back).count, 1);
     const QVector<AbsenceEntry> before{theirs(firstToCome, leaving - absenceSlackMs - 1)};
-    QCOMPARE(absenceLineOf(before, absenceOf(true)).count, 0);
+    QCOMPARE(absenceLineOf(before, absenceOf(true), back).count, 0);
 }
 
 QTEST_GUILESS_MAIN(TestAirAbsence)

@@ -591,6 +591,7 @@ ChatWidget::ChatWidget(IChatLog& chatLog_, const Core& core_, DocumentCache& doc
     // ends the way back from a quote; the bar stands where it goes, its value follows.
     connect(verticalScrollBar(), &QScrollBar::actionTriggered, this, [this]() {
         restsOnUnread = false;
+        noteTouch();
         if (trailOpen && atTheEnd(verticalScrollBar()->sliderPosition())) {
             closeTrail();
         }
@@ -709,6 +710,7 @@ void ChatWidget::layout(int start, int end, qreal width)
 void ChatWidget::mousePressEvent(QMouseEvent* ev)
 {
     QGraphicsView::mousePressEvent(ev);
+    noteTouch();
 
     if (ev->button() == Qt::LeftButton) {
         clickPos = ev->pos();
@@ -2192,7 +2194,9 @@ void ChatWidget::onMessageUpdated(ChatLogIdx idx)
         workerStb = true;
         // KHANDAQ (29.11.2026, owner): and the way back from a quote is forgotten.
         closeTrail();
+        noteTouch();
     }
+    const bool inPlace = restsOnUnread || stickToBottom();
     if (shouldRenderMessage(idx)) {
         // KHANDAQ (01.12.2026, #102): what comes while the end is in view moves to its place.
         const bool arrives = isNew && !chatLineStorage->contains(idx) && showsArrivals();
@@ -2216,6 +2220,9 @@ void ChatWidget::onMessageUpdated(ChatLogIdx idx)
             renderCompletionFns.push_back([this] { scrollToBottom(); });
             setRenderedWindowEnd(displayOrder->end());
         }
+    }
+    if (isNew && !ours) {
+        catchUp(inPlace);
     }
 }
 
@@ -2461,7 +2468,7 @@ void ChatWidget::showEvent(QShowEvent* event)
     // KHANDAQ (01.12.2026, inbox #104): back on the screen, but not in a window shown while it is
     // minimized: the system shows it (a spontaneous event) once it is restored.
     if (event->spontaneous() || !window()->isMinimized()) {
-        markAbsence();
+        endAbsence();
     }
 }
 
@@ -4383,26 +4390,55 @@ static_assert(Air::absenceSlackMs == qint64{1000} * ChatWidget::unreadSlackSecs,
 
 void ChatWidget::noteAbsence()
 {
-    if (!isVisibleTo(window())) {
-        // Hidden in its window: another chat opens there, and this one is left.
-        away = false;
+    const bool isLeft = !isVisibleTo(window());
+    if (away && !isLeft) {
         return;
     }
+    absence = Air::Absence();
+    absenceMarked = false;
+    // Hidden in its window: another chat opens there, and this one is left.
+    away = !isLeft;
     if (away) {
-        return;
+        absence.nextArrival = static_cast<qint64>(chatLog.getNextIdx().get());
+        absence.leftMs = QDateTime::currentMSecsSinceEpoch();
+        absence.atEnd = atTheEnd(verticalScrollBar()->value());
     }
-    away = true;
-    absence.nextArrival = static_cast<qint64>(chatLog.getNextIdx().get());
-    absence.leftMs = QDateTime::currentMSecsSinceEpoch();
-    absence.atEnd = atTheEnd(verticalScrollBar()->value());
 }
 
-void ChatWidget::markAbsence()
+void ChatWidget::endAbsence()
 {
     if (!away) {
         return;
     }
     away = false;
+    absence.backMs = QDateTime::currentMSecsSinceEpoch();
+    absence.catchesUp = core.cutOff();
+    absence.touched = false;
+    markAbsence(absence.backMs);
+}
+
+void ChatWidget::catchUp(bool inPlace)
+{
+    const qint64 nowMs = QDateTime::currentMSecsSinceEpoch();
+    if (!Air::absenceGoesOn(absence, nowMs)) {
+        return;
+    }
+    // A view taken elsewhere since the return is that of a person who reads there.
+    absence.atEnd = absence.atEnd && inPlace;
+    if (!absenceMarked) {
+        markAbsence(nowMs);
+    } else if (absence.atEnd) {
+        restOnUnread();
+    }
+}
+
+void ChatWidget::noteTouch()
+{
+    absence.touched = true;
+}
+
+void ChatWidget::markAbsence(qint64 nowMs)
+{
     std::vector<ChatLogIdx> came;
     for (ChatLogIdx idx(static_cast<size_t>(absence.nextArrival)); idx < chatLog.getNextIdx();
          ++idx) {
@@ -4421,10 +4457,11 @@ void ChatWidget::markAbsence()
         entry.entry = static_cast<qint64>(albums->anchorOf(idx).get());
         shown.append(entry);
     }
-    const Air::AbsenceLine line = Air::absenceLineOf(shown, absence);
+    const Air::AbsenceLine line = Air::absenceLineOf(shown, absence, nowMs);
     if (line.count == 0) {
         return;
     }
+    absenceMarked = true;
 
     const int valueBefore = verticalScrollBar()->value();
     const ChatLine::Ptr anchorLine = findLineByPosY(mapToScene(0, 0).y());

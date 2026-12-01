@@ -2641,6 +2641,14 @@ Status::Status Core::getStatus() const
     return static_cast<Status::Status>(tox_self_get_status(tox.get()));
 }
 
+bool Core::cutOff() const
+{
+    QMutexLocker ml{&coreLoopLock};
+    // On Linux and macOS toxcore goes on for a while after a wake as if it were still connected.
+    return tox_self_get_connection_status(tox.get()) == TOX_CONNECTION_NONE
+           || (wakeSignMs >= 0 && monotonicMs() - wakeSignMs < WakeWatch::sameWakeMs);
+}
+
 void Core::setStatusMessage(const QString& message)
 {
     QMutexLocker ml{&coreLoopLock};

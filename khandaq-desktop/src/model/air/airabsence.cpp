@@ -23,9 +23,12 @@
 
 namespace Air {
 
-AbsenceLine absenceLineOf(const QVector<AbsenceEntry>& shown, const Absence& absence)
+AbsenceLine absenceLineOf(const QVector<AbsenceEntry>& shown, const Absence& absence, qint64 nowMs)
 {
     AbsenceLine line;
+    if (nowMs != absence.backMs && !absenceGoesOn(absence, nowMs)) {
+        return line;
+    }
     QSet<qint64> counted;
     for (const AbsenceEntry& came : shown) {
         if (came.arrival < absence.nextArrival || !came.counts
@@ -40,6 +43,12 @@ AbsenceLine absenceLineOf(const QVector<AbsenceEntry>& shown, const Absence& abs
     line.count = counted.size();
     line.moves = absence.atEnd && line.count > 0;
     return line;
+}
+
+bool absenceGoesOn(const Absence& absence, qint64 nowMs)
+{
+    return absence.catchesUp && !absence.touched && nowMs >= absence.backMs
+           && nowMs - absence.backMs <= absenceCatchUpMs;
 }
 
 } // namespace Air

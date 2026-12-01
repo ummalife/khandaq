@@ -473,10 +473,13 @@ public class GroupRelayedHistoryTest
         assertEquals("Bilal", replyTo(context, only(LEGACY_TEXT_ID)).senderName);
 
         final String forward = forward(context, only(TEXT_ID));
-        assertTrue(forward, forward.startsWith("↪ " + unknown + " · Study circle\n"));
+        // KHANDAQ (docs/NAMES.md §6.2): who and which group, each isolated in the line.
+        assertTrue(forward, forward.startsWith("↪ " + NameRules.isolate(unknown) + " · "
+                                               + NameRules.isolate("Study circle") + "\n"));
         assertFalse(forward, forward.contains("Amina"));
         assertTrue(forward.endsWith(WORDS));
-        assertTrue(forward(context, only(LEGACY_TEXT_ID)).startsWith("↪ Bilal · Study circle\n"));
+        assertTrue(forward(context, only(LEGACY_TEXT_ID)).startsWith(
+                "↪ " + NameRules.isolate("Bilal") + " · " + NameRules.isolate("Study circle") + "\n"));
     }
 
     @Test
@@ -489,9 +492,11 @@ public class GroupRelayedHistoryTest
         final GroupMessage relayed = only(TEXT_ID);
         final GroupMessage legacy = only(LEGACY_TEXT_ID);
 
-        assertEquals(AppStrings.value("air_group_author_unconfirmed") + ": " + WORDS,
+        // KHANDAQ (docs/NAMES.md §6.2): the author before ": " is isolated.
+        assertEquals(NameRules.isolate(AppStrings.value("air_group_author_unconfirmed")) + ": " + WORDS,
                      ChatListUiHelper.air_group_preview(context, relayed));
-        assertEquals("Bilal: " + LEGACY_WORDS, ChatListUiHelper.air_group_preview(context, legacy));
+        assertEquals(NameRules.isolate("Bilal") + ": " + LEGACY_WORDS,
+                     ChatListUiHelper.air_group_preview(context, legacy));
 
         // A live text of each a minute before it: the author's run does not take in what nobody proved, so it keeps
         // the header "Author not confirmed"; the text of the author without a key goes on with that author's run.

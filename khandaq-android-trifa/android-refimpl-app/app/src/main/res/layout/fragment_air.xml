@@ -224,6 +224,9 @@
     <!-- KHANDAQ (0.2.57): the "no network" band, under the header; it pushes the list down. -->
     <include layout="@layout/air_no_network_band" />
 
+    <!-- KHANDAQ (docs/NAMES.md §3.5): your name breaks the rules of names; Fix opens it. -->
+    <include layout="@layout/air_name_legacy_band" />
+
     <com.zoffcc.applications.trifa.AirListView
         android:id="@+id/air_list"
         android:layout_width="match_parent"

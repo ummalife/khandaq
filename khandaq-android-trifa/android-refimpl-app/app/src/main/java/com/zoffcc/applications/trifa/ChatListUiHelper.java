@@ -606,8 +606,10 @@ final class ChatListUiHelper
 
         // KHANDAQ (inbox #65, 29.11.2026): an entry the chat shows as of an author not confirmed (KQ-03) is so here too;
         // the name it claims is the one the chat withholds.
+        // KHANDAQ (docs/NAMES.md §5, §6.2): the name the entry kept, cleaned, else the member's name by key; isolated.
         String sender = GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, message)
-                        ? context.getString(R.string.air_group_author_unconfirmed) : message.tox_group_peername;
+                        ? context.getString(R.string.air_group_author_unconfirmed)
+                        : HelperGroup.clean_group_peer_name(message.tox_group_peername, message.tox_group_peer_pubkey);
         if (TextUtils.isEmpty(sender) || "-1".equals(sender))
         {
             sender = tox_group_peer_get_name__wrapper(message.group_identifier, message.tox_group_peer_pubkey);
@@ -620,7 +622,7 @@ final class ChatListUiHelper
         {
             return body;
         }
-        return context.getString(R.string.chat_list_preview_sender, sender, body);
+        return context.getString(R.string.chat_list_preview_sender, NameRules.isolate(sender), body);
     }
 
     private static String format_message_preview(final Context context, final String text,

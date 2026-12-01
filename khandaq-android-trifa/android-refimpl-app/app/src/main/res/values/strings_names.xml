@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Names (docs/NAMES.md §3.2, §3.5, §5.2). The ru and en texts are pinned by tools/names/name_vectors.json. -->
+<resources>
+    <string name="name_error_empty">Enter a name.</string>
+    <string name="name_error_too_long">The name is too long. Shorten it by %1$d character(s).</string>
+    <string name="name_error_markup">HTML and code are not allowed in a name. Use letters only.</string>
+    <string name="name_error_digit">Digits are not allowed in a name: “%1$s”. Use letters only.</string>
+    <string name="name_error_punctuation">Punctuation is not allowed in a name: “%1$s”. Use letters and spaces only.</string>
+    <string name="name_error_symbol">Symbols are not allowed in a name: “%1$s”. Use letters only.</string>
+    <string name="name_error_emoji">Emoji are not allowed in a name. Remove them.</string>
+    <string name="name_error_space">Separate words with a regular space only — no tabs or line breaks.</string>
+    <string name="name_error_double_space">Use a single space between words.</string>
+    <string name="name_error_invisible">The name contains invisible characters. Delete them or type the name again.</string>
+    <string name="name_error_unsupported">The name contains an unsupported character. Type the name again.</string>
+    <string name="name_error_mark_without_letter">An accent or vowel mark must follow a letter.</string>
+    <string name="name_error_too_many_marks">Too many marks on one letter: keep at most %1$d different ones.</string>
+    <string name="name_error_compat_char">Use regular letters instead of styled ones: “%1$s”.</string>
+    <string name="name_error_mixed_script">The word “%1$s” mixes alphabets. Type each word in one alphabet.</string>
+    <string name="name_error_username_space">A username cannot contain spaces.</string>
+    <!-- A name that cleans to nothing: the last 6 hex digits of the key. "#" never occurs in a name. -->
+    <string name="name_fallback_member">Member #%1$s</string>
+    <string name="name_fallback_contact">Contact #%1$s</string>
+    <string name="name_legacy_banner">Your name contains characters that are not allowed</string>
+    <string name="name_legacy_fix">Fix</string>
+</resources>

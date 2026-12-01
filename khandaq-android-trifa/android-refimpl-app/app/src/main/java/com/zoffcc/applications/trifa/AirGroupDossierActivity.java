@@ -691,7 +691,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
 
         final LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
-        final String title = member.self ? getString(R.string.air_group_member_you_format, member.name) : member.name;
+        final String title = member.self ? getString(R.string.air_group_member_you_format, NameRules.isolate(member.name)) : member.name;
         final TextView nameView = AirScreenKit.text(this, R.style.TextAppearance_KQ_Air_BodyStrong, R.color.kq_ink);
         nameView.setText(title);
         nameView.setMaxLines(2);
@@ -848,7 +848,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         }
         final String title = s == null ? "" : s.group.title;
         // The group's link, as on iOS (GroupJoinHelper), so a camera that reads it knows a group from a person.
-        AirKeyQr.show(this, "khandaq:group:" + key, key, getString(R.string.air_group_qr_heading_format, title),
+        AirKeyQr.show(this, "khandaq:group:" + key, key, getString(R.string.air_group_qr_heading_format, NameRules.isolate(title)),
                       getString(R.string.air_group_qr_subtitle));
     }
 
@@ -1092,7 +1092,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         {
             return;
         }
-        AirQuestion.ask(this, getString(R.string.air_group_leave_title_format, s.group.title),
+        AirQuestion.ask(this, getString(R.string.air_group_leave_title_format, NameRules.isolate(s.group.title)),
                         getString(R.string.air_group_leave_message), getString(R.string.air_group_leave), true, () -> {
                     GroupListHolder.leave_group(groupId);
                     AirRepository.requestRefresh();

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    KHANDAQ (docs/NAMES.md §3.5): your name (the profile's, or your own name in a group) breaks the rules of names.
+    A band under the header of the chat list, on the sunken ground: what is wrong in Caption, Fix in Label, and a
+    cross that puts it away until the next start. It blocks nothing; it starts gone.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/air_name_legacy_band"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/kq_sunken"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/kq_size_target_android"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/kq_space_16"
+    android:visibility="gone"
+    tools:ignore="Overdraw">
+
+    <TextView
+        android:id="@+id/air_name_legacy_text"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:paddingTop="@dimen/kq_space_8"
+        android:paddingBottom="@dimen/kq_space_8"
+        android:text="@string/name_legacy_banner"
+        android:textAlignment="viewStart"
+        android:textAppearance="@style/TextAppearance.KQ.Caption"
+        android:textColor="@color/kq_ink_2" />
+
+    <TextView
+        android:id="@+id/air_name_legacy_fix"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@drawable/air_bg_icon_button"
+        android:gravity="center"
+        android:minHeight="@dimen/kq_size_target_android"
+        android:paddingStart="@dimen/kq_space_12"
+        android:paddingEnd="@dimen/kq_space_12"
+        android:text="@string/name_legacy_fix"
+        android:textAppearance="@style/TextAppearance.KQ.Label"
+        android:textColor="@color/kq_ink" />
+
+    <ImageView
+        android:id="@+id/air_name_legacy_close"
+        style="@style/Widget.KQ.Air.IconButton"
+        android:contentDescription="@string/air_band_dismiss"
+        android:src="@drawable/kq_ic_x" />
+</LinearLayout>

@@ -707,7 +707,7 @@ final class GroupMemberActions
                 {
                     after.run();
                 }
-                toast(context, context.getString(R.string.air_group_kicked_format, display_name), null);
+                toast(context, context.getString(R.string.air_group_kicked_format, NameRules.isolate(display_name)), null);
             }
             else
             {

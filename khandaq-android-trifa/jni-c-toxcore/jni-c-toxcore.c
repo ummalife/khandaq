@@ -7428,8 +7428,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1join(JNIEnv *env, jo
         (*env)->DeleteLocalRef(env, stringJbytes2);
     }
 #else
-    const char *my_peer_name_str = NULL;
-    my_peer_name_str = (*env)->GetStringUTFChars(env, my_peer_name, NULL);
+    // KHANDAQ (docs/NAMES.md §3.4): the name goes out as standard UTF-8, as tox_self_set_name sends it.
+    // GetStringUTFChars gives modified UTF-8: a character outside the BMP became 6 bytes of CESU that
+    // every peer decodes as two U+FFFD, and the 128-byte limit was checked on those wrong bytes.
+    JavaUtf8Bytes my_peer_name_utf8 = {0};
+    if (jni_get_java_utf8_bytes(env, (jstring)my_peer_name, &my_peer_name_utf8) != 0)
+    {
+        return (jlong)-22;
+    }
 
     const char *password_str = NULL;
     size_t password_str_len = 0;
@@ -7442,11 +7448,11 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1join(JNIEnv *env, jo
 
     res = tox_group_join(tox_global,
                          chat_id_buffer_c,
-                         (uint8_t *)my_peer_name_str, (size_t)strlen(my_peer_name_str),
+                         (uint8_t *)my_peer_name_utf8.bytes, (size_t)my_peer_name_utf8.length,
                          (uint8_t *)password_str, password_str_len,
                          &error);
 
-    (*env)->ReleaseStringUTFChars(env, my_peer_name, my_peer_name_str);
+    jni_release_java_utf8_bytes(env, &my_peer_name_utf8);
     if (password != NULL)
     {
         (*env)->ReleaseStringUTFChars(env, password, password_str);
@@ -8973,19 +8979,28 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1new(JNIEnv *env, job
 
     Tox_Err_Group_New error;
 
-    const char *group_name_str = NULL;
-    group_name_str = (*env)->GetStringUTFChars(env, group_name, NULL);
+    // KHANDAQ (docs/NAMES.md §3.4): the group name and the own name go out as standard UTF-8, as
+    // tox_self_set_name sends a name; GetStringUTFChars gave modified UTF-8 (an emoji as 6 bytes of CESU).
+    JavaUtf8Bytes group_name_utf8 = {0};
+    if (jni_get_java_utf8_bytes(env, (jstring)group_name, &group_name_utf8) != 0)
+    {
+        return (jlong)-21;
+    }
 
-    const char *my_peer_name_str = NULL;
-    my_peer_name_str = (*env)->GetStringUTFChars(env, my_peer_name, NULL);
+    JavaUtf8Bytes my_peer_name_utf8 = {0};
+    if (jni_get_java_utf8_bytes(env, (jstring)my_peer_name, &my_peer_name_utf8) != 0)
+    {
+        jni_release_java_utf8_bytes(env, &group_name_utf8);
+        return (jlong)-22;
+    }
 
     uint32_t res = tox_group_new(tox_global, privacy_state,
-                    (uint8_t *)group_name_str, (size_t)strlen(group_name_str),
-                    (uint8_t *)my_peer_name_str, (size_t)strlen(my_peer_name_str),
+                    (uint8_t *)group_name_utf8.bytes, (size_t)group_name_utf8.length,
+                    (uint8_t *)my_peer_name_utf8.bytes, (size_t)my_peer_name_utf8.length,
                     &error);
 
-    (*env)->ReleaseStringUTFChars(env, group_name, group_name_str);
-    (*env)->ReleaseStringUTFChars(env, my_peer_name, my_peer_name_str);
+    jni_release_java_utf8_bytes(env, &group_name_utf8);
+    jni_release_java_utf8_bytes(env, &my_peer_name_utf8);
 
 #endif
 
@@ -9068,8 +9083,13 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1invite_1accept(JNIEn
         (*env)->DeleteLocalRef(env, stringJbytes2);
     }
 #else
-    const char *my_peer_name_str = NULL;
-    my_peer_name_str = (*env)->GetStringUTFChars(env, my_peer_name, NULL);
+    // KHANDAQ (docs/NAMES.md §3.4): the name goes out as standard UTF-8, as tox_self_set_name sends it,
+    // not as the modified UTF-8 of GetStringUTFChars.
+    JavaUtf8Bytes my_peer_name_utf8 = {0};
+    if (jni_get_java_utf8_bytes(env, (jstring)my_peer_name, &my_peer_name_utf8) != 0)
+    {
+        return (jlong)-22;
+    }
 
     const char *password_str = NULL;
     size_t password_str_len = 0;
@@ -9082,11 +9102,11 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1invite_1accept(JNIEn
 
     res = tox_group_invite_accept(tox_global, (uint32_t)friend_number,
                                  invite_data_buffer_c, (size_t)invite_data_length,
-                                 (uint8_t *)my_peer_name_str, (size_t)strlen(my_peer_name_str),
+                                 (uint8_t *)my_peer_name_utf8.bytes, (size_t)my_peer_name_utf8.length,
                                  (uint8_t *)password_str, password_str_len,
                                  &error);
 
-    (*env)->ReleaseStringUTFChars(env, my_peer_name, my_peer_name_str);
+    jni_release_java_utf8_bytes(env, &my_peer_name_utf8);
     if (password != NULL)
     {
         (*env)->ReleaseStringUTFChars(env, password, password_str);

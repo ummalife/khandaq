@@ -297,7 +297,7 @@ public class HelperMsgNotification
                 final String shown = PushPreviewText.oneLine(file_name);
                 if (!shown.isEmpty() && !HelperFiletransfer.looksLikeInternalFtName(shown))
                 {
-                    return ctx.getString(R.string.push_preview_file_named, shown);
+                    return ctx.getString(R.string.push_preview_file_named, NameRules.isolate(shown));
                 }
             }
         }
@@ -747,7 +747,7 @@ public class HelperMsgNotification
         {
             return text;
         }
-        return context.getString(R.string.air_band_sender_text_format, member.trim(), text);
+        return context.getString(R.string.air_band_sender_text_format, NameRules.isolate(member.trim()), text);
     }
 
     /**

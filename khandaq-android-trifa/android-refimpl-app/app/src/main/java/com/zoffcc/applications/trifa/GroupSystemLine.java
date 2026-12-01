@@ -153,6 +153,12 @@ final class GroupSystemLine
 
         /** How a member left: on their own, removed, and so on. */
         String exitWord(int exitType);
+
+        /** The label of a member's key for a name of nothing, "Member #%1$s" (NAMES.md 5.2); English by default. */
+        default String memberLabelFormat()
+        {
+            return NameRulesText.memberLabelFormat(null);
+        }
     }
 
     /** A name in a line: where it stands, whose it is, and the name in full (a long one is cut in the line). */
@@ -232,6 +238,12 @@ final class GroupSystemLine
             {
                 return HelperGroup.group_exit_word(context, exitType);
             }
+
+            @Override
+            public String memberLabelFormat()
+            {
+                return NameRulesText.memberLabelFormat(context);
+            }
         };
     }
 
@@ -264,11 +276,20 @@ final class GroupSystemLine
 
     /**
      * A member's name as a service line shows it in full. Every name of a service line passes here and then through
-     * {@link #appendName}, so the cleaning of names others give themselves (NAMES.md 5) is done to all of them here.
+     * {@link #appendName}, so the cleaning of names others give themselves (NAMES.md 5) is done to all of them here:
+     * sanitize_incoming_name of the name as it was stored, else the label of the key the block keeps ("Member
+     * #A1B2C3", NAMES.md 5.2, {@code labelFormat} in the language shown now). A label or a bare key stored by an older
+     * line counts as no name. Without a key there is no label: the cleaned name, or nothing.
      */
-    static String shownName(@Nullable final String raw)
+    static String shownName(@Nullable final String raw, @Nullable final String key, final String labelFormat)
     {
-        return displaySafe(raw);
+        final String member = memberKey(key);
+        if (member == null)
+        {
+            return NameRules.sanitizeIncomingName(raw);
+        }
+        final String cleaned = HelperGroup.clean_group_peer_name(raw, member);
+        return cleaned.isEmpty() ? NameRules.fallbackLabel(member, labelFormat) : cleaned;
     }
 
     /** The name as the line has room for it: a long one cut inside itself, whole characters only. */
@@ -292,9 +313,10 @@ final class GroupSystemLine
      * the name nor the line around it is read as markup or reordered by the other's direction. Returns where the name
      * stands, inside the isolates.
      */
-    static Name appendName(final StringBuilder line, @Nullable final String rawName, @Nullable final String key)
+    static Name appendName(final StringBuilder line, @Nullable final String rawName, @Nullable final String key,
+                           final String labelFormat)
     {
-        final String full = shownName(rawName);
+        final String full = shownName(rawName, key, labelFormat);
         line.append(FSI);
         final int start = line.length();
         line.append(cutName(full));
@@ -372,7 +394,8 @@ final class GroupSystemLine
             final Arg arg = args.get(index);
             if (arg.member)
             {
-                names.add(appendName(line, arg.name, arg.key));
+                names.add(appendName(line, arg.name, arg.key, words == null ? NameRulesText.memberLabelFormat(null)
+                                                                            : words.memberLabelFormat()));
             }
             else
             {

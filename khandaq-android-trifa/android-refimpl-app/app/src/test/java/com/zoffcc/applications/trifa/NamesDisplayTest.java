@@ -1,0 +1,293 @@
+package com.zoffcc.applications.trifa;
+
+import android.content.Context;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+
+import com.zoffcc.applications.sorm.GroupDB;
+import com.zoffcc.applications.sorm.GroupMessage;
+import com.zoffcc.applications.sorm.GroupPeerDB;
+import com.zoffcc.applications.sorm.InMemoryOrma;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * KHANDAQ (docs/NAMES.md §5.5, §6, §8): the findings of the audit on Android, each a regression test.
+ *
+ * <ul>
+ * <li>§5.5: two members with the same name both stay (rows and list) and are told apart by key; neither the sync
+ * of the peers nor a join drops a member for a name another key took.</li>
+ * <li>§6.2: a name in a sentence is isolated (FSI .. PDI), so an RTL or RLO name keeps the text after it in order.</li>
+ * <li>§6.1: what Html.fromHtml coloured is a span now.</li>
+ * <li>§8: a file's name, a group's name, its topic and an invitation's group name are shown display-safe; the type
+ * of a file is that of the name shown; the name kept on disk is the display-safe one.</li>
+ * <li>X-5: a name that cleans to nothing shows the key's label, and no initial is taken from the label.</li>
+ * <li>§7: our own name (the profile's in the chat list's header and the profile bar, ours in a group's settings) is
+ * shown through the same display path, cleaned; its editors keep it as it is.</li>
+ * </ul>
+ */
+@RunWith(GroupRelayedHistoryTest.Runner.class)
+@Config(sdk = 34, shadows = {NamesIncomingBypassTest.Tox.class})
+public class NamesDisplayTest
+{
+    private static final String FSI = "\u2068";
+    private static final String PDI = "\u2069";
+    private static final String RLO = "\u202e";
+    private static final String ISA_A = key("A1");
+    private static final String ISA_B = key("B2");
+    private static final String ISA_C = key("C3");
+    private static final String OMAR = key("D4");
+
+    private InMemoryOrma db;
+    private Context context;
+
+    @Before
+    public void setUp()
+    {
+        db = new InMemoryOrma();
+        TrifaToxService.orma = db;
+        context = new GroupRelayedHistoryTest.AppStrings(RuntimeEnvironment.getApplication());
+    }
+
+    @After
+    public void tearDown()
+    {
+        TrifaToxService.orma = null;
+        NamesIncomingBypassTest.Tox.reset(-1L, new byte[32]);
+    }
+
+    // ---- §5.5: same name, different person ----
+
+    @Test
+    public void two_members_with_one_name_both_stay_and_are_told_apart_by_key()
+    {
+        final byte[] chatId = new byte[32];
+        Arrays.fill(chatId, (byte) 0x5A);
+        NamesIncomingBypassTest.Tox.reset(77L, chatId);
+        NamesIncomingBypassTest.Tox.member(3L, ISA_A, "\u0418\u0441\u0430");
+        // The look-alike: cleaning makes it the same name (§5.5).
+        NamesIncomingBypassTest.Tox.member(4L, ISA_B, "\u0418\u200b\u0441\u0430");
+        NamesIncomingBypassTest.Tox.member(5L, OMAR, "Omar");
+        final String gid = HelperGroup.tox_group_by_groupnum__wrapper(77L);
+        assertNotNull(gid);
+        final GroupDB g = new GroupDB();
+        g.group_identifier = gid;
+        g.name = "Study circle";
+        db.insertIntoGroupDB(g);
+        // A third member of that name, away: known from an earlier run.
+        final GroupPeerDB away = new GroupPeerDB();
+        away.group_identifier = gid;
+        away.tox_group_peer_pubkey = ISA_C;
+        away.peer_name = "\u0418\u0441\u0430";
+        away.last_update_timestamp = System.currentTimeMillis();
+        away.first_join_timestamp = System.currentTimeMillis();
+        db.insertIntoGroupPeerDB(away);
+
+        HelperGroup.sync_group_peers_from_tox_to_db(77L);
+        HelperGroup.record_group_peer_on_join(77L, gid, 4L, ISA_B, 2);
+        HelperGroup.sync_group_peers_from_tox_to_db(77L);
+
+        for (final String k : new String[]{ISA_A, ISA_B, ISA_C, OMAR})
+        {
+            assertNotNull("the row of " + k.substring(58) + " stays", HelperGroup.lookup_group_peer_by_pubkey(gid, k));
+        }
+
+        final Map<String, String> shown = new TreeMap<>();
+        for (final HelperGroup.GroupMemberDisplay m : HelperGroup.dedupe_group_members_for_display(
+                HelperGroup.collect_group_members_for_display(gid)))
+        {
+            if (!m.self)
+            {
+                shown.put(m.pubkey.toUpperCase(java.util.Locale.ROOT), m.name);
+            }
+        }
+        assertEquals("\u0418\u0441\u0430 #A1A1A1", shown.get(ISA_A));
+        assertEquals("\u0418\u0441\u0430 #B2B2B2", shown.get(ISA_B));
+        assertEquals("Omar", shown.get(OMAR));
+
+        // A mention handle is made from the name without the tag: both get the key suffix of §4, not "#".
+        final List<HelperGroup.GroupMemberDisplay> list = new ArrayList<>();
+        list.add(member(ISA_A, "\u0418\u0441\u0430"));
+        list.add(member(ISA_B, "\u0418\u0441\u0430"));
+        HelperGroup.tag_same_name_members(list);
+        assertEquals("\u0418\u0441\u0430 #A1A1A1", list.get(0).name);
+        final Map<String, String> handles = GroupMentionHelper.mentionHandles(list);
+        assertTrue(handles.get(ISA_A), handles.get(ISA_A).startsWith("\u0418\u0441\u0430_"));
+        assertTrue(handles.get(ISA_B), handles.get(ISA_B).startsWith("\u0418\u0441\u0430_"));
+        // Once per list: a second pass does not tag again.
+        HelperGroup.tag_same_name_members(list);
+        assertEquals("\u0418\u0441\u0430 #A1A1A1", list.get(0).name);
+    }
+
+    @Test
+    public void a_name_of_nothing_is_the_key_label_and_gives_no_initial()
+    {
+        assertEquals("Member #A1A1A1", HelperFriend.member_fallback_label(ISA_A));
+        assertEquals("Contact #A1A1A1", HelperFriend.contact_fallback_label(ISA_A));
+        assertTrue(HelperGroup.is_short_hex_peer_id("Member #A1A1A1", ISA_A));
+        assertTrue(HelperFriend.is_placeholder_friend_name("Contact #A1A1A1", ISA_A));
+        assertEquals("", HelperGroup.clean_group_peer_name("\u200b\u202e\u2066", ISA_A));
+        assertEquals("M", AirModel.Initials.from("Member #A1A1A1"));
+        assertEquals("\u0418", AirModel.Initials.from("\u0418\u0441\u0430 #A1A1A1"));
+    }
+
+    // ---- §6.2: isolation ----
+
+    @Test
+    public void a_name_in_a_sentence_is_isolated()
+    {
+        final String rtl = "\u0639\u0644\u064a";
+        assertEquals(FSI + rtl + PDI + ": hi", HelperMsgNotification.with_group_member(context, rtl, "hi"));
+        // Whatever the name holds, the text after it stays after it.
+        final String line = HelperMsgNotification.with_group_member(context, RLO + "evil", "pay now");
+        assertTrue(line, line.startsWith(FSI) && line.endsWith(PDI + ": pay now"));
+        assertEquals(FSI + rtl + PDI, NameRules.isolate(rtl));
+    }
+
+    // ---- §6.1: no HTML ----
+
+    @Test
+    public void the_key_is_coloured_by_a_span_not_by_html()
+    {
+        final CharSequence text = FriendInfoActivity.in_color("<b>" + ISA_A + "</b>", 0xFF331BC5);
+        assertEquals("<b>" + ISA_A + "</b>", text.toString());
+        final ForegroundColorSpan[] spans = ((Spanned) text).getSpans(0, text.length(), ForegroundColorSpan.class);
+        assertEquals(1, spans.length);
+        assertEquals(0xFF331BC5, spans[0].getForegroundColor());
+    }
+
+    // ---- §8: display-safe file names, group names, topics ----
+
+    @Test
+    public void a_file_name_is_shown_and_typed_display_safe()
+    {
+        // Drawn as "invoiceexe.pdf" with the override; shown as what it is.
+        assertEquals("invoicefdp.exe", HelperFiletransfer.display_name_from_message_text("invoice" + RLO + "fdp.exe\n12"));
+        final GroupMessage gm = new GroupMessage();
+        gm.file_name = "invoice" + RLO + "fdp.exe";
+        assertEquals("invoicefdp.exe", HelperFiletransfer.groupFileDisplayLabel(context, gm));
+        // The type is that of the name shown: an invisible character after the extension hides it no longer.
+        assertEquals("image/png", HelperFiletransfer.guess_mime_type_from_filename("photo.png\u2069"));
+    }
+
+    @Test
+    public void the_name_kept_on_disk_is_the_display_safe_one() throws Exception
+    {
+        final String code = new String(Files.readAllBytes(NameRulesVectorsTest.repoFile(
+                "khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/"
+                + "HelperFiletransfer.java").toPath()), StandardCharsets.UTF_8);
+        final int at = code.indexOf("public static String get_incoming_filetransfer_local_filename(");
+        assertTrue(at >= 0);
+        final String head = code.substring(at, code.indexOf("wanted_full_filename_path", at));
+        assertTrue(head, head.contains("filter_out_specials_from_filepath(\n                NameRules.sanitizeDisplayText(incoming_filename))"));
+        assertEquals("invoicefdp.exe", TrifaSetPatternActivity.filter_out_specials_from_filepath(
+                NameRules.sanitizeDisplayText("invoice" + RLO + "fdp.exe")));
+    }
+
+    @Test
+    public void group_names_topics_and_invitations_are_display_safe()
+    {
+        final String gid = "64077ffa0000000000000000000000000000000000000000000000000000beef";
+        assertEquals("Book club night", HelperGroup.group_list_title("Book" + RLO + " club\nnight", null, gid));
+        assertEquals("Reading circle", HelperGroup.group_list_title("\u2067\u200b", "Reading\u2028circle", gid));
+        assertEquals("64077ffa", HelperGroup.group_list_title(RLO, "\u2066", gid));
+        final AirModel.Request invite = AirModel.Request.invite("1", ISA_A, "Gr" + RLO + "oup\nX", "Isa", false, "",
+                                                                0L);
+        assertEquals("Group X", invite.groupName);
+    }
+
+    @Test
+    public void our_own_name_is_shown_cleaned() throws Exception
+    {
+        // A name kept from before the rules is shown as the others see it.
+        assertEquals("Isa", NameRules.sanitizeIncomingName(" Is" + RLO + "a\u200b "));
+        final String dir = "khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/";
+        assertTrue(source(dir + "AirRepository.java").contains(
+                "final String name = NameRules.sanitizeIncomingName(TRIFAGlobals.global_my_name);"));
+        assertTrue(source(dir + "MainActivity.java").contains(
+                "String display_name = NameRules.sanitizeIncomingName(global_my_name);"));
+        final String group = source(dir + "GroupInfoActivity.java");
+        assertTrue(group.contains("final String shownName = NameRules.sanitizeIncomingName(s.selfName);"));
+        assertTrue(group.contains(".detail(shownName);"));
+        assertTrue(group.contains("staticRow(name, nameTitle, shownName);"));
+    }
+
+    @Test
+    public void the_forward_sheet_and_the_pinned_bar_show_names_as_the_chat_list_does() throws Exception
+    {
+        final String dir = "khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/";
+        // The forward sheet lists the chat list's rows, whose titles the readers cleaned (AirRepository), and says
+        // the chosen one in a sentence isolated.
+        final String picker = source(dir + "AirForwardPicker.java");
+        assertTrue(picker.contains("final AirRepository.Data[] chats = {AirRepository.snapshot()};"));
+        assertTrue(picker.contains("all.addAll(chats[0].entries);"));
+        assertTrue(picker.contains("holder.name.setText(entry.title);"));
+        assertTrue(picker.contains("final String title = NameRules.isolate(chosen.title);"));
+        assertEquals(2, count(picker, "context.getString(R.string.air_forward_done, title)"));
+
+        // The pinned message's plate shows its words as a copy takes them: a service line's member by the name
+        // rules, never the name as it came.
+        assertTrue(source(dir + "GroupMessageListFragment.java").contains(
+                ": GroupMessageLayoutHelper.plainTextForMessage("));
+        final Context context = new GroupRelayedHistoryTest.AppStrings(RuntimeEnvironment.getApplication());
+        final String raw = "<b>Am" + RLO + "ina</b>\u200b";
+        final String stored = GroupSystemLine.compose(GroupSystemLine.words(context), GroupSystemLine.Kind.JOINED,
+                                                      java.util.Collections.singletonList(
+                                                              GroupSystemLine.Arg.member(ISA_A, raw)));
+        assertNotNull(stored);
+        final String words = GroupMessageLayoutHelper.plainTextForMessage(context,
+                                                                          GroupSystemLineTest.systemRow(stored));
+        assertTrue(words, words.contains(NameRules.isolate("b Amina b")));
+        assertTrue(words, !words.contains("<b>") && !words.contains(RLO) && !words.contains("\u200b"));
+    }
+
+    private static int count(final String text, final String part)
+    {
+        int n = 0;
+        for (int at = text.indexOf(part); at >= 0; at = text.indexOf(part, at + 1))
+        {
+            n++;
+        }
+        return n;
+    }
+
+    private static String source(final String relative) throws Exception
+    {
+        return new String(Files.readAllBytes(NameRulesVectorsTest.repoFile(relative).toPath()), StandardCharsets.UTF_8);
+    }
+
+    private static HelperGroup.GroupMemberDisplay member(final String key, final String name)
+    {
+        final HelperGroup.GroupMemberDisplay m = new HelperGroup.GroupMemberDisplay();
+        m.pubkey = key;
+        m.name = name;
+        return m;
+    }
+
+    private static String key(final String twoHex)
+    {
+        final StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < 32; i++)
+        {
+            sb.append(twoHex);
+        }
+        return sb.toString();
+    }
+}

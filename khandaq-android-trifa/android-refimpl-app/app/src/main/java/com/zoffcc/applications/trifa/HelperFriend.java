@@ -1862,7 +1862,44 @@ public class HelperFriend
             return true;
         }
 
+        // KHANDAQ (docs/NAMES.md §5.2): the placeholder TrifaToxService stores for a contact toxcore has no
+        // name for yet, and a fallback label ("Contact #A1B2C3") are never a name.
+        if (trimmed.startsWith("friend #") || NameRules.isKeyLabel(trimmed, friend_pubkey))
+        {
+            return true;
+        }
+
         return false;
+    }
+
+    /**
+     * KHANDAQ (docs/NAMES.md §5): a contact's name as stored (as it arrived) to what is shown: cleaned, or "" for a
+     * placeholder and for a name that cleans to nothing (then the caller shows {@link #contact_fallback_label}).
+     */
+    static String clean_friend_name(@Nullable final String raw, @Nullable final String friend_pubkey)
+    {
+        if ((raw == null) || is_placeholder_friend_name(raw, friend_pubkey))
+        {
+            return "";
+        }
+        final String cleaned = NameRules.sanitizeIncomingName(raw);
+        if (cleaned.isEmpty() || is_placeholder_friend_name(cleaned, friend_pubkey))
+        {
+            return "";
+        }
+        return cleaned;
+    }
+
+    /** KHANDAQ (docs/NAMES.md §5.2): "Contact #A1B2C3", shown only, never stored or sent. */
+    static String contact_fallback_label(@Nullable final String friend_pubkey)
+    {
+        return NameRules.fallbackLabel(friend_pubkey, NameRulesText.contactLabelFormat(context_s));
+    }
+
+    /** KHANDAQ (docs/NAMES.md §5.2): "Member #A1B2C3" for a group member, shown only, never stored or sent. */
+    static String member_fallback_label(@Nullable final String peer_pubkey)
+    {
+        return NameRules.fallbackLabel(peer_pubkey, NameRulesText.memberLabelFormat(context_s));
     }
 
     static String friend_display_name_fallback()
@@ -1886,10 +1923,11 @@ public class HelperFriend
                 return null;
             }
 
+            // KHANDAQ (docs/NAMES.md §5.4): as it arrived; whatever shows it cleans it (clean_friend_name).
             String live_name = MainActivity.tox_friend_get_name(friendnum);
             if ((live_name != null) && (live_name.length() > 0) && (!live_name.equals("-1")))
             {
-                return live_name.trim();
+                return live_name;
             }
         }
         catch (Exception e)
@@ -1933,26 +1971,29 @@ public class HelperFriend
 
     static String resolve_friend_profile_name(@Nullable final FriendList f, final long friendnum)
     {
-        if (f != null && f.name != null && f.name.trim().length() > 0)
+        // KHANDAQ (docs/NAMES.md §5): every name here is shown cleaned; a name of nothing is the key's label.
+        final String key = (f != null) ? f.tox_public_key_string : null;
+        final String stored = clean_friend_name(f != null ? f.name : null, key);
+        if (!stored.isEmpty())
         {
-            return f.name.trim();
+            return stored;
         }
 
-        final String live_name = get_tox_friend_name_live(friendnum);
-        if ((live_name != null) && !is_placeholder_friend_name(live_name,
-                f != null ? f.tox_public_key_string : null))
+        final String live_name = clean_friend_name(get_tox_friend_name_live(friendnum), key);
+        if (!live_name.isEmpty())
         {
             return live_name;
         }
 
-        if (f != null && f.alias_name != null && f.alias_name.trim().length() > 0)
+        final String alias = NameRules.sanitizeIncomingName(f != null ? f.alias_name : null);
+        if (!alias.isEmpty())
         {
-            return f.alias_name.trim();
+            return alias;
         }
 
-        if (f != null && f.tox_public_key_string != null)
+        if (key != null)
         {
-            return peer_pubkey_short_id(f.tox_public_key_string);
+            return contact_fallback_label(key);
         }
 
         return friend_display_name_fallback();
@@ -2052,18 +2093,25 @@ public class HelperFriend
             return;
         }
 
-        final String trimmed = name.trim();
-        if (trimmed.isEmpty() || is_placeholder_friend_name(trimmed, f.tox_public_key_string))
+        // KHANDAQ (docs/NAMES.md §5.4): the name is stored as it arrived and cleaned where it is shown. A placeholder
+        // (before or after cleaning) never replaces a known name; a name that cleans to nothing is stored and shown
+        // as the key's label.
+        if (name.trim().isEmpty() || is_placeholder_friend_name(name, f.tox_public_key_string))
+        {
+            return;
+        }
+        final String cleaned = NameRules.sanitizeIncomingName(name);
+        if (!cleaned.isEmpty() && is_placeholder_friend_name(cleaned, f.tox_public_key_string))
         {
             return;
         }
 
-        if (trimmed.equals(f.name))
+        if (name.equals(f.name))
         {
             return;
         }
 
-        f.name = trimmed;
+        f.name = name;
         update_friend_in_db_name(f);
     }
 
@@ -2106,7 +2154,7 @@ public class HelperFriend
             friend_pubkey = null;
         }
 
-        String result = friend_pubkey != null ? peer_pubkey_short_id(friend_pubkey) : friend_display_name_fallback();
+        String result = friend_pubkey != null ? contact_fallback_label(friend_pubkey) : friend_display_name_fallback();
 
         try
         {
@@ -2139,9 +2187,8 @@ public class HelperFriend
             e.printStackTrace();
         }
 
-        String live_name = get_tox_friend_name_live(friendnum);
-        if ((live_name != null) && (friend_pubkey != null) &&
-            (!is_placeholder_friend_name(live_name, friend_pubkey)))
+        final String live_name = clean_friend_name(get_tox_friend_name_live(friendnum), friend_pubkey);
+        if ((friend_pubkey != null) && !live_name.isEmpty())
         {
             return live_name;
         }
@@ -2182,6 +2229,10 @@ public class HelperFriend
         return null;
     }
 
+    /**
+     * KHANDAQ (docs/NAMES.md §5.4): the one reader of a contact's names for display: the alias, else the name, both
+     * cleaned (rows of every earlier version included); null when neither is a name.
+     */
     static String display_name_from_friendlist(final FriendList fl, final String friend_pubkey)
     {
         if (fl == null)
@@ -2189,18 +2240,25 @@ public class HelperFriend
             return null;
         }
 
-        if ((fl.alias_name != null) && (fl.alias_name.length() > 0))
+        final String alias = NameRules.sanitizeIncomingName(fl.alias_name);
+        if (!alias.isEmpty())
         {
-            return fl.alias_name;
+            return alias;
         }
 
-        if ((fl.name != null) && (fl.name.length() > 0) &&
-            (!is_placeholder_friend_name(fl.name, friend_pubkey)))
-        {
-            return fl.name;
-        }
+        final String name = clean_friend_name(fl.name, friend_pubkey);
+        return name.isEmpty() ? null : name;
+    }
 
-        return null;
+    /** KHANDAQ (docs/NAMES.md §5): how a contact is shown: alias, else name, cleaned; else "Contact #A1B2C3". */
+    static String friend_shown_name(@Nullable final FriendList f)
+    {
+        if (f == null)
+        {
+            return friend_display_name_fallback();
+        }
+        final String shown = display_name_from_friendlist(f, f.tox_public_key_string);
+        return (shown != null) ? shown : contact_fallback_label(f.tox_public_key_string);
     }
 
     static String get_friend_name_from_pubkey(String friend_pubkey)
@@ -2224,7 +2282,7 @@ public class HelperFriend
             return from_friendlist;
         }
 
-        return peer_pubkey_short_id(normalized);
+        return contact_fallback_label(normalized);
     }
 
     static long get_friend_capabilities_from_pubkey(String friend_pubkey)
@@ -2284,7 +2342,7 @@ public class HelperFriend
             return name;
         }
 
-        return peer_pubkey_short_id(peer_pubkey);
+        return member_fallback_label(peer_pubkey);
     }
 
     static boolean friendlist_has_avatar_for_pubkey(final String peer_pubkey)
@@ -2349,7 +2407,12 @@ public class HelperFriend
             if ((global_my_toxid != null) && (global_my_toxid.length() >= need)
                     && normalized.equalsIgnoreCase(global_my_toxid.substring(0, need)))
             {
-                return global_my_name;
+                // KHANDAQ (docs/NAMES.md §7): the own name through the same display path as any other.
+                final String own = NameRules.sanitizeIncomingName(global_my_name);
+                if (!own.isEmpty())
+                {
+                    return own;
+                }
             }
         }
         catch (Exception e1)
@@ -2364,10 +2427,10 @@ public class HelperFriend
             return from_friendlist;
         }
 
-        if ((default_name != null) && (default_name.length() > 0) && (!default_name.equals("-1")) &&
-            (!is_placeholder_friend_name(default_name, normalized)))
+        final String cleaned_default = "-1".equals(default_name) ? "" : clean_friend_name(default_name, normalized);
+        if (!cleaned_default.isEmpty())
         {
-            return default_name;
+            return cleaned_default;
         }
 
         return get_friend_name_from_pubkey(normalized);

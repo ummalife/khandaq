@@ -412,10 +412,11 @@ public class FriendSelectSingleActivity extends ListActivity
         return choosable;
     }
 
-    /** The name a contact's row shows: their alias, else their name. */
+    /** The name a contact's row shows: their alias, else their name, cleaned (docs/NAMES.md §5.4). */
     static String row_name(final FriendList f)
     {
-        return ((f.alias_name == null) || (f.alias_name.length() < 1)) ? f.name : f.alias_name;
+        final String shown = HelperFriend.display_name_from_friendlist(f, f.tox_public_key_string);
+        return (shown == null) ? HelperFriend.contact_fallback_label(f.tox_public_key_string) : shown;
     }
 
     /**
@@ -434,7 +435,7 @@ public class FriendSelectSingleActivity extends ListActivity
         {
             Log.i(TAG, "contact_name:EE:" + e.getMessage());
         }
-        return ((name == null) || name.trim().isEmpty()) ? HelperFriend.peer_pubkey_short_id(public_key) : name;
+        return ((name == null) || name.trim().isEmpty()) ? HelperFriend.contact_fallback_label(public_key) : name;
     }
 
     /**

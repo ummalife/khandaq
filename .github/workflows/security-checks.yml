@@ -539,6 +539,16 @@ jobs:
       # handed it out. Same name was both source and destination of the export copy.
       - name: A peer-supplied filename must never steer a read or write path
         run: python3 scripts/check-incoming-filename-sanitizer.py
+      # KHANDAQ (docs/NAMES.md §6.1, §12.4): a name a peer chose was shown on Android as toxcore gave it (an RLO
+      # turned the line around, a zero-width character made two people look alike), and Html.fromHtml still took
+      # text built at runtime. Every UI read of a raw name must go through a reader that cleans it, no view that
+      # shows a name may make links of it, and Html.fromHtml takes constants only; each check must catch the
+      # mutant made for it.
+      - name: Names on Android must reach the screen cleaned and as plain text
+        run: |
+          set -euo pipefail
+          python3 scripts/check-names-android.py
+          python3 scripts/check-names-android.py --self-test
       # KHANDAQ (2026-08-23, CodeQL triage): PRAGMA key escaped the passphrase and PRAGMA rekey did
       # not, so a password containing a quote rekeyed the database to a truncated value while the app
       # kept opening it with the escaped one — the database stops opening with the password just set.

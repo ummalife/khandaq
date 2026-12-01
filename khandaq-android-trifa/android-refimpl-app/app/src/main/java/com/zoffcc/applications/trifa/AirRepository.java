@@ -9,6 +9,8 @@ import android.os.Process;
 import android.text.TextUtils;
 import android.util.Log;
 
+import androidx.annotation.Nullable;
+
 import com.zoffcc.applications.sorm.ConferenceDB;
 import com.zoffcc.applications.sorm.ConferenceMessage;
 import com.zoffcc.applications.sorm.FriendList;
@@ -545,6 +547,22 @@ final class AirRepository
         final Map<String, Integer> groupTransit = groupTransitCounts();
 
         final List<FriendList> friends = TrifaToxService.orma.selectFromFriendList().is_relayNotEq(true).toList();
+        final Map<String, Integer> nameUses = new HashMap<>();
+        for (final FriendList friend : friends)
+        {
+            final String publicKey = friend.tox_public_key_string;
+            if (TextUtils.isEmpty(publicKey) || HelperFriend.is_own_public_key(publicKey)
+                || FavoritesChatHelper.isFavoritesChat(publicKey))
+            {
+                continue;
+            }
+            final String shown = HelperFriend.display_name_from_friendlist(friend, publicKey);
+            if (!TextUtils.isEmpty(shown))
+            {
+                final Integer seen = nameUses.get(shown);
+                nameUses.put(shown, seen == null ? 1 : seen + 1);
+            }
+        }
         for (final FriendList friend : friends)
         {
             final String publicKey = friend.tox_public_key_string;
@@ -556,7 +574,7 @@ final class AirRepository
             friendKeys.add(publicKey.toUpperCase(Locale.ROOT));
             friendsByKey.put(publicKey.toUpperCase(Locale.ROOT), friend);
             final AirModel.Entry entry = friendEntry(context, friend, publicKey, now, nowSeconds, selfLinkSettling,
-                                                     count(directTransit, publicKey), photos);
+                                                     count(directTransit, publicKey), photos, nameUses);
             entries.add(entry);
             sources.put(entry.id, new Source(friend, null, null));
         }
@@ -610,7 +628,9 @@ final class AirRepository
         {
             final String time = ChatListUiHelper.format_chat_list_time(context, pending.receivedMs);
             requests.add(pending.group != null
-                         ? AirModel.Request.groupContact(pending.publicKey, pending.group.memberName,
+                         ? AirModel.Request.groupContact(pending.publicKey,
+                                                         shownMemberName(pending.group.memberName,
+                                                                         pending.group.memberKey),
                                                          pending.group.groupName, time, pending.receivedMs)
                          : new AirModel.Request(pending.publicKey, pending.message, time, pending.receivedMs));
         }
@@ -623,17 +643,19 @@ final class AirRepository
             String inviterName = inviter == null ? "" : HelperFriend.display_name_from_friendlist(inviter, invite.inviterKey);
             if (TextUtils.isEmpty(inviterName))
             {
-                inviterName = HelperFriend.peer_pubkey_short_id(invite.inviterKey);
+                inviterName = HelperFriend.contact_fallback_label(invite.inviterKey);
             }
             // The same presence the contact's own row shows, so the card never says "once online" beside
             // a row that says "online".
-            requests.add(AirModel.Request.invite(invite.id, invite.inviterKey, invite.groupName, inviterName,
+            requests.add(AirModel.Request.invite(invite.id, invite.inviterKey,
+                                                 NameRules.sanitizeDisplayText(invite.groupName), inviterName,
                                                  FriendPresenceHelper.is_friend_online(inviter),
                                                  ChatListUiHelper.format_chat_list_time(context, invite.receivedMs),
                                                  invite.receivedMs));
         }
 
-        final String name = TRIFAGlobals.global_my_name == null ? "" : TRIFAGlobals.global_my_name.trim();
+        // KHANDAQ (docs/NAMES.md §7): our own name through the same display path as any other, cleaned.
+        final String name = NameRules.sanitizeIncomingName(TRIFAGlobals.global_my_name);
         return new Data(entries, requests,
                         AirModel.NetworkState.from(TRIFAGlobals.global_self_connection_status,
                                                    TRIFAGlobals.HAVE_INTERNET_CONNECTIVITY,
@@ -695,15 +717,44 @@ final class AirRepository
         return null;
     }
 
+    /**
+     * KHANDAQ (docs/NAMES.md §5.5): two contacts with the same name are told apart by key: each shows " #A1B2C3"
+     * (the end of the key) next to it. {@code nameUses} counts the contacts by the name shown.
+     */
+    static String sameNameTagged(final String shown, final String publicKey, final Map<String, Integer> nameUses)
+    {
+        final Integer seen = nameUses.get(shown);
+        return seen != null && seen > 1 ? shown + " #" + NameRules.fallbackKeyTag(publicKey) : shown;
+    }
+
+    /**
+     * KHANDAQ (docs/NAMES.md §5): the member's name an offer card keeps, as shown: a label of the member's key as it
+     * is, any other name cleaned, a name of nothing the key's label. Cards stored by an earlier version included.
+     */
+    static String shownMemberName(@Nullable final String stored, @Nullable final String memberKey)
+    {
+        if (stored != null && NameRules.isKeyLabel(stored, memberKey))
+        {
+            return stored.trim();
+        }
+        final String cleaned = NameRules.sanitizeIncomingName(stored);
+        return cleaned.isEmpty() ? HelperFriend.member_fallback_label(memberKey) : cleaned;
+    }
+
     private static AirModel.Entry friendEntry(final Context context, final FriendList friend, final String publicKey,
                                               final long now, final long nowSeconds, final boolean selfLinkSettling,
                                               final int transitCount,
-                                              final Map<String, ChatBubbleUiHelper.AvatarMeta> photos)
+                                              final Map<String, ChatBubbleUiHelper.AvatarMeta> photos,
+                                              final Map<String, Integer> nameUses)
     {
         String title = HelperFriend.display_name_from_friendlist(friend, publicKey);
         if (TextUtils.isEmpty(title))
         {
-            title = HelperFriend.peer_pubkey_short_id(publicKey);
+            title = HelperFriend.contact_fallback_label(publicKey);
+        }
+        else
+        {
+            title = sameNameTagged(title, publicKey, nameUses);
         }
 
         final AirModel.Reach reach = friendReach(friend, publicKey, nowSeconds, selfLinkSettling);
@@ -1045,7 +1096,7 @@ final class AirRepository
         String title = HelperGroup.get_effective_group_title(groupNumber, groupId);
         if (TextUtils.isEmpty(title))
         {
-            title = TextUtils.isEmpty(group.name) ? groupId.substring(0, Math.min(8, groupId.length())) : group.name;
+            title = HelperGroup.group_list_title(null, group.name, groupId); // docs/NAMES.md §8: display-safe
         }
 
         int online = 0;
@@ -1119,8 +1170,10 @@ final class AirRepository
         if (last != null)
         {
             final String body = ChatListUiHelper.air_message_body(context, last.text, null);
-            preview = last.direction == 1 || TextUtils.isEmpty(last.tox_peername) || "-1".equals(last.tox_peername)
-                      ? body : context.getString(R.string.chat_list_preview_sender, last.tox_peername, body);
+            // KHANDAQ (docs/NAMES.md §5, §6.2): the sender cleaned and isolated.
+            final String sender = "-1".equals(last.tox_peername) ? "" : NameRules.sanitizeIncomingName(last.tox_peername);
+            preview = last.direction == 1 || sender.isEmpty()
+                      ? body : context.getString(R.string.chat_list_preview_sender, NameRules.isolate(sender), body);
         }
 
         final int online = conference.conference_active ? (int) Math.max(0L, conference.peer_count - 1L) : 0;

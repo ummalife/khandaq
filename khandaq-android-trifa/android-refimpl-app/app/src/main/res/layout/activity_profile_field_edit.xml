@@ -63,6 +63,16 @@
             android:textColor="@color/onboarding_title"
             android:textColorHint="@color/onboarding_hint"
             android:textSize="16sp" />
+
+        <!-- KHANDAQ (docs/NAMES.md §3.3): the error of a name, under its field, as plain text. -->
+        <TextView
+            android:id="@+id/edit_error"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="@color/onboarding_title"
+            android:textSize="13sp"
+            android:visibility="gone" />
     </LinearLayout>
 
     <!-- Save (Figma accent pill "Сохранить изменения") -->

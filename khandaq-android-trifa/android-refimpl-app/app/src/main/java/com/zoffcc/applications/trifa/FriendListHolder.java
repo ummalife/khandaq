@@ -225,27 +225,14 @@ public class FriendListHolder extends RecyclerView.ViewHolder implements View.On
         // KHANDAQ (perf): fl is already the bound FriendList row — derive the display name from it
         // directly instead of get_friend_name_from_pubkey() which re-queries selectFromFriendList
         // (up to 3x) per row on every scroll bind.
+        // KHANDAQ (docs/NAMES.md §5.4): the alias, else the name, cleaned (display_name_from_friendlist); else the
+        // key's label.
         String display_name = HelperFriend.display_name_from_friendlist(fl, fl.tox_public_key_string);
         if ((display_name == null) || display_name.isEmpty())
         {
-            display_name = HelperFriend.peer_pubkey_short_id(fl.tox_public_key_string);
+            display_name = HelperFriend.contact_fallback_label(fl.tox_public_key_string);
         }
         textView.setText(name_prefix + display_name);
-        try
-        {
-            if (fl.alias_name != null)
-            {
-                if (fl.alias_name.length() > 0)
-                {
-                    textView.setText(name_prefix + fl.alias_name);
-                    display_name = fl.alias_name;
-                }
-            }
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-        }
 
         statusText.setText(fl.status_message);
 
@@ -529,9 +516,9 @@ public class FriendListHolder extends RecyclerView.ViewHolder implements View.On
         String name = HelperFriend.display_name_from_friendlist(f2, f2.tox_public_key_string);
         if (TextUtils.isEmpty(name))
         {
-            name = HelperFriend.peer_pubkey_short_id(f2.tox_public_key_string);
+            name = HelperFriend.contact_fallback_label(f2.tox_public_key_string);
         }
-        AirQuestion.ask(context, context.getString(R.string.air_dossier_remove_title_format, name),
+        AirQuestion.ask(context, context.getString(R.string.air_dossier_remove_title_format, NameRules.isolate(name)),
                         context.getString(R.string.air_dossier_remove_message),
                         context.getString(R.string.air_dossier_remove), true,
                         () -> delete_friend_now(f2.tox_public_key_string));

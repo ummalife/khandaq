@@ -83,6 +83,11 @@ public class GroupInfoActivity extends AirScreenActivity
     static final String TAG = "trifa.GrpInfoActy";
     /** The group's key in hexadecimal, as every caller puts it. */
     static final String EXTRA_GROUP_ID = "group_id";
+    /**
+     * KHANDAQ (docs/NAMES.md §3.5): the group's own name for you that breaks the rules: the page of your name in the
+     * group opens with it cleaned and the error of the old one under it; nothing is kept until Save.
+     */
+    static final String EXTRA_FIX_SELF_NAME = "khandaq.group_info.fix_self_name";
 
     private static final String STATE_FIELD = "air_gs_field";
     private static final String STATE_TEXT = "air_gs_text";
@@ -291,6 +296,12 @@ public class GroupInfoActivity extends AirScreenActivity
     private Field pendingField;
     @Nullable
     private String pendingText;
+    /** KHANDAQ (docs/NAMES.md §3.5): the legacy name the page of your name opens to fix, once. */
+    @Nullable
+    private String fixingName;
+    /** KHANDAQ (docs/NAMES.md §3.3): the check of your name in the group while its page is open. */
+    @Nullable
+    private OwnNameField nameCheck;
 
     @Override
     protected int screenTitle()
@@ -311,6 +322,13 @@ public class GroupInfoActivity extends AirScreenActivity
         groupId = id;
         words = AirGroupSettingsModel.topicWords(id);
         getOnBackPressedDispatcher().addCallback(this, fieldBack);
+        final String legacy = getIntent().getStringExtra(EXTRA_FIX_SELF_NAME);
+        if (savedInstanceState == null && legacy != null)
+        {
+            pendingField = Field.SELF_NAME;
+            pendingText = NameRules.sanitizeIncomingName(legacy);
+            fixingName = legacy;
+        }
         if (savedInstanceState != null)
         {
             final String name = savedInstanceState.getString(STATE_FIELD);
@@ -464,12 +482,17 @@ public class GroupInfoActivity extends AirScreenActivity
         {
             topic = row.topic;
         }
-        s.topic = isKnown(topic) ? topic : "";
+        // KHANDAQ (docs/NAMES.md §8): the topic and the name are shown display-safe.
+        s.topic = isKnown(topic) ? NameRules.sanitizeDisplayText(topic) : "";
         // KHANDAQ (inbox #13, 27.11): and the group's name, as the list falls back to it (get_effective_group_title): a
         // group joined by its ID keeps the invitation's name while toxcore does not know one yet.
         if ((!isKnown(groupName) || groupName.isEmpty()) && row != null)
         {
             groupName = row.name;
+        }
+        if (isKnown(groupName))
+        {
+            groupName = NameRules.sanitizeDisplayText(groupName);
         }
         s.name = isKnown(groupName) ? groupName : "";
         // KHANDAQ (0.2.56): as the dossier says it; toxcore's state of a group it has not synced is not the group's.
@@ -541,6 +564,7 @@ public class GroupInfoActivity extends AirScreenActivity
             if (opens(s, pending))
             {
                 openField(pending, text);
+                showFixingError();
             }
         }
     }
@@ -586,7 +610,10 @@ public class GroupInfoActivity extends AirScreenActivity
     {
         // Under the title, not at the trailing side: a name of 128 bytes or a topic of 512 wraps there.
         final String nameTitle = getString(R.string.air_gs_self_name);
-        final AirSettingRow name = new AirSettingRow(this, nameTitle, s.live).detail(s.selfName);
+        // KHANDAQ (docs/NAMES.md §7): your name shown through the same display path as any other, cleaned; its
+        // page edits it as it is.
+        final String shownName = NameRules.sanitizeIncomingName(s.selfName);
+        final AirSettingRow name = new AirSettingRow(this, nameTitle, s.live).detail(shownName);
         name.setId(R.id.air_gs_self_name_row);
         if (s.live)
         {
@@ -594,7 +621,7 @@ public class GroupInfoActivity extends AirScreenActivity
         }
         else
         {
-            staticRow(name, nameTitle, s.selfName);
+            staticRow(name, nameTitle, shownName);
         }
         AirScreenKit.addSection(column, null, getString(R.string.air_gs_self_name_note), AirScreenKit.plateOf(this, name));
 
@@ -1044,6 +1071,33 @@ public class GroupInfoActivity extends AirScreenActivity
         fieldNote = note;
         saveBar = new AirStepKit.MainBar(this, getString(R.string.air_gs_save), this::saveField);
         saveBar.button.setId(R.id.air_gs_save);
+        if (f == Field.SELF_NAME)
+        {
+            // KHANDAQ (docs/NAMES.md §3.3): Save only while the name is valid; its error under the field.
+            nameCheck = OwnNameField.watch(edit, new OwnNameField.Listener()
+            {
+                @Override
+                public void onValid(final boolean valid)
+                {
+                    setSaveButtonEnabled(valid && !busy);
+                }
+
+                @Override
+                public void onError(@Nullable final CharSequence error)
+                {
+                    if (error != null)
+                    {
+                        noteSays = true;
+                        AirUi.sayOnLine(note, error, false);
+                    }
+                    else if (noteSays)
+                    {
+                        noteSays = false;
+                        AirStepKit.showHint(note, hint);
+                    }
+                }
+            });
+        }
         scrollToTop();
         AirStepKit.showKeyboard(edit);
     }
@@ -1057,6 +1111,11 @@ public class GroupInfoActivity extends AirScreenActivity
         }
         AirStepKit.hideKeyboard(this, column);
         open = null;
+        if (nameCheck != null)
+        {
+            nameCheck.stop();
+            nameCheck = null;
+        }
         field = null;
         fieldNote = null;
         saveBar = null;
@@ -1143,13 +1202,15 @@ public class GroupInfoActivity extends AirScreenActivity
         {
             case SELF_NAME:
             {
-                final String name = AirGroupModel.cleanName(text);
-                if (name.isEmpty())
+                // KHANDAQ (docs/NAMES.md §3.3): only a name validate_own_name accepts, as it normalizes it.
+                final NameRules.Verdict verdict = NameRules.validateOwnName(text, NameRules.Kind.DISPLAY);
+                if (!verdict.valid)
                 {
-                    refuse(getString(R.string.air_gs_name_empty));
+                    refuse(NameRules.CODE_EMPTY.equals(verdict.code) ? getString(R.string.air_gs_name_empty)
+                                                                     : NameRulesText.message(this, verdict));
                     return;
                 }
-                final String sent = HelperGroup.sanitize_group_peer_name(name);
+                final String sent = verdict.normalized;
                 change(() -> writeSelfName(id, sent), () -> fieldSaved(s -> s.selfName = sent, R.string.air_gs_saved),
                        this::fieldFailed);
                 break;
@@ -1227,6 +1288,28 @@ public class GroupInfoActivity extends AirScreenActivity
         AirUi.sayOnLine(note, getString(R.string.air_group_setting_not_saved), true, code);
     }
 
+    /**
+     * KHANDAQ (docs/NAMES.md §3.5): the page opened to fix a legacy name says what was wrong with the old one; an
+     * empty suggestion says that a name is needed.
+     */
+    private void showFixingError()
+    {
+        final String old = fixingName;
+        fixingName = null;
+        final TextView note = fieldNote;
+        if (old == null || note == null || open != Field.SELF_NAME)
+        {
+            return;
+        }
+        final NameRules.Verdict verdict = NameRules.validateOwnName(
+                NameRules.sanitizeIncomingName(old).isEmpty() ? "" : old, NameRules.Kind.DISPLAY);
+        if (!verdict.valid)
+        {
+            noteSays = true;
+            AirUi.sayOnLine(note, NameRulesText.message(this, verdict), false);
+        }
+    }
+
     /** E21: a rule the value breaks, in place of what it does, with one shake of the field. */
     private void refuse(final CharSequence words)
     {
@@ -1279,6 +1362,11 @@ public class GroupInfoActivity extends AirScreenActivity
 
     private static Outcome writeSelfName(final String groupId, final String name)
     {
+        // KHANDAQ (docs/NAMES.md §3.3): toxcore gets only a name validate_own_name accepts.
+        if (HelperGroup.own_name_to_set(name) == null)
+        {
+            return Outcome.failed(null);
+        }
         // KHANDAQ (tester 21.11, 8257): kept as the group's own name (GroupOwnNames), so that the profile's saves and
         // the joins of the group leave it as it is; the profile name makes the group follow the profile again.
         return call(groupId, null, "self name", num -> MainActivity.tox_group_self_set_name(num, name),

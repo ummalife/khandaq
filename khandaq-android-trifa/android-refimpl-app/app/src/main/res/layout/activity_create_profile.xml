@@ -108,6 +108,16 @@
                 android:maxLines="1"
                 android:singleLine="true" />
 
+            <!-- KHANDAQ (docs/NAMES.md §3.3): the error of the name, under its field, as plain text. -->
+            <TextView
+                android:id="@+id/create_profile_name_error"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:textSize="13sp"
+                android:textColor="@color/onboarding_title"
+                android:visibility="gone" />
+
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

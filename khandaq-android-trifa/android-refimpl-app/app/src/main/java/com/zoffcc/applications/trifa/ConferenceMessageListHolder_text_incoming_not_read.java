@@ -204,7 +204,7 @@ public class ConferenceMessageListHolder_text_incoming_not_read extends Recycler
             try
             {
                 message__tox_peername = res.tox_peername;
-                peer_name_text.setText(message__tox_peername);
+                peer_name_text.setText(NameRules.sanitizeIncomingName(message__tox_peername));
                 message__text = res.text;
                 message__tox_peerpubkey = res.tox_peerpubkey;
                 handle_special_name = true;
@@ -297,10 +297,14 @@ public class ConferenceMessageListHolder_text_incoming_not_read extends Recycler
                 }
             }
 
+            // KHANDAQ (docs/NAMES.md §5): shown cleaned; a name of nothing is the key's label.
+            peer_name = "Unknown".equals(peer_name) ? HelperFriend.member_fallback_label(message__tox_peerpubkey)
+                                                    : NameRules.displayName(peer_name, message__tox_peerpubkey,
+                                                                            NameRulesText.memberLabelFormat(context));
             layout_peer_name_container.setVisibility(View.VISIBLE);
             try
             {
-                peer_name_text.setText(peer_name + " / " +
+                peer_name_text.setText(NameRules.isolate(peer_name) + " / " +
                                        message__tox_peerpubkey.substring((message__tox_peerpubkey.length() - 6),
                                                                          message__tox_peerpubkey.length()));
             }

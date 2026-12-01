@@ -199,7 +199,9 @@ public class AirSystemLineTest
 
                 AirSystemLine.bind(text, line, SELF, STYLE, tap, null);
                 assertEquals(line.text, text.getText().toString());
-                assertTrue(text.getText().toString().contains(hostile));
+                // KHANDAQ (docs/NAMES.md 5): a member's name cleaned; a line stored before as words, as it reads.
+                assertTrue(text.getText().toString().contains(
+                        line.names.isEmpty() ? hostile : NameRules.sanitizeIncomingName(hostile)));
                 assertNull(text.getMovementMethod());
                 assertEquals(0, spans(text, ClickableSpan.class).length);
                 assertEquals(0, spans(text, URLSpan.class).length);
@@ -246,7 +248,7 @@ public class AirSystemLineTest
     }
 
     @Test
-    public void markup_in_a_name_is_shown_as_it_is()
+    public void markup_in_a_name_is_shown_cleaned_as_words()
     {
         for (final String hostile : new String[]{"<b>Amina</b>", "<script>alert(1)</script>", "https://e.example @all"})
         {
@@ -254,7 +256,8 @@ public class AirSystemLineTest
             final TextView text = bound(line, SELF, null);
             final String shown = text.getText().toString();
             final GroupSystemLine.Name name = line.names.get(0);
-            assertEquals(hostile, shown.substring(name.start, name.end));
+            // KHANDAQ (docs/NAMES.md 5): what the rules leave of it, "b Amina b".
+            assertEquals(NameRules.sanitizeIncomingName(hostile), shown.substring(name.start, name.end));
             assertEquals(GroupSystemLine.FSI, shown.charAt(name.start - 1));
             assertEquals(GroupSystemLine.PDI, shown.charAt(name.end));
             // Only the name's own spans: no bold of a tag, no link of an address, no mention.
@@ -335,7 +338,9 @@ public class AirSystemLineTest
         final TextView text = bound(joined(AMINA, full), SELF, null);
         final AccessibilityNodeInfoCompat node =
                 AirSystemLine.buttonsOf(text).getAccessibilityNodeProvider(text).createAccessibilityNodeInfo(0);
-        assertEquals("Open menu for " + full, String.valueOf(node.getContentDescription()));
+        // KHANDAQ (docs/NAMES.md 5): the name as the rules leave it, the hyphen a space.
+        assertEquals("Open menu for Abdurrahman ibn Abdulmuttalib ibn Hashim al Qurashi",
+                     String.valueOf(node.getContentDescription()));
         assertFalse(text.getText().toString().contains(full));
     }
 

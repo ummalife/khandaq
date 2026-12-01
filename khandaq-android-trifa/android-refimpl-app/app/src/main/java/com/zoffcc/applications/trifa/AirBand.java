@@ -570,8 +570,10 @@ final class AirBand
         else
         {
             final String groupId = group.group_identifier;
-            final String name = !TextUtils.isEmpty(group.name) ? group.name
-                                                                : (!TextUtils.isEmpty(title) ? title : shortId(groupId));
+            // KHANDAQ (docs/NAMES.md §8): display-safe.
+            final String stored = NameRules.sanitizeDisplayText(group.name);
+            final String name = !stored.isEmpty() ? stored
+                                                  : (!TextUtils.isEmpty(title) ? title : shortId(groupId));
             String body = newMessage;
             if (previews)
             {
@@ -588,7 +590,7 @@ final class AirBand
                     }
                 }
                 body = TextUtils.isEmpty(member) ? said
-                                                 : context.getString(R.string.air_band_sender_text_format, member, said);
+                                                 : context.getString(R.string.air_band_sender_text_format, NameRules.isolate(member), said);
             }
             return new Content(name, body, AirTileView.Kind.GROUP, name, AirModel.Tone.index(groupId), null,
                                Content.Opens.GROUP, groupId, R.string.air_band_hint_chat);
@@ -621,11 +623,13 @@ final class AirBand
         String name = inviter == null ? null : HelperFriend.display_name_from_friendlist(inviter, invite.inviterKey);
         if (TextUtils.isEmpty(name))
         {
-            name = HelperFriend.peer_pubkey_short_id(invite.inviterKey);
+            name = HelperFriend.contact_fallback_label(invite.inviterKey);
         }
-        final String body = TextUtils.isEmpty(invite.groupName)
+        // KHANDAQ (docs/NAMES.md §8): the group's name from the invitation, display-safe and isolated.
+        final String groupName = NameRules.sanitizeDisplayText(invite.groupName);
+        final String body = TextUtils.isEmpty(groupName)
                             ? context.getString(R.string.air_band_invite)
-                            : context.getString(R.string.air_band_invite_format, invite.groupName);
+                            : context.getString(R.string.air_band_invite_format, NameRules.isolate(groupName));
         return new Content(name, body, AirTileView.Kind.PERSON, name, AirModel.Tone.index(invite.inviterKey),
                            inviter == null ? null : ChatBubbleUiHelper.peer_avatar_meta(inviter),
                            Content.Opens.REQUESTS, null, R.string.air_band_hint_invite);

@@ -152,8 +152,10 @@ public class GlobalSearchActivity extends AppCompatActivity
                         continue;
                     }
                     final String display = HelperFriend.get_friend_name_from_pubkey(fl.tox_public_key_string);
-                    final String haystack = (safe(display) + " " + safe(fl.name) + " " + safe(fl.alias_name))
-                            .toLowerCase(Locale.ROOT);
+                    // KHANDAQ (docs/NAMES.md §5): found by what is shown, as it is shown (cleaned).
+                    final String haystack = (safe(display) + " "
+                                             + HelperFriend.clean_friend_name(fl.name, fl.tox_public_key_string) + " "
+                                             + NameRules.sanitizeIncomingName(fl.alias_name)).toLowerCase(Locale.ROOT);
                     if (haystack.contains(needle))
                     {
                         chatHits.add(Row.chat(display, fl.tox_public_key_string, false));
@@ -172,10 +174,12 @@ public class GlobalSearchActivity extends AppCompatActivity
                     {
                         continue;
                     }
-                    groupNames.put(g.group_identifier, safe(g.name));
-                    if (safe(g.name).toLowerCase(Locale.ROOT).contains(needle))
+                    // KHANDAQ (docs/NAMES.md §8): display-safe, found and shown alike.
+                    final String shownName = NameRules.sanitizeDisplayText(g.name);
+                    groupNames.put(g.group_identifier, shownName);
+                    if (shownName.toLowerCase(Locale.ROOT).contains(needle))
                     {
-                        chatHits.add(Row.chat(safe(g.name), g.group_identifier, true));
+                        chatHits.add(Row.chat(shownName, g.group_identifier, true));
                     }
                 }
             }
@@ -227,7 +231,7 @@ public class GlobalSearchActivity extends AppCompatActivity
                     String name = groupNames.get(gm.group_identifier);
                     if (name == null || name.isEmpty())
                     {
-                        name = safe(gm.tox_group_peername);
+                        name = HelperGroup.clean_group_peer_name(gm.tox_group_peername, gm.tox_group_peer_pubkey);
                     }
                     messageHits.add(Row.message(name, oneLine(gm.text), gm.group_identifier, true, gm.sent_timestamp));
                     added++;

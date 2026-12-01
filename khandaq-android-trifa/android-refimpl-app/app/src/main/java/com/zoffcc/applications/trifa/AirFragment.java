@@ -5,6 +5,7 @@ import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.graphics.Rect;
@@ -75,6 +76,23 @@ public class AirFragment extends Fragment
     private static final int UNDO_MS = 5000;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
+    /** KHANDAQ (docs/NAMES.md §3.5): the editor of the profile name, opened by the band's Fix. */
+    private static final int NAME_FIX_REQUEST = 8106;
+    /** The check of the own names reads the database: off the main thread, one at a time. */
+    private static final java.util.concurrent.ExecutorService NAME_CHECK =
+            java.util.concurrent.Executors.newSingleThreadExecutor(runnable -> {
+                final Thread thread = new Thread(runnable, "own-name-check");
+                thread.setDaemon(true);
+                return thread;
+            });
+    @Nullable
+    private View nameBand;
+    @Nullable
+    private OwnNameLegacy.Target nameTarget;
+    /** The profile name as stored when the band last asked; the header shows it cleaned, which may not change. */
+    @Nullable
+    private String checkedOwnName;
+    private final Runnable ownNameSaved = this::checkOwnName;
     private final Map<AirModel.Filter, Pill> pills = new EnumMap<>(AirModel.Filter.class);
 
     private View topRow;
@@ -229,6 +247,7 @@ public class AirFragment extends Fragment
         setUpCommandLine();
         setUpPills(inflater, root.findViewById(R.id.air_pills));
         setUpList(context);
+        setUpNameBand(root);
         bindYou();
         return root;
     }
@@ -255,6 +274,7 @@ public class AirFragment extends Fragment
             clipboard.addPrimaryClipChangedListener(clipChanged);
         }
         updatePasteButton();
+        checkOwnName();
     }
 
     @Override
@@ -288,6 +308,10 @@ public class AirFragment extends Fragment
     public void onDestroyView()
     {
         super.onDestroyView();
+        OwnNameLegacy.stopListening(ownNameSaved);
+        nameBand = null;
+        nameTarget = null;
+        checkedOwnName = null;
         if (foldAnimator != null)
         {
             foldAnimator.cancel();
@@ -382,6 +406,90 @@ public class AirFragment extends Fragment
      * The "you" block. Data arrives often (every message, every file tick), so only what changed is
      * touched: setting the same text again would still tell TalkBack the screen changed.
      */
+    // ---- KHANDAQ (docs/NAMES.md §3.5): the band of an own name that breaks the rules ----
+
+    private void setUpNameBand(final View root)
+    {
+        nameBand = root.findViewById(R.id.air_name_legacy_band);
+        OwnNameLegacy.listen(ownNameSaved);
+        root.findViewById(R.id.air_name_legacy_fix).setOnClickListener(v -> fixOwnName());
+        root.findViewById(R.id.air_name_legacy_close).setOnClickListener(v -> {
+            OwnNameLegacy.closeForSession();
+            showNameBand(null);
+        });
+    }
+
+    /** Asks again whether an own name breaks the rules; the band shows the answer. */
+    private void checkOwnName()
+    {
+        if (nameBand == null || OwnNameLegacy.isClosedForSession())
+        {
+            showNameBand(null);
+            return;
+        }
+        NAME_CHECK.execute(() -> {
+            final OwnNameLegacy.Target found = OwnNameLegacy.findNow();
+            handler.post(() -> showNameBand(found));
+        });
+    }
+
+    private void showNameBand(@Nullable final OwnNameLegacy.Target target)
+    {
+        final View band = nameBand;
+        if (band == null || !isAdded())
+        {
+            return;
+        }
+        nameTarget = OwnNameLegacy.isClosedForSession() ? null : target;
+        band.setVisibility(nameTarget == null ? View.GONE : View.VISIBLE);
+    }
+
+    /**
+     * Fix: the editor of the name with the name cleaned in it and the old one's error under it. Nothing is kept until
+     * the person saves; the profile name then goes as the profile screen saves it.
+     */
+    private void fixOwnName()
+    {
+        final OwnNameLegacy.Target target = nameTarget;
+        if (target == null || !isAdded())
+        {
+            return;
+        }
+        if (target.groupId == null)
+        {
+            final Intent edit = new Intent(requireContext(), ProfileFieldEditActivity.class);
+            edit.putExtra(ProfileFieldEditActivity.EXTRA_IS_NAME, true);
+            edit.putExtra(ProfileFieldEditActivity.EXTRA_VALUE, target.suggestion());
+            edit.putExtra(ProfileFieldEditActivity.EXTRA_LEGACY_NAME, target.oldName);
+            startActivityForResult(edit, NAME_FIX_REQUEST);
+        }
+        else
+        {
+            final Intent settings = new Intent(requireContext(), GroupInfoActivity.class);
+            settings.putExtra(GroupInfoActivity.EXTRA_GROUP_ID, target.groupId);
+            settings.putExtra(GroupInfoActivity.EXTRA_FIX_SELF_NAME, target.oldName);
+            startActivity(settings);
+        }
+    }
+
+    @Override
+    public void onActivityResult(final int requestCode, final int resultCode, @Nullable final Intent data)
+    {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != NAME_FIX_REQUEST)
+        {
+            return;
+        }
+        if (resultCode == android.app.Activity.RESULT_OK && data != null && isAdded()
+            && ProfileContentFragment.set_own_profile_name(requireContext(),
+                                                           data.getStringExtra(ProfileFieldEditActivity.RESULT_VALUE)))
+        {
+            HelperGeneric.update_savedata_file_wrapper();
+            MainActivity.update_main_profile_bar();
+        }
+        checkOwnName();
+    }
+
     private void bindYou()
     {
         if (you == null || !isAdded())
@@ -411,6 +519,13 @@ public class AirFragment extends Fragment
             }
             boundName = name;
             boundPhoto = current.selfPhoto;
+        }
+        final String ownName = TRIFAGlobals.global_my_name;
+        if (!Objects.equals(ownName, checkedOwnName))
+        {
+            // The profile name loaded or changed: whether it breaks the rules is asked again.
+            checkedOwnName = ownName;
+            checkOwnName();
         }
 
         final AirModel.NetworkState network = current.network;
@@ -836,12 +951,12 @@ public class AirFragment extends Fragment
         }
         final String title = member.groupName.isEmpty()
                              ? member.name
-                             : getString(R.string.air_cmd_member_format, member.name, member.groupName);
+                             : getString(R.string.air_cmd_member_format, NameRules.isolate(member.name), NameRules.isolate(member.groupName));
         // KHANDAQ (29.11.2026): while an offer of ours waits for them, the row says when it goes
         // (DESIGN-contact-ids.md §3).
         final String note = member.waiting
-                            ? getString(R.string.air_group_contact_waiting_format, member.name,
-                                        GroupContactExchange.groupLabel(member.groupId, member.groupName))
+                            ? getString(R.string.air_group_contact_waiting_format, NameRules.isolate(member.name),
+                                        NameRules.isolate(GroupContactExchange.groupLabel(member.groupId, member.groupName)))
                             : getString(R.string.air_nc_send_member_request);
         memberKeyRow.showPerson(member.memberKey, member.name, title, note);
     }
@@ -1748,7 +1863,7 @@ public class AirFragment extends Fragment
         }
         if (!request.inviterOnline)
         {
-            AirToast.show(root, getString(R.string.air_invite_wait_format, request.inviterName));
+            AirToast.show(root, getString(R.string.air_invite_wait_format, NameRules.isolate(request.inviterName)));
             return;
         }
         final String id = request.id;

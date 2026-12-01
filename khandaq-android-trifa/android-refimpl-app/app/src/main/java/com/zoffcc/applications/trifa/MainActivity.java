@@ -8381,18 +8381,8 @@ public class MainActivity extends AppCompatActivity
                     do_notification = false;
                 }
 
-                if (f2.alias_name == null)
-                {
-                    friendname = f2.name;
-                }
-                else if (f2.alias_name.length() < 1)
-                {
-                    friendname = f2.name;
-                }
-                else
-                {
-                    friendname = f2.alias_name;
-                }
+                // KHANDAQ (docs/NAMES.md §5): alias, else name, cleaned.
+                friendname = HelperFriend.friend_shown_name(f2);
             }
             catch (Exception e)
             {
@@ -8541,18 +8531,8 @@ public class MainActivity extends AppCompatActivity
                     do_notification = false;
                 }
 
-                if (f2.alias_name == null)
-                {
-                    friendname = f2.name;
-                }
-                else if (f2.alias_name.length() < 1)
-                {
-                    friendname = f2.name;
-                }
-                else
-                {
-                    friendname = f2.alias_name;
-                }
+                // KHANDAQ (docs/NAMES.md §5): alias, else name, cleaned.
+                friendname = HelperFriend.friend_shown_name(f2);
             }
             catch (Exception e)
             {
@@ -9015,7 +8995,7 @@ public class MainActivity extends AppCompatActivity
             {
                 do_notification = false;
             }
-            conferencename = conf_temp.name;
+            conferencename = NameRules.sanitizeDisplayText(conf_temp.name); // docs/NAMES.md §8
         }
         catch (Exception e)
         {
@@ -10970,8 +10950,9 @@ public class MainActivity extends AppCompatActivity
 
             if (main_profile_name != null)
             {
-                String display_name = global_my_name;
-                if ((display_name == null) || (display_name.trim().isEmpty()))
+                // KHANDAQ (docs/NAMES.md §7): our own name through the same display path as any other, cleaned.
+                String display_name = NameRules.sanitizeIncomingName(global_my_name);
+                if (display_name.isEmpty())
                 {
                     display_name = main_activity_s.getString(R.string.title_activity_profile);
                 }
@@ -11677,7 +11658,7 @@ public class MainActivity extends AppCompatActivity
                          result.startsWith(Environment.DIRECTORY_DOWNLOADS) ||
                          result.startsWith(Environment.DIRECTORY_MOVIES))
                 {
-                    display_toast_with_context_custom_duration(c, c.getString(R.string.air_file_saved_format, result),
+                    display_toast_with_context_custom_duration(c, c.getString(R.string.air_file_saved_format, NameRules.isolate(result)),
                                                                4500, 0);
                 }
                 else
@@ -11790,12 +11771,12 @@ public class MainActivity extends AppCompatActivity
                          result.startsWith(Environment.DIRECTORY_MOVIES))
                 {
                     display_toast_with_context_custom_duration(c,
-                            c.getString(R.string.air_file_saved_format, result), 4500, 0);
+                            c.getString(R.string.air_file_saved_format, NameRules.isolate(result)), 4500, 0);
                 }
                 else
                 {
                     display_toast_with_context_custom_duration(c,
-                            c.getString(R.string.air_file_saved_app_folder_format, result), 4500, 0);
+                            c.getString(R.string.air_file_saved_app_folder_format, NameRules.isolate(result)), 4500, 0);
                 }
             }
             catch (Exception e4)

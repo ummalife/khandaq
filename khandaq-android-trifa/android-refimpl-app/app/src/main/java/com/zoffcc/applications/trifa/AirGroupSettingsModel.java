@@ -133,7 +133,9 @@ final class AirGroupSettingsModel
     {
         if (!words.namesTheGroup)
         {
-            return topic == null || topic.isEmpty() ? noTopic : topic;
+            // KHANDAQ (docs/NAMES.md §8): a topic is shown display-safe.
+            final String shown = NameRules.sanitizeDisplayText(topic);
+            return shown.isEmpty() ? noTopic : shown;
         }
         return HelperGroup.group_list_title(currentName(topic, createdName), null, groupId);
     }

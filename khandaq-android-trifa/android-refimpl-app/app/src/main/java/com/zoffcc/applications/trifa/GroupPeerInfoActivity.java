@@ -476,8 +476,8 @@ public class GroupPeerInfoActivity extends AirScreenActivity
     {
         knownName = known == null ? "" : known;
         final String who = displayName();
-        setText(name, self ? getString(R.string.air_group_member_you_format, who) : who);
-        setText(messageHeading, getString(R.string.air_group_private_to_format, who));
+        setText(name, self ? getString(R.string.air_group_member_you_format, NameRules.isolate(who)) : who);
+        setText(messageHeading, getString(R.string.air_group_private_to_format, NameRules.isolate(who)));
     }
 
     /** The member's name for the questions and the headings; "Unknown" while this device has none. */

@@ -85,14 +85,32 @@ final class PushPreviewText
     static Shown select(final PushPreviewPayload p, final String localSenderName, final boolean showContent,
                         final long nowSeconds, final Labels labels)
     {
+        return select(p, localSenderName, null, showContent, nowSeconds, labels);
+    }
+
+    /**
+     * KHANDAQ (docs/NAMES.md §9): the names a contact and a group have on this device come first; the preview's
+     * own {@code n} and {@code g} only for a sender or a group this device does not know, and cleaned (a name by
+     * {@link NameRules#sanitizeIncomingName}, a group's name display-safe). In a group's body the sender is isolated.
+     *
+     * @param localSenderName the name this device knows the sender by (cleaned), or null when it is not at hand
+     * @param localGroupName  the name this device knows the group by (display-safe), or null
+     * @param showContent     the "show message preview" setting
+     */
+    static Shown select(final PushPreviewPayload p, final String localSenderName, final String localGroupName,
+                        final boolean showContent, final long nowSeconds, final Labels labels)
+    {
         if (nowSeconds - p.ts > MAX_AGE_SECONDS)
         {
             return new Shown(labels.appTitle(), labels.newMessage(), false);
         }
-        final String sender = firstNonEmpty(p.senderName, localSenderName);
+        final String sender = firstNonEmpty(NameRules.sanitizeIncomingName(localSenderName),
+                                            NameRules.sanitizeIncomingName(p.senderName));
         final String senderTitle = sender != null ? sender : labels.appTitle();
         final boolean group = p.isGroupEvent();
-        final String title = (group && p.groupName != null) ? p.groupName : senderTitle;
+        final String groupTitle = firstNonEmpty(NameRules.sanitizeDisplayText(localGroupName),
+                                                NameRules.sanitizeDisplayText(p.groupName));
+        final String title = (group && groupTitle != null) ? groupTitle : senderTitle;
         final boolean reaction = PushPreviewPayload.KIND_REACTION.equals(p.kind);
 
         if (!showContent)
@@ -130,7 +148,9 @@ final class PushPreviewText
                 body = labels.photo();
                 break;
             case PushPreviewPayload.KIND_FILE:
-                body = p.body != null ? labels.fileNamed(oneLine(p.body)) : labels.file();
+                // KHANDAQ (docs/NAMES.md §8): the file's name display-safe (one line too).
+                body = !NameRules.sanitizeDisplayText(p.body).isEmpty()
+                       ? labels.fileNamed(NameRules.sanitizeDisplayText(p.body)) : labels.file();
                 break;
             default:
                 body = reactionBody(p, labels);
@@ -139,7 +159,7 @@ final class PushPreviewText
         if (group && sender != null)
         {
             // A group event names its group in the title and who it was in the body (n: + the body).
-            return new Shown(title, sender + ": " + (messageText ? oneLine(body) : body), false);
+            return new Shown(title, NameRules.isolate(sender) + ": " + (messageText ? oneLine(body) : body), false);
         }
         return new Shown(title, body, messageText);
     }

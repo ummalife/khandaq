@@ -13,6 +13,7 @@ import androidx.core.app.NotificationManagerCompat;
 import androidx.preference.PreferenceManager;
 
 import com.zoffcc.applications.sorm.FriendList;
+import com.zoffcc.applications.sorm.GroupDB;
 
 import org.khandaq.messenger.R;
 
@@ -180,7 +181,9 @@ public final class PushPreviewReceiver
         {
             return Outcome.UNREADABLE;
         }
-        final String localName = (p.senderName == null) ? localName(senderKey) : null;
+        // KHANDAQ (docs/NAMES.md §9): the names this device has come first, whatever the preview says.
+        final String localName = localName(senderKey);
+        final String localGroupName = (p.groupId != null) ? localGroupName(p.groupId) : null;
         final SharedPreferences seen = PushPreviewSeen.prefs(context);
         final PushPreviewSeen.Event event = PushPreviewSeen.forPreview(senderKey, p);
         final long nowMs = System.currentTimeMillis();
@@ -196,8 +199,8 @@ public final class PushPreviewReceiver
                 return Outcome.ALREADY_SHOWN;
             }
             final PushPreviewText.Shown shown = PushPreviewText.select(
-                    p, localName, settings.getBoolean("notification_show_content", true), nowMs / 1000L,
-                    labels(context));
+                    p, localName, localGroupName, settings.getBoolean("notification_show_content", true),
+                    nowMs / 1000L, labels(context));
             post(context, nm, settings, chatKey, shown, event, (held != null) ? held : new ArrayList<String>());
             PushPreviewSeen.SHARED.pushShown(seen, event, nowMs);
         }
@@ -228,10 +231,39 @@ public final class PushPreviewReceiver
     }
 
     /**
-     * The name the sender has on this device, for a preview without one: only from a database that is already open,
-     * and only as long as LOCAL_NAME_WAIT_MS, since the lock of that database may be held by something slow.
+     * The name the sender has on this device (alias, else name, cleaned; docs/NAMES.md §9): only from a database that
+     * is already open, and only as long as LOCAL_NAME_WAIT_MS, since the lock of that database may be held by
+     * something slow.
      */
     private static String localName(final String senderKey)
+    {
+        return lookUp(() -> {
+            final List<FriendList> found = TrifaToxService.orma.selectFromFriendList().
+                    tox_public_key_stringEq(senderKey).toList();
+            if ((found == null) || found.isEmpty())
+            {
+                return null;
+            }
+            final FriendList f = found.get(0);
+            return HelperFriend.display_name_from_friendlist(f, f.tox_public_key_string);
+        });
+    }
+
+    /** The name a group has on this device (its stored name, display-safe), under the same limits. */
+    private static String localGroupName(final String groupId)
+    {
+        return lookUp(() -> {
+            final List<GroupDB> found = TrifaToxService.orma.selectFromGroupDB().
+                    group_identifierEq(groupId.toLowerCase(Locale.ROOT)).toList();
+            if ((found == null) || found.isEmpty())
+            {
+                return null;
+            }
+            return HelperGroup.group_display_text(HelperGroup.get_group_display_name(groupId, found.get(0).name));
+        });
+    }
+
+    private static String lookUp(final java.util.concurrent.Callable<String> query)
     {
         if (TrifaToxService.orma == null)
         {
@@ -240,16 +272,7 @@ public final class PushPreviewReceiver
         Future<String> lookup = null;
         try
         {
-            lookup = LOCAL_NAME.submit(() -> {
-                final List<FriendList> found = TrifaToxService.orma.selectFromFriendList().
-                        tox_public_key_stringEq(senderKey).toList();
-                if ((found == null) || found.isEmpty())
-                {
-                    return null;
-                }
-                final FriendList f = found.get(0);
-                return ((f.alias_name != null) && !f.alias_name.trim().isEmpty()) ? f.alias_name : f.name;
-            });
+            lookup = LOCAL_NAME.submit(query);
             return lookup.get(LOCAL_NAME_WAIT_MS, TimeUnit.MILLISECONDS);
         }
         catch (Exception e)
@@ -359,7 +382,7 @@ public final class PushPreviewReceiver
             @Override
             public String fileNamed(final String name)
             {
-                return context.getString(R.string.push_preview_file_named, name);
+                return context.getString(R.string.push_preview_file_named, NameRules.isolate(name));
             }
 
             @Override

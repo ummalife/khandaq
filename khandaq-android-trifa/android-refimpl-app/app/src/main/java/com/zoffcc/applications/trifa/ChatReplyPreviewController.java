@@ -11,13 +11,12 @@ import android.widget.ImageButton;
 import android.widget.TextView;
 
 import com.vanniktech.emoji.EmojiEditText;
+import com.zoffcc.applications.sorm.FriendList;
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.Message;
 
 import androidx.annotation.Nullable;
 
-import static com.zoffcc.applications.trifa.HelperFriend.resolve_name_for_pubkey;
-import static com.zoffcc.applications.trifa.HelperGroup.tox_group_peer_get_name__wrapper;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE;
 
 /** Reply preview bar above the chat input (Telegram-style). */
@@ -279,23 +278,12 @@ final class ChatReplyPreviewController
         }
         else
         {
-            // KHANDAQ #198: reject a hex fallback (6-char short-id or the raw pubkey) so a nameless
-            // friend never renders as hex in the quote header.
-            String resolved = resolve_name_for_pubkey(message.tox_friendpubkey, message.tox_friendpubkey);
-            if (resolved != null)
-            {
-                resolved = resolved.trim();
-            }
-            if (resolved == null || resolved.isEmpty()
-                    || HelperGroup.is_short_hex_peer_id(resolved, message.tox_friendpubkey)
-                    || resolved.equalsIgnoreCase(message.tox_friendpubkey))
-            {
-                meta.senderName = context.getString(R.string.chat_reply_unknown_sender);
-            }
-            else
-            {
-                meta.senderName = resolved;
-            }
+            // KHANDAQ #198, docs/NAMES.md §5.2, §9: the header names the person by the name they gave themselves,
+            // cleaned; never the nickname they have on this device only, nor a hex fallback or a label of the key.
+            final FriendList friend = HelperFriend.main_get_friend(message.tox_friendpubkey);
+            final String own = (friend == null) ? ""
+                               : HelperFriend.clean_friend_name(friend.name, message.tox_friendpubkey);
+            meta.senderName = own.isEmpty() ? context.getString(R.string.chat_reply_unknown_sender) : own;
         }
         meta.previewText = previewText;
         show(context, meta);
@@ -340,39 +328,12 @@ final class ChatReplyPreviewController
         }
         else
         {
-            // KHANDAQ #198: prefer the peer nickname FROZEN on the row at receive time (matches iOS
-            // groupPeerName). The live lookup degrades to a 6-hex pubkey short-id ("E30537") on any
-            // miss and, being non-empty, used to shadow the reliable stored name in the quote header.
-            String resolved = null;
-            final String stored = message.tox_group_peername;
-            if (stored != null && !stored.trim().isEmpty()
-                    && !HelperGroup.is_short_hex_peer_id(stored.trim(), message.tox_group_peer_pubkey))
-            {
-                resolved = stored.trim();
-            }
-            if (resolved == null)
-            {
-                try
-                {
-                    final String live = resolve_name_for_pubkey(message.tox_group_peer_pubkey,
-                            tox_group_peer_get_name__wrapper(message.group_identifier, message.tox_group_peer_pubkey));
-                    if (live != null && !live.trim().isEmpty()
-                            && !HelperGroup.is_short_hex_peer_id(live.trim(), message.tox_group_peer_pubkey))
-                    {
-                        resolved = live.trim();
-                    }
-                }
-                catch (Exception ignored)
-                {
-                }
-            }
-            if (resolved == null)
-            {
-                // last resort: a visible short-id beats nothing, else localized "Unknown"
-                resolved = (stored != null && !stored.trim().isEmpty())
-                        ? stored.trim() : context.getString(R.string.chat_reply_unknown_sender);
-            }
-            meta.senderName = resolved;
+            // KHANDAQ #198, docs/NAMES.md §5.2, §9: the header travels to every member, so it names the author by
+            // the member's own name by key (toxcore's now, else its row), else the nickname frozen on the row,
+            // cleaned; never the alias a contact has on this device only, nor a label of the key.
+            final String author = HelperGroup.history_sync_author_name(message);
+            meta.senderName = (author == null || author.trim().isEmpty())
+                              ? context.getString(R.string.chat_reply_unknown_sender) : author.trim();
         }
         meta.previewText = previewText;
         show(context, meta);
@@ -478,7 +439,7 @@ final class ChatReplyPreviewController
         }
         applyTheme(context);
         headerView.setText(barRepliesToSelf(meta) ? context.getString(R.string.chat_reply_header_self)
-                                                  : context.getString(R.string.chat_reply_header, barName(meta)));
+                                                  : context.getString(R.string.chat_reply_header, NameRules.isolate(barName(meta))));
         previewView.setText(MessageReplyHelper.quoteForDisplay(context, meta.previewText, 120));
         bar.setVisibility(View.VISIBLE);
         if (inputField != null)

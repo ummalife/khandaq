@@ -816,11 +816,11 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                                 null, 0L, false, 0L, null, false, null);
         }
         final String shownName = displayName(friend, key);
-        String ownName = "";
-        if (!TextUtils.isEmpty(friend.name) && !HelperFriend.is_placeholder_friend_name(friend.name, key)
-            && !friend.name.equals(shownName))
+        // KHANDAQ (docs/NAMES.md §5): the contact's own name beside an alias, cleaned.
+        String ownName = HelperFriend.clean_friend_name(friend.name, key);
+        if (ownName.equals(shownName))
         {
-            ownName = friend.name;
+            ownName = "";
         }
         final AirModel.Reach reach = AirRepository.friendReachNow(friend);
         final boolean live = reach.isLive();
@@ -914,7 +914,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         {
             return fromList;
         }
-        return key == null ? "" : HelperFriend.peer_pubkey_short_id(key);
+        return key == null ? "" : HelperFriend.contact_fallback_label(key);
     }
 
     /** Our texts that wait for the person, oldest first (AirRepository.isWaitingDirectText). */
@@ -1169,7 +1169,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             case AWAY:
                 return awayText(line.away);
             case IN_GROUP:
-                return activity.getString(R.string.air_presence_in_group_format, line.group);
+                return activity.getString(R.string.air_presence_in_group_format, NameRules.isolate(line.group));
             case EMPTY:
             default:
                 return "";
@@ -1328,13 +1328,13 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                 text = activity.getString(R.string.air_compose_hint_saved);
                 break;
             case LIVE:
-                text = activity.getString(R.string.air_compose_hint_live_format, hintName);
+                text = activity.getString(R.string.air_compose_hint_live_format, NameRules.isolate(hintName));
                 break;
             case WAIT:
-                text = activity.getString(R.string.air_compose_hint_wait_format, hintName);
+                text = activity.getString(R.string.air_compose_hint_wait_format, NameRules.isolate(hintName));
                 break;
             case WAIT_LINK:
-                text = activity.getString(R.string.air_compose_hint_wait_link_format, hintName);
+                text = activity.getString(R.string.air_compose_hint_wait_link_format, NameRules.isolate(hintName));
                 break;
             case EMPTY:
             default:
@@ -2424,7 +2424,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         final int[] best = AirConversationModel.bestHours(s.hours, now, TimeZone.getDefault());
         final String bestText = best == null ? "" : AirUi.localDigits(
                 activity, activity.getString(R.string.air_dossier_best_format, best[0], best[1]));
-        final String notifications = s.hasPush ? activity.getString(R.string.air_dossier_push_on_format, shortName)
+        final String notifications = s.hasPush ? activity.getString(R.string.air_dossier_push_on_format, NameRules.isolate(shortName))
                                                : activity.getString(R.string.air_dossier_push_off);
         final String verification = s.verifiedMs > 0L
                                     ? activity.getString(R.string.air_dossier_verified_format, dayText(s.verifiedMs))
@@ -2623,14 +2623,27 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         final EditText input = dialogField(activity, s.alias, false);
         // The name an empty field brings back: theirs, under the nickname or in its place.
         input.setHint(s.alias.isEmpty() ? s.name : s.ownName);
+        // KHANDAQ (docs/NAMES.md §3.3): a nickname follows the rules of an own name; its error stands under the field.
+        final TextView error = AirScreenKit.text(activity, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_2);
+        error.setVisibility(View.GONE);
+        final LinearLayout fieldAndError = new LinearLayout(activity);
+        fieldAndError.setOrientation(LinearLayout.VERTICAL);
+        fieldAndError.addView(input, AirScreenKit.matchWidth());
+        final LinearLayout.LayoutParams errorParams = AirScreenKit.matchWidth();
+        errorParams.topMargin = activity.getResources().getDimensionPixelSize(R.dimen.kq_space_6);
+        fieldAndError.addView(error, errorParams);
         final AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setTitle(R.string.air_dossier_rename_title)
-                .setView(dialogBox(activity, input))
+                .setView(dialogBox(activity, fieldAndError))
                 .setNegativeButton(R.string.cancel, (d, which) -> hideKeyboardFrom(activity, input))
                 .setPositiveButton(R.string.air_tray_save, (d, which) -> {
                     hideKeyboardFrom(activity, input);
-                    // An empty nickname brings their own name back.
-                    final String alias = String.valueOf(input.getText()).trim();
+                    // An empty nickname brings their own name back; any other is kept only when valid, normalized.
+                    final String alias = OwnNameField.nameToKeep(String.valueOf(input.getText()), true);
+                    if (alias == null)
+                    {
+                        return;
+                    }
                     worker().post(() -> {
                         try
                         {
@@ -2652,8 +2665,32 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                 .create();
         showKeyboardWith(dialog);
         AirUi.showDialog(activity, dialog, false);
+        final OwnNameField check = OwnNameField.watchAlias(input, new OwnNameField.Listener()
+        {
+            @Override
+            public void onValid(final boolean valid)
+            {
+                final Button save = dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE);
+                if (save != null)
+                {
+                    save.setEnabled(valid);
+                    save.setAlpha(valid ? 1f : DISABLED_ALPHA);
+                }
+            }
+
+            @Override
+            public void onError(@androidx.annotation.Nullable final CharSequence text)
+            {
+                error.setText(text);
+                error.setVisibility(text == null ? View.GONE : View.VISIBLE);
+            }
+        });
+        dialog.setOnDismissListener(d -> check.stop());
         input.requestFocus();
     }
+
+    /** KHANDAQ (docs/NAMES.md §3.3): a Save that waits for a valid name, as the system draws a disabled button. */
+    private static final float DISABLED_ALPHA = 0.38f;
 
     @Override
     public void onDossierFiles()
@@ -2672,7 +2709,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             return;
         }
         // E21: asked from below, the verb on the button in the danger colour.
-        AirQuestion.ask(activity, activity.getString(R.string.air_dossier_remove_title_format, s.name),
+        AirQuestion.ask(activity, activity.getString(R.string.air_dossier_remove_title_format, NameRules.isolate(s.name)),
                         activity.getString(R.string.air_dossier_remove_message),
                         activity.getString(R.string.air_dossier_remove), true, () -> removeContact(key));
     }
@@ -2687,7 +2724,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             return;
         }
         // E21: asked from below, the verb on the button in the danger colour.
-        AirQuestion.ask(activity, activity.getString(R.string.air_dossier_block_title_format, s.name),
+        AirQuestion.ask(activity, activity.getString(R.string.air_dossier_block_title_format, NameRules.isolate(s.name)),
                         activity.getString(R.string.air_dossier_block_message),
                         activity.getString(R.string.air_dossier_block), true, () -> {
                     // The key goes on the list first, so a request that lands while the contact is being

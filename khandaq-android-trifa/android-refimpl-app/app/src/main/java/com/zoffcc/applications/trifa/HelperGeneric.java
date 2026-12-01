@@ -1540,9 +1540,11 @@ public class HelperGeneric
         }
     }
 
-    private static String guess_mime_type_for_export(String file_name)
+    private static String guess_mime_type_for_export(String raw_file_name)
     {
-        if ((file_name == null) || (file_name.isEmpty()))
+        // KHANDAQ (docs/NAMES.md §8): the type of the name as it is shown.
+        final String file_name = NameRules.sanitizeDisplayText(raw_file_name);
+        if (file_name.isEmpty())
         {
             return "application/octet-stream";
         }
@@ -1579,7 +1581,8 @@ public class HelperGeneric
             return "khandaq_export_" + System.currentTimeMillis();
         }
 
-        String safe = file_name.trim().replaceAll("[\\\\/:*?\"<>|]", "_");
+        // KHANDAQ (docs/NAMES.md §8): the name saved is the display-safe one.
+        String safe = NameRules.sanitizeDisplayText(file_name).replaceAll("[\\\\/:*?\"<>|]", "_");
         if (safe.isEmpty())
         {
             safe = "khandaq_export_" + System.currentTimeMillis();
@@ -2819,7 +2822,8 @@ public class HelperGeneric
             buf.get(byte_buf);
 
             int start_index = 0;
-            int end_index = max_bytes_output - 1;
+            // KHANDAQ (docs/NAMES.md §9): exclusive; it was max - 1, which dropped the last byte of a full field.
+            int end_index = max_bytes_output;
             for(int j=0;j<max_bytes_output;j++)
             {
                 if (byte_buf[j] == 0)
@@ -2844,6 +2848,11 @@ public class HelperGeneric
                 }
             }
 
+            if (start_index >= end_index)
+            {
+                // A field of NULs only: nothing in it.
+                return default_str;
+            }
             byte[] byte_buf_stripped = Arrays.copyOfRange(byte_buf, start_index,end_index);
             ret = new String(byte_buf_stripped, StandardCharsets.UTF_8);
         }
@@ -2852,6 +2861,24 @@ public class HelperGeneric
             e.printStackTrace();
         }
         return ret;
+    }
+
+    /**
+     * KHANDAQ (docs/NAMES.md §9): the name field of a packet (the 25 bytes of a history entry): the whole field read,
+     * up to its first NUL (the padding), as UTF-8; a character the sender cut leaves U+FFFD, which cleaning drops.
+     * Kept as it arrived; shown cleaned. "" for a field that starts with NUL.
+     */
+    static String name_field_from_bytes(final ByteBuffer buf, final int field_bytes)
+    {
+        final byte[] field = new byte[field_bytes];
+        buf.rewind();
+        buf.get(field);
+        int end = 0;
+        while (end < field.length && field[end] != 0)
+        {
+            end++;
+        }
+        return NameRules.decodeWire(Arrays.copyOf(field, end));
     }
 
     public static String fourbytes_of_long_to_hex(final long in)
@@ -4471,18 +4498,8 @@ public class HelperGeneric
                     do_notification = false;
                 }
 
-                if (f.alias_name == null)
-                {
-                    friendname = f.name;
-                }
-                else if (f.alias_name.length() < 1)
-                {
-                    friendname = f.name;
-                }
-                else
-                {
-                    friendname = f.alias_name;
-                }
+                // KHANDAQ (docs/NAMES.md §5): alias, else name, cleaned.
+                friendname = HelperFriend.friend_shown_name(f);
             }
             catch (Exception e)
             {
@@ -4619,18 +4636,8 @@ public class HelperGeneric
                     do_notification = false;
                 }
 
-                if (f.alias_name == null)
-                {
-                    friendname = f.name;
-                }
-                else if (f.alias_name.length() < 1)
-                {
-                    friendname = f.name;
-                }
-                else
-                {
-                    friendname = f.alias_name;
-                }
+                // KHANDAQ (docs/NAMES.md §5): alias, else name, cleaned.
+                friendname = HelperFriend.friend_shown_name(f);
             }
             catch (Exception e)
             {
@@ -4768,18 +4775,8 @@ public class HelperGeneric
                     do_notification = false;
                 }
 
-                if (f.alias_name == null)
-                {
-                    friendname = f.name;
-                }
-                else if (f.alias_name.length() < 1)
-                {
-                    friendname = f.name;
-                }
-                else
-                {
-                    friendname = f.alias_name;
-                }
+                // KHANDAQ (docs/NAMES.md §5): alias, else name, cleaned.
+                friendname = HelperFriend.friend_shown_name(f);
             }
             catch (Exception e)
             {

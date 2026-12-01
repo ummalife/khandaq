@@ -25,7 +25,6 @@ import org.khandaq.messenger.R;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
-import android.text.Html;
 import android.text.Spannable;
 import android.text.SpannableString;
 import android.text.style.ForegroundColorSpan;
@@ -104,6 +103,20 @@ public class FriendInfoActivity extends AppCompatActivity
         mynick = (TextView) findViewById(R.id.fi_nick_text);
         mystatus_message = (TextView) findViewById(R.id.fi_status_message_text);
         alias_text = (EditText) findViewById(R.id.fi_alias_text);
+        // KHANDAQ (docs/NAMES.md §3.3): a nickname follows the rules of an own name; empty brings theirs back.
+        OwnNameField.watchAlias(alias_text, new OwnNameField.Listener()
+        {
+            @Override
+            public void onValid(final boolean valid)
+            {
+            }
+
+            @Override
+            public void onError(@androidx.annotation.Nullable final CharSequence error)
+            {
+                alias_text.setError(error);
+            }
+        });
         fi_relay_pubkey_textview = (TextView) findViewById(R.id.fi_relay_pubkey_textview);
         fi_relay_text = (TextView) findViewById(R.id.fi_relay_text);
         remove_friend_relay_button = (Button) findViewById(R.id.remove_friend_relay_button);
@@ -328,11 +341,7 @@ public class FriendInfoActivity extends AppCompatActivity
             }
             if (f != null)
             {
-                String displayName = f.name;
-                if (f.alias_name != null && f.alias_name.length() > 0)
-                {
-                    displayName = f.alias_name;
-                }
+                final String displayName = HelperFriend.friend_shown_name(f); // docs/NAMES.md §5: cleaned
                 ChatBubbleUiHelper.fill_profile_peer_avatar(this, friend_pubkey, displayName, profile_icon);
             }
         }
@@ -360,27 +369,26 @@ public class FriendInfoActivity extends AppCompatActivity
         apply_friend_profile_to_ui(f);
     }
 
+    /** KHANDAQ (docs/NAMES.md §6.1): plain text in one colour (a span), for what Html.fromHtml coloured before. */
+    static CharSequence in_color(final String text, final int color)
+    {
+        final SpannableString out = new SpannableString(text);
+        out.setSpan(new ForegroundColorSpan(color), 0, out.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return out;
+    }
+
     void apply_friend_profile_to_ui(final FriendList f)
     {
+        // KHANDAQ (docs/NAMES.md §6.1): the key in its colour as plain text with a span; nothing from a peer or an
+        // intent is parsed as HTML.
+        final int key_color = is_nightmode_active(getApplicationContext()) ? 0x8AFFFFFF : 0xFF331BC5;
         if (friend_pubkey != null)
         {
-            String color_pkey = "<font color=\"#331bc5\">";
-            String ec = "</font>";
-            if (is_nightmode_active(getApplicationContext()))
-            {
-                color_pkey = "<font color=\"#8affffff\">";
-            }
-            mytoxid.setText(Html.fromHtml(color_pkey + friend_pubkey + ec));
+            mytoxid.setText(in_color(friend_pubkey, key_color));
         }
         else if (f != null && f.tox_public_key_string != null)
         {
-            String color_pkey = "<font color=\"#331bc5\">";
-            String ec = "</font>";
-            if (is_nightmode_active(getApplicationContext()))
-            {
-                color_pkey = "<font color=\"#8affffff\">";
-            }
-            mytoxid.setText(Html.fromHtml(color_pkey + f.tox_public_key_string + ec));
+            mytoxid.setText(in_color(f.tox_public_key_string, key_color));
         }
         else
         {
@@ -512,32 +520,16 @@ public class FriendInfoActivity extends AppCompatActivity
 
         try
         {
-            String alias_name = alias_text.getText().toString();
-            if (friend_pubkey == null)
+            // KHANDAQ (docs/NAMES.md §3.3): only a valid nickname (normalized) or none is kept; another leaves the
+            // nickname as it was.
+            final String alias_name = OwnNameField.nameToKeep(alias_text.getText().toString(), true);
+            if (friend_pubkey == null || alias_name == null)
             {
                 return;
             }
-            if (alias_name != null)
-            {
-                if (alias_name.length() > 0)
-                {
-                    orma.updateFriendList().
-                            tox_public_key_stringEq(friend_pubkey).
-                            alias_name(alias_name).execute();
-                }
-                else
-                {
-                    orma.updateFriendList().
-                            tox_public_key_stringEq(friend_pubkey).
-                            alias_name("").execute();
-                }
-            }
-            else
-            {
-                orma.updateFriendList().
-                        tox_public_key_stringEq(friend_pubkey).
-                        alias_name("").execute();
-            }
+            orma.updateFriendList().
+                    tox_public_key_stringEq(friend_pubkey).
+                    alias_name(alias_name).execute();
         }
         catch (Exception e)
         {
@@ -554,7 +546,7 @@ public class FriendInfoActivity extends AppCompatActivity
         TextViewCompat.setTextAppearance(fi_pushurl_textview, R.style.TextAppearance_KQ_Body);
         fi_pushurl_textview.setTextColor(AirUi.color(this, R.color.kq_ink));
         fi_pushurl_textview.setText((pushurl_for_friend != null) && !pushurl_for_friend.isEmpty()
-                                    ? getString(R.string.air_dossier_push_on_format, AirConversationModel.shortName(name))
+                                    ? getString(R.string.air_dossier_push_on_format, NameRules.isolate(AirConversationModel.shortName(name)))
                                     : getString(R.string.air_dossier_push_off));
         fi_pushurl_textview.setVisibility(View.VISIBLE);
         remove_friend_pushurl_button.setVisibility(View.GONE);

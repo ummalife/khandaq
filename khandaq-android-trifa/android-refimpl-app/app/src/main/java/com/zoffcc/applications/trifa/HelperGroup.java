@@ -47,6 +47,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
@@ -633,27 +634,68 @@ public class HelperGroup
         return tox_group_peer_get_name__wrapper(group_identifier, group_peer_pubkey, -1L);
     }
 
+    /**
+     * Whether name is no name but a label made of the member's key: the bare end of the key (what older versions
+     * stored and send for an author they do not know) or a fallback label "Member #A1B2C3" (docs/NAMES.md §5.2).
+     */
     static boolean is_short_hex_peer_id(final String name, final String peer_pubkey)
     {
         if (name == null || peer_pubkey == null || name.isEmpty())
         {
             return false;
         }
-        return name.equalsIgnoreCase(HelperFriend.peer_pubkey_short_id(peer_pubkey));
+        return name.equalsIgnoreCase(HelperFriend.peer_pubkey_short_id(peer_pubkey))
+               || NameRules.isKeyLabel(name, peer_pubkey);
+    }
+
+    /**
+     * KHANDAQ (docs/NAMES.md §5): a member's name as it arrived (toxcore, the peer table, a message row, a history
+     * packet) to what is shown: cleaned, or "" when it is a label of the key or cleans to nothing.
+     */
+    static String clean_group_peer_name(@Nullable final String raw, @Nullable final String peer_pubkey)
+    {
+        if (raw == null || "-1".equals(raw.trim()) || is_short_hex_peer_id(raw.trim(), peer_pubkey))
+        {
+            return "";
+        }
+        final String cleaned = NameRules.sanitizeIncomingName(raw);
+        return is_short_hex_peer_id(cleaned, peer_pubkey) ? "" : cleaned;
     }
 
     private static String pick_non_hex_group_peer_name(final String candidate, final String peer_pubkey)
     {
-        if (candidate == null || candidate.isEmpty() || "-1".equals(candidate))
+        final String cleaned = clean_group_peer_name(candidate, peer_pubkey);
+        return cleaned.isEmpty() ? null : cleaned;
+    }
+
+    /**
+     * KHANDAQ (docs/NAMES.md §5, §9): who a group entry is from, as shown: the member's name as the group knows it
+     * now by key, else the name the entry kept, both cleaned; null when neither is a name (the caller shows
+     * {@link HelperFriend#member_fallback_label}).
+     */
+    @Nullable
+    static String group_entry_author_name(@Nullable final String group_identifier, @Nullable final String peer_pubkey,
+                                          @Nullable final String kept_raw)
+    {
+        String now = null;
+        try
         {
-            return null;
+            if (group_identifier != null && peer_pubkey != null)
+            {
+                now = tox_group_peer_get_name__wrapper(group_identifier, peer_pubkey);
+            }
         }
-        final String sanitized = sanitize_group_peer_name(candidate);
-        if (TextUtils.isEmpty(sanitized) || is_short_hex_peer_id(sanitized, peer_pubkey))
+        catch (Throwable ignored)
         {
-            return null;
+            // Not in the peer list now, or no toxcore to ask (a unit test without the native library): the name the
+            // entry kept.
         }
-        return sanitized;
+        if (now != null && !now.isEmpty() && !"-1".equals(now) && !is_short_hex_peer_id(now, peer_pubkey))
+        {
+            return now;
+        }
+        final String kept = clean_group_peer_name(kept_raw, peer_pubkey);
+        return kept.isEmpty() ? null : kept;
     }
 
     /**
@@ -665,8 +707,12 @@ public class HelperGroup
      */
     static String history_sync_author_name(final GroupMessage m)
     {
-        return pick_history_sync_author_name(tox_group_peer_get_name__wrapper(m.group_identifier, m.tox_group_peer_pubkey),
-                                             m.tox_group_peername, m.tox_group_peer_pubkey);
+        // KHANDAQ (docs/NAMES.md §5.2, §9): the member's own name by key (toxcore's now, else its row), cleaned; never
+        // the alias a contact has on this device only (the display wrapper's fallback), nor a label of the key.
+        final String own = group_peer_name_to_keep(m.group_identifier, m.tox_group_peer_pubkey, -1);
+        final String clean = clean_group_peer_name(own, m.tox_group_peer_pubkey);
+        return pick_history_sync_author_name(clean.isEmpty() ? own : clean, m.tox_group_peername,
+                                             m.tox_group_peer_pubkey);
     }
 
     /** The name now, unless it is empty or the end of the key only; then the name the entry kept, if that is a name. */
@@ -676,15 +722,80 @@ public class HelperGroup
         {
             return now;
         }
-        if ((kept != null) && !kept.trim().isEmpty() && !"-1".equals(kept.trim()))
+        final String cleaned_kept = clean_group_peer_name(kept, peer_pubkey);
+        if (!cleaned_kept.isEmpty())
         {
-            final String sanitized = sanitize_group_peer_name(kept);
-            if (!is_short_hex_peer_id(sanitized, peer_pubkey))
+            return cleaned_kept;
+        }
+        if (now == null)
+        {
+            return "";
+        }
+        // KHANDAQ (docs/NAMES.md §5.2): a fallback label is never sent; an author known by the key only goes under
+        // the end of the key, as before.
+        return is_short_hex_peer_id(now.trim(), peer_pubkey) ? HelperFriend.peer_pubkey_short_id(peer_pubkey) : now;
+    }
+
+    /**
+     * KHANDAQ (docs/NAMES.md §5.2, §5.4): the name an entry of the member keeps: the one toxcore has now, as it
+     * arrived, else the one of the peer table, else the end of the key (the mark of no name, which every reader
+     * takes for none). Never a label ("Member #A1B2C3") or a contact's alias.
+     */
+    static String group_peer_name_to_keep(final String group_identifier, final String group_peer_pubkey,
+                                          final long peer_id_hint)
+    {
+        final String live = tox_group_peer_get_raw_name(group_identifier, group_peer_pubkey, peer_id_hint);
+        if (live != null)
+        {
+            return live;
+        }
+        try
+        {
+            final GroupPeerDB row = lookup_group_peer_by_pubkey(group_identifier, group_peer_pubkey);
+            if (row != null && !clean_group_peer_name(row.peer_name, group_peer_pubkey).isEmpty())
             {
-                return sanitized;
+                return row.peer_name;
             }
         }
-        return (now != null) ? now : "";
+        catch (Exception ignored)
+        {
+        }
+        return HelperFriend.peer_pubkey_short_id(group_peer_pubkey);
+    }
+
+    /**
+     * KHANDAQ (docs/NAMES.md §5.4): the name toxcore has for this member now, as it arrived, for the peer table;
+     * null when toxcore has none (or only a label of the key). Shown only through {@link #clean_group_peer_name}.
+     */
+    @Nullable
+    static String tox_group_peer_get_raw_name(final String group_identifier, final String group_peer_pubkey,
+                                              final long peer_id_hint)
+    {
+        if (group_identifier == null || group_peer_pubkey == null || group_peer_pubkey.trim().isEmpty())
+        {
+            return null;
+        }
+        try
+        {
+            final long group_num = tox_group_by_groupid__wrapper(group_identifier);
+            long peer_num = peer_id_hint;
+            if (peer_num < 0)
+            {
+                peer_num = get_group_peernum_from_peer_pubkey(group_identifier, group_peer_pubkey);
+            }
+            if (group_num >= 0 && peer_num >= 0)
+            {
+                final String res = tox_group_peer_get_name(group_num, peer_num);
+                if (!clean_group_peer_name(res, group_peer_pubkey).isEmpty())
+                {
+                    return res;
+                }
+            }
+        }
+        catch (Exception ignored)
+        {
+        }
+        return null;
     }
 
     public static String tox_group_peer_get_name__wrapper(final String group_identifier, final String group_peer_pubkey,
@@ -745,7 +856,7 @@ public class HelperGroup
             }
         }
 
-        return HelperFriend.peer_pubkey_short_id(group_peer_pubkey);
+        return HelperFriend.member_fallback_label(group_peer_pubkey);
     }
 
     static GroupPeerDB lookup_group_peer_by_pubkey(final String group_identifier, final String peer_pubkey)
@@ -2158,6 +2269,11 @@ public class HelperGroup
     {
         String pubkey;
         String name;
+        /**
+         * KHANDAQ (docs/NAMES.md §5.5): the name before " #A1B2C3" was put next to it for a member that shares it;
+         * null while it has no such tag. A mention handle is made from it.
+         */
+        String untagged_name;
         boolean online;
         boolean self;
         boolean probable_bot;
@@ -2697,6 +2813,29 @@ public class HelperGroup
         return get_group_peer_join_name();
     }
 
+    /**
+     * KHANDAQ (docs/NAMES.md §3.3): the core side of a name the person sets (the profile's, a group's own): only a
+     * name validate_own_name accepts goes to toxcore, and as it normalizes it; null for any other, and nothing is
+     * sent. The UI never offers one; this refuses it on every path that would.
+     */
+    @Nullable
+    static String own_name_to_set(@Nullable final String typed)
+    {
+        return OwnNameField.nameToKeep(typed, false);
+    }
+
+    /**
+     * KHANDAQ (docs/NAMES.md §3.3, §3.5): the stored own name as it goes out by itself (a join, a new group, the
+     * groups that follow the profile): normalized when it is valid; a legacy name that breaks the rules goes out as
+     * today (trimmed, one line, cut to the group limit) until the person saves another, which the banner asks for.
+     * Nothing changes silently.
+     */
+    static String own_name_to_announce(@Nullable final String stored)
+    {
+        final String valid = own_name_to_set(stored);
+        return (valid != null) ? valid : sanitize_group_peer_name(stored);
+    }
+
     /** Push profile nick into every active NGC group so member lists and messages stay in sync. */
     static void sync_self_display_name_to_all_groups(@Nullable final String name)
     {
@@ -2707,7 +2846,7 @@ public class HelperGroup
 
         try
         {
-            final String sanitized = sanitize_group_peer_name(name);
+            final String sanitized = own_name_to_announce(name);
             if (TextUtils.isEmpty(sanitized))
             {
                 return;
@@ -2759,7 +2898,7 @@ public class HelperGroup
             final String nick = (own != null) ? own : resolve_group_self_raw_name(group_num);
             if (!TextUtils.isEmpty(nick))
             {
-                tox_group_self_set_name(group_num, nick);
+                tox_group_self_set_name(group_num, own_name_to_announce(nick));
             }
         }
         catch (Exception ignored)
@@ -3163,7 +3302,51 @@ public class HelperGroup
                 result.add(member);
             }
         }
+        tag_same_name_members(result);
         return result;
+    }
+
+    /**
+     * KHANDAQ (docs/NAMES.md §5.5): anyone may call themselves what another member is called, and cleaning makes
+     * look-alikes equal. Members are told apart by key only: each of two or more with the same name is shown with
+     * " #A1B2C3" (the end of their key) next to it. Nobody is dropped or merged for a name. Once per list.
+     */
+    static void tag_same_name_members(@Nullable final List<GroupMemberDisplay> members)
+    {
+        if (members == null || members.size() < 2)
+        {
+            return;
+        }
+        final Map<String, Integer> uses = new HashMap<>();
+        for (final GroupMemberDisplay member : members)
+        {
+            final String name = member == null ? null : untagged_member_name(member);
+            if (name != null && !name.isEmpty())
+            {
+                final Integer seen = uses.get(name);
+                uses.put(name, seen == null ? 1 : seen + 1);
+            }
+        }
+        for (final GroupMemberDisplay member : members)
+        {
+            if (member == null || member.untagged_name != null || member.name == null || member.name.isEmpty()
+                || NameRules.isKeyLabel(member.name, member.pubkey))
+            {
+                continue;
+            }
+            final Integer seen = uses.get(member.name);
+            if (seen != null && seen > 1)
+            {
+                member.untagged_name = member.name;
+                member.name = member.name + " #" + NameRules.fallbackKeyTag(member.pubkey);
+            }
+        }
+    }
+
+    /** The member's name without the same-name tag (docs/NAMES.md §5.5). */
+    static String untagged_member_name(final GroupMemberDisplay member)
+    {
+        return member.untagged_name != null ? member.untagged_name : member.name;
     }
 
     private static List<GroupMemberDisplay> dedupe_non_self_group_members(final List<GroupMemberDisplay> members)
@@ -3734,19 +3917,24 @@ public class HelperGroup
         return sent;
     }
 
+    /**
+     * The title a group is shown under: its topic, else its name, else the stored name. KHANDAQ (docs/NAMES.md §8):
+     * as display-safe text (no bidi controls, control or invisible characters, one line); a title of nothing but
+     * those counts as none.
+     */
     static String get_effective_group_title(final long group_num, final String group_identifier)
     {
         if (group_num >= 0)
         {
             try
             {
-                String topic = tox_group_get_topic(group_num);
+                final String topic = group_display_text(tox_group_get_topic(group_num));
                 if (is_valid_group_title_string(topic))
                 {
                     return get_group_display_name(group_identifier, topic);
                 }
 
-                String name = tox_group_get_name(group_num);
+                final String name = group_display_text(tox_group_get_name(group_num));
                 if (is_valid_group_title_string(name))
                 {
                     return get_group_display_name(group_identifier, name);
@@ -3760,13 +3948,19 @@ public class HelperGroup
         try
         {
             GroupDB g = (GroupDB) orma.selectFromGroupDB().group_identifierEq(group_identifier.toLowerCase()).get(0);
-            return get_group_display_name(group_identifier, g.name);
+            return get_group_display_name(group_identifier, group_display_text(g.name));
         }
         catch (Exception ignored)
         {
         }
 
         return get_group_display_name(group_identifier, "");
+    }
+
+    /** KHANDAQ (docs/NAMES.md §8): a group name or topic as it is shown, display-safe; stored as it arrived. */
+    static String group_display_text(@Nullable final String raw)
+    {
+        return NameRules.sanitizeDisplayText(raw);
     }
 
     /**
@@ -3776,13 +3970,16 @@ public class HelperGroup
     static String group_list_title(@Nullable final String effective_title, @Nullable final String stored_name,
                                    @Nullable final String group_identifier)
     {
-        if (effective_title != null && !effective_title.trim().isEmpty())
+        // KHANDAQ (docs/NAMES.md §8): display-safe whichever it is.
+        final String effective = group_display_text(effective_title);
+        if (!effective.isEmpty())
         {
-            return effective_title;
+            return effective;
         }
-        if (stored_name != null && !stored_name.trim().isEmpty())
+        final String stored = group_display_text(stored_name);
+        if (!stored.isEmpty())
         {
-            return stored_name;
+            return stored;
         }
         return group_identifier == null ? "" : group_identifier.substring(0, Math.min(8, group_identifier.length()));
     }
@@ -3891,14 +4088,20 @@ public class HelperGroup
 
         try
         {
+            // KHANDAQ (docs/NAMES.md §5.4): the row keeps the name as it arrived; whatever shows it cleans it.
             String resolved_name = null;
-            if (!TextUtils.isEmpty(peer_name_hint))
+            if (!clean_group_peer_name(peer_name_hint, peer_pubkey).isEmpty())
             {
-                resolved_name = sanitize_group_peer_name(peer_name_hint);
+                resolved_name = peer_name_hint;
             }
             if (TextUtils.isEmpty(resolved_name))
             {
-                resolved_name = tox_group_peer_get_name__wrapper(group_identifier, peer_pubkey);
+                resolved_name = tox_group_peer_get_raw_name(group_identifier, peer_pubkey, -1L);
+            }
+            if (TextUtils.isEmpty(resolved_name))
+            {
+                final String known = tox_group_peer_get_name__wrapper(group_identifier, peer_pubkey);
+                resolved_name = is_short_hex_peer_id(known, peer_pubkey) ? null : known;
             }
 
             final GroupPeerDB existing = lookup_group_peer_by_pubkey(group_identifier, peer_pubkey);
@@ -4017,9 +4220,9 @@ public class HelperGroup
                 }
             }
 
-            // Keep offline members in GroupPeerDB; only dedupe same display name with a new NGC session key.
+            // Keep offline members in GroupPeerDB. KHANDAQ (docs/NAMES.md §5.5): members are keyed by their key only;
+            // a row is never dropped because another key goes by the same name (anyone may take a member's name).
             sync_saved_group_peers_to_db(group_number, group_identifier, live_pubkeys);
-            dedupe_group_peer_db_by_display_name(group_identifier, group_number);
         }
         catch (Exception e)
         {
@@ -4112,91 +4315,16 @@ public class HelperGroup
         }
     }
 
-    /**
-     * NGC assigns a fresh ephemeral pubkey on each rejoin. When the same display
-     * name appears with a new key, drop stale DB rows for the old key.
-     */
-    static void dedupe_group_peer_db_by_display_name(@NonNull final String group_identifier, final long group_num)
-    {
-        try
-        {
-            final java.util.HashMap<String, String> best_pubkey_by_name = new java.util.HashMap<>();
-            final java.util.HashMap<String, Long> best_peer_id_by_name = new java.util.HashMap<>();
-            final long[] peers = group_num >= 0 ? tox_group_get_peerlist(group_num) : null;
-            if (peers != null)
-            {
-                for (long peer : peers)
-                {
-                    try
-                    {
-                        final String pubkey = tox_group_peer_get_public_key(group_num, peer);
-                        if (TextUtils.isEmpty(pubkey))
-                        {
-                            continue;
-                        }
-                        final String raw_name = tox_group_peer_get_name(group_num, peer);
-                        final String name_key = normalize_group_peer_name_key(raw_name);
-                        if (TextUtils.isEmpty(name_key))
-                        {
-                            continue;
-                        }
-                        final Long prev_peer = best_peer_id_by_name.get(name_key);
-                        if (prev_peer == null || peer > prev_peer)
-                        {
-                            best_peer_id_by_name.put(name_key, peer);
-                            best_pubkey_by_name.put(name_key, pubkey.toLowerCase(Locale.ENGLISH));
-                        }
-                    }
-                    catch (Exception ignored)
-                    {
-                    }
-                }
-            }
-
-            final List<GroupPeerDB> db_peers = orma.selectFromGroupPeerDB().
-                    group_identifierEq(group_identifier.toLowerCase()).toList();
-            for (GroupPeerDB db_peer : db_peers)
-            {
-                if (db_peer == null || db_peer.tox_group_peer_pubkey == null)
-                {
-                    continue;
-                }
-                final String name_key = normalize_group_peer_name_key(db_peer.peer_name);
-                if (TextUtils.isEmpty(name_key))
-                {
-                    continue;
-                }
-                final String keep_pubkey = best_pubkey_by_name.get(name_key);
-                if (keep_pubkey == null)
-                {
-                    continue;
-                }
-                if (keep_pubkey.equals(db_peer.tox_group_peer_pubkey.toLowerCase(Locale.ENGLISH)))
-                {
-                    continue;
-                }
-                orma.deleteFromGroupPeerDB().
-                        group_identifierEq(group_identifier.toLowerCase()).
-                        tox_group_peer_pubkeyEq(db_peer.tox_group_peer_pubkey).
-                        execute();
-                group_peer_last_online_ms.remove(group_peer_seen_key(group_identifier, db_peer.tox_group_peer_pubkey));
-            }
-        }
-        catch (Exception e)
-        {
-            HelperGeneric.logI(TAG, "dedupe_group_peer_db_by_display_name:EE:" + e.getMessage());
-        }
-    }
-
+    /** The order of members of one name in a list (dedupe_non_self_group_members); never who a member is. */
     @Nullable
     static String normalize_group_peer_name_key(@Nullable final String raw_name)
     {
-        final String sanitized = sanitize_group_peer_name(raw_name);
-        if (TextUtils.isEmpty(sanitized))
+        final String cleaned = NameRules.sanitizeIncomingName(raw_name);
+        if (TextUtils.isEmpty(cleaned))
         {
             return null;
         }
-        return sanitized.toLowerCase(Locale.ENGLISH);
+        return cleaned.toLowerCase(Locale.ENGLISH);
     }
 
     static void record_group_peer_on_join(final long group_number, final String group_identifier,
@@ -4213,7 +4341,6 @@ public class HelperGroup
         GroupPeerKeys.forgetLeaveNotice(group_identifier, group_peer_pubkey);
         GroupPeerKeys.forgetRemoved(group_identifier, group_peer_pubkey);
         clear_group_peer_departed(group_identifier, group_peer_pubkey);
-        dedupe_stale_pubkey_for_same_display_name(group_identifier, group_number, peer_id, group_peer_pubkey);
         ensure_group_peer_recorded(group_identifier, group_number, group_peer_pubkey, null);
         update_group_peer_in_db(group_number, group_identifier, peer_id, group_peer_pubkey, peer_role);
         sync_group_peers_from_tox_to_db(group_number);
@@ -4225,54 +4352,6 @@ public class HelperGroup
         // goes out while the peer list is still empty and nothing follows for ten minutes, which is
         // exactly how the first version of this looked correct and delivered nothing.
         announce_hsk_to_new_peer(group_number, group_identifier, group_peer_pubkey);
-    }
-
-    private static void dedupe_stale_pubkey_for_same_display_name(@NonNull final String group_identifier,
-                                                                final long group_number, final long peer_id,
-                                                                @NonNull final String new_pubkey)
-    {
-        try
-        {
-            // KHANDAQ: resolve by pubkey first (stable); raw peer_id only as a last resort.
-            String new_name = tox_group_peer_get_name__wrapper(group_identifier, new_pubkey, peer_id);
-            if (TextUtils.isEmpty(new_name))
-            {
-                new_name = tox_group_peer_get_name(group_number, peer_id);
-            }
-            final String name_key = normalize_group_peer_name_key(new_name);
-            if (TextUtils.isEmpty(name_key))
-            {
-                return;
-            }
-            final List<GroupPeerDB> db_peers = orma.selectFromGroupPeerDB().
-                    group_identifierEq(group_identifier.toLowerCase()).toList();
-            for (GroupPeerDB db_peer : db_peers)
-            {
-                if (db_peer == null || db_peer.tox_group_peer_pubkey == null)
-                {
-                    continue;
-                }
-                if (db_peer.tox_group_peer_pubkey.equalsIgnoreCase(new_pubkey))
-                {
-                    continue;
-                }
-                if (!name_key.equals(normalize_group_peer_name_key(db_peer.peer_name)))
-                {
-                    continue;
-                }
-                orma.deleteFromGroupPeerDB().
-                        group_identifierEq(group_identifier.toLowerCase()).
-                        tox_group_peer_pubkeyEq(db_peer.tox_group_peer_pubkey).
-                        execute();
-                group_peer_last_online_ms.remove(group_peer_seen_key(group_identifier, db_peer.tox_group_peer_pubkey));
-                HelperGeneric.logI(TAG, "dedupe_stale_pubkey_for_same_display_name:name=" + name_key
-                        + " removed=" + db_peer.tox_group_peer_pubkey.substring(0, 6));
-            }
-        }
-        catch (Exception e)
-        {
-            HelperGeneric.logI(TAG, "dedupe_stale_pubkey_for_same_display_name:EE:" + e.getMessage());
-        }
     }
 
     /**
@@ -5114,32 +5193,23 @@ public class HelperGroup
             // KHANDAQ: resolve the name by PUBKEY (the wrapper maps it to the peer's CURRENT peer_id
             // internally). NEVER resolve by the raw peer_id here — NGC reuses peer_ids on rejoin, so a
             // stale id would attach another peer's name to this pubkey and relabel their messages.
+            // KHANDAQ (docs/NAMES.md §5.4): the row keeps the name as it arrived (toxcore's now, else the one it has);
+            // whatever shows it cleans it.
             try
             {
-                peer_name = pick_non_hex_group_peer_name(
-                        tox_group_peer_get_name__wrapper(group_identifier, group_peer_pubkey, peerid),
-                        group_peer_pubkey);
+                peer_name = tox_group_peer_get_raw_name(group_identifier, group_peer_pubkey, peerid);
             }
             catch (Exception ignored)
             {
             }
 
-            if (peer_name == null)
+            if (peer_name == null && !clean_group_peer_name(existing.peer_name, group_peer_pubkey).isEmpty())
             {
-                peer_name = pick_non_hex_group_peer_name(existing.peer_name, group_peer_pubkey);
+                peer_name = existing.peer_name;
             }
 
-            if (peer_name == null)
-            {
-                final FriendList friend = HelperFriend.lookup_friendlist_by_pubkey(group_peer_pubkey);
-                if (friend != null)
-                {
-                    peer_name = pick_non_hex_group_peer_name(
-                            HelperFriend.display_name_from_friendlist(friend, group_peer_pubkey),
-                            group_peer_pubkey);
-                }
-            }
-
+            // No name: the mark of none (the end of the key). A contact's name or alias is not the member's; the
+            // readers find it by key (tox_group_peer_get_name__wrapper).
             if (peer_name == null)
             {
                 peer_name = HelperFriend.peer_pubkey_short_id(group_peer_pubkey);
@@ -5293,7 +5363,8 @@ public class HelperGroup
             GroupPeerDB p = new GroupPeerDB();
             p.group_identifier = group_identifier;
             p.tox_group_peer_pubkey = group_peer_pubkey;
-            p.peer_name = tox_group_peer_get_name__wrapper(group_identifier, group_peer_pubkey);
+            // KHANDAQ (docs/NAMES.md §5.2, §5.4): the name as it arrived, never a label of the key.
+            p.peer_name = tox_group_peer_get_raw_name(group_identifier, group_peer_pubkey, -1L);
             p.last_update_timestamp = now;
             p.first_join_timestamp = now;
             p.Tox_Group_Role = role;
@@ -5536,9 +5607,8 @@ public class HelperGroup
             String peer_name = null;
             try
             {
-                // KHANDAQ: resolve by pubkey (stable), not the volatile peer_id.
-                peer_name = pick_non_hex_group_peer_name(
-                        tox_group_peer_get_name__wrapper(group_identifier, peer_pubkey, peer_id), peer_pubkey);
+                // KHANDAQ: resolve by pubkey (stable), not the volatile peer_id. As it arrived (docs/NAMES.md §5.4).
+                peer_name = tox_group_peer_get_raw_name(group_identifier, peer_pubkey, peer_id);
             }
             catch (Exception ignored)
             {
@@ -5574,8 +5644,9 @@ public class HelperGroup
             return;
         }
 
-        final String resolved = pick_non_hex_group_peer_name(peer_name, peer_pubkey);
-        if (resolved == null)
+        // KHANDAQ (docs/NAMES.md §5.4): the rows keep the name as it arrived; a name that cleans to nothing (or a
+        // label of the key) is no name to keep.
+        if (clean_group_peer_name(peer_name, peer_pubkey).isEmpty())
         {
             return;
         }
@@ -5585,7 +5656,7 @@ public class HelperGroup
             orma.updateGroupMessage().
                     group_identifierEq(group_identifier.toLowerCase(Locale.ROOT)).
                     tox_group_peer_pubkeyEq(peer_pubkey.toUpperCase(Locale.ROOT)).
-                    tox_group_peername(resolved).
+                    tox_group_peername(peer_name).
                     execute();
         }
         catch (Exception ignored)
@@ -6266,7 +6337,7 @@ public class HelperGroup
             {
                 do_notification = true;
             }
-            groupname = group_temp.name;
+            groupname = group_display_text(group_temp.name); // docs/NAMES.md §8
         }
         catch (Exception e)
         {
@@ -6334,8 +6405,7 @@ public class HelperGroup
 
         try
         {
-            m.tox_group_peername = HelperGroup.tox_group_peer_get_name__wrapper(m.group_identifier,
-                                                                                m.tox_group_peer_pubkey);
+            m.tox_group_peername = group_peer_name_to_keep(m.group_identifier, m.tox_group_peer_pubkey, -1L);
         }
         catch (Exception e)
         {
@@ -6993,7 +7063,7 @@ public class HelperGroup
             {
                 do_notification = false;
             }
-            groupname = group_temp.name;
+            groupname = group_display_text(group_temp.name); // docs/NAMES.md §8
         }
         catch (Exception e)
         {
@@ -7053,7 +7123,7 @@ public class HelperGroup
         {
             try
             {
-                m.tox_group_peername = tox_group_peer_get_name__wrapper(m.group_identifier, m.tox_group_peer_pubkey);
+                m.tox_group_peername = group_peer_name_to_keep(m.group_identifier, m.tox_group_peer_pubkey, -1L);
             }
             catch (Exception e)
             {
@@ -8708,7 +8778,7 @@ public class HelperGroup
             try
             {
                 ensure_group_peer_recorded(groupId, groupNumber, peer_pubkey, null);
-                m.tox_group_peername = tox_group_peer_get_name__wrapper(m.group_identifier, peer_pubkey, peerId);
+                m.tox_group_peername = group_peer_name_to_keep(m.group_identifier, peer_pubkey, peerId);
             }
             catch (Exception ignored)
             {
@@ -8817,10 +8887,9 @@ public class HelperGroup
                 try
                 {
                     ensure_group_peer_recorded(group_id, groupNumber, existing.tox_group_peer_pubkey, null);
-                    final String livePeerName = tox_group_peer_get_name__wrapper(existing.group_identifier,
-                            existing.tox_group_peer_pubkey);
-                    final String shortPeerId = HelperFriend.peer_pubkey_short_id(existing.tox_group_peer_pubkey);
-                    if (!TextUtils.isEmpty(livePeerName) && !shortPeerId.equalsIgnoreCase(livePeerName))
+                    final String livePeerName = tox_group_peer_get_raw_name(existing.group_identifier,
+                            existing.tox_group_peer_pubkey, -1L);
+                    if (!TextUtils.isEmpty(livePeerName))
                     {
                         existing.tox_group_peername = livePeerName;
                     }
@@ -8942,7 +9011,7 @@ public class HelperGroup
             try
             {
                 ensure_group_peer_recorded(group_id, groupNumber, peer_pubkey, null);
-                m.tox_group_peername = tox_group_peer_get_name__wrapper(m.group_identifier, peer_pubkey);
+                m.tox_group_peername = group_peer_name_to_keep(m.group_identifier, peer_pubkey, -1L);
             }
             catch (Exception ignored)
             {
@@ -8978,7 +9047,7 @@ public class HelperGroup
                 {
                     if (groupDb != null)
                     {
-                        groupname = groupDb.name;
+                        groupname = group_display_text(groupDb.name); // docs/NAMES.md §8
                     }
                 }
                 catch (Exception ignored)
@@ -9377,7 +9446,8 @@ public class HelperGroup
             peer_name = global_my_toxid.substring(global_my_toxid.length() - 6).toUpperCase(Locale.ENGLISH);
         }
 
-        return sanitize_group_peer_name(peer_name);
+        // KHANDAQ (docs/NAMES.md §3.3, §3.5): the profile name normalized when valid, a legacy one as today.
+        return own_name_to_announce(peer_name);
     }
 
     private static int group_maintain_tick = 0;
@@ -11326,7 +11396,6 @@ public class HelperGroup
                     if (should_run_group_maintenance(group_identifier, group_last_peer_sync_ms, GROUP_PEER_SYNC_INTERVAL_MS))
                     {
                         sync_group_peers_from_tox_to_db(group_num);
-                        dedupe_group_peer_db_by_display_name(group_identifier, group_num);
                         update_group_in_friendlist(group_identifier);
                     }
                     maybe_log_group_mesh_periodic(group_num, group_identifier);
@@ -11396,7 +11465,6 @@ public class HelperGroup
                 if (should_run_group_maintenance(group_identifier, group_last_peer_sync_ms, GROUP_PEER_SYNC_INTERVAL_MS))
                 {
                     sync_group_peers_from_tox_to_db(group_num);
-                    dedupe_group_peer_db_by_display_name(group_identifier, group_num);
                     update_group_in_friendlist(group_identifier);
                 }
                 maybe_log_group_mesh_periodic(group_num, group_identifier);
@@ -12017,7 +12085,7 @@ public class HelperGroup
                 }
                 if (group_temp != null)
                 {
-                    groupname = group_temp.name;
+                    groupname = group_display_text(group_temp.name); // docs/NAMES.md §8
                 }
             }
             catch (Exception e)
@@ -12115,8 +12183,7 @@ public class HelperGroup
 
             try
             {
-                m.tox_group_peername = tox_group_peer_get_name__wrapper(m.group_identifier,
-                                                                        m.tox_group_peer_pubkey);
+                m.tox_group_peername = group_peer_name_to_keep(m.group_identifier, m.tox_group_peer_pubkey, -1L);
             }
             catch (Exception e)
             {
@@ -12710,14 +12777,7 @@ public class HelperGroup
             try
             {
                 final String peer_name = history_sync_author_name(m);
-                if (peer_name.getBytes(StandardCharsets.UTF_8).length > TOX_NGC_HISTORY_SYNC_MAX_PEERNAME_BYTES)
-                {
-                    fn = Arrays.copyOfRange(peer_name.getBytes(StandardCharsets.UTF_8),0,TOX_NGC_HISTORY_SYNC_MAX_PEERNAME_BYTES);
-                }
-                else
-                {
-                    fn = peer_name.getBytes(StandardCharsets.UTF_8);
-                }
+                fn = history_sync_name_field(peer_name);
             }
             catch(Exception e)
             {
@@ -12868,14 +12928,7 @@ public class HelperGroup
             try
             {
                 final String peer_name = history_sync_author_name(m);
-                if (peer_name.getBytes(StandardCharsets.UTF_8).length > TOX_NGC_HISTORY_SYNC_MAX_PEERNAME_BYTES)
-                {
-                    fn = Arrays.copyOfRange(peer_name.getBytes(StandardCharsets.UTF_8),0,TOX_NGC_HISTORY_SYNC_MAX_PEERNAME_BYTES);
-                }
-                else
-                {
-                    fn = peer_name.getBytes(StandardCharsets.UTF_8);
-                }
+                fn = history_sync_name_field(peer_name);
             }
             catch(Exception e)
             {
@@ -12965,24 +13018,42 @@ public class HelperGroup
     }
 
     /**
-     * Display name for a peer whose message reached us through history sync. The name in the packet is
-     * unsigned and attacker-chosen, so a name we know locally (live from toxcore, else GroupPeerDB) wins;
-     * the synced one is only a fallback for when we have no real name and would show a hex id instead.
-     * Callers with no name on the wire at all (toxproxy relay sync) pass null for name_from_packet.
+     * KHANDAQ (docs/NAMES.md §9): the bytes of the 25-byte name field of a history packet (0x02, 0x03, signed v2):
+     * the name cut on a code point boundary, never in the middle of a character; padded with NULs by the caller.
+     */
+    static byte[] history_sync_name_field(@Nullable final String name)
+    {
+        return HelperGeneric.truncate_utf8_to_max_bytes(name, TOX_NGC_HISTORY_SYNC_MAX_PEERNAME_BYTES)
+                            .getBytes(StandardCharsets.UTF_8);
+    }
+
+    /**
+     * The name an entry that reached us through history sync keeps. The name in the packet is unsigned and
+     * attacker-chosen, so the name the author has here by key wins (docs/NAMES.md §9): the member's now, else its row
+     * in the member table, else the contact's own name; all as they arrived, shown cleaned. The packet's name only for
+     * an author this phone does not know. Callers with no name on the wire at all (toxproxy relay sync) pass null for
+     * name_from_packet.
      */
     static String resolve_synced_peer_name(final String group_identifier, final String sender_pubkey,
                                            final long sender_peer_num, final String name_from_packet)
     {
-        // the wrapper never returns null for a real pubkey: when it knows nothing it hands back the short
-        // hex id, so that (not a null check) is the test for "we actually have a name for this pubkey"
-        final String local_name = tox_group_peer_get_name__wrapper(group_identifier, sender_pubkey, sender_peer_num);
-        if (!TextUtils.isEmpty(local_name) && !is_short_hex_peer_id(local_name, sender_pubkey))
+        final String member = group_peer_name_to_keep(group_identifier, sender_pubkey, sender_peer_num);
+        if (!clean_group_peer_name(member, sender_pubkey).isEmpty())
         {
-            return local_name;
+            return member;
         }
-
-        final String from_packet = pick_non_hex_group_peer_name(name_from_packet, sender_pubkey);
-        return (from_packet != null) ? from_packet : name_from_packet;
+        try
+        {
+            final FriendList friend = HelperFriend.lookup_friendlist_by_pubkey(sender_pubkey);
+            if (friend != null && !HelperFriend.clean_friend_name(friend.name, sender_pubkey).isEmpty())
+            {
+                return friend.name;
+            }
+        }
+        catch (Exception ignored)
+        {
+        }
+        return name_from_packet;
     }
 
     // KHANDAQ (audit F-6): a per-syncer rate limit on incoming history sync was tried here and removed
@@ -13087,9 +13158,9 @@ public class HelperGroup
             {
                 ByteBuffer name_buffer = ByteBuffer.allocateDirect(TOX_NGC_HISTORY_SYNC_MAX_PEERNAME_BYTES);
                 name_buffer.put(data, 8 + 4 + 32 + 4, TOX_NGC_HISTORY_SYNC_MAX_PEERNAME_BYTES);
-                String peer_name = utf8_string_from_bytes_with_padding(name_buffer,
-                                                                             TOX_NGC_HISTORY_SYNC_MAX_PEERNAME_BYTES,
-                                                                             "peer");
+                // KHANDAQ (docs/NAMES.md §9): the whole field, up to its first NUL (the padding).
+                String peer_name = HelperGeneric.name_field_from_bytes(name_buffer,
+                                                                       TOX_NGC_HISTORY_SYNC_MAX_PEERNAME_BYTES);
                 // HelperGeneric.logI(TAG,"handle_incoming_sync_group_message:peer_name str=" + peer_name);
 
 
@@ -13464,9 +13535,9 @@ public class HelperGroup
             {
                 ByteBuffer name_buffer = ByteBuffer.allocateDirect(TOX_NGC_HISTORY_SYNC_MAX_PEERNAME_BYTES);
                 name_buffer.put(data, 8 + 32 + 32 + 4, TOX_NGC_HISTORY_SYNC_MAX_PEERNAME_BYTES);
-                String peer_name = utf8_string_from_bytes_with_padding(name_buffer,
-                                                                             TOX_NGC_HISTORY_SYNC_MAX_PEERNAME_BYTES,
-                                                                             "peer");
+                // KHANDAQ (docs/NAMES.md §9): the whole field, up to its first NUL (the padding).
+                String peer_name = HelperGeneric.name_field_from_bytes(name_buffer,
+                                                                       TOX_NGC_HISTORY_SYNC_MAX_PEERNAME_BYTES);
                 HelperGeneric.logI(TAG,"handle_incoming_sync_group_file:peer_name str=" + peer_name);
                 //
                 //
@@ -13647,7 +13718,7 @@ public class HelperGroup
                 {
                     do_notification = false;
                 }
-                groupname = group_temp.name;
+                groupname = group_display_text(group_temp.name); // docs/NAMES.md §8
             }
             catch (Exception e)
             {

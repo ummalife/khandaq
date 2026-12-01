@@ -55,8 +55,10 @@ public class GroupNotificationMemberTest
     @Test
     public void theMemberWhoWroteLeadsTheText()
     {
-        assertEquals("QA A: hello", HelperMsgNotification.with_group_member(context(), "QA A", "hello"));
-        assertEquals("QA A: 📷 Photo", HelperMsgNotification.with_group_member(context(), "  QA A ", "📷 Photo"));
+        // KHANDAQ (docs/NAMES.md §6.2): the name isolated (FSI .. PDI) in the sentence.
+        assertEquals("\u2068QA A\u2069: hello", HelperMsgNotification.with_group_member(context(), "QA A", "hello"));
+        assertEquals("\u2068QA A\u2069: 📷 Photo",
+                     HelperMsgNotification.with_group_member(context(), "  QA A ", "📷 Photo"));
     }
 
     @Test

@@ -247,7 +247,7 @@ public class GroupMessageListHolder_file_incoming_state_cancel extends RecyclerV
             try
             {
                 message__tox_peername = res.tox_peername;
-                peer_name_text.setText(message__tox_peername);
+                peer_name_text.setText(NameRules.sanitizeIncomingName(message__tox_peername));
                 message__text = res.text;
                 if (m.private_message == 1)
                 {
@@ -320,46 +320,17 @@ public class GroupMessageListHolder_file_incoming_state_cancel extends RecyclerV
         String tile_name = null;
         try
         {
-            String peer_name = tox_group_peer_get_name__wrapper(m.group_identifier, message__tox_peerpubkey);
-            final String shortPeerId = HelperFriend.peer_pubkey_short_id(message__tox_peerpubkey);
-            if (((peer_name == null) || peer_name.isEmpty() || shortPeerId.equalsIgnoreCase(peer_name))
-                    && (message__tox_peername != null) && !message__tox_peername.isEmpty()
-                    && !"-1".equals(message__tox_peername))
+            // KHANDAQ (docs/NAMES.md §5, §9): the member's name by key now, else the one the entry kept, both cleaned;
+            // neither: the key's label ("Member #A1B2C3") and a tile without initials.
+            String peer_name = HelperGroup.group_entry_author_name(m.group_identifier, message__tox_peerpubkey,
+                                                                   message__tox_peername);
+            if (peer_name != null)
             {
-                peer_name = message__tox_peername;
-            }
-
-            if (peer_name == null)
-            {
-                peer_name = message__tox_peername;
-
-                if ((peer_name == null) || (message__tox_peername.equals("")) || (peer_name.equals("-1")))
-                {
-                    peer_name = "Unknown";
-                }
-                else
-                {
-                    tile_name = peer_name;
-                }
+                tile_name = peer_name;
             }
             else
             {
-                if (peer_name.equals("-1"))
-                {
-                    if ((message__tox_peername == null) || (message__tox_peername.equals("")))
-                    {
-                        peer_name = "Unknown";
-                    }
-                    else
-                    {
-                        peer_name = message__tox_peername;
-                        tile_name = peer_name;
-                    }
-                }
-                else
-                {
-                    tile_name = peer_name;
-                }
+                peer_name = HelperFriend.member_fallback_label(message__tox_peerpubkey);
             }
 
             layout_peer_name_container.setVisibility(View.VISIBLE);

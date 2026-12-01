@@ -76,7 +76,7 @@ and `?`.
 | GRP-08 | Notify only when someone mentions you | no | no | yes | yes | yes | Wave 2. |
 | GRP-09 | Hide the messages of a member | no | no | yes | yes | yes | Wave 2. |
 | GRP-10 | Accept an invitation to a group with a password | no | no | no | no | no | Wave 2. Every client answers an invitation without a password. |
-| GRP-11 | How many are in the group, the same words on every client (MEMBERS.md) | part | part | part | part | part | 0.2.99 (#105), all clients. Until then each one counts what it remembers itself. |
+| GRP-11 | How many are in the group, the same words on every client (MEMBERS.md) | yes | part | yes | yes | yes | iOS: 0.2.99 (#105). Until then it counts what it remembers itself. |
 | CNT-01 | Personal links and invitations | yes | yes | yes | yes | yes | iOS: first in TestFlight 143030. |
 | CNT-02 | Show a QR code of the link | yes | yes | yes | yes | yes | |
 | CNT-03 | Read a QR code: the camera, a picture | yes | yes | part | part | part | The desktop reads a picture file, the clipboard and the screen. Wave 3: the camera. Not used by hand on macOS and Windows yet: see Practical testing. |

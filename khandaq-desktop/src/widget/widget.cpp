@@ -2990,7 +2990,8 @@ void Widget::onFriendRequestReceived(const ToxPk& friendPk, const QString& messa
     // offer is taken in one step and they become a contact without asking (the accept over the
     // group, should it come too, finds nothing). The second answer to an offer answered already
     // finds the contact there and changes nothing; a nonce of no offer of ours makes an ordinary
-    // request, shown without its marker.
+    // request, shown without its marker, and so does one from a contact removed since: who they
+    // were in the group stays kept (LocalStore::forget), but they are no contact now.
     QByteArray nonce;
     QString words;
     const bool marked = Air::readContactRequestMarker(message, &nonce, &words);
@@ -3001,7 +3002,7 @@ void Widget::onFriendRequestReceived(const ToxPk& friendPk, const QString& messa
                                QString());
             return;
         }
-        if (!airLocal->memberOfContact(friendPk).isNull()) {
+        if (!airLocal->memberOfContact(friendPk).isNull() && friendList->findFriend(friendPk)) {
             return;
         }
     }
@@ -3112,7 +3113,8 @@ void Widget::forgetFriend(const Friend& f, bool removeHistory)
         outbox->removeChat(f.getPersistentId());
     }
     // Nothing this computer noted about them (online hours, mute, verification) stays either, nor
-    // their place among the favorites.
+    // their place among the favorites. Who they are in the groups they were met in stays, as on
+    // iOS and Android, shown again only if the same key is added back (LocalStore::forget).
     if (airLocal) {
         airLocal->forget(f.getPublicKey());
     }
@@ -3825,10 +3827,11 @@ void Widget::onGroupContactPacket(int groupnumber, const ToxPk& member, bool acc
                                contactId.toString());
             return;
         }
-        // Their request came first and made them a contact: the whole ID fills what is kept.
+        // Their request came first and made them a contact: the whole ID fills what is kept. Not
+        // for a contact removed since, whose ID went with them (LocalStore::forget).
         const Air::LocalStore::MemberContact known = airLocal->memberContact(groupKey, memberKey);
         if (!known.isNull() && known.contactKey == contactPk.toString()
-            && known.address.isEmpty()) {
+            && known.address.isEmpty() && friendList->findFriend(contactPk)) {
             Air::LocalStore::MemberContact filled = known;
             filled.address = contactId.toString();
             airLocal->keepMemberContact(filled);

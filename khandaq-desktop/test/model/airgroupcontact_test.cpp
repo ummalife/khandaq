@@ -111,7 +111,7 @@ private slots:
     void ownOffersWaitForTheirAccept();
     void anOfferIsTakenOnceAndOnlyByItsMember();
     void membersBehindContactsAreKept();
-    void theContactBehindAMemberIsLookedUpOnceAndGoesWithTheContact();
+    void theContactBehindAMemberIsLookedUpOnceAndStaysAfterARemoval();
     void privateEntriesAreMarkedOnThisDevice();
     void privateEntriesStayWhileTheirHistoryMay();
     void everyClientBuildsAndReadsTheSameBytes();
@@ -428,22 +428,33 @@ void TestAirGroupContact::membersBehindContactsAreKept()
     wrong.address = hexOf(address()).left(75) + QStringLiteral("0");
     QVERIFY(!store.keepMemberContact(wrong));
 
-    // A removed contact takes the member along, and so does a left group.
+    // A removed contact keeps the members they were met as, as on iOS and Android, for the same key
+    // added again; their whole ID goes with them, and the next exchange brings it back.
     QVERIFY(store.forget(member.contactKey));
-    QVERIFY(store.memberContact(groupKey, memberKey).isNull());
-    QVERIFY(store.membersOfContact(member.contactKey).isEmpty());
+    LocalStore::MemberContact kept = member;
+    kept.address.clear();
+    QCOMPARE(store.memberContact(groupKey, memberKey), kept);
+    QCOMPARE(reloaded(store).memberContact(groupKey, memberKey), kept);
+    QCOMPARE(reloaded(store).membersOfContact(member.contactKey).size(), 2);
+    QVERIFY(store.contactAddress(member.contactKey).isEmpty());
+    QVERIFY(!store.forget(member.contactKey));
     QVERIFY(store.keepMemberContact(member));
+    QCOMPARE(store.contactAddress(member.contactKey), member.address);
+
+    // A left group takes its members along.
     QVERIFY(store.forgetGroup(groupKey));
+    QVERIFY(store.memberContact(groupKey, memberKey).isNull());
+    QVERIFY(store.forgetGroup(otherGroupKey));
     QVERIFY(store.memberOfContact(member.contactKey).isNull());
 }
 
 /**
  * Inbox #81: a group screen shows the photo of the contact behind a member, so it looks each
  * member up once, not at every redraw of a big group. A member we traded no IDs with has no
- * contact; the member whose contact is removed has none either once the screen, told of a change
- * to a contact it keeps, starts again.
+ * contact; the member whose contact is removed keeps the link, which the screen shows only while
+ * that key is a contact.
  */
-void TestAirGroupContact::theContactBehindAMemberIsLookedUpOnceAndGoesWithTheContact()
+void TestAirGroupContact::theContactBehindAMemberIsLookedUpOnceAndStaysAfterARemoval()
 {
     LocalStore store;
     LocalStore::MemberContact traded;
@@ -470,17 +481,20 @@ void TestAirGroupContact::theContactBehindAMemberIsLookedUpOnceAndGoesWithTheCon
     QVERIFY(cache.keeps(traded.contactKey));
     QVERIFY(!cache.keeps(stranger));
 
-    // The contact is removed: the member goes with them (AirLocal::forget), and the screen hears
-    // of a change to a contact it keeps.
-    QVERIFY(store.forget(traded.contactKey));
+    // The contact is removed: the member stays theirs, as on iOS and Android. The screen asks at
+    // each draw whether that key is a contact now (GroupChatForm::memberPhotos), so the member shows
+    // as a member only, and as the contact again once the same key is added back. Told of a change
+    // to a contact it keeps, the screen looks the member up again and finds the same link.
+    QVERIFY(!store.forget(traded.contactKey));
     QVERIFY(cache.keeps(traded.contactKey));
     cache.clear();
-    QVERIFY(cache.contactOf(memberKey, find).isEmpty());
+    QCOMPARE(cache.contactOf(memberKey, find), traded.contactKey);
     QCOMPARE(asked, 3);
-    QVERIFY(!cache.keeps(traded.contactKey));
+    QVERIFY(cache.keeps(traded.contactKey));
 
-    // Traded again: an exchange clears the cache too (memberContactsChanged).
-    QVERIFY(store.keepMemberContact(traded));
+    // Traded again, nothing new is kept; an exchange clears the cache all the same
+    // (memberContactsChanged).
+    QVERIFY(!store.keepMemberContact(traded));
     cache.clear();
     QCOMPARE(cache.contactOf(memberKey, find), traded.contactKey);
     QCOMPARE(asked, 4);

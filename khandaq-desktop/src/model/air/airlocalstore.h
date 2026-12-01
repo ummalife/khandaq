@@ -133,7 +133,10 @@ public:
     /**
      * A member of a group who became a contact through the exchange, on either side: the group
      * and the member's key in it, the contact's key and whole ID, and the member's name, which the
-     * contact keeps until their own name comes.
+     * contact keeps until their own name comes. It stays when the contact is removed, as on iOS
+     * and Android, without the whole ID: a reader shows it only while that key is a contact, so
+     * the member is a member only until the same key is added again. Leaving the group takes it
+     * along.
      */
     struct MemberContact
     {
@@ -298,7 +301,9 @@ public:
 
     /** Forgets the marks of a contact, when the contact itself is removed, and the invitations
      * that came from them: Join goes through the inviter. A block stays: it is about the key, not
-     * the contact. The members a contact or a group stood for, and our offers in a group, go too. */
+     * the contact. The members a group stood for, and our offers in a group, go too. The members
+     * a removed contact was met as stay without their whole ID (MemberContact): shown only while
+     * the key is a contact. */
     bool forget(const QString& publicKey);
 
     /** Drops the hours older than keepSeconds before now; true if any went. */

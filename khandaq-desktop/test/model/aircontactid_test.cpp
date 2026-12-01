@@ -315,7 +315,8 @@ void TestAirContactId::theIdGoesWithTheContact()
     QVERIFY(store.contactAddress(id.left(64)).isEmpty());
     QVERIFY(reloaded(store).contactAddress(id.left(64)).isEmpty());
 
-    // The ID of the exchange goes too: the member a removed contact stood for goes with them.
+    // The ID of the exchange goes too: the member a removed contact was met as stays, as on iOS and
+    // Android, but without the ID.
     LocalStore::MemberContact member;
     member.groupKey = groupKey;
     member.memberKey = memberKey;
@@ -325,6 +326,9 @@ void TestAirContactId::theIdGoesWithTheContact()
     QVERIFY(store.keepContactAddress(id));
     QVERIFY(store.forget(id.left(64)));
     QVERIFY(store.contactAddress(id.left(64)).isEmpty());
+    QVERIFY(reloaded(store).contactAddress(id.left(64)).isEmpty());
+    QCOMPARE(store.memberContact(groupKey, memberKey).contactKey, member.contactKey);
+    QVERIFY(store.memberContact(groupKey, memberKey).address.isEmpty());
 }
 
 void TestAirContactId::anOfferWaitsUntilItGoes()

@@ -166,7 +166,7 @@ private extension LoginCoordinator {
                     UserDefaultsManager().lastActiveProfile = folder
                     KeychainManager().toxPasswordForActiveAccount = secret
                     self.created = (manager, secret)
-                    self.showIdStep(address: manager.user.userAddress)
+                    self.showIdStep(address: manager.user.userAddress, name: name)
                 case .failed(let failure):
                     try? ProfileManager().deleteProfileWithName(folder)
                     page?.showFailure(failure.text, details: failure.details)
@@ -174,15 +174,21 @@ private extension LoginCoordinator {
         }
     }
 
-    func showIdStep(address: String) {
-        let controller = AirIdReadyController(address: address)
+    func showIdStep(address: String, name: String) {
+        // KHANDAQ (links, task 11): the QR code and Share hold the profile's link; an invitation pasted here waits in
+        // the router and opens its card once the profile is up, instead of the keyboard on the command line.
+        let controller = AirIdReadyController(address: address, link: KhandaqLink.ownLink(address: address, name: name))
         controller.onAddFirstPerson = { [weak self] in
             self?.finishFirstLaunch()
+        }
+        controller.onInvitation = { [weak self] link in
+            KhandaqLinkRouter.shared.receive(link)
+            self?.finishFirstLaunch(focusCommandLine: false)
         }
         navigationController.setViewControllers([controller], animated: true)
     }
 
-    func finishFirstLaunch() {
+    func finishFirstLaunch(focusCommandLine: Bool = true) {
         guard let created = created else {
             return
         }
@@ -190,7 +196,7 @@ private extension LoginCoordinator {
         delegate?.loginCoordinatorDidLogin(self,
                                            manager: created.manager,
                                            password: created.password,
-                                           options: [ActiveSessionCoordinator.focusCommandLineKey: true])
+                                           options: [ActiveSessionCoordinator.focusCommandLineKey: focusCommandLine])
     }
 }
 

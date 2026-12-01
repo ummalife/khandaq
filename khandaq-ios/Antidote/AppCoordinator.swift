@@ -9,16 +9,12 @@ class AppCoordinator {
     var activeCoordinator: TopCoordinatorProtocol? {
         didSet {
             deliverPendingInboxURL()
-            deliverPendingContactLink()
+            deliverPendingLink()
         }
     }
     /// A file or link handed over while no coordinator is up yet: at launch the profile opens in the
     /// background, so a file opened in Khandaq from another app waits for it instead of being dropped.
     fileprivate var pendingInboxURL: URL?
-    /// KHANDAQ (ideas 1): a link that adds someone (AirContactLink) waits for a profile that is open and not
-    /// behind the PIN screen: one opened on the sign-in pages opens New contact once the person is in, one
-    /// opened on a locked phone once it is unlocked. The last link wins.
-    fileprivate var pendingContactLink: URL?
     fileprivate var theme: Theme
     fileprivate var pendingToxRestartOptions: CoordinatorOptions?
     fileprivate var toxRestartWorkItem: DispatchWorkItem?
@@ -80,7 +76,20 @@ class AppCoordinator {
             self?.performToxRecreateIfReady()
         }
 
-        // KHANDAQ (ideas 1): a contact link that came behind the PIN screen opens New contact once it goes.
+        // KHANDAQ (links, task 11): a link waits for a profile that is open with nothing over it (docs/LINKS.md §8):
+        // one opened on the first-launch or sign-in pages opens its card once the person is in, one opened behind the
+        // PIN screen once it goes. It waits on disk, so a restart on the sign-in pages keeps it.
+        let router = KhandaqLinkRouter.shared
+        router.appState = { [weak self] in
+            guard let running = self?.activeCoordinator as? RunningCoordinator, running.activeSessionCoordinator != nil else {
+                return .noProfile
+            }
+            return PinAuthorizationCoordinator.isLockScreenShown ? .locked : .ready
+        }
+        router.session = { [weak self] in
+            return (self?.activeCoordinator as? RunningCoordinator)?.activeSessionCoordinator
+        }
+
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(handleLockScreenDidHide),
@@ -94,7 +103,7 @@ class AppCoordinator {
     }
 
     @objc func handleLockScreenDidHide() {
-        deliverPendingContactLink()
+        deliverPendingLink()
     }
 
     @objc func handleThemePreferenceChange() {
@@ -195,9 +204,9 @@ extension AppCoordinator: TopCoordinatorProtocol {
     }
 
     func handleInboxURL(_ url: URL) {
-        if AirContactLink.matches(url) {
-            pendingContactLink = url
-            deliverPendingContactLink()
+        // KHANDAQ (links, task 11): every link goes to the one router, as the raw text it came as.
+        if KhandaqLinkRouter.claims(url) {
+            KhandaqLinkRouter.shared.receive(url.absoluteString)
             return
         }
         guard let coordinator = activeCoordinator else {
@@ -207,21 +216,14 @@ extension AppCoordinator: TopCoordinatorProtocol {
         coordinator.handleInboxURL(url)
     }
 
-    /// Hands a waiting contact link to the open profile once nothing covers it, on the next turn of the main
-    /// loop, so its screens are in the window.
-    fileprivate func deliverPendingContactLink() {
-        guard pendingContactLink != nil, activeCoordinator is RunningCoordinator, !PinAuthorizationCoordinator.isLockScreenShown else {
+    /// Hands the waiting link to the open profile once nothing covers it, on the next turn of the main loop, so its
+    /// screens are in the window. The router checks again then, and delivers it once.
+    fileprivate func deliverPendingLink() {
+        guard activeCoordinator is RunningCoordinator, KhandaqLinkRouter.shared.store.pending != nil else {
             return
         }
-        DispatchQueue.main.async { [weak self] in
-            guard let self = self,
-                  let url = self.pendingContactLink,
-                  let coordinator = self.activeCoordinator as? RunningCoordinator,
-                  !PinAuthorizationCoordinator.isLockScreenShown else {
-                return
-            }
-            self.pendingContactLink = nil
-            coordinator.handleInboxURL(url)
+        DispatchQueue.main.async {
+            KhandaqLinkRouter.shared.deliverPending()
         }
     }
 

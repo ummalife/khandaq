@@ -814,14 +814,10 @@ final class AirNewContactController: AirScrollController {
         guard let address = verdict.address, let submanagerFriends = submanagerFriends else {
             return
         }
-        let typed = messageField.text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let message = typed.isEmpty ? String(localized: "add_contact_default_message_text") : typed
-        do {
-            try submanagerFriends.sendFriendRequest(toAddress: address, message: message)
-        }
-        catch let error as NSError {
+        // KHANDAQ (links, task 11): the same request the card of a link sends (AirContactRequest).
+        if let text = AirContactRequest.send(toAddress: address, message: AirContactRequest.message(typed: messageField.text),
+                                             friends: submanagerFriends) {
             // Said where the action is, not in an alert (E21).
-            let text = OCTToxErrorFriendAdd(rawValue: error.code)?.strings().message ?? String(localized: "error_internal_message")
             sendError.text = text
             sendError.isHidden = false
             UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, text)

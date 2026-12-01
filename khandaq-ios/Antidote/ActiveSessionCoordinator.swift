@@ -653,18 +653,8 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
     }
 
     func handleInboxURL(_ url: URL) {
-        // KHANDAQ (ideas 1): tox:<ID>, tox://<ID> and khandaq://add?id=<ID> open New contact with the ID. While
-        // the profile is closed or locked, AppCoordinator keeps the link until it is open in front of the person.
-        if AirContactLink.matches(url) {
-            if let address = AirContactLink.address(from: url) {
-                showNewContact(prefilledAddress: address)
-            }
-            else {
-                NSLog("Khandaq: ignored a contact link with no ID in it")
-            }
-            return
-        }
-
+        // KHANDAQ (links, task 11): links (https, khandaq:, tox:) go to KhandaqLinkRouter in AppCoordinator; files and
+        // the platform routes khandaq://share and khandaq://qa/... come here.
         guard url.scheme?.lowercased() == "khandaq" else {
             handleNonKhandaqInboxURL(url)
             return
@@ -676,11 +666,6 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
         }
 
         if QaCommandHandler.handle(url: url, coordinator: self) {
-            return
-        }
-
-        if let chatIdHex = GroupJoinHelper.normalizedGroupChatIdHex(from: url.absoluteString) {
-            presentGroupJoin(chatIdHex: chatIdHex)
             return
         }
 
@@ -869,18 +854,30 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
         }
     }
 
-    func presentGroupJoin(chatIdHex: String) {
+    /// KHANDAQ (links, task 11): the join sheet of a group link, over `presenter` (what is on screen).
+    func presentGroupJoin(chatIdHex: String, from presenter: UIViewController? = nil) {
         switch InterfaceIdiom.current() {
             case .iPhone:
-                iPhone.chatsCoordinator.joinGroupFromExternal(chatIdHex: chatIdHex)
+                iPhone.chatsCoordinator.joinGroupFromExternal(chatIdHex: chatIdHex, from: presenter)
             case .iPad:
-                iPad.chatsCoordinator.joinGroupFromExternal(chatIdHex: chatIdHex)
+                iPad.chatsCoordinator.joinGroupFromExternal(chatIdHex: chatIdHex, from: presenter)
         }
     }
 
+    /// KHANDAQ (links, task 11): what the card of a link and its alerts are shown over.
+    func linkHost() -> UIViewController {
+        return rootViewController()
+    }
+
+    /// KHANDAQ (links, task 11): "Open the chat" on the card of a contact.
+    func openLinkChat(publicKey: String) {
+        openChatWithSenderPublicKey(publicKey)
+    }
+
     /// KHANDAQ (ideas 1): New contact with the ID of a link from another app, right over the Air list (the
-    /// contacts on the iPad), as a chat opened from a notification is over the list.
-    func showNewContact(prefilledAddress address: String) {
+    /// contacts on the iPad), as a chat opened from a notification is over the list. KHANDAQ (links, task 11): empty
+    /// for "Enter an ID yourself" under a damaged link.
+    func showNewContact(prefilledAddress address: String?) {
         switch InterfaceIdiom.current() {
             case .iPhone:
                 iPhone.navigationController.popToRootViewController(animated: false)

@@ -1254,11 +1254,13 @@
 "air_call_switch_camera" = "切换摄像头";
 
 /* Redesign stage 3, E17: You */
-"air_you_share" = "分享 ID";
+"air_you_share" = "分享链接";
 "air_you_copy" = "复制 ID";
 "air_you_copied" = "ID 已复制";
-"air_you_qr" = "你的 ID 二维码";
-"air_you_qr_hint" = "在另一部手机的“新联系人”中扫描";
+"air_you_copy_link" = "复制链接";
+"air_you_link_copied" = "链接已复制";
+"air_you_qr" = "你的链接二维码";
+"air_you_qr_hint" = "用手机相机或在“新联系人”中扫描";
 "air_you_photo" = "头像";
 "air_you_photo_hint" = "更换头像";
 "air_you_name" = "名字";
@@ -1275,6 +1277,30 @@
 "air_you_antispam_message" = "旧 ID 将不再接收新的请求。联系人会保留，ID 和二维码会更换。";
 "air_you_antispam_action" = "更换";
 "air_you_antispam_done" = "防骚扰码已更换：请分享新的 ID";
+"air_you_reset_link" = "重置链接";
+"air_you_reset_link_title" = "重置链接？";
+"air_you_reset_link_message" = "旧的链接和二维码将失效。联系人会保留。";
+"air_you_reset_link_action" = "重置";
+"air_you_reset_link_done" = "链接已重置：请分享新的链接";
+"link_share_text_format" = "在 Khandaq 上加我：%@";
+"link_error_damaged" = "链接已损坏或不完整。请让对方重新发送。";
+"link_error_update" = "此链接需要更新版本的 Khandaq。请更新应用。";
+"link_error_not_khandaq" = "这不是 Khandaq 链接。";
+"link_error_enter_id" = "自己输入 ID";
+"link_error_update_action" = "更新";
+"link_card_title" = "邀请";
+"link_card_name_from_link" = "名字来自链接";
+"link_card_status_self" = "这是你自己的链接。";
+"link_card_status_blocked" = "你已屏蔽此人。";
+"link_card_status_request_sent" = "请求已发送，等待回复。";
+"link_card_status_request_received" = "此人已经向你发送了请求。";
+"link_card_unblock" = "取消屏蔽";
+"link_card_send_message" = "发送消息";
+"link_card_open_chat" = "打开聊天";
+"link_card_accept" = "接受请求";
+"link_card_add" = "添加到联系人";
+"link_card_show_id" = "显示完整 ID";
+"link_card_hide_id" = "隐藏 ID";
 "air_you_security" = "密码和 PIN 码";
 "air_you_logout" = "退出登录";
 "air_you_logout_title" = "退出此档案？";
@@ -1450,6 +1476,9 @@
 "air_first_id_body" = "把 ID 发给想联系的人，或者让他们扫描二维码。";
 "air_first_share" = "分享";
 "air_first_add_person" = "添加第一个人";
+"air_first_invite_title" = "有邀请链接吗？";
+"air_first_invite_paste" = "粘贴链接";
+"air_first_invite_note" = "粘贴别人发给你的链接：进入后立即打开。";
 "air_field_show_password" = "显示密码";
 "air_field_hide_password" = "隐藏密码";
 "air_signin_go" = "登录";

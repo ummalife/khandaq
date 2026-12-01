@@ -124,7 +124,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
         var launchOptions = pendingLaunchOptions ?? [:]
         pendingLaunchOptions = nil
-        if let url = connectionOptions.urlContexts.first?.url {
+        // KHANDAQ (links, task 11): a Universal Link that launched the app comes as a user activity.
+        if let url = connectionOptions.urlContexts.first?.url ?? KhandaqLinkRouter.webpageURL(in: connectionOptions.userActivities) {
             pendingOpenURL = url
         }
         if let response = connectionOptions.notificationResponse {
@@ -600,6 +601,13 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
         for context in URLContexts {
             _ = AppDelegate.shared.application(UIApplication.shared, open: context.url, options: [:])
+        }
+    }
+
+    /// KHANDAQ (links, task 11): a Universal Link (https://khandaq.org/<kind>#<body>) to a running app.
+    func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+        if let url = KhandaqLinkRouter.webpageURL(in: [userActivity]) {
+            _ = AppDelegate.shared.application(UIApplication.shared, open: url, options: [:])
         }
     }
 }

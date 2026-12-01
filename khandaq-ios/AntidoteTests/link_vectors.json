@@ -1,0 +1,2825 @@
+{
+ "contract_version": 1,
+ "constants": {
+  "host": "khandaq.org",
+  "app_scheme": "khandaq",
+  "legacy_scheme": "tox",
+  "android_package": "com.khandaq.messenger",
+  "ios_app_id": "DQRPWB97AB.org.khandaq.messenger",
+  "max_input_chars": 2048,
+  "check_hex_chars": 6,
+  "pending_ttl_seconds": 604800,
+  "kinds": {
+   "u": {
+    "max_version": 1,
+    "id_hex": 76,
+    "name_max_bytes": 64
+   },
+   "g": {
+    "max_version": 1,
+    "id_hex": 64,
+    "name_max_bytes": 48
+   }
+  },
+  "reserved_kinds": [
+   "c",
+   "m",
+   "s"
+  ]
+ },
+ "identities": {
+  "isa_tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+  "isa_tox_id_other_nospam": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308C0FFEE016434",
+  "self_tox_id": "D2515B47468A8476C53B8D22682A2DFA5CD0CFAB37F7FC6972D88D421C3C12B21A2B3C4DC9B4",
+  "group_key": "C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604",
+  "isa_tox_id_bad_checksum": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16B"
+ },
+ "how_to_read": {
+  "parse_cases": "parse_link(input) must equal expect field by field",
+  "find_cases": "find_link(text) must equal expect",
+  "build_cases": "build_link(kind, ident, name) for web and scheme, play_store_url(kind, ident), android_intent_url(kind, ident, name); expect.error = the builder refuses",
+  "route_cases": "route(link, state) must equal expect exactly",
+  "pending_cases": "pending_decision(stored_at, now)",
+  "display_name": "sanitize_incoming_name(name_hint) for u, sanitize_display_text(name_hint) for g (docs/NAMES.md); '' = show the key label",
+  "messages": "the text each error message key shows, ru and en"
+ },
+ "messages": {
+  "damaged": {
+   "ru": "Ссылка повреждена или обрезана. Попросите прислать её ещё раз.",
+   "en": "The link is damaged or cut short. Ask for it to be sent again."
+  },
+  "update": {
+   "ru": "Эта ссылка для более новой версии Khandaq. Обновите приложение.",
+   "en": "This link needs a newer version of Khandaq. Update the app."
+  },
+  "not_khandaq": {
+   "ru": "Это не ссылка Khandaq.",
+   "en": "This is not a Khandaq link."
+  }
+ },
+ "parse_cases": [
+  {
+   "id": "web-u",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "web",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": null
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "display_name": "",
+    "label": "#529308"
+   },
+   "note": "the canonical link without a name"
+  },
+  {
+   "id": "web-u-name-cyrillic",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JjRgdCwINCU0LDQs9C10YHRgtCw0L3QuA.22A07A",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "web",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": "Иса Дагестани"
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JjRgdCwINCU0LDQs9C10YHRgtCw0L3QuA.22A07A",
+    "display_name": "Иса Дагестани",
+    "label": "#529308"
+   },
+   "note": ""
+  },
+  {
+   "id": "web-u-name-latin",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.Sm9obiBTbWl0aA.57C2AD",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "web",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": "John Smith"
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.Sm9obiBTbWl0aA.57C2AD",
+    "display_name": "John Smith",
+    "label": "#529308"
+   },
+   "note": ""
+  },
+  {
+   "id": "web-u-name-arabic",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.2YXYrdmF2K8g2LnZhNmK.5DD5AB",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "web",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": "محمد علي"
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.2YXYrdmF2K8g2LnZhNmK.5DD5AB",
+    "display_name": "محمد علي",
+    "label": "#529308"
+   },
+   "note": ""
+  },
+  {
+   "id": "web-u-name-chinese",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.546L5bCP5piO.8588D0",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "web",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": "王小明"
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.546L5bCP5piO.8588D0",
+    "display_name": "王小明",
+    "label": "#529308"
+   },
+   "note": ""
+  },
+  {
+   "id": "web-u-name-64-bytes",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JDQsdCy0LPQtNC10LbQt9C40LnQutC70LzQvdC-0L_RgNGB0YLRg9GE0YXRhtGH0YjRidGL0Y3RjtGP0LDQsQ.B7D32D",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "web",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": "Абвгдежзийклмнопрстуфхцчшщыэюяаб"
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JDQsdCy0LPQtNC10LbQt9C40LnQutC70LzQvdC-0L_RgNGB0YLRg9GE0YXRhtGH0YjRidGL0Y3RjtGP0LDQsQ.B7D32D",
+    "display_name": "Абвгдежзийклмнопрстуфхцчшщыэюяаб",
+    "label": "#529308"
+   },
+   "note": "the longest hint a person link may carry"
+  },
+  {
+   "id": "web-u-host-upper-case",
+   "input": "HTTPS://KHANDAQ.ORG/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "web",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": null
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "display_name": "",
+    "label": "#529308"
+   },
+   "note": "scheme and host compare without case; the canonical link is lower case"
+  },
+  {
+   "id": "web-u-utm-query",
+   "input": "https://khandaq.org/u?utm_source=telegram&utm_medium=share#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "web",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": null
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "display_name": "",
+    "label": "#529308"
+   },
+   "note": "a query is ignored whatever it holds"
+  },
+  {
+   "id": "web-u-fbclid-query",
+   "input": "https://khandaq.org/u?fbclid=IwAR0Zx-1_y#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "web",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": null
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "display_name": "",
+    "label": "#529308"
+   },
+   "note": "Facebook adds fbclid to every outgoing link"
+  },
+  {
+   "id": "web-u-query-with-link",
+   "input": "https://khandaq.org/u?next=https%3A%2F%2Fevil.example#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "web",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": null
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "display_name": "",
+    "label": "#529308"
+   },
+   "note": "nothing from the query is ever used, so it cannot redirect"
+  },
+  {
+   "id": "web-u-trimmed",
+   "input": "  \nhttps://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226\t \r\n",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "web",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": null
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "display_name": "",
+    "label": "#529308"
+   },
+   "note": "ASCII white space at both ends is trimmed"
+  },
+  {
+   "id": "web-g",
+   "input": "https://khandaq.org/g#1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.6ABFC3",
+   "expect": {
+    "ok": true,
+    "kind": "g",
+    "version": 1,
+    "form": "web",
+    "target": {
+     "group_key": "C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604",
+     "name_hint": null
+    },
+    "canonical": "https://khandaq.org/g#1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.6ABFC3",
+    "display_name": "",
+    "label": "#FE6604"
+   },
+   "note": ""
+  },
+  {
+   "id": "web-g-name-emoji",
+   "input": "https://khandaq.org/g#1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.0KHQtdC80YzRjyDwn5Go4oCN8J-RqeKAjfCfkac.3E928B",
+   "expect": {
+    "ok": true,
+    "kind": "g",
+    "version": 1,
+    "form": "web",
+    "target": {
+     "group_key": "C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604",
+     "name_hint": "Семья 👨‍👩‍👧"
+    },
+    "canonical": "https://khandaq.org/g#1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.0KHQtdC80YzRjyDwn5Go4oCN8J-RqeKAjfCfkac.3E928B",
+    "display_name": "Семья 👨‍👩‍👧",
+    "label": "#FE6604"
+   },
+   "note": "group names keep emoji (NAMES §8)"
+  },
+  {
+   "id": "web-u-name-html",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.PGI-SXNhPC9iPg.55C6AC",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "web",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": "<b>Isa</b>"
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.PGI-SXNhPC9iPg.55C6AC",
+    "display_name": "b Isa b",
+    "label": "#529308"
+   },
+   "note": "markup is never parsed; the shown name is the cleaned one"
+  },
+  {
+   "id": "web-u-name-rlo",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.SXNh4oCuZ3BqLmV4ZQ.1554D1",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "web",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": "Isa‮gpj.exe"
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.SXNh4oCuZ3BqLmV4ZQ.1554D1",
+    "display_name": "Isagpj exe",
+    "label": "#529308"
+   },
+   "note": "bidi override removed"
+  },
+  {
+   "id": "web-u-name-invisible-only",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.4oCL4oCL.9362F3",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "web",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": "​​"
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.4oCL4oCL.9362F3",
+    "display_name": "",
+    "label": "#529308"
+   },
+   "note": "nothing left: the card uses the key label"
+  },
+  {
+   "id": "web-u-name-digits-only",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.MTIzNDU.0F644A",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "web",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": "12345"
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.MTIzNDU.0F644A",
+    "display_name": "",
+    "label": "#529308"
+   },
+   "note": ""
+  },
+  {
+   "id": "web-u-name-impersonation",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.S2hhbmRhcSBTdXBwb3J0.93D0ED",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "web",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": "Khandaq Support"
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.S2hhbmRhcSBTdXBwb3J0.93D0ED",
+    "display_name": "Khandaq Support",
+    "label": "#529308"
+   },
+   "note": "valid as a name: the card marks it as given by the link"
+  },
+  {
+   "id": "web-u-name-fullwidth",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.77yp772T772B.7134AE",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "web",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": "Ｉｓａ"
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.77yp772T772B.7134AE",
+    "display_name": "Isa",
+    "label": "#529308"
+   },
+   "note": ""
+  },
+  {
+   "id": "web-u-name-mixed-script",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.UNCweXBhbA.A0F89E",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "web",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": "Pаypal"
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.UNCweXBhbA.A0F89E",
+    "display_name": "Pypal",
+    "label": "#529308"
+   },
+   "note": "a Cyrillic а inside a Latin word is dropped"
+  },
+  {
+   "id": "web-u-name-newline",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.SXNhCkFkbWlu.284091",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "web",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": "Isa\nAdmin"
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.SXNhCkFkbWlu.284091",
+    "display_name": "Isa Admin",
+    "label": "#529308"
+   },
+   "note": ""
+  },
+  {
+   "id": "web-u-name-url",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.d3d3LmV2aWwuY29t.F7B8FA",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "web",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": "www.evil.com"
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.d3d3LmV2aWwuY29t.F7B8FA",
+    "display_name": "www evil com",
+    "label": "#529308"
+   },
+   "note": "never a link on the card"
+  },
+  {
+   "id": "scheme-u",
+   "input": "khandaq://u/1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "scheme",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": null
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "display_name": "",
+    "label": "#529308"
+   },
+   "note": ""
+  },
+  {
+   "id": "scheme-u-name",
+   "input": "khandaq://u/1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JjRgdCwINCU0LDQs9C10YHRgtCw0L3QuA.22A07A",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "scheme",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": "Иса Дагестани"
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JjRgdCwINCU0LDQs9C10YHRgtCw0L3QuA.22A07A",
+    "display_name": "Иса Дагестани",
+    "label": "#529308"
+   },
+   "note": ""
+  },
+  {
+   "id": "scheme-u-upper-case-host",
+   "input": "KHANDAQ://U/1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "scheme",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": null
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "display_name": "",
+    "label": "#529308"
+   },
+   "note": "a host compares without case"
+  },
+  {
+   "id": "scheme-g",
+   "input": "khandaq://g/1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.6ABFC3",
+   "expect": {
+    "ok": true,
+    "kind": "g",
+    "version": 1,
+    "form": "scheme",
+    "target": {
+     "group_key": "C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604",
+     "name_hint": null
+    },
+    "canonical": "https://khandaq.org/g#1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.6ABFC3",
+    "display_name": "",
+    "label": "#FE6604"
+   },
+   "note": ""
+  },
+  {
+   "id": "tox",
+   "input": "tox:112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "tox",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": null
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "display_name": "",
+    "label": "#529308"
+   },
+   "note": "the QR code of today's apps"
+  },
+  {
+   "id": "tox-lower-case",
+   "input": "tox:112c80e4a4c4b233b013958343c1d6068127ef7d1ed4d1b5aa60e6a3035293080badf00db16a",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "tox",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": null
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "display_name": "",
+    "label": "#529308"
+   },
+   "note": ""
+  },
+  {
+   "id": "tox-upper-case-scheme",
+   "input": "TOX:112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "tox",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": null
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "display_name": "",
+    "label": "#529308"
+   },
+   "note": ""
+  },
+  {
+   "id": "tox-slashes",
+   "input": "tox://112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "tox",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": null
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "display_name": "",
+    "label": "#529308"
+   },
+   "note": ""
+  },
+  {
+   "id": "tox-trailing-slash",
+   "input": "tox://112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A/",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "tox",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": null
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "display_name": "",
+    "label": "#529308"
+   },
+   "note": ""
+  },
+  {
+   "id": "tox-message-query",
+   "input": "tox:112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A?message=Hello%20there",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "tox",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": null
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "display_name": "",
+    "label": "#529308"
+   },
+   "note": "the old Tox URI message is ignored"
+  },
+  {
+   "id": "tox-group-key",
+   "input": "tox:C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604",
+   "expect": {
+    "ok": true,
+    "kind": "g",
+    "version": 1,
+    "form": "tox",
+    "target": {
+     "group_key": "C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604",
+     "name_hint": null
+    },
+    "canonical": "https://khandaq.org/g#1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.6ABFC3",
+    "display_name": "",
+    "label": "#FE6604"
+   },
+   "note": "Android reads tox:<64 hex> as a group"
+  },
+  {
+   "id": "khandaq-group-opaque",
+   "input": "khandaq:group:C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604",
+   "expect": {
+    "ok": true,
+    "kind": "g",
+    "version": 1,
+    "form": "khandaq_group",
+    "target": {
+     "group_key": "C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604",
+     "name_hint": null
+    },
+    "canonical": "https://khandaq.org/g#1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.6ABFC3",
+    "display_name": "",
+    "label": "#FE6604"
+   },
+   "note": "the QR code of a group dossier"
+  },
+  {
+   "id": "khandaq-group-opaque-case",
+   "input": "KHANDAQ:GROUP:c28ce59c13d3bcd9f8a398f570803a46f74901571c7f832aa3cf31101cfe6604",
+   "expect": {
+    "ok": true,
+    "kind": "g",
+    "version": 1,
+    "form": "khandaq_group",
+    "target": {
+     "group_key": "C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604",
+     "name_hint": null
+    },
+    "canonical": "https://khandaq.org/g#1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.6ABFC3",
+    "display_name": "",
+    "label": "#FE6604"
+   },
+   "note": ""
+  },
+  {
+   "id": "khandaq-group-url",
+   "input": "khandaq://group/C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604",
+   "expect": {
+    "ok": true,
+    "kind": "g",
+    "version": 1,
+    "form": "khandaq_group",
+    "target": {
+     "group_key": "C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604",
+     "name_hint": null
+    },
+    "canonical": "https://khandaq.org/g#1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.6ABFC3",
+    "display_name": "",
+    "label": "#FE6604"
+   },
+   "note": ""
+  },
+  {
+   "id": "khandaq-group-url-slash",
+   "input": "khandaq://group/C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604/",
+   "expect": {
+    "ok": true,
+    "kind": "g",
+    "version": 1,
+    "form": "khandaq_group",
+    "target": {
+     "group_key": "C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604",
+     "name_hint": null
+    },
+    "canonical": "https://khandaq.org/g#1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.6ABFC3",
+    "display_name": "",
+    "label": "#FE6604"
+   },
+   "note": ""
+  },
+  {
+   "id": "khandaq-add",
+   "input": "khandaq://add?id=112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "khandaq_add",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": null
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "display_name": "",
+    "label": "#529308"
+   },
+   "note": "iOS since ideas 1"
+  },
+  {
+   "id": "khandaq-add-case",
+   "input": "khandaq://ADD?ID=112c80e4a4c4b233b013958343c1d6068127ef7d1ed4d1b5aa60e6a3035293080badf00db16a",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "khandaq_add",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": null
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "display_name": "",
+    "label": "#529308"
+   },
+   "note": ""
+  },
+  {
+   "id": "khandaq-add-extra-param",
+   "input": "khandaq://add?from=qr&id=112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "khandaq_add",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": null
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "display_name": "",
+    "label": "#529308"
+   },
+   "note": ""
+  },
+  {
+   "id": "tox-bad-checksum",
+   "input": "tox:112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16B",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "tox_checksum"
+   },
+   "note": ""
+  },
+  {
+   "id": "tox-78-hex",
+   "input": "tox:112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A00",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "id"
+   },
+   "note": ""
+  },
+  {
+   "id": "tox-75-hex",
+   "input": "tox:112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "id"
+   },
+   "note": "cut short"
+  },
+  {
+   "id": "tox-empty",
+   "input": "tox:",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "id"
+   },
+   "note": ""
+  },
+  {
+   "id": "tox-not-hex",
+   "input": "tox:hello",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "id"
+   },
+   "note": ""
+  },
+  {
+   "id": "tox-percent",
+   "input": "tox:%4112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "id"
+   },
+   "note": "never percent-decoded"
+  },
+  {
+   "id": "khandaq-group-63",
+   "input": "khandaq:group:C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE660",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "id"
+   },
+   "note": ""
+  },
+  {
+   "id": "khandaq-group-url-63",
+   "input": "khandaq://group/C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE660",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "id"
+   },
+   "note": ""
+  },
+  {
+   "id": "khandaq-add-without-id",
+   "input": "khandaq://add",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "id"
+   },
+   "note": ""
+  },
+  {
+   "id": "khandaq-add-empty-id",
+   "input": "khandaq://add?id=",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "id"
+   },
+   "note": ""
+  },
+  {
+   "id": "khandaq-share",
+   "input": "khandaq://share",
+   "expect": {
+    "ok": false,
+    "code": "not_a_link",
+    "detail": null
+   },
+   "note": "iOS's share-extension hand-over is dispatched before the link router"
+  },
+  {
+   "id": "khandaq-qa",
+   "input": "khandaq://qa/net_notice",
+   "expect": {
+    "ok": false,
+    "code": "not_a_link",
+    "detail": null
+   },
+   "note": "DEBUG builds only, before the router"
+  },
+  {
+   "id": "cut-fragment-lost",
+   "input": "https://khandaq.org/u",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "body"
+   },
+   "note": "a messenger dropped everything after #"
+  },
+  {
+   "id": "cut-empty-fragment",
+   "input": "https://khandaq.org/u#",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "body"
+   },
+   "note": ""
+  },
+  {
+   "id": "cut-inside-id",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "body"
+   },
+   "note": ""
+  },
+  {
+   "id": "cut-check-missing",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "body"
+   },
+   "note": ""
+  },
+  {
+   "id": "cut-inside-check",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "body"
+   },
+   "note": ""
+  },
+  {
+   "id": "cut-last-check-digit",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE722",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "body"
+   },
+   "note": "a 5-digit check is malformed, not wrong"
+  },
+  {
+   "id": "check-seven-digits",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE72260",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "body"
+   },
+   "note": ""
+  },
+  {
+   "id": "cut-after-dot",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "body"
+   },
+   "note": ""
+  },
+  {
+   "id": "cut-inside-name",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JjRgdCwINCU0LDQs9C10YHRgtCw0L",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "body"
+   },
+   "note": ""
+  },
+  {
+   "id": "cut-name-and-check",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JjRgdCwINCU0LDQs9C10YHRgtCw0L3QuA",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "body"
+   },
+   "note": "the name is not a check: the last segment must be 6 upper-case hex"
+  },
+  {
+   "id": "edited-id-digit",
+   "input": "https://khandaq.org/u#1.112C80E4A404B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "check"
+   },
+   "note": ""
+  },
+  {
+   "id": "edited-check",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7220",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "check"
+   },
+   "note": ""
+  },
+  {
+   "id": "edited-name",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JjRgdCwINCU0LDQs9C10YHRgtCw0L11.22A07A",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "check"
+   },
+   "note": ""
+  },
+  {
+   "id": "lower-case-id-in-body",
+   "input": "https://khandaq.org/u#1.112c80e4a4c4b233b013958343c1d6068127ef7d1ed4d1b5aa60e6a3035293080badf00db16a.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "check"
+   },
+   "note": "the check covers the body as written"
+  },
+  {
+   "id": "sealed-bad-tox-checksum",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16B.F007C0",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "tox_checksum"
+   },
+   "note": "a correct link check does not excuse a wrong Tox ID"
+  },
+  {
+   "id": "sealed-lower-case-id",
+   "input": "https://khandaq.org/u#1.112c80e4a4c4b233b013958343c1d6068127ef7d1ed4d1b5aa60e6a3035293080badf00db16a.EC6A81",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "id"
+   },
+   "note": "the new form spells the ID in upper case"
+  },
+  {
+   "id": "sealed-75-hex-id",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16.4A0773",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "id"
+   },
+   "note": ""
+  },
+  {
+   "id": "sealed-key-instead-of-id",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308.A65084",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "id"
+   },
+   "note": "a person link needs the whole ID, not just the key"
+  },
+  {
+   "id": "sealed-extra-field",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.SXNh.QQ.9262C2",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "segments"
+   },
+   "note": ""
+  },
+  {
+   "id": "sealed-name-65-bytes",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JDQsdCy0LPQtNC10LbQt9C40LnQutC70LzQvdC-0L_RgNGB0YLRg9GE0YXRhtGH0YjRidGL0Y3RjtGP0LDQsWE.9B00A4",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "name"
+   },
+   "note": ""
+  },
+  {
+   "id": "sealed-name-nul",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.SXNhAA.6AE7F3",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "name"
+   },
+   "note": ""
+  },
+  {
+   "id": "sealed-name-overlong-utf8",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.wK8.5FAA74",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "name"
+   },
+   "note": ""
+  },
+  {
+   "id": "sealed-name-cesu-surrogate",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.7aCA.B12F9C",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "name"
+   },
+   "note": ""
+  },
+  {
+   "id": "sealed-name-not-canonical-b64",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.SXN.3243FB",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "name"
+   },
+   "note": "SXM is the only spelling of 'Is'"
+  },
+  {
+   "id": "sealed-name-b64-length",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.SXNhQ.6DE982",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "name"
+   },
+   "note": ""
+  },
+  {
+   "id": "sealed-g-name-49-bytes",
+   "input": "https://khandaq.org/g#1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eA.14F8B6",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "name"
+   },
+   "note": ""
+  },
+  {
+   "id": "sealed-g-lower-case-key",
+   "input": "https://khandaq.org/g#1.c28ce59c13d3bcd9f8a398f570803a46f74901571c7f832aa3cf31101cfe6604.77BB32",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "id"
+   },
+   "note": ""
+  },
+  {
+   "id": "sealed-g-tox-id",
+   "input": "https://khandaq.org/g#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.42A176",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "id"
+   },
+   "note": "a group link holds a 64-hex key"
+  },
+  {
+   "id": "kind-swapped",
+   "input": "https://khandaq.org/g#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "check"
+   },
+   "note": "the check covers the kind too"
+  },
+  {
+   "id": "kind-m-reserved",
+   "input": "https://khandaq.org/m#1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.AQID.C1CBE4",
+   "expect": {
+    "ok": false,
+    "code": "unsupported_kind",
+    "detail": null
+   },
+   "note": "reserved for messages: update Khandaq"
+  },
+  {
+   "id": "kind-x-unknown",
+   "input": "https://khandaq.org/x#1.ABC.1E297A",
+   "expect": {
+    "ok": false,
+    "code": "unsupported_kind",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "kind-x-bad-check",
+   "input": "https://khandaq.org/x#1.ABC.000000",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "check"
+   },
+   "note": "the check rule is the same for every kind, so old clients still tell damaged from new"
+  },
+  {
+   "id": "scheme-kind-unknown",
+   "input": "khandaq://x/1.ABC.1E297A",
+   "expect": {
+    "ok": false,
+    "code": "unsupported_kind",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "version-2",
+   "input": "https://khandaq.org/u#2.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.999FAA",
+   "expect": {
+    "ok": false,
+    "code": "unsupported_version",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "version-2-new-fields",
+   "input": "https://khandaq.org/u#2.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AAAA.BBBB.E9983F",
+   "expect": {
+    "ok": false,
+    "code": "unsupported_version",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "version-999",
+   "input": "https://khandaq.org/g#999.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.A79766",
+   "expect": {
+    "ok": false,
+    "code": "unsupported_version",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "version-0",
+   "input": "https://khandaq.org/u#0.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.8B83BD",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "body"
+   },
+   "note": ""
+  },
+  {
+   "id": "version-leading-zero",
+   "input": "https://khandaq.org/u#01.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.D701CD",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "body"
+   },
+   "note": ""
+  },
+  {
+   "id": "version-4-digits",
+   "input": "https://khandaq.org/u#1000.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.5975CA",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "body"
+   },
+   "note": ""
+  },
+  {
+   "id": "version-letter",
+   "input": "https://khandaq.org/u#v1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.BDAAEE",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "body"
+   },
+   "note": ""
+  },
+  {
+   "id": "check-lower-case",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.ae7226",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "body"
+   },
+   "note": "the check is upper-case hex (this one has letters: AE7226)"
+  },
+  {
+   "id": "alias-form",
+   "input": "https://khandaq.org/u/isa",
+   "expect": {
+    "ok": false,
+    "code": "unsupported_form",
+    "detail": null
+   },
+   "note": "/<kind>/<alias> is reserved for a registry that does not exist (§12)"
+  },
+  {
+   "id": "alias-form-trailing-slash",
+   "input": "https://khandaq.org/u/#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "unsupported_form",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "path-upper-case-kind",
+   "input": "https://khandaq.org/U#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "not_a_link",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "path-two-letters",
+   "input": "https://khandaq.org/ru#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "not_a_link",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "site-root",
+   "input": "https://khandaq.org/",
+   "expect": {
+    "ok": false,
+    "code": "not_a_link",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "site-root-no-slash",
+   "input": "https://khandaq.org",
+   "expect": {
+    "ok": false,
+    "code": "not_a_link",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "site-page",
+   "input": "https://khandaq.org/changelog",
+   "expect": {
+    "ok": false,
+    "code": "not_a_link",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "path-double-slash",
+   "input": "https://khandaq.org//u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "not_a_link",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "path-dot-segment",
+   "input": "https://khandaq.org/./u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "not_a_link",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "path-percent-kind",
+   "input": "https://khandaq.org/%75#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "not_a_link",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "encoded-hash",
+   "input": "https://khandaq.org/u%231.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "not_a_link",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "double-encoded-hash",
+   "input": "https://khandaq.org/u%25231.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "not_a_link",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "fragment-percent-00",
+   "input": "https://khandaq.org/u#1.%00112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "body"
+   },
+   "note": ""
+  },
+  {
+   "id": "fragment-percent-dot",
+   "input": "https://khandaq.org/u#1%2E112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A%2EAE7226",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "body"
+   },
+   "note": "the body is never percent-decoded"
+  },
+  {
+   "id": "fragment-extra-param",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226&utm_source=x",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "body"
+   },
+   "note": ""
+  },
+  {
+   "id": "fragment-second-hash",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226#x",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "body"
+   },
+   "note": ""
+  },
+  {
+   "id": "fragment-redirect-attempt",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226&next=https://evil.example",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "body"
+   },
+   "note": ""
+  },
+  {
+   "id": "scheme-form-query",
+   "input": "khandaq://u/1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226?x=1",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "body"
+   },
+   "note": ""
+  },
+  {
+   "id": "scheme-form-fragment",
+   "input": "khandaq://u/1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226#x",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "body"
+   },
+   "note": ""
+  },
+  {
+   "id": "scheme-form-no-body",
+   "input": "khandaq://u",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "body"
+   },
+   "note": ""
+  },
+  {
+   "id": "scheme-form-empty-body",
+   "input": "khandaq://u/",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "body"
+   },
+   "note": ""
+  },
+  {
+   "id": "scheme-form-extra-path",
+   "input": "khandaq://u/1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226/x",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "body"
+   },
+   "note": ""
+  },
+  {
+   "id": "scheme-opaque",
+   "input": "khandaq:u/1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "not_a_link",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "scheme-unknown-host",
+   "input": "khandaq://settings",
+   "expect": {
+    "ok": false,
+    "code": "not_a_link",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "host-foreign",
+   "input": "https://evil.example/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "foreign_host",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "host-suffix",
+   "input": "https://khandaq.org.evil.example/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "foreign_host",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "host-prefix",
+   "input": "https://evilkhandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "foreign_host",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "host-www",
+   "input": "https://www.khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "foreign_host",
+    "detail": null
+   },
+   "note": "www only redirects to the apex (Cloudflare 301); links never name it"
+  },
+  {
+   "id": "host-userinfo-ours",
+   "input": "https://khandaq.org@evil.example/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "foreign_host",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "host-userinfo-theirs",
+   "input": "https://evil.example@khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "foreign_host",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "host-port",
+   "input": "https://khandaq.org:443/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "foreign_host",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "host-trailing-dot",
+   "input": "https://khandaq.org./u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "foreign_host",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "host-ip",
+   "input": "https://178.104.218.106/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "foreign_host",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "host-backslash",
+   "input": "https://evil.example\\@khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "foreign_host",
+    "detail": null
+   },
+   "note": "browsers read \\ as /: this goes to evil.example"
+  },
+  {
+   "id": "host-punycode",
+   "input": "https://xn--khandaq-9ya.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "foreign_host",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "host-empty",
+   "input": "https:///u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "foreign_host",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "host-cyrillic-o",
+   "input": "https://khandaq.оrg/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "bad_chars",
+    "detail": null
+   },
+   "note": "an IDN look-alike never gets as far as the host test"
+  },
+  {
+   "id": "https-without-slashes",
+   "input": "https:khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "not_a_link",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "scheme-http",
+   "input": "http://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "foreign_scheme",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "javascript",
+   "input": "javascript:alert(document.cookie)",
+   "expect": {
+    "ok": false,
+    "code": "foreign_scheme",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "javascript-mixed-case",
+   "input": "JaVaScRiPt:alert(1)",
+   "expect": {
+    "ok": false,
+    "code": "foreign_scheme",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "javascript-leading-space",
+   "input": "   javascript:alert(1)",
+   "expect": {
+    "ok": false,
+    "code": "foreign_scheme",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "javascript-tab-inside",
+   "input": "java\tscript:alert(1)",
+   "expect": {
+    "ok": false,
+    "code": "bad_chars",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "javascript-comment-trick",
+   "input": "javascript://khandaq.org/u%0Aalert(1)",
+   "expect": {
+    "ok": false,
+    "code": "foreign_scheme",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "data-html",
+   "input": "data:text/html,<script>alert(1)</script>",
+   "expect": {
+    "ok": false,
+    "code": "foreign_scheme",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "data-base64",
+   "input": "data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==",
+   "expect": {
+    "ok": false,
+    "code": "foreign_scheme",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "vbscript",
+   "input": "vbscript:msgbox(1)",
+   "expect": {
+    "ok": false,
+    "code": "foreign_scheme",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "file",
+   "input": "file:///etc/passwd",
+   "expect": {
+    "ok": false,
+    "code": "foreign_scheme",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "intent",
+   "input": "intent://u/1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226#Intent;scheme=khandaq;end",
+   "expect": {
+    "ok": false,
+    "code": "foreign_scheme",
+    "detail": null
+   },
+   "note": "an app never takes an intent: address as a link"
+  },
+  {
+   "id": "no-scheme",
+   "input": "khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "not_a_link",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "scheme-relative",
+   "input": "//khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "not_a_link",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "bare-tox-id",
+   "input": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+   "expect": {
+    "ok": false,
+    "code": "not_a_link",
+    "detail": null
+   },
+   "note": "a bare ID belongs to the New contact field, not here"
+  },
+  {
+   "id": "empty",
+   "input": "",
+   "expect": {
+    "ok": false,
+    "code": "empty",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "white-space-only",
+   "input": " \n\t",
+   "expect": {
+    "ok": false,
+    "code": "empty",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "nul-at-end",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226\u0000",
+   "expect": {
+    "ok": false,
+    "code": "bad_chars",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "nul-inside",
+   "input": "https://khandaq.org/u\u0000#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "bad_chars",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "del-inside",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "bad_chars",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "unicode-in-body",
+   "input": "https://khandaq.org/u#1.Иса",
+   "expect": {
+    "ok": false,
+    "code": "bad_chars",
+    "detail": null
+   },
+   "note": "names travel as base64url"
+  },
+  {
+   "id": "nbsp-at-end",
+   "input": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226 ",
+   "expect": {
+    "ok": false,
+    "code": "bad_chars",
+    "detail": null
+   },
+   "note": "find_link treats NBSP as a separator"
+  },
+  {
+   "id": "zwsp-inside",
+   "input": "https://khandaq.org/u#​1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "bad_chars",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "space-inside",
+   "input": "https://khandaq.org/u# 1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "bad_chars",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "too-long",
+   "input": "https://khandaq.org/u?aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "too_long",
+    "detail": null
+   },
+   "note": ""
+  },
+  {
+   "id": "max-length",
+   "input": "https://khandaq.org/u?p=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "web",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": null
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "display_name": "",
+    "label": "#529308"
+   },
+   "note": "2048 characters is still accepted"
+  },
+  {
+   "id": "max-length-plus-one",
+   "input": "https://khandaq.org/u?p=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "too_long",
+    "detail": null
+   },
+   "note": ""
+  }
+ ],
+ "find_cases": [
+  {
+   "id": "find-sentence",
+   "text": "Добавьте меня в Khandaq: https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "web",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": null
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "display_name": "",
+    "label": "#529308"
+   }
+  },
+  {
+   "id": "find-newline",
+   "text": "Isa\nhttps://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JjRgdCwINCU0LDQs9C10YHRgtCw0L3QuA.22A07A\n",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "web",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": "Иса Дагестани"
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JjRgdCwINCU0LDQs9C10YHRgtCw0L3QuA.22A07A",
+    "display_name": "Иса Дагестани",
+    "label": "#529308"
+   }
+  },
+  {
+   "id": "find-parentheses",
+   "text": "(https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226)",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "web",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": null
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "display_name": "",
+    "label": "#529308"
+   }
+  },
+  {
+   "id": "find-trailing-period",
+   "text": "My link: https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226.",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "web",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": null
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "display_name": "",
+    "label": "#529308"
+   }
+  },
+  {
+   "id": "find-guillemets",
+   "text": "«https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226»",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "web",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": null
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "display_name": "",
+    "label": "#529308"
+   }
+  },
+  {
+   "id": "find-nbsp",
+   "text": "Ссылка: https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226 спасибо",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "web",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": null
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "display_name": "",
+    "label": "#529308"
+   }
+  },
+  {
+   "id": "find-damaged-then-valid",
+   "text": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127 https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "web",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": null
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "display_name": "",
+    "label": "#529308"
+   }
+  },
+  {
+   "id": "find-two-valid",
+   "text": "https://khandaq.org/g#1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.6ABFC3 https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": true,
+    "kind": "g",
+    "version": 1,
+    "form": "web",
+    "target": {
+     "group_key": "C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604",
+     "name_hint": null
+    },
+    "canonical": "https://khandaq.org/g#1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.6ABFC3",
+    "display_name": "",
+    "label": "#FE6604"
+   }
+  },
+  {
+   "id": "find-only-damaged",
+   "text": "see https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127",
+   "expect": {
+    "ok": false,
+    "code": "damaged",
+    "detail": "body"
+   }
+  },
+  {
+   "id": "find-only-newer",
+   "text": "new: https://khandaq.org/u#2.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.999FAA",
+   "expect": {
+    "ok": false,
+    "code": "unsupported_version",
+    "detail": null
+   }
+  },
+  {
+   "id": "find-foreign-only",
+   "text": "https://evil.example/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "no_link",
+    "detail": null
+   }
+  },
+  {
+   "id": "find-empty",
+   "text": "",
+   "expect": {
+    "ok": false,
+    "code": "no_link",
+    "detail": null
+   }
+  },
+  {
+   "id": "find-legacy-tox",
+   "text": "my id tox:112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A thanks",
+   "expect": {
+    "ok": true,
+    "kind": "u",
+    "version": 1,
+    "form": "tox",
+    "target": {
+     "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+     "public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+     "nospam": "0BADF00D",
+     "name_hint": null
+    },
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "display_name": "",
+    "label": "#529308"
+   }
+  },
+  {
+   "id": "find-glued-word",
+   "text": "ссылка:https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "no_link",
+    "detail": null
+   },
+   "note": "a link glued to a word is not dug out"
+  },
+  {
+   "id": "find-inside-foreign-url",
+   "text": "https://evil.example/?next=https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "expect": {
+    "ok": false,
+    "code": "no_link",
+    "detail": null
+   },
+   "note": "a link inside another address is not dug out"
+  }
+ ],
+ "build_cases": [
+  {
+   "id": "build-u",
+   "kind": "u",
+   "ident": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+   "name": null,
+   "note": "",
+   "expect": {
+    "web": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "scheme": "khandaq://u/1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "play_store": "https://play.google.com/store/apps/details?id=com.khandaq.messenger&referrer=khandaq%3A%2F%2Fu%2F1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "android_intent": "intent://u/1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226#Intent;scheme=khandaq;package=com.khandaq.messenger;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.khandaq.messenger%26referrer%3Dkhandaq%253A%252F%252Fu%252F1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226;end"
+   }
+  },
+  {
+   "id": "build-u-name",
+   "kind": "u",
+   "ident": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+   "name": "Иса Дагестани",
+   "note": "",
+   "expect": {
+    "web": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JjRgdCwINCU0LDQs9C10YHRgtCw0L3QuA.22A07A",
+    "scheme": "khandaq://u/1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JjRgdCwINCU0LDQs9C10YHRgtCw0L3QuA.22A07A",
+    "play_store": "https://play.google.com/store/apps/details?id=com.khandaq.messenger&referrer=khandaq%3A%2F%2Fu%2F1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "android_intent": "intent://u/1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JjRgdCwINCU0LDQs9C10YHRgtCw0L3QuA.22A07A#Intent;scheme=khandaq;package=com.khandaq.messenger;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.khandaq.messenger%26referrer%3Dkhandaq%253A%252F%252Fu%252F1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226;end"
+   }
+  },
+  {
+   "id": "build-u-long-name",
+   "kind": "u",
+   "ident": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+   "name": "Мухаммад Абдурахман Ибн Халид Аль Валид Дагестани",
+   "note": "whole words up to 64 bytes",
+   "expect": {
+    "web": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JzRg9GF0LDQvNC80LDQtCDQkNCx0LTRg9GA0LDRhdC80LDQvSDQmNCx0L0g0KXQsNC70LjQtCDQkNC70Yw.C65B93",
+    "scheme": "khandaq://u/1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JzRg9GF0LDQvNC80LDQtCDQkNCx0LTRg9GA0LDRhdC80LDQvSDQmNCx0L0g0KXQsNC70LjQtCDQkNC70Yw.C65B93",
+    "play_store": "https://play.google.com/store/apps/details?id=com.khandaq.messenger&referrer=khandaq%3A%2F%2Fu%2F1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "android_intent": "intent://u/1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JzRg9GF0LDQvNC80LDQtCDQkNCx0LTRg9GA0LDRhdC80LDQvSDQmNCx0L0g0KXQsNC70LjQtCDQkNC70Yw.C65B93#Intent;scheme=khandaq;package=com.khandaq.messenger;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.khandaq.messenger%26referrer%3Dkhandaq%253A%252F%252Fu%252F1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226;end"
+   }
+  },
+  {
+   "id": "build-u-long-word",
+   "kind": "u",
+   "ident": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+   "name": "Абвгдежзийклмнопрстуфхцчшщыэюяабв",
+   "note": "a first word over 64 bytes: no hint at all",
+   "expect": {
+    "web": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "scheme": "khandaq://u/1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "play_store": "https://play.google.com/store/apps/details?id=com.khandaq.messenger&referrer=khandaq%3A%2F%2Fu%2F1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "android_intent": "intent://u/1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226#Intent;scheme=khandaq;package=com.khandaq.messenger;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.khandaq.messenger%26referrer%3Dkhandaq%253A%252F%252Fu%252F1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226;end"
+   }
+  },
+  {
+   "id": "build-u-legacy-name",
+   "kind": "u",
+   "ident": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+   "name": "Иса123",
+   "note": "the name as others see it (NAMES §5)",
+   "expect": {
+    "web": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JjRgdCw.03F8C1",
+    "scheme": "khandaq://u/1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JjRgdCw.03F8C1",
+    "play_store": "https://play.google.com/store/apps/details?id=com.khandaq.messenger&referrer=khandaq%3A%2F%2Fu%2F1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "android_intent": "intent://u/1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JjRgdCw.03F8C1#Intent;scheme=khandaq;package=com.khandaq.messenger;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.khandaq.messenger%26referrer%3Dkhandaq%253A%252F%252Fu%252F1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226;end"
+   }
+  },
+  {
+   "id": "build-u-name-cleans-to-nothing",
+   "kind": "u",
+   "ident": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+   "name": "12345",
+   "note": "",
+   "expect": {
+    "web": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "scheme": "khandaq://u/1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "play_store": "https://play.google.com/store/apps/details?id=com.khandaq.messenger&referrer=khandaq%3A%2F%2Fu%2F1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "android_intent": "intent://u/1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226#Intent;scheme=khandaq;package=com.khandaq.messenger;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.khandaq.messenger%26referrer%3Dkhandaq%253A%252F%252Fu%252F1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226;end"
+   }
+  },
+  {
+   "id": "build-u-lower-case-id",
+   "kind": "u",
+   "ident": "112c80e4a4c4b233b013958343c1d6068127ef7d1ed4d1b5aa60e6a3035293080badf00db16a",
+   "name": null,
+   "note": "",
+   "expect": {
+    "web": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "scheme": "khandaq://u/1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "play_store": "https://play.google.com/store/apps/details?id=com.khandaq.messenger&referrer=khandaq%3A%2F%2Fu%2F1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "android_intent": "intent://u/1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226#Intent;scheme=khandaq;package=com.khandaq.messenger;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.khandaq.messenger%26referrer%3Dkhandaq%253A%252F%252Fu%252F1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226;end"
+   }
+  },
+  {
+   "id": "build-g",
+   "kind": "g",
+   "ident": "C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604",
+   "name": null,
+   "note": "",
+   "expect": {
+    "web": "https://khandaq.org/g#1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.6ABFC3",
+    "scheme": "khandaq://g/1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.6ABFC3",
+    "play_store": "https://play.google.com/store/apps/details?id=com.khandaq.messenger&referrer=khandaq%3A%2F%2Fg%2F1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.6ABFC3",
+    "android_intent": "intent://g/1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.6ABFC3#Intent;scheme=khandaq;package=com.khandaq.messenger;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.khandaq.messenger%26referrer%3Dkhandaq%253A%252F%252Fg%252F1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.6ABFC3;end"
+   }
+  },
+  {
+   "id": "build-g-name",
+   "kind": "g",
+   "ident": "C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604",
+   "name": "Семья",
+   "note": "",
+   "expect": {
+    "web": "https://khandaq.org/g#1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.0KHQtdC80YzRjw.D9A2F0",
+    "scheme": "khandaq://g/1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.0KHQtdC80YzRjw.D9A2F0",
+    "play_store": "https://play.google.com/store/apps/details?id=com.khandaq.messenger&referrer=khandaq%3A%2F%2Fg%2F1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.6ABFC3",
+    "android_intent": "intent://g/1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.0KHQtdC80YzRjw.D9A2F0#Intent;scheme=khandaq;package=com.khandaq.messenger;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.khandaq.messenger%26referrer%3Dkhandaq%253A%252F%252Fg%252F1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.6ABFC3;end"
+   }
+  },
+  {
+   "id": "build-g-long-name",
+   "kind": "g",
+   "ident": "C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604",
+   "name": "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij",
+   "note": "group names are cut at 48 bytes",
+   "expect": {
+    "web": "https://khandaq.org/g#1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.YWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdo.430ADA",
+    "scheme": "khandaq://g/1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.YWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdo.430ADA",
+    "play_store": "https://play.google.com/store/apps/details?id=com.khandaq.messenger&referrer=khandaq%3A%2F%2Fg%2F1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.6ABFC3",
+    "android_intent": "intent://g/1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.YWJjZGVmZ2hpamFiY2RlZmdoaWphYmNkZWZnaGlqYWJjZGVmZ2hpamFiY2RlZmdo.430ADA#Intent;scheme=khandaq;package=com.khandaq.messenger;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.khandaq.messenger%26referrer%3Dkhandaq%253A%252F%252Fg%252F1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.6ABFC3;end"
+   }
+  },
+  {
+   "id": "build-u-bad-checksum",
+   "kind": "u",
+   "ident": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16B",
+   "name": null,
+   "note": "",
+   "expect": {
+    "error": "bad Tox ID checksum"
+   }
+  },
+  {
+   "id": "build-u-group-key",
+   "kind": "u",
+   "ident": "C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604",
+   "name": null,
+   "note": "",
+   "expect": {
+    "error": "bad id"
+   }
+  }
+ ],
+ "route_cases": [
+  {
+   "id": "route-new-person",
+   "link": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JjRgdCwINCU0LDQs9C10YHRgtCw0L3QuA.22A07A",
+   "state": {
+    "app": "ready",
+    "self_public_key": "D2515B47468A8476C53B8D22682A2DFA5CD0CFAB37F7FC6972D88D421C3C12B2",
+    "relation": "none"
+   },
+   "expect": {
+    "do": "show_card",
+    "card": "contact",
+    "state": "not_contact",
+    "actions": [
+     "add_contact"
+    ],
+    "name_from": "link"
+   }
+  },
+  {
+   "id": "route-friend",
+   "link": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "state": {
+    "app": "ready",
+    "self_public_key": "D2515B47468A8476C53B8D22682A2DFA5CD0CFAB37F7FC6972D88D421C3C12B2",
+    "relation": "friend"
+   },
+   "expect": {
+    "do": "show_card",
+    "card": "contact",
+    "state": "contact",
+    "actions": [
+     "open_chat"
+    ],
+    "name_from": "local"
+   }
+  },
+  {
+   "id": "route-request-sent",
+   "link": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "state": {
+    "app": "ready",
+    "self_public_key": "D2515B47468A8476C53B8D22682A2DFA5CD0CFAB37F7FC6972D88D421C3C12B2",
+    "relation": "request_sent"
+   },
+   "expect": {
+    "do": "show_card",
+    "card": "contact",
+    "state": "request_sent",
+    "actions": [
+     "open_chat"
+    ],
+    "name_from": "local"
+   }
+  },
+  {
+   "id": "route-request-received",
+   "link": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "state": {
+    "app": "ready",
+    "self_public_key": "D2515B47468A8476C53B8D22682A2DFA5CD0CFAB37F7FC6972D88D421C3C12B2",
+    "relation": "request_received"
+   },
+   "expect": {
+    "do": "show_card",
+    "card": "contact",
+    "state": "request_received",
+    "actions": [
+     "accept_request"
+    ],
+    "name_from": "link"
+   }
+  },
+  {
+   "id": "route-blocked",
+   "link": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "state": {
+    "app": "ready",
+    "self_public_key": "D2515B47468A8476C53B8D22682A2DFA5CD0CFAB37F7FC6972D88D421C3C12B2",
+    "relation": "blocked"
+   },
+   "expect": {
+    "do": "show_card",
+    "card": "contact",
+    "state": "blocked",
+    "actions": [
+     "unblock"
+    ],
+    "name_from": "link"
+   }
+  },
+  {
+   "id": "route-self",
+   "link": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "state": {
+    "app": "ready",
+    "self_public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+    "relation": "none"
+   },
+   "expect": {
+    "do": "show_card",
+    "card": "contact",
+    "state": "self",
+    "actions": [],
+    "name_from": "own"
+   }
+  },
+  {
+   "id": "route-self-old-nospam",
+   "link": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308C0FFEE016434.82E5C5",
+   "state": {
+    "app": "ready",
+    "self_public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+    "relation": "none"
+   },
+   "expect": {
+    "do": "show_card",
+    "card": "contact",
+    "state": "self",
+    "actions": [],
+    "name_from": "own"
+   },
+   "note": "own key with any nospam is own"
+  },
+  {
+   "id": "route-self-lower-case-key",
+   "link": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "state": {
+    "app": "ready",
+    "self_public_key": "112c80e4a4c4b233b013958343c1d6068127ef7d1ed4d1b5aa60e6a303529308",
+    "relation": "none"
+   },
+   "expect": {
+    "do": "show_card",
+    "card": "contact",
+    "state": "self",
+    "actions": [],
+    "name_from": "own"
+   }
+  },
+  {
+   "id": "route-self-over-relation",
+   "link": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "state": {
+    "app": "ready",
+    "self_public_key": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A303529308",
+    "relation": "friend"
+   },
+   "expect": {
+    "do": "show_card",
+    "card": "contact",
+    "state": "self",
+    "actions": [],
+    "name_from": "own"
+   }
+  },
+  {
+   "id": "route-legacy-tox",
+   "link": "tox:112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+   "state": {
+    "app": "ready",
+    "self_public_key": "D2515B47468A8476C53B8D22682A2DFA5CD0CFAB37F7FC6972D88D421C3C12B2",
+    "relation": "none"
+   },
+   "expect": {
+    "do": "show_card",
+    "card": "contact",
+    "state": "not_contact",
+    "actions": [
+     "add_contact"
+    ],
+    "name_from": "link"
+   }
+  },
+  {
+   "id": "route-group-new",
+   "link": "https://khandaq.org/g#1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.0KHQtdC80YzRjw.D9A2F0",
+   "state": {
+    "app": "ready",
+    "self_public_key": "D2515B47468A8476C53B8D22682A2DFA5CD0CFAB37F7FC6972D88D421C3C12B2",
+    "relation": "none"
+   },
+   "expect": {
+    "do": "show_card",
+    "card": "group",
+    "state": "not_member",
+    "actions": [
+     "join_group"
+    ],
+    "name_from": "link"
+   }
+  },
+  {
+   "id": "route-group-member",
+   "link": "https://khandaq.org/g#1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.6ABFC3",
+   "state": {
+    "app": "ready",
+    "self_public_key": "D2515B47468A8476C53B8D22682A2DFA5CD0CFAB37F7FC6972D88D421C3C12B2",
+    "relation": "member"
+   },
+   "expect": {
+    "do": "show_card",
+    "card": "group",
+    "state": "member",
+    "actions": [
+     "open_group"
+    ],
+    "name_from": "local"
+   }
+  },
+  {
+   "id": "route-group-legacy",
+   "link": "khandaq:group:C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604",
+   "state": {
+    "app": "ready",
+    "self_public_key": "D2515B47468A8476C53B8D22682A2DFA5CD0CFAB37F7FC6972D88D421C3C12B2",
+    "relation": "none"
+   },
+   "expect": {
+    "do": "show_card",
+    "card": "group",
+    "state": "not_member",
+    "actions": [
+     "join_group"
+    ],
+    "name_from": "link"
+   }
+  },
+  {
+   "id": "route-no-profile",
+   "link": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JjRgdCwINCU0LDQs9C10YHRgtCw0L3QuA.22A07A",
+   "state": {
+    "app": "no_profile",
+    "self_public_key": "D2515B47468A8476C53B8D22682A2DFA5CD0CFAB37F7FC6972D88D421C3C12B2",
+    "relation": "none"
+   },
+   "expect": {
+    "do": "store_pending",
+    "pending": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JjRgdCwINCU0LDQs9C10YHRgtCw0L3QuA.22A07A"
+   }
+  },
+  {
+   "id": "route-locked",
+   "link": "khandaq://u/1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JjRgdCwINCU0LDQs9C10YHRgtCw0L3QuA.22A07A",
+   "state": {
+    "app": "locked",
+    "self_public_key": "D2515B47468A8476C53B8D22682A2DFA5CD0CFAB37F7FC6972D88D421C3C12B2",
+    "relation": "none"
+   },
+   "expect": {
+    "do": "store_pending",
+    "pending": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JjRgdCwINCU0LDQs9C10YHRgtCw0L3QuA.22A07A"
+   },
+   "note": "stored in the canonical web form"
+  },
+  {
+   "id": "route-locked-legacy",
+   "link": "tox:112c80e4a4c4b233b013958343c1d6068127ef7d1ed4d1b5aa60e6a3035293080badf00db16a",
+   "state": {
+    "app": "locked",
+    "self_public_key": "D2515B47468A8476C53B8D22682A2DFA5CD0CFAB37F7FC6972D88D421C3C12B2",
+    "relation": "none"
+   },
+   "expect": {
+    "do": "store_pending",
+    "pending": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226"
+   }
+  },
+  {
+   "id": "route-locked-damaged",
+   "link": " https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127 ",
+   "state": {
+    "app": "locked",
+    "self_public_key": "D2515B47468A8476C53B8D22682A2DFA5CD0CFAB37F7FC6972D88D421C3C12B2",
+    "relation": "none"
+   },
+   "expect": {
+    "do": "store_pending",
+    "pending": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127"
+   },
+   "note": "said once the profile is open"
+  },
+  {
+   "id": "route-locked-newer",
+   "link": "https://khandaq.org/u#2.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.999FAA",
+   "state": {
+    "app": "no_profile",
+    "self_public_key": "D2515B47468A8476C53B8D22682A2DFA5CD0CFAB37F7FC6972D88D421C3C12B2",
+    "relation": "none"
+   },
+   "expect": {
+    "do": "store_pending",
+    "pending": "https://khandaq.org/u#2.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.999FAA"
+   }
+  },
+  {
+   "id": "route-locked-foreign",
+   "link": "https://evil.example/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "state": {
+    "app": "locked",
+    "self_public_key": "D2515B47468A8476C53B8D22682A2DFA5CD0CFAB37F7FC6972D88D421C3C12B2",
+    "relation": "none"
+   },
+   "expect": {
+    "do": "ignore"
+   }
+  },
+  {
+   "id": "route-locked-javascript",
+   "link": "javascript:alert(1)",
+   "state": {
+    "app": "locked",
+    "self_public_key": "D2515B47468A8476C53B8D22682A2DFA5CD0CFAB37F7FC6972D88D421C3C12B2",
+    "relation": "none"
+   },
+   "expect": {
+    "do": "ignore"
+   }
+  },
+  {
+   "id": "route-damaged",
+   "link": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127",
+   "state": {
+    "app": "ready",
+    "self_public_key": "D2515B47468A8476C53B8D22682A2DFA5CD0CFAB37F7FC6972D88D421C3C12B2",
+    "relation": "none"
+   },
+   "expect": {
+    "do": "show_error",
+    "message": "damaged",
+    "code": "damaged"
+   }
+  },
+  {
+   "id": "route-newer",
+   "link": "https://khandaq.org/u#2.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.999FAA",
+   "state": {
+    "app": "ready",
+    "self_public_key": "D2515B47468A8476C53B8D22682A2DFA5CD0CFAB37F7FC6972D88D421C3C12B2",
+    "relation": "none"
+   },
+   "expect": {
+    "do": "show_error",
+    "message": "update",
+    "code": "unsupported_version"
+   }
+  },
+  {
+   "id": "route-alias",
+   "link": "https://khandaq.org/u/isa",
+   "state": {
+    "app": "ready",
+    "self_public_key": "D2515B47468A8476C53B8D22682A2DFA5CD0CFAB37F7FC6972D88D421C3C12B2",
+    "relation": "none"
+   },
+   "expect": {
+    "do": "show_error",
+    "message": "update",
+    "code": "unsupported_form"
+   }
+  },
+  {
+   "id": "route-foreign",
+   "link": "https://evil.example/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+   "state": {
+    "app": "ready",
+    "self_public_key": "D2515B47468A8476C53B8D22682A2DFA5CD0CFAB37F7FC6972D88D421C3C12B2",
+    "relation": "none"
+   },
+   "expect": {
+    "do": "show_error",
+    "message": "not_khandaq",
+    "code": "foreign_host"
+   }
+  },
+  {
+   "id": "route-empty",
+   "link": "  ",
+   "state": {
+    "app": "ready",
+    "self_public_key": "D2515B47468A8476C53B8D22682A2DFA5CD0CFAB37F7FC6972D88D421C3C12B2",
+    "relation": "none"
+   },
+   "expect": {
+    "do": "ignore"
+   }
+  }
+ ],
+ "pending_cases": [
+  {
+   "id": "pending-now",
+   "stored_at": 1764547200,
+   "now": 1764547200,
+   "expect": "deliver"
+  },
+  {
+   "id": "pending-one-day",
+   "stored_at": 1764547200,
+   "now": 1764633600,
+   "expect": "deliver"
+  },
+  {
+   "id": "pending-last-second",
+   "stored_at": 1764547200,
+   "now": 1765151999,
+   "expect": "deliver"
+  },
+  {
+   "id": "pending-ttl",
+   "stored_at": 1764547200,
+   "now": 1765152000,
+   "expect": "expire"
+  },
+  {
+   "id": "pending-clock-went-back",
+   "stored_at": 1764547200,
+   "now": 1764547199,
+   "expect": "expire"
+  }
+ ]
+}

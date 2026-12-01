@@ -888,7 +888,6 @@ final class MediaAlbum
         return words.photosAndVideos(words.photos(photos), words.videos(videos));
     }
 
-    /** "Album: 5 photos": the list of chats, a reply's quote. */
     /**
      * QA 01.12: what TalkBack says of an album: its author (in a group), its time, "Album: 4 photos, 1 video" as the
      * list of chats says it, and its caption. The entry it stands on said its first photo only.
@@ -912,6 +911,7 @@ final class MediaAlbum
         return said.toString();
     }
 
+    /** "Album: 5 photos": the list of chats, a reply's quote. */
     static String albumText(final int count, final int videos, final Words words)
     {
         return words.album(holdsText(count, videos, words));

@@ -901,10 +901,11 @@ public class HelperMessageReaction
             // relayed, so the same packet arrives more than once. applyActor is idempotent, so a duplicate
             // yields the SAME json — mirror the 1:1 path (#F6) and skip the redundant DB/UI write and,
             // crucially, the repeated group notification.
-            final boolean changed = (newJson == null) ? (oldJson != null) : !newJson.equals(oldJson);
-            // KHANDAQ (01.12.2026): what shows changed; a newer time of the same reaction alone notifies nobody.
-            final boolean shownChanged = (applied == null) ? (oldJson != null) : !applied.equals(oldJson);
-            if (changed)
+            // KHANDAQ (01.12.2026): changed is what shows; stored also takes a newer time of the same reaction,
+            // which notifies nobody.
+            final boolean changed = (applied == null) ? (oldJson != null) : !applied.equals(oldJson);
+            final boolean stored = (newJson == null) ? (oldJson != null) : !newJson.equals(oldJson);
+            if (stored)
             {
                 orma.updateGroupMessage().idEq(gm.id).reactions(newJson).execute();
                 gm.reactions = newJson;
@@ -915,7 +916,7 @@ public class HelperMessageReaction
             // sent, or one under our own key in this group (a row that came back from the group's history).
             final boolean ours = (gm.direction == 1)
                                  || (self != null && self.equalsIgnoreCase(gm.tox_group_peer_pubkey));
-            if (add && shownChanged && ours)
+            if (add && changed && ours)
             {
                 notifyGroupReaction(groupIdentifier, senderPubkey, emoji, gm,
                                     bytesToHexUpper(data, NGC_ANCHOR_OFFSET, 32));

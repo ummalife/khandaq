@@ -25,7 +25,7 @@
 // KHANDAQ (#82): 36 adds OCTMessageFile.groupPeerName + groupSenderPubkey (nullable strings).
 // KHANDAQ (#192): 37 adds OCTMessageAbstract.reactionsJSON (nullable string) + reactionsPending
 // (BOOL, defaults NO). All additive auto-migrations (existing rows get nil/0); no enumerate block.
-static const uint64_t kCurrentSchemeVersion = 47; // 47: +OCTFriend.address (29.11.2026 a contact's whole ID, DESIGN-contact-ids.md; additive, nil on existing friends, nothing to rewrite); 46: +OCTGroupMember table (inbox #50, 29.11.2026 the members of a group by key over a start — new CLASS, no existing row rewritten; seeded from the OCTGroupPeer rows with a key); 45: +OCTMessageFile.replyHeader (28.11.2026 a file sent as a reply keeps it; additive, nil on existing files, nothing to rewrite); 44: +OCTMessageFile.transferredBytes (0.2.57 transfers that resume after the connection comes back; additive, 0 on existing files, nothing to rewrite); 43: +OCTFriend.seenWatermark/seenReportedDateInterval/seenPendingPacket (0.2.57 read receipts; additive, 0 and nil on existing friends, nothing to rewrite); 42: +OCTMessageText.groupSenderPubkey (nullable string, additive — the author a signature is checked against, mirroring OCTMessageFile.groupSenderPubkey from 36); 41: +OCTNgcKeyValue table (audit#2 finding 1 — new CLASS, no existing row touched); 40: +OCTMessageAbstract.sortTimestamp (#H5 stable cross-device chat order) w/ backfill; 39: +edited/editedTimestamp/editPending (#208); 38: +OCTMessageFile.fileIdHex
+static const uint64_t kCurrentSchemeVersion = 48; // 48: +OCTMessageText.groupSystemPayload (30.11.2026 the names of a group's system row and their keys; additive, nil on existing rows, nothing to rewrite); 47: +OCTFriend.address (29.11.2026 a contact's whole ID, DESIGN-contact-ids.md; additive, nil on existing friends, nothing to rewrite); 46: +OCTGroupMember table (inbox #50, 29.11.2026 the members of a group by key over a start — new CLASS, no existing row rewritten; seeded from the OCTGroupPeer rows with a key); 45: +OCTMessageFile.replyHeader (28.11.2026 a file sent as a reply keeps it; additive, nil on existing files, nothing to rewrite); 44: +OCTMessageFile.transferredBytes (0.2.57 transfers that resume after the connection comes back; additive, 0 on existing files, nothing to rewrite); 43: +OCTFriend.seenWatermark/seenReportedDateInterval/seenPendingPacket (0.2.57 read receipts; additive, 0 and nil on existing friends, nothing to rewrite); 42: +OCTMessageText.groupSenderPubkey (nullable string, additive — the author a signature is checked against, mirroring OCTMessageFile.groupSenderPubkey from 36); 41: +OCTNgcKeyValue table (audit#2 finding 1 — new CLASS, no existing row touched); 40: +OCTMessageAbstract.sortTimestamp (#H5 stable cross-device chat order) w/ backfill; 39: +edited/editedTimestamp/editPending (#208); 38: +OCTMessageFile.fileIdHex
 static NSString *kSettingsStorageObjectPrimaryKey = @"kSettingsStorageObjectPrimaryKey";
 /// KHANDAQ (inbox #10, 27.11): the OCTNgcKeyValue row of a chat's removed messages that replies may quote.
 static NSString *const kOCTDeletedReplyTargetsKeyPrefix = @"kq_reply_deleted:";
@@ -1464,12 +1464,19 @@ static const NSUInteger kOCTDeletedReplyTargetsPerChat = 500;
 
 - (OCTMessageAbstract *)addGroupSystemMessageWithText:(NSString *)text inChat:(OCTChat *)chat
 {
+    return [self addGroupSystemMessageWithText:text payload:nil inChat:chat];
+}
+
+- (OCTMessageAbstract *)addGroupSystemMessageWithText:(NSString *)text payload:(NSString *)payload inChat:(OCTChat *)chat
+{
     NSParameterAssert(text);
     NSParameterAssert(chat);
     NSAssert(chat.isGroup, @"Chat must be a group chat.");
 
     OCTMessageText *messageText = [OCTMessageText new];
     messageText.text = text;
+    // KHANDAQ (30.11.2026): the members the row names, with their keys (OCTMessageText.groupSystemPayload).
+    messageText.groupSystemPayload = payload.length > 0 ? payload : nil;
     messageText.isDelivered = YES;
     messageText.type = OCTToxMessageTypeNormal;
     messageText.messageId = 0;
@@ -2737,6 +2744,10 @@ NSString *OCTGroupFileBaseName(NSString *fileName)
                // Copy. nil on every existing friend is right: no client kept the ID a contact was added by, and
                // their packet 161 brings it once they are online, so nothing is read or rewritten here either
                // (ContactIdTests opens a schema-46 profile to prove it).
+
+               // KHANDAQ (30.11.2026): 48 adds OCTMessageText.groupSystemPayload, the names of a group's system row
+               // with the members' keys. nil on every existing row is right: the rows written before named nobody by
+               // key, and they are drawn from their words as before, so nothing is read or rewritten here either.
     };
 }
 

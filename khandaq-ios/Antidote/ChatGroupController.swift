@@ -232,7 +232,7 @@ class ChatGroupController: PortraitChatController {
         tableView.register(AirEntryTextCell.self, forCellReuseIdentifier: AirEntryTextCell.staticReuseIdentifier)
         tableView.register(ChatIncomingFileCell.self, forCellReuseIdentifier: ChatIncomingFileCell.staticReuseIdentifier)
         tableView.register(ChatOutgoingFileCell.self, forCellReuseIdentifier: ChatOutgoingFileCell.staticReuseIdentifier)
-        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "groupSystemCell")
+        tableView.register(AirSystemLineCell.self, forCellReuseIdentifier: AirSystemLineCell.reuseIdentifier)
         view.addSubview(tableView)
 
         // KHANDAQ (#G5 reaction-row): custom Telegram-style long-press popup (reaction bar + action menu
@@ -1135,18 +1135,9 @@ extension ChatGroupController: UITableViewDataSource {
         }
 
         if message.groupSystemMessage {
-            // KHANDAQ (redesign stage 3, E13): a quiet line of the log, centred, in the third ink.
-            let cell = tableView.dequeueReusableCell(withIdentifier: "groupSystemCell", for: indexPath)
-            cell.backgroundColor = .clear
-            cell.contentView.backgroundColor = .clear
-            cell.selectionStyle = .none
-            cell.textLabel?.numberOfLines = 0
-            cell.textLabel?.font = KQFont.font(.caption)
-            cell.textLabel?.adjustsFontForContentSizeCategory = true
-            cell.textLabel?.textColor = KQColor.ink3
-            cell.textLabel?.textAlignment = .center
-            cell.textLabel?.text = message.messageText?.text ?? ""
-            return cell
+            // KHANDAQ (redesign stage 3, E13): a quiet line of the log, centred, in the third ink. KHANDAQ (owner,
+            // 30.11.2026): the members it names open as the name over their entries does (AirSystemLineCell).
+            return systemLineCell(for: message, at: indexPath, in: tableView)
         }
 
         if let messageFile = message.messageFile {

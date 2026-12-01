@@ -65,6 +65,17 @@
 @property (nullable) NSString *groupSenderPubkey;
 
 /**
+ * KHANDAQ (30.11.2026, system rows): on a local system row of a group (OCTMessageAbstract.groupSystemMessage) that names
+ * members, what the row is made of, as JSON (OCTSubmanagerGroupsImpl +groupSystemPayloadWithFormatKey:names:publicKeys:):
+ * {"format": "<key in Localizable.strings>", "names": [{"key": "<public key in the group, upper-case hex, or empty>",
+ * "name": "<the name then>"}], "v": 1}, one name per placeholder, in the order of the arguments. The app draws the row
+ * from it, each name where its placeholder stands and opening that member by the key; `text` keeps the row as words
+ * for everything else. nil on older rows and on rows that name no member. Written on this device only: the group's
+ * history never carries a system row.
+ */
+@property (nullable) NSString *groupSystemPayload;
+
+/**
  * Count of hist-sync delivery confirmations for outgoing group messages.
  */
 @property int32_t groupSyncConfirmations;

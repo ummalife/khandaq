@@ -210,6 +210,12 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
 
 - (OCTMessageAbstract *)addGroupSystemMessageWithText:(NSString *)text inChat:(OCTChat *)chat;
 
+/// KHANDAQ (30.11.2026): a system row with the members it names and their keys (OCTMessageText.groupSystemPayload);
+/// nil or empty `payload` for a row that names no member.
+- (OCTMessageAbstract *)addGroupSystemMessageWithText:(NSString *)text
+                                              payload:(nullable NSString *)payload
+                                               inChat:(OCTChat *)chat;
+
 - (OCTMessageAbstract *)addGroupMessageWithFileName:(NSString *)fileName
                                            fileSize:(uint64_t)fileSize
                                            filePath:(NSString *)filePath

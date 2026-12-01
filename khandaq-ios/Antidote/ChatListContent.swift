@@ -41,6 +41,12 @@ enum ChatListContent {
             return Preview(text: "", kind: .message)
         }
 
+        // KHANDAQ (30.11.2026, system rows): a group's system line as the conversation draws it (AirSystemLine), never
+        // read as a message: a member named like a quote or a place stays words (NAMES.md §6.3).
+        if message.groupSystemMessage {
+            return Preview(text: AirSystemLine.of(message).text, kind: .message)
+        }
+
         if message.messageText != nil {
             // KHANDAQ (#109): show the clean visible body in the list preview, not the reply and mention
             // wire markup ([KQ|...] ... [KQ/end]).

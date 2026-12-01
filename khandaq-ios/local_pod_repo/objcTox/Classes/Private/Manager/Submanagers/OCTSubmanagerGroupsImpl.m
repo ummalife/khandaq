@@ -3634,7 +3634,10 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             }
             if (firstAnnounce) {
                 NSString *displayName = [self peerDisplayNameForGroupNumber:groupNumber peerId:peerId];
-                [self addGroupSystemMessageWithFormatKey:@"group_system_peer_joined" argument:displayName toChat:chat];
+                [self addGroupSystemMessageWithFormatKey:@"group_system_peer_joined"
+                                              memberName:displayName
+                                         memberPublicKey:joinPubkey
+                                                  toChat:chat];
             }
         }
     }
@@ -3706,7 +3709,10 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             NSString *displayName = name.length > 0 ? name : [self peerDisplayNameForGroupNumber:groupNumber peerId:peerId];
 
             if (previousName.length > 0 && ![previousName isEqualToString:displayName]) {
-                [self addGroupSystemMessageWithFormatKey:@"group_system_peer_renamed" argument:displayName toChat:chat];
+                [self addGroupSystemMessageWithFormatKey:@"group_system_peer_renamed"
+                                              memberName:displayName
+                                         memberPublicKey:[tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:peerId error:nil]
+                                                  toChat:chat];
             }
         }
     }
@@ -3893,7 +3899,7 @@ partMessage:(NSString *)partMessage
                                                                      saidItWasLeaving:saidItWasLeaving];
         if (formatKey.length > 0 && (selfPeerId == 0 || peerId != selfPeerId)) {
             NSString *displayName = name.length > 0 ? name : [NSString stringWithFormat:@"Peer %u", peerId];
-            [self addGroupSystemMessageWithFormatKey:formatKey argument:displayName toChat:chat];
+            [self addGroupSystemMessageWithFormatKey:formatKey memberName:displayName memberPublicKey:exitPubkey toChat:chat];
         }
     }
 
@@ -8930,6 +8936,28 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
 
 - (void)addGroupSystemMessageWithFormatKey:(NSString *)key argument:(NSString *)argument toChat:(OCTChat *)chat
 {
+    [self addGroupSystemMessageWithFormatKey:key argument:argument payload:nil toChat:chat];
+}
+
+/// KHANDAQ (30.11.2026, system rows): a row that names a member, `name` in the place of the template's placeholder, kept
+/// with the member's public key in the group as toxcore has it now (nil or empty when it has none), so the app opens
+/// that member from the name and nobody else of that name.
+- (void)addGroupSystemMessageWithFormatKey:(NSString *)key
+                                memberName:(NSString *)name
+                           memberPublicKey:(nullable NSString *)publicKey
+                                    toChat:(OCTChat *)chat
+{
+    NSString *payload = name.length > 0
+        ? [OCTSubmanagerGroupsImpl groupSystemPayloadWithFormatKey:key names:@[name] publicKeys:@[publicKey ?: @""]]
+        : nil;
+    [self addGroupSystemMessageWithFormatKey:key argument:name payload:payload toChat:chat];
+}
+
+- (void)addGroupSystemMessageWithFormatKey:(NSString *)key
+                                  argument:(NSString *)argument
+                                   payload:(nullable NSString *)payload
+                                    toChat:(OCTChat *)chat
+{
     if (! chat || key.length == 0) {
         return;
     }
@@ -8944,7 +8972,40 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
         return;
     }
 
-    [[self.dataSource managerGetRealmManager] addGroupSystemMessageWithText:text inChat:chat];
+    [[self.dataSource managerGetRealmManager] addGroupSystemMessageWithText:text payload:payload inChat:chat];
+}
+
+/// KHANDAQ (30.11.2026, system rows): OCTMessageText.groupSystemPayload of a row made from the template `formatKey`, the
+/// names in the order of its arguments, each with the member's public key in the group. A key that is not 64 hex digits
+/// is kept empty: that name is drawn as words and opens nobody. nil without a template or a name, or when the two lists
+/// differ in length.
++ (nullable NSString *)groupSystemPayloadWithFormatKey:(NSString *)formatKey
+                                                 names:(NSArray<NSString *> *)names
+                                            publicKeys:(NSArray<NSString *> *)publicKeys
+{
+    if (formatKey.length == 0 || names.count == 0 || names.count != publicKeys.count) {
+        return nil;
+    }
+
+    NSCharacterSet *notHex = [[NSCharacterSet characterSetWithCharactersInString:@"0123456789abcdefABCDEF"] invertedSet];
+    NSMutableArray<NSDictionary *> *entries = [NSMutableArray arrayWithCapacity:names.count];
+
+    for (NSUInteger index = 0; index < names.count; index++) {
+        NSString *name = names[index];
+        NSString *key = publicKeys[index];
+
+        if (! [name isKindOfClass:[NSString class]] || name.length == 0) {
+            return nil;
+        }
+        if (! [key isKindOfClass:[NSString class]] || key.length != 64 || [key rangeOfCharacterFromSet:notHex].location != NSNotFound) {
+            key = @"";
+        }
+        [entries addObject:@{ @"name": name, @"key": key.uppercaseString }];
+    }
+
+    NSDictionary *payload = @{ @"v": @1, @"format": formatKey, @"names": entries };
+    NSData *data = [NSJSONSerialization dataWithJSONObject:payload options:NSJSONWritingSortedKeys error:nil];
+    return data ? [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] : nil;
 }
 
 // KHANDAQ: resolve a group peer's display name by STABLE pubkey, not the volatile peerId (which NGC
@@ -9185,7 +9246,7 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
         // KHANDAQ (inbox #50): and it is not one of the members kept by key any more. A notice that lapses (the member
         // stayed) lists it again, and the next refresh keeps it again.
         [[self.dataSource managerGetRealmManager] forgetGroupMemberWithPublicKeyHex:pubkey forChat:chat];
-        [self addGroupSystemMessageWithFormatKey:@"group_system_peer_left" argument:displayName toChat:chat];
+        [self addGroupSystemMessageWithFormatKey:@"group_system_peer_left" memberName:displayName memberPublicKey:pubkey toChat:chat];
         [self scheduleGroupLeaveNoticeLapseForChatKey:chat.uniqueIdentifier groupNumber:groupNumber];
     }
 

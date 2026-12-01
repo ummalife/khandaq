@@ -517,8 +517,7 @@ final class AirTranscript
     }
 
     /**
-     * The time of the entry's meta. KHANDAQ (owner, 28.11.2026): it is no column any more, so it takes its own width,
-     * and the day mark stays where the layout puts it, at the 16 margin where the entry starts.
+     * The time of the entry's meta. KHANDAQ (owner, 28.11.2026): it is no column any more, so it takes its own width.
      */
     private static void bindTime(final Views views, final CharSequence time)
     {

@@ -156,8 +156,10 @@
                         android:id="@+id/air_entry_meta"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:divider="@drawable/air_gap_8"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
+                        android:showDividers="middle"
                         android:visibility="gone">
 
                         <!-- KHANDAQ (inbox #26, 27.11): under a message that shows only the start of its text
@@ -166,7 +168,6 @@
                             android:id="@+id/air_entry_more"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginEnd="@dimen/kq_space_8"
                             android:background="@drawable/air_bg_icon_button"
                             android:gravity="center_vertical"
                             android:minHeight="@dimen/kq_size_control"

@@ -138,6 +138,10 @@ public class AirTranscriptCompactTest
         assertEquals(2, meta.size());
         assertEquals("@+id/air_entry_more", meta.get(0).getAttribute("android:id"));
         assertEquals("@+id/air_entry_retry", meta.get(1).getAttribute("android:id"));
+        // 8 between the two and none after the last, so the meta may come 8 after it.
+        assertEquals("middle", kids.get(4).getAttribute("android:showDividers"));
+        assertEquals("@drawable/air_gap_8", kids.get(4).getAttribute("android:divider"));
+        assertEquals("", meta.get(0).getAttribute("android:layout_marginEnd"));
         // The frame is the bottom of the bubble.
         final Element block = (Element) frame.getParentNode();
         assertEquals("@+id/text_block_group", block.getAttribute("android:id"));

@@ -55,6 +55,17 @@ public class StartMainActivityWrapper extends AppCompatActivity
 
         Log.i(TAG, "onCreate");
 
+        // KHANDAQ (inbox #100): this activity finishes as soon as it has started the next screen, so a running task
+        // never holds it, and it is singleTask: a tap on the app icon made a new one on top of the task, which started
+        // MainActivity, singleTask too, and that closed every screen above it, the chat the user had left among them.
+        // A tap on the icon while the app runs now only brings back the screen the user left.
+        if (resumesRunningTask(isTaskRoot(), MainActivity.main_activity_s != null, getIntent()))
+        {
+            Log.i(TAG, "onCreate: the app icon while the app runs, back to the screen the user left");
+            finish();
+            return;
+        }
+
         // need this for "dp2px" to work !! -------
         // need this for "dp2px" to work !! -------
         MainActivity.resources = this.getResources();
@@ -287,6 +298,27 @@ public class StartMainActivityWrapper extends AppCompatActivity
                 finish();
             }
         }
+    }
+
+    /**
+     * KHANDAQ (inbox #100): whether this start only has to bring back the task: the app icon was tapped (a plain
+     * launcher intent, which opens no chat and clears no notification), the task holds other screens, and the app
+     * has started in this process. After the process died the task still lists its screens, but nothing behind them
+     * runs, so that start goes the whole way, as does one from a notification, a link or a restart.
+     */
+    static boolean resumesRunningTask(final boolean taskRoot, final boolean appStarted, final Intent intent)
+    {
+        return !taskRoot && appStarted && isPlainLauncherIntent(intent);
+    }
+
+    static boolean isPlainLauncherIntent(final Intent intent)
+    {
+        return intent != null
+               && Intent.ACTION_MAIN.equals(intent.getAction())
+               && intent.hasCategory(Intent.CATEGORY_LAUNCHER)
+               && intent.getData() == null
+               && extract_open_chat_key_from_intent(intent) == null
+               && intent.getStringExtra("CLEAR_NEW_MESSAGE_NOTIFICATION") == null;
     }
 
     @Override

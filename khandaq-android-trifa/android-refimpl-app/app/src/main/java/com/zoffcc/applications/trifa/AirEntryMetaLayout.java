@@ -134,6 +134,8 @@ public class AirEntryMetaLayout extends LinearLayout
     private int brokenIn = -1;
     @Nullable
     private Layout brokenLayout;
+    /** The measure before this one, in the widest the bubble may be, measured the text and read its lines. */
+    private boolean justRead;
 
     public AirEntryMetaLayout(final Context context)
     {
@@ -421,7 +423,8 @@ public class AirEntryMetaLayout extends LinearLayout
     private static int width(final int limit, final boolean exact)
     {
         return limit >= NO_LIMIT ? unspecified()
-                                 : MeasureSpec.makeMeasureSpec(limit, exact ? MeasureSpec.EXACTLY : MeasureSpec.AT_MOST);
+                                 : MeasureSpec.makeMeasureSpec(limit, exact ? MeasureSpec.EXACTLY
+                                                                            : MeasureSpec.AT_MOST);
     }
 
     @Override
@@ -568,16 +571,20 @@ public class AirEntryMetaLayout extends LinearLayout
     {
         final int gap = dp(GAP_TO_TEXT_DP);
         final int textPaddings = text.getCompoundPaddingLeft() + text.getCompoundPaddingRight();
+        // A span that comes or goes changes the lines inside the layout a text has, and the text only asks for a pass.
+        // It asks until the pass is over, so the second measure of a bubble goes by what the first one has just read.
+        final boolean asRead = (exact && justRead) || !text.isLayoutRequested();
         // Broken in a wider limit, it has the same lines in this one while the widest of them has room.
-        final boolean kept = exact && brokenLayout != null && text.getLayout() == brokenLayout && brokenIn >= limit
-                             && widestLine + textPaddings <= limit;
+        final boolean kept = exact && asRead && brokenLayout != null && text.getLayout() == brokenLayout
+                             && brokenIn >= limit && widestLine + textPaddings <= limit;
         if (!kept)
         {
             text.measure(width(limit, false), unspecified());
             brokenIn = limit;
             brokenLayout = text.getLayout();
         }
-        readLines(text);
+        readLines(text, asRead);
+        justRead = !exact;
         final int widest = widestLine + textPaddings;
         final boolean act = shown(actions);
         final int actWidth = act ? actions.getMeasuredWidth() : 0;
@@ -604,7 +611,7 @@ public class AirEntryMetaLayout extends LinearLayout
             text.measure(width(contentWidth, true), unspecified());
             brokenIn = contentWidth;
             brokenLayout = text.getLayout();
-            readLines(text);
+            readLines(text, asRead);
             metaOnLastLine = metaOnLastLine && !lastAgainst
                              && lastLine + textPaddings + gap + metaWidth <= contentWidth;
         }
@@ -625,12 +632,12 @@ public class AirEntryMetaLayout extends LinearLayout
         }
     }
 
-    /** What the lines of the text take, kept while the text keeps its layout. */
-    private void readLines(final TextView text)
+    /** What the lines of the text take, kept while the text keeps its layout and its lines in it ({@code asRead}). */
+    private void readLines(final TextView text, final boolean asRead)
     {
         final Layout layout = text.getLayout();
         final boolean rtl = isRtl();
-        if (layout != null && layout == readLayout && rtl == readRtl)
+        if (asRead && layout != null && layout == readLayout && rtl == readRtl)
         {
             return;
         }
@@ -815,6 +822,7 @@ public class AirEntryMetaLayout extends LinearLayout
     @Override
     protected void onLayout(final boolean changed, final int l, final int t, final int r, final int b)
     {
+        justRead = false;
         plate.setEmpty();
         if (body == null)
         {

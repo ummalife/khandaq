@@ -4,7 +4,12 @@ import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.Typeface;
 import android.text.Layout;
+import android.text.Spannable;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.StyleSpan;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
@@ -22,6 +27,8 @@ import org.khandaq.messenger.R;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+
+import java.util.Collections;
 
 import androidx.test.core.app.ApplicationProvider;
 
@@ -165,6 +172,55 @@ public class AirEntryMetaLayoutTest
         layOut(e, e.frame.getMeasuredWidth());
     }
 
+    /** As a text with a mention or an emoji picture in it: what changes in it changes inside the layout it has. */
+    private Entry spannableEntry(final CharSequence words)
+    {
+        return spannableEntry(words, words.length());
+    }
+
+    /** The same, bold from {@code boldFrom} before it is measured for the first time. */
+    private Entry spannableEntry(final CharSequence words, final int boldFrom)
+    {
+        final TextView text = text("");
+        text.setText(new SpannableString(words), TextView.BufferType.SPANNABLE);
+        if (boldFrom < words.length())
+        {
+            bold(text, boldFrom);
+        }
+        final Entry e = entry(text, false, false, true);
+        // As m_text: it asks for a layout when a span comes on it.
+        text.getLayoutParams().width = ViewGroup.LayoutParams.WRAP_CONTENT;
+        return e;
+    }
+
+    private static void bold(final TextView text, final int from)
+    {
+        ((Spannable) text.getText()).setSpan(new StyleSpan(Typeface.BOLD), from, text.length(),
+                                             Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    }
+
+    /** A letter that is wider when it is bold, whether the widths of letters are whole pixels or not. */
+    private static String letters(final int count)
+    {
+        return String.join("", Collections.nCopies(count, "e"));
+    }
+
+    /** The same bubble: as wide and as high, its last line as long, its mark in the same place. */
+    private static void assertSameBubble(final Entry expected, final Entry actual)
+    {
+        final Layout wanted = ((TextView) expected.body).getLayout();
+        final Layout layout = ((TextView) actual.body).getLayout();
+        assertEquals(wanted.getLineCount(), layout.getLineCount());
+        final int last = wanted.getLineCount() - 1;
+        assertEquals(wanted.getLineMax(last), layout.getLineMax(last), 0.01f);
+        assertEquals(expected.frame.getWidth(), actual.frame.getWidth());
+        assertEquals(expected.frame.getHeight(), actual.frame.getHeight());
+        assertEquals(expected.frame.isMetaOnLastLine(), actual.frame.isMetaOnLastLine());
+        assertEquals(expected.mark.getLeft(), actual.mark.getLeft());
+        assertEquals(expected.mark.getTop(), actual.mark.getTop());
+        assertEquals(timeBaseline(expected), timeBaseline(actual));
+    }
+
     /** A body that is not a text: a block {@code width} wide and {@code height} high. */
     private LinearLayout block(final int width, final int height)
     {
@@ -226,12 +282,17 @@ public class AirEntryMetaLayoutTest
     /** A line of "x" as wide as the body leaves when the meta must not fit beside it. */
     private String fullLine()
     {
+        return fullLine('x');
+    }
+
+    private String fullLine(final char letter)
+    {
         final TextView probe = text("");
-        final StringBuilder line = new StringBuilder("x");
-        // The longest run of x that still makes one line WIDTH wide: no room left for the meta beside it.
-        while (probe.getPaint().measureText(line + "x") <= WIDTH - 2)
+        final StringBuilder line = new StringBuilder().append(letter);
+        // The longest run of it that still makes one line WIDTH wide: no room left for the meta beside it.
+        while (probe.getPaint().measureText(line.toString() + letter) <= WIDTH - 2)
         {
-            line.append('x');
+            line.append(letter);
         }
         return line.toString();
     }
@@ -363,6 +424,68 @@ public class AirEntryMetaLayoutTest
         layOut(one, WIDTH / 2);
         assertSame(once, line.getLayout());
         assertEquals(WIDTH / 2, one.mark.getRight());
+    }
+
+    /** It asks for a layout until it is laid out, and the second measure of its bubble is not the answer to it. */
+    @Test
+    public void a_new_text_is_laid_out_once_for_both_measures_of_its_bubble()
+    {
+        final Entry e = spannableEntry("Salam");
+        final TextView text = (TextView) e.body;
+        text.setText(new SpannableString(String.join(" ", Collections.nCopies(23, letters(4)))),
+                     TextView.BufferType.SPANNABLE);
+        final int any = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
+        e.frame.measure(View.MeasureSpec.makeMeasureSpec(WIDTH, View.MeasureSpec.AT_MOST), any);
+        final Layout broken = text.getLayout();
+        assertTrue(broken.getLineCount() > 1);
+        assertTrue(e.frame.getMeasuredWidth() < WIDTH);
+        e.frame.measure(View.MeasureSpec.makeMeasureSpec(e.frame.getMeasuredWidth(), View.MeasureSpec.EXACTLY), any);
+        assertTrue(text.isLayoutRequested());
+        assertSame(broken, text.getLayout());
+    }
+
+    /** A mention turns bold after the measure: the lines of the text change inside the layout it keeps. */
+    @Test
+    public void lines_that_change_inside_the_layout_of_a_text_are_read_again()
+    {
+        // The last line, which the bubble grows for, stays narrower than the one above it.
+        final String words = letters(30) + "\n" + letters(24);
+        final Entry e = spannableEntry(words);
+        final TextView text = (TextView) e.body;
+        layOutInBubble(e, WIDTH);
+        final Layout layout = text.getLayout();
+        final int plain = e.frame.getWidth();
+        bold(text, 31);
+        assertTrue(text.isLayoutRequested());
+        layOutInBubble(e, WIDTH);
+        assertSame("the layout it had", layout, text.getLayout());
+
+        final Entry anew = spannableEntry(words, 31);
+        layOutInBubble(anew, WIDTH);
+        assertTrue("a wider last line", anew.frame.getWidth() > plain);
+        assertSameBubble(anew, e);
+        assertEquals((int) Math.ceil(layout.getLineMax(1)) + GAP_TO_TEXT + metaWidth(e), e.frame.getWidth());
+        assertEquals(e.frame.getWidth(), e.mark.getRight());
+    }
+
+    /** The same in a bubble that gives the text its width at once, under the map of a place. */
+    @Test
+    public void a_line_that_becomes_two_inside_the_layout_of_a_text_is_measured_again()
+    {
+        final String words = fullLine('e');
+        final Entry e = spannableEntry(words);
+        final TextView text = (TextView) e.body;
+        assertEquals(1, text.getLayout().getLineCount());
+        assertFalse(e.frame.isMetaOnLastLine());
+        bold(text, 0);
+        assertTrue(text.isLayoutRequested());
+        layOut(e);
+
+        final Entry anew = spannableEntry(words, 0);
+        layOut(anew);
+        assertEquals(2, ((TextView) anew.body).getLayout().getLineCount());
+        assertTrue(anew.frame.isMetaOnLastLine());
+        assertSameBubble(anew, e);
     }
 
     @Test

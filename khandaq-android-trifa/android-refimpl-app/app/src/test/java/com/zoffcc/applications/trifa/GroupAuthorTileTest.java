@@ -156,7 +156,8 @@ public class GroupAuthorTileTest
         assertTrue(bare(body(transcript, "private static boolean endsGroupRun(")).contains(
                 bare("groupRunKey(m, isMergedCaption(context, adapter, position))")));
         assertTrue(bare(body(transcript, "private static boolean isMergedCaption(")).contains(
-                bare("ChatCaptionHelper.is_merged_group_caption(context, Arrays.asList(file, text), 1)")));
+                bare("ChatCaptionHelper.is_merged_group_caption(context, Arrays.asList(file, text), 1, "
+                     + "adapter.album_index)")));
     }
 
     @Test

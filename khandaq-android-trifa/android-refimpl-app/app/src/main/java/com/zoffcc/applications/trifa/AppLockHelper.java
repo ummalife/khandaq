@@ -239,6 +239,20 @@ public class AppLockHelper
         return !process_unlocked && isEnabled(c) && hasPin(c);
     }
 
+    /**
+     * KHANDAQ (links, task 11): isGateUp, or the PIN the next screen start will ask for because the app was away past
+     * the timeout. A link that comes now waits for that PIN (LinkRouter) instead of opening a card under it.
+     */
+    static boolean isLockDue(final Context c)
+    {
+        if (isGateUp(c))
+        {
+            return true;
+        }
+        return was_backgrounded && isEnabled(c) && hasPin(c)
+               && System.currentTimeMillis() - backgrounded_at_ms >= (long) timeoutSec(c) * 1000L;
+    }
+
     static void register(final Application app)
     {
         app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks()

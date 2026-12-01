@@ -656,19 +656,20 @@ public class ProfileContentFragment extends Fragment
     private final AirYouScreen.Actions youActions = new AirYouScreen.Actions()
     {
         @Override
-        public void shareId()
+        public void shareProfile()
         {
-            final String id = myIdNow();
-            if (id == null)
+            // KHANDAQ (links, task 11): our link, not the bare ID (docs/LINKS.md §5).
+            final String link = myIdNow() == null ? null : OwnLink.now();
+            if (link == null)
             {
                 return;
             }
             final Intent send = new Intent(Intent.ACTION_SEND);
             send.setType("text/plain");
-            send.putExtra(Intent.EXTRA_TEXT, id);
+            send.putExtra(Intent.EXTRA_TEXT, OwnLink.shareText(requireContext(), link));
             try
             {
-                startActivity(Intent.createChooser(send, getString(R.string.air_you_share)));
+                startActivity(Intent.createChooser(send, getString(R.string.link_share_profile)));
             }
             catch (android.content.ActivityNotFoundException e)
             {
@@ -677,36 +678,23 @@ public class ProfileContentFragment extends Fragment
         }
 
         @Override
+        public void copyLink()
+        {
+            copyToClipboard(myIdNow() == null ? null : OwnLink.now(), R.string.link_copy, R.string.link_copied);
+        }
+
+        @Override
         public void copyId()
         {
-            final String id = myIdNow();
-            if (id == null || clipboard == null)
-            {
-                return;
-            }
-            try
-            {
-                clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.profile_label_myid), id));
-            }
-            catch (Exception e)
-            {
-                Log.i(TAG, "copy:EE:" + e.getMessage());
-                return;
-            }
-            final View root = getView();
-            if (root == null)
-            {
-                return;
-            }
-            // From Android 13 the system shows its own "copied" confirmation.
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)
-            {
-                AirToast.show(root, getString(R.string.air_you_copied));
-            }
-            else
-            {
-                root.announceForAccessibility(getString(R.string.air_you_copied));
-            }
+            copyToClipboard(myIdNow(), R.string.profile_label_myid, R.string.air_you_copied);
+        }
+
+        @Override
+        public void resetLink()
+        {
+            // KHANDAQ (links, task 11): Reset link is Change antispam, said for what it does to links (§10).
+            askNewAntispam(R.string.link_reset_title, R.string.link_reset_message, R.string.link_reset_action,
+                           R.string.link_reset_done);
         }
 
         @Override
@@ -781,30 +769,8 @@ public class ProfileContentFragment extends Fragment
         @Override
         public void changeAntispam()
         {
-            // E21: asked from below, the verb on the button in the danger colour.
-            AirQuestion.ask(requireContext(), getString(R.string.air_you_antispam_title),
-                            getString(R.string.air_you_antispam_message), getString(R.string.air_you_antispam_action),
-                            true, () -> {
-                        if (!is_tox_started || TrifaToxService.manually_logged_out)
-                        {
-                            return;
-                        }
-                        try
-                        {
-                            set_new_random_nospam_value();
-                        }
-                        catch (Exception e)
-                        {
-                            Log.i(TAG, "antispam:EE:" + e.getMessage());
-                            return;
-                        }
-                        update_toxid_display();
-                        final View root = getView();
-                        if (root != null)
-                        {
-                            AirToast.show(root, getString(R.string.air_you_antispam_done));
-                        }
-                    });
+            askNewAntispam(R.string.air_you_antispam_title, R.string.air_you_antispam_message,
+                           R.string.air_you_antispam_action, R.string.air_you_antispam_done);
         }
 
         @Override
@@ -842,6 +808,64 @@ public class ProfileContentFragment extends Fragment
                     });
         }
     };
+
+    /** A new random antispam after the question: Change antispam and Reset link, in their own words. */
+    private void askNewAntispam(final int title, final int message, final int verb, final int done)
+    {
+        // E21: asked from below, the verb on the button in the danger colour.
+        AirQuestion.ask(requireContext(), getString(title), getString(message), getString(verb), true, () -> {
+            if (!is_tox_started || TrifaToxService.manually_logged_out)
+            {
+                return;
+            }
+            try
+            {
+                set_new_random_nospam_value();
+            }
+            catch (Exception e)
+            {
+                Log.i(TAG, "antispam:EE:" + e.getMessage());
+                return;
+            }
+            update_toxid_display();
+            final View root = getView();
+            if (root != null)
+            {
+                AirToast.show(root, getString(done));
+            }
+        });
+    }
+
+    /** Copies the text with its label, and says so (from Android 13 the system shows its own confirmation). */
+    private void copyToClipboard(@Nullable final String text, final int label, final int copied)
+    {
+        if (text == null || clipboard == null)
+        {
+            return;
+        }
+        try
+        {
+            clipboard.setPrimaryClip(ClipData.newPlainText(getString(label), text));
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "copy:EE:" + e.getMessage());
+            return;
+        }
+        final View root = getView();
+        if (root == null)
+        {
+            return;
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)
+        {
+            AirToast.show(root, getString(copied));
+        }
+        else
+        {
+            root.announceForAccessibility(getString(copied));
+        }
+    }
 
     /** Tox takes a new name or status only while it runs, and not once a logout has begun. */
     private static boolean canSaveProfile()
@@ -1466,7 +1490,7 @@ sayPhotoFailure(R.string.profile_avatar_error_generic);
                 return;
             }
 
-            mytoxid_imageview.setImageBitmap(encodeAsBitmap("tox:" + my_tox_id_temp));
+            mytoxid_imageview.setImageBitmap(encodeAsBitmap(OwnLink.of(my_tox_id_temp, global_my_name)));
 
             // KHANDAQ (Figma): MyID = uniform muted monospace (textColor @color/onboarding_desc),
             // no per-segment pkey/nospam/checksum coloring.
@@ -1626,7 +1650,7 @@ sayPhotoFailure(R.string.profile_avatar_error_generic);
         {
             final View content = getLayoutInflater().inflate(R.layout.dialog_my_qr, null);
             final ImageView qr = content.findViewById(R.id.qr_modal_image);
-            qr.setImageBitmap(encodeAsBitmap("tox:" + MainActivity.get_my_toxid()));
+            qr.setImageBitmap(encodeAsBitmap(OwnLink.of(MainActivity.get_my_toxid(), global_my_name)));
             new androidx.appcompat.app.AlertDialog.Builder(requireContext())
                     .setView(content)
                     .setPositiveButton(android.R.string.ok, null)

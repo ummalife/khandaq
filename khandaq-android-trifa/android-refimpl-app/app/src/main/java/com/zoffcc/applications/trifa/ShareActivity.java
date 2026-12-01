@@ -22,7 +22,6 @@ package com.zoffcc.applications.trifa;
 import org.khandaq.messenger.R;
 
 import android.app.SearchManager;
-import android.content.ClipData;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -54,6 +53,8 @@ public class ShareActivity extends AppCompatActivity
     Intent intent;
     String action;
     String type;
+    /** Target lists opened and not answered yet: a newer share can open one while an older one closes. */
+    private int targetListsOpen = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState)
@@ -72,9 +73,17 @@ public class ShareActivity extends AppCompatActivity
         t1.setText(R.string.share_choose_target);
 
         HelperGeneric.logI(TAG, "onCreate");
+        handleShare(getIntent());
+    }
 
-        intent = getIntent();
-        // HelperGeneric.logI(TAG, "onCreate:intent=" + intent);
+    /**
+     * KHANDAQ (links, task 11): what a share asks, from onCreate and onNewIntent alike. This activity is singleTask:
+     * a second share while it was open came to an empty onNewIntent and was dropped. Links (VIEW) no longer come
+     * here: LinkActivity takes them, whether sharing to the app is on or off.
+     */
+    private void handleShare(final Intent incoming)
+    {
+        intent = incoming;
         action = intent.getAction();
         type = intent.getType();
 
@@ -108,116 +117,15 @@ public class ShareActivity extends AppCompatActivity
                 String query = intent.getStringExtra(SearchManager.QUERY);
                 // HelperGeneric.logI(TAG, "onCreate:query=" + query);
             }
-            else if (Intent.ACTION_SEND.equals(action) && type != null)
+            else if ((Intent.ACTION_SEND.equals(action) || Intent.ACTION_SEND_MULTIPLE.equals(action)) && type != null)
             {
-                if (("text/plain".equals(type)) && (intent.getStringExtra(Intent.EXTRA_TEXT) != null))
-                {
-                    Intent intent_friend_selection = new Intent(this, FriendSelectSingleActivity.class);
-                    intent_friend_selection.putExtra("offline", 1);
-                    intent_friend_selection.putExtra("ngc_groups", 1);
-                    intent_friend_selection.putExtra("favorites", 1);
-                    startActivityForResult(intent_friend_selection, SelectFriendSingleActivity_ID);
-                }
-                else
-                {
-                    Intent intent_friend_selection = new Intent(this, FriendSelectSingleActivity.class);
-                    intent_friend_selection.putExtra("offline", 1);
-                    intent_friend_selection.putExtra("ngc_groups", 1);
-                    intent_friend_selection.putExtra("favorites", 1);
-                    startActivityForResult(intent_friend_selection, SelectFriendSingleActivity_ID);
-                }
-            }
-            else if (Intent.ACTION_SEND_MULTIPLE.equals(action) && type != null)
-            {
-                if ("text/plain".equals(type))
-                {
-                    Intent intent_friend_selection = new Intent(this, FriendSelectSingleActivity.class);
-                    intent_friend_selection.putExtra("offline", 1);
-                    intent_friend_selection.putExtra("ngc_groups", 1);
-                    intent_friend_selection.putExtra("favorites", 1);
-                    startActivityForResult(intent_friend_selection, SelectFriendSingleActivity_ID);
-                }
-                else
-                {
-                    Intent intent_friend_selection = new Intent(this, FriendSelectSingleActivity.class);
-                    intent_friend_selection.putExtra("offline", 1);
-                    intent_friend_selection.putExtra("ngc_groups", 1);
-                    intent_friend_selection.putExtra("favorites", 1);
-                    startActivityForResult(intent_friend_selection, SelectFriendSingleActivity_ID);
-                }
-            }
-            else if (Intent.ACTION_VIEW.equals(action))
-            {
-                ClipData cdata = intent.getClipData();
-                // HelperGeneric.logI(TAG, "onCreate:cdata=" + cdata);
-                if (cdata != null)
-                {
-                    int item_count = cdata.getItemCount();
-                    // HelperGeneric.logI(TAG, "onCreate:item_count=" + item_count);
-                    // HelperGeneric.logI(TAG, "onCreate:getDescription=" + cdata.getDescription());
-                }
-
-                Uri data = intent.getData();
-                // HelperGeneric.logI(TAG, "onCreate:data=" + data);
-                String dataString = intent.getDataString();
-                // HelperGeneric.logI(TAG, "onCreate:dataString=" + dataString);
-                String shareWith = dataString.substring(dataString.lastIndexOf('/') + 1);
-                // HelperGeneric.logI(TAG, "onCreate:shareWith=" + shareWith);
-
-                // KHANDAQ (testers' ideas, 0.2.67): a tox: link, tox:ID or tox://ID in any case, opens New contact
-                // with the ID filled in (ToxLink); it used to be read here and dropped. A 64-character key is a
-                // group's: normalize_tox_address took it for an ID first, so Join group was never reached.
-                if (ToxLink.isToxLink(dataString))
-                {
-                    final ToxLink.Parsed link = ToxLink.parse(dataString);
-                    if (link.kind == ToxLink.Kind.CONTACT)
-                    {
-                        t1.setText(getString(R.string.share_id_label) + link.hex);
-                        handleToxFriendInvite(link.hex);
-                    }
-                    else if (link.kind == ToxLink.Kind.GROUP)
-                    {
-                        handleToxNGCPublicGroupInvite(link.hex);
-                    }
-                    else
-                    {
-                        // Nothing in it reads as an ID.
-                        HelperGeneric.logI(TAG, "onCreate:tox link without an ID");
-                        this.finish();
-                    }
-                }
-                else if (dataString != null)
-                {
-                    final String groupId = parseKhandaqGroupId(dataString);
-                    if (groupId != null)
-                    {
-                        handleToxNGCPublicGroupInvite(groupId);
-                    }
-                }
-            }
-            else
-            {
-                ClipData cdata = intent.getClipData();
-                // HelperGeneric.logI(TAG, "onCreate:cdata=" + cdata);
-                if (cdata != null)
-                {
-                    int item_count = cdata.getItemCount();
-                    // HelperGeneric.logI(TAG, "onCreate:item_count=" + item_count);
-                    // HelperGeneric.logI(TAG, "onCreate:getDescription=" + cdata.getDescription());
-                }
-
-                Uri data = intent.getData();
-                // HelperGeneric.logI(TAG, "onCreate:data=" + data);
-                String dataString = intent.getDataString();
-                // HelperGeneric.logI(TAG, "onCreate:dataString=" + dataString);
-                try
-                {
-                    String shareWith = dataString.substring(dataString.lastIndexOf('/') + 1);
-                    // HelperGeneric.logI(TAG, "onCreate:shareWith=" + shareWith);
-                }
-                catch (Exception e2)
-                {
-                }
+                // Text or files, one or several: the same list of chats to send them to.
+                Intent intent_friend_selection = new Intent(this, FriendSelectSingleActivity.class);
+                intent_friend_selection.putExtra("offline", 1);
+                intent_friend_selection.putExtra("ngc_groups", 1);
+                intent_friend_selection.putExtra("favorites", 1);
+                targetListsOpen++;
+                startActivityForResult(intent_friend_selection, SelectFriendSingleActivity_ID);
             }
         }
         catch (Exception e)
@@ -231,7 +139,9 @@ public class ShareActivity extends AppCompatActivity
     protected void onNewIntent(Intent intent)
     {
         super.onNewIntent(intent);
-        // HelperGeneric.logI(TAG, "onNewIntent:intent=" + intent);
+        setIntent(intent);
+        // KHANDAQ (links, task 11): the new share replaces the one this screen was open for.
+        handleShare(intent);
     }
 
     public void onActivityResult(int requestCode, int resultCode, Intent data)
@@ -240,10 +150,15 @@ public class ShareActivity extends AppCompatActivity
         HelperGeneric.logI(TAG, "onActivityResult:intent=" + data);
         if (requestCode == SelectFriendSingleActivity_ID)
         {
+            targetListsOpen = Math.max(0, targetListsOpen - 1);
             if (resultCode != RESULT_OK)
             {
-                // backing out of the target list used to leave this placeholder screen behind
-                this.finish();
+                // backing out of the target list used to leave this placeholder screen behind. KHANDAQ (links,
+                // task 11): not when a newer share opened its own list meanwhile (singleTask closed the old one).
+                if (targetListsOpen == 0)
+                {
+                    this.finish();
+                }
                 return;
             }
             if (resultCode == RESULT_OK)
@@ -379,43 +294,6 @@ public class ShareActivity extends AppCompatActivity
                 }
             }
         }
-    }
-
-    /**
-     * KHANDAQ (testers' ideas, 0.2.67): New contact with the ID of a tox: link filled in; this only logged the ID
-     * before. With the profile not open yet (a cold start: the password or the PIN still to come), the ID waits and
-     * the main screen opens New contact with it after the unlock (ToxLink.openPending). The ID is not logged.
-     */
-    void handleToxFriendInvite(final String friend_address)
-    {
-        HelperGeneric.logI(TAG, "handleToxFriendInvite");
-        if (TrifaToxService.orma == null)
-        {
-            ToxLink.storePending(friend_address, System.currentTimeMillis());
-            final Intent start_app = new Intent(this, StartMainActivityWrapper.class);
-            start_app.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(start_app);
-        }
-        else
-        {
-            ToxLink.openNewContact(this, friend_address);
-        }
-        // close this share activity
-        this.finish();
-    }
-
-    void handleToxNGCPublicGroupInvite(final String ngc_group_pubkey)
-    {
-        try
-        {
-            HelperGeneric.logI(TAG, "handleToxFriendInvite:ngc_group_pubkey=" + ngc_group_pubkey.substring(0, 5));
-        }
-        catch(Exception ignored)
-        {
-        }
-        JoinPublicGroupActivity.show_join_public_group_activity(this, ngc_group_pubkey);
-        // close this share activity
-        this.finish();
     }
 
     @Nullable

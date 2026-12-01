@@ -110,6 +110,7 @@ dependencyVerification {
         'androidx.window:window:1.0.0:window-1.0.0.aar:3212985be4127373ca4d0ea7f8b81a250ae2105e924f7940105d067a0f9ac130',
         'androidx.work:work-runtime:2.9.1:work-runtime-2.9.1.aar:1be76486b894af179462941a39cab242b00d7235c3aeb4d756f45262b0c2e4a3',
         'com.almworks.sqlite4java:sqlite4java:1.0.392:sqlite4java-1.0.392.jar:243a64470fda0e86a6fddeb0af4c7aa9426ce84e68cbfe18d75ee5da4b7e0b92',
+        'com.android.installreferrer:installreferrer:2.2:installreferrer-2.2.aar:7112e592c429949787c168c5ac62721144a73b649050684557fdbdba5dd3b66a',
         'com.android.tools.ddms:ddmlib:31.6.0:ddmlib-31.6.0.jar:c571c0224fe3e7e6607196d95cc3142fdc19f013e8f1510f68c7b4a686c53809',
         'com.android.tools.emulator:proto:31.6.0:proto-31.6.0.jar:5994f35bcfe498aee92a82340b7600902439b1aa153b9398591105c4e00bb994',
         'com.android.tools.utp:android-device-provider-ddmlib-proto:31.6.0:android-device-provider-ddmlib-proto-31.6.0.jar:da9f3f3dae26544c90668549584765d5854a87c425d2cfe577cd34d3600ea097',

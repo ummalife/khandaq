@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (links, task 11): links and invitations (docs/LINKS.md). The ru and en texts are the contract's. -->
+<resources>
+    <string name="link_card_title">رابط</string>
+    <string name="link_card_name_from_link">الاسم مذكور في الرابط</string>
+    <string name="link_card_contact_format">جهة الاتصال %1$s</string>
+    <string name="link_card_group_format">المجموعة %1$s</string>
+    <string name="link_card_show_id">إظهار المعرّف كاملًا</string>
+    <string name="link_card_hide_id">إخفاء المعرّف</string>
+    <string name="link_card_status_self">هذا رابطك أنت.</string>
+    <string name="link_card_status_blocked">لقد حظرت هذا الشخص.</string>
+    <string name="link_card_status_request_sent">أُرسل الطلب، بانتظار الرد.</string>
+    <string name="link_card_status_request_received">أرسل إليك هذا الشخص طلبًا بالفعل.</string>
+    <string name="link_card_unblock">إلغاء الحظر</string>
+    <string name="link_card_send_message">إرسال رسالة</string>
+    <string name="link_card_open_chat">فتح المحادثة</string>
+    <string name="link_card_accept">قبول الطلب</string>
+    <string name="link_card_add">إضافة إلى جهات الاتصال</string>
+    <string name="link_card_group_open">فتح المجموعة</string>
+    <string name="link_card_group_join">الانضمام إلى المجموعة</string>
+    <string name="link_error_damaged">الرابط تالف أو مقطوع. اطلب إرساله مرة أخرى.</string>
+    <string name="link_error_update">هذا الرابط يتطلب إصدارًا أحدث من Khandaq. حدّث التطبيق.</string>
+    <string name="link_error_not_khandaq">هذا ليس رابط Khandaq.</string>
+    <string name="link_error_enter_id">إدخال المعرّف يدويًا</string>
+    <string name="link_error_update_app">تحديث Khandaq</string>
+    <string name="link_share_profile">مشاركة الملف الشخصي</string>
+    <string name="link_copy">نسخ الرابط</string>
+    <string name="link_copied">تم نسخ الرابط</string>
+    <string name="link_share_text_format">أضفني على Khandaq: %1$s</string>
+    <string name="link_reset">إعادة تعيين الرابط</string>
+    <string name="link_reset_title">إعادة تعيين الرابط؟</string>
+    <string name="link_reset_message">ستتوقف الروابط ورموز QR القديمة عن العمل. تبقى جهات اتصالك.</string>
+    <string name="link_reset_action">إعادة تعيين</string>
+    <string name="link_reset_done">أُعيد تعيين الرابط: شارك الرابط الجديد</string>
+    <string name="link_paste_question">هل لديك رابط دعوة؟</string>
+    <string name="link_paste_button">لصق رابط الدعوة</string>
+</resources>

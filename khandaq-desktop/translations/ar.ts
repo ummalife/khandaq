@@ -6033,24 +6033,24 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>الاسم طويل جدًا. اختصره بمقدار %1 من الأحرف.</translation>
     </message>
     <message>
-        <source>HTML and code are not allowed in a name. Use letters only.</source>
+        <source>HTML and code are not allowed in a name. Use letters and digits only.</source>
         <comment>under the name field: it has &lt;, &gt;, an &amp;entity; or javascript:</comment>
-        <translation>لا يُسمح بـ HTML أو الشيفرة في الاسم. استخدم الحروف فقط.</translation>
+        <translation>لا يُسمح بـ HTML أو الشيفرة في الاسم. استخدم الحروف والأرقام فقط.</translation>
     </message>
     <message>
-        <source>Digits are not allowed in a name: “%1”. Use letters only.</source>
-        <comment>under the name field; %1 is the digit</comment>
-        <translation>لا يُسمح بالأرقام في الاسم: «%1». استخدم الحروف فقط.</translation>
+        <source>This number sign is not allowed in a name: “%1”. Use regular letters and digits.</source>
+        <comment>under the name field; %1 is a superscript, a circled number, a Roman numeral or a fraction</comment>
+        <translation>لا يُسمح بهذا الرمز العددي في الاسم: «%1». استخدم الحروف والأرقام العادية.</translation>
     </message>
     <message>
-        <source>Punctuation is not allowed in a name: “%1”. Use letters and spaces only.</source>
+        <source>A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “%1”.</source>
         <comment>under the name field; %1 is the punctuation mark</comment>
-        <translation>لا يُسمح بعلامات الترقيم في الاسم: «%1». استخدم الحروف والمسافات فقط.</translation>
+        <translation>يمكن وضع الشرطة أو الفاصلة العليا بين حرفين فقط، ولا يُسمح بعلامات ترقيم أخرى: «%1».</translation>
     </message>
     <message>
-        <source>Symbols are not allowed in a name: “%1”. Use letters only.</source>
+        <source>Symbols are not allowed in a name: “%1”. Use letters and digits only.</source>
         <comment>under the name field; %1 is the symbol</comment>
-        <translation>لا يُسمح بالرموز في الاسم: «%1». استخدم الحروف فقط.</translation>
+        <translation>لا يُسمح بالرموز في الاسم: «%1». استخدم الحروف والأرقام فقط.</translation>
     </message>
     <message>
         <source>Emoji are not allowed in a name. Remove them.</source>
@@ -6088,14 +6088,24 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>علامات كثيرة جدًا على حرف واحد: أبقِ %1 علامات مختلفة على الأكثر.</translation>
     </message>
     <message>
-        <source>Use regular letters instead of styled ones: “%1”.</source>
-        <comment>under the name field; %1 is a styled letter such as a full-width or bold mathematical one</comment>
-        <translation>استخدم الحروف العادية بدلًا من الحروف المزخرفة: «%1».</translation>
+        <source>Use regular letters and digits instead of styled ones: “%1”.</source>
+        <comment>under the name field; %1 is a styled letter or digit such as a full-width or bold mathematical one</comment>
+        <translation>استخدم الحروف والأرقام العادية بدلًا من المزخرفة: «%1».</translation>
     </message>
     <message>
         <source>The word “%1” mixes alphabets. Type each word in one alphabet.</source>
         <comment>under the name field; %1 is the word</comment>
         <translation>الكلمة «%1» تخلط بين أبجديات مختلفة. اكتب كل كلمة بأبجدية واحدة.</translation>
+    </message>
+    <message>
+        <source>A name needs at least one letter.</source>
+        <comment>under the name field: it has only digits</comment>
+        <translation>يجب أن يحتوي الاسم على حرف واحد على الأقل.</translation>
+    </message>
+    <message>
+        <source>The name mixes digits of different writing systems: “%1”. Type all digits the same way.</source>
+        <comment>under the name field; %1 is the first digit that is not like the others</comment>
+        <translation>في الاسم أرقام من أنظمة كتابة مختلفة: «%1». اكتب كل الأرقام بالشكل نفسه.</translation>
     </message>
     <message>
         <source>A username cannot contain spaces.</source>

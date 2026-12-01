@@ -195,18 +195,18 @@ void TestNameRules::copiesAreTheContractsFiles()
 void TestNameRules::tableAndVectorsAreOneVersion()
 {
     const QJsonObject table = readJson(tablePath);
-    QCOMPARE(table.value(QStringLiteral("contract_version")).toInt(), 1);
-    QCOMPARE(vectors.value(QStringLiteral("contract_version")).toInt(), 1);
+    QCOMPARE(table.value(QStringLiteral("contract_version")).toInt(), 2);
+    QCOMPARE(vectors.value(QStringLiteral("contract_version")).toInt(), 2);
     QCOMPARE(table.value(QStringLiteral("unicode_version")).toString(),
              vectors.value(QStringLiteral("unicode_version")).toString());
     const QJsonObject limits = vectors.value(QStringLiteral("limits")).toObject();
     QCOMPARE(limits.value(QStringLiteral("max_code_points")).toInt(), Names::maxCodePoints);
     QCOMPARE(limits.value(QStringLiteral("max_utf8_bytes")).toInt(), Names::maxUtf8Bytes);
     QCOMPARE(limits.value(QStringLiteral("max_marks_per_letter")).toInt(), Names::maxMarksPerLetter);
-    // 135 names, 12 display texts, 10 handles: none of them may go missing from a copy.
-    QCOMPARE(vectors.value(QStringLiteral("cases")).toArray().size(), 135);
+    // 224 names, 12 display texts, 16 handles: none of them may go missing from a copy.
+    QCOMPARE(vectors.value(QStringLiteral("cases")).toArray().size(), 224);
     QCOMPARE(vectors.value(QStringLiteral("display_text_cases")).toArray().size(), 12);
-    QCOMPARE(vectors.value(QStringLiteral("handle_cases")).toArray().size(), 10);
+    QCOMPARE(vectors.value(QStringLiteral("handle_cases")).toArray().size(), 16);
 }
 
 QJsonObject TestNameRules::paramsOf(const Names::Verdict& verdict)
@@ -361,15 +361,18 @@ void TestNameRules::incomingHandle()
 
 void TestNameRules::propertiesHoldForEveryCodePoint()
 {
-    // name_fuzz.py P1 to P3: every code point of the BMP and every 7th beyond it, alone and
-    // between two letters. A failure names the first code point that breaks a property.
+    // name_fuzz.py P1 to P3: every code point of the BMP and every 7th beyond it, alone, between
+    // two letters, and beside connectors and a digit. A failure names the first code point that
+    // breaks a property.
     int checked = 0;
     for (uint codePoint = 0; codePoint <= 0x10FFFF; codePoint += codePoint < 0x10000 ? 1 : 7) {
         if (codePoint >= 0xD800 && codePoint <= 0xDFFF) {
             continue;
         }
         const QString single = QString::fromUcs4(&codePoint, 1);
-        const QStringList texts{single, QStringLiteral("a") + single + QStringLiteral("b")};
+        const QStringList texts{single, QStringLiteral("a") + single + QStringLiteral("b"),
+                                QStringLiteral("a-") + single + QStringLiteral("'b2") + single
+                                    + QStringLiteral("-c")};
         for (const QString& text : texts) {
             const QString cleaned = Names::sanitizeIncomingName(text);
             if (Names::sanitizeIncomingName(cleaned) != cleaned) {
@@ -389,7 +392,7 @@ void TestNameRules::propertiesHoldForEveryCodePoint()
             ++checked;
         }
     }
-    QVERIFY(checked > 2 * 0xF000);
+    QVERIFY(checked > 3 * 0xF000);
 }
 
 void TestNameRules::classesComeFromTheTableNotFromQt()
@@ -406,6 +409,23 @@ void TestNameRules::classesComeFromTheTableNotFromQt()
     QCOMPARE(classOf(0x20), '_');
     QCOMPARE(classOf(0x0301), 'M');
     QCOMPARE(classOf(0xFF21), 'C'); // FULLWIDTH LATIN CAPITAL A
+    // Decimal digits are class D with the script of their system; a styled one is class C, and any
+    // other number class N, without a script.
+    QCOMPARE(classOf('7'), 'D');
+    QCOMPARE(Names::scriptOf('7'), QStringLiteral("Common"));
+    QCOMPARE(classOf(0x0667), 'D');
+    QCOMPARE(Names::scriptOf(0x0667), QStringLiteral("Arabic"));
+    QCOMPARE(classOf(0x09E6), 'D'); // BENGALI DIGIT ZERO
+    QCOMPARE(Names::scriptOf(0x09E6), QStringLiteral("Bengali"));
+    QCOMPARE(classOf(0x11F50), 'D'); // KAWI DIGIT ZERO (15.0)
+    QCOMPARE(classOf(0xFF17), 'C'); // FULLWIDTH DIGIT SEVEN
+    QCOMPARE(classOf(0x00B2), 'N'); // SUPERSCRIPT TWO
+    QCOMPARE(classOf(0x2168), 'N'); // ROMAN NUMERAL NINE
+    QCOMPARE(Names::scriptOf(0x2168), QString());
+    // The connectors are punctuation as before: the rules, not the table, keep them between letters.
+    for (const uint connector : {0x002Du, 0x2010u, 0x0027u, 0x2019u}) {
+        QCOMPARE(classOf(connector), 'P');
+    }
     QCOMPARE(classOf(0x110000), 'U');
 }
 
@@ -472,7 +492,7 @@ void TestNameRules::keptNamesShowAsTheyWouldNow()
     QVERIFY(!Names::keptNameIsNone(QStringLiteral("Isa #9E2A71"), key));
     QCOMPARE(Names::keptCleanName(QStringLiteral("Isa #9E2A71"), key), QStringLiteral("Isa"));
     // The suffix of another key is a part of the name, cleaned with it.
-    QCOMPARE(Names::keptName(QStringLiteral("Member #000000"), key, Role::Member), QStringLiteral("Member"));
+    QCOMPARE(Names::keptName(QStringLiteral("Member #000000"), key, Role::Member), QStringLiteral("Member 000000"));
     QCOMPARE(Names::keptName(QStringLiteral("Isa #ABCDEF"), key, Role::Member), QStringLiteral("Isa ABCDEF"));
     QCOMPARE(Names::withoutKeySuffix(QStringLiteral("Isa #9E2A71"), key), QStringLiteral("Isa"));
     QCOMPARE(Names::withoutKeySuffix(QStringLiteral("Isa #ABCDEF"), key), QStringLiteral("Isa #ABCDEF"));

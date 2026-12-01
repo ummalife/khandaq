@@ -67,7 +67,7 @@ struct Table
 
 bool knownClass(const QString& name, CharClass* out)
 {
-    static const QString letters = QStringLiteral("_WIUDPSECLM");
+    static const QString letters = QStringLiteral("_WIUDNPSECLM");
     if (name.size() != 1 || !letters.contains(name.at(0))) {
         return false;
     }
@@ -253,7 +253,7 @@ bool scriptsFit(const QSet<QString>& scripts)
     return false;
 }
 
-/** The scripts of the code points that are not Common or Inherited. */
+/** The scripts of the letters, marks and digits among the code points, without Common and Inherited. */
 QSet<QString> realScripts(const CodePoints& codePoints, int start = 0, int end = -1)
 {
     if (end < 0) {
@@ -262,14 +262,59 @@ QSet<QString> realScripts(const CodePoints& codePoints, int start = 0, int end =
     QSet<QString> scripts;
     for (int i = start; i < end; ++i) {
         const QString script = scriptOf(codePoints.at(i));
-        if (!isNeutral(script)) {
+        if (!script.isEmpty() && !isNeutral(script)) {
             scripts.insert(script);
         }
     }
     return scripts;
 }
 
-/** A word as [letter + its marks, ...]; a mark with nothing before it is a cluster of its own. */
+bool isLetter(uint codePoint)
+{
+    return classify(codePoint) == CharClass::Letter;
+}
+
+bool isLetterOrMark(uint codePoint)
+{
+    const CharClass charClass = classify(codePoint);
+    return charClass == CharClass::Letter || charClass == CharClass::Mark;
+}
+
+/** A letter of a script, not a Common one (\u30FC, \u02BC, \u0640). */
+bool isRealLetter(uint codePoint)
+{
+    return isLetter(codePoint) && !isNeutral(scriptOf(codePoint));
+}
+
+/** The zero of the ten digits a digit belongs to, 0 for anything else: one range is one system. */
+uint digitSystem(uint codePoint)
+{
+    const Range* range = rangeOf(codePoint);
+    return range && range->charClass == CharClass::Digit ? range->first : 0;
+}
+
+/**
+ * The ASCII form of the only punctuation a name keeps, and only between two letters: a hyphen
+ * (U+002D, U+2010) and an apostrophe (U+0027, U+2019). 0 for anything else.
+ */
+uint connectorForm(uint codePoint)
+{
+    switch (codePoint) {
+    case 0x002D:
+    case 0x2010:
+        return '-';
+    case 0x0027:
+    case 0x2019:
+        return '\'';
+    default:
+        return 0;
+    }
+}
+
+/**
+ * A word as [letter + its marks, ...]; a mark with nothing before it, a digit, a connector and a
+ * space are clusters of their own.
+ */
 QVector<CodePoints> clusters(const CodePoints& word)
 {
     QVector<CodePoints> out;
@@ -484,7 +529,8 @@ CodePoints markRules(const CodePoints& word)
     uint lastMark = 0;
     bool hasLastMark = false;
     for (uint codePoint : word) {
-        if (classify(codePoint) == CharClass::Mark) {
+        const CharClass charClass = classify(codePoint);
+        if (charClass == CharClass::Mark) {
             if (afterLetter && marks < maxMarksPerLetter
                 && !(hasLastMark && codePoint == lastMark)) {
                 out.append(codePoint);
@@ -494,7 +540,7 @@ CodePoints markRules(const CodePoints& word)
             }
         } else {
             out.append(codePoint);
-            afterLetter = true;
+            afterLetter = charClass == CharClass::Letter;
             marks = 0;
             hasLastMark = false;
         }
@@ -502,24 +548,27 @@ CodePoints markRules(const CodePoints& word)
     return out;
 }
 
-/** Keeps the letters of the word's dominant script (set); drops the others with their marks. */
-CodePoints filterWord(const CodePoints& word)
+/**
+ * Keeps the letters of the part's dominant script (set); drops the others with their marks, and the
+ * digits of other scripts. A part without a letter of a real script keeps only its digits.
+ */
+CodePoints filterPart(const CodePoints& part)
 {
-    const QVector<CodePoints> parts = clusters(word);
-    QStringList scripts;
+    const QVector<CodePoints> pieces = clusters(part);
     QStringList real;
-    for (const CodePoints& cluster : parts) {
-        const QString script = scriptOf(cluster.first());
-        scripts.append(script);
-        if (!isNeutral(script)) {
-            real.append(script);
+    CodePoints digits;
+    for (const CodePoints& cluster : pieces) {
+        if (isRealLetter(cluster.first())) {
+            real.append(scriptOf(cluster.first()));
+        } else if (classify(cluster.first()) == CharClass::Digit) {
+            digits.append(cluster.first());
         }
     }
     if (real.isEmpty()) {
-        return CodePoints(); // nothing but Common letters (ー, ʼ, ـ)
+        return digits; // or nothing but Common letters (\u30FC, \u02BC, \u0640)
     }
-    if (scriptsFit(realScripts(word))) {
-        return word; // letters AND marks fit, as validateOwnName checks
+    if (scriptsFit(realScripts(part))) {
+        return part; // letters, marks AND digits fit, as validateOwnName checks
     }
 
     QVector<QSet<QString>> candidates;
@@ -560,12 +609,11 @@ CodePoints filterWord(const CodePoints& word)
     const QSet<QString>& kept = candidates.at(best);
 
     CodePoints out;
-    for (int i = 0; i < parts.size(); ++i) {
-        const QString& script = scripts.at(i);
+    for (const CodePoints& cluster : pieces) {
+        const QString script = scriptOf(cluster.first());
         if (!isNeutral(script) && !kept.contains(script)) {
             continue;
         }
-        const CodePoints& cluster = parts.at(i);
         out.append(cluster.first());
         for (int m = 1; m < cluster.size(); ++m) {
             const QString markScript = scriptOf(cluster.at(m));
@@ -574,47 +622,34 @@ CodePoints filterWord(const CodePoints& word)
             }
         }
     }
-    return realScripts(out).isEmpty() ? CodePoints() : out;
-}
-
-/**
- * Cuts before a letter (with its marks) so that both limits hold; a cut word left without a letter
- * of a real script goes as well.
- */
-CodePoints truncate(const CodePoints& text)
-{
-    CodePoints out;
-    int size = 0;
-    bool cut = false;
-    for (const CodePoints& cluster : clusters(text)) {
-        const int clusterSize = utf8Length(cluster);
-        if (out.size() + cluster.size() > maxCodePoints || size + clusterSize > maxUtf8Bytes) {
-            cut = true;
-            break;
-        }
-        out += cluster;
-        size += clusterSize;
-    }
-    while (!out.isEmpty() && out.last() == ' ') {
-        out.removeLast();
-    }
-    if (cut && !out.isEmpty()) {
-        int space = out.size() - 1;
-        while (space >= 0 && out.at(space) != ' ') {
-            --space;
-        }
-        if (realScripts(out, space + 1).isEmpty()) {
-            out.resize(std::max(space, 0));
-        }
-    }
     return out;
 }
 
-CodePoints sanitize(const CodePoints& raw)
+/** NFC may reorder or compose marks the filter left: NFC and the mark rule until both hold. */
+CodePoints settled(const CodePoints& part)
 {
-    const CodePoints text = fold(nfc(raw));
-    QVector<CodePoints> words;
-    CodePoints current;
+    CodePoints text = part;
+    for (;;) {
+        const CodePoints next = markRules(nfc(text));
+        if (next == text) {
+            return text;
+        }
+        text = next;
+    }
+}
+
+/** A run of letters, marks and digits, and what stands before it: a connector, or a space. */
+struct Part
+{
+    uint joiner;
+    CodePoints text;
+};
+
+/** The parts of a name; two separators in a row have an empty part between them. */
+QVector<Part> splitParts(const CodePoints& text)
+{
+    QVector<Part> parts;
+    Part current{' ', CodePoints()};
     for (uint codePoint : text) {
         switch (classify(codePoint)) {
         case CharClass::Invisible:
@@ -623,39 +658,123 @@ CodePoints sanitize(const CodePoints& raw)
             break;
         case CharClass::Letter:
         case CharClass::Mark:
-            current.append(codePoint);
+        case CharClass::Digit:
+            current.text.append(codePoint);
             break;
-        default: // space, other White_Space, digit, punctuation, symbol, emoji
-            if (!current.isEmpty()) {
-                words.append(current);
-                current.clear();
-            }
+        default: { // space, other White_Space, other number, punctuation, symbol, emoji
+            parts.append(current);
+            const uint connector = connectorForm(codePoint);
+            current = Part{connector ? connector : ' ', CodePoints()};
             break;
         }
+        }
     }
-    if (!current.isEmpty()) {
-        words.append(current);
-    }
+    parts.append(current);
+    return parts;
+}
 
-    CodePoints joined;
-    for (const CodePoints& rawWord : words) {
-        CodePoints word = filterWord(markRules(rawWord));
-        // NFC may reorder or compose marks the filter left: settle both rules.
-        for (;;) {
-            const CodePoints settled = markRules(nfc(word));
-            if (settled == word) {
-                break;
+/**
+ * Drops the digits of every system but the one most digits of the name belong to; of equals, the
+ * one that comes first.
+ */
+void keepOneDigitSystem(QVector<Part>* parts)
+{
+    QVector<QPair<uint, int>> systems; // system, digits; in order of appearance
+    for (const Part& part : *parts) {
+        for (uint codePoint : part.text) {
+            const uint system = digitSystem(codePoint);
+            if (!system) {
+                continue;
             }
-            word = settled;
-        }
-        if (!word.isEmpty()) {
-            if (!joined.isEmpty()) {
-                joined.append(' ');
+            auto known = std::find_if(systems.begin(), systems.end(),
+                                      [system](const QPair<uint, int>& one) { return one.first == system; });
+            if (known == systems.end()) {
+                systems.append(qMakePair(system, 1));
+            } else {
+                ++known->second;
             }
-            joined += word;
         }
     }
-    return truncate(joined);
+    if (systems.size() < 2) {
+        return;
+    }
+    QPair<uint, int> best = systems.first();
+    for (const QPair<uint, int>& one : systems) {
+        if (one.second > best.second) {
+            best = one;
+        }
+    }
+    for (Part& part : *parts) {
+        CodePoints text;
+        for (uint codePoint : part.text) {
+            const uint system = digitSystem(codePoint);
+            if (!system || system == best.first) {
+                text.append(codePoint);
+            }
+        }
+        part.text = settled(text);
+    }
+}
+
+/** Steps 3 to 5 of NAMES.md §5.1. */
+CodePoints cleaned(const CodePoints& text)
+{
+    QVector<Part> parts = splitParts(text);
+    for (Part& part : parts) {
+        part.text = settled(filterPart(markRules(part.text)));
+    }
+    keepOneDigitSystem(&parts);
+
+    CodePoints out;
+    CodePoints before; // the part right before this one
+    QSet<QString> scripts; // of the word so far
+    for (const Part& part : parts) {
+        if (!part.text.isEmpty()) {
+            const QSet<QString> own = realScripts(part.text);
+            QSet<QString> together = scripts;
+            together.unite(own);
+            if (part.joiner != ' ' && !before.isEmpty() && isLetterOrMark(before.last())
+                && isLetter(part.text.first()) && scriptsFit(together)) {
+                out.append(part.joiner);
+                scripts = together;
+            } else {
+                if (!out.isEmpty()) {
+                    out.append(' ');
+                }
+                scripts = own;
+            }
+            out += part.text;
+        }
+        before = part.text;
+    }
+    return std::any_of(out.cbegin(), out.cend(), isLetter) ? out : CodePoints();
+}
+
+/** Cuts before a letter (with its marks), digit, connector or space so that both limits hold. */
+CodePoints cutToLimits(const CodePoints& text)
+{
+    int end = 0;
+    int size = 0;
+    for (const CodePoints& cluster : clusters(text)) {
+        size += utf8Length(cluster);
+        if (end + cluster.size() > maxCodePoints || size > maxUtf8Bytes) {
+            break;
+        }
+        end += cluster.size();
+    }
+    return text.mid(0, end);
+}
+
+CodePoints sanitize(const CodePoints& raw)
+{
+    CodePoints text = cleaned(fold(nfc(raw)));
+    for (;;) {
+        const CodePoints cut = cutToLimits(text);
+        if (cut == text) {
+            return text;
+        }
+        text = cleaned(cut);
+    }
 }
 
 // ---- display text ---------------------------------------------------------------------------
@@ -698,13 +817,13 @@ const CodeMessage messages[] = {
         "under the name field: it is empty")},
     {"too_long", QT_TRANSLATE_NOOP3("Names", "The name is too long. Shorten it by %1 character(s).",
         "under the name field; %1 is how many characters must go")},
-    {"markup", QT_TRANSLATE_NOOP3("Names", "HTML and code are not allowed in a name. Use letters only.",
+    {"markup", QT_TRANSLATE_NOOP3("Names", "HTML and code are not allowed in a name. Use letters and digits only.",
         "under the name field: it has <, >, an &entity; or javascript:")},
-    {"digit", QT_TRANSLATE_NOOP3("Names", "Digits are not allowed in a name: “%1”. Use letters only.",
-        "under the name field; %1 is the digit")},
-    {"punctuation", QT_TRANSLATE_NOOP3("Names", "Punctuation is not allowed in a name: “%1”. Use letters and spaces only.",
+    {"digit", QT_TRANSLATE_NOOP3("Names", "This number sign is not allowed in a name: “%1”. Use regular letters and digits.",
+        "under the name field; %1 is a superscript, a circled number, a Roman numeral or a fraction")},
+    {"punctuation", QT_TRANSLATE_NOOP3("Names", "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “%1”.",
         "under the name field; %1 is the punctuation mark")},
-    {"symbol", QT_TRANSLATE_NOOP3("Names", "Symbols are not allowed in a name: “%1”. Use letters only.",
+    {"symbol", QT_TRANSLATE_NOOP3("Names", "Symbols are not allowed in a name: “%1”. Use letters and digits only.",
         "under the name field; %1 is the symbol")},
     {"emoji", QT_TRANSLATE_NOOP3("Names", "Emoji are not allowed in a name. Remove them.",
         "under the name field")},
@@ -720,10 +839,14 @@ const CodeMessage messages[] = {
         "under the name field")},
     {"too_many_marks", QT_TRANSLATE_NOOP3("Names", "Too many marks on one letter: keep at most %1 different ones.",
         "under the name field; %1 is a number (4)")},
-    {"compat_char", QT_TRANSLATE_NOOP3("Names", "Use regular letters instead of styled ones: “%1”.",
-        "under the name field; %1 is a styled letter such as a full-width or bold mathematical one")},
+    {"compat_char", QT_TRANSLATE_NOOP3("Names", "Use regular letters and digits instead of styled ones: “%1”.",
+        "under the name field; %1 is a styled letter or digit such as a full-width or bold mathematical one")},
     {"mixed_script", QT_TRANSLATE_NOOP3("Names", "The word “%1” mixes alphabets. Type each word in one alphabet.",
         "under the name field; %1 is the word")},
+    {"no_letter", QT_TRANSLATE_NOOP3("Names", "A name needs at least one letter.",
+        "under the name field: it has only digits")},
+    {"mixed_digits", QT_TRANSLATE_NOOP3("Names", "The name mixes digits of different writing systems: “%1”. Type all digits the same way.",
+        "under the name field; %1 is the first digit that is not like the others")},
     {"username_space", QT_TRANSLATE_NOOP3("Names", "A username cannot contain spaces.",
         "under a username field")},
 };
@@ -767,7 +890,7 @@ bool tableLoaded()
 
 Verdict validateOwnName(const QString& text, Kind kind)
 {
-    const CodePoints name = trimmed(toCodePoints(text.normalized(QString::NormalizationForm_C)));
+    CodePoints name = trimmed(toCodePoints(text.normalized(QString::NormalizationForm_C)));
     if (name.isEmpty()) {
         return failure(QStringLiteral("empty"));
     }
@@ -781,12 +904,15 @@ Verdict validateOwnName(const QString& text, Kind kind)
         Space,
         Letter,
         Mark,
+        Digit,
+        Connector,
     };
     Previous previous = Previous::None;
     int marks = 0;
     uint lastMark = 0;
     bool hasLastMark = false;
-    for (uint codePoint : name) {
+    for (int i = 0; i < name.size(); ++i) {
+        const uint codePoint = name.at(i);
         QString single;
         appendCodePoint(&single, codePoint);
         switch (classify(codePoint)) {
@@ -807,12 +933,18 @@ Verdict validateOwnName(const QString& text, Kind kind)
         case CharClass::Unsupported:
             return failure(QStringLiteral("unsupported"),
                            param(QStringLiteral("codepoint"), codePointLabel(codePoint)));
-        case CharClass::Digit:
+        case CharClass::Number:
             return failure(QStringLiteral("digit"), param(QStringLiteral("char"), single));
         case CharClass::Emoji:
             return failure(QStringLiteral("emoji"));
         case CharClass::Punctuation:
-            return failure(QStringLiteral("punctuation"), param(QStringLiteral("char"), single));
+            if (!connectorForm(codePoint)
+                || (previous != Previous::Letter && previous != Previous::Mark)
+                || i + 1 >= name.size() || !isLetter(name.at(i + 1))) {
+                return failure(QStringLiteral("punctuation"), param(QStringLiteral("char"), single));
+            }
+            previous = Previous::Connector;
+            break;
         case CharClass::Symbol:
             return failure(QStringLiteral("symbol"), param(QStringLiteral("char"), single));
         case CharClass::Compat:
@@ -821,6 +953,9 @@ Verdict validateOwnName(const QString& text, Kind kind)
             previous = Previous::Letter;
             marks = 0;
             hasLastMark = false;
+            break;
+        case CharClass::Digit:
+            previous = Previous::Digit;
             break;
         case CharClass::Mark:
             if (previous != Previous::Letter && previous != Previous::Mark) {
@@ -839,21 +974,54 @@ Verdict validateOwnName(const QString& text, Kind kind)
         }
     }
 
+    for (uint& codePoint : name) {
+        const uint connector = connectorForm(codePoint);
+        if (connector) {
+            codePoint = connector;
+        }
+    }
+
+    if (std::none_of(name.cbegin(), name.cend(), isLetter)) {
+        return failure(QStringLiteral("no_letter"));
+    }
+    uint firstSystem = 0;
+    for (uint codePoint : name) {
+        const uint system = digitSystem(codePoint);
+        if (system && firstSystem && system != firstSystem) {
+            QString digit;
+            appendCodePoint(&digit, codePoint);
+            return failure(QStringLiteral("mixed_digits"), param(QStringLiteral("char"), digit));
+        }
+        if (system) {
+            firstSystem = system;
+        }
+    }
+
     int start = 0;
     while (start <= name.size()) {
         int end = start;
-        while (end < name.size() && name.at(end) != ' ') {
-            ++end;
-        }
-        const QSet<QString> real = realScripts(name, start, end);
-        if (real.isEmpty()) {
-            QString first;
-            if (start < end) {
-                appendCodePoint(&first, name.at(start));
+        // The word, part by part: a part with letters has one of a script.
+        uint firstLetter = 0;
+        bool realLetter = false;
+        for (; end < name.size() && name.at(end) != ' '; ++end) {
+            const uint codePoint = name.at(end);
+            if (connectorForm(codePoint)) {
+                if (firstLetter && !realLetter) {
+                    break;
+                }
+                firstLetter = 0;
+                realLetter = false;
+            } else if (isLetter(codePoint)) {
+                firstLetter = firstLetter ? firstLetter : codePoint;
+                realLetter = realLetter || isRealLetter(codePoint);
             }
+        }
+        if (firstLetter && !realLetter) {
+            QString first;
+            appendCodePoint(&first, firstLetter);
             return failure(QStringLiteral("symbol"), param(QStringLiteral("char"), first));
         }
-        if (!scriptsFit(real)) {
+        if (!scriptsFit(realScripts(name, start, end))) {
             return failure(QStringLiteral("mixed_script"),
                            param(QStringLiteral("word"), fromCodePoints(name, start, end)));
         }
@@ -1113,7 +1281,9 @@ QString mentionHandle(const QString& cleanName, const QString& publicKeyHex)
         return QStringLiteral("u") + publicKeyHex.left(8).toUpper();
     }
     QString handle = cleanName;
-    handle.replace(QLatin1Char(' '), QLatin1Char('_'));
+    for (const char separator : {' ', '-', '\''}) {
+        handle.replace(QLatin1Char(separator), QLatin1Char('_'));
+    }
     return handle;
 }
 

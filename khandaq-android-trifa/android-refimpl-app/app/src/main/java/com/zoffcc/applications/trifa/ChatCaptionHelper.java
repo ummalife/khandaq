@@ -363,6 +363,13 @@ public class ChatCaptionHelper
         // single-emoji caption to the sticker size — so 🦍 sent with a photo shows the SAME emoji the user
         // typed, at a readable size, instead of a tiny device-native glyph that looked like a different one.
         ChatBubbleUiHelper.configure_message_emoji_size(tv, caption, PREF__global_font_size, false);
+        // KHANDAQ (owner task 1, copy link): a caption with a link takes its touches itself; its long press is the
+        // entry's, as that of a text is, and opens the menu. One without a link leaves them to the entry.
+        final View container = itemView.findViewById(R.id.layout_message_container);
+        if (container != null && tv.getMovementMethod() != null)
+        {
+            tv.setOnLongClickListener(v -> container.performLongClick());
+        }
         tv.setVisibility(View.VISIBLE);
     }
 

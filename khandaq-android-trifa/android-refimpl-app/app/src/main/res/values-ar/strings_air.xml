@@ -610,6 +610,7 @@
     <!-- KHANDAQ (wave 1, 30.11.2026): the menu of a message, its footer, the pinned message, Forward. -->
     <string name="air_msg_menu_title">إجراءات الرسالة</string>
     <string name="air_msg_copy_text">نسخ النص</string>
+    <string name="air_msg_copy_link">نسخ الرابط</string>
     <string name="air_msg_translate">ترجمة</string>
     <string name="air_msg_forward">إعادة توجيه</string>
     <string name="air_msg_select">تحديد</string>

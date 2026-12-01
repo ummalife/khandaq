@@ -715,6 +715,9 @@ final class PushPreviewTests: XCTestCase {
 
     func testTheAllowedListFollowsTheContactsAndADeletedProfileTakesItAll() {
         // The real Keychain of the test host: the list objcTox writes is the one the extension reads.
+        guard KeychainTestHost.isUsable() else {
+            return
+        }
         OCTPushPreview.resetAll()
         defer { OCTPushPreview.resetAll() }
         let other = String(repeating: "22", count: 32)

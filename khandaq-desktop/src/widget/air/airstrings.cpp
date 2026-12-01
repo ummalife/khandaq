@@ -1734,6 +1734,48 @@ QString transcriptWords(const QString& raw)
     return wordsOf(raw, PlaceAs::Caption);
 }
 
+namespace {
+/**
+ * KHANDAQ (01.12.2026, #102): what the header of a forward says before the name, in each language a
+ * client writes it in (Text::ForwardedFrom, the string of iOS): it travels in the language of who
+ * sent it. Android writes the name alone.
+ */
+const QStringList& forwardedFromWords()
+{
+    static const QStringList words = {
+        QStringLiteral("Forwarded from "),
+        QStringLiteral("\u041f\u0435\u0440\u0435\u0441\u043b\u0430\u043d\u043e "
+                       "\u043e\u0442 "), // ru
+        QStringLiteral("\u0623\u064f\u0639\u064a\u062f "
+                       "\u062a\u0648\u062c\u064a\u0647\u0647\u0627 \u0645\u0646 "), // ar
+        QStringLiteral("\u0645\u0639\u0627\u062f "
+                       "\u062a\u0648\u062c\u064a\u0647\u0647\u0627 \u0645\u0646 "), // ar, iOS
+        QStringLiteral("\u8f6c\u53d1\u81ea"), // zh
+    };
+    return words;
+}
+} // namespace
+
+QString forwardLine(const QString& source)
+{
+    QString name;
+    const QStringList& openings = forwardedFromWords();
+    const auto said = std::find_if(openings.cbegin(), openings.cend(),
+                                   [&source](const QString& words) {
+                                       return source.startsWith(words) || source == words.trimmed();
+                                   });
+    if (said != openings.cend()) {
+        const QString given = source.mid(said->size()).trimmed();
+        // What an iOS of before wrote for a name it had none for.
+        const bool none = given == QLatin1String("(null)")
+                          || given.compare(QLatin1String("null"), Qt::CaseInsensitive) == 0;
+        name = none ? QString() : Names::cleanIncomingName(given);
+    } else {
+        name = Names::sanitizeDisplayText(source);
+    }
+    return text(Text::ForwardedFrom).arg(Names::isolate(replyName(name)));
+}
+
 QString quotedWords(const QString& raw)
 {
     return wordsOf(raw, PlaceAs::Wire);

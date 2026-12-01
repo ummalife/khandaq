@@ -147,6 +147,7 @@ bool renderMessageRaw(const ChatMessage::AirLook& look, const QString& displayNa
         // KHANDAQ (28.11.2026, inbox #10): a reply to a message deleted here says so.
         const bool quoteChanged = chatMessage->setQuoteDeleted(look.quoteDeleted);
         chatMessage->setQuoteNamed(look.quoteNamed);
+        chatMessage->setQuoteTone(look.quoteTone);
         return markChanged || authorChanged || bodyChanged || quoteChanged || quoteNameChanged;
     }
     chatLine =
@@ -1252,9 +1253,11 @@ void ChatWidget::setMemberPhotos(const QHash<QString, QPixmap>& photos)
     }
 }
 
-void ChatWidget::setReplyAuthorNames(std::function<QString(const QString& keyTail)> nameOf)
+void ChatWidget::setReplyAuthorNames(std::function<QString(const QString& keyTail)> nameOf,
+                                     std::function<int(const QString& keyTail)> toneOf)
 {
     replyAuthorNames = std::move(nameOf);
+    replyAuthorTones = std::move(toneOf);
     refreshNamedParts();
 }
 
@@ -1722,13 +1725,14 @@ void ChatWidget::handleSearchResult(SearchResult result, SearchDirection directi
         scrollToLine(msg);
 
         // KHANDAQ (28.11.2026): a place is a card, not a text: the search brings it into view.
+        // KHANDAQ (01.12.2026, #102): and so it does a match in the line of a forward.
         auto text = qobject_cast<Text*>(msg->getContent(1));
-        if (text) {
-            text->selectText(result.exp, std::make_pair(result.start, result.len));
+        const int start = static_cast<int>(result.start) - entry->textStart();
+        if (text && start >= 0) {
+            text->selectText(result.exp, std::make_pair(start, static_cast<int>(result.len)));
             // KHANDAQ (parity 28.11.2026): a match deep in a long text comes into view, a third
             // of the way down, not only the start of its entry.
-            const qreal matchTop = text->sceneBoundingRect().top()
-                                   + text->lineTopAt(static_cast<int>(result.start));
+            const qreal matchTop = text->sceneBoundingRect().top() + text->lineTopAt(start);
             const qreal third = viewport()->height() / 3.0;
             if (matchTop - third > msg->sceneBoundingRect().top()) {
                 verticalScrollBar()->setValue(qRound(matchTop - third));
@@ -2569,6 +2573,7 @@ ChatMessage::AirLook ChatWidget::lookOf(ChatLogIdx idx, const ChatLogItem& item)
     look.quoteNamed = named && head.timeMs > 0;
     look.quoteDeleted = named && quoteDeletedAt(idx, head);
     look.quoteName = named ? quoteNameOf(head) : QString();
+    look.quoteTone = named ? quoteToneOf(head) : -1;
     return look;
 }
 
@@ -2637,12 +2642,8 @@ bool ChatWidget::showTile(ChatLine& line, const ChatLogItem& item, bool shown) c
     return changed;
 }
 
-QString ChatWidget::quoteNameOf(const Air::ReplyMeta& head) const
+bool ChatWidget::isOurKeyTail(const QString& tail) const
 {
-    const QString tail = head.authorKey.trimmed().toUpper();
-    if (tail.isEmpty()) {
-        return QString();
-    }
     // KHANDAQ (names, 01.12.2026, as the phones): a quote of a message of ours names us "You",
     // whatever name its head carries: by the key of our profile, the one the group knows us by or
     // one it knew us by before.
@@ -2651,10 +2652,31 @@ QString ChatWidget::quoteNameOf(const Air::ReplyMeta& head) const
     for (const ToxPk& previous : groupPreviousKeys) {
         ours = ours || tail == Air::keyTail(previous.toString());
     }
-    if (ours) {
+    return ours;
+}
+
+QString ChatWidget::quoteNameOf(const Air::ReplyMeta& head) const
+{
+    const QString tail = head.authorKey.trimmed().toUpper();
+    if (tail.isEmpty()) {
+        return QString();
+    }
+    if (isOurKeyTail(tail)) {
         return AirStrings::text(AirStrings::Text::ReplySelfName);
     }
     return replyAuthorNames ? replyAuthorNames(tail) : QString();
+}
+
+int ChatWidget::quoteToneOf(const Air::ReplyMeta& head) const
+{
+    const QString tail = head.authorKey.trimmed().toUpper();
+    if (tail.isEmpty()) {
+        return -1;
+    }
+    if (isOurKeyTail(tail)) {
+        return Air::youTone;
+    }
+    return replyAuthorTones ? replyAuthorTones(tail) : -1;
 }
 
 Air::EntryStatus ChatWidget::statusOf(const ChatLogItem& item, bool privateEntry) const
@@ -2808,10 +2830,13 @@ size_t ChatWidget::applyEntryFlags()
 
     // KHANDAQ (#102): the words under a photo are its caption, in its bubble, when nothing else
     // stands between the two, as their own quote, and one fill is right for both.
-    const auto isCaptioned = [this](const Standing& photo, const Standing& words) {
-        const ChatLineContent* const quote = words.line->quotePart();
+    const auto saysNothing = [](const ChatLineContent* part) {
+        return !part || part->getSpokenText().isEmpty();
+    };
+    const auto isCaptioned = [this, &saysNothing](const Standing& photo, const Standing& words) {
         return fileEntryOf(*photo.line) && photo.line->bubbleFill() == words.line->bubbleFill()
-               && (!quote || quote->getSpokenText().isEmpty()) && isCaptionOf(photo.idx, words.idx);
+               && saysNothing(words.line->quotePart()) && saysNothing(words.line->forwardPart())
+               && isCaptionOf(photo.idx, words.idx);
     };
     const bool rightToLeft = QGuiApplication::layoutDirection() == Qt::RightToLeft;
     for (size_t i = 0; i < standing.size(); ++i) {
@@ -2998,6 +3023,7 @@ void ChatWidget::renderFile(const ChatMessage::AirLook& look, ToxFile file, QDat
         const bool replyChanged = line->updateFileReply(file.replyHeader) || quoteNameChanged;
         const bool quoteChanged = line->setQuoteDeleted(look.quoteDeleted);
         line->setQuoteNamed(look.quoteNamed);
+        line->setQuoteTone(look.quoteTone);
         if (line->updateMarks(marks) || authorChanged || markChanged || replyChanged
             || quoteChanged) {
             resizedLines.push_back(chatMessage);
@@ -4065,7 +4091,9 @@ bool ChatWidget::renderAlbum(ChatLogIdx idx, const ChatMessage::AirLook& look,
     // KHANDAQ (names, 01.12.2026): the quote over the album is item 0's: it names whom that one
     // answers as this device does (NAMES.md §9).
     Air::ReplyMeta head;
-    albumLook.quoteName = Air::readReplyHead(replyHeader, &head) ? quoteNameOf(head) : QString();
+    const bool answers = Air::readReplyHead(replyHeader, &head);
+    albumLook.quoteName = answers ? quoteNameOf(head) : QString();
+    albumLook.quoteTone = answers ? quoteToneOf(head) : -1;
 
     const bool fresh = !chatMessage || !drawn;
     if (!drawn) {
@@ -4095,6 +4123,7 @@ bool ChatWidget::renderAlbum(ChatLogIdx idx, const ChatMessage::AirLook& look,
     const bool replyChanged = entry->updateFileReply(replyHeader) || quoteNameChanged;
     const bool quoteChanged = entry->setQuoteDeleted(albumLook.quoteDeleted);
     entry->setQuoteNamed(albumLook.quoteNamed);
+    entry->setQuoteTone(albumLook.quoteTone);
     if (entry->updateMarks(merged) || markChanged || authorChanged || replyChanged || quoteChanged
         || fresh) {
         resizedLines.push_back(chatMessage);

@@ -208,6 +208,23 @@ private:
     AirLines lines;
 };
 
+/**
+ * KHANDAQ (01.12.2026, #102): the line over the words of a forward, "Forwarded from Amina", in the
+ * label type and the meta of its bubble, cut short on one line. What it says stands in the text of
+ * the message, which a copy of the entry and a screen reader take whole. An entry that is no
+ * forward has an empty one, which takes no room.
+ */
+class AirForwardLine : public AirLabel
+{
+    Q_OBJECT
+public:
+    explicit AirForwardLine(const QString& words);
+
+    Measure measureWithin(qreal most) override;
+    QRectF boundingRect() const override;
+    void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
+};
+
 /** The state mark of one of our messages: a clock, one check, two checks, or the red alert. */
 class AirMark : public ChatLineContent
 {
@@ -335,10 +352,12 @@ private:
 };
 
 /**
- * The quote of a reply above its words (stage 3, item 10), as khandaq-ios ChatReplyQuoteView draws
- * it: on the sunken ground with the small radius, who wrote the quoted message in the caption at
- * weight 600, then the quoted words on at most two lines, both in ink-2. The plate is as wide as its
- * words, at most the text column. A reply that quotes no words shows no quote: it takes no room.
+ * The quote of a reply above its words (stage 3, item 10): on a plate with the small radius, who
+ * wrote the quoted message at weight 600, then the quoted words on at most two lines of caption.
+ * The plate is as wide as its words, at most the bubble. A reply that quotes no words shows no
+ * quote: it takes no room. KHANDAQ (01.12.2026, #102): the plate is the bubble's, the name in the
+ * label type and the tone of whom it quotes, or the bubble's meta when nobody here has them, and
+ * the words in its ink.
  * KHANDAQ (28.11.2026, owner item 2): a click on it goes to the message it quotes (ChatWidget), and
  * the pointer turns to a hand over it. KHANDAQ (28.11.2026, inbox #10): the quote of a message
  * deleted here says "Deleted message" in place of its words, under the author's name, and leads
@@ -365,19 +384,27 @@ public:
      * not deleted.
      */
     bool leads() const;
+    /** KHANDAQ (#102): the tone of whom it quotes; -1 when nobody here has them. */
+    void setTone(int tone);
+    int getTone() const;
 
     void setWidth(float width) override;
+    Measure measureWithin(qreal most) override;
     QRectF boundingRect() const override;
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
     QString getSpokenText() const override;
     qreal getAscent() const override;
+    void setBubbleInks(const AirBubble::Inks& inks) override;
+    /** The colour the name is painted in now. */
+    QColor nameColor() const;
 
 protected:
     void hoverMoveEvent(QGraphicsSceneHoverEvent* event) override;
     void hoverLeaveEvent(QGraphicsSceneHoverEvent* event) override;
 
 private:
-    void fit();
+    /** Breaks the words into the lines they take in a plate at most so wide. */
+    void fit(qreal most);
     /** The words it shows: those it quotes, or that the message was deleted. */
     QString shownWords() const;
     /** A hand over the plate while it leads somewhere. */
@@ -387,21 +414,24 @@ private:
     QString preview;
     bool deleted = false;
     bool named = false;
+    int tone = -1;
     qreal width = 0;
-    /** The quoted words as they are drawn, and the width of the plate around them. */
-    QStringList lines;
+    /** The name and the quoted words as they are drawn, and the width of the plate around them. */
+    AirLines nameLine;
+    AirLines lines;
     qreal plateWidth = 0;
+    AirBubble::Inks colors = AirBubble::inksOf(AirBubble::Fill::Other);
 };
 
 /**
  * What happened to an entry after it came (stage 3, item 10), under its text: the reactions.
  * KHANDAQ (owner, 28.11.2026): "edited" left its own line here for the time at the end of the
  * entry ("edited 14:17", AirLabel::setLead); the notes still say it to a screen reader. A reaction
- * is a chip, as the phones draw it
- * (AirTranscript.styleReactionChip on Android, AirReactionChipsView on iOS): its emoji and, once more
- * than one person chose it, the count in the caption and ink, on the raised plate with a hairline
- * and round ends. The chips follow each other from the start edge on one line and stop where the
- * column ends. An emoji takes the picture messages give it, from the smiley pack, so a heart is the
+ * is a chip, as the phones draw it: its emoji and, once more than one person chose it, the count
+ * in the caption, with round ends. KHANDAQ (01.12.2026, #102): on the fill of a bubble of theirs,
+ * or of ours once we chose it too, in the ink of that. The chips stand under the bubble in rows no
+ * wider than the widest bubble, from its start edge, or up to its end edge under a bubble of ours.
+ * An emoji takes the picture messages give it, from the smiley pack, so a heart is the
  * same heart in both; one the pack has no picture of is set in the colour emoji font of the system,
  * as messages set the sequences the pack has none of (0.2.61: it was the text font's glyph in ink-2,
  * a small grey ✍ for the ✍️ of an iPhone). An entry without reactions takes no room.
@@ -413,30 +443,59 @@ public:
     /** smileys: the pack whose pictures messages show, or null when they show emoji as text. */
     AirEntryNotes(const Air::EntryMarks& marks, const SmileyPack* smileys);
 
-    /** Returns whether the room it takes changed. */
+    /** Returns whether the room it takes may have changed. */
     bool setNotes(const Air::EntryMarks& marks);
+    /** KHANDAQ (#102): they stand under a bubble of ours, whose end edge their rows end at. */
+    void setOwn(bool ours);
 
-    /** The plates of the reactions that fit in the width, in this item, from the start edge. */
+    /** The plates of the reactions, in this item, in their order. */
     QVector<QRectF> plates() const;
 
     void setWidth(float width) override;
+    Measure measureWithin(qreal most) override;
     QRectF boundingRect() const override;
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
     QString getSpokenText() const override;
     qreal getAscent() const override;
+    void reloadTheme() override;
 
 private:
-    /** One reaction as it is drawn: the emoji, its picture when the pack has one, its count. */
+    /** One reaction as it is drawn. */
     struct Shown
     {
         QString emoji;
+        /** Its picture, when the pack has one. */
         QIcon picture;
+        /** How many chose it; empty for one person. */
+        QString count;
         // Every member is set by the braces that make it: an aggregate, which an initializer here
         // would stop it being in C++11.
+        /** We are one of them. */
         // cppcheck-suppress uninitMemberVarNoCtor
-        int count;
+        bool ours;
+        /** The room of its emoji, of its count with the gap before it, and of all the chip. */
+        // cppcheck-suppress uninitMemberVarNoCtor
+        qreal emojiWidth;
+        // cppcheck-suppress uninitMemberVarNoCtor
+        qreal countWidth;
+        // cppcheck-suppress uninitMemberVarNoCtor
+        qreal width;
+    };
+    /** Where a chip stands: its row, and how far from the start edge of it. */
+    struct Spot
+    {
+        // cppcheck-suppress uninitMemberVarNoCtor
+        int row;
+        // cppcheck-suppress uninitMemberVarNoCtor
+        qreal start;
     };
 
+    /** Measures the chips in the type of now. */
+    void measureChips();
+    /** Puts the chips into rows no wider than room. */
+    void flow(qreal room);
+    /** The plate of one of them, in this item. */
+    QRectF plateAt(int index) const;
     qreal height() const;
     QIcon pictureOf(const QString& emoji) const;
 
@@ -444,5 +503,10 @@ private:
     bool edited = false;
     QVector<Air::Reaction> reactions;
     QVector<Shown> shown;
+    bool own = false;
     qreal width = 0;
+    /** The places of the chips, how wide each row is, and the room they were put in. */
+    QVector<Spot> spots;
+    QVector<qreal> rows;
+    qreal flowedRoom = -1;
 };

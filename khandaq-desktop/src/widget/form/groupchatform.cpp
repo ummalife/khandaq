@@ -285,14 +285,24 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
     // KHANDAQ (names, 30.11.2026, NAMES.md §9, audit X-3): the quote of a reply names a member as
     // this device does, found by the end of the key its head carries, and no longer by the name
     // the head carries. A quote of ours says "You" (ChatWidget::quoteNameOf).
-    chatWidget->setReplyAuthorNames([this](const QString& tail) -> QString {
-        for (const Air::GroupMember& member : members) {
-            if (Air::keyTail(member.publicKey) == tail) {
-                return member.name;
+    // KHANDAQ (01.12.2026, #102): and in the tone they have here.
+    chatWidget->setReplyAuthorNames(
+        [this](const QString& tail) -> QString {
+            for (const Air::GroupMember& member : members) {
+                if (Air::keyTail(member.publicKey) == tail) {
+                    return member.name;
+                }
             }
-        }
-        return QString();
-    });
+            return QString();
+        },
+        [this](const QString& tail) -> int {
+            for (const Air::GroupMember& member : members) {
+                if (Air::keyTail(member.publicKey) == tail) {
+                    return Air::toneIndex(member.publicKey);
+                }
+            }
+            return -1;
+        });
 
     // Who is in the group and what you may do come from toxcore; changes that come together are
     // shown once, and presence, which has no signal, is asked again while the conversation shows.

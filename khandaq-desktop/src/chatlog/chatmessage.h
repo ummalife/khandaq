@@ -118,6 +118,11 @@ public:
          * here has it, and the quote shows the name its head carries, cleaned.
          */
         QString quoteName;
+        /**
+         * KHANDAQ (01.12.2026, #102): the tone of that author, Air::youTone for us; -1 when nobody
+         * here has them.
+         */
+        int quoteTone = -1;
     };
 
     /**
@@ -203,6 +208,12 @@ public:
      */
     int textStartEnd() const;
     /**
+     * KHANDAQ (01.12.2026, #102): where the words its text shows start in its words, as
+     * Air::entryWords has them: after the header of a forward, which stands on a line of its own
+     * (AirForwardLine); 0 for any other entry.
+     */
+    int textStart() const;
+    /**
      * Shows the whole of the words of an entry that shows their start, as Read more asks; an edit
      * keeps them whole then. Returns whether it did: the entry is taller then.
      */
@@ -225,6 +236,8 @@ public:
      * now (AirLook::quoteName). Returns whether the entry may have changed its height.
      */
     bool setQuoteName(const QString& name);
+    /** KHANDAQ (01.12.2026, #102): the tone of that author (AirLook::quoteTone). */
+    void setQuoteTone(int tone);
     /**
      * KHANDAQ (0.2.63): the author over the entry as look has them now: a member a group relayed an
      * entry of before it knew them takes their name once it does (ChatHistory::nameUnnamedAuthors),
@@ -263,14 +276,19 @@ private:
      * its card, its map and its coordinates (AirLocationCard). KHANDAQ (parity 28.11.2026, Android
      * #247): of words longer than Air::longTextMaxChars only their start (Air::longTextHead) and
      * Read more under it, unless whole; startEnd is where that start ends, -1 for whole words.
+     * KHANDAQ (01.12.2026, #102): it shows the words from bodyStart on (textStart).
      */
     static ChatLineContent* createBody(const QString& rawMessage, const QString& sender,
-                                       MessageType type, bool whole, int& startEnd,
+                                       MessageType type, bool whole, int bodyStart, int& startEnd,
                                        const QVector<Air::Mention>& mentions,
                                        DocumentCache& documentCache, SmileyPack& smileyPack,
                                        Settings& settings, Style& style);
     /** Shows the quote of quoteRaw under quoteName (AirLook::quoteName); as setQuote. */
     bool showQuote();
+    /** KHANDAQ (#102): reads the header of a forward in the words of the entry (readForward). */
+    void readForward();
+    /** Says on its line who wrote what the entry carries on; returns whether the line changed. */
+    bool showForward();
 
 
     bool action = false;
@@ -286,6 +304,9 @@ private:
     int startEnd = -1;
     /** Read more asked for the whole words: the entry shows them so from then on. */
     bool wholeText = false;
+    /** KHANDAQ (#102): textStart(), and what the header of a forward says (Air::ForwardedText). */
+    int bodyStart = 0;
+    QString forwardSource;
     /** KHANDAQ (names, 30.11.2026): AirLook::mentions, as the words were drawn with them. */
     QVector<Air::Mention> mentions;
     /** KHANDAQ (names, 30.11.2026): AirLook::quoteName. */

@@ -290,6 +290,16 @@ ChatLineContent* ChatLine::privatePart() const
     return privateColumn >= 0 ? getContent(privateColumn) : nullptr;
 }
 
+void ChatLine::setForwardPart(int line)
+{
+    forwardColumn = line;
+}
+
+ChatLineContent* ChatLine::forwardPart() const
+{
+    return forwardColumn >= 0 ? getContent(forwardColumn) : nullptr;
+}
+
 bool ChatLine::setBubble(AirBubble::Fill fill_, bool own_)
 {
     const bool made = !bubble;
@@ -814,8 +824,9 @@ void ChatLine::layoutEntry()
         ChatLineContent* part;
         qreal gap;
     };
-    const std::array<Head, 3> heads = {{{authorShown ? content[0] : nullptr, Space::s2},
+    const std::array<Head, 4> heads = {{{authorShown ? content[0] : nullptr, Space::s2},
                                         {privatePart(), Space::s4},
+                                        {forwardPart(), Space::s4},
                                         {quotePart(), Space::s4}}};
     for (const Head& head : heads) {
         if (head.part && !pictured) {
@@ -980,6 +991,9 @@ void ChatLine::layoutEntry()
     qreal bottom = foot;
     if (notes) {
         // From the start edge of the bubble of theirs, to the end edge of ours.
+        if (auto* const chips = qobject_cast<AirEntryNotes*>(notes)) {
+            chips->setOwn(own);
+        }
         const qreal notesWidth = notes->measureWithin(widest).width;
         const qreal notesStart = own ? bubbleStart + bubbleWidth - notesWidth : bubbleStart;
         bottom += placePart(notes, notesStart, bottom, notesWidth);

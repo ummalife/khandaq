@@ -129,6 +129,29 @@ QString stripForwardHeaders(const QString& text)
     return lines.join(QLatin1Char('\n'));
 }
 
+ForwardedText readForward(const QString& text)
+{
+    ForwardedText forward;
+    const QString mark = forwardMark();
+    int start = 0;
+    for (int end = text.indexOf(QLatin1Char('\n')); end >= 0;
+         end = text.indexOf(QLatin1Char('\n'), start)) {
+        const QStringRef line = text.midRef(start, end - start).trimmed();
+        if (!line.startsWith(mark)) {
+            break;
+        }
+        if (start == 0) {
+            forward.source = line.mid(mark.size()).trimmed().toString();
+        }
+        start = end + 1;
+    }
+    if (text.midRef(start).trimmed().isEmpty()) {
+        return ForwardedText();
+    }
+    forward.bodyStart = start;
+    return forward;
+}
+
 ForwardRoute forwardRoute(const QString& entryId)
 {
     ForwardRoute route;

@@ -45,11 +45,11 @@ AirStyle& air()
     return AirStyle::instance();
 }
 
-/** A reaction's chip, as Android draws it: 28 px high, 8 px of padding at either end, 4 px apart. */
-constexpr int reactionChipHeight = AirTokens::Size::controlSmall;
+/** A reaction's chip: 4 px over and under its line, 8 px at either end, 4 px from the next one. */
+constexpr int reactionChipEdge = AirTokens::Space::s4;
 constexpr int reactionChipPadding = AirTokens::Space::s8;
 constexpr int reactionChipGap = AirTokens::Space::s4;
-/** The room between the text of the entry and its chips. */
+/** The room between the bubble and its chips. */
 constexpr int reactionChipsTop = AirTokens::Space::s4;
 /** The emoji of a chip: a picture of the pack, or the emoji font at this size, as tall as a line of
  * the caption the count is set in. */
@@ -58,6 +58,11 @@ constexpr int reactionEmojiSide = AirTokens::Size::iconSmall;
 QFont reactionCountFont()
 {
     return air().font(AirTokens::TextRole::Caption);
+}
+
+int reactionChipHeight()
+{
+    return reactionChipEdge + air().lineHeight(AirTokens::TextRole::Caption) + reactionChipEdge;
 }
 
 QFont reactionEmojiFont()
@@ -78,13 +83,13 @@ qreal reactionEmojiWidth(const QString& emoji, bool picture)
 }
 
 /** The room of a reaction's count with the gap before it; none for a reaction of one person. */
-qreal reactionCountWidth(int count)
+qreal reactionCountWidth(const QString& count)
 {
-    if (count <= 1) {
+    if (count.isEmpty()) {
         return 0;
     }
     return AirTokens::Space::s4
-           + std::ceil(QFontMetricsF(reactionCountFont()).horizontalAdvance(QString::number(count)));
+           + std::ceil(QFontMetricsF(reactionCountFont()).horizontalAdvance(count));
 }
 
 /** Read more: the label type, underlined, as on the phones. */
@@ -498,6 +503,29 @@ void AirPlateLabel::paint(QPainter* painter, const QStyleOptionGraphicsItem* opt
     }
 }
 
+AirForwardLine::AirForwardLine(const QString& words)
+    : AirLabel(words, AirTokens::TextRole::Label, Ink::Ink3, -1, false)
+{
+}
+
+ChatLineContent::Measure AirForwardLine::measureWithin(qreal most)
+{
+    return getSpokenText().isEmpty() ? Measure() : AirLabel::measureWithin(most);
+}
+
+QRectF AirForwardLine::boundingRect() const
+{
+    return getSpokenText().isEmpty() ? QRectF() : AirLabel::boundingRect();
+}
+
+void AirForwardLine::paint(QPainter* painter, const QStyleOptionGraphicsItem* option,
+                           QWidget* widget)
+{
+    if (!getSpokenText().isEmpty()) {
+        AirLabel::paint(painter, option, widget);
+    }
+}
+
 AirMark::AirMark(Air::EntryStatus status_)
     : status{status_}
 {
@@ -683,16 +711,12 @@ Qt::Alignment startEdge()
     return QStyle::visualAlignment(QGuiApplication::layoutDirection(),
                                    Qt::AlignLeft | Qt::AlignVCenter);
 }
-
-QFont quoteNameFont()
-{
-    QFont font = air().font(AirTokens::TextRole::Caption);
-    font.setWeight(QFont::DemiBold);
-    return font;
-}
 } // namespace
 
 namespace {
+/** The lines of the quoted words before they are cut. */
+constexpr int quoteLines = 2;
+
 /** The lock before the note of a private entry: as tall as a line of the caption it stands in. */
 constexpr int privateLockSide = AirTokens::Size::iconSmall;
 /** The lock and the gap after it. */
@@ -899,6 +923,9 @@ qreal AirPrivateNote::getAscent() const
 AirQuote::AirQuote(const QString& name_, const QString& preview_)
     : name{name_}
     , preview{preview_}
+    , nameLine{AirTokens::TextRole::Label, QFont::DemiBold, 1, QTextOption::WordWrap}
+    , lines{AirTokens::TextRole::Caption, -1, quoteLines,
+            QTextOption::WrapAtWordBoundaryOrAnywhere}
 {
     updateHover();
 }
@@ -908,14 +935,15 @@ bool AirQuote::setQuote(const QString& name_, const QString& preview_)
     if (name == name_ && preview == preview_) {
         return false;
     }
-    const QRectF before = boundingRect();
+    // KHANDAQ (#102): the bubble may be as wide as the quote.
+    const bool shown = !preview.isEmpty() || !preview_.isEmpty();
     prepareGeometryChange();
     name = name_;
     preview = preview_;
-    fit();
+    fit(width);
     update();
     updateHover();
-    return boundingRect() != before;
+    return shown;
 }
 
 bool AirQuote::setDeleted(bool deleted_)
@@ -923,13 +951,12 @@ bool AirQuote::setDeleted(bool deleted_)
     if (deleted == deleted_) {
         return false;
     }
-    const QRectF before = boundingRect();
     prepareGeometryChange();
     deleted = deleted_;
-    fit();
+    fit(width);
     update();
     updateHover();
-    return boundingRect() != before;
+    return !preview.isEmpty();
 }
 
 bool AirQuote::isDeleted() const
@@ -949,6 +976,20 @@ void AirQuote::setNamed(bool named_)
 bool AirQuote::leads() const
 {
     return !preview.isEmpty() && named && !deleted;
+}
+
+void AirQuote::setTone(int tone_)
+{
+    if (tone == tone_) {
+        return;
+    }
+    tone = tone_;
+    update();
+}
+
+int AirQuote::getTone() const
+{
+    return tone;
 }
 
 QString AirQuote::shownWords() const
@@ -982,41 +1023,47 @@ void AirQuote::hoverLeaveEvent(QGraphicsSceneHoverEvent* event)
     unsetCursor();
 }
 
-void AirQuote::fit()
+void AirQuote::fit(qreal most)
 {
-    using namespace AirTokens;
-    lines.clear();
+    const qreal room = most - 2 * AirTokens::Space::s8;
     plateWidth = 0;
-    if (preview.isEmpty() || width <= 2 * Space::s8) {
+    if (preview.isEmpty() || room < 1) {
         return;
     }
-    const int room = static_cast<int>(width) - 2 * Space::s8;
-    const QFont words = air().font(TextRole::Caption);
-    lines = AirPaint::linesOf(shownWords(), words, room, 2);
-    const QFontMetricsF wordsMetrics(words);
-    qreal widest = QFontMetricsF(quoteNameFont()).horizontalAdvance(AirStrings::replyName(name));
-    for (const QString& line : lines) {
-        widest = qMax(widest, wordsMetrics.horizontalAdvance(line));
+    nameLine.fit(AirStrings::replyName(name), room);
+    lines.fit(shownWords(), room);
+    if (!lines.lines().isEmpty()) {
+        plateWidth = std::min(most, std::max(nameLine.width(), lines.width())
+                                        + 2 * AirTokens::Space::s8);
     }
-    plateWidth = qMin<qreal>(width, std::ceil(widest) + 2 * Space::s8);
 }
 
 void AirQuote::setWidth(float width_)
 {
     prepareGeometryChange();
     width = width_;
-    fit();
+    fit(width);
+}
+
+ChatLineContent::Measure AirQuote::measureWithin(qreal most)
+{
+    prepareGeometryChange();
+    fit(most);
+    Measure measure;
+    measure.width = plateWidth;
+    measure.lastLine = plateWidth;
+    return measure;
 }
 
 QRectF AirQuote::boundingRect() const
 {
     using namespace AirTokens;
-    if (lines.isEmpty()) {
+    if (plateWidth <= 0) {
         return QRectF();
     }
-    const qreal caption = air().lineHeight(TextRole::Caption);
     return QRectF(0, 0, plateWidth,
-                  Space::s4 + caption + Space::s2 + lines.size() * caption + Space::s4);
+                  Space::s4 + air().lineHeight(TextRole::Label) + Space::s2
+                      + lines.lines().size() * air().lineHeight(TextRole::Caption) + Space::s4);
 }
 
 void AirQuote::paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget)
@@ -1024,34 +1071,30 @@ void AirQuote::paint(QPainter* painter, const QStyleOptionGraphicsItem* option, 
     using namespace AirTokens;
     std::ignore = option;
     std::ignore = widget;
-    if (lines.isEmpty()) {
+    if (plateWidth <= 0) {
         return;
     }
     const QRectF plate = boundingRect();
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing);
-    AirPaint::box(*painter, plate, Radius::small, air().color(Color::Sunken), QColor());
+    AirPaint::box(*painter, plate, Radius::small, air().color(colors.plate), QColor());
     painter->restore();
 
-    const qreal caption = air().lineHeight(TextRole::Caption);
     const int room = static_cast<int>(plate.width()) - 2 * Space::s8;
     const int flags = static_cast<int>(startEdge()) | Qt::TextSingleLine;
-    painter->setPen(air().color(Color::Ink2));
-
-    const QFont nameFont = quoteNameFont();
-    painter->setFont(nameFont);
-    const QString shownName =
-        QFontMetricsF(nameFont).elidedText(AirStrings::replyName(name), Qt::ElideRight, room);
-    qreal y = Space::s4;
-    AirPaint::ownText(*painter, QRect(Space::s8, static_cast<int>(y), room, static_cast<int>(caption)),
-                      flags, shownName);
-
-    painter->setFont(air().font(TextRole::Caption));
-    y += caption + Space::s2;
-    for (const QString& line : lines) {
-        AirPaint::ownText(*painter,
-                          QRect(Space::s8, static_cast<int>(y), room, static_cast<int>(caption)),
-                          flags, line);
+    int y = Space::s4;
+    painter->setFont(nameLine.font());
+    painter->setPen(nameColor());
+    const int label = air().lineHeight(TextRole::Label);
+    for (const QString& line : nameLine.lines()) {
+        AirPaint::ownText(*painter, QRect(Space::s8, y, room, label), flags, line);
+    }
+    y += label + Space::s2;
+    painter->setFont(lines.font());
+    painter->setPen(air().color(colors.ink));
+    const int caption = air().lineHeight(TextRole::Caption);
+    for (const QString& line : lines.lines()) {
+        AirPaint::ownText(*painter, QRect(Space::s8, y, room, caption), flags, line);
         y += caption;
     }
 }
@@ -1063,7 +1106,18 @@ QString AirQuote::getSpokenText() const
 
 qreal AirQuote::getAscent() const
 {
-    return QFontMetricsF(air().font(AirTokens::TextRole::Caption)).ascent();
+    return QFontMetricsF(nameLine.font()).ascent();
+}
+
+void AirQuote::setBubbleInks(const AirBubble::Inks& inks)
+{
+    colors = inks;
+    update();
+}
+
+QColor AirQuote::nameColor() const
+{
+    return tone >= 0 ? air().tone(tone) : air().color(colors.meta);
 }
 
 AirEntryNotes::AirEntryNotes(const Air::EntryMarks& marks, const SmileyPack* smileys_)
@@ -1074,19 +1128,32 @@ AirEntryNotes::AirEntryNotes(const Air::EntryMarks& marks, const SmileyPack* smi
 
 bool AirEntryNotes::setNotes(const Air::EntryMarks& marks)
 {
-    if (edited == marks.edited && reactions == marks.reactions) {
+    edited = marks.edited;
+    if (reactions == marks.reactions) {
         return false;
     }
-    const qreal before = height();
     prepareGeometryChange();
-    edited = marks.edited;
     reactions = marks.reactions;
     shown.clear();
     for (const Air::Reaction& reaction : reactions) {
-        shown.append({reaction.emoji, pictureOf(reaction.emoji), reaction.actors.size()});
+        const int people = reaction.actors.size();
+        shown.append({reaction.emoji, pictureOf(reaction.emoji),
+                      people > 1 ? QString::number(people) : QString(),
+                      reaction.actors.contains(Air::ownReactionActor()), 0.0, 0.0, 0.0});
     }
+    measureChips();
+    flow(width);
     update();
-    return height() != before;
+    return true;
+}
+
+void AirEntryNotes::setOwn(bool ours)
+{
+    if (own == ours) {
+        return;
+    }
+    own = ours;
+    update();
 }
 
 QIcon AirEntryNotes::pictureOf(const QString& emoji) const
@@ -1106,17 +1173,72 @@ QIcon AirEntryNotes::pictureOf(const QString& emoji) const
     return picture ? *picture : QIcon();
 }
 
+void AirEntryNotes::measureChips()
+{
+    for (Shown& reaction : shown) {
+        reaction.emojiWidth = reactionEmojiWidth(reaction.emoji, !reaction.picture.isNull());
+        reaction.countWidth = reactionCountWidth(reaction.count);
+        reaction.width = reactionChipPadding + reaction.emojiWidth + reaction.countWidth
+                         + reactionChipPadding;
+    }
+    flowedRoom = -1;
+}
+
+void AirEntryNotes::flow(qreal room)
+{
+    // In a room between the widest row and the one they were put in, they stand as they stood.
+    if (flowedRoom >= 0 && room <= flowedRoom
+        && (rows.isEmpty() || *std::max_element(rows.cbegin(), rows.cend()) <= room)) {
+        return;
+    }
+    flowedRoom = room;
+    spots.clear();
+    rows.clear();
+    for (const Shown& reaction : shown) {
+        if (rows.isEmpty() || rows.last() + reactionChipGap + reaction.width > room) {
+            spots.append({rows.size(), 0.0});
+            rows.append(reaction.width);
+        } else {
+            spots.append({rows.size() - 1, rows.last() + reactionChipGap});
+            rows.last() += reactionChipGap + reaction.width;
+        }
+    }
+}
+
 qreal AirEntryNotes::height() const
 {
     // KHANDAQ (owner, 28.11.2026): "edited" takes no line here any more: it stands before the
     // time, at the end of the entry.
-    return shown.isEmpty() ? 0 : reactionChipsTop + reactionChipHeight;
+    return rows.isEmpty() ? 0
+                          : reactionChipsTop + rows.size() * reactionChipHeight()
+                                + (rows.size() - 1) * reactionChipGap;
 }
 
 void AirEntryNotes::setWidth(float width_)
 {
     prepareGeometryChange();
     width = width_;
+    flow(width);
+}
+
+ChatLineContent::Measure AirEntryNotes::measureWithin(qreal most)
+{
+    prepareGeometryChange();
+    flow(most);
+    Measure measure;
+    if (!rows.isEmpty()) {
+        measure.width = std::min(most, *std::max_element(rows.cbegin(), rows.cend()));
+    }
+    measure.lastLine = measure.width;
+    return measure;
+}
+
+void AirEntryNotes::reloadTheme()
+{
+    prepareGeometryChange();
+    measureChips();
+    flow(width);
+    update();
 }
 
 QRectF AirEntryNotes::boundingRect() const
@@ -1128,19 +1250,23 @@ QRectF AirEntryNotes::boundingRect() const
 QVector<QRectF> AirEntryNotes::plates() const
 {
     QVector<QRectF> result;
-    const bool rightToLeft = QGuiApplication::layoutDirection() == Qt::RightToLeft;
-    qreal taken = 0;
-    for (const Shown& reaction : shown) {
-        const qreal plate = reactionChipPadding + reactionEmojiWidth(reaction.emoji, !reaction.picture.isNull())
-                            + reactionCountWidth(reaction.count) + reactionChipPadding;
-        if (taken + plate > width) {
-            break;
-        }
-        const qreal start = rightToLeft ? width - taken - plate : taken;
-        result.append(QRectF(start, reactionChipsTop, plate, reactionChipHeight));
-        taken += plate + reactionChipGap;
+    result.reserve(spots.size());
+    for (int i = 0; i < spots.size(); ++i) {
+        result.append(plateAt(i));
     }
     return result;
+}
+
+QRectF AirEntryNotes::plateAt(int index) const
+{
+    const Spot& spot = spots.at(index);
+    const qreal chipWidth = shown.at(index).width;
+    const int chipHeight = reactionChipHeight();
+    const qreal start = spot.start + (own ? width - rows.at(spot.row) : 0.0);
+    const bool rightToLeft = QGuiApplication::layoutDirection() == Qt::RightToLeft;
+    return QRectF(rightToLeft ? width - start - chipWidth : start,
+                  reactionChipsTop + spot.row * (chipHeight + reactionChipGap), chipWidth,
+                  chipHeight);
 }
 
 void AirEntryNotes::paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget)
@@ -1148,20 +1274,21 @@ void AirEntryNotes::paint(QPainter* painter, const QStyleOptionGraphicsItem* opt
     using namespace AirTokens;
     std::ignore = option;
     std::ignore = widget;
-    if (!shown.isEmpty()) {
+    if (!spots.isEmpty()) {
         const bool rightToLeft = QGuiApplication::layoutDirection() == Qt::RightToLeft;
-        const QColor ink = air().color(Color::Ink);
-        const QVector<QRectF> rects = plates();
         painter->save();
         painter->setRenderHint(QPainter::Antialiasing, true);
-        for (int i = 0; i < rects.size(); ++i) {
+        for (int i = 0; i < spots.size(); ++i) {
             const Shown& reaction = shown.at(i);
-            const QRectF plate = rects.at(i);
-            AirPaint::box(*painter, plate, plate.height() / 2, air().color(Color::Raised),
-                          air().color(Color::Line));
+            const QRectF plate = plateAt(i);
+            const QColor ink =
+                air().color(reaction.ours ? Color::BubbleOwnInk : Color::BubbleOtherInk);
+            AirPaint::box(*painter, plate, plate.height() / 2,
+                          air().color(reaction.ours ? Color::BubbleOwn : Color::BubbleOther),
+                          QColor());
             // The emoji at the start edge of the plate, the count after it.
-            const qreal emojiWidth = reactionEmojiWidth(reaction.emoji, !reaction.picture.isNull());
-            const qreal countWidth = reactionCountWidth(reaction.count);
+            const qreal emojiWidth = reaction.emojiWidth;
+            const qreal countWidth = reaction.countWidth;
             const qreal emojiX = rightToLeft ? plate.right() - reactionChipPadding - emojiWidth
                                              : plate.left() + reactionChipPadding;
             const QRectF emojiBox(emojiX, plate.top(), emojiWidth, plate.height());
@@ -1183,7 +1310,7 @@ void AirEntryNotes::paint(QPainter* painter, const QStyleOptionGraphicsItem* opt
                 painter->setPen(ink);
                 painter->drawText(QRectF(countX, plate.top(), numberWidth, plate.height()),
                                   Qt::AlignAbsolute | Qt::AlignLeft | Qt::AlignVCenter | Qt::TextSingleLine,
-                                  QString::number(reaction.count));
+                                  reaction.count);
             }
         }
         painter->restore();

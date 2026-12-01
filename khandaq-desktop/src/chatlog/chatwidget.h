@@ -146,9 +146,11 @@ public:
     /**
      * KHANDAQ (names, 30.11.2026, NAMES.md §9, audit X-3): who the quote of a reply names, from the
      * end of the key its head carries (Air::keyTail, upper case): the name this device gives them,
-     * empty for nobody here.
+     * empty for nobody here. KHANDAQ (01.12.2026, #102): and the tone they have here
+     * (Air::toneIndex), -1 for nobody.
      */
-    void setReplyAuthorNames(std::function<QString(const QString& keyTail)> nameOf);
+    void setReplyAuthorNames(std::function<QString(const QString& keyTail)> nameOf,
+                             std::function<int(const QString& keyTail)> toneOf = nullptr);
     /** Draws the entries shown again: the names in their quotes and mentions changed. */
     void refreshNamedParts();
     const uint repNameAfter = 5 * 60;
@@ -496,6 +498,10 @@ private:
     bool showTile(ChatLine& line, const ChatLogItem& item, bool shown) const;
     /** KHANDAQ (names, 30.11.2026): AirLook::quoteName of an entry whose head is head. */
     QString quoteNameOf(const Air::ReplyMeta& head) const;
+    /** KHANDAQ (#102): AirLook::quoteTone of an entry whose head is head. */
+    int quoteToneOf(const Air::ReplyMeta& head) const;
+    /** Whether a key of ours ends so (Air::keyTail). */
+    bool isOurKeyTail(const QString& tail) const;
     /**
      * The mark of our own entry. KHANDAQ (30.11.2026): privateEntry: a private message to a member
      * of the group (Air::PrivateEntry), which keeps one check whoever confirms what.
@@ -703,6 +709,7 @@ private:
     QHash<QString, QPixmap> memberPhotos;
     /** KHANDAQ (names, 30.11.2026): setReplyAuthorNames. */
     std::function<QString(const QString& keyTail)> replyAuthorNames;
+    std::function<int(const QString& keyTail)> replyAuthorTones;
     /** The end of the log as the transcript heard of it: an entry told of past it is new. */
     ChatLogIdx seenEnd{0};
     /**

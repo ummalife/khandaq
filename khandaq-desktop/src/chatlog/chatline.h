@@ -224,6 +224,9 @@ protected:
      */
     void setPrivatePart(int note);
     ChatLineContent* privatePart() const;
+    /** KHANDAQ (01.12.2026, #102): who wrote what a forward carries, on a line over its quote. */
+    void setForwardPart(int line);
+    ChatLineContent* forwardPart() const;
     /**
      * KHANDAQ (01.12.2026, #102): the bubble of an entry: what it is filled with, and whether it is
      * ours, at the end edge of the column (DESIGN.md, "Bubbles"). Its contents take the inks of it.
@@ -315,6 +318,7 @@ private:
     int quoteColumn = -1;
     int notesColumn = -1;
     int privateColumn = -1;
+    int forwardColumn = -1;
     int moreColumn = -1;
     /** KHANDAQ (#102): what an entry stands on; null for a line that is none. */
     AirBubbleItem* bubble = nullptr;

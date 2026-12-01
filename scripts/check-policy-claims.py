@@ -45,6 +45,8 @@ SIGNING_FROM_VERSION_CODE = 10420
 
 P = "android.permission."
 C2DM = "com.google.android.c2dm.permission.RECEIVE"
+# KHANDAQ (links, task 11, 2026-12-01): injected by com.android.installreferrer (Android 0.2.97).
+INSTALL_REFERRER = "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE"
 
 # Human wording on the page -> the permission constant it asserts. If the phrase is present, the
 # permission must be declared.
@@ -63,6 +65,7 @@ NAMED: dict[str, tuple[str, ...]] = {
     "Google messaging receive permission": (C2DM,),
     "nearby devices": (P + "BLUETOOTH_CONNECT",),
     "draw over other apps": (P + "SYSTEM_ALERT_WINDOW",),
+    "install referrer": (INSTALL_REFERRER,),
 }
 
 # Phrases the page uses inside a "does not declare" sentence -> the permission that must be ABSENT.
@@ -90,6 +93,7 @@ NAMED_RU: dict[str, tuple[str, ...]] = {
     "разрешение на получение сообщений Google": (C2DM,),
     "устройства поблизости": (P + "BLUETOOTH_CONNECT",),
     "поверх других приложений": (P + "SYSTEM_ALERT_WINDOW",),
+    "источник установки": (INSTALL_REFERRER,),
 }
 
 DENIED_RU: dict[str, str] = {

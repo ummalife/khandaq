@@ -140,7 +140,7 @@ void AirBubbleItem::setHeld(bool held_)
         update();
         return;
     }
-    fade = std::make_unique<QVariantAnimation>();
+    fade.reset(new QVariantAnimation);
     fade->setStartValue(heldLevel);
     fade->setEndValue(target);
     fade->setDuration(air.duration(AirTokens::Motion::tap));

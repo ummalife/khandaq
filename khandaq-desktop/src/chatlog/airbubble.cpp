@@ -72,6 +72,14 @@ Inks serviceInks()
             Color::MarkSeen,     Color::Transit,      Color::Danger};
 }
 
+Corners::Corners(qreal atTopLeft, qreal atTopRight, qreal atBottomRight, qreal atBottomLeft)
+    : topLeft{atTopLeft}
+    , topRight{atTopRight}
+    , bottomRight{atBottomRight}
+    , bottomLeft{atBottomLeft}
+{
+}
+
 bool Corners::operator==(const Corners& other) const
 {
     return qFuzzyCompare(1.0 + topLeft, 1.0 + other.topLeft)

@@ -100,6 +100,9 @@ struct RunEntry
 /** The four radii of a bubble, where they stand on the screen. */
 struct Corners
 {
+    Corners() = default;
+    Corners(qreal atTopLeft, qreal atTopRight, qreal atBottomRight, qreal atBottomLeft);
+
     qreal topLeft = 0;
     qreal topRight = 0;
     qreal bottomRight = 0;

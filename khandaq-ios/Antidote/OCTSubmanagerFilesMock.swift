@@ -23,6 +23,9 @@ class OCTSubmanagerFilesMock: NSObject, OCTSubmanagerFiles {
     /// The reply each file the conversation asked to send went with, by its name or path, in order; nil for a file
     /// that answers nothing.
     private(set) var sentFileReplies: [(file: String, replyHeader: String?)] = []
+    /// KHANDAQ (media albums): the Tox file id each file went with, by its name or path, in order; nil for one toxcore
+    /// chose.
+    private(set) var sentFileIds: [(file: String, fileIdHex: String?)] = []
 
     deinit {
         progressTimer?.invalidate()
@@ -37,12 +40,25 @@ class OCTSubmanagerFilesMock: NSObject, OCTSubmanagerFiles {
     }
 
     func send(_ data: Data, withFileName fileName: String, replyHeader: String?, to chat: OCTChat, failureBlock: ((Error) -> Void)? = nil) {
-        sentFileReplies.append((file: fileName, replyHeader: replyHeader))
+        send(data, withFileName: fileName, replyHeader: replyHeader, fileIdHex: nil, to: chat, failureBlock: failureBlock)
     }
 
     func sendFile(atPath filePath: String, moveToUploads: Bool, replyHeader: String?, to chat: OCTChat, failureBlock: ((Error) -> Void)? = nil) {
+        sendFile(atPath: filePath, moveToUploads: moveToUploads, replyHeader: replyHeader, fileIdHex: nil, to: chat,
+                 failureBlock: failureBlock)
+    }
+
+    func send(_ data: Data, withFileName fileName: String, replyHeader: String?, fileIdHex: String?, to chat: OCTChat,
+              failureBlock: ((Error) -> Void)? = nil) {
+        sentFileReplies.append((file: fileName, replyHeader: replyHeader))
+        sentFileIds.append((file: fileName, fileIdHex: fileIdHex))
+    }
+
+    func sendFile(atPath filePath: String, moveToUploads: Bool, replyHeader: String?, fileIdHex: String?, to chat: OCTChat,
+                  failureBlock: ((Error) -> Void)? = nil) {
         sentFilePaths.append(filePath)
         sentFileReplies.append((file: filePath, replyHeader: replyHeader))
+        sentFileIds.append((file: filePath, fileIdHex: fileIdHex))
     }
     
     func acceptFileTransfer(_ message: OCTMessageAbstract, failureBlock: ((Error) -> Void)? = nil) {

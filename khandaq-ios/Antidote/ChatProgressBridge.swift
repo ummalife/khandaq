@@ -16,6 +16,11 @@ extension ChatProgressBridge: OCTSubmanagerFilesProgressSubscriber {
     func submanagerFiles(onProgressUpdate progress: Float, message: OCTMessageAbstract) {
         if let messageId = message.uniqueIdentifier {
             FileTransferStallWatcher.shared.progressReceived(for: messageId)
+            // KHANDAQ (media albums, DESIGN-media-albums.md 2.6): an item of an album that moves keeps its album's
+            // empty cells.
+            if message.messageFile?.fileIdHex?.uppercased().hasPrefix(MediaAlbum.tagPrefixHex) == true {
+                MediaAlbumMotion.shared.touch(messageId)
+            }
         }
         DispatchQueue.main.async { [weak self] in
             self?.updateProgress?(progress)

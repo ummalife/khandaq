@@ -37,6 +37,11 @@ class ChatGroupController: PortraitChatController {
     weak var submanagerChats: OCTSubmanagerChats!
 
     var messages: Results<OCTMessageAbstract>
+    /// KHANDAQ (media albums): the albums of the feed (refreshAlbumLog), the check of the moment one turns quiet, and the
+    /// rows of albums the feed had when last read (nil before the first reading).
+    var albumLog = MediaAlbumLog.empty
+    var albumQuietTimer: Timer?
+    var albumRowsSeen: Set<String>?
     /// KHANDAQ (inbox #10, 27.11): a reply to a message deleted here says so.
     lazy var deletedReplyTargets = ChatDeletedReplyTargets(chat: chat, submanagerChats: submanagerChats)
     fileprivate var messagesToken: RLMNotificationToken?
@@ -238,6 +243,7 @@ class ChatGroupController: PortraitChatController {
         tableView.register(AirEntryTextCell.self, forCellReuseIdentifier: AirEntryTextCell.staticReuseIdentifier)
         tableView.register(ChatIncomingFileCell.self, forCellReuseIdentifier: ChatIncomingFileCell.staticReuseIdentifier)
         tableView.register(ChatOutgoingFileCell.self, forCellReuseIdentifier: ChatOutgoingFileCell.staticReuseIdentifier)
+        tableView.register(ChatAlbumCell.self, forCellReuseIdentifier: ChatAlbumCell.staticReuseIdentifier)
         tableView.register(AirSystemLineCell.self, forCellReuseIdentifier: AirSystemLineCell.reuseIdentifier)
         view.addSubview(tableView)
 
@@ -436,6 +442,7 @@ class ChatGroupController: PortraitChatController {
         }
         installMentionPicker()
 
+        refreshAlbumLog()
         messagesToken = messages.addNotificationBlock { [weak self] _ in
             self?.handleMessagesChange()
         }
@@ -1149,6 +1156,10 @@ extension ChatGroupController: UITableViewDataSource {
         }
 
         if let messageFile = message.messageFile {
+            // KHANDAQ (media albums): an album is one entry, at the row of its earliest item.
+            if messageSearchQuery.isEmpty, let album = albumLog.album(anchoredAt: message) {
+                return albumCell(for: album, dateText: dateText, indexPath: indexPath)
+            }
             let cell = fileCell(for: message, messageFile: messageFile, dateText: dateText, indexPath: indexPath)
             maybeLoadImageForCellAtPath(cell, indexPath: indexPath)
             return cell
@@ -1281,8 +1292,12 @@ extension ChatGroupController: UITableViewDelegate {
     }
 
     fileprivate var isNewestRowShown: Bool {
-        return tableView.numberOfRows(inSection: 0) == 0
-            || (tableView.indexPathsForVisibleRows?.contains(IndexPath(row: 0, section: 0)) ?? true)
+        return tableView.showsNewestRow { isFoldedRow($0) }
+    }
+
+    /// KHANDAQ (media albums): the row stands for nothing of its own: an album's entry or a photo's draws it.
+    fileprivate func isFoldedRow(_ row: Int) -> Bool {
+        return messageSearchQuery.isEmpty && isMergedCaptionRow(storageIndex: messageEntry(atDisplayIndex: row).storageIndex)
     }
 
     /// KHANDAQ (29.11.2026, the way back from a quote): the person scrolled to the newest message: nothing to go back to.
@@ -1298,6 +1313,7 @@ extension ChatGroupController: UITableViewDelegate {
     func handleMessagesChange() {
         // KHANDAQ (inbox #10, 27.11): a removal among them may be quoted by a reply on screen.
         deletedReplyTargets.reset()
+        refreshAlbumLog()
         tableView?.reloadData()
         scrollToNewestIfOwnOutgoing()
     }
@@ -1482,6 +1498,10 @@ extension ChatGroupController: UITableViewDelegate {
             return nil
         }
         let file = messages[storageIndex]
+        // KHANDAQ (media albums): the caption of an album is the album's (MediaAlbumLog), at its anchor.
+        if let album = albumLog.album(containing: file) {
+            return album.anchor.uniqueIdentifier == file.uniqueIdentifier ? album.caption : nil
+        }
         guard file.messageFile != nil, isFileDisplayedInline(file) else {
             return nil
         }
@@ -1503,6 +1523,10 @@ extension ChatGroupController: UITableViewDelegate {
             return false
         }
         let message = messages[storageIndex]
+        // KHANDAQ (media albums): the rows an album draws in its entry have none of their own.
+        if albumLog.hides(message) {
+            return true
+        }
         guard message.messageText?.text?.isEmpty == false else {
             return false
         }
@@ -1511,6 +1535,10 @@ extension ChatGroupController: UITableViewDelegate {
             return false
         }
         let file = messages[fileIndex]
+        // An album's item is captioned by the album's caption alone.
+        if albumLog.takes(file) {
+            return false
+        }
         // KHANDAQ (#122): merge only if the file is actually shown inline; otherwise show the caption as
         // a normal message instead of hiding it behind a failed/generic-file bubble.
         return file.messageFile != nil && isCaption(message, forFile: file) && isFileDisplayedInline(file)
@@ -1822,7 +1850,8 @@ private extension ChatGroupController {
         // KHANDAQ (0.2.57, SPEC-community item 6): the gallery and QuickLook pass over files that wait.
         let qlDataSource = FilePreviewControllerDataSource(chat: chat,
                                                           submanagerObjects: submanagerObjects,
-                                                          excludingMessageIds: KhandaqCommunity.heldMessageIds(in: chat, objects: submanagerObjects))
+                                                          excludingMessageIds: KhandaqCommunity.heldMessageIds(in: chat, objects: submanagerObjects),
+                                                          albums: albumLog)
         guard let index = qlDataSource.indexOfMessage(message), index >= 0 else {
             return
         }
@@ -1886,6 +1915,12 @@ extension ChatGroupController {
         return AirGroupTranscript.peerName(of: message, in: chat, groups: submanagerGroups)
     }
 
+    /// KHANDAQ (media albums): a cell of an album's grid is filled as the item's own file entry would be
+    /// (ChatGroupController+Albums.swift).
+    func prepareAlbumTile(_ cell: ChatGenericFileCell, andModel model: ChatGenericFileCellModel, withMessage message: OCTMessageAbstract) {
+        prepareGroupFileCell(cell, andModel: model, withMessage: message)
+    }
+
     /// "Send again" on a file of yours that was cancelled: the file goes once more, as a new message. KHANDAQ (review of
     /// PR #283): with the reply it went as (its header, packet 0x45); the new row and msg_id went without the quote.
     static func sendFileAgain(_ messageFile: OCTMessageFile, to chat: OCTChat, groups: OCTSubmanagerGroups) {
@@ -1923,6 +1958,8 @@ private extension ChatGroupController {
         messages = ChatGroupController.makeMessagesResults(for: chat,
                                                            submanagerObjects: submanagerObjects,
                                                            showSystemMessages: showSystemMessages)
+        albumRowsSeen = nil
+        refreshAlbumLog()
         messagesToken = messages.addNotificationBlock { [weak self] _ in
             self?.handleMessagesChange()
         }
@@ -1995,6 +2032,10 @@ private extension ChatGroupController {
     }
 
     func maybeLoadImageForCellAtPath(_ cell: UITableViewCell, indexPath: IndexPath) {
+        // KHANDAQ (media albums): the cells of an album's grid load their own pictures.
+        guard !(cell is ChatAlbumCell) else {
+            return
+        }
         let message = messageEntry(atDisplayIndex: indexPath.row).message
 
         guard let messageFile = message.messageFile else {

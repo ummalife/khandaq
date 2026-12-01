@@ -27,6 +27,21 @@ struct PushPreview: Equatable {
     var groupPeerKey: String?
     var sentAt: TimeInterval
     var eventKey: String?
+
+    /// KHANDAQ (media albums, DESIGN-media-albums.md 5.6): the wake of an album's item 0 says what the whole album
+    /// holds.
+    struct Album: Equatable {
+        /// `al`: 16 lowercase hex.
+        var id: String
+        /// `an`: 2 to 10.
+        var count: Int
+        /// `av`: 0 to `count`.
+        var videos: Int
+        /// `ac`: its caption, cut as `b` is; nil for none.
+        var caption: String?
+    }
+
+    var album: Album?
 }
 
 enum PushPreviewCrypto {
@@ -101,7 +116,19 @@ enum PushPreviewCrypto {
                            groupId: groupId,
                            groupPeerKey: peerKey(fields["gp"]),
                            sentAt: (fields["ts"] as? NSNumber)?.doubleValue ?? 0,
-                           eventKey: text("h", limit: 200))
+                           eventKey: text("h", limit: 200),
+                           album: album(fields, caption: text("ac", limit: 200)))
+    }
+
+    /// KHANDAQ (media albums): `al`, `an` and `av` when all three say an album (16 hex, 2 to 10 items, at most as many
+    /// videos); nil otherwise, and the preview reads as one without them.
+    static func album(_ fields: [String: Any], caption: String?) -> PushPreview.Album? {
+        guard let id = fields["al"] as? String, id.utf8.count == 16, data(fromHex: id) != nil,
+              let count = (fields["an"] as? NSNumber)?.intValue, (2...10).contains(count),
+              let videos = (fields["av"] as? NSNumber)?.intValue, (0...count).contains(videos) else {
+            return nil
+        }
+        return PushPreview.Album(id: id.lowercased(), count: count, videos: videos, caption: caption)
     }
 
     /// KHANDAQ (0.2.69, group message wakes): a member key as `gp` gives it, exactly 64 hex digits, in upper case; nil
@@ -557,6 +584,78 @@ enum PushPreviewText {
         }
     }
 
+    /// KHANDAQ (media albums, DESIGN-media-albums.md 1.5): what an album of `count` items, `videos` of them videos,
+    /// holds, in `language`: "5 photos", "3 photos, 2 videos", "4 videos".
+    static func albumHolds(count: Int, videos: Int, language: String) -> String {
+        let photos = max(count - videos, 0)
+        let photoWords = albumCount(photos, video: false, language: language)
+        let videoWords = albumCount(videos, video: true, language: language)
+        if videos == 0 {
+            return photoWords
+        }
+        if photos == 0 {
+            return videoWords
+        }
+        let joiner: String
+        switch language {
+            case "ar":
+                joiner = "، "
+            case "zh":
+                joiner = "，"
+            default:
+                joiner = ", "
+        }
+        return photoWords + joiner + videoWords
+    }
+
+    /// "Album: 5 photos".
+    static func albumTitle(count: Int, videos: Int, language: String) -> String {
+        let holds = albumHolds(count: count, videos: videos, language: language)
+        switch language {
+            case "ru":
+                return "Альбом: " + holds
+            case "ar":
+                return "ألبوم: " + holds
+            case "zh":
+                return "相册：" + holds
+            default:
+                return "Album: " + holds
+        }
+    }
+
+    /// The line of an album's notification (section 5.5): "📷 Album: 5 photos", and 🎬 when every item is a video.
+    static func albumBody(count: Int, videos: Int, language: String) -> String {
+        let mark = videos == count ? "\u{1F3AC}" : "\u{1F4F7}"
+        return mark + " " + albumTitle(count: count, videos: videos, language: language)
+    }
+
+    /// `count` photos or videos in `language`, by its plural rules.
+    private static func albumCount(_ count: Int, video: Bool, language: String) -> String {
+        switch language {
+            case "ru":
+                // The Russian words for photo and video do not change with the number.
+                return "\(count) " + (video ? "видео" : "фото")
+            case "ar":
+                switch count {
+                    case 1:
+                        return video ? "فيديو واحد" : "صورة واحدة"
+                    case 2:
+                        return video ? "فيديوهان" : "صورتان"
+                    case 3...10:
+                        return "\(count) " + (video ? "فيديوهات" : "صور")
+                    default:
+                        return "\(count) " + (video ? "فيديو" : "صورة")
+                }
+            case "zh":
+                return "\(count) " + (video ? "个视频" : "张照片")
+            default:
+                if count == 1 {
+                    return "1 " + (video ? "video" : "photo")
+                }
+                return "\(count) " + (video ? "videos" : "photos")
+        }
+    }
+
     /// The line for a message of `kind`: the text itself, or what kind of file it is.
     static func messageBody(kind: PushPreview.Kind, text: String?, language: String) -> String {
         let s = strings(language)
@@ -624,6 +723,13 @@ enum PushPreviewText {
                 body = s.newReaction
             }
         }
+        else if let album = preview.album {
+            // KHANDAQ (media albums): what the album holds, and its caption on the next line.
+            body = albumBody(count: album.count, videos: album.videos, language: language)
+            if let caption = album.caption {
+                body += "\n" + caption
+            }
+        }
         else {
             body = messageBody(kind: preview.kind, text: preview.body, language: language)
         }
@@ -656,6 +762,9 @@ enum PushPreviewText {
 }
 
 enum PushPreviewPresenter {
+    /// KHANDAQ (media albums): the key of userInfo that names the album a notification was for.
+    static let albumKey = "khq_al"
+
     /// A preview older than this is old news: the relay's own text stays.
     static let maxAge: TimeInterval = 48 * 3600
 
@@ -694,6 +803,11 @@ enum PushPreviewPresenter {
         }
         if let groupId = preview.groupId {
             info["khq_gid"] = groupId
+        }
+        // KHANDAQ (media albums, DESIGN-media-albums.md 5.6): the app skips its own notification for every row of this
+        // album.
+        if let album = preview.album {
+            info[albumKey] = album.id
         }
         // KHANDAQ (0.2.69, group message wakes): a group text that had to wait on the sender's device has no event
         // key, since toxcore gives a text its id only when it goes; it names the sender's key in the group instead,

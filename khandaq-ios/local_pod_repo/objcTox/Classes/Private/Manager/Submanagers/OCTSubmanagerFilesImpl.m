@@ -198,6 +198,16 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
           toChat:(nonnull OCTChat *)chat
     failureBlock:(nullable void (^)(NSError *__nonnull error))failureBlock
 {
+    [self sendData:data withFileName:fileName replyHeader:replyHeader fileIdHex:nil toChat:chat failureBlock:failureBlock];
+}
+
+- (void)sendData:(nonnull NSData *)data
+    withFileName:(nonnull NSString *)fileName
+     replyHeader:(nullable NSString *)replyHeader
+       fileIdHex:(nullable NSString *)fileIdHex
+          toChat:(nonnull OCTChat *)chat
+    failureBlock:(nullable void (^)(NSError *__nonnull error))failureBlock
+{
     NSParameterAssert(data);
     NSParameterAssert(fileName);
     NSParameterAssert(chat);
@@ -212,7 +222,12 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
         return;
     }
 
-    [self sendFileAtPath:filePath moveToUploads:NO replyHeader:replyHeader toChat:chat failureBlock:failureBlock];
+    [self sendFileAtPath:filePath
+           moveToUploads:NO
+             replyHeader:replyHeader
+               fileIdHex:fileIdHex
+                  toChat:chat
+            failureBlock:failureBlock];
 }
 
 - (void)sendFileAtPath:(nonnull NSString *)filePath
@@ -226,6 +241,21 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
 - (void)sendFileAtPath:(nonnull NSString *)filePath
          moveToUploads:(BOOL)moveToUploads
            replyHeader:(nullable NSString *)replyHeader
+                toChat:(nonnull OCTChat *)chat
+          failureBlock:(nullable void (^)(NSError *__nonnull error))failureBlock
+{
+    [self sendFileAtPath:filePath
+           moveToUploads:moveToUploads
+             replyHeader:replyHeader
+               fileIdHex:nil
+                  toChat:chat
+            failureBlock:failureBlock];
+}
+
+- (void)sendFileAtPath:(nonnull NSString *)filePath
+         moveToUploads:(BOOL)moveToUploads
+           replyHeader:(nullable NSString *)replyHeader
+             fileIdHex:(nullable NSString *)fileIdHex
                 toChat:(nonnull OCTChat *)chat
           failureBlock:(nullable void (^)(NSError *__nonnull error))failureBlock
 {
@@ -261,11 +291,14 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
 
     OCTToxFileSize fileSize = [attributes[NSFileSize] longLongValue];
     OCTFriend *friend = [chat.friends firstObject];
+    // KHANDAQ (media albums): an item of an album goes with its tag as its Tox file id; any other file lets toxcore
+    // choose one.
+    NSData *givenFileId = [self fileIdFromHex:fileIdHex];
 
     OCTToxFileNumber fileNumber = [[self.dataSource managerGetTox] fileSendWithFriendNumber:friend.friendNumber
                                                                                        kind:OCTToxFileKindData
                                                                                    fileSize:fileSize
-                                                                                     fileId:nil
+                                                                                     fileId:givenFileId
                                                                                    fileName:fileName
                                                                                       error:&error];
 
@@ -285,7 +318,14 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
 
             // KHANDAQ (0.2.64): the queued file takes its Tox file id now rather than at its first offer
             // (which passes this id, retrySendingFile), so the wake names the event the friend's device later
-            // matches the arriving file to (docs/PUSH_PREVIEWS.md).
+            // matches the arriving file to (docs/PUSH_PREVIEWS.md). KHANDAQ (media albums): the id given, an
+            // album's tag, when there is one.
+            if (givenFileId != nil) {
+                NSString *givenHex = fileIdHex.uppercaseString;
+                [self updateMessageFile:queued withBlock:^(OCTMessageFile *file) {
+                    file.fileIdHex = givenHex;
+                }];
+            }
             [self stampNewFileIdHexOnMessage:queued];
             // KHANDAQ (28.11.2026): its reply goes with each offer (retrySendingFile), the first one too.
             [self keepReplyHeader:replyHeader onMessage:queued];

@@ -376,11 +376,23 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         sendFile(atPath: filePath, to: chat, moveToUploads: moveToUploads, replyHeader: replyHeader, successBlock: successBlock, failureBlock: failureBlock)
     }
 
+    /// KHANDAQ (media albums): the id each file went with, in order; nil for a random one.
+    private(set) var sentFileMsgIds: [String?] = []
+
+    func sendFile(atPath filePath: String!, to chat: OCTChat!, moveToUploads: Bool, replyHeader: String?, msgIdHex: String?, offeredBlock: ((OCTMessageAbstract?) -> Void)?, successBlock: ((OCTMessageAbstract?) -> Void)!, failureBlock: ((Error?) -> Void)!) {
+        sentFileMsgIds.append(msgIdHex)
+        sendFile(atPath: filePath, to: chat, moveToUploads: moveToUploads, replyHeader: replyHeader, offeredBlock: offeredBlock, successBlock: successBlock, failureBlock: failureBlock)
+    }
+
     func addHeldGroupCaption(withParts parts: [String]!, to chat: OCTChat!) -> [String]? {
         return nil
     }
 
     func releaseHeldGroupMessages(withIdentifiers identifiers: [String]!, in chat: OCTChat!) {
+        // nop
+    }
+
+    func releaseHeldGroupMessages(withIdentifiers identifiers: [String]!, in chat: OCTChat!, wakeAway: Bool) {
         // nop
     }
 

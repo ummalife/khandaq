@@ -179,6 +179,9 @@ class NotificationCoordinator: NSObject {
 
     // KHANDAQ (0.2.69, group message wakes): the pushes of group texts that had to wait which a text from Tox matched.
     fileprivate var pushTextMarkMatches = PushTextMarkMatches()
+    /// KHANDAQ (media albums, DESIGN-media-albums.md 5.6): one alert for an album, and what it says, by message id.
+    fileprivate let albumGate = MediaAlbumAlertGate()
+    fileprivate var albumVerdicts = [String: MediaAlbumAlertGate.Verdict]()
 
     // KHANDAQ (#H3): when the app last became active. On foreground Realm flushes the backlog of
     // messages that arrived while away as a single insertion batch; those must not ring on entry
@@ -414,6 +417,19 @@ extension NotificationCoordinator {
         return nil
     }
 
+    /// KHANDAQ (media albums): the rows of a change that are new, as indexToNotify takes them: those inserted above
+    /// everything stored before.
+    static func newRows(insertions: [Int]) -> [Int] {
+        var rows = [Int]()
+        for index in insertions.sorted() {
+            guard index == rows.count else {
+                break
+            }
+            rows.append(index)
+        }
+        return rows
+    }
+
     /// KHANDAQ (0.2.69, group message wakes): the event a group message wake names in `khq_ev`: a text by its message
     /// id and its author's key in the group, a file by its 32-byte hash. None for a private message or a row from
     /// history sync, which no wake names, nor for a text whose author key the row did not keep.
@@ -468,9 +484,12 @@ private extension NotificationCoordinator {
                     guard let messages = messages else {
                         break
                     }
+                    // KHANDAQ (media albums, DESIGN-media-albums.md 5.6): every new row passes the album gate first, so
+                    // that an album alerts once, for its first row to come.
+                    let silent = self.passAlbumGate(rows: NotificationCoordinator.newRows(insertions: insertions), of: messages)
                     // KHANDAQ (notification parity, 2026-11-20): not only the newest row of the change (indexToNotify).
                     let picked = NotificationCoordinator.indexToNotify(insertions: insertions) { row in
-                        return messages.object(at: row).map { self.shouldEnqueueMessage($0) } ?? false
+                        return messages.object(at: row).map { !silent.contains(row) && self.shouldEnqueueMessage($0) } ?? false
                     }
                     if let row = picked, let message = messages.object(at: row) {
                         self.enqueueNotification(.newMessage(message))
@@ -478,7 +497,7 @@ private extension NotificationCoordinator {
                     // KHANDAQ (sounds, 29.11.2026): the chat open on screen notifies nothing (shouldEnqueueMessage)
                     // and rings message_in, for the newest message of the change that rings at all.
                     let inOpenChat = NotificationCoordinator.indexToNotify(insertions: insertions) { row in
-                        return messages.object(at: row).map { self.ringsInOpenChat($0) } ?? false
+                        return messages.object(at: row).map { !silent.contains(row) && self.ringsInOpenChat($0) } ?? false
                     }
                     if let row = inOpenChat, let message = messages.object(at: row) {
                         self.playChatSound(of: .newMessage(message))
@@ -584,6 +603,47 @@ private extension NotificationCoordinator {
         return NotificationFreshness.arrivedJustNow(sentAt: message.tssent, becameActive: lastBecameActiveDate, now: Date())
     }
 
+    /// KHANDAQ (media albums, DESIGN-media-albums.md 2.6 and 5.6): the new `rows` (newest first) of an album move, and
+    /// those of someone else pass the album gate, oldest first; the rows it keeps silent come back.
+    func passAlbumGate(rows: [Int], of messages: Results<OCTMessageAbstract>) -> Set<Int> {
+        var silent = Set<Int>()
+        let nowMs = MediaAlbumMotion.shared.now()
+        for row in rows.reversed() {
+            guard let message = messages.object(at: row), !message.isInvalidated else {
+                continue
+            }
+            let chat = submanagerObjects.object(withUniqueIdentifier: message.chatUniqueIdentifier, for: .chat) as? OCTChat
+            let isGroup = chat?.isGroup ?? false
+            if let file = message.messageFile,
+               MediaAlbum.readTag(isGroup ? file.groupMsgIdHashHex : file.fileIdHex, at: .file) != nil {
+                MediaAlbumMotion.shared.touch(message.uniqueIdentifier)
+            }
+            guard !message.isOutgoing(), !message.groupHistorySync, !message.groupSystemMessage,
+                  let id = message.uniqueIdentifier else {
+                continue
+            }
+            let verdict = albumGate.verdict(for: message, isGroup: isGroup, nowMs: nowMs)
+            if !verdict.alerts {
+                silent.insert(row)
+            }
+            else if verdict.album != nil {
+                if albumVerdicts.count >= 64 {
+                    albumVerdicts.removeAll()
+                }
+                albumVerdicts[id] = verdict
+            }
+        }
+        return silent
+    }
+
+    /// KHANDAQ (media albums): the album a message alerts for, as the gate saw it; nil for any other.
+    func albumVerdict(of message: OCTMessageAbstract) -> MediaAlbumAlertGate.Verdict? {
+        guard !message.isInvalidated, let id = message.uniqueIdentifier else {
+            return nil
+        }
+        return albumVerdicts[id]
+    }
+
     func shouldEnqueueMessage(_ message: OCTMessageAbstract) -> Bool {
         // KHANDAQ: private (in-group direct) messages are notified like any incoming message so the
         // recipient sees they were addressed personally (Android parity). Own sends stay filtered.
@@ -656,8 +716,8 @@ private extension NotificationCoordinator {
                 audioPlayer.noteChatSound()
             }
             showLocalNotificationObject(object, eventKey: eventKey(of: notification),
-                                        textMarks: textMarks(of: notification), owner: bannerOwner(of: notification),
-                                        sound: sound)
+                                        textMarks: textMarks(of: notification), albumId: albumId(of: notification),
+                                        owner: bannerOwner(of: notification), sound: sound)
         }
     }
 
@@ -713,6 +773,14 @@ private extension NotificationCoordinator {
         return (chat.friends.lastObject() as? OCTFriend)?.publicKey
     }
 
+    /// KHANDAQ (media albums, DESIGN-media-albums.md 5.6): the album a push of its item 0 names in `khq_al`.
+    func albumId(of notification: NotificationType) -> String? {
+        guard case .newMessage(let message) = notification else {
+            return nil
+        }
+        return albumVerdict(of: message)?.album?.album
+    }
+
     /// KHANDAQ (0.2.69, group message wakes): the marks a push names a group text by in `khq_tm` when the text had to
     /// wait on its sender's device (groupTextMarks(of:)); none for anything else.
     func textMarks(of notification: NotificationType) -> [String] {
@@ -738,7 +806,7 @@ private extension NotificationCoordinator {
     /// `owner`: whom it is about (bannerOwner), the generic wake banners of whom it stands in for. `sound`: what
     /// it rings with, from the file of its set.
     func showLocalNotificationObject(_ object: NotificationObject, eventKey: String? = nil, textMarks: [String] = [],
-                                     owner: String?, sound: ChatSoundDecision) {
+                                     albumId: String? = nil, owner: String?, sound: ChatSoundDecision) {
         let body = "\(object.title): \(object.body)"
 
         // KHANDAQ (#G6): drop a duplicate of the SAME contentful notification fired within a short
@@ -751,7 +819,7 @@ private extension NotificationCoordinator {
         lastLocalNotificationBody = body
         lastLocalNotificationTime = now
 
-        guard eventKey != nil || !textMarks.isEmpty else {
+        guard eventKey != nil || !textMarks.isEmpty || albumId != nil else {
             presentLocalNotification(object, body: body, owner: owner, sound: sound)
             showNextNotification()
             return
@@ -765,6 +833,10 @@ private extension NotificationCoordinator {
         UNUserNotificationCenter.current().getDeliveredNotifications { [weak self] delivered in
             let shown = eventKey.map { key in
                 delivered.contains { ($0.request.content.userInfo["khq_ev"] as? String) == key }
+            } ?? false
+            // KHANDAQ (media albums, DESIGN-media-albums.md 5.6): the push of the album's item 0 stood for all of it.
+            || albumId.map { id in
+                delivered.contains { ($0.request.content.userInfo[PushPreviewPresenter.albumKey] as? String) == id }
             } ?? false
             let marked: [(identifier: String, mark: String?)] = textMarks.isEmpty ? [] : delivered.map {
                 (identifier: $0.request.identifier, mark: $0.request.content.userInfo["khq_tm"] as? String)
@@ -993,7 +1065,11 @@ private extension NotificationCoordinator {
         else if let messageFile = message.messageFile {
             let defaultString = String(localized: "notification_incoming_file")
 
-            if userDefaults.showNotificationPreview {
+            if userDefaults.showNotificationPreview, let album = albumVerdict(of: message)?.album {
+                // KHANDAQ (media albums, DESIGN-media-albums.md 5.6): what the album holds, as the push says it.
+                body = peerPrefix + MediaAlbum.body(count: album.count, videos: album.videos)
+            }
+            else if userDefaults.showNotificationPreview {
                 // KHANDAQ (0.2.64): a voice message, a video and a photo are named for what they are, as the
                 // push preview names them; any other file by its name.
                 let kindName = OCTPushPreview.kind(forFileName: messageFile.fileName)

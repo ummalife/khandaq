@@ -450,6 +450,17 @@
 "media_send_add_more" = "Add photos or videos";
 "media_edit_crop" = "Crop and rotate";
 "media_edit_markup" = "Draw and add text";
+/* KHANDAQ (media albums, DESIGN-media-albums.md): the send preview, the grid, its menu and the viewer */
+"media_album_group_switch" = "Group";
+"media_album_limit" = "Up to 10 photos and videos at once";
+"media_album_caption_too_long" = "The caption is too long: shorten it";
+"media_album_counter_format" = "%1$d of %2$d";
+"media_album_copy_caption" = "Copy caption";
+"media_album_save_all" = "Save all";
+"media_album_download_all" = "Download all";
+"media_send_remove" = "Remove";
+"media_send_reorder_hint" = "Drag to change the order";
+"media_send_summary_format" = "%1$@, %2$@";
 /* Error */
 "error_wrong_password_title" = "Wrong password";
 /* Error */

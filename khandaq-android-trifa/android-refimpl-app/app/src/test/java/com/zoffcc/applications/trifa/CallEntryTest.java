@@ -82,6 +82,7 @@ public class CallEntryTest
     public void other_words_are_not_a_call_entry()
     {
         assertNull(HelperCall.readStoredCall("Outgoing voice call", WORDS));
+        assertNull(HelperCall.readStoredCall("Incoming voice call", WORDS));
         assertNull(HelperCall.readStoredCall("Call, soon", WORDS));
         assertNull(HelperCall.readStoredCall("Call, ", WORDS));
         assertNull(HelperCall.readStoredCall("Call, :47", WORDS));

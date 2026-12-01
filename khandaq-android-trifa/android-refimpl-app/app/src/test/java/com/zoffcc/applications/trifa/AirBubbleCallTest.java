@@ -15,6 +15,8 @@ import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.util.ReflectionHelpers;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.TimeZone;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -30,8 +32,9 @@ import static org.junit.Assert.assertTrue;
 /**
  * KHANDAQ (01.12.2026, #102): a call in its bubble (design/DESIGN.md, "Bubbles: the conversation on every client"): the
  * phone glyph on the plate, the words in ink, on the side of who called; an answered call of an older history, which
- * does not say who called, at the start edge. The rows are laid out at 1dp to 1px, the words read from the files of the
- * languages; Android's drawing is read from the sources (comments left out), as the other audit tests do.
+ * does not say who called, at the start edge. The entries of the first builds say it in words of their own. The rows
+ * are laid out at 1dp to 1px, the words read from the files of the languages; Android's drawing is read from the
+ * sources (comments left out), as the other audit tests do.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -45,6 +48,17 @@ public class AirBubbleCallTest
     private static final int LOG = 360;
     private static final int MARGIN = 8;
     private static final String[] LANGUAGES = {"values", "values-ru", "values-ar", "values-zh-rCN"};
+    /**
+     * What the builds before 0.2.46 wrote as a call began, in the same languages, as the string files of 0.2.45 have it
+     * (it never changed while they wrote it): a voice and a video call to us, a voice and a video call of ours.
+     */
+    private static final String[][] OLD_WORDS = {
+            {"Incoming voice call", "Incoming video call", "Outgoing voice call", "Outgoing video call"},
+            {"Входящий голосовой звонок", "Входящий видеозвонок",
+             "Исходящий голосовой звонок", "Исходящий видеозвонок"},
+            {"مكالمة صوتية واردة", "مكالمة فيديو واردة", "مكالمة صوتية صادرة", "مكالمة فيديو صادرة"},
+            {"呼入语音通话", "呼入视频通话", "呼出语音通话", "呼出视频通话"},
+    };
 
     /** {missed, no answer, "Call, %1$s"} in every language of the app, as HelperCall holds them. */
     private final String[][] words = new String[LANGUAGES.length][];
@@ -172,6 +186,76 @@ public class AirBubbleCallTest
             assertStands(true, olderEntry(noAnswer(language)));
         }
         assertStands(true, olderEntry("Call failed"));
+    }
+
+    /** The calls of the builds before 0.2.46 in one language: {@link #OLD_WORDS}. */
+    private void assertOldCalls(final String[] language)
+    {
+        for (int i = 0; i < language.length; i++)
+        {
+            final boolean ours = i >= 2;
+            final Message call = olderEntry(language[i]);
+            final String row = call.toString();
+            assertStands(ours, call);
+            assertJoins(true, ours ? 1 : 0, call);
+            assertJoins(false, ours ? 0 : 1, call);
+            // Its words are shown as they were stored, and the row is as it was.
+            assertEquals(language[i], HelperCall.shownText(context, call));
+            assertEquals(row, call.toString());
+
+            // A person's own text that says the same is no call: it stands on the side of who wrote it.
+            for (final int direction : new int[]{0, 1})
+            {
+                final Message typed = text(direction, NOON);
+                typed.text = language[i];
+                final String kept = typed.toString();
+                assertFalse(HelperMessageEdit.isLocalCallLogRow(typed));
+                assertStands(direction == 1, typed);
+                assertEquals(language[i], HelperCall.shownText(context, typed));
+                assertEquals(kept, typed.toString());
+            }
+        }
+    }
+
+    @Test
+    public void the_calls_of_the_builds_before_0_2_46_stand_on_the_side_of_who_called_in_english()
+    {
+        assertOldCalls(OLD_WORDS[0]);
+    }
+
+    @Test
+    public void the_calls_of_the_builds_before_0_2_46_stand_on_the_side_of_who_called_in_russian()
+    {
+        assertOldCalls(OLD_WORDS[1]);
+    }
+
+    @Test
+    public void the_calls_of_the_builds_before_0_2_46_stand_on_the_side_of_who_called_in_arabic()
+    {
+        assertOldCalls(OLD_WORDS[2]);
+    }
+
+    @Test
+    public void the_calls_of_the_builds_before_0_2_46_stand_on_the_side_of_who_called_in_chinese()
+    {
+        assertOldCalls(OLD_WORDS[3]);
+    }
+
+    @Test
+    public void those_words_alone_are_read_as_an_old_call_to_us()
+    {
+        final List<String> incoming = new ArrayList<>();
+        for (final String[] language : OLD_WORDS)
+        {
+            incoming.add(language[0]);
+            incoming.add(language[1]);
+        }
+        assertEquals(incoming, ReflectionHelpers.getStaticField(HelperCall.class, "OLD_INCOMING"));
+        // Words that are more than those, a row without any, and an entry that keeps who called.
+        assertStands(true, olderEntry("Incoming voice call, 4:12"));
+        assertTrue(HelperCall.weCalled(olderEntry(null)));
+        assertStands(true, entry(OLD_WORDS[0][0], false));
+        assertStands(false, entry(OLD_WORDS[0][2], true));
     }
 
     @Test

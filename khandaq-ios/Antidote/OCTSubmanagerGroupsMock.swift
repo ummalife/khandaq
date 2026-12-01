@@ -80,12 +80,18 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         // nop
     }
 
+    /// The ids of the messages the screen deleted for everyone and only from this phone (GroupMessageMenuTests).
+    private(set) var deletedForEveryone: [String] = []
+    private(set) var deletedHere: [String] = []
+
     func deleteGroupMessage(forBoth message: OCTMessageAbstract!, in chat: OCTChat!) {
-        // nop
+        if let id = message?.uniqueIdentifier {
+            deletedForEveryone.append(id)
+        }
     }
 
     func removeGroupMessages(_ messages: [OCTMessageAbstract]!, in chat: OCTChat!) {
-        // nop
+        deletedHere += (messages ?? []).compactMap { $0.uniqueIdentifier }
     }
 
     func editGroupMessage(_ message: OCTMessageAbstract!, in chat: OCTChat!, newText: String!) {
@@ -368,6 +374,14 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
 
     func sendFile(atPath filePath: String!, to chat: OCTChat!, moveToUploads: Bool, replyHeader: String?, offeredBlock: ((OCTMessageAbstract?) -> Void)?, successBlock: ((OCTMessageAbstract?) -> Void)!, failureBlock: ((Error?) -> Void)!) {
         sendFile(atPath: filePath, to: chat, moveToUploads: moveToUploads, replyHeader: replyHeader, successBlock: successBlock, failureBlock: failureBlock)
+    }
+
+    func addHeldGroupCaption(withParts parts: [String]!, to chat: OCTChat!) -> [String]? {
+        return nil
+    }
+
+    func releaseHeldGroupMessages(withIdentifiers identifiers: [String]!, in chat: OCTChat!) {
+        // nop
     }
 
     func removeAllMessages(in chat: OCTChat!, removeChat: Bool, leaveGroup: Bool) {

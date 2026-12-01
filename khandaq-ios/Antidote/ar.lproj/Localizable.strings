@@ -635,6 +635,18 @@
 "chat_pinned_banner_title" = "رسالة مثبّتة";
 "chat_copy_action" = "نسخ";
 "chat_select_action" = "تحديد";
+"chat_copy_text_action" = "نسخ النص";
+"chat_copy_photo_action" = "نسخ الصورة";
+"chat_translate_action" = "ترجمة";
+"chat_menu_read" = "تمت القراءة";
+"chat_menu_delivered" = "تم التسليم";
+"chat_menu_delivered_at" = "تم التسليم الساعة %@";
+"chat_menu_delivered_on" = "تم التسليم %@";
+"chat_menu_sent" = "تم الإرسال";
+"chat_menu_sending" = "جارٍ الإرسال";
+"chat_menu_today_at" = "اليوم الساعة %@";
+"chat_menu_yesterday_at" = "أمس الساعة %@";
+"chat_menu_day_at" = "%1$@ الساعة %2$@";
 "chat_forwarded_from_format" = "معاد توجيهها من %@";
 "chat_forwarded_noname" = "معاد توجيهها";
 "saved_messages_title" = "الرسائل المحفوظة";
@@ -683,6 +695,9 @@
 "group_live_audio_codec_unavailable" = "الصوت المباشر غير متاح على هذا الجهاز.";
 "group_live_audio_simulator_unavailable" = "الصوت المباشر للمجموعة غير متاح في المحاكي. استخدم جهازا حقيقيا.";
 "voice_message_label" = "رسالة صوتية";
+"media_label_photo" = "صورة";
+"media_label_video" = "فيديو";
+"media_label_audio" = "صوت";
 "group_file_too_large" = "الملف كبير جدا (الحد الأقصى 200 MB).";
 "group_file_send_failed" = "تعذر إرسال الملف.";
 "group_notifications_header" = "الإشعارات";
@@ -931,6 +946,8 @@
 "air_path_relay" = "خادم وسيط";
 "air_pin_jump_hint" = "يعرض الرسالة المثبّتة في المحادثة";
 "air_pin_remove" = "إلغاء التثبيت";
+"air_pin_limit" = "يمكن تثبيت %d محادثات كحد أقصى";
+"air_pinned_a11y" = "مثبّتة";
 "air_presence_away_days" = "غير متصل منذ %d يوم";
 "air_presence_away_hours" = "غير متصل منذ %d ساعة";
 "air_presence_away_just_now" = "غير متصل منذ أقل من دقيقة";

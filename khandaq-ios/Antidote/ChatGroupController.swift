@@ -1173,7 +1173,9 @@ extension ChatGroupController: UITableViewDataSource {
                 body,
                 withholdsName: AirGroupTranscript.withholdsAuthor(of: message, in: chat, groups: submanagerGroups))
         }
-        model.replyMeta = deletedReplyTargets.marked(parsed.reply, of: message, in: messages)
+        // KHANDAQ (wave 1, 30.11.2026, inbox #89): a quote of a message of ours names us "You".
+        model.replyMeta = MessageReplyHelper.namingYou(
+            deletedReplyTargets.marked(parsed.reply, of: message, in: messages), ownTail: ownReplyTail)
         attachReplyQuoteHandler(to: model, of: message, messages: messages)
         model.searchHighlight = highlight
         model.dateString = dateText
@@ -1656,9 +1658,12 @@ private extension ChatGroupController {
         }
 
         // KHANDAQ (28.11.2026): a file sent as a reply quotes the message it answers, as a text reply does.
-        model.replyMeta = deletedReplyTargets.marked(MessageReplyHelper.parse(messageFile.replyHeader).reply,
-                                                     of: message,
-                                                     in: messages)
+        // KHANDAQ (wave 1, 30.11.2026, inbox #89): and names us "You" when it quotes a message of ours.
+        model.replyMeta = MessageReplyHelper.namingYou(
+            deletedReplyTargets.marked(MessageReplyHelper.parse(messageFile.replyHeader).reply,
+                                       of: message,
+                                       in: messages),
+            ownTail: ownReplyTail)
         attachReplyQuoteHandler(to: model, of: message, messages: messages)
 
         let isVoice = VoiceMessageHelper.isVoiceMessage(fileName: messageFile.fileName,

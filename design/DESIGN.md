@@ -182,8 +182,16 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   in a toast and changes nothing. Khandaq Community offers no Pin. The pins stay on this device,
   next to the stars of Favorites, and a deleted chat drops out; the Favorites filter still goes by
   the stars. A pinned row shows a pin where the unread count stands when there is none, and moves
-  in the layout time, at once with reduced motion. The desktop pins as well (Desktop wave 1, below);
-  iOS keeps the order above until it takes them.
+  in the layout time, at once with reduced motion. The desktop pins as well (Desktop wave 1, below).
+- **Pinned chats** (iOS, wave 1, 30.11.2026) stand above all of it, Requests included, without a
+  heading: Saved messages, then the chats you pinned, the one pinned last first, then Khandaq
+  Community, which the app pins. Pin and Unpin stand first in the row menu, before Mute
+  notifications, as in Telegram, and in the row's swipe, next to Favorites; Community has neither.
+  Up to five chats, Saved messages and Community not counted; the sixth is refused with a toast. A
+  pinned row shows a pin among its flags, in the secondary colour,
+  and moves to its new place in the layout time (with Reduce Motion the list crossfades, nothing
+  moves). The pins stay on this device, by the keys of the Favorites stars (`pinnedChatKeys`,
+  `savedUnpinned`); a deleted chat drops out of them. The iPad list keeps the same order.
 - **Reach in a few words**, not a status: "online", "online, relay", "connecting", "waiting for
   reply", "5 min ago", "3 h ago", "2 d ago", "a while ago"; for a group, "4 online". The words come
   from the link the app really has, not from the status the person set.
@@ -220,7 +228,6 @@ Deferred, with the screens they belong to:
 
 | What | Why not now | Where |
 | --- | --- | --- |
-| Pinned chats | needs a stored order, a new field in the chat store; Android and the desktop have them since wave 1 (30.11.2026: the list paragraph above, Desktop wave 1) | stage 3, list |
 | Mute and mark read as swipe actions | mute exists only for groups (`groupNotificationsSilent`); a one-to-one mute needs a new stored field | stage 3, list |
 | A flag for messages that mention you | the list would need a count of unread mentions per chat, which nothing keeps yet | stage 3, groups (E13) |
 | "Paste ID" button for the clipboard | a programmatic clipboard read makes iOS ask for permission; pasting into the command line already works | stage 3, new contact (E11) |
@@ -286,10 +293,10 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   alerts; the push relay still sends its wake signal, and from 0.2.64 a wake that carries a sealed
   preview shows it, since the notification extension cannot read the mute (docs/PUSH_PREVIEWS.md).
   Block is local as well, below.
-- **For yourself** stays last in the list with the bookmark tile: no marks, no tray, no dossier, the
-  hint says the note stays on this device, and the header keeps search and files. On Android (wave 1,
-  30.11.2026) it stands first, pinned, until the person picks Unpin in its row menu; then it is last
-  again, under its heading, and Pin in the same menu brings it back up.
+- **For yourself** is pinned first at the top of the list with the bookmark tile (iOS and Android,
+  wave 1, 30.11.2026) until the person picks Unpin in its row menu; then it is last again, under its
+  heading, and Pin in the same menu brings it back up. No marks, no tray, no dossier, the hint says
+  the note stays on this device, and the header keeps search and files.
 - **At the accessibility text sizes** (stage 5) the time leaves its column for the line above the
   text, and at the start of a run the time and the author are one line that wraps at its words, so a
   long first name goes whole to the next line. The band keeps the presence line, whole, and leaves

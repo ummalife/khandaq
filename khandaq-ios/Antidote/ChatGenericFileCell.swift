@@ -467,6 +467,14 @@ class ChatGenericFileCell: ChatMovableDateCell {
 }
 
 // The transfer.
+extension ChatGenericFileCell {
+    /// KHANDAQ (wave 1, 30.11.2026): the mark of an outgoing file as its entry shows it, for the footer of its menu
+    /// (ChatPrivateController.menuFooter).
+    var shownStatus: AirEntryStatus {
+        return entryStatus()
+    }
+}
+
 private extension ChatGenericFileCell {
     func availableActions() -> Set<AirFileAction> {
         var actions = Set<AirFileAction>()

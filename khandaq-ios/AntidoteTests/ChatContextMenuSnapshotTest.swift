@@ -56,6 +56,8 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
         Entry(text: "Great, see you there.", isOutgoing: false),
         Entry(text: "I will bring tea.", isOutgoing: true),
         Entry(text: "Done.", isOutgoing: true),
+        // KHANDAQ (wave 1, 30.11.2026): the card has a row more (ChatMessageMenu), and the room under the message with it.
+        Entry(text: "Okay.", isOutgoing: false),
     ]
     private static let padding = ChatContextMenuLayout.platePadding
 
@@ -120,7 +122,7 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
             let parts = try XCTUnwrap(menuParts(of: screen))
             XCTAssertEqual(parts.bar.frame.minY, ChatContextMenuSnapshotTest.safeArea.top + ChatContextMenuLayout.margin)
             XCTAssertLessThan(parts.plate.frame.height, message.height)
-            XCTAssertEqual(parts.card.frame.height, 6 * 48, "the whole card, without Edit")
+            XCTAssertEqual(parts.card.frame.height, 7 * 48, "the whole card, without Edit")
             verify(screen)
         }
     }
@@ -131,7 +133,8 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
             let message = try openMenu(onEntry: 0, of: screen)
             let parts = try XCTUnwrap(menuParts(of: screen))
             XCTAssertLessThan(parts.plate.frame.height, message.height)
-            XCTAssertEqual(parts.card.frame.height, 7 * 48, "the whole card, with Edit")
+            XCTAssertEqual(parts.card.frame.height, 8 * 48 + ChatReactionPopup.menuFooterHeight,
+                           "the whole card, with Edit and the footer")
             verify(screen)
         }
     }
@@ -146,7 +149,7 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
             try openMenu(onEntry: 1, of: screen)
             raiseTheKeyboard(over: screen)
             let parts = try XCTUnwrap(menuParts(of: screen))
-            XCTAssertLessThan(parts.card.frame.height, 6 * 48)
+            XCTAssertLessThan(parts.card.frame.height, 7 * 48)
             XCTAssertEqual(parts.plate.frame.height,
                            ChatContextMenuLayout.minimumContentHeight + 2 * ChatContextMenuSnapshotTest.padding, "two lines")
             verify(screen)
@@ -243,19 +246,17 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
     @discardableResult
     private func openMenu(onEntry row: Int, of screen: Screen) throws -> CGRect {
         let cell = try XCTUnwrap(screen.table.cellForRow(at: IndexPath(row: row, section: 0)) as? AirEntryTextCell)
-        let isOutgoing = try XCTUnwrap(log).entries[row].isOutgoing
-        // The rows of the conversation's menu; only our own message can be edited.
-        let items: [(title: String, glyph: String)] = [("chat_reply_action", "arrowshape.turn.up.left"),
-                                                       ("chat_copy_action", "doc.on.doc"),
-                                                       ("chat_edit_action", "pencil"),
-                                                       ("chat_pin_action", "pin"),
-                                                       ("chat_forward_action", "arrowshape.turn.up.right"),
-                                                       ("chat_select_action", "checkmark.circle"),
-                                                       ("alert_delete", "trash")]
-        let actions = items.filter { isOutgoing || $0.title != "chat_edit_action" }.map { item in
-            ChatContextMenuAction(title: String(localized: item.title), systemImageName: item.glyph,
-                                  destructive: item.title == "alert_delete") {}
-        }
+        let entry = try XCTUnwrap(log).entries[row]
+        let isOutgoing = entry.isOutgoing
+        // KHANDAQ (wave 1, 30.11.2026): the rows of the conversation's menu (ChatMessageMenu); only our own message can be
+        // edited, and only ours has the footer, read today at 15:32.
+        var facts = ChatMessageMenuFacts()
+        facts.canEdit = isOutgoing
+        facts.copied = .text(entry.text)
+        facts.canTranslate = true
+        let actions = ChatMessageMenu.actions(for: ChatMessageMenu.items(for: facts)) { _ in }
+        let footer = isOutgoing ? ChatMessageMenuFooter(status: .seen, text: String(localized: "chat_menu_today_at", "15:32"))
+                                : nil
 
         let rectInCell = cell.menuTargetRect()
         let rect = cell.convert(rectInCell, to: screen.host)
@@ -264,7 +265,7 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
         let logBottom = screen.host.convert(screen.table.bounds, from: screen.table).maxY
         let popup = ChatReactionPopup()
         popup.presentMenu(in: screen.host, aroundRect: rect, currentEmoji: "👍", dark: screen.style == .dark,
-                          actions: actions, bubbleSnapshot: snapshot, keepingAbove: logBottom, onPick: { _ in })
+                          actions: actions, bubbleSnapshot: snapshot, keepingAbove: logBottom, footer: footer, onPick: { _ in })
         self.popup = popup
         assertTheMenuStandsOverTheField(of: screen)
         return rect

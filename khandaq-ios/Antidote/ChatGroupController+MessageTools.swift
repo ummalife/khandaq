@@ -138,7 +138,12 @@ extension ChatGroupController {
     /// KHANDAQ (28.11.2026, the tap on a quote): who wrote the messages of the group, as a reply's header names them:
     /// a member by the key the entry kept of them, we by our key in the group.
     var replyTargetAuthors: ReplyTargetMatcher.Authors {
-        return .group(ownTail: MessageReplyHelper.pubkeyTail(submanagerGroups?.groupSelfPublicKey(for: chat)))
+        return .group(ownTail: ownReplyTail)
+    }
+
+    /// KHANDAQ (wave 1, 30.11.2026, inbox #89): the tail of our key in the group, as a reply's header names us.
+    var ownReplyTail: String {
+        return MessageReplyHelper.pubkeyTail(submanagerGroups?.groupSelfPublicKey(for: chat))
     }
 
     func attachReplyQuoteHandler(to model: ChatReplyQuoting, of reply: OCTMessageAbstract, messages: Results<OCTMessageAbstract>) {
@@ -265,7 +270,7 @@ extension ChatGroupController {
         // history sync brings them again.
         var localOnly = [OCTMessageAbstract]()
         for message in toRemove {
-            if message.messageText != nil && message.groupSenderPeerId == 0 {
+            if ChatGroupController.retractsForEveryone(message) {
                 submanagerGroups.deleteGroupMessage(forBoth: message, in: chat)
             } else {
                 localOnly.append(message)
@@ -422,12 +427,55 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
             return
         }
 
-        let message = messageEntry(atDisplayIndex: indexPath.row).message
+        let entry = messageEntry(atDisplayIndex: indexPath.row)
         // KHANDAQ (#38): copy the visible body, not the raw reply/mention wire markup. quoteText()
         // only stripped mentions, so a reply's [KQ|…][KQ/end] header leaked into the clipboard.
-        if let text = MessageReplyHelper.plainBody(for: message) {
-            UIPasteboard.general.string = text
+        // KHANDAQ (wave 1, 30.11.2026): a photo gives its caption or itself, as in a chat with a person, not its name.
+        copiedContent(of: entry.message, storageIndex: entry.storageIndex).copyToPasteboard()
+    }
+
+    /// What Copy takes from the message at `storageIndex`: its words, the caption of its file, or its photo.
+    func copiedContent(of message: OCTMessageAbstract, storageIndex: Int) -> ChatMessageCopy {
+        guard !message.isInvalidated else {
+            return .nothing
         }
+        let fileUTI = message.messageFile.flatMap { ChatFileMediaLoader.inferredUTI(for: $0) }
+        return ChatMessageCopy.of(message, caption: captionMessage(forFileAtStorageIndex: storageIndex), fileUTI: fileUTI)
+    }
+
+    /// KHANDAQ (wave 1, 30.11.2026): Delete in the menu of a message asks first, as in a chat with a person: your own
+    /// text goes for everyone (#193) or only from this phone; a file of yours and someone else's message only from this
+    /// phone, kept deleted when the group's history brings it again (tester 21.11, 8256/8261).
+    func confirmDelete(of message: OCTMessageAbstract, sourceView: UIView) {
+        guard !message.isInvalidated else {
+            return
+        }
+        let alert = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
+        alert.popoverPresentationController?.sourceView = sourceView
+        alert.popoverPresentationController?.sourceRect = sourceView.bounds
+        if ChatGroupController.retractsForEveryone(message) {
+            alert.addAction(UIAlertAction(title: String(localized: "delete_for_everyone"), style: .destructive) { [weak self] _ in
+                guard let self = self, !message.isInvalidated else { return }
+                self.submanagerGroups.deleteGroupMessage(forBoth: message, in: self.chat)
+            })
+            alert.addAction(UIAlertAction(title: String(localized: "delete_for_me"), style: .destructive) { [weak self] _ in
+                guard let self = self, !message.isInvalidated else { return }
+                self.submanagerGroups.removeGroupMessages([message], in: self.chat)
+            })
+        }
+        else {
+            alert.addAction(UIAlertAction(title: String(localized: "delete_single_message"), style: .destructive) { [weak self] _ in
+                guard let self = self, !message.isInvalidated else { return }
+                self.submanagerGroups.removeGroupMessages([message], in: self.chat)
+            })
+        }
+        alert.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
+        present(alert, animated: true, completion: nil)
+    }
+
+    /// KHANDAQ (#193): only a text of your own retracts for everyone; the rest delete from this phone.
+    static func retractsForEveryone(_ message: OCTMessageAbstract) -> Bool {
+        return message.messageText != nil && message.groupSenderPeerId == 0
     }
 
     func chatMovableDateCellDeletePressed(_ cell: ChatMovableDateCell) {
@@ -437,7 +485,7 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
 
         let message = messageEntry(atDisplayIndex: indexPath.row).message
         // KHANDAQ (#193): own group TEXT retracts for everyone; the rest delete locally.
-        if message.messageText != nil && message.groupSenderPeerId == 0 {
+        if ChatGroupController.retractsForEveryone(message) {
             submanagerGroups.deleteGroupMessage(forBoth: message, in: chat)
         } else {
             // KHANDAQ (tester 21.11, 8256/8261): kept deleted when the history sync brings it again.
@@ -584,49 +632,58 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
                                   onDismiss: { editable?.willHideMenu() })
     }
 
-    /// The actions of the long-press menu of a message, under its reaction bar.
+    /// The actions of the long-press menu of a message, under its reaction bar, in the order of ChatMessageMenu
+    /// (wave 1, 30.11.2026: the menu of a chat with a person, with Report on someone else's message before Select).
     func groupContextActions(for cell: ChatMovableDateCell, message: OCTMessageAbstract, indexPath: IndexPath) -> [ChatContextMenuAction] {
-        var actions: [ChatContextMenuAction] = []
-        if canReply(to: message) {
-            actions.append(ChatContextMenuAction(title: String(localized: "chat_reply_action"), systemImageName: "arrowshape.turn.up.left") { [weak self] in self?.startReply(to: message) })
-        }
+        let copied = copiedContent(of: message, storageIndex: messageEntry(atDisplayIndex: indexPath.row).storageIndex)
+        var facts = ChatMessageMenuFacts()
+        facts.canReply = canReply(to: message)
         // KHANDAQ (ideas 1): Edit, on the terms of a chat with one person: the cell offers it for a text of
         // your own that went out with the group's message ID, not for a reply or a location (#208).
-        if cell.isMenuActionSupportedByCell(#selector(ChatMovableDateCell.editMessageAction)) {
-            actions.append(ChatContextMenuAction(title: String(localized: "chat_edit_action"), systemImageName: "pencil") { [weak self] in
-                self?.presentGroupMessageEditor(for: message)
-            })
-        }
+        facts.canEdit = cell.isMenuActionSupportedByCell(#selector(ChatMovableDateCell.editMessageAction))
+        facts.isPinned = ChatPinStore.isPinned(messageId: message.uniqueIdentifier, inChat: chat.uniqueIdentifier)
+        facts.copied = copied
+        facts.canTranslate = ChatMessageTranslation.isAvailable
         // KHANDAQ (0.2.57, SPEC-community item 6): a file of Khandaq Community that waits for Accept is not
         // the person's to pass on.
-        if KhandaqCommunity.fileHold(of: message, in: chat) == .none {
-            actions.append(ChatContextMenuAction(title: String(localized: "chat_forward_action"), systemImageName: "arrowshape.turn.up.right") { [weak self] in
-                guard let self = self else { return }
-                let source: UIView = self.tableView.cellForRow(at: indexPath) ?? self.tableView
-                MessageForwarder.presentForwardPicker(for: message, from: self, sourceView: source)
-            })
-        }
-        // KHANDAQ (0.2.65, tester feedback): the pinned message offers to unpin it, as the cross on the strip does.
-        if ChatPinStore.isPinned(messageId: message.uniqueIdentifier, inChat: chat.uniqueIdentifier) {
-            actions.append(ChatContextMenuAction(title: String(localized: "air_pin_remove"), systemImageName: "pin.slash") { [weak self] in
-                self?.pinnedBannerClosePressed()
-            })
-        }
-        else {
-            actions.append(ChatContextMenuAction(title: String(localized: "chat_pin_action"), systemImageName: "pin") { [weak self] in
-                guard let self = self, let id = message.uniqueIdentifier else { return }
-                ChatPinStore.setPinned(messageId: id, forChat: self.chat.uniqueIdentifier)
-                self.refreshPinnedBanner()
-            })
-        }
-        actions.append(ChatContextMenuAction(title: String(localized: "group_messages_select_action"), systemImageName: "checkmark.circle") { [weak self] in self?.chatMovableDateCellMorePressed(cell) })
+        facts.canForward = KhandaqCommunity.fileHold(of: message, in: chat) == .none
         // KHANDAQ (0.2.57, SPEC-community item 5): a message or a file someone else sent can be reported.
-        if !message.isOutgoing() {
-            actions.append(ChatContextMenuAction(title: String(localized: "chat_report_action"), systemImageName: "exclamationmark.bubble") { [weak self] in
-                self?.report(message)
-            })
+        facts.canReport = !message.isOutgoing()
+        return ChatMessageMenu.actions(for: ChatMessageMenu.items(for: facts)) { [weak self] item in
+            guard let self = self else {
+                return
+            }
+            switch item {
+                case .reply:
+                    self.startReply(to: message)
+                case .edit:
+                    self.presentGroupMessageEditor(for: message)
+                case .pin:
+                    guard !message.isInvalidated, let id = message.uniqueIdentifier else { return }
+                    ChatPinStore.setPinned(messageId: id, forChat: self.chat.uniqueIdentifier)
+                    self.refreshPinnedBanner()
+                case .unpin:
+                    // KHANDAQ (0.2.65, tester feedback): the pinned message offers to unpin it, as the cross on the strip does.
+                    self.pinnedBannerClosePressed()
+                case .copyText, .copyPhoto:
+                    copied.copyToPasteboard()
+                case .translate:
+                    if case .text(let words) = copied {
+                        ChatMessageTranslation.present(words, from: self)
+                    }
+                case .forward:
+                    guard !message.isInvalidated else { return }
+                    let source: UIView = self.tableView.cellForRow(at: indexPath) ?? self.tableView
+                    MessageForwarder.presentForwardPicker(for: message, from: self, sourceView: source)
+                case .delete:
+                    let source: UIView = self.tableView.cellForRow(at: indexPath) ?? self.tableView
+                    self.confirmDelete(of: message, sourceView: source)
+                case .report:
+                    self.report(message)
+                case .select:
+                    self.chatMovableDateCellMorePressed(cell)
+            }
         }
-        return actions
     }
 
     // MARK: Report

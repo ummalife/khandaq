@@ -41,6 +41,8 @@ class ChatListTableManager: NSObject {
 
     fileprivate let chats: Results<OCTChat>
     fileprivate var chatsToken: RLMNotificationToken?
+    /// KHANDAQ (wave 1, 30.11.2026): the chats of the last update, so that one deleted since drops out of the pinned.
+    fileprivate var knownChatIds = Set<String>()
     fileprivate let friends: Results<OCTFriend>
     fileprivate var friendsToken: RLMNotificationToken?
     fileprivate var presenceRefreshTimer: Timer?
@@ -147,6 +149,24 @@ class ChatListTableManager: NSObject {
         tableView.reloadData()
         delegate?.chatListTableManagerWasUpdated(self)
     }
+
+    /// KHANDAQ (wave 1, 30.11.2026): Pin or Unpin from the row's swipe or menu (ChatPinsStore); a chat over the limit
+    /// is not pinned, and a toast says why.
+    func togglePin(_ chat: OCTChat) {
+        guard !chat.isInvalidated, ChatPinsStore.canToggle(chat: chat) else {
+            return
+        }
+        var liveChatKeys = Set<String>()
+        for index in 0..<chats.count {
+            liveChatKeys.insert(ChatFavoritesStore.favoriteKey(for: chats[index]))
+        }
+        guard ChatPinsStore.toggle(chat: chat, liveChatKeys: liveChatKeys) != .limitReached else {
+            AirToast.show(ChatPinsStore.limitText, in: tableView.superview ?? tableView)
+            return
+        }
+        tableView.reloadData()
+        delegate?.chatListTableManagerWasUpdated(self)
+    }
 }
 
 extension ChatListTableManager: UITableViewDataSource {
@@ -212,6 +232,7 @@ extension ChatListTableManager: UITableViewDataSource {
             }
 
             model.isFavorite = ChatFavoritesStore.isFavorite(chat: chat)
+            model.isPinned = ChatPinsStore.isPinned(chat: chat)
 
             let cell = tableView.dequeueReusableCell(withIdentifier: ChatListCell.staticReuseIdentifier) as! ChatListCell
             cell.setupWithTheme(theme, model: model)
@@ -249,6 +270,7 @@ extension ChatListTableManager: UITableViewDataSource {
             // ignore outgoing & system messages (the core hasUnreadMessages() is date-only).
             model.unreadCount = unreadMessageCount(for: chat)   // KHANDAQ (#30): numeric badge
             model.isUnread = model.unreadCount > 0
+            model.isPinned = ChatPinsStore.isPinned(chat: chat)
             let cell = tableView.dequeueReusableCell(withIdentifier: ChatListCell.staticReuseIdentifier) as! ChatListCell
             cell.setupWithTheme(theme, model: model)
             return cell
@@ -293,6 +315,7 @@ extension ChatListTableManager: UITableViewDataSource {
         model.isUnread = chatShowsUnreadIndicator(for: chat)
         model.unreadCount = unreadMessageCount(for: chat)   // KHANDAQ (#30): numeric badge
         model.isFavorite = ChatFavoritesStore.isFavorite(chat: chat)
+        model.isPinned = ChatPinsStore.isPinned(chat: chat)
 
         let cell = tableView.dequeueReusableCell(withIdentifier: ChatListCell.staticReuseIdentifier) as! ChatListCell
         cell.setupWithTheme(theme, model: model)
@@ -362,6 +385,19 @@ extension ChatListTableManager: UITableViewDelegate {
         // KHANDAQ (29.11.2026): UIKit draws an action's icon and title white; switchOn is the ground for white in both themes.
         favoriteAction.backgroundColor = KQColor.switchOn
 
+        // KHANDAQ (wave 1, 30.11.2026): Pin or Unpin, next to Favorites; Khandaq Community has neither.
+        var pinActions: [UIContextualAction] = []
+        if ChatPinsStore.canToggle(chat: chat) {
+            let pinTitle = String(localized: ChatPinsStore.isPinned(chat: chat) ? "air_pin_remove" : "chat_pin_action")
+            let pinAction = UIContextualAction(style: .normal, title: pinTitle) { [unowned self] _, _, completion in
+                self.togglePin(chat)
+                completion(true)
+            }
+            pinAction.image = AirIcon.image("pin")
+            pinAction.backgroundColor = KQColor.switchOn
+            pinActions.append(pinAction)
+        }
+
         if chat.isGroup {
             let deleteAction = UIContextualAction(style: .destructive, title: String(localized: "alert_delete")) { [unowned self] _, _, completion in
                 self.presentGroupDeleteOptions(for: chat)
@@ -374,7 +410,7 @@ extension ChatListTableManager: UITableViewDelegate {
             }
             infoAction.backgroundColor = KQColor.switchOn
 
-            let config = UISwipeActionsConfiguration(actions: [deleteAction, infoAction, favoriteAction])
+            let config = UISwipeActionsConfiguration(actions: [deleteAction, infoAction, favoriteAction] + pinActions)
             config.performsFirstActionWithFullSwipe = false
             return config
         }
@@ -395,7 +431,7 @@ extension ChatListTableManager: UITableViewDelegate {
             completion(true)
         }
 
-        let config = UISwipeActionsConfiguration(actions: [deleteAction, favoriteAction])
+        let config = UISwipeActionsConfiguration(actions: [deleteAction, favoriteAction] + pinActions)
         config.performsFirstActionWithFullSwipe = false
         return config
     }
@@ -407,6 +443,8 @@ extension ChatListTableManager: UITableViewDelegate {
         let favoriteTitle = isFavorite
             ? String(localized: "chat_filter_remove_favorite")
             : String(localized: "chat_filter_add_favorite")
+        let canPin = ChatPinsStore.canToggle(chat: chat)
+        let pinTitle = String(localized: ChatPinsStore.isPinned(chat: chat) ? "air_pin_remove" : "chat_pin_action")
 
         // KHANDAQ (#13): show a read-only preview of the conversation when peeking a chat row.
         // ChatPreviewController is self-contained and has no side effects (does not mark read).
@@ -419,12 +457,20 @@ extension ChatListTableManager: UITableViewDelegate {
             let favoriteAction = UIAction(title: favoriteTitle, image: UIImage(systemName: isFavorite ? "star.slash" : "star")) { _ in
                 self?.toggleFavorite(chat)
             }
-            var children: [UIMenuElement] = [favoriteAction]
+            var children: [UIMenuElement] = []
+            // KHANDAQ (wave 1, 30.11.2026): Pin or Unpin first, then "Mute notifications", as Telegram has it; Khandaq
+            // Community has no Pin.
+            if canPin {
+                children.append(UIAction(title: pinTitle, image: AirIcon.image("pin")) { _ in
+                    self?.togglePin(chat)
+                })
+            }
             // KHANDAQ (mute for a time, 30.11.2026): "Mute notifications" (docs/SOUNDS.md, rule 11).
             if let self = self, let mute = ChatMuteMenu.submenu(for: chat, groups: self.submanagerGroups,
                                                                 present: ChatMuteMenu.presenter(from: tableView)) {
                 children.append(mute)
             }
+            children.append(favoriteAction)
             return UIMenu(children: children)
         }
     }
@@ -466,12 +512,18 @@ extension ChatListTableManager {
 
 extension ChatListTableManager {
     /// The chat at `row` of a filter tab: `count` chats in their order, read through `chatAt`, of which
-    /// `matches` tells those in the tab. Saved Messages is always pinned to the top (within whatever filter tab
-    /// it qualifies for), and KHANDAQ (0.2.57, owner 2026-11-16) Khandaq Community right below it, or first
-    /// without it, the same way; the other chats keep their order. Past the end: Saved Messages, or nil.
-    static func chat(atRow row: Int, count: Int, chatAt: (Int) -> OCTChat, matches: (OCTChat) -> Bool) -> OCTChat? {
+    /// `matches` tells those in the tab. The pinned stand at the top (within whatever filter tab they qualify
+    /// for) in the order `pinOrder` gives them: Saved Messages, then KHANDAQ (wave 1, 30.11.2026) the chats the person
+    /// pinned (ChatPinsStore), then KHANDAQ (0.2.57, owner 2026-11-16) Khandaq Community; the other chats keep their
+    /// order, and Saved Messages unpinned stands last. Past the end: Saved Messages, or nil.
+    static func chat(atRow row: Int,
+                     count: Int,
+                     chatAt: (Int) -> OCTChat,
+                     matches: (OCTChat) -> Bool,
+                     pinOrder: (OCTChat) -> Int? = { $0.isSavedMessages ? 0 : nil }) -> OCTChat? {
         var saved: OCTChat?
         var community: OCTChat?
+        var pinnedByPlace: [(place: Int, chat: OCTChat)] = []
 
         for index in 0..<count {
             let chat = chatAt(index)
@@ -481,20 +533,24 @@ extension ChatListTableManager {
             if chat.isSavedMessages {
                 saved = chat
             }
-            else if community == nil && KhandaqCommunity.isCommunity(chat) {
+            if community == nil && !chat.isSavedMessages && KhandaqCommunity.isCommunity(chat) {
                 community = chat
+            }
+            else if let place = pinOrder(chat) {
+                pinnedByPlace.append((place: place, chat: chat))
             }
         }
 
-        let pinned = [saved, community].compactMap { $0 }
+        let pinned = pinnedByPlace.sorted { $0.place < $1.place }.map { $0.chat } + [community].compactMap { $0 }
         if row < pinned.count {
             return pinned[row]
         }
 
+        let pinnedIds = Set(pinned.map { $0.uniqueIdentifier })
         var visible = pinned.count
         for index in 0..<count {
             let chat = chatAt(index)
-            guard matches(chat), !chat.isSavedMessages, chat.uniqueIdentifier != community?.uniqueIdentifier else {
+            guard matches(chat), !chat.isSavedMessages, !pinnedIds.contains(chat.uniqueIdentifier) else {
                 continue
             }
             if visible == row {
@@ -515,8 +571,10 @@ private extension ChatListTableManager {
 
             switch change {
                 case .initial:
-                    break
+                    self.forgetPinsOfDeletedChats()
                 case .update(_, _, _, _):
+                    // KHANDAQ (wave 1, 30.11.2026): before the rows are drawn, so a deleted chat's pin is gone from them.
+                    self.forgetPinsOfDeletedChats()
                     DispatchQueue.main.async { [weak self] in
                         guard let self = self, self.tableView.window != nil, !self.shouldDeferListUpdates else {
                             return
@@ -699,10 +757,22 @@ private extension ChatListTableManager {
     }
 
     func chatAtFilteredRow(_ row: Int) -> OCTChat {
+        let pins = ChatPinsStore.current
         return ChatListTableManager.chat(atRow: row,
                                          count: chats.count,
                                          chatAt: { self.chats[$0] },
-                                         matches: { self.chatMatchesFilter($0) }) ?? chats.firstObject
+                                         matches: { self.chatMatchesFilter($0) },
+                                         pinOrder: { pins.order(of: $0) }) ?? chats.firstObject
+    }
+
+    /// KHANDAQ (wave 1, 30.11.2026): a chat deleted since the last update drops out of the pinned (ChatPinsStore).
+    func forgetPinsOfDeletedChats() {
+        var ids = Set<String>()
+        for index in 0..<chats.count {
+            ids.insert(chats[index].uniqueIdentifier)
+        }
+        ChatPinsStore.forgetChats(withIdentifiers: knownChatIds.subtracting(ids))
+        knownChatIds = ids
     }
 
     func chatMatchesFilter(_ chat: OCTChat) -> Bool {

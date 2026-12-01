@@ -472,6 +472,8 @@ void friendLosslessPacketCallback(void *cTox, uint32_t friendNumber, const uint8
 @end
 
 @interface OCTSubmanagerGroupsImpl : NSObject
+// Wave 1 (30.11.2026): what waits for the group goes, a caption held for its photo's offer excepted.
+- (BOOL)flushPendingGroupMessagesForChat:(OCTChat *)chat;
 - (BOOL)handleIncomingGroupEditPacketWithGroupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId data:(NSData *)data;
 - (BOOL)handleIncomingGroupDeletePacketWithGroupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId data:(NSData *)data;
 - (BOOL)handleIncomingGroupReactionPacketWithGroupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId data:(NSData *)data;
@@ -603,6 +605,10 @@ void friendMessageCallback(void *cTox, uint32_t friendNumber, uint32_t cType, co
 @interface OCTSubmanagerChatsImpl : NSObject
 @property (strong, nonatomic, readonly) NSOperationQueue *sendMessageQueue;
 - (void)tox:(OCTTox *)tox sendFriendHighlevelACK:(NSString *)message friendNumber:(OCTToxFriendNumber)friendNumber msgv3HashHex:(NSString *)msgv3HashHex sendTimestamp:(uint32_t)sendTimestamp;
+// KHANDAQ (wave 1, 30.11.2026): the receipts of a friend, as toxcore hands them (ReceiptMomentsTests).
+- (void)tox:(OCTTox *)tox friendSeenWithAnchorType:(uint8_t)anchorType anchorHex:(NSString *)anchorHex seenTime:(uint32_t)seenTime friendNumber:(OCTToxFriendNumber)friendNumber;
+- (void)tox:(OCTTox *)tox friendHighLevelACK:(NSString *)message friendNumber:(OCTToxFriendNumber)friendNumber msgv3HashHex:(NSString *)msgv3HashHex sendTimestamp:(uint32_t)sendTimestamp;
+- (void)tox:(OCTTox *)tox messageDelivered:(OCTToxMessageId)messageId friendNumber:(OCTToxFriendNumber)friendNumber;
 @end
 
 // KHANDAQ (calls stage, 26.11): objcTox's view of the remote video, declared here so the tests can feed it frames

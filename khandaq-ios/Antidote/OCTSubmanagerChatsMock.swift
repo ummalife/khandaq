@@ -189,6 +189,18 @@ class OCTSubmanagerChatsMock: NSObject, OCTSubmanagerChats {
         // nop: nothing is sent from the mock profile.
     }
 
+    /// The moments the tests give, by the message's id: the people of the mock profile send no receipts.
+    var seenDates: [String: Date] = [:]
+    var deliveredDates: [String: Date] = [:]
+
+    func seenDate(ofMessage message: OCTMessageAbstract!) -> Date! {
+        return message?.uniqueIdentifier.flatMap { seenDates[$0] }
+    }
+
+    func deliveredDate(ofMessage message: OCTMessageAbstract!) -> Date! {
+        return message?.uniqueIdentifier.flatMap { deliveredDates[$0] }
+    }
+
     /// A message from the demo contact with `key`, arriving now as objcTox stores one.
     private func receiveDemoMessage(from key: String, text: String) {
         guard let realm = realm,

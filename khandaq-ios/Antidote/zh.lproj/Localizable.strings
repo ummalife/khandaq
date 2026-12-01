@@ -635,6 +635,18 @@
 "chat_pinned_banner_title" = "置顶消息";
 "chat_copy_action" = "复制";
 "chat_select_action" = "选择";
+"chat_copy_text_action" = "复制文本";
+"chat_copy_photo_action" = "复制照片";
+"chat_translate_action" = "翻译";
+"chat_menu_read" = "已读";
+"chat_menu_delivered" = "已送达";
+"chat_menu_delivered_at" = "%@ 送达";
+"chat_menu_delivered_on" = "%@ 送达";
+"chat_menu_sent" = "已发送";
+"chat_menu_sending" = "发送中";
+"chat_menu_today_at" = "今天 %@";
+"chat_menu_yesterday_at" = "昨天 %@";
+"chat_menu_day_at" = "%1$@ %2$@";
 "chat_forwarded_from_format" = "转发自%@";
 "chat_forwarded_noname" = "已转发";
 "saved_messages_title" = "收藏夹";
@@ -683,6 +695,9 @@
 "group_live_audio_codec_unavailable" = "此设备不支持实时音频。";
 "group_live_audio_simulator_unavailable" = "模拟器不支持群组实时语音，请使用真机。";
 "voice_message_label" = "语音消息";
+"media_label_photo" = "照片";
+"media_label_video" = "视频";
+"media_label_audio" = "音频";
 "group_file_too_large" = "文件过大（最大200MB）。";
 "group_file_send_failed" = "文件发送失败。";
 "group_notifications_header" = "通知";
@@ -931,6 +946,8 @@
 "air_path_relay" = "中继";
 "air_pin_jump_hint" = "在聊天中显示置顶消息";
 "air_pin_remove" = "取消置顶";
+"air_pin_limit" = "最多可置顶 %d 个聊天";
+"air_pinned_a11y" = "已置顶";
 "air_presence_away_days" = "已离线 %d 天";
 "air_presence_away_hours" = "已离线 %d 小时";
 "air_presence_away_just_now" = "刚刚离线";

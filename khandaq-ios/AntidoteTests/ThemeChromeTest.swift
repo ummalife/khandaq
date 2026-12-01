@@ -123,10 +123,10 @@ class ThemeChromeTest: XCTestCase {
                                         submanagerObjects: OCTSubmanagerObjectsMock(realm: realm))
         let ipadActions = ipad.tableView(ipadTable, trailingSwipeActionsConfigurationForRowAt: IndexPath(row: 0, section: 0))?.actions
 
-        // The row of a group: Delete, the group's info and Favorites.
+        // The row of a group: Delete, the group's info, Favorites and (wave 1, 30.11.2026) Pin.
         for (name, actions) in [("the chat list", listActions ?? []), ("the iPad's list", ipadActions ?? [])] {
             let filled = actions.filter { $0.style == .normal }
-            XCTAssertEqual(filled.count, 2, "\(name): \(actions.map { $0.title ?? "" })")
+            XCTAssertEqual(filled.count, 3, "\(name): \(actions.map { $0.title ?? "" })")
             for action in filled {
                 for style in [UIUserInterfaceStyle.light, .dark] {
                     let ground = try XCTUnwrap(action.backgroundColor, "\(name), \(action.title ?? "")")

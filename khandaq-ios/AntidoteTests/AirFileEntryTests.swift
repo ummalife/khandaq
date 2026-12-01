@@ -5,6 +5,7 @@
 import AVFoundation
 import ImageIO
 import MobileCoreServices
+import PhotosUI
 import XCTest
 @testable import Antidote
 
@@ -930,6 +931,39 @@ class PickedFileConfirmationTests: XCTestCase {
         XCTAssertEqual(groups.sentFilePaths, [], "the video left before the preview")
     }
 
+    /// KHANDAQ (wave 1, 30.11.2026): a group's send preview takes ten photos and videos, as a chat with a person does
+    /// (owner: "only one photo at a time can be sent now"), and "Add" picks more up to that.
+    func testTheGroupPreviewTakesTenPhotosAndVideosAsAChatWithAPersonDoes() throws {
+        let (screen, _, presenter) = try groupScreen()
+        let photos = (0..<12).map { _ in MediaSendPreviewItem.image(UIImage(), fileName: nil) }
+
+        screen.presentMediaPreview(items: photos)
+
+        let preview = try XCTUnwrap(presenter.presentedViewController as? MediaSendPreviewController, "no preview")
+        XCTAssertEqual(ChatInputViewManager.mediaPerSendLimit, 10)
+        XCTAssertEqual(preview.maxItemCount, 10, "Add stops before ten in a group")
+        XCTAssertEqual(preview.items.count, 10, "the preview of a group took more than one send takes")
+    }
+
+    /// KHANDAQ (wave 1, 30.11.2026): the library of a group picks up to ten photos and videos at once.
+    func testTheGroupLibraryPicksUpToTen() throws {
+        let (screen, _, presenter) = try groupScreen()
+
+        screen.chatInputViewCameraButtonPressed(ChatInputView(theme: try defaultTheme()), cameraView: UIView())
+        let sheet = try XCTUnwrap(presenter.presentedViewController as? UIAlertController, "no attach sheet")
+        // A tapped action of a sheet runs once the sheet went. The sheet comes animated: dismissed while it is still
+        // coming (a loaded machine), it stays, and the library is not shown over it.
+        runMainLoop { presenter.transitionCoordinator == nil && !sheet.isBeingPresented }
+        presenter.dismiss(animated: false, completion: nil)
+        runMainLoop { presenter.presentedViewController == nil }
+        try tap("Photo Library", on: sheet)
+        runMainLoop { presenter.presentedViewController is PHPickerViewController }
+
+        let picker = try XCTUnwrap(presenter.presentedViewController as? PHPickerViewController, "no library")
+        XCTAssertEqual(picker.configuration.selectionLimit, 10)
+        XCTAssertTrue(picker.delegate === screen, "the library answers somebody else")
+    }
+
     // MARK: - Helpers
 
     /// A file as the Files browser hands it over, `bytes` long.
@@ -947,6 +981,14 @@ class PickedFileConfirmationTests: XCTestCase {
     }
 
     /// A screen in a window of its own, so that what it presents is shown.
+    /// Runs the main run loop until `done` holds, for at most `seconds`: presentations take their animated time.
+    private func runMainLoop(seconds: TimeInterval = 5, until done: () -> Bool) {
+        let deadline = Date().addingTimeInterval(seconds)
+        while !done() && Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.02))
+        }
+    }
+
     private func presenter() -> UIViewController {
         let presenter = UIViewController()
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))

@@ -65,6 +65,8 @@ final class AirListDataSource: NSObject {
     private var hasRevealed = false
     private var openMenus = 0
     private var isSwipingRow = false
+    /// KHANDAQ (wave 1, 30.11.2026): a row was pinned or unpinned: the next update moves it with the layout motion.
+    private var movesPinnedRow = false
 
     init(theme: Theme,
          tableView: UITableView,
@@ -348,6 +350,7 @@ private extension AirListDataSource {
     func makeEntries() -> ([AirEntry], [AirRequest]) {
         let now = Date().timeIntervalSince1970
         let favoriteKeys = UserDefaultsManager().favoriteChatKeys
+        let pins = ChatPinsStore.current
         let linkSettling = SelfConnectionTracker.friendLinksMayStillBeConnecting
 
         var nextChats: [String: OCTChat] = [:]
@@ -367,24 +370,27 @@ private extension AirListDataSource {
         for index in 0..<chats.count {
             let chat = chats[index]
             let favorite = favoriteKeys.contains(ChatFavoritesStore.favoriteKey(for: chat))
+            var entry: AirEntry
             if chat.isSavedMessages {
-                entries.append(savedEntry(for: chat, isFavorite: favorite))
+                entry = savedEntry(for: chat, isFavorite: favorite)
             }
             else if chat.isGroup {
-                entries.append(groupEntry(for: chat, transitCount: transit[chat.uniqueIdentifier] ?? 0, isFavorite: favorite))
+                entry = groupEntry(for: chat, transitCount: transit[chat.uniqueIdentifier] ?? 0, isFavorite: favorite)
             }
             else {
                 let friend = chat.friends.lastObject() as? OCTFriend
                 if let friend = friend {
                     nextFriends[friend.publicKey] = friend
                 }
-                entries.append(directEntry(for: chat,
-                                           friend: friend,
-                                           transitCount: transit[chat.uniqueIdentifier] ?? 0,
-                                           isFavorite: favorite,
-                                           now: now,
-                                           linkSettling: linkSettling))
+                entry = directEntry(for: chat,
+                                    friend: friend,
+                                    transitCount: transit[chat.uniqueIdentifier] ?? 0,
+                                    isFavorite: favorite,
+                                    now: now,
+                                    linkSettling: linkSettling)
             }
+            entry.pinOrder = pins.order(of: chat)
+            entries.append(entry)
         }
 
         // Contacts nobody has written to yet: the row starts the conversation.
@@ -460,6 +466,8 @@ private extension AirListDataSource {
                                                        inviterOnline: inviter.connectionStatus != .none)))
         }
 
+        // KHANDAQ (wave 1, 30.11.2026): a chat deleted since the last build drops out of the pinned.
+        ChatPinsStore.forgetChats(withIdentifiers: Set(chatsById.keys).subtracting(nextChats.keys))
         chatsById = nextChats
         friendsByKey = nextFriends
         requestsById = nextRequests
@@ -656,6 +664,9 @@ private extension AirListDataSource {
 private extension AirListDataSource {
     func apply(_ next: AirSnapshot, animated: Bool) {
         let previous = snapshot
+        // KHANDAQ (wave 1, 30.11.2026): only the update that follows a pin moves its row with the layout motion.
+        let movesPinnedRow = self.movesPinnedRow
+        self.movesPinnedRow = false
         let wasLoaded = hasLoaded
         hasLoaded = true
 
@@ -686,15 +697,29 @@ private extension AirListDataSource {
 
         snapshot = next
         if !changes.isEmpty {
-            tableView.performBatchUpdates({
-                tableView.deleteSections(changes.deletedSections, with: .fade)
-                tableView.insertSections(changes.insertedSections, with: .fade)
-                tableView.deleteRows(at: changes.deletedRows, with: .fade)
-                tableView.insertRows(at: changes.insertedRows, with: .fade)
-                for move in changes.movedRows {
-                    tableView.moveRow(at: move.from, to: move.to)
-                }
-            }, completion: nil)
+            let updates = {
+                self.tableView.performBatchUpdates({
+                    self.tableView.deleteSections(changes.deletedSections, with: .fade)
+                    self.tableView.insertSections(changes.insertedSections, with: .fade)
+                    self.tableView.deleteRows(at: changes.deletedRows, with: .fade)
+                    self.tableView.insertRows(at: changes.insertedRows, with: .fade)
+                    for move in changes.movedRows {
+                        self.tableView.moveRow(at: move.from, to: move.to)
+                    }
+                }, completion: nil)
+            }
+            if movesPinnedRow {
+                // KHANDAQ (wave 1, 30.11.2026): the row pinned or unpinned moves to its place in the layout time of
+                // the tokens (with Reduce Motion the list crossfades above instead, without a move).
+                UIView.animate(withDuration: KQMotion.layout,
+                               delay: 0,
+                               options: [.curveEaseInOut, .allowUserInteraction, .beginFromCurrentState],
+                               animations: updates,
+                               completion: nil)
+            }
+            else {
+                updates()
+            }
         }
         refreshVisibleContent()
         delegate?.airListDidUpdate(self)
@@ -802,7 +827,7 @@ private extension AirListDataSource {
             case .requests:
                 return String(localized: "air_request_tag")
             case .pinned:
-                // No heading: the row says what it is.
+                // No heading: the rows say what they are, with their pins.
                 return ""
             case .live:
                 return String(localized: "air_section_live")
@@ -967,6 +992,26 @@ private extension AirListDataSource {
         }
         ChatFavoritesStore.toggle(chat: chat)
         setNeedsRebuild()
+    }
+
+    /// KHANDAQ (wave 1, 30.11.2026): Pin or Unpin from the row's menu or swipe. The row moves to its new place; a
+    /// chat over the limit is not pinned, and a toast says why.
+    func togglePin(_ chat: OCTChat) {
+        guard !chat.isInvalidated, ChatPinsStore.canToggle(chat: chat) else {
+            return
+        }
+        let liveChatKeys = Set(chatsById.values.filter { !$0.isInvalidated }.map { ChatFavoritesStore.favoriteKey(for: $0) })
+        guard ChatPinsStore.toggle(chat: chat, liveChatKeys: liveChatKeys) != .limitReached else {
+            AirToast.show(ChatPinsStore.limitText, in: tableView.superview ?? tableView)
+            return
+        }
+        movesPinnedRow = true
+        setNeedsRebuild()
+    }
+
+    /// The title and the icon of Pin or Unpin for a row.
+    private static func pinAction(pinned: Bool) -> (title: String, icon: UIImage?) {
+        return (String(localized: pinned ? "air_pin_remove" : "chat_pin_action"), AirIcon.image("pin"))
     }
 
     func confirmDeleteChat(_ chat: OCTChat) {
@@ -1192,6 +1237,18 @@ extension AirListDataSource: UITableViewDelegate {
                 favorite.backgroundColor = KQColor.switchOn
                 actions.append(favorite)
             }
+
+            // KHANDAQ (wave 1, 30.11.2026): Pin or Unpin, next to Favorites; Khandaq Community has neither.
+            if ChatPinsStore.canToggle(chat: chat) {
+                let look = AirListDataSource.pinAction(pinned: entry.pinOrder != nil)
+                let pin = UIContextualAction(style: .normal, title: look.title) { [weak self] _, _, completion in
+                    self?.togglePin(chat)
+                    completion(true)
+                }
+                pin.image = look.icon
+                pin.backgroundColor = KQColor.switchOn
+                actions.append(pin)
+            }
         }
         else if let friend = friend(of: entry) {
             let remove = UIContextualAction(style: .destructive, title: String(localized: "air_menu_remove_contact")) { [weak self] _, _, completion in
@@ -1240,6 +1297,23 @@ extension AirListDataSource: UITableViewDelegate {
             var destructive: [UIMenuElement] = []
 
             if let chat = chat {
+                // KHANDAQ (wave 1, 30.11.2026): Pin or Unpin first, then "Mute notifications", as Telegram has it; Khandaq
+                // Community has no Pin.
+                if ChatPinsStore.canToggle(chat: chat) {
+                    let look = AirListDataSource.pinAction(pinned: entry.pinOrder != nil)
+                    children.append(UIAction(title: look.title, image: look.icon) { [weak self] _ in
+                        self?.togglePin(chat)
+                    })
+                }
+                // KHANDAQ (mute for a time, 30.11.2026): "Mute notifications" (docs/SOUNDS.md, rule 11).
+                if let mute = ChatMuteMenu.submenu(for: chat, groups: self.submanagerGroups, present: { [weak self] controller in
+                    guard let self = self else {
+                        return
+                    }
+                    self.delegate?.airList(self, present: controller)
+                }) {
+                    children.append(mute)
+                }
                 if !chat.isSavedMessages {
                     let title = entry.isFavorite ? String(localized: "chat_filter_remove_favorite") : String(localized: "chat_filter_add_favorite")
                     children.append(UIAction(title: title, image: AirIcon.image("bookmark")) { [weak self] _ in
@@ -1278,15 +1352,6 @@ extension AirListDataSource: UITableViewDelegate {
                                             attributes: .destructive) { [weak self] _ in
                     self?.confirmRemoveContact(friend)
                 })
-            }
-            // KHANDAQ (mute for a time, 30.11.2026): "Mute notifications" (docs/SOUNDS.md, rule 11).
-            if let chat = chat, let mute = ChatMuteMenu.submenu(for: chat, groups: self.submanagerGroups, present: { [weak self] controller in
-                guard let self = self else {
-                    return
-                }
-                self.delegate?.airList(self, present: controller)
-            }) {
-                children.append(mute)
             }
             return UIMenu(children: children + destructive)
         }

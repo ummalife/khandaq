@@ -430,7 +430,9 @@ class ChatPrivateController: PortraitChatController {
 
     fileprivate func populateTextModel(_ model: ChatBaseTextCellModel, text: String, of message: OCTMessageAbstract) {
         let parsed = MessageReplyHelper.parse(text)
-        model.replyMeta = deletedReplyTargets.marked(parsed.reply, of: message, in: messages)
+        // KHANDAQ (wave 1, 30.11.2026, inbox #89): a quote of a message of ours names us "You".
+        model.replyMeta = MessageReplyHelper.namingYou(
+            deletedReplyTargets.marked(parsed.reply, of: message, in: messages), ownTail: ownReplyTail)
         model.searchHighlight = messageSearchQuery.isEmpty ? nil : messageSearchQuery
         let body = parsed.bodyText
 
@@ -490,8 +492,12 @@ class ChatPrivateController: PortraitChatController {
     /// the person what came in, we what we sent.
     fileprivate var replyTargetAuthors: ReplyTargetMatcher.Authors {
         let person = friend.flatMap { $0.isInvalidated ? nil : $0.publicKey }
-        return .direct(ownTail: MessageReplyHelper.pubkeyTail(submanagerUser?.publicKey),
-                       personTail: MessageReplyHelper.pubkeyTail(person))
+        return .direct(ownTail: ownReplyTail, personTail: MessageReplyHelper.pubkeyTail(person))
+    }
+
+    /// KHANDAQ (wave 1, 30.11.2026, inbox #89): the tail of our key, as a reply's header names us.
+    fileprivate var ownReplyTail: String {
+        return MessageReplyHelper.pubkeyTail(submanagerUser?.publicKey)
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -1498,33 +1504,10 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
             return
         }
 
-        let message = messageEntry(atDisplayIndex: indexPath.row).message
-
-        if let messageText = message.messageText {
-            // KHANDAQ (#38): copy the visible body, not the raw reply/mention wire markup.
-            UIPasteboard.general.string = MessageReplyHelper.plainBody(for: message) ?? messageText.text
-        }
-        else if let _ = message.messageCall {
-            fatalError("Message call cannot be copied")
-        }
-        else if let messageFile = message.messageFile {
-            // KHANDAQ (#154): a media bubble's caption is a separate (merged) message with no row of its
-            // own, so "Copy" on the media used to copy only the IMAGE — pasting elsewhere gave the picture,
-            // never the caption text. Prefer the caption TEXT (universally pasteable, and what users
-            // expect); fall back to the image for a plain photo. Never crash on a non-image / missing file.
-            let storageIdx = messages.indexOfObject(message)
-            if storageIdx >= 0,
-               let captionMsg = captionMessage(forFileAtStorageIndex: storageIdx),
-               let captionText = MessageReplyHelper.plainBody(for: captionMsg), !captionText.isEmpty {
-                UIPasteboard.general.string = captionText
-            }
-            else if UTTypeConformsTo(inferredFileUTI(for: messageFile) as CFString? ?? "" as CFString, kUTTypeImage),
-                    let file = messageFile.filePath(),
-                    let image = UIImage(contentsOfFile: file) {
-                UIPasteboard.general.image = image
-            }
-            // else: a non-image file with no caption — nothing sensible to copy; do nothing (was a crash).
-        }
+        let entry = messageEntry(atDisplayIndex: indexPath.row)
+        // KHANDAQ (#38, #154): the visible body of a text, the caption of a media bubble, else the photo
+        // (ChatMessageCopy).
+        copiedContent(of: entry.message, storageIndex: entry.storageIndex).copyToPasteboard()
     }
 
     func chatMovableDateCellDeletePressed(_ cell: ChatMovableDateCell) {
@@ -1908,28 +1891,7 @@ private extension ChatPrivateController {
     // (the bar handles it). Reactions and actions are gated by the cell exactly as before.
     fileprivate func presentContextPopup(for cell: ChatMovableDateCell, indexPath: IndexPath) {
         let message = messageEntry(atDisplayIndex: indexPath.row).message
-
-        func supports(_ sel: Selector) -> Bool { cell.isMenuActionSupportedByCell(sel) }
-        var actions: [ChatContextMenuAction] = []
-        if supports(#selector(ChatMovableDateCell.replyAction)) {
-            actions.append(ChatContextMenuAction(title: String(localized: "chat_reply_action"), systemImageName: "arrowshape.turn.up.left") { [weak self] in self?.chatMovableDateCellReplyPressed(cell) })
-        }
-        if supports(#selector(copy(_:))) {
-            actions.append(ChatContextMenuAction(title: String(localized: "chat_copy_action"), systemImageName: "doc.on.doc") { [weak self] in self?.chatMovableDateCellCopyPressed(cell) })
-        }
-        if supports(#selector(ChatMovableDateCell.editMessageAction)) {
-            actions.append(ChatContextMenuAction(title: String(localized: "chat_edit_action"), systemImageName: "pencil") { [weak self] in self?.chatMovableDateCellEditPressed(cell) })
-        }
-        // KHANDAQ (0.2.65, tester feedback): the pinned message offers to unpin it, as the cross on the strip does.
-        if ChatPinStore.isPinned(messageId: message.uniqueIdentifier, inChat: chat.uniqueIdentifier) {
-            actions.append(ChatContextMenuAction(title: String(localized: "air_pin_remove"), systemImageName: "pin.slash") { [weak self] in self?.pinnedBannerClosePressed() })
-        }
-        else {
-            actions.append(ChatContextMenuAction(title: String(localized: "chat_pin_action"), systemImageName: "pin") { [weak self] in self?.chatMovableDateCellPinPressed(cell) })
-        }
-        actions.append(ChatContextMenuAction(title: String(localized: "chat_forward_action"), systemImageName: "arrowshape.turn.up.right") { [weak self] in self?.chatMovableDateCellForwardPressed(cell) })
-        actions.append(ChatContextMenuAction(title: String(localized: "chat_select_action"), systemImageName: "checkmark.circle") { [weak self] in self?.chatMovableDateCellMorePressed(cell) })
-        actions.append(ChatContextMenuAction(title: String(localized: "alert_delete"), systemImageName: "trash", destructive: true) { [weak self] in self?.chatMovableDateCellDeletePressed(cell) })
+        let actions = contextActions(for: cell, indexPath: indexPath)
 
         let editable = cell as? ChatEditable
         let bubbleRectInCell = editable?.menuTargetRect() ?? cell.bounds
@@ -1948,12 +1910,92 @@ private extension ChatPrivateController {
                                   dark: ThemeAppearance.isDarkMode, actions: actions,
                                   bubbleSnapshot: snapshot,
                                   keepingAbove: logBottom,
+                                  footer: menuFooter(for: message, cell: cell),
                                   onPick: { [weak self] emoji in
                                       // KHANDAQ (audit #11): guard against a peer-retracted (invalidated) message.
                                       guard let self = self, !message.isInvalidated else { return }
                                       self.submanagerChats.toggleReaction(onMessage: message, emoji: emoji)
                                   },
                                   onDismiss: { editable?.willHideMenu() })
+    }
+
+    /// KHANDAQ (wave 1, 30.11.2026): the actions of the long-press menu of the message at `indexPath`, in the order of
+    /// ChatMessageMenu, each on the handler the system menu used.
+    func contextActions(for cell: ChatMovableDateCell, indexPath: IndexPath) -> [ChatContextMenuAction] {
+        let entry = messageEntry(atDisplayIndex: indexPath.row)
+        let message = entry.message
+        let isPinned = ChatPinStore.isPinned(messageId: message.uniqueIdentifier, inChat: chat.uniqueIdentifier)
+        let copied = copiedContent(of: message, storageIndex: entry.storageIndex)
+        var facts = ChatMessageMenuFacts()
+        facts.canReply = cell.isMenuActionSupportedByCell(#selector(ChatMovableDateCell.replyAction))
+        facts.canEdit = cell.isMenuActionSupportedByCell(#selector(ChatMovableDateCell.editMessageAction))
+        facts.isPinned = isPinned
+        facts.copied = copied
+        facts.canTranslate = ChatMessageTranslation.isAvailable
+        return ChatMessageMenu.actions(for: ChatMessageMenu.items(for: facts)) { [weak self] item in
+            guard let self = self else {
+                return
+            }
+            switch item {
+                case .reply:
+                    self.chatMovableDateCellReplyPressed(cell)
+                case .edit:
+                    self.chatMovableDateCellEditPressed(cell)
+                case .pin:
+                    self.chatMovableDateCellPinPressed(cell)
+                case .unpin:
+                    // KHANDAQ (0.2.65, tester feedback): the pinned message offers to unpin it, as the cross on the strip does.
+                    self.pinnedBannerClosePressed()
+                case .copyText, .copyPhoto:
+                    self.chatMovableDateCellCopyPressed(cell)
+                case .translate:
+                    if case .text(let words) = copied {
+                        ChatMessageTranslation.present(words, from: self)
+                    }
+                case .forward:
+                    self.chatMovableDateCellForwardPressed(cell)
+                case .delete:
+                    self.chatMovableDateCellDeletePressed(cell)
+                case .report:
+                    break
+                case .select:
+                    self.chatMovableDateCellMorePressed(cell)
+            }
+        }
+    }
+
+    /// What Copy takes from the message at `storageIndex`: its words, the caption of its file, or its photo.
+    func copiedContent(of message: OCTMessageAbstract, storageIndex: Int) -> ChatMessageCopy {
+        guard !message.isInvalidated else {
+            return .nothing
+        }
+        let fileUTI = message.messageFile.flatMap { inferredFileUTI(for: $0) }
+        return ChatMessageCopy.of(message, caption: captionMessage(forFileAtStorageIndex: storageIndex), fileUTI: fileUTI)
+    }
+
+    /// KHANDAQ (wave 1, 30.11.2026): the footer of the menu of our own message: when the person read it or it reached
+    /// them, as the mark of the message in the log says (ChatMessageMenuFooter). None in the Saved chat.
+    func menuFooter(for message: OCTMessageAbstract, cell: ChatMovableDateCell) -> ChatMessageMenuFooter? {
+        guard !message.isInvalidated, message.isOutgoing(), !chat.isSavedMessages else {
+            return nil
+        }
+        let status: AirEntryStatus
+        if let messageText = message.messageText {
+            status = AirEntryStatus.ofOutgoingText(isSaved: false,
+                                                   isDelivered: messageText.isDelivered,
+                                                   messageId: messageText.messageId,
+                                                   personOnline: isFriendOnline)
+                .applyingSeen(hasFriendSeen(message))
+        }
+        else if let fileCell = cell as? ChatGenericFileCell {
+            status = fileCell.shownStatus
+        }
+        else {
+            return nil
+        }
+        return ChatMessageMenuFooter.make(status: status,
+                                          seenAt: submanagerChats.seenDate(ofMessage: message),
+                                          deliveredAt: submanagerChats.deliveredDate(ofMessage: message))
     }
 
     func createTableHeaderViews() {
@@ -2802,9 +2844,12 @@ private extension ChatPrivateController {
         }
 
         // KHANDAQ (28.11.2026): a file sent as a reply quotes the message it answers, as a text reply does.
-        model.replyMeta = deletedReplyTargets.marked(MessageReplyHelper.parse(message.messageFile?.replyHeader).reply,
-                                                     of: message,
-                                                     in: messages)
+        // KHANDAQ (wave 1, 30.11.2026, inbox #89): and names us "You" when it quotes a message of ours.
+        model.replyMeta = MessageReplyHelper.namingYou(
+            deletedReplyTargets.marked(MessageReplyHelper.parse(message.messageFile?.replyHeader).reply,
+                                       of: message,
+                                       in: messages),
+            ownTail: ownReplyTail)
         attachReplyQuoteHandler(to: model, of: message)
 
         // KHANDAQ (#15): render 1:1 voice notes as a player (parity with groups).
@@ -4041,12 +4086,8 @@ extension ChatPrivateController {
             }
             AirFailedSends.shared.remove(id: id, fromChat: chatId)
             self.messageEditor.cancel()
-            if var reply = parsed.reply {
-                // The header names you as the others know you; the bar says "yourself" (ChatReplyController).
-                let ownTail = MessageReplyHelper.pubkeyTail(self.submanagerUser?.publicKey)
-                if !ownTail.isEmpty, reply.senderPubkeyTail.caseInsensitiveCompare(ownTail) == .orderedSame {
-                    reply.localSenderName = String(localized: "chat_reply_self_name")
-                }
+            // The header names you as the others know you; the bar says "yourself" (ChatReplyController).
+            if let reply = MessageReplyHelper.namingYou(parsed.reply, ownTail: self.ownReplyTail) {
                 self.replyController.resumeReply(reply, theme: self.theme)
             }
             self.chatInputView.text = parsed.bodyText

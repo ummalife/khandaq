@@ -31,6 +31,7 @@ class ChatListCell: BaseCell {
     fileprivate var arrowImageView: UIImageView!
     // KHANDAQ (#iOS favorite-marker): star shown after the name for favorited chats.
     fileprivate var favoriteImageView: UIImageView!
+    fileprivate var pinImageView: UIImageView!
     // KHANDAQ (#30): numeric unread-count badge (Telegram-style pill) on the message row.
     fileprivate var unreadBadge: PaddedLabel!
     // KHANDAQ design: collapses to 0 height for chat rows (name + message only).
@@ -62,6 +63,9 @@ class ChatListCell: BaseCell {
         else {
             favoriteImageView.image = nil
         }
+        // KHANDAQ (wave 1, 30.11.2026): a pin after the name of a pinned chat (ChatPinsStore), in the secondary colour.
+        pinImageView.image = chatModel.isPinned ? AirIcon.image("pin", side: 14.0) : nil
+        pinImageView.tintColor = KQColor.ink2
 
         // KHANDAQ design (Figma): a chat row is exactly two lines — name + last message. The online /
         // last-seen presence is shown in Контакты, not here, so the presence line is always collapsed.
@@ -124,6 +128,12 @@ class ChatListCell: BaseCell {
         favoriteImageView.setContentCompressionResistancePriority(.required, for: .horizontal)
         contentView.addSubview(favoriteImageView)
 
+        pinImageView = UIImageView()
+        pinImageView.contentMode = .scaleAspectFit
+        pinImageView.setContentHuggingPriority(.required, for: .horizontal)
+        pinImageView.setContentCompressionResistancePriority(.required, for: .horizontal)
+        contentView.addSubview(pinImageView)
+
         let image = UIImage(named: "right-arrow")!.flippedToCorrectLayout()
 
         arrowImageView = UIImageView(image: image)
@@ -175,8 +185,13 @@ class ChatListCell: BaseCell {
             $0.centerY.equalTo(nicknameLabel)
         }
 
+        pinImageView.snp.makeConstraints {
+            $0.leading.equalTo(favoriteImageView.snp.trailing).offset(4.0)
+            $0.centerY.equalTo(nicknameLabel)
+        }
+
         dateLabel.snp.makeConstraints {
-            $0.leading.greaterThanOrEqualTo(favoriteImageView.snp.trailing).offset(Constants.NicknameToDateMinOffset)
+            $0.leading.greaterThanOrEqualTo(pinImageView.snp.trailing).offset(Constants.NicknameToDateMinOffset)
             $0.trailing.equalTo(contentView).offset(Constants.RightOffset)
             $0.top.equalTo(nicknameLabel)
             $0.height.equalTo(nicknameLabel)

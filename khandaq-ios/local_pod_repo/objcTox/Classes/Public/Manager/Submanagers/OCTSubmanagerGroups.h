@@ -166,6 +166,24 @@ didReceiveInviteFromFriendNumber:(OCTToxFriendNumber)friendNumber
           successBlock:(void (^)(OCTMessageAbstract *message))successBlock
           failureBlock:(void (^)(NSError *error))failureBlock;
 
+/**
+ * KHANDAQ (wave 1, 30.11.2026): the caption of several photos or videos sent at once, as Android writes it
+ * (MediaSendPreviewHelper.writeWaitingGroupCaption, GroupCaptionHold). Its rows are written now, waiting for the
+ * group, the first one flagged as the caption, so that it stands under its file in the sender's feed at once. They are
+ * held: no flush of the group sends them until -releaseHeldGroupMessagesWithIdentifiers:inChat: lets them go, once
+ * their file's offer went. The hold is kept in memory only: after a restart the rows go with the group's next flush.
+ * `parts` are the texts of the caption in order, each within one group message. Returns the unique identifiers of the
+ * rows written, in order; nil when none could be. Main queue.
+ */
+- (nullable NSArray<NSString *> *)addHeldGroupCaptionWithParts:(NSArray<NSString *> *)parts toChat:(OCTChat *)chat;
+
+/**
+ * KHANDAQ (wave 1, 30.11.2026): lets rows held by -addHeldGroupCaptionWithParts:toChat: go. They are sent now when the
+ * group can take them and wait for it otherwise; either way the away contacts wake for them, as for a text sent now.
+ * Identifiers that are not held are left as they are. Main queue.
+ */
+- (void)releaseHeldGroupMessagesWithIdentifiers:(NSArray<NSString *> *)identifiers inChat:(OCTChat *)chat;
+
 - (void)removeAllMessagesInChat:(OCTChat *)chat removeChat:(BOOL)removeChat leaveGroup:(BOOL)leaveGroup;
 
 - (NSUInteger)removeGroupSystemMessagesInChat:(OCTChat *)chat;

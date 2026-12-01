@@ -1290,6 +1290,106 @@ final class GroupEditMenuTests: XCTestCase, GroupScreenTesting {
 }
 
 /**
+ KHANDAQ (wave 1, 30.11.2026): the long-press menu of a group is the menu of a chat with a person (ChatMessageMenu), with
+ Report on someone else's message before Select; the group's popup had no Copy and no Delete. Delete asks first, as in a
+ chat with a person: your own text goes for everyone or only from this phone, someone else's message only from this
+ phone.
+ */
+final class GroupMessageMenuTests: XCTestCase, GroupScreenTesting {
+    /// Now: the window of an edit is counted from the moment a message went.
+    fileprivate let lastRead = Date().timeIntervalSince1970
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+
+    override func tearDown() {
+        window?.rootViewController?.dismiss(animated: false, completion: nil)
+        closeGroupScreen()
+        super.tearDown()
+    }
+
+    func testTheMenuOfAGroupIsTheMenuOfAChatWithAPersonWithReport() throws {
+        let (chat, realmManager) = try group()
+        try store("See you at six", at: lastRead - 20, in: chat, realmManager, messageId: 41)
+        try store("Fine by me", at: lastRead - 10, in: chat, realmManager, peer: 7, messageId: 42)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+
+        // The words of the rows, by their keys: Translate where the system translates (iOS 17.4).
+        var translate: [String] = []
+        if #available(iOS 17.4, *) {
+            translate = ["chat_translate_action"]
+        }
+        XCTAssertEqual(try menu(on: "See you at six", in: screen).map { $0.title },
+                       (["chat_reply_action", "chat_edit_action", "chat_pin_action", "chat_copy_text_action"] + translate
+                        + ["chat_forward_action", "alert_delete", "chat_select_action"]).map { String(localized: $0) })
+        XCTAssertEqual(try menu(on: "Fine by me", in: screen).map { $0.title },
+                       (["chat_reply_action", "chat_pin_action", "chat_copy_text_action"] + translate
+                        + ["chat_forward_action", "alert_delete", "chat_report_action", "chat_select_action"])
+                        .map { String(localized: $0) })
+    }
+
+    func testDeleteAsksAndYourOwnTextGoesForEveryoneOrOnlyFromThisPhone() throws {
+        let (chat, realmManager) = try group()
+        let mine = try store("See you at six", at: lastRead - 20, in: chat, realmManager, messageId: 41)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        let groups = try XCTUnwrap(kept.compactMap { $0 as? OCTSubmanagerGroupsMock }.first)
+
+        try XCTUnwrap(try menu(on: "See you at six", in: screen).first { $0.destructive }).handler()
+        let sheet = try XCTUnwrap(window?.rootViewController?.presentedViewController as? UIAlertController, "Delete did not ask")
+        XCTAssertEqual(sheet.actions.map { $0.title ?? "" },
+                       [String(localized: "delete_for_everyone"), String(localized: "delete_for_me"), String(localized: "alert_cancel")])
+        XCTAssertEqual(groups.deletedForEveryone + groups.deletedHere, [], "Delete deleted before it asked")
+        try tap(String(localized: "delete_for_everyone"), on: sheet)
+
+        XCTAssertEqual(groups.deletedForEveryone, [try XCTUnwrap(mine.uniqueIdentifier)])
+        XCTAssertEqual(groups.deletedHere, [])
+    }
+
+    func testSomeoneElsesMessageIsDeletedOnlyFromThisPhone() throws {
+        let (chat, realmManager) = try group()
+        let theirs = try store("Fine by me", at: lastRead - 10, in: chat, realmManager, peer: 7, messageId: 42)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        let groups = try XCTUnwrap(kept.compactMap { $0 as? OCTSubmanagerGroupsMock }.first)
+
+        try XCTUnwrap(try menu(on: "Fine by me", in: screen).first { $0.destructive }).handler()
+        let sheet = try XCTUnwrap(window?.rootViewController?.presentedViewController as? UIAlertController, "Delete did not ask")
+        XCTAssertEqual(sheet.actions.map { $0.title ?? "" },
+                       [String(localized: "delete_single_message"), String(localized: "alert_cancel")])
+        try tap(String(localized: "delete_single_message"), on: sheet)
+
+        XCTAssertEqual(groups.deletedHere, [try XCTUnwrap(theirs.uniqueIdentifier)])
+        XCTAssertEqual(groups.deletedForEveryone, [], "someone else's message was deleted for everyone")
+    }
+
+    /// The menu of the entry with `text`.
+    private func menu(on text: String, in screen: ChatGroupController) throws -> [ChatContextMenuAction] {
+        let table = try XCTUnwrap(screen.tableView)
+        for row in 0..<table.numberOfRows(inSection: 0) {
+            let message = screen.messageEntry(atDisplayIndex: row).message
+            guard MessageReplyHelper.plainBody(for: message) == text else {
+                continue
+            }
+            let indexPath = IndexPath(row: row, section: 0)
+            let cell = try XCTUnwrap(screen.tableView(table, cellForRowAt: indexPath) as? ChatMovableDateCell, "row \(row) is no message")
+            return screen.groupContextActions(for: cell, message: message, indexPath: indexPath)
+        }
+        XCTFail("the feed has no entry \(text)")
+        return []
+    }
+
+    private func tap(_ title: String, on sheet: UIAlertController) throws {
+        let action = try XCTUnwrap(sheet.actions.first { $0.title == title }, "no \(title)")
+        let block = try XCTUnwrap(action.value(forKey: "handler") as AnyObject?, "\(title) does nothing")
+        typealias Handler = @convention(block) (UIAlertAction) -> Void
+        unsafeBitCast(block, to: Handler.self)(action)
+    }
+}
+
+/**
  KHANDAQ (26.11.2026, DESIGN-group-contacts-private-mentions.md): Reply on a private entry of a group's feed would
  quote the private words to every member, so it opens the private conversation with the other one of the two and
  quotes nothing into the group; once that member is gone from the group, a private entry has no Reply.
@@ -1670,6 +1770,52 @@ final class GroupReplyTargetTests: XCTestCase, GroupScreenTesting {
         XCTAssertEqual(ownTail, meta.senderPubkeyTail, "a quote of your reply's message does not name you as you are known")
     }
 
+    /// KHANDAQ (wave 1, 30.11.2026, inbox #89): the quote over a member's reply to your message says "You", not the name
+    /// the member's header names you by, over a text and over a file sent as the reply; the quote over a reply to a
+    /// member's message keeps the member's name.
+    func testTheQuoteOfAMembersReplyToYourMessageSaysYou() throws {
+        let (chat, realmManager) = try group()
+        let asked = lastRead - 7_200
+        try inOneWrite(realmManager) {
+            try store(question, at: asked, in: chat, realmManager, messageId: 41)
+            try store("I bring it", at: asked + 60, in: chat, realmManager, peer: 7)
+            try store(MessageReplyHelper.encode(quote(of: question, at: asked + 0.4), bodyText: "I do"),
+                      at: lastRead - 20, in: chat, realmManager, peer: 7)
+            var members = quote(of: "I bring it", at: asked + 60)
+            members.senderPubkeyTail = "1A5A1A5A"
+            members.senderName = "Amina"
+            try store(MessageReplyHelper.encode(members, bodyText: "Thanks"),
+                      at: lastRead - 10, in: chat, realmManager, peer: 8)
+            // A file the member sent as a reply to your message.
+            let folder = FileManager.default.temporaryDirectory
+                .appendingPathComponent("group-reply-you-\(UUID().uuidString)", isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: nil)
+            directories.append(folder)
+            let path = folder.appendingPathComponent("plan.pdf")
+            try Data("plan".utf8).write(to: path)
+            let messageFile = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+            messageFile.fileName = "plan.pdf"
+            messageFile.fileType = .ready
+            messageFile.fileSize = 4
+            messageFile.internalFilePath = path.path
+            messageFile.replyHeader = MessageReplyHelper.encode(quote(of: question, at: asked + 0.4), bodyText: "")
+            let file = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+            file.chatUniqueIdentifier = chat.uniqueIdentifier
+            file.dateInterval = lastRead - 30
+            file.sortTimestamp = lastRead - 30
+            file.groupSenderPeerId = 7
+            file.messageFile = messageFile
+            let realm: RLMRealm = realmManager.realm
+            realm.add(file)
+        }
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+
+        XCTAssertEqual(try quoteName(over: "I do", in: screen), String(localized: "chat_reply_self_name"))
+        XCTAssertEqual(try quoteName(over: "Thanks", in: screen), "Amina")
+        XCTAssertEqual(try quoteName(over: "plan.pdf", in: screen), String(localized: "chat_reply_self_name"))
+    }
+
     /// KHANDAQ (29.11.2026, review of the tap on a quote): the replies a search shows match it, and the messages they
     /// quote mostly do not. A tap on such a quote closes the search: the whole feed shows, with the message brought
     /// up. The tap did nothing at all, as in #48.
@@ -1960,6 +2106,18 @@ final class GroupReplyTargetTests: XCTestCase, GroupScreenTesting {
             return
         }
         XCTFail("the feed has no reply \(body)")
+    }
+
+    /// The name the quote over the reply whose own words are `body` shows.
+    private func quoteName(over body: String, in screen: ChatGroupController) throws -> String? {
+        let table = try XCTUnwrap(screen.tableView)
+        for row in 0..<table.numberOfRows(inSection: 0) where MessageReplyHelper.plainBody(for: screen.messageEntry(atDisplayIndex: row).message) == body {
+            let cell = screen.tableView(table, cellForRowAt: IndexPath(row: row, section: 0))
+            let quote = try XCTUnwrap(descendants(of: cell).compactMap { $0 as? ChatReplyQuoteView }.first, "the reply shows no quote")
+            return descendants(of: quote).compactMap { $0 as? UILabel }.first?.text
+        }
+        XCTFail("the feed has no reply \(body)")
+        return nil
     }
 
     private func descendants(of view: UIView) -> [UIView] {

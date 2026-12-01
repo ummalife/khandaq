@@ -183,6 +183,9 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 // KHANDAQ (review 0.2.56): the transfer ids of the queued group files a flush is sending now, so that the
 // flushes that come meanwhile (peer joins, connection changes, maintenance) do not send them again. Main queue.
 @property (nonatomic, strong, readonly) NSMutableSet<NSString *> *groupFileSendsInFlight;
+// KHANDAQ (wave 1, 30.11.2026): the unique identifiers of our waiting texts that no flush sends until they are let go:
+// the caption of several files, held for the offer of its file (-addHeldGroupCaptionWithParts:toChat:). In memory only.
+@property (nonatomic, strong, readonly) NSMutableSet<NSString *> *heldGroupMessageIds;
 // KHANDAQ (0.2.57): the chat ids (lowercase) of the groups joined here whose save waits for their first member
 // (-markGroupJoinedForFirstSaveWithChatIdHex:).
 @property (nonatomic, strong, readonly) NSMutableSet<NSString *> *groupsAwaitingFirstSave;
@@ -248,6 +251,7 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     _pendingGroupLeaves = [OCTGroupPendingLeaves new];
     _pendingGroupLeaveDrains = [NSCountedSet set];
     _groupFileSendsInFlight = [NSMutableSet set];
+    _heldGroupMessageIds = [NSMutableSet set];
     _groupsAwaitingFirstSave = [NSMutableSet set];
     _groupFileWakesSent = [NSMutableSet set];
     _groupFileRepliesWaiting = [OCTFileReplyWaitingStore new];
@@ -1632,6 +1636,97 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
                                                                             userInfo:nil]);
                                }
                            }];
+}
+
+- (nullable NSArray<NSString *> *)addHeldGroupCaptionWithParts:(NSArray<NSString *> *)parts toChat:(OCTChat *)chat
+{
+    NSParameterAssert(parts);
+    NSParameterAssert(chat);
+    NSAssert(chat.isGroup, @"Chat must be a group chat.");
+
+    if (parts.count == 0 || chat.isInvalidated) {
+        return nil;
+    }
+    for (NSString *part in parts) {
+        if (part.length == 0 || [part lengthOfBytesUsingEncoding:NSUTF8StringEncoding] > kOCTToxGroupMaxMessageLength) {
+            return nil;
+        }
+    }
+
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    NSMutableArray<NSString *> *identifiers = [NSMutableArray arrayWithCapacity:parts.count];
+
+    for (NSString *part in parts) {
+        OCTMessageAbstract *row = [realmManager addGroupPendingMessageWithText:part
+                                                                          type:OCTToxMessageTypeNormal
+                                                                          chat:chat];
+        if (row.uniqueIdentifier.length == 0) {
+            break;
+        }
+        // Held as it is written: a flush that comes before the next line still leaves it.
+        @synchronized (self.heldGroupMessageIds) {
+            [self.heldGroupMessageIds addObject:row.uniqueIdentifier];
+        }
+        if (identifiers.count == 0) {
+            [realmManager markMessageAsCaption:row];
+        }
+        [identifiers addObject:row.uniqueIdentifier];
+    }
+
+    return identifiers.count > 0 ? identifiers : nil;
+}
+
+- (void)releaseHeldGroupMessagesWithIdentifiers:(NSArray<NSString *> *)identifiers inChat:(OCTChat *)chat
+{
+    NSParameterAssert(identifiers);
+    NSParameterAssert(chat);
+
+    NSMutableArray<NSString *> *released = [NSMutableArray arrayWithCapacity:identifiers.count];
+    @synchronized (self.heldGroupMessageIds) {
+        for (NSString *identifier in identifiers) {
+            if ([self.heldGroupMessageIds containsObject:identifier]) {
+                [self.heldGroupMessageIds removeObject:identifier];
+                [released addObject:identifier];
+            }
+        }
+    }
+
+    if (released.count == 0 || chat.isInvalidated || chat.groupNumber < 0) {
+        return;
+    }
+
+    [self flushPendingGroupMessagesForChat:chat];
+
+    // As a text sent now: woken for as it goes, or as it begins to wait (-sendMessageToChat:...).
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    OCTToxGroupNumber groupNumber = (OCTToxGroupNumber)chat.groupNumber;
+    for (NSString *identifier in released) {
+        OCTMessageAbstract *row = (OCTMessageAbstract *)[realmManager objectWithUniqueIdentifier:identifier
+                                                                                         class:[OCTMessageAbstract class]];
+        NSString *text = row.messageText.text;
+        if (row == nil || row.isInvalidated || text.length == 0) {
+            continue;
+        }
+        if (row.groupPendingSend) {
+            [self wakeAwayContactsForWaitingGroupText:text groupNumber:groupNumber];
+        }
+        else {
+            [self wakeAwayContactsForGroupTextWithMessageId:(uint32_t)row.messageText.messageId
+                                                       text:text
+                                                groupNumber:groupNumber];
+        }
+    }
+}
+
+- (BOOL)isGroupMessageHeld:(OCTMessageAbstract *)message
+{
+    NSString *identifier = message.uniqueIdentifier;
+    if (identifier.length == 0) {
+        return NO;
+    }
+    @synchronized (self.heldGroupMessageIds) {
+        return [self.heldGroupMessageIds containsObject:identifier];
+    }
 }
 
 - (void)removeAllMessagesInChat:(OCTChat *)chat removeChat:(BOOL)removeChat leaveGroup:(BOOL)leaveGroup
@@ -8125,6 +8220,11 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     OCTToxGroupNumber groupNumber = (OCTToxGroupNumber)chat.groupNumber;
 
     for (OCTMessageAbstract *pendingMessage in pendingMessages) {
+        // KHANDAQ (wave 1, 30.11.2026): a caption held for the offer of its file waits for it; what was written after
+        // it does not.
+        if ([self isGroupMessageHeld:pendingMessage]) {
+            continue;
+        }
         if (pendingMessage.messageText) {
             if (! [self flushPendingGroupTextMessage:pendingMessage chat:chat groupNumber:groupNumber realmManager:realmManager]) {
                 // Nobody can get it now: it waits for the next flush, and so does what was written after it.

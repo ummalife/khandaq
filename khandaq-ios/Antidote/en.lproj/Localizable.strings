@@ -621,6 +621,18 @@
 "chat_pinned_banner_title" = "Pinned message";
 "chat_copy_action" = "Copy";
 "chat_select_action" = "Select";
+"chat_copy_text_action" = "Copy Text";
+"chat_copy_photo_action" = "Copy Photo";
+"chat_translate_action" = "Translate";
+"chat_menu_read" = "read";
+"chat_menu_delivered" = "delivered";
+"chat_menu_delivered_at" = "delivered at %@";
+"chat_menu_delivered_on" = "delivered %@";
+"chat_menu_sent" = "sent";
+"chat_menu_sending" = "sending";
+"chat_menu_today_at" = "today at %@";
+"chat_menu_yesterday_at" = "yesterday at %@";
+"chat_menu_day_at" = "%1$@ at %2$@";
 "chat_forwarded_from_format" = "Forwarded from %@";
 "chat_forwarded_noname" = "Forwarded";
 "saved_messages_title" = "Saved Messages";
@@ -694,6 +706,9 @@
 "group_live_audio_simulator_unavailable" = "Group live audio is not available in the simulator. Use a real device.";
 "group_voice_hold_to_record" = "Hold the microphone button to record a voice message";
 "voice_message_label" = "Voice message";
+"media_label_photo" = "Photo";
+"media_label_video" = "Video";
+"media_label_audio" = "Audio";
 "group_file_too_large" = "File is too large (max 200 MB).";
 "group_file_send_failed" = "Could not send the file.";
 "group_notifications_header" = "Notifications";
@@ -942,6 +957,8 @@
 "air_path_relay" = "relay";
 "air_pin_jump_hint" = "Shows the pinned message in the conversation";
 "air_pin_remove" = "Unpin";
+"air_pin_limit" = "You can pin up to %d chats";
+"air_pinned_a11y" = "Pinned";
 "air_presence_away_days" = "offline for %d days";
 "air_presence_away_hours" = "offline for %d hours";
 "air_presence_away_just_now" = "offline for under a minute";

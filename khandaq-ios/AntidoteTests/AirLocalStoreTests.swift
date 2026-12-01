@@ -162,6 +162,9 @@ class AirLocalStoreTests: XCTestCase {
     }
 
     func testTheKeychainSealOpensWhatItSealed() {
+        guard KeychainTestHost.isUsable() else {
+            return
+        }
         let sealing = AirKeychainSealing()
         let keyId = "test-" + UUID().uuidString
         defer {
@@ -180,6 +183,18 @@ class AirLocalStoreTests: XCTestCase {
         XCTAssertNotEqual(box, plain)
         XCTAssertEqual(sealing.open(box, keyId: keyId), .opened(plain))
         XCTAssertEqual(sealing.open(Data(box.reversed()), keyId: keyId), .lost, "a damaged box does not open")
+    }
+
+    /// A host built with CODE_SIGNING_ALLOWED=NO has no Keychain entitlement on a simulator: the Keychain tests then
+    /// stop on one line that names the build, not on every assertion as if the sealing were broken.
+    func testAHostWithoutTheKeychainEntitlementIsNamedAsTheCause() {
+        XCTAssertNil(KeychainTestHost.problem(status: errSecItemNotFound))
+        XCTAssertNil(KeychainTestHost.problem(status: errSecSuccess))
+        let missing = KeychainTestHost.problem(status: errSecMissingEntitlement)
+        XCTAssertTrue(missing?.contains("-34018") == true)
+        XCTAssertTrue(missing?.contains("CODE_SIGNING_ALLOWED=NO") == true)
+        XCTAssertEqual(KeychainTestHost.problem(status: errSecInteractionNotAllowed),
+                       "the Keychain of the test host cannot be used, status -25308")
     }
 
     func testRequestsFromABlockedKeyAreDroppedAndOthersStay() {

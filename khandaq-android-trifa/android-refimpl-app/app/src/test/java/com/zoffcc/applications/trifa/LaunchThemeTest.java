@@ -161,6 +161,21 @@ public class LaunchThemeTest
         assertEquals(name, darkIcons, item(style, "android:windowLightStatusBar"));
     }
 
+    /** The system keeps the theme it was told by its name: resource shrinking, which is off, is told to leave them. */
+    @Test
+    public void the_launch_screens_are_kept_by_their_names() throws Exception
+    {
+        final String kept = parsed(RES + "raw/keep.xml").getDocumentElement().getAttribute("tools:keep");
+        assertTrue(kept, kept.startsWith("@style/") && kept.endsWith("*") && !kept.contains(",") && !kept.contains("."));
+        final String start = kept.substring("@style/".length(), kept.length() - 1);
+        for (final String name : new String[]{"SplashTheme.Light", "SplashTheme.Dark"})
+        {
+            assertNotNull(name, style("values", name));
+            // As the shrinker knows it.
+            assertTrue(name, name.replace('.', '_').startsWith(start));
+        }
+    }
+
     // ---- who tells the system ----
 
     @Test

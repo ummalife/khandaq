@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (inbox #108): the system keeps the launch theme it was told (LaunchTheme) by its name and looks it up later.
+     Resource shrinking is off (app/build.gradle); should it come on, it leaves these alone. With a star: a name without
+     one is looked for as it is written, and the shrinker knows a style by its R field, with no dots in it. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@style/SplashTheme*" />

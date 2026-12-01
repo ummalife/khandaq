@@ -27,6 +27,7 @@
 #include <QMainWindow>
 #include <QPointer>
 #include <QSystemTrayIcon>
+#include <QTimer>
 
 #include "genericchatitemwidget.h"
 
@@ -115,7 +116,6 @@ class QActionGroup;
 class QMenu;
 class QPushButton;
 class QSplitter;
-class QTimer;
 class SystemTrayIcon;
 class VideoSurface;
 class UpdateCheck;
@@ -808,7 +808,12 @@ private:
     MaskablePixmapWidget* profilePicture;
     bool notify(QObject* receiver, QEvent* event);
     bool autoAwayActive = false;
-    QTimer* timer;
+    /** The next look whether nobody is at the computer (Air::AutoAway). */
+    QTimer awayTimer;
+    /** Runs while the tray marks something new (eventFlag). */
+    QTimer trayMarkTimer;
+    /** Runs until the tray has the icon, or there is no tray. */
+    QTimer trayTimer;
     QTimer* outgoingInviteTimer = nullptr;
     bool eventFlag;
     bool eventIcon;

@@ -24,6 +24,7 @@
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airwidgets.h"
 #include "src/widget/translator.h"
+#include "src/widget/windowticker.h"
 
 #include <QAccessible>
 #include <QDebug>
@@ -44,6 +45,11 @@ namespace Space = AirTokens::Space;
 namespace {
 /** The system is asked once a second: the band comes 3 s after the network goes, to the second. */
 constexpr int pollMs = 1000;
+/**
+ * KHANDAQ (power, 01.12.2026): and this often while nobody sees the window; as it comes back it
+ * asks at once. The node follows the network by itself (NetworkLook).
+ */
+constexpr int hiddenPollMs = 15000;
 
 const AirStyle& air()
 {
@@ -67,7 +73,7 @@ const char* phaseName(Phase phase)
 }
 } // namespace
 
-AirNetworkBand::AirNetworkBand(AirSource& source_, QWidget* parent)
+AirNetworkBand::AirNetworkBand(AirSource& source_, QWidget& window, QWidget* parent)
     : QWidget(parent)
     , source{source_}
 {
@@ -107,8 +113,8 @@ AirNetworkBand::AirNetworkBand(AirSource& source_, QWidget* parent)
         }
     });
 
-    poll.setInterval(pollMs);
-    connect(&poll, &QTimer::timeout, this, &AirNetworkBand::askSystem);
+    poll = new WindowTicker(pollMs, hiddenPollMs, this);
+    connect(poll, &WindowTicker::tick, this, &AirNetworkBand::askSystem);
     // A step of the notice that comes with the time asks the system afresh, so the band never comes
     // on a reading up to a second old.
     step.setSingleShot(true);
@@ -121,7 +127,7 @@ AirNetworkBand::AirNetworkBand(AirSource& source_, QWidget* parent)
     restyle();
     hide();
     clock.start();
-    poll.start();
+    poll->follow(&window);
     QTimer::singleShot(0, this, &AirNetworkBand::askSystem);
 }
 

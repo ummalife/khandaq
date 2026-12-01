@@ -329,6 +329,7 @@ set(${PROJECT_NAME}_SOURCES
   src/model/about/iaboutfriend.h
   src/model/air/airalbum.cpp
   src/model/air/airalbum.h
+  src/model/air/airautoaway.h
   src/model/air/aircallstage.cpp
   src/model/air/aircallstage.h
   src/model/air/aircommunity.cpp
@@ -740,6 +741,8 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/tool/toolboxgraphicsitem.h
   src/widget/translator.cpp
   src/widget/translator.h
+  src/widget/windowticker.cpp
+  src/widget/windowticker.h
   src/widget/widget.cpp
   src/widget/widget.h
 )

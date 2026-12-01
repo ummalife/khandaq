@@ -200,6 +200,8 @@ auto_test(model sessionchatlog "" "")
 # KHANDAQ (inbox #74): with the resources, for the offline Core of OwnGroupLedger's tests.
 auto_test(model chathistory "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(model notes "" "")
+# KHANDAQ (power, 01.12.2026): when the app looks whether nobody is at the computer.
+auto_test(model airautoaway "" "")
 auto_test(model exiftransform "" "")
 auto_test(model notificationgenerator "" "mock_library")
 auto_test(widget filesform "" "")
@@ -232,6 +234,8 @@ auto_test(widget chattextedit "" "")
 auto_test(widget notesform "${${PROJECT_NAME}_RESOURCES}" "mock_library") # the edit in the field
 # KHANDAQ (power, 01.12.2026): a selection past an edge scrolls, and its timer runs only then.
 auto_test(widget chatselectionscroll "${${PROJECT_NAME}_RESOURCES}" "mock_library")
+# KHANDAQ (power, 01.12.2026): what a window shows is looked up at its pace only while it shows.
+auto_test(widget windowticker "" "")
 # KHANDAQ (30.11.2026, owner task 9): a name in a system row of a group opens the member's menu; the
 # Plex faces, and a core that never goes online.
 auto_test(widget groupsystemrows "${${PROJECT_NAME}_RESOURCES}" "mock_library")

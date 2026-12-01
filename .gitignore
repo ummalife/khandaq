@@ -137,6 +137,9 @@ docs/**
 # KHANDAQ (links, 2026-12-01): the link contract every client and the invitation page implement,
 # with tools/links/ (vectors and the reference); it travels with the code, like the name contract.
 !docs/LINKS.md
+# KHANDAQ (members, 2026-12-01): how every client counts the members of a group, with tools/members/
+# (vectors and the reference); it travels with the code, like the link contract.
+!docs/MEMBERS.md
 !docs/release-evidence/
 !docs/release-evidence/*.json
 

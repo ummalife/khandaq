@@ -18,8 +18,8 @@ A feature, a fix or an improvement is done when all of this holds:
 6. The matrix below is changed in the same pull request.
 
 Shared rules live in one place and are ported, not reinvented: a contract in `docs/` or `design/`, a reference with
-vectors in `tools/`, and a check in `scripts/`. [NAMES.md](NAMES.md), [LINKS.md](LINKS.md) and [SOUNDS.md](SOUNDS.md)
-work this way. A new feature that more than one client has starts with such a contract.
+vectors in `tools/`, and a check in `scripts/`. [NAMES.md](NAMES.md), [LINKS.md](LINKS.md), [MEMBERS.md](MEMBERS.md)
+and [SOUNDS.md](SOUNDS.md) work this way. A new feature that more than one client has starts with such a contract.
 
 ## Matrix
 
@@ -72,6 +72,7 @@ and `?`.
 | GRP-08 | Notify only when someone mentions you | no | no | yes | yes | yes | Wave 2. |
 | GRP-09 | Hide the messages of a member | no | no | yes | yes | yes | Wave 2. |
 | GRP-10 | Accept an invitation to a group with a password | no | no | no | no | no | Wave 2. Every client answers an invitation without a password. |
+| GRP-11 | How many are in the group, the same words on every client (MEMBERS.md) | part | part | part | part | part | 0.2.99 (#105), all clients. Until then each one counts what it remembers itself. |
 | CNT-01 | Personal links and invitations | yes | yes | yes | yes | yes | iOS: first in TestFlight 143030. |
 | CNT-02 | Show a QR code of the link | yes | yes | yes | yes | yes | |
 | CNT-03 | Read a QR code: the camera, a picture | yes | yes | no | no | no | Wave 1 for a picture and the screen, wave 3 for the camera. |

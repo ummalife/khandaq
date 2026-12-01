@@ -242,6 +242,8 @@ jobs:
         run: bash design/check.sh
       - name: Desktop token header matches tokens.json
         run: python3 khandaq-desktop/tools/gen-design-tokens.py --check
+      - name: Member count vectors match their reference (docs/MEMBERS.md)
+        run: python3 -I tools/members/build_member_vectors.py --check
 
   android-unit-tests:
     # KHANDAQ (re-audit 2026-08-22, S-01). The 172 JVM tests existed and ran only on a TAG, inside

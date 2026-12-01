@@ -430,7 +430,9 @@ class ChatPrivateController: PortraitChatController {
 
     fileprivate func populateTextModel(_ model: ChatBaseTextCellModel, text: String, of message: OCTMessageAbstract) {
         let parsed = MessageReplyHelper.parse(text)
-        model.replyMeta = deletedReplyTargets.marked(parsed.reply, of: message, in: messages)
+        // KHANDAQ (wave 1, 30.11.2026, inbox #89): a quote of a message of ours names us "You".
+        model.replyMeta = MessageReplyHelper.namingYou(
+            deletedReplyTargets.marked(parsed.reply, of: message, in: messages), ownTail: ownReplyTail)
         model.searchHighlight = messageSearchQuery.isEmpty ? nil : messageSearchQuery
         let body = parsed.bodyText
 
@@ -490,8 +492,12 @@ class ChatPrivateController: PortraitChatController {
     /// the person what came in, we what we sent.
     fileprivate var replyTargetAuthors: ReplyTargetMatcher.Authors {
         let person = friend.flatMap { $0.isInvalidated ? nil : $0.publicKey }
-        return .direct(ownTail: MessageReplyHelper.pubkeyTail(submanagerUser?.publicKey),
-                       personTail: MessageReplyHelper.pubkeyTail(person))
+        return .direct(ownTail: ownReplyTail, personTail: MessageReplyHelper.pubkeyTail(person))
+    }
+
+    /// KHANDAQ (wave 1, 30.11.2026, inbox #89): the tail of our key, as a reply's header names us.
+    fileprivate var ownReplyTail: String {
+        return MessageReplyHelper.pubkeyTail(submanagerUser?.publicKey)
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -2838,9 +2844,12 @@ private extension ChatPrivateController {
         }
 
         // KHANDAQ (28.11.2026): a file sent as a reply quotes the message it answers, as a text reply does.
-        model.replyMeta = deletedReplyTargets.marked(MessageReplyHelper.parse(message.messageFile?.replyHeader).reply,
-                                                     of: message,
-                                                     in: messages)
+        // KHANDAQ (wave 1, 30.11.2026, inbox #89): and names us "You" when it quotes a message of ours.
+        model.replyMeta = MessageReplyHelper.namingYou(
+            deletedReplyTargets.marked(MessageReplyHelper.parse(message.messageFile?.replyHeader).reply,
+                                       of: message,
+                                       in: messages),
+            ownTail: ownReplyTail)
         attachReplyQuoteHandler(to: model, of: message)
 
         // KHANDAQ (#15): render 1:1 voice notes as a player (parity with groups).
@@ -4077,12 +4086,8 @@ extension ChatPrivateController {
             }
             AirFailedSends.shared.remove(id: id, fromChat: chatId)
             self.messageEditor.cancel()
-            if var reply = parsed.reply {
-                // The header names you as the others know you; the bar says "yourself" (ChatReplyController).
-                let ownTail = MessageReplyHelper.pubkeyTail(self.submanagerUser?.publicKey)
-                if !ownTail.isEmpty, reply.senderPubkeyTail.caseInsensitiveCompare(ownTail) == .orderedSame {
-                    reply.localSenderName = String(localized: "chat_reply_self_name")
-                }
+            // The header names you as the others know you; the bar says "yourself" (ChatReplyController).
+            if let reply = MessageReplyHelper.namingYou(parsed.reply, ownTail: self.ownReplyTail) {
                 self.replyController.resumeReply(reply, theme: self.theme)
             }
             self.chatInputView.text = parsed.bodyText

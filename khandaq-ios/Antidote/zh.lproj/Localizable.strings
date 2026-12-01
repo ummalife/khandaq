@@ -695,6 +695,9 @@
 "group_live_audio_codec_unavailable" = "此设备不支持实时音频。";
 "group_live_audio_simulator_unavailable" = "模拟器不支持群组实时语音，请使用真机。";
 "voice_message_label" = "语音消息";
+"media_label_photo" = "照片";
+"media_label_video" = "视频";
+"media_label_audio" = "音频";
 "group_file_too_large" = "文件过大（最大200MB）。";
 "group_file_send_failed" = "文件发送失败。";
 "group_notifications_header" = "通知";

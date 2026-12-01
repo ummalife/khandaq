@@ -707,6 +707,9 @@
 "group_live_audio_simulator_unavailable" = "Групповое live-аудио недоступно в симуляторе. Используйте реальное устройство.";
 "group_voice_hold_to_record" = "Удерживайте кнопку микрофона, чтобы записать голосовое сообщение";
 "voice_message_label" = "Голосовое сообщение";
+"media_label_photo" = "Фото";
+"media_label_video" = "Видео";
+"media_label_audio" = "Аудио";
 "group_file_too_large" = "Файл слишком большой (макс. 200 МБ).";
 "group_file_send_failed" = "Не удалось отправить файл.";
 "group_notifications_header" = "Уведомления";

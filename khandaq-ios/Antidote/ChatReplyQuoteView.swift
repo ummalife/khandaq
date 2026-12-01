@@ -70,9 +70,12 @@ final class ChatReplyQuoteView: UIControl {
             applyTranscriptColors()
         }
 
-        let name = meta.senderName.isEmpty
+        // KHANDAQ (wave 1, 30.11.2026, inbox #89): a quote of a message of yours names you "You"
+        // (MessageReplyHelper.namingYou), not by the name its header carries.
+        let ownName = meta.localSenderName.flatMap { $0.isEmpty ? nil : $0 }
+        let name = ownName ?? (meta.senderName.isEmpty
             ? String(localized: "chat_reply_unknown_sender")
-            : meta.senderName
+            : meta.senderName)
         nameLabel.text = name
         if !isTranscript {
             previewLabel.textColor = theme.colorForType(.ChatListCellMessage)

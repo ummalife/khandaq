@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import Foundation
+import UniformTypeIdentifiers
 
 /// Telegram-style reply metadata embedded in plain message text (cross-platform with Android).
 enum MessageReplyHelper {
@@ -21,7 +22,8 @@ enum MessageReplyHelper {
         var legacyQuote = false
         /// KHANDAQ (0.2.56): how the bar above the field names the author when the header names them
         /// otherwise: "You" over a reply to your own message, whose header names you as the others know
-        /// you. It never goes on the wire; nil for a reply that arrived.
+        /// you. It never goes on the wire. KHANDAQ (wave 1, 30.11.2026, inbox #89): a reply shown in the feed has it
+        /// too when it quotes a message of yours, one that arrived as well (namingYou).
         var localSenderName: String?
         /// KHANDAQ (inbox #10, 27.11): the message this reply quotes was deleted on this device, so the quote says
         /// so instead of its words. It goes neither on the wire nor into a kept draft (CodingKeys); set where the
@@ -255,7 +257,11 @@ enum MessageReplyHelper {
     /// field, VoiceOver): a quoted place is named with its coordinates (LocationMessage.caption), not its wire text
     /// "khandaq-location:…". Only the screen: the header that travels keeps the wire text (encode), so each reader
     /// names the place in its own language.
+    /// KHANDAQ (wave 1, 30.11.2026, spec C): the name of a voice message is shown as one (isQuotedVoiceFileName).
     static func quoteForDisplay(_ text: String?, maxLen: Int) -> String {
+        if let text = text, isQuotedVoiceFileName(text) {
+            return String(localized: "voice_message_label")
+        }
         let shown = previewForDisplay(text, maxLen: maxLen)
         guard let place = LocationMessage.parse(shown) else {
             return shown
@@ -277,7 +283,26 @@ enum MessageReplyHelper {
         let name = meta.senderName.isEmpty ? String(localized: "chat_reply_unknown_sender") : meta.senderName
         // KHANDAQ (inbox #10, 27.11): as the quote shows it, of a message deleted here.
         let quoted = meta.targetDeleted ? String(localized: "chat_reply_deleted") : preview
+        // KHANDAQ (wave 1, 30.11.2026, inbox #89): a quote of a message of yours is said as the bar above the field
+        // says it, "In reply to yourself" ("In reply to" + "You" puts "You" in the wrong case in Russian, 0.2.59).
+        if meta.localSenderName != nil {
+            return String(localized: "chat_reply_header_self") + ", " + quoted
+        }
         return String(localized: "chat_reply_header", name) + ", " + quoted
+    }
+
+    /// KHANDAQ (wave 1, 30.11.2026, inbox #89): a reply that quotes a message of ours names us "You" where it is shown,
+    /// as Telegram does; the quote named us by the name its header carries, the name the others know us by
+    /// (ChatReplyController.replyMeta), and a reply to our own voice message showed our profile name. Ours is a quote
+    /// whose header has the tail of our key in the chat (`ownTail`: our key with a person, our key in a group), whether
+    /// we answered or someone answered us. The header itself is not changed.
+    static func namingYou(_ meta: ReplyMeta?, ownTail: String) -> ReplyMeta? {
+        guard var meta = meta, !ownTail.isEmpty,
+              meta.senderPubkeyTail.caseInsensitiveCompare(ownTail) == .orderedSame else {
+            return meta
+        }
+        meta.localSenderName = String(localized: "chat_reply_self_name")
+        return meta
     }
 
     /// KHANDAQ (inbox #10, 27.11): a message's date in milliseconds as a reply carries it (Int64(dateInterval * 1000)),
@@ -373,10 +398,54 @@ enum MessageReplyHelper {
             let body = GroupMentionHelper.parse(text).bodyText.trimmingCharacters(in: .whitespacesAndNewlines)
             return body.isEmpty ? text.trimmingCharacters(in: .whitespacesAndNewlines) : body
         }
-        if let fileName = message.messageFile?.fileName, !fileName.isEmpty {
-            return fileName
+        // KHANDAQ (wave 1, 30.11.2026): a file is quoted by its kind, as Android quotes it (owner: a reply to a voice
+        // message said "voice_E4954286.file.m4a", Telegram says "Voice message").
+        if let file = message.messageFile {
+            return replyPreviewLabel(fileName: file.fileName, filePath: file.filePath(),
+                                     uti: ChatFileMediaLoader.inferredUTI(for: file))
         }
         return nil
+    }
+
+    /// KHANDAQ (wave 1, 30.11.2026, spec C): what the quote of a reply to a file says, put in the reply's header by the
+    /// one who answers, the words of Android (ChatMediaHelper.messageMediaDisplayLabel): a voice message, a photo, a
+    /// video or an audio file by its kind, another file by its name; nil for a file without a name. The header travels,
+    /// so the quote reads the same on every client, in the language of the one who answered.
+    static func replyPreviewLabel(fileName: String?, filePath: String?, uti: String?) -> String? {
+        if VoiceMessageHelper.isVoiceMessage(fileName: fileName, filePath: filePath) {
+            return String(localized: "voice_message_label")
+        }
+        let type = uti.flatMap { UTType($0) }
+            ?? fileName.flatMap { name -> UTType? in
+                let ext = (name as NSString).pathExtension
+                return ext.isEmpty ? nil : UTType(filenameExtension: ext)
+            }
+        if let type = type {
+            if type.conforms(to: .image) {
+                return String(localized: "media_label_photo")
+            }
+            if type.conforms(to: .movie) || type.conforms(to: .video) {
+                return String(localized: "media_label_video")
+            }
+            if type.conforms(to: .audio) {
+                return String(localized: "media_label_audio")
+            }
+        }
+        guard let fileName = fileName?.trimmingCharacters(in: .whitespacesAndNewlines), !fileName.isEmpty else {
+            return nil
+        }
+        return fileName
+    }
+
+    /// KHANDAQ (wave 1, 30.11.2026, spec C): a quote that is the name of a voice message alone, as the clients before
+    /// this one put it in the header ("voice_E4954286.file.m4a": one word ending in .file.m4a, longer than it), is
+    /// shown as a voice message.
+    static func isQuotedVoiceFileName(_ text: String) -> Bool {
+        let word = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let suffix = ".file.m4a"
+        return word.count > suffix.count
+            && word.lowercased().hasSuffix(suffix)
+            && word.rangeOfCharacter(from: .whitespacesAndNewlines) == nil
     }
 
     /// KHANDAQ (#38): the user-visible body of a message for copy/forward — reply-quote markup

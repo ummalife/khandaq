@@ -138,7 +138,12 @@ extension ChatGroupController {
     /// KHANDAQ (28.11.2026, the tap on a quote): who wrote the messages of the group, as a reply's header names them:
     /// a member by the key the entry kept of them, we by our key in the group.
     var replyTargetAuthors: ReplyTargetMatcher.Authors {
-        return .group(ownTail: MessageReplyHelper.pubkeyTail(submanagerGroups?.groupSelfPublicKey(for: chat)))
+        return .group(ownTail: ownReplyTail)
+    }
+
+    /// KHANDAQ (wave 1, 30.11.2026, inbox #89): the tail of our key in the group, as a reply's header names us.
+    var ownReplyTail: String {
+        return MessageReplyHelper.pubkeyTail(submanagerGroups?.groupSelfPublicKey(for: chat))
     }
 
     func attachReplyQuoteHandler(to model: ChatReplyQuoting, of reply: OCTMessageAbstract, messages: Results<OCTMessageAbstract>) {

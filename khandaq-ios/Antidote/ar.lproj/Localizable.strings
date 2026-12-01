@@ -695,6 +695,9 @@
 "group_live_audio_codec_unavailable" = "الصوت المباشر غير متاح على هذا الجهاز.";
 "group_live_audio_simulator_unavailable" = "الصوت المباشر للمجموعة غير متاح في المحاكي. استخدم جهازا حقيقيا.";
 "voice_message_label" = "رسالة صوتية";
+"media_label_photo" = "صورة";
+"media_label_video" = "فيديو";
+"media_label_audio" = "صوت";
 "group_file_too_large" = "الملف كبير جدا (الحد الأقصى 200 MB).";
 "group_file_send_failed" = "تعذر إرسال الملف.";
 "group_notifications_header" = "الإشعارات";

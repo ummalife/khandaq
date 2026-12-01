@@ -706,6 +706,9 @@
 "group_live_audio_simulator_unavailable" = "Group live audio is not available in the simulator. Use a real device.";
 "group_voice_hold_to_record" = "Hold the microphone button to record a voice message";
 "voice_message_label" = "Voice message";
+"media_label_photo" = "Photo";
+"media_label_video" = "Video";
+"media_label_audio" = "Audio";
 "group_file_too_large" = "File is too large (max 200 MB).";
 "group_file_send_failed" = "Could not send the file.";
 "group_notifications_header" = "Notifications";

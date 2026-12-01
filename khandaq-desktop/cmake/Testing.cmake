@@ -143,6 +143,8 @@ auto_test(model airstart "" "")
 # KHANDAQ (media speed, 30.11.2026): the speeds of a note, and its sound played faster at its pitch.
 auto_test(model airplaybackspeed "" "")
 auto_test(model airtimestretch "" "")
+# KHANDAQ (30.11.2026, owner task 9): the words of a system row, a member's name in them by its key.
+auto_test(model airsystemrow "" "")
 # KHANDAQ (parity 28.11.2026): two tiny H.264 videos, the first pictures of which an entry shows.
 auto_test(model airvideoframe "test/model/fixtures/videos.qrc" "")
 auto_test(model airvoicedecoder "" "")
@@ -193,6 +195,9 @@ auto_test(widget chatquotepreview "res/air.qrc" "") # the x icon
 auto_test(widget removechatdialog "" "mock_library")
 auto_test(widget chattextedit "" "")
 auto_test(widget notesform "${${PROJECT_NAME}_RESOURCES}" "mock_library") # the edit in the field
+# KHANDAQ (30.11.2026, owner task 9): a name in a system row of a group opens the member's menu; the
+# Plex faces, and a core that never goes online.
+auto_test(widget groupsystemrows "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (28.11.2026): a click on the quote over a reply goes to the message it quotes.
 auto_test(widget chatquotejump "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (voice knob, 29.11.2026): the knob of a voice note in the transcript drags, not selects.

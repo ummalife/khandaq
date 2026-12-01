@@ -26,6 +26,7 @@
 #include "content/spinner.h"
 #include "content/airlabel.h"
 #include "content/airlocationcard.h"
+#include "content/airsystemline.h"
 #include "content/text.h"
 #include "src/model/air/airlocation.h"
 #include "src/model/air/airlongtext.h"
@@ -281,27 +282,23 @@ ChatMessage::Ptr ChatMessage::createChatMessage(const AirLook& look, const QStri
 }
 
 /**
- * @brief A line of the log that nobody wrote: a call that ended, a new name. Its words stand where
- * the text of the entries stands, in ink-2, without an author.
+ * @brief A line of the log that nobody wrote: a new member, a new name. Its words stand where the
+ * text of the entries stands, without an author. KHANDAQ (30.11.2026, owner task 9): as plain text,
+ * never markup, a name of a member apart (AirSystemLine).
  */
-ChatMessage::Ptr ChatMessage::createChatInfoMessage(const QString& rawMessage,
+ChatMessage::Ptr ChatMessage::createChatInfoMessage(const Air::SystemRow& row,
                                                     SystemMessageType type, const QDateTime& date,
                                                     DocumentCache& documentCache, Settings& settings,
                                                     Style& style)
 {
     std::ignore = type;
     ChatMessage::Ptr msg = ChatMessage::Ptr(new ChatMessage(documentCache, settings, style));
-    const QString text = rawMessage.toHtmlEscaped();
 
-    msg->setLayout(Layout::AirEntry);
+    // KHANDAQ (owner task 9): compact, in the middle of the column (Layout::AirSystem).
+    msg->setLayout(Layout::AirSystem);
     msg->addColumn(new AirLabel(QString(), AirTokens::TextRole::Label, AirLabel::Ink::Ink2, -1, false),
                    ColumnFormat());
-    auto* const words =
-        new Text(documentCache, settings, style, text,
-                 AirStyle::instance().font(AirTokens::TextRole::Caption), false, rawMessage);
-    words->setDocumentMargin(0);
-    words->setStartAligned(true);
-    msg->addColumn(words, ColumnFormat());
+    msg->addColumn(new AirSystemLine(row), ColumnFormat());
     msg->addColumn(timeLabel(date), ColumnFormat());
     msg->setAuthorShown(false);
     return msg;
@@ -596,6 +593,8 @@ QString ChatMessage::spokenText() const
     case Layout::AirDay:
     case Layout::AirUnread:
         return spoken(0);
+    // KHANDAQ (owner task 9): a system row says its words and its time, as it did as an entry.
+    case Layout::AirSystem:
     case Layout::AirEntry: {
         const auto* const mark = qobject_cast<const AirMark*>(getContent(3));
         // KHANDAQ (26.11.2026): who gets a private message is said before its quote and words.

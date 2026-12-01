@@ -33,6 +33,9 @@
 
 #include <memory>
 
+// Group::titleChanged carries the key of the member who changed the title (owner task 9).
+Q_DECLARE_METATYPE(ToxPk)
+
 namespace {
 /** The topic of the founder that iOS and Android showed as the name of the group. */
 const QString founderTopic =
@@ -82,6 +85,7 @@ private:
 
 void TestGroup::init()
 {
+    qRegisterMetaType<ToxPk>("ToxPk");
     friendList.reset(new FriendList());
     groupQuery.reset(new MockGroupQuery());
     coreIdHandler.reset(new MockCoreIdHandler());

@@ -34,6 +34,7 @@
 #include "src/model/air/airmention.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmodel.h"
+#include "src/model/air/airsystemrow.h"
 #include "src/model/groupmessagedispatcher.h"
 #include "src/widget/air/aircomposer.h"
 #include "src/widget/air/airgroupdossier.h"
@@ -243,6 +244,8 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
     connect(chatWidget, &ChatWidget::heldFileAccepted, this,
             [this](const ToxFile& file) { emit heldFileAccepted(group->getPersistentId(), file); });
     connect(chatWidget, &ChatWidget::authorClicked, this, &GroupChatForm::showAuthorMenu);
+    // KHANDAQ (30.11.2026, owner task 9): and so does a name in a system row, by the key it keeps.
+    connect(chatWidget, &ChatWidget::memberNameClicked, this, &GroupChatForm::showMemberMenu);
     // KHANDAQ (26.11.2026): a mention opens the member's menu as their name does.
     connect(chatWidget, &ChatWidget::mentionClicked, this,
             [this](const QString& memberKey, QPoint globalPos) {
@@ -995,14 +998,17 @@ void GroupChatForm::sendPrivate(const QString& peerKey, const QString& text)
     personSent();
 }
 
-void GroupChatForm::onTitleChanged(const QString& author, const QString& title)
+void GroupChatForm::onTitleChanged(const QString& author, const QString& title,
+                                   const ToxPk& authorKey)
 {
     if (author.isEmpty()) {
         return;
     }
 
     const QDateTime curTime = QDateTime::currentDateTime();
-    addSystemInfoMessage(curTime, SystemMessageType::titleChanged, {author, title});
+    // KHANDAQ (30.11.2026, owner task 9): with the key of who renamed it, which their name opens.
+    addSystemInfoMessage(curTime, SystemMessageType::titleChanged,
+                         Air::withMemberKey({author, title}, authorKey));
 }
 
 void GroupChatForm::onScreenshotClicked()
@@ -1237,29 +1243,30 @@ QByteArray GroupChatForm::compressImageForGroup(const QString& path, QString* se
     return {};
 }
 
+// KHANDAQ (30.11.2026, owner task 9): each row keeps the key of the member it names, which their
+// name in it opens (Air::systemRowKey).
 void GroupChatForm::onUserJoined(const ToxPk& user, const QString& name)
 {
-    std::ignore = user;
     if (settings.getShowGroupJoinLeaveMessages()) {
-        addSystemInfoMessage(QDateTime::currentDateTime(), SystemMessageType::userJoinedGroup, {name});
+        addSystemInfoMessage(QDateTime::currentDateTime(), SystemMessageType::userJoinedGroup,
+                             Air::withMemberKey({name}, user));
     }
     refreshLater.start();
 }
 
 void GroupChatForm::onUserLeft(const ToxPk& user, const QString& name)
 {
-    std::ignore = user;
     if (settings.getShowGroupJoinLeaveMessages()) {
-        addSystemInfoMessage(QDateTime::currentDateTime(), SystemMessageType::userLeftGroup, {name});
+        addSystemInfoMessage(QDateTime::currentDateTime(), SystemMessageType::userLeftGroup,
+                             Air::withMemberKey({name}, user));
     }
     refreshLater.start();
 }
 
 void GroupChatForm::onPeerNameChanged(const ToxPk& peer, const QString& oldName, const QString& newName)
 {
-    std::ignore = peer;
     addSystemInfoMessage(QDateTime::currentDateTime(), SystemMessageType::peerNameChanged,
-                         {oldName, newName});
+                         Air::withMemberKey({oldName, newName}, peer));
     refreshLater.start();
 }
 

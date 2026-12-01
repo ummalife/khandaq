@@ -5255,6 +5255,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>The verb of the import question for a profile file opened with the app, as on the phones</comment>
         <translation>نقل</translation>
     </message>
+    <message>
+        <source>Open menu for %1</source>
+        <comment>what a screen reader says for the name of a member in a line of a group nobody wrote, as &quot;Amina has joined the group&quot;: it opens the member&apos;s menu, as a click on it does; %1 is the name</comment>
+        <translation>فتح قائمة %1</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

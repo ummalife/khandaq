@@ -31,6 +31,7 @@
 #include "src/model/air/airalbum.h"
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airmodel.h"
+#include "src/model/air/airsystemrow.h"
 #include "src/model/chathistory.h"
 #include "src/model/friend.h"
 #include "src/model/group.h"
@@ -1468,8 +1469,11 @@ void ChatForm::onFriendStatusChanged(const ToxPk& friendPk, Status::Status statu
 
     if (settings.getStatusChangeNotificationEnabled()) {
         QString fStatus = Status::getTitle(status);
+        // KHANDAQ (30.11.2026, owner task 9): with the contact's key, as a row of a group keeps
+        // its member's.
         addSystemInfoMessage(QDateTime::currentDateTime(), SystemMessageType::peerStateChange,
-                             {f->getDisplayedName(), fStatus});
+                             Air::withMemberKey({f->getDisplayedName(), fStatus},
+                                                f->getPublicKey()));
     }
 }
 

@@ -29,6 +29,9 @@
 #include <cstdint>
 #include <limits>
 
+// KHANDAQ (30.11.2026, owner task 9): the key of who renamed it, which the spy keeps.
+Q_DECLARE_METATYPE(ToxPk)
+
 namespace {
 QByteArray chatIdOf(const Core& core, int group)
 {
@@ -79,6 +82,7 @@ QByteArray TestCoreGroupTitle::foundGroup()
 
 void TestCoreGroupTitle::initTestCase()
 {
+    qRegisterMetaType<ToxPk>("ToxPk");
     settings.setProxyAddr(QString());
     settings.setProxyPort(0);
     settings.setProxyType(MockSettings::ProxyType::ptNone);
@@ -111,6 +115,10 @@ void TestCoreGroupTitle::aRenameGivesTheGroupItsTopicAndAnEmptyOneItsName()
     QCOMPARE(titles.at(0).at(0).toInt(), group);
     QCOMPARE(titles.at(0).at(1).toString(), amina);
     QCOMPARE(titles.at(0).at(2).toString(), topic);
+    // KHANDAQ (30.11.2026, owner task 9): with our key in the group, which the line keeps.
+    const ToxPk selfKey = core->getGroupSelfPublicKey(group);
+    QVERIFY(!selfKey.isEmpty());
+    QCOMPARE(titles.at(0).at(3).value<ToxPk>(), selfKey);
     QCOMPARE(refusals.count(), 0);
     QCOMPARE(saves.count(), 1);
 
@@ -121,6 +129,7 @@ void TestCoreGroupTitle::aRenameGivesTheGroupItsTopicAndAnEmptyOneItsName()
     QCOMPARE(titles.count(), 2);
     QCOMPARE(titles.at(1).at(1).toString(), amina);
     QCOMPARE(titles.at(1).at(2).toString(), name);
+    QCOMPARE(titles.at(1).at(3).value<ToxPk>(), selfKey);
     QCOMPARE(refusals.count(), 0);
     QCOMPARE(saves.count(), 2);
 }

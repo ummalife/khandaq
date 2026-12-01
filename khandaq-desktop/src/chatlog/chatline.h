@@ -88,6 +88,13 @@ public:
          * the conversation was not in front, set where the text of the entries starts: content 0.
          */
         AirUnread,
+        /**
+         * KHANDAQ (30.11.2026, owner task 9): a line nobody wrote ("Amina has joined the group"):
+         * its words (content 1) in the middle of the text column, 4 px over and under them; the
+         * author and the time are not shown (the time stays in a copy and in what a screen reader
+         * says).
+         */
+        AirSystem,
     };
 
     ChatLine();
@@ -101,6 +108,11 @@ public:
     Layout getLayout() const;
     /** An entry shows its author only where a run of one author starts. Returns whether it changed. */
     bool setAuthorShown(bool shown);
+    /**
+     * KHANDAQ (30.11.2026, owner task 9): a system row right under another one (Layout::AirSystem)
+     * keeps no room over its words: the two stand 4 px apart.
+     */
+    void setJoinsAbove(bool joins);
     bool isAuthorShown() const;
     /**
      * A collapsed line takes no height and shows nothing: an item the log does not show. Returns
@@ -178,6 +190,7 @@ private:
     bool isVisible = false;
     Layout lineLayout = Layout::Columns;
     bool authorShown = true;
+    bool joinsAbove = false;
     bool collapsed = false;
     int quoteColumn = -1;
     int notesColumn = -1;

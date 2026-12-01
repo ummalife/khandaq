@@ -1028,6 +1028,8 @@ enum class Text
     AlbumCopyCaption,
     AlbumRemoveItem,
     AlbumMoveItem,
+    // KHANDAQ (30.11.2026, owner task 9): a name of a member in a line nobody wrote.
+    SystemRowNameOpens,
 };
 
 /** The translation context of every Air string. */

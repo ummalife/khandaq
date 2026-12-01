@@ -27,6 +27,7 @@
 #include "src/chatlog/chatwidget.h"
 #include "src/chatlog/content/airlabel.h"
 #include "src/chatlog/content/airlocationcard.h"
+#include "src/chatlog/content/airsystemline.h"
 #include "src/chatlog/content/filetransferwidget.h"
 #include "src/chatlog/content/text.h"
 #include "src/chatlog/documentcache.h"
@@ -40,6 +41,7 @@
 #include "src/model/air/airlongtext.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmodel.h"
+#include "src/model/air/airsystemrow.h"
 #include "src/model/air/airvideoframe.h"
 #include "src/model/friend.h"
 #include "src/model/sessionchatlog.h"
@@ -150,13 +152,14 @@ Placed placed(const ChatLine& entry)
     if (mark && mark->isVisible()) {
         parts.mark = mark->sceneBoundingRect();
     }
-    if (const auto* const words = qobject_cast<const Text*>(body)) {
-        QRectF last;
-        qreal baseline = 0;
-        if (words->lastTextLine(&last, &baseline)) {
-            parts.lastLine = last.translated(parts.body.topLeft());
-            parts.lastBaseline = parts.body.top() + baseline;
-        }
+    QRectF last;
+    qreal baseline = 0;
+    const auto* const words = qobject_cast<const Text*>(body);
+    const auto* const system = qobject_cast<const AirSystemLine*>(body);
+    if (words ? words->lastTextLine(&last, &baseline)
+              : system && system->lastTextLine(&last, &baseline)) {
+        parts.lastLine = last.translated(parts.body.topLeft());
+        parts.lastBaseline = parts.body.top() + baseline;
     }
     parts.line = entry.sceneBoundingRect();
     return parts;
@@ -261,7 +264,9 @@ private slots:
     void aVideoShowsItsFirstPictureWithAPlayMark();
     void aLongTextShowsItsStartAndReadMoreTheRest();
     void readMoreAndASearchShowTheRestInTheTranscript();
+    void aSystemRowStandsCompactInTheMiddleAndSetsItsNamesApart();
     void screenshots();
+    void systemRowScreenshots();
 
 private:
     ChatMessage::Ptr message(const ChatMessage::AirLook& look, const QString& words,
@@ -387,16 +392,21 @@ void TestAirEntryLayout::theTextStartsAtTheMarginWithoutATimeColumn()
     day->layout(600, QPointF(0, 0));
     QCOMPARE(day->getContent(0)->pos().x(), qreal(Space::s16));
 
-    // A line nobody wrote: its words at the margin, its time at the far end of their line.
-    const ChatMessage::Ptr info =
-        ChatMessage::createChatInfoMessage(QStringLiteral("The title is now Weekend camp"),
-                                           ChatMessage::INFO, fiveOClock, *documents, *settings,
-                                           style);
+    // A line nobody wrote: its words in the middle of the column, its time not shown (owner task
+    // 9, aSystemRowStandsCompactInTheMiddleAndSetsItsNamesApart).
+    const ChatMessage::Ptr info = ChatMessage::createChatInfoMessage(
+        Air::fillSystemRow(QStringLiteral("The title is now Weekend camp"), {}), ChatMessage::INFO,
+        fiveOClock, *documents, *settings, style);
     layOut(*info, 600);
-    const Placed infoParts = placed(*info);
-    QCOMPARE(infoParts.body.left(), qreal(Space::s16));
-    QCOMPARE(infoParts.time.right(), columnEnd(600));
-    QVERIFY(std::abs(infoParts.timeBaseline - infoParts.lastBaseline) < 0.01);
+    QVERIFY(info->getLayout() == ChatLine::Layout::AirSystem);
+    QVERIFY(!info->getContent(2)->isVisible());
+    const auto* const infoWords = qobject_cast<const AirSystemLine*>(info->getContent(1));
+    QVERIFY(infoWords);
+    QRectF infoLine;
+    qreal infoBaseline = 0;
+    QVERIFY(infoWords->lastTextLine(&infoLine, &infoBaseline));
+    const qreal infoCentre = infoWords->sceneBoundingRect().left() + infoLine.center().x();
+    QVERIFY(std::abs(infoCentre - (Space::s16 + (600 - 2 * Space::s16) / 2.0)) <= 1.0);
 }
 
 /**
@@ -1938,9 +1948,9 @@ void TestAirEntryLayout::screenshots()
             add(ChatMessage::createCallEntry(QStringLiteral("Call, 4:12"), true, next(),
                                              *documents, *settings, style),
                 false);
-            add(ChatMessage::createChatInfoMessage(QStringLiteral("The title is now Weekend camp"),
-                                                   ChatMessage::INFO, next(), *documents,
-                                                   *settings, style),
+            add(ChatMessage::createChatInfoMessage(
+                    Air::fillSystemRow(QStringLiteral("The title is now Weekend camp"), {}),
+                    ChatMessage::INFO, next(), *documents, *settings, style),
                 false);
             add(message(ours(Air::EntryStatus::Transit), QStringLiteral("Leaving now"),
                         Air::EntryMarks{}, next()),
@@ -1985,6 +1995,338 @@ void TestAirEntryLayout::screenshots()
             }
         }
     }
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    AirStyle::instance().follow(*settings, style, nullptr);
+}
+
+/**
+ * @brief KHANDAQ (30.11.2026, owner task 9): the system rows of a group, as on the owner's
+ * screenshot (three members joined, one after another) but compact: each in the middle of the
+ * column, at the size of a label, 4 px over and under its words and 4 px from the next row, the
+ * time not shown. A name that opens its member's menu is in ink and a step bolder, the rest in
+ * ink-2, as a name of before is; a row longer than two lines cuts its names, not its words.
+ */
+void TestAirEntryLayout::aSystemRowStandsCompactInTheMiddleAndSetsItsNamesApart()
+{
+    MockSettings coreSettings;
+    MockBootstrapListGenerator noNodes;
+    const ToxCorePtr core = Core::makeToxCore({}, coreSettings, noNodes);
+    if (!core) {
+        QSKIP("No core for the transcript");
+    }
+    const auto keyOf = [](char byte) { return ToxPk(QByteArray(ToxPk::size, byte)); };
+    const ToxPk bilal = keyOf('\x22');
+    FriendList friends;
+    GroupList groups;
+    SessionChatLog log(*core, friends, groups);
+    QDateTime when = fiveOClock;
+    const auto say = [&](const QString& words) {
+        Message message;
+        message.content = words;
+        message.isAction = false;
+        when = when.addSecs(60);
+        message.timestamp = when;
+        log.onMessageReceived(bilal, message);
+    };
+    const auto add = [&](SystemMessageType type, const SystemMessage::Args& args) {
+        SystemMessage row;
+        row.messageType = type;
+        when = when.addSecs(60);
+        row.timestamp = when;
+        row.args = args;
+        log.addSystemMessage(row);
+    };
+    const QString longName = QStringLiteral("Abdurrahman ibn Abdullah ibn Muhammad al-Qahtani")
+                                 .repeated(3);
+    say(QStringLiteral("Salam, who brings the water?"));
+    add(SystemMessageType::userJoinedGroup,
+        Air::withMemberKey({QStringLiteral("Usama")}, keyOf('\x44')));
+    // The author of the messages around the rows: his name in a row and over a message.
+    add(SystemMessageType::userJoinedGroup, Air::withMemberKey({QStringLiteral("Bilal")}, bilal));
+    add(SystemMessageType::userJoinedGroup,
+        Air::withMemberKey({QStringLiteral("Uncle")}, keyOf('\x66')));
+    // A row of before: its name is words.
+    add(SystemMessageType::userLeftGroup, {QStringLiteral("Yusuf")});
+    add(SystemMessageType::userJoinedGroup, Air::withMemberKey({longName}, keyOf('\x77')));
+    add(SystemMessageType::peerNameChanged,
+        Air::withMemberKey({longName, longName + QStringLiteral(" the second")}, keyOf('\x77')));
+    say(QStringLiteral("I bring the water"));
+
+    ChatWidget transcript(log, *core, *documents, *smileys, *settings, style, messages, nullptr,
+                          ChatWidget::Kind::Group);
+    transcript.resize(560, 600);
+    transcript.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&transcript));
+    std::vector<ChatLine::Ptr> lines;
+    const auto rowsShown = [&] {
+        lines = transcript.spokenLines();
+        return static_cast<int>(
+            std::count_if(lines.begin(), lines.end(), [](const ChatLine::Ptr& line) {
+                return line->getLayout() == ChatLine::Layout::AirSystem;
+            }));
+    };
+    QTRY_COMPARE_WITH_TIMEOUT(rowsShown(), 6, 5000);
+    // The day mark, the message, the six rows, the message.
+    QCOMPARE(lines.size(), size_t{9});
+    const auto rowOf = [&lines](size_t at) {
+        return qobject_cast<AirSystemLine*>(lines[at]->getContent(1));
+    };
+    for (size_t at = 2; at <= 7; ++at) {
+        QVERIFY(rowOf(at));
+    }
+
+    const qreal width = lines[2]->sceneBoundingRect().width();
+    const qreal middle =
+        Space::s16 + qBound<qreal>(0, width - 2 * Space::s16, Size::textMeasure) / 2;
+    const qreal lineHeight = AirStyle::instance().lineHeight(AirTokens::TextRole::Label);
+    const qreal gap = 2; // ChatWidget::lineSpacing
+    for (size_t at = 2; at <= 7; ++at) {
+        const ChatLine& line = *lines[at];
+        AirSystemLine* const row = rowOf(at);
+        // The time stays in a copy and in what a screen reader says, and is not shown.
+        QVERIFY(!line.getContent(2)->isVisible());
+        QVERIFY(!line.getContent(0)->isVisible());
+        QVERIFY(line.spokenText().contains(QStringLiteral("17:")));
+        // The parts not shown are not laid out: they take no room, nor a press.
+        QVERIFY(line.getContent(2)->boundingRect().isEmpty());
+        QVERIFY(line.getContent(0)->boundingRect().isEmpty());
+        // Each line of words in the middle of the column.
+        QRectF last;
+        qreal baseline = 0;
+        QVERIFY(row->lastTextLine(&last, &baseline));
+        const qreal centre = row->sceneBoundingRect().left() + last.center().x();
+        QVERIFY2(std::abs(centre - middle) <= 1.0,
+                 qPrintable(QStringLiteral("row %1 centred at %2, not %3")
+                                .arg(QString::number(at), QString::number(centre),
+                                     QString::number(middle))));
+        QVERIFY(row->lineCount() >= 1);
+        QVERIFY(row->lineCount() <= AirSystemLine::maxLines);
+    }
+    // The first row stands where an entry would, 4 px over its words; each next one 4 px under the
+    // words before it; the message after, an entry's room away.
+    const ChatLine& message = *lines[1];
+    QCOMPARE(lines[2]->sceneBoundingRect().top(), message.sceneBoundingRect().bottom() + gap);
+    QCOMPARE(rowOf(2)->sceneBoundingRect().top(),
+             lines[2]->sceneBoundingRect().top() + qreal(Space::s4));
+    QCOMPARE(lines[2]->sceneBoundingRect().height(),
+             qreal(Space::s4) + lineHeight + qreal(Space::s4));
+    for (size_t at = 3; at <= 7; ++at) {
+        QCOMPARE(lines[at]->sceneBoundingRect().top(), lines[at - 1]->sceneBoundingRect().bottom());
+        QCOMPARE(rowOf(at)->sceneBoundingRect().top() - rowOf(at - 1)->sceneBoundingRect().bottom(),
+                 qreal(Space::s4));
+    }
+    QCOMPARE(lines[8]->sceneBoundingRect().top(), lines[7]->sceneBoundingRect().bottom() + gap);
+
+    // A long name is cut, and the words of the row stay whole on two lines; the menu and a copy
+    // keep the whole name.
+    AirSystemLine* const cut = rowOf(6);
+    QCOMPARE(cut->lineCount(), 2);
+    QVERIFY(cut->shownText().endsWith(QStringLiteral(" has joined the group")));
+    QVERIFY(cut->shownText().contains(QChar(0x2026)));
+    QVERIFY(cut->shownText().size() < cut->getText().size());
+    QCOMPARE(cut->names().at(0).name, longName);
+    QCOMPARE(cut->getText(), longName + QStringLiteral(" has joined the group"));
+    cut->selectionTripleClick(QPointF());
+    QCOMPARE(cut->getSelectedText(), longName + QStringLiteral(" has joined the group"));
+    cut->selectionCleared();
+    QVERIFY(!cut->nameRect(0).isEmpty());
+    AirSystemLine* const twoCut = rowOf(7);
+    QVERIFY(twoCut->lineCount() <= 2);
+    QVERIFY(twoCut->shownText().contains(QStringLiteral(" is now known as ")));
+    QCOMPARE(twoCut->shownText().count(QChar(0x2026)), 2);
+
+    // The inks: the scene drawn at twice its size, the inkiest pixel of a part of a row.
+    const QColor ground = AirStyle::instance().color(Color::Bg);
+    const auto inkiest = [&](const QRectF& sceneArea) {
+        const qreal scale = 2;
+        QImage image(qCeil(sceneArea.width() * scale), qCeil(sceneArea.height() * scale),
+                     QImage::Format_ARGB32_Premultiplied);
+        image.setDevicePixelRatio(scale);
+        image.fill(ground);
+        QPainter painter(&image);
+        painter.setRenderHint(QPainter::TextAntialiasing);
+        transcript.QGraphicsView::scene()->render(&painter, QRectF(QPointF(0, 0), sceneArea.size()),
+                                                  sceneArea);
+        painter.end();
+        QColor found = ground;
+        int farthest = -1;
+        for (int y = 0; y < image.height(); ++y) {
+            for (int x = 0; x < image.width(); ++x) {
+                const QColor pixel = image.pixelColor(x, y);
+                const int distance = std::abs(pixel.red() - ground.red())
+                                     + std::abs(pixel.green() - ground.green())
+                                     + std::abs(pixel.blue() - ground.blue());
+                if (distance > farthest) {
+                    farthest = distance;
+                    found = pixel;
+                }
+            }
+        }
+        return found;
+    };
+    const auto near = [](const QColor& a, const QColor& b) {
+        return std::abs(a.red() - b.red()) <= 24 && std::abs(a.green() - b.green()) <= 24
+               && std::abs(a.blue() - b.blue()) <= 24;
+    };
+    const QColor ink = AirStyle::instance().color(Color::Ink);
+    const QColor ink2 = AirStyle::instance().color(Color::Ink2);
+    const auto toneOf = [](const ToxPk& key) {
+        return AirStyle::instance().tone(Air::toneIndex(key.toString()));
+    };
+    // A name that opens takes its member's tone, the one their name over a message takes.
+    AirSystemLine* const usama = rowOf(2);
+    QVERIFY(usama->opens(0));
+    const QRectF usamaName = usama->mapRectToScene(usama->nameRect(0));
+    QRectF usamaWords = usama->sceneBoundingRect();
+    usamaWords.setLeft(usamaName.right() + 6);
+    QVERIFY2(near(inkiest(usamaName), toneOf(keyOf('\x44'))),
+             qPrintable(inkiest(usamaName).name()));
+    QVERIFY(!near(inkiest(usamaName), ink));
+    QVERIFY2(near(inkiest(usamaWords), ink2), qPrintable(inkiest(usamaWords).name()));
+    // Bilal's name in a row is in the colour of his name over his message.
+    AirSystemLine* const bilalRow = rowOf(3);
+    QVERIFY(bilalRow->opens(0));
+    const QRectF bilalName = bilalRow->mapRectToScene(bilalRow->nameRect(0));
+    QVERIFY(message.getContent(0)->isVisible());
+    const QColor authorInk = inkiest(message.getContent(0)->sceneBoundingRect());
+    QVERIFY2(near(authorInk, toneOf(bilal)), qPrintable(authorInk.name()));
+    QVERIFY2(near(inkiest(bilalName), authorInk),
+             qPrintable(inkiest(bilalName).name() + QStringLiteral(" / ") + authorInk.name()));
+    // Each member in their own tone: Uncle's is not Bilal's.
+    AirSystemLine* const uncle = rowOf(4);
+    QVERIFY(uncle->opens(0));
+    const QRectF uncleName = uncle->mapRectToScene(uncle->nameRect(0));
+    QVERIFY(!near(toneOf(keyOf('\x66')), toneOf(bilal)));
+    QVERIFY2(near(inkiest(uncleName), toneOf(keyOf('\x66'))),
+             qPrintable(inkiest(uncleName).name()));
+    // The name of before reads as the words around it.
+    AirSystemLine* const yusuf = rowOf(5);
+    QVERIFY(!yusuf->opens(0));
+    const QRectF yusufName = yusuf->mapRectToScene(yusuf->nameRect(0));
+    QVERIFY2(near(inkiest(yusufName), ink2), qPrintable(inkiest(yusufName).name()));
+    // A name that opens is a step bolder: it takes more room than the same name that does not.
+    QFont words = AirStyle::instance().font(AirTokens::TextRole::Label);
+    words.setWeight(QFont::Normal);
+    QFont bolder = words;
+    bolder.setWeight(QFont::Medium);
+    QVERIFY(usamaName.width() > QFontMetricsF(words).horizontalAdvance(QStringLiteral("Usama")));
+    QVERIFY(std::abs(usamaName.width()
+                     - QFontMetricsF(bolder).horizontalAdvance(QStringLiteral("Usama")))
+            <= 1.0);
+
+    // In both themes the two inks and every tone of a member read on the ground at AA, 4.5:1 and
+    // more.
+    const auto luminance = [](const QColor& color) {
+        const auto channel = [](qreal value) {
+            return value <= 0.03928 ? value / 12.92 : std::pow((value + 0.055) / 1.055, 2.4);
+        };
+        return 0.2126 * channel(color.redF()) + 0.7152 * channel(color.greenF())
+               + 0.0722 * channel(color.blueF());
+    };
+    const auto contrast = [&luminance](const QColor& a, const QColor& b) {
+        const qreal la = luminance(a);
+        const qreal lb = luminance(b);
+        return (std::max(la, lb) + 0.05) / (std::min(la, lb) + 0.05);
+    };
+    for (const bool dark : {false, true}) {
+        settings->setThemeMode(dark ? Settings::ThemeMode::Dark : Settings::ThemeMode::Light);
+        AirStyle::instance().follow(*settings, style, nullptr);
+        const QColor bg = AirStyle::instance().color(Color::Bg);
+        QVERIFY(contrast(AirStyle::instance().color(Color::Ink), bg) >= 4.5);
+        QVERIFY(contrast(AirStyle::instance().color(Color::Ink2), bg) >= 4.5);
+        for (int tone = 0; tone < AirTokens::toneCount; ++tone) {
+            const qreal ratio = contrast(AirStyle::instance().tone(tone), bg);
+            QVERIFY2(ratio >= 4.5, qPrintable(QStringLiteral("tone %1 at %2:1 in the %3 theme")
+                                                  .arg(QString::number(tone + 1),
+                                                       QString::number(ratio, 'f', 2),
+                                                       dark ? QStringLiteral("dark")
+                                                            : QStringLiteral("light"))));
+        }
+    }
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    AirStyle::instance().follow(*settings, style, nullptr);
+}
+
+/**
+ * KHANDAQ (30.11.2026, owner task 9): pictures of the system rows in both themes and both
+ * directions, the right-to-left ones in Arabic: one row, three in a row, two names, a long name and
+ * an Arabic name, between two messages. Written only when KHANDAQ_TRANSCRIPT_SHOTS names a folder.
+ */
+void TestAirEntryLayout::systemRowScreenshots()
+{
+    const QString folder = qEnvironmentVariable("KHANDAQ_TRANSCRIPT_SHOTS");
+    if (folder.isEmpty()) {
+        QSKIP("KHANDAQ_TRANSCRIPT_SHOTS names no folder for the pictures");
+    }
+    QVERIFY(QDir().mkpath(folder));
+    MockSettings coreSettings;
+    MockBootstrapListGenerator noNodes;
+    const ToxCorePtr core = Core::makeToxCore({}, coreSettings, noNodes);
+    if (!core) {
+        QSKIP("No core for the transcript");
+    }
+    Q_INIT_RESOURCE(translations);
+    const auto keyOf = [](char byte) { return ToxPk(QByteArray(ToxPk::size, byte)); };
+    for (const bool rightToLeft : {false, true}) {
+        Translator::translate(rightToLeft ? QStringLiteral("ar") : QStringLiteral("en"));
+        QGuiApplication::setLayoutDirection(rightToLeft ? Qt::RightToLeft : Qt::LeftToRight);
+        for (const bool dark : {false, true}) {
+            settings->setThemeMode(dark ? Settings::ThemeMode::Dark : Settings::ThemeMode::Light);
+            AirStyle::instance().follow(*settings, style, nullptr);
+            FriendList friends;
+            GroupList groups;
+            SessionChatLog log(*core, friends, groups);
+            QDateTime when = fiveOClock;
+            const auto say = [&](const QString& words) {
+                Message message;
+                message.content = words;
+                message.isAction = false;
+                when = when.addSecs(60);
+                message.timestamp = when;
+                log.onMessageReceived(keyOf('\x22'), message);
+            };
+            const auto add = [&](SystemMessageType type, const QString& first,
+                                 const QString& second, char key) {
+                SystemMessage row;
+                row.messageType = type;
+                when = when.addSecs(60);
+                row.timestamp = when;
+                row.args = Air::withMemberKey({first, second}, keyOf(key));
+                log.addSystemMessage(row);
+                when = when.addSecs(60);
+            };
+            say(rightToLeft ? QStringLiteral("السلام عليكم، من يحضر الماء؟")
+                            : QStringLiteral("Salam, who brings the water?"));
+            add(SystemMessageType::userJoinedGroup, QStringLiteral("Amina"), QString(), '\x33');
+            say(rightToLeft ? QStringLiteral("أنا") : QStringLiteral("I do"));
+            add(SystemMessageType::userJoinedGroup, QStringLiteral("Usama"), QString(), '\x44');
+            add(SystemMessageType::userJoinedGroup, QStringLiteral("Tester"), QString(), '\x55');
+            add(SystemMessageType::userJoinedGroup, QStringLiteral("Uncle"), QString(), '\x66');
+            add(SystemMessageType::peerNameChanged, QStringLiteral("Bilal"),
+                QStringLiteral("Bilal Rahman"), '\x22');
+            add(SystemMessageType::userJoinedGroup,
+                QStringLiteral("Abdurrahman ibn Abdullah ibn Muhammad al-Qahtani").repeated(3),
+                QString(), '\x77');
+            add(SystemMessageType::userLeftGroup, QStringLiteral("عبد الرحمن"), QString(), '\x78');
+            say(rightToLeft ? QStringLiteral("مرحبا") : QStringLiteral("Welcome"));
+
+            ChatWidget transcript(log, *core, *documents, *smileys, *settings, style, messages,
+                                  nullptr, ChatWidget::Kind::Group);
+            transcript.resize(560, 520);
+            transcript.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&transcript));
+            QTRY_VERIFY_WITH_TIMEOUT(transcript.spokenLines().size() >= 11, 5000);
+            QTest::qWait(200);
+            const QString name =
+                QStringLiteral("system-rows-%1-%2")
+                    .arg(rightToLeft ? QStringLiteral("rtl") : QStringLiteral("ltr"),
+                         dark ? QStringLiteral("dark") : QStringLiteral("light"));
+            const QString path = QDir(folder).filePath(name + QStringLiteral(".png"));
+            QVERIFY2(transcript.viewport()->grab().save(path), qPrintable(path));
+        }
+    }
+    Translator::translate(QStringLiteral("en"));
+    QGuiApplication::setLayoutDirection(Qt::LeftToRight);
     settings->setThemeMode(Settings::ThemeMode::Light);
     AirStyle::instance().follow(*settings, style, nullptr);
 }

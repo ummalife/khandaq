@@ -57,7 +57,8 @@ public:
 
     void updateUsername(ToxPk pk, const QString newName);
     void setName(const QString& newTitle) override;
-    void setTitle(const QString& author, const QString& newTitle);
+    /** KHANDAQ (30.11.2026, owner task 9): authorKey, the author's key in the group, if known. */
+    void setTitle(const QString& author, const QString& newTitle, const ToxPk& authorKey = ToxPk());
     QString getName() const;
     QString getDisplayedName() const override;
     QString getDisplayedName(const ToxPk& contact) const override;
@@ -67,7 +68,7 @@ public:
 
 signals:
     void titleChangedByUser(const QString& title);
-    void titleChanged(const QString& author, const QString& title);
+    void titleChanged(const QString& author, const QString& title, const ToxPk& authorKey);
     void userJoined(const ToxPk& user, const QString& name);
     void userLeft(const ToxPk& user, const QString& name);
     void numPeersChanged(int numPeers);

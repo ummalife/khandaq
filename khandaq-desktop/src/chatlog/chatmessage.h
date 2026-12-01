@@ -35,6 +35,9 @@ class SmileyPack;
 class Settings;
 class Style;
 class IMessageBoxManager;
+namespace Air {
+struct SystemRow;
+}
 
 class ChatMessage : public ChatLine
 {
@@ -104,7 +107,11 @@ public:
                                               const QDateTime& date, const Air::EntryMarks& marks,
                                               DocumentCache& documentCache, SmileyPack& smileyPack,
                                               Settings& settings, Style& style);
-    static ChatMessage::Ptr createChatInfoMessage(const QString& rawMessage, SystemMessageType type,
+    /**
+     * A line nobody wrote (a system message). KHANDAQ (30.11.2026, owner task 9): its words as
+     * Air::systemRow lays them out, plain text with the names of members apart (AirSystemLine).
+     */
+    static ChatMessage::Ptr createChatInfoMessage(const Air::SystemRow& row, SystemMessageType type,
                                                   const QDateTime& date, DocumentCache& documentCache, Settings& settings,
                                                   Style& style);
     /**

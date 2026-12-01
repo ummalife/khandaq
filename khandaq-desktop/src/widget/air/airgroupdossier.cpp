@@ -229,6 +229,10 @@ AirGroupDossier::AirGroupDossier(QWidget* parent)
     privacyNote = makeLabel(TextRole::Caption, Color::Ink2, pageWidget);
     body->addWidget(privacyNote);
 
+    // KHANDAQ (parity GRP-05): what else the founder changes, and the members see.
+    setup = new AirGroupSetup(pageWidget);
+    right->addWidget(setup);
+
     // Notifications.
     body = section(right, &notifyTitle);
     auto* const muteRow = new QHBoxLayout();
@@ -328,6 +332,18 @@ AirGroupDossier::AirGroupDossier(QWidget* parent)
                            AirStrings::text(Text::GroupOpenVerb), AirDialog::Verb::Ink,
                            [this] { emit privacyChangeRequested(Air::GroupPrivacy::Open); });
     });
+    connect(setup, &AirGroupSetup::voiceChangeRequested, this,
+            &AirGroupDossier::voiceChangeRequested);
+    connect(setup, &AirGroupSetup::topicLockChangeRequested, this,
+            &AirGroupDossier::topicLockChangeRequested);
+    connect(setup, &AirGroupSetup::passwordChangeRequested, this,
+            &AirGroupDossier::passwordChangeRequested);
+    connect(setup, &AirGroupSetup::peerLimitChangeRequested, this,
+            &AirGroupDossier::peerLimitChangeRequested);
+    connect(setup, &AirGroupSetup::passwordAsked, this, [this] {
+        close();
+        emit passwordAsked();
+    });
     connect(muteSwitch, &AirSwitch::toggled, this, [this](bool muted) {
         info.muted = muted;
         mutedNote->setText(AirStrings::text(muted ? Text::GroupMutedNote : Text::GroupUnmutedNote));
@@ -413,6 +429,11 @@ void AirGroupDossier::setInfo(const AirGroupInfo& info_)
     privacySwitch->setVisible(founder);
     privacySwitch->setChecked(open);
     privacyNote->setText(AirStrings::groupPrivacyNote(info.privacy));
+    info.setup.founder = founder;
+    info.setup.voice = info.voice;
+    info.setup.topicLocked = info.topicLocked;
+    info.setup.community = Air::Community::isCommunity(chatId);
+    setup->setInfo(info.setup);
     const QSignalBlocker blocker(muteSwitch);
     muteSwitch->setChecked(info.muted);
     mutedNote->setText(AirStrings::text(info.muted ? Text::GroupMutedNote : Text::GroupUnmutedNote));
@@ -756,6 +777,7 @@ void AirGroupDossier::arrange(int width)
 void AirGroupDossier::aboutToFold()
 {
     inviteBox->hide();
+    setup->revert();
     // KHANDAQ (inbox #55, parity with iOS 29.11): the next opening offers the search, or not, by
     // the members the group has then.
     searchKept = false;

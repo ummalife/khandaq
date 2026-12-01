@@ -67,7 +67,7 @@ and `?`.
 | GRP-02 | Roles, remove a member, mute a member | yes | yes | yes | yes | yes | |
 | GRP-03 | Private messages to a member | yes | yes | yes | yes | yes | |
 | GRP-04 | Name of the group, own name in it | yes | yes | yes | yes | yes | |
-| GRP-05 | Password, member limit, who may write, topic lock | part | yes | part | part | part | Wave 1. The desktop changes only who can join, and cannot join a group with a password. Android and the desktop ask again without end after a wrong password: wave 1. |
+| GRP-05 | Password, member limit, who may write, topic lock | part | yes | yes | yes | yes | [GROUP-SETTINGS.md](GROUP-SETTINGS.md). Wave 1: Android asks again without end after a wrong password. |
 | GRP-06 | Clear the history of a group, remove service messages | yes | yes | no | no | no | Wave 1. |
 | GRP-07 | History while you were away | yes | yes | yes | yes | yes | |
 | GRP-08 | Notify only when someone mentions you | no | no | yes | yes | yes | Wave 2. |

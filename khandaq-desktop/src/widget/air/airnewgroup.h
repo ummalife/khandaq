@@ -27,6 +27,7 @@
 class AirButton;
 class AirInviteList;
 class AirRadioRow;
+class AirSecretField;
 class AirTextField;
 class QLabel;
 
@@ -48,6 +49,11 @@ public:
         std::function<QVector<Air::InviteCandidate>()> candidates;
         /** Whether the group with this key is in the list already. */
         std::function<bool(const QString& groupKey)> hasGroup;
+        /**
+         * KHANDAQ (parity GRP-05): whether the group with this key refused our password and takes
+         * another (Core::groupTakesPassword): it can be joined again though it is in the list.
+         */
+        std::function<bool(const QString& groupKey)> asksPassword;
     };
 
     AirNewGroup(Lookup lookup, QWidget* column, QWidget* parent);
@@ -55,7 +61,10 @@ public:
 
     /** Opens on a fresh New group; a contact's key chooses them for the invitations. */
     void openCreate(const QString& inviteKey = QString());
-    /** Opens on joining by key; a non-empty text goes into the key field as if pasted. */
+    /**
+     * Opens on joining by key; a non-empty text goes into the key field as if pasted. The keyboard
+     * goes to the password when that group refused ours, and to the key otherwise.
+     */
     void openJoin(const QString& text = QString());
     /** The contacts or their presence changed: the invitation list follows while it is open. */
     void refreshCandidates();
@@ -67,7 +76,8 @@ public:
 signals:
     void createRequested(const QString& name, Air::GroupPrivacy privacy,
                          const QVector<Air::InviteCandidate>& invited);
-    void joinRequested(const QString& groupKey);
+    /** The password is cleaned, and empty for none. */
+    void joinRequested(const QString& groupKey, const QString& password);
     void openGroupRequested(const QString& groupKey);
 
 private:
@@ -87,6 +97,8 @@ private:
     void create();
     void join();
     QString groupKey() const;
+    /** KHANDAQ (parity GRP-05): whether the key in the field is of a group that asks a password. */
+    bool asksPassword() const;
     void focusFirst();
 
     Lookup lookup;
@@ -113,6 +125,11 @@ private:
     QLabel* keyNote = nullptr;
     QLabel* alreadyLabel = nullptr;
     AirButton* openButton = nullptr;
+    /** KHANDAQ (parity GRP-05): the password of the group, when the founder set one. */
+    QWidget* passwordBox = nullptr;
+    QLabel* passwordLabel = nullptr;
+    AirSecretField* passwordField = nullptr;
+    QLabel* passwordNote = nullptr;
     QLabel* joinError = nullptr;
     AirButton* joinButton = nullptr;
     QLabel* joinWhy = nullptr;

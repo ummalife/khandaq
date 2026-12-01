@@ -352,6 +352,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airgroupleave.h
   src/model/air/airgroupselfname.cpp
   src/model/air/airgroupselfname.h
+  src/model/air/airgroupsettings.cpp
+  src/model/air/airgroupsettings.h
   src/model/air/airhistorysync.cpp
   src/model/air/airhistorysync.h
   src/model/air/airinvitemembers.cpp
@@ -565,6 +567,8 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/air/airdossier.h
   src/widget/air/airgroupdossier.cpp
   src/widget/air/airgroupdossier.h
+  src/widget/air/airgroupsetup.cpp
+  src/widget/air/airgroupsetup.h
   src/widget/air/airgroupviews.cpp
   src/widget/air/airgroupviews.h
   src/widget/air/airaccessible.cpp

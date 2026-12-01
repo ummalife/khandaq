@@ -19,15 +19,18 @@
 
 #include "airnewgroup.h"
 
+#include "src/model/air/airgroupsettings.h"
 #include "src/model/air/airmodel.h"
 #include "src/widget/air/airgroupviews.h"
 #include "src/widget/air/airnewcontact.h"
+#include "src/widget/air/airstartparts.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airwidgets.h"
 #include "src/widget/translator.h"
 
 #include <QLabel>
+#include <QLineEdit>
 #include <QStyle>
 #include <QTextEdit>
 #include <QVBoxLayout>
@@ -150,6 +153,21 @@ AirNewGroup::AirNewGroup(Lookup lookup_, QWidget* column_, QWidget* parent)
     box->addWidget(openButton, 0, Qt::AlignLeading);
     joining->addLayout(box);
 
+    // KHANDAQ (parity GRP-05): the password, as on the phones: hidden, and empty for none.
+    passwordBox = new QWidget(joinPage);
+    box = new QVBoxLayout(passwordBox);
+    box->setContentsMargins(0, 0, 0, 0);
+    box->setSpacing(Space::s6);
+    passwordLabel = makeLabel(TextRole::Label, Color::Ink2, passwordBox);
+    passwordField = new AirSecretField(passwordBox);
+    passwordField->setObjectName(QStringLiteral("joinGroupPassword"));
+    passwordNote = makeLabel(TextRole::Caption, Color::Ink3, passwordBox);
+    passwordNote->setObjectName(QStringLiteral("joinGroupPasswordNote"));
+    box->addWidget(passwordLabel);
+    box->addWidget(passwordField);
+    box->addWidget(passwordNote);
+    joining->addWidget(passwordBox);
+
     box = block(Space::s6);
     joinError = makeLabel(TextRole::Caption, Color::Danger, joinPage);
     joinButton = new AirButton(AirButton::Kind::Ink, joinPage);
@@ -182,6 +200,11 @@ AirNewGroup::AirNewGroup(Lookup lookup_, QWidget* column_, QWidget* parent)
         refreshJoin();
     });
     connect(keyField, &AirTextField::submitted, this, &AirNewGroup::join);
+    connect(passwordField, &AirSecretField::changed, this, [this] {
+        joinError->hide();
+        refreshJoin();
+    });
+    connect(passwordField, &AirSecretField::submitted, this, &AirNewGroup::join);
     connect(joinButton, &AirButton::clicked, this, &AirNewGroup::join);
     connect(openButton, &AirButton::clicked, this, [this] {
         const QString key = groupKey();
@@ -285,6 +308,7 @@ void AirNewGroup::resetCreate()
 void AirNewGroup::resetJoin()
 {
     keyField->setText(QString());
+    passwordField->clear();
     joinError->hide();
     refreshJoin();
 }
@@ -307,7 +331,9 @@ void AirNewGroup::retranslate()
     keyLabel->setText(AirStrings::text(Text::GroupKey));
     keyField->edit()->setAccessibleName(AirStrings::text(Text::GroupKey));
     keyNote->setText(AirStrings::text(Text::JoinKeyNote));
-    alreadyLabel->setText(AirStrings::text(Text::JoinAlready));
+    passwordLabel->setText(AirStrings::text(Text::GroupPassword));
+    passwordField->setPlaceholder(AirStrings::text(Text::JoinPasswordHint));
+    passwordField->edit()->setAccessibleName(passwordLabel->text());
     openButton->setText(AirStrings::text(Text::JoinOpen));
     joinButton->setText(AirStrings::text(Text::InviteJoin));
     createLink->setText(AirStrings::text(Text::NewGroupCreateLink));
@@ -348,6 +374,8 @@ void AirNewGroup::restyle()
         {keyLabel, TextRole::Label, Color::Ink2},
         {keyNote, TextRole::Caption, Color::Ink3},
         {alreadyLabel, TextRole::Caption, Color::Ink2},
+        {passwordLabel, TextRole::Label, Color::Ink2},
+        {passwordNote, TextRole::Caption, Color::Ink3},
         {joinError, TextRole::Caption, Color::Danger},
         {joinWhy, TextRole::Caption, Color::Ink3},
     };
@@ -355,6 +383,8 @@ void AirNewGroup::restyle()
         text.label->setFont(air().font(text.role));
         AirPaint::textColor(text.label, air().color(text.color));
     }
+    // The note of the password takes the colour of its error again.
+    refreshJoin();
     update();
 }
 
@@ -387,9 +417,21 @@ void AirNewGroup::refreshJoin()
     const QString key = groupKey();
     const bool whole = key.size() == Air::toxKeyHexLength;
     const bool known = whole && lookup.hasGroup && lookup.hasGroup(key);
+    // KHANDAQ (parity GRP-05): a group in the list that refused our password is joined again with
+    // another; any other group in the list is only opened, and takes none.
+    const bool asks = known && asksPassword();
+    alreadyLabel->setText(AirStrings::text(asks ? Text::JoinAsksPassword : Text::JoinAlready));
     alreadyLabel->setVisible(known);
     openButton->setVisible(known);
-    joinButton->setEnabled(whole && !known);
+    passwordBox->setVisible(!known || asks);
+    const QString password = Air::cleanGroupPassword(passwordField->text());
+    const bool fits = Air::groupPasswordFits(password);
+    passwordField->setInvalid(!fits);
+    passwordNote->setText(
+        AirStrings::text(fits ? Text::JoinPasswordNote : Text::GroupPasswordTooLong));
+    AirPaint::textColor(passwordNote, air().color(fits ? Color::Ink3 : Color::Danger));
+    passwordNote->setVisible(!fits || !asks);
+    joinButton->setEnabled(whole && fits && (asks ? !password.isEmpty() : !known));
     const bool explain = !whole && !key.isEmpty();
     joinWhy->setText(explain ? AirStrings::text(Text::JoinKeyBad) : QString());
     joinWhy->setVisible(explain);
@@ -412,11 +454,21 @@ void AirNewGroup::join()
     if (!joinButton->isEnabled()) {
         return;
     }
-    emit joinRequested(groupKey());
+    emit joinRequested(groupKey(), Air::cleanGroupPassword(passwordField->text()));
+}
+
+bool AirNewGroup::asksPassword() const
+{
+    const QString key = groupKey();
+    return key.size() == Air::toxKeyHexLength && lookup.asksPassword && lookup.asksPassword(key);
 }
 
 void AirNewGroup::focusFirst()
 {
+    if (page == Page::Join && asksPassword()) {
+        passwordField->edit()->setFocus(Qt::OtherFocusReason);
+        return;
+    }
     AirTextField* const field = page == Page::Create ? nameField : keyField;
     field->edit()->setFocus(Qt::OtherFocusReason);
 }

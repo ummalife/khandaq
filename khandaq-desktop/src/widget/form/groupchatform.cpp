@@ -126,6 +126,19 @@ Air::GroupVoice airVoice(Tox_Group_Voice_State voice)
     }
     return Air::GroupVoice::All;
 }
+
+Tox_Group_Voice_State toxVoice(Air::GroupVoice voice)
+{
+    switch (voice) {
+    case Air::GroupVoice::Moderators:
+        return TOX_GROUP_VOICE_STATE_MODERATOR;
+    case Air::GroupVoice::Founder:
+        return TOX_GROUP_VOICE_STATE_FOUNDER;
+    case Air::GroupVoice::All:
+        break;
+    }
+    return TOX_GROUP_VOICE_STATE_ALL;
+}
 } // namespace
 
 GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
@@ -239,6 +252,27 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
             });
     connect(dossier, &AirGroupDossier::inviteRequested, this, &GroupChatForm::inviteContacts);
     connect(dossier, &AirGroupDossier::privacyChangeRequested, this, &GroupChatForm::setPrivacy);
+    // KHANDAQ (parity GRP-05): the other settings of the founder.
+    connect(dossier, &AirGroupDossier::voiceChangeRequested, this, [this](Air::GroupVoice chosen) {
+        tellSetting(core.setGroupVoiceState(static_cast<int>(group->getId()), toxVoice(chosen)));
+    });
+    connect(dossier, &AirGroupDossier::topicLockChangeRequested, this, [this](bool locked) {
+        tellSetting(core.setGroupTopicLock(static_cast<int>(group->getId()),
+                                           locked ? TOX_GROUP_TOPIC_LOCK_ENABLED
+                                                  : TOX_GROUP_TOPIC_LOCK_DISABLED));
+    });
+    connect(dossier, &AirGroupDossier::passwordChangeRequested, this,
+            [this](const QString& password) {
+                tellSetting(core.setGroupPassword(static_cast<int>(group->getId()), password),
+                            AirStrings::text(password.isEmpty() ? AirText::YouPasswordRemoved
+                                                                : AirText::GroupSettingSaved));
+            });
+    connect(dossier, &AirGroupDossier::peerLimitChangeRequested, this, [this](int limit) {
+        tellSetting(core.setGroupPeerLimit(static_cast<int>(group->getId()), limit),
+                    AirStrings::text(AirText::GroupSettingSaved));
+    });
+    connect(dossier, &AirGroupDossier::passwordAsked, this,
+            [this] { emit passwordAsked(group->getPersistentId()); });
     connect(dossier, &AirGroupDossier::selfNameRequested, this, &GroupChatForm::setNameInGroup);
     connect(privateThread, &AirPrivateThread::sendRequested, this, &GroupChatForm::sendPrivate);
     connect(composer, &AirComposer::readOnlyActionRequested, this, &GroupChatForm::askToWrite);
@@ -700,6 +734,12 @@ AirGroupInfo GroupChatForm::dossierInfo() const
                        : Air::GroupPrivacy::Open;
     // KHANDAQ (inbox #13, 27.11): with selfRole, whether the dossier offers Rename.
     info.topicLocked = core.getGroupTopicLock(groupNumber) == TOX_GROUP_TOPIC_LOCK_ENABLED;
+    // KHANDAQ (parity GRP-05): toxcore takes a change while the group is connected or connects.
+    info.setup.connected = core.getGroupConnection(groupNumber) >= 0;
+    info.setup.password = core.getGroupPassword(groupNumber);
+    info.setup.peerLimit = core.getGroupPeerLimit(groupNumber);
+    info.setup.peers = static_cast<int>(core.getGroupNumberPeers(groupNumber));
+    info.setup.asksPassword = core.groupTakesPassword(group->getPersistentId().getByteArray());
     info.members = members;
     const QStringList blackList = settings.getBlackList();
     for (const Air::GroupMember& member : members) {
@@ -868,6 +908,18 @@ void GroupChatForm::setPrivacy(Air::GroupPrivacy privacy)
     if (!done) {
         AirDialog::notice(this, AirStrings::text(AirText::ErrorPrivacyTitle),
                           AirStrings::text(AirText::GroupChangeFailed));
+    }
+}
+
+void GroupChatForm::tellSetting(bool done, const QString& said)
+{
+    // toxcore calls back the other members, not us: the dossier asks it again here.
+    refreshMembers();
+    if (!done) {
+        AirDialog::notice(this, AirStrings::text(AirText::ErrorGroupSettingTitle),
+                          AirStrings::text(AirText::GroupChangeFailed));
+    } else if (!said.isEmpty()) {
+        AirToast::post(this, said);
     }
 }
 

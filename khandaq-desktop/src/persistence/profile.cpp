@@ -372,7 +372,16 @@ bool Profile::initCore(const QByteArray& toxsave, Settings& s, bool isNewProfile
         settings.setUnsyncedGroupJoins(stored);
         settings.savePersonal();
     });
-    core->rejoinStoredGroups(settings.getUnsyncedGroupJoins());
+    // KHANDAQ (parity GRP-05): with the passwords they were joined with.
+    connect(core.get(), &Core::unsyncedGroupPasswordsChanged, this, [this](const QString& stored) {
+        if (isRemoved) {
+            return;
+        }
+        settings.setUnsyncedGroupPasswords(stored);
+        settings.savePersonal();
+    });
+    core->rejoinStoredGroups(settings.getUnsyncedGroupJoins(),
+                             settings.getUnsyncedGroupPasswords());
     // react to avatar changes
     connect(core.get(), &Core::friendAvatarRemoved, this, &Profile::removeAvatar);
     connect(core.get(), &Core::friendAvatarChanged, this, &Profile::setFriendAvatar);
@@ -531,9 +540,11 @@ Profile::~Profile()
     // still turns. A group that syncs in between is then in both, and the next start keeps the one
     // in the save (Core::rejoinStoredGroups); read after the save, it was in neither, and lost.
     const QString unsyncedGroupJoins = core->getUnsyncedGroupJoins();
+    const QString unsyncedGroupPasswords = core->getUnsyncedGroupPasswords();
     onSaveToxSave();
     settings.setPendingGroupLeaves(core->getPendingGroupLeaves());
     settings.setUnsyncedGroupJoins(unsyncedGroupJoins);
+    settings.setUnsyncedGroupPasswords(unsyncedGroupPasswords);
     settings.savePersonal();
     settings.sync();
     settings.unloadPersonal(*this);

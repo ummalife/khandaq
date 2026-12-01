@@ -3162,6 +3162,90 @@
    "غير معروف",
    "未知"
   ],
+  "fileLabels": {
+   "files": [
+    "Photo",
+    "Video",
+    "Audio",
+    "Voice message",
+    "File",
+    "Фото",
+    "Видео",
+    "Аудио",
+    "Голосовое сообщение",
+    "Файл",
+    "صورة",
+    "فيديو",
+    "صوت",
+    "رسالة صوتية",
+    "ملف",
+    "照片",
+    "视频",
+    "音频",
+    "语音消息",
+    "文件"
+   ],
+   "albums": [
+    "Album: 5 photo",
+    "Album: 5 photos",
+    "Album: 5 video",
+    "Album: 5 videos",
+    "Album: 5 photo, 5 video",
+    "Album: 5 photo, 5 videos",
+    "Album: 5 photos, 5 video",
+    "Album: 5 photos, 5 videos",
+    "Альбом: 5 фото",
+    "Альбом: 5 видео",
+    "Альбом: 5 фото, 5 видео",
+    "ألبوم: 5 صورة",
+    "ألبوم: صورة واحدة",
+    "ألبوم: صورتان",
+    "ألبوم: 5 صور",
+    "ألبوم: 5 فيديو",
+    "ألبوم: فيديو واحد",
+    "ألبوم: فيديوهان",
+    "ألبوم: 5 فيديوهات",
+    "ألبوم: 5 صورة، 5 فيديو",
+    "ألبوم: 5 صورة، فيديو واحد",
+    "ألبوم: 5 صورة، فيديوهان",
+    "ألبوم: 5 صورة، 5 فيديوهات",
+    "ألبوم: صورة واحدة، 5 فيديو",
+    "ألبوم: صورة واحدة، فيديو واحد",
+    "ألبوم: صورة واحدة، فيديوهان",
+    "ألبوم: صورة واحدة، 5 فيديوهات",
+    "ألبوم: صورتان، 5 فيديو",
+    "ألبوم: صورتان، فيديو واحد",
+    "ألبوم: صورتان، فيديوهان",
+    "ألبوم: صورتان، 5 فيديوهات",
+    "ألبوم: 5 صور، 5 فيديو",
+    "ألبوم: 5 صور، فيديو واحد",
+    "ألبوم: 5 صور، فيديوهان",
+    "ألبوم: 5 صور، 5 فيديوهات",
+    "相册：5 张照片",
+    "相册：5 个视频",
+    "相册：5 张照片，5 个视频",
+    "Album: 12 photos",
+    "ألبوم: ٥ صور"
+   ],
+   "words": [
+    "I agree, send it",
+    "photo",
+    "Photo.",
+    "A photo",
+    "Photo, video",
+    "Фото 5",
+    "Album",
+    "Album:",
+    "Album: today",
+    "Album: 5 photos, I agree",
+    "Album: I agree, 5 videos",
+    "Album: 5 videos, 5 photos",
+    "My album: 5 photos",
+    "Альбом: 5 photos",
+    "5 photos",
+    ""
+   ]
+  },
   "cases": [
    {
     "says": "In a group a head has the key and the name of the author: of a member, and ours. A member without a name is named by the key alone, and nobody by the head of a reply to a message whose author is not confirmed, whoever it says that is.",
@@ -3629,6 +3713,17 @@
       "shows": "header",
       "of": null,
       "said": "Somebody Else"
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "Photo",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
      }
     ]
    },
@@ -4016,7 +4111,7 @@
     ]
    },
    {
-    "says": "A picture of ours is named by its author and its time, as its label is in the language of the one who replied.",
+    "says": "A photo of ours that shows no caption is quoted by a label, in the language of the one who replied, or by its name. Other words are not of it.",
     "group": true,
     "known": {
      "me": {
@@ -4038,7 +4133,8 @@
       "kind": "photo",
       "author": "me",
       "confirmed": true,
-      "ms": 0
+      "ms": 0,
+      "name": "IMG_0412.jpg"
      },
      {
       "row": 2,
@@ -4053,21 +4149,6 @@
       "author": "A",
       "confirmed": true,
       "ms": 120000
-     },
-     {
-      "row": 4,
-      "kind": "photo",
-      "author": "me",
-      "confirmed": true,
-      "ms": 180000
-     },
-     {
-      "row": 5,
-      "kind": "text",
-      "author": "me",
-      "confirmed": true,
-      "ms": 180300,
-      "words": "The sea this morning"
      }
     ],
     "writes": [],
@@ -4096,6 +4177,72 @@
      },
      {
       "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "Voice message",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "IMG_0412.jpg",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "IMG_0413.jpg",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "I agree, send it",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "",
+      "words": "I agree, send it",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "Album: 2 photos",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     },
+     {
+      "id": 0,
       "ms": 60000,
       "author": "me",
       "name": "Yusuf",
@@ -4115,10 +4262,48 @@
       "shows": "header",
       "of": null,
       "said": "Yusuf"
+     }
+    ]
+   },
+   {
+    "says": "A photo of ours and its caption.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "photo",
+      "author": "me",
+      "confirmed": true,
+      "ms": 0
      },
      {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 300,
+      "words": "The sea this morning"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
       "id": 0,
-      "ms": 180000,
+      "ms": 0,
       "author": "me",
       "name": "Yusuf",
       "words": "The sea this morning",
@@ -4129,7 +4314,7 @@
      },
      {
       "id": 0,
-      "ms": 180300,
+      "ms": 300,
       "author": "me",
       "name": "Yusuf",
       "words": "The sea this morning",
@@ -4137,6 +4322,233 @@
       "shows": "you",
       "of": "me",
       "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "Photo",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "I agree, send it",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     }
+    ]
+   },
+   {
+    "says": "An album of ours: its label, the one of an item, its caption.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "photo",
+      "author": "me",
+      "confirmed": true,
+      "ms": 0,
+      "album": {
+       "index": 0,
+       "count": 2,
+       "of": 1,
+       "caption": true
+      }
+     },
+     {
+      "row": 2,
+      "kind": "photo",
+      "author": "me",
+      "confirmed": true,
+      "ms": 400,
+      "album": {
+       "index": 1,
+       "count": 2,
+       "of": 1,
+       "caption": true
+      }
+     },
+     {
+      "row": 3,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 800,
+      "words": "The sea this morning"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "Album: 2 photos",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "",
+      "words": "相册：2 张照片",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "",
+      "words": "ألبوم: ٢ صور",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "Photo",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "I agree, send it",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     }
+    ]
+   },
+   {
+    "says": "A file of ours, between two people.",
+    "group": false,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "file",
+      "author": "me",
+      "confirmed": true,
+      "ms": 0,
+      "name": "report.pdf"
+     },
+     {
+      "row": 2,
+      "kind": "file",
+      "author": "A",
+      "confirmed": true,
+      "ms": 60000
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "report.pdf",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "ملف",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "I agree, send it",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "File",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
      }
     ]
    },

@@ -10,7 +10,7 @@ from that of two people. A message has its "row", its "kind" (text, photo, video
 "me" for ours), whether that author is "confirmed", its date "ms" from the start of the case, the "words" of a text,
 "private" when it is a text to one member of the group, and its part of an "album" (DESIGN-media-albums.md): the index
 of an item, -1 for the caption to a person, how many items the album has, which album, and whether its items say that
-it has a caption. Every file is here and shows its picture.
+it has a caption. Every file is here and shows its picture; the "name" of one is told where a case asks for it.
 
 "shownBy" names for each row the row that shows it: itself, the picture whose caption it is, or the anchor of its album.
 "quotes" are replies begun to a row: the row whose words the reply quotes, or null for the label of the file or of the
@@ -20,26 +20,30 @@ quote brings to the middle and lights, all of its bubble: "leadsTo", null when t
 is where the tap leads in a client from before this rule, when that is another row.
 
 "heads" is whom a head names, as it goes out and as the line over the quote shows it. "unknownWords" are the words that
-the clients up to 0.2.98 wrote in place of a name, in their four languages. A case there has a "log" as above and what
-this device knows of the people by their key, "known": the "name" they gave themselves and the "alias" they have here;
-"X" is somebody it does not know. "writes" are replies begun to a row: the "author" whose key the tail of the head is of
-(null for none), the "name" in it, and what stands "over" the field: "you", the "name", or "message" for no name.
-"reads" are heads over a quote: the "id" in them, "ms", the "author" of the tail, "name", "words", the "reply" that has
-the head when it is a row of the log, and what the quote "shows": "you", the "name" ("said") or the "label" of the key
-"of" somebody known, the "header" for the name that came ("said"), "unconfirmed" or "unknown". The name has the tone of
-the author it is "of", and none for the last three. An id is of a row here in a reply of ours alone; a head that is of
-no row of the log and has an id is of one of ours. "drafts" are replies that a chat kept with the words in its field:
-"kept" as it was written, "ours" when it answers a message of ours, and what goes out. "wires" are heads as they travel:
-the text that is written, and read as these fields.
+the clients up to 0.2.98 wrote in place of a name, in their four languages. "fileLabels" are the words a client quotes a
+file by that shows no caption: "files" the labels of any file, "albums" those of an album, with any number in them, and
+"words" are no labels. A case there has a "log" as above and what this device knows of the people by their key, "known":
+the "name" they gave themselves and the "alias" they have here; "X" is somebody it does not know. "writes" are replies
+begun to a row: the "author" whose key the tail of the head is of (null for none), the "name" in it, and what stands
+"over" the field: "you", the "name", or "message" for no name. "reads" are heads over a quote: the "id" in them, "ms",
+the "author" of the tail, "name", "words", the "reply" that has the head when it is a row of the log, and what the quote
+"shows": "you", the "name" ("said") or the "label" of the key "of" somebody known, the "header" for the name that came
+("said"), "unconfirmed" or "unknown". The name has the tone of the author it is "of", and none for the last three. An id
+is of a row here in a reply of ours alone; a head that is of no row of the log and has an id is of one of ours. "drafts"
+are replies that a chat kept with the words in its field: "kept" as it was written, "ours" when it answers a message of
+ours, and what goes out. "wires" are heads as they travel: the text that is written, and read as these fields.
 
 "glue" is what a client does round the functions, in words, with the tests that hold each client to it: none in a
 client that has no port of the rule yet. What a case comes to is written by hand and must be what the reference says,
 and a test that is named must be in a file of its client.
 """
 import json
+import re
 import sys
 import unicodedata
+from itertools import product
 from pathlib import Path
+from xml.etree import ElementTree
 
 SECOND = 1_000
 MINUTE = 60 * SECOND
@@ -60,6 +64,23 @@ TEST_FILES = {
 }
 # What the clients up to 0.2.98 wrote in place of a name they did not have: English, Russian, Arabic, Chinese.
 UNKNOWN_WORDS = ["Unknown", "Неизвестно", "غير معروف", "未知"]
+# What the clients write for a photo, a video, a sound, a voice message and a file without a name, in these languages.
+FILE_LABELS = ["Photo", "Video", "Audio", "Voice message", "File",
+               "Фото", "Видео", "Аудио", "Голосовое сообщение", "Файл",
+               "صورة", "فيديو", "صوت", "رسالة صوتية", "ملف",
+               "照片", "视频", "音频", "语音消息", "文件"]
+# And for an album: how it opens, how many photos and videos it holds, "#" for a number, and what joins the two.
+ALBUM_LABELS = [
+    {"opens": "Album: ", "photos": ["# photo", "# photos"], "joins": ", ", "videos": ["# video", "# videos"]},
+    {"opens": "Альбом: ", "photos": ["# фото"], "joins": ", ", "videos": ["# видео"]},
+    {"opens": "ألبوم: ", "photos": ["# صورة", "صورة واحدة", "صورتان", "# صور"], "joins": "، ",
+     "videos": ["# فيديو", "فيديو واحد", "فيديوهان", "# فيديوهات"]},
+    {"opens": "相册：", "photos": ["# 张照片"], "joins": "，", "videos": ["# 个视频"]},
+]
+# The first is what somebody may have written, the rest come near to a label.
+NO_LABELS = ["I agree, send it", "photo", "Photo.", "A photo", "Photo, video", "Фото 5", "Album", "Album:",
+             "Album: today", "Album: 5 photos, I agree", "Album: I agree, 5 videos", "Album: 5 videos, 5 photos",
+             "My album: 5 photos", "Альбом: 5 photos", "5 photos", ""]
 
 
 def is_picture(row):
@@ -138,6 +159,27 @@ def says(quoted, words):
     said = one_line(words)
     cut = len(whole) > SHORTEST_CUT_QUOTE and whole.endswith(ELLIPSIS)
     return said == whole or (cut and said.startswith(whole[:-1].strip()))
+
+
+def is_file_label(words):
+    return one_line(words) in FILE_LABELS
+
+
+def is_album_label(words):
+    said = re.sub(r"\d+", "#", one_line(words))
+    for label in ALBUM_LABELS:
+        if said.startswith(label["opens"]):
+            holds = said[len(label["opens"]):]
+            photos, _, videos = holds.partition(label["joins"])
+            if holds in label["photos"] + label["videos"] or (photos in label["photos"] and videos in label["videos"]):
+                return True
+    return False
+
+
+def album_labels(label, number):
+    """Every form of the label of an album, with a number in place of each "#"."""
+    both = [photos + label["joins"] + videos for photos, videos in product(label["photos"], label["videos"])]
+    return [(label["opens"] + holds).replace("#", number) for holds in label["photos"] + label["videos"] + both]
 
 
 def found(one, head, words, rows=None):
@@ -232,12 +274,18 @@ def is_our_reply(one, head):
 
 def quotes_ours(one, head):
     """Whether a head with our key is of a message of ours for certain: it is named by more than its time, by its id in
-    a reply of ours, by its words, or, being a file, whose label is in the language of the reply, by its author."""
+    a reply of ours, by its words or, being a file, by its name or a label of a file, in any of the languages."""
     row = target(one, head)
     if not row or row["author"] != "me":
         return False
     by_id = head["id"] == row["row"] and is_our_reply(one, head)
-    return by_id or row["kind"] != "text" or says_it(one, head, row)
+    return by_id or says_it(one, head, row) or (row["kind"] != "text" and is_named(head, row))
+
+
+def is_named(head, file):
+    """Whether the words of a head are what a client quotes a file by when it shows no caption."""
+    return (says(head["words"], file.get("name")) or is_file_label(head["words"])
+            or ("album" in file and is_album_label(head["words"])))
 
 
 def over_quote(one, head):
@@ -273,8 +321,9 @@ def private(row, author, ms, words):
     return dict(text(row, author, ms, words), private=True)
 
 
-def photo(row, author, ms, confirmed=True, kind="photo"):
-    return {"row": row, "kind": kind, "author": author, "confirmed": confirmed, "ms": ms}
+def photo(row, author, ms, confirmed=True, kind="photo", name=None):
+    file = {"row": row, "kind": kind, "author": author, "confirmed": confirmed, "ms": ms}
+    return dict(file, name=name) if name else file
 
 
 def item(row, author, ms, index, count=2, of=1, caption=True, confirmed=True):
@@ -499,7 +548,8 @@ def head_cases():
                            read(MINUTE + SAME_TIME_MS, "me", "Yusuf", TEN, "you", "me"),
                            read(MINUTE + SAME_TIME_MS + 1, "me", "Yusuf", TEN, "header", said="Yusuf"),
                            read(MINUTE - SAME_TIME_MS - 1, "me", "", TEN, "unknown"),
-                           read(MINUTE, "me", OTHER, "At eleven", "header", said=OTHER)])
+                           read(MINUTE, "me", OTHER, "At eleven", "header", said=OTHER),
+                           read(MINUTE, "me", "Yusuf", "Photo", "header", said="Yusuf")])
     yield head_case("Our key in a head, over a message under our key that is not confirmed.", PEOPLE, day(),
                     reads=[read(4 * MINUTE, "me", "Yusuf", LATE, "header", said="Yusuf"),
                            read(4 * MINUTE, "me", "", LATE, "unknown")])
@@ -521,15 +571,36 @@ def head_cases():
                            read(0, "me", "Yusuf", TEN, "you", "me", row_id=1, reply=2),
                            read(0, "me", "Yusuf", "At eleven", "you", "me", row_id=1, reply=3),
                            read(0, "me", "Yusuf", "At eleven", "header", said="Yusuf", row_id=1, reply=4)])
-    yield head_case("A picture of ours is named by its author and its time, as its label is in the language of the one "
-                    "who replied.", PEOPLE,
-                    [photo(1, "me", 0), photo(2, "me", MINUTE, confirmed=False), photo(3, "A", 2 * MINUTE),
-                     photo(4, "me", 3 * MINUTE), text(5, "me", 3 * MINUTE + 300, SEA)],
+    yield head_case("A photo of ours that shows no caption is quoted by a label, in the language of the one who "
+                    "replied, or by its name. Other words are not of it.", PEOPLE,
+                    [photo(1, "me", 0, name="IMG_0412.jpg"), photo(2, "me", MINUTE, confirmed=False),
+                     photo(3, "A", 2 * MINUTE)],
                     reads=[read(0, "me", "Yusuf", "Photo", "you", "me"), read(0, "me", "", "Фото", "you", "me"),
+                           read(0, "me", "Yusuf", "Voice message", "you", "me"),
+                           read(0, "me", "Yusuf", "IMG_0412.jpg", "you", "me"),
+                           read(0, "me", "Yusuf", "IMG_0413.jpg", "header", said="Yusuf"),
+                           read(0, "me", "Yusuf", NO_LABELS[0], "header", said="Yusuf"),
+                           read(0, "me", "", NO_LABELS[0], "unknown"),
+                           read(0, "me", "Yusuf", "Album: 2 photos", "header", said="Yusuf"),
                            read(MINUTE, "me", "Yusuf", "Photo", "header", said="Yusuf"),
-                           read(2 * MINUTE, "me", "Yusuf", "Photo", "header", said="Yusuf"),
-                           read(3 * MINUTE, "me", "Yusuf", SEA, "you", "me"),
-                           read(3 * MINUTE + 300, "me", "Yusuf", SEA, "you", "me")])
+                           read(2 * MINUTE, "me", "Yusuf", "Photo", "header", said="Yusuf")])
+    yield head_case("A photo of ours and its caption.", PEOPLE, [photo(1, "me", 0), text(2, "me", 300, SEA)],
+                    reads=[read(0, "me", "Yusuf", SEA, "you", "me"), read(300, "me", "Yusuf", SEA, "you", "me"),
+                           read(0, "me", "Yusuf", "Photo", "you", "me"),
+                           read(0, "me", "Yusuf", NO_LABELS[0], "header", said="Yusuf")])
+    yield head_case("An album of ours: its label, the one of an item, its caption.", PEOPLE,
+                    [item(1, "me", 0, 0), item(2, "me", 400, 1), text(3, "me", 800, SEA)],
+                    reads=[read(0, "me", "Yusuf", "Album: 2 photos", "you", "me"),
+                           read(0, "me", "", "相册：2 张照片", "you", "me"),
+                           read(0, "me", "", "ألبوم: ٢ صور", "you", "me"),
+                           read(0, "me", "Yusuf", "Photo", "you", "me"), read(0, "me", "Yusuf", SEA, "you", "me"),
+                           read(0, "me", "Yusuf", NO_LABELS[0], "header", said="Yusuf")])
+    yield head_case("A file of ours, between two people.", PEOPLE,
+                    [photo(1, "me", 0, kind="file", name="report.pdf"), photo(2, "A", MINUTE, kind="file")],
+                    reads=[read(0, "me", "Yusuf", "report.pdf", "you", "me"),
+                           read(0, "me", "Yusuf", "ملف", "you", "me"),
+                           read(0, "me", "Yusuf", NO_LABELS[0], "header", said="Yusuf"),
+                           read(MINUTE, "me", "Yusuf", "File", "header", said="Yusuf")], group=False)
     yield head_case("A head that names nobody, of a message whose author is confirmed here: the quote names them, as "
                     "the tap leads to what they said.", PEOPLE, day(),
                     reads=[read(0, None, "", LESSON, "name", "A", "Amina"), read(MINUTE, None, "", TEN, "you", "me"),
@@ -700,6 +771,65 @@ def wrong_heads(all_cases, all_drafts):
             yield "%s\n  the draft: the reference says %s" % (one["says"], out + (over,))
 
 
+def labels_of_android():
+    res = ROOT / "khandaq-android-trifa/android-refimpl-app/app/src/main/res"
+    for folder in ("values", "values-ru", "values-ar", "values-zh-rCN"):
+        words = {word.get("name"): word for name in ("strings.xml", "strings_album.xml")
+                 for word in ElementTree.parse(res / folder / name).getroot()}
+        for key in ("media_label_photo", "media_label_video", "media_label_audio", "voice_message_label",
+                    "chat_ft_generic_file"):
+            yield is_file_label, words[key].text
+        photos, videos = ([one.text.replace("%1$d", "5") for one in words[key]]
+                          for key in ("album_photos", "album_videos"))
+        both = [words["album_photos_videos"].text.replace("%1$s", one).replace("%2$s", other)
+                for one, other in product(photos, videos)]
+        for holds in photos + videos + both:
+            yield is_album_label, words["album_words"].text.replace("%1$s", holds)
+
+
+def labels_of_ios():
+    for language in ("en", "ru", "ar", "zh"):
+        body = (ROOT / "khandaq-ios/Antidote" / (language + ".lproj") / "Localizable.strings").read_text("utf-8")
+        for key in ("media_label_photo", "media_label_video", "media_label_audio", "voice_message_label"):
+            yield is_file_label, re.search('^"%s" = "(.*)";$' % key, body, re.MULTILINE).group(1)
+
+
+def labels_of_the_desktop():
+    for language in ("en", "ru", "ar", "zh_CN"):
+        tree = ElementTree.parse(ROOT / "khandaq-desktop/translations" / (language + ".ts"))
+        air = next(context for context in tree.getroot() if context.findtext("name") == "Air")
+        words = {(one.findtext("source"), one.findtext("comment", "").split(":")[0]): one.find("translation")
+                 for one in air.findall("message")}
+
+        def said(source, comment):
+            return source if language == "en" else words[source, comment].text
+
+        def forms(source, comment):
+            return [one.text.replace("%n", "5") for one in words[source, comment].findall("numerusform")]
+
+        for source, comment in (("Voice message", "the name a voice note shows and a screen reader says"),
+                                ("Video", "notification and band"), ("Photo", "notification and band")):
+            yield is_file_label, said(source, comment)
+        photos = forms("%n photo(s)", "what an album holds")
+        videos = forms("%n video(s)", "what an album holds")
+        both = [said("%1, %2", "what an album holds").replace("%1", one).replace("%2", other)
+                for one, other in product(photos, videos)]
+        opens = said("Album: %1", "an album of photos and videos in the list of chats, a reply and a notification")
+        for holds in photos + videos + both:
+            yield is_album_label, opens.replace("%1", holds)
+
+
+def wrong_labels():
+    """Labels that the clients write now and the lists do not have, and words that are no label to us and are one."""
+    for client in (labels_of_android, labels_of_ios, labels_of_the_desktop):
+        for is_label, words in client():
+            if not is_label(words):
+                yield "%s: no label for %s" % (client.__name__, words)
+    for words in NO_LABELS:
+        if is_file_label(words) or is_album_label(words):
+            yield "a label: %s" % words
+
+
 def missing_tests(all_glue):
     for client, names in TEST_FILES.items():
         body = "".join((ROOT / name).read_text(encoding="utf-8") for name in names)
@@ -713,14 +843,19 @@ def main(argv):
     check = "--check" in argv
     files = [a for a in argv[1:] if not a.startswith("--")] or [str(Path(__file__).with_name("reply_vectors.json"))]
     all_cases, all_heads, all_drafts, all_glue = list(cases()), list(head_cases()), list(drafts()), list(glues())
-    wrong = list(wrong_cases(all_cases)) + list(wrong_heads(all_heads, all_drafts)) + list(missing_tests(all_glue))
+    wrong = (list(wrong_cases(all_cases)) + list(wrong_heads(all_heads, all_drafts)) + list(wrong_labels())
+             + list(missing_tests(all_glue)))
     if wrong:
         print("\n".join(wrong), file=sys.stderr)
         return 1
+    labels = {"files": FILE_LABELS,
+              "albums": [words for label in ALBUM_LABELS for words in album_labels(label, "5")]
+                        + ["Album: 12 photos", "ألبوم: ٥ صور"],
+              "words": NO_LABELS}
     body = json.dumps({"rule": "design/DESIGN.md, \"Replies, forwards, reactions\"", "captionMs": CAPTION_MS,
                        "sameTimeMs": SAME_TIME_MS, "sameWordsMs": SAME_WORDS_MS, "cases": all_cases,
-                       "heads": {"unknownWords": UNKNOWN_WORDS, "cases": all_heads, "drafts": all_drafts,
-                                 "wires": list(wires())},
+                       "heads": {"unknownWords": UNKNOWN_WORDS, "fileLabels": labels, "cases": all_heads,
+                                 "drafts": all_drafts, "wires": list(wires())},
                        "glue": all_glue, "testFiles": TEST_FILES}, ensure_ascii=False, indent=1) + "\n"
     for path in files:
         if check:

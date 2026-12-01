@@ -60,6 +60,9 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
         Entry(text: "Okay.", isOutgoing: false),
     ]
     private static let padding = ChatContextMenuLayout.platePadding
+    /// KHANDAQ (inbox #96, 01.12.2026): messages with a link, as in the tester's video.
+    private static let inviteText = "https://t.me/+2Mq8Om-abc"
+    private static let profileText = "Here is my profile: https://khandaq.org/u#1A5A1A5A"
 
     private var window: UIWindow?
     private var log: ChatContextMenuLog?
@@ -163,6 +166,50 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
             raiseTheKeyboard(over: screen)
             verify(screen)
         }
+    }
+
+    /// KHANDAQ (inbox #96, 01.12.2026): a long press on a message with a link opened the menu of the system over a white
+    /// block (ChatLinkLongPressTests); the menu of the message stands around it as around any other, the message lifted
+    /// whole, its link as the log shows it, with nothing white at the end of it.
+    func testTheMenuOfAMessageWithALink() {
+        runChecks {
+            let later = ChatContextMenuSnapshotTest.later
+            let screen = try conversation(later + [Entry(text: ChatContextMenuSnapshotTest.inviteText, isOutgoing: false)],
+                                          style: .light)
+            try waitForLinks(in: screen)
+            try openMenu(onEntry: later.count, of: screen)
+            verify(screen)
+        }
+    }
+
+    func testTheMenuOfOurMessageWithALinkInTheDark() {
+        runChecks {
+            let later = ChatContextMenuSnapshotTest.later
+            let screen = try conversation(later + [Entry(text: ChatContextMenuSnapshotTest.profileText, isOutgoing: true)],
+                                          style: .dark)
+            try waitForLinks(in: screen)
+            try openMenu(onEntry: later.count, of: screen)
+            verify(screen)
+        }
+    }
+
+    /// The text views of the log find their links a moment after their text is set (data detectors); a picture taken
+    /// before would show the link as plain text.
+    private func waitForLinks(in screen: Screen) throws {
+        let deadline = Date().addingTimeInterval(5)
+        func unlinked() -> [String] {
+            return ChatLinkLongPressTests.textViews(in: screen.table).compactMap { textView in
+                let link = (textView.text as NSString).range(of: "https://")
+                guard link.location != NSNotFound else {
+                    return nil
+                }
+                return textView.attributedText.attribute(.link, at: link.location, effectiveRange: nil) == nil ? textView.text : nil
+            }
+        }
+        while !unlinked().isEmpty, Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        }
+        XCTAssertEqual(unlinked(), [], "links not found in time")
     }
 
     /// Runs the checks of a test and fails it on what they throw. Not a throwing test: its name names the reference
@@ -372,5 +419,172 @@ private final class ChatContextMenuLog: NSObject, UITableViewDataSource {
         cell.setupWithTheme(theme, model: model)
         cell.transform = tableView.transform
         return cell
+    }
+}
+
+/// KHANDAQ (inbox #96, 01.12.2026): a long press on a message with a link (an invitation to a Telegram group in the
+/// tester's video) opened the menu of the system, "Copy Image / Save to Photos", over a white block, not the menu of the
+/// message. The text view of an entry made its link and the room kept for the time at the end of its text (an attachment
+/// with an empty image, BubbleView.showTrailingMeta) items with menus of their own. Now neither has one, so the long
+/// press of the log opens the menu of the message; a tap on a link still opens it.
+final class ChatLinkLongPressTests: XCTestCase {
+    private var window: UIWindow?
+
+    override func tearDown() {
+        window?.isHidden = true
+        window = nil
+        super.tearDown()
+    }
+
+    /// The links of the tester and of everyday use, alone and among words, and a text without one: neither the link
+    /// nor the end of the text, where the time stands, has a menu of the system. On #467 the link had the preview and
+    /// the actions of the system, and the end of every entry the menu of an image.
+    func testALongPressOnALinkOrOnTheTimeOfAnEntryOpensNoMenuOfTheSystem() throws {
+        let texts = ["https://t.me/+2Mq8Om-abc", "https://khandaq.org/u#1A5A1A5A", "https://example.com",
+                     "The plan is here https://example.com/plan see you", "Just words, no link"]
+        for text in texts {
+            let textView = try entryTextView(text)
+            let link = (text as NSString).range(of: "https://")
+            if link.location != NSNotFound {
+                let point = center(of: NSRange(location: link.location + 3, length: 1), in: textView)
+                XCTAssertFalse(try systemMenu(at: point, of: textView), "\(text): the system has a menu of the link")
+            }
+            let end = NSRange(location: textView.attributedText.length - 1, length: 1)
+            XCTAssertNotNil(textView.attributedText.attribute(.attachment, at: end.location, effectiveRange: nil),
+                            "\(text): no room for the time at the end")
+            XCTAssertFalse(try systemMenu(at: center(of: end, in: textView), of: textView),
+                           "\(text): the system has a menu of the end, where the time stands")
+        }
+    }
+
+    /// A tap on a link opens it, as the text view does by itself; a tap on the room for the time does nothing.
+    func testATapOnALinkOpensIt() throws {
+        let text = "https://t.me/+2Mq8Om-abc"
+        let textView = try entryTextView(text)
+        let delegate = try XCTUnwrap(textView.delegate, "the text view has no delegate")
+        let url = try XCTUnwrap(URL(string: text))
+        let linkRange = NSRange(location: 0, length: (text as NSString).length)
+        let roomRange = NSRange(location: textView.attributedText.length - 1, length: 1)
+        if #available(iOS 17.0, *) {
+            let open = UIAction(title: "Open") { _ in }
+            let link = try textItem("_itemWithLink:range:", url as NSURL, linkRange)
+            XCTAssertTrue(delegate.textView?(textView, primaryActionFor: link, defaultAction: open) === open,
+                          "a tap on the link does not open it")
+            let room = try textItem("_itemWithTextAttachment:range:", NSTextAttachment(), roomRange)
+            XCTAssertNil(delegate.textView?(textView, primaryActionFor: room, defaultAction: open),
+                         "a tap on the room for the time does something")
+        }
+        // Before iOS 17 the text view asks by the kind of the interaction.
+        XCTAssertEqual(delegate.textView?(textView, shouldInteractWith: url, in: linkRange, interaction: .invokeDefaultAction), true)
+        XCTAssertEqual(delegate.textView?(textView, shouldInteractWith: url, in: linkRange, interaction: .presentActions), false)
+        XCTAssertEqual(delegate.textView?(textView, shouldInteractWith: url, in: linkRange, interaction: .preview), false)
+        XCTAssertEqual(delegate.textView?(textView, shouldInteractWith: NSTextAttachment(), in: roomRange,
+                                          interaction: .presentActions), false)
+    }
+
+    // MARK: - Helpers
+
+    static func textViews(in view: UIView) -> [UITextView] {
+        return view.subviews.flatMap { subview -> [UITextView] in
+            (subview as? UITextView).map { [$0] } ?? textViews(in: subview)
+        }
+    }
+
+    /// The text view of our entry with `text`, its time and its mark, in a window of the app's scene, once it has found
+    /// its links.
+    private func entryTextView(_ text: String) throws -> UITextView {
+        if window == nil {
+            let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                      "the app has no window scene")
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
+            window.rootViewController = UIViewController()
+            window.isHidden = false
+            self.window = window
+        }
+        let host = try XCTUnwrap(window?.rootViewController?.view)
+        host.subviews.forEach { $0.removeFromSuperview() }
+        let model = AirEntryTextCellModel()
+        model.message = text
+        model.timeText = "9:41"
+        model.isOutgoing = true
+        model.takesReadReceipts = true
+        model.status = .delivered
+        let cell = AirEntryTextCell(style: .default, reuseIdentifier: nil)
+        cell.setupWithTheme(ThemeAppearance.resolvedTheme(), model: model)
+        let size = cell.systemLayoutSizeFitting(CGSize(width: 402, height: 1000),
+                                                withHorizontalFittingPriority: .required,
+                                                verticalFittingPriority: .fittingSizeLevel)
+        cell.frame = CGRect(x: 0, y: 200, width: 402, height: ceil(size.height))
+        host.addSubview(cell)
+        cell.layoutIfNeeded()
+        let textView = try XCTUnwrap(ChatLinkLongPressTests.textViews(in: cell).first, "the entry has no text view")
+        let link = (text as NSString).range(of: "https://")
+        let deadline = Date().addingTimeInterval(5)
+        repeat {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        } while link.location != NSNotFound
+            && textView.attributedText.attribute(.link, at: link.location, effectiveRange: nil) == nil
+            && Date() < deadline
+        if link.location != NSNotFound {
+            XCTAssertNotNil(textView.attributedText.attribute(.link, at: link.location, effectiveRange: nil),
+                            "\(text): the link was not found in time")
+        }
+        return textView
+    }
+
+    /// The middle of the characters in `range`, in the text view.
+    private func center(of range: NSRange, in textView: UITextView) -> CGPoint {
+        let layout = textView.layoutManager
+        let glyphs = layout.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
+        let rect = layout.boundingRect(forGlyphRange: glyphs, in: textView.textContainer)
+        return CGPoint(x: rect.midX + textView.textContainerInset.left, y: rect.midY + textView.textContainerInset.top)
+    }
+
+    /// Whether a long press at `point` brings up a menu of the system: what each context menu interaction of the text
+    /// view answers there. The system asks the text view's own interactions by a method of their own that answers later;
+    /// the public one throws for them ("We use the async configurationForMenuAtLocation: method instead").
+    private func systemMenu(at point: CGPoint, of textView: UITextView) throws -> Bool {
+        let asking = NSSelectorFromString("_contextMenuInteraction:configurationForMenuAtLocation:completion:")
+        typealias Ask = @convention(c) (AnyObject, Selector, UIContextMenuInteraction, CGPoint,
+                                        @escaping @convention(block) (UIContextMenuConfiguration?) -> Void) -> Void
+        var menus = 0
+        for interaction in textView.interactions.compactMap({ $0 as? UIContextMenuInteraction }) {
+            guard let delegate = interaction.delegate as? NSObject else {
+                continue
+            }
+            guard delegate.responds(to: asking) else {
+                if interaction.delegate?.contextMenuInteraction(interaction, configurationForMenuAtLocation: point) != nil {
+                    menus += 1
+                }
+                continue
+            }
+            let ask = unsafeBitCast(delegate.method(for: asking), to: Ask.self)
+            var answered = false
+            var configuration: UIContextMenuConfiguration?
+            ask(delegate, asking, interaction, point) { answer in
+                configuration = answer
+                answered = true
+            }
+            let deadline = Date().addingTimeInterval(3)
+            while !answered, Date() < deadline {
+                RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+            }
+            XCTAssertTrue(answered, "\(type(of: interaction)) did not answer at \(point)")
+            if configuration != nil {
+                menus += 1
+            }
+        }
+        return menus > 0
+    }
+
+    /// A text item as the text view makes it (UITextItem has no public initializer).
+    @available(iOS 17.0, *)
+    private func textItem(_ name: String, _ content: AnyObject, _ range: NSRange) throws -> UITextItem {
+        let selector = NSSelectorFromString(name)
+        let method = try XCTUnwrap(class_getClassMethod(UITextItem.self, selector), "UITextItem has no \(name)")
+        typealias Make = @convention(c) (AnyClass, Selector, AnyObject, NSRange) -> Unmanaged<UITextItem>
+        let make = unsafeBitCast(method_getImplementation(method), to: Make.self)
+        return make(UITextItem.self, selector, content, range).takeUnretainedValue()
     }
 }

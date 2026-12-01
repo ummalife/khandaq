@@ -411,4 +411,27 @@ public class MediaAlbumTest
         assertEquals("0505050505050505", MediaAlbum.newAlbumId(zeros));
         assertNotEquals(MediaAlbum.newAlbumId(new Random(1)), MediaAlbum.newAlbumId(new Random(2)));
     }
+
+    @Test
+    public void a_videos_cell_says_its_length_whole()
+    {
+        // QA 01.12: the length a cell shows over itself, whatever the share of the grid it is cropped to.
+        assertEquals("0:04", MediaAlbum.videoLength(4_000));
+        assertEquals("0:04", MediaAlbum.videoLength(4_999));
+        assertEquals("12:34", MediaAlbum.videoLength(754_000));
+        assertEquals("1:02:03", MediaAlbum.videoLength(3_723_000));
+        assertNull(MediaAlbum.videoLength(0));
+        assertNull(MediaAlbum.videoLength(-1));
+    }
+
+    @Test
+    public void talkback_says_the_album_as_the_list_of_chats_does()
+    {
+        // QA 01.12: the entry said "12:08, Photo, 67 KB", its first photo only.
+        assertEquals("12:08, Album: 4 photos, 1 video",
+                     MediaAlbum.spoken(null, "12:08", 5, 1, null, MediaAlbum.ENGLISH));
+        assertEquals("Isa, 12:08, Album: 10 photos, Ten items",
+                     MediaAlbum.spoken("Isa", "12:08", 10, 0, "Ten items", MediaAlbum.ENGLISH));
+        assertEquals("Album: 2 videos", MediaAlbum.spoken(" ", null, 2, 2, "", MediaAlbum.ENGLISH));
+    }
 }

@@ -471,7 +471,9 @@ public class GroupFileSendWiringTest
         // with the memory skipped it was decoded again on another thread, a few frames later: a blink.
         final String video = body(code("ChatMediaHelper.java"),
                                   "static void bindVideoPreview(final Context context, final String vfsPath,");
-        assertTrue(video.contains("video_thumb_cache.get(vfsPath)"));
+        assertTrue(video.contains("video_thumb_cache.get(cacheKey)"));
+        // a video on its own keeps the key of its file; an album's cell has its own picture (no badge, square)
+        assertTrue(video.contains("final String cacheKey = cell ? (\"cell:\" + vfsPath) : vfsPath;"));
         assertFalse(video.contains("skipMemoryCache(true)"));
     }
 

@@ -810,7 +810,20 @@ final class MediaAlbumUi
         view.show(album, itemView);
 
         // Its caption, drawn as the caption of a photo is (emoji, size), or none.
-        ChatCaptionHelper.show_caption(itemView, album.captionText(context));
+        final String caption = album.captionText(context);
+        ChatCaptionHelper.show_caption(itemView, caption);
+
+        // QA 01.12: TalkBack says the album whole, as the list of chats does, not the entry of its first photo.
+        final View entry = itemView.findViewById(R.id.layout_message_container);
+        if (entry != null)
+        {
+            final Object author = itemView.getTag(R.id.air_file_spoken_author);
+            final TextView time = itemView.findViewById(R.id.date_time);
+            entry.setContentDescription(MediaAlbum.spoken((author instanceof String) ? (String) author : null,
+                                                          (time == null) ? null : time.getText(),
+                                                          album.grid.shape.count, album.grid.shape.videos, caption,
+                                                          words(context)));
+        }
 
         // The reactions of all its rows, one count per emoji; a tap reacts to item 0 (section 5.4).
         final List<String> reactions = new ArrayList<>();
@@ -921,6 +934,8 @@ final class MediaAlbumUi
     {
         final ImageView picture;
         final TextView state;
+        /** The length of a video, at the start of the top of its cell, inside it (QA 01.12). */
+        final TextView length;
         /** What the picture shows now: the same again is not loaded again. */
         private String shown = null;
 
@@ -938,7 +953,37 @@ final class MediaAlbumUi
             final int pad = Math.round(6 * context.getResources().getDisplayMetrics().density);
             state.setPadding(pad * 2, pad, pad * 2, pad);
             addView(state, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+            length = new TextView(context);
+            length.setTextColor(Color.WHITE);
+            length.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            length.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            length.setSingleLine(true);
+            // "1:02:03" reads the same in every language.
+            length.setTextDirection(View.TEXT_DIRECTION_LTR);
+            final android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
+            pill.setColor(0x66000000);
+            pill.setCornerRadius(pad * 2);
+            length.setBackground(pill);
+            length.setPadding(pad + pad / 2, pad / 3, pad + pad / 2, pad / 3);
+            length.setVisibility(View.GONE);
+            final LayoutParams lengthAt = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT,
+                                                           Gravity.TOP | Gravity.START);
+            lengthAt.setMargins(pad, pad, pad, pad);
+            addView(length, lengthAt);
             setBackgroundColor(ContextCompat.getColor(context, R.color.kq_sunken));
+        }
+
+        /** Shows the length of the video this cell shows, if it is still the one. */
+        private void showLength(final String key, final long durationMs)
+        {
+            final String label = MediaAlbum.videoLength(durationMs);
+            if (!key.equals(shown) || (label == null))
+            {
+                length.setVisibility(View.GONE);
+                return;
+            }
+            length.setText(label);
+            length.setVisibility(View.VISIBLE);
         }
 
         void bind(final Album album, final Object row, final View container)
@@ -951,6 +996,7 @@ final class MediaAlbumUi
                 // An item that has not come yet, while the album still moves.
                 clearPicture(context);
                 state.setVisibility(View.GONE);
+                length.setVisibility(View.GONE);
                 setOnClickListener(null);
                 setClickable(false);
                 setContentDescription(null);
@@ -960,6 +1006,10 @@ final class MediaAlbumUi
                                           : Cell.ofDirect(context, (Message) row);
             setContentDescription(context.getString(cell.video ? R.string.media_label_video
                                                                : R.string.media_label_photo));
+            if (!cell.video)
+            {
+                length.setVisibility(View.GONE);
+            }
             if (cell.here)
             {
                 showPicture(context, cell);
@@ -967,6 +1017,7 @@ final class MediaAlbumUi
             else
             {
                 clearPicture(context);
+                length.setVisibility(View.GONE);
             }
             final String said = cell.stateText();
             state.setText(said);
@@ -995,8 +1046,9 @@ final class MediaAlbumUi
             {
                 if (cell.video)
                 {
-                    ChatMediaHelper.bindVideoPreview(context, cell.path, cell.id, cell.exportPath, picture);
                     shown = key;
+                    ChatMediaHelper.bindVideoPreview(context, cell.path, cell.id, cell.exportPath, picture,
+                                                     durationMs -> showLength(key, durationMs));
                     return;
                 }
                 final Object model = cell.model();

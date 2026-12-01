@@ -70,7 +70,21 @@ final class ReplyTargetJump
     static boolean showsTheEnd(@NonNull final LinearLayoutManager layout)
     {
         final int count = layout.getItemCount();
-        return (count > 0) && (layout.findLastVisibleItemPosition() >= count - 1);
+        int last = layout.findLastVisibleItemPosition();
+        // KHANDAQ (owner task 4, QA 01.12): the rows folded into the message before them (the other rows of an
+        // album, a merged caption) have no height. At the end of the chat they lie on the list's bottom edge, which
+        // counts as not shown: an album sent last left its chat "not at the end", with the down button over it and
+        // the next message not followed. Laid out with no height, they end the chat as the message they fold into.
+        while ((last != RecyclerView.NO_POSITION) && (last < count - 1))
+        {
+            final View next = layout.findViewByPosition(last + 1);
+            if ((next == null) || (next.getHeight() > 0))
+            {
+                break;
+            }
+            last++;
+        }
+        return (count > 0) && (last >= count - 1);
     }
 
     /** What the chat says when the quoted message is not in it (deleted here, or from before we joined). */

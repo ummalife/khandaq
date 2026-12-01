@@ -60,12 +60,18 @@ public class ReplyTargetJumpEndTest
     /** A chat of {@code rows} messages on a window, opened at its end. */
     private void chat(final int rows)
     {
+        chat(rows, 0);
+    }
+
+    /** As above, its last {@code folded} rows folded into the one before them (an album's other rows): no height. */
+    private void chat(final int rows, final int folded)
+    {
         final Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
         list = new RecyclerView(screen);
         layout = new LinearLayoutManager(screen);
         layout.setStackFromEnd(true);
         list.setLayoutManager(layout);
-        list.setAdapter(new Rows(grey(screen), rows));
+        list.setAdapter(new Rows(grey(screen), rows, folded));
         final FrameLayout root = new FrameLayout(screen);
         root.addView(list, new FrameLayout.LayoutParams(WIDTH, HEIGHT));
         screen.setContentView(root);
@@ -150,6 +156,47 @@ public class ReplyTargetJumpEndTest
     }
 
     @Test
+    public void an_album_sent_last_is_the_end_of_its_chat()
+    {
+        // KHANDAQ (owner task 4, QA 01.12): an album of five with its caption: four rows and the caption folded into
+        // its first, with no height, on the bottom edge of the list.
+        chat(ROWS, 5);
+        assertEquals("the album shows", ROWS - 6, layout.findLastVisibleItemPosition());
+        assertTrue(ReplyTargetJump.showsTheEnd(layout));
+        // a new message after it: the end as before
+        chat(ROWS + 1, 0);
+        assertTrue(ReplyTargetJump.showsTheEnd(layout));
+        // the album just under the screen is not the end
+        chat(ROWS, 5);
+        list.scrollBy(0, -(ROW + ROW / 2));
+        frames(2);
+        assertFalse(ReplyTargetJump.showsTheEnd(layout));
+        // and a chat that is one album only shows its end
+        chat(6, 5);
+        assertTrue(ReplyTargetJump.showsTheEnd(layout));
+
+        // Back from the album's preview, the rows written meanwhile are ours only: the chat follows them to its end
+        // (MessageListFragment), where rows of the other person would bring the down button.
+        final List<com.zoffcc.applications.sorm.Message> rows = new ArrayList<>();
+        for (final int direction : new int[]{0, 1, 0, 1, 1, 1})
+        {
+            final com.zoffcc.applications.sorm.Message m = new com.zoffcc.applications.sorm.Message();
+            m.direction = direction;
+            rows.add(m);
+        }
+        assertEquals(2, MessageListFragment.incoming_rows(rows));
+        assertEquals(0, MessageListFragment.incoming_rows(null));
+        final String fragment = source("MessageListFragment.java").replaceAll("\\s+", "");
+        final int before = fragment.indexOf("finalintincoming_old=incoming_rows(data_values);");
+        final int load = fragment.indexOf("adapter.add_list_clear(ml);", before);
+        final int follow = fragment.indexOf("&&is_at_bottom&&(incoming_rows(data_values)==incoming_old)"
+                                            + "&&(listingsView!=null)){", load);
+        final int end = fragment.indexOf("listingsView.scrollToPosition(adapter.getItemCount()-1);}"
+                                         + "elseif(from_resume_fragment", follow);
+        assertTrue((before > 0) && (load > before) && (follow > load) && (end > follow));
+    }
+
+    @Test
     public void both_chats_take_their_end_from_the_last_message_shown()
     {
         for (final String fragment : new String[]{"MessageListFragment.java", "GroupMessageListFragment.java"})
@@ -198,11 +245,19 @@ public class ReplyTargetJumpEndTest
     {
         private final Context context;
         private final int count;
+        private final int folded;
 
-        Rows(final Context context, final int count)
+        Rows(final Context context, final int count, final int folded)
         {
             this.context = context;
             this.count = count;
+            this.folded = folded;
+        }
+
+        @Override
+        public int getItemViewType(final int position)
+        {
+            return (position >= count - folded) ? 1 : 0;
         }
 
         @NonNull
@@ -210,7 +265,10 @@ public class ReplyTargetJumpEndTest
         public RecyclerView.ViewHolder onCreateViewHolder(@NonNull final ViewGroup parent, final int viewType)
         {
             final View row = new View(context);
-            row.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ROW));
+            // a folded row as ChatCaptionHelper.collapse_row leaves it: no height, gone
+            row.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                              (viewType == 1) ? 0 : ROW));
+            row.setVisibility((viewType == 1) ? View.GONE : View.VISIBLE);
             return new RecyclerView.ViewHolder(row)
             {
             };

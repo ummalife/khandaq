@@ -165,6 +165,22 @@ final class MediaAlbum
         return hex(id, 0, TAG_BYTES);
     }
 
+    /**
+     * The length of a video as its badge says it: "0:04", "12:34", "1:02:03"; null when not known. A cell of an album
+     * shows it over itself (QA 01.12); a video on its own draws it on its picture (ChatMediaHelper).
+     */
+    static String videoLength(final long durationMs)
+    {
+        if (durationMs <= 0)
+        {
+            return null;
+        }
+        final long totalSec = durationMs / 1000;
+        return (totalSec >= 3600)
+               ? String.format(Locale.US, "%d:%02d:%02d", totalSec / 3600, (totalSec % 3600) / 60, totalSec % 60)
+               : String.format(Locale.US, "%d:%02d", totalSec / 60, totalSec % 60);
+    }
+
     /** A new album id: 8 random bytes, not all zero, as 16 lowercase hex. */
     static String newAlbumId(final Random random)
     {
@@ -870,6 +886,29 @@ final class MediaAlbum
             return words.videos(videos);
         }
         return words.photosAndVideos(words.photos(photos), words.videos(videos));
+    }
+
+    /**
+     * QA 01.12: what TalkBack says of an album: its author (in a group), its time, "Album: 4 photos, 1 video" as the
+     * list of chats says it, and its caption. The entry it stands on said its first photo only.
+     */
+    static String spoken(final String author, final CharSequence time, final int count, final int videos,
+                         final String caption, final Words words)
+    {
+        final StringBuilder said = new StringBuilder();
+        for (final CharSequence part : new CharSequence[]{author, time, albumText(count, videos, words), caption})
+        {
+            if ((part == null) || part.toString().trim().isEmpty())
+            {
+                continue;
+            }
+            if (said.length() > 0)
+            {
+                said.append(", ");
+            }
+            said.append(part);
+        }
+        return said.toString();
     }
 
     /** "Album: 5 photos": the list of chats, a reply's quote. */

@@ -14,6 +14,9 @@ import SnapKit
 /// shows where the note is and glides on with the sound (ChatVoiceKnobGeometry). Under a finger it grows,
 /// the length says the time under the finger, and the note moves there once the finger lets go: it plays
 /// on from there if it played, or waits there. For VoiceOver the wave is an adjustable element.
+///
+/// KHANDAQ (owner, 30.11.2026, task 7): an audio file plays in the same view; the scrub, the drag and the VoiceOver
+/// step are those of every player of the app (MediaSeek, MediaScrub), the video's too.
 final class ChatVoiceMessageView: UIView {
     var onPlayTapped: (() -> Void)?
     // KHANDAQ (Android parity): scrub, a drag or a tap on the wave seeks; reports the share 0 to 1.
@@ -42,8 +45,8 @@ final class ChatVoiceMessageView: UIView {
     private var playedTime: TimeInterval = 0
     private var duration: TimeInterval = 0
     private var playerTimeText: String?
-    /// The share under the finger while it drags the knob, nil otherwise.
-    private var scrubShare: Float?
+    /// KHANDAQ (task 7): the finger on the knob, the drag of every scale of the app (MediaScrub).
+    private var scrub = MediaScrub()
     private let scrubGate = VoiceScrubGate()
 
     override init(frame: CGRect) {
@@ -78,20 +81,24 @@ final class ChatVoiceMessageView: UIView {
         playButton.isPlaying = isPlaying
         // The words are not drawn: they are what VoiceOver says for the button.
         playButton.accessibilityLabel = String(localized: isPlaying ? "air_voice_pause" : "air_voice_listen")
-        // At rest the length of the note; while it plays the time played so far.
+        // At rest the length of the note; while it plays the time played so far. KHANDAQ (task 7): a length not
+        // known yet, with no size to say instead, is "--:--", not a length of "0:00".
         if isPlaying {
-            playerTimeText = Self.formatTime(currentTime)
+            playerTimeText = MediaSeek.timeText(currentTime)
         }
-        else if duration > 0 || (unknownLengthText ?? "").isEmpty {
-            playerTimeText = Self.formatTime(max(0, duration))
+        else if duration > 0 {
+            playerTimeText = MediaSeek.timeText(duration)
+        }
+        else if let size = unknownLengthText, !size.isEmpty {
+            playerTimeText = size
         }
         else {
-            playerTimeText = unknownLengthText
+            playerTimeText = MediaSeek.unknownTimeText
         }
         playButton.accessibilityValue = playerTimeText
         apply(enabled: enabled)
         // KHANDAQ (owner, 29.11.2026): a finger on the knob keeps it, and the time under it, until it lets go.
-        if scrubShare == nil {
+        if !scrub.isDragging {
             if glides {
                 waveformView.glide(to: progress, over: ChatVoiceMessagePlayer.tickInterval)
             }
@@ -111,7 +118,7 @@ final class ChatVoiceMessageView: UIView {
     /// KHANDAQ (owner, 29.11.2026): a finger takes the knob at `share` of the note. The knob grows, the length
     /// says the time under the finger, and the finger feels a light tick; the note moves only on release.
     func beginScrub(at share: Float) {
-        scrubShare = share
+        scrub.begin(at: share)
         scrubGate.tick.selectionChanged()
         showScrub()
         waveformView.isKnobGrown = true
@@ -119,36 +126,36 @@ final class ChatVoiceMessageView: UIView {
 
     /// The finger drags the knob on to `share`.
     func moveScrub(to share: Float) {
-        guard scrubShare != nil else {
+        guard scrub.move(to: share) else {
             return
         }
-        scrubShare = share
         showScrub()
     }
 
     /// The finger lets the knob go: the note moves there, unless the system took the drag away (`seeking`
     /// false), and the knob takes its size again. The player then says where the note is, as after a tap.
     func endScrub(seeking: Bool) {
-        guard let share = scrubShare else {
+        guard scrub.isDragging else {
             return
         }
-        scrubShare = nil
-        waveformView.progress = seeking ? share : playedShare
+        let target = scrub.end(seeking: seeking)
+        waveformView.progress = target ?? playedShare
         waveformView.isKnobGrown = false
         durationLabel.text = playerTimeText
         refreshPositionForVoiceOver()
-        if seeking {
-            onSeek?(share)
+        if let target = target {
+            onSeek?(target)
         }
     }
 
     /// A tap on the wave: the note jumps there, and the knob with it.
     func jump(to share: Float) {
-        guard scrubShare == nil else {
+        guard !scrub.isDragging else {
             return
         }
-        waveformView.progress = share
-        onSeek?(share)
+        let target = MediaSeek.clamped(share)
+        waveformView.progress = target
+        onSeek?(target)
     }
 
     /// KHANDAQ (ideas 1): the speed of the note while it plays or waits paused (ChatVoiceMessagePlayer
@@ -169,14 +176,6 @@ final class ChatVoiceMessageView: UIView {
     /// The speed as it shows, nil while it is hidden.
     var shownSpeedText: String? {
         return speedButton.isHidden ? nil : speedButton.text
-    }
-
-    static func formatTime(_ seconds: TimeInterval) -> String {
-        guard seconds.isFinite, seconds >= 0 else {
-            return "0:00"
-        }
-        let total = Int(seconds.rounded(.down))
-        return String(format: "%d:%02d", total / 60, total % 60)
     }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
@@ -269,19 +268,19 @@ final class ChatVoiceMessageView: UIView {
         guard width > 0 else {
             return nil
         }
-        return ChatVoiceKnobGeometry.fraction(atX: recognizer.location(in: waveformView).x,
-                                              width: width,
-                                              isRightToLeft: waveformView.effectiveUserInterfaceLayoutDirection == .rightToLeft)
+        return MediaSeek.fraction(atX: recognizer.location(in: waveformView).x,
+                                  width: width,
+                                  isRightToLeft: waveformView.effectiveUserInterfaceLayoutDirection == .rightToLeft)
     }
 
     /// The knob and the wave at the share under the finger, and the time there in the place of the length.
     private func showScrub() {
-        guard let share = scrubShare else {
+        guard let share = scrub.share else {
             return
         }
         waveformView.progress = share
         if duration > 0 {
-            durationLabel.text = Self.formatTime(ChatVoiceKnobGeometry.time(atFraction: share, duration: duration))
+            durationLabel.text = MediaSeek.timeText(MediaSeek.time(atFraction: share, duration: duration))
         }
         refreshPositionForVoiceOver()
     }
@@ -292,20 +291,20 @@ final class ChatVoiceMessageView: UIView {
     private func refreshPositionForVoiceOver() {
         waveformView.isAccessibilityElement = onSeek != nil && waveformView.isEnabled && duration > 0
         waveformView.accessibilityLabel = String(localized: "air_voice_position")
-        let time = scrubShare.map { ChatVoiceKnobGeometry.time(atFraction: $0, duration: duration) } ?? playedTime
+        let time = scrub.share.map { MediaSeek.time(atFraction: $0, duration: duration) } ?? playedTime
         waveformView.accessibilityValue = String(localized: "air_voice_position_format",
-                                                 Self.formatTime(time), Self.formatTime(duration))
+                                                 MediaSeek.timeText(time), MediaSeek.timeText(duration))
     }
 
     /// VoiceOver's swipe up (1) or down (-1) on the wave: the note moves 5 seconds on or back, and plays on
     /// from there if it played. The new place is said at once, before the player answers.
     private func stepForVoiceOver(_ steps: Int) {
-        guard let onSeek = onSeek, waveformView.isEnabled, duration > 0, scrubShare == nil else {
+        guard let onSeek = onSeek, waveformView.isEnabled, duration > 0, !scrub.isDragging else {
             return
         }
-        let share = ChatVoiceKnobGeometry.fraction(steppingFrom: playedTime, steps: steps, duration: duration)
+        let share = MediaSeek.fraction(steppingFrom: playedTime, steps: steps, duration: duration)
         playedShare = share
-        playedTime = ChatVoiceKnobGeometry.time(atFraction: share, duration: duration)
+        playedTime = MediaSeek.time(atFraction: share, duration: duration)
         waveformView.progress = share
         refreshPositionForVoiceOver()
         onSeek(share)
@@ -333,33 +332,15 @@ final class ChatVoiceMessageView: UIView {
 
 /// KHANDAQ (owner, 29.11.2026): the numbers of the knob of a voice note, kept apart from UIKit so they can be
 /// tested. The knob is 12 points across, 18 under a finger. It stands on the edge of the part played, but never
-/// past an end of the wave, so the whole knob stays on it; the finger gives the share under it, mirrored in a
-/// right-to-left layout. VoiceOver moves the note 5 seconds a swipe.
+/// past an end of the wave, so the whole knob stays on it. KHANDAQ (task 7): the share under a finger, the time at
+/// a share and the 5 seconds of a VoiceOver swipe are those of every scale of the app (MediaSeek).
 enum ChatVoiceKnobGeometry {
     static let restingDiameter: CGFloat = 12
     static let draggedDiameter: CGFloat = 18
-    static let voiceOverStep: TimeInterval = 5
 
     /// The knob across: grown while a finger drags it.
     static func diameter(isDragged: Bool) -> CGFloat {
         return isDragged ? draggedDiameter : restingDiameter
-    }
-
-    /// A share of the note held between 0 and 1; one that is not a number is the start.
-    static func clamped(_ fraction: Float) -> Float {
-        guard fraction.isFinite else {
-            return 0
-        }
-        return max(0, min(1, fraction))
-    }
-
-    /// The share of the note under a finger at `x` on a wave `width` wide. In a right-to-left layout the note
-    /// starts at the right edge; a finger past an end is at that end.
-    static func fraction(atX x: CGFloat, width: CGFloat, isRightToLeft: Bool) -> Float {
-        guard width > 0, x.isFinite else {
-            return 0
-        }
-        return clamped(Float((isRightToLeft ? width - x : x) / width))
     }
 
     /// The middle of the knob across a wave `width` wide at the share `fraction`: on the edge of the part
@@ -369,43 +350,13 @@ enum ChatVoiceKnobGeometry {
             return max(0, width) / 2
         }
         let radius = diameter / 2
-        let along = min(max(CGFloat(clamped(fraction)) * width, radius), width - radius)
+        let along = min(max(CGFloat(MediaSeek.clamped(fraction)) * width, radius), width - radius)
         return isRightToLeft ? width - along : along
-    }
-
-    /// The time at the share `fraction` of a note `duration` long.
-    static func time(atFraction fraction: Float, duration: TimeInterval) -> TimeInterval {
-        guard duration.isFinite, duration > 0 else {
-            return 0
-        }
-        return TimeInterval(clamped(fraction)) * duration
-    }
-
-    /// The share VoiceOver moves the note to: `steps` steps of 5 seconds from `start`, on for 1 and back for -1,
-    /// never past either end. A share is a Float, so it is taken up to the next one when its time falls short of
-    /// the step: the player would stop a hair before 0:07, and the place would be said as 0:06.
-    static func fraction(steppingFrom start: TimeInterval, steps: Int, duration: TimeInterval) -> Float {
-        guard duration.isFinite, duration > 0 else {
-            return 0
-        }
-        let from = start.isFinite ? start : 0
-        let target = max(0, min(duration, from + TimeInterval(steps) * voiceOverStep))
-        var share = clamped(Float(target / duration))
-        if time(atFraction: share, duration: duration) < target, share < 1 {
-            share = share.nextUp
-        }
-        return share
-    }
-
-    /// Whether a drag that begins on the wave scrubs: the finger has gone more sideways than up or down. One
-    /// up or down is left to the scroll of the conversation.
-    static func beginsScrub(movement: CGPoint) -> Bool {
-        return abs(movement.x) > abs(movement.y)
     }
 }
 
 /// KHANDAQ (owner, 29.11.2026): the delegate of the drag on the wave. The drag begins only sideways
-/// (ChatVoiceKnobGeometry.beginsScrub), so a finger that scrolls the conversation neither ticks nor takes the
+/// (MediaSeek.beginsScrub), so a finger that scrolls the conversation neither ticks nor takes the
 /// knob. It readies the tick the finger feels as it takes the knob when the finger comes down.
 private final class VoiceScrubGate: NSObject, UIGestureRecognizerDelegate {
     let tick = UISelectionFeedbackGenerator()
@@ -426,7 +377,7 @@ private final class VoiceScrubGate: NSObject, UIGestureRecognizerDelegate {
             return false
         }
         let location = gestureRecognizer.location(in: gestureRecognizer.view)
-        return ChatVoiceKnobGeometry.beginsScrub(movement: CGPoint(x: location.x - touchDown.x, y: location.y - touchDown.y))
+        return MediaSeek.beginsScrub(movement: CGPoint(x: location.x - touchDown.x, y: location.y - touchDown.y))
     }
 }
 

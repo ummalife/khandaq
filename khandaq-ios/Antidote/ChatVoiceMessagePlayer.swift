@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import AVFoundation
+import AVKit
 import Foundation
 
 extension Notification.Name {
@@ -19,8 +20,30 @@ struct ChatVoiceMessagePlayerState {
 
 /// KHANDAQ (ideas 1): how fast voice notes play. A tap on the speed of the note that plays goes from 1x to
 /// 1.5x, 2x and back to 1x; the choice is the app's, kept for every note after it (UserDefaultsManager).
+/// KHANDAQ (owner, 30.11.2026, task 7): 1.25x comes between 1x and 1.5x, and an audio file goes through the same
+/// speeds, with a choice of its own kept as the notes keep theirs (ChatVoiceMessagePlayer). The voice keeps its pitch.
 enum VoicePlaybackSpeed {
-    static let steps: [Float] = [1, 1.5, 2]
+    static let steps: [Float] = [1, 1.25, 1.5, 2]
+
+    /// How a player that is not AVAudioPlayer stretches time: the pitch stays, and speech stays clear (a video).
+    /// AVAudioPlayer keeps the pitch by itself once it takes a rate (enableRate).
+    static let pitchAlgorithm = AVAudioTimePitchAlgorithm.timeDomain
+
+    /// The speeds the player of the system offers over a video: its own, in its order (the system lists them from the
+    /// fastest down), with 1.25x among them where it has none.
+    @available(iOS 16.0, *)
+    static func videoSpeeds(from system: [AVPlaybackSpeed]) -> [AVPlaybackSpeed] {
+        let quarter: Float = 1.25
+        guard !system.contains(where: { $0.rate == quarter }) else {
+            return system
+        }
+        let added = AVPlaybackSpeed(rate: quarter, localizedName: text(for: quarter))
+        let fastestFirst = (system.first?.rate ?? 0) > (system.last?.rate ?? 0)
+        let index = system.firstIndex { fastestFirst ? $0.rate < quarter : $0.rate > quarter } ?? system.count
+        var speeds = system
+        speeds.insert(added, at: index)
+        return speeds
+    }
 
     /// The speed after `speed`; a value that is not a step goes back to the first.
     static func next(after speed: Float) -> Float {
@@ -35,13 +58,13 @@ enum VoicePlaybackSpeed {
         return steps.contains(speed) ? speed : steps[0]
     }
 
-    /// "1.5x", the number in the digits of the app's language, as a file entry writes its size.
+    /// "1.5x", "1.25x", the number in the digits of the app's language, as a file entry writes its size.
     static func text(for speed: Float, locale: Locale = AppLanguage.locale) -> String {
         let formatter = NumberFormatter()
         formatter.locale = locale
         formatter.numberStyle = .decimal
         formatter.minimumFractionDigits = 0
-        formatter.maximumFractionDigits = 1
+        formatter.maximumFractionDigits = 2
         let number = formatter.string(from: NSNumber(value: speed)) ?? String(speed)
         return String(localized: "air_voice_speed_format", number)
     }
@@ -56,9 +79,9 @@ final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
     private(set) var activeMessageId: String?
     private var player: AVAudioPlayer?
     private var progressTimer: Timer?
-    /// KHANDAQ (tester 8263): what plays is an audio file, not a voice note: at its own speed, whatever the
-    /// speed of the notes, and with none shown.
-    private var activePlaysAtOwnSpeed = false
+    /// KHANDAQ (tester 8263): what plays is an audio file, not a voice note. KHANDAQ (task 7): it plays at the speed
+    /// of the audio files, whatever the speed of the notes, and shows it.
+    private var activeIsAudioFile = false
 
     // KHANDAQ (Android parity): per-message resume positions — pausing (or being displaced by
     // another voice) remembers the spot for the session; the bubble renders it and the next play
@@ -71,36 +94,65 @@ final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
         super.init()
     }
 
+    /// The UI tests, and the unit tests, hear nothing: they run on a Mac someone uses.
+    private static let playsSilently: Bool = {
+        let process = ProcessInfo.processInfo
+        return process.arguments.contains("UI_TESTING") || process.environment["XCTestConfigurationFilePath"] != nil
+    }()
+
     /// KHANDAQ (ideas 1): the speed every note plays at, the app's one choice (VoicePlaybackSpeed).
     var speed: Float {
         return VoicePlaybackSpeed.valid(UserDefaultsManager().voicePlaybackSpeed)
     }
 
+    /// KHANDAQ (task 7): the speed every audio file plays at, the app's one choice for them: a song does not take the
+    /// 2x of the voice notes.
+    var audioFileSpeed: Float {
+        return VoicePlaybackSpeed.valid(UserDefaultsManager().audioFilePlaybackSpeed)
+    }
+
+    private func speed(isAudioFile: Bool) -> Float {
+        return isAudioFile ? audioFileSpeed : speed
+    }
+
     /// KHANDAQ (ideas 1): the next speed, kept for the app and applied at once to the note that plays; its
-    /// bubble hears of it as of any change of the player.
+    /// bubble hears of it as of any change of the player. KHANDAQ (task 7): while an audio file plays, the speed of
+    /// the audio files. A new rate takes the player where it is: no jump, no start over.
     func cycleSpeed() {
-        let next = VoicePlaybackSpeed.next(after: speed)
-        UserDefaultsManager().voicePlaybackSpeed = next
-        guard let messageId = activeMessageId, let player = player, !activePlaysAtOwnSpeed else {
+        let isAudioFile = activeMessageId != nil && activeIsAudioFile
+        let next = VoicePlaybackSpeed.next(after: speed(isAudioFile: isAudioFile))
+        if isAudioFile {
+            UserDefaultsManager().audioFilePlaybackSpeed = next
+        }
+        else {
+            UserDefaultsManager().voicePlaybackSpeed = next
+        }
+        guard let messageId = activeMessageId, let player = player else {
             return
         }
         player.rate = next
         postState(for: messageId, player: player)
     }
 
-    /// The speed the note with `messageId` shows: while it plays, or waits paused part of the way through.
-    /// Nil on every other note, once it has played to the end, and on an audio file.
+    /// The speed the note or the audio file with `messageId` shows: while it plays, or waits paused part of the way
+    /// through. Nil on every other one, and once it has played to the end.
     func speedShown(for messageId: String) -> Float? {
-        guard activeMessageId == messageId, !activePlaysAtOwnSpeed, let player = player,
+        guard activeMessageId == messageId, let player = player,
               player.isPlaying || player.currentTime > 0 else {
             return nil
         }
-        return speed
+        return speed(isAudioFile: activeIsAudioFile)
     }
 
     /// The rate the note that plays goes at; nil while none does. Read by the tests.
     var activeRate: Float? {
         return player?.rate
+    }
+
+    /// Whether the note that plays keeps its pitch at another speed: AVAudioPlayer stretches time without changing the
+    /// pitch once it takes a rate. Nil while none plays. Read by the tests.
+    var activeKeepsPitch: Bool? {
+        return player?.enableRate
     }
 
     func state(for messageId: String) -> ChatVoiceMessagePlayerState? {
@@ -131,9 +183,9 @@ final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
         )
     }
 
-    /// Plays or pauses the note or the audio file with `messageId`. An audio file (`atOwnSpeed`) plays at 1x
-    /// whatever the speed of the notes. False when there is nothing to play: no file, or one the player
-    /// does not read; whatever played before has stopped then.
+    /// Plays or pauses the note or the audio file with `messageId`. An audio file (`atOwnSpeed`) plays at the speed of
+    /// its own, that of the audio files, a note at that of the notes. False when there is nothing to play: no file, or
+    /// one the player does not read; whatever played before has stopped then.
     @discardableResult
     func togglePlayback(messageId: String, filePath: String, atOwnSpeed: Bool = false) -> Bool {
         if activeMessageId == messageId, let player = player {
@@ -175,16 +227,18 @@ final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
         // KHANDAQ (ideas 1): a player takes a new rate only when told so before it is prepared.
         audioPlayer.enableRate = true
         audioPlayer.prepareToPlay()
-        audioPlayer.rate = atOwnSpeed ? 1 : speed
-        // UI tests play the notes of the demo world without a sound: the walks run on a Mac someone uses.
-        if ProcessInfo.processInfo.arguments.contains("UI_TESTING") {
+        audioPlayer.rate = speed(isAudioFile: atOwnSpeed)
+        // UI tests play the notes of the demo world without a sound: the walks run on a Mac someone uses. So do the
+        // unit tests, which play files of silence besides.
+        if Self.playsSilently {
             audioPlayer.volume = 0
         }
 
-        // KHANDAQ (Android parity): resume from the remembered spot (unless it is right at the end)
+        // KHANDAQ (Android parity): resume from the remembered spot (unless it is right at the end). KHANDAQ (task 7):
+        // the end of a short file is its last tenth, not its last second, which was the half of a file of 2 seconds
+        // moved before it played (MediaSeek.resumes).
         knownDurations[messageId] = audioPlayer.duration
-        if let resume = savedPositions[messageId], resume > 0,
-           audioPlayer.duration > 0, resume < audioPlayer.duration - 1 {
+        if let resume = savedPositions[messageId], MediaSeek.resumes(from: resume, duration: audioPlayer.duration) {
             audioPlayer.currentTime = resume
         }
 
@@ -192,7 +246,7 @@ final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
 
         player = audioPlayer
         activeMessageId = messageId
-        activePlaysAtOwnSpeed = atOwnSpeed
+        activeIsAudioFile = atOwnSpeed
         postState(for: messageId, player: audioPlayer)
         updateTimer(for: audioPlayer)
         return true
@@ -209,7 +263,7 @@ final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
         player?.stop()
         player = nil
         activeMessageId = nil
-        activePlaysAtOwnSpeed = false
+        activeIsAudioFile = false
 
         // KHANDAQ (#36): notify the previously-active cell so it resets to the play icon (now with
         // its remembered position instead of a hard 0).
@@ -241,11 +295,18 @@ final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
 
     /// KHANDAQ (Android parity): scrub. Seeks the active note live; for a non-active note the
     /// position is staged so the next play starts there (duration probed from the file if unknown).
+    /// KHANDAQ (task 7): the move is that of every player of the app (MediaSeek): held between the ends, and the
+    /// note that plays plays on while the one that waits waits.
     func seek(messageId: String, filePath: String, fraction: Float) {
-        let clamped = TimeInterval(max(0, min(1, fraction)))
-
         if activeMessageId == messageId, let player = player {
-            player.currentTime = clamped * player.duration
+            // KHANDAQ (task 7): moved to its very end while it plays, a file ends there as when it plays to it. An MP3
+            // or a WAV set at its end started over and played on (AVAudioPlayer); only an M4A ended.
+            if player.isPlaying, MediaSeek.clamped(fraction) >= 1 {
+                player.pause()
+                audioPlayerDidFinishPlaying(player, successfully: true)
+                return
+            }
+            MediaSeek.seek(player, toFraction: fraction)
             savedPositions[messageId] = player.currentTime
             postState(for: messageId, player: player)
             return
@@ -260,7 +321,7 @@ final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
         guard let total = duration, total > 0 else {
             return
         }
-        let target = clamped * total
+        let target = MediaSeek.time(atFraction: fraction, duration: total)
         savedPositions[messageId] = target
         NotificationCenter.default.post(
             name: .chatVoiceMessagePlayerStateDidChange,

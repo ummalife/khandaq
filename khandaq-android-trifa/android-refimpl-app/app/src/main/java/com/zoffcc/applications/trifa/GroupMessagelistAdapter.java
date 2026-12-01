@@ -53,6 +53,8 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
     private Context context;
     /** KHANDAQ (owner task 4): the media albums of these rows (MediaAlbumUi). */
     final MediaAlbumUi.Index album_index;
+    /** KHANDAQ (01.12.2026, inbox #102): the rows of the message whose menu is up (AirMessagePopup). */
+    final AirMenuHighlightUi.Rows menu_highlight;
     /**
      * KHANDAQ (search highlight, 29.11): the group's search query the rows on show were drawn with. Each row marks its
      * match of the query as it binds (GroupMessageListFragment.group_search_messages_text); null while no query is on.
@@ -98,6 +100,7 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
         this.messagelistitems = items;
         this.context = context;
         this.album_index = new MediaAlbumUi.Index(this, items, true);
+        this.menu_highlight = new AirMenuHighlightUi.Rows(this, items);
     }
 
     @Override
@@ -236,6 +239,8 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
         AirFileEntry.bindGroup(holder.itemView, m2, position);
         // KHANDAQ (owner task 4): the anchor of a media album draws it; its other rows collapse.
         MediaAlbumUi.afterBind(context, album_index, position, holder);
+        // KHANDAQ (01.12.2026, inbox #102): last, so the tint of an open menu is over the ground the bind gave.
+        menu_highlight.bound(holder, position);
     }
 
     private void bindViewHolderForType(final RecyclerView.ViewHolder holder, final GroupMessage message)
@@ -615,6 +620,7 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
                     AirTranscript.bindAuthorPhoto(holder.itemView.findViewById(R.id.air_file_tile), m);
                 }
                 MediaAlbumUi.afterBind(context, album_index, position, holder);
+                menu_highlight.bound(holder, position);
                 return;
             }
             catch (Exception ignored)

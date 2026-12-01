@@ -9,6 +9,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
+import android.graphics.Canvas;
 import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
@@ -19,6 +20,8 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
+import android.view.ViewParent;
+import android.view.ViewTreeObserver;
 import android.view.animation.AnimationUtils;
 import android.view.animation.Interpolator;
 import android.widget.FrameLayout;
@@ -28,18 +31,24 @@ import android.widget.PopupWindow;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.ColorInt;
 import androidx.annotation.DrawableRes;
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.core.view.ViewCompat;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.Message;
 
 import org.khandaq.messenger.R;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
+import java.util.Set;
 import java.util.TimeZone;
 
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE;
@@ -52,10 +61,14 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MS
  * or delivered. Select starts the selection of many (ToolbarActionMode), as the long press did before.
  * <p>
  * The message held down is put in the selection while the menu is up, so the items do what the same items of the
- * selection bar do (ToolbarActionMode.perform), and its row shows the selection plate. Closing the menu without an
- * item ends that selection. The menu stands on the screen's dimmed scrim, under the message or above it where there
- * is no room, on the side the message stands. It comes in scaled from 0.96 and faded (the state time, the out curve)
- * and goes faded (the tap time); with reduced motion it only fades, at most in the reduced time.
+ * selection bar do (ToolbarActionMode.perform). Closing the menu without an item ends that selection. The menu stands
+ * on the screen's dimmed scrim, under the message or above it where there is no room, on the side the message stands.
+ * It comes in scaled from 0.96 and faded (the state time, the out curve) and goes faded (the tap time); with reduced
+ * motion it only fades, at most in the reduced time.
+ * <p>
+ * KHANDAQ (01.12.2026, inbox #102): the message stands in the selected tint from the menu's coming to the moment it
+ * begins to go, however it goes; an album whole (AirMenuHighlightUi). The scrim leaves the message out, so the tint is
+ * not dimmed with the rest. A message that leaves the log takes its menu with it.
  */
 final class AirMessagePopup
 {
@@ -73,7 +86,42 @@ final class AirMessagePopup
     private final AirMessageMenu.Motion motion;
     private final View decor;
     private final View.OnAttachStateChangeListener decorGone;
-    /** An item was picked: it ends the selection itself, or keeps it (Select, the question of Delete). */
+    /** KHANDAQ (01.12.2026, inbox #102): the log the message stands in, or null. */
+    @Nullable
+    private final RecyclerView list;
+    private final Scrim scrim;
+    /** The lit rows of the log while the message stands in the tint; null before and after. */
+    @Nullable
+    private AirMenuHighlightUi.Rows lit = null;
+    /** The scrim follows the message on every frame of the screen and of the menu. */
+    private final ViewTreeObserver.OnPreDrawListener follow = () -> {
+        cutScrim();
+        return true;
+    };
+    private final RecyclerView.AdapterDataObserver changes = new RecyclerView.AdapterDataObserver()
+    {
+        @Override
+        public void onChanged()
+        {
+            checkSoon();
+        }
+
+        @Override
+        public void onItemRangeInserted(final int positionStart, final int itemCount)
+        {
+            checkSoon();
+        }
+
+        @Override
+        public void onItemRangeRemoved(final int positionStart, final int itemCount)
+        {
+            checkSoon();
+        }
+    };
+    /**
+     * An item was picked: it ends the selection itself, or keeps it (Select, the question of Delete). Or the message
+     * was let go already.
+     */
     private boolean handled = false;
     private boolean closing = false;
 
@@ -248,8 +296,10 @@ final class AirMessagePopup
                                        res.getInteger(R.integer.kq_dur_tap),
                                        res.getInteger(R.integer.kq_dur_reduced_max));
 
+        list = listOf(held.row);
+        scrim = new Scrim(AirUi.color(activity, R.color.kq_scrim));
         root = new FrameLayout(activity);
-        root.setBackgroundColor(AirUi.color(activity, R.color.kq_scrim));
+        root.setBackground(scrim);
         root.setAlpha(0f);
         root.setOnClickListener(v -> close());
         root.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -311,6 +361,7 @@ final class AirMessagePopup
     {
         decor.addOnAttachStateChangeListener(decorGone);
         window.showAtLocation(decor, Gravity.NO_GRAVITY, 0, 0);
+        light();
         root.post(this::placeAndEnter);
     }
 
@@ -361,6 +412,7 @@ final class AirMessagePopup
             return;
         }
         closing = true;
+        letGo();
         column.animate().cancel();
         root.animate().cancel();
         root.animate().alpha(0f).setDuration(motion.outMs).withEndAction(this::dismissNow).start();
@@ -369,6 +421,7 @@ final class AirMessagePopup
     private void dismissNow()
     {
         closing = true;
+        letGo();
         try
         {
             if (window.isShowing())
@@ -390,10 +443,165 @@ final class AirMessagePopup
         {
             shown = null;
         }
+        letGo();
+    }
+
+    /**
+     * KHANDAQ (01.12.2026, inbox #102): the menu begins to go, in whichever way: its message is let go at once, without
+     * waiting for the fade, out of the tint and, when nothing was done, out of the selection, whose plate would show in
+     * the tint's place until then. Back, and a screen that goes, close the window without a fade and come here too.
+     */
+    private void letGo()
+    {
+        unlight();
         if (!handled)
         {
             // Back, a tap beside the menu: nothing was done, the message is let go.
             ToolbarActionMode.clear_selection();
+        }
+        handled = true;
+    }
+
+    // ---- the message in the selected tint (inbox #102) ----
+
+    /** The list the row stands in, or null. */
+    @Nullable
+    private static RecyclerView listOf(@Nullable final View row)
+    {
+        ViewParent parent = (row == null) ? null : row.getParent();
+        while ((parent != null) && !(parent instanceof RecyclerView))
+        {
+            parent = parent.getParent();
+        }
+        return (RecyclerView) parent;
+    }
+
+    /** The message stands in the tint and out of the scrim. The menu is up already, so nothing of it may throw. */
+    private void light()
+    {
+        try
+        {
+            lit = AirMenuHighlightUi.of(list);
+            if (lit != null)
+            {
+                lit.show(litRows());
+                lit.watch(changes);
+                decor.getViewTreeObserver().addOnPreDrawListener(follow);
+                root.getViewTreeObserver().addOnPreDrawListener(follow);
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "light:EE:" + e.getMessage());
+        }
+    }
+
+    /** The rows on their own grounds again. What the scrim leaves out stays as it is for the fade. */
+    private void unlight()
+    {
+        final AirMenuHighlightUi.Rows rows = lit;
+        lit = null;
+        if (rows == null)
+        {
+            return;
+        }
+        try
+        {
+            rows.clear();
+            rows.unwatch(changes);
+            decor.getViewTreeObserver().removeOnPreDrawListener(follow);
+            root.getViewTreeObserver().removeOnPreDrawListener(follow);
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "unlight:EE:" + e.getMessage());
+        }
+    }
+
+    /** The rows of the message as the log has them now: its own, or all of its album's. */
+    private Set<Long> litRows()
+    {
+        final MediaAlbumUi.Album album = MediaAlbumUi.albumOf(held.group, held.id);
+        return AirMenuHighlight.rowsOf(held.id, (album == null) ? null : album.rowIds());
+    }
+
+    /** Once the log has told of its change: it may not be changed while it does. */
+    private void checkSoon()
+    {
+        root.post(this::check);
+    }
+
+    /** The log changed: a message it holds no more takes its menu with it; an album may have other rows by now. */
+    private void check()
+    {
+        if (lit == null)
+        {
+            return;
+        }
+        if (lit.holds(held.id))
+        {
+            lit.show(litRows());
+        }
+        else
+        {
+            close();
+        }
+    }
+
+    /** The scrim leaves out what the message lights, where it is on the screen now. */
+    private void cutScrim()
+    {
+        if (list == null || !list.isAttachedToWindow() || !root.isAttachedToWindow())
+        {
+            return;
+        }
+        final int[] rootAt = new int[2];
+        root.getLocationOnScreen(rootAt);
+        final int[] decorAt = new int[2];
+        decor.getLocationOnScreen(decorAt);
+        final List<Rect> lights = new ArrayList<>();
+        for (int i = 0; i < list.getChildCount(); i++)
+        {
+            final Rect light = new Rect();
+            if (AirMenuHighlightUi.seen(list.getChildAt(i), light))
+            {
+                light.offset(decorAt[0] - rootAt[0], decorAt[1] - rootAt[1]);
+                lights.add(light);
+            }
+        }
+        scrim.leaveOut(lights);
+    }
+
+    /** The scrim under the menu, all of the screen but what the message lights. */
+    private static final class Scrim extends ColorDrawable
+    {
+        private List<Rect> left = Collections.emptyList();
+
+        Scrim(@ColorInt final int color)
+        {
+            super(color);
+        }
+
+        /** {@code lights}, in the scrim's own coordinates, stay undimmed, and nothing else. */
+        void leaveOut(final List<Rect> lights)
+        {
+            if (!left.equals(lights))
+            {
+                left = lights;
+                invalidateSelf();
+            }
+        }
+
+        @Override
+        public void draw(@NonNull final Canvas canvas)
+        {
+            final int saved = canvas.save();
+            for (final Rect light : left)
+            {
+                canvas.clipOutRect(light);
+            }
+            super.draw(canvas);
+            canvas.restoreToCount(saved);
         }
     }
 

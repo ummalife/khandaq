@@ -60,6 +60,8 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
     private Context context;
     /** KHANDAQ (owner task 4): the media albums of these rows (MediaAlbumUi). */
     final MediaAlbumUi.Index album_index;
+    /** KHANDAQ (01.12.2026, inbox #102): the rows of the message whose menu is up (AirMessagePopup). */
+    final AirMenuHighlightUi.Rows menu_highlight;
     /**
      * KHANDAQ (search highlight, 29.11): the chat's search query the rows on show were drawn with. Each row marks its
      * match of the query as it binds (MessageListFragment.search_messages_text); null while no query is on.
@@ -79,6 +81,7 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
         this.messagelistitems = items;
         this.context = context;
         this.album_index = new MediaAlbumUi.Index(this, items, false);
+        this.menu_highlight = new AirMenuHighlightUi.Rows(this, items);
     }
 
     @Override
@@ -463,6 +466,8 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
                 Log.i(TAG, "onBindViewHolder:EE22:" + e.getMessage());
             }
         }
+        // KHANDAQ (01.12.2026, inbox #102): last, so the tint of an open menu is over the ground the bind gave.
+        menu_highlight.bound(holder, position);
     }
 
     @Override
@@ -719,6 +724,7 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
                     AirFileEntry.bindDirect(holder.itemView, m, position);
                 }
                 MediaAlbumUi.afterBind(context, album_index, position, holder);
+                menu_highlight.bound(holder, position);
                 return;
             }
             catch (Exception ignored)

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (01.12.2026, inbox #102): an entry whose menu is up: the selected tint from edge to edge of the log, so
+     without the corners of the selected plate. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/kq_selected" />
+</shape>

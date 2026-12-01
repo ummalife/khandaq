@@ -19,9 +19,10 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 /**
- * KHANDAQ (inbox #105): the date of a member's row is when this device last saw the member in the group (docs/MEMBERS.md,
- * "The date"): toxcore lists it, it joins, it exits, a live message comes from it. The import of toxcore's saved peers, a
- * mute and a name wrote the moment they happened, so nobody this device keeps ever became one not seen for a long time.
+ * KHANDAQ (inbox #105): the date of a member's row is when this device last saw the member in the group
+ * (docs/MEMBERS.md, "The date"): toxcore lists it, it joins, it exits, a live message comes from it. The import of
+ * toxcore's saved peers, a mute and a name wrote the moment they happened, so nobody this device keeps ever became one
+ * not seen for a long time.
  *
  * <p>toxcore is the stand-in of GroupMemberWeRemoveTest, the database InMemoryOrma.
  */

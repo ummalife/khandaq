@@ -3732,10 +3732,10 @@ public class HelperGroup
             if (read != null)
             {
                 read.own_previous.addAll(own_previous);
-                final java.util.Set<String> departed = group_departed_peer_keys(group_identifier);
+                final GroupDepartures departed = group_departures(group_identifier);
                 if (departed != null)
                 {
-                    for (final String key : departed)
+                    for (final String key : departed.keys())
                     {
                         // One that toxcore lists is gone only while its mark waits for an exit, which is in here already.
                         if (!seen_pubkeys.contains(key))
@@ -4221,9 +4221,9 @@ public class HelperGroup
             return;
         }
         // KHANDAQ (QA live, F11): a member who left stays in toxcore's saved peers, and the import of those
-        // (sync_saved_group_peers_to_db) wrote the deleted row straight back. Only a new join brings such a key back
-        // (record_group_peer_on_join clears the mark first). A member that said it is leaving is out already, while
-        // toxcore still lists it until its exit.
+        // (sync_saved_group_peers_to_db) wrote the deleted row straight back. Only the member itself, in the group
+        // again, brings such a key back (GroupDepartures), and that clears the mark first. A member that said it is
+        // leaving is out already, while toxcore still lists it until its exit.
         if (is_group_peer_departed(group_identifier, peer_pubkey)
             || GroupPeerKeys.isLeaving(group_identifier, peer_pubkey, System.currentTimeMillis()))
         {
@@ -4331,6 +4331,10 @@ public class HelperGroup
             }
 
             final java.util.HashSet<String> live_pubkeys = new java.util.HashSet<>();
+            // KHANDAQ (inbox #105): asked before the peers are read: what comes in between is newer than their list
+            // (GroupDepartures.listed).
+            final long listed_at_ms = System.currentTimeMillis();
+            final java.util.Set<String> waiting = GroupPeerKeys.goneKeys(group_identifier, listed_at_ms);
             final long num_peers = tox_group_peer_count(group_number);
             if (num_peers > 0)
             {
@@ -4348,13 +4352,16 @@ public class HelperGroup
                             }
                             // KHANDAQ (QA live, F11): for this peer's exit, when toxcore no longer has the key.
                             GroupPeerKeys.remember(group_identifier, peer, pubkey);
-                            live_pubkeys.add(pubkey.toLowerCase(Locale.ENGLISH));
+                            final String key = pubkey.toLowerCase(Locale.ENGLISH);
+                            live_pubkeys.add(key);
                             touch_group_peer_online(group_identifier, pubkey);
                             int role = tox_group_peer_get_role(group_number, peer);
                             if (role < 0)
                             {
                                 role = ToxVars.Tox_Group_Role.TOX_GROUP_ROLE_OBSERVER.value;
                             }
+                            end_group_departure(group_identifier, pubkey, departed -> departed.listed(
+                                    pubkey, waiting.contains(key), listed_at_ms, System.currentTimeMillis()));
                             ensure_group_peer_recorded(group_identifier, group_number, pubkey, null);
                             update_group_peer_in_db(group_number, group_identifier, peer, pubkey, role);
                         }
@@ -4600,15 +4607,21 @@ public class HelperGroup
                 return;
             }
             clear_group_peer_departed(group_identifier, pubkey);
-            sync_group_peers_from_tox_to_db(group_number);
-            on_group_members_changed(group_identifier);
-            update_group_in_friendlist(group_identifier);
-            update_group_in_groupmessagelist(group_identifier, true);
+            on_group_member_back(group_identifier, group_number);
         }
         catch (Throwable t)
         {
             Log.w(TAG, "on_group_leave_notice_lapsed:EE:" + t.getMessage());
         }
+    }
+
+    /** A member that was out of the group is in it after all: its row is written, and the screens read it. */
+    private static void on_group_member_back(final String group_identifier, final long group_number)
+    {
+        sync_group_peers_from_tox_to_db(group_number);
+        on_group_members_changed(group_identifier);
+        update_group_in_friendlist(group_identifier);
+        update_group_in_groupmessagelist(group_identifier, true);
     }
 
     static boolean take_group_leave_notice(final String group_identifier, final String pubkey)
@@ -4956,7 +4969,7 @@ public class HelperGroup
      *
      * <p>Now it goes as at a kick's exit (remove_group_peer_from_db_on_exit), without that exit's check that toxcore
      * no longer lists the key: the key is marked and its rows go, and while toxcore still lists the peer it is out of
-     * the members and the count (GroupPeerKeys.noteRemoved). Until the same key joins again (record_group_peer_on_join).
+     * the members and the count (GroupPeerKeys.noteRemoved). Until the same key is back in it (GroupDepartures).
      */
     static void forget_group_member_we_removed(final String group_identifier, final String pubkey)
     {
@@ -5013,23 +5026,22 @@ public class HelperGroup
     // peers may still hold them. One g_opts row per group (no schema change), read once per group and then kept
     // here; written under the lock.
     private static final String GROUP_DEPARTED_PEERS_KEY_PREFIX = "kqngcdeparted_";
-    private static final ConcurrentHashMap<String, java.util.Set<String>> group_departed_peers =
-            new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, GroupDepartures> group_departed_peers = new ConcurrentHashMap<>();
     private static final Object group_departed_peers_lock = new Object();
 
-    /** The group's marked keys, lower case; null before the database is open (it is read again next time). */
+    /** The group's marked keys; null before the database is open (they are read again next time). */
     @Nullable
-    private static java.util.Set<String> group_departed_peer_keys(final String group_identifier)
+    private static GroupDepartures group_departures(final String group_identifier)
     {
         final String id = group_identifier.toLowerCase(Locale.ROOT);
-        final java.util.Set<String> known = group_departed_peers.get(id);
+        final GroupDepartures known = group_departed_peers.get(id);
         if ((known != null) || (orma == null))
         {
             return known;
         }
-        final java.util.Set<String> read = GroupPeerKeys.decodeDepartures(
-                HelperGeneric.get_g_opts(GROUP_DEPARTED_PEERS_KEY_PREFIX + id));
-        final java.util.Set<String> earlier = group_departed_peers.putIfAbsent(id, read);
+        final GroupDepartures read = new GroupDepartures(GroupPeerKeys.decodeDepartures(
+                HelperGeneric.get_g_opts(GROUP_DEPARTED_PEERS_KEY_PREFIX + id)));
+        final GroupDepartures earlier = group_departed_peers.putIfAbsent(id, read);
         return (earlier != null) ? earlier : read;
     }
 
@@ -5039,18 +5051,18 @@ public class HelperGroup
         {
             return false;
         }
-        final java.util.Set<String> departed = group_departed_peer_keys(group_identifier);
-        return (departed != null) && departed.contains(pubkey.toLowerCase(Locale.ROOT));
+        final GroupDepartures departed = group_departures(group_identifier);
+        return (departed != null) && departed.contains(pubkey);
     }
 
     private static void mark_group_peer_departed(final String group_identifier, final String pubkey)
     {
         synchronized (group_departed_peers_lock)
         {
-            final java.util.Set<String> departed = group_departed_peer_keys(group_identifier);
-            if ((departed != null) && departed.add(pubkey.toLowerCase(Locale.ROOT)))
+            final GroupDepartures departed = group_departures(group_identifier);
+            if ((departed != null) && departed.mark(pubkey, System.currentTimeMillis()))
             {
-                save_group_departed_peer_keys(group_identifier, departed);
+                save_group_departures(group_identifier, departed);
             }
         }
     }
@@ -5058,28 +5070,37 @@ public class HelperGroup
     /** A key that joins again is a member again. */
     private static void clear_group_peer_departed(final String group_identifier, final String pubkey)
     {
+        end_group_departure(group_identifier, pubkey, departed -> departed.clear(pubkey));
+    }
+
+    /** Whether {@code back} took the key's mark away (GroupDepartures); the group's stored row follows. */
+    private static boolean end_group_departure(final String group_identifier, final String pubkey,
+                                               final java.util.function.Predicate<GroupDepartures> back)
+    {
         if (!is_group_peer_departed(group_identifier, pubkey))
         {
-            return;
+            return false;
         }
         synchronized (group_departed_peers_lock)
         {
-            final java.util.Set<String> departed = group_departed_peer_keys(group_identifier);
-            if ((departed != null) && departed.remove(pubkey.toLowerCase(Locale.ROOT)))
+            final GroupDepartures departed = group_departures(group_identifier);
+            if ((departed == null) || !back.test(departed))
             {
-                save_group_departed_peer_keys(group_identifier, departed);
+                return false;
             }
+            save_group_departures(group_identifier, departed);
+            return true;
         }
     }
 
     /**
-     * Drops the marks of keys toxcore no longer keeps in its saved peers: such a key comes back only by joining
-     * again, and a join clears its mark anyway. {@code saved} is the whole saved roster, lower case.
+     * Drops the marks of keys toxcore no longer keeps in its saved peers: such a key comes back only by being in the
+     * group again, which clears its mark anyway. {@code saved} is the whole saved roster, lower case.
      */
     private static void forget_group_departures_not_saved(final String group_identifier,
                                                           final java.util.Set<String> saved)
     {
-        final java.util.Set<String> marked = group_departed_peer_keys(group_identifier);
+        final GroupDepartures marked = group_departures(group_identifier);
         if ((marked == null) || marked.isEmpty())
         {
             return;
@@ -5101,10 +5122,10 @@ public class HelperGroup
         }
         synchronized (group_departed_peers_lock)
         {
-            final java.util.Set<String> departed = group_departed_peer_keys(group_identifier);
-            if ((departed != null) && departed.retainAll(keep))
+            final GroupDepartures departed = group_departures(group_identifier);
+            if ((departed != null) && departed.retain(keep))
             {
-                save_group_departed_peer_keys(group_identifier, departed);
+                save_group_departures(group_identifier, departed);
             }
         }
     }
@@ -5114,17 +5135,17 @@ public class HelperGroup
                                                              final long tox_offline,
                                                              final java.util.Set<String> leaving)
     {
-        final java.util.Set<String> departed = group_departed_peer_keys(group_identifier);
+        final GroupDepartures departed = group_departures(group_identifier);
         if ((departed == null) || departed.isEmpty())
         {
             return Math.max(0L, tox_offline);
         }
-        return GroupPeerKeys.offlineWithoutDeparted(tox_offline, departed,
+        return GroupPeerKeys.offlineWithoutDeparted(tox_offline, departed.keys(),
                                                     get_saved_peer_roster_cached(group_identifier, group_num),
                                                     leaving);
     }
 
-    private static void save_group_departed_peer_keys(final String group_identifier, final java.util.Set<String> departed)
+    private static void save_group_departures(final String group_identifier, final GroupDepartures departed)
     {
         final String key = GROUP_DEPARTED_PEERS_KEY_PREFIX + group_identifier.toLowerCase(Locale.ROOT);
         if (departed.isEmpty())
@@ -5133,7 +5154,7 @@ public class HelperGroup
         }
         else
         {
-            HelperGeneric.set_g_opts(key, GroupPeerKeys.encodeDepartures(departed));
+            HelperGeneric.set_g_opts(key, GroupPeerKeys.encodeDepartures(departed.keys()));
         }
     }
 
@@ -11436,6 +11457,14 @@ public class HelperGroup
         if (!TextUtils.isEmpty(peer_pubkey))
         {
             touch_group_peer_online(group_identifier, peer_pubkey);
+            // KHANDAQ (inbox #105): a text of a member that is out of the group, public or private: it is in it again.
+            if (end_group_departure(group_identifier, peer_pubkey, departed -> departed.liveText(
+                    peer_pubkey, System.currentTimeMillis())))
+            {
+                GroupPeerKeys.forgetLeaveNotice(group_identifier, peer_pubkey);
+                GroupPeerKeys.forgetRemoved(group_identifier, peer_pubkey);
+                on_group_member_back(group_identifier, group_number);
+            }
         }
         if (group_number >= 0)
         {

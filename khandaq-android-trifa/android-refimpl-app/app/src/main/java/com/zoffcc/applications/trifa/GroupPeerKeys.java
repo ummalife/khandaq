@@ -218,8 +218,8 @@ final class GroupPeerKeys
      * deletion with no exit (GC_EXIT_TYPE_NO_CALLBACK), drops it at its next iteration and lists it, online, until
      * then. From now on the key is out of the member list and the online count ({@link #goneKeys}), as the key of a
      * member that is leaving is: for {@link #LEAVE_NOTICE_WINDOW_MS}, well past the iteration that drops the peer, and
-     * no longer, so that a count does not read the peer list for good; a join of the key ends it sooner
-     * ({@link #forgetRemoved}). The key's departure mark (HelperGroup) keeps it out after that, and after a start.
+     * no longer, so that a count does not read the peer list for good; a join or a live text of the key ends it sooner
+     * ({@link #forgetRemoved}). The key's departure mark (GroupDepartures) keeps it out after that, and after a start.
      */
     static void noteRemoved(final String groupIdentifier, final String publicKey, final long nowMs)
     {
@@ -230,7 +230,7 @@ final class GroupPeerKeys
         REMOVED_AT_MS.put(memberSlot(groupIdentifier, publicKey), nowMs);
     }
 
-    /** A join of the key we removed: it is in the group again. */
+    /** A join or a live text of the key we removed: it is in the group again. */
     static void forgetRemoved(final String groupIdentifier, final String publicKey)
     {
         if (groupIdentifier == null || groupIdentifier.isEmpty() || !isKey(publicKey))
@@ -317,7 +317,7 @@ final class GroupPeerKeys
         return Math.max(0L, online - stillListed);
     }
 
-    /** A join of the key drops a notice its exit never used: it is in the group again. */
+    /** A join or a live text of the key drops a notice its exit never used: it is in the group again. */
     static void forgetLeaveNotice(final String groupIdentifier, final String publicKey)
     {
         if (groupIdentifier == null || groupIdentifier.isEmpty() || !isKey(publicKey))

@@ -166,8 +166,8 @@ public class GroupMemberCountsTest
                                                one.get("lastSeen").getAsLong(), false));
         }
         final AirGroupModel.Member you = new AirGroupModel.Member(
-                self.get("key").getAsString(), self.get("name").getAsString(), role(self.get("role").getAsString()), true,
-                0L, true);
+                self.get("key").getAsString(), self.get("name").getAsString(),
+                role(self.get("role").getAsString()), true, 0L, true);
         return GroupMemberCounts.of(privacy(c.get("privacy").getAsString()), c.get("connected").getAsBoolean(),
                                     c.get("now").getAsLong(), you, live, known, strings(c.getAsJsonArray("gone")),
                                     strings(c.getAsJsonArray("ownPrevious")),

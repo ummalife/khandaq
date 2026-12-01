@@ -30,7 +30,8 @@ public class GroupMemberCountsWiringTest
         // Not toxcore's saved peers, and the role of a member it does not list comes with the member's row.
         assertFalse(read.contains("count_authoritative_group_members("));
         assertFalse(read.contains("collect_group_members_for_display("));
-        assertTrue(read.contains("display.listed?roleOf(groupId,groupNum,display.pubkey,connected):display.stored_role;"));
+        assertTrue(read.contains("display.listed?roleOf(groupId,groupNum,display.pubkey,connected)"
+                                 + ":display.stored_role;"));
 
         final String dossier = code("AirGroupDossierActivity.java");
         final String members = bare(body(dossier, "private void showMembers()"));
@@ -55,6 +56,32 @@ public class GroupMemberCountsWiringTest
         // The other lists read as before.
         assertTrue(bare(body(group, "static List<GroupMemberDisplay> collect_group_members_for_display("))
                            .contains("returncollect_group_members(group_identifier,null);"));
+    }
+
+    /** What GroupDeparturesTest plays. */
+    @Test
+    public void a_key_that_is_gone_is_back_on_a_join_a_live_text_and_in_toxcores_list() throws Exception
+    {
+        final String group = code("HelperGroup.java");
+        final String join = bare(body(group, "static void record_group_peer_on_join("));
+        assertTrue(join.contains("GroupPeerKeys.forgetLeaveNotice(group_identifier,group_peer_pubkey);"
+                                 + "GroupPeerKeys.forgetRemoved(group_identifier,group_peer_pubkey);"
+                                 + "clear_group_peer_departed(group_identifier,group_peer_pubkey);"));
+
+        final String text = bare(body(group, "static void on_group_message_received_from_peer("));
+        assertTrue(text.contains("if(end_group_departure(group_identifier,peer_pubkey,departed->departed.liveText("
+                                 + "peer_pubkey,System.currentTimeMillis())))"
+                                 + "{GroupPeerKeys.forgetLeaveNotice(group_identifier,peer_pubkey);"
+                                 + "GroupPeerKeys.forgetRemoved(group_identifier,peer_pubkey);"
+                                 + "on_group_member_back(group_identifier,group_number);}"));
+
+        // What waits for an exit is asked before the list is read, and the mark ends before the row is written.
+        final String sync = bare(body(group, "static void sync_group_peers_from_tox_to_db("));
+        final int asked = sync.indexOf("waiting=GroupPeerKeys.goneKeys(group_identifier,listed_at_ms);");
+        final int listed = sync.indexOf("end_group_departure(group_identifier,pubkey,departed->departed.listed("
+                                        + "pubkey,waiting.contains(key),listed_at_ms,System.currentTimeMillis()));");
+        assertTrue(asked >= 0 && asked < sync.indexOf("tox_group_get_peerlist(group_number)"));
+        assertTrue(listed >= 0 && listed < sync.indexOf("ensure_group_peer_recorded("));
     }
 
     @Test

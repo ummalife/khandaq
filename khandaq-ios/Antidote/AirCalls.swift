@@ -39,7 +39,7 @@ enum AirCallText {
 
     /// "Yusuf is offline: the call will not get through".
     static func offlineTitle(name: String) -> String {
-        return String(localized: "air_call_offline_title_format", name)
+        return String(localized: "air_call_offline_title_format", NameDisplay.isolate(name))
     }
 
     /// What waiting does: with a push token their phone gets a signal without text first.
@@ -48,7 +48,7 @@ enum AirCallText {
     }
 
     static func waiting(name: String) -> String {
-        return String(localized: "air_call_waiting_format", name)
+        return String(localized: "air_call_waiting_format", NameDisplay.isolate(name))
     }
 
     static func waitingDetail(hasPush: Bool) -> String {

@@ -390,7 +390,8 @@ extension NotificationCoordinator {
     /// The name the notifications of a group give it: Khandaq Community by its own name, any other group by
     /// the name it was made with.
     static func groupName(of chat: OCTChat?) -> String {
-        return KhandaqCommunity.displayName(for: chat) ?? chat?.groupName ?? String(localized: "group_chat_default_title")
+        // KHANDAQ (names, docs/NAMES.md §8): display-safe text.
+        return KhandaqCommunity.displayName(for: chat) ?? NameDisplay.text(chat?.groupName) ?? String(localized: "group_chat_default_title")
     }
 
     /// KHANDAQ (notification parity, 2026-11-20): which inserted row of the messages, newest first, a change notifies.
@@ -841,9 +842,9 @@ private extension NotificationCoordinator {
                 : .group(initials: AirInitials.from(groupName), tone: AirTone.index(for: message.chatUniqueIdentifier))
         }
         else if let friend = chat?.friends.lastObject() as? OCTFriend {
-            title = friend.nickname
+            title = friend.displayName
             icon = friend.avatarData.flatMap { UIImage(data: $0) }
-            tile = .person(initials: AirInitials.from(friend.nickname), tone: AirTone.index(for: friend.publicKey))
+            tile = .person(initials: AirInitials.from(friend.displayName), tone: AirTone.index(for: friend.publicKey))
         }
         else {
             title = ""
@@ -863,8 +864,10 @@ private extension NotificationCoordinator {
                 reactedText = text.isEmpty ? nil : String(text.prefix(80))
             }
             let line = PushPreviewText.reactionBody(emoji: notice.emoji, reactedKind: reactedKind, text: reactedText, language: language)
-            if chat?.isGroup == true, let reactor = notice.reactorName, !reactor.isEmpty {
-                body = reactor + ": " + line
+            let reactor = NameDisplay.memberCleanName(notice.reactorName)
+            if chat?.isGroup == true, !reactor.isEmpty {
+                // KHANDAQ (names, docs/NAMES.md §6.2): the name cleaned and isolated before the colon.
+                body = NameDisplay.isolate(reactor) + ": " + line
             }
             else {
                 body = line
@@ -883,11 +886,11 @@ private extension NotificationCoordinator {
     func notificationObjectFromGroupInvite(_ invite: AirGroupInvite) -> NotificationObject {
         let friends = submanagerObjects.friends(predicate: NSPredicate(format: "publicKey ==[c] %@", invite.inviterKey))
         let friend: OCTFriend? = friends.count > 0 ? friends[0] : nil
-        let name = friend.map { $0.nickname.isEmpty ? $0.publicKey : $0.nickname } ?? invite.inviterKey
-        let groupName = KhandaqCommunity.displayName(forInviteData: invite.data) ?? invite.groupName
+        let name = friend?.displayName ?? NameDisplay.contact(nickname: nil, name: nil, publicKey: invite.inviterKey)
+        let groupName = KhandaqCommunity.displayName(forInviteData: invite.data) ?? NameDisplay.text(invite.groupName) ?? ""
         let body = groupName.isEmpty
             ? String(localized: "notification_group_invite")
-            : String(localized: "notification_group_invite_format", groupName)
+            : String(localized: "notification_group_invite_format", NameDisplay.isolate(groupName))
         let tile = AirTileView.Style.person(initials: AirInitials.from(name), tone: AirTone.index(for: friend?.publicKey ?? invite.inviterKey))
 
         return NotificationObject(title: name,
@@ -901,8 +904,11 @@ private extension NotificationCoordinator {
         let title = String(localized: "notification_incoming_contact_request")
         var body = request.message ?? ""
         // A member who asked from a group: their name there over the group it came from.
-        if let offer = groupContactOffer?(request), !offer.memberName.isEmpty {
-            body = offer.memberName + "\n" + body
+        if let offer = groupContactOffer?(request) {
+            let memberName = NameDisplay.memberCleanName(offer.memberName)
+            if !memberName.isEmpty {
+                body = memberName + "\n" + body
+            }
         }
         let action = NotificationAction.openRequest(requestUniqueIdentifier: request.uniqueIdentifier)
 
@@ -924,12 +930,15 @@ private extension NotificationCoordinator {
 
         // Sender display name for a group peer (used both for the private-message title and the
         // regular in-group peer prefix).
+        // KHANDAQ (names, docs/NAMES.md §5): cleaned; "Member #A1B2C3" for an author whose name is gone.
         let groupPeerName: String = {
-            if let peerName = message.messageText?.groupPeerName, !peerName.isEmpty {
+            if let peerName = AirGroupTranscript.authorName(of: message) {
                 return peerName
             }
-            if message.groupSenderPeerId > 0 {
-                return "Peer \(message.groupSenderPeerId)"
+            let key = AirGroupTranscript.authorKey(of: message)
+            if key.count == 64 || message.groupSenderPeerId > 0 {
+                return NameDisplay.member(raw: nil, publicKey: key,
+                                          peerId: message.groupSenderPeerId > 0 ? UInt32(bitPattern: message.groupSenderPeerId) : nil)
             }
             return ""
         }()
@@ -938,7 +947,7 @@ private extension NotificationCoordinator {
             // A direct (private) message sent to you inside a group: title it so it's unmistakably
             // addressed to you personally, not a normal group post (Android parity).
             let sender = groupPeerName.isEmpty ? groupName : groupPeerName
-            title = String(localized: "group_private_message_notification_title_format", sender)
+            title = String(localized: "group_private_message_notification_title_format", NameDisplay.isolate(sender))
             tile = groupTile
         }
         else if isGroup {
@@ -946,9 +955,9 @@ private extension NotificationCoordinator {
             tile = groupTile
         }
         else if let friend = submanagerObjects.object(withUniqueIdentifier: message.senderUniqueIdentifier, for: .friend) as? OCTFriend {
-            title = friend.nickname
+            title = friend.displayName
             icon = friend.avatarData.flatMap { UIImage(data: $0) }
-            tile = .person(initials: AirInitials.from(friend.nickname), tone: AirTone.index(for: friend.publicKey))
+            tile = .person(initials: AirInitials.from(friend.displayName), tone: AirTone.index(for: friend.publicKey))
         }
         else {
             title = ""
@@ -962,7 +971,8 @@ private extension NotificationCoordinator {
                 return ""
             }
 
-            return "\(groupPeerName): "
+            // KHANDAQ (names, docs/NAMES.md §6.2): isolated, so an RTL name does not turn the message around.
+            return NameDisplay.isolate(groupPeerName) + ": "
         }()
 
         if let messageText = message.messageText {
@@ -988,7 +998,8 @@ private extension NotificationCoordinator {
                 // push preview names them; any other file by its name.
                 let kindName = OCTPushPreview.kind(forFileName: messageFile.fileName)
                 let kind = PushPreview.Kind(rawValue: kindName) ?? .file
-                body = peerPrefix + PushPreviewText.messageBody(kind: kind, text: messageFile.fileName, language: AppLanguage.current)
+                body = peerPrefix + PushPreviewText.messageBody(kind: kind, text: NameDisplay.text(messageFile.fileName),
+                                                                language: AppLanguage.current)
             }
             else {
                 body = defaultString

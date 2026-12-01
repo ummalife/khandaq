@@ -291,7 +291,7 @@ extension ChatPreviewController {
             if let media = media(of: file, outgoing: message.isOutgoing()) {
                 return ("", reply, media)
             }
-            let fileName = file.fileName ?? ""
+            let fileName = NameDisplay.isolate(NameDisplay.fileName(file.fileName))
             let key = message.isOutgoing() ? "chat_outgoing_file" : "chat_incoming_file"
             return (String(localized: key) + " \(fileName)", reply, nil)
         }

@@ -25,8 +25,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
       return UIApplication.shared.delegate as! AppDelegate
     }
     
-    func displayIncomingCall(uuid: UUID, handle: String, hasVideo: Bool = false, completion: ((NSError?) -> Void)?) {
-      providerDelegate.reportIncomingCall(uuid: uuid, handle: handle, hasVideo: hasVideo, completion: completion)
+    /// `callerKey` the caller's public key, `callerName` their cleaned local name (ProviderDelegate.incomingCallUpdate).
+    func displayIncomingCall(uuid: UUID, callerKey: String?, callerName: String, hasVideo: Bool = false,
+                             completion: ((NSError?) -> Void)?) {
+      providerDelegate.reportIncomingCall(uuid: uuid, callerKey: callerKey, callerName: callerName, hasVideo: hasVideo,
+                                          completion: completion)
     }
     
     func endIncomingCalls() {
@@ -94,6 +97,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // KHANDAQ (0.2.64): a push preview carries a message as the chat shows it, without the reply and
         // mention markup.
         OCTPushPreview.previewTextSanitizer = { GroupMentionHelper.notificationPreviewText($0) }
+        // KHANDAQ (names, docs/NAMES.md §3.3): objcTox refuses an own name that breaks a rule of names.
+        OwnNameCheck.install()
 
         // KHANDAQ (App Review 2.1(a), 2026-10-21): iOS 27 terminates an app built with the current SDK
         // at launch unless it adopts the scene lifecycle (EXC_BREAKPOINT in

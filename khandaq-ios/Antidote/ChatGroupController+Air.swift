@@ -176,10 +176,11 @@ extension ChatGroupController {
 
     /// Your name in this group, for the mentions of you written by name only.
     var selfGroupName: String? {
-        if let own = groupMembers.first(where: { $0.isSelf })?.name, !own.isEmpty {
-            return own
+        // KHANDAQ (names, docs/NAMES.md §7): cleaned, as everyone sees it, without the suffix of a shared name.
+        if let own = groupMembers.first(where: { $0.isSelf }), let name = own.cleanName ?? Optional(own.name), !name.isEmpty {
+            return name
         }
-        let name = (try? submanagerGroups.groupSelfPeerName(for: chat)) ?? ""
+        let name = NameDisplay.clean(try? submanagerGroups.groupSelfPeerName(for: chat))
         return name.isEmpty ? nil : name
     }
 
@@ -239,7 +240,7 @@ extension ChatGroupController {
     /// by now, as toxcore gives a freed number to the next one who joins.
     private func openPrivateThread(with member: AirGroupMember) {
         guard let peer = AirGroupMembers.peer(key: member.publicKey, peerId: member.peerId, in: chat, submanagerGroups: submanagerGroups) else {
-            AirToast.show(String(localized: "air_group_author_not_here_format", member.name), in: view, above: groupToastAnchor)
+            AirToast.show(String(localized: "air_group_author_not_here_format", NameDisplay.isolate(member.name)), in: view, above: groupToastAnchor)
             return
         }
         let controller = GroupPeerPrivateController(theme: theme,
@@ -415,7 +416,7 @@ extension ChatGroupController {
         // An author toxcore does not list now (inbox #50) has no sheet: the toast says so, as before they were kept.
         guard let member = AirGroupTranscript.author(key: key, peerId: peerId, name: keptName, among: members),
               member.isListed else {
-            AirToast.show(String(localized: "air_group_author_not_here_format", name), in: view, above: groupToastAnchor)
+            AirToast.show(String(localized: "air_group_author_not_here_format", NameDisplay.isolate(name)), in: view, above: groupToastAnchor)
             return
         }
         authorSheet.present(for: member, from: source, rect: rect)
@@ -472,7 +473,7 @@ extension ChatGroupController {
         }
         let key = (message.groupPrivatePeerPubkey ?? "").uppercased()
         let name = key.isEmpty ? nil : groupMembers.first(where: { $0.publicKey == key })?.name
-        return String(localized: "air_group_private_to_format", name ?? String(localized: "air_group_author_unknown"))
+        return String(localized: "air_group_private_to_format", NameDisplay.isolate(name ?? String(localized: "air_group_author_unknown")))
     }
 
     /// The member a mention in the feed names, from a tap on it: their sheet, or a toast when the group does not have
@@ -489,7 +490,7 @@ extension ChatGroupController {
             return
         }
         let handle = mentions.first(where: { $0.pubkey.uppercased() == wanted })?.handle ?? ""
-        AirToast.show(String(localized: "air_group_author_not_here_format", "@" + handle), in: view, above: groupToastAnchor)
+        AirToast.show(String(localized: "air_group_author_not_here_format", NameDisplay.isolate("@" + handle)), in: view, above: groupToastAnchor)
     }
 
     /// Whether a message names you, by your key in this group or by your name.

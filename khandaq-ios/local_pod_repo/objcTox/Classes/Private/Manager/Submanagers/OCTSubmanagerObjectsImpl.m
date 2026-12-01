@@ -61,9 +61,17 @@
 {
     OCTRealmManager *manager = [self.dataSource managerGetRealmManager];
 
+    // KHANDAQ (names, docs/NAMES.md §3.3): an alias is an own name too: one that breaks a rule is refused, the edges of
+    // a valid one trimmed. An empty one gives the contact's own name back, as before.
+    NSString *alias = nickname.length ? OCTValidatedOwnName(nickname) : nickname;
+
+    if (nickname.length && ! alias.length) {
+        return;
+    }
+
     [manager updateObject:friend withBlock:^(OCTFriend *theFriend) {
-        if (nickname.length) {
-            theFriend.nickname = nickname;
+        if (alias.length) {
+            theFriend.nickname = alias;
         }
         else if (theFriend.name.length) {
             theFriend.nickname = theFriend.name;

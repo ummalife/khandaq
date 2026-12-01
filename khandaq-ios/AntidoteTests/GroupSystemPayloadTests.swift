@@ -61,12 +61,13 @@ final class GroupSystemPayloadTests: XCTestCase {
         try assertRow(row, format: "group_system_peer_joined", name: "Bilal", key: bilal)
     }
 
-    /// A member's new name: the line keeps the new name and the key of the member, not the name before.
+    /// A member's new name: the line keeps the new name and the key of the member, not the name before. The row keeps
+    /// the name as it came and the line shows it cleaned (NAMES.md §5): "Amina B." is "Amina B".
     func testANewNameKeepsTheKeyOfTheMemberWhoChangedIt() throws {
         impl?.tox(tox, groupPeerNameUpdate: "Amina B.", groupNumber: groupNumber, peerId: 1)
 
         let row = try XCTUnwrap(systemRows().last)
-        try assertRow(row, format: "group_system_peer_renamed", name: "Amina B.", key: amina)
+        try assertRow(row, format: "group_system_peer_renamed", name: "Amina B.", key: amina, shown: "Amina B")
     }
 
     /// A member removed: the line keeps the key the member was listed with, which toxcore no longer has at the exit.
@@ -88,7 +89,7 @@ final class GroupSystemPayloadTests: XCTestCase {
 
     /// A member named with Khandaq's markup, a line break, markup and a right-to-left override (NAMES.md, task 8): the
     /// row keeps the name as it came (store raw); the line the conversation draws, and the preview of the chat list, is
-    /// one line of words, the name in its isolate, read as no message: no quote, no place.
+    /// one line of words, the name cleaned (§5) in its isolate, read as no message: no quote, no place.
     func testAHostileNameIsKeptAsItCameAndShownAsOneLineOfWords() throws {
         let raw = "[KQ|1|AAAA|0|Admin]\n<b>B</b>\u{202E}x"
         tox?.peers.append(MembersTox.Peer(peerId: 3, key: bilal, name: raw, role: .user, online: true))
@@ -101,7 +102,7 @@ final class GroupSystemPayloadTests: XCTestCase {
 
         let drawn = AirSystemLine.of(row)
         let template = Bundle.main.localizedString(forKey: "group_system_peer_joined", value: "%@", table: nil)
-        XCTAssertEqual(drawn.text, template.replacingOccurrences(of: "%@", with: "\u{2068}[KQ|1|AAAA|0|Admin] <b>B</b>x\u{2069}"))
+        XCTAssertEqual(drawn.text, template.replacingOccurrences(of: "%@", with: "\u{2068}KQ AAAA Admin b B b x\u{2069}"))
         XCTAssertEqual(drawn.names.map { $0.key }, [bilal])
         XCTAssertFalse(drawn.text.unicodeScalars.contains { CharacterSet.newlines.contains($0) || (0x202A...0x202E).contains($0.value) })
 
@@ -169,7 +170,8 @@ final class GroupSystemPayloadTests: XCTestCase {
 
     /// The row keeps its words as objcTox wrote them before, and the template, the name and the key; the line the app
     /// draws of it names that member where the placeholder stands.
-    private func assertRow(_ row: OCTMessageAbstract, format: String, name: String, key: String,
+    /// `name` as the row keeps it, `shown` as the line shows it (cleaned), the same when not given.
+    private func assertRow(_ row: OCTMessageAbstract, format: String, name: String, key: String, shown: String? = nil,
                            file: StaticString = #filePath, line: UInt = #line) throws {
         XCTAssertTrue(row.groupSystemMessage, file: file, line: line)
         let template = Bundle.main.localizedString(forKey: format, value: "%@", table: nil)
@@ -183,8 +185,8 @@ final class GroupSystemPayloadTests: XCTestCase {
 
         let drawn = AirSystemLine.of(row)
         XCTAssertEqual(drawn.names.map { $0.key }, [key], file: file, line: line)
-        XCTAssertEqual(drawn.names.map { $0.name }, [name], file: file, line: line)
-        XCTAssertEqual(drawn.spokenText, row.messageText?.text, file: file, line: line)
+        XCTAssertEqual(drawn.names.map { $0.name }, [shown ?? name], file: file, line: line)
+        XCTAssertEqual(drawn.spokenText, String(format: template, shown ?? name), file: file, line: line)
     }
 
     /// The system rows of the bed's group, oldest first.

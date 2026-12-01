@@ -407,7 +407,7 @@ private extension AirListDataSource {
                                         askedAt: AirLocalStore.shared.askedAt(publicKey: friend.publicKey))
             entries.append(AirEntry(id: friend.publicKey,
                                     kind: .contact,
-                                    title: friend.nickname.isEmpty ? friend.publicKey : friend.nickname,
+                                    title: friend.displayName,
                                     reach: reach,
                                     preview: String(localized: reach == .pending ? "air_hint_request_sent" : "air_hint_no_messages"),
                                     previewStyle: .hint,
@@ -437,8 +437,9 @@ private extension AirListDataSource {
             // A member who asked from a group is shown by their name there and the group's.
             var kind = AirRequestKind.contact
             if let offer = submanagerFriends?.groupContactOffer(for: request) {
-                let group = offer.groupName.isEmpty ? String(localized: "group_chat_default_title") : offer.groupName
-                kind = .member(name: offer.memberName.isEmpty ? String(localized: "air_group_author_unknown") : offer.memberName,
+                let group = NameDisplay.text(offer.groupName) ?? String(localized: "group_chat_default_title")
+                let memberName = NameDisplay.memberCleanName(offer.memberName)
+                kind = .member(name: memberName.isEmpty ? String(localized: "air_group_author_unknown") : memberName,
                                group: group)
             }
             airRequests.append(AirRequest(id: request.uniqueIdentifier,
@@ -455,14 +456,14 @@ private extension AirListDataSource {
                 continue
             }
             let name = KhandaqCommunity.displayName(forInviteData: invite.data)
-                ?? (invite.groupName.isEmpty ? String(localized: "group_chat_default_title") : invite.groupName)
+                ?? NameDisplay.text(invite.groupName) ?? String(localized: "group_chat_default_title")
             airRequests.append(AirRequest(id: invite.id,
                                           publicKey: invite.inviterKey,
                                           message: "",
                                           timeText: ChatListContent.timeText(for: invite.date, timeFormatter: timeFormatter, dateFormatter: dateFormatter),
                                           date: invite.date.timeIntervalSince1970,
                                           kind: .group(name: name,
-                                                       inviter: inviter.nickname.isEmpty ? inviter.publicKey : inviter.nickname,
+                                                       inviter: inviter.displayName,
                                                        inviterOnline: inviter.connectionStatus != .none)))
         }
 
@@ -504,7 +505,7 @@ private extension AirListDataSource {
                                     now: now,
                                     selfLinkSettling: linkSettling,
                                     askedAt: AirLocalStore.shared.askedAt(publicKey: friend.publicKey))
-            title = friend.nickname.isEmpty ? friend.publicKey : friend.nickname
+            title = friend.displayName
         }
         else {
             // The contact was removed and only the conversation is left: nobody to reach.
@@ -973,7 +974,7 @@ private extension AirListDataSource {
             return
         }
         weak var navigation: UINavigationController?
-        let controller = TextEditController(theme: theme, title: String(localized: "nickname"), defaultValue: friend.nickname, changeTextHandler: { [weak self] newValue in
+        let controller = TextEditController(theme: theme, title: String(localized: "nickname"), defaultValue: friend.cleanName, validatesName: true, changeTextHandler: { [weak self] newValue in
             guard let self = self, !friend.isInvalidated else {
                 return
             }
@@ -1043,8 +1044,8 @@ private extension AirListDataSource {
             return
         }
         // The same words as "Remove" in the dossier (E21).
-        let name = friend.nickname.isEmpty ? friend.publicKey : friend.nickname
-        let sheet = AirConfirm.sheet(title: String(localized: "air_dossier_remove_title_format", name),
+        let name = friend.displayName
+        let sheet = AirConfirm.sheet(title: String(localized: "air_dossier_remove_title_format", NameDisplay.isolate(name)),
                                      message: String(localized: "air_dossier_remove_message"),
                                      verb: String(localized: "alert_delete"),
                                      source: nil) { [weak self] in

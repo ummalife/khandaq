@@ -97,7 +97,7 @@ class GroupPeerPrivateController: PortraitChatController {
 
         super.init()
 
-        title = peer.peerName ?? String(localized: "group_peer_fallback_format", peer.peerId)
+        title = peer.displayName
         edgesForExtendedLayout = UIRectEdge()
         hidesBottomBarWhenPushed = true
     }
@@ -385,14 +385,14 @@ private extension GroupPeerPrivateController {
 
         let groupName = ChatListContent.groupTitle(for: chat)
         let presence = member.map { AirGroupRoster.statusLine(for: $0, now: Date().timeIntervalSince1970) }
-            ?? String(localized: "air_group_author_not_here_format", AirTranscript.shortName(name))
+            ?? String(localized: "air_group_author_not_here_format", NameDisplay.isolate(AirTranscript.shortName(name)))
         band.configure(online: isMemberOnline, presence: presence)
         // KHANDAQ (26.11.2026, DESIGN-group-contacts-private-mentions.md): a member who is not a contact shows their key
         // in this group here, with what it is not, and Add to contacts.
         let isContact = contact != nil
         intro.configure(String(localized: "air_group_private_note_format",
-                               groupName.isEmpty ? String(localized: "group_chat_default_title") : groupName,
-                               AirTranscript.shortName(name)),
+                               NameDisplay.isolate(groupName.isEmpty ? String(localized: "group_chat_default_title") : groupName),
+                               NameDisplay.isolate(AirTranscript.shortName(name))),
                         memberKey: isContact ? nil : (peerKey.isEmpty ? nil : peerKey))
         intro.memberKeyView.onCopy = { [weak self] in
             guard let self = self else {
@@ -444,13 +444,13 @@ private extension GroupPeerPrivateController {
             hint = ownNode
         }
         else if member == nil {
-            hint = AirComposeHint(text: String(localized: "air_group_author_not_here_format", name), dot: .none)
+            hint = AirComposeHint(text: String(localized: "air_group_author_not_here_format", NameDisplay.isolate(name)), dot: .none)
         }
         else if isMemberOnline {
-            hint = AirComposeHint(text: String(localized: "air_compose_hint_live_format", name), dot: .live)
+            hint = AirComposeHint(text: String(localized: "air_compose_hint_live_format", NameDisplay.isolate(name)), dot: .live)
         }
         else {
-            hint = AirComposeHint(text: String(localized: "air_group_private_hint_away_format", name), dot: .none)
+            hint = AirComposeHint(text: String(localized: "air_group_private_hint_away_format", NameDisplay.isolate(name)), dot: .none)
         }
         hintView.setHint(hint, animated: animated)
 

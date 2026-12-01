@@ -292,18 +292,19 @@ class AirGroupModelTests: XCTestCase {
 
     func testEveryChangeIsAskedInOneSentenceAndToldOnceDone() {
         let ask = AirGroupMemberAction.makeModerator.confirmation(name: "Amina")
-        XCTAssertEqual(ask.title, "Make Amina a moderator?")
+        XCTAssertEqual(ask.title, "Make \u{2068}Amina\u{2069} a moderator?")
         XCTAssertEqual(ask.message, "A moderator makes members observers and back and can remove them.")
-        XCTAssertEqual(AirGroupMemberAction.makeModerator.doneText(name: "Amina"), "Amina is a moderator now")
-        XCTAssertEqual(AirGroupMemberAction.kick.confirmation(name: "Omar").title, "Remove Omar from the group?")
-        XCTAssertEqual(AirGroupMemberAction.kick.doneText(name: "Omar"), "Omar is no longer in the group")
+        XCTAssertEqual(AirGroupMemberAction.makeModerator.doneText(name: "Amina"), "\u{2068}Amina\u{2069} is a moderator now")
+        XCTAssertEqual(AirGroupMemberAction.kick.confirmation(name: "Omar").title, "Remove \u{2068}Omar\u{2069} from the group?")
+        XCTAssertEqual(AirGroupMemberAction.kick.doneText(name: "Omar"), "\u{2068}Omar\u{2069} is no longer in the group")
         XCTAssertEqual(AirGroupMemberAction.makeObserver.role, .observer)
         XCTAssertNil(AirGroupMemberAction.kick.role)
 
         use("ru")
-        // The name stays as it is written, so it opens the question instead of taking a case ending.
-        XCTAssertEqual(AirGroupMemberAction.makeObserver.confirmation(name: "Амина").title, "Амина: сделать наблюдателем?")
-        XCTAssertEqual(AirGroupMemberAction.makeUser.doneText(name: "Омар"), "Омар теперь участник")
+        // The name stays as it is written, so it opens the question instead of taking a case ending. KHANDAQ (names,
+        // docs/NAMES.md §6.2): isolated (FSI ... PDI), so a name in another direction cannot turn the sentence.
+        XCTAssertEqual(AirGroupMemberAction.makeObserver.confirmation(name: "Амина").title, "\u{2068}Амина\u{2069}: сделать наблюдателем?")
+        XCTAssertEqual(AirGroupMemberAction.makeUser.doneText(name: "Омар"), "\u{2068}Омар\u{2069} теперь участник")
         XCTAssertEqual(AirGroupRoles.explanation(.observer), "Вы наблюдатель: читаете группу, но писать не можете. Право писать может дать модератор.")
     }
 
@@ -881,7 +882,7 @@ class AirGroupModelTests: XCTestCase {
 
         let before = memberRowsByName(dossier)
         let watched = try XCTUnwrap(before.values
-            .filter { onScreen($0, of: dossier) && !["Member 01", "Member 30"].contains($0.member.name) }
+            .filter { onScreen($0, of: dossier) && ![memberName(1), memberName(30)].contains($0.member.name) }
             .min { screenTop($0, of: dossier) < screenTop($1, of: dossier) }, "no row on the screen")
         let top = screenTop(watched, of: dossier)
 
@@ -910,8 +911,8 @@ class AirGroupModelTests: XCTestCase {
         for (name, row) in before {
             XCTAssertTrue(after[name] === row, "the row of \(name) was made again")
         }
-        XCTAssertEqual(after["Member 01"]?.member.isOnline, true)
-        XCTAssertEqual(after["Member 30"]?.member.isOnline, false)
+        XCTAssertEqual(after[memberName(1)]?.member.isOnline, true)
+        XCTAssertEqual(after[memberName(30)]?.member.isOnline, false)
         XCTAssertTrue(field.textField.isFirstResponder, "the search field lost the keyboard")
         XCTAssertFalse(onScreen(field, of: dossier), "the screen went back up to the search field")
     }
@@ -953,13 +954,14 @@ class AirGroupModelTests: XCTestCase {
     }
 
     func testAuthorsAreNamedWithTheRoleOfTheOnesInCharge() {
-        XCTAssertEqual(AirGroupTranscript.authorLabel(name: "Amina", role: .moderator), "Amina, moderator")
-        XCTAssertEqual(AirGroupTranscript.authorLabel(name: "Imam Khalid", role: .founder), "Imam Khalid, founder")
+        // KHANDAQ (names, docs/NAMES.md §6.2): a name with a role after it is isolated; one alone is not.
+        XCTAssertEqual(AirGroupTranscript.authorLabel(name: "Amina", role: .moderator), "\u{2068}Amina\u{2069}, moderator")
+        XCTAssertEqual(AirGroupTranscript.authorLabel(name: "Imam Khalid", role: .founder), "\u{2068}Imam Khalid\u{2069}, founder")
         XCTAssertEqual(AirGroupTranscript.authorLabel(name: "Bilal", role: .user), "Bilal")
         XCTAssertEqual(AirGroupTranscript.authorLabel(name: "Ibrahim", role: .observer), "Ibrahim")
         XCTAssertEqual(AirGroupTranscript.authorLabel(name: "Omar", role: nil), "Omar")
         use("ar")
-        XCTAssertEqual(AirGroupTranscript.authorLabel(name: "أمينة", role: .moderator), "أمينة، مشرف")
+        XCTAssertEqual(AirGroupTranscript.authorLabel(name: "أمينة", role: .moderator), "\u{2068}أمينة\u{2069}، مشرف")
     }
 
     func testMentionOfYouGoesByKeyAndByNameOnlyWithoutOne() {
@@ -1368,7 +1370,7 @@ class AirGroupModelTests: XCTestCase {
 
         use("ru")
         XCTAssertEqual(AirGroupTopicWords.groupName.title, "Название группы")
-        XCTAssertEqual(AirGroupTopicWords.originalNameLine(for: renamed), "Изначально «Book club»")
+        XCTAssertEqual(AirGroupTopicWords.originalNameLine(for: renamed), "Изначально «\u{2068}Book club\u{2069}»")
         XCTAssertEqual(errorAlert(for: .renameGroup, error: tooLong)?.title, "Не удалось сменить название")
         XCTAssertEqual(errorAlert(for: .renameGroup, error: tooLong)?.message, "Название слишком длинное.")
     }
@@ -1396,7 +1398,7 @@ class AirGroupModelTests: XCTestCase {
     /// Khandaq Community has one name.
     func testTheDossierTellsTheNameAGroupWasMadeWithOnlyWhileItGoesByAnother() throws {
         XCTAssertEqual(AirGroupTopicWords.originalNameLine(for: try groupChat(name: "Book club", topic: "Reading circle")),
-                       "Originally “Book club”")
+                       "Originally “\u{2068}Book club\u{2069}”")
         XCTAssertNil(AirGroupTopicWords.originalNameLine(for: try groupChat(name: "Book club", topic: nil)))
         XCTAssertNil(AirGroupTopicWords.originalNameLine(for: try groupChat(name: "Book club", topic: "")))
         XCTAssertNil(AirGroupTopicWords.originalNameLine(for: try groupChat(name: "Book club", topic: "Book club")), "renamed back")
@@ -1416,7 +1418,7 @@ class AirGroupModelTests: XCTestCase {
             world.dossier.loadViewIfNeeded()
         }
         XCTAssertEqual((view(in: group.dossier, "air.group.dossier.name") as? UILabel)?.text, "Reading circle")
-        XCTAssertEqual((view(in: group.dossier, "air.group.dossier.originalName") as? UILabel)?.text, "Originally “Book club”")
+        XCTAssertEqual((view(in: group.dossier, "air.group.dossier.originalName") as? UILabel)?.text, "Originally “\u{2068}Book club\u{2069}”")
         XCTAssertEqual((view(in: group.dossier, "air.group.dossier.settings") as? AirSettingRow)?.detailLabel.text,
                        "Your name in the group, the group's name, who joins and who writes")
         XCTAssertEqual((view(in: community.dossier, "air.group.dossier.name") as? UILabel)?.text, "Khandaq Community")
@@ -1679,15 +1681,22 @@ private extension AirGroupModelTests {
                                          submanagerFriends: OCTSubmanagerFriendsMock())
     }
 
-    /// Member `number` of the world's group ("Member 01" on) as objcTox has them once toxcore listed them: the peer row,
-    /// and the row that keeps them by key (inbox #50).
+    /// The name of member `number`, in letters only, in the order of the numbers: "Member Ab" for 1, "Member An" for
+    /// 13. A name with digits shows cleaned (docs/NAMES.md §5), so "Member 01" and "Member 13" both showed "Member".
+    func memberName(_ number: Int) -> String {
+        let letters = [UnicodeScalar(65 + number / 26), UnicodeScalar(97 + number % 26)].compactMap { $0 }
+        return "Member " + String(String.UnicodeScalarView(letters))
+    }
+
+    /// Member `number` of the world's group (memberName(1) on) as objcTox has them once toxcore listed them: the peer
+    /// row, and the row that keeps them by key (inbox #50).
     func addMember(_ number: Int, name: String? = nil, online: Bool = true, to world: DossierWorld) throws {
         let chatKey: String = world.chat.uniqueIdentifier
         let key = String(repeating: String(format: "%02x", number), count: 32)
         let peer = try appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self).init()
         peer.chatUniqueIdentifier = chatKey
         peer.peerId = Int32(number)
-        peer.peerName = name ?? String(format: "Member %02d", number)
+        peer.peerName = name ?? memberName(number)
         peer.peerPublicKeyHex = key
         world.realmManager.add(peer)
         let member = try appClass("OCTGroupMember", as: OCTGroupMember.Type.self).init()
@@ -1745,7 +1754,7 @@ private extension AirGroupModelTests {
         spin(1)
         let scroll = dossier.scroll
         dossier.view.layoutIfNeeded()
-        guard let row = memberRowsByName(dossier)["Member 13"] else {
+        guard let row = memberRowsByName(dossier)[memberName(13)] else {
             XCTFail("no row of Member 13")
             return
         }

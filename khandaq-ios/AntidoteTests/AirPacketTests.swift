@@ -762,7 +762,8 @@ class AirPacketTests: XCTestCase {
         meta.previewText = "quote"
         let parsed = MessageReplyHelper.parse(MessageReplyHelper.encode(meta, bodyText: "Салам"))
         let reply = try XCTUnwrap(parsed.reply)
-        XCTAssertEqual(reply.senderName, "Amina [work")
+        // The name read up to the header's first "]" is cleaned (docs/NAMES.md §5): the "[" goes too.
+        XCTAssertEqual(reply.senderName, "Amina work")
         XCTAssertEqual(reply.previewText, "quote")
         XCTAssertEqual(parsed.bodyText, "Салам")
     }

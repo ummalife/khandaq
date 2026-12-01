@@ -328,8 +328,9 @@ private extension LoginCoordinator {
         UserDefaultsManager().lastActiveProfile = profile
         // KHANDAQ (#15): profiles made without a name published "Khandaq" as their name in groups and
         // showed "(null)" in invitations. Seed it from the profile's name once.
-        if (manager.user.userName() ?? "").isEmpty {
-            _ = try? manager.user.setUserName(profile)
+        // KHANDAQ (names, docs/NAMES.md §3.4): the folder's name, cleaned, and only when that leaves a valid name.
+        if (manager.user.userName() ?? "").isEmpty, let name = OwnNameCheck.implicitName(fromProfile: profile) {
+            _ = try? manager.user.setUserName(name)
         }
         delegate?.loginCoordinatorDidLogin(self, manager: manager, password: password, options: options)
     }

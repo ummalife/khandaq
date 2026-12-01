@@ -231,7 +231,7 @@ class GroupContactsMentionsTests: XCTestCase {
             member("Иса Дагестани", key: "A1" + String(repeating: "0", count: 62)),
             member("محمد علي", key: "B2" + String(repeating: "0", count: 62)),
             member("Amina", key: "C3D4" + String(repeating: "0", count: 60)),
-            member("amina (laptop)", key: "e5f6" + String(repeating: "0", count: 60)),
+            member("amina", key: "e5f6" + String(repeating: "0", count: 60)),
             member("!!!", key: "0123456789" + String(repeating: "F", count: 54)),
             member("No key", key: ""),
         ]
@@ -244,6 +244,10 @@ class GroupContactsMentionsTests: XCTestCase {
         XCTAssertEqual(handles["0123456789" + String(repeating: "F", count: 54)], "u01234567")
         XCTAssertEqual(GroupMentionHelper.handles(for: [member("Amina", key: "C3D4" + String(repeating: "0", count: 60))]).values.first,
                        "Amina", "a handle of one member stays as it is")
+        // A handle is made of the cleaned name (docs/NAMES.md §4): what was punctuation does not end it.
+        XCTAssertEqual(GroupMentionHelper.handles(for: [member("Amina", key: "C3D4" + String(repeating: "0", count: 60)),
+                                                        member("amina (laptop)", key: "E5F6" + String(repeating: "0", count: 60))])
+                        .values.sorted(), ["Amina", "amina_laptop"])
     }
 
     func testTwinsWhoseKeysStartAlikeTakeEightCharacters() {

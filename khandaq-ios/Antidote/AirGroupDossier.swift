@@ -598,7 +598,7 @@ final class AirGroupDossierController: AirScrollController {
         }
         let controller = QRViewerController(theme: theme,
                                             text: "khandaq:group:\(key)",
-                                            heading: String(localized: "air_group_qr_heading_format", groupName),
+                                            heading: String(localized: "air_group_qr_heading_format", NameDisplay.isolate(groupName)),
                                             subtitle: String(localized: "air_group_qr_subtitle"))
         navigationController?.pushViewController(controller, animated: true)
     }
@@ -719,7 +719,7 @@ final class AirGroupDossierController: AirScrollController {
     }
 
     @objc private func leaveTapped(_ sender: UIView) {
-        let sheet = UIAlertController(title: String(localized: "air_group_leave_title_format", groupName),
+        let sheet = UIAlertController(title: String(localized: "air_group_leave_title_format", NameDisplay.isolate(groupName)),
                                       message: String(localized: "air_group_leave_message"),
                                       preferredStyle: .actionSheet)
         sheet.addAction(UIAlertAction(title: String(localized: "air_group_leave"), style: .destructive) { [weak self] _ in
@@ -826,7 +826,8 @@ final class AirGroupMemberSheet {
                 return
             }
             self.submanagerGroups.setPeerNotificationsSilent(!silent, peerId: now, for: self.chat)
-            self.toast(String(localized: silent ? "air_group_member_unmuted_format" : "air_group_member_muted_format", member.name))
+            self.toast(String(localized: silent ? "air_group_member_unmuted_format" : "air_group_member_muted_format",
+                              NameDisplay.isolate(member.name)))
         })
         let selfRole = submanagerGroups.selfRole(in: chat)
         for action in AirGroupMemberAction.available(on: member.role, by: selfRole) where allowed(action, on: member) {
@@ -859,7 +860,7 @@ final class AirGroupMemberSheet {
     /// The member's peer number now; nil, with a toast that says so, when they are not in the group now.
     private func currentPeerId(of member: AirGroupMember) -> UInt32? {
         guard let peer = currentPeer(of: member) else {
-            toast(String(localized: "air_group_author_not_here_format", member.name))
+            toast(String(localized: "air_group_author_not_here_format", NameDisplay.isolate(member.name)))
             return nil
         }
         return UInt32(bitPattern: peer.peerId)
@@ -946,7 +947,7 @@ final class AirGroupMemberSheet {
             return
         }
         guard let peer = currentPeer(of: member) else {
-            toast(String(localized: "air_group_author_not_here_format", member.name))
+            toast(String(localized: "air_group_author_not_here_format", NameDisplay.isolate(member.name)))
             return
         }
         let controller = GroupPeerPrivateController(theme: theme,
@@ -1157,11 +1158,9 @@ enum AirInviteCandidates {
         return list
     }
 
-    /// A contact as the list names them: their nickname, else their name, else the start of their key.
+    /// A contact as the list names them: their alias or name, cleaned, else "Contact #A1B2C3" (docs/NAMES.md §5).
     static func name(of friend: OCTFriend) -> String {
-        let nick = friend.nickname.trimmingCharacters(in: .whitespacesAndNewlines)
-        let name = nick.isEmpty ? (friend.name ?? "") : nick
-        return name.isEmpty ? AirKeyFormat.groups(friend.publicKey).prefix(2).joined(separator: " ") : name
+        return friend.displayName
     }
 }
 
@@ -1176,6 +1175,9 @@ enum AirGroupMembers {
         let selfRole = submanagerGroups.selfRole(in: chat)
         let connected = submanagerGroups.isGroupConnected(for: chat)
         var list: [AirGroupMember] = []
+        // KHANDAQ (names, docs/NAMES.md §5.5): a member is one row per key, never one per name; a key toxcore lists
+        // twice (an old peer number not dropped yet) keeps the row of the peer that is online.
+        var rowOfKey: [String: Int] = [:]
         var sawSelf = false
         if let peers = submanagerGroups.peers(for: chat) {
             for index in 0..<peers.count {
@@ -1185,29 +1187,63 @@ enum AirGroupMembers {
                 let id = UInt32(bitPattern: peer.peerId)
                 let isSelf = isSelfPeer(id, selfPeerId: selfId, groupNumber: chat.groupNumber)
                 sawSelf = sawSelf || isSelf
-                let stored = peer.peerName ?? ""
-                let name = stored.isEmpty ? String(localized: "group_peer_fallback_format", peer.peerId) : stored
-                list.append(AirGroupMember(peerId: id,
-                                           name: name,
-                                           publicKey: (peer.peerPublicKeyHex ?? "").uppercased(),
-                                           role: isSelf ? selfRole : submanagerGroups.peerRole(withId: id, in: chat),
-                                           isOnline: isSelf ? connected : submanagerGroups.isGroupPeerOnline(withId: id, in: chat),
-                                           lastSeen: submanagerGroups.groupPeerLastSeenDateInterval(forPeerId: id, in: chat),
-                                           isSelf: isSelf))
+                let key = (peer.peerPublicKeyHex ?? "").uppercased()
+                // Your own name through the same display path as everyone's (§7), cleaned.
+                let clean = NameDisplay.memberCleanName(peer.peerName)
+                let member = AirGroupMember(peerId: id,
+                                            name: clean.isEmpty ? (isSelf ? String(localized: "air_you") : peer.displayName) : clean,
+                                            publicKey: key,
+                                            role: isSelf ? selfRole : submanagerGroups.peerRole(withId: id, in: chat),
+                                            isOnline: isSelf ? connected : submanagerGroups.isGroupPeerOnline(withId: id, in: chat),
+                                            lastSeen: submanagerGroups.groupPeerLastSeenDateInterval(forPeerId: id, in: chat),
+                                            isSelf: isSelf,
+                                            cleanName: clean)
+                if !key.isEmpty, let row = rowOfKey[key] {
+                    if member.isSelf || (member.isOnline && !list[row].isOnline && !list[row].isSelf) {
+                        list[row] = member
+                    }
+                    continue
+                }
+                if !key.isEmpty {
+                    rowOfKey[key] = list.count
+                }
+                list.append(member)
             }
         }
         if !sawSelf {
             let own = (try? submanagerGroups.groupSelfPeerName(for: chat)) ?? ""
             list.append(AirGroupMember(peerId: selfId,
-                                       name: own.isEmpty ? String(localized: "air_you") : own,
+                                       name: NameDisplay.own(own),
                                        publicKey: "",
                                        role: selfRole,
                                        isOnline: connected,
                                        lastSeen: 0,
-                                       isSelf: true))
+                                       isSelf: true,
+                                       cleanName: NameDisplay.clean(own)))
         }
         list.append(contentsOf: unlisted(chat: chat, submanagerGroups: submanagerGroups, listed: list))
-        return AirGroupRoster.sorted(list)
+        return AirGroupRoster.sorted(sameNamesApart(list))
+    }
+
+    /// KHANDAQ (names, docs/NAMES.md §5.5): members two or more of whom have the same cleaned name, each with the
+    /// suffix of their key after it, "Isa #A1B2C3": a name is anyone's to take, and cleaning makes look-alikes equal.
+    /// Their handles still come from the name alone (cleanName).
+    static func sameNamesApart(_ members: [AirGroupMember]) -> [AirGroupMember] {
+        var names: [String: String] = [:]
+        for member in members {
+            if let clean = member.cleanName, !clean.isEmpty {
+                names[member.identity] = clean
+            }
+        }
+        let apart = NameDisplay.disambiguated(names)
+        return members.map { member in
+            guard let shown = apart[member.identity], shown != member.name, let clean = member.cleanName, !clean.isEmpty else {
+                return member
+            }
+            return AirGroupMember(peerId: member.peerId, name: shown, publicKey: member.publicKey, role: member.role,
+                                  isOnline: member.isOnline, lastSeen: member.lastSeen, isSelf: member.isSelf,
+                                  cleanName: clean)
+        }
     }
 
     /// KHANDAQ (inbox #50, 29.11.2026): the members this device knew in the group that toxcore does not list now,
@@ -1218,24 +1254,24 @@ enum AirGroupMembers {
         guard let known = submanagerGroups.knownMembers(for: chat), known.count > 0 else {
             return []
         }
-        let listedKeys = Set(listed.map { $0.publicKey }.filter { !$0.isEmpty })
+        var listedKeys = Set(listed.map { $0.publicKey }.filter { !$0.isEmpty })
         var members: [AirGroupMember] = []
         for index in 0..<known.count {
             guard let member = known.object(at: index) as? OCTGroupMember, !member.isInvalidated else {
                 continue
             }
             let key = member.publicKeyHex.uppercased()
-            guard !key.isEmpty, !listedKeys.contains(key) else {
+            guard !key.isEmpty, listedKeys.insert(key).inserted else {
                 continue
             }
-            let stored = member.name ?? ""
             members.append(AirGroupMember(peerId: AirGroupMember.unlistedPeerId,
-                                          name: stored.isEmpty ? AirKeyFormat.groups(key).prefix(2).joined(separator: " ") : stored,
+                                          name: member.displayName,
                                           publicKey: key,
                                           role: OCTToxGroupRole(rawValue: Int(member.role)) ?? .user,
                                           isOnline: false,
                                           lastSeen: member.lastSeenDateInterval,
-                                          isSelf: false))
+                                          isSelf: false,
+                                          cleanName: NameDisplay.memberCleanName(member.name)))
         }
         return members
     }

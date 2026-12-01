@@ -30,11 +30,11 @@ enum AirGroupContactOffer {
     static func text(for result: OCTGroupContactOfferResult, name: String, groupName: String) -> String {
         switch result {
             case .sent:
-                return String(localized: "air_group_contact_request_sent_format", name)
+                return String(localized: "air_group_contact_request_sent_format", NameDisplay.isolate(name))
             case .memberOffline:
                 return waitingText(name: name, groupName: groupName)
             case .alreadyContact:
-                return String(localized: "air_group_contact_now_format", name)
+                return String(localized: "air_group_contact_now_format", NameDisplay.isolate(name))
             case .failed:
                 return String(localized: "air_group_contact_failed")
         }
@@ -42,7 +42,7 @@ enum AirGroupContactOffer {
 
     /// While an offer waits for its member: "The request goes when «B» is back in «G»."
     static func waitingText(name: String, groupName: String) -> String {
-        return String(localized: "air_group_contact_waiting_format", name, groupName)
+        return String(localized: "air_group_contact_waiting_format", NameDisplay.isolate(name), NameDisplay.isolate(groupName))
     }
 
     /// The group's name as the list shows it.
@@ -269,10 +269,8 @@ struct AirGroupMemberMatch: Equatable {
                                               groupNumber: chat.groupNumber) else {
                 continue
             }
-            let stored = peer.peerName ?? ""
-            let name = stored.isEmpty ? String(localized: "group_peer_fallback_format", peer.peerId) : stored
             return AirGroupMemberMatch(memberKey: hex.uppercased(),
-                                       name: name,
+                                       name: peer.displayName,
                                        groupName: AirGroupContactOffer.groupTitle(of: chat),
                                        chat: chat)
         }
@@ -284,8 +282,9 @@ struct AirGroupMemberMatch: Equatable {
                   let known = submanagerGroups.knownMemberName(forPublicKeyHex: hex, in: chat) else {
                 continue
             }
-            // A member known by their key alone (a private message of ours to them) is named by its start.
-            let name = known.isEmpty ? String(hex.prefix(8)).uppercased() : known
+            // A member known by their key alone (a private message of ours to them) is named by the label of their
+            // key, "Member #A1B2C3"; every name is cleaned (docs/NAMES.md §5).
+            let name = NameDisplay.member(raw: known, publicKey: hex)
             return AirGroupMemberMatch(memberKey: hex.uppercased(), name: name, groupName: AirGroupContactOffer.groupTitle(of: chat), chat: chat)
         }
         return nil
@@ -293,7 +292,7 @@ struct AirGroupMemberMatch: Equatable {
 
     /// What the line says of the member: "«B» in the group «G»".
     var title: String {
-        return String(localized: "air_cmd_member_format", name, groupName)
+        return String(localized: "air_cmd_member_format", NameDisplay.isolate(name), NameDisplay.isolate(groupName))
     }
 
     static func == (left: AirGroupMemberMatch, right: AirGroupMemberMatch) -> Bool {

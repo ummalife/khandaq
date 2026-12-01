@@ -55,7 +55,7 @@ enum ChatListContent {
             return Preview(text: LocationMessage.parse(body) == nil ? body : LocationMessage.title, kind: .message)
         }
         else if let file = message.messageFile {
-            let fileName = file.fileName ?? ""
+            let fileName = NameDisplay.isolate(NameDisplay.fileName(file.fileName))
             return Preview(text: String(localized: message.isOutgoing() ? "chat_outgoing_file" : "chat_incoming_file") + " \(fileName)",
                            kind: .message)
         }
@@ -87,7 +87,9 @@ enum ChatListContent {
         if let fixed = KhandaqCommunity.displayName(for: chat) {
             return fixed
         }
-        return (chat.groupTopic?.isEmpty == false ? chat.groupTopic : chat.groupName)
+        // KHANDAQ (names, docs/NAMES.md §8): display-safe text (no bidi or invisible controls, one line); a topic with
+        // nothing left gives way to the name.
+        return NameDisplay.text(chat.groupTopic) ?? NameDisplay.text(chat.groupName)
             ?? String(localized: "group_chat_default_title")
     }
 
@@ -227,7 +229,7 @@ enum ChatListContent {
         }
         else {
             let friend = chat.friends.lastObject() as? OCTFriend
-            title = friend?.nickname ?? String(localized: "contact_deleted")
+            title = friend?.displayName ?? String(localized: "contact_deleted")
             photo = friend?.avatarData.flatMap { UIImage(data: $0) }
         }
 
@@ -256,9 +258,16 @@ enum ChatListContent {
         if chat.isGroup {
             memberPhotos.reload(chat: chat, submanagerGroups: submanagerGroups, submanagerObjects: submanagerObjects)
         }
+        // KHANDAQ (names, docs/NAMES.md §9): a quote names its author as this device does, as in the conversation.
+        let replyAuthorNames = chat.isGroup
+            ? ReplyAuthorNames(AirGroupMembers.load(chat: chat, submanagerGroups: submanagerGroups)
+                .map { (key: $0.publicKey, name: $0.name) })
+            : ReplyAuthorNames([(key: (chat.friends.lastObject() as? OCTFriend)?.publicKey,
+                                 name: (chat.friends.lastObject() as? OCTFriend)?.displayName ?? "")])
         let entries = ChatPreviewController.entries(of: recent, in: chat, groups: submanagerGroups,
                                                     memberPhotos: memberPhotos.byMember) { reply, message in
-            deletedReplyTargets.marked(reply, of: message, in: allMessages)
+            MessageReplyHelper.namedLocally(deletedReplyTargets.marked(reply, of: message, in: allMessages),
+                                            by: replyAuthorNames)
         }
 
         return ChatPreviewController(theme: theme,

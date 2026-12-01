@@ -24,6 +24,11 @@ class TextEditController: UIViewController {
     fileprivate var captionLabel: UILabel!
     fileprivate var textField: UITextField!
     fileprivate var textView: UITextView!
+    /// KHANDAQ (names, docs/NAMES.md §3.3): an alias is an own name: checked as it is typed, what is wrong said under
+    /// the field, Done off while it breaks a rule. Empty is allowed: it gives the contact their own name back.
+    fileprivate let validatesName: Bool
+    fileprivate var noteLabel: UILabel?
+    fileprivate let nameCheck = OwnNameCheck()
 
     /**
         Creates controller for editing single text field.
@@ -35,10 +40,12 @@ class TextEditController: UIViewController {
           - changeTextHandler: Handler called when user have changed the text.
           - userFinishedEditing: Handler called when user have finished editing.
      */
-    init(theme: Theme, title: String, defaultValue: String?, multiline: Bool = false, changeTextHandler: @escaping (String) -> Void, userFinishedEditing: @escaping () -> Void) {
+    init(theme: Theme, title: String, defaultValue: String?, multiline: Bool = false, validatesName: Bool = false,
+         changeTextHandler: @escaping (String) -> Void, userFinishedEditing: @escaping () -> Void) {
         self.theme = theme
         self.defaultValue = defaultValue
         self.multiline = multiline
+        self.validatesName = validatesName && !multiline
         self.changeTextHandler = changeTextHandler
         self.userFinishedEditing = userFinishedEditing
 
@@ -70,8 +77,44 @@ class TextEditController: UIViewController {
     }
 
     @objc func donePressed() {
-        changeTextHandler(currentText)
+        guard handOver(currentText) else {
+            return
+        }
         userFinishedEditing()
+    }
+
+    /// Gives `text` to the handler; false for a name that breaks a rule, which is not given (validatesName). A name is
+    /// given normalized, and only when it is not the one the editor opened with.
+    @discardableResult
+    fileprivate func handOver(_ text: String) -> Bool {
+        guard validatesName else {
+            changeTextHandler(text)
+            return true
+        }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            if !(defaultValue ?? "").isEmpty {
+                changeTextHandler("")
+            }
+            return true
+        }
+        guard let name = nameCheck.settle(text).normalized else {
+            return false
+        }
+        if name != defaultValue {
+            changeTextHandler(name)
+        }
+        return true
+    }
+
+    @objc fileprivate func nameChanged() {
+        let text = currentText
+        let verdict = nameCheck.textChanged(text)
+        let allowed = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || verdict.isValid
+        navigationItem.rightBarButtonItem?.isEnabled = allowed
+        if allowed {
+            noteLabel?.text = nil
+        }
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -83,7 +126,7 @@ class TextEditController: UIViewController {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
 
-        changeTextHandler(currentText)
+        handOver(currentText)
     }
 
     fileprivate var activeEditor: UIView {
@@ -97,8 +140,9 @@ class TextEditController: UIViewController {
 
 extension TextEditController: UITextFieldDelegate {
     func textFieldShouldReturn(_ textField: UITextField) -> Bool {
-        changeTextHandler(textField.text ?? "")
-        userFinishedEditing()
+        if handOver(textField.text ?? "") {
+            userFinishedEditing()
+        }
 
         return false
     }
@@ -144,6 +188,24 @@ private extension TextEditController {
         textField.leftViewMode = .always
         textField.clearButtonMode = .whileEditing
         view.addSubview(textField)
+
+        if validatesName {
+            let note = UILabel()
+            note.font = UIFont.systemFont(ofSize: 13.0)
+            note.textColor = theme.colorForType(.ChatListCellMessage)
+            note.numberOfLines = 0
+            note.accessibilityIdentifier = "text.edit.name.note"
+            view.addSubview(note)
+            noteLabel = note
+            nameCheck.onWords = { [weak self] words in
+                guard let self = self else {
+                    return
+                }
+                let empty = self.currentText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                self.noteLabel?.text = empty ? nil : words
+            }
+            textField.addTarget(self, action: #selector(TextEditController.nameChanged), for: .editingChanged)
+        }
     }
 
     func installConstraints() {
@@ -158,6 +220,12 @@ private extension TextEditController {
             $0.leading.equalTo(view).offset(Constants.Offset)
             $0.trailing.equalTo(view).offset(-Constants.Offset)
             $0.height.equalTo(multiline ? Constants.MultilineFieldHeight : Constants.FieldHeight)
+        }
+
+        noteLabel?.snp.makeConstraints {
+            $0.top.equalTo(activeEditor.snp.bottom).offset(8.0)
+            $0.leading.equalTo(view).offset(Constants.Offset)
+            $0.trailing.equalTo(view).offset(-Constants.Offset)
         }
     }
 }

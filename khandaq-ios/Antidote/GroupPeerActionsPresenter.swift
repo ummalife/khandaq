@@ -75,10 +75,10 @@ enum GroupPeerActionsPresenter {
         // the sheet is up: the member's key is taken now, and each action finds their number again when it runs.
         let memberKey = peer.peerPublicKeyHex ?? ""
         let memberPeerId = UInt32(bitPattern: peer.peerId)
-        let peerName = peer.peerName ?? String(localized: "group_peer_fallback_format", peer.peerId)
+        let peerName = peer.displayName
         let currentPeer: () -> OCTGroupPeer? = {
             guard let current = AirGroupMembers.peer(key: memberKey, peerId: memberPeerId, in: chat, submanagerGroups: submanagerGroups) else {
-                AirToast.show(String(localized: "air_group_author_not_here_format", peerName), in: viewController.view)
+                AirToast.show(String(localized: "air_group_author_not_here_format", NameDisplay.isolate(peerName)), in: viewController.view)
                 return nil
             }
             return current

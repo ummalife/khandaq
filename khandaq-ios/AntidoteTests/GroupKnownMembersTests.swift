@@ -368,8 +368,8 @@ final class GroupKnownMembersTests: XCTestCase {
     // MARK: - Names and keys
 
     /// A member is the key: a new name is kept, a new peer id is the same member, and the id another member takes is
-    /// that other member. A member without a name shows the start of their key, not the stand-in "Peer 2" of OCTTox,
-    /// whose number is not theirs once they are offline.
+    /// that other member. A member without a name shows the label of their key (docs/NAMES.md §5.3, "Member #0A0A0A"),
+    /// not the stand-in "Peer 2" of OCTTox, whose number is not theirs once they are offline.
     func testAMemberIsKeptByKeyThroughANewNameAndANewPeerId() throws {
         let groups = try start(listing: [amina(1), MembersTox.Peer(peerId: 2, key: key("0A"), name: "", role: .user, online: true)])
         groups.refreshPeers(for: chat)
@@ -378,7 +378,7 @@ final class GroupKnownMembersTests: XCTestCase {
 
         let restarted = try start(listing: [])
         restarted.refreshPeers(for: chat)
-        XCTAssertEqual(members().map { $0.name }, ["AZ iOS", "0A0A 0A0A", "Amina K"])
+        XCTAssertEqual(members().map { $0.name }, ["AZ iOS", "Amina K", NameDisplay.member(raw: "", publicKey: key("0A"))])
 
         // Amina comes back on id 3, and Farid on the id she had.
         tox?.peers = [MembersTox.Peer(peerId: 3, key: key("A1"), name: "Amina K", role: .user, online: true),

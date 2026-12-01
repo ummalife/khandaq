@@ -7,6 +7,7 @@
 #import "OCTNgcHskStore.h"
 #import "OCTNgcHskDirectory.h"
 #import "OCTLogging.h"
+#import "OCTTox+Private.h"
 
 static NSString *const kVerifiedRowPrefix = @"kqhistver_";
 /** KHANDAQ (inbox #72): what the author's live copy proved; never read as a verdict (see the header). */
@@ -91,15 +92,19 @@ static NSData *msgIdData(uint32_t messageId)
     return [NSData dataWithBytes:bytes length:sizeof(bytes)];
 }
 
-/** Exactly 25 bytes: truncated or null-padded, as the wire format fixes it. */
+/**
+ * Exactly 25 bytes: truncated or null-padded, as the wire format fixes it. KHANDAQ (names, docs/NAMES.md §9): truncated
+ * on a character's boundary, never inside a letter.
+ */
 static NSData *peerNameField(NSString *peerName)
 {
     NSMutableData *out = [NSMutableData dataWithLength:kOCTNgcHistSigPeerNameSize];
     NSData *raw = [peerName dataUsingEncoding:NSUTF8StringEncoding];
     if (raw.length > 0) {
-        [out replaceBytesInRange:NSMakeRange(0, MIN(raw.length, kOCTNgcHistSigPeerNameSize))
-                       withBytes:raw.bytes
-                          length:MIN(raw.length, kOCTNgcHistSigPeerNameSize)];
+        NSUInteger length = raw.length > kOCTNgcHistSigPeerNameSize
+            ? [OCTTox utf8LengthOfMessage:peerName fittingLength:kOCTNgcHistSigPeerNameSize]
+            : raw.length;
+        [out replaceBytesInRange:NSMakeRange(0, length) withBytes:raw.bytes length:length];
     }
     return out;
 }

@@ -280,7 +280,7 @@ extension ChatListTableManager: UITableViewDataSource {
 
         if let friend = friend {
             avatarData = friend.avatarData
-            nickname = friend.nickname
+            nickname = friend.displayName
             connectionStatus = friend.connectionStatus
             userStatus = friend.status
         }

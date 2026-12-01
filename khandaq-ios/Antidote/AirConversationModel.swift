@@ -331,7 +331,7 @@ enum AirPresenceLine {
     /// KHANDAQ (inbox #81): the person's own link is down, and they are online in a group of yours as the member you
     /// exchanged IDs with there (AirContactInGroup): "online in «Book club»".
     static func inGroupText(groupName: String) -> String {
-        return String(localized: "air_presence_in_group_format", groupName)
+        return String(localized: "air_presence_in_group_format", NameDisplay.isolate(groupName))
     }
 
     static func awayText(seconds: TimeInterval) -> String {
@@ -372,15 +372,15 @@ struct AirComposeHint: Equatable {
             return AirComposeHint(text: "", dot: .none)
         }
         if reach.isLive {
-            return AirComposeHint(text: String(localized: "air_compose_hint_live_format", name), dot: .live)
+            return AirComposeHint(text: String(localized: "air_compose_hint_live_format", NameDisplay.isolate(name)), dot: .live)
         }
-        return AirComposeHint(text: String(localized: "air_compose_hint_wait_format", name), dot: .transit)
+        return AirComposeHint(text: String(localized: "air_compose_hint_wait_format", NameDisplay.isolate(name)), dot: .transit)
     }
 
     /// KHANDAQ (inbox #81): the person is online in a group of yours while the link of the two of you is down
     /// (AirContactInGroup): the message waits for that link, and goes by itself once it is up.
     static func waitsForDirectLink(name: String) -> AirComposeHint {
-        return AirComposeHint(text: String(localized: "air_compose_hint_wait_direct_format", name), dot: .transit)
+        return AirComposeHint(text: String(localized: "air_compose_hint_wait_direct_format", NameDisplay.isolate(name)), dot: .transit)
     }
 
     /// While our own node is not connected the hint says so rather than blaming the other side

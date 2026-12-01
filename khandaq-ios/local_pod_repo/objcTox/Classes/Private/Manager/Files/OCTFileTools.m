@@ -56,9 +56,40 @@
 
 #pragma mark -  Private
 
+/**
+ * KHANDAQ (names, docs/NAMES.md §8): the name a peer gave a file without what can make it read as another name or
+ * lose it: controls (a NUL cut the path, and the file was lost), U+FFFD of a broken byte, bidi controls
+ * (`invoice\u202Efdp.exe` read as `invoiceexe.pdf`) and the invisible ones; the edges trimmed. The app shows the
+ * name and takes its type through the same rule (KhandaqNames.sanitizeDisplayText).
+ */
++ (NSString *)displaySafeFileName:(NSString *)fileName
+{
+    static NSCharacterSet *dropped;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        NSMutableCharacterSet *set = [NSMutableCharacterSet characterSetWithRange:NSMakeRange(0x00, 0x20)];
+        [set addCharactersInRange:NSMakeRange(0x7F, 0x21)];
+        [set addCharactersInRange:NSMakeRange(0x061C, 1)];
+        [set addCharactersInRange:NSMakeRange(0x200B, 1)];
+        [set addCharactersInRange:NSMakeRange(0x200E, 2)];
+        [set addCharactersInRange:NSMakeRange(0x2028, 7)];
+        [set addCharactersInRange:NSMakeRange(0x2060, 5)];
+        [set addCharactersInRange:NSMakeRange(0x2066, 4)];
+        [set addCharactersInRange:NSMakeRange(0xFEFF, 1)];
+        [set addCharactersInRange:NSMakeRange(0xFFFD, 1)];
+        dropped = [set copy];
+    });
+
+    if (fileName.length == 0 || [fileName rangeOfCharacterFromSet:dropped].location == NSNotFound) {
+        return [fileName stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]] ?: @"";
+    }
+    NSString *kept = [[fileName componentsSeparatedByCharactersInSet:dropped] componentsJoinedByString:@""];
+    return [kept stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+}
+
 + (NSString *)safeNameForFileName:(NSString *)fileName
 {
-    NSString *safeName = [fileName lastPathComponent];
+    NSString *safeName = [[self displaySafeFileName:fileName] lastPathComponent];
     if ((safeName.length == 0) || [safeName isEqualToString:@"."] || [safeName isEqualToString:@".."] ||
         [safeName containsString:@"/"] || [safeName containsString:@"\\"] || [safeName containsString:@".."])
     {

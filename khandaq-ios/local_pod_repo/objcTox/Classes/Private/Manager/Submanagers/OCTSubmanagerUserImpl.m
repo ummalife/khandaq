@@ -91,7 +91,19 @@
 
 - (BOOL)setUserName:(NSString *)name error:(NSError **)error
 {
-    if ([[self.dataSource managerGetTox] setNickname:name error:error]) {
+    // KHANDAQ (names, docs/NAMES.md §3.3): the core refuses an own name that breaks a rule; the screens never send one.
+    NSString *valid = OCTValidatedOwnName(name);
+
+    if (name && ! valid) {
+        if (error) {
+            *error = [NSError errorWithDomain:kOCTManagerErrorDomain
+                                         code:OCTOwnNameErrorRefused
+                                     userInfo:@{NSLocalizedDescriptionKey : @"The name breaks a rule of an own name"}];
+        }
+        return NO;
+    }
+
+    if ([[self.dataSource managerGetTox] setNickname:valid error:error]) {
         [self.dataSource managerSaveTox];
         return YES;
     }

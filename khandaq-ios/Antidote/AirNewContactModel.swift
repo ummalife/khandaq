@@ -276,7 +276,7 @@ enum AirKeyLine: Equatable {
             case .own:
                 return String(localized: "air_nc_key_own")
             case .contact(_, let name):
-                return String(localized: "air_nc_key_contact_format", name)
+                return String(localized: "air_nc_key_contact_format", NameDisplay.isolate(name))
             case .member(let match, let waiting):
                 return waiting ? AirGroupContactOffer.waitingText(name: match.name, groupName: match.groupName) : match.title
             case .unknown:

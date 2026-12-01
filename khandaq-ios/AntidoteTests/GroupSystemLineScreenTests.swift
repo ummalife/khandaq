@@ -75,7 +75,7 @@ final class GroupSystemLineScreenTests: XCTestCase {
         XCTAssertTrue(button.accessibilityActivate())
         settle(for: 0.4)
         XCTAssertNil(screen.presentedViewController, "a line opened the member of the same name under another key")
-        XCTAssertTrue(toastTexts(in: screen.view).contains(String(localized: "air_group_author_not_here_format", "Amina")))
+        XCTAssertTrue(toastTexts(in: screen.view).contains(String(localized: "air_group_author_not_here_format", NameDisplay.isolate("Amina"))))
     }
 
     /// An older row, which kept no key, and a line that names you are no buttons, and opening their names opens nothing.

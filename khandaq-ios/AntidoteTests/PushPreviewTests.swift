@@ -114,7 +114,7 @@ final class PushPreviewTests: XCTestCase {
 
         let shown = PushPreviewText.content(for: preview, showsContent: true, language: "en")
         XCTAssertEqual(shown.title, "Book club")
-        XCTAssertEqual(shown.body, "Amina: Reacted ❤️ to your voice message")
+        XCTAssertEqual(shown.body, "\u{2068}Amina\u{2069}: Reacted ❤️ to your voice message")
     }
 
     func testALongTextIsShortenedToFit() {
@@ -348,7 +348,7 @@ final class PushPreviewTests: XCTestCase {
                                                  language: "en",
                                                  now: Date(timeIntervalSince1970: sentAt + 60)))
         XCTAssertEqual(content.title, "Book club")
-        XCTAssertEqual(content.body, "Isa: Salam")
+        XCTAssertEqual(content.body, "\u{2068}Isa\u{2069}: Salam")
         XCTAssertEqual(content.userInfo["khq_gid"] as? String, groupChatId)
         XCTAssertEqual(content.userInfo["khq_ev"] as? String, NotificationCoordinator.groupEventKey(of: live))
 
@@ -472,7 +472,7 @@ final class PushPreviewTests: XCTestCase {
                                                  language: "en",
                                                  now: Date(timeIntervalSince1970: sentAt + 60)))
         XCTAssertEqual(content.title, "Book club")
-        XCTAssertEqual(content.body, "Isa: Wake  test\none")
+        XCTAssertEqual(content.body, "\u{2068}Isa\u{2069}: Wake  test\none")
         XCTAssertEqual(content.userInfo["khq_gid"] as? String, groupChatId)
         XCTAssertNil(content.userInfo["khq_ev"])
         XCTAssertEqual(content.userInfo["khq_tm"] as? String, waitedMark)

@@ -69,7 +69,7 @@ final class GroupPrivateScreenRecipientTests: XCTestCase {
         XCTAssertEqual(screen.peerKey, borisKey)
         XCTAssertFalse(field.fieldEnabled, "the field takes a message for a member who is not in the group")
         XCTAssertEqual(try band(of: screen).accessibilityLabel,
-                       String(localized: "air_group_author_not_here_format", "Boris"))
+                       String(localized: "air_group_author_not_here_format", NameDisplay.isolate("Boris")))
 
         field.text = "Only for you"
         screen.chatInputViewSendButtonPressed(field)
@@ -121,11 +121,11 @@ final class GroupPrivateScreenRecipientTests: XCTestCase {
         let screen = try open(chat, peer: isa, realm, groups)
         let hint = try XCTUnwrap(inputView(of: screen).hintView, "the field has no line under it")
         XCTAssertEqual(screen.title, "Isa Windows")
-        XCTAssertEqual(hint.hint.text, String(localized: "air_compose_hint_live_format", "Isa Windows"))
+        XCTAssertEqual(hint.hint.text, String(localized: "air_compose_hint_live_format", NameDisplay.isolate("Isa Windows")))
 
         groups.onlinePeers[groupNumber] = []
         peersUpdated(chat)
-        XCTAssertEqual(hint.hint.text, String(localized: "air_group_private_hint_away_format", "Isa Windows"))
+        XCTAssertEqual(hint.hint.text, String(localized: "air_group_private_hint_away_format", NameDisplay.isolate("Isa Windows")))
 
         // The member leaves: objcTox gives their row to the member who has the number now.
         try write(realm) {
@@ -133,7 +133,7 @@ final class GroupPrivateScreenRecipientTests: XCTestCase {
             isa.peerName = "Carol"
         }
         peersUpdated(chat)
-        XCTAssertEqual(hint.hint.text, String(localized: "air_group_author_not_here_format", "Isa Windows"))
+        XCTAssertEqual(hint.hint.text, String(localized: "air_group_author_not_here_format", NameDisplay.isolate("Isa Windows")))
     }
 
     /// KHANDAQ (30.11.2026): every toxcore released so far counts the type byte of a private message against its 1372

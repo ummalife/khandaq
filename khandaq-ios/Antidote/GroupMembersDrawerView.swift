@@ -126,7 +126,7 @@ final class GroupMembersDrawerView: UIView {
     }
 
     private func configureCell(_ cell: UITableViewCell, peer: OCTGroupPeer) {
-        let peerName = peer.peerName ?? String(localized: "group_peer_fallback_format", peer.peerId)
+        let peerName = peer.displayName
         cell.textLabel?.text = peerName
         cell.textLabel?.font = UIFont.preferredFont(forTextStyle: .body)
         cell.textLabel?.numberOfLines = 1

@@ -427,8 +427,9 @@ private extension AppCoordinator {
                 // KHANDAQ (#15): seed the Tox self-name from the profile name on auto-login too
                 // (mirrors the manual-login heal), so existing profiles with an empty self-name stop
                 // publishing "Khandaq" as their NGC peer name / showing "(null)" in invites.
-                if (manager.user.userName() ?? "").isEmpty,
-                   let profileName = UserDefaultsManager().lastActiveProfile, !profileName.isEmpty {
+                // KHANDAQ (names, docs/NAMES.md §3.4): cleaned, and only when that leaves a valid name.
+                if (manager.user.userName() ?? "").isEmpty, // names: raw (only whether there is one)
+                   let profileName = OwnNameCheck.implicitName(fromProfile: UserDefaultsManager().lastActiveProfile) {
                     _ = try? manager.user.setUserName(profileName)
                 }
                 self.activeCoordinator = self.createRunningCoordinatorWithManager(manager,

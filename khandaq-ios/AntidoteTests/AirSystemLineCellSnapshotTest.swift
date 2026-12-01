@@ -51,9 +51,10 @@ class AirSystemLineCellSnapshotTest: CellSnapshotTest {
         ])
     }
 
-    /// A name too long for two lines is cut inside itself; the end of the line stays.
+    /// A name too long for two lines is cut inside itself; the end of the line stays. A name is 64 code points at most
+    /// (NAMES.md §3), so this one is in capitals, the widest letters of a name that long.
     func testALongNameIsCutInsideItself() throws {
-        let long = "Abdurrahman ibn Abdullah al-Harithi of the Old City Library Reading Circle and Study Group of Tuesdays"
+        let long = "ABDURRAHMAN IBN ABDULLAH AL HARITHI OF THE OLD CITY LIBRARY HALL"
         try verifyLog([
             .entry("Who is that?", author: "Amina", key: amina),
             .line(try line("en", "group_system_peer_joined", [(long, usama)])),
@@ -82,8 +83,9 @@ class AirSystemLineCellSnapshotTest: CellSnapshotTest {
         ])
     }
 
-    /// Markup, Khandaq's markup, a line break and a right-to-left override in names: each line is one line of words,
-    /// the words after each name in their order; an older row that kept such a name in its words is one line too.
+    /// Markup, Khandaq's markup, a line break and a right-to-left override in names: each name is shown cleaned (NAMES.md
+    /// §5), each line is one line of words, the words after each name in their order; an older row that kept such a name
+    /// in its words is one line too.
     func testMarkupAndAnOverrideInANameAreWords() throws {
         try verifyLog([
             .line(try line("en", "group_system_peer_joined", [("<b>Usama</b>", usama)])),

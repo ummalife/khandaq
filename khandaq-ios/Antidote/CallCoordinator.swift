@@ -166,7 +166,7 @@ class CallCoordinator: NSObject {
             var nickname = String(localized: "contact_deleted")
 
             if let friend = chat.friends.lastObject() as? OCTFriend {
-                nickname = friend.nickname
+                nickname = friend.displayName
             }
 
             let controller = CallActiveController(theme: theme, callerName: nickname)
@@ -211,7 +211,8 @@ extension CallCoordinator: OCTSubmanagerCallDelegate {
             return
         }
 
-        let nickname = call.caller?.nickname ?? ""
+        let nickname = call.caller?.displayName ?? ""
+        let callerKey = call.caller?.publicKey
 
         // CALL: start incoming call
         print("cc:controler:incoming_call:01")
@@ -225,7 +226,10 @@ extension CallCoordinator: OCTSubmanagerCallDelegate {
         let callIdentifier: String = call.uniqueIdentifier
         let backgroundTaskIdentifier = UIApplication.shared.beginBackgroundTask(expirationHandler: nil)
         DispatchQueue.main.asyncAfter(wallDeadline: DispatchWallTime.now() + 0.1) {
-            AppDelegate.shared.displayIncomingCall(uuid: callKitUUID, handle: nickname, hasVideo: videoEnabled) { [weak self] error in
+            // KHANDAQ (names, docs/NAMES.md §6.1, finding I-1): the cleaned local name as the caller's name, an opaque key as
+            // the handle.
+            AppDelegate.shared.displayIncomingCall(uuid: callKitUUID, callerKey: callerKey, callerName: nickname,
+                                                   hasVideo: videoEnabled) { [weak self] error in
                 DispatchQueue.main.async {
                     self?.incomingCallReported(callIdentifier, caller: nickname, callKitError: error)
                     UIApplication.shared.endBackgroundTask(backgroundTaskIdentifier)
@@ -616,7 +620,7 @@ extension CallCoordinator {
         var activeController = activeCall.navigation.topViewController as? CallActiveController
 
         if (activeController == nil) {
-            let nickname = activeCall.call.caller?.nickname ?? ""
+            let nickname = activeCall.call.caller?.displayName ?? ""
             activeController = CallActiveController(theme: theme, callerName: nickname)
             activeController!.delegate = self
             // KHANDAQ (calls stage, 26.11): once per screen; the photo is not decoded again each update.

@@ -424,15 +424,25 @@ class ChatPrivateController: PortraitChatController {
         LocationSharingCoordinator.shared.start(for: self, sendImmediately: sendImmediately)
     }
 
+    /// KHANDAQ (names, docs/NAMES.md §9): who a quote here can name, by the names this device gives them: you and the
+    /// person.
+    fileprivate var replyAuthorNames: ReplyAuthorNames {
+        return ReplyAuthorNames([(key: submanagerUser?.publicKey, name: NameDisplay.own(submanagerUser?.userName())),
+                                 (key: friend?.publicKey, name: friend?.displayName ?? "")])
+    }
+
     fileprivate func stopLocationSharing() {
         LocationSharingCoordinator.shared.stop()
     }
 
     fileprivate func populateTextModel(_ model: ChatBaseTextCellModel, text: String, of message: OCTMessageAbstract) {
         let parsed = MessageReplyHelper.parse(text)
-        // KHANDAQ (wave 1, 30.11.2026, inbox #89): a quote of a message of ours names us "You".
+        // KHANDAQ (wave 1, 30.11.2026, inbox #89): a quote of a message of ours names us "You"; the contact is named
+        // as this device names them (names, docs/NAMES.md §9).
         model.replyMeta = MessageReplyHelper.namingYou(
-            deletedReplyTargets.marked(parsed.reply, of: message, in: messages), ownTail: ownReplyTail)
+            MessageReplyHelper.namedLocally(deletedReplyTargets.marked(parsed.reply, of: message, in: messages),
+                                            by: replyAuthorNames),
+            ownTail: ownReplyTail)
         model.searchHighlight = messageSearchQuery.isEmpty ? nil : messageSearchQuery
         let body = parsed.bodyText
 
@@ -1551,7 +1561,8 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
         }
         let message = messageEntry(atDisplayIndex: indexPath.row).message
         // KHANDAQ (0.2.56): your friend knows you by your profile name and your key.
-        let own = ChatReplyController.OwnAuthor(name: submanagerUser?.userName(), publicKey: submanagerUser?.publicKey)
+        // The reply header travels with the name toxcore announces (docs/NAMES.md §3.5).
+        let own = ChatReplyController.OwnAuthor(name: submanagerUser?.userName(), publicKey: submanagerUser?.publicKey) // names: raw
         replyController.startReply(to: message, submanagerObjects: submanagerObjects, own: own, theme: theme)
         // The reply header travels in the same message, so it counts against the length limit.
         updateComposeLimit()
@@ -1627,7 +1638,7 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
             if VoiceMessageHelper.isVoiceMessage(fileName: file.fileName, filePath: nil) {
                 return String(localized: "voice_message_label")
             }
-            return file.fileName ?? String(localized: "chat_pinned_banner_title")
+            return NameDisplay.text(file.fileName) ?? String(localized: "chat_pinned_banner_title")
         }
         return String(localized: "chat_pinned_banner_title")
     }
@@ -2818,7 +2829,8 @@ private extension ChatPrivateController {
     func prepareFileCell(_ cell: ChatGenericFileCell, andModel model: ChatGenericFileCellModel, withMessage message: OCTMessageAbstract) {
         cell.progressObject = nil
 
-        model.fileName = message.messageFile!.fileName
+        // KHANDAQ (names, docs/NAMES.md §8): the name shown is display-safe.
+        model.fileName = NameDisplay.fileName(message.messageFile!.fileName)
         model.fileSizeBytes = message.messageFile!.fileSize
         // KHANDAQ (redesign stage 3, E8): in the language chosen in the app, which ByteCountFormatter ignores.
         model.fileSize = AirByteSize.text(message.messageFile!.fileSize)
@@ -2844,11 +2856,14 @@ private extension ChatPrivateController {
         }
 
         // KHANDAQ (28.11.2026): a file sent as a reply quotes the message it answers, as a text reply does.
-        // KHANDAQ (wave 1, 30.11.2026, inbox #89): and names us "You" when it quotes a message of ours.
+        // KHANDAQ (wave 1, 30.11.2026, inbox #89): and names us "You" when it quotes a message of ours; the contact as
+        // this device names them (names, docs/NAMES.md §9).
         model.replyMeta = MessageReplyHelper.namingYou(
-            deletedReplyTargets.marked(MessageReplyHelper.parse(message.messageFile?.replyHeader).reply,
-                                       of: message,
-                                       in: messages),
+            MessageReplyHelper.namedLocally(
+                deletedReplyTargets.marked(MessageReplyHelper.parse(message.messageFile?.replyHeader).reply,
+                                           of: message,
+                                           in: messages),
+                by: replyAuthorNames),
             ownTail: ownReplyTail)
         attachReplyQuoteHandler(to: model, of: message)
 
@@ -2867,7 +2882,7 @@ private extension ChatPrivateController {
             outgoingModel.takesReadReceipts = !chat.isSavedMessages
         }
         if isVoice {
-            model.fileName = VoiceMessageHelper.displayFileName(for: message.messageFile?.fileName)
+            model.fileName = VoiceMessageHelper.displayFileName(for: NameDisplay.fileName(message.messageFile?.fileName))
             if message.messageFile?.fileType == .ready, let path = message.messageFile?.filePath() {
                 model.voiceDuration = VoiceMessageHelper.audioDuration(at: path)
             }
@@ -3424,7 +3439,7 @@ extension ChatPrivateController: UISearchResultsUpdating {
 extension ChatPrivateController {
     /// The person's name as the header, the tray and the hints show it.
     fileprivate func personName(_ friend: OCTFriend) -> String {
-        return friend.nickname.isEmpty ? friend.publicKey : friend.nickname
+        return friend.displayName
     }
 
     fileprivate func currentReach(for friend: OCTFriend) -> AirReach {
@@ -3868,8 +3883,8 @@ extension ChatPrivateController {
             let text: String
             if let file = message.messageFile {
                 let isVoice = VoiceMessageHelper.isVoiceMessage(fileName: file.fileName, filePath: file.filePath())
-                let name = isVoice ? String(localized: "air_voice_spoken") : (file.fileName ?? "")
-                text = String(localized: "air_tray_file_format", name, AirByteSize.text(file.fileSize))
+                let name = isVoice ? String(localized: "air_voice_spoken") : NameDisplay.fileName(file.fileName)
+                text = String(localized: "air_tray_file_format", NameDisplay.isolate(name), AirByteSize.text(file.fileSize))
             }
             else if let raw = message.messageText?.text, !raw.isEmpty {
                 text = plainEntryText(raw)
@@ -4297,7 +4312,9 @@ extension ChatPrivateController {
         }
 
         var statusLines: [String] = []
-        if let ownName = friend.name, !ownName.isEmpty, ownName != name {
+        // KHANDAQ (names, docs/NAMES.md §5): their own name as they chose it, cleaned.
+        let ownName = NameDisplay.clean(friend.name)
+        if !ownName.isEmpty, ownName != name {
             statusLines.append(ownName)
         }
         if let status = friend.statusMessage, !status.isEmpty {
@@ -4332,7 +4349,7 @@ extension ChatPrivateController {
                 nowOnline: reach.isLive,
                 stripSpoken: strip.spokenText(locale: AppLanguage.locale, nowOnline: reach.isLive),
                 bestHours: AirBestHours.find(hours: hours, now: now).map { String(localized: "air_dossier_best_format", $0.from, $0.to) } ?? "",
-                notifications: hasPush ? String(localized: "air_dossier_push_on_format", shortName) : String(localized: "air_dossier_push_off"),
+                notifications: hasPush ? String(localized: "air_dossier_push_on_format", NameDisplay.isolate(shortName)) : String(localized: "air_dossier_push_off"),
                 notifyValue: ChatNotifications.valueText(ChatNotifications.state(of: chat, now: now), now: now),
                 verification: verification,
                 isVerified: verifiedAt != nil,
@@ -4415,7 +4432,7 @@ extension ChatPrivateController {
         }
         let controller = QRViewerController(theme: theme,
                                             text: friend.publicKey,
-                                            heading: String(localized: "air_qr_key_heading_format", AirTranscript.shortName(personName(friend))),
+                                            heading: String(localized: "air_qr_key_heading_format", NameDisplay.isolate(AirTranscript.shortName(personName(friend)))),
                                             subtitle: String(localized: "air_qr_key_subtitle"))
         navigationController?.pushViewController(controller, animated: true)
     }
@@ -4424,7 +4441,7 @@ extension ChatPrivateController {
         guard let friend = friend, !friend.isInvalidated else {
             return
         }
-        let controller = TextEditController(theme: theme, title: String(localized: "nickname"), defaultValue: friend.nickname, changeTextHandler: { [weak self] newValue in
+        let controller = TextEditController(theme: theme, title: String(localized: "nickname"), defaultValue: friend.cleanName, validatesName: true, changeTextHandler: { [weak self] newValue in
             guard let self = self, let friend = self.friend, !friend.isInvalidated else {
                 return
             }
@@ -4440,7 +4457,7 @@ extension ChatPrivateController {
             return
         }
         // E21: from below, as "Block" next to it.
-        let sheet = AirConfirm.sheet(title: String(localized: "air_dossier_remove_title_format", personName(friend)),
+        let sheet = AirConfirm.sheet(title: String(localized: "air_dossier_remove_title_format", NameDisplay.isolate(personName(friend))),
                                      message: String(localized: "air_dossier_remove_message"),
                                      verb: String(localized: "alert_delete"),
                                      source: view) { [weak self] in
@@ -4459,7 +4476,7 @@ extension ChatPrivateController {
         guard let friend = friend, !friend.isInvalidated else {
             return
         }
-        let sheet = UIAlertController(title: String(localized: "air_dossier_block_title_format", personName(friend)),
+        let sheet = UIAlertController(title: String(localized: "air_dossier_block_title_format", NameDisplay.isolate(personName(friend))),
                                       message: String(localized: "air_dossier_block_message"),
                                       preferredStyle: .actionSheet)
         sheet.popoverPresentationController?.sourceView = view

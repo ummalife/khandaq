@@ -1584,3 +1584,11 @@
 "air_signin_key_missing_note" = "如果那部 iPhone 还在手边，请在它的“密码和 PIN 码”中设置密码，导出档案，再把文件转移到这里。";
 "air_signin_key_missing_short" = "这部 iPhone 上没有密钥";
 "air_signin_key_missing_move" = "转移档案";
+
+/* KHANDAQ (names, docs/NAMES.md §3.5): an own name that breaks a rule of names. */
+"own_name_not_allowed" = "你的名字包含不允许的字符";
+"own_name_fix" = "修改";
+"own_name_banner_close" = "关闭";
+"own_name_not_saved" = "名字未保存，请重试。";
+"own_name_title" = "你的名字";
+"own_name_group_title" = "你在群组中的名字";

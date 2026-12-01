@@ -375,7 +375,8 @@ enum ProfileFileReader {
         options.holePunchingEnabled = false
         do {
             let tox = try OCTTox(options: options, savedData: save)
-            return .preview(ProfileFilePreview(name: tox.userName() ?? "", address: tox.userAddress))
+            // KHANDAQ (names, docs/NAMES.md §7): the profile's name as others see it.
+            return .preview(ProfileFilePreview(name: NameDisplay.clean(tox.userName()), address: tox.userAddress))
         }
         catch let error as NSError {
             return .failure(.damaged(details: ErrorAlert.details(of: error)))

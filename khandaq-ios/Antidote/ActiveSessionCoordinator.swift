@@ -405,13 +405,14 @@ class ActiveSessionCoordinator: NSObject {
 
     /// A member we offered to add from a group accepted and is a contact now: said over whatever is open.
     @objc func groupContactAdded(_ notification: Notification) {
-        let name = notification.userInfo?[kOCTGroupContactAddedNameKey] as? String ?? ""
+        // KHANDAQ (names, docs/NAMES.md §5): the member's name cleaned, isolated in the sentence.
+        let name = NameDisplay.memberCleanName(notification.userInfo?[kOCTGroupContactAddedNameKey] as? String)
         DispatchQueue.main.async { [weak self] in
             guard let window = self?.window else {
                 return
             }
             let shown = name.isEmpty ? String(localized: "air_group_author_unknown") : name
-            AirToast.show(String(localized: "air_group_contact_now_format", shown), in: window)
+            AirToast.show(String(localized: "air_group_contact_now_format", NameDisplay.isolate(shown)), in: window)
         }
     }
 
@@ -434,7 +435,7 @@ class ActiveSessionCoordinator: NSObject {
             guard found.count > 0, !found.firstObject.isInvalidated else {
                 return
             }
-            AirToast.show(String(localized: "air_invite_already_member_format", AirInviteCandidates.name(of: found.firstObject)),
+            AirToast.show(String(localized: "air_invite_already_member_format", NameDisplay.isolate(AirInviteCandidates.name(of: found.firstObject))),
                           in: self.window)
         }
     }
@@ -457,6 +458,7 @@ class ActiveSessionCoordinator: NSObject {
         communityFileKeeper = nil
         ChatNotifications.Clock.shared.stop()
         ChatNotifications.PushMirror.shared.stop()
+        PushNameMirror.shared.stop()
         AirLocalStore.shared.detach()
         ActiveSessionCoordinator.releaseDelegates(user: toxManager?.user, groups: toxManager?.groups, heldBy: self)
         callCoordinator = nil
@@ -550,6 +552,8 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
         ChatNotifications.Clock.shared.start()
         // KHANDAQ (push sounds, 30.11.2026): the push extension plays the chats' sets and keeps muted chats passive.
         ChatNotifications.PushMirror.shared.start()
+        // KHANDAQ (names, docs/NAMES.md §9): and titles a preview with the names this device gives its contacts and groups.
+        PushNameMirror.shared.start(objects: toxManager.objects)
 
         if case .iPhone = InterfaceIdiom.current() {
             iPhone.navigationController.view.setNeedsLayout()
@@ -1177,7 +1181,8 @@ extension ActiveSessionCoordinator: ChatPrivateControllerDelegate {
         // (PDF, doc...) has no gallery index, so fall through to QuickLook, which previews everything.
         if let fp = dataSource as? FilePreviewControllerDataSource,
            let start = fp.galleryStartIndex(forMessageIndex: selectedIndex) {
-            let items = fp.galleryItems(myName: toxManager?.user.userName() ?? "")
+            // KHANDAQ (names, docs/NAMES.md §7): your name as others see it.
+            let items = fp.galleryItems(myName: NameDisplay.clean(toxManager?.user.userName()))
             if !items.isEmpty {
                 let gallery = MediaGalleryViewController(items: items, startIndex: start)
                 iPad.splitController.present(gallery, animated: true, completion: nil)
@@ -1466,7 +1471,8 @@ private extension ActiveSessionCoordinator {
         let friendDisplayName = friendDisplayName(for: friendNumber)
         // KHANDAQ (#15): the invited group name can arrive nil or as the literal "(null)"; fall
         // back to the default title instead of showing "(null)" in the alert.
-        let cleanGroupName = (groupName?.isEmpty == false && groupName != "(null)") ? groupName : nil
+        // KHANDAQ (names, docs/NAMES.md §8): and display-safe.
+        let cleanGroupName = groupName != "(null)" ? NameDisplay.text(groupName) : nil
         let resolvedGroupName = KhandaqCommunity.displayName(forInviteData: inviteData) ?? cleanGroupName ?? String(localized: "group_chat_default_title")
         let title = String(localized: "group_invite_alert_title")
         // KHANDAQ (#15): String(localized:) is a custom initializer that ALREADY runs String(format:)
@@ -1474,7 +1480,8 @@ private extension ActiveSessionCoordinator {
         // with NO arguments, so its internal format ran "%@ ... %@" with zero args and gave "(null) ... (null)",
         // and the outer String(format:) then had nothing left to fill. Pass the args straight to
         // String(localized:) instead.
-        let message = String(localized: "group_invite_alert_message_format", friendDisplayName as NSString, resolvedGroupName as NSString)
+        let message = String(localized: "group_invite_alert_message_format", NameDisplay.isolate(friendDisplayName) as NSString,
+                                 NameDisplay.isolate(resolvedGroupName) as NSString)
 
         let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: String(localized: "group_invite_accept"), style: .default) { [unowned self] _ in
@@ -1527,10 +1534,9 @@ private extension ActiveSessionCoordinator {
                 continue
             }
             if friend.friendNumber == friendNumber {
-                if let name = friend.name, !name.isEmpty, name != "(null)" {
-                    return name
-                }
-                return friend.publicKey
+                // KHANDAQ (names, docs/NAMES.md §5): cleaned, else "Contact #A1B2C3".
+                let name = NameDisplay.contactCleanName(nickname: nil, name: friend.name, publicKey: friend.publicKey)
+                return name.isEmpty || name.lowercased() == "null" ? friend.displayName : name
             }
         }
         return String(localized: "group_invite_unknown_friend")
@@ -1616,7 +1622,7 @@ private extension ActiveSessionCoordinator {
             case .iPhone:
                 iPhone.chatsCoordinator.listController?.refreshSelf()
             case .iPad:
-                iPad.primaryController.userName = toxManager.user.userName()
+                iPad.primaryController.userName = NameDisplay.clean(toxManager.user.userName())
         }
     }
 

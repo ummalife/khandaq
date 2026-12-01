@@ -61,7 +61,7 @@ struct AirSystemLine: Equatable {
     /// The line a row keeps: made from its template and its names when it has them and the app's language has that
     /// template with a placeholder for each name; else its words as they are.
     static func make(text: String, payload: String?, bundle: Bundle = .main) -> AirSystemLine {
-        guard let payload = payload, let decoded = decode(payload),
+        guard let payload = payload, let decoded = decode(payload, language: language(of: bundle)),
               let found = AirSystemLine.template(forKey: decoded.format, in: bundle),
               let line = make(template: found, members: decoded.members) else {
             return plain(text)
@@ -76,47 +76,32 @@ struct AirSystemLine: Equatable {
         return make(template: template, members: members, shownNames: members.map { $0.name })
     }
 
-    /// The one place a member's name goes into a system line: the name as it is shown (shownName), plain words never
-    /// read as markup, inside a first-strong isolate (U+2068 ... U+2069), so a name in another script neither turns the
-    /// line around nor carries the words after it along (NAMES.md §6.2).
+    /// The one place a member's name goes into a system line: the name as it is shown (shownName, or a cut of it),
+    /// plain words never read as markup, inside a first-strong isolate (U+2068 ... U+2069), so a name in another script
+    /// neither turns the line around nor carries the words after it along (NAMES.md §6.2). The name is cleaned once, by
+    /// shownName; here it is only kept display-safe, so the ellipsis of a cut name stays.
     static func insertedName(_ name: String) -> String {
-        return "\u{2068}" + shownName(name) + "\u{2069}"
+        return "\u{2068}" + displaySafe(name) + "\u{2069}"
     }
 
     /// A member's name as a system line shows it, from the name the row kept as it came (NAMES.md §5.4: store raw, show
-    /// clean). The cleaning of names of task 8 (sanitize_incoming_name, display_name) plugs in here; until then the name
-    /// is made display-safe: one line, without direction controls or control characters (displaySafe).
-    static func shownName(_ raw: String) -> String {
-        return displaySafe(raw)
+    /// clean): sanitize_incoming_name, and display_name's label of the key ("Member #A1B2C3") when nothing is left of it
+    /// or it is objcTox's stand-in "Peer N", as every screen names a member (NameDisplay). Without a key, "" for none:
+    /// the row is then drawn from its words. Not isolated: insertedName does that.
+    static func shownName(_ raw: String, key: String, language: String = NameDisplay.language) -> String {
+        // display_name(sanitize_incoming_name(raw), key), the cleaning cached as the lists' (NameDisplay.clean).
+        let clean = NameDisplay.memberCleanName(raw)
+        guard clean.isEmpty, key.utf8.count == 64 else {
+            return clean
+        }
+        return KhandaqNames.fallbackLabel(publicKey: key, role: .member, language: language)
     }
 
-    /// Text made safe to show on one line (a subset of NAMES.md §8 until task 8 brings the whole of it): every run of
-    /// white space, line breaks included, is one space and none is left at either end; the direction controls (U+061C,
-    /// U+200E, U+200F, U+202A-U+202E, U+2066-U+2069) and the other control characters are dropped.
+    /// Text made safe to show on one line: sanitize_display_text (NAMES.md §8). Every run of white space, line breaks
+    /// included, is one space and none is left at either end; direction controls, control and invisible characters are
+    /// dropped (the joiners of an emoji stay).
     static func displaySafe(_ text: String) -> String {
-        var kept = String.UnicodeScalarView()
-        var spaceBefore = false
-        for scalar in text.unicodeScalars {
-            switch scalar.value {
-                case 0x061C, 0x200E, 0x200F, 0x202A...0x202E, 0x2066...0x2069:
-                    continue
-                default:
-                    break
-            }
-            if scalar.properties.isWhitespace {
-                spaceBefore = !kept.isEmpty
-                continue
-            }
-            if scalar.properties.generalCategory == .control {
-                continue
-            }
-            if spaceBefore {
-                kept.append(" ")
-                spaceBefore = false
-            }
-            kept.append(scalar)
-        }
-        return String(kept)
+        return KhandaqNames.sanitizeDisplayText(text)
     }
 
     /// The line with every name longer than `limit` characters cut to that many and an ellipsis inside its isolate, for a
@@ -160,15 +145,18 @@ struct AirSystemLine: Equatable {
         let names: [Entry]
     }
 
-    private static func decode(_ payload: String) -> (format: String, members: [Member])? {
+    private static func decode(_ payload: String, language: String) -> (format: String, members: [Member])? {
         guard let data = payload.data(using: .utf8),
               let decoded = try? JSONDecoder().decode(Payload.self, from: data),
               decoded.v == payloadVersion,
               !decoded.names.isEmpty else {
             return nil
         }
-        // A name that is nothing once made fit to show is drawn from the row's words.
-        let members = decoded.names.map { Member(name: shownName($0.name), key: publicKey($0.key)) }
+        // A name of nobody's key that is nothing once cleaned is drawn from the row's words.
+        let members = decoded.names.map { entry -> Member in
+            let key = publicKey(entry.key)
+            return Member(name: shownName(entry.name, key: key, language: language), key: key)
+        }
         guard !members.contains(where: { $0.name.isEmpty }) else {
             return nil
         }
@@ -182,6 +170,13 @@ struct AirSystemLine: Equatable {
             return ""
         }
         return key
+    }
+
+    /// The language of the label of a key in a line made from `bundle`: the line's own, for a bundle of one language
+    /// (an .lproj), else the app's.
+    private static func language(of bundle: Bundle) -> String {
+        let folder = bundle.bundleURL.lastPathComponent
+        return folder.hasSuffix(".lproj") ? String(folder.dropLast(".lproj".count)) : NameDisplay.language
     }
 
     /// The template of a system line in `bundle`'s language; nil for a key that is no system line or that it lacks.

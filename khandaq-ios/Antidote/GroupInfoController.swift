@@ -506,7 +506,7 @@ enum AirGroupTopicWords {
               original != ChatListContent.groupTitle(for: chat) else {
             return nil
         }
-        return String(localized: "air_group_dossier_original_name_format", original)
+        return String(localized: "air_group_dossier_original_name_format", NameDisplay.isolate(NameDisplay.text(original) ?? ""))
     }
 }
 
@@ -607,6 +607,8 @@ final class AirGroupFieldController: AirScrollController {
     private let field: AirLineField
     private let note: AirFieldNote
     private let saveButton = AirButton(style: .ink, title: String(localized: "message_edit_save"))
+    /// KHANDAQ (names, docs/NAMES.md §3.3): your name in the group is an own name.
+    private let nameCheck = OwnNameCheck()
 
     init(kind: Kind, value: String, chat: OCTChat, submanagerGroups: OCTSubmanagerGroups) {
         self.kind = kind
@@ -642,11 +644,28 @@ final class AirGroupFieldController: AirScrollController {
                 field.field.keyboardType = .numberPad
         }
         field.onChange = { [weak self] in
-            self?.note.clear()
-            self?.field.hasError = false
+            guard let self = self else {
+                return
+            }
+            self.note.clear()
+            self.field.hasError = false
+            // KHANDAQ (names, docs/NAMES.md §3.3): Save waits for a name that breaks no rule; what is wrong shows once
+            // typing pauses.
+            if self.kind == .selfName {
+                self.saveButton.isEnabled = self.nameCheck.textChanged(self.field.text).isValid
+            }
         }
         field.onReturn = { [weak self] in
             self?.save()
+        }
+        if kind == .selfName {
+            nameCheck.onWords = { [weak self] words in
+                guard let self = self, let words = words else {
+                    return
+                }
+                self.field.hasError = true
+                self.note.showRefusal(words)
+            }
         }
         addSection(nil, views: [field, note])
 
@@ -660,6 +679,15 @@ final class AirGroupFieldController: AirScrollController {
             buttons.append(remove)
         }
         addSection(nil, views: buttons)
+        // KHANDAQ (names, docs/NAMES.md §3.5): a name kept from before the rules says what is wrong with it.
+        if kind == .selfName, !initial.isEmpty {
+            let verdict = OwnNameCheck.verdict(initial)
+            saveButton.isEnabled = verdict.isValid
+            if let words = OwnNameCheck.words(of: verdict) {
+                field.hasError = true
+                note.showRefusal(words)
+            }
+        }
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -685,7 +713,13 @@ final class AirGroupFieldController: AirScrollController {
                     refuse(String(localized: "air_group_name_empty"))
                     return
                 }
-                apply(name, confirmation: String(localized: "air_group_settings_saved"))
+                // KHANDAQ (names, docs/NAMES.md §3.3): the normalized name; one that breaks a rule is not sent.
+                let verdict = OwnNameCheck.verdict(text)
+                guard let valid = verdict.normalized else {
+                    refuse(OwnNameCheck.words(of: verdict) ?? String(localized: "air_group_name_empty"))
+                    return
+                }
+                apply(valid, confirmation: String(localized: "air_group_settings_saved"))
             case .groupName:
                 // KHANDAQ (inbox #13, 27.11): objcTox refuses an empty topic as one too long; here the refusal
                 // says why, in the words of a name.

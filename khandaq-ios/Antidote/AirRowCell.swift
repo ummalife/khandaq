@@ -458,9 +458,9 @@ final class AirRequestCell: UITableViewCell {
         messageLabel.text = group
         messageLabel.isHidden = false
 
-        var text = String(localized: "air_invite_from_format", inviter)
+        var text = String(localized: "air_invite_from_format", NameDisplay.isolate(inviter))
         if !inviterOnline {
-            text += " " + String(localized: "air_invite_wait_format", inviter)
+            text += " " + String(localized: "air_invite_wait_format", NameDisplay.isolate(inviter))
         }
         let styled = NSMutableAttributedString(string: text, attributes: [
             NSAttributedStringKey.font: KQFont.font(.caption),
@@ -487,7 +487,7 @@ final class AirRequestCell: UITableViewCell {
         messageLabel.text = name
         messageLabel.isHidden = false
 
-        let text = String(localized: "air_request_from_group_format", group)
+        let text = String(localized: "air_request_from_group_format", NameDisplay.isolate(group))
         let styled = NSMutableAttributedString(string: text, attributes: [
             NSAttributedStringKey.font: KQFont.font(.caption),
             NSAttributedStringKey.foregroundColor: KQColor.ink3,

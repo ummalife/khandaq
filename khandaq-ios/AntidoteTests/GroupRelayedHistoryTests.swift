@@ -847,7 +847,8 @@ final class GroupRelayedHistoryTests: XCTestCase {
 
     /// The header of a forward as the chat writes it, naming `name`.
     private func forwardHeader(naming name: String) -> String {
-        return MessageReplyHelper.forwardMark + String(localized: "chat_forwarded_from_format", name as NSString)
+        // KHANDAQ (names, docs/NAMES.md §6.2): the name isolated, as every name in a sentence is.
+        return MessageReplyHelper.forwardMark + String(localized: "chat_forwarded_from_format", NameDisplay.isolate(name) as NSString)
     }
 
     private func bigEndian(_ value: UInt32) -> [UInt8] {

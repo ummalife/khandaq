@@ -205,6 +205,8 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 - (nullable NSString *)groupPeerNameByPubkeyForGroupNumber:(OCTToxGroupNumber)groupNumber
                                                     peerId:(uint32_t)peerId
                                                       chat:(OCTChat *)chat;
+// KHANDAQ (names, docs/NAMES.md §9): the members list's name of a key, for the rows the history sync brings.
+- (nullable NSString *)groupRosterPeerNameForChat:(OCTChat *)chat pubkeyHex:(NSString *)pubkeyHex;
 // KHANDAQ (audit, round 5): stable author key frozen on an incoming group TEXT row (same reason as
 // above — the receive callback calls it before its definition further down).
 - (void)freezeGroupTextSenderPubkeyOnMessage:(OCTMessageAbstract *)message
@@ -2031,6 +2033,23 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 
     if (trimmed.length == 0) {
         trimmed = peerName;
+    }
+    else {
+        // KHANDAQ (names, docs/NAMES.md §3.3): the core refuses an own name that breaks a rule; the screens never send
+        // one. The name is checked as it was given, the check trimming its edges by the contract's rule: Foundation's
+        // white space takes a zero-width space off the end, which the contract refuses. The profile's name, taken
+        // when the name is empty, is announced as it is (§3.5).
+        NSString *valid = OCTValidatedOwnName(name);
+
+        if (! valid) {
+            if (error) {
+                *error = [NSError errorWithDomain:kOCTManagerErrorDomain
+                                             code:OCTOwnNameErrorRefused
+                                         userInfo:@{NSLocalizedDescriptionKey : @"The name breaks a rule of an own name"}];
+            }
+            return NO;
+        }
+        trimmed = [valid stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
     }
 
     if (! [[self.dataSource managerGetTox] groupSelfSetName:trimmed
@@ -7354,11 +7373,14 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             // renamed that peer EVERYWHERE (member list, live messages, "X сменил имя" notices), so one
             // member could impersonate another across the whole UI. The name now stays on this row only
             // (messageText.groupPeerName below); real peer names keep coming from toxcore's own roster.
+            // KHANDAQ (names, docs/NAMES.md §9, finding X-4): and the row is frozen under the name the members list
+            // gives the author's key; the packet's name, which anyone may write, only for an author it does not list.
+            NSString *rosterName = [self groupRosterPeerNameForChat:chat pubkeyHex:senderPubkeyHex];
             return [realmManager addGroupSyncedMessageWithText:text
                                                           type:type
                                                           chat:chat
                                                         peerId:peerId
-                                                      peerName:peerName
+                                                      peerName:rosterName ?: peerName
                                                senderPubkeyHex:senderPubkeyHex
                                                      messageId:messageId
                                                   dateInterval:dateInterval];
@@ -7416,9 +7438,11 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             // the shared peer table. Prefer the name toxcore itself vouches for (resolved by the stable
             // pubkey), and fall back to the packet's claim only when the author is not in our roster;
             // either way it is frozen on this row alone.
-            NSString *frozenPeerName = peerName;
+            // KHANDAQ (names, docs/NAMES.md §9): by the author's key first, as a text is.
+            NSString *rosterNameByKey = [self groupRosterPeerNameForChat:chat pubkeyHex:senderPubkeyHex];
+            NSString *frozenPeerName = rosterNameByKey ?: peerName;
 
-            if (peerId > 0) {
+            if (! rosterNameByKey && peerId > 0) {
                 NSString *rosterName = [self groupPeerNameByPubkeyForGroupNumber:(OCTToxGroupNumber)chat.groupNumber
                                                                           peerId:peerId
                                                                             chat:chat];
@@ -7962,7 +7986,8 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
 
 - (NSString *)fileUTIFromFileName:(NSString *)fileName
 {
-    NSString *extension = [fileName pathExtension];
+    // KHANDAQ (names, docs/NAMES.md §8): the type of the name as it is shown, not of what a bidi control hides.
+    NSString *extension = [[OCTFileTools displaySafeFileName:fileName] pathExtension];
 
     if (extension.length == 0) {
         return nil;
@@ -9106,6 +9131,25 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     NSDictionary *payload = @{ @"v": @1, @"format": formatKey, @"names": entries };
     NSData *data = [NSJSONSerialization dataWithJSONObject:payload options:NSJSONWritingSortedKeys error:nil];
     return data ? [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] : nil;
+}
+
+/**
+ * KHANDAQ (names, docs/NAMES.md §9): the name the members list of `chat` gives the member with `pubkeyHex`, as it came
+ * (the app cleans it); nil for a key it does not list, or one listed without a name.
+ */
+- (nullable NSString *)groupRosterPeerNameForChat:(OCTChat *)chat pubkeyHex:(NSString *)pubkeyHex
+{
+    if (! chat || chat.isInvalidated || pubkeyHex.length != 64) {
+        return nil;
+    }
+
+    RLMResults *peers = [[self.dataSource managerGetRealmManager] groupPeersForChatUniqueIdentifier:chat.uniqueIdentifier];
+    for (OCTGroupPeer *peer in peers) {
+        if (peer.peerPublicKeyHex.length > 0 && [peer.peerPublicKeyHex caseInsensitiveCompare:pubkeyHex] == NSOrderedSame) {
+            return peer.peerName.length > 0 ? peer.peerName : nil;
+        }
+    }
+    return nil;
 }
 
 // KHANDAQ: resolve a group peer's display name by STABLE pubkey, not the volatile peerId (which NGC

@@ -128,6 +128,24 @@ final class ReplyQuoteShownTests: XCTestCase {
         XCTAssertEqual(quotes["Coming"]?.words, String(localized: "voice_message_label"), "the quotes say \(quotes)")
     }
 
+    /// KHANDAQ (names, docs/NAMES.md §9): the quote names its author as this device names the key its header carries,
+    /// not by the name the one who answered wrote into it; a message of yours is still "You", and an author this device
+    /// does not know is the header's name, cleaned.
+    func testAQuoteNamesItsAuthorAsThisDeviceDoesAndYoursStaysYou() throws {
+        let ownKey = String(repeating: "C0DE", count: 16)
+        let friendKey = String(repeating: "1A5A", count: 16)
+        let stranger = MessageReplyHelper.pubkeyTail(String(repeating: "B0B0", count: 16))
+        let screen = try conversation(ownKey: ownKey, friendKey: friendKey, replies: [
+            (quotedTail: MessageReplyHelper.pubkeyTail(friendKey), quotedName: "Admin\u{202E}<b>", body: "As I said", file: false, ours: false),
+            (quotedTail: MessageReplyHelper.pubkeyTail(ownKey), quotedName: "Admin", body: "On my way", file: false, ours: false),
+            (quotedTail: stranger, quotedName: "Bilal\u{202E}<i>", body: "Who is that", file: false, ours: false),
+        ])
+        let quotes = try shownQuotes(in: screen)
+        XCTAssertEqual(quotes["As I said"]?.name, "Amina", "the quotes say \(quotes)")
+        XCTAssertEqual(quotes["On my way"]?.name, String(localized: "chat_reply_self_name"), "the quotes say \(quotes)")
+        XCTAssertEqual(quotes["Who is that"]?.name, "Bilal i", "the quotes say \(quotes)")
+    }
+
     // MARK: - Helpers
 
     private func defaultTheme() throws -> Theme {

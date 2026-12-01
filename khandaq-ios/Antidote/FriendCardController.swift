@@ -103,10 +103,10 @@ private extension FriendCardController {
         }
         else {
             avatarModel.avatar = avatarManager.avatarFromString(
-                    friend.nickname,
+                    friend.displayName,
                     diameter: StaticTableAvatarCellModel.Constants.AvatarImageSize)
         }
-        avatarModel.name = friend.nickname
+        avatarModel.name = friend.displayName
         avatarModel.userInteractionEnabled = false
 
         chatButtonsModel.chatButtonHandler = { [unowned self] in
@@ -123,14 +123,14 @@ private extension FriendCardController {
         chatButtonsModel.videoButtonEnabled = friend.isConnected
 
         nicknameModel.title = String(localized: "nickname")
-        nicknameModel.value = friend.nickname
+        nicknameModel.value = friend.displayName
         nicknameModel.rightImageType = .arrow
         nicknameModel.didSelectHandler = { [unowned self] _ -> Void in
             self.delegate?.friendCardControllerChangeNickname(self, forFriend: self.friend)
         }
 
         nameModel.title = String(localized: "name")
-        nameModel.value = friend.name
+        nameModel.value = NameDisplay.clean(friend.name)
         nameModel.userInteractionEnabled = false
 
         statusMessageModel.title = String(localized: "status_message")

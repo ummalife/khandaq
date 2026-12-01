@@ -334,7 +334,7 @@ enum QaCommandHandler {
     }
 
     private static func defaultPeerName(toxManager: OCTManager) -> String {
-        if let name = toxManager.user.userName(), !name.isEmpty {
+        if let name = toxManager.user.userName(), !name.isEmpty { // names: raw (the name toxcore announces, §3.5)
             return name
         }
         return "Khandaq"

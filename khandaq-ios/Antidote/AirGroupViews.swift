@@ -126,7 +126,7 @@ final class AirGroupBandView: UIView {
         spokenNames = reachable.map { $0.name }
         var spoken = [reach.headerText]
         if !reachRow.isHidden {
-            spoken.append(String(localized: "air_group_get_now_spoken_format", spokenNames.joined(separator: ", ")))
+            spoken.append(String(localized: "air_group_get_now_spoken_format", spokenNames.map(NameDisplay.isolate).joined(separator: ", ")))
         }
         accessibilityLabel = spoken.joined(separator: ". ")
     }
@@ -383,7 +383,7 @@ final class AirGroupMemberRow: UIControl {
         if dot.isHidden == member.isOnline {
             dot.isHidden = !member.isOnline
         }
-        let name = member.isSelf ? String(localized: "air_group_member_you_format", member.name) : member.name
+        let name = member.isSelf ? String(localized: "air_group_member_you_format", NameDisplay.isolate(member.name)) : member.name
         if nameLabel.text != name {
             nameLabel.text = name
         }

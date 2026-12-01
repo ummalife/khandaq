@@ -260,7 +260,7 @@ extension GroupCreateContactsController: UITableViewDataSource, UITableViewDeleg
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "contact", for: indexPath)
         let friend = friends[indexPath.row]
-        let name = friend.nickname
+        let name = friend.displayName
 
         cell.textLabel?.text = name
         cell.textLabel?.textColor = theme.colorForType(.NormalText)

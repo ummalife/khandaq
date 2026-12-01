@@ -508,7 +508,9 @@ enum MessageReplyHelper {
         var name: String? = nil
         for prefix in ["↪ Переслано от ", "↪ Forwarded from "] {
             if outerHeader.hasPrefix(prefix) {
-                name = cleanForwardName(String(outerHeader.dropFirst(prefix.count)))
+                // KHANDAQ (names, docs/NAMES.md §5): the sender of the forward wrote the name: cleaned like any other.
+                let clean = NameDisplay.clean(cleanForwardName(String(outerHeader.dropFirst(prefix.count))))
+                name = clean.isEmpty ? nil : clean
                 break
             }
         }
@@ -519,7 +521,7 @@ enum MessageReplyHelper {
         if let name = name {
             // String(localized:) formats by itself; formatting its result again had already lost the
             // name, so every forward read "(null)".
-            header = forwardMark + String(localized: "chat_forwarded_from_format", name as NSString)
+            header = forwardMark + String(localized: "chat_forwarded_from_format", NameDisplay.isolate(name) as NSString)
         }
         else {
             header = forwardMark + String(localized: "chat_forwarded_noname")
@@ -538,7 +540,19 @@ enum MessageReplyHelper {
         meta.localMessageId = localId
         meta.senderPubkeyTail = String(parts[1]).trimmingCharacters(in: .whitespaces)
         meta.sortTimestampMs = sortTs
-        meta.senderName = String(parts[3]).trimmingCharacters(in: .whitespaces)
+        // KHANDAQ (names, docs/NAMES.md §9): the replier wrote this name; it is shown only for an author this device
+        // has no name of (namedLocally), and cleaned (§5).
+        meta.senderName = NameDisplay.clean(String(parts[3]).trimmingCharacters(in: .whitespaces))
+        return meta
+    }
+
+    /// KHANDAQ (names, docs/NAMES.md §9): the author over a quote as this device names them: the local name of the key
+    /// tail the header carries (`names`), else the header's own name, cleaned when it was parsed.
+    static func namedLocally(_ meta: ReplyMeta?, by names: ReplyAuthorNames) -> ReplyMeta? {
+        guard var meta = meta, let name = names.name(ofTail: meta.senderPubkeyTail) else {
+            return meta
+        }
+        meta.senderName = name
         return meta
     }
 

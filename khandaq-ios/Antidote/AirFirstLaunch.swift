@@ -573,6 +573,9 @@ final class AirFirstNameController: AirStepController, UIImagePickerControllerDe
     var onMoveProfile: (() -> Void)?
 
     let nameField = AirLineField(placeholder: String(localized: "air_first_name_placeholder"), secret: false)
+    /// KHANDAQ (names, docs/NAMES.md §3): what is wrong with the name, under the row of the field.
+    private let nameNote = AirFieldNote(hint: nil)
+    private let nameCheck = OwnNameCheck()
     /// The photo chosen for the profile, already the avatar Tox carries (AirAvatarImage); nil skips it.
     private(set) var photo: Data?
     /// The same photo as the tile shows it: what the people added will see.
@@ -621,8 +624,14 @@ final class AirFirstNameController: AirStepController, UIImagePickerControllerDe
         nameRow.alignment = .center
         nameRow.spacing = KQSpace.x12
         column.addArrangedSubview(nameRow)
+        // Hidden while it says nothing, so the page keeps its layout (the stack gives a hidden view no spacing).
+        nameNote.isHidden = true
+        column.addArrangedSubview(nameNote)
         column.addArrangedSubview(AirKit.leading(photoAction))
         column.setCustomSpacing(KQSpace.x8, after: nameRow)
+        nameCheck.onWords = { [weak self] words in
+            self?.showNameWords(words)
+        }
         column.addArrangedSubview(AirKit.leading(moveButton))
         update()
     }
@@ -638,9 +647,13 @@ final class AirFirstNameController: AirStepController, UIImagePickerControllerDe
         return nameField.text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// KHANDAQ (names, docs/NAMES.md §3): Next waits for a name that breaks no rule; the words of the broken one show
+    /// under the field once typing pauses.
     private func update() {
         let name = cleanName
+        let verdict = name.isEmpty ? OwnNameCheck.verdict(name) : nameCheck.textChanged(nameField.text)
         setWaiting(name.isEmpty ? String(localized: "air_first_name_first") : nil)
+        mainButton.isEnabled = verdict.isValid
         photoButton.configure(initials: AirInitials.from(name.isEmpty ? String(localized: "air_you") : name), photo: photoImage)
         photoAction.setTitle(String(localized: photo == nil ? "air_first_photo_add" : "air_first_photo_remove"))
     }
@@ -651,7 +664,23 @@ final class AirFirstNameController: AirStepController, UIImagePickerControllerDe
             update()
             return
         }
-        onNext?(name, photo)
+        // KHANDAQ (names, docs/NAMES.md §3.1): the normalized name goes on; one that breaks a rule stays here.
+        guard let valid = nameCheck.settle(nameField.text).normalized else {
+            nameField.shake()
+            return
+        }
+        onNext?(valid, photo)
+    }
+
+    private func showNameWords(_ words: String?) {
+        nameField.hasError = words != nil && !cleanName.isEmpty
+        nameNote.isHidden = words == nil || cleanName.isEmpty
+        if let words = words, !cleanName.isEmpty {
+            nameNote.showRefusal(words)
+        }
+        else {
+            nameNote.clear()
+        }
     }
 
     @objc private func moveTapped() {

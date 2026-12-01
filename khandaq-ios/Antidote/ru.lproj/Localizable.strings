@@ -1597,3 +1597,11 @@
 "air_signin_key_missing_note" = "Если тот iPhone под рукой, задайте на нём пароль в разделе «Пароль и PIN-код», сделайте экспорт профиля и перенесите файл сюда.";
 "air_signin_key_missing_short" = "Ключа нет на этом iPhone";
 "air_signin_key_missing_move" = "Перенести профиль";
+
+/* KHANDAQ (names, docs/NAMES.md §3.5): an own name that breaks a rule of names. */
+"own_name_not_allowed" = "Ваше имя содержит недопустимые символы";
+"own_name_fix" = "Исправить";
+"own_name_banner_close" = "Закрыть";
+"own_name_not_saved" = "Имя не сохранено. Попробуйте ещё раз.";
+"own_name_title" = "Ваше имя";
+"own_name_group_title" = "Ваше имя в группе";

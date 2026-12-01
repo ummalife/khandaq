@@ -19,6 +19,12 @@ extern uint32_t (*_tox_file_send)(Tox *tox, uint32_t friend_number, uint32_t kin
 extern NSData *OCTToxFileNameBytes(NSString *fileName);
 
 /**
+ * KHANDAQ (names, docs/NAMES.md §5.1): `length` bytes a peer chose, as text: U+FFFD for every invalid or cut UTF-8
+ * sequence, a NUL kept; "" for no bytes. Never nil.
+ */
+extern NSString *OCTToxStringFromUTF8BytesLossy(const uint8_t *bytes, size_t length);
+
+/**
  * Callbacks
  */
 tox_log_cb logCallback;

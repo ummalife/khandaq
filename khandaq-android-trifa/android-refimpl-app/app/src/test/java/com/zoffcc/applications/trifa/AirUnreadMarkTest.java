@@ -282,6 +282,17 @@ public class AirUnreadMarkTest
         assertEquals(AirUnreadMark.NONE, late.anchorId());
     }
 
+    /** Between the scroll to the row and the layout that brings it in, the person may have taken the log. */
+    @Test
+    public void vector_p_a_touch_as_the_log_goes_to_the_mark_leaves_it_there()
+    {
+        final String open = method(read(JAVA + "AirUnreadMark.java"), "private void openAt(");
+        final int guard = open.indexOf("if ((top != target) && ((absence == null) || !absence.touched))");
+        assertTrue(guard > open.indexOf("public void onGlobalLayout()"));
+        assertTrue(open.indexOf("list.scrollBy(0, top - target);") > guard);
+        assertEquals("nothing else moves it", open.indexOf("scrollBy("), open.lastIndexOf("scrollBy("));
+    }
+
     @Test
     public void a_chat_tells_its_mark_that_it_is_left_back_and_worked_in()
     {

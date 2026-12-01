@@ -413,7 +413,8 @@ final class AirUnreadMark extends RecyclerView.ItemDecoration
                 final int room = list.getHeight() - list.getPaddingTop() - list.getPaddingBottom();
                 final int top = manager.getDecoratedTop(row);
                 final int target = list.getPaddingTop() + openedTop(room, manager.getDecoratedMeasuredHeight(row));
-                if (top != target)
+                // KHANDAQ (01.12.2026, inbox #104): touched meanwhile, the log of a chat that is back stays.
+                if ((top != target) && ((absence == null) || !absence.touched))
                 {
                     list.scrollBy(0, top - target);
                 }

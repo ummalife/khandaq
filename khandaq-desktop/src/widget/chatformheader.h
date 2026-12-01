@@ -35,6 +35,7 @@ class QPushButton;
 class QLabel;
 class QVariantAnimation;
 class AirIconButton;
+class AirNameCheck;
 class Settings;
 class Style;
 
@@ -111,6 +112,12 @@ public:
     void setDossierOpen(bool open);
     /** Starts renaming in place, as the dossier's "Rename" asks. */
     void beginRename();
+    /**
+     * KHANDAQ (names, 30.11.2026, NAMES.md §3.3): the rename gives a name of ours to someone (an
+     * alias): it takes only a name the name rules take, or none, and says what is wrong with one
+     * under it as it is typed. A group's title keeps its own rules (NAMES.md §8): not checked.
+     */
+    void checkRenameAsName();
     void setSearchVisible(bool visible);
     /**
      * KHANDAQ (sounds v2, 30.11.2026): the bell before search, which opens Mute notifications
@@ -157,6 +164,10 @@ private:
     CroppingLabel* nameLabel;
     AirLinkMark* presenceMark;
     CroppingLabel* presenceLabel;
+    /** KHANDAQ (names, 30.11.2026): checkRenameAsName. */
+    QLabel* renameNote = nullptr;
+    AirNameCheck* renameCheck = nullptr;
+    QString renameTyped;
     QWidget* dayBand;
     AirDayStrip* dayStrip;
     QLabel* dayHint;

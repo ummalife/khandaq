@@ -28,6 +28,7 @@
 #include "src/model/friend.h"
 #include "src/friendlist.h"
 #include "src/model/group.h"
+#include "src/model/names/namerules.h"
 #include "src/model/status.h"
 #include "src/model/air/airalbum.h"
 #include "src/model/air/airconversation.h"
@@ -151,7 +152,7 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
     }
 
     headWidget->setMode(mode);
-    setName(group->getName());
+    setName(group->getDisplayedName());
 
     const auto updateTile = [this] {
         headWidget->setTile(group->getDisplayedName(),
@@ -216,7 +217,7 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
                 airLocal->setMuted(ToxPk(member.publicKey), muted);
                 AirToast::post(this, AirStrings::text(muted ? AirText::GroupMemberMuted
                                                             : AirText::GroupMemberUnmuted)
-                                         .arg(member.name));
+                                         .arg(Names::isolate(member.name)));
                 refreshMembers();
             });
     connect(dossier, &AirGroupDossier::memberHideRequested, this,
@@ -234,7 +235,7 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
                 settings.setBlackList(blackList);
                 AirToast::post(this, AirStrings::text(hidden ? AirText::GroupMemberHidden
                                                              : AirText::GroupMemberShown)
-                                         .arg(member.name));
+                                         .arg(Names::isolate(member.name)));
             });
     connect(dossier, &AirGroupDossier::inviteRequested, this, &GroupChatForm::inviteContacts);
     connect(dossier, &AirGroupDossier::privacyChangeRequested, this, &GroupChatForm::setPrivacy);
@@ -281,6 +282,17 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
     connect(group, &Group::userJoined, this, &GroupChatForm::onUserJoined);
     connect(group, &Group::userLeft, this, &GroupChatForm::onUserLeft);
     connect(group, &Group::peerNameChanged, this, &GroupChatForm::onPeerNameChanged);
+    // KHANDAQ (names, 30.11.2026, NAMES.md §9, audit X-3): the quote of a reply names a member as
+    // this device does, found by the end of the key its head carries, and no longer by the name
+    // the head carries. A quote of ours says "You" (ChatWidget::quoteNameOf).
+    chatWidget->setReplyAuthorNames([this](const QString& tail) -> QString {
+        for (const Air::GroupMember& member : members) {
+            if (Air::keyTail(member.publicKey) == tail) {
+                return member.name;
+            }
+        }
+        return QString();
+    });
 
     // Who is in the group and what you may do come from toxcore; changes that come together are
     // shown once, and presence, which has no signal, is asked again while the conversation shows.
@@ -490,8 +502,12 @@ void GroupChatForm::refreshMembers()
         sawSelf = sawSelf || member.isSelf;
         member.publicKey = peerPk.toString();
         const QString name = core.getGroupPeerName(groupNumber, static_cast<int>(peerId));
-        member.name = member.isSelf ? (name.isEmpty() ? core.getUsername() : name)
-                                    : friendList.decideNickname(peerPk, name);
+        // KHANDAQ (names, 30.11.2026): shown cleaned, ours too (NAMES.md §5, §7).
+        const QString ownName = name.isEmpty() && member.isSelf ? core.getUsername() : name;
+        member.name = member.isSelf
+                          ? Names::displayName(ownName, member.publicKey, Names::Role::Member)
+                          : friendList.decideNickname(peerPk, name);
+        member.handleName = Names::sanitizeIncomingName(ownName);
         member.role = member.isSelf
                           ? selfRole
                           : airRole(core.getGroupPeerRole(groupNumber, static_cast<int>(peerId)));
@@ -511,7 +527,10 @@ void GroupChatForm::refreshMembers()
         Air::GroupMember self;
         self.peerId = selfPeer;
         self.isSelf = true;
-        self.name = core.getUsername();
+        self.name = Names::displayName(core.getUsername(),
+                                       core.getGroupSelfPublicKey(groupNumber).toString(),
+                                       Names::Role::Member);
+        self.handleName = Names::sanitizeIncomingName(core.getUsername());
         self.role = selfRole;
         self.online = true;
         roster.append(self);
@@ -527,11 +546,17 @@ void GroupChatForm::refreshMembers()
             ownKeys.append(previous.toString());
         }
         airLocal->rememberMembers(groupKey(), listedNow, ownKeys);
-        QVector<Air::KnownMember> known = airLocal->knownMembers(groupKey());
-        for (Air::KnownMember& member : known) {
-            member.name = friendList.decideNickname(ToxPk(member.key), member.name);
-        }
+        const QVector<Air::KnownMember> known = airLocal->knownMembers(groupKey());
+        // KHANDAQ (names, 30.11.2026): kept as they came, shown cleaned (withKnownMembers), a
+        // contact as the contacts show them.
         roster = Air::withKnownMembers(roster, known, ownKeys);
+        for (Air::GroupMember& member : roster) {
+            const Friend* const contact =
+                member.listed ? nullptr : friendList.findFriend(ToxPk(member.publicKey));
+            if (contact) {
+                member.name = contact->getNameWithoutSuffix();
+            }
+        }
     }
     // Synced, or still connecting with members reached: a founder's group back from the save
     // stays connecting while the members come to it, and messages go to those online all the
@@ -544,7 +569,11 @@ void GroupChatForm::refreshMembers()
     for (Air::GroupMember& member : roster) {
         member.online = connected && member.online;
     }
-    members = Air::sortedRoster(roster);
+    // KHANDAQ (names, 30.11.2026): two members of one name are both listed, told apart by key.
+    members = Air::sortedRoster(Air::withSharedNamesMarked(roster));
+    // KHANDAQ (names, 30.11.2026, NAMES.md §4, §9): the mentions and the quotes of the transcript
+    // name them so.
+    chatWidget->setMentionMembers(members);
 
     int online = 0;
     for (const Air::GroupMember& member : members) {
@@ -628,6 +657,16 @@ void GroupChatForm::hideEvent(QHideEvent* event)
 {
     refreshTicker.stop();
     GenericChatForm::hideEvent(event);
+}
+
+void GroupChatForm::offerSelfNameFix()
+{
+    privateThread->close();
+    dossier->setInfo(dossierInfo());
+    if (!dossier->isOpen()) {
+        dossier->open();
+    }
+    dossier->offerSelfNameFix();
 }
 
 void GroupChatForm::toggleDossier()
@@ -771,7 +810,8 @@ bool GroupChatForm::isInGroup(const ToxPk& contactKey) const
 
 void GroupChatForm::tellAlreadyMember(QWidget* toastOn, const QString& name)
 {
-    AirToast::post(toastOn, AirStrings::text(AirText::InviteAlreadyMemberNotice).arg(name));
+    AirToast::post(toastOn,
+                   AirStrings::text(AirText::InviteAlreadyMemberNotice).arg(Names::isolate(name)));
 }
 
 void GroupChatForm::applyMemberAction(const Air::GroupMember& member, Air::MemberAction action)
@@ -933,8 +973,11 @@ void GroupChatForm::askToWrite()
     QVector<QAction*> actions;
     for (const Air::GroupMember& member : asked) {
         actions.append(
+            // A menu reads "&" as the mark of a shortcut: doubled, it is the character.
             chooser.addAction(AirStrings::text(AirText::GroupMemberStatus)
-                                  .arg(member.name, AirStrings::groupMemberStatusText(member))));
+                                  .arg(Names::isolate(member.name)
+                                           .replace(QLatin1Char('&'), QStringLiteral("&&")),
+                                       AirStrings::groupMemberStatusText(member))));
     }
     // Over the button that asked, from its start edge; the keyboard reaches it as well.
     auto* const button =
@@ -1134,17 +1177,19 @@ bool GroupChatForm::sendFilesToGroup(const QStringList& paths)
     for (const QString& path : paths) {
         const QFileInfo info(path);
         if (!info.isFile() || !info.isReadable()) {
-            refusals.append(AirStrings::text(AirStrings::Text::FileUnreadable).arg(info.fileName()));
+            refusals.append(AirStrings::text(AirStrings::Text::FileUnreadable)
+                                .arg(Names::isolate(info.fileName())));
             continue;
         }
 
         if (info.size() <= 0) {
-            refusals.append(AirStrings::text(AirStrings::Text::FileEmpty).arg(info.fileName()));
+            refusals.append(AirStrings::text(AirStrings::Text::FileEmpty)
+                                .arg(Names::isolate(info.fileName())));
             continue;
         }
         if (static_cast<quint64>(info.size()) > KHANDAQ_MAX_FILE_TRANSFER_BYTES) {
             refusals.append(AirStrings::text(AirStrings::Text::FileTooLarge)
-                                .arg(info.fileName(),
+                                .arg(Names::isolate(info.fileName()),
                                      AirStrings::byteSizeText(Air::fileLimitShownBytes, locale)));
             continue;
         }
@@ -1156,7 +1201,8 @@ bool GroupChatForm::sendFilesToGroup(const QStringList& paths)
             QFile in(path);
             if (!in.open(QIODevice::ReadOnly)) {
                 refusals.append(
-                    AirStrings::text(AirStrings::Text::FileUnreadable).arg(info.fileName()));
+                    AirStrings::text(AirStrings::Text::FileUnreadable)
+                        .arg(Names::isolate(info.fileName())));
                 continue;
             }
             payload = in.readAll();
@@ -1175,7 +1221,8 @@ bool GroupChatForm::sendFilesToGroup(const QStringList& paths)
         }
 
         if (payload.isEmpty()) {
-            refusals.append(AirStrings::text(AirStrings::Text::FileUnreadable).arg(info.fileName()));
+            refusals.append(AirStrings::text(AirStrings::Text::FileUnreadable)
+                                .arg(Names::isolate(info.fileName())));
             continue;
         }
 
@@ -1453,14 +1500,20 @@ GenericChatForm::ReplyAuthor GroupChatForm::replyAuthorOf(const ChatLogItem& ite
                 break;
             }
         }
-        author.name = self.name.trimmed().isEmpty() ? core.getUsername() : self.name;
+        // KHANDAQ (names, 30.11.2026): our name in it, not the name shown, which may be a
+        // fallback label or carry the end of our key (NAMES.md §5.2, §5.5).
+        author.name = self.handleName.isEmpty() ? core.getUsername() : self.handleName;
         return author;
     }
     author.key = item.getSender();
     // Their name in the group, which every member knows, not the one this device gives a contact.
+    // KHANDAQ (names, 30.11.2026): cleaned, and never the fallback label (NAMES.md §5.2).
     const int peerId = peerIdOf(author.key.toString());
-    const QString peerName = peerId >= 0 ? core.getGroupPeerName(groupNumber, peerId) : QString();
-    author.name = peerName.trimmed().isEmpty() ? item.getDisplayName() : peerName;
+    const QString peerName = Names::cleanIncomingName(
+        peerId >= 0 ? core.getGroupPeerName(groupNumber, peerId) : QString());
+    author.name = peerName.isEmpty()
+                      ? Names::keptCleanName(item.getDisplayName(), author.key.toString())
+                      : peerName;
     return author;
 }
 
@@ -1668,8 +1721,7 @@ void GroupChatForm::showMemberMenu(const QString& memberKey, const QString& abse
     if (!present) {
         // Gone from the group, or not listed yet: the key still takes a mute and a hide.
         member.publicKey = key.toString();
-        member.name = absentName.trimmed().isEmpty() ? Air::unnamedAuthorName(member.publicKey)
-                                                     : absentName;
+        member.name = Names::keptName(absentName, member.publicKey, Names::Role::Member);
         if (airLocal && airLocal->isMuted(key)) {
             info.mutedMembers.insert(member.publicKey);
         }

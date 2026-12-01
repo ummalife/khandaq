@@ -19,6 +19,7 @@
 
 #include "airstrings.h"
 
+#include "src/model/names/namerules.h"
 #include "src/model/air/airmessagemenu.h"
 #include "src/model/air/airsounds.h"
 
@@ -116,6 +117,8 @@ const Source sources[] = {
                         "start it again.",
                         "text file Khandaq opens when an update of a portable Windows folder "
                         "could not put everything back: the last line, after the folders")},
+    {Text::NameBandTitle, QT_TRANSLATE_NOOP3("Air", "Your name contains characters that are not allowed", "band at the top of the window: your name, or your name in a group, was set before the name rules and breaks them; as on the phones")},
+    {Text::NameBandFix, QT_TRANSLATE_NOOP3("Air", "Fix", "name band: button that opens the field of the name with a corrected name to save")},
     {Text::CommandPlaceholder, QT_TRANSLATE_NOOP3("Air", "Find a chat or paste an ID", "placeholder of the command line")},
     {Text::CommandKeyHint, QT_TRANSLATE_NOOP3("Air", "Press / to search", "tooltip of the key hint in the command line")},
     {Text::NewContact, QT_TRANSLATE_NOOP3("Air", "New contact", "button and empty state action")},
@@ -1022,6 +1025,7 @@ const Source sources[] = {
     {Text::AuthorUnconfirmed, QT_TRANSLATE_NOOP3("Air", "Author not confirmed", "over a message of a group that a member relayed from its history, in place of the name of the author it names, which nothing proved; as air_group_author_unconfirmed on the phones")},
     {Text::SpokenReply, QT_TRANSLATE_NOOP3("Air", "In reply to %1", "what a screen reader says before the quote of a reply: the name of who wrote the quoted message; as chat_reply_header on the phones")},
     {Text::ReplyToSelf, QT_TRANSLATE_NOOP3("Air", "In reply to yourself", "the title above the message field when the message answers one of your own; as chat_reply_header_self on the phones")},
+    {Text::ReplySelfName, QT_TRANSLATE_NOOP3("Air", "You", "in the quote of a reply, in place of the name, when you wrote the quoted message; as chat_reply_self_name on the phones")},
     {Text::MessageReport, QT_TRANSLATE_NOOP3("Air", "Report", "menu action on a message someone else wrote in a group: opens a mail to support about it, with the message")},
     {Text::MessageReply, QT_TRANSLATE_NOOP3("Air", "Reply", "menu action on a message or a file: the next message answers it, with its quote above the message field; as chat_reply_action on the phones")},
     {Text::ReplyCancel, QT_TRANSLATE_NOOP3("Air", "Cancel reply", "the button that takes away the reply above the message field; as chat_reply_cancel on the phones")},
@@ -1614,7 +1618,7 @@ QString presenceText(const Air::Reach& reach, const QString& sinceTime, bool isT
     if (!groupName.isEmpty()
         && (reach.kind == Kind::Away || reach.kind == Kind::Pending
             || reach.kind == Kind::Connecting)) {
-        return text(Text::PresenceInGroup).arg(groupName);
+        return text(Text::PresenceInGroup).arg(Names::isolate(groupName));
     }
     switch (reach.kind) {
     case Kind::Direct:
@@ -1668,11 +1672,11 @@ QString composeHintText(const Air::ComposeHint& hint, const QString& name)
     case Air::ComposeHint::Kind::Saved:
         return text(Text::ComposeHintSaved);
     case Air::ComposeHint::Kind::Live:
-        return text(Text::ComposeHintLive).arg(name);
+        return text(Text::ComposeHintLive).arg(Names::isolate(name));
     case Air::ComposeHint::Kind::Wait:
-        return text(Text::ComposeHintWait).arg(name);
+        return text(Text::ComposeHintWait).arg(Names::isolate(name));
     case Air::ComposeHint::Kind::WaitLink:
-        return text(Text::ComposeHintWaitLink).arg(name);
+        return text(Text::ComposeHintWaitLink).arg(Names::isolate(name));
     case Air::ComposeHint::Kind::SelfConnecting:
         return text(Text::ComposeHintSelfConnecting);
     case Air::ComposeHint::Kind::SelfOffline:
@@ -1764,16 +1768,15 @@ QString shownQuote(const QString& words)
 QString fileWords(const QString& fileName)
 {
     const QString kind = fileKindWords(fileName);
-    return kind.isEmpty() ? text(Text::FileMessage).arg(fileName) : kind;
+    return kind.isEmpty() ? text(Text::FileMessage).arg(Names::isolate(fileName)) : kind;
 }
 
 QString groupRowWords(const QString& words, const QString& authorName, const QString& authorKey)
 {
-    const QString name = Air::authorUnnamed(authorName, authorKey)
-                             ? Air::unnamedAuthorName(authorKey)
-                             : authorName.trimmed();
-    // Joined as the notification and the band of a group join them (Widget::showGroupBand).
-    return name.isEmpty() ? words : name + QStringLiteral(": ") + words;
+    const QString name = Names::keptName(authorName, authorKey, Names::Role::Member);
+    // Joined as the notification and the band of a group join them (Widget::showGroupBand), the
+    // name isolated: an RLO in it turned the words after it around (NAMES.md §6.2).
+    return name.isEmpty() ? words : Names::isolate(name) + QStringLiteral(": ") + words;
 }
 
 QString fileKindWords(const QString& fileName)
@@ -1935,7 +1938,12 @@ QString spokenEntry(const QString& author, const QString& time, const QString& w
 
 QString spokenQuote(const QString& name, const QString& preview)
 {
-    return spokenParts({text(Text::SpokenReply).arg(replyName(name)), preview});
+    // KHANDAQ (names, 01.12.2026): a quote of ours is said as the bar above the field says it, "In
+    // reply to yourself" ("In reply to" + "You" puts "You" in the wrong case in Russian, 0.2.59).
+    const QString head = name == text(Text::ReplySelfName)
+                             ? text(Text::ReplyToSelf)
+                             : text(Text::SpokenReply).arg(replyName(name));
+    return spokenParts({head, preview});
 }
 
 QString spokenNotes(bool edited, const QString& reactions)
@@ -2121,13 +2129,13 @@ QString memberActionTitle(Air::MemberAction action, const QString& name)
 {
     switch (action) {
     case Air::MemberAction::MakeModerator:
-        return text(Text::GroupMakeModeratorTitle).arg(name);
+        return text(Text::GroupMakeModeratorTitle).arg(Names::isolate(name));
     case Air::MemberAction::MakeMember:
-        return text(Text::GroupMakeMemberTitle).arg(name);
+        return text(Text::GroupMakeMemberTitle).arg(Names::isolate(name));
     case Air::MemberAction::MakeObserver:
-        return text(Text::GroupMakeObserverTitle).arg(name);
+        return text(Text::GroupMakeObserverTitle).arg(Names::isolate(name));
     case Air::MemberAction::Remove:
-        return text(Text::GroupRemoveTitle).arg(name);
+        return text(Text::GroupRemoveTitle).arg(Names::isolate(name));
     }
     return QString();
 }
@@ -2151,13 +2159,13 @@ QString memberActionDone(Air::MemberAction action, const QString& name)
 {
     switch (action) {
     case Air::MemberAction::MakeModerator:
-        return text(Text::GroupNowModerator).arg(name);
+        return text(Text::GroupNowModerator).arg(Names::isolate(name));
     case Air::MemberAction::MakeMember:
-        return text(Text::GroupNowMember).arg(name);
+        return text(Text::GroupNowMember).arg(Names::isolate(name));
     case Air::MemberAction::MakeObserver:
-        return text(Text::GroupNowObserver).arg(name);
+        return text(Text::GroupNowObserver).arg(Names::isolate(name));
     case Air::MemberAction::Remove:
-        return text(Text::GroupRemoved).arg(name);
+        return text(Text::GroupRemoved).arg(Names::isolate(name));
     }
     return QString();
 }
@@ -2210,7 +2218,7 @@ QString fileNoteText(const Air::FileEntryState& state, const QString& person, co
     case Air::FileNote::PausedThere:
         return text(Text::FilePausedThere);
     case Air::FileNote::WaitsAccept:
-        return text(Text::FileWaitsAccept).arg(person);
+        return text(Text::FileWaitsAccept).arg(Names::isolate(person));
     case Air::FileNote::WaitsMembers:
         return text(Text::FileWaitsMembers);
     case Air::FileNote::DownloadStopped:

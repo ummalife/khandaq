@@ -35,15 +35,18 @@
 #include "src/core/toxfile.h"
 #include "src/friendlist.h"
 #include "src/grouplist.h"
+#include "src/model/air/airalbum.h"
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airlocalstore.h"
 #include "src/model/air/airlocation.h"
 #include "src/model/air/airlongtext.h"
+#include "src/model/air/airmention.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/air/airsystemrow.h"
 #include "src/model/air/airvideoframe.h"
 #include "src/model/friend.h"
+#include "src/model/names/namerules.h"
 #include "src/model/sessionchatlog.h"
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
@@ -68,6 +71,7 @@
 #include <QPainter>
 #include <QPointer>
 #include <QScrollBar>
+#include <QSet>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QtTest/QtTest>
@@ -259,6 +263,8 @@ private slots:
     void theListNamesWhoWroteLastInAGroupAndAPhotoByItsKind();
     void anEntryWhoseAuthorNothingProvedNamesNobody();
     void anEntryShownTakesTheNameItsAuthorHasNow();
+    void quotesAndMentionsNameMembersAsThisDeviceDoes();
+    void anAlbumQuoteNamesWhomItAnswersAsThisDeviceDoes();
     void theNameOfAKeyWeHadInTheGroupOpensNoMenu();
     void ourTextInAGroupHasOneCheckOnceItWentAndTwoOnceConfirmed();
     void aVideoShowsItsFirstPictureWithAPlayMark();
@@ -989,7 +995,7 @@ void TestAirEntryLayout::theListNamesWhoWroteLastInAGroupAndAPhotoByItsKind()
                           AirStrings::messageWords(QStringLiteral("The tent is in the car")), 3000,
                           5);
     ours.lastDelivery = Air::Delivery::Delivered;
-    // An author the group did not know yet: the start of the key, as over the entry.
+    // An author the group did not know yet: the fallback label, as over the entry.
     const QString unknownKey =
         QStringLiteral("9C41D7E2A0B35F68C1D24E7A9B03F5C6D8E1A2B4C6D8E0F1A3B5C7D9E1F3A5B7");
     const Air::Entry unnamed = row(
@@ -998,10 +1004,12 @@ void TestAirEntryLayout::theListNamesWhoWroteLastInAGroupAndAPhotoByItsKind()
         AirStrings::groupRowWords(AirStrings::messageWords(QStringLiteral("Chapter four next")),
                                   unknownKey, unknownKey),
         2000, 1);
-    QCOMPARE(photo.preview, QStringLiteral("Bilal Rahman: Photo"));
+    // KHANDAQ (names, 30.11.2026): the name isolated before the words (NAMES.md §6.2).
+    QCOMPARE(photo.preview, Names::isolate(QStringLiteral("Bilal Rahman")) + QStringLiteral(": Photo"));
     QCOMPARE(video.preview, QStringLiteral("Video"));
     QCOMPARE(ours.preview, QStringLiteral("The tent is in the car"));
-    QCOMPARE(unnamed.preview, QStringLiteral("9C41D7E2: Chapter four next"));
+    QCOMPARE(unnamed.preview,
+             Names::isolate(QStringLiteral("Member #F3A5B7")) + QStringLiteral(": Chapter four next"));
 
     const QString folder = qEnvironmentVariable("KHANDAQ_TRANSCRIPT_SHOTS");
     if (folder.isEmpty()) {
@@ -1075,7 +1083,8 @@ void TestAirEntryLayout::anEntryWhoseAuthorNothingProvedNamesNobody()
     QVERIFY(log.at(relayedIdx).isAuthorUnconfirmed());
     const QString words = AirStrings::messageWords(relayed.content);
     QCOMPARE(AirSource::rowWords(log.at(relayedIdx), true, words),
-             QStringLiteral("Author not confirmed: I bring the water"));
+             Names::isolate(QStringLiteral("Author not confirmed"))
+                 + QStringLiteral(": I bring the water"));
 
     ChatWidget transcript(log, *core, *documents, *smileys, *settings, style, messages, nullptr,
                           ChatWidget::Kind::Group);
@@ -1141,8 +1150,246 @@ void TestAirEntryLayout::anEntryWhoseAuthorNothingProvedNamesNobody()
     // The run is laid out again once the line that changed is.
     QTRY_COMPARE_WITH_TIMEOUT(labelsWith(bilalName).size(), size_t{1}, 5000);
     QCOMPARE(AirSource::rowWords(log.at(relayedIdx), true, words),
-             QStringLiteral("Bilal Rahman: I bring the water"));
+             Names::isolate(QStringLiteral("Bilal Rahman")) + QStringLiteral(": I bring the water"));
     QCOMPARE(log.confirmAuthor(bilal, relayed.wireId, relayed.content), 0);
+}
+
+/**
+ * @brief KHANDAQ (names, 30.11.2026, NAMES.md §4, §9, audit X-3): the quote of a reply names its
+ * author as this device does, found by the end of their key; the name its head carries, cleaned,
+ * only when nobody here has that key. A mention stands out as a link to its member only by the
+ * handle this client gives the member of its key, once the members are known.
+ */
+void TestAirEntryLayout::quotesAndMentionsNameMembersAsThisDeviceDoes()
+{
+    MockSettings coreSettings;
+    MockBootstrapListGenerator noNodes;
+    const ToxCorePtr core = Core::makeToxCore({}, coreSettings, noNodes);
+    if (!core) {
+        QSKIP("No core for the transcript");
+    }
+    const auto keyOf = [](uint8_t byte) {
+        uint8_t bytes[ToxPk::size];
+        std::fill(std::begin(bytes), std::end(bytes), byte);
+        return ToxPk(bytes);
+    };
+    const ToxPk us = keyOf(0x5A);
+    const ToxPk amina = keyOf(0x11);
+    const ToxPk bilal = keyOf(0x22);
+    FriendList friends;
+    GroupList groups;
+    SessionChatLog log(*core, friends, groups);
+    const QDateTime noon(QDate(2026, 11, 28), QTime(12, 0));
+    int minute = 0;
+    const auto said = [&](const QString& content) {
+        Message message;
+        message.content = content;
+        message.isAction = false;
+        message.timestamp = noon.addSecs(60 * minute++);
+        log.onMessageReceived(bilal, message);
+    };
+    // Bilal answers Amina under a name of his own making, then somebody nobody here knows.
+    Air::ReplyMeta head;
+    head.localId = 7;
+    head.authorKey = amina.toString();
+    head.timeMs = noon.addSecs(-600).toMSecsSinceEpoch();
+    head.authorName = QStringLiteral("Admin") + QChar(0x202E) + QStringLiteral("<b>");
+    head.words = QStringLiteral("See you at five");
+    said(Air::replyHead(head) + QStringLiteral("Fine"));
+    Air::ReplyMeta stranger = head;
+    stranger.authorKey = keyOf(0x33).toString();
+    stranger.words = QStringLiteral("Who is there");
+    said(Air::replyHead(stranger) + QStringLiteral("Me"));
+    // KHANDAQ (names, 01.12.2026): he answers us, under a name of his choosing, by the key the
+    // group knows us by and by the key of our profile.
+    Air::ReplyMeta toUs = head;
+    toUs.authorKey = us.toString();
+    toUs.authorName = QStringLiteral("Bilal");
+    toUs.words = QStringLiteral("Our plan");
+    said(Air::replyHead(toUs) + QStringLiteral("Agreed"));
+    Air::ReplyMeta toProfile = toUs;
+    toProfile.authorKey = core->getSelfPublicKey().toString();
+    toProfile.words = QStringLiteral("Our list");
+    said(Air::replyHead(toProfile) + QStringLiteral("Listed"));
+    // He mentions us by our handle, and Amina by a handle that is not hers.
+    const QString ours = QStringLiteral("@Isa look");
+    const QString notHers = QStringLiteral("@Admin look");
+    said(QStringLiteral("[KQ|m|") + us.toString() + QStringLiteral(":Isa][KQ/m]\n") + ours);
+    said(QStringLiteral("[KQ|m|") + amina.toString() + QStringLiteral(":Admin][KQ/m]\n") + notHers);
+
+    ChatWidget transcript(log, *core, *documents, *smileys, *settings, style, messages, nullptr,
+                          ChatWidget::Kind::Group);
+    transcript.setGroupSelfKey(us);
+    transcript.resize(560, 700);
+    transcript.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&transcript));
+    QGraphicsScene* const stage = transcript.QGraphicsView::scene();
+    const auto quotes = [stage]() {
+        QStringList spoken;
+        for (QGraphicsItem* const item : stage->items()) {
+            if (item->type() != ChatLineContent::ChatLineContentType || !item->isVisible()) {
+                continue;
+            }
+            auto* const quote = qobject_cast<AirQuote*>(static_cast<ChatLineContent*>(item));
+            // An entry that answers nothing keeps an empty quote, which says nothing.
+            if (quote && !quote->getSpokenText().isEmpty()) {
+                spoken.append(quote->getSpokenText());
+            }
+        }
+        spoken.sort();
+        return spoken;
+    };
+    // The links over the words of an entry, read over all of it.
+    const auto links = [stage](const QString& words) {
+        QSet<QString> found;
+        for (QGraphicsItem* const item : stage->items()) {
+            if (item->type() != ChatLineContent::ChatLineContentType || !item->isVisible()) {
+                continue;
+            }
+            auto* const body = qobject_cast<Text*>(static_cast<ChatLineContent*>(item));
+            if (!body || body->getText() != words) {
+                continue;
+            }
+            const QRectF box = body->sceneBoundingRect();
+            for (qreal y = box.top() + 1; y < box.bottom(); y += 2) {
+                for (qreal x = box.left() + 1; x < box.right(); x += 2) {
+                    const QString link = body->anchorAt(QPointF(x, y));
+                    if (!link.isEmpty()) {
+                        found.insert(link);
+                    }
+                }
+            }
+        }
+        return found;
+    };
+    const QString cleanedHead = QStringLiteral("In reply to Admin b, ");
+    // A quote of ours names us "You", said as the bar above the field says it, whoever is known.
+    const QString oursHead = QStringLiteral("In reply to yourself, ");
+    QTRY_COMPARE_WITH_TIMEOUT(quotes(),
+                              QStringList({cleanedHead + QStringLiteral("See you at five"),
+                                           cleanedHead + QStringLiteral("Who is there"),
+                                           oursHead + QStringLiteral("Our list"),
+                                           oursHead + QStringLiteral("Our plan")}),
+                              5000);
+    // Nobody is known yet: no mention stands out.
+    QVERIFY(links(ours).isEmpty());
+    QVERIFY(links(notHers).isEmpty());
+
+    transcript.setReplyAuthorNames([&amina](const QString& tail) {
+        return tail == Air::keyTail(amina.toString()) ? QStringLiteral("Amina") : QString();
+    });
+    // In the order quotes() sorts them.
+    QTRY_COMPARE_WITH_TIMEOUT(quotes(),
+                              QStringList({cleanedHead + QStringLiteral("Who is there"),
+                                           QStringLiteral("In reply to Amina, See you at five"),
+                                           oursHead + QStringLiteral("Our list"),
+                                           oursHead + QStringLiteral("Our plan")}),
+                              5000);
+    // In another language at once: "You" is written in it, so the quote is said in it as ours.
+    Translator::translate(QStringLiteral("ru"));
+    const QStringList russian = quotes();
+    Translator::translate(QStringLiteral("en"));
+    QVERIFY2(russian.contains(QStringLiteral("В ответ себе, Our plan")),
+             qPrintable(russian.join(QLatin1Char('\n'))));
+    QVERIFY2(russian.contains(QStringLiteral("В ответ себе, Our list")),
+             qPrintable(russian.join(QLatin1Char('\n'))));
+    QCOMPARE(quotes().size(), 4);
+    QVERIFY(quotes().contains(oursHead + QStringLiteral("Our plan")));
+
+    Air::GroupMember self;
+    self.publicKey = us.toString();
+    self.name = QStringLiteral("Isa");
+    self.handleName = QStringLiteral("Isa");
+    self.isSelf = true;
+    Air::GroupMember her;
+    her.publicKey = amina.toString();
+    her.name = QStringLiteral("Amina");
+    her.handleName = QStringLiteral("Amina");
+    Air::GroupMember him;
+    him.publicKey = bilal.toString();
+    him.name = QStringLiteral("Bilal");
+    him.handleName = QStringLiteral("Bilal");
+    transcript.setMentionMembers({self, her, him});
+    QTRY_COMPARE_WITH_TIMEOUT(links(ours), QSet<QString>({Air::mentionLink(us.toString())}), 5000);
+    QVERIFY(links(notHers).isEmpty());
+}
+
+/**
+ * @brief KHANDAQ (names, 01.12.2026): the quote over an album names whom its first item answers as
+ * the quote over a file does: the cleaned name of its header while nobody here has the key, the
+ * member of the key once this device knows them (NAMES.md §9, audit X-3).
+ */
+void TestAirEntryLayout::anAlbumQuoteNamesWhomItAnswersAsThisDeviceDoes()
+{
+    MockSettings coreSettings;
+    MockBootstrapListGenerator noNodes;
+    const ToxCorePtr core = Core::makeToxCore({}, coreSettings, noNodes);
+    if (!core) {
+        QSKIP("No core for the transcript");
+    }
+    const auto keyOf = [](uint8_t byte) {
+        uint8_t bytes[ToxPk::size];
+        std::fill(std::begin(bytes), std::end(bytes), byte);
+        return ToxPk(bytes);
+    };
+    const ToxPk amina = keyOf(0x11);
+    const ToxPk bilal = keyOf(0x22);
+    FriendList friends;
+    GroupList groups;
+    SessionChatLog log(*core, friends, groups);
+    // Bilal answers Amina with an album of two photos, under a name of his own making for her.
+    Air::ReplyMeta head;
+    head.localId = 7;
+    head.authorKey = amina.toString();
+    head.timeMs = QDateTime(QDate(2026, 11, 28), QTime(11, 50)).toMSecsSinceEpoch();
+    head.authorName = QStringLiteral("Admin") + QChar(0x202E) + QStringLiteral("<b>");
+    head.words = QStringLiteral("See you at five");
+    Air::Album::Tag shape;
+    shape.albumId = QByteArray(Air::Album::albumIdBytes, '\x41');
+    shape.count = 2;
+    for (const int index : {0, 1}) {
+        Air::Album::Tag tag = shape;
+        tag.index = index;
+        ToxFile file(static_cast<uint32_t>(30 + index), 0, QStringLiteral("sea %1.jpg").arg(index),
+                     QString(), 64000, ToxFile::RECEIVING);
+        file.resumeFileId = Air::Album::makeTag(tag);
+        if (index == 0) {
+            file.replyHeader = Air::replyHead(head);
+        }
+        log.onFileUpdated(bilal, file);
+    }
+
+    ChatWidget transcript(log, *core, *documents, *smileys, *settings, style, messages, nullptr,
+                          ChatWidget::Kind::Group);
+    transcript.resize(560, 700);
+    transcript.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&transcript));
+    // One entry draws both: the album, not two files.
+    QTRY_VERIFY_WITH_TIMEOUT(transcript.albumGridAt(ChatLogIdx(0)) != nullptr, 5000);
+    QGraphicsScene* const stage = transcript.QGraphicsView::scene();
+    const auto quotes = [stage]() {
+        QStringList said;
+        for (QGraphicsItem* const item : stage->items()) {
+            if (item->type() != ChatLineContent::ChatLineContentType || !item->isVisible()) {
+                continue;
+            }
+            auto* const quote = qobject_cast<AirQuote*>(static_cast<ChatLineContent*>(item));
+            if (quote && !quote->getSpokenText().isEmpty()) {
+                said.append(quote->getSpokenText());
+            }
+        }
+        return said;
+    };
+    QTRY_COMPARE_WITH_TIMEOUT(quotes(),
+                              QStringList({QStringLiteral("In reply to Admin b, See you at five")}),
+                              5000);
+
+    transcript.setReplyAuthorNames([&amina](const QString& tail) {
+        return tail == Air::keyTail(amina.toString()) ? QStringLiteral("Amina") : QString();
+    });
+    QTRY_COMPARE_WITH_TIMEOUT(quotes(),
+                              QStringList({QStringLiteral("In reply to Amina, See you at five")}),
+                              5000);
 }
 
 /**
@@ -1162,6 +1409,8 @@ void TestAirEntryLayout::anEntryShownTakesTheNameItsAuthorHasNow()
     std::fill(std::begin(bytes), std::end(bytes), uint8_t{0x22});
     const ToxPk bilal(bytes);
     const QString link = QStringLiteral("t.me/bilal");
+    // KHANDAQ (names, 30.11.2026): shown cleaned (NAMES.md §5).
+    const QString linkShown = QStringLiteral("t me bilal");
     const QString bilalName = QStringLiteral("Bilal Rahman");
     const QString nobody = QStringLiteral("Author not confirmed");
     FriendList friends;
@@ -1203,7 +1452,7 @@ void TestAirEntryLayout::anEntryShownTakesTheNameItsAuthorHasNow()
         }
         return found;
     };
-    QTRY_COMPARE_WITH_TIMEOUT(labelsWith(link).size(), size_t{1}, 5000);
+    QTRY_COMPARE_WITH_TIMEOUT(labelsWith(linkShown).size(), size_t{1}, 5000);
     QCOMPARE(labelsWith(nobody).size(), size_t{1});
 
     // He renames himself while the conversation is open.
@@ -1212,14 +1461,15 @@ void TestAirEntryLayout::anEntryShownTakesTheNameItsAuthorHasNow()
     };
     QCOMPARE(log.renameAuthors(nameNow), 3);
     QTRY_COMPARE_WITH_TIMEOUT(labelsWith(bilalName).size(), size_t{1}, 5000);
-    QVERIFY(labelsWith(link).empty());
+    QVERIFY(labelsWith(linkShown).empty());
     QCOMPARE(labelsWith(nobody).size(), size_t{1});
     QCOMPARE(AirSource::rowWords(log.at(ChatLogIdx{1}), true,
                                  AirStrings::messageWords(second.content)),
-             QStringLiteral("Bilal Rahman: And the bread?"));
+             Names::isolate(QStringLiteral("Bilal Rahman")) + QStringLiteral(": And the bread?"));
     QCOMPARE(AirSource::rowWords(log.at(ChatLogIdx{2}), true,
                                  AirStrings::messageWords(relayed.content)),
-             QStringLiteral("Author not confirmed: I bring the water"));
+             Names::isolate(QStringLiteral("Author not confirmed"))
+                 + QStringLiteral(": I bring the water"));
 }
 
 /**
@@ -2117,23 +2367,41 @@ void TestAirEntryLayout::aSystemRowStandsCompactInTheMiddleAndSetsItsNamesApart(
     }
     QCOMPARE(lines[8]->sceneBoundingRect().top(), lines[7]->sceneBoundingRect().bottom() + gap);
 
-    // A long name is cut, and the words of the row stay whole on two lines; the menu and a copy
-    // keep the whole name.
-    AirSystemLine* const cut = rowOf(6);
-    QCOMPARE(cut->lineCount(), 2);
-    QVERIFY(cut->shownText().endsWith(QStringLiteral(" has joined the group")));
-    QVERIFY(cut->shownText().contains(QChar(0x2026)));
-    QVERIFY(cut->shownText().size() < cut->getText().size());
-    QCOMPARE(cut->names().at(0).name, longName);
-    QCOMPARE(cut->getText(), longName + QStringLiteral(" has joined the group"));
-    cut->selectionTripleClick(QPointF());
-    QCOMPARE(cut->getSelectedText(), longName + QStringLiteral(" has joined the group"));
-    cut->selectionCleared();
-    QVERIFY(!cut->nameRect(0).isEmpty());
-    AirSystemLine* const twoCut = rowOf(7);
-    QVERIFY(twoCut->lineCount() <= 2);
-    QVERIFY(twoCut->shownText().contains(QStringLiteral(" is now known as ")));
-    QCOMPARE(twoCut->shownText().count(QChar(0x2026)), 2);
+    // KHANDAQ (names, 01.12.2026): a name comes cleaned and no longer than the rules keep one
+    // (docs/NAMES.md §5.1, 64 code points): the row of a name of 144 letters names what the rules
+    // keep of it, whole, and the column holds it.
+    const QString kept = Names::sanitizeIncomingName(longName);
+    QVERIFY(!kept.isEmpty());
+    QVERIFY(kept.size() < longName.size());
+    const QString joinedWords = kept + QStringLiteral(" has joined the group");
+    AirSystemLine* const capped = rowOf(6);
+    QCOMPARE(capped->names().at(0).name, kept);
+    QCOMPARE(capped->getText(), joinedWords);
+    QVERIFY(capped->lineCount() <= AirSystemLine::maxLines);
+    QVERIFY(rowOf(7)->lineCount() <= AirSystemLine::maxLines);
+
+    // A long name is cut in a column too narrow for its row, and the words of the row stay whole
+    // on two lines; the menu and a copy keep the whole name. Two lines of this column hold 80 % of
+    // the words: the name has to give.
+    const QFontMetricsF label(AirStyle::instance().font(AirTokens::TextRole::Label));
+    const qreal narrow = label.horizontalAdvance(joinedWords) * 0.4;
+    AirSystemLine cut(capped->getRow());
+    cut.setWidth(narrow);
+    QCOMPARE(cut.lineCount(), 2);
+    QVERIFY(cut.shownText().endsWith(QStringLiteral(" has joined the group")));
+    QVERIFY(cut.shownText().contains(QChar(0x2026)));
+    QVERIFY(cut.shownText().size() < cut.getText().size());
+    QCOMPARE(cut.names().at(0).name, kept);
+    QCOMPARE(cut.getText(), joinedWords);
+    cut.selectionTripleClick(QPointF());
+    QCOMPARE(cut.getSelectedText(), joinedWords);
+    cut.selectionCleared();
+    QVERIFY(!cut.nameRect(0).isEmpty());
+    AirSystemLine twoCut(rowOf(7)->getRow());
+    twoCut.setWidth(narrow);
+    QVERIFY(twoCut.lineCount() <= 2);
+    QVERIFY(twoCut.shownText().contains(QStringLiteral(" is now known as ")));
+    QCOMPARE(twoCut.shownText().count(QChar(0x2026)), 2);
 
     // The inks: the scene drawn at twice its size, the inkiest pixel of a part of a row.
     const QColor ground = AirStyle::instance().color(Color::Bg);

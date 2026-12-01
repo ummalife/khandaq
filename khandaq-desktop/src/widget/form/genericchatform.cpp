@@ -32,6 +32,7 @@
 #include "src/model/air/airvoiceencoder.h"
 #include "src/model/friend.h"
 #include "src/model/group.h"
+#include "src/model/names/namerules.h"
 #include "src/model/notes.h"
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
@@ -478,7 +479,9 @@ GenericChatForm::GenericChatForm(const Core& core_, const Chat* chat, IChatLog& 
     Translator::registerHandler(std::bind(&GenericChatForm::retranslateUi, this), this);
 
     // update header on name/title change
-    connect(chat, &Chat::displayedNameChanged, this, &GenericChatForm::setName);
+    // KHANDAQ (names, 30.11.2026): the name as the chat shows it; a group tells its title.
+    connect(chat, &Chat::displayedNameChanged, this,
+            [this, chat] { setName(chat->getDisplayedName()); });
 
     // KHANDAQ (wave 1, 30.11.2026): the menu of a message, the pinned message and the choice of
     // messages (genericchatformmenu.cpp).
@@ -1038,7 +1041,11 @@ GenericChatForm::ReplyAuthor GenericChatForm::replyAuthorOf(const ChatLogItem& i
     ReplyAuthor author;
     author.key = item.getSender();
     author.self = item.getSender() == core.getSelfPublicKey();
-    author.name = author.self ? core.getUsername() : item.getDisplayName();
+    // KHANDAQ (names, 30.11.2026): never the fallback label, which is only shown (NAMES.md §5.2).
+    author.name = author.self ? core.getUsername()
+                              : Names::keptCleanName(item.getDisplayName(),
+                                                     author.key.isEmpty() ? QString()
+                                                                          : author.key.toString());
     return author;
 }
 

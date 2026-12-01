@@ -74,7 +74,14 @@ bool canRemove(GroupRole target, GroupRole actor);
 struct GroupMember
 {
     quint32 peerId = 0;
+    /** The name shown: cleaned, a contact's as the contacts show it (NAMES.md §5). */
     QString name;
+    /**
+     * KHANDAQ (names, 30.11.2026): the name the member gave themselves in the group, cleaned,
+     * which every client derives the @handle from (NAMES.md §4); empty for none. A member made
+     * without it takes the handle from the shown name.
+     */
+    QString handleName;
     /** The member's key in this group (NGC keys are per group), upper-case hex; empty if unknown. */
     QString publicKey;
     GroupRole role = GroupRole::Member;
@@ -127,6 +134,12 @@ QVector<GroupMember> withKnownMembers(QVector<GroupMember> listed,
 
 /** From this many members on, the dossier offers a search by name. */
 constexpr int groupSearchFrom = 20;
+
+/**
+ * KHANDAQ (names, 30.11.2026, audit D-3): each member who shows the same name as another (letter
+ * case aside) shows the end of their key too, "Isa #A1B2C3" (NAMES.md §5.5). Names are cleaned.
+ */
+QVector<GroupMember> withSharedNamesMarked(QVector<GroupMember> members);
 
 /** By role, then the ones online now, then by name, then by peer number. */
 QVector<GroupMember> sortedRoster(QVector<GroupMember> members);

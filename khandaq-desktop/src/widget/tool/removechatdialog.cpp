@@ -20,6 +20,7 @@
 #include "removechatdialog.h"
 #include "src/model/chat.h"
 #include "src/model/group.h"
+#include "src/model/names/namerules.h"
 #include "src/widget/air/airstrings.h"
 
 #include <QPushButton>
@@ -31,7 +32,10 @@ RemoveChatDialog::RemoveChatDialog(QWidget* parent, const Chat& contact)
     setWindowFlags(windowFlags() & ~Qt::WindowContextHelpButtonHint);
     setAttribute(Qt::WA_QuitOnClose, false);
     ui.setupUi(this);
-    QString name = contact.getDisplayedName().toHtmlEscaped();
+    // The name in bold: escaped into the markup of the box, and isolated, so that the sentence keeps
+    // its order (NAMES.md §6.1, §6.2). Rich text said, not guessed.
+    ui.label->setTextFormat(Qt::RichText);
+    QString name = Names::isolate(contact.getDisplayedName()).toHtmlEscaped();
     auto removeButton = ui.buttonBox->button(QDialogButtonBox::Ok);
     auto cancelButton = ui.buttonBox->button(QDialogButtonBox::Cancel);
     if (qobject_cast<const Group*>(&contact)) {

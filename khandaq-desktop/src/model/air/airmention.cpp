@@ -19,6 +19,8 @@
 
 #include "airmention.h"
 
+#include "src/model/names/namerules.h"
+
 #include "src/model/air/airmodel.h"
 
 #include <QRegularExpression>
@@ -127,10 +129,18 @@ const QRegularExpression& tokenPattern()
     return pattern;
 }
 
-/** The handle of a name, or "u" and 8 hex digits of the key when the name gives none. */
-QString baseHandle(const QString& name, const QString& key)
+/**
+ * The handle of a member, or "u" and 8 hex digits of the key when the name gives none. KHANDAQ
+ * (names, 30.11.2026): of the cleaned name the member gave themselves, which every client derives
+ * it from (NAMES.md §4), not of an alias this device gives them; a member made without it, of the
+ * shown name without the key suffix of a name another member shows too, and none for a fallback
+ * label.
+ */
+QString baseHandle(const GroupMember& member, const QString& key)
 {
-    const QString handle = mentionHandle(name);
+    const QString clean = member.handleName.isEmpty() ? Names::keptCleanName(member.name, key)
+                                                      : member.handleName;
+    const QString handle = mentionHandle(clean);
     return handle.isEmpty() ? QStringLiteral("u") + key.left(longKeyDigits) : handle;
 }
 
@@ -161,6 +171,15 @@ QString wordsWithBlock(const QString& raw)
     return words.mid(start);
 }
 
+/** A member's key: 64 hexadecimal digits in upper case. */
+bool isWholeKey(const QString& key)
+{
+    return key.size() == 64 && std::all_of(key.cbegin(), key.cend(), [](QChar c) {
+               return (c >= QLatin1Char('0') && c <= QLatin1Char('9'))
+                      || (c >= QLatin1Char('A') && c <= QLatin1Char('F'));
+           });
+}
+
 void appendPair(const QString& part, QVector<Mention>* mentions)
 {
     const int colon = part.indexOf(QLatin1Char(':'));
@@ -169,8 +188,10 @@ void appendPair(const QString& part, QVector<Mention>* mentions)
     }
     Mention mention;
     mention.key = part.left(colon).trimmed().toUpper();
-    mention.handle = part.mid(colon + 1);
-    if (!mention.key.isEmpty() && !mention.handle.isEmpty()) {
+    // KHANDAQ (names, 30.11.2026, NAMES.md §4): a whole key and a handle as a handle can be, or
+    // nothing: the block took any key and any handle.
+    mention.handle = Names::incomingHandle(part.mid(colon + 1));
+    if (isWholeKey(mention.key) && !mention.handle.isEmpty()) {
         mentions->append(mention);
     }
 }
@@ -234,7 +255,7 @@ QHash<QString, QString> mentionHandles(const QVector<GroupMember>& members)
             continue;
         }
         seen.insert(key);
-        const QString base = baseHandle(member.name, key);
+        const QString base = baseHandle(member, key);
         named.append(Named{key, base, base});
     }
 
@@ -352,7 +373,7 @@ QVector<Mention> collectMentions(const QString& words, const QVector<GroupMember
         if (member.isSelf) {
             continue;
         }
-        const QString base = baseHandle(member.name, key);
+        const QString base = baseHandle(member, key);
         byHandle[handles.value(key).toCaseFolded()].append(key);
         byBase[base.toCaseFolded()].append(key);
         for (const int digits : {shortKeyDigits, longKeyDigits}) {
@@ -432,6 +453,37 @@ bool mentionsKey(const QString& raw, const QString& key)
                        [&wanted](const Mention& mention) { return mention.key == wanted; });
 }
 
+QVector<Mention> knownMentions(const QVector<Mention>& mentions,
+                               const QVector<GroupMember>& members)
+{
+    QVector<Mention> known;
+    if (mentions.isEmpty()) {
+        return known;
+    }
+    const QHash<QString, QString> handles = mentionHandles(members);
+    QHash<QString, QSet<QString>> handlesOfKey;
+    for (const GroupMember& member : members) {
+        const QString key = member.publicKey.trimmed().toUpper();
+        // mentionHandles keeps the first member of a key, as here.
+        if (key.isEmpty() || handlesOfKey.contains(key)) {
+            continue;
+        }
+        const QString base = baseHandle(member, key);
+        QSet<QString>& given = handlesOfKey[key];
+        given.insert(handles.value(key).toCaseFolded());
+        given.insert(base.toCaseFolded());
+        for (const int digits : {shortKeyDigits, longKeyDigits}) {
+            given.insert((base + QLatin1Char('_') + key.left(digits)).toCaseFolded());
+        }
+    }
+    for (const Mention& mention : mentions) {
+        if (handlesOfKey.value(mention.key).contains(mention.handle.toCaseFolded())) {
+            known.append(mention);
+        }
+    }
+    return known;
+}
+
 QVector<MentionSpan> mentionSpans(const QString& words, const QVector<Mention>& mentions)
 {
     QVector<MentionSpan> spans;
@@ -472,11 +524,7 @@ QString mentionLinkKey(const QString& link)
         return QString();
     }
     const QString key = link.mid(prefix.size()).toUpper();
-    const bool hex = key.size() == 64 && std::all_of(key.cbegin(), key.cend(), [](QChar c) {
-        return (c >= QLatin1Char('0') && c <= QLatin1Char('9'))
-               || (c >= QLatin1Char('A') && c <= QLatin1Char('F'));
-    });
-    return hex ? key : QString();
+    return isWholeKey(key) ? key : QString();
 }
 
 } // namespace Air

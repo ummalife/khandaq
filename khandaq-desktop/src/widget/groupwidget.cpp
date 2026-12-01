@@ -57,7 +57,7 @@ GroupWidget::GroupWidget(std::shared_ptr<GroupChatroom> chatroom_, bool compact_
     statusPic.setMargin(3);
 
     Group* g = chatroom->getGroup();
-    nameLabel->setText(g->getName());
+    nameLabel->setText(g->getDisplayedName());
 
     updateUserCount(g->getPeersCount());
     setAcceptDrops(true);

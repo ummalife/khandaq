@@ -195,6 +195,16 @@ private:
 
     static QString getCleanFileName(QString filename);
 
+public:
+    /**
+     * KHANDAQ (names, 30.11.2026): the name of a file a person sends, as every view shows it and the
+     * disk takes it: display-safe (Names::sanitizeDisplayText), and on Windows without the
+     * characters its file names refuse.
+     */
+    static QString incomingFileName(const QByteArray& raw);
+
+private:
+
 private slots:
     /** Called on the core thread, in tox_iterate (Qt::DirectConnection). */
     void onFriendLinkChanged(uint32_t friendId, int toxConnection);

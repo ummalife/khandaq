@@ -20,6 +20,7 @@
 #include "airgroup.h"
 
 #include "src/model/air/airmodel.h"
+#include "src/model/names/namerules.h"
 
 #include <QRegularExpression>
 #include <QSet>
@@ -83,9 +84,9 @@ QString GroupMember::toneKey() const
 
 bool GroupMember::operator==(const GroupMember& other) const
 {
-    return peerId == other.peerId && name == other.name && publicKey == other.publicKey
-           && role == other.role && online == other.online && isSelf == other.isSelf
-           && listed == other.listed;
+    return peerId == other.peerId && name == other.name && handleName == other.handleName
+           && publicKey == other.publicKey && role == other.role && online == other.online
+           && isSelf == other.isSelf && listed == other.listed;
 }
 
 bool KnownMember::operator==(const KnownMember& other) const
@@ -121,7 +122,9 @@ QVector<GroupMember> withKnownMembers(QVector<GroupMember> listed,
         keys.insert(key);
         GroupMember unlisted;
         unlisted.peerId = std::numeric_limits<quint32>::max();
-        unlisted.name = member.name.trimmed().isEmpty() ? unnamedAuthorName(key) : member.name;
+        // KHANDAQ (names, 30.11.2026): kept as it came, shown cleaned (NAMES.md §5.3).
+        unlisted.name = Names::keptName(member.name, key, Names::Role::Member);
+        unlisted.handleName = Names::sanitizeIncomingName(member.name);
         unlisted.publicKey = key;
         unlisted.role = member.role;
         unlisted.online = false;
@@ -129,6 +132,21 @@ QVector<GroupMember> withKnownMembers(QVector<GroupMember> listed,
         listed.append(unlisted);
     }
     return listed;
+}
+
+QVector<GroupMember> withSharedNamesMarked(QVector<GroupMember> members)
+{
+    QStringList names;
+    QStringList keys;
+    for (const GroupMember& member : members) {
+        names.append(member.name);
+        keys.append(member.publicKey);
+    }
+    const QStringList shown = Names::withSharedNamesMarked(names, keys);
+    for (int i = 0; i < members.size(); ++i) {
+        members[i].name = shown.at(i);
+    }
+    return members;
 }
 
 QVector<GroupMember> sortedRoster(QVector<GroupMember> members)

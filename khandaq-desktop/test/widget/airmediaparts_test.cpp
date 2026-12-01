@@ -1183,7 +1183,8 @@ void TestAirMediaParts::theBandSaysTheStateInWords()
 
     // Waiting names the person and says what will happen.
     band.setPhase(AirCallBand::Phase::Waiting, QStringLiteral("Yusuf"));
-    QCOMPARE(band.accessibleName(), QStringLiteral("Waiting for Yusuf to come online"));
+    QCOMPARE(band.accessibleName(),
+             QStringLiteral("Waiting for \u2068Yusuf\u2069 to come online"));
     QVERIFY(shownTexts(band).contains(
         QStringLiteral("The call starts on its own once they are online.")));
     // A new call starts its time from nothing.

@@ -87,6 +87,11 @@ public:
     /** Whether the private messages with this member are unfolded now. */
     bool isPrivateOpen(const QString& peerKey) const;
     /**
+     * KHANDAQ (names, 30.11.2026, NAMES.md §3.5): Fix of the name band for our name in this group:
+     * the dossier opens on it (AirGroupDossier::offerSelfNameFix).
+     */
+    void offerSelfNameFix();
+    /**
      * KHANDAQ (inbox #13, 27.11): whether our role may rename the group now, as toxcore has it
      * (Air::canRenameGroup): the list's menu offers Rename then, as the dossier does.
      */

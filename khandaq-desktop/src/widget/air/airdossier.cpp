@@ -20,6 +20,7 @@
 #include "airdossier.h"
 
 #include "src/model/air/airmodel.h"
+#include "src/model/names/namerules.h"
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstrings.h"
@@ -285,7 +286,7 @@ AirDossier::AirDossier(QWidget* parent)
     connect(removeButton, &AirButton::clicked, this, [this] {
         // Asked here, as Block is, in place of qTox's own window with its "Remove friend" title and
         // a box to keep the history: as on the phones, the conversation goes with the contact.
-        AirDialog::confirm(this, AirStrings::text(Text::DossierRemoveTitle).arg(info.name),
+        AirDialog::confirm(this, AirStrings::text(Text::DossierRemoveTitle).arg(Names::isolate(info.name)),
                            AirStrings::text(Text::DossierRemoveMessage),
                            AirStrings::text(Text::DossierRemove), AirDialog::Verb::Danger, [this] {
                                close();
@@ -294,7 +295,7 @@ AirDossier::AirDossier(QWidget* parent)
     });
     connect(blockButton, &AirButton::clicked, this, [this] {
         // Asked once, with the consequence in one sentence; the button is the verb.
-        AirDialog::confirm(this, AirStrings::text(Text::BlockTitle).arg(info.name),
+        AirDialog::confirm(this, AirStrings::text(Text::BlockTitle).arg(Names::isolate(info.name)),
                            AirStrings::text(Text::BlockMessage),
                            AirStrings::text(Text::DossierBlock), AirDialog::Verb::Danger, [this] {
                                close();
@@ -473,7 +474,9 @@ void AirDossier::refreshFiles()
         button->setOwnWords(true);
         const QString size = AirStrings::byteSizeText(file.size, info.locale);
         // "name (size)", as the file notifications have it.
-        button->setText(QStringLiteral("%1 (%2)").arg(file.name, size));
+        button->setText(QStringLiteral("%1 (%2)").arg(Names::isolate(file.name), size));
+        // KHANDAQ (names, 30.11.2026): an "&" in the name of a file made a shortcut.
+        button->setShortcut(QKeySequence());
         button->setEnabled(!file.path.isEmpty() && QFileInfo::exists(file.path));
         const QString filePath = file.path;
         connect(button, &AirButton::clicked, this,
@@ -497,6 +500,6 @@ void AirDossier::aboutToFold()
 
 void AirDossier::showQr()
 {
-    showAirQr(this, AirStrings::text(Text::QrKeyHeading).arg(info.name), info.publicKey,
+    showAirQr(this, AirStrings::text(Text::QrKeyHeading).arg(Names::isolate(info.name)), info.publicKey,
               AirStrings::text(Text::QrKeySubtitle));
 }

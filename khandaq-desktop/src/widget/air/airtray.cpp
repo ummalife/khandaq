@@ -19,6 +19,7 @@
 
 #include "airtray.h"
 
+#include "src/model/names/namerules.h"
 #include "src/persistence/smileypack.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
@@ -376,7 +377,7 @@ bool AirTray::eventFilter(QObject* watched, QEvent* event)
 
 void AirTray::setItems(const QVector<AirQueueItem>& items, const QString& personName, bool personLive)
 {
-    detail->setText(AirStrings::text(Text::TrayWait).arg(personName));
+    detail->setText(AirStrings::text(Text::TrayWait).arg(Names::isolate(personName)));
     if (!items.isEmpty()) {
         title->setText(AirStrings::trayHeadText(items.size()));
     }

@@ -51,6 +51,11 @@ public:
      * KHANDAQ_SHOT_TRAY makes it answer as a desktop with one.
      */
     static bool systemCarries();
+    /**
+     * KHANDAQ (names, 30.11.2026, audit D-2): the body as the notification service of a Linux
+     * desktop reads it: as markup (<b>, <a href>, <img src>), so every character of it escaped.
+     */
+    static QString markupSafeBody(const QString& body);
 
 #ifdef KHANDAQ_SCREENSHOT_HOOK
     /** The notifications the walk would have seen, in the order they came. */

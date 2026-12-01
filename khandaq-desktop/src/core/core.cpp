@@ -37,6 +37,7 @@
 #include "src/model/air/airhistorysync.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/groupinvite.h"
+#include "src/model/names/namerules.h"
 #include "src/model/status.h"
 #include "src/model/ibootstraplistgenerator.h"
 #include "src/persistence/profile.h"
@@ -1070,7 +1071,7 @@ void Core::onFriendRequest(Tox* tox, const uint8_t* cFriendPk, const uint8_t* cM
     }
     // Nothing is accepted without the person: the interface drops a blocked key as it lands and
     // shows any other request, with its message, until it is answered.
-    const QString message = ToxString(cMessage, cMessageSize).getQString();
+    const QString message = ToxString(cMessage, cMessageSize).getMessageText();
     emit corePtr->friendRequestReceived(friendPk, message);
 }
 
@@ -1108,8 +1109,8 @@ void Core::onFriendMessage(Tox* tox, uint32_t friendId, Tox_Message_Type type, c
         corePtr->sendHighLevelAck(friendId, msgV3Id);
     }
     const bool isAction = (type == TOX_MESSAGE_TYPE_ACTION);
-    emit corePtr->friendMessageReceived(friendId, ToxString(text).getQString(), isAction, msgV3Id,
-                                        msgV3Time);
+    emit corePtr->friendMessageReceived(friendId, ToxString(text).getMessageText(), isAction,
+                                        msgV3Id, msgV3Time);
 }
 
 void Core::onFriendNameChange(Tox* tox, uint32_t friendId, const uint8_t* cName, size_t cNameSize, void* core)
@@ -1130,7 +1131,7 @@ void Core::onStatusMessageChanged(Tox* tox, uint32_t friendId, const uint8_t* cM
                                   size_t cMessageSize, void* core)
 {
     std::ignore = tox;
-    QString message = ToxString(cMessage, cMessageSize).getQString();
+    QString message = ToxString(cMessage, cMessageSize).getMessageText();
     // no saveRequest, this callback is called on every connection, not just on name change
     emit static_cast<Core*>(core)->friendStatusMessageChanged(friendId, message);
 }
@@ -1237,7 +1238,7 @@ void Core::onGroupMessage(Tox* tox, uint32_t groupId, uint32_t peerId, Tox_Messa
         return;
     }
     bool isAction = type == TOX_MESSAGE_TYPE_ACTION;
-    QString message = ToxString(cMessage, length).getQString();
+    QString message = ToxString(cMessage, length).getMessageText();
     // KHANDAQ (0.2.57): the author's key is read here, while the peer number is still theirs.
     // toxcore gives a member's number to the next one who joins once they left, and the main
     // window reads the signal later: a lookup there could name the newcomer, in the transcript and
@@ -1429,7 +1430,7 @@ void Core::onGroupPrivateMessage(Tox* tox, uint32_t groupId, uint32_t peerId, To
     if (peerPk.isEmpty()) {
         return;
     }
-    const QString text = ToxString(message, length).getQString();
+    const QString text = ToxString(message, length).getMessageText();
     // KHANDAQ (29.11.2026, P0): a copy of it a member relays as the group's history is dropped.
     core->notePrivateGroupText(groupChatId(tox, groupId), peerPk, text);
     emit core->groupPrivateMessageReceived(static_cast<int>(groupId), peerPk, text,
@@ -2412,11 +2413,21 @@ void Core::setUsername(const QString& username)
 {
     QMutexLocker ml{&coreLoopLock};
 
-    if (username == getUsername()) {
+    // KHANDAQ (names, 30.11.2026, NAMES.md §3.3): toxcore gets only a name the rules take, as they
+    // give it (NFC, without spaces at its ends); the screens never send another. A name kept from
+    // before the rules stays as it is until the person saves a new one (§3.5).
+    const Names::Verdict verdict = Names::validateOwnName(username);
+    if (!verdict.valid) {
+        qWarning() << "Own name refused:" << verdict.code;
+        emit failedToSetUsername(username);
+        return;
+    }
+    const QString name = verdict.normalized;
+    if (name == getUsername()) {
         return;
     }
 
-    ToxString cUsername(username);
+    ToxString cUsername(name);
     Tox_Err_Set_Info error;
     tox_self_set_name(tox.get(), cUsername.data(), cUsername.size(), &error);
     if (!PARSE_ERR(error)) {
@@ -2429,7 +2440,7 @@ void Core::setUsername(const QString& username)
     for (const uint32_t groupNumber : heldGroupNumbers()) {
         applyGroupSelfName(groupNumber);
     }
-    emit usernameSet(username);
+    emit usernameSet(name);
     emit saveRequest();
 }
 
@@ -2492,7 +2503,7 @@ QString Core::getStatusMessage() const
     }
     std::vector<uint8_t> nameBuf(size);
     tox_self_get_status_message(tox.get(), nameBuf.data());
-    return ToxString(nameBuf.data(), size).getQString();
+    return ToxString(nameBuf.data(), size).getMessageText();
 }
 
 /**
@@ -2592,7 +2603,7 @@ void Core::loadFriends()
         if (PARSE_ERR(queryError) && statusMessageSize) {
             std::vector<uint8_t> messageData(statusMessageSize);
             tox_friend_get_status_message(tox.get(), ids[i], messageData.data(), &queryError);
-            QString friendStatusMessage = ToxString(messageData.data(), statusMessageSize).getQString();
+            QString friendStatusMessage = ToxString(messageData.data(), statusMessageSize).getMessageText();
             emit friendStatusMessageChanged(ids[i], friendStatusMessage);
         }
         checkLastOnline(ids[i]);
@@ -3083,13 +3094,20 @@ bool Core::setGroupPrivacyState(int groupId, Tox_Group_Privacy_State privacyStat
     return true;
 }
 
-bool Core::setGroupSelfName(int groupId, const QString& name)
+bool Core::setGroupSelfName(int groupId, const QString& typed)
 {
     QMutexLocker ml{&coreLoopLock};
 
+    // KHANDAQ (names, 30.11.2026, NAMES.md §3.3): as setUsername, only a name the rules take.
+    const Names::Verdict verdict = Names::validateOwnName(typed);
+    if (!verdict.valid) {
+        qWarning() << "Group" << groupId << "own name refused:" << verdict.code;
+        return false;
+    }
+    const QString name = verdict.normalized;
     const uint32_t groupNumber = static_cast<uint32_t>(groupId);
     const QByteArray chatId = groupChatId(tox.get(), groupNumber);
-    if (name.isEmpty() || chatId.isEmpty() || ignoresGroup(groupNumber)) {
+    if (chatId.isEmpty() || ignoresGroup(groupNumber)) {
         return false;
     }
     if (name != getGroupSelfName(groupId)) {
@@ -3556,7 +3574,8 @@ void ngcPutMagic(uint8_t* p)
 
 void ngcPutFilename(uint8_t* p, const QString& fileName)
 {
-    const QByteArray nameUtf8 = fileName.toUtf8().left(254);
+    // KHANDAQ (names, 30.11.2026, NAMES.md §9): cut before a code point, never inside one.
+    const QByteArray nameUtf8 = Names::utf8Prefix(fileName, 254);
     memset(p, 0, 255);
     memcpy(p, nameUtf8.constData(), static_cast<size_t>(nameUtf8.size()));
 }

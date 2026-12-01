@@ -81,6 +81,8 @@ AirChatPickerRow::AirChatPickerRow(const Air::Entry& entry, QWidget* parent)
     setObjectName(QStringLiteral("chatPickerRow"));
     setCheckable(true);
     setText(entry.title);
+    // KHANDAQ (names, 30.11.2026): an "&" in the name made a shortcut of the letter after it.
+    setShortcut(QKeySequence());
     setFocusPolicy(Qt::StrongFocus);
     setCursor(Qt::PointingHandCursor);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);

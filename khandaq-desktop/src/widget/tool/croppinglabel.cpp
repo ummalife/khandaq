@@ -23,6 +23,8 @@
 #include <QResizeEvent>
 #include <QTextDocument>
 
+#include <utility>
+
 CroppingLabel::CroppingLabel(QWidget* parent)
     : QLabel(parent)
     , blockPaintEvents(false)
@@ -30,6 +32,10 @@ CroppingLabel::CroppingLabel(QWidget* parent)
     , elideMode(Qt::ElideRight)
 {
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    // KHANDAQ (names, 30.11.2026, NAMES.md §6.1): the words of a cropping label are a name or a
+    // status someone chose, never markup. QLabel guesses (Qt::AutoText), and "<b>Admin</b>" came out
+    // bold; a label that shows markup of its own says so with setTextFormat(Qt::RichText).
+    setTextFormat(Qt::PlainText);
 
     class LineEdit : public QLineEdit
     {
@@ -55,6 +61,7 @@ CroppingLabel::CroppingLabel(QWidget* parent)
     textEdit->setInputMethodHints(Qt::ImhNoAutoUppercase | Qt::ImhNoPredictiveText | Qt::ImhPreferLatin);
 
     connect(textEdit, &QLineEdit::editingFinished, this, &CroppingLabel::editingFinished);
+    connect(textEdit, &QLineEdit::textEdited, this, &CroppingLabel::editTextChanged);
 }
 
 void CroppingLabel::editBegin()
@@ -71,6 +78,11 @@ void CroppingLabel::setEditable(bool editable_)
         setCursor(Qt::PointingHandCursor);
     else
         unsetCursor();
+}
+
+void CroppingLabel::setEditCheck(std::function<bool(const QString&)> passes)
+{
+    editCheck = std::move(passes);
 }
 
 void CroppingLabel::setElideMode(Qt::TextElideMode elide)
@@ -183,10 +195,20 @@ void CroppingLabel::minimizeMaximumWidth()
 
 void CroppingLabel::editingFinished()
 {
+    const QRegExp cut(QStringLiteral("[\\t\\n\\v\\f\\r\\x0000]"));
+    // KHANDAQ (names, 30.11.2026): a new text the check refuses is not saved. Enter leaves the
+    // field open with it, to mend; leaving the field drops it, as Esc does.
+    if (editCheck && textEdit->hasFocus() && origText != textEdit->text().trimmed().remove(cut)
+        && !editCheck(textEdit->text())) {
+        emit editRefused();
+        return;
+    }
     hideTextEdit();
-    QString newText = textEdit->text().trimmed().remove(QRegExp("[\\t\\n\\v\\f\\r\\x0000]"));
+    // After hiding: the focus leaving the field finishes the edit first, and whoever takes the
+    // new text sets it here.
+    QString newText = textEdit->text().trimmed().remove(cut);
 
-    if (origText != newText)
+    if (origText != newText && (!editCheck || editCheck(textEdit->text())))
         emit editFinished(textEdit->text());
 
     emit editRemoved();

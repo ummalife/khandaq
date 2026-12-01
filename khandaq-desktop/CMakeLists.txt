@@ -442,6 +442,11 @@ set(${PROJECT_NAME}_SOURCES
   src/model/imessagedispatcher.h
   src/model/message.cpp
   src/model/message.h
+  # KHANDAQ (names, 30.11.2026): the name contract of docs/NAMES.md, with the class of every code
+  # point (res/names/name_char_classes.json) built into this library.
+  src/model/names/namerules.cpp
+  src/model/names/namerules.h
+  res/names.qrc
   src/model/notes.cpp
   src/model/notes.h
   src/model/notificationgenerator.cpp
@@ -583,6 +588,8 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/air/airnewgroup.h
   src/widget/air/airoverlay.cpp
   src/widget/air/airoverlay.h
+  src/widget/air/airownname.cpp
+  src/widget/air/airownname.h
   src/widget/air/airpanels.cpp
   src/widget/air/airpanels.h
   src/widget/air/airpinnedbar.cpp

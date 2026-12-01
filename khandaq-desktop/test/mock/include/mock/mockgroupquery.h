@@ -66,7 +66,12 @@ public:
     QString getGroupPeerName(int groupId, int peerId) const override
     {
         std::ignore = groupId;
-        return QString("peer") + peerId;
+        // KHANDAQ (names, 30.11.2026): a name the rule of names keeps as it is, one per peer
+        // ("Peer A", "Peer B", ...); "peer" and a control character was one name, "peer", for all.
+        if (peerId > 0 && !othersName.isEmpty()) {
+            return othersName;
+        }
+        return QStringLiteral("Peer ") + QChar(QLatin1Char(static_cast<char>('A' + peerId % 26)));
     }
 
     ToxPk getGroupPeerPk(int groupId, int peerId) const override
@@ -111,7 +116,14 @@ public:
         others = count;
     }
 
+    /** KHANDAQ (names, 01.12.2026): one name for every other peer, as two who take one name. */
+    void setOthersName(const QString& name)
+    {
+        othersName = name;
+    }
+
 private:
     bool emptyGroup = false;
     uint32_t others = 1;
+    QString othersName;
 };

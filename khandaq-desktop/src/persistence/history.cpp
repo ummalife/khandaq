@@ -1780,7 +1780,8 @@ QString History::lastAuthorName(const ToxPk& author)
     db->execNow({queryString, boundParams, [&name](const QVector<QVariant>& row) {
                      name = QString::fromUtf8(row[0].toByteArray());
                  }});
-    return name;
+    // KHANDAQ (names, 30.11.2026): nor is a label kept for none, or a name that shows nothing.
+    return Air::authorUnnamed(name, author.toString()) ? QString() : name;
 }
 
 History::AuthorPlace History::lastPlaceOf(const ToxPk& author)
@@ -1821,8 +1822,8 @@ History::AuthorPlace History::lastPlaceOf(const ToxPk& author)
 
 void History::nameUnnamedEntries(const ChatId& chatId, const ToxPk& author, const QString& name)
 {
-    if (name.trimmed().isEmpty() || name.compare(author.toString(), Qt::CaseInsensitive) == 0
-        || historyAccessBlocked()) {
+    // KHANDAQ (names, 30.11.2026): a label for none names nobody (Air::authorUnnamed).
+    if (Air::authorUnnamed(name, author.toString()) || historyAccessBlocked()) {
         return;
     }
 

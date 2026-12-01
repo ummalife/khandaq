@@ -30,6 +30,7 @@
 #include "src/model/chatroom/friendchatroom.h"
 #include "src/model/friend.h"
 #include "src/model/group.h"
+#include "src/model/names/namerules.h"
 #include "src/model/status.h"
 #include "src/persistence/settings.h"
 #include "src/widget/about/aboutfriendform.h"
@@ -148,7 +149,11 @@ void FriendWidget::showContextMenu(const QPoint& globalPos, const QList<QAction*
     for (const auto& group : chatroom->getGroups()) {
         // KHANDAQ (29.11.2026, inbox #70): a group the contact is in already cannot be chosen.
         const bool member = group.group && inGroup && inGroup(*group.group, contactKey);
-        const QString item = tr("Invite to group '%1'").arg(group.name);
+        // KHANDAQ (names, 30.11.2026): a menu reads "&" as the mark of a shortcut: doubled, it
+        // is the character.
+        QString groupName = Names::isolate(group.name);
+        groupName.replace(QLatin1Char('&'), QStringLiteral("&&"));
+        const QString item = tr("Invite to group '%1'").arg(groupName);
         const auto groupAction = inviteMenu->addAction(
             member ? AirStrings::text(AirStrings::Text::InviteMenuAlreadyMember).arg(item) : item);
         groupAction->setEnabled(!member);

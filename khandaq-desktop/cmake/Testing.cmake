@@ -45,6 +45,8 @@ auto_test(core coregroupjoin "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(core coregroupselfname "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(core coregrouptext "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(core coregrouptitle "${${PROJECT_NAME}_RESOURCES}" "mock_library")
+# KHANDAQ (names, 30.11.2026): raw name bytes through the Tox callbacks into the models.
+auto_test(core namesbypass "${${PROJECT_NAME}_RESOURCES};test/model/fixtures/namevectors.qrc" "mock_library")
 # KHANDAQ (28.11.2026): a running core and the network the system tells of.
 auto_test(core corenetwork "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(core callvideosetup "" "")
@@ -164,6 +166,11 @@ auto_test(model airvoiceseek "" "")
 auto_test(model airyou "" "")
 # KHANDAQ (beta ideas 2026-11-20): a photo made as You makes it, also the one chosen at first launch.
 auto_test(model profileinfo "" "")
+# KHANDAQ (names, 30.11.2026): the vectors of docs/NAMES.md (a copy of tools/names/name_vectors.json),
+# and the copies against tools/names when the tree has it.
+auto_test(model namerules "test/model/fixtures/namevectors.qrc" "")
+target_compile_definitions(test_namerules PRIVATE
+  KHANDAQ_NAMES_TOOLS_DIR="${CMAKE_SOURCE_DIR}/../tools/names")
 # The generated design files (airtokens.h, icons, fonts, palettes) must match design/system.
 find_package(Python3 COMPONENTS Interpreter QUIET)
 if(Python3_Interpreter_FOUND AND EXISTS "${CMAKE_SOURCE_DIR}/../design/system/tokens.json")
@@ -202,6 +209,9 @@ target_compile_definitions(test_airlinkcard PRIVATE KHANDAQ_LINK_VECTORS="${KHAN
 # KHANDAQ (links, task 11): Paste an invitation link on first launch, read on its tap only.
 auto_test(widget startinvite "" "")
 auto_test(widget airgroupviews "" "")
+# KHANDAQ (names, 30.11.2026): names, group names and file names on screen as text (NAMES.md §6, §8).
+auto_test(widget namesdisplay "" "")
+auto_test(widget namesown "res/air.qrc" "") # the alert and x icons
 auto_test(widget airoverlay "" "")
 auto_test(widget airwidgets "" "")
 auto_test(widget airtray "res/air.qrc" "") # the Plex faces

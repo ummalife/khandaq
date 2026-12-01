@@ -19,6 +19,7 @@
 
 #include "airnewcontact.h"
 
+#include "src/model/names/namerules.h"
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstrings.h"
@@ -754,7 +755,8 @@ QString AirCommandIdRow::note() const
     case AirKeyMatch::Kind::Member:
         return keyMatch.member.waiting
                    ? AirStrings::text(Text::GroupContactWaiting)
-                         .arg(keyMatch.member.memberName, keyMatch.member.groupName)
+                         .arg(Names::isolate(keyMatch.member.memberName),
+                              Names::isolate(keyMatch.member.groupName))
                    : AirStrings::text(Text::CmdMemberNote);
     case AirKeyMatch::Kind::Unknown:
         return AirStrings::text(Text::CmdKeyNotId);
@@ -770,15 +772,17 @@ void AirCommandIdRow::retranslate()
     const AirMemberMatch memberMatch = member();
     if (!memberMatch.isNull()) {
         setText(AirStrings::text(Text::CmdMemberTitle)
-                    .arg(memberMatch.memberName, memberMatch.groupName));
+                    .arg(Names::isolate(memberMatch.memberName), Names::isolate(memberMatch.groupName)));
     } else if (group.isEmpty()) {
         setText(AirStrings::text(Text::CmdNewContact));
     } else if (!groupListed) {
         setText(AirStrings::text(Text::CmdJoinGroup));
     } else {
         setText(groupName.isEmpty() ? AirStrings::text(Text::JoinOpen)
-                                    : AirStrings::text(Text::CmdOpenGroup).arg(groupName));
+                                    : AirStrings::text(Text::CmdOpenGroup).arg(Names::isolate(groupName)));
     }
+    // KHANDAQ (names, 30.11.2026): an "&" in a name made a shortcut of the letter after it.
+    setShortcut(QKeySequence());
     setAccessibleName(text());
     setAccessibleDescription(note());
     update();
@@ -850,7 +854,7 @@ void AirCommandIdRow::paintEvent(QPaintEvent*)
     title.setWeight(QFont::Medium);
     painter.setFont(title);
     painter.setPen(air().color(Color::Ink));
-    painter.drawText(visual(QRect(textLeft, top, textWidth, bodyHeight)), align,
+    painter.drawText(visual(QRect(textLeft, top, textWidth, bodyHeight)), align | Qt::TextSingleLine,
                      QFontMetrics(title).elidedText(text(), Qt::ElideRight, textWidth));
     const QFont caption = air().font(TextRole::Caption);
     painter.setFont(caption);
@@ -1308,18 +1312,20 @@ void AirNewContact::refresh(bool fromUser)
                                      ? lookup.contactName(keyCase.contactKey).trimmed()
                                      : QString();
             words = AirStrings::text(Text::NcKeyContact)
-                        .arg(name.isEmpty() ? AirStrings::text(Text::NcThem) : name);
+                        .arg(name.isEmpty() ? AirStrings::text(Text::NcThem) : Names::isolate(name));
             link = AirStrings::text(Text::GroupContactOpen);
             break;
         }
         case AirKeyMatch::Kind::Member:
             if (keyCase.member.waiting) {
                 words = AirStrings::text(Text::GroupContactWaiting)
-                            .arg(keyCase.member.memberName, keyCase.member.groupName);
+                            .arg(Names::isolate(keyCase.member.memberName),
+                                 Names::isolate(keyCase.member.groupName));
                 break;
             }
             words = AirStrings::text(Text::CmdMemberTitle)
-                        .arg(keyCase.member.memberName, keyCase.member.groupName);
+                        .arg(Names::isolate(keyCase.member.memberName),
+                             Names::isolate(keyCase.member.groupName));
             link = AirStrings::text(Text::CmdMemberNote);
             break;
         case AirKeyMatch::Kind::Unknown:
@@ -1339,7 +1345,7 @@ void AirNewContact::refresh(bool fromUser)
         const QString name =
             lookup.contactName ? lookup.contactName(verdict.value).trimmed() : QString();
         words = AirStrings::text(Text::NcVerdictContact)
-                    .arg(name.isEmpty() ? AirStrings::text(Text::NcThem) : name);
+                    .arg(name.isEmpty() ? AirStrings::text(Text::NcThem) : Names::isolate(name));
         link = AirStrings::text(Text::NcOpenChat);
         break;
     }
@@ -1493,7 +1499,7 @@ void AirNewContact::sayWhereItIs()
                     acceptedLink);
     path->setAccessibleName(AirStrings::text(Text::NcPathLive).arg(name));
     sentTitle->setText(AirStrings::text(Text::NcAcceptedTitle));
-    sentText->setText(AirStrings::text(Text::NcAcceptedText).arg(name));
+    sentText->setText(AirStrings::text(Text::NcAcceptedText).arg(Names::isolate(name)));
 }
 
 void AirNewContact::focusFirst()

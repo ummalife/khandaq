@@ -440,6 +440,16 @@
         <translation>无法启动更新</translation>
     </message>
     <message>
+        <source>Your name contains characters that are not allowed</source>
+        <comment>band at the top of the window: your name, or your name in a group, was set before the name rules and breaks them; as on the phones</comment>
+        <translation>你的名字包含不允许的字符</translation>
+    </message>
+    <message>
+        <source>Fix</source>
+        <comment>name band: button that opens the field of the name with a corrected name to save</comment>
+        <translation>修改</translation>
+    </message>
+    <message>
         <source>Install it with this command: %1</source>
         <comment>update band at the top of the window: Linux package; %1 is the command</comment>
         <translation>请用此命令安装：%1</translation>
@@ -4558,6 +4568,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>回复自己</translation>
     </message>
     <message>
+        <source>You</source>
+        <comment>in the quote of a reply, in place of the name, when you wrote the quoted message; as chat_reply_self_name on the phones</comment>
+        <translation>你</translation>
+    </message>
+    <message>
         <source>Report</source>
         <comment>menu action on a message someone else wrote in a group: opens a mail to support about it, with the message</comment>
         <translation>举报</translation>
@@ -5858,6 +5873,99 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure want to open this file?</source>
         <comment>popup text</comment>
         <translation>你请求 Khandaq 打开一个可执行文件。可执行文件可能会破坏您的计算机。确定要打开此文件吗？</translation>
+    </message>
+</context>
+<context>
+    <name>Names</name>
+    <message>
+        <source>Enter a name.</source>
+        <comment>under the name field: it is empty</comment>
+        <translation>请输入名字。</translation>
+    </message>
+    <message>
+        <source>The name is too long. Shorten it by %1 character(s).</source>
+        <comment>under the name field; %1 is how many characters must go</comment>
+        <translation>名字太长。请删去 %1 个字符。</translation>
+    </message>
+    <message>
+        <source>HTML and code are not allowed in a name. Use letters only.</source>
+        <comment>under the name field: it has &lt;, &gt;, an &amp;entity; or javascript:</comment>
+        <translation>名字中不能包含 HTML 或代码。请只使用字母。</translation>
+    </message>
+    <message>
+        <source>Digits are not allowed in a name: “%1”. Use letters only.</source>
+        <comment>under the name field; %1 is the digit</comment>
+        <translation>名字中不能包含数字：“%1”。请只使用字母。</translation>
+    </message>
+    <message>
+        <source>Punctuation is not allowed in a name: “%1”. Use letters and spaces only.</source>
+        <comment>under the name field; %1 is the punctuation mark</comment>
+        <translation>名字中不能包含标点符号：“%1”。请只使用字母和空格。</translation>
+    </message>
+    <message>
+        <source>Symbols are not allowed in a name: “%1”. Use letters only.</source>
+        <comment>under the name field; %1 is the symbol</comment>
+        <translation>名字中不能包含符号：“%1”。请只使用字母。</translation>
+    </message>
+    <message>
+        <source>Emoji are not allowed in a name. Remove them.</source>
+        <comment>under the name field</comment>
+        <translation>名字中不能包含表情符号。请删除它们。</translation>
+    </message>
+    <message>
+        <source>Separate words with a regular space only — no tabs or line breaks.</source>
+        <comment>under the name field: a tab, a line break or another kind of space</comment>
+        <translation>单词之间只能使用普通空格——不能使用制表符或换行。</translation>
+    </message>
+    <message>
+        <source>Use a single space between words.</source>
+        <comment>under the name field</comment>
+        <translation>单词之间只能有一个空格。</translation>
+    </message>
+    <message>
+        <source>The name contains invisible characters. Delete them or type the name again.</source>
+        <comment>under the name field</comment>
+        <translation>名字中含有不可见字符。请删除它们或重新输入名字。</translation>
+    </message>
+    <message>
+        <source>The name contains an unsupported character. Type the name again.</source>
+        <comment>under the name field</comment>
+        <translation>名字中含有不支持的字符。请重新输入名字。</translation>
+    </message>
+    <message>
+        <source>An accent or vowel mark must follow a letter.</source>
+        <comment>under the name field</comment>
+        <translation>重音符号或元音符号必须跟在字母后面。</translation>
+    </message>
+    <message>
+        <source>Too many marks on one letter: keep at most %1 different ones.</source>
+        <comment>under the name field; %1 is a number (4)</comment>
+        <translation>一个字母上的符号太多：最多保留 %1 个不同的符号。</translation>
+    </message>
+    <message>
+        <source>Use regular letters instead of styled ones: “%1”.</source>
+        <comment>under the name field; %1 is a styled letter such as a full-width or bold mathematical one</comment>
+        <translation>请使用普通字母，不要使用花式字母：“%1”。</translation>
+    </message>
+    <message>
+        <source>The word “%1” mixes alphabets. Type each word in one alphabet.</source>
+        <comment>under the name field; %1 is the word</comment>
+        <translation>单词“%1”混用了不同的字母表。请每个单词只用一种字母表。</translation>
+    </message>
+    <message>
+        <source>A username cannot contain spaces.</source>
+        <comment>under a username field</comment>
+        <translation>用户名中不能包含空格。</translation>
+    </message>
+    <message>
+        <source>Member #%1</source>
+        <comment>a group member whose name shows nothing; %1 is the last 6 hex digits of their key</comment>
+        <translation>成员 #%1</translation>
+    </message>
+    <message>
+        <source>Contact #%1</source>
+        <comment>a contact whose name shows nothing; %1 is the last 6 hex digits of their key</comment>
+        <translation>联系人 #%1</translation>
     </message>
 </context>
 <context>

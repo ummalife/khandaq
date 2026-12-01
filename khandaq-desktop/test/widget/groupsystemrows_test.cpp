@@ -165,7 +165,8 @@ private slots:
     void bothNamesOfANewNameAreTheMembers();
     void aScreenReaderFindsTheNameAsALinkThatOpensTheMenu();
     void aNameThatOverridesTheDirectionTurnsNothingAfterIt();
-    void markupInANameIsShownAsItIs();
+    void markupInANameShowsCleaned();
+    void aNameOfNothingShowsAndSaysTheLabelOfTheKey();
     void aNewLanguageKeepsTheNamesOpening();
 
 private:
@@ -558,39 +559,69 @@ void TestGroupSystemRows::aNameThatOverridesTheDirectionTurnsNothingAfterIt()
     QVERIFY(!systemLineOf(shown)->getRow().text().contains(QChar(0x202E)));
 }
 
-void TestGroupSystemRows::markupInANameIsShownAsItIs()
+/**
+ * KHANDAQ (names, 01.12.2026): a name in a row shows as the rules clean it (docs/NAMES.md §5.1):
+ * the letters of tags stay words, their marks go; nothing of it is markup or escaped.
+ */
+void TestGroupSystemRows::markupInANameShowsCleaned()
 {
-    const QString bold = QStringLiteral("<b>Bilal</b>");
-    const QString script = QStringLiteral("<script>alert(1)</script>");
-    emit group->userJoined(bilal, bold);
-    emit group->userLeft(amina, script);
+    const QString bold = QStringLiteral("b Bilal b");
+    const QString script = QStringLiteral("script alert script");
+    emit group->userJoined(bilal, QStringLiteral("<b>Bilal</b>"));
+    emit group->userLeft(amina, QStringLiteral("<script>alert(1)</script>"));
     const ChatLine::Ptr joined = rowSaying(bold + QStringLiteral(" has joined the group"));
     const ChatLine::Ptr left = rowSaying(script + QStringLiteral(" has left the group"));
     QVERIFY(joined);
     QVERIFY(left);
-    // The tags are words: no bold, no script, nothing escaped, and the name is all of them.
     QCOMPARE(systemLineOf(joined)->names().at(0).name, bold);
     QCOMPARE(systemLineOf(left)->names().at(0).name, script);
     QCOMPARE(systemLineOf(joined)->getRow().text(),
              QChar(Air::isolateOpen) + bold + QChar(Air::isolateClose)
                  + QStringLiteral(" has joined the group"));
     const QString spoken = AirAccessible::spokenTree(view).join(QLatin1Char('\n'));
-    QVERIFY(spoken.contains(QStringLiteral("link\tOpen menu for ") + Air::systemRowName(bold)));
-    QVERIFY(spoken.contains(QStringLiteral("link\tOpen menu for ") + Air::systemRowName(script)));
-    // A copy takes the words as they are, without the marks of isolation.
+    QVERIFY(spoken.contains(QStringLiteral("link\tOpen menu for ") + Air::isolated(bold)));
+    QVERIFY(spoken.contains(QStringLiteral("link\tOpen menu for ") + Air::isolated(script)));
+    QVERIFY(!spoken.contains(QLatin1Char('<')));
+    // A copy takes the words as they show, without the marks of isolation.
     systemLineOf(joined)->selectionTripleClick(QPointF());
     QCOMPARE(systemLineOf(joined)->getSelectedText(), bold + QStringLiteral(" has joined the group"));
     systemLineOf(joined)->selectionCleared();
 
-    // The name of the owner's audit, in "X is now known as Y": its %1 and its tags are words, the
-    // second name is not put into the first.
+    // The name of the owner's audit, in "X is now known as Y": its %1, the marks of its tags and
+    // its override go, and the second name is not put into the first.
     emit group->peerNameChanged(amina, QStringLiteral("Eve%1<b>x</b>") + QChar(0x202E),
                                 QStringLiteral("Y"));
-    const ChatLine::Ptr renamed = rowSaying(QStringLiteral("Eve%1<b>x</b> is now known as Y"));
+    const ChatLine::Ptr renamed = rowSaying(QStringLiteral("Eve b x b is now known as Y"));
     QVERIFY(renamed);
     QCOMPARE(systemLineOf(renamed)->names().size(), 2);
-    QCOMPARE(systemLineOf(renamed)->names().at(0).name, QStringLiteral("Eve%1<b>x</b>"));
+    QCOMPARE(systemLineOf(renamed)->names().at(0).name, QStringLiteral("Eve b x b"));
     QCOMPARE(systemLineOf(renamed)->names().at(1).name, QStringLiteral("Y"));
+}
+
+/**
+ * KHANDAQ (names, 01.12.2026): a member whose name cleans to nothing is named in a row by the
+ * fallback label of the key the row keeps (docs/NAMES.md §5.2); the label opens their menu, and a
+ * screen reader says it as the row shows it, isolated once.
+ */
+void TestGroupSystemRows::aNameOfNothingShowsAndSaysTheLabelOfTheKey()
+{
+    const QString label = QStringLiteral("Member #222222");
+    emit group->userJoined(bilal, QChar(0x202E) + QString(QChar(0x200B)) + QStringLiteral("123"));
+    const ChatLine::Ptr joined = rowSaying(label + QStringLiteral(" has joined the group"));
+    QVERIFY(joined);
+    QCOMPARE(systemLineOf(joined)->names().at(0).name, label);
+    QVERIFY(systemLineOf(joined)->opens(0));
+    const QStringList said = AirAccessible::spokenTree(view);
+    QVERIFY2(said.contains(QStringLiteral("link\tOpen menu for ") + Air::isolated(label)),
+             qPrintable(said.join(QLatin1Char('\n'))));
+    // In the language of the row, as on the phones: the label of the key in Russian.
+    Translator::translate(QStringLiteral("ru"));
+    const ChatLine::Ptr russian =
+        rowSaying(QStringLiteral("Участник #222222 вошёл(а) в группу"));
+    Translator::translate(QStringLiteral("en"));
+    QVERIFY(russian);
+    QCOMPARE(russian, joined);
+    QVERIFY(rowSaying(label + QStringLiteral(" has joined the group")));
 }
 
 void TestGroupSystemRows::aNewLanguageKeepsTheNamesOpening()

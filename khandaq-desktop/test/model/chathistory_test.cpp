@@ -667,10 +667,11 @@ void TestChatHistory::aMemberIsNamedOnEachEntryByTheNameTheyHaveNow()
     group->updateUsername(maryam, QStringLiteral("t.me/maryam"));
     dispatcher->onMessageReceived(maryam, false, QStringLiteral("Salam"), 7);
     const ChatLogIdx salam{chatHistory->getNextIdx().get() - 1};
-    QCOMPARE(chatHistory->at(salam).getDisplayName(), QStringLiteral("t.me/maryam"));
+    // KHANDAQ (names, 30.11.2026): cleaned, as every name (NAMES.md §5).
+    QCOMPARE(chatHistory->at(salam).getDisplayName(), QStringLiteral("t me maryam"));
     // Yusuf keeps the app's own name: the members show him by the end of his key.
     group->updateUsername(yusuf, QStringLiteral("Khandaq"));
-    const QString yusufLabel = yusuf.toString().right(6).toUpper();
+    const QString yusufLabel = QStringLiteral("Member #") + yusuf.toString().right(6).toUpper();
     QCOMPARE(group->resolveToxPk(yusuf), yusufLabel);
     dispatcher->onMessageReceived(yusuf, false, QStringLiteral("Wa alaikum"), 9);
     const ChatLogIdx his{chatHistory->getNextIdx().get() - 1};
@@ -730,20 +731,20 @@ void TestChatHistory::aMemberIsNamedOnEachEntryByTheNameTheyHaveNow()
     entryStore.knowMember(family.toString(), yusuf.toString(), QStringLiteral("Khandaq"));
     open();
     for (const ChatLogIdx idx : {salam, photo, again}) {
-        QCOMPARE(chatHistory->at(idx).getDisplayName(), QStringLiteral("Maryam B."));
+        QCOMPARE(chatHistory->at(idx).getDisplayName(), QStringLiteral("Maryam B"));
     }
     QCOMPARE(chatHistory->at(his).getDisplayName(), yusufLabel);
     dispatcher->onSyncedMessageReceived(maryam, QStringLiteral("Relayed later"), 0x0A0B0C0E,
                                         QDateTime::currentDateTime().addSecs(-30));
     const ChatLogIdx later{chatHistory->getNextIdx().get() - 1};
-    QCOMPARE(chatHistory->at(later).getDisplayName(), QStringLiteral("Maryam B."));
+    QCOMPARE(chatHistory->at(later).getDisplayName(), QStringLiteral("Maryam B"));
     QVERIFY(chatHistory->at(later).isAuthorUnconfirmed());
 
     // Nothing here knows her any more: after a restart each entry keeps the name it was kept with.
     entryStore.forgetMembers();
     open();
-    QCOMPARE(chatHistory->at(salam).getDisplayName(), QStringLiteral("t.me/maryam"));
-    QCOMPARE(chatHistory->at(photo).getDisplayName(), QStringLiteral("t.me/maryam"));
+    QCOMPARE(chatHistory->at(salam).getDisplayName(), QStringLiteral("t me maryam"));
+    QCOMPARE(chatHistory->at(photo).getDisplayName(), QStringLiteral("t me maryam"));
     QCOMPARE(chatHistory->at(again).getDisplayName(), QStringLiteral("Maryam"));
 }
 

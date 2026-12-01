@@ -48,7 +48,7 @@
  * @brief This form contains all group invites you received
  */
 
-GroupInviteForm::GroupInviteForm(Settings& settings_, Core& core_)
+GroupInviteForm::GroupInviteForm(Settings& settings_, Core& core_, FriendList& friendList_)
     : headWidget(new QWidget(this))
     , headLabel(new QLabel(this))
     , createButton(new QPushButton(this))
@@ -60,6 +60,7 @@ GroupInviteForm::GroupInviteForm(Settings& settings_, Core& core_)
     , scroll(new QScrollArea(this))
     , settings{settings_}
     , core{core_}
+    , friendList{friendList_}
 {
     QVBoxLayout* layout = new QVBoxLayout(this);
     connect(createButton, &QPushButton::clicked, this, [this]() { emit groupCreate(); });
@@ -193,7 +194,7 @@ bool GroupInviteForm::addGroupInvite(const GroupInvite& inviteInfo)
     }
 
     GroupInviteWidget* widget = new GroupInviteWidget(this, inviteInfo, settings,
-        core);
+        core, friendList);
     scroll->widget()->layout()->addWidget(widget);
     invites.append(widget);
     connect(widget, &GroupInviteWidget::accepted, [this] (const GroupInvite& inviteInfo_) {

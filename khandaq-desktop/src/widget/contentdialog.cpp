@@ -35,6 +35,7 @@
 #include "src/model/chatroom/friendchatroom.h"
 #include "src/model/friend.h"
 #include "src/model/group.h"
+#include "src/model/names/namerules.h"
 #include "src/model/status.h"
 #include "src/persistence/settings.h"
 #include "src/widget/contentlayout.h"
@@ -132,7 +133,8 @@ ContentDialog::ContentDialog(const Core &core, Settings& settings_,
     SplitterRestorer restorer(splitter);
     restorer.restore(settings.getDialogSplitterState(), size());
 
-    username = core.getUsername();
+    // KHANDAQ (names, 30.11.2026, NAMES.md §7): our name in the title as it is shown, cleaned.
+    username = Names::sanitizeIncomingName(core.getUsername());
 
     setAcceptDrops(true);
 
@@ -445,7 +447,7 @@ void ContentDialog::nextChat()
  */
 void ContentDialog::setUsername(const QString& newName)
 {
-    username = newName;
+    username = Names::sanitizeIncomingName(newName);
     updateTitleAndStatusIcon();
 }
 

@@ -142,7 +142,8 @@ QString freeGroupFilePath(const QString& folder, const QString& fileName)
     const QString base = info.completeBaseName();
     const QString suffix = info.suffix().isEmpty() ? QString() : QLatin1String(".") + info.suffix();
     for (int i = 1; i < 1000; ++i) {
-        candidate = dir.filePath(QStringLiteral("%1 (%2)%3").arg(base).arg(i).arg(suffix));
+        // At once: a "%1" in the name of a file stays as it is.
+        candidate = dir.filePath(QStringLiteral("%1 (%2)%3").arg(base, QString::number(i), suffix));
         if (!QFile::exists(candidate)) {
             return candidate;
         }

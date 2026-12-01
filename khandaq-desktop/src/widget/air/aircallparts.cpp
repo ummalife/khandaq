@@ -320,12 +320,11 @@ void AirShadowedText::paint(QPainter& painter, const QRect& rect, int flags, con
 {
     const qreal dpr = painter.device()->devicePixelRatioF();
     const QFont font = painter.font();
+    // At once: a "%3" in a name stays in the name, not in the place of the width.
     const QString wanted = QStringLiteral("%1|%2|%3|%4|%5|%6")
-                               .arg(text, font.key())
-                               .arg(rect.width())
-                               .arg(rect.height())
-                               .arg(flags)
-                               .arg(dpr);
+                               .arg(text, font.key(), QString::number(rect.width()),
+                                    QString::number(rect.height()), QString::number(flags),
+                                    QString::number(dpr));
     if (wanted != key) {
         key = wanted;
         QImage image(qCeil((rect.width() + 2 * shadowBlur) * dpr),

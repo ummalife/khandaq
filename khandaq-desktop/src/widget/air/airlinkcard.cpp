@@ -22,6 +22,7 @@
 #include "src/core/toxpk.h"
 #include "src/friendlist.h"
 #include "src/model/air/airconversation.h"
+#include "src/model/names/namerules.h"
 #include "src/widget/air/airlocal.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstrings.h"
@@ -289,13 +290,22 @@ QString AirLinkCard::shownName(const Links::Card& card, bool& fromLink) const
 {
     QString name;
     if (card.nameFrom == Links::NameFrom::Own) {
-        name = lookup.ownName ? lookup.ownName() : QString();
+        // KHANDAQ (names, 01.12.2026): our name as the others see it (docs/NAMES.md §3.5).
+        name = lookup.ownName ? Names::sanitizeIncomingName(lookup.ownName()) : QString();
     } else if (card.nameFrom == Links::NameFrom::Local) {
         name = lookup.localName ? lookup.localName(shown.key()) : QString();
+        // The label the list calls a contact with no name by ("Contact #A1B2C3", or the end of
+        // their key before the name rules) is no name: the link's may show (NAMES.md §5.2).
+        if (shown.isPerson() && Names::keptNameIsNone(name, shown.key())) {
+            name.clear();
+        }
     }
-    // Only a name the profile does not know is taken from the link, and said to be from it.
+    // Only a name the profile does not know is taken from the link, and said to be from it: the
+    // name rules cleaned it (Links::cleanPersonName, Links::cleanGroupName).
     fromLink = name.isEmpty() && !shown.displayName.isEmpty();
-    return fromLink ? shown.displayName : name;
+    name = fromLink ? shown.displayName : name;
+    // A group's name is display-safe whoever gives it (NAMES.md §8).
+    return shown.isGroup() ? Names::sanitizeDisplayText(name) : name;
 }
 
 void AirLinkCard::refresh()
@@ -332,11 +342,12 @@ void AirLinkCard::refresh()
 
     bool fromLink = false;
     const QString name = shownName(now, fromLink);
+    // KHANDAQ (names, 01.12.2026): a name in its own direction (NAMES.md §6.2).
     nameLabel->setText(name.isEmpty()
                            ? AirStrings::text(shown.isGroup() ? Text::LinkGroupFallback
                                                               : Text::LinkContactFallback)
                                  .arg(shown.label)
-                           : name);
+                           : Names::isolate(name));
     nameLabel->setAlignment(QStyle::visualAlignment(layoutDirection(), Qt::AlignLeft));
     nameLabel->show();
     hintLabel->setVisible(fromLink);

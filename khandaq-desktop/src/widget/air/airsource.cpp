@@ -19,6 +19,7 @@
 
 #include "airsource.h"
 
+#include "src/model/names/namerules.h"
 #include "src/core/core.h"
 #include "src/core/groupid.h"
 #include "src/core/networkdiagnostics.h"
@@ -601,12 +602,12 @@ QVector<Air::Request> AirSource::requests() const
         // KHANDAQ (26.11.2026): an offer of a member of a group says who they are there, and where.
         cards.append(waiting.fromGroup()
                          ? Air::Request::fromMember(waiting.publicKey,
-                                                    waiting.memberName.trimmed().isEmpty()
-                                                        ? Air::unnamedAuthorName(waiting.memberKey)
-                                                        : waiting.memberName,
-                                                    waiting.groupName.trimmed().isEmpty()
+                                                    Names::keptName(waiting.memberName,
+                                                                    waiting.memberKey,
+                                                                    Names::Role::Member),
+                                                    Names::sanitizeDisplayText(waiting.groupName).isEmpty()
                                                         ? Air::groupedKey(waiting.groupKey)
-                                                        : waiting.groupName,
+                                                        : Names::sanitizeDisplayText(waiting.groupName),
                                                     time, waiting.date)
                          : Air::Request::make(waiting.publicKey, waiting.message, time,
                                               waiting.date));
@@ -620,7 +621,8 @@ QVector<Air::Request> AirSource::requests() const
         const QString name =
             inviter ? inviter->getDisplayedName() : Air::groupedKey(invite.inviterKey);
         const bool online = inviter && reachOf(*inviter).isLive();
-        cards.append(Air::Request::invitation(invite.id, invite.inviterKey, invite.groupName, name,
+        cards.append(Air::Request::invitation(invite.id, invite.inviterKey,
+                                              Names::sanitizeDisplayText(invite.groupName), name,
                                               online,
                                               timeText(QDateTime::fromMSecsSinceEpoch(invite.date)),
                                               invite.date));

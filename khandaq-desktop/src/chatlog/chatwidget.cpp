@@ -19,6 +19,7 @@
 
 #include "chatwidget.h"
 #include "chatalbums.h"
+#include "src/model/names/namerules.h"
 #include "chatlinecontent.h"
 #include "chatlinecontentproxy.h"
 #include "chatmessage.h"
@@ -135,13 +136,15 @@ bool renderMessageRaw(const ChatMessage::AirLook& look, const QString& displayNa
         // KHANDAQ (owner, 28.11.2026): a mark that comes or goes moves the time beside it.
         const bool markChanged = chatMessage->setStatus(look.status);
         const bool authorChanged = chatMessage->updateAuthor(look);
-        const bool bodyChanged = chatMessage->updateMessage(chatLogMessage.message.content,
-                                                            messageTypeOf(look, chatLogMessage),
-                                                            chatLogMessage.marks, smileyPack);
+        // KHANDAQ (names, 30.11.2026): the quote names whom it answers as this device does now.
+        const bool quoteNameChanged = chatMessage->setQuoteName(look.quoteName);
+        const bool bodyChanged = chatMessage->updateMessage(
+            chatLogMessage.message.content, messageTypeOf(look, chatLogMessage),
+            chatLogMessage.marks, smileyPack, look.mentions);
         // KHANDAQ (28.11.2026, inbox #10): a reply to a message deleted here says so.
         const bool quoteChanged = chatMessage->setQuoteDeleted(look.quoteDeleted);
         chatMessage->setQuoteNamed(look.quoteNamed);
-        return markChanged || authorChanged || bodyChanged || quoteChanged;
+        return markChanged || authorChanged || bodyChanged || quoteChanged || quoteNameChanged;
     }
     chatLine =
         createMessage(look, displayName, chatLogMessage, documentCache, smileyPack, settings, style);
@@ -1188,6 +1191,8 @@ void ChatWidget::setGroupSelfKey(const ToxPk& key)
     }
     groupSelfKey = key;
     refreshAuthorNames();
+    // KHANDAQ (names, 01.12.2026): and a quote of ours says "You" (quoteNameOf).
+    refreshNamedParts();
 }
 
 void ChatWidget::setGroupPreviousKeys(const QVector<ToxPk>& keys)
@@ -1197,6 +1202,43 @@ void ChatWidget::setGroupPreviousKeys(const QVector<ToxPk>& keys)
     }
     groupPreviousKeys = keys;
     refreshAuthorNames();
+    refreshNamedParts();
+}
+
+void ChatWidget::setMentionMembers(const QVector<Air::GroupMember>& members)
+{
+    // Only what names a member counts: a member who comes online draws nothing again.
+    QStringList names;
+    for (const Air::GroupMember& member : members) {
+        names.append(member.publicKey + QLatin1Char('\n') + member.name + QLatin1Char('\n')
+                     + member.handleName);
+    }
+    mentionMembers = members;
+    if (names == mentionNames) {
+        return;
+    }
+    mentionNames = names;
+    refreshNamedParts();
+}
+
+void ChatWidget::setReplyAuthorNames(std::function<QString(const QString& keyTail)> nameOf)
+{
+    replyAuthorNames = std::move(nameOf);
+    refreshNamedParts();
+}
+
+void ChatWidget::refreshNamedParts()
+{
+    if (!chatLineStorage->hasIndexedMessage()) {
+        return;
+    }
+    std::vector<ChatLogIdx> shown;
+    for (auto i = chatLineStorage->firstIdx(); i <= chatLineStorage->lastIdx(); ++i) {
+        if (chatLineStorage->contains(i)) {
+            shown.push_back(i);
+        }
+    }
+    renderEntries(shown, true);
 }
 
 bool ChatWidget::opensAuthorMenu(const ChatLogItem& item) const
@@ -1403,19 +1445,6 @@ void ChatWidget::setTypingNotificationVisible(bool visible)
         updateTypingNotification();
         updateSceneRect();
     }
-}
-
-void ChatWidget::setTypingNotificationName(const QString& displayName)
-{
-    if (!typingNotification.get()) {
-        setTypingNotification();
-    }
-
-    Text* text = static_cast<Text*>(typingNotification->getContent(1));
-    QString typingDiv = "<div class=typing>%1</div>";
-    text->setText(typingDiv.arg(tr("%1 is typing").arg(displayName)));
-
-    updateTypingNotification();
 }
 
 void ChatWidget::scrollToLine(ChatLine::Ptr line)
@@ -2369,6 +2398,9 @@ void ChatWidget::retranslateUi()
     if (turned || renamed) {
         forceRelayout();
     }
+    // KHANDAQ (names, 01.12.2026): and the names the transcript makes itself, a fallback label
+    // ("Member #A1B2C3") and the "You" of a quote of ours, in the new language (NAMES.md §5.2).
+    refreshNamedParts();
     // KHANDAQ (29.11.2026, owner): the round button is named in the new language too.
     updateTrailButton();
 }
@@ -2475,14 +2507,21 @@ ChatMessage::AirLook ChatWidget::lookOf(ChatLogIdx idx, const ChatLogItem& item)
         entry = chatLog.privateEntry(idx);
         if (!entry.isNull()) {
             look.privateNote = entry.ours ? AirStrings::text(AirStrings::Text::PrivateNoteTo)
-                                                .arg(entry.peerName.trimmed().isEmpty()
-                                                         ? Air::unnamedAuthorName(entry.peerKey)
-                                                         : entry.peerName)
+                                                .arg(Names::isolate(Names::keptName(
+                                                    entry.peerName, entry.peerKey,
+                                                    Names::Role::Member)))
                                           : AirStrings::text(AirStrings::Text::PrivateNoteToYou);
         }
+        // KHANDAQ (names, 30.11.2026, NAMES.md §4): a mention stands out, and marks a message that
+        // mentions us, only by the handle this client gives the member of its key.
+        look.mentions = Air::knownMentions(
+            Air::readMentions(item.getContentAsMessage().message.content), mentionMembers);
+        const QString selfKey = groupSelfKey.toString().toUpper();
         look.mentionsYou = !groupSelfKey.isEmpty()
-                           && Air::mentionsKey(item.getContentAsMessage().message.content,
-                                               groupSelfKey.toString());
+                           && std::any_of(look.mentions.cbegin(), look.mentions.cend(),
+                                          [&selfKey](const Air::Mention& mention) {
+                                              return mention.key == selfKey;
+                                          });
     }
     const bool isSelf = item.getSender() == core.getSelfPublicKey();
     if (isSelf) {
@@ -2521,7 +2560,28 @@ ChatMessage::AirLook ChatWidget::lookOf(ChatLogIdx idx, const ChatLogItem& item)
     const bool named = replyHeadOf(item, &head);
     look.quoteNamed = named && head.timeMs > 0;
     look.quoteDeleted = named && quoteDeletedAt(idx, head);
+    look.quoteName = named ? quoteNameOf(head) : QString();
     return look;
+}
+
+QString ChatWidget::quoteNameOf(const Air::ReplyMeta& head) const
+{
+    const QString tail = head.authorKey.trimmed().toUpper();
+    if (tail.isEmpty()) {
+        return QString();
+    }
+    // KHANDAQ (names, 01.12.2026, as the phones): a quote of a message of ours names us "You",
+    // whatever name its head carries: by the key of our profile, the one the group knows us by or
+    // one it knew us by before.
+    bool ours = tail == Air::keyTail(core.getSelfPublicKey().toString())
+                || (!groupSelfKey.isEmpty() && tail == Air::keyTail(groupSelfKey.toString()));
+    for (const ToxPk& previous : groupPreviousKeys) {
+        ours = ours || tail == Air::keyTail(previous.toString());
+    }
+    if (ours) {
+        return AirStrings::text(AirStrings::Text::ReplySelfName);
+    }
+    return replyAuthorNames ? replyAuthorNames(tail) : QString();
 }
 
 Air::EntryStatus ChatWidget::statusOf(const ChatLogItem& item, bool privateEntry) const
@@ -2800,8 +2860,10 @@ void ChatWidget::renderFile(const ChatMessage::AirLook& look, ToxFile file, QDat
         auto* const line = static_cast<ChatMessage*>(chatMessage.get());
         const bool markChanged = line->setStatus(look.status);
         const bool authorChanged = line->updateAuthor(look);
+        // KHANDAQ (names, 30.11.2026): the quote names whom it answers as this device does now.
+        const bool quoteNameChanged = line->setQuoteName(look.quoteName);
         // KHANDAQ (28.11.2026): the reply a file of someone else was sent as came after it.
-        const bool replyChanged = line->updateFileReply(file.replyHeader);
+        const bool replyChanged = line->updateFileReply(file.replyHeader) || quoteNameChanged;
         const bool quoteChanged = line->setQuoteDeleted(look.quoteDeleted);
         line->setQuoteNamed(look.quoteNamed);
         if (line->updateMarks(marks) || authorChanged || markChanged || replyChanged
@@ -3786,6 +3848,10 @@ bool ChatWidget::renderAlbum(ChatLogIdx idx, const ChatMessage::AirLook& look,
         }
         albumLook.status = Air::Album::mergedStatus(statuses);
     }
+    // KHANDAQ (names, 01.12.2026): the quote over the album is item 0's: it names whom that one
+    // answers as this device does (NAMES.md §9).
+    Air::ReplyMeta head;
+    albumLook.quoteName = Air::readReplyHead(replyHeader, &head) ? quoteNameOf(head) : QString();
 
     const bool fresh = !chatMessage || !drawn;
     if (!drawn) {
@@ -3811,7 +3877,8 @@ bool ChatWidget::renderAlbum(ChatLogIdx idx, const ChatMessage::AirLook& look,
     auto* const entry = static_cast<ChatMessage*>(chatMessage.get());
     const bool markChanged = entry->setStatus(albumLook.status);
     const bool authorChanged = entry->updateAuthor(albumLook);
-    const bool replyChanged = entry->updateFileReply(replyHeader);
+    const bool quoteNameChanged = entry->setQuoteName(albumLook.quoteName);
+    const bool replyChanged = entry->updateFileReply(replyHeader) || quoteNameChanged;
     const bool quoteChanged = entry->setQuoteDeleted(albumLook.quoteDeleted);
     entry->setQuoteNamed(albumLook.quoteNamed);
     if (entry->updateMarks(merged) || markChanged || authorChanged || replyChanged || quoteChanged

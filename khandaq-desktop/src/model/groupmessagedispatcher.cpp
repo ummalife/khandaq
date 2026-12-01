@@ -20,6 +20,7 @@
 #include "groupmessagedispatcher.h"
 #include "src/model/air/airmention.h"
 #include "src/model/air/airmessagemarks.h"
+#include "src/model/names/namerules.h"
 #include "src/persistence/igroupsettings.h"
 
 #include <QtCore>
@@ -412,9 +413,18 @@ void GroupMessageDispatcher::markMentionOfUs(Message& message) const
         return;
     }
     // KHANDAQ (26.11.2026): an @mention names us by the key the group knows us by, in the block
-    // before the words (Air::readMentions), whatever handle it shows.
+    // before the words (Air::readMentions). KHANDAQ (names, 30.11.2026, NAMES.md §4): and by the
+    // handle our name in the group gives, as the transcript marks it (ChatWidget::lookOf).
     const ToxPk self = messageSender.getGroupSelfPublicKey(static_cast<int>(group.getId()));
-    if (!self.isEmpty() && Air::mentionsKey(message.content, self.toString())) {
+    if (self.isEmpty()) {
+        return;
+    }
+    Air::GroupMember us;
+    us.publicKey = self.toString().toUpper();
+    us.isSelf = true;
+    us.handleName = Names::sanitizeIncomingName(group.getSelfName());
+    us.name = us.handleName;
+    if (!Air::knownMentions(Air::readMentions(message.content), {us}).isEmpty()) {
         message.metadata.push_back(
             {MessageMetadataType::selfMention, 0, static_cast<size_t>(message.content.size())});
     }

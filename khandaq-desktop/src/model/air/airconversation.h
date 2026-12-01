@@ -158,7 +158,7 @@ QString authorName(const QString& name, bool personChat);
  */
 bool authorUnnamed(const QString& name, const QString& key);
 
-/** The author of an entry with no name, as the transcript shows them: the start of their key. */
+/** The author of an entry with no name, as the transcript shows them: "Member #A1B2C3" (§5.2). */
 QString unnamedAuthorName(const QString& key);
 
 /** The day mark above the first entry of a day. */

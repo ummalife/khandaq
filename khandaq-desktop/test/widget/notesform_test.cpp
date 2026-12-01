@@ -795,9 +795,10 @@ void TestNotesForm::theHeadAndTheLineNameTheGroupAPersonNotLinkedIsOnlineIn()
                                            sighting(QStringLiteral("Family"), true, true),
                                            sighting(QStringLiteral("Hall"), true, true)};
     sayReach(*head, *composer, person, away, shown);
-    QVERIFY(showsText(head, QStringLiteral("online in \u00abFamily\u00bb")));
-    QCOMPARE(hint->text(), QStringLiteral("Waits in transit: the direct link with Isa Windows is "
-                                          "not up yet. It will go on its own"));
+    QVERIFY(showsText(head, QStringLiteral("online in \u00ab\u2068Family\u2069\u00bb")));
+    QCOMPARE(hint->text(), QStringLiteral("Waits in transit: the direct link with "
+                                          "\u2068Isa Windows\u2069 is not up yet. "
+                                          "It will go on its own"));
 
     // No group that is connected shows them: as before.
     const QVector<Air::GroupSighting> nowhere{sighting(QStringLiteral("Work"), true, false),
@@ -824,7 +825,7 @@ void TestNotesForm::theHeadAndTheLineNameTheGroupAPersonNotLinkedIsOnlineIn()
     sayReach(*head, *composer, person, away, {sighting(longName, true, true)});
     QCOMPARE(column.window.minimumSizeHint().width(), narrowest);
     QCOMPARE(column.window.width(), width);
-    const QString whole = QStringLiteral("online in \u00ab%1\u00bb").arg(longName);
+    const QString whole = QStringLiteral("online in \u00ab\u2068%1\u2069\u00bb").arg(longName);
     bool elided = false;
     for (const QLabel* const label : head->findChildren<QLabel*>()) {
         if (label->isVisibleTo(head) && label->toolTip().contains(whole)) {

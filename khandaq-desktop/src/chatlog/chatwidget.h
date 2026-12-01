@@ -90,7 +90,6 @@ public:
     void clear();
     void copySelectedText(bool toSelectionBuffer = false) const;
     void setTypingNotificationVisible(bool visible);
-    void setTypingNotificationName(const QString& displayName);
     void scrollToLine(ChatLine::Ptr line);
     void selectAll();
     void fontChanged(const QFont& font);
@@ -129,6 +128,20 @@ public:
      * carries one opens no menu either.
      */
     void setGroupPreviousKeys(const QVector<ToxPk>& keys);
+    /**
+     * KHANDAQ (names, 30.11.2026, NAMES.md §4): the members of the group, us included, whose
+     * handles a mention block must name them by to stand out (Air::knownMentions). The entries
+     * shown are drawn again when a key, a name or a handle changes.
+     */
+    void setMentionMembers(const QVector<Air::GroupMember>& members);
+    /**
+     * KHANDAQ (names, 30.11.2026, NAMES.md §9, audit X-3): who the quote of a reply names, from the
+     * end of the key its head carries (Air::keyTail, upper case): the name this device gives them,
+     * empty for nobody here.
+     */
+    void setReplyAuthorNames(std::function<QString(const QString& keyTail)> nameOf);
+    /** Draws the entries shown again: the names in their quotes and mentions changed. */
+    void refreshNamedParts();
     const uint repNameAfter = 5 * 60;
 
     void setColorizedNames(bool enable) { colorizeNames = enable; };
@@ -452,6 +465,8 @@ private:
      */
     bool isCaptionOf(ChatLogIdx fileIdx, ChatLogIdx idx) const;
     ChatMessage::AirLook lookOf(ChatLogIdx idx, const ChatLogItem& item) const;
+    /** KHANDAQ (names, 30.11.2026): AirLook::quoteName of an entry whose head is head. */
+    QString quoteNameOf(const Air::ReplyMeta& head) const;
     /**
      * The mark of our own entry. KHANDAQ (30.11.2026): privateEntry: a private message to a member
      * of the group (Air::PrivateEntry), which keeps one check whoever confirms what.
@@ -637,6 +652,11 @@ private:
     ToxPk groupSelfKey;
     /** KHANDAQ (inbox #74): setGroupPreviousKeys. */
     QVector<ToxPk> groupPreviousKeys;
+    /** KHANDAQ (names, 30.11.2026): setMentionMembers, and what they are named by. */
+    QVector<Air::GroupMember> mentionMembers;
+    QStringList mentionNames;
+    /** KHANDAQ (names, 30.11.2026): setReplyAuthorNames. */
+    std::function<QString(const QString& keyTail)> replyAuthorNames;
     /** The end of the log as the transcript heard of it: an entry told of past it is new. */
     ChatLogIdx seenEnd{0};
     /**

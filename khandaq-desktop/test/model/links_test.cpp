@@ -92,15 +92,15 @@ QJsonObject asJson(const Links::Link& link)
     return out;
 }
 
-/** Compares each field the vector expects; display_name only once NAMES is on the desktop. */
+/**
+ * Compares each field the vector expects, display_name too: KHANDAQ (names, 01.12.2026) the name
+ * rules of docs/NAMES.md are on the desktop.
+ */
 void compareResult(const QString& id, const Links::Link& got, const QJsonObject& want,
                    QStringList& failures)
 {
     const QJsonObject have = asJson(got);
     for (auto it = want.constBegin(); it != want.constEnd(); ++it) {
-        if (it.key() == QLatin1String("display_name") && !Links::namesContractPorted()) {
-            continue;
-        }
         if (have.value(it.key()) != it.value()) {
             failures << QStringLiteral("%1: %2 = %3, want %4")
                             .arg(id, it.key(),
@@ -262,7 +262,9 @@ void TestLinks::findVectors()
 void TestLinks::buildVectors()
 {
     // play_store and android_intent are the page's and Android's; the desktop builds web and
-    // scheme. Two vectors clean a name by docs/NAMES.md, which the desktop does not have yet.
+    // scheme. KHANDAQ (names, 01.12.2026): every vector, the two that clean a name by docs/NAMES.md
+    // too.
+    QVERIFY(Links::namesContractPorted());
     QStringList failures;
     int compared = 0;
     const QJsonArray cases = doc.value(QStringLiteral("build_cases")).toArray();
@@ -274,11 +276,6 @@ void TestLinks::buildVectors()
         const QString ident = c.value(QStringLiteral("ident")).toString();
         const QString name = c.value(QStringLiteral("name")).toString();
         const QJsonObject want = c.value(QStringLiteral("expect")).toObject();
-        if (!Links::namesContractPorted()
-            && (id == QLatin1String("build-u-legacy-name")
-                || id == QLatin1String("build-u-name-cleans-to-nothing"))) {
-            continue;
-        }
         QString error;
         const QString web = Links::buildLink(kind, ident, name, Links::Form::Web, &error);
         const QString scheme = Links::buildLink(kind, ident, name, Links::Form::Scheme);
@@ -306,7 +303,7 @@ void TestLinks::buildVectors()
             failures << id + QStringLiteral(": the scheme form differs from the web form");
         }
     }
-    QVERIFY(compared >= 10);
+    QCOMPARE(compared, cases.size());
     QVERIFY2(failures.isEmpty(), qPrintable(failures.join(QLatin1Char('\n'))));
 }
 

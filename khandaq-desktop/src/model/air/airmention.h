@@ -115,9 +115,20 @@ QString mentionBlock(const QVector<Mention>& mentions);
 
 /**
  * The mentions in the block of a raw message, after the header of a reply when there is one; none
- * when it has no block. Keys come in upper case; a pair without a key or a handle is left out.
+ * when it has no block. Keys come in upper case. KHANDAQ (names, 30.11.2026, NAMES.md §4): a pair
+ * whose key is not 64 hexadecimal digits or whose handle Names::incomingHandle refuses is left out;
+ * a handle comes in NFC.
  */
 QVector<Mention> readMentions(const QString& raw);
+/**
+ * KHANDAQ (names, 30.11.2026, NAMES.md §4): the mentions of a block that came this client takes:
+ * each whose handle is one it gives the member of that key (mentionHandles, the handle of their
+ * name alone, or that with "_" and 4 or 8 hex digits of their key, as another client may have
+ * made it), case ignored. A mention of a key no member has, or with another handle, is left out:
+ * its "@..." stays plain text.
+ */
+QVector<Mention> knownMentions(const QVector<Mention>& mentions,
+                               const QVector<GroupMember>& members);
 /** Whether the block of a raw message names key, in any case of its hex digits. */
 bool mentionsKey(const QString& raw, const QString& key);
 /**

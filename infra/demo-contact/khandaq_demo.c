@@ -470,28 +470,6 @@ static bool friend_number(const uint8_t *pk, uint32_t *fn)
     return err == TOX_ERR_FRIEND_BY_PUBLIC_KEY_OK;
 }
 
-/* The contact's display name, stripped of control characters and kept short for greetings. */
-static void friend_name(uint32_t fn, char *out, size_t cap)
-{
-    uint8_t name[TOX_MAX_NAME_LENGTH];
-    Tox_Err_Friend_Query err;
-    size_t len = tox_friend_get_name_size(g_tox, fn, &err);
-    out[0] = '\0';
-    if (err != TOX_ERR_FRIEND_QUERY_OK || len == 0 || len > sizeof name) {
-        return;
-    }
-    if (!tox_friend_get_name(g_tox, fn, name, &err)) {
-        return;
-    }
-    size_t o = 0;
-    for (size_t i = 0; i < len && o + 1 < cap; i++) {
-        if (name[i] >= 0x20 && name[i] != 0x7F) {
-            out[o++] = (char)name[i];
-        }
-    }
-    out[utf8_cut(out, o, 48)] = '\0';
-}
-
 /* ---------------------------------------------------------------------------------------------- */
 /* "welcomed" registry: who already got the full welcome pack, persisted across restarts          */
 /* ---------------------------------------------------------------------------------------------- */
@@ -1121,25 +1099,6 @@ static bool is_our_group(uint32_t gn)
         }
     }
     return false;
-}
-
-static void group_peer_name(uint32_t gn, uint32_t peer, char *out, size_t cap)
-{
-    uint8_t name[TOX_MAX_NAME_LENGTH];
-    Tox_Err_Group_Peer_Query err;
-    const size_t len = tox_group_peer_get_name_size(g_tox, gn, peer, &err);
-    out[0] = '\0';
-    if (err != TOX_ERR_GROUP_PEER_QUERY_OK || len == 0 || len > sizeof name ||
-        !tox_group_peer_get_name(g_tox, gn, peer, name, &err)) {
-        return;
-    }
-    size_t o = 0;
-    for (size_t i = 0; i < len && o + 1 < cap; i++) {
-        if (name[i] >= 0x20 && name[i] != 0x7F) {
-            out[o++] = (char)name[i];
-        }
-    }
-    out[utf8_cut(out, o, 48)] = '\0';
 }
 
 static void group_send(uint32_t gn, const char *text)
@@ -2316,23 +2275,19 @@ static Outcome perform(Action *a, uint64_t now)
         if (tox_group_is_connected(g_tox, a->group_number, &err) != 1) {
             return RETRY;
         }
-        char name[64];
+        /* A member's name is chosen by them and reaches every member of the public Demo Group:
+         * it is never put into what the bot says (docs/NAMES.md section 10). */
         char text[600];
         if (a->kind == ACT_GROUP_WELCOME) {
             Tox_Err_Group_Self_Query serr;
             if (a->peer_id == tox_group_self_get_peer_id(g_tox, a->group_number, &serr)) {
                 return DONE;
             }
-            group_peer_name(a->group_number, a->peer_id, name, sizeof name);
-            snprintf(text, sizeof text,
-                     "Welcome to the group, %s! \U0001F44B Messages here are end-to-end encrypted and travel peer to "
-                     "peer. Write anything and I'll answer.",
-                     name[0] ? name : "friend");
-            group_send(a->group_number, text);
+            group_send(a->group_number,
+                       "Welcome to the group! \U0001F44B Messages here are end-to-end encrypted and travel peer to "
+                       "peer. Write anything and I'll answer.");
         } else if (a->flag) {
-            group_peer_name(a->group_number, a->peer_id, name, sizeof name);
-            snprintf(text, sizeof text, "%s, got your message in the group ✓ (#%u)", name[0] ? name : "Friend",
-                     ++g_group_reply_count);
+            snprintf(text, sizeof text, "Got your message in the group ✓ (#%u)", ++g_group_reply_count);
             group_send(a->group_number, text);
         } else if (a->text) {
             group_send(a->group_number, a->text);
@@ -2378,23 +2333,14 @@ static Outcome perform(Action *a, uint64_t now)
             }
             return DONE;
 
-        case ACT_GREETING: {
-            char name[64];
-            char text[400];
-            friend_name(fn, name, sizeof name);
-            if (a->flag) {
-                snprintf(text, sizeof text,
-                         "Hello%s%s! \U0001F44B I'm Khandaq Demo, an always-online test contact run by the Khandaq "
-                         "team, so you can try every feature without a second phone.",
-                         name[0] ? ", " : "", name);
-            } else {
-                snprintf(text, sizeof text,
-                         "Welcome back%s%s! \U0001F44B I'm still here. Type “help” to see what you can try.",
-                         name[0] ? ", " : "", name);
-            }
-            send_text(fn, text, NULL);
+        case ACT_GREETING:
+            /* Without the contact's name: it is whatever bytes they chose (docs/NAMES.md section 10). */
+            send_text(fn,
+                      a->flag ? "Hello! \U0001F44B I'm Khandaq Demo, an always-online test contact run by the "
+                                "Khandaq team, so you can try every feature without a second phone."
+                              : "Welcome back! \U0001F44B I'm still here. Type “help” to see what you can try.",
+                      NULL);
             return DONE;
-        }
 
         case ACT_TEXT_THEN_EDIT:
         case ACT_TEXT_THEN_DELETE: {

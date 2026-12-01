@@ -80,10 +80,17 @@ signals:
     void peerListRefreshed();
 
 private:
+    QMap<ToxPk, QString> shownNames() const;
+    /** Shows the names again and tells who joined, left or shows a new name. */
+    void showNames(bool listRead);
+
     ICoreGroupQuery& groupQuery;
     ICoreIdHandler& idHandler;
     QString selfName;
     QString title;
+    /** KHANDAQ (names, 30.11.2026): each member's name as it came (NAMES.md §5.4). */
+    QMap<ToxPk, QString> peerRawNames;
+    /** The names shown: cleaned, and with the key suffix where two are the same (shownNames). */
     QMap<ToxPk, QString> peerDisplayNames;
     bool hasNewMessages;
     bool userWasMentioned;

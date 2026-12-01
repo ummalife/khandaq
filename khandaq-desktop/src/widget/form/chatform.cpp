@@ -35,6 +35,7 @@
 #include "src/model/chathistory.h"
 #include "src/model/friend.h"
 #include "src/model/group.h"
+#include "src/model/names/namerules.h"
 #include "src/model/status.h"
 #include "src/nexus.h"
 #include "src/persistence/history.h"
@@ -123,7 +124,7 @@ void showCallFailure(QWidget* anchor, bool answering, const CoreAV::CallError& e
         message = AirStrings::text(AirText::CallAlreadyOn);
         break;
     case CoreAV::CallError::Kind::NotCalling:
-        message = AirStrings::text(AirText::CallNotCalling).arg(person);
+        message = AirStrings::text(AirText::CallNotCalling).arg(Names::isolate(person));
         break;
     case CoreAV::CallError::Kind::None:
     case CoreAV::CallError::Kind::Offline:
@@ -318,12 +319,24 @@ ChatForm::ChatForm(Profile& profile_, Friend* chatFriend, IChatLog& chatLog_,
     });
 
     // reflect name changes in the header
+    // KHANDAQ (names, 30.11.2026, NAMES.md §3.3): an alias is a name of ours for them: the rename
+    // takes only one the name rules take, and Friend::setAlias refuses any other.
+    headWidget->checkRenameAsName();
     connect(headWidget, &ChatFormHeader::nameChanged, this,
             [=](const QString& newName) { f->setAlias(newName); });
 
     connect(bodySplitter, &QSplitter::splitterMoved, this, &ChatForm::onSplitterMoved);
 
     connect(f, &Friend::extensionSupportChanged, this, &ChatForm::onExtensionSupportChanged);
+    // KHANDAQ (names, 30.11.2026, NAMES.md §9, audit X-3): the quote of a reply names the person or
+    // us as this device does, found by the end of the key its head carries, and no longer by the
+    // name the head carries.
+    // A quote of ours says "You" (ChatWidget::quoteNameOf).
+    chatWidget->setReplyAuthorNames([this](const QString& tail) -> QString {
+        return tail == Air::keyTail(f->getPublicKey().toString()) ? f->getDisplayedName()
+                                                                  : QString();
+    });
+    connect(f, &Friend::displayedNameChanged, chatWidget, &ChatWidget::refreshNamedParts);
     connect(f, &Friend::displayedNameChanged, this, [this] {
         headWidget->setTile(f->getDisplayedName(), Air::toneIndex(f->getPublicKey().toString()),
                             AirTile::Kind::Person);
@@ -659,7 +672,10 @@ void ChatForm::editQueued(qint64 id)
         if (replied) {
             const bool self = reply.authorKey == Air::keyTail(core.getSelfPublicKey().toString());
             const bool person = reply.authorKey == Air::keyTail(f->getPublicKey().toString());
-            quotePreview->setReply(reply, person ? f->getDisplayedName() : reply.authorName, self);
+            quotePreview->setReply(reply,
+                                   person ? f->getDisplayedName()
+                                          : Names::cleanIncomingName(reply.authorName),
+                                   self);
         }
         const QString draft = msgEdit->toPlainText();
         msgEdit->setPlainText(draft.isEmpty() ? text : draft + QLatin1Char('\n') + text);
@@ -900,10 +916,12 @@ GenericChatForm::ReplyAuthor ChatForm::replyAuthorOf(const ChatLogItem& item) co
         return author;
     }
     // The name the person gave themselves, which the others know too, not the one this device
-    // gives them (iOS sends the same).
+    // gives them (iOS sends the same). KHANDAQ (names, 30.11.2026): cleaned, and never the
+    // fallback label, which is only shown (NAMES.md §5.2): no name goes as none.
     author.key = f->getPublicKey();
-    const QString own = f->getUserName().trimmed();
-    author.name = own.isEmpty() ? f->getDisplayedName() : own;
+    const QString own = Names::sanitizeIncomingName(f->rawNameForStorage());
+    author.name =
+        own.isEmpty() ? Names::keptCleanName(f->getDisplayedName(), author.key.toString()) : own;
     return author;
 }
 
@@ -997,7 +1015,8 @@ QString ChatForm::voiceRefusal() const
     if (Status::isOnline(f->getStatus())) {
         return QString();
     }
-    return AirStrings::text(AirText::VoiceOffline).arg(Air::shortName(f->getDisplayedName()));
+    return AirStrings::text(AirText::VoiceOffline)
+        .arg(Names::isolate(Air::shortName(f->getDisplayedName())));
 }
 
 void ChatForm::sendLocalFiles(const QStringList& paths)
@@ -1033,26 +1052,27 @@ void ChatForm::sendFilesAsChosen(const QStringList& paths, const QString& captio
         QFile file(path);
         const QString fileName = QFileInfo(path).fileName();
         if (!file.exists() || !file.open(QIODevice::ReadOnly) || file.isSequential()) {
-            refusals.append(AirStrings::text(AirText::FileUnreadable).arg(fileName));
+            refusals.append(AirStrings::text(AirText::FileUnreadable).arg(Names::isolate(fileName)));
             continue;
         }
         file.close();
 
         const qint64 filesize = file.size();
         if (filesize <= 0) {
-            refusals.append(AirStrings::text(AirText::FileEmpty).arg(fileName));
+            refusals.append(AirStrings::text(AirText::FileEmpty).arg(Names::isolate(fileName)));
             continue;
         }
         if (static_cast<quint64>(filesize) > KHANDAQ_MAX_FILE_TRANSFER_BYTES) {
             refusals.append(
                 AirStrings::text(AirText::FileTooLarge)
-                    .arg(fileName, AirStrings::byteSizeText(Air::fileLimitShownBytes, locale)));
+                    .arg(Names::isolate(fileName),
+                         AirStrings::byteSizeText(Air::fileLimitShownBytes, locale)));
             continue;
         }
         if (!Status::isOnline(f->getStatus())) {
             // A Tox file goes only while both are online, and this client keeps no queue of files:
             // the transfer would break at once.
-            refusals.append(AirStrings::text(AirText::FileOffline).arg(person));
+            refusals.append(AirStrings::text(AirText::FileOffline).arg(Names::isolate(person)));
             going.clear();
             break;
         }
@@ -1294,7 +1314,7 @@ void ChatForm::askToWait(bool video)
 {
     const QPointer<ChatForm> self(this);
     const QString person = Air::shortName(f->getDisplayedName());
-    AirDialog::confirm(this, AirStrings::text(AirText::CallOfflineTitle).arg(person),
+    AirDialog::confirm(this, AirStrings::text(AirText::CallOfflineTitle).arg(Names::isolate(person)),
                        AirStrings::text(AirText::CallOfflineWait),
                        AirStrings::text(AirText::CallWaitAction), AirDialog::Verb::Ink, [self, video] {
                            ChatForm* const form = self.data();

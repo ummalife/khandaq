@@ -22,6 +22,7 @@
 #include "src/model/dialogs/idialogsmanager.h"
 #include "src/model/friend.h"
 #include "src/model/group.h"
+#include "src/model/names/namerules.h"
 #include "src/persistence/settings.h"
 #include "src/widget/contentdialog.h"
 
@@ -36,7 +37,8 @@ QString getShortName(const QString& name)
         return name;
     }
 
-    return name.left(MAX_NAME_LENGTH).trimmed() + "…";
+    // Never between the two halves of an emoji (audit, Low).
+    return Names::clipUtf16(name, MAX_NAME_LENGTH).trimmed() + "…";
 }
 
 }
@@ -105,7 +107,7 @@ QVector<GroupToDisplay> FriendChatroom::getGroups() const
 {
     QVector<GroupToDisplay> groups;
     for (const auto group : groupList.getAllGroups()) {
-        const auto name = getShortName(group->getName());
+        const auto name = getShortName(group->getDisplayedName());
         const GroupToDisplay groupToDisplay = { name, group };
         groups.push_back(groupToDisplay);
     }

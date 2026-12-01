@@ -18,6 +18,7 @@
 */
 
 #include "src/model/air/airmodel.h"
+#include "src/model/names/namerules.h"
 #include "src/widget/air/airstrings.h"
 
 #include <QRegularExpression>
@@ -1440,10 +1441,13 @@ void TestAirModel::markupThisBuildCannotReadIsShownInWords()
              QStringLiteral("Салам"));
 
     // A file by its name; a voice note as one, not by the name of its file (0.2.60).
-    QCOMPARE(AirStrings::fileWords(QStringLiteral("plan.pdf")), QStringLiteral("File: plan.pdf"));
+    // KHANDAQ (names, 30.11.2026): the name isolated in the words (NAMES.md §6.2).
+    QCOMPARE(AirStrings::fileWords(QStringLiteral("plan.pdf")),
+             QStringLiteral("File: ") + Names::isolate(QStringLiteral("plan.pdf")));
     QCOMPARE(AirStrings::fileWords(QStringLiteral("voice_F5CD3544.file.m4a")),
              QStringLiteral("Voice message"));
-    QCOMPARE(AirStrings::fileWords(QStringLiteral("notes.m4a")), QStringLiteral("File: notes.m4a"));
+    QCOMPARE(AirStrings::fileWords(QStringLiteral("notes.m4a")),
+             QStringLiteral("File: ") + Names::isolate(QStringLiteral("notes.m4a")));
     // KHANDAQ (parity 28.11.2026): a photo and a video by their kind, as the phones' lists read
     // them.
     QCOMPARE(AirStrings::fileWords(QStringLiteral("IMG_20261128_141503.jpg")),
@@ -1451,13 +1455,14 @@ void TestAirModel::markupThisBuildCannotReadIsShownInWords()
     QCOMPARE(AirStrings::fileWords(QStringLiteral("Screenshot.PNG")), QStringLiteral("Photo"));
     QCOMPARE(AirStrings::fileWords(QStringLiteral("VID_20261128.mp4")), QStringLiteral("Video"));
     QCOMPARE(AirStrings::fileWords(QStringLiteral("trip.mov")), QStringLiteral("Video"));
-    QCOMPARE(AirStrings::fileWords(QStringLiteral("jpg")), QStringLiteral("File: jpg"));
+    QCOMPARE(AirStrings::fileWords(QStringLiteral("jpg")),
+             QStringLiteral("File: ") + Names::isolate(QStringLiteral("jpg")));
 }
 
 /**
  * KHANDAQ (parity 28.11.2026): the row of a group says who wrote its last entry, before its words,
  * as the phones' lists do (Android ChatListUiHelper.air_group_preview): the name the transcript
- * shows over the entry, the start of the key for an author the group did not know yet.
+ * shows over the entry, the fallback label for an author the group did not know yet.
  */
 void TestAirModel::aGroupRowNamesWhoWroteItsLastEntry()
 {
@@ -1465,17 +1470,18 @@ void TestAirModel::aGroupRowNamesWhoWroteItsLastEntry()
         QStringLiteral("f2bba2e9da9b0a7a1c7cd418d0ea4a520f2f892147325b03538934617dba4e3a");
     QCOMPARE(AirStrings::groupRowWords(AirStrings::fileWords(QStringLiteral("IMG_0412.jpg")),
                                        QStringLiteral(" Bilal Rahman "), bilalKey),
-             QStringLiteral("Bilal Rahman: Photo"));
+             Names::isolate(QStringLiteral("Bilal Rahman")) + QStringLiteral(": Photo"));
     const QString mention = QStringLiteral("[KQ|m|ABCDEF12:amina][KQ/m]Салам");
     QCOMPARE(AirStrings::groupRowWords(AirStrings::messageWords(mention), QStringLiteral("Bilal"),
                                        bilalKey),
-             QStringLiteral("Bilal: Салам"));
-    // No name, or the key kept as the name: the start of the key, as over the entry.
+             Names::isolate(QStringLiteral("Bilal")) + QStringLiteral(": Салам"));
+    // No name, or the key kept as the name: the fallback label (NAMES.md §5.2), as over the
+    // entry.
     QCOMPARE(AirStrings::groupRowWords(QStringLiteral("See you at five"), QString(), bilalKey),
-             QStringLiteral("F2BBA2E9: See you at five"));
+             Names::isolate(QStringLiteral("Member #BA4E3A")) + QStringLiteral(": See you at five"));
     QCOMPARE(AirStrings::groupRowWords(QStringLiteral("See you at five"), bilalKey.toUpper(),
                                        bilalKey),
-             QStringLiteral("F2BBA2E9: See you at five"));
+             Names::isolate(QStringLiteral("Member #BA4E3A")) + QStringLiteral(": See you at five"));
     // Nothing to name them by: the words alone.
     QCOMPARE(AirStrings::groupRowWords(QStringLiteral("See you at five"), QString(), QString()),
              QStringLiteral("See you at five"));

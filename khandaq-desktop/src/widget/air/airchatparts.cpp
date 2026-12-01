@@ -471,7 +471,8 @@ void AirPathPicture::paintEvent(QPaintEvent*)
     const qreal textWidth = metrics.horizontalAdvance(shown);
     qreal left = farX - textWidth / 2.0;
     left = qBound<qreal>(0.0, left, width() - textWidth);
-    painter.drawText(QRectF(left, 56, textWidth + 1, 20), Qt::AlignLeft | Qt::AlignTop, shown);
+    painter.drawText(QRectF(left, 56, textWidth + 1, 20),
+                     Qt::AlignLeft | Qt::AlignTop | Qt::TextSingleLine, shown);
 }
 
 // ---- AirSwitch ----

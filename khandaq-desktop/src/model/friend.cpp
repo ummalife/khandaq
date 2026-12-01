@@ -19,6 +19,7 @@
 
 
 #include "friend.h"
+#include "src/model/names/namerules.h"
 #include "src/model/status.h"
 #include "src/persistence/profile.h"
 #include "src/widget/form/chatform.h"
@@ -28,65 +29,23 @@
 #include <memory>
 #include <cassert>
 
-namespace {
-
-bool isGenericDefaultUsername(const QString& name)
-{
-    const auto trimmed = name.trimmed();
-    if (trimmed.isEmpty()) {
-        return true;
-    }
-
-    if (trimmed.compare(QLatin1String("Khandaq"), Qt::CaseInsensitive) == 0) {
-        return true;
-    }
-
-    if (trimmed.length() >= 5
-        && trimmed.left(5).compare(QLatin1String("TRIfA"), Qt::CaseInsensitive) == 0) {
-        return true;
-    }
-
-    return false;
-}
-
-QString shortPublicKeyLabel(const ToxPk& friendPk)
-{
-    const QString full = friendPk.toString();
-    if (full.length() < 6) {
-        return full.toUpper();
-    }
-
-    return full.right(6).toUpper();
-}
-
-} // namespace
-
 Friend::Friend(uint32_t friendId_, const ToxPk& friendPk_, const QString& userAlias_, const QString& userName_)
-    : userAlias{userAlias_}
+    : userName{userName_}
+    , userAlias{userAlias_}
     , friendPk{friendPk_}
     , friendId{friendId_}
     , hasNewEvents{false}
     , friendStatus{Status::Status::Offline}
     , isNegotiating{false}
 {
-    if (userName_.isEmpty() || isGenericDefaultUsername(userName_)) {
-        userName = shortPublicKeyLabel(friendPk_);
-    } else {
-        userName = userName_;
-    }
 }
 
 /**
  * @brief Friend::setName sets a new username for the friend
- * @param _name new username, sets the public key if _name is empty
+ * @param name the name as it came (NAMES.md §5.4: kept as it is, shown cleaned)
  */
-void Friend::setName(const QString& _name)
+void Friend::setName(const QString& name)
 {
-    QString name = _name;
-    if (name.isEmpty() || isGenericDefaultUsername(name)) {
-        name = shortPublicKeyLabel(friendPk);
-    }
-
     // save old displayed name to be able to compare for changes
     const auto oldDisplayed = getDisplayedName();
     if (userName == userAlias) {
@@ -107,12 +66,23 @@ void Friend::setName(const QString& _name)
 
 /**
  * @brief Friend::setAlias sets the alias for the friend
- * @param alias new alias, removes it if set to an empty string
+ * @param typed new alias, removes it if set to an empty string
+ * @return KHANDAQ (names, 30.11.2026, NAMES.md §3.3): false for an alias the name rules refuse
+ * (Names::validateOwnName), which changes nothing; an alias is kept as the rules give it.
  */
-void Friend::setAlias(const QString& alias)
+bool Friend::setAlias(const QString& typed)
 {
+    QString alias;
+    if (!typed.trimmed().isEmpty()) {
+        const Names::Verdict verdict = Names::validateOwnName(typed);
+        if (!verdict.valid) {
+            qWarning() << "Alias refused:" << verdict.code;
+            return false;
+        }
+        alias = verdict.normalized;
+    }
     if (userAlias == alias) {
-        return;
+        return true;
     }
     emit aliasChanged(friendPk, alias);
 
@@ -124,6 +94,7 @@ void Friend::setAlias(const QString& alias)
     if (oldDisplayed != newDisplayed) {
         emit displayedNameChanged(newDisplayed);
     }
+    return true;
 }
 
 void Friend::setStatusMessage(const QString& message)
@@ -147,11 +118,30 @@ QString Friend::getStatusMessage() const
  */
 QString Friend::getDisplayedName() const
 {
-    if (userAlias.isEmpty()) {
-        return userName;
-    }
+    const QString name = getNameWithoutSuffix();
+    return nameShared ? name + Names::keySuffix(friendPk.toString()) : name;
+}
 
-    return userAlias;
+QString Friend::getNameWithoutSuffix() const
+{
+    // KHANDAQ (names, 30.11.2026): the alias this device gives them, else the name they gave
+    // themselves, both cleaned; a name that cleans to nothing, or to the placeholder of a client
+    // never given one ("Khandaq", "TRIfA..."), shows "Contact #A1B2C3" (NAMES.md §5.2).
+    const QString alias = Names::sanitizeIncomingName(userAlias);
+    return alias.isEmpty() ? getUserName() : alias;
+}
+
+void Friend::setNameShared(bool shared)
+{
+    if (nameShared == shared) {
+        return;
+    }
+    const QString oldDisplayed = getDisplayedName();
+    nameShared = shared;
+    const QString newDisplayed = getDisplayedName();
+    if (oldDisplayed != newDisplayed) {
+        emit displayedNameChanged(newDisplayed);
+    }
 }
 
 QString Friend::getDisplayedName(const ToxPk& contact) const
@@ -167,6 +157,11 @@ bool Friend::hasAlias() const
 }
 
 QString Friend::getUserName() const
+{
+    return Names::shownName(userName, friendPk.toString(), Names::Role::Contact);
+}
+
+QString Friend::rawNameForStorage() const
 {
     return userName;
 }

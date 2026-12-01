@@ -460,6 +460,16 @@
         <translation>تعذّر بدء التحديث</translation>
     </message>
     <message>
+        <source>Your name contains characters that are not allowed</source>
+        <comment>band at the top of the window: your name, or your name in a group, was set before the name rules and breaks them; as on the phones</comment>
+        <translation>يحتوي اسمك على أحرف غير مسموح بها</translation>
+    </message>
+    <message>
+        <source>Fix</source>
+        <comment>name band: button that opens the field of the name with a corrected name to save</comment>
+        <translation>إصلاح</translation>
+    </message>
+    <message>
         <source>Install it with this command: %1</source>
         <comment>update band at the top of the window: Linux package; %1 is the command</comment>
         <translation>ثبّته بهذا الأمر: %1</translation>
@@ -4678,6 +4688,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>ردا على نفسك</translation>
     </message>
     <message>
+        <source>You</source>
+        <comment>in the quote of a reply, in place of the name, when you wrote the quoted message; as chat_reply_self_name on the phones</comment>
+        <translation>أنت</translation>
+    </message>
+    <message>
         <source>Report</source>
         <comment>menu action on a message someone else wrote in a group: opens a mail to support about it, with the message</comment>
         <translation>إبلاغ</translation>
@@ -6003,6 +6018,99 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure want to open this file?</source>
         <comment>popup text</comment>
         <translation>طلبت من Khandaq فتح ملف تنفيذي. قد تُلحق الملفات التنفيذية الضرر بحاسوبك. هل تريد فتح هذا الملف؟</translation>
+    </message>
+</context>
+<context>
+    <name>Names</name>
+    <message>
+        <source>Enter a name.</source>
+        <comment>under the name field: it is empty</comment>
+        <translation>أدخل اسمًا.</translation>
+    </message>
+    <message>
+        <source>The name is too long. Shorten it by %1 character(s).</source>
+        <comment>under the name field; %1 is how many characters must go</comment>
+        <translation>الاسم طويل جدًا. اختصره بمقدار %1 من الأحرف.</translation>
+    </message>
+    <message>
+        <source>HTML and code are not allowed in a name. Use letters only.</source>
+        <comment>under the name field: it has &lt;, &gt;, an &amp;entity; or javascript:</comment>
+        <translation>لا يُسمح بـ HTML أو الشيفرة في الاسم. استخدم الحروف فقط.</translation>
+    </message>
+    <message>
+        <source>Digits are not allowed in a name: “%1”. Use letters only.</source>
+        <comment>under the name field; %1 is the digit</comment>
+        <translation>لا يُسمح بالأرقام في الاسم: «%1». استخدم الحروف فقط.</translation>
+    </message>
+    <message>
+        <source>Punctuation is not allowed in a name: “%1”. Use letters and spaces only.</source>
+        <comment>under the name field; %1 is the punctuation mark</comment>
+        <translation>لا يُسمح بعلامات الترقيم في الاسم: «%1». استخدم الحروف والمسافات فقط.</translation>
+    </message>
+    <message>
+        <source>Symbols are not allowed in a name: “%1”. Use letters only.</source>
+        <comment>under the name field; %1 is the symbol</comment>
+        <translation>لا يُسمح بالرموز في الاسم: «%1». استخدم الحروف فقط.</translation>
+    </message>
+    <message>
+        <source>Emoji are not allowed in a name. Remove them.</source>
+        <comment>under the name field</comment>
+        <translation>لا يُسمح بالرموز التعبيرية في الاسم. أزِلها.</translation>
+    </message>
+    <message>
+        <source>Separate words with a regular space only — no tabs or line breaks.</source>
+        <comment>under the name field: a tab, a line break or another kind of space</comment>
+        <translation>افصل بين الكلمات بمسافة عادية فقط — دون علامات جدولة أو فواصل أسطر.</translation>
+    </message>
+    <message>
+        <source>Use a single space between words.</source>
+        <comment>under the name field</comment>
+        <translation>استخدم مسافة واحدة فقط بين الكلمات.</translation>
+    </message>
+    <message>
+        <source>The name contains invisible characters. Delete them or type the name again.</source>
+        <comment>under the name field</comment>
+        <translation>يحتوي الاسم على أحرف غير مرئية. احذفها أو اكتب الاسم من جديد.</translation>
+    </message>
+    <message>
+        <source>The name contains an unsupported character. Type the name again.</source>
+        <comment>under the name field</comment>
+        <translation>يحتوي الاسم على حرف غير مدعوم. اكتب الاسم من جديد.</translation>
+    </message>
+    <message>
+        <source>An accent or vowel mark must follow a letter.</source>
+        <comment>under the name field</comment>
+        <translation>يجب أن تأتي علامة التشكيل أو النبر بعد حرف.</translation>
+    </message>
+    <message>
+        <source>Too many marks on one letter: keep at most %1 different ones.</source>
+        <comment>under the name field; %1 is a number (4)</comment>
+        <translation>علامات كثيرة جدًا على حرف واحد: أبقِ %1 علامات مختلفة على الأكثر.</translation>
+    </message>
+    <message>
+        <source>Use regular letters instead of styled ones: “%1”.</source>
+        <comment>under the name field; %1 is a styled letter such as a full-width or bold mathematical one</comment>
+        <translation>استخدم الحروف العادية بدلًا من الحروف المزخرفة: «%1».</translation>
+    </message>
+    <message>
+        <source>The word “%1” mixes alphabets. Type each word in one alphabet.</source>
+        <comment>under the name field; %1 is the word</comment>
+        <translation>الكلمة «%1» تخلط بين أبجديات مختلفة. اكتب كل كلمة بأبجدية واحدة.</translation>
+    </message>
+    <message>
+        <source>A username cannot contain spaces.</source>
+        <comment>under a username field</comment>
+        <translation>لا يمكن أن يحتوي اسم المستخدم على مسافات.</translation>
+    </message>
+    <message>
+        <source>Member #%1</source>
+        <comment>a group member whose name shows nothing; %1 is the last 6 hex digits of their key</comment>
+        <translation>عضو #%1</translation>
+    </message>
+    <message>
+        <source>Contact #%1</source>
+        <comment>a contact whose name shows nothing; %1 is the last 6 hex digits of their key</comment>
+        <translation>جهة اتصال #%1</translation>
     </message>
 </context>
 <context>

@@ -23,6 +23,7 @@
 #include "src/core/core.h"
 #include "src/model/air/airyou.h"
 #include "src/model/links/links.h"
+#include "src/model/names/namerules.h"
 #include "src/model/profile/profileinfo.h"
 #include "src/persistence/credentialstore.h"
 #include "src/persistence/paths.h"
@@ -32,6 +33,7 @@
 #include "src/widget/air/airgroupviews.h"
 #include "src/widget/air/airnewcontact.h"
 #include "src/widget/air/airoverlay.h"
+#include "src/widget/air/airownname.h"
 #include "src/widget/air/airstartparts.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
@@ -228,6 +230,11 @@ public:
     bool busy = false;
     /** Why the main button waits; empty while it can go. */
     std::function<QString()> refusal;
+    /**
+     * KHANDAQ (names, 30.11.2026): the main button waits, and why is said by the page itself,
+     * under the field it is about, not beside the button.
+     */
+    std::function<bool()> holds;
     std::function<void()> onMain;
 
 protected:
@@ -403,12 +410,30 @@ void LoginScreen::buildNamePage()
     nameRow->addWidget(namePhoto, 0, Qt::AlignBottom);
     nameRow->addWidget(nameField, 1, Qt::AlignBottom);
     namePage->column->addLayout(nameRow);
+    // KHANDAQ (names, 30.11.2026, NAMES.md §3.3): what is wrong with the name, under the field; Next
+    // waits while something is.
+    nameNote = new AirFieldNote(holder);
+    namePage->column->addWidget(nameNote);
+    nameCheck = new AirNameCheck([this] { return nameField->text(); },
+                                 [this](const Names::Verdict& verdict) {
+                                     // An empty field is said beside Next (StartNameFirst).
+                                     const bool wrong = !verdict.valid
+                                                        && !nameField->text().trimmed().isEmpty();
+                                     if (wrong) {
+                                         nameNote->showError(Names::errorText(verdict));
+                                     } else {
+                                         nameNote->clear();
+                                     }
+                                     nameField->setInvalid(wrong);
+                                 },
+                                 this);
     nameMoveButton = new AirButton(AirButton::Kind::Quiet, holder);
     nameMoveButton->setObjectName(QStringLiteral("startMove"));
     namePage->column->addWidget(nameMoveButton, 0, Qt::AlignLeading);
 
     connect(nameField, &AirTextField::changed, this, [this] {
         keepNameWithin();
+        nameCheck->typed();
         refreshMain(namePage);
     });
     connect(nameField, &AirTextField::submitted, this, [this] { submit(namePage); });
@@ -417,6 +442,7 @@ void LoginScreen::buildNamePage()
     namePage->refusal = [this] {
         return nameField->text().trimmed().isEmpty() ? words(Text::StartNameFirst) : QString();
     };
+    namePage->holds = [this] { return !Names::validateOwnName(nameField->text()).valid; };
     namePage->onMain = [this] { go(passwordPage); };
 }
 
@@ -788,8 +814,10 @@ void LoginScreen::refreshMain(Page* page)
         return;
     }
     const QString why = page->busy || !page->refusal ? QString() : page->refusal();
+    const bool held = !page->busy && page->holds && page->holds();
     page->main->setText(page->busy && !page->busyText.isEmpty() ? page->busyText : page->mainText);
-    page->main->setEnabled(!page->busy && why.isEmpty() && static_cast<bool>(page->onMain));
+    page->main->setEnabled(!page->busy && why.isEmpty() && !held
+                           && static_cast<bool>(page->onMain));
     page->reason->setText(why);
     page->reason->setVisible(!why.isEmpty());
     page->back->setVisible(canGoBack(page));
@@ -839,6 +867,9 @@ void LoginScreen::startFirstLaunch(bool replaceHistory)
 {
     nameField->setText(QString());
     typedName.clear();
+    nameCheck->stop();
+    nameNote->clear();
+    nameField->setInvalid(false);
     keepPhoto(QByteArray());
     setRow->setChecked(true);
     createAutoLogin->setChecked(false);
@@ -961,7 +992,14 @@ void LoginScreen::create()
     const QString password = withPassword ? passField->text() : QString();
     const bool autoLogin =
         withPassword && !createAutoLoginRow->isHidden() && createAutoLogin->isChecked();
-    createdName = nameField->text().trimmed();
+    // KHANDAQ (names, 30.11.2026, NAMES.md §3.3): the name as the name rules give it; Next waited
+    // for one they take.
+    const Names::Verdict verdict = Names::validateOwnName(nameField->text());
+    if (!verdict.valid) {
+        qWarning() << "New profile not made: the name rules refuse its name," << verdict.code;
+        return;
+    }
+    createdName = verdict.normalized;
     createdFile = Air::profileFileName(createdName, takenNames(), words(Text::StartDefaultFolder));
     createNote->clear();
     setBusy(passwordPage, true);

@@ -246,7 +246,8 @@ QString freeFilePath(const QString& folder, const QString& fileName,
     const QString rest = dot > 0 ? name.mid(dot) : QString();
     QString path = dir.filePath(name);
     for (int number = 1; taken && taken(path); ++number) {
-        path = dir.filePath(QStringLiteral("%1 (%2)%3").arg(base).arg(number).arg(rest));
+        // At once: a "%1" in the name of a file stays as it is.
+        path = dir.filePath(QStringLiteral("%1 (%2)%3").arg(base, QString::number(number), rest));
     }
     return path;
 }

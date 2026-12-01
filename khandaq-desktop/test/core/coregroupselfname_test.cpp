@@ -68,6 +68,7 @@ private slots:
     void theNextStartKeepsTheNamesAndMendsAnOldOne();
     void aGroupJoinedAgainTakesItsOwnName();
     void leavingAGroupForgetsItsName();
+    void theCoreSetsNoNameTheRulesRefuse();
 
 private:
     ToxCorePtr makeCore(const QByteArray& savedata = QByteArray());
@@ -76,6 +77,56 @@ private:
     MockSettings settings;
     MockBootstrapListGenerator nodes;
 };
+
+/**
+ * KHANDAQ (names, 30.11.2026, NAMES.md §3.3, §3.5): Core::setUsername and Core::setGroupSelfName
+ * take only a name the name rules take, as the rules give it, whatever screen calls them; a name
+ * kept from before the rules stays as it is until a new one is saved.
+ */
+void TestCoreGroupSelfName::theCoreSetsNoNameTheRulesRefuse()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    QSignalSpy refused(core.get(), &Core::failedToSetUsername);
+    QSignalSpy set(core.get(), &Core::usernameSet);
+    core->setUsername(maryam);
+    QCOMPARE(set.count(), 1);
+    const QStringList refusedNames = {
+        QStringLiteral("Maryam2"), QStringLiteral("<b>Maryam</b>"), QStringLiteral("Maryam  Ali"),
+        QStringLiteral("Maryam") + QChar(0x202E) + QStringLiteral("ilA"), QString(),
+        QStringLiteral("Maryam\tAli")};
+    for (const QString& name : refusedNames) {
+        core->setUsername(name);
+        QCOMPARE(core->getUsername(), maryam);
+    }
+    QCOMPARE(refused.count(), 6);
+    QCOMPARE(set.count(), 1);
+    // The ends of a name lose their spaces, and the name its decomposed letters, silently.
+    core->setUsername(QStringLiteral(" Jose") + QChar(0x0301) + QStringLiteral(" Ali\n"));
+    QCOMPARE(core->getUsername(), QStringLiteral("Jos") + QChar(0x00E9) + QStringLiteral(" Ali"));
+    QCOMPARE(set.count(), 2);
+    QCOMPARE(set.at(1).at(0).toString(), core->getUsername());
+
+    const int study = core->createGroup(QStringLiteral("Study"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(study >= 0);
+    const QString before = core->getGroupSelfName(study);
+    QVERIFY(!core->setGroupSelfName(study, QStringLiteral("Admin") + QChar(0x200B)));
+    QVERIFY(!core->setGroupSelfName(study, QStringLiteral("Sister 2")));
+    QCOMPARE(core->getGroupSelfName(study), before);
+    QVERIFY(core->setGroupSelfName(study, QStringLiteral("  Sister Maryam ")));
+    QCOMPARE(core->getGroupSelfName(study), sister);
+
+    // A name from before the rules, as toxcore keeps it: nothing changes it but a new name.
+    const QByteArray old = QByteArrayLiteral("Maryam 2\xE2\x80\xAE");
+    Tox_Err_Set_Info error;
+    QVERIFY(tox_self_set_name(core->getTox(), reinterpret_cast<const uint8_t*>(old.constData()),
+                              static_cast<size_t>(old.size()), &error));
+    QCOMPARE(core->getUsername(), QString::fromUtf8(old));
+    core->setUsername(QStringLiteral("Maryam 3"));
+    QCOMPARE(core->getUsername(), QString::fromUtf8(old));
+    core->setUsername(maryam);
+    QCOMPARE(core->getUsername(), maryam);
+}
 
 ToxCorePtr TestCoreGroupSelfName::makeCore(const QByteArray& savedata)
 {
@@ -126,15 +177,15 @@ void TestCoreGroupSelfName::aRenameOfTheProfilePassesToTheGroupsWithoutANameOfTh
     QCOMPARE(saves.count(), 1);
 
     // Before: the rename reached no group. Now it reaches the one without a name of its own.
-    core->setUsername(QStringLiteral("Maryam A."));
+    core->setUsername(QStringLiteral("Maryam Ali"));
     QCOMPARE(core->getGroupSelfName(study), sister);
-    QCOMPARE(core->getGroupSelfName(family), QStringLiteral("Maryam A."));
+    QCOMPARE(core->getGroupSelfName(family), QStringLiteral("Maryam Ali"));
     QCOMPARE(kept.count(), 1);
 
     // No group, or no name, is refused.
     QVERIFY(!core->setGroupSelfName(99, sister));
     QVERIFY(!core->setGroupSelfName(family, QString()));
-    QCOMPARE(core->getGroupSelfName(family), QStringLiteral("Maryam A."));
+    QCOMPARE(core->getGroupSelfName(family), QStringLiteral("Maryam Ali"));
 }
 
 void TestCoreGroupSelfName::theProfileNameMakesAGroupFollowTheProfileAgain()
@@ -151,8 +202,8 @@ void TestCoreGroupSelfName::theProfileNameMakesAGroupFollowTheProfileAgain()
     QCOMPARE(core->getGroupSelfName(study), maryam);
     QCOMPARE(kept.count(), 1);
     QCOMPARE(kept.at(0).at(0).toString(), QString());
-    core->setUsername(QStringLiteral("Maryam A."));
-    QCOMPARE(core->getGroupSelfName(study), QStringLiteral("Maryam A."));
+    core->setUsername(QStringLiteral("Maryam Ali"));
+    QCOMPARE(core->getGroupSelfName(study), QStringLiteral("Maryam Ali"));
 }
 
 void TestCoreGroupSelfName::theNextStartKeepsTheNamesAndMendsAnOldOne()

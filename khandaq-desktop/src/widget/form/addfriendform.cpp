@@ -538,6 +538,8 @@ void AddFriendForm::addFriendRequestWidget(const QString& friendAddress_, const 
     friendLayout->addLayout(horLayout);
 
     CroppingLabel* friendLabel = new CroppingLabel(friendWidget);
+    // The address in bold: hex digits only, so the markup is ours alone.
+    friendLabel->setTextFormat(Qt::RichText);
     friendLabel->setTextInteractionFlags(Qt::TextBrowserInteraction);
     friendLabel->setText("<b>" + friendAddress_ + "</b>");
     horLayout->addWidget(friendLabel);

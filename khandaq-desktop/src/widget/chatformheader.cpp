@@ -19,7 +19,9 @@
 
 #include "chatformheader.h"
 
+#include "src/model/names/namerules.h"
 #include "src/persistence/settings.h"
+#include "src/widget/air/airownname.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airwidgets.h"
@@ -262,6 +264,14 @@ ChatFormHeader::ChatFormHeader(Settings& settings_, Style& style_, QWidget* pare
     titleLayout->addLayout(presenceLine);
     presenceMark->hide();
     presenceLabel->hide();
+    // KHANDAQ (names, 30.11.2026, NAMES.md §3.3): what is wrong with a name typed in the rename,
+    // under it (checkRenameAsName).
+    renameNote = new QLabel(title);
+    renameNote->setObjectName(QStringLiteral("renameNote"));
+    renameNote->setTextFormat(Qt::PlainText);
+    renameNote->setWordWrap(true);
+    renameNote->hide();
+    titleLayout->addWidget(renameNote);
 
     // What the forms add under the name: the members of a group, the time of a call.
     headTextLayout = new QVBoxLayout();
@@ -479,6 +489,37 @@ void ChatFormHeader::beginRename()
     nameLabel->editBegin();
 }
 
+void ChatFormHeader::checkRenameAsName()
+{
+    if (renameCheck) {
+        return;
+    }
+    // An emptied field takes the alias away: nothing is wrong with it.
+    nameLabel->setEditCheck([](const QString& text) {
+        return text.trimmed().isEmpty() || Names::validateOwnName(text).valid;
+    });
+    renameCheck = new AirNameCheck([this] { return renameTyped; },
+                                   [this](const Names::Verdict& verdict) {
+                                       const bool wrong =
+                                           !verdict.valid && !renameTyped.trimmed().isEmpty();
+                                       renameNote->setText(wrong ? Names::errorText(verdict)
+                                                                 : QString());
+                                       renameNote->setVisible(wrong);
+                                   },
+                                   this);
+    connect(nameLabel, &CroppingLabel::editTextChanged, this, [this](const QString& text) {
+        renameTyped = text;
+        renameCheck->typed();
+    });
+    connect(nameLabel, &CroppingLabel::editRefused, this, [this] { renameCheck->now(); });
+    connect(nameLabel, &CroppingLabel::editRemoved, this, [this] {
+        renameCheck->stop();
+        renameTyped.clear();
+        renameNote->clear();
+        renameNote->hide();
+    });
+}
+
 void ChatFormHeader::setSearchVisible(bool visible)
 {
     searchButton->setVisible(visible);
@@ -617,6 +658,7 @@ void ChatFormHeader::restyle()
     setInk(nameLabel, TextRole::Heading, Color::Ink);
     nameLabel->minimizeMaximumWidth();
     setInk(presenceLabel, TextRole::Caption, Color::Ink2);
+    setInk(renameNote, TextRole::Caption, Color::Danger);
     setInk(dayHint, TextRole::Caption, Color::Ink2);
     update();
 }

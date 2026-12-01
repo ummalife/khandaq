@@ -21,6 +21,8 @@
 
 #include <QLabel>
 
+#include <functional>
+
 class QLineEdit;
 
 class CroppingLabel : public QLabel
@@ -28,6 +30,12 @@ class CroppingLabel : public QLabel
     Q_OBJECT
 public:
     explicit CroppingLabel(QWidget* parent = nullptr);
+    /**
+     * KHANDAQ (names, 30.11.2026, NAMES.md §3.3): what an edit must pass to be finished. While the
+     * text fails it, Enter keeps the edit open, and leaving the field drops the edit as Esc does;
+     * no check, every edit finishes.
+     */
+    void setEditCheck(std::function<bool(const QString&)> passes);
 
 public slots:
     void editBegin();
@@ -44,6 +52,10 @@ public slots:
 signals:
     void editFinished(const QString& newText);
     void editRemoved();
+    /** KHANDAQ (names, 30.11.2026): the person changed the text being edited. */
+    void editTextChanged(const QString& text);
+    /** KHANDAQ (names, 30.11.2026): Enter on a text the edit check refuses kept the edit open. */
+    void editRefused();
     void clicked();
 
 protected:
@@ -65,4 +77,5 @@ private:
     bool blockPaintEvents;
     bool editable;
     Qt::TextElideMode elideMode;
+    std::function<bool(const QString&)> editCheck;
 };

@@ -19,6 +19,7 @@
 
 #include "messageboxmanager.h"
 
+#include "src/model/names/namerules.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstrings.h"
 
@@ -162,7 +163,8 @@ bool MessageBoxManager::askQuestion(const QString& title, const QString& msg, co
     }
 }
 
-void MessageBoxManager::confirmExecutableOpen(const QFileInfo& file)
+namespace {
+bool dangerousSuffix(QString suffix)
 {
     static const QStringList dangerousExtensions = {"app",  "bat",     "com",    "cpl",  "dmg",
                                                     "exe",  "hta",     "jar",    "js",   "jse",
@@ -188,15 +190,26 @@ void MessageBoxManager::confirmExecutableOpen(const QFileInfo& file)
     // is precisely the defence a user has against a peer-supplied executable. Trailing dots and
     // spaces get the same treatment because "evil.exe " reaches the filesystem as "evil.exe" on
     // Windows while QFileInfo::suffix keeps the space.
-    QString suffix = file.suffix();
     while (!suffix.isEmpty() && (suffix.endsWith(QLatin1Char('.')) || suffix.endsWith(QLatin1Char(' ')))) {
         suffix.chop(1);
     }
-    if (dangerousExtensions.contains(suffix, Qt::CaseInsensitive)) {
+    return dangerousExtensions.contains(suffix, Qt::CaseInsensitive);
+}
+} // namespace
+
+void MessageBoxManager::confirmExecutableOpen(const QFileInfo& file)
+{
+    // KHANDAQ (names, 30.11.2026, audit X-1, NAMES.md §8): a file is named in the warning as it
+    // shows: "invoice\u202Efdp.exe" was drawn "invoiceexe.pdf" in the very sentence that warns of
+    // it. An invisible character after the extension hid it from the list, so the shown name is
+    // checked as well as the name on disk.
+    const QString shownName = Names::sanitizeDisplayText(file.fileName());
+    if (dangerousSuffix(file.suffix()) || dangerousSuffix(QFileInfo(shownName).suffix())) {
         // Asked over the window, the danger in one sentence and Cancel first (E21).
         if (QWidget* const window = anchoredWindow(this)) {
             AirDialog::confirm(window, AirStrings::text(AirStrings::Text::ProgramTitle),
-                               AirStrings::text(AirStrings::Text::ProgramMessage).arg(file.fileName()),
+                               AirStrings::text(AirStrings::Text::ProgramMessage)
+                                   .arg(Names::isolate(shownName)),
                                AirStrings::text(AirStrings::Text::LinkOpen),
                                AirDialog::Verb::Danger, [file] { openProgram(file); });
             return;
@@ -227,6 +240,7 @@ void MessageBoxManager::_showInfo(const QString& title, const QString& msg)
         return;
     }
     QMessageBox messageBox(QMessageBox::Information, title, msg, QMessageBox::Ok, boxParent(this));
+    messageBox.setTextFormat(Qt::PlainText);
     messageBox.setButtonText(QMessageBox::Ok, QApplication::tr("Ok"));
     messageBox.exec();
 }
@@ -238,6 +252,7 @@ void MessageBoxManager::_showWarning(const QString& title, const QString& msg)
         return;
     }
     QMessageBox messageBox(QMessageBox::Warning, title, msg, QMessageBox::Ok, boxParent(this));
+    messageBox.setTextFormat(Qt::PlainText);
     messageBox.setButtonText(QMessageBox::Ok, QApplication::tr("Ok"));
     messageBox.exec();
 }
@@ -249,6 +264,7 @@ void MessageBoxManager::_showError(const QString& title, const QString& msg)
         return;
     }
     QMessageBox messageBox(QMessageBox::Critical, title, msg, QMessageBox::Ok, boxParent(this));
+    messageBox.setTextFormat(Qt::PlainText);
     messageBox.setButtonText(QMessageBox::Ok, QApplication::tr("Ok"));
     messageBox.exec();
 }
@@ -268,6 +284,9 @@ bool MessageBoxManager::_askQuestion(const QString& title, const QString& msg, c
 {
     QMessageBox::Icon icon = warning ? QMessageBox::Warning : QMessageBox::Question;
     QMessageBox box(icon, title, msg, QMessageBox::NoButton, boxParent(this));
+    // KHANDAQ (names, 30.11.2026, NAMES.md §6.1): the words may hold a name (Remove history of
+    // %1), and a message box guesses rich text as a label does.
+    box.setTextFormat(Qt::PlainText);
     QPushButton* pushButton1 = box.addButton(button1, QMessageBox::AcceptRole);
     QPushButton* pushButton2 = box.addButton(button2, QMessageBox::RejectRole);
     box.setDefaultButton(defaultAns ? pushButton1 : pushButton2);

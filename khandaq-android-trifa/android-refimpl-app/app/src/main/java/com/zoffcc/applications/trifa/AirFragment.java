@@ -1930,7 +1930,9 @@ public class AirFragment extends Fragment
                             }
                             else
                             {
-                                AirRequestStore.remove(publicKey);
+                                // KHANDAQ (01.12.2026): an offer of a member of a group is kept as answered, so
+                                // that a copy of it toxcore hands over again asks nothing.
+                                AirRequestStore.decline(publicKey);
                             }
                         }
                         if (undoBar == bar)

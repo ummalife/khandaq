@@ -58,6 +58,9 @@ auto_test(group_private_window)
 auto_test(group_recv_gap)
 # KHANDAQ (0.2.59, group files): a peer that comes back through a new handshake gets what is sent to it after.
 auto_test(group_rehandshake)
+# KHANDAQ (gc deferred invite): a founder restored from its save connects when the first member it meets has just
+# joined.
+auto_test(group_restored_founder)
 # KHANDAQ (0.2.60, group roaming): a peer whose address changes gets what is sent to it at its new address.
 auto_test(group_roaming)
 auto_test(group_save)

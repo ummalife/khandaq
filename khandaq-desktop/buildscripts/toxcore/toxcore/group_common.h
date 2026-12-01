@@ -182,6 +182,20 @@ typedef struct GC_Connection {
 
     bool        pending_delete;  /* true if this peer has been marked for deletion */
     GC_Exit_Info exit_info;
+
+    /* KHANDAQ (gc deferred invite): the invite request the peer sent before we had the group's shared state, kept
+     * to be answered once we have it unless the peer pings us first (do_deferred_invite_requests()): its data, its
+     * length and when it came. One per peer; dropped with the peer, by a ping of the peer, and after
+     * GC_DEFERRED_INVITE_REQUEST_TIMEOUT. */
+    bool        deferred_invite_request;
+    uint16_t    deferred_invite_request_length;
+    uint64_t    deferred_invite_request_time;
+    uint8_t     deferred_invite_request_data[sizeof(uint16_t) + MAX_GC_PASSWORD_SIZE];
+
+    /* KHANDAQ (gc deferred invite): the peer has not answered our invite request of this session, and whether it
+     * went again (send_gc_invite_request_again()). */
+    bool        invite_request_unanswered;
+    bool        invite_request_sent_again;
 } GC_Connection;
 
 /***

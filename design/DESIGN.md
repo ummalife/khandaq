@@ -444,7 +444,8 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
 
 Shared, done with this contract: the tokens and their generated files, the component on the design system
 page (`kq-log`, `kq-entry`, `kq-quote`, `kq-service`, `kq-react`). No client draws differently until its own
-change.
+change. Corrected on 01.12.2026: that page padded a bubble 6 and 12 and made Retry 28 high. The error was the
+page's: it has the phone's 8 and 12 and 36 (`control`) now; the desktop keeps the 6 of the text above.
 
 | | iOS (`khandaq-ios/Antidote`) | Android (`com.zoffcc.applications.trifa`) | Desktop (`khandaq-desktop/src`) |
 | --- | --- | --- | --- |
